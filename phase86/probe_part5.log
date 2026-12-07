@@ -1,0 +1,8 @@
+PROBE5_START 2026-12-07T17:02:19Z
+latest=0x208e3f6 from1001=0x208e00d to=0x208e3f5 (inclusive 1001 blocks)
+{"error":{"code":-32602,"message":"param error; The block range is too large. Consider narrowing it down to within 1,000 blocks.","data":{"traceId":"1a25174daa596579"}},"id":41,"jsonrpc":"2.0"}
+from2000=0x208dc26 (inclusive 2000 blocks)
+{"error":{"code":-32602,"message":"param error; The block range is too large. Consider narrowing it down to within 1,000 blocks.","data":{"traceId":"1a25174de97d88d9"}},"id":42,"jsonrpc":"2.0"}
+=== eth_estimateGas gas-loop 1M iters fixed ===
+{"timestamp":"2026-12-07T17:02:24.457751905Z","status":200,"error":"param error; failed to parse request body","path":"/dedicated/pharos-atlantic","trace_id":"1a25174e2c9ccdbd"}
+PROBE5_END 2026-12-07T17:02:23Z

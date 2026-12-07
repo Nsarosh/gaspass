@@ -1,0 +1,14 @@
+PROBE3_START 2026-12-07T17:01:41Z
+=== COSMOSTATION eth_chainId ===
+ rc=52
+=== COSMOSTATION eth_blockNumber ===
+ rc=52
+=== COSMOSTATION debug_traceCall callTracer ===
+ rc=52
+=== COSMOSTATION debug_traceCall JS tracer ===
+ rc=52
+=== COSMOSTATION DNS/TLS check ===
+198.18.51.63    rpc.evm.pharos.testnet.cosmostation.io
+https_code=000 time=0.294147s
+curl failed rc=52
+PROBE3_END 2026-12-07T17:01:43Z

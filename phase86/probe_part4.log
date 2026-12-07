@@ -1,0 +1,11 @@
+PROBE4_START 2026-12-07T17:01:58Z
+latest=0x208e3e8 (34137064) from1000=0x208e000 to=0x208e3e7 from999=0x208e001
+=== eth_getLogs 1000-block range (from=latest-1000 to=latest-1) ===
+{"id":31,"jsonrpc":"2.0","result":[]}
+=== eth_getLogs 999-block range ===
+{"id":32,"jsonrpc":"2.0","result":[]}
+=== eth_getLogs 100-block range (sanity) ===
+{"id":33,"jsonrpc":"2.0","result":[]}
+=== eth_estimateGas gas-loop 1M iters (~29M gas) ===
+{"error":{"code":-32020,"message":"Execution has violated the jump destination restrictions."},"id":34,"jsonrpc":"2.0"}
+PROBE4_END 2026-12-07T17:02:05Z
