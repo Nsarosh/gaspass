@@ -1297,6 +1297,14 @@ export class GasPassInspector {
     const paymaster = this.requirePaymaster();
 
     const context = encodeAbiParameters([{ type: 'bytes32' }], [policyId]);
+    // ADVISORY-ONLY LEGACY OUTPUT (Phase 8.3): `evaluateSponsorship`
+    // returns 32-byte `abi.encode(policyId)` — no `validUntil`
+    // anchor — and this inspector result carries that value through
+    // unchanged. It is never fed into a UserOp build path: the
+    // UserOp's `paymasterData` is the 64-byte
+    // `abi.encode(policyId, validUntil)` built by `encodePaymasterData`
+    // in userOp.ts. The contract documents the same split
+    // (GasPassPaymaster.sol:828-838).
     const paymasterData = context;
 
     // The policy read throws POLICY_NOT_FOUND for an unknown ID — turn

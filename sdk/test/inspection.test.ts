@@ -189,6 +189,11 @@ describe('evaluateSponsorship', () => {
     expect(ev.rejection).toBeNull();
     expect(ev.rejectionMessage).toBeNull();
     expect(ev.maxGasLimitAllowed).toBe(1_000_000n);
+    // Advisory-only legacy output (Phase 8.3, step d): evaluateSponsorship
+    // returns 32-byte abi.encode(policyId) with NO validUntil anchor.
+    // That is by design — it is never fed into a UserOp build path
+    // (the build path uses encodePaymasterData, 64 bytes). Do NOT
+    // "fix" this assertion to 64 bytes.
     expect(ev.paymasterData).toBe(d.policyId);
     expect(ev.worstCaseCost).toBeGreaterThan(0n);
     expect(ev.checks).toMatchObject({

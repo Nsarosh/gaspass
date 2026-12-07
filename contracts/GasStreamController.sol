@@ -332,6 +332,17 @@ contract GasStreamController is Ownable, ReentrancyGuard {
         return stream.cancelled;
     }
 
+    /// @notice End time of a stream (Phase 8.3, R4): the paymaster
+    ///         clamps `validationData.validUntil` to this value, bounding
+    ///         the window over which stream accrual can drift after
+    ///         validation. TIMESTAMP-free (stored value only).
+    ///         Reverts `StreamNotFound` for an unknown id.
+    function streamEndTime(bytes32 streamId) external view returns (uint256 endTime) {
+        Stream memory stream = _streams[streamId];
+        if (stream.user == address(0)) revert StreamNotFound();
+        return stream.endTime;
+    }
+
     // ------------------------------------------------------------------------
     // Spend (registry only — paymaster postOp path)
     // ------------------------------------------------------------------------

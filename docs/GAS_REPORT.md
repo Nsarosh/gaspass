@@ -240,3 +240,30 @@ the registry record.
 Reproduce: `forge test --match-contract ReservationGasTest -vvv`
 (Method A logs) or `forge test --match-path "tests/gas/*" --gas-report`
 (Method B).
+
+## 11. Phase 8.3 re-measurement — ERC-7562 redesign (R1–R10), design test T9 (2026-12-07)
+
+The figures in §3/§10 above are PRE-redesign (Phase 7 / Feature 2 code).
+After the R1–R10 validation redesign the floors were re-proven by design
+test T9 (`tests/regression/ERC7562Remediation.t.sol`,
+`test_t9_validationAndPostOpGasBelowFloors`, same Method A `gasleft()`
+deltas, base policy + 116-byte `paymasterData`, no stream/reservation):
+
+| Function | Gas (T9) | Floor | Headroom |
+|---|---|---|---|
+| `validatePaymasterUserOp` | **207,742** | 300,000 | 1.44× |
+| `postOp` | **381,550** | 500,000 | 1.31× |
+
+Both floors still hold after the redesign — the redesign removes reads
+(expiry TIMESTAMP comparisons) and adds reads (token expiry, stream
+end-time, stored epoch), net effect small. The T9 test asserts
+`validationGas < 300_000` and `postOpGas < 500_000` and fails loudly if
+a floor is ever breached; the SDK floors
+(`PAYMASTER_VERIFICATION_GAS_FLOOR = 300_000n` /
+`PAYMASTER_POST_OP_GAS_FLOOR = 500_000n`, `sdk/src/config.ts`) mirror
+them. Reproduce: `forge test --match-test
+test_t9_validationAndPostOpGasBelowFloors -vv` (logs both values).
+Note: T9 measures the base path only; the §10 worst paths (with
+reservation + stream split) were NOT re-measured in Phase 8.3 — the
+pre-redesign worst paths (218,488 / 436,706) remain the standing
+worst-path figures until re-measured.

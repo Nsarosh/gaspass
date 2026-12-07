@@ -27,6 +27,15 @@ contract MockERC1155NoExpiry {
 ///         - Defect 4 (pre-fix): `checkEntitlement` read only
 ///           `balanceOf > 0` and never read `tokenExpiry`, so an expired
 ///           entitlement kept sponsoring.
+///         Phase 8.3 (R2) mechanism change, property unchanged:
+///         `checkEntitlement` is now TIMESTAMP-free by design (stored
+///         status + balance only), so an expired-but-held token still
+///         returns TRUE there. Expiry is enforced by the `validUntil`
+///         clamp in paymaster validation instead: after expiry the
+///         validation returns a PAST `validUntil`, so the EntryPoint
+///         rejects the op at inclusion (AA32). The Defect 4 tests
+///         below assert the clamp, not the old boolean — an expired
+///         entitlement still cannot sponsor.
 ///         Boundary convention (fixed code, documented in
 ///         `GasPassRegistry.checkEntitlement`): expiry is EXCLUSIVE —
 ///         the entitlement is valid THROUGH its expiry timestamp
@@ -111,7 +120,19 @@ contract RemediationEntitlementTest is GasPassHarness {
     /// @notice Expired NFT: mint, set an expiry, warp past it.
     ///         Pre-fix `checkEntitlement` still returned TRUE (balance
     ///         only); now it returns false.
-    function test_regression_defect4_expiredEntitlementReturnsFalse() public {
+    /// @notice Phase 8.3 (R2): `checkEntitlement` is now TIMESTAMP-free
+    ///         by design — it answers only stored status + balance, so
+    ///         an expired (but still held) token still returns TRUE
+    ///         here. Expiry is enforced by the `validUntil` CLAMP in
+    ///         validation instead: `checkEntitlementWithExpiry` returns
+    ///         `(true, expiry)`, and once wall-clock time passes the
+    ///         expiry, validation returns a `validUntil` AT the (past)
+    ///         expiry — the op is unusable, because the EntryPoint
+    ///         rejects inclusion past `validUntil` (AA32). The security
+    ///         property is unchanged (an expired entitlement cannot
+    ///         sponsor); only the enforcement point moved, so that no
+    ///         validation read executes TIMESTAMP.
+    function test_regression_defect4_expiredEntitlementClampsValidUntil() public {
         bytes32 id = _tokenGatedPolicy();
         nft.mintEntitlement(user, 1, 1);
         uint256 start = vm.getBlockTimestamp();
@@ -119,12 +140,25 @@ contract RemediationEntitlementTest is GasPassHarness {
         assertTrue(registry.checkEntitlement(id, user)); // valid for now
 
         vm.warp(start + 101);
-        assertFalse(registry.checkEntitlement(id, user));
+        // Stored status + balance still true — but the expiry is
+        // visible to the clamp, and validation returns a past
+        // validUntil: the op cannot be included (AA32).
+        (bool entitled, uint256 tokenExpiry) = registry.checkEntitlementWithExpiry(id, user);
+        assertTrue(entitled);
+        assertEq(tokenExpiry, start + 100);
+        (, uint256 validationData) = validateAsEntryPoint(buildUserOp(user, id), 0);
+        assertEq(validUntilOf(validationData), start + 100);
+        assertLt(validUntilOf(validationData), block.timestamp);
     }
 
-    /// @notice Boundary time: at EXACTLY `tokenExpiry` the entitlement
-    ///         is still valid (exclusive boundary); one second later it
-    ///         is expired. Same convention as policy/authorization expiry.
+    /// @notice Boundary time (Phase 8.3, R2): at EXACTLY `tokenExpiry`
+    ///         the entitlement is still valid (exclusive boundary);
+    ///         one second later it is expired. Same convention as
+    ///         policy/authorization expiry. Enforcement is now the
+    ///         `validUntil` clamp: at exactly the expiry second the
+    ///         clamp is AT the expiry (the op is still includable at
+    ///         that second — AA32 boundary); one second past, the
+    ///         clamp is in the past and the op is unusable.
     function test_regression_defect4_boundaryAtExpiryStillValid() public {
         bytes32 id = _tokenGatedPolicy();
         nft.mintEntitlement(user, 1, 1);
@@ -132,16 +166,28 @@ contract RemediationEntitlementTest is GasPassHarness {
         nft.setTokenExpiry(1, expiry);
 
         vm.warp(expiry); // exactly at expiry: still valid
-        assertTrue(registry.checkEntitlement(id, user));
+        (bool entitled, uint256 tokenExpiry) = registry.checkEntitlementWithExpiry(id, user);
+        assertTrue(entitled);
+        assertEq(tokenExpiry, expiry);
+        (, uint256 validationData) = validateAsEntryPoint(buildUserOp(user, id), 0);
+        assertEq(validUntilOf(validationData), expiry);
 
         vm.warp(expiry + 1); // one second past: expired
-        assertFalse(registry.checkEntitlement(id, user));
+        (entitled, tokenExpiry) = registry.checkEntitlementWithExpiry(id, user);
+        assertTrue(entitled); // stored status unchanged — the clamp enforces
+        assertEq(tokenExpiry, expiry);
+        (, validationData) = validateAsEntryPoint(buildUserOp(user, id), 0);
+        assertEq(validUntilOf(validationData), expiry);
+        assertLt(validUntilOf(validationData), block.timestamp);
     }
 
-    /// @notice Paymaster validation path: an expired entitlement must be
-    ///         rejected by `validatePaymasterUserOp` (EntitlementInvalid)
-    ///         and by the advisory `evaluateSponsorship` (eligible=false),
-    ///         while validation still passes at exactly the expiry second.
+    /// @notice Paymaster validation path (Phase 8.3, R2): an expired
+    ///         entitlement is cut off by the `validUntil` clamp, NOT
+    ///         by a revert — validation returns `validUntil ==
+    ///         tokenExpiry` (in the past), so the EntryPoint rejects
+    ///         the op at inclusion (AA32) — and by the advisory
+    ///         `evaluateSponsorship` (eligible=false), while validation
+    ///         still passes at exactly the expiry second.
     function test_regression_defect4_paymasterRejectsExpiredEntitlement() public {
         bytes32 id = _tokenGatedPolicy();
         nft.mintEntitlement(user, 1, 1);
@@ -150,18 +196,19 @@ contract RemediationEntitlementTest is GasPassHarness {
 
         // At exactly expiry: validation passes, advisory says eligible.
         vm.warp(expiry);
-        validateAsEntryPoint(buildUserOp(user, id), 0);
+        (, uint256 validationData) = validateAsEntryPoint(buildUserOp(user, id), 0);
+        assertEq(validUntilOf(validationData), expiry);
         (bool eligible,,) = paymaster.evaluateSponsorship(
             user, address(target), MockTarget.foo.selector, 100_000, abi.encode(id)
         );
         assertTrue(eligible);
 
-        // One second past expiry: validation reverts, advisory says no.
+        // One second past expiry: validation returns a PAST validUntil
+        // (op unusable — AA32), advisory says no.
         vm.warp(expiry + 1);
-        vm.expectRevert(
-            abi.encodeWithSelector(GasPassPaymaster.EntitlementInvalid.selector, id, user)
-        );
-        validateAsEntryPoint(buildUserOp(user, id), 0);
+        (, validationData) = validateAsEntryPoint(buildUserOp(user, id), 0);
+        assertEq(validUntilOf(validationData), expiry);
+        assertLt(validUntilOf(validationData), block.timestamp);
         (eligible,,) = paymaster.evaluateSponsorship(
             user, address(target), MockTarget.foo.selector, 100_000, abi.encode(id)
         );
@@ -174,7 +221,7 @@ contract RemediationEntitlementTest is GasPassHarness {
     ///         must be cut off too — expiry travels with the token type
     ///         and a transfer neither resets nor extends it — and a
     ///         transfer attempted AFTER expiry must revert.
-    function test_regression_defect4_transferredThenExpiredReturnsFalse() public {
+    function test_regression_defect4_transferredThenExpiredClampsValidUntil() public {
         bytes32 id = _tokenGatedPolicy();
         nft.mintEntitlement(user, 1, 1);
         uint256 expiry = vm.getBlockTimestamp() + 100;
@@ -187,9 +234,15 @@ contract RemediationEntitlementTest is GasPassHarness {
         registry.authorizeUser(id, user2, 0);
         assertTrue(registry.checkEntitlement(id, user2)); // valid for now
 
-        // Expiry passes: the new holder is cut off as well.
+        // Expiry passes: the new holder is cut off as well — by the
+        // validUntil clamp (validation returns a past validUntil).
         vm.warp(expiry + 1);
-        assertFalse(registry.checkEntitlement(id, user2));
+        (bool entitled, uint256 tokenExpiry) = registry.checkEntitlementWithExpiry(id, user2);
+        assertTrue(entitled); // stored status unchanged — the clamp enforces
+        assertEq(tokenExpiry, expiry);
+        (, uint256 validationData) = validateAsEntryPoint(buildUserOp(user2, id), 0);
+        assertEq(validUntilOf(validationData), expiry);
+        assertLt(validUntilOf(validationData), block.timestamp);
         assertEq(nft.tokenExpiry(1), expiry); // still unchanged
 
         // And the dead entitlement cannot be transferred onward.

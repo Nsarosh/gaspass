@@ -7,11 +7,25 @@
  *   `0xb61d27f6`) or `executeBatch` (`0x47e1da2a`) — see
  *   contracts/GasPassPaymaster.sol `_extractCalls`. Any other shape
  *   reverts `UnknownExecutionShape`. This module builds `execute(...)`.
- * - `paymasterAndData` layout (v0.7, 84 bytes total):
+ * - `paymasterAndData` layout (v0.7, 116 bytes total — Phase 8.3, R1):
  *   `[0:20] paymaster address`, `[20:36] pmVerificationGasLimit
- *   (uint128)`, `[36:52] pmPostOpGasLimit (uint128)`, `[52:84]
- *   paymasterData = abi.encode(bytes32 policyId)` — see
- *   `GasPassPaymaster._parseUserOp` (`PAYMASTER_AND_DATA_LENGTH = 84`).
+ *   (uint128)`, `[36:52] pmPostOpGasLimit (uint128)`, `[52:116]
+ *   paymasterData = abi.encode(bytes32 policyId, uint48 validUntil)`
+ *   — see `GasPassPaymaster._parseUserOp`
+ *   (`PAYMASTER_AND_DATA_LENGTH = 116`). The 84-byte legacy layout
+ *   (`abi.encode(policyId)` only) is NOT emitted by this SDK: legacy
+ *   ops anchor `validUntil` at `block.timestamp + validityWindow`
+ *   on-chain and are safe-mode-incompatible by design, so the SDK
+ *   always supplies the anchor itself. The anchor is
+ *   `validUntil = chainNow + validityWindowSeconds` (default 900 s,
+ *   config `validityWindowSeconds`, 60..3600), where `chainNow` is
+ *   the latest block timestamp — the EntryPoint enforces `validUntil`
+ *   against chain time (AA32), so anchoring to chain time (not the
+ *   local wall clock) keeps a skewed local clock from producing an
+ *   already-expired or over-long anchor. The paymaster clamps the
+ *   anchor down to every stored expiry (policy / auth / token /
+ *   stream end); the anchor bounds the validation→inclusion window,
+ *   it is not itself an expiry.
  * - The userOpHash is the ERC-4337 v0.7 EIP-712-style hash, computed by
  *   viem's `getUserOperationHash` against the canonical EntryPoint.
  * - Signing default: the wallet signs the RAW userOpHash (no EIP-191
@@ -20,7 +34,11 @@
  *   config `signUserOp`.
  * - Pharos charges by gas_limit, not gas used: the SDK uses the bundler's
  *   estimates verbatim and NEVER pads them. A padded limit is sponsor
- *   money spent for nothing (ARCHITECTURE.md §2.3).
+ *   money spent for nothing (ARCHITECTURE.md §2.3). The ONE exception is
+ *   the paymaster gas floors (P0, Phase 8.2): bundler estimates below
+ *   VALIDATION_GAS_FLOOR 300k / POST_OP_GAS_FLOOR 500k are clamped UP to
+ *   the floors, because the paymaster rejects anything below them — that
+ *   is meeting a mandatory minimum, not padding above the true cost.
  */
 import {
   concat,
@@ -37,9 +55,68 @@ import {
 import { getCode } from 'viem/actions';
 import { entryPoint07Abi, getUserOperationHash, type PackedUserOperation } from 'viem/account-abstraction';
 import type { ResolvedGasPassConfig } from './config.js';
+import {
+  MAX_VALIDITY_WINDOW_SECONDS,
+  MIN_VALIDITY_WINDOW_SECONDS,
+  PAYMASTER_POST_OP_GAS_FLOOR,
+  PAYMASTER_VERIFICATION_GAS_FLOOR,
+} from './config.js';
 import { BundlerClient, type BundlerUserOperation } from './bundler.js';
 import { ConfigurationError, decodeSponsorshipError, UserOpRevertedError } from './errors.js';
-import { assertExecuteCall, type ExecuteCall } from './validation.js';
+import { assertBytes32, assertExecuteCall, type ExecuteCall } from './validation.js';
+
+/**
+ * Worst-case sponsorship cost (wei) for a UserOp — the exact figure the
+ * paymaster enforces (`_checkGasBoundAndCost`, GasPassPaymaster.sol)
+ * and the amount a pre-reservation must commit.
+ *
+ * `worstCaseCost = max(maxCost, fullCost)` on-chain, where `maxCost`
+ * is the EntryPoint's required prefund
+ * (`_getRequiredPrefund`, @account-abstraction/contracts EntryPoint.sol:
+ * `(verificationGasLimit + callGasLimit + paymasterVerificationGasLimit
+ * + paymasterPostOpGasLimit + preVerificationGas) * maxFeePerGas`)
+ * and `fullCost` is the paymaster's identical computation — so the two
+ * are equal and the worst-case cost is exactly this product. No margin
+ * is added: on Pharos the sponsor is charged by gas_limit, and the
+ * reservation reconciles (`settle()`) against the actual settled cost.
+ */
+export function computeWorstCaseCost(op: {
+  callGasLimit: bigint;
+  verificationGasLimit: bigint;
+  preVerificationGas: bigint;
+  paymasterVerificationGasLimit: bigint;
+  paymasterPostOpGasLimit: bigint;
+  maxFeePerGas: bigint;
+}): bigint {
+  return (
+    (op.callGasLimit +
+      op.verificationGasLimit +
+      op.preVerificationGas +
+      op.paymasterVerificationGasLimit +
+      op.paymasterPostOpGasLimit) *
+    op.maxFeePerGas
+  );
+}
+
+/**
+ * Pre-reservation hooks for the sponsored-call flow (ERC-7562 R8).
+ * The reservation client (reservation.ts) implements these; userOp.ts
+ * only defines the interface so the two modules do not import each
+ * other. All three are best-effort except `reserve`: a failed reserve
+ * aborts the submission (fail-closed — submitting unreserved after a
+ * configured reservation failed would silently drop the race
+ * protection), while `markValidated` / `markFailed` failures after the
+ * op is already submitted must never fail the call (the reservation
+ * still settles, or expires and is swept).
+ */
+export interface PreReservationHooks {
+  /** Commit worst-case quota for this UserOp hash, mined before submission. Throws on failure. */
+  reserve: (args: { userOpHash: Hex; worstCaseCost: bigint }) => Promise<void>;
+  /** Record that the op passed bundler simulation (Pending → Reserved). Best-effort. */
+  markValidated: (userOpHash: Hex) => Promise<void>;
+  /** Free a reservation that will never settle (op abandoned). Best-effort. */
+  markFailed: (userOpHash: Hex, reason: string) => Promise<void>;
+}
 
 /** SimpleAccount-style `execute(address,uint256,bytes)` — the only single-call shape the paymaster accepts. */
 const simpleAccountExecuteAbi = [
@@ -90,28 +167,97 @@ export interface ExecuteResult {
 }
 
 /**
- * Encode `paymasterAndData` for the GasPass paymaster (84 bytes):
- * paymaster ++ pmVerificationGasLimit (uint128) ++ pmPostOpGasLimit
- * (uint128) ++ abi.encode(policyId). Anything else reverts
- * `InvalidPaymasterData` in the paymaster.
+ * Encode `paymasterAndData` for the GasPass paymaster (116 bytes,
+ * Phase 8.3, R1): paymaster ++ pmVerificationGasLimit (uint128) ++
+ * pmPostOpGasLimit (uint128) ++ abi.encode(policyId, validUntil).
+ * Anything else reverts `InvalidPaymasterData` in the paymaster.
+ * The 84-byte legacy layout is never produced here.
  */
 export function encodePaymasterAndData(
   paymaster: Address,
   paymasterVerificationGasLimit: bigint,
   paymasterPostOpGasLimit: bigint,
   policyId: Hex,
+  validUntil: bigint,
 ): Hex {
   return concat([
     paymaster,
     pad(toHex(paymasterVerificationGasLimit), { size: 16 }),
     pad(toHex(paymasterPostOpGasLimit), { size: 16 }),
-    policyId,
+    encodePaymasterData(policyId, validUntil),
   ]);
 }
 
-/** The `paymasterData` half: `abi.encode(bytes32 policyId)`. */
-export function encodePaymasterData(policyId: Hex): Hex {
-  return policyId;
+/** Largest value that fits the contract's `uint48 validUntil` field. */
+export const MAX_VALID_UNTIL = (1n << 48n) - 1n;
+
+/**
+ * The `validUntil` anchor for a UserOp (Phase 8.3, R1):
+ * `chainNow + validityWindowSeconds`. `chainNow` is the latest block
+ * timestamp (chain time — the clock the EntryPoint enforces `validUntil`
+ * against, AA32). The window is validated here as well as at init()
+ * so a direct caller cannot smuggle in a sub-60 s anchor (bundlers
+ * reject it as expiring too soon) or an over-long one. Throws
+ * {@link ConfigurationError} on an out-of-range window or a
+ * `validUntil` that would not fit `uint48`.
+ */
+export function computeValidUntil(nowSeconds: bigint, validityWindowSeconds: number): bigint {
+  if (
+    !Number.isInteger(validityWindowSeconds) ||
+    validityWindowSeconds < MIN_VALIDITY_WINDOW_SECONDS ||
+    validityWindowSeconds > MAX_VALIDITY_WINDOW_SECONDS
+  ) {
+    throw new ConfigurationError(
+      `validityWindowSeconds must be an integer in ${MIN_VALIDITY_WINDOW_SECONDS}..${MAX_VALIDITY_WINDOW_SECONDS} (paymaster deploy bounds, GasPassPaymaster.sol:576), got: ${String(validityWindowSeconds)}.`,
+    );
+  }
+  const validUntil = nowSeconds + BigInt(validityWindowSeconds);
+  if (validUntil < 0n || validUntil > MAX_VALID_UNTIL) {
+    throw new ConfigurationError(
+      `validUntil ${validUntil} does not fit uint48 (contract field in abi.encode(policyId, validUntil)).`,
+    );
+  }
+  return validUntil;
+}
+
+/**
+ * The `paymasterData` half: `abi.encode(bytes32 policyId, uint48
+ * validUntil)` (64 bytes). This is byte-for-byte what the
+ * paymaster's `_parseUserOp` decodes (`abi.decode(data[52:], (bytes32,
+ * uint48))`): `policyId` occupies bytes [52:84] of
+ * `paymasterAndData` and the `validUntil` word occupies [84:116]
+ * (the uint48 itself is right-aligned in that word, i.e. bytes
+ * [108:116]; the leading 24 bytes are zero padding — exactly as
+ * `abi.encode` produces it).
+ */
+export function encodePaymasterData(policyId: Hex, validUntil: bigint): Hex {
+  const validPolicyId = assertBytes32(policyId, 'policyId');
+  if (validUntil < 0n || validUntil > MAX_VALID_UNTIL) {
+    throw new ConfigurationError(
+      `validUntil ${validUntil} does not fit uint48 (contract field in abi.encode(policyId, validUntil)).`,
+    );
+  }
+  return concat([validPolicyId, pad(toHex(validUntil), { size: 32 })]);
+}
+
+/**
+ * Decode a 64-byte `paymasterData` half into its two fields — the
+ * inverse of {@link encodePaymasterData}, mirroring the paymaster's
+ * `_parseUserOp` (`abi.decode(data[52:], (bytes32, uint48))`).
+ * Throws {@link ConfigurationError} on anything that is not exactly
+ * 64 bytes (in particular a legacy 32-byte `abi.encode(policyId)`
+ * value is rejected here — it carries no anchor).
+ */
+export function decodePaymasterData(paymasterData: Hex): { policyId: Hex; validUntil: bigint } {
+  if (!isHex(paymasterData) || paymasterData.length !== 2 + 64 * 2) {
+    throw new ConfigurationError(
+      `paymasterData must be exactly 64 bytes (abi.encode(policyId, validUntil)); got ${paymasterData.length / 2 - 1} bytes. A legacy 32-byte abi.encode(policyId) value carries no validUntil anchor and is not accepted.`,
+    );
+  }
+  return {
+    policyId: slice(paymasterData, 0, 32),
+    validUntil: BigInt(slice(paymasterData, 32, 64)),
+  };
 }
 
 /**
@@ -124,13 +270,17 @@ export function encodePaymasterData(policyId: Hex): Hex {
  * 128)`; `initCode` is `factory ++ factoryData` (or empty for a
  * deployed account); `paymasterAndData` is rebuilt with
  * {@link encodePaymasterAndData}, the single source of truth for the
- * 84-byte layout — never re-encoded by hand.
+ * 116-byte layout — never re-encoded by hand. The `validUntil`
+ * anchor is decoded back out of `op.paymasterData` (64 bytes), so a
+ * packed op always carries the same anchor the bundler-form op was
+ * built with.
  *
  * This exists for the local direct-`handleOps` path (see
  * `sdk/examples/`): submitting without a bundler is a stopgap for local
  * development only (docs/BUNDLER.md §5.5), never the delivery path.
  */
 export function packUserOperation(op: BundlerUserOperation): PackedUserOperation {
+  const { policyId, validUntil } = decodePaymasterData(op.paymasterData);
   return {
     sender: op.sender,
     nonce: BigInt(op.nonce),
@@ -150,7 +300,8 @@ export function packUserOperation(op: BundlerUserOperation): PackedUserOperation
       op.paymaster,
       BigInt(op.paymasterVerificationGasLimit),
       BigInt(op.paymasterPostOpGasLimit),
-      op.paymasterData,
+      policyId,
+      validUntil,
     ),
     signature: op.signature,
   };
@@ -192,41 +343,35 @@ export interface SignedUserOperation {
 }
 
 /**
- * Build and sign a sponsored UserOp for one call, WITHOUT submitting it.
+ * Build (but do NOT sign) a sponsored UserOp for one call.
  *
- * Steps 1–5 of the sponsored-call flow: validate the call, build the
+ * Steps 1–4 of the sponsored-call flow: validate the call, build the
  * SimpleAccount `execute` callData, fetch nonce + fees, fill gas limits
  * (bundler estimate or the configured fixed limits — never padded, the
- * sponsor is charged by gas_limit on Pharos), hash and sign.
- *
- * Used by {@link executeSponsoredCall} (which then submits via the
- * configured bundler) and by local/dev flows that submit via a direct
- * EntryPoint `handleOps` call instead of a bundler — see
- * `sdk/examples/`. There is no public bundler for Pharos Atlantic, so a
- * local round-trip without a bundler proves the on-chain path
- * (validatePaymasterUserOp → execute → postOp), NOT the bundler
- * transport (`eth_sendUserOperation`); the README states this plainly.
+ * sponsor is charged by gas_limit on Pharos). Also computes the
+ * `userOpHash`: in ERC-4337 v0.7 the hash excludes the signature, so it
+ * is final before signing — which is what lets the caller pre-reserve
+ * quota against this hash (R8) before the op is signed and submitted.
  *
  * `bundler` is only needed when gas limits must be estimated (i.e. the
  * config does not set all of `gasLimits` plus the two paymaster gas
  * limits). With fully explicit gas limits, no bundler is needed at all.
+ *
+ * The op's `paymasterData` is the 116-byte format (Phase 8.3, R1):
+ * `abi.encode(policyId, validUntil)` with
+ * `validUntil = chainNow + cfg.validityWindowSeconds`, set before the
+ * hash is computed and never changed afterwards — so a pre-reservation
+ * against the returned `userOpHash` always commits against the final
+ * paymasterData.
  */
-export async function buildSignedUserOp(
+export async function buildUnsignedUserOp(
   cfg: ResolvedGasPassConfig,
   publicClient: PublicClient,
   walletClient: WalletClient,
   call: unknown,
   bundler?: BundlerClient,
-): Promise<SignedUserOperation> {
+): Promise<{ op: UnsignedUserOperation; userOpHash: Hex }> {
   const validCall: ExecuteCall = assertExecuteCall(call);
-
-  const walletAccount = walletClient.account;
-  if (!walletAccount) {
-    throw new ConfigurationError(
-      'walletClient has no account set. Pass a WalletClient with an account (the signer for the UserOp and the activate() caller).',
-    );
-  }
-  const signerAddress: Address = walletAccount.address;
 
   // --- 1. Account callData: SimpleAccount execute(to, value, data). ---
   const callData = encodeFunctionData({
@@ -235,12 +380,21 @@ export async function buildSignedUserOp(
     args: [validCall.to, validCall.value, validCall.data],
   });
 
-  // --- 2. Nonce + fees from the chain (viem, canonical EntryPoint ABI). ---
+  // --- 2. Nonce + fees + chain time from the chain (viem, canonical EntryPoint ABI). ---
+  // Chain time (latest block timestamp) is fetched here because the
+  // `validUntil` anchor is computed from it (Phase 8.3, R1): the
+  // EntryPoint enforces `validUntil` against chain time (AA32), so
+  // anchoring to chain time — not the local wall clock — keeps a
+  // skewed local clock from producing an already-expired or over-long
+  // anchor. The anchor is set once, below, before the userOpHash is
+  // computed (step 5) and before any reservation commits against that
+  // hash — `paymasterData` is never mutated after this point.
   let nonce: bigint;
   let maxFeePerGas: bigint;
   let maxPriorityFeePerGas: bigint;
+  let chainNowSeconds: bigint;
   try {
-    const [fetchedNonce, fees] = await Promise.all([
+    const [fetchedNonce, fees, latestBlock] = await Promise.all([
       publicClient.readContract({
         address: cfg.entryPointAddress,
         abi: entryPoint07Abi,
@@ -248,8 +402,10 @@ export async function buildSignedUserOp(
         args: [cfg.accountAddress, 0n],
       }),
       publicClient.estimateFeesPerGas(),
+      publicClient.getBlock({ blockTag: 'latest' }),
     ]);
     nonce = fetchedNonce;
+    chainNowSeconds = latestBlock.timestamp;
     // Pharos supports EIP-1559, but viem types the fee fields as
     // possibly undefined (legacy fallback) — fall back to gasPrice.
     if (fees.maxFeePerGas === undefined || fees.maxPriorityFeePerGas === undefined) {
@@ -299,7 +455,17 @@ export async function buildSignedUserOp(
     // 0n = "fill from the bundler estimate" (or the fallback below).
     paymasterVerificationGasLimit: cfg.paymasterVerificationGasLimit ?? 0n,
     paymasterPostOpGasLimit: cfg.paymasterPostOpGasLimit ?? 0n,
-    paymasterData: encodePaymasterData(cfg.policyId),
+    // 116-byte format (Phase 8.3, R1): abi.encode(policyId,
+    // validUntil) with validUntil = chainNow + validityWindowSeconds
+    // (default 900 s). Set once here; the gas-estimation step below
+    // mutates only the gas limits, never paymasterData — so the
+    // userOpHash computed in step 5 is final over the final
+    // paymasterData, which is what the pre-reservation (R8) commits
+    // against in executeSponsoredCall.
+    paymasterData: encodePaymasterData(
+      cfg.policyId,
+      computeValidUntil(chainNowSeconds, cfg.validityWindowSeconds),
+    ),
     signature: DUMMY_SIGNATURE,
   };
 
@@ -318,13 +484,21 @@ export async function buildSignedUserOp(
     }
     try {
       // The estimation request itself needs nonzero paymaster limits, so
-      // substitute the fallbacks there; the op keeps 0n ("unset") markers
-      // so the estimate can still fill them below.
+      // substitute the FLOORS there (P0, Phase 8.2): the paymaster
+      // rejects anything below VALIDATION_GAS_FLOOR 300k /
+      // POST_OP_GAS_FLOOR 500k at validation, so an estimation request
+      // carrying the old 100k/50k placeholders reverted
+      // PmVerificationGasTooLow(100000, 300000) before anything was
+      // signed. The op keeps 0n ("unset") markers so the estimate can
+      // still fill them below.
       const estimateRequest: UnsignedUserOperation = {
         ...op,
         paymasterVerificationGasLimit:
-          op.paymasterVerificationGasLimit === 0n ? 100_000n : op.paymasterVerificationGasLimit,
-        paymasterPostOpGasLimit: op.paymasterPostOpGasLimit === 0n ? 50_000n : op.paymasterPostOpGasLimit,
+          op.paymasterVerificationGasLimit === 0n
+            ? PAYMASTER_VERIFICATION_GAS_FLOOR
+            : op.paymasterVerificationGasLimit,
+        paymasterPostOpGasLimit:
+          op.paymasterPostOpGasLimit === 0n ? PAYMASTER_POST_OP_GAS_FLOOR : op.paymasterPostOpGasLimit,
       };
       const estimated = await bundler.estimateUserOperationGas(
         toBundlerUserOp(estimateRequest),
@@ -340,15 +514,33 @@ export async function buildSignedUserOp(
       if (op.paymasterPostOpGasLimit === 0n) {
         op.paymasterPostOpGasLimit = estimated.paymasterPostOpGasLimit;
       }
+      // Clamp the bundler's answer UP to the paymaster floors (P0).
+      // This is a legal-minimum correction, not padding: the paymaster
+      // REQUIRES >= floor, and the Pharos "never pad" rule prohibits
+      // padding ABOVE the true cost, not meeting a mandatory minimum.
+      // Clamping up increases the declared limit (and therefore the
+      // sponsor's charge-by-limit exposure) by at most
+      // floor - estimate; the alternative — submitting below-floor —
+      // is a guaranteed revert. Above-floor estimates pass through
+      // verbatim. Explicitly configured values were already validated
+      // >= floor at init(), so clamping is a no-op for them.
+      if (op.paymasterVerificationGasLimit < PAYMASTER_VERIFICATION_GAS_FLOOR) {
+        op.paymasterVerificationGasLimit = PAYMASTER_VERIFICATION_GAS_FLOOR;
+      }
+      if (op.paymasterPostOpGasLimit < PAYMASTER_POST_OP_GAS_FLOOR) {
+        op.paymasterPostOpGasLimit = PAYMASTER_POST_OP_GAS_FLOOR;
+      }
     } catch (err) {
       throw decodeSponsorshipError(err);
     }
   }
   // Final fallbacks if the bundler estimated nothing for the paymaster fields.
-  if (op.paymasterVerificationGasLimit === 0n) op.paymasterVerificationGasLimit = 100_000n;
-  if (op.paymasterPostOpGasLimit === 0n) op.paymasterPostOpGasLimit = 50_000n;
+  // P0: the floors, not the old 100k/50k placeholders.
+  if (op.paymasterVerificationGasLimit === 0n) op.paymasterVerificationGasLimit = PAYMASTER_VERIFICATION_GAS_FLOOR;
+  if (op.paymasterPostOpGasLimit === 0n) op.paymasterPostOpGasLimit = PAYMASTER_POST_OP_GAS_FLOOR;
 
-  // --- 5. Sign the userOpHash (raw, no EIP-191 prefix) and submit. ---
+  // --- 5. Compute the userOpHash (v0.7: the signature is excluded from
+  // the hash, so this is final before signing). ---
   let userOpHash: Hex;
   try {
     userOpHash = getUserOperationHash({
@@ -376,6 +568,27 @@ export async function buildSignedUserOp(
     throw decodeSponsorshipError(err);
   }
 
+  return { op, userOpHash };
+}
+
+/**
+ * Sign an unsigned UserOp (built by {@link buildUnsignedUserOp}) with
+ * the raw userOpHash (no EIP-191 prefix) and return the signed op.
+ */
+export async function signUnsignedUserOp(
+  cfg: ResolvedGasPassConfig,
+  walletClient: WalletClient,
+  op: UnsignedUserOperation,
+  userOpHash: Hex,
+): Promise<SignedUserOperation> {
+  const walletAccount = walletClient.account;
+  if (!walletAccount) {
+    throw new ConfigurationError(
+      'walletClient has no account set. Pass a WalletClient with an account (the signer for the UserOp and the activate() caller).',
+    );
+  }
+  const signerAddress: Address = walletAccount.address;
+
   let signature: Hex;
   try {
     signature = cfg.signUserOp
@@ -397,10 +610,44 @@ export async function buildSignedUserOp(
 }
 
 /**
+ * Build and sign a sponsored UserOp for one call, WITHOUT submitting it.
+ *
+ * Used by {@link executeSponsoredCall} (which then submits via the
+ * configured bundler) and by local/dev flows that submit via a direct
+ * EntryPoint `handleOps` call instead of a bundler — see
+ * `sdk/examples/`. There is no public bundler for Pharos Atlantic, so a
+ * local round-trip without a bundler proves the on-chain path
+ * (validatePaymasterUserOp → execute → postOp), NOT the bundler
+ * transport (`eth_sendUserOperation`); the README states this plainly.
+ */
+export async function buildSignedUserOp(
+  cfg: ResolvedGasPassConfig,
+  publicClient: PublicClient,
+  walletClient: WalletClient,
+  call: unknown,
+  bundler?: BundlerClient,
+): Promise<SignedUserOperation> {
+  const { op, userOpHash } = await buildUnsignedUserOp(cfg, publicClient, walletClient, call, bundler);
+  return signUnsignedUserOp(cfg, walletClient, op, userOpHash);
+}
+
+/**
  * Build, sign, and submit a sponsored UserOp for one call, then wait for
  * its receipt. Throws a typed {@link GasPassError} on any failure:
  * validation errors before building, decoded paymaster/EntryPoint reverts
  * from the bundler, or a reverted/receipt-timeout execution.
+ *
+ * With `preReservation` (R8, the default path via `GasPass.execute`):
+ * the op is built unsigned, its worst-case cost is reserved on-chain
+ * against the (signature-independent) userOpHash, and only then is it
+ * signed and submitted — so the bundler's send-time simulation sees the
+ * committed reservation. After a successful submission the reservation
+ * is marked validated (best-effort: the op is already in the mempool,
+ * and a Pending reservation still settles). If signing or submission
+ * fails, the reservation is marked failed (best-effort) so the quota is
+ * freed immediately instead of waiting for expiry + sweep. A receipt
+ * timeout does NOT mark the reservation failed — the op may still be
+ * included later, and its reservation must stay live to settle.
  */
 export async function executeSponsoredCall(
   cfg: ResolvedGasPassConfig,
@@ -408,43 +655,79 @@ export async function executeSponsoredCall(
   walletClient: WalletClient,
   bundler: BundlerClient,
   call: unknown,
+  preReservation?: PreReservationHooks,
 ): Promise<ExecuteResult> {
-  const { userOp: bundlerOp, userOpHash } = await buildSignedUserOp(
-    cfg,
-    publicClient,
-    walletClient,
-    call,
-    bundler,
-  );
+  // Build unsigned first: the hash is final before signing (v0.7), so
+  // the reservation can commit against it before anything is signed.
+  const { op, userOpHash } = await buildUnsignedUserOp(cfg, publicClient, walletClient, call, bundler);
 
-  // --- 6. Sanity: the bundler must serve our EntryPoint. ---
+  let reserved = false;
+  if (preReservation !== undefined) {
+    // Fail-closed: a reservation failure aborts the submission. The
+    // op must not silently proceed unreserved after the configured
+    // protection failed (that would re-open the race R8 closes).
+    await preReservation.reserve({ userOpHash, worstCaseCost: computeWorstCaseCost(op) });
+    reserved = true;
+  }
+
+  let bundlerOp: BundlerUserOperation;
   try {
-    const entryPoints = await bundler.supportedEntryPoints();
-    if (!entryPoints.some((ep) => ep.toLowerCase() === cfg.entryPointAddress.toLowerCase())) {
+    ({ userOp: bundlerOp } = await signUnsignedUserOp(cfg, walletClient, op, userOpHash));
+
+    // --- 6. Sanity: the bundler must serve our EntryPoint. ---
+    try {
+      const entryPoints = await bundler.supportedEntryPoints();
+      if (!entryPoints.some((ep) => ep.toLowerCase() === cfg.entryPointAddress.toLowerCase())) {
+        throw new ConfigurationError(
+          `The bundler at ${cfg.bundlerUrl} does not list EntryPoint ${cfg.entryPointAddress} in eth_supportedEntryPoints (got: ${entryPoints.join(', ') || 'none'}). Check the bundler's chain config.`,
+        );
+      }
+    } catch (err) {
+      if (err instanceof ConfigurationError) throw err;
+      throw decodeSponsorshipError(err);
+    }
+
+    let submittedHash: Hex;
+    try {
+      submittedHash = await bundler.sendUserOperation(bundlerOp, cfg.entryPointAddress);
+    } catch (err) {
+      throw decodeSponsorshipError(err);
+    }
+    if (submittedHash.toLowerCase() !== userOpHash.toLowerCase()) {
+      // The bundler computed a different hash than the SDK — do not trust
+      // the receipt poll against the wrong hash.
       throw new ConfigurationError(
-        `The bundler at ${cfg.bundlerUrl} does not list EntryPoint ${cfg.entryPointAddress} in eth_supportedEntryPoints (got: ${entryPoints.join(', ') || 'none'}). Check the bundler's chain config.`,
+        `Bundler returned userOpHash ${submittedHash} but the SDK computed ${userOpHash}. Refusing to wait on a mismatched hash.`,
       );
     }
   } catch (err) {
-    if (err instanceof ConfigurationError) throw err;
-    throw decodeSponsorshipError(err);
+    // Sign / sanity / submit failed: the op will never be included, so
+    // free the reservation now (best-effort — never mask the original
+    // error). Expiry + sweep is the backstop if this also fails.
+    if (reserved && preReservation !== undefined) {
+      try {
+        await preReservation.markFailed(userOpHash, 'submission failed before inclusion');
+      } catch {
+        // Ignore: the reservation expires (<= 1 h) and is swept.
+      }
+    }
+    throw err;
   }
 
-  let submittedHash: Hex;
-  try {
-    submittedHash = await bundler.sendUserOperation(bundlerOp, cfg.entryPointAddress);
-  } catch (err) {
-    throw decodeSponsorshipError(err);
-  }
-  if (submittedHash.toLowerCase() !== userOpHash.toLowerCase()) {
-    // The bundler computed a different hash than the SDK — do not trust
-    // the receipt poll against the wrong hash.
-    throw new ConfigurationError(
-      `Bundler returned userOpHash ${submittedHash} but the SDK computed ${userOpHash}. Refusing to wait on a mismatched hash.`,
-    );
+  // Submission succeeded, so send-time simulation passed: record it
+  // (Pending -> Reserved). Best-effort — the op is already submitted
+  // and a Pending reservation still settles in postOp.
+  if (reserved && preReservation !== undefined) {
+    try {
+      await preReservation.markValidated(userOpHash);
+    } catch {
+      // Ignore: Pending still settles; the monitor shows it as
+      // "reserved but never validated".
+    }
   }
 
   // --- 7. Wait for inclusion and report the outcome. ---
+  // NOTE: no markFailed here on timeout — the op may still be included.
   let receipt: import('./bundler.js').UserOperationReceipt;
   try {
     receipt = await bundler.waitForUserOperationReceipt(

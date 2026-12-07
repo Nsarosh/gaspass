@@ -49,6 +49,37 @@ export const PHAROS_ATLANTIC_EXPLORER_URL = 'https://atlantic.pharosscan.xyz';
 /** Canonical EntryPoint v0.7.0 on Atlantic (verified on-chain, docs/BUNDLER.md §3). */
 export const ENTRYPOINT_V07_ADDRESS = '0x0000000071727De22E5E9d8BAf0edAc6f37da032' as Address;
 
+/**
+ * Paymaster gas floors — SINGLE SOURCE OF TRUTH on the SDK side.
+ * Must match `GasPassPaymaster.VALIDATION_GAS_FLOOR` /
+ * `POST_OP_GAS_FLOOR` (contracts/GasPassPaymaster.sol:307,323), enforced
+ * by `_checkGasBoundAndCost` (:1053–1058). Measured reality
+ * (docs/GAS_REPORT.md): validation worst path 213,558–218,488 gas,
+ * postOp worst path 426,181–436,706 gas — the floors sit 40% / 17%
+ * above worst measured, and validation alone needs 155,790 gas on the
+ * cheapest path. If the paymaster floors move, these move with them in
+ * the same change; the guard test in test/userop.test.ts fails loudly
+ * if they drift (P0, Phase 8.2 SDK_GAS_ESTIMATION_P0_ANALYSIS.md).
+ */
+export const PAYMASTER_VERIFICATION_GAS_FLOOR = 300_000n;
+export const PAYMASTER_POST_OP_GAS_FLOOR = 500_000n;
+
+/**
+ * Validity-window bounds for the caller-supplied `validUntil` anchor
+ * (Phase 8.3, R1). The SDK sets `validUntil = chainNow +
+ * validityWindowSeconds` when it builds a UserOp, so the window must
+ * satisfy the same bounds the paymaster enforces on its own
+ * `validityWindow` immutable at deploy
+ * (contracts/GasPassPaymaster.sol:576: 60..3600 s) — below 60 s a
+ * bundler rejects the op as expiring too soon, above 3600 s the anchor
+ * outlives every reservation TTL the SDK will issue. Default 900 s
+ * matches the paymaster's deploy default
+ * (scripts/DeployGasPass.s.sol:203) and the reservation TTL default.
+ */
+export const DEFAULT_VALIDITY_WINDOW_SECONDS = 900;
+export const MIN_VALIDITY_WINDOW_SECONDS = 60;
+export const MAX_VALIDITY_WINDOW_SECONDS = 3600;
+
 /** Canonical SenderCreator v0.7.0 on Atlantic (Canonical Contracts page). */
 export const SENDER_CREATOR_V07_ADDRESS = '0xEFC2c1444eBCC4Db75e7613d20C6a62fF67A167C' as Address;
 
@@ -106,10 +137,22 @@ export interface GasPassInitConfig {
    * no default — supply your own factory's init code if you use this.
    */
   initCode?: Hex;
-  /** Gas limit the paymaster may spend validating the UserOp. Default: the bundler's estimate (fallback 100_000). */
+  /** Gas limit the paymaster may spend validating the UserOp. Default: the bundler's estimate (fallback 300_000 — the paymaster's VALIDATION_GAS_FLOOR). */
   paymasterVerificationGasLimit?: bigint;
-  /** Gas limit the paymaster may spend in postOp settlement. Default: the bundler's estimate (fallback 50_000). */
+  /** Gas limit the paymaster may spend in postOp settlement. Default: the bundler's estimate (fallback 500_000 — the paymaster's POST_OP_GAS_FLOOR). */
   paymasterPostOpGasLimit?: bigint;
+  /**
+   * Validity window in seconds for the caller-supplied `validUntil`
+   * anchor (Phase 8.3, R1): the SDK sets
+   * `validUntil = chainNow + validityWindowSeconds` when it builds a
+   * UserOp. Default: 900 s. Must be an integer in 60..3600 (the
+   * paymaster's own deploy bounds, GasPassPaymaster.sol:576). The
+   * paymaster clamps the anchor down to every stored expiry
+   * (policy / auth / token / stream end) and the EntryPoint enforces
+   * the clamped value (AA32) at inclusion — the window bounds the
+   * validation→inclusion window, it is not itself an expiry.
+   */
+  validityWindowSeconds?: number;
   /**
    * Fixed gas limits to use instead of asking the bundler to estimate.
    * Only set this if your bundler cannot estimate (or you need exact
@@ -121,6 +164,24 @@ export interface GasPassInitConfig {
     callGasLimit?: bigint;
     verificationGasLimit?: bigint;
     preVerificationGas?: bigint;
+  };
+  /**
+   * Pre-reservation (ERC-7562 R8): reserve worst-case quota on-chain
+   * before submitting a UserOp, so concurrent ops cannot both be
+   * admitted against the same quota. Default: enabled — pre-reservation
+   * is the default SDK execution path. Set `enabled: false` to opt out
+   * explicitly (unreserved ops race, bounded by (N−1) × maxSpendPerTx).
+   * `address` overrides the reservation contract (default: read from
+   * the paymaster's `reservation()` — the paymaster's own wiring is the
+   * source of truth; address(0) there means "no reservation layer",
+   * and execute() then proceeds unreserved). `ttlSeconds` is the
+   * reservation lifetime (default 900 s, matching the paymaster's
+   * default validityWindow; contract maximum 3600 s).
+   */
+  reservation?: {
+    enabled?: boolean;
+    address?: Address;
+    ttlSeconds?: number;
   };
   /**
    * Override UserOp signing (e.g. a multisig / non-ECDSA account whose
@@ -155,10 +216,14 @@ export interface ResolvedGasPassConfig {
   chainId: number;
   chain: Chain;
   initCode: Hex | undefined;
-  /** Undefined here means "use the bundler estimate, fallback 100_000". */
+  /** Undefined here means "use the bundler estimate, fallback 300_000" (the paymaster's VALIDATION_GAS_FLOOR). */
   paymasterVerificationGasLimit: bigint | undefined;
-  /** Undefined here means "use the bundler estimate, fallback 50_000". */
+  /** Undefined here means "use the bundler estimate, fallback 500_000" (the paymaster's POST_OP_GAS_FLOOR). */
   paymasterPostOpGasLimit: bigint | undefined;
+  /** Validity window in seconds for the `validUntil` anchor (Phase 8.3, R1). Always resolved: default 900, validated 60..3600. */
+  validityWindowSeconds: number;
+  /** Resolved pre-reservation settings (R8). `enabled` defaults to true; `address` undefined means "read from the paymaster". */
+  reservation: { enabled: boolean; address: Address | undefined; ttlSeconds: number };
   gasLimits: { callGasLimit?: bigint; verificationGasLimit?: bigint; preVerificationGas?: bigint } | undefined;
   signUserOp: ((args: { userOpHash: Hex; account: Address }) => Promise<Hex>) | undefined;
   userOpReceiptTimeoutMs: number;
@@ -246,6 +311,60 @@ export function resolveConfig(config: GasPassInitConfig): ResolvedGasPassConfig 
     config.paymasterPostOpGasLimit === undefined
       ? undefined
       : assertPositiveBigint(config.paymasterPostOpGasLimit, 'paymasterPostOpGasLimit');
+  // P0 (Phase 8.2): explicit values below the paymaster floors are
+  // rejected HERE, at init(), not at submit time — a below-floor op
+  // can never validate (PmVerificationGasTooLow /
+  // PmPostOpGasTooLow), so accepting the config would only defer a
+  // guaranteed revert. The floors are never silently lowered.
+  if (
+    paymasterVerificationGasLimit !== undefined &&
+    paymasterVerificationGasLimit < PAYMASTER_VERIFICATION_GAS_FLOOR
+  ) {
+    throw new ConfigurationError(
+      `paymasterVerificationGasLimit ${paymasterVerificationGasLimit} is below the paymaster's enforced floor ${PAYMASTER_VERIFICATION_GAS_FLOOR} (GasPassPaymaster.VALIDATION_GAS_FLOOR, contracts/GasPassPaymaster.sol:307). Set it to at least ${PAYMASTER_VERIFICATION_GAS_FLOOR}, or leave it unset to use the bundler estimate (clamped up to the floor).`,
+    );
+  }
+  if (paymasterPostOpGasLimit !== undefined && paymasterPostOpGasLimit < PAYMASTER_POST_OP_GAS_FLOOR) {
+    throw new ConfigurationError(
+      `paymasterPostOpGasLimit ${paymasterPostOpGasLimit} is below the paymaster's enforced floor ${PAYMASTER_POST_OP_GAS_FLOOR} (GasPassPaymaster.POST_OP_GAS_FLOOR, contracts/GasPassPaymaster.sol:323). Set it to at least ${PAYMASTER_POST_OP_GAS_FLOOR}, or leave it unset to use the bundler estimate (clamped up to the floor).`,
+    );
+  }
+
+  // Validity window (Phase 8.3, R1): the anchor `validUntil =
+  // chainNow + validityWindowSeconds` must stay inside the
+  // paymaster's own deploy bounds (60..3600 s,
+  // GasPassPaymaster.sol:576). Fail fast at init(), not at submit
+  // time — a window below 60 s is rejected by bundlers as expiring
+  // too soon, and a window above 3600 s outlives every reservation
+  // TTL the SDK will issue.
+  const validityWindowSeconds = config.validityWindowSeconds ?? DEFAULT_VALIDITY_WINDOW_SECONDS;
+  if (
+    !Number.isInteger(validityWindowSeconds) ||
+    validityWindowSeconds < MIN_VALIDITY_WINDOW_SECONDS ||
+    validityWindowSeconds > MAX_VALIDITY_WINDOW_SECONDS
+  ) {
+    throw new ConfigurationError(
+      `validityWindowSeconds must be an integer in ${MIN_VALIDITY_WINDOW_SECONDS}..${MAX_VALIDITY_WINDOW_SECONDS} (paymaster deploy bounds, GasPassPaymaster.sol:576), got: ${String(config.validityWindowSeconds)}.`,
+    );
+  }
+
+  // Pre-reservation (R8): enabled by default; TTL must fit the
+  // contract's MAX_RESERVATION_TTL (3600 s) — the contract reverts
+  // ReservationExpiryInvalid otherwise, so validate here, fail fast.
+  const reservationTtlSeconds = config.reservation?.ttlSeconds ?? 900;
+  if (!Number.isInteger(reservationTtlSeconds) || reservationTtlSeconds <= 0 || reservationTtlSeconds > 3600) {
+    throw new ConfigurationError(
+      `reservation.ttlSeconds must be an integer in 1..3600 (contract MAX_RESERVATION_TTL), got: ${String(reservationTtlSeconds)}.`,
+    );
+  }
+  const reservation = {
+    enabled: config.reservation?.enabled ?? true,
+    address:
+      config.reservation?.address === undefined
+        ? undefined
+        : assertAddress(config.reservation.address, 'reservation.address'),
+    ttlSeconds: reservationTtlSeconds,
+  };
 
   let gasLimits: ResolvedGasPassConfig['gasLimits'];
   if (config.gasLimits !== undefined) {
@@ -289,6 +408,8 @@ export function resolveConfig(config: GasPassInitConfig): ResolvedGasPassConfig 
     initCode,
     paymasterVerificationGasLimit,
     paymasterPostOpGasLimit,
+    validityWindowSeconds,
+    reservation,
     gasLimits,
     signUserOp: config.signUserOp,
     userOpReceiptTimeoutMs,

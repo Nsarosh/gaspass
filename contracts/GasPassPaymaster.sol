@@ -9,7 +9,7 @@ import {IGasPassRegistry} from "./GasPassRegistry.sol";
 import {SponsorshipPolicy} from "./SponsorshipPolicy.sol";
 import {ISponsorshipReservation} from "./SponsorshipReservation.sol";
 import {ISelfDefendingController} from "./SelfDefendingController.sol";
-import {IPaymasterV07, IEntryPointV07, PackedUserOperation, PostOpMode} from "./IEntryPointV07.sol";
+import {IPaymasterV07, IEntryPointV07, DepositInfo, PackedUserOperation, PostOpMode} from "./IEntryPointV07.sol";
 
 /// @notice Minimal stream-controller surface the paymaster needs.
 /// @dev The full interface lives in `GasStreamController.sol` (§3.3); the
@@ -31,6 +31,9 @@ interface IGasStreamControllerMinimal {
     function spendFromStream(bytes32 streamId, uint256 amount) external;
     function authorizedSpenders(address spender) external view returns (bool allowed);
     function isStreamCancelled(bytes32 streamId) external view returns (bool cancelled);
+    /// @notice Phase 8.3 (R4): stream end time, for the paymaster's
+    ///         `validUntil` clamp. TIMESTAMP-free (stored value only).
+    function streamEndTime(bytes32 streamId) external view returns (uint256 endTime);
 }
 
 /// @notice Defender interface PLUS the two reporting functions the
@@ -65,8 +68,13 @@ interface ISelfDefendingControllerExtended is ISelfDefendingController {
 ///         hard-coded; the Atlantic canonical address is
 ///         0x0000000071727De22E5E9d8BAf0edAc6f37da032 (verified live).
 ///      2. SIGNED vs REGISTRY-ONLY paymasterData (ARCHITECTURE.md §7 Q2):
-///         REGISTRY-ONLY, decided explicitly. `paymasterData` is exactly
-///         `abi.encode(bytes32 policyId)`. Replay protection rests on:
+///         REGISTRY-ONLY, decided explicitly. `paymasterData` is
+///         `abi.encode(bytes32 policyId, uint48 validUntil)` (64 bytes;
+///         `paymasterAndData` 116 bytes total — Phase 8.3, R1). The
+///         legacy 84-byte format (`abi.encode(policyId)` only) is
+///         accepted while `legacyPaymasterDataAllowed` is true
+///         (migration window) and rejected after the owner flips it.
+///         Replay protection rests on:
 ///         (a) ERC-4337 account nonces (EntryPoint-enforced),
 ///         (b) the blob binding the policy ID, and the per-sender
 ///         authorization check binding the sender, (c) `validationData`
@@ -100,6 +108,12 @@ interface ISelfDefendingControllerExtended is ISelfDefendingController {
 ///         The validation-vs-inclusion race (two validated UserOps both
 ///         included) can overshoot a quota/budget by up to one
 ///         `maxSpendPerTx` — known, bounded, accepted (Invariant I/II).
+///         That "one maxSpendPerTx" is the PAIRWISE bound: N ops
+///         validated against the same quota snapshot can overshoot by
+///         up to (N-1) x `maxSpendPerTx` (Phase 8.2, RISK-4). The only
+///         mechanism that closes the race exactly is pre-reservation
+///         (Feature 2 / R8): reserved ops cannot both be admitted
+///         against the same quota.
 ///      5. STREAM ACCOUNTING: available quota = registry base remaining
 ///         + stream accrued (Sergeant 1's registry notes this exact
 ///         integration point). `postOp` splits each spend: the stream
@@ -324,7 +338,25 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable, Pausab
 
     /// @notice paymasterAndData layout (v0.7): 20 paymaster + 16
     ///         pmVerificationGasLimit + 16 pmPostOpGasLimit + 32 policyId.
-    uint256 internal constant PAYMASTER_AND_DATA_LENGTH = 84;
+    /// @dev LEGACY layout (84 bytes), kept during the Phase 8.3 (R1)
+    ///      migration: `paymasterData = abi.encode(bytes32 policyId)`.
+    ///      The legacy path anchors `validUntil` at `block.timestamp +
+    ///      validityWindow` and therefore still executes TIMESTAMP in
+    ///      validation — safe-mode tracers will flag legacy ops. New
+    ///      ops use `PAYMASTER_AND_DATA_LENGTH` (116 bytes) below.
+    uint256 internal constant PAYMASTER_AND_DATA_LENGTH_LEGACY = 84;
+
+    /// @notice paymasterAndData layout (v0.7, Phase 8.3 R1): 20 paymaster
+    ///         + 16 pmVerificationGasLimit + 16 pmPostOpGasLimit + 64
+    ///         paymasterData, where paymasterData =
+    ///         `abi.encode(bytes32 policyId, uint48 validUntil)`.
+    ///         The validity-window anchor moved OFF-chain: the SDK sets
+    ///         `validUntil = now + validityWindow` from its own clock at
+    ///         UserOp construction, and the paymaster clamps it to the
+    ///         stored expiries (policy / auth / token / stream end) —
+    ///         enforced by the EntryPoint (AA32) at inclusion. No
+    ///         `block.timestamp` executes on the new-format path.
+    uint256 internal constant PAYMASTER_AND_DATA_LENGTH = 116;
 
     // ------------------------------------------------------------------------
     // State
@@ -370,6 +402,17 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable, Pausab
     ///         guard for the EntryPoint's `postOpReverted` retry path).
     mapping(bytes32 => bool) public settled;
 
+    /// @notice Phase 8.3 (R1): whether the legacy 84-byte
+    ///         `paymasterAndData` format (`abi.encode(policyId)` only)
+    ///         is still accepted. True during the migration window
+    ///         (default); the owner flips it to false once the SDK has
+    ///         shipped the 116-byte format, after which legacy ops are
+    ///         rejected with `InvalidPaymasterData`. Legacy ops execute
+    ///         TIMESTAMP in validation and are safe-mode-incompatible
+    ///         by design — this flag is the time-box, not a permanent
+    ///         dual-format commitment.
+    bool public legacyPaymasterDataAllowed = true;
+
     // ------------------------------------------------------------------------
     // Events
     // ------------------------------------------------------------------------
@@ -406,6 +449,24 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable, Pausab
     event DepositWithdrawn(address indexed to, uint256 amount, uint256 depositAfter);
     event StakeAdded(uint256 amount, uint32 unstakeDelaySec);
     event NativeWithdrawn(address indexed to, uint256 amount);
+    /// @notice Phase 8.3 (R1): the legacy 84-byte `paymasterData`
+    ///         migration flag changed. `false` means legacy ops are now
+    ///         rejected (migration complete).
+    event LegacyPaymasterDataAllowedUpdated(bool allowed);
+    /// @notice Phase 8.3 (R9): `postOp` settled a UserOp whose policy /
+    ///         authorization / entitlement stored status had changed
+    ///         between validation and inclusion (pause, revoke, or
+    ///         transfer). The spend is STILL recorded in full
+    ///         (Invariant VIII — the money is spent; recording is
+    ///         mandatory); this event is the monitoring tripwire, not a
+    ///         revert and not a skipped settlement. `reason` is one of
+    ///         "policy inactive" / "authorization revoked" /
+    ///         "entitlement invalid" (first failing check, in that
+    ///         order). Expiry changes are NOT reported here — expiry is
+    ///         enforced by `validUntil` (EntryPoint AA32) at inclusion.
+    event SpendSettledAfterRevoke(
+        bytes32 indexed policyId, address indexed user, bytes32 indexed userOpHash, string reason
+    );
 
     // ------------------------------------------------------------------------
     // Errors
@@ -468,6 +529,12 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable, Pausab
     /// @notice A reservation contract is configured but has no code
     ///         (not deployed / wrong address) at validation time.
     error ReservationNotConfigured();
+    /// @notice The EntryPoint address has no code (not deployed / wrong
+    ///         address). `getDepositInfo()` fails closed with this error
+    ///         instead of returning a fabricated zero record — stake /
+    ///         deposit information that cannot be verified must never be
+    ///         reported as "unstaked but usable" (Phase 8.3, Phase 4).
+    error EntryPointNotConfigured();
     /// @notice A configured reservation contract could not be read at
     ///         validation time (fail-closed: quota must never be
     ///         overstated by ignoring committed reservations).
@@ -563,6 +630,18 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable, Pausab
         address oldReservation = address(reservation);
         reservation = ISponsorshipReservation(reservation_);
         emit ReservationContractUpdated(oldReservation, reservation_);
+    }
+
+    /// @notice Phase 8.3 (R1): allow or reject the legacy 84-byte
+    ///         `paymasterAndData` format. Set to false once the SDK has
+    ///         shipped the 116-byte format (migration complete) — legacy
+    ///         ops are then rejected with `InvalidPaymasterData`.
+    ///         Re-enabling (true) is permitted but re-opens the
+    ///         TIMESTAMP validation path for legacy ops; it is an ops
+    ///         decision, logged by the event.
+    function setLegacyPaymasterDataAllowed(bool allowed) external onlyOwner {
+        legacyPaymasterDataAllowed = allowed;
+        emit LegacyPaymasterDataAllowedUpdated(allowed);
     }
 
     /// @notice Set the emergency guardian (may be 0 to disable).
@@ -683,6 +762,24 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable, Pausab
         return entryPoint.balanceOf(address(this));
     }
 
+    /// @notice Full EntryPoint deposit + stake record for this paymaster
+    ///         (Phase 8.3, Phase 4): `(deposit, staked, stake,
+    ///         unstakeDelaySec, withdrawTime)` — the ONLY on-chain way
+    ///         to verify the paymaster's stake and unstake delay before
+    ///         a safe-mode submission (ERC-7562 stake gate, R7).
+    /// @dev FAIL-CLOSED: reverts `EntryPointNotConfigured` when the
+    ///      EntryPoint address has no code, and propagates any revert
+    ///      or malformed response from the EntryPoint itself (ABI
+    ///      decode failure reverts) — stake/deposit information that
+    ///      cannot be verified is never reported as a zero record.
+    ///      `staked == false` with `stake > 0` means `unlockStake`
+    ///      was called and the stake is pending withdrawal at
+    ///      `withdrawTime`; `withdrawTime == 0` while locked.
+    function getDepositInfo() external view returns (DepositInfo memory info) {
+        if (address(entryPoint).code.length == 0) revert EntryPointNotConfigured();
+        return entryPoint.getDepositInfo(address(this));
+    }
+
     // ------------------------------------------------------------------------
     // ISponsorshipAdapter
     // ------------------------------------------------------------------------
@@ -725,7 +822,21 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable, Pausab
     ///      `eth_call` that is usually 0, so the cost checks are skipped
     ///      there — this function is ADVISORY, never a substitute for
     ///      `validatePaymasterUserOp`. `context` must be
-    ///      `abi.encode(bytes32 policyId)`.
+    ///      `abi.encode(bytes32 policyId)`. The returned `paymasterData`
+    ///      is `abi.encode(policyId)` (32 bytes, advisory encoding); the
+    ///      UserOp's `paymasterData` is 64 bytes — `abi.encode(policyId,
+    ///      validUntil)` (Phase 8.3, R1) — and the SDK appends
+    ///      `validUntil` when it builds the UserOp.
+    ///      NOTE (Phase 8.3, R2): the validation path no longer branches
+    ///      on `block.timestamp` for token expiry (the paymaster clamps
+    ///      `validUntil` instead), but THIS advisory function still
+    ///      applies the wall-clock expiry check — it is an off-chain
+    ///      read, never simulated by a bundler, so `block.timestamp`
+    ///      here is free and `eligible` stays accurate for expired
+    ///      entitlements. `tx.gasprice` below is likewise advisory-only
+    ///      (V-LAT-1, `ERC7562_REMEDIATION_DESIGN.md` §2): it must NEVER
+    ///      be wired into `validatePaymasterUserOp` — validation prices
+    ///      off `maxFeePerGas`, never `tx.gasprice`.
     function evaluateSponsorship(
         address user,
         address target,
@@ -755,8 +866,17 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable, Pausab
         maxGasLimitAllowed = policy.maxGasPerTx;
         if (policy.paymaster != address(this)) return (false, policy.maxGasPerTx, paymasterData);
         if (!registry.isAuthorized(policyId, user)) return (false, policy.maxGasPerTx, paymasterData);
-        if (policy.entitlementTokenId != 0 && !registry.checkEntitlement(policyId, user)) {
-            return (false, policy.maxGasPerTx, paymasterData);
+        if (policy.entitlementTokenId != 0) {
+            // Advisory path (Phase 8.3, R2): `checkEntitlement` itself
+            // is TIMESTAMP-free, so the wall-clock token-expiry check
+            // lives HERE, in the advisory function, where
+            // `block.timestamp` is allowed — an expired entitlement
+            // must still report ineligible to the SDK/dashboard.
+            (bool entitled, uint256 tokenExpiry) = registry.checkEntitlementWithExpiry(policyId, user);
+            // forge-lint: disable-next-line(block-timestamp)
+            if (!entitled || (tokenExpiry != 0 && block.timestamp > tokenExpiry)) {
+                return (false, policy.maxGasPerTx, paymasterData);
+            }
         }
         if (!_isAllowed(policy, target, selector)) return (false, policy.maxGasPerTx, paymasterData);
         if (maxGasLimit > policy.maxGasPerTx) return (false, policy.maxGasPerTx, paymasterData);
@@ -826,14 +946,20 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable, Pausab
     /// @notice Validate a UserOp for sponsorship. Called ONLY by the
     ///         EntryPoint. Runs the 11 ordered checks of ARCHITECTURE.md
     ///         §2.2 and returns the ERC-4337 success context +
-    ///         `validationData` (validUntil clamped to policy expiry,
-    ///         authorization expiry, and now + validityWindow).
+    ///         `validationData` (validUntil = caller-supplied anchor
+    ///         from the 116-byte paymasterData, clamped to policy /
+    ///         authorization / token / stream-end expiries; legacy
+    ///         84-byte ops anchor at now + validityWindow).
     /// @dev Reverts (or returns the failure path) at the FIRST failed
     ///      check. This function writes NO state — quota is only CHECKED
     ///      here; it is deducted in `postOp` (§2.5).
     /// @notice Parsed gas fields and policy ID from a UserOp (keeps
     ///         `validatePaymasterUserOp` small enough to avoid
     ///         stack-too-deep).
+    /// @dev Phase 8.3 (R1): `callerValidUntil` is the caller-supplied
+    ///      validity anchor from the 116-byte format; `legacyFormat`
+    ///      marks the 84-byte migration format (anchor falls back to
+    ///      `block.timestamp + validityWindow`).
     struct ParsedUserOp {
         uint256 callGasLimit;
         uint256 verificationGasLimit;
@@ -842,13 +968,17 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable, Pausab
         uint256 pmVerificationGasLimit;
         uint256 pmPostOpGasLimit;
         bytes32 policyId;
+        uint48 callerValidUntil;
+        bool legacyFormat;
     }
 
     /// @notice Validate a UserOp for sponsorship. Called ONLY by the
     ///         EntryPoint. Runs the 11 ordered checks of ARCHITECTURE.md
     ///         §2.2 and returns the ERC-4337 success context +
-    ///         `validationData` (validUntil clamped to policy expiry,
-    ///         authorization expiry, and now + validityWindow).
+    ///         `validationData` (validUntil = caller-supplied anchor
+    ///         from the 116-byte paymasterData, clamped to policy /
+    ///         authorization / token / stream-end expiries; legacy
+    ///         84-byte ops anchor at now + validityWindow).
     /// @dev Reverts (or returns the failure path) at the FIRST failed
     ///      check. This function writes NO state — quota is only CHECKED
     ///      here; it is deducted in `postOp` (§2.5). It is therefore
@@ -872,7 +1002,7 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable, Pausab
         if (msg.sender != address(entryPoint)) revert CallerNotEntryPoint();
 
         // --- Checks 3-5: policy active, user authorized, entitlement. ---
-        (SponsorshipPolicy memory policy, uint256 authExpiry) =
+        (SponsorshipPolicy memory policy, uint256 authExpiry, uint256 tokenExpiry) =
             _checkPolicyAndAuthorization(parsed.policyId, userOp.sender);
 
         // --- Check 6: target and selector allowlist. ---
@@ -919,20 +1049,39 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable, Pausab
         // stream falls back to the `streamOf` mapping), so a
         // paymaster upgrade does not strand ops validated within
         // the validity window.
+        bytes32 streamId = _boundStreamId(parsed.policyId, userOp.sender);
         context = abi.encode(
-            parsed.policyId,
-            userOp.sender,
-            userOpHash,
-            _boundStreamId(parsed.policyId, userOp.sender),
-            parsed.pmPostOpGasLimit
+            parsed.policyId, userOp.sender, userOpHash, streamId, parsed.pmPostOpGasLimit
         );
-        validationData = _packValidationData(policy, authExpiry);
+        validationData =
+            _packValidationData(policy, authExpiry, tokenExpiry, _streamEndTime(streamId), parsed);
     }
 
     /// @notice Parse a UserOp's gas fields and paymasterData (pure).
     /// @dev paymasterAndData layout (v0.7): [0:20] paymaster,
     ///      [20:36] pmVerificationGasLimit, [36:52] pmPostOpGasLimit,
-    ///      [52:84] paymasterData = abi.encode(bytes32 policyId).
+    ///      [52:] paymasterData. Phase 8.3 (R1) accepts TWO
+    ///      paymasterData formats:
+    ///      - 116 bytes total: paymasterData =
+    ///        `abi.encode(bytes32 policyId, uint48 validUntil)` — the
+    ///        new format; the validity anchor is caller-supplied and
+    ///        validation executes NO `block.timestamp` for it.
+    ///      - 84 bytes total: paymasterData = `abi.encode(bytes32
+    ///        policyId)` — the LEGACY format, accepted only while
+    ///        `legacyPaymasterDataAllowed` is true; the anchor falls
+    ///        back to `block.timestamp + validityWindow` (TIMESTAMP
+    ///        executes on this path — safe-mode-incompatible by design).
+    ///      Any other length reverts `InvalidPaymasterData`. The
+    ///      caller-supplied `validUntil` is NEVER trusted as an expiry
+    ///      bound on its own: `_packValidationData` clamps it down to
+    ///      every stored expiry (policy / auth / token / stream end),
+    ///      and the EntryPoint enforces the clamped value (AA32) at
+    ///      inclusion. A far-future caller value is bounded by the
+    ///      clamps whenever any expiry is set, and inclusion-time
+    ///      re-validation re-checks quota/policy/auth/entitlement
+    ///      fresh — the sponsor-money risk of a far-future
+    ///      `validUntil` is ~0 (design RISK-3); the residual is
+    ///      bundler-mempool staleness, at the account's expense.
     function _parseUserOp(PackedUserOperation calldata userOp) internal view returns (ParsedUserOp memory parsed) {
         // exact-width unpacking of the v0.7 packed fields (low 128 bits = callGasLimit).
         // forge-lint: disable-next-line(unsafe-typecast)
@@ -945,14 +1094,28 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable, Pausab
         // forge-lint: disable-next-line(unsafe-typecast)
         parsed.maxFeePerGas = uint128(bytes16(userOp.gasFees << 128));
 
-        if (userOp.paymasterAndData.length != PAYMASTER_AND_DATA_LENGTH) revert InvalidPaymasterData();
+        if (userOp.paymasterAndData.length == PAYMASTER_AND_DATA_LENGTH) {
+            parsed.legacyFormat = false;
+        } else if (
+            userOp.paymasterAndData.length == PAYMASTER_AND_DATA_LENGTH_LEGACY && legacyPaymasterDataAllowed
+        ) {
+            parsed.legacyFormat = true;
+        } else {
+            revert InvalidPaymasterData();
+        }
         address namedPaymaster = address(bytes20(userOp.paymasterAndData[0:20]));
         if (namedPaymaster != address(this)) {
             revert WrongPaymasterInData(address(this), namedPaymaster);
         }
         parsed.pmVerificationGasLimit = uint128(bytes16(userOp.paymasterAndData[20:36]));
         parsed.pmPostOpGasLimit = uint128(bytes16(userOp.paymasterAndData[36:52]));
-        parsed.policyId = abi.decode(userOp.paymasterAndData[52:], (bytes32));
+        if (parsed.legacyFormat) {
+            parsed.policyId = abi.decode(userOp.paymasterAndData[52:], (bytes32));
+            parsed.callerValidUntil = 0; // unused on the legacy path
+        } else {
+            (parsed.policyId, parsed.callerValidUntil) =
+                abi.decode(userOp.paymasterAndData[52:], (bytes32, uint48));
+        }
     }
 
     /// @notice Validation checks 3-5: policy active + bound to this
@@ -960,37 +1123,61 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable, Pausab
     /// @return policy The stored policy (for later checks).
     /// @return authExpiry The user's authorization expiry (0 = none),
     ///         used to clamp `validationData.validUntil`.
+    /// @return tokenExpiry The policy token type's expiry (0 = none),
+    ///         used to clamp `validationData.validUntil` (Phase 8.3, R2).
+    /// @dev Phase 8.3 (R2/R3): NO `block.timestamp` executes here.
+    ///      Policy activity uses the STORED status
+    ///      (`isPolicyActiveStored`); authorization uses the stored
+    ///      `granted` flag only — the `block.timestamp > authExpiry_`
+    ///      comparison is REMOVED, and expiry is enforced by the
+    ///      `validUntil` clamp (EntryPoint AA32 at inclusion). A
+    ///      revoked authorization (`granted == false`) still reverts
+    ///      immediately — revocation is stored state, not time. The
+    ///      entitlement check returns the token expiry alongside the
+    ///      boolean; an expired token no longer reverts here — it
+    ///      clamps `validUntil` to the (possibly past) expiry, and the
+    ///      EntryPoint rejects inclusion past it.
     function _checkPolicyAndAuthorization(bytes32 policyId, address user)
         internal
         view
-        returns (SponsorshipPolicy memory policy, uint256 authExpiry)
+        returns (SponsorshipPolicy memory policy, uint256 authExpiry, uint256 tokenExpiry)
     {
-        if (!registry.isPolicyActive(policyId)) revert PolicyNotActive(policyId);
+        if (!registry.isPolicyActiveStored(policyId)) revert PolicyNotActive(policyId);
         policy = registry.getPolicy(policyId);
         if (policy.paymaster != address(this)) {
             revert WrongPaymasterBound(policyId, address(this), policy.paymaster);
         }
         // Single call for both the authorization decision and the expiry:
         // this mirrors registry.isAuthorized (granted AND not expired)
-        // and avoids a second external call on the hot path.
+        // and avoids a second external call on the hot path. Phase 8.3
+        // (R3): only the STORED granted flag is enforced here — the
+        // expiry comparison against `block.timestamp` is removed; the
+        // expiry is enforced by the validUntil clamp instead.
         (bool granted, uint256 authExpiry_) = registry.getAuthorization(policyId, user);
-        // The authorization expiry is a wall-clock bound checked at validation time, as mandated by the design (§2.2 step 4).
-        // forge-lint: disable-next-line(block-timestamp)
-        if (!granted || (authExpiry_ != 0 && block.timestamp > authExpiry_)) {
+        if (!granted) {
             revert UserNotAuthorized(policyId, user);
         }
         authExpiry = authExpiry_;
-        // Entitlement (check 5): delegated to `registry.checkEntitlement`,
-        // which enforces BOTH current balance AND the token type's expiry
-        // (`tokenExpiry`) at call time — an expired entitlement fails
-        // here, and a codeless / unsupported token fails closed instead
-        // of reverting (Phase 3.1 remediation, Defects 3 + 4). The
-        // paymaster holds no NFT address of its own, so there is no
-        // second entitlement read to keep in sync: this call IS the
+        // Entitlement (check 5): delegated to
+        // `registry.checkEntitlementWithExpiry`, which returns BOTH
+        // the current balance AND the token type's expiry. An expired
+        // entitlement does NOT fail here: its expiry is RETURNED and
+        // the paymaster enforces it via the `validUntil` clamp below
+        // (Phase 8.3, R2 — the clamp, not a `block.timestamp`
+        // comparison, is the enforcement point; the EntryPoint
+        // rejects inclusion past it with AA32). A codeless /
+        // unsupported token still fails closed instead of reverting
+        // (Phase 3.1 remediation, Defects 3 + 4).
+        // The paymaster holds no NFT address of its own, so there is
+        // no second entitlement read to keep in sync: this call IS the
         // paymaster's validation path, and `evaluateSponsorship` above
         // uses the same call for its advisory check.
-        if (policy.entitlementTokenId != 0 && !registry.checkEntitlement(policyId, user)) {
-            revert EntitlementInvalid(policyId, user);
+        if (policy.entitlementTokenId != 0) {
+            (bool entitled, uint256 tokenExpiry_) = registry.checkEntitlementWithExpiry(policyId, user);
+            if (!entitled) {
+                revert EntitlementInvalid(policyId, user);
+            }
+            tokenExpiry = tokenExpiry_;
         }
     }
 
@@ -1130,28 +1317,64 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable, Pausab
 
     /// @notice Pack `validationData` (v0.7): validUntil in bits [160:208),
     ///         validAfter = 0 in bits [208:256), aggregator = 0.
-    /// @dev validUntil is clamped to the policy expiry, the
-    ///      authorization expiry, and now + validityWindow (ARCHITECTURE.md §2.4).
-    function _packValidationData(SponsorshipPolicy memory policy, uint256 authExpiry)
-        internal
-        view
-        returns (uint256 validationData)
-    {
-        // the validity window is anchored at now by design (ARCHITECTURE.md §2.4).
-        // forge-lint: disable-next-line(block-timestamp)
-        uint256 validUntil = block.timestamp + uint256(validityWindow);
-        // validUntil derives from block.timestamp (see above).
-        // forge-lint: disable-next-line(block-timestamp)
+    /// @dev Phase 8.3 (R1–R4): `validUntil` is the CALLER-supplied anchor
+    ///      from the 116-byte `paymasterData`, clamped down to every
+    ///      stored expiry — policy expiry, authorization expiry, token
+    ///      expiry (R2), stream end-time (R4). The EntryPoint enforces
+    ///      the clamped value (AA32) at inclusion; inclusion-time
+    ///      re-validation re-checks the underlying state fresh. On the
+    ///      legacy 84-byte path the anchor is `block.timestamp +
+    ///      validityWindow` (TIMESTAMP executes — the documented
+    ///      migration deviation). No `block.timestamp` executes on the
+    ///      new-format path: every clamp compares stored/caller values
+    ///      only. A clamped expiry already in the past yields a
+    ///      `validUntil` in the past — the EntryPoint rejects such an
+    ///      op (AA32) at inclusion/simulation; the paymaster does not
+    ///      need `now` to enforce it.
+    function _packValidationData(
+        SponsorshipPolicy memory policy,
+        uint256 authExpiry,
+        uint256 tokenExpiry,
+        uint256 streamEnd,
+        ParsedUserOp memory parsed
+    ) internal view returns (uint256 validationData) {
+        uint256 validUntil;
+        if (parsed.legacyFormat) {
+            // Legacy migration path: anchor at now by design
+            // (ARCHITECTURE.md §2.4) — the only TIMESTAMP left in the
+            // paymaster frame, and only for legacy ops.
+            // forge-lint: disable-next-line(block-timestamp)
+            validUntil = block.timestamp + uint256(validityWindow);
+        } else {
+            // New path: caller-supplied anchor; no TIMESTAMP executes.
+            validUntil = uint256(parsed.callerValidUntil);
+        }
         if (policy.expiry != 0 && policy.expiry < validUntil) validUntil = policy.expiry;
-        // validUntil derives from block.timestamp (see above).
-        // forge-lint: disable-next-line(block-timestamp)
         if (authExpiry != 0 && authExpiry < validUntil) validUntil = authExpiry;
-        // validUntil derives from block.timestamp (see above).
-        // forge-lint: disable-next-line(block-timestamp)
+        if (tokenExpiry != 0 && tokenExpiry < validUntil) validUntil = tokenExpiry;
+        if (streamEnd != 0 && streamEnd < validUntil) validUntil = streamEnd;
         if (validUntil > type(uint48).max) validUntil = type(uint48).max;
         // Safe: the line above clamps validUntil to uint48.max, so the cast cannot truncate.
         // forge-lint: disable-next-line(unsafe-typecast)
         validationData = uint256(uint48(validUntil)) << 160;
+    }
+
+    /// @notice End time of the stream validation authorized against, for
+    ///         the `validUntil` clamp (Phase 8.3, R4). Returns 0 (no
+    ///         clamp) when no stream is bound, the controller is unset /
+    ///         codeless, or the controller does not implement the read
+    ///         (pre-R4 / foreign controller) — the wiring check already
+    ///         proved the stream debitable, so a missing end-time read
+    ///         degrades to the pre-R4 behaviour (no clamp) rather than
+    ///         bricking the op.
+    function _streamEndTime(bytes32 streamId) internal view returns (uint256 endTime) {
+        if (streamId == bytes32(0)) return 0;
+        if (address(streamController) == address(0) || address(streamController).code.length == 0) return 0;
+        try streamController.streamEndTime(streamId) returns (uint256 e) {
+            return e;
+        } catch {
+            return 0;
+        }
     }
 
     // ------------------------------------------------------------------------
@@ -1185,9 +1408,11 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable, Pausab
     ///      skipped (portion 0) and the base ledger would silently
     ///      absorb the whole cost. A live stream drained to 0 by a
     ///      concurrent op is different — that is the accepted
-    ///      validation-vs-inclusion race (bounded by one maxSpendPerTx)
-    ///      and settles normally. The two are distinguished by the
-    ///      explicit `isStreamCancelled` read, not by the quota value.
+    ///      validation-vs-inclusion race (bounded by one maxSpendPerTx
+    ///      PAIRWISE — (N−1) × maxSpendPerTx for N ops, Phase 8.2
+    ///      RISK-4 / design test T11) and settles normally. The two
+    ///      are distinguished by the explicit `isStreamCancelled` read,
+    ///      not by the quota value.
     function postOp(PostOpMode mode, bytes calldata context, uint256 actualGasCost, uint256 actualUserOpFeePerGas)
         external
         override
@@ -1296,6 +1521,16 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable, Pausab
             }
         }
 
+        // Phase 8.3 (R9): detection only — if the policy was paused /
+        // revoked, the authorization revoked, or the entitlement
+        // transferred away between validation and inclusion, emit the
+        // tripwire event. This runs AFTER settlement: the spend is
+        // recorded in full either way (Invariant VIII), and this check
+        // can never revert postOp or skip a settlement (every read is
+        // try/catch'd; on any read failure the event is simply skipped
+        // — an undetectable change is not an unrecorded spend).
+        _detectRevocation(policyId, user, userOpHash);
+
         // settlement is complete only after the registry/defender calls above, so this event must come last.
         // forge-lint: disable-next-line(reentrancy-events)
         _emitSpendSettled(
@@ -1369,6 +1604,46 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable, Pausab
                 revert StreamDebitFailed(streamId, streamPortion);
             }
         }
+    }
+
+    /// @notice Phase 8.3 (R9): detect a stored-status change between
+    ///         validation and inclusion and emit `SpendSettledAfterRevoke`.
+    /// @dev Detection ONLY — never reverts, never skips settlement.
+    ///      Checks stored status (policy ACTIVE, authorization granted,
+    ///      entitlement balance), NOT expiry: expiry is already enforced
+    ///      by `validUntil` (EntryPoint AA32) at inclusion, so a
+    ///      `postOp` expiry check would be defence-in-depth only. First
+    ///      failing check wins (policy → authorization → entitlement).
+    ///      Every external read is guarded (codeless registry → skip;
+    ///      reverting read → skip): an unreadable registry must not
+    ///      break settlement. The spend was already recorded by the
+    ///      caller before this runs.
+    function _detectRevocation(bytes32 policyId, address user, bytes32 userOpHash) internal {
+        if (address(registry).code.length == 0) return;
+        try registry.isPolicyActiveStored(policyId) returns (bool active) {
+            if (!active) {
+                emit SpendSettledAfterRevoke(policyId, user, userOpHash, "policy inactive");
+                return;
+            }
+        } catch {
+            return;
+        }
+        try registry.getAuthorization(policyId, user) returns (bool granted, uint256) {
+            if (!granted) {
+                emit SpendSettledAfterRevoke(policyId, user, userOpHash, "authorization revoked");
+                return;
+            }
+        } catch {
+            return;
+        }
+        // Entitlement re-check: balance + stored status (TIMESTAMP-free).
+        // A `false` here means the entitlement was transferred away or
+        // the token was unwired between validation and inclusion.
+        try registry.checkEntitlement(policyId, user) returns (bool entitled) {
+            if (!entitled) {
+                emit SpendSettledAfterRevoke(policyId, user, userOpHash, "entitlement invalid");
+            }
+        } catch {}
     }
 
     /// @notice The eight `SpendSettled` fields, packed into one memory

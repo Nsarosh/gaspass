@@ -21,6 +21,7 @@ import {
   gasPassPaymasterErrorsAbi,
   gasPassRegistryErrorsAbi,
 } from './abis.generated.js';
+import { gasPassReservationErrorsAbi } from './reservation-abi.generated.js';
 
 /** Stable, machine-readable code for every failure the SDK can report. */
 export const GasPassErrorCode = {
@@ -56,6 +57,19 @@ export const GasPassErrorCode = {
   // and inclusion makes `postOp` revert instead of falling back to base).
   STREAM_CANCELLED: 'STREAM_CANCELLED',
   STREAM_ERROR: 'STREAM_ERROR',
+  // Reservation failures (ERC-7562 R8, SponsorshipReservation.sol).
+  RESERVATION_ALREADY_EXISTS: 'RESERVATION_ALREADY_EXISTS',
+  RESERVATION_NOT_FOUND: 'RESERVATION_NOT_FOUND',
+  RESERVATION_INVALID_STATUS: 'RESERVATION_INVALID_STATUS',
+  RESERVATION_INVALID_AMOUNT: 'RESERVATION_INVALID_AMOUNT',
+  RESERVATION_EXPIRY_INVALID: 'RESERVATION_EXPIRY_INVALID',
+  RESERVATION_NOT_EXPIRED: 'RESERVATION_NOT_EXPIRED',
+  RESERVATION_EXCEEDS_MAX_SPEND: 'RESERVATION_EXCEEDS_MAX_SPEND',
+  RESERVATION_INSUFFICIENT_QUOTA: 'RESERVATION_INSUFFICIENT_QUOTA',
+  RESERVATION_STREAM_CANCELLED: 'RESERVATION_STREAM_CANCELLED',
+  RESERVATION_NOT_CONFIGURED: 'RESERVATION_NOT_CONFIGURED',
+  RESERVATION_CALLER_NOT_AUTHORIZED: 'RESERVATION_CALLER_NOT_AUTHORIZED',
+  RESERVATION_ERROR: 'RESERVATION_ERROR',
   // EntryPoint / account failures (ERC-4337 `AAxx` reasons).
   PAYMASTER_DEPOSIT_TOO_LOW: 'PAYMASTER_DEPOSIT_TOO_LOW',
   PAYMASTER_VALIDATION_EXPIRED: 'PAYMASTER_VALIDATION_EXPIRED',
@@ -303,6 +317,79 @@ export class AccountFundingError extends GasPassError {
   }
 }
 
+/**
+ * Reservation failures (ERC-7562 R8, SponsorshipReservation.sol).
+ * Base class for every reservation error; the subclasses below carry
+ * the specific code so callers can react programmatically (e.g. retry
+ * with a fresh hash on ALREADY_EXISTS, sweep on EXPIRY_INVALID).
+ */
+export class ReservationError extends GasPassError {
+  constructor(
+    message: string,
+    code: GasPassErrorCode = GasPassErrorCode.RESERVATION_ERROR,
+    options?: { details?: unknown; revertName?: string },
+  ) {
+    super(code, message, options);
+  }
+}
+
+/** A reservation already exists for this userOpHash — including terminal states (replay protection). */
+export class ReservationAlreadyExistsError extends ReservationError {
+  constructor(message: string, options?: { details?: unknown; revertName?: string }) {
+    super(message, GasPassErrorCode.RESERVATION_ALREADY_EXISTS, options);
+  }
+}
+
+/** No reservation exists for this userOpHash. */
+export class ReservationNotFoundError extends ReservationError {
+  constructor(message: string, options?: { details?: unknown; revertName?: string }) {
+    super(message, GasPassErrorCode.RESERVATION_NOT_FOUND, options);
+  }
+}
+
+/** The reservation is in a status that does not allow this transition (e.g. markValidated on a Settled reservation). */
+export class ReservationInvalidStatusError extends ReservationError {
+  constructor(message: string, options?: { details?: unknown; revertName?: string }) {
+    super(message, GasPassErrorCode.RESERVATION_INVALID_STATUS, options);
+  }
+}
+
+/** The reservation was created for an amount that cannot be committed (zero, or above the available quota / maxSpendPerTx). */
+export class ReservationAmountError extends ReservationError {
+  constructor(
+    message: string,
+    code: GasPassErrorCode = GasPassErrorCode.RESERVATION_INVALID_AMOUNT,
+    options?: { details?: unknown; revertName?: string },
+  ) {
+    super(message, code, options);
+  }
+}
+
+/** The reservation expiry is invalid (in the past, or beyond MAX_RESERVATION_TTL 3600 s). */
+export class ReservationExpiryError extends ReservationError {
+  constructor(
+    message: string,
+    code: GasPassErrorCode = GasPassErrorCode.RESERVATION_EXPIRY_INVALID,
+    options?: { details?: unknown; revertName?: string },
+  ) {
+    super(message, code, options);
+  }
+}
+
+/** The reservation contract is not configured (paymaster reservation address is 0, or the address holds no code). */
+export class ReservationNotConfiguredError extends ReservationError {
+  constructor(message: string, options?: { details?: unknown; revertName?: string }) {
+    super(message, GasPassErrorCode.RESERVATION_NOT_CONFIGURED, options);
+  }
+}
+
+/** The caller may not perform this reservation action (not an authorized reserver, and not the reservation's user). */
+export class ReservationCallerNotAuthorizedError extends ReservationError {
+  constructor(message: string, options?: { details?: unknown; revertName?: string }) {
+    super(message, GasPassErrorCode.RESERVATION_CALLER_NOT_AUTHORIZED, options);
+  }
+}
+
 /** The bundler rejected the request or could not be reached. */
 export class BundlerError extends GasPassError {
   constructor(message: string, options?: { details?: unknown; cause?: unknown }) {
@@ -332,6 +419,7 @@ export class UserOpRevertedError extends GasPassError {
 const sponsorshipErrorAbi = [
   ...gasPassPaymasterErrorsAbi,
   ...gasPassRegistryErrorsAbi,
+  ...gasPassReservationErrorsAbi,
   ...entryPoint07Abi.filter((e) => e.type === 'error'),
 ] as unknown as Abi;
 
@@ -385,7 +473,7 @@ const ERROR_MAP: Record<string, ErrorFactory> = {
     ),
   InvalidPaymasterData: (_a, n) =>
     new InvalidPaymasterDataError(
-      'paymasterAndData is malformed: expected 84 bytes (paymaster + pmVerificationGasLimit + pmPostOpGasLimit + abi.encode(policyId)).',
+      'paymasterAndData is malformed: expected 116 bytes (paymaster + pmVerificationGasLimit + pmPostOpGasLimit + abi.encode(policyId, validUntil)); the 84-byte legacy format (abi.encode(policyId) only) is accepted only while legacyPaymasterDataAllowed is true.',
       { revertName: n },
     ),
   UserNotAuthorized: (a, n) =>
@@ -454,13 +542,13 @@ const ERROR_MAP: Record<string, ErrorFactory> = {
   // GasPassPaymaster.sol:439,444: (uint256 declared, uint256 floor).
   PmVerificationGasTooLow: (a, n) =>
     new PaymasterGasFloorError(
-      `Declared paymaster verification gas ${fmtWei(a[0])} is below the enforced floor ${fmtWei(a[1])} (Finding 1: validation could not complete inside the declared limit, so the op is rejected at validation instead of failing at settlement).`,
+      `Declared paymaster verification gas ${fmtWei(a[0])} is below the enforced floor ${fmtWei(a[1])} (Finding 1: validation could not complete inside the declared limit, so the op is rejected at validation instead of failing at settlement). Check the SDK's configured paymaster gas floors (PAYMASTER_VERIFICATION_GAS_FLOOR in config.ts) — the SDK clamps bundler estimates up to the floor, so a value below the floor means the config or the estimate predates the fix.`,
       GasPassErrorCode.PM_VERIFICATION_GAS_TOO_LOW,
       { details: { declared: a[0], floor: a[1] }, revertName: n },
     ),
   PmPostOpGasTooLow: (a, n) =>
     new PaymasterGasFloorError(
-      `Declared postOp gas ${fmtWei(a[0])} is below the enforced floor ${fmtWei(a[1])} (Finding 1: postOp could not complete inside the declared limit, so settlement would fail and the spend would go unrecorded).`,
+      `Declared postOp gas ${fmtWei(a[0])} is below the enforced floor ${fmtWei(a[1])} (Finding 1: postOp could not complete inside the declared limit, so settlement would fail and the spend would go unrecorded). Check the SDK's configured paymaster gas floors (PAYMASTER_POST_OP_GAS_FLOOR in config.ts) — the SDK clamps bundler estimates up to the floor, so a value below the floor means the config or the estimate predates the fix.`,
       GasPassErrorCode.PM_POST_OP_GAS_TOO_LOW,
       { details: { declared: a[0], floor: a[1] }, revertName: n },
     ),
@@ -521,6 +609,89 @@ const ERROR_MAP: Record<string, ErrorFactory> = {
       details: { streamId: a[0], spender: a[1] },
       revertName: n,
     }),
+  // --- Reservation (ERC-7562 R8, SponsorshipReservation.sol) ---
+  // Args per the contract: ReservationAlreadyExists(bytes32),
+  // ReservationNotFound(bytes32), InvalidReservationStatus(bytes32,
+  // uint8), InvalidReservationAmount(uint256),
+  // ReservationExpiryInvalid(uint256), ReservationExceedsMaxSpend
+  // (uint256, uint256), InsufficientQuotaForReservation(uint256,
+  // uint256), ReservationStreamCancelled(bytes32),
+  // ReservationStreamNotConfigured(), ReservationStreamNotFound(bytes32),
+  // ReservationNotConfigured(), CallerNotReserver(address),
+  // CallerNotPaymaster(address). Note: PolicyNotActive is already
+  // mapped above (same name, same shape, in the paymaster too).
+  ReservationAlreadyExists: (a, n) =>
+    new ReservationAlreadyExistsError(
+      `A reservation already exists for userOpHash ${String(a[0])} — including terminal states (Settled / Released / Failed), which are permanent replay protection. A userOpHash can hold a reservation at most once, ever; use a fresh UserOp (new nonce) for a new reservation.`,
+      { details: { userOpHash: a[0] }, revertName: n },
+    ),
+  ReservationNotFound: (a, n) =>
+    new ReservationNotFoundError(`No reservation exists for userOpHash ${String(a[0])}.`, {
+      details: { userOpHash: a[0] },
+      revertName: n,
+    }),
+  InvalidReservationStatus: (a, n) =>
+    new ReservationInvalidStatusError(
+      `Reservation ${String(a[0])} is in status ${String(a[1])}, which does not allow this transition (markValidated needs Pending; release / markFailed need Pending or Reserved; settle needs Pending or Reserved).`,
+      { details: { userOpHash: a[0], status: a[1] }, revertName: n },
+    ),
+  InvalidReservationAmount: (a, n) =>
+    new ReservationAmountError(`Reservation amount ${fmtWei(a[0])} is invalid (must be > 0).`, GasPassErrorCode.RESERVATION_INVALID_AMOUNT, {
+      details: { amount: a[0] },
+      revertName: n,
+    }),
+  ReservationExpiryInvalid: (a, n) =>
+    new ReservationExpiryError(
+      `Reservation expiry ${fmtWei(a[0])} is invalid (must be in the future and within MAX_RESERVATION_TTL 3600 s; releaseExpired also reverts with this when the reservation has not expired yet).`,
+      GasPassErrorCode.RESERVATION_EXPIRY_INVALID,
+      { details: { expiresAt: a[0] }, revertName: n },
+    ),
+  ReservationExceedsMaxSpend: (a, n) =>
+    new ReservationAmountError(
+      `Reservation amount ${fmtWei(a[0])} exceeds the policy's maxSpendPerTx ${fmtWei(a[1])}.`,
+      GasPassErrorCode.RESERVATION_EXCEEDS_MAX_SPEND,
+      { details: { amount: a[0], maxSpendPerTx: a[1] }, revertName: n },
+    ),
+  InsufficientQuotaForReservation: (a, n) =>
+    new ReservationAmountError(
+      `Reservation amount ${fmtWei(a[0])} exceeds the free quota ${fmtWei(a[1])} (available minus already-committed reservations).`,
+      GasPassErrorCode.RESERVATION_INSUFFICIENT_QUOTA,
+      { details: { amount: a[0], available: a[1] }, revertName: n },
+    ),
+  ReservationStreamCancelled: (a, n) =>
+    new ReservationError(
+      `Stream ${String(a[0])} is cancelled — a reservation can never be created or settled against a cancelled stream (R-1).`,
+      GasPassErrorCode.RESERVATION_STREAM_CANCELLED,
+      { details: { streamId: a[0] }, revertName: n },
+    ),
+  ReservationStreamNotConfigured: (_a, n) =>
+    new ReservationError(
+      'No stream controller is configured on the reservation contract, but the reservation names a stream.',
+      GasPassErrorCode.RESERVATION_STREAM_CANCELLED,
+      { revertName: n },
+    ),
+  ReservationStreamNotFound: (a, n) =>
+    new ReservationError(`Stream ${String(a[0])} does not exist.`, GasPassErrorCode.RESERVATION_STREAM_CANCELLED, {
+      details: { streamId: a[0] },
+      revertName: n,
+    }),
+  ReservationNotConfigured: (_a, n) =>
+    new ReservationNotConfiguredError(
+      'No reservation contract is configured (the paymaster reservation address is 0, or the registry address holds no code).',
+      { revertName: n },
+    ),
+  CallerNotReserver: (a, n) =>
+    new ReservationCallerNotAuthorizedError(
+      `Caller ${String(a[0])} is not an authorized reserver for this reservation contract (and is not the reservation's user). The owner must grant the reserver role (setReserver) before the SDK can pre-reserve — reserve() is a transaction sent from the wallet account.`,
+      { details: { caller: a[0] }, revertName: n },
+    ),
+  CallerNotPaymaster: (a, n) =>
+    new ReservationCallerNotAuthorizedError(
+      `Caller ${String(a[0])} is not the configured paymaster — only the paymaster may call settle().`,
+      { details: { caller: a[0] }, revertName: n },
+    ),
+  ZeroAddress: (_a, n) =>
+    new ValidationError('A zero address was supplied where a real address is required.', { details: { revertName: n } }),
   // --- Paymaster: misc ---
   DirectSponsorshipNotSupported: (_a, n) =>
     new InvalidPaymasterDataError('Direct (non-ERC-4337) sponsorship is not supported; submit a UserOp through a bundler.', {

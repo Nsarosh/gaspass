@@ -10,12 +10,13 @@
  * and the SDK decodes that failure to TARGET_NOT_ALLOWED.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { encodeFunctionData, parseAbi, type Hex } from 'viem';
+import { encodeFunctionData, parseAbi, size, type Hex } from 'viem';
 import {
   BundlerError,
   GasPass,
   GasPassErrorCode,
   GasPassInspector,
+  decodePaymasterData,
   decodeSponsorshipError,
   getSpendSettlement,
   packUserOperation,
@@ -108,7 +109,17 @@ describe('activate + buildUserOp', () => {
     expect(userOpHash).toMatch(/^0x[0-9a-f]{64}$/);
     expect(userOp.sender.toLowerCase()).toBe(d.accountAddress.toLowerCase());
     expect(userOp.paymaster.toLowerCase()).toBe(d.paymasterAddress.toLowerCase());
-    expect(userOp.paymasterData).toBe(d.policyId);
+    // 116-byte format (Phase 8.3, R1): paymasterData is 64 bytes,
+    // abi.encode(policyId, validUntil), with validUntil = chainNow +
+    // 900 s (default window). The anchor must still be in the future
+    // at build time and no more than one window ahead.
+    expect(size(userOp.paymasterData)).toBe(64);
+    const decoded = decodePaymasterData(userOp.paymasterData);
+    expect(decoded.policyId).toBe(d.policyId);
+    const now = (await d.publicClient.getBlock({ blockTag: 'latest' })).timestamp;
+    expect(decoded.validUntil).toBeGreaterThan(now);
+    expect(decoded.validUntil).toBeLessThanOrEqual(now + 900n);
+    expect(size(packUserOperation(userOp).paymasterAndData)).toBe(116);
     expect(userOp.signature.length).toBe(2 + 65 * 2);
     expect(userOp.callGasLimit).toBe(`0x${(200_000).toString(16)}`);
     expect(userOp.verificationGasLimit).toBe(`0x${(500_000).toString(16)}`);

@@ -210,6 +210,46 @@ export const gasPassPaymasterAbi = [
   },
   {
     "type": "function",
+    "name": "getDepositInfo",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "info",
+        "type": "tuple",
+        "internalType": "struct DepositInfo",
+        "components": [
+          {
+            "name": "deposit",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "staked",
+            "type": "bool",
+            "internalType": "bool"
+          },
+          {
+            "name": "stake",
+            "type": "uint112",
+            "internalType": "uint112"
+          },
+          {
+            "name": "unstakeDelaySec",
+            "type": "uint32",
+            "internalType": "uint32"
+          },
+          {
+            "name": "withdrawTime",
+            "type": "uint48",
+            "internalType": "uint48"
+          }
+        ]
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "guardian",
     "inputs": [],
     "outputs": [
@@ -224,6 +264,19 @@ export const gasPassPaymasterAbi = [
   {
     "type": "function",
     "name": "isLive",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "legacyPaymasterDataAllowed",
     "inputs": [],
     "outputs": [
       {
@@ -362,6 +415,19 @@ export const gasPassPaymasterAbi = [
         "name": "guardian_",
         "type": "address",
         "internalType": "address"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "setLegacyPaymasterDataAllowed",
+    "inputs": [
+      {
+        "name": "allowed",
+        "type": "bool",
+        "internalType": "bool"
       }
     ],
     "outputs": [],
@@ -794,6 +860,19 @@ export const gasPassPaymasterAbi = [
   },
   {
     "type": "event",
+    "name": "LegacyPaymasterDataAllowedUpdated",
+    "inputs": [
+      {
+        "name": "allowed",
+        "type": "bool",
+        "indexed": false,
+        "internalType": "bool"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
     "name": "NativeWithdrawn",
     "inputs": [
       {
@@ -988,6 +1067,37 @@ export const gasPassPaymasterAbi = [
   },
   {
     "type": "event",
+    "name": "SpendSettledAfterRevoke",
+    "inputs": [
+      {
+        "name": "policyId",
+        "type": "bytes32",
+        "indexed": true,
+        "internalType": "bytes32"
+      },
+      {
+        "name": "user",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "userOpHash",
+        "type": "bytes32",
+        "indexed": true,
+        "internalType": "bytes32"
+      },
+      {
+        "name": "reason",
+        "type": "string",
+        "indexed": false,
+        "internalType": "string"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
     "name": "StakeAdded",
     "inputs": [
       {
@@ -1158,6 +1268,11 @@ export const gasPassPaymasterAbi = [
         "internalType": "address"
       }
     ]
+  },
+  {
+    "type": "error",
+    "name": "EntryPointNotConfigured",
+    "inputs": []
   },
   {
     "type": "error",
@@ -1875,6 +1990,25 @@ export const gasStreamControllerAbi = [
     "outputs": [
       {
         "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "streamEndTime",
+    "inputs": [
+      {
+        "name": "streamId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "endTime",
         "type": "uint256",
         "internalType": "uint256"
       }
@@ -4615,6 +4749,117 @@ export const entryPointV07Abi = [
     ],
     "outputs": [],
     "stateMutability": "payable"
+  },
+  {
+    "type": "function",
+    "name": "getDepositInfo",
+    "inputs": [
+      {
+        "name": "account",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "info",
+        "type": "tuple",
+        "internalType": "struct DepositInfo",
+        "components": [
+          {
+            "name": "deposit",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "staked",
+            "type": "bool",
+            "internalType": "bool"
+          },
+          {
+            "name": "stake",
+            "type": "uint112",
+            "internalType": "uint112"
+          },
+          {
+            "name": "unstakeDelaySec",
+            "type": "uint32",
+            "internalType": "uint32"
+          },
+          {
+            "name": "withdrawTime",
+            "type": "uint48",
+            "internalType": "uint48"
+          }
+        ]
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "handleOps",
+    "inputs": [
+      {
+        "name": "ops",
+        "type": "tuple[]",
+        "internalType": "struct PackedUserOperation[]",
+        "components": [
+          {
+            "name": "sender",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "nonce",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "initCode",
+            "type": "bytes",
+            "internalType": "bytes"
+          },
+          {
+            "name": "callData",
+            "type": "bytes",
+            "internalType": "bytes"
+          },
+          {
+            "name": "accountGasLimits",
+            "type": "bytes32",
+            "internalType": "bytes32"
+          },
+          {
+            "name": "preVerificationGas",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "gasFees",
+            "type": "bytes32",
+            "internalType": "bytes32"
+          },
+          {
+            "name": "paymasterAndData",
+            "type": "bytes",
+            "internalType": "bytes"
+          },
+          {
+            "name": "signature",
+            "type": "bytes",
+            "internalType": "bytes"
+          }
+        ]
+      },
+      {
+        "name": "beneficiary",
+        "type": "address",
+        "internalType": "address payable"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
   },
   {
     "type": "function",

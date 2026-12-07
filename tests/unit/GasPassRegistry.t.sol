@@ -407,13 +407,27 @@ contract GasPassRegistryTest is GasPassHarness {
         assertEq(registry.getRemainingWindowTx(id, user), 0); // 2/2 used
         assertEq(registry.getWindowTxCount(id, user), 2);
 
-        // Next window: count resets.
+        // Next window (wall clock): the count does NOT reset until the
+        // stored window epoch is rolled over (Phase 8.3, R5/T6) —
+        // fail-closed staleness: validation still sees the old bucket.
         vm.warp(block.timestamp + 3600);
+        assertEq(registry.getWindowTxCount(id, user), 2);
+        assertEq(registry.getRemainingWindowTx(id, user), 0);
+        // Rollover advances the stored window epoch: the new bucket
+        // applies, and the old bucket's spends stay in the old bucket.
+        registry.rolloverWindow(id);
         assertEq(registry.getWindowTxCount(id, user), 0);
         assertEq(registry.getRemainingWindowTx(id, user), 2);
-        // Next day: daily counters reset (warp a full day; the window
-        // index moves on as well).
+        // A second rollover in the same bucket no-ops (monotone).
+        registry.rolloverWindow(id);
+        assertEq(registry.getWindowTxCount(id, user), 0);
+        // Next day: daily counters do NOT reset on warp alone either.
         vm.warp(block.timestamp + 1 days);
+        assertEq(registry.getDailySpent(id, user), 2 ether);
+        assertEq(registry.getRemainingDailySpend(id, user), 3 ether);
+        assertEq(registry.getDailyTxCount(id, user), 2);
+        // Rollover advances the stored day epoch: the new day applies.
+        registry.rollover();
         assertEq(registry.getDailySpent(id, user), 0);
         assertEq(registry.getRemainingDailySpend(id, user), 5 ether);
         assertEq(registry.getDailyTxCount(id, user), 0);

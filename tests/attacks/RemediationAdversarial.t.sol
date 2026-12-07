@@ -335,7 +335,16 @@ contract RemediationAdversarialTest is GasPassHarness {
         assertEq(nft.tokenExpiry(1), expiry, "expiry unchanged after gift 3");
 
         vm.warp(expiry + 1);
-        assertFalse(registry.checkEntitlement(id, user), "original holder cut off");
+        // Phase 8.3 (R2): `checkEntitlement` stays true (stored status
+        // + balance only, TIMESTAMP-free by design). The cutoff is the
+        // `validUntil` clamp: validation returns a PAST validUntil,
+        // so the EntryPoint rejects the op at inclusion (AA32).
+        (bool entitled, uint256 tokenExpiry) = registry.checkEntitlementWithExpiry(id, user);
+        assertTrue(entitled);
+        assertEq(tokenExpiry, expiry, "expiry visible to the clamp");
+        (, uint256 validationData) = validateAsEntryPoint(buildUserOp(user, id), 0);
+        assertEq(validUntilOf(validationData), expiry, "clamped to token expiry");
+        assertLt(validUntilOf(validationData), block.timestamp, "original holder cut off");
         assertEq(nft.tokenExpiry(1), expiry, "expiry still unchanged after expiry passes");
         assertTrue(nft.isExpired(1), "isExpired agrees");
     }
@@ -361,7 +370,11 @@ contract RemediationAdversarialTest is GasPassHarness {
         assertEq(nft.tokenExpiry(1), expiry, "expiry unchanged by holder");
 
         vm.warp(expiry + 1);
-        assertFalse(registry.checkEntitlement(id, user), "still expired");
+        // Phase 8.3 (R2): still expired — enforced by the `validUntil`
+        // clamp (validation returns a PAST validUntil).
+        (, uint256 validationData) = validateAsEntryPoint(buildUserOp(user, id), 0);
+        assertEq(validUntilOf(validationData), expiry);
+        assertLt(validUntilOf(validationData), block.timestamp, "still expired");
     }
 
     /// @notice ATTACK: batch-transfer the entitlement AFTER expiry
@@ -410,12 +423,12 @@ contract RemediationAdversarialTest is GasPassHarness {
         registry.authorizeUser(id, user2, 0);
 
         vm.warp(expiry); // exactly at expiry: still valid for user2
-        validateAsEntryPoint(buildUserOp(user2, id), 0);
+        (, uint256 validationData) = validateAsEntryPoint(buildUserOp(user2, id), 0);
+        assertEq(validUntilOf(validationData), expiry);
 
-        vm.warp(expiry + 1); // one second past: cut off
-        vm.expectRevert(
-            abi.encodeWithSelector(GasPassPaymaster.EntitlementInvalid.selector, id, user2)
-        );
-        validateAsEntryPoint(buildUserOp(user2, id), 0);
+        vm.warp(expiry + 1); // one second past: cut off by the clamp
+        (, validationData) = validateAsEntryPoint(buildUserOp(user2, id), 0);
+        assertEq(validUntilOf(validationData), expiry);
+        assertLt(validUntilOf(validationData), block.timestamp, "transferred holder cut off");
     }
 }

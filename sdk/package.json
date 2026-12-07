@@ -27,6 +27,7 @@
     "build": "tsc -p tsconfig.json",
     "generate:abis": "node scripts/generate-abis.mjs",
     "generate:inspection-abis": "node scripts/generate-inspection-abis.mjs",
+    "generate:reservation-abi": "node scripts/generate-reservation-abi.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "example": "tsx examples/sponsored-call.ts",
     "test": "vitest run",

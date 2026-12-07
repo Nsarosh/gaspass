@@ -9,7 +9,7 @@ import {SelfDefendingController} from "../../contracts/SelfDefendingController.s
 import {GasPassPaymaster} from "../../contracts/GasPassPaymaster.sol";
 import {SponsorshipReservation} from "../../contracts/SponsorshipReservation.sol";
 import {SponsorshipPolicy, PolicyStatus} from "../../contracts/SponsorshipPolicy.sol";
-import {IEntryPointV07, PackedUserOperation, PostOpMode} from "../../contracts/IEntryPointV07.sol";
+import {IEntryPointV07, DepositInfo, PackedUserOperation, PostOpMode} from "../../contracts/IEntryPointV07.sol";
 
 /// @notice Minimal EntryPoint v0.7 stand-in for local tests.
 /// @dev Implements ONLY the funding/stake surface the paymaster uses
@@ -17,10 +17,16 @@ import {IEntryPointV07, PackedUserOperation, PostOpMode} from "../../contracts/I
 ///      no local EntryPoint exists, so end-to-end UserOp inclusion is a
 ///      Phase 2 live-test item (see docs/BUNDLER.md). The paymaster's
 ///      `msg.sender == entryPoint` gate is exercised by pranking this
-///      contract's address.
+///      contract's address. Phase 8.3 (Phase 4): tracks stakes,
+///      unstake delays and withdraw times so `getDepositInfo` behaves
+///      like the canonical `StakeManager` (unstaked → all-zero stake
+///      fields; `addStake` locks; `unlockStake` sets `withdrawTime =
+///      now + delay` and clears `staked`).
 contract MockEntryPoint is IEntryPointV07 {
     mapping(address => uint256) public deposits;
     mapping(address => uint256) public stakes;
+    mapping(address => uint32) public unstakeDelays;
+    mapping(address => uint48) public withdrawTimes;
 
     function depositTo(address account) external payable override {
         deposits[account] += msg.value;
@@ -30,23 +36,58 @@ contract MockEntryPoint is IEntryPointV07 {
         return deposits[account];
     }
 
+    function getDepositInfo(address account) external view override returns (DepositInfo memory info) {
+        return DepositInfo({
+            deposit: deposits[account],
+            staked: stakes[account] > 0 && withdrawTimes[account] == 0,
+            stake: uint112(stakes[account]),
+            unstakeDelaySec: unstakeDelays[account],
+            withdrawTime: withdrawTimes[account]
+        });
+    }
+
     function withdrawTo(address payable withdrawAddress, uint256 amount) external override {
         deposits[msg.sender] -= amount;
         (bool ok,) = withdrawAddress.call{value: amount}("");
         require(ok, "mock withdraw failed");
     }
 
-    function addStake(uint32 /*unstakeDelaySec*/) external payable override {
+    function addStake(uint32 unstakeDelaySec) external payable override {
+        require(unstakeDelaySec > 0, "must specify unstake delay");
+        require(unstakeDelaySec >= unstakeDelays[msg.sender], "cannot decrease unstake time");
+        require(msg.value > 0, "no stake specified");
         stakes[msg.sender] += msg.value;
+        unstakeDelays[msg.sender] = unstakeDelaySec;
+        withdrawTimes[msg.sender] = 0; // re-locking cancels a pending unstake
     }
 
-    function unlockStake() external override {}
+    function unlockStake() external override {
+        require(unstakeDelays[msg.sender] != 0, "not staked");
+        require(withdrawTimes[msg.sender] == 0, "already unstaking");
+        withdrawTimes[msg.sender] = uint48(block.timestamp) + unstakeDelays[msg.sender];
+    }
 
     function withdrawStake(address payable withdrawAddress) external override {
         uint256 s = stakes[msg.sender];
+        require(s > 0, "No stake to withdraw");
+        require(withdrawTimes[msg.sender] > 0, "must call unlockStake() first");
+        require(withdrawTimes[msg.sender] <= block.timestamp, "Stake withdrawal is not due");
         stakes[msg.sender] = 0;
+        unstakeDelays[msg.sender] = 0;
+        withdrawTimes[msg.sender] = 0;
         (bool ok,) = withdrawAddress.call{value: s}("");
         require(ok, "mock unstake failed");
+    }
+
+    /// @notice Phase 8.3 (Phase 4, T4): `handleOps` is part of the
+    ///         `IEntryPointV07` interface, so the mock must implement
+    ///         it — but a mock must NEVER pretend to execute UserOps
+    ///         (it cannot enforce AA32, nonces, or prefund). It
+    ///         reverts; real inclusion tests etch the canonical
+    ///         EntryPoint bytecode instead (see
+    ///         `tests/integration/EntryPointInclusion.t.sol`).
+    function handleOps(PackedUserOperation[] calldata, address payable) external pure override {
+        revert("MockEntryPoint does not execute ops");
     }
 
     receive() external payable {}
@@ -213,8 +254,16 @@ contract GasPassHarness is Test {
     // --- UserOp builders (ERC-4337 v0.7 packing) ---
 
     /// @notice v0.7 paymasterAndData: paymaster (20) | pmVerificationGas
-    ///         (16) | pmPostOpGas (16) | abi.encode(policyId) (32) = 84 bytes.
-    /// @dev Finding 2 (Phase 7): the old 50k/50k declarations were far
+    ///         (16) | pmPostOpGas (16) | abi.encode(policyId, validUntil)
+    ///         (64) = 116 bytes (Phase 8.3, R1).
+    /// @dev The validity anchor is caller-supplied: the harness sets
+    ///      `validUntil = block.timestamp + validityWindow` (the SDK's
+    ///      default) at build time — test code may use `block.timestamp`
+    ///      freely; the CONTRACT under test never does on this path.
+    ///      Use `buildPaymasterAndDataWithValidUntil` for explicit
+    ///      anchors (clamp tests) and `buildPaymasterAndDataLegacy`
+    ///      for the 84-byte migration format.
+    ///      Finding 2 (Phase 7): the old 50k/50k declarations were far
     ///      below reality — real `validatePaymasterUserOp` needs
     ///      >100k gas (100k reverts AA33) and real `postOp` needs
     ///      >200k (200k runs but settles nothing). Measured locally
@@ -229,8 +278,37 @@ contract GasPassHarness is Test {
     uint256 internal constant HARNESS_PM_VERIFICATION_GAS = 300_000;
     uint256 internal constant HARNESS_PM_POST_OP_GAS = 500_000;
 
+    /// @notice Default validity anchor for harness-built ops: now +
+    ///         the paymaster's validity window (the SDK default).
+    function defaultValidUntil() internal view returns (uint48) {
+        return uint48(block.timestamp + DEFAULT_VALIDITY_WINDOW);
+    }
+
     function buildPaymasterAndData(bytes32 policyId) internal view returns (bytes memory) {
-        return buildPaymasterAndDataWithGas(policyId, HARNESS_PM_VERIFICATION_GAS, HARNESS_PM_POST_OP_GAS);
+        return buildPaymasterAndDataWithValidUntil(policyId, defaultValidUntil());
+    }
+
+    /// @notice 116-byte paymasterAndData with an explicit `validUntil`
+    ///         anchor (clamp / warp-independence tests).
+    function buildPaymasterAndDataWithValidUntil(bytes32 policyId, uint48 validUntil)
+        internal
+        view
+        returns (bytes memory)
+    {
+        return buildPaymasterAndDataWithGasAndValidUntil(
+            policyId, HARNESS_PM_VERIFICATION_GAS, HARNESS_PM_POST_OP_GAS, validUntil
+        );
+    }
+
+    /// @notice LEGACY 84-byte paymasterAndData: `abi.encode(policyId)`
+    ///         only (Phase 8.3, R1 migration format). Accepted only
+    ///         while `legacyPaymasterDataAllowed` is true; anchors
+    ///         `validUntil` at `block.timestamp + validityWindow`
+    ///         inside the paymaster (TIMESTAMP path).
+    function buildPaymasterAndDataLegacy(bytes32 policyId) internal view returns (bytes memory) {
+        return abi.encodePacked(
+            address(paymaster), uint128(HARNESS_PM_VERIFICATION_GAS), uint128(HARNESS_PM_POST_OP_GAS), policyId
+        );
     }
 
     function buildPaymasterAndDataWithGas(bytes32 policyId, uint256 pmVerificationGas, uint256 pmPostOpGas)
@@ -238,8 +316,22 @@ contract GasPassHarness is Test {
         view
         returns (bytes memory)
     {
+        return buildPaymasterAndDataWithGasAndValidUntil(
+            policyId, pmVerificationGas, pmPostOpGas, defaultValidUntil()
+        );
+    }
+
+    function buildPaymasterAndDataWithGasAndValidUntil(
+        bytes32 policyId,
+        uint256 pmVerificationGas,
+        uint256 pmPostOpGas,
+        uint48 validUntil
+    ) internal view returns (bytes memory) {
         return abi.encodePacked(
-            address(paymaster), uint128(pmVerificationGas), uint128(pmPostOpGas), policyId
+            address(paymaster),
+            uint128(pmVerificationGas),
+            uint128(pmPostOpGas),
+            abi.encode(policyId, validUntil)
         );
     }
 
@@ -267,6 +359,7 @@ contract GasPassHarness is Test {
     /// @notice Same as `buildUserOp`, but naming an explicit paymaster in
     ///         paymasterAndData (needed when a test drives a second
     ///         paymaster, e.g. the Feature 2 no-layer gas baseline).
+    ///         116-byte format (Phase 8.3, R1).
     function buildUserOpForPaymaster(address pm, address sender, bytes32 policyId)
         internal
         view
@@ -274,7 +367,10 @@ contract GasPassHarness is Test {
     {
         bytes memory inner = abi.encodeWithSelector(MockTarget.foo.selector);
         bytes memory pmData = abi.encodePacked(
-            pm, uint128(HARNESS_PM_VERIFICATION_GAS), uint128(HARNESS_PM_POST_OP_GAS), policyId
+            pm,
+            uint128(HARNESS_PM_VERIFICATION_GAS),
+            uint128(HARNESS_PM_POST_OP_GAS),
+            abi.encode(policyId, defaultValidUntil())
         );
         op = PackedUserOperation({
             sender: sender,
@@ -285,6 +381,48 @@ contract GasPassHarness is Test {
             preVerificationGas: 20_000,
             gasFees: bytes32((uint256(1 gwei) << 128) | 1 gwei),
             paymasterAndData: pmData,
+            signature: ""
+        });
+    }
+
+    /// @notice A well-formed UserOp with an explicit `validUntil` anchor
+    ///         (116-byte format; clamp / warp tests).
+    function buildUserOpWithValidUntil(address sender, bytes32 policyId, uint48 validUntil)
+        internal
+        view
+        returns (PackedUserOperation memory op)
+    {
+        bytes memory inner = abi.encodeWithSelector(MockTarget.foo.selector);
+        op = PackedUserOperation({
+            sender: sender,
+            nonce: 0,
+            initCode: "",
+            callData: executeCalldata(address(target), inner),
+            accountGasLimits: bytes32((uint256(100_000) << 128) | 100_000),
+            preVerificationGas: 20_000,
+            gasFees: bytes32((uint256(1 gwei) << 128) | 1 gwei),
+            paymasterAndData: buildPaymasterAndDataWithValidUntil(policyId, validUntil),
+            signature: ""
+        });
+    }
+
+    /// @notice A well-formed UserOp in the LEGACY 84-byte format
+    ///         (migration tests only).
+    function buildUserOpLegacy(address sender, bytes32 policyId)
+        internal
+        view
+        returns (PackedUserOperation memory op)
+    {
+        bytes memory inner = abi.encodeWithSelector(MockTarget.foo.selector);
+        op = PackedUserOperation({
+            sender: sender,
+            nonce: 0,
+            initCode: "",
+            callData: executeCalldata(address(target), inner),
+            accountGasLimits: bytes32((uint256(100_000) << 128) | 100_000),
+            preVerificationGas: 20_000,
+            gasFees: bytes32((uint256(1 gwei) << 128) | 1 gwei),
+            paymasterAndData: buildPaymasterAndDataLegacy(policyId),
             signature: ""
         });
     }

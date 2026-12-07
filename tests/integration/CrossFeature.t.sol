@@ -294,10 +294,17 @@ contract CrossFeatureTest is GasPassHarness {
         assertEq(validUntilOf(validationData), block.timestamp + 50, "validUntil clamped to auth expiry");
 
         vm.warp(block.timestamp + 51);
-        vm.expectRevert(
-            abi.encodeWithSelector(GasPassPaymaster.UserNotAuthorized.selector, policyId, user)
-        );
-        validateAsEntryPointWithHash(buildUserOp(user, policyId), 0, keccak256("s9-late"));
+        // Phase 8.3 (R3): re-validation after the auth expiry no
+        // longer REVERTS `UserNotAuthorized` — it returns a PAST
+        // validUntil (clamped to the auth expiry). The op validated
+        // at +50 can never be included after +50: the EntryPoint
+        // enforces `validUntil` at inclusion (AA32). That is exactly
+        // the S9 property — auth expiry between validation and
+        // execution is enforced at inclusion, not by a revert here.
+        (, validationData) =
+            validateAsEntryPointWithHash(buildUserOp(user, policyId), 0, keccak256("s9-late"));
+        assertEq(validUntilOf(validationData), block.timestamp - 1, "validUntil clamped to past auth expiry");
+        assertLt(validUntilOf(validationData), block.timestamp);
     }
 
     // ============ S11: trust config changes while a tx is pending ============

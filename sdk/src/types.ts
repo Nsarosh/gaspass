@@ -254,7 +254,18 @@ export interface SponsorshipResult {
   eligible: boolean;
   /** Hard bound enforced downstream (the policy's maxGasPerTx). */
   maxGasLimitAllowed: bigint;
-  /** Opaque data consumed by the paymaster (ERC-4337 adapter: abi.encode(policyId)). */
+  /**
+   * Opaque data consumed by the paymaster (ERC-4337 adapter: abi.encode(policyId)).
+   *
+   * ADVISORY-ONLY LEGACY OUTPUT (Phase 8.3): this is the 32-byte
+   * `abi.encode(policyId)` value the paymaster's `evaluateSponsorship`
+   * returns — it carries NO `validUntil` anchor and is NEVER fed into
+   * a UserOp build path. The UserOp's `paymasterData` is the 64-byte
+   * `abi.encode(policyId, validUntil)` built by `encodePaymasterData`
+   * in userOp.ts (116-byte `paymasterAndData` total). Do not pass
+   * this value to `buildUserOp` / `packUserOperation` — it would be
+   * rejected by `decodePaymasterData` as a legacy encoding.
+   */
   paymasterData: Hex;
 }
 

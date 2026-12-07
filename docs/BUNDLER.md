@@ -112,7 +112,10 @@ the bundler needs) actually answers on that endpoint before the bundler is relie
 
 ## 5. Recommended setup: Rundler (self-hosted, Docker)
 
-Rundler is Alchemy's open-source ERC-4337 bundler (Rust, Apache-2.0,
+Rundler is Alchemy's open-source ERC-4337 bundler (Rust, LGPL-3.0
+library / GPL-3.0 binaries — see `COPYING.LESSER` / `COPYING` in the
+Rundler repo; corrected Phase 8.3 from the earlier "Apache-2.0" claim,
+Phase 8.2 finding N1),
 https://github.com/alchemyplatform/rundler). It supports EntryPoint v0.6 and v0.7, runs as a
 single `node` process (Pool + Builder + RPC) or as distributed services, and is the bundler
 behind Alchemy's hosted Bundler API. The setup below is adapted from the published,
@@ -120,20 +123,27 @@ working Jovay tutorial for deploying Rundler on another chain that — like Phar
 canonical EntryPoint v0.7.0 at the same address
 (https://docs.jovay.io/developer/jovay-erc4337-tutorial). Only the chain-specific values
 have been changed to Atlantic's; **nothing here has been run against Atlantic yet** — the
-Phase 2 live test must execute it.
+Phase 2 live test must execute it. Version note (Phase 8.2, N6): `v0.10.1` is one
+minor behind the released `v0.11.0`; re-decide the pin (v0.10.1 vs v0.11.0) at install
+time, and re-check EntryPoint compatibility then — v0.10.1 supports EP v0.6/v0.7 only
+per its own README.
 
 ### 5.1 Chain configuration file — `pharos-atlantic.toml`
 
 ```toml
 name = "PharosAtlantic"
 id = 688689
-# Block / transaction gas limits for Atlantic are NOT published in the
-# official docs — the values below are placeholders carried over from the
-# Jovay tutorial and MUST be replaced with measured Atlantic values
-# (eth_getBlockByNumber gasLimit, and the chain's tx gas limit) during the
-# Phase 2 live test. Do not deploy with these numbers unverified.
-block_gas_limit = 80000000
-transaction_gas_limit = 16777216
+# Block gas limit: MEASURED live on Atlantic (Phase 8.2, §1.1 #3):
+# `eth_getBlockByNumber` returns gasLimit 0x3b9aca00 = 1,000,000,000.
+# Per-transaction gas limit: UNMEASURED — no value is published in the
+# official docs and none has been probed; do NOT copy the old Jovay
+# placeholder (16,777,216) or any other unmeasured number here. Measure
+# it in the Phase 2 live test before writing a chain-spec that uses it.
+# (Corrected Phase 8.3 from the contradicted placeholders
+# block_gas_limit = 80000000 / transaction_gas_limit = 16777216,
+# Phase 8.2 finding N2.)
+block_gas_limit = 1000000000
+# transaction_gas_limit = UNMEASURED (see above — leave unset until measured)
 chain_history_size = 1
 ```
 
@@ -168,6 +178,23 @@ services:
       - BUILDER_PRIVATE_KEY=${BUILDER_PRIVATE_KEY}
       - DISABLE_ENTRY_POINT_V0_6=true
       - SIGNER_PRIVATE_KEYS=${BUILDER_PRIVATE_KEY}
+      # ⚠️ EXPERIMENTAL, TIME-BOXED TESTNET INTEGRATION-TEST MODE ONLY
+      # (Phase 8.2 architecture decision §3; UNSAFE_MODE_THREAT_MODEL.md
+      # §A.7): ENABLE_UNSAFE_FALLBACK=true skips ERC-7562 simulation
+      # enforcement, and MIN_STAKE_VALUE=0 / MIN_UNSTAKE_DELAY=0 disable
+      # the stake/reputation gate. This compose as shown is a documented,
+      # time-boxed deviation for a first UserOp smoke test — NOT the
+      # steady state, NOT a production design, and never to be presented
+      # as one. Conditions: bundler reachable only from the trusted app
+      # (localhost / firewall / private network); testnet-only key, small
+      # float, small deposit sized to the demo; nonzero caps on every
+      # policy axis; stake restored before any repeated use; bundler-log
+      # monitoring + deposit reconciliation; safe mode re-tested the day
+      # any endpoint answers `debug_traceCall` with a JavaScript tracer,
+      # and unsafe mode retired that day. Remove the three lines above
+      # (falling back to Rundler's defaults: stake ≥ 1 ETH-equivalent,
+      # 1-day unstake delay, safe-mode simulation) before any use beyond
+      # the first smoke test.
       - ENABLE_UNSAFE_FALLBACK=true
       - USER_OPERATION_EVENT_BLOCK_DISTANCE=100
       - USER_OPERATION_EVENT_BLOCK_DISTANCE_FALLBACK=100

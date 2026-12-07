@@ -19,8 +19,16 @@
  *    account address, `expiry` is 0 (never expires).
  * 3. `execute({ to, data, value? })` — builds a SimpleAccount-style
  *    `execute` UserOp, sponsors it through the GasPassPaymaster
- *    (`paymasterData = abi.encode(policyId)`), submits it to the
+ *    (`paymasterData = abi.encode(policyId, validUntil)`, 116-byte
+ *    format — Phase 8.3, R1), submits it to the
  *    configured (self-hosted) bundler, and waits for the receipt.
+ *    By default (ERC-7562 R8) the op's worst-case cost is pre-reserved
+ *    on-chain against its userOpHash before submission, so concurrent
+ *    ops cannot both be admitted against the same quota; pass
+ *    `{ reserve: false }` or set `reservation.enabled: false` to opt
+ *    out explicitly. If the paymaster has no reservation contract
+ *    wired (address 0), execute() proceeds unreserved — the paymaster's
+ *    own "no reservation layer" semantics.
  *
  * Every public method validates its inputs first and throws typed errors
  * (see errors.ts) — a malformed call never reaches the chain or bundler.
@@ -50,8 +58,20 @@ import {
   GasPassError,
   UserOpRevertedError,
 } from './errors.js';
-import { executeSponsoredCall, buildSignedUserOp, type ExecuteResult, type SignedUserOperation } from './userOp.js';
+import { executeSponsoredCall, buildSignedUserOp, type ExecuteResult, type SignedUserOperation, type PreReservationHooks } from './userOp.js';
+import { GasPassReservationClient, resolveReservationAddress } from './reservation.js';
 import { assertAddress, assertExpiry } from './validation.js';
+import { zeroAddress } from 'viem';
+
+export interface ExecuteOptions {
+  /**
+   * Pre-reserve worst-case quota before submitting (ERC-7562 R8, the
+   * default). Set to false to submit unreserved for this one call
+   * (the op then races, bounded by (N−1) × maxSpendPerTx). Ignored when
+   * `reservation.enabled` is false or no reservation contract is wired.
+   */
+  reserve?: boolean;
+}
 
 export interface ActivateOptions {
   /**
@@ -87,6 +107,8 @@ export class GasPass {
   private readonly publicClient: PublicClient;
   private readonly walletClient: WalletClient;
   private readonly bundler: BundlerClient;
+  /** Cached reservation client: undefined = not yet resolved, null = no reservation layer wired. */
+  private reservationClientCache: GasPassReservationClient | null | undefined;
 
   private constructor(cfg: ResolvedGasPassConfig) {
     this.cfg = cfg;
@@ -208,14 +230,78 @@ export class GasPass {
   }
 
   /**
+   * Resolve (once, then cached) the reservation client for this
+   * instance, or null when no reservation layer is wired: the config
+   * override wins, otherwise the paymaster's own `reservation()`
+   * address is the source of truth, and address(0) there means "no
+   * reservation layer" (the paymaster's own semantics — execute()
+   * then proceeds unreserved). A configured-but-unreachable paymaster
+   * read throws instead of silently disabling the protection.
+   */
+  async getReservationClient(): Promise<GasPassReservationClient | null> {
+    if (this.reservationClientCache !== undefined) return this.reservationClientCache;
+    const address =
+      this.cfg.reservation.address ??
+      (await resolveReservationAddress(this.publicClient, this.cfg.paymasterAddress));
+    if (address === zeroAddress) {
+      this.reservationClientCache = null;
+      return null;
+    }
+    this.reservationClientCache = new GasPassReservationClient({
+      publicClient: this.publicClient,
+      walletClient: this.walletClient,
+      reservationAddress: address,
+      policyId: this.cfg.policyId,
+      accountAddress: this.cfg.accountAddress,
+      paymasterAddress: this.cfg.paymasterAddress,
+      defaultTtlSeconds: this.cfg.reservation.ttlSeconds,
+      chain: this.cfg.chain,
+    });
+    return this.reservationClientCache;
+  }
+
+  /**
    * Execute one sponsored call through the user's smart account.
    * Builds the UserOp, signs it, submits it to the configured bundler,
    * and waits for the receipt. Throws a typed error on any rejection —
    * see errors.ts for the full list (policy inactive, unauthorized user,
    * quota/budget exceeded, gas bound exceeded, rate limited, stream
    * cancelled, circuit breaker tripped, ...).
+   *
+   * Pre-reservation (R8, default): unless `options.reserve` is false
+   * or `reservation.enabled` is false, the op's worst-case cost is
+   * reserved on-chain against its userOpHash before signing/submission,
+   * and the reservation is marked validated after the bundler accepts
+   * it (or marked failed if submission fails before inclusion). A
+   * reservation failure aborts the submission — it never silently
+   * falls back to an unreserved op. The wallet account must be an
+   * authorized reserver (owner `setReserver`) or the reserve reverts
+   * `CallerNotReserver`; that is contract access control, and the
+   * error names the fix.
    */
-  async execute(call: { to: Address; data: Hex; value?: bigint }): Promise<ExecuteResult> {
+  async execute(
+    call: { to: Address; data: Hex; value?: bigint },
+    options?: ExecuteOptions,
+  ): Promise<ExecuteResult> {
+    let preReservation: PreReservationHooks | undefined;
+    if (options?.reserve !== false && this.cfg.reservation.enabled) {
+      const client = await this.getReservationClient();
+      if (client !== null) {
+        preReservation = {
+          reserve: async ({ userOpHash, worstCaseCost }) => {
+            await client.reserve(userOpHash, worstCaseCost);
+          },
+          markValidated: async (userOpHash) => {
+            await client.markValidated(userOpHash);
+          },
+          markFailed: async (userOpHash, reason) => {
+            await client.markFailed(userOpHash, reason);
+          },
+        };
+      }
+      // client === null: no reservation layer wired — proceed unreserved
+      // (paymaster address(0) semantics), exactly as before R8.
+    }
     try {
       return await executeSponsoredCall(
         this.cfg,
@@ -223,6 +309,7 @@ export class GasPass {
         this.walletClient,
         this.bundler,
         call,
+        preReservation,
       );
     } catch (err) {
       if (err instanceof GasPassError) throw err;

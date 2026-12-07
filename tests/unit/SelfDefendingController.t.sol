@@ -62,7 +62,12 @@ contract SelfDefendingControllerTest is GasPassHarness {
         vm.prank(address(paymaster));
         registry.recordSpend(id, user, 0.01 ether);
         assertFalse(defender.checkRateLimit(id, user));
+        // Warp alone does NOT reset the daily cap (Phase 8.3, R5):
+        // the stored day epoch has not advanced.
         vm.warp(block.timestamp + 1 days);
+        assertFalse(defender.checkRateLimit(id, user));
+        // Rollover advances the stored day epoch: the new day applies.
+        registry.rollover();
         assertTrue(defender.checkRateLimit(id, user));
     }
 
@@ -74,7 +79,11 @@ contract SelfDefendingControllerTest is GasPassHarness {
         vm.prank(address(paymaster));
         registry.recordSpend(id, user, 0.01 ether);
         assertFalse(defender.checkRateLimit(id, user));
+        // Warp alone does NOT reset the window cap (Phase 8.3, R5).
         vm.warp(block.timestamp + 3600);
+        assertFalse(defender.checkRateLimit(id, user));
+        // Rollover advances the stored window epoch: the new window applies.
+        registry.rolloverWindow(id);
         assertTrue(defender.checkRateLimit(id, user));
     }
 
@@ -90,8 +99,12 @@ contract SelfDefendingControllerTest is GasPassHarness {
         defender.recordAttempt(id, user);
         vm.stopPrank();
         assertFalse(defender.checkRateLimit(id, user));
-        // Next window: attempts reset.
+        // Next window: attempts do NOT reset on warp alone (Phase 8.3,
+        // R5) — the stored window epoch has not advanced.
         vm.warp(block.timestamp + 3600);
+        assertFalse(defender.checkRateLimit(id, user));
+        // Rollover advances the stored window epoch: attempts reset.
+        registry.rolloverWindow(id);
         assertTrue(defender.checkRateLimit(id, user));
     }
 

@@ -246,16 +246,37 @@ contract SelfDefendingController is ISelfDefendingController, AccessControl, Pau
             policy.maxTxPerWindow != 0 && registry.getWindowTxCount(policyId, user) >= policy.maxTxPerWindow
         ) return false;
         // Validation-attempt cap in the current window (0 = disabled).
+        // Phase 8.3 (R5): the attempt bucket is indexed by the STORED
+        // epoch (registry `currentDay` when the policy has no window,
+        // the policy's stored window epoch otherwise) — never by
+        // `block.timestamp / windowSeconds` — so this validation-path
+        // read executes no TIMESTAMP. The bucket advances only via
+        // the registry's `rollover()` / `rolloverWindow()`, and
+        // `recordAttempt` writes into the same stored bucket, so
+        // validation and recording agree by construction. Staleness
+        // is fail-closed (attempts accumulate in the old bucket; ops
+        // are eventually rejected, never over-admitted).
         if (maxAttemptsPerWindow != 0) {
-            uint256 windowSeconds = policy.windowSeconds;
-            if (windowSeconds == 0) windowSeconds = 1 days;
-            uint256 windowIndex = block.timestamp / windowSeconds;
-            // Wall-clock windows are the design (ARCHITECTURE.md §3.1):
-            // rate limits are wall-clock bounds, not block counts.
-            // forge-lint: disable-next-line(block-timestamp)
+            uint256 windowIndex = _storedWindowIndex(policyId, policy);
             if (_attempts[policyId][user][windowIndex] >= maxAttemptsPerWindow) return false;
         }
         return true;
+    }
+
+    /// @notice Stored-epoch index for the attempt ledger (Phase 8.3,
+    ///         R5): the policy's stored window epoch when it has a
+    ///         window, the stored day epoch otherwise (a policy with no
+    ///         window uses 1-day attempt buckets). Single source of
+    ///         truth for `_checkRateLimit` and `recordAttempt` so the
+    ///         two can never disagree about which bucket an attempt
+    ///         belongs to.
+    function _storedWindowIndex(bytes32 policyId, SponsorshipPolicy memory policy)
+        private
+        view
+        returns (uint256)
+    {
+        if (policy.windowSeconds == 0) return registry.currentDay();
+        return registry.currentWindowEpoch(policyId);
     }
 
     /// @notice Record a validation attempt (pass or fail) for rate-limit
@@ -267,9 +288,12 @@ contract SelfDefendingController is ISelfDefendingController, AccessControl, Pau
     ///      window uses 1-day buckets.
     function recordAttempt(bytes32 policyId, address user) external nonReentrant {
         _requirePolicyPaymasterOrAdmin(policyId);
-        uint256 windowSeconds = _policyWindowSeconds(policyId);
-        if (windowSeconds == 0) windowSeconds = 1 days;
-        uint256 windowIndex = block.timestamp / windowSeconds;
+        // Phase 8.3 (R5): write into the STORED epoch bucket — the same
+        // index `_checkRateLimit` reads — never the live wall-clock
+        // bucket. TIMESTAMP is allowed in this execution-phase
+        // function, but the index must agree with validation.
+        SponsorshipPolicy memory policy = registry.getPolicy(policyId);
+        uint256 windowIndex = _storedWindowIndex(policyId, policy);
         _attempts[policyId][user][windowIndex] += 1;
         emit AttemptRecorded(policyId, user, _attempts[policyId][user][windowIndex]);
     }
@@ -555,10 +579,13 @@ contract SelfDefendingController is ISelfDefendingController, AccessControl, Pau
         return _totalSpent;
     }
 
+    /// @notice Attempts recorded for (policy, user) in the CURRENT
+    ///         bucket. Phase 8.3 (R5): the CURRENT bucket is the STORED
+    ///         epoch (same index `recordAttempt` writes and
+    ///         `_checkRateLimit` reads) — not the wall-clock bucket.
     function getAttempts(bytes32 policyId, address user) external view returns (uint256) {
-        uint256 windowSeconds = _policyWindowSeconds(policyId);
-        if (windowSeconds == 0) windowSeconds = 1 days;
-        return _attempts[policyId][user][block.timestamp / windowSeconds];
+        SponsorshipPolicy memory policy = registry.getPolicy(policyId);
+        return _attempts[policyId][user][_storedWindowIndex(policyId, policy)];
     }
 
     function getCircuitBreakerReason() external view returns (string memory) {
@@ -592,7 +619,9 @@ contract SelfDefendingController is ISelfDefendingController, AccessControl, Pau
     }
 
     // Policy-field readers (single source: the registry's stored policy).
-    function _policyWindowSeconds(bytes32 policyId) private view returns (uint256) {
-        return registry.getPolicy(policyId).windowSeconds;
-    }
+    // NOTE (Phase 8.3, R5): the attempt-bucket index helper
+    // `_storedWindowIndex` reads the policy struct directly; the old
+    // `_policyWindowSeconds` helper was removed with it — wall-clock
+    // window arithmetic no longer exists anywhere on the validation
+    // path of this contract.
 }

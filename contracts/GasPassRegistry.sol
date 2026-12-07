@@ -27,11 +27,57 @@ interface IGasPassRegistry {
     // --- Reads used by the paymaster (hot path) ---
     function getPolicy(bytes32 policyId) external view returns (SponsorshipPolicy memory);
     function isPolicyActive(bytes32 policyId) external view returns (bool);
+    /// @notice Stored-status policy check (Phase 8.3, R3): true only if
+    ///         the policy exists and its stored status is ACTIVE. Unlike
+    ///         `isPolicyActive` this executes NO `block.timestamp` —
+    ///         policy expiry is enforced by the paymaster's `validUntil`
+    ///         clamp (EntryPoint AA32 at inclusion), not by a
+    ///         validation-time comparison. Use this on the validation
+    ///         path; `isPolicyActive` remains for admin/dashboard reads.
+    function isPolicyActiveStored(bytes32 policyId) external view returns (bool);
     function getRemainingQuota(bytes32 policyId, address user) external view returns (uint256);
     function getRemainingBudget(bytes32 policyId) external view returns (uint256);
 
     // --- Entitlement re-check (hot path) ---
     function checkEntitlement(bytes32 policyId, address user) external view returns (bool valid);
+    /// @notice Entitlement check PLUS the token type's expiry (Phase 8.3,
+    ///         R2): `(valid, tokenExpiry)` where `tokenExpiry == 0`
+    ///         means the token type never expires. The boolean is
+    ///         TIMESTAMP-free (stored status + current balance only);
+    ///         the paymaster enforces the expiry by clamping
+    ///         `validUntil` to `tokenExpiry` (EntryPoint AA32 at
+    ///         inclusion). A `false` valid with any expiry means the
+    ///         entitlement cannot sponsor at all (fail-closed).
+    function checkEntitlementWithExpiry(bytes32 policyId, address user)
+        external
+        view
+        returns (bool valid, uint256 tokenExpiry);
+
+    // --- Stored time epochs (Phase 8.3, R5) ---
+    /// @notice Stored day epoch (`block.timestamp / 1 days` as of the
+    ///         last `rollover()`). Validation and settlement index the
+    ///         daily buckets by THIS value, never by `block.timestamp`,
+    ///         so no validation read executes TIMESTAMP.
+    function currentDay() external view returns (uint256);
+    /// @notice Stored hour epoch (`block.timestamp / 1 hours` as of the
+    ///         last `rolloverHour()`). The reservation ledger indexes
+    ///         own-reservation expiry by THIS value (Phase 8.3, R6).
+    function currentHour() external view returns (uint256);
+    /// @notice Stored window epoch for one policy (`block.timestamp /
+    ///         policy.windowSeconds` as of the last `rolloverWindow()`).
+    ///         0 until the first rollover for that policy. Policies with
+    ///         `windowSeconds == 0` have no window epoch (unlimited).
+    function currentWindowEpoch(bytes32 policyId) external view returns (uint256);
+    /// @notice Advance the stored day epoch to the true current day
+    ///         (permissionless, execution-phase, monotone-forward-only).
+    function rollover() external;
+    /// @notice Advance the stored hour epoch to the true current hour
+    ///         (permissionless, execution-phase, monotone-forward-only).
+    function rolloverHour() external;
+    /// @notice Advance one policy's stored window epoch to the true
+    ///         current window (permissionless, execution-phase,
+    ///         monotone-forward-only).
+    function rolloverWindow(bytes32 policyId) external;
 
     // --- Accounting (called by paymaster postOp) ---
     function recordSpend(bytes32 policyId, address user, uint256 amount) external;
@@ -158,6 +204,15 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
     event AuthorizationRevoked(bytes32 indexed policyId, address indexed user);
     event SpendRecorded(bytes32 indexed policyId, address indexed user, uint256 amount);
     event EntitlementTokenUpdated(address indexed oldToken, address indexed newToken);
+    /// @notice The stored day epoch advanced (Phase 8.3, R5). Emitted
+    ///         by `rollover()` when `currentDay` actually moves.
+    event DayRolledOver(uint256 indexed newCurrentDay);
+    /// @notice The stored hour epoch advanced (Phase 8.3, R6). Emitted
+    ///         by `rolloverHour()` when `currentHour` actually moves.
+    event HourRolledOver(uint256 indexed newCurrentHour);
+    /// @notice One policy's stored window epoch advanced (Phase 8.3,
+    ///         R5). Emitted by `rolloverWindow()` when the epoch moves.
+    event WindowRolledOver(bytes32 indexed policyId, uint256 indexed newWindowEpoch);
 
     // ---- Authorization record ----
     struct Authorization {
@@ -180,6 +235,42 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
     mapping(bytes32 => mapping(address => mapping(uint256 => uint256))) private _windowTxCount; // window = ts / windowSeconds
 
     uint256 private _policyNonce; // policy-ID entropy
+
+    /// @notice Stored day epoch (Phase 8.3, R5): `block.timestamp /
+    ///         1 days` as of the last `rollover()`. Starts at 0 (never
+    ///         rolled over) — validation and settlement both index the
+    ///         daily buckets by this value, so a 0 epoch is consistent
+    ///         (all spends land in bucket 0 until the first rollover),
+    ///         never a mismatch. The epoch can only move FORWARD, to the
+    ///         true current day; it can never move backward or ahead of
+    ///         wall-clock time, so `rollover()` cannot be griefed.
+    ///         FAIL-CLOSED staleness: if nobody rolls over, yesterday's
+    ///         bucket keeps being charged (ops are rejected once it is
+    ///         exhausted — availability loss, never over-admission).
+    uint256 public currentDay;
+
+    /// @notice Stored hour epoch (Phase 8.3, R6): `block.timestamp /
+    ///         1 hours` as of the last `rolloverHour()`. Same
+    ///         monotone-forward-only, fail-closed semantics as
+    ///         `currentDay`. The reservation ledger indexes own-
+    ///         reservation expiry by this epoch (hour granularity):
+    ///         reservations live at most 1 hour (`MAX_RESERVATION_TTL`
+    ///         in `SponsorshipReservation`), so an hour bucket bounds
+    ///         the stale-exclusion window to ~1h past expiry instead
+    ///         of ~1 day for a day bucket. The monitor calls
+    ///         `rolloverHour()` on its reservation-sweep cadence.
+    uint256 public currentHour;
+
+    /// @notice Stored window epoch per policy (Phase 8.3, R5):
+    ///         `block.timestamp / policy.windowSeconds` as of the last
+    ///         `rolloverWindow(policyId)`. Same monotone-forward-only,
+    ///         fail-closed semantics as `currentDay`. A policy whose
+    ///         `windowSeconds` changes via `updatePolicy` keeps its
+    ///         stored epoch until a rollover with the new divisor
+    ///         exceeds it — the bucket then stays frozen (attempts
+    ///         accumulate, ops eventually rejected) rather than
+    ///         jumping to a wrong bucket: fail-closed, never over-admission.
+    mapping(bytes32 => uint256) private _currentWindowEpoch;
 
     /// @notice The GasPassNFT (ERC-1155) contract, if deployed.
     /// @dev Address(0) until an admin wires it. Policies with a nonzero
@@ -368,6 +459,78 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
         return _policies[policyId].isActive(block.timestamp);
     }
 
+    /// @notice Stored-status policy check (Phase 8.3, R3): true only if
+    ///      the policy exists and its stored status is ACTIVE. Executes
+    ///      NO `block.timestamp` — the validation path uses this and
+    ///      enforces expiry via the paymaster's `validUntil` clamp
+    ///      (EntryPoint AA32 at inclusion). A policy whose expiry has
+    ///      passed but whose status is still ACTIVE returns true here
+    ///      BY DESIGN: the clamp is the enforcement point, and an op
+    ///      validated against it gets `validUntil <= policy.expiry`,
+    ///      so the EntryPoint rejects it at inclusion past expiry.
+    function isPolicyActiveStored(bytes32 policyId) public view returns (bool) {
+        if (!_policyExists[policyId]) return false;
+        return _policies[policyId].status == PolicyStatus.ACTIVE;
+    }
+
+    // ============ Stored time epochs (Phase 8.3, R5) ============
+
+    /// @notice Stored window epoch for one policy (see `currentDay`).
+    function currentWindowEpoch(bytes32 policyId) external view returns (uint256) {
+        return _currentWindowEpoch[policyId];
+    }
+
+    /// @notice Advance the stored day epoch to the true current day.
+    /// @dev Permissionless, execution-phase (TIMESTAMP allowed here),
+    ///      monotone-forward-only: sets `currentDay = block.timestamp /
+    ///      1 days` only when that exceeds the stored value, else
+    ///      no-ops (a second call in the same bucket changes nothing).
+    ///      It can only set the TRUE current bucket — never ahead,
+    ///      never backward — so it cannot be griefed. The SDK/monitor
+    ///      calls this before submitting ops near a day boundary,
+    ///      exactly as it already sweeps expired reservations
+    ///      (`releaseExpired`, permissionless, same pattern). Monitor
+    ///      liveness is an ops dependency: if no rollover lands,
+    ///      buckets do not advance and ops are rejected once the old
+    ///      bucket is exhausted (fail-closed).
+    function rollover() external {
+        // forge-lint: disable-next-line(block-timestamp)
+        uint256 today = block.timestamp / 1 days;
+        if (today > currentDay) {
+            currentDay = today;
+            emit DayRolledOver(today);
+        }
+    }
+
+    /// @notice Advance one policy's stored window epoch to the true
+    ///         current window. Same permissionless, monotone-forward-only
+    ///         semantics as `rollover()`. No-ops for an unknown policy
+    ///         or a policy with `windowSeconds == 0` (no window).
+    function rolloverWindow(bytes32 policyId) external {
+        SponsorshipPolicy memory policy = _policies[policyId];
+        if (policy.windowSeconds == 0) return;
+        // forge-lint: disable-next-line(block-timestamp)
+        uint256 window = block.timestamp / policy.windowSeconds;
+        if (window > _currentWindowEpoch[policyId]) {
+            _currentWindowEpoch[policyId] = window;
+            emit WindowRolledOver(policyId, window);
+        }
+    }
+
+    /// @notice Advance the stored hour epoch to the true current hour
+    ///         (Phase 8.3, R6). Permissionless, execution-phase,
+    ///         monotone-forward-only — same semantics as `rollover()`.
+    ///         The reservation ledger's own-reservation exclusion uses
+    ///         this epoch; the monitor calls it on its sweep cadence.
+    function rolloverHour() external {
+        // forge-lint: disable-next-line(block-timestamp)
+        uint256 hour = block.timestamp / 1 hours;
+        if (hour > currentHour) {
+            currentHour = hour;
+            emit HourRolledOver(hour);
+        }
+    }
+
     /// @notice Remaining per-user quota: `perUserCap - spent`, saturating
     ///      at zero. `perUserCap == 0` means unlimited.
     /// @dev This is the BASE cap only — see the contract header note on
@@ -394,28 +557,38 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
 
     /// @notice Remaining per-user DAILY spend under a policy (wei).
     ///      `dailySpendLimit == 0` means unlimited.
+    /// @dev Phase 8.3 (R5): indexed by the STORED day epoch
+    ///      (`currentDay`), never by `block.timestamp` — the bucket
+    ///      advances only via `rollover()`, so this read executes no
+    ///      TIMESTAMP on the validation path. `recordSpend` writes into
+    ///      the same stored bucket, so validation and settlement agree
+    ///      by construction.
     function getRemainingDailySpend(bytes32 policyId, address user) external view returns (uint256) {
         SponsorshipPolicy memory policy = _policies[policyId];
         if (policy.dailySpendLimit == 0) return type(uint256).max;
-        uint256 spentToday = _dailySpent[policyId][user][block.timestamp / 1 days];
+        uint256 spentToday = _dailySpent[policyId][user][currentDay];
         return spentToday >= policy.dailySpendLimit ? 0 : policy.dailySpendLimit - spentToday;
     }
 
     /// @notice Remaining per-user DAILY tx count under a policy.
     ///      `dailyTxLimit == 0` means unlimited.
+    /// @dev Phase 8.3 (R5): stored day epoch (see
+    ///      `getRemainingDailySpend`).
     function getRemainingDailyTx(bytes32 policyId, address user) external view returns (uint256) {
         SponsorshipPolicy memory policy = _policies[policyId];
         if (policy.dailyTxLimit == 0) return type(uint256).max;
-        uint256 countToday = _dailyTxCount[policyId][user][block.timestamp / 1 days];
+        uint256 countToday = _dailyTxCount[policyId][user][currentDay];
         return countToday >= policy.dailyTxLimit ? 0 : policy.dailyTxLimit - countToday;
     }
 
     /// @notice Remaining per-user tx count in the CURRENT time window.
     ///      `maxTxPerWindow == 0` (or `windowSeconds == 0`) = unlimited.
+    /// @dev Phase 8.3 (R5): indexed by the STORED window epoch for
+    ///      this policy (see `getRemainingDailySpend`).
     function getRemainingWindowTx(bytes32 policyId, address user) external view returns (uint256) {
         SponsorshipPolicy memory policy = _policies[policyId];
         if (policy.maxTxPerWindow == 0 || policy.windowSeconds == 0) return type(uint256).max;
-        uint256 countInWindow = _windowTxCount[policyId][user][block.timestamp / policy.windowSeconds];
+        uint256 countInWindow = _windowTxCount[policyId][user][_currentWindowEpoch[policyId]];
         return countInWindow >= policy.maxTxPerWindow ? 0 : policy.maxTxPerWindow - countInWindow;
     }
 
@@ -426,58 +599,95 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
     /// @dev Paymaster validation step 5 (ARCHITECTURE.md §2.2),
     ///      Invariant V. Reads the CURRENT NFT balance AND the token
     ///      type's expiry: a user who transferred their entitlement away
-    ///      fails here immediately, and a user whose entitlement has
-    ///      EXPIRED fails here immediately — expiry is enforced at
-    ///      sponsorship time, not only at mint/transfer (Phase 3.1
-    ///      remediation, Defect 4).
-    ///      Fail-closed: unknown policy, inactive/expired policy,
+    ///      fails here immediately.
+    ///      Phase 8.3 (R2/R3) — TIMESTAMP-FREE: this function no longer
+    ///      branches on `block.timestamp`. It checks stored status
+    ///      (policy ACTIVE, authorization granted) and the CURRENT
+    ///      balance only, and returns the token type's expiry alongside
+    ///      the boolean via `checkEntitlementWithExpiry`. The paymaster
+    ///      enforces the expiry by clamping `validationData.validUntil`
+    ///      to `tokenExpiry` (EntryPoint AA32 at inclusion) — so an
+    ///      expired entitlement still cannot sponsor: validation
+    ///      returns a `validUntil` at or before the expiry, and the
+    ///      EntryPoint rejects inclusion past it. The boundary
+    ///      convention is preserved by the clamp: `validUntil ==
+    ///      tokenExpiry` means inclusion at exactly `tokenExpiry`
+    ///      still passes AA32, matching the old "valid THROUGH the
+    ///      expiry second" rule.
+    ///      Fail-closed: unknown policy, inactive policy,
     ///      unauthorized user, unset NFT contract, codeless or
     ///      non-ERC-1155 token, a token that does not expose
     ///      `tokenExpiry`, or a reverting read all return false — never
     ///      revert, never true.
-    ///      BOUNDARY (expiry): the entitlement is valid THROUGH its
-    ///      expiry timestamp — `block.timestamp == tokenExpiry` is still
-    ///      valid; it expires at `tokenExpiry + 1`. This is the same
-    ///      exclusive convention as policy expiry
-    ///      (`SponsorshipPolicyLib.isExpired`), authorization expiry
-    ///      (`isAuthorized`), and `GasPassNFT.isExpired`, so all three
-    ///      expiry kinds agree at the boundary second.
     ///      A policy with `entitlementTokenId == 0` requires no token:
     ///      authorization alone is sufficient.
+    ///      NOTE for dashboard/SDK callers: this boolean alone does NOT
+    ///      tell you whether the entitlement is expired — use
+    ///      `checkEntitlementWithExpiry` and compare `tokenExpiry`
+    ///      against the wall clock off-chain (or the advisory
+    ///      `GasPassPaymaster.evaluateSponsorship`, which still applies
+    ///      the wall-clock expiry check).
     function checkEntitlement(bytes32 policyId, address user) external view returns (bool valid) {
-        if (!isPolicyActive(policyId)) return false;
-        if (!isAuthorized(policyId, user)) return false;
+        (valid,) = _entitlementStatus(policyId, user);
+    }
+
+    /// @notice Entitlement check PLUS the token type's expiry
+    ///         (Phase 8.3, R2). Returns `(valid, tokenExpiry)` where
+    ///         `tokenExpiry == 0` means the token type never expires
+    ///         (or no token is required). The boolean is TIMESTAMP-free
+    ///         (see `checkEntitlement`); the paymaster clamps
+    ///         `validUntil` to the returned expiry.
+    function checkEntitlementWithExpiry(bytes32 policyId, address user)
+        external
+        view
+        returns (bool valid, uint256 tokenExpiry)
+    {
+        return _entitlementStatus(policyId, user);
+    }
+
+    /// @notice Shared entitlement logic for `checkEntitlement` and
+    ///         `checkEntitlementWithExpiry` (single source of truth so
+    ///         the two can never drift apart).
+    /// @dev TIMESTAMP-free by construction: stored status + balance +
+    ///      expiry READ only. No comparison against `block.timestamp`
+    ///      happens here — the caller enforces the expiry (paymaster
+    ///      via the `validUntil` clamp; advisory callers off-chain).
+    function _entitlementStatus(bytes32 policyId, address user)
+        internal
+        view
+        returns (bool valid, uint256 tokenExpiry)
+    {
+        if (!isPolicyActiveStored(policyId)) return (false, 0);
+        if (!_authorizations[policyId][user].granted) return (false, 0);
         SponsorshipPolicy memory policy = _policies[policyId];
-        if (policy.entitlementTokenId == 0) return true;
+        if (policy.entitlementTokenId == 0) return (true, 0);
         address token = address(entitlementToken);
-        if (token == address(0)) return false; // NFT not wired yet: fail closed
+        if (token == address(0)) return (false, 0); // NFT not wired yet: fail closed
         // Defect 3: a high-level call to an address WITHOUT CODE reverts
         // and is NOT caught by try/catch (solc emits the extcodesize
         // check outside the try region — see GasPassPaymaster header 9).
         // Guard first, mirroring the paymaster's codeless-dependency
         // pattern, so a misconfigured / EOA token address returns false
         // instead of reverting the caller.
-        if (token.code.length == 0) return false;
+        if (token.code.length == 0) return (false, 0);
         try IERC1155(token).balanceOf(user, policy.entitlementTokenId) returns (uint256 balance) {
-            if (balance == 0) return false;
+            if (balance == 0) return (false, 0);
         } catch {
-            return false; // non-ERC-1155 contract, or any read failure: fail closed
+            return (false, 0); // non-ERC-1155 contract, or any read failure: fail closed
         }
         // Defect 4: balance alone is not enough — the token type must
-        // also be unexpired at call time. `tokenExpiry == 0` means no
-        // expiry. A token that does not expose `tokenExpiry` cannot
-        // prove it is unexpired, so it is unsupported: fail closed.
-        // Boundary: valid through the expiry second itself (see above).
+        // also be unexpired at call time. The expiry VALUE is returned
+        // here; enforcement is the caller's job (paymaster clamp, R2).
+        // `tokenExpiry == 0` means no expiry. A token that does not
+        // expose `tokenExpiry` cannot prove it is unexpired, so it is
+        // unsupported: fail closed.
         try IGasPassEntitlementToken(token).tokenExpiry(policy.entitlementTokenId) returns (
             uint256 expiry
         ) {
-            // Wall-clock expiry is the design (ARCHITECTURE.md §3.1/§3.2).
-            // forge-lint: disable-next-line(block-timestamp)
-            if (expiry != 0 && block.timestamp > expiry) return false;
+            return (true, expiry);
         } catch {
-            return false;
+            return (false, 0);
         }
-        return true;
     }
 
     // ============ Accounting (called by paymaster postOp) ============
@@ -504,11 +714,19 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
         _totalSpent += amount;
 
         _userTxCount[policyId][user] += 1;
-        uint256 day = block.timestamp / 1 days;
+        // Phase 8.3 (R5): settlement writes into the STORED buckets —
+        // `currentDay` / the policy's stored window epoch — never the
+        // live wall-clock bucket. Validation reads the same stored
+        // buckets, so the two agree by construction: an op validated
+        // against bucket N settles into bucket N even if wall-clock
+        // time crossed a boundary in between. No TIMESTAMP is needed
+        // for the index here (stored state only); `rollover()` /
+        // `rolloverWindow()` are what move spends into a new bucket.
+        uint256 day = currentDay;
         _dailySpent[policyId][user][day] += amount;
         _dailyTxCount[policyId][user][day] += 1;
         if (policy.windowSeconds > 0) {
-            _windowTxCount[policyId][user][block.timestamp / policy.windowSeconds] += 1;
+            _windowTxCount[policyId][user][_currentWindowEpoch[policyId]] += 1;
         }
 
         emit SpendRecorded(policyId, user, amount);
@@ -556,18 +774,22 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
         return _userTxCount[policyId][user];
     }
 
+    /// @notice Spent in the CURRENT (stored) day bucket (Phase 8.3, R5).
     function getDailySpent(bytes32 policyId, address user) external view returns (uint256) {
-        return _dailySpent[policyId][user][block.timestamp / 1 days];
+        return _dailySpent[policyId][user][currentDay];
     }
 
+    /// @notice Tx count in the CURRENT (stored) day bucket (Phase 8.3, R5).
     function getDailyTxCount(bytes32 policyId, address user) external view returns (uint256) {
-        return _dailyTxCount[policyId][user][block.timestamp / 1 days];
+        return _dailyTxCount[policyId][user][currentDay];
     }
 
+    /// @notice Tx count in the CURRENT (stored) window bucket
+    ///         (Phase 8.3, R5).
     function getWindowTxCount(bytes32 policyId, address user) external view returns (uint256) {
         SponsorshipPolicy memory policy = _policies[policyId];
         if (policy.windowSeconds == 0) return 0;
-        return _windowTxCount[policyId][user][block.timestamp / policy.windowSeconds];
+        return _windowTxCount[policyId][user][_currentWindowEpoch[policyId]];
     }
 
     function getAuthorization(bytes32 policyId, address user)

@@ -2,38 +2,86 @@
  * userop.test.ts — paymasterAndData encoding + PackedUserOperation packing
  * (no chain needed).
  *
- * The 84-byte `paymasterAndData` layout is the single most
- * security-relevant encoding in the SDK (the paymaster reverts
+ * The 116-byte `paymasterAndData` layout (Phase 8.3, R1) is the single
+ * most security-relevant encoding in the SDK (the paymaster reverts
  * `InvalidPaymasterData` on anything else), so it is tested byte by
- * byte; `packUserOperation` is tested against the same encoder, so the
- * direct-`handleOps` path cannot drift from the bundler path.
+ * byte — including byte-for-byte equality with `abi.encode(policyId,
+ * validUntil)`, which is exactly what the paymaster's `_parseUserOp`
+ * decodes; `packUserOperation` is tested against the same encoder, so
+ * the direct-`handleOps` path cannot drift from the bundler path.
  */
 import { describe, expect, it } from 'vitest';
-import { concat, pad, toHex, type Hex } from 'viem';
+import { concat, createPublicClient, createWalletClient, custom, encodeAbiParameters, encodeErrorResult, pad, size, toHex, type Address, type Hex } from 'viem';
+import { privateKeyToAccount } from 'viem/accounts';
+import { getUserOperationHash } from 'viem/account-abstraction';
 import {
+  buildSignedUserOp,
+  computeValidUntil,
+  computeWorstCaseCost,
+  decodePaymasterData,
   encodePaymasterAndData,
   encodePaymasterData,
+  executeSponsoredCall,
   packUserOperation,
 } from '../src/userOp.js';
-import type { BundlerUserOperation } from '../src/bundler.js';
+import {
+  ENTRYPOINT_V07_ADDRESS,
+  PAYMASTER_POST_OP_GAS_FLOOR,
+  PAYMASTER_VERIFICATION_GAS_FLOOR,
+  resolveConfig,
+  type ResolvedGasPassConfig,
+} from '../src/config.js';
+import { ConfigurationError, GasPassErrorCode, PaymasterGasFloorError } from '../src/errors.js';
+import { gasPassPaymasterErrorsAbi } from '../src/abis.generated.js';
+import type { BundlerClient, BundlerUserOperation, EstimatedGas } from '../src/bundler.js';
 
 const PAYMASTER = '0x1111111111111111111111111111111111111111' as const;
 const POLICY_ID = `0x${'ab'.repeat(32)}` as Hex;
 const SENDER = '0x2222222222222222222222222222222222222222' as const;
 const FACTORY = '0x3333333333333333333333333333333333333333' as const;
+/** Fixed anchor for the encoding fixtures (not a live timestamp). */
+const VALID_UNTIL = 1_800_000_000n;
 
 describe('encodePaymasterAndData', () => {
-  it('is exactly 84 bytes: paymaster ++ pmVerification (16) ++ pmPostOp (16) ++ policyId (32)', () => {
-    const encoded = encodePaymasterAndData(PAYMASTER, 100_000n, 50_000n, POLICY_ID);
-    expect(encoded.length).toBe(2 + 84 * 2); // '0x' + 84 bytes hex
+  it('is exactly 116 bytes: paymaster ++ pmVerification (16) ++ pmPostOp (16) ++ abi.encode(policyId, validUntil) (64)', () => {
+    const encoded = encodePaymasterAndData(PAYMASTER, 300_000n, 500_000n, POLICY_ID, VALID_UNTIL);
+    expect(encoded.length).toBe(2 + 116 * 2); // '0x' + 116 bytes hex
     expect(encoded.slice(0, 42).toLowerCase()).toBe(PAYMASTER.toLowerCase());
-    expect(encoded.slice(42, 42 + 32)).toBe(pad(toHex(100_000n), { size: 16 }).slice(2));
-    expect(encoded.slice(42 + 32, 42 + 64)).toBe(pad(toHex(50_000n), { size: 16 }).slice(2));
-    expect(encoded.slice(42 + 64)).toBe(POLICY_ID.slice(2));
+    expect(encoded.slice(42, 42 + 32)).toBe(pad(toHex(300_000n), { size: 16 }).slice(2));
+    expect(encoded.slice(42 + 32, 42 + 64)).toBe(pad(toHex(500_000n), { size: 16 }).slice(2));
+    // [52:84] policyId, [84:116] the abi.encode uint48 word (right-aligned).
+    expect(encoded.slice(42 + 64, 42 + 64 + 64)).toBe(POLICY_ID.slice(2));
+    expect(encoded.slice(42 + 64 + 64)).toBe(pad(toHex(VALID_UNTIL), { size: 32 }).slice(2));
   });
 
-  it('encodePaymasterData is just the policyId', () => {
-    expect(encodePaymasterData(POLICY_ID)).toBe(POLICY_ID);
+  it('encodePaymasterData is abi.encode(policyId, validUntil), byte-for-byte', () => {
+    const encoded = encodePaymasterData(POLICY_ID, VALID_UNTIL);
+    expect(encoded.length).toBe(2 + 64 * 2); // '0x' + 64 bytes hex
+    // Byte-for-byte equality with viem's abi.encode — the exact
+    // encoding the paymaster's `_parseUserOp` decodes with
+    // `abi.decode(data[52:], (bytes32, uint48))`
+    // (GasPassPaymaster.sol:1097-1113). Any drift here is a
+    // validation revert on-chain.
+    expect(encoded).toBe(
+      encodeAbiParameters(
+        [{ type: 'bytes32' }, { type: 'uint48' }],
+        [POLICY_ID, VALID_UNTIL],
+      ),
+    );
+    expect(size(encoded)).toBe(64);
+    const decoded = decodePaymasterData(encoded);
+    expect(decoded.policyId).toBe(POLICY_ID);
+    expect(decoded.validUntil).toBe(VALID_UNTIL);
+  });
+
+  it('decodePaymasterData rejects the legacy 32-byte encoding (no anchor)', () => {
+    expect(() => decodePaymasterData(POLICY_ID)).toThrow(ConfigurationError);
+    expect(() => decodePaymasterData(`0x${'00'.repeat(63)}` as Hex)).toThrow(ConfigurationError);
+  });
+
+  it('encodePaymasterData rejects a validUntil that does not fit uint48', () => {
+    expect(() => encodePaymasterData(POLICY_ID, 1n << 48n)).toThrow(ConfigurationError);
+    expect(() => encodePaymasterData(POLICY_ID, -1n)).toThrow(ConfigurationError);
   });
 });
 
@@ -50,9 +98,9 @@ describe('packUserOperation', () => {
     maxFeePerGas: toHex(2_000_000_000n),
     maxPriorityFeePerGas: toHex(1_000_000_000n),
     paymaster: PAYMASTER,
-    paymasterVerificationGasLimit: toHex(100_000n),
-    paymasterPostOpGasLimit: toHex(50_000n),
-    paymasterData: POLICY_ID,
+    paymasterVerificationGasLimit: toHex(300_000n),
+    paymasterPostOpGasLimit: toHex(500_000n),
+    paymasterData: encodePaymasterData(POLICY_ID, VALID_UNTIL),
     signature: `0x${'cd'.repeat(65)}` as Hex,
   };
 
@@ -68,16 +116,470 @@ describe('packUserOperation', () => {
     expect(packed.signature).toBe(`0x${'cd'.repeat(65)}`);
   });
 
-  it('rebuilds paymasterAndData with the same 84-byte encoder', () => {
+  it('rebuilds paymasterAndData with the same 116-byte encoder', () => {
     const packed = packUserOperation(bundlerOp);
     expect(packed.paymasterAndData).toBe(
-      encodePaymasterAndData(PAYMASTER, 100_000n, 50_000n, POLICY_ID),
+      encodePaymasterAndData(PAYMASTER, 300_000n, 500_000n, POLICY_ID, VALID_UNTIL),
     );
+    expect(size(packed.paymasterAndData)).toBe(116);
   });
 
   it('uses empty initCode for a deployed account (no factory)', () => {
     const { factory: _f, factoryData: _fd, ...deployed } = bundlerOp;
     const packed = packUserOperation(deployed);
     expect(packed.initCode).toBe('0x');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// P0 gas-floor regression tests (Phase 8.2,
+// SDK_GAS_ESTIMATION_P0_ANALYSIS.md §5). The SDK's old 100k/50k
+// placeholders predate the paymaster floors (300k/500k,
+// GasPassPaymaster.sol:307,323) and made the default path revert
+// PmVerificationGasTooLow(100000, 300000) before anything was signed.
+// These tests use a mock bundler + mock chain (no anvil needed):
+// buildSignedUserOp only needs getNonce / fee estimation from the
+// public client and estimateUserOperationGas from the bundler.
+// ---------------------------------------------------------------------------
+
+const TEST_CHAIN = {
+  id: 31337,
+  name: 'Anvil Local',
+  nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
+  rpcUrls: { default: { http: ['http://127.0.0.1:8545'] } },
+} as const;
+
+const mockPublicClient = createPublicClient({
+  chain: TEST_CHAIN as never,
+  transport: custom({
+    request: async ({ method }: { method: string }) => {
+      switch (method) {
+        case 'eth_chainId':
+          return '0x7a69';
+        case 'eth_blockNumber':
+          return '0x1';
+        case 'eth_getBlockByNumber':
+          return {
+            baseFeePerGas: '0x3b9aca00',
+            difficulty: '0x0',
+            extraData: '0x',
+            gasLimit: '0x1c9c380',
+            gasUsed: '0x0',
+            hash: `0x${'11'.repeat(32)}`,
+            logsBloom: `0x${'00'.repeat(256)}`,
+            miner: '0x0000000000000000000000000000000000000000',
+            mixHash: `0x${'00'.repeat(32)}`,
+            nonce: '0x0000000000000000',
+            number: '0x1',
+            parentHash: `0x${'00'.repeat(32)}`,
+            receiptsRoot: `0x${'00'.repeat(32)}`,
+            sha3Uncles: `0x${'00'.repeat(32)}`,
+            size: '0x0',
+            stateRoot: `0x${'00'.repeat(32)}`,
+            timestamp: '0x1',
+            totalDifficulty: '0x0',
+            transactions: [],
+            transactionsRoot: `0x${'00'.repeat(32)}`,
+            uncles: [],
+          };
+        case 'eth_call':
+          return `0x${'00'.repeat(32)}`; // getNonce -> 0
+        case 'eth_feeHistory':
+          return {
+            baseFeePerGas: ['0x3b9aca00', '0x3b9aca00', '0x3b9aca00', '0x3b9aca00', '0x3b9aca00'],
+            gasUsedRatio: [0, 0, 0, 0],
+            oldestBlock: '0x1',
+            reward: [['0x0'], ['0x0'], ['0x0'], ['0x0']],
+          };
+        case 'eth_maxPriorityFeePerGas':
+          return '0x0';
+        case 'eth_gasPrice':
+          return '0x3b9aca00';
+        case 'eth_getCode':
+          return '0x';
+        default:
+          throw new Error(`mock public client: unmocked method ${method}`);
+      }
+    },
+  }),
+});
+
+const testAccount = privateKeyToAccount('0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d');
+
+const mockWalletClient = createWalletClient({
+  // Anvil's public well-known test key #1 (local-only, never funded on
+  // any live network). Signing here is local; no RPC is ever called.
+  account: testAccount,
+  chain: TEST_CHAIN as never,
+  transport: custom({
+    request: async ({ method, params }: { method: string; params?: readonly unknown[] }) => {
+      // The SDK passes the signer as an address (not the Account
+      // object) to signMessage, so viem routes it via `personal_sign`
+      // — answer it with the local key instead of an RPC.
+      if (method === 'personal_sign') {
+        const [message] = params as [Hex, Address];
+        return testAccount.signMessage({ message: { raw: message } });
+      }
+      throw new Error('mock wallet client: no RPC');
+    },
+  }),
+});
+
+const TEST_CALL = { to: '0x5555555555555555555555555555555555555555' as const, data: '0x12345678' as Hex };
+
+function makeCfg(opts: {
+  paymasterVerificationGasLimit?: bigint;
+  paymasterPostOpGasLimit?: bigint;
+  gasLimits?: { callGasLimit: bigint; verificationGasLimit: bigint; preVerificationGas: bigint };
+  validityWindowSeconds?: number;
+} = {}): ResolvedGasPassConfig {
+  return resolveConfig({
+    walletClient: mockWalletClient,
+    policyId: POLICY_ID,
+    accountAddress: SENDER,
+    sponsorshipProvider: {
+      bundlerUrl: 'http://127.0.0.1:3000',
+      registryAddress: '0x4444444444444444444444444444444444444444',
+      paymasterAddress: PAYMASTER,
+      rpcUrl: 'http://127.0.0.1:8545',
+      chainId: 31337,
+    },
+    publicClient: mockPublicClient,
+    ...(opts.paymasterVerificationGasLimit !== undefined
+      ? { paymasterVerificationGasLimit: opts.paymasterVerificationGasLimit }
+      : {}),
+    ...(opts.paymasterPostOpGasLimit !== undefined
+      ? { paymasterPostOpGasLimit: opts.paymasterPostOpGasLimit }
+      : {}),
+    ...(opts.gasLimits !== undefined ? { gasLimits: opts.gasLimits } : {}),
+    ...(opts.validityWindowSeconds !== undefined
+      ? { validityWindowSeconds: opts.validityWindowSeconds }
+      : {}),
+  });
+}
+
+function mockBundler(estimate: EstimatedGas, capture?: (req: BundlerUserOperation) => void, reject?: unknown): BundlerClient {
+  return {
+    estimateUserOperationGas: async (req: BundlerUserOperation) => {
+      capture?.(req);
+      if (reject !== undefined) throw reject;
+      return estimate;
+    },
+  } as unknown as BundlerClient;
+}
+
+const FULL_ESTIMATE = (
+  pmVerif: bigint,
+  pmPostOp: bigint,
+  extra: Partial<EstimatedGas> = {},
+): EstimatedGas => ({
+  callGasLimit: 200_000n,
+  verificationGasLimit: 500_000n,
+  preVerificationGas: 100_000n,
+  paymasterVerificationGasLimit: pmVerif,
+  paymasterPostOpGasLimit: pmPostOp,
+  ...extra,
+});
+
+describe('P0 paymaster gas floors (Phase 8.2)', () => {
+  it('test 1: estimation request carries >= floors', async () => {
+    let captured: BundlerUserOperation | undefined;
+    const bundler = mockBundler(FULL_ESTIMATE(350_000n, 550_000n), (req) => {
+      captured = req;
+    });
+    await buildSignedUserOp(makeCfg(), mockPublicClient, mockWalletClient, TEST_CALL, bundler);
+    expect(captured).toBeDefined();
+    expect(BigInt((captured as BundlerUserOperation).paymasterVerificationGasLimit)).toBeGreaterThanOrEqual(300_000n);
+    expect(BigInt((captured as BundlerUserOperation).paymasterPostOpGasLimit)).toBeGreaterThanOrEqual(500_000n);
+  });
+
+  it('test 2: bundler returns 0n for pm fields -> floors', async () => {
+    const bundler = mockBundler(FULL_ESTIMATE(0n, 0n));
+    const { userOp } = await buildSignedUserOp(makeCfg(), mockPublicClient, mockWalletClient, TEST_CALL, bundler);
+    expect(userOp.paymasterVerificationGasLimit).toBe(toHex(300_000n));
+    expect(userOp.paymasterPostOpGasLimit).toBe(toHex(500_000n));
+  });
+
+  it('test 3: bundler returns below-floor estimates (old 100k/50k) -> clamped to floors', async () => {
+    const bundler = mockBundler(FULL_ESTIMATE(100_000n, 50_000n));
+    const { userOp } = await buildSignedUserOp(makeCfg(), mockPublicClient, mockWalletClient, TEST_CALL, bundler);
+    expect(userOp.paymasterVerificationGasLimit).toBe(toHex(300_000n));
+    expect(userOp.paymasterPostOpGasLimit).toBe(toHex(500_000n));
+  });
+
+  it('test 4: bundler returns above-floor estimates -> verbatim, never padded', async () => {
+    const bundler = mockBundler(FULL_ESTIMATE(350_000n, 550_000n));
+    const { userOp } = await buildSignedUserOp(makeCfg(), mockPublicClient, mockWalletClient, TEST_CALL, bundler);
+    expect(userOp.paymasterVerificationGasLimit).toBe(toHex(350_000n));
+    expect(userOp.paymasterPostOpGasLimit).toBe(toHex(550_000n));
+  });
+
+  it('test 5: bundler returns realistic measured values (218488/436706) -> clamped to floors', async () => {
+    const bundler = mockBundler(FULL_ESTIMATE(218_488n, 436_706n));
+    const { userOp } = await buildSignedUserOp(makeCfg(), mockPublicClient, mockWalletClient, TEST_CALL, bundler);
+    expect(userOp.paymasterVerificationGasLimit).toBe(toHex(300_000n));
+    expect(userOp.paymasterPostOpGasLimit).toBe(toHex(500_000n));
+  });
+
+  it('test 6: explicit config below floor -> throws ConfigurationError at resolveConfig', () => {
+    expect(() => makeCfg({ paymasterVerificationGasLimit: 100_000n })).toThrow(ConfigurationError);
+    expect(() => makeCfg({ paymasterVerificationGasLimit: 100_000n })).toThrow(/300000/);
+    expect(() => makeCfg({ paymasterPostOpGasLimit: 50_000n })).toThrow(ConfigurationError);
+    expect(() => makeCfg({ paymasterPostOpGasLimit: 50_000n })).toThrow(/500000/);
+    expect(() => makeCfg({ paymasterVerificationGasLimit: 299_999n })).toThrow(ConfigurationError);
+    expect(() => makeCfg({ paymasterPostOpGasLimit: 499_999n })).toThrow(ConfigurationError);
+  });
+
+  it('test 7: explicit config at/above floor -> passes through unchanged, no bundler call', async () => {
+    const gasLimits = { callGasLimit: 200_000n, verificationGasLimit: 500_000n, preVerificationGas: 100_000n };
+    for (const [pmVerif, pmPostOp] of [
+      [300_000n, 500_000n],
+      [400_000n, 600_000n],
+    ] as const) {
+      const { userOp } = await buildSignedUserOp(
+        makeCfg({ paymasterVerificationGasLimit: pmVerif, paymasterPostOpGasLimit: pmPostOp, gasLimits }),
+        mockPublicClient,
+        mockWalletClient,
+        TEST_CALL,
+      );
+      expect(userOp.paymasterVerificationGasLimit).toBe(toHex(pmVerif));
+      expect(userOp.paymasterPostOpGasLimit).toBe(toHex(pmPostOp));
+    }
+  });
+
+  it('test 8: estimation revert decodes to the typed PaymasterGasFloorError', async () => {
+    for (const [fn, code] of [
+      ['PmVerificationGasTooLow', GasPassErrorCode.PM_VERIFICATION_GAS_TOO_LOW],
+      ['PmPostOpGasTooLow', GasPassErrorCode.PM_POST_OP_GAS_TOO_LOW],
+    ] as const) {
+      const revertData = encodeErrorResult({
+        abi: gasPassPaymasterErrorsAbi,
+        errorName: fn,
+        args: [100_000n, 300_000n],
+      });
+      const bundler = mockBundler(
+        FULL_ESTIMATE(350_000n, 550_000n),
+        undefined,
+        new Error(`bundler estimation failed: ${revertData}`),
+      );
+      let caught: unknown;
+      try {
+        await buildSignedUserOp(makeCfg(), mockPublicClient, mockWalletClient, TEST_CALL, bundler);
+      } catch (err) {
+        caught = err;
+      }
+      expect(caught).toBeInstanceOf(PaymasterGasFloorError);
+      expect((caught as PaymasterGasFloorError).code).toBe(code);
+    }
+  });
+
+  it('test 9: floor constants stay in sync with the paymaster (guard test)', () => {
+    // Deliberately brittle: if GasPassPaymaster.VALIDATION_GAS_FLOOR /
+    // POST_OP_GAS_FLOOR (contracts/GasPassPaymaster.sol:307,323) move,
+    // this fails until the SDK constants move in the same change.
+    expect(PAYMASTER_VERIFICATION_GAS_FLOOR).toBe(300_000n);
+    expect(PAYMASTER_POST_OP_GAS_FLOOR).toBe(500_000n);
+  });
+
+  it('test 10: other gas fields are still filled from the bundler estimate with no floor logic', async () => {
+    const bundler = mockBundler(
+      FULL_ESTIMATE(350_000n, 550_000n, {
+        callGasLimit: 123_456n,
+        verificationGasLimit: 234_567n,
+        preVerificationGas: 34_567n,
+      }),
+    );
+    const { userOp } = await buildSignedUserOp(makeCfg(), mockPublicClient, mockWalletClient, TEST_CALL, bundler);
+    expect(userOp.callGasLimit).toBe(toHex(123_456n));
+    expect(userOp.verificationGasLimit).toBe(toHex(234_567n));
+    expect(userOp.preVerificationGas).toBe(toHex(34_567n));
+  });
+});
+
+// ---------------------------------------------------------------------------
+// 116-byte paymasterData + validUntil anchor (Phase 8.3, R1).
+// The SDK used to emit 84-byte paymasterAndData (abi.encode(policyId)
+// only). Legacy ops anchor validUntil at block.timestamp +
+// validityWindow on-chain and are safe-mode-incompatible by design, so
+// the SDK must emit 116 bytes with a caller-supplied anchor. The mock
+// chain's latest block timestamp is 0x1 (see mockPublicClient above),
+// so the default 900 s window anchors at validUntil 901 — fully
+// deterministic here; the anvil tests (sponsored-call, reservation)
+// prove the same anchor against live block timestamps.
+// ---------------------------------------------------------------------------
+
+describe('validUntil anchor — 116-byte paymasterData (Phase 8.3, R1)', () => {
+  it('default anchor is chainNow + 900 s', async () => {
+    const bundler = mockBundler(FULL_ESTIMATE(350_000n, 550_000n));
+    const { userOp } = await buildSignedUserOp(makeCfg(), mockPublicClient, mockWalletClient, TEST_CALL, bundler);
+    expect(size(userOp.paymasterData)).toBe(64);
+    const decoded = decodePaymasterData(userOp.paymasterData);
+    expect(decoded.policyId).toBe(POLICY_ID);
+    expect(decoded.validUntil).toBe(1n + 900n); // mock block timestamp 1 + default window 900
+    // And the packed (direct-handleOps) form is 116 bytes total.
+    expect(size(packUserOperation(userOp).paymasterAndData)).toBe(116);
+  });
+
+  it('configurable validityWindowSeconds is honoured', async () => {
+    for (const [window, expected] of [
+      [60, 61n],
+      [3600, 3601n],
+      [300, 301n],
+    ] as const) {
+      const bundler = mockBundler(FULL_ESTIMATE(350_000n, 550_000n));
+      const { userOp } = await buildSignedUserOp(
+        makeCfg({ validityWindowSeconds: window }),
+        mockPublicClient,
+        mockWalletClient,
+        TEST_CALL,
+        bundler,
+      );
+      expect(decodePaymasterData(userOp.paymasterData).validUntil).toBe(expected);
+    }
+  });
+
+  it('the SDK no longer emits 84-byte paymasterAndData by default', async () => {
+    const bundler = mockBundler(FULL_ESTIMATE(350_000n, 550_000n));
+    const { userOp } = await buildSignedUserOp(makeCfg(), mockPublicClient, mockWalletClient, TEST_CALL, bundler);
+    expect(size(userOp.paymasterData)).not.toBe(32);
+    expect(size(userOp.paymasterData)).toBe(64);
+    expect(size(packUserOperation(userOp).paymasterAndData)).not.toBe(84);
+    expect(size(packUserOperation(userOp).paymasterAndData)).toBe(116);
+  });
+
+  it('validityWindowSeconds outside 60..3600 throws at resolveConfig (expired-anchor edge)', () => {
+    // Below 60 s a bundler rejects the op as expiring too soon; above
+    // 3600 s the anchor outlives every reservation TTL the SDK issues.
+    // The config gate is what stops an expired/too-short anchor from
+    // ever being built — not a runtime check at submit time.
+    expect(() => makeCfg({ validityWindowSeconds: 0 })).toThrow(ConfigurationError);
+    expect(() => makeCfg({ validityWindowSeconds: 59 })).toThrow(ConfigurationError);
+    expect(() => makeCfg({ validityWindowSeconds: 3601 })).toThrow(ConfigurationError);
+    expect(() => makeCfg({ validityWindowSeconds: 1.5 })).toThrow(ConfigurationError);
+  });
+
+  it('computeValidUntil rejects a window outside 60..3600 and a uint48 overflow', () => {
+    expect(() => computeValidUntil(1_000n, 59)).toThrow(ConfigurationError);
+    expect(() => computeValidUntil(1_000n, 3601)).toThrow(ConfigurationError);
+    expect(() => computeValidUntil((1n << 48n) - 1n, 60)).toThrow(ConfigurationError);
+    expect(computeValidUntil(1_000n, 900)).toBe(1_900n);
+  });
+
+  it('the estimation request already carries the final 116-byte paymasterData', async () => {
+    let captured: BundlerUserOperation | undefined;
+    const bundler = mockBundler(FULL_ESTIMATE(350_000n, 550_000n), (req) => {
+      captured = req;
+    });
+    await buildSignedUserOp(makeCfg(), mockPublicClient, mockWalletClient, TEST_CALL, bundler);
+    expect(captured).toBeDefined();
+    expect(size((captured as BundlerUserOperation).paymasterData)).toBe(64);
+    expect(decodePaymasterData((captured as BundlerUserOperation).paymasterData).validUntil).toBe(901n);
+  });
+});
+
+describe('pre-reservation hashes the FINAL UserOp (Phase 8.3, R1 step b)', () => {
+  it('reserve() commits against the final userOpHash with the final 116-byte paymasterData', async () => {
+    const estimate = FULL_ESTIMATE(350_000n, 550_000n);
+    let submittedOp: BundlerUserOperation | undefined;
+    const stubBundler = {
+      estimateUserOperationGas: async () => estimate,
+      supportedEntryPoints: async () => [ENTRYPOINT_V07_ADDRESS],
+      sendUserOperation: async (op: BundlerUserOperation, entryPointAddress: Address) => {
+        submittedOp = op;
+        return getUserOperationHash({
+          chainId: 31337,
+          entryPointAddress,
+          entryPointVersion: '0.7',
+          userOperation: {
+            sender: op.sender,
+            nonce: BigInt(op.nonce),
+            callData: op.callData,
+            callGasLimit: BigInt(op.callGasLimit),
+            verificationGasLimit: BigInt(op.verificationGasLimit),
+            preVerificationGas: BigInt(op.preVerificationGas),
+            maxFeePerGas: BigInt(op.maxFeePerGas),
+            maxPriorityFeePerGas: BigInt(op.maxPriorityFeePerGas),
+            paymaster: op.paymaster,
+            paymasterVerificationGasLimit: BigInt(op.paymasterVerificationGasLimit),
+            paymasterPostOpGasLimit: BigInt(op.paymasterPostOpGasLimit),
+            paymasterData: op.paymasterData,
+            signature: op.signature,
+          },
+        });
+      },
+      waitForUserOperationReceipt: async () => ({
+        success: true,
+        receipt: { transactionHash: `0x${'99'.repeat(32)}` as Hex },
+      }),
+    } as unknown as BundlerClient;
+
+    let reservedHash: Hex | undefined;
+    let reservedCost: bigint | undefined;
+    const validatedHashes: Hex[] = [];
+    const preReservation = {
+      reserve: async ({ userOpHash, worstCaseCost }: { userOpHash: Hex; worstCaseCost: bigint }) => {
+        reservedHash = userOpHash;
+        reservedCost = worstCaseCost;
+      },
+      markValidated: async (userOpHash: Hex) => {
+        validatedHashes.push(userOpHash);
+      },
+      markFailed: async () => {},
+    };
+
+    const result = await executeSponsoredCall(
+      makeCfg(),
+      mockPublicClient,
+      mockWalletClient,
+      stubBundler,
+      TEST_CALL,
+      preReservation,
+    );
+
+    // The reservation was computed against the FINAL op: the hash the
+    // reservation committed to is the hash the bundler returned for
+    // the submitted (signed) op, and re-hashing the submitted op
+    // reproduces it — so no field (in particular paymasterData) could
+    // have changed between reserve() and submission.
+    expect(reservedHash).toBe(result.userOpHash);
+    expect(submittedOp).toBeDefined();
+    const recomputed = getUserOperationHash({
+      chainId: 31337,
+      entryPointAddress: ENTRYPOINT_V07_ADDRESS,
+      entryPointVersion: '0.7',
+      userOperation: {
+        sender: (submittedOp as BundlerUserOperation).sender,
+        nonce: BigInt((submittedOp as BundlerUserOperation).nonce),
+        callData: (submittedOp as BundlerUserOperation).callData,
+        callGasLimit: BigInt((submittedOp as BundlerUserOperation).callGasLimit),
+        verificationGasLimit: BigInt((submittedOp as BundlerUserOperation).verificationGasLimit),
+        preVerificationGas: BigInt((submittedOp as BundlerUserOperation).preVerificationGas),
+        maxFeePerGas: BigInt((submittedOp as BundlerUserOperation).maxFeePerGas),
+        maxPriorityFeePerGas: BigInt((submittedOp as BundlerUserOperation).maxPriorityFeePerGas),
+        paymaster: (submittedOp as BundlerUserOperation).paymaster,
+        paymasterVerificationGasLimit: BigInt((submittedOp as BundlerUserOperation).paymasterVerificationGasLimit),
+        paymasterPostOpGasLimit: BigInt((submittedOp as BundlerUserOperation).paymasterPostOpGasLimit),
+        paymasterData: (submittedOp as BundlerUserOperation).paymasterData,
+        signature: (submittedOp as BundlerUserOperation).signature,
+      },
+    });
+    expect(recomputed).toBe(result.userOpHash);
+    // The submitted op itself carries the 116-byte format.
+    const decoded = decodePaymasterData((submittedOp as BundlerUserOperation).paymasterData);
+    expect(decoded.policyId).toBe(POLICY_ID);
+    expect(decoded.validUntil).toBe(901n);
+    expect(size(packUserOperation(submittedOp as BundlerUserOperation).paymasterAndData)).toBe(116);
+    // And the reserved amount is the worst-case cost of that final op.
+    expect(reservedCost).toBe(
+      computeWorstCaseCost({
+        callGasLimit: BigInt((submittedOp as BundlerUserOperation).callGasLimit),
+        verificationGasLimit: BigInt((submittedOp as BundlerUserOperation).verificationGasLimit),
+        preVerificationGas: BigInt((submittedOp as BundlerUserOperation).preVerificationGas),
+        paymasterVerificationGasLimit: BigInt((submittedOp as BundlerUserOperation).paymasterVerificationGasLimit),
+        paymasterPostOpGasLimit: BigInt((submittedOp as BundlerUserOperation).paymasterPostOpGasLimit),
+        maxFeePerGas: BigInt((submittedOp as BundlerUserOperation).maxFeePerGas),
+      }),
+    );
+    expect(validatedHashes).toEqual([result.userOpHash]);
   });
 });

@@ -43,7 +43,7 @@ Is there a public Atlantic bundler?
 
 ## 3. What is already in place (no work needed)
 
-- **EntryPoint v0.7.0 live** at `0x0000000071727De22E5E9d8BAf0edAc6f37da032` (16,035 B, re-verified live 2026-12-07; all 12 checked selectors present in bytecode — see `ENTRYPOINT_INTEGRATION_READINESS.md` §2).
+- **EntryPoint v0.7.0 live** at `0x0000000071727De22E5E9d8BAf0edAc6f37da032` (16,035 B, re-verified live 2026-12-07; all 11 checked selectors present in bytecode — corrected Phase 8.3 from "12", Phase 8.2 finding N3; `simulateValidation` is correctly absent, it lives in `EntryPointSimulations` — see `ENTRYPOINT_INTEGRATION_READINESS.md` §2).
 - **SenderCreator live** (451 B, re-verified live).
 - **Chain live and producing blocks** (block ~34,121,680 at probe; base fee 1 gwei; `eth_maxPriorityFeePerGas` 0).
 - **SDK bundler client is correct as an interface** (`sdk/src/bundler.ts`: `eth_supportedEntryPoints`, `eth_estimateUserOperationGas`, `eth_sendUserOperation`, `eth_getUserOperationReceipt`; never invents a URL, never falls back to `handleOps`).

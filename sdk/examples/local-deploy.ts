@@ -178,6 +178,7 @@ export interface LocalDeployment {
   paymasterAddress: Address;
   streamControllerAddress: Address;
   defenderAddress: Address;
+  reservationAddress: Address;
   nftAddress: Address;
   targetAddress: Address;
   /** The user's counterfactual SimpleAccount address (deployed by the first UserOp). */
@@ -228,6 +229,9 @@ export async function deployLocalSystem(rpcUrl: string = LOCAL_RPC_URL): Promise
   const nftArtifact = readArtifact('out/GasPassNFT.sol/GasPassNFT.json');
   const defenderArtifact = readArtifact(
     'out/SelfDefendingController.sol/SelfDefendingController.json',
+  );
+  const reservationArtifact = readArtifact(
+    'out/SponsorshipReservation.sol/SponsorshipReservation.json',
   );
   const targetArtifact = readArtifact('out/GasPassHarness.sol/MockTarget.json');
 
@@ -281,6 +285,39 @@ export async function deployLocalSystem(rpcUrl: string = LOCAL_RPC_URL): Promise
     zeroAddress, // no guardian
     900, // validityWindow seconds (15 min)
   ]);
+  // Reservation ledger (Phase 8.3, R8): wired into the paymaster so the
+  // SDK's pre-reservation path has a live contract locally. The user
+  // EOA (account #1) and the deployer are both granted the reserver
+  // role: the SDK sends reserve() from the wallet account, and the
+  // contract allows a reserver (or the user themself) to reserve.
+  const reservationAddress = await deploy(reservationArtifact.abi, reservationArtifact.bytecode, [
+    registryAddress,
+    streamControllerAddress,
+    paymasterAddress,
+    deployerAccount.address,
+  ]);
+  const setReservationAbi = parseAbi(['function setReservation(address reservation_)']);
+  const setReservationHash = await deployerClient.writeContract({
+    address: paymasterAddress,
+    abi: setReservationAbi,
+    functionName: 'setReservation',
+    args: [reservationAddress],
+    account: deployerAccount,
+    chain: localChain,
+  });
+  await publicClient.waitForTransactionReceipt({ hash: setReservationHash });
+  const setReserverAbi = parseAbi(['function setReserver(address reserver, bool allowed)']);
+  for (const reserver of [deployerAccount.address, userAccount.address]) {
+    const hash = await deployerClient.writeContract({
+      address: reservationAddress,
+      abi: setReserverAbi,
+      functionName: 'setReserver',
+      args: [reserver, true],
+      account: deployerAccount,
+      chain: localChain,
+    });
+    await publicClient.waitForTransactionReceipt({ hash });
+  }
   const targetAddress = await deploy(targetArtifact.abi, targetArtifact.bytecode);
 
   // 3. Wire the NFT into the registry (admin-only; deployer is admin).
@@ -396,6 +433,7 @@ export async function deployLocalSystem(rpcUrl: string = LOCAL_RPC_URL): Promise
     paymasterAddress,
     streamControllerAddress,
     defenderAddress,
+    reservationAddress,
     nftAddress,
     targetAddress,
     accountAddress,

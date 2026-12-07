@@ -263,26 +263,37 @@ contract GasPassIntegrationTest is GasPassHarness {
         assertEq(registry.getTotalSpent(), 0.00182 ether);
     }
 
+    /// @notice Phase 8.3 (R3): after policy expiry, validation no
+    ///         longer REVERTS `PolicyNotActive` — the stored status is
+    ///         still ACTIVE, and the expiry is enforced by the
+    ///         `validUntil` clamp: validation returns a PAST validUntil,
+    ///         so the EntryPoint rejects the op at inclusion (AA32).
+    ///         The op is blocked — the enforcement point moved, the
+    ///         property did not.
     function test_policyExpiry_blocksValidationAfterExpiry() public {
         SponsorshipPolicy memory p = defaultPolicy();
         p.expiry = block.timestamp + 3600;
         bytes32 id = createActivePolicyFrom(p, user);
         validateAsEntryPoint(buildUserOp(user, id), 0); // works before expiry
         vm.warp(block.timestamp + 3601);
-        vm.expectRevert(
-            abi.encodeWithSelector(GasPassPaymaster.PolicyNotActive.selector, id)
-        );
-        validateAsEntryPoint(buildUserOp(user, id), 0);
+        (, uint256 validationData) = validateAsEntryPoint(buildUserOp(user, id), 0);
+        assertEq(validUntilOf(validationData), p.expiry);
+        assertLt(validUntilOf(validationData), block.timestamp);
     }
 
+    /// @notice Phase 8.3 (R3): after authorization expiry, validation
+    ///         no longer REVERTS `UserNotAuthorized` — the stored
+    ///         `granted` flag is still set, and the expiry is enforced
+    ///         by the `validUntil` clamp (past validUntil → AA32
+    ///         rejection at inclusion). The op is blocked — the
+    ///         enforcement point moved, the property did not.
     function test_authorizationExpiry_blocksValidationAfterExpiry() public {
         registry.authorizeUser(policyId, user2, block.timestamp + 100);
         validateAsEntryPoint(buildUserOp(user2, policyId), 0);
         vm.warp(block.timestamp + 101);
-        vm.expectRevert(
-            abi.encodeWithSelector(GasPassPaymaster.UserNotAuthorized.selector, policyId, user2)
-        );
-        validateAsEntryPoint(buildUserOp(user2, policyId), 0);
+        (, uint256 validationData) = validateAsEntryPoint(buildUserOp(user2, policyId), 0);
+        assertEq(validUntilOf(validationData), block.timestamp - 1);
+        assertLt(validUntilOf(validationData), block.timestamp);
     }
 
     function test_validUntil_clampedToPolicyAndAuthExpiry() public {

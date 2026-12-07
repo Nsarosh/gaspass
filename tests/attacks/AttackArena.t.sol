@@ -76,8 +76,11 @@ contract AttackArenaTest is GasPassHarness {
             abi.encodeWithSelector(GasPassPaymaster.RateLimited.selector, id2, attacker)
         );
         validateAsEntryPoint(buildUserOp(attacker, id2), 0);
-        // ...but the limit is per-day: tomorrow the attacker may try again.
+        // ...but the limit is per-day: tomorrow the attacker may try again
+        // — after the stored day epoch is rolled over (Phase 8.3, R5;
+        // warp alone no longer resets the bucket).
         vm.warp(block.timestamp + 1 days);
+        registry.rollover();
         validateAsEntryPoint(buildUserOp(attacker, id2), 0);
     }
 
@@ -190,12 +193,20 @@ contract AttackArenaTest is GasPassHarness {
         validateAsEntryPoint(buildUserOp(attacker, id), 0); // valid for now
 
         vm.warp(block.timestamp + 101);
-        // Expired — validation must now REJECT the holder.
-        vm.expectRevert(
-            abi.encodeWithSelector(GasPassPaymaster.EntitlementInvalid.selector, id, attacker)
-        );
-        validateAsEntryPoint(buildUserOp(attacker, id), 0);
-        assertFalse(registry.checkEntitlement(id, attacker));
+        // Expired — the holder is cut off by the `validUntil` clamp
+        // (Phase 8.3, R2): validation returns a PAST validUntil, so
+        // the EntryPoint rejects the op at inclusion (AA32). No
+        // revert here by design — the clamp IS the enforcement.
+        (, uint256 validationData) = validateAsEntryPoint(buildUserOp(attacker, id), 0);
+        assertEq(validUntilOf(validationData), block.timestamp - 1);
+        assertLt(validUntilOf(validationData), block.timestamp);
+        // `checkEntitlement` itself stays true (stored status + balance
+        // only — TIMESTAMP-free by design); the expiry is visible via
+        // `checkEntitlementWithExpiry`.
+        assertTrue(registry.checkEntitlement(id, attacker));
+        (bool entitled, uint256 tokenExpiry) = registry.checkEntitlementWithExpiry(id, attacker);
+        assertTrue(entitled);
+        assertEq(tokenExpiry, block.timestamp - 1);
 
         // The NFT itself DOES block transfers of an expired token, so
         // the attacker cannot pass the dead entitlement to a fresh wallet.

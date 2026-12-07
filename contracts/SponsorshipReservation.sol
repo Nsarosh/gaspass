@@ -174,6 +174,28 @@ contract SponsorshipReservation is Ownable {
         uint256 shortfall;
         uint256 createdAt;
         uint256 expiresAt;
+        /// @notice Hour-bucket of `expiresAt` (Phase 8.3, R6):
+        ///         `expiresAt / 1 hours`, stored at `reserve()` time
+        ///         (execution-phase, TIMESTAMP allowed there). The
+        ///         validation-path read `reservedForExcluding` compares
+        ///         the registry's STORED hour epoch against this value
+        ///         instead of `block.timestamp <= expiresAt`, so it
+        ///         executes no TIMESTAMP. Hour granularity (the design
+        ///         offers day- or hour-bucket): reservations live at
+        ///         most 1 hour, so the stale-exclusion window is ~1h
+        ///         past expiry, not ~1 day. While the stored epoch has
+        ///         not advanced past `expiresEpoch`, an expired
+        ///         reservation is still treated as live and still
+        ///         excluded — that overstates available quota by at most
+        ///         the expired reservation's amount (<= 1 x
+        ///         `maxSpendPerTx`, reservations are capped there by
+        ///         `reserve()`), until the monitor sweep
+        ///         (`releaseExpired`, absolute `expiresAt`) removes it
+        ///         from the aggregate. The reverse error cannot happen:
+        ///         the stored epoch passes `expiresEpoch` only after
+        ///         wall-clock time passed `expiresAt`, so a live
+        ///         reservation is never treated as expired.
+        uint256 expiresEpoch;
         bytes32 streamId;
         ReservationStatus status;
     }
@@ -395,6 +417,9 @@ contract SponsorshipReservation is Ownable {
             // forge-lint: disable-next-line(block-timestamp)
             createdAt: block.timestamp,
             expiresAt: expiresAt,
+            // Phase 8.3 (R6): hour-bucket of the absolute expiry, for
+            // the TIMESTAMP-free validation-path exclusion check.
+            expiresEpoch: expiresAt / 1 hours,
             streamId: streamId,
             status: ReservationStatus.Pending
         });
@@ -532,6 +557,18 @@ contract SponsorshipReservation is Ownable {
     ///         reservation is NOT excluded (fail-closed: it still
     ///         counts until released, and the op should have renewed
     ///         it before submitting).
+    /// @dev Phase 8.3 (R6): "unexpired" here is judged by the STORED
+    ///      hour epoch (`registry.currentHour() <= own.expiresEpoch`),
+    ///      not by `block.timestamp <= own.expiresAt` — so this
+    ///      validation-path read executes no TIMESTAMP. The absolute
+    ///      `expiresAt` still governs `releaseExpired` (execution
+    ///      phase) and the monitor. Staleness direction: while the
+    ///      stored epoch lags, an expired own reservation is still
+    ///      excluded (bounded fail-open, <= 1 x `maxSpendPerTx`, see
+    ///      `expiresEpoch`); once the epoch advances past it, the
+    ///      reservation counts in the aggregate (fail-closed) until
+    ///      swept. Every OTHER expired reservation is never excluded
+    ///      — only the op's OWN reservation gets the exclusion.
     function reservedForExcluding(bytes32 policyId, address user, bytes32 userOpHash)
         external
         view
@@ -542,8 +579,7 @@ contract SponsorshipReservation is Ownable {
         if (
             (own.status == ReservationStatus.Pending || own.status == ReservationStatus.Reserved)
                 && own.policyId == policyId && own.user == user
-                // forge-lint: disable-next-line(block-timestamp)
-                && block.timestamp <= own.expiresAt
+                && registry.currentHour() <= own.expiresEpoch
         ) {
             reserved -= own.reservedAmount;
         }

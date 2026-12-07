@@ -27,9 +27,14 @@
  * docs/BUNDLER.md. The SDK never claims otherwise.
  */
 export { GasPass } from './client.js';
-export type { ActivateOptions, ActivateResult } from './client.js';
+export type { ActivateOptions, ActivateResult, ExecuteOptions } from './client.js';
 export {
+  DEFAULT_VALIDITY_WINDOW_SECONDS,
   ENTRYPOINT_V07_ADDRESS,
+  MAX_VALIDITY_WINDOW_SECONDS,
+  MIN_VALIDITY_WINDOW_SECONDS,
+  PAYMASTER_POST_OP_GAS_FLOOR,
+  PAYMASTER_VERIFICATION_GAS_FLOOR,
   PHAROS_ATLANTIC_CHAIN_ID,
   PHAROS_ATLANTIC_EXPLORER_URL,
   PHAROS_ATLANTIC_RPC_URL,
@@ -60,6 +65,14 @@ export {
   QuotaExceededError,
   RateLimitedError,
   ReplayDetectedError,
+  ReservationAlreadyExistsError,
+  ReservationAmountError,
+  ReservationCallerNotAuthorizedError,
+  ReservationError,
+  ReservationExpiryError,
+  ReservationInvalidStatusError,
+  ReservationNotConfiguredError,
+  ReservationNotFoundError,
   SelectorNotAllowedError,
   SignatureError,
   SponsorBudgetExhaustedError,
@@ -71,8 +84,27 @@ export {
   UserOpTimeoutError,
   ValidationError,
 } from './errors.js';
-export { buildSignedUserOp, encodePaymasterAndData, encodePaymasterData, packUserOperation } from './userOp.js';
-export type { ExecuteResult, SignedUserOperation, UnsignedUserOperation } from './userOp.js';
+export {
+  buildSignedUserOp,
+  buildUnsignedUserOp,
+  computeValidUntil,
+  computeWorstCaseCost,
+  decodePaymasterData,
+  encodePaymasterAndData,
+  encodePaymasterData,
+  packUserOperation,
+  signUnsignedUserOp,
+} from './userOp.js';
+export type { ExecuteResult, PreReservationHooks, SignedUserOperation, UnsignedUserOperation } from './userOp.js';
+export {
+  DEFAULT_RESERVATION_TTL_SECONDS,
+  GasPassReservationClient,
+  MAX_RESERVATION_TTL_SECONDS,
+  ReservationStatus,
+  readLinkedStreamId,
+  resolveReservationAddress,
+} from './reservation.js';
+export type { Reservation, ReservationClientConfig, ReserveOptions, SweepResult } from './reservation.js';
 export type { ExecuteCall } from './validation.js';
 export { BundlerClient, decodeBundlerError } from './bundler.js';
 export type {

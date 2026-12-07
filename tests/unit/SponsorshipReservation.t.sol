@@ -382,14 +382,36 @@ contract SponsorshipReservationTest is GasPassHarness {
         );
     }
 
-    function test_reservedForExcluding_expiredOwnNotExcluded() public {
+    /// @notice Phase 8.3 (R6): own-reservation exclusion is judged by
+    ///         the STORED hour epoch, not wall-clock time. While the
+    ///         epoch has not advanced past the reservation's expiry
+    ///         hour, an absolutely-expired own reservation is STILL
+    ///         excluded (bounded fail-open, <= 1 x maxSpendPerTx — the
+    ///         design accepts this; the sweep closes it). Once the
+    ///         hour rolls over past the expiry hour, the reservation
+    ///         counts in full (fail-closed) until `releaseExpired`
+    ///         sweeps it out of the aggregate.
+    function test_reservedForExcluding_expiredOwnStoredEpoch() public {
+        registry.rolloverHour(); // establish the true current hour
         _reserveA(WORST);
-        vm.warp(block.timestamp + 601); // own reservation expired, unreleased
+        vm.warp(block.timestamp + 601); // own reservation expired (absolute), unreleased
+        assertEq(
+            reservation.reservedForExcluding(policyId, user, HASH_A),
+            0,
+            "expired own reservation still excluded while its hour epoch is live (bounded fail-open, R6)"
+        );
+        // The hour rolls over past the expiry hour: the reservation now
+        // counts in full (fail-closed) until swept.
+        vm.warp(block.timestamp + 3600);
+        registry.rolloverHour();
         assertEq(
             reservation.reservedForExcluding(policyId, user, HASH_A),
             WORST,
-            "expired own reservation still counts (fail-closed)"
+            "expired own reservation counts once its hour epoch passed"
         );
+        // The sweep frees the aggregate.
+        reservation.releaseExpired(HASH_A);
+        assertEq(reservation.reservedFor(policyId, user), 0, "aggregate freed after sweep");
     }
 
     function test_getReservation_unknownReverts() public {

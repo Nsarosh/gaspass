@@ -216,13 +216,26 @@ contract GasPassPaymasterTest is GasPassHarness {
         validateAsEntryPoint(buildUserOp(user, policyId), 0);
     }
 
-    function test_validate_revertsWhenPolicyExpired() public {
+    /// @notice Phase 8.3 (R3): an EXPIRED policy no longer reverts at
+    ///         validation — the stored status is still ACTIVE, and the
+    ///         expiry is enforced by the `validUntil` clamp instead.
+    ///         Validation returns a `validUntil` AT the (past) expiry,
+    ///         so the EntryPoint rejects inclusion past it (AA32) and
+    ///         the op can never execute after expiry. A PAUSED or
+    ///         REVOKED policy still reverts `PolicyNotActive` (stored
+    ///         status — see `test_validate_revertsWhenPolicyPaused` /
+    ///         `...Revoked`).
+    function test_validate_expiredPolicyClampsValidUntilToExpiry() public {
         SponsorshipPolicy memory p = defaultPolicy();
         p.expiry = block.timestamp + 100;
         bytes32 id = createActivePolicyFrom(p, user);
         vm.warp(block.timestamp + 101);
-        vm.expectRevert(abi.encodeWithSelector(GasPassPaymaster.PolicyNotActive.selector, id));
-        validateAsEntryPoint(buildUserOp(user, id), 0);
+        (, uint256 validationData) = validateAsEntryPoint(buildUserOp(user, id), 0);
+        // validUntil is clamped to the (already past) policy expiry:
+        // the op is unusable — the EntryPoint rejects it at inclusion
+        // (AA32) — without the paymaster executing TIMESTAMP.
+        assertEq(validUntilOf(validationData), p.expiry);
+        assertLt(validUntilOf(validationData), block.timestamp);
     }
 
     function test_validate_revertsWhenPolicyBoundToAnotherPaymaster() public {
@@ -633,12 +646,22 @@ contract GasPassPaymasterTest is GasPassHarness {
         assertEq(receiver.balance, 1 ether);
     }
 
+    /// @notice Phase 8.3 (Phase 4): the mock EntryPoint now enforces
+    ///         the canonical stake lifecycle — `withdrawStake` before
+    ///         the unstake delay has passed reverts ("Stake withdrawal
+    ///         is not due"), exactly like the canonical `StakeManager`.
+    ///         The withdrawal succeeds only after warping past the delay.
     function test_funding_stakeLifecycle() public {
         vm.deal(address(paymaster), 5 ether);
         paymaster.addStake{value: 1 ether}(3600);
         assertEq(entryPoint.stakes(address(paymaster)), 1 ether);
         paymaster.unlockStake();
         address payable receiver = payable(makeAddr("receiver2"));
+        // Too early: the delay has not passed — fail closed.
+        vm.expectRevert("Stake withdrawal is not due");
+        paymaster.withdrawStake(receiver);
+        // After the delay: withdrawal succeeds.
+        vm.warp(block.timestamp + 3600);
         paymaster.withdrawStake(receiver);
         assertEq(entryPoint.stakes(address(paymaster)), 0);
         assertEq(receiver.balance, 1 ether);
