@@ -6,11 +6,22 @@
  * plain-language explanations, and the contract source for each code.
  * It invents NO codes: every entry below maps 1:1 to an SDK code.
  *
- * Count note: the SDK enum carries 34 codes. 33 of them are real
- * rejection reasons; `UNKNOWN_ERROR` is the fallback for an undecoded
+ * Count note: the SDK enum carries 47 codes. 35 of them are real
+ * rejection reasons listed here; `UNKNOWN_ERROR` is the fallback for an undecoded
  * failure and is listed separately as such — it is not a rejection
- * reason of its own. The Security Center therefore shows "33 rejection
- * reasons + 1 fallback code".
+ * reason of its own. The Security Center therefore shows "35 rejection
+ * reasons + 1 fallback code". The other 11 SDK codes are reservation-
+ * bookkeeping codes (RESERVATION_ALREADY_EXISTS, RESERVATION_NOT_FOUND,
+ * RESERVATION_INVALID_STATUS, RESERVATION_INVALID_AMOUNT,
+ * RESERVATION_EXPIRY_INVALID, RESERVATION_NOT_EXPIRED,
+ * RESERVATION_EXCEEDS_MAX_SPEND, RESERVATION_INSUFFICIENT_QUOTA,
+ * RESERVATION_STREAM_CANCELLED, RESERVATION_CALLER_NOT_AUTHORIZED,
+ * RESERVATION_ERROR): they revert on reserve() / release() / settle()
+ * calls, never during sponsorship validation, so they are not rejection
+ * reasons and stay unmapped here. The two exceptions are
+ * RESERVATION_REQUIRED and RESERVATION_NOT_CONFIGURED: both revert from
+ * the paymaster's mandatory-reservation check 10b during validation, so
+ * both ARE rejection reasons (Phase 8.4, F-SDK-RES-1).
  */
 export type RejectionCategory =
   | 'Policy violations'
@@ -153,6 +164,24 @@ export const REJECTION_REASONS: RejectionReason[] = [
       'The declared paymasterPostOpGasLimit is below the enforced floor of 600,000 (Finding 1). postOp could not complete inside the declared limit, so settlement would fail and the spend would go unrecorded — the UserOp is rejected at validation instead.',
     source: 'GasPassPaymaster',
     validationStep: 7,
+  },
+  {
+    code: 'RESERVATION_REQUIRED',
+    category: 'Policy violations',
+    title: 'Mandatory reservation missing or invalid',
+    description:
+      'The policy requires a mandatory pre-reservation (paymaster check 10b, Phase 8.4), but no valid reservation exists for this UserOp hash: missing, bound to the wrong policy or user, in a terminal status (settled / released / failed), expired, or committed for less than the worst-case cost. Reserve the worst-case cost against the UserOp hash before submitting.',
+    source: 'GasPassPaymaster',
+    validationStep: 10,
+  },
+  {
+    code: 'RESERVATION_NOT_CONFIGURED',
+    category: 'Policy violations',
+    title: 'Reservation layer not configured',
+    description:
+      'The policy requires a mandatory pre-reservation (paymaster check 10b, Phase 8.4), but no reservation contract is configured on the paymaster (reservation address is 0, or the address holds no code). Fail-closed: the UserOp is rejected instead of sponsoring without the race protection.',
+    source: 'GasPassPaymaster',
+    validationStep: 10,
   },
   // ---- Quota violations ----
   {
@@ -352,4 +381,4 @@ export const REJECTION_REASONS: RejectionReason[] = [
   },
 ];
 
-export const REJECTION_REASON_COUNT = REJECTION_REASONS.filter((r) => !r.fallback).length; // 33
+export const REJECTION_REASON_COUNT = REJECTION_REASONS.filter((r) => !r.fallback).length; // 35

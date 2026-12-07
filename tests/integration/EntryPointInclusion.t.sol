@@ -482,13 +482,13 @@ contract EntryPointInclusionTest is Test {
     ///         rejects (InsufficientDailySpend) — the op is not
     ///         executed and the stream is never debited.
     /// @dev The load-bearing axis is the DAILY limit, not the
-    ///      per-user cap: `SelfDefendingController.checkQuota`
-    ///      re-checks ONLY the registry base remaining quota
-    ///      (`getRemainingQuota >= worstCaseCost`) and is stream-blind,
-    ///      so a per-user-cap load-bearing stream can never validate
-    ///      while a defender is configured (Finding F-8.4-1). The
-    ///      daily axis has no defender re-check, so it isolates the
-    ///      paymaster's own stream-cancellation behaviour.
+    ///      per-user cap, by deliberate choice: it isolates the
+    ///      paymaster's own stream-cancellation behaviour (the daily
+    ///      axis has no defender re-check). The per-user-cap axis
+    ///      works too since the Phase 8.4 follow-up fix for F-8.4-1
+    ///      (the defender's `checkQuota` now counts checkpointed
+    ///      stream quota) — see
+    ///      `Phase84FollowUpFixes.t.sol::test_f841_streamBackedOpValidatesWhenBaseExhausted`.
     function test_t4ext_streamCancelledBetweenSimulationAndInclusion() public {
         SponsorshipPolicy memory p = _defaultPolicy();
         p.dailySpendLimit = 0.0005 ether;
@@ -623,6 +623,48 @@ contract EntryPointInclusionTest is Test {
             "expired reservation stays Pending until swept"
         );
         assertEq(res.reservedFor(id, address(account)), T4_WORST, "expired reservation still committed");
+    }
+
+    /// @notice T4-ext (7b-stale) — F-EPOCH-1: reservation EXPIRED
+    ///         between simulation and inclusion with a STALE stored
+    ///         hour epoch (NO rolloverHour). The epoch-based check
+    ///         still reads the reservation valid, so inclusion does
+    ///         NOT reject with ReservationRequired — it rejects with
+    ///         AA32 instead: the paymaster clamped `validUntil` to
+    ///         the reservation's stored `expiresAt` at validation,
+    ///         and that expiry is now past. The sponsor is not
+    ///         charged and nothing executes. This is the end-to-end
+    ///         proof that mandatory-reservation expiry enforces even
+    ///         when the epoch lags, with no TIMESTAMP on the
+    ///         validation path. The far-future caller anchor (+3500)
+    ///         proves the clamp — not the anchor — is what rejects.
+    function test_t4ext_reservationExpiredStaleEpoch_rejectedAA32() public {
+        SponsorshipReservation res = _deployReservation();
+        SponsorshipPolicy memory p = _defaultPolicy();
+        p.requiresReservation = true;
+        bytes32 id = _createActivePolicyFrom(p, address(account));
+        PackedUserOperation memory op = _buildOp(address(account), id, uint48(block.timestamp + 3500));
+        bytes32 hash = _userOpHash(op);
+        res.reserve(hash, id, address(account), T4_WORST, bytes32(0), block.timestamp + 600);
+        _validateOk(op, hash);
+        // Warp 1s past the reservation expiry — same hour bucket,
+        // and deliberately NO rolloverHour: the stored epoch is stale.
+        vm.warp(block.timestamp + 601);
+        assertTrue(
+            res.hasValidReservation(id, address(account), hash, T4_WORST),
+            "stale epoch: view still reads true (documented R6 residue)"
+        );
+        vm.expectRevert(
+            abi.encodeWithSelector(IEntryPointV07.FailedOp.selector, 0, "AA32 paymaster expired or not due")
+        );
+        _handleOps(op);
+        assertEq(target.value(), 0, "rejected op must not execute");
+        assertEq(registry.getUserSpent(id, address(account)), 0, "sponsor must not be charged");
+        assertEq(
+            uint256(res.getReservation(hash).status),
+            uint256(SponsorshipReservation.ReservationStatus.Pending),
+            "expired reservation stays Pending until swept"
+        );
     }
 
     /// @notice T4-ext (7c) — reservation RELEASED between simulation

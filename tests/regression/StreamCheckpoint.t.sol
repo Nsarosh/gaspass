@@ -133,12 +133,16 @@ contract StreamCheckpointTest is GasPassHarness {
     ///         Fails on old code (the second op would validate without
     ///         any checkpoint).
     /// @dev The DAILY limit (not the per-user cap) is the binding
-    ///      constraint here on purpose: the defender's `checkQuota`
-    ///      re-checks the BASE per-user quota only (pre-existing
-    ///      behaviour — it does not add stream quota), so a test that
-    ///      exhausts the per-user cap could never validate a second op
-    ///      even with ample stream quota. The daily path exercises the
-    ///      same combined base+stream accounting. See the implementation
+    ///      constraint here on purpose: it isolates the paymaster's own
+    ///      daily-spend accounting. The per-user-cap axis is covered by
+    ///      the F-8.4-1 tests instead — before that fix the defender's
+    ///      `checkQuota` re-checked the BASE per-user quota only, so a
+    ///      test that exhausted the per-user cap could never validate a
+    ///      second op even with ample stream quota; the defender now
+    ///      counts checkpointed stream quota (see
+    ///      `SelfDefendingController.t.sol::test_checkQuota_countsStreamAccruedQuota`
+    ///      and `Phase84FollowUpFixes.t.sol::test_f841_streamBackedOpValidatesWhenBaseExhausted`).
+    ///      The daily path exercises the same combined base+stream accounting. See the implementation
     ///      report (open note N-1).
     function test_checkpoint_staleUnderAdmitsThenCheckpointAdmits() public {
         SponsorshipPolicy memory p = defaultPolicy();

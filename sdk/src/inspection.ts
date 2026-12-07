@@ -1237,7 +1237,7 @@ export class GasPassInspector {
     return true;
   }
 
-  /** Defender `checkQuota` (base registry quota only, no stream). True when no defender is configured. */
+  /** Defender `checkQuota` (base registry quota + linked-stream accrued quota, Phase 8.4 follow-up F-8.4-1). True when no defender is configured. */
   async checkDefenderQuota(policyId: Hex, user: Address, worstCaseCost: bigint): Promise<boolean> {
     assertBytes32(policyId, 'policyId');
     const checkedUser = assertAddress(user, 'user');

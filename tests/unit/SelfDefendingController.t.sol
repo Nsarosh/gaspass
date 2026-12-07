@@ -162,6 +162,59 @@ contract SelfDefendingControllerTest is GasPassHarness {
         assertFalse(defender.checkQuota(policyId, user, 1));
     }
 
+    /// @notice F-8.4-1 (Phase 8.4 follow-up): the defender's quota view
+    ///         counts the CHECKPOINTED quota of the stream linked to
+    ///         (policy, user) — the same combined base+stream view the
+    ///         paymaster's own `_availableQuota` uses. Pre-fix this test
+    ///         failed at the `assertTrue(... 0.5 ether)` line: the
+    ///         defender re-checked ONLY the (exhausted) base quota, so a
+    ///         stream-load-bearing op was denied even though the
+    ///         paymaster admitted it.
+    function test_checkQuota_countsStreamAccruedQuota() public {
+        SponsorshipPolicy memory p = defaultPolicy();
+        p.perUserCap = 1 ether; // base covers exactly 1 ether
+        bytes32 id = createActivePolicyFrom(p, user);
+        vm.prank(address(paymaster));
+        registry.recordSpend(id, user, 1 ether); // base fully spent
+        assertFalse(defender.checkQuota(id, user, 0.5 ether), "base exhausted, no stream");
+
+        bytes32 streamId = stream.createStream(
+            id, user, 0.01 ether, 10 ether, block.timestamp - 60, block.timestamp + 30 days
+        );
+        paymaster.setStream(id, user, streamId);
+        // No checkpoint yet: live accrual is invisible (fail-closed).
+        assertFalse(defender.checkQuota(id, user, 0.5 ether), "uncheckpointed stream contributes 0");
+
+        stream.checkpointStream(streamId);
+        assertEq(stream.accruedQuota(streamId), 0.6 ether, "checkpointed 0.6");
+        assertTrue(defender.checkQuota(id, user, 0.5 ether), "stream covers the gap");
+        assertTrue(defender.checkQuota(id, user, 0.6 ether), "stream covers exactly");
+        assertFalse(defender.checkQuota(id, user, 0.6 ether + 1), "stream cannot cover more");
+    }
+
+    /// @notice F-8.4-1, cancelled-stream edge: a cancelled stream
+    ///         contributes 0 (`accruedQuota` reads 0 for it), so the
+    ///         defender falls back to the base view — it can only deny,
+    ///         never admit on a dead stream.
+    function test_checkQuota_cancelledStreamContributesZero() public {
+        SponsorshipPolicy memory p = defaultPolicy();
+        p.perUserCap = 1 ether;
+        bytes32 id = createActivePolicyFrom(p, user);
+        vm.prank(address(paymaster));
+        registry.recordSpend(id, user, 1 ether); // base fully spent
+
+        bytes32 streamId = stream.createStream(
+            id, user, 0.01 ether, 10 ether, block.timestamp - 60, block.timestamp + 30 days
+        );
+        paymaster.setStream(id, user, streamId);
+        stream.checkpointStream(streamId);
+        assertTrue(defender.checkQuota(id, user, 0.5 ether), "live stream covers");
+
+        stream.cancelStream(streamId);
+        assertEq(stream.accruedQuota(streamId), 0, "cancelled reads 0");
+        assertFalse(defender.checkQuota(id, user, 0.5 ether), "cancelled stream contributes 0");
+    }
+
     // --- Replay marking ---
 
     function test_replay_markUsedAndIsReplayed() public {

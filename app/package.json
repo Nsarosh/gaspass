@@ -25,7 +25,8 @@
     "generate:abis": "node scripts/generate-abis.mjs",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test:optimizer": "node src/policyOptimizer/engine.test.ts"
+    "test:optimizer": "node src/policyOptimizer/engine.test.ts",
+    "test:rejections": "node src/rejections.test.ts"
   },
   "type": "module",
   "version": "0.1.0"

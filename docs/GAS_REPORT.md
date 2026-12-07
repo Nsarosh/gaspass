@@ -273,7 +273,8 @@ worst-path figures until re-measured.
 ## 12. Phase 8.4 re-measurement — all paths, post-redesign (2026-12-07)
 
 Re-measured by `tests/gas/GasProfilesPhase84.t.sol`
-(`GasProfilesPhase84Test`, 10 tests), same Method A as §2
+(`GasProfilesPhase84Test`, 11 tests after the Phase 8.4 follow-up
+added the `opReverted` worst-case path — see §12.2), same Method A as §2
 (`gasleft()` deltas around a direct pranked EntryPoint call, fresh
 `setUp` = cold storage). The P84 `setUp` deploys the reservation
 layer (`deployReservation()`), so the "normal" figures below are the
@@ -288,18 +289,19 @@ reservation.
 
 | Path | Gas (P84) | Floor | Headroom | Pre-redesign / §3–§10 figure |
 |---|---|---|---|---|
-| validate — normal sponsorship (base-only) | **186,448** | 300,000 | 1.61× | 155,790 (no layer) |
-| validate — stream sponsorship (1 h accrued) | **225,750** | 300,000 | 1.33× | 188,251 (no layer) |
-| validate — NFT entitlement | **203,329** | 300,000 | 1.48× | 213,796 worst (no layer) |
-| validate — reservation-enabled (base-only) | **191,440** | 300,000 | 1.57× | 186,038 (§10) |
-| validate — reservation-enabled (with-stream) | **230,742** | 300,000 | 1.30× | 218,488 (§10) |
-| validate — revoked policy (gas-to-revert) | **36,035** | 300,000 | — | — (new) |
-| validate — expired entitlement (returns past `validUntil`; EntryPoint AA32 rejects at inclusion, T4) | **200,845** | 300,000 | 1.49× | — (new) |
-| postOp — success (base-only, `opSucceeded`) | **386,251** | 600,000 | 1.55× | 361,505 (no layer) |
-| postOp — revert, cancelled stream (`opSucceeded`) | **95,233** (to revert) | 600,000 | — | — (new) |
-| postOp — revert, cancelled stream (`postOpReverted` retry) | **86,248** (to revert) | 600,000 | — | — (new) |
-| validate — worst-case valid path (entitlement + stream + reservation + 2-call batch) | **252,511** | 300,000 | 1.19× | 211,920 (no reservation) |
-| postOp — worst-case valid path (entitlement + stream split + reservation settle + defender reporting) | **536,308** (live accrual) / **540,810** (checkpointed) / **505,761** (no checkpoint) | 600,000 | **PASS — 59,190 (10.9%) headroom over the 540,810 checkpointed worst case** | 456,502 (no reservation) |
+| validate — normal sponsorship (base-only) | **190,535** | 300,000 | 1.57× | 155,790 (no layer) |
+| validate — stream sponsorship (1 h accrued) | **233,393** | 300,000 | 1.29× | 188,251 (no layer) |
+| validate — NFT entitlement | **207,416** | 300,000 | 1.45× | 213,796 worst (no layer) |
+| validate — reservation-enabled (base-only) | **195,527** | 300,000 | 1.53× | 186,038 (§10) |
+| validate — reservation-enabled (with-stream) | **238,385** | 300,000 | 1.26× | 218,488 (§10) |
+| validate — revoked policy (gas-to-revert) | **36,036** | 300,000 | — | — (new) |
+| validate — expired entitlement (returns past `validUntil`; EntryPoint AA32 rejects at inclusion, T4) | **204,932** | 300,000 | 1.46× | — (new) |
+| postOp — success (base-only, `opSucceeded`) | **383,816** | 600,000 | 1.56× | 361,505 (no layer) |
+| postOp — revert, cancelled stream (`opSucceeded`) | **92,764** (to revert) | 600,000 | — | — (new) |
+| postOp — revert, cancelled stream (`postOpReverted` retry) | **86,279** (to revert) | 600,000 | — | — (new) |
+| validate — worst-case valid path (entitlement + stream + reservation + 2-call batch) | **260,170** | 300,000 | 1.15× | 211,920 (no reservation) |
+| postOp — worst-case valid path (entitlement + stream split + reservation settle + defender reporting) | **536,308** (live accrual) / **540,960** (checkpointed) / **505,761** (no checkpoint) | 600,000 | **PASS — 59,040 (9.8%) headroom over the 540,960 checkpointed worst case** | 456,502 (no reservation) |
+| postOp — worst-case valid path, `opReverted` mode (same setup + defender failure-feed write) | **570,717** | 600,000 | **PASS — 29,283 (4.9%) headroom — the binding postOp worst case (§12.2)** | — (new) |
 
 ### 12.1 F-GAS-1 (HIGH, FIXED in Phase 8.4) — worst-case postOp exceeded the old 500k floor
 
@@ -357,7 +359,31 @@ validation verbatim (SDK clamps UP only), so an op whose bundler
 correctly measures ~536k+ postOp gas declares ~536k+, reserves
 that amount at validation, and settles.
 
-### 12.2 T9 methodology note — T9 overstates validation by ~23k
+### 12.2 Phase 8.4 follow-up (Sergeant 2) — re-measurement after the F-8.4-1 / F-DEF-1 fixes
+
+The table above was re-measured after two fixes that add gas to
+the measured paths (both verified against the same floors; no
+floor was lowered):
+
+- **F-8.4-1** — the defender's `checkQuota` now reads the linked
+  stream (`streamOf` + `streamController` + `accruedQuota`, three
+  external view calls) so its quota view matches the paymaster's
+  base+stream view. Validation paths cost ~4–8k more than the
+  Phase 8.4 figures; the worst-case validation is now **260,170**
+  (was 252,511), still 39,830 gas under the 300,000 floor.
+- **F-DEF-1** — `postOp` now records an included-but-reverted op
+  in the defender's failure ledger (`recordFailure`: one cold
+  bucket write + event, `opReverted` mode only). The worst-case
+  `opReverted` postOp measures **570,717** gas — the new binding
+  postOp worst case, with **29,283 gas (4.9%) headroom** under the
+  600,000 floor. The `opSucceeded` worst case is essentially
+  unchanged (**540,960**, was 540,810). The new path is measured by
+  `test_p84_postOp_worstCase_opReverted` (same setup as the
+  worst-case test, mode `opReverted`); it also asserts the failure
+  feed records the op. Method A values vary ±~100 gas run to run;
+  the table shows the latest run.
+
+### 12.3 T9 methodology note — T9 overstates validation by ~23k
 
 Design test T9 (`tests/regression/ERC7562Remediation.t.sol`,
 `test_t9_validationAndPostOpGasBelowFloors`) measures validation
@@ -371,11 +397,11 @@ measures 184,984. T9 remains a valid floor-guard (207,742 <
 Method A figures. Any future gas test must use direct calls
 (Method A), not `abi.encodeCall` inside the window.
 
-### 12.3 Reproduce (Phase 8.4)
+### 12.4 Reproduce (Phase 8.4)
 
 ```sh
 export PATH="$HOME/.foundry/bin:$PATH"
-forge test --match-contract GasProfilesPhase84Test -vv   # all 10 P84 paths, per-path logs
+forge test --match-contract GasProfilesPhase84Test -vv   # all 11 P84 paths, per-path logs
 forge test --match-path "tests/gas/*" -vv                # P84 + GasProfiles + ReservationGas
 forge test --match-test test_t9_validationAndPostOpGasBelowFloors -vv  # T9 floor guard
 ```

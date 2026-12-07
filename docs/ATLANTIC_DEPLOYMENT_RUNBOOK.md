@@ -329,8 +329,9 @@ git-ignored — they hold simulated addresses, never commit them.)
 ## 5. Rollback / pause (no redeploy needed)
 
 - **Pause the paymaster** (owner or guardian): `paymaster.pause()` —
-  validation rejects while paused; `unpause()` resumes. The guardian can
-  ONLY pause/unpause, never change config.
+  validation rejects while paused; `unpause()` resumes (owner only —
+  the guardian can pause but cannot unpause). The guardian can ONLY
+  pause, never unpause or change config.
 - **Pause a policy**: `registry.pausePolicy(policyId)` (sponsor or admin);
   `activatePolicy` resumes. A revoked policy can never be re-activated.
 - **Revoke a user**: `registry.revokeUser(policyId, user)`.

@@ -292,7 +292,7 @@ most specific typed error; it never throws.
 | `INVALID_PAYMASTER_DATA` | `paymasterAndData` malformed / wrong paymaster or policy (must be 116 bytes; 84-byte legacy only while the migration flag is true) |
 | `GAS_BOUND_EXCEEDED` | Declared gas limits exceed `maxGasPerTx` or a per-component cap (check 7 — on Pharos the sponsor is charged by `gas_limit`) |
 | `PM_VERIFICATION_GAS_TOO_LOW` | Declared `paymasterVerificationGasLimit` is below the enforced floor (300,000 — Finding 1, check 7): validation could not complete inside the declared limit |
-| `PM_POST_OP_GAS_TOO_LOW` | Declared `paymasterPostOpGasLimit` is below the enforced floor (500,000 — Finding 1, check 7): postOp could not complete inside the declared limit, so settlement would fail |
+| `PM_POST_OP_GAS_TOO_LOW` | Declared `paymasterPostOpGasLimit` is below the enforced floor (600,000 — Finding 1, check 7): postOp could not complete inside the declared limit, so settlement would fail |
 | `MAX_SPEND_PER_TX_EXCEEDED` | Worst-case cost exceeds `maxSpendPerTx` |
 | `QUOTA_EXCEEDED` | Worst-case cost exceeds remaining (base + stream) quota (check 8) |
 | `DAILY_SPEND_EXCEEDED` | Worst-case cost exceeds remaining daily spend |
@@ -300,6 +300,7 @@ most specific typed error; it never throws.
 | `RATE_LIMITED` | Per-user / per-policy rate or tx-count cap hit (check 10) |
 | `STREAM_CANCELLED` | Stream pinned at validation was cancelled before inclusion — `postOp` reverts instead of falling back to base (R-1) |
 | `STREAM_ERROR` | Stream wiring broken (not configured, invalid, not found, spender not authorized) |
+| `RESERVATION_REQUIRED` | Policy requires a mandatory pre-reservation but no valid reservation exists for this UserOp hash — missing, wrong policy/user, terminal status, expired, or committed for less than the worst-case cost (check 10b, Phase 8.4) |
 | `PAYMASTER_DEPOSIT_TOO_LOW` | EntryPoint AA31 — paymaster deposit too low |
 | `PAYMASTER_VALIDATION_EXPIRED` | EntryPoint AA32 — validation window expired / not yet due |
 | `SIGNATURE_ERROR` | EntryPoint AA34 — account signature failed |

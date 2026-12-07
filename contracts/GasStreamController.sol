@@ -2,6 +2,7 @@
 pragma solidity ^0.8.24;
 
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
+import {Ownable2Step} from "@openzeppelin/contracts/access/Ownable2Step.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 
 /// @title GasStreamController
@@ -20,7 +21,10 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 ///      Only the registry (set by the owner) may call `spendFromStream`;
 ///      the registry is invoked from the paymaster's `postOp`. The
 ///      controller holds no funds and never authorizes sponsorship.
-contract GasStreamController is Ownable, ReentrancyGuard {
+///
+///      Ownership is two-step (`Ownable2Step`, Phase 8.4 follow-up
+///      F-OWN-1): `transferOwnership` only nominates a pending owner.
+contract GasStreamController is Ownable2Step, ReentrancyGuard {
     // ------------------------------------------------------------------------
     // Types
     // ------------------------------------------------------------------------

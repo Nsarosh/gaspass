@@ -1,0 +1,182 @@
+/**
+ * stream.ts — the stream-checkpoint caller (F-STREAM-1, fix pass).
+ *
+ * Phase 8.4 checkpoint accrual (`GasStreamController.checkpointStream`)
+ * had NO production caller: the SDK, the dashboard and the paymaster
+ * never called it, so stream-linked sponsorship saw 0 stream quota in
+ * the default flow (fail-closed, never over-admitting — but the stream
+ * feature did not work without a manual checkpoint step that no shipped
+ * code performed). This module closes that gap with candidate (a) from
+ * `PHASE_8_4_OPEN_BLOCKERS.md` / `PHASE_8_4_STREAM_CHECKPOINT_DESIGN.md`
+ * — the design's own stated requirement: the SDK / monitor calls
+ * `checkpointStream` (and waits for confirmation) before submitting
+ * stream-backed UserOps and before displaying live accrual, exactly as
+ * it already does for `reserve()`.
+ *
+ * Why (a) and not the alternatives:
+ * - (b) restore live accrual in `accruedQuota`: NOT done — it would
+ *   put TIMESTAMP back on the validation path, contradicting the
+ *   design the checkpoint was built to satisfy.
+ * - (c) `postOp` materialises the checkpoint at settlement: NOT done
+ *   — a checkpoint at settlement cannot help VALIDATION (validation
+ *   runs before execution), so an op whose cost exceeds the base
+ *   quota would still be rejected before `postOp` ever runs. Only a
+ *   pre-submission checkpoint makes stream quota visible to the
+ *   validation that admits the op.
+ *
+ * Safety (the checkpoint design's own guarantees, which this caller
+ * relies on and does not weaken):
+ * - Permissionless: anyone may call `checkpointStream` — the value is
+ *   recomputed ABSOLUTELY from stored state (rate / start / end /
+ *   pauses), so the caller supplies no input that enters the
+ *   computation. A checkpoint can never exceed true live accrual
+ *   `min(cap, rate x elapsed)` and can never create quota.
+ * - Monotone-forward-only: the checkpoint timestamp never moves
+ *   backwards and the amount never decreases.
+ * - Stale-checkpoint over-admission bound is exactly 0; the
+ *   under-admission gap (`<= rate x (now - checkpointAt)`) closes to
+ *   0 the moment this call lands.
+ * - Fail-closed: if the checkpoint transaction fails (reverted, or a
+ *   reverted receipt), the caller throws and the UserOp is NOT
+ *   submitted. A stream that was cancelled reads as a checkpoint
+ *   revert (`StreamIsCancelled`) — the op is refused rather than
+ *   submitted against quota that no longer exists; the remedy is for
+ *   the sponsor to unlink the stream (`paymaster.clearStream`).
+ * - The checkpoint costs gas, paid by the wallet account (NOT
+ *   sponsored) — one extra transaction per `execute()` while a stream
+ *   is linked, same standing as the pre-reservation transaction.
+ *
+ * This module only READS the link (`paymaster.streamOf`) and the
+ * controller address (`paymaster.streamController()`); the paymaster
+ * remains the authority on which stream a (policy, user) is bound to.
+ */
+import {
+  zeroAddress,
+  type Address,
+  type Chain,
+  type Hash,
+  type Hex,
+  type PublicClient,
+  type TransactionReceipt,
+  type WalletClient,
+} from 'viem';
+import { gasPassPaymasterAbi, gasStreamControllerAbi } from './inspection-abis.generated.js';
+import { ConfigurationError, decodeSponsorshipError, StreamError } from './errors.js';
+import { readLinkedStreamId } from './reservation.js';
+import { assertAddress, assertBytes32 } from './validation.js';
+
+/** The zero `bytes32` — "no stream linked" (paymaster `streamOf`). */
+export const ZERO_STREAM_ID = `0x${'00'.repeat(32)}` as Hex;
+
+export interface CheckpointLinkedStreamConfig {
+  publicClient: PublicClient;
+  walletClient: WalletClient;
+  /** GasPassPaymaster address — the source of truth for the link and the controller. */
+  paymasterAddress: Address;
+  policyId: Hex;
+  /** The UserOp sender (smart account) the stream is linked to. */
+  accountAddress: Address;
+  /** Chain for `writeContract` (defaults to the wallet client's chain). */
+  chain?: Chain;
+}
+
+/** Outcome of one `checkpointLinkedStream` call. */
+export interface LinkedStreamCheckpoint {
+  /** The stream that was checkpointed, or null when no stream is linked / no controller is wired. */
+  streamId: Hex | null;
+  /** True when a checkpoint transaction was mined (the stored checkpoint now reflects live accrual). */
+  checkpointed: boolean;
+  /** The checkpoint transaction hash (only when `checkpointed` is true). */
+  hash?: Hash;
+  /** The mined checkpoint receipt (only when `checkpointed` is true). */
+  receipt?: TransactionReceipt;
+}
+
+/** Read the stream-controller address the paymaster is wired to (address(0) = none configured). */
+export async function readStreamControllerAddress(
+  publicClient: PublicClient,
+  paymasterAddress: Address,
+): Promise<Address> {
+  try {
+    return (await publicClient.readContract({
+      address: assertAddress(paymasterAddress, 'paymasterAddress'),
+      abi: gasPassPaymasterAbi,
+      functionName: 'streamController',
+    })) as Address;
+  } catch (err) {
+    throw decodeSponsorshipError(err);
+  }
+}
+
+/**
+ * Checkpoint the stream linked to (policyId, user) on the paymaster,
+ * and wait for confirmation. No-op (returns `{ checkpointed: false,
+ * streamId: null }`) when no stream is linked or no stream controller
+ * is wired — there is nothing to materialise, and the op proceeds
+ * base-only exactly as before. Throws (fail-closed) when the link or
+ * the controller cannot be read, when the wallet has no account, or
+ * when the checkpoint transaction reverts / is not mined successfully
+ * — the caller must not submit a stream-backed op after a failed
+ * checkpoint, because validation would see the stale (possibly zero)
+ * checkpoint instead of the accrual the op was built against.
+ */
+export async function checkpointLinkedStream(
+  config: CheckpointLinkedStreamConfig,
+): Promise<LinkedStreamCheckpoint> {
+  if (config === null || typeof config !== 'object') {
+    throw new ConfigurationError('checkpointLinkedStream expects a config object.');
+  }
+  const { publicClient, walletClient } = config;
+  const paymasterAddress = assertAddress(config.paymasterAddress, 'paymasterAddress');
+  const policyId = assertBytes32(config.policyId, 'policyId');
+  const user = assertAddress(config.accountAddress, 'accountAddress');
+
+  // The paymaster is the authority on the link: read it fresh, every
+  // call — a re-link / unlink between calls must be honoured.
+  const streamId = await readLinkedStreamId(publicClient, paymasterAddress, policyId, user);
+  if (streamId === ZERO_STREAM_ID) {
+    return { streamId: null, checkpointed: false };
+  }
+  const controllerAddress = await readStreamControllerAddress(publicClient, paymasterAddress);
+  if (controllerAddress === zeroAddress) {
+    // A stream is linked but no controller is wired: validation sees
+    // 0 stream quota for it (fail-closed there), so there is nothing
+    // this call could materialise. Not an error — the wiring check
+    // at validation owns that failure mode.
+    return { streamId, checkpointed: false };
+  }
+
+  const account = walletClient.account;
+  if (!account) {
+    throw new ConfigurationError(
+      'walletClient has no account set. checkpointStream() sends a transaction, so the WalletClient needs an account (any funded account — checkpointing is permissionless).',
+    );
+  }
+
+  let hash: Hash;
+  try {
+    hash = await walletClient.writeContract({
+      address: controllerAddress,
+      abi: gasStreamControllerAbi,
+      functionName: 'checkpointStream',
+      args: [streamId],
+      account,
+      chain: config.chain ?? (walletClient.chain as Chain | undefined) ?? null,
+    });
+  } catch (err) {
+    throw decodeSponsorshipError(err);
+  }
+  let receipt: TransactionReceipt;
+  try {
+    receipt = await publicClient.waitForTransactionReceipt({ hash });
+  } catch (err) {
+    throw decodeSponsorshipError(err);
+  }
+  if (receipt.status === 'reverted') {
+    throw new StreamError(
+      `checkpointStream(${streamId}) transaction ${hash} was included but reverted. The stream may have been cancelled between the link read and the checkpoint (cancelled streams cannot be checkpointed); the sponsor should unlink it (paymaster.clearStream) or the op must be submitted base-only. Refusing to submit a stream-backed op against a stale checkpoint.`,
+      { details: { hash, streamId } },
+    );
+  }
+  return { streamId, checkpointed: true, hash, receipt };
+}

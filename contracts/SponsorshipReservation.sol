@@ -2,6 +2,7 @@
 pragma solidity ^0.8.24;
 
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
+import {Ownable2Step} from "@openzeppelin/contracts/access/Ownable2Step.sol";
 import {IGasPassRegistry} from "./GasPassRegistry.sol";
 import {SponsorshipPolicy} from "./SponsorshipPolicy.sol";
 
@@ -14,12 +15,15 @@ interface IReservationStreamController {
 }
 
 /// @notice The paymaster-facing surface of `SponsorshipReservation`.
-/// @dev The paymaster calls exactly two functions: `reservedForExcluding`
-///      (validation, read-only) and `settle` (postOp, after the stream
-///      debit and the registry record). Nothing else in the paymaster
-///      depends on this contract, so the reservation layer can be
-///      disabled by setting the paymaster's reservation address to
-///      `address(0)` without touching any other behaviour.
+/// @dev The paymaster calls: `reservedForExcluding` (validation,
+///      read-only), `settle` (postOp, after the stream debit and the
+///      registry record), `hasValidReservation` (validation, check
+///      10b — mandatory-reservation enforcement), and
+///      `reservationExpiry` (validation, F-EPOCH-1 — the paymaster's
+///      `validUntil` clamp). Nothing else in the paymaster depends on
+///      this contract, so the reservation layer can be disabled by
+///      setting the paymaster's reservation address to `address(0)`
+///      without touching any other behaviour.
 interface ISponsorshipReservation {
     function reservedFor(bytes32 policyId, address user) external view returns (uint256 reserved);
     function reservedForExcluding(bytes32 policyId, address user, bytes32 userOpHash)
@@ -39,11 +43,29 @@ interface ISponsorshipReservation {
     ///         still read true (bounded fail-open, <= 1 x
     ///         `maxSpendPerTx`, same R6 residue as
     ///         `reservedForExcluding`); once the epoch advances it
-    ///         reads false until swept.
+    ///         reads false until swept. That view-level staleness is
+    ///         NOT the admission decision: the paymaster clamps
+    ///         `validationData.validUntil` to the reservation's stored
+    ///         `expiresAt` (see `reservationExpiry` below), so an
+    ///         expired reservation's op is rejected by the EntryPoint
+    ///         (AA32) at simulation and inclusion even while this
+    ///         view still reads true (F-EPOCH-1).
     function hasValidReservation(bytes32 policyId, address user, bytes32 userOpHash, uint256 minAmount)
         external
         view
         returns (bool valid);
+    /// @notice Absolute expiry timestamp (`expiresAt`) of the
+    ///         reservation for `userOpHash`, or 0 when no live
+    ///         (Pending/Reserved) reservation exists for the hash.
+    /// @dev F-EPOCH-1 (fix pass): the paymaster's validation clamps
+    ///      `validUntil` to this stored value for mandatory-
+    ///      reservation policies, so a wall-clock-expired reservation
+    ///      cannot admit an op merely because the stored hour epoch
+    ///      has not advanced yet. Stored-state read only — no
+    ///      `block.timestamp` executes, so the clamp is safe on the
+    ///      validation path (same pattern as the policy / auth /
+    ///      token / stream-end clamps in `_packValidationData`).
+    function reservationExpiry(bytes32 userOpHash) external view returns (uint256 expiresAt);
 }
 
 /// @title SponsorshipReservation — Atomic Sponsorship Reservation ledger
@@ -157,7 +179,10 @@ interface ISponsorshipReservation {
 ///      hostage by this secondary bookkeeping layer), while a
 ///      validation-time read failure REVERTS (fail-closed: quota
 ///      must never be overstated).
-contract SponsorshipReservation is Ownable {
+///
+///      Ownership is two-step (`Ownable2Step`, Phase 8.4 follow-up
+///      F-OWN-1): `transferOwnership` only nominates a pending owner.
+contract SponsorshipReservation is Ownable2Step {
     // ------------------------------------------------------------------------
     // Types
     // ------------------------------------------------------------------------
@@ -621,6 +646,16 @@ contract SponsorshipReservation is Ownable {
         return _reservations[userOpHash].status != ReservationStatus.None;
     }
 
+    /// @notice Absolute expiry timestamp of the reservation for
+    ///         `userOpHash`, or 0 when no live (Pending/Reserved)
+    ///         reservation exists for the hash. See
+    ///         `ISponsorshipReservation.reservationExpiry`.
+    function reservationExpiry(bytes32 userOpHash) external view returns (uint256 expiresAt) {
+        Reservation memory r = _reservations[userOpHash];
+        if (r.status != ReservationStatus.Pending && r.status != ReservationStatus.Reserved) return 0;
+        return r.expiresAt;
+    }
+
     /// @notice Phase 8.4 — mandatory-reservation validity check, for
     ///         the paymaster validation path (see
     ///         `ISponsorshipReservation.hasValidReservation`).
@@ -632,6 +667,20 @@ contract SponsorshipReservation is Ownable {
     ///         paymaster turns a false into `ReservationRequired`
     ///         (fail-closed); the caller distinguishes the modes
     ///         off-chain via `getReservation` / `reservedFor`.
+    ///         F-EPOCH-1 note: this view can still read true for a
+    ///         wall-clock-expired reservation while the stored epoch
+    ///         lags — that is the view-level R6 residue, and it is
+    ///         NOT the admission decision. Admission is closed by
+    ///         the paymaster's `validUntil` clamp to
+    ///         `reservationExpiry(userOpHash)`: an expired
+    ///         reservation's op carries a `validUntil` already in the
+    ///         past, and the EntryPoint rejects it (AA32) at
+    ///         simulation and inclusion. Adding a `block.timestamp`
+    ///         check here was REJECTED: it would put a TIMESTAMP on
+    ///         the validation path (a structural ERC-7562 regression
+    ///         for mandatory policies, unflippable unlike the legacy
+    ///         84-byte path) to close a gap the clamp already closes
+    ///         with stored state only.
     function hasValidReservation(bytes32 policyId, address user, bytes32 userOpHash, uint256 minAmount)
         external
         view

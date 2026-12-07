@@ -22,6 +22,9 @@
  *    (`paymasterData = abi.encode(policyId, validUntil)`, 116-byte
  *    format — Phase 8.3, R1), submits it to the
  *    configured (self-hosted) bundler, and waits for the receipt.
+ *    Before building, a stream linked to (policyId, accountAddress)
+ *    is checkpointed on-chain (F-STREAM-1 — otherwise validation
+ *    sees 0 stream quota); a failed checkpoint aborts the submission.
  *    By default (ERC-7562 R8) the op's worst-case cost is pre-reserved
  *    on-chain against its userOpHash before submission, so concurrent
  *    ops cannot both be admitted against the same quota; pass
@@ -61,6 +64,7 @@ import {
 } from './errors.js';
 import { executeSponsoredCall, buildSignedUserOp, type ExecuteResult, type SignedUserOperation, type PreReservationHooks } from './userOp.js';
 import { GasPassReservationClient, resolveReservationAddress } from './reservation.js';
+import { checkpointLinkedStream, type LinkedStreamCheckpoint } from './stream.js';
 import { assertAddress, assertExpiry } from './validation.js';
 import { zeroAddress } from 'viem';
 
@@ -305,12 +309,47 @@ export class GasPass {
   }
 
   /**
+   * Checkpoint the stream linked to (policyId, accountAddress) on the
+   * paymaster, and wait for confirmation — the F-STREAM-1 production
+   * caller. No-op when no stream is linked or no stream controller is
+   * wired. Throws (fail-closed) when the checkpoint transaction fails:
+   * a stream-backed op must not be submitted against a stale
+   * checkpoint. See `sdk/src/stream.ts` for the safety argument
+   * (permissionless, absolute recomputation, zero over-admission).
+   * `execute()` calls this automatically before building the op; call
+   * it directly before refreshing a quota display (the inspection
+   * reads show the CHECKPOINTED accrual — live accrual is invisible
+   * until a checkpoint lands) or before a `buildUserOp` + manual
+   * submission flow.
+   */
+  async checkpointStream(): Promise<LinkedStreamCheckpoint> {
+    return checkpointLinkedStream({
+      publicClient: this.publicClient,
+      walletClient: this.walletClient,
+      paymasterAddress: this.cfg.paymasterAddress,
+      policyId: this.cfg.policyId,
+      accountAddress: this.cfg.accountAddress,
+      chain: this.cfg.chain,
+    });
+  }
+
+  /**
    * Execute one sponsored call through the user's smart account.
    * Builds the UserOp, signs it, submits it to the configured bundler,
    * and waits for the receipt. Throws a typed error on any rejection —
    * see errors.ts for the full list (policy inactive, unauthorized user,
    * quota/budget exceeded, gas bound exceeded, rate limited, stream
    * cancelled, circuit breaker tripped, ...).
+   *
+   * Stream checkpoint (F-STREAM-1): when a stream is linked to
+   * (policyId, accountAddress), the linked stream is checkpointed
+   * on-chain (and confirmation awaited) BEFORE the op is built, so
+   * the pre-reservation availability read and the bundler's
+   * simulation both see the materialised accrual. Without this step
+   * the paymaster's validation would see 0 stream quota (checkpoint
+   * accrual is fail-closed: uncheckpointed accrual is invisible).
+   * A failed checkpoint aborts the submission (fail-closed) — the op
+   * is never submitted against a stale checkpoint.
    *
    * Pre-reservation (R8, default): unless `options.reserve` is false
    * or `reservation.enabled` is false, the op's worst-case cost is
@@ -327,6 +366,12 @@ export class GasPass {
     call: { to: Address; data: Hex; value?: bigint },
     options?: ExecuteOptions,
   ): Promise<ExecuteResult> {
+    // F-STREAM-1: checkpoint the linked stream (if any) BEFORE
+    // building the op — the reservation availability read in
+    // executeSponsoredCall and the bundler's send-time simulation
+    // must both see the materialised accrual. Fail-closed: a failed
+    // checkpoint throws here and nothing is built or submitted.
+    await this.checkpointStream();
     let preReservation: PreReservationHooks | undefined;
     if (options?.reserve !== false && this.cfg.reservation.enabled) {
       const client = await this.getReservationClient();

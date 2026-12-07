@@ -6,6 +6,7 @@ import {GasPassPaymaster} from "../../contracts/GasPassPaymaster.sol";
 import {SponsorshipPolicy, PolicyStatus} from "../../contracts/SponsorshipPolicy.sol";
 import {PackedUserOperation, PostOpMode} from "../../contracts/IEntryPointV07.sol";
 import {ISponsorshipAdapter} from "../../contracts/ISponsorshipAdapter.sol";
+import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 
 /// @notice Unit + fuzz tests for GasPassPaymaster (ARCHITECTURE.md §2).
 /// @dev Exercises all 11 ordered validatePaymasterUserOp checks, the
@@ -160,16 +161,28 @@ contract GasPassPaymasterTest is GasPassHarness {
         validateAsEntryPoint(buildUserOp(user, policyId), 0);
     }
 
-    function test_pause_guardianMayPauseNotConfig() public {
+    /// @notice Phase 8.4 follow-up (F-GUARD-1): the guardian may PAUSE
+    ///         but may NOT unpause — `unpause()` is owner-only, so a
+    ///         compromised guardian cannot undo an owner-placed pause.
+    ///         (Pre-fix this test asserted the guardian COULD unpause;
+    ///         that was the finding, not the intended behaviour.)
+    function test_pause_guardianMayPauseNotUnpause() public {
         vm.prank(guardian);
         paymaster.pause();
         assertTrue(paymaster.paused());
+
+        // Guardian unpause reverts; the pause stands.
         vm.prank(guardian);
+        vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, guardian));
+        paymaster.unpause();
+        assertTrue(paymaster.paused());
+
+        // Owner unpauses.
         paymaster.unpause();
         assertFalse(paymaster.paused());
 
         vm.prank(attacker);
-        vm.expectRevert();
+        vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, attacker));
         paymaster.pause();
     }
 

@@ -62,7 +62,14 @@ import {
   PAYMASTER_VERIFICATION_GAS_FLOOR,
 } from './config.js';
 import { BundlerClient, type BundlerUserOperation } from './bundler.js';
-import { ConfigurationError, decodeSponsorshipError, UserOpRevertedError } from './errors.js';
+import { gasPassRegistryAbi } from './abis.generated.js';
+import {
+  ConfigurationError,
+  decodeSponsorshipError,
+  GasBoundExceededError,
+  MaxSpendPerTxExceededError,
+  UserOpRevertedError,
+} from './errors.js';
 import { assertBytes32, assertExecuteCall, type ExecuteCall } from './validation.js';
 
 /**
@@ -343,6 +350,60 @@ export interface SignedUserOperation {
 }
 
 /**
+ * Pre-sign policy-cap check (Phase 8.4 follow-up, F-SDK-EST-1).
+ *
+ * Reads the stored policy from the registry and rejects the op before
+ * signing when its FINAL declared limits exceed the policy bounds the
+ * paymaster enforces at validation (checks 7–8):
+ * - total declared gas (`callGasLimit + verificationGasLimit +
+ *   preVerificationGas`) > `maxGasPerTx` → {@link GasBoundExceededError};
+ * - worst-case cost (`computeWorstCaseCost`) > `maxSpendPerTx`
+ *   (`maxSpendPerTx == 0` means unlimited, mirroring the paymaster's
+ *   `_checkSpending`) → {@link MaxSpendPerTxExceededError}.
+ * Per-component caps (maxCallGasLimit, ...) are NOT checked here —
+ * validation still enforces them; this check covers the two bounds the
+ * audit finding names. A policy-read failure throws (fail-closed).
+ */
+export async function assertWithinPolicyCaps(
+  cfg: ResolvedGasPassConfig,
+  publicClient: PublicClient,
+  op: UnsignedUserOperation,
+): Promise<void> {
+  let policy: { maxGasPerTx?: unknown; maxSpendPerTx?: unknown };
+  try {
+    policy = (await publicClient.readContract({
+      address: cfg.registryAddress,
+      abi: gasPassRegistryAbi,
+      functionName: 'getPolicy',
+      args: [cfg.policyId],
+    })) as { maxGasPerTx?: unknown; maxSpendPerTx?: unknown };
+  } catch (err) {
+    throw decodeSponsorshipError(err);
+  }
+  const maxGasPerTx = typeof policy.maxGasPerTx === 'bigint' ? policy.maxGasPerTx : undefined;
+  const maxSpendPerTx = typeof policy.maxSpendPerTx === 'bigint' ? policy.maxSpendPerTx : undefined;
+  if (maxGasPerTx === undefined || maxSpendPerTx === undefined) {
+    throw new ConfigurationError(
+      `Could not read maxGasPerTx / maxSpendPerTx for policy ${cfg.policyId} from the registry at ${cfg.registryAddress} (getPolicy returned no usable caps). Refusing to sign an op against an unverified policy.`,
+    );
+  }
+  const totalGasLimit = op.callGasLimit + op.verificationGasLimit + op.preVerificationGas;
+  if (totalGasLimit > maxGasPerTx) {
+    throw new GasBoundExceededError(
+      `Total declared gas limit ${totalGasLimit.toString()} exceeds the policy's maxGasPerTx ${maxGasPerTx.toString()}. On Pharos the sponsor is charged by gas_limit, so the bound is enforced on declared limits.`,
+      { details: { totalGasLimit, maxGasPerTx } },
+    );
+  }
+  const worstCaseCost = computeWorstCaseCost(op);
+  if (maxSpendPerTx !== 0n && worstCaseCost > maxSpendPerTx) {
+    throw new MaxSpendPerTxExceededError(
+      `Worst-case cost ${worstCaseCost.toString()} wei exceeds the policy's maxSpendPerTx ${maxSpendPerTx.toString()} wei.`,
+      { details: { worstCaseCost, maxSpendPerTx } },
+    );
+  }
+}
+
+/**
  * Build (but do NOT sign) a sponsored UserOp for one call.
  *
  * Steps 1–4 of the sponsored-call flow: validate the call, build the
@@ -538,6 +599,25 @@ export async function buildUnsignedUserOp(
   // P0: the floors, not the old 100k/50k placeholders.
   if (op.paymasterVerificationGasLimit === 0n) op.paymasterVerificationGasLimit = PAYMASTER_VERIFICATION_GAS_FLOOR;
   if (op.paymasterPostOpGasLimit === 0n) op.paymasterPostOpGasLimit = PAYMASTER_POST_OP_GAS_FLOOR;
+
+  // --- 4b. Pre-sign cap check (Phase 8.4 follow-up, F-SDK-EST-1). ---
+  // The paymaster enforces the policy's maxGasPerTx / maxSpendPerTx at
+  // validation (checks 7-8) — but until now the SDK copied the
+  // bundler's estimates verbatim, signed, reserved, and only learned
+  // the op was over-cap when validation rejected it. Check the same
+  // two bounds here, against the stored policy, BEFORE the hash is
+  // computed (step 5) — so an over-cap op fails before signing and
+  // before any pre-reservation commits quota on-chain. This mirrors
+  // the advisory `evaluateSponsorship` checks (inspection.ts) and the
+  // paymaster's own bounds exactly: total declared gas
+  // (call + verification + preVerification) <= maxGasPerTx, and
+  // worst-case cost <= maxSpendPerTx (0 = unlimited, per the
+  // paymaster's `_checkSpending`). A policy-read failure throws
+  // (fail-closed): an op must never be signed against an unverified
+  // policy. This is defence-in-depth only — the CONTRACT remains the
+  // enforcement point; a direct build + manual submission still fails
+  // at validation.
+  await assertWithinPolicyCaps(cfg, publicClient, op);
 
   // --- 5. Compute the userOpHash (v0.7: the signature is excluded from
   // the hash, so this is final before signing). ---

@@ -2,6 +2,7 @@
 pragma solidity ^0.8.24;
 
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
+import {Ownable2Step} from "@openzeppelin/contracts/access/Ownable2Step.sol";
 import {Pausable} from "@openzeppelin/contracts/utils/Pausable.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import {ISponsorshipAdapter} from "./ISponsorshipAdapter.sol";
@@ -186,11 +187,15 @@ interface ISelfDefendingControllerExtended is ISelfDefendingController {
 ///         is therefore unimplementable on-chain for failures. The
 ///         paymaster records attempts and spends in `postOp` (execution
 ///         phase, where writes persist) instead; the attempt ledger
-///         counts executed UserOps. A validation-phase write to another
-///         contract's storage would also risk ERC-7562 simulation
-///         rejection by the bundler. Validation-failure floods are
-///         visible only off-chain (bundler logs) — a monitoring gap,
-///         recorded here, not hidden.
+///         counts executed UserOps. Phase 8.4 follow-up (F-DEF-1):
+///         `recordFailure` IS called from `postOp`, but only for
+///         INCLUDED ops whose target call reverted
+///         (`PostOpMode.opReverted`) — so `getFailureRate` is a
+///         reverted-execution rate, fed on-chain. Validation-failure
+///         floods are visible only off-chain (bundler logs) — a
+///         monitoring gap, recorded here, not hidden. A validation-phase
+///         write to another contract's storage would also risk ERC-7562
+///         simulation rejection by the bundler.
 ///      7. EXECUTION SHAPE: the allowlist check (step 6) understands
 ///         SimpleAccount-style `execute(address,uint256,bytes)` and
 ///         `executeBatch(address[],uint256[],bytes[])` callData only.
@@ -317,7 +322,11 @@ interface ISelfDefendingControllerExtended is ISelfDefendingController {
 ///          bypass can never become a contract-level bypass.
 ///          Policies with `requiresReservation == false` keep the
 ///          opt-in behaviour above.
-contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable, Pausable, ReentrancyGuard {
+/// @dev Ownership is two-step (`Ownable2Step`, Phase 8.4 follow-up
+///      F-OWN-1): `transferOwnership` only nominates a pending owner;
+///      the new owner must call `acceptOwnership`. A typo'd transfer
+///      can no longer brick admin control.
+contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, Pausable, ReentrancyGuard {
     // ------------------------------------------------------------------------
     // Constants
     // ------------------------------------------------------------------------
@@ -415,7 +424,12 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable, Pausab
     ///         settled cost.
     ISponsorshipReservation public reservation;
 
-    /// @notice Guardian: may pause/unpause (emergency), cannot change config.
+    /// @notice Guardian: may pause (emergency), cannot unpause or change config.
+    /// @dev Phase 8.4 follow-up (F-GUARD-1): `unpause()` is owner-only —
+    ///      a compromised guardian must not be able to undo an
+    ///      owner-placed pause. Mirrors the defender, where `unpauseAll`
+    ///      and breaker reset are admin-only ("a guardian cannot unpause
+    ///      its own trip").
     address public guardian;
 
     /// @notice Maximum validity window for `validationData.validUntil`
@@ -599,7 +613,7 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable, Pausab
     /// @param defender_ SelfDefendingController address (may be 0).
     /// @param streamController_ GasStreamController address (may be 0).
     /// @param owner_ Admin (policy ops, config, funding).
-    /// @param guardian_ Emergency pause/unpause role (may be 0).
+    /// @param guardian_ Emergency pause role (may be 0).
     /// @param validityWindow_ Seconds for `validationData.validUntil`
     ///        (60–3600). Starting point per design: 900 (15 min).
     constructor(
@@ -740,8 +754,12 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable, Pausab
         _pause();
     }
 
-    /// @notice Resume after a pause.
-    function unpause() external onlyOwnerOrGuardian {
+    /// @notice Resume after a pause. OWNER-ONLY (Phase 8.4 follow-up,
+    ///         F-GUARD-1): a guardian can pause but cannot unpause — a
+    ///         compromised guardian must not undo an owner-placed pause.
+    ///         The owner can re-pause and revoke the guardian via
+    ///         `setGuardian` (owner-only).
+    function unpause() external onlyOwner {
         _unpause();
     }
 
@@ -1107,7 +1125,14 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable, Pausab
             parsed.policyId, userOp.sender, userOpHash, streamId, parsed.pmPostOpGasLimit
         );
         validationData =
-            _packValidationData(policy, authExpiry, tokenExpiry, _streamEndTime(streamId), parsed);
+            _packValidationData(
+                policy,
+                authExpiry,
+                tokenExpiry,
+                _streamEndTime(streamId),
+                policy.requiresReservation ? _reservationExpiry(userOpHash) : 0,
+                parsed
+            );
     }
 
     /// @notice Parse a UserOp's gas fields and paymasterData (pure).
@@ -1373,22 +1398,29 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable, Pausab
     /// @dev Phase 8.3 (R1–R4): `validUntil` is the CALLER-supplied anchor
     ///      from the 116-byte `paymasterData`, clamped down to every
     ///      stored expiry — policy expiry, authorization expiry, token
-    ///      expiry (R2), stream end-time (R4). The EntryPoint enforces
-    ///      the clamped value (AA32) at inclusion; inclusion-time
-    ///      re-validation re-checks the underlying state fresh. On the
-    ///      legacy 84-byte path the anchor is `block.timestamp +
-    ///      validityWindow` (TIMESTAMP executes — the documented
-    ///      migration deviation). No `block.timestamp` executes on the
-    ///      new-format path: every clamp compares stored/caller values
-    ///      only. A clamped expiry already in the past yields a
-    ///      `validUntil` in the past — the EntryPoint rejects such an
-    ///      op (AA32) at inclusion/simulation; the paymaster does not
-    ///      need `now` to enforce it.
+    ///      expiry (R2), stream end-time (R4), and (fix pass, F-EPOCH-1)
+    ///      the mandatory reservation's stored `expiresAt`. The
+    ///      EntryPoint enforces the clamped value (AA32) at inclusion;
+    ///      inclusion-time re-validation re-checks the underlying state
+    ///      fresh. On the legacy 84-byte path the anchor is
+    ///      `block.timestamp + validityWindow` (TIMESTAMP executes —
+    ///      the documented migration deviation). No `block.timestamp`
+    ///      executes on the new-format path: every clamp compares
+    ///      stored/caller values only. A clamped expiry already in the
+    ///      past yields a `validUntil` in the past — the EntryPoint
+    ///      rejects such an op (AA32) at inclusion/simulation; the
+    ///      paymaster does not need `now` to enforce it. That is what
+    ///      closes F-EPOCH-1: a wall-clock-expired reservation whose
+    ///      stored hour epoch has not advanced still reads valid in
+    ///      `hasValidReservation`, but the op's `validUntil` is clamped
+    ///      to its (past) `expiresAt`, so the EntryPoint rejects it
+    ///      anyway — with stored state only, no validation TIMESTAMP.
     function _packValidationData(
         SponsorshipPolicy memory policy,
         uint256 authExpiry,
         uint256 tokenExpiry,
         uint256 streamEnd,
+        uint256 reservationExpiry,
         ParsedUserOp memory parsed
     ) internal view returns (uint256 validationData) {
         uint256 validUntil;
@@ -1406,6 +1438,7 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable, Pausab
         if (authExpiry != 0 && authExpiry < validUntil) validUntil = authExpiry;
         if (tokenExpiry != 0 && tokenExpiry < validUntil) validUntil = tokenExpiry;
         if (streamEnd != 0 && streamEnd < validUntil) validUntil = streamEnd;
+        if (reservationExpiry != 0 && reservationExpiry < validUntil) validUntil = reservationExpiry;
         if (validUntil > type(uint48).max) validUntil = type(uint48).max;
         // Safe: the line above clamps validUntil to uint48.max, so the cast cannot truncate.
         // forge-lint: disable-next-line(unsafe-typecast)
@@ -1424,6 +1457,30 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable, Pausab
         if (streamId == bytes32(0)) return 0;
         if (address(streamController) == address(0) || address(streamController).code.length == 0) return 0;
         try streamController.streamEndTime(streamId) returns (uint256 e) {
+            return e;
+        } catch {
+            return 0;
+        }
+    }
+
+    /// @notice Absolute expiry (`expiresAt`) of the live reservation
+    ///         for `userOpHash`, for the `validUntil` clamp (fix pass,
+    ///         F-EPOCH-1). Returns 0 (no clamp) when no reservation
+    ///         layer is wired, the layer is codeless, no live
+    ///         reservation exists for the hash, or the layer does not
+    ///         implement the read (pre-fix / foreign reservation
+    ///         contract) — a missing read degrades to the pre-fix
+    ///         behaviour (no clamp) rather than bricking the op, the
+    ///         same pattern as `_streamEndTime`. The caller passes a
+    ///         non-zero value ONLY for mandatory-reservation policies:
+    ///         a non-mandatory op with an (expired) reservation must
+    ///         NOT be clamped to it, because it does not need a
+    ///         reservation to be admitted. The reservation contract
+    ///         itself returns 0 for terminal/unknown hashes, so a
+    ///         settled/released reservation never clamps an op.
+    function _reservationExpiry(bytes32 userOpHash) internal view returns (uint256 expiresAt) {
+        if (address(reservation) == address(0) || address(reservation).code.length == 0) return 0;
+        try reservation.reservationExpiry(userOpHash) returns (uint256 e) {
             return e;
         } catch {
             return 0;
@@ -1570,6 +1627,30 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable, Pausab
                     // see above.
                     // forge-lint: disable-next-line(reentrancy-events)
                     emit DefenderReportFailed(policyId, user, "recordAttempt");
+                }
+                // Phase 8.4 follow-up (F-DEF-1): the failure feed. A
+                // failed validation can never be recorded on-chain
+                // (decision 6), but an INCLUDED op whose target call
+                // reverted IS observable here — record it so the
+                // defender's `getFailureRate` reflects real
+                // included-but-reverted ops instead of reading 0
+                // forever. Only `opReverted` records: `opSucceeded`
+                // is not a failure, and `postOpReverted` is the
+                // EntryPoint's retry of an already-attempted postOp
+                // (its execution outcome is whatever the first attempt
+                // saw — recording again would double-count a success
+                // whose first postOp attempt reverted, and a reverted
+                // postOp never reaches this block). Best-effort like
+                // the other defender calls: a failed record is an
+                // event, never a settlement revert. Gas: one cold
+                // bucket write + event, failure path only — the
+                // worst-case `opReverted` postOp is measured in
+                // GasProfilesPhase84 (still under the 600k floor).
+                if (mode == PostOpMode.opReverted) {
+                    try defender.recordFailure(policyId) {} catch {
+                        // forge-lint: disable-next-line(reentrancy-events)
+                        emit DefenderReportFailed(policyId, user, "recordFailure");
+                    }
                 }
             }
         }
@@ -1834,6 +1915,13 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable, Pausab
     ///      layer, or an invalid reservation all revert — never pass.
     ///      A policy with `requiresReservation == false` returns
     ///      immediately (explicitly authorized non-reservation policy).
+    ///      F-EPOCH-1 (fix pass): the stored-epoch judgement can still
+    ///      read true for a wall-clock-expired reservation while the
+    ///      epoch lags. That staleness is closed at ADMISSION, not in
+    ///      this view: `_packValidationData` clamps `validUntil` to
+    ///      the reservation's stored `expiresAt`, so the EntryPoint
+    ///      rejects the op (AA32) even when this check passes on a
+    ///      stale epoch. No `block.timestamp` is read on this path.
     function _requireReservationIfMandatory(
         SponsorshipPolicy memory policy,
         address user,

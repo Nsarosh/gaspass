@@ -10,12 +10,14 @@
  * decodes; `packUserOperation` is tested against the same encoder, so
  * the direct-`handleOps` path cannot drift from the bundler path.
  */
-import { describe, expect, it } from 'vitest';
-import { concat, createPublicClient, createWalletClient, custom, encodeAbiParameters, encodeErrorResult, pad, size, toHex, type Address, type Hex } from 'viem';
+import { afterEach, describe, expect, it } from 'vitest';
+import { concat, createPublicClient, createWalletClient, custom, encodeAbiParameters, encodeErrorResult, encodeFunctionData, encodeFunctionResult, pad, size, toHex, type Address, type Hex } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
-import { getUserOperationHash } from 'viem/account-abstraction';
+import { entryPoint07Abi, getUserOperationHash } from 'viem/account-abstraction';
 import {
+  assertWithinPolicyCaps,
   buildSignedUserOp,
+  buildUnsignedUserOp,
   computeValidUntil,
   computeWorstCaseCost,
   decodePaymasterData,
@@ -31,8 +33,8 @@ import {
   resolveConfig,
   type ResolvedGasPassConfig,
 } from '../src/config.js';
-import { ConfigurationError, GasPassErrorCode, PaymasterGasFloorError } from '../src/errors.js';
-import { gasPassPaymasterErrorsAbi } from '../src/abis.generated.js';
+import { BundlerError, ConfigurationError, GasBoundExceededError, GasPassErrorCode, MaxSpendPerTxExceededError, PaymasterGasFloorError } from '../src/errors.js';
+import { gasPassPaymasterErrorsAbi, gasPassRegistryAbi } from '../src/abis.generated.js';
 import type { BundlerClient, BundlerUserOperation, EstimatedGas } from '../src/bundler.js';
 
 const PAYMASTER = '0x1111111111111111111111111111111111111111' as const;
@@ -149,10 +151,72 @@ const TEST_CHAIN = {
   rpcUrls: { default: { http: ['http://127.0.0.1:8545'] } },
 } as const;
 
+// --- Mock registry policy (Phase 8.4 follow-up, F-SDK-EST-1) ---
+// The pre-sign cap check in buildUnsignedUserOp reads the stored
+// policy via getPolicy, so the mock chain must answer it. Caps are
+// generous by default (every pre-existing test fits under them) and
+// mutable per test via withMockPolicyCaps(); the failure flag makes
+// the read throw, proving the fail-closed path.
+const mockPolicyCaps = {
+  maxGasPerTx: 10_000_000n,
+  maxSpendPerTx: 10n * 10n ** 18n, // 10 ether
+};
+let mockPolicyReadFails = false;
+
+const GET_NONCE_SELECTOR = encodeFunctionData({
+  abi: entryPoint07Abi,
+  functionName: 'getNonce',
+  args: [SENDER, 0n],
+}).slice(0, 10);
+const GET_POLICY_SELECTOR = encodeFunctionData({
+  abi: gasPassRegistryAbi,
+  functionName: 'getPolicy',
+  args: [POLICY_ID],
+}).slice(0, 10);
+
+function mockPolicyResult(): Record<string, unknown> {
+  return {
+    policyId: POLICY_ID,
+    sponsor: SENDER,
+    paymaster: PAYMASTER,
+    entitlementTokenId: 0n,
+    maxGasPerTx: mockPolicyCaps.maxGasPerTx,
+    maxCallGasLimit: 1_500_000n,
+    maxVerificationGasLimit: 400_000n,
+    maxPreVerificationGas: 100_000n,
+    maxSpendPerTx: mockPolicyCaps.maxSpendPerTx,
+    perUserCap: 10n * 10n ** 18n,
+    sponsorBudget: 100n * 10n ** 18n,
+    txCountCap: 0n,
+    dailyTxLimit: 0n,
+    dailySpendLimit: 0n,
+    windowSeconds: 0n,
+    maxTxPerWindow: 0n,
+    allowedTargets: [],
+    allowedSelectors: [],
+    expiry: 0n,
+    status: 1, // ACTIVE
+    requiresReservation: false,
+  };
+}
+
+async function withMockPolicyCaps(
+  caps: Partial<typeof mockPolicyCaps>,
+  fn: () => Promise<void>,
+): Promise<void> {
+  const prev = { ...mockPolicyCaps };
+  Object.assign(mockPolicyCaps, caps);
+  try {
+    await fn();
+  } finally {
+    Object.assign(mockPolicyCaps, prev);
+  }
+}
+
 const mockPublicClient = createPublicClient({
   chain: TEST_CHAIN as never,
   transport: custom({
-    request: async ({ method }: { method: string }) => {
+    request: async ({ method, params }: { method: string; params?: readonly unknown[] }) => {
       switch (method) {
         case 'eth_chainId':
           return '0x7a69';
@@ -182,8 +246,24 @@ const mockPublicClient = createPublicClient({
             transactionsRoot: `0x${'00'.repeat(32)}`,
             uncles: [],
           };
-        case 'eth_call':
-          return `0x${'00'.repeat(32)}`; // getNonce -> 0
+        case 'eth_call': {
+          // getNonce (EntryPoint) -> 0; getPolicy (registry) -> the
+          // mock policy above; anything else is an unmocked call.
+          const call = (params as [{ data?: Hex }])[0];
+          const data = call?.data ?? '0x';
+          if (data.slice(0, 10).toLowerCase() === GET_POLICY_SELECTOR.toLowerCase()) {
+            if (mockPolicyReadFails) throw new Error('mock registry: getPolicy failed');
+            return encodeFunctionResult({
+              abi: gasPassRegistryAbi,
+              functionName: 'getPolicy',
+              result: mockPolicyResult(),
+            });
+          }
+          if (data.slice(0, 10).toLowerCase() === GET_NONCE_SELECTOR.toLowerCase()) {
+            return `0x${'00'.repeat(32)}`; // getNonce -> 0
+          }
+          throw new Error(`mock public client: unmocked eth_call ${data.slice(0, 10)}`);
+        }
         case 'eth_feeHistory':
           return {
             baseFeePerGas: ['0x3b9aca00', '0x3b9aca00', '0x3b9aca00', '0x3b9aca00', '0x3b9aca00'],
@@ -581,5 +661,149 @@ describe('pre-reservation hashes the FINAL UserOp (Phase 8.3, R1 step b)', () =>
       }),
     );
     expect(validatedHashes).toEqual([result.userOpHash]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Pre-sign policy-cap check (Phase 8.4 follow-up, F-SDK-EST-1).
+// Before this fix the SDK copied the bundler's gas estimates verbatim,
+// signed, reserved, and only learned the op was over-cap when the
+// paymaster rejected it at validation (check 7/8) — after a reservation
+// had already committed quota on-chain. buildUnsignedUserOp now reads
+// the stored policy and rejects over-cap ops BEFORE the hash is
+// computed, so before signing and before any pre-reservation.
+// ---------------------------------------------------------------------------
+
+describe('pre-sign policy-cap check (F-SDK-EST-1)', () => {
+  afterEach(() => {
+    mockPolicyCaps.maxGasPerTx = 10_000_000n;
+    mockPolicyCaps.maxSpendPerTx = 10n * 10n ** 18n;
+    mockPolicyReadFails = false;
+  });
+
+  /** Wallet client that counts personal_sign calls (proves "before signing"). */
+  function countingWalletClient(): { client: ReturnType<typeof createWalletClient>; signs: () => number } {
+    let signs = 0;
+    const client = createWalletClient({
+      account: testAccount,
+      chain: TEST_CHAIN as never,
+      transport: custom({
+        request: async ({ method, params }: { method: string; params?: readonly unknown[] }) => {
+          if (method === 'personal_sign') {
+            signs++;
+            const [message] = params as [Hex, Address];
+            return testAccount.signMessage({ message: { raw: message } });
+          }
+          throw new Error('mock wallet client: no RPC');
+        },
+      }),
+    });
+    return { client, signs: () => signs };
+  }
+
+  it('bundler estimate over maxGasPerTx throws GasBoundExceededError before signing', async () => {
+    const { client, signs } = countingWalletClient();
+    await withMockPolicyCaps({ maxGasPerTx: 500_000n }, async () => {
+      // FULL_ESTIMATE total gas = 200k + 500k + 100k = 800k > 500k.
+      const bundler = mockBundler(FULL_ESTIMATE(350_000n, 550_000n));
+      let caught: unknown;
+      try {
+        await buildSignedUserOp(makeCfg(), mockPublicClient, client, TEST_CALL, bundler);
+      } catch (err) {
+        caught = err;
+      }
+      expect(caught).toBeInstanceOf(GasBoundExceededError);
+      expect((caught as GasBoundExceededError).code).toBe(GasPassErrorCode.GAS_BOUND_EXCEEDED);
+      expect((caught as GasBoundExceededError).details).toEqual({
+        totalGasLimit: 800_000n,
+        maxGasPerTx: 500_000n,
+      });
+      expect(signs()).toBe(0);
+    });
+  });
+
+  it('worst-case cost over maxSpendPerTx throws MaxSpendPerTxExceededError before signing', async () => {
+    const { client, signs } = countingWalletClient();
+    await withMockPolicyCaps({ maxSpendPerTx: 1_000_000_000_000_000n }, async () => {
+      // Worst case = 1,750,000 gas x 2 gwei = 3.5e15 wei > 1e15 wei.
+      const bundler = mockBundler(FULL_ESTIMATE(350_000n, 550_000n));
+      let caught: unknown;
+      try {
+        await buildSignedUserOp(makeCfg(), mockPublicClient, client, TEST_CALL, bundler);
+      } catch (err) {
+        caught = err;
+      }
+      expect(caught).toBeInstanceOf(MaxSpendPerTxExceededError);
+      expect((caught as MaxSpendPerTxExceededError).code).toBe(GasPassErrorCode.MAX_SPEND_PER_TX_EXCEEDED);
+      expect(signs()).toBe(0);
+    });
+  });
+
+  it('caps exactly at the bound pass (boundary is inclusive)', async () => {
+    // First build with generous caps to measure the exact worst-case cost.
+    const bundler = mockBundler(FULL_ESTIMATE(350_000n, 550_000n));
+    const { userOp } = await buildSignedUserOp(makeCfg(), mockPublicClient, mockWalletClient, TEST_CALL, bundler);
+    const worst = computeWorstCaseCost({
+      callGasLimit: BigInt(userOp.callGasLimit),
+      verificationGasLimit: BigInt(userOp.verificationGasLimit),
+      preVerificationGas: BigInt(userOp.preVerificationGas),
+      paymasterVerificationGasLimit: BigInt(userOp.paymasterVerificationGasLimit),
+      paymasterPostOpGasLimit: BigInt(userOp.paymasterPostOpGasLimit),
+      maxFeePerGas: BigInt(userOp.maxFeePerGas),
+    });
+    // Total gas 800k; worst-case cost as measured above.
+    await withMockPolicyCaps({ maxGasPerTx: 800_000n, maxSpendPerTx: worst }, async () => {
+      const again = await buildSignedUserOp(makeCfg(), mockPublicClient, mockWalletClient, TEST_CALL, bundler);
+      expect(again.userOp.callGasLimit).toBe(userOp.callGasLimit);
+    });
+  });
+
+  it('explicit over-cap gasLimits throw with no bundler involved', async () => {
+    const { client, signs } = countingWalletClient();
+    await withMockPolicyCaps({ maxGasPerTx: 1_000_000n }, async () => {
+      // Explicit limits, no bundler: 600k + 500k + 100k = 1.2M > 1M.
+      const cfg = makeCfg({
+        paymasterVerificationGasLimit: 300_000n,
+        paymasterPostOpGasLimit: 600_000n,
+        gasLimits: { callGasLimit: 600_000n, verificationGasLimit: 500_000n, preVerificationGas: 100_000n },
+      });
+      let caught: unknown;
+      try {
+        await buildSignedUserOp(cfg, mockPublicClient, client, TEST_CALL);
+      } catch (err) {
+        caught = err;
+      }
+      expect(caught).toBeInstanceOf(GasBoundExceededError);
+      expect(signs()).toBe(0);
+    });
+  });
+
+  it('policy-read failure fails closed (no signing on an unverified policy)', async () => {
+    mockPolicyReadFails = true;
+    try {
+      const bundler = mockBundler(FULL_ESTIMATE(350_000n, 550_000n));
+      await expect(
+        buildSignedUserOp(makeCfg(), mockPublicClient, mockWalletClient, TEST_CALL, bundler),
+      ).rejects.toThrow(BundlerError);
+    } finally {
+      mockPolicyReadFails = false;
+    }
+  });
+
+  it('assertWithinPolicyCaps rejects an over-cap unsigned op directly', async () => {
+    const { op } = await buildUnsignedUserOp(
+      makeCfg(),
+      mockPublicClient,
+      mockWalletClient,
+      TEST_CALL,
+      mockBundler(FULL_ESTIMATE(350_000n, 550_000n)),
+    );
+    // Direct unit check: same op, tighter cap — no build/sign involved.
+    await withMockPolicyCaps({ maxGasPerTx: 100_000n }, async () => {
+      await expect(assertWithinPolicyCaps(makeCfg(), mockPublicClient, op)).rejects.toThrow(
+        GasBoundExceededError,
+      );
+    });
+    await expect(assertWithinPolicyCaps(makeCfg(), mockPublicClient, op)).resolves.toBeUndefined();
   });
 });

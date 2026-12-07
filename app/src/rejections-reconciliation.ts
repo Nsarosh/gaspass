@@ -55,6 +55,8 @@ export const REJECTION_CONTRACT_ERRORS: Record<string, string[]> = {
   DAILY_SPEND_EXCEEDED: ['InsufficientDailySpend'],
   SPONSOR_BUDGET_EXHAUSTED: ['InsufficientBudget', 'GlobalCapExceeded'],
   RATE_LIMITED: ['RateLimited'],
+  RESERVATION_REQUIRED: ['ReservationRequired'],
+  RESERVATION_NOT_CONFIGURED: ['ReservationNotConfigured'],
   STREAM_CANCELLED: ['StreamDebitFailed'],
   STREAM_ERROR: [
     'StreamControllerNotConfigured',
@@ -106,14 +108,14 @@ export function withReconciliation(reason: RejectionReason): RejectionReason & {
 
 export const RECONCILIATION_NOTES: { title: string; detail: string }[] = [
   {
-    title: 'Count: 33 reasons + 1 fallback = 34 codes',
+    title: 'Count: 35 reasons + 1 fallback = 36 codes',
     detail:
-      'GasPassErrorCode in sdk/src/errors.ts defines 34 keys and the SDK README error table lists 34 rows. 33 are real rejection reasons; UNKNOWN_ERROR is the fallback for a failure the decoder could not map. The Security Center shows all 34 and labels the fallback as such.',
+      'GasPassErrorCode in sdk/src/errors.ts defines 47 keys. 35 are real rejection reasons listed in rejections.ts; UNKNOWN_ERROR is the fallback for a failure the decoder could not map. The Security Center shows all 36 and labels the fallback as such. The other 11 SDK codes are reservation-bookkeeping codes (see the header of rejections.ts); they revert on reserve() / release() / settle() calls, never during sponsorship validation, so they are not rejection reasons.',
   },
   {
-    title: 'Mapped: 40 contract error names → 34 codes',
+    title: 'Mapped: 42 contract error names → 36 codes',
     detail:
-      '84 `error` declarations exist across the six contracts in this file\'s scope (101 repo-wide, counting SponsorshipReservation + TrustRegistry — see the reservation/trust note below — and duplicate names in several contracts separately). The SDK ERROR_MAP maps 40 unique names into the codes above (42 entries: 40 contract errors + the EntryPoint FailedOp / FailedOpWithRevert wrappers).',
+      '84 `error` declarations exist across the six contracts in this file\'s scope (101 repo-wide, counting SponsorshipReservation + TrustRegistry — see the reservation/trust note below — and duplicate names in several contracts separately). The SDK ERROR_MAP maps 55 unique names (57 entries: 55 contract errors + the EntryPoint FailedOp / FailedOpWithRevert wrappers); the dashboard lists 42 of those names against its 36 codes. The 13 SDK-mapped names the dashboard does not list are 12 reservation-bookkeeping errors (they revert on reserve() / release() / settle() calls, never during sponsorship validation) plus ZeroAddress, which the SDK maps to VALIDATION_ERROR while the dashboard lists only ZeroUser there (pre-existing gap, not introduced by the reservation mapping). The two EntryPoint wrappers decode to an inner error rather than a standalone rejection reason.',
   },
   {
     title: 'Unmapped: GasPassNFT errors (4)',
@@ -150,9 +152,14 @@ export const RECONCILIATION_NOTES: { title: string; detail: string }[] = [
       'PmPostOpGasTooLow, PmVerificationGasTooLow — validation-path errors added by the Finding 1 postOp-accounting fix; decoded by the SDK since Phase 7.2 to dedicated codes PM_POST_OP_GAS_TOO_LOW / PM_VERIFICATION_GAS_TOO_LOW (PaymasterGasFloorError). Previously (Phase 7.1) they surfaced as UNKNOWN_ERROR.',
   },
   {
-    title: 'Unmapped: reservation + trust errors (18 declarations — outside the six-file scope)',
+    title: 'Unmapped: reservation + trust errors (16 declarations — outside the six-file scope)',
     detail:
-      'SponsorshipReservation (14): ZeroAddress, CallerNotReserver, CallerNotPaymaster, ReservationAlreadyExists, ReservationNotFound, InvalidReservationStatus, InvalidReservationAmount, ReservationExpiryInvalid, ReservationExceedsMaxSpend, InsufficientQuotaForReservation, ReservationStreamCancelled, ReservationStreamNotConfigured, ReservationStreamNotFound, ReservationNotConfigured. Paymaster (2): ReservationNotConfigured, ReservationReadFailed — reservation bookkeeping failures surface via SpendRecordFailed / ReservationSettleFailed events, never as a sponsorship rejection. TrustRegistry (2): ZeroTarget, NotTrustRecorder. None of these 18 is in the SDK decoder; they surface as UNKNOWN_ERROR with the revert name preserved. The reservation file\'s PolicyNotActive IS mapped (same selector as the paymaster\'s).',
+      'SponsorshipReservation (13): ZeroAddress, CallerNotReserver, CallerNotPaymaster, ReservationAlreadyExists, ReservationNotFound, InvalidReservationStatus, InvalidReservationAmount, ReservationExpiryInvalid, ReservationExceedsMaxSpend, InsufficientQuotaForReservation, ReservationStreamCancelled, ReservationStreamNotConfigured, ReservationStreamNotFound. Paymaster (1): ReservationReadFailed — reservation bookkeeping failures surface via SpendRecordFailed / ReservationSettleFailed events, never as a sponsorship rejection. TrustRegistry (2): ZeroTarget, NotTrustRecorder. None of these 16 is in the SDK decoder; they surface as UNKNOWN_ERROR with the revert name preserved. The reservation file\'s PolicyNotActive IS mapped (same selector as the paymaster\'s), and its ReservationNotConfigured IS mapped (same selector as the paymaster\'s — see the next note).',
+  },
+  {
+    title: 'Mapped (Phase 8.4, F-SDK-RES-1): mandatory-reservation rejections (2)',
+    detail:
+      'ReservationRequired (paymaster, check 10b — policy requires a mandatory pre-reservation but no valid reservation exists for the UserOp hash: missing, wrong policy/user, terminal status, expired, or under-reserved) and ReservationNotConfigured (paymaster, check 10b — no reservation contract configured under a mandatory policy) ARE mapped: the SDK decoder maps both (errors.ts) and the dashboard lists both as RESERVATION_REQUIRED / RESERVATION_NOT_CONFIGURED (rejections.ts, Policy violations, validation step 10), so a mandatory-reservation rejection no longer renders as a generic UNKNOWN_ERROR in the Transaction Explorer detail. Note the names are shared across contracts: the reservation file\'s own ReservationNotConfigured() has the same selector (0x0ca06d60) as the paymaster\'s, so one decoder entry covers both. ReservationReadFailed (paymaster, check 10b — configured layer unreadable) remains unmapped: no SDK code exists for it, so it still surfaces as UNKNOWN_ERROR with the revert name preserved.',
   },
   {
     title: 'AA33 has no dedicated code',

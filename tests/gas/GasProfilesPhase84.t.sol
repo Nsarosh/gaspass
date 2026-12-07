@@ -36,7 +36,10 @@ import {PackedUserOperation, PostOpMode} from "../../contracts/IEntryPointV07.so
 ///         EntryPoint AA32 rejects at inclusion — see note in test),
 ///         (7) postOp success, (8) postOp revert + retry (cancelled
 ///         stream, gas-to-revert in both modes), (9) worst-case valid
-///         path (entitlement + stream split + reservation + 2-call batch).
+///         path (entitlement + stream split + reservation + 2-call batch),
+///         (10) worst-case postOp with mode opReverted — the F-DEF-1
+///         failure feed adds one cold bucket write + event on this path
+///         only (Phase 8.4 follow-up).
 contract GasProfilesPhase84Test is GasPassHarness {
     bytes32 internal policyId;
     uint256 internal constant COST = 0.00032 ether;
@@ -231,5 +234,35 @@ contract GasProfilesPhase84Test is GasPassHarness {
         uint256 pGas = _measurePostOp(ctx, 0.05 ether, PostOpMode.opSucceeded);
         emit log_named_uint("P84 postOp worst-case valid path", pGas);
         assertLt(pGas, paymaster.POST_OP_GAS_FLOOR(), "worst-case postOp must fit the 600k floor");
+    }
+
+    // (10) worst-case postOp with mode opReverted — same setup as (9),
+    //      but the target call reverted, so postOp ALSO records the
+    //      failure in the defender (F-DEF-1: one cold bucket write +
+    //      event, failure path only). The failure path must still fit
+    //      the 600k floor; it is the most expensive postOp shape once
+    //      the feed exists.
+    function test_p84_postOp_worstCase_opReverted() public {
+        bytes32 id = _makeEntitlementPolicy();
+        bytes32 sid = _makeStream(id);
+        vm.warp(block.timestamp + 10); // accrue 0.01 ether only -> split
+        stream.checkpointStream(sid); // Phase 8.4: materialise accrual so the split is exercised
+        bytes32 h = keccak256("p84-worst-reverted");
+        reservation.reserve(h, id, user, WORST, sid, block.timestamp + 600);
+        address[] memory dests = new address[](2);
+        dests[0] = address(target);
+        dests[1] = address(target);
+        bytes[] memory funcs = new bytes[](2);
+        funcs[0] = abi.encodeWithSelector(MockTarget.foo.selector);
+        funcs[1] = abi.encodeWithSelector(MockTarget.bar.selector, uint256(1));
+        PackedUserOperation memory op = buildUserOp(user, id);
+        op.callData = executeBatchCalldata(dests, funcs);
+        (uint256 vGas, bytes memory ctx,) = _measureValidate(op, h);
+        emit log_named_uint("P84 validate worst-case valid path (opReverted)", vGas);
+        assertLt(vGas, paymaster.VALIDATION_GAS_FLOOR(), "worst-case validation must fit the 300k floor");
+        uint256 pGas = _measurePostOp(ctx, 0.05 ether, PostOpMode.opReverted);
+        emit log_named_uint("P84 postOp worst-case valid path (opReverted)", pGas);
+        assertLt(pGas, paymaster.POST_OP_GAS_FLOOR(), "worst-case reverted postOp must fit the 600k floor");
+        assertEq(defender.getFailureRate(id, 1), 1, "worst-case reverted op recorded in failure feed");
     }
 }

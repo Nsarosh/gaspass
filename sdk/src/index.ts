@@ -86,6 +86,7 @@ export {
   ValidationError,
 } from './errors.js';
 export {
+  assertWithinPolicyCaps,
   buildSignedUserOp,
   buildUnsignedUserOp,
   computeValidUntil,
@@ -106,6 +107,12 @@ export {
   resolveReservationAddress,
 } from './reservation.js';
 export type { Reservation, ReservationClientConfig, ReserveOptions, SweepResult } from './reservation.js';
+export {
+  ZERO_STREAM_ID,
+  checkpointLinkedStream,
+  readStreamControllerAddress,
+} from './stream.js';
+export type { CheckpointLinkedStreamConfig, LinkedStreamCheckpoint } from './stream.js';
 export type { ExecuteCall } from './validation.js';
 export { BundlerClient, decodeBundlerError } from './bundler.js';
 export type {

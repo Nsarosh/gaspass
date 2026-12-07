@@ -265,4 +265,94 @@ contract MandatoryReservationTest is GasPassHarness {
         reservation.release(HASH_A);
         assertFalse(reservation.hasValidReservation(mandatoryId, user, HASH_A, WORST));
     }
+
+    // ---- (14) F-EPOCH-1 — stored-epoch staleness vs. the validUntil clamp ----
+    //
+    // The audit's literal test ("expire a reservation, delay rollover,
+    // assert hasValidReservation returns false") CANNOT pass without
+    // reading block.timestamp on the validation path — a banned opcode
+    // (ERC-7562) and a structural, unflippable safe-mode regression
+    // for mandatory policies. The fix instead closes the ADMISSION
+    // consequence with stored state only: the paymaster clamps
+    // validationData.validUntil to the reservation's stored expiresAt,
+    // so the EntryPoint rejects the op (AA32) even while the
+    // epoch-based view still reads true. These tests prove that
+    // enforcement, and document the view-level residue honestly
+    // (hasValidReservation == true with a stale epoch is EXPECTED
+    // here — it is not the admission decision).
+
+    /// @notice F-EPOCH-1 headline: a wall-clock-expired reservation
+    ///         whose stored hour epoch has NOT advanced (no rollover)
+    ///         still reads valid in `hasValidReservation` — but the
+    ///         op it would admit carries a `validUntil` already in
+    ///         the past (clamped to the stored `expiresAt`), so the
+    ///         EntryPoint rejects it at simulation/inclusion (AA32).
+    ///         Admission is closed; the view-level staleness is not
+    ///         exploitable. Fails on pre-fix code (validUntil would
+    ///         be the far-future caller anchor, and the op would be
+    ///         includable on the stale epoch alone).
+    function test_epoch_stale_expiredReservation_rejectedByValidUntil() public {
+        uint256 expiresAt = block.timestamp + 600;
+        _reserve(HASH_A, mandatoryId, user, WORST, expiresAt);
+        // Warp 1s past expiry — same hour bucket, and NO rolloverHour:
+        // the stored epoch is stale by construction.
+        vm.warp(expiresAt + 1);
+        assertTrue(
+            reservation.hasValidReservation(mandatoryId, user, HASH_A, WORST),
+            "stale epoch: view still reads true (documented R6 residue)"
+        );
+        // Validation itself does NOT revert on the stale epoch — the
+        // enforcement is the clamped validUntil, not a revert here.
+        (, uint256 validationData) =
+            validateAsEntryPointWithHash(buildUserOp(user, mandatoryId), WORST, HASH_A);
+        uint256 validUntil = validationData >> 160;
+        assertEq(validUntil, expiresAt, "validUntil clamped to the stored reservation expiry");
+        assertLt(validUntil, block.timestamp, "clamped validUntil is already past: EntryPoint must AA32");
+    }
+
+    /// @notice F-EPOCH-1 positive control: a LIVE reservation under
+    ///         a stale epoch still validates, with validUntil clamped
+    ///         to its (future) expiresAt. The clamp tightens the
+    ///         window to the reservation's life; it does not break
+    ///         live reservations.
+    function test_epoch_stale_liveReservation_stillValidates() public {
+        uint256 expiresAt = block.timestamp + 600;
+        _reserve(HASH_A, mandatoryId, user, WORST, expiresAt);
+        vm.warp(block.timestamp + 300); // still live, epoch stale
+        assertTrue(reservation.hasValidReservation(mandatoryId, user, HASH_A, WORST));
+        (, uint256 validationData) =
+            validateAsEntryPointWithHash(buildUserOp(user, mandatoryId), WORST, HASH_A);
+        uint256 validUntil = validationData >> 160;
+        assertEq(validUntil, expiresAt, "validUntil clamped to the reservation expiry");
+        assertGt(validUntil, block.timestamp, "live reservation: validUntil still in the future");
+    }
+
+    /// @notice F-EPOCH-1 scope guard: a NON-mandatory policy is NOT
+    ///         clamped to an expired reservation — the op does not
+    ///         need a reservation to be admitted, so its validUntil
+    ///         stays the caller anchor. No regression for the default
+    ///         (opt-in reservation) flow.
+    function test_epoch_stale_expiredReservation_nonMandatory_stillValidates() public {
+        // NOTE: plainId authorizes user2 (setUp), not user.
+        uint256 expiresAt = block.timestamp + 600;
+        _reserve(HASH_A, plainId, user2, WORST, expiresAt);
+        vm.warp(expiresAt + 1); // expired, epoch stale (no rollover)
+        (, uint256 validationData) =
+            validateAsEntryPointWithHash(buildUserOp(user2, plainId), WORST, HASH_A);
+        uint256 validUntil = validationData >> 160;
+        assertEq(validUntil, block.timestamp + 900, "non-mandatory: validUntil stays the caller anchor");
+        assertGt(validUntil, block.timestamp, "non-mandatory op still valid");
+    }
+
+    /// @notice `reservationExpiry` view: live reservation -> its
+    ///         expiresAt; unknown hash -> 0; terminal (released)
+    ///         reservation -> 0 (never clamps an op).
+    function test_reservationExpiry_view() public {
+        assertEq(reservation.reservationExpiry(HASH_A), 0, "unknown hash -> 0");
+        uint256 expiresAt = block.timestamp + 600;
+        _reserveA(WORST);
+        assertEq(reservation.reservationExpiry(HASH_A), expiresAt, "live reservation -> expiresAt");
+        reservation.release(HASH_A);
+        assertEq(reservation.reservationExpiry(HASH_A), 0, "released reservation -> 0");
+    }
 }

@@ -7,6 +7,25 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 import {IGasPassRegistry} from "./GasPassRegistry.sol";
 import {SponsorshipPolicy} from "./SponsorshipPolicy.sol";
 
+/// @notice Minimal view of the policy's paymaster stream wiring
+///         (Phase 8.4 follow-up, F-8.4-1): the defender reads the SAME
+///         stream link and controller the paymaster's own quota check
+///         uses, so the two views can never diverge. Resolved through
+///         the policy's paymaster — never a second copy of the wiring.
+/// @dev `streamOf` is the paymaster's public link mapping
+///      (`policyId`, `user`) => `streamId`; `streamController` is its
+///      public controller pointer.
+interface IPaymasterStreamLink {
+    function streamOf(bytes32 policyId, address user) external view returns (bytes32 streamId);
+    function streamController() external view returns (address controller);
+}
+
+/// @notice Minimal view of the stream controller's checkpointed quota
+///         (Phase 8.4 follow-up, F-8.4-1).
+interface IStreamAccruedQuota {
+    function accruedQuota(bytes32 streamId) external view returns (uint256 available);
+}
+
 /// @title ISelfDefendingController
 /// @notice Interface of the GasPass defensive layer (ARCHITECTURE.md §3.5).
 /// @dev The controller holds no funds and no policy logic. It enforces
@@ -66,11 +85,16 @@ interface ISelfDefendingController {
 ///           decision 6). The attempt ledger counts executed ops;
 ///           validation-failure floods are visible only off-chain
 ///           (bundler logs) — a monitoring gap, recorded, not hidden.
-///        3. `recordFailure(policyId)` — NOT called by the paymaster
-///           in the current flow (same reason as 2); `getFailureRate`
-///           reads 0 in production unless an admin records failures
-///           manually. Do not wire an auto-trip to it until a
-///           failure feed exists.
+///        3. `recordFailure(policyId)` — called by the paymaster in
+///           `postOp` for every INCLUDED UserOp whose target call
+///           REVERTED (`PostOpMode.opReverted`; Phase 8.4 follow-up,
+///           F-DEF-1). That is the on-chain failure feed:
+///           `getFailureRate` now reflects real included-but-reverted
+///           ops instead of reading 0 forever. It still cannot cover
+///           FAILED VALIDATIONS (same reason as 2 — a failed validation
+///           rolls back all state changes), so do not read
+///           `getFailureRate` as a validation-failure signal; validation
+///           floods remain visible only off-chain (bundler logs).
 ///        4. `recordSpend(policyId, sender, actualGasCost)` in `postOp`
 ///           for every executed UserOp (success or revert — Invariant
 ///           VIII). WITHOUT this call the spend-rate metric, the
@@ -314,14 +338,16 @@ contract SelfDefendingController is ISelfDefendingController, AccessControl, Pau
 
     /// @notice Record a validation FAILURE for a policy (EXTRA — not in
     ///         the doc's interface; needed to make `getFailureRate` real).
-    /// @dev Same caller gate as `recordAttempt`. NOTE (Phase 8.4):
-    ///      NOTHING in the current paymaster flow calls this — a failed
-    ///      validation cannot be recorded on-chain (see `recordAttempt`
-    ///      above and GasPassPaymaster header decision 6), and `postOp`
-    ///      runs only for included ops. `getFailureRate` therefore
-    ///      reads 0 in production unless an admin records failures
-    ///      manually (ops/testing); do not wire any auto-trip or
-    ///      monitor alert to it until a failure feed exists.
+    /// @dev Same caller gate as `recordAttempt`. Phase 8.4 follow-up
+    ///      (F-DEF-1): the paymaster calls this from `postOp` for every
+    ///      INCLUDED op whose target call reverted
+    ///      (`PostOpMode.opReverted`) — the on-chain failure feed for
+    ///      included-but-reverted ops. A failed VALIDATION still cannot
+    ///      be recorded on-chain (see `recordAttempt` above and
+    ///      GasPassPaymaster header decision 6), so `getFailureRate`
+    ///      is a reverted-execution rate, not a validation-failure
+    ///      rate; do not wire an auto-trip to it as the latter. An
+    ///      admin may still record failures manually (ops/testing).
     function recordFailure(bytes32 policyId) external nonReentrant {
         _requirePolicyPaymasterOrAdmin(policyId);
         uint256 bucket = block.timestamp / RATE_BUCKET;
@@ -339,6 +365,24 @@ contract SelfDefendingController is ISelfDefendingController, AccessControl, Pau
     ///      This does not hold its own quota ledger; the registry is the
     ///      source of truth. Its value is catching a paymaster that
     ///      skipped the registry check or read stale data.
+    ///      Phase 8.4 follow-up (F-8.4-1): the check ALSO counts the
+    ///      checkpointed quota of the stream linked to (policy, user) —
+    ///      the SAME combined view (`base + stream`, saturating) the
+    ///      paymaster's own `_availableQuota` uses. Before this fix the
+    ///      defender re-checked ONLY the base remaining quota, so a
+    ///      stream-load-bearing op (base < worst-case, stream covering
+    ///      the gap) failed validation with `DefenderQuotaCheckFailed`
+    ///      even though the paymaster's own quota check passed. The
+    ///      stream is resolved through the policy's paymaster
+    ///      (`streamOf` + `streamController`), never a second copy of
+    ///      the wiring, so the two views agree by construction — and
+    ///      because the paymaster's own check is strictly at least as
+    ///      tight (it also deducts committed reservations, which the
+    ///      defender cannot see), this re-check can only deny an op
+    ///      the paymaster would also deny, never admit one it rejects.
+    ///      TIMESTAMP-free: `accruedQuota` reads stored checkpoint
+    ///      state only (Phase 8.4 checkpoint accrual), and the link /
+    ///      controller reads are plain storage.
     function checkQuota(bytes32 policyId, address user, uint256 worstCaseCost)
         external
         view
@@ -346,8 +390,47 @@ contract SelfDefendingController is ISelfDefendingController, AccessControl, Pau
     {
         if (isHalted()) return false;
         if (address(registry) == address(0)) return false;
-        if (registry.getPolicyPaymaster(policyId) == address(0)) return false;
-        return registry.getRemainingQuota(policyId, user) >= worstCaseCost;
+        address paymaster = registry.getPolicyPaymaster(policyId);
+        if (paymaster == address(0)) return false;
+        uint256 base = registry.getRemainingQuota(policyId, user);
+        if (base == type(uint256).max) return true;
+        uint256 streamAvailable = _streamAvailableFor(paymaster, policyId, user);
+        uint256 total = base + streamAvailable;
+        if (total < base) return true; // saturating add: overflow means effectively unlimited
+        return total >= worstCaseCost;
+    }
+
+    /// @notice Checkpointed stream quota linked to (policy, user), or 0.
+    /// @dev Fail-closed on the stream component only: any unreadable
+    ///      link, controller, or quota read contributes 0; the base
+    ///      quota still applies, so a broken stream read can only deny,
+    ///      never admit. A cancelled stream contributes 0
+    ///      (`accruedQuota` reads 0 for it), matching the paymaster.
+    function _streamAvailableFor(address paymaster, bytes32 policyId, address user)
+        private
+        view
+        returns (uint256)
+    {
+        if (paymaster.code.length == 0) return 0;
+        bytes32 streamId;
+        try IPaymasterStreamLink(paymaster).streamOf(policyId, user) returns (bytes32 sid) {
+            streamId = sid;
+        } catch {
+            return 0;
+        }
+        if (streamId == bytes32(0)) return 0;
+        address controller;
+        try IPaymasterStreamLink(paymaster).streamController() returns (address c) {
+            controller = c;
+        } catch {
+            return 0;
+        }
+        if (controller == address(0) || controller.code.length == 0) return 0;
+        try IStreamAccruedQuota(controller).accruedQuota(streamId) returns (uint256 available) {
+            return available;
+        } catch {
+            return 0;
+        }
     }
 
     // ============ Replay protection ============
