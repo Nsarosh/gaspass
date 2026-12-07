@@ -1,0 +1,71 @@
+# Pharos GasPass — Foundry configuration
+# See README.md / docs/SETUP.md for the layout decision.
+# NEVER put a private key, seed phrase, or any secret in this file.
+# Secrets live only in a local .env (git-ignored); see .env.example.
+
+[profile.default]
+# The brief's directories are the source of truth:
+#   contracts/  — all Solidity sources (Foundry `src`)
+#   tests/      — all tests, split into unit/ integration/ invariants/ attacks/
+#   scripts/    — deployment & ops scripts (Foundry `script`)
+src = "contracts"
+test = "tests"
+script = "scripts"
+out = "out"
+libs = ["lib"]
+
+# Solidity 0.8.24: recent stable release; satisfies OpenZeppelin v5
+# (^0.8.20) and predates no features the project needs. It is NOT
+# chosen for any Pharos-specific opcode — Pharos's EVM hardfork is
+# UNVERIFIED (Phase 1 report), so no Cancun-only features
+# (e.g. transient storage) may be used until verified live.
+solc = "0.8.24"
+
+# Conservative EVM target: Paris. Pharos's supported hardfork is
+# unverified, so target the oldest version that still supports
+# everything the project needs; revisit only after a live check
+# (e.g. deploying a contract that uses PUSH0 / transient storage).
+#
+# DEVIATION (Phase 3, Sergeant 2, 2026-12-07): bumped to Cancun.
+# OpenZeppelin v5.7.0's ERC1155 imports `utils/Arrays.sol`, whose
+# `slice`/`splice` helpers use the Cancun-only MCOPY opcode — solc
+# 0.8.24 REFUSES to compile that file under evm_version "paris"
+# ("Function mcopy not found"), so the OZ ERC-1155 the project
+# requires cannot build at all under Paris. The project's own code
+# uses NO Cancun-only features (no transient storage, no MCOPY).
+# Residual risk, flagged for Phase 2: solc targeting Cancun emits
+# PUSH0 (0x5f, Shanghai+) opcodes, so deployment on Atlantic now
+# DEPENDS on the live check that PUSH0 executes there (the check the
+# Paris comment already named). The optimizer drops OZ's unused
+# Arrays slice functions, so MCOPY itself should be absent from the
+# deployed GasPassNFT bytecode — verify with `cast disassemble`
+# before any deployment. If the live check fails, the fallback is
+# to replace OZ ERC-1155 (not the Paris setting alone — Paris
+# cannot compile this OZ version at all).
+evm_version = "cancun"
+
+optimizer = true
+optimizer_runs = 200
+
+# Filesystem access for tests: the safety-gate tests read the canonical
+# EntryPoint v0.7.0 runtime bytecode fixture (tests/fixtures/) via vm.readFile.
+# Read-only, scoped to that directory — no write access is granted.
+#
+# Filesystem access for deployment scripts (Phase 8.1): DeployGasPass writes
+# the deployment record and VerifyDeployment reads it, both scoped to
+# ./deployments only. DeployGasPass writes ONLY on a real --broadcast run
+# (gated on vm.isContext(ScriptBroadcast) in scripts/GasPassDeployBase.s.sol);
+# a dry run never writes. No other directory is writable from scripts.
+fs_permissions = [
+  { access = "read", path = "./tests/fixtures" },
+  { access = "read-write", path = "./deployments" },
+]
+
+[rpc_endpoints]
+# Pharos Atlantic Testnet — verified in Phase 1 (docs/PHAROS_COMPATIBILITY.md).
+# Chain ID 688689. NOTE: one Pharos docs page cites 688688 instead;
+# verify with a live eth_chainId call before any deployment.
+pharos_atlantic = "https://atlantic.dplabs-internal.com"
+
+# See more config options:
+# https://github.com/foundry-rs/foundry/blob/master/crates/config/README.md#all-options

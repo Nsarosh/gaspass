@@ -1,0 +1,696 @@
+/**
+ * errors.ts — typed errors for every GasPass sponsorship rejection reason.
+ *
+ * Every error the GasPass contracts can revert with (see
+ * contracts/GasPassPaymaster.sol, contracts/GasPassRegistry.sol,
+ * contracts/GasStreamController.sol) and every ERC-4337 EntryPoint
+ * `AAxx` failure maps to a typed subclass of {@link GasPassError}.
+ * Each carries:
+ * - `code` — a stable, machine-readable string (see {@link GasPassErrorCode});
+ * - `message` — a human-readable explanation, including the decoded
+ *   revert arguments where they help (e.g. the gas bound that was exceeded).
+ *
+ * Revert decoding ({@link decodeSponsorshipError}) reads the custom-error
+ * fragments from `abis.generated.ts` — generated from the Foundry build
+ * output, never hand-written — plus the canonical EntryPoint v0.7 error
+ * fragments from viem's `entryPoint07Abi`.
+ */
+import { BaseError, decodeErrorResult, type Abi, type Hex } from 'viem';
+import { entryPoint07Abi } from 'viem/account-abstraction';
+import {
+  gasPassPaymasterErrorsAbi,
+  gasPassRegistryErrorsAbi,
+} from './abis.generated.js';
+
+/** Stable, machine-readable code for every failure the SDK can report. */
+export const GasPassErrorCode = {
+  // Client-side (thrown before anything is sent on-chain).
+  VALIDATION_ERROR: 'VALIDATION_ERROR',
+  CONFIGURATION_ERROR: 'CONFIGURATION_ERROR',
+  // Registry / activation failures.
+  POLICY_INACTIVE: 'POLICY_INACTIVE',
+  POLICY_NOT_FOUND: 'POLICY_NOT_FOUND',
+  POLICY_EXPIRED: 'POLICY_EXPIRED',
+  NOT_SPONSOR_OR_ADMIN: 'NOT_SPONSOR_OR_ADMIN',
+  AUTHORIZATION_EXPIRY_IN_PAST: 'AUTHORIZATION_EXPIRY_IN_PAST',
+  // Paymaster validation failures (ARCHITECTURE.md §2.2, checks 1–11).
+  PAYMASTER_PAUSED: 'PAYMASTER_PAUSED',
+  CIRCUIT_BREAKER_TRIPPED: 'CIRCUIT_BREAKER_TRIPPED',
+  USER_NOT_AUTHORIZED: 'USER_NOT_AUTHORIZED',
+  ENTITLEMENT_INVALID: 'ENTITLEMENT_INVALID',
+  TARGET_NOT_ALLOWED: 'TARGET_NOT_ALLOWED',
+  SELECTOR_NOT_ALLOWED: 'SELECTOR_NOT_ALLOWED',
+  INVALID_EXECUTION_SHAPE: 'INVALID_EXECUTION_SHAPE',
+  INVALID_PAYMASTER_DATA: 'INVALID_PAYMASTER_DATA',
+  GAS_BOUND_EXCEEDED: 'GAS_BOUND_EXCEEDED',
+  /** Declared paymaster verification gas is below the enforced floor (Finding 1). */
+  PM_VERIFICATION_GAS_TOO_LOW: 'PM_VERIFICATION_GAS_TOO_LOW',
+  /** Declared postOp gas is below the enforced floor (Finding 1). */
+  PM_POST_OP_GAS_TOO_LOW: 'PM_POST_OP_GAS_TOO_LOW',
+  MAX_SPEND_PER_TX_EXCEEDED: 'MAX_SPEND_PER_TX_EXCEEDED',
+  QUOTA_EXCEEDED: 'QUOTA_EXCEEDED',
+  DAILY_SPEND_EXCEEDED: 'DAILY_SPEND_EXCEEDED',
+  SPONSOR_BUDGET_EXHAUSTED: 'SPONSOR_BUDGET_EXHAUSTED',
+  RATE_LIMITED: 'RATE_LIMITED',
+  // Stream failures (incl. R-1: a stream cancelled between validation
+  // and inclusion makes `postOp` revert instead of falling back to base).
+  STREAM_CANCELLED: 'STREAM_CANCELLED',
+  STREAM_ERROR: 'STREAM_ERROR',
+  // EntryPoint / account failures (ERC-4337 `AAxx` reasons).
+  PAYMASTER_DEPOSIT_TOO_LOW: 'PAYMASTER_DEPOSIT_TOO_LOW',
+  PAYMASTER_VALIDATION_EXPIRED: 'PAYMASTER_VALIDATION_EXPIRED',
+  SIGNATURE_ERROR: 'SIGNATURE_ERROR',
+  REPLAY_DETECTED: 'REPLAY_DETECTED',
+  ACCOUNT_FUNDING: 'ACCOUNT_FUNDING',
+  // Bundler / submission failures.
+  BUNDLER_ERROR: 'BUNDLER_ERROR',
+  USEROP_RECEIPT_TIMEOUT: 'USEROP_RECEIPT_TIMEOUT',
+  USEROP_REVERTED: 'USEROP_REVERTED',
+  // Fallback.
+  UNKNOWN_ERROR: 'UNKNOWN_ERROR',
+} as const;
+
+export type GasPassErrorCode =
+  (typeof GasPassErrorCode)[keyof typeof GasPassErrorCode];
+
+/**
+ * Base class for all GasPass SDK errors. `details` carries the decoded
+ * revert arguments (if any) so callers can react programmatically
+ * without parsing the message.
+ */
+export class GasPassError extends Error {
+  readonly code: GasPassErrorCode;
+  /** Decoded revert arguments, when the failure came from a contract revert. */
+  readonly details: unknown;
+  /** The contract error name that produced this error, if decoded. */
+  readonly revertName: string | undefined;
+
+  constructor(
+    code: GasPassErrorCode,
+    message: string,
+    options?: { details?: unknown; revertName?: string; cause?: unknown },
+  ) {
+    super(message, options?.cause !== undefined ? { cause: options.cause } : undefined);
+    this.name = this.constructor.name;
+    this.code = code;
+    this.details = options?.details;
+    this.revertName = options?.revertName;
+  }
+}
+
+/** Input failed client-side validation — nothing was sent on-chain. */
+export class ValidationError extends GasPassError {
+  constructor(message: string, options?: { details?: unknown }) {
+    super(GasPassErrorCode.VALIDATION_ERROR, message, options);
+  }
+}
+
+/** The SDK was misconfigured (bad addresses, missing bundler URL, ...). */
+export class ConfigurationError extends GasPassError {
+  constructor(message: string, options?: { details?: unknown; cause?: unknown }) {
+    super(GasPassErrorCode.CONFIGURATION_ERROR, message, options);
+  }
+}
+
+/** The policy is not active: paused, revoked, or expired (check 3). */
+export class PolicyInactiveError extends GasPassError {
+  constructor(
+    message: string,
+    code: GasPassErrorCode = GasPassErrorCode.POLICY_INACTIVE,
+    options?: { details?: unknown; revertName?: string },
+  ) {
+    super(code, message, options);
+  }
+}
+
+/** The caller of `activate()` is not the policy sponsor or an admin. */
+export class NotAuthorizedCallerError extends GasPassError {
+  constructor(message: string, options?: { details?: unknown; revertName?: string }) {
+    super(GasPassErrorCode.NOT_SPONSOR_OR_ADMIN, message, options);
+  }
+}
+
+/** The user is not authorized under the policy (check 4). */
+export class UserNotAuthorizedError extends GasPassError {
+  constructor(message: string, options?: { details?: unknown; revertName?: string }) {
+    super(GasPassErrorCode.USER_NOT_AUTHORIZED, message, options);
+  }
+}
+
+/** The entitlement is invalid: missing, expired, or transferred away (check 5). */
+export class EntitlementInvalidError extends GasPassError {
+  constructor(message: string, options?: { details?: unknown; revertName?: string }) {
+    super(GasPassErrorCode.ENTITLEMENT_INVALID, message, options);
+  }
+}
+
+/** The call target is not allowlisted, or is a protected contract (check 6). */
+export class TargetNotAllowedError extends GasPassError {
+  constructor(message: string, options?: { details?: unknown; revertName?: string }) {
+    super(GasPassErrorCode.TARGET_NOT_ALLOWED, message, options);
+  }
+}
+
+/** The function selector is not allowlisted for the target (check 6). */
+export class SelectorNotAllowedError extends GasPassError {
+  constructor(message: string, options?: { details?: unknown; revertName?: string }) {
+    super(GasPassErrorCode.SELECTOR_NOT_ALLOWED, message, options);
+  }
+}
+
+/** The account's callData is not SimpleAccount-style execute/executeBatch. */
+export class InvalidExecutionError extends GasPassError {
+  constructor(message: string, options?: { details?: unknown; revertName?: string }) {
+    super(GasPassErrorCode.INVALID_EXECUTION_SHAPE, message, options);
+  }
+}
+
+/** `paymasterAndData` is malformed or names a different paymaster/policy. */
+export class InvalidPaymasterDataError extends GasPassError {
+  constructor(message: string, options?: { details?: unknown; revertName?: string }) {
+    super(GasPassErrorCode.INVALID_PAYMASTER_DATA, message, options);
+  }
+}
+
+/**
+ * The UserOp's declared gas limits exceed the policy bound (check 7).
+ * On Pharos the sponsor is charged by gas_limit, so this bound is a
+ * spending cap, not an estimate — see ARCHITECTURE.md §2.3.
+ */
+export class GasBoundExceededError extends GasPassError {
+  constructor(message: string, options?: { details?: unknown; revertName?: string }) {
+    super(GasPassErrorCode.GAS_BOUND_EXCEEDED, message, options);
+  }
+}
+
+/**
+ * The UserOp declares less paymaster gas than the Finding 1 floors
+ * (`VALIDATION_GAS_FLOOR` 300k / `POST_OP_GAS_FLOOR` 500k,
+ * GasPassPaymaster.sol:439,444): validation could not complete inside
+ * the declared limit, so the op is rejected at validation instead of
+ * failing at settlement. The `code` distinguishes which floor was
+ * missed (`PM_VERIFICATION_GAS_TOO_LOW` / `PM_POST_OP_GAS_TOO_LOW`).
+ */
+export class PaymasterGasFloorError extends GasPassError {
+  constructor(
+    message: string,
+    code: GasPassErrorCode,
+    options?: { details?: unknown; revertName?: string },
+  ) {
+    super(code, message, options);
+  }
+}
+
+/** Worst-case cost exceeds the policy's per-transaction spend cap. */
+export class MaxSpendPerTxExceededError extends GasPassError {
+  constructor(message: string, options?: { details?: unknown; revertName?: string }) {
+    super(GasPassErrorCode.MAX_SPEND_PER_TX_EXCEEDED, message, options);
+  }
+}
+
+/** The user has insufficient (stream + base) quota for the worst-case cost (check 8). */
+export class QuotaExceededError extends GasPassError {
+  constructor(
+    message: string,
+    code: GasPassErrorCode = GasPassErrorCode.QUOTA_EXCEEDED,
+    options?: { details?: unknown; revertName?: string },
+  ) {
+    super(code, message, options);
+  }
+}
+
+/** The sponsor's global budget cannot cover the worst-case cost (check 9). */
+export class SponsorBudgetExhaustedError extends GasPassError {
+  constructor(message: string, options?: { details?: unknown; revertName?: string }) {
+    super(GasPassErrorCode.SPONSOR_BUDGET_EXHAUSTED, message, options);
+  }
+}
+
+/** Per-user / per-policy rate limits or tx-count caps hit (check 10). */
+export class RateLimitedError extends GasPassError {
+  constructor(message: string, options?: { details?: unknown; revertName?: string }) {
+    super(GasPassErrorCode.RATE_LIMITED, message, options);
+  }
+}
+
+/** The paymaster is paused (check 1). */
+export class PaymasterPausedError extends GasPassError {
+  constructor(message: string, options?: { details?: unknown; revertName?: string }) {
+    super(GasPassErrorCode.PAYMASTER_PAUSED, message, options);
+  }
+}
+
+/** The SelfDefendingController is paused or its circuit breaker tripped (check 1). */
+export class CircuitBreakerTrippedError extends GasPassError {
+  constructor(message: string, options?: { details?: unknown; revertName?: string }) {
+    super(GasPassErrorCode.CIRCUIT_BREAKER_TRIPPED, message, options);
+  }
+}
+
+/**
+ * The stream pinned at validation was cancelled before inclusion (R-1):
+ * `postOp` reverts instead of silently falling back to the base ledger.
+ * Also covers a stream debit that failed at settlement.
+ */
+export class StreamCancelledError extends GasPassError {
+  constructor(message: string, options?: { details?: unknown; revertName?: string }) {
+    super(GasPassErrorCode.STREAM_CANCELLED, message, options);
+  }
+}
+
+/** The stream wiring is broken (not configured, invalid, not found, ...). */
+export class StreamError extends GasPassError {
+  constructor(message: string, options?: { details?: unknown; revertName?: string }) {
+    super(GasPassErrorCode.STREAM_ERROR, message, options);
+  }
+}
+
+/** EntryPoint: the paymaster's deposit is too low to cover the UserOp (AA31). */
+export class PaymasterDepositTooLowError extends GasPassError {
+  constructor(message: string, options?: { details?: unknown; revertName?: string }) {
+    super(GasPassErrorCode.PAYMASTER_DEPOSIT_TOO_LOW, message, options);
+  }
+}
+
+/** EntryPoint: the paymaster validation window has passed (AA32). */
+export class PaymasterValidationExpiredError extends GasPassError {
+  constructor(message: string, options?: { details?: unknown; revertName?: string }) {
+    super(GasPassErrorCode.PAYMASTER_VALIDATION_EXPIRED, message, options);
+  }
+}
+
+/** EntryPoint: the account's signature failed validation (AA34). */
+export class SignatureError extends GasPassError {
+  constructor(message: string, options?: { details?: unknown; revertName?: string }) {
+    super(GasPassErrorCode.SIGNATURE_ERROR, message, options);
+  }
+}
+
+/**
+ * The UserOp nonce was already used (AA25) — this exact UserOp cannot
+ * execute twice (check 11, Invariant VI).
+ */
+export class ReplayDetectedError extends GasPassError {
+  constructor(message: string, options?: { details?: unknown; revertName?: string }) {
+    super(GasPassErrorCode.REPLAY_DETECTED, message, options);
+  }
+}
+
+/** EntryPoint: the account did not pay its prefund (AA21). */
+export class AccountFundingError extends GasPassError {
+  constructor(message: string, options?: { details?: unknown; revertName?: string }) {
+    super(GasPassErrorCode.ACCOUNT_FUNDING, message, options);
+  }
+}
+
+/** The bundler rejected the request or could not be reached. */
+export class BundlerError extends GasPassError {
+  constructor(message: string, options?: { details?: unknown; cause?: unknown }) {
+    super(GasPassErrorCode.BUNDLER_ERROR, message, options);
+  }
+}
+
+/** No UserOp receipt arrived within the configured timeout. */
+export class UserOpTimeoutError extends GasPassError {
+  constructor(message: string, options?: { details?: unknown }) {
+    super(GasPassErrorCode.USEROP_RECEIPT_TIMEOUT, message, options);
+  }
+}
+
+/** The UserOp was included on-chain but its execution reverted. */
+export class UserOpRevertedError extends GasPassError {
+  constructor(message: string, options?: { details?: unknown }) {
+    super(GasPassErrorCode.USEROP_REVERTED, message, options);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Revert decoding
+// ---------------------------------------------------------------------------
+
+/** All error fragments the SDK can decode: project contracts + EntryPoint v0.7. */
+const sponsorshipErrorAbi = [
+  ...gasPassPaymasterErrorsAbi,
+  ...gasPassRegistryErrorsAbi,
+  ...entryPoint07Abi.filter((e) => e.type === 'error'),
+] as unknown as Abi;
+
+type ErrorFactory = (args: readonly unknown[], revertName: string) => GasPassError;
+
+const fmtWei = (v: unknown): string => (typeof v === 'bigint' ? v.toString() : String(v));
+
+/**
+ * `PolicyStatus` enum names (contracts/SponsorshipPolicy.sol:44-49),
+ * by uint8 value as viem decodes them. Unknown / non-numeric values
+ * fall back to the raw value so a malformed revert never throws here.
+ */
+const POLICY_STATUS_NAMES = ['DRAFT', 'ACTIVE', 'PAUSED', 'REVOKED'] as const;
+const policyStatusName = (v: unknown): string =>
+  typeof v === 'number' && Number.isInteger(v) && v >= 0 && v < POLICY_STATUS_NAMES.length
+    ? `${POLICY_STATUS_NAMES[v]} (${v})`
+    : String(v);
+
+/**
+ * Map from contract error name → typed SDK error. Every revert reason
+ * defined in the GasPass contracts that can surface during sponsorship
+ * is listed here; names are taken verbatim from the contracts (see the
+ * `error` declarations in contracts/GasPassPaymaster.sol,
+ * contracts/GasPassRegistry.sol, contracts/GasStreamController.sol).
+ * Unknown names fall through to a generic {@link GasPassError}.
+ */
+const ERROR_MAP: Record<string, ErrorFactory> = {
+  // --- Paymaster: liveness / global pause (check 1) ---
+  PaymasterPaused: (_a, n) =>
+    new PaymasterPausedError('The GasPass paymaster is paused; all sponsorship is halted.', { revertName: n }),
+  DefenderHalted: (_a, n) =>
+    new CircuitBreakerTrippedError(
+      'The SelfDefendingController is paused or its circuit breaker is tripped; all sponsorship is halted.',
+      { revertName: n },
+    ),
+  // --- Paymaster: policy / authorization / entitlement (checks 3–5) ---
+  PolicyNotActive: (a, n) =>
+    new PolicyInactiveError(`Policy ${String(a[0])} is not active (paused, revoked, or expired).`, GasPassErrorCode.POLICY_INACTIVE, {
+      details: { policyId: a[0] },
+      revertName: n,
+    }),
+  WrongPaymasterBound: (a, n) =>
+    new InvalidPaymasterDataError(
+      `Policy ${String(a[0])} is bound to a different paymaster (${String(a[2])}); this paymaster (${String(a[1])}) cannot sponsor it.`,
+      { details: { policyId: a[0], expected: a[1], actual: a[2] }, revertName: n },
+    ),
+  WrongPaymasterInData: (a, n) =>
+    new InvalidPaymasterDataError(
+      `paymasterAndData names paymaster ${String(a[1])}, but the validating paymaster is ${String(a[0])}.`,
+      { details: { expected: a[0], actual: a[1] }, revertName: n },
+    ),
+  InvalidPaymasterData: (_a, n) =>
+    new InvalidPaymasterDataError(
+      'paymasterAndData is malformed: expected 84 bytes (paymaster + pmVerificationGasLimit + pmPostOpGasLimit + abi.encode(policyId)).',
+      { revertName: n },
+    ),
+  UserNotAuthorized: (a, n) =>
+    new UserNotAuthorizedError(`User ${String(a[1])} is not authorized under policy ${String(a[0])} (or the authorization expired / was revoked).`, {
+      details: { policyId: a[0], user: a[1] },
+      revertName: n,
+    }),
+  EntitlementInvalid: (a, n) =>
+    new EntitlementInvalidError(
+      `User ${String(a[1])} does not currently hold a valid entitlement for policy ${String(a[0])} (missing, expired, or transferred away).`,
+      { details: { policyId: a[0], user: a[1] }, revertName: n },
+    ),
+  // --- Paymaster: allowlist / execution shape (check 6) ---
+  TargetNotAllowed: (a, n) =>
+    new TargetNotAllowedError(`Call target ${String(a[0])} is not allowlisted under the policy.`, {
+      details: { target: a[0] },
+      revertName: n,
+    }),
+  ProtectedTarget: (a, n) =>
+    new TargetNotAllowedError(
+      `Call target ${String(a[0])} is a protected contract (paymaster, registry, EntryPoint, or stream controller) and can never be allowlisted.`,
+      { details: { target: a[0] }, revertName: n },
+    ),
+  SelectorNotAllowed: (a, n) =>
+    new SelectorNotAllowedError(`Function selector ${String(a[0])} is not allowlisted under the policy.`, {
+      details: { selector: a[0] },
+      revertName: n,
+    }),
+  UnknownExecutionShape: (_a, n) =>
+    new InvalidExecutionError(
+      'The account callData is not a SimpleAccount-style execute / executeBatch call; the paymaster rejects it.',
+      { revertName: n },
+    ),
+  EmptyCallData: (_a, n) =>
+    new InvalidExecutionError(
+      'The inner call has empty calldata (no function selector); the paymaster rejects value-only sponsored calls.',
+      { revertName: n },
+    ),
+  BatchLengthMismatch: (_a, n) =>
+    new InvalidExecutionError('executeBatch destinations and calldata arrays have different lengths.', { revertName: n }),
+  // --- Paymaster: gas bounds (check 7) — Pharos charges by gas_limit ---
+  GasBoundExceeded: (a, n) =>
+    new GasBoundExceededError(
+      `Total declared gas limit ${fmtWei(a[0])} exceeds the policy's maxGasPerTx ${fmtWei(a[1])}. On Pharos the sponsor is charged by gas_limit, so the bound is enforced on declared limits.`,
+      { details: { totalGasLimit: a[0], maxGasPerTx: a[1] }, revertName: n },
+    ),
+  CallGasLimitExceeded: (a, n) =>
+    new GasBoundExceededError(`callGasLimit ${fmtWei(a[0])} exceeds the policy's per-component cap ${fmtWei(a[1])}.`, {
+      details: { callGasLimit: a[0], cap: a[1] },
+      revertName: n,
+    }),
+  VerificationGasLimitExceeded: (a, n) =>
+    new GasBoundExceededError(
+      `verificationGasLimit ${fmtWei(a[0])} exceeds the policy's per-component cap ${fmtWei(a[1])}.`,
+      { details: { verificationGasLimit: a[0], cap: a[1] }, revertName: n },
+    ),
+  PreVerificationGasExceeded: (a, n) =>
+    new GasBoundExceededError(
+      `preVerificationGas ${fmtWei(a[0])} exceeds the policy's per-component cap ${fmtWei(a[1])}.`,
+      { details: { preVerificationGas: a[0], cap: a[1] }, revertName: n },
+    ),
+  // --- Paymaster: Finding 1 gas floors (validation) ---
+  // The UserOp declares less paymaster gas than the measured floors
+  // (VALIDATION_GAS_FLOOR 300k / POST_OP_GAS_FLOOR 500k); rejected at
+  // validation so settlement cannot fail silently. Args per
+  // GasPassPaymaster.sol:439,444: (uint256 declared, uint256 floor).
+  PmVerificationGasTooLow: (a, n) =>
+    new PaymasterGasFloorError(
+      `Declared paymaster verification gas ${fmtWei(a[0])} is below the enforced floor ${fmtWei(a[1])} (Finding 1: validation could not complete inside the declared limit, so the op is rejected at validation instead of failing at settlement).`,
+      GasPassErrorCode.PM_VERIFICATION_GAS_TOO_LOW,
+      { details: { declared: a[0], floor: a[1] }, revertName: n },
+    ),
+  PmPostOpGasTooLow: (a, n) =>
+    new PaymasterGasFloorError(
+      `Declared postOp gas ${fmtWei(a[0])} is below the enforced floor ${fmtWei(a[1])} (Finding 1: postOp could not complete inside the declared limit, so settlement would fail and the spend would go unrecorded).`,
+      GasPassErrorCode.PM_POST_OP_GAS_TOO_LOW,
+      { details: { declared: a[0], floor: a[1] }, revertName: n },
+    ),
+  // --- Paymaster: spending (checks 8–9) ---
+  MaxSpendPerTxExceeded: (a, n) =>
+    new MaxSpendPerTxExceededError(
+      `Worst-case cost ${fmtWei(a[0])} wei exceeds the policy's maxSpendPerTx ${fmtWei(a[1])} wei.`,
+      { details: { worstCaseCost: a[0], maxSpendPerTx: a[1] }, revertName: n },
+    ),
+  InsufficientQuota: (a, n) =>
+    new QuotaExceededError(
+      `Worst-case cost ${fmtWei(a[0])} wei exceeds the user's remaining quota ${fmtWei(a[1])} wei under this policy.`,
+      GasPassErrorCode.QUOTA_EXCEEDED,
+      { details: { worstCaseCost: a[0], available: a[1] }, revertName: n },
+    ),
+  InsufficientDailySpend: (a, n) =>
+    new QuotaExceededError(
+      `Worst-case cost ${fmtWei(a[0])} wei exceeds the user's remaining daily spend ${fmtWei(a[1])} wei under this policy.`,
+      GasPassErrorCode.DAILY_SPEND_EXCEEDED,
+      { details: { worstCaseCost: a[0], available: a[1] }, revertName: n },
+    ),
+  DefenderQuotaCheckFailed: (a, n) =>
+    new QuotaExceededError(
+      `The SelfDefendingController's independent quota check failed for user ${String(a[1])} under policy ${String(a[0])}.`,
+      GasPassErrorCode.QUOTA_EXCEEDED,
+      { details: { policyId: a[0], user: a[1] }, revertName: n },
+    ),
+  InsufficientBudget: (a, n) =>
+    new SponsorBudgetExhaustedError(
+      `Worst-case cost ${fmtWei(a[0])} wei exceeds the sponsor's remaining budget ${fmtWei(a[1])} wei for this policy.`,
+      { details: { worstCaseCost: a[0], available: a[1] }, revertName: n },
+    ),
+  GlobalCapExceeded: (a, n) =>
+    new SponsorBudgetExhaustedError(
+      `Worst-case cost ${fmtWei(a[0])} wei exceeds the system's global spend cap.`,
+      { details: { worstCaseCost: a[0] }, revertName: n },
+    ),
+  // --- Paymaster: rate limits (check 10) ---
+  RateLimited: (a, n) =>
+    new RateLimitedError(`User ${String(a[1])} is rate-limited under policy ${String(a[0])} (tx-count / time-window cap).`, {
+      details: { policyId: a[0], user: a[1] },
+      revertName: n,
+    }),
+  // --- Paymaster: streams (R-1) ---
+  StreamDebitFailed: (a, n) =>
+    new StreamCancelledError(
+      `Stream ${String(a[0])} could not be debited ${fmtWei(a[1])} wei at settlement — it was cancelled between validation and inclusion (R-1), so postOp reverts instead of falling back to the base ledger.`,
+      { details: { streamId: a[0], amount: a[1] }, revertName: n },
+    ),
+  StreamControllerNotConfigured: (_a, n) =>
+    new StreamError('No stream controller is configured on the paymaster, but the policy expects stream quota.', { revertName: n }),
+  StreamControllerInvalid: (_a, n) =>
+    new StreamError('The configured stream controller has no code or is not a valid stream controller.', { revertName: n }),
+  StreamNotFound: (a, n) =>
+    new StreamError(`Stream ${String(a[0])} does not exist.`, { details: { streamId: a[0] }, revertName: n }),
+  StreamSpenderNotAuthorized: (a, n) =>
+    new StreamError(`The paymaster (${String(a[1])}) is not an authorized spender on stream ${String(a[0])}.`, {
+      details: { streamId: a[0], spender: a[1] },
+      revertName: n,
+    }),
+  // --- Paymaster: misc ---
+  DirectSponsorshipNotSupported: (_a, n) =>
+    new InvalidPaymasterDataError('Direct (non-ERC-4337) sponsorship is not supported; submit a UserOp through a bundler.', {
+      revertName: n,
+    }),
+  CallerNotEntryPoint: (_a, n) =>
+    new InvalidPaymasterDataError('validatePaymasterUserOp was called by someone other than the EntryPoint.', { revertName: n }),
+  // --- Registry (activate() path) ---
+  PolicyNotFound: (a, n) =>
+    new PolicyInactiveError(`Policy ${String(a[0])} does not exist in the registry.`, GasPassErrorCode.POLICY_NOT_FOUND, {
+      details: { policyId: a[0] },
+      revertName: n,
+    }),
+  PolicyExpired: (a, n) =>
+    new PolicyInactiveError(`Policy ${String(a[0])} has expired.`, GasPassErrorCode.POLICY_EXPIRED, {
+      details: { policyId: a[0] },
+      revertName: n,
+    }),
+  // Contract declaration (GasPassRegistry.sol:140):
+  // `error InvalidStatusTransition(bytes32 policyId, PolicyStatus from, string action)`
+  // — a[0] is the policy, a[1] the status it is IN, a[2] the attempted
+  // action. (Previously read a[2]/a[3]: "from" was the action string
+  // and "action" was always undefined.)
+  InvalidStatusTransition: (a, n) =>
+    new PolicyInactiveError(
+      `Policy ${String(a[0])} cannot move from ${policyStatusName(a[1])}: ${String(a[2])}.`,
+      GasPassErrorCode.POLICY_INACTIVE,
+      { details: { policyId: a[0], from: a[1], action: a[2] }, revertName: n },
+    ),
+  NotSponsorOrAdmin: (a, n) =>
+    new NotAuthorizedCallerError(
+      `Caller ${String(a[0])} is not the sponsor of policy ${String(a[1])} or an admin; only the sponsor/admin can authorize users.`,
+      { details: { caller: a[0], policyId: a[1] }, revertName: n },
+    ),
+  AuthorizationExpiryInPast: (_a, n) =>
+    new GasPassError(
+      GasPassErrorCode.AUTHORIZATION_EXPIRY_IN_PAST,
+      'The authorization expiry is in the past; use 0 for no expiry or a future timestamp.',
+      { revertName: n },
+    ),
+  ZeroUser: (_a, n) =>
+    new ValidationError('Cannot authorize the zero address.', { details: { revertName: n } }),
+  // --- EntryPoint v0.7 (FailedOp wraps paymaster validation failures) ---
+  FailedOp: (a, n) => {
+    const reason = String(a[1] ?? '');
+    const aa = matchAaReason(reason);
+    if (aa) return aa;
+    return new GasPassError(
+      GasPassErrorCode.UNKNOWN_ERROR,
+      `EntryPoint rejected the UserOp (op ${String(a[0])}): ${reason || 'no reason given'}.`,
+      { details: { opIndex: a[0], reason }, revertName: n },
+    );
+  },
+  FailedOpWithRevert: (a, n) => {
+    // args: (opIndex, reason, revertData) — the inner revert data is the
+    // paymaster/registry revert; decode it recursively.
+    const inner = a[2];
+    if (typeof inner === 'string' && inner.startsWith('0x') && inner.length >= 10) {
+      const decoded = tryDecodeRevertData(inner as Hex);
+      if (decoded) return decoded;
+    }
+    const aa = matchAaReason(String(a[1] ?? ''));
+    if (aa) return aa;
+    return new GasPassError(
+      GasPassErrorCode.UNKNOWN_ERROR,
+      `EntryPoint rejected the UserOp (op ${String(a[0])}): ${String(a[1] ?? 'no reason given')}.`,
+      { details: { opIndex: a[0], reason: a[1] }, revertName: n },
+    );
+  },
+};
+
+/** ERC-4337 `AAxx` reason strings → typed errors (EntryPoint v0.7.0). */
+const AA_REASONS: Record<string, (reason: string) => GasPassError> = {
+  AA21: (r) => new AccountFundingError(`The smart account did not pay its prefund (AA21): ${r}`),
+  AA25: (r) => new ReplayDetectedError(`Invalid account nonce — this UserOp was already executed or the nonce is stale (AA25): ${r}`),
+  AA31: (r) => new PaymasterDepositTooLowError(`The paymaster's EntryPoint deposit is too low to cover the UserOp (AA31): ${r}`),
+  AA32: (r) => new PaymasterValidationExpiredError(`The paymaster validation window expired or is not yet due (AA32): ${r}`),
+  AA33: (r) =>
+    new GasPassError(
+      GasPassErrorCode.UNKNOWN_ERROR,
+      `The paymaster reverted during validation (AA33): ${r}. The inner revert (if any) is reported by the bundler separately.`,
+    ),
+  AA34: (r) => new SignatureError(`The account signature failed validation (AA34): ${r}`),
+  AA36: (r) =>
+    new GasBoundExceededError(`The UserOp exceeded the verification gas limit (AA36): ${r}.`),
+};
+
+function matchAaReason(text: string): GasPassError | undefined {
+  const m = /AA(\d{2})/.exec(text);
+  if (!m) return undefined;
+  const factory = AA_REASONS[`AA${m[1]}`];
+  return factory ? factory(text) : undefined;
+}
+
+function tryDecodeRevertData(data: Hex): GasPassError | undefined {
+  try {
+    const decoded = decodeErrorResult({ abi: sponsorshipErrorAbi, data });
+    const factory = ERROR_MAP[decoded.errorName];
+    if (factory) return factory(decoded.args as readonly unknown[], decoded.errorName);
+    return new GasPassError(
+      GasPassErrorCode.UNKNOWN_ERROR,
+      `Contract reverted with unmapped error ${decoded.errorName}.`,
+      { details: { args: decoded.args }, revertName: decoded.errorName },
+    );
+  } catch {
+    return undefined;
+  }
+}
+
+/** Collect every plausible revert-data hex string out of an unknown error value. */
+function* extractHexData(err: unknown, depth = 0): Generator<Hex> {
+  if (depth > 6 || err === null || err === undefined) return;
+  if (typeof err === 'string') {
+    const m = err.match(/0x[0-9a-fA-F]{8,}/g);
+    if (m) for (const h of m) yield h as Hex;
+    return;
+  }
+  if (typeof err !== 'object') return;
+  const obj = err as Record<string, unknown>;
+  if (typeof obj.data === 'string' && obj.data.startsWith('0x')) yield obj.data as Hex;
+  if (obj.cause !== undefined) yield* extractHexData(obj.cause, depth + 1);
+  if (typeof obj.details === 'string') yield* extractHexData(obj.details, depth + 1);
+  if (typeof obj.message === 'string') yield* extractHexData(obj.message, depth + 1);
+  if (typeof obj.shortMessage === 'string') yield* extractHexData(obj.shortMessage, depth + 1);
+}
+
+/**
+ * Decode any failure — a viem error, a bundler JSON-RPC error, raw revert
+ * data, or a plain message — into the most specific typed {@link GasPassError}.
+ * Never throws; unknown failures become a {@link BundlerError} /
+ * {@link GasPassError} with code `UNKNOWN_ERROR` and the original error as cause.
+ */
+export function decodeSponsorshipError(err: unknown): GasPassError {
+  if (err instanceof GasPassError) return err;
+
+  // viem already decoded the revert (e.g. writeContract with the registry ABI).
+  if (err instanceof BaseError) {
+    const cause = (err as { cause?: unknown }).cause as Record<string, unknown> | undefined;
+    const errorName = (err as unknown as { errorName?: unknown }).errorName;
+    const args = (err as unknown as { args?: unknown }).args;
+    if (typeof errorName === 'string' && Array.isArray(args)) {
+      const factory = ERROR_MAP[errorName];
+      if (factory) return factory(args as readonly unknown[], errorName);
+    }
+    if (cause && typeof cause === 'object') {
+      const cName = (cause as { errorName?: unknown }).errorName;
+      const cArgs = (cause as { args?: unknown }).args;
+      if (typeof cName === 'string' && Array.isArray(cArgs)) {
+        const factory = ERROR_MAP[cName];
+        if (factory) return factory(cArgs as readonly unknown[], cName);
+      }
+    }
+  }
+
+  const message =
+    err instanceof Error ? err.message : typeof err === 'string' ? err : JSON.stringify(err) ?? 'Unknown error';
+
+  // Raw revert data anywhere in the error (bundler `data`, viem cause chain, message).
+  for (const hex of extractHexData(err)) {
+    const decoded = tryDecodeRevertData(hex);
+    if (decoded) return decoded;
+  }
+
+  // ERC-4337 AAxx reason strings.
+  const aa = matchAaReason(message);
+  if (aa) return aa;
+
+  // Bundler JSON-RPC errors that carry no revert data.
+  if (err instanceof Error) {
+    return new BundlerError(`Bundler / submission failed: ${message}`, { cause: err });
+  }
+  return new GasPassError(GasPassErrorCode.UNKNOWN_ERROR, `Unknown failure: ${message}`, { cause: err });
+}

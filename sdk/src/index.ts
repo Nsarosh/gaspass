@@ -1,0 +1,109 @@
+/**
+ * @pharos-gaspass/sdk — GasPass gas sponsorship on Pharos Atlantic
+ * Testnet (chain ID 688689).
+ *
+ * Public surface:
+ * - Core client: `GasPass.init({ walletClient, policyId, accountAddress,
+ *   sponsorshipProvider })`, `gasPass.activate({ user?, expiry? })`,
+ *   `gasPass.execute({ to, data, value? })`.
+ * - Inspection surface (reads only, no wallet): `GasPassInspector` —
+ *   policy / quota / stream / entitlement / paymaster / defender reads
+ *   and advisory `evaluateSponsorship`; `waitForUserOperation` /
+ *   `getSpendSettlement` for UserOp inclusion + settlement.
+ * - Typed errors (`GasPassError` + subclasses, `GasPassErrorCode`) and
+ *   `decodeSponsorshipError` for mapping any failure to a typed error.
+ * - Config types + verified Atlantic defaults (`PHAROS_ATLANTIC_CHAIN_ID`,
+ *   `ENTRYPOINT_V07_ADDRESS`, `pharosAtlanticChain`).
+ *
+ * Naming note — `UserOperationReceipt`: this package exports exactly one
+ * symbol under that name, the bundler JSON-RPC receipt shape from
+ * `bundler.ts` (also available as the unambiguous alias
+ * `GasPassUserOperationReceipt`). viem exports a different type under the
+ * same name (from `viem/account-abstraction`); the SDK does NOT
+ * re-export viem's — import it from viem directly if you need it.
+ *
+ * There is no public bundler for Pharos Atlantic: `sponsorshipProvider`
+ * must carry the URL of a self-hosted bundler (Rundler/Alto) — see
+ * docs/BUNDLER.md. The SDK never claims otherwise.
+ */
+export { GasPass } from './client.js';
+export type { ActivateOptions, ActivateResult } from './client.js';
+export {
+  ENTRYPOINT_V07_ADDRESS,
+  PHAROS_ATLANTIC_CHAIN_ID,
+  PHAROS_ATLANTIC_EXPLORER_URL,
+  PHAROS_ATLANTIC_RPC_URL,
+  SENDER_CREATOR_V07_ADDRESS,
+  pharosAtlanticChain,
+  resolveConfig,
+} from './config.js';
+export type { GasPassInitConfig, ResolvedGasPassConfig, SponsorshipProviderConfig } from './config.js';
+export {
+  AccountFundingError,
+  BundlerError,
+  CircuitBreakerTrippedError,
+  ConfigurationError,
+  decodeSponsorshipError,
+  EntitlementInvalidError,
+  GasBoundExceededError,
+  GasPassError,
+  GasPassErrorCode,
+  InvalidExecutionError,
+  InvalidPaymasterDataError,
+  MaxSpendPerTxExceededError,
+  NotAuthorizedCallerError,
+  PaymasterDepositTooLowError,
+  PaymasterGasFloorError,
+  PaymasterPausedError,
+  PaymasterValidationExpiredError,
+  PolicyInactiveError,
+  QuotaExceededError,
+  RateLimitedError,
+  ReplayDetectedError,
+  SelectorNotAllowedError,
+  SignatureError,
+  SponsorBudgetExhaustedError,
+  StreamCancelledError,
+  StreamError,
+  TargetNotAllowedError,
+  UserNotAuthorizedError,
+  UserOpRevertedError,
+  UserOpTimeoutError,
+  ValidationError,
+} from './errors.js';
+export { buildSignedUserOp, encodePaymasterAndData, encodePaymasterData, packUserOperation } from './userOp.js';
+export type { ExecuteResult, SignedUserOperation, UnsignedUserOperation } from './userOp.js';
+export type { ExecuteCall } from './validation.js';
+export { BundlerClient, decodeBundlerError } from './bundler.js';
+export type {
+  BundlerUserOperation,
+  EstimatedGas,
+  GasPassUserOperationReceipt,
+  UserOperationReceipt,
+} from './bundler.js';
+export { GasPassInspector, inspectionConfigFromProvider, ZERO_ADDRESS, ZERO_BYTES32 } from './inspection.js';
+export type { ResolvedInspectionConfig } from './inspection.js';
+export { getSpendSettlement, USER_OPERATION_EVENT, USEROP_RECEIPT_TIMEOUT_CODE, waitForUserOperation } from './status.js';
+export type { SpendSettlement, WaitForUserOperationOptions } from './status.js';
+export { isUnlimitedValue, POLICY_STATUS_NAMES, UNLIMITED } from './types.js';
+export type {
+  Authorization,
+  DefenderStatus,
+  Entitlement,
+  EvaluateSponsorshipArgs,
+  GasPassConfig,
+  PaymasterInfo,
+  Policy,
+  PolicyInspection,
+  PolicyStatus,
+  PollingConfig,
+  PostOpModeName,
+  Quota,
+  SponsoredTransactionStatus,
+  SponsorshipChecklist,
+  SponsorshipEvaluation,
+  SponsorshipResult,
+  Stream,
+  StreamInspection,
+  UserOperationStatus,
+} from './types.js';

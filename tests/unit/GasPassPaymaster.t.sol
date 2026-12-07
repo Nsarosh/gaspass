@@ -1,0 +1,773 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
+import {GasPassHarness, MockTarget, MockRevertingRegistry} from "../helpers/GasPassHarness.sol";
+import {GasPassPaymaster} from "../../contracts/GasPassPaymaster.sol";
+import {SponsorshipPolicy, PolicyStatus} from "../../contracts/SponsorshipPolicy.sol";
+import {PackedUserOperation, PostOpMode} from "../../contracts/IEntryPointV07.sol";
+import {ISponsorshipAdapter} from "../../contracts/ISponsorshipAdapter.sol";
+
+/// @notice Unit + fuzz tests for GasPassPaymaster (ARCHITECTURE.md §2).
+/// @dev Exercises all 11 ordered validatePaymasterUserOp checks, the
+///      validity-window packing, postOp settlement (incl. reverted
+///      UserOps, Invariant VIII), the ISponsorshipAdapter surface, and
+///      the funding functions. EntryPoint calls are simulated by
+///      pranking the MockEntryPoint address — there is no local
+///      EntryPoint; full handleOps inclusion is a Phase 2 live test.
+contract GasPassPaymasterTest is GasPassHarness {
+    bytes32 internal policyId;
+
+    function setUp() public {
+        deploySystem();
+        policyId = createActivePolicy(user);
+    }
+
+    // --- Happy path ---
+
+    function test_validate_successReturnsContextAndWindow() public {
+        PackedUserOperation memory op = buildUserOp(user, policyId);
+        (bytes memory context, uint256 validationData) = validateAsEntryPoint(op, 0);
+        (bytes32 pId, address sender, bytes32 userOpHash) =
+            abi.decode(context, (bytes32, address, bytes32));
+        assertEq(pId, policyId);
+        assertEq(sender, user);
+        assertEq(userOpHash, keccak256("userOp"));
+        // validUntil = now + 900 (validityWindow), validAfter = 0.
+        assertEq(validUntilOf(validationData), block.timestamp + 900);
+        assertEq(validationData >> 208, 0); // validAfter
+        assertEq(uint160(validationData), 0); // aggregator = 0
+    }
+
+    function test_validate_writesNoState() public {
+        // Validation only CHECKS quota; it must not deduct anything.
+        PackedUserOperation memory op = buildUserOp(user, policyId);
+        validateAsEntryPoint(op, 0);
+        assertEq(registry.getUserSpent(policyId, user), 0);
+        assertEq(registry.getPolicySpent(policyId), 0);
+    }
+
+    function test_validate_validUntilClampedToPolicyExpiry() public {
+        SponsorshipPolicy memory p = defaultPolicy();
+        p.expiry = block.timestamp + 100; // sooner than now + 900
+        bytes32 id = createActivePolicyFrom(p, user);
+        (bytes memory context, uint256 validationData) =
+            validateAsEntryPoint(buildUserOp(user, id), 0);
+        assertEq(validUntilOf(validationData), block.timestamp + 100);
+        assertEq(abi.decode(context, (bytes32)), id);
+    }
+
+    function test_validate_validUntilClampedToAuthExpiry() public {
+        registry.authorizeUser(policyId, user, block.timestamp + 50);
+        (, uint256 validationData) = validateAsEntryPoint(buildUserOp(user, policyId), 0);
+        assertEq(validUntilOf(validationData), block.timestamp + 50);
+    }
+
+    function test_postOp_recordsSpendAndCounts() public {
+        // Finding 1 (Phase 7): the settled cost is the actual cost PLUS
+        // the postOp gas reserve (500k gas x 1 gwei = 0.0005 ether).
+        sponsoredUserOp(user, policyId, 0, 0.01 ether);
+        assertEq(registry.getUserSpent(policyId, user), 0.0105 ether);
+        assertEq(registry.getPolicySpent(policyId), 0.0105 ether);
+        assertEq(registry.getTotalSpent(), 0.0105 ether);
+        assertEq(registry.getUserTxCount(policyId, user), 1);
+        assertEq(registry.getDailySpent(policyId, user), 0.0105 ether);
+        assertEq(defender.getTotalSpent(), 0.0105 ether);
+    }
+
+    function test_postOp_revertedUserOpStillCharged() public {
+        // Invariant VIII: a reverted sponsored UserOp still costs the
+        // sponsor gas, and the spend is still recorded.
+        PackedUserOperation memory op = buildUserOp(user, policyId);
+        (bytes memory context,) = validateAsEntryPoint(op, 0);
+        postOpAsEntryPoint(PostOpMode.opReverted, context, 0.02 ether);
+        // Settled = 0.02 actual + 0.0005 postOp reserve (Finding 1).
+        assertEq(registry.getUserSpent(policyId, user), 0.0205 ether);
+        assertEq(registry.getUserTxCount(policyId, user), 1);
+    }
+
+    function test_postOp_idempotentPerUserOpHash() public {
+        // The EntryPoint may retry postOp with mode postOpReverted; the
+        // second call must not double-count.
+        PackedUserOperation memory op = buildUserOp(user, policyId);
+        (bytes memory context,) = validateAsEntryPoint(op, 0);
+        postOpAsEntryPoint(PostOpMode.opSucceeded, context, 0.01 ether);
+        postOpAsEntryPoint(PostOpMode.postOpReverted, context, 0.01 ether);
+        // Settled once: 0.01 actual + 0.0005 postOp reserve (Finding 1).
+        assertEq(registry.getUserSpent(policyId, user), 0.0105 ether);
+        assertEq(registry.getUserTxCount(policyId, user), 1);
+        assertTrue(paymaster.settled(keccak256("userOp")));
+    }
+
+    function test_postOp_onlyEntryPoint() public {
+        PackedUserOperation memory op = buildUserOp(user, policyId);
+        (bytes memory context,) = validateAsEntryPoint(op, 0);
+        vm.expectRevert(GasPassPaymaster.CallerNotEntryPoint.selector);
+        paymaster.postOp(PostOpMode.opSucceeded, context, 0.01 ether, 1 gwei);
+    }
+
+    function test_postOp_neverRevertsOnRevertingRegistry() public {
+        // postOp must never revert on the success path: registry calls
+        // are try/catch'd. Point a fresh paymaster at a registry contract
+        // whose recordSpend always reverts.
+        MockRevertingRegistry badRegistry = new MockRevertingRegistry();
+        GasPassPaymaster broken = new GasPassPaymaster(
+            address(entryPoint), address(badRegistry), address(0), address(0), address(this), address(0), 900
+        );
+        bytes memory context = abi.encode(policyId, user, keccak256("x"));
+        vm.prank(address(entryPoint));
+        // Must not revert even though recordSpend reverts.
+        broken.postOp(PostOpMode.opSucceeded, context, 0.01 ether, 1 gwei);
+    }
+
+    /// @notice The paymaster guards codeless dependencies explicitly
+    ///         (address.code.length checks, header 9): with a registry
+    ///         that is a non-contract address, postOp does NOT call it —
+    ///         it emits SpendRecordFailed and settles normally. (An
+    ///         earlier build without the guard reverted here; the guard
+    ///         is what the current code does. The registry's
+    ///         checkEntitlement uses the same guard pattern since the
+    ///         Phase 3.1 remediation — see the registry test
+    ///         `test_checkEntitlement_returnsFalseOnNonContractToken`.)
+    function test_postOp_codelessRegistryEmitsAndSettles() public {
+        GasPassPaymaster broken = new GasPassPaymaster(
+            address(entryPoint), address(0xB0B), address(0), address(0), address(this), address(0), 900
+        );
+        bytes memory context = abi.encode(policyId, user, keccak256("x"));
+        vm.prank(address(entryPoint));
+        // Must not revert even though the registry has no code.
+        broken.postOp(PostOpMode.opSucceeded, context, 0.01 ether, 1 gwei);
+        assertTrue(broken.settled(keccak256("x")));
+    }
+
+    // --- Check 1: liveness / pause ---
+
+    function test_validate_revertsWhenPaymasterPaused() public {
+        paymaster.pause();
+        vm.expectRevert(GasPassPaymaster.PaymasterPaused.selector);
+        validateAsEntryPoint(buildUserOp(user, policyId), 0);
+        paymaster.unpause();
+        validateAsEntryPoint(buildUserOp(user, policyId), 0); // works again
+    }
+
+    function test_validate_revertsWhenDefenderPausedOrTripped() public {
+        defender.pauseAll();
+        vm.expectRevert(GasPassPaymaster.DefenderHalted.selector);
+        validateAsEntryPoint(buildUserOp(user, policyId), 0);
+        defender.unpauseAll();
+
+        defender.tripCircuitBreaker("test");
+        vm.expectRevert(GasPassPaymaster.DefenderHalted.selector);
+        validateAsEntryPoint(buildUserOp(user, policyId), 0);
+    }
+
+    function test_pause_guardianMayPauseNotConfig() public {
+        vm.prank(guardian);
+        paymaster.pause();
+        assertTrue(paymaster.paused());
+        vm.prank(guardian);
+        paymaster.unpause();
+        assertFalse(paymaster.paused());
+
+        vm.prank(attacker);
+        vm.expectRevert();
+        paymaster.pause();
+    }
+
+    // --- Check 2: caller is EntryPoint ---
+
+    function test_validate_revertsWhenCallerNotEntryPoint() public {
+        PackedUserOperation memory op = buildUserOp(user, policyId);
+        vm.expectRevert(GasPassPaymaster.CallerNotEntryPoint.selector);
+        paymaster.validatePaymasterUserOp(op, keccak256("userOp"), 0);
+    }
+
+    // --- Parse errors (before check 1) ---
+
+    function test_validate_revertsOnBadPaymasterAndDataLength() public {
+        PackedUserOperation memory op = buildUserOp(user, policyId);
+        op.paymasterAndData = new bytes(10);
+        vm.expectRevert(GasPassPaymaster.InvalidPaymasterData.selector);
+        validateAsEntryPoint(op, 0);
+    }
+
+    function test_validate_revertsOnWrongPaymasterInData() public {
+        PackedUserOperation memory op = buildUserOp(user, policyId);
+        bytes memory bad = abi.encodePacked(address(0xBAD), uint128(50_000), uint128(50_000), policyId);
+        op.paymasterAndData = bad;
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                GasPassPaymaster.WrongPaymasterInData.selector, address(paymaster), address(0xBAD)
+            )
+        );
+        validateAsEntryPoint(op, 0);
+    }
+
+    // --- Checks 3-5: policy / authorization / entitlement ---
+
+    function test_validate_revertsWhenPolicyPaused() public {
+        registry.pausePolicy(policyId);
+        vm.expectRevert(abi.encodeWithSelector(GasPassPaymaster.PolicyNotActive.selector, policyId));
+        validateAsEntryPoint(buildUserOp(user, policyId), 0);
+    }
+
+    function test_validate_revertsWhenPolicyRevoked() public {
+        registry.revokePolicy(policyId);
+        vm.expectRevert(abi.encodeWithSelector(GasPassPaymaster.PolicyNotActive.selector, policyId));
+        validateAsEntryPoint(buildUserOp(user, policyId), 0);
+    }
+
+    function test_validate_revertsWhenPolicyExpired() public {
+        SponsorshipPolicy memory p = defaultPolicy();
+        p.expiry = block.timestamp + 100;
+        bytes32 id = createActivePolicyFrom(p, user);
+        vm.warp(block.timestamp + 101);
+        vm.expectRevert(abi.encodeWithSelector(GasPassPaymaster.PolicyNotActive.selector, id));
+        validateAsEntryPoint(buildUserOp(user, id), 0);
+    }
+
+    function test_validate_revertsWhenPolicyBoundToAnotherPaymaster() public {
+        SponsorshipPolicy memory p = defaultPolicy();
+        p.paymaster = address(0x9A7);
+        bytes32 id = createActivePolicyFrom(p, user);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                GasPassPaymaster.WrongPaymasterBound.selector, id, address(paymaster), address(0x9A7)
+            )
+        );
+        validateAsEntryPoint(buildUserOp(user, id), 0);
+    }
+
+    function test_validate_revertsWhenUserNotAuthorized() public {
+        vm.expectRevert(
+            abi.encodeWithSelector(GasPassPaymaster.UserNotAuthorized.selector, policyId, user2)
+        );
+        validateAsEntryPoint(buildUserOp(user2, policyId), 0);
+    }
+
+    function test_validate_revertsAfterAuthorizationRevoked() public {
+        registry.revokeAuthorization(policyId, user);
+        vm.expectRevert(
+            abi.encodeWithSelector(GasPassPaymaster.UserNotAuthorized.selector, policyId, user)
+        );
+        validateAsEntryPoint(buildUserOp(user, policyId), 0);
+    }
+
+    function test_validate_revertsWhenEntitlementMissing() public {
+        SponsorshipPolicy memory p = defaultPolicy();
+        p.entitlementTokenId = 1;
+        bytes32 id = createActivePolicyFrom(p, user);
+        vm.expectRevert(
+            abi.encodeWithSelector(GasPassPaymaster.EntitlementInvalid.selector, id, user)
+        );
+        validateAsEntryPoint(buildUserOp(user, id), 0);
+
+        nft.mintEntitlement(user, 1, 1);
+        validateAsEntryPoint(buildUserOp(user, id), 0); // now passes
+    }
+
+    // --- Check 6: allowlist ---
+
+    function test_validate_revertsOnDisallowedTarget() public {
+        PackedUserOperation memory op = buildUserOp(user, policyId);
+        bytes memory inner = abi.encodeWithSelector(MockTarget.foo.selector);
+        op.callData = executeCalldata(address(target2), inner); // target2 not allowlisted
+        vm.expectRevert(
+            abi.encodeWithSelector(GasPassPaymaster.TargetNotAllowed.selector, address(target2))
+        );
+        validateAsEntryPoint(op, 0);
+    }
+
+    function test_validate_revertsOnDisallowedSelector() public {
+        PackedUserOperation memory op = buildUserOp(user, policyId);
+        bytes memory inner = abi.encodeWithSelector(MockTarget.payMe.selector);
+        op.callData = executeCalldata(address(target), inner); // payMe not allowlisted
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                GasPassPaymaster.SelectorNotAllowed.selector, MockTarget.payMe.selector
+            )
+        );
+        validateAsEntryPoint(op, 0);
+    }
+
+    function test_validate_rejectsProtectedTargetsEvenIfAllowlisted() public {
+        // Defence in depth: the paymaster, registry, EntryPoint and
+        // stream controller can NEVER be allowlisted, even by an admin.
+        SponsorshipPolicy memory p = defaultPolicy();
+        address[] memory targets = new address[](2);
+        targets[0] = address(target);
+        targets[1] = address(paymaster);
+        p.allowedTargets = targets;
+        bytes32 id = createActivePolicyFrom(p, user);
+
+        PackedUserOperation memory op = buildUserOp(user, id);
+        bytes memory inner = abi.encodeWithSelector(bytes4(0x12345678));
+        op.callData = executeCalldata(address(paymaster), inner);
+        vm.expectRevert(
+            abi.encodeWithSelector(GasPassPaymaster.TargetNotAllowed.selector, address(paymaster))
+        );
+        validateAsEntryPoint(op, 0);
+
+        op.callData = executeCalldata(address(registry), inner);
+        vm.expectRevert(
+            abi.encodeWithSelector(GasPassPaymaster.TargetNotAllowed.selector, address(registry))
+        );
+        validateAsEntryPoint(op, 0);
+    }
+
+    function test_validate_rejectsUnknownExecutionShape() public {
+        PackedUserOperation memory op = buildUserOp(user, policyId);
+        op.callData = abi.encodeWithSelector(bytes4(0xdeadbeef), uint256(1));
+        vm.expectRevert(GasPassPaymaster.UnknownExecutionShape.selector);
+        validateAsEntryPoint(op, 0);
+
+        op.callData = new bytes(2); // < 4 bytes
+        vm.expectRevert(GasPassPaymaster.UnknownExecutionShape.selector);
+        validateAsEntryPoint(op, 0);
+    }
+
+    function test_validate_rejectsEmptyInnerCalldata() public {
+        PackedUserOperation memory op = buildUserOp(user, policyId);
+        op.callData = executeCalldata(address(target), "");
+        vm.expectRevert(GasPassPaymaster.EmptyCallData.selector);
+        validateAsEntryPoint(op, 0);
+    }
+
+    function test_validate_batchAllowlistChecksEveryCall() public {
+        PackedUserOperation memory op = buildUserOp(user, policyId);
+        address[] memory dests = new address[](2);
+        dests[0] = address(target);
+        dests[1] = address(target2); // second call disallowed
+        bytes[] memory funcs = new bytes[](2);
+        funcs[0] = abi.encodeWithSelector(MockTarget.foo.selector);
+        funcs[1] = abi.encodeWithSelector(MockTarget.foo.selector);
+        op.callData = executeBatchCalldata(dests, funcs);
+        vm.expectRevert(
+            abi.encodeWithSelector(GasPassPaymaster.TargetNotAllowed.selector, address(target2))
+        );
+        validateAsEntryPoint(op, 0);
+
+        // All-allowed batch passes.
+        dests[1] = address(target);
+        op.callData = executeBatchCalldata(dests, funcs);
+        validateAsEntryPoint(op, 0);
+    }
+
+    function test_validate_batchLengthMismatchReverts() public {
+        PackedUserOperation memory op = buildUserOp(user, policyId);
+        address[] memory dests = new address[](2);
+        dests[0] = address(target);
+        dests[1] = address(target);
+        bytes[] memory funcs = new bytes[](1);
+        funcs[0] = abi.encodeWithSelector(MockTarget.foo.selector);
+        // abi.decode of mismatched arrays reverts inside _extractCalls.
+        op.callData = abi.encodeWithSelector(
+            bytes4(0x47e1da2a), dests, new uint256[](2), funcs
+        );
+        vm.expectRevert();
+        validateAsEntryPoint(op, 0);
+    }
+
+    function test_validate_emptyAllowlistDeniesEverything() public {
+        SponsorshipPolicy memory p = defaultPolicy();
+        p.allowedTargets = new address[](0);
+        p.allowedSelectors = new bytes4[](0);
+        bytes32 id = createActivePolicyFrom(p, user);
+        vm.expectRevert(
+            abi.encodeWithSelector(GasPassPaymaster.TargetNotAllowed.selector, address(target))
+        );
+        validateAsEntryPoint(buildUserOp(user, id), 0);
+    }
+
+    // --- Check 7: gas bound (the Pharos-critical check) ---
+
+    function test_validate_gasBound_exactlyAtCapPasses() public {
+        // call 300_000 + verification 150_000 + preVerification 50_000
+        // == maxGasPerTx 500_000 exactly: the boundary passes.
+        PackedUserOperation memory op = buildUserOpWithGas(
+            user, policyId, 300_000, 150_000, 50_000, 1 gwei, 1 gwei
+        );
+        validateAsEntryPoint(op, 0);
+    }
+
+    function test_validate_gasBound_oneOverCapReverts() public {
+        PackedUserOperation memory op = buildUserOpWithGas(
+            user, policyId, 300_001, 150_000, 50_000, 1 gwei, 1 gwei
+        );
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                GasPassPaymaster.GasBoundExceeded.selector, uint256(500_001), uint256(500_000)
+            )
+        );
+        validateAsEntryPoint(op, 0);
+    }
+
+    function test_validate_gasBound_componentCaps() public {
+        // Sum is within the total but the call component exceeds its cap.
+        PackedUserOperation memory op = buildUserOpWithGas(
+            user, policyId, 300_001, 100_000, 20_000, 1 gwei, 1 gwei
+        );
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                GasPassPaymaster.CallGasLimitExceeded.selector, uint256(300_001), uint256(300_000)
+            )
+        );
+        validateAsEntryPoint(op, 0);
+
+        op = buildUserOpWithGas(user, policyId, 100_000, 150_001, 20_000, 1 gwei, 1 gwei);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                GasPassPaymaster.VerificationGasLimitExceeded.selector,
+                uint256(150_001),
+                uint256(150_000)
+            )
+        );
+        validateAsEntryPoint(op, 0);
+
+        op = buildUserOpWithGas(user, policyId, 100_000, 100_000, 50_001, 1 gwei, 1 gwei);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                GasPassPaymaster.PreVerificationGasExceeded.selector, uint256(50_001), uint256(50_000)
+            )
+        );
+        validateAsEntryPoint(op, 0);
+    }
+
+    function test_validate_gasBound_hugeCallGasLimitReverts() public {
+        // Attack Arena #3: an attacker sets an enormous callGasLimit so
+        // the sponsor would be charged the full limit on Pharos.
+        PackedUserOperation memory op = buildUserOpWithGas(
+            user, policyId, 2_000_000, 100_000, 20_000, 1 gwei, 1 gwei
+        );
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                GasPassPaymaster.GasBoundExceeded.selector, uint256(2_120_000), uint256(500_000)
+            )
+        );
+        validateAsEntryPoint(op, 0);
+    }
+
+    // --- Check 8: quota / spend ---
+
+    function test_validate_maxSpendPerTxEnforced() public {
+        // Worst-case cost = (220_000 + 300_000 + 500_000) * maxFeePerGas
+        // (Finding 1/2: harness declares 300k/500k pm gas, floored).
+        // At 1 gwei: 1_020_000 gwei = 0.00102 ether < 1 ether cap: passes.
+        // At 1 ether/gas: 1_020_000 ether > 1 ether cap: reverts.
+        PackedUserOperation memory op = buildUserOpWithGas(
+            user, policyId, 100_000, 100_000, 20_000, 1 ether, 1 ether
+        );
+        vm.expectRevert();
+        validateAsEntryPoint(op, 0);
+    }
+
+    function test_validate_insufficientQuotaReverts() public {
+        SponsorshipPolicy memory p = defaultPolicy();
+        p.perUserCap = 0.0001 ether; // tiny quota
+        bytes32 id = createActivePolicyFrom(p, user);
+        // Worst case at 1 gwei: 1_020_000 gwei = 0.00102 ether > 0.0001.
+        vm.expectRevert();
+        validateAsEntryPoint(buildUserOp(user, id), 0);
+    }
+
+    function test_validate_insufficientDailySpendReverts() public {
+        SponsorshipPolicy memory p = defaultPolicy();
+        p.dailySpendLimit = 0.0002 ether;
+        bytes32 id = createActivePolicyFrom(p, user);
+        // First UserOp: 0.00102 ether worst case > 0.0002 daily limit.
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                GasPassPaymaster.InsufficientDailySpend.selector, uint256(1_020_000 gwei), uint256(0.0002 ether)
+            )
+        );
+        validateAsEntryPoint(buildUserOp(user, id), 0);
+    }
+
+    function test_validate_quotaDrainsAfterSpends() public {
+        SponsorshipPolicy memory p = defaultPolicy();
+        p.perUserCap = 0.003 ether;
+        bytes32 id = createActivePolicyFrom(p, user);
+        // Each sponsored UserOp settles 0.00082 ether at 1 gwei
+        // (0.00032 actual + 0.0005 postOp reserve, Finding 1);
+        // settle 3 of them (0.00246 ether spent, 0.00054 left).
+        for (uint256 i = 0; i < 3; i++) {
+            sponsoredUserOp(user, id, 0, 0.00032 ether);
+        }
+        assertEq(registry.getRemainingQuota(id, user), 0.00054 ether);
+        // A 4th UserOp needs 0.00102 ether worst-case > 0.00054 remaining.
+        vm.expectRevert();
+        validateAsEntryPoint(buildUserOp(user, id), 0);
+    }
+
+    // --- Check 9: budget ---
+
+    function test_validate_insufficientBudgetReverts() public {
+        SponsorshipPolicy memory p = defaultPolicy();
+        p.sponsorBudget = 0.0001 ether;
+        bytes32 id = createActivePolicyFrom(p, user);
+        vm.expectRevert();
+        validateAsEntryPoint(buildUserOp(user, id), 0);
+    }
+
+    function test_validate_globalCapViaDefender() public {
+        defender.setGlobalSpendCap(0.0001 ether);
+        // Worst-case cost for the default op: (100k call + 100k verif +
+        // 20k preVerif + 300k pmVerif + 500k pmPostOp) * 1 gwei = 1_020_000 gwei.
+        uint256 worstCase = (100_000 + 100_000 + 20_000 + 300_000 + 500_000) * 1 gwei;
+        vm.expectRevert(
+            abi.encodeWithSelector(GasPassPaymaster.GlobalCapExceeded.selector, worstCase)
+        );
+        validateAsEntryPoint(buildUserOp(user, policyId), 0);
+    }
+
+    // --- Check 10: rate limits ---
+
+    function test_validate_rateLimitedByTxCountCap() public {
+        SponsorshipPolicy memory p = defaultPolicy();
+        p.txCountCap = 1;
+        bytes32 id = createActivePolicyFrom(p, user);
+        sponsoredUserOp(user, id, 0, 0.00032 ether);
+        vm.expectRevert(
+            abi.encodeWithSelector(GasPassPaymaster.RateLimited.selector, id, user)
+        );
+        validateAsEntryPoint(buildUserOp(user, id), 0);
+    }
+
+    function test_validate_rateLimitedByDailyTxLimit() public {
+        SponsorshipPolicy memory p = defaultPolicy();
+        p.dailyTxLimit = 1;
+        bytes32 id = createActivePolicyFrom(p, user);
+        sponsoredUserOp(user, id, 0, 0.00032 ether);
+        vm.expectRevert(
+            abi.encodeWithSelector(GasPassPaymaster.RateLimited.selector, id, user)
+        );
+        validateAsEntryPoint(buildUserOp(user, id), 0);
+    }
+
+    // --- ISponsorshipAdapter ---
+
+    function test_adapter_mechanismIdAndLive() public {
+        assertEq(paymaster.mechanismId(), "erc4337-paymaster-v0.7");
+        assertTrue(paymaster.isLive()); // funded deposit, not paused
+        paymaster.pause();
+        assertFalse(paymaster.isLive());
+        paymaster.unpause();
+        assertTrue(paymaster.isLive());
+    }
+
+    function test_adapter_isLiveFalseWhenDepositEmpty() public {
+        GasPassPaymaster unfunded = new GasPassPaymaster(
+            address(entryPoint),
+            address(registry),
+            address(defender),
+            address(stream),
+            address(this),
+            address(0),
+            900
+        );
+        assertFalse(unfunded.isLive()); // no EntryPoint deposit
+    }
+
+    function test_adapter_sponsorAlwaysReverts() public {
+        vm.expectRevert(GasPassPaymaster.DirectSponsorshipNotSupported.selector);
+        paymaster.sponsor(user, abi.encode(policyId));
+    }
+
+    function test_adapter_evaluateSponsorship() public {
+        (bool eligible, uint256 maxGas, bytes memory data) = paymaster.evaluateSponsorship(
+            user, address(target), MockTarget.foo.selector, 100_000, abi.encode(policyId)
+        );
+        assertTrue(eligible);
+        assertEq(maxGas, DEFAULT_MAX_GAS_PER_TX);
+        assertEq(abi.decode(data, (bytes32)), policyId);
+
+        // Over the gas bound: ineligible.
+        (eligible,,) = paymaster.evaluateSponsorship(
+            user, address(target), MockTarget.foo.selector, 600_000, abi.encode(policyId)
+        );
+        assertFalse(eligible);
+
+        // Unauthorized user: ineligible.
+        (eligible,,) = paymaster.evaluateSponsorship(
+            user2, address(target), MockTarget.foo.selector, 100_000, abi.encode(policyId)
+        );
+        assertFalse(eligible);
+
+        // Bad context length: ineligible.
+        (eligible,,) = paymaster.evaluateSponsorship(
+            user, address(target), MockTarget.foo.selector, 100_000, new bytes(10)
+        );
+        assertFalse(eligible);
+
+        // Paused: ineligible.
+        paymaster.pause();
+        (eligible,,) = paymaster.evaluateSponsorship(
+            user, address(target), MockTarget.foo.selector, 100_000, abi.encode(policyId)
+        );
+        assertFalse(eligible);
+    }
+
+    function test_adapter_evaluateSponsorship_costCheckWithGasPrice() public {
+        // With a visible gas price, the cost checks run.
+        vm.txGasPrice(1 ether); // absurd price: worst case explodes
+        (bool eligible,,) = paymaster.evaluateSponsorship(
+            user, address(target), MockTarget.foo.selector, 100_000, abi.encode(policyId)
+        );
+        assertFalse(eligible);
+        vm.txGasPrice(0);
+    }
+
+    // --- Funding ---
+
+    function test_funding_depositAndWithdraw() public {
+        assertEq(paymaster.getDeposit(), 10 ether);
+        vm.deal(address(paymaster), 5 ether);
+        paymaster.depositToEntryPoint(2 ether);
+        assertEq(paymaster.getDeposit(), 12 ether);
+        assertEq(entryPoint.deposits(address(paymaster)), 12 ether);
+
+        // Withdraw to an EOA receiver: the test contract itself cannot
+        // receive ETH (no receive/fallback).
+        address payable receiver = payable(makeAddr("receiver"));
+        paymaster.withdrawFromEntryPoint(receiver, 1 ether);
+        assertEq(paymaster.getDeposit(), 11 ether);
+        assertEq(receiver.balance, 1 ether);
+    }
+
+    function test_funding_stakeLifecycle() public {
+        vm.deal(address(paymaster), 5 ether);
+        paymaster.addStake{value: 1 ether}(3600);
+        assertEq(entryPoint.stakes(address(paymaster)), 1 ether);
+        paymaster.unlockStake();
+        address payable receiver = payable(makeAddr("receiver2"));
+        paymaster.withdrawStake(receiver);
+        assertEq(entryPoint.stakes(address(paymaster)), 0);
+        assertEq(receiver.balance, 1 ether);
+    }
+
+    function test_funding_onlyOwner() public {
+        vm.prank(attacker);
+        vm.expectRevert();
+        paymaster.depositToEntryPoint(1 ether);
+        vm.prank(attacker);
+        vm.expectRevert();
+        paymaster.withdrawNative(payable(attacker), 1 ether);
+    }
+
+    function test_constructor_rejectsBadParams() public {
+        vm.expectRevert(GasPassPaymaster.ZeroAddress.selector);
+        new GasPassPaymaster(
+            address(0), address(registry), address(0), address(0), address(this), address(0), 900
+        );
+        vm.expectRevert(GasPassPaymaster.ZeroAddress.selector);
+        new GasPassPaymaster(
+            address(entryPoint), address(0), address(0), address(0), address(this), address(0), 900
+        );
+        vm.expectRevert(abi.encodeWithSelector(GasPassPaymaster.InvalidValidityWindow.selector, 59));
+        new GasPassPaymaster(
+            address(entryPoint),
+            address(registry),
+            address(0),
+            address(0),
+            address(this),
+            address(0),
+            59
+        );
+        vm.expectRevert(
+            abi.encodeWithSelector(GasPassPaymaster.InvalidValidityWindow.selector, 3601)
+        );
+        new GasPassPaymaster(
+            address(entryPoint),
+            address(registry),
+            address(0),
+            address(0),
+            address(this),
+            address(0),
+            3601
+        );
+    }
+
+    // --- Config ---
+
+    function test_config_settersOnlyOwner() public {
+        vm.prank(attacker);
+        vm.expectRevert();
+        paymaster.setRegistry(address(registry));
+        vm.prank(attacker);
+        vm.expectRevert();
+        paymaster.setDefender(address(0));
+        vm.prank(attacker);
+        vm.expectRevert();
+        paymaster.setStreamController(address(0));
+        vm.prank(attacker);
+        vm.expectRevert();
+        paymaster.setGuardian(attacker);
+    }
+
+    // --- Fuzz: gas bound (Invariant III / IX) ---
+
+    /// @notice For fuzzed gas limits, validation fails with the gas-bound
+    ///         error exactly when the declared limits exceed the policy.
+    function testFuzz_validate_gasBound(uint256 callGas, uint256 verGas, uint256 preGas) public {
+        callGas = bound(callGas, 0, 2_000_000);
+        verGas = bound(verGas, 0, 2_000_000);
+        preGas = bound(preGas, 0, 2_000_000);
+        PackedUserOperation memory op = buildUserOpWithGas(
+            user, policyId, callGas, verGas, preGas, 1 gwei, 1 gwei
+        );
+        uint256 total = callGas + verGas + preGas;
+        bool overTotal = total > DEFAULT_MAX_GAS_PER_TX;
+        bool overCall = callGas > DEFAULT_MAX_CALL_GAS;
+        bool overVer = verGas > DEFAULT_MAX_VERIFICATION_GAS;
+        bool overPre = preGas > DEFAULT_MAX_PRE_VERIFICATION_GAS;
+        if (overTotal || overCall || overVer || overPre) {
+            vm.expectRevert();
+            validateAsEntryPoint(op, 0);
+        } else {
+            // Within every bound: validation passes (quota is generous).
+            validateAsEntryPoint(op, 0);
+        }
+    }
+
+    /// @notice Worst-case cost scales with maxFeePerGas: at a high enough
+    ///         fee the same UserOp exceeds maxSpendPerTx.
+    function testFuzz_validate_spendBoundScalesWithFee(uint256 feePerGas) public {
+        feePerGas = bound(feePerGas, 1, 10_000 gwei);
+        PackedUserOperation memory op = buildUserOpWithGas(
+            user, policyId, 100_000, 100_000, 20_000, feePerGas, feePerGas
+        );
+        // worstCase = max(0, (220_000 + 300_000 + 500_000) * fee) = 1_020_000 * fee.
+        uint256 worst = 1_020_000 * feePerGas;
+        if (worst > DEFAULT_MAX_SPEND_PER_TX) {
+            vm.expectRevert(
+                abi.encodeWithSelector(
+                    GasPassPaymaster.MaxSpendPerTxExceeded.selector, worst, DEFAULT_MAX_SPEND_PER_TX
+                )
+            );
+            validateAsEntryPoint(op, 0);
+        } else if (worst > DEFAULT_PER_USER_CAP) {
+            vm.expectRevert();
+            validateAsEntryPoint(op, 0);
+        } else {
+            validateAsEntryPoint(op, 0);
+        }
+    }
+
+    /// @notice maxCost from the EntryPoint dominates when it is larger
+    ///         than the locally computed worst case.
+    function testFuzz_validate_maxCostDominates(uint256 maxCost) public {
+        maxCost = bound(maxCost, 0, 5 ether);
+        PackedUserOperation memory op = buildUserOp(user, policyId);
+        uint256 localWorst = 1_020_000 * 1 gwei; // 0.00102 ether
+        uint256 worst = maxCost > localWorst ? maxCost : localWorst;
+        if (worst > DEFAULT_MAX_SPEND_PER_TX) {
+            vm.expectRevert(
+                abi.encodeWithSelector(
+                    GasPassPaymaster.MaxSpendPerTxExceeded.selector, worst, DEFAULT_MAX_SPEND_PER_TX
+                )
+            );
+            validateAsEntryPoint(op, maxCost);
+        } else {
+            validateAsEntryPoint(op, maxCost);
+        }
+    }
+}

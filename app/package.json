@@ -1,0 +1,32 @@
+{
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.1",
+    "@fontsource/geist-sans": "^5.3.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "viem": "^2.37.0"
+  },
+  "description": "GasPass dashboard (Phase 7) \u2014 read-only inspection of sponsor budgets, policies, quotas, streams and entitlements on Pharos Atlantic Testnet. Local development only: no deployment, no wallet, no private keys.",
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.7.0",
+    "vite": "^6.0.0"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "name": "@pharos-gaspass/dashboard",
+  "private": true,
+  "scripts": {
+    "build": "tsc -p tsconfig.json && vite build",
+    "dev": "vite",
+    "generate:abis": "node scripts/generate-abis.mjs",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test:optimizer": "node src/policyOptimizer/engine.test.ts"
+  },
+  "type": "module",
+  "version": "0.1.0"
+}

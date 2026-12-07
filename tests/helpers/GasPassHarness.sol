@@ -1,0 +1,360 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
+import {Test} from "forge-std/Test.sol";
+import {GasPassRegistry} from "../../contracts/GasPassRegistry.sol";
+import {GasPassNFT} from "../../contracts/GasPassNFT.sol";
+import {GasStreamController} from "../../contracts/GasStreamController.sol";
+import {SelfDefendingController} from "../../contracts/SelfDefendingController.sol";
+import {GasPassPaymaster} from "../../contracts/GasPassPaymaster.sol";
+import {SponsorshipReservation} from "../../contracts/SponsorshipReservation.sol";
+import {SponsorshipPolicy, PolicyStatus} from "../../contracts/SponsorshipPolicy.sol";
+import {IEntryPointV07, PackedUserOperation, PostOpMode} from "../../contracts/IEntryPointV07.sol";
+
+/// @notice Minimal EntryPoint v0.7 stand-in for local tests.
+/// @dev Implements ONLY the funding/stake surface the paymaster uses
+///      (IEntryPointV07). It does NOT implement handleOps / simulation —
+///      no local EntryPoint exists, so end-to-end UserOp inclusion is a
+///      Phase 2 live-test item (see docs/BUNDLER.md). The paymaster's
+///      `msg.sender == entryPoint` gate is exercised by pranking this
+///      contract's address.
+contract MockEntryPoint is IEntryPointV07 {
+    mapping(address => uint256) public deposits;
+    mapping(address => uint256) public stakes;
+
+    function depositTo(address account) external payable override {
+        deposits[account] += msg.value;
+    }
+
+    function balanceOf(address account) external view override returns (uint256) {
+        return deposits[account];
+    }
+
+    function withdrawTo(address payable withdrawAddress, uint256 amount) external override {
+        deposits[msg.sender] -= amount;
+        (bool ok,) = withdrawAddress.call{value: amount}("");
+        require(ok, "mock withdraw failed");
+    }
+
+    function addStake(uint32 /*unstakeDelaySec*/) external payable override {
+        stakes[msg.sender] += msg.value;
+    }
+
+    function unlockStake() external override {}
+
+    function withdrawStake(address payable withdrawAddress) external override {
+        uint256 s = stakes[msg.sender];
+        stakes[msg.sender] = 0;
+        (bool ok,) = withdrawAddress.call{value: s}("");
+        require(ok, "mock unstake failed");
+    }
+
+    receive() external payable {}
+}
+
+/// @notice A registry whose recordSpend always reverts — used to prove
+///         postOp's try/catch path (postOp must not revert on the success
+///         path when the registry misbehaves).
+contract MockRevertingRegistry {
+    function recordSpend(bytes32, address, uint256) external pure {
+        revert("mock registry boom");
+    }
+}
+
+/// @notice Allowlisted call target for paymaster tests.
+contract MockTarget {
+    uint256 public value;
+
+    event Called(address indexed sender, uint256 amount);
+
+    function foo() external returns (uint256) {
+        value += 1;
+        emit Called(msg.sender, 0);
+        return value;
+    }
+
+    function bar(uint256 x) external returns (uint256) {
+        value += x;
+        emit Called(msg.sender, x);
+        return value;
+    }
+
+    function payMe() external payable returns (uint256) {
+        value += msg.value;
+        return value;
+    }
+}
+
+/// @notice Shared deployment + UserOp builders for every GasPass test.
+/// @dev The test contract itself is the deployer/admin/owner everywhere
+///      (registry DEFAULT_ADMIN_ROLE, stream owner, NFT admin, paymaster
+///      owner). Named actors (sponsor/user/attacker/...) are separate
+///      addresses created with makeAddr.
+contract GasPassHarness is Test {
+    // --- System under test ---
+    MockEntryPoint internal entryPoint;
+    GasPassRegistry internal registry;
+    GasPassNFT internal nft;
+    GasStreamController internal stream;
+    SelfDefendingController internal defender;
+    GasPassPaymaster internal paymaster;
+    SponsorshipReservation internal reservation;
+    MockTarget internal target;
+    MockTarget internal target2;
+
+    // --- Actors ---
+    address internal sponsor = makeAddr("sponsor");
+    address internal user = makeAddr("user");
+    address internal user2 = makeAddr("user2");
+    address internal attacker = makeAddr("attacker");
+    address internal guardian = makeAddr("guardian");
+
+    // --- Default policy parameters (generous; individual tests tighten) ---
+    uint256 internal constant DEFAULT_MAX_GAS_PER_TX = 500_000;
+    uint256 internal constant DEFAULT_MAX_CALL_GAS = 300_000;
+    uint256 internal constant DEFAULT_MAX_VERIFICATION_GAS = 150_000;
+    uint256 internal constant DEFAULT_MAX_PRE_VERIFICATION_GAS = 50_000;
+    uint256 internal constant DEFAULT_MAX_SPEND_PER_TX = 1 ether;
+    uint256 internal constant DEFAULT_PER_USER_CAP = 10 ether;
+    uint256 internal constant DEFAULT_SPONSOR_BUDGET = 100 ether;
+    uint48 internal constant DEFAULT_VALIDITY_WINDOW = 900; // 15 min
+
+    function deploySystem() internal {
+        entryPoint = new MockEntryPoint();
+        registry = new GasPassRegistry();
+        defender = new SelfDefendingController(address(registry));
+        stream = new GasStreamController(address(this), address(registry));
+        nft = new GasPassNFT("https://example.invalid/gaspass/{id}.json", address(this));
+        paymaster = new GasPassPaymaster(
+            address(entryPoint),
+            address(registry),
+            address(defender),
+            address(stream),
+            address(this),
+            guardian,
+            DEFAULT_VALIDITY_WINDOW
+        );
+        target = new MockTarget();
+        target2 = new MockTarget();
+
+        registry.setEntitlementToken(address(nft));
+
+        // Fund the paymaster's EntryPoint deposit (the physical backstop).
+        vm.deal(address(paymaster), 100 ether);
+        paymaster.depositToEntryPoint(10 ether);
+    }
+
+    /// @notice Deploy the Feature 2 reservation ledger and wire it into
+    ///         the paymaster. The test contract is the reservation owner
+    ///         AND an authorized reserver, so tests can call reserve()
+    ///         directly; users self-reserve via vm.prank(user).
+    ///         Call AFTER deploySystem(). Existing tests do not call
+    ///         this, so the reservation layer stays disabled (address 0)
+    ///         for them — their behaviour is unchanged.
+    function deployReservation() internal {
+        reservation = new SponsorshipReservation(
+            address(registry), address(stream), address(paymaster), address(this)
+        );
+        reservation.setReserver(address(this), true);
+        paymaster.setReservation(address(reservation));
+    }
+
+    /// @notice A valid default policy. Caller overrides fields as needed.
+    /// @dev status is forced to DRAFT by createPolicy regardless.
+    function defaultPolicy() internal view returns (SponsorshipPolicy memory policy) {
+        address[] memory targets = new address[](1);
+        targets[0] = address(target);
+        bytes4[] memory selectors = new bytes4[](2);
+        selectors[0] = MockTarget.foo.selector;
+        selectors[1] = MockTarget.bar.selector;
+        policy = SponsorshipPolicy({
+            policyId: bytes32(0),
+            sponsor: sponsor,
+            paymaster: address(paymaster),
+            entitlementTokenId: 0,
+            maxGasPerTx: DEFAULT_MAX_GAS_PER_TX,
+            maxCallGasLimit: DEFAULT_MAX_CALL_GAS,
+            maxVerificationGasLimit: DEFAULT_MAX_VERIFICATION_GAS,
+            maxPreVerificationGas: DEFAULT_MAX_PRE_VERIFICATION_GAS,
+            maxSpendPerTx: DEFAULT_MAX_SPEND_PER_TX,
+            perUserCap: DEFAULT_PER_USER_CAP,
+            sponsorBudget: DEFAULT_SPONSOR_BUDGET,
+            txCountCap: 0,
+            dailyTxLimit: 0,
+            dailySpendLimit: 0,
+            windowSeconds: 0,
+            maxTxPerWindow: 0,
+            allowedTargets: targets,
+            allowedSelectors: selectors,
+            expiry: 0,
+            status: PolicyStatus.DRAFT
+        });
+    }
+
+    /// @notice Create + activate a policy with the default parameters,
+    ///         and authorize `who` (no expiry) under it.
+    function createActivePolicy(address who) internal returns (bytes32 policyId) {
+        SponsorshipPolicy memory policy = defaultPolicy();
+        policyId = registry.createPolicy(policy);
+        registry.authorizeUser(policyId, who, 0);
+        registry.activatePolicy(policyId);
+    }
+
+    /// @notice Create + activate a policy from a caller-supplied struct.
+    function createActivePolicyFrom(SponsorshipPolicy memory policy, address who)
+        internal
+        returns (bytes32 policyId)
+    {
+        policyId = registry.createPolicy(policy);
+        registry.authorizeUser(policyId, who, 0);
+        registry.activatePolicy(policyId);
+    }
+
+    // --- UserOp builders (ERC-4337 v0.7 packing) ---
+
+    /// @notice v0.7 paymasterAndData: paymaster (20) | pmVerificationGas
+    ///         (16) | pmPostOpGas (16) | abi.encode(policyId) (32) = 84 bytes.
+    /// @dev Finding 2 (Phase 7): the old 50k/50k declarations were far
+    ///      below reality — real `validatePaymasterUserOp` needs
+    ///      >100k gas (100k reverts AA33) and real `postOp` needs
+    ///      >200k (200k runs but settles nothing). Measured locally
+    ///      (docs/GAS_REPORT.md): validation 155,519–213,558 gas,
+    ///      postOp 346,524–426,181 gas (cold path). The harness now
+    ///      declares the working local values 300k/500k, which are
+    ///      exactly the paymaster's `VALIDATION_GAS_FLOOR` /
+    ///      `POST_OP_GAS_FLOOR` — an op declaring less is rejected at
+    ///      validation, so no test can accidentally pass with an
+    ///      unrealistic profile. Use `buildPaymasterAndDataWithGas`
+    ///      for below-floor / boundary tests.
+    uint256 internal constant HARNESS_PM_VERIFICATION_GAS = 300_000;
+    uint256 internal constant HARNESS_PM_POST_OP_GAS = 500_000;
+
+    function buildPaymasterAndData(bytes32 policyId) internal view returns (bytes memory) {
+        return buildPaymasterAndDataWithGas(policyId, HARNESS_PM_VERIFICATION_GAS, HARNESS_PM_POST_OP_GAS);
+    }
+
+    function buildPaymasterAndDataWithGas(bytes32 policyId, uint256 pmVerificationGas, uint256 pmPostOpGas)
+        internal
+        view
+        returns (bytes memory)
+    {
+        return abi.encodePacked(
+            address(paymaster), uint128(pmVerificationGas), uint128(pmPostOpGas), policyId
+        );
+    }
+
+    /// @notice SimpleAccount-style execute(address,uint256,bytes) callData.
+    function executeCalldata(address dest, bytes memory inner) internal pure returns (bytes memory) {
+        return abi.encodeWithSelector(bytes4(0xb61d27f6), dest, uint256(0), inner);
+    }
+
+    /// @notice SimpleAccount-style executeBatch callData.
+    function executeBatchCalldata(address[] memory dests, bytes[] memory funcs)
+        internal
+        pure
+        returns (bytes memory)
+    {
+        uint256[] memory values = new uint256[](dests.length);
+        return abi.encodeWithSelector(bytes4(0x47e1da2a), dests, values, funcs);
+    }
+
+    /// @notice A well-formed UserOp for `sender` under `policyId`, calling
+    ///         `target.foo()` with the default gas limits.
+    function buildUserOp(address sender, bytes32 policyId) internal view returns (PackedUserOperation memory op) {
+        return buildUserOpWithGas(sender, policyId, 100_000, 100_000, 20_000, 1 gwei, 1 gwei);
+    }
+
+    /// @notice Same as `buildUserOp`, but naming an explicit paymaster in
+    ///         paymasterAndData (needed when a test drives a second
+    ///         paymaster, e.g. the Feature 2 no-layer gas baseline).
+    function buildUserOpForPaymaster(address pm, address sender, bytes32 policyId)
+        internal
+        view
+        returns (PackedUserOperation memory op)
+    {
+        bytes memory inner = abi.encodeWithSelector(MockTarget.foo.selector);
+        bytes memory pmData = abi.encodePacked(
+            pm, uint128(HARNESS_PM_VERIFICATION_GAS), uint128(HARNESS_PM_POST_OP_GAS), policyId
+        );
+        op = PackedUserOperation({
+            sender: sender,
+            nonce: 0,
+            initCode: "",
+            callData: executeCalldata(address(target), inner),
+            accountGasLimits: bytes32((uint256(100_000) << 128) | 100_000),
+            preVerificationGas: 20_000,
+            gasFees: bytes32((uint256(1 gwei) << 128) | 1 gwei),
+            paymasterAndData: pmData,
+            signature: ""
+        });
+    }
+
+    function buildUserOpWithGas(
+        address sender,
+        bytes32 policyId,
+        uint256 callGasLimit,
+        uint256 verificationGasLimit,
+        uint256 preVerificationGas,
+        uint256 maxFeePerGas,
+        uint256 maxPriorityFeePerGas
+    ) internal view returns (PackedUserOperation memory op) {
+        bytes memory inner = abi.encodeWithSelector(MockTarget.foo.selector);
+        op = PackedUserOperation({
+            sender: sender,
+            nonce: 0,
+            initCode: "",
+            callData: executeCalldata(address(target), inner),
+            accountGasLimits: bytes32((verificationGasLimit << 128) | callGasLimit),
+            preVerificationGas: preVerificationGas,
+            gasFees: bytes32((maxPriorityFeePerGas << 128) | maxFeePerGas),
+            paymasterAndData: buildPaymasterAndData(policyId),
+            signature: ""
+        });
+    }
+
+    /// @notice Call validatePaymasterUserOp as the EntryPoint (prank).
+    function validateAsEntryPoint(PackedUserOperation memory op, uint256 maxCost)
+        internal
+        returns (bytes memory context, uint256 validationData)
+    {
+        return validateAsEntryPointWithHash(op, maxCost, keccak256("userOp"));
+    }
+
+    /// @notice Same, with an explicit userOpHash (needed when several ops
+    ///         share one test: postOp is idempotent per hash, so reusing a
+    ///         hash would swallow later spends).
+    function validateAsEntryPointWithHash(PackedUserOperation memory op, uint256 maxCost, bytes32 userOpHash)
+        internal
+        returns (bytes memory context, uint256 validationData)
+    {
+        vm.prank(address(entryPoint));
+        (context, validationData) = paymaster.validatePaymasterUserOp(op, userOpHash, maxCost);
+    }
+
+    /// @notice Call postOp as the EntryPoint (prank).
+    function postOpAsEntryPoint(PostOpMode mode, bytes memory context, uint256 actualGasCost) internal {
+        vm.prank(address(entryPoint));
+        paymaster.postOp(mode, context, actualGasCost, 1 gwei);
+    }
+
+    uint256 internal _opNonce;
+
+    /// @notice Drive a full sponsored UserOp: validate then settle.
+    ///         Each call uses a fresh userOpHash so postOp idempotency does
+    ///         not swallow repeated spends in one test.
+    /// @return context The validation context (for postOp).
+    function sponsoredUserOp(address sender, bytes32 policyId, uint256 maxCost, uint256 actualGasCost)
+        internal
+        returns (bytes memory context)
+    {
+        PackedUserOperation memory op = buildUserOp(sender, policyId);
+        bytes32 userOpHash = keccak256(abi.encode(_opNonce++));
+        (context,) = validateAsEntryPointWithHash(op, maxCost, userOpHash);
+        postOpAsEntryPoint(PostOpMode.opSucceeded, context, actualGasCost);
+    }
+
+    /// @notice Decode validUntil (bits [160:208)) from validationData.
+    function validUntilOf(uint256 validationData) internal pure returns (uint256) {
+        return uint256(uint48(validationData >> 160));
+    }
+}

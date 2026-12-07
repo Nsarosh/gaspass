@@ -1,0 +1,482 @@
+# GasPass — Atlantic Testnet Deployment Runbook
+
+**Network:** Pharos Atlantic Testnet ONLY — chain ID **688689**.
+**Mainnet is NEVER a deployment target for these scripts.** The network
+safety gate rejects chain ID 1 (Ethereum mainnet), chain ID 1672 (Pharos
+Pacific Mainnet), and every other chain ID. There is no override.
+
+**Status:** This runbook describes the procedure. No deployment has been
+executed with it yet. Every step starts with a dry run; a step is only
+broadcast after its dry run is clean and the operator has reviewed the
+planned changes. Deployment is **STRICTLY PROHIBITED** until the
+prerequisites in §1 are met — in particular blockers B2 (deployer wallet),
+B3 (PHRS funding), B6/B7 (PUSH0 / ERC-1155 live probes), and the RPC
+unblocker in §2.
+
+**Scripts:** `scripts/DeployGasPass.s.sol`, `scripts/ConfigureGasPass.s.sol`,
+`scripts/FundPaymaster.s.sol`, `scripts/VerifyDeployment.s.sol`, all built
+on `scripts/GasPassDeployBase.s.sol` and the safety gate in
+`scripts/NetworkSafetyGate.s.sol`. `scripts/Deploy.s.sol` is the same
+deployment under its original name. See `scripts/README.md` for the
+per-script reference.
+
+---
+
+## 0. Safety rules (read first — these are enforced in code)
+
+1. **Atlantic Testnet only.** The gate checks three independent
+   chain-identity reads (`eth_chainId`, `net_version`, `block.chainid`)
+   plus the canonical EntryPoint v0.7.0 codehash and the SenderCreator
+   marker, on two read paths each. Any failure aborts before any
+   transaction. `CHAIN_ID` env is deliberately ignored by the gate.
+2. **Gate first, always.** Every script calls `runFullGate()` before any
+   deployment/config/funding step. A non-zero exit means DO NOT DEPLOY.
+3. **No secrets in files, chat, or shell history.** The deployer key is
+   used through Foundry's `--account` (encrypted keystore) or `--sender`
+   with a hardware/externally-managed signer. Never paste a private key
+   or seed phrase anywhere. The scripts only ever read *addresses*.
+4. **Dry run before broadcast, every step, every time.** `forge script`
+   without `--broadcast` simulates. Review the simulation output, then
+   broadcast with the identical command plus `--broadcast`.
+5. **Idempotency is real but bounded.** Re-running a script with the same
+   env reuses existing deployments and skips already-correct values.
+   Funding is the exception: every FundPaymaster run moves exactly the
+   amount in `GASPASS_FUND_AMOUNT_WEI` again — that is deliberate, and
+   the pre/post balances are printed.
+6. **Never silently redeploy.** If `deployments/atlantic-testnet.json`
+   already records addresses, a fresh deployment over them reverts
+   (`DeploymentRecordConflict`) before any broadcast. Reuse the recorded
+   addresses (via the `GASPASS_*_ADDRESS` env vars) or deliberately
+   replace the record file first.
+7. **The record is written only on broadcast.** A dry run never writes
+   `deployments/atlantic-testnet.json`, so simulated addresses can never
+   be mistaken for a real deployment. The file's `verified` field stays
+   `false` until VerifyDeployment passes.
+8. **No fabricated results.** Addresses and transaction hashes come only
+   from script output and the broadcast artifacts
+   (`broadcast/<Script>.s.sol/688689/run-latest.json`), cross-checked on
+   the explorer. Never hand-fill them.
+
+---
+
+## 1. Prerequisites — do not start §3 until all of these hold
+
+| # | Item | Status / how to clear |
+|---|---|---|
+| P1 | Official competition source (blocker B1) | UNVERIFIED — no official "Gasless Sponsorship competition" was found (Phase 8 audit §4.2). The user supplies the official link/source, or confirms a standalone build. Determines whether submission artifacts matter; does not block a testnet technical deploy. |
+| P2 | Testnet-only deployer wallet (blocker B2) | REQUIRED — a fresh testnet-only account, funded with PHRS, used ONLY on Atlantic. Import it into Foundry with `cast wallet import <name> --interactive` (encrypted keystore, never a plaintext file). The account must hold enough PHRS for 7 deployments + wiring + funding + gas. |
+| P3 | PHRS funding (blocker B3, B16) | REQUIRED — faucet amount/cooldown/availability are UNVERIFIED (Phase 1 §1: the faucet portal returned no extractable text). Probe the faucet first and record the outcome here before relying on it. Deployment + paymaster deposit both need PHRS. |
+| P4 | PUSH0 live probe (blocker B6) | REQUIRED before deploying the real contracts — the paymaster alone contains 454 PUSH0 opcodes (1,450 across all 7 contracts). Deploy a minimal PUSH0-using contract on Atlantic and call it first. If PUSH0 does not execute, STOP: the contracts cannot deploy as compiled. |
+| P5 | ERC-1155 live probe (blocker B7) | REQUIRED before deploying the real contracts — deploy a minimal ERC-1155 on Atlantic; mint/transfer/burn. Fallback if it fails: ERC-721 or registry-only entitlement (a design change, not a flag flip). |
+| P6 | RPC endpoint that accepts block-hash objects (§2) | REQUIRED for `forge script` — the public RPC rejects them (see §2). |
+| P7 | Repo state (blocker B14) | The initial commit exists (see `PHASE_8_1_GIT_SAFETY_REPORT.md`). Record the commit hash in the deployment record (`commit` field) at deploy time. No remote exists yet — the owner must provide one for off-machine backup. |
+| P8 | Bundler (blocker B4, B5) | NOT required for deployment itself, but required before any UserOp round-trip (B8/B9). Self-host Rundler v0.10.1 or Alto against a Debug-API endpoint; see `docs/BUNDLER.md`. Do not confuse "contracts deployed" with "system live". |
+
+---
+
+## 2. RPC endpoint — the known `forge script` limitation
+
+`forge script --rpc-url pharos_atlantic` **cannot run against the public
+Atlantic RPC** (`https://atlantic.dplabs-internal.com`) today. The node
+rejects block-identifier *objects* (`{"blockHash": "0x…"}`) with
+`PARAM_VERIFY_ERROR: failed to parse block hash or number` (verified with
+raw curl, Phase 8 audit §4 / scripts/README.md). Foundry's fork setup
+queries the sender nonce via `eth_getTransactionCount` with a block-hash
+object, so even an empty script fails before `run()` executes; `anvil
+--fork-url` fails the same way.
+
+**Unblocker:** an alternate Atlantic RPC endpoint that accepts block-hash
+objects — e.g. a free Alchemy / dRPC / ZAN / Nirvana Labs account. The
+official Pharos docs list only provider names, no public URLs, so this
+needs an account key from the user; no URL is invented here. Set it as
+`PHAROS_RPC_URL` (or a `foundry.toml` `[rpc_endpoints]` entry) and verify
+it with the standalone gate first (§3, step 0). The gate itself is
+unaffected — its live checks use only string block tags (`"latest"`).
+
+Until the unblocker lands, the scripts can be rehearsed end-to-end
+locally (Appendix A) but cannot be broadcast to Atlantic. **Do not work
+around this by pointing the scripts at an untrusted endpoint**: the gate
+trusts the RPC it is pointed at (a malicious RPC could fake the identity
+reads; the codehash checks raise the bar but do not remove it). Cross-check
+the chain ID out of band (explorer, second RPC) before any broadcast.
+
+---
+
+## 3. Deployment sequence
+
+All commands run from the repo root (`~/workspace/pharos-gaspass/`).
+Set the environment per step from a local `.env` (git-ignored; never
+commit it) — see `.env.example` for the full variable list. The two
+values that never change:
+
+```sh
+GASPASS_ENTRYPOINT=0x0000000071727De22E5E9d8BAf0edAc6f37da032
+GASPASS_ADMIN=<admin address>   # registry/defender/trust admin, default owner
+```
+
+**`PHAROS_RPC_URL` must match `--rpc-url`.** The gate performs its live
+reads (`eth_chainId`, `net_version`, `eth_getCode`, `eth_call`) via
+`vm.rpc` against `PHAROS_RPC_URL` when set, otherwise the
+`pharos_atlantic` endpoint from `foundry.toml` — NOT against the
+`--rpc-url` fork. If the two differ, the gate verifies a different
+endpoint than the deployment targets. It fails closed (a mismatch is
+caught — e.g. the paymaster check fails when the paymaster does not
+exist on the gate's endpoint), but the run aborts. Always export
+`PHAROS_RPC_URL` to the same endpoint you pass to `--rpc-url`.
+
+**Dry runs need `--sender` too.** The scripts check `msg.sender`
+against admin/owner roles in their pre-checks. Without `--sender`,
+Foundry uses its default sender (`0x1804c8AB…`), which holds no role,
+and Configure/Fund abort with `NotAuthorizedForStep` /
+`NotPaymasterOwner` before broadcasting — correctly, but confusingly if
+you expected a clean dry run. Pass `--sender <admin>` (Configure) or
+`--sender <paymaster-owner>` (Fund) on dry runs as well.
+
+### Step 0 — Standalone gate (no transaction, no key)
+
+```sh
+GASPASS_ENTRYPOINT=0x0000000071727De22E5E9d8BAf0edAc6f37da032 \
+GASPASS_ADMIN=<admin address> \
+forge script scripts/NetworkSafetyGate.s.sol:NetworkSafetyGateScript \
+  --rpc-url pharos_atlantic -vvv
+```
+
+Expected: `[GATE] === Network safety gate PASSED ===`, chain ID 688689,
+EntryPoint + SenderCreator codehashes matching. **Any failure means STOP:
+do not proceed to any later step.** (Against the public RPC today this
+fails at fork setup, not at the gate — see §2. That failure is also a
+stop: it means the RPC unblocker is not in place.) When using an
+alternate RPC endpoint (§2), set `PHAROS_RPC_URL` to it and pass the
+same endpoint to `--rpc-url` (see §3).
+
+### Step 1 — Deploy the contracts
+
+```sh
+export PHAROS_RPC_URL=<same endpoint as --rpc-url>   # see §3
+# Dry run (required first):
+GASPASS_ENTRYPOINT=0x0000000071727De22E5E9d8BAf0edAc6f37da032 \
+GASPASS_ADMIN=<admin address> \
+forge script scripts/DeployGasPass.s.sol --rpc-url pharos_atlantic -vvv
+
+# Broadcast (identical command + --broadcast, testnet-only account):
+GASPASS_ENTRYPOINT=0x0000000071727De22E5E9d8BAf0edAc6f37da032 \
+GASPASS_ADMIN=<admin address> \
+forge script scripts/DeployGasPass.s.sol --rpc-url pharos_atlantic \
+  --broadcast --account <testnet-only-account> --sender <deployer>
+```
+
+What it does, in order: Registry → Defender → StreamController → NFT →
+Paymaster → Reservation → TrustRegistry (reservation/trust skippable with
+`GASPASS_DEPLOY_RESERVATION=0` / `GASPASS_DEPLOY_TRUST=0`). Then, when
+`GASPASS_ADMIN` differs from the deployer, grants `DEFAULT_ADMIN_ROLE` to
+the admin on the Registry / Defender / TrustRegistry. Then verifies every
+wiring getter on-chain, and writes `deployments/atlantic-testnet.json`
+(**broadcast only** — the dry run prints the record it *would* write).
+
+After the broadcast:
+1. Copy the addresses from the output into your notes (they are also in
+   the record file and in `broadcast/DeployGasPass.s.sol/688689/run-latest.json`).
+2. Fill the record's `commit` field with the git commit the deployment
+   was built from (`git rev-parse HEAD`).
+3. Cross-check each address on the explorer (code present, creation tx
+   matches the broadcast artifact).
+4. If the deployer and the admin differ, note §7 (the deployer still
+   holds `DEFAULT_ADMIN_ROLE` on three contracts — deliberate, to be
+   removed deliberately).
+
+Re-running with the same env reuses the deployed contracts (idempotent).
+Re-running with `GASPASS_*_ADDRESS` set to an address with no code
+reverts. Deploying fresh over a recorded deployment reverts.
+
+### Step 2 — Configure (wire + optional initial policy)
+
+```sh
+# All addresses from the record (or the Step 1 output):
+export GASPASS_REGISTRY_ADDRESS=<...> GASPASS_DEFENDER_ADDRESS=<...>
+export GASPASS_STREAM_ADDRESS=<...> GASPASS_NFT_ADDRESS=<...>
+export GASPASS_PAYMASTER_ADDRESS=<...>
+export GASPASS_RESERVATION_ADDRESS=<...>   # if deployed
+export GASPASS_TRUST_ADDRESS=<...>         # if deployed
+
+# Dry run, then broadcast (same pattern as Step 1; dry run needs
+# --sender <admin> too — see §3):
+forge script scripts/ConfigureGasPass.s.sol --rpc-url pharos_atlantic \
+  --sender <admin> -vvv
+forge script scripts/ConfigureGasPass.s.sol --rpc-url pharos_atlantic \
+  --broadcast --account <testnet-only-account> --sender <admin>
+```
+
+What it does:
+1. `registry.setEntitlementToken(nft)` (skipped when already set).
+2. `paymaster.setReservation(reservation)` when a reservation is
+   configured (skipped when already set; unset = reservation layer
+   stays disabled by design).
+3. Defender caps, only when `GASPASS_GLOBAL_SPEND_CAP` /
+   `GASPASS_SPEND_RATE_THRESHOLD` are set AND differ (0 = unlimited/off).
+4. Defender `GUARDIAN_ROLE` grant, only when `GASPASS_DEFENDER_GUARDIAN`
+   is set (deliberate; the role is NOT granted at deployment by design).
+5. Optional initial policy (`GASPASS_CREATE_POLICY=1`): creates a
+   **DENY-BY-DEFAULT** policy (empty `allowedTargets`/`allowedSelectors`
+   — it sponsors nothing) in DRAFT, with the tested harness caps
+   (maxGasPerTx 500,000; call 300,000; verification 150,000;
+   pre-verification 50,000; maxSpendPerTx 1 ether; perUserCap 10 ether;
+   sponsorBudget 100 ether). Optionally authorizes a user
+   (`GASPASS_POLICY_USER`) and activates it (`GASPASS_ACTIVATE_POLICY=1`).
+   **Record the printed policyId in the deployment record.**
+   Targets are added later with `registry.updatePolicy` as a deliberate
+   step — never by editing the record.
+6. Optional trust rules (`GASPASS_TRUST_POLICY_ID` + `GASPASS_TRUST_*`):
+   thresholds default to 0 (disabled), unknown targets fail closed.
+   Trust is NOT wired into the paymaster (by design, B12).
+
+The operator must be the registry/defender/trust admin AND the
+paymaster/stream owner; otherwise the script reverts before broadcasting.
+Post-checks re-read every value and assert the final state.
+
+### Step 3 — Fund the paymaster
+
+```sh
+export PAYMASTER_ADDRESS=<paymaster from the record>
+
+# Dry run, then broadcast (sender MUST be the paymaster owner, including
+# on the dry run — see §3):
+GASPASS_FUND_AMOUNT_WEI=<amount in wei> \
+forge script scripts/FundPaymaster.s.sol --rpc-url pharos_atlantic \
+  --sender <paymaster-owner> -vvv
+
+GASPASS_FUND_AMOUNT_WEI=<amount in wei> \
+forge script scripts/FundPaymaster.s.sol --rpc-url pharos_atlantic \
+  --broadcast --account <testnet-only-account> --sender <paymaster-owner>
+```
+
+What it does: transfers the amount to the paymaster, calls
+`paymaster.depositToEntryPoint(amount)` (the project's own funding path —
+the EntryPoint deposit is the only balance the EntryPoint charges), then
+verifies `entryPoint.balanceOf(paymaster)` increased by EXACTLY the
+amount. Optional stake: `GASPASS_STAKE_AMOUNT_WEI` + required
+`GASPASS_UNSTAKE_DELAY_SEC` (verified via `getDepositInfo`).
+
+Funding is additive and explicit — every run moves the full amount again.
+**Record the printed deposit in the record's
+`entryPointDepositWei` field.** Decide the amount from the faucet balance
+and the expected test volume; there is no recommended production amount
+yet (the economics of Pharos charge-by-`gas_limit` vs bundler
+reimbursement are still unmeasured live — see `docs/BUNDLER.md` §6.1).
+
+### Step 4 — Verify the deployment
+
+```sh
+forge script scripts/VerifyDeployment.s.sol --rpc-url pharos_atlantic -vvv
+```
+
+Sends no transaction. Checks, against `deployments/atlantic-testnet.json`:
+code present at every recorded address; on-chain codehash == the local
+build artifact's codehash for every contract **except the paymaster**
+(its `entryPoint`/`validityWindow` are immutables embedded in runtime
+code, so the artifact hash can never match — the paymaster is verified
+by its getters instead); paymaster/stream/defender/reservation getters;
+registry/defender/trust admin roles; NFT admin + minter roles. All
+failures are printed before the final revert, so one run shows the whole
+picture.
+
+Configuration state (entitlement token wired? reservation wired? policy
+exists? deposit > 0?) is reported as **warnings, not failures** — the
+script is valid right after Step 1 too, before Configure/Fund have run.
+
+When it prints `DEPLOYMENT VERIFIED` with zero failures, set
+`"verified": true` in the record and commit the record:
+
+```sh
+git add deployments/atlantic-testnet.json broadcast/DeployGasPass.s.sol/688689/run-latest.json
+git commit -m "record Atlantic testnet deployment (<date>, <commit>)"
+```
+
+(Dry-run broadcast artifacts live under `broadcast/*/dry-run/` and are
+git-ignored — they hold simulated addresses, never commit them.)
+
+### Step 5 — First live checks (after verification)
+
+1. Confirm the paymaster's EntryPoint deposit on the explorer.
+2. Confirm `paymaster.isLive()` reads true (funded + unpaused + valid
+   wiring) — via `cast call` (see Appendix B) or the SDK once it is
+   pointed at the deployment.
+3. Do NOT submit a UserOp until blockers B4/B5/B8/B9 are cleared
+   (self-hosted bundler + Debug-API endpoint + live round-trip test).
+   Deployment alone is not a live system.
+
+---
+
+## 4. Re-running, upgrading, and re-deploying
+
+- **Re-run any step** with the same env: deployments are reused,
+  correct values are skipped, funding moves the stated amount again.
+- **Redeploy ONE contract**: set its `GASPASS_*_ADDRESS` to the OLD
+  address for the others and leave the redeployed one unset — but note
+  the dependents: a new Registry requires re-wiring the Defender /
+  Stream / Paymaster / Reservation (their registry pointers) via
+  ConfigureGasPass or the contracts' own setters, and a new Paymaster
+  requires re-funding (deposits do not move). Prefer a full fresh
+  deployment over a partial one unless the dependency is understood.
+- **A redeployed contract gets a NEW address**: update the record, the
+  SDK config (`registryAddress` / `paymasterAddress` — required, no
+  defaults), and the dashboard env (`VITE_*_ADDRESS`) together.
+- **Never edit the record by hand** except the `commit`, `policyId`,
+  `entryPointDepositWei`, and `verified` fields, which are operator-filled
+  from script output.
+
+---
+
+## 5. Rollback / pause (no redeploy needed)
+
+- **Pause the paymaster** (owner or guardian): `paymaster.pause()` —
+  validation rejects while paused; `unpause()` resumes. The guardian can
+  ONLY pause/unpause, never change config.
+- **Pause a policy**: `registry.pausePolicy(policyId)` (sponsor or admin);
+  `activatePolicy` resumes. A revoked policy can never be re-activated.
+- **Revoke a user**: `registry.revokeUser(policyId, user)`.
+- **Withdraw the deposit**: `paymaster.withdrawFromEntryPoint(to, amount)`
+  (owner only). The EntryPoint deposit is recoverable; nothing is burned.
+- **Unstake**: `paymaster.unlockStake()`, wait out the delay, then
+  `paymaster.withdrawStake(to)` (owner only).
+- **Disable the reservation layer**: `paymaster.setReservation(address(0))`
+  (owner only) — validation/settlement behave exactly as before the layer
+  existed.
+- There is no "undeploy": contracts are immutable once deployed. Rollback
+  means pause → fix → redeploy at a new address → re-wire → re-verify.
+
+---
+
+## 6. What this procedure does NOT do
+
+- It does not prove PUSH0 executes on Atlantic (B6) or ERC-1155 works
+  there (B7) — run those probes FIRST (§1, P4/P5). If either fails, STOP.
+- It does not set up a bundler (B4), a Debug-API endpoint (B5), or a live
+  EntryPoint round-trip (B8/B9). Those are separate work items; see
+  `docs/BUNDLER.md`.
+- It does not create a funded policy that sponsors real traffic: the
+  initial policy is deny-by-default, and targets must be added with
+  `updatePolicy` deliberately.
+- It does not wire trust into the paymaster (B12, by design).
+- It does not touch Mainnet, ever.
+- It does not manage keys: key creation, storage, and rotation are the
+  operator's job (Foundry keystore / hardware signer; testnet-only keys).
+
+---
+
+## 7. Post-deploy hardening (do deliberately, after verification)
+
+1. **Deployer admin roles**: the deployer holds `DEFAULT_ADMIN_ROLE` on
+   the Registry, Defender, and TrustRegistry by construction. If the
+   deployer is a throwaway deployment account, grant the role to the
+   long-lived admin (DeployGasPass already does this when
+   `GASPASS_ADMIN != deployer`) and then have the deployer call
+   `renounceRole(DEFAULT_ADMIN_ROLE, deployer)` on each — only after
+   confirming the admin can operate everything (a wrong renounce locks
+   the contract's admin functions).
+2. **Guardian**: set a distinct guardian address (`GASPASS_GUARDIAN` at
+   deploy time, or `paymaster.setGuardian(...)` later) so pause/unpause
+   does not depend on the owner key alone. Same for the defender's
+   `GUARDIAN_ROLE` (ConfigureGasPass step 4).
+3. **Ownership transfer**: if the long-lived owner differs from the
+   deployer, transfer ownership (`transferOwnership`) on the Paymaster /
+   Stream / Reservation only after the new owner is verified to act.
+4. **Record the admin/owner/guardian set** in the deployment record's
+   notes and in the repo's ops notes.
+
+---
+
+## Appendix A — Local rehearsal (proves script mechanics, NOT Atlantic)
+
+The full sequence can be rehearsed against a local anvil node. This
+exercises the gate, the deploy order, the wiring, the funding math, and
+the record write — it proves nothing about Atlantic (PUSH0, ERC-1155,
+the real EntryPoint, the real RPC).
+
+```sh
+# 1. Fetch the canonical bytecode from the live RPC (read-only):
+cast code 0x0000000071727De22E5E9d8BAf0edAc6f37da032 \
+  --rpc-url https://atlantic.dplabs-internal.com > /tmp/entrypoint.hex
+cast code 0xEFC2c1444eBCC4Db75e7613d20C6a62fF67A167C \
+  --rpc-url https://atlantic.dplabs-internal.com > /tmp/sendercreator.hex
+
+# 2. Start anvil with Atlantic's chain ID:
+anvil --chain-id 688689 --port 8545 &
+
+# 3. Etch the canonical code at the canonical addresses (anvil cheatcode):
+cast rpc anvil_setCode 0x0000000071727De22E5E9d8BAf0edAc6f37da032 \
+  "$(cat /tmp/entrypoint.hex)" --rpc-url http://127.0.0.1:8545
+cast rpc anvil_setCode 0xEFC2c1444eBCC4Db75e7613d20C6a62fF67A167C \
+  "$(cat /tmp/sendercreator.hex)" --rpc-url http://127.0.0.1:8545
+
+# 4. Dry run, then broadcast against the local node (anvil account #0).
+#    NOTE: PHAROS_RPC_URL must match --rpc-url (see §3) — the gate's live
+#    reads go to PHAROS_RPC_URL, not to the --rpc-url fork.
+export PHAROS_RPC_URL=http://127.0.0.1:8545
+GASPASS_ENTRYPOINT=0x0000000071727De22E5E9d8BAf0edAc6f37da032 \
+GASPASS_ADMIN=0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266 \
+forge script scripts/DeployGasPass.s.sol --rpc-url http://127.0.0.1:8545 -vvv
+
+GASPASS_ENTRYPOINT=0x0000000071727De22E5E9d8BAf0edAc6f37da032 \
+GASPASS_ADMIN=0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266 \
+forge script scripts/DeployGasPass.s.sol --rpc-url http://127.0.0.1:8545 \
+  --broadcast --sender 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266 \
+  --unlocked
+```
+
+Expected: the dry run passes the gate and prints the record it *would*
+write; the broadcast writes `deployments/atlantic-testnet.json` with the
+locally-deployed addresses. **After a rehearsal, restore the template**
+(`git checkout -- deployments/atlantic-testnet.json`) and delete the
+`broadcast/` dry-run artifacts — rehearsal addresses are NOT an Atlantic
+deployment and must never be recorded as one. The rehearsal also proves
+the negative case: point any script at a plain anvil node (chain ID
+31337) and the gate aborts with
+`WrongChainId(31337, 688689)`. (A brand-new anvil at block 0 fails
+earlier, with `RpcUnreachable` — the gate's liveness check requires a
+nonzero latest block; send any transaction first.)
+
+Rehearsal results (2026-12-07, Foundry 1.10.1, this checkout): dry run
+and broadcast both pass the gate; all 7 contracts deploy; Configure
+wires the NFT + reservation, creates/activates a deny-by-default policy
+and configures trust rules; Fund deposits exactly 5 ether and stakes 1
+ether with the requested delay; VerifyDeployment passes with 0 failures
+(6 exact codehash matches + paymaster getter/role checks); a fresh
+deploy over the record reverts with `DeploymentRecordConflict`; a
+reuse-only re-run reuses all 7 addresses and preserves the recorded
+policyId/deposit/commit/verified/notes.
+
+## Appendix B — `cast` equivalents (read-only spot checks)
+
+```sh
+RPC=https://atlantic.dplabs-internal.com
+EP=0x0000000071727De22E5E9d8BAf0edAc6f37da032
+PM=<paymaster>
+
+cast chain-id --rpc-url $RPC
+cast code $EP --rpc-url $RPC | wc -c            # expect 16035 bytes
+cast call $EP "balanceOf(address)(uint256)" $PM --rpc-url $RPC
+cast call $PM "entryPoint()(address)" --rpc-url $RPC
+cast call $PM "isLive()(bool)" --rpc-url $RPC
+cast call $PM "owner()(address)" --rpc-url $RPC
+```
+
+## Appendix C — Environment variable reference
+
+| Variable | Required by | Purpose |
+|---|---|---|
+| `GASPASS_ENTRYPOINT` | all scripts (gate) | Canonical EntryPoint v0.7.0 address; must equal `0x0000000071727De22E5E9d8BAf0edAc6f37da032` |
+| `GASPASS_ADMIN` | Deploy, Configure (gate) | Admin address; default owner |
+| `PHAROS_RPC_URL` | all scripts (optional) | Which RPC to query; chain identity is still verified against hardcoded constants |
+| `PAYMASTER_ADDRESS` | Fund, gate check [7] | Deployed paymaster (set by Deploy/Configure from `GASPASS_PAYMASTER_ADDRESS`) |
+| `GASPASS_OWNER` | Deploy | Owner of NFT / stream / paymaster / reservation (default: admin) |
+| `GASPASS_GUARDIAN` | Deploy | Paymaster guardian (default: none) |
+| `GASPASS_NFT_BASE_URI` | Deploy | NFT metadata base URI (default: empty) |
+| `GASPASS_VALIDITY_WINDOW` | Deploy | Paymaster validity window, seconds, 60–3600 (default: 900) |
+| `GASPASS_DEPLOY_RESERVATION` / `GASPASS_DEPLOY_TRUST` | Deploy | Deploy the optional contracts (default: 1) |
+| `GASPASS_REGISTRY_ADDRESS` etc. | Deploy, Configure | Reuse an existing deployment instead of deploying fresh |
+| `GASPASS_FUND_AMOUNT_WEI` | Fund | PHRS to deposit, wei (> 0) |
+| `GASPASS_STAKE_AMOUNT_WEI` / `GASPASS_UNSTAKE_DELAY_SEC` | Fund | Optional stake (delay required when staking) |
+| `GASPASS_CREATE_POLICY` / `GASPASS_POLICY_ID` | Configure | Create vs reuse the initial policy (mutually exclusive) |
+| `GASPASS_POLICY_*` | Configure | Initial-policy caps (defaults = tested harness defaults) |
+| `GASPASS_POLICY_USER` / `GASPASS_ACTIVATE_POLICY` | Configure | Authorize a user / activate the policy |
+| `GASPASS_TRUST_POLICY_ID` / `GASPASS_TRUST_*` | Configure | Trust rules for a policy (trust registry required) |

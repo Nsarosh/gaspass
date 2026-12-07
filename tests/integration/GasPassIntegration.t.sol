@@ -1,0 +1,300 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
+import {GasPassHarness} from "../helpers/GasPassHarness.sol";
+import {GasPassPaymaster} from "../../contracts/GasPassPaymaster.sol";
+import {GasPassRegistry} from "../../contracts/GasPassRegistry.sol";
+import {SponsorshipPolicy} from "../../contracts/SponsorshipPolicy.sol";
+import {PackedUserOperation, PostOpMode} from "../../contracts/IEntryPointV07.sol";
+
+/// @notice End-to-end wiring tests: registry + NFT + stream + defender +
+///         paymaster working as one system (ARCHITECTURE.md §3).
+/// @dev The headline finding is the stream wiring: the paymaster debits
+///      the stream through `spendFromStream`, which is `onlySpender`.
+///      The stream authorizes ONLY the registry at construction; the
+///      paymaster must be authorized separately via
+///      `stream.setSpender(paymaster, true)`. REMEDIATED (Phase 3.1,
+///      defect 1): if that step is missed, validation now REVERTS with
+///      `StreamSpenderNotAuthorized` and `postOp` REVERTS with
+///      `StreamDebitFailed` — the base ledger NEVER silently absorbs a
+///      stream debit. Both wirings are proven below.
+contract GasPassIntegrationTest is GasPassHarness {
+    bytes32 internal policyId;
+
+    function setUp() public {
+        deploySystem();
+        // Realistic timestamp (the defender's rate buckets and the
+        // stream accrual windows are wall-clock based).
+        vm.warp(1_700_000_000);
+        policyId = createActivePolicy(user);
+    }
+
+    /// @dev Create a stream for `user` under `policyId` and link it in
+    ///      the paymaster. Rate 0.001 ether/s, cap 10 ether, live now.
+    function _makeStream() internal returns (bytes32 streamId) {
+        streamId = stream.createStream(
+            policyId, user, 0.001 ether, 10 ether, block.timestamp, block.timestamp + 1 days
+        );
+        paymaster.setStream(policyId, user, streamId);
+    }
+
+    // --- Full sponsored flow ---
+
+    function test_fullSponsoredFlow_validateThenPostOp() public {
+        PackedUserOperation memory op = buildUserOp(user, policyId);
+        (bytes memory context, uint256 validationData) = validateAsEntryPoint(op, 0);
+        assertGt(validUntilOf(validationData), block.timestamp);
+
+        postOpAsEntryPoint(PostOpMode.opSucceeded, context, 0.00032 ether);
+        // Settled = 0.00032 actual + 0.0005 postOp reserve (Finding 1).
+        assertEq(registry.getUserSpent(policyId, user), 0.00082 ether);
+        assertEq(registry.getUserTxCount(policyId, user), 1);
+        assertEq(registry.getPolicySpent(policyId), 0.00082 ether);
+        assertEq(registry.getTotalSpent(), 0.00082 ether);
+    }
+
+    function test_fullFlow_opRevertedStillCharged() public {
+        // Invariant VIII: a reverted UserOp is still charged (Pharos
+        // charges by gas_limit at inclusion).
+        sponsoredUserOp(user, policyId, 0, 0.00032 ether);
+        PackedUserOperation memory op = buildUserOp(user, policyId);
+        (bytes memory context,) = validateAsEntryPoint(op, 0);
+        postOpAsEntryPoint(PostOpMode.opReverted, context, 0.00032 ether);
+        assertEq(registry.getUserSpent(policyId, user), 0.00164 ether);
+        assertEq(registry.getUserTxCount(policyId, user), 2);
+    }
+
+    function test_fullFlow_entitlementGateEndToEnd() public {
+        // Policy requires NFT token 1; user holds none -> validation reverts.
+        SponsorshipPolicy memory p = defaultPolicy();
+        p.entitlementTokenId = 1;
+        bytes32 id = createActivePolicyFrom(p, user);
+        vm.expectRevert(
+            abi.encodeWithSelector(GasPassPaymaster.EntitlementInvalid.selector, id, user)
+        );
+        validateAsEntryPoint(buildUserOp(user, id), 0);
+
+        // Mint the entitlement -> validation passes.
+        nft.mintEntitlement(user, 1, 1);
+        validateAsEntryPoint(buildUserOp(user, id), 0);
+    }
+
+    function test_fullFlow_entitlementTransferCutsOffSpender() public {
+        // Invariant V: entitlement is checked live, so transferring the
+        // NFT away cuts off sponsorship immediately.
+        SponsorshipPolicy memory p = defaultPolicy();
+        p.entitlementTokenId = 1;
+        bytes32 id = createActivePolicyFrom(p, user);
+        nft.mintEntitlement(user, 1, 1);
+        validateAsEntryPoint(buildUserOp(user, id), 0); // works while held
+
+        vm.prank(user);
+        nft.safeTransferFrom(user, user2, 1, 1, "");
+        assertEq(nft.balanceOf(user, 1), 0);
+        vm.expectRevert(
+            abi.encodeWithSelector(GasPassPaymaster.EntitlementInvalid.selector, id, user)
+        );
+        validateAsEntryPoint(buildUserOp(user, id), 0);
+    }
+
+    function test_fullFlow_pauseBlocksValidationButSpendIsStillRecorded() public {
+        // Pause mid-flight: validation rejects new ops (check 3), but a
+        // spend that already happened is still recorded (Invariant VIII).
+        sponsoredUserOp(user, policyId, 0, 0.00032 ether);
+        registry.pausePolicy(policyId);
+        vm.expectRevert(
+            abi.encodeWithSelector(GasPassPaymaster.PolicyNotActive.selector, policyId)
+        );
+        validateAsEntryPoint(buildUserOp(user, policyId), 0);
+
+        // An op validated BEFORE the pause still settles through postOp.
+        registry.activatePolicy(policyId); // PAUSED -> ACTIVE (resume)
+        PackedUserOperation memory op = buildUserOp(user, policyId);
+        (bytes memory context,) = validateAsEntryPoint(op, 0);
+        registry.pausePolicy(policyId);
+        postOpAsEntryPoint(PostOpMode.opSucceeded, context, 0.00032 ether);
+        assertEq(registry.getUserSpent(policyId, user), 0.00164 ether);
+    }
+
+    // --- Stream wiring: the headline finding ---
+
+    function test_stream_wiredPaymasterDebitsStreamFirst() public {
+        bytes32 streamId = _makeStream();
+        stream.setSpender(address(paymaster), true); // THE wiring step
+        vm.warp(block.timestamp + 100); // accrue 0.1 ether
+        assertEq(stream.accruedQuota(streamId), 0.1 ether);
+
+        sponsoredUserOp(user, policyId, 0, 0.00032 ether);
+        // Stream absorbs the whole SETTLED cost (0.00032 actual + 0.0005
+        // postOp reserve, Finding 1); base ledger sees 0.
+        assertEq(stream.getStream(streamId).spent, 0.00082 ether);
+        assertEq(registry.getUserSpent(policyId, user), 0);
+        assertEq(registry.getUserTxCount(policyId, user), 1); // tx still counted
+        assertEq(stream.accruedQuota(streamId), 0.1 ether - 0.00082 ether);
+    }
+
+    function test_stream_wiredPaymasterSplitsOverAccrued() public {
+        bytes32 streamId = _makeStream();
+        stream.setSpender(address(paymaster), true);
+        vm.warp(block.timestamp + 1); // accrue only 0.001 ether
+        assertEq(stream.accruedQuota(streamId), 0.001 ether);
+
+        sponsoredUserOp(user, policyId, 0, 0.01 ether);
+        // Stream absorbs its 0.001 ether; base absorbs the remaining
+        // 0.0095 (0.009 actual remainder + 0.0005 postOp reserve, Finding 1).
+        assertEq(stream.getStream(streamId).spent, 0.001 ether);
+        assertEq(registry.getUserSpent(policyId, user), 0.0095 ether);
+        assertEq(stream.accruedQuota(streamId), 0);
+    }
+
+    function test_stream_unwiredPaymasterNeverDebitsStream_FINDING() public {
+        // REMEDIATED (Phase 3.1, defect 1 — this test used to assert the
+        // bug): without `stream.setSpender(paymaster, true)` the
+        // paymaster's spendFromStream call reverts (onlySpender). The old
+        // postOp swallowed that revert in try/catch and the BASE ledger
+        // absorbed the whole spend, so stream quota never depleted and
+        // was effectively infinite. Now validation REVERTS with
+        // StreamSpenderNotAuthorized — the UserOp is denied outright
+        // and nothing is spent anywhere.
+        bytes32 streamId = _makeStream();
+        // NOTE: no setSpender call — the default wiring.
+        vm.warp(block.timestamp + 100); // accrue 0.1 ether
+
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                GasPassPaymaster.StreamSpenderNotAuthorized.selector, streamId, address(paymaster)
+            )
+        );
+        validateAsEntryPoint(buildUserOp(user, policyId), 0);
+
+        // Nothing was spent anywhere: the stream is untouched and the
+        // base ledger recorded nothing.
+        assertEq(stream.getStream(streamId).spent, 0, "stream must be untouched");
+        assertEq(registry.getUserSpent(policyId, user), 0, "base absorbed nothing");
+        assertEq(stream.accruedQuota(streamId), 0.1 ether);
+
+        // Wiring the spender afterwards restores sponsorship: the
+        // stream now debits first.
+        stream.setSpender(address(paymaster), true);
+        sponsoredUserOp(user, policyId, 0, 0.00032 ether);
+        assertEq(stream.getStream(streamId).spent, 0.00082 ether);
+        assertEq(registry.getUserSpent(policyId, user), 0);
+    }
+
+    function test_stream_revokingSpenderFallsBackToBase() public {
+        // REMEDIATED (Phase 3.1, defect 1 — this test used to assert the
+        // bug): revoking the paymaster's spender authorization
+        // mid-flight no longer falls back to the base ledger. New
+        // validations are denied outright, and a UserOp validated
+        // BEFORE the revocation fails LOUD at settlement (postOp
+        // reverts with StreamDebitFailed) instead of silently charging
+        // the base ledger against quota the stream was supposed to cover.
+        bytes32 streamId = _makeStream();
+        stream.setSpender(address(paymaster), true);
+        vm.warp(block.timestamp + 100);
+        sponsoredUserOp(user, policyId, 0, 0.00032 ether);
+        assertEq(stream.getStream(streamId).spent, 0.00082 ether);
+
+        // Revoke the spender mid-flight: later validations are denied.
+        stream.setSpender(address(paymaster), false);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                GasPassPaymaster.StreamSpenderNotAuthorized.selector, streamId, address(paymaster)
+            )
+        );
+        validateAsEntryPoint(buildUserOp(user, policyId), 0);
+
+        // A context validated BEFORE the revocation fails loud at postOp.
+        stream.setSpender(address(paymaster), true);
+        PackedUserOperation memory op = buildUserOp(user, policyId);
+        (bytes memory context,) = validateAsEntryPoint(op, 0);
+        stream.setSpender(address(paymaster), false);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                GasPassPaymaster.StreamDebitFailed.selector, streamId, 0.00082 ether
+            )
+        );
+        postOpAsEntryPoint(PostOpMode.opSucceeded, context, 0.00032 ether);
+        assertEq(stream.getStream(streamId).spent, 0.00082 ether, "no further debit");
+        assertEq(registry.getUserSpent(policyId, user), 0, "base absorbed nothing");
+    }
+
+    // --- Defender wiring ---
+
+    function test_defender_tripBlocksValidationEndToEnd() public {
+        defender.setSpendRateThreshold(1 ether);
+        defender.setSpendRateWindow(60);
+        vm.prank(address(paymaster));
+        defender.recordSpend(policyId, user, 61 ether);
+        assertTrue(defender.evaluateAndTrip());
+        assertTrue(defender.isCircuitBreakerTripped());
+
+        vm.expectRevert(GasPassPaymaster.DefenderHalted.selector);
+        validateAsEntryPoint(buildUserOp(user, policyId), 0);
+
+        // Admin reset restores sponsorship.
+        defender.resetCircuitBreaker();
+        assertFalse(defender.isCircuitBreakerTripped());
+        validateAsEntryPoint(buildUserOp(user, policyId), 0);
+    }
+
+    function test_defender_globalCapBlocksValidationEndToEnd() public {
+        defender.setGlobalSpendCap(0.0001 ether);
+        uint256 worstCase = (100_000 + 100_000 + 20_000 + 300_000 + 500_000) * 1 gwei;
+        vm.expectRevert(
+            abi.encodeWithSelector(GasPassPaymaster.GlobalCapExceeded.selector, worstCase)
+        );
+        validateAsEntryPoint(buildUserOp(user, policyId), 0);
+
+        defender.setGlobalSpendCap(0); // 0 = disabled
+        validateAsEntryPoint(buildUserOp(user, policyId), 0);
+    }
+
+    // --- Multi-user / multi-policy ---
+
+    function test_multiUser_spendingIsPerUser() public {
+        bytes32 id2 = createActivePolicy(user2);
+        sponsoredUserOp(user, policyId, 0, 0.00032 ether);
+        sponsoredUserOp(user2, id2, 0, 0.0005 ether);
+        // Settled costs: 0.00032 + 0.0005 reserve and 0.0005 + 0.0005 reserve.
+        assertEq(registry.getUserSpent(policyId, user), 0.00082 ether);
+        assertEq(registry.getUserSpent(id2, user2), 0.001 ether);
+        assertEq(registry.getUserSpent(policyId, user2), 0);
+        assertEq(registry.getTotalSpent(), 0.00182 ether);
+    }
+
+    function test_policyExpiry_blocksValidationAfterExpiry() public {
+        SponsorshipPolicy memory p = defaultPolicy();
+        p.expiry = block.timestamp + 3600;
+        bytes32 id = createActivePolicyFrom(p, user);
+        validateAsEntryPoint(buildUserOp(user, id), 0); // works before expiry
+        vm.warp(block.timestamp + 3601);
+        vm.expectRevert(
+            abi.encodeWithSelector(GasPassPaymaster.PolicyNotActive.selector, id)
+        );
+        validateAsEntryPoint(buildUserOp(user, id), 0);
+    }
+
+    function test_authorizationExpiry_blocksValidationAfterExpiry() public {
+        registry.authorizeUser(policyId, user2, block.timestamp + 100);
+        validateAsEntryPoint(buildUserOp(user2, policyId), 0);
+        vm.warp(block.timestamp + 101);
+        vm.expectRevert(
+            abi.encodeWithSelector(GasPassPaymaster.UserNotAuthorized.selector, policyId, user2)
+        );
+        validateAsEntryPoint(buildUserOp(user2, policyId), 0);
+    }
+
+    function test_validUntil_clampedToPolicyAndAuthExpiry() public {
+        SponsorshipPolicy memory p = defaultPolicy();
+        p.expiry = block.timestamp + 100;
+        bytes32 id = createActivePolicyFrom(p, user);
+        registry.authorizeUser(policyId, user2, block.timestamp + 50);
+        // Policy expiry (100s) is sooner than the 900s window.
+        (, uint256 vd) = validateAsEntryPoint(buildUserOp(user, id), 0);
+        assertEq(validUntilOf(vd), block.timestamp + 100);
+        // Auth expiry (50s) is soonest for user2.
+        (, vd) = validateAsEntryPoint(buildUserOp(user2, policyId), 0);
+        assertEq(validUntilOf(vd), block.timestamp + 50);
+    }
+}

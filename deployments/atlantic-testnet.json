@@ -1,0 +1,22 @@
+{
+  "admin": null,
+  "broadcastArtifact": "broadcast/DeployGasPass.s.sol/688689/run-latest.json",
+  "chainId": 688689,
+  "commit": null,
+  "defender": null,
+  "deployer": null,
+  "entryPoint": "0x0000000071727De22E5E9d8BAf0edAc6f37da032",
+  "entryPointDepositWei": null,
+  "guardian": null,
+  "network": "pharos-atlantic-testnet",
+  "nft": null,
+  "notes": "TEMPLATE \u2014 no deployment has happened yet. DeployGasPass overwrites this file (broadcast runs only) with the real addresses after a deployment. policyId is filled from ConfigureGasPass output; entryPointDepositWei from FundPaymaster output; commit with the git commit the deployment was built from; verified becomes true only after VerifyDeployment passes. NEVER fill in addresses or transaction hashes by hand \u2014 copy them from the script output and the broadcast artifact, and cross-check them on the explorer.",
+  "owner": null,
+  "paymaster": null,
+  "policyId": null,
+  "registry": null,
+  "reservation": null,
+  "streamController": null,
+  "trustRegistry": null,
+  "verified": false
+}

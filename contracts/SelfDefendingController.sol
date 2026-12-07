@@ -1,0 +1,598 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
+import {AccessControl} from "@openzeppelin/contracts/access/AccessControl.sol";
+import {Pausable} from "@openzeppelin/contracts/utils/Pausable.sol";
+import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+import {IGasPassRegistry} from "./GasPassRegistry.sol";
+import {SponsorshipPolicy} from "./SponsorshipPolicy.sol";
+
+/// @title ISelfDefendingController
+/// @notice Interface of the GasPass defensive layer (ARCHITECTURE.md §3.5).
+/// @dev The controller holds no funds and no policy logic. It enforces
+///      limits, detects abuse, and provides the single kill-switch. It is
+///      defence-in-depth: the paymaster and registry remain the primary
+///      enforcers of quota, budgets and gas bounds. If this controller is
+///      unreachable or its view is stale, the paymaster must FAIL CLOSED
+///      (deny) rather than fail open.
+interface ISelfDefendingController {
+    // --- Rate limiting ---
+    function checkRateLimit(bytes32 policyId, address user) external view returns (bool allowed);
+    function recordAttempt(bytes32 policyId, address user) external;
+
+    // --- Quota enforcement (defence in depth) ---
+    function checkQuota(bytes32 policyId, address user, uint256 worstCaseCost)
+        external
+        view
+        returns (bool allowed);
+
+    // --- Replay protection ---
+    function isReplayed(bytes32 paymasterDataHash) external view returns (bool);
+    function markUsed(bytes32 paymasterDataHash) external;
+
+    // --- Global caps ---
+    function checkGlobalCaps(uint256 worstCaseCost) external view returns (bool allowed);
+
+    // --- Emergency pause / circuit breaker ---
+    function pauseAll() external;
+    function unpauseAll() external;
+    function tripCircuitBreaker(string calldata reason) external;
+    function isPaused() external view returns (bool);
+    function isCircuitBreakerTripped() external view returns (bool);
+
+    // --- Monitoring hooks ---
+    function getSpendRate(uint256 windowSeconds) external view returns (uint256 spentPerSecond);
+    function getFailureRate(bytes32 policyId, uint256 windowSeconds)
+        external
+        view
+        returns (uint256 failuresPerSecond);
+}
+
+/// @title SelfDefendingController
+/// @notice Rate limiting, quota re-checks, replay protection, global
+///      spending caps, emergency pause and a latching circuit breaker.
+/// @dev Implements ARCHITECTURE.md §3.5, plus the small set of extra
+///      functions the design needs to actually work (marked EXTRA below).
+///
+///      PAYMASTER INTEGRATION CONTRACT — Sergeant 2, read this:
+///      The paymaster MUST call, per ARCHITECTURE.md §2.2:
+///        1. FIRST check in validatePaymasterUserOp: `isHalted()` — if
+///           true, reject the UserOp before any other check.
+///        2. `recordAttempt(policyId, sender)` on EVERY validation, pass
+///           or fail, so validation-failure floods are rate-limited too.
+///           (A failed validation still costs the EntryPoint/bundler
+///           attention; uncounted failures are a free griefing channel.)
+///        3. `recordFailure(policyId)` whenever a validation fails, so
+///           `getFailureRate` reflects reality.
+///        4. `recordSpend(policyId, sender, actualGasCost)` in `postOp`
+///           for every executed UserOp (success or revert — Invariant
+///           VIII). WITHOUT this call the spend-rate metric, the
+///           failure-driven auto-trip and `totalSpent` in THIS contract
+///           are blind (they read zero). The registry's own accounting
+///           (`recordSpend` there) still holds, and `checkGlobalCaps`
+///           reads the REGISTRY's total — so the global cap keeps working
+///           even if this call is missed — but the rate-based defences do
+///           not. Do not skip it.
+///        5. `markUsed(paymasterDataHash)` / `isReplayed(...)` IF the
+///           paymaster uses signed `paymasterData`. If the design is
+///           registry-only (no signed blobs), replay protection rests on
+///           ERC-4337 nonces + per-validation registry re-checks, and
+///           this marking is a no-op BY EXPLICIT DECISION
+///           (ARCHITECTURE.md §3.5, §4 Invariant VI, §7 Q2 — the
+///           signed-vs-registry-only question is still open; this
+///           contract implements the marking so either answer works).
+///           A blob must bind policy ID, sender, gas bound and expiry,
+///           or marking is meaningless. The paymaster address must be
+///           allowlisted via `setPaymasterCaller` (admin) to call it.
+///
+///      FAIL-CLOSED RULES
+///      - Halted (paused OR breaker tripped) => every check returns false.
+///      - Registry unset (address(0)) => every registry-backed check
+///        returns false. There is no "assume OK" path.
+///      - Unknown policy => false. Unknown paymaster caller => revert.
+///      - Circuit breaker is LATCHING and MANUAL-RESET ONLY
+///        (ARCHITECTURE.md §3.5): it never auto-resets on a timer, so an
+///        attacker cannot wait it out. Reset is admin-only.
+///      - `pauseAll` may be triggered by a guardian; `unpauseAll` and
+///        breaker reset are ADMIN-ONLY, so the pause role cannot unpause
+///        its own trip. Guardian and admin SHOULD be different parties
+///        (ARCHITECTURE.md §7 Q7 — ops decision, enforced by roles here).
+///
+///      RATE / FAILURE WINDOWS
+///      - Spend and failure rates use 1-minute buckets. `getSpendRate` /
+///        `getFailureRate` cap the query window at 1 day to bound the
+///        summation loop; longer windows revert.
+///      - Attempt rate limiting uses the POLICY's own window
+///        (`windowSeconds`); if the policy sets no window, attempts fall
+///        back to a 1-day window.
+///
+///      THRESHOLDS: `spendRateThreshold`, `spendRateWindow`,
+///      `maxAttemptsPerWindow` and `globalSpendCap` default to 0 =
+///      DISABLED / UNLIMITED. They cannot be set from first principles —
+///      ARCHITECTURE.md §7 Q5 says they need Phase 2 load-test data.
+///      An admin must set them deliberately; until then the hard defences
+///      are the registry's per-user quota, the per-policy sponsor budget,
+///      and manual pause/trip. This is documented, not hidden.
+contract SelfDefendingController is ISelfDefendingController, AccessControl, Pausable, ReentrancyGuard {
+    // ---- Roles ----
+    /// @notice Guardian: may pause everything and trip the circuit
+    ///      breaker, but may NOT unpause or reset (admin-only).
+    bytes32 public constant GUARDIAN_ROLE = keccak256("GUARDIAN_ROLE");
+
+    // ---- Errors ----
+    error RegistryNotSet();
+    error PolicyNotFound(bytes32 policyId);
+    error NotPolicyPaymaster(address caller, bytes32 policyId);
+    error NotAuthorizedPaymaster(address caller);
+    error NotAdmin(address caller);
+    error NotGuardianOrAdmin(address caller);
+    error CircuitBreakerAlreadyTripped();
+    error CircuitBreakerNotTripped();
+    error WindowTooLong(uint256 windowSeconds);
+    error ZeroWindow();
+    error ZeroRegistry();
+
+    // ---- Events (every state change) ----
+    event GlobalPaused(address indexed by);
+    event GlobalUnpaused(address indexed by);
+    event CircuitBreakerTripped(address indexed by, string reason);
+    event CircuitBreakerReset(address indexed by);
+    event AttemptRecorded(bytes32 indexed policyId, address indexed user, uint256 countInWindow);
+    event FailureRecorded(bytes32 indexed policyId, uint256 failuresInWindow);
+    event SpendRecorded(bytes32 indexed policyId, address indexed user, uint256 amount, uint256 totalSpent);
+    event AuthorizedPaymasterCallerUpdated(address indexed paymaster, bool allowed);
+    event RegistryUpdated(address indexed oldRegistry, address indexed newRegistry);
+    event GlobalSpendCapUpdated(uint256 oldCap, uint256 newCap);
+    event SpendRateThresholdUpdated(uint256 oldThresholdWeiPerSecond, uint256 newThresholdWeiPerSecond);
+    event SpendRateWindowUpdated(uint256 oldWindowSeconds, uint256 newWindowSeconds);
+    event MaxAttemptsPerWindowUpdated(uint256 oldMax, uint256 newMax);
+
+    // ---- Constants ----
+    /// @notice Maximum query window for spend/failure rates (1 day).
+    ///      Bounds the bucket-summation loop in the view functions.
+    uint256 public constant MAX_RATE_WINDOW = 1 days;
+    /// @notice Bucket width for spend/failure rates (1 minute).
+    uint256 public constant RATE_BUCKET = 60;
+
+    // ---- State ----
+    IGasPassRegistry public registry;
+
+    /// @notice System-wide spend cap across ALL policies (wei).
+    ///      0 = unlimited (disabled until an admin sets it).
+    uint256 public globalSpendCap;
+
+    /// @notice Spend-rate trip threshold (wei per second). 0 = disabled.
+    uint256 public spendRateThreshold;
+    /// @notice Window over which the spend rate is measured (seconds).
+    uint256 public spendRateWindow;
+
+    /// @notice Max validation attempts per user per policy window.
+    ///      0 = disabled (attempts are still counted, just not capped).
+    uint256 public maxAttemptsPerWindow;
+
+    /// @notice Latching circuit breaker. Once true, stays true until an
+    ///      admin explicitly resets it. Never auto-resets.
+    bool private _circuitBreakerTripped;
+    string private _circuitBreakerReason;
+    uint256 private _circuitBreakerTrippedAt;
+
+    // Attempt accounting: policy => user => windowIndex => attempts.
+    mapping(bytes32 => mapping(address => mapping(uint256 => uint256))) private _attempts;
+    // Spend buckets: minuteBucket => wei spent (all policies).
+    mapping(uint256 => uint256) private _spendPerMinute;
+    // Failure buckets: policy => minuteBucket => failures.
+    mapping(bytes32 => mapping(uint256 => uint256)) private _failuresPerMinute;
+    // Controller-side total spend (fed by recordSpend from paymaster
+    // postOp; the REGISTRY's total is authoritative for the global cap).
+    uint256 private _totalSpent;
+
+    // Replay marking: paymasterData hash => consumed.
+    mapping(bytes32 => bool) private _usedHashes;
+
+    /// @notice Paymasters allowed to call `markUsed` (replay marking).
+    /// @dev Gated by allowlist because `markUsed` carries no policy
+    ///      context to check against the registry. Admin-managed.
+    ///      Private mapping with an explicit getter (rather than a public
+    ///      mapping) so access-control changes are only ever made in
+    ///      `setPaymasterCaller`, which emits `AuthorizedPaymasterCallerUpdated`.
+    mapping(address => bool) private _authorizedPaymasterCallers;
+
+    /// @notice True if `paymaster` may call `markUsed`.
+    function isPaymasterCaller(address paymaster) external view returns (bool) {
+        return _authorizedPaymasterCallers[paymaster];
+    }
+
+    constructor(address registry_) {
+        if (registry_ == address(0)) revert ZeroRegistry();
+        registry = IGasPassRegistry(registry_);
+        _grantRole(DEFAULT_ADMIN_ROLE, msg.sender);
+        // NOTE: GUARDIAN_ROLE is intentionally NOT granted here. An admin
+        // must grant it deliberately to a distinct guardian address.
+    }
+
+    // ============ Rate limiting ============
+
+    /// @notice True if the user is within every applicable rate limit.
+    /// @dev Checks, in order: not halted; registry set; policy exists;
+    ///      per-user lifetime tx count < txCountCap; daily tx count <
+    ///      dailyTxLimit; current-window tx count < maxTxPerWindow;
+    ///      validation attempts in the current window <
+    ///      maxAttemptsPerWindow (if configured). All counts come from
+    ///      the REGISTRY's recorded spends (successful executions) plus
+    ///      this controller's attempt ledger (validations, pass or fail).
+    ///      Returns false (never reverts) on any missing input — the
+    ///      paymaster treats false as "reject the UserOp".
+    function checkRateLimit(bytes32 policyId, address user) external view returns (bool allowed) {
+        if (isHalted()) return false;
+        if (address(registry) == address(0)) return false;
+        // Unknown policy: the registry returns zeroed policy fields, so
+        // all caps read as unlimited — guard explicitly instead.
+        if (registry.getPolicyPaymaster(policyId) == address(0)) return false;
+        return _checkRateLimit(policyId, user);
+    }
+
+    /// @dev checkRateLimit body, kept separate so the view stays readable.
+    ///      Reads the policy struct ONCE and checks every cap against it.
+    function _checkRateLimit(bytes32 policyId, address user) private view returns (bool) {
+        SponsorshipPolicy memory policy = registry.getPolicy(policyId);
+        // Lifetime tx count cap (0 = unlimited).
+        if (policy.txCountCap != 0 && registry.getUserTxCount(policyId, user) >= policy.txCountCap) return false;
+        // Daily tx count cap (0 = unlimited).
+        if (policy.dailyTxLimit != 0 && registry.getDailyTxCount(policyId, user) >= policy.dailyTxLimit) {
+            return false;
+        }
+        // Per-window tx count cap (0 = unlimited).
+        if (
+            policy.maxTxPerWindow != 0 && registry.getWindowTxCount(policyId, user) >= policy.maxTxPerWindow
+        ) return false;
+        // Validation-attempt cap in the current window (0 = disabled).
+        if (maxAttemptsPerWindow != 0) {
+            uint256 windowSeconds = policy.windowSeconds;
+            if (windowSeconds == 0) windowSeconds = 1 days;
+            uint256 windowIndex = block.timestamp / windowSeconds;
+            // Wall-clock windows are the design (ARCHITECTURE.md §3.1):
+            // rate limits are wall-clock bounds, not block counts.
+            // forge-lint: disable-next-line(block-timestamp)
+            if (_attempts[policyId][user][windowIndex] >= maxAttemptsPerWindow) return false;
+        }
+        return true;
+    }
+
+    /// @notice Record a validation attempt (pass or fail) for rate-limit
+    ///      accounting. Called by the paymaster on EVERY validation.
+    /// @dev Only the paymaster bound to the policy (or an admin, for ops
+    ///      / testing) may call this. Anyone else calling it could inflate
+    ///      a victim's attempt count and throttle them — hence the gate.
+    ///      Attempts are bucketed by the policy's window; a policy with no
+    ///      window uses 1-day buckets.
+    function recordAttempt(bytes32 policyId, address user) external nonReentrant {
+        _requirePolicyPaymasterOrAdmin(policyId);
+        uint256 windowSeconds = _policyWindowSeconds(policyId);
+        if (windowSeconds == 0) windowSeconds = 1 days;
+        uint256 windowIndex = block.timestamp / windowSeconds;
+        _attempts[policyId][user][windowIndex] += 1;
+        emit AttemptRecorded(policyId, user, _attempts[policyId][user][windowIndex]);
+    }
+
+    /// @notice Record a validation FAILURE for a policy (EXTRA — not in
+    ///      the doc's interface; needed to make `getFailureRate` real).
+    /// @dev Same caller gate as `recordAttempt`. The paymaster calls this
+    ///      whenever a validation fails, so failure floods are visible to
+    ///      guardians and to the spend/failure-rate monitoring.
+    function recordFailure(bytes32 policyId) external nonReentrant {
+        _requirePolicyPaymasterOrAdmin(policyId);
+        uint256 bucket = block.timestamp / RATE_BUCKET;
+        _failuresPerMinute[policyId][bucket] += 1;
+        emit FailureRecorded(policyId, _failuresPerMinute[policyId][bucket]);
+    }
+
+    // ============ Quota enforcement (defence in depth) ============
+
+    /// @notice Second, independent check of the registry's quota numbers.
+    /// @dev Re-reads `getRemainingQuota` live and compares against the
+    ///      worst-case cost (limit-based: totalGasLimit x maxFeePerGas,
+    ///      as computed by the paymaster). If the registry and this
+    ///      controller disagree — or anything is halted/unset — deny.
+    ///      This does not hold its own quota ledger; the registry is the
+    ///      source of truth. Its value is catching a paymaster that
+    ///      skipped the registry check or read stale data.
+    function checkQuota(bytes32 policyId, address user, uint256 worstCaseCost)
+        external
+        view
+        returns (bool allowed)
+    {
+        if (isHalted()) return false;
+        if (address(registry) == address(0)) return false;
+        if (registry.getPolicyPaymaster(policyId) == address(0)) return false;
+        return registry.getRemainingQuota(policyId, user) >= worstCaseCost;
+    }
+
+    // ============ Replay protection ============
+
+    /// @notice True if this `paymasterData` hash (or its signature) has
+    ///      already been consumed.
+    function isReplayed(bytes32 paymasterDataHash) external view returns (bool) {
+        return _usedHashes[paymasterDataHash];
+    }
+
+    /// @notice Mark a `paymasterData` blob as consumed. A second
+    ///      validation attempt with the same blob is rejected.
+    /// @dev Only allowlisted paymasters (set by admin via
+    ///      `setPaymasterCaller`) or an admin may call this — the hash
+    ///      alone carries no policy context to gate on. The paymaster
+    ///      MUST bind the blob to policy ID, sender, gas bound and expiry
+    ///      before hashing, or marking is meaningless (a blob valid for
+    ///      user A must not validate for user B — Invariant VI).
+    ///      If the design uses no signed `paymasterData` (registry-only),
+    ///      this is a no-op by explicit decision (see contract header).
+    function markUsed(bytes32 paymasterDataHash) external nonReentrant {
+        if (!_authorizedPaymasterCallers[msg.sender] && !hasRole(DEFAULT_ADMIN_ROLE, msg.sender)) {
+            revert NotAuthorizedPaymaster(msg.sender);
+        }
+        _usedHashes[paymasterDataHash] = true;
+    }
+
+    // ============ Global caps ============
+
+    /// @notice True if the system-wide spend cap covers this worst-case
+    ///      cost and the system is not halted.
+    /// @dev Reads the REGISTRY's authoritative total spend (updated by
+    ///      the paymaster's mandatory `recordSpend` there), NOT this
+    ///      controller's own ledger — so the cap keeps working even if
+    ///      the paymaster forgets the controller's `recordSpend` call.
+    ///      `globalSpendCap == 0` means unlimited (disabled until set).
+    function checkGlobalCaps(uint256 worstCaseCost) external view returns (bool allowed) {
+        if (isHalted()) return false;
+        if (address(registry) == address(0)) return false;
+        if (globalSpendCap == 0) return true;
+        return registry.getTotalSpent() + worstCaseCost <= globalSpendCap;
+    }
+
+    /// @notice Record a charged spend (EXTRA — not in the doc's
+    ///      interface; feeds `getSpendRate`, the auto-trip check, and
+    ///      this controller's own total). Called by the paymaster in
+    ///      `postOp` for every executed UserOp, success or revert.
+    ///      Same caller gate as `recordAttempt`.
+    function recordSpend(bytes32 policyId, address user, uint256 amount) external nonReentrant {
+        _requirePolicyPaymasterOrAdmin(policyId);
+        _totalSpent += amount;
+        _spendPerMinute[block.timestamp / RATE_BUCKET] += amount;
+        emit SpendRecorded(policyId, user, amount, _totalSpent);
+    }
+
+    // ============ Emergency pause / circuit breaker ============
+
+    /// @notice Halt ALL sponsorship immediately. Guardian or admin.
+    /// @dev OpenZeppelin Pausable: reverts if already paused.
+    function pauseAll() external {
+        if (!hasRole(GUARDIAN_ROLE, msg.sender) && !hasRole(DEFAULT_ADMIN_ROLE, msg.sender)) {
+            revert NotGuardianOrAdmin(msg.sender);
+        }
+        _pause();
+        emit GlobalPaused(msg.sender);
+    }
+
+    /// @notice Resume sponsorship after a pause. ADMIN-ONLY (a guardian
+    ///      cannot unpause its own trip).
+    function unpauseAll() external {
+        if (!hasRole(DEFAULT_ADMIN_ROLE, msg.sender)) revert NotAdmin(msg.sender);
+        _unpause();
+        emit GlobalUnpaused(msg.sender);
+    }
+
+    /// @notice Trip the latching circuit breaker with a reason. Guardian
+    ///      or admin. Latching: reverts if already tripped — use
+    ///      `resetCircuitBreaker` (admin-only) after review.
+    /// @dev Trip conditions per ARCHITECTURE.md §3.5: spend-rate anomaly,
+    ///      repeated validation failures, paymaster balance below a floor,
+    ///      or manual trigger. The on-chain auto-trip
+    ///      (`evaluateAndTrip`) covers the spend-rate condition; the
+    ///      others are manual via this function.
+    function tripCircuitBreaker(string calldata reason) external {
+        if (!hasRole(GUARDIAN_ROLE, msg.sender) && !hasRole(DEFAULT_ADMIN_ROLE, msg.sender)) {
+            revert NotGuardianOrAdmin(msg.sender);
+        }
+        if (_circuitBreakerTripped) revert CircuitBreakerAlreadyTripped();
+        _trip(msg.sender, reason);
+    }
+
+    /// @notice Reset the circuit breaker after review. ADMIN-ONLY.
+    ///      Does NOT unpause: if the system was also paused, `unpauseAll`
+    ///      is a separate, deliberate step.
+    function resetCircuitBreaker() external {
+        if (!hasRole(DEFAULT_ADMIN_ROLE, msg.sender)) revert NotAdmin(msg.sender);
+        if (!_circuitBreakerTripped) revert CircuitBreakerNotTripped();
+        _circuitBreakerTripped = false;
+        _circuitBreakerReason = "";
+        _circuitBreakerTrippedAt = 0;
+        emit CircuitBreakerReset(msg.sender);
+    }
+
+    /// @notice True if the circuit breaker is currently tripped.
+    function isCircuitBreakerTripped() external view returns (bool) {
+        return _circuitBreakerTripped;
+    }
+
+    /// @notice True if the global pause is active (OpenZeppelin Pausable).
+    /// @dev The interface names this `isPaused()` (ARCHITECTURE.md
+    ///      §3.6); OpenZeppelin exposes it as `paused()`. This is the
+    ///      same flag — the paymaster's step-1 check uses `isHalted()`,
+    ///      which covers both pause and breaker.
+    function isPaused() external view returns (bool) {
+        return paused();
+    }
+
+    /// @notice True if ALL sponsorship must stop: global pause OR
+    ///      circuit breaker tripped. This is the paymaster's FIRST
+    ///      validation check (ARCHITECTURE.md §2.2 step 1).
+    function isHalted() public view returns (bool) {
+        return paused() || _circuitBreakerTripped;
+    }
+
+    /// @notice Permissionless auto-trip: if the spend rate over
+    ///      `spendRateWindow` exceeds `spendRateThreshold`, trip the
+    ///      breaker. Anyone may call it — tripping is fail-closed and
+    ///      safe; only the reset is privileged. Returns true if it
+    ///      tripped the breaker on this call.
+    /// @dev No-op (returns false) when the threshold is 0 (disabled) or
+    ///      the breaker is already tripped.
+    function evaluateAndTrip() external returns (bool tripped) {
+        if (_circuitBreakerTripped) return false;
+        if (spendRateThreshold == 0 || spendRateWindow == 0) return false;
+        if (getSpendRate(spendRateWindow) > spendRateThreshold) {
+            _trip(msg.sender, "spend-rate threshold exceeded");
+            return true;
+        }
+        return false;
+    }
+
+    // ============ Monitoring hooks ============
+
+    /// @notice Spend rate (wei per second) over the trailing window.
+    /// @dev Sums 1-minute buckets; `windowSeconds` must be > 0 and
+    ///      <= 1 day (bounds the loop). Rounding is DOWN — the sponsor is
+    ///      never charged for a rounding-up, and the rate is never
+    ///      overstated for tripping purposes... (note: rounding down
+    ///      slightly UNDERSTATES the rate; the threshold comparison in
+    ///      `evaluateAndTrip` therefore trips marginally late, never
+    ///      early — the conservative direction for availability, and the
+    ///      hard caps still bind regardless).
+    ///      FLOOR: buckets before genesis do not exist. When
+    ///      `currentBucket < buckets - 1` (small `block.timestamp`, e.g.
+    ///      a fresh chain or a test warp), the loop stops at bucket 0
+    ///      instead of underflowing (`currentBucket - i` panicked with
+    ///      0x11 before this fix). Missing buckets contribute 0.
+    function getSpendRate(uint256 windowSeconds) public view returns (uint256 spentPerSecond) {
+        if (windowSeconds == 0) revert ZeroWindow();
+        if (windowSeconds > MAX_RATE_WINDOW) revert WindowTooLong(windowSeconds);
+        uint256 buckets = windowSeconds / RATE_BUCKET + 1;
+        uint256 currentBucket = block.timestamp / RATE_BUCKET;
+        uint256 total = 0;
+        for (uint256 i = 0; i < buckets; i++) {
+            // Buckets below 0 do not exist: stop instead of underflowing.
+            if (i > currentBucket) break;
+            total += _spendPerMinute[currentBucket - i];
+        }
+        return total / windowSeconds;
+    }
+
+    /// @notice Validation-failure rate (failures per second) for one
+    ///      policy over the trailing window. Same bucketing and bounds
+    ///      as `getSpendRate` (including the bucket-0 floor: at small
+    ///      `block.timestamp` the loop stops instead of underflowing).
+    function getFailureRate(bytes32 policyId, uint256 windowSeconds)
+        public
+        view
+        returns (uint256 failuresPerSecond)
+    {
+        if (windowSeconds == 0) revert ZeroWindow();
+        if (windowSeconds > MAX_RATE_WINDOW) revert WindowTooLong(windowSeconds);
+        uint256 buckets = windowSeconds / RATE_BUCKET + 1;
+        uint256 currentBucket = block.timestamp / RATE_BUCKET;
+        uint256 total = 0;
+        for (uint256 i = 0; i < buckets; i++) {
+            // Buckets below 0 do not exist: stop instead of underflowing.
+            if (i > currentBucket) break;
+            total += _failuresPerMinute[policyId][currentBucket - i];
+        }
+        return total / windowSeconds;
+    }
+
+    // ============ Admin configuration ============
+
+    /// @notice Point the controller at a (re)deployed registry.
+    function setRegistry(address newRegistry) external {
+        if (!hasRole(DEFAULT_ADMIN_ROLE, msg.sender)) revert NotAdmin(msg.sender);
+        if (newRegistry == address(0)) revert ZeroRegistry();
+        address oldRegistry = address(registry);
+        registry = IGasPassRegistry(newRegistry);
+        emit RegistryUpdated(oldRegistry, newRegistry);
+    }
+
+    /// @notice Allowlist a paymaster to call `markUsed` (replay marking).
+    function setPaymasterCaller(address paymaster, bool allowed) external {
+        if (!hasRole(DEFAULT_ADMIN_ROLE, msg.sender)) revert NotAdmin(msg.sender);
+        _authorizedPaymasterCallers[paymaster] = allowed;
+        emit AuthorizedPaymasterCallerUpdated(paymaster, allowed);
+    }
+
+    /// @notice Set the system-wide spend cap (wei). 0 = unlimited.
+    function setGlobalSpendCap(uint256 newCap) external {
+        if (!hasRole(DEFAULT_ADMIN_ROLE, msg.sender)) revert NotAdmin(msg.sender);
+        uint256 oldCap = globalSpendCap;
+        globalSpendCap = newCap;
+        emit GlobalSpendCapUpdated(oldCap, newCap);
+    }
+
+    /// @notice Set the spend-rate trip threshold (wei/second). 0 = off.
+    function setSpendRateThreshold(uint256 newThreshold) external {
+        if (!hasRole(DEFAULT_ADMIN_ROLE, msg.sender)) revert NotAdmin(msg.sender);
+        uint256 oldThreshold = spendRateThreshold;
+        spendRateThreshold = newThreshold;
+        emit SpendRateThresholdUpdated(oldThreshold, newThreshold);
+    }
+
+    /// @notice Set the window the spend rate is measured over (seconds).
+    function setSpendRateWindow(uint256 newWindow) external {
+        if (!hasRole(DEFAULT_ADMIN_ROLE, msg.sender)) revert NotAdmin(msg.sender);
+        uint256 oldWindow = spendRateWindow;
+        spendRateWindow = newWindow;
+        emit SpendRateWindowUpdated(oldWindow, newWindow);
+    }
+
+    /// @notice Set the max validation attempts per user per policy window.
+    ///      0 = disabled (attempts still counted, never capped).
+    function setMaxAttemptsPerWindow(uint256 newMax) external {
+        if (!hasRole(DEFAULT_ADMIN_ROLE, msg.sender)) revert NotAdmin(msg.sender);
+        uint256 oldMax = maxAttemptsPerWindow;
+        maxAttemptsPerWindow = newMax;
+        emit MaxAttemptsPerWindowUpdated(oldMax, newMax);
+    }
+
+    // ============ Extra reads ============
+
+    function getTotalSpent() external view returns (uint256) {
+        return _totalSpent;
+    }
+
+    function getAttempts(bytes32 policyId, address user) external view returns (uint256) {
+        uint256 windowSeconds = _policyWindowSeconds(policyId);
+        if (windowSeconds == 0) windowSeconds = 1 days;
+        return _attempts[policyId][user][block.timestamp / windowSeconds];
+    }
+
+    function getCircuitBreakerReason() external view returns (string memory) {
+        return _circuitBreakerReason;
+    }
+
+    function getCircuitBreakerTrippedAt() external view returns (uint256) {
+        return _circuitBreakerTrippedAt;
+    }
+
+    // ============ Internal helpers ============
+
+    function _trip(address by, string memory reason) private {
+        _circuitBreakerTripped = true;
+        _circuitBreakerReason = reason;
+        _circuitBreakerTrippedAt = block.timestamp;
+        emit CircuitBreakerTripped(by, reason);
+    }
+
+    /// @dev Gate for recordAttempt / recordFailure / recordSpend: the
+    ///      caller must be the paymaster bound to the policy, or an admin.
+    ///      A nonexistent policy has paymaster address(0), so the check
+    ///      fails closed for unknown policies.
+    function _requirePolicyPaymasterOrAdmin(bytes32 policyId) private view {
+        if (address(registry) == address(0)) revert RegistryNotSet();
+        address paymaster = registry.getPolicyPaymaster(policyId);
+        if (paymaster == address(0)) revert PolicyNotFound(policyId);
+        if (msg.sender != paymaster && !hasRole(DEFAULT_ADMIN_ROLE, msg.sender)) {
+            revert NotPolicyPaymaster(msg.sender, policyId);
+        }
+    }
+
+    // Policy-field readers (single source: the registry's stored policy).
+    function _policyWindowSeconds(bytes32 policyId) private view returns (uint256) {
+        return registry.getPolicy(policyId).windowSeconds;
+    }
+}

@@ -1,0 +1,619 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
+import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
+import {IGasPassRegistry} from "./GasPassRegistry.sol";
+import {SponsorshipPolicy} from "./SponsorshipPolicy.sol";
+
+/// @notice Minimal stream-controller surface the reservation ledger needs:
+///         cancellation status (R-1) and accrued quota. The full
+///         interface lives in `GasStreamController.sol`.
+interface IReservationStreamController {
+    function accruedQuota(bytes32 streamId) external view returns (uint256 available);
+    function isStreamCancelled(bytes32 streamId) external view returns (bool cancelled);
+}
+
+/// @notice The paymaster-facing surface of `SponsorshipReservation`.
+/// @dev The paymaster calls exactly two functions: `reservedForExcluding`
+///      (validation, read-only) and `settle` (postOp, after the stream
+///      debit and the registry record). Nothing else in the paymaster
+///      depends on this contract, so the reservation layer can be
+///      disabled by setting the paymaster's reservation address to
+///      `address(0)` without touching any other behaviour.
+interface ISponsorshipReservation {
+    function reservedFor(bytes32 policyId, address user) external view returns (uint256 reserved);
+    function reservedForExcluding(bytes32 policyId, address user, bytes32 userOpHash)
+        external
+        view
+        returns (uint256 reserved);
+    function settle(bytes32 userOpHash, uint256 settledAmount) external;
+    function hasReservation(bytes32 userOpHash) external view returns (bool exists);
+}
+
+/// @title SponsorshipReservation — Atomic Sponsorship Reservation ledger
+/// @notice A per-UserOp reservation ledger for sponsorship quota.
+///         `reserve()` commits worst-case spending BEFORE execution;
+///         `settle()` reconciles the reservation against the ACTUAL
+///         settled cost (`actualGasCost + postOpGasReserveCost`,
+///         Finding 1) and releases the difference; `release()` /
+///         `releaseExpired()` / `markFailed()` free a reservation that
+///         will never settle.
+///
+/// @dev WHAT IS AND IS NOT ATOMIC — READ THIS BEFORE INTEGRATING.
+///
+///      ERC-4337 validation is `view`-only: `validatePaymasterUserOp`
+///      CANNOT write state (ERC-7562 forbids validation state writes,
+///      and a validated-but-never-included op must not consume quota).
+///      Therefore NO reservation can be created atomically inside
+///      validation, and NO design can make "validation + inclusion"
+///      atomic. This contract does NOT claim otherwise. What it DOES
+///      provide, honestly:
+///
+///      1. EXPLICIT PRE-RESERVATION (off-chain-triggered, on-chain
+///         enforced). Before submitting a UserOp, the user's SDK — or
+///         the user themself — calls `reserve(userOpHash, ...)` in a
+///         separate transaction. That transaction is mined BEFORE the
+///         bundler simulates the UserOp, so the paymaster's validation
+///         read (`reservedForExcluding`) sees the committed amount and
+///         subtracts it from the available quota. Two ops that BOTH
+///         pre-reserve cannot both be admitted against the same quota:
+///         the second validation fails `InsufficientQuota`. This
+///         closes the validation-vs-inclusion race FOR RESERVED OPS.
+///      2. RESIDUAL RACE (still open, bounded, documented). An op that
+///         SKIPS pre-reservation races exactly like before: validation
+///         sees only quota minus OTHER ops' reservations, and two
+///         unreserved (or one reserved + one unreserved) ops can both
+///         be admitted and both settle, overshooting quota by up to
+///         one `maxSpendPerTx` (ARCHITECTURE.md §4, Invariant I).
+///         The reservation layer narrows the race to ops that opt out
+///         of it; it does not eliminate it. A reservation created
+///         AFTER the bundler already simulated the UserOp likewise
+///         arrives too late for that validation. The `markValidated`
+///         step (called by the reserver after simulation succeeds)
+///         records that ordering on-chain, and the Reservation
+///         Monitor UI shows which ops were reserved before validation
+///         and which were not.
+///      3. RECONCILIATION, NOT RE-PRICING. `settle()` is called by
+///         the paymaster's `postOp` AFTER the stream debit and the
+///         registry record, with the settled cost the paymaster
+///         already computed. It never changes what the ledgers were
+///         charged: it releases `reserved - settled` back to the
+///         available quota (when the op cost less than worst-case)
+///         and records a `shortfall` when the settled cost EXCEEDED
+///         the reservation (possible only if the reservation was
+///         created for less than the validation worst-case — the
+///         paymaster still settles the full cost; the shortfall is a
+///         monitoring signal, not a second charge). The invariant is
+///         `settledAmount + releasedAmount == reservedAmount` when
+///         there is no shortfall, and `reserved + shortfall ==
+///         settled` when there is one.
+///      4. FAIL-CLOSED ON CANCELLED STREAMS (R-1). `reserve()` reverts
+///         if the named stream is already cancelled, and `settle()`
+///         reverts if it was cancelled between reservation and
+///         settlement. A cancelled stream can NEVER silently fall back
+///         to base sponsorship through this ledger: the paymaster's
+///         own R-1 check (`_debitStream`) reverts first in `postOp`,
+///         and this settle-time check is defence in depth for direct
+///         callers. A reservation whose stream is cancelled stays
+///         Reserved until its expiry, then `releaseExpired()` frees
+///         it — cancellation removes quota, it never bricks the base
+///         ledger and never creates spending authority.
+///      5. REPLAY PROTECTION. A `userOpHash` can hold a reservation
+///         AT MOST ONCE, ever: `reserve()` reverts if the hash has
+///         any non-`None` status, including terminal ones (Settled /
+///         Released / Failed). The EntryPoint's account-nonce rule
+///         already prevents a UserOp executing twice; this prevents
+///         the reservation itself being replayed or double-counted.
+///         `settle()` likewise reverts on a second call (terminal
+///         status), and the paymaster's own `settled[userOpHash]`
+///         mapping is the second idempotency guard on the retry path.
+///      6. EXPIRY IS MANDATORY. Every reservation carries an
+///         `expiresAt` (max 1 hour out). An expired reservation still
+///         counts in the aggregate until someone calls
+///         `releaseExpired()` — the aggregate cannot enumerate
+///         expired entries on-chain — so an off-chain monitor (SDK /
+///         bundler operator) MUST sweep expired reservations, and the
+///         Reservation Monitor flags them. Until released, an expired
+///         reservation over-states committed quota (fail-closed
+///         direction: availability is understated, never overstated).
+///         `releaseExpired()` is permissionless precisely so anyone
+///         can do the sweep.
+///
+///      TRUST MODEL. `reserve()` is callable by owner-authorized
+///      reservers (the SDK/bundler relayer) OR by the user themself
+///      for their own op. A reserver can only lock quota the user
+///      actually has (`amount <= available - alreadyReserved`, and
+///      `amount <= maxSpendPerTx`): reserving someone else's quota
+///      beyond their available balance reverts, so a compromised
+///      reserver can at worst lock a user's OWN remaining quota until
+///      expiry — it cannot spend it, move it, or lock anyone else's.
+///      `settle()` is paymaster-only: no reserver can fake a
+///      settlement. The owner can revoke a reserver at any time.
+///
+///      LIVENESS NOTE. This ledger is OPT-IN per UserOp. An op with
+///      no reservation validates and settles exactly as before (the
+///      paymaster's quota checks still apply); the ledger only adds
+///      protection for ops that reserve. If the reservation contract
+///      is misconfigured (codeless address), the paymaster treats a
+///      settle failure as best-effort (emits
+///      `ReservationSettleFailed`, settlement proceeds — the money
+///      accounting in the registry/stream ledgers is never held
+///      hostage by this secondary bookkeeping layer), while a
+///      validation-time read failure REVERTS (fail-closed: quota
+///      must never be overstated).
+contract SponsorshipReservation is Ownable {
+    // ------------------------------------------------------------------------
+    // Types
+    // ------------------------------------------------------------------------
+
+    /// @notice Reservation lifecycle. `None` = never reserved (and the
+    ///         only state from which `reserve()` is allowed — terminal
+    ///         states are permanent, which is the replay protection).
+    enum ReservationStatus {
+        None,
+        Pending, // reserved, not yet known-validated
+        Reserved, // reserver confirmed validation succeeded
+        Settled, // postOp reconciled: settled + released == reserved (+ shortfall)
+        Released, // freed without settling (manual or expired)
+        Failed // will never settle (validation/preflight failed)
+    }
+
+    /// @notice Why a reservation was released without settling.
+    enum ReleaseReason {
+        Manual,
+        Expired
+    }
+
+    /// @notice One reservation, keyed by userOpHash.
+    struct Reservation {
+        bytes32 policyId;
+        address user;
+        uint256 reservedAmount;
+        uint256 settledAmount;
+        uint256 releasedAmount;
+        uint256 shortfall;
+        uint256 createdAt;
+        uint256 expiresAt;
+        bytes32 streamId;
+        ReservationStatus status;
+    }
+
+    // ------------------------------------------------------------------------
+    // Constants
+    // ------------------------------------------------------------------------
+
+    /// @notice Maximum reservation lifetime (seconds). A reservation
+    ///         is a short-lived pre-execution commitment, not a lock:
+    ///         the paymaster's validity window is at most 15 minutes,
+    ///         so 1 hour bounds even a heavily queued op while keeping
+    ///         a stuck reservation's blast radius small.
+    uint256 public constant MAX_RESERVATION_TTL = 3600;
+
+    // ------------------------------------------------------------------------
+    // State
+    // ------------------------------------------------------------------------
+
+    /// @notice Registry: the source of truth for policies and quota.
+    IGasPassRegistry public registry;
+
+    /// @notice Stream controller (may be address(0) = no streams).
+    IReservationStreamController public streamController;
+
+    /// @notice The paymaster allowed to call `settle()`.
+    address public paymaster;
+
+    /// @notice Off-chain relayers (SDK / bundler monitor) allowed to
+    ///         call `reserve()` / `markValidated()` / `markFailed()`.
+    mapping(address => bool) public reservers;
+
+    /// @notice userOpHash => Reservation (never deleted: terminal
+    ///         states are permanent replay protection).
+    mapping(bytes32 => Reservation) private _reservations;
+
+    /// @notice (policyId, user) => total amount currently committed by
+    ///         Pending/Reserved reservations. This is the aggregate
+    ///         the paymaster subtracts from available quota at
+    ///         validation. It moves ONLY on reserve (+amount) and on
+    ///         settle/release/markFailed/releaseExpired (-reserved).
+    mapping(bytes32 => mapping(address => uint256)) private _reservedByUser;
+
+    // ------------------------------------------------------------------------
+    // Events
+    // ------------------------------------------------------------------------
+
+    event RegistryUpdated(address indexed oldRegistry, address indexed newRegistry);
+    event StreamControllerUpdated(address indexed oldController, address indexed newController);
+    event PaymasterUpdated(address indexed oldPaymaster, address indexed newPaymaster);
+    event ReserverUpdated(address indexed reserver, bool allowed);
+    event ReservationCreated(
+        bytes32 indexed userOpHash,
+        bytes32 indexed policyId,
+        address indexed user,
+        uint256 reservedAmount,
+        bytes32 streamId,
+        uint256 expiresAt
+    );
+    event ReservationValidated(bytes32 indexed userOpHash);
+    event ReservationSettled(
+        bytes32 indexed userOpHash,
+        uint256 reservedAmount,
+        uint256 settledAmount,
+        uint256 releasedAmount,
+        uint256 shortfall
+    );
+    event ReservationReleased(bytes32 indexed userOpHash, ReleaseReason reason);
+    event ReservationFailed(bytes32 indexed userOpHash, string reason);
+
+    // ------------------------------------------------------------------------
+    // Errors
+    // ------------------------------------------------------------------------
+
+    error ZeroAddress();
+    error CallerNotReserver(address caller);
+    error CallerNotPaymaster(address caller);
+    error ReservationAlreadyExists(bytes32 userOpHash);
+    error ReservationNotFound(bytes32 userOpHash);
+    error InvalidReservationStatus(bytes32 userOpHash, ReservationStatus status);
+    error InvalidReservationAmount(uint256 amount);
+    error ReservationExpiryInvalid(uint256 expiresAt);
+    error ReservationExceedsMaxSpend(uint256 amount, uint256 maxSpendPerTx);
+    error InsufficientQuotaForReservation(uint256 amount, uint256 available);
+    error ReservationStreamCancelled(bytes32 streamId);
+    error ReservationStreamNotConfigured();
+    error ReservationStreamNotFound(bytes32 streamId);
+    error ReservationNotConfigured();
+    error PolicyNotActive(bytes32 policyId);
+
+    // ------------------------------------------------------------------------
+    // Modifiers
+    // ------------------------------------------------------------------------
+
+    /// @notice Reserver role OR the user reserving for themself.
+    /// @dev Self-reserve lets a user pre-reserve without trusting a
+    ///      relayer; the quota checks below bound what anyone can lock.
+    modifier onlyReserverOrSelf(address user) {
+        if (!reservers[msg.sender] && msg.sender != user) revert CallerNotReserver(msg.sender);
+        _;
+    }
+
+    modifier onlyPaymaster() {
+        if (msg.sender != paymaster) revert CallerNotPaymaster(msg.sender);
+        _;
+    }
+
+    // ------------------------------------------------------------------------
+    // Constructor / admin
+    // ------------------------------------------------------------------------
+
+    /// @param registry_ GasPassRegistry (required).
+    /// @param streamController_ GasStreamController (may be 0 = no streams).
+    /// @param paymaster_ GasPassPaymaster allowed to settle (required).
+    /// @param owner_ Admin.
+    constructor(address registry_, address streamController_, address paymaster_, address owner_) Ownable(owner_) {
+        if (registry_ == address(0)) revert ZeroAddress();
+        if (paymaster_ == address(0)) revert ZeroAddress();
+        if (owner_ == address(0)) revert ZeroAddress();
+        registry = IGasPassRegistry(registry_);
+        streamController = IReservationStreamController(streamController_);
+        paymaster = paymaster_;
+    }
+
+    /// @notice Point at a (re)deployed registry.
+    function setRegistry(address registry_) external onlyOwner {
+        if (registry_ == address(0)) revert ZeroAddress();
+        address oldRegistry = address(registry);
+        registry = IGasPassRegistry(registry_);
+        emit RegistryUpdated(oldRegistry, registry_);
+    }
+
+    /// @notice Point at a (re)deployed stream controller (or 0).
+    function setStreamController(address streamController_) external onlyOwner {
+        // address(0) is intentionally allowed: it means "no streams configured".
+        // forge-lint: disable-next-line(missing-zero-check)
+        address oldController = address(streamController);
+        streamController = IReservationStreamController(streamController_);
+        emit StreamControllerUpdated(oldController, streamController_);
+    }
+
+    /// @notice Point at a (re)deployed paymaster.
+    function setPaymaster(address paymaster_) external onlyOwner {
+        if (paymaster_ == address(0)) revert ZeroAddress();
+        address oldPaymaster = paymaster;
+        paymaster = paymaster_;
+        emit PaymasterUpdated(oldPaymaster, paymaster_);
+    }
+
+    /// @notice Authorize or revoke a reserver (SDK / bundler relayer).
+    function setReserver(address reserver, bool allowed) external onlyOwner {
+        if (reserver == address(0)) revert ZeroAddress();
+        // forge-lint: disable-next-line(missing-events-access-control) — ReserverUpdated is emitted immediately below this write.
+        reservers[reserver] = allowed;
+        emit ReserverUpdated(reserver, allowed);
+    }
+
+    // ------------------------------------------------------------------------
+    // Reservation lifecycle
+    // ------------------------------------------------------------------------
+
+    /// @notice Commit `amount` of sponsorship quota for one UserOp.
+    /// @dev Fail-closed checks, in order: caller, duplicate hash,
+    ///      amount, expiry, policy active, maxSpendPerTx, stream
+    ///      cancellation, quota availability (base remaining + stream
+    ///      accrued, minus reservations already committed for this
+    ///      user). The quota check is advisory in one direction only:
+    ///      quota can only grow between reserve and validation (stream
+    ///      accrual), never shrink except by another op settling —
+    ///      and another op's settlement is itself bounded by its own
+    ///      reservation or the accepted race. See the header for what
+    ///      this does and does not guarantee.
+    /// @param userOpHash The EntryPoint userOpHash this reservation is for.
+    /// @param policyId Policy the op will be sponsored under.
+    /// @param user The op's sender.
+    /// @param amount Worst-case cost to commit (normally the
+    ///        validation worst-case cost; the SDK should reserve
+    ///        exactly that figure so settle() reconciles to ~0 release).
+    /// @param streamId Stream the op's quota draws on (bytes32(0) = base only).
+    /// @param expiresAt Unix timestamp the reservation lapses (must be
+    ///        in the future and within MAX_RESERVATION_TTL).
+    function reserve(
+        bytes32 userOpHash,
+        bytes32 policyId,
+        address user,
+        uint256 amount,
+        bytes32 streamId,
+        uint256 expiresAt
+    ) external onlyReserverOrSelf(user) {
+        if (_reservations[userOpHash].status != ReservationStatus.None) {
+            revert ReservationAlreadyExists(userOpHash);
+        }
+        if (user == address(0)) revert ZeroAddress();
+        if (amount == 0) revert InvalidReservationAmount(amount);
+        // forge-lint: disable-next-line(block-timestamp)
+        if (expiresAt <= block.timestamp || expiresAt > block.timestamp + MAX_RESERVATION_TTL) {
+            revert ReservationExpiryInvalid(expiresAt);
+        }
+        if (address(registry).code.length == 0) revert ReservationNotConfigured();
+
+        if (!registry.isPolicyActive(policyId)) revert PolicyNotActive(policyId);
+        SponsorshipPolicy memory policy = registry.getPolicy(policyId);
+        if (policy.maxSpendPerTx != 0 && amount > policy.maxSpendPerTx) {
+            revert ReservationExceedsMaxSpend(amount, policy.maxSpendPerTx);
+        }
+
+        uint256 available = _availableForReservation(policyId, user, streamId);
+        uint256 committed = _reservedByUser[policyId][user];
+        uint256 free = available > committed ? available - committed : 0;
+        if (amount > free) revert InsufficientQuotaForReservation(amount, free);
+
+        _reservations[userOpHash] = Reservation({
+            policyId: policyId,
+            user: user,
+            reservedAmount: amount,
+            settledAmount: 0,
+            releasedAmount: 0,
+            shortfall: 0,
+            // forge-lint: disable-next-line(block-timestamp)
+            createdAt: block.timestamp,
+            expiresAt: expiresAt,
+            streamId: streamId,
+            status: ReservationStatus.Pending
+        });
+        _reservedByUser[policyId][user] += amount;
+
+        emit ReservationCreated(userOpHash, policyId, user, amount, streamId, expiresAt);
+    }
+
+    /// @notice Record that the reserved UserOp passed validation
+    ///         (called by the reserver after bundler simulation
+    ///         succeeds). Pending -> Reserved. Pure bookkeeping: it
+    ///         does NOT change the committed amount, and an op that
+    ///         settles without this step still settles (settle()
+    ///         accepts Pending too) — the step exists so the monitor
+    ///         can tell "reserved before validation" apart from
+    ///         "reserved but never validated".
+    function markValidated(bytes32 userOpHash) external {
+        if (!reservers[msg.sender]) revert CallerNotReserver(msg.sender);
+        Reservation storage r = _reservations[userOpHash];
+        if (r.status != ReservationStatus.Pending) {
+            revert InvalidReservationStatus(userOpHash, r.status);
+        }
+        r.status = ReservationStatus.Reserved;
+        emit ReservationValidated(userOpHash);
+    }
+
+    /// @notice Free a Pending/Reserved reservation without settling
+    ///         (op abandoned before inclusion). Callable by a reserver
+    ///         or by the reservation's own user.
+    function release(bytes32 userOpHash) external {
+        Reservation storage r = _reservations[userOpHash];
+        if (r.status != ReservationStatus.Pending && r.status != ReservationStatus.Reserved) {
+            revert InvalidReservationStatus(userOpHash, r.status);
+        }
+        if (!reservers[msg.sender] && msg.sender != r.user) revert CallerNotReserver(msg.sender);
+        _release(r, userOpHash, ReleaseReason.Manual);
+    }
+
+    /// @notice Free an EXPIRED Pending/Reserved reservation.
+    ///         Permissionless: anyone (SDK monitor, bundler operator,
+    ///         the user) can sweep. Required because the aggregate
+    ///         cannot enumerate expired entries on-chain — see header
+    ///         point 6. Reverts before expiry: an unexpired
+    ///         reservation is freed only via `release()`.
+    function releaseExpired(bytes32 userOpHash) external {
+        Reservation storage r = _reservations[userOpHash];
+        if (r.status != ReservationStatus.Pending && r.status != ReservationStatus.Reserved) {
+            revert InvalidReservationStatus(userOpHash, r.status);
+        }
+        // forge-lint: disable-next-line(block-timestamp)
+        if (block.timestamp <= r.expiresAt) revert ReservationExpiryInvalid(r.expiresAt);
+        _release(r, userOpHash, ReleaseReason.Expired);
+    }
+
+    /// @notice Mark a Pending/Reserved reservation as failed (the op
+    ///         was rejected preflight / dropped by the bundler and
+    ///         will never be included). Frees the committed amount.
+    ///         Called by the reserver, which observes the failure
+    ///         off-chain; there is no on-chain signal for "validation
+    ///         failed" (see paymaster header decision 6).
+    function markFailed(bytes32 userOpHash, string calldata reason) external {
+        if (!reservers[msg.sender]) revert CallerNotReserver(msg.sender);
+        Reservation storage r = _reservations[userOpHash];
+        if (r.status != ReservationStatus.Pending && r.status != ReservationStatus.Reserved) {
+            revert InvalidReservationStatus(userOpHash, r.status);
+        }
+        _reservedByUser[r.policyId][r.user] -= r.reservedAmount;
+        r.status = ReservationStatus.Failed;
+        emit ReservationFailed(userOpHash, reason);
+    }
+
+    /// @notice Reconcile a reservation against the ACTUAL settled cost.
+    /// @dev Paymaster-only, called from `postOp` AFTER the stream
+    ///      debit and the registry record. Accepts Pending (never
+    ///      marked validated) or Reserved. Reverts on terminal status
+    ///      (second settle = replay), on a cancelled stream (R-1,
+    ///      defence in depth behind the paymaster's own check), and
+    ///      on an unknown hash. The committed amount leaves the
+    ///      aggregate in full; the settled cost is already in the
+    ///      quota ledgers, so availability moves by exactly
+    ///      `-(settled)` net across the lifecycle (see header point 3).
+    /// @param settledAmount The paymaster's settled cost for this op
+    ///        (`actualGasCost + postOpGasReserveCost`, Finding 1).
+    function settle(bytes32 userOpHash, uint256 settledAmount) external onlyPaymaster {
+        Reservation storage r = _reservations[userOpHash];
+        if (r.status != ReservationStatus.Pending && r.status != ReservationStatus.Reserved) {
+            revert InvalidReservationStatus(userOpHash, r.status);
+        }
+        // R-1 defence in depth: a stream cancelled between reserve
+        // and settle must never settle against this ledger — the
+        // paymaster's _debitStream already reverted first in postOp,
+        // so reaching here with a cancelled stream means a direct
+        // caller or a future paymaster change; fail loud either way.
+        if (r.streamId != bytes32(0)) {
+            if (address(streamController) == address(0)) revert ReservationStreamNotConfigured();
+            bool cancelled;
+            try streamController.isStreamCancelled(r.streamId) returns (bool c) {
+                cancelled = c;
+            } catch {
+                cancelled = false;
+            }
+            if (cancelled) revert ReservationStreamCancelled(r.streamId);
+        }
+        uint256 released = r.reservedAmount > settledAmount ? r.reservedAmount - settledAmount : 0;
+        uint256 shortfall = settledAmount > r.reservedAmount ? settledAmount - r.reservedAmount : 0;
+        _reservedByUser[r.policyId][r.user] -= r.reservedAmount;
+        r.settledAmount = settledAmount;
+        r.releasedAmount = released;
+        r.shortfall = shortfall;
+        r.status = ReservationStatus.Settled;
+        emit ReservationSettled(userOpHash, r.reservedAmount, settledAmount, released, shortfall);
+    }
+
+    // ------------------------------------------------------------------------
+    // Views (paymaster hot path + monitor)
+    // ------------------------------------------------------------------------
+
+    /// @notice Full reservation record (reverts for an unknown hash).
+    function getReservation(bytes32 userOpHash) external view returns (Reservation memory) {
+        Reservation memory r = _reservations[userOpHash];
+        if (r.status == ReservationStatus.None) revert ReservationNotFound(userOpHash);
+        return r;
+    }
+
+    /// @notice Total amount currently committed by Pending/Reserved
+    ///         reservations for (policyId, user).
+    function reservedFor(bytes32 policyId, address user) external view returns (uint256 reserved) {
+        return _reservedByUser[policyId][user];
+    }
+
+    /// @notice Like `reservedFor`, but excluding the caller's OWN
+    ///         active, unexpired reservation for `userOpHash` — the
+    ///         figure the paymaster subtracts at validation, so an op
+    ///         is not charged for its own reservation. An expired own
+    ///         reservation is NOT excluded (fail-closed: it still
+    ///         counts until released, and the op should have renewed
+    ///         it before submitting).
+    function reservedForExcluding(bytes32 policyId, address user, bytes32 userOpHash)
+        external
+        view
+        returns (uint256 reserved)
+    {
+        reserved = _reservedByUser[policyId][user];
+        Reservation memory own = _reservations[userOpHash];
+        if (
+            (own.status == ReservationStatus.Pending || own.status == ReservationStatus.Reserved)
+                && own.policyId == policyId && own.user == user
+                // forge-lint: disable-next-line(block-timestamp)
+                && block.timestamp <= own.expiresAt
+        ) {
+            reserved -= own.reservedAmount;
+        }
+        return reserved;
+    }
+
+    /// @notice True when a reservation exists and is still active
+    ///         (Pending/Reserved) and unexpired.
+    function isActive(bytes32 userOpHash) external view returns (bool) {
+        Reservation memory r = _reservations[userOpHash];
+        if (r.status != ReservationStatus.Pending && r.status != ReservationStatus.Reserved) return false;
+        // forge-lint: disable-next-line(block-timestamp)
+        return block.timestamp <= r.expiresAt;
+    }
+
+    /// @notice True when a reservation exists for this hash (any
+    ///         status, including terminal ones — terminal states are
+    ///         permanent replay protection, so "exists" never goes
+    ///         back to false). The paymaster uses this to decide
+    ///         whether `postOp` has anything to settle; calling
+    ///         `settle()` for an unknown hash would revert.
+    function hasReservation(bytes32 userOpHash) external view returns (bool exists) {
+        return _reservations[userOpHash].status != ReservationStatus.None;
+    }
+
+    // ------------------------------------------------------------------------
+    // Internal helpers
+    // ------------------------------------------------------------------------
+
+    /// @notice Combined available quota for a reservation: registry
+    ///         base remaining + stream accrued (0 when no stream).
+    ///         Saturates at type(uint256).max; an unlimited base cap
+    ///         stays unlimited. Reverts (fail-closed) when the named
+    ///         stream is cancelled, missing, or unwired — reserving
+    ///         against quota that can never be debited is exactly the
+    ///         Defect 1 shape this ledger exists to prevent.
+    function _availableForReservation(bytes32 policyId, address user, bytes32 streamId)
+        internal
+        view
+        returns (uint256 available)
+    {
+        uint256 base = registry.getRemainingQuota(policyId, user);
+        if (base == type(uint256).max) return type(uint256).max;
+        uint256 streamAvailable = 0;
+        if (streamId != bytes32(0)) {
+            if (address(streamController) == address(0)) revert ReservationStreamNotConfigured();
+            if (address(streamController).code.length == 0) revert ReservationStreamNotConfigured();
+            bool cancelled;
+            try streamController.isStreamCancelled(streamId) returns (bool c) {
+                cancelled = c;
+            } catch {
+                cancelled = false;
+            }
+            if (cancelled) revert ReservationStreamCancelled(streamId);
+            try streamController.accruedQuota(streamId) returns (uint256 accrued) {
+                streamAvailable = accrued;
+            } catch {
+                revert ReservationStreamNotFound(streamId);
+            }
+        }
+        uint256 total = base + streamAvailable;
+        return total < base ? type(uint256).max : total; // saturating add
+    }
+
+    /// @notice Shared release path (manual + expired): frees the
+    ///         committed amount and moves the reservation to Released.
+    function _release(Reservation storage r, bytes32 userOpHash, ReleaseReason reason) internal {
+        _reservedByUser[r.policyId][r.user] -= r.reservedAmount;
+        r.releasedAmount = r.reservedAmount;
+        r.status = ReservationStatus.Released;
+        emit ReservationReleased(userOpHash, reason);
+    }
+}

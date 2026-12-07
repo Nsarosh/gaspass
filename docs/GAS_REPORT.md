@@ -1,0 +1,242 @@
+# Pharos GasPass — Measured Gas Report (Phase 7, Finding 2)
+
+**Date:** 2026-12-07 · **Toolchain:** Foundry 1.10.1, Solidity 0.8.24,
+EVM Cancun, optimizer on (200 runs) · **Scope:** local measurement only.
+No testnet, no live EntryPoint — there is no local EntryPoint; the
+paymaster functions are called by pranking the MockEntryPoint address,
+exactly as the rest of the suite does. All numbers below are MEASURED,
+from the runs named in each table — none are invented, estimated, or
+copied from documentation.
+
+## 1. The problem (Finding 2)
+
+The test harness declared `pmVerificationGasLimit` /
+`pmPostOpGasLimit` = **50,000 / 50,000**. Phase 6 local testing showed
+both are far below reality:
+
+- Real `validatePaymasterUserOp` needs **>100,000 gas** — declaring
+  100,000 reverts with AA33 (empty inner revert).
+- Real `postOp` needs **>200,000 gas** — declaring 200,000 includes
+  the op but with `success=false` and **no settlement**.
+- Working local values are **300,000 / 500,000**.
+
+The 50k/50k declarations therefore made every local test pass with a
+gas profile no real UserOp could ever use, and hid Finding 1 (the
+postOp gas never recorded in the ledgers). The harness now declares
+300k/500k (`HARNESS_PM_VERIFICATION_GAS` /
+`HARNESS_PM_POST_OP_GAS` in `tests/helpers/GasPassHarness.sol`), which
+are exactly the paymaster's `VALIDATION_GAS_FLOOR` /
+`POST_OP_GAS_FLOOR` — an op declaring less is rejected at validation.
+
+## 2. Method
+
+Two independent methods, both local, both on the CURRENT (post-fix) code:
+
+- **Method A — `gasleft()` deltas** (`tests/gas/GasProfiles.t.sol`):
+  `gasleft()` is read before and after the pranked EntryPoint call, so
+  the number is the paymaster function's own execution cost as the
+  EntryPoint would see it, plus the CALL opcode / calldata cost
+  (~2.6k) and the `vm.prank` cheatcode — i.e. slightly conservative.
+  Each measurement runs in a fresh `setUp` state (cold storage: first
+  SSTOREs to fresh slots, cold SLOADs), which is the conservative
+  upper bound — a second op in the same block would be warmer and
+  cheaper.
+- **Method B — `forge test --gas-report`** (`forge test
+  --match-path "tests/gas/*" --gas-report`): Foundry's own per-function
+  table for the same calls (whole test-call gas, including the test
+  contract's own execution around the call).
+
+## 3. Measured results (Method A, post-fix code)
+
+| Function | Path | Gas | vs floor |
+|---|---|---|---|
+| `validatePaymasterUserOp` | base-only (no stream, no entitlement) | **155,790** | 300,000 (1.93× headroom) |
+| `validatePaymasterUserOp` | linked stream, 1 h accrued | **188,251** | 300,000 (1.59×) |
+| `validatePaymasterUserOp` | worst path: entitlement NFT (`balanceOf` + `tokenExpiry`) + linked stream + 2-call batch allowlist | **213,796** | 300,000 (1.40×) |
+| `postOp` | base-only, `opSucceeded` | **361,505** | 500,000 (1.38×) |
+| `postOp` | with-stream split, `opSucceeded` | **347,833** | 500,000 (1.44×) |
+| `postOp` | base-only, `opReverted` | **361,520** | 500,000 (1.38×) |
+| `postOp` | worst path: entitlement policy + stream split (stream absorbs part, base the rest) + defender reporting | **427,431** | 500,000 (1.17×) |
+
+Headroom notes:
+
+- The **validation floor (300,000)** sits 40% above the worst measured
+  validation path (213,796). A batch with more than 2 calls adds
+  ~5–10k gas per call on the allowlist loop, so the floor tolerates
+  roughly 8–10 extra batch calls before it binds.
+- The **postOp floor (500,000)** sits 17% above the worst measured
+  postOp path (427,431). This is the thinner margin, and it is
+  deliberate: 500,000 is the working local value from Phase 6, and the
+  gas-profile tests (`tests/gas/GasProfiles.t.sol`) assert measured <
+  floor on every path, so any future code change that pushes postOp
+  past 500k fails loudly here instead of silently passing with an
+  unrealistic declaration. If postOp grows, the floor — and the
+  reserve priced into every validation — must be re-measured and
+  raised together.
+
+## 4. Measured results (Method B, `forge test --gas-report`)
+
+Same calls, Foundry's table (whole test-call gas):
+
+| Function | Min | Avg | Median | Max | # Calls |
+|---|---|---|---|---|---|
+| `validatePaymasterUserOp` | 145,240 | 163,970 | 169,642 | 207,391 | 8 |
+| `postOp` | 337,182 | 350,854 | 361,304 | 416,780 | 5 |
+
+Method B agrees with Method A within ~3–6% on every path (the
+difference is the test contract's own execution around the call).
+Both methods put validation at 145k–214k and postOp at 337k–427k —
+both far above the old 50k declarations and above the Finding 2
+initial targets (validation 150k+, postOp 250k+).
+
+## 5. Pre-fix comparison (same Method A, before the Finding 1 code)
+
+Measured on the pre-fix code during this phase, for the record — the
+reserve code adds the context decode of the 5th field, the reserve
+multiplication, and the 8th event field:
+
+| Function | Path | Pre-fix | Post-fix | Delta |
+|---|---|---|---|---|
+| validate | base-only | 155,519 | 155,790 | +271 |
+| validate | with-stream | 188,013 | 188,251 | +238 |
+| validate | worst path | 213,558 | 213,796 | +238 |
+| postOp | base-only | 360,241 | 361,505 | +1,264 |
+| postOp | with-stream | 346,583 | 347,833 | +1,250 |
+| postOp | opReverted | 360,254 | 361,520 | +1,266 |
+| postOp | worst path | 426,181 | 427,431 | +1,250 |
+
+The Finding 1 fix costs ~1.25k gas per postOp (~0.3%) and ~0.25k
+per validation — negligible against the floors.
+
+## 6. What the numbers mean for the sponsor budget
+
+At a 1 gwei fee, the default op's worst-case cost is now
+(100k call + 100k verification + 20k preVerification + 300k
+pmVerification + 500k pmPostOp) × 1 gwei = **1,020,000 gwei
+(0.00102 ether)**, of which the 500k postOp reserve is 0.0005 ether.
+The settled cost recorded per default op is the actual pre-postOp
+cost + the reserve: e.g. actual 0.00032 ether → settled
+0.00082 ether. See `SECURITY_REMEDIATION.md` (Finding 1) for the
+accounting design and the invariant
+(`invariant_settledSpendWithinWorstCasePerOp`): settled spend never
+exceeds the worst case validation admitted.
+
+## 7. Deployment cost (reference, local only)
+
+`GasPassPaymaster` deployment: **4,252,480 gas**, **19,822 bytes**
+(under the 24,576-byte EIP-170 limit). Measured by
+`forge test --gas-report` on this phase's code. Not a live-network
+figure — Pharos gas pricing is unverified (see
+`docs/PHAROS_COMPATIBILITY.md`).
+
+## 8. Reproducing these numbers
+
+```sh
+export PATH="$HOME/.foundry/bin:$PATH"
+forge test --match-path "tests/gas/*" -vv          # Method A, per-path logs
+forge test --match-path "tests/gas/*" --gas-report  # Method B, function table
+forge test --match-path "tests/regression/RemediationPostOpGas.t.sol"
+```
+
+## 10. Feature 3 — TrustRegistry gas (measured 2026-12-07)
+
+Measured by `forge test --match-path "tests/unit/TrustRegistry.t.sol"
+--gas-report"` (Foundry 1.10.1, Solidity 0.8.24, optimizer on, 200
+runs). Local numbers only — same caveats as §9.
+
+| Function | Min | Avg | Median | Max | # Calls |
+|---|---|---|---|---|---|
+| Deployment | — | — | — | 1,432,974 gas, 6,467 bytes | — |
+| `explainTrust` (view — no transaction cost) | 33,835 | 33,936 | 33,954 | 34,074 | 1,063 |
+| `recordOutcome` | 25,426 | 79,016 | 51,502 | 144,917 | 2,282 |
+| `recordViolation` | 27,503 | 63,420 | 43,344 | 97,444 | 13 |
+| `setTrustRules` | 25,061 | 72,238 | 76,504 | 116,364 | 819 |
+| `setAllowlisted` | 24,685 | 111,555 | 115,806 | 115,806 | 862 |
+| `setDenylisted` | 24,752 | 51,116 | 51,202 | 98,761 | 263 |
+
+Notes:
+
+- **Deployment is 6,467 bytes** (under the 24,576-byte EIP-170 limit)
+  and 1,432,974 gas — a one-time admin cost, local only.
+- **`explainTrust` is a view** (33.8–34.1k gas when called
+  off-chain): it costs nothing as a transaction because it is never
+  submitted on-chain. If a future step wires `evaluateTrust` into
+  paymaster validation, this ~34k gas would be added to the
+  validation hot path — that must be re-measured against the
+  300,000-gas `VALIDATION_GAS_FLOOR` before wiring (it fits with
+  ~266k headroom on current measurements, but the floor exists to
+  bound the worst path, and the trust read must be counted in it).
+- **Writes are admin/recorder transactions, never on the paymaster
+  validation or `postOp` hot path**, so the Finding 1 floors
+  (300k/500k) and the postOp reserve are unaffected by this feature.
+  Maxima are first-write-to-a-new-target costs (cold SSTORE for the
+  target-tracking array); steady-state writes are near the minima
+  (~25k gas).
+- `evaluateTrust` (the decision-only wrapper) costs the same as
+  `explainTrust` plus one internal call; it was not separately
+  tabulated because it forwards to `explainTrust`.
+
+## 9. Caveats
+
+- **No live EntryPoint exists locally.** The MockEntryPoint does not
+  implement `handleOps` / simulation, so these are the paymaster
+  functions' own costs, not end-to-end UserOp inclusion costs. A real
+  bundler + EntryPoint adds its own overhead (verification wrapper,
+  account execution, refund logic) on top.
+- **Cold-path numbers.** Every measurement starts from a fresh
+  `setUp` (cold storage). Warmed paths in a busy block will be
+  cheaper; the floors are set against the cold worst case.
+- **Pharos pricing is unverified.** Gas *amounts* are EVM-determined
+  and transferable; gas *prices* on Atlantic and the bundler's
+  acceptance behaviour are not (see `docs/BUNDLER.md`,
+  `docs/PHAROS_COMPATIBILITY.md`). No claim is made here about
+  Atlantic or bundler compatibility.
+
+## 10. Feature 2 — Atomic Sponsorship Reservation overhead (2026-12-07)
+
+Same Method A as §2 (`gasleft()` deltas, fresh `setUp` = cold path,
+conservative upper bound). The no-layer baseline is a second paymaster
+(same registry / defender / stream, no reservation contract) under an
+identical policy, measured in its own test so both sides are cold —
+see `tests/gas/ReservationGas.t.sol`.
+
+| Function | Path | Gas | vs floor |
+|---|---|---|---|
+| `validatePaymasterUserOp` | WITH reservation, base-only | **186,038** | 300,000 (1.61× headroom) |
+| `validatePaymasterUserOp` | WITHOUT reservation, base-only | **158,270** | 300,000 |
+| `validatePaymasterUserOp` | WITH reservation, with-stream split | **218,488** | 300,000 (1.37×) |
+| `postOp` | WITH reservation, base-only | **436,706** | 500,000 (1.15×) |
+| `postOp` | WITHOUT reservation, base-only | **361,514** | 500,000 |
+| `postOp` | WITH reservation, with-stream split | **427,683** | 500,000 (1.17×) |
+
+Overheads (cold path): validation **+27,768** gas (base-only);
+postOp **+75,192** gas (base-only). The postOp overhead is the
+`hasReservation` read + `settle()` call (SSTOREs for the status /
+amounts / aggregate + `ReservationSettled` event) inside the
+paymaster's `postOp`; the validation overhead is the single
+`reservedForExcluding` read. Both floors still hold with the layer
+enabled — the floors were NOT raised for this feature, and the gas
+tests pin them (`assertLt` against `VALIDATION_GAS_FLOOR` /
+`POST_OP_GAS_FLOOR`).
+
+Lifecycle calls are separate transactions paid by the reserver/user,
+NOT part of the UserOp's gas limits and NOT charged to the sponsor:
+
+| Function | Gas (cold) |
+|---|---|
+| `reserve` | **276,391** |
+| `markValidated` | **30,893** |
+| `settle` (direct, paymaster) | **98,143** |
+| `release` | **65,166** |
+
+`reserve()` is the expensive one (cold first-writes: the reservation
+struct + aggregate + registry/stream reads). At 1 gwei that is
+~0.000276 PHRS paid by whoever reserves — the price of closing the
+validation-vs-inclusion race for that op. The with-stream postOp
+(427,683) reads slightly cheaper than base-only (436,706) because the
+stream absorbs the full settled cost, leaving `basePortion = 0` for
+the registry record.
+
+Reproduce: `forge test --match-contract ReservationGasTest -vvv`
+(Method A logs) or `forge test --match-path "tests/gas/*" --gas-report`
+(Method B).

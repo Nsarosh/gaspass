@@ -1,0 +1,39 @@
+{
+  "dependencies": {
+    "viem": "^2.37.0"
+  },
+  "description": "TypeScript SDK for GasPass — ERC-4337 gas sponsorship on Pharos Atlantic Testnet (chain ID 688689). Core client only: init / activate / execute, typed errors, input validation.",
+  "devDependencies": {
+    "@account-abstraction/contracts": "^0.7.0",
+    "@types/node": "^22.0.0",
+    "tsx": "^4.23.15",
+    "typescript": "^5.7.0",
+    "vitest": "^3.2.7"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "exports": {
+    ".": {
+      "default": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "license": "MIT",
+  "main": "./dist/index.js",
+  "name": "@pharos-gaspass/sdk",
+  "private": true,
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "generate:abis": "node scripts/generate-abis.mjs",
+    "generate:inspection-abis": "node scripts/generate-inspection-abis.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "example": "tsx examples/sponsored-call.ts",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck:examples": "tsc -p tsconfig.examples.json --noEmit"
+  },
+  "type": "module",
+  "types": "./dist/index.d.ts",
+  "version": "0.1.0"
+}

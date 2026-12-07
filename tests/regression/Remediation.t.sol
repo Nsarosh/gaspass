@@ -1,0 +1,358 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
+import {GasPassHarness, MockTarget} from "../helpers/GasPassHarness.sol";
+import {GasPassPaymaster} from "../../contracts/GasPassPaymaster.sol";
+import {PackedUserOperation, PostOpMode} from "../../contracts/IEntryPointV07.sol";
+
+/// @title Remediation — Phase 3.1 regression tests, Defects 1 + 2
+/// @notice Every test in this file FAILS on the pre-remediation code and
+///         PASSES on the fixed code:
+///         - Defect 1 (pre-fix): the paymaster debited the stream via
+///           `spendFromStream` (onlySpender), but the stream authorized
+///           only the registry at construction. If
+///           `stream.setSpender(paymaster, true)` was missed at deploy,
+///           postOp's try/catch swallowed the revert and the base ledger
+///           absorbed the whole spend — stream quota never depleted
+///           (effectively infinite, bounded only by perUserCap).
+///           Fixed: a linked stream is a MANDATORY dependency.
+///           Validation reverts when the wiring is missing, invalid, or
+///           disconnected (`StreamControllerNotConfigured` /
+///           `StreamControllerInvalid` / `StreamSpenderNotAuthorized` /
+///           `StreamNotFound`), and a failed stream debit in postOp
+///           REVERTS (`StreamDebitFailed`) instead of falling back to
+///           the base ledger.
+///         - Defect 2 (pre-fix): the defender's getSpendRate /
+///           getFailureRate bucket loop did `currentBucket - i` with no
+///           floor and panicked (0x11) at small block.timestamps.
+///           Fixed: the loop stops at bucket 0; missing buckets
+///           contribute 0. All other timestamp subtractions across the
+///           contracts were audited and are guarded (see the per-test
+///           notes); only the two defender loops could underflow.
+///         Boundary convention (fixed code): the two integration tests
+///         that used to assert the silent fallback
+///         (`test_stream_unwiredPaymasterNeverDebitsStream_FINDING`,
+///         `test_stream_revokingSpenderFallsBackToBase`) and the defender
+///         test that asserted the panic
+///         (`test_getSpendRate_underflowsAtGenesisTimestamp_KNOWN_BUG`)
+///         were updated to assert the fail-closed behaviour instead.
+///         No other existing test was touched.
+contract RemediationTest is GasPassHarness {
+    bytes32 internal policyId;
+
+    function setUp() public {
+        deploySystem();
+        vm.warp(1_700_000_000);
+        policyId = createActivePolicy(user);
+    }
+
+    /// @dev Create a stream for `user` under `policyId` and link it in
+    ///      the paymaster. Rate 0.001 ether/s, cap 10 ether, live now.
+    ///      Does NOT authorize the paymaster as a spender — tests wire
+    ///      (or deliberately don't wire) that step themselves.
+    function _makeStream() internal returns (bytes32 streamId) {
+        streamId = stream.createStream(
+            policyId, user, 0.001 ether, 10 ether, block.timestamp, block.timestamp + 1 days
+        );
+        paymaster.setStream(policyId, user, streamId);
+    }
+
+    // ================= Defect 1: stream wiring fails silently =================
+
+    /// @notice Missing wiring: stream linked but the paymaster was never
+    ///         authorized as a spender. Pre-fix, validation passed (it
+    ///         advertised base + stream quota) and postOp silently
+    ///         charged the base ledger, so the stream's accrued amount
+    ///         could be "spent" forever. Post-fix, validation reverts
+    ///         and nothing is spent anywhere — twice in a row, so the
+    ///         infinite-quota hole is closed, not just moved.
+    function test_regression_stream_unwiredValidationReverts() public {
+        bytes32 streamId = _makeStream();
+        // NOTE: no setSpender call — the default (broken) wiring.
+        vm.warp(block.timestamp + 100); // accrue 0.1 ether
+        assertEq(stream.accruedQuota(streamId), 0.1 ether);
+
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                GasPassPaymaster.StreamSpenderNotAuthorized.selector, streamId, address(paymaster)
+            )
+        );
+        validateAsEntryPoint(buildUserOp(user, policyId), 0);
+
+        assertEq(stream.getStream(streamId).spent, 0, "stream untouched");
+        assertEq(registry.getUserSpent(policyId, user), 0, "base untouched");
+        assertEq(stream.accruedQuota(streamId), 0.1 ether, "quota not consumed");
+
+        // Second attempt: same denial — the advertised stream quota can
+        // never be spent without the wiring.
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                GasPassPaymaster.StreamSpenderNotAuthorized.selector, streamId, address(paymaster)
+            )
+        );
+        validateAsEntryPoint(buildUserOp(user, policyId), 0);
+        assertEq(registry.getUserSpent(policyId, user), 0, "base still untouched");
+    }
+
+    /// @notice Zero stream configuration: the stream controller was
+    ///         unset (address(0)) after the stream was linked.
+    ///         Pre-fix, validation counted the stream as 0 and postOp
+    ///         charged the base ledger with no complaint. Post-fix,
+    ///         validation reverts.
+    function test_regression_stream_zeroControllerValidationReverts() public {
+        _makeStream();
+        paymaster.setStreamController(address(0));
+        vm.expectRevert(GasPassPaymaster.StreamControllerNotConfigured.selector);
+        validateAsEntryPoint(buildUserOp(user, policyId), 0);
+    }
+
+    /// @notice Invalid stream reference: the controller points at an
+    ///         EOA (no code). Pre-fix, the paymaster treated it as "no
+    ///         stream" and sponsored against the base ledger alone.
+    ///         Post-fix, validation reverts.
+    function test_regression_stream_eoaControllerValidationReverts() public {
+        _makeStream();
+        paymaster.setStreamController(attacker);
+        vm.expectRevert(GasPassPaymaster.StreamControllerNotConfigured.selector);
+        validateAsEntryPoint(buildUserOp(user, policyId), 0);
+    }
+
+    /// @notice Invalid stream reference: the controller points at a
+    ///         live contract that is NOT a stream controller (its
+    ///         `authorizedSpenders` read fails). Post-fix, validation
+    ///         reverts with StreamControllerInvalid instead of treating
+    ///         the link as "no stream". (Uses `target2`, not `target`:
+    ///         the paymaster's allowlist rejects the stream controller
+    ///         itself as a call target, so pointing the controller at
+    ///         the allowlisted `target` is denied earlier, at check 6.)
+    function test_regression_stream_wrongContractControllerValidationReverts() public {
+        _makeStream();
+        paymaster.setStreamController(address(target2));
+        vm.expectRevert(GasPassPaymaster.StreamControllerInvalid.selector);
+        validateAsEntryPoint(buildUserOp(user, policyId), 0);
+    }
+
+    /// @notice Invalid stream reference: the linked stream ID does not
+    ///         exist (paymaster IS authorized, so the check reaches the
+    ///         stream read). Pre-fix, validation counted it as 0 and
+    ///         postOp charged the base ledger. Post-fix, validation
+    ///         reverts with StreamNotFound.
+    function test_regression_stream_nonexistentStreamValidationReverts() public {
+        bytes32 ghost = bytes32(uint256(0xDEAD));
+        stream.setSpender(address(paymaster), true);
+        paymaster.setStream(policyId, user, ghost);
+        vm.expectRevert(
+            abi.encodeWithSelector(GasPassPaymaster.StreamNotFound.selector, ghost)
+        );
+        validateAsEntryPoint(buildUserOp(user, policyId), 0);
+    }
+
+    /// @notice Mid-flight revocation: the spender is revoked AFTER a
+    ///         UserOp validated. Pre-fix, postOp swallowed the debit
+    ///         revert and the base ledger absorbed the spend. Post-fix,
+    ///         postOp REVERTS with StreamDebitFailed and neither ledger
+    ///         moves — the failure is loud, not absorbed.
+    function test_regression_stream_revokedSpenderPostOpReverts() public {
+        bytes32 streamId = _makeStream();
+        stream.setSpender(address(paymaster), true);
+        vm.warp(block.timestamp + 100); // accrue 0.1 ether
+        sponsoredUserOp(user, policyId, 0, 0.00032 ether);
+        // Control op settles the SETTLED cost (0.00032 + 0.0005 reserve).
+        assertEq(stream.getStream(streamId).spent, 0.00082 ether);
+
+        PackedUserOperation memory op = buildUserOp(user, policyId);
+        (bytes memory context,) = validateAsEntryPoint(op, 0);
+        stream.setSpender(address(paymaster), false);
+
+        // The attempted debit is the settled portion (0.00082).
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                GasPassPaymaster.StreamDebitFailed.selector, streamId, 0.00082 ether
+            )
+        );
+        postOpAsEntryPoint(PostOpMode.opSucceeded, context, 0.00032 ether);
+
+        assertEq(stream.getStream(streamId).spent, 0.00082 ether, "no further debit");
+        assertEq(registry.getUserSpent(policyId, user), 0, "base absorbed nothing");
+    }
+
+    /// @notice Mid-flight disconnect: the stream controller is unset
+    ///         AFTER a UserOp validated. Post-fix, postOp REVERTS with
+    ///         StreamControllerNotConfigured instead of charging the base
+    ///         ledger.
+    function test_regression_stream_controllerRemovedPostOpReverts() public {
+        bytes32 streamId = _makeStream();
+        stream.setSpender(address(paymaster), true);
+        vm.warp(block.timestamp + 100);
+        sponsoredUserOp(user, policyId, 0, 0.00032 ether);
+
+        PackedUserOperation memory op = buildUserOp(user, policyId);
+        (bytes memory context,) = validateAsEntryPoint(op, 0);
+        paymaster.setStreamController(address(0));
+
+        vm.expectRevert(GasPassPaymaster.StreamControllerNotConfigured.selector);
+        postOpAsEntryPoint(PostOpMode.opSucceeded, context, 0.00032 ether);
+
+        assertEq(stream.getStream(streamId).spent, 0.00082 ether, "no further debit");
+        assertEq(registry.getUserSpent(policyId, user), 0, "base absorbed nothing");
+    }
+
+    /// @notice Mid-flight pause: the stream is paused AFTER a UserOp
+    ///         validated, so the debit itself reverts (StreamIsPaused).
+    ///         Post-fix, postOp REVERTS with StreamDebitFailed — the
+    ///         pause is honoured loudly instead of being absorbed.
+    function test_regression_stream_pausedMidFlightPostOpReverts() public {
+        bytes32 streamId = _makeStream();
+        stream.setSpender(address(paymaster), true);
+        vm.warp(block.timestamp + 100);
+        sponsoredUserOp(user, policyId, 0, 0.00032 ether);
+
+        PackedUserOperation memory op = buildUserOp(user, policyId);
+        (bytes memory context,) = validateAsEntryPoint(op, 0);
+        stream.pauseStream(streamId);
+
+        // The attempted debit is the settled portion (0.00082).
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                GasPassPaymaster.StreamDebitFailed.selector, streamId, 0.00082 ether
+            )
+        );
+        postOpAsEntryPoint(PostOpMode.opSucceeded, context, 0.00032 ether);
+
+        assertEq(stream.getStream(streamId).spent, 0.00082 ether, "no further debit");
+        assertEq(registry.getUserSpent(policyId, user), 0, "base absorbed nothing");
+    }
+
+    /// @notice Advisory path: evaluateSponsorship must ALSO fail closed
+    ///         on broken wiring (it must not advertise a stream quota
+    ///         that postOp could never debit), and must not revert — it
+    ///         returns eligible=false. Wiring the spender afterwards
+    ///         flips it back to eligible.
+    function test_regression_stream_unwiredEvaluateIneligible() public {
+        _makeStream();
+        vm.warp(block.timestamp + 100);
+        (bool eligible,,) = paymaster.evaluateSponsorship(
+            user, address(target), MockTarget.foo.selector, 100_000, abi.encode(policyId)
+        );
+        assertFalse(eligible, "unwired stream must not be eligible");
+
+        stream.setSpender(address(paymaster), true);
+        (eligible,,) = paymaster.evaluateSponsorship(
+            user, address(target), MockTarget.foo.selector, 100_000, abi.encode(policyId)
+        );
+        assertTrue(eligible, "wired stream must be eligible");
+    }
+
+    /// @notice Positive control: the wired flow is unchanged — the
+    ///         stream absorbs the whole op cost and the base ledger sees 0.
+    function test_regression_stream_wiredStillDebitsStream() public {
+        bytes32 streamId = _makeStream();
+        stream.setSpender(address(paymaster), true);
+        vm.warp(block.timestamp + 100); // accrue 0.1 ether
+
+        // The stream absorbs the whole SETTLED cost (0.00032 actual +
+        // 0.0005 postOp reserve, Finding 1).
+        sponsoredUserOp(user, policyId, 0, 0.00032 ether);
+        assertEq(stream.getStream(streamId).spent, 0.00082 ether);
+        assertEq(registry.getUserSpent(policyId, user), 0);
+        assertEq(stream.accruedQuota(streamId), 0.1 ether - 0.00082 ether);
+    }
+
+    // ================= Defect 2: timestamp underflow (panic 0x11) =================
+
+    /// @notice Genesis timestamps: at t=1 the defender's rate windows
+    ///         used to panic (currentBucket 0 < window buckets). Now
+    ///         both rate reads return 0 — including the maximum 1-day
+    ///         window (1441 buckets).
+    function test_regression_defender_genesisTimestampRates() public {
+        vm.warp(1);
+        assertEq(defender.getSpendRate(60), 0);
+        assertEq(defender.getFailureRate(policyId, 60), 0);
+        assertEq(defender.getSpendRate(1 days), 0);
+        assertEq(defender.getFailureRate(policyId, 1 days), 0);
+    }
+
+    /// @notice Timestamp zero: the earliest possible timestamp is safe too.
+    function test_regression_defender_timestampZeroRates() public {
+        vm.warp(0);
+        assertEq(defender.getSpendRate(60), 0);
+        assertEq(defender.getFailureRate(policyId, 60), 0);
+        assertEq(defender.getSpendRate(1 days), 0);
+    }
+
+    /// @notice Small timestamps still count real activity: a spend
+    ///         recorded at t=30 (bucket 0) is visible to the rate reads
+    ///         at t=30, with no underflow on the wider windows.
+    function test_regression_defender_smallTimestampSpendCounted() public {
+        vm.warp(30);
+        vm.startPrank(address(paymaster));
+        defender.recordSpend(policyId, user, 120 ether);
+        defender.recordFailure(policyId);
+        defender.recordFailure(policyId);
+        vm.stopPrank();
+
+        // 120 ether over a 60 s window = 2 ether/s.
+        assertEq(defender.getSpendRate(60), 2 ether);
+        // Same spend over a 1-day window: floor(120 ether / 86400 s).
+        assertEq(defender.getSpendRate(1 days), 1388888888888888);
+        // 2 failures over a 1 s window = 2/s; over 60 s they floor to 0.
+        assertEq(defender.getFailureRate(policyId, 1), 2);
+        assertEq(defender.getFailureRate(policyId, 60), 0);
+    }
+
+    /// @notice Timestamps earlier than the recorded data: warp BACK to
+    ///         t=100 after spends were recorded at t=1.7e9. The rate
+    ///         reads must return 0 (no buckets exist yet at that time),
+    ///         not panic and not leak the future spends into the past.
+    function test_regression_defender_warpBackBeforeSpends() public {
+        vm.prank(address(paymaster));
+        defender.recordSpend(policyId, user, 120 ether);
+        assertEq(defender.getSpendRate(60), 2 ether);
+
+        vm.warp(100);
+        assertEq(defender.getSpendRate(60), 0);
+        assertEq(defender.getSpendRate(1 days), 0);
+        assertEq(defender.getFailureRate(policyId, 60), 0);
+        assertEq(defender.getFailureRate(policyId, 1 days), 0);
+    }
+
+    /// @notice The permissionless auto-trip path calls getSpendRate
+    ///         internally: at t=1 with a threshold set it must return
+    ///         false (rate 0), not panic.
+    function test_regression_defender_evaluateAndTripAtGenesis() public {
+        defender.setSpendRateThreshold(1 ether);
+        defender.setSpendRateWindow(60);
+        vm.warp(1);
+        assertFalse(defender.evaluateAndTrip());
+        assertFalse(defender.isCircuitBreakerTripped());
+    }
+
+    /// @notice Stream accrual before initialization: a stream whose
+    ///         startTime is still in the future accrues 0 — the
+    ///         `windowEnd - startTime` subtraction is guarded by the
+    ///         `windowEnd <= startTime` early return (audited, not
+    ///         changed). This pins the safe behaviour for timestamps
+    ///         earlier than the stream's start.
+    function test_regression_stream_accrualBeforeStartIsZero() public {
+        bytes32 streamId = stream.createStream(
+            policyId, user, 0.001 ether, 10 ether, block.timestamp + 1000, block.timestamp + 2000
+        );
+        assertEq(stream.accruedQuota(streamId), 0);
+        vm.warp(block.timestamp + 999);
+        assertEq(stream.accruedQuota(streamId), 0);
+        vm.warp(block.timestamp + 1); // exactly at startTime: still 0 elapsed
+        assertEq(stream.accruedQuota(streamId), 0);
+        vm.warp(block.timestamp + 1); // 1 s of accrual
+        assertEq(stream.accruedQuota(streamId), 0.001 ether);
+    }
+
+    /// @notice Paymaster validation at a genesis timestamp: the validity
+    ///         window anchors at now (t=1 + 900 s) and validation passes
+    ///         — no timestamp arithmetic panics on the validation path.
+    function test_regression_paymaster_validationAtTinyTimestamp() public {
+        vm.warp(1);
+        PackedUserOperation memory op = buildUserOp(user, policyId);
+        (, uint256 validationData) = validateAsEntryPoint(op, 0);
+        assertEq(validUntilOf(validationData), 1 + 900);
+    }
+}

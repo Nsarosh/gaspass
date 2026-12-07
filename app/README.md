@@ -1,0 +1,193 @@
+# GasPass Dashboard (Phase 7)
+
+Read-only inspection dashboard for GasPass gas sponsorship on Pharos
+Atlantic Testnet. Local development only: **no deployment, no wallet,
+no private keys, no transactions**.
+
+## Stack
+
+Vite 6 + React 19 + TypeScript (strict) + viem. No chart library
+(hand-rolled SVG), no router (hash routing in `App.tsx`). Design tokens
+in `src/index.css` implement the brief exactly (dark default + light
+mode, persisted in localStorage; Geist Sans with Inter fallback).
+
+Stack choice (Sergeant 1): Vite + React + TS is the standard minimal
+choice for a read-only inspection dashboard — no SSR, no state library,
+no UI framework. All styling is CSS variables in one file
+(`src/index.css`): the brief's exact palette (Obsidian #111318, Surface
+#1C2029, Elevated #242A38, Border #2B3040, Indigo #6478FF, Electric Blue
+#3898FF, text #E8ECF4 / #A1A1AA / #9299A8, Success #48D6A0, Warning
+#F5B94C, Danger #F16B75, Info #3898FF) with a complete light-mode
+variant of the same tokens; no hardcoded colors in components. Fonts are
+bundled locally via @fontsource so the dashboard works offline.
+
+## Run
+
+```sh
+cd app
+npm install
+npm run dev      # http://127.0.0.1:5173
+npm run build    # tsc + vite build
+npm run typecheck
+```
+
+Regenerate ABIs after any contract change (run `forge build` in the
+project root first):
+
+```sh
+npm run generate:abis
+```
+
+## Data source
+
+- **Demo (default, `VITE_DATA_SOURCE=demo`)**: fixed sample data from
+  `DemoAdapter`. Never touches the network. Every screen shows a DEMO
+  DATA banner; demo values are labelled DEMO.
+- **Live (`VITE_DATA_SOURCE=live`)**: read-only viem calls via
+  `LiveAdapter`. Requires `VITE_REGISTRY_ADDRESS`,
+  `VITE_PAYMASTER_ADDRESS`, `VITE_STREAM_CONTROLLER_ADDRESS`,
+  `VITE_NFT_ADDRESS` (no defaults — the adapter throws UNCONFIGURED
+  without them). RPC defaults to the public Atlantic endpoint;
+  overridable with `VITE_RPC_URL` / `VITE_CHAIN_ID`. There is **no
+  public bundler for Pharos Atlantic**; the dashboard never claims one
+  exists and never needs one (reads only).
+
+Copy `.env.example` to `.env` and fill in locally. Never commit `.env`.
+
+## Screens (sidebar, 10 items)
+
+| Route | Screen | Owner |
+|---|---|---|
+| Overview | Budget availability (hero), streams, rejected requests, security status, utilization chart | Sergeant 1 |
+| Sponsorship | Sponsor account, activation status, paymaster deposit, limits, history | Sergeant 1 |
+| Policies | Policy Studio — caps, quotas, rate limits, allowlists, draft + summary (apply disabled: read-only build) | Sergeant 1 |
+| Streams | Stream Monitor — state, accrued/remaining quota, lifecycle | Sergeant 1 |
+| Entitlements | Entitlement validity + eligibility | Sergeant 1 |
+| Transactions | **Transaction Explorer** — UserOp lifecycle (submitted → validated → included → settled), validation + postOp gas, sponsor cost, rejection reason | Sergeant 2 |
+| Security Center | Rejection reference (31 reasons + 1 fallback), security events, circuit breaker, attack replay | Shared (S1 shell, S2 data) |
+| Analytics | Utilization series | Sergeant 1 |
+| Policy Optimizer | Current vs recommended policy, budget/spend projections, risk indicators, Apply (local draft only) / Reject — never auto-applies | Sergeant 1 (Feature 1) |
+| Settings | Data source, RPC override, theme | Sergeant 1 |
+
+## The single seam
+
+All data flows through `GasPassAdapter` (`src/adapter.ts`). No screen
+imports viem, calls an RPC, or touches an ABI directly. Two
+implementations: `DemoAdapter` and `LiveAdapter`. Failures are
+`AdapterError`s rendered explicitly — never blank, never zero-filled.
+
+Sergeant 2 additions to the seam (documented in `adapter.ts`):
+`getDefenderStatus()`, `getSpendRate()`, `getFailureRate()`,
+`getTransactionByHash()`, plus nullable gas fields on
+`TransactionRecord` (validation/postOp gas are not separately
+observable from EntryPoint logs — see below).
+
+## Rejection reasons — 31 + 1 fallback = 32 codes
+
+`src/rejections.ts` (Sergeant 1) is the canonical reference: 31 real
+rejection reasons in 7 categories + `UNKNOWN_ERROR` as the fallback.
+`src/rejections-reconciliation.ts` (Sergeant 2) maps every code to the
+contract error name(s) that decode to it and lists the 42 contract
+error declarations the SDK does **not** map (admin / policy-creation /
+stream-admin path only — they decode as UNKNOWN_ERROR by design).
+The Phase 7 briefs say "31" — that is the count of real reasons; the
+SDK defines 32 codes including the fallback.
+
+## Data-integrity rules enforced
+
+- **Never fabricate live data.** Demo data is labelled DEMO on every
+  screen; live mode shows connection + verification status
+  (StatusStrip) next to the data.
+- **Preflight ≠ on-chain.** A preflight rejection (refused by
+  `validatePaymasterUserOp` / the bundler, never included, sponsor
+  charged 0) is never shown as an on-chain rejection (included but
+  reverted, sponsor charged). A receipt timeout is never shown as a
+  rejection — inclusion is UNKNOWN.
+- **Security state is never "Protected" when unknown.** Demo mode,
+  unverified live mode, or a disconnected RPC all render UNKNOWN.
+- **Gas honesty.** Actual validation and postOp gas are not separately
+  observable from EntryPoint logs — only declared limits (in the UserOp
+  / bundler receipt) and the totals (`UserOperationEvent`
+  actualGasCost/actualGasUsed, `SpendSettled` split). Live lookups
+  report them as "Not available", never estimated. Demo rows carry
+  illustrative DEMO values.
+- **Settlement gap.** `SpendSettled` stream + base portions sum to the
+  settlement's own actualGasCost (measured *into* postOp), which is
+  smaller than the `UserOperationEvent` actualGasCost (measured *after*
+  postOp). The difference is postOp gas + trailing EntryPoint overhead,
+  charged to the paymaster but never recorded in either quota ledger
+  (~39% unrecorded on the local anvil run — sdk/README.md). The
+  dashboard reports both numbers rather than hiding the gap.
+- **History needs an indexer.** In live mode, transaction / event /
+  policy-history / utilization lists resolve to an explicit
+  "unavailable — no indexer" empty state, never invented rows. The one
+  exception is `getTransactionByHash`, a bounded point lookup via
+  indexed `UserOperationEvent` + `SpendSettled` logs.
+- **No hardcoded deployment addresses.** Atlantic network facts
+  (chain 688689, public RPC, canonical EntryPoint v0.7.0) have verified
+  defaults; deployment addresses are config-only.
+- **Atlantic compatibility is unverified** — the dashboard never claims
+  otherwise.
+
+## Policy Optimizer (Feature 1)
+
+Route `#/optimizer` (sidebar: Insights → Policy Optimizer). Off-chain and
+advisory only: the pure engine (`src/policyOptimizer/engine.ts`) reads the
+current policy, budget, quota and utilization series through the adapter
+seam and recommends safer per-transaction and daily quotas (2.00x mean cost
+per tx, 1.25x busiest day, 2.00x cumulative user spend, budget = spent +
+30-day projection + 10% headroom, never below spent + reserved). It only
+ever tightens — never loosens — and never changes `maxGasPerTx` (no gas
+price is measured). Current values are labelled MEASURED; 30-day
+projections, runway and every recommendation are labelled ESTIMATE. In live
+mode the utilization series is unavailable (no indexer), so run-rate output
+is withheld with an explicit reason, never invented; in demo mode inputs
+are DEMO sample data and projections are estimates from that sample.
+
+**Apply never writes on-chain.** It opens a confirmation dialog stating
+that applying only saves a local draft (localStorage); the sponsor must
+submit the registry update from their wallet. **Reject** discards the
+recommendations. No write path or wallet connection exists. Tests:
+`npm run test:optimizer` (17 tests, no framework — plain `node`).
+
+## Attack Replay Center
+
+`src/screens/AttackReplay.tsx` + `src/data/attackScenarios.ts`
+(Sergeant 2, rendered as a Security Center tab). Six reproducible
+scenarios — cancelled-stream fallback (R-1), expired entitlement,
+wrong token, quota exhaustion, per-tx cap violation, postOp accounting
++ budget exhaustion — each as Attack Attempt → Validation →
+Decision → Rejection Reason → Budget Impact, with an animated
+step-through of the §2.2 validation checks. All runs are LOCAL
+SIMULATIONS: no UserOp is built, nothing is sent, no funds move, and
+a simulation is never presented as on-chain proof of prevention.
+
+## Verification status
+
+Verified 2026-12-07 by Sergeant 1 (after the README was first drafted):
+
+- `npm run typecheck` — clean (0 errors).
+- `npm run build` — succeeds (`tsc + vite build`, dist/ emitted; only
+  informational Vite chunk-size warning for the ~716 kB JS bundle —
+  viem; acceptable for a local dev dashboard).
+- `npm run dev` — serves 200 on `/`, `src/main.tsx`, `src/index.css`
+  (Vite 6.4.6, http://127.0.0.1:5173/).
+- `npm run preview` — production build serves 200 on `/`, the JS bundle,
+  and the CSS (http://127.0.0.1:4173/ and :4174/).
+
+One-line type fix applied to Sergeant 2's `TransactionExplorer.tsx`
+(`list.data?.items[0]?.userOpHash ?? ''`) — a null-narrowing fix so the
+build passes; no behaviour change.
+
+## ABI drift — regenerated 2026-12-07
+
+Re-running `forge build` + `npm run generate:abis` at the end of this
+build picked up Sergeant 3's Finding 1 (postOp gas accounting) changes to
+`GasPassPaymaster.sol` (`POST_OP_GAS_FLOOR` / `VALIDATION_GAS_FLOOR`,
+`PmPostOpGasTooLow` / `PmVerificationGasTooLow`,
+`actualUserOpFeePerGas` / `postOpGasReserveCost`; paymaster ABI
+90 → 94 entries). `src/abis.generated.ts` is current and the dashboard
+rebuilds clean against it. **The SDK's generated ABIs
+(`sdk/src/abis.generated.ts`, `sdk/src/inspection-abis.generated.ts`)
+are now stale against these contract changes and need their own
+regeneration.**

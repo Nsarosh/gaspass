@@ -1,0 +1,273 @@
+/**
+ * client.ts — the `GasPass` core client: `init` / `activate` / `execute`.
+ *
+ * This is the whole public surface of the core SDK. The inspection
+ * surface (policy / quota / entitlement reads) is NOT here — it belongs
+ * to a separate module. No example integration, no README, no unit tests
+ * live in this file either.
+ *
+ * Flow:
+ * 1. `GasPass.init({...})` — validates the config, resolves the
+ *    registry/paymaster addresses from it (Atlantic defaults only for
+ *    the chain, RPC, and EntryPoint — never for deployments), and, unless
+ *    disabled, verifies on-chain that the configured chain matches and
+ *    that the registry, paymaster, and EntryPoint addresses hold code.
+ * 2. `activate({ user?, expiry? })` — sends the on-chain
+ *    `registry.authorizeUser(policyId, user, expiry)` transaction. The
+ *    caller (the wallet) must be the policy sponsor or an admin, or the
+ *    registry reverts `NotSponsorOrAdmin`. Defaults: `user` is the smart
+ *    account address, `expiry` is 0 (never expires).
+ * 3. `execute({ to, data, value? })` — builds a SimpleAccount-style
+ *    `execute` UserOp, sponsors it through the GasPassPaymaster
+ *    (`paymasterData = abi.encode(policyId)`), submits it to the
+ *    configured (self-hosted) bundler, and waits for the receipt.
+ *
+ * Every public method validates its inputs first and throws typed errors
+ * (see errors.ts) — a malformed call never reaches the chain or bundler.
+ * Local development only: this SDK never deploys contracts, never holds
+ * a private key, and never asks for one.
+ */
+import {
+  type Address,
+  type Hash,
+  type Hex,
+  type PublicClient,
+  type TransactionReceipt,
+  type WalletClient,
+} from 'viem';
+import { getCode } from 'viem/actions';
+import { gasPassRegistryAbi } from './abis.generated.js';
+import { BundlerClient } from './bundler.js';
+import {
+  ENTRYPOINT_V07_ADDRESS,
+  resolveConfig,
+  type GasPassInitConfig,
+  type ResolvedGasPassConfig,
+} from './config.js';
+import {
+  ConfigurationError,
+  decodeSponsorshipError,
+  GasPassError,
+  UserOpRevertedError,
+} from './errors.js';
+import { executeSponsoredCall, buildSignedUserOp, type ExecuteResult, type SignedUserOperation } from './userOp.js';
+import { assertAddress, assertExpiry } from './validation.js';
+
+export interface ActivateOptions {
+  /**
+   * Who to authorize under the policy. Defaults to the smart account
+   * address (`accountAddress` from init) — the address the paymaster
+   * checks at validation time (`userOp.sender`).
+   */
+  user?: Address;
+  /**
+   * Authorization expiry as a unix timestamp in seconds; 0 (the
+   * default) means the authorization never expires. A past timestamp is
+   * rejected client-side (the registry would revert
+   * `AuthorizationExpiryInPast`).
+   */
+  expiry?: bigint;
+}
+
+export interface ActivateResult {
+  /** The activation transaction hash. */
+  hash: Hash;
+  /** The mined transaction receipt (status 'success' — otherwise an error is thrown). */
+  receipt: TransactionReceipt;
+  /** The user that was authorized. */
+  user: Address;
+  /** The expiry that was set (0 = never expires). */
+  expiry: bigint;
+  /** The policy the user was authorized under. */
+  policyId: Hex;
+}
+
+export class GasPass {
+  private readonly cfg: ResolvedGasPassConfig;
+  private readonly publicClient: PublicClient;
+  private readonly walletClient: WalletClient;
+  private readonly bundler: BundlerClient;
+
+  private constructor(cfg: ResolvedGasPassConfig) {
+    this.cfg = cfg;
+    this.publicClient = cfg.publicClient;
+    this.walletClient = cfg.walletClient;
+    this.bundler = new BundlerClient(cfg.bundlerUrl);
+  }
+
+  /**
+   * Create a client. Validates the config, then (unless
+   * `verifyContracts: false`) checks on-chain that the public client is
+   * on the configured chain and that the registry, paymaster, and
+   * EntryPoint addresses hold code — failing fast on a wrong network or
+   * an undeployed contract instead of at first use.
+   */
+  static async init(config: GasPassInitConfig): Promise<GasPass> {
+    const cfg = resolveConfig(config);
+    const client = new GasPass(cfg);
+    if (cfg.verifyContracts) {
+      await client.verifyOnChain();
+    }
+    return client;
+  }
+
+  /** Read-only access to the resolved config (addresses, policy, bundler URL, ...). */
+  get config(): Readonly<ResolvedGasPassConfig> {
+    return this.cfg;
+  }
+
+  /** The policy this client sponsors under. */
+  get policyId(): Hex {
+    return this.cfg.policyId;
+  }
+
+  /** The user's smart account address (the UserOp sender). */
+  get accountAddress(): Address {
+    return this.cfg.accountAddress;
+  }
+
+  /** The registry address resolved from config. */
+  get registryAddress(): Address {
+    return this.cfg.registryAddress;
+  }
+
+  /** The paymaster address resolved from config. */
+  get paymasterAddress(): Address {
+    return this.cfg.paymasterAddress;
+  }
+
+  /** The EntryPoint address resolved from config. */
+  get entryPointAddress(): Address {
+    return this.cfg.entryPointAddress;
+  }
+
+  /** The bundler URL resolved from config. */
+  get bundlerUrl(): string {
+    return this.cfg.bundlerUrl;
+  }
+
+  /**
+   * Authorize the user against the registry (`authorizeUser`) and wait
+   * for confirmation. The wallet must belong to the policy sponsor or an
+   * admin — anyone else gets a typed `NotAuthorizedCallerError`
+   * (registry `NotSponsorOrAdmin`). Authorization is re-checked by the
+   * paymaster at every validation, so revoking later takes effect on the
+   * next UserOp.
+   */
+  async activate(options?: ActivateOptions): Promise<ActivateResult> {
+    const user = options?.user === undefined ? this.cfg.accountAddress : assertAddress(options.user, 'user');
+    const expiry = options?.expiry === undefined ? 0n : assertExpiry(options.expiry, 'expiry');
+
+    const walletAccount = this.walletClient.account;
+    if (!walletAccount) {
+      throw new ConfigurationError(
+        'walletClient has no account set. activate() sends a transaction, so the WalletClient needs an account (the sponsor/admin signer).',
+      );
+    }
+
+    let hash: Hash;
+    try {
+      hash = await this.walletClient.writeContract({
+        address: this.cfg.registryAddress,
+        abi: gasPassRegistryAbi,
+        functionName: 'authorizeUser',
+        args: [this.cfg.policyId, user, expiry],
+        account: walletAccount,
+        chain: this.cfg.chain,
+      });
+    } catch (err) {
+      throw decodeSponsorshipError(err);
+    }
+
+    let receipt: TransactionReceipt;
+    try {
+      receipt = await this.publicClient.waitForTransactionReceipt({ hash });
+    } catch (err) {
+      throw decodeSponsorshipError(err);
+    }
+    if (receipt.status === 'reverted') {
+      throw new UserOpRevertedError(
+        `activate() transaction ${hash} was included but reverted (registry.authorizeUser).`,
+        { details: { hash, user, expiry: expiry.toString(), policyId: this.cfg.policyId } },
+      );
+    }
+    return { hash, receipt, user, expiry, policyId: this.cfg.policyId };
+  }
+
+  /**
+   * Build and sign a sponsored UserOp for one call WITHOUT submitting it.
+   * The caller submits it — normally via the configured bundler (see
+   * {@link execute}), or, for local development only, via a direct
+   * EntryPoint `handleOps` call (see `sdk/examples/` and
+   * `packUserOperation`). No bundler is contacted here; a bundler is
+   * only needed when gas limits must be estimated (i.e. the config does
+   * not set explicit `gasLimits` plus the two paymaster gas limits).
+   */
+  async buildUserOp(call: { to: Address; data: Hex; value?: bigint }): Promise<SignedUserOperation> {
+    return buildSignedUserOp(this.cfg, this.publicClient, this.walletClient, call);
+  }
+
+  /**
+   * Execute one sponsored call through the user's smart account.
+   * Builds the UserOp, signs it, submits it to the configured bundler,
+   * and waits for the receipt. Throws a typed error on any rejection —
+   * see errors.ts for the full list (policy inactive, unauthorized user,
+   * quota/budget exceeded, gas bound exceeded, rate limited, stream
+   * cancelled, circuit breaker tripped, ...).
+   */
+  async execute(call: { to: Address; data: Hex; value?: bigint }): Promise<ExecuteResult> {
+    try {
+      return await executeSponsoredCall(
+        this.cfg,
+        this.publicClient,
+        this.walletClient,
+        this.bundler,
+        call,
+      );
+    } catch (err) {
+      if (err instanceof GasPassError) throw err;
+      throw decodeSponsorshipError(err);
+    }
+  }
+
+  /**
+   * On-chain verification run by init(): chain ID matches the config,
+   * and the registry, paymaster, and EntryPoint addresses hold code.
+   * Read-only. Throws {@link ConfigurationError} on any mismatch.
+   */
+  private async verifyOnChain(): Promise<void> {
+    let chainId: number;
+    try {
+      chainId = await this.publicClient.getChainId();
+    } catch (err) {
+      throw new ConfigurationError(
+        `Could not reach the RPC at ${this.cfg.rpcUrl} to verify the chain. Check the URL and network access.`,
+        { cause: err },
+      );
+    }
+    if (chainId !== this.cfg.chainId) {
+      throw new ConfigurationError(
+        `RPC at ${this.cfg.rpcUrl} reports chain ID ${chainId}, but the config expects ${this.cfg.chainId}. Refusing to continue on the wrong chain.`,
+        { details: { reported: chainId, expected: this.cfg.chainId } },
+      );
+    }
+    const checks: Array<{ name: string; address: Address }> = [
+      { name: 'GasPassRegistry', address: this.cfg.registryAddress },
+      { name: 'GasPassPaymaster', address: this.cfg.paymasterAddress },
+      { name: 'EntryPoint v0.7.0', address: this.cfg.entryPointAddress },
+    ];
+    for (const { name, address } of checks) {
+      let code: Hex | undefined;
+      try {
+        code = await getCode(this.publicClient, { address });
+      } catch (err) {
+        throw new ConfigurationError(`Could not read code at ${name} address ${address}.`, { cause: err });
+      }
+      if (code === undefined || code === '0x') {
+        throw new ConfigurationError(
+          `${name} address ${address} holds no code on chain ${this.cfg.chainId}. Deploy the contract first, or fix sponsorshipProvider.${name === 'EntryPoint v0.7.0' ? 'entryPointAddress' : name === 'GasPassRegistry' ? 'registryAddress' : 'paymasterAddress'}. (EntryPoint default is the canonical Atlantic address ${ENTRYPOINT_V07_ADDRESS}.)`,
+        );
+      }
+    }
+  }
+}

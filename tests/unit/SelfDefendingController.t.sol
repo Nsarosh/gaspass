@@ -1,0 +1,411 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
+import {GasPassHarness} from "../helpers/GasPassHarness.sol";
+import {SelfDefendingController} from "../../contracts/SelfDefendingController.sol";
+import {SponsorshipPolicy} from "../../contracts/SponsorshipPolicy.sol";
+import {IAccessControl} from "@openzeppelin/contracts/access/IAccessControl.sol";
+
+/// @notice Unit + fuzz tests for SelfDefendingController
+///         (ARCHITECTURE.md §3.5). Covers rate limiting, replay marking,
+///         global caps, the latching circuit breaker, role separation,
+///         and the spend/failure-rate windows.
+contract SelfDefendingControllerTest is GasPassHarness {
+    bytes32 internal policyId;
+    address internal guardian2 = makeAddr("guardian2");
+
+    function setUp() public {
+        deploySystem();
+        // Foundry starts block.timestamp at 1; tests run at a realistic
+        // mainnet-era timestamp (the rate buckets are wall-clock based).
+        vm.warp(1_700_000_000);
+        policyId = createActivePolicy(user);
+        defender.grantRole(defender.GUARDIAN_ROLE(), guardian);
+    }
+
+    // --- checkRateLimit ---
+
+    function test_checkRateLimit_allowsByDefault() public {
+        assertTrue(defender.checkRateLimit(policyId, user));
+    }
+
+    function test_checkRateLimit_haltedDenies() public {
+        defender.pauseAll();
+        assertFalse(defender.checkRateLimit(policyId, user));
+        defender.unpauseAll();
+        assertTrue(defender.checkRateLimit(policyId, user));
+
+        defender.tripCircuitBreaker("test");
+        assertFalse(defender.checkRateLimit(policyId, user));
+    }
+
+    function test_checkRateLimit_unknownPolicyDenies() public {
+        assertFalse(defender.checkRateLimit(bytes32(uint256(0xDEAD)), user));
+    }
+
+    function test_checkRateLimit_lifetimeTxCap() public {
+        SponsorshipPolicy memory p = defaultPolicy();
+        p.txCountCap = 2;
+        bytes32 id = createActivePolicyFrom(p, user);
+        assertTrue(defender.checkRateLimit(id, user));
+        vm.startPrank(address(paymaster));
+        registry.recordSpend(id, user, 0.01 ether);
+        registry.recordSpend(id, user, 0.01 ether);
+        vm.stopPrank();
+        assertFalse(defender.checkRateLimit(id, user));
+    }
+
+    function test_checkRateLimit_dailyTxCap() public {
+        SponsorshipPolicy memory p = defaultPolicy();
+        p.dailyTxLimit = 1;
+        bytes32 id = createActivePolicyFrom(p, user);
+        vm.prank(address(paymaster));
+        registry.recordSpend(id, user, 0.01 ether);
+        assertFalse(defender.checkRateLimit(id, user));
+        vm.warp(block.timestamp + 1 days);
+        assertTrue(defender.checkRateLimit(id, user));
+    }
+
+    function test_checkRateLimit_windowTxCap() public {
+        SponsorshipPolicy memory p = defaultPolicy();
+        p.windowSeconds = 3600;
+        p.maxTxPerWindow = 1;
+        bytes32 id = createActivePolicyFrom(p, user);
+        vm.prank(address(paymaster));
+        registry.recordSpend(id, user, 0.01 ether);
+        assertFalse(defender.checkRateLimit(id, user));
+        vm.warp(block.timestamp + 3600);
+        assertTrue(defender.checkRateLimit(id, user));
+    }
+
+    function test_checkRateLimit_attemptCap() public {
+        defender.setMaxAttemptsPerWindow(2);
+        SponsorshipPolicy memory p = defaultPolicy();
+        p.windowSeconds = 3600;
+        bytes32 id = createActivePolicyFrom(p, user);
+
+        assertTrue(defender.checkRateLimit(id, user));
+        vm.startPrank(address(paymaster));
+        defender.recordAttempt(id, user);
+        defender.recordAttempt(id, user);
+        vm.stopPrank();
+        assertFalse(defender.checkRateLimit(id, user));
+        // Next window: attempts reset.
+        vm.warp(block.timestamp + 3600);
+        assertTrue(defender.checkRateLimit(id, user));
+    }
+
+    function test_checkRateLimit_attemptCapDisabledByDefault() public {
+        assertEq(defender.maxAttemptsPerWindow(), 0);
+        vm.startPrank(address(paymaster));
+        for (uint256 i = 0; i < 50; i++) {
+            defender.recordAttempt(policyId, user);
+        }
+        vm.stopPrank();
+        assertTrue(defender.checkRateLimit(policyId, user)); // counted, not capped
+        assertEq(defender.getAttempts(policyId, user), 50);
+    }
+
+    function test_recordAttempt_onlyPaymasterOrAdmin() public {
+        vm.prank(attacker);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                SelfDefendingController.NotPolicyPaymaster.selector, attacker, policyId
+            )
+        );
+        defender.recordAttempt(policyId, user);
+        // The policy's paymaster may.
+        vm.prank(address(paymaster));
+        defender.recordAttempt(policyId, user);
+        // An admin may (ops / testing).
+        defender.recordAttempt(policyId, user);
+        assertEq(defender.getAttempts(policyId, user), 2);
+    }
+
+    function test_recordAttempt_unknownPolicyReverts() public {
+        vm.prank(address(paymaster));
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                SelfDefendingController.PolicyNotFound.selector, bytes32(uint256(0xDEAD))
+            )
+        );
+        defender.recordAttempt(bytes32(uint256(0xDEAD)), user);
+    }
+
+    // --- checkQuota (defence in depth) ---
+
+    function test_checkQuota_mirrorsRegistry() public {
+        // perUserCap 10 ether; worst-case 1 ether passes, 11 ether fails.
+        assertTrue(defender.checkQuota(policyId, user, 1 ether));
+        assertFalse(defender.checkQuota(policyId, user, 11 ether));
+        vm.prank(address(paymaster));
+        registry.recordSpend(policyId, user, 9.5 ether);
+        assertFalse(defender.checkQuota(policyId, user, 1 ether));
+        assertTrue(defender.checkQuota(policyId, user, 0.5 ether));
+    }
+
+    function test_checkQuota_haltedDenies() public {
+        defender.pauseAll();
+        assertFalse(defender.checkQuota(policyId, user, 1));
+    }
+
+    // --- Replay marking ---
+
+    function test_replay_markUsedAndIsReplayed() public {
+        bytes32 h = keccak256("blob");
+        assertFalse(defender.isReplayed(h));
+        vm.prank(address(this)); // admin
+        defender.markUsed(h);
+        assertTrue(defender.isReplayed(h));
+    }
+
+    function test_replay_onlyAllowlistedPaymasterOrAdmin() public {
+        bytes32 h = keccak256("blob");
+        vm.prank(attacker);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                SelfDefendingController.NotAuthorizedPaymaster.selector, attacker
+            )
+        );
+        defender.markUsed(h);
+
+        defender.setPaymasterCaller(address(paymaster), true);
+        vm.prank(address(paymaster));
+        defender.markUsed(h);
+        assertTrue(defender.isReplayed(h));
+
+        defender.setPaymasterCaller(address(paymaster), false);
+        vm.prank(address(paymaster));
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                SelfDefendingController.NotAuthorizedPaymaster.selector, address(paymaster)
+            )
+        );
+        defender.markUsed(keccak256("other"));
+    }
+
+    // --- Global caps ---
+
+    function test_checkGlobalCaps_unlimitedByDefault() public {
+        assertEq(defender.globalSpendCap(), 0);
+        assertTrue(defender.checkGlobalCaps(type(uint256).max - 1));
+    }
+
+    function test_checkGlobalCaps_enforced() public {
+        defender.setGlobalSpendCap(5 ether);
+        assertTrue(defender.checkGlobalCaps(5 ether));
+        assertFalse(defender.checkGlobalCaps(5 ether + 1));
+        vm.prank(address(paymaster));
+        registry.recordSpend(policyId, user, 4 ether);
+        assertTrue(defender.checkGlobalCaps(1 ether));
+        assertFalse(defender.checkGlobalCaps(1 ether + 1));
+    }
+
+    function test_checkGlobalCaps_haltedDenies() public {
+        defender.setGlobalSpendCap(5 ether);
+        defender.pauseAll();
+        assertFalse(defender.checkGlobalCaps(1));
+    }
+
+    // --- Pause / circuit breaker ---
+
+    function test_pauseAll_guardianOrAdmin_onlyUnpauseAdmin() public {
+        // Guardian may pause.
+        vm.prank(guardian);
+        defender.pauseAll();
+        assertTrue(defender.isPaused());
+        assertTrue(defender.isHalted());
+
+        // Guardian may NOT unpause.
+        vm.prank(guardian);
+        vm.expectRevert(abi.encodeWithSelector(SelfDefendingController.NotAdmin.selector, guardian));
+        defender.unpauseAll();
+
+        // Admin may unpause.
+        defender.unpauseAll();
+        assertFalse(defender.isPaused());
+        assertFalse(defender.isHalted());
+    }
+
+    function test_pauseAll_strangerCannotPause() public {
+        vm.prank(attacker);
+        vm.expectRevert(
+            abi.encodeWithSelector(SelfDefendingController.NotGuardianOrAdmin.selector, attacker)
+        );
+        defender.pauseAll();
+    }
+
+    function test_circuitBreaker_latchingManualReset() public {
+        assertFalse(defender.isCircuitBreakerTripped());
+        vm.prank(guardian);
+        defender.tripCircuitBreaker("spend anomaly");
+        assertTrue(defender.isCircuitBreakerTripped());
+        assertTrue(defender.isHalted());
+        assertEq(defender.getCircuitBreakerReason(), "spend anomaly");
+        assertEq(defender.getCircuitBreakerTrippedAt(), block.timestamp);
+
+        // Second trip reverts.
+        vm.prank(guardian);
+        vm.expectRevert(SelfDefendingController.CircuitBreakerAlreadyTripped.selector);
+        defender.tripCircuitBreaker("again");
+
+        // Guardian cannot reset; admin can.
+        vm.prank(guardian);
+        vm.expectRevert(abi.encodeWithSelector(SelfDefendingController.NotAdmin.selector, guardian));
+        defender.resetCircuitBreaker();
+        defender.resetCircuitBreaker();
+        assertFalse(defender.isCircuitBreakerTripped());
+        assertFalse(defender.isHalted());
+
+        // Reset when not tripped reverts.
+        vm.expectRevert(SelfDefendingController.CircuitBreakerNotTripped.selector);
+        defender.resetCircuitBreaker();
+    }
+
+    function test_circuitBreaker_resetDoesNotUnpause() public {
+        vm.prank(guardian);
+        defender.pauseAll();
+        vm.prank(guardian);
+        defender.tripCircuitBreaker("x");
+        defender.resetCircuitBreaker();
+        assertFalse(defender.isCircuitBreakerTripped());
+        assertTrue(defender.isPaused()); // pause is a separate step
+        assertTrue(defender.isHalted());
+        defender.unpauseAll();
+        assertFalse(defender.isHalted());
+    }
+
+    function test_evaluateAndTrip_spendRateThreshold() public {
+        defender.setSpendRateThreshold(1 ether); // 1 ether/second
+        defender.setSpendRateWindow(60);
+        // No spend yet: no trip.
+        assertFalse(defender.evaluateAndTrip());
+        assertFalse(defender.isCircuitBreakerTripped());
+
+        // Record 61 ether of spend in the current minute bucket: rate
+        // = 61 ether / 60 s > 1 ether/s.
+        vm.prank(address(paymaster));
+        defender.recordSpend(policyId, user, 61 ether);
+        assertTrue(defender.evaluateAndTrip());
+        assertTrue(defender.isCircuitBreakerTripped());
+        // Already tripped: no-op.
+        assertFalse(defender.evaluateAndTrip());
+    }
+
+    function test_evaluateAndTrip_disabledWhenThresholdZero() public {
+        assertEq(defender.spendRateThreshold(), 0);
+        vm.prank(address(paymaster));
+        defender.recordSpend(policyId, user, 1000 ether);
+        assertFalse(defender.evaluateAndTrip());
+        assertFalse(defender.isCircuitBreakerTripped());
+    }
+
+    // --- Monitoring hooks ---
+
+    function test_getSpendRate_andFailureRate() public {
+        assertEq(defender.getSpendRate(60), 0);
+        assertEq(defender.getFailureRate(policyId, 60), 0);
+
+        vm.startPrank(address(paymaster));
+        defender.recordSpend(policyId, user, 120 ether);
+        defender.recordFailure(policyId);
+        defender.recordFailure(policyId);
+        vm.stopPrank();
+
+        // 120 ether over a 60 s window = 2 ether/s.
+        assertEq(defender.getSpendRate(60), 2 ether);
+        // 2 failures over 60 s = 0/s (integer division floors).
+        assertEq(defender.getFailureRate(policyId, 60), 0);
+        // Over a 1 s window: 2 failures / 1 s = 2/s.
+        assertEq(defender.getFailureRate(policyId, 1), 2);
+    }
+
+    function test_getSpendRate_windowBounds() public {
+        vm.expectRevert(abi.encodeWithSelector(SelfDefendingController.ZeroWindow.selector));
+        defender.getSpendRate(0);
+        vm.expectRevert(
+            abi.encodeWithSelector(SelfDefendingController.WindowTooLong.selector, 1 days + 1)
+        );
+        defender.getSpendRate(1 days + 1);
+        vm.expectRevert(
+            abi.encodeWithSelector(SelfDefendingController.WindowTooLong.selector, 1 days + 1)
+        );
+        defender.getFailureRate(policyId, 1 days + 1);
+    }
+
+    /// @notice FIXED (Phase 3.1, defect 2): getSpendRate/getFailureRate
+    ///         used to loop `currentBucket - i` with no floor, so at
+    ///         small block.timestamps (current minute bucket < window
+    ///         buckets) the subtraction underflowed and the call panicked
+    ///         (0x11). The loop now stops at bucket 0; buckets before
+    ///         genesis contribute 0. Warp to t=1 and call getSpendRate(60):
+    ///         it returns 0 instead of reverting — including for the
+    ///         maximum 1-day window (1441 buckets).
+    function test_getSpendRate_smallTimestampReturnsZero() public {
+        vm.warp(1);
+        assertEq(defender.getSpendRate(60), 0);
+        assertEq(defender.getFailureRate(policyId, 60), 0);
+        assertEq(defender.getSpendRate(1 days), 0);
+        assertEq(defender.getFailureRate(policyId, 1 days), 0);
+    }
+
+    function test_recordSpend_tracksControllerTotal() public {
+        assertEq(defender.getTotalSpent(), 0);
+        vm.prank(address(paymaster));
+        defender.recordSpend(policyId, user, 3 ether);
+        assertEq(defender.getTotalSpent(), 3 ether);
+    }
+
+    // --- Admin config ---
+
+    function test_adminConfig_onlyAdmin() public {
+        vm.prank(attacker);
+        vm.expectRevert(abi.encodeWithSelector(SelfDefendingController.NotAdmin.selector, attacker));
+        defender.setGlobalSpendCap(1 ether);
+        vm.prank(attacker);
+        vm.expectRevert(abi.encodeWithSelector(SelfDefendingController.NotAdmin.selector, attacker));
+        defender.setRegistry(address(registry));
+        vm.prank(attacker);
+        vm.expectRevert(abi.encodeWithSelector(SelfDefendingController.NotAdmin.selector, attacker));
+        defender.setPaymasterCaller(address(paymaster), true);
+    }
+
+    function test_setRegistry_rejectsZero() public {
+        vm.expectRevert(SelfDefendingController.ZeroRegistry.selector);
+        defender.setRegistry(address(0));
+    }
+
+    function test_constructor_rejectsZeroRegistry() public {
+        vm.expectRevert(SelfDefendingController.ZeroRegistry.selector);
+        new SelfDefendingController(address(0));
+    }
+
+    // --- Fuzz ---
+
+    function testFuzz_globalCapBoundary(uint256 cap, uint256 spent, uint256 cost) public {
+        cap = bound(cap, 1, 100 ether);
+        spent = bound(spent, 0, cap);
+        cost = bound(cost, 0, 100 ether);
+        defender.setGlobalSpendCap(cap);
+        vm.prank(address(paymaster));
+        registry.recordSpend(policyId, user, spent);
+        // checkGlobalCaps reads the REGISTRY total, not the controller's.
+        bool expected = spent + cost <= cap;
+        assertEq(defender.checkGlobalCaps(cost), expected);
+    }
+
+    function testFuzz_attemptCapEnforced(uint256 maxAttempts, uint256 attempts) public {
+        maxAttempts = bound(maxAttempts, 1, 20);
+        attempts = bound(attempts, 0, 25);
+        SponsorshipPolicy memory p = defaultPolicy();
+        p.windowSeconds = 3600;
+        bytes32 id = createActivePolicyFrom(p, user);
+        defender.setMaxAttemptsPerWindow(maxAttempts);
+        vm.startPrank(address(paymaster));
+        for (uint256 i = 0; i < attempts; i++) {
+            defender.recordAttempt(id, user);
+        }
+        vm.stopPrank();
+        assertEq(defender.checkRateLimit(id, user), attempts < maxAttempts);
+    }
+}

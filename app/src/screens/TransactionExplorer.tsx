@@ -1,0 +1,483 @@
+/** Screen F — Transaction Explorer.
+ *
+ * UserOperation lifecycle (submitted → validated → included → settled)
+ * with validation gas and postOp gas reporting. Preflight and on-chain
+ * rejections are kept strictly apart — a preflight rejection never
+ * appears as an on-chain one, and the sponsor cost is 0 for preflight
+ * rejections. Gas numbers carry their source: demo rows carry
+ * illustrative DEMO values; live lookups report null for validation /
+ * postOp gas because the split is not observable from EntryPoint logs
+ * (see the adapter's GAS_NOT_OBSERVABLE note). */
+import { useMemo, useState } from 'react';
+import { isHex } from 'viem';
+import { useLoad } from '../hooks';
+import type { TransactionRecord, TransactionStatus } from '../adapter';
+import { formatGas, formatTimestamp, formatWeiShort, shortAddress, shortBytes32 } from '../format';
+import {
+  Badge,
+  Card,
+  CardHead,
+  CopyButton,
+  EmptyState,
+  ErrorCard,
+  Icon,
+  Pagination,
+  Skeleton,
+  Tooltip,
+} from '../components/ui';
+import { REJECTION_REASONS } from '../rejections';
+import type { ScreenProps } from './common';
+
+const PAGE_SIZE = 5;
+
+type StatusFilter = 'all' | TransactionStatus;
+type SortKey = 'newest' | 'oldest' | 'cost-desc' | 'cost-asc';
+
+const STATUS_META: Record<TransactionStatus, { tone: 'success' | 'warning' | 'danger'; label: string }> = {
+  included: { tone: 'success', label: 'Included' },
+  'rejected-preflight': { tone: 'warning', label: 'Rejected · preflight' },
+  'rejected-onchain': { tone: 'danger', label: 'Rejected · on-chain' },
+  reverted: { tone: 'danger', label: 'Reverted · on-chain' },
+};
+
+/** Lifecycle stage states derived from a record's status. */
+function lifecycleStages(record: TransactionRecord): {
+  label: string;
+  state: 'done' | 'failed' | 'not-reached';
+  note: string;
+}[] {
+  const preflight = record.status === 'rejected-preflight';
+  const onchainReverted = record.status === 'rejected-onchain' || record.status === 'reverted';
+  const included = record.status === 'included';
+  const settledMode = record.settlementMode ?? (included ? 'opSucceeded' : onchainReverted ? 'opReverted' : undefined);
+  return [
+    {
+      label: 'Submitted',
+      state: 'done',
+      note: preflight
+        ? 'Received by the bundler / preflight check — never sent on-chain.'
+        : 'UserOp hash issued by the bundler.',
+    },
+    {
+      label: 'Validated',
+      state: preflight ? 'failed' : 'done',
+      note: preflight
+        ? `Refused by validatePaymasterUserOp${record.rejectionCode ? ` (${record.rejectionCode})` : ''} — never validated on-chain.`
+        : 'Passed validatePaymasterUserOp and EntryPoint validation.',
+    },
+    {
+      label: 'Included',
+      state: preflight ? 'not-reached' : 'done',
+      note: preflight
+        ? 'Never included — no UserOperationEvent exists.'
+        : onchainReverted
+          ? 'Included, but the inner call reverted (UserOperationEvent success=false).'
+          : 'Included and executed successfully.',
+    },
+    {
+      label: 'Settled',
+      state: preflight ? 'not-reached' : record.settlementFound === false ? 'failed' : 'done',
+      note: preflight
+        ? 'No settlement — postOp never ran.'
+        : record.settlementFound === false
+          ? 'No SpendSettled event found for this hash — settlement unconfirmed.'
+          : `postOp settled (mode: ${settledMode ?? 'unknown'}). Stream/base split comes from the SpendSettled event.`,
+    },
+  ];
+}
+
+function GasCell({ value, demo }: { value: bigint | null; demo: boolean }) {
+  if (value === null) {
+    return (
+      <span className="secondary">
+        Not available{' '}
+        <Tooltip text="Actual validation / postOp gas are not separately observable from EntryPoint logs — only the declared limits (in the UserOp / bundler receipt) and the totals. Shown as “not available”, never estimated." />
+      </span>
+    );
+  }
+  return (
+    <span className="num">
+      {formatGas(value)}
+      {demo ? <Badge tone="demo">DEMO</Badge> : null}
+    </span>
+  );
+}
+
+function TransactionDetail({ record, demo }: { record: TransactionRecord; demo: boolean }) {
+  const stages = lifecycleStages(record);
+  const reason = record.rejectionCode
+    ? REJECTION_REASONS.find((r) => r.code === record.rejectionCode)
+    : undefined;
+  return (
+    <Card>
+      <CardHead
+        title={`UserOp ${shortBytes32(record.userOpHash)}`}
+        sub={`Sender ${shortAddress(record.sender)} · ${formatTimestamp(record.timestamp)}`}
+        right={<CopyButton value={record.userOpHash} label="Copy hash" />}
+      />
+      <div className="flow" role="list" aria-label="UserOperation lifecycle">
+        {stages.map((s) => (
+          <div
+            key={s.label}
+            className="flow-step"
+            role="listitem"
+            style={
+              s.state === 'failed'
+                ? { borderColor: 'var(--danger)' }
+                : s.state === 'done'
+                  ? { borderColor: 'var(--success)' }
+                  : undefined
+            }
+          >
+            <div className="flow-label">{s.label}</div>
+            <div className="flow-value">
+              {s.state === 'done' ? '✓ Done' : s.state === 'failed' ? '✗ Failed' : '— Not reached'}
+            </div>
+            <div className="secondary" style={{ fontSize: 12, marginTop: 4 }}>
+              {s.note}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="divider" />
+      <h3 style={{ marginBottom: 10 }}>Gas &amp; sponsor cost</h3>
+      <dl className="kv">
+        <dt>
+          Validation gas{' '}
+          <Tooltip text="Gas used in account + paymaster validation. Source: the UserOp declared limits and the EntryPoint totals — the split itself is only observable via a bundler receipt." />
+        </dt>
+        <dd>
+          <GasCell value={record.validationGas} demo={demo} />
+        </dd>
+        <dt>
+          postOp gas{' '}
+          <Tooltip text="Gas used in postOp settlement. Source: SpendSettled event (settlement actualGasCost) vs the UserOperationEvent actualGasCost — the difference is postOp gas plus trailing EntryPoint overhead." />
+        </dt>
+        <dd>
+          <GasCell value={record.postOpGas} demo={demo} />
+        </dd>
+        <dt>
+          postOp gas reserve{' '}
+          <Tooltip text="Conservative postOp gas reserve charged to the ledgers with this settlement (Finding 1). The settled sponsor cost is the settlement actualGasCost plus this reserve. Not recorded for preflight rejections or rows without a SpendSettled event." />
+        </dt>
+        <dd className="num">
+          {record.postOpGasReserveCost !== undefined ? formatWeiShort(record.postOpGasReserveCost) : '—'}
+        </dd>
+        <dt>
+          Total sponsor cost{' '}
+          <Tooltip text="What the sponsor was charged. When a SpendSettled event was found this is the reserve-inclusive settled cost (settlement actualGasCost + postOpGasReserveCost); otherwise the UserOperationEvent total. On Pharos this is the limit-based charge: the full declared gas limit at the UserOp gas price — for successful AND reverted UserOps alike." />
+        </dt>
+        <dd className="num">{formatWeiShort(record.totalCostWei)}</dd>
+        <dt>Settlement</dt>
+        <dd>
+          {record.settlementFound === false
+            ? 'No SpendSettled event found'
+            : record.settlementMode
+              ? `SpendSettled · mode ${record.settlementMode}`
+              : record.status === 'rejected-preflight'
+                ? 'No settlement — rejected preflight'
+                : 'Settlement mode not recorded for this row'}
+        </dd>
+      </dl>
+      {record.gasNote ? (
+        <p className="secondary" style={{ fontSize: 12.5, marginTop: 10 }}>
+          {record.gasNote}
+        </p>
+      ) : null}
+
+      {record.rejectionCode ? (
+        <>
+          <div className="divider" />
+          <h3 style={{ marginBottom: 8 }}>Rejection</h3>
+          <div className="row-flex">
+            <Badge tone={record.status === 'rejected-preflight' ? 'warning' : 'danger'}>
+              {record.status === 'rejected-preflight' ? 'Preflight rejection' : 'On-chain rejection'}
+            </Badge>
+            <code className="mono">{record.rejectionCode}</code>
+          </div>
+          <p style={{ marginTop: 8 }}>{reason?.description ?? record.rejectionReason ?? 'No further detail.'}</p>
+          {reason ? (
+            <p className="secondary" style={{ fontSize: 12.5, marginTop: 6 }}>
+              Source: {reason.source}
+              {reason.validationStep ? ` · validation step ${reason.validationStep}` : ''}
+              {record.status === 'rejected-preflight'
+                ? ' · Sponsor charged 0 — the UserOp was never included.'
+                : ' · Sponsor WAS charged for gas up to the revert.'}
+            </p>
+          ) : null}
+        </>
+      ) : (
+        <p className="secondary" style={{ fontSize: 12.5, marginTop: 10 }}>
+          No rejection — this UserOp was sponsored and executed successfully.
+        </p>
+      )}
+    </Card>
+  );
+}
+
+export function TransactionExplorer({ adapter, query, refreshTick }: ScreenProps) {
+  const demo = adapter.source === 'demo';
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [sortKey, setSortKey] = useState<SortKey>('newest');
+  const [page, setPage] = useState(0);
+  const [selected, setSelected] = useState<TransactionRecord | null>(null);
+  const [hashInput, setHashInput] = useState('');
+  const [hashError, setHashError] = useState<string | null>(null);
+  const [lookup, setLookup] = useState<TransactionRecord | null>(null);
+  const [lookupState, setLookupState] = useState<'idle' | 'loading' | 'done' | 'error' | 'not-found'>('idle');
+  const [lookupError, setLookupError] = useState<string | null>(null);
+
+  const list = useLoad(
+    () =>
+      query.policyId
+        ? adapter.listTransactions(query.policyId)
+        : Promise.reject(new Error('Enter a valid policy ID above to list transactions.')),
+    [adapter, query.policyId, refreshTick],
+  );
+
+  const rows = useMemo(() => {
+    const items = list.data?.items ?? [];
+    const q = search.trim().toLowerCase();
+    const filtered = items.filter((t) => {
+      if (statusFilter !== 'all' && t.status !== statusFilter) return false;
+      if (!q) return true;
+      return (
+        t.userOpHash.toLowerCase().includes(q) ||
+        t.sender.toLowerCase().includes(q) ||
+        (t.rejectionCode ?? '').toLowerCase().includes(q)
+      );
+    });
+    const sorted = [...filtered].sort((a, b) => {
+      if (sortKey === 'newest') return Number(b.timestamp - a.timestamp);
+      if (sortKey === 'oldest') return Number(a.timestamp - b.timestamp);
+      if (sortKey === 'cost-desc') return Number(b.totalCostWei - a.totalCostWei);
+      return Number(a.totalCostWei - b.totalCostWei);
+    });
+    return sorted;
+  }, [list.data, search, statusFilter, sortKey]);
+
+  const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const safePage = Math.min(page, pageCount - 1);
+  const pageRows = rows.slice(safePage * PAGE_SIZE, safePage * PAGE_SIZE + PAGE_SIZE);
+
+  async function runLookup() {
+    const h = hashInput.trim();
+    if (!isHex(h) || h.length !== 66) {
+      setHashError('Must be a 32-byte hex UserOp hash (0x + 64 hex chars).');
+      return;
+    }
+    setHashError(null);
+    setLookupState('loading');
+    setLookup(null);
+    try {
+      const rec = await adapter.getTransactionByHash(h as `0x${string}`);
+      if (!rec) {
+        setLookupState('not-found');
+      } else {
+        setLookup(rec);
+        setLookupState('done');
+      }
+    } catch (err) {
+      setLookupError(err instanceof Error ? err.message : String(err));
+      setLookupState('error');
+    }
+  }
+
+  return (
+    <div>
+      <div className="page-head">
+        <h1>Transaction Explorer</h1>
+        <p>UserOperations, sponsor cost, and rejection reasons — preflight and on-chain rejections kept apart.</p>
+      </div>
+
+      {demo ? (
+        <div className="banner demo" role="note">
+          <span className="banner-icon"><Icon name="alert" /></span>
+          <span>
+            <strong>DEMO DATA.</strong> The transactions below are invented sample rows for exercising the UI —
+            they are not chain history. Gas figures on demo rows are illustrative, not measured.
+          </span>
+        </div>
+      ) : null}
+
+      <Card>
+        <CardHead title="Look up one UserOperation" sub="Point lookup by hash — EntryPoint UserOperationEvent + paymaster SpendSettled logs." />
+        <div className="field-row">
+          <div className="field">
+            <label className="field-label" htmlFor="tx-hash">UserOp hash</label>
+            <input
+              id="tx-hash"
+              className="input mono"
+              value={hashInput}
+              onChange={(e) => setHashInput(e.target.value)}
+              placeholder="0x… (64 hex chars)"
+              spellCheck={false}
+            />
+            {hashError ? <div className="inline-error">{hashError}</div> : null}
+          </div>
+          <button type="button" className="btn primary" onClick={runLookup} disabled={lookupState === 'loading'}>
+            <Icon name="search" size={14} /> {lookupState === 'loading' ? 'Looking up…' : 'Look up'}
+          </button>
+          {demo && list.data?.items[0] ? (
+            <button
+              type="button"
+              className="btn"
+              onClick={() => setHashInput(list.data?.items[0]?.userOpHash ?? '')}
+              title="Fill in the first demo UserOp hash"
+            >
+              Use a demo hash
+            </button>
+          ) : null}
+        </div>
+        {lookupState === 'not-found' ? (
+          <EmptyState
+            title="No UserOperation found for this hash"
+            body="No UserOperationEvent exists for this hash in the scanned range. The UserOp may never have been submitted, may have been dropped by the bundler, or may be outside the scanned range."
+          />
+        ) : null}
+        {lookupState === 'error' ? <ErrorCard error={new Error(lookupError ?? 'Lookup failed.')} /> : null}
+      </Card>
+
+      {lookupState === 'done' && lookup ? (
+        <div className="section-gap">
+          <TransactionDetail record={lookup} demo={demo} />
+        </div>
+      ) : null}
+
+      <div className="section-gap">
+        <Card>
+          <CardHead
+            title="Transactions for this policy"
+            sub={
+              list.data?.unavailableReason
+                ? 'History unavailable in live mode — no indexer is configured.'
+                : `${rows.length} row(s)${demo ? ' (demo)' : ''}`
+            }
+          />
+          <div className="field-row" style={{ marginBottom: 12 }}>
+            <div className="field">
+              <label className="field-label" htmlFor="tx-search">Search hash / sender / rejection code</label>
+              <input
+                id="tx-search"
+                className="input"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(0);
+                }}
+                placeholder="0x… / 0x… / QUOTA_EXCEEDED"
+                spellCheck={false}
+              />
+            </div>
+            <div className="field">
+              <label className="field-label" htmlFor="tx-status">Status</label>
+              <select
+                id="tx-status"
+                className="input"
+                value={statusFilter}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value as StatusFilter);
+                  setPage(0);
+                }}
+              >
+                <option value="all">All statuses</option>
+                <option value="included">Included</option>
+                <option value="rejected-preflight">Rejected · preflight</option>
+                <option value="rejected-onchain">Rejected · on-chain</option>
+                <option value="reverted">Reverted · on-chain</option>
+              </select>
+            </div>
+            <div className="field">
+              <label className="field-label" htmlFor="tx-sort">Sort</label>
+              <select
+                id="tx-sort"
+                className="input"
+                value={sortKey}
+                onChange={(e) => setSortKey(e.target.value as SortKey)}
+              >
+                <option value="newest">Newest first</option>
+                <option value="oldest">Oldest first</option>
+                <option value="cost-desc">Highest sponsor cost</option>
+                <option value="cost-asc">Lowest sponsor cost</option>
+              </select>
+            </div>
+          </div>
+
+          {list.loading ? (
+            <>
+              <Skeleton height={16} width="90%" />
+              <div style={{ height: 10 }} />
+              <Skeleton height={16} width="70%" />
+              <div style={{ height: 10 }} />
+              <Skeleton height={16} width="80%" />
+            </>
+          ) : list.error ? (
+            <ErrorCard error={list.error} onRetry={() => list.reload()} />
+          ) : list.data?.unavailableReason ? (
+            <EmptyState title="Transaction history unavailable" body={list.data.unavailableReason} />
+          ) : rows.length === 0 ? (
+            <EmptyState
+              title="No transactions match"
+              body="No UserOperations match the current search / filter for this policy. Broaden the search or pick a different status."
+            />
+          ) : (
+            <>
+              <div className="table-wrap">
+                <table className="data">
+                  <thead>
+                    <tr>
+                      <th>UserOp hash</th>
+                      <th>Sender</th>
+                      <th>Status</th>
+                      <th>Validation gas</th>
+                      <th>postOp gas</th>
+                      <th>Sponsor cost</th>
+                      <th>Rejection</th>
+                      <th>Time</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pageRows.map((t) => (
+                      <tr
+                        key={t.userOpHash}
+                        onClick={() => setSelected(selected?.userOpHash === t.userOpHash ? null : t)}
+                        style={{ cursor: 'pointer' }}
+                        title="Click for lifecycle detail"
+                      >
+                        <td className="mono">{shortBytes32(t.userOpHash)}</td>
+                        <td className="mono">{shortAddress(t.sender)}</td>
+                        <td>
+                          <Badge tone={STATUS_META[t.status].tone}>{STATUS_META[t.status].label}</Badge>
+                        </td>
+                        <td className="num">{t.validationGas === null ? '—' : formatGas(t.validationGas)}</td>
+                        <td className="num">{t.postOpGas === null ? '—' : formatGas(t.postOpGas)}</td>
+                        <td className="num">{formatWeiShort(t.totalCostWei)}</td>
+                        <td>{t.rejectionCode ? <code className="mono">{t.rejectionCode}</code> : '—'}</td>
+                        <td className="secondary">{formatTimestamp(t.timestamp)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <Pagination page={safePage} pageCount={pageCount} onPage={setPage} />
+            </>
+          )}
+        </Card>
+      </div>
+
+      {selected ? (
+        <div className="section-gap">
+          <TransactionDetail record={selected} demo={demo} />
+        </div>
+      ) : null}
+
+      <div className="footer-note">
+        Preflight rejections are refused by validatePaymasterUserOp (or the bundler) and never included — the
+        sponsor is charged 0. On-chain rejections are included UserOps whose call reverted — the sponsor is charged
+        for gas up to the revert. The two are never mixed in this view.
+      </div>
+    </div>
+  );
+}

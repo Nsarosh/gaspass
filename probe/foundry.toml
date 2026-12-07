@@ -1,0 +1,28 @@
+# Pharos GasPass — probe project (PUSH0 / ERC-1155 compatibility probes)
+# Standalone Foundry project for the Phase 8.1 probes. It is deliberately
+# SEPARATE from the production foundry.toml: these contracts are throwaway
+# testnet probes, never production code, and must never be picked up by
+# the production build (production src = "contracts").
+# NEVER put a private key, seed phrase, or any secret in this file or
+# in this directory. Testnet deployment uses a throwaway funded key
+# supplied at deploy time via --private-key (never stored).
+
+[profile.default]
+src = "."
+test = "test"
+script = "script"
+out = "out"
+libs = ["../lib"]
+
+# Same compiler as production: solc 0.8.24, optimizer on, 200 runs.
+solc = "0.8.24"
+optimizer = true
+optimizer_runs = 200
+
+# Default target matches production (Cancun) so the probe bytecode is
+# representative of what production would deploy. Use --evm-version
+# paris|shanghai on the command line for the alternative-target builds.
+evm_version = "cancun"
+
+[rpc_endpoints]
+pharos_atlantic = "https://atlantic.dplabs-internal.com"
