@@ -79,6 +79,15 @@ struct SponsorshipPolicy {
     // --- Lifecycle ---
     uint256 expiry; // block.timestamp after which the policy is dead (0 = none)
     PolicyStatus status; // lifecycle state (see PolicyStatus)
+    // --- Mandatory reservation (Phase 8.4) ---
+    // When true, the paymaster REJECTS every UserOp under this policy
+    // unless a valid pre-reservation exists for its exact userOpHash
+    // (see GasPassPaymaster._requireReservationIfMandatory). Default
+    // false: existing policies keep the opt-in reservation behaviour
+    // (unreserved ops race, bounded by (N-1) x maxSpendPerTx). Turning
+    // this ON is tightening (immediate); turning it OFF is loosening
+    // (requires the policy to be PAUSED first — see isLoosening).
+    bool requiresReservation;
 }
 
 /// @notice Pure helpers over `SponsorshipPolicy`: validation, expiry,
@@ -191,6 +200,12 @@ library SponsorshipPolicyLib {
         // or any replacement that is not a strict subset — is loosening.
         if (!_isSubset(newPolicy.allowedTargets, oldPolicy.allowedTargets)) return true;
         if (!_isSubset(newPolicy.allowedSelectors, oldPolicy.allowedSelectors)) return true;
+
+        // Mandatory reservation: turning it OFF re-opens the
+        // validation-vs-inclusion race for unreserved ops, so it is
+        // loosening (requires PAUSED first). Turning it ON is
+        // tightening (immediate).
+        if (oldPolicy.requiresReservation && !newPolicy.requiresReservation) return true;
 
         return false;
     }

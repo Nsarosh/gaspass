@@ -284,11 +284,22 @@ interface IGasStreamController {
 
     function accruedQuota(bytes32 streamId)
         external view returns (uint256 available);
-        // = min(cap, accruedSinceStart - spent) ; never exceeds cap.
+        // = min(cap, accruedCheckpoint - spent) ; never exceeds cap.
+        // CHECKPOINTED (Phase 8.4): reads ONLY the stored checkpoint
+        // materialised by `checkpointStream` — never wall-clock time —
+        // so validation executes no TIMESTAMP in this contract (ERC-7562).
+        // A never-checkpointed stream reads 0 (fail-closed).
+
+    function checkpointStream(bytes32 streamId) external;
+        // Permissionless execution-phase tx (like `rollover()`): sets
+        // accruedCheckpoint = min(cap, rate x elapsed-as-of-now) and
+        // checkpointAt = block.timestamp. Monotone-forward only;
+        // same-block / backwards calls no-op (idempotent). The SDK /
+        // monitor MUST call this before submitting stream-backed ops.
 
     function spendFromStream(bytes32 streamId, uint256 amount) external;
         // Called by the registry/paymaster postOp. Reverts if
-        // amount > available.
+        // amount > available (checkpointed available).
 
     function isStreamCancelled(bytes32 streamId)
         external view returns (bool cancelled);
@@ -312,6 +323,7 @@ interface IGasStreamController {
 
 Design rules:
 
+- **Checkpointed accrual (Phase 8.4, ERC-7562 R4).** Accrual is *materialised*, not live-read. `accruedQuota` returns `min(cap, accruedCheckpoint) - spent`, where `accruedCheckpoint` was written by an execution-phase `checkpointStream()` transaction. Validation therefore executes no TIMESTAMP in this contract: the live wall-clock computation (`_accruedTotal`) runs only inside `checkpointStream` and `cancelStream`. A stale checkpoint UNDER-admits (ops are rejected, never over-admitted); the over-admission bound from staleness is exactly 0, and the under-admission gap is `≤ rate × (now - checkpointAt)`, capped by `cap - accruedCheckpoint`. `checkpointStream` is permissionless and monotone-forward-only (replaying it is a no-op); it can never create quota beyond `min(cap, rate × elapsed)` because the value is recomputed absolutely from stored state. `cancelStream` materialises the checkpoint first, so the forfeited amount is exact. The SDK/monitor must checkpoint before submitting stream-backed UserOps — a stream that was never checkpointed contributes 0 quota (fail-closed). See `PHASE_8_4_CHECKPOINT_DESIGN.md` for the full proof.
 - **Hard cap (Invariant IV).** Accrued quota is `min(cap, rate × elapsed)`. The cap is enforced in the *view* function and in the *spend* function identically, so there is no path — view or execution — that reports or spends more than the cap. Accrual stops at the cap; it does not keep growing and it does not overflow.
 - **Overflow/rounding-safe math.** Accrual is `rate × elapsed`. Both are `uint256`; the multiplication must use checked arithmetic (Solidity ≥0.8 default checked math, or explicit `SafeMath`-style checks) and must revert on overflow rather than wrap. Rounding is **down** (floor) on accrual, so the user can never accrue a fractional unit they have not earned, and the sponsor can never be charged for a rounding-up. `elapsed` is `min(block.timestamp, endTime) - startTime`, clamped at zero if `block.timestamp < startTime`.
 - **Spend is monotonic.** `spent` only increases. `available = min(cap, accrued) - spent`, and `spendFromStream` reverts if `amount > available`. There is no "refund" or "top-up" path that decreases `spent` — failed transactions still consume the gas the sponsor paid (see §4, Invariant VIII).
@@ -447,7 +459,7 @@ These invariants must hold at every point in the system's execution. Each is sta
 
 ### IV. Streaming quota cannot accrue beyond the cap
 - **Statement:** For any stream, `available ≤ cap` at all times, and `accrued ≤ cap`.
-- **Enforcement:** `GasStreamController.accruedQuota` returns `min(cap, rate × elapsed) - spent`; `spendFromStream` reverts on over-spend; arithmetic is checked and rounds down. See §3.3.
+- **Enforcement:** `GasStreamController.accruedQuota` returns `min(cap, accruedCheckpoint) - spent` (Phase 8.4: the checkpoint is `min(cap, rate × elapsed)` as of `checkpointAt`); `spendFromStream` reverts on over-spend; arithmetic is checked and rounds down. See §3.3.
 - **Residual risk:** none by design, provided the cap is set at stream creation and cannot be raised without a new stream (raising a cap on a live stream is a loosening update — see §3.1 — and requires re-activation semantics).
 
 ### V. Transferred entitlements cannot be spent by previous owners
@@ -659,7 +671,7 @@ per-transaction and daily quotas:
 | `dailyTxLimit` | 1.25x the busiest observed day's tx count, rounded up |
 | `perUserCap` | 2.00x the queried user's cumulative measured spend, ceiled to 0.01 PHRS |
 | `sponsorBudget` | Measured spend + 30-day run-rate projection, +10% headroom, ceiled to 0.01 PHRS — never below spent + reserved quota |
-| `maxGasPerTx` | **Never changed.** No gas price is measured anywhere in the dashboard, so no spend-derived gas bound would be honest. The on-chain floors (validation 300,000 / postOp 500,000 gas, Finding 2) already reject under-declared UserOps at validation. |
+| `maxGasPerTx` | **Never changed.** No gas price is measured anywhere in the dashboard, so no spend-derived gas bound would be honest. The on-chain floors (validation 300,000 / postOp 600,000 gas, Finding 2) already reject under-declared UserOps at validation. |
 
 Projections: mean daily spend x 30 days, mean daily tx x 30, and budget
 runway (available budget ÷ mean daily spend). Spend-cap recommendations

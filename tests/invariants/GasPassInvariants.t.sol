@@ -65,7 +65,7 @@ contract GasPassHandler is GasPassHarness {
     ///      ((100k call + 100k verif + 20k preVerif + 300k pmVerif) *
     ///      1 gwei = 0.00052 ether), so the handler must not invent a
     ///      larger one: settled per op is then at most
-    ///      0.0005 + 0.0005 reserve = 0.00102 ether = the admitted
+    ///      0.00052 + 0.0006 reserve = 0.00112 ether = the admitted
     ///      worst case (see invariant_settledSpendWithinWorstCasePerOp).
     function sponsorOp(uint256 userSeed, uint256 costSeed) external {
         address who = _user(userSeed);
@@ -256,19 +256,19 @@ contract GasPassInvariantTest is Test {
     }
 
     // --- Invariant X (Finding 1, Phase 7): every settled op records at
-    //     most its admitted worst case (1_020_000 gwei at 1 gwei for the
-    //     default op: 220k account gas + 300k pm verification + 500k
+    //     most its admitted worst case (1_120_000 gwei at 1 gwei for the
+    //     default op: 220k account gas + 300k pm verification + 600k
     //     pm postOp). The postOp reserve lives INSIDE the worst case,
     //     not on top of it — settled spend + reserved postOp cost can
     //     never exceed the authorized budget. The handler only passes
     //     actualGasCost values the EntryPoint could pass (see
-    //     sponsorOp), so settled per op <= 0.00052 + 0.0005 = 0.00102.
+    //     sponsorOp), so settled per op <= 0.00052 + 0.0006 = 0.00112.
     function invariant_settledSpendWithinWorstCasePerOp() public view {
         bytes32 policyId = handler.policyId();
         uint256 settledOps = handler.successfulOps() + handler.revertedOps();
-        assertLe(registry.getPolicySpent(policyId), settledOps * 1_020_000 gwei);
+        assertLe(registry.getPolicySpent(policyId), settledOps * 1_120_000 gwei);
         uint256 userTxs = registry.getUserTxCount(policyId, handler.getUser());
-        assertLe(registry.getUserSpent(policyId, handler.getUser()), userTxs * 1_020_000 gwei);
+        assertLe(registry.getUserSpent(policyId, handler.getUser()), userTxs * 1_120_000 gwei);
     }
 
     // --- Invariant IX: the paymaster never settles a UserOp whose

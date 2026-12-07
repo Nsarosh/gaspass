@@ -70,6 +70,7 @@ contract RemediationTest is GasPassHarness {
         bytes32 streamId = _makeStream();
         // NOTE: no setSpender call — the default (broken) wiring.
         vm.warp(block.timestamp + 100); // accrue 0.1 ether
+        stream.checkpointStream(streamId); // Phase 8.4: materialise accrual
         assertEq(stream.accruedQuota(streamId), 0.1 ether);
 
         vm.expectRevert(
@@ -156,23 +157,24 @@ contract RemediationTest is GasPassHarness {
         bytes32 streamId = _makeStream();
         stream.setSpender(address(paymaster), true);
         vm.warp(block.timestamp + 100); // accrue 0.1 ether
+        stream.checkpointStream(streamId); // Phase 8.4: materialise accrual
         sponsoredUserOp(user, policyId, 0, 0.00032 ether);
-        // Control op settles the SETTLED cost (0.00032 + 0.0005 reserve).
-        assertEq(stream.getStream(streamId).spent, 0.00082 ether);
+        // Control op settles the SETTLED cost (0.00032 + 0.0006 reserve).
+        assertEq(stream.getStream(streamId).spent, 0.00092 ether);
 
         PackedUserOperation memory op = buildUserOp(user, policyId);
         (bytes memory context,) = validateAsEntryPoint(op, 0);
         stream.setSpender(address(paymaster), false);
 
-        // The attempted debit is the settled portion (0.00082).
+        // The attempted debit is the settled portion (0.00092).
         vm.expectRevert(
             abi.encodeWithSelector(
-                GasPassPaymaster.StreamDebitFailed.selector, streamId, 0.00082 ether
+                GasPassPaymaster.StreamDebitFailed.selector, streamId, 0.00092 ether
             )
         );
         postOpAsEntryPoint(PostOpMode.opSucceeded, context, 0.00032 ether);
 
-        assertEq(stream.getStream(streamId).spent, 0.00082 ether, "no further debit");
+        assertEq(stream.getStream(streamId).spent, 0.00092 ether, "no further debit");
         assertEq(registry.getUserSpent(policyId, user), 0, "base absorbed nothing");
     }
 
@@ -184,6 +186,7 @@ contract RemediationTest is GasPassHarness {
         bytes32 streamId = _makeStream();
         stream.setSpender(address(paymaster), true);
         vm.warp(block.timestamp + 100);
+        stream.checkpointStream(streamId); // Phase 8.4: materialise accrual
         sponsoredUserOp(user, policyId, 0, 0.00032 ether);
 
         PackedUserOperation memory op = buildUserOp(user, policyId);
@@ -193,7 +196,7 @@ contract RemediationTest is GasPassHarness {
         vm.expectRevert(GasPassPaymaster.StreamControllerNotConfigured.selector);
         postOpAsEntryPoint(PostOpMode.opSucceeded, context, 0.00032 ether);
 
-        assertEq(stream.getStream(streamId).spent, 0.00082 ether, "no further debit");
+        assertEq(stream.getStream(streamId).spent, 0.00092 ether, "no further debit");
         assertEq(registry.getUserSpent(policyId, user), 0, "base absorbed nothing");
     }
 
@@ -205,21 +208,22 @@ contract RemediationTest is GasPassHarness {
         bytes32 streamId = _makeStream();
         stream.setSpender(address(paymaster), true);
         vm.warp(block.timestamp + 100);
+        stream.checkpointStream(streamId); // Phase 8.4: materialise accrual
         sponsoredUserOp(user, policyId, 0, 0.00032 ether);
 
         PackedUserOperation memory op = buildUserOp(user, policyId);
         (bytes memory context,) = validateAsEntryPoint(op, 0);
         stream.pauseStream(streamId);
 
-        // The attempted debit is the settled portion (0.00082).
+        // The attempted debit is the settled portion (0.00092).
         vm.expectRevert(
             abi.encodeWithSelector(
-                GasPassPaymaster.StreamDebitFailed.selector, streamId, 0.00082 ether
+                GasPassPaymaster.StreamDebitFailed.selector, streamId, 0.00092 ether
             )
         );
         postOpAsEntryPoint(PostOpMode.opSucceeded, context, 0.00032 ether);
 
-        assertEq(stream.getStream(streamId).spent, 0.00082 ether, "no further debit");
+        assertEq(stream.getStream(streamId).spent, 0.00092 ether, "no further debit");
         assertEq(registry.getUserSpent(policyId, user), 0, "base absorbed nothing");
     }
 
@@ -249,13 +253,14 @@ contract RemediationTest is GasPassHarness {
         bytes32 streamId = _makeStream();
         stream.setSpender(address(paymaster), true);
         vm.warp(block.timestamp + 100); // accrue 0.1 ether
+        stream.checkpointStream(streamId); // Phase 8.4: materialise accrual
 
         // The stream absorbs the whole SETTLED cost (0.00032 actual +
-        // 0.0005 postOp reserve, Finding 1).
+        // 0.0006 postOp reserve, Finding 1).
         sponsoredUserOp(user, policyId, 0, 0.00032 ether);
-        assertEq(stream.getStream(streamId).spent, 0.00082 ether);
+        assertEq(stream.getStream(streamId).spent, 0.00092 ether);
         assertEq(registry.getUserSpent(policyId, user), 0);
-        assertEq(stream.accruedQuota(streamId), 0.1 ether - 0.00082 ether);
+        assertEq(stream.accruedQuota(streamId), 0.1 ether - 0.00092 ether);
     }
 
     // ================= Defect 2: timestamp underflow (panic 0x11) =================
@@ -339,10 +344,13 @@ contract RemediationTest is GasPassHarness {
         );
         assertEq(stream.accruedQuota(streamId), 0);
         vm.warp(block.timestamp + 999);
+        stream.checkpointStream(streamId);
         assertEq(stream.accruedQuota(streamId), 0);
         vm.warp(block.timestamp + 1); // exactly at startTime: still 0 elapsed
+        stream.checkpointStream(streamId);
         assertEq(stream.accruedQuota(streamId), 0);
         vm.warp(block.timestamp + 1); // 1 s of accrual
+        stream.checkpointStream(streamId);
         assertEq(stream.accruedQuota(streamId), 0.001 ether);
     }
 

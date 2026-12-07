@@ -259,6 +259,10 @@ function toPolicy(raw: unknown): Policy {
     ),
     expiry: reqBigint(field(r, 'expiry', 'SponsorshipPolicy'), 'policy.expiry'),
     status,
+    requiresReservation: reqBoolean(
+      field(r, 'requiresReservation', 'SponsorshipPolicy'),
+      'policy.requiresReservation',
+    ),
   };
 }
 

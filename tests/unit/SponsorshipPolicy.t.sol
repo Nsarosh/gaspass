@@ -42,7 +42,8 @@ contract SponsorshipPolicyTest is Test {
             allowedTargets: targets,
             allowedSelectors: selectors,
             expiry: 0,
-            status: PolicyStatus.ACTIVE
+            status: PolicyStatus.ACTIVE,
+            requiresReservation: false
         });
     }
 

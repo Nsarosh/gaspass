@@ -384,6 +384,11 @@ export async function deployLocalSystem(rpcUrl: string = LOCAL_RPC_URL): Promise
     allowedSelectors: [fooSelector, barSelector],
     expiry: 0n,
     status: 0, // DRAFT — createPolicy forces DRAFT regardless
+    // Phase 8.4: mandatory pre-reservation is OFF for the local
+    // deployment (opt-in reservation behaviour). The field must be
+    // present: the generated registry ABI now carries it, and viem
+    // rejects an undefined bool when encoding createPolicy args.
+    requiresReservation: false,
   };
   const createHash = await deployerClient.writeContract({
     address: registryAddress,
@@ -450,7 +455,7 @@ export async function deployLocalSystem(rpcUrl: string = LOCAL_RPC_URL): Promise
       preVerificationGas: 100_000n,
     },
     paymasterVerificationGasLimit: 300_000n,
-    paymasterPostOpGasLimit: 500_000n,
+    paymasterPostOpGasLimit: 600_000n,
   };
 }
 

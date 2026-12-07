@@ -69,6 +69,8 @@ export const GasPassErrorCode = {
   RESERVATION_STREAM_CANCELLED: 'RESERVATION_STREAM_CANCELLED',
   RESERVATION_NOT_CONFIGURED: 'RESERVATION_NOT_CONFIGURED',
   RESERVATION_CALLER_NOT_AUTHORIZED: 'RESERVATION_CALLER_NOT_AUTHORIZED',
+  /** Phase 8.4: the policy requires a mandatory pre-reservation but no valid one exists for the UserOp hash. */
+  RESERVATION_REQUIRED: 'RESERVATION_REQUIRED',
   RESERVATION_ERROR: 'RESERVATION_ERROR',
   // EntryPoint / account failures (ERC-4337 `AAxx` reasons).
   PAYMASTER_DEPOSIT_TOO_LOW: 'PAYMASTER_DEPOSIT_TOO_LOW',
@@ -199,7 +201,7 @@ export class GasBoundExceededError extends GasPassError {
 
 /**
  * The UserOp declares less paymaster gas than the Finding 1 floors
- * (`VALIDATION_GAS_FLOOR` 300k / `POST_OP_GAS_FLOOR` 500k,
+ * (`VALIDATION_GAS_FLOOR` 300k / `POST_OP_GAS_FLOOR` 600k,
  * GasPassPaymaster.sol:439,444): validation could not complete inside
  * the declared limit, so the op is rejected at validation instead of
  * failing at settlement. The `code` distinguishes which floor was
@@ -390,6 +392,21 @@ export class ReservationCallerNotAuthorizedError extends ReservationError {
   }
 }
 
+/**
+ * Phase 8.4: the policy requires a mandatory pre-reservation
+ * (`requiresReservation == true`) but no valid reservation exists
+ * for the UserOp hash — missing, wrong policy/user, terminal status,
+ * expired, or committed for less than the worst-case cost. Thrown by
+ * the SDK guard in `GasPass.execute()` when an opt-out is requested
+ * under a mandatory policy, and decoded from the paymaster's
+ * `ReservationRequired` revert when validation rejects the op.
+ */
+export class ReservationRequiredError extends ReservationError {
+  constructor(message: string, options?: { details?: unknown; revertName?: string }) {
+    super(message, GasPassErrorCode.RESERVATION_REQUIRED, options);
+  }
+}
+
 /** The bundler rejected the request or could not be reached. */
 export class BundlerError extends GasPassError {
   constructor(message: string, options?: { details?: unknown; cause?: unknown }) {
@@ -537,7 +554,7 @@ const ERROR_MAP: Record<string, ErrorFactory> = {
     ),
   // --- Paymaster: Finding 1 gas floors (validation) ---
   // The UserOp declares less paymaster gas than the measured floors
-  // (VALIDATION_GAS_FLOOR 300k / POST_OP_GAS_FLOOR 500k); rejected at
+  // (VALIDATION_GAS_FLOOR 300k / POST_OP_GAS_FLOOR 600k); rejected at
   // validation so settlement cannot fail silently. Args per
   // GasPassPaymaster.sol:439,444: (uint256 declared, uint256 floor).
   PmVerificationGasTooLow: (a, n) =>
@@ -684,6 +701,13 @@ const ERROR_MAP: Record<string, ErrorFactory> = {
     new ReservationCallerNotAuthorizedError(
       `Caller ${String(a[0])} is not an authorized reserver for this reservation contract (and is not the reservation's user). The owner must grant the reserver role (setReserver) before the SDK can pre-reserve — reserve() is a transaction sent from the wallet account.`,
       { details: { caller: a[0] }, revertName: n },
+    ),
+  // Phase 8.4: mandatory reservation missing / invalid / expired /
+  // under-reserved for this UserOp hash (paymaster check 10b).
+  ReservationRequired: (a, n) =>
+    new ReservationRequiredError(
+      `Policy ${String(a[0])} requires a mandatory pre-reservation, but no valid reservation exists for UserOp ${String(a[1])} (missing, wrong policy/user, terminal status, expired, or committed for less than the worst-case cost).`,
+      { details: { policyId: a[0], userOpHash: a[1] }, revertName: n },
     ),
   CallerNotPaymaster: (a, n) =>
     new ReservationCallerNotAuthorizedError(

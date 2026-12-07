@@ -46,11 +46,11 @@ contract GasPassIntegrationTest is GasPassHarness {
         assertGt(validUntilOf(validationData), block.timestamp);
 
         postOpAsEntryPoint(PostOpMode.opSucceeded, context, 0.00032 ether);
-        // Settled = 0.00032 actual + 0.0005 postOp reserve (Finding 1).
-        assertEq(registry.getUserSpent(policyId, user), 0.00082 ether);
+        // Settled = 0.00032 actual + 0.0006 postOp reserve (Finding 1).
+        assertEq(registry.getUserSpent(policyId, user), 0.00092 ether);
         assertEq(registry.getUserTxCount(policyId, user), 1);
-        assertEq(registry.getPolicySpent(policyId), 0.00082 ether);
-        assertEq(registry.getTotalSpent(), 0.00082 ether);
+        assertEq(registry.getPolicySpent(policyId), 0.00092 ether);
+        assertEq(registry.getTotalSpent(), 0.00092 ether);
     }
 
     function test_fullFlow_opRevertedStillCharged() public {
@@ -60,7 +60,7 @@ contract GasPassIntegrationTest is GasPassHarness {
         PackedUserOperation memory op = buildUserOp(user, policyId);
         (bytes memory context,) = validateAsEntryPoint(op, 0);
         postOpAsEntryPoint(PostOpMode.opReverted, context, 0.00032 ether);
-        assertEq(registry.getUserSpent(policyId, user), 0.00164 ether);
+        assertEq(registry.getUserSpent(policyId, user), 0.00184 ether);
         assertEq(registry.getUserTxCount(policyId, user), 2);
     }
 
@@ -113,7 +113,7 @@ contract GasPassIntegrationTest is GasPassHarness {
         (bytes memory context,) = validateAsEntryPoint(op, 0);
         registry.pausePolicy(policyId);
         postOpAsEntryPoint(PostOpMode.opSucceeded, context, 0.00032 ether);
-        assertEq(registry.getUserSpent(policyId, user), 0.00164 ether);
+        assertEq(registry.getUserSpent(policyId, user), 0.00184 ether);
     }
 
     // --- Stream wiring: the headline finding ---
@@ -122,28 +122,30 @@ contract GasPassIntegrationTest is GasPassHarness {
         bytes32 streamId = _makeStream();
         stream.setSpender(address(paymaster), true); // THE wiring step
         vm.warp(block.timestamp + 100); // accrue 0.1 ether
+        stream.checkpointStream(streamId); // Phase 8.4: materialise accrual
         assertEq(stream.accruedQuota(streamId), 0.1 ether);
 
         sponsoredUserOp(user, policyId, 0, 0.00032 ether);
-        // Stream absorbs the whole SETTLED cost (0.00032 actual + 0.0005
+        // Stream absorbs the whole SETTLED cost (0.00032 actual + 0.0006
         // postOp reserve, Finding 1); base ledger sees 0.
-        assertEq(stream.getStream(streamId).spent, 0.00082 ether);
+        assertEq(stream.getStream(streamId).spent, 0.00092 ether);
         assertEq(registry.getUserSpent(policyId, user), 0);
         assertEq(registry.getUserTxCount(policyId, user), 1); // tx still counted
-        assertEq(stream.accruedQuota(streamId), 0.1 ether - 0.00082 ether);
+        assertEq(stream.accruedQuota(streamId), 0.1 ether - 0.00092 ether);
     }
 
     function test_stream_wiredPaymasterSplitsOverAccrued() public {
         bytes32 streamId = _makeStream();
         stream.setSpender(address(paymaster), true);
         vm.warp(block.timestamp + 1); // accrue only 0.001 ether
+        stream.checkpointStream(streamId); // Phase 8.4: materialise accrual
         assertEq(stream.accruedQuota(streamId), 0.001 ether);
 
         sponsoredUserOp(user, policyId, 0, 0.01 ether);
         // Stream absorbs its 0.001 ether; base absorbs the remaining
-        // 0.0095 (0.009 actual remainder + 0.0005 postOp reserve, Finding 1).
+        // 0.0096 (0.009 actual remainder + 0.0006 postOp reserve, Finding 1).
         assertEq(stream.getStream(streamId).spent, 0.001 ether);
-        assertEq(registry.getUserSpent(policyId, user), 0.0095 ether);
+        assertEq(registry.getUserSpent(policyId, user), 0.0096 ether);
         assertEq(stream.accruedQuota(streamId), 0);
     }
 
@@ -159,6 +161,7 @@ contract GasPassIntegrationTest is GasPassHarness {
         bytes32 streamId = _makeStream();
         // NOTE: no setSpender call — the default wiring.
         vm.warp(block.timestamp + 100); // accrue 0.1 ether
+        stream.checkpointStream(streamId); // Phase 8.4: materialise accrual
 
         vm.expectRevert(
             abi.encodeWithSelector(
@@ -177,7 +180,7 @@ contract GasPassIntegrationTest is GasPassHarness {
         // stream now debits first.
         stream.setSpender(address(paymaster), true);
         sponsoredUserOp(user, policyId, 0, 0.00032 ether);
-        assertEq(stream.getStream(streamId).spent, 0.00082 ether);
+        assertEq(stream.getStream(streamId).spent, 0.00092 ether);
         assertEq(registry.getUserSpent(policyId, user), 0);
     }
 
@@ -192,8 +195,9 @@ contract GasPassIntegrationTest is GasPassHarness {
         bytes32 streamId = _makeStream();
         stream.setSpender(address(paymaster), true);
         vm.warp(block.timestamp + 100);
+        stream.checkpointStream(streamId); // Phase 8.4: materialise accrual
         sponsoredUserOp(user, policyId, 0, 0.00032 ether);
-        assertEq(stream.getStream(streamId).spent, 0.00082 ether);
+        assertEq(stream.getStream(streamId).spent, 0.00092 ether);
 
         // Revoke the spender mid-flight: later validations are denied.
         stream.setSpender(address(paymaster), false);
@@ -211,11 +215,11 @@ contract GasPassIntegrationTest is GasPassHarness {
         stream.setSpender(address(paymaster), false);
         vm.expectRevert(
             abi.encodeWithSelector(
-                GasPassPaymaster.StreamDebitFailed.selector, streamId, 0.00082 ether
+                GasPassPaymaster.StreamDebitFailed.selector, streamId, 0.00092 ether
             )
         );
         postOpAsEntryPoint(PostOpMode.opSucceeded, context, 0.00032 ether);
-        assertEq(stream.getStream(streamId).spent, 0.00082 ether, "no further debit");
+        assertEq(stream.getStream(streamId).spent, 0.00092 ether, "no further debit");
         assertEq(registry.getUserSpent(policyId, user), 0, "base absorbed nothing");
     }
 
@@ -240,7 +244,7 @@ contract GasPassIntegrationTest is GasPassHarness {
 
     function test_defender_globalCapBlocksValidationEndToEnd() public {
         defender.setGlobalSpendCap(0.0001 ether);
-        uint256 worstCase = (100_000 + 100_000 + 20_000 + 300_000 + 500_000) * 1 gwei;
+        uint256 worstCase = (100_000 + 100_000 + 20_000 + 300_000 + 600_000) * 1 gwei;
         vm.expectRevert(
             abi.encodeWithSelector(GasPassPaymaster.GlobalCapExceeded.selector, worstCase)
         );
@@ -256,11 +260,11 @@ contract GasPassIntegrationTest is GasPassHarness {
         bytes32 id2 = createActivePolicy(user2);
         sponsoredUserOp(user, policyId, 0, 0.00032 ether);
         sponsoredUserOp(user2, id2, 0, 0.0005 ether);
-        // Settled costs: 0.00032 + 0.0005 reserve and 0.0005 + 0.0005 reserve.
-        assertEq(registry.getUserSpent(policyId, user), 0.00082 ether);
-        assertEq(registry.getUserSpent(id2, user2), 0.001 ether);
+        // Settled costs: 0.00032 + 0.0006 reserve and 0.0005 + 0.0006 reserve.
+        assertEq(registry.getUserSpent(policyId, user), 0.00092 ether);
+        assertEq(registry.getUserSpent(id2, user2), 0.0011 ether);
         assertEq(registry.getUserSpent(policyId, user2), 0);
-        assertEq(registry.getTotalSpent(), 0.00182 ether);
+        assertEq(registry.getTotalSpent(), 0.00202 ether);
     }
 
     /// @notice Phase 8.3 (R3): after policy expiry, validation no

@@ -228,7 +228,8 @@ contract GasPassHarness is Test {
             allowedTargets: targets,
             allowedSelectors: selectors,
             expiry: 0,
-            status: PolicyStatus.DRAFT
+            status: PolicyStatus.DRAFT,
+            requiresReservation: false
         });
     }
 
@@ -269,14 +270,14 @@ contract GasPassHarness is Test {
     ///      >200k (200k runs but settles nothing). Measured locally
     ///      (docs/GAS_REPORT.md): validation 155,519–213,558 gas,
     ///      postOp 346,524–426,181 gas (cold path). The harness now
-    ///      declares the working local values 300k/500k, which are
+    ///      declares the working local values 300k/600k, which are
     ///      exactly the paymaster's `VALIDATION_GAS_FLOOR` /
     ///      `POST_OP_GAS_FLOOR` — an op declaring less is rejected at
     ///      validation, so no test can accidentally pass with an
     ///      unrealistic profile. Use `buildPaymasterAndDataWithGas`
     ///      for below-floor / boundary tests.
     uint256 internal constant HARNESS_PM_VERIFICATION_GAS = 300_000;
-    uint256 internal constant HARNESS_PM_POST_OP_GAS = 500_000;
+    uint256 internal constant HARNESS_PM_POST_OP_GAS = 600_000;
 
     /// @notice Default validity anchor for harness-built ops: now +
     ///         the paymaster's validity window (the SDK default).

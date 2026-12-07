@@ -56,6 +56,7 @@ import {
   ConfigurationError,
   decodeSponsorshipError,
   GasPassError,
+  ReservationRequiredError,
   UserOpRevertedError,
 } from './errors.js';
 import { executeSponsoredCall, buildSignedUserOp, type ExecuteResult, type SignedUserOperation, type PreReservationHooks } from './userOp.js';
@@ -107,8 +108,14 @@ export class GasPass {
   private readonly publicClient: PublicClient;
   private readonly walletClient: WalletClient;
   private readonly bundler: BundlerClient;
-  /** Cached reservation client: undefined = not yet resolved, null = no reservation layer wired. */
-  private reservationClientCache: GasPassReservationClient | null | undefined;
+  /** Cached reservation client: undefined = not yet resolved. A null
+      (no-layer) result is deliberately NOT cached: the paymaster's
+      reservation wiring can change at runtime (owner
+      `setReservation`), and a cached null would keep refusing
+      pre-reservation forever after a re-wire (found by the Phase 8.4
+      mandatory-reservation SDK tests: unwire -> rewire -> execute
+      still threw). Only a resolved client is cached. */
+  private reservationClientCache: GasPassReservationClient | undefined;
 
   private constructor(cfg: ResolvedGasPassConfig) {
     this.cfg = cfg;
@@ -244,7 +251,8 @@ export class GasPass {
       this.cfg.reservation.address ??
       (await resolveReservationAddress(this.publicClient, this.cfg.paymasterAddress));
     if (address === zeroAddress) {
-      this.reservationClientCache = null;
+      // No layer wired right now — do NOT cache this: the owner may
+      // wire one later (see the field comment).
       return null;
     }
     this.reservationClientCache = new GasPassReservationClient({
@@ -258,6 +266,42 @@ export class GasPass {
       chain: this.cfg.chain,
     });
     return this.reservationClientCache;
+  }
+
+  /**
+   * Phase 8.4 — mandatory-reservation opt-out guard. Called whenever
+   * `execute()` would proceed WITHOUT a pre-reservation (explicit
+   * `{ reserve: false }`, `reservation.enabled: false`, or no
+   * reservation layer wired). Reads the stored policy from the
+   * registry and throws `ReservationRequiredError` when the policy
+   * requires a mandatory reservation — the opt-out is refused
+   * client-side instead of submitting an op the paymaster will
+   * reject (check 10b, `ReservationRequired`). A policy read failure
+   * also throws (fail-closed): an opt-out must never proceed on an
+   * unverified policy. This guard is defence-in-depth only — the
+   * CONTRACT is the enforcement point, so a direct `buildUserOp` +
+   * manual submission bypassing this client still fails at
+   * validation.
+   */
+  private async assertReservationOptOutAllowed(): Promise<void> {
+    let requiresReservation: boolean;
+    try {
+      const policy = (await this.publicClient.readContract({
+        address: this.cfg.registryAddress,
+        abi: gasPassRegistryAbi,
+        functionName: 'getPolicy',
+        args: [this.cfg.policyId],
+      })) as { requiresReservation?: unknown };
+      requiresReservation = policy.requiresReservation === true;
+    } catch (err) {
+      throw decodeSponsorshipError(err);
+    }
+    if (requiresReservation) {
+      throw new ReservationRequiredError(
+        `Policy ${this.cfg.policyId} requires a mandatory pre-reservation (requiresReservation == true), so this execution cannot proceed unreserved. Remove the { reserve: false } opt-out (or re-enable reservation.enabled) so the SDK pre-reserves the worst-case cost, or have the policy sponsor turn the requirement off (a loosening update — the policy must be PAUSED first).`,
+        { details: { policyId: this.cfg.policyId } },
+      );
+    }
   }
 
   /**
@@ -300,7 +344,15 @@ export class GasPass {
         };
       }
       // client === null: no reservation layer wired — proceed unreserved
-      // (paymaster address(0) semantics), exactly as before R8.
+      // ONLY when the policy allows it (Phase 8.4: a mandatory policy
+      // refuses here instead of submitting a doomed op).
+      else {
+        await this.assertReservationOptOutAllowed();
+      }
+    } else {
+      // Explicit opt-out ({ reserve: false } or reservation.enabled
+      // false) — allowed only for non-mandatory policies.
+      await this.assertReservationOptOutAllowed();
     }
     try {
       return await executeSponsoredCall(

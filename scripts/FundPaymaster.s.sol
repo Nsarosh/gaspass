@@ -4,25 +4,7 @@ pragma solidity 0.8.24;
 import {console} from "forge-std/Script.sol";
 import {GasPassDeployBase} from "./GasPassDeployBase.s.sol";
 import {GasPassPaymaster} from "../contracts/GasPassPaymaster.sol";
-import {IEntryPointV07} from "../contracts/IEntryPointV07.sol";
-
-/// @notice Minimal view of the canonical EntryPoint v0.7.0 deposit info.
-/// @dev NOT part of the project's IEntryPointV07 (the project interface
-///      covers only what the paymaster needs). getDepositInfo IS part of
-///      the canonical EntryPoint v0.7.0 (ERC-4337) — used here read-only,
-///      to verify a stake landed with the expected amount and delay.
-interface IEntryPointDepositInfo {
-    function getDepositInfo(address account)
-        external
-        view
-        returns (
-            uint256 deposit,
-            bool staked,
-            uint112 stake,
-            uint32 unstakeDelaySec,
-            uint48 withdrawTime
-        );
-}
+import {IEntryPointV07, DepositInfo} from "../contracts/IEntryPointV07.sol";
 
 /// @title FundPaymaster — fund a deployed GasPassPaymaster's EntryPoint deposit
 /// @notice Phase 8.1 (blocker B10). Runs AFTER DeployGasPass + ConfigureGasPass.
@@ -188,9 +170,13 @@ contract FundPaymaster is GasPassDeployBase {
         console.log(depositAfter);
 
         if (stakeAmount > 0) {
-            (, bool staked, uint112 stake, uint32 delay,) =
-                IEntryPointDepositInfo(entryPoint).getDepositInfo(paymasterAddr);
-            if (!staked || stake != stakeAmount || delay != unstakeDelay) {
+            // Phase 8.4: use the shared IEntryPointV07.getDepositInfo
+            // (returns the canonical DepositInfo struct) — the local
+            // duplicate IEntryPointDepositInfo interface was removed;
+            // decoding a 5-tuple by hand risked reading garbage if the
+            // struct ever changed.
+            DepositInfo memory info = IEntryPointV07(entryPoint).getDepositInfo(paymasterAddr);
+            if (!info.staked || uint256(info.stake) != stakeAmount || info.unstakeDelaySec != unstakeDelay) {
                 revert StakeVerificationFailed();
             }
             console.log("[FUND] stake verified: staked, exact amount and delay.");

@@ -20,9 +20,9 @@ contract SponsorshipReservationTest is GasPassHarness {
     bytes32 internal constant HASH_B = keccak256("reservation-b");
 
     uint256 internal constant COST = 0.00032 ether;
-    uint256 internal constant RESERVE_COST = 500_000 gwei; // 0.0005 ether
-    uint256 internal constant SETTLED = COST + RESERVE_COST; // 0.00082 ether
-    uint256 internal constant WORST = 1_020_000 gwei; // default op worst-case: 1,020,000 gas * 1 gwei
+    uint256 internal constant RESERVE_COST = 600_000 gwei; // 0.0006 ether
+    uint256 internal constant SETTLED = COST + RESERVE_COST; // 0.00092 ether
+    uint256 internal constant WORST = 1_120_000 gwei; // default op worst-case: 1,120,000 gas * 1 gwei
     uint256 internal constant RATE = 0.001 ether;
 
     function setUp() public {
@@ -285,9 +285,9 @@ contract SponsorshipReservationTest is GasPassHarness {
     // ================= settle() =================
 
     function test_settle_reconcilesRelease() public {
-        _reserveA(WORST); // 0.00102 reserved
+        _reserveA(WORST); // 0.00112 reserved
         vm.prank(address(paymaster));
-        reservation.settle(HASH_A, SETTLED); // 0.00082 settled
+        reservation.settle(HASH_A, SETTLED); // 0.00092 settled
         SponsorshipReservation.Reservation memory r = reservation.getReservation(HASH_A);
         assertEq(uint256(r.status), uint256(SponsorshipReservation.ReservationStatus.Settled), "Settled");
         assertEq(r.settledAmount, SETTLED, "settled recorded");
@@ -301,7 +301,7 @@ contract SponsorshipReservationTest is GasPassHarness {
     function test_settle_shortfallRecorded() public {
         _reserveA(0.0005 ether);
         vm.prank(address(paymaster));
-        reservation.settle(HASH_A, SETTLED); // 0.00082 > 0.0005 reserved
+        reservation.settle(HASH_A, SETTLED); // 0.00092 > 0.0006 reserved
         SponsorshipReservation.Reservation memory r = reservation.getReservation(HASH_A);
         assertEq(r.shortfall, SETTLED - 0.0005 ether, "shortfall");
         assertEq(r.releasedAmount, 0, "nothing to release");

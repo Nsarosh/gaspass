@@ -93,7 +93,7 @@ interface ISelfDefendingControllerExtended is ISelfDefendingController {
 ///         FINDING 1 (Phase 7): the declared pm gas limits are
 ///         FLOORED at validation - `pmVerificationGasLimit` must be
 ///         >= `VALIDATION_GAS_FLOOR` (300k) and `pmPostOpGasLimit`
-///         >= `POST_OP_GAS_FLOOR` (500k), both measured locally
+///         >= `POST_OP_GAS_FLOOR` (600k), both measured locally
 ///         (docs/GAS_REPORT.md). An op declaring less is rejected
 ///         here (`PmVerificationGasTooLow` / `PmPostOpGasTooLow`)
 ///         instead of being admitted and then failing at inclusion
@@ -101,7 +101,7 @@ interface ISelfDefendingControllerExtended is ISelfDefendingController {
 ///         unrecorded). The floors are therefore BOTH a liveness
 ///         guard AND the postOp gas reserve: the worst-case cost
 ///         priced against quota/budget always includes at least
-///         500k gas of postOp cost, and `postOp` records
+///         600k gas of postOp cost, and `postOp` records
 ///         `actualGasCost + reserve * actualUserOpFeePerGas`
 ///         (see decision 11).
 ///      4. QUOTA IS CHECKED IN VALIDATION, DEDUCTED IN postOp (§2.5).
@@ -234,7 +234,7 @@ interface ISelfDefendingControllerExtended is ISelfDefendingController {
 ///         gas, never recorded). The fix has three parts.
 ///         (a) VALIDATION reserves it: the declared pm gas limits
 ///         are floored (`VALIDATION_GAS_FLOOR` 300k,
-///         `POST_OP_GAS_FLOOR` 500k, measured in docs/GAS_REPORT.md)
+///         `POST_OP_GAS_FLOOR` 600k, measured in docs/GAS_REPORT.md)
 ///         and the worst-case cost priced against quota/budget
 ///         always includes the full declared postOp limit, so an op
 ///         can never be admitted whose postOp share would exceed
@@ -301,6 +301,22 @@ interface ISelfDefendingControllerExtended is ISelfDefendingController {
 ///          read failure REVERTS (fail-closed: quota must never be
 ///          overstated). The reservation layer is OPT-IN per op and
 ///          disabled when the reservation address is `address(0)`.
+///          PHASE 8.4 — MANDATORY MODE: a policy may set
+///          `requiresReservation == true` (SponsorshipPolicy.sol);
+///          the paymaster then REJECTS every UserOp under that
+///          policy without a valid pre-reservation for its exact
+///          userOpHash (`_requireReservationIfMandatory`, check
+///          10b after the quota/budget checks). The reservation
+///          must be Pending/Reserved, bound to exactly this
+///          (policy, user), committed for at least the op's
+///          worst-case cost, and unexpired by the stored hour
+///          epoch. SDK opt-outs (`reserve: false`,
+///          `reservation.enabled: false`), a zero/disconnected
+///          reservation layer, and direct UserOp submissions that
+///          skip the SDK all fail closed at the CONTRACT — an SDK
+///          bypass can never become a contract-level bypass.
+///          Policies with `requiresReservation == false` keep the
+///          opt-in behaviour above.
 contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable, Pausable, ReentrancyGuard {
     // ------------------------------------------------------------------------
     // Constants
@@ -315,7 +331,10 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable, Pausab
     ///         (Finding 1/2, Phase 7). Measured locally (cold path,
     ///         worst realistic validation: entitlement + linked stream +
     ///         2-call batch): 213,558 gas — see docs/GAS_REPORT.md.
-    ///         The floor sits 40% above that so validation can never
+    ///         Phase 8.4 re-measured the COMBINED worst valid path
+    ///         (entitlement + stream + reservation + 2-call batch) at
+    ///         246,683 gas (GAS_REPORT.md §12) — still under this floor.
+    ///         The floor sits ~22% above that so validation can never
     ///         be admitted with a limit that guarantees an AA33
     ///         (out-of-gas validation) at inclusion.
     uint256 public constant VALIDATION_GAS_FLOOR = 300_000;
@@ -326,7 +345,20 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable, Pausab
     ///         (Finding 1, Phase 7). Measured locally (cold path,
     ///         worst realistic postOp: entitlement + stream split +
     ///         defender reporting): 426,181 gas — see
-    ///         docs/GAS_REPORT.md. The floor sits 17% above that.
+    ///         docs/GAS_REPORT.md. Phase 8.4 (F-GAS-1, FIXED): the
+    ///         COMBINED worst valid path (that path PLUS a
+    ///         reservation settle) re-measured at 536,308 gas live
+    ///         (540,810 checkpointed, 505,761 with no checkpoint —
+    ///         GAS_REPORT.md §12) — ABOVE the old 500,000 floor in all
+    ///         three regimes. The floor was therefore RAISED to
+    ///         600,000 in Phase 8.4 (coordinator decision, one
+    ///         coordinated change across contract + SDK + harness +
+    ///         tests + docs; never lowered): 600,000 gives 59,190 gas
+    ///         (10.9%) headroom over the 540,810 checkpointed worst
+    ///         path. An op declaring exactly the floor can no longer
+    ///         run out of gas in postOp on that path. The floor is a
+    ///         minimum, not a maximum — an above-floor estimate passes
+    ///         validation verbatim.
     ///         The EntryPoint charges the paymaster's deposit for
     ///         postOp gas but passes `postOp` an `actualGasCost`
     ///         measured BEFORE postOp runs, so without this reserve
@@ -334,7 +366,7 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable, Pausab
     ///         local testing) was never recorded in either quota
     ///         ledger and the sponsor budget could be silently
     ///         drained by it.
-    uint256 public constant POST_OP_GAS_FLOOR = 500_000;
+    uint256 public constant POST_OP_GAS_FLOOR = 600_000;
 
     /// @notice paymasterAndData layout (v0.7): 20 paymaster + 16
     ///         pmVerificationGasLimit + 16 pmPostOpGasLimit + 32 policyId.
@@ -539,6 +571,15 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable, Pausab
     ///         validation time (fail-closed: quota must never be
     ///         overstated by ignoring committed reservations).
     error ReservationReadFailed(bytes32 policyId, address user);
+    /// @notice Phase 8.4: the policy requires a mandatory pre-reservation
+    ///         (`policy.requiresReservation == true`) but no VALID
+    ///         reservation exists for this UserOp hash. "Valid" means
+    ///         Pending/Reserved, bound to exactly this (policy, user),
+    ///         committed for at least the op's worst-case cost, and
+    ///         unexpired by the stored hour epoch. Covers missing,
+    ///         wrong-policy/user, terminal (Settled/Released/Failed),
+    ///         expired, and under-reserved cases — all fail closed.
+    error ReservationRequired(bytes32 policyId, bytes32 userOpHash);
 
     // ------------------------------------------------------------------------
     // Modifiers
@@ -1017,6 +1058,18 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable, Pausab
         // deduction (an op must not be charged for its own
         // reservation); other ops' reservations ARE deducted.
         _checkSpending(parsed.policyId, userOp.sender, policy, worstCaseCost, userOpHash);
+
+        // --- Check 10b (Phase 8.4): mandatory reservation. ---
+        // When the policy requires it, an op WITHOUT a valid
+        // pre-reservation for its exact userOpHash is rejected here —
+        // at the contract, not merely in the SDK. A zero/disconnected
+        // reservation layer, `reserve: false`, a disabled SDK flag, or
+        // a direct UserOp submission that skips the SDK all fail
+        // closed with ReservationRequired / ReservationNotConfigured.
+        // Policies with requiresReservation == false keep the opt-in
+        // behaviour (unreserved ops race, bounded by (N-1) x
+        // maxSpendPerTx, decision 4).
+        _requireReservationIfMandatory(policy, userOp.sender, userOpHash, worstCaseCost);
 
         // --- Check 11: replay protection (registry-only, by design). ---
         // No signed paymasterData is used, so there is no blob to mark.
@@ -1767,6 +1820,36 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable, Pausab
         uint256 streamAvailable = _streamAvailableFor(policyId, user);
         uint256 total = base + streamAvailable;
         return total < base ? type(uint256).max : total; // saturating add
+    }
+
+    /// @notice Phase 8.4 — mandatory reservation enforcement.
+    /// @dev Runs AFTER the quota/budget checks so `worstCaseCost` is
+    ///      known: a valid reservation must cover at least the op's
+    ///      worst-case cost, otherwise a token reservation (e.g. 1 wei)
+    ///      would satisfy the presence check while the race it exists
+    ///      to close stayed open. TIMESTAMP-free: validity (including
+    ///      expiry) is judged inside the reservation contract against
+    ///      the registry's STORED hour epoch. Fail-closed at every
+    ///      step: no reservation layer wired, codeless layer, unreadable
+    ///      layer, or an invalid reservation all revert — never pass.
+    ///      A policy with `requiresReservation == false` returns
+    ///      immediately (explicitly authorized non-reservation policy).
+    function _requireReservationIfMandatory(
+        SponsorshipPolicy memory policy,
+        address user,
+        bytes32 userOpHash,
+        uint256 worstCaseCost
+    ) internal view {
+        if (!policy.requiresReservation) return;
+        if (address(reservation) == address(0)) revert ReservationNotConfigured();
+        if (address(reservation).code.length == 0) revert ReservationNotConfigured();
+        bool valid;
+        try reservation.hasValidReservation(policy.policyId, user, userOpHash, worstCaseCost) returns (bool v) {
+            valid = v;
+        } catch {
+            revert ReservationReadFailed(policy.policyId, user);
+        }
+        if (!valid) revert ReservationRequired(policy.policyId, userOpHash);
     }
 
     /// @notice Committed reservations for (policy, user), EXCLUDING

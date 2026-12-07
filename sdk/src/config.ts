@@ -52,17 +52,21 @@ export const ENTRYPOINT_V07_ADDRESS = '0x0000000071727De22E5E9d8BAf0edAc6f37da03
 /**
  * Paymaster gas floors — SINGLE SOURCE OF TRUTH on the SDK side.
  * Must match `GasPassPaymaster.VALIDATION_GAS_FLOOR` /
- * `POST_OP_GAS_FLOOR` (contracts/GasPassPaymaster.sol:307,323), enforced
+ * `POST_OP_GAS_FLOOR` (contracts/GasPassPaymaster.sol:340,366), enforced
  * by `_checkGasBoundAndCost` (:1053–1058). Measured reality
- * (docs/GAS_REPORT.md): validation worst path 213,558–218,488 gas,
- * postOp worst path 426,181–436,706 gas — the floors sit 40% / 17%
- * above worst measured, and validation alone needs 155,790 gas on the
- * cheapest path. If the paymaster floors move, these move with them in
- * the same change; the guard test in test/userop.test.ts fails loudly
- * if they drift (P0, Phase 8.2 SDK_GAS_ESTIMATION_P0_ANALYSIS.md).
+ * (docs/GAS_REPORT.md): validation worst path 213,558–246,683 gas,
+ * postOp worst path 426,181–540,810 gas — Phase 8.4 (F-GAS-1,
+ * FIXED): the combined worst postOp path (entitlement + stream split
+ * + reservation settle + defender reporting, 540,810 gas checkpointed)
+ * exceeded the old 500,000 postOp floor (GAS_REPORT.md §12), so the
+ * floor was RAISED to 600,000 in Phase 8.4 (coordinator decision, one
+ * coordinated change on both sides; never lowered). 600,000 gives
+ * 59,190 gas (10.9%) headroom over the 540,810 worst path. The guard
+ * test in test/userop.test.ts fails loudly if the two sides drift
+ * (P0, Phase 8.2 SDK_GAS_ESTIMATION_P0_ANALYSIS.md).
  */
 export const PAYMASTER_VERIFICATION_GAS_FLOOR = 300_000n;
-export const PAYMASTER_POST_OP_GAS_FLOOR = 500_000n;
+export const PAYMASTER_POST_OP_GAS_FLOOR = 600_000n;
 
 /**
  * Validity-window bounds for the caller-supplied `validUntil` anchor
@@ -139,7 +143,7 @@ export interface GasPassInitConfig {
   initCode?: Hex;
   /** Gas limit the paymaster may spend validating the UserOp. Default: the bundler's estimate (fallback 300_000 — the paymaster's VALIDATION_GAS_FLOOR). */
   paymasterVerificationGasLimit?: bigint;
-  /** Gas limit the paymaster may spend in postOp settlement. Default: the bundler's estimate (fallback 500_000 — the paymaster's POST_OP_GAS_FLOOR). */
+  /** Gas limit the paymaster may spend in postOp settlement. Default: the bundler's estimate (fallback 600_000 — the paymaster's POST_OP_GAS_FLOOR). */
   paymasterPostOpGasLimit?: bigint;
   /**
    * Validity window in seconds for the caller-supplied `validUntil`
@@ -218,7 +222,7 @@ export interface ResolvedGasPassConfig {
   initCode: Hex | undefined;
   /** Undefined here means "use the bundler estimate, fallback 300_000" (the paymaster's VALIDATION_GAS_FLOOR). */
   paymasterVerificationGasLimit: bigint | undefined;
-  /** Undefined here means "use the bundler estimate, fallback 500_000" (the paymaster's POST_OP_GAS_FLOOR). */
+  /** Undefined here means "use the bundler estimate, fallback 600_000" (the paymaster's POST_OP_GAS_FLOOR). */
   paymasterPostOpGasLimit: bigint | undefined;
   /** Validity window in seconds for the `validUntil` anchor (Phase 8.3, R1). Always resolved: default 900, validated 60..3600. */
   validityWindowSeconds: number;
@@ -321,12 +325,12 @@ export function resolveConfig(config: GasPassInitConfig): ResolvedGasPassConfig 
     paymasterVerificationGasLimit < PAYMASTER_VERIFICATION_GAS_FLOOR
   ) {
     throw new ConfigurationError(
-      `paymasterVerificationGasLimit ${paymasterVerificationGasLimit} is below the paymaster's enforced floor ${PAYMASTER_VERIFICATION_GAS_FLOOR} (GasPassPaymaster.VALIDATION_GAS_FLOOR, contracts/GasPassPaymaster.sol:307). Set it to at least ${PAYMASTER_VERIFICATION_GAS_FLOOR}, or leave it unset to use the bundler estimate (clamped up to the floor).`,
+      `paymasterVerificationGasLimit ${paymasterVerificationGasLimit} is below the paymaster's enforced floor ${PAYMASTER_VERIFICATION_GAS_FLOOR} (GasPassPaymaster.VALIDATION_GAS_FLOOR, contracts/GasPassPaymaster.sol:340). Set it to at least ${PAYMASTER_VERIFICATION_GAS_FLOOR}, or leave it unset to use the bundler estimate (clamped up to the floor).`,
     );
   }
   if (paymasterPostOpGasLimit !== undefined && paymasterPostOpGasLimit < PAYMASTER_POST_OP_GAS_FLOOR) {
     throw new ConfigurationError(
-      `paymasterPostOpGasLimit ${paymasterPostOpGasLimit} is below the paymaster's enforced floor ${PAYMASTER_POST_OP_GAS_FLOOR} (GasPassPaymaster.POST_OP_GAS_FLOOR, contracts/GasPassPaymaster.sol:323). Set it to at least ${PAYMASTER_POST_OP_GAS_FLOOR}, or leave it unset to use the bundler estimate (clamped up to the floor).`,
+      `paymasterPostOpGasLimit ${paymasterPostOpGasLimit} is below the paymaster's enforced floor ${PAYMASTER_POST_OP_GAS_FLOOR} (GasPassPaymaster.POST_OP_GAS_FLOOR, contracts/GasPassPaymaster.sol:366). Set it to at least ${PAYMASTER_POST_OP_GAS_FLOOR}, or leave it unset to use the bundler estimate (clamped up to the floor).`,
     );
   }
 

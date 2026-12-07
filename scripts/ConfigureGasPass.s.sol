@@ -442,7 +442,8 @@ contract ConfigureGasPass is GasPassDeployBase {
             allowedTargets: new address[](0),
             allowedSelectors: new bytes4[](0),
             expiry: _envUintOr("GASPASS_POLICY_EXPIRY", 0),
-            status: PolicyStatus.DRAFT // createPolicy forces DRAFT regardless
+            status: PolicyStatus.DRAFT, // createPolicy forces DRAFT regardless
+            requiresReservation: false
         });
     }
 

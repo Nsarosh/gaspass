@@ -220,6 +220,11 @@ export const gasPassRegistryAbi = [
             "name": "status",
             "type": "uint8",
             "internalType": "enum PolicyStatus"
+          },
+          {
+            "name": "requiresReservation",
+            "type": "bool",
+            "internalType": "bool"
           }
         ]
       }
@@ -483,6 +488,11 @@ export const gasPassRegistryAbi = [
             "name": "status",
             "type": "uint8",
             "internalType": "enum PolicyStatus"
+          },
+          {
+            "name": "requiresReservation",
+            "type": "bool",
+            "internalType": "bool"
           }
         ]
       }
@@ -1144,6 +1154,11 @@ export const gasPassRegistryAbi = [
             "name": "status",
             "type": "uint8",
             "internalType": "enum PolicyStatus"
+          },
+          {
+            "name": "requiresReservation",
+            "type": "bool",
+            "internalType": "bool"
           }
         ]
       }
@@ -3162,6 +3177,22 @@ export const gasPassPaymasterAbi = [
   },
   {
     "type": "error",
+    "name": "ReservationRequired",
+    "inputs": [
+      {
+        "name": "policyId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "userOpHash",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ]
+  },
+  {
+    "type": "error",
     "name": "SelectorNotAllowed",
     "inputs": [
       {
@@ -3386,6 +3417,19 @@ export const gasStreamControllerAbi = [
   },
   {
     "type": "function",
+    "name": "checkpointStream",
+    "inputs": [
+      {
+        "name": "streamId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
     "name": "createStream",
     "inputs": [
       {
@@ -3496,6 +3540,16 @@ export const gasStreamControllerAbi = [
           },
           {
             "name": "totalPaused",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "accruedCheckpoint",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "checkpointAt",
             "type": "uint256",
             "internalType": "uint256"
           }
@@ -3745,6 +3799,31 @@ export const gasStreamControllerAbi = [
       },
       {
         "name": "forfeited",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "StreamCheckpointed",
+    "inputs": [
+      {
+        "name": "streamId",
+        "type": "bytes32",
+        "indexed": true,
+        "internalType": "bytes32"
+      },
+      {
+        "name": "accruedCheckpoint",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      },
+      {
+        "name": "checkpointAt",
         "type": "uint256",
         "indexed": false,
         "internalType": "uint256"
@@ -7438,6 +7517,40 @@ export const sponsorshipReservationAbi = [
   },
   {
     "type": "function",
+    "name": "hasValidReservation",
+    "inputs": [
+      {
+        "name": "policyId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "user",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "userOpHash",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "minAmount",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "valid",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "isActive",
     "inputs": [
       {
@@ -8375,5 +8488,42 @@ export const entryPointV07Abi = [
     ],
     "outputs": [],
     "stateMutability": "nonpayable"
+  },
+  {
+    "type": "error",
+    "name": "FailedOp",
+    "inputs": [
+      {
+        "name": "opIndex",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "reason",
+        "type": "string",
+        "internalType": "string"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "FailedOpWithRevert",
+    "inputs": [
+      {
+        "name": "opIndex",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "reason",
+        "type": "string",
+        "internalType": "string"
+      },
+      {
+        "name": "revertData",
+        "type": "bytes",
+        "internalType": "bytes"
+      }
+    ]
   }
 ] as const;

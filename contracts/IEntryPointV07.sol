@@ -66,23 +66,23 @@ enum PostOpMode {
 /// @notice ERC-4337 v0.7.0 paymaster interface (the part the EntryPoint
 ///         calls on the paymaster).
 interface IPaymasterV07 {
-    /// @notice Validate a UserOp on behalf of the paymaster.
-    /// @param userOp The UserOperation to sponsor.
-    /// @param userOpHash Hash of the UserOperation (EIP-712 style).
-    /// @param maxCost Maximum cost (wei) the EntryPoint may charge the
-    ///        paymaster for this UserOp, as computed by the EntryPoint.
-    /// @return context Opaque bytes passed back to `postOp`.
-    /// @return validationData Packed validity window (see file header).
+   /// @notice Validate a UserOp on behalf of the paymaster.
+   /// @param userOp The UserOperation to sponsor.
+   /// @param userOpHash Hash of the UserOperation (EIP-712 style).
+   /// @param maxCost Maximum cost (wei) the EntryPoint may charge the
+   ///        paymaster for this UserOp, as computed by the EntryPoint.
+   /// @return context Opaque bytes passed back to `postOp`.
+   /// @return validationData Packed validity window (see file header).
     function validatePaymasterUserOp(PackedUserOperation calldata userOp, bytes32 userOpHash, uint256 maxCost)
         external
         returns (bytes memory context, uint256 validationData);
 
-    /// @notice Settle a UserOp after execution.
-    /// @param mode Whether execution succeeded, reverted, or a previous
-    ///        `postOp` call reverted.
-    /// @param context The bytes returned by `validatePaymasterUserOp`.
-    /// @param actualGasCost Actual gas cost (wei) charged by the EntryPoint.
-    /// @param actualUserOpFeePerGas Actual fee per gas (wei) applied.
+   /// @notice Settle a UserOp after execution.
+   /// @param mode Whether execution succeeded, reverted, or a previous
+   ///        `postOp` call reverted.
+   /// @param context The bytes returned by `validatePaymasterUserOp`.
+   /// @param actualGasCost Actual gas cost (wei) charged by the EntryPoint.
+   /// @param actualUserOpFeePerGas Actual fee per gas (wei) applied.
     function postOp(PostOpMode mode, bytes calldata context, uint256 actualGasCost, uint256 actualUserOpFeePerGas)
         external;
 }
@@ -109,64 +109,79 @@ struct DepositInfo {
     uint48 withdrawTime;
 }
 
-/// @notice The EntryPoint's per-op failure error: a UserOp that fails
-///         validation or execution is reported as `FailedOp(opIndex,
-///         reason)` — e.g. reason "AA32 paymaster expired or not due"
-///         when the paymaster's `validUntil` has passed at inclusion
-///         time (verified empirically against the canonical v0.7.0
-///         bytecode, design test T4). Note the numbering: AA22 is the
-///         ACCOUNT's own validationData window; AA32 is the
-///         PAYMASTER's — the paymaster clamp is enforced as AA32, not
-///         AA22. Added in Phase 8.3 (Phase 4, design test T4);
-///         verified against the canonical v0.7.0 `EntryPoint`
-///         (`error FailedOp(uint256 opIndex, string reason)`).
-error FailedOp(uint256 opIndex, string reason);
+/// @notice The EntryPoint's per-op failure errors.
+/// @dev Phase 8.4: declared INSIDE `IEntryPointV07` (not file-level).
+///      The canonical EntryPoint v0.7.0 (`IEntryPoint.sol`,
+///      eth-infinitism/account-abstraction v0.7.0) declares both
+///      errors inside the interface; solc does NOT emit file-level
+///      errors into an interface's generated ABI, so the file-level
+///      `error FailedOp(...)` that lived here through Phase 8.3 was
+///      absent from `out/IEntryPointV07.sol/IEntryPointV07.json`
+///      (8 entries, 0 errors) and therefore from every generated
+///      ABI that copies it — the SDK could only decode `FailedOp`
+///      via its hardcoded fragment in `sdk/src/errors.ts`. Declaring
+///      them in the interface makes the generator emit them verbatim.
+///      `FailedOp(0, "AA32 paymaster expired or not due")` is the
+///      paymaster-window failure (AA22 is the ACCOUNT's window).
+///      Verified empirically against canonical v0.7.0 bytecode
+///      (design test T4).
 
 /// @notice Minimal EntryPoint v0.7.0 interface — only the functions the
 ///         paymaster (and its ops flows) need: funding, withdrawal, stake.
 interface IEntryPointV07 {
-    /// @notice Deposit native token (PHRS) into the EntryPoint for `account`.
+   /// @notice A UserOp failed validation or execution: `opIndex` is
+   ///         its index in the `handleOps` batch, `reason` is the
+   ///         EntryPoint's `AAxx` string (e.g. "AA32 paymaster
+   ///         expired or not due").
+    error FailedOp(uint256 opIndex, string reason);
+
+   /// @notice As `FailedOp`, but the inner call reverted with data:
+   ///         `revertData` is the inner revert (e.g. the paymaster's
+   ///         custom error). Canonical v0.7.0 companion error.
+    error FailedOpWithRevert(uint256 opIndex, string reason, bytes revertData);
+
+   /// @notice Deposit native token (PHRS) into the EntryPoint for `account`.
     function depositTo(address account) external payable;
 
-    /// @notice Native-token balance the EntryPoint holds for `account`.
+   /// @notice Native-token balance the EntryPoint holds for `account`.
     function balanceOf(address account) external view returns (uint256);
 
-    /// @notice Full deposit + stake record for `account`.
-    /// @dev The ONLY on-chain way to verify the paymaster's stake and
-    ///      unstake delay before a safe-mode submission (ERC-7562
-    ///      stake gate, R7). Added in Phase 8.3 (Phase 4); verified
-    ///      against the canonical v0.7.0 `IStakeManager` (see
-    ///      `DepositInfo` above) and the live Atlantic selector
-    ///      0x5287ce12. Callers must fail closed when this call
-    ///      reverts or returns malformed data — never treat a missing
-    ///      answer as "unstaked but usable".
+   /// @notice Full deposit + stake record for `account`.
+   /// @dev The ONLY on-chain way to verify the paymaster's stake and
+   ///      unstake delay before a safe-mode submission (ERC-7562
+   ///      stake gate, R7). Added in Phase 8.3 (Phase 4); verified
+   ///      against the canonical v0.7.0 `IStakeManager` (see
+   ///      `DepositInfo` above) and the live Atlantic selector
+   ///      0x5287ce12. Callers must fail closed when this call
+   ///      reverts or returns malformed data — never treat a missing
+   ///      answer as "unstaked but usable".
     function getDepositInfo(address account) external view returns (DepositInfo memory info);
 
-    /// @notice The EntryPoint's bundler entry point: execute a batch of
-    ///         UserOperations, charging prefund from the account or its
-    ///         paymaster and settling via `postOp`.
-    /// @dev Added in Phase 8.3 (Phase 4, design test T4) so tests can
-    ///      drive the REAL canonical EntryPoint v0.7 bytecode (etched
-    ///      from the Atlantic fixture) and prove inclusion-time
-    ///      `validUntil` enforcement (AA32 — the paymaster's window;
-    ///      AA22 is the account's own window) end to end. Verified
-    ///      against the canonical v0.7.0 `IEntryPoint`
-    ///      (`handleOps(PackedUserOperation[] calldata, address
-    ///      payable)`).
+   /// @notice The EntryPoint's bundler entry point: execute a batch of
+   ///         UserOperations, charging prefund from the account or its
+   ///         paymaster and settling via `postOp`.
+   /// @dev Added in Phase 8.3 (Phase 4, design test T4) so tests can
+   ///      drive the REAL canonical EntryPoint v0.7 bytecode (etched
+   ///      from the Atlantic fixture) and prove inclusion-time
+   ///      `validUntil` enforcement (AA32 — the paymaster's window;
+   ///      AA22 is the account's own window) end to end. Verified
+   ///      against the canonical v0.7.0 `IEntryPoint`
+   ///      (`handleOps(PackedUserOperation[] calldata, address
+   ///      payable)`).
     function handleOps(PackedUserOperation[] calldata ops, address payable beneficiary) external;
 
-    /// @notice Withdraw `amount` of the caller's deposit to `withdrawAddress`.
+   /// @notice Withdraw `amount` of the caller's deposit to `withdrawAddress`.
     function withdrawTo(address payable withdrawAddress, uint256 amount) external;
 
-    /// @notice Add stake (locks native token; required by some bundlers'
-    ///         reputation rules for paymasters). `unstakeDelaySec` is the
-    ///         delay before the stake can be withdrawn.
+   /// @notice Add stake (locks native token; required by some bundlers'
+   ///         reputation rules for paymasters). `unstakeDelaySec` is the
+   ///         delay before the stake can be withdrawn.
     function addStake(uint32 unstakeDelaySec) external payable;
 
-    /// @notice Begin the unstake delay for the caller's stake.
+   /// @notice Begin the unstake delay for the caller's stake.
     function unlockStake() external;
 
-    /// @notice Withdraw the caller's stake (after the unstake delay) to
-    ///         `withdrawAddress`.
+   /// @notice Withdraw the caller's stake (after the unstake delay) to
+   ///         `withdrawAddress`.
     function withdrawStake(address payable withdrawAddress) external;
 }

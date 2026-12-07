@@ -58,12 +58,19 @@ interface ISelfDefendingController {
 ///      The paymaster MUST call, per ARCHITECTURE.md §2.2:
 ///        1. FIRST check in validatePaymasterUserOp: `isHalted()` — if
 ///           true, reject the UserOp before any other check.
-///        2. `recordAttempt(policyId, sender)` on EVERY validation, pass
-///           or fail, so validation-failure floods are rate-limited too.
-///           (A failed validation still costs the EntryPoint/bundler
-///           attention; uncounted failures are a free griefing channel.)
-///        3. `recordFailure(policyId)` whenever a validation fails, so
-///           `getFailureRate` reflects reality.
+///        2. `recordAttempt(policyId, sender)` in `postOp` for every
+///           INCLUDED UserOp — NOT on every validation: validation is
+///           `view`-only and a failed validation rolls back all state
+///           changes, so attempts/failures can never be recorded for
+///           failed validations on-chain (GasPassPaymaster header
+///           decision 6). The attempt ledger counts executed ops;
+///           validation-failure floods are visible only off-chain
+///           (bundler logs) — a monitoring gap, recorded, not hidden.
+///        3. `recordFailure(policyId)` — NOT called by the paymaster
+///           in the current flow (same reason as 2); `getFailureRate`
+///           reads 0 in production unless an admin records failures
+///           manually. Do not wire an auto-trip to it until a
+///           failure feed exists.
 ///        4. `recordSpend(policyId, sender, actualGasCost)` in `postOp`
 ///           for every executed UserOp (success or revert — Invariant
 ///           VIII). WITHOUT this call the spend-rate metric, the
@@ -280,7 +287,14 @@ contract SelfDefendingController is ISelfDefendingController, AccessControl, Pau
     }
 
     /// @notice Record a validation attempt (pass or fail) for rate-limit
-    ///      accounting. Called by the paymaster on EVERY validation.
+    ///      accounting. Called by the paymaster in `postOp` for every
+    ///      INCLUDED UserOp — NOT on every validation: validation is
+    ///      `view`-only, so a failed validation rolls back all of its
+    ///      state changes (EntryPoint wraps each op in try/catch) and
+    ///      can never be recorded on-chain (see GasPassPaymaster
+    ///      header decision 6). The attempt ledger therefore counts
+    ///      executed UserOps; validation-failure floods are visible
+    ///      only off-chain (bundler logs).
     /// @dev Only the paymaster bound to the policy (or an admin, for ops
     ///      / testing) may call this. Anyone else calling it could inflate
     ///      a victim's attempt count and throttle them — hence the gate.
@@ -299,10 +313,15 @@ contract SelfDefendingController is ISelfDefendingController, AccessControl, Pau
     }
 
     /// @notice Record a validation FAILURE for a policy (EXTRA — not in
-    ///      the doc's interface; needed to make `getFailureRate` real).
-    /// @dev Same caller gate as `recordAttempt`. The paymaster calls this
-    ///      whenever a validation fails, so failure floods are visible to
-    ///      guardians and to the spend/failure-rate monitoring.
+    ///         the doc's interface; needed to make `getFailureRate` real).
+    /// @dev Same caller gate as `recordAttempt`. NOTE (Phase 8.4):
+    ///      NOTHING in the current paymaster flow calls this — a failed
+    ///      validation cannot be recorded on-chain (see `recordAttempt`
+    ///      above and GasPassPaymaster header decision 6), and `postOp`
+    ///      runs only for included ops. `getFailureRate` therefore
+    ///      reads 0 in production unless an admin records failures
+    ///      manually (ops/testing); do not wire any auto-trip or
+    ///      monitor alert to it until a failure feed exists.
     function recordFailure(bytes32 policyId) external nonReentrant {
         _requirePolicyPaymasterOrAdmin(policyId);
         uint256 bucket = block.timestamp / RATE_BUCKET;

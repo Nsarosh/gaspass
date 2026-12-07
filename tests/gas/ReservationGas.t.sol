@@ -25,7 +25,7 @@ contract ReservationGasTest is GasPassHarness {
     GasPassPaymaster internal paymaster2;
 
     uint256 internal constant COST = 0.00032 ether;
-    uint256 internal constant WORST = 1_020_000 gwei;
+    uint256 internal constant WORST = 1_120_000 gwei;
 
     function setUp() public {
         deploySystem();

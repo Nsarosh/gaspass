@@ -38,6 +38,18 @@ contract GasStreamController is Ownable, ReentrancyGuard {
     /// @param pausedAt            Timestamp the current pause began (0 if not paused).
     /// @param totalPaused         Accumulated paused seconds inside
     ///                            [startTime, endTime] from completed pauses.
+    /// @param accruedCheckpoint   Total accrued quota (before `spent`) as
+    ///                            of `checkpointAt`, materialised by an
+    ///                            execution-phase `checkpointStream()` call
+    ///                            (Phase 8.4). `accruedQuota` reads ONLY
+    ///                            this stored value — never wall-clock
+    ///                            time — so validation executes no
+    ///                            TIMESTAMP in this contract (ERC-7562).
+    /// @param checkpointAt        `block.timestamp` at which
+    ///                            `accruedCheckpoint` was materialised.
+    ///                            0 = never checkpointed (fail-closed:
+    ///                            `accruedQuota` reads 0 until the first
+    ///                            checkpoint lands).
     struct Stream {
         bytes32 policyId;
         address user;
@@ -50,6 +62,8 @@ contract GasStreamController is Ownable, ReentrancyGuard {
         bool cancelled;
         uint256 pausedAt;
         uint256 totalPaused;
+        uint256 accruedCheckpoint;
+        uint256 checkpointAt;
     }
 
     // ------------------------------------------------------------------------
@@ -98,6 +112,10 @@ contract GasStreamController is Ownable, ReentrancyGuard {
     event StreamPaused(bytes32 indexed streamId);
     event StreamUnpaused(bytes32 indexed streamId, uint256 pausedSeconds);
     event StreamCancelled(bytes32 indexed streamId, uint256 forfeited);
+    /// @notice Emitted when a checkpoint materialises accrued quota.
+    /// @dev Permissionless callers included: the event is the audit trail
+    ///      for WHO materialised WHEN, since anyone may checkpoint.
+    event StreamCheckpointed(bytes32 indexed streamId, uint256 accruedCheckpoint, uint256 checkpointAt);
     event RegistryUpdated(address indexed oldRegistry, address indexed newRegistry);
     event SpenderUpdated(address indexed spender, bool allowed);
 
@@ -211,7 +229,9 @@ contract GasStreamController is Ownable, ReentrancyGuard {
             paused: false,
             cancelled: false,
             pausedAt: 0,
-            totalPaused: 0
+            totalPaused: 0,
+            accruedCheckpoint: 0,
+            checkpointAt: 0
         });
 
         emit StreamCreated(streamId, policyId, user, accrualRatePerSecond, cap, startTime, endTime);
@@ -252,6 +272,51 @@ contract GasStreamController is Ownable, ReentrancyGuard {
         emit StreamUnpaused(streamId, pausedSeconds);
     }
 
+    /// @notice Materialise the stream's accrued quota up to now.
+    /// @dev CHECKPOINT ACCRUAL (Phase 8.4, ERC-7562 R4 fallback — now
+    ///      built). `accruedQuota` reads ONLY the stored checkpoint, so
+    ///      validation never executes TIMESTAMP in this contract. The
+    ///      live computation `_accruedTotal` runs ONLY here and in
+    ///      `cancelStream` — both execution-phase transactions, where
+    ///      TIMESTAMP is allowed.
+    ///
+    ///      PERMISSIONLESS, like `rollover()` (R5) and `releaseExpired`:
+    ///      anyone may checkpoint any stream. This is safe because the
+    ///      value is recomputed ABSOLUTELY from stored state
+    ///      (`rate / startTime / endTime / pauses`) — the caller supplies
+    ///      no input that enters the computation, so a checkpoint can
+    ///      never exceed the true live accrual `min(cap, rate x elapsed)`
+    ///      and can never create quota. It can only make truly-accrued
+    ///      quota visible sooner (a liveness gain, never a sponsor loss).
+    ///
+    ///      MONOTONE-FORWARD ONLY: the checkpoint timestamp never moves
+    ///      backwards (a call at `block.timestamp <= checkpointAt`
+    ///      no-ops, idempotent — replaying a checkpoint is harmless),
+    ///      and the checkpointed amount never decreases (`_accruedTotal`
+    ///      is non-decreasing in time: elapsed grows by `dt` while the
+    ///      paused overlap grows by at most `dt`). Staleness is
+    ///      fail-closed: a stale checkpoint UNDER-admits quota (ops are
+    ///      rejected, never over-admitted); the over-admission bound
+    ///      from a stale checkpoint is exactly 0. The under-admission
+    ///      gap is `<= rate x (now - checkpointAt)`, capped by
+    ///      `cap - accruedCheckpoint`, and closes to 0 when a checkpoint
+    ///      lands. A never-checkpointed stream reports 0.
+    ///
+    ///      The SDK / monitor MUST call this (and wait for confirmation)
+    ///      before submitting stream-backed UserOps and before displaying
+    ///      live accrual — exactly as it already does for `reserve()`.
+    ///      Reverts `StreamNotFound` / `StreamIsCancelled`.
+    function checkpointStream(bytes32 streamId) external {
+        Stream storage stream = _streams[streamId];
+        if (stream.user == address(0)) revert StreamNotFound();
+        if (stream.cancelled) revert StreamIsCancelled();
+        // forge-lint: disable-next-line(block-timestamp) — execution-phase
+        // checkpoint: TIMESTAMP is allowed here; validation never calls this.
+        if (block.timestamp <= stream.checkpointAt) return; // idempotent no-op
+        _materializeCheckpoint(streamId, stream);
+    }
+
+
     /// @notice Cancel a stream. Terminal: it can never resume and its
     ///        remaining accrued quota is forfeited (not paid out, not
     ///        transferred).
@@ -281,10 +346,31 @@ contract GasStreamController is Ownable, ReentrancyGuard {
         if (stream.user == address(0)) revert StreamNotFound();
         if (stream.cancelled) revert StreamIsCancelled();
 
+        // Phase 8.4: materialise the checkpoint FIRST so `forfeited`
+        // reports the TRUE accrued remainder at cancel time, not a
+        // stale-checkpoint value. Execution phase — TIMESTAMP allowed.
+        _materializeCheckpoint(streamId, stream);
         uint256 forfeited = accruedQuota(streamId);
         stream.cancelled = true;
 
         emit StreamCancelled(streamId, forfeited);
+    }
+
+    /// @notice Materialise the checkpoint for `stream` at the current
+    ///         block timestamp (execution phase only). The value is
+    ///         recomputed ABSOLUTELY from `_accruedTotal(now)` — never
+    ///         incremented — so a checkpoint can never exceed true live
+    ///         accrual and never double-count paused time.
+    /// @dev Callers must have checked existence/cancellation first, or
+    ///      the `_accruedTotal` read is still safe on a zero stream
+    ///      (returns 0) — but the public entry points check anyway.
+    function _materializeCheckpoint(bytes32 streamId, Stream storage stream) internal {
+        // forge-lint: disable-next-line(block-timestamp) — execution-phase
+        // only (checkpointStream / cancelStream); validation never reaches here.
+        stream.accruedCheckpoint = _accruedTotal(stream);
+        // forge-lint: disable-next-line(block-timestamp) — see above.
+        stream.checkpointAt = block.timestamp;
+        emit StreamCheckpointed(streamId, stream.accruedCheckpoint, stream.checkpointAt);
     }
 
     // ------------------------------------------------------------------------
@@ -299,17 +385,25 @@ contract GasStreamController is Ownable, ReentrancyGuard {
     }
 
     /// @notice Quota currently available to spend.
-    /// @dev `min(cap, rate * elapsed) - spent`, where `elapsed` excludes
-    ///      paused time and is clamped to [startTime, endTime]. Rounding is
-    ///      DOWN: `rate * elapsed` is integer math, so a fractional unit is
-    ///      never credited. A cancelled stream reports 0 (forfeited).
-    ///      This is the SAME cap logic as `spendFromStream` (Invariant IV).
+    /// @dev CHECKPOINTED (Phase 8.4): `min(cap, accruedCheckpoint) -
+    ///      spent`, where `accruedCheckpoint` was materialised by an
+    ///      execution-phase `checkpointStream()` call. This function
+    ///      executes NO TIMESTAMP — it reads stored state only — so the
+    ///      paymaster's validation path (which calls it via
+    ///      `_streamAvailable` / `_streamWiringStatus`) is TIMESTAMP-free
+    ///      in this contract. Rounding is DOWN (the checkpoint itself was
+    ///      floor-rounded by `_accruedTotal`); a cancelled stream reports
+    ///      0 (forfeited). A never-checkpointed stream reports 0
+    ///      (fail-closed: uncheckpointed accrual is invisible until a
+    ///      checkpoint lands). This is the SAME cap logic as
+    ///      `spendFromStream` (Invariant IV) — validation and settlement
+    ///      now use the identical stored value.
     function accruedQuota(bytes32 streamId) public view returns (uint256 available) {
         Stream memory stream = _streams[streamId];
         if (stream.user == address(0)) revert StreamNotFound();
         if (stream.cancelled) return 0;
 
-        uint256 accrued = _accruedTotal(stream);
+        uint256 accrued = stream.accruedCheckpoint;
         if (accrued <= stream.spent) return 0;
         unchecked {
             return accrued - stream.spent;
@@ -375,8 +469,13 @@ contract GasStreamController is Ownable, ReentrancyGuard {
     // ------------------------------------------------------------------------
 
     /// @notice Total accrued quota (before subtracting `spent`), capped.
-    /// @dev Checked arithmetic: `rate * elapsed` reverts on overflow
-    ///      rather than wrapping (Solidity 0.8 default).
+    /// @dev EXECUTION-PHASE ONLY (Phase 8.4): this is the live
+    ///      wall-clock computation, and it is called ONLY from
+    ///      `checkpointStream` and `cancelStream` (both state-changing
+    ///      transactions). It is NEVER called from `accruedQuota` anymore,
+    ///      so no validation path executes TIMESTAMP through this
+    ///      contract. Checked arithmetic: `rate * elapsed` reverts on
+    ///      overflow rather than wrapping (Solidity 0.8 default).
     function _accruedTotal(Stream memory stream) internal view returns (uint256) {
         // time-based accrual IS this contract's purpose; block.timestamp is the mandated clock (ARCHITECTURE.md §3.3; assumption A5).
         // forge-lint: disable-next-line(block-timestamp)

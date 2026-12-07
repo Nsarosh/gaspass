@@ -20,7 +20,7 @@ import {PackedUserOperation, PostOpMode} from "../../contracts/IEntryPointV07.so
 ///           postOp: base-only 360,241; with-stream 346,583; opReverted
 ///             360,254; worst path (entitlement + stream split +
 ///             defender reporting) 426,181.
-///         The harness now declares the working local values 300k/500k,
+///         The harness now declares the working local values 300k/600k,
 ///         which are exactly the paymaster's VALIDATION_GAS_FLOOR /
 ///         POST_OP_GAS_FLOOR. These tests PIN the profiles: every
 ///         measured path must fit inside its declared limit with
@@ -121,7 +121,7 @@ contract GasProfilesTest is GasPassHarness {
         uint256 gasUsed = _measurePostOp(ctx, 0.001 ether);
         emit log_named_uint("postOp base-only gas", gasUsed);
         assertGt(gasUsed, 250_000, "real postOp needs >250k gas (Finding 2)");
-        assertLt(gasUsed, paymaster.POST_OP_GAS_FLOOR(), "must fit the 500k declared limit");
+        assertLt(gasUsed, paymaster.POST_OP_GAS_FLOOR(), "must fit the 600k declared limit");
     }
 
     function test_gas_postOp_withStream_fitsDeclaredLimit() public {
@@ -131,7 +131,7 @@ contract GasProfilesTest is GasPassHarness {
         uint256 gasUsed = _measurePostOp(ctx, 0.001 ether);
         emit log_named_uint("postOp with-stream gas", gasUsed);
         assertGt(gasUsed, 250_000, "real postOp needs >250k gas (Finding 2)");
-        assertLt(gasUsed, paymaster.POST_OP_GAS_FLOOR(), "must fit the 500k declared limit");
+        assertLt(gasUsed, paymaster.POST_OP_GAS_FLOOR(), "must fit the 600k declared limit");
     }
 
     function test_gas_postOp_worstPath_fitsDeclaredLimit() public {
@@ -151,7 +151,7 @@ contract GasProfilesTest is GasPassHarness {
         uint256 gasUsed = _measurePostOp(ctx, 0.05 ether);
         emit log_named_uint("postOp worst-path gas", gasUsed);
         assertGt(gasUsed, 250_000, "worst-path postOp exceeds the 250k target (Finding 2)");
-        assertLt(gasUsed, paymaster.POST_OP_GAS_FLOOR(), "must fit the 500k declared limit");
+        assertLt(gasUsed, paymaster.POST_OP_GAS_FLOOR(), "must fit the 600k declared limit");
     }
 
     function test_gas_postOp_opReverted_fitsDeclaredLimit() public {
@@ -161,21 +161,21 @@ contract GasProfilesTest is GasPassHarness {
         paymaster.postOp(PostOpMode.opReverted, ctx, 0.001 ether, 1 gwei);
         uint256 gasUsed = g0 - gasleft();
         emit log_named_uint("postOp opReverted gas", gasUsed);
-        assertLt(gasUsed, paymaster.POST_OP_GAS_FLOOR(), "must fit the 500k declared limit");
+        assertLt(gasUsed, paymaster.POST_OP_GAS_FLOOR(), "must fit the 600k declared limit");
     }
 
-    // ================= the 300k/500k profile, end to end =================
+    // ================= the 300k/600k profile, end to end =================
 
     /// @notice The harness's declared profile (300k verification /
-    ///         500k postOp) validates AND settles — the profile the
+    ///         600k postOp) validates AND settles — the profile the
     ///         whole suite now runs under. The old 50k/50k profile is
     ///         rejected at validation (see RemediationPostOpGasTest).
     function test_gas_harnessProfileValidatesAndSettles() public {
         assertEq(HARNESS_PM_VERIFICATION_GAS, 300_000, "harness declares 300k verification");
-        assertEq(HARNESS_PM_POST_OP_GAS, 500_000, "harness declares 500k postOp");
+        assertEq(HARNESS_PM_POST_OP_GAS, 600_000, "harness declares 600k postOp");
         assertEq(HARNESS_PM_VERIFICATION_GAS, paymaster.VALIDATION_GAS_FLOOR(), "matches the floor");
         assertEq(HARNESS_PM_POST_OP_GAS, paymaster.POST_OP_GAS_FLOOR(), "matches the floor");
         sponsoredUserOp(user, policyId, 0, 0.00032 ether);
-        assertEq(registry.getUserSpent(policyId, user), 0.00082 ether, "settled with reserve");
+        assertEq(registry.getUserSpent(policyId, user), 0.00092 ether, "settled with reserve");
     }
 }

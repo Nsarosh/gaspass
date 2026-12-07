@@ -34,9 +34,9 @@ contract CrossFeatureTest is GasPassHarness {
     TrustRegistry internal trust;
 
     uint256 internal constant COST = 0.00032 ether;
-    uint256 internal constant RESERVE_COST = 500_000 gwei; // 0.0005 ether
-    uint256 internal constant SETTLED = COST + RESERVE_COST; // 0.00082 ether
-    uint256 internal constant WORST = 1_020_000 gwei; // default op worst-case
+    uint256 internal constant RESERVE_COST = 600_000 gwei; // 0.0006 ether
+    uint256 internal constant SETTLED = COST + RESERVE_COST; // 0.00092 ether
+    uint256 internal constant WORST = 1_120_000 gwei; // default op worst-case
     uint256 internal constant RATE = 0.001 ether;
 
     function setUp() public {
@@ -240,7 +240,7 @@ contract CrossFeatureTest is GasPassHarness {
         reservation.reserve(h2, id, user, WORST, bytes32(0), block.timestamp + 600);
         vm.expectRevert(
             abi.encodeWithSelector(
-                GasPassPaymaster.InsufficientBudget.selector, WORST, 0.00048 ether
+                GasPassPaymaster.InsufficientBudget.selector, WORST, 0.00038 ether
             )
         );
         validateAsEntryPointWithHash(buildUserOp(user, id), 0, h2);
@@ -253,7 +253,7 @@ contract CrossFeatureTest is GasPassHarness {
     // ============ S7: postOp gas exceeds the reserved estimate ============
 
     /// @notice S7 — an UNDER-reserved op (reserved 0.0005 < settled
-    ///         0.00082): the paymaster still settles the FULL cost
+    ///         0.00092): the paymaster still settles the FULL cost
     ///         (actualGasCost + postOpGasReserveCost, Finding 1) and
     ///         the reservation records the difference as a shortfall
     ///         (monitoring signal, not a second charge). Invariant:

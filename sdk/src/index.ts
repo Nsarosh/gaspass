@@ -73,6 +73,7 @@ export {
   ReservationInvalidStatusError,
   ReservationNotConfiguredError,
   ReservationNotFoundError,
+  ReservationRequiredError,
   SelectorNotAllowedError,
   SignatureError,
   SponsorBudgetExhaustedError,

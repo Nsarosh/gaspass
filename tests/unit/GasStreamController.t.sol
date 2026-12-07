@@ -28,6 +28,9 @@ contract GasStreamControllerTest is GasPassHarness {
         assertEq(s.spent, 0);
         assertFalse(s.paused);
         assertFalse(s.cancelled);
+        // Phase 8.4: a fresh stream has never been checkpointed.
+        assertEq(s.accruedCheckpoint, 0);
+        assertEq(s.checkpointAt, 0);
     }
 
     function test_createStream_rejectsBadParams() public {
@@ -55,32 +58,44 @@ contract GasStreamControllerTest is GasPassHarness {
         assertTrue(a != b);
     }
 
+    // Phase 8.4: every accrual assertion below checkpoints FIRST.
+    // `accruedQuota` reads only the stored checkpoint, so the same
+    // accrual math is proven through the new mechanism; no assertion
+    // was weakened, only the materialisation step was added.
+
     function test_accrual_linearBeforeCap() public {
         assertEq(stream.accruedQuota(streamId), 0);
         vm.warp(block.timestamp + 10);
+        stream.checkpointStream(streamId);
         assertEq(stream.accruedQuota(streamId), 100); // 10 wei/s * 10 s
         vm.warp(block.timestamp + 40);
+        stream.checkpointStream(streamId);
         assertEq(stream.accruedQuota(streamId), 500);
     }
 
     function test_accrual_stopsAtCap() public {
         // Cap 1000 at 10/s is reached after 100 s; accrual never exceeds it.
         vm.warp(block.timestamp + 100);
+        stream.checkpointStream(streamId);
         assertEq(stream.accruedQuota(streamId), 1000);
         vm.warp(block.timestamp + 5000);
+        stream.checkpointStream(streamId);
         assertEq(stream.accruedQuota(streamId), 1000);
     }
 
     function test_accrual_stopsAtEndTime() public {
         // endTime is start + 10_000; after that, no further accrual.
         vm.warp(block.timestamp + 10_000);
+        stream.checkpointStream(streamId);
         assertEq(stream.accruedQuota(streamId), 1000); // capped anyway
         // Use a fresh stream with a high cap to isolate endTime.
         bytes32 id2 =
             stream.createStream(POLICY, user2, 1, 1_000_000, block.timestamp, block.timestamp + 100);
         vm.warp(block.timestamp + 100);
+        stream.checkpointStream(id2);
         assertEq(stream.accruedQuota(id2), 100);
         vm.warp(block.timestamp + 1000);
+        stream.checkpointStream(id2);
         assertEq(stream.accruedQuota(id2), 100); // frozen at endTime
     }
 
@@ -90,15 +105,19 @@ contract GasStreamControllerTest is GasPassHarness {
         );
         assertEq(stream.accruedQuota(id2), 0);
         vm.warp(block.timestamp + 999);
+        stream.checkpointStream(id2);
         assertEq(stream.accruedQuota(id2), 0);
         vm.warp(block.timestamp + 1);
+        stream.checkpointStream(id2);
         assertEq(stream.accruedQuota(id2), 0); // startTime reached, 0 elapsed
         vm.warp(block.timestamp + 10);
+        stream.checkpointStream(id2);
         assertEq(stream.accruedQuota(id2), 100);
     }
 
     function test_spendFromStream_deductsAndMonotonic() public {
         vm.warp(block.timestamp + 50); // 500 accrued
+        stream.checkpointStream(streamId);
         vm.prank(address(registry));
         stream.spendFromStream(streamId, 200);
         assertEq(stream.accruedQuota(streamId), 300);
@@ -115,6 +134,7 @@ contract GasStreamControllerTest is GasPassHarness {
     function test_spendFromStream_exactlyCapSucceeds() public {
         // Attack Arena #9 boundary: spend exactly the cap.
         vm.warp(block.timestamp + 100); // accrued == cap == 1000
+        stream.checkpointStream(streamId);
         vm.prank(address(registry));
         stream.spendFromStream(streamId, 1000);
         assertEq(stream.accruedQuota(streamId), 0);
@@ -122,6 +142,7 @@ contract GasStreamControllerTest is GasPassHarness {
 
     function test_spendFromStream_capPlusOneReverts() public {
         vm.warp(block.timestamp + 100); // accrued == cap == 1000
+        stream.checkpointStream(streamId);
         vm.prank(address(registry));
         vm.expectRevert(
             abi.encodeWithSelector(
@@ -150,8 +171,10 @@ contract GasStreamControllerTest is GasPassHarness {
 
     function test_pauseStream_freezesAccrualAndBlocksSpend() public {
         vm.warp(block.timestamp + 50); // 500 accrued
+        stream.checkpointStream(streamId);
         stream.pauseStream(streamId);
         vm.warp(block.timestamp + 50); // 50 s paused: must not accrue
+        stream.checkpointStream(streamId);
         assertEq(stream.accruedQuota(streamId), 500);
 
         vm.prank(address(registry));
@@ -160,6 +183,7 @@ contract GasStreamControllerTest is GasPassHarness {
 
         stream.unpauseStream(streamId);
         vm.warp(block.timestamp + 10); // 10 s of live accrual after resume
+        stream.checkpointStream(streamId);
         assertEq(stream.accruedQuota(streamId), 600);
     }
 
@@ -185,13 +209,16 @@ contract GasStreamControllerTest is GasPassHarness {
         stream.unpauseStream(id2);
         // Only the 100 s after unpause... actually window is [start, start+900];
         // paused interval [pause, unpause] overlaps the window for 100 s.
+        stream.checkpointStream(id2);
         assertEq(stream.accruedQuota(id2), 0);
         vm.warp(block.timestamp + 100);
+        stream.checkpointStream(id2);
         assertEq(stream.accruedQuota(id2), 1000); // capped: 100 s live * 10 = 1000
     }
 
     function test_cancelStream_forfeitsRemainder() public {
         vm.warp(block.timestamp + 50); // 500 accrued
+        stream.checkpointStream(streamId);
         vm.prank(address(registry));
         stream.spendFromStream(streamId, 200); // spent 200, 300 left
         stream.cancelStream(streamId);
@@ -216,6 +243,8 @@ contract GasStreamControllerTest is GasPassHarness {
         stream.getStream(ghost);
         vm.expectRevert(GasStreamController.StreamNotFound.selector);
         stream.accruedQuota(ghost);
+        vm.expectRevert(GasStreamController.StreamNotFound.selector);
+        stream.checkpointStream(ghost);
         vm.prank(address(registry));
         vm.expectRevert(GasStreamController.StreamNotFound.selector);
         stream.spendFromStream(ghost, 1);
@@ -240,6 +269,7 @@ contract GasStreamControllerTest is GasPassHarness {
         uint256 start = block.timestamp;
         bytes32 id = stream.createStream(POLICY, user2, rate, cap, start, start + 365 days);
         vm.warp(start + elapsed);
+        stream.checkpointStream(id);
         uint256 available = stream.accruedQuota(id);
         assertLe(available, cap, "Invariant IV violated: accrued > cap");
         // And accrued is exactly min(cap, rate * elapsed) while unspent.
@@ -257,6 +287,7 @@ contract GasStreamControllerTest is GasPassHarness {
         bytes32 id =
             stream.createStream(POLICY, user2, rate, cap, block.timestamp, block.timestamp + 365 days);
         vm.warp(block.timestamp + warpS);
+        stream.checkpointStream(id);
         uint256 available = stream.accruedQuota(id);
         amount = bound(amount, 0, 2 * cap + 1);
         vm.prank(address(registry));
@@ -273,6 +304,11 @@ contract GasStreamControllerTest is GasPassHarness {
         }
     }
 
+    /// @notice Phase 8.4: the overflow now surfaces at CHECKPOINT time
+    ///         (execution phase), not at read time — `accruedQuota`
+    ///         reads stored state only and can never overflow. The
+    ///         property is unchanged: an overflowing accrual credits
+    ///         NOTHING and the stored checkpoint is preserved.
     function testFuzz_accrualOverflowReverts(uint256 rate, uint256 elapsed) public {
         // Checked arithmetic: rate * elapsed must REVERT on overflow,
         // never wrap (a wrap would let quota accrue past the cap).
@@ -283,8 +319,10 @@ contract GasStreamControllerTest is GasPassHarness {
             POLICY, user2, rate, type(uint256).max, block.timestamp, block.timestamp + 365 days
         );
         vm.warp(block.timestamp + elapsed);
-        vm.expectRevert(); // Panic(0x11) arithmetic overflow
-        stream.accruedQuota(id);
+        vm.expectRevert(); // Panic(0x11) arithmetic overflow, at checkpoint
+        stream.checkpointStream(id);
+        assertEq(stream.accruedQuota(id), 0, "overflow credits nothing");
+        assertEq(stream.getStream(id).checkpointAt, 0, "failed checkpoint preserves state");
     }
 
     function testFuzz_pauseNeverAccrues(uint256 pauseAt, uint256 resumeAt, uint256 checkAt) public {
@@ -300,6 +338,7 @@ contract GasStreamControllerTest is GasPassHarness {
         vm.warp(t0 + resumeAt);
         stream.unpauseStream(id);
         vm.warp(t0 + checkAt);
+        stream.checkpointStream(id);
         // Live seconds = checkAt - (resumeAt - pauseAt); accrued = 10/s.
         uint256 liveSeconds = checkAt - (resumeAt - pauseAt);
         assertEq(stream.accruedQuota(id), RATE * liveSeconds);

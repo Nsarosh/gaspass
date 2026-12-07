@@ -22,13 +22,14 @@ Dispositions:
   ADVISORY    — view-only helper, or an entry point that is never
                 simulated by a bundler (`evaluateSponsorship`). Never
                 on the validation path.
-  VALIDATION-RESIDUE-R4 — the ONE accepted validation-path residue:
-                `GasStreamController._accruedTotal` (money value, cannot
-                move to postOp; bounded drift <= rate x window).
   VALIDATION-LEGACY-R1  — TIMESTAMP executes in validation ONLY on the
                 legacy 84-byte paymasterData path, and only while the
                 migration flag is true. The new 116-byte path executes
                 no TIMESTAMP. Disappears when the flag flips.
+  (Phase 8.4: the former VALIDATION-RESIDUE-R4 — `GasStreamController.
+  _accruedTotal` — is GONE. `accruedQuota` now reads only the stored
+  checkpoint; `_accruedTotal` runs only from execution-phase
+  `checkpointStream` / `cancelStream` and is classified EXECUTION.)
 
 Usage:  python3 scripts/erc7562_timestamp_scan.py [--no-build]
 Exit 0 = every TIMESTAMP accounted for; exit 1 = unclassified use or
@@ -77,7 +78,9 @@ CLASSIFICATION = {
     ("SelfDefendingController.sol", "_trip"): ("EXECUTION", "circuit-breaker trip; records trip time"),
     ("GasStreamController.sol", "pauseStream"): ("EXECUTION", "admin tx; records pause start"),
     ("GasStreamController.sol", "unpauseStream"): ("EXECUTION", "admin tx; settles paused duration"),
-    ("GasStreamController.sol", "_accruedTotal"): ("VALIDATION-RESIDUE-R4", "IRREDUCIBLE: money value read in validation via accruedQuota; drift <= rate x window"),
+    ("GasStreamController.sol", "checkpointStream"): ("EXECUTION", "Phase 8.4: permissionless checkpoint tx; materialises accrued quota; never validation"),
+    ("GasStreamController.sol", "_materializeCheckpoint"): ("EXECUTION", "Phase 8.4: internal checkpoint write; called only from checkpointStream/cancelStream"),
+    ("GasStreamController.sol", "_accruedTotal"): ("EXECUTION", "Phase 8.4: live wall-clock computation; called ONLY from execution-phase checkpointStream/cancelStream — never from accruedQuota/validation"),
     ("GasPassPaymaster.sol", "evaluateSponsorship"): ("ADVISORY", "advisory only; never simulated by a bundler"),
     ("GasPassPaymaster.sol", "_packValidationData"): ("VALIDATION-LEGACY-R1", "legacy 84-byte path ONLY, flag-gated; new 116-byte path executes no TIMESTAMP"),
     ("TrustRegistry.sol", "recordOutcome"): ("EXECUTION", "recording path; hour bucket"),
@@ -111,7 +114,31 @@ def find_cast():
     sys.exit(1)
 
 
+def strip_metadata(bytecode_hex):
+    """Strip the trailing CBOR metadata hash before disassembly.
+
+    The deployed bytecode ends with `<code><metadata><2-byte length>`.
+    The metadata bytes are DATA, not code: a linear disassembly of the
+    metadata region can mis-decode a hash byte as an opcode — including
+    a spurious TIMESTAMP. (Phase 8.4: the paymaster's metadata hash
+    changed with the P1 edits and produced exactly such a phantom
+    TIMESTAMP at 0x56d1, inside metadata starting at 0x56c5, while the
+    real code has only 2.) The last two bytes encode the metadata
+    length; cut there. If the length is implausible, keep the full
+    bytecode rather than guessing.
+    """
+    raw = bytecode_hex[2:] if bytecode_hex.startswith("0x") else bytecode_hex
+    b = bytes.fromhex(raw)
+    if len(b) < 3:
+        return bytecode_hex
+    meta_len = int.from_bytes(b[-2:], "big")
+    if 0 < meta_len < len(b) - 2:
+        return "0x" + b[: len(b) - 2 - meta_len].hex()
+    return bytecode_hex
+
+
 def disassembly_timestamp_count(cast, bytecode_hex):
+    bytecode_hex = strip_metadata(bytecode_hex)
     out = run([cast, "disassemble", bytecode_hex])
     offsets = [line.split(":")[0] for line in out.splitlines() if "TIMESTAMP" in line]
     return len(offsets), offsets

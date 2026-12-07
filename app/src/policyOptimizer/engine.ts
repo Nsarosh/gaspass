@@ -36,7 +36,7 @@
  * - maxGasPerTx is never changed by this engine: no gas price is measured
  *   anywhere in the dashboard, so no spend-derived gas bound would be
  *   honest. The gas floors (VALIDATION_GAS_FLOOR 300k / POST_OP_GAS_FLOOR
- *   500k, Finding 2) are enforced on-chain at validation; the optimizer
+ *   600k, Finding 2) are enforced on-chain at validation; the optimizer
  *   does not second-guess them.
  * - All arithmetic is exact BigInt. No floats touch money. PHRS labels
  *   round half-up to 4 decimals, the same rule as src/format.ts.
@@ -368,7 +368,7 @@ export function analyzePolicy(input: OptimizerInput): OptimizerAnalysis {
     basis: 'measured',
     why:
       'No gas price is measured anywhere in the dashboard, so no spend-derived gas bound ' +
-      'would be honest. The on-chain floors (validation 300,000 / postOp 500,000 gas, ' +
+      'would be honest. The on-chain floors (validation 300,000 / postOp 600,000 gas, ' +
       'Finding 2) already reject under-declared UserOps at validation; the optimizer does ' +
       'not second-guess them.',
   });

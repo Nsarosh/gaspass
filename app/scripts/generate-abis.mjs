@@ -32,9 +32,11 @@
  * - `entryPointV07Abi` — the local minimal EntryPoint v0.7.0 interface
  *   (IEntryPointV07.sol — funding / stake views and writes:
  *   balanceOf, depositTo, withdrawTo, addStake, unlockStake,
- *   withdrawStake). It does NOT include validatePaymasterUserOp /
- *   postOp or getDepositInfo — those are not declared in
- *   IEntryPointV07.sol.
+ *   withdrawStake, getDepositInfo, handleOps). It does NOT include
+ *   validatePaymasterUserOp / postOp — those are paymaster functions,
+ *   not EntryPoint functions. Since Phase 8.4 the interface ALSO
+ *   declares the canonical `FailedOp` / `FailedOpWithRevert` errors
+ *   (inside the interface, so solc emits them into the ABI).
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';

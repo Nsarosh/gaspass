@@ -221,6 +221,11 @@ export const gasPassRegistryAbi = [
             "name": "status",
             "type": "uint8",
             "internalType": "enum PolicyStatus"
+          },
+          {
+            "name": "requiresReservation",
+            "type": "bool",
+            "internalType": "bool"
           }
         ]
       }
@@ -484,6 +489,11 @@ export const gasPassRegistryAbi = [
             "name": "status",
             "type": "uint8",
             "internalType": "enum PolicyStatus"
+          },
+          {
+            "name": "requiresReservation",
+            "type": "bool",
+            "internalType": "bool"
           }
         ]
       }
@@ -1145,6 +1155,11 @@ export const gasPassRegistryAbi = [
             "name": "status",
             "type": "uint8",
             "internalType": "enum PolicyStatus"
+          },
+          {
+            "name": "requiresReservation",
+            "type": "bool",
+            "internalType": "bool"
           }
         ]
       }
@@ -1972,6 +1987,22 @@ export const gasPassPaymasterErrorsAbi = [
         "name": "user",
         "type": "address",
         "internalType": "address"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "ReservationRequired",
+    "inputs": [
+      {
+        "name": "policyId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "userOpHash",
+        "type": "bytes32",
+        "internalType": "bytes32"
       }
     ]
   },

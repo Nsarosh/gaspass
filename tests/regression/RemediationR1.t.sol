@@ -82,15 +82,15 @@ contract RemediationR1Test is GasPassHarness {
     uint256 internal constant COST = 0.00032 ether;
     /// @dev Finding 1 (Phase 7): postOp settles the SETTLED cost =
     ///      actualGasCost + postOpGasReserveCost, where the reserve is
-    ///      the pinned pmPostOpGasLimit (500k gas, the harness default
+    ///      the pinned pmPostOpGasLimit (600k gas, the harness default
     ///      == POST_OP_GAS_FLOOR) priced at the 1 gwei fee this file
     ///      passes to postOp. Every settled op therefore moves the
-    ///      ledgers by SETTLED (0.00082 ether), not by COST alone.
+    ///      ledgers by SETTLED (0.00092 ether), not by COST alone.
     ///      The R-1 revert assertions below are UNCHANGED: the
     ///      cancelled-stream revert still carries the actualGasCost
     ///      (COST), and the revert-path ledgers still move by 0.
-    uint256 internal constant RESERVE_COST = 500_000 gwei; // 0.0005 ether
-    uint256 internal constant SETTLED = COST + RESERVE_COST; // 0.00082 ether
+    uint256 internal constant RESERVE_COST = 600_000 gwei; // 0.0006 ether
+    uint256 internal constant SETTLED = COST + RESERVE_COST; // 0.00092 ether
     /// @dev Stream accrual rate used by _makeStream: 0.001 ether/s, so
     ///      100 s of accrual == 0.1 ether, 700 s == 0.7 ether.
     uint256 internal constant RATE = 0.001 ether;
@@ -142,6 +142,7 @@ contract RemediationR1Test is GasPassHarness {
         bytes32 streamId = _makeStream();
         stream.setSpender(address(paymaster), true);
         vm.warp(block.timestamp + 100); // accrue 0.1 ether
+        stream.checkpointStream(streamId); // Phase 8.4: materialise accrual
         assertEq(stream.accruedQuota(streamId), 0.1 ether, "accrued before cancel");
 
         uint256 budgetBefore = registry.getRemainingBudget(policyId);
@@ -192,6 +193,7 @@ contract RemediationR1Test is GasPassHarness {
         bytes32 streamId = _makeStream();
         stream.setSpender(address(paymaster), true);
         vm.warp(block.timestamp + 100); // accrue 0.1 ether
+        stream.checkpointStream(streamId); // Phase 8.4: materialise accrual
 
         // Control op: the stream is live and debits exactly.
         sponsoredUserOp(user, policyId, 0, COST);
@@ -240,6 +242,7 @@ contract RemediationR1Test is GasPassHarness {
         bytes32 streamId = _makeStream();
         stream.setSpender(address(paymaster), true);
         vm.warp(block.timestamp + 100); // accrue 0.1 ether
+        stream.checkpointStream(streamId); // Phase 8.4: materialise accrual
 
         sponsoredUserOp(user, policyId, 0, COST);
         assertEq(stream.getStream(streamId).spent, SETTLED, "control op debited stream (settled cost)");
@@ -252,6 +255,7 @@ contract RemediationR1Test is GasPassHarness {
         // 600 s in the bundler queue: still valid, accrual grew.
         vm.warp(block.timestamp + 600);
         assertTrue(validUntilOf(validationData) > block.timestamp, "(c) op still inside validity window");
+        stream.checkpointStream(streamId); // Phase 8.4: materialise accrual
         assertEq(stream.accruedQuota(streamId), 0.7 ether - SETTLED, "(c) accrual grew while queued");
 
         vm.expectEmit(true, false, false, true, address(stream));
@@ -281,6 +285,7 @@ contract RemediationR1Test is GasPassHarness {
         bytes32 streamId = _makeStream();
         stream.setSpender(address(paymaster), true);
         vm.warp(block.timestamp + 100); // accrue 0.1 ether
+        stream.checkpointStream(streamId); // Phase 8.4: materialise accrual
 
         sponsoredUserOp(user, policyId, 0, COST);
         assertEq(stream.getStream(streamId).spent, SETTLED, "control op debited stream (settled cost)");
@@ -346,6 +351,7 @@ contract RemediationR1Test is GasPassHarness {
         bytes32 streamId = _makeStream();
         stream.setSpender(address(paymaster), true);
         vm.warp(block.timestamp + 100); // accrue 0.1 ether
+        stream.checkpointStream(streamId); // Phase 8.4: materialise accrual
 
         sponsoredUserOp(user, policyId, 0, COST);
         assertEq(stream.getStream(streamId).spent, SETTLED, "control op debited stream (settled cost)");
@@ -375,12 +381,14 @@ contract RemediationR1Test is GasPassHarness {
         paymaster.setStream(policyId, user, streamId2);
         stream.setSpender(address(paymaster), true);
         vm.warp(block.timestamp + 100); // accrue 0.1 ether on stream 2
+        stream.checkpointStream(streamId2); // Phase 8.4: materialise accrual
         bytes32 hash2 = keccak256("r1-e-2");
         (bytes memory ctx2,) =
             validateAsEntryPointWithHash(buildUserOp(user, policyId), 0, hash2);
         stream.pauseStream(streamId2);
         vm.warp(block.timestamp + 50); // 50 s paused: accrues nothing
         stream.unpauseStream(streamId2);
+        stream.checkpointStream(streamId2); // Phase 8.4: materialise accrual
         assertEq(stream.accruedQuota(streamId2), 0.1 ether, "(e) paused interval accrued nothing");
 
         vm.expectEmit(true, true, true, true, address(paymaster));
@@ -424,6 +432,7 @@ contract RemediationR1Test is GasPassHarness {
         bytes32 streamId = _makeStream();
         stream.setSpender(address(paymaster), true);
         vm.warp(block.timestamp + 100); // accrue 0.1 ether
+        stream.checkpointStream(streamId); // Phase 8.4: materialise accrual
 
         sponsoredUserOp(user, policyId, 0, COST);
         assertEq(stream.getStream(streamId).spent, SETTLED, "control op debited stream (settled cost)");
@@ -505,6 +514,7 @@ contract RemediationR1Test is GasPassHarness {
         bytes32 streamId = _makeStream();
         stream.setSpender(address(paymaster), true);
         vm.warp(block.timestamp + 100); // accrue 0.1 ether
+        stream.checkpointStream(streamId); // Phase 8.4: materialise accrual
 
         sponsoredUserOp(user, policyId, 0, COST);
         assertEq(stream.getStream(streamId).spent, SETTLED, "control op debited stream (settled cost)");

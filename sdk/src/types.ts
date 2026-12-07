@@ -73,6 +73,12 @@ export interface Policy {
   /** block.timestamp after which the policy is dead (0 = no expiry). */
   expiry: bigint;
   status: PolicyStatus;
+  /**
+   * Phase 8.4: when true, the paymaster rejects every UserOp under
+   * this policy without a valid pre-reservation for its exact
+   * userOpHash. Default false (opt-in reservation behaviour).
+   */
+  requiresReservation: boolean;
 }
 
 /**

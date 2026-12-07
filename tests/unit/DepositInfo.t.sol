@@ -122,7 +122,7 @@ contract DepositInfoTest is GasPassHarness {
 
     // ================= insufficient deposit =================
 
-    /// @notice A deposit below one op's worst-case cost (0.00102 ether
+    /// @notice A deposit below one op's worst-case cost (0.00112 ether
     ///         for the default harness op) is visible through the view:
     ///         the SDK/ops can see the shortfall BEFORE submitting,
     ///         instead of discovering it at inclusion time.
@@ -132,7 +132,7 @@ contract DepositInfoTest is GasPassHarness {
         thin.depositToEntryPoint(0.0001 ether); // far below one op's worst case
         DepositInfo memory info = thin.getDepositInfo();
         assertEq(info.deposit, 0.0001 ether, "thin deposit");
-        assertLt(info.deposit, 0.00102 ether, "deposit below one op's worst-case cost");
+        assertLt(info.deposit, 0.00112 ether, "deposit below one op's worst-case cost");
     }
 
     /// @notice A paymaster with NO deposit at all reports deposit == 0

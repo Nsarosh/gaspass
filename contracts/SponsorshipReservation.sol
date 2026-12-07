@@ -28,6 +28,22 @@ interface ISponsorshipReservation {
         returns (uint256 reserved);
     function settle(bytes32 userOpHash, uint256 settledAmount) external;
     function hasReservation(bytes32 userOpHash) external view returns (bool exists);
+    /// @notice Phase 8.4: true only when a reservation exists for
+    ///         `userOpHash` that is Pending/Reserved, bound to exactly
+    ///         (`policyId`, `user`), committed for at least `minAmount`,
+    ///         and unexpired by the STORED hour epoch
+    ///         (`registry.currentHour() <= expiresEpoch`) — no
+    ///         `block.timestamp` executes here, so this read is safe on
+    ///         the paymaster validation path. A wall-clock-expired
+    ///         reservation whose stored epoch has not yet advanced can
+    ///         still read true (bounded fail-open, <= 1 x
+    ///         `maxSpendPerTx`, same R6 residue as
+    ///         `reservedForExcluding`); once the epoch advances it
+    ///         reads false until swept.
+    function hasValidReservation(bytes32 policyId, address user, bytes32 userOpHash, uint256 minAmount)
+        external
+        view
+        returns (bool valid);
 }
 
 /// @title SponsorshipReservation — Atomic Sponsorship Reservation ledger
@@ -603,6 +619,29 @@ contract SponsorshipReservation is Ownable {
     ///         `settle()` for an unknown hash would revert.
     function hasReservation(bytes32 userOpHash) external view returns (bool exists) {
         return _reservations[userOpHash].status != ReservationStatus.None;
+    }
+
+    /// @notice Phase 8.4 — mandatory-reservation validity check, for
+    ///         the paymaster validation path (see
+    ///         `ISponsorshipReservation.hasValidReservation`).
+    ///         TIMESTAMP-free: expiry is judged by the registry's
+    ///         STORED hour epoch against `expiresEpoch`, never by
+    ///         `block.timestamp`. Every failure mode reads false
+    ///         (missing hash, terminal status, wrong policy/user,
+    ///         amount below `minAmount`, epoch-advanced expiry) — the
+    ///         paymaster turns a false into `ReservationRequired`
+    ///         (fail-closed); the caller distinguishes the modes
+    ///         off-chain via `getReservation` / `reservedFor`.
+    function hasValidReservation(bytes32 policyId, address user, bytes32 userOpHash, uint256 minAmount)
+        external
+        view
+        returns (bool valid)
+    {
+        Reservation memory r = _reservations[userOpHash];
+        if (r.status != ReservationStatus.Pending && r.status != ReservationStatus.Reserved) return false;
+        if (r.policyId != policyId || r.user != user) return false;
+        if (r.reservedAmount < minAmount) return false;
+        return registry.currentHour() <= r.expiresEpoch;
     }
 
     // ------------------------------------------------------------------------

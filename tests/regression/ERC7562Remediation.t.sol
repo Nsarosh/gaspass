@@ -17,10 +17,10 @@ import {PackedUserOperation, PostOpMode} from "../../contracts/IEntryPointV07.so
 ///         (`ERC7562_REMEDIATION_DESIGN.md`, R1–R10) at the paymaster
 ///         level. Each test names the design test it implements.
 ///         Constants: the default harness UserOp has worst-case cost
-///         WORST = 1,020,000 gas * 1 gwei = 0.00102 ether (call 100k +
+///         WORST = 1,120,000 gas * 1 gwei = 0.00112 ether (call 100k +
 ///         verification 100k + preVerification 20k + pmVerification
-///         300k + pmPostOp 500k); a postOp with actualGasCost 0.00022
-///         ether settles 0.00072 ether (0.00022 actual + 0.0005 postOp
+///         300k + pmPostOp 600k); a postOp with actualGasCost 0.00022
+///         ether settles 0.00082 ether (0.00022 actual + 0.0006 postOp
 ///         gas reserve).
 /// @dev T2 (opcode-trace scan) is a script, not a Foundry test — see
 ///         `scripts/erc7562_timestamp_scan.py`. T4 (handleOps inclusion
@@ -29,8 +29,8 @@ import {PackedUserOperation, PostOpMode} from "../../contracts/IEntryPointV07.so
 ///         T13 (live safe-mode verdict) is blocked on a Debug-API
 ///         endpoint and is NOT runnable locally.
 contract ERC7562RemediationTest is GasPassHarness {
-    uint256 internal constant WORST = 0.00102 ether;
-    uint256 internal constant SETTLED_PER_OP = 0.00072 ether; // 0.00022 actual + 0.0005 reserve
+    uint256 internal constant WORST = 0.00112 ether;
+    uint256 internal constant SETTLED_PER_OP = 0.00082 ether; // 0.00022 actual + 0.0006 reserve
     uint256 internal constant ACTUAL_GAS_COST = 0.00022 ether;
 
     function setUp() public {
@@ -408,19 +408,26 @@ contract ERC7562RemediationTest is GasPassHarness {
     // ================= T8: stream-accrual residue =================
 
     /// @notice T8 — stream accrual drift is EXACTLY rate x elapsed
-    ///         time (no pause): the irreducible TIMESTAMP residue is
-    ///         bounded by rate x window, and the accrued amount never
-    ///         exceeds the stream cap.
+    ///         time (no pause): the checkpoint materialises the same
+    ///         value live accrual used to report, and the accrued amount
+    ///         never exceeds the stream cap. Phase 8.4: the drift bound
+    ///         is now about CHECKPOINTED accrual (validation reads the
+    ///         stored value); uncheckpointed drift is invisible to
+    ///         validation by design — see StreamCheckpoint.t.sol for the
+    ///         stale-checkpoint bound (over-admission exactly 0).
     function test_t8_streamAccrualDriftBoundedByRateTimesWindow() public {
         bytes32 id = createActivePolicy(user);
         uint256 rate = 0.001 ether; // per second
         uint256 start = block.timestamp - 100;
         bytes32 streamId = stream.createStream(id, user, rate, 10 ether, start, block.timestamp + 1 days);
-        // Accrued so far: 100s x 0.001 = 0.1 ether.
+        // Accrued so far: 100s x 0.001 = 0.1 ether — invisible until checkpointed.
+        assertEq(stream.accruedQuota(streamId), 0, "uncheckpointed: 0");
+        stream.checkpointStream(streamId);
         assertEq(stream.accruedQuota(streamId), 0.1 ether, "accrued at start");
 
         vm.warp(block.timestamp + 50);
         // Drift over the 50s window: exactly rate x 50 = 0.05 ether.
+        stream.checkpointStream(streamId);
         assertEq(stream.accruedQuota(streamId), 0.15 ether, "drift == rate x window");
         assertLe(stream.accruedQuota(streamId), 10 ether, "never above cap");
     }
@@ -429,6 +436,7 @@ contract ERC7562RemediationTest is GasPassHarness {
     ///         both settle; the stream is never over-drawn (its spent
     ///         equals its accrued amount), and the BASE ledger absorbs
     ///         the remainder — bounded by 1 x maxSpendPerTx.
+    ///         Phase 8.4: the snapshot is now the CHECKPOINT, not live time.
     function test_t8_concurrentDrainBaseAbsorbsRemainderBounded() public {
         SponsorshipPolicy memory p = defaultPolicy();
         p.maxSpendPerTx = WORST;
@@ -440,6 +448,7 @@ contract ERC7562RemediationTest is GasPassHarness {
         uint256 start = block.timestamp - 100; // 100s x 0.00001 = 0.001 ether
         bytes32 streamId = stream.createStream(id, user, rate, 10 ether, start, block.timestamp + 1 days);
         paymaster.setStream(id, user, streamId);
+        stream.checkpointStream(streamId);
         assertEq(stream.accruedQuota(streamId), 0.001 ether, "accrued before ops");
 
         // Both ops validate against the same snapshot (no settlement
@@ -472,6 +481,7 @@ contract ERC7562RemediationTest is GasPassHarness {
             id, user, 0.001 ether, 10 ether, block.timestamp - 1000, block.timestamp + 1 days
         );
         paymaster.setStream(id, user, streamId);
+        stream.checkpointStream(streamId); // op validates against real stream quota
 
         bytes32 hash1 = keccak256("t8-cancel");
         (bytes memory ctx,) = validateAsEntryPointWithHash(buildUserOp(user, id), 0, hash1);
@@ -492,7 +502,7 @@ contract ERC7562RemediationTest is GasPassHarness {
 
     /// @notice T9 — measured validation gas stays below the 300k
     ///         pmVerificationGas floor, and postOp gas stays below
-    ///         the 500k pmPostOpGas floor. Measured with a low-level
+    ///         the 600k pmPostOpGas floor. Measured with a low-level
     ///         call (pranked as the EntryPoint) so the number is the
     ///         gas the EntryPoint itself would pay.
     function test_t9_validationAndPostOpGasBelowFloors() public {
@@ -519,7 +529,7 @@ contract ERC7562RemediationTest is GasPassHarness {
         );
         uint256 postOpGas = g0 - gasleft();
         assertTrue(ok, "postOp call succeeds");
-        assertLt(postOpGas, 500_000, "postOp gas below the 500k postOp floor");
+        assertLt(postOpGas, 500_000, "postOp gas below 500k (tighter than the 600k floor)");
         emit log_named_uint("postOp gas (T9)", postOpGas);
     }
 

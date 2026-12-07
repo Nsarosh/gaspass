@@ -18,12 +18,12 @@ both are far below reality:
   100,000 reverts with AA33 (empty inner revert).
 - Real `postOp` needs **>200,000 gas** — declaring 200,000 includes
   the op but with `success=false` and **no settlement**.
-- Working local values are **300,000 / 500,000**.
+- Working local values are **300,000 / 600,000**.
 
 The 50k/50k declarations therefore made every local test pass with a
 gas profile no real UserOp could ever use, and hid Finding 1 (the
 postOp gas never recorded in the ledgers). The harness now declares
-300k/500k (`HARNESS_PM_VERIFICATION_GAS` /
+300k/600k (`HARNESS_PM_VERIFICATION_GAS` /
 `HARNESS_PM_POST_OP_GAS` in `tests/helpers/GasPassHarness.sol`), which
 are exactly the paymaster's `VALIDATION_GAS_FLOOR` /
 `POST_OP_GAS_FLOOR` — an op declaring less is rejected at validation.
@@ -53,10 +53,10 @@ Two independent methods, both local, both on the CURRENT (post-fix) code:
 | `validatePaymasterUserOp` | base-only (no stream, no entitlement) | **155,790** | 300,000 (1.93× headroom) |
 | `validatePaymasterUserOp` | linked stream, 1 h accrued | **188,251** | 300,000 (1.59×) |
 | `validatePaymasterUserOp` | worst path: entitlement NFT (`balanceOf` + `tokenExpiry`) + linked stream + 2-call batch allowlist | **213,796** | 300,000 (1.40×) |
-| `postOp` | base-only, `opSucceeded` | **361,505** | 500,000 (1.38×) |
-| `postOp` | with-stream split, `opSucceeded` | **347,833** | 500,000 (1.44×) |
-| `postOp` | base-only, `opReverted` | **361,520** | 500,000 (1.38×) |
-| `postOp` | worst path: entitlement policy + stream split (stream absorbs part, base the rest) + defender reporting | **427,431** | 500,000 (1.17×) |
+| `postOp` | base-only, `opSucceeded` | **361,505** | 600,000 (1.66×) |
+| `postOp` | with-stream split, `opSucceeded` | **347,833** | 600,000 (1.72×) |
+| `postOp` | base-only, `opReverted` | **361,520** | 600,000 (1.66×) |
+| `postOp` | worst path: entitlement policy + stream split (stream absorbs part, base the rest) + defender reporting | **427,431** | 600,000 (1.40×) |
 
 Headroom notes:
 
@@ -64,12 +64,13 @@ Headroom notes:
   validation path (213,796). A batch with more than 2 calls adds
   ~5–10k gas per call on the allowlist loop, so the floor tolerates
   roughly 8–10 extra batch calls before it binds.
-- The **postOp floor (500,000)** sits 17% above the worst measured
+- The **postOp floor (600,000)** sits 40% above the worst measured
   postOp path (427,431). This is the thinner margin, and it is
-  deliberate: 500,000 is the working local value from Phase 6, and the
+  deliberate: 600,000 is the working local value since Phase 8.4
+  (raised from 500,000; see §12.1), and the
   gas-profile tests (`tests/gas/GasProfiles.t.sol`) assert measured <
   floor on every path, so any future code change that pushes postOp
-  past 500k fails loudly here instead of silently passing with an
+  past 600k fails loudly here instead of silently passing with an
   unrealistic declaration. If postOp grows, the floor — and the
   reserve priced into every validation — must be re-measured and
   raised together.
@@ -112,11 +113,11 @@ per validation — negligible against the floors.
 
 At a 1 gwei fee, the default op's worst-case cost is now
 (100k call + 100k verification + 20k preVerification + 300k
-pmVerification + 500k pmPostOp) × 1 gwei = **1,020,000 gwei
-(0.00102 ether)**, of which the 500k postOp reserve is 0.0005 ether.
+pmVerification + 600k pmPostOp) × 1 gwei = **1,120,000 gwei
+(0.00112 ether)**, of which the 600k postOp reserve is 0.0006 ether.
 The settled cost recorded per default op is the actual pre-postOp
 cost + the reserve: e.g. actual 0.00032 ether → settled
-0.00082 ether. See `SECURITY_REMEDIATION.md` (Finding 1) for the
+0.00092 ether. See `SECURITY_REMEDIATION.md` (Finding 1) for the
 accounting design and the invariant
 (`invariant_settledSpendWithinWorstCasePerOp`): settled spend never
 exceeds the worst case validation admitted.
@@ -168,7 +169,7 @@ Notes:
   bound the worst path, and the trust read must be counted in it).
 - **Writes are admin/recorder transactions, never on the paymaster
   validation or `postOp` hot path**, so the Finding 1 floors
-  (300k/500k) and the postOp reserve are unaffected by this feature.
+  (300k/600k) and the postOp reserve are unaffected by this feature.
   Maxima are first-write-to-a-new-target costs (cold SSTORE for the
   target-tracking array); steady-state writes are near the minima
   (~25k gas).
@@ -205,9 +206,9 @@ see `tests/gas/ReservationGas.t.sol`.
 | `validatePaymasterUserOp` | WITH reservation, base-only | **186,038** | 300,000 (1.61× headroom) |
 | `validatePaymasterUserOp` | WITHOUT reservation, base-only | **158,270** | 300,000 |
 | `validatePaymasterUserOp` | WITH reservation, with-stream split | **218,488** | 300,000 (1.37×) |
-| `postOp` | WITH reservation, base-only | **436,706** | 500,000 (1.15×) |
-| `postOp` | WITHOUT reservation, base-only | **361,514** | 500,000 |
-| `postOp` | WITH reservation, with-stream split | **427,683** | 500,000 (1.17×) |
+| `postOp` | WITH reservation, base-only | **436,706** | 600,000 (1.37×) |
+| `postOp` | WITHOUT reservation, base-only | **361,514** | 600,000 (1.66×) |
+| `postOp` | WITH reservation, with-stream split | **427,683** | 600,000 (1.40×) |
 
 Overheads (cold path): validation **+27,768** gas (base-only);
 postOp **+75,192** gas (base-only). The postOp overhead is the
@@ -252,18 +253,134 @@ deltas, base policy + 116-byte `paymasterData`, no stream/reservation):
 | Function | Gas (T9) | Floor | Headroom |
 |---|---|---|---|
 | `validatePaymasterUserOp` | **207,742** | 300,000 | 1.44× |
-| `postOp` | **381,550** | 500,000 | 1.31× |
+| `postOp` | **381,550** | 600,000 | 1.57× |
 
 Both floors still hold after the redesign — the redesign removes reads
 (expiry TIMESTAMP comparisons) and adds reads (token expiry, stream
 end-time, stored epoch), net effect small. The T9 test asserts
-`validationGas < 300_000` and `postOpGas < 500_000` and fails loudly if
+`validationGas < 300_000` and `postOpGas < 500_000` (a tighter bound
+than the 600,000 floor, kept deliberately) and fails loudly if
 a floor is ever breached; the SDK floors
 (`PAYMASTER_VERIFICATION_GAS_FLOOR = 300_000n` /
-`PAYMASTER_POST_OP_GAS_FLOOR = 500_000n`, `sdk/src/config.ts`) mirror
+`PAYMASTER_POST_OP_GAS_FLOOR = 600_000n`, `sdk/src/config.ts`) mirror
 them. Reproduce: `forge test --match-test
 test_t9_validationAndPostOpGasBelowFloors -vv` (logs both values).
 Note: T9 measures the base path only; the §10 worst paths (with
 reservation + stream split) were NOT re-measured in Phase 8.3 — the
 pre-redesign worst paths (218,488 / 436,706) remain the standing
 worst-path figures until re-measured.
+
+## 12. Phase 8.4 re-measurement — all paths, post-redesign (2026-12-07)
+
+Re-measured by `tests/gas/GasProfilesPhase84.t.sol`
+(`GasProfilesPhase84Test`, 10 tests), same Method A as §2
+(`gasleft()` deltas around a direct pranked EntryPoint call, fresh
+`setUp` = cold storage). The P84 `setUp` deploys the reservation
+layer (`deployReservation()`), so the "normal" figures below are the
+reservation-WIRED figures — the production default (the SDK
+pre-reserves by default and the paymaster is wired to a reservation
+contract). The §3/§10 figures were measured with the layer ABSENT
+and are shown alongside for comparison; the layer's presence adds
+~30k gas to validation (the `reservedForExcluding` external read,
+incl. the registry `currentHour()` call) and ~6k to postOp (the
+`hasReservation` gate) even when the op itself carries no
+reservation.
+
+| Path | Gas (P84) | Floor | Headroom | Pre-redesign / §3–§10 figure |
+|---|---|---|---|---|
+| validate — normal sponsorship (base-only) | **186,448** | 300,000 | 1.61× | 155,790 (no layer) |
+| validate — stream sponsorship (1 h accrued) | **225,750** | 300,000 | 1.33× | 188,251 (no layer) |
+| validate — NFT entitlement | **203,329** | 300,000 | 1.48× | 213,796 worst (no layer) |
+| validate — reservation-enabled (base-only) | **191,440** | 300,000 | 1.57× | 186,038 (§10) |
+| validate — reservation-enabled (with-stream) | **230,742** | 300,000 | 1.30× | 218,488 (§10) |
+| validate — revoked policy (gas-to-revert) | **36,035** | 300,000 | — | — (new) |
+| validate — expired entitlement (returns past `validUntil`; EntryPoint AA32 rejects at inclusion, T4) | **200,845** | 300,000 | 1.49× | — (new) |
+| postOp — success (base-only, `opSucceeded`) | **386,251** | 600,000 | 1.55× | 361,505 (no layer) |
+| postOp — revert, cancelled stream (`opSucceeded`) | **95,233** (to revert) | 600,000 | — | — (new) |
+| postOp — revert, cancelled stream (`postOpReverted` retry) | **86,248** (to revert) | 600,000 | — | — (new) |
+| validate — worst-case valid path (entitlement + stream + reservation + 2-call batch) | **252,511** | 300,000 | 1.19× | 211,920 (no reservation) |
+| postOp — worst-case valid path (entitlement + stream split + reservation settle + defender reporting) | **536,308** (live accrual) / **540,810** (checkpointed) / **505,761** (no checkpoint) | 600,000 | **PASS — 59,190 (10.9%) headroom over the 540,810 checkpointed worst case** | 456,502 (no reservation) |
+
+### 12.1 F-GAS-1 (HIGH, FIXED in Phase 8.4) — worst-case postOp exceeded the old 500k floor
+
+The combined worst-case postOp — entitlement + stream split +
+reservation settle + defender reporting — measures **536,308 gas**
+with live accrual, **540,810 gas** with checkpointed accrual (a
+checkpoint landed before the op), and **505,761 gas** with NO
+checkpoint (the stream split not exercised because `accruedQuota`
+reads 0). ALL THREE exceeded the old `POST_OP_GAS_FLOOR`
+(500,000): by 36,308 (7.3%), 40,810 (8.2%), and 5,761 (1.2%)
+respectively. The two previously measured worst paths were each
+under the floor on their own (456,502 without a reservation;
+443,766 with reservation + stream but no entitlement); their
+combination was never measured before Phase 8.4. The reservation
+settle alone costs ~75k gas. (§10: base postOp 452,795 with vs
+377,610 without, same method).
+
+**Fix (Phase 8.4, coordinator decision):** the floor was RAISED
+from 500,000 to **600,000** in one coordinated change —
+`POST_OP_GAS_FLOOR` (paymaster), `PAYMASTER_POST_OP_GAS_FLOOR`
+(SDK `config.ts`), `HARNESS_PM_POST_OP_GAS`, every
+500k-referencing test assertion (reserve/worst-case/settled values
+re-derived: reserve 0.0006 ether, worst case 1,120,000 gwei,
+settled 0.00092 ether per default op), and this document. Raising
+a minimum floor is a strengthening change, not a weakening: ops
+must declare MORE gas, which cannot cause underfunding. The floors
+were NEVER lowered to force a pass. 600,000 gives 59,190 gas
+(10.9%) headroom over the measured 540,810 checkpointed worst
+path (the standing worst case — the P84 worst-case test now
+checkpoints the stream after the warp so it measures the true
+worst case, not the degraded no-checkpoint path). 550,000 would
+have left only 1.7% headroom over 540,810 and was NOT used. The
+default worst-case cost rises from 1,020,000 to 1,120,000 gwei at
+1 gwei. `test_p84_worstCase_validPath` now passes
+(`540,810 < 600,000` checkpointed; `505,761 < 600,000`
+uncheckpointed).
+
+Consequence the fix removes: an op on this path declaring
+`pmPostOpGasLimit = 500,000` (the old floor, and the SDK's old
+fallback) ran OUT OF GAS inside `postOp` at inclusion. The
+EntryPoint retried once (`postOpReverted`); the retry ran out of
+gas the same way. The spend was then charged to the paymaster
+deposit but recorded in NEITHER quota ledger (the Finding 1
+residual: a reverting postOp cannot write state), the reservation
+was never settled (it stayed Reserved until expiry + sweep,
+locking that quota for up to 1 h), and the only on-chain trace was
+the EntryPoint's `PostOpReverted` event. Validation did NOT catch
+it: the same op validates at 246,683 gas (< 300k) and its
+worst-case cost (1,020,000 gwei at 1 gwei under the old floor)
+fit quota/budget, so the failure appeared only at inclusion —
+after the bundler admitted the op. Mitigation that already
+existed (why this was HIGH, not CRITICAL): the floor is a
+MINIMUM, not a maximum — an above-floor bundler estimate passes
+validation verbatim (SDK clamps UP only), so an op whose bundler
+correctly measures ~536k+ postOp gas declares ~536k+, reserves
+that amount at validation, and settles.
+
+### 12.2 T9 methodology note — T9 overstates validation by ~23k
+
+Design test T9 (`tests/regression/ERC7562Remediation.t.sol`,
+`test_t9_validationAndPostOpGasBelowFloors`) measures validation
+via a low-level `address(paymaster).call(abi.encodeCall(...))`:
+the `abi.encodeCall` that builds the call data executes INSIDE
+the measured `gasleft()` window and charges ~23k gas (encoding
+the `PackedUserOperation`). T9 reports 207,742 for the base path;
+the same path on Method A with the same reservation-wired setup
+measures 184,984. T9 remains a valid floor-guard (207,742 <
+300,000), but its figure is not comparable to the §3/§10/§12
+Method A figures. Any future gas test must use direct calls
+(Method A), not `abi.encodeCall` inside the window.
+
+### 12.3 Reproduce (Phase 8.4)
+
+```sh
+export PATH="$HOME/.foundry/bin:$PATH"
+forge test --match-contract GasProfilesPhase84Test -vv   # all 10 P84 paths, per-path logs
+forge test --match-path "tests/gas/*" -vv                # P84 + GasProfiles + ReservationGas
+forge test --match-test test_t9_validationAndPostOpGasBelowFloors -vv  # T9 floor guard
+```
+
+Per-transaction gas limit: still UNMEASURED (see §11 note in
+Phase 8.3 / `docs/BUNDLER.md` — the chain-spec
+`transaction_gas_limit` remains unset until measured on Atlantic;
+no local measurement can establish it).
