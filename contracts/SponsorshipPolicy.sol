@@ -57,6 +57,15 @@ struct SponsorshipPolicy {
     address sponsor; // who funds and administers the policy
     address paymaster; // the ONE paymaster contract bound to this policy
     uint256 entitlementTokenId; // GasPassNFT token ID required (0 = none)
+    // Per-policy entitlement-token contract (Phase 8.5.8, N5). When
+    // nonzero it is the ONLY token contract this policy's entitlement
+    // check reads; the registry-global `entitlementToken` is then a
+    // fallback for legacy policies whose field is still address(0).
+    // A nonzero value here makes the policy immune to the global
+    // `setEntitlementToken` swap (CH-34/N5). Changing it is loosening
+    // (see isLoosening) and requires PAUSED first when funded.
+    // address(0) = no per-policy pointer (use the registry-global token).
+    address entitlementToken;
     // --- Gas bounds (Pharos charge-by-limit semantics, ARCHITECTURE.md §2.3) ---
     uint256 maxGasPerTx; // HARD bound: callGasLimit + verificationGasLimit
         // + preVerificationGas must be <= this. MUST be > 0.
@@ -195,6 +204,10 @@ library SponsorshipPolicyLib {
         if (newPolicy.paymaster != oldPolicy.paymaster) return true;
         if (newPolicy.sponsor != oldPolicy.sponsor) return true;
         if (newPolicy.entitlementTokenId != oldPolicy.entitlementTokenId) return true;
+        // Per-policy entitlement-token pointer (Phase 8.5.8, N5): any
+        // change re-points the policy's entitlement gate, so it is
+        // loosening exactly like an entitlementTokenId change.
+        if (newPolicy.entitlementToken != oldPolicy.entitlementToken) return true;
 
         // Allowlists: only pure removals are tightening. Any addition —
         // or any replacement that is not a strict subset — is loosening.

@@ -134,6 +134,7 @@ contract EntryPointInclusionTest is Test {
             sponsor: sponsor,
             paymaster: address(paymaster),
             entitlementTokenId: 0,
+            entitlementToken: address(0),
             maxGasPerTx: 500_000,
             maxCallGasLimit: 500_000,
             maxVerificationGasLimit: 500_000,
@@ -321,12 +322,24 @@ contract EntryPointInclusionTest is Test {
     /// @notice Run the EntryPoint's inclusion-time validation for `op`
     ///         and require success (the simulation step). Returns the
     ///         `postOp` context.
+    /// @dev Phase 8.5.8 (O-E1): `maxCost` is passed as 0, NOT
+    ///      `T4_WORST`. The prank call below does NOT debit the
+    ///      prefund (only the real EntryPoint's
+    ///      `_validatePaymasterPrepayment` does that), so the true
+    ///      `prefund_current` for this simulation is 0 — passing
+    ///      `T4_WORST` would make the two-sided funding check
+    ///      observe a phantom −0.00117 ether gap and halt with
+    ///      `UnaccountedSurplus`. The worst-case cost is unaffected
+    ///      (`max(maxCost, fullCost) == fullCost == T4_WORST` for
+    ///      the default op), so every other check behaves identically.
+    ///      Real `handleOps` passes the true prefund; this helper is
+    ///      simulation-only.
     function _validateOk(PackedUserOperation memory op, bytes32 userOpHash)
         internal
         returns (bytes memory context)
     {
         vm.prank(ENTRYPOINT);
-        (context,) = paymaster.validatePaymasterUserOp(op, userOpHash, T4_WORST);
+        (context,) = paymaster.validatePaymasterUserOp(op, userOpHash, 0);
     }
 
     /// @notice `handleOps` must reject the op: the canonical EntryPoint

@@ -100,6 +100,7 @@ contract PolicyAllowlistTest is Test {
             sponsor: sponsor,
             paymaster: address(paymaster),
             entitlementTokenId: 0,
+            entitlementToken: address(0),
             maxGasPerTx: 500_000,
             maxCallGasLimit: 500_000,
             maxVerificationGasLimit: 500_000,
@@ -201,8 +202,17 @@ contract PolicyAllowlistTest is Test {
 
     /// @notice Direct validation call (simulation step) as the EntryPoint.
     function _validate(PackedUserOperation memory op, bytes32 userOpHash) internal {
+        // Phase 8.5.8 (U-7, §7.1; S856-PREFUND): the two-sided check
+        // subtracts the prefund (`maxCost`) because the real EntryPoint
+        // debits it BEFORE validation. This helper calls validation
+        // DIRECTLY (no `handleOps`), so no prefund was ever debited —
+        // passing WORST would false-halt with `UnaccountedSurplus`.
+        // Passing 0 is the faithful equivalent: the check then reads
+        // the pre-debit gap, exactly as the real flow does after the
+        // debit and the subtraction cancel. (`_handleOps` below uses
+        // the real EntryPoint, which debits for real.)
         vm.prank(ENTRYPOINT);
-        paymaster.validatePaymasterUserOp(op, userOpHash, WORST);
+        paymaster.validatePaymasterUserOp(op, userOpHash, 0);
     }
 
     // ================= (1) non-admin cannot create =================

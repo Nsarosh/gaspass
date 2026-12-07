@@ -40,6 +40,7 @@ contract ReservationGriefingTest is GasPassHarness {
         deploySystem();
         deployReservation();
         vm.warp(1_700_000_000);
+        vm.deal(address(this), 100 ether); // refunds the simulated prefund (see below)
         // Tight cap: exactly one worst-case op of free quota, so a
         // single full reservation exhausts the user completely.
         SponsorshipPolicy memory tight = defaultPolicy();
@@ -63,10 +64,17 @@ contract ReservationGriefingTest is GasPassHarness {
 
         // The victim's own op (a DIFFERENT hash, so the lock counts
         // against it) is rejected at the quota check while locked.
+        // Prefund discipline (U-7 §7.1): simulate the EntryPoint's
+        // prefund debit before validating a maxCost op, and refund it
+        // after — the charge is NOT rolled back by `expectRevert`
+        // (only the reverted call's state is), so the refund is
+        // explicit here.
+        entryPoint.charge(address(paymaster), WORST);
         vm.expectRevert(
             abi.encodeWithSelector(GasPassPaymaster.InsufficientQuota.selector, WORST, 0)
         );
         validateAsEntryPointWithHash(buildUserOp(user, tightId), WORST, HASH_B);
+        entryPoint.depositTo{value: WORST}(address(paymaster));
 
         // The victim frees the lock THEMSELVES — no reserver, owner,
         // or admin needed. `release()` accepts the reservation's own
@@ -77,8 +85,10 @@ contract ReservationGriefingTest is GasPassHarness {
         assertEq(reservation.reservedFor(tightId, user), 0, "aggregate freed by self-release");
 
         // The same op now validates and settles.
+        entryPoint.charge(address(paymaster), WORST);
         (bytes memory context,) =
             validateAsEntryPointWithHash(buildUserOp(user, tightId), WORST, HASH_B);
+        entryPoint.depositTo{value: WORST}(address(paymaster));
         postOpAsEntryPoint(PostOpMode.opSucceeded, context, COST);
         assertGt(registry.getUserSpent(tightId, user), 0, "spend recorded after self-release");
     }
@@ -90,8 +100,11 @@ contract ReservationGriefingTest is GasPassHarness {
 
         // user2's op under the SAME policy validates while user's
         // quota is fully locked: quota is per-(policy, user).
+        // (Prefund discipline as above: charge, validate, refund.)
+        entryPoint.charge(address(paymaster), WORST);
         (bytes memory context,) =
             validateAsEntryPointWithHash(buildUserOp(user2, tightId), WORST, HASH_B);
+        entryPoint.depositTo{value: WORST}(address(paymaster));
         postOpAsEntryPoint(PostOpMode.opSucceeded, context, COST);
         assertGt(registry.getUserSpent(tightId, user2), 0, "other user settles while victim locked");
         // And the victim's lock is still in place (no spill, no free).

@@ -27,6 +27,7 @@ contract SponsorshipPolicyTest is Test {
             sponsor: SPONSOR,
             paymaster: PAYMASTER,
             entitlementTokenId: 0,
+            entitlementToken: address(0),
             maxGasPerTx: 500_000,
             maxCallGasLimit: 300_000,
             maxVerificationGasLimit: 150_000,

@@ -37,6 +37,16 @@ contract TruncatedEntryPoint {
 ///         CLOSED: an unverifiable stake/deposit is reported as an
 ///         error, never as a zero.
 contract DepositInfoTest is GasPassHarness {
+    /// @notice The test contract must be able to receive ETH: under
+    ///         §9 change 11 `withdrawStake()` pays the custody
+    ///         recipient, which is the owner (this contract) while no
+    ///         policy is bound — the harness test contract itself has
+    ///         no receive/fallback (the `receive()` in this file's
+    ///         helpers belongs to the MockEntryPoint, not the test
+    ///         contract), so without this the stake payout reverts
+    ///         with "mock unstake failed".
+    receive() external payable {}
+
     function setUp() public {
         deploySystem(); // paymaster funded: 10 ether EntryPoint deposit
     }
@@ -97,9 +107,12 @@ contract DepositInfoTest is GasPassHarness {
         assertEq(info.withdrawTime, block.timestamp + 3600, "withdraw time = now + delay");
 
         vm.warp(block.timestamp + 3600);
-        address payable receiver = payable(makeAddr("stake-receiver"));
-        paymaster.withdrawStake(receiver);
-        assertEq(receiver.balance, 1 ether, "stake paid out");
+        // §9 change 11: no `to` parameter — the stake pays the custody
+        // recipient. No policy is bound in this test, so custody is the
+        // owner (this test contract, which has a payable fallback).
+        uint256 ownerBefore = address(this).balance;
+        paymaster.withdrawStake();
+        assertEq(address(this).balance - ownerBefore, 1 ether, "stake paid out to the owner");
         info = paymaster.getDepositInfo();
         assertEq(info.stake, 0, "stake withdrawn");
         assertFalse(info.staked, "unstaked after withdrawal");

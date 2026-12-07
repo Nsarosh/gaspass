@@ -90,8 +90,12 @@ contract GasPassHandler is GasPassHarness {
         lastUserOpHash = userOpHash;
         hasLastContext = true;
         spentAtLastContext = registry.getUserSpent(policyId, op.sender);
-        vm.prank(address(entryPoint));
-        paymaster.postOp(PostOpMode.opSucceeded, context, cost, 1 gwei);
+        // Phase 8.5.8 (U-7): settle via the harness helper so the
+        // mock EntryPoint debit is simulated (postOp records the
+        // settled cost in the funding ledger; without the debit the
+        // mock deposit would drift from the ledger and the next
+        // validation would trip the two-sided check).
+        postOpAsEntryPoint(PostOpMode.opSucceeded, context, cost);
     }
 
     /// @notice Settle an op whose UserOp itself reverted (still charged).
@@ -112,8 +116,9 @@ contract GasPassHandler is GasPassHarness {
     {
         vm.prank(address(entryPoint));
         (bytes memory context,) = paymaster.validatePaymasterUserOp(op, userOpHash, 0);
-        vm.prank(address(entryPoint));
-        paymaster.postOp(PostOpMode.opReverted, context, cost, 1 gwei);
+        // Phase 8.5.8 (U-7): settle via the harness helper (mock
+        // EntryPoint debit — see validateAndSettle).
+        postOpAsEntryPoint(PostOpMode.opReverted, context, cost);
     }
 
     /// @notice Replay the last settled op: postOp again with the same

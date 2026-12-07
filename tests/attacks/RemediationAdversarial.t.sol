@@ -76,10 +76,15 @@ contract RemediationAdversarialTest is GasPassHarness {
         paymaster.setStream(policyId, user, streamId);
     }
 
-    function _tokenGatedPolicy() internal returns (bytes32 id) {
+    // Phase 8.5.8 (U-7, 1:1): the token-gated policy under test
+    // lives on a FRESH per-policy unit (setUp already bound
+    // policyId to the harness paymaster). Returns the unit and
+    // the policy id; tests that only read the registry ignore the
+    // unit with `(, bytes32 id)`.
+    function _tokenGatedPolicy() internal returns (GasPassPaymaster pm2, bytes32 id) {
         SponsorshipPolicy memory p = defaultPolicy();
         p.entitlementTokenId = 1;
-        id = createActivePolicyFrom(p, user);
+        (pm2, id) = createActivePolicyFromOnFreshPaymaster(p, user);
     }
 
     // ============ Defect 1: free stream debit =================
@@ -288,19 +293,19 @@ contract RemediationAdversarialTest is GasPassHarness {
     ///         closed), not propagate the revert and not treat the token
     ///         as never-expiring.
     function test_adv_entitlement_revertingExpiryReturnsFalse() public {
-        bytes32 id = _tokenGatedPolicy();
+        (GasPassPaymaster pm2, bytes32 id) = _tokenGatedPolicy();
         registry.setEntitlementToken(address(new MockRevertingExpiryToken()));
         assertFalse(registry.checkEntitlement(id, user));
         vm.expectRevert(
             abi.encodeWithSelector(GasPassPaymaster.EntitlementInvalid.selector, id, user)
         );
-        validateAsEntryPoint(buildUserOp(user, id), 0);
+        validateAsEntryPointOn(pm2, buildUserOpForPaymaster(address(pm2), user, id), 0);
     }
 
     /// @notice ATTACK: token whose balanceOf itself reverts. Must return
     ///         false, never revert the caller.
     function test_adv_entitlement_revertingBalanceReturnsFalse() public {
-        bytes32 id = _tokenGatedPolicy();
+        (, bytes32 id) = _tokenGatedPolicy();
         registry.setEntitlementToken(address(new MockRevertingBalanceToken()));
         assertFalse(registry.checkEntitlement(id, user));
     }
@@ -309,7 +314,7 @@ contract RemediationAdversarialTest is GasPassHarness {
     ///         PAYMASTER itself (a live contract with no balanceOf).
     ///         Must fail closed, not revert.
     function test_adv_entitlement_paymasterAsTokenReturnsFalse() public {
-        bytes32 id = _tokenGatedPolicy();
+        (, bytes32 id) = _tokenGatedPolicy();
         registry.setEntitlementToken(address(paymaster));
         assertFalse(registry.checkEntitlement(id, user));
     }
@@ -322,7 +327,7 @@ contract RemediationAdversarialTest is GasPassHarness {
     ///         setTokenExpiry — no transfer may change it, and every
     ///         holder is cut off at the same instant.
     function test_adv_expiry_survivesTransferChain() public {
-        bytes32 id = _tokenGatedPolicy();
+        (GasPassPaymaster pm2, bytes32 id) = _tokenGatedPolicy();
         nft.mintEntitlement(user, 1, 1);
         uint256 expiry = vm.getBlockTimestamp() + 100;
         nft.setTokenExpiry(1, expiry);
@@ -345,7 +350,7 @@ contract RemediationAdversarialTest is GasPassHarness {
         (bool entitled, uint256 tokenExpiry) = registry.checkEntitlementWithExpiry(id, user);
         assertTrue(entitled);
         assertEq(tokenExpiry, expiry, "expiry visible to the clamp");
-        (, uint256 validationData) = validateAsEntryPoint(buildUserOp(user, id), 0);
+        (, uint256 validationData) = validateAsEntryPointOn(pm2, buildUserOpForPaymaster(address(pm2), user, id), 0);
         assertEq(validUntilOf(validationData), expiry, "clamped to token expiry");
         assertLt(validUntilOf(validationData), block.timestamp, "original holder cut off");
         assertEq(nft.tokenExpiry(1), expiry, "expiry still unchanged after expiry passes");
@@ -357,7 +362,7 @@ contract RemediationAdversarialTest is GasPassHarness {
     ///         DEFAULT_ADMIN_ROLE may write it — the call must revert and
     ///         the expiry must be unchanged.
     function test_adv_expiry_nonAdminCannotExtend() public {
-        bytes32 id = _tokenGatedPolicy();
+        (GasPassPaymaster pm2, bytes32 id) = _tokenGatedPolicy();
         nft.mintEntitlement(user, 1, 1);
         uint256 expiry = vm.getBlockTimestamp() + 100;
         nft.setTokenExpiry(1, expiry);
@@ -375,7 +380,7 @@ contract RemediationAdversarialTest is GasPassHarness {
         vm.warp(expiry + 1);
         // Phase 8.3 (R2): still expired — enforced by the `validUntil`
         // clamp (validation returns a PAST validUntil).
-        (, uint256 validationData) = validateAsEntryPoint(buildUserOp(user, id), 0);
+        (, uint256 validationData) = validateAsEntryPointOn(pm2, buildUserOpForPaymaster(address(pm2), user, id), 0);
         assertEq(validUntilOf(validationData), expiry);
         assertLt(validUntilOf(validationData), block.timestamp, "still expired");
     }
@@ -416,7 +421,7 @@ contract RemediationAdversarialTest is GasPassHarness {
     ///         authorized, sponsors fine; after expiry the SAME user2
     ///         must be rejected by validatePaymasterUserOp.
     function test_adv_expiry_transferredHolderCutOffAtPaymaster() public {
-        bytes32 id = _tokenGatedPolicy();
+        (GasPassPaymaster pm2, bytes32 id) = _tokenGatedPolicy();
         nft.mintEntitlement(user, 1, 1);
         uint256 expiry = vm.getBlockTimestamp() + 100;
         nft.setTokenExpiry(1, expiry);
@@ -426,11 +431,11 @@ contract RemediationAdversarialTest is GasPassHarness {
         registry.authorizeUser(id, user2, 0);
 
         vm.warp(expiry); // exactly at expiry: still valid for user2
-        (, uint256 validationData) = validateAsEntryPoint(buildUserOp(user2, id), 0);
+        (, uint256 validationData) = validateAsEntryPointOn(pm2, buildUserOpForPaymaster(address(pm2), user2, id), 0);
         assertEq(validUntilOf(validationData), expiry);
 
         vm.warp(expiry + 1); // one second past: cut off by the clamp
-        (, validationData) = validateAsEntryPoint(buildUserOp(user2, id), 0);
+        (, validationData) = validateAsEntryPointOn(pm2, buildUserOpForPaymaster(address(pm2), user2, id), 0);
         assertEq(validUntilOf(validationData), expiry);
         assertLt(validUntilOf(validationData), block.timestamp, "transferred holder cut off");
     }

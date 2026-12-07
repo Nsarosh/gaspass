@@ -55,17 +55,35 @@ contract GasProfilesTest is GasPassHarness {
         internal
         returns (uint256 gasUsed, bytes memory context)
     {
+        return _measureValidateOn(paymaster, op, userOpHash);
+    }
+
+    /// @notice Same, through a SPECIFIC paymaster unit (Phase 8.5.8,
+    ///         U-7 §7 / B-1:1).
+    function _measureValidateOn(GasPassPaymaster pm, PackedUserOperation memory op, bytes32 userOpHash)
+        internal
+        returns (uint256 gasUsed, bytes memory context)
+    {
         uint256 g0 = gasleft();
         vm.prank(address(entryPoint));
-        (context,) = paymaster.validatePaymasterUserOp(op, userOpHash, 0);
+        (context,) = pm.validatePaymasterUserOp(op, userOpHash, 0);
         gasUsed = g0 - gasleft();
     }
 
     /// @dev Measure postOp gas for a validated context.
     function _measurePostOp(bytes memory context, uint256 actualGasCost) internal returns (uint256 gasUsed) {
+        return _measurePostOpOn(paymaster, context, actualGasCost);
+    }
+
+    /// @notice Same, through a SPECIFIC paymaster unit (Phase 8.5.8,
+    ///         U-7 §7 / B-1:1).
+    function _measurePostOpOn(GasPassPaymaster pm, bytes memory context, uint256 actualGasCost)
+        internal
+        returns (uint256 gasUsed)
+    {
         uint256 g0 = gasleft();
         vm.prank(address(entryPoint));
-        paymaster.postOp(PostOpMode.opSucceeded, context, actualGasCost, 1 gwei);
+        pm.postOp(PostOpMode.opSucceeded, context, actualGasCost, 1 gwei);
         gasUsed = g0 - gasleft();
     }
 
@@ -92,13 +110,14 @@ contract GasProfilesTest is GasPassHarness {
         // + linked stream (3 controller reads) + 2-call batch allowlist.
         SponsorshipPolicy memory p = defaultPolicy();
         p.entitlementTokenId = 1;
-        bytes32 id = createActivePolicyFrom(p, user);
+        // Phase 8.5.8 (U-7, 1:1): fresh per-policy unit.
+        (GasPassPaymaster pm2, bytes32 id) = createActivePolicyFromOnFreshPaymaster(p, user);
         nft.mintEntitlement(user, 1, 1);
         bytes32 sid = stream.createStream(
             id, user, 0.001 ether, 10 ether, block.timestamp, block.timestamp + 1 days
         );
-        paymaster.setStream(id, user, sid);
-        stream.setSpender(address(paymaster), true);
+        pm2.setStream(id, user, sid);
+        stream.setSpender(address(pm2), true);
         vm.warp(block.timestamp + 3600);
         address[] memory dests = new address[](2);
         dests[0] = address(target);
@@ -106,9 +125,9 @@ contract GasProfilesTest is GasPassHarness {
         bytes[] memory funcs = new bytes[](2);
         funcs[0] = abi.encodeWithSelector(MockTarget.foo.selector);
         funcs[1] = abi.encodeWithSelector(MockTarget.bar.selector, uint256(1));
-        PackedUserOperation memory op = buildUserOp(user, id);
+        PackedUserOperation memory op = buildUserOpForPaymaster(address(pm2), user, id);
         op.callData = executeBatchCalldata(dests, funcs);
-        (uint256 gasUsed,) = _measureValidate(op, keccak256("g-v-worst"));
+        (uint256 gasUsed,) = _measureValidateOn(pm2, op, keccak256("g-v-worst"));
         emit log_named_uint("validate worst-path gas", gasUsed);
         assertGt(gasUsed, 150_000, "worst-path validation exceeds the 150k target (Finding 2)");
         assertLt(gasUsed, paymaster.VALIDATION_GAS_FLOOR(), "must fit the 300k declared limit");
@@ -139,16 +158,17 @@ contract GasProfilesTest is GasPassHarness {
         // (stream absorbs part, base the rest) + defender reporting.
         SponsorshipPolicy memory p = defaultPolicy();
         p.entitlementTokenId = 1;
-        bytes32 id = createActivePolicyFrom(p, user);
+        // Phase 8.5.8 (U-7, 1:1): fresh per-policy unit.
+        (GasPassPaymaster pm2, bytes32 id) = createActivePolicyFromOnFreshPaymaster(p, user);
         nft.mintEntitlement(user, 1, 1);
         bytes32 sid = stream.createStream(
             id, user, 0.001 ether, 10 ether, block.timestamp, block.timestamp + 1 days
         );
-        paymaster.setStream(id, user, sid);
-        stream.setSpender(address(paymaster), true);
+        pm2.setStream(id, user, sid);
+        stream.setSpender(address(pm2), true);
         vm.warp(block.timestamp + 10); // accrue 0.01 ether only
-        (, bytes memory ctx) = _measureValidate(buildUserOp(user, id), keccak256("g-p-worst"));
-        uint256 gasUsed = _measurePostOp(ctx, 0.05 ether);
+        (, bytes memory ctx) = _measureValidateOn(pm2, buildUserOpForPaymaster(address(pm2), user, id), keccak256("g-p-worst"));
+        uint256 gasUsed = _measurePostOpOn(pm2, ctx, 0.05 ether);
         emit log_named_uint("postOp worst-path gas", gasUsed);
         assertGt(gasUsed, 250_000, "worst-path postOp exceeds the 250k target (Finding 2)");
         assertLt(gasUsed, paymaster.POST_OP_GAS_FLOOR(), "must fit the 650k declared limit");

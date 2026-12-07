@@ -18,10 +18,32 @@ contract GasPassRegistryTest is GasPassHarness {
         policyId = createActivePolicy(user);
     }
 
+    uint256 internal _dummyPmNonce;
+
+    /// @notice Fresh dummy paymaster address for fixture policies
+    ///         (Phase 8.5.8, U-7 §7 / B-1:1): a second policy bound
+    ///         to the harness paymaster reverts
+    ///         `PaymasterAlreadyBound`, so registry-fixture policies
+    ///         — which never sponsor through the paymaster — are
+    ///         bound to distinct dummy addresses instead. No
+    ///         paymaster is deployed at the address; `recordSpend`
+    ///         callers prank it (see the recordSpend tests).
+    function _dummyPaymaster() internal returns (address) {
+        return address(
+            uint160(uint256(keccak256(abi.encodePacked("registry-dummy-pm", ++_dummyPmNonce))))
+        );
+    }
+
+    /// @notice A default policy bound to a fresh dummy paymaster.
+    function _policy() internal returns (SponsorshipPolicy memory p) {
+        p = defaultPolicy();
+        p.paymaster = _dummyPaymaster();
+    }
+
     // --- createPolicy ---
 
     function test_createPolicy_assignsIdAndStartsDraft() public {
-        SponsorshipPolicy memory p = defaultPolicy();
+        SponsorshipPolicy memory p = _policy();
         bytes32 id = registry.createPolicy(p);
         assertTrue(registry.policyExists(id));
         SponsorshipPolicy memory stored = registry.getPolicy(id);
@@ -32,7 +54,7 @@ contract GasPassRegistryTest is GasPassHarness {
     }
 
     function test_createPolicy_rejectsNonzeroInputId() public {
-        SponsorshipPolicy memory p = defaultPolicy();
+        SponsorshipPolicy memory p = _policy();
         p.policyId = bytes32(uint256(123));
         vm.expectRevert(GasPassRegistry.PolicyIdMustBeZero.selector);
         registry.createPolicy(p);
@@ -42,7 +64,7 @@ contract GasPassRegistryTest is GasPassHarness {
         // Neither admin nor the policy's sponsor. Phase 8.5
         // (8.5-CRIT-2): creation is admin-only — a stranger reverts
         // NotAdmin, not NotSponsorOrAdmin.
-        SponsorshipPolicy memory p = defaultPolicy();
+        SponsorshipPolicy memory p = _policy();
         vm.prank(attacker);
         vm.expectRevert(abi.encodeWithSelector(GasPassRegistry.NotAdmin.selector, attacker));
         registry.createPolicy(p);
@@ -57,7 +79,7 @@ contract GasPassRegistryTest is GasPassHarness {
     ///         replaces `test_createPolicy_sponsorMayCreateOwnPolicy`,
     ///         which asserted the vulnerable behaviour.
     function test_createPolicy_sponsorMayNotCreateOwnPolicy() public {
-        SponsorshipPolicy memory p = defaultPolicy();
+        SponsorshipPolicy memory p = _policy();
         vm.prank(sponsor);
         vm.expectRevert(abi.encodeWithSelector(GasPassRegistry.NotAdmin.selector, sponsor));
         registry.createPolicy(p);
@@ -67,29 +89,29 @@ contract GasPassRegistryTest is GasPassHarness {
     ///         naming any sponsor — creation is the admin gate, and
     ///         the named sponsor manages the policy afterwards.
     function test_createPolicy_adminMayCreatePolicyForAnySponsor() public {
-        SponsorshipPolicy memory p = defaultPolicy();
+        SponsorshipPolicy memory p = _policy();
         bytes32 id = registry.createPolicy(p);
         assertTrue(registry.policyExists(id));
         assertEq(registry.getPolicy(id).sponsor, sponsor);
     }
 
     function test_createPolicy_rejectsInvalidPolicy() public {
-        SponsorshipPolicy memory p = defaultPolicy();
+        SponsorshipPolicy memory p = _policy();
         p.maxGasPerTx = 0; // no gas bound: unbounded Pharos exposure
         vm.expectRevert();
         registry.createPolicy(p);
     }
 
     function test_createPolicy_idsAreUnique() public {
-        bytes32 a = registry.createPolicy(defaultPolicy());
-        bytes32 b = registry.createPolicy(defaultPolicy());
+        bytes32 a = registry.createPolicy(_policy());
+        bytes32 b = registry.createPolicy(_policy());
         assertTrue(a != b);
     }
 
     // --- Lifecycle ---
 
     function test_lifecycle_draftActivePausedActiveRevoked() public {
-        SponsorshipPolicy memory p = defaultPolicy();
+        SponsorshipPolicy memory p = _policy();
         bytes32 id = registry.createPolicy(p);
         assertEq(uint256(registry.getPolicy(id).status), uint256(PolicyStatus.DRAFT));
 
@@ -131,7 +153,7 @@ contract GasPassRegistryTest is GasPassHarness {
     }
 
     function test_lifecycle_pauseRequiresActive() public {
-        SponsorshipPolicy memory p = defaultPolicy();
+        SponsorshipPolicy memory p = _policy();
         bytes32 id = registry.createPolicy(p); // DRAFT
         vm.expectRevert(
             abi.encodeWithSelector(
@@ -145,7 +167,7 @@ contract GasPassRegistryTest is GasPassHarness {
     }
 
     function test_lifecycle_activateRequiresNotExpired() public {
-        SponsorshipPolicy memory p = defaultPolicy();
+        SponsorshipPolicy memory p = _policy();
         p.expiry = block.timestamp + 100;
         bytes32 id = registry.createPolicy(p);
         vm.warp(block.timestamp + 101);
@@ -155,7 +177,7 @@ contract GasPassRegistryTest is GasPassHarness {
 
     function test_lifecycle_expiryDerivedNotStored() public {
         // EXPIRED is derived from block.timestamp, never a stored state.
-        SponsorshipPolicy memory p = defaultPolicy();
+        SponsorshipPolicy memory p = _policy();
         p.expiry = block.timestamp + 100;
         bytes32 id = registry.createPolicy(p);
         registry.activatePolicy(id);
@@ -210,7 +232,7 @@ contract GasPassRegistryTest is GasPassHarness {
     }
 
     function test_updatePolicy_looseningAllowedOnDraft() public {
-        SponsorshipPolicy memory p = defaultPolicy();
+        SponsorshipPolicy memory p = _policy();
         bytes32 id = registry.createPolicy(p); // DRAFT, never sponsored
         SponsorshipPolicy memory updated = registry.getPolicy(id);
         updated.perUserCap = 50 ether; // loosening, but DRAFT is harmless
@@ -330,7 +352,7 @@ contract GasPassRegistryTest is GasPassHarness {
         // Default perUserCap = 10 ether.
         assertEq(registry.getRemainingQuota(policyId, user), 10 ether);
         // Unlimited cap reads as max.
-        SponsorshipPolicy memory p = defaultPolicy();
+        SponsorshipPolicy memory p = _policy();
         p.perUserCap = 0;
         bytes32 id = registry.createPolicy(p);
         assertEq(registry.getRemainingQuota(id, user), type(uint256).max);
@@ -338,7 +360,7 @@ contract GasPassRegistryTest is GasPassHarness {
 
     function test_getRemainingBudget_unlimitedAndCapped() public {
         assertEq(registry.getRemainingBudget(policyId), 100 ether);
-        SponsorshipPolicy memory p = defaultPolicy();
+        SponsorshipPolicy memory p = _policy();
         p.sponsorBudget = 0;
         bytes32 id = registry.createPolicy(p);
         assertEq(registry.getRemainingBudget(id), type(uint256).max);
@@ -408,14 +430,14 @@ contract GasPassRegistryTest is GasPassHarness {
     }
 
     function test_recordSpend_dailyAndWindowBuckets() public {
-        SponsorshipPolicy memory p = defaultPolicy();
+        SponsorshipPolicy memory p = _policy();
         p.dailySpendLimit = 5 ether;
         p.dailyTxLimit = 3;
         p.windowSeconds = 3600;
         p.maxTxPerWindow = 2;
         bytes32 id = createActivePolicyFrom(p, user);
 
-        vm.startPrank(address(paymaster));
+        vm.startPrank(p.paymaster);
         registry.recordSpend(id, user, 1 ether);
         registry.recordSpend(id, user, 1 ether);
         vm.stopPrank();
@@ -460,7 +482,7 @@ contract GasPassRegistryTest is GasPassHarness {
     }
 
     function test_checkEntitlement_tokenGated() public {
-        SponsorshipPolicy memory p = defaultPolicy();
+        SponsorshipPolicy memory p = _policy();
         p.entitlementTokenId = 1;
         bytes32 id = createActivePolicyFrom(p, user);
 
@@ -471,7 +493,7 @@ contract GasPassRegistryTest is GasPassHarness {
 
     function test_checkEntitlement_transferCutsOffPreviousOwner() public {
         // Invariant V: transfer immediately cuts off the previous owner.
-        SponsorshipPolicy memory p = defaultPolicy();
+        SponsorshipPolicy memory p = _policy();
         p.entitlementTokenId = 1;
         bytes32 id = createActivePolicyFrom(p, user);
         nft.mintEntitlement(user, 1, 1);
@@ -486,7 +508,7 @@ contract GasPassRegistryTest is GasPassHarness {
     }
 
     function test_checkEntitlement_failsClosedWhenTokenUnwired() public {
-        SponsorshipPolicy memory p = defaultPolicy();
+        SponsorshipPolicy memory p = _policy();
         p.entitlementTokenId = 1;
         bytes32 id = createActivePolicyFrom(p, user);
         nft.mintEntitlement(user, 1, 1);
@@ -509,7 +531,7 @@ contract GasPassRegistryTest is GasPassHarness {
     ///         the name `..._documentedGap`; it was updated to assert the
     ///         fixed behaviour.)
     function test_checkEntitlement_returnsFalseOnNonContractToken() public {
-        SponsorshipPolicy memory p = defaultPolicy();
+        SponsorshipPolicy memory p = _policy();
         p.entitlementTokenId = 1;
         bytes32 id = createActivePolicyFrom(p, user);
         // Point the registry at a plain EOA: balanceOf decodes to nothing.
@@ -518,7 +540,7 @@ contract GasPassRegistryTest is GasPassHarness {
     }
 
     function test_checkEntitlement_inactivePolicyOrRevokedAuth() public {
-        SponsorshipPolicy memory p = defaultPolicy();
+        SponsorshipPolicy memory p = _policy();
         p.entitlementTokenId = 1;
         bytes32 id = createActivePolicyFrom(p, user);
         nft.mintEntitlement(user, 1, 1);
@@ -544,10 +566,10 @@ contract GasPassRegistryTest is GasPassHarness {
     function testFuzz_remainingQuotaSaturates(uint256 cap, uint256 spent) public {
         cap = bound(cap, 1, 1000 ether);
         spent = bound(spent, 0, 2000 ether);
-        SponsorshipPolicy memory p = defaultPolicy();
+        SponsorshipPolicy memory p = _policy();
         p.perUserCap = cap;
         bytes32 id = createActivePolicyFrom(p, user);
-        vm.prank(address(paymaster));
+        vm.prank(p.paymaster);
         registry.recordSpend(id, user, spent);
         uint256 remaining = registry.getRemainingQuota(id, user);
         if (spent >= cap) {
@@ -561,10 +583,10 @@ contract GasPassRegistryTest is GasPassHarness {
     function testFuzz_remainingBudgetSaturates(uint256 budget, uint256 spent) public {
         budget = bound(budget, 1, 1000 ether);
         spent = bound(spent, 0, 2000 ether);
-        SponsorshipPolicy memory p = defaultPolicy();
+        SponsorshipPolicy memory p = _policy();
         p.sponsorBudget = budget;
         bytes32 id = createActivePolicyFrom(p, user);
-        vm.prank(address(paymaster));
+        vm.prank(p.paymaster);
         registry.recordSpend(id, user, spent);
         uint256 remaining = registry.getRemainingBudget(id);
         if (spent >= budget) {

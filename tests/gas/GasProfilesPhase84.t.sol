@@ -66,9 +66,19 @@ contract GasProfilesPhase84Test is GasPassHarness {
         internal
         returns (uint256 gasUsed, bytes memory ctx, uint256 validationData)
     {
+        return _measureValidateOn(paymaster, op, h);
+    }
+
+    /// @notice Same, through a SPECIFIC paymaster unit (Phase 8.5.8,
+    ///         U-7 §7 / B-1:1 — the fresh-unit counterpart of
+    ///         `_measureValidate`).
+    function _measureValidateOn(GasPassPaymaster pm, PackedUserOperation memory op, bytes32 h)
+        internal
+        returns (uint256 gasUsed, bytes memory ctx, uint256 validationData)
+    {
         uint256 g0 = gasleft();
         vm.prank(address(entryPoint));
-        (ctx, validationData) = paymaster.validatePaymasterUserOp(op, h, 0);
+        (ctx, validationData) = pm.validatePaymasterUserOp(op, h, 0);
         gasUsed = g0 - gasleft();
     }
 
@@ -90,9 +100,19 @@ contract GasProfilesPhase84Test is GasPassHarness {
     }
 
     function _measurePostOp(bytes memory ctx, uint256 actual, PostOpMode mode) internal returns (uint256 gasUsed) {
+        return _measurePostOpOn(paymaster, ctx, actual, mode);
+    }
+
+    /// @notice Same, through a SPECIFIC paymaster unit (Phase 8.5.8,
+    ///         U-7 §7 / B-1:1 — the fresh-unit counterpart of
+    ///         `_measurePostOp`).
+    function _measurePostOpOn(GasPassPaymaster pm, bytes memory ctx, uint256 actual, PostOpMode mode)
+        internal
+        returns (uint256 gasUsed)
+    {
         uint256 g0 = gasleft();
         vm.prank(address(entryPoint));
-        paymaster.postOp(mode, ctx, actual, 1 gwei);
+        pm.postOp(mode, ctx, actual, 1 gwei);
         gasUsed = g0 - gasleft();
     }
 
@@ -111,15 +131,25 @@ contract GasProfilesPhase84Test is GasPassHarness {
     }
 
     function _makeStream(bytes32 id) internal returns (bytes32 sid) {
-        sid = stream.createStream(id, user, 0.001 ether, 10 ether, block.timestamp, block.timestamp + 1 days);
-        paymaster.setStream(id, user, sid);
-        stream.setSpender(address(paymaster), true);
+        return _makeStreamOn(paymaster, id);
     }
 
-    function _makeEntitlementPolicy() internal returns (bytes32 id) {
+    /// @notice Same, linking the stream on a SPECIFIC paymaster unit
+    ///         (Phase 8.5.8, U-7 §7 / B-1:1).
+    function _makeStreamOn(GasPassPaymaster pm, bytes32 id) internal returns (bytes32 sid) {
+        sid = stream.createStream(id, user, 0.001 ether, 10 ether, block.timestamp, block.timestamp + 1 days);
+        pm.setStream(id, user, sid);
+        stream.setSpender(address(pm), true);
+    }
+
+    /// @notice Entitlement policy on a FRESH per-policy unit (Phase
+    ///         8.5.8, U-7 §7 / B-1:1 — setUp already bound policyId
+    ///         to the harness paymaster). Returns the unit and the
+    ///         policy id.
+    function _makeEntitlementPolicy() internal returns (GasPassPaymaster pm2, bytes32 id) {
         SponsorshipPolicy memory p = defaultPolicy();
         p.entitlementTokenId = 1;
-        id = createActivePolicyFrom(p, user);
+        (pm2, id) = createActivePolicyFromOnFreshPaymaster(p, user);
         nft.mintEntitlement(user, 1, 1);
     }
 
@@ -141,8 +171,8 @@ contract GasProfilesPhase84Test is GasPassHarness {
 
     // (3) NFT entitlement — balanceOf + tokenExpiry reads
     function test_p84_validate_entitlement() public {
-        bytes32 id = _makeEntitlementPolicy();
-        (uint256 gasUsed,,) = _measureValidate(buildUserOp(user, id), keccak256("p84-v-nft"));
+        (GasPassPaymaster pm2, bytes32 id) = _makeEntitlementPolicy();
+        (uint256 gasUsed,,) = _measureValidateOn(pm2, buildUserOpForPaymaster(address(pm2), user, id), keccak256("p84-v-nft"));
         emit log_named_uint("P84 validate NFT entitlement", gasUsed);
         assertLt(gasUsed, paymaster.VALIDATION_GAS_FLOOR(), "must fit the 300k floor");
     }
@@ -181,11 +211,11 @@ contract GasProfilesPhase84Test is GasPassHarness {
     //     EntryPoint rejects inclusion past it (AA32, proven by T4).
     //     The gas measured here is the successful-validation cost.
     function test_p84_validate_expiredEntitlement() public {
-        bytes32 id = _makeEntitlementPolicy();
+        (GasPassPaymaster pm2, bytes32 id) = _makeEntitlementPolicy();
         uint256 expiry = block.timestamp + 100;
         nft.setTokenExpiry(1, expiry);
         vm.warp(block.timestamp + 101);
-        (uint256 gasUsed,, uint256 vd) = _measureValidate(buildUserOp(user, id), keccak256("p84-v-exp-nft"));
+        (uint256 gasUsed,, uint256 vd) = _measureValidateOn(pm2, buildUserOpForPaymaster(address(pm2), user, id), keccak256("p84-v-exp-nft"));
         emit log_named_uint("P84 validate expired entitlement", gasUsed);
         assertEq(validUntilOf(vd), expiry, "validUntil must clamp to the past token expiry");
         assertLt(gasUsed, paymaster.VALIDATION_GAS_FLOOR(), "must fit the 300k floor");
@@ -224,8 +254,8 @@ contract GasProfilesPhase84Test is GasPassHarness {
     //     2-call batch allowlist + defender reporting. This is the
     //     most expensive legitimate path in the system.
     function test_p84_worstCase_validPath() public {
-        bytes32 id = _makeEntitlementPolicy();
-        bytes32 sid = _makeStream(id);
+        (GasPassPaymaster pm2, bytes32 id) = _makeEntitlementPolicy();
+        bytes32 sid = _makeStreamOn(pm2, id);
         vm.warp(block.timestamp + 10); // accrue 0.01 ether only -> split
         stream.checkpointStream(sid); // Phase 8.4: materialise accrual so the split is exercised
         bytes32 h = keccak256("p84-worst");
@@ -236,12 +266,14 @@ contract GasProfilesPhase84Test is GasPassHarness {
         bytes[] memory funcs = new bytes[](2);
         funcs[0] = abi.encodeWithSelector(MockTarget.foo.selector);
         funcs[1] = abi.encodeWithSelector(MockTarget.bar.selector, uint256(1));
-        PackedUserOperation memory op = buildUserOp(user, id);
+        // Phase 8.5.8 (U-7, 1:1): the op must name the fresh unit
+        // in paymasterAndData (else `WrongPaymasterInData`).
+        PackedUserOperation memory op = buildUserOpForPaymaster(address(pm2), user, id);
         op.callData = executeBatchCalldata(dests, funcs);
-        (uint256 vGas, bytes memory ctx,) = _measureValidate(op, h);
+        (uint256 vGas, bytes memory ctx,) = _measureValidateOn(pm2, op, h);
         emit log_named_uint("P84 validate worst-case valid path", vGas);
         assertLt(vGas, paymaster.VALIDATION_GAS_FLOOR(), "worst-case validation must fit the 300k floor");
-        uint256 pGas = _measurePostOp(ctx, 0.05 ether, PostOpMode.opSucceeded);
+        uint256 pGas = _measurePostOpOn(pm2, ctx, 0.05 ether, PostOpMode.opSucceeded);
         emit log_named_uint("P84 postOp worst-case valid path", pGas);
         assertLt(pGas, paymaster.POST_OP_GAS_FLOOR(), "worst-case postOp must fit the 650k floor");
     }
@@ -253,8 +285,8 @@ contract GasProfilesPhase84Test is GasPassHarness {
     //      the 650k floor; it is the most expensive postOp shape once
     //      the feed exists.
     function test_p84_postOp_worstCase_opReverted() public {
-        bytes32 id = _makeEntitlementPolicy();
-        bytes32 sid = _makeStream(id);
+        (GasPassPaymaster pm2, bytes32 id) = _makeEntitlementPolicy();
+        bytes32 sid = _makeStreamOn(pm2, id);
         vm.warp(block.timestamp + 10); // accrue 0.01 ether only -> split
         stream.checkpointStream(sid); // Phase 8.4: materialise accrual so the split is exercised
         bytes32 h = keccak256("p84-worst-reverted");
@@ -265,12 +297,14 @@ contract GasProfilesPhase84Test is GasPassHarness {
         bytes[] memory funcs = new bytes[](2);
         funcs[0] = abi.encodeWithSelector(MockTarget.foo.selector);
         funcs[1] = abi.encodeWithSelector(MockTarget.bar.selector, uint256(1));
-        PackedUserOperation memory op = buildUserOp(user, id);
+        // Phase 8.5.8 (U-7, 1:1): the op must name the fresh unit
+        // in paymasterAndData (else `WrongPaymasterInData`).
+        PackedUserOperation memory op = buildUserOpForPaymaster(address(pm2), user, id);
         op.callData = executeBatchCalldata(dests, funcs);
-        (uint256 vGas, bytes memory ctx,) = _measureValidate(op, h);
+        (uint256 vGas, bytes memory ctx,) = _measureValidateOn(pm2, op, h);
         emit log_named_uint("P84 validate worst-case valid path (opReverted)", vGas);
         assertLt(vGas, paymaster.VALIDATION_GAS_FLOOR(), "worst-case validation must fit the 300k floor");
-        uint256 pGas = _measurePostOp(ctx, 0.05 ether, PostOpMode.opReverted);
+        uint256 pGas = _measurePostOpOn(pm2, ctx, 0.05 ether, PostOpMode.opReverted);
         emit log_named_uint("P84 postOp worst-case valid path (opReverted)", pGas);
         assertLt(pGas, paymaster.POST_OP_GAS_FLOOR(), "worst-case reverted postOp must fit the 650k floor");
         assertEq(defender.getFailureRate(id, 1), 1, "worst-case reverted op recorded in failure feed");
@@ -286,8 +320,8 @@ contract GasProfilesPhase84Test is GasPassHarness {
     //      Combined with (10) this is the new binding postOp worst
     //      case; it must fit the 650k floor with >=10% headroom.
     function test_p84_postOp_worstCase_revokeTripwire_opReverted() public {
-        bytes32 id = _makeEntitlementPolicy();
-        bytes32 sid = _makeStream(id);
+        (GasPassPaymaster pm2, bytes32 id) = _makeEntitlementPolicy();
+        bytes32 sid = _makeStreamOn(pm2, id);
         vm.warp(block.timestamp + 10); // accrue 0.01 ether only -> split
         stream.checkpointStream(sid); // Phase 8.4: materialise accrual so the split is exercised
         bytes32 h = keccak256("p84-worst-tripwire");
@@ -298,15 +332,17 @@ contract GasProfilesPhase84Test is GasPassHarness {
         bytes[] memory funcs = new bytes[](2);
         funcs[0] = abi.encodeWithSelector(MockTarget.foo.selector);
         funcs[1] = abi.encodeWithSelector(MockTarget.bar.selector, uint256(1));
-        PackedUserOperation memory op = buildUserOp(user, id);
+        // Phase 8.5.8 (U-7, 1:1): the op must name the fresh unit
+        // in paymasterAndData (else `WrongPaymasterInData`).
+        PackedUserOperation memory op = buildUserOpForPaymaster(address(pm2), user, id);
         op.callData = executeBatchCalldata(dests, funcs);
-        (uint256 vGas, bytes memory ctx,) = _measureValidate(op, h);
+        (uint256 vGas, bytes memory ctx,) = _measureValidateOn(pm2, op, h);
         emit log_named_uint("P84 validate worst-case valid path (tripwire)", vGas);
         assertLt(vGas, paymaster.VALIDATION_GAS_FLOOR(), "worst-case validation must fit the 300k floor");
         registry.revokePolicy(id);
-        vm.expectEmit(true, true, true, false, address(paymaster));
+        vm.expectEmit(true, true, true, false, address(pm2));
         emit GasPassPaymaster.SpendSettledAfterRevoke(id, user, h, "policy inactive");
-        uint256 pGas = _measurePostOp(ctx, 0.05 ether, PostOpMode.opReverted);
+        uint256 pGas = _measurePostOpOn(pm2, ctx, 0.05 ether, PostOpMode.opReverted);
         emit log_named_uint("P84 postOp worst-case (revoke tripwire, opReverted)", pGas);
         assertLt(pGas, paymaster.POST_OP_GAS_FLOOR(), "worst-case tripwire postOp must fit the 650k floor");
         assertEq(defender.getFailureRate(id, 1), 1, "worst-case reverted op recorded in failure feed");
@@ -324,8 +360,8 @@ contract GasProfilesPhase84Test is GasPassHarness {
     //      and must never be lost). The spend is still recorded in
     //      full; the reservation stays Released.
     function test_p84_postOp_worstCase_settleRevert() public {
-        bytes32 id = _makeEntitlementPolicy();
-        bytes32 sid = _makeStream(id);
+        (GasPassPaymaster pm2, bytes32 id) = _makeEntitlementPolicy();
+        bytes32 sid = _makeStreamOn(pm2, id);
         vm.warp(block.timestamp + 10); // accrue 0.01 ether only -> split
         stream.checkpointStream(sid); // Phase 8.4: materialise accrual so the split is exercised
         bytes32 h = keccak256("p84-worst-settle-revert");
@@ -336,15 +372,17 @@ contract GasProfilesPhase84Test is GasPassHarness {
         bytes[] memory funcs = new bytes[](2);
         funcs[0] = abi.encodeWithSelector(MockTarget.foo.selector);
         funcs[1] = abi.encodeWithSelector(MockTarget.bar.selector, uint256(1));
-        PackedUserOperation memory op = buildUserOp(user, id);
+        // Phase 8.5.8 (U-7, 1:1): the op must name the fresh unit
+        // in paymasterAndData (else `WrongPaymasterInData`).
+        PackedUserOperation memory op = buildUserOpForPaymaster(address(pm2), user, id);
         op.callData = executeBatchCalldata(dests, funcs);
-        (uint256 vGas, bytes memory ctx,) = _measureValidate(op, h);
+        (uint256 vGas, bytes memory ctx,) = _measureValidateOn(pm2, op, h);
         emit log_named_uint("P84 validate worst-case valid path (settle-revert)", vGas);
         assertLt(vGas, paymaster.VALIDATION_GAS_FLOOR(), "worst-case validation must fit the 300k floor");
         reservation.release(h);
-        vm.expectEmit(true, false, false, false, address(paymaster));
+        vm.expectEmit(true, false, false, false, address(pm2));
         emit GasPassPaymaster.ReservationSettleFailed(h, "");
-        uint256 pGas = _measurePostOp(ctx, 0.05 ether, PostOpMode.opSucceeded);
+        uint256 pGas = _measurePostOpOn(pm2, ctx, 0.05 ether, PostOpMode.opSucceeded);
         emit log_named_uint("P84 postOp worst-case (settle revert)", pGas);
         assertLt(pGas, paymaster.POST_OP_GAS_FLOOR(), "worst-case settle-revert postOp must fit the 650k floor");
         assertEq(stream.getStream(sid).spent, 0.01 ether, "stream took its full accrued");

@@ -527,6 +527,7 @@ contract ConfigureGasPass is GasPassDeployBase {
             sponsor: sponsor,
             paymaster: paymasterAddr,
             entitlementTokenId: _envUintOr("GASPASS_POLICY_ENTITLEMENT_TOKEN_ID", 0),
+            entitlementToken: _envAddressOr("GASPASS_POLICY_ENTITLEMENT_TOKEN", address(0)),
             maxGasPerTx: maxGasPerTx,
             maxCallGasLimit: maxCallGas,
             maxVerificationGasLimit: maxVerificationGas,

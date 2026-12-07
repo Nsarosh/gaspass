@@ -34,6 +34,14 @@ interface IPaymasterStreamLink {
 ///      without touching any other behaviour.
 interface ISponsorshipReservation {
     function reservedFor(bytes32 policyId, address user) external view returns (uint256 reserved);
+    /// @notice Phase 8.5.8 (U-7, §7.2): total committed reservations
+    ///         for a policy (all users). The paymaster's funding
+    ///         ledger reads this for the withdrawal gate and the
+    ///         validation funding cap — the float must cover ALL
+    ///         reservations, not just one user's. Already implemented
+    ///         in `SponsorshipReservation`; added to the interface so
+    ///         the paymaster can read it.
+    function reservedByPolicy(bytes32 policyId) external view returns (uint256 reserved);
     function reservedForExcluding(bytes32 policyId, address user, bytes32 userOpHash)
         external
         view
@@ -408,11 +416,6 @@ contract SponsorshipReservation is Ownable2Step {
         _;
     }
 
-    modifier onlyPaymaster() {
-        if (msg.sender != paymaster) revert CallerNotPaymaster(msg.sender);
-        _;
-    }
-
     // ------------------------------------------------------------------------
     // Constructor / admin
     // ------------------------------------------------------------------------
@@ -656,10 +659,43 @@ contract SponsorshipReservation is Ownable2Step {
     ///      `-(settled)` net across the lifecycle (see header point 3).
     /// @param settledAmount The paymaster's settled cost for this op
     ///        (`actualGasCost + postOpGasReserveCost`, Finding 1).
-    function settle(bytes32 userOpHash, uint256 settledAmount) external onlyPaymaster {
+    /// @dev Phase 8.5.8 (U-7, B-1:1): the settler is the
+    ///      reservation's POLICY's paymaster, read live from the
+    ///      registry — OR the stored `paymaster`. The registry leg
+    ///      is the 1:1 leg: under the per-policy topology each policy
+    ///      has its own paymaster unit, and a shared reservation
+    ///      ledger must accept settles from every unit; the old
+    ///      singleton gate (`onlyPaymaster`, stored address only)
+    ///      rejected every settle from a non-deploy unit with
+    ///      `CallerNotPaymaster` (caught and swallowed by the
+    ///      paymaster's `postOp`, so the reservation silently stayed
+    ///      live instead of settling). The stored leg is the
+    ///      owner-delegation leg: the owner may re-point the
+    ///      reservation's paymaster (`setPaymaster`, owner-only) and
+    ///      the new address settles — CH-27 documents this transfer
+    ///      (the owner is trusted; the delegation is explicit). The
+    ///      registry binding is never cleared, so the registry leg
+    ///      resolves even for a revoked policy. Residual (CH-27
+    ///      OPEN): in a SHARED-reservation deployment the stored
+    ///      paymaster can settle ANY policy's reservation — the
+    ///      per-policy isolation claim rests on the owner not
+    ///      pointing the ledger at a unit outside the policy's unit
+    ///      (per the §5 procedure each unit deploys its OWN
+    ///      reservation, whose stored paymaster IS its unit, so the
+    ///      stored leg adds nothing there).
+    function settle(bytes32 userOpHash, uint256 settledAmount) external {
         Reservation storage r = _reservations[userOpHash];
         if (r.status != ReservationStatus.Pending && r.status != ReservationStatus.Reserved) {
             revert InvalidReservationStatus(userOpHash, r.status);
+        }
+        // The status check above runs FIRST, so an unknown hash
+        // still reverts `InvalidReservationStatus` (not
+        // `CallerNotPaymaster` for the zero policy).
+        if (
+            msg.sender != registry.getPolicyPaymaster(r.policyId)
+                && msg.sender != paymaster
+        ) {
+            revert CallerNotPaymaster(msg.sender);
         }
         // R-1 defence in depth: a stream cancelled between reserve
         // and settle must never settle against this ledger — the
@@ -841,9 +877,16 @@ contract SponsorshipReservation is Ownable2Step {
     ///         that cannot answer it is misconfigured and fails
     ///         closed.
     function _checkStreamOwnership(bytes32 policyId, address user, bytes32 streamId) internal view {
-        if (paymaster == address(0) || paymaster.code.length == 0) return;
+        // Phase 8.5.8 (U-7, B-1:1): the stream link is read from
+        // the POLICY's paymaster (registry), not the single stored
+        // `paymaster` (the deploy-time unit). Under the per-policy
+        // topology a reservation under policy P must be checked
+        // against P's unit's link; the stored unit's link answers
+        // for a different policy and would spuriously mismatch.
+        address policyPaymaster = registry.getPolicyPaymaster(policyId);
+        if (policyPaymaster == address(0) || policyPaymaster.code.length == 0) return;
         bytes32 linkedStreamId;
-        try IPaymasterStreamLink(paymaster).streamOf(policyId, user) returns (bytes32 s) {
+        try IPaymasterStreamLink(policyPaymaster).streamOf(policyId, user) returns (bytes32 s) {
             linkedStreamId = s;
         } catch {
             revert ReservationStreamNotConfigured();

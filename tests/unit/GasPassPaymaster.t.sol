@@ -50,9 +50,29 @@ contract GasPassPaymasterTest is GasPassHarness {
     function test_validate_validUntilClampedToPolicyExpiry() public {
         SponsorshipPolicy memory p = defaultPolicy();
         p.expiry = block.timestamp + 100; // sooner than now + 900
+        // Phase 8.5.8 (U-7, 1:1; 8.5.6 §9 change 1, bound once,
+        // forever): setUp already bound policyId to this paymaster,
+        // and revoking it no longer releases the binding — so the
+        // policy under test lives on a FRESH per-policy unit (the
+        // B-1:1 replacement flow), not on this paymaster.
+        GasPassPaymaster paymaster2 = new GasPassPaymaster(
+            address(entryPoint),
+            address(registry),
+            address(defender),
+            address(stream),
+            address(this),
+            guardian,
+            DEFAULT_VALIDITY_WINDOW
+        );
+        vm.deal(address(paymaster2), 100 ether);
+        paymaster2.depositToEntryPoint(10 ether);
+        p.paymaster = address(paymaster2);
         bytes32 id = createActivePolicyFrom(p, user);
-        (bytes memory context, uint256 validationData) =
-            validateAsEntryPoint(buildUserOp(user, id), 0);
+        paymaster2.setPolicyAllowed(id, true);
+        vm.prank(address(entryPoint));
+        (bytes memory context, uint256 validationData) = paymaster2.validatePaymasterUserOp(
+            buildUserOpForPaymaster(address(paymaster2), user, id), keccak256("expiry-clamp"), 0
+        );
         assertEq(validUntilOf(validationData), block.timestamp + 100);
         assertEq(abi.decode(context, (bytes32)), id);
     }
@@ -241,9 +261,13 @@ contract GasPassPaymasterTest is GasPassHarness {
     function test_validate_expiredPolicyClampsValidUntilToExpiry() public {
         SponsorshipPolicy memory p = defaultPolicy();
         p.expiry = block.timestamp + 100;
-        bytes32 id = createActivePolicyFrom(p, user);
+        // Phase 8.5.8 (U-7, 1:1): setUp already bound policyId to
+        // this paymaster — the policy under test lives on a FRESH
+        // per-policy unit.
+        (GasPassPaymaster pm2, bytes32 id) = createActivePolicyFromOnFreshPaymaster(p, user);
         vm.warp(block.timestamp + 101);
-        (, uint256 validationData) = validateAsEntryPoint(buildUserOp(user, id), 0);
+        (, uint256 validationData) =
+            validateAsEntryPointOn(pm2, buildUserOpForPaymaster(address(pm2), user, id), 0);
         // validUntil is clamped to the (already past) policy expiry:
         // the op is unusable — the EntryPoint rejects it at inclusion
         // (AA32) — without the paymaster executing TIMESTAMP.
@@ -289,14 +313,16 @@ contract GasPassPaymasterTest is GasPassHarness {
     function test_validate_revertsWhenEntitlementMissing() public {
         SponsorshipPolicy memory p = defaultPolicy();
         p.entitlementTokenId = 1;
-        bytes32 id = createActivePolicyFrom(p, user);
+        // Phase 8.5.8 (U-7, 1:1): fresh per-policy unit (see
+        // `test_validate_expiredPolicyClampsValidUntilToExpiry`).
+        (GasPassPaymaster pm2, bytes32 id) = createActivePolicyFromOnFreshPaymaster(p, user);
         vm.expectRevert(
             abi.encodeWithSelector(GasPassPaymaster.EntitlementInvalid.selector, id, user)
         );
-        validateAsEntryPoint(buildUserOp(user, id), 0);
+        validateAsEntryPointOn(pm2, buildUserOpForPaymaster(address(pm2), user, id), 0);
 
         nft.mintEntitlement(user, 1, 1);
-        validateAsEntryPoint(buildUserOp(user, id), 0); // now passes
+        validateAsEntryPointOn(pm2, buildUserOpForPaymaster(address(pm2), user, id), 0); // now passes
     }
 
     // --- Check 6: allowlist ---
@@ -326,26 +352,33 @@ contract GasPassPaymasterTest is GasPassHarness {
     function test_validate_rejectsProtectedTargetsEvenIfAllowlisted() public {
         // Defence in depth: the paymaster, registry, EntryPoint and
         // stream controller can NEVER be allowlisted, even by an admin.
+        // Phase 8.5.8 (U-7, 1:1): the policy under test lives on a
+        // FRESH per-policy unit, so the protected paymaster target
+        // is THAT unit's own address (the check rejects
+        // `address(this)`), not the harness paymaster's.
+        GasPassPaymaster pm2 = freshPaymaster();
         SponsorshipPolicy memory p = defaultPolicy();
         address[] memory targets = new address[](2);
         targets[0] = address(target);
-        targets[1] = address(paymaster);
+        targets[1] = address(pm2);
         p.allowedTargets = targets;
+        p.paymaster = address(pm2);
         bytes32 id = createActivePolicyFrom(p, user);
+        pm2.setPolicyAllowed(id, true);
 
-        PackedUserOperation memory op = buildUserOp(user, id);
+        PackedUserOperation memory op = buildUserOpForPaymaster(address(pm2), user, id);
         bytes memory inner = abi.encodeWithSelector(bytes4(0x12345678));
-        op.callData = executeCalldata(address(paymaster), inner);
+        op.callData = executeCalldata(address(pm2), inner);
         vm.expectRevert(
-            abi.encodeWithSelector(GasPassPaymaster.TargetNotAllowed.selector, address(paymaster))
+            abi.encodeWithSelector(GasPassPaymaster.TargetNotAllowed.selector, address(pm2))
         );
-        validateAsEntryPoint(op, 0);
+        validateAsEntryPointOn(pm2, op, 0);
 
         op.callData = executeCalldata(address(registry), inner);
         vm.expectRevert(
             abi.encodeWithSelector(GasPassPaymaster.TargetNotAllowed.selector, address(registry))
         );
-        validateAsEntryPoint(op, 0);
+        validateAsEntryPointOn(pm2, op, 0);
     }
 
     function test_validate_rejectsUnknownExecutionShape() public {
@@ -405,11 +438,12 @@ contract GasPassPaymasterTest is GasPassHarness {
         SponsorshipPolicy memory p = defaultPolicy();
         p.allowedTargets = new address[](0);
         p.allowedSelectors = new bytes4[](0);
-        bytes32 id = createActivePolicyFrom(p, user);
+        // Phase 8.5.8 (U-7, 1:1): fresh per-policy unit.
+        (GasPassPaymaster pm2, bytes32 id) = createActivePolicyFromOnFreshPaymaster(p, user);
         vm.expectRevert(
             abi.encodeWithSelector(GasPassPaymaster.TargetNotAllowed.selector, address(target))
         );
-        validateAsEntryPoint(buildUserOp(user, id), 0);
+        validateAsEntryPointOn(pm2, buildUserOpForPaymaster(address(pm2), user, id), 0);
     }
 
     // --- Check 7: gas bound (the Pharos-critical check) ---
@@ -497,23 +531,25 @@ contract GasPassPaymasterTest is GasPassHarness {
     function test_validate_insufficientQuotaReverts() public {
         SponsorshipPolicy memory p = defaultPolicy();
         p.perUserCap = 0.0001 ether; // tiny quota
-        bytes32 id = createActivePolicyFrom(p, user);
+        // Phase 8.5.8 (U-7, 1:1): fresh per-policy unit.
+        (GasPassPaymaster pm2, bytes32 id) = createActivePolicyFromOnFreshPaymaster(p, user);
         // Worst case at 1 gwei: 1_170_000 gwei = 0.00117 ether > 0.0001.
         vm.expectRevert();
-        validateAsEntryPoint(buildUserOp(user, id), 0);
+        validateAsEntryPointOn(pm2, buildUserOpForPaymaster(address(pm2), user, id), 0);
     }
 
     function test_validate_insufficientDailySpendReverts() public {
         SponsorshipPolicy memory p = defaultPolicy();
         p.dailySpendLimit = 0.0002 ether;
-        bytes32 id = createActivePolicyFrom(p, user);
+        // Phase 8.5.8 (U-7, 1:1): fresh per-policy unit.
+        (GasPassPaymaster pm2, bytes32 id) = createActivePolicyFromOnFreshPaymaster(p, user);
         // First UserOp: 0.00117 ether worst case > 0.0002 daily limit.
         vm.expectRevert(
             abi.encodeWithSelector(
                 GasPassPaymaster.InsufficientDailySpend.selector, uint256(1_170_000 gwei), uint256(0.0002 ether)
             )
         );
-        validateAsEntryPoint(buildUserOp(user, id), 0);
+        validateAsEntryPointOn(pm2, buildUserOpForPaymaster(address(pm2), user, id), 0);
     }
 
     function test_validate_quotaDrainsAfterSpends() public {
@@ -524,17 +560,18 @@ contract GasPassPaymasterTest is GasPassHarness {
         // raised settled-per-op 0.00092 -> 0.00097, so the old 0.003
         // cap admitted only 2 validations, not 3.)
         p.perUserCap = 0.0035 ether;
-        bytes32 id = createActivePolicyFrom(p, user);
+        // Phase 8.5.8 (U-7, 1:1): fresh per-policy unit.
+        (GasPassPaymaster pm2, bytes32 id) = createActivePolicyFromOnFreshPaymaster(p, user);
         // Each sponsored UserOp settles 0.00097 ether at 1 gwei
         // (0.00032 actual + 0.00065 postOp reserve, Finding 1);
         // settle 3 of them (0.00291 ether spent, 0.00059 left).
         for (uint256 i = 0; i < 3; i++) {
-            sponsoredUserOp(user, id, 0, 0.00032 ether);
+            sponsoredUserOpOn(pm2, user, id, 0, 0.00032 ether);
         }
         assertEq(registry.getRemainingQuota(id, user), 0.00059 ether);
         // A 4th UserOp needs 0.00117 ether worst-case > 0.00059 remaining.
         vm.expectRevert();
-        validateAsEntryPoint(buildUserOp(user, id), 0);
+        validateAsEntryPointOn(pm2, buildUserOpForPaymaster(address(pm2), user, id), 0);
     }
 
     // --- Check 9: budget ---
@@ -542,9 +579,10 @@ contract GasPassPaymasterTest is GasPassHarness {
     function test_validate_insufficientBudgetReverts() public {
         SponsorshipPolicy memory p = defaultPolicy();
         p.sponsorBudget = 0.0001 ether;
-        bytes32 id = createActivePolicyFrom(p, user);
+        // Phase 8.5.8 (U-7, 1:1): fresh per-policy unit.
+        (GasPassPaymaster pm2, bytes32 id) = createActivePolicyFromOnFreshPaymaster(p, user);
         vm.expectRevert();
-        validateAsEntryPoint(buildUserOp(user, id), 0);
+        validateAsEntryPointOn(pm2, buildUserOpForPaymaster(address(pm2), user, id), 0);
     }
 
     function test_validate_globalCapViaDefender() public {
@@ -563,23 +601,25 @@ contract GasPassPaymasterTest is GasPassHarness {
     function test_validate_rateLimitedByTxCountCap() public {
         SponsorshipPolicy memory p = defaultPolicy();
         p.txCountCap = 1;
-        bytes32 id = createActivePolicyFrom(p, user);
-        sponsoredUserOp(user, id, 0, 0.00032 ether);
+        // Phase 8.5.8 (U-7, 1:1): fresh per-policy unit.
+        (GasPassPaymaster pm2, bytes32 id) = createActivePolicyFromOnFreshPaymaster(p, user);
+        sponsoredUserOpOn(pm2, user, id, 0, 0.00032 ether);
         vm.expectRevert(
             abi.encodeWithSelector(GasPassPaymaster.RateLimited.selector, id, user)
         );
-        validateAsEntryPoint(buildUserOp(user, id), 0);
+        validateAsEntryPointOn(pm2, buildUserOpForPaymaster(address(pm2), user, id), 0);
     }
 
     function test_validate_rateLimitedByDailyTxLimit() public {
         SponsorshipPolicy memory p = defaultPolicy();
         p.dailyTxLimit = 1;
-        bytes32 id = createActivePolicyFrom(p, user);
-        sponsoredUserOp(user, id, 0, 0.00032 ether);
+        // Phase 8.5.8 (U-7, 1:1): fresh per-policy unit.
+        (GasPassPaymaster pm2, bytes32 id) = createActivePolicyFromOnFreshPaymaster(p, user);
+        sponsoredUserOpOn(pm2, user, id, 0, 0.00032 ether);
         vm.expectRevert(
             abi.encodeWithSelector(GasPassPaymaster.RateLimited.selector, id, user)
         );
-        validateAsEntryPoint(buildUserOp(user, id), 0);
+        validateAsEntryPointOn(pm2, buildUserOpForPaymaster(address(pm2), user, id), 0);
     }
 
     // --- ISponsorshipAdapter ---
@@ -664,12 +704,14 @@ contract GasPassPaymasterTest is GasPassHarness {
         assertEq(paymaster.getDeposit(), 12 ether);
         assertEq(entryPoint.deposits(address(paymaster)), 12 ether);
 
-        // Withdraw to an EOA receiver: the test contract itself cannot
-        // receive ETH (no receive/fallback).
-        address payable receiver = payable(makeAddr("receiver"));
-        paymaster.withdrawFromEntryPoint(receiver, 1 ether);
+        // Phase 8.5.8 (U-7, §6.6; 8.5.6 §9 change 10): discretionary
+        // withdrawals pay ONLY the custody recipient (the bound
+        // policy's sponsor) — structurally, by construction: there
+        // is no `to` parameter to misuse (see U7FundingLedgerTest).
+        // setUp already bound policyId, so custody is `sponsor`.
+        paymaster.withdrawFromEntryPoint(1 ether);
         assertEq(paymaster.getDeposit(), 11 ether);
-        assertEq(receiver.balance, 1 ether);
+        assertEq(sponsor.balance, 1 ether);
     }
 
     /// @notice Phase 8.3 (Phase 4): the mock EntryPoint now enforces
@@ -682,15 +724,18 @@ contract GasPassPaymasterTest is GasPassHarness {
         paymaster.addStake{value: 1 ether}(3600);
         assertEq(entryPoint.stakes(address(paymaster)), 1 ether);
         paymaster.unlockStake();
-        address payable receiver = payable(makeAddr("receiver2"));
+        // Phase 8.5.8 (U-7, §6.6; 8.5.6 §9 change 11): stake
+        // withdrawal pays ONLY the custody recipient — setUp already
+        // bound policyId, so custody is the sponsor (the test
+        // contract itself cannot receive ETH).
         // Too early: the delay has not passed — fail closed.
         vm.expectRevert("Stake withdrawal is not due");
-        paymaster.withdrawStake(receiver);
+        paymaster.withdrawStake();
         // After the delay: withdrawal succeeds.
         vm.warp(block.timestamp + 3600);
-        paymaster.withdrawStake(receiver);
+        paymaster.withdrawStake();
         assertEq(entryPoint.stakes(address(paymaster)), 0);
-        assertEq(receiver.balance, 1 ether);
+        assertEq(sponsor.balance, 1 ether);
     }
 
     function test_funding_onlyOwner() public {
@@ -699,7 +744,7 @@ contract GasPassPaymasterTest is GasPassHarness {
         paymaster.depositToEntryPoint(1 ether);
         vm.prank(attacker);
         vm.expectRevert();
-        paymaster.withdrawNative(payable(attacker), 1 ether);
+        paymaster.withdrawNative(1 ether);
     }
 
     function test_constructor_rejectsBadParams() public {
@@ -803,11 +848,21 @@ contract GasPassPaymasterTest is GasPassHarness {
 
     /// @notice maxCost from the EntryPoint dominates when it is larger
     ///         than the locally computed worst case.
+    /// @dev Phase 8.5.8 (O-E1): the mock deposit is debited by
+    ///      `maxCost` first — the real EntryPoint debits the prefund
+    ///      BEFORE `validatePaymasterUserOp`, and the two-sided
+    ///      funding check observes `E_p - D_live - maxCost`. Without
+    ///      the debit the prank would present a phantom surplus and
+    ///      halt with `UnaccountedSurplus` for any `maxCost > δ`,
+    ///      masking the `MaxSpendPerTxExceeded` this test proves.
+    ///      (The debit is clamped to the deposit by the mock; the
+    ///      fuzz bound keeps `maxCost` below the 10-ether deposit.)
     function testFuzz_validate_maxCostDominates(uint256 maxCost) public {
         maxCost = bound(maxCost, 0, 5 ether);
         PackedUserOperation memory op = buildUserOp(user, policyId);
         uint256 localWorst = 1_170_000 * 1 gwei; // 0.00117 ether
         uint256 worst = maxCost > localWorst ? maxCost : localWorst;
+        entryPoint.charge(address(paymaster), maxCost);
         if (worst > DEFAULT_MAX_SPEND_PER_TX) {
             vm.expectRevert(
                 abi.encodeWithSelector(

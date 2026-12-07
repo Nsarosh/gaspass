@@ -2,6 +2,7 @@
 pragma solidity ^0.8.24;
 
 import {GasPassHarness} from "../helpers/GasPassHarness.sol";
+import {GasPassPaymaster} from "../../contracts/GasPassPaymaster.sol";
 import {SelfDefendingController} from "../../contracts/SelfDefendingController.sol";
 import {SponsorshipPolicy} from "../../contracts/SponsorshipPolicy.sol";
 import {IAccessControl} from "@openzeppelin/contracts/access/IAccessControl.sol";
@@ -46,9 +47,10 @@ contract SelfDefendingControllerTest is GasPassHarness {
     function test_checkRateLimit_lifetimeTxCap() public {
         SponsorshipPolicy memory p = defaultPolicy();
         p.txCountCap = 2;
-        bytes32 id = createActivePolicyFrom(p, user);
+        // Phase 8.5.8 (U-7, 1:1): fresh per-policy unit.
+        (GasPassPaymaster pm2, bytes32 id) = createActivePolicyFromOnFreshPaymaster(p, user);
         assertTrue(defender.checkRateLimit(id, user));
-        vm.startPrank(address(paymaster));
+        vm.startPrank(address(pm2));
         registry.recordSpend(id, user, 0.01 ether);
         registry.recordSpend(id, user, 0.01 ether);
         vm.stopPrank();
@@ -58,8 +60,9 @@ contract SelfDefendingControllerTest is GasPassHarness {
     function test_checkRateLimit_dailyTxCap() public {
         SponsorshipPolicy memory p = defaultPolicy();
         p.dailyTxLimit = 1;
-        bytes32 id = createActivePolicyFrom(p, user);
-        vm.prank(address(paymaster));
+        // Phase 8.5.8 (U-7, 1:1): fresh per-policy unit.
+        (GasPassPaymaster pm2, bytes32 id) = createActivePolicyFromOnFreshPaymaster(p, user);
+        vm.prank(address(pm2));
         registry.recordSpend(id, user, 0.01 ether);
         assertFalse(defender.checkRateLimit(id, user));
         // Warp alone does NOT reset the daily cap (Phase 8.3, R5):
@@ -75,8 +78,9 @@ contract SelfDefendingControllerTest is GasPassHarness {
         SponsorshipPolicy memory p = defaultPolicy();
         p.windowSeconds = 3600;
         p.maxTxPerWindow = 1;
-        bytes32 id = createActivePolicyFrom(p, user);
-        vm.prank(address(paymaster));
+        // Phase 8.5.8 (U-7, 1:1): fresh per-policy unit.
+        (GasPassPaymaster pm2, bytes32 id) = createActivePolicyFromOnFreshPaymaster(p, user);
+        vm.prank(address(pm2));
         registry.recordSpend(id, user, 0.01 ether);
         assertFalse(defender.checkRateLimit(id, user));
         // Warp alone does NOT reset the window cap (Phase 8.3, R5).
@@ -91,10 +95,11 @@ contract SelfDefendingControllerTest is GasPassHarness {
         defender.setMaxAttemptsPerWindow(2);
         SponsorshipPolicy memory p = defaultPolicy();
         p.windowSeconds = 3600;
-        bytes32 id = createActivePolicyFrom(p, user);
+        // Phase 8.5.8 (U-7, 1:1): fresh per-policy unit.
+        (GasPassPaymaster pm2, bytes32 id) = createActivePolicyFromOnFreshPaymaster(p, user);
 
         assertTrue(defender.checkRateLimit(id, user));
-        vm.startPrank(address(paymaster));
+        vm.startPrank(address(pm2));
         defender.recordAttempt(id, user);
         defender.recordAttempt(id, user);
         vm.stopPrank();
@@ -173,15 +178,16 @@ contract SelfDefendingControllerTest is GasPassHarness {
     function test_checkQuota_countsStreamAccruedQuota() public {
         SponsorshipPolicy memory p = defaultPolicy();
         p.perUserCap = 1 ether; // base covers exactly 1 ether
-        bytes32 id = createActivePolicyFrom(p, user);
-        vm.prank(address(paymaster));
+        // Phase 8.5.8 (U-7, 1:1): fresh per-policy unit.
+        (GasPassPaymaster pm2, bytes32 id) = createActivePolicyFromOnFreshPaymaster(p, user);
+        vm.prank(address(pm2));
         registry.recordSpend(id, user, 1 ether); // base fully spent
         assertFalse(defender.checkQuota(id, user, 0.5 ether), "base exhausted, no stream");
 
         bytes32 streamId = stream.createStream(
             id, user, 0.01 ether, 10 ether, block.timestamp - 60, block.timestamp + 30 days
         );
-        paymaster.setStream(id, user, streamId);
+        pm2.setStream(id, user, streamId);
         // No checkpoint yet: live accrual is invisible (fail-closed).
         assertFalse(defender.checkQuota(id, user, 0.5 ether), "uncheckpointed stream contributes 0");
 
@@ -199,14 +205,15 @@ contract SelfDefendingControllerTest is GasPassHarness {
     function test_checkQuota_cancelledStreamContributesZero() public {
         SponsorshipPolicy memory p = defaultPolicy();
         p.perUserCap = 1 ether;
-        bytes32 id = createActivePolicyFrom(p, user);
-        vm.prank(address(paymaster));
+        // Phase 8.5.8 (U-7, 1:1): fresh per-policy unit.
+        (GasPassPaymaster pm2, bytes32 id) = createActivePolicyFromOnFreshPaymaster(p, user);
+        vm.prank(address(pm2));
         registry.recordSpend(id, user, 1 ether); // base fully spent
 
         bytes32 streamId = stream.createStream(
             id, user, 0.01 ether, 10 ether, block.timestamp - 60, block.timestamp + 30 days
         );
-        paymaster.setStream(id, user, streamId);
+        pm2.setStream(id, user, streamId);
         stream.checkpointStream(streamId);
         assertTrue(defender.checkQuota(id, user, 0.5 ether), "live stream covers");
 
@@ -465,9 +472,10 @@ contract SelfDefendingControllerTest is GasPassHarness {
         attempts = bound(attempts, 0, 25);
         SponsorshipPolicy memory p = defaultPolicy();
         p.windowSeconds = 3600;
-        bytes32 id = createActivePolicyFrom(p, user);
+        // Phase 8.5.8 (U-7, 1:1): fresh per-policy unit.
+        (GasPassPaymaster pm2, bytes32 id) = createActivePolicyFromOnFreshPaymaster(p, user);
         defender.setMaxAttemptsPerWindow(maxAttempts);
-        vm.startPrank(address(paymaster));
+        vm.startPrank(address(pm2));
         for (uint256 i = 0; i < attempts; i++) {
             defender.recordAttempt(id, user);
         }

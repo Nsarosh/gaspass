@@ -3,7 +3,6 @@ pragma solidity ^0.8.24;
 
 import {ERC1155} from "@openzeppelin/contracts/token/ERC1155/ERC1155.sol";
 import {AccessControl} from "@openzeppelin/contracts/access/AccessControl.sol";
-import {Pausable} from "@openzeppelin/contracts/utils/Pausable.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 
 /// @title GasPassNFT
@@ -17,9 +16,6 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 ///      cuts off the previous owner (Invariant V).
 ///
 ///      Per-token controls (all admin-only):
-///      - `tokenPolicy`: informational association of a token ID with a
-///        policy ID. The registry is the source of truth; this mapping is
-///        for the dashboard/SDK and is never read for authorization.
 ///      - `tokenExpiry`: timestamp after which the token type is expired.
 ///        Expired tokens cannot be minted or transferred (burn still works).
 ///      - `transferable`: when false the token type is non-transferable
@@ -35,7 +31,7 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 ///      pre-existing ERC-1155 deployment on Atlantic. If Phase 2 proves
 ///      ERC-1155 does not work on Atlantic, the fallback is ERC-721 or a
 ///      registry-only entitlement, with no change to the registry/paymaster.
-contract GasPassNFT is ERC1155, AccessControl, Pausable, ReentrancyGuard {
+contract GasPassNFT is ERC1155, AccessControl, ReentrancyGuard {
     // ------------------------------------------------------------------------
     // Roles
     // ------------------------------------------------------------------------
@@ -46,9 +42,6 @@ contract GasPassNFT is ERC1155, AccessControl, Pausable, ReentrancyGuard {
     // ------------------------------------------------------------------------
     // State
     // ------------------------------------------------------------------------
-
-    /// @notice tokenId => policyId it is associated with (informational only).
-    mapping(uint256 => bytes32) public tokenPolicy;
 
     /// @notice tokenId => expiry timestamp (0 = no expiry).
     mapping(uint256 => uint256) public tokenExpiry;
@@ -64,6 +57,18 @@ contract GasPassNFT is ERC1155, AccessControl, Pausable, ReentrancyGuard {
     ///      exists only so an admin can tell the states apart off-chain.
     mapping(uint256 => bool) private _transferFlagSet;
 
+    /// @notice tokenId => whether this token type is paused (Phase
+    ///      8.5.8, N6 — per-token pause). A paused type cannot be minted
+    ///      or transferred, but CAN still be burned (revocation must
+    ///      never be blocked by a pause). This REPLACES the old global
+    ///      `pause()`/`unpause()`, which halted every token type at
+    ///      once (one admin call froze all token-gated policies — N6).
+    ///      There is no global pause anymore: halting one token type
+    ///      cannot halt the others. An emergency halt of ALL types is
+    ///      N separate `pauseToken` calls (an operator runbook step,
+    ///      not a single on-chain switch).
+    mapping(uint256 => bool) public tokenPaused;
+
     // ------------------------------------------------------------------------
     // Events
     // ------------------------------------------------------------------------
@@ -71,9 +76,10 @@ contract GasPassNFT is ERC1155, AccessControl, Pausable, ReentrancyGuard {
     event EntitlementMinted(address indexed to, uint256 indexed tokenId, uint256 amount);
     event EntitlementBurned(address indexed from, uint256 indexed tokenId, uint256 amount);
     event EntitlementGifted(address indexed from, address indexed to, uint256 indexed tokenId, uint256 amount);
-    event TokenPolicySet(uint256 indexed tokenId, bytes32 indexed policyId);
     event TokenExpirySet(uint256 indexed tokenId, uint256 expiry);
     event TokenTransferabilitySet(uint256 indexed tokenId, bool transferable);
+    event TokenPaused(uint256 indexed tokenId);
+    event TokenUnpaused(uint256 indexed tokenId);
     event BaseURIUpdated(string newURI);
 
     // ------------------------------------------------------------------------
@@ -83,6 +89,7 @@ contract GasPassNFT is ERC1155, AccessControl, Pausable, ReentrancyGuard {
     error ZeroAddress();
     error TokenExpired(uint256 tokenId);
     error TokenNotTransferable(uint256 tokenId);
+    error TokenTypePaused(uint256 tokenId);
     error CallerNotHolderOrAdmin(address caller, address holder);
 
     // ------------------------------------------------------------------------
@@ -101,12 +108,6 @@ contract GasPassNFT is ERC1155, AccessControl, Pausable, ReentrancyGuard {
     // ------------------------------------------------------------------------
     // Admin configuration
     // ------------------------------------------------------------------------
-
-    /// @notice Associate a token ID with a policy (informational only).
-    function setTokenPolicy(uint256 tokenId, bytes32 policyId) external onlyRole(DEFAULT_ADMIN_ROLE) {
-        tokenPolicy[tokenId] = policyId;
-        emit TokenPolicySet(tokenId, policyId);
-    }
 
     /// @notice Set (or clear, with 0) the expiry of a token type.
     function setTokenExpiry(uint256 tokenId, uint256 expiry) external onlyRole(DEFAULT_ADMIN_ROLE) {
@@ -129,15 +130,21 @@ contract GasPassNFT is ERC1155, AccessControl, Pausable, ReentrancyGuard {
         emit BaseURIUpdated(newURI);
     }
 
-    /// @notice Emergency pause: blocks mints and transfers, NOT burns
-    ///        (an admin must still be able to burn a compromised token).
-    function pause() external onlyRole(DEFAULT_ADMIN_ROLE) {
-        _pause();
+    /// @notice Pause ONE token type: blocks its mints and transfers,
+    ///         NOT its burns (an admin must still be able to burn a
+    ///         compromised token). Phase 8.5.8 (N6): per-token scope —
+    ///         pausing token 1 leaves every other token type mintable
+    ///         and transferable. The old global `pause()` is DELETED;
+    ///         there is no single call that halts all types anymore.
+    function pauseToken(uint256 tokenId) external onlyRole(DEFAULT_ADMIN_ROLE) {
+        tokenPaused[tokenId] = true;
+        emit TokenPaused(tokenId);
     }
 
-    /// @notice Resume minting and transfers.
-    function unpause() external onlyRole(DEFAULT_ADMIN_ROLE) {
-        _unpause();
+    /// @notice Resume minting and transfers for ONE token type.
+    function unpauseToken(uint256 tokenId) external onlyRole(DEFAULT_ADMIN_ROLE) {
+        tokenPaused[tokenId] = false;
+        emit TokenUnpaused(tokenId);
     }
 
     // ------------------------------------------------------------------------
@@ -169,27 +176,23 @@ contract GasPassNFT is ERC1155, AccessControl, Pausable, ReentrancyGuard {
         return _transferFlagSet[tokenId];
     }
 
-    /// @notice Policy ID associated with a token ID (informational only).
-    function policyOf(uint256 tokenId) external view returns (bytes32) {
-        return tokenPolicy[tokenId];
-    }
-
     // ------------------------------------------------------------------------
     // Mint / burn
     // ------------------------------------------------------------------------
 
     /// @notice Mint an entitlement. MINTER_ROLE only (registry/admin).
-    /// @dev Reverts if the token type is expired. Minting is blocked while
-    ///      paused. The recipient's balance is what the registry reads at
-    ///      validation time — minting alone never authorizes sponsorship.
+    /// @dev Reverts if the token type is expired or paused. Minting is
+    ///      blocked while the TOKEN TYPE is paused. The recipient's
+    ///      balance is what the registry reads at validation time —
+    ///      minting alone never authorizes sponsorship.
     function mintEntitlement(address to, uint256 tokenId, uint256 amount)
         external
         nonReentrant
         onlyRole(MINTER_ROLE)
-        whenNotPaused
     {
         if (to == address(0)) revert ZeroAddress();
         if (isExpired(tokenId)) revert TokenExpired(tokenId);
+        if (tokenPaused[tokenId]) revert TokenTypePaused(tokenId);
         // Event first, then the mint: OpenZeppelin emits TransferSingle
         // inside _update BEFORE the receiver acceptance hook, and a
         // revert rolls the log back anyway — so this ordering is both
@@ -199,7 +202,8 @@ contract GasPassNFT is ERC1155, AccessControl, Pausable, ReentrancyGuard {
     }
 
     /// @notice Burn an entitlement. Callable by the holder themselves or
-    ///        by an admin (revocation). Burning is allowed while paused.
+    ///        by an admin (revocation). Burning is allowed while the token
+    ///        type is paused.
     function burnEntitlement(address from, uint256 tokenId, uint256 amount) external nonReentrant {
         if (msg.sender != from && !hasRole(DEFAULT_ADMIN_ROLE, msg.sender)) {
             revert CallerNotHolderOrAdmin(msg.sender, from);
@@ -216,8 +220,9 @@ contract GasPassNFT is ERC1155, AccessControl, Pausable, ReentrancyGuard {
     /// @notice Gift (transfer) an entitlement to another address.
     /// @dev Standard ERC-1155 transfer, subject to the per-token transfer
     ///      restrictions enforced in `_update`: the token type must be
-    ///      transferable and unexpired, and transfers are blocked while
-    ///      paused. The previous owner loses the entitlement immediately —
+    ///      transferable and unexpired and unpaused, and transfers are
+    ///      blocked while the token type is paused. The previous owner
+    ///      loses the entitlement immediately —
     ///      the registry reads the CURRENT balance at validation time, so a
     ///      transferred entitlement cannot be double-spent (Invariant V).
     ///      The recipient can only spend under a policy if they are ALSO
@@ -235,8 +240,8 @@ contract GasPassNFT is ERC1155, AccessControl, Pausable, ReentrancyGuard {
 
     /// @dev Central restriction hook. Applies to transfers only
     ///      (`from != 0 && to != 0`); mints (`from == 0`) and burns
-    ///      (`to == 0`) are not transfers. While paused, transfers and
-    ///      mints are blocked but burns are allowed (see `pause`).
+    ///      (`to == 0`) are not transfers. A paused token type blocks
+    ///      mints and transfers, but burns are allowed (see `pauseToken`).
     function _update(address from, address to, uint256[] memory ids, uint256[] memory values)
         internal
         virtual
@@ -245,14 +250,11 @@ contract GasPassNFT is ERC1155, AccessControl, Pausable, ReentrancyGuard {
         bool isTransfer = from != address(0) && to != address(0);
         bool isMint = from == address(0);
 
-        if (paused() && to != address(0)) {
-            // Paused: block mints and transfers, allow burns.
-            revert Pausable.EnforcedPause();
-        }
-
         if (isTransfer || isMint) {
             for (uint256 i = 0; i < ids.length; i++) {
                 uint256 tokenId = ids[i];
+                // forge-lint: disable-next-line(require-revert-in-loop)
+                if (tokenPaused[tokenId]) revert TokenTypePaused(tokenId);
                 if (isTransfer) {
                     // fail-fast rejection is intended: one restricted token rejects the whole batch.
                     // forge-lint: disable-next-line(require-revert-in-loop)

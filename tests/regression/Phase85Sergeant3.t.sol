@@ -102,10 +102,13 @@ contract Phase85Sergeant3Test is GasPassHarness {
         stream.setSpender(address(paymaster), true);
     }
 
-    function _mandatoryPolicy() internal returns (bytes32 id) {
+    function _mandatoryPolicy() internal returns (GasPassPaymaster pm2, bytes32 id) {
         SponsorshipPolicy memory p = defaultPolicy();
         p.requiresReservation = true;
-        id = createActivePolicyFrom(p, user);
+        // Phase 8.5.8 (U-7, 1:1): setUp already bound policyId to
+        // the harness paymaster — the mandatory policy under test
+        // lives on a FRESH per-policy unit.
+        (pm2, id) = createActivePolicyFromOnFreshPaymaster(p, user);
     }
 
     // ================= 8.5-MED-1: stake minimums =================
@@ -250,7 +253,10 @@ contract Phase85Sergeant3Test is GasPassHarness {
     function test_low4_releaseAllFreesEveryLockInOneTx() public {
         SponsorshipPolicy memory tight = defaultPolicy();
         tight.perUserCap = 3 * WORST;
-        bytes32 tightId = createActivePolicyFrom(tight, user);
+        // Phase 8.5.8 (U-7, 1:1): fresh per-policy unit; the final
+        // validation runs through THAT unit.
+        (GasPassPaymaster pm2, bytes32 tightId) =
+            createActivePolicyFromOnFreshPaymaster(tight, user);
         bytes32[] memory hashes = new bytes32[](3);
         for (uint256 i = 0; i < 3; i++) {
             hashes[i] = keccak256(abi.encode("grief", i));
@@ -265,9 +271,11 @@ contract Phase85Sergeant3Test is GasPassHarness {
         assertEq(reservation.reservedFor(tightId, user), 0, "all freed");
         assertEq(reservation.liveReservationCount(tightId, user), 0, "0 live");
 
-        // And the victim's op validates again afterwards.
-        (bytes memory ctx,) =
-            validateAsEntryPointWithHash(buildUserOp(user, tightId), 0, keccak256("after"));
+        // And the victim's op validates again afterwards (through
+        // the fresh unit the policy lives on).
+        (bytes memory ctx,) = validateAsEntryPointOnWithHash(
+            pm2, buildUserOpForPaymaster(address(pm2), user, tightId), 0, keccak256("after")
+        );
         assertGt(ctx.length, 0, "validates after releaseAll");
     }
 
@@ -323,6 +331,10 @@ contract Phase85Sergeant3Test is GasPassHarness {
     function test_low6_reserveAboveBudgetReverts() public {
         SponsorshipPolicy memory p = defaultPolicy();
         p.sponsorBudget = WORST;
+        // Phase 8.5.8 (U-7, 1:1): reservation-only fixture — no
+        // validation runs through a paymaster, so the policy is bound
+        // to a dummy paymaster address instead of the harness unit.
+        p.paymaster = address(uint160(uint256(keccak256("phase85-low6-dummy-pm"))));
         bytes32 id = createActivePolicyFrom(p, user);
         reservation.reserve(keccak256("b1"), id, user, WORST, bytes32(0), block.timestamp + 600);
         assertEq(reservation.reservedByPolicy(id), WORST, "budget committed");
@@ -337,6 +349,9 @@ contract Phase85Sergeant3Test is GasPassHarness {
     function test_low6_crossUserBudgetAggregateEnforced() public {
         SponsorshipPolicy memory p = defaultPolicy();
         p.sponsorBudget = WORST;
+        // Phase 8.5.8 (U-7, 1:1): reservation-only fixture (dummy
+        // paymaster — see `test_low6_reserveAboveBudgetReverts`).
+        p.paymaster = address(uint160(uint256(keccak256("phase85-low6-dummy-pm"))));
         bytes32 id = createActivePolicyFrom(p, user);
         registry.authorizeUser(id, user2, 0);
         reservation.reserve(keccak256("x1"), id, user, WORST, bytes32(0), block.timestamp + 600);
@@ -353,6 +368,9 @@ contract Phase85Sergeant3Test is GasPassHarness {
     function test_low6_reserveAboveDailyReverts() public {
         SponsorshipPolicy memory p = defaultPolicy();
         p.dailySpendLimit = WORST;
+        // Phase 8.5.8 (U-7, 1:1): reservation-only fixture (dummy
+        // paymaster — see `test_low6_reserveAboveBudgetReverts`).
+        p.paymaster = address(uint160(uint256(keccak256("phase85-low6-dummy-pm"))));
         bytes32 id = createActivePolicyFrom(p, user);
         reservation.reserve(keccak256("d1"), id, user, WORST, bytes32(0), block.timestamp + 600);
         vm.expectRevert(
@@ -366,13 +384,13 @@ contract Phase85Sergeant3Test is GasPassHarness {
     // ================= 8.5-LOW-7: reservation-expiry fail-closed =================
 
     function test_low7_mandatoryPolicyPartialReservationLayerReverts() public {
-        bytes32 id = _mandatoryPolicy();
+        (GasPassPaymaster pm2, bytes32 id) = _mandatoryPolicy();
         bytes32 h = keccak256("low7");
-        paymaster.setReservation(address(new MockPartialReservation()));
+        pm2.setReservation(address(new MockPartialReservation()));
         vm.expectRevert(
             abi.encodeWithSelector(GasPassPaymaster.ReservationExpiryReadFailed.selector, h)
         );
-        validateAsEntryPointWithHash(buildUserOp(user, id), 0, h);
+        validateAsEntryPointOnWithHash(pm2, buildUserOpForPaymaster(address(pm2), user, id), 0, h);
     }
 
     function test_low7_nonMandatoryPolicyPartialLayerStillValidates() public {
@@ -410,18 +428,21 @@ contract Phase85Sergeant3Test is GasPassHarness {
     function test_low10_secondStreamOpBlockedByDailyLimit() public {
         SponsorshipPolicy memory p = defaultPolicy();
         p.dailySpendLimit = WORST;
-        bytes32 id = createActivePolicyFrom(p, user);
+        // Phase 8.5.8 (U-7, 1:1): fresh per-policy unit; the stream
+        // is bound and spent through THAT unit.
+        (GasPassPaymaster pm2, bytes32 id) = createActivePolicyFromOnFreshPaymaster(p, user);
         bytes32 streamId = stream.createStream(
             id, user, RATE, 10 ether, block.timestamp, block.timestamp + 1 days
         );
-        paymaster.setStream(id, user, streamId);
-        stream.setSpender(address(paymaster), true);
+        pm2.setStream(id, user, streamId);
+        stream.setSpender(address(pm2), true);
         vm.warp(block.timestamp + 100); // accrue 0.1 ether
         stream.checkpointStream(streamId);
 
-        (bytes memory ctx,) =
-            validateAsEntryPointWithHash(buildUserOp(user, id), 0, keccak256("low10-first"));
-        postOpAsEntryPoint(PostOpMode.opSucceeded, ctx, COST);
+        (bytes memory ctx,) = validateAsEntryPointOnWithHash(
+            pm2, buildUserOpForPaymaster(address(pm2), user, id), 0, keccak256("low10-first")
+        );
+        postOpAsEntryPointOn(pm2, PostOpMode.opSucceeded, ctx, COST);
         assertEq(registry.getDailySpent(id, user), SETTLED, "first op consumed daily ledger");
 
         // Remaining daily = WORST - SETTLED = 0.0002 ether < WORST,
@@ -433,6 +454,8 @@ contract Phase85Sergeant3Test is GasPassHarness {
                 GasPassPaymaster.InsufficientDailySpend.selector, WORST, WORST - SETTLED
             )
         );
-        validateAsEntryPointWithHash(buildUserOp(user, id), 0, keccak256("low10-second"));
+        validateAsEntryPointOnWithHash(
+            pm2, buildUserOpForPaymaster(address(pm2), user, id), 0, keccak256("low10-second")
+        );
     }
 }

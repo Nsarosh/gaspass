@@ -80,7 +80,8 @@ contract CrossFeatureTest is GasPassHarness {
     function test_xf_s2a_trustTrustedButQuotaExhaustionStillReverts() public {
         SponsorshipPolicy memory p = defaultPolicy();
         p.perUserCap = WORST; // one worst-case fits; settled leaves 0.0002
-        bytes32 id = createActivePolicyFrom(p, user);
+        // Phase 8.5.8 (U-7, 1:1): fresh per-policy unit.
+        (GasPassPaymaster pm2, bytes32 id) = createActivePolicyFromOnFreshPaymaster(p, user);
 
         trust.setTrustRules(id, _trustRules());
         trust.setAllowlisted(id, address(target), true);
@@ -90,7 +91,7 @@ contract CrossFeatureTest is GasPassHarness {
             "trust says Trusted before spend"
         );
 
-        sponsoredUserOp(user, id, 0, COST);
+        sponsoredUserOpOn(pm2, user, id, 0, COST);
         assertEq(registry.getUserSpent(id, user), SETTLED, "first op settled");
 
         // Trust is quota-blind: still Trusted after exhaustion.
@@ -105,7 +106,7 @@ contract CrossFeatureTest is GasPassHarness {
                 GasPassPaymaster.InsufficientQuota.selector, WORST, WORST - SETTLED
             )
         );
-        validateAsEntryPoint(buildUserOp(user, id), 0);
+        validateAsEntryPointOn(pm2, buildUserOpForPaymaster(address(pm2), user, id), 0);
     }
 
     /// @notice S2b — the reverse direction: a DENIED (denylisted)
@@ -156,7 +157,8 @@ contract CrossFeatureTest is GasPassHarness {
         SponsorshipPolicy memory p = defaultPolicy();
         p.perUserCap = 10 ether;
         p.dailySpendLimit = 0.0005 ether;
-        bytes32 id = createActivePolicyFrom(p, user);
+        // Phase 8.5.8 (U-7, 1:1): fresh per-policy unit.
+        (GasPassPaymaster pm2, bytes32 id) = createActivePolicyFromOnFreshPaymaster(p, user);
 
         bytes32 h1 = keccak256("s3");
         vm.expectRevert(
@@ -177,7 +179,7 @@ contract CrossFeatureTest is GasPassHarness {
                 GasPassPaymaster.InsufficientDailySpend.selector, WORST, 0.0005 ether
             )
         );
-        validateAsEntryPointWithHash(buildUserOp(user, id), 0, h1);
+        validateAsEntryPointOnWithHash(pm2, buildUserOpForPaymaster(address(pm2), user, id), 0, h1);
     }
 
     // ============ S4b: stream cancelled BEFORE validation ============
@@ -245,13 +247,14 @@ contract CrossFeatureTest is GasPassHarness {
         SponsorshipPolicy memory p = defaultPolicy();
         p.perUserCap = 10 ether;
         p.sponsorBudget = 0.0015 ether;
-        bytes32 id = createActivePolicyFrom(p, user);
+        // Phase 8.5.8 (U-7, 1:1): fresh per-policy unit.
+        (GasPassPaymaster pm2, bytes32 id) = createActivePolicyFromOnFreshPaymaster(p, user);
 
         bytes32 h1 = keccak256("s5-1");
         bytes32 h2 = keccak256("s5-2");
         reservation.reserve(h1, id, user, WORST, bytes32(0), block.timestamp + 600);
 
-        (bytes memory ctx1,) = validateAsEntryPointWithHash(buildUserOp(user, id), 0, h1);
+        (bytes memory ctx1,) = validateAsEntryPointOnWithHash(pm2, buildUserOpForPaymaster(address(pm2), user, id), 0, h1);
 
         // The second op's reservation must now fail at reserve time:
         // the first op already committed WORST of the 0.0015 budget,
@@ -265,7 +268,7 @@ contract CrossFeatureTest is GasPassHarness {
         );
         reservation.reserve(h2, id, user, WORST, bytes32(0), block.timestamp + 600);
 
-        postOpAsEntryPoint(PostOpMode.opSucceeded, ctx1, COST);
+        postOpAsEntryPointOn(pm2, PostOpMode.opSucceeded, ctx1, COST);
         assertEq(registry.getUserSpent(id, user), SETTLED, "first op settled exactly");
         assertLe(registry.getPolicySpent(id), 0.0015 ether, "budget never overshot");
     }

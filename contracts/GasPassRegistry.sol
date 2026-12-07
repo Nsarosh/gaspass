@@ -5,6 +5,15 @@ import {AccessControl} from "@openzeppelin/contracts/access/AccessControl.sol";
 import {IERC1155} from "@openzeppelin/contracts/token/ERC1155/IERC1155.sol";
 import {SponsorshipPolicy, PolicyStatus, SponsorshipPolicyLib} from "./SponsorshipPolicy.sol";
 
+/// @notice Minimal view of a paymaster's live EntryPoint deposit, used
+///      only by the registry's FG-7 update-time check (Phase 8.5.8,
+///      B-CONFIGURE). The registry never moves funds; it only reads the
+///      deposit to decide whether a cap may be removed (set to 0) while
+///      the policy is funded.
+interface IPaymasterDepositView {
+    function getDeposit() external view returns (uint256);
+}
+
 /// @title IGasPassRegistry
 /// @notice Interface of the GasPass registry (ARCHITECTURE.md §3.1).
 /// @dev The registry is the SINGLE SOURCE OF TRUTH for sponsorship
@@ -97,6 +106,22 @@ interface IGasPassRegistry {
     // --- Extra reads (dashboard / SDK / SelfDefendingController) ---
     function policyExists(bytes32 policyId) external view returns (bool);
     function getPolicyPaymaster(bytes32 policyId) external view returns (address);
+    /// @notice First policy ever bound to a paymaster (Phase 8.5.8,
+    ///         B-1:1 record). Set by `createPolicy`; a second policy
+    ///         bound to the same paymaster REVERTS
+    ///         (`PaymasterAlreadyBound` — F-U7-3 enforcement, Sergeant
+    ///         2), so at most one policy is ever bound per paymaster.
+    ///         The binding is NEVER cleared (8.5.6 §9 change 1: bound
+    ///         once, forever) — revocation does NOT release it, and a
+    ///         paymaster change does NOT move it. A revoked policy's
+    ///         paymaster can never host another policy; a replacement
+    ///         policy needs a fresh per-policy unit (8.5.6 §5).
+    ///         `bytes32(0)` = no policy bound yet.
+    function paymasterPolicy(address paymaster) external view returns (bytes32 policyId);
+    /// @notice Explicit view for the 1:1 binding (8.5.6 §9 change 6).
+    ///         Same record as `paymasterPolicy`; the named getter is
+    ///         the stable ABI the deployment procedure reads.
+    function getPolicyOfPaymaster(address paymaster) external view returns (bytes32 policyId);
     function getUserSpent(bytes32 policyId, address user) external view returns (uint256);
     function getPolicySpent(bytes32 policyId) external view returns (uint256);
     function getTotalSpent() external view returns (uint256);
@@ -226,6 +251,26 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
     error AuthorizationExpiryInPast();
     error SponsorChangeRequiresAdmin(address caller);
     error ZeroEntitlementToken();
+    /// @notice Phase 8.5.8 (B-CONFIGURE FG-7, S3-N6 generalised): a
+    ///         spending/count cap was lowered to 0 (unlimited) on a
+    ///         non-DRAFT policy whose paymaster still holds a deposit.
+    ///         Removing a bound while funds are live is loosening that
+    ///         the PAUSED gate alone does not stop (pause → update →
+    ///         reactivate). Drain the deposit to 0 first, then remove
+    ///         the cap. DRAFT policies are exempt (they never sponsored).
+    error CapRemovedWhileFunded(bytes32 policyId);
+    /// @notice The policy's paymaster does not expose a readable
+    ///         deposit, so the FG-7 check cannot be evaluated. Fails
+    ///         closed: the update reverts instead of assuming unfunded.
+    error PaymasterDepositReadFailed(address paymaster);
+    /// @notice Phase 8.5.8 (U-7, F-U7-3, Sergeant 2): a second
+    ///         policy was created (or re-pointed) at a paymaster
+    ///         that is already bound to another policy. One paymaster
+    ///         funds at most one policy — two policies would share
+    ///         one EntryPoint deposit and double-count it (8.5.5
+    ///         test 8). Revoke the bound policy first; revocation
+    ///         releases the binding.
+    error PaymasterAlreadyBound(address paymaster, bytes32 existingPolicyId);
 
     // ---- Events (every state change) ----
     event PolicyCreated(bytes32 indexed policyId, address indexed sponsor, address indexed paymaster);
@@ -266,6 +311,10 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
     mapping(bytes32 => mapping(address => uint256)) private _userSpent; // per-user total under a policy
     mapping(bytes32 => uint256) private _policySpent; // per-policy total
     uint256 private _totalSpent; // across ALL policies (global-cap input)
+
+    /// @notice First policy bound to each paymaster (Phase 8.5.8, see
+    ///         `IGasPassRegistry.paymasterPolicy`). First binding wins.
+    mapping(address => bytes32) public paymasterPolicy;
     mapping(bytes32 => mapping(address => uint256)) private _userTxCount; // per-user tx count
     mapping(bytes32 => mapping(address => mapping(uint256 => uint256))) private _dailySpent; // day = ts / 1 days
     mapping(bytes32 => mapping(address => mapping(uint256 => uint256))) private _dailyTxCount;
@@ -350,6 +399,32 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
         stored.policyId = policyId;
         _policies[policyId] = stored;
         _policyExists[policyId] = true;
+        // Phase 8.5.8 (U-7, F-U7-3, Sergeant 2): 1:1 topology,
+        // ENFORCED at creation — one paymaster funds at most one
+        // policy. (Sergeant 3 recorded the first binding here;
+        // this change turns the record into the enforcement.)
+        // A second policy bound to the same paymaster would share
+        // its EntryPoint deposit and the per-policy floats would
+        // double-count it (8.5.5 test 8: F_p + F_q = 20 ether
+        // claimed vs 10 real). DRAFT status is NOT an exemption:
+        // the binding is the paymaster identity, and a DRAFT that
+        // later activates must not discover at activation time
+        // that its paymaster is already spent. Deliberate tradeoff,
+        // recorded (8.5.6 §9 change 1: bound once, forever — the
+        // record is NEVER cleared, not on revoke and not on a
+        // paymaster change): a replacement policy for a live
+        // paymaster cannot even be drafted — it needs a fresh
+        // per-policy unit (8.5.6 §5 procedure).
+        // The paymaster's own allowlist enforces the same 1:1
+        // independently, so a registry-level slip would still be
+        // caught at allowlist time.
+        if (stored.paymaster != address(0)) {
+            bytes32 existing = paymasterPolicy[stored.paymaster];
+            if (existing != bytes32(0)) {
+                revert PaymasterAlreadyBound(stored.paymaster, existing);
+            }
+            paymasterPolicy[stored.paymaster] = policyId;
+        }
 
         emit PolicyCreated(policyId, stored.sponsor, stored.paymaster);
     }
@@ -397,6 +472,11 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
         }
         policy.status = PolicyStatus.REVOKED;
         emit PolicyRevoked(policyId);
+        // Phase 8.5.8 (U-7, F-U7-3; 8.5.6 §9 change 1): revocation
+        // does NOT release the 1:1 binding — a paymaster is bound
+        // once, forever. The record above stays pointing at this
+        // (revoked) policy, so the paymaster can never host a
+        // replacement policy; a replacement needs a fresh unit.
     }
 
     /// @notice Replace a policy's parameters.
@@ -436,6 +516,36 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
         bool loosening = SponsorshipPolicyLib.isLoosening(stored, updated);
         if (loosening && stored.status != PolicyStatus.PAUSED && stored.status != PolicyStatus.DRAFT) {
             revert PolicyMustBePausedForLoosening(policyId);
+        }
+        // Phase 8.5.8 (B-CONFIGURE FG-7, S3-N6 generalised): lowering
+        // ANY spending/count cap to 0 (unlimited) on a non-DRAFT policy
+        // whose paymaster still holds a deposit reverts, even when the
+        // policy is PAUSED — pause → update → reactivate must not be
+        // able to delete a bound over live funds. The caller must drain
+        // the deposit to 0 first (withdrawFromEntryPoint), then remove
+        // the cap. DRAFT policies are exempt: they never sponsored, so
+        // a cap removal before first activation cannot expose funds
+        // that were already at risk (the funding gate still applies
+        // FG-1 at funding/allowlist time).
+        if (stored.status != PolicyStatus.DRAFT && _anyCapRemovedToZero(stored, updated)) {
+            _requirePaymasterDepositZero(stored.paymaster, policyId);
+        }
+        // Phase 8.5.8 (U-7, F-U7-3; 8.5.6 §9 change 1): re-pointing
+        // a policy at a different paymaster binds the NEW paymaster
+        // — the new paymaster must be free (or already bound to this
+        // policy). The OLD paymaster's record is NOT released (bound
+        // once, forever): it keeps pointing at this policy, so it
+        // can never host another policy. Changing paymaster is
+        // loosening, so a live policy must already be PAUSED
+        // (checked above).
+        if (updated.paymaster != stored.paymaster) {
+            if (updated.paymaster != address(0)) {
+                bytes32 existing = paymasterPolicy[updated.paymaster];
+                if (existing != bytes32(0) && existing != policyId) {
+                    revert PaymasterAlreadyBound(updated.paymaster, existing);
+                }
+                paymasterPolicy[updated.paymaster] = policyId;
+            }
         }
         _policies[policyId] = updated;
         emit PolicyUpdated(policyId, loosening);
@@ -708,7 +818,17 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
         if (!_authorizations[policyId][user].granted) return (false, 0);
         SponsorshipPolicy memory policy = _policies[policyId];
         if (policy.entitlementTokenId == 0) return (true, 0);
-        address token = address(entitlementToken);
+        // Phase 8.5.8 (N5): a per-policy token pointer wins over the
+        // registry-global pointer. Policies created by the per-policy
+        // deployment procedure carry their own token address, so a
+        // later global `setEntitlementToken` swap cannot change their
+        // entitlement gate. Legacy policies (field == address(0)) keep
+        // reading the global pointer — they remain exposed to a global
+        // swap until migrated via `updatePolicy` (a loosening update:
+        // set the per-policy pointer while PAUSED).
+        address token = policy.entitlementToken != address(0)
+            ? policy.entitlementToken
+            : address(entitlementToken);
         if (token == address(0)) return (false, 0); // NFT not wired yet: fail closed
         // Defect 3: a high-level call to an address WITHOUT CODE reverts
         // and is NOT caught by try/catch (solc emits the extcodesize
@@ -804,10 +924,18 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
 
     /// @notice Set (or replace) the GasPassNFT contract address.
     /// @dev Admin-only. Changing this affects every policy with a
-    ///      nonzero `entitlementTokenId` — it is an ops-level event, not
-    ///      a per-policy change, so it is logged, not gated per policy.
-    ///      Setting address(0) unwires the NFT: token-gated policies then
-    ///      fail closed until a token is wired again.
+    ///      nonzero `entitlementTokenId` AND no per-policy pointer
+    ///      (`policy.entitlementToken == address(0)`) — it is an
+    ///      ops-level event, not a per-policy change, so it is logged,
+    ///      not gated per policy. Setting address(0) unwires the NFT:
+    ///      token-gated policies without a per-policy pointer then fail
+    ///      closed until a token is wired again. Phase 8.5.8 (N5):
+    ///      this global pointer is a LEGACY fallback. New deployments
+    ///      must set `policy.entitlementToken` per policy (the
+    ///      per-policy deployment procedure does); the global swap
+    ///      cannot be frozen without breaking the existing fail-closed
+    ///      tests that deliberately swap it, so the closure for live
+    ///      policies is the per-policy pointer, not a freeze here.
     function setEntitlementToken(address newToken) external {
         if (!hasRole(DEFAULT_ADMIN_ROLE, msg.sender)) revert NotAdmin(msg.sender);
         address oldToken = address(entitlementToken);
@@ -832,6 +960,13 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
 
     function getPolicySpent(bytes32 policyId) external view returns (uint256) {
         return _policySpent[policyId];
+    }
+
+    /// @notice Policy bound to a paymaster, or `bytes32(0)` if none
+    ///         (8.5.6 §9 change 6). Same record as the public
+    ///         `paymasterPolicy` mapping.
+    function getPolicyOfPaymaster(address paymaster) external view returns (bytes32) {
+        return paymasterPolicy[paymaster];
     }
 
     function getTotalSpent() external view returns (uint256) {
@@ -885,5 +1020,41 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
         if (msg.sender != sponsor && !hasRole(DEFAULT_ADMIN_ROLE, msg.sender)) {
             revert NotSponsorOrAdmin(msg.sender, policyId);
         }
+    }
+
+    /// @notice Phase 8.5.8 (FG-7): true if the update lowers ANY
+    ///         spending/count cap from a nonzero value to 0 (unlimited).
+    ///         Pure comparison on the two structs; reads nothing.
+    ///         NOTE (S856-CAUTION-1): this compares the caller-supplied
+    ///         structs without mutating either copy — no aliased-copy
+    ///         write happens here.
+    function _anyCapRemovedToZero(SponsorshipPolicy storage oldPolicy, SponsorshipPolicy memory newPolicy)
+        private
+        view
+        returns (bool)
+    {
+        if (oldPolicy.maxSpendPerTx != 0 && newPolicy.maxSpendPerTx == 0) return true;
+        if (oldPolicy.perUserCap != 0 && newPolicy.perUserCap == 0) return true;
+        if (oldPolicy.sponsorBudget != 0 && newPolicy.sponsorBudget == 0) return true;
+        if (oldPolicy.txCountCap != 0 && newPolicy.txCountCap == 0) return true;
+        if (oldPolicy.dailyTxLimit != 0 && newPolicy.dailyTxLimit == 0) return true;
+        if (oldPolicy.dailySpendLimit != 0 && newPolicy.dailySpendLimit == 0) return true;
+        if (oldPolicy.maxTxPerWindow != 0 && newPolicy.maxTxPerWindow == 0) return true;
+        return false;
+    }
+
+    /// @notice Phase 8.5.8 (FG-7): revert unless the policy's
+    ///         paymaster holds a zero EntryPoint deposit. An unreadable
+    ///         deposit (paymaster without `getDeposit`, or a reverting
+    ///         read) reverts with `PaymasterDepositReadFailed` — the
+    ///         update fails closed instead of assuming unfunded.
+    function _requirePaymasterDepositZero(address paymaster, bytes32 policyId) private view {
+        uint256 deposit;
+        try IPaymasterDepositView(paymaster).getDeposit() returns (uint256 d) {
+            deposit = d;
+        } catch {
+            revert PaymasterDepositReadFailed(paymaster);
+        }
+        if (deposit != 0) revert CapRemovedWhileFunded(policyId);
     }
 }

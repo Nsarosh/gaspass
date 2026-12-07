@@ -50,21 +50,25 @@ contract Phase84FollowUpFixesTest is GasPassHarness {
     function test_f841_streamBackedOpValidatesWhenBaseExhausted() public {
         SponsorshipPolicy memory p = defaultPolicy();
         p.perUserCap = WORST; // base covers exactly one op
-        bytes32 id = createActivePolicyFrom(p, user);
-        vm.prank(address(paymaster));
+        // Phase 8.5.8 (U-7, 1:1): fresh per-policy unit; the unit
+        // must be an authorized stream spender (setUp only
+        // authorizes the harness paymaster).
+        (GasPassPaymaster pm2, bytes32 id) = createActivePolicyFromOnFreshPaymaster(p, user);
+        stream.setSpender(address(pm2), true);
+        vm.prank(address(pm2));
         registry.recordSpend(id, user, WORST); // base fully spent
 
         uint256 rate = 0.00001 ether; // per second
         bytes32 streamId = stream.createStream(
             id, user, rate, 10 ether, block.timestamp - 200, block.timestamp + 30 days
         );
-        paymaster.setStream(id, user, streamId);
+        pm2.setStream(id, user, streamId);
         stream.checkpointStream(streamId); // 200s x rate = 0.002 ether >= WORST
         assertEq(stream.accruedQuota(streamId), 0.002 ether, "checkpointed 0.002");
 
-        (bytes memory ctx,) =
-            validateAsEntryPointWithHash(buildUserOp(user, id), 0, keccak256("f841-op"));
-        postOpAsEntryPoint(PostOpMode.opSucceeded, ctx, ACTUAL_GAS_COST);
+        (bytes memory ctx,) = validateAsEntryPointOnWithHash(
+            pm2, buildUserOpForPaymaster(address(pm2), user, id), 0, keccak256("f841-op"));
+        postOpAsEntryPointOn(pm2, PostOpMode.opSucceeded, ctx, ACTUAL_GAS_COST);
         assertEq(stream.getStream(streamId).spent, SETTLED_PER_OP, "op settled from stream");
         assertEq(registry.getUserSpent(id, user), WORST, "base unchanged by op");
     }

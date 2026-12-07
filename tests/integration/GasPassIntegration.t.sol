@@ -68,15 +68,16 @@ contract GasPassIntegrationTest is GasPassHarness {
         // Policy requires NFT token 1; user holds none -> validation reverts.
         SponsorshipPolicy memory p = defaultPolicy();
         p.entitlementTokenId = 1;
-        bytes32 id = createActivePolicyFrom(p, user);
+        // Phase 8.5.8 (U-7, 1:1): fresh per-policy unit.
+        (GasPassPaymaster pm2, bytes32 id) = createActivePolicyFromOnFreshPaymaster(p, user);
         vm.expectRevert(
             abi.encodeWithSelector(GasPassPaymaster.EntitlementInvalid.selector, id, user)
         );
-        validateAsEntryPoint(buildUserOp(user, id), 0);
+        validateAsEntryPointOn(pm2, buildUserOpForPaymaster(address(pm2), user, id), 0);
 
         // Mint the entitlement -> validation passes.
         nft.mintEntitlement(user, 1, 1);
-        validateAsEntryPoint(buildUserOp(user, id), 0);
+        validateAsEntryPointOn(pm2, buildUserOpForPaymaster(address(pm2), user, id), 0);
     }
 
     function test_fullFlow_entitlementTransferCutsOffSpender() public {
@@ -84,9 +85,10 @@ contract GasPassIntegrationTest is GasPassHarness {
         // NFT away cuts off sponsorship immediately.
         SponsorshipPolicy memory p = defaultPolicy();
         p.entitlementTokenId = 1;
-        bytes32 id = createActivePolicyFrom(p, user);
+        // Phase 8.5.8 (U-7, 1:1): fresh per-policy unit.
+        (GasPassPaymaster pm2, bytes32 id) = createActivePolicyFromOnFreshPaymaster(p, user);
         nft.mintEntitlement(user, 1, 1);
-        validateAsEntryPoint(buildUserOp(user, id), 0); // works while held
+        validateAsEntryPointOn(pm2, buildUserOpForPaymaster(address(pm2), user, id), 0); // works while held
 
         vm.prank(user);
         nft.safeTransferFrom(user, user2, 1, 1, "");
@@ -94,7 +96,7 @@ contract GasPassIntegrationTest is GasPassHarness {
         vm.expectRevert(
             abi.encodeWithSelector(GasPassPaymaster.EntitlementInvalid.selector, id, user)
         );
-        validateAsEntryPoint(buildUserOp(user, id), 0);
+        validateAsEntryPointOn(pm2, buildUserOpForPaymaster(address(pm2), user, id), 0);
     }
 
     function test_fullFlow_pauseBlocksValidationButSpendIsStillRecorded() public {
@@ -257,9 +259,11 @@ contract GasPassIntegrationTest is GasPassHarness {
     // --- Multi-user / multi-policy ---
 
     function test_multiUser_spendingIsPerUser() public {
-        bytes32 id2 = createActivePolicy(user2);
+        // Phase 8.5.8 (U-7, 1:1): user2's policy lives on a
+        // FRESH per-policy unit (setUp bound policyId to this one).
+        (GasPassPaymaster pm2, bytes32 id2) = createActivePolicyOnFreshPaymaster(user2);
         sponsoredUserOp(user, policyId, 0, 0.00032 ether);
-        sponsoredUserOp(user2, id2, 0, 0.0005 ether);
+        sponsoredUserOpOn(pm2, user2, id2, 0, 0.0005 ether);
         // Settled costs: 0.00032 + 0.00065 reserve and 0.0005 + 0.00065 reserve.
         assertEq(registry.getUserSpent(policyId, user), 0.00097 ether);
         assertEq(registry.getUserSpent(id2, user2), 0.00115 ether);
@@ -277,10 +281,11 @@ contract GasPassIntegrationTest is GasPassHarness {
     function test_policyExpiry_blocksValidationAfterExpiry() public {
         SponsorshipPolicy memory p = defaultPolicy();
         p.expiry = block.timestamp + 3600;
-        bytes32 id = createActivePolicyFrom(p, user);
-        validateAsEntryPoint(buildUserOp(user, id), 0); // works before expiry
+        // Phase 8.5.8 (U-7, 1:1): fresh per-policy unit.
+        (GasPassPaymaster pm2, bytes32 id) = createActivePolicyFromOnFreshPaymaster(p, user);
+        validateAsEntryPointOn(pm2, buildUserOpForPaymaster(address(pm2), user, id), 0); // works before expiry
         vm.warp(block.timestamp + 3601);
-        (, uint256 validationData) = validateAsEntryPoint(buildUserOp(user, id), 0);
+        (, uint256 validationData) = validateAsEntryPointOn(pm2, buildUserOpForPaymaster(address(pm2), user, id), 0);
         assertEq(validUntilOf(validationData), p.expiry);
         assertLt(validUntilOf(validationData), block.timestamp);
     }
@@ -303,10 +308,11 @@ contract GasPassIntegrationTest is GasPassHarness {
     function test_validUntil_clampedToPolicyAndAuthExpiry() public {
         SponsorshipPolicy memory p = defaultPolicy();
         p.expiry = block.timestamp + 100;
-        bytes32 id = createActivePolicyFrom(p, user);
+        // Phase 8.5.8 (U-7, 1:1): fresh per-policy unit.
+        (GasPassPaymaster pm2, bytes32 id) = createActivePolicyFromOnFreshPaymaster(p, user);
         registry.authorizeUser(policyId, user2, block.timestamp + 50);
         // Policy expiry (100s) is sooner than the 900s window.
-        (, uint256 vd) = validateAsEntryPoint(buildUserOp(user, id), 0);
+        (, uint256 vd) = validateAsEntryPointOn(pm2, buildUserOpForPaymaster(address(pm2), user, id), 0);
         assertEq(validUntilOf(vd), block.timestamp + 100);
         // Auth expiry (50s) is soonest for user2.
         (, vd) = validateAsEntryPoint(buildUserOp(user2, policyId), 0);

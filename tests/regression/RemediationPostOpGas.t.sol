@@ -119,13 +119,14 @@ contract RemediationPostOpGasTest is GasPassHarness {
     function test_f1_worstCasePricesPostOpReserve() public {
         SponsorshipPolicy memory p = defaultPolicy();
         p.sponsorBudget = 0.0005 ether; // > old worst 0.00032, < new worst 0.00117
-        bytes32 id = createActivePolicyFrom(p, user);
+        // Phase 8.5.8 (U-7, 1:1): fresh per-policy unit.
+        (GasPassPaymaster pm2, bytes32 id) = createActivePolicyFromOnFreshPaymaster(p, user);
         vm.expectRevert(
             abi.encodeWithSelector(
                 GasPassPaymaster.InsufficientBudget.selector, WORST_CASE, 0.0005 ether
             )
         );
-        validateAsEntryPoint(buildUserOp(user, id), 0);
+        validateAsEntryPointOn(pm2, buildUserOpForPaymaster(address(pm2), user, id), 0);
     }
 
     // ================= (b) settlement records the reserve =================
@@ -163,9 +164,10 @@ contract RemediationPostOpGasTest is GasPassHarness {
     function test_f1_settledPlusReserveNeverExceedsBudget() public {
         SponsorshipPolicy memory p = defaultPolicy();
         p.sponsorBudget = WORST_CASE; // exactly one worst case
-        bytes32 id = createActivePolicyFrom(p, user);
+        // Phase 8.5.8 (U-7, 1:1): fresh per-policy unit.
+        (GasPassPaymaster pm2, bytes32 id) = createActivePolicyFromOnFreshPaymaster(p, user);
 
-        sponsoredUserOp(user, id, 0, COST);
+        sponsoredUserOpOn(pm2, user, id, 0, COST);
         assertEq(registry.getPolicySpent(id), SETTLED, "spent is the settled cost");
         assertLe(registry.getPolicySpent(id), WORST_CASE, "spent never exceeds authorized worst case");
         assertEq(registry.getRemainingBudget(id), WORST_CASE - SETTLED, "remainder exact");
@@ -175,7 +177,7 @@ contract RemediationPostOpGasTest is GasPassHarness {
                 GasPassPaymaster.InsufficientBudget.selector, WORST_CASE, WORST_CASE - SETTLED
             )
         );
-        validateAsEntryPoint(buildUserOp(user, id), 0);
+        validateAsEntryPointOn(pm2, buildUserOpForPaymaster(address(pm2), user, id), 0);
     }
 
     /// @notice The settled cost is bounded by the admitted worst case
@@ -233,18 +235,37 @@ contract RemediationPostOpGasTest is GasPassHarness {
         );
     }
 
-    /// @notice The validation context is 160 bytes and decodes to the
-    ///         pinned stream (bytes32(0) here) and the pinned reserve.
+    /// @notice The validation context is 256 bytes (Phase 8.5.8, O-E1
+    ///         v4 format) and decodes to the pinned stream (bytes32(0)
+    ///         here), the pinned reserve, and the reconstruction
+    ///         inputs (call gas limit, pre-verification gas, measured
+    ///         validation gas). Updated from the 160-byte v3 format:
+    ///         the format change is intentional (the reconstruction
+    ///         needs the extra fields); the pinned reserve assertion
+    ///         is unchanged.
     function test_f1_contextDecodesPinnedReserve() public {
         (bytes memory context,) = validateAsEntryPoint(buildUserOp(user, policyId), 0);
-        assertEq(context.length, 160, "v3 context is 160 bytes");
-        (bytes32 pId, address sender, bytes32 userOpHash, bytes32 streamId, uint256 reserve) =
-            abi.decode(context, (bytes32, address, bytes32, bytes32, uint256));
+        assertEq(context.length, 256, "v4 context is 256 bytes");
+        (
+            bytes32 pId,
+            address sender,
+            bytes32 userOpHash,
+            bytes32 streamId,
+            uint256 reserve,
+            uint256 callGasLimit,
+            uint256 preVerificationGas,
+            uint256 pmValidationGas
+        ) = abi.decode(
+            context, (bytes32, address, bytes32, bytes32, uint256, uint256, uint256, uint256)
+        );
         assertEq(pId, policyId);
         assertEq(sender, user);
         assertEq(userOpHash, keccak256("userOp"));
         assertEq(streamId, bytes32(0), "no stream linked");
         assertEq(reserve, 650_000, "pinned reserve is the declared postOp limit");
+        assertEq(callGasLimit, 100_000, "pinned call gas limit is the declared limit");
+        assertEq(preVerificationGas, 20_000, "pinned pre-verification gas is the declared value");
+        assertGt(pmValidationGas, 0, "pinned validation gas is measured, not zero");
     }
 
     /// @notice Legacy contexts still settle — with the floor as the
@@ -314,9 +335,10 @@ contract RemediationPostOpGasTest is GasPassHarness {
     function test_f1_budgetExhaustionAtRealisticGas() public {
         SponsorshipPolicy memory p = defaultPolicy();
         p.sponsorBudget = 3 * WORST_CASE; // 0.00306 ether
-        bytes32 id = createActivePolicyFrom(p, user);
+        // Phase 8.5.8 (U-7, 1:1): fresh per-policy unit.
+        (GasPassPaymaster pm2, bytes32 id) = createActivePolicyFromOnFreshPaymaster(p, user);
         for (uint256 i = 0; i < 3; i++) {
-            sponsoredUserOp(user, id, 0, COST);
+            sponsoredUserOpOn(pm2, user, id, 0, COST);
         }
         assertEq(registry.getPolicySpent(id), 3 * SETTLED, "3 settled ops");
         assertEq(registry.getRemainingBudget(id), 3 * WORST_CASE - 3 * SETTLED, "remainder exact");
@@ -325,7 +347,7 @@ contract RemediationPostOpGasTest is GasPassHarness {
                 GasPassPaymaster.InsufficientBudget.selector, WORST_CASE, 3 * WORST_CASE - 3 * SETTLED
             )
         );
-        validateAsEntryPoint(buildUserOp(user, id), 0);
+        validateAsEntryPointOn(pm2, buildUserOpForPaymaster(address(pm2), user, id), 0);
     }
 
     /// @notice Combined execution at realistic gas levels: validate +

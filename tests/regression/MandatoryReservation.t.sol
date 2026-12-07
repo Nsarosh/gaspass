@@ -20,13 +20,23 @@ import {PostOpMode} from "../../contracts/IEntryPointV07.sol";
 ///         `_requireReservationIfMandatory` check) and PASSES on the
 ///         Phase 8.4 code. Policies with `requiresReservation == false`
 ///         keep the opt-in behaviour (compatibility test 12).
-/// @dev All validation goes through `validateAsEntryPointWithHash`
-///      (the EntryPoint prank), i.e. the same function the real
-///      EntryPoint calls at inclusion — a direct-submission bypass is
-///      therefore tested, not just an SDK path.
+/// @dev All validation goes through `validateAsEntryPointOnWithHash`
+///      (the EntryPoint prank, through the fresh per-policy unit
+///      that hosts the policy — Phase 8.5.8, U-7 §7 / B-1:1), i.e.
+///      the same function the real EntryPoint calls at inclusion —
+///      a direct-submission bypass is therefore tested, not just an
+///      SDK path. `maxCost` is 0 on these direct validations (no
+///      prefund was ever debited; the funding check then reads the
+///      pre-debit gap — see PolicyAllowlist._validate).
 contract MandatoryReservationTest is GasPassHarness {
     bytes32 internal mandatoryId;
     bytes32 internal plainId;
+    // Phase 8.5.8 (U-7, 1:1): the two policies live on two FRESH
+    // per-policy units (setUp can no longer bind both to the harness
+    // paymaster); every validation below goes through the unit that
+    // hosts its policy, via `validateAsEntryPointOnWithHash`.
+    GasPassPaymaster internal mandatoryPm;
+    GasPassPaymaster internal plainPm;
     bytes32 internal constant HASH_A = keccak256("mandatory-a");
     bytes32 internal constant HASH_B = keccak256("mandatory-b");
 
@@ -39,8 +49,8 @@ contract MandatoryReservationTest is GasPassHarness {
         vm.warp(1_700_000_000);
         SponsorshipPolicy memory p = defaultPolicy();
         p.requiresReservation = true;
-        mandatoryId = createActivePolicyFrom(p, user);
-        plainId = createActivePolicy(user2);
+        (mandatoryPm, mandatoryId) = createActivePolicyFromOnFreshPaymaster(p, user);
+        (plainPm, plainId) = createActivePolicyOnFreshPaymaster(user2);
     }
 
     function _reserve(bytes32 hash, bytes32 policyId, address who, uint256 amount, uint256 expiresAt) internal {
@@ -64,23 +74,28 @@ contract MandatoryReservationTest is GasPassHarness {
     ///         policy is rejected at the contract.
     function test_mandatory_directUserOpWithoutReservation_reverts() public {
         _expectReservationRequired(mandatoryId, HASH_A);
-        validateAsEntryPointWithHash(buildUserOp(user, mandatoryId), WORST, HASH_A);
+        validateAsEntryPointOnWithHash(mandatoryPm, buildUserOpForPaymaster(address(mandatoryPm), user, mandatoryId), 0, HASH_A);
     }
 
     // ---- (2) zero reservation address (bypass 1) ----
 
     function test_mandatory_zeroReservationAddress_reverts() public {
-        paymaster.setReservation(address(0));
+        // Phase 8.5.8 (U-7, 1:1): the reservation is disconnected
+        // on the unit that hosts the mandatory policy (mandatoryPm),
+        // not on the harness paymaster.
+        mandatoryPm.setReservation(address(0));
         vm.expectRevert(GasPassPaymaster.ReservationNotConfigured.selector);
-        validateAsEntryPointWithHash(buildUserOp(user, mandatoryId), WORST, HASH_A);
+        validateAsEntryPointOnWithHash(mandatoryPm, buildUserOpForPaymaster(address(mandatoryPm), user, mandatoryId), 0, HASH_A);
     }
 
     // ---- (3) disconnected / misconfigured layer (bypass 4) ----
 
     function test_mandatory_codelessReservationAddress_reverts() public {
-        paymaster.setReservation(makeAddr("ghost-reservation"));
+        // Phase 8.5.8 (U-7, 1:1): see
+        // `test_mandatory_zeroReservationAddress_reverts`.
+        mandatoryPm.setReservation(makeAddr("ghost-reservation"));
         vm.expectRevert(GasPassPaymaster.ReservationNotConfigured.selector);
-        validateAsEntryPointWithHash(buildUserOp(user, mandatoryId), WORST, HASH_A);
+        validateAsEntryPointOnWithHash(mandatoryPm, buildUserOpForPaymaster(address(mandatoryPm), user, mandatoryId), 0, HASH_A);
     }
 
     // ---- (4) wrong policy / wrong user binding (bypass 5/7) ----
@@ -88,16 +103,19 @@ contract MandatoryReservationTest is GasPassHarness {
     function test_mandatory_reservationForWrongPolicy_reverts() public {
         SponsorshipPolicy memory p = defaultPolicy();
         p.requiresReservation = true;
-        bytes32 otherId = createActivePolicyFrom(p, user);
+        // Phase 8.5.8 (U-7, 1:1): the other policy lives on its own
+        // fresh unit (the harness paymaster already hosts plainId's
+        // unit chain — see setUp); only its id is used below.
+        (, bytes32 otherId) = createActivePolicyFromOnFreshPaymaster(p, user);
         _reserve(HASH_A, otherId, user, WORST, block.timestamp + 600);
         _expectReservationRequired(mandatoryId, HASH_A);
-        validateAsEntryPointWithHash(buildUserOp(user, mandatoryId), WORST, HASH_A);
+        validateAsEntryPointOnWithHash(mandatoryPm, buildUserOpForPaymaster(address(mandatoryPm), user, mandatoryId), 0, HASH_A);
     }
 
     function test_mandatory_reservationForWrongUser_reverts() public {
         _reserve(HASH_A, mandatoryId, user2, WORST, block.timestamp + 600);
         _expectReservationRequired(mandatoryId, HASH_A);
-        validateAsEntryPointWithHash(buildUserOp(user, mandatoryId), WORST, HASH_A);
+        validateAsEntryPointOnWithHash(mandatoryPm, buildUserOpForPaymaster(address(mandatoryPm), user, mandatoryId), 0, HASH_A);
     }
 
     // ---- (5) under-reserved: a token reservation must not satisfy the check ----
@@ -105,13 +123,13 @@ contract MandatoryReservationTest is GasPassHarness {
     function test_mandatory_underReserved_reverts() public {
         _reserveA(WORST - 1);
         _expectReservationRequired(mandatoryId, HASH_A);
-        validateAsEntryPointWithHash(buildUserOp(user, mandatoryId), WORST, HASH_A);
+        validateAsEntryPointOnWithHash(mandatoryPm, buildUserOpForPaymaster(address(mandatoryPm), user, mandatoryId), 0, HASH_A);
     }
 
     function test_mandatory_oneWeiReservation_reverts() public {
         _reserveA(1);
         _expectReservationRequired(mandatoryId, HASH_A);
-        validateAsEntryPointWithHash(buildUserOp(user, mandatoryId), WORST, HASH_A);
+        validateAsEntryPointOnWithHash(mandatoryPm, buildUserOpForPaymaster(address(mandatoryPm), user, mandatoryId), 0, HASH_A);
     }
 
     // ---- (6) expired reservation (bypass 7) ----
@@ -126,7 +144,7 @@ contract MandatoryReservationTest is GasPassHarness {
         vm.warp((expiresEpoch + 1) * 1 hours + 1);
         registry.rolloverHour();
         _expectReservationRequired(mandatoryId, HASH_A);
-        validateAsEntryPointWithHash(buildUserOp(user, mandatoryId), WORST, HASH_A);
+        validateAsEntryPointOnWithHash(mandatoryPm, buildUserOpForPaymaster(address(mandatoryPm), user, mandatoryId), 0, HASH_A);
         // The expired reservation is still committed until swept
         // (fail-closed aggregate): it over-states committed quota,
         // never understates it.
@@ -140,14 +158,14 @@ contract MandatoryReservationTest is GasPassHarness {
         _reserveA(WORST);
         reservation.release(HASH_A);
         _expectReservationRequired(mandatoryId, HASH_A);
-        validateAsEntryPointWithHash(buildUserOp(user, mandatoryId), WORST, HASH_A);
+        validateAsEntryPointOnWithHash(mandatoryPm, buildUserOpForPaymaster(address(mandatoryPm), user, mandatoryId), 0, HASH_A);
     }
 
     function test_mandatory_failedReservation_reverts() public {
         _reserveA(WORST);
         reservation.markFailed(HASH_A, "validation failed");
         _expectReservationRequired(mandatoryId, HASH_A);
-        validateAsEntryPointWithHash(buildUserOp(user, mandatoryId), WORST, HASH_A);
+        validateAsEntryPointOnWithHash(mandatoryPm, buildUserOpForPaymaster(address(mandatoryPm), user, mandatoryId), 0, HASH_A);
     }
 
     // ---- (8) settled reservation cannot be replayed (bypass 7) ----
@@ -155,13 +173,13 @@ contract MandatoryReservationTest is GasPassHarness {
     function test_mandatory_settledReservationCannotReplay() public {
         _reserveA(WORST);
         (bytes memory context,) =
-            validateAsEntryPointWithHash(buildUserOp(user, mandatoryId), WORST, HASH_A);
-        postOpAsEntryPoint(PostOpMode.opSucceeded, context, COST);
+            validateAsEntryPointOnWithHash(mandatoryPm, buildUserOpForPaymaster(address(mandatoryPm), user, mandatoryId), 0, HASH_A);
+        postOpAsEntryPointOn(mandatoryPm, PostOpMode.opSucceeded, context, COST);
         assertEq(uint256(reservation.getReservation(HASH_A).status), uint256(SponsorshipReservation.ReservationStatus.Settled));
         // Same hash again: the reservation is terminal, so the second
         // validation fails closed instead of double-spending quota.
         _expectReservationRequired(mandatoryId, HASH_A);
-        validateAsEntryPointWithHash(buildUserOp(user, mandatoryId), WORST, HASH_A);
+        validateAsEntryPointOnWithHash(mandatoryPm, buildUserOpForPaymaster(address(mandatoryPm), user, mandatoryId), 0, HASH_A);
         // And the hash can never be re-reserved (hash-once-ever).
         vm.expectRevert(
             abi.encodeWithSelector(SponsorshipReservation.ReservationAlreadyExists.selector, HASH_A)
@@ -174,8 +192,8 @@ contract MandatoryReservationTest is GasPassHarness {
     function test_mandatory_validReservation_passesAndSettles() public {
         _reserveA(WORST);
         (bytes memory context,) =
-            validateAsEntryPointWithHash(buildUserOp(user, mandatoryId), WORST, HASH_A);
-        postOpAsEntryPoint(PostOpMode.opSucceeded, context, COST);
+            validateAsEntryPointOnWithHash(mandatoryPm, buildUserOpForPaymaster(address(mandatoryPm), user, mandatoryId), 0, HASH_A);
+        postOpAsEntryPointOn(mandatoryPm, PostOpMode.opSucceeded, context, COST);
         assertGt(registry.getUserSpent(mandatoryId, user), 0, "spend recorded");
         assertEq(uint256(reservation.getReservation(HASH_A).status), uint256(SponsorshipReservation.ReservationStatus.Settled));
         assertEq(reservation.reservedFor(mandatoryId, user), 0, "aggregate freed after settle");
@@ -188,8 +206,8 @@ contract MandatoryReservationTest is GasPassHarness {
         // layer IS wired — an unreserved op still validates exactly
         // as in Phase 8.3 (opt-in race, bounded by (N-1) x maxSpendPerTx).
         (bytes memory context,) =
-            validateAsEntryPointWithHash(buildUserOp(user2, plainId), WORST, HASH_A);
-        postOpAsEntryPoint(PostOpMode.opSucceeded, context, COST);
+            validateAsEntryPointOnWithHash(plainPm, buildUserOpForPaymaster(address(plainPm), user2, plainId), 0, HASH_A);
+        postOpAsEntryPointOn(plainPm, PostOpMode.opSucceeded, context, COST);
         assertGt(registry.getUserSpent(plainId, user2), 0, "spend recorded");
     }
 
@@ -197,16 +215,16 @@ contract MandatoryReservationTest is GasPassHarness {
 
     function test_mandatory_concurrent_reservedPassesUnreservedFails() public {
         _reserve(HASH_A, mandatoryId, user, WORST, block.timestamp + 600);
-        validateAsEntryPointWithHash(buildUserOp(user, mandatoryId), WORST, HASH_A);
+        validateAsEntryPointOnWithHash(mandatoryPm, buildUserOpForPaymaster(address(mandatoryPm), user, mandatoryId), 0, HASH_A);
         _expectReservationRequired(mandatoryId, HASH_B);
-        validateAsEntryPointWithHash(buildUserOp(user, mandatoryId), WORST, HASH_B);
+        validateAsEntryPointOnWithHash(mandatoryPm, buildUserOpForPaymaster(address(mandatoryPm), user, mandatoryId), 0, HASH_B);
     }
 
     function test_mandatory_concurrent_bothReservedPass() public {
         _reserve(HASH_A, mandatoryId, user, WORST, block.timestamp + 600);
         _reserve(HASH_B, mandatoryId, user, WORST, block.timestamp + 600);
-        validateAsEntryPointWithHash(buildUserOp(user, mandatoryId), WORST, HASH_A);
-        validateAsEntryPointWithHash(buildUserOp(user, mandatoryId), WORST, HASH_B);
+        validateAsEntryPointOnWithHash(mandatoryPm, buildUserOpForPaymaster(address(mandatoryPm), user, mandatoryId), 0, HASH_A);
+        validateAsEntryPointOnWithHash(mandatoryPm, buildUserOpForPaymaster(address(mandatoryPm), user, mandatoryId), 0, HASH_B);
     }
 
     // ---- (12) turning the requirement OFF is loosening (needs PAUSED) ----
@@ -226,7 +244,7 @@ contract MandatoryReservationTest is GasPassHarness {
         registry.updatePolicy(mandatoryId, updated);
         registry.activatePolicy(mandatoryId);
         assertFalse(registry.getPolicy(mandatoryId).requiresReservation);
-        validateAsEntryPointWithHash(buildUserOp(user, mandatoryId), WORST, HASH_A);
+        validateAsEntryPointOnWithHash(mandatoryPm, buildUserOpForPaymaster(address(mandatoryPm), user, mandatoryId), 0, HASH_A);
     }
 
     function test_enablingRequiresReservation_isTighteningImmediate() public {
@@ -236,7 +254,7 @@ contract MandatoryReservationTest is GasPassHarness {
         updated.requiresReservation = true;
         registry.updatePolicy(plainId, updated);
         _expectReservationRequired(plainId, HASH_A);
-        validateAsEntryPointWithHash(buildUserOp(user2, plainId), WORST, HASH_A);
+        validateAsEntryPointOnWithHash(plainPm, buildUserOpForPaymaster(address(plainPm), user2, plainId), 0, HASH_A);
     }
 
     // ---- (13) hasValidReservation unit checks ----
@@ -304,7 +322,7 @@ contract MandatoryReservationTest is GasPassHarness {
         // Validation itself does NOT revert on the stale epoch — the
         // enforcement is the clamped validUntil, not a revert here.
         (, uint256 validationData) =
-            validateAsEntryPointWithHash(buildUserOp(user, mandatoryId), WORST, HASH_A);
+            validateAsEntryPointOnWithHash(mandatoryPm, buildUserOpForPaymaster(address(mandatoryPm), user, mandatoryId), 0, HASH_A);
         uint256 validUntil = validationData >> 160;
         assertEq(validUntil, expiresAt, "validUntil clamped to the stored reservation expiry");
         assertLt(validUntil, block.timestamp, "clamped validUntil is already past: EntryPoint must AA32");
@@ -321,7 +339,7 @@ contract MandatoryReservationTest is GasPassHarness {
         vm.warp(block.timestamp + 300); // still live, epoch stale
         assertTrue(reservation.hasValidReservation(mandatoryId, user, HASH_A, WORST));
         (, uint256 validationData) =
-            validateAsEntryPointWithHash(buildUserOp(user, mandatoryId), WORST, HASH_A);
+            validateAsEntryPointOnWithHash(mandatoryPm, buildUserOpForPaymaster(address(mandatoryPm), user, mandatoryId), 0, HASH_A);
         uint256 validUntil = validationData >> 160;
         assertEq(validUntil, expiresAt, "validUntil clamped to the reservation expiry");
         assertGt(validUntil, block.timestamp, "live reservation: validUntil still in the future");
@@ -338,7 +356,7 @@ contract MandatoryReservationTest is GasPassHarness {
         _reserve(HASH_A, plainId, user2, WORST, expiresAt);
         vm.warp(expiresAt + 1); // expired, epoch stale (no rollover)
         (, uint256 validationData) =
-            validateAsEntryPointWithHash(buildUserOp(user2, plainId), WORST, HASH_A);
+            validateAsEntryPointOnWithHash(plainPm, buildUserOpForPaymaster(address(plainPm), user2, plainId), 0, HASH_A);
         uint256 validUntil = validationData >> 160;
         assertEq(validUntil, block.timestamp + 900, "non-mandatory: validUntil stays the caller anchor");
         assertGt(validUntil, block.timestamp, "non-mandatory op still valid");

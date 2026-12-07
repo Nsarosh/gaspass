@@ -137,26 +137,51 @@ contract GasPassNFTTest is GasPassHarness {
         assertEq(nft.entitlementOf(user, TOKEN), 0);
     }
 
-    function test_pause_blocksMintAndTransferNotBurn() public {
+    function test_pauseToken_blocksMintAndTransferNotBurn() public {
         nft.mintEntitlement(user, TOKEN, 2);
-        nft.pause();
-        vm.expectRevert();
+        nft.pauseToken(TOKEN);
+        assertTrue(nft.tokenPaused(TOKEN));
+        vm.expectRevert(abi.encodeWithSelector(GasPassNFT.TokenTypePaused.selector, TOKEN));
         nft.mintEntitlement(user, TOKEN, 1);
         vm.prank(user);
-        vm.expectRevert();
+        vm.expectRevert(abi.encodeWithSelector(GasPassNFT.TokenTypePaused.selector, TOKEN));
         nft.gift(user2, TOKEN, 1);
-        // Burns still work while paused (admin must be able to burn a
-        // compromised token).
+        // Burns still work while the token type is paused (admin must
+        // be able to burn a compromised token).
         vm.prank(user);
         nft.burnEntitlement(user, TOKEN, 1);
         assertEq(nft.entitlementOf(user, TOKEN), 1);
 
-        nft.unpause();
+        nft.unpauseToken(TOKEN);
+        assertFalse(nft.tokenPaused(TOKEN));
         nft.mintEntitlement(user, TOKEN, 1);
         assertEq(nft.entitlementOf(user, TOKEN), 2);
     }
 
-    function test_pause_onlyAdmin() public {
+    /// @notice Phase 8.5.8 (N6): pausing one token type leaves every
+    ///         other type mintable and transferable — the old global
+    ///         pause (one call halting ALL types) is gone.
+    function test_pauseToken_isPerToken_otherTypesUnaffected() public {
+        uint256 other = TOKEN + 1;
+        nft.mintEntitlement(user, TOKEN, 1);
+        nft.mintEntitlement(user, other, 1);
+        nft.pauseToken(TOKEN);
+        assertTrue(nft.tokenPaused(TOKEN));
+        assertFalse(nft.tokenPaused(other));
+        // The other type still mints and transfers.
+        nft.mintEntitlement(user, other, 1);
+        vm.prank(user);
+        nft.gift(user2, other, 1);
+        assertEq(nft.entitlementOf(user2, other), 1);
+        // The paused type still cannot mint or transfer.
+        vm.expectRevert(abi.encodeWithSelector(GasPassNFT.TokenTypePaused.selector, TOKEN));
+        nft.mintEntitlement(user, TOKEN, 1);
+        vm.prank(user);
+        vm.expectRevert(abi.encodeWithSelector(GasPassNFT.TokenTypePaused.selector, TOKEN));
+        nft.gift(user2, TOKEN, 1);
+    }
+
+    function test_pauseToken_onlyAdmin() public {
         bytes32 adminRole = nft.DEFAULT_ADMIN_ROLE();
         vm.prank(attacker);
         vm.expectRevert(
@@ -166,13 +191,25 @@ contract GasPassNFTTest is GasPassHarness {
                 adminRole
             )
         );
-        nft.pause();
+        nft.pauseToken(TOKEN);
+        vm.prank(attacker);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                IAccessControl.AccessControlUnauthorizedAccount.selector,
+                attacker,
+                adminRole
+            )
+        );
+        nft.unpauseToken(TOKEN);
     }
 
+    /// @notice Phase 8.5.8 (change 19): `setTokenPolicy` / `tokenPolicy` /
+    ///         `policyOf` are DELETED. T-N5b proved the mapping had zero
+    ///         on-chain readers (a write that looked like a control was
+    ///         a trap for operators); the association now lives only in
+    ///         the policy struct's `entitlementTokenId` field, read by
+    ///         the registry at validation time.
     function test_tokenConfig_adminOnlyAndEvents() public {
-        bytes32 policyId = bytes32(uint256(0x901C7));
-        nft.setTokenPolicy(TOKEN, policyId);
-        assertEq(nft.policyOf(TOKEN), policyId);
         nft.setTokenExpiry(TOKEN, 12345);
         assertEq(nft.tokenExpiry(TOKEN), 12345);
         nft.setBaseURI("https://example.invalid/v2/{id}.json");
@@ -187,7 +224,7 @@ contract GasPassNFTTest is GasPassHarness {
                 adminRole
             )
         );
-        nft.setTokenPolicy(TOKEN, policyId);
+        nft.setTokenExpiry(TOKEN, 99999);
     }
 
     function test_supportsInterface_erc1155AndAccessControl() public {

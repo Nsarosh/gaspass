@@ -104,7 +104,11 @@ contract SponsorshipReservationTest is GasPassHarness {
     }
 
     function test_reserve_exceedsQuotaReverts() public {
+        // Phase 8.5.8 (U-7, 1:1): reservation-only fixture —
+        // no validation runs through a paymaster, so the policy
+        // is bound to a dummy paymaster address.
         SponsorshipPolicy memory tight = defaultPolicy();
+        tight.paymaster = address(uint160(uint256(keccak256("sponsorship-reservation-dummy-pm"))));
         tight.perUserCap = 0.001 ether;
         bytes32 tightId = createActivePolicyFrom(tight, user);
         vm.expectRevert(
@@ -116,7 +120,11 @@ contract SponsorshipReservationTest is GasPassHarness {
     }
 
     function test_reserve_secondReservationCountsFirst() public {
+        // Phase 8.5.8 (U-7, 1:1): reservation-only fixture —
+        // no validation runs through a paymaster, so the policy
+        // is bound to a dummy paymaster address.
         SponsorshipPolicy memory tight = defaultPolicy();
+        tight.paymaster = address(uint160(uint256(keccak256("sponsorship-reservation-dummy-pm"))));
         tight.perUserCap = 0.0015 ether;
         bytes32 tightId = createActivePolicyFrom(tight, user);
         reservation.reserve(HASH_A, tightId, user, 0.001 ether, bytes32(0), block.timestamp + 600);
@@ -130,7 +138,11 @@ contract SponsorshipReservationTest is GasPassHarness {
     }
 
     function test_reserve_exceedsMaxSpendReverts() public {
+        // Phase 8.5.8 (U-7, 1:1): reservation-only fixture —
+        // no validation runs through a paymaster, so the policy
+        // is bound to a dummy paymaster address.
         SponsorshipPolicy memory tight = defaultPolicy();
+        tight.paymaster = address(uint160(uint256(keccak256("sponsorship-reservation-dummy-pm"))));
         tight.maxSpendPerTx = 0.0005 ether;
         bytes32 tightId = createActivePolicyFrom(tight, user);
         vm.expectRevert(
@@ -142,7 +154,11 @@ contract SponsorshipReservationTest is GasPassHarness {
     }
 
     function test_reserve_inactivePolicyReverts() public {
-        bytes32 draftId = registry.createPolicy(defaultPolicy());
+        // Phase 8.5.8 (U-7, 1:1): DRAFT fixture on a dummy
+        // paymaster (see `test_reserve_exceedsQuotaReverts`).
+        SponsorshipPolicy memory draft = defaultPolicy();
+        draft.paymaster = address(uint160(uint256(keccak256("sponsorship-reservation-dummy-pm"))));
+        bytes32 draftId = registry.createPolicy(draft);
         vm.expectRevert(
             abi.encodeWithSelector(SponsorshipReservation.PolicyNotActive.selector, draftId)
         );
@@ -455,7 +471,11 @@ contract SponsorshipReservationTest is GasPassHarness {
     function testFuzz_reserveNeverExceedsAvailable(uint256 a1Raw, uint256 a2Raw) public {
         // Tight cap (1 ether) + maxSpendPerTx (1 ether): two reserves
         // whose sum exceeds the cap must fail on the second one.
+        // Phase 8.5.8 (U-7, 1:1): reservation-only fixture —
+        // no validation runs through a paymaster, so the policy
+        // is bound to a dummy paymaster address.
         SponsorshipPolicy memory tight = defaultPolicy();
+        tight.paymaster = address(uint160(uint256(keccak256("sponsorship-reservation-dummy-pm"))));
         tight.perUserCap = 1 ether;
         bytes32 tightId = createActivePolicyFrom(tight, user);
         uint256 a1 = bound(a1Raw, 0.0001 ether, 0.9 ether);

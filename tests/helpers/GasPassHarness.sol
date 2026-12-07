@@ -36,6 +36,25 @@ contract MockEntryPoint is IEntryPointV07 {
         return deposits[account];
     }
 
+    /// @notice Test-only: simulate the EntryPoint debiting an account's
+    ///         deposit for a settled op (what `handleOps` does in
+    ///         reality). The mock never executes ops, so the harness
+    ///         calls this after `postOp` to keep the mock deposit
+    ///         coherent with the paymaster's funding ledger (Phase
+    ///         8.5.8, U-7): `postOp` records the settled cost in
+    ///         `settledSpent`, and the real EntryPoint debits the
+    ///         deposit by the same charge — without the debit, every
+    ///         mock settle would leave `SHORT_obs` negative by the
+    ///         settled cost and trip the two-sided validation check
+    ///         on the next op. The debit is clamped to the deposit
+    ///         (the real charge is capped at the prefund, so a settle
+    ///         larger than the deposit is unrepresentative and must
+    ///         not underflow the mock).
+    function charge(address account, uint256 amount) external {
+        uint256 d = deposits[account];
+        deposits[account] = d > amount ? d - amount : 0;
+    }
+
     function getDepositInfo(address account) external view override returns (DepositInfo memory info) {
         return DepositInfo({
             deposit: deposits[account],
@@ -213,6 +232,7 @@ contract GasPassHarness is Test {
             sponsor: sponsor,
             paymaster: address(paymaster),
             entitlementTokenId: 0,
+            entitlementToken: address(0),
             maxGasPerTx: DEFAULT_MAX_GAS_PER_TX,
             maxCallGasLimit: DEFAULT_MAX_CALL_GAS,
             maxVerificationGasLimit: DEFAULT_MAX_VERIFICATION_GAS,
@@ -273,6 +293,67 @@ contract GasPassHarness is Test {
         if (policy.paymaster == address(paymaster)) {
             paymaster.setPolicyAllowed(policyId, true);
         }
+    }
+
+    /// @notice Deploy a FRESH per-policy paymaster unit (Phase 8.5.8,
+    ///         U-7 §7 / B-1:1): one paymaster hosts exactly one policy,
+    ///         so a test that needs a second live policy must deploy a
+    ///         second unit instead of binding it to this paymaster.
+    ///         The unit is funded with a 10-ether EntryPoint deposit
+    ///         (the same as `deploySystem`) and wired to the reservation
+    ///         layer when one is deployed. The test contract is the
+    ///         owner, as for the harness paymaster.
+    function freshPaymaster() internal returns (GasPassPaymaster pm) {
+        pm = new GasPassPaymaster(
+            address(entryPoint),
+            address(registry),
+            address(defender),
+            address(stream),
+            address(this),
+            guardian,
+            DEFAULT_VALIDITY_WINDOW
+        );
+        if (address(reservation) != address(0)) {
+            pm.setReservation(address(reservation));
+        }
+        vm.deal(address(pm), 100 ether);
+        pm.depositToEntryPoint(10 ether);
+    }
+
+    /// @notice Create + activate a default policy on a FRESH paymaster
+    ///         unit. Returns the unit and the policy id. The policy is
+    ///         allowlisted on the fresh unit (its initial binding, never
+    ///         frozen). Use this wherever a test needs a second LIVE
+    ///         policy (validate/settle through it); for pure registry
+    ///         fixtures (no paymaster interaction) bind the policy to a
+    ///         dummy address instead — cheaper and sufficient.
+    function createActivePolicyOnFreshPaymaster(address who)
+        internal
+        returns (GasPassPaymaster pm, bytes32 policyId)
+    {
+        pm = freshPaymaster();
+        SponsorshipPolicy memory policy = defaultPolicy();
+        policy.paymaster = address(pm);
+        policyId = registry.createPolicy(policy);
+        registry.authorizeUser(policyId, who, 0);
+        registry.activatePolicy(policyId);
+        pm.setPolicyAllowed(policyId, true);
+    }
+
+    /// @notice Create + activate a caller-supplied policy on a FRESH
+    ///         paymaster unit (the struct's paymaster field is
+    ///         overwritten with the fresh unit). Returns the unit and
+    ///         the policy id.
+    function createActivePolicyFromOnFreshPaymaster(SponsorshipPolicy memory policy, address who)
+        internal
+        returns (GasPassPaymaster pm, bytes32 policyId)
+    {
+        pm = freshPaymaster();
+        policy.paymaster = address(pm);
+        policyId = registry.createPolicy(policy);
+        registry.authorizeUser(policyId, who, 0);
+        registry.activatePolicy(policyId);
+        pm.setPolicyAllowed(policyId, true);
     }
 
     // --- UserOp builders (ERC-4337 v0.7 packing) ---
@@ -493,10 +574,85 @@ contract GasPassHarness is Test {
         (context, validationData) = paymaster.validatePaymasterUserOp(op, userOpHash, maxCost);
     }
 
-    /// @notice Call postOp as the EntryPoint (prank).
-    function postOpAsEntryPoint(PostOpMode mode, bytes memory context, uint256 actualGasCost) internal {
+    /// @notice Validate through a SPECIFIC paymaster unit (Phase 8.5.8,
+    ///         U-7 §7 / B-1:1): tests that created their policy on a
+    ///         fresh per-policy unit (see `createActivePolicyOnFresh-
+    ///         Paymaster`) must validate against THAT unit, not the
+    ///         harness paymaster. The op must be built with
+    ///         `buildUserOpForPaymaster(address(pm), ...)`.
+    function validateAsEntryPointOn(GasPassPaymaster pm, PackedUserOperation memory op, uint256 maxCost)
+        internal
+        returns (bytes memory context, uint256 validationData)
+    {
         vm.prank(address(entryPoint));
-        paymaster.postOp(mode, context, actualGasCost, 1 gwei);
+        (context, validationData) = pm.validatePaymasterUserOp(op, keccak256("userOp"), maxCost);
+    }
+
+    /// @notice Same, with an explicit userOpHash.
+    function validateAsEntryPointOnWithHash(
+        GasPassPaymaster pm,
+        PackedUserOperation memory op,
+        uint256 maxCost,
+        bytes32 userOpHash
+    ) internal returns (bytes memory context, uint256 validationData) {
+        vm.prank(address(entryPoint));
+        (context, validationData) = pm.validatePaymasterUserOp(op, userOpHash, maxCost);
+    }
+
+    /// @notice Slot of `GasPassPaymaster.settledSpent` (from
+    ///         `forge inspect GasPassPaymaster storage-layout`).
+    ///         The funding-ledger reads in `postOpAsEntryPoint` use
+    ///         `vm.load` (raw storage, NO external call) instead of
+    ///         the `settledSpent()` view: a view call placed before
+    ///         `postOp` would CONSUME a `vm.expectRevert` set by the
+    ///         caller, so every postOp-must-revert test would fail
+    ///         with "next call did not revert as expected" (the
+    ///         expectation would be spent on the `settledSpent()`
+    ///         staticcall, not on `postOp`). If the paymaster's
+    ///         storage layout changes, the guard test
+    ///         `test_u7_harnessSettledSpentSlotMatches` (in
+    ///         `U7FundingLedger.t.sol`) fails loudly instead of the
+    ///         mock debit silently reading the wrong slot.
+    uint256 internal constant SETTLED_SPENT_SLOT = 13;
+
+    /// @notice Call postOp as the EntryPoint (prank), then simulate
+    ///         the EntryPoint's deposit debit (see `MockEntryPoint.charge`).
+    ///         The debited amount is EXACTLY what `postOp` recorded
+    ///         in the funding ledger this call — read as the
+    ///         `settledSpent` delta across the call — so mock `D` and
+    ///         `E_p` stay coherent whatever the recording rule is
+    ///         (reserve over-record, reconstructed true charge, or a
+    ///         skipped write for a legacy context, in which case the
+    ///         delta — and the debit — are 0). The real EntryPoint
+    ///         debits the deposit by the true charge during
+    ///         `handleOps`; the mock never debits, so without this
+    ///         every mock settle would leave `SHORT_obs` off by the
+    ///         recorded amount and trip the two-sided validation
+    ///         check on the next op. A reverted `postOp` reverts the
+    ///         whole helper (no partial debit); an idempotent retry
+    ///         records nothing, so its delta — and debit — are 0.
+    ///         The delta reads use `vm.load` (see SETTLED_SPENT_SLOT):
+    ///         a `settledSpent()` view call here would consume a
+    ///         caller's `vm.expectRevert` before `postOp` runs.
+    function postOpAsEntryPoint(PostOpMode mode, bytes memory context, uint256 actualGasCost) internal {
+        postOpAsEntryPointOn(paymaster, mode, context, actualGasCost);
+    }
+
+    /// @notice Same, through a SPECIFIC paymaster unit (Phase 8.5.8,
+    ///         U-7 §7 / B-1:1 — the fresh-unit counterpart of
+    ///         `postOpAsEntryPoint`; the mock debit targets that unit's
+    ///         deposit). The delta reads use `vm.load` (see
+    ///         SETTLED_SPENT_SLOT).
+    function postOpAsEntryPointOn(GasPassPaymaster pm, PostOpMode mode, bytes memory context, uint256 actualGasCost)
+        internal
+    {
+        uint256 spentBefore = uint256(vm.load(address(pm), bytes32(SETTLED_SPENT_SLOT)));
+        vm.prank(address(entryPoint));
+        pm.postOp(mode, context, actualGasCost, 1 gwei);
+        uint256 recorded = uint256(vm.load(address(pm), bytes32(SETTLED_SPENT_SLOT))) - spentBefore;
+        if (recorded > 0) {
+            entryPoint.charge(address(pm), recorded);
+        }
     }
 
     uint256 internal _opNonce;
@@ -513,6 +669,22 @@ contract GasPassHarness is Test {
         bytes32 userOpHash = keccak256(abi.encode(_opNonce++));
         (context,) = validateAsEntryPointWithHash(op, maxCost, userOpHash);
         postOpAsEntryPoint(PostOpMode.opSucceeded, context, actualGasCost);
+    }
+
+    /// @notice Same, through a SPECIFIC paymaster unit (Phase 8.5.8,
+    ///         U-7 §7 / B-1:1 — the fresh-unit counterpart of
+    ///         `sponsoredUserOp`).
+    function sponsoredUserOpOn(
+        GasPassPaymaster pm,
+        address sender,
+        bytes32 policyId,
+        uint256 maxCost,
+        uint256 actualGasCost
+    ) internal returns (bytes memory context) {
+        PackedUserOperation memory op = buildUserOpForPaymaster(address(pm), sender, policyId);
+        bytes32 userOpHash = keccak256(abi.encode(_opNonce++));
+        (context,) = validateAsEntryPointOnWithHash(pm, op, maxCost, userOpHash);
+        postOpAsEntryPointOn(pm, PostOpMode.opSucceeded, context, actualGasCost);
     }
 
     /// @notice Decode validUntil (bits [160:208)) from validationData.

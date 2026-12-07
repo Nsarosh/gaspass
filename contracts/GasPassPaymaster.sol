@@ -7,7 +7,7 @@ import {Pausable} from "@openzeppelin/contracts/utils/Pausable.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import {ISponsorshipAdapter} from "./ISponsorshipAdapter.sol";
 import {IGasPassRegistry} from "./GasPassRegistry.sol";
-import {SponsorshipPolicy} from "./SponsorshipPolicy.sol";
+import {SponsorshipPolicy, PolicyStatus} from "./SponsorshipPolicy.sol";
 import {ISponsorshipReservation} from "./SponsorshipReservation.sol";
 import {ISelfDefendingController} from "./SelfDefendingController.sol";
 import {IPaymasterV07, IEntryPointV07, DepositInfo, PackedUserOperation, PostOpMode} from "./IEntryPointV07.sol";
@@ -47,6 +47,18 @@ interface IGasStreamControllerMinimal {
 interface ISelfDefendingControllerExtended is ISelfDefendingController {
     function recordSpend(bytes32 policyId, address user, uint256 amount) external;
     function recordFailure(bytes32 policyId) external;
+}
+
+/// @notice Minimal view of a defender's configured parameters, read by
+///      the funding gate (Phase 8.5.8, B-CONFIGURE FG-5). The defender's
+///      setters accept 0 with disabling semantics (shipped); the gate —
+///      not the setters — enforces nonzero, exactly-derived values at
+///      funding time.
+interface IDefenderParams {
+    function globalSpendCap() external view returns (uint256);
+    function spendRateThreshold() external view returns (uint256);
+    function spendRateWindow() external view returns (uint256);
+    function maxAttemptsPerWindow() external view returns (uint256);
 }
 
 /// @title GasPassPaymaster — ERC-4337 EntryPoint v0.7.0 paymaster
@@ -153,13 +165,17 @@ interface ISelfDefendingControllerExtended is ISelfDefendingController {
 ///         true)` step grant effectively infinite stream quota
 ///         (validation kept advertising the stream's accrued amount
 ///         while `postOp` never debited it, so the base cap was
-///         overshot without bound). A reverted `postOp` is retried
-///         once by the EntryPoint with mode `postOpReverted`, so a
-///         transient debit failure can still settle if the wiring is
-///         fixed in between; a persistent failure leaves the spend
-///         unrecorded in BOTH ledgers rather than mis-recorded — loud,
-///         and visible to monitoring via the EntryPoint's
-///         `PostOpReverted` event.
+///         overshot without bound). A reverted `postOp` is
+///         TERMINAL for that op — canonical EntryPoint v0.7.0
+///         calls `postOp` exactly ONCE and, when it reverts, SKIPS
+///         the postOp call entirely in `postOpReverted` mode
+///         (`_postExecution` returns early; there is NO retry).
+///         A persistent failure therefore leaves the spend
+///         unrecorded in BOTH ledgers rather than mis-recorded —
+///         loud, and visible to monitoring via the EntryPoint's
+///         `PostOpRevertReason` event plus
+///         `UserOperationEvent(success=false)` (`PostOpReverted`
+///         is an ERROR, not an event).
 ///         REMEDIATION (R-1 — cancelled stream mid-flight): validation
 ///         is view-only, so no true reservation can be written at
 ///         validation time (ERC-7562 forbids validation state writes,
@@ -230,8 +246,10 @@ interface ISelfDefendingControllerExtended is ISelfDefendingController {
 ///         revert — except the stream controller, where a codeless
 ///         target with a linked stream reverts outright
 ///         (`StreamControllerNotConfigured`). Accounting is idempotent
-///         per UserOp hash (guards the EntryPoint's `postOpReverted`
-///         retry path).
+///         per UserOp hash (defence-in-depth: canonical v0.7.0
+///         calls `postOp` exactly once, so the guard's job is a
+///         hypothetical second call, not an EntryPoint retry —
+///         there is none).
 ///      10. FUNDING: the paymaster holds PHRS only via its EntryPoint
 ///         deposit (standard ERC-4337 model). `sponsorBudget` is an
 ///         accounting cap; the deposit is the physical backstop — ops
@@ -274,19 +292,22 @@ interface ISelfDefendingControllerExtended is ISelfDefendingController {
 ///         run out of gas; and every reverting settlement is
 ///         atomic - the `settled` mark and all ledger writes roll
 ///         back together, so a reverted postOp leaves NO partial
-///         settlement behind (a retry either settles in full or
-///         reverts again). Residual, inherent to ERC-4337: a postOp
-///         that reverts in BOTH modes (validation + the EntryPoint's
-///         one `postOpReverted` retry) leaves the charge unrecorded
-///         in the quota ledgers - a reverting postOp cannot write
+///         settlement behind. Residual, inherent to ERC-4337: a
+///         postOp that reverts leaves the charge unrecorded in
+///         the quota ledgers - a reverting postOp cannot write
 ///         state, and recording the spend into the base ledger on
 ///         the failure path would reintroduce the silent fallback
-///         Defect 1 / R-1 closed. The failure is LOUD, not silent:
-///         the revert carries the stream id and amount
+///         Defect 1 / R-1 closed. (There is no second attempt:
+///         canonical v0.7.0 calls `postOp` exactly once and skips
+///         it in `postOpReverted` mode.) The failure is LOUD, not
+///         silent: the revert carries the stream id and amount
 ///         (`StreamDebitFailed`), and the EntryPoint emits
-///         `PostOpReverted`. Monitoring must reconcile the deposit
-///         against `SpendSettled` + `PostOpReverted`, never against
-///         `SpendSettled` alone. Phase 8.5 (8.5-INFO-7): PAUSING
+///         `PostOpRevertReason` (event) plus
+///         `UserOperationEvent(success=false)` — `PostOpReverted`
+///         is an error, not an event. Monitoring must reconcile
+///         the deposit against `SpendSettled` +
+///         `PostOpRevertReason`, never against `SpendSettled`
+///         alone. Phase 8.5 (8.5-INFO-7): PAUSING
 ///         the pinned stream between validation and inclusion is a
 ///         second trigger for this same residual, alongside
 ///         cancellation — `spendFromStream` reverts
@@ -301,7 +322,7 @@ interface ISelfDefendingControllerExtended is ISelfDefendingController {
 ///         ledger understates that op's stream portion; monitoring
 ///         must reconcile the deposit against `SpendSettled` +
 ///         `SpendRecordFailed` +
-///         `StreamDailySpendRecordFailed` + `PostOpReverted`.
+///         `StreamDailySpendRecordFailed` + `PostOpRevertReason`.
 ///         There is NO on-chain repair path for an unrecorded base
 ///         portion: re-recording would double-count the tx counts
 ///         `recordSpend` maintains, so the loud event plus
@@ -401,6 +422,66 @@ interface ISelfDefendingControllerExtended is ISelfDefendingController {
 ///          the deployment record, verify them in
 ///          `VerifyDeployment`, and never rotate either without a
 ///          dry-run validation probe (see the runbook).
+///      15. FLOAT RULE, RESTATED (Phase 8.5.8, O-E1 closer (b) —
+///          8.5.5 §9b, 8.5.6 ARCHITECTURE §3/§7, implemented in
+///          check 2b + `_reconstructSettledCharge`). The paymaster
+///          holds ONE shared EntryPoint deposit D (per-paymaster,
+///          not per-policy) and ONE funding ledger E_p =
+///          fundedTotal + ledgerAdjustment - settledSpent -
+///          withdrawnTotal. The validation-time gap is SHORT_obs
+///          = E_p - D_live - prefund_current, where prefund_current
+///          is the EntryPoint-provided maxCost of the op being
+///          validated (the live D already reflects it). Validation
+///          admits an op ONLY while -δ <= SHORT_obs <= H_halt
+///          (δ = 0.001 ether, H_halt = 0.06 ether, the U-7 §7
+///          values): the lower side catches unattributed INFLOW
+///          (direct deposits, cumulative, dust-splitting-proof);
+///          the upper side catches unattributed OUTFLOW (charges
+///          the ledger never recorded). Corrected D-3 (Theorem T1,
+///          8.5.6 FLOAT_PROOF §5.6): X_rev <= H_halt +
+///          maxSpendPerTx + D_dep + E_mask, where D_dep is direct
+///          deposits since last reset (= maskedAtMost_p) and E_mask
+///          the cumulative net masking-direction reconstruction
+///          error (<= μ·C_p). The delivered 8.5.5 form WITHOUT the
+///          D_dep term is REFUTED as stated. With the two-sided
+///          check the PROVEN masking bound applies instead: gross
+///          <= 0.0603 ether, net <= H ≈ 0.04063 ether at R1.
+///          D-4's 0.00403-ether margin must NOT be used (~15x
+///          smaller than the proven gross bound). Maximum loss
+///          during a monitor outage is C_p + H_p + μ·C_p.
+///          The funding ledger records the RECONSTRUCTED true
+///          charge (not the Finding-1 reserve over-record, which
+///          drifts SHORT_obs NEGATIVE ~269k gas/op and false-halts
+///          validation after ~4 settled ops): charge_true =
+///          A0 + F_PREAMBLE + T + penalty, with A0 =
+///          actualGasCost / fee (exact), F_PREAMBLE = 1,261 gas,
+///          T the measured postOp gas plus tail, penalty 10% of
+///          the unused declared execution gas; error budget
+///          ~11k gas/op. The FIRST drain bundle is ALWAYS possible
+///          (the halt is cross-bundle by construction); the
+///          defence is detection + halt + owner re-anchor
+///          (`rebaselineDeposit`, paused only), NOT prevention.
+///          A reverted postOp leaves its charge unrecorded in the
+///          quota ledgers AND in X_p (the revert rolls back the
+///          whole frame) — the live D falls while E_p does not, so
+///          SHORT_obs rises by exactly the unrecorded charge and
+///          the next validation halts once it exceeds H_halt.
+///          The mid-flight stream-cancellation trigger (op1
+///          cancels/pauses the stream, op2's postOp reverts
+///          StreamDebitFailed, deposit charged exactly the actual
+///          gas cost, zero SpendSettled) is DEMONSTRATED but
+///          OWNER-GATED and unreachable by A1 in the default
+///          deployment (stream owner is the deployer/admin EOA or
+///          timelock; the stream controller is a hard-denied
+///          protected target). Canonical v0.7.0 calls postOp
+///          exactly once — there is NO postOpReverted retry; a
+///          reverted postOp is terminal for that op, and
+///          monitoring must watch `PostOpRevertReason` +
+///          `UserOperationEvent(success=false)` +
+///          `SpendSettled` + `SpendRecordFailed` +
+///          `StreamDailySpendRecordFailed` (never `PostOpReverted`,
+///          which is an error). F_p := D_p - E_p - SHORT_p is a
+///          MONITORING quantity, never a gate input.
 /// @dev Ownership is two-step (`Ownable2Step`, Phase 8.4 follow-up
 ///      F-OWN-1): `transferOwnership` only nominates a pending owner;
 ///      the new owner must call `acceptOwnership`. A typo'd transfer
@@ -485,6 +566,133 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     ///         floor is 1 hour; the runbook recommends >= 24 hours.
     uint32 public constant MIN_UNSTAKE_DELAY_SEC = 3600;
 
+    /// @notice Phase 8.5.8 (U-7, §7.1): dust tolerance δ for the
+    ///         two-sided validation check (`-δ <= SHORT_obs <=
+    ///         HALT_BOUND`). A direct deposit smaller than δ is
+    ///         tolerated (it cannot buy a meaningful op and the
+    ///         masking bound absorbs it); anything larger halts
+    ///         validation with `UnaccountedSurplus`. δ sits ABOVE the
+    ///         old per-event dust threshold H/100 (~0.0004 ether) on
+    ///         purpose: the check is CUMULATIVE (it reads the ledger
+    ///         difference, not one event), so splitting a deposit
+    ///         into 25 x 0.0004 ether = 0.01 ether trips it exactly
+    ///         like one 0.01 ether deposit (8.5.5 test 6).
+    uint256 public constant FUNDING_DELTA = 0.001 ether;
+
+    /// @notice Phase 8.5.8 (U-7, §7.1): upper halt bound H_halt for
+    ///         the two-sided validation check. `SHORT_obs` above this
+    ///         means unaccounted OUTFLOW (charges the ledger never
+    ///         recorded, e.g. reverted-`postOp` charges beyond the
+    ///         reserve over-record) — validation halts with
+    ///         `UnaccountedShortfall`. 0.06 ether sits at/below the
+    ///         8.5.5 §7.3 proven gross masking bound (~0.0603 ether
+    ///         at R1): the halt fires before unaccounted outflow can
+    ///         exceed the proven bound.
+    uint256 public constant FUNDING_HALT_BOUND = 0.06 ether;
+
+    /// @notice Phase 8.5.8 (U-7, §7.2): float target H (the design's
+    ///         H_p = 0.0406286 ether, 8.5.6 §4). The ledger-based
+    ///         withdrawal gate and the validation funding cap both
+    ///         keep at least H of attributable float above committed
+    ///         reservations: an op validates / a withdrawal clears
+    ///         only while `E_p - R - H` still covers it.
+    uint256 public constant FUNDING_FLOAT_TARGET = 0.0406286 ether;
+
+    // --------------------------------------------------------------------
+    // Funding-gate constants (Phase 8.5.8, B-CONFIGURE §7–§8)
+    // --------------------------------------------------------------------
+    /// @notice Extra gas priced into the worst-case cost beyond the
+    ///         op's own gas limits (ADDON_GAS, 8.5.6 schema §7).
+    ///         PROVISIONAL: 90,600 gas, carried from the 8.5.4 design;
+    ///         stays provisional until test 19B runs on the B binary
+    ///         (G-15, SPECIFIED). Every sizing quantity derived from it
+    ///         inherits that status.
+    uint256 public constant FUNDING_ADDON_GAS = 90_600;
+
+    /// @notice Masking-error bound added to the holdback (8.5.5 U-7
+    ///         §7.3, measured: gross masked drain ≤ ~0.0603 ether at
+    ///         R1, net ≤ H). Measured under the SPECIFIED §7 treatment,
+    ///         not under shipped code — the gate uses it as the
+    ///         holdback's masking term, and the re-audit must confirm
+    ///         the value for the B-1:1 topology.
+    uint256 public constant FUNDING_MASKING_BOUND_WEI = 0.0603 ether;
+
+    /// @notice Maximum spend-rate window the gate accepts (the
+    ///         defender's own MAX_RATE_WINDOW = 1 day, shipped).
+    uint256 public constant FUNDING_MAX_RATE_WINDOW = 1 days;
+
+    // --------------------------------------------------------------------
+    // O-E1 exact-charge reconstruction constants (Phase 8.5.8, O-E1)
+    // --------------------------------------------------------------------
+    /// @notice EntryPoint v0.7 preamble gas (F_PREAMBLE, 8.5.4
+    ///         GAS_METHODOLOGY §4): the gas between `actualGasCost`
+    ///         being measured and execution gas starting — measured
+    ///         1,257–1,261 gas on the v0.7 binary (max 1,261 taken).
+    uint256 public constant OE1_PREAMBLE_GAS = 1_261;
+
+    /// @notice Calibrated account + EntryPoint overhead inside
+    ///         `preOpGas` (8.5.4 ACCOUNTING_MODEL §2.3): the account's
+    ///         `validateUserOp` gas plus the EntryPoint's
+    ///         `_validateAccountPrepayment` /
+    ///         `_validateAccountAndPaymasterValidationData` overhead
+    ///         plus the unmeasured validation tail (stream binding,
+    ///         packing, return) after the `pmValidationGas`
+    ///         measurement point. CALIBRATED on the test binary
+    ///         (Mock4337Account); see
+    ///         tests/regression/Phase858Sergeant1.t.sol. The
+    ///         reconstruction's error is only 0.1x this constant's
+    ///         miss (the 10% penalty leverage), so a ±100k-gas
+    ///         account difference moves the per-op error by at most
+    ///         ~10k gas — inside the 11k-gas design budget only
+    ///         for accounts near the calibration point. preOpGas
+    ///         also varies with account nonce state (8.5.6
+    ///         S856-NEW-1, PROVEN: Δ exactly 17,100 gas, nonce 0
+    ///         vs nonce 1) — a ±1,710-gas penalty error, absorbed
+    ///         in the budget. A production account with materially
+    ///         heavier validation MUST be re-calibrated (residual
+    ///         risk, see the O-E1 draft). NOTE: 8.5.6's measured
+    ///         preOpGas values (63,422 / 46,322) are against
+    ///         pinned contracts and do NOT transfer to this tree —
+    ///         this constant is calibrated on the shipping binary
+    ///         by tests/regression/Phase858Sergeant1.t.sol.
+    uint256 public constant OE1_PREOP_ACCOUNT_OVERHEAD_GAS = 40_000;
+
+    /// @notice Post-measurement tail gas inside `postOp`
+    ///         (8.5.4 GAS_METHODOLOGY §4): the gas between the late
+    ///         `gasleft()` measurement and the EntryPoint's final
+    ///         charge — the `settledSpent` SSTORE (~2,900 warm /
+    ///         ~22,100 cold-first-write), the `SpendSettled` event,
+    ///         the reconstruction computation and the return.
+    ///         NOTE: the first-ever-write case is handled separately
+    ///         by `OE1_FIRST_WRITE_PREMIUM_GAS` (below) — this
+    ///         constant is the WARM tail only. Jointly calibrated
+    ///         with `OE1_PREOP_ACCOUNT_OVERHEAD_GAS` on the test
+    ///         binary; only their SUM is identified by the drift
+    ///         test. CALIBRATION (Phase 8.5.8, this tree,
+    ///         Mock4337Account, fee 1 gwei): 7,000 under-counted
+    ///         by ~9,000 gas/op (steady-state error 8,983 gas);
+    ///         16,000 centres the steady-state error at 883 gas
+    ///         and the first-op error at 2,575 gas (first-write
+    ///         premium + nonce-0 effect), cumulative SHORT_obs
+    ///         after 5 ops 6,107 gwei — all inside the 11,000-gas
+    ///         design budget. See
+    ///         tests/regression/Phase858Sergeant1.t.sol.
+    uint256 public constant OE1_POST_OP_TAIL_GAS = 16_000;
+
+    /// @notice First-write premium for the `settledSpent` SSTORE
+    ///         (EIP-2929). The slot is warmed by validation (the
+    ///         two-sided check reads it via `expectedDeposit()` in
+    ///         the same tx), so the first-ever write (slot still
+    ///         zero) costs 20,000 gas and every later write
+    ///         (nonzero → nonzero, warm) costs 2,900 — a 17,200-gas
+    ///         premium that applies EXACTLY ONCE per paymaster
+    ///         (`settledSpent` only ever increases; it is never
+    ///         reset). `_recordFundingLedger` adds it when
+    ///         `settledSpent == 0` and never again. The 100-gas
+    ///         warm-access rounding is absorbed in the calibrated
+    ///         tail (negligible vs the 11,000-gas budget).
+    uint256 public constant OE1_FIRST_WRITE_PREMIUM_GAS = 17_200;
+
     /// @notice paymasterAndData layout (v0.7): 20 paymaster + 16
     ///         pmVerificationGasLimit + 16 pmPostOpGasLimit + 32 policyId.
     /// @dev LEGACY layout (84 bytes), kept during the Phase 8.3 (R1)
@@ -552,6 +760,29 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     ///      policy; bytes32(0) = no stream (base quota only).
     mapping(bytes32 => mapping(address => bytes32)) public streamOf;
 
+    /// @notice Deployment-wide fee ceiling in wei/gas (Phase 8.5.8,
+    ///         B-CONFIGURE §8 — the `feeCeiling` resolution). There is
+    ///         NO per-policy `feeCeiling` field anywhere in shipped
+    ///         code (zero grep hits); `W'_p`, `H_p`, `C_p`, `T_p` all
+    ///         depend on it, so the gate resolves it as ONE constant
+    ///         for the whole deployment, set by the owner from the live
+    ///         Atlantic base fee at deploy time plus a safety multiple
+    ///         and recorded in the deployment record. 0 = UNSET: the
+    ///         funding gate fails closed until the owner sets it.
+    ///         If the live base fee exceeds it, funding/rebaseline
+    ///         reverts (fail-closed) until the constant is re-set.
+    uint256 public feeCeiling;
+
+    /// @notice Cumulative paymaster-mediated funding per policy
+    ///         (Phase 8.5.8). Written ONLY by `fundPolicy` (the gated
+    ///         funding path): the EntryPoint deposit total immediately
+    ///         after that funding. Direct `depositTo` inflows and legacy
+    ///         `depositToEntryPoint` calls do NOT update it — it is the
+    ///         gate's `D0_p` snapshot (8.5.6 arch §3: the deposit at
+    ///         funding), not a live balance. A policy funded only via
+    ///         legacy paths has snapshot 0.
+    mapping(bytes32 => uint256) public fundingSnapshot;
+
     /// @notice Phase 8.5 (8.5-CRIT-2): per-policy allowlist for this
     ///         paymaster. DEFAULT DENY: a policy sponsors NOTHING
     ///         through this paymaster until the owner explicitly
@@ -574,9 +805,54 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     ///         explicitly allowlisted (fail-closed migration).
     mapping(bytes32 => bool) public allowedPolicies;
 
-    /// @notice UserOp hashes already settled in `postOp` (idempotency
-    ///         guard for the EntryPoint's `postOpReverted` retry path).
+    /// @notice UserOp hashes already settled in `postOp`
+    ///         (idempotency guard — defence-in-depth: canonical
+    ///         v0.7.0 calls `postOp` exactly once per op, so this
+    ///         guards a hypothetical second call, not an EntryPoint
+    ///         retry — there is none).
     mapping(bytes32 => bool) public settled;
+
+    // ------------------------------------------------------------------------
+    // Phase 8.5.8 (U-7, §7) — funding ledger (ONE coherent E_p)
+    // ------------------------------------------------------------------------
+    /// @notice The 8.5.4 design defined `E_p` twice, incompatibly
+    ///         (8.5.6 §1), and shipped code had no funding ledger at
+    ///         all — every B-FUND v2 variable was a zero-hit grep.
+    ///         This ledger fixes ONE definition (8.5.4 ACCOUNTING_MODEL
+    ///         §2.2, Definition 1, made coherent):
+    ///             E_p = fundedTotal - settledSpent - withdrawnTotal
+    ///                 + ledgerAdjustment
+    ///         `fundedTotal` (N_p) grows ONLY on the one funding path
+    ///         the paymaster observes (`depositToEntryPoint`,
+    ///         owner-only). `settledSpent` (X_p) grows ONLY in `postOp`
+    ///         by the recorded settled cost. `withdrawnTotal` (W_p)
+    ///         grows ONLY in the gated `withdrawFromEntryPoint`.
+    ///         A direct `depositTo` (anyone, permissionless) moves
+    ///         live `D` but NONE of these — that is exactly what
+    ///         `SHORT_obs = E_p - D` detects (see `shortObserved`).
+    ///         Stake (`addStake` / `withdrawStake`) is NOT in E_p:
+    ///         stake is outside the D_p/F_p accounting (8.5.6 §4,
+    ///         S2-N3) and never affects the float.
+    uint256 public fundedTotal;
+    uint256 public settledSpent;
+    uint256 public withdrawnTotal;
+    /// @notice Signed re-anchor correction, written ONLY by
+    ///         `rebaselineDeposit()` (owner-only, requires paused).
+    ///         Lets the owner re-anchor E_p to live D after
+    ///         investigating a halt, absorbing drift (postOp reserve
+    ///         over-record) or adopting a small surplus as a logged
+    ///         funding event. Never written by any spending path.
+    int256 public ledgerAdjustment;
+    /// @notice The ONE policy bound to this paymaster (1:1 topology,
+    ///         8.5.5 §8.2). Set lazily on the first
+    ///         `setPolicyAllowed(policyId, true)`; a second, different
+    ///         policy can never be allowlisted while the bound policy
+    ///         is live (it must be REVOKED first, which releases the
+    ///         binding). `bytes32(0)` = no policy bound yet. The
+    ///         registry enforces the same 1:1 at activation
+    ///         (`paymasterPolicy`); the two records must agree — a
+    ///         mismatch reverts in `rebaselineDeposit`'s 1:1 check.
+    bytes32 public boundPolicyId;
 
     /// @notice Phase 8.3 (R1): whether the legacy 84-byte
     ///         `paymasterAndData` format (`abi.encode(policyId)` only)
@@ -632,6 +908,52 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     event DefenderReportFailed(bytes32 indexed policyId, address indexed user, string what);
     event DepositFunded(address indexed from, uint256 amount, uint256 depositAfter);
     event DepositWithdrawn(address indexed to, uint256 amount, uint256 depositAfter);
+    /// @notice Mediated funding, per policy (8.5.6 §9 change 9):
+    ///         `policyId` is the paymaster's live-bound policy
+    ///         (`bytes32(0)` when funding precedes binding, e.g.
+    ///         bootstrap funding). `netFunded` is the SIGNED
+    ///         cumulative net mediated flow
+    ///         `fundedTotal - withdrawnTotal` in this implementation's
+    ///         cumulative decomposition (the spec's since-reset `N_p`
+    ///         is `netFunded - D0_p + ledgerAdjustment` at the last
+    ///         rebaseline; the identity
+    ///         `E_p = fundedTotal - withdrawnTotal + ledgerAdjustment
+    ///         - settledSpent ≡ D0_p + N_p - X_p` is the D-3
+    ///         equivalence — see the funding-ledger header).
+    event DepositRecorded(bytes32 indexed policyId, uint256 amount, int256 netFunded);
+    /// @notice Gated EntryPoint withdrawal, per policy (8.5.6 §9
+    ///         change 10). The recipient is always the custody
+    ///         recipient by construction (no `to` parameter exists);
+    ///         `policyId` is the bound policy (`bytes32(0)` while
+    ///         unbound).
+    event WithdrawalRecorded(bytes32 indexed policyId, uint256 amount, uint256 depositAfter);
+    /// @notice Phase 8.5.8 (U-7, §7): the funding ledger moved.
+    ///         Emitted by `depositToEntryPoint` (credit),
+    ///         `withdrawFromEntryPoint` (debit) and `postOp`
+    ///         (settlement debit) — the three ledger writes. A direct
+    ///         `depositTo` emits NOTHING here: the EntryPoint's own
+    ///         `Deposited` event is the only record, and no contract
+    ///         reads it (8.5.5 §5.2). Off-chain monitors must treat a
+    ///         `D` increase with no `FundingLedgerUpdated` as a
+    ///         direct-deposit tripwire.
+    event FundingLedgerUpdated(uint256 fundedTotal, uint256 settledSpent, uint256 withdrawnTotal, int256 expectedDeposit);
+    /// @notice Phase 8.5.8 (U-7, §7.4): the owner re-anchored the
+    ///         ledger to the live deposit (a funding event, never a
+    ///         silent absorb). `adoptedSurplus` is the unattributed
+    ///         surplus adopted as funded (0 when the re-anchor only
+    ///         corrected over-record drift); `adjustment` is the
+    ///         signed correction applied to `ledgerAdjustment`.
+    event DepositRebaselined(int256 expectedBefore, uint256 depositLive, int256 adjustment, uint256 adoptedSurplus);
+    /// @notice Phase 8.5.8 (U-7, §8.2): the 1:1 binding was released
+    ///         and a new policy bound (the old policy was REVOKED).
+    event PolicyRebound(bytes32 indexed oldPolicyId, bytes32 indexed newPolicyId);
+    /// @notice Phase 8.5.8: the deployment-wide fee ceiling changed.
+    event FeeCeilingUpdated(uint256 oldCeiling, uint256 newCeiling);
+    /// @notice Phase 8.5.8: a gated funding landed. `depositAfter` is
+    ///         the live EntryPoint deposit total (the new `D0_p`
+    ///         snapshot for this policy, also stored in
+    ///         `fundingSnapshot[policyId]`).
+    event PolicyFunded(bytes32 indexed policyId, address indexed from, uint256 amount, uint256 depositAfter);
     event StakeAdded(uint256 amount, uint32 unstakeDelaySec);
     event NativeWithdrawn(address indexed to, uint256 amount);
     /// @notice Phase 8.3 (R1): the legacy 84-byte `paymasterData`
@@ -712,6 +1034,18 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     error InsufficientDailySpend(uint256 worstCaseCost, uint256 available);
     error InsufficientBudget(uint256 worstCaseCost, uint256 available);
     error GlobalCapExceeded(uint256 worstCaseCost);
+    /// @notice Phase 8.5.8 (B-CONFIGURE FG-1–FG-11): the funding gate
+    ///         rejected a funding. `reason` is the machine-readable
+    ///         rule id (see `_fundingGateReason`); the full rule text
+    ///         lives in the gate's documentation. Any rejection reverts
+    ///         the funding — there is no partial funding.
+    error FundingGateRejected(bytes32 policyId, string reason);
+    /// @notice The funding gate was asked about a policy this paymaster
+    ///         does not fund (no binding recorded in the registry).
+    error FundingNoPolicyBound();
+    /// @notice The defender's parameters could not be read (codeless
+    ///         or non-conforming defender address).
+    error FundingDefenderUnreadable(bytes32 policyId);
     error RateLimited(bytes32 policyId, address user);
     error DefenderQuotaCheckFailed(bytes32 policyId, address user);
     error DirectSponsorshipNotSupported();
@@ -759,6 +1093,65 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     ///         wrong-policy/user, terminal (Settled/Released/Failed),
     ///         expired, and under-reserved cases — all fail closed.
     error ReservationRequired(bytes32 policyId, bytes32 userOpHash);
+    /// @notice Phase 8.5.8 (U-7, §7.1, lower side): the ledger
+    ///         expects less deposit than the EntryPoint holds —
+    ///         unattributed money entered the deposit (direct
+    ///         `depositTo`, i.e. 8.5.5 test 1) by more than the dust
+    ///         tolerance δ. Validation halts; the surplus is
+    ///         unspendable until the owner pauses and reconciles via
+    ///         `rebaselineDeposit()`.
+    error UnaccountedSurplus(int256 shortObserved, uint256 delta);
+    /// @notice Phase 8.5.8 (U-7, §7.1, upper side): the ledger
+    ///         expects more deposit than the EntryPoint holds —
+    ///         unaccounted outflow (charges never recorded in the
+    ///         ledger) above the halt bound. Validation halts.
+    error UnaccountedShortfall(int256 shortObserved, uint256 haltBound);
+    /// @notice Phase 8.5.8 (U-7, §7.2): the op's worst-case cost
+    ///         does not fit the attributable float (`E_p - R - H`).
+    ///         Direct deposits cannot buy sponsored ops: they raise
+    ///         live `D` but not `E_p`, so this cap never counts them.
+    error InsufficientAttributableFloat(uint256 worstCaseCost, uint256 available);
+    /// @notice Phase 8.5.8 (U-7, §7.2): a discretionary EntryPoint
+    ///         withdrawal exceeds `min(allowLedger, allowLive)` — a
+    ///         direct deposit can never inflate what a withdrawal may
+    ///         take (8.5.5 test 5, post-fix).
+    error WithdrawalExceedsAttributableFloat(uint256 amount, uint256 allowance);
+    /// @notice Phase 8.5.8 (U-7, §6.4/§6.6): a discretionary
+    ///         withdrawal named a recipient other than the custody
+    ///         address (the bound policy's sponsor, or the owner
+    ///         while no policy is bound). The masker cannot recover
+    ///         a direct deposit to an arbitrary `to` (8.5.5 test 7,
+    ///         post-fix).
+    error WithdrawalCustodyViolation(address to, address custody);
+    /// @notice Phase 8.5.8 (U-7, §8.2): a second, different policy
+    ///         was allowlisted while this paymaster is already bound
+    ///         to a live policy. One paymaster funds at most one
+    ///         policy at a time.
+    error PolicyBindingConflict(bytes32 boundPolicyId, bytes32 policyId);
+    /// @notice Phase 8.5.6 §9 change 13 / schema M-05: `false -> true`
+    ///         on the allowlist is frozen while a policy is bound and
+    ///         the live deposit is non-zero. `deposit` is the live
+    ///         `D_p` at the attempt. `true -> false` (emergency
+    ///         cutoff) is never frozen.
+    error PolicyAllowlistFrozenWhileFunded(bytes32 policyId, uint256 deposit);
+    /// @notice Phase 8.5.8 (U-7, §7.4): `rebaselineDeposit()` must
+    ///         run while the paymaster is paused (pause → rebaseline
+    ///         → unpause). Re-anchoring live sponsorship would let a
+    ///         surplus be adopted while ops are still validating
+    ///         against the old anchor.
+    error RebaselineRequiresPause();
+    /// @notice Phase 8.5.8 (U-7, §6.6): a native withdrawal exceeds
+    ///         the paymaster's own PHRS balance.
+    error InsufficientNativeBalance(uint256 amount, uint256 balance);
+    /// @notice Phase 8.5.8 (U-7, §7.4): the bound policy no longer
+    ///         names this paymaster in the registry, so the 1:1
+    ///         binding the funding ledger relies on is broken.
+    error PolicyBindingBroken(bytes32 boundPolicyId);
+    /// @notice Phase 8.5.8 (U-7): the registry address is unset or
+    ///         has no code, so a registry-dependent funding read
+    ///         (custody, 1:1 binding) cannot be evaluated. Fails
+    ///         closed instead of assuming an owner/sponsor.
+    error RegistryNotConfigured();
 
     // ------------------------------------------------------------------------
     // Modifiers
@@ -876,6 +1269,65 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
             if (policy.paymaster != address(this)) {
                 revert WrongPaymasterBound(policyId, address(this), policy.paymaster);
             }
+            // Phase 8.5.6 §9 change 13 / schema M-05: freeze
+            // direction split. `false -> true` is frozen while a
+            // policy is already bound AND the live deposit is
+            // non-zero: a funded unit's allowlist cannot be swapped
+            // or re-enabled over live funds (the emergency cutoff
+            // below is one-way while funded — restoring sponsorship
+            // requires draining first, so a cutoff can never be
+            // silently undone). The INITIAL binding
+            // (`boundPolicyId == 0`) is never frozen: the §5
+            // procedure allowlists before funding, and pre-funded
+            // units (bootstrap / legacy flow, where the deposit
+            // pre-dates the first binding) must be able to take
+            // their first binding. "While funded" is therefore read
+            // as "a policy is bound and D_p > 0", not "D_p > 0"
+            // alone — the bare-deposit reading would freeze the
+            // first binding of every pre-funded unit.
+            if (boundPolicyId != bytes32(0)) {
+                uint256 depositLive = getDeposit();
+                if (depositLive > 0) {
+                    revert PolicyAllowlistFrozenWhileFunded(policyId, depositLive);
+                }
+            }
+            // Phase 8.5.8 (U-7, §8.2; 8.5.6 §9 change 1): 1:1
+            // topology, enforced at the allowlist — the second,
+            // independent gate behind admin-only creation. The first
+            // allowlisted policy binds this paymaster; a second,
+            // different policy can never be allowlisted. The binding
+            // is set once, forever (mirroring the registry's
+            // never-cleared `paymasterPolicy`): a REVOKED bound
+            // policy does NOT release it — the paymaster can never
+            // be re-bound, because the registry can never create a
+            // second policy on it and `WrongPaymasterBound` above
+            // already rejects any policy bound elsewhere. The only
+            // release is a registry read failure (e.g. the paymaster
+            // was re-pointed at a new registry via `setRegistry`):
+            // an unknown bound id cannot be a live binding, and
+            // treating it as live would brick every rebind (and,
+            // via custody, every withdrawal) with no recovery path.
+            if (boundPolicyId == bytes32(0)) {
+                boundPolicyId = policyId;
+            } else if (boundPolicyId != policyId) {
+                bool released = false;
+                try registry.getPolicy(boundPolicyId) returns (SponsorshipPolicy memory bound) {
+                    // The registry knows the bound id: the binding
+                    // stands. `bound.status` is deliberately NOT a
+                    // release condition — even a REVOKED bound
+                    // policy holds its paymaster forever (§9 change 1).
+                    released = bound.policyId != boundPolicyId;
+                } catch {
+                    released = true;
+                }
+                if (released) {
+                    bytes32 oldPolicyId = boundPolicyId;
+                    boundPolicyId = policyId;
+                    emit PolicyRebound(oldPolicyId, policyId);
+                } else {
+                    revert PolicyBindingConflict(boundPolicyId, policyId);
+                }
+            }
         }
         allowedPolicies[policyId] = allowed;
         emit PolicyAllowlistUpdated(policyId, allowed);
@@ -958,25 +1410,362 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     }
 
     // ------------------------------------------------------------------------
+    // Funding gate (Phase 8.5.8, B-CONFIGURE FG-1–FG-11)
+    // ------------------------------------------------------------------------
+    /// @notice Set the deployment-wide fee ceiling (wei/gas) used by
+    ///         the funding gate's sizing math. Owner-only. 0 = UNSET
+    ///         (the gate fails closed until set). Set from the live
+    ///         Atlantic base fee at deploy time plus a safety multiple
+    ///         and record the value in the deployment record (8.5.6
+    ///         schema §8). Re-setting it does NOT re-run the gate on
+    ///         already-funded policies — it applies to the next funding
+    ///         or rebaseline only.
+    function setFeeCeiling(uint256 newCeiling) external onlyOwner {
+        uint256 oldCeiling = feeCeiling;
+        feeCeiling = newCeiling;
+        emit FeeCeilingUpdated(oldCeiling, newCeiling);
+    }
+
+    /// @notice Derive the funding quantities for a policy at a given
+    ///         deposit total, WITHOUT comparing them to the defender's
+    ///         stored values. Pure sizing (8.5.6 schema §7, re-anchored):
+    ///         `WORST_p = maxSpendPerTx`; `W'_p = WORST_p + ADDON_GAS
+    ///         × FEE_CEILING`; `H_p = W'_p + MASKING_BOUND`;
+    ///         `C_p = D0_p − H_p`; `T_p = ⌊4·C_p / (5·W_def)⌋` where
+    ///         `W_def` is the DEFENDER's `spendRateWindow`, never the
+    ///         policy's `windowSeconds`. Reverts `FundingGateRejected`
+    ///         with the failing rule id when the inputs cannot be sized
+    ///         (zero cap, unset fee ceiling, base fee above the ceiling,
+    ///         deposit below the floor, unreadable defender window).
+    ///         `maxAttemptsPerWindow` is deliberately NOT part of the
+    ///         derivation: 0 = disabled is shipped semantics, and the
+    ///         attempt cap is an operator choice, not a sizing input.
+    function fundingDerivation(bytes32 policyId, uint256 depositTotal)
+        external
+        view
+        returns (
+            uint256 worst,
+            uint256 worstPrime,
+            uint256 holdback,
+            uint256 cap,
+            uint256 threshold,
+            uint256 window
+        )
+    {
+        string memory reason;
+        (worst, worstPrime, holdback, cap, threshold, window, reason) =
+            _deriveFunding(policyId, depositTotal);
+        if (bytes(reason).length != 0) revert FundingGateRejected(policyId, reason);
+    }
+
+    /// @notice Non-reverting funding-gate diagnostic for scripts and
+    ///         the deployment procedure. `additionalAmount` is the
+    ///         funding that WOULD be added (0 = "is the current deposit
+    ///         sufficient?"). Returns `(true, "")` when every FG rule
+    ///         passes for `policyId` at `current deposit +
+    ///         additionalAmount`, else `(false, <rule id>)`. The rule
+    ///         ids are the same strings `_requireFundingGate` reverts
+    ///         with. This function never moves funds.
+    function checkFundingGate(bytes32 policyId, uint256 additionalAmount)
+        external
+        view
+        returns (bool ok, string memory reason)
+    {
+        uint256 newTotal = entryPoint.balanceOf(address(this)) + additionalAmount;
+        reason = _fundingGateReason(policyId, newTotal);
+        return (bytes(reason).length == 0, reason);
+    }
+
+    /// @notice Gated funding (Phase 8.5.8): run the funding gate for
+    ///         `policyId` at the new deposit total, then forward
+    ///         `amount` of this contract's PHRS balance into the
+    ///         EntryPoint deposit. This is the ONLY funding path the
+    ///         per-policy deployment procedure uses. On success it
+    ///         records `fundingSnapshot[policyId]` (the new `D0_p`).
+    ///         Every top-up re-runs the gate against the CURRENT policy
+    ///         and defender params (FG-11) — a top-up that would violate
+    ///         any rule reverts, so the operator must re-derive `C_p` /
+    ///         `T_p` and update the defender BEFORE topping up.
+    function fundPolicy(bytes32 policyId, uint256 amount) external nonReentrant onlyOwner {
+        if (amount == 0) revert FundingGateRejected(policyId, "amount-zero");
+        _requireFundingGate(policyId, amount);
+        entryPoint.depositTo{value: amount}(address(this));
+        uint256 depositAfter = entryPoint.balanceOf(address(this));
+        fundingSnapshot[policyId] = depositAfter;
+        // Keep the §7 funding ledger (Sergeant 2) coherent: a gated
+        // funding is paymaster-mediated funding, so it grows
+        // `fundedTotal` exactly like the legacy path. Without this,
+        // the two-sided validation check would read SHORT_obs = -D
+        // (unaccounted surplus) and halt every validation on a
+        // gated-funded unit.
+        fundedTotal += amount;
+        // forge-lint: disable-next-line(reentrancy-events)
+        emit FundingLedgerUpdated(fundedTotal, settledSpent, withdrawnTotal, expectedDeposit());
+        // forge-lint: disable-next-line(reentrancy-events)
+        emit DepositRecorded(policyId, amount, int256(fundedTotal) - int256(withdrawnTotal));
+        // forge-lint: disable-next-line(reentrancy-events)
+        emit PolicyFunded(policyId, msg.sender, amount, depositAfter);
+    }
+
+    /// @notice Reverting gate check used by `fundPolicy` and by the
+    ///         legacy `depositToEntryPoint` once a unit is configured.
+    function _requireFundingGate(bytes32 policyId, uint256 additionalAmount) internal view {
+        uint256 newTotal = entryPoint.balanceOf(address(this)) + additionalAmount;
+        string memory reason = _fundingGateReason(policyId, newTotal);
+        if (bytes(reason).length != 0) revert FundingGateRejected(policyId, reason);
+    }
+
+    /// @notice The full gate as a reason string: "" = pass. Single
+    ///         source of truth for `checkFundingGate` (diagnostic) and
+    ///         `_requireFundingGate` (reverting). Rule ids, in check
+    ///         order (FG numbers per 8.5.6 schema §10):
+    ///         unknown-policy, wrong-paymaster-bound, maxSpendPerTx-zero
+    ///         (FG-1), maxGasPerTx-zero (FG-2), window-without-limit
+    ///         (FG-3), expiry-in-past (FG-4), requiresReservation-false
+    ///         (FG-8), defender-zero (FG-9), feeCeiling-unset /
+    ///         feeCeiling-overflow / basefee-above-feeCeiling (§8),
+    ///         worstPrime-overflow / holdback-overflow,
+    ///         defender-unreadable / defender-window-zero /
+    ///         defender-window-too-long, deposit-below-floor (FG-6),
+    ///         cap-overflow, defender-cap-zero /
+    ///         defender-threshold-zero / defender-cap-mismatch /
+    ///         defender-threshold-mismatch (FG-5).
+    ///         NOT checked here (documented gaps): direct `depositTo`
+    ///         inflows (U-1, unpreventable — the gate bounds what can
+    ///         be SPENT/WITHDRAWN as attributed funding only via the
+    ///         §7 treatment, which is not in this contract);
+    ///         `maxAttemptsPerWindow` (0 = disabled by design);
+    ///         `reservation == 0` (FG-10: PERMITTED — reservation-less
+    ///         funded units are legitimate).
+    function _fundingGateReason(bytes32 policyId, uint256 newTotal)
+        internal
+        view
+        returns (string memory)
+    {
+        (uint256 cap, uint256 threshold, string memory reason) =
+            _deriveFundingChecked(policyId, newTotal);
+        if (bytes(reason).length != 0) return reason;
+        (uint256 actualCap, uint256 actualThreshold) = _defenderCapAndThreshold(policyId);
+        // _defenderCapAndThreshold reverts FundingDefenderUnreadable
+        // when the defender cannot be read, so reaching here means
+        // both reads succeeded.
+        if (actualCap == 0) return "defender-cap-zero";
+        if (actualThreshold == 0) return "defender-threshold-zero";
+        if (actualCap != cap) return "defender-cap-mismatch";
+        if (actualThreshold != threshold) return "defender-threshold-mismatch";
+        return "";
+    }
+
+    /// @notice Sizing half of the gate: reads the policy and the
+    ///         defender's window, derives (cap, threshold) and returns
+    ///         the first failing rule id, or "" on success. Never
+    ///         reverts for a rule failure (only for an unreadable
+    ///         defender, via FundingDefenderUnreadable — the defender
+    ///         read is a view on a possibly non-conforming address).
+    function _deriveFundingChecked(bytes32 policyId, uint256 newTotal)
+        internal
+        view
+        returns (uint256 cap, uint256 threshold, string memory reason)
+    {
+        (, , , cap, threshold, , reason) = _deriveFunding(policyId, newTotal);
+    }
+
+    /// @notice Core derivation. Returns (worst, worstPrime, holdback,
+    ///         cap, threshold, window, reason); on any rule failure the
+    ///         numeric outputs are 0 and `reason` names the rule.
+    function _deriveFunding(bytes32 policyId, uint256 depositTotal)
+        internal
+        view
+        returns (
+            uint256 worst,
+            uint256 worstPrime,
+            uint256 holdback,
+            uint256 cap,
+            uint256 threshold,
+            uint256 window,
+            string memory reason
+        )
+    {
+        SponsorshipPolicy memory policy;
+        try registry.getPolicy(policyId) returns (SponsorshipPolicy memory p) {
+            policy = p;
+        } catch {
+            return (0, 0, 0, 0, 0, 0, "unknown-policy");
+        }
+        if (policy.paymaster != address(this)) return (0, 0, 0, 0, 0, 0, "wrong-paymaster-bound");
+        if (policy.maxSpendPerTx == 0) return (0, 0, 0, 0, 0, 0, "maxSpendPerTx-zero");
+        if (policy.maxGasPerTx == 0) return (0, 0, 0, 0, 0, 0, "maxGasPerTx-zero");
+        if (policy.maxTxPerWindow > 0 && policy.windowSeconds == 0) {
+            return (0, 0, 0, 0, 0, 0, "window-without-limit");
+        }
+        if (policy.expiry != 0 && policy.expiry <= block.timestamp) {
+            return (0, 0, 0, 0, 0, 0, "expiry-in-past");
+        }
+        if (!policy.requiresReservation) return (0, 0, 0, 0, 0, 0, "requiresReservation-false");
+        if (address(defender) == address(0)) return (0, 0, 0, 0, 0, 0, "defender-zero");
+        if (feeCeiling == 0) return (0, 0, 0, 0, 0, 0, "feeCeiling-unset");
+        if (feeCeiling > type(uint256).max / FUNDING_ADDON_GAS) {
+            return (0, 0, 0, 0, 0, 0, "feeCeiling-overflow");
+        }
+        if (block.basefee > feeCeiling) return (0, 0, 0, 0, 0, 0, "basefee-above-feeCeiling");
+        // The defender window is the trip window (D-03), never the
+        // policy's windowSeconds (P-15): the policy window plays no
+        // role in trip math (8.5.6 schema §7).
+        try IDefenderParams(address(defender)).spendRateWindow() returns (uint256 w) {
+            window = w;
+        } catch {
+            revert FundingDefenderUnreadable(policyId);
+        }
+        if (window == 0) return (0, 0, 0, 0, 0, 0, "defender-window-zero");
+        if (window > FUNDING_MAX_RATE_WINDOW) return (0, 0, 0, 0, 0, 0, "defender-window-too-long");
+        worst = policy.maxSpendPerTx;
+        uint256 addonCost = FUNDING_ADDON_GAS * feeCeiling;
+        if (worst > type(uint256).max - addonCost) return (0, 0, 0, 0, 0, 0, "worstPrime-overflow");
+        worstPrime = worst + addonCost;
+        if (worstPrime > type(uint256).max - FUNDING_MASKING_BOUND_WEI) {
+            return (0, 0, 0, 0, 0, 0, "holdback-overflow");
+        }
+        holdback = worstPrime + FUNDING_MASKING_BOUND_WEI;
+        // FG-6: C_p >= W'_p, i.e. depositTotal >= H_p + W'_p.
+        if (depositTotal < holdback + worstPrime) return (0, 0, 0, 0, 0, 0, "deposit-below-floor");
+        cap = depositTotal - holdback;
+        if (cap > type(uint256).max / 4) return (0, 0, 0, 0, 0, 0, "cap-overflow");
+        threshold = (4 * cap) / (5 * window);
+        return (worst, worstPrime, holdback, cap, threshold, window, "");
+    }
+
+    /// @notice Read the defender's stored cap/threshold. Reverts
+    ///         `FundingDefenderUnreadable` when the defender cannot be
+    ///         read (codeless or non-conforming address) — the gate
+    ///         fails closed rather than assuming a match.
+    function _defenderCapAndThreshold(bytes32 policyId)
+        internal
+        view
+        returns (uint256 cap, uint256 threshold)
+    {
+        try IDefenderParams(address(defender)).globalSpendCap() returns (uint256 c) {
+            cap = c;
+        } catch {
+            revert FundingDefenderUnreadable(policyId);
+        }
+        try IDefenderParams(address(defender)).spendRateThreshold() returns (uint256 t) {
+            threshold = t;
+        } catch {
+            revert FundingDefenderUnreadable(policyId);
+        }
+    }
+
+    /// @notice Read the defender's stored (cap, threshold, window) for
+    ///         the legacy-deposit gate-engagement check. Reverts
+    ///         `FundingDefenderUnreadable` when unreadable.
+    function _defenderParams(bytes32 policyId)
+        internal
+        view
+        returns (uint256 cap, uint256 threshold, uint256 window)
+    {
+        (cap, threshold) = _defenderCapAndThreshold(policyId);
+        try IDefenderParams(address(defender)).spendRateWindow() returns (uint256 w) {
+            window = w;
+        } catch {
+            revert FundingDefenderUnreadable(policyId);
+        }
+    }
+
+    /// @notice The policy currently bound to this paymaster AND still
+    ///         pointing at it (Phase 8.5.8). `bytes32(0)` when no live
+    ///         binding exists — e.g. funding before any policy is
+    ///         allowlisted, or after the bound policy was re-pointed to
+    ///         another paymaster. Reads the paymaster-local `boundPolicyId`
+    ///         (set by `setPolicyAllowed`, 8.5.8 Sergeant 2's 1:1
+    ///         enforcement) rather than the registry-side first-binding
+    ///         record, so the two records cannot disagree here: the
+    ///         spending binding is the allowlist binding. The legacy
+    ///         `depositToEntryPoint` gate engages only for a live binding.
+    function _boundLivePolicy() internal view returns (bytes32 policyId) {
+        if (boundPolicyId == bytes32(0)) return bytes32(0);
+        try registry.getPolicy(boundPolicyId) returns (SponsorshipPolicy memory p) {
+            if (p.paymaster != address(this)) return bytes32(0);
+            return boundPolicyId;
+        } catch {
+            return bytes32(0);
+        }
+    }
+
+    // ------------------------------------------------------------------------
     // Funding (EntryPoint deposit model)
     // ------------------------------------------------------------------------
 
     /// @notice Forward `amount` of this contract's PHRS balance into the
     ///         EntryPoint deposit (the only balance the EntryPoint charges).
+    /// @dev Phase 8.5.8 (U-7, §6.5): the ONLY funding path the ledger
+    ///      records — `fundedTotal` grows by exactly `amount` here, so
+    ///      `E_p` and live `D` move together and `SHORT_obs` is
+    ///      unchanged. A direct `depositTo` (anyone) moves `D` only.
     function depositToEntryPoint(uint256 amount) external nonReentrant onlyOwner {
+        // Phase 8.5.8 (B-CONFIGURE): the funding gate engages on this
+        // legacy path only once the unit is configured — a policy is
+        // live-bound to this paymaster AND the unit defender holds
+        // nonzero cap, threshold and window. Before that (bootstrap
+        // funding with no policy bound, or an unconfigured defender)
+        // the legacy path is ungated, exactly as shipped; the gated
+        // path is `fundPolicy`, and the per-policy procedure always
+        // uses it. A configured unit's top-up through this legacy path
+        // re-runs the gate against the NEW total, so the operator must
+        // re-derive C_p/T_p first (FG-11) — otherwise the
+        // defender-cap-mismatch rule reverts the top-up.
+        bytes32 boundPolicy = _boundLivePolicy();
+        if (boundPolicy != bytes32(0) && address(defender) != address(0)) {
+            (uint256 capCfg, uint256 thrCfg, uint256 winCfg) = _defenderParams(boundPolicy);
+            if (capCfg != 0 && thrCfg != 0 && winCfg != 0) {
+                _requireFundingGate(boundPolicy, amount);
+            }
+        }
         entryPoint.depositTo{value: amount}(address(this));
+        fundedTotal += amount;
         // the event reports the POST-call deposit, so it must come after the call.
         // forge-lint: disable-next-line(reentrancy-events)
         emit DepositFunded(msg.sender, amount, entryPoint.balanceOf(address(this)));
+        // forge-lint: disable-next-line(reentrancy-events)
+        emit DepositRecorded(boundPolicy, amount, int256(fundedTotal) - int256(withdrawnTotal));
+        // forge-lint: disable-next-line(reentrancy-events)
+        emit FundingLedgerUpdated(fundedTotal, settledSpent, withdrawnTotal, expectedDeposit());
     }
 
-    /// @notice Withdraw `amount` of the EntryPoint deposit to `to`.
-    function withdrawFromEntryPoint(address payable to, uint256 amount) external nonReentrant onlyOwner {
-        if (to == address(0)) revert ZeroAddress();
-        entryPoint.withdrawTo(to, amount);
-        // the event reports the POST-call deposit, so it must come after the call.
+    /// @notice Withdraw `amount` of the EntryPoint deposit.
+    /// @dev Phase 8.5.8 (U-7, §7.2/§6.6; 8.5.6 §9 change 10): NO `to`
+    ///      parameter — the recipient is `custodyRecipient()` (the
+    ///      bound policy's sponsor, read live; the owner while no
+    ///      policy is bound), derived here, never caller-supplied.
+    ///      Custody is structural now: there is no recipient argument
+    ///      to misuse, so a masker cannot recover a direct deposit by
+    ///      naming themselves (8.5.5 test 7 is unconstructible).
+    ///      `amount` must fit `min(allowLedger, allowLive)` — a direct
+    ///      deposit can never inflate the allowance (the live
+    ///      allowance grows by X, the ledger allowance does not, and
+    ///      the `min` is the ledger one). The withdrawal debits the
+    ///      ledger by the same amount (`withdrawnTotal += amount`), so
+    ///      `E_p` and live `D` move together and `SHORT_obs` is
+    ///      unchanged (this is what keeps the two-sided check clean of
+    ///      legitimate-withdrawal pollution, S3-N2). Timelock-only in
+    ///      the deployed topology: the owner IS the timelock (§9
+    ///      change 10) — no code change beyond the timelock owning
+    ///      the unit (D-5 pending; the owner is the timelock at
+    ///      deployment, not a bare EOA).
+    function withdrawFromEntryPoint(uint256 amount) external nonReentrant onlyOwner {
+        address custody = custodyRecipient();
+        (uint256 allowLedger, uint256 allowLive) = withdrawalAllowance();
+        uint256 allowance = allowLedger < allowLive ? allowLedger : allowLive;
+        if (amount > allowance) revert WithdrawalExceedsAttributableFloat(amount, allowance);
+        entryPoint.withdrawTo(payable(custody), amount);
+        withdrawnTotal += amount;
+        uint256 depositAfter = entryPoint.balanceOf(address(this));
+        // the events report the POST-call deposit, so they must come after the call.
         // forge-lint: disable-next-line(reentrancy-events)
-        emit DepositWithdrawn(to, amount, entryPoint.balanceOf(address(this)));
+        emit DepositWithdrawn(payable(custody), amount, depositAfter);
+        // forge-lint: disable-next-line(reentrancy-events)
+        emit WithdrawalRecorded(boundPolicyId, amount, depositAfter);
+        // forge-lint: disable-next-line(reentrancy-events)
+        emit FundingLedgerUpdated(fundedTotal, settledSpent, withdrawnTotal, expectedDeposit());
     }
 
     /// @notice Add stake to the EntryPoint (some bundlers' reputation
@@ -1009,21 +1798,47 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
         entryPoint.unlockStake();
     }
 
-    /// @notice Withdraw the paymaster's stake (after the delay) to `to`.
-    function withdrawStake(address payable to) external onlyOwner {
-        if (to == address(0)) revert ZeroAddress();
-        entryPoint.withdrawStake(to);
+    /// @notice Withdraw the paymaster's stake (after the delay).
+    /// @dev Phase 8.5.8 (U-7, §6.6; 8.5.6 §9 change 11): NO `to`
+    ///      parameter — the recipient is `custodyRecipient()`
+    ///      (the bound policy's sponsor, read live; the owner while
+    ///      unbound). `nonReentrant` (the shipped function lacked
+    ///      it — the only discretionary withdrawal without the
+    ///      guard). Stake is NOT in the funding ledger (`E_p`): a
+    ///      stake move never touches `fundedTotal` / `settledSpent` /
+    ///      `withdrawnTotal`, and no float gate applies to it (8.5.6
+    ///      §4, S2-N3 — the stake gate is the timelock-only drain
+    ///      procedure, i.e. the EntryPoint's own unstake delay).
+    ///      Stake withdrawal is a whole-stake operation (no amount
+    ///      parameter exists in the EntryPoint), so no amount-based
+    ///      gate can bind it — the gate is the timelock + custody,
+    ///      not a number.
+    function withdrawStake() external nonReentrant onlyOwner {
+        address custody = custodyRecipient();
+        entryPoint.withdrawStake(payable(custody));
     }
 
     /// @notice Withdraw PHRS held directly by this contract (not in the
-    ///         EntryPoint) to `to`.
-    function withdrawNative(address payable to, uint256 amount) external nonReentrant onlyOwner {
-        if (to == address(0)) revert ZeroAddress();
-        (bool ok,) = to.call{value: amount}("");
+    ///         EntryPoint).
+    /// @dev Phase 8.5.8 (U-7, §6.6, OUT-3, P-16 form; 8.5.6 §9 change
+    ///      12): NO `to` parameter — the recipient is
+    ///      `custodyRecipient()` by construction. `amount <= B` only.
+    ///      The "native-adjusted float" is abandoned as undefined
+    ///      (8.5.6 §4, S2-N4): native balance is a separate bucket
+    ///      from the EntryPoint deposit, so no float gate applies —
+    ///      but the amount is checked explicitly instead of relying
+    ///      on the low-level call to revert. Forced native inflows
+    ///      (plain transfer / selfdestruct → paymaster) land in `B`
+    ///      with no ledger record; structural custody is what stops
+    ///      them being paid out to anyone but the sponsor.
+    function withdrawNative(uint256 amount) external nonReentrant onlyOwner {
+        address custody = custodyRecipient();
+        if (amount > address(this).balance) revert InsufficientNativeBalance(amount, address(this).balance);
+        (bool ok,) = payable(custody).call{value: amount}("");
         require(ok, "native transfer failed");
         // the event confirms the transfer succeeded, so it must come after the call.
         // forge-lint: disable-next-line(reentrancy-events)
-        emit NativeWithdrawn(to, amount);
+        emit NativeWithdrawn(payable(custody), amount);
     }
 
     /// @notice Current EntryPoint deposit backing this paymaster.
@@ -1047,6 +1862,244 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     function getDepositInfo() external view returns (DepositInfo memory info) {
         if (address(entryPoint).code.length == 0) revert EntryPointNotConfigured();
         return entryPoint.getDepositInfo(address(this));
+    }
+
+    // ------------------------------------------------------------------------
+    // Phase 8.5.8 (U-7, §7) — funding ledger reads + gated rebaseline
+    // ------------------------------------------------------------------------
+
+    /// @notice Expected EntryPoint deposit from the mediated ledger
+    ///         only: `fundedTotal - settledSpent - withdrawnTotal +
+    ///         ledgerAdjustment`. A direct `depositTo` never moves
+    ///         this — it moves live `D` only — so the difference
+    ///         between this and `getDeposit()` IS the unattributed
+    ///         money (see `shortObserved`).
+    /// @dev Signed: the gates guarantee `E_p >= 0` while the ledger
+    ///      is coherent, but the read itself must never revert on a
+    ///      negative value — a negative expectation is evidence (it
+    ///      trips the upper-side halt), not a reason to brick reads.
+    function expectedDeposit() public view returns (int256) {
+        return int256(fundedTotal) + ledgerAdjustment - int256(settledSpent) - int256(withdrawnTotal);
+    }
+
+    /// @notice `SHORT_obs = E_p - D_live` (8.5.5 §7.1). Negative =
+    ///         unattributed surplus in the deposit (direct deposit);
+    ///         positive = unaccounted outflow (ledger over-states
+    ///         the deposit). Zero in a clean mediated-only flow.
+    function shortObserved() public view returns (int256) {
+        if (address(entryPoint).code.length == 0) revert EntryPointNotConfigured();
+        return expectedDeposit() - int256(entryPoint.balanceOf(address(this)));
+    }
+
+    /// @notice Committed reservations for the bound policy (0 when
+    ///         no reservation layer is configured or no policy is
+    ///         bound). A reservation commits spend `postOp` will
+    ///         deduct, so both the withdrawal gate and the validation
+    ///         funding cap subtract it.
+    /// @dev Phase 8.5.8 (LOW-7 control): the reservation layer is
+    ///      OPTIONAL for non-mandatory policies — validation of a
+    ///      non-mandatory op must not depend on the layer's
+    ///      accounting (a partial layer need not implement
+    ///      `reservedByPolicy`; calling it would bare-revert).
+    ///      R is therefore read ONLY when the bound policy REQUIRES
+    ///      reservations; for non-mandatory policies it is 0 by
+    ///      construction of the gates. The funding cap and the
+    ///      withdrawal gate do not honor reservation claims the
+    ///      policy never required (and for non-mandatory policies
+    ///      ops do not reserve, so R is 0 in practice anyway).
+    function reservedTotalForBoundPolicy() public view returns (uint256) {
+        if (address(reservation) == address(0) || boundPolicyId == bytes32(0)) return 0;
+        if (address(reservation).code.length == 0) revert ReservationNotConfigured();
+        if (address(registry) == address(0) || address(registry).code.length == 0) {
+            revert RegistryNotConfigured();
+        }
+        if (!registry.getPolicy(boundPolicyId).requiresReservation) return 0;
+        // Phase 8.5.8 (LOW-7): the aggregate read is the funding
+        // cap's ONLY reservation read, and it runs BEFORE the
+        // mandatory checks. A partial / non-conforming layer that
+        // does not implement `reservedByPolicy` must NOT bare-revert
+        // here — that would mask the mandatory checks' NAMED
+        // fail-closed errors (`ReservationRequired`,
+        // `ReservationExpiryReadFailed`) behind an opaque revert.
+        // An unreadable aggregate is therefore treated as R = 0:
+        // the mandatory checks that follow read the same layer
+        // fail-closed, so a broken layer still cannot validate an
+        // op for a mandatory policy, and for a non-mandatory policy
+        // this function already returns 0 above. The R term is
+        // never the operative gate for a layer that cannot report
+        // it. Residual: a layer that implements
+        // `hasValidReservation` + `reservationExpiry` but NOT
+        // `reservedByPolicy` admits ops with R ignored by the cap
+        // (the per-user quota check, the defender global cap, and
+        // the two-sided ledger check still bind); the real
+        // `SponsorshipReservation` implements the aggregate.
+        try reservation.reservedByPolicy(boundPolicyId) returns (uint256 r) {
+            return r;
+        } catch {
+            return 0;
+        }
+    }
+
+    /// @notice Attributable float above committed reservations and
+    ///         the float target: `E_p - R - H`, floored at 0. This
+    ///         is the spendable / withdrawable headroom that rests on
+    ///         owner-recorded funding ONLY — never on live `D`.
+    function attributableFloat() public view returns (uint256) {
+        int256 avail = expectedDeposit() - int256(reservedTotalForBoundPolicy())
+            - int256(FUNDING_FLOAT_TARGET);
+        return avail > 0 ? uint256(avail) : 0;
+    }
+
+    /// @notice The two allowances the withdrawal gate takes the
+    ///         `min` of (§7.2): the ledger allowance (mediated
+    ///         funding only) and the live allowance (live `D`).
+    ///         A direct deposit raises ONLY the live allowance, so
+    ///         the `min` — and therefore the withdrawal — never
+    ///         grows by it (8.5.5 test 5, post-fix).
+    function withdrawalAllowance() public view returns (uint256 allowLedger, uint256 allowLive) {
+        allowLedger = attributableFloat();
+        if (address(entryPoint).code.length == 0) revert EntryPointNotConfigured();
+        int256 liveAvail = int256(entryPoint.balanceOf(address(this)))
+            - int256(reservedTotalForBoundPolicy()) - int256(FUNDING_FLOAT_TARGET);
+        allowLive = liveAvail > 0 ? uint256(liveAvail) : 0;
+    }
+
+    /// @notice The ONLY address a discretionary withdrawal may pay:
+    ///         the bound policy's sponsor, read live from the
+    ///         registry (8.5.6 §6.6 custody); the owner while no
+    ///         policy is bound yet. The sponsor is the funder of the
+    ///         policy — returning funds to anyone else is how a
+    ///         masker recovers a direct deposit (8.5.5 test 7).
+    function custodyRecipient() public view returns (address) {
+        if (boundPolicyId == bytes32(0)) return owner();
+        if (address(registry) == address(0) || address(registry).code.length == 0) {
+            revert RegistryNotConfigured();
+        }
+        return registry.getPolicy(boundPolicyId).sponsor;
+    }
+
+    /// @notice Gated reconciliation (8.5.5 §7.4, U-7-F7 fix; 8.5.6 §9
+    ///         change 14, FG-11): re-anchors the ledger to the live
+    ///         deposit as a FUNDING EVENT, never as a silent absorb.
+    /// @dev Owner-only. Requires paused (pause → rebaseline →
+    ///      unpause); re-runs the funding gate (defender not halted,
+    ///      registry configured, 1:1 binding still consistent, plus
+    ///      the full FG-1–FG-11 derivation once the unit is
+    ///      configured); re-anchors `E_p := D_live` via
+    ///      `ledgerAdjustment` and emits `DepositRebaselined`.
+    ///      It does NOT require `R == 0`: the old design's
+    ///      reconcile gate was blockable forever via chained
+    ///      self-reservations (`reserve` is callable by any user for
+    ///      themselves, TTL 3600, no cap on distinct users). A
+    ///      re-anchor touches the funding ledger only — reservations
+    ///      keep their own accounting — so live reservations never
+    ///      block reconciliation.
+    ///      SURPLUS CAP (the change-14 rule): a rebaseline can adopt
+    ///      unattributed surplus ONLY up to δ (dust). A surplus above
+    ///      δ — or an unaccounted outflow above H_halt — reverts with
+    ///      the same lower/upper-side halt validation would raise
+    ///      (`UnaccountedSurplus` / `UnaccountedShortfall`), instead
+    ///      of being laundered into the ledger. A >δ surplus is
+    ///      therefore NEVER adoptable: the unit stays halted, its
+    ///      attributed funds remain drainable through the `min` gate,
+    ///      and the surplus itself is locked in the deposit (no
+    ///      withdrawal debits D without debiting E_p by the same
+    ///      amount, so SHORT_obs never moves) — the unit is
+    ///      abandoned, never repaired in place (8.5.6 §5). Recovery
+    ///      for a poisoned unit is: drain the attributed float to
+    ///      the sponsor, abandon the unit, deploy a fresh unit.
+    ///      HONEST LIMIT: this cannot distinguish an attacker's
+    ///      direct deposit from the owner's own mistaken direct
+    ///      deposit (U-1/U-2: `depositTo` carries no sender tag and
+    ///      no contract can intercept it). Adoption ≤ δ is an
+    ///      owner-signed, logged decision made while paused — the
+    ///      protection is that WITHOUT this call the surplus is
+    ///      unspendable (lower-side halt + `min` withdrawal gate),
+    ///      not that adoption is magically safe.
+    function rebaselineDeposit() external onlyOwner {
+        if (!paused()) revert RebaselineRequiresPause();
+        if (address(defender) != address(0)) {
+            if (address(defender).code.length == 0) revert DefenderHalted();
+            try defender.isPaused() returns (bool p) {
+                if (p) revert DefenderHalted();
+            } catch {
+                revert DefenderHalted();
+            }
+            try defender.isCircuitBreakerTripped() returns (bool t) {
+                if (t) revert DefenderHalted();
+            } catch {
+                revert DefenderHalted();
+            }
+        }
+        if (address(registry) == address(0) || address(registry).code.length == 0) {
+            revert RegistryNotConfigured();
+        }
+        if (boundPolicyId != bytes32(0)) {
+            SponsorshipPolicy memory bound = registry.getPolicy(boundPolicyId);
+            if (bound.paymaster != address(this)) revert PolicyBindingBroken(boundPolicyId);
+        }
+        // Phase 8.5.6 §9 change 14 / FG-11: a rebaseline IS a funding
+        // event — re-run the funding gate against the CURRENT policy
+        // and defender params. The gate engages only once the unit is
+        // configured (same rule as `depositToEntryPoint`); bootstrap /
+        // legacy units rebaseline ungated. `additionalAmount` is 0:
+        // the rebaseline moves no money, so the gate's new total is
+        // the live deposit itself (the new D0_p).
+        if (boundPolicyId != bytes32(0) && address(defender) != address(0)) {
+            (uint256 capCfg, uint256 thrCfg, uint256 winCfg) = _defenderParams(boundPolicyId);
+            if (capCfg != 0 && thrCfg != 0 && winCfg != 0) {
+                _requireFundingGate(boundPolicyId, 0);
+            }
+        }
+        // The two-sided check at rebaseline (no op in flight, so the
+        // prefund is 0): a rebaseline that would absorb unattributed
+        // surplus above δ — or forgive unaccounted outflow above
+        // H_halt — reverts with the SAME lower/upper-side halt
+        // validation would raise, instead of laundering the gap into
+        // the ledger (8.5.5 §7.4). Only a gap inside [-δ, H_halt]
+        // reaches the re-anchor below.
+        _checkFundingLedger(0);
+        int256 expectedBefore = expectedDeposit();
+        uint256 depositLive = entryPoint.balanceOf(address(this));
+        int256 shortObs = expectedBefore - int256(depositLive);
+        int256 adjustment = -shortObs;
+        ledgerAdjustment += adjustment;
+        uint256 adoptedSurplus = shortObs < 0 ? uint256(-shortObs) : 0;
+        emit DepositRebaselined(expectedBefore, depositLive, adjustment, adoptedSurplus);
+    }
+
+    /// @notice Validation-time observation of the funding gap:
+    ///         `SHORT_obs = E_p - D_live - prefund_current`
+    ///         (8.5.5 §9b(1), U-7 §7.1). `prefund_current` is the
+    ///         prefund the EntryPoint has ALREADY deducted for the
+    ///         op currently being validated (its `maxCost`): the
+    ///         live `D` the paymaster reads already reflects it, so
+    ///         the raw `E_p - D_live` observation must be corrected
+    ///         by the prefund to recover the true gap. The
+    ///         rebaseline-time view `shortObserved()` is the same
+    ///         quantity with `prefund_current = 0` (no op is being
+    ///         validated when the owner re-anchors).
+    function shortObservedAtValidation(uint256 prefundCurrent) public view returns (int256) {
+        return shortObserved() - int256(prefundCurrent);
+    }
+
+    /// @notice Two-sided validation check (8.5.5 §7.1 + O-E1 §9b):
+    ///         revert unless `-δ <= SHORT_obs <= H_halt`, where
+    ///         `SHORT_obs = E_p - D_live - prefund_current`
+    ///         (see `shortObservedAtValidation`). Called from
+    ///         `validatePaymasterUserOp` (check 2b) before any quota
+    ///         or budget read, so a direct deposit can never buy a
+    ///         sponsored op in the same or any later validation
+    ///         until reconciled. View-only: reads live `D` and the
+    ///         ledger, writes nothing.
+    function _checkFundingLedger(uint256 prefundCurrent) internal view {
+        int256 shortObs = shortObservedAtValidation(prefundCurrent);
+        if (shortObs < -int256(FUNDING_DELTA)) {
+            revert UnaccountedSurplus(shortObs, FUNDING_DELTA);
+        }
+        if (shortObs > int256(FUNDING_HALT_BOUND)) {
+            revert UnaccountedShortfall(shortObs, FUNDING_HALT_BOUND);
+        }
     }
 
     // ------------------------------------------------------------------------
@@ -1244,6 +2297,12 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
         bytes32 policyId;
         uint48 callerValidUntil;
         bool legacyFormat;
+        // Phase 8.5.8 (O-E1): gasleft() at the start of the
+        // validation body (after parsing), pinned into the postOp
+        // context as `pmValidationGas`. Stored in the struct
+        // (memory) rather than a stack local: this function is at
+        // the 16-slot limit and a plain local overflows it.
+        uint256 validationGasStart;
     }
 
     /// @notice Validate a UserOp for sponsorship. Called ONLY by the
@@ -1264,7 +2323,19 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
         override
         returns (bytes memory context, uint256 validationData)
     {
+        // Phase 8.5.8 (O-E1): pin the paymaster-validation gas
+        // (gasleft delta) for the postOp exact-charge reconstruction
+        // (see `_reconstructSettledCharge`). The measurement starts
+        // AFTER `_parseUserOp` — the parse gas (~2–4k, format
+        // dependent) is folded into
+        // `OE1_PREOP_ACCOUNT_OVERHEAD_GAS` instead. Stored in the
+        // `parsed` struct (memory), not a stack local: this
+        // function is at the 16-slot limit. The context built
+        // below carries it; postOp adds `preVerificationGas` and
+        // the calibrated account/EntryPoint overhead to form
+        // `preOpGas`.
         ParsedUserOp memory parsed = _parseUserOp(userOp);
+        parsed.validationGasStart = gasleft();
 
         // --- Check 1: liveness / global pause (before anything else). ---
         // Phase 8.5 (8.5-MED-2): the defender reads are fail-closed
@@ -1296,6 +2367,38 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
         // --- Check 2: caller is the EntryPoint. ---
         if (msg.sender != address(entryPoint)) revert CallerNotEntryPoint();
 
+        // --- Check 2b (Phase 8.5.8, U-7 §7.1 + O-E1 §9b(1)): two-sided
+        //      funding check. Reverts unless `-δ <= SHORT_obs <=
+        //      H_halt`, where `SHORT_obs = E_p - D_live -
+        //      prefund_current` and `prefund_current` is the
+        //      EntryPoint-provided `maxCost` of THIS op (8.5.5 §9b(1),
+        //      U-7 §7.1). The prefund term is load-bearing on BOTH
+        //      sides: without it the upper side is one prefund
+        //      stricter than the D-3 proof form (a policy with
+        //      maxSpendPerTx > H_halt would false-halt max-size ops),
+        //      and the lower side is WEAKENED — the current op's
+        //      prefund masks unattributed surplus by up to
+        //      maxSpendPerTx. A direct deposit (anyone,
+        //      permissionless) makes SHORT_obs negative by exactly
+        //      the deposited amount — cumulative, so dust-splitting
+        //      cannot evade it — and validation halts until the
+        //      owner pauses and reconciles. Unaccounted outflow
+        //      beyond the halt bound halts the same way.
+        //      PLACEMENT (Phase 8.5.8, O-E1): the call itself sits
+        //      AFTER check 7 below, not here. Check 7 is pure
+        //      arithmetic on the op's declared limits (it admits
+        //      nothing), and an op whose prefund exceeds
+        //      maxSpendPerTx must report `MaxSpendPerTxExceeded`,
+        //      not `UnaccountedSurplus`: in real `handleOps` the
+        //      EntryPoint deducted that prefund before validation,
+        //      so the funding check would pass and check 7 would
+        //      fire — the prank-simulation path (no debit) must
+        //      report the same error. The funding check still runs
+        //      before ANY quota/budget read (checks 8–10): no op is
+        //      admitted without passing it. See
+        //      `testFuzz_validate_maxCostDominates`.
+        //      (Call site: after check 7.)
+
         // --- Checks 3-5: policy active, user authorized, entitlement. ---
         (SponsorshipPolicy memory policy, uint256 authExpiry, uint256 tokenExpiry) =
             _checkPolicyAndAuthorization(parsed.policyId, userOp.sender);
@@ -1305,6 +2408,11 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
 
         // --- Check 7: per-transaction gas bound + worst-case cost. ---
         uint256 worstCaseCost = _checkGasBoundAndCost(policy, parsed, maxCost);
+
+        // --- Check 2b call site (see the note above): the two-sided
+        //      funding check runs here — after the gas-bound check,
+        //      before any quota/budget read. ---
+        _checkFundingLedger(maxCost);
 
         // --- Checks 8-10: quota, budget, rate limits. ---
         // Feature 2: the op's own userOpHash is passed so the
@@ -1356,10 +2464,53 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
         // stream falls back to the `streamOf` mapping), so a
         // paymaster upgrade does not strand ops validated within
         // the validity window.
-        bytes32 streamId = _boundStreamId(parsed.policyId, userOp.sender);
-        context = abi.encode(
-            parsed.policyId, userOp.sender, userOpHash, streamId, parsed.pmPostOpGasLimit
+        // Phase 8.5.8 (O-E1): the context ALSO pins the three
+        // reconstruction inputs (256 bytes total): the call gas
+        // limit and pre-verification gas (declared in the UserOp)
+        // and the paymaster-validation gas measured above
+        // (`validationGasStart - gasleft()` at this point, i.e.
+        // the validation work before the context build; the
+        // small tail after it — stream binding, packing, return —
+        // is folded into PREOP_ACCOUNT_OVERHEAD_GAS). `postOp`
+        // uses them to reconstruct the EntryPoint's true charge
+        // (see `_reconstructSettledCharge`); contexts produced
+        // before this change are 96/128/160 bytes and `postOp`
+        // still accepts them, but WITHOUT the reconstruction
+        // inputs it skips the `settledSpent` write rather than
+        // recording a fabricated charge (the gap stays visible
+        // to the validation-time halt check).
+        // Phase 8.5.8 (stack-too-deep): the context build + validity
+        // packing live in `_finishValidation` below — this function
+        // grew past the legacy codegen's 16-slot limit once the O-E1
+        // reconstruction inputs joined the context (8 fields). The
+        // helper is a behavior-preserving move: same encoding, same
+        // packing, only evaluated with fewer live locals.
+        (context, validationData) = _finishValidation(
+            parsed, userOp.sender, userOpHash, policy, authExpiry, tokenExpiry
         );
+    }
+
+    /// @notice Tail of `validatePaymasterUserOp`: build the postOp
+    ///         context + packed validity window (extracted Phase
+    ///         8.5.8 — see the call site note; the context semantics
+    ///         documented above are unchanged).
+    /// @dev The context pins the stream this validation authorized
+    ///      against (R-1) and the postOp gas reserve (Finding 1),
+    ///      plus the O-E1 reconstruction inputs (call gas limit,
+    ///      pre-verification gas, paymaster-validation gas). The
+    ///      `validationData` packing clamps the caller anchor to
+    ///      every stored expiry (policy / auth / token / stream end /
+    ///      reservation).
+    function _finishValidation(
+        ParsedUserOp memory parsed,
+        address sender,
+        bytes32 userOpHash,
+        SponsorshipPolicy memory policy,
+        uint256 authExpiry,
+        uint256 tokenExpiry
+    ) internal view returns (bytes memory context, uint256 validationData) {
+        bytes32 streamId;
+        (context, streamId) = _buildPostOpContext(parsed, sender, userOpHash);
         validationData =
             _packValidationData(
                 policy,
@@ -1369,6 +2520,43 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
                 policy.requiresReservation ? _reservationExpiry(userOpHash) : 0,
                 parsed
             );
+    }
+
+    /// @notice Build the opaque postOp context (256 bytes, Phase
+    ///         8.5.8 O-E1). Extracted from `_finishValidation` so
+    ///         neither function exceeds the legacy codegen's 16-slot
+    ///         limit: the 8-argument `abi.encode` plus the
+    ///         validation-gas measurement cannot live in
+    ///         `_finishValidation` alongside the
+    ///         `_packValidationData` call (stack-too-deep at the
+    ///         last encode argument). Returns the context and the
+    ///         bound stream id (the caller also needs the stream id
+    ///         for `_streamEndTime`). The measurement
+    ///         (`parsed.validationGasStart - gasleft()`, last encode
+    ///         argument) runs after `_boundStreamId`, as before —
+    ///         the small internal-call overhead folds into
+    ///         `OE1_PREOP_ACCOUNT_OVERHEAD_GAS`. Contexts produced
+    ///         before this change are 96/128/160 bytes and `postOp`
+    ///         still accepts them, but WITHOUT the reconstruction
+    ///         inputs it skips the `settledSpent` write rather than
+    ///         recording a fabricated charge (the gap stays visible
+    ///         to the validation-time halt check).
+    function _buildPostOpContext(
+        ParsedUserOp memory parsed,
+        address sender,
+        bytes32 userOpHash
+    ) internal view returns (bytes memory context, bytes32 streamId) {
+        streamId = _boundStreamId(parsed.policyId, sender);
+        context = abi.encode(
+            parsed.policyId,
+            sender,
+            userOpHash,
+            streamId,
+            parsed.pmPostOpGasLimit,
+            parsed.callGasLimit,
+            parsed.preVerificationGas,
+            parsed.validationGasStart - gasleft()
+        );
     }
 
     /// @notice Parse a UserOp's gas fields and paymasterData (pure).
@@ -1674,6 +2862,20 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
 
         // --- Check 10: rate limits / tx-count caps. ---
         if (!_withinRateLimits(policyId, user, policy)) revert RateLimited(policyId, user);
+
+        // --- Check 10c (Phase 8.5.8, U-7 §7.2/§6.5): attributable-
+        //      funds cap. The op's worst-case cost must fit the
+        //      ledger-attributed float (`E_p - R - H`, where R is
+        //      ALL committed reservations for this policy, not just
+        //      this user's). Direct deposits raise live `D` but not
+        //      `E_p`, so they can never fund an op through this cap
+        //      — the spending half of the §7 treatment. Placed last
+        //      so the existing quota/budget/rate-limit errors keep
+        //      their precedence.
+        uint256 attributableAvailable = attributableFloat();
+        if (worstCaseCost > attributableAvailable) {
+            revert InsufficientAttributableFloat(worstCaseCost, attributableAvailable);
+        }
     }
 
     /// @notice Pack `validationData` (v0.7): validUntil in bits [160:208),
@@ -1798,7 +3000,9 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     ///      mandatory dependency, so a failed `spendFromStream` REVERTS
     ///      the settlement (remediation defect 1) instead of silently
     ///      falling back to the base ledger. Accounting is idempotent per
-    ///      UserOp hash (the EntryPoint may retry with `postOpReverted`).
+    ///      UserOp hash (defence-in-depth; canonical v0.7.0 calls
+    ///      `postOp` exactly once — there is no `postOpReverted`
+    ///      retry).
     ///      Stream split (Finding 1, Phase 7): the stream absorbs
     ///      min(SETTLED cost, streamAvailable) first, where the settled
     ///      cost is `actualGasCost + postOpGasReserveCost`; the registry
@@ -1827,16 +3031,27 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
         nonReentrant
     {
         if (msg.sender != address(entryPoint)) revert CallerNotEntryPoint();
-        // Decoded into ONE memory struct (not five stack slots):
-        // `postOp` is already near solc's 16-slot limit and the
-        // settlement below needs the headroom.
+        // Phase 8.5.8 (O-E1): measure the postOp gas from here —
+        // every gas unit spent below (decode, settle, registry,
+        // defender, revocation detection) is charged to the deposit
+        // by the EntryPoint, and the exact-charge reconstruction
+        // (see `_reconstructSettledCharge`) needs the total. The
+        // measurement is taken again just before the `settledSpent`
+        // write, late in this function; the small tail after it is
+        // `OE1_POST_OP_TAIL_GAS`. Stored in the `ctx` struct
+        // (memory), not a stack local — see the struct note.
         PostOpContext memory ctx = _decodeContext(context);
+        ctx.postOpGasStart = gasleft();
         bytes32 policyId = ctx.policyId;
         address user = ctx.user;
         bytes32 userOpHash = ctx.userOpHash;
 
-        // Idempotency: a retry (postOpReverted) after a settled attempt
-        // must not double-count.
+        // Idempotency: canonical v0.7.0 calls `postOp` exactly ONCE
+        // per op — there is NO `postOpReverted` retry (the
+        // EntryPoint SKIPS the postOp call entirely in that mode;
+        // see the header O-E1 note). The guard is retained as
+        // defence-in-depth: a hypothetical second call must not
+        // double-count the settlement.
         if (settled[userOpHash]) return;
         settled[userOpHash] = true;
 
@@ -1846,8 +3061,9 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
         // `actualGasCost` BEFORE postOp runs; the reserve pinned at
         // validation (gas units, >= POST_OP_GAS_FLOOR) prices that
         // share at the actual fee. The reserve is a deliberate
-        // OVER-record (upper bound on the true postOp charge): the
-        // ledger can only deplete faster than the deposit, never
+        // OVER-record (upper bound on the true postOp charge) for
+        // the QUOTA ledgers (registry, defender, stream, event):
+        // quota can only deplete faster than the deposit, never
         // slower. settledCost <= worstCaseCost by construction:
         // actualGasCost is bounded by the declared pre-postOp limits
         // and the reserve by the declared postOp limit, both priced
@@ -1855,6 +3071,33 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
         // actualUserOpFeePerGas <= maxFeePerGas.
         uint256 postOpGasReserveCost = ctx.postOpGasReserve * actualUserOpFeePerGas;
         uint256 settledCost = actualGasCost + postOpGasReserveCost;
+
+        // Phase 8.5.8 (O-E1): the paymaster's OWN funding ledger
+        // (`settledSpent`, i.e. X_p) does NOT use the reserve
+        // over-record. It did in the U-7 step-3 write, and that was
+        // WRONG for the funding ledger: the reserve over-records
+        // the true charge by ~269k gas/op (19B control: settled
+        // 994,431 vs true 725,345), so X_p ran ahead of the live
+        // deposit and `SHORT_obs = E_p - D_live - prefund`
+        // drifted NEGATIVE ~269k gas/op — past the -δ lower side
+        // after ~4 settled ops, false-halting validation (the
+        // pre-fix comment claimed the opposite sign). The funding
+        // ledger instead records the RECONSTRUCTED true charge
+        // (`_reconstructSettledCharge`, written late below, after
+        // the settlement work, so the measured postOp gas T
+        // covers it). The quota ledgers above/below keep
+        // `settledCost` deliberately. A reverted-`postOp` charge
+        // that never reaches this function is still caught — the
+        // live `D` falls while `E_p` does not, so `SHORT_obs`
+        // rises by exactly the unrecorded charge (the upper side
+        // of the two-sided check; the reason the halt bound
+        // exists). A `postOp` that reverts AFTER this point rolls
+        // back the whole frame including the `settled` mark, so
+        // there is no double-count — and no retry re-attempts it:
+        // v0.7 calls `postOp` exactly once.
+        // (The `settledSpent` write + `FundingLedgerUpdated`
+        // event live at the end of this function, next to
+        // `_emitSpendSettled`.)
 
         uint256 streamPortion = _debitStream(ctx.streamId, settledCost, actualGasCost);
 
@@ -1955,12 +3198,11 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
                 // defender's `getFailureRate` reflects real
                 // included-but-reverted ops instead of reading 0
                 // forever. Only `opReverted` records: `opSucceeded`
-                // is not a failure, and `postOpReverted` is the
-                // EntryPoint's retry of an already-attempted postOp
-                // (its execution outcome is whatever the first attempt
-                // saw — recording again would double-count a success
-                // whose first postOp attempt reverted, and a reverted
-                // postOp never reaches this block). Best-effort like
+                // is not a failure, and `postOpReverted` can never
+                // reach this block — canonical v0.7.0 SKIPS the
+                // postOp call entirely in that mode (there is no
+                // retry), so no failure recording is due for it.
+                // Best-effort like
                 // the other defender calls: a failed record is an
                 // event, never a settlement revert. Gas: one cold
                 // bucket write + event, failure path only — the
@@ -1986,6 +3228,12 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
         _detectRevocation(policyId, user, userOpHash);
 
         // settlement is complete only after the registry/defender calls above, so this event must come last.
+        // Phase 8.5.8 (O-E1): record the reconstructed true charge
+        // in the funding ledger (X_p) — see the comment at the
+        // `settledCost` computation above. Extracted to
+        // `_recordFundingLedger` so `postOp` stays under the
+        // 16-slot limit.
+        _recordFundingLedger(ctx, actualGasCost, actualUserOpFeePerGas, ctx.postOpGasStart);
         // forge-lint: disable-next-line(reentrancy-events)
         _emitSpendSettled(
             Settlement({
@@ -2007,8 +3255,10 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     ///      MANDATORY dependency (remediation defect 1) — ANY failure
     ///      REVERTS the settlement, so the base ledger NEVER silently
     ///      absorbs a stream debit. A revert here rolls back the whole
-    ///      `postOp` (including the `settled` mark), so the EntryPoint's
-    ///      one retry with mode `postOpReverted` re-attempts the debit.
+    ///      `postOp` (including the `settled` mark) and is terminal:
+    ///      canonical v0.7.0 calls `postOp` exactly once and never
+    ///      re-attempts the debit (there is no `postOpReverted`
+    ///      retry).
     /// @param streamId The stream validation pinned (bytes32(0) = base only).
     /// @param settledCost The full settled cost (actual + postOp reserve).
     /// @param actualGasCost The EntryPoint's pre-postOp cost, used as the
@@ -2031,9 +3281,12 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
         // amount is the FULL actual gas cost: a cancelled stream can
         // absorb none of it, and the whole cost was authorized
         // against a stream that no longer exists. Cancellation is
-        // terminal, so the EntryPoint's `postOpReverted` retry
-        // reverts again and the spend stays unrecorded in BOTH
-        // ledgers (fail-loud, same trade-off as Defect 1). The
+        // terminal: there is no `postOpReverted` retry that would
+        // re-attempt the debit, and the spend stays unrecorded in
+        // BOTH ledgers (fail-loud, same trade-off as Defect 1) —
+        // the live deposit falls while `E_p` does not, so the
+        // validation-time halt check catches the gap at the next
+        // op. The
         // try/catch only covers controllers that do not implement
         // the read (pre-R-1 / foreign controllers): for those the
         // debit below stays authoritative — `spendFromStream`
@@ -2058,6 +3311,102 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
                 revert StreamDebitFailed(streamId, streamPortion);
             }
         }
+    }
+
+    /// @notice Reconstruct the EntryPoint's true deposit charge for
+    ///         this op, in wei (8.5.8 O-E1; 8.5.4 ACCOUNTING_MODEL
+    ///         §2.3, GAS_METHODOLOGY §4). The EntryPoint charges
+    ///         `A0 + F_PREAMBLE + T + penalty` gas at
+    ///         `actualUserOpFeePerGas`, where A0 is the pre-postOp
+    ///         gas, F_PREAMBLE the v0.7 preamble, T the postOp
+    ///         execution gas and penalty 10% of the unused declared
+    ///         execution gas. The paymaster reconstructs it as:
+    ///         - `A0_gas = actualGasCost / actualUserOpFeePerGas`
+    ///           (exact: the EntryPoint computed actualGasCost as
+    ///           A0_gas * fee);
+    ///         - `preOpGas = pmValidationGas + preVerificationGas
+    ///           + OE1_PREOP_ACCOUNT_OVERHEAD_GAS` (pinned /
+    ///           declared / calibrated);
+    ///         - `T_eff = postOpGasUsed + OE1_POST_OP_TAIL_GAS`;
+    ///         - `penalty = 0.1 * max(0, (callGasLimit +
+    ///           postOpGasReserve) - max(0, A0_gas - preOpGas +
+    ///           OE1_PREAMBLE_GAS + T_eff))`.
+    ///         Returns 0 (caller skips the write) when the context
+    ///         carries no reconstruction inputs (96/128/160-byte
+    ///         legacy contexts: `callGasLimit == 0`) or when the fee
+    ///         is zero (a zero-fee op cannot be charged). The
+    ///         design error budget is ~11,000 gas/op (8.5.4 §2.5);
+    ///         the residual is dominated by the account-validation
+    ///         gas the paymaster cannot observe (0.1x leverage).
+    /// @param ctx The decoded postOp context (256-byte format).
+    /// @param actualGasCost The EntryPoint's pre-postOp cost (wei).
+    /// @param actualUserOpFeePerGas The fee the EntryPoint charged at.
+    /// @param postOpGasUsed postOp gas measured from entry to the
+    ///        late measurement point (excludes the tail; the
+    ///        first-write premium is added by the caller when
+    ///        `settledSpent == 0`).
+    /// @return chargeTrue The reconstructed true charge in wei.
+    function _reconstructSettledCharge(
+        PostOpContext memory ctx,
+        uint256 actualGasCost,
+        uint256 actualUserOpFeePerGas,
+        uint256 postOpGasUsed
+    ) internal pure returns (uint256 chargeTrue) {
+        if (ctx.callGasLimit == 0) return 0;
+        if (actualUserOpFeePerGas == 0) return 0;
+        uint256 actualGas = actualGasCost / actualUserOpFeePerGas;
+        uint256 preOpGas = ctx.pmValidationGas + ctx.preVerificationGas + OE1_PREOP_ACCOUNT_OVERHEAD_GAS;
+        uint256 postOpGasEff = postOpGasUsed + OE1_POST_OP_TAIL_GAS;
+        // Execution gas used by the op's own call + the postOp work
+        // (saturating: a calibration overshoot must not underflow).
+        uint256 executionGasUsed = actualGas + OE1_PREAMBLE_GAS + postOpGasEff;
+        if (executionGasUsed > preOpGas) {
+            executionGasUsed -= preOpGas;
+        } else {
+            executionGasUsed = 0;
+        }
+        uint256 executionGasLimit = ctx.callGasLimit + ctx.postOpGasReserve;
+        uint256 penalty = 0;
+        if (executionGasLimit > executionGasUsed) {
+            penalty = (executionGasLimit - executionGasUsed) / 10;
+        }
+        uint256 chargeTrueGas = actualGas + OE1_PREAMBLE_GAS + postOpGasEff + penalty;
+        chargeTrue = chargeTrueGas * actualUserOpFeePerGas;
+    }
+
+    /// @notice Record the reconstructed true charge in the funding
+    ///         ledger (X_p = `settledSpent`). Extracted from
+    ///         `postOp` for the stack limit. The late `gasleft()`
+    ///         measurement makes T cover the whole settlement; the
+    ///         tail after it is `OE1_POST_OP_TAIL_GAS`. Skips the
+    ///         write (no event) when the reconstruction returns 0:
+    ///         legacy contexts carry no inputs, and a fabricated
+    ///         charge is worse than a visible gap — the
+    ///         validation-time halt check (`_checkFundingLedger`)
+    ///         catches the unrecorded outflow at the next op. The
+    ///         write is unconditional in this contract's storage —
+    ///         NOT via the external `recordSpend` try/catch (CH-14).
+    ///         A `postOp` revert anywhere rolls this back too.
+    function _recordFundingLedger(
+        PostOpContext memory ctx,
+        uint256 actualGasCost,
+        uint256 actualUserOpFeePerGas,
+        uint256 postOpGasStart
+    ) internal {
+        uint256 postOpGasUsed = postOpGasStart - gasleft();
+        // First-ever `settledSpent` write costs 17,200 gas more
+        // than the warm write (EIP-2929, see
+        // `OE1_FIRST_WRITE_PREMIUM_GAS`); the tail constant is
+        // warm-only, so the premium is added to the measured gas
+        // here — exactly once per paymaster, never again.
+        if (settledSpent == 0) postOpGasUsed += OE1_FIRST_WRITE_PREMIUM_GAS;
+        uint256 chargeTrue = _reconstructSettledCharge(
+            ctx, actualGasCost, actualUserOpFeePerGas, postOpGasUsed
+        );
+        if (chargeTrue == 0) return;
+        settledSpent += chargeTrue;
+        // forge-lint: disable-next-line(reentrancy-events)
+        emit FundingLedgerUpdated(fundedTotal, settledSpent, withdrawnTotal, expectedDeposit());
     }
 
     /// @notice Phase 8.3 (R9): detect a stored-status change between
@@ -2443,14 +3792,22 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     }
 
     /// @notice Decode a `postOp` context into its fields.
-    /// @dev Current format (R-1): `abi.encode(policyId, user,
-    ///      userOpHash, streamId)` — 128 bytes, with `streamId` the
-    ///      stream validation pinned (see `_boundStreamId`). Legacy
-    ///      format (pre-R-1): `abi.encode(policyId, user, userOpHash)`
-    ///      — 96 bytes; the stream is read from `streamOf` instead, so
-    ///      ops validated before a paymaster upgrade still settle (and
-    ///      the R-1 cancelled check still applies to the mapped stream).
-    ///      Any other length reverts via `abi.decode` (fail-closed).
+    /// @dev Current format (Phase 8.5.8, O-E1): `abi.encode(policyId,
+    ///      user, userOpHash, streamId, postOpGasReserve,
+    ///      callGasLimit, preVerificationGas, pmValidationGas)` —
+    ///      256 bytes. The last three fields are the exact-charge
+    ///      reconstruction inputs (`_reconstructSettledCharge`):
+    ///      the declared call gas limit and pre-verification gas
+    ///      plus the paymaster-validation gas measured at
+    ///      validation. Previous format (Finding 1): 160 bytes
+    ///      (first five fields); R-1 format: 128 bytes (first
+    ///      four); legacy format (pre-R-1): 96 bytes (first three).
+    ///      Shorter contexts still decode — the reconstruction
+    ///      fields default to 0, and `postOp` SKIPS the
+    ///      `settledSpent` write for them (see
+    ///      `_reconstructSettledCharge`) instead of recording a
+    ///      fabricated charge. Any other length reverts via
+    ///      `abi.decode` (fail-closed).
     /// @notice The decoded `postOp` context, as ONE memory struct so
     ///         `postOp` spends one stack slot on it instead of five
     ///         (see `postOp`).
@@ -2460,11 +3817,34 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
         bytes32 userOpHash;
         bytes32 streamId;
         uint256 postOpGasReserve;
+        uint256 callGasLimit;
+        uint256 preVerificationGas;
+        uint256 pmValidationGas;
+        // Phase 8.5.8 (O-E1): gasleft() at postOp entry, for the
+        // exact-charge reconstruction. NOT decoded from the
+        // context — set by `postOp` right after `_decodeContext`.
+        // Stored in the struct (memory) rather than a stack local:
+        // `postOp` is at the 16-slot limit and a plain local
+        // overflows it.
+        uint256 postOpGasStart;
     }
 
     function _decodeContext(bytes calldata context) internal view returns (PostOpContext memory ctx) {
-        if (context.length == 160) {
-            // Current format (Finding 1): policyId, user, userOpHash,
+        if (context.length == 256) {
+            // Current format (Phase 8.5.8, O-E1): all eight fields,
+            // including the reconstruction inputs.
+            (
+                ctx.policyId,
+                ctx.user,
+                ctx.userOpHash,
+                ctx.streamId,
+                ctx.postOpGasReserve,
+                ctx.callGasLimit,
+                ctx.preVerificationGas,
+                ctx.pmValidationGas
+            ) = abi.decode(context, (bytes32, address, bytes32, bytes32, uint256, uint256, uint256, uint256));
+        } else if (context.length == 160) {
+            // Finding-1 format: policyId, user, userOpHash,
             // streamId, postOpGasReserve (gas units, pinned at validation).
             (ctx.policyId, ctx.user, ctx.userOpHash, ctx.streamId, ctx.postOpGasReserve) =
                 abi.decode(context, (bytes32, address, bytes32, bytes32, uint256));
