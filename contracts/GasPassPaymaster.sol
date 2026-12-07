@@ -94,7 +94,7 @@ interface ISelfDefendingControllerExtended is ISelfDefendingController {
 ///         FINDING 1 (Phase 7): the declared pm gas limits are
 ///         FLOORED at validation - `pmVerificationGasLimit` must be
 ///         >= `VALIDATION_GAS_FLOOR` (300k) and `pmPostOpGasLimit`
-///         >= `POST_OP_GAS_FLOOR` (600k), both measured locally
+///         >= `POST_OP_GAS_FLOOR` (650k), both measured locally
 ///         (docs/GAS_REPORT.md). An op declaring less is rejected
 ///         here (`PmVerificationGasTooLow` / `PmPostOpGasTooLow`)
 ///         instead of being admitted and then failing at inclusion
@@ -102,7 +102,7 @@ interface ISelfDefendingControllerExtended is ISelfDefendingController {
 ///         unrecorded). The floors are therefore BOTH a liveness
 ///         guard AND the postOp gas reserve: the worst-case cost
 ///         priced against quota/budget always includes at least
-///         600k gas of postOp cost, and `postOp` records
+///         650k gas of postOp cost, and `postOp` records
 ///         `actualGasCost + reserve * actualUserOpFeePerGas`
 ///         (see decision 11).
 ///      4. QUOTA IS CHECKED IN VALIDATION, DEDUCTED IN postOp (§2.5).
@@ -122,7 +122,16 @@ interface ISelfDefendingControllerExtended is ISelfDefendingController {
 ///         ledger absorbs the remainder — so the combined available
 ///         quota is EXACT, never double-counted. `recordSpend` is called
 ///         with the base portion ALWAYS (even 0) so tx counts stay
-///         exact. Since Finding 1 (Phase 7) the split is over the
+///         exact. Phase 8.5 (8.5-LOW-10): the stream portion ALSO
+///         consumes the DAILY ledger — `postOp` calls the registry's
+///         `recordStreamDailySpend` with the settled stream portion
+///         (daily bucket only, no quota counters, no tx counts) — so
+///         `_availableDailySpend` is now the registry's daily
+///         remaining alone, and a stream-backed user can no longer
+///         exceed `dailySpendLimit` by the stream amount. Before this
+///         fix the stream portion consumed no daily ledger and
+///         `_availableDailySpend` added stream accrued instead.
+///         Since Finding 1 (Phase 7) the split is over the
 ///         SETTLED cost `actualGasCost + postOpGasReserveCost`, not
 ///         over `actualGasCost` alone: the EntryPoint's
 ///         `actualGasCost` is measured BEFORE postOp runs, so the
@@ -239,7 +248,7 @@ interface ISelfDefendingControllerExtended is ISelfDefendingController {
 ///         gas, never recorded). The fix has three parts.
 ///         (a) VALIDATION reserves it: the declared pm gas limits
 ///         are floored (`VALIDATION_GAS_FLOOR` 300k,
-///         `POST_OP_GAS_FLOOR` 600k, measured in docs/GAS_REPORT.md)
+///         `POST_OP_GAS_FLOOR` 650k, measured in docs/GAS_REPORT.md)
 ///         and the worst-case cost priced against quota/budget
 ///         always includes the full declared postOp limit, so an op
 ///         can never be admitted whose postOp share would exceed
@@ -277,7 +286,26 @@ interface ISelfDefendingControllerExtended is ISelfDefendingController {
 ///         (`StreamDebitFailed`), and the EntryPoint emits
 ///         `PostOpReverted`. Monitoring must reconcile the deposit
 ///         against `SpendSettled` + `PostOpReverted`, never against
-///         `SpendSettled` alone.
+///         `SpendSettled` alone. Phase 8.5 (8.5-INFO-7): PAUSING
+///         the pinned stream between validation and inclusion is a
+///         second trigger for this same residual, alongside
+///         cancellation — `spendFromStream` reverts
+///         `StreamIsPaused`, `_debitStream` turns it into
+///         `StreamDebitFailed`, and the spend stays unrecorded in
+///         both ledgers. Pause is owner-only, so this is not
+///         attacker-reachable. Phase 8.5 (8.5-LOW-8): the same
+///         reconciliation rule covers a failed registry record —
+///         a `SpendRecordFailed` event means the base portion of
+///         that op is recorded NOWHERE, and a
+///         `StreamDailySpendRecordFailed` event means the daily
+///         ledger understates that op's stream portion; monitoring
+///         must reconcile the deposit against `SpendSettled` +
+///         `SpendRecordFailed` +
+///         `StreamDailySpendRecordFailed` + `PostOpReverted`.
+///         There is NO on-chain repair path for an unrecorded base
+///         portion: re-recording would double-count the tx counts
+///         `recordSpend` maintains, so the loud event plus
+///         off-chain reconciliation is the accepted residual.
 ///      12. ATOMIC SPONSORSHIP RESERVATION (Feature 2,
 ///          `SponsorshipReservation.sol`): validation is view-only,
 ///          so NO reservation can be created atomically inside it
@@ -322,6 +350,57 @@ interface ISelfDefendingControllerExtended is ISelfDefendingController {
 ///          bypass can never become a contract-level bypass.
 ///          Policies with `requiresReservation == false` keep the
 ///          opt-in behaviour above.
+///      13. PAYMASTER POLICY ALLOWLIST (Phase 8.5, 8.5-CRIT-2):
+///          `allowedPolicies[policyId]` (default DENY) is the
+///          paymaster's own admission gate, independent of the
+///          registry. A policy spends this paymaster's shared
+///          EntryPoint deposit ONLY while allowlisted here AND
+///          ACTIVE in the registry AND bound to this paymaster
+///          (check 3, `_checkPolicyAndAuthorization`). The registry
+///          gate is admin-only `createPolicy`; this gate is
+///          owner-only `setPolicyAllowed`. Either gate alone closes
+///          the CRIT-2 chain (an attacker who can create a policy
+///          still cannot spend without the allowlist; an allowlisted
+///          policy still cannot be created by a non-admin); both
+///          together are defence in depth. Allowlisting requires
+///          the policy to exist and be bound to THIS paymaster
+///          (fail-closed against typos / wrong-paymaster ids);
+///          removal needs no check (denial is always safe).
+///          Deployment-time step: after creating + activating a
+///          policy, the paymaster owner MUST allowlist it — see
+///          `scripts/ConfigureGasPass.s.sol` (GASPASS_ALLOWLIST_POLICY)
+///          and the runbook. Policies created before this gate
+///          existed are DENIED until explicitly allowlisted.
+///          NOTE (deliberately NOT implemented here): per-policy
+///          escrow/funding before activation. The EntryPoint
+///          deposit is per-paymaster, not per-policy, so per-policy
+///          collateral would be a NEW funding model (a second
+///          collateral pool with its own debit/reconcile logic at
+///          validation + settlement) — it is documented as a
+///          follow-up in PHASE_8_5_SERGEANT_2_CRIT2_REPORT.md,
+///          not invented in this pass.
+///      14. DEFENDER / REGISTRY LIVENESS (Phase 8.5, 8.5-MED-2):
+///          validation depends on the defender and the registry
+///          being live and correct — a single point of failure by
+///          design (both are owner-wired dependencies). The
+///          defender reads on the validation path are fail-closed
+///          try/catch (check 1, checks 8–10): a reverting or
+///          codeless defender halts sponsorship with the check's
+///          own error instead of an uncaught revert. The registry
+///          reads are NOT wrapped: a reverting registry already
+///          fails validation closed (the revert propagates), and
+///          wrapping every registry read would trade one failure
+///          mode for a larger, unprovable change to validation
+///          semantics. The residual SPOF is documented, not hidden:
+///          a buggy registry/defender upgrade bricks ALL
+///          sponsorship until the owner re-wires it (`setDefender`
+///          / `setRegistry`); a compromised owner could do the same
+///          deliberately, but owner compromise already owns every
+///          other control. Mitigations are procedural: pin the
+///          deployed defender/registry addresses AND codehashes in
+///          the deployment record, verify them in
+///          `VerifyDeployment`, and never rotate either without a
+///          dry-run validation probe (see the runbook).
 /// @dev Ownership is two-step (`Ownable2Step`, Phase 8.4 follow-up
 ///      F-OWN-1): `transferOwnership` only nominates a pending owner;
 ///      the new owner must call `acceptOwnership`. A typo'd transfer
@@ -368,6 +447,20 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     ///         run out of gas in postOp on that path. The floor is a
     ///         minimum, not a maximum — an above-floor estimate passes
     ///         validation verbatim.
+    ///         Phase 8.5 (8.5-HIGH-1): the worst-case `opReverted`
+    ///         postOp re-measured at 570,717 gas — only 29,283 gas
+    ///         (4.9%) under the 600,000 floor — and the
+    ///         revoke-tripwire / settle-revert variants were
+    ///         unmeasured. The floor was therefore RAISED again to
+    ///         650,000 in Phase 8.5.1 (same coordinated change;
+    ///         never lowered): 650,000 gives 59,896 gas (10.1%)
+    ///         headroom over the 590,104 binding worst case
+    ///         (`opReverted`, GAS_REPORT.md §12.5). The tripwire
+    ///         (565,984) and settle-revert (477,488) variants were
+    ///         measured in the same pass and sit further under the
+    ///         floor. Watch item: the margin is thin — any further
+    ///         `postOp` growth must raise the floor (and the reserve)
+    ///         with it, never lower it.
     ///         The EntryPoint charges the paymaster's deposit for
     ///         postOp gas but passes `postOp` an `actualGasCost`
     ///         measured BEFORE postOp runs, so without this reserve
@@ -375,7 +468,22 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     ///         local testing) was never recorded in either quota
     ///         ledger and the sponsor budget could be silently
     ///         drained by it.
-    uint256 public constant POST_OP_GAS_FLOOR = 600_000;
+    uint256 public constant POST_OP_GAS_FLOOR = 650_000;
+
+    /// @notice Minimum stake `addStake` accepts (Phase 8.5, 8.5-MED-1).
+    /// @dev ERC-7562 safe-mode floor: the on-chain minimum blocks
+    ///      only the degenerate case (0 / dust stake). The deployment
+    ///      runbook requires the stronger recommended values (stake
+    ///      >= 1 PHRS, unstake delay >= 24 h) and verification via
+    ///      `getDepositInfo` before the first UserOp; the live
+    ///      bundler/tracer verdict (T13) is still required to claim
+    ///      safe-mode compliance.
+    uint256 public constant MIN_STAKE_WEI = 0.1 ether;
+
+    /// @notice Minimum unstake delay `addStake` accepts (Phase 8.5,
+    ///         8.5-MED-1). Same note as `MIN_STAKE_WEI`: the on-chain
+    ///         floor is 1 hour; the runbook recommends >= 24 hours.
+    uint32 public constant MIN_UNSTAKE_DELAY_SEC = 3600;
 
     /// @notice paymasterAndData layout (v0.7): 20 paymaster + 16
     ///         pmVerificationGasLimit + 16 pmPostOpGasLimit + 32 policyId.
@@ -444,6 +552,28 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     ///      policy; bytes32(0) = no stream (base quota only).
     mapping(bytes32 => mapping(address => bytes32)) public streamOf;
 
+    /// @notice Phase 8.5 (8.5-CRIT-2): per-policy allowlist for this
+    ///         paymaster. DEFAULT DENY: a policy sponsors NOTHING
+    ///         through this paymaster until the owner explicitly
+    ///         allowlists it via `setPolicyAllowed`. This is the
+    ///         second, independent gate behind admin-only policy
+    ///         creation in the registry — even an admin-created,
+    ///         ACTIVE policy whose sponsor authorized the sender
+    ///         cannot spend this paymaster's shared EntryPoint
+    ///         deposit unless it is on this list. Removing a policy
+    ///         from the list takes effect at the NEXT validation
+    ///         (an already-validated op still settles per
+    ///         Invariant VIII — the money is spent; use pause/revoke
+    ///         for an immediate kill, and the allowlist for the
+    ///         admission gate). Deployment-time step: after creating
+    ///         + activating a policy, the paymaster owner MUST call
+    ///         `setPolicyAllowed(policyId, true)` (see
+    ///         `scripts/ConfigureGasPass.s.sol`, GASPASS_ALLOWLIST_POLICY,
+    ///         and docs/ATLANTIC_DEPLOYMENT_RUNBOOK.md) — policies
+    ///         created before this gate existed are DENIED until
+    ///         explicitly allowlisted (fail-closed migration).
+    mapping(bytes32 => bool) public allowedPolicies;
+
     /// @notice UserOp hashes already settled in `postOp` (idempotency
     ///         guard for the EntryPoint's `postOpReverted` retry path).
     mapping(bytes32 => bool) public settled;
@@ -489,6 +619,15 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
         uint256 postOpGasReserveCost
     );
     event SpendRecordFailed(bytes32 indexed policyId, address indexed user, uint256 amount, bytes reason);
+    /// @notice Phase 8.5 (8.5-LOW-10): the stream portion of a settled
+    ///         spend could not be recorded against the registry's
+    ///         daily ledger (`recordStreamDailySpend` failed). The
+    ///         base record above is authoritative for quota/budget;
+    ///         this event is the ONLY record that the daily ledger
+    ///         understates the day's spend by `amount` — monitoring
+    ///         must reconcile the daily ledger against `SpendSettled`
+    ///         + this event, never against `SpendSettled` alone.
+    event StreamDailySpendRecordFailed(bytes32 indexed policyId, address indexed user, uint256 amount, bytes reason);
     event ReservationSettleFailed(bytes32 indexed userOpHash, bytes reason);
     event DefenderReportFailed(bytes32 indexed policyId, address indexed user, string what);
     event DepositFunded(address indexed from, uint256 amount, uint256 depositAfter);
@@ -513,6 +652,11 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     event SpendSettledAfterRevoke(
         bytes32 indexed policyId, address indexed user, bytes32 indexed userOpHash, string reason
     );
+    /// @notice Phase 8.5 (8.5-CRIT-2): the paymaster's per-policy
+    ///         allowlist changed for `policyId`. `allowed == true`
+    ///         admits the policy to sponsorship (subject to every
+    ///         other validation check); `false` denies it.
+    event PolicyAllowlistUpdated(bytes32 indexed policyId, bool allowed);
 
     // ------------------------------------------------------------------------
     // Errors
@@ -520,6 +664,12 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
 
     error ZeroAddress();
     error InvalidValidityWindow(uint48 window);
+    /// @notice Phase 8.5 (8.5-MED-1): `addStake` value is below the
+    ///         safe-mode minimum (`MIN_STAKE_WEI`).
+    error StakeBelowMinimum(uint256 staked, uint256 minimum);
+    /// @notice Phase 8.5 (8.5-MED-1): `addStake` unstake delay is
+    ///         below the safe-mode minimum (`MIN_UNSTAKE_DELAY_SEC`).
+    error UnstakeDelayBelowMinimum(uint32 delaySec, uint32 minimum);
     error PaymasterPaused();
     error DefenderHalted();
     error CallerNotEntryPoint();
@@ -527,6 +677,14 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     error WrongPaymasterInData(address expected, address actual);
     error PolicyNotActive(bytes32 policyId);
     error WrongPaymasterBound(bytes32 policyId, address expected, address actual);
+    /// @notice Phase 8.5 (8.5-CRIT-2): the policy is not on this
+    ///         paymaster's allowlist (`allowedPolicies`). The policy
+    ///         may be ACTIVE in the registry and bound to this
+    ///         paymaster, but the paymaster owner has not (or no
+    ///         longer) allowlisted it, so it cannot spend the shared
+    ///         EntryPoint deposit. Ask the paymaster owner to call
+    ///         `setPolicyAllowed(policyId, true)`.
+    error PolicyNotAllowlisted(bytes32 policyId);
     error UserNotAuthorized(bytes32 policyId, address user);
     error EntitlementInvalid(bytes32 policyId, address user);
     error UnknownExecutionShape();
@@ -585,6 +743,13 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     ///         validation time (fail-closed: quota must never be
     ///         overstated by ignoring committed reservations).
     error ReservationReadFailed(bytes32 policyId, address user);
+    /// @notice Phase 8.5 (8.5-LOW-7): the reservation layer is wired
+    ///         but its `reservationExpiry` read failed or is not
+    ///         implemented (foreign / pre-fix contract). The F-EPOCH-1
+    ///         `validUntil` clamp depends on this read, so a
+    ///         mandatory policy's op reverts fail-closed instead of
+    ///         being admitted unclamped.
+    error ReservationExpiryReadFailed(bytes32 userOpHash);
     /// @notice Phase 8.4: the policy requires a mandatory pre-reservation
     ///         (`policy.requiresReservation == true`) but no VALID
     ///         reservation exists for this UserOp hash. "Valid" means
@@ -687,6 +852,35 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
         emit ReservationContractUpdated(oldReservation, reservation_);
     }
 
+    /// @notice Phase 8.5 (8.5-CRIT-2): admit or remove a policy from
+    ///         this paymaster's sponsorship allowlist. Owner-only.
+    /// @dev DEFAULT DENY: `allowedPolicies[policyId]` starts false
+    ///      for every policy, including policies created before this
+    ///      gate existed. A policy spends this paymaster's shared
+    ///      EntryPoint deposit ONLY while allowlisted here AND active
+    ///      in the registry AND bound to this paymaster (checked in
+    ///      `_checkPolicyAndAuthorization`, check 3).
+    ///      Fail-closed against operator error: allowlisting (`allowed
+    ///      == true`) requires the policy to EXIST in the registry
+    ///      and to be bound to THIS paymaster — `registry.getPolicy`
+    ///      reverts `PolicyNotFound` for an unknown id, and a
+    ///      mismatched binding reverts `WrongPaymasterBound`. A
+    ///      typo'd id or a policy bound to another paymaster can
+    ///      never be silently "allowlisted". Removing a policy
+    ///      (`allowed == false`) needs no such check: denial is
+    ///      always safe, including for ids that never existed.
+    ///      Takes effect at the NEXT validation.
+    function setPolicyAllowed(bytes32 policyId, bool allowed) external onlyOwner {
+        if (allowed) {
+            SponsorshipPolicy memory policy = registry.getPolicy(policyId);
+            if (policy.paymaster != address(this)) {
+                revert WrongPaymasterBound(policyId, address(this), policy.paymaster);
+            }
+        }
+        allowedPolicies[policyId] = allowed;
+        emit PolicyAllowlistUpdated(policyId, allowed);
+    }
+
     /// @notice Phase 8.3 (R1): allow or reject the legacy 84-byte
     ///         `paymasterAndData` format. Set to false once the SDK has
     ///         shipped the 116-byte format (migration complete) — legacy
@@ -787,7 +981,23 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
 
     /// @notice Add stake to the EntryPoint (some bundlers' reputation
     ///         rules require a staked paymaster). `msg.value` is staked.
+    /// @dev Phase 8.5 (8.5-MED-1): ERC-7562 safe-mode floor — a
+    ///      paymaster that reads non-associated storage (registry /
+    ///      defender / stream / reservation) must be staked, and
+    ///      `addStake` previously accepted any value including 0.
+    ///      The on-chain floor blocks only the degenerate case
+    ///      (0 / near-0 stake, 0 delay); the deployment runbook
+    ///      requires the stronger recommended values (stake >= 1
+    ///      PHRS, unstake delay >= 24 h) and verification via
+    ///      `getDepositInfo` before the first UserOp. The live
+    ///      bundler/tracer verdict (T13) is still required to claim
+    ///      safe-mode compliance — this floor is necessary, not
+    ///      sufficient.
     function addStake(uint32 unstakeDelaySec) external payable onlyOwner {
+        if (msg.value < MIN_STAKE_WEI) revert StakeBelowMinimum(msg.value, MIN_STAKE_WEI);
+        if (unstakeDelaySec < MIN_UNSTAKE_DELAY_SEC) {
+            revert UnstakeDelayBelowMinimum(unstakeDelaySec, MIN_UNSTAKE_DELAY_SEC);
+        }
         entryPoint.addStake{value: msg.value}(unstakeDelaySec);
         // the event confirms the stake landed, so it must come after the call.
         // forge-lint: disable-next-line(reentrancy-events)
@@ -924,6 +1134,11 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
         SponsorshipPolicy memory policy = registry.getPolicy(policyId);
         maxGasLimitAllowed = policy.maxGasPerTx;
         if (policy.paymaster != address(this)) return (false, policy.maxGasPerTx, paymasterData);
+        // Phase 8.5 (8.5-CRIT-2): advisory mirror of the validation
+        // allowlist — a policy not allowlisted on this paymaster is
+        // ineligible, so the SDK/dashboard never advertise it as
+        // sponsorable. Advisory only; validation enforces it.
+        if (!allowedPolicies[policyId]) return (false, policy.maxGasPerTx, paymasterData);
         if (!registry.isAuthorized(policyId, user)) return (false, policy.maxGasPerTx, paymasterData);
         if (policy.entitlementTokenId != 0) {
             // Advisory path (Phase 8.3, R2): `checkEntitlement` itself
@@ -1052,9 +1267,30 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
         ParsedUserOp memory parsed = _parseUserOp(userOp);
 
         // --- Check 1: liveness / global pause (before anything else). ---
+        // Phase 8.5 (8.5-MED-2): the defender reads are fail-closed
+        // try/catch, matching the advisory pattern (`isLive` /
+        // `evaluateSponsorship`): a defender that reverts (bug,
+        // upgrade, misconfiguration) halts sponsorship with
+        // `DefenderHalted` instead of bricking validation with an
+        // uncaught revert — the outcome is the same fail-closed
+        // direction, but the error is the contract's own. A codeless
+        // defender address is treated the same way: a high-level
+        // call to an address without code is NOT caught by try/catch
+        // (solc emits the extcodesize check outside the try region,
+        // header decision 9), so the code-length guard runs first.
         if (paused()) revert PaymasterPaused();
         if (address(defender) != address(0)) {
-            if (defender.isPaused() || defender.isCircuitBreakerTripped()) revert DefenderHalted();
+            if (address(defender).code.length == 0) revert DefenderHalted();
+            try defender.isPaused() returns (bool p) {
+                if (p) revert DefenderHalted();
+            } catch {
+                revert DefenderHalted();
+            }
+            try defender.isCircuitBreakerTripped() returns (bool t) {
+                if (t) revert DefenderHalted();
+            } catch {
+                revert DefenderHalted();
+            }
         }
 
         // --- Check 2: caller is the EntryPoint. ---
@@ -1160,6 +1396,12 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     ///      fresh — the sponsor-money risk of a far-future
     ///      `validUntil` is ~0 (design RISK-3); the residual is
     ///      bundler-mempool staleness, at the account's expense.
+    ///      A `validUntil` of 0 is rejected outright with
+    ///      `InvalidPaymasterData` (Phase 8.5, 8.5-CRIT-1): 0 would
+    ///      defeat every downward-only clamp and the EntryPoint
+    ///      treats it as "no expiry", so a zero anchor is never a
+    ///      valid bound. The legacy 84-byte path is unaffected — it
+    ///      carries no caller anchor at all.
     function _parseUserOp(PackedUserOperation calldata userOp) internal view returns (ParsedUserOp memory parsed) {
         // exact-width unpacking of the v0.7 packed fields (low 128 bits = callGasLimit).
         // forge-lint: disable-next-line(unsafe-typecast)
@@ -1193,6 +1435,17 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
         } else {
             (parsed.policyId, parsed.callerValidUntil) =
                 abi.decode(userOp.paymasterAndData[52:], (bytes32, uint48));
+            // Phase 8.5 (8.5-CRIT-1): a zero anchor defeats EVERY
+            // expiry clamp in `_packValidationData` — the clamps only
+            // move `validUntil` downward, so `expiry < 0` is never
+            // true and the EntryPoint treats 0 as "no expiry". Reject
+            // here, before any check runs. Do NOT "fix" this by
+            // treating 0 as `now + window` — that would reintroduce
+            // TIMESTAMP on the new path. The legacy 84-byte path is
+            // unaffected: it never sets `callerValidUntil` from input
+            // (it is 0 by construction and unused — the anchor is
+            // `block.timestamp + validityWindow` instead).
+            if (parsed.callerValidUntil == 0) revert InvalidPaymasterData();
         }
     }
 
@@ -1225,6 +1478,17 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
         if (policy.paymaster != address(this)) {
             revert WrongPaymasterBound(policyId, address(this), policy.paymaster);
         }
+        // Phase 8.5 (8.5-CRIT-2): paymaster-side policy allowlist,
+        // default DENY. Registry ACTIVE + bound to this paymaster is
+        // NOT enough: the paymaster owner must have explicitly
+        // allowlisted this policyId, or the op cannot spend the
+        // shared EntryPoint deposit. This is the second, independent
+        // gate behind admin-only policy creation — it holds even if
+        // a policy was created before the gate existed, or if an
+        // admin was tricked into creating a policy for an attacker
+        // sponsor (the attacker can activate + authorize themself
+        // under it, and still cannot spend through this paymaster).
+        if (!allowedPolicies[policyId]) revert PolicyNotAllowlisted(policyId);
         // Single call for both the authorization decision and the expiry:
         // this mirrors registry.isAuthorized (granted AND not expired)
         // and avoids a second external call on the hot path. Phase 8.3
@@ -1365,8 +1629,18 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
         if (worstCaseCost > dailyAvailable) {
             revert InsufficientDailySpend(worstCaseCost, dailyAvailable);
         }
-        if (address(defender) != address(0) && !defender.checkQuota(policyId, user, worstCaseCost)) {
-            revert DefenderQuotaCheckFailed(policyId, user);
+        // Phase 8.5 (8.5-MED-2): a defender read failure fails closed
+        // with the check's own error, never with an uncaught revert
+        // and never by passing the check. A codeless defender is
+        // treated as a failed read (see check 1: try/catch does not
+        // catch calls to addresses without code).
+        if (address(defender) != address(0)) {
+            if (address(defender).code.length == 0) revert DefenderQuotaCheckFailed(policyId, user);
+            try defender.checkQuota(policyId, user, worstCaseCost) returns (bool ok) {
+                if (!ok) revert DefenderQuotaCheckFailed(policyId, user);
+            } catch {
+                revert DefenderQuotaCheckFailed(policyId, user);
+            }
         }
 
         // --- Check 9: sponsor global budget. ---
@@ -1385,8 +1659,17 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
         if (worstCaseCost > remainingBudget) {
             revert InsufficientBudget(worstCaseCost, remainingBudget);
         }
-        if (address(defender) != address(0) && !defender.checkGlobalCaps(worstCaseCost)) {
-            revert GlobalCapExceeded(worstCaseCost);
+        // Phase 8.5 (8.5-MED-2): same fail-closed try/catch as the
+        // quota check above — a defender read failure (or a codeless
+        // defender) rejects the op with `GlobalCapExceeded`, never
+        // with an uncaught revert and never by passing the cap.
+        if (address(defender) != address(0)) {
+            if (address(defender).code.length == 0) revert GlobalCapExceeded(worstCaseCost);
+            try defender.checkGlobalCaps(worstCaseCost) returns (bool ok) {
+                if (!ok) revert GlobalCapExceeded(worstCaseCost);
+            } catch {
+                revert GlobalCapExceeded(worstCaseCost);
+            }
         }
 
         // --- Check 10: rate limits / tx-count caps. ---
@@ -1466,24 +1749,39 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     /// @notice Absolute expiry (`expiresAt`) of the live reservation
     ///         for `userOpHash`, for the `validUntil` clamp (fix pass,
     ///         F-EPOCH-1). Returns 0 (no clamp) when no reservation
-    ///         layer is wired, the layer is codeless, no live
-    ///         reservation exists for the hash, or the layer does not
-    ///         implement the read (pre-fix / foreign reservation
-    ///         contract) — a missing read degrades to the pre-fix
-    ///         behaviour (no clamp) rather than bricking the op, the
-    ///         same pattern as `_streamEndTime`. The caller passes a
-    ///         non-zero value ONLY for mandatory-reservation policies:
-    ///         a non-mandatory op with an (expired) reservation must
-    ///         NOT be clamped to it, because it does not need a
-    ///         reservation to be admitted. The reservation contract
-    ///         itself returns 0 for terminal/unknown hashes, so a
-    ///         settled/released reservation never clamps an op.
+    ///         layer is wired, the layer is codeless, or no live
+    ///         reservation exists for the hash. The reservation
+    ///         contract itself returns 0 for terminal/unknown hashes,
+    ///         so a settled/released reservation never clamps an op.
+    ///         The caller passes a non-zero value ONLY for
+    ///         mandatory-reservation policies: a non-mandatory op with
+    ///         an (expired) reservation must NOT be clamped to it,
+    ///         because it does not need a reservation to be admitted.
+    /// @dev Phase 8.5 (8.5-LOW-7): a FAILED/UNIMPLEMENTED read no
+    ///      longer degrades to 0 for a MANDATORY policy — the F-EPOCH-1
+    ///      clamp that closes the stale-epoch fail-open depends on
+    ///      this read, so an unreadable layer under a mandatory
+    ///      policy reverts `ReservationExpiryReadFailed`
+    ///      (fail-closed) instead of admitting the op unclamped. The
+    ///      caller invokes this helper ONLY for mandatory-reservation
+    ///      policies (non-mandatory ops pass a literal 0 and never
+    ///      call it), so the revert can only fire under a mandatory
+    ///      policy, against a non-conforming (foreign / pre-fix)
+    ///      reservation layer: `_requireReservationIfMandatory`
+    ///      already proved a live reservation exists for this hash
+    ///      before packing, and the shipped
+    ///      `SponsorshipReservation` implements the read. The
+    ///      pre-fix 0-on-failed-read degradation is gone on every
+    ///      reachable path (8.5-INFO-6 is closed by this fix). The
+    ///      single argument is deliberate: validation is near solc's
+    ///      16-slot limit and this helper is called with the full
+    ///      validation frame live.
     function _reservationExpiry(bytes32 userOpHash) internal view returns (uint256 expiresAt) {
         if (address(reservation) == address(0) || address(reservation).code.length == 0) return 0;
         try reservation.reservationExpiry(userOpHash) returns (uint256 e) {
             return e;
         } catch {
-            return 0;
+            revert ReservationExpiryReadFailed(userOpHash);
         }
     }
 
@@ -1571,6 +1869,28 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
                 // forge-lint: disable-next-line(reentrancy-events)
                 emit SpendRecordFailed(policyId, user, basePortion, reason);
             }
+            // Phase 8.5 (8.5-LOW-10): the stream portion of the
+            // settled cost consumes the DAILY ledger too, via the
+            // registry's `recordStreamDailySpend` (daily bucket
+            // only — no quota counters, no tx counts; the base
+            // `recordSpend` above already counted the tx exactly
+            // once). Previously the stream portion consumed no daily
+            // ledger, so a stream-backed user could exceed
+            // `dailySpendLimit` by the stream amount. Best-effort
+            // with a loud event, like the base record: a failed
+            // daily record must never lose the money accounting
+            // above. Gas note: one extra external call per
+            // stream-settled op — the postOp gas floor dependency
+            // is tracked in the Phase 8.5 fix-pass report (the floor
+            // was raised to 650k by the HIGH-1 fix in this pass).
+            if (streamPortion > 0) {
+                try registry.recordStreamDailySpend(policyId, user, streamPortion) {} catch (
+                    bytes memory reason
+                ) {
+                    // forge-lint: disable-next-line(reentrancy-events)
+                    emit StreamDailySpendRecordFailed(policyId, user, streamPortion, reason);
+                }
+            }
         }
 
         // Feature 2 — reconcile the op's reservation, if any, against
@@ -1645,7 +1965,7 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
                 // event, never a settlement revert. Gas: one cold
                 // bucket write + event, failure path only — the
                 // worst-case `opReverted` postOp is measured in
-                // GasProfilesPhase84 (still under the 600k floor).
+                // GasProfilesPhase84 (still under the 650k floor).
                 if (mode == PostOpMode.opReverted) {
                     try defender.recordFailure(policyId) {} catch {
                         // forge-lint: disable-next-line(reentrancy-events)
@@ -1851,10 +2171,15 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     }
 
     /// @notice True if (target, selector) is allowlisted under the policy.
-    /// @dev The paymaster, registry, EntryPoint and stream controller can
-    ///      NEVER be allowlisted (defence in depth — even if an admin
-    ///      adds them, the check below still rejects). An empty allowlist
-    ///      means "nothing allowed" (deny-by-default).
+    /// @dev CROSS-PRODUCT allowlist (Phase 8.5, 8.5-LOW-9 — accepted
+    ///      design choice, see runbook §8.5): any allowed selector is
+    ///      usable on ANY allowed target; there is no per-(target,
+    ///      selector) pairing. Sponsors must only allowlist a selector
+    ///      that is safe on every allowlisted target. The paymaster,
+    ///      registry, EntryPoint and stream controller can NEVER be
+    ///      allowlisted (defence in depth — even if an admin adds them,
+    ///      the check below still rejects). An empty allowlist means
+    ///      "nothing allowed" (deny-by-default).
     function _isAllowed(SponsorshipPolicy memory policy, address target, bytes4 selector)
         internal
         view
@@ -1892,15 +2217,23 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
         return total < base ? type(uint256).max : total; // saturating add
     }
 
-    /// @notice Combined available DAILY spend: registry daily remaining +
-    ///         stream accrued (the stream portion of a spend does not
-    ///         consume the base daily ledger — see header decision 5).
+    /// @notice Available DAILY spend: the registry's daily remaining
+    ///         (Phase 8.5, 8.5-LOW-10). The stream portion of a spend
+    ///         now consumes the daily ledger at settlement
+    ///         (`recordStreamDailySpend` in `postOp`), so the daily
+    ///         remaining already reflects stream spend and the stream
+    ///         accrued amount must NOT be added here again — adding
+    ///         it would double-count the stream portion (once via
+    ///         the ledger, once via the accrual) and understate the
+    ///         daily remaining. Before this fix the stream portion
+    ///         consumed no daily ledger, so this function added the
+    ///         stream accrued amount; that shape is what let a
+    ///         stream-backed user exceed `dailySpendLimit` by the
+    ///         stream amount. Quota (`_availableQuota`) still adds
+    ///         stream accrued — quota and daily spend are separate
+    ///         ledgers with separate settlement paths.
     function _availableDailySpend(bytes32 policyId, address user) internal view returns (uint256) {
-        uint256 base = registry.getRemainingDailySpend(policyId, user);
-        if (base == type(uint256).max) return type(uint256).max;
-        uint256 streamAvailable = _streamAvailableFor(policyId, user);
-        uint256 total = base + streamAvailable;
-        return total < base ? type(uint256).max : total; // saturating add
+        return registry.getRemainingDailySpend(policyId, user);
     }
 
     /// @notice Phase 8.4 — mandatory reservation enforcement.
@@ -2156,13 +2489,22 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     ///      plus its attempt ledger). Without one, the same caps are
     ///      enforced directly against the registry's remaining-count
     ///      reads (0 = unlimited, per Sergeant 1's zero semantics).
+    ///      Phase 8.5 (8.5-MED-2): a defender read failure (or a
+    ///      codeless defender) fails closed — the op is rate-limited
+    ///      (`false`), never admitted on an unreadable limit and
+    ///      never bricked by an uncaught revert.
     function _withinRateLimits(bytes32 policyId, address user, SponsorshipPolicy memory policy)
         internal
         view
         returns (bool)
     {
         if (address(defender) != address(0)) {
-            return defender.checkRateLimit(policyId, user);
+            if (address(defender).code.length == 0) return false;
+            try defender.checkRateLimit(policyId, user) returns (bool ok) {
+                return ok;
+            } catch {
+                return false;
+            }
         }
         if (policy.txCountCap != 0 && registry.getUserTxCount(policyId, user) >= policy.txCountCap) return false;
         if (policy.dailyTxLimit != 0 && registry.getRemainingDailyTx(policyId, user) == 0) return false;

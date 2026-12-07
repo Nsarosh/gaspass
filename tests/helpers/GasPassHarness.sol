@@ -235,14 +235,34 @@ contract GasPassHarness is Test {
 
     /// @notice Create + activate a policy with the default parameters,
     ///         and authorize `who` (no expiry) under it.
+    /// @dev Phase 8.5 (8.5-CRIT-2): the policy is ALSO allowlisted on
+    ///      the paymaster — the deployment flow is admin creates the
+    ///      policy, then the paymaster owner allowlists it
+    ///      (`setPolicyAllowed`). The harness test contract is both,
+    ///      so this helper performs both steps — BUT only when the
+    ///      policy is bound to THIS paymaster: allowlisting a policy
+    ///      bound to another paymaster reverts (`WrongPaymasterBound`),
+    ///      so foreign-bound policies are deliberately NOT allowlisted
+    ///      here (tests that need one must use raw registry calls —
+    ///      see `test_validate_revertsWhenPolicyBoundToAnotherPaymaster`).
+    ///      Tests that probe the allowlist itself must NOT use this
+    ///      helper — create the policy with raw registry calls instead
+    ///      (see tests/regression/PolicyAllowlist.t.sol).
     function createActivePolicy(address who) internal returns (bytes32 policyId) {
         SponsorshipPolicy memory policy = defaultPolicy();
         policyId = registry.createPolicy(policy);
         registry.authorizeUser(policyId, who, 0);
         registry.activatePolicy(policyId);
+        if (policy.paymaster == address(paymaster)) {
+            paymaster.setPolicyAllowed(policyId, true);
+        }
     }
 
     /// @notice Create + activate a policy from a caller-supplied struct.
+    /// @dev Phase 8.5 (8.5-CRIT-2): also allowlists the policy on the
+    ///      paymaster when it is bound to this paymaster — see
+    ///      `createActivePolicy` (a foreign-bound policy is left
+    ///      unallowlisted instead of reverting).
     function createActivePolicyFrom(SponsorshipPolicy memory policy, address who)
         internal
         returns (bytes32 policyId)
@@ -250,6 +270,9 @@ contract GasPassHarness is Test {
         policyId = registry.createPolicy(policy);
         registry.authorizeUser(policyId, who, 0);
         registry.activatePolicy(policyId);
+        if (policy.paymaster == address(paymaster)) {
+            paymaster.setPolicyAllowed(policyId, true);
+        }
     }
 
     // --- UserOp builders (ERC-4337 v0.7 packing) ---
@@ -270,14 +293,14 @@ contract GasPassHarness is Test {
     ///      >200k (200k runs but settles nothing). Measured locally
     ///      (docs/GAS_REPORT.md): validation 155,519–213,558 gas,
     ///      postOp 346,524–426,181 gas (cold path). The harness now
-    ///      declares the working local values 300k/600k, which are
+    ///      declares the working local values 300k/650k, which are
     ///      exactly the paymaster's `VALIDATION_GAS_FLOOR` /
     ///      `POST_OP_GAS_FLOOR` — an op declaring less is rejected at
     ///      validation, so no test can accidentally pass with an
     ///      unrealistic profile. Use `buildPaymasterAndDataWithGas`
     ///      for below-floor / boundary tests.
     uint256 internal constant HARNESS_PM_VERIFICATION_GAS = 300_000;
-    uint256 internal constant HARNESS_PM_POST_OP_GAS = 600_000;
+    uint256 internal constant HARNESS_PM_POST_OP_GAS = 650_000;
 
     /// @notice Default validity anchor for harness-built ops: now +
     ///         the paymaster's validity window (the SDK default).

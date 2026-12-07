@@ -34,9 +34,9 @@ contract CrossFeatureTest is GasPassHarness {
     TrustRegistry internal trust;
 
     uint256 internal constant COST = 0.00032 ether;
-    uint256 internal constant RESERVE_COST = 600_000 gwei; // 0.0006 ether
-    uint256 internal constant SETTLED = COST + RESERVE_COST; // 0.00092 ether
-    uint256 internal constant WORST = 1_120_000 gwei; // default op worst-case
+    uint256 internal constant RESERVE_COST = 650_000 gwei; // 0.00065 ether
+    uint256 internal constant SETTLED = COST + RESERVE_COST; // 0.00097 ether
+    uint256 internal constant WORST = 1_170_000 gwei; // default op worst-case
     uint256 internal constant RATE = 0.001 ether;
 
     function setUp() public {
@@ -133,38 +133,51 @@ contract CrossFeatureTest is GasPassHarness {
 
     // ============ S3: reservation vs daily spend limit ============
 
-    /// @notice S3 — reserve() enforces quota + maxSpendPerTx ONLY: a
-    ///         reservation above the daily spend limit SUCCEEDS, and
-    ///         validation then fails InsufficientDailySpend. The
-    ///         reservation must be freed explicitly (markFailed) — it
-    ///         locks quota until then (bounded: <= maxSpendPerTx, own
-    ///         quota only, <= 1h TTL). Daily/budget are deliberately
-    ///         NOT checked at reserve time: they are validation-time
-    ///         snapshots (a reservation made at 23:30 may execute after
-    ///         the midnight bucket rollover; a budget may be raised
-    ///         after reserving), so a reserve-time check would wrongly
-    ///         reject reservations that could still validate.
-    ///         Enforcement: daily limit ON-CHAIN at validation;
-    ///         reservation-time daily/budget check: NONE (documented).
-    function test_xf_s3_reserveAboveDailyLimitSucceedsButValidationFails() public {
+    /// @notice S3 — reserve() mirrors the paymaster's budget/daily
+    ///         checks (Phase 8.5, 8.5-LOW-6): a reservation above the
+    ///         daily spend limit REVERTS at reserve time
+    ///         (`InsufficientDailySpendForReservation`) instead of
+    ///         succeeding and locking quota for an op that can never
+    ///         validate. Previously (pre-fix) reserve() enforced quota
+    ///         + maxSpendPerTx ONLY and the reservation succeeded
+    ///         while validation failed — the old test asserted that
+    ///         shape, with the rationale that a bucket rollover or a
+    ///         budget raise between reserve and validation could
+    ///         rescue the op. That rationale is superseded: the
+    ///         buckets are STORED epochs (a rollover only happens via
+    ///         an explicit `rollover()` call, after which the caller
+    ///         simply re-reserves), and the cost of the old shape is
+    ///         a griefing vector — reservations that can never
+    ///         validate lock the victim's quota for up to 1 h. The
+    ///         validation-time daily enforcement itself is unchanged
+    ///         and still proven here (the unreserved op still fails
+    ///         `InsufficientDailySpend`).
+    function test_xf_s3_reserveAboveDailyLimitRevertsAtReserveTime() public {
         SponsorshipPolicy memory p = defaultPolicy();
         p.perUserCap = 10 ether;
         p.dailySpendLimit = 0.0005 ether;
         bytes32 id = createActivePolicyFrom(p, user);
 
         bytes32 h1 = keccak256("s3");
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                SponsorshipReservation.InsufficientDailySpendForReservation.selector,
+                0.001 ether,
+                0.0005 ether
+            )
+        );
         reservation.reserve(h1, id, user, 0.001 ether, bytes32(0), block.timestamp + 600);
-        assertEq(reservation.reservedFor(id, user), 0.001 ether, "reservation committed");
+        assertEq(reservation.reservedFor(id, user), 0, "nothing committed");
 
+        // Validation-time daily enforcement is unchanged: the same
+        // op (unreserved — this policy does not require one) still
+        // fails InsufficientDailySpend at the paymaster.
         vm.expectRevert(
             abi.encodeWithSelector(
                 GasPassPaymaster.InsufficientDailySpend.selector, WORST, 0.0005 ether
             )
         );
         validateAsEntryPointWithHash(buildUserOp(user, id), 0, h1);
-
-        reservation.markFailed(h1, "daily limit");
-        assertEq(reservation.reservedFor(id, user), 0, "freed by markFailed");
     }
 
     // ============ S4b: stream cancelled BEFORE validation ============
@@ -213,17 +226,22 @@ contract CrossFeatureTest is GasPassHarness {
     // ============ S5: two reserved ops compete for the final budget ============
 
     /// @notice S5 — two ops that BOTH pre-reserve compete for the
-    ///         final sponsor budget: the second validation MUST fail
-    ///         InsufficientBudget once the first op's committed amount
-    ///         is subtracted from the remaining budget. (Pre-fix the
-    ///         paymaster subtracted reservations from quota and daily
-    ///         spend but NOT from the sponsor budget, so both ops
-    ///         validated and the budget overshot by up to one
-    ///         maxSpendPerTx. Fixed in GasPassPaymaster._checkSpending
-    ///         to match the advisory _evaluateCosts path, which already
-    ///         deducted reservations from the budget.)
-    ///         Enforcement: ON-CHAIN at validation.
-    function test_xf_s5_twoReservedOpsSecondValidationFailsOnBudget() public {
+    ///         final sponsor budget. Phase 8.5 (8.5-LOW-6): the second
+    ///         reservation now FAILS AT RESERVE TIME
+    ///         (`InsufficientBudgetForReservation`) — the budget check
+    ///         subtracts reservations already committed across ALL
+    ///         users, so the second op's quota can never be committed
+    ///         against budget the first op already claimed. Previously
+    ///         the second reservation succeeded and validation failed
+    ///         `InsufficientBudget`; the validation-time deduction of
+    ///         committed reservations from the budget is unchanged
+    ///         (still in `GasPassPaymaster._checkSpending`, proven by
+    ///         the AttackArena / RemediationPostOpGas budget tests)
+    ///         and still guards the case where the budget shrinks
+    ///         between reserve and validation. The first op still
+    ///         validates and settles exactly, and the budget never
+    ///         overshoots.
+    function test_xf_s5_twoReservedOpsSecondReserveFailsOnBudget() public {
         SponsorshipPolicy memory p = defaultPolicy();
         p.perUserCap = 10 ether;
         p.sponsorBudget = 0.0015 ether;
@@ -235,15 +253,17 @@ contract CrossFeatureTest is GasPassHarness {
 
         (bytes memory ctx1,) = validateAsEntryPointWithHash(buildUserOp(user, id), 0, h1);
 
-        // The second op reserves only after the first validated; its
-        // validation must now see the first op's committed budget.
-        reservation.reserve(h2, id, user, WORST, bytes32(0), block.timestamp + 600);
+        // The second op's reservation must now fail at reserve time:
+        // the first op already committed WORST of the 0.0015 budget,
+        // leaving only 0.00033 free.
         vm.expectRevert(
             abi.encodeWithSelector(
-                GasPassPaymaster.InsufficientBudget.selector, WORST, 0.00038 ether
+                SponsorshipReservation.InsufficientBudgetForReservation.selector,
+                WORST,
+                0.00033 ether
             )
         );
-        validateAsEntryPointWithHash(buildUserOp(user, id), 0, h2);
+        reservation.reserve(h2, id, user, WORST, bytes32(0), block.timestamp + 600);
 
         postOpAsEntryPoint(PostOpMode.opSucceeded, ctx1, COST);
         assertEq(registry.getUserSpent(id, user), SETTLED, "first op settled exactly");
@@ -253,7 +273,7 @@ contract CrossFeatureTest is GasPassHarness {
     // ============ S7: postOp gas exceeds the reserved estimate ============
 
     /// @notice S7 — an UNDER-reserved op (reserved 0.0005 < settled
-    ///         0.00092): the paymaster still settles the FULL cost
+    ///         0.00097): the paymaster still settles the FULL cost
     ///         (actualGasCost + postOpGasReserveCost, Finding 1) and
     ///         the reservation records the difference as a shortfall
     ///         (monitoring signal, not a second charge). Invariant:

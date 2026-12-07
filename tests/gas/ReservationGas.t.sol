@@ -25,7 +25,7 @@ contract ReservationGasTest is GasPassHarness {
     GasPassPaymaster internal paymaster2;
 
     uint256 internal constant COST = 0.00032 ether;
-    uint256 internal constant WORST = 1_120_000 gwei;
+    uint256 internal constant WORST = 1_170_000 gwei;
 
     function setUp() public {
         deploySystem();
@@ -46,6 +46,11 @@ contract ReservationGasTest is GasPassHarness {
         SponsorshipPolicy memory p2 = defaultPolicy();
         p2.paymaster = address(paymaster2);
         policyId2 = createActivePolicyFrom(p2, user2);
+        // Phase 8.5 (8.5-CRIT-2): the policy bound to the SECOND
+        // paymaster must be allowlisted ON that paymaster (the
+        // harness helper only allowlists policies bound to the
+        // harness paymaster). Deployment-flow step for paymaster2.
+        paymaster2.setPolicyAllowed(policyId2, true);
     }
 
     function test_gas_reserveMarkValidatedReleaseSettle() public {
@@ -78,9 +83,13 @@ contract ReservationGasTest is GasPassHarness {
         // limits and NOT charged to the sponsor — so their bound is
         // only a "stays reasonable" guard, not a security floor.
         // reserve() is the expensive one (cold first-writes: the
-        // reservation struct + aggregate + registry/stream reads):
-        // measured 276,391 cold, hence the 300k bound.
-        assertLt(reserveGas, 300_000, "reserve must stay cheap");
+        // reservation struct + aggregates + registry/stream reads):
+        // measured 365,409 cold, hence the 400k bound. (Phase 8.5:
+        // the 8.5-LOW-4/5/6 checks added two new aggregate slots —
+        // per-policy reserved total + per-user live count — plus
+        // the budget/daily/stream-ownership reads, raising the
+        // cold first reserve from 276,391 to 365,409.)
+        assertLt(reserveGas, 400_000, "reserve must stay cheap");
         assertLt(validatedGas, 100_000, "markValidated must stay cheap");
         assertLt(settleGas, 200_000, "settle must stay cheap");
         assertLt(releaseGas, 100_000, "release must stay cheap");

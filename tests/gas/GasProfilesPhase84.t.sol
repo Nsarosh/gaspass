@@ -4,6 +4,7 @@ pragma solidity ^0.8.24;
 import {GasPassHarness, MockTarget} from "../helpers/GasPassHarness.sol";
 import {GasPassPaymaster} from "../../contracts/GasPassPaymaster.sol";
 import {SponsorshipPolicy} from "../../contracts/SponsorshipPolicy.sol";
+import {SponsorshipReservation} from "../../contracts/SponsorshipReservation.sol";
 import {PackedUserOperation, PostOpMode} from "../../contracts/IEntryPointV07.sol";
 
 /// @title GasProfilesPhase84 — Phase 8.4 (P1) gas re-measurement
@@ -20,14 +21,20 @@ import {PackedUserOperation, PostOpMode} from "../../contracts/IEntryPointV07.so
 ///         setup: ~185k). T9 remains a valid floor-guard; it is not a
 ///         comparable measurement.
 ///         Floors are NEVER lowered here: every test asserts measured <
-///         VALIDATION_GAS_FLOOR (300k) / POST_OP_GAS_FLOOR (600k).
+///         VALIDATION_GAS_FLOOR (300k) / POST_OP_GAS_FLOOR (650k).
 ///         NOTE (2026-12-07, Phase 8.4): the worst-case postOp test
 ///         FAILED against the old 500k floor (505,761 measured
 ///         without a checkpoint, 540,780 checkpointed) — see
 ///         GAS_REPORT.md §12 and the PHASE_8_4 report (F-GAS-1).
-///         The floor was RAISED to 600,000 in Phase 8.4 (coordinator
-///         decision, one coordinated change; never lowered). The
-///         worst-case test now checkpoints the stream after the warp
+///         The floor was RAISED to 650,000 in Phase 8.4 (coordinator
+///         decision, one coordinated change; never lowered). Phase
+///         8.5.1 (8.5-HIGH-1) raised it again to 650,000 for the same
+///         reason (see GAS_REPORT.md §12.5): the worst-case
+///         `opReverted` postOp re-measured at 570,717 gas left only
+///         4.9% headroom, and the revoke-tripwire / settle-revert
+///         variants were unmeasured. Tests (11) and (12) below
+///         measure those two variants on the worst-case setup.
+///         The worst-case test now checkpoints the stream after the warp
 ///         so it measures the TRUE worst case (stream split
 ///         exercised), not the degraded no-checkpoint path.
 ///         Paths: (1) normal, (2) stream, (3) NFT entitlement,
@@ -39,11 +46,14 @@ import {PackedUserOperation, PostOpMode} from "../../contracts/IEntryPointV07.so
 ///         path (entitlement + stream split + reservation + 2-call batch),
 ///         (10) worst-case postOp with mode opReverted — the F-DEF-1
 ///         failure feed adds one cold bucket write + event on this path
-///         only (Phase 8.4 follow-up).
+///         only (Phase 8.4 follow-up), (11) worst-case postOp with the
+///         revoke tripwire firing + opReverted (8.5-HIGH-1, new),
+///         (12) worst-case postOp with the reservation settle
+///         reverting (8.5-HIGH-1, new).
 contract GasProfilesPhase84Test is GasPassHarness {
     bytes32 internal policyId;
     uint256 internal constant COST = 0.00032 ether;
-    uint256 internal constant WORST = 1_120_000 gwei;
+    uint256 internal constant WORST = 1_170_000 gwei;
 
     function setUp() public {
         deploySystem();
@@ -186,7 +196,7 @@ contract GasProfilesPhase84Test is GasPassHarness {
         (, bytes memory ctx,) = _measureValidate(buildUserOp(user, policyId), keccak256("p84-p-ok"));
         uint256 gasUsed = _measurePostOp(ctx, COST, PostOpMode.opSucceeded);
         emit log_named_uint("P84 postOp success (base-only)", gasUsed);
-        assertLt(gasUsed, paymaster.POST_OP_GAS_FLOOR(), "must fit the 600k floor");
+        assertLt(gasUsed, paymaster.POST_OP_GAS_FLOOR(), "must fit the 650k floor");
     }
 
     // (8) postOp revert + retry — stream cancelled between validation and
@@ -205,8 +215,8 @@ contract GasProfilesPhase84Test is GasPassHarness {
         emit log_named_uint("P84 postOp revert (cancelled stream, postOpReverted retry)", g2);
         assertTrue(r2, "retry must revert again");
         assertEq(registry.getUserSpent(policyId, user), 0, "no spend recorded on reverted postOp");
-        assertLt(g1, paymaster.POST_OP_GAS_FLOOR(), "revert path must fit the 600k floor");
-        assertLt(g2, paymaster.POST_OP_GAS_FLOOR(), "retry path must fit the 600k floor");
+        assertLt(g1, paymaster.POST_OP_GAS_FLOOR(), "revert path must fit the 650k floor");
+        assertLt(g2, paymaster.POST_OP_GAS_FLOOR(), "retry path must fit the 650k floor");
     }
 
     // (9) worst-case VALID path — entitlement + stream split (partial
@@ -233,14 +243,14 @@ contract GasProfilesPhase84Test is GasPassHarness {
         assertLt(vGas, paymaster.VALIDATION_GAS_FLOOR(), "worst-case validation must fit the 300k floor");
         uint256 pGas = _measurePostOp(ctx, 0.05 ether, PostOpMode.opSucceeded);
         emit log_named_uint("P84 postOp worst-case valid path", pGas);
-        assertLt(pGas, paymaster.POST_OP_GAS_FLOOR(), "worst-case postOp must fit the 600k floor");
+        assertLt(pGas, paymaster.POST_OP_GAS_FLOOR(), "worst-case postOp must fit the 650k floor");
     }
 
     // (10) worst-case postOp with mode opReverted — same setup as (9),
     //      but the target call reverted, so postOp ALSO records the
     //      failure in the defender (F-DEF-1: one cold bucket write +
     //      event, failure path only). The failure path must still fit
-    //      the 600k floor; it is the most expensive postOp shape once
+    //      the 650k floor; it is the most expensive postOp shape once
     //      the feed exists.
     function test_p84_postOp_worstCase_opReverted() public {
         bytes32 id = _makeEntitlementPolicy();
@@ -262,7 +272,92 @@ contract GasProfilesPhase84Test is GasPassHarness {
         assertLt(vGas, paymaster.VALIDATION_GAS_FLOOR(), "worst-case validation must fit the 300k floor");
         uint256 pGas = _measurePostOp(ctx, 0.05 ether, PostOpMode.opReverted);
         emit log_named_uint("P84 postOp worst-case valid path (opReverted)", pGas);
-        assertLt(pGas, paymaster.POST_OP_GAS_FLOOR(), "worst-case reverted postOp must fit the 600k floor");
+        assertLt(pGas, paymaster.POST_OP_GAS_FLOOR(), "worst-case reverted postOp must fit the 650k floor");
         assertEq(defender.getFailureRate(id, 1), 1, "worst-case reverted op recorded in failure feed");
+    }
+
+    // (11) worst-case postOp with the REVOKE TRIPWIRE firing
+    //      (8.5-HIGH-1, previously unmeasured) — same setup as
+    //      (10), but the policy is REVOKED between validation and
+    //      inclusion, so `_detectRevocation` fires (extra registry
+    //      reads + `SpendSettledAfterRevoke` event) on top of the
+    //      F-DEF-1 failure feed. The spend is still recorded in
+    //      full (Invariant VIII); the tripwire is detection only.
+    //      Combined with (10) this is the new binding postOp worst
+    //      case; it must fit the 650k floor with >=10% headroom.
+    function test_p84_postOp_worstCase_revokeTripwire_opReverted() public {
+        bytes32 id = _makeEntitlementPolicy();
+        bytes32 sid = _makeStream(id);
+        vm.warp(block.timestamp + 10); // accrue 0.01 ether only -> split
+        stream.checkpointStream(sid); // Phase 8.4: materialise accrual so the split is exercised
+        bytes32 h = keccak256("p84-worst-tripwire");
+        reservation.reserve(h, id, user, WORST, sid, block.timestamp + 600);
+        address[] memory dests = new address[](2);
+        dests[0] = address(target);
+        dests[1] = address(target);
+        bytes[] memory funcs = new bytes[](2);
+        funcs[0] = abi.encodeWithSelector(MockTarget.foo.selector);
+        funcs[1] = abi.encodeWithSelector(MockTarget.bar.selector, uint256(1));
+        PackedUserOperation memory op = buildUserOp(user, id);
+        op.callData = executeBatchCalldata(dests, funcs);
+        (uint256 vGas, bytes memory ctx,) = _measureValidate(op, h);
+        emit log_named_uint("P84 validate worst-case valid path (tripwire)", vGas);
+        assertLt(vGas, paymaster.VALIDATION_GAS_FLOOR(), "worst-case validation must fit the 300k floor");
+        registry.revokePolicy(id);
+        vm.expectEmit(true, true, true, false, address(paymaster));
+        emit GasPassPaymaster.SpendSettledAfterRevoke(id, user, h, "policy inactive");
+        uint256 pGas = _measurePostOp(ctx, 0.05 ether, PostOpMode.opReverted);
+        emit log_named_uint("P84 postOp worst-case (revoke tripwire, opReverted)", pGas);
+        assertLt(pGas, paymaster.POST_OP_GAS_FLOOR(), "worst-case tripwire postOp must fit the 650k floor");
+        assertEq(defender.getFailureRate(id, 1), 1, "worst-case reverted op recorded in failure feed");
+        assertGt(registry.getUserSpent(id, user), 0, "spend still recorded in full after revoke");
+    }
+
+    // (12) worst-case postOp with the RESERVATION SETTLE REVERTING
+    //      (8.5-HIGH-1, previously unmeasured) — same setup as (9),
+    //      but the reservation is RELEASED between validation and
+    //      inclusion, so `postOp`'s `hasReservation` still reads true
+    //      (terminal statuses count as "exists") while `settle`
+    //      reverts `InvalidReservationStatus`; the revert is caught
+    //      and `ReservationSettleFailed` is emitted (best-effort by
+    //      design — the money accounting above it is authoritative
+    //      and must never be lost). The spend is still recorded in
+    //      full; the reservation stays Released.
+    function test_p84_postOp_worstCase_settleRevert() public {
+        bytes32 id = _makeEntitlementPolicy();
+        bytes32 sid = _makeStream(id);
+        vm.warp(block.timestamp + 10); // accrue 0.01 ether only -> split
+        stream.checkpointStream(sid); // Phase 8.4: materialise accrual so the split is exercised
+        bytes32 h = keccak256("p84-worst-settle-revert");
+        reservation.reserve(h, id, user, WORST, sid, block.timestamp + 600);
+        address[] memory dests = new address[](2);
+        dests[0] = address(target);
+        dests[1] = address(target);
+        bytes[] memory funcs = new bytes[](2);
+        funcs[0] = abi.encodeWithSelector(MockTarget.foo.selector);
+        funcs[1] = abi.encodeWithSelector(MockTarget.bar.selector, uint256(1));
+        PackedUserOperation memory op = buildUserOp(user, id);
+        op.callData = executeBatchCalldata(dests, funcs);
+        (uint256 vGas, bytes memory ctx,) = _measureValidate(op, h);
+        emit log_named_uint("P84 validate worst-case valid path (settle-revert)", vGas);
+        assertLt(vGas, paymaster.VALIDATION_GAS_FLOOR(), "worst-case validation must fit the 300k floor");
+        reservation.release(h);
+        vm.expectEmit(true, false, false, false, address(paymaster));
+        emit GasPassPaymaster.ReservationSettleFailed(h, "");
+        uint256 pGas = _measurePostOp(ctx, 0.05 ether, PostOpMode.opSucceeded);
+        emit log_named_uint("P84 postOp worst-case (settle revert)", pGas);
+        assertLt(pGas, paymaster.POST_OP_GAS_FLOOR(), "worst-case settle-revert postOp must fit the 650k floor");
+        assertEq(stream.getStream(sid).spent, 0.01 ether, "stream took its full accrued");
+        assertEq(
+            registry.getUserSpent(id, user),
+            0.04065 ether,
+            "base took the remainder + 650k reserve (0.05 + 0.000655 - 0.01)"
+        );
+        assertEq(
+            uint256(reservation.getReservation(h).status),
+            uint256(SponsorshipReservation.ReservationStatus.Released),
+            "released reservation stays Released"
+        );
+        assertEq(reservation.reservedFor(id, user), 0, "aggregate freed after release");
     }
 }

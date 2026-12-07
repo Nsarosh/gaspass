@@ -682,10 +682,15 @@ export class GasPassInspector {
 
     // Stream component: 0 when no stream is linked, no controller is
     // configured, or the stream cannot be read (fail-closed on the stream
-    // component only — the base quota still applies).
+    // component only — the base quota still applies). Phase 8.5
+    // (8.5-LOW-2): a failed read is now SURFACED via `streamReadFailed`
+    // instead of being swallowed as "live but drained" — the cancelled /
+    // paused flags stay false (unknown, not false) and the caller must
+    // treat the stream state as unknown.
     let streamAccrued = 0n;
     let streamCancelled = false;
     let streamPaused = false;
+    let streamReadFailed = false;
     if (streamId !== null && this.config.streamControllerAddress !== undefined) {
       try {
         const inspection = await this.inspectStream(streamId);
@@ -696,6 +701,7 @@ export class GasPassInspector {
         streamAccrued = 0n;
         streamCancelled = false;
         streamPaused = false;
+        streamReadFailed = true;
       }
     }
 
@@ -716,6 +722,7 @@ export class GasPassInspector {
       streamAccrued,
       streamCancelled,
       streamPaused,
+      streamReadFailed,
       combinedRemaining,
       sponsorBudgetRemaining,
       sponsorBudgetUnlimited: isUnlimitedValue(sponsorBudgetRemaining),
@@ -1385,11 +1392,14 @@ export class GasPassInspector {
       policy.allowedTargets.some((t) => sameAddress(t, target)) &&
       policy.allowedSelectors.some((s) => s.toLowerCase() === selector.toLowerCase());
 
-    // Daily spend available for validation: base daily remaining +
-    // stream accrued (mirrors the paymaster's `_availableDailySpend`).
-    const dailyAvailable = isUnlimitedValue(quota.dailySpendRemaining)
-      ? UNLIMITED
-      : quota.dailySpendRemaining + quota.streamAccrued;
+    // Daily spend available for validation: the registry's daily
+    // remaining alone (Phase 8.5, 8.5-LOW-10 — mirrors the
+    // paymaster's `_availableDailySpend`). The stream portion of a
+    // spend now consumes the daily ledger at settlement, so the
+    // daily remaining already reflects stream spend; adding stream
+    // accrued here again would double-count it and overstate the
+    // daily remaining.
+    const dailyAvailable = quota.dailySpendRemaining;
 
     const [rateLimitOk, defenderQuotaOk, globalCapsOk] = await Promise.all([
       this.checkRateLimit(policyId, user),

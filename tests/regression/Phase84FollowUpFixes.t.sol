@@ -20,8 +20,8 @@ import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 ///        was updated to the fixed behaviour, because that behaviour WAS
 ///        the finding.
 contract Phase84FollowUpFixesTest is GasPassHarness {
-    uint256 internal constant WORST = 0.00112 ether; // default op worst-case cost (1,120,000 gas x 1 gwei)
-    uint256 internal constant SETTLED_PER_OP = 0.00082 ether; // 0.00022 actual + 0.0006 postOp reserve
+    uint256 internal constant WORST = 0.00117 ether; // default op worst-case cost (1,170,000 gas x 1 gwei)
+    uint256 internal constant SETTLED_PER_OP = 0.00087 ether; // 0.00022 actual + 0.00065 postOp reserve
     uint256 internal constant ACTUAL_GAS_COST = 0.00022 ether;
 
     bytes32 internal policyId;

@@ -33,6 +33,19 @@ export const gasPassReservationAbi = [
   },
   {
     "type": "function",
+    "name": "MAX_LIVE_RESERVATIONS_PER_USER",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "MAX_RESERVATION_TTL",
     "inputs": [],
     "outputs": [
@@ -201,6 +214,30 @@ export const gasPassReservationAbi = [
   },
   {
     "type": "function",
+    "name": "liveReservationCount",
+    "inputs": [
+      {
+        "name": "policyId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "user",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "count",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "markFailed",
     "inputs": [
       {
@@ -297,6 +334,19 @@ export const gasPassReservationAbi = [
   },
   {
     "type": "function",
+    "name": "releaseAll",
+    "inputs": [
+      {
+        "name": "userOpHashes",
+        "type": "bytes32[]",
+        "internalType": "bytes32[]"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
     "name": "releaseExpired",
     "inputs": [
       {
@@ -371,6 +421,25 @@ export const gasPassReservationAbi = [
     ],
     "outputs": [],
     "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "reservedByPolicy",
+    "inputs": [
+      {
+        "name": "policyId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "reserved",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
   },
   {
     "type": "function",
@@ -814,6 +883,38 @@ export const gasPassReservationAbi = [
   },
   {
     "type": "error",
+    "name": "InsufficientBudgetForReservation",
+    "inputs": [
+      {
+        "name": "amount",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "freeBudget",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "InsufficientDailySpendForReservation",
+    "inputs": [
+      {
+        "name": "amount",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "freeDailySpend",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
     "name": "InsufficientQuotaForReservation",
     "inputs": [
       {
@@ -955,6 +1056,22 @@ export const gasPassReservationAbi = [
   },
   {
     "type": "error",
+    "name": "ReservationStreamMismatch",
+    "inputs": [
+      {
+        "name": "streamId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "linkedStreamId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ]
+  },
+  {
+    "type": "error",
     "name": "ReservationStreamNotConfigured",
     "inputs": []
   },
@@ -966,6 +1083,27 @@ export const gasPassReservationAbi = [
         "name": "streamId",
         "type": "bytes32",
         "internalType": "bytes32"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "TooManyLiveReservations",
+    "inputs": [
+      {
+        "name": "policyId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "user",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "limit",
+        "type": "uint256",
+        "internalType": "uint256"
       }
     ]
   },
@@ -1001,6 +1139,38 @@ export const gasPassReservationErrorsAbi = [
   },
   {
     "type": "error",
+    "name": "InsufficientBudgetForReservation",
+    "inputs": [
+      {
+        "name": "amount",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "freeBudget",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "InsufficientDailySpendForReservation",
+    "inputs": [
+      {
+        "name": "amount",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "freeDailySpend",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
     "name": "InsufficientQuotaForReservation",
     "inputs": [
       {
@@ -1142,6 +1312,22 @@ export const gasPassReservationErrorsAbi = [
   },
   {
     "type": "error",
+    "name": "ReservationStreamMismatch",
+    "inputs": [
+      {
+        "name": "streamId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "linkedStreamId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ]
+  },
+  {
+    "type": "error",
     "name": "ReservationStreamNotConfigured",
     "inputs": []
   },
@@ -1153,6 +1339,27 @@ export const gasPassReservationErrorsAbi = [
         "name": "streamId",
         "type": "bytes32",
         "internalType": "bytes32"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "TooManyLiveReservations",
+    "inputs": [
+      {
+        "name": "policyId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "user",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "limit",
+        "type": "uint256",
+        "internalType": "uint256"
       }
     ]
   },

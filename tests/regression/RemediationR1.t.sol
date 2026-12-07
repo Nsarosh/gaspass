@@ -82,15 +82,15 @@ contract RemediationR1Test is GasPassHarness {
     uint256 internal constant COST = 0.00032 ether;
     /// @dev Finding 1 (Phase 7): postOp settles the SETTLED cost =
     ///      actualGasCost + postOpGasReserveCost, where the reserve is
-    ///      the pinned pmPostOpGasLimit (600k gas, the harness default
+    ///      the pinned pmPostOpGasLimit (650k gas, the harness default
     ///      == POST_OP_GAS_FLOOR) priced at the 1 gwei fee this file
     ///      passes to postOp. Every settled op therefore moves the
-    ///      ledgers by SETTLED (0.00092 ether), not by COST alone.
+    ///      ledgers by SETTLED (0.00097 ether), not by COST alone.
     ///      The R-1 revert assertions below are UNCHANGED: the
     ///      cancelled-stream revert still carries the actualGasCost
     ///      (COST), and the revert-path ledgers still move by 0.
-    uint256 internal constant RESERVE_COST = 600_000 gwei; // 0.0006 ether
-    uint256 internal constant SETTLED = COST + RESERVE_COST; // 0.00092 ether
+    uint256 internal constant RESERVE_COST = 650_000 gwei; // 0.00065 ether
+    uint256 internal constant SETTLED = COST + RESERVE_COST; // 0.00097 ether
     /// @dev Stream accrual rate used by _makeStream: 0.001 ether/s, so
     ///      100 s of accrual == 0.1 ether, 700 s == 0.7 ether.
     uint256 internal constant RATE = 0.001 ether;

@@ -201,7 +201,7 @@ export class GasBoundExceededError extends GasPassError {
 
 /**
  * The UserOp declares less paymaster gas than the Finding 1 floors
- * (`VALIDATION_GAS_FLOOR` 300k / `POST_OP_GAS_FLOOR` 600k,
+ * (`VALIDATION_GAS_FLOOR` 300k / `POST_OP_GAS_FLOOR` 650k,
  * GasPassPaymaster.sol:439,444): validation could not complete inside
  * the declared limit, so the op is rejected at validation instead of
  * failing at settlement. The `code` distinguishes which floor was
@@ -478,6 +478,20 @@ const ERROR_MAP: Record<string, ErrorFactory> = {
       details: { policyId: a[0] },
       revertName: n,
     }),
+  // Phase 8.5 (8.5-CRIT-2): the policy is ACTIVE in the registry but
+  // not on this paymaster's allowlist (default DENY) — it cannot spend
+  // the shared EntryPoint deposit until the paymaster owner allowlists
+  // it via `setPolicyAllowed`. Same code as PolicyNotActive: the policy
+  // is not sponsorable, whatever the reason.
+  PolicyNotAllowlisted: (a, n) =>
+    new PolicyInactiveError(
+      `Policy ${String(a[0])} is not allowlisted on this paymaster (paymaster policy allowlist, default DENY). The policy may be ACTIVE in the registry, but the paymaster owner has not allowlisted it, so it cannot spend the paymaster's EntryPoint deposit.`,
+      GasPassErrorCode.POLICY_INACTIVE,
+      {
+        details: { policyId: a[0] },
+        revertName: n,
+      },
+    ),
   WrongPaymasterBound: (a, n) =>
     new InvalidPaymasterDataError(
       `Policy ${String(a[0])} is bound to a different paymaster (${String(a[2])}); this paymaster (${String(a[1])}) cannot sponsor it.`,
@@ -554,7 +568,7 @@ const ERROR_MAP: Record<string, ErrorFactory> = {
     ),
   // --- Paymaster: Finding 1 gas floors (validation) ---
   // The UserOp declares less paymaster gas than the measured floors
-  // (VALIDATION_GAS_FLOOR 300k / POST_OP_GAS_FLOOR 600k); rejected at
+  // (VALIDATION_GAS_FLOOR 300k / POST_OP_GAS_FLOOR 650k); rejected at
   // validation so settlement cannot fail silently. Args per
   // GasPassPaymaster.sol:439,444: (uint256 declared, uint256 floor).
   PmVerificationGasTooLow: (a, n) =>
@@ -634,9 +648,14 @@ const ERROR_MAP: Record<string, ErrorFactory> = {
   // (uint256, uint256), InsufficientQuotaForReservation(uint256,
   // uint256), ReservationStreamCancelled(bytes32),
   // ReservationStreamNotConfigured(), ReservationStreamNotFound(bytes32),
-  // ReservationNotConfigured(), CallerNotReserver(address),
-  // CallerNotPaymaster(address). Note: PolicyNotActive is already
-  // mapped above (same name, same shape, in the paymaster too).
+  // ReservationStreamMismatch(bytes32, bytes32),
+  // InsufficientBudgetForReservation(uint256, uint256),
+  // InsufficientDailySpendForReservation(uint256, uint256),
+  // TooManyLiveReservations(bytes32, address, uint256),
+  // ReservationExpiryReadFailed(bytes32), ReservationNotConfigured(),
+  // CallerNotReserver(address), CallerNotPaymaster(address). Note:
+  // PolicyNotActive is already mapped above (same name, same shape, in
+  // the paymaster too).
   ReservationAlreadyExists: (a, n) =>
     new ReservationAlreadyExistsError(
       `A reservation already exists for userOpHash ${String(a[0])} — including terminal states (Settled / Released / Failed), which are permanent replay protection. A userOpHash can hold a reservation at most once, ever; use a fresh UserOp (new nonce) for a new reservation.`,
@@ -675,6 +694,34 @@ const ERROR_MAP: Record<string, ErrorFactory> = {
       GasPassErrorCode.RESERVATION_INSUFFICIENT_QUOTA,
       { details: { amount: a[0], available: a[1] }, revertName: n },
     ),
+  // Phase 8.5 (8.5-LOW-5): the reservation named a stream that is not
+  // the paymaster-linked stream for (policyId, user).
+  ReservationStreamMismatch: (a, n) =>
+    new ReservationError(
+      `Reservation names stream ${String(a[0])}, but the paymaster links stream ${String(a[1])} for this (policy, user) — a reservation may only draw on the linked stream (or on no stream when nothing is linked).`,
+      GasPassErrorCode.RESERVATION_ERROR,
+      { details: { streamId: a[0], linkedStreamId: a[1] }, revertName: n },
+    ),
+  // Phase 8.5 (8.5-LOW-6): reserve-time budget / daily mirrors of the
+  // paymaster's checks 8–9.
+  InsufficientBudgetForReservation: (a, n) =>
+    new SponsorBudgetExhaustedError(
+      `Reservation amount ${fmtWei(a[0])} exceeds the free sponsor budget ${fmtWei(a[1])} (remaining budget minus reservations already committed across all users of the policy) — the reservation could never validate.`,
+      { details: { amount: a[0], freeBudget: a[1] }, revertName: n },
+    ),
+  InsufficientDailySpendForReservation: (a, n) =>
+    new QuotaExceededError(
+      `Reservation amount ${fmtWei(a[0])} exceeds the free daily spend ${fmtWei(a[1])} (remaining daily spend minus this user's already-committed reservations) — the reservation could never validate.`,
+      GasPassErrorCode.DAILY_SPEND_EXCEEDED,
+      { details: { amount: a[0], freeDailySpend: a[1] }, revertName: n },
+    ),
+  // Phase 8.5 (8.5-LOW-4): the per-(policy, user) live-reservation cap.
+  TooManyLiveReservations: (a, n) =>
+    new ReservationError(
+      `Policy ${String(a[0])} already has ${String(a[2])} live reservations for user ${String(a[1])} (the per-user cap) — release some (releaseAll frees them in one transaction) or wait for expiry before reserving again.`,
+      GasPassErrorCode.RESERVATION_ERROR,
+      { details: { policyId: a[0], user: a[1], limit: a[2] }, revertName: n },
+    ),
   ReservationStreamCancelled: (a, n) =>
     new ReservationError(
       `Stream ${String(a[0])} is cancelled — a reservation can never be created or settled against a cancelled stream (R-1).`,
@@ -709,6 +756,16 @@ const ERROR_MAP: Record<string, ErrorFactory> = {
       `Policy ${String(a[0])} requires a mandatory pre-reservation, but no valid reservation exists for UserOp ${String(a[1])} (missing, wrong policy/user, terminal status, expired, or committed for less than the worst-case cost).`,
       { details: { policyId: a[0], userOpHash: a[1] }, revertName: n },
     ),
+  // Phase 8.5 (8.5-LOW-7): the reservation layer is wired but its
+  // `reservationExpiry` read failed or is not implemented — the
+  // F-EPOCH-1 validUntil clamp depends on it, so a mandatory
+  // policy's op fails closed instead of being admitted unclamped.
+  ReservationExpiryReadFailed: (a, n) =>
+    new ReservationError(
+      `The reservation layer could not be read for UserOp ${String(a[0])} (reservationExpiry failed or is not implemented — foreign / pre-fix reservation contract). A mandatory policy's op cannot be admitted without the F-EPOCH-1 expiry clamp.`,
+      GasPassErrorCode.RESERVATION_ERROR,
+      { details: { userOpHash: a[0] }, revertName: n },
+    ),
   CallerNotPaymaster: (a, n) =>
     new ReservationCallerNotAuthorizedError(
       `Caller ${String(a[0])} is not the configured paymaster — only the paymaster may call settle().`,
@@ -716,6 +773,19 @@ const ERROR_MAP: Record<string, ErrorFactory> = {
     ),
   ZeroAddress: (_a, n) =>
     new ValidationError('A zero address was supplied where a real address is required.', { details: { revertName: n } }),
+  // Phase 8.5 (8.5-MED-1): ERC-7562 safe-mode stake minimums.
+  // (ConfigurationError takes no revertName option — the decoded
+  // args are in details.)
+  StakeBelowMinimum: (a, n) =>
+    new ConfigurationError(
+      `Stake ${fmtWei(a[0])} is below the paymaster's safe-mode minimum stake ${fmtWei(a[1])} — a paymaster that reads non-associated storage must be staked (see the deployment runbook for the recommended >= 1 PHRS stake).`,
+      { details: { staked: a[0], minimum: a[1], revertName: n } },
+    ),
+  UnstakeDelayBelowMinimum: (a, n) =>
+    new ConfigurationError(
+      `Unstake delay ${String(a[0])} s is below the paymaster's safe-mode minimum ${String(a[1])} s (the runbook recommends >= 24 h).`,
+      { details: { delaySec: a[0], minimum: a[1], revertName: n } },
+    ),
   // --- Paymaster: misc ---
   DirectSponsorshipNotSupported: (_a, n) =>
     new InvalidPaymasterDataError('Direct (non-ERC-4337) sponsorship is not supported; submit a UserOp through a bundler.', {

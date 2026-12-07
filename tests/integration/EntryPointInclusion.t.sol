@@ -159,6 +159,9 @@ contract EntryPointInclusionTest is Test {
         policyId = registry.createPolicy(p);
         registry.authorizeUser(policyId, who, 0);
         registry.activatePolicy(policyId);
+        // Phase 8.5 (8.5-CRIT-2): deployment flow — the paymaster
+        // owner allowlists the policy (default DENY otherwise).
+        paymaster.setPolicyAllowed(policyId, true);
     }
 
     function _createActivePolicyFrom(SponsorshipPolicy memory p, address who)
@@ -168,6 +171,14 @@ contract EntryPointInclusionTest is Test {
         policyId = registry.createPolicy(p);
         registry.authorizeUser(policyId, who, 0);
         registry.activatePolicy(policyId);
+        // Phase 8.5 (8.5-CRIT-2): deployment flow — allowlist (see above).
+        // Guarded: a policy bound to ANOTHER paymaster must not be
+        // allowlisted here (`setPolicyAllowed` reverts
+        // `WrongPaymasterBound` for it) — leave it unallowlisted
+        // instead of reverting the helper.
+        if (p.paymaster == address(paymaster)) {
+            paymaster.setPolicyAllowed(policyId, true);
+        }
     }
 
     function _buildOp(address sender, bytes32 policyId, uint48 validUntil)
@@ -181,7 +192,7 @@ contract EntryPointInclusionTest is Test {
         bytes memory pmData = abi.encodePacked(
             address(paymaster),
             uint128(300_000),
-            uint128(600_000),
+            uint128(650_000),
             abi.encode(policyId, validUntil)
         );
         op = PackedUserOperation({
@@ -304,7 +315,7 @@ contract EntryPointInclusionTest is Test {
     // as events, not as a `handleOps` revert — unlike AA32, which
     // reverts `handleOps` itself).
 
-    uint256 internal constant T4_WORST = 1_120_000 gwei; // default op worst-case
+    uint256 internal constant T4_WORST = 1_170_000 gwei; // default op worst-case
     uint256 internal constant T4_COST = 0.00032 ether;
 
     /// @notice Run the EntryPoint's inclusion-time validation for `op`
@@ -475,24 +486,30 @@ contract EntryPointInclusionTest is Test {
 
     /// @notice T4-ext (6) — stream CANCELLED between simulation and
     ///         inclusion, where the stream quota is LOAD-BEARING: the
-    ///         base DAILY spend limit (0.0005 ether) is below the op's
-    ///         worst-case cost, so validation passes only because the
-    ///         stream accrued 0.1 ether. After cancellation the
-    ///         inclusion-time re-validation sees 0 stream quota and
-    ///         rejects (InsufficientDailySpend) — the op is not
-    ///         executed and the stream is never debited.
-    /// @dev The load-bearing axis is the DAILY limit, not the
-    ///      per-user cap, by deliberate choice: it isolates the
-    ///      paymaster's own stream-cancellation behaviour (the daily
-    ///      axis has no defender re-check). The per-user-cap axis
-    ///      works too since the Phase 8.4 follow-up fix for F-8.4-1
-    ///      (the defender's `checkQuota` now counts checkpointed
-    ///      stream quota) — see
-    ///      `Phase84FollowUpFixes.t.sol::test_f841_streamBackedOpValidatesWhenBaseExhausted`.
+    ///         base per-user cap (T4_WORST) is fully spent, so
+    ///         validation passes only because the stream accrued 0.1
+    ///         ether. After cancellation the inclusion-time
+    ///         re-validation sees 0 stream quota and rejects
+    ///         (InsufficientQuota) — the op is not executed and the
+    ///         stream is never debited.
+    /// @dev Phase 8.5 (8.5-LOW-10) moved the load-bearing axis from
+    ///      the DAILY limit to the per-user cap: the daily ledger now
+    ///      bounds TOTAL spend (base + stream), so stream accrual no
+    ///      longer extends daily admission — a daily limit below the
+    ///      worst-case cost refuses the op at SIMULATION time too, and
+    ///      cancellation cannot flip the daily check. The per-user-cap
+    ///      axis carries the same fail-closed property (the defender's
+    ///      `checkQuota` counts checkpointed stream quota since the
+    ///      Phase 8.4 follow-up fix for F-8.4-1 — see
+    ///      `Phase84FollowUpFixes.t.sol::test_f841_streamBackedOpValidatesWhenBaseExhausted`).
     function test_t4ext_streamCancelledBetweenSimulationAndInclusion() public {
         SponsorshipPolicy memory p = _defaultPolicy();
-        p.dailySpendLimit = 0.0005 ether;
+        p.perUserCap = T4_WORST; // base covers exactly one op
+        p.dailySpendLimit = 0; // unlimited: the daily axis must not bind
         bytes32 id = _createActivePolicyFrom(p, address(account));
+        // Base quota fully spent before simulation.
+        vm.prank(address(paymaster));
+        registry.recordSpend(id, address(account), T4_WORST);
         bytes32 streamId = stream.createStream(
             id, address(account), 0.001 ether, 10 ether, block.timestamp, block.timestamp + 1 days
         );
@@ -507,7 +524,7 @@ contract EntryPointInclusionTest is Test {
             op,
             id,
             abi.encodeWithSelector(
-                GasPassPaymaster.InsufficientDailySpend.selector, T4_WORST, 0.0005 ether
+                GasPassPaymaster.InsufficientQuota.selector, T4_WORST, 0
             )
         );
         assertEq(stream.accruedQuota(streamId), 0, "cancelled stream accrues nothing");
@@ -686,5 +703,170 @@ contract EntryPointInclusionTest is Test {
             abi.encodeWithSelector(GasPassPaymaster.ReservationRequired.selector, id, hash)
         );
         assertEq(res.reservedFor(id, address(account)), 0, "released amount freed");
+    }
+
+    // ================= T4-ext (8) — 8.5-CRIT-1: validUntil = 0 =================
+    // A `validUntil` of 0 defeats EVERY expiry clamp in
+    // `_packValidationData`: the clamps only move `validUntil`
+    // downward, so `expiry < 0` is never true and the EntryPoint
+    // treats 0 as "no expiry". The fix (Phase 8.5.1) rejects a zero
+    // anchor in `_parseUserOp` on the 116-byte path with
+    // `InvalidPaymasterData`, before any check runs — so the
+    // EntryPoint reports the op as `FailedOpWithRevert(0, "AA33
+    // reverted", InvalidPaymasterData())` and nothing executes.
+    // Each test below drives a zero-anchor op through the REAL
+    // `handleOps` against one expired expiry source (policy / auth /
+    // token / stream end / reservation), plus a no-expiry control
+    // proving the rejection is unconditional, plus a legacy-path
+    // control proving the 84-byte format is unaffected. Fail-on-old-
+    // code: with the fix stashed, every zero-anchor op below
+    // EXECUTES (the bypass), so all six rejection tests fail.
+    // The fix deliberately does NOT treat 0 as `now + window` —
+    // that would reintroduce TIMESTAMP on the new path.
+
+    /// @notice CRIT-1 — policy expiry clamp: the policy expired at
+    ///         now+100, the op carries validUntil = 0. Rejected AA33
+    ///         (InvalidPaymasterData), nothing executes, sponsor not
+    ///         charged. Without the fix the op executes (validation
+    ///         returns validationData 0 — "no expiry").
+    function test_crit1_validUntilZero_policyExpiry_rejectedAA33() public {
+        SponsorshipPolicy memory p = _defaultPolicy();
+        p.expiry = block.timestamp + 100;
+        bytes32 id = _createActivePolicyFrom(p, address(account));
+        PackedUserOperation memory op = _buildOp(address(account), id, 0);
+        vm.warp(block.timestamp + 1000);
+        _handleOpsExpectRejection(
+            op, id, abi.encodeWithSelector(GasPassPaymaster.InvalidPaymasterData.selector)
+        );
+    }
+
+    /// @notice CRIT-1 — authorization expiry clamp: the authorization
+    ///         expired at now+50, the op carries validUntil = 0.
+    function test_crit1_validUntilZero_authExpiry_rejectedAA33() public {
+        bytes32 id = _createActivePolicy(address(account));
+        registry.authorizeUser(id, address(account), block.timestamp + 50);
+        PackedUserOperation memory op = _buildOp(address(account), id, 0);
+        vm.warp(block.timestamp + 1000);
+        _handleOpsExpectRejection(
+            op, id, abi.encodeWithSelector(GasPassPaymaster.InvalidPaymasterData.selector)
+        );
+    }
+
+    /// @notice CRIT-1 — entitlement-token expiry clamp: the token
+    ///         expired at now+100, the account still holds it, the op
+    ///         carries validUntil = 0.
+    function test_crit1_validUntilZero_tokenExpiry_rejectedAA33() public {
+        SponsorshipPolicy memory p = _defaultPolicy();
+        p.entitlementTokenId = 1;
+        bytes32 id = _createActivePolicyFrom(p, address(account));
+        nft.setTokenExpiry(1, block.timestamp + 100);
+        nft.mintEntitlement(address(account), 1, 1);
+        PackedUserOperation memory op = _buildOp(address(account), id, 0);
+        vm.warp(block.timestamp + 1000);
+        _handleOpsExpectRejection(
+            op, id, abi.encodeWithSelector(GasPassPaymaster.InvalidPaymasterData.selector)
+        );
+    }
+
+    /// @notice CRIT-1 — stream-end clamp: the linked stream ended at
+    ///         now+100 (accrued 0.1 ether before then), the op carries
+    ///         validUntil = 0.
+    function test_crit1_validUntilZero_streamEnd_rejectedAA33() public {
+        bytes32 id = _createActivePolicy(address(account));
+        bytes32 streamId = stream.createStream(
+            id, address(account), 0.001 ether, 10 ether, block.timestamp, block.timestamp + 100
+        );
+        paymaster.setStream(id, address(account), streamId);
+        stream.setSpender(address(paymaster), true);
+        PackedUserOperation memory op = _buildOp(address(account), id, 0);
+        vm.warp(block.timestamp + 1000);
+        _handleOpsExpectRejection(
+            op, id, abi.encodeWithSelector(GasPassPaymaster.InvalidPaymasterData.selector)
+        );
+    }
+
+    /// @notice CRIT-1 — reservation-expiry clamp (mandatory policy):
+    ///         the reservation expired at now+600 with a STALE stored
+    ///         hour epoch (no rolloverHour — the F-EPOCH-1 residue),
+    ///         the op carries validUntil = 0. The stale-epoch view
+    ///         still reads the reservation valid, so without the fix
+    ///         this op executes; with it, AA33 InvalidPaymasterData.
+    function test_crit1_validUntilZero_reservationExpiry_rejectedAA33() public {
+        SponsorshipReservation res = _deployReservation();
+        SponsorshipPolicy memory p = _defaultPolicy();
+        p.requiresReservation = true;
+        bytes32 id = _createActivePolicyFrom(p, address(account));
+        PackedUserOperation memory op = _buildOp(address(account), id, 0);
+        bytes32 hash = _userOpHash(op);
+        res.reserve(hash, id, address(account), T4_WORST, bytes32(0), block.timestamp + 600);
+        vm.warp(block.timestamp + 601);
+        assertTrue(
+            res.hasValidReservation(id, address(account), hash, T4_WORST),
+            "stale epoch: view still reads true (documented R6 residue)"
+        );
+        _handleOpsExpectRejection(
+            op, id, abi.encodeWithSelector(GasPassPaymaster.InvalidPaymasterData.selector)
+        );
+        assertEq(
+            uint256(res.getReservation(hash).status),
+            uint256(SponsorshipReservation.ReservationStatus.Pending),
+            "expired reservation stays Pending until swept"
+        );
+    }
+
+    /// @notice CRIT-1 — control: NO expiry is set anywhere (live
+    ///         policy, live authorization, no token/stream/
+    ///         reservation), yet a validUntil = 0 op is still
+    ///         rejected. The zero-anchor rejection is unconditional,
+    ///         not conditional on an expiry existing to clamp to.
+    function test_crit1_validUntilZero_noExpiry_rejectedAA33() public {
+        bytes32 id = _createActivePolicy(address(account));
+        PackedUserOperation memory op = _buildOp(address(account), id, 0);
+        _handleOpsExpectRejection(
+            op, id, abi.encodeWithSelector(GasPassPaymaster.InvalidPaymasterData.selector)
+        );
+    }
+
+    /// @notice CRIT-1 — legacy-path control: the 84-byte format
+    ///         carries NO caller anchor (`callerValidUntil` is 0 by
+    ///         construction and unused — the anchor is
+    ///         `block.timestamp + validityWindow`), so the zero-anchor
+    ///         rejection must NOT touch it. A legacy op still executes
+    ///         through the real EntryPoint while
+    ///         `legacyPaymasterDataAllowed` is true.
+    function test_crit1_legacyPath_unaffected_executes() public {
+        bytes32 id = _createActivePolicy(address(account));
+        _handleOps(_buildOpLegacy(address(account), id));
+        assertEq(target.value(), 1, "legacy op executes");
+        assertGt(registry.getUserSpent(id, address(account)), 0, "spend recorded");
+    }
+
+    /// @notice LEGACY 84-byte paymasterAndData: `abi.encode(policyId)`
+    ///         only (Phase 8.3, R1 migration format). Accepted only
+    ///         while `legacyPaymasterDataAllowed` is true; anchors
+    ///         `validUntil` at `block.timestamp + validityWindow`
+    ///         inside the paymaster (TIMESTAMP path).
+    function _buildOpLegacy(address sender, bytes32 policyId)
+        internal
+        view
+        returns (PackedUserOperation memory op)
+    {
+        bytes memory inner = abi.encodeWithSelector(MockTarget.foo.selector);
+        bytes memory callData =
+            abi.encodeWithSelector(bytes4(0xb61d27f6), address(target), uint256(0), inner);
+        bytes memory pmData = abi.encodePacked(
+            address(paymaster), uint128(300_000), uint128(650_000), policyId
+        );
+        op = PackedUserOperation({
+            sender: sender,
+            nonce: 0,
+            initCode: "",
+            callData: callData,
+            accountGasLimits: bytes32((uint256(100_000) << 128) | 100_000),
+            preVerificationGas: 20_000,
+            gasFees: bytes32((uint256(1 gwei) << 128) | 1 gwei),
+            paymasterAndData: pmData,
+            signature: ""
+        });
     }
 }

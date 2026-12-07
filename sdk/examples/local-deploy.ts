@@ -49,6 +49,7 @@ import {
 } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { gasPassRegistryAbi } from '../src/abis.generated.js';
+import { gasPassPaymasterAbi } from '../src/inspection-abis.generated.js';
 
 /** Local anvil chain (default `anvil` settings). */
 export const LOCAL_CHAIN_ID = 31337;
@@ -429,6 +430,23 @@ export async function deployLocalSystem(rpcUrl: string = LOCAL_RPC_URL): Promise
   });
   await publicClient.waitForTransactionReceipt({ hash: activateHash });
 
+  // 8. Allowlist the policy on the paymaster (Phase 8.5, 8.5-CRIT-2:
+  // the paymaster's policy allowlist defaults to DENY — a policy
+  // spends the shared EntryPoint deposit ONLY while explicitly
+  // allowlisted by the paymaster owner, even when ACTIVE in the
+  // registry. Without this call every sponsored UserOp reverts
+  // PolicyNotAllowlisted at validation. The deployer is the
+  // paymaster owner here.)
+  const allowlistHash = await deployerClient.writeContract({
+    address: paymasterAddress,
+    abi: gasPassPaymasterAbi,
+    functionName: 'setPolicyAllowed',
+    args: [policyId, true],
+    account: deployerAccount,
+    chain: localChain,
+  });
+  await publicClient.waitForTransactionReceipt({ hash: allowlistHash });
+
   return {
     rpcUrl,
     chainId: LOCAL_CHAIN_ID,
@@ -455,7 +473,7 @@ export async function deployLocalSystem(rpcUrl: string = LOCAL_RPC_URL): Promise
       preVerificationGas: 100_000n,
     },
     paymasterVerificationGasLimit: 300_000n,
-    paymasterPostOpGasLimit: 600_000n,
+    paymasterPostOpGasLimit: 650_000n,
   };
 }
 

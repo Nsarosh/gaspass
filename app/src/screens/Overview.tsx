@@ -107,14 +107,14 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
           <Card hero>
             <div className="grid cols-2" style={{ alignItems: 'center' }}>
               <div>
-                <div className="stat-label">Available budget</div>
+                <div className="stat-label">Available to queried user</div>
                 <div className="stat-value hero num">
                   {budget.data.unlimited ? 'Unlimited' : formatWei(budget.data.available)}
                 </div>
                 <div className="stat-sub">
                   {budget.data.unlimited
                     ? 'This policy sets no global budget cap (sponsorBudget = 0).'
-                    : `of ${formatWei(budget.data.total)} total · ${formatWei(budget.data.spent)} spent · ${formatWei(budget.data.reservedForQueriedUser)} reserved for the queried user (available = total − spent − reserved)`}
+                    : `of ${formatWei(budget.data.total)} total · ${formatWei(budget.data.spent)} spent · ${formatWei(budget.data.reservedForQueriedUser)} reserved for the queried user (available = total − spent − reserved for the queried user; other users' reservations are NOT subtracted, so this is per-user availability, not the policy-wide free budget)`}
                 </div>
                 {utilizationPct !== null ? (
                   <div style={{ marginTop: 14 }}>

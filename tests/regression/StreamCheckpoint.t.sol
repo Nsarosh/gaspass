@@ -24,15 +24,15 @@ import {PackedUserOperation, PostOpMode} from "../../contracts/IEntryPointV07.so
 ///         `accruedQuota`) and PASSES on the checkpointed code where
 ///         applicable — the fail-on-old-code direction is asserted in
 ///         the test comments. Constants: the default harness UserOp has
-///         worst-case cost WORST = 1,120,000 gas * 1 gwei = 0.00112 ether;
-///         a postOp with actualGasCost 0.00022 ether settles 0.00082 ether
-///         (0.00022 actual + 0.0006 postOp gas reserve).
+///         worst-case cost WORST = 1,170,000 gas * 1 gwei = 0.00117 ether;
+///         a postOp with actualGasCost 0.00022 ether settles 0.00087 ether
+///         (0.00022 actual + 0.00065 postOp gas reserve).
 /// @dev No test here weakens an existing assertion. Existing suites that
 ///      asserted live accrual were updated separately to checkpoint first
 ///      (same property, new mechanism) — see PHASE_8_4_IMPLEMENTATION_REPORT.md.
 contract StreamCheckpointTest is GasPassHarness {
-    uint256 internal constant WORST = 0.00112 ether;
-    uint256 internal constant SETTLED_PER_OP = 0.00082 ether; // 0.00022 actual + 0.0006 reserve
+    uint256 internal constant WORST = 0.00117 ether;
+    uint256 internal constant SETTLED_PER_OP = 0.00087 ether; // 0.00022 actual + 0.00065 reserve
     uint256 internal constant ACTUAL_GAS_COST = 0.00022 ether;
 
     function setUp() public {
@@ -128,10 +128,20 @@ contract StreamCheckpointTest is GasPassHarness {
     ///         exactly one op; the stream has 0.001 ether of LIVE accrual
     ///         but no checkpoint, so the second op is refused even though
     ///         live accrual would admit it. After a checkpoint lands, the
-    ///         same op validates. Also pins the under-admission bound:
-    ///         live - checkpointed == rate x (now - checkpointAt).
-    ///         Fails on old code (the second op would validate without
-    ///         any checkpoint).
+    ///         same op is STILL refused: Phase 8.5 (8.5-LOW-10) moved
+    ///         stream spend INSIDE the daily ledger, so the daily limit
+    ///         bounds TOTAL spend (base + stream) and checkpointed
+    ///         stream quota no longer extends it — the pre-8.5
+    ///         expectation (checkpoint admits op 2) was the daily-limit
+    ///         bypass LOW-10 closes. The checkpoint-admits behaviour
+    ///         survives on the QUOTA axis instead (see the F-8.4-1
+    ///         tests). After a day rollover the daily ledger has room
+    ///         again: op 2 validates, settles from the stream, and the
+    ///         stream portion is recorded in the new day's daily
+    ///         ledger (LOW-10 settlement accounting). Also pins the
+    ///         under-admission bound: live - checkpointed == rate x
+    ///         (now - checkpointAt). Fails on old code (the second op
+    ///         would validate without any checkpoint).
     /// @dev The DAILY limit (not the per-user cap) is the binding
     ///      constraint here on purpose: it isolates the paymaster's own
     ///      daily-spend accounting. The per-user-cap axis is covered by
@@ -142,8 +152,9 @@ contract StreamCheckpointTest is GasPassHarness {
     ///      counts checkpointed stream quota (see
     ///      `SelfDefendingController.t.sol::test_checkQuota_countsStreamAccruedQuota`
     ///      and `Phase84FollowUpFixes.t.sol::test_f841_streamBackedOpValidatesWhenBaseExhausted`).
-    ///      The daily path exercises the same combined base+stream accounting. See the implementation
-    ///      report (open note N-1).
+    ///      The daily path now exercises the daily ledger bounding
+    ///      total spend (8.5-LOW-10), not combined base+stream
+    ///      admission. See the implementation report (open note N-1).
     function test_checkpoint_staleUnderAdmitsThenCheckpointAdmits() public {
         SponsorshipPolicy memory p = defaultPolicy();
         p.dailySpendLimit = WORST; // base daily covers exactly one op
@@ -151,18 +162,18 @@ contract StreamCheckpointTest is GasPassHarness {
 
         uint256 rate = 0.00001 ether; // per second
         bytes32 streamId =
-            stream.createStream(id, user, rate, 10 ether, block.timestamp - 100, block.timestamp + 1 days);
+            stream.createStream(id, user, rate, 10 ether, block.timestamp - 100, block.timestamp + 30 days);
         paymaster.setStream(id, user, streamId);
         // Live accrual is 0.001 ether, but nothing is checkpointed.
         assertEq(stream.accruedQuota(streamId), 0, "stale: 0");
-        assertEq(_expectedLive(rate, 10 ether, block.timestamp - 100, block.timestamp + 1 days), 0.001 ether);
+        assertEq(_expectedLive(rate, 10 ether, block.timestamp - 100, block.timestamp + 30 days), 0.001 ether);
 
         // Op 1 settles against the base ledger (stream contributes 0).
         sponsoredUserOp(user, id, 0, ACTUAL_GAS_COST);
         assertEq(stream.getStream(streamId).spent, 0, "stream untouched by op 1");
         assertEq(registry.getUserSpent(id, user), SETTLED_PER_OP, "base spent by op 1");
 
-        // Op 2: base daily remaining is WORST - 0.00082 = 0.0003 < WORST,
+        // Op 2: base daily remaining is WORST - 0.00087 = 0.0003 < WORST,
         // and the checkpoint is still 0 — refused despite 0.001 live.
         vm.expectRevert(
             abi.encodeWithSelector(
@@ -173,15 +184,36 @@ contract StreamCheckpointTest is GasPassHarness {
 
         // The under-admission gap is exactly rate x (now - checkpointAt):
         // checkpointAt is 0 (never checkpointed), live is 0.001 ether.
-        assertEq(_expectedLive(rate, 10 ether, block.timestamp - 100, block.timestamp + 1 days), 0.001 ether);
+        assertEq(_expectedLive(rate, 10 ether, block.timestamp - 100, block.timestamp + 30 days), 0.001 ether);
 
-        // One checkpoint closes the gap to 0 and the op validates.
+        // One checkpoint closes the gap to 0 — but op 2 is STILL
+        // refused: the daily ledger (0.0003 remaining) bounds TOTAL
+        // spend, and checkpointed stream quota does not extend it
+        // (8.5-LOW-10). Pre-8.5 this op validated here, letting
+        // stream spend bypass the daily limit.
         stream.checkpointStream(streamId);
         assertEq(stream.accruedQuota(streamId), 0.001 ether, "checkpointed");
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                GasPassPaymaster.InsufficientDailySpend.selector, WORST, 0.0003 ether
+            )
+        );
+        validateAsEntryPoint(buildUserOp(user, id), 0);
+
+        // A day rollover restores the daily ledger; op 2 now validates
+        // and settles from the stream, and the stream portion lands in
+        // the new day's daily ledger (LOW-10 settlement accounting).
+        vm.warp(block.timestamp + 1 days);
+        registry.rollover();
         (bytes memory ctx,) = validateAsEntryPointWithHash(buildUserOp(user, id), 0, keccak256("cp-op2"));
         postOpAsEntryPoint(PostOpMode.opSucceeded, ctx, ACTUAL_GAS_COST);
         assertEq(stream.getStream(streamId).spent, SETTLED_PER_OP, "op 2 settled from stream");
         assertEq(registry.getUserSpent(id, user), SETTLED_PER_OP, "base unchanged by op 2");
+        assertEq(
+            registry.getRemainingDailySpend(id, user),
+            WORST - SETTLED_PER_OP,
+            "stream portion recorded in daily ledger"
+        );
     }
 
     /// @notice T1-extension: with a stream linked AND checkpointed,
@@ -464,7 +496,7 @@ contract StreamCheckpointTest is GasPassHarness {
         paymaster.setStream(id, user, streamId);
         stream.checkpointStream(streamId); // 0.001 ether
 
-        sponsoredUserOp(user, id, 0, ACTUAL_GAS_COST); // op 1: stream 0.00082
+        sponsoredUserOp(user, id, 0, ACTUAL_GAS_COST); // op 1: stream 0.00087
         assertEq(stream.getStream(streamId).spent, SETTLED_PER_OP, "op 1 from stream");
         assertEq(registry.getUserSpent(id, user), 0, "op 1: base untouched");
 
@@ -473,7 +505,7 @@ contract StreamCheckpointTest is GasPassHarness {
         assertEq(stream.getStream(streamId).spent, 0.001 ether, "op 2: stream capped at checkpoint");
         assertEq(
             registry.getUserSpent(id, user),
-            SETTLED_PER_OP - 0.00018 ether,
+            SETTLED_PER_OP - 0.00013 ether,
             "op 2: base absorbs the rest"
         );
 

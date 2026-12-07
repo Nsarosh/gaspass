@@ -33,7 +33,7 @@ contract ReservationGriefingTest is GasPassHarness {
     bytes32 internal constant HASH_B = keccak256("grief-b");
     bytes32 internal constant HASH_C = keccak256("grief-c");
 
-    uint256 internal constant WORST = 1_120_000 gwei; // default op worst-case: 1,120,000 gas * 1 gwei
+    uint256 internal constant WORST = 1_170_000 gwei; // default op worst-case: 1,170,000 gas * 1 gwei
     uint256 internal constant COST = 0.00032 ether;
 
     function setUp() public {

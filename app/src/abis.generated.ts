@@ -917,6 +917,29 @@ export const gasPassRegistryAbi = [
   },
   {
     "type": "function",
+    "name": "recordStreamDailySpend",
+    "inputs": [
+      {
+        "name": "policyId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "user",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "amount",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
     "name": "renounceRole",
     "inputs": [
       {
@@ -1415,6 +1438,31 @@ export const gasPassRegistryAbi = [
   },
   {
     "type": "event",
+    "name": "StreamDailySpendRecorded",
+    "inputs": [
+      {
+        "name": "policyId",
+        "type": "bytes32",
+        "indexed": true,
+        "internalType": "bytes32"
+      },
+      {
+        "name": "user",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "amount",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
     "name": "UserAuthorized",
     "inputs": [
       {
@@ -1702,6 +1750,32 @@ export const gasPassPaymasterAbi = [
   },
   {
     "type": "function",
+    "name": "MIN_STAKE_WEI",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "MIN_UNSTAKE_DELAY_SEC",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint32",
+        "internalType": "uint32"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "POST_OP_GAS_FLOOR",
     "inputs": [],
     "outputs": [
@@ -1745,6 +1819,25 @@ export const gasPassPaymasterAbi = [
     ],
     "outputs": [],
     "stateMutability": "payable"
+  },
+  {
+    "type": "function",
+    "name": "allowedPolicies",
+    "inputs": [
+      {
+        "name": "",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "stateMutability": "view"
   },
   {
     "type": "function",
@@ -2094,6 +2187,24 @@ export const gasPassPaymasterAbi = [
     "type": "function",
     "name": "setLegacyPaymasterDataAllowed",
     "inputs": [
+      {
+        "name": "allowed",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "setPolicyAllowed",
+    "inputs": [
+      {
+        "name": "policyId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
       {
         "name": "allowed",
         "type": "bool",
@@ -2613,6 +2724,25 @@ export const gasPassPaymasterAbi = [
   },
   {
     "type": "event",
+    "name": "PolicyAllowlistUpdated",
+    "inputs": [
+      {
+        "name": "policyId",
+        "type": "bytes32",
+        "indexed": true,
+        "internalType": "bytes32"
+      },
+      {
+        "name": "allowed",
+        "type": "bool",
+        "indexed": false,
+        "internalType": "bool"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
     "name": "RegistryUpdated",
     "inputs": [
       {
@@ -2819,6 +2949,37 @@ export const gasPassPaymasterAbi = [
         "type": "address",
         "indexed": true,
         "internalType": "address"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "StreamDailySpendRecordFailed",
+    "inputs": [
+      {
+        "name": "policyId",
+        "type": "bytes32",
+        "indexed": true,
+        "internalType": "bytes32"
+      },
+      {
+        "name": "user",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "amount",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      },
+      {
+        "name": "reason",
+        "type": "bytes",
+        "indexed": false,
+        "internalType": "bytes"
       }
     ],
     "anonymous": false
@@ -3147,6 +3308,17 @@ export const gasPassPaymasterAbi = [
   },
   {
     "type": "error",
+    "name": "PolicyNotAllowlisted",
+    "inputs": [
+      {
+        "name": "policyId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ]
+  },
+  {
+    "type": "error",
     "name": "PreVerificationGasExceeded",
     "inputs": [
       {
@@ -3195,6 +3367,17 @@ export const gasPassPaymasterAbi = [
   },
   {
     "type": "error",
+    "name": "ReservationExpiryReadFailed",
+    "inputs": [
+      {
+        "name": "userOpHash",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ]
+  },
+  {
+    "type": "error",
     "name": "ReservationNotConfigured",
     "inputs": []
   },
@@ -3238,6 +3421,22 @@ export const gasPassPaymasterAbi = [
         "name": "selector",
         "type": "bytes4",
         "internalType": "bytes4"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "StakeBelowMinimum",
+    "inputs": [
+      {
+        "name": "staked",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "minimum",
+        "type": "uint256",
+        "internalType": "uint256"
       }
     ]
   },
@@ -3309,6 +3508,22 @@ export const gasPassPaymasterAbi = [
     "type": "error",
     "name": "UnknownExecutionShape",
     "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "UnstakeDelayBelowMinimum",
+    "inputs": [
+      {
+        "name": "delaySec",
+        "type": "uint32",
+        "internalType": "uint32"
+      },
+      {
+        "name": "minimum",
+        "type": "uint32",
+        "internalType": "uint32"
+      }
+    ]
   },
   {
     "type": "error",
@@ -7487,6 +7702,19 @@ export const sponsorshipReservationAbi = [
   },
   {
     "type": "function",
+    "name": "MAX_LIVE_RESERVATIONS_PER_USER",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "MAX_RESERVATION_TTL",
     "inputs": [],
     "outputs": [
@@ -7655,6 +7883,30 @@ export const sponsorshipReservationAbi = [
   },
   {
     "type": "function",
+    "name": "liveReservationCount",
+    "inputs": [
+      {
+        "name": "policyId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "user",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "count",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "markFailed",
     "inputs": [
       {
@@ -7751,6 +8003,19 @@ export const sponsorshipReservationAbi = [
   },
   {
     "type": "function",
+    "name": "releaseAll",
+    "inputs": [
+      {
+        "name": "userOpHashes",
+        "type": "bytes32[]",
+        "internalType": "bytes32[]"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
     "name": "releaseExpired",
     "inputs": [
       {
@@ -7825,6 +8090,25 @@ export const sponsorshipReservationAbi = [
     ],
     "outputs": [],
     "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "reservedByPolicy",
+    "inputs": [
+      {
+        "name": "policyId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "reserved",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
   },
   {
     "type": "function",
@@ -8268,6 +8552,38 @@ export const sponsorshipReservationAbi = [
   },
   {
     "type": "error",
+    "name": "InsufficientBudgetForReservation",
+    "inputs": [
+      {
+        "name": "amount",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "freeBudget",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "InsufficientDailySpendForReservation",
+    "inputs": [
+      {
+        "name": "amount",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "freeDailySpend",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
     "name": "InsufficientQuotaForReservation",
     "inputs": [
       {
@@ -8409,6 +8725,22 @@ export const sponsorshipReservationAbi = [
   },
   {
     "type": "error",
+    "name": "ReservationStreamMismatch",
+    "inputs": [
+      {
+        "name": "streamId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "linkedStreamId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ]
+  },
+  {
+    "type": "error",
     "name": "ReservationStreamNotConfigured",
     "inputs": []
   },
@@ -8420,6 +8752,27 @@ export const sponsorshipReservationAbi = [
         "name": "streamId",
         "type": "bytes32",
         "internalType": "bytes32"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "TooManyLiveReservations",
+    "inputs": [
+      {
+        "name": "policyId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "user",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "limit",
+        "type": "uint256",
+        "internalType": "uint256"
       }
     ]
   },

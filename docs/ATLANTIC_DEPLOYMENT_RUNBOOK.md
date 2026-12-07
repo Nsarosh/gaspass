@@ -211,8 +211,24 @@ What it does:
 2. `paymaster.setReservation(reservation)` when a reservation is
    configured (skipped when already set; unset = reservation layer
    stays disabled by design).
-3. Defender caps, only when `GASPASS_GLOBAL_SPEND_CAP` /
-   `GASPASS_SPEND_RATE_THRESHOLD` are set AND differ (0 = unlimited/off).
+3. Defender backstop — REQUIRED, not optional (Phase 8.5, 8.5-CRIT-2):
+   set ALL THREE env vars before running this step, or the backstop
+   stays disabled and the script warns loudly for each missing one:
+   - `GASPASS_GLOBAL_SPEND_CAP` — set to the funded EntryPoint deposit
+     (Step 3 amount, in wei). The cap is cumulative across ALL policies
+     and reads the registry's authoritative total spend: once cumulative
+     recorded spend reaches the deposit, no further op validates.
+   - `GASPASS_SPEND_RATE_WINDOW` — start: `3600` (seconds). WITHOUT a
+     window, `evaluateAndTrip()` can never fire even with a threshold.
+   - `GASPASS_SPEND_RATE_THRESHOLD` — set to `globalSpendCap / window`
+     (wei/second). The breaker trips when the trailing-window spend rate
+     implies the whole cap would drain within one window.
+   These are env-driven, not constructor defaults, because they must
+   derive from this deployment's own funding (which the contracts cannot
+   know). Re-tune after load-test data; until then these starting values
+   are the backstop, not a performance claim. The monitor MUST call
+   `defender.evaluateAndTrip()` on its cadence — the trip is
+   permissionless, but nothing calls it automatically.
 4. Defender `GUARDIAN_ROLE` grant, only when `GASPASS_DEFENDER_GUARDIAN`
    is set (deliberate; the role is NOT granted at deployment by design).
 5. Optional initial policy (`GASPASS_CREATE_POLICY=1`): creates a
@@ -225,6 +241,18 @@ What it does:
    **Record the printed policyId in the deployment record.**
    Targets are added later with `registry.updatePolicy` as a deliberate
    step — never by editing the record.
+   Phase 8.5 (8.5-CRIT-2): policy creation is ADMIN-ONLY — the
+   operator runs this script as the admin, so creation here is
+   unaffected, but NO sponsor can self-create a policy. A created
+   policy still sponsors NOTHING until the paymaster owner allowlists
+   it: set `GASPASS_ALLOWLIST_POLICY=1` together with
+   `GASPASS_ACTIVATE_POLICY=1` for a policy that must sponsor
+   immediately (the script calls `paymaster.setPolicyAllowed` and
+   post-checks it); leave it 0 and allowlist later as a deliberate
+   owner step (`cast send <paymaster> "setPolicyAllowed(bytes32,bool)"
+   <policyId> true --account <owner>`). Policies created before the
+   allowlist gate existed are DENIED until explicitly allowlisted —
+   run the allowlist step for every pre-existing policy at upgrade time.
 6. Optional trust rules (`GASPASS_TRUST_POLICY_ID` + `GASPASS_TRUST_*`):
    thresholds default to 0 (disabled), unknown targets fail closed.
    Trust is NOT wired into the paymaster (by design, B12).
@@ -384,6 +412,116 @@ git-ignored — they hold simulated addresses, never commit them.)
 4. **Record the admin/owner/guardian set** in the deployment record's
    notes and in the repo's ops notes.
 
+## 8. Phase 8.5 hardening (stake floors, legacy-flag flip, SPOF pinning, settlement reconciliation)
+
+Added by the Phase 8.5 remediation fix pass (Sergeant 3). All of
+this is deployment-time procedure, not code — except where noted.
+
+### 8.1 Stake floors (8.5-MED-1)
+
+`addStake` enforces on-chain floors: `MIN_STAKE_WEI = 0.1 ether`
+(0.1 PHRS) and `MIN_UNSTAKE_DELAY_SEC = 3600` (1 h) — below either,
+the call reverts (`StakeBelowMinimum` /
+`UnstakeDelayBelowMinimum`). The on-chain floor blocks only the
+degenerate zero-stake case; the RECOMMENDED deployment values are
+stronger — **stake ≥ 1 PHRS, unstake delay ≥ 24 h (86,400 s)** — set
+them via `FundPaymaster` (`GASPASS_STAKE_AMOUNT_WEI` in wei,
+`GASPASS_UNSTAKE_DELAY_SEC` in seconds; a stake without a delay, or
+a delay without a stake, reverts script-side). Before the first
+UserOp, verify on-chain:
+
+```sh
+cast call <paymaster> "getDepositInfo()" --rpc-url "$PHAROS_RPC_URL"
+# stake >= 1 PHRS and unstakeDelaySec >= 86400
+```
+
+The floor is necessary, NOT sufficient, for ERC-7562 safe-mode
+compliance: the live T13 tracer verdict is still blocked (needs a
+Debug-API endpoint + a testnet wallet + PHRS) and is still required
+before claiming safe-mode compliance.
+
+### 8.2 Legacy-flag flip plan (8.5-MED-1, 8.5-LOW-11)
+
+The paymaster accepts legacy 84-byte `paymasterAndData` while
+`legacyPaymasterDataAllowed` is true (deployed default). After the
+SDK 116-byte migration is confirmed — no 84-byte ops in the
+monitoring window — the owner flips it off in a DEDICATED
+transaction (never bundled with other config changes, so a failure
+is unambiguous):
+
+```sh
+cast send <paymaster> "setLegacyPaymasterDataAllowed(bool)" false \
+  --private-key "$ADMIN_KEY" --rpc-url "$PHAROS_RPC_URL"
+cast call <paymaster> "legacyPaymasterDataAllowed()" --rpc-url "$PHAROS_RPC_URL"
+# must print false; a legacy 84-byte op must now revert InvalidPaymasterData
+```
+
+The flip closes LOW-11 (legacy context fallback) and the legacy
+TIMESTAMP validation path (the 96-byte context settles against the
+current `streamOf`, the 128-byte fallback substitutes the floor —
+both bounded to pre-upgrade ops inside the ≤15 min validity window,
+and both die with the flip).
+
+### 8.3 Defender / registry SPOF pinning (8.5-MED-2)
+
+Defender reads on the validation path are fail-closed try/catch
+(a reverting defender halts validation; a codeless defender
+address halts it too). The registry is NOT wrapped — a reverting
+registry already fails validation closed — so the registry remains
+a liveness single point of failure by design. Mitigation is
+procedural: record the deployed defender and registry addresses
+**and their codehashes** in the deployment record; `VerifyDeployment`
+already checks `paymaster.registry == record` and
+`paymaster.defender == record` plus the registry/defender
+codehashes — confirm those checks pass after any rotation, and run
+a dry-run validation probe (one sponsored op on testnet, or a
+`cast call` simulation of `validatePaymasterUserOp`) before the
+rotated wiring serves traffic. Never rotate defender and registry
+in the same transaction.
+
+### 8.4 Settlement reconciliation (8.5-LOW-8)
+
+The monitor MUST reconcile the EntryPoint deposit against
+`SpendSettled` + `SpendRecordFailed` +
+`StreamDailySpendRecordFailed` + `PostOpReverted` events. There is
+NO on-chain repair path for an unrecorded base portion:
+re-recording it would double-count tx counts, so the residual is
+accepted and reconciled off-chain. A stream **pause** between
+validation and inclusion is a second trigger for the same
+double-revert unrecorded-spend residual as a cancellation (pause
+is owner-only, not attacker-reachable).
+
+### 8.5 Sponsor allowlist warning (8.5-LOW-9)
+
+The allowlist is CROSS-PRODUCT by design: any allowed selector is
+usable on any allowed target (per-(target, selector) pairs would be
+a breaking policy-struct change). Sponsors must only allowlist a
+selector that is safe on EVERY allowlisted target. In particular,
+never allowlist a target whose ABI includes a selector that is also
+allowlisted for a different, sensitive target.
+
+### 8.6 Entitlement-token checklist (8.5-LOW-12)
+
+`setEntitlementToken` deliberately accepts `address(0)` (the
+fail-closed unwire escape hatch) and any token code — the read path
+fails closed on an unwired or non-contract token. Before wiring a
+token, verify it is the deployed GasPassNFT address **and**
+codehash (`cast code <token>` against the deployment record); never
+wire an unverified token. `setTokenExpiry` accepts any timestamp —
+a past expiry is a deliberate immediate expiry.
+
+### 8.7 Reservation griefing bound, corrected (8.5-LOW-4/5/6)
+
+The pre-8.5 bound ("at worst lock a user's OWN remaining quota")
+understated the grief: N distinct hashes could lock a victim's
+FULL available quota. Current mitigations: at most **10 live
+reservations per (policy, user)** (`TooManyLiveReservations`
+beyond that); `reserve()` checks stream ownership, per-policy
+budget, and the user's daily spend at reserve time; a victim can
+free all their live reservations in one transaction
+(`releaseAll`). Exposure is now bounded to ≤1 h (the reservation
+TTL) and remediable by the victim without sponsor help.
+
 ---
 
 ## Appendix A — Local rehearsal (proves script mechanics, NOT Atlantic)
@@ -480,4 +618,6 @@ cast call $PM "owner()(address)" --rpc-url $RPC
 | `GASPASS_CREATE_POLICY` / `GASPASS_POLICY_ID` | Configure | Create vs reuse the initial policy (mutually exclusive) |
 | `GASPASS_POLICY_*` | Configure | Initial-policy caps (defaults = tested harness defaults) |
 | `GASPASS_POLICY_USER` / `GASPASS_ACTIVATE_POLICY` | Configure | Authorize a user / activate the policy |
+| `GASPASS_ALLOWLIST_POLICY` | Configure | Allowlist the policy on the paymaster (Phase 8.5, 8.5-CRIT-2; default DENY — a policy spends nothing until allowlisted) |
+| `GASPASS_GLOBAL_SPEND_CAP` / `GASPASS_SPEND_RATE_THRESHOLD` / `GASPASS_SPEND_RATE_WINDOW` | Configure | Defender backstop (Phase 8.5, 8.5-CRIT-2) — REQUIRED at deployment: cap = funded deposit; window = 3600 s; threshold = cap / window. All three default to 0 = disabled in the contracts. |
 | `GASPASS_TRUST_POLICY_ID` / `GASPASS_TRUST_*` | Configure | Trust rules for a policy (trust registry required) |

@@ -42,6 +42,19 @@ import {SponsorshipPolicy, PolicyStatus} from "../contracts/SponsorshipPolicy.so
 ///             perUserCap 10 ether; sponsorBudget 100 ether. These are
 ///             TESTNET starting caps, not a production recommendation —
 ///             tune them per policy before mainnet-shaped use.
+///           - Phase 8.5 (8.5-CRIT-2): policy creation is ADMIN-ONLY —
+///             a non-admin cannot self-create a policy bound to the
+///             live paymaster and drain its shared EntryPoint deposit
+///             (the old sponsor-or-admin rule is gone). The operator
+///             runs this script as the admin, so creation here is
+///             unaffected. A created policy still sponsors NOTHING
+///             until the paymaster owner allowlists it
+///             (`setPolicyAllowed`, GASPASS_ALLOWLIST_POLICY) — the
+///             second, independent gate. The defender backstop
+///             (globalSpendCap / spendRateThreshold / spendRateWindow)
+///             is REQUIRED deployment configuration, not optional:
+///             all three default to 0 = disabled in the contracts,
+///             and this script warns loudly for each unset value.
 ///           - Trust rules are configured ONLY when GASPASS_TRUST_POLICY_ID
 ///             is set, and they only ever ADD a gate: thresholds default to
 ///             0 (disabled) and allowUnknownTargets defaults to false
@@ -65,9 +78,20 @@ import {SponsorshipPolicy, PolicyStatus} from "../contracts/SponsorshipPolicy.so
 ///           GASPASS_TRUST_ADDRESS — trust registry for optional rules.
 ///           GASPASS_GLOBAL_SPEND_CAP — defender global spend cap, wei
 ///             (0 = unlimited). Only applied when set AND different.
+///             Phase 8.5 (8.5-CRIT-2): REQUIRED at deployment — set it
+///             to the funded EntryPoint deposit (see the runbook).
+///             Unset means the backstop stays DISABLED; the script
+///             warns loudly in that case.
 ///           GASPASS_SPEND_RATE_THRESHOLD — defender spend-rate trip
 ///             threshold, wei/second (0 = off). Only applied when set AND
-///             different.
+///             different. Phase 8.5 (8.5-CRIT-2): REQUIRED at deployment —
+///             set it to `globalSpendCap / spendRateWindow` (see runbook).
+///           GASPASS_SPEND_RATE_WINDOW — window the spend rate is measured
+///             over, seconds (0 = unset). Phase 8.5 (8.5-CRIT-2): REQUIRED
+///             at deployment (start: 3600) — WITHOUT a window,
+///             `evaluateAndTrip()` can never fire even with a threshold
+///             set. The monitor must call `evaluateAndTrip()` on its
+///             cadence; nothing calls it automatically.
 ///           GASPASS_DEFENDER_GUARDIAN — grant GUARDIAN_ROLE on the
 ///             defender to this address (deliberate; the role is NOT
 ///             granted at deployment by design).
@@ -91,6 +115,14 @@ import {SponsorshipPolicy, PolicyStatus} from "../contracts/SponsorshipPolicy.so
 ///             GASPASS_POLICY_ID).
 ///           GASPASS_ACTIVATE_POLICY [0] — activate the policy (DRAFT →
 ///             ACTIVE). Requires a policy.
+///           GASPASS_ALLOWLIST_POLICY [0] — allowlist the policy on the
+///             paymaster (`paymaster.setPolicyAllowed(policyId, true)`).
+///             Requires a policy. Phase 8.5 (8.5-CRIT-2): the paymaster
+///             allowlist defaults to DENY — a policy spends NOTHING
+///             until allowlisted, even when ACTIVE. Set this to 1
+///             together with GASPASS_ACTIVATE_POLICY=1 for a policy
+///             that must sponsor immediately; leave 0 and allowlist
+///             later as a deliberate owner step.
 ///           GASPASS_TRUST_POLICY_ID — policy to configure trust rules for.
 ///             Requires GASPASS_TRUST_ADDRESS.
 ///           GASPASS_TRUST_MAX_SPEND_VELOCITY_PER_HOUR_WEI [0 = disabled],
@@ -124,6 +156,7 @@ contract ConfigureGasPass is GasPassDeployBase {
         bytes32 existingId;
         address user;
         bool activate;
+        bool allowlist;
         bytes32 trustPolicyId;
     }
 
@@ -155,11 +188,13 @@ contract ConfigureGasPass is GasPassDeployBase {
     string internal constant SPONSOR_ENV = "GASPASS_SPONSOR";
     string internal constant GLOBAL_SPEND_CAP_ENV = "GASPASS_GLOBAL_SPEND_CAP";
     string internal constant SPEND_RATE_THRESHOLD_ENV = "GASPASS_SPEND_RATE_THRESHOLD";
+    string internal constant SPEND_RATE_WINDOW_ENV = "GASPASS_SPEND_RATE_WINDOW";
     string internal constant DEFENDER_GUARDIAN_ENV = "GASPASS_DEFENDER_GUARDIAN";
     string internal constant CREATE_POLICY_ENV = "GASPASS_CREATE_POLICY";
     string internal constant POLICY_ID_ENV = "GASPASS_POLICY_ID";
     string internal constant POLICY_USER_ENV = "GASPASS_POLICY_USER";
     string internal constant ACTIVATE_POLICY_ENV = "GASPASS_ACTIVATE_POLICY";
+    string internal constant ALLOWLIST_POLICY_ENV = "GASPASS_ALLOWLIST_POLICY";
     string internal constant TRUST_POLICY_ID_ENV = "GASPASS_TRUST_POLICY_ID";
 
     function run() external {
@@ -198,7 +233,7 @@ contract ConfigureGasPass is GasPassDeployBase {
         _trustStep(cfg, input);
         vm.stopBroadcast();
 
-        _postChecks(cfg, policyId, input.trustPolicyId);
+        _postChecks(cfg, policyId, input.trustPolicyId, input.allowlist);
         console.log("[CONFIG] === configuration complete; post-checks passed ===");
         if (policyId != bytes32(0)) {
             console.log("[CONFIG] policyId (record it):");
@@ -213,9 +248,10 @@ contract ConfigureGasPass is GasPassDeployBase {
         if (input.create && input.existingId != bytes32(0)) revert ConflictingPolicyConfig();
         input.user = _envAddressOr(POLICY_USER_ENV, address(0));
         input.activate = _envBoolOr(ACTIVATE_POLICY_ENV, false);
+        input.allowlist = _envBoolOr(ALLOWLIST_POLICY_ENV, false);
         input.trustPolicyId = _envBytes32Or(TRUST_POLICY_ID_ENV, bytes32(0));
         if (
-            (input.user != address(0) || input.activate) && !input.create
+            (input.user != address(0) || input.activate || input.allowlist) && !input.create
                 && input.existingId == bytes32(0)
         ) revert NoPolicySelected();
         if (input.trustPolicyId != bytes32(0) && cfg.trust == address(0)) {
@@ -297,6 +333,22 @@ contract ConfigureGasPass is GasPassDeployBase {
 
     /// @notice Defender settings: global caps (only when the env var is set
     ///         AND the value differs) and the deliberate guardian grant.
+    /// @dev Phase 8.5 (8.5-CRIT-2): the defender backstop MUST be
+    ///      configured at deployment — `globalSpendCap`,
+    ///      `spendRateThreshold` AND `spendRateWindow` all default to 0
+    ///      = disabled, and a threshold without a window can NEVER trip
+    ///      (`evaluateAndTrip` no-ops when the window is 0). The script
+    ///      therefore warns LOUDLY for each unset value and documents
+    ///      the required derivation in the runbook (cap = funded
+    ///      deposit; window = 3600 s; threshold = cap / window). The
+    ///      values stay env-driven (not constructor defaults): they
+    ///      must derive from the deployment's own funding, which the
+    ///      contracts cannot know — a hard-coded default would be
+    ///      either meaningless (too high) or bricking (too low), and
+    ///      ARCHITECTURE.md §7 Q5 requires load-test data for any
+    ///      stronger claim. The monitor must call
+    ///      `defender.evaluateAndTrip()` on its cadence — the trip is
+    ///      permissionless, but nothing calls it automatically.
     function _defenderSettings(Config memory cfg) internal {
         SelfDefendingController defender = SelfDefendingController(cfg.defender);
         if (vm.envExists(GLOBAL_SPEND_CAP_ENV)) {
@@ -306,6 +358,10 @@ contract ConfigureGasPass is GasPassDeployBase {
                 console.log("[CONFIG] defender.setGlobalSpendCap:");
                 console.log(cap);
             }
+        } else {
+            console.log("[CONFIG] WARNING: GASPASS_GLOBAL_SPEND_CAP unset - the defender global");
+            console.log("[CONFIG] WARNING: spend cap stays DISABLED (0 = unlimited). Set it to the");
+            console.log("[CONFIG] WARNING: funded EntryPoint deposit (see runbook sec. 3 step 2).");
         }
         if (vm.envExists(SPEND_RATE_THRESHOLD_ENV)) {
             uint256 threshold = vm.envUint(SPEND_RATE_THRESHOLD_ENV);
@@ -314,6 +370,20 @@ contract ConfigureGasPass is GasPassDeployBase {
                 console.log("[CONFIG] defender.setSpendRateThreshold:");
                 console.log(threshold);
             }
+        } else {
+            console.log("[CONFIG] WARNING: GASPASS_SPEND_RATE_THRESHOLD unset - the spend-rate");
+            console.log("[CONFIG] WARNING: trip stays DISABLED (0 = off). Set it to cap / window.");
+        }
+        if (vm.envExists(SPEND_RATE_WINDOW_ENV)) {
+            uint256 window = vm.envUint(SPEND_RATE_WINDOW_ENV);
+            if (defender.spendRateWindow() != window) {
+                defender.setSpendRateWindow(window);
+                console.log("[CONFIG] defender.setSpendRateWindow:");
+                console.log(window);
+            }
+        } else {
+            console.log("[CONFIG] WARNING: GASPASS_SPEND_RATE_WINDOW unset - without a window");
+            console.log("[CONFIG] WARNING: evaluateAndTrip() can NEVER fire, even with a threshold.");
         }
         if (vm.envExists(DEFENDER_GUARDIAN_ENV)) {
             address defenderGuardian = vm.envAddress(DEFENDER_GUARDIAN_ENV);
@@ -329,8 +399,19 @@ contract ConfigureGasPass is GasPassDeployBase {
     }
 
     /// @notice Policy step: create (DRAFT, deny-by-default) or reuse, then
-    ///         authorize and/or activate as instructed. Returns the policyId
+    ///         authorize and/or activate as instructed, then allowlist on
+    ///         the paymaster as instructed. Returns the policyId
     ///         (bytes32(0) when no policy step was requested).
+    /// @dev Phase 8.5 (8.5-CRIT-2): creation is ADMIN-ONLY (the
+    ///      operator is the registry admin — see `_preChecks`), and a
+    ///      policy spends the paymaster's deposit ONLY after the
+    ///      paymaster owner allowlists it
+    ///      (`paymaster.setPolicyAllowed`, default DENY). The
+    ///      allowlist step is therefore part of the deployment flow:
+    ///      set GASPASS_ALLOWLIST_POLICY=1 together with
+    ///      GASPASS_ACTIVATE_POLICY=1 for a policy that must sponsor
+    ///      immediately; omit it (default 0) and the policy stays
+    ///      inert until an owner allowlists it deliberately.
     function _policyStep(Config memory cfg, PolicyInput memory input, SponsorshipPolicy memory policy)
         internal
         returns (bytes32 policyId)
@@ -353,6 +434,15 @@ contract ConfigureGasPass is GasPassDeployBase {
             if (input.activate) {
                 registry.activatePolicy(policyId);
                 console.log("[CONFIG] policy ACTIVATED (still deny-by-default until targets are added)");
+            }
+            if (input.allowlist) {
+                GasPassPaymaster paymaster = GasPassPaymaster(payable(cfg.paymaster));
+                paymaster.setPolicyAllowed(policyId, true);
+                console.log("[CONFIG] policy ALLOWLISTED on the paymaster (may now sponsor):");
+                console.log(uint256(policyId));
+            } else {
+                console.log("[CONFIG] policy NOT allowlisted (GASPASS_ALLOWLIST_POLICY=0) - it");
+                console.log("[CONFIG] cannot spend the deposit until the paymaster owner allowlists it.");
             }
         }
     }
@@ -380,7 +470,10 @@ contract ConfigureGasPass is GasPassDeployBase {
     }
 
     /// @notice Post-checks (read-only): assert the final state.
-    function _postChecks(Config memory cfg, bytes32 policyId, bytes32 trustPolicyId) internal view {
+    function _postChecks(Config memory cfg, bytes32 policyId, bytes32 trustPolicyId, bool allowlisted)
+        internal
+        view
+    {
         GasPassRegistry registry = GasPassRegistry(cfg.registry);
         require(
             address(registry.entitlementToken()) == cfg.nft, "post-check: entitlement token"
@@ -394,6 +487,13 @@ contract ConfigureGasPass is GasPassDeployBase {
         }
         if (policyId != bytes32(0)) {
             require(registry.policyExists(policyId), "post-check: policy exists");
+            if (allowlisted) {
+                GasPassPaymaster paymaster = GasPassPaymaster(payable(cfg.paymaster));
+                require(
+                    paymaster.allowedPolicies(policyId),
+                    "post-check: policy allowlisted on paymaster"
+                );
+            }
         }
         if (trustPolicyId != bytes32(0)) {
             TrustRegistry.TrustRules memory stored =

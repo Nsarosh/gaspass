@@ -81,6 +81,18 @@ interface IGasPassRegistry {
 
     // --- Accounting (called by paymaster postOp) ---
     function recordSpend(bytes32 policyId, address user, uint256 amount) external;
+    /// @notice Phase 8.5 (8.5-LOW-10): record the STREAM portion of a
+    ///         settled spend against the DAILY ledger only. The
+    ///         stream portion previously consumed no daily ledger at
+    ///         all, so a stream-backed user could exceed
+    ///         `dailySpendLimit` by the stream amount (bounded by the
+    ///         accrual rate/cap). The paymaster calls this from
+    ///         `postOp` with the settled stream portion, AFTER the
+    ///         base `recordSpend` — it increments ONLY the stored-day
+    ///         `_dailySpent` bucket (no quota counters, no tx counts:
+    ///         `recordSpend` already counted the tx exactly once).
+    ///         Same paymaster-only gate as `recordSpend`.
+    function recordStreamDailySpend(bytes32 policyId, address user, uint256 amount) external;
 
     // --- Extra reads (dashboard / SDK / SelfDefendingController) ---
     function policyExists(bytes32 policyId) external view returns (bool);
@@ -120,6 +132,27 @@ interface IGasPassEntitlementToken {
 ///      daily/window spend and tx counts, paymaster binding).
 ///
 ///      SECURITY MODEL
+///      - Policy creation is ADMIN-ONLY (Phase 8.5, 8.5-CRIT-2):
+///        `createPolicy` requires `DEFAULT_ADMIN_ROLE`. A sponsor
+///        can NEVER self-create a policy: before this fix any address
+///        could name itself sponsor of a policy bound to the live
+///        paymaster, authorize itself, activate, and drain the
+///        paymaster's SHARED EntryPoint deposit — `sponsorBudget` /
+///        `perUserCap` / `maxSpendPerTx` are self-declared accounting
+///        caps (0 = unlimited), not collateral, and the deposit is
+///        per-paymaster, not per-policy. Admin-only creation is the
+///        first gate; the paymaster's own policy allowlist
+///        (`GasPassPaymaster.setPolicyAllowed`, default DENY) is the
+///        second, independent gate — a policy spends the deposit
+///        only if an admin created it AND the paymaster owner
+///        allowlisted it. Sponsors still manage their OWN policies
+///        once created (activate / pause / revoke / update /
+///        authorize are sponsor-or-admin); only creation is
+///        admin-only. There is intentionally no separate
+///        SPONSOR_ROLE: sponsorship is per-policy (`policy.sponsor`),
+///        not global — a self-service sponsor role would re-open
+///        the CRIT-2 chain unless paired with the paymaster
+///        allowlist, so it is NOT introduced here.
 ///      - Policy admin is the policy's `sponsor` (named in the policy) or
 ///        a registry admin (DEFAULT_ADMIN_ROLE). Sponsors manage only
 ///        their own policies; admins can manage any policy (emergency).
@@ -203,6 +236,10 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
     event UserAuthorized(bytes32 indexed policyId, address indexed user, uint256 expiry);
     event AuthorizationRevoked(bytes32 indexed policyId, address indexed user);
     event SpendRecorded(bytes32 indexed policyId, address indexed user, uint256 amount);
+    /// @notice Phase 8.5 (8.5-LOW-10): the stream portion of a settled
+    ///         spend was recorded against the daily ledger only (see
+    ///         `recordStreamDailySpend`).
+    event StreamDailySpendRecorded(bytes32 indexed policyId, address indexed user, uint256 amount);
     event EntitlementTokenUpdated(address indexed oldToken, address indexed newToken);
     /// @notice The stored day epoch advanced (Phase 8.3, R5). Emitted
     ///         by `rollover()` when `currentDay` actually moves.
@@ -283,18 +320,28 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
 
     // ============ Policy lifecycle (ARCHITECTURE.md §3.1) ============
 
-    /// @notice Create a policy. Caller must be an admin, or the sponsor
-    ///      named in the policy itself.
+    /// @notice Create a policy. ADMIN-ONLY (Phase 8.5, 8.5-CRIT-2).
     /// @dev The policy ID is assigned by the registry (the input struct's
     ///      `policyId` must be 0). Status is forced to DRAFT regardless
     ///      of the input — a policy sponsors nothing until explicitly
     ///      activated. `expiry` and caps follow the zero-semantics in
     ///      SponsorshipPolicy.sol (0 = unlimited / no expiry).
+    ///      Only a `DEFAULT_ADMIN_ROLE` holder may create a policy.
+    ///      A sponsor CANNOT self-create: any address naming itself
+    ///      sponsor of a policy bound to the live paymaster could
+    ///      authorize itself, activate, and drain the paymaster's
+    ///      shared EntryPoint deposit, because the caps are
+    ///      self-declared accounting (0 = unlimited), not collateral,
+    ///      and the deposit is per-paymaster, not per-policy. The
+    ///      sponsor named in the policy still manages it afterwards
+    ///      (activate / pause / revoke / update / authorize are
+    ///      sponsor-or-admin); creation is the admin gate. The
+    ///      paymaster's policy allowlist (default DENY) is the
+    ///      second, independent gate: even an admin-created policy
+    ///      spends nothing until the paymaster owner allowlists it.
     function createPolicy(SponsorshipPolicy calldata policy) external returns (bytes32 policyId) {
         if (policy.policyId != bytes32(0)) revert PolicyIdMustBeZero();
-        if (!hasRole(DEFAULT_ADMIN_ROLE, msg.sender) && msg.sender != policy.sponsor) {
-            revert NotSponsorOrAdmin(msg.sender, bytes32(0));
-        }
+        if (!hasRole(DEFAULT_ADMIN_ROLE, msg.sender)) revert NotAdmin(msg.sender);
         SponsorshipPolicy memory stored = policy;
         stored.validate(block.timestamp);
         stored.status = PolicyStatus.DRAFT;
@@ -730,6 +777,27 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
         }
 
         emit SpendRecorded(policyId, user, amount);
+    }
+
+    /// @notice Record the STREAM portion of a settled spend against
+    ///         the daily ledger only (Phase 8.5, 8.5-LOW-10).
+    /// @dev ONLY the paymaster bound to this policy may call this
+    ///      (same gate as `recordSpend`). Increments ONLY the
+    ///      stored-day `_dailySpent` bucket — no quota counters, no
+    ///      tx counts, no policy/total spent: the base `recordSpend`
+    ///      for the same op already counted the tx exactly once and
+    ///      the stream portion in the quota ledgers. Deliberately
+    ///      does NOT revert if the policy is paused/revoked/expired
+    ///      or the daily limit is already exceeded (same reasoning
+    ///      as `recordSpend`): the spend already happened and must
+    ///      be recorded, not hidden.
+    function recordStreamDailySpend(bytes32 policyId, address user, uint256 amount) external {
+        SponsorshipPolicy memory policy = _requirePolicyView(policyId);
+        if (msg.sender != policy.paymaster) revert NotPolicyPaymaster(msg.sender, policyId);
+
+        _dailySpent[policyId][user][currentDay] += amount;
+
+        emit StreamDailySpendRecorded(policyId, user, amount);
     }
 
     // ============ Admin: entitlement-token wiring ============

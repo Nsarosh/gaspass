@@ -136,7 +136,7 @@ describe('packUserOperation', () => {
 // ---------------------------------------------------------------------------
 // P0 gas-floor regression tests (Phase 8.2,
 // SDK_GAS_ESTIMATION_P0_ANALYSIS.md §5). The SDK's old 100k/50k
-// placeholders predate the paymaster floors (300k/600k,
+// placeholders predate the paymaster floors (300k/650k,
 // GasPassPaymaster.sol:307,323) and made the default path revert
 // PmVerificationGasTooLow(100000, 300000) before anything was signed.
 // These tests use a mock bundler + mock chain (no anvil needed):
@@ -370,21 +370,21 @@ describe('P0 paymaster gas floors (Phase 8.2)', () => {
     await buildSignedUserOp(makeCfg(), mockPublicClient, mockWalletClient, TEST_CALL, bundler);
     expect(captured).toBeDefined();
     expect(BigInt((captured as BundlerUserOperation).paymasterVerificationGasLimit)).toBeGreaterThanOrEqual(300_000n);
-    expect(BigInt((captured as BundlerUserOperation).paymasterPostOpGasLimit)).toBeGreaterThanOrEqual(600_000n);
+    expect(BigInt((captured as BundlerUserOperation).paymasterPostOpGasLimit)).toBeGreaterThanOrEqual(650_000n);
   });
 
   it('test 2: bundler returns 0n for pm fields -> floors', async () => {
     const bundler = mockBundler(FULL_ESTIMATE(0n, 0n));
     const { userOp } = await buildSignedUserOp(makeCfg(), mockPublicClient, mockWalletClient, TEST_CALL, bundler);
     expect(userOp.paymasterVerificationGasLimit).toBe(toHex(300_000n));
-    expect(userOp.paymasterPostOpGasLimit).toBe(toHex(600_000n));
+    expect(userOp.paymasterPostOpGasLimit).toBe(toHex(650_000n));
   });
 
   it('test 3: bundler returns below-floor estimates (old 100k/50k) -> clamped to floors', async () => {
     const bundler = mockBundler(FULL_ESTIMATE(100_000n, 50_000n));
     const { userOp } = await buildSignedUserOp(makeCfg(), mockPublicClient, mockWalletClient, TEST_CALL, bundler);
     expect(userOp.paymasterVerificationGasLimit).toBe(toHex(300_000n));
-    expect(userOp.paymasterPostOpGasLimit).toBe(toHex(600_000n));
+    expect(userOp.paymasterPostOpGasLimit).toBe(toHex(650_000n));
   });
 
   it('test 4: bundler returns above-floor estimates -> verbatim, never padded', async () => {
@@ -398,14 +398,14 @@ describe('P0 paymaster gas floors (Phase 8.2)', () => {
     const bundler = mockBundler(FULL_ESTIMATE(218_488n, 436_706n));
     const { userOp } = await buildSignedUserOp(makeCfg(), mockPublicClient, mockWalletClient, TEST_CALL, bundler);
     expect(userOp.paymasterVerificationGasLimit).toBe(toHex(300_000n));
-    expect(userOp.paymasterPostOpGasLimit).toBe(toHex(600_000n));
+    expect(userOp.paymasterPostOpGasLimit).toBe(toHex(650_000n));
   });
 
   it('test 6: explicit config below floor -> throws ConfigurationError at resolveConfig', () => {
     expect(() => makeCfg({ paymasterVerificationGasLimit: 100_000n })).toThrow(ConfigurationError);
     expect(() => makeCfg({ paymasterVerificationGasLimit: 100_000n })).toThrow(/300000/);
     expect(() => makeCfg({ paymasterPostOpGasLimit: 50_000n })).toThrow(ConfigurationError);
-    expect(() => makeCfg({ paymasterPostOpGasLimit: 50_000n })).toThrow(/600000/);
+    expect(() => makeCfg({ paymasterPostOpGasLimit: 50_000n })).toThrow(/650000/);
     expect(() => makeCfg({ paymasterVerificationGasLimit: 299_999n })).toThrow(ConfigurationError);
     expect(() => makeCfg({ paymasterPostOpGasLimit: 599_999n })).toThrow(ConfigurationError);
   });
@@ -413,8 +413,8 @@ describe('P0 paymaster gas floors (Phase 8.2)', () => {
   it('test 7: explicit config at/above floor -> passes through unchanged, no bundler call', async () => {
     const gasLimits = { callGasLimit: 200_000n, verificationGasLimit: 500_000n, preVerificationGas: 100_000n };
     for (const [pmVerif, pmPostOp] of [
-      [300_000n, 600_000n],
-      [400_000n, 600_000n],
+      [300_000n, 650_000n],
+      [400_000n, 650_000n],
     ] as const) {
       const { userOp } = await buildSignedUserOp(
         makeCfg({ paymasterVerificationGasLimit: pmVerif, paymasterPostOpGasLimit: pmPostOp, gasLimits }),
@@ -458,7 +458,7 @@ describe('P0 paymaster gas floors (Phase 8.2)', () => {
     // POST_OP_GAS_FLOOR (contracts/GasPassPaymaster.sol:340,366) move,
     // this fails until the SDK constants move in the same change.
     expect(PAYMASTER_VERIFICATION_GAS_FLOOR).toBe(300_000n);
-    expect(PAYMASTER_POST_OP_GAS_FLOOR).toBe(600_000n);
+    expect(PAYMASTER_POST_OP_GAS_FLOOR).toBe(650_000n);
   });
 
   it('test 10: other gas fields are still filled from the bundler estimate with no floor logic', async () => {
@@ -761,11 +761,11 @@ describe('pre-sign policy-cap check (F-SDK-EST-1)', () => {
   it('explicit over-cap gasLimits throw with no bundler involved', async () => {
     const { client, signs } = countingWalletClient();
     await withMockPolicyCaps({ maxGasPerTx: 1_000_000n }, async () => {
-      // Explicit limits, no bundler: 600k + 500k + 100k = 1.2M > 1M.
+      // Explicit limits, no bundler: 650k + 500k + 100k = 1.25M > 1M.
       const cfg = makeCfg({
         paymasterVerificationGasLimit: 300_000n,
-        paymasterPostOpGasLimit: 600_000n,
-        gasLimits: { callGasLimit: 600_000n, verificationGasLimit: 500_000n, preVerificationGas: 100_000n },
+        paymasterPostOpGasLimit: 650_000n,
+        gasLimits: { callGasLimit: 650_000n, verificationGasLimit: 500_000n, preVerificationGas: 100_000n },
       });
       let caught: unknown;
       try {

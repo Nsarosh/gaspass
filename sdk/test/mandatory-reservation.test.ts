@@ -56,6 +56,7 @@ import {
   type LocalDeployment,
 } from '../examples/local-deploy.js';
 import { gasPassRegistryAbi } from '../src/abis.generated.js';
+import { gasPassPaymasterAbi } from '../src/inspection-abis.generated.js';
 
 const targetAbi = parseAbi([
   'function foo() returns (uint256)',
@@ -286,6 +287,19 @@ beforeAll(async () => {
     });
     await d.publicClient.waitForTransactionReceipt({ hash });
   }
+
+  // Phase 8.5 (8.5-CRIT-2): the paymaster's policy allowlist defaults
+  // to DENY — allowlist the mandatory policy or every sponsored op
+  // under it reverts PolicyNotAllowlisted at validation.
+  const allowlistHash = await d.deployerClient.writeContract({
+    address: d.paymasterAddress,
+    abi: gasPassPaymasterAbi,
+    functionName: 'setPolicyAllowed',
+    args: [mandatoryPolicyId, true],
+    account: d.deployerClient.account!,
+    chain: d.publicClient.chain,
+  });
+  await d.publicClient.waitForTransactionReceipt({ hash: allowlistHash });
 
   mandatoryUser = await GasPass.init(baseInitConfig(fakeBundlerUrl) as never);
   mandatoryClient = new GasPassReservationClient({

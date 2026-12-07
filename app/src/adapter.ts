@@ -96,7 +96,14 @@ export interface Budget {
    * no global "reserved" counter. Labeled as such in the UI.
    */
   reservedForQueriedUser: bigint;
-  /** total − spent − reserved (conservative: the queried user's remaining quota is worst-case exposure already committed to them, so it is not spendable by anyone else). UNLIMITED when total is 0/unlimited; 0 when the reserved quota is itself unlimited. */
+  /** total − spent − reservedForQueriedUser (conservative: the queried
+   *   user's remaining quota is worst-case exposure already committed
+   *   to them, so it is not spendable by anyone else). PER-USER view
+   *   only — other users' reservations are NOT subtracted here, so
+   *   this is the budget available TO THE QUERIED USER, not the
+   *   policy-wide free budget (8.5-INFO-4: the UI used to label it
+   *   "Available budget", overstating it). UNLIMITED when total is
+   *   0/unlimited; 0 when the reserved quota is itself unlimited. */
   available: bigint;
   unlimited: boolean;
   /** Cumulative PHRS spent across ALL policies (registry getTotalSpent). */

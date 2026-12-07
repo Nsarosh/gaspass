@@ -16,7 +16,7 @@ import {PackedUserOperation, PostOpMode} from "../../contracts/IEntryPointV07.so
 ///         566,010,136,140,533 wei (~39% postOp gas, never recorded in
 ///         either quota ledger). Fix (GasPassPaymaster header decision
 ///         11): (a) validation FLOORS the declared pm gas limits
-///         (VALIDATION_GAS_FLOOR 300k, POST_OP_GAS_FLOOR 600k) and
+///         (VALIDATION_GAS_FLOOR 300k, POST_OP_GAS_FLOOR 650k) and
 ///         prices the full declared postOp limit into the worst-case
 ///         cost; (b) validation pins the postOp gas reserve into the
 ///         context and postOp settles `actualGasCost + reserve * fee`;
@@ -27,7 +27,7 @@ import {PackedUserOperation, PostOpMode} from "../../contracts/IEntryPointV07.so
 ///         declarations were far below reality — measured locally
 ///         (docs/GAS_REPORT.md) validation needs 155,519–213,558 gas
 ///         and postOp 346,524–426,181 gas. The harness now declares
-///         300k/600k; these tests pin the floors and the realistic
+///         300k/650k; these tests pin the floors and the realistic
 ///         profiles. No existing test was weakened: the updated
 ///         assertions in the older suites still assert exact values,
 ///         now to the corrected (reserve-inclusive) accounting.
@@ -37,14 +37,14 @@ contract RemediationPostOpGasTest is GasPassHarness {
     /// @dev Actual gas cost used for the default-op tests.
     uint256 internal constant COST = 0.00032 ether;
     /// @dev PostOp reserve at the 1 gwei fee used in this file:
-    ///      600_000 gas (POST_OP_GAS_FLOOR) * 1 gwei.
-    uint256 internal constant RESERVE_COST = 600_000 gwei; // 0.0006 ether
+    ///      650_000 gas (POST_OP_GAS_FLOOR) * 1 gwei.
+    uint256 internal constant RESERVE_COST = 650_000 gwei; // 0.00065 ether
     /// @dev Settled cost per default op.
-    uint256 internal constant SETTLED = COST + RESERVE_COST; // 0.00092 ether
+    uint256 internal constant SETTLED = COST + RESERVE_COST; // 0.00097 ether
     /// @dev Worst-case cost of the default op at 1 gwei:
     ///      (100k call + 100k verif + 20k preVerif + 300k pmVerif +
-    ///      600k pmPostOp) * 1 gwei.
-    uint256 internal constant WORST_CASE = 1_120_000 gwei; // 0.00112 ether
+    ///      650k pmPostOp) * 1 gwei.
+    uint256 internal constant WORST_CASE = 1_170_000 gwei; // 0.00117 ether
 
     function setUp() public {
         deploySystem();
@@ -68,26 +68,26 @@ contract RemediationPostOpGasTest is GasPassHarness {
     ///         is rejected at validation — it could never complete
     ///         postOp inside its declared limit, so admitting it would
     ///         produce a failed postOp (spend unrecorded, sponsor still
-    ///         charged). Boundary: 599,999 reverts, 600,000 passes.
+    ///         charged). Boundary: 649,999 reverts, 650,000 passes.
     function test_f1_validationRejectsPmPostOpGasBelowFloor() public {
         vm.expectRevert(
             abi.encodeWithSelector(
-                GasPassPaymaster.PmPostOpGasTooLow.selector, uint256(599_999), uint256(600_000)
+                GasPassPaymaster.PmPostOpGasTooLow.selector, uint256(649_999), uint256(650_000)
             )
         );
-        validateAsEntryPoint(_opWithPmGas(300_000, 599_999), 0);
+        validateAsEntryPoint(_opWithPmGas(300_000, 649_999), 0);
 
         // The old harness value (50k) and the Finding 2 target (250k)
         // are both below the floor.
         vm.expectRevert(
             abi.encodeWithSelector(
-                GasPassPaymaster.PmPostOpGasTooLow.selector, uint256(250_000), uint256(600_000)
+                GasPassPaymaster.PmPostOpGasTooLow.selector, uint256(250_000), uint256(650_000)
             )
         );
         validateAsEntryPoint(_opWithPmGas(300_000, 250_000), 0);
 
         // At the floor it passes.
-        validateAsEntryPoint(_opWithPmGas(300_000, 600_000), 0);
+        validateAsEntryPoint(_opWithPmGas(300_000, 650_000), 0);
     }
 
     /// @notice Same for verification gas: 299,999 reverts (and the old
@@ -98,27 +98,27 @@ contract RemediationPostOpGasTest is GasPassHarness {
                 GasPassPaymaster.PmVerificationGasTooLow.selector, uint256(299_999), uint256(300_000)
             )
         );
-        validateAsEntryPoint(_opWithPmGas(299_999, 600_000), 0);
+        validateAsEntryPoint(_opWithPmGas(299_999, 650_000), 0);
 
         vm.expectRevert(
             abi.encodeWithSelector(
                 GasPassPaymaster.PmVerificationGasTooLow.selector, uint256(150_000), uint256(300_000)
             )
         );
-        validateAsEntryPoint(_opWithPmGas(150_000, 600_000), 0);
+        validateAsEntryPoint(_opWithPmGas(150_000, 650_000), 0);
 
-        validateAsEntryPoint(_opWithPmGas(300_000, 600_000), 0);
+        validateAsEntryPoint(_opWithPmGas(300_000, 650_000), 0);
     }
 
     // ================= (a) reserve priced into worst-case cost =================
 
     /// @notice The reserve is priced at validation: a sponsor budget
     ///         that covers the OLD worst case (0.00032 ether) but not
-    ///         the new one (0.00112 ether) rejects the op — the budget
+    ///         the new one (0.00117 ether) rejects the op — the budget
     ///         can no longer be silently drained by postOp gas.
     function test_f1_worstCasePricesPostOpReserve() public {
         SponsorshipPolicy memory p = defaultPolicy();
-        p.sponsorBudget = 0.0005 ether; // > old worst 0.00032, < new worst 0.00112
+        p.sponsorBudget = 0.0005 ether; // > old worst 0.00032, < new worst 0.00117
         bytes32 id = createActivePolicyFrom(p, user);
         vm.expectRevert(
             abi.encodeWithSelector(
@@ -157,7 +157,7 @@ contract RemediationPostOpGasTest is GasPassHarness {
     /// @notice Budget consistency (the invariant, deterministically):
     ///         settled spend + reserved postOp cost never exceeds the
     ///         authorized budget. With the budget set to exactly the
-    ///         worst case, one op settles (0.00092 < 0.00112) and the
+    ///         worst case, one op settles (0.00097 < 0.00117) and the
     ///         next validation is rejected — the reserve cannot push
     ///         spend past what validation authorized.
     function test_f1_settledPlusReserveNeverExceedsBudget() public {
@@ -181,7 +181,7 @@ contract RemediationPostOpGasTest is GasPassHarness {
     /// @notice The settled cost is bounded by the admitted worst case
     ///         even at the maximum pre-postOp actual cost the EntryPoint
     ///         can pass: (220k + 300k) gas * 1 gwei = 0.00052 actual +
-    ///         0.0006 reserve = 0.00112 = worst case exactly.
+    ///         0.00065 reserve = 0.00117 = worst case exactly.
     function test_f1_settledCostNeverExceedsWorstCase() public {
         uint256 maxPrePostOpCost = (220_000 + 300_000) * 1 gwei; // 0.00052 ether
         sponsoredUserOp(user, policyId, 0, maxPrePostOpCost);
@@ -189,7 +189,7 @@ contract RemediationPostOpGasTest is GasPassHarness {
     }
 
     /// @notice The stream split is over the SETTLED cost: accrued 0.001,
-    ///         actual 0.01 -> settled 0.0106 -> stream 0.001, base 0.0096.
+    ///         actual 0.01 -> settled 0.01065 -> stream 0.001, base 0.00965.
     function test_f1_streamSplitIncludesReserve() public {
         bytes32 streamId = stream.createStream(
             policyId, user, 0.001 ether, 10 ether, block.timestamp, block.timestamp + 1 days
@@ -201,10 +201,10 @@ contract RemediationPostOpGasTest is GasPassHarness {
 
         sponsoredUserOp(user, policyId, 0, 0.01 ether);
         assertEq(stream.getStream(streamId).spent, 0.001 ether, "stream took its full accrued");
-        assertEq(registry.getUserSpent(policyId, user), 0.0096 ether, "base took remainder + reserve");
+        assertEq(registry.getUserSpent(policyId, user), 0.00965 ether, "base took remainder + reserve");
         assertEq(
             stream.getStream(streamId).spent + registry.getUserSpent(policyId, user),
-            0.0106 ether,
+            0.01065 ether,
             "split sums to the settled cost exactly"
         );
     }
@@ -222,14 +222,14 @@ contract RemediationPostOpGasTest is GasPassHarness {
     // ================= context: pinned reserve + legacy formats =================
 
     /// @notice Validation pins the DECLARED postOp limit into the
-    ///         context: an op declaring 600k settles actual + 600k gas
-    ///         of reserve, not the 600k floor.
+    ///         context: an op declaring 650k settles actual + 650k gas
+    ///         of reserve, not the 650k floor.
     function test_f1_contextPinsDeclaredReserve() public {
-        PackedUserOperation memory op = _opWithPmGas(300_000, 600_000);
+        PackedUserOperation memory op = _opWithPmGas(300_000, 650_000);
         (bytes memory context,) = validateAsEntryPoint(op, 0);
         postOpAsEntryPoint(PostOpMode.opSucceeded, context, COST);
         assertEq(
-            registry.getUserSpent(policyId, user), COST + 600_000 gwei, "declared reserve is the one settled"
+            registry.getUserSpent(policyId, user), COST + 650_000 gwei, "declared reserve is the one settled"
         );
     }
 
@@ -244,7 +244,7 @@ contract RemediationPostOpGasTest is GasPassHarness {
         assertEq(sender, user);
         assertEq(userOpHash, keccak256("userOp"));
         assertEq(streamId, bytes32(0), "no stream linked");
-        assertEq(reserve, 600_000, "pinned reserve is the declared postOp limit");
+        assertEq(reserve, 650_000, "pinned reserve is the declared postOp limit");
     }
 
     /// @notice Legacy contexts still settle — with the floor as the
@@ -330,7 +330,7 @@ contract RemediationPostOpGasTest is GasPassHarness {
 
     /// @notice Combined execution at realistic gas levels: validate +
     ///         settle, success and reverted modes, with a stream split —
-    ///         all under the 300k/600k declarations, all accounting exact.
+    ///         all under the 300k/650k declarations, all accounting exact.
     function test_f1_combinedExecutionAtRealisticGas() public {
         bytes32 streamId = stream.createStream(
             policyId, user, 0.001 ether, 10 ether, block.timestamp, block.timestamp + 1 days

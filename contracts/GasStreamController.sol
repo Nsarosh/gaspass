@@ -174,9 +174,16 @@ contract GasStreamController is Ownable2Step, ReentrancyGuard {
 
     /// @notice Point the controller at the (possibly redeployed) registry.
     /// @dev The new registry is authorized as a spender automatically;
-    ///      the old registry keeps its authorization until the owner
-    ///      revokes it via `setSpender` (fail-closed direction is to
-    ///      revoke explicitly, not silently).
+    ///      the OLD registry's spender authorization is REVOKED in the
+    ///      same transaction (Phase 8.5, 8.5-MED-3): a rotated-out
+    ///      registry must not keep draining stream quota directly,
+    ///      bypassing paymaster accounting (`recordSpend` is never
+    ///      called for a direct `spendFromStream`). Re-setting the
+    ///      same registry is a no-op for authorization (it stays
+    ///      authorized). A non-registry spender granted explicitly via
+    ///      `setSpender` is untouched — only the previous `registry`
+    ///      entry loses its authorization, and only when it differs
+    ///      from the new registry.
     function setRegistry(address registry_) external onlyOwner {
         if (registry_ == address(0)) revert ZeroAddress();
         address oldRegistry = registry;
@@ -184,6 +191,10 @@ contract GasStreamController is Ownable2Step, ReentrancyGuard {
         // forge-lint: disable-next-line(missing-events-access-control) — SpenderUpdated is emitted immediately below this write; the linter does not associate the event with the mapping.
         authorizedSpenders[registry_] = true;
         emit SpenderUpdated(registry_, true);
+        if (oldRegistry != address(0) && oldRegistry != registry_) {
+            authorizedSpenders[oldRegistry] = false;
+            emit SpenderUpdated(oldRegistry, false);
+        }
         emit RegistryUpdated(oldRegistry, registry_);
     }
 

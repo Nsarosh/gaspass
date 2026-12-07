@@ -120,10 +120,10 @@ contract RemediationAdversarialTest is GasPassHarness {
 
         bytes32 streamId = paymaster.streamOf(policyId, user);
         // The attempted debit is the settled portion (0.00032 actual +
-        // 0.0006 postOp reserve, Finding 1).
+        // 0.00065 postOp reserve, Finding 1).
         vm.expectRevert(
             abi.encodeWithSelector(
-                GasPassPaymaster.StreamDebitFailed.selector, streamId, 0.00092 ether
+                GasPassPaymaster.StreamDebitFailed.selector, streamId, 0.00097 ether
             )
         );
         postOpAsEntryPoint(PostOpMode.opSucceeded, context, 0.00032 ether);
@@ -141,8 +141,8 @@ contract RemediationAdversarialTest is GasPassHarness {
         vm.warp(block.timestamp + 100);
         stream.checkpointStream(streamId); // Phase 8.4: materialise accrual
         sponsoredUserOp(user, policyId, 0, 0.00032 ether);
-        // Control op settles the SETTLED cost (0.00032 + 0.0006 reserve).
-        assertEq(stream.getStream(streamId).spent, 0.00092 ether);
+        // Control op settles the SETTLED cost (0.00032 + 0.00065 reserve).
+        assertEq(stream.getStream(streamId).spent, 0.00097 ether);
 
         PackedUserOperation memory op = buildUserOp(user, policyId);
         (bytes memory context,) = validateAsEntryPoint(op, 0);
@@ -156,15 +156,15 @@ contract RemediationAdversarialTest is GasPassHarness {
         postOpAsEntryPoint(PostOpMode.opSucceeded, context, 0.00032 ether);
 
         assertEq(registry.getUserSpent(policyId, user), 0, "base absorbed nothing");
-        assertEq(stream.getStream(streamId).spent, 0.00092 ether, "no further debit");
+        assertEq(stream.getStream(streamId).spent, 0.00097 ether, "no further debit");
     }
 
     /// @notice ACCOUNTING (Defect 1 / task f): a cost LARGER than the
     ///         stream's accrued quota must split EXACTLY — stream takes
     ///         min(SETTLED cost, accrued), base takes the rest, never
     ///         double. Here: accrued 0.1 ether, cost 0.25 ether ->
-    ///         settled 0.2505 (Finding 1 reserve) -> stream 0.1,
-    ///         base 0.1505, total exactly 0.2505.
+    ///         settled 0.25065 (Finding 1 reserve) -> stream 0.1,
+    ///         base 0.15065, total exactly 0.25065.
     function test_adv_stream_splitAccountingExact() public {
         bytes32 streamId = _makeStream();
         stream.setSpender(address(paymaster), true);
@@ -173,13 +173,13 @@ contract RemediationAdversarialTest is GasPassHarness {
 
         sponsoredUserOp(user, policyId, 0, 0.25 ether);
         assertEq(stream.getStream(streamId).spent, 0.1 ether, "stream took its full accrued");
-        assertEq(registry.getUserSpent(policyId, user), 0.1506 ether, "base took the remainder");
+        assertEq(registry.getUserSpent(policyId, user), 0.15065 ether, "base took the remainder");
         assertEq(
             stream.getStream(streamId).spent + registry.getUserSpent(policyId, user),
-            0.2506 ether,
+            0.25065 ether,
             "split sums to the settled cost exactly"
         );
-        assertEq(registry.getPolicySpent(policyId), 0.1506 ether, "policy spent is base only");
+        assertEq(registry.getPolicySpent(policyId), 0.15065 ether, "policy spent is base only");
         assertEq(stream.accruedQuota(streamId), 0, "stream fully drained");
     }
 
@@ -199,7 +199,7 @@ contract RemediationAdversarialTest is GasPassHarness {
         // Retry with the SAME hash and a different mode (postOpReverted path).
         postOpAsEntryPoint(PostOpMode.postOpReverted, context, 0.00032 ether);
 
-        assertEq(stream.getStream(streamId).spent, 0.00092 ether, "debited once, not twice");
+        assertEq(stream.getStream(streamId).spent, 0.00097 ether, "debited once, not twice");
         assertEq(registry.getUserSpent(policyId, user), 0, "base untouched");
     }
 
@@ -216,9 +216,9 @@ contract RemediationAdversarialTest is GasPassHarness {
             totalCost += cost;
         }
         // Finding 1 (Phase 7): each op settles its actual cost PLUS the
-        // 0.0006 ether postOp reserve, so the exact sum is totalCost +
+        // 0.00065 ether postOp reserve, so the exact sum is totalCost +
         // 4 x reserve — still exact, just no longer the raw-cost sum.
-        uint256 totalSettled = totalCost + 4 * 600_000 gwei;
+        uint256 totalSettled = totalCost + 4 * 650_000 gwei;
         assertEq(registry.getUserSpent(policyId, user), totalSettled, "user spent is exact sum");
         assertEq(registry.getPolicySpent(policyId), totalSettled, "policy spent is exact sum");
         assertEq(registry.getRemainingBudget(policyId), budgetBefore - totalSettled, "budget exact");

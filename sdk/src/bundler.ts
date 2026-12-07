@@ -14,7 +14,7 @@
  * endpoint with the Debug API enabled. This client never invents a
  * bundler URL and never falls back to direct `handleOps` submission.
  */
-import { BundlerError, decodeSponsorshipError, type GasPassError } from './errors.js';
+import { BundlerError, decodeSponsorshipError, UserOpTimeoutError, type GasPassError } from './errors.js';
 import type { Address, Hex } from 'viem';
 
 /** A v0.7 UserOperation in the JSON form bundlers accept. */
@@ -222,7 +222,16 @@ export class BundlerClient {
       const receipt = await this.getUserOperationReceipt(userOpHash);
       if (receipt !== null) return receipt;
       if (Date.now() >= deadline) {
-        throw new BundlerError(
+        // Phase 8.5 (8.5-LOW-1): a receipt timeout is NOT a bundler
+        // error — the UserOp may still be included, so the outcome
+        // is UNKNOWN. Throwing UserOpTimeoutError (code
+        // USEROP_RECEIPT_TIMEOUT) lets callers distinguish "op
+        // submitted, outcome unknown, check before re-submitting"
+        // from "bundler down / op rejected". `execute()` does NOT
+        // mark the reservation failed on this path, and
+        // `decodeSponsorshipError` returns a GasPassError unchanged,
+        // so this code reaches the caller intact.
+        throw new UserOpTimeoutError(
           `No UserOp receipt for ${userOpHash} within ${timeoutMs} ms. The UserOp may still be in the bundler mempool or the bundler may be down — check the bundler and the explorer before re-submitting (a re-submit with the same nonce is a replay).`,
           { details: { userOpHash, timeoutMs } },
         );

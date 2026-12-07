@@ -918,6 +918,29 @@ export const gasPassRegistryAbi = [
   },
   {
     "type": "function",
+    "name": "recordStreamDailySpend",
+    "inputs": [
+      {
+        "name": "policyId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "user",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "amount",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
     "name": "renounceRole",
     "inputs": [
       {
@@ -1392,6 +1415,31 @@ export const gasPassRegistryAbi = [
   {
     "type": "event",
     "name": "SpendRecorded",
+    "inputs": [
+      {
+        "name": "policyId",
+        "type": "bytes32",
+        "indexed": true,
+        "internalType": "bytes32"
+      },
+      {
+        "name": "user",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "amount",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "StreamDailySpendRecorded",
     "inputs": [
       {
         "name": "policyId",
@@ -1923,6 +1971,17 @@ export const gasPassPaymasterErrorsAbi = [
   },
   {
     "type": "error",
+    "name": "PolicyNotAllowlisted",
+    "inputs": [
+      {
+        "name": "policyId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ]
+  },
+  {
+    "type": "error",
     "name": "PreVerificationGasExceeded",
     "inputs": [
       {
@@ -1971,6 +2030,17 @@ export const gasPassPaymasterErrorsAbi = [
   },
   {
     "type": "error",
+    "name": "ReservationExpiryReadFailed",
+    "inputs": [
+      {
+        "name": "userOpHash",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ]
+  },
+  {
+    "type": "error",
     "name": "ReservationNotConfigured",
     "inputs": []
   },
@@ -2014,6 +2084,22 @@ export const gasPassPaymasterErrorsAbi = [
         "name": "selector",
         "type": "bytes4",
         "internalType": "bytes4"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "StakeBelowMinimum",
+    "inputs": [
+      {
+        "name": "staked",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "minimum",
+        "type": "uint256",
+        "internalType": "uint256"
       }
     ]
   },
@@ -2085,6 +2171,22 @@ export const gasPassPaymasterErrorsAbi = [
     "type": "error",
     "name": "UnknownExecutionShape",
     "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "UnstakeDelayBelowMinimum",
+    "inputs": [
+      {
+        "name": "delaySec",
+        "type": "uint32",
+        "internalType": "uint32"
+      },
+      {
+        "name": "minimum",
+        "type": "uint32",
+        "internalType": "uint32"
+      }
+    ]
   },
   {
     "type": "error",

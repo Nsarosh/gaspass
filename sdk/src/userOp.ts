@@ -36,7 +36,7 @@
  *   estimates verbatim and NEVER pads them. A padded limit is sponsor
  *   money spent for nothing (ARCHITECTURE.md §2.3). The ONE exception is
  *   the paymaster gas floors (P0, Phase 8.2): bundler estimates below
- *   VALIDATION_GAS_FLOOR 300k / POST_OP_GAS_FLOOR 600k are clamped UP to
+ *   VALIDATION_GAS_FLOOR 300k / POST_OP_GAS_FLOOR 650k are clamped UP to
  *   the floors, because the paymaster rejects anything below them — that
  *   is meeting a mandatory minimum, not padding above the true cost.
  */
@@ -547,7 +547,7 @@ export async function buildUnsignedUserOp(
       // The estimation request itself needs nonzero paymaster limits, so
       // substitute the FLOORS there (P0, Phase 8.2): the paymaster
       // rejects anything below VALIDATION_GAS_FLOOR 300k /
-      // POST_OP_GAS_FLOOR 600k at validation, so an estimation request
+      // POST_OP_GAS_FLOOR 650k at validation, so an estimation request
       // carrying the old 100k/50k placeholders reverted
       // PmVerificationGasTooLow(100000, 300000) before anything was
       // signed. The op keeps 0n ("unset") markers so the estimate can

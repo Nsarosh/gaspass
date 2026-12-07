@@ -21,7 +21,7 @@ import type { RejectionReason } from './rejections';
 
 /** Contract error name(s) that decode to each rejection code. */
 export const REJECTION_CONTRACT_ERRORS: Record<string, string[]> = {
-  VALIDATION_ERROR: ['ZeroUser'],
+  VALIDATION_ERROR: ['ZeroUser', 'ZeroAddress'],
   CONFIGURATION_ERROR: [],
   POLICY_INACTIVE: ['PolicyNotActive', 'InvalidStatusTransition'],
   POLICY_NOT_FOUND: ['PolicyNotFound'],
@@ -113,9 +113,9 @@ export const RECONCILIATION_NOTES: { title: string; detail: string }[] = [
       'GasPassErrorCode in sdk/src/errors.ts defines 47 keys. 35 are real rejection reasons listed in rejections.ts; UNKNOWN_ERROR is the fallback for a failure the decoder could not map. The Security Center shows all 36 and labels the fallback as such. The other 11 SDK codes are reservation-bookkeeping codes (see the header of rejections.ts); they revert on reserve() / release() / settle() calls, never during sponsorship validation, so they are not rejection reasons.',
   },
   {
-    title: 'Mapped: 42 contract error names → 36 codes',
+    title: 'Mapped: 43 contract error names → 36 codes',
     detail:
-      '84 `error` declarations exist across the six contracts in this file\'s scope (101 repo-wide, counting SponsorshipReservation + TrustRegistry — see the reservation/trust note below — and duplicate names in several contracts separately). The SDK ERROR_MAP maps 55 unique names (57 entries: 55 contract errors + the EntryPoint FailedOp / FailedOpWithRevert wrappers); the dashboard lists 42 of those names against its 36 codes. The 13 SDK-mapped names the dashboard does not list are 12 reservation-bookkeeping errors (they revert on reserve() / release() / settle() calls, never during sponsorship validation) plus ZeroAddress, which the SDK maps to VALIDATION_ERROR while the dashboard lists only ZeroUser there (pre-existing gap, not introduced by the reservation mapping). The two EntryPoint wrappers decode to an inner error rather than a standalone rejection reason.',
+      '84 `error` declarations exist across the six contracts in this file\'s scope (101 repo-wide, counting SponsorshipReservation + TrustRegistry — see the reservation/trust note below — and duplicate names in several contracts separately). The SDK ERROR_MAP maps 55 unique names (57 entries: 55 contract errors + the EntryPoint FailedOp / FailedOpWithRevert wrappers); the dashboard lists 43 of those names against its 36 codes. The 12 SDK-mapped names the dashboard does not list are 12 reservation-bookkeeping errors (they revert on reserve() / release() / settle() calls, never during sponsorship validation). The two EntryPoint wrappers decode to an inner error rather than a standalone rejection reason.',
   },
   {
     title: 'Unmapped: GasPassNFT errors (4)',

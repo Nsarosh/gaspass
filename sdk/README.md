@@ -88,7 +88,7 @@ Config notes:
   and are never hardcoded — there is no deployment to default to.
 - **Paymaster gas floors are the single source of truth in
   `config.ts`** (`PAYMASTER_VERIFICATION_GAS_FLOOR = 300_000n`,
-  `PAYMASTER_POST_OP_GAS_FLOOR = 500_000n`, matching the paymaster's
+  `PAYMASTER_POST_OP_GAS_FLOOR = 650_000n`, matching the paymaster's
   enforced floors). Explicit `gasLimits` below a floor are rejected at
   `init()` with `ConfigurationError` (fail-fast, never silently
   accepted). Bundler estimates are clamped **up** to the floors after
@@ -292,7 +292,7 @@ most specific typed error; it never throws.
 | `INVALID_PAYMASTER_DATA` | `paymasterAndData` malformed / wrong paymaster or policy (must be 116 bytes; 84-byte legacy only while the migration flag is true) |
 | `GAS_BOUND_EXCEEDED` | Declared gas limits exceed `maxGasPerTx` or a per-component cap (check 7 — on Pharos the sponsor is charged by `gas_limit`) |
 | `PM_VERIFICATION_GAS_TOO_LOW` | Declared `paymasterVerificationGasLimit` is below the enforced floor (300,000 — Finding 1, check 7): validation could not complete inside the declared limit |
-| `PM_POST_OP_GAS_TOO_LOW` | Declared `paymasterPostOpGasLimit` is below the enforced floor (600,000 — Finding 1, check 7): postOp could not complete inside the declared limit, so settlement would fail |
+| `PM_POST_OP_GAS_TOO_LOW` | Declared `paymasterPostOpGasLimit` is below the enforced floor (650,000 — Finding 1, check 7): postOp could not complete inside the declared limit, so settlement would fail |
 | `MAX_SPEND_PER_TX_EXCEEDED` | Worst-case cost exceeds `maxSpendPerTx` |
 | `QUOTA_EXCEEDED` | Worst-case cost exceeds remaining (base + stream) quota (check 8) |
 | `DAILY_SPEND_EXCEEDED` | Worst-case cost exceeds remaining daily spend |
@@ -310,16 +310,22 @@ most specific typed error; it never throws.
 | `USEROP_RECEIPT_TIMEOUT` | No UserOp receipt within the configured timeout |
 | `USEROP_REVERTED` | UserOp included but its execution reverted (sponsor still charged) |
 | `RESERVATION_ALREADY_EXISTS` / `RESERVATION_NOT_FOUND` / `RESERVATION_INVALID_STATUS` / `RESERVATION_INVALID_AMOUNT` / `RESERVATION_EXPIRY_INVALID` / `RESERVATION_NOT_EXPIRED` / `RESERVATION_EXCEEDS_MAX_SPEND` / `RESERVATION_INSUFFICIENT_QUOTA` / `RESERVATION_STREAM_CANCELLED` / `RESERVATION_NOT_CONFIGURED` / `RESERVATION_CALLER_NOT_AUTHORIZED` | Reservation-client failures (see Reservation above) |
+| `RESERVATION_ERROR` | Reservation failure with no more specific code — the default code of `ReservationError` (unknown reservation status, stream/registry mismatch, live-reservation cap hit, unreadable reservation-expiry read). The decoded revert name is in `revertName` and the arguments in `details`. |
 | `UNKNOWN_ERROR` | Unmapped revert / unmapped `AAxx` reason — the reason string is preserved in the message |
 
 Error ABIs are generated verbatim from the Foundry build output
 (`scripts/generate-abis.mjs`, `scripts/generate-inspection-abis.mjs`,
 `scripts/generate-reservation-abi.mjs`); the decoder never hand-writes
-an error fragment. One exception: `FailedOp` is a file-level error in
-`IEntryPointV07.sol`, so `forge`-generated ABIs omit it — the SDK
-carries a hardcoded `sponsorshipErrorAbi` fragment for it in
-`errors.ts` and decodes EntryPoint reverts only through that path, never
-via a generated ABI.
+an error fragment. `FailedOp` / `FailedOpWithRevert` are EntryPoint
+errors that viem's `entryPoint07Abi` includes, and
+`sponsorshipErrorAbi` in `errors.ts` is composed from the generated
+ABIs plus viem's EntryPoint errors — there is no hardcoded fragment.
+(The previous paragraph claimed `forge`-generated ABIs omit
+`FailedOp` and the SDK carries a hardcoded fragment for it; both
+halves were stale and have been corrected here — verified via node
+that viem's `entryPoint07Abi` includes `FailedOp` /
+`FailedOpWithRevert`, and that the generated inspection and app ABIs
+contain them too.)
 
 **Naming note — `UserOperationReceipt`:** this package exports exactly
 one symbol under that name — the bundler JSON-RPC receipt shape from

@@ -124,9 +124,11 @@ export interface Authorization {
  * - combined remaining: base + stream accrued, saturating at UNLIMITED;
  *   an unlimited base cap stays unlimited (mirrors the paymaster's
  *   `_availableQuota`).
- * - daily spend available for validation is `dailySpendRemaining +
- *   streamAccrued` (mirrors the paymaster's `_availableDailySpend` — the
- *   stream portion of a spend does not consume the base daily ledger).
+ * - daily spend available for validation is `dailySpendRemaining`
+ *   (Phase 8.5, 8.5-LOW-10: the stream portion of a spend now consumes
+ *   the daily ledger at settlement via `recordStreamDailySpend`, so
+ *   the daily remaining already reflects stream spend and the stream
+ *   accrued amount is NOT added again).
  */
 export interface Quota {
   policyId: Hex;
@@ -142,6 +144,18 @@ export interface Quota {
   streamCancelled: boolean;
   /** True when the linked stream exists and is paused (accrual frozen, spending blocked). */
   streamPaused: boolean;
+  /**
+   * True when the linked stream could NOT be read (RPC error, wrong /
+   * codeless controller, reverted `accruedQuota`) — Phase 8.5
+   * (8.5-LOW-2). Previously the failure was swallowed and the stream
+   * was reported as live-but-drained (`streamAccrued = 0`,
+   * `streamCancelled = false`); the quota amount is still fail-closed
+   * (0), but the `cancelled` flag was affirmatively wrong, so a
+   * monitor or UI could report a stream as live when its state was
+   * actually unknown. Callers must treat `streamReadFailed == true`
+   * as "stream state unknown", never as "live stream".
+   */
+  streamReadFailed: boolean;
   /** Base + stream accrued (wei); UNLIMITED when the base cap is unlimited. */
   combinedRemaining: bigint;
   /** Remaining sponsor global budget (wei). UNLIMITED when sponsorBudget is 0. */

@@ -127,6 +127,9 @@ describe('authorization / quota / entitlement', () => {
     expect(quota.streamId).toBeNull();
     expect(quota.streamAccrued).toBe(0n);
     expect(quota.streamCancelled).toBe(false);
+    // Phase 8.5 (8.5-LOW-2): no stream to read means no read
+    // failure — the flag is false, not unknown.
+    expect(quota.streamReadFailed).toBe(false);
     expect(quota.sponsorBudgetRemaining).toBe(parseEther('100'));
     expect(quota.sponsorBudgetUnlimited).toBe(false);
     expect(isUnlimitedValue(quota.dailySpendRemaining)).toBe(true);

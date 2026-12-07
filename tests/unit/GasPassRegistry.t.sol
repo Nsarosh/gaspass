@@ -39,20 +39,38 @@ contract GasPassRegistryTest is GasPassHarness {
     }
 
     function test_createPolicy_rejectsStranger() public {
-        // Neither admin nor the policy's sponsor.
+        // Neither admin nor the policy's sponsor. Phase 8.5
+        // (8.5-CRIT-2): creation is admin-only — a stranger reverts
+        // NotAdmin, not NotSponsorOrAdmin.
         SponsorshipPolicy memory p = defaultPolicy();
         vm.prank(attacker);
-        vm.expectRevert(
-            abi.encodeWithSelector(GasPassRegistry.NotSponsorOrAdmin.selector, attacker, bytes32(0))
-        );
+        vm.expectRevert(abi.encodeWithSelector(GasPassRegistry.NotAdmin.selector, attacker));
         registry.createPolicy(p);
     }
 
-    function test_createPolicy_sponsorMayCreateOwnPolicy() public {
+    /// @notice Phase 8.5 (8.5-CRIT-2): the sponsor may NOT create
+    ///         their own policy. Any address naming itself sponsor
+    ///         of a policy bound to the live paymaster could
+    ///         authorize itself, activate, and drain the paymaster's
+    ///         shared EntryPoint deposit (caps are self-declared
+    ///         accounting, 0 = unlimited — not collateral). This test
+    ///         replaces `test_createPolicy_sponsorMayCreateOwnPolicy`,
+    ///         which asserted the vulnerable behaviour.
+    function test_createPolicy_sponsorMayNotCreateOwnPolicy() public {
         SponsorshipPolicy memory p = defaultPolicy();
         vm.prank(sponsor);
+        vm.expectRevert(abi.encodeWithSelector(GasPassRegistry.NotAdmin.selector, sponsor));
+        registry.createPolicy(p);
+    }
+
+    /// @notice Phase 8.5 (8.5-CRIT-2): the admin CAN create a policy
+    ///         naming any sponsor — creation is the admin gate, and
+    ///         the named sponsor manages the policy afterwards.
+    function test_createPolicy_adminMayCreatePolicyForAnySponsor() public {
+        SponsorshipPolicy memory p = defaultPolicy();
         bytes32 id = registry.createPolicy(p);
         assertTrue(registry.policyExists(id));
+        assertEq(registry.getPolicy(id).sponsor, sponsor);
     }
 
     function test_createPolicy_rejectsInvalidPolicy() public {

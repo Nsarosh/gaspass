@@ -65,14 +65,14 @@ contract GasPassPaymasterTest is GasPassHarness {
 
     function test_postOp_recordsSpendAndCounts() public {
         // Finding 1 (Phase 7): the settled cost is the actual cost PLUS
-        // the postOp gas reserve (600k gas x 1 gwei = 0.0006 ether).
+        // the postOp gas reserve (650k gas x 1 gwei = 0.00065 ether).
         sponsoredUserOp(user, policyId, 0, 0.01 ether);
-        assertEq(registry.getUserSpent(policyId, user), 0.0106 ether);
-        assertEq(registry.getPolicySpent(policyId), 0.0106 ether);
-        assertEq(registry.getTotalSpent(), 0.0106 ether);
+        assertEq(registry.getUserSpent(policyId, user), 0.01065 ether);
+        assertEq(registry.getPolicySpent(policyId), 0.01065 ether);
+        assertEq(registry.getTotalSpent(), 0.01065 ether);
         assertEq(registry.getUserTxCount(policyId, user), 1);
-        assertEq(registry.getDailySpent(policyId, user), 0.0106 ether);
-        assertEq(defender.getTotalSpent(), 0.0106 ether);
+        assertEq(registry.getDailySpent(policyId, user), 0.01065 ether);
+        assertEq(defender.getTotalSpent(), 0.01065 ether);
     }
 
     function test_postOp_revertedUserOpStillCharged() public {
@@ -81,8 +81,8 @@ contract GasPassPaymasterTest is GasPassHarness {
         PackedUserOperation memory op = buildUserOp(user, policyId);
         (bytes memory context,) = validateAsEntryPoint(op, 0);
         postOpAsEntryPoint(PostOpMode.opReverted, context, 0.02 ether);
-        // Settled = 0.02 actual + 0.0006 postOp reserve (Finding 1).
-        assertEq(registry.getUserSpent(policyId, user), 0.0206 ether);
+        // Settled = 0.02 actual + 0.00065 postOp reserve (Finding 1).
+        assertEq(registry.getUserSpent(policyId, user), 0.02065 ether);
         assertEq(registry.getUserTxCount(policyId, user), 1);
     }
 
@@ -93,8 +93,8 @@ contract GasPassPaymasterTest is GasPassHarness {
         (bytes memory context,) = validateAsEntryPoint(op, 0);
         postOpAsEntryPoint(PostOpMode.opSucceeded, context, 0.01 ether);
         postOpAsEntryPoint(PostOpMode.postOpReverted, context, 0.01 ether);
-        // Settled once: 0.01 actual + 0.0006 postOp reserve (Finding 1).
-        assertEq(registry.getUserSpent(policyId, user), 0.0106 ether);
+        // Settled once: 0.01 actual + 0.00065 postOp reserve (Finding 1).
+        assertEq(registry.getUserSpent(policyId, user), 0.01065 ether);
         assertEq(registry.getUserTxCount(policyId, user), 1);
         assertTrue(paymaster.settled(keccak256("userOp")));
     }
@@ -254,7 +254,15 @@ contract GasPassPaymasterTest is GasPassHarness {
     function test_validate_revertsWhenPolicyBoundToAnotherPaymaster() public {
         SponsorshipPolicy memory p = defaultPolicy();
         p.paymaster = address(0x9A7);
-        bytes32 id = createActivePolicyFrom(p, user);
+        // Raw registry calls, NOT createActivePolicyFrom: the harness
+        // helper allowlists the policy on THIS paymaster (Phase 8.5,
+        // 8.5-CRIT-2), and allowlisting a policy bound to ANOTHER
+        // paymaster reverts — so a foreign-bound policy cannot be set
+        // up through the helper. The validation check itself is what
+        // this test proves (see the harness note on createActivePolicy).
+        bytes32 id = registry.createPolicy(p);
+        registry.authorizeUser(id, user, 0);
+        registry.activatePolicy(id);
         vm.expectRevert(
             abi.encodeWithSelector(
                 GasPassPaymaster.WrongPaymasterBound.selector, id, address(paymaster), address(0x9A7)
@@ -475,10 +483,10 @@ contract GasPassPaymasterTest is GasPassHarness {
     // --- Check 8: quota / spend ---
 
     function test_validate_maxSpendPerTxEnforced() public {
-        // Worst-case cost = (220_000 + 300_000 + 600_000) * maxFeePerGas
-        // (Finding 1/2: harness declares 300k/600k pm gas, floored).
-        // At 1 gwei: 1_120_000 gwei = 0.00112 ether < 1 ether cap: passes.
-        // At 1 ether/gas: 1_120_000 ether > 1 ether cap: reverts.
+        // Worst-case cost = (220_000 + 300_000 + 650_000) * maxFeePerGas
+        // (Finding 1/2: harness declares 300k/650k pm gas, floored).
+        // At 1 gwei: 1_170_000 gwei = 0.00117 ether < 1 ether cap: passes.
+        // At 1 ether/gas: 1_170_000 ether > 1 ether cap: reverts.
         PackedUserOperation memory op = buildUserOpWithGas(
             user, policyId, 100_000, 100_000, 20_000, 1 ether, 1 ether
         );
@@ -490,7 +498,7 @@ contract GasPassPaymasterTest is GasPassHarness {
         SponsorshipPolicy memory p = defaultPolicy();
         p.perUserCap = 0.0001 ether; // tiny quota
         bytes32 id = createActivePolicyFrom(p, user);
-        // Worst case at 1 gwei: 1_120_000 gwei = 0.00112 ether > 0.0001.
+        // Worst case at 1 gwei: 1_170_000 gwei = 0.00117 ether > 0.0001.
         vm.expectRevert();
         validateAsEntryPoint(buildUserOp(user, id), 0);
     }
@@ -499,10 +507,10 @@ contract GasPassPaymasterTest is GasPassHarness {
         SponsorshipPolicy memory p = defaultPolicy();
         p.dailySpendLimit = 0.0002 ether;
         bytes32 id = createActivePolicyFrom(p, user);
-        // First UserOp: 0.00112 ether worst case > 0.0002 daily limit.
+        // First UserOp: 0.00117 ether worst case > 0.0002 daily limit.
         vm.expectRevert(
             abi.encodeWithSelector(
-                GasPassPaymaster.InsufficientDailySpend.selector, uint256(1_120_000 gwei), uint256(0.0002 ether)
+                GasPassPaymaster.InsufficientDailySpend.selector, uint256(1_170_000 gwei), uint256(0.0002 ether)
             )
         );
         validateAsEntryPoint(buildUserOp(user, id), 0);
@@ -510,16 +518,21 @@ contract GasPassPaymasterTest is GasPassHarness {
 
     function test_validate_quotaDrainsAfterSpends() public {
         SponsorshipPolicy memory p = defaultPolicy();
-        p.perUserCap = 0.003 ether;
+        // Cap sized for 3 settled ops (3 x 0.00097 = 0.00291) with
+        // 0.00059 left — still below one more worst case (0.00117),
+        // so the 4th validation fails. (Phase 8.5.1: the 650k floor
+        // raised settled-per-op 0.00092 -> 0.00097, so the old 0.003
+        // cap admitted only 2 validations, not 3.)
+        p.perUserCap = 0.0035 ether;
         bytes32 id = createActivePolicyFrom(p, user);
-        // Each sponsored UserOp settles 0.00092 ether at 1 gwei
-        // (0.00032 actual + 0.0006 postOp reserve, Finding 1);
-        // settle 3 of them (0.00276 ether spent, 0.00024 left).
+        // Each sponsored UserOp settles 0.00097 ether at 1 gwei
+        // (0.00032 actual + 0.00065 postOp reserve, Finding 1);
+        // settle 3 of them (0.00291 ether spent, 0.00059 left).
         for (uint256 i = 0; i < 3; i++) {
             sponsoredUserOp(user, id, 0, 0.00032 ether);
         }
-        assertEq(registry.getRemainingQuota(id, user), 0.00024 ether);
-        // A 4th UserOp needs 0.00112 ether worst-case > 0.00024 remaining.
+        assertEq(registry.getRemainingQuota(id, user), 0.00059 ether);
+        // A 4th UserOp needs 0.00117 ether worst-case > 0.00059 remaining.
         vm.expectRevert();
         validateAsEntryPoint(buildUserOp(user, id), 0);
     }
@@ -537,8 +550,8 @@ contract GasPassPaymasterTest is GasPassHarness {
     function test_validate_globalCapViaDefender() public {
         defender.setGlobalSpendCap(0.0001 ether);
         // Worst-case cost for the default op: (100k call + 100k verif +
-        // 20k preVerif + 300k pmVerif + 600k pmPostOp) * 1 gwei = 1_120_000 gwei.
-        uint256 worstCase = (100_000 + 100_000 + 20_000 + 300_000 + 600_000) * 1 gwei;
+        // 20k preVerif + 300k pmVerif + 650k pmPostOp) * 1 gwei = 1_170_000 gwei.
+        uint256 worstCase = (100_000 + 100_000 + 20_000 + 300_000 + 650_000) * 1 gwei;
         vm.expectRevert(
             abi.encodeWithSelector(GasPassPaymaster.GlobalCapExceeded.selector, worstCase)
         );
@@ -771,8 +784,8 @@ contract GasPassPaymasterTest is GasPassHarness {
         PackedUserOperation memory op = buildUserOpWithGas(
             user, policyId, 100_000, 100_000, 20_000, feePerGas, feePerGas
         );
-        // worstCase = max(0, (220_000 + 300_000 + 600_000) * fee) = 1_120_000 * fee.
-        uint256 worst = 1_120_000 * feePerGas;
+        // worstCase = max(0, (220_000 + 300_000 + 650_000) * fee) = 1_170_000 * fee.
+        uint256 worst = 1_170_000 * feePerGas;
         if (worst > DEFAULT_MAX_SPEND_PER_TX) {
             vm.expectRevert(
                 abi.encodeWithSelector(
@@ -793,7 +806,7 @@ contract GasPassPaymasterTest is GasPassHarness {
     function testFuzz_validate_maxCostDominates(uint256 maxCost) public {
         maxCost = bound(maxCost, 0, 5 ether);
         PackedUserOperation memory op = buildUserOp(user, policyId);
-        uint256 localWorst = 1_120_000 * 1 gwei; // 0.00112 ether
+        uint256 localWorst = 1_170_000 * 1 gwei; // 0.00117 ether
         uint256 worst = maxCost > localWorst ? maxCost : localWorst;
         if (worst > DEFAULT_MAX_SPEND_PER_TX) {
             vm.expectRevert(

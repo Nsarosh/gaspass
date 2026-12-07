@@ -20,9 +20,9 @@ contract SponsorshipReservationTest is GasPassHarness {
     bytes32 internal constant HASH_B = keccak256("reservation-b");
 
     uint256 internal constant COST = 0.00032 ether;
-    uint256 internal constant RESERVE_COST = 600_000 gwei; // 0.0006 ether
-    uint256 internal constant SETTLED = COST + RESERVE_COST; // 0.00092 ether
-    uint256 internal constant WORST = 1_120_000 gwei; // default op worst-case: 1,120,000 gas * 1 gwei
+    uint256 internal constant RESERVE_COST = 650_000 gwei; // 0.00065 ether
+    uint256 internal constant SETTLED = COST + RESERVE_COST; // 0.00097 ether
+    uint256 internal constant WORST = 1_170_000 gwei; // default op worst-case: 1,170,000 gas * 1 gwei
     uint256 internal constant RATE = 0.001 ether;
 
     function setUp() public {
@@ -171,10 +171,21 @@ contract SponsorshipReservationTest is GasPassHarness {
         reservation.reserve(HASH_A, policyId, user, WORST, streamId, block.timestamp + 600);
     }
 
+    /// @notice Phase 8.5 (8.5-LOW-5): a reservation naming a stream
+    ///         that is not the paymaster-linked stream for
+    ///         (policyId, user) reverts `ReservationStreamMismatch`
+    ///         — including an unknown/ghost stream when nothing is
+    ///         linked (linked == bytes32(0)). The old expectation was
+    ///         `ReservationStreamNotFound`; the stream-ownership
+    ///         check now runs first and fails closed with the more
+    ///         specific error. The fail-closed property is unchanged:
+    ///         no reservation is created for an unlinked stream.
     function test_reserve_unknownStreamReverts() public {
         bytes32 ghost = keccak256("no-such-stream");
         vm.expectRevert(
-            abi.encodeWithSelector(SponsorshipReservation.ReservationStreamNotFound.selector, ghost)
+            abi.encodeWithSelector(
+                SponsorshipReservation.ReservationStreamMismatch.selector, ghost, bytes32(0)
+            )
         );
         reservation.reserve(HASH_A, policyId, user, WORST, ghost, block.timestamp + 600);
     }
@@ -285,9 +296,9 @@ contract SponsorshipReservationTest is GasPassHarness {
     // ================= settle() =================
 
     function test_settle_reconcilesRelease() public {
-        _reserveA(WORST); // 0.00112 reserved
+        _reserveA(WORST); // 0.00117 reserved
         vm.prank(address(paymaster));
-        reservation.settle(HASH_A, SETTLED); // 0.00092 settled
+        reservation.settle(HASH_A, SETTLED); // 0.00097 settled
         SponsorshipReservation.Reservation memory r = reservation.getReservation(HASH_A);
         assertEq(uint256(r.status), uint256(SponsorshipReservation.ReservationStatus.Settled), "Settled");
         assertEq(r.settledAmount, SETTLED, "settled recorded");
@@ -301,7 +312,7 @@ contract SponsorshipReservationTest is GasPassHarness {
     function test_settle_shortfallRecorded() public {
         _reserveA(0.0005 ether);
         vm.prank(address(paymaster));
-        reservation.settle(HASH_A, SETTLED); // 0.00092 > 0.0006 reserved
+        reservation.settle(HASH_A, SETTLED); // 0.00097 > 0.00065 reserved
         SponsorshipReservation.Reservation memory r = reservation.getReservation(HASH_A);
         assertEq(r.shortfall, SETTLED - 0.0005 ether, "shortfall");
         assertEq(r.releasedAmount, 0, "nothing to release");

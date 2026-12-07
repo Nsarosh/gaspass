@@ -26,16 +26,16 @@ contract ReservationRaceTest is GasPassHarness {
     bytes32 internal policyId;
 
     uint256 internal constant COST = 0.00032 ether;
-    uint256 internal constant RESERVE_COST = 600_000 gwei; // 0.0006 ether
-    uint256 internal constant SETTLED = COST + RESERVE_COST; // 0.00092 ether
-    uint256 internal constant WORST = 1_120_000 gwei; // default op worst-case
+    uint256 internal constant RESERVE_COST = 650_000 gwei; // 0.00065 ether
+    uint256 internal constant SETTLED = COST + RESERVE_COST; // 0.00097 ether
+    uint256 internal constant WORST = 1_170_000 gwei; // default op worst-case
     uint256 internal constant RATE = 0.001 ether;
 
     function setUp() public {
         deploySystem();
         deployReservation();
         vm.warp(1_700_000_000);
-        // Tight cap: one op's worst case (0.00112) fits, two do not.
+        // Tight cap: one op's worst case (0.00117) fits, two do not.
         SponsorshipPolicy memory tight = defaultPolicy();
         tight.perUserCap = 0.0015 ether;
         policyId = createActivePolicyFrom(tight, user);
@@ -74,8 +74,8 @@ contract ReservationRaceTest is GasPassHarness {
     }
 
     /// @notice WITH reservations the race is closed for reserved ops:
-    ///         B's validation fails because A's committed 0.00112
-    ///         leaves only 0.00038 available against B's 0.00112
+    ///         B's validation fails because A's committed 0.00117
+    ///         leaves only 0.00033 available against B's 0.00117
     ///         worst case. A's own validation succeeds (its own
     ///         reservation is excluded from the deduction).
     function test_race_reservedOpsSecondValidationFails() public {
@@ -87,7 +87,7 @@ contract ReservationRaceTest is GasPassHarness {
         (bytes memory ctx1,) = validateAsEntryPointWithHash(buildUserOp(user, policyId), 0, h1);
 
         vm.expectRevert(
-            abi.encodeWithSelector(GasPassPaymaster.InsufficientQuota.selector, WORST, 0.00038 ether)
+            abi.encodeWithSelector(GasPassPaymaster.InsufficientQuota.selector, WORST, 0.00033 ether)
         );
         validateAsEntryPointWithHash(buildUserOp(user, policyId), 0, h2);
 
@@ -95,11 +95,11 @@ contract ReservationRaceTest is GasPassHarness {
         assertEq(registry.getUserSpent(policyId, user), SETTLED, "A settled exactly");
         assertEq(reservation.reservedFor(policyId, user), 0, "reservation freed");
 
-        // After A settles, B STILL fails — spent 0.00092 leaves 0.00058
-        // against a 0.00112 worst case. The arithmetic, not just the
+        // After A settles, B STILL fails — spent 0.00097 leaves 0.00053
+        // against a 0.00117 worst case. The arithmetic, not just the
         // rejection, is pinned.
         vm.expectRevert(
-            abi.encodeWithSelector(GasPassPaymaster.InsufficientQuota.selector, WORST, 0.00058 ether)
+            abi.encodeWithSelector(GasPassPaymaster.InsufficientQuota.selector, WORST, 0.00053 ether)
         );
         validateAsEntryPointWithHash(buildUserOp(user, policyId), 0, h2);
     }

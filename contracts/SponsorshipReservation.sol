@@ -14,6 +14,14 @@ interface IReservationStreamController {
     function isStreamCancelled(bytes32 streamId) external view returns (bool cancelled);
 }
 
+/// @notice Minimal paymaster surface the reservation ledger needs for
+///         the stream-ownership check (Phase 8.5, 8.5-LOW-5): the
+///         stream the paymaster links for (policyId, user) is the
+///         ONLY stream a reservation for that pair may name.
+interface IPaymasterStreamLink {
+    function streamOf(bytes32 policyId, address user) external view returns (bytes32 streamId);
+}
+
 /// @notice The paymaster-facing surface of `SponsorshipReservation`.
 /// @dev The paymaster calls: `reservedForExcluding` (validation,
 ///      read-only), `settle` (postOp, after the stream debit and the
@@ -165,8 +173,20 @@ interface ISponsorshipReservation {
 ///      beyond their available balance reverts, so a compromised
 ///      reserver can at worst lock a user's OWN remaining quota until
 ///      expiry — it cannot spend it, move it, or lock anyone else's.
-///      `settle()` is paymaster-only: no reserver can fake a
-///      settlement. The owner can revoke a reserver at any time.
+///      Phase 8.5 (8.5-LOW-4) corrects the bound: the per-reservation
+///      `maxSpendPerTx` cap does NOT bound the TOTAL lock — N
+///      reservations with distinct hashes could lock the victim's
+///      FULL available quota. The live count per (policy, user) is
+///      therefore capped at `MAX_LIVE_RESERVATIONS_PER_USER` (10),
+///      and a victim frees every lock in ONE transaction via
+///      `releaseAll` (plus self-`release` per hash and the
+///      permissionless expiry sweep). `settle()` is paymaster-only:
+///      no reserver can fake a settlement. The owner can revoke a
+///      reserver at any time. `reserve()` also enforces the paymaster's
+///      budget/daily checks (8.5-LOW-6) and the linked-stream rule
+///      (8.5-LOW-5): a reservation can never commit quota the op
+///      could not validate against, nor draw on a stream that is not
+///      the paymaster-linked stream for (policyId, user).
 ///
 ///      LIVENESS NOTE. This ledger is OPT-IN per UserOp. An op with
 ///      no reservation validates and settles exactly as before (the
@@ -252,6 +272,17 @@ contract SponsorshipReservation is Ownable2Step {
     ///         a stuck reservation's blast radius small.
     uint256 public constant MAX_RESERVATION_TTL = 3600;
 
+    /// @notice Maximum LIVE (Pending/Reserved) reservations for one
+    ///         (policyId, user) pair (Phase 8.5, 8.5-LOW-4). The
+    ///         per-reservation `maxSpendPerTx` cap alone does not bound
+    ///         a grief: a reserver could otherwise lock a victim's
+    ///         FULL available quota with N distinct hashes. 10 live
+    ///         reservations is far above legitimate concurrency (the
+    ///         SDK reserves one per in-flight op) while bounding the
+    ///         lock to 10 x `maxSpendPerTx` and the victim's
+    ///         remediation to a single `releaseAll` transaction.
+    uint256 public constant MAX_LIVE_RESERVATIONS_PER_USER = 10;
+
     // ------------------------------------------------------------------------
     // State
     // ------------------------------------------------------------------------
@@ -279,6 +310,23 @@ contract SponsorshipReservation is Ownable2Step {
     ///         validation. It moves ONLY on reserve (+amount) and on
     ///         settle/release/markFailed/releaseExpired (-reserved).
     mapping(bytes32 => mapping(address => uint256)) private _reservedByUser;
+
+    /// @notice Phase 8.5 (8.5-LOW-6): policyId => total amount
+    ///         currently committed by Pending/Reserved reservations
+    ///         across ALL users of the policy. `reserve()` subtracts
+    ///         this from the remaining sponsor budget, so several
+    ///         users' reservations cannot sum beyond `sponsorBudget`
+    ///         (each reservation individually fitting the budget is
+    ///         not enough). Moves with `_reservedByUser` on every
+    ///         terminal transition.
+    mapping(bytes32 => uint256) private _reservedByPolicy;
+
+    /// @notice Phase 8.5 (8.5-LOW-4): (policyId, user) => count of
+    ///         LIVE (Pending/Reserved) reservations. Enforces
+    ///         `MAX_LIVE_RESERVATIONS_PER_USER` in `reserve()`.
+    ///         Moves with `_reservedByUser` on every terminal
+    ///         transition.
+    mapping(bytes32 => mapping(address => uint256)) private _liveReservationCount;
 
     // ------------------------------------------------------------------------
     // Events
@@ -324,6 +372,27 @@ contract SponsorshipReservation is Ownable2Step {
     error ReservationStreamCancelled(bytes32 streamId);
     error ReservationStreamNotConfigured();
     error ReservationStreamNotFound(bytes32 streamId);
+    /// @notice Phase 8.5 (8.5-LOW-5): `reserve()` named a stream that
+    ///         is not the stream the paymaster links for
+    ///         (policyId, user). A reservation may only draw on the
+    ///         linked stream (or on no stream, `bytes32(0)` when no
+    ///         stream is linked) — naming a fat foreign stream to
+    ///         inflate the availability figure is rejected.
+    error ReservationStreamMismatch(bytes32 streamId, bytes32 linkedStreamId);
+    /// @notice Phase 8.5 (8.5-LOW-6): `reserve()` would commit spend
+    ///         the sponsor budget cannot cover (remaining budget
+    ///         minus reservations already committed across all users
+    ///         of the policy). The reservation could never validate.
+    error InsufficientBudgetForReservation(uint256 amount, uint256 freeBudget);
+    /// @notice Phase 8.5 (8.5-LOW-6): `reserve()` would commit spend
+    ///         the user's remaining daily spend cannot cover
+    ///         (remaining daily spend minus this user's already
+    ///         committed reservations). The reservation could never
+    ///         validate.
+    error InsufficientDailySpendForReservation(uint256 amount, uint256 freeDailySpend);
+    /// @notice Phase 8.5 (8.5-LOW-4): (policyId, user) already has
+    ///         the maximum number of live reservations.
+    error TooManyLiveReservations(bytes32 policyId, address user, uint256 limit);
     error ReservationNotConfigured();
     error PolicyNotActive(bytes32 policyId);
 
@@ -443,10 +512,24 @@ contract SponsorshipReservation is Ownable2Step {
             revert ReservationExceedsMaxSpend(amount, policy.maxSpendPerTx);
         }
 
+        // Phase 8.5 (8.5-LOW-5): the named stream must be exactly the
+        // stream the paymaster links for (policyId, user) — see
+        // `_checkStreamOwnership`.
+        _checkStreamOwnership(policyId, user, streamId);
+
         uint256 available = _availableForReservation(policyId, user, streamId);
         uint256 committed = _reservedByUser[policyId][user];
         uint256 free = available > committed ? available - committed : 0;
         if (amount > free) revert InsufficientQuotaForReservation(amount, free);
+
+        // Phase 8.5 (8.5-LOW-6): mirror the paymaster's budget/daily
+        // checks (checks 8–9) at reserve time — see
+        // `_checkBudgetAndDaily`.
+        _checkBudgetAndDaily(policyId, user, amount);
+
+        // Phase 8.5 (8.5-LOW-4): cap live reservations per
+        // (policy, user) — see `_checkLiveCount`.
+        _checkLiveCount(policyId, user);
 
         _reservations[userOpHash] = Reservation({
             policyId: policyId,
@@ -465,6 +548,8 @@ contract SponsorshipReservation is Ownable2Step {
             status: ReservationStatus.Pending
         });
         _reservedByUser[policyId][user] += amount;
+        _reservedByPolicy[policyId] += amount;
+        _liveReservationCount[policyId][user] += 1;
 
         emit ReservationCreated(userOpHash, policyId, user, amount, streamId, expiresAt);
     }
@@ -499,6 +584,31 @@ contract SponsorshipReservation is Ownable2Step {
         _release(r, userOpHash, ReleaseReason.Manual);
     }
 
+    /// @notice Free SEVERAL Pending/Reserved reservations in ONE
+    ///         transaction (Phase 8.5, 8.5-LOW-4). The victim-side
+    ///         remediation for a multi-hash quota lock: without this,
+    ///         a user whose full quota was locked by N reservations
+    ///         needed one `release()` transaction per reservation to
+    ///         free it, while the reserver could re-lock with fresh
+    ///         hashes. Each hash must be a live (Pending/Reserved)
+    ///         reservation belonging to the caller, or the caller
+    ///         must be a reserver — any other hash reverts the whole
+    ///         call (fail-closed: no partial release). The hashes
+    ///         come from the `ReservationCreated` events / monitor;
+    ///         the ledger cannot enumerate a user's reservations
+    ///         on-chain. An empty list is a no-op.
+    function releaseAll(bytes32[] calldata userOpHashes) external {
+        for (uint256 i = 0; i < userOpHashes.length; i++) {
+            bytes32 userOpHash = userOpHashes[i];
+            Reservation storage r = _reservations[userOpHash];
+            if (r.status != ReservationStatus.Pending && r.status != ReservationStatus.Reserved) {
+                revert InvalidReservationStatus(userOpHash, r.status);
+            }
+            if (!reservers[msg.sender] && msg.sender != r.user) revert CallerNotReserver(msg.sender);
+            _release(r, userOpHash, ReleaseReason.Manual);
+        }
+    }
+
     /// @notice Free an EXPIRED Pending/Reserved reservation.
     ///         Permissionless: anyone (SDK monitor, bundler operator,
     ///         the user) can sweep. Required because the aggregate
@@ -528,6 +638,8 @@ contract SponsorshipReservation is Ownable2Step {
             revert InvalidReservationStatus(userOpHash, r.status);
         }
         _reservedByUser[r.policyId][r.user] -= r.reservedAmount;
+        _reservedByPolicy[r.policyId] -= r.reservedAmount;
+        _liveReservationCount[r.policyId][r.user] -= 1;
         r.status = ReservationStatus.Failed;
         emit ReservationFailed(userOpHash, reason);
     }
@@ -567,6 +679,8 @@ contract SponsorshipReservation is Ownable2Step {
         uint256 released = r.reservedAmount > settledAmount ? r.reservedAmount - settledAmount : 0;
         uint256 shortfall = settledAmount > r.reservedAmount ? settledAmount - r.reservedAmount : 0;
         _reservedByUser[r.policyId][r.user] -= r.reservedAmount;
+        _reservedByPolicy[r.policyId] -= r.reservedAmount;
+        _liveReservationCount[r.policyId][r.user] -= 1;
         r.settledAmount = settledAmount;
         r.releasedAmount = released;
         r.shortfall = shortfall;
@@ -589,6 +703,22 @@ contract SponsorshipReservation is Ownable2Step {
     ///         reservations for (policyId, user).
     function reservedFor(bytes32 policyId, address user) external view returns (uint256 reserved) {
         return _reservedByUser[policyId][user];
+    }
+
+    /// @notice Phase 8.5 (8.5-LOW-6): total amount currently
+    ///         committed by Pending/Reserved reservations across ALL
+    ///         users of a policy (the figure `reserve()` subtracts
+    ///         from the remaining sponsor budget).
+    function reservedByPolicy(bytes32 policyId) external view returns (uint256 reserved) {
+        return _reservedByPolicy[policyId];
+    }
+
+    /// @notice Phase 8.5 (8.5-LOW-4): count of LIVE
+    ///         (Pending/Reserved) reservations for (policyId, user)
+    ///         (the figure capped by
+    ///         `MAX_LIVE_RESERVATIONS_PER_USER`).
+    function liveReservationCount(bytes32 policyId, address user) external view returns (uint256 count) {
+        return _liveReservationCount[policyId][user];
     }
 
     /// @notice Like `reservedFor`, but excluding the caller's OWN
@@ -697,6 +827,66 @@ contract SponsorshipReservation is Ownable2Step {
     // Internal helpers
     // ------------------------------------------------------------------------
 
+    /// @notice Phase 8.5 (8.5-LOW-5): the named stream must be exactly
+    ///         the stream the paymaster links for (policyId, user). A
+    ///         reservation may only draw on the linked stream, or on
+    ///         no stream when nothing is linked. The paymaster's
+    ///         validation only ever uses the LINKED stream, so a
+    ///         reservation naming any other stream could never help
+    ///         its op validate; it could only inflate the
+    ///         availability figure (naming a fat foreign stream) and
+    ///         lock quota the user does not have. A codeless paymaster
+    ///         address cannot answer the link question, so the check
+    ///         is skipped there (legacy behaviour); a wired paymaster
+    ///         that cannot answer it is misconfigured and fails
+    ///         closed.
+    function _checkStreamOwnership(bytes32 policyId, address user, bytes32 streamId) internal view {
+        if (paymaster == address(0) || paymaster.code.length == 0) return;
+        bytes32 linkedStreamId;
+        try IPaymasterStreamLink(paymaster).streamOf(policyId, user) returns (bytes32 s) {
+            linkedStreamId = s;
+        } catch {
+            revert ReservationStreamNotConfigured();
+        }
+        if (streamId != linkedStreamId) revert ReservationStreamMismatch(streamId, linkedStreamId);
+    }
+
+    /// @notice Phase 8.5 (8.5-LOW-6): mirror the paymaster's
+    ///         budget/daily checks (checks 8–9) at reserve time, so a
+    ///         reservation can never commit quota that can never
+    ///         validate. The budget check subtracts reservations
+    ///         already committed across ALL users of the policy
+    ///         (cross-user over-reservation); the daily check
+    ///         subtracts this user's own committed reservations.
+    ///         Both are advisory-fail-closed: validation still
+    ///         enforces budget/daily at admission, so no overspend is
+    ///         possible either way — these checks only stop a
+    ///         reservation from locking quota for an op that is
+    ///         guaranteed to fail validation. Unlimited (0) caps read
+    ///         as type(uint256).max and always pass.
+    function _checkBudgetAndDaily(bytes32 policyId, address user, uint256 amount) internal view {
+        uint256 remainingBudget = registry.getRemainingBudget(policyId);
+        uint256 reservedByPolicy = _reservedByPolicy[policyId];
+        uint256 freeBudget = remainingBudget > reservedByPolicy ? remainingBudget - reservedByPolicy : 0;
+        if (amount > freeBudget) revert InsufficientBudgetForReservation(amount, freeBudget);
+        uint256 committed = _reservedByUser[policyId][user];
+        uint256 remainingDaily = registry.getRemainingDailySpend(policyId, user);
+        uint256 freeDaily = remainingDaily > committed ? remainingDaily - committed : 0;
+        if (amount > freeDaily) revert InsufficientDailySpendForReservation(amount, freeDaily);
+    }
+
+    /// @notice Phase 8.5 (8.5-LOW-4): cap live reservations per
+    ///         (policy, user) — without this, a reserver could lock a
+    ///         victim's FULL available quota with N distinct hashes
+    ///         (each <= maxSpendPerTx). The victim's remediation is a
+    ///         single `releaseAll` transaction, and expiry +
+    ///         permissionless sweep still bound every lock to <= 1 h.
+    function _checkLiveCount(bytes32 policyId, address user) internal view {
+        if (_liveReservationCount[policyId][user] >= MAX_LIVE_RESERVATIONS_PER_USER) {
+            revert TooManyLiveReservations(policyId, user, MAX_LIVE_RESERVATIONS_PER_USER);
+        }
+    }
+
     /// @notice Combined available quota for a reservation: registry
     ///         base remaining + stream accrued (0 when no stream).
     ///         Saturates at type(uint256).max; an unlimited base cap
@@ -736,6 +926,8 @@ contract SponsorshipReservation is Ownable2Step {
     ///         committed amount and moves the reservation to Released.
     function _release(Reservation storage r, bytes32 userOpHash, ReleaseReason reason) internal {
         _reservedByUser[r.policyId][r.user] -= r.reservedAmount;
+        _reservedByPolicy[r.policyId] -= r.reservedAmount;
+        _liveReservationCount[r.policyId][r.user] -= 1;
         r.releasedAmount = r.reservedAmount;
         r.status = ReservationStatus.Released;
         emit ReservationReleased(userOpHash, reason);

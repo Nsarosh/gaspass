@@ -31,23 +31,27 @@ contract AttackArenaTest is GasPassHarness {
     // next validation MUST revert instead of sponsoring beyond the cap.
     function test_attack1_quotaExhaustion() public {
         SponsorshipPolicy memory p = defaultPolicy();
-        // Finding 1 (Phase 7): each op settles 0.00092 ether (0.00032
-        // actual + 0.0006 postOp reserve) and the worst case is
-        // 0.00112 ether, so the cap is sized for 3 settled ops.
-        p.perUserCap = 0.003 ether;
+        // Finding 1 (Phase 7): each op settles 0.00097 ether (0.00032
+        // actual + 0.00065 postOp reserve) and the worst case is
+        // 0.00117 ether, so the cap is sized for 3 settled ops
+        // (3 x 0.00097 = 0.00291, 0.00059 left — below one more worst
+        // case). (Phase 8.5.1: the 650k floor raised settled-per-op
+        // 0.00092 -> 0.00097, so the old 0.003 cap admitted only 2
+        // validations, not 3.)
+        p.perUserCap = 0.0035 ether;
         bytes32 id = createActivePolicyFrom(p, attacker);
         for (uint256 i = 0; i < 3; i++) {
             sponsoredUserOp(attacker, id, 0, 0.00032 ether);
         }
-        assertEq(registry.getRemainingQuota(id, attacker), 0.00024 ether);
-        // 4th op needs 0.00112 ether worst-case > 0.00024 remaining.
+        assertEq(registry.getRemainingQuota(id, attacker), 0.00059 ether);
+        // 4th op needs 0.00117 ether worst-case > 0.00059 remaining.
         vm.expectRevert(
             abi.encodeWithSelector(
-                GasPassPaymaster.InsufficientQuota.selector, 1_120_000 gwei, 0.00024 ether
+                GasPassPaymaster.InsufficientQuota.selector, 1_170_000 gwei, 0.00059 ether
             )
         );
         validateAsEntryPoint(buildUserOp(attacker, id), 0);
-        assertEq(registry.getUserSpent(id, attacker), 0.00276 ether);
+        assertEq(registry.getUserSpent(id, attacker), 0.00291 ether);
     }
 
     // --- (2) Rapid transaction spam --------------------------------------
@@ -153,20 +157,20 @@ contract AttackArenaTest is GasPassHarness {
         PackedUserOperation memory op = buildUserOp(attacker, policyId);
         (bytes memory context,) = validateAsEntryPoint(op, 0);
         postOpAsEntryPoint(PostOpMode.opSucceeded, context, 0.00032 ether);
-        // Settled = 0.00032 actual + 0.0006 postOp reserve (Finding 1).
-        assertEq(registry.getUserSpent(policyId, attacker), 0.00092 ether);
+        // Settled = 0.00032 actual + 0.00065 postOp reserve (Finding 1).
+        assertEq(registry.getUserSpent(policyId, attacker), 0.00097 ether);
         assertEq(registry.getUserTxCount(policyId, attacker), 1);
 
         // Replay the SAME settled op: no-op, no double charge.
         postOpAsEntryPoint(PostOpMode.opSucceeded, context, 0.00032 ether);
-        assertEq(registry.getUserSpent(policyId, attacker), 0.00092 ether);
+        assertEq(registry.getUserSpent(policyId, attacker), 0.00097 ether);
         assertEq(registry.getUserTxCount(policyId, attacker), 1);
 
         // Replay it a third time with a different (inflated) cost: still
         // a no-op — the settled flag is checked before any accounting.
         vm.prank(address(entryPoint));
         paymaster.postOp(PostOpMode.opSucceeded, context, 10 ether, 1 gwei);
-        assertEq(registry.getUserSpent(policyId, attacker), 0.00092 ether);
+        assertEq(registry.getUserSpent(policyId, attacker), 0.00097 ether);
 
         // A fresh op for the same user settles normally (not a replay).
         sponsoredUserOp(attacker, policyId, 0, 0.00032 ether);
@@ -225,8 +229,8 @@ contract AttackArenaTest is GasPassHarness {
         bytes32 id = createActivePolicyFrom(p, attacker);
         nft.mintEntitlement(attacker, 1, 1);
         sponsoredUserOp(attacker, id, 0, 0.00032 ether);
-        // Settled = 0.00032 actual + 0.0006 postOp reserve (Finding 1).
-        assertEq(registry.getUserSpent(id, attacker), 0.00092 ether);
+        // Settled = 0.00032 actual + 0.00065 postOp reserve (Finding 1).
+        assertEq(registry.getUserSpent(id, attacker), 0.00097 ether);
 
         // Transfer the entitlement away.
         vm.prank(attacker);
@@ -237,7 +241,7 @@ contract AttackArenaTest is GasPassHarness {
             abi.encodeWithSelector(GasPassPaymaster.EntitlementInvalid.selector, id, attacker)
         );
         validateAsEntryPoint(buildUserOp(attacker, id), 0);
-        assertEq(registry.getUserSpent(id, attacker), 0.00092 ether); // unchanged
+        assertEq(registry.getUserSpent(id, attacker), 0.00097 ether); // unchanged
 
         // The receiving wallet holds the NFT but was never authorized
         // under this policy: also rejected (entitlement != authorization).
@@ -250,7 +254,7 @@ contract AttackArenaTest is GasPassHarness {
         // entitlement sponsor again — and the spend is charged to user2.
         registry.authorizeUser(id, user2, 0);
         sponsoredUserOp(user2, id, 0, 0.00032 ether);
-        assertEq(registry.getUserSpent(id, user2), 0.00092 ether);
+        assertEq(registry.getUserSpent(id, user2), 0.00097 ether);
     }
 
     // --- (8) Sponsor global budget exhaustion ----------------------------
@@ -258,21 +262,26 @@ contract AttackArenaTest is GasPassHarness {
     // must revert instead of spending the sponsor into the negative.
     function test_attack8_sponsorBudgetExhaustion() public {
         SponsorshipPolicy memory p = defaultPolicy();
-        // Finding 1 (Phase 7): each op settles 0.00092 ether (0.00032
-        // actual + 0.0006 postOp reserve), worst case 0.00112 ether.
-        p.sponsorBudget = 0.003 ether;
+        // Finding 1 (Phase 7): each op settles 0.00097 ether (0.00032
+        // actual + 0.00065 postOp reserve), worst case 0.00117 ether.
+        // Budget sized for 3 settled ops (3 x 0.00097 = 0.00291) with
+        // 0.00059 left — still below one more worst case (0.00117),
+        // so the 4th validation fails. (Phase 8.5.1: the 650k floor
+        // raised settled-per-op 0.00092 -> 0.00097, so the old 0.003
+        // budget admitted only 2 validations, not 3.)
+        p.sponsorBudget = 0.0035 ether;
         p.perUserCap = 10 ether; // user cap is NOT the binding constraint
         bytes32 id = createActivePolicyFrom(p, attacker);
         sponsoredUserOp(attacker, id, 0, 0.00032 ether);
         sponsoredUserOp(attacker, id, 0, 0.00032 ether);
         sponsoredUserOp(attacker, id, 0, 0.00032 ether);
-        assertEq(registry.getPolicySpent(id), 0.00276 ether);
-        assertEq(registry.getRemainingBudget(id), 0.00024 ether);
+        assertEq(registry.getPolicySpent(id), 0.00291 ether);
+        assertEq(registry.getRemainingBudget(id), 0.00059 ether);
 
-        // 4th op needs 0.00112 ether worst-case > 0.00024 remaining.
+        // 4th op needs 0.00117 ether worst-case > 0.00059 remaining.
         vm.expectRevert(
             abi.encodeWithSelector(
-                GasPassPaymaster.InsufficientBudget.selector, 1_120_000 gwei, 0.00024 ether
+                GasPassPaymaster.InsufficientBudget.selector, 1_170_000 gwei, 0.00059 ether
             )
         );
         validateAsEntryPoint(buildUserOp(attacker, id), 0);
@@ -281,7 +290,7 @@ contract AttackArenaTest is GasPassHarness {
         registry.authorizeUser(id, user2, 0);
         vm.expectRevert(
             abi.encodeWithSelector(
-                GasPassPaymaster.InsufficientBudget.selector, 1_120_000 gwei, 0.00024 ether
+                GasPassPaymaster.InsufficientBudget.selector, 1_170_000 gwei, 0.00059 ether
             )
         );
         validateAsEntryPoint(buildUserOp(user2, id), 0);
@@ -303,20 +312,20 @@ contract AttackArenaTest is GasPassHarness {
         assertEq(stream.accruedQuota(streamId), 0.01 ether);
 
         // Op 1 costs exactly the accrued amount — but the SETTLED cost
-        // is 0.0106 (0.01 actual + 0.0006 postOp reserve, Finding 1), so
-        // the stream pays its 0.01 cap and the 0.0006 reserve spills to
+        // is 0.01065 (0.01 actual + 0.00065 postOp reserve, Finding 1), so
+        // the stream pays its 0.01 cap and the 0.00065 reserve spills to
         // the base ledger: the boundary is now a SPLIT, not a clean
         // stream-only settle, and the stream still never over-pays.
         sponsoredUserOp(attacker, policyId, 0, 0.01 ether);
         assertEq(stream.getStream(streamId).spent, 0.01 ether);
-        assertEq(registry.getUserSpent(policyId, attacker), 0.0006 ether);
+        assertEq(registry.getUserSpent(policyId, attacker), 0.00065 ether);
         assertEq(stream.accruedQuota(streamId), 0);
 
         // Op 2: stream is empty, so the base ledger pays all (0.005
-        // actual + 0.0006 reserve = 0.0056; total base 0.0062).
+        // actual + 0.00065 reserve = 0.00565; total base 0.0063).
         sponsoredUserOp(attacker, policyId, 0, 0.005 ether);
         assertEq(stream.getStream(streamId).spent, 0.01 ether); // unchanged
-        assertEq(registry.getUserSpent(policyId, attacker), 0.0062 ether);
+        assertEq(registry.getUserSpent(policyId, attacker), 0.0063 ether);
 
         // Direct over-spend against the stream reverts (never negative).
         // The paymaster is the authorized spender, so prank as it.

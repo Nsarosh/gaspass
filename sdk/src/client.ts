@@ -112,14 +112,40 @@ export class GasPass {
   private readonly publicClient: PublicClient;
   private readonly walletClient: WalletClient;
   private readonly bundler: BundlerClient;
-  /** Cached reservation client: undefined = not yet resolved. A null
-      (no-layer) result is deliberately NOT cached: the paymaster's
-      reservation wiring can change at runtime (owner
+  /** Cached reservation client + the paymaster `reservation()`
+      address it was resolved for: undefined = not yet resolved. A
+      null (no-layer) result is deliberately NOT cached: the
+      paymaster's reservation wiring can change at runtime (owner
       `setReservation`), and a cached null would keep refusing
       pre-reservation forever after a re-wire (found by the Phase 8.4
       mandatory-reservation SDK tests: unwire -> rewire -> execute
-      still threw). Only a resolved client is cached. */
-  private reservationClientCache: GasPassReservationClient | undefined;
+      still threw). Phase 8.5 (8.5-LOW-3): a RESOLVED client is now
+      cached ONLY against its address — `getReservationClient()`
+      re-reads `paymaster.reservation()` on every call and rebuilds
+      the client when the address changed (or returns null when the
+      layer was unwired). The old code cached a resolved client
+      forever, so after an owner re-wire the SDK kept reserving
+      against the DEAD ledger: a mandatory op then failed validation
+      with a confusing error (and a stale reservation lingered in
+      the dead ledger), and a non-mandatory op proceeded UNRESERVED
+      while the caller believed it reserved. */
+  private reservationClientCache:
+    | { address: Address; client: GasPassReservationClient }
+    | undefined;
+
+  /**
+   * Drop the cached reservation client, if any, forcing the next
+   * `getReservationClient()` call to re-resolve the paymaster's
+   * current `reservation()` address. Phase 8.5 (8.5-LOW-3):
+   * explicit invalidation for callers that know a re-wire just
+   * happened (e.g. right after an owner `setReservation`
+   * transaction confirms). Re-resolution also happens
+   * automatically on every `getReservationClient()` call, so this
+   * is a hint, not a requirement.
+   */
+  invalidateReservationClient(): void {
+    this.reservationClientCache = undefined;
+  }
 
   private constructor(cfg: ResolvedGasPassConfig) {
     this.cfg = cfg;
@@ -241,25 +267,35 @@ export class GasPass {
   }
 
   /**
-   * Resolve (once, then cached) the reservation client for this
-   * instance, or null when no reservation layer is wired: the config
-   * override wins, otherwise the paymaster's own `reservation()`
-   * address is the source of truth, and address(0) there means "no
-   * reservation layer" (the paymaster's own semantics — execute()
-   * then proceeds unreserved). A configured-but-unreachable paymaster
-   * read throws instead of silently disabling the protection.
+   * Resolve the reservation client for this instance, or null when
+   * no reservation layer is wired: the config override wins,
+   * otherwise the paymaster's own `reservation()` address is the
+   * source of truth, and address(0) there means "no reservation
+   * layer" (the paymaster's own semantics — execute() then proceeds
+   * unreserved). A configured-but-unreachable paymaster read throws
+   * instead of silently disabling the protection. Phase 8.5
+   * (8.5-LOW-3): the paymaster address is re-read on EVERY call
+   * and the cached client is returned only when it still matches
+   * the live wiring — a re-wire (new address, or unwire to 0)
+   * takes effect at the next call, never after a restart.
    */
   async getReservationClient(): Promise<GasPassReservationClient | null> {
-    if (this.reservationClientCache !== undefined) return this.reservationClientCache;
     const address =
       this.cfg.reservation.address ??
       (await resolveReservationAddress(this.publicClient, this.cfg.paymasterAddress));
     if (address === zeroAddress) {
       // No layer wired right now — do NOT cache this: the owner may
       // wire one later (see the field comment).
+      this.reservationClientCache = undefined;
       return null;
     }
-    this.reservationClientCache = new GasPassReservationClient({
+    if (
+      this.reservationClientCache !== undefined &&
+      this.reservationClientCache.address.toLowerCase() === address.toLowerCase()
+    ) {
+      return this.reservationClientCache.client;
+    }
+    const client = new GasPassReservationClient({
       publicClient: this.publicClient,
       walletClient: this.walletClient,
       reservationAddress: address,
@@ -269,7 +305,8 @@ export class GasPass {
       defaultTtlSeconds: this.cfg.reservation.ttlSeconds,
       chain: this.cfg.chain,
     });
-    return this.reservationClientCache;
+    this.reservationClientCache = { address, client };
+    return client;
   }
 
   /**
@@ -366,12 +403,23 @@ export class GasPass {
     call: { to: Address; data: Hex; value?: bigint },
     options?: ExecuteOptions,
   ): Promise<ExecuteResult> {
-    // F-STREAM-1: checkpoint the linked stream (if any) BEFORE
-    // building the op — the reservation availability read in
-    // executeSponsoredCall and the bundler's send-time simulation
-    // must both see the materialised accrual. Fail-closed: a failed
-    // checkpoint throws here and nothing is built or submitted.
-    await this.checkpointStream();
+    // Phase 8.5 (8.5-INFO-5): resolve the reservation client AND run
+    // the mandatory-policy opt-out guard BEFORE checkpointing. The
+    // guard is a read-only policy check; a doomed op (mandatory
+    // policy with no layer wired, or an explicit opt-out under one)
+    // used to pay for a checkpoint transaction first and only then
+    // throw — wasted gas for an op that can never submit. The
+    // checkpoint still runs before the op is built (below), so the
+    // reservation availability read and the bundler's send-time
+    // simulation still see the materialised accrual. NOTE: the
+    // pre-sign cap check (`assertWithinPolicyCaps`, inside
+    // `executeSponsoredCall`) still runs AFTER the checkpoint — it
+    // needs the built op's final gas limits, and building the op
+    // before checkpointing would break the checkpoint-before-build
+    // ordering the reservation read depends on. A doomed over-cap
+    // op can still waste one checkpoint; checkpointing is
+    // idempotent/monotone and fail-closed, so this is wasted gas
+    // only, and it is recorded here rather than hidden.
     let preReservation: PreReservationHooks | undefined;
     if (options?.reserve !== false && this.cfg.reservation.enabled) {
       const client = await this.getReservationClient();
@@ -399,6 +447,12 @@ export class GasPass {
       // false) — allowed only for non-mandatory policies.
       await this.assertReservationOptOutAllowed();
     }
+    // F-STREAM-1: checkpoint the linked stream (if any) BEFORE
+    // building the op — the reservation availability read in
+    // executeSponsoredCall and the bundler's send-time simulation
+    // must both see the materialised accrual. Fail-closed: a failed
+    // checkpoint throws here and nothing is built or submitted.
+    await this.checkpointStream();
     try {
       return await executeSponsoredCall(
         this.cfg,

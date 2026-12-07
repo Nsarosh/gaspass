@@ -17,10 +17,10 @@ import {PackedUserOperation, PostOpMode} from "../../contracts/IEntryPointV07.so
 ///         (`ERC7562_REMEDIATION_DESIGN.md`, R1–R10) at the paymaster
 ///         level. Each test names the design test it implements.
 ///         Constants: the default harness UserOp has worst-case cost
-///         WORST = 1,120,000 gas * 1 gwei = 0.00112 ether (call 100k +
+///         WORST = 1,170,000 gas * 1 gwei = 0.00117 ether (call 100k +
 ///         verification 100k + preVerification 20k + pmVerification
-///         300k + pmPostOp 600k); a postOp with actualGasCost 0.00022
-///         ether settles 0.00082 ether (0.00022 actual + 0.0006 postOp
+///         300k + pmPostOp 650k); a postOp with actualGasCost 0.00022
+///         ether settles 0.00087 ether (0.00022 actual + 0.00065 postOp
 ///         gas reserve).
 /// @dev T2 (opcode-trace scan) is a script, not a Foundry test — see
 ///         `scripts/erc7562_timestamp_scan.py`. T4 (handleOps inclusion
@@ -29,8 +29,8 @@ import {PackedUserOperation, PostOpMode} from "../../contracts/IEntryPointV07.so
 ///         T13 (live safe-mode verdict) is blocked on a Debug-API
 ///         endpoint and is NOT runnable locally.
 contract ERC7562RemediationTest is GasPassHarness {
-    uint256 internal constant WORST = 0.00112 ether;
-    uint256 internal constant SETTLED_PER_OP = 0.00082 ether; // 0.00022 actual + 0.0006 reserve
+    uint256 internal constant WORST = 0.00117 ether;
+    uint256 internal constant SETTLED_PER_OP = 0.00087 ether; // 0.00022 actual + 0.00065 reserve
     uint256 internal constant ACTUAL_GAS_COST = 0.00022 ether;
 
     function setUp() public {
@@ -502,7 +502,7 @@ contract ERC7562RemediationTest is GasPassHarness {
 
     /// @notice T9 — measured validation gas stays below the 300k
     ///         pmVerificationGas floor, and postOp gas stays below
-    ///         the 600k pmPostOpGas floor. Measured with a low-level
+    ///         the 650k pmPostOpGas floor. Measured with a low-level
     ///         call (pranked as the EntryPoint) so the number is the
     ///         gas the EntryPoint itself would pay.
     function test_t9_validationAndPostOpGasBelowFloors() public {
@@ -529,7 +529,7 @@ contract ERC7562RemediationTest is GasPassHarness {
         );
         uint256 postOpGas = g0 - gasleft();
         assertTrue(ok, "postOp call succeeds");
-        assertLt(postOpGas, 500_000, "postOp gas below 500k (tighter than the 600k floor)");
+        assertLt(postOpGas, 500_000, "postOp gas below 500k (tighter than the 650k floor)");
         emit log_named_uint("postOp gas (T9)", postOpGas);
     }
 

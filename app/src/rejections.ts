@@ -161,7 +161,7 @@ export const REJECTION_REASONS: RejectionReason[] = [
     category: 'Policy violations',
     title: 'Paymaster postOp gas below floor',
     description:
-      'The declared paymasterPostOpGasLimit is below the enforced floor of 600,000 (Finding 1). postOp could not complete inside the declared limit, so settlement would fail and the spend would go unrecorded — the UserOp is rejected at validation instead.',
+      'The declared paymasterPostOpGasLimit is below the enforced floor of 650,000 (Finding 1). postOp could not complete inside the declared limit, so settlement would fail and the spend would go unrecorded — the UserOp is rejected at validation instead.',
     source: 'GasPassPaymaster',
     validationStep: 7,
   },
