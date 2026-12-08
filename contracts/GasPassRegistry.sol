@@ -803,10 +803,14 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
     /// @dev This is the BASE cap only — see the contract header note on
     ///      GasStreamController accrual (to be added by the paymaster).
     function getRemainingQuota(bytes32 policyId, address user) public view returns (uint256) {
-        SponsorshipPolicy memory policy = _policies[policyId];
-        if (policy.perUserCap == 0) return type(uint256).max;
+        // Phase 8.5.15 (CH-51): single-slot `perUserCap` read — the
+        // full-struct copy cost ~4k gas on the validation hot path
+        // and this getter needs nothing else. Behaviour identical: a
+        // missing policy reads `perUserCap == 0` (unlimited).
+        uint256 perUserCap = _policies[policyId].perUserCap;
+        if (perUserCap == 0) return type(uint256).max;
         uint256 spent = _userSpent[policyId][user];
-        return spent >= policy.perUserCap ? 0 : policy.perUserCap - spent;
+        return spent >= perUserCap ? 0 : perUserCap - spent;
     }
 
     /// @notice Remaining sponsor global budget: `sponsorBudget - spent`,
@@ -816,10 +820,12 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
     ///      lower than this budget, the EntryPoint itself rejects UserOps
     ///      for insufficient funds. Ops must reconcile the two.
     function getRemainingBudget(bytes32 policyId) public view returns (uint256) {
-        SponsorshipPolicy memory policy = _policies[policyId];
-        if (policy.sponsorBudget == 0) return type(uint256).max;
+        // Phase 8.5.15 (CH-51): single-slot `sponsorBudget` read (see
+        // `getRemainingQuota` above).
+        uint256 sponsorBudget = _policies[policyId].sponsorBudget;
+        if (sponsorBudget == 0) return type(uint256).max;
         uint256 spent = _policySpent[policyId];
-        return spent >= policy.sponsorBudget ? 0 : policy.sponsorBudget - spent;
+        return spent >= sponsorBudget ? 0 : sponsorBudget - spent;
     }
 
     /// @notice Remaining per-user DAILY spend under a policy (wei).
@@ -831,10 +837,12 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
     ///      the same stored bucket, so validation and settlement agree
     ///      by construction.
     function getRemainingDailySpend(bytes32 policyId, address user) external view returns (uint256) {
-        SponsorshipPolicy memory policy = _policies[policyId];
-        if (policy.dailySpendLimit == 0) return type(uint256).max;
+        // Phase 8.5.15 (CH-51): single-slot `dailySpendLimit` read
+        // (see `getRemainingQuota` above).
+        uint256 dailySpendLimit = _policies[policyId].dailySpendLimit;
+        if (dailySpendLimit == 0) return type(uint256).max;
         uint256 spentToday = _dailySpent[policyId][user][currentDay];
-        return spentToday >= policy.dailySpendLimit ? 0 : policy.dailySpendLimit - spentToday;
+        return spentToday >= dailySpendLimit ? 0 : dailySpendLimit - spentToday;
     }
 
     /// @notice Remaining per-user DAILY tx count under a policy.
@@ -842,21 +850,26 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
     /// @dev Phase 8.3 (R5): stored day epoch (see
     ///      `getRemainingDailySpend`).
     function getRemainingDailyTx(bytes32 policyId, address user) external view returns (uint256) {
-        SponsorshipPolicy memory policy = _policies[policyId];
-        if (policy.dailyTxLimit == 0) return type(uint256).max;
+        // Phase 8.5.15 (CH-51): single-slot `dailyTxLimit` read (see
+        // `getRemainingQuota` above).
+        uint256 dailyTxLimit = _policies[policyId].dailyTxLimit;
+        if (dailyTxLimit == 0) return type(uint256).max;
         uint256 countToday = _dailyTxCount[policyId][user][currentDay];
-        return countToday >= policy.dailyTxLimit ? 0 : policy.dailyTxLimit - countToday;
+        return countToday >= dailyTxLimit ? 0 : dailyTxLimit - countToday;
     }
 
     /// @notice Remaining per-user tx count in the CURRENT time window.
     ///      `maxTxPerWindow == 0` (or `windowSeconds == 0`) = unlimited.
     /// @dev Phase 8.3 (R5): indexed by the STORED window epoch for
     ///      this policy (see `getRemainingDailySpend`).
+    ///      Phase 8.5.15 (CH-51): reads ONLY the two cap slots
+    ///      instead of copying the whole policy struct (same
+    ///      rationale as `getWindowTxCount` above).
     function getRemainingWindowTx(bytes32 policyId, address user) external view returns (uint256) {
-        SponsorshipPolicy memory policy = _policies[policyId];
-        if (policy.maxTxPerWindow == 0 || policy.windowSeconds == 0) return type(uint256).max;
+        uint256 maxTxPerWindow = _policies[policyId].maxTxPerWindow;
+        if (maxTxPerWindow == 0 || _policies[policyId].windowSeconds == 0) return type(uint256).max;
         uint256 countInWindow = _windowTxCount[policyId][user][_currentWindowEpoch[policyId]];
-        return countInWindow >= policy.maxTxPerWindow ? 0 : policy.maxTxPerWindow - countInWindow;
+        return countInWindow >= maxTxPerWindow ? 0 : maxTxPerWindow - countInWindow;
     }
 
     // ============ Entitlement re-check (hot path) ============
@@ -1139,9 +1152,14 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
 
     /// @notice Tx count in the CURRENT (stored) window bucket
     ///         (Phase 8.3, R5).
+    /// @dev Phase 8.5.15 (CH-51): reads ONLY the `windowSeconds`
+    ///      slot instead of copying the whole policy struct — the
+    ///      guard needs nothing else, and the full copy cost ~4.6k
+    ///      gas on the validation hot path (the defender's
+    ///      `checkRateLimit` already holds the policy). Behaviour
+    ///      identical: a missing policy reads `windowSeconds == 0`.
     function getWindowTxCount(bytes32 policyId, address user) external view returns (uint256) {
-        SponsorshipPolicy memory policy = _policies[policyId];
-        if (policy.windowSeconds == 0) return 0;
+        if (_policies[policyId].windowSeconds == 0) return 0;
         return _windowTxCount[policyId][user][_currentWindowEpoch[policyId]];
     }
 

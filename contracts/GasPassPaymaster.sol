@@ -3238,7 +3238,10 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
         if (address(streamController) == address(0) || address(streamController).code.length == 0) {
             return bytes32(0);
         }
-        try streamController.isStreamCancelled(streamId) returns (bool cancelled) {
+        // Phase 8.5.15 (CH-49): gas-capped like its twin in the lib's
+        // `_streamWiringStatus` — an unstipended call here let a
+        // burning stream controller inflate validation without bound.
+        try streamController.isStreamCancelled{gas: VALIDATION_STREAM_CALL_GAS}(streamId) returns (bool cancelled) {
             return cancelled ? bytes32(0) : streamId;
         } catch {
             return streamId;
