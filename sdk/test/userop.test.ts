@@ -11,7 +11,7 @@
  * the direct-`handleOps` path cannot drift from the bundler path.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import { concat, createPublicClient, createWalletClient, custom, encodeAbiParameters, encodeErrorResult, encodeFunctionData, encodeFunctionResult, pad, size, toHex, type Address, type Hex } from 'viem';
+import { concat, createPublicClient, createWalletClient, custom, encodeAbiParameters, encodeErrorResult, encodeFunctionData, encodeFunctionResult, pad, size, toHex, zeroAddress, type Address, type Hex } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { entryPoint07Abi, getUserOperationHash } from 'viem/account-abstraction';
 import {
@@ -180,6 +180,10 @@ function mockPolicyResult(): Record<string, unknown> {
     sponsor: SENDER,
     paymaster: PAYMASTER,
     entitlementTokenId: 0n,
+    // Phase 8.5.8 (N5): the generated registry ABI carries the
+    // per-policy `entitlementToken` field; the mock must encode it
+    // (address(0) = use the registry-global token).
+    entitlementToken: zeroAddress,
     maxGasPerTx: mockPolicyCaps.maxGasPerTx,
     maxCallGasLimit: 1_500_000n,
     maxVerificationGasLimit: 400_000n,

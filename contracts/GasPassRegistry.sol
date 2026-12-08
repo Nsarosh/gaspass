@@ -122,6 +122,20 @@ interface IGasPassRegistry {
     ///         Same record as `paymasterPolicy`; the named getter is
     ///         the stable ABI the deployment procedure reads.
     function getPolicyOfPaymaster(address paymaster) external view returns (bytes32 policyId);
+    /// @notice Phase 8.5.9 (M-A rewire, Sergeant 2): the policy ID the
+    ///         NEXT `createPolicy` call will assign —
+    ///         `keccak256(abi.encode(address(this), _policyNonce + 1))`.
+    ///         The per-policy defender is deployed BEFORE its policy
+    ///         exists (procedure step 1 vs step 6), so its constructor
+    ///         takes this previewed ID; the procedure MUST assert the
+    ///         created ID equals the preview (a policy created by
+    ///         anyone else in between advances the nonce and the
+    ///         preview is stale — abort the unit, never deploy on a
+    ///         mismatched binding). The ID is predictable by
+    ///         construction (sequential nonce), so exposing the preview
+    ///         reveals nothing an observer could not compute from
+    ///         `PolicyCreated` events.
+    function previewNextPolicyId() external view returns (bytes32 policyId);
     function getUserSpent(bytes32 policyId, address user) external view returns (uint256);
     function getPolicySpent(bytes32 policyId) external view returns (uint256);
     function getTotalSpent() external view returns (uint256);
@@ -268,9 +282,27 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
     ///         that is already bound to another policy. One paymaster
     ///         funds at most one policy — two policies would share
     ///         one EntryPoint deposit and double-count it (8.5.5
-    ///         test 8). Revoke the bound policy first; revocation
-    ///         releases the binding.
+    ///         test 8). The binding is NEVER released, not even by
+    ///         revocation (8.5.6 §9 change 1): a replacement policy
+    ///         needs a fresh per-policy unit.
     error PaymasterAlreadyBound(address paymaster, bytes32 existingPolicyId);
+    /// @notice Phase 8.5.9 (CH-26, Sergeant 2): `updatePolicy` tried to
+    ///      move a policy from one (nonzero) paymaster to another. The
+    ///      binding is set once, at creation, and can never be re-pointed
+    ///      — not even while PAUSED. A policy created with
+    ///      `paymaster == address(0)` may bind ONCE via `updatePolicy`;
+    ///      anything else must abandon the policy and deploy a fresh
+    ///      per-policy unit (8.5.6 §5).
+    error PaymasterRepointForbidden(bytes32 policyId, address oldPaymaster, address newPaymaster);
+    /// @notice Phase 8.5.9 (CH-34, Sergeant 2): `setEntitlementToken`
+    ///      tried to move the registry-global entitlement token after it
+    ///      was already set. The global pointer is set ONCE (at deploy
+    ///      time) and then frozen: re-setting the SAME address is an
+    ///      idempotent no-op, but any other value reverts. A policy
+    ///      that must escape a bad global sets its own per-policy
+    ///      `entitlementToken` via `updatePolicy` (loosening, PAUSED
+    ///      first) instead of moving the global.
+    error EntitlementTokenAlreadySet(address currentToken, address attemptedToken);
 
     // ---- Events (every state change) ----
     event PolicyCreated(bytes32 indexed policyId, address indexed sponsor, address indexed paymaster);
@@ -530,22 +562,22 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
         if (stored.status != PolicyStatus.DRAFT && _anyCapRemovedToZero(stored, updated)) {
             _requirePaymasterDepositZero(stored.paymaster, policyId);
         }
-        // Phase 8.5.8 (U-7, F-U7-3; 8.5.6 §9 change 1): re-pointing
-        // a policy at a different paymaster binds the NEW paymaster
-        // — the new paymaster must be free (or already bound to this
-        // policy). The OLD paymaster's record is NOT released (bound
-        // once, forever): it keeps pointing at this policy, so it
-        // can never host another policy. Changing paymaster is
-        // loosening, so a live policy must already be PAUSED
-        // (checked above).
+        // Phase 8.5.8 (U-7, F-U7-3; 8.5.6 §9 change 1): the policy→
+        // paymaster binding is set ONCE, at creation. Phase 8.5.9
+        // (CH-26, Sergeant 2): re-pointing a bound policy at a
+        // different paymaster REVERTS — the old code bound the NEW
+        // paymaster here (keeping the old record), so sponsor-or-admin
+        // could pause → re-point at an unaudited paymaster → reactivate,
+        // redirecting future recordSpend gating, the defender paymaster
+        // gate, and validation binding. The OLD paymaster's record is
+        // NOT released (bound once, forever): it keeps pointing at this
+        // policy, so it can never host another policy. There is no
+        // first-binding exception: `createPolicy` (via
+        // `SponsorshipPolicyLib.validate`) already rejects
+        // `paymaster == address(0)`, so every stored policy has a
+        // nonzero paymaster and any change is a re-point.
         if (updated.paymaster != stored.paymaster) {
-            if (updated.paymaster != address(0)) {
-                bytes32 existing = paymasterPolicy[updated.paymaster];
-                if (existing != bytes32(0) && existing != policyId) {
-                    revert PaymasterAlreadyBound(updated.paymaster, existing);
-                }
-                paymasterPolicy[updated.paymaster] = policyId;
-            }
+            revert PaymasterRepointForbidden(policyId, stored.paymaster, updated.paymaster);
         }
         _policies[policyId] = updated;
         emit PolicyUpdated(policyId, loosening);
@@ -936,9 +968,22 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
     ///      cannot be frozen without breaking the existing fail-closed
     ///      tests that deliberately swap it, so the closure for live
     ///      policies is the per-policy pointer, not a freeze here.
+    ///      Phase 8.5.9 (CH-34, Sergeant 2): that 8.5.8 note is
+    ///      SUPERSEDED — the freeze IS shipped now, and the swap-based
+    ///      tests were migrated to per-policy pointers. The global is
+    ///      set ONCE (first nonzero set, normally at deploy time) and
+    ///      then frozen: re-setting the SAME address is an idempotent
+    ///      no-op (deploy/configure scripts re-run safely), any other
+    ///      value reverts `EntitlementTokenAlreadySet`. A policy that
+    ///      must escape a bad global sets its own per-policy pointer
+    ///      via `updatePolicy` (loosening, PAUSED first).
     function setEntitlementToken(address newToken) external {
         if (!hasRole(DEFAULT_ADMIN_ROLE, msg.sender)) revert NotAdmin(msg.sender);
         address oldToken = address(entitlementToken);
+        if (oldToken != address(0) && newToken != oldToken) {
+            revert EntitlementTokenAlreadySet(oldToken, newToken);
+        }
+        if (newToken == oldToken) return; // idempotent no-op
         entitlementToken = IERC1155(newToken);
         emit EntitlementTokenUpdated(oldToken, newToken);
     }
@@ -967,6 +1012,14 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
     ///         `paymasterPolicy` mapping.
     function getPolicyOfPaymaster(address paymaster) external view returns (bytes32) {
         return paymasterPolicy[paymaster];
+    }
+
+    /// @notice Phase 8.5.9 (M-A rewire): the policy ID the NEXT
+    ///         `createPolicy` call will assign. See the interface doc
+    ///         for the deployment-procedure contract (preview, then
+    ///         assert equality at creation).
+    function previewNextPolicyId() external view returns (bytes32) {
+        return keccak256(abi.encode(address(this), _policyNonce + 1));
     }
 
     function getTotalSpent() external view returns (uint256) {

@@ -191,7 +191,10 @@ contract Phase84FollowUpFixesTest is GasPassHarness {
         assertEq(stream.pendingOwner(), address(0), "pending cleared on accept");
 
         vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, address(this)));
-        stream.setRegistry(address(registry)); // old owner lost control
+        stream.setSpender(address(paymaster), true); // old owner lost control
+        // (Phase 8.5.9: the old probe, `stream.setRegistry`, no longer
+        // exists — change 17 deleted it; `setSpender` is the
+        // equivalent owner-only call for this two-step-ownership test.)
     }
 
     /// @notice F-OWN-1 (reservation): same two-step flow, plus the

@@ -31,8 +31,10 @@ import {
   keccak256,
   parseAbi,
   parseEther,
+  parseEventLogs,
   toFunctionSelector,
   toHex,
+  zeroAddress,
   type Address,
   type Hex,
 } from 'viem';
@@ -51,9 +53,12 @@ import {
 import type { BundlerUserOperation } from '../src/bundler.js';
 import {
   LOCAL_RPC_URL,
+  deployBarePaymasterUnit,
   deployLocalSystem,
+  deploySecondPaymasterUnit,
   submitUserOpDirect,
   type LocalDeployment,
+  type SecondPaymasterUnit,
 } from '../examples/local-deploy.js';
 import { gasPassRegistryAbi } from '../src/abis.generated.js';
 import { gasPassPaymasterAbi } from '../src/inspection-abis.generated.js';
@@ -65,6 +70,7 @@ const targetAbi = parseAbi([
 ]);
 
 let d: LocalDeployment;
+let u2: SecondPaymasterUnit;
 let mandatoryPolicyId: Hex;
 let mandatoryUser: GasPass;
 let mandatoryClient: GasPassReservationClient;
@@ -79,15 +85,20 @@ async function targetValue(): Promise<bigint> {
   })) as bigint;
 }
 
-function baseInitConfig(bundlerUrl: string, extra: Record<string, unknown> = {}) {
+function baseInitConfig(
+  bundlerUrl: string,
+  extra: Record<string, unknown> = {},
+  policyId: Hex = mandatoryPolicyId,
+  paymasterAddress: Address = u2.paymasterAddress,
+) {
   return {
     walletClient: d.userClient,
-    policyId: mandatoryPolicyId,
+    policyId,
     accountAddress: d.accountAddress,
     sponsorshipProvider: {
       bundlerUrl,
       registryAddress: d.registryAddress,
-      paymasterAddress: d.paymasterAddress,
+      paymasterAddress,
       entryPointAddress: d.entryPointAddress,
       rpcUrl: d.rpcUrl,
       chainId: d.chainId,
@@ -99,6 +110,89 @@ function baseInitConfig(bundlerUrl: string, extra: Record<string, unknown> = {})
     paymasterPostOpGasLimit: d.paymasterPostOpGasLimit,
     ...extra,
   };
+}
+
+/**
+ * Create a mandatory policy on a given paymaster unit (same shape as
+ * the beforeAll policy), authorize + activate it, and allowlist it on
+ * that unit. Aborts unless the created ID equals the unit's previewed
+ * ID (the defender is bound to the previewed ID).
+ */
+async function createMandatoryPolicyOn(
+  paymasterAddress: Address,
+  previewPolicyId: Hex,
+): Promise<Hex> {
+  const fooSelector = toFunctionSelector('foo()');
+  const barSelector = toFunctionSelector('bar(uint256)');
+  const policy = {
+    policyId: `0x${'00'.repeat(32)}` as Hex,
+    sponsor: d.sponsorAddress,
+    paymaster: paymasterAddress,
+    entitlementTokenId: 0n,
+    entitlementToken: zeroAddress,
+    maxGasPerTx: 1_000_000n,
+    maxCallGasLimit: 300_000n,
+    maxVerificationGasLimit: 500_000n,
+    maxPreVerificationGas: 100_000n,
+    maxSpendPerTx: parseEther('1'),
+    perUserCap: parseEther('10'),
+    sponsorBudget: parseEther('100'),
+    txCountCap: 0n,
+    dailyTxLimit: 0n,
+    dailySpendLimit: 0n,
+    windowSeconds: 0n,
+    maxTxPerWindow: 0n,
+    allowedTargets: [d.targetAddress],
+    allowedSelectors: [fooSelector, barSelector],
+    expiry: 0n,
+    status: 0,
+    requiresReservation: true,
+  };
+  const createHash = await d.deployerClient.writeContract({
+    address: d.registryAddress,
+    abi: gasPassRegistryAbi,
+    functionName: 'createPolicy',
+    args: [policy],
+    account: d.deployerClient.account!,
+    chain: d.publicClient.chain,
+  });
+  const createReceipt = await d.publicClient.waitForTransactionReceipt({ hash: createHash });
+  const created = parseEventLogs({
+    abi: gasPassRegistryAbi,
+    eventName: 'PolicyCreated',
+    logs: createReceipt.logs,
+  });
+  const policyId = created[0]?.args.policyId as Hex;
+  if (policyId === undefined) throw new Error('mandatory PolicyCreated event not found');
+  if (policyId !== previewPolicyId) {
+    throw new Error(
+      `mandatory policy ${policyId} != previewed ${previewPolicyId}; the unit defender is bound to the previewed ID, abort.`,
+    );
+  }
+  for (const [fn, args] of [
+    ['authorizeUser', [policyId, d.accountAddress, 0n]],
+    ['activatePolicy', [policyId]],
+  ] as const) {
+    const hash = await d.deployerClient.writeContract({
+      address: d.registryAddress,
+      abi: gasPassRegistryAbi,
+      functionName: fn,
+      args: args as never,
+      account: d.deployerClient.account!,
+      chain: d.publicClient.chain,
+    });
+    await d.publicClient.waitForTransactionReceipt({ hash });
+  }
+  const allowlistHash = await d.deployerClient.writeContract({
+    address: paymasterAddress,
+    abi: gasPassPaymasterAbi,
+    functionName: 'setPolicyAllowed',
+    args: [policyId, true],
+    account: d.deployerClient.account!,
+    chain: d.publicClient.chain,
+  });
+  await d.publicClient.waitForTransactionReceipt({ hash: allowlistHash });
+  return policyId;
 }
 
 // ---------------------------------------------------------------------------
@@ -229,14 +323,24 @@ beforeAll(async () => {
   d = await deployLocalSystem(LOCAL_RPC_URL);
   fakeBundlerUrl = await startFakeBundler();
 
+  // Phase 8.5.9 (1:1 binding): the mandatory policy needs its own
+  // paymaster unit — deployLocalSystem already bound the first
+  // paymaster to the default policy, and a second createPolicy for
+  // the same paymaster reverts PaymasterAlreadyBound.
+  u2 = await deploySecondPaymasterUnit(d);
+
   // Second policy, identical to the default one except mandatory.
   const fooSelector = toFunctionSelector('foo()');
   const barSelector = toFunctionSelector('bar(uint256)');
   const policy = {
     policyId: `0x${'00'.repeat(32)}` as Hex,
     sponsor: d.sponsorAddress,
-    paymaster: d.paymasterAddress,
+    paymaster: u2.paymasterAddress,
     entitlementTokenId: 0n,
+    // Phase 8.5.8 (N5): the generated registry ABI carries the
+    // per-policy `entitlementToken` field; address(0) = use the
+    // registry-global token.
+    entitlementToken: zeroAddress,
     maxGasPerTx: 1_000_000n,
     maxCallGasLimit: 300_000n,
     maxVerificationGasLimit: 500_000n,
@@ -272,6 +376,11 @@ beforeAll(async () => {
   });
   mandatoryPolicyId = created[0]?.args.policyId as Hex;
   if (mandatoryPolicyId === undefined) throw new Error('mandatory PolicyCreated event not found');
+  if (mandatoryPolicyId !== u2.previewPolicyId) {
+    throw new Error(
+      `mandatory policy ${mandatoryPolicyId} != previewed ${u2.previewPolicyId}; the second unit defender is bound to the previewed ID, abort.`,
+    );
+  }
 
   for (const [fn, args] of [
     ['authorizeUser', [mandatoryPolicyId, d.accountAddress, 0n]],
@@ -292,7 +401,7 @@ beforeAll(async () => {
   // to DENY — allowlist the mandatory policy or every sponsored op
   // under it reverts PolicyNotAllowlisted at validation.
   const allowlistHash = await d.deployerClient.writeContract({
-    address: d.paymasterAddress,
+    address: u2.paymasterAddress,
     abi: gasPassPaymasterAbi,
     functionName: 'setPolicyAllowed',
     args: [mandatoryPolicyId, true],
@@ -305,10 +414,10 @@ beforeAll(async () => {
   mandatoryClient = new GasPassReservationClient({
     publicClient: d.publicClient,
     walletClient: d.userClient,
-    reservationAddress: d.reservationAddress,
+    reservationAddress: u2.reservationAddress,
     policyId: mandatoryPolicyId,
     accountAddress: d.accountAddress,
-    paymasterAddress: d.paymasterAddress,
+    paymasterAddress: u2.paymasterAddress,
     chain: d.publicClient.chain,
   });
 }, 180_000);
@@ -341,32 +450,22 @@ describe('mandatory reservation: SDK opt-out guard', () => {
   });
 
   it('no reservation layer wired under a mandatory policy throws ReservationRequiredError', async () => {
-    const setReservationAbi = parseAbi(['function setReservation(address reservation_)']);
-    const unwire = await d.deployerClient.writeContract({
-      address: d.paymasterAddress,
-      abi: setReservationAbi,
-      functionName: 'setReservation',
-      args: ['0x0000000000000000000000000000000000000000' as Address],
-      account: d.deployerClient.account!,
-      chain: d.publicClient.chain,
-    });
-    await d.publicClient.waitForTransactionReceipt({ hash: unwire });
-    try {
-      const fooCalldata = encodeFunctionData({ abi: targetAbi, functionName: 'foo' });
-      await expect(
-        mandatoryUser.execute({ to: d.targetAddress, data: fooCalldata }),
-      ).rejects.toThrow(ReservationRequiredError);
-    } finally {
-      const rewire = await d.deployerClient.writeContract({
-        address: d.paymasterAddress,
-        abi: setReservationAbi,
-        functionName: 'setReservation',
-        args: [d.reservationAddress],
-        account: d.deployerClient.account!,
-        chain: d.publicClient.chain,
-      });
-      await d.publicClient.waitForTransactionReceipt({ hash: rewire });
-    }
+    // Phase 8.5.9 (Change 8 freeze): the reservation pointer can no
+    // longer be unwired on a live unit (setReservation reverts
+    // PointersFrozenWhileFunded once bound+funded), so the
+    // unwired-under-mandatory case is built on a BARE unit that was
+    // never wired at all — a mandatory policy is bound on it, and
+    // the SDK opt-out guard must still refuse the default path
+    // before any bundler call.
+    const bare = await deployBarePaymasterUnit(d, { wireReservation: false });
+    const policyId = await createMandatoryPolicyOn(bare.paymasterAddress, bare.previewPolicyId);
+    const unwiredUser = await GasPass.init(
+      baseInitConfig(fakeBundlerUrl, {}, policyId, bare.paymasterAddress) as never,
+    );
+    const fooCalldata = encodeFunctionData({ abi: targetAbi, functionName: 'foo' });
+    await expect(
+      unwiredUser.execute({ to: d.targetAddress, data: fooCalldata }),
+    ).rejects.toThrow(ReservationRequiredError);
   });
 });
 
@@ -434,7 +533,7 @@ describe('mandatory reservation: default path + replay protection', () => {
   it('unauthorized relayer: reserve from a non-reserver account throws ReservationCallerNotAuthorizedError', async () => {
     const setReserverAbi = parseAbi(['function setReserver(address reserver, bool allowed)']);
     const revoke = await d.deployerClient.writeContract({
-      address: d.reservationAddress,
+      address: u2.reservationAddress,
       abi: setReserverAbi,
       functionName: 'setReserver',
       args: [d.userOwnerAddress, false],
@@ -448,7 +547,7 @@ describe('mandatory reservation: default path + replay protection', () => {
       );
     } finally {
       const restore = await d.deployerClient.writeContract({
-        address: d.reservationAddress,
+        address: u2.reservationAddress,
         abi: setReserverAbi,
         functionName: 'setReserver',
         args: [d.userOwnerAddress, true],

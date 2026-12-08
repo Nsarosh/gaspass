@@ -9,13 +9,22 @@ import {GasStreamController} from "../../contracts/GasStreamController.sol";
 ///         pause-freeze, cancel-forfeit, spend reverts, and rounding.
 contract GasStreamControllerTest is GasPassHarness {
     bytes32 internal streamId;
-    bytes32 internal constant POLICY = bytes32(uint256(0x901C7));
+    // Phase 8.5.9 (change 17): the stream's spend-side gate requires
+    // the STREAM POLICY's paymaster, so spends must target a REAL
+    // policy. `POLICY` is the harness policy created in setUp (the
+    // harness paymaster is its paymaster, and its switch is set on
+    // below); it was formerly a fake constant (0x901C7).
+    bytes32 internal POLICY;
 
     uint256 internal constant RATE = 10; // wei per second
     uint256 internal constant CAP = 1000; // wei
 
     function setUp() public {
         deploySystem();
+        POLICY = createActivePolicy(user);
+        // The policy paymaster's on/off switch must be set for it to
+        // debit (kill-switch semantics, Phase 8.5.9).
+        stream.setSpender(address(paymaster), true);
         streamId = stream.createStream(POLICY, user, RATE, CAP, block.timestamp, block.timestamp + 10_000);
     }
 
@@ -118,13 +127,13 @@ contract GasStreamControllerTest is GasPassHarness {
     function test_spendFromStream_deductsAndMonotonic() public {
         vm.warp(block.timestamp + 50); // 500 accrued
         stream.checkpointStream(streamId);
-        vm.prank(address(registry));
+        vm.prank(address(paymaster));
         stream.spendFromStream(streamId, 200);
         assertEq(stream.accruedQuota(streamId), 300);
         GasStreamController.Stream memory s = stream.getStream(streamId);
         assertEq(s.spent, 200);
 
-        vm.prank(address(registry));
+        vm.prank(address(paymaster));
         stream.spendFromStream(streamId, 300);
         assertEq(stream.accruedQuota(streamId), 0);
         s = stream.getStream(streamId);
@@ -135,7 +144,7 @@ contract GasStreamControllerTest is GasPassHarness {
         // Attack Arena #9 boundary: spend exactly the cap.
         vm.warp(block.timestamp + 100); // accrued == cap == 1000
         stream.checkpointStream(streamId);
-        vm.prank(address(registry));
+        vm.prank(address(paymaster));
         stream.spendFromStream(streamId, 1000);
         assertEq(stream.accruedQuota(streamId), 0);
     }
@@ -143,7 +152,7 @@ contract GasStreamControllerTest is GasPassHarness {
     function test_spendFromStream_capPlusOneReverts() public {
         vm.warp(block.timestamp + 100); // accrued == cap == 1000
         stream.checkpointStream(streamId);
-        vm.prank(address(registry));
+        vm.prank(address(paymaster));
         vm.expectRevert(
             abi.encodeWithSelector(
                 GasStreamController.InsufficientAccruedQuota.selector, uint256(1000), uint256(1001)
@@ -153,7 +162,7 @@ contract GasStreamControllerTest is GasPassHarness {
     }
 
     function test_spendFromStream_revertsWhenNothingAccrued() public {
-        vm.prank(address(registry));
+        vm.prank(address(paymaster));
         vm.expectRevert(
             abi.encodeWithSelector(
                 GasStreamController.InsufficientAccruedQuota.selector, uint256(0), uint256(1)
@@ -162,10 +171,25 @@ contract GasStreamControllerTest is GasPassHarness {
         stream.spendFromStream(streamId, 1);
     }
 
-    function test_spendFromStream_onlyRegistry() public {
+    /// @notice Phase 8.5.9 (change 17): ONLY the stream policy's
+    ///         paymaster can debit (with its switch set). An arbitrary
+    ///         caller — and the registry itself — reverts
+    ///         `CallerNotPolicyPaymaster`.
+    function test_spendFromStream_onlyPolicyPaymaster() public {
         vm.warp(block.timestamp + 50);
         vm.prank(attacker);
-        vm.expectRevert(GasStreamController.CallerNotRegistry.selector);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                GasStreamController.CallerNotPolicyPaymaster.selector, attacker, POLICY
+            )
+        );
+        stream.spendFromStream(streamId, 10);
+        vm.prank(address(registry));
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                GasStreamController.CallerNotPolicyPaymaster.selector, address(registry), POLICY
+            )
+        );
         stream.spendFromStream(streamId, 10);
     }
 
@@ -177,7 +201,7 @@ contract GasStreamControllerTest is GasPassHarness {
         stream.checkpointStream(streamId);
         assertEq(stream.accruedQuota(streamId), 500);
 
-        vm.prank(address(registry));
+        vm.prank(address(paymaster));
         vm.expectRevert(GasStreamController.StreamIsPaused.selector);
         stream.spendFromStream(streamId, 10);
 
@@ -219,12 +243,12 @@ contract GasStreamControllerTest is GasPassHarness {
     function test_cancelStream_forfeitsRemainder() public {
         vm.warp(block.timestamp + 50); // 500 accrued
         stream.checkpointStream(streamId);
-        vm.prank(address(registry));
+        vm.prank(address(paymaster));
         stream.spendFromStream(streamId, 200); // spent 200, 300 left
         stream.cancelStream(streamId);
         assertEq(stream.accruedQuota(streamId), 0); // forfeited
 
-        vm.prank(address(registry));
+        vm.prank(address(paymaster));
         vm.expectRevert(GasStreamController.StreamIsCancelled.selector);
         stream.spendFromStream(streamId, 1);
     }
@@ -245,19 +269,19 @@ contract GasStreamControllerTest is GasPassHarness {
         stream.accruedQuota(ghost);
         vm.expectRevert(GasStreamController.StreamNotFound.selector);
         stream.checkpointStream(ghost);
-        vm.prank(address(registry));
+        vm.prank(address(paymaster));
         vm.expectRevert(GasStreamController.StreamNotFound.selector);
         stream.spendFromStream(ghost, 1);
     }
 
-    function test_setRegistry_onlyOwnerAndNonzero() public {
-        vm.prank(attacker);
-        vm.expectRevert();
-        stream.setRegistry(address(0x1234));
-        vm.expectRevert(GasStreamController.ZeroAddress.selector);
-        stream.setRegistry(address(0));
-        stream.setRegistry(address(0x1234));
-        assertEq(stream.registry(), address(0x1234));
+    /// @notice Phase 8.5.9 (change 17): the registry pointer is
+    ///         constructor-fixed — `setRegistry` is deleted, so there
+    ///         is no setter to test. This test proves the pointer is
+    ///         the deploy-time registry and the registry is NOT
+    ///         auto-authorised as a spender.
+    function test_registryPointerIsConstructorFixed() public {
+        assertEq(stream.registry(), address(registry), "pointer is the deploy-time registry");
+        assertFalse(stream.authorizedSpenders(address(registry)), "registry not auto-authorized");
     }
 
     // --- Fuzz: Invariant IV ---
@@ -290,7 +314,7 @@ contract GasStreamControllerTest is GasPassHarness {
         stream.checkpointStream(id);
         uint256 available = stream.accruedQuota(id);
         amount = bound(amount, 0, 2 * cap + 1);
-        vm.prank(address(registry));
+        vm.prank(address(paymaster));
         if (amount <= available) {
             stream.spendFromStream(id, amount);
             assertEq(stream.accruedQuota(id), available - amount);

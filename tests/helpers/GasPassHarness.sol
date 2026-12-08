@@ -121,6 +121,42 @@ contract MockRevertingRegistry {
     }
 }
 
+/// @notice A registry that forwards every call EXCEPT `recordSpend`
+///         to a real registry, and reverts `recordSpend` itself.
+///         Phase 8.5.9 (Change 8 freeze): the pointer setters are
+///         frozen once a unit is live, so a test that needs a
+///         record-failing registry at postOp time can no longer swap
+///         the pointer in after validation — it must CONSTRUCT the
+///         paymaster with this mock, and the mock must still answer
+///         the policy reads validation needs (hence the forwarding
+///         fallback; a plain `MockRevertingRegistry` has no
+///         `getPolicy` and validation would revert on the read).
+///         Forwarding uses a plain CALL (not delegatecall) so the
+///         real registry's own storage is read.
+contract MockForwardingRevertingRegistry {
+    address internal immutable _registry;
+
+    constructor(address registry_) {
+        _registry = registry_;
+    }
+
+    function recordSpend(bytes32, address, uint256) external pure {
+        revert("mock registry boom");
+    }
+
+    fallback() external payable {
+        (bool ok, bytes memory ret) = _registry.call(msg.data);
+        if (!ok) {
+            assembly {
+                revert(add(ret, 32), mload(ret))
+            }
+        }
+        assembly {
+            return(add(ret, 32), mload(ret))
+        }
+    }
+}
+
 /// @notice Allowlisted call target for paymaster tests.
 contract MockTarget {
     uint256 public value;
@@ -182,7 +218,14 @@ contract GasPassHarness is Test {
     function deploySystem() internal {
         entryPoint = new MockEntryPoint();
         registry = new GasPassRegistry();
-        defender = new SelfDefendingController(address(registry));
+        // Phase 8.5.9 (M-A rewire): the defender is bound at deploy to
+        // the policy the NEXT `createPolicy` call will assign
+        // (`previewNextPolicyId`). The first policy created after this
+        // call takes that ID; `createActivePolicy{,From}` assert the
+        // binding for harness-paymaster policies, so an ordering
+        // mistake (creating another policy first) fails loud instead
+        // of silently binding the defender to the wrong policy.
+        defender = new SelfDefendingController(address(registry), registry.previewNextPolicyId());
         stream = new GasStreamController(address(this), address(registry));
         nft = new GasPassNFT("https://example.invalid/gaspass/{id}.json", address(this));
         paymaster = new GasPassPaymaster(
@@ -274,6 +317,11 @@ contract GasPassHarness is Test {
         registry.authorizeUser(policyId, who, 0);
         registry.activatePolicy(policyId);
         if (policy.paymaster == address(paymaster)) {
+            // Phase 8.5.9 (M-A rewire): the harness defender is bound
+            // to the first-created policy ID; a harness-paymaster
+            // policy must BE that policy, or its `checkGlobalCaps`
+            // reads another policy's spend.
+            assertEq(policyId, defender.policyId(), "harness defender bound to wrong policy");
             paymaster.setPolicyAllowed(policyId, true);
         }
     }
@@ -291,6 +339,8 @@ contract GasPassHarness is Test {
         registry.authorizeUser(policyId, who, 0);
         registry.activatePolicy(policyId);
         if (policy.paymaster == address(paymaster)) {
+            // Phase 8.5.9 (M-A rewire): see `createActivePolicy`.
+            assertEq(policyId, defender.policyId(), "harness defender bound to wrong policy");
             paymaster.setPolicyAllowed(policyId, true);
         }
     }
@@ -318,6 +368,66 @@ contract GasPassHarness is Test {
         }
         vm.deal(address(pm), 100 ether);
         pm.depositToEntryPoint(10 ether);
+    }
+
+    /// @notice Fresh paymaster with caller-supplied pointers (Phase
+    ///         8.5.9, Change 8 freeze: the pointer setters are frozen
+    ///         once a unit is live, so a test that needs a non-default
+    ///         pointer — a mock/broken defender, controller or
+    ///         registry — must CONSTRUCT the paymaster with it; the
+    ///         constructor takes all four pointers). Funded with a
+    ///         10-ether deposit like `freshPaymaster`. The reservation
+    ///         is wired (before funding, while unbound) only when the
+    ///         supplied address is non-zero — pass address(0) for no
+    ///         reservation layer.
+    function freshPaymasterWith(
+        address registry_,
+        address defender_,
+        address streamController_,
+        address reservation_
+    ) internal returns (GasPassPaymaster pm) {
+        pm = new GasPassPaymaster(
+            address(entryPoint),
+            registry_,
+            defender_,
+            streamController_,
+            address(this),
+            guardian,
+            DEFAULT_VALIDITY_WINDOW
+        );
+        if (reservation_ != address(0)) {
+            pm.setReservation(reservation_);
+        }
+        vm.deal(address(pm), 100 ether);
+        pm.depositToEntryPoint(10 ether);
+    }
+
+    /// @notice Create + activate a default policy on an EXISTING
+    ///         paymaster unit and allowlist it (its initial binding,
+    ///         never frozen). Use with a unit from `freshPaymaster`,
+    ///         `freshPaymasterWith` or `createActivePolicyOnFreshUnit`
+    ///         when the test needs the policy on a specific unit.
+    function createActivePolicyOnPaymaster(GasPassPaymaster pm, address who)
+        internal
+        returns (bytes32 policyId)
+    {
+        return createActivePolicyOnPaymasterWith(pm, who, defaultPolicy());
+    }
+
+    /// @notice Same as `createActivePolicyOnPaymaster` but with a
+    ///         caller-supplied policy struct (e.g. a mandatory policy
+    ///         for the LOW-7 tests). `policy.paymaster` is overwritten
+    ///         with `pm` — the caller supplies the rest.
+    function createActivePolicyOnPaymasterWith(
+        GasPassPaymaster pm,
+        address who,
+        SponsorshipPolicy memory policy
+    ) internal returns (bytes32 policyId) {
+        policy.paymaster = address(pm);
+        policyId = registry.createPolicy(policy);
+        registry.authorizeUser(policyId, who, 0);
+        registry.activatePolicy(policyId);
+        pm.setPolicyAllowed(policyId, true);
     }
 
     /// @notice Create + activate a default policy on a FRESH paymaster
@@ -351,6 +461,46 @@ contract GasPassHarness is Test {
         pm = freshPaymaster();
         policy.paymaster = address(pm);
         policyId = registry.createPolicy(policy);
+        registry.authorizeUser(policyId, who, 0);
+        registry.activatePolicy(policyId);
+        pm.setPolicyAllowed(policyId, true);
+    }
+
+    /// @notice Create + activate a default policy on a FRESH unit with
+    ///         its OWN defender (Phase 8.5.9, M-A rewire): the defender
+    ///         is deployed bound to the previewed next policy ID, the
+    ///         paymaster is wired to it, and the policy is created
+    ///         immediately after — atomically, so the preview cannot
+    ///         go stale. Returns the unit, its defender, and the
+    ///         policy id; asserts the defender's binding equals the
+    ///         created ID. Use this wherever a test needs a second
+    ///         policy whose `checkGlobalCaps` must read THAT policy's
+    ///         spend (e.g. the CH-32 isolation proof) — the shared
+    ///         `freshPaymaster()` helper reuses the harness defender,
+    ///         which is bound to the FIRST policy only.
+    function createActivePolicyOnFreshUnit(address who)
+        internal
+        returns (GasPassPaymaster pm, SelfDefendingController unitDefender, bytes32 policyId)
+    {
+        unitDefender = new SelfDefendingController(address(registry), registry.previewNextPolicyId());
+        pm = new GasPassPaymaster(
+            address(entryPoint),
+            address(registry),
+            address(unitDefender),
+            address(stream),
+            address(this),
+            guardian,
+            DEFAULT_VALIDITY_WINDOW
+        );
+        if (address(reservation) != address(0)) {
+            pm.setReservation(address(reservation));
+        }
+        vm.deal(address(pm), 100 ether);
+        pm.depositToEntryPoint(10 ether);
+        SponsorshipPolicy memory policy = defaultPolicy();
+        policy.paymaster = address(pm);
+        policyId = registry.createPolicy(policy);
+        assertEq(policyId, unitDefender.policyId(), "fresh-unit defender bound to wrong policy");
         registry.authorizeUser(policyId, who, 0);
         registry.activatePolicy(policyId);
         pm.setPolicyAllowed(policyId, true);

@@ -6,6 +6,7 @@ import {GasPassHarness} from "../helpers/GasPassHarness.sol";
 import {GasPassPaymaster} from "../../contracts/GasPassPaymaster.sol";
 import {GasPassRegistry} from "../../contracts/GasPassRegistry.sol";
 import {SponsorshipPolicy} from "../../contracts/SponsorshipPolicy.sol";
+import {SponsorshipReservation} from "../../contracts/SponsorshipReservation.sol";
 
 /// @title U7FundingLedger — Phase 8.5.8, Sergeant 2 (U-7 §7 treatment)
 /// @notice Falsification tests for the enforceable §7 mechanism
@@ -383,27 +384,43 @@ contract U7FundingLedgerTest is GasPassHarness {
     }
 
     function test_u7_rebaselineNotBlockedByReservations() public {
-        deployReservation();
+        // Phase 8.5.9 (Change 8 freeze): the reservation is wired on
+        // a FRESH unit before its policy is bound — the harness
+        // paymaster already has a policy and is frozen, so
+        // `deployReservation()` in the test body can no longer
+        // re-point it. (The reservation is constructed with the
+        // fresh paymaster as its paymaster, then wired while the
+        // unit is still unbound.)
+        GasPassPaymaster pm = freshPaymasterWith(
+            address(registry), address(defender), address(stream), address(0)
+        );
+        SponsorshipReservation res = new SponsorshipReservation(
+            address(registry), address(stream), address(pm), address(this)
+        );
+        pm.setReservation(address(res));
+        bytes32 id = createActivePolicyOnPaymaster(pm, user);
         bytes32 userOpHash = keccak256("u7-reserve");
         vm.prank(user);
-        reservation.reserve(userOpHash, policyId, user, 1_170_000 gwei, bytes32(0), block.timestamp + 600);
-        uint256 reserved = reservation.reservedByPolicy(policyId);
+        res.reserve(userOpHash, id, user, 1_170_000 gwei, bytes32(0), block.timestamp + 600);
+        uint256 reserved = res.reservedByPolicy(id);
         assertGt(reserved, 0, "a live reservation is committed (R > 0)");
-        _directDeposit(0.0005 ether);
+        vm.deal(attacker, 0.0005 ether);
+        vm.prank(attacker);
+        entryPoint.depositTo{value: 0.0005 ether}(address(pm));
         // The old design required R_p == 0 to reconcile — blockable
         // forever via chained self-reservations. The §7 rebaseline
         // has no R precondition: it reconciles the funding ledger
         // only, and reservations keep their own accounting. (Surplus
         // is 0.0005 ether, WITHIN δ, so the change-14 halt does not
         // engage — see the cannot-adopt test for the above-δ case.)
-        paymaster.pause();
-        paymaster.rebaselineDeposit();
-        assertEq(paymaster.fundedTotal(), 10 ether, "rebaseline writes ledgerAdjustment, not fundedTotal");
-        assertEq(paymaster.expectedDeposit(), int256(10.0005 ether), "reconciled despite live reservations");
-        assertEq(paymaster.shortObserved(), 0);
-        assertEq(reservation.reservedByPolicy(policyId), reserved, "reservation untouched by rebaseline");
-        paymaster.unpause();
-        validateAsEntryPoint(buildUserOp(user, policyId), 0);
+        pm.pause();
+        pm.rebaselineDeposit();
+        assertEq(pm.fundedTotal(), 10 ether, "rebaseline writes ledgerAdjustment, not fundedTotal");
+        assertEq(pm.expectedDeposit(), int256(10.0005 ether), "reconciled despite live reservations");
+        assertEq(pm.shortObserved(), 0);
+        assertEq(res.reservedByPolicy(id), reserved, "reservation untouched by rebaseline");
+        pm.unpause();
+        validateAsEntryPointOn(pm, buildUserOpForPaymaster(address(pm), user, id), 0);
     }
 
     // --- Funding / withdrawal transition matrix ------------------------

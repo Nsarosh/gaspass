@@ -437,20 +437,34 @@ contract SelfDefendingControllerTest is GasPassHarness {
         defender.setGlobalSpendCap(1 ether);
         vm.prank(attacker);
         vm.expectRevert(abi.encodeWithSelector(SelfDefendingController.NotAdmin.selector, attacker));
-        defender.setRegistry(address(registry));
+        defender.setSpendRateWindow(3600);
         vm.prank(attacker);
         vm.expectRevert(abi.encodeWithSelector(SelfDefendingController.NotAdmin.selector, attacker));
         defender.setPaymasterCaller(address(paymaster), true);
     }
 
-    function test_setRegistry_rejectsZero() public {
-        vm.expectRevert(SelfDefendingController.ZeroRegistry.selector);
-        defender.setRegistry(address(0));
+    /// @notice Phase 8.5.9 (change 16): the registry pointer is
+    ///         constructor-fixed — `setRegistry` is deleted. The
+    ///         defender still reads the ORIGINAL registry: a spend
+    ///         recorded there moves the cap check, and a second
+    ///         registry cannot be substituted.
+    function test_registryIsConstructorFixed() public {
+        assertEq(address(defender.registry()), address(registry), "registry is the deploy-time one");
+        defender.setGlobalSpendCap(1 ether);
+        assertTrue(defender.checkGlobalCaps(1 wei), "cap passes before spend");
+        vm.prank(address(paymaster));
+        registry.recordSpend(policyId, user, 100 ether);
+        assertFalse(defender.checkGlobalCaps(1 wei), "cap read follows the original registry");
     }
 
     function test_constructor_rejectsZeroRegistry() public {
         vm.expectRevert(SelfDefendingController.ZeroRegistry.selector);
-        new SelfDefendingController(address(0));
+        new SelfDefendingController(address(0), bytes32(uint256(0x1)));
+    }
+
+    function test_constructor_rejectsZeroPolicyId() public {
+        vm.expectRevert(SelfDefendingController.ZeroPolicyId.selector);
+        new SelfDefendingController(address(registry), bytes32(0));
     }
 
     // --- Fuzz ---
@@ -462,7 +476,7 @@ contract SelfDefendingControllerTest is GasPassHarness {
         defender.setGlobalSpendCap(cap);
         vm.prank(address(paymaster));
         registry.recordSpend(policyId, user, spent);
-        // checkGlobalCaps reads the REGISTRY total, not the controller's.
+        // checkGlobalCaps reads the BOUND policy's registry total, not the controller's.
         bool expected = spent + cost <= cap;
         assertEq(defender.checkGlobalCaps(cost), expected);
     }

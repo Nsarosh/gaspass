@@ -5,7 +5,7 @@ import {AccessControl} from "@openzeppelin/contracts/access/AccessControl.sol";
 import {Pausable} from "@openzeppelin/contracts/utils/Pausable.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import {IGasPassRegistry} from "./GasPassRegistry.sol";
-import {SponsorshipPolicy} from "./SponsorshipPolicy.sol";
+import {SponsorshipPolicy, PolicyStatus} from "./SponsorshipPolicy.sol";
 
 /// @notice Minimal view of the policy's paymaster stream wiring
 ///         (Phase 8.4 follow-up, F-8.4-1): the defender reads the SAME
@@ -101,9 +101,11 @@ interface ISelfDefendingController {
 ///           failure-driven auto-trip and `totalSpent` in THIS contract
 ///           are blind (they read zero). The registry's own accounting
 ///           (`recordSpend` there) still holds, and `checkGlobalCaps`
-///           reads the REGISTRY's total — so the global cap keeps working
-///           even if this call is missed — but the rate-based defences do
-///           not. Do not skip it.
+///           reads the REGISTRY's PER-POLICY total for THIS defender's
+///           bound policy (`getPolicySpent(policyId)`, Phase 8.5.9
+///           M-A rewire — never the shared `getTotalSpent()`) — so the
+///           global cap keeps working even if this call is missed — but
+///           the rate-based defences do not. Do not skip it.
 ///        5. `markUsed(paymasterDataHash)` / `isReplayed(...)` IF the
 ///           paymaster uses signed `paymasterData`. If the design is
 ///           registry-only (no signed blobs), replay protection rests on
@@ -162,6 +164,19 @@ contract SelfDefendingController is ISelfDefendingController, AccessControl, Pau
     error WindowTooLong(uint256 windowSeconds);
     error ZeroWindow();
     error ZeroRegistry();
+    /// @notice Phase 8.5.9 (M-A rewire, Sergeant 2): the defender was
+    ///      deployed with `policyId == bytes32(0)`. A zero policy ID
+    ///      would read `getPolicySpent(0) == 0` forever, so the cap
+    ///      would never bind — fail-OPEN. The ID is mandatory at
+    ///      deploy time (previewed via `registry.previewNextPolicyId()`).
+    error ZeroPolicyId();
+    /// @notice Phase 8.5.9 (CH-29, Sergeant 2): a defender parameter
+    ///      was lowered from nonzero to 0 (disabled) while the bound
+    ///      policy is ACTIVE or PAUSED. Pause → remove → reactivate
+    ///      must not delete a bound over live funds (FG-7 analogue
+    ///      for the defender's own params). Removal is allowed while
+    ///      the policy is DRAFT, REVOKED, or not yet created.
+    error CapRemovalWhilePolicyLive(bytes32 policyId);
 
     // ---- Events (every state change) ----
     event GlobalPaused(address indexed by);
@@ -172,7 +187,6 @@ contract SelfDefendingController is ISelfDefendingController, AccessControl, Pau
     event FailureRecorded(bytes32 indexed policyId, uint256 failuresInWindow);
     event SpendRecorded(bytes32 indexed policyId, address indexed user, uint256 amount, uint256 totalSpent);
     event AuthorizedPaymasterCallerUpdated(address indexed paymaster, bool allowed);
-    event RegistryUpdated(address indexed oldRegistry, address indexed newRegistry);
     event GlobalSpendCapUpdated(uint256 oldCap, uint256 newCap);
     event SpendRateThresholdUpdated(uint256 oldThresholdWeiPerSecond, uint256 newThresholdWeiPerSecond);
     event SpendRateWindowUpdated(uint256 oldWindowSeconds, uint256 newWindowSeconds);
@@ -186,10 +200,28 @@ contract SelfDefendingController is ISelfDefendingController, AccessControl, Pau
     uint256 public constant RATE_BUCKET = 60;
 
     // ---- State ----
-    IGasPassRegistry public registry;
+    /// @notice The registry this controller reads. Constructor-fixed
+    ///         (Phase 8.5.9, change 16: `setRegistry` DELETED) — a
+    ///         redeployed registry means a new unit, never a re-point.
+    IGasPassRegistry public immutable registry;
 
-    /// @notice System-wide spend cap across ALL policies (wei).
-    ///      0 = unlimited (disabled until an admin sets it).
+    /// @notice Phase 8.5.9 (M-A rewire, Sergeant 2): the ONE policy
+    ///         this defender serves. Constructor-fixed, immutable.
+    ///         `checkGlobalCaps` reads ONLY this policy's spend
+    ///         (`registry.getPolicySpent(policyId)`); a compromised
+    ///         paymaster fabricating `recordSpend` under another
+    ///         policy can no longer halt this policy (CH-1/CH-20/
+    ///         CH-32 cross-policy halt, closed). The ID is previewed
+    ///         at deploy time via `registry.previewNextPolicyId()`
+    ///         and asserted at `createPolicy`.
+    bytes32 public immutable policyId;
+
+    /// @notice Spend cap for THIS defender's bound policy (wei).
+    ///      0 = unlimited (disabled until an admin sets it). The name
+    ///      is historic (Phase 8.5.9 M-A rewire): under B-1:1 one
+    ///      defender serves one policy, so this is a per-policy cap
+    ///      in effect; the funding gate (FG-5) derives its value
+    ///      per policy (C_p).
     uint256 public globalSpendCap;
 
     /// @notice Spend-rate trip threshold (wei per second). 0 = disabled.
@@ -233,9 +265,11 @@ contract SelfDefendingController is ISelfDefendingController, AccessControl, Pau
         return _authorizedPaymasterCallers[paymaster];
     }
 
-    constructor(address registry_) {
+    constructor(address registry_, bytes32 policyId_) {
         if (registry_ == address(0)) revert ZeroRegistry();
+        if (policyId_ == bytes32(0)) revert ZeroPolicyId();
         registry = IGasPassRegistry(registry_);
+        policyId = policyId_;
         _grantRole(DEFAULT_ADMIN_ROLE, msg.sender);
         // NOTE: GUARDIAN_ROLE is intentionally NOT granted here. An admin
         // must grant it deliberately to a distinct guardian address.
@@ -462,16 +496,27 @@ contract SelfDefendingController is ISelfDefendingController, AccessControl, Pau
 
     /// @notice True if the system-wide spend cap covers this worst-case
     ///      cost and the system is not halted.
-    /// @dev Reads the REGISTRY's authoritative total spend (updated by
-    ///      the paymaster's mandatory `recordSpend` there), NOT this
-    ///      controller's own ledger — so the cap keeps working even if
-    ///      the paymaster forgets the controller's `recordSpend` call.
+    /// @dev Phase 8.5.9 (M-A rewire, Sergeant 2): reads the REGISTRY's
+    ///      PER-POLICY total for THIS defender's bound policy
+    ///      (`getPolicySpent(policyId)`), NOT the shared
+    ///      `getTotalSpent()` (CH-1 read side, CLOSED). A compromised
+    ///      paymaster fabricating `recordSpend` under another policy
+    ///      inflates only that policy's total, so this check is
+    ///      unaffected (CH-32 cross-policy halt, CLOSED — see
+    ///      Phase859Sergeant2). The total is the paymaster's mandatory
+    ///      `recordSpend` accounting, NOT this controller's own ledger —
+    ///      so the cap keeps working even if the paymaster forgets the
+    ///      controller's `recordSpend` call.
     ///      `globalSpendCap == 0` means unlimited (disabled until set).
+    ///      NOTE: `globalSpendCap` is now a PER-POLICY cap in effect
+    ///      (one defender per policy under B-1:1); the name is kept
+    ///      for ABI compatibility, and the funding gate (FG-5) derives
+    ///      its value per policy (C_p).
     function checkGlobalCaps(uint256 worstCaseCost) external view returns (bool allowed) {
         if (isHalted()) return false;
         if (address(registry) == address(0)) return false;
         if (globalSpendCap == 0) return true;
-        return registry.getTotalSpent() + worstCaseCost <= globalSpendCap;
+        return registry.getPolicySpent(policyId) + worstCaseCost <= globalSpendCap;
     }
 
     /// @notice Record a charged spend (EXTRA — not in the doc's
@@ -626,15 +671,6 @@ contract SelfDefendingController is ISelfDefendingController, AccessControl, Pau
 
     // ============ Admin configuration ============
 
-    /// @notice Point the controller at a (re)deployed registry.
-    function setRegistry(address newRegistry) external {
-        if (!hasRole(DEFAULT_ADMIN_ROLE, msg.sender)) revert NotAdmin(msg.sender);
-        if (newRegistry == address(0)) revert ZeroRegistry();
-        address oldRegistry = address(registry);
-        registry = IGasPassRegistry(newRegistry);
-        emit RegistryUpdated(oldRegistry, newRegistry);
-    }
-
     /// @notice Allowlist a paymaster to call `markUsed` (replay marking).
     function setPaymasterCaller(address paymaster, bool allowed) external {
         if (!hasRole(DEFAULT_ADMIN_ROLE, msg.sender)) revert NotAdmin(msg.sender);
@@ -643,34 +679,48 @@ contract SelfDefendingController is ISelfDefendingController, AccessControl, Pau
     }
 
     /// @notice Set the system-wide spend cap (wei). 0 = unlimited.
+    /// @dev Phase 8.5.9 (CH-29, Sergeant 2): lowering a NONZERO cap
+    ///      to 0 while the bound policy is ACTIVE or PAUSED reverts
+    ///      (`CapRemovalWhilePolicyLive`) — the FG-7 analogue for the
+    ///      defender's own params. See `_requireCapRemovalAllowed`.
     function setGlobalSpendCap(uint256 newCap) external {
         if (!hasRole(DEFAULT_ADMIN_ROLE, msg.sender)) revert NotAdmin(msg.sender);
         uint256 oldCap = globalSpendCap;
+        _requireCapRemovalAllowed(oldCap, newCap);
         globalSpendCap = newCap;
         emit GlobalSpendCapUpdated(oldCap, newCap);
     }
 
     /// @notice Set the spend-rate trip threshold (wei/second). 0 = off.
+    /// @dev Phase 8.5.9 (CH-29): same nonzero→0 guard as
+    ///      `setGlobalSpendCap` (see `_requireCapRemovalAllowed`).
     function setSpendRateThreshold(uint256 newThreshold) external {
         if (!hasRole(DEFAULT_ADMIN_ROLE, msg.sender)) revert NotAdmin(msg.sender);
         uint256 oldThreshold = spendRateThreshold;
+        _requireCapRemovalAllowed(oldThreshold, newThreshold);
         spendRateThreshold = newThreshold;
         emit SpendRateThresholdUpdated(oldThreshold, newThreshold);
     }
 
     /// @notice Set the window the spend rate is measured over (seconds).
+    /// @dev Phase 8.5.9 (CH-29): same nonzero→0 guard as
+    ///      `setGlobalSpendCap` (see `_requireCapRemovalAllowed`).
     function setSpendRateWindow(uint256 newWindow) external {
         if (!hasRole(DEFAULT_ADMIN_ROLE, msg.sender)) revert NotAdmin(msg.sender);
         uint256 oldWindow = spendRateWindow;
+        _requireCapRemovalAllowed(oldWindow, newWindow);
         spendRateWindow = newWindow;
         emit SpendRateWindowUpdated(oldWindow, newWindow);
     }
 
     /// @notice Set the max validation attempts per user per policy window.
     ///      0 = disabled (attempts still counted, never capped).
+    /// @dev Phase 8.5.9 (CH-29): same nonzero→0 guard as
+    ///      `setGlobalSpendCap` (see `_requireCapRemovalAllowed`).
     function setMaxAttemptsPerWindow(uint256 newMax) external {
         if (!hasRole(DEFAULT_ADMIN_ROLE, msg.sender)) revert NotAdmin(msg.sender);
         uint256 oldMax = maxAttemptsPerWindow;
+        _requireCapRemovalAllowed(oldMax, newMax);
         maxAttemptsPerWindow = newMax;
         emit MaxAttemptsPerWindowUpdated(oldMax, newMax);
     }
@@ -705,6 +755,29 @@ contract SelfDefendingController is ISelfDefendingController, AccessControl, Pau
         _circuitBreakerReason = reason;
         _circuitBreakerTrippedAt = block.timestamp;
         emit CircuitBreakerTripped(by, reason);
+    }
+
+    /// @dev Phase 8.5.9 (CH-29): guard for the four parameter setters.
+    ///      Removing a bound (nonzero → 0) is allowed only while the
+    ///      bound policy can never sponsor: DRAFT (never sponsored),
+    ///      REVOKED (terminal), or not yet created (pre-creation
+    ///      configuration — the funding gate enforces nonzero values
+    ///      at funding time, FG-5). While the policy is ACTIVE or
+    ///      PAUSED the removal reverts: pause → remove → reactivate
+    ///      must not delete a bound over live funds. The defender
+    ///      cannot read the paymaster's EntryPoint deposit (it holds
+    ///      no EntryPoint address), so liveness is keyed on policy
+    ///      status, not on the deposit — stricter than FG-7 in one
+    ///      respect: a drained-but-live policy's bound still cannot
+    ///      be removed without revoking the policy. Tightening
+    ///      (nonzero → nonzero, or 0 → nonzero) is always allowed.
+    function _requireCapRemovalAllowed(uint256 oldValue, uint256 newValue) private view {
+        if (oldValue == 0 || newValue != 0) return;
+        if (!registry.policyExists(policyId)) return;
+        SponsorshipPolicy memory policy = registry.getPolicy(policyId);
+        if (policy.status == PolicyStatus.ACTIVE || policy.status == PolicyStatus.PAUSED) {
+            revert CapRemovalWhilePolicyLive(policyId);
+        }
     }
 
     /// @dev Gate for recordAttempt / recordFailure / recordSpend: the

@@ -54,6 +54,20 @@ contract RemediationEntitlementTest is GasPassHarness {
         id = createActivePolicyFrom(p, user);
     }
 
+    /// @notice Point ONE policy's entitlement token at `token` via
+    ///         `updatePolicy` (Phase 8.5.9, CH-34: the GLOBAL pointer
+    ///         is one-time, so a per-policy pointer is the only way to
+    ///         aim a policy at a different token). Changing the token
+    ///         is a loosening, so the policy is paused first and
+    ///         reactivated after.
+    function _setPolicyToken(bytes32 id, address token) internal {
+        registry.pausePolicy(id);
+        SponsorshipPolicy memory upd = registry.getPolicy(id);
+        upd.entitlementToken = token;
+        registry.updatePolicy(id, upd);
+        registry.activatePolicy(id);
+    }
+
     // ============ Defect 3: entitlement check must not revert ============
 
     /// @notice Wrong token #1: the entitlement token is a plain EOA
@@ -62,7 +76,7 @@ contract RemediationEntitlementTest is GasPassHarness {
     ///         the clean EntitlementInvalid error instead of a raw revert.
     function test_regression_defect3_eoaTokenReturnsFalse() public {
         bytes32 id = _tokenGatedPolicy();
-        registry.setEntitlementToken(address(0xE0A));
+        _setPolicyToken(id, address(0xE0A));
         assertFalse(registry.checkEntitlement(id, user));
 
         vm.expectRevert(
@@ -78,7 +92,7 @@ contract RemediationEntitlementTest is GasPassHarness {
     ///         code-length guard did not disturb the reverting-call path.
     function test_regression_defect3_nonERC1155ContractReturnsFalse() public {
         bytes32 id = _tokenGatedPolicy();
-        registry.setEntitlementToken(address(target)); // MockTarget: no balanceOf
+        _setPolicyToken(id, address(target)); // MockTarget: no balanceOf
         assertFalse(registry.checkEntitlement(id, user));
     }
 
@@ -89,7 +103,7 @@ contract RemediationEntitlementTest is GasPassHarness {
     ///         Pre-fix this returned TRUE (balance only, no expiry read).
     function test_regression_defect3_balanceOfOnlyTokenReturnsFalse() public {
         bytes32 id = _tokenGatedPolicy();
-        registry.setEntitlementToken(address(new MockERC1155NoExpiry()));
+        _setPolicyToken(id, address(new MockERC1155NoExpiry()));
         assertFalse(registry.checkEntitlement(id, user));
     }
 

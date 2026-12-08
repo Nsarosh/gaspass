@@ -106,15 +106,18 @@ contract StreamCheckpointTest is GasPassHarness {
     /// @notice Multiple checkpoints: each is exact, and `spent` is
     ///         subtracted from the latest checkpoint.
     function test_checkpoint_multipleCheckpoints() public {
+        // Phase 8.5.9 (change 17): spends must come from the stream
+        // policy's paymaster, so the stream is created for a REAL policy.
+        bytes32 policyId = createActivePolicy(user);
         bytes32 streamId = stream.createStream(
-            bytes32(uint256(0xC4E)), user, 10, 1_000_000, block.timestamp, block.timestamp + 10_000
+            policyId, user, 10, 1_000_000, block.timestamp, block.timestamp + 10_000
         );
         for (uint256 i = 1; i <= 5; i++) {
             vm.warp(block.timestamp + 10);
             stream.checkpointStream(streamId);
             assertEq(stream.accruedQuota(streamId), 100 * i, "exact after checkpoint");
         }
-        vm.prank(address(registry));
+        vm.prank(address(paymaster));
         stream.spendFromStream(streamId, 200);
         assertEq(stream.accruedQuota(streamId), 300, "checkpoint 500 - spent 200");
         vm.warp(block.timestamp + 10);
@@ -266,7 +269,7 @@ contract StreamCheckpointTest is GasPassHarness {
         stream.checkpointStream(streamId); // 0.1 ether
         assertEq(stream.accruedQuota(streamId), 0.1 ether, "checkpointed 0.1");
 
-        vm.prank(address(registry));
+        vm.prank(address(paymaster));
         stream.spendFromStream(streamId, 0.02 ether); // 0.08 left
         vm.warp(block.timestamp + 50); // live remainder now 0.13, checkpoint still 0.08
 
@@ -385,18 +388,21 @@ contract StreamCheckpointTest is GasPassHarness {
     ///         enforced identically in the checkpointed view and the
     ///         spend path (Invariant IV).
     function test_checkpoint_maximumQuotaBoundary() public {
+        // Phase 8.5.9 (change 17): spends must come from the stream
+        // policy's paymaster, so the stream is created for a REAL policy.
+        bytes32 policyId = createActivePolicy(user);
         bytes32 streamId = stream.createStream(
-            bytes32(uint256(0xC4E)), user, 10, 1000, block.timestamp, block.timestamp + 10_000
+            policyId, user, 10, 1000, block.timestamp, block.timestamp + 10_000
         );
         vm.warp(block.timestamp + 200); // live would be 2000; cap is 1000
         stream.checkpointStream(streamId);
         assertEq(stream.accruedQuota(streamId), 1000, "capped at 1000");
 
-        vm.prank(address(registry));
+        vm.prank(address(paymaster));
         stream.spendFromStream(streamId, 1000); // exactly the cap: succeeds
         assertEq(stream.accruedQuota(streamId), 0, "drained to cap");
 
-        vm.prank(address(registry));
+        vm.prank(address(paymaster));
         vm.expectRevert(
             abi.encodeWithSelector(
                 GasStreamController.InsufficientAccruedQuota.selector, uint256(0), uint256(1)
@@ -518,11 +524,14 @@ contract StreamCheckpointTest is GasPassHarness {
     ///         then succeeds after the checkpoint. Fails on old code
     ///         (spend would succeed on live accrual).
     function test_checkpoint_spendRequiresCheckpoint() public {
+        // Phase 8.5.9 (change 17): spends must come from the stream
+        // policy's paymaster, so the stream is created for a REAL policy.
+        bytes32 policyId = createActivePolicy(user);
         bytes32 streamId = stream.createStream(
-            bytes32(uint256(0xC4E)), user, 10, 1_000_000, block.timestamp, block.timestamp + 10_000
+            policyId, user, 10, 1_000_000, block.timestamp, block.timestamp + 10_000
         );
         vm.warp(block.timestamp + 50); // live 500, checkpointed 0
-        vm.prank(address(registry));
+        vm.prank(address(paymaster));
         vm.expectRevert(
             abi.encodeWithSelector(
                 GasStreamController.InsufficientAccruedQuota.selector, uint256(0), uint256(1)
@@ -531,7 +540,7 @@ contract StreamCheckpointTest is GasPassHarness {
         stream.spendFromStream(streamId, 1);
 
         stream.checkpointStream(streamId);
-        vm.prank(address(registry));
+        vm.prank(address(paymaster));
         stream.spendFromStream(streamId, 1);
         assertEq(stream.accruedQuota(streamId), 499, "spend after checkpoint");
     }
@@ -588,13 +597,16 @@ contract StreamCheckpointTest is GasPassHarness {
         rate = bound(rate, 1, 1e9);
         cap = bound(cap, 1, 1e15);
         warpS = bound(warpS, 0, 30 days);
+        // Phase 8.5.9 (change 17): spends must come from the stream
+        // policy's paymaster, so the stream is created for a REAL policy.
+        bytes32 policyId = createActivePolicy(user);
         bytes32 streamId =
-            stream.createStream(bytes32(uint256(0xF)), user2, rate, cap, block.timestamp, block.timestamp + 365 days);
+            stream.createStream(policyId, user2, rate, cap, block.timestamp, block.timestamp + 365 days);
         vm.warp(block.timestamp + warpS);
         stream.checkpointStream(streamId);
         uint256 available = stream.accruedQuota(streamId);
         amount = bound(amount, 0, 2 * cap + 1);
-        vm.prank(address(registry));
+        vm.prank(address(paymaster));
         if (amount <= available) {
             stream.spendFromStream(streamId, amount);
             assertEq(stream.accruedQuota(streamId), available - amount);

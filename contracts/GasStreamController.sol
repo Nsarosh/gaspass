@@ -5,6 +5,14 @@ import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {Ownable2Step} from "@openzeppelin/contracts/access/Ownable2Step.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 
+/// @notice Minimal registry surface the stream needs (Phase 8.5.9,
+///         CH-25/CH-36): the paymaster bound to a policy. The
+///         registry is the single source of truth for the binding
+///         (F-U7-3, bound once, never cleared).
+interface IRegistryPolicyPaymaster {
+    function getPolicyPaymaster(bytes32 policyId) external view returns (address paymaster);
+}
+
 /// @title GasStreamController
 /// @notice Time-based quota streaming for GasPass (ARCHITECTURE.md §3.3).
 /// @dev A stream accrues quota linearly at `accrualRatePerSecond` from
@@ -18,9 +26,11 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 ///      accrued quota is forfeited. `spent` is monotonic — there is no
 ///      refund or top-up path that decreases it (Invariant VIII).
 ///
-///      Only the registry (set by the owner) may call `spendFromStream`;
-///      the registry is invoked from the paymaster's `postOp`. The
-///      controller holds no funds and never authorizes sponsorship.
+///      Only the paymaster bound to the stream's policy may call
+///      `spendFromStream` (Phase 8.5.9, CH-25/CH-36 — see the
+///      `onlyPolicyPaymaster` modifier); the paymaster reports stream
+///      spend DIRECTLY in `postOp`. The controller holds no funds and
+///      never authorizes sponsorship.
 ///
 ///      Ownership is two-step (`Ownable2Step`, Phase 8.4 follow-up
 ///      F-OWN-1): `transferOwnership` only nominates a pending owner.
@@ -74,16 +84,29 @@ contract GasStreamController is Ownable2Step, ReentrancyGuard {
     // State
     // ------------------------------------------------------------------------
 
-    /// @notice Registry allowed to report spends (paymaster postOp path).
-    address public registry;
+    /// @notice Registry: the source of truth for policy→paymaster
+    ///         bindings (read by `onlyPolicyPaymaster`). Constructor-
+    ///         fixed (Phase 8.5.9, change 17: `setRegistry` DELETED) —
+    ///         a redeployed registry means a new unit, never a re-point.
+    address public immutable registry;
 
-    /// @notice Addresses allowed to call `spendFromStream`, besides the
-    ///         registry. The paymaster reports stream spend DIRECTLY in
-    ///         `postOp` (see below) and must be authorized here by the
-    ///         owner; the registry is authorized automatically.
-    /// @dev WHY: ARCHITECTURE.md §3.3 says `spendFromStream` is called
-    ///      by "the registry (invoked from paymaster postOp)". Sergeant
-    ///      1's `GasPassRegistry.recordSpend` has NO stream hook — it
+    /// @notice Owner-granted on/off switch for `spendFromStream`.
+    ///         Phase 8.5.9 (CH-25/CH-36): this mapping is a
+    ///         KILL-SWITCH, not a capability grant. The paymaster
+    ///         reads it at validation (the loud missed-wiring check)
+    ///         and `spendFromStream` additionally requires the caller
+    ///         to be the paymaster bound to the stream's policy — so
+    ///         authorising an arbitrary address can never enable a
+    ///         debit, and the registry itself can never debit (it is
+    ///         never a policy's paymaster). The paymaster reports
+    ///         stream spend DIRECTLY in `postOp` and must hold this
+    ///         switch; the registry is NOT authorised automatically
+    ///         (the old auto-authorisation is deleted with
+    ///         `setRegistry`).
+    /// @dev WHY the paymaster reports directly: ARCHITECTURE.md §3.3
+    ///      says `spendFromStream` is called by "the registry (invoked
+    ///      from paymaster postOp)". Sergeant 1's
+    ///      `GasPassRegistry.recordSpend` has NO stream hook — it
     ///      records spend only in its own ledgers. So the wiring that
     ///      actually composes is: paymaster postOp calls
     ///      `registry.recordSpend` (base quota + tx counts) AND calls
@@ -120,7 +143,6 @@ contract GasStreamController is Ownable2Step, ReentrancyGuard {
     /// @dev Permissionless callers included: the event is the audit trail
     ///      for WHO materialised WHEN, since anyone may checkpoint.
     event StreamCheckpointed(bytes32 indexed streamId, uint256 accruedCheckpoint, uint256 checkpointAt);
-    event RegistryUpdated(address indexed oldRegistry, address indexed newRegistry);
     event SpenderUpdated(address indexed spender, bool allowed);
 
     // ------------------------------------------------------------------------
@@ -137,14 +159,35 @@ contract GasStreamController is Ownable2Step, ReentrancyGuard {
     error StreamAlreadyPaused();
     error StreamNotPaused();
     error InsufficientAccruedQuota(uint256 available, uint256 requested);
-    error CallerNotRegistry();
+    /// @notice Phase 8.5.9 (CH-25/CH-36): `spendFromStream` was called
+    ///      by an address that is not the paymaster bound to the
+    ///      stream's policy (or the owner-granted switch for it is
+    ///      off). The registry can never satisfy this check (it is
+    ///      never a policy's paymaster), and an address authorised
+    ///      via `setSpender` still fails it unless it IS that
+    ///      paymaster.
+    error CallerNotPolicyPaymaster(address caller, bytes32 policyId);
 
     // ------------------------------------------------------------------------
     // Modifiers
     // ------------------------------------------------------------------------
 
-    modifier onlySpender() {
-        if (msg.sender != registry && !authorizedSpenders[msg.sender]) revert CallerNotRegistry();
+    modifier onlyPolicyPaymaster(bytes32 streamId) {
+        Stream storage stream = _streams[streamId];
+        if (stream.user == address(0)) revert StreamNotFound();
+        // The binding is read LIVE from the registry (F-U7-3, never
+        // cleared), so a paymaster change — impossible via
+        // `updatePolicy` since 8.5.9 (CH-26) — would be honoured
+        // here without any re-wiring. A registry that is unset or
+        // codeless fails closed: nobody can spend.
+        if (address(registry) == address(0) || address(registry).code.length == 0) {
+            revert CallerNotPolicyPaymaster(msg.sender, stream.policyId);
+        }
+        address policyPaymaster =
+            IRegistryPolicyPaymaster(address(registry)).getPolicyPaymaster(stream.policyId);
+        if (msg.sender != policyPaymaster || !authorizedSpenders[msg.sender]) {
+            revert CallerNotPolicyPaymaster(msg.sender, stream.policyId);
+        }
         _;
     }
 
@@ -154,52 +197,33 @@ contract GasStreamController is Ownable2Step, ReentrancyGuard {
 
     /// @param initialOwner Admin (sponsor/admin) that creates, pauses and
     ///        cancels streams and sets the registry address.
-    /// @param registry_    Registry allowed to call `spendFromStream`.
-    ///        May be address(0) and set later via `setRegistry`.
+    /// @param registry_    Registry that binds policies to paymasters
+    ///        (read live by `onlyPolicyPaymaster`). Required, nonzero:
+    ///        Phase 8.5.9 (change 17) deleted `setRegistry`, so there
+    ///        is no "wire later" — a stream deployed without a registry
+    ///        could never be spent from.
     constructor(address initialOwner, address registry_) Ownable(initialOwner) {
         if (initialOwner == address(0)) revert ZeroAddress();
-        // address(0) is intentionally allowed: the registry can be wired
-        // later via setRegistry (which enforces non-zero). The guard below
-        // makes that explicit and satisfies the zero-address check.
-        if (registry_ != address(0)) {
-            registry = registry_;
-            authorizedSpenders[registry_] = true;
-            emit SpenderUpdated(registry_, true);
-        }
+        if (registry_ == address(0)) revert ZeroAddress();
+        registry = registry_;
     }
 
     // ------------------------------------------------------------------------
     // Admin
     // ------------------------------------------------------------------------
 
-    /// @notice Point the controller at the (possibly redeployed) registry.
-    /// @dev The new registry is authorized as a spender automatically;
-    ///      the OLD registry's spender authorization is REVOKED in the
-    ///      same transaction (Phase 8.5, 8.5-MED-3): a rotated-out
-    ///      registry must not keep draining stream quota directly,
-    ///      bypassing paymaster accounting (`recordSpend` is never
-    ///      called for a direct `spendFromStream`). Re-setting the
-    ///      same registry is a no-op for authorization (it stays
-    ///      authorized). A non-registry spender granted explicitly via
-    ///      `setSpender` is untouched — only the previous `registry`
-    ///      entry loses its authorization, and only when it differs
-    ///      from the new registry.
-    function setRegistry(address registry_) external onlyOwner {
-        if (registry_ == address(0)) revert ZeroAddress();
-        address oldRegistry = registry;
-        registry = registry_;
-        // forge-lint: disable-next-line(missing-events-access-control) — SpenderUpdated is emitted immediately below this write; the linter does not associate the event with the mapping.
-        authorizedSpenders[registry_] = true;
-        emit SpenderUpdated(registry_, true);
-        if (oldRegistry != address(0) && oldRegistry != registry_) {
-            authorizedSpenders[oldRegistry] = false;
-            emit SpenderUpdated(oldRegistry, false);
-        }
-        emit RegistryUpdated(oldRegistry, registry_);
-    }
-
     /// @notice Authorize or revoke an address (e.g. the paymaster) to
     ///         report spends via `spendFromStream`.
+    /// @dev Phase 8.5.9 (CH-25/CH-36): this is an on/off SWITCH, not
+    ///         a capability grant — `spendFromStream` additionally
+    ///         requires the caller to be the paymaster bound to the
+    ///         stream's policy, so authorising an arbitrary address
+    ///         can never enable a debit (it is a harmless no-op), and
+    ///         the registry itself can never debit. Revoking the
+    ///         policy paymaster's switch blocks future debits (and
+    ///         fails validation loud, via the paymaster's
+    ///         `authorizedSpenders` read). The paymaster's deployment
+    ///         procedure sets this switch for the unit paymaster.
     function setSpender(address spender, bool allowed) external onlyOwner {
         if (spender == address(0)) revert ZeroAddress();
         // forge-lint: disable-next-line(missing-events-access-control) — SpenderUpdated is emitted immediately below this write; the linter does not associate the event with the mapping.
@@ -453,18 +477,22 @@ contract GasStreamController is Ownable2Step, ReentrancyGuard {
     }
 
     // ------------------------------------------------------------------------
-    // Spend (registry only — paymaster postOp path)
+    // Spend (policy paymaster only — paymaster postOp path)
     // ------------------------------------------------------------------------
 
     /// @notice Deduct `amount` from a stream's accrued quota.
-    /// @dev Callable by the registry or any owner-authorized spender
-    ///      (in practice: the paymaster, reporting from `postOp`).
-    ///      Reverts if the stream is paused or cancelled, or if
-    ///      `amount > available`. `spent` only increases (Invariant VIII).
+    /// @dev Callable ONLY by the paymaster bound to the stream's policy
+    ///      (read live from the registry) whose owner-granted
+    ///      `authorizedSpenders` switch is on — in practice: the unit
+    ///      paymaster, reporting from `postOp`. The registry can never
+    ///      call this (CH-25), and an owner-authorised arbitrary address
+    ///      can never call this (CH-36). Reverts if the stream is
+    ///      paused or cancelled, or if `amount > available`. `spent`
+    ///      only increases (Invariant VIII).
     function spendFromStream(bytes32 streamId, uint256 amount)
         external
         nonReentrant
-        onlySpender
+        onlyPolicyPaymaster(streamId)
     {
         Stream storage stream = _streams[streamId];
         if (stream.user == address(0)) revert StreamNotFound();

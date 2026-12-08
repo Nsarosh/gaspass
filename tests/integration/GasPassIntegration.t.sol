@@ -4,6 +4,7 @@ pragma solidity ^0.8.24;
 import {GasPassHarness} from "../helpers/GasPassHarness.sol";
 import {GasPassPaymaster} from "../../contracts/GasPassPaymaster.sol";
 import {GasPassRegistry} from "../../contracts/GasPassRegistry.sol";
+import {SelfDefendingController} from "../../contracts/SelfDefendingController.sol";
 import {SponsorshipPolicy} from "../../contracts/SponsorshipPolicy.sol";
 import {PackedUserOperation, PostOpMode} from "../../contracts/IEntryPointV07.sol";
 
@@ -252,7 +253,17 @@ contract GasPassIntegrationTest is GasPassHarness {
         );
         validateAsEntryPoint(buildUserOp(user, policyId), 0);
 
-        defender.setGlobalSpendCap(0); // 0 = disabled
+        // Phase 8.5.9 (CH-29): removing the cap (0 = disabled) on a
+        // LIVE policy now reverts `CapRemovalWhilePolicyLive` — the
+        // bound cannot be deleted over live funds. Raising it above
+        // the worst-case cost re-enables validation instead.
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                SelfDefendingController.CapRemovalWhilePolicyLive.selector, policyId
+            )
+        );
+        defender.setGlobalSpendCap(0);
+        defender.setGlobalSpendCap(10 ether);
         validateAsEntryPoint(buildUserOp(user, policyId), 0);
     }
 

@@ -49,7 +49,10 @@ import {
 } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { gasPassRegistryAbi } from '../src/abis.generated.js';
-import { gasPassPaymasterAbi } from '../src/inspection-abis.generated.js';
+import {
+  gasPassPaymasterAbi,
+  gasStreamControllerAbi,
+} from '../src/inspection-abis.generated.js';
 
 /** Local anvil chain (default `anvil` settings). */
 export const LOCAL_CHAIN_ID = 31337;
@@ -77,9 +80,16 @@ const here = dirname(fileURLToPath(import.meta.url));
 const sdkRoot = join(here, '..');
 const projectRoot = join(sdkRoot, '..');
 
+interface LinkReference {
+  start: number;
+  length: number;
+}
+
 interface ArtifactJson {
   abi: Abi;
   bytecode: Hex;
+  /** solc link references, keyed `sourceFile -> libraryName -> [{start, length}]` (byte offsets). */
+  linkReferences?: Record<string, Record<string, LinkReference[]>>;
 }
 
 /** Foundry artifacts nest bytecode as `{ object: '0x...' }`; Hardhat artifacts use a plain string. */
@@ -104,7 +114,47 @@ function readArtifact(relativePath: string): ArtifactJson {
   if (!Array.isArray(parsed.abi)) {
     throw new Error(`GasPass SDK local-deploy: bad artifact at ${full}. Run \`forge build\` first.`);
   }
-  return { abi: parsed.abi as Abi, bytecode: artifactBytecode(parsed) };
+  const linkReferences =
+    typeof parsed.bytecode === 'object' &&
+    parsed.bytecode !== null &&
+    typeof (parsed.bytecode as { linkReferences?: unknown }).linkReferences === 'object'
+      ? ((parsed.bytecode as { linkReferences: Record<string, Record<string, LinkReference[]>> })
+          .linkReferences as Record<string, Record<string, LinkReference[]>>)
+      : undefined;
+  return {
+    abi: parsed.abi as Abi,
+    bytecode: artifactBytecode(parsed),
+    // Phase 8.5.9: omit the key when there are no link references —
+    // assigning `undefined` explicitly trips exactOptionalPropertyTypes.
+    ...(linkReferences !== undefined ? { linkReferences } : {}),
+  };
+}
+
+/**
+ * Splice a deployed library's address into a contract's creation bytecode
+ * at every solc link reference (Phase 8.5.9: `GasPassPaymaster` calls the
+ * external library `GasPassPaymasterLib` via DELEGATECALL, so its bytecode
+ * carries `__$...$__` placeholders until linked — viem's `deployContract`
+ * does NOT link, so this runs first). `refs` are byte offsets into the
+ * bytecode (without the `0x` prefix); each is 20 bytes (40 hex chars).
+ */
+function linkLibrary(bytecode: Hex, refs: LinkReference[], libAddress: Address): Hex {
+  let linked = bytecode.slice(2);
+  const addr = libAddress.slice(2).toLowerCase();
+  for (const ref of refs) {
+    const start = ref.start * 2;
+    const len = ref.length * 2;
+    if (linked.slice(start, start + len).replace(/0/g, '') !== '' && !linked.slice(start, start + len).startsWith('__')) {
+      // A non-placeholder value at a link offset means the bytecode was
+      // already linked (or the offsets are wrong) — fail loudly instead
+      // of deploying a contract that delegatecalls the wrong address.
+      throw new Error(
+        `GasPass SDK local-deploy: link offset ${ref.start} is not a placeholder; refusing to link.`,
+      );
+    }
+    linked = linked.slice(0, start) + addr + linked.slice(start + len);
+  }
+  return `0x${linked}` as Hex;
 }
 
 function readNodeArtifact(relativePath: string): ArtifactJson {
@@ -120,7 +170,6 @@ function readNodeArtifact(relativePath: string): ArtifactJson {
 }
 
 /** Minimal ABIs for the AA artifacts (fragments, not the full JSON ABI). */
-const entryPointDepositAbi = parseAbi(['function depositTo(address account) payable']);
 const entryPointHandleOpsAbi = parseAbi([
   'function handleOps((address sender, uint256 nonce, bytes initCode, bytes callData, bytes32 accountGasLimits, uint256 preVerificationGas, bytes32 gasFees, bytes paymasterAndData, bytes signature)[] ops, address payable beneficiary)',
 ]);
@@ -177,6 +226,8 @@ export interface LocalDeployment {
   factoryAddress: Address;
   registryAddress: Address;
   paymasterAddress: Address;
+  /** Deployed `GasPassPaymasterLib` address the paymaster was linked against (Phase 8.5.9). */
+  paymasterLibAddress: Address;
   streamControllerAddress: Address;
   defenderAddress: Address;
   reservationAddress: Address;
@@ -226,6 +277,9 @@ export async function deployLocalSystem(rpcUrl: string = LOCAL_RPC_URL): Promise
   );
   const registryArtifact = readArtifact('out/GasPassRegistry.sol/GasPassRegistry.json');
   const paymasterArtifact = readArtifact('out/GasPassPaymaster.sol/GasPassPaymaster.json');
+  const paymasterLibArtifact = readArtifact(
+    'out/GasPassPaymasterLib.sol/GasPassPaymasterLib.json',
+  );
   const streamArtifact = readArtifact('out/GasStreamController.sol/GasStreamController.json');
   const nftArtifact = readArtifact('out/GasPassNFT.sol/GasPassNFT.json');
   const defenderArtifact = readArtifact(
@@ -266,8 +320,20 @@ export async function deployLocalSystem(rpcUrl: string = LOCAL_RPC_URL): Promise
 
   // 2. GasPass contracts (same order as tests/helpers/GasPassHarness.sol).
   const registryAddress = await deploy(registryArtifact.abi, registryArtifact.bytecode);
+  // Phase 8.5.9 (M-A rewire, Sergeant 2): the unit defender is bound at
+  // deploy to the policy the NEXT createPolicy call will assign
+  // (previewed here; deployLocalSystem creates exactly one policy
+  // afterwards, so the preview matches — same pattern as
+  // scripts/DeployPerPolicyUnit.s.sol step 6, which asserts the match).
+  const previewPolicyId = (await publicClient.readContract({
+    address: registryAddress,
+    abi: gasPassRegistryAbi,
+    functionName: 'previewNextPolicyId',
+    args: [],
+  })) as Hex;
   const defenderAddress = await deploy(defenderArtifact.abi, defenderArtifact.bytecode, [
     registryAddress,
+    previewPolicyId,
   ]);
   const streamControllerAddress = await deploy(streamArtifact.abi, streamArtifact.bytecode, [
     deployerAccount.address,
@@ -277,7 +343,29 @@ export async function deployLocalSystem(rpcUrl: string = LOCAL_RPC_URL): Promise
     'https://example.invalid/gaspass/{id}.json',
     deployerAccount.address,
   ]);
-  const paymasterAddress = await deploy(paymasterArtifact.abi, paymasterArtifact.bytecode, [
+  // Phase 8.5.9 (F-858-1): the paymaster's logic lives partly in the
+  // external library `GasPassPaymasterLib` (DELEGATECALL). Deploy the
+  // library FIRST, then splice its address into the paymaster's creation
+  // bytecode at the artifact's link references — viem does not link.
+  const paymasterLibAddress = await deploy(
+    paymasterLibArtifact.abi,
+    paymasterLibArtifact.bytecode,
+  );
+  const paymasterLibRefs =
+    paymasterArtifact.linkReferences?.['contracts/GasPassPaymasterLib.sol']?.[
+      'GasPassPaymasterLib'
+    ] ?? [];
+  if (paymasterLibRefs.length === 0) {
+    throw new Error(
+      'GasPass SDK local-deploy: paymaster artifact has no GasPassPaymasterLib link references; refusing to deploy unlinked bytecode.',
+    );
+  }
+  const paymasterBytecode = linkLibrary(
+    paymasterArtifact.bytecode,
+    paymasterLibRefs,
+    paymasterLibAddress,
+  );
+  const paymasterAddress = await deploy(paymasterArtifact.abi, paymasterBytecode, [
     entryPointAddress,
     registryAddress,
     defenderAddress,
@@ -332,18 +420,34 @@ export async function deployLocalSystem(rpcUrl: string = LOCAL_RPC_URL): Promise
   });
   await publicClient.waitForTransactionReceipt({ hash: setTokenHash });
 
-  // 4. Fund the paymaster's EntryPoint deposit (the physical backstop).
-  // Anyone may deposit FOR the paymaster — the paymaster itself needs no ETH.
-  const depositHash = await deployerClient.writeContract({
-    address: entryPointAddress,
-    abi: entryPointDepositAbi,
-    functionName: 'depositTo',
-    args: [paymasterAddress],
+  // 4. Fund the paymaster's EntryPoint deposit through the paymaster's
+  // MEDIATED funding path (Phase 8.5.8, U-7 §7: `depositToEntryPoint`
+  // credits `fundedTotal` alongside the deposit, so the funding ledger
+  // tracks the live deposit and the two-sided validation check passes.
+  // A DIRECT EntryPoint.depositTo would leave `fundedTotal` at 0 while
+  // D_live is 10 ETH, tripping `UnaccountedSurplus` on every validation
+  // — the fail-closed direct-deposit rule. The paymaster owner (deployer)
+  // `depositToEntryPoint` is NOT payable: it forwards `amount` from the
+  // paymaster's OWN balance to the EntryPoint (same pattern as
+  // tests/helpers/GasPassHarness.sol — `vm.deal(paymaster, ...)` then the
+  // call). So first send the ETH to the paymaster (its `receive()` is
+  // payable), then call with no value.
+  const fundTransferHash = await deployerClient.sendTransaction({
+    to: paymasterAddress,
     value: parseEther('10'),
     account: deployerAccount,
     chain: localChain,
   });
-  await publicClient.waitForTransactionReceipt({ hash: depositHash });
+  await publicClient.waitForTransactionReceipt({ hash: fundTransferHash });
+  const fundHash = await deployerClient.writeContract({
+    address: paymasterAddress,
+    abi: gasPassPaymasterAbi,
+    functionName: 'depositToEntryPoint',
+    args: [parseEther('10')],
+    account: deployerAccount,
+    chain: localChain,
+  });
+  await publicClient.waitForTransactionReceipt({ hash: fundHash });
 
   // 5. Counterfactual SimpleAccount for the user owner (salt 0).
   const accountAddress = await publicClient.readContract({
@@ -369,6 +473,11 @@ export async function deployLocalSystem(rpcUrl: string = LOCAL_RPC_URL): Promise
     sponsor: deployerAccount.address,
     paymaster: paymasterAddress,
     entitlementTokenId: 0n,
+    // Phase 8.5.8 (N5): no per-policy token pointer — use the
+    // registry-global entitlement token. Must be present: the
+    // generated registry ABI carries this field, and viem rejects
+    // an undefined address when encoding the createPolicy tuple.
+    entitlementToken: zeroAddress,
     maxGasPerTx: 1_000_000n,
     maxCallGasLimit: 300_000n,
     maxVerificationGasLimit: 500_000n,
@@ -408,6 +517,11 @@ export async function deployLocalSystem(rpcUrl: string = LOCAL_RPC_URL): Promise
   const policyId = created[0]?.args.policyId as Hex | undefined;
   if (policyId === undefined) {
     throw new Error('GasPass SDK local-deploy: PolicyCreated event not found in createPolicy receipt.');
+  }
+  if (policyId !== previewPolicyId) {
+    throw new Error(
+      `GasPass SDK local-deploy: created policy ${policyId} != previewed ${previewPolicyId}; the unit defender is bound to the previewed ID, abort, never deploy on a mismatched binding.`,
+    );
   }
 
   // 7. Authorize the account, then activate the policy (deployer is admin).
@@ -454,6 +568,7 @@ export async function deployLocalSystem(rpcUrl: string = LOCAL_RPC_URL): Promise
     factoryAddress,
     registryAddress,
     paymasterAddress,
+    paymasterLibAddress,
     streamControllerAddress,
     defenderAddress,
     reservationAddress,
@@ -475,6 +590,285 @@ export async function deployLocalSystem(rpcUrl: string = LOCAL_RPC_URL): Promise
     paymasterVerificationGasLimit: 300_000n,
     paymasterPostOpGasLimit: 650_000n,
   };
+}
+
+/**
+ * A second per-policy paymaster unit on the same local system, for
+ * tests that need a SECOND policy.
+ *
+ * Phase 8.5.9 (1:1 binding, Sergeant 2): the registry enforces one
+ * paymaster ↔ one policy — `createPolicy` reverts
+ * `PaymasterAlreadyBound` for a second policy on the same paymaster,
+ * so a test that needs two policies must deploy a second unit (own
+ * defender bound to the previewed next policy ID, own paymaster
+ * linked against the SAME `GasPassPaymasterLib`, own reservation
+ * constructed with the new paymaster, funded 10 ETH through the
+ * mediated path, authorized as a stream spender). The shared
+ * registry / stream controller / NFT / EntryPoint are reused.
+ * The caller creates the policy with `paymaster: unit.paymasterAddress`
+ * and MUST assert the created ID equals `unit.previewPolicyId`
+ * (same abort-on-mismatch rule as `deployLocalSystem` step 6).
+ */
+export interface SecondPaymasterUnit {
+  paymasterAddress: Address;
+  defenderAddress: Address;
+  reservationAddress: Address;
+  previewPolicyId: Hex;
+}
+
+export async function deploySecondPaymasterUnit(
+  d: LocalDeployment,
+): Promise<SecondPaymasterUnit> {
+  const { publicClient, deployerClient } = d;
+  const defenderArtifact = readArtifact(
+    'out/SelfDefendingController.sol/SelfDefendingController.json',
+  );
+  const paymasterArtifact = readArtifact('out/GasPassPaymaster.sol/GasPassPaymaster.json');
+  const reservationArtifact = readArtifact(
+    'out/SponsorshipReservation.sol/SponsorshipReservation.json',
+  );
+
+  const deploy = async (
+    abi: Abi,
+    bytecode: Hex,
+    args: readonly unknown[] = [],
+  ): Promise<Address> => {
+    const hash = await deployerClient.deployContract({
+      abi,
+      bytecode,
+      args: args as never,
+      account: deployerAccount,
+      chain: localChain,
+    });
+    const receipt = await publicClient.waitForTransactionReceipt({ hash });
+    if (receipt.contractAddress === null || receipt.contractAddress === undefined) {
+      throw new Error('GasPass SDK local-deploy: deployment produced no contract address.');
+    }
+    return receipt.contractAddress;
+  };
+
+  // 1. The unit defender is bound at deploy to the policy the NEXT
+  // createPolicy call will assign (previewed here; the caller creates
+  // exactly one policy afterwards, so the preview matches).
+  const previewPolicyId = (await publicClient.readContract({
+    address: d.registryAddress,
+    abi: gasPassRegistryAbi,
+    functionName: 'previewNextPolicyId',
+    args: [],
+  })) as Hex;
+  const defenderAddress = await deploy(defenderArtifact.abi, defenderArtifact.bytecode, [
+    d.registryAddress,
+    previewPolicyId,
+  ]);
+
+  // 2. Second paymaster, linked against the SAME library as the first
+  // (deployed once by deployLocalSystem — the library is shared).
+  const paymasterLibRefs =
+    paymasterArtifact.linkReferences?.['contracts/GasPassPaymasterLib.sol']?.[
+      'GasPassPaymasterLib'
+    ] ?? [];
+  if (paymasterLibRefs.length === 0) {
+    throw new Error(
+      'GasPass SDK local-deploy: paymaster artifact has no GasPassPaymasterLib link references; refusing to deploy unlinked bytecode.',
+    );
+  }
+  const paymasterBytecode = linkLibrary(
+    paymasterArtifact.bytecode,
+    paymasterLibRefs,
+    d.paymasterLibAddress,
+  );
+  const paymasterAddress = await deploy(paymasterArtifact.abi, paymasterBytecode, [
+    d.entryPointAddress,
+    d.registryAddress,
+    defenderAddress,
+    d.streamControllerAddress,
+    deployerAccount.address,
+    zeroAddress, // no guardian
+    900, // validityWindow seconds (15 min)
+  ]);
+
+  // 3. Second reservation, constructed with the new paymaster (the
+  // stored paymaster leg is constructor-fixed since 8.5.9), wired
+  // into the paymaster, reserver role for deployer + user.
+  const reservationAddress = await deploy(
+    reservationArtifact.abi,
+    reservationArtifact.bytecode,
+    [d.registryAddress, d.streamControllerAddress, paymasterAddress, deployerAccount.address],
+  );
+  const setReservationAbi = parseAbi(['function setReservation(address reservation_)']);
+  const setReservationHash = await deployerClient.writeContract({
+    address: paymasterAddress,
+    abi: setReservationAbi,
+    functionName: 'setReservation',
+    args: [reservationAddress],
+    account: deployerAccount,
+    chain: localChain,
+  });
+  await publicClient.waitForTransactionReceipt({ hash: setReservationHash });
+  const setReserverAbi = parseAbi(['function setReserver(address reserver, bool allowed)']);
+  for (const reserver of [deployerAccount.address, userAccount.address]) {
+    const hash = await deployerClient.writeContract({
+      address: reservationAddress,
+      abi: setReserverAbi,
+      functionName: 'setReserver',
+      args: [reserver, true],
+      account: deployerAccount,
+      chain: localChain,
+    });
+    await publicClient.waitForTransactionReceipt({ hash });
+  }
+
+  // 4. Fund through the paymaster's MEDIATED path (same rule as
+  // deployLocalSystem step 4: a direct EntryPoint.depositTo would
+  // leave fundedTotal at 0 and trip UnaccountedSurplus). No policy
+  // is bound yet, so the legacy funding path is ungated.
+  const fundTransferHash = await deployerClient.sendTransaction({
+    to: paymasterAddress,
+    value: parseEther('10'),
+    account: deployerAccount,
+    chain: localChain,
+  });
+  await publicClient.waitForTransactionReceipt({ hash: fundTransferHash });
+  const fundHash = await deployerClient.writeContract({
+    address: paymasterAddress,
+    abi: gasPassPaymasterAbi,
+    functionName: 'depositToEntryPoint',
+    args: [parseEther('10')],
+    account: deployerAccount,
+    chain: localChain,
+  });
+  await publicClient.waitForTransactionReceipt({ hash: fundHash });
+
+  // 5. Authorize the new paymaster as a stream spender, so
+  // stream-backed ops under its policy can debit quota.
+  const spenderHash = await deployerClient.writeContract({
+    address: d.streamControllerAddress,
+    abi: gasStreamControllerAbi,
+    functionName: 'setSpender',
+    args: [paymasterAddress, true],
+    account: deployerAccount,
+    chain: localChain,
+  });
+  await publicClient.waitForTransactionReceipt({ hash: spenderHash });
+
+  return { paymasterAddress, defenderAddress, reservationAddress, previewPolicyId };
+}
+
+/**
+ * Deploy a BARE per-policy paymaster unit: defender (preview-bound)
+ * + paymaster (linked against the shared library), and — only when
+ * `wireReservation` is true — a reservation wired in before any
+ * policy is bound. NO policy is created, NO funding, NO stream
+ * spender authorization: the caller binds the policy afterwards.
+ *
+ * Phase 8.5.9 (Change 8 freeze): the pointer setters are frozen
+ * once a policy is bound and the unit is funded, so a test that
+ * needs a unit with NO reservation layer (or needs to unwire /
+ * re-wire the layer) must use a unit that was never bound — the
+ * live units from `deployLocalSystem` / `deploySecondPaymasterUnit`
+ * can no longer be re-pointed. `wireReservation: false` returns
+ * `reservationAddress: zeroAddress`.
+ */
+export async function deployBarePaymasterUnit(
+  d: LocalDeployment,
+  opts: { wireReservation?: boolean } = {},
+): Promise<SecondPaymasterUnit> {
+  const wireReservation = opts.wireReservation ?? true;
+  const { publicClient, deployerClient } = d;
+  const defenderArtifact = readArtifact(
+    'out/SelfDefendingController.sol/SelfDefendingController.json',
+  );
+  const paymasterArtifact = readArtifact('out/GasPassPaymaster.sol/GasPassPaymaster.json');
+  const reservationArtifact = readArtifact(
+    'out/SponsorshipReservation.sol/SponsorshipReservation.json',
+  );
+
+  const deploy = async (
+    abi: Abi,
+    bytecode: Hex,
+    args: readonly unknown[] = [],
+  ): Promise<Address> => {
+    const hash = await deployerClient.deployContract({
+      abi,
+      bytecode,
+      args: args as never,
+      account: deployerAccount,
+      chain: localChain,
+    });
+    const receipt = await publicClient.waitForTransactionReceipt({ hash });
+    if (receipt.contractAddress === null || receipt.contractAddress === undefined) {
+      throw new Error('GasPass SDK local-deploy: deployment produced no contract address.');
+    }
+    return receipt.contractAddress;
+  };
+
+  const previewPolicyId = (await publicClient.readContract({
+    address: d.registryAddress,
+    abi: gasPassRegistryAbi,
+    functionName: 'previewNextPolicyId',
+    args: [],
+  })) as Hex;
+  const defenderAddress = await deploy(defenderArtifact.abi, defenderArtifact.bytecode, [
+    d.registryAddress,
+    previewPolicyId,
+  ]);
+
+  const paymasterLibRefs =
+    paymasterArtifact.linkReferences?.['contracts/GasPassPaymasterLib.sol']?.[
+      'GasPassPaymasterLib'
+    ] ?? [];
+  if (paymasterLibRefs.length === 0) {
+    throw new Error(
+      'GasPass SDK local-deploy: paymaster artifact has no GasPassPaymasterLib link references; refusing to deploy unlinked bytecode.',
+    );
+  }
+  const paymasterBytecode = linkLibrary(
+    paymasterArtifact.bytecode,
+    paymasterLibRefs,
+    d.paymasterLibAddress,
+  );
+  const paymasterAddress = await deploy(paymasterArtifact.abi, paymasterBytecode, [
+    d.entryPointAddress,
+    d.registryAddress,
+    defenderAddress,
+    d.streamControllerAddress,
+    deployerAccount.address,
+    zeroAddress, // no guardian
+    900, // validityWindow seconds (15 min)
+  ]);
+
+  let reservationAddress: Address = zeroAddress;
+  if (wireReservation) {
+    reservationAddress = await deploy(
+      reservationArtifact.abi,
+      reservationArtifact.bytecode,
+      [d.registryAddress, d.streamControllerAddress, paymasterAddress, deployerAccount.address],
+    );
+    const setReservationAbi = parseAbi(['function setReservation(address reservation_)']);
+    const setReservationHash = await deployerClient.writeContract({
+      address: paymasterAddress,
+      abi: setReservationAbi,
+      functionName: 'setReservation',
+      args: [reservationAddress],
+      account: deployerAccount,
+      chain: localChain,
+    });
+    await publicClient.waitForTransactionReceipt({ hash: setReservationHash });
+    const setReserverAbi = parseAbi(['function setReserver(address reserver, bool allowed)']);
+    for (const reserver of [deployerAccount.address, userAccount.address]) {
+      const hash = await deployerClient.writeContract({
+        address: reservationAddress,
+        abi: setReserverAbi,
+        functionName: 'setReserver',
+        args: [reserver, true],
+        account: deployerAccount,
+        chain: localChain,
+      });
+      await publicClient.waitForTransactionReceipt({ hash });
+    }
+  }
+
+  return { paymasterAddress, defenderAddress, reservationAddress, previewPolicyId };
 }
 
 /**

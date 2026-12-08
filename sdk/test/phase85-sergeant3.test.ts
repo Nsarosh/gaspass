@@ -20,6 +20,7 @@ import {
   parseEther,
   parseEventLogs,
   toFunctionSelector,
+  zeroAddress,
   type Address,
   type Hex,
 } from 'viem';
@@ -33,8 +34,11 @@ import {
 } from '../src/index.js';
 import {
   LOCAL_RPC_URL,
+  deployBarePaymasterUnit,
   deployLocalSystem,
+  deploySecondPaymasterUnit,
   type LocalDeployment,
+  type SecondPaymasterUnit,
 } from '../examples/local-deploy.js';
 import { gasPassRegistryAbi } from '../src/abis.generated.js';
 import { gasPassPaymasterAbi, gasStreamControllerAbi } from '../src/inspection-abis.generated.js';
@@ -46,12 +50,13 @@ const targetAbi = parseAbi([
 ]);
 
 let d: LocalDeployment;
+let u2: SecondPaymasterUnit;
 let mandatoryPolicyId: Hex;
 let mandatoryUser: GasPass;
 let defaultStreamId: Hex;
 let mandatoryStreamId: Hex;
 
-function baseInitConfig(bundlerUrl: string, policyId: Hex) {
+function baseInitConfig(bundlerUrl: string, policyId: Hex, paymasterAddress: Address) {
   return {
     walletClient: d.userClient,
     policyId,
@@ -59,7 +64,7 @@ function baseInitConfig(bundlerUrl: string, policyId: Hex) {
     sponsorshipProvider: {
       bundlerUrl,
       registryAddress: d.registryAddress,
-      paymasterAddress: d.paymasterAddress,
+      paymasterAddress,
       entryPointAddress: d.entryPointAddress,
       rpcUrl: d.rpcUrl,
       chainId: d.chainId,
@@ -72,7 +77,7 @@ function baseInitConfig(bundlerUrl: string, policyId: Hex) {
   };
 }
 
-async function linkStream(policyId: Hex): Promise<Hex> {
+async function linkStream(policyId: Hex, paymasterAddress: Address): Promise<Hex> {
   const now = (await d.publicClient.getBlock({ blockTag: 'latest' })).timestamp;
   const createHash = await d.deployerClient.writeContract({
     address: d.streamControllerAddress,
@@ -91,7 +96,7 @@ async function linkStream(policyId: Hex): Promise<Hex> {
   const streamId = created[0]?.args.streamId as Hex;
   if (streamId === undefined) throw new Error('StreamCreated event not found');
   const linkHash = await d.deployerClient.writeContract({
-    address: d.paymasterAddress,
+    address: paymasterAddress,
     abi: gasPassPaymasterAbi,
     functionName: 'setStream',
     args: [policyId, d.accountAddress, streamId],
@@ -103,7 +108,7 @@ async function linkStream(policyId: Hex): Promise<Hex> {
     address: d.streamControllerAddress,
     abi: gasStreamControllerAbi,
     functionName: 'setSpender',
-    args: [d.paymasterAddress, true],
+    args: [paymasterAddress, true],
     account: d.deployerClient.account!,
     chain: d.publicClient.chain,
   });
@@ -111,9 +116,12 @@ async function linkStream(policyId: Hex): Promise<Hex> {
   return streamId;
 }
 
-async function setReservationOnPaymaster(address: Address): Promise<void> {
+async function setReservationOnPaymaster(
+  paymasterAddress: Address,
+  address: Address,
+): Promise<void> {
   const hash = await d.deployerClient.writeContract({
-    address: d.paymasterAddress,
+    address: paymasterAddress,
     abi: gasPassPaymasterAbi,
     functionName: 'setReservation',
     args: [address],
@@ -126,14 +134,23 @@ async function setReservationOnPaymaster(address: Address): Promise<void> {
 beforeAll(async () => {
   d = await deployLocalSystem(LOCAL_RPC_URL);
 
+  // Phase 8.5.9 (1:1 binding): the mandatory policy needs its own
+  // paymaster unit — the first paymaster is already bound to the
+  // default policy.
+  u2 = await deploySecondPaymasterUnit(d);
+
   // Mandatory policy (same shape as mandatory-reservation.test.ts).
   const fooSelector = toFunctionSelector('foo()');
   const barSelector = toFunctionSelector('bar(uint256)');
   const policy = {
     policyId: `0x${'00'.repeat(32)}` as Hex,
     sponsor: d.sponsorAddress,
-    paymaster: d.paymasterAddress,
+    paymaster: u2.paymasterAddress,
     entitlementTokenId: 0n,
+    // Phase 8.5.8 (N5): the generated registry ABI carries the
+    // per-policy `entitlementToken` field; address(0) = use the
+    // registry-global token.
+    entitlementToken: zeroAddress,
     maxGasPerTx: 1_000_000n,
     maxCallGasLimit: 300_000n,
     maxVerificationGasLimit: 500_000n,
@@ -168,6 +185,11 @@ beforeAll(async () => {
   });
   mandatoryPolicyId = created[0]?.args.policyId as Hex;
   if (mandatoryPolicyId === undefined) throw new Error('mandatory PolicyCreated event not found');
+  if (mandatoryPolicyId !== u2.previewPolicyId) {
+    throw new Error(
+      `mandatory policy ${mandatoryPolicyId} != previewed ${u2.previewPolicyId}; the second unit defender is bound to the previewed ID, abort.`,
+    );
+  }
   for (const [fn, args] of [
     ['authorizeUser', [mandatoryPolicyId, d.accountAddress, 0n]],
     ['activatePolicy', [mandatoryPolicyId]],
@@ -186,11 +208,13 @@ beforeAll(async () => {
   // Streams linked to both policies (LOW-2 needs a stream to read on
   // the default policy; INFO-5 needs one on the mandatory policy so
   // a checkpoint transaction would actually be sent pre-fix).
-  defaultStreamId = await linkStream(d.policyId);
-  mandatoryStreamId = await linkStream(mandatoryPolicyId);
+  defaultStreamId = await linkStream(d.policyId, d.paymasterAddress);
+  mandatoryStreamId = await linkStream(mandatoryPolicyId, u2.paymasterAddress);
   expect(defaultStreamId).not.toBe(mandatoryStreamId);
 
-  mandatoryUser = await GasPass.init(baseInitConfig('http://127.0.0.1:1', mandatoryPolicyId) as never);
+  mandatoryUser = await GasPass.init(
+    baseInitConfig('http://127.0.0.1:1', mandatoryPolicyId, u2.paymasterAddress) as never,
+  );
 }, 180_000);
 
 describe('8.5-LOW-1: receipt timeout is USEROP_RECEIPT_TIMEOUT', () => {
@@ -304,7 +328,16 @@ describe('8.5-LOW-2: getQuota surfaces a stream-read failure', () => {
 
 describe('8.5-LOW-3: reservation client re-validates the paymaster wiring', () => {
   it('unwire -> getReservationClient() returns null (no stale client); re-wire -> fresh client', async () => {
-    const user = await GasPass.init(baseInitConfig('http://127.0.0.1:1', d.policyId) as never);
+    // Phase 8.5.9 (Change 8 freeze): the pointer setters are frozen
+    // once a policy is bound and the unit is funded, so the
+    // unwire / re-wire under test runs on a BARE unit (reservation
+    // wired, NO policy bound yet) — the live paymaster can no
+    // longer be re-pointed. The client logic under test is
+    // identical: it re-reads the live wiring on every call.
+    const bare = await deployBarePaymasterUnit(d, { wireReservation: true });
+    const user = await GasPass.init(
+      baseInitConfig('http://127.0.0.1:1', d.policyId, bare.paymasterAddress) as never,
+    );
     const first = await user.getReservationClient();
     expect(first).not.toBeNull();
     // Same wiring: the cached client is returned.
@@ -313,12 +346,12 @@ describe('8.5-LOW-3: reservation client re-validates the paymaster wiring', () =
     // Owner unwires the layer: the next call must return null, not
     // the stale cached client (pre-fix it returned the dead client,
     // so a mandatory op reserved against a dead ledger).
-    await setReservationOnPaymaster('0x0000000000000000000000000000000000000000');
+    await setReservationOnPaymaster(bare.paymasterAddress, zeroAddress);
     expect(await user.getReservationClient()).toBeNull();
 
     // Owner re-wires: a FRESH client for the live address, never the
     // old instance.
-    await setReservationOnPaymaster(d.reservationAddress);
+    await setReservationOnPaymaster(bare.paymasterAddress, bare.reservationAddress);
     const second = await user.getReservationClient();
     expect(second).not.toBeNull();
     expect(second).not.toBe(first);

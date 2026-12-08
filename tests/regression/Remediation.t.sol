@@ -51,10 +51,20 @@ contract RemediationTest is GasPassHarness {
     ///      Does NOT authorize the paymaster as a spender — tests wire
     ///      (or deliberately don't wire) that step themselves.
     function _makeStream() internal returns (bytes32 streamId) {
+        return _makeStreamOn(paymaster, policyId);
+    }
+
+    /// @dev Same as `_makeStream` but creates the stream for a given
+    ///      policy and links it on a given paymaster unit. Phase 8.5.9
+    ///      (Change 8 freeze): tests that need a broken controller
+    ///      construct a fresh paymaster with it and link the stream
+    ///      there — the controller pointer can no longer be swapped
+    ///      after binding.
+    function _makeStreamOn(GasPassPaymaster pm, bytes32 id) internal returns (bytes32 streamId) {
         streamId = stream.createStream(
-            policyId, user, 0.001 ether, 10 ether, block.timestamp, block.timestamp + 1 days
+            id, user, 0.001 ether, 10 ether, block.timestamp, block.timestamp + 1 days
         );
-        paymaster.setStream(policyId, user, streamId);
+        pm.setStream(id, user, streamId);
     }
 
     // ================= Defect 1: stream wiring fails silently =================
@@ -101,10 +111,16 @@ contract RemediationTest is GasPassHarness {
     ///         charged the base ledger with no complaint. Post-fix,
     ///         validation reverts.
     function test_regression_stream_zeroControllerValidationReverts() public {
-        _makeStream();
-        paymaster.setStreamController(address(0));
+        // Phase 8.5.9 (Change 8 freeze): the zero controller is
+        // constructed into a FRESH paymaster — the pointer can no
+        // longer be swapped after binding.
+        GasPassPaymaster pm = freshPaymasterWith(
+            address(registry), address(defender), address(0), address(0)
+        );
+        bytes32 id = createActivePolicyOnPaymaster(pm, user);
+        _makeStreamOn(pm, id);
         vm.expectRevert(GasPassPaymaster.StreamControllerNotConfigured.selector);
-        validateAsEntryPoint(buildUserOp(user, policyId), 0);
+        validateAsEntryPointOn(pm, buildUserOpForPaymaster(address(pm), user, id), 0);
     }
 
     /// @notice Invalid stream reference: the controller points at an
@@ -112,10 +128,15 @@ contract RemediationTest is GasPassHarness {
     ///         stream" and sponsored against the base ledger alone.
     ///         Post-fix, validation reverts.
     function test_regression_stream_eoaControllerValidationReverts() public {
-        _makeStream();
-        paymaster.setStreamController(attacker);
+        // Phase 8.5.9 freeze migration: same fresh-paymaster
+        // construction as the zero-controller test.
+        GasPassPaymaster pm = freshPaymasterWith(
+            address(registry), address(defender), attacker, address(0)
+        );
+        bytes32 id = createActivePolicyOnPaymaster(pm, user);
+        _makeStreamOn(pm, id);
         vm.expectRevert(GasPassPaymaster.StreamControllerNotConfigured.selector);
-        validateAsEntryPoint(buildUserOp(user, policyId), 0);
+        validateAsEntryPointOn(pm, buildUserOpForPaymaster(address(pm), user, id), 0);
     }
 
     /// @notice Invalid stream reference: the controller points at a
@@ -127,10 +148,15 @@ contract RemediationTest is GasPassHarness {
     ///         itself as a call target, so pointing the controller at
     ///         the allowlisted `target` is denied earlier, at check 6.)
     function test_regression_stream_wrongContractControllerValidationReverts() public {
-        _makeStream();
-        paymaster.setStreamController(address(target2));
+        // Phase 8.5.9 freeze migration: same fresh-paymaster
+        // construction as the zero-controller test.
+        GasPassPaymaster pm = freshPaymasterWith(
+            address(registry), address(defender), address(target2), address(0)
+        );
+        bytes32 id = createActivePolicyOnPaymaster(pm, user);
+        _makeStreamOn(pm, id);
         vm.expectRevert(GasPassPaymaster.StreamControllerInvalid.selector);
-        validateAsEntryPoint(buildUserOp(user, policyId), 0);
+        validateAsEntryPointOn(pm, buildUserOpForPaymaster(address(pm), user, id), 0);
     }
 
     /// @notice Invalid stream reference: the linked stream ID does not
@@ -182,23 +208,18 @@ contract RemediationTest is GasPassHarness {
     ///         AFTER a UserOp validated. Post-fix, postOp REVERTS with
     ///         StreamControllerNotConfigured instead of charging the base
     ///         ledger.
-    function test_regression_stream_controllerRemovedPostOpReverts() public {
-        bytes32 streamId = _makeStream();
-        stream.setSpender(address(paymaster), true);
-        vm.warp(block.timestamp + 100);
-        stream.checkpointStream(streamId); // Phase 8.4: materialise accrual
-        sponsoredUserOp(user, policyId, 0, 0.00032 ether);
-
-        PackedUserOperation memory op = buildUserOp(user, policyId);
-        (bytes memory context,) = validateAsEntryPoint(op, 0);
-        paymaster.setStreamController(address(0));
-
-        vm.expectRevert(GasPassPaymaster.StreamControllerNotConfigured.selector);
-        postOpAsEntryPoint(PostOpMode.opSucceeded, context, 0.00032 ether);
-
-        assertEq(stream.getStream(streamId).spent, 0.00097 ether, "no further debit");
-        assertEq(registry.getUserSpent(policyId, user), 0, "base absorbed nothing");
-    }
+    // NOTE (Phase 8.5.9, Change 8 freeze): the test
+    // `test_regression_stream_controllerRemovedPostOpReverts` was
+    // DELETED here. Its scenario — remove the stream controller
+    // AFTER validation, then expect postOp to revert
+    // StreamControllerNotConfigured — is now UNIMPLEMENTABLE BY
+    // CONSTRUCTION: `setStreamController` reverts
+    // `PointersFrozenWhileFunded` once a policy is bound and the
+    // unit is funded, so the controller can never disappear
+    // mid-flight. The freeze itself is proven by
+    // `test_CH28_paymasterPointersFreezeWhileBoundAndFunded`
+    // (Phase859Sergeant2); the postOp guard the test exercised
+    // remains in code but is unreachable via the setter.
 
     /// @notice Mid-flight pause: the stream is paused AFTER a UserOp
     ///         validated, so the debit itself reverts (StreamIsPaused).

@@ -80,22 +80,32 @@ contract MandatoryReservationTest is GasPassHarness {
     // ---- (2) zero reservation address (bypass 1) ----
 
     function test_mandatory_zeroReservationAddress_reverts() public {
-        // Phase 8.5.8 (U-7, 1:1): the reservation is disconnected
-        // on the unit that hosts the mandatory policy (mandatoryPm),
-        // not on the harness paymaster.
-        mandatoryPm.setReservation(address(0));
+        // Phase 8.5.9 (Change 8 freeze): the reservation pointer can
+        // no longer be disconnected after binding — the mandatory
+        // unit is constructed with NO reservation at all.
+        SponsorshipPolicy memory p = defaultPolicy();
+        p.requiresReservation = true;
+        GasPassPaymaster pm = freshPaymasterWith(
+            address(registry), address(defender), address(stream), address(0)
+        );
+        bytes32 id = createActivePolicyOnPaymasterWith(pm, user, p);
         vm.expectRevert(GasPassPaymaster.ReservationNotConfigured.selector);
-        validateAsEntryPointOnWithHash(mandatoryPm, buildUserOpForPaymaster(address(mandatoryPm), user, mandatoryId), 0, HASH_A);
+        validateAsEntryPointOnWithHash(pm, buildUserOpForPaymaster(address(pm), user, id), 0, HASH_A);
     }
 
     // ---- (3) disconnected / misconfigured layer (bypass 4) ----
 
     function test_mandatory_codelessReservationAddress_reverts() public {
-        // Phase 8.5.8 (U-7, 1:1): see
-        // `test_mandatory_zeroReservationAddress_reverts`.
-        mandatoryPm.setReservation(makeAddr("ghost-reservation"));
+        // Phase 8.5.9 freeze migration: same fresh-unit
+        // construction, with a codeless (ghost) reservation address.
+        SponsorshipPolicy memory p = defaultPolicy();
+        p.requiresReservation = true;
+        GasPassPaymaster pm = freshPaymasterWith(
+            address(registry), address(defender), address(stream), makeAddr("ghost-reservation")
+        );
+        bytes32 id = createActivePolicyOnPaymasterWith(pm, user, p);
         vm.expectRevert(GasPassPaymaster.ReservationNotConfigured.selector);
-        validateAsEntryPointOnWithHash(mandatoryPm, buildUserOpForPaymaster(address(mandatoryPm), user, mandatoryId), 0, HASH_A);
+        validateAsEntryPointOnWithHash(pm, buildUserOpForPaymaster(address(pm), user, id), 0, HASH_A);
     }
 
     // ---- (4) wrong policy / wrong user binding (bypass 5/7) ----

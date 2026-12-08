@@ -76,6 +76,19 @@ contract RemediationAdversarialTest is GasPassHarness {
         paymaster.setStream(policyId, user, streamId);
     }
 
+    /// @dev Same as `_makeStream` but creates the stream for a given
+    ///      policy and links it on a given paymaster unit. Phase 8.5.9
+    ///      (Change 8 freeze): tests that need a broken controller
+    ///      construct a fresh paymaster with it and link the stream
+    ///      there — the controller pointer can no longer be swapped
+    ///      after binding.
+    function _makeStreamOn(GasPassPaymaster pm, bytes32 id) internal returns (bytes32 streamId) {
+        streamId = stream.createStream(
+            id, user, 0.001 ether, 10 ether, block.timestamp, block.timestamp + 1 days
+        );
+        pm.setStream(id, user, streamId);
+    }
+
     // Phase 8.5.8 (U-7, 1:1): the token-gated policy under test
     // lives on a FRESH per-policy unit (setUp already bound
     // policyId to the harness paymaster). Returns the unit and
@@ -85,6 +98,20 @@ contract RemediationAdversarialTest is GasPassHarness {
         SponsorshipPolicy memory p = defaultPolicy();
         p.entitlementTokenId = 1;
         (pm2, id) = createActivePolicyFromOnFreshPaymaster(p, user);
+    }
+
+    /// @notice Point ONE policy's entitlement token at `token` via
+    ///         `updatePolicy` (Phase 8.5.9, CH-34: the GLOBAL pointer
+    ///         is one-time, so a per-policy pointer is the only way to
+    ///         aim a policy at a different token). Changing the token
+    ///         is a loosening, so the policy is paused first and
+    ///         reactivated after.
+    function _setPolicyToken(bytes32 id, address token) internal {
+        registry.pausePolicy(id);
+        SponsorshipPolicy memory upd = registry.getPolicy(id);
+        upd.entitlementToken = token;
+        registry.updatePolicy(id, upd);
+        registry.activatePolicy(id);
     }
 
     // ============ Defect 1: free stream debit =================
@@ -117,13 +144,24 @@ contract RemediationAdversarialTest is GasPassHarness {
     ///         reverts. Validation is fooled; postOp must NOT be — it
     ///         reverts StreamDebitFailed and the base ledger absorbs 0.
     function test_adv_stream_lyingControllerPostOpReverts() public {
-        _makeStream();
-        paymaster.setStreamController(address(new MockLyingStreamController()));
-        PackedUserOperation memory op = buildUserOp(user, policyId);
+        // Phase 8.5.9 (Change 8 freeze): the lying controller is
+        // constructed into a FRESH paymaster — the pointer can no
+        // longer be swapped after binding. The stream itself is
+        // still created on the real controller; the paymaster reads
+        // quota and debits through its (lying) controller pointer.
+        GasPassPaymaster pm = freshPaymasterWith(
+            address(registry),
+            address(defender),
+            address(new MockLyingStreamController()),
+            address(0)
+        );
+        bytes32 id = createActivePolicyOnPaymaster(pm, user);
+        _makeStreamOn(pm, id);
+        PackedUserOperation memory op = buildUserOpForPaymaster(address(pm), user, id);
         // Validation passes: the lying controller looks wired.
-        (bytes memory context,) = validateAsEntryPoint(op, 0);
+        (bytes memory context,) = validateAsEntryPointOn(pm, op, 0);
 
-        bytes32 streamId = paymaster.streamOf(policyId, user);
+        bytes32 streamId = pm.streamOf(id, user);
         // The attempted debit is the settled portion (0.00032 actual +
         // 0.00065 postOp reserve, Finding 1).
         vm.expectRevert(
@@ -131,10 +169,10 @@ contract RemediationAdversarialTest is GasPassHarness {
                 GasPassPaymaster.StreamDebitFailed.selector, streamId, 0.00097 ether
             )
         );
-        postOpAsEntryPoint(PostOpMode.opSucceeded, context, 0.00032 ether);
+        postOpAsEntryPointOn(pm, PostOpMode.opSucceeded, context, 0.00032 ether);
 
-        assertEq(registry.getUserSpent(policyId, user), 0, "base absorbed nothing");
-        assertEq(registry.getPolicySpent(policyId), 0, "policy spent untouched");
+        assertEq(registry.getUserSpent(id, user), 0, "base absorbed nothing");
+        assertEq(registry.getPolicySpent(id), 0, "policy spent untouched");
     }
 
     /// @notice ATTACK: the stream is CANCELLED after validation (admin
@@ -294,7 +332,7 @@ contract RemediationAdversarialTest is GasPassHarness {
     ///         as never-expiring.
     function test_adv_entitlement_revertingExpiryReturnsFalse() public {
         (GasPassPaymaster pm2, bytes32 id) = _tokenGatedPolicy();
-        registry.setEntitlementToken(address(new MockRevertingExpiryToken()));
+        _setPolicyToken(id, address(new MockRevertingExpiryToken()));
         assertFalse(registry.checkEntitlement(id, user));
         vm.expectRevert(
             abi.encodeWithSelector(GasPassPaymaster.EntitlementInvalid.selector, id, user)
@@ -306,7 +344,7 @@ contract RemediationAdversarialTest is GasPassHarness {
     ///         false, never revert the caller.
     function test_adv_entitlement_revertingBalanceReturnsFalse() public {
         (, bytes32 id) = _tokenGatedPolicy();
-        registry.setEntitlementToken(address(new MockRevertingBalanceToken()));
+        _setPolicyToken(id, address(new MockRevertingBalanceToken()));
         assertFalse(registry.checkEntitlement(id, user));
     }
 
@@ -315,7 +353,7 @@ contract RemediationAdversarialTest is GasPassHarness {
     ///         Must fail closed, not revert.
     function test_adv_entitlement_paymasterAsTokenReturnsFalse() public {
         (, bytes32 id) = _tokenGatedPolicy();
-        registry.setEntitlementToken(address(paymaster));
+        _setPolicyToken(id, address(paymaster));
         assertFalse(registry.checkEntitlement(id, user));
     }
 

@@ -1,0 +1,1670 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
+import {IGasPassRegistry} from "./GasPassRegistry.sol";
+import {SponsorshipPolicy} from "./SponsorshipPolicy.sol";
+import {PostOpMode, PackedUserOperation} from "./IEntryPointV07.sol";
+
+/// @notice Outcome of the stream-wiring check for one linked stream.
+///         (Moved here from `GasPassPaymaster.sol` in Phase 8.5.9;
+///         the paymaster's validation helpers and the library's
+///         advisory helpers share this one definition.)
+/// @dev Single source of truth for `_requireStreamWiring` (reverting,
+///      validation path) and `_isStreamWiringOk` (boolean, advisory
+///      path) so the two can never drift apart. `Cancelled` is NOT a
+///      wiring failure: a cancelled stream contributes 0 quota
+///      (`accruedQuota` reads 0), so the op is authorized on the base
+///      ledger only and `_boundStreamId` pins `bytes32(0)` — the
+///      link is stale but harmless until the owner calls
+///      `clearStream`. Treating it as a failure would brick base-only
+///      sponsorship the moment a stream is cancelled.
+enum StreamWiringStatus {
+    Ok,
+    ControllerNotConfigured,
+    ControllerInvalid,
+    SpenderNotAuthorized,
+    StreamNotFound,
+    Cancelled
+}
+
+/// @notice The paymaster addresses the advisory evaluation reads.
+///         (Phase 8.5.9: packed into one struct so
+///         `evaluateSponsorship` stays under solc's 16-slot limit
+///         with 13 logical inputs.)
+struct EvalAddrs {
+    address registry;
+    address defender;
+    address streamController;
+    address reservation;
+    address paymaster;
+    address entryPoint;
+}
+
+/// @notice The call the advisory evaluation judges. (Phase 8.5.9:
+///         packed into one struct so `evaluateSponsorship` and its
+///         tail stay under solc's 16-slot limit.)
+struct EvalCall {
+    address user;
+    address target;
+    bytes4 selector;
+    uint256 maxGasLimit;
+}
+
+/// @notice The four `SponsorshipPolicy` fields `checkSpending` actually
+///         reads, packed so the policy struct itself (20 fields + 2
+///         dynamic arrays, ~3,000 gas to ABI-encode/decode per
+///         DELEGATECALL) never crosses the library boundary.
+///         (Phase 8.5.9.)
+struct SpendCaps {
+    uint256 maxSpendPerTx;
+    uint256 txCountCap;
+    uint256 dailyTxLimit;
+    uint256 maxTxPerWindow;
+}
+
+/// @notice The funding-ledger values `checkSpending` needs for the
+///         check-10c attributable-float cap, packed so the float is
+///         computed INSIDE the library at the 10c point (when the
+///         reservation layer is already warm from the quota reads),
+///         instead of being read by the paymaster before the call
+///         (when the reservation call is still cold, ~2,500 gas).
+///         (Phase 8.5.9.)
+struct FundingLedger {
+    uint256 fundedTotal;
+    uint256 settledSpent;
+    uint256 withdrawnTotal;
+    int256 ledgerAdjustment;
+    bytes32 boundPolicyId;
+}
+
+
+/// @notice Parsed gas fields and policy ID from a UserOp (keeps
+///         `validatePaymasterUserOp` small enough to avoid
+///         stack-too-deep). Moved here from `GasPassPaymaster.sol`
+///         in Phase 8.5.9 so the library functions that build/consume
+///         it share one definition.
+/// @dev Phase 8.3 (R1): `callerValidUntil` is the caller-supplied
+///      validity anchor from the 116-byte format; `legacyFormat`
+///      marks the 84-byte migration format (anchor falls back to
+///      `block.timestamp + validityWindow`).
+struct ParsedUserOp {
+    uint256 callGasLimit;
+    uint256 verificationGasLimit;
+    uint256 preVerificationGas;
+    uint256 maxFeePerGas;
+    uint256 pmVerificationGasLimit;
+    uint256 pmPostOpGasLimit;
+    bytes32 policyId;
+    uint48 callerValidUntil;
+    bool legacyFormat;
+    // Phase 8.5.8 (O-E1): gasleft() at the start of the
+    // validation body (after parsing), pinned into the postOp
+    // context as `pmValidationGas`.
+    uint256 validationGasStart;
+}
+
+/// @notice The decoded `postOp` context, as ONE memory struct so
+///         `postOp` spends one stack slot on it instead of five.
+///         (Moved here from `GasPassPaymaster.sol` in Phase 8.5.9.)
+struct PostOpContext {
+    bytes32 policyId;
+    address user;
+    bytes32 userOpHash;
+    bytes32 streamId;
+    uint256 postOpGasReserve;
+    uint256 callGasLimit;
+    uint256 preVerificationGas;
+    uint256 pmValidationGas;
+    // Phase 8.5.8 (O-E1): gasleft() at postOp entry, for the
+    // exact-charge reconstruction. NOT decoded from the
+    // context — set by `postOp` right after `_decodeContext`.
+    uint256 postOpGasStart;
+}
+
+/// @notice The eight `SpendSettled` fields, packed into one memory
+///         struct so `postOp` passes a single argument to the emit
+///         helper. (Moved here from `GasPassPaymaster.sol` in
+///         Phase 8.5.9.)
+struct Settlement {
+    bytes32 policyId;
+    address user;
+    bytes32 userOpHash;
+    PostOpMode mode;
+    uint256 actualGasCost;
+    uint256 streamPortion;
+    uint256 basePortion;
+    uint256 postOpGasReserveCost;
+}
+
+/// @notice Minimal view of a defender's configured parameters, read by
+///         the funding gate (Phase 8.5.8, B-CONFIGURE FG-5). Mirrors
+///         `IDefenderParams` in `GasPassPaymaster.sol`; kept as a
+///         separate definition here so this library does not import
+///         the paymaster (the paymaster imports this library).
+interface IDefenderParamsLib {
+    function globalSpendCap() external view returns (uint256);
+    function spendRateThreshold() external view returns (uint256);
+    function spendRateWindow() external view returns (uint256);
+    function maxAttemptsPerWindow() external view returns (uint256);
+}
+
+/// @notice Phase 8.5.9 (F-858-1): external library holding the
+///         Phase 8.5.8 funding-gate (B-CONFIGURE) and funding-ledger
+///         (U-7 §7) apparatus that used to live inside
+///         `GasPassPaymaster.sol` and pushed it 9,117 bytes over the
+///         EIP-170 runtime limit (33,693 bytes).
+///
+///         Extraction is BYTE-FOR-BYTE logic-preserving: every
+///         function below is the paymaster's original code moved
+///         verbatim, with storage reads replaced by explicit
+///         parameters (the paymaster passes its own state values and
+///         contract addresses). No rule, bound, check order, error,
+///         or return value changed; see `S1_SIZE_REPORT.md` for the
+///         per-step measurements.
+///
+///         Why an EXTERNAL library: internal libraries are inlined
+///         and save nothing. External library functions run via
+///         DELEGATECALL in the paymaster's context, so `address(this)`
+///         is still the paymaster, events emitted here are attributed
+///         to the paymaster, and reverts propagate with identical
+///         selectors. The library holds NO state of its own.
+///
+///         Gas note: every function in this library is called from
+///         owner-only or view paths (`fundPolicy`,
+///         `depositToEntryPoint`, `rebaselineDeposit`,
+///         `fundingDerivation`, `checkFundingGate`,
+///         `withdrawalAllowance`, `custodyRecipient`) — NONE of them
+///         is on the `validatePaymasterUserOp` / `postOp` hot path,
+///         so the DELEGATECALL overhead (one cold address access,
+///         ~2,600 gas, on first touch per tx) never touches the
+///         300k validation floor or the 650k postOp floor. The two
+///         hot-path ledger reads (`_checkFundingLedger`,
+///         `attributableFloat`) deliberately stay INLINE in the
+///         paymaster for exactly that reason; the pure math they
+///         share is duplicated as `expectedDepositValue` /
+///         `checkFundingLedgerValue` here for the owner paths.
+///
+///         Trust note: the library is deployed alongside the
+///         paymaster and linked at deploy time (forge links it
+///         automatically for tests/scripts; the SDK's
+///         `deployLocalSystem` deploys + links it explicitly). A
+///         paymaster linked to a different library address would
+///         run different gate/ledger code — the deployment procedure
+///         must pin the library address exactly like any other
+///         dependency (registry, defender, EntryPoint).
+library GasPassPaymasterLib {
+    // ------------------------------------------------------------------------
+    // Constants (identical values to GasPassPaymaster's public constants)
+    // ------------------------------------------------------------------------
+
+    /// @notice Dust tolerance δ for the two-sided check (U-7 §7.1).
+    uint256 internal constant FUNDING_DELTA = 0.001 ether;
+    /// @notice Upper halt bound H_halt for the two-sided check.
+    uint256 internal constant FUNDING_HALT_BOUND = 0.06 ether;
+    /// @notice Float target H (8.5.6 §4).
+    uint256 internal constant FUNDING_FLOAT_TARGET = 0.0406286 ether;
+    /// @notice Extra gas priced into the worst-case cost (ADDON_GAS).
+    uint256 internal constant FUNDING_ADDON_GAS = 90_600;
+    /// @notice Masking-error bound added to the holdback (8.5.5 §7.3).
+    uint256 internal constant FUNDING_MASKING_BOUND_WEI = 0.0603 ether;
+    /// @notice Maximum spend-rate window the gate accepts (1 day).
+    uint256 internal constant FUNDING_MAX_RATE_WINDOW = 1 days;
+
+    // ------------------------------------------------------------------------
+    // O-E1 exact-charge reconstruction constants (identical values to
+    // GasPassPaymaster's public constants)
+    // ------------------------------------------------------------------------
+
+    /// @notice Minimum `pmPostOpGasLimit` / postOp gas reserve floor.
+    uint256 internal constant POST_OP_GAS_FLOOR = 650_000;
+    /// @notice Minimum `pmVerificationGasLimit` a UserOp must declare.
+    uint256 internal constant VALIDATION_GAS_FLOOR = 300_000;
+    /// @notice EntryPoint v0.7 preamble gas (F_PREAMBLE).
+    uint256 internal constant OE1_PREAMBLE_GAS = 1_261;
+    /// @notice Calibrated account + EntryPoint overhead inside `preOpGas`.
+    uint256 internal constant OE1_PREOP_ACCOUNT_OVERHEAD_GAS = 40_000;
+    /// @notice Post-measurement tail gas inside `postOp` (warm tail only).
+    ///         MUST stay identical to `GasPassPaymaster.OE1_POST_OP_TAIL_GAS`.
+    ///         Recalibrated Phase 8.5.9: 16,000 → 16,800 (+800) — the
+    ///         `recordFundingLedger` DELEGATECALL + ABI encoding now sit
+    ///         after the measurement point (see the paymaster constant's
+    ///         RECALIBRATION note for the measured numbers).
+    uint256 internal constant OE1_POST_OP_TAIL_GAS = 16_800;
+    /// @notice First-write premium for the `settledSpent` SSTORE.
+    uint256 internal constant OE1_FIRST_WRITE_PREMIUM_GAS = 17_200;
+
+    // ------------------------------------------------------------------------
+    // Errors (identical signatures to GasPassPaymaster's errors, so
+    // selectors — and therefore every test/SDK revert match — are
+    // unchanged). Defined here because the library cannot import the
+    // paymaster (circular).
+    // ------------------------------------------------------------------------
+
+    error FundingGateRejected(bytes32 policyId, string reason);
+    error FundingDefenderUnreadable(bytes32 policyId);
+    error DefenderHalted();
+    error RegistryNotConfigured();
+    error PolicyBindingBroken(bytes32 boundPolicyId);
+    error ReservationNotConfigured();
+    error WrongPaymasterBound(bytes32 policyId, address expected, address actual);
+    error PolicyAllowlistFrozenWhileFunded(bytes32 policyId, uint256 deposit);
+    error PolicyBindingConflict(bytes32 boundPolicyId, bytes32 policyId);
+    error MaxSpendPerTxExceeded(uint256 worstCaseCost, uint256 maxSpendPerTx);
+    error InsufficientQuota(uint256 worstCaseCost, uint256 available);
+    error InsufficientDailySpend(uint256 worstCaseCost, uint256 available);
+    error InsufficientBudget(uint256 worstCaseCost, uint256 available);
+    error GlobalCapExceeded(uint256 worstCaseCost);
+    error RateLimited(bytes32 policyId, address user);
+    error DefenderQuotaCheckFailed(bytes32 policyId, address user);
+    error ReservationReadFailed(bytes32 policyId, address user);
+    error InsufficientAttributableFloat(uint256 worstCaseCost, uint256 available);
+    error UnaccountedSurplus(int256 shortObserved, uint256 delta);
+    error UnaccountedShortfall(int256 shortObserved, uint256 haltBound);
+    error StreamControllerNotConfigured();
+    error StreamControllerInvalid();
+    error StreamSpenderNotAuthorized(bytes32 streamId, address spender);
+    error StreamDebitFailed(bytes32 streamId, uint256 amount);
+    error StreamNotFound(bytes32 streamId);
+
+    /// @notice Revocation tripwire (Phase 8.3, R9). Emitted from
+    ///         library code via DELEGATECALL, so the log is attributed
+    ///         to the paymaster exactly as before.
+    event SpendRecordFailed(bytes32 indexed policyId, address indexed user, uint256 amount, bytes reason);
+    event StreamDailySpendRecordFailed(bytes32 indexed policyId, address indexed user, uint256 amount, bytes reason);
+    event ReservationSettleFailed(bytes32 indexed userOpHash, bytes reason);
+    event DefenderReportFailed(bytes32 indexed policyId, address indexed user, string what);
+    event PolicyRebound(bytes32 indexed oldPolicyId, bytes32 indexed newPolicyId);
+    event PolicyAllowlistUpdated(bytes32 indexed policyId, bool allowed);
+
+    event SpendSettledAfterRevoke(
+        bytes32 indexed policyId, address indexed user, bytes32 indexed userOpHash, string reason
+    );
+
+    // ------------------------------------------------------------------------
+    // Types
+    // ------------------------------------------------------------------------
+
+    /// @notice The six sizing outputs of `_deriveFunding` plus the
+    ///         failing rule id ("" on success).
+    struct FundingDerivation {
+        uint256 worst;
+        uint256 worstPrime;
+        uint256 holdback;
+        uint256 cap;
+        uint256 threshold;
+        uint256 window;
+        string reason;
+    }
+
+    // ------------------------------------------------------------------------
+    // Funding gate (B-CONFIGURE) — moved verbatim from GasPassPaymaster
+    // ------------------------------------------------------------------------
+
+    /// @notice Core derivation. Returns the six sizing quantities and
+    ///         the first failing rule id, or "" on success. Never
+    ///         reverts for a rule failure (only for an unreadable
+    ///         defender, via FundingDefenderUnreadable).
+    function deriveFunding(
+        address registry,
+        address defender,
+        uint256 feeCeiling,
+        address paymaster,
+        bytes32 policyId,
+        uint256 depositTotal
+    ) external view returns (FundingDerivation memory d) {
+        return _derive(registry, defender, feeCeiling, paymaster, policyId, depositTotal);
+    }
+
+    /// @notice The full gate as a reason string: "" = pass. Single
+    ///         source of truth for `checkFundingGate` (diagnostic) and
+    ///         the reverting gate check (fundPolicy /
+    ///         depositToEntryPoint / rebaselineDeposit).
+    function fundingGateReason(
+        address registry,
+        address defender,
+        uint256 feeCeiling,
+        address paymaster,
+        bytes32 policyId,
+        uint256 newTotal
+    ) external view returns (string memory) {
+        return _fundingGateReason(registry, defender, feeCeiling, paymaster, policyId, newTotal);
+    }
+
+    /// @notice Sizing half of the gate: reads the policy and the
+    ///         defender's window, derives (cap, threshold) and returns
+    ///         the first failing rule id, or "" on success.
+    function deriveFundingChecked(
+        address registry,
+        address defender,
+        uint256 feeCeiling,
+        address paymaster,
+        bytes32 policyId,
+        uint256 newTotal
+    ) external view returns (uint256 cap, uint256 threshold, string memory reason) {
+        FundingDerivation memory d = _derive(registry, defender, feeCeiling, paymaster, policyId, newTotal);
+        return (d.cap, d.threshold, d.reason);
+    }
+
+    /// @notice Read the defender's stored cap/threshold. Reverts
+    ///         `FundingDefenderUnreadable` when the defender cannot be
+    ///         read (codeless or non-conforming address) — the gate
+    ///         fails closed rather than assuming a match.
+    function defenderCapAndThreshold(address defender, bytes32 policyId)
+        external
+        view
+        returns (uint256 cap, uint256 threshold)
+    {
+        return _defenderCapAndThreshold(defender, policyId);
+    }
+
+    /// @notice Read the defender's stored (cap, threshold, window).
+    ///         Reverts `FundingDefenderUnreadable` when unreadable.
+    function defenderParams(address defender, bytes32 policyId)
+        external
+        view
+        returns (uint256 cap, uint256 threshold, uint256 window)
+    {
+        (cap, threshold) = _defenderCapAndThreshold(defender, policyId);
+        try IDefenderParamsLib(defender).spendRateWindow() returns (uint256 w) {
+            window = w;
+        } catch {
+            revert FundingDefenderUnreadable(policyId);
+        }
+    }
+
+    /// @notice The policy currently bound to this paymaster AND still
+    ///         pointing at it. `bytes32(0)` when no live binding exists.
+    function boundLivePolicy(address registry, address paymaster, bytes32 boundPolicyId)
+        external
+        view
+        returns (bytes32 policyId)
+    {
+        if (boundPolicyId == bytes32(0)) return bytes32(0);
+        try IGasPassRegistry(registry).getPolicy(boundPolicyId) returns (SponsorshipPolicy memory p) {
+            if (p.paymaster != paymaster) return bytes32(0);
+            return boundPolicyId;
+        } catch {
+            return bytes32(0);
+        }
+    }
+
+    // ------------------------------------------------------------------------
+    // Funding ledger (U-7 §7) — pure math + owner-path reads, moved
+    // verbatim from GasPassPaymaster
+    // ------------------------------------------------------------------------
+
+    /// @notice Expected EntryPoint deposit from the mediated ledger
+    ///         only: `fundedTotal - settledSpent - withdrawnTotal +
+    ///         ledgerAdjustment`. Pure form of `expectedDeposit()`.
+    function expectedDepositValue(uint256 funded, uint256 settled, uint256 withdrawn, int256 adj)
+        external
+        pure
+        returns (int256)
+    {
+        return int256(funded) + adj - int256(settled) - int256(withdrawn);
+    }
+
+    /// @notice Two-sided validation check, pure form of
+    ///         `_checkFundingLedger`: revert unless
+    ///         `-δ <= SHORT_obs <= H_halt`, where
+    ///         `SHORT_obs = expected - liveDeposit - prefund`.
+    ///         Used by the owner paths (rebaseline); the validation
+    ///         hot path keeps its own inline copy in the paymaster so
+    ///         no DELEGATECALL lands in `validatePaymasterUserOp`.
+    function checkFundingLedgerValue(int256 expected, uint256 liveDeposit, uint256 prefund) external pure {
+        int256 shortObs = expected - int256(liveDeposit) - int256(prefund);
+        if (shortObs < -int256(FUNDING_DELTA)) {
+            revert UnaccountedSurplus(shortObs, FUNDING_DELTA);
+        }
+        if (shortObs > int256(FUNDING_HALT_BOUND)) {
+            revert UnaccountedShortfall(shortObs, FUNDING_HALT_BOUND);
+        }
+    }
+
+    /// @notice Attributable float above committed reservations and
+    ///         the float target: `E_p - R - H`, floored at 0. Pure
+    ///         form of `attributableFloat()`.
+    function attributableFloatValue(int256 expected, uint256 reserved) external pure returns (uint256) {
+        int256 avail = expected - int256(reserved) - int256(FUNDING_FLOAT_TARGET);
+        return avail > 0 ? uint256(avail) : 0;
+    }
+
+    /// @notice The ONLY address a discretionary withdrawal may pay:
+    ///         the bound policy's sponsor, read live from the
+    ///         registry; the owner while no policy is bound yet.
+    function custodyRecipient(address registry, bytes32 boundPolicyId, address owner)
+        external
+        view
+        returns (address)
+    {
+        if (boundPolicyId == bytes32(0)) return owner;
+        if (registry == address(0) || registry.code.length == 0) {
+            revert RegistryNotConfigured();
+        }
+        return IGasPassRegistry(registry).getPolicy(boundPolicyId).sponsor;
+    }
+
+    /// @notice Committed reservations for the bound policy (0 when
+    ///         no reservation layer is configured or no policy is
+    ///         bound). R is read ONLY when the bound policy REQUIRES
+    ///         reservations; an unreadable aggregate is treated as
+    ///         R = 0 (the mandatory checks that follow read the same
+    ///         layer fail-closed). See `reservedTotalForBoundPolicy`
+    ///         in the paymaster for the full rationale.
+    function _reservedTotalForBoundPolicy(address reservation, address registry, bytes32 boundPolicyId)
+        internal
+        view
+        returns (uint256)
+    {
+        if (reservation == address(0) || boundPolicyId == bytes32(0)) return 0;
+        if (reservation.code.length == 0) revert ReservationNotConfigured();
+        if (registry == address(0) || registry.code.length == 0) {
+            revert RegistryNotConfigured();
+        }
+        if (!IGasPassRegistry(registry).getPolicy(boundPolicyId).requiresReservation) return 0;
+        try ISponsorshipReservationLib(reservation).reservedByPolicy(boundPolicyId) returns (uint256 r) {
+            return r;
+        } catch {
+            return 0;
+        }
+    }
+
+    /// @notice Committed reservations for the bound policy (0 when
+    ///         no reservation layer / no bound policy / non-mandatory
+    ///         policy). External wrapper around `_reservedTotalForBoundPolicy`
+    ///         (the paymaster's owner/view paths call this; `checkSpending`
+    ///         uses the internal form).
+    function reservedTotalForBoundPolicy(address reservation, address registry, bytes32 boundPolicyId)
+        external
+        view
+        returns (uint256)
+    {
+        return _reservedTotalForBoundPolicy(reservation, registry, boundPolicyId);
+    }
+
+
+    /// @notice True when the defender is halted, codeless, or
+    ///         unreadable. Shared read for `isLive()` (returns false)
+    ///         and `rebaselineDeposit()` (reverts DefenderHalted).
+    function defenderHalted(address defender) external view returns (bool) {
+        return _defenderHalted(defender);
+    }
+
+    /// @notice The rebaseline pre-checks (first half of
+    ///         `rebaselineDeposit`): defender not halted, registry
+    ///         configured, 1:1 binding still consistent, plus the
+    ///         conditional funding-gate re-run once the unit is
+    ///         configured. Reverts with the same errors the inline
+    ///         code reverted with. The two-sided check and the
+    ///         re-anchor itself stay in the paymaster (they touch
+    ///         `ledgerAdjustment`).
+    function rebaselinePrechecks(
+        address registry,
+        address defender,
+        uint256 feeCeiling,
+        address paymaster,
+        address entryPoint,
+        bytes32 boundPolicyId
+    ) external view {
+        if (defender != address(0) && _defenderHalted(defender)) revert DefenderHalted();
+        if (registry == address(0) || registry.code.length == 0) {
+            revert RegistryNotConfigured();
+        }
+        if (boundPolicyId != bytes32(0)) {
+            SponsorshipPolicy memory bound = IGasPassRegistry(registry).getPolicy(boundPolicyId);
+            if (bound.paymaster != paymaster) revert PolicyBindingBroken(boundPolicyId);
+        }
+        // A rebaseline IS a funding event — re-run the funding gate
+        // against the CURRENT policy and defender params. The gate
+        // engages only once the unit is configured (same rule as
+        // `depositToEntryPoint`); bootstrap / legacy units rebaseline
+        // ungated. `additionalAmount` is 0: the rebaseline moves no
+        // money, so the gate's new total is the live deposit itself
+        // (read here, after the checks above, exactly as the inline
+        // code's `_requireFundingGate(boundPolicyId, 0)` did).
+        if (boundPolicyId != bytes32(0) && defender != address(0)) {
+            (uint256 capCfg, uint256 thrCfg) = _defenderCapAndThreshold(defender, boundPolicyId);
+            uint256 winCfg;
+            // defenderParams' window read shares the same revert;
+            // re-read it here exactly as the inline code did.
+            try IDefenderParamsLib(defender).spendRateWindow() returns (uint256 w) {
+                winCfg = w;
+            } catch {
+                revert FundingDefenderUnreadable(boundPolicyId);
+            }
+            if (capCfg != 0 && thrCfg != 0 && winCfg != 0) {
+                uint256 liveDeposit = IEntryPointBalanceLib(entryPoint).balanceOf(paymaster);
+                string memory reason =
+                    _fundingGateReason(registry, defender, feeCeiling, paymaster, boundPolicyId, liveDeposit);
+                if (bytes(reason).length != 0) revert FundingGateRejected(boundPolicyId, reason);
+            }
+        }
+    }
+
+    /// @notice The re-anchor math: `adjustment = -(E_p - D_live)`,
+    ///         `adoptedSurplus` = the surplus part of the gap, if any.
+    function rebaselineAdjustment(int256 expected, uint256 live)
+        external
+        pure
+        returns (int256 adjustment, uint256 adoptedSurplus)
+    {
+        int256 shortObs = expected - int256(live);
+        adjustment = -shortObs;
+        adoptedSurplus = shortObs < 0 ? uint256(-shortObs) : 0;
+    }
+
+    // ------------------------------------------------------------------------
+    // postOp settlement helpers — moved verbatim from GasPassPaymaster
+    // ------------------------------------------------------------------------
+
+    /// @notice Decode a `postOp` context (256-byte current format, or
+    ///         the 160/128/96-byte legacy formats). The 96-byte branch
+    ///         reads the linked stream from the paymaster's `streamOf`
+    ///         mapping (passed as a storage reference — DELEGATECALL
+    ///         keeps it on the paymaster's storage).
+    function decodeContext(
+        bytes calldata context,
+        mapping(bytes32 => mapping(address => bytes32)) storage streamOf
+    ) external view returns (PostOpContext memory ctx) {
+        if (context.length == 256) {
+            // Current format (Phase 8.5.8, O-E1): all eight fields,
+            // including the reconstruction inputs.
+            (
+                ctx.policyId,
+                ctx.user,
+                ctx.userOpHash,
+                ctx.streamId,
+                ctx.postOpGasReserve,
+                ctx.callGasLimit,
+                ctx.preVerificationGas,
+                ctx.pmValidationGas
+            ) = abi.decode(context, (bytes32, address, bytes32, bytes32, uint256, uint256, uint256, uint256));
+        } else if (context.length == 160) {
+            // Finding-1 format: policyId, user, userOpHash,
+            // streamId, postOpGasReserve (gas units, pinned at validation).
+            (ctx.policyId, ctx.user, ctx.userOpHash, ctx.streamId, ctx.postOpGasReserve) =
+                abi.decode(context, (bytes32, address, bytes32, bytes32, uint256));
+        } else if (context.length == 128) {
+            // R-1 format: no reserve pinned; use the floor (conservative
+            // over-record for an op admitted under the old pricing).
+            (ctx.policyId, ctx.user, ctx.userOpHash, ctx.streamId) =
+                abi.decode(context, (bytes32, address, bytes32, bytes32));
+            ctx.postOpGasReserve = POST_OP_GAS_FLOOR;
+        } else {
+            // Pre-R-1 format (96 bytes): stream from the mapping, reserve
+            // at the floor.
+            (ctx.policyId, ctx.user, ctx.userOpHash) = abi.decode(context, (bytes32, address, bytes32));
+            ctx.streamId = streamOf[ctx.policyId][ctx.user];
+            ctx.postOpGasReserve = POST_OP_GAS_FLOOR;
+        }
+    }
+
+    /// @notice Debit the pinned stream's share of the settled cost.
+    ///         A linked stream is a MANDATORY dependency — ANY failure
+    ///         REVERTS the settlement, so the base ledger NEVER
+    ///         silently absorbs a stream debit. A cancelled stream
+    ///         reverts `StreamDebitFailed` with the FULL actual gas
+    ///         cost (R-1).
+    function debitStream(address streamController, bytes32 streamId, uint256 settledCost, uint256 actualGasCost)
+        internal
+        returns (uint256 streamPortion)
+    {
+        if (streamId == bytes32(0)) return 0;
+        if (streamController == address(0) || streamController.code.length == 0) {
+            revert StreamControllerNotConfigured();
+        }
+        bool cancelled;
+        try IGasStreamControllerLib(streamController).isStreamCancelled(streamId) returns (bool c) {
+            cancelled = c;
+        } catch {
+            cancelled = false;
+        }
+        if (cancelled) revert StreamDebitFailed(streamId, actualGasCost);
+        uint256 streamAvailable;
+        try IGasStreamControllerLib(streamController).accruedQuota(streamId) returns (uint256 available) {
+            streamAvailable = available;
+        } catch {
+            revert StreamNotFound(streamId);
+        }
+        streamPortion = settledCost < streamAvailable ? settledCost : streamAvailable;
+        if (streamPortion > 0) {
+            try IGasStreamControllerLib(streamController).spendFromStream(streamId, streamPortion) {} catch {
+                revert StreamDebitFailed(streamId, streamPortion);
+            }
+        }
+    }
+
+    /// @notice Phase 8.3 (R9): detect a stored-status change between
+    ///         validation and inclusion and emit
+    ///         `SpendSettledAfterRevoke`. Detection ONLY — never
+    ///         reverts, never skips settlement.
+    function detectRevocation(address registry, bytes32 policyId, address user, bytes32 userOpHash) internal {
+        if (registry.code.length == 0) return;
+        try IGasPassRegistry(registry).isPolicyActiveStored(policyId) returns (bool active) {
+            if (!active) {
+                emit SpendSettledAfterRevoke(policyId, user, userOpHash, "policy inactive");
+                return;
+            }
+        } catch {
+            return;
+        }
+        try IGasPassRegistry(registry).getAuthorization(policyId, user) returns (bool granted, uint256) {
+            if (!granted) {
+                emit SpendSettledAfterRevoke(policyId, user, userOpHash, "authorization revoked");
+                return;
+            }
+        } catch {
+            return;
+        }
+        // Entitlement re-check: balance + stored status (TIMESTAMP-free).
+        try IGasPassRegistry(registry).checkEntitlement(policyId, user) returns (bool entitled) {
+            if (!entitled) {
+                emit SpendSettledAfterRevoke(policyId, user, userOpHash, "entitlement invalid");
+            }
+        } catch {}
+    }
+
+    /// @notice Settle a UserOp's quota ledgers in `postOp` (Phase 8.5.9,
+    ///         F-858-1): the stream debit + registry record + reservation
+    ///         reconcile + defender reporting + revocation detection,
+    ///         moved verbatim from `GasPassPaymaster.postOp`. The funding
+    ///         ledger write (`settledSpent`) is NOT here — it lives in
+    ///         `_finishPostOp` in the paymaster (measured gas must be read
+    ///         in the paymaster's frame; see the 63/64-rule note on
+    ///         `recordFundingLedger`). One external call replaces the
+    ///         three library calls postOp used to make (`debitStream` +
+    ///         `detectRevocation` are now internal here).
+    /// @dev Behaviour unchanged: stream debit is fail-closed (any failure
+    ///      REVERTS the settlement); registry / reservation / defender
+    ///      reporting is best-effort with a loud event (never breaks
+    ///      settlement); revocation detection only emits the tripwire.
+    ///      Events are emitted from library code via DELEGATECALL, so
+    ///      they are attributed to the paymaster, with identical
+    ///      signatures to the paymaster's events.
+    function settlePostOpLedgers(
+        PostOpContext memory ctx,
+        uint256 settledCost,
+        uint256 actualGasCost,
+        PostOpMode mode,
+        EvalAddrs memory addrs
+    ) external returns (uint256 streamPortion, uint256 basePortion) {
+    streamPortion = debitStream(addrs.streamController, ctx.streamId, settledCost, actualGasCost);
+
+    basePortion = settledCost - streamPortion;
+    if (addrs.registry.code.length == 0) {
+        // Codeless registry: nothing to record into; surface via event (no external call happens on this path).
+        // forge-lint: disable-next-line(reentrancy-events)
+        emit SpendRecordFailed(ctx.policyId, ctx.user, basePortion, "registry has no code");
+    } else {
+        try IGasPassRegistry(addrs.registry).recordSpend(ctx.policyId, ctx.user, basePortion) {} catch (bytes memory reason) {
+            // this event is the ONLY record of a failed settlement; it must be emitted from the catch block, i.e. after the failed call.
+            // forge-lint: disable-next-line(reentrancy-events)
+            emit SpendRecordFailed(ctx.policyId, ctx.user, basePortion, reason);
+        }
+        // Phase 8.5 (8.5-LOW-10): the stream portion of the
+        // settled cost consumes the DAILY ledger too, via the
+        // registry's `recordStreamDailySpend` (daily bucket
+        // only — no quota counters, no tx counts; the base
+        // `recordSpend` above already counted the tx exactly
+        // once). Previously the stream portion consumed no daily
+        // ledger, so a stream-backed user could exceed
+        // `dailySpendLimit` by the stream amount. Best-effort
+        // with a loud event, like the base record: a failed
+        // daily record must never lose the money accounting
+        // above. Gas note: one extra external call per
+        // stream-settled op — the postOp gas floor dependency
+        // is tracked in the Phase 8.5 fix-pass report (the floor
+        // was raised to 650k by the HIGH-1 fix in this pass).
+        if (streamPortion > 0) {
+            try IGasPassRegistry(addrs.registry).recordStreamDailySpend(ctx.policyId, ctx.user, streamPortion) {} catch (
+                bytes memory reason
+            ) {
+                // forge-lint: disable-next-line(reentrancy-events)
+                emit StreamDailySpendRecordFailed(ctx.policyId, ctx.user, streamPortion, reason);
+            }
+        }
+    }
+
+    // Feature 2 — reconcile the op's reservation, if any, against
+    // the settled cost (Finding 1: settledCost = actualGasCost +
+    // postOpGasReserveCost). BEST-EFFORT with a loud event, by
+    // design (header decision 12): the money accounting above is
+    // authoritative and must never be lost because secondary
+    // reservation bookkeeping failed. The cancelled-stream
+    // fail-closed path already ran in debitStream above, so a
+    // cancelled stream can never reach settle through postOp.
+    // A settle that reverts here means the reservation was
+    // released/failed concurrently (reserver racing settlement)
+    // or the ledger misbehaved — the spend stays recorded in the
+    // ledgers, the reservation stays terminal, and monitoring
+    // reconciles via ReservationSettleFailed. Ops with no
+    // reservation skip this entirely (hasReservation gate).
+    if (addrs.reservation != address(0)) {
+        if (addrs.reservation.code.length == 0) {
+            // Codeless reservation contract: nothing to settle into; surface via event (no external call happens on this path).
+            // forge-lint: disable-next-line(reentrancy-events)
+            emit ReservationSettleFailed(ctx.userOpHash, "reservation has no code");
+        } else {
+            try ISponsorshipReservationLib(addrs.reservation).hasReservation(ctx.userOpHash) returns (bool exists) {
+                if (exists) {
+                    try ISponsorshipReservationLib(addrs.reservation).settle(ctx.userOpHash, settledCost) {} catch (bytes memory reason) {
+                        // this event is the ONLY record of a failed reservation settle; it must be emitted from the catch block.
+                        // forge-lint: disable-next-line(reentrancy-events)
+                        emit ReservationSettleFailed(ctx.userOpHash, reason);
+                    }
+                }
+            } catch (bytes memory reason) {
+                // see above.
+                // forge-lint: disable-next-line(reentrancy-events)
+                emit ReservationSettleFailed(ctx.userOpHash, reason);
+            }
+        }
+    }
+
+    // Defender reporting (best-effort; never breaks settlement).
+    // See header decision 6 for why attempts are recorded here and
+    // not during validation.
+    if (addrs.defender != address(0)) {
+        if (addrs.defender.code.length == 0) {
+            // Codeless defender: nothing to report to; surface via event (no external call happens on this path).
+            // forge-lint: disable-next-line(reentrancy-events)
+            emit DefenderReportFailed(ctx.policyId, ctx.user, "defender has no code");
+        } else {
+            try ISelfDefendingControllerLib(addrs.defender).recordSpend(ctx.policyId, ctx.user, settledCost) {} catch {
+                // see above.
+                // forge-lint: disable-next-line(reentrancy-events)
+                emit DefenderReportFailed(ctx.policyId, ctx.user, "recordSpend");
+            }
+            try ISelfDefendingControllerLib(addrs.defender).recordAttempt(ctx.policyId, ctx.user) {} catch {
+                // see above.
+                // forge-lint: disable-next-line(reentrancy-events)
+                emit DefenderReportFailed(ctx.policyId, ctx.user, "recordAttempt");
+            }
+            // Phase 8.4 follow-up (F-DEF-1): the failure feed. A
+            // failed validation can never be recorded on-chain
+            // (decision 6), but an INCLUDED op whose target call
+            // reverted IS observable here — record it so the
+            // defender's `getFailureRate` reflects real
+            // included-but-reverted ops instead of reading 0
+            // forever. Only `opReverted` records: `opSucceeded`
+            // is not a failure, and `postOpReverted` can never
+            // reach this block — canonical v0.7.0 SKIPS the
+            // postOp call entirely in that mode (there is no
+            // retry), so no failure recording is due for it.
+            // Best-effort like
+            // the other defender calls: a failed record is an
+            // event, never a settlement revert. Gas: one cold
+            // bucket write + event, failure path only — the
+            // worst-case `opReverted` postOp is measured in
+            // GasProfilesPhase84 (still under the 650k floor).
+            if (mode == PostOpMode.opReverted) {
+                try ISelfDefendingControllerLib(addrs.defender).recordFailure(ctx.policyId) {} catch {
+                    // forge-lint: disable-next-line(reentrancy-events)
+                    emit DefenderReportFailed(ctx.policyId, ctx.user, "recordFailure");
+                }
+            }
+        }
+    }
+
+    // Phase 8.3 (R9): detection only — if the policy was paused /
+    // revoked, the authorization revoked, or the entitlement
+    // transferred away between validation and inclusion, emit the
+    // tripwire event. This runs AFTER settlement: the spend is
+    // recorded in full either way (Invariant VIII), and this check
+    // can never revert postOp or skip a settlement (every read is
+    // try/catch'd; on any read failure the event is simply skipped
+    // — an undetectable change is not an unrecorded spend).
+    detectRevocation(addrs.registry, ctx.policyId, ctx.user, ctx.userOpHash);
+    }
+
+    /// @notice Record the reconstructed true charge in the funding
+    ///         ledger (X_p = `settledSpent`). Returns the charge; the
+    ///         CALLER adds it to `settledSpent` and emits
+    ///         `FundingLedgerUpdated` (the write is unconditional in
+    ///         the paymaster's storage — NOT via the external
+    ///         `recordSpend` try/catch, CH-14). Returns 0 — i.e. no
+    ///         write, no event — when the reconstruction returns 0
+    ///         (legacy contexts carry no inputs; a fabricated charge
+    ///         is worse than a visible gap). The late `gasleft()`
+    ///         measurement makes T cover the whole settlement; the
+    ///         tail after it is `OE1_POST_OP_TAIL_GAS`.
+    /// @dev 63/64 RULE (Phase 8.5.9, found by the 5-test OE1
+    ///      regression): `postOpGasUsed` MUST be measured by the
+    ///      CALLER in the paymaster's frame and passed in — it must
+    ///      NEVER be computed as `postOpGasStart - gasleft()` inside
+    ///      this library. A DELEGATECALL forwards only 63/64 of the
+    ///      remaining gas (EIP-150), so `gasleft()` inside the
+    ///      library is ~1/64 of the remaining gas LOWER than in the
+    ///      paymaster frame: at forge's ~1.056B-gas test limit that
+    ///      inflated every reconstructed charge by ~16.9M gas
+    ///      (26.9M gwei recorded vs ~10.4M expected, 5 tests
+    ///      failed); on a real 30M-gas block it would still inflate
+    ///      it by ~450k gas — far outside the 11,000-gas drift
+    ///      budget. The caller reads `gasleft()` immediately before
+    ///      this call, at the same point the old internal
+    ///      `_recordFundingLedger` read it, so the measurement
+    ///      point — and the tail constant — are unchanged.
+    function recordFundingLedger(
+        PostOpContext memory ctx,
+        uint256 actualGasCost,
+        uint256 actualUserOpFeePerGas,
+        uint256 postOpGasUsed,
+        uint256 settledSpent
+    ) external view returns (uint256 chargeTrue) {
+        // First-ever `settledSpent` write costs 17,200 gas more
+        // than the warm write (EIP-2929); the tail constant is
+        // warm-only, so the premium is added to the measured gas
+        // here — exactly once per paymaster, never again.
+        if (settledSpent == 0) postOpGasUsed += OE1_FIRST_WRITE_PREMIUM_GAS;
+        chargeTrue = _reconstructSettledCharge(ctx, actualGasCost, actualUserOpFeePerGas, postOpGasUsed);
+    }
+
+
+    /// @notice Validation checks 8-10 (Phase 8.5.9, F-858-1: moved
+    ///         verbatim from `GasPassPaymaster._checkSpending`): per-user quota (incl. daily
+    ///         spend), sponsor budget, and rate limits.
+    /// @dev Feature 2: committed reservations for OTHER UserOps are
+    ///      subtracted from the available quota and daily spend before
+    ///      the worst-case cost is compared (the op's OWN reservation
+    ///      is excluded — see `_reservedForExcluding`). A validation
+    ///      read failure reverts (fail-closed). When no reservation
+    ///      contract is configured the deduction is 0 and behaviour
+    ///      is exactly the pre-Feature-2 behaviour.
+    function checkSpending(
+        bytes32 policyId,
+        address user,
+        SpendCaps memory caps,
+        uint256 worstCaseCost,
+        bytes32 userOpHash,
+        FundingLedger memory ledger,
+        EvalAddrs memory addrs,
+        mapping(bytes32 => mapping(address => bytes32)) storage streamOf
+    ) external view {
+        // --- Stream wiring (fail closed, remediation defect 1): a linked
+        //      stream must be debitable, or the UserOp is denied outright.
+        //      Validating against stream quota that postOp cannot debit
+        //      is what made the stream effectively infinite.
+        _requireStreamWiring(policyId, user, streamOf, addrs);
+
+        // --- Check 8: per-user quota (worst-case, limit-based cost). ---
+        if (caps.maxSpendPerTx != 0 && worstCaseCost > caps.maxSpendPerTx) {
+            revert MaxSpendPerTxExceeded(worstCaseCost, caps.maxSpendPerTx);
+        }
+        uint256 reserved = _reservedForExcluding(policyId, user, userOpHash, addrs);
+        uint256 availableQuota = _availableQuota(policyId, user, addrs.registry, streamOf, addrs.streamController);
+        availableQuota = availableQuota > reserved ? availableQuota - reserved : 0;
+        if (worstCaseCost > availableQuota) {
+            revert InsufficientQuota(worstCaseCost, availableQuota);
+        }
+        uint256 dailyAvailable = _availableDailySpend(policyId, user, addrs.registry);
+        dailyAvailable = dailyAvailable > reserved ? dailyAvailable - reserved : 0;
+        if (worstCaseCost > dailyAvailable) {
+            revert InsufficientDailySpend(worstCaseCost, dailyAvailable);
+        }
+        // Phase 8.5 (8.5-MED-2): a defender read failure fails closed
+        // with the check's own error, never with an uncaught revert
+        // and never by passing the check. A codeless defender is
+        // treated as a failed read (see check 1: try/catch does not
+        // catch calls to addresses without code).
+        if (addrs.defender != address(0)) {
+            if (addrs.defender.code.length == 0) revert DefenderQuotaCheckFailed(policyId, user);
+            try ISelfDefendingControllerLib(addrs.defender).checkQuota(policyId, user, worstCaseCost) returns (bool ok) {
+                if (!ok) revert DefenderQuotaCheckFailed(policyId, user);
+            } catch {
+                revert DefenderQuotaCheckFailed(policyId, user);
+            }
+        }
+
+        // --- Check 9: sponsor global budget. ---
+        // Feature 2: committed reservations for OTHER UserOps are
+        // subtracted from the remaining budget exactly as they are
+        // from quota and daily spend above — a reservation commits
+        // spend that postOp will deduct from the budget, so an op
+        // must not validate against budget already committed to
+        // another op. (Previously this check compared against the
+        // full remaining budget, so two reserved ops could both
+        // validate against the same final budget and overshoot it by
+        // up to one maxSpendPerTx; the advisory _evaluateCosts path
+        // already deducted reservations here.)
+        uint256 remainingBudget = IGasPassRegistry(addrs.registry).getRemainingBudget(policyId);
+        remainingBudget = remainingBudget > reserved ? remainingBudget - reserved : 0;
+        if (worstCaseCost > remainingBudget) {
+            revert InsufficientBudget(worstCaseCost, remainingBudget);
+        }
+        // Phase 8.5 (8.5-MED-2): same fail-closed try/catch as the
+        // quota check above — a defender read failure (or a codeless
+        // defender) rejects the op with `GlobalCapExceeded`, never
+        // with an uncaught revert and never by passing the cap.
+        if (addrs.defender != address(0)) {
+            if (addrs.defender.code.length == 0) revert GlobalCapExceeded(worstCaseCost);
+            try ISelfDefendingControllerLib(addrs.defender).checkGlobalCaps(worstCaseCost) returns (bool ok) {
+                if (!ok) revert GlobalCapExceeded(worstCaseCost);
+            } catch {
+                revert GlobalCapExceeded(worstCaseCost);
+            }
+        }
+
+        // --- Check 10: rate limits / tx-count caps. ---
+        if (!_withinRateLimits(policyId, user, caps, addrs)) revert RateLimited(policyId, user);
+
+        // --- Check 10c (Phase 8.5.8, U-7 §7.2/§6.5): attributable-
+        //      funds cap. The op's worst-case cost must fit the
+        //      ledger-attributed float (`E_p - R - H`, where R is
+        //      ALL committed reservations for this policy, not just
+        //      this user's). Direct deposits raise live `D` but not
+        //      `E_p`, so they can never fund an op through this cap
+        //      — the spending half of the §7 treatment. Placed last
+        //      so the existing quota/budget/rate-limit errors keep
+        //      their precedence.
+        // Check 10c, computed HERE (last, when the reservation layer
+        // is warm from the quota reads above): expected deposit from the
+        // ledger values minus the bound policy's committed reservations
+        // minus the float target — the same math as the paymaster's
+        // `attributableFloat()` (which stays inline for the hot path).
+        int256 expected =
+            int256(ledger.fundedTotal) + ledger.ledgerAdjustment - int256(ledger.settledSpent) - int256(ledger.withdrawnTotal);
+        int256 avail =
+            expected - int256(_reservedTotalForBoundPolicy(addrs.reservation, addrs.registry, ledger.boundPolicyId))
+            - int256(FUNDING_FLOAT_TARGET);
+        uint256 attributableAvailable = avail > 0 ? uint256(avail) : 0;
+        if (worstCaseCost > attributableAvailable) {
+            revert InsufficientAttributableFloat(worstCaseCost, attributableAvailable);
+        }
+    }
+
+
+    /// @notice Committed reservations for (policy, user), EXCLUDING
+    ///         the op's own active, unexpired reservation for
+    ///         `userOpHash` (Feature 2, header decision 12).
+    /// @dev 0 when no reservation contract is configured. REVERTS
+    ///      when a configured contract has no code or cannot be read
+    ///      (fail-closed: ignoring committed reservations would
+    ///      overstate available quota).
+    function _reservedForExcluding(bytes32 policyId, address user, bytes32 userOpHash, EvalAddrs memory addrs)
+        internal
+        view
+        returns (uint256 reserved)
+    {
+        if (addrs.reservation == address(0)) return 0;
+        if (addrs.reservation.code.length == 0) revert ReservationNotConfigured();
+        try ISponsorshipReservationLib(addrs.reservation).reservedForExcluding(policyId, user, userOpHash) returns (uint256 r) {
+            return r;
+        } catch {
+            revert ReservationReadFailed(policyId, user);
+        }
+    }
+
+
+    /// @notice Available DAILY spend: the registry's daily remaining
+    ///         (Phase 8.5, 8.5-LOW-10). The stream portion of a spend
+    ///         now consumes the daily ledger at settlement
+    ///         (`recordStreamDailySpend` in `postOp`), so the daily
+    ///         remaining already reflects stream spend and the stream
+    ///         accrued amount must NOT be added here again — adding
+    ///         it would double-count the stream portion (once via
+    ///         the ledger, once via the accrual) and understate the
+    ///         daily remaining. Before this fix the stream portion
+    ///         consumed no daily ledger, so this function added the
+    ///         stream accrued amount; that shape is what let a
+    ///         stream-backed user exceed `dailySpendLimit` by the
+    ///         stream amount. Quota (`_availableQuota`) still adds
+    ///         stream accrued — quota and daily spend are separate
+    ///         ledgers with separate settlement paths.
+    function _availableDailySpend(bytes32 policyId, address user, address registry) internal view returns (uint256) {
+        return IGasPassRegistry(registry).getRemainingDailySpend(policyId, user);
+    }
+
+    /// @notice Rate-limit check (validation step 10).
+    /// @dev With a defender configured, its `checkRateLimit` is the
+    ///      authority (it reads the registry's exact tx-count ledgers
+    ///      plus its attempt ledger). Without one, the same caps are
+    ///      enforced directly against the registry's remaining-count
+    ///      reads (0 = unlimited, per Sergeant 1's zero semantics).
+    ///      Phase 8.5 (8.5-MED-2): a defender read failure (or a
+    ///      codeless defender) fails closed — the op is rate-limited
+    ///      (`false`), never admitted on an unreadable limit and
+    ///      never bricked by an uncaught revert.
+    function _withinRateLimits(bytes32 policyId, address user, SpendCaps memory caps, EvalAddrs memory addrs)
+        internal
+        view
+        returns (bool)
+    {
+        if (addrs.defender != address(0)) {
+            if (addrs.defender.code.length == 0) return false;
+            try ISelfDefendingControllerLib(addrs.defender).checkRateLimit(policyId, user) returns (bool ok) {
+                return ok;
+            } catch {
+                return false;
+            }
+        }
+        if (caps.txCountCap != 0 && IGasPassRegistry(addrs.registry).getUserTxCount(policyId, user) >= caps.txCountCap) return false;
+        if (caps.dailyTxLimit != 0 && IGasPassRegistry(addrs.registry).getRemainingDailyTx(policyId, user) == 0) return false;
+        if (caps.maxTxPerWindow != 0 && IGasPassRegistry(addrs.registry).getRemainingWindowTx(policyId, user) == 0) return false;
+        return true;
+    }
+
+
+    /// @notice Revert unless the stream linked to (policy, user) is fully
+    ///         wired (see `_streamWiringStatus`). Called from validation
+    ///         before any quota is counted. A cancelled link passes: it
+    ///         contributes 0 quota and the op is authorized base-only.
+    function _requireStreamWiring(
+        bytes32 policyId,
+        address user,
+        mapping(bytes32 => mapping(address => bytes32)) storage streamOf,
+        EvalAddrs memory addrs
+    ) internal view {
+        StreamWiringStatus status = _streamWiringStatus(policyId, user, streamOf, addrs);
+        if (status == StreamWiringStatus.Ok) return;
+        if (status == StreamWiringStatus.Cancelled) return;
+        if (status == StreamWiringStatus.ControllerNotConfigured) revert StreamControllerNotConfigured();
+        if (status == StreamWiringStatus.ControllerInvalid) revert StreamControllerInvalid();
+        if (status == StreamWiringStatus.SpenderNotAuthorized) {
+            revert StreamSpenderNotAuthorized(streamOf[policyId][user], address(this));
+        }
+        revert StreamNotFound(streamOf[policyId][user]);
+    }
+
+
+    /// @notice Phase 8.5.9 (F-858-1): moved verbatim from `GasPassPaymaster.setPolicyAllowed`.
+    ///         Returns the (possibly re-bound) `boundPolicyId` — the paymaster assigns it
+    ///         (a storage scalar cannot be passed by reference); the `allowedPolicies`
+    ///         mapping IS passed by reference. `onlyOwner` stays on the paymaster wrapper.
+    /// @notice Phase 8.5 (8.5-CRIT-2): admit or remove a policy from
+    ///         this paymaster's sponsorship allowlist. Owner-only.
+    /// @dev DEFAULT DENY: `allowedPolicies[policyId]` starts false
+    ///      for every policy, including policies created before this
+    ///      gate existed. A policy spends this paymaster's shared
+    ///      EntryPoint deposit ONLY while allowlisted here AND active
+    ///      in the registry AND bound to this paymaster (checked in
+    ///      `_checkPolicyAndAuthorization`, check 3).
+    ///      Fail-closed against operator error: allowlisting (`allowed
+    ///      == true`) requires the policy to EXIST in the registry
+    ///      and to be bound to THIS paymaster — `registry.getPolicy`
+    ///      reverts `PolicyNotFound` for an unknown id, and a
+    ///      mismatched binding reverts `WrongPaymasterBound`. A
+    ///      typo'd id or a policy bound to another paymaster can
+    ///      never be silently "allowlisted". Removing a policy
+    ///      (`allowed == false`) needs no such check: denial is
+    ///      always safe, including for ids that never existed.
+    ///      Takes effect at the NEXT validation.
+    function setPolicyAllowed(
+        bytes32 policyId,
+        bool allowed,
+        address registry,
+        address entryPoint,
+        bytes32 boundPolicyId,
+        mapping(bytes32 => bool) storage allowedPolicies
+    ) external returns (bytes32 newBoundPolicyId) {
+        if (allowed) {
+            SponsorshipPolicy memory policy = IGasPassRegistry(registry).getPolicy(policyId);
+            if (policy.paymaster != address(this)) {
+                revert WrongPaymasterBound(policyId, address(this), policy.paymaster);
+            }
+            // Phase 8.5.6 §9 change 13 / schema M-05: freeze
+            // direction split. `false -> true` is frozen while a
+            // policy is already bound AND the live deposit is
+            // non-zero: a funded unit's allowlist cannot be swapped
+            // or re-enabled over live funds (the emergency cutoff
+            // below is one-way while funded — restoring sponsorship
+            // requires draining first, so a cutoff can never be
+            // silently undone). The INITIAL binding
+            // (`boundPolicyId == 0`) is never frozen: the §5
+            // procedure allowlists before funding, and pre-funded
+            // units (bootstrap / legacy flow, where the deposit
+            // pre-dates the first binding) must be able to take
+            // their first binding. "While funded" is therefore read
+            // as "a policy is bound and D_p > 0", not "D_p > 0"
+            // alone — the bare-deposit reading would freeze the
+            // first binding of every pre-funded unit.
+            if (boundPolicyId != bytes32(0)) {
+                uint256 depositLive = IEntryPointBalanceLib(entryPoint).balanceOf(address(this));
+                if (depositLive > 0) {
+                    revert PolicyAllowlistFrozenWhileFunded(policyId, depositLive);
+                }
+            }
+            // Phase 8.5.8 (U-7, §8.2; 8.5.6 §9 change 1): 1:1
+            // topology, enforced at the allowlist — the second,
+            // independent gate behind admin-only creation. The first
+            // allowlisted policy binds this paymaster; a second,
+            // different policy can never be allowlisted. The binding
+            // is set once, forever (mirroring the registry's
+            // never-cleared `paymasterPolicy`): a REVOKED bound
+            // policy does NOT release it — the paymaster can never
+            // be re-bound, because the registry can never create a
+            // second policy on it and `WrongPaymasterBound` above
+            // already rejects any policy bound elsewhere. The only
+            // release is a registry read failure (e.g. the paymaster
+            // was re-pointed at a new registry via `setRegistry`):
+            // an unknown bound id cannot be a live binding, and
+            // treating it as live would brick every rebind (and,
+            // via custody, every withdrawal) with no recovery path.
+            if (boundPolicyId == bytes32(0)) {
+                boundPolicyId = policyId;
+            } else if (boundPolicyId != policyId) {
+                bool released = false;
+                try IGasPassRegistry(registry).getPolicy(boundPolicyId) returns (SponsorshipPolicy memory bound) {
+                    // The registry knows the bound id: the binding
+                    // stands. `bound.status` is deliberately NOT a
+                    // release condition — even a REVOKED bound
+                    // policy holds its paymaster forever (§9 change 1).
+                    released = bound.policyId != boundPolicyId;
+                } catch {
+                    released = true;
+                }
+                if (released) {
+                    bytes32 oldPolicyId = boundPolicyId;
+                    boundPolicyId = policyId;
+                    emit PolicyRebound(oldPolicyId, policyId);
+                } else {
+                    revert PolicyBindingConflict(boundPolicyId, policyId);
+                }
+            }
+        }
+        allowedPolicies[policyId] = allowed;
+        emit PolicyAllowlistUpdated(policyId, allowed);
+        return boundPolicyId;
+    }
+
+    // ------------------------------------------------------------------------
+    // Advisory evaluation (ISponsorshipAdapter.evaluateSponsorship) —
+    // moved verbatim from GasPassPaymaster
+    // ------------------------------------------------------------------------
+
+    /// @notice Advisory, read-only eligibility check for the
+    ///         SDK/dashboard. Runs the same read-only checks as
+    ///         validation (policy active, authorized, entitlement,
+    ///         allowlist, gas bound, quota/budget). `context` must be
+    ///         `abi.encode(bytes32 policyId)`. ADVISORY ONLY — never a
+    ///         substitute for `validatePaymasterUserOp`.
+    /// @dev The read helpers below (`_isAllowed*`,
+    ///      `_streamWiringStatus`, `_reservedTotal`,
+    ///      `_availableQuota`) are SEPARATE internal copies of the
+    ///      paymaster's validation helpers, kept here so the advisory
+    ///      path never pulls a DELEGATECALL into validation: the
+    ///      paymaster's validation keeps its own inline copies. The
+    ///      two copies MUST stay identical — the advisory path mirrors
+    ///      validation's fail-closed rules, and any drift between
+    ///      them is a bug. (The duplication is the price of keeping
+    ///      the 300k validation floor intact; see S1_SIZE_REPORT.md.)
+    function evaluateSponsorship(
+        EvalAddrs memory addrs,
+        mapping(bytes32 => bool) storage allowedPolicies,
+        mapping(bytes32 => mapping(address => bytes32)) storage streamOf,
+        bool paused_,
+        EvalCall memory call,
+        bytes calldata context
+    ) external view returns (bool eligible, uint256 maxGasLimitAllowed, bytes memory paymasterData) {
+        if (context.length != 32) return (false, 0, "");
+        bytes32 policyId = abi.decode(context, (bytes32));
+        paymasterData = abi.encode(policyId);
+
+        if (paused_) return (false, 0, paymasterData);
+        if (addrs.defender != address(0)) {
+            try ISelfDefendingControllerLib(addrs.defender).isPaused() returns (bool p) {
+                if (p) return (false, 0, paymasterData);
+            } catch {
+                return (false, 0, paymasterData);
+            }
+            try ISelfDefendingControllerLib(addrs.defender).isCircuitBreakerTripped() returns (bool t) {
+                if (t) return (false, 0, paymasterData);
+            } catch {
+                return (false, 0, paymasterData);
+            }
+        }
+        if (!IGasPassRegistry(addrs.registry).isPolicyActive(policyId)) return (false, 0, paymasterData);
+        SponsorshipPolicy memory policy = IGasPassRegistry(addrs.registry).getPolicy(policyId);
+        maxGasLimitAllowed = policy.maxGasPerTx;
+        if (policy.paymaster != addrs.paymaster) return (false, policy.maxGasPerTx, paymasterData);
+        // Phase 8.5 (8.5-CRIT-2): advisory mirror of the validation
+        // allowlist — a policy not allowlisted on this paymaster is
+        // ineligible, so the SDK/dashboard never advertise it as
+        // sponsorable. Advisory only; validation enforces it.
+        if (!allowedPolicies[policyId]) return (false, policy.maxGasPerTx, paymasterData);
+        // Tail (authorization → entitlement → allowlist → wiring →
+        // cost checks) lives in `_evaluateSponsorshipTail`: this
+        // function is at solc's 16-slot limit with all 13 logical
+        // inputs live at once.
+        return _evaluateSponsorshipTail(addrs, streamOf, policy, policyId, paymasterData, call);
+    }
+
+    /// @notice Tail of `evaluateSponsorship` (see above): authorization,
+    ///         entitlement, allowlist, gas bound, stream wiring, cost
+    ///         checks. Split out so neither function exceeds the legacy
+    ///         codegen's 16-slot limit.
+    function _evaluateSponsorshipTail(
+        EvalAddrs memory addrs,
+        mapping(bytes32 => mapping(address => bytes32)) storage streamOf,
+        SponsorshipPolicy memory policy,
+        bytes32 policyId,
+        bytes memory paymasterData,
+        EvalCall memory call
+    ) internal view returns (bool eligible, uint256 maxGasLimitAllowed, bytes memory paymasterDataOut) {
+        paymasterDataOut = paymasterData;
+        if (!IGasPassRegistry(addrs.registry).isAuthorized(policyId, call.user)) {
+            return (false, policy.maxGasPerTx, paymasterDataOut);
+        }
+        if (policy.entitlementTokenId != 0) {
+            // Advisory path (Phase 8.3, R2): `checkEntitlement` itself
+            // is TIMESTAMP-free, so the wall-clock token-expiry check
+            // lives HERE, in the advisory function, where
+            // `block.timestamp` is allowed — an expired entitlement
+            // must still report ineligible to the SDK/dashboard.
+            (bool entitled, uint256 tokenExpiry) =
+                IGasPassRegistry(addrs.registry).checkEntitlementWithExpiry(policyId, call.user);
+            // forge-lint: disable-next-line(block-timestamp)
+            if (!entitled || (tokenExpiry != 0 && block.timestamp > tokenExpiry)) {
+                return (false, policy.maxGasPerTx, paymasterData);
+            }
+        }
+        if (!_isAllowed(policy, addrs, call)) {
+            return (false, policy.maxGasPerTx, paymasterData);
+        }
+        if (call.maxGasLimit > policy.maxGasPerTx) return (false, policy.maxGasPerTx, paymasterData);
+        // A linked stream with broken wiring is not eligible: the
+        // advisory path mirrors validation's fail-closed wiring check
+        // (remediation defect 1) instead of advertising stream quota
+        // that postOp could never debit.
+        if (!_isStreamWiringOk(policyId, call.user, streamOf, addrs)) {
+            return (false, policy.maxGasPerTx, paymasterData);
+        }
+
+        // Cost checks only when a gas price is visible (skipped in eth_call).
+        if (tx.gasprice > 0) {
+            uint256 worstCaseCost =
+                (call.maxGasLimit + VALIDATION_GAS_FLOOR + POST_OP_GAS_FLOOR) * tx.gasprice;
+            if (!_evaluateCosts(policyId, policy, worstCaseCost, addrs, streamOf, call)) {
+                return (false, policy.maxGasPerTx, paymasterDataOut);
+            }
+        }
+        return (true, policy.maxGasPerTx, paymasterDataOut);
+    }
+
+    // ------------------------------------------------------------------------
+    // Internal shared logic (inlined into THIS library's bytecode only)
+    // ------------------------------------------------------------------------
+
+    function _derive(
+        address registry,
+        address defender,
+        uint256 feeCeiling,
+        address paymaster,
+        bytes32 policyId,
+        uint256 depositTotal
+    ) internal view returns (FundingDerivation memory d) {
+        SponsorshipPolicy memory policy;
+        try IGasPassRegistry(registry).getPolicy(policyId) returns (SponsorshipPolicy memory p) {
+            policy = p;
+        } catch {
+            d.reason = "unknown-policy";
+            return d;
+        }
+        if (policy.paymaster != paymaster) {
+            d.reason = "wrong-paymaster-bound";
+            return d;
+        }
+        if (policy.maxSpendPerTx == 0) {
+            d.reason = "maxSpendPerTx-zero";
+            return d;
+        }
+        if (policy.maxGasPerTx == 0) {
+            d.reason = "maxGasPerTx-zero";
+            return d;
+        }
+        if (policy.maxTxPerWindow > 0 && policy.windowSeconds == 0) {
+            d.reason = "window-without-limit";
+            return d;
+        }
+        if (policy.expiry != 0 && policy.expiry <= block.timestamp) {
+            d.reason = "expiry-in-past";
+            return d;
+        }
+        if (!policy.requiresReservation) {
+            d.reason = "requiresReservation-false";
+            return d;
+        }
+        if (defender == address(0)) {
+            d.reason = "defender-zero";
+            return d;
+        }
+        if (feeCeiling == 0) {
+            d.reason = "feeCeiling-unset";
+            return d;
+        }
+        if (feeCeiling > type(uint256).max / FUNDING_ADDON_GAS) {
+            d.reason = "feeCeiling-overflow";
+            return d;
+        }
+        if (block.basefee > feeCeiling) {
+            d.reason = "basefee-above-feeCeiling";
+            return d;
+        }
+        try IDefenderParamsLib(defender).spendRateWindow() returns (uint256 w) {
+            d.window = w;
+        } catch {
+            revert FundingDefenderUnreadable(policyId);
+        }
+        if (d.window == 0) {
+            d.reason = "defender-window-zero";
+            return d;
+        }
+        if (d.window > FUNDING_MAX_RATE_WINDOW) {
+            d.reason = "defender-window-too-long";
+            return d;
+        }
+        d.worst = policy.maxSpendPerTx;
+        uint256 addonCost = FUNDING_ADDON_GAS * feeCeiling;
+        if (d.worst > type(uint256).max - addonCost) {
+            d.reason = "worstPrime-overflow";
+            return d;
+        }
+        d.worstPrime = d.worst + addonCost;
+        if (d.worstPrime > type(uint256).max - FUNDING_MASKING_BOUND_WEI) {
+            d.reason = "holdback-overflow";
+            return d;
+        }
+        d.holdback = d.worstPrime + FUNDING_MASKING_BOUND_WEI;
+        if (depositTotal < d.holdback + d.worstPrime) {
+            d.reason = "deposit-below-floor";
+            return d;
+        }
+        d.cap = depositTotal - d.holdback;
+        if (d.cap > type(uint256).max / 4) {
+            d.reason = "cap-overflow";
+            return d;
+        }
+        d.threshold = (4 * d.cap) / (5 * d.window);
+        return d;
+    }
+
+    function _fundingGateReason(
+        address registry,
+        address defender,
+        uint256 feeCeiling,
+        address paymaster,
+        bytes32 policyId,
+        uint256 newTotal
+    ) internal view returns (string memory) {
+        FundingDerivation memory d = _derive(registry, defender, feeCeiling, paymaster, policyId, newTotal);
+        if (bytes(d.reason).length != 0) return d.reason;
+        (uint256 actualCap, uint256 actualThreshold) = _defenderCapAndThreshold(defender, policyId);
+        if (actualCap == 0) return "defender-cap-zero";
+        if (actualThreshold == 0) return "defender-threshold-zero";
+        if (actualCap != d.cap) return "defender-cap-mismatch";
+        if (actualThreshold != d.threshold) return "defender-threshold-mismatch";
+        return "";
+    }
+
+    function _defenderCapAndThreshold(address defender, bytes32 policyId)
+        internal
+        view
+        returns (uint256 cap, uint256 threshold)
+    {
+        try IDefenderParamsLib(defender).globalSpendCap() returns (uint256 c) {
+            cap = c;
+        } catch {
+            revert FundingDefenderUnreadable(policyId);
+        }
+        try IDefenderParamsLib(defender).spendRateThreshold() returns (uint256 t) {
+            threshold = t;
+        } catch {
+            revert FundingDefenderUnreadable(policyId);
+        }
+    }
+
+    function _defenderHalted(address defender) internal view returns (bool) {
+        if (defender.code.length == 0) return true;
+        try ISelfDefendingControllerLib(defender).isPaused() returns (bool p) {
+            if (p) return true;
+        } catch {
+            return true;
+        }
+        try ISelfDefendingControllerLib(defender).isCircuitBreakerTripped() returns (bool t) {
+            if (t) return true;
+        } catch {
+            return true;
+        }
+        return false;
+    }
+
+    /// @notice Reconstruct the EntryPoint's true deposit charge for
+    ///         this op, in wei (8.5.8 O-E1). Returns 0 when the
+    ///         context carries no reconstruction inputs
+    ///         (`callGasLimit == 0`) or when the fee is zero.
+    function _reconstructSettledCharge(
+        PostOpContext memory ctx,
+        uint256 actualGasCost,
+        uint256 actualUserOpFeePerGas,
+        uint256 postOpGasUsed
+    ) internal pure returns (uint256 chargeTrue) {
+        if (ctx.callGasLimit == 0) return 0;
+        if (actualUserOpFeePerGas == 0) return 0;
+        uint256 actualGas = actualGasCost / actualUserOpFeePerGas;
+        uint256 preOpGas = ctx.pmValidationGas + ctx.preVerificationGas + OE1_PREOP_ACCOUNT_OVERHEAD_GAS;
+        uint256 postOpGasEff = postOpGasUsed + OE1_POST_OP_TAIL_GAS;
+        // Execution gas used by the op's own call + the postOp work
+        // (saturating: a calibration overshoot must not underflow).
+        uint256 executionGasUsed = actualGas + OE1_PREAMBLE_GAS + postOpGasEff;
+        if (executionGasUsed > preOpGas) {
+            executionGasUsed -= preOpGas;
+        } else {
+            executionGasUsed = 0;
+        }
+        uint256 executionGasLimit = ctx.callGasLimit + ctx.postOpGasReserve;
+        uint256 penalty = 0;
+        if (executionGasLimit > executionGasUsed) {
+            penalty = (executionGasLimit - executionGasUsed) / 10;
+        }
+        uint256 chargeTrueGas = actualGas + OE1_PREAMBLE_GAS + postOpGasEff + penalty;
+        chargeTrue = chargeTrueGas * actualUserOpFeePerGas;
+    }
+
+    // --------------------------------------------------------------------
+    // Advisory-path read helpers (internal copies of the paymaster's
+    // validation helpers — see the evaluateSponsorship note above).
+    // --------------------------------------------------------------------
+
+    /// @notice Advisory cost checks for `evaluateSponsorship`.
+    ///         Committed reservations are already spent for admission
+    ///         purposes (full aggregate deducted — conservative, no
+    ///         userOpHash to exclude). A reservation-contract read
+    ///         failure makes the op ineligible rather than overstating
+    ///         quota.
+    function _evaluateCosts(
+        bytes32 policyId,
+        SponsorshipPolicy memory policy,
+        uint256 worstCaseCost,
+        EvalAddrs memory addrs,
+        mapping(bytes32 => mapping(address => bytes32)) storage streamOf,
+        EvalCall memory call
+    ) internal view returns (bool) {
+        if (policy.maxSpendPerTx != 0 && worstCaseCost > policy.maxSpendPerTx) return false;
+        (bool reservedOk, uint256 reserved) = _reservedTotal(policyId, call.user, addrs.reservation);
+        if (!reservedOk) return false;
+        uint256 availableQuota = _availableQuota(policyId, call.user, addrs.registry, streamOf, addrs.streamController);
+        availableQuota = availableQuota > reserved ? availableQuota - reserved : 0;
+        if (worstCaseCost > availableQuota) return false;
+        uint256 remainingBudget = IGasPassRegistry(addrs.registry).getRemainingBudget(policyId);
+        remainingBudget = remainingBudget > reserved ? remainingBudget - reserved : 0;
+        if (worstCaseCost > remainingBudget) return false;
+        return true;
+    }
+
+    /// @notice True if (target, selector) is allowlisted under the policy.
+    /// @dev CROSS-PRODUCT allowlist (Phase 8.5, 8.5-LOW-9): any allowed
+    ///      selector is usable on ANY allowed target; no per-(target,
+    ///      selector) pairing. The paymaster, registry, EntryPoint and
+    ///      stream controller can NEVER be allowlisted.
+    function _isAllowed(SponsorshipPolicy memory policy, EvalAddrs memory addrs, EvalCall memory call)
+        internal
+        view
+        returns (bool)
+    {
+        return _isAllowedTarget(policy, call.target, addrs) && _isAllowedSelector(policy, call.selector);
+    }
+
+    function _isAllowedTarget(SponsorshipPolicy memory policy, address target, EvalAddrs memory addrs)
+        internal
+        view
+        returns (bool)
+    {
+        if (target == addrs.paymaster) return false;
+        if (target == addrs.registry) return false;
+        if (target == addrs.entryPoint) return false;
+        if (target == addrs.streamController) return false;
+        for (uint256 i = 0; i < policy.allowedTargets.length; i++) {
+            if (policy.allowedTargets[i] == target) return true;
+        }
+        return false;
+    }
+
+    function _isAllowedSelector(SponsorshipPolicy memory policy, bytes4 selector) internal pure returns (bool) {
+        for (uint256 i = 0; i < policy.allowedSelectors.length; i++) {
+            if (policy.allowedSelectors[i] == selector) return true;
+        }
+        return false;
+    }
+
+    /// @notice Combined available quota: registry base remaining + stream
+    ///         accrued (0 if no stream is linked). Saturates at
+    ///         type(uint256).max; an unlimited base cap stays unlimited.
+    function _availableQuota(
+        bytes32 policyId,
+        address user,
+        address registry,
+        mapping(bytes32 => mapping(address => bytes32)) storage streamOf,
+        address streamController
+    ) internal view returns (uint256) {
+        uint256 base = IGasPassRegistry(registry).getRemainingQuota(policyId, user);
+        if (base == type(uint256).max) return type(uint256).max;
+        uint256 streamAvailable = _streamAvailableFor(policyId, user, streamOf, streamController);
+        uint256 total = base + streamAvailable;
+        return total < base ? type(uint256).max : total; // saturating add
+    }
+
+    /// @notice Total committed reservations for (policy, user) — the
+    ///         advisory path, which has no userOpHash to exclude and
+    ///         must never revert.
+    /// @return ok False when the reservation contract is configured
+    ///         but unreadable (caller treats the op as ineligible).
+    function _reservedTotal(bytes32 policyId, address user, address reservation)
+        internal
+        view
+        returns (bool ok, uint256 reserved)
+    {
+        if (reservation == address(0)) return (true, 0);
+        if (reservation.code.length == 0) return (false, 0);
+        try ISponsorshipReservationLib(reservation).reservedFor(policyId, user) returns (uint256 r) {
+            return (true, r);
+        } catch {
+            return (false, 0);
+        }
+    }
+
+    /// @notice Accrued quota of the stream linked to (policy, user), or 0.
+    function _streamAvailableFor(
+        bytes32 policyId,
+        address user,
+        mapping(bytes32 => mapping(address => bytes32)) storage streamOf,
+        address streamController
+    ) internal view returns (uint256) {
+        bytes32 streamId = streamOf[policyId][user];
+        if (streamId == bytes32(0)) return 0;
+        return _streamAvailable(streamId, streamController);
+    }
+
+    function _streamAvailable(bytes32 streamId, address streamController) internal view returns (uint256) {
+        if (streamController == address(0)) return 0;
+        if (streamController.code.length == 0) return 0;
+        try IGasStreamControllerLib(streamController).accruedQuota(streamId) returns (uint256 available) {
+            return available;
+        } catch {
+            return 0;
+        }
+    }
+
+    /// @notice Verify the wiring of the stream linked to (policy, user).
+    ///         `Cancelled` is NOT a wiring failure: a cancelled stream
+    ///         contributes 0 quota, so the op is authorized on the base
+    ///         ledger only.
+    function _streamWiringStatus(
+        bytes32 policyId,
+        address user,
+        mapping(bytes32 => mapping(address => bytes32)) storage streamOf,
+        EvalAddrs memory addrs
+    ) internal view returns (StreamWiringStatus) {
+        bytes32 streamId = streamOf[policyId][user];
+        if (streamId == bytes32(0)) return StreamWiringStatus.Ok;
+        if (addrs.streamController == address(0) || addrs.streamController.code.length == 0) {
+            return StreamWiringStatus.ControllerNotConfigured;
+        }
+        // R-1: a cancelled stream is not a wiring failure — it simply
+        // contributes 0 quota. Check it BEFORE the spender read.
+        try IGasStreamControllerLib(addrs.streamController).isStreamCancelled(streamId) returns (bool cancelled) {
+            if (cancelled) return StreamWiringStatus.Cancelled;
+        } catch {}
+        bool authorized;
+        try IGasStreamControllerLib(addrs.streamController).authorizedSpenders(addrs.paymaster) returns (bool ok) {
+            authorized = ok;
+        } catch {
+            return StreamWiringStatus.ControllerInvalid;
+        }
+        if (!authorized) return StreamWiringStatus.SpenderNotAuthorized;
+        try IGasStreamControllerLib(addrs.streamController).accruedQuota(streamId) returns (uint256) {
+            return StreamWiringStatus.Ok;
+        } catch {
+            return StreamWiringStatus.StreamNotFound;
+        }
+    }
+
+    /// @notice Boolean form of `_streamWiringStatus` for the advisory
+    ///         path, which must never revert. A cancelled link is "ok":
+    ///         the op is eligible base-only.
+    function _isStreamWiringOk(
+        bytes32 policyId,
+        address user,
+        mapping(bytes32 => mapping(address => bytes32)) storage streamOf,
+        EvalAddrs memory addrs
+    ) internal view returns (bool) {
+        StreamWiringStatus status = _streamWiringStatus(policyId, user, streamOf, addrs);
+        return status == StreamWiringStatus.Ok || status == StreamWiringStatus.Cancelled;
+    }
+}
+
+/// @notice Minimal EntryPoint deposit read used by the funding ledger.
+interface IEntryPointBalanceLib {
+    function balanceOf(address account) external view returns (uint256);
+}
+
+/// @notice Minimal reservation read used by the funding ledger.
+interface ISponsorshipReservationLib {
+    function reservedByPolicy(bytes32 policyId) external view returns (uint256);
+    function reservedFor(bytes32 policyId, address user) external view returns (uint256);
+    function reservedForExcluding(bytes32 policyId, address user, bytes32 userOpHash)
+        external
+        view
+        returns (uint256 reserved);
+    function hasReservation(bytes32 userOpHash) external view returns (bool exists);
+    function settle(bytes32 userOpHash, uint256 settledAmount) external;
+}
+
+/// @notice Minimal stream-controller surface used by the paymaster.
+interface IGasStreamControllerLib {
+    function accruedQuota(bytes32 streamId) external view returns (uint256 available);
+    function spendFromStream(bytes32 streamId, uint256 amount) external;
+    function authorizedSpenders(address spender) external view returns (bool allowed);
+    function isStreamCancelled(bytes32 streamId) external view returns (bool cancelled);
+    function streamEndTime(bytes32 streamId) external view returns (uint256 endTime);
+}
+
+/// @notice Minimal defender halt reads used by the funding ledger.
+interface ISelfDefendingControllerLib {
+    function isPaused() external view returns (bool);
+    function isCircuitBreakerTripped() external view returns (bool);
+    function recordSpend(bytes32 policyId, address user, uint256 amount) external;
+    function recordAttempt(bytes32 policyId, address user) external;
+    function recordFailure(bytes32 policyId) external;
+    function checkQuota(bytes32 policyId, address user, uint256 worstCaseCost) external view returns (bool allowed);
+    function checkGlobalCaps(uint256 worstCaseCost) external view returns (bool allowed);
+    function checkRateLimit(bytes32 policyId, address user) external view returns (bool allowed);
+}

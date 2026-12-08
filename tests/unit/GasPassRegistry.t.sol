@@ -4,6 +4,7 @@ pragma solidity ^0.8.24;
 import {GasPassHarness, MockTarget} from "../helpers/GasPassHarness.sol";
 import {SponsorshipPolicy, PolicyStatus} from "../../contracts/SponsorshipPolicy.sol";
 import {GasPassRegistry} from "../../contracts/GasPassRegistry.sol";
+import {GasPassNFT} from "../../contracts/GasPassNFT.sol";
 import {IERC1155} from "@openzeppelin/contracts/token/ERC1155/IERC1155.sol";
 
 /// @notice Unit + fuzz tests for GasPassRegistry (ARCHITECTURE.md §3.1).
@@ -514,8 +515,19 @@ contract GasPassRegistryTest is GasPassHarness {
         nft.mintEntitlement(user, 1, 1);
         assertTrue(registry.checkEntitlement(id, user));
 
-        registry.setEntitlementToken(address(0)); // unwire the NFT
-        assertFalse(registry.checkEntitlement(id, user));
+        // Phase 8.5.9 (CH-34): the global pointer is one-time — it
+        // can no longer be unwired. The unwire case is therefore a
+        // registry that was NEVER wired: a fresh registry's policy
+        // fails closed the same way, and the wired policy keeps
+        // validating against its token.
+        GasPassRegistry fresh = new GasPassRegistry();
+        SponsorshipPolicy memory p2 = _policy();
+        p2.entitlementTokenId = 1;
+        bytes32 id2 = fresh.createPolicy(p2);
+        fresh.authorizeUser(id2, user, 0);
+        fresh.activatePolicy(id2);
+        assertFalse(fresh.checkEntitlement(id2, user));
+        assertTrue(registry.checkEntitlement(id, user));
     }
 
     /// @notice FIXED (Phase 3.1 remediation, Defect 3): the registry
@@ -534,8 +546,14 @@ contract GasPassRegistryTest is GasPassHarness {
         SponsorshipPolicy memory p = _policy();
         p.entitlementTokenId = 1;
         bytes32 id = createActivePolicyFrom(p, user);
-        // Point the registry at a plain EOA: balanceOf decodes to nothing.
-        registry.setEntitlementToken(address(0xE0A));
+        // Point the POLICY at a plain EOA (Phase 8.5.9, CH-34: the
+        // global pointer is one-time; a per-policy pointer is the
+        // only way to aim a policy at a different token).
+        registry.pausePolicy(id);
+        SponsorshipPolicy memory upd = registry.getPolicy(id);
+        upd.entitlementToken = address(0xE0A);
+        registry.updatePolicy(id, upd);
+        registry.activatePolicy(id);
         assertFalse(registry.checkEntitlement(id, user)); // false, NOT a revert
     }
 
@@ -559,6 +577,18 @@ contract GasPassRegistryTest is GasPassHarness {
         vm.prank(attacker);
         vm.expectRevert(abi.encodeWithSelector(GasPassRegistry.NotAdmin.selector, attacker));
         registry.setEntitlementToken(address(nft));
+        // Phase 8.5.9 (CH-34): the token is one-time — even the admin
+        // cannot move it; re-setting the SAME value is an idempotent
+        // no-op, and any other value reverts.
+        registry.setEntitlementToken(address(nft));
+        assertEq(address(registry.entitlementToken()), address(nft), "same-value re-set is a no-op");
+        GasPassNFT nft2 = new GasPassNFT("https://example.invalid/2/{id}.json", address(this));
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                GasPassRegistry.EntitlementTokenAlreadySet.selector, address(nft), address(nft2)
+            )
+        );
+        registry.setEntitlementToken(address(nft2));
     }
 
     // --- Fuzz: quota math ---

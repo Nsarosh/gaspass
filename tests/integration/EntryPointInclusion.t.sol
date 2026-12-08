@@ -103,7 +103,7 @@ contract EntryPointInclusionTest is Test {
         entryPoint = IEntryPointV07(ENTRYPOINT);
 
         registry = new GasPassRegistry();
-        defender = new SelfDefendingController(address(registry));
+        defender = new SelfDefendingController(address(registry), registry.previewNextPolicyId());
         stream = new GasStreamController(address(this), address(registry));
         nft = new GasPassNFT("https://example.invalid/gaspass/{id}.json", address(this));
         paymaster = new GasPassPaymaster(

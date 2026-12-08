@@ -2,6 +2,7 @@
 pragma solidity ^0.8.24;
 
 import {GasPassHarness} from "../helpers/GasPassHarness.sol";
+import {GasPassRegistry} from "../../contracts/GasPassRegistry.sol";
 import {GasPassPaymaster} from "../../contracts/GasPassPaymaster.sol";
 import {GasStreamController} from "../../contracts/GasStreamController.sol";
 import {SponsorshipReservation} from "../../contracts/SponsorshipReservation.sol";
@@ -108,7 +109,16 @@ contract Phase85Sergeant3Test is GasPassHarness {
         // Phase 8.5.8 (U-7, 1:1): setUp already bound policyId to
         // the harness paymaster — the mandatory policy under test
         // lives on a FRESH per-policy unit.
-        (pm2, id) = createActivePolicyFromOnFreshPaymaster(p, user);
+        // Phase 8.5.9 (Change 8 freeze): the partial reservation
+        // layer is wired on the fresh unit BEFORE the policy is
+        // bound (the setter is frozen once bound).
+        pm2 = freshPaymasterWith(
+            address(registry),
+            address(defender),
+            address(stream),
+            address(new MockPartialReservation())
+        );
+        id = createActivePolicyOnPaymasterWith(pm2, user, p);
     }
 
     // ================= 8.5-MED-1: stake minimums =================
@@ -146,89 +156,130 @@ contract Phase85Sergeant3Test is GasPassHarness {
     // ================= 8.5-MED-2: defender fail-closed =================
 
     function test_med2_revertingDefenderCheck1FailsClosed() public {
-        paymaster.setDefender(address(new MockRevertingDefender()));
+        // Phase 8.5.9 (Change 8 freeze): the defender pointer can no
+        // longer be swapped after binding — the broken defender is
+        // constructed into a FRESH paymaster instead, then a policy
+        // is bound on it. The fail-closed property under test is
+        // unchanged (validation reverts DefenderHalted).
+        GasPassPaymaster pm = freshPaymasterWith(
+            address(registry), address(new MockRevertingDefender()), address(stream), address(0)
+        );
+        bytes32 id = createActivePolicyOnPaymaster(pm, user);
         vm.expectRevert(GasPassPaymaster.DefenderHalted.selector);
-        validateAsEntryPoint(buildUserOp(user, policyId), 0);
+        validateAsEntryPointOn(pm, buildUserOpForPaymaster(address(pm), user, id), 0);
     }
 
     function test_med2_codelessDefenderCheck1FailsClosed() public {
         // An EOA / not-yet-deployed defender: try/catch alone would
         // NOT catch this (extcodesize check outside the try region),
         // so the code-length guard must produce DefenderHalted.
-        paymaster.setDefender(address(0xE0A));
+        // (Phase 8.5.9 freeze migration: broken defender constructed
+        // into a fresh paymaster — see the reverting-defender test.)
+        GasPassPaymaster pm = freshPaymasterWith(
+            address(registry), address(0xE0A), address(stream), address(0)
+        );
+        bytes32 id = createActivePolicyOnPaymaster(pm, user);
         vm.expectRevert(GasPassPaymaster.DefenderHalted.selector);
-        validateAsEntryPoint(buildUserOp(user, policyId), 0);
+        validateAsEntryPointOn(pm, buildUserOpForPaymaster(address(pm), user, id), 0);
     }
 
     function test_med2_revertingDefenderQuotaCheckFailsClosed() public {
         MockSelectiveDefender mock = new MockSelectiveDefender();
         mock.setQuotaReverts(true);
-        paymaster.setDefender(address(mock));
+        GasPassPaymaster pm = freshPaymasterWith(
+            address(registry), address(mock), address(stream), address(0)
+        );
+        bytes32 id = createActivePolicyOnPaymaster(pm, user);
         vm.expectRevert(
             abi.encodeWithSelector(
-                GasPassPaymaster.DefenderQuotaCheckFailed.selector, policyId, user
+                GasPassPaymaster.DefenderQuotaCheckFailed.selector, id, user
             )
         );
-        validateAsEntryPoint(buildUserOp(user, policyId), 0);
+        validateAsEntryPointOn(pm, buildUserOpForPaymaster(address(pm), user, id), 0);
     }
 
     function test_med2_revertingDefenderGlobalCapsFailsClosed() public {
         MockSelectiveDefender mock = new MockSelectiveDefender();
         mock.setCapsRevert(true);
-        paymaster.setDefender(address(mock));
+        GasPassPaymaster pm = freshPaymasterWith(
+            address(registry), address(mock), address(stream), address(0)
+        );
+        bytes32 id = createActivePolicyOnPaymaster(pm, user);
         vm.expectRevert(
             abi.encodeWithSelector(GasPassPaymaster.GlobalCapExceeded.selector, WORST)
         );
-        validateAsEntryPoint(buildUserOp(user, policyId), 0);
+        validateAsEntryPointOn(pm, buildUserOpForPaymaster(address(pm), user, id), 0);
     }
 
     function test_med2_revertingDefenderRateLimitFailsClosed() public {
         MockSelectiveDefender mock = new MockSelectiveDefender();
         mock.setRateReverts(true);
-        paymaster.setDefender(address(mock));
-        vm.expectRevert(
-            abi.encodeWithSelector(GasPassPaymaster.RateLimited.selector, policyId, user)
+        GasPassPaymaster pm = freshPaymasterWith(
+            address(registry), address(mock), address(stream), address(0)
         );
-        validateAsEntryPoint(buildUserOp(user, policyId), 0);
+        bytes32 id = createActivePolicyOnPaymaster(pm, user);
+        vm.expectRevert(
+            abi.encodeWithSelector(GasPassPaymaster.RateLimited.selector, id, user)
+        );
+        validateAsEntryPointOn(pm, buildUserOpForPaymaster(address(pm), user, id), 0);
     }
 
     function test_med2_healthyDefenderStillValidates() public {
         // Control: a well-behaved defender answering normally must
         // NOT change the outcome — validation succeeds.
         MockSelectiveDefender mock = new MockSelectiveDefender();
-        paymaster.setDefender(address(mock));
-        (bytes memory ctx,) = validateAsEntryPoint(buildUserOp(user, policyId), 0);
+        GasPassPaymaster pm = freshPaymasterWith(
+            address(registry), address(mock), address(stream), address(0)
+        );
+        bytes32 id = createActivePolicyOnPaymaster(pm, user);
+        (bytes memory ctx,) =
+            validateAsEntryPointOn(pm, buildUserOpForPaymaster(address(pm), user, id), 0);
         assertGt(ctx.length, 0, "context returned");
     }
 
     // ================= 8.5-MED-3: registry rotation =================
+    // Phase 8.5.9 (Sergeant 2, change 17): the stream's registry
+    // pointer is CONSTRUCTOR-FIXED — `setRegistry` is deleted, the
+    // registry is no longer auto-authorised, and the spend-side gate
+    // is `onlyPolicyPaymaster`. These two tests replace the old
+    // rotation tests (which rotated the pointer): they now prove the
+    // registry cannot debit at all, and the policy paymaster can.
 
-    function test_med3_setRegistryRevokesOldRegistrySpender() public {
+    function test_med3_registryCannotSpendAndPaymasterCan() public {
         bytes32 streamId = _makeStream();
         vm.warp(block.timestamp + 100); // accrue 0.1 ether
         stream.checkpointStream(streamId);
 
-        address newRegistry = address(0x1234);
-        stream.setRegistry(newRegistry);
-        assertFalse(stream.authorizedSpenders(address(registry)), "old registry revoked");
-        assertTrue(stream.authorizedSpenders(newRegistry), "new registry authorized");
-        assertEq(stream.registry(), newRegistry, "registry pointer moved");
+        // The registry is NOT auto-authorised any more...
+        assertFalse(stream.authorizedSpenders(address(registry)), "registry not authorized");
+        assertEq(stream.registry(), address(registry), "registry pointer is the deploy-time one");
 
-        // The rotated-out registry can no longer spend directly.
+        // ...and cannot debit directly: the spend-side gate requires
+        // the stream policy's paymaster.
         vm.prank(address(registry));
-        vm.expectRevert(GasStreamController.CallerNotRegistry.selector);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                GasStreamController.CallerNotPolicyPaymaster.selector, address(registry), policyId
+            )
+        );
         stream.spendFromStream(streamId, 0.001 ether);
+        assertEq(stream.getStream(streamId).spent, 0, "registry debited nothing");
 
-        // The new registry can.
-        vm.prank(newRegistry);
+        // The policy's paymaster CAN debit once its switch is set.
+        stream.setSpender(address(paymaster), true);
+        vm.prank(address(paymaster));
         stream.spendFromStream(streamId, 0.001 ether);
-        assertEq(stream.getStream(streamId).spent, 0.001 ether, "new registry spent");
+        assertEq(stream.getStream(streamId).spent, 0.001 ether, "policy paymaster spent");
     }
 
-    function test_med3_setRegistrySameRegistryKeepsAuthorization() public {
-        stream.setRegistry(address(registry));
-        assertTrue(stream.authorizedSpenders(address(registry)), "same registry stays authorized");
-        assertEq(stream.registry(), address(registry), "pointer unchanged");
+    function test_med3_registryPointerIsConstructorFixed() public {
+        assertEq(stream.registry(), address(registry), "pointer is the deploy-time registry");
+        assertFalse(stream.authorizedSpenders(address(registry)), "registry not auto-authorized");
+        // A second registry exists but the stream does not follow it:
+        // there is no setter to re-point at it (change 17).
+        GasPassRegistry decoy = new GasPassRegistry();
+        assertTrue(address(decoy) != address(registry), "decoy is a different registry");
+        assertEq(stream.registry(), address(registry), "pointer still the deploy-time one");
     }
 
     // ================= 8.5-LOW-4: live-reservation cap + releaseAll =================
@@ -384,9 +435,11 @@ contract Phase85Sergeant3Test is GasPassHarness {
     // ================= 8.5-LOW-7: reservation-expiry fail-closed =================
 
     function test_low7_mandatoryPolicyPartialReservationLayerReverts() public {
+        // The partial reservation layer is wired in
+        // `_mandatoryPolicy` before the policy is bound (Change 8
+        // freeze: the setter is frozen once bound).
         (GasPassPaymaster pm2, bytes32 id) = _mandatoryPolicy();
         bytes32 h = keccak256("low7");
-        pm2.setReservation(address(new MockPartialReservation()));
         vm.expectRevert(
             abi.encodeWithSelector(GasPassPaymaster.ReservationExpiryReadFailed.selector, h)
         );
@@ -397,9 +450,17 @@ contract Phase85Sergeant3Test is GasPassHarness {
         // Control: the expiry helper is only called for mandatory
         // policies — a non-mandatory op over the same partial layer
         // must still validate (the op does not need a reservation).
-        paymaster.setReservation(address(new MockPartialReservation()));
-        (bytes memory ctx,) = validateAsEntryPointWithHash(
-            buildUserOp(user, policyId), 0, keccak256("low7-control")
+        // (Phase 8.5.9 freeze migration: the partial layer is wired
+        // on a FRESH paymaster before its policy is bound.)
+        GasPassPaymaster pm = freshPaymasterWith(
+            address(registry),
+            address(defender),
+            address(stream),
+            address(new MockPartialReservation())
+        );
+        bytes32 id = createActivePolicyOnPaymaster(pm, user);
+        (bytes memory ctx,) = validateAsEntryPointOnWithHash(
+            pm, buildUserOpForPaymaster(address(pm), user, id), 0, keccak256("low7-control")
         );
         assertGt(ctx.length, 0, "validates without reservation");
     }

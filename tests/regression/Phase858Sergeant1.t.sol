@@ -115,7 +115,7 @@ contract Phase858Sergeant1Test is Test {
         entryPoint = IEntryPointV07(ENTRYPOINT);
 
         registry = new GasPassRegistry();
-        defender = new SelfDefendingController(address(registry));
+        defender = new SelfDefendingController(address(registry), registry.previewNextPolicyId());
         stream = new GasStreamController(address(this), address(registry));
         nft = new GasPassNFT("https://example.invalid/gaspass/{id}.json", address(this));
         paymaster = new GasPassPaymaster(
@@ -322,9 +322,22 @@ contract Phase858Sergeant1Test is Test {
     ///         §5, re-audit probe). NOT attacker-reachable: the
     ///         stream controller is a hard-denied protected target,
     ///         so no sponsored op can call it.
-    function _setupOwnerStream(bytes32 policyId) internal {
+    /// @dev Deploy the owner stream controller and re-point the
+    ///      paymaster at it. Phase 8.5.9 (Change 8 freeze): the
+    ///      re-point MUST happen BEFORE any policy is bound on the
+    ///      paymaster — call this before `_createActivePolicy`, then
+    ///      `_linkOwnerStream` after the policy exists.
+    function _deployOwnerStream() internal {
         stream2 = new GasStreamController(address(ownerAccount), address(registry));
         paymaster.setStreamController(address(stream2));
+    }
+
+    /// @dev Create the owner stream for `policyId`, authorize the
+    ///      paymaster as its spender, link it, and checkpoint the
+    ///      accrual. Call AFTER `_deployOwnerStream` + policy
+    ///      creation. `setStream` is a link, not a pointer setter,
+    ///      so it stays allowed once bound.
+    function _linkOwnerStream(bytes32 policyId) internal {
         vm.prank(address(ownerAccount));
         streamId2 = stream2.createStream(
             policyId, address(ownerAccount), 0.001 ether, 10 ether, block.timestamp, block.timestamp + 1 days
@@ -406,8 +419,9 @@ contract Phase858Sergeant1Test is Test {
     ///         must not depend on the op shape. The stream op uses
     ///         the owner stream (accrued quota covers the cost).
     function test_oe1_drift_batchAndStreamShapesWithinBudget() public {
+        _deployOwnerStream();
         bytes32 id = _createActivePolicy(address(account));
-        _setupOwnerStream(id);
+        _linkOwnerStream(id);
         // Batch op (executeBatch selector is not allowlisted for the
         // base account path — use a second foo call via a fresh op
         // shape instead: a higher callGas op). Here: callGas 300k.
@@ -461,8 +475,9 @@ contract Phase858Sergeant1Test is Test {
     ///         the default deployment — this test demonstrates the
     ///         accounting consequence, not an attacker exploit.
     function test_oe1_revertedPostOp_gapIsExactlyTheCharge() public {
+        _deployOwnerStream();
         bytes32 id = _createActivePolicy(address(account));
-        _setupOwnerStream(id);
+        _linkOwnerStream(id);
         uint256 nonce0 = INonceManager(ENTRYPOINT).getNonce(address(ownerAccount), 0);
         bytes memory cancelCall = _execCalldata(
             address(stream2), abi.encodeWithSelector(GasStreamController.cancelStream.selector, streamId2)
@@ -507,8 +522,9 @@ contract Phase858Sergeant1Test is Test {
     ///         after which a healthy op executes again. The pause
     ///         trigger is owner-gated (same labelling as test 3).
     function test_oe1_crossBundleHaltAndRecovery() public {
+        _deployOwnerStream();
         bytes32 id = _createActivePolicy(address(account));
-        _setupOwnerStream(id);
+        _linkOwnerStream(id);
         uint256 fee = 10 gwei;
         uint256 totalVictimCharge;
         uint256 victims;

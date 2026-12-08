@@ -143,6 +143,11 @@ export const gasPassRegistryAbi = [
             "internalType": "uint256"
           },
           {
+            "name": "entitlementToken",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
             "name": "maxGasPerTx",
             "type": "uint256",
             "internalType": "uint256"
@@ -411,6 +416,11 @@ export const gasPassRegistryAbi = [
             "internalType": "uint256"
           },
           {
+            "name": "entitlementToken",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
             "name": "maxGasPerTx",
             "type": "uint256",
             "internalType": "uint256"
@@ -496,6 +506,25 @@ export const gasPassRegistryAbi = [
             "internalType": "bool"
           }
         ]
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "getPolicyOfPaymaster",
+    "inputs": [
+      {
+        "name": "paymaster",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bytes32",
+        "internalType": "bytes32"
       }
     ],
     "stateMutability": "view"
@@ -876,6 +905,25 @@ export const gasPassRegistryAbi = [
   },
   {
     "type": "function",
+    "name": "paymasterPolicy",
+    "inputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "policyExists",
     "inputs": [
       {
@@ -889,6 +937,19 @@ export const gasPassRegistryAbi = [
         "name": "",
         "type": "bool",
         "internalType": "bool"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "previewNextPolicyId",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bytes32",
+        "internalType": "bytes32"
       }
     ],
     "stateMutability": "view"
@@ -1098,6 +1159,11 @@ export const gasPassRegistryAbi = [
             "name": "entitlementTokenId",
             "type": "uint256",
             "internalType": "uint256"
+          },
+          {
+            "name": "entitlementToken",
+            "type": "address",
+            "internalType": "address"
           },
           {
             "name": "maxGasPerTx",
@@ -1534,8 +1600,35 @@ export const gasPassRegistryAbi = [
   },
   {
     "type": "error",
+    "name": "CapRemovedWhileFunded",
+    "inputs": [
+      {
+        "name": "policyId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ]
+  },
+  {
+    "type": "error",
     "name": "ComponentCapExceedsMaxGas",
     "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "EntitlementTokenAlreadySet",
+    "inputs": [
+      {
+        "name": "currentToken",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "attemptedToken",
+        "type": "address",
+        "internalType": "address"
+      }
+    ]
   },
   {
     "type": "error",
@@ -1603,6 +1696,54 @@ export const gasPassRegistryAbi = [
         "name": "policyId",
         "type": "bytes32",
         "internalType": "bytes32"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "PaymasterAlreadyBound",
+    "inputs": [
+      {
+        "name": "paymaster",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "existingPolicyId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "PaymasterDepositReadFailed",
+    "inputs": [
+      {
+        "name": "paymaster",
+        "type": "address",
+        "internalType": "address"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "PaymasterRepointForbidden",
+    "inputs": [
+      {
+        "name": "policyId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "oldPaymaster",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "newPaymaster",
+        "type": "address",
+        "internalType": "address"
       }
     ]
   },
@@ -1794,6 +1935,38 @@ export const gasPassPaymasterErrorsAbi = [
   },
   {
     "type": "error",
+    "name": "FundingDefenderUnreadable",
+    "inputs": [
+      {
+        "name": "policyId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "FundingGateRejected",
+    "inputs": [
+      {
+        "name": "policyId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "reason",
+        "type": "string",
+        "internalType": "string"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "FundingNoPolicyBound",
+    "inputs": []
+  },
+  {
+    "type": "error",
     "name": "GasBoundExceeded",
     "inputs": [
       {
@@ -1814,6 +1987,22 @@ export const gasPassPaymasterErrorsAbi = [
     "inputs": [
       {
         "name": "worstCaseCost",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "InsufficientAttributableFloat",
+    "inputs": [
+      {
+        "name": "worstCaseCost",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "available",
         "type": "uint256",
         "internalType": "uint256"
       }
@@ -1846,6 +2035,22 @@ export const gasPassPaymasterErrorsAbi = [
       },
       {
         "name": "available",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "InsufficientNativeBalance",
+    "inputs": [
+      {
+        "name": "amount",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "balance",
         "type": "uint256",
         "internalType": "uint256"
       }
@@ -1960,6 +2165,49 @@ export const gasPassPaymasterErrorsAbi = [
   },
   {
     "type": "error",
+    "name": "PolicyAllowlistFrozenWhileFunded",
+    "inputs": [
+      {
+        "name": "policyId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "deposit",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "PolicyBindingBroken",
+    "inputs": [
+      {
+        "name": "boundPolicyId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "PolicyBindingConflict",
+    "inputs": [
+      {
+        "name": "boundPolicyId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "policyId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ]
+  },
+  {
+    "type": "error",
     "name": "PolicyNotActive",
     "inputs": [
       {
@@ -2025,7 +2273,17 @@ export const gasPassPaymasterErrorsAbi = [
   },
   {
     "type": "error",
+    "name": "RebaselineRequiresPause",
+    "inputs": []
+  },
+  {
+    "type": "error",
     "name": "ReentrancyGuardReentrantCall",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "RegistryNotConfigured",
     "inputs": []
   },
   {
@@ -2169,6 +2427,38 @@ export const gasPassPaymasterErrorsAbi = [
   },
   {
     "type": "error",
+    "name": "UnaccountedShortfall",
+    "inputs": [
+      {
+        "name": "shortObserved",
+        "type": "int256",
+        "internalType": "int256"
+      },
+      {
+        "name": "haltBound",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "UnaccountedSurplus",
+    "inputs": [
+      {
+        "name": "shortObserved",
+        "type": "int256",
+        "internalType": "int256"
+      },
+      {
+        "name": "delta",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
     "name": "UnknownExecutionShape",
     "inputs": []
   },
@@ -2215,6 +2505,38 @@ export const gasPassPaymasterErrorsAbi = [
       },
       {
         "name": "cap",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "WithdrawalCustodyViolation",
+    "inputs": [
+      {
+        "name": "to",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "custody",
+        "type": "address",
+        "internalType": "address"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "WithdrawalExceedsAttributableFloat",
+    "inputs": [
+      {
+        "name": "amount",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "allowance",
         "type": "uint256",
         "internalType": "uint256"
       }
@@ -2293,8 +2615,35 @@ export const gasPassRegistryErrorsAbi = [
   },
   {
     "type": "error",
+    "name": "CapRemovedWhileFunded",
+    "inputs": [
+      {
+        "name": "policyId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ]
+  },
+  {
+    "type": "error",
     "name": "ComponentCapExceedsMaxGas",
     "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "EntitlementTokenAlreadySet",
+    "inputs": [
+      {
+        "name": "currentToken",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "attemptedToken",
+        "type": "address",
+        "internalType": "address"
+      }
+    ]
   },
   {
     "type": "error",
@@ -2362,6 +2711,54 @@ export const gasPassRegistryErrorsAbi = [
         "name": "policyId",
         "type": "bytes32",
         "internalType": "bytes32"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "PaymasterAlreadyBound",
+    "inputs": [
+      {
+        "name": "paymaster",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "existingPolicyId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "PaymasterDepositReadFailed",
+    "inputs": [
+      {
+        "name": "paymaster",
+        "type": "address",
+        "internalType": "address"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "PaymasterRepointForbidden",
+    "inputs": [
+      {
+        "name": "policyId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "oldPaymaster",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "newPaymaster",
+        "type": "address",
+        "internalType": "address"
       }
     ]
   },

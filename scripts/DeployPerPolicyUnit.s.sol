@@ -253,7 +253,14 @@ contract DeployPerPolicyUnit is GasPassDeployBase {
             _requireCode(unit.reservation, "unit reservation");
             _requireCode(unit.paymaster, "unit paymaster");
         } else {
-            unit.defender = address(new SelfDefendingController(cfg.registry));
+            // Phase 8.5.9 (M-A rewire): the unit defender is bound at
+            // deploy to the policy the NEXT createPolicy call will
+            // assign (previewed here; step 6 asserts the created ID
+            // equals the preview — a policy created by anyone else in
+            // between advances the nonce and the preview is stale).
+            unit.defender = address(
+                new SelfDefendingController(address(registry), registry.previewNextPolicyId())
+            );
             unit.stream = address(new GasStreamController(cfg.owner, cfg.registry));
             unit.paymaster = address(
                 new GasPassPaymaster(
@@ -342,6 +349,13 @@ contract DeployPerPolicyUnit is GasPassDeployBase {
                 requiresReservation: true // FG-8: mandatory reservation at funding
             });
             unit.policyId = registry.createPolicy(policy);
+            // Phase 8.5.9 (M-A rewire): the defender was deployed
+            // bound to the previewed next ID — the created ID must
+            // equal it, or the preview went stale (another policy
+            // was created in between) and the unit is mis-bound.
+            if (defender.policyId() != unit.policyId) {
+                revert WiringMismatch("defender.policyId != created policyId (preview stale)");
+            }
             if (registry.paymasterPolicy(unit.paymaster) != unit.policyId) {
                 revert WiringMismatch("registry.paymasterPolicy");
             }

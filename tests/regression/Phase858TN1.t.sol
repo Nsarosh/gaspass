@@ -319,14 +319,17 @@ contract Phase858TN1Test is GasPassHarness {
     }
 
     /// @notice F-U7-3, "bound once, forever" (8.5.6 §9 change 1, as
-    ///         implemented): the registry's `paymasterPolicy` record is
-    ///         NEVER cleared — not on a paymaster re-point and not on
-    ///         revoke. A paymaster that has hosted a policy can never
-    ///         host another one; a replacement policy needs a fresh
-    ///         per-policy unit (§5 procedure). The paymaster's
-    ///         `PolicyRebound` path is therefore unreachable via
-    ///         registry operations (defense-in-depth only — it can only
-    ///         engage if the paymaster is re-pointed at a different
+    ///         implemented, hardened by the Phase 8.5.9 CH-26 freeze):
+    ///         the registry's `paymasterPolicy` record is NEVER
+    ///         cleared — not on a paymaster re-point attempt and not on
+    ///         revoke — and the re-point itself now REVERTS
+    ///         `PaymasterRepointForbidden` (pre-fix it succeeded while
+    ///         PAUSED and the old record was kept). A paymaster that has
+    ///         hosted a policy can never host another one; a replacement
+    ///         policy needs a fresh per-policy unit (§5 procedure). The
+    ///         paymaster's `PolicyRebound` path is therefore unreachable
+    ///         via registry operations (defense-in-depth only — it can
+    ///         only engage if the paymaster is re-pointed at a different
     ///         registry via `setRegistry`, itself an OPEN channel,
     ///         CH-28). The stale allowlist entry for the re-pointed
     ///         policy persists (residual, asserted).
@@ -336,16 +339,27 @@ contract Phase858TN1Test is GasPassHarness {
             address(entryPoint), address(registry), unitA.defender, unitA.stream,
             address(this), guardian, DEFAULT_VALIDITY_WINDOW
         );
-        // Pause A, re-point its paymaster to pmC (loosening: PAUSED first).
+        // Phase 8.5.9 (CH-26): pause A, then attempt the re-point —
+        // it REVERTS. The binding is set once, at creation, and never
+        // moves, not even while PAUSED.
         registry.pausePolicy(unitA.policyId);
         SponsorshipPolicy memory p = registry.getPolicy(unitA.policyId);
         p.paymaster = address(pmC);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                GasPassRegistry.PaymasterRepointForbidden.selector,
+                unitA.policyId,
+                unitA.paymaster,
+                address(pmC)
+            )
+        );
         registry.updatePolicy(unitA.policyId, p);
-        assertEq(registry.paymasterPolicy(address(pmC)), unitA.policyId, "registry bound C");
+        // The binding never moved: the registry still binds A, and C
+        // was never bound.
+        assertEq(registry.paymasterPolicy(unitA.paymaster), unitA.policyId, "registry still binds A");
+        assertEq(registry.paymasterPolicy(address(pmC)), bytes32(0), "registry never bound C");
         assertEq(
-            registry.paymasterPolicy(unitA.paymaster),
-            unitA.policyId,
-            "registry did NOT release A: bound once, forever"
+            registry.getPolicy(unitA.policyId).paymaster, unitA.paymaster, "policy still on A"
         );
         // A new policy bound to pmA reverts — even though policyA moved away.
         SponsorshipPolicy memory pD = registry.getPolicy(unitA.policyId);
@@ -371,21 +385,19 @@ contract Phase858TN1Test is GasPassHarness {
             )
         );
         registry.createPolicy(pD);
-        // The paymaster's own binding was never moved by updatePolicy
-        // or revoke: boundPolicyId is still policyA.
+        // The paymaster's own binding was never moved by the re-point
+        // attempt or revoke: boundPolicyId is still policyA.
         assertEq(_pm(unitA).boundPolicyId(), unitA.policyId, "paymaster binding untouched by re-point/revoke");
-        // Allowlisting the re-pointed policy on pmA now correctly
-        // reverts: it is bound to pmC, not pmA.
-        vm.prank(address(procedure));
+        // Allowlisting the policy on pmC reverts: it is bound to pmA, not pmC.
         vm.expectRevert(
             abi.encodeWithSelector(
                 GasPassPaymaster.WrongPaymasterBound.selector,
                 unitA.policyId,
-                unitA.paymaster,
-                address(pmC)
+                address(pmC),
+                unitA.paymaster
             )
         );
-        _pm(unitA).setPolicyAllowed(unitA.policyId, true);
+        pmC.setPolicyAllowed(unitA.policyId, true);
         assertTrue(_pm(unitA).allowedPolicies(unitA.policyId), "STALE: A still allowlisted on pmA");
     }
 
@@ -413,26 +425,27 @@ contract Phase858TN1Test is GasPassHarness {
 
     // ---- T-N1 (f): CH-1 residual — the shared total couples the units ----
 
-    /// @notice CH-1 RESIDUAL (demonstrated, NOT closed by topology):
-    ///         A's spend still moves the SHARED registry `_totalSpent`,
-    ///         which B's defender reads in `checkGlobalCaps`. B still
-    ///         validates with margin after a small A spend — and the
-    ///         test asserts the coupling itself (the shared total equals
-    ///         A's spend while B's own defender total is 0), so a large
-    ///         enough A spend would trip B. The M-A rewire (per-policy
-    ///         totals) is pending; this test must FAIL after it ships
-    ///         (the shared total must stop moving for B's check).
+    /// @notice CH-1 CLOSED (Phase 8.5.9, M-A rewire): A's spend moves
+    ///         the SHARED registry total (monitoring only), but B's
+    ///         defender reads ONLY B's per-policy total — so even a
+    ///         LARGE A spend (above B's cap) does not move B's cap
+    ///         check. (Flipped from the 8.5.8 residual test, which
+    ///         documented the coupling and noted it "must FAIL after
+    ///         the M-A rewire ships" — this is that flip: the same
+    ///         assertions, plus the decoupling proof.)
     function test_TN1_CH1_residual_globalTotalCoupling() public {
         (uint256 quota, uint256 funding) = _sponsoredOp(unitA, user, HASH_A);
-        assertEq(registry.getTotalSpent(), quota, "SHARED total moved by A's spend");
+        assertEq(registry.getTotalSpent(), quota, "SHARED total moved by A's spend (monitoring only)");
         assertEq(_def(unitB).getTotalSpent(), 0, "B's own defender total untouched");
         assertTrue(_def(unitB).checkGlobalCaps(1 wei), "B still validates with margin");
-        // The coupling is the read itself: B's cap check sees A's spend.
-        assertEq(
-            registry.getTotalSpent() + 1 wei,
-            quota + 1 wei,
-            "B's checkGlobalCaps input includes A's spend"
-        );
+        // The decoupling: B's cap check does NOT see A's spend — set
+        // B's cap BELOW A's total spend and confirm B still passes.
+        // (The procedure deployed B's defender, so the procedure is
+        // its admin; 0 -> nonzero is not a removal, so the CH-29
+        // guard allows it on the ACTIVE policy.)
+        vm.prank(address(procedure));
+        _def(unitB).setGlobalSpendCap(quota - 1);
+        assertTrue(_def(unitB).checkGlobalCaps(1 wei), "B's check ignores A's spend");
         assertEq(entryPoint.balanceOf(unitA.paymaster), FUND - funding, "A deposit moved by funding cost");
     }
 

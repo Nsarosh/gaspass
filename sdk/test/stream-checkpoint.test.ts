@@ -41,6 +41,7 @@ import {
   parseEventLogs,
   toFunctionSelector,
   toHex,
+  zeroAddress,
   type Address,
   type Hex,
 } from 'viem';
@@ -55,8 +56,10 @@ import type { BundlerUserOperation } from '../src/bundler.js';
 import {
   LOCAL_RPC_URL,
   deployLocalSystem,
+  deploySecondPaymasterUnit,
   submitUserOpDirect,
   type LocalDeployment,
+  type SecondPaymasterUnit,
 } from '../examples/local-deploy.js';
 import { gasPassRegistryAbi } from '../src/abis.generated.js';
 import { gasPassPaymasterAbi, gasStreamControllerAbi } from '../src/inspection-abis.generated.js';
@@ -68,6 +71,7 @@ const targetAbi = parseAbi([
 ]);
 
 let d: LocalDeployment;
+let u2: SecondPaymasterUnit;
 let user: GasPass;
 let reservationClient: GasPassReservationClient;
 let streamId: Hex;
@@ -108,15 +112,19 @@ async function baseSpent(): Promise<bigint> {
   })) as bigint;
 }
 
-function baseInitConfig(bundlerUrl: string) {
+function baseInitConfig(
+  bundlerUrl: string,
+  policyId: Hex = d.policyId,
+  paymasterAddress: Address = d.paymasterAddress,
+) {
   return {
     walletClient: d.userClient,
-    policyId: d.policyId,
+    policyId,
     accountAddress: d.accountAddress,
     sponsorshipProvider: {
       bundlerUrl,
       registryAddress: d.registryAddress,
-      paymasterAddress: d.paymasterAddress,
+      paymasterAddress,
       entryPointAddress: d.entryPointAddress,
       rpcUrl: d.rpcUrl,
       chainId: d.chainId,
@@ -256,6 +264,11 @@ beforeAll(async () => {
   d = await deployLocalSystem(LOCAL_RPC_URL);
   fakeBundlerUrl = await startFakeBundler();
 
+  // Phase 8.5.9 (1:1 binding): the no-stream plain policy used by
+  // the checkpoint no-op test needs its own paymaster unit — the
+  // first paymaster is already bound to the default policy.
+  u2 = await deploySecondPaymasterUnit(d);
+
   user = await GasPass.init(baseInitConfig(fakeBundlerUrl) as never);
   reservationClient = new GasPassReservationClient({
     publicClient: d.publicClient,
@@ -324,8 +337,12 @@ describe('F-STREAM-1: SDK stream checkpoint caller', () => {
     const policy = {
       policyId: `0x${'00'.repeat(32)}` as Hex,
       sponsor: d.sponsorAddress,
-      paymaster: d.paymasterAddress,
+      paymaster: u2.paymasterAddress,
       entitlementTokenId: 0n,
+      // Phase 8.5.8 (N5): the generated registry ABI carries the
+      // per-policy `entitlementToken` field; address(0) = use the
+      // registry-global token.
+      entitlementToken: zeroAddress,
       maxGasPerTx: 1_000_000n,
       maxCallGasLimit: 300_000n,
       maxVerificationGasLimit: 500_000n,
@@ -360,10 +377,14 @@ describe('F-STREAM-1: SDK stream checkpoint caller', () => {
     });
     const plainPolicyId = created[0]?.args.policyId as Hex;
     if (plainPolicyId === undefined) throw new Error('plain PolicyCreated event not found');
-    const plain = await GasPass.init({
-      ...baseInitConfig(fakeBundlerUrl),
-      policyId: plainPolicyId,
-    } as never);
+    if (plainPolicyId !== u2.previewPolicyId) {
+      throw new Error(
+        `plain policy ${plainPolicyId} != previewed ${u2.previewPolicyId}; the second unit defender is bound to the previewed ID, abort.`,
+      );
+    }
+    const plain = await GasPass.init(
+      baseInitConfig(fakeBundlerUrl, plainPolicyId, u2.paymasterAddress) as never,
+    );
     const none = await plain.checkpointStream();
     expect(none.checkpointed).toBe(false);
     expect(none.streamId).toBeNull();

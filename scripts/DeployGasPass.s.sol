@@ -70,7 +70,10 @@ import {TrustRegistry} from "../contracts/TrustRegistry.sol";
 ///             only; never read by the paymaster or registry)
 ///           GASPASS_VALIDITY_WINDOW [900] — paymaster validity window, seconds (60–3600)
 ///           GASPASS_DEPLOY_RESERVATION [1] — deploy SponsorshipReservation
-///           GASPASS_DEPLOY_TRUST [1] — deploy TrustRegistry
+///           GASPASS_DEPLOY_TRUST [0] — deploy TrustRegistry (Phase 8.5.9,
+///             change 20: the TrustRegistry is excluded from deployment by
+///             default — no contract reads it, and the live per-policy
+///             procedure never deploys it. Set to 1 to opt back in.)
 ///           GASPASS_REGISTRY_ADDRESS / GASPASS_DEFENDER_ADDRESS /
 ///           GASPASS_STREAM_ADDRESS / GASPASS_NFT_ADDRESS /
 ///           GASPASS_PAYMASTER_ADDRESS / GASPASS_RESERVATION_ADDRESS /
@@ -202,7 +205,10 @@ contract DeployGasPass is GasPassDeployBase {
         params.nftBaseUri = _envStringOr(NFT_BASE_URI_ENV, "");
         params.validityWindow = uint48(_envUintOr(VALIDITY_WINDOW_ENV, 900));
         params.deployReservation = _envBoolOr(DEPLOY_RESERVATION_ENV, true);
-        params.deployTrust = _envBoolOr(DEPLOY_TRUST_ENV, true);
+        // Phase 8.5.9 (change 20): TrustRegistry is excluded from deployment
+        // by default — no contract reads it. Opt back in with
+        // GASPASS_DEPLOY_TRUST=1.
+        params.deployTrust = _envBoolOr(DEPLOY_TRUST_ENV, false);
         if (params.validityWindow < 60 || params.validityWindow > 3600) {
             revert InvalidValidityWindow(params.validityWindow);
         }
@@ -268,9 +274,17 @@ contract DeployGasPass is GasPassDeployBase {
             deployed.registry = address(new GasPassRegistry());
             _assertCode(deployed.registry, "GasPassRegistry");
         }
-        // 2. Defender — registry (required, non-zero).
+        // 2. Defender — registry (required, non-zero) + the policy ID
+        //    the next createPolicy will assign (Phase 8.5.9 M-A rewire:
+        //    previewed here; the first policy created on this registry
+        //    takes that ID, and the procedure asserts the binding).
         if (reuseMask & MASK_DEFENDER == 0) {
-            deployed.defender = address(new SelfDefendingController(deployed.registry));
+            deployed.defender = address(
+                new SelfDefendingController(
+                    deployed.registry,
+                    GasPassRegistry(deployed.registry).previewNextPolicyId()
+                )
+            );
             _assertCode(deployed.defender, "SelfDefendingController");
         }
         // 3. Stream controller — owner, registry.

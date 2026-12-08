@@ -296,13 +296,23 @@ contract SponsorshipReservation is Ownable2Step {
     // ------------------------------------------------------------------------
 
     /// @notice Registry: the source of truth for policies and quota.
-    IGasPassRegistry public registry;
+    ///         Constructor-fixed (Phase 8.5.9, CH-27: `setRegistry`
+    ///         DELETED) — a redeployed registry means a new unit.
+    IGasPassRegistry public immutable registry;
 
     /// @notice Stream controller (may be address(0) = no streams).
-    IReservationStreamController public streamController;
+    ///         Constructor-fixed (Phase 8.5.9, CH-27:
+    ///         `setStreamController` DELETED).
+    IReservationStreamController public immutable streamController;
 
-    /// @notice The paymaster allowed to call `settle()`.
-    address public paymaster;
+    /// @notice The paymaster allowed to call `settle()` (the stored
+    ///         leg of the two-leg settle gate; the other leg is the
+    ///         policy's paymaster, read live from the registry).
+    ///         Constructor-fixed (Phase 8.5.9, CH-27: `setPaymaster`
+    ///         DELETED — re-pointing it transferred `settle`
+    ///         authority to an arbitrary address). The gate itself is
+    ///         untouched: the stored leg is the deploy-time paymaster.
+    address public immutable paymaster;
 
     /// @notice Off-chain relayers (SDK / bundler monitor) allowed to
     ///         call `reserve()` / `markValidated()` / `markFailed()`.
@@ -340,9 +350,6 @@ contract SponsorshipReservation is Ownable2Step {
     // Events
     // ------------------------------------------------------------------------
 
-    event RegistryUpdated(address indexed oldRegistry, address indexed newRegistry);
-    event StreamControllerUpdated(address indexed oldController, address indexed newController);
-    event PaymasterUpdated(address indexed oldPaymaster, address indexed newPaymaster);
     event ReserverUpdated(address indexed reserver, bool allowed);
     event ReservationCreated(
         bytes32 indexed userOpHash,
@@ -431,31 +438,6 @@ contract SponsorshipReservation is Ownable2Step {
         registry = IGasPassRegistry(registry_);
         streamController = IReservationStreamController(streamController_);
         paymaster = paymaster_;
-    }
-
-    /// @notice Point at a (re)deployed registry.
-    function setRegistry(address registry_) external onlyOwner {
-        if (registry_ == address(0)) revert ZeroAddress();
-        address oldRegistry = address(registry);
-        registry = IGasPassRegistry(registry_);
-        emit RegistryUpdated(oldRegistry, registry_);
-    }
-
-    /// @notice Point at a (re)deployed stream controller (or 0).
-    function setStreamController(address streamController_) external onlyOwner {
-        // address(0) is intentionally allowed: it means "no streams configured".
-        // forge-lint: disable-next-line(missing-zero-check)
-        address oldController = address(streamController);
-        streamController = IReservationStreamController(streamController_);
-        emit StreamControllerUpdated(oldController, streamController_);
-    }
-
-    /// @notice Point at a (re)deployed paymaster.
-    function setPaymaster(address paymaster_) external onlyOwner {
-        if (paymaster_ == address(0)) revert ZeroAddress();
-        address oldPaymaster = paymaster;
-        paymaster = paymaster_;
-        emit PaymasterUpdated(oldPaymaster, paymaster_);
     }
 
     /// @notice Authorize or revoke a reserver (SDK / bundler relayer).
@@ -670,19 +652,22 @@ contract SponsorshipReservation is Ownable2Step {
     ///      `CallerNotPaymaster` (caught and swallowed by the
     ///      paymaster's `postOp`, so the reservation silently stayed
     ///      live instead of settling). The stored leg is the
-    ///      owner-delegation leg: the owner may re-point the
-    ///      reservation's paymaster (`setPaymaster`, owner-only) and
-    ///      the new address settles — CH-27 documents this transfer
-    ///      (the owner is trusted; the delegation is explicit). The
-    ///      registry binding is never cleared, so the registry leg
-    ///      resolves even for a revoked policy. Residual (CH-27
-    ///      OPEN): in a SHARED-reservation deployment the stored
-    ///      paymaster can settle ANY policy's reservation — the
-    ///      per-policy isolation claim rests on the owner not
-    ///      pointing the ledger at a unit outside the policy's unit
-    ///      (per the §5 procedure each unit deploys its OWN
-    ///      reservation, whose stored paymaster IS its unit, so the
-    ///      stored leg adds nothing there).
+    ///      owner-delegation leg: the stored paymaster is the
+    ///      deploy-time paymaster and can never be re-pointed
+    ///      (Phase 8.5.9, CH-27: `setPaymaster` DELETED — the old
+    ///      owner re-point transferred `settle` authority to an
+    ///      arbitrary address). The registry binding is never
+    ///      cleared, so the registry leg resolves even for a revoked
+    ///      policy. Residual (CH-27, narrowed): in a SHARED-
+    ///      reservation deployment the stored paymaster can settle
+    ///      ANY policy's reservation — the per-policy isolation claim
+    ///      rests on the owner not pointing the ledger at a unit
+    ///      outside the policy's unit (per the §5 procedure each unit
+    ///      deploys its OWN reservation, whose stored paymaster IS its
+    ///      unit, so the stored leg adds nothing there). The transfer
+    ///      half of CH-27 is CLOSED; only this shared-deployment
+    ///      residual remains, by design (the two-leg gate must accept
+    ///      settles from every unit that shares the ledger).
     function settle(bytes32 userOpHash, uint256 settledAmount) external {
         Reservation storage r = _reservations[userOpHash];
         if (r.status != ReservationStatus.Pending && r.status != ReservationStatus.Reserved) {

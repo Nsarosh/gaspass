@@ -429,9 +429,14 @@ contract Phase858ConfigGateTest is GasPassHarness {
     }
 
     /// @notice Defender window 0 fails; window > 1 day fails; both
-    ///         with their own rule ids.
+    ///         with their own rule ids. (Phase 8.5.9, CH-29: zeroing
+    ///         a defender param while the policy is ACTIVE or PAUSED
+    ///         reverts `CapRemovalWhilePolicyLive`, so the policy is
+    ///         revoked first — the gate diagnostic is status-blind,
+    ///         so the revocation does not change the rule ids.)
     function test_gate_defenderWindowZeroAndTooLong() public {
         _configureDefender(FUND);
+        registry.revokePolicy(policyId);
         defender.setSpendRateWindow(0);
         (bool ok, string memory reason) = _gate(0);
         assertFalse(ok);
@@ -548,7 +553,14 @@ contract Phase858ConfigGateTest is GasPassHarness {
     ///         with all-zero params (the zero cap means "no cap" to the
     ///         trip check, while the FUNDING gate separately refuses a
     ///         zero cap). Both facts are asserted, not assumed.
+    ///         (Phase 8.5.9, CH-29: zeroing a defender param is a cap
+    ///         REMOVAL — it reverts while the policy is ACTIVE or
+    ///         PAUSED (`CapRemovalWhilePolicyLive`), so the policy is
+    ///         revoked first. Revocation is terminal: the params can
+    ///         only be zeroed once the policy can never validate
+    ///         again.)
     function test_defenderSettersAcceptZero_checkGlobalCapsStillTrue() public {
+        registry.revokePolicy(policyId);
         defender.setGlobalSpendCap(0);
         defender.setSpendRateThreshold(0);
         defender.setSpendRateWindow(0);
