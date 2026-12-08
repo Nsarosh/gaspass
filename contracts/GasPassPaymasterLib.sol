@@ -603,6 +603,24 @@ library GasPassPaymasterLib {
         // can never engage on); it names the bound policy when one
         // exists, else bytes32(0). Never-configured params pass.
         _requireDefenderParamsNotRemoved(defender, boundPolicy);
+        // Phase 8.5.15 (CH-50): close the legacy gate skip. The full
+        // gate below runs only once the defender holds nonzero
+        // cap/threshold/window, so a bound + ACTIVE zero-cap policy
+        // on a never-configured-defender unit funded ungated (the S2
+        // sequence: bind-nonzero DRAFT -> zero the cap over a zero
+        // deposit -> activate -> legacy-fund). The per-op cap is the
+        // one gate input that needs no defender: reject a zero-cap
+        // bound policy here, unconditionally, with the same reason
+        // string `_derive` uses ("maxSpendPerTx-zero") — the
+        // `checkFundingGate` diagnostic already reports it. Bootstrap
+        // funding (no policy bound) is unaffected, and a nonzero-cap
+        // bound policy funds exactly as before.
+        if (boundPolicy != bytes32(0)) {
+            SponsorshipPolicy memory bound = IGasPassRegistry(registry).getPolicy(boundPolicy);
+            if (bound.maxSpendPerTx == 0) {
+                revert FundingGateRejected(boundPolicy, "maxSpendPerTx-zero");
+            }
+        }
         if (boundPolicy != bytes32(0) && defender != address(0)) {
             (uint256 capCfg, uint256 thrCfg, uint256 winCfg) = _defenderParams(defender, boundPolicy);
             if (capCfg != 0 && thrCfg != 0 && winCfg != 0) {
@@ -756,6 +774,16 @@ library GasPassPaymasterLib {
         if (boundPolicyId != bytes32(0)) {
             SponsorshipPolicy memory bound = IGasPassRegistry(registry).getPolicy(boundPolicyId);
             if (bound.paymaster != paymaster) revert PolicyBindingBroken(boundPolicyId);
+            // Phase 8.5.15 (CH-50): same gate skip as the legacy
+            // funding path — the full gate below runs only once the
+            // defender is configured, so a rebaseline could otherwise
+            // adopt a direct deposit (F-S1-1) into E_p under a zero-cap
+            // bound policy, after which check 2b alone caps the tail
+            // at delta per op instead of maxSpendPerTx. A zero-cap
+            // bound policy must never gain ledger backing.
+            if (bound.maxSpendPerTx == 0) {
+                revert FundingGateRejected(boundPolicyId, "maxSpendPerTx-zero");
+            }
         }
         // A rebaseline IS a funding event — re-run the funding gate
         // against the CURRENT policy and defender params. The gate
