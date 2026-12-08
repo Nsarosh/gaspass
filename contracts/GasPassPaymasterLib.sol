@@ -286,21 +286,30 @@ library GasPassPaymasterLib {
     ///      (22,100) for 27,799 total. The v1 9,000 stipend OOGed
     ///      exactly there (3 tests failed: low10 x2, checkpoint x1).
     ///      The 30,000 stipend covers the 27,799 first-write with
-    ///      2,201 margin. KNOWN GAPS (see the S1 report): (a) a
-    ///      `windowSeconds > 0` policy pays one extra `_windowTxCount`
-    ///      SSTORE in recordSpend (~+20,000 first-write) that the
-    ///      196,000 stipend does NOT cover — that first op of a new
-    ///      window epoch fails best-effort (SpendRecordFailed event;
-    ///      funding ledger still correct; registry quota under-counted
-    ///      by one op, self-correcting on the next op). (b) The
-    ///      all-pointers-burning aggregate (base ~131,490 + 550,500 =
-    ///      ~681,990) exceeds the 650,000 floor — the floor binds
-    ///      against any SINGLE malicious pointer (the realistic CH-48
-    ///      threat; measured per-pointer in the S1 report) but not
-    ///      against all five pointers burning simultaneously (which
-    ///      also cannot complete: the stream fail-closed reverts
-    ///      first). Raising the postOp floor to 700k would cover
-    ///      both gaps.
+    ///      2,201 margin. KNOWN GAPS (see the S1 report): (a) CLOSED
+    ///      as a measurement artifact in Phase 8.5.15 (CH-51): a
+    ///      `windowSeconds > 0` policy pays one extra
+    ///      `_windowTxCount` SSTORE in recordSpend (~+20,000
+    ///      first-write) that the 196,000 stipend does NOT cover
+    ///      WHEN validation and postOp run as SEPARATE top-level
+    ///      calls with fresh access lists (the forge-direct
+    ///      measurement: 212,077 trace / 671k postOp,
+    ///      SpendRecordFailed). In production `handleOps` they share
+    ///      ONE transaction, so validation warms exactly the slots
+    ///      postOp writes, and the shipped stipends suffice — PROVEN
+    ///      by the real-EntryPoint test
+    ///      (`test_8515_realEP_windowFirstOp_postOpIsolated`: records
+    ///      land via handleOps at 650k declared). Do NOT "fix" this
+    ///      by raising the stipends: 220k/50k was measured to push
+    ///      the CH-48 burning-registry postOp to 691,027 (> 650k
+    ///      floor). (b) The all-pointers-burning aggregate (base
+    ///      ~131,490 + 565,500 = ~696,990) exceeds the 650,000 floor
+    ///      — the floor binds against any SINGLE malicious pointer
+    ///      (the realistic CH-48 threat; measured per-pointer in the
+    ///      S1 report) but not against all five pointers burning
+    ///      simultaneously (which also cannot complete: the stream
+    ///      fail-closed reverts first). Raising the postOp floor to
+    ///      700k would cover both gaps.
     uint256 internal constant POSTOP_STREAM_IS_CANCELLED_CALL_GAS = 28_000;
     uint256 internal constant POSTOP_STREAM_ACCRUED_QUOTA_CALL_GAS = 6_000;
     uint256 internal constant POSTOP_STREAM_SPEND_CALL_GAS = 48_000;
