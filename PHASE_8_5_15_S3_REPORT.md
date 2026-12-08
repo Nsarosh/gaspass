@@ -124,7 +124,8 @@ No audit-evidence file modified. Local only, $0.
 ## 6. Worktree / commits
 
 - Worktree: `~/workspace/pharos-gaspass-wt-s3`, branch `8515-s3`, base `a6f0741`.
-- Commits: `a0de4e1` (local only, not pushed) — 3 files, 565 insertions.
+- Commits: `58ef174` (content commit) + a one-line follow-up fixing
+  this cited hash (see `git log`; local only, not pushed).
   `sdk/node_modules` is a symlink to the main repo's identical
   `node_modules` (vitest run only); untracked, not committed.
 - Files added (new only, no audit evidence modified):
