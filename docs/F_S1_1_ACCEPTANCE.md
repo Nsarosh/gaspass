@@ -116,13 +116,14 @@ implemented, for these reasons:
 
 ## 4. Decision provenance and override path
 
-- **How this decision was taken.** The user was asked twice which option
+- **How this decision was taken (ORIGINAL).** The user was asked twice which option
   to take for F-S1-1 and then directed **"Sob pass kor"** (make everything
   pass) without picking an option. Under that directive, this decision was
   taken with the **fail-closed default**: resolve F-S1-1 as option (a) —
   ACCEPT fail-closed + monitoring + redeploy recovery. The user did NOT
-  explicitly choose (a) over (b); this is a default taken under a general
-  directive, and it is recorded as such so it can be revisited.
+  explicitly choose (a) over (b) at that time; it was recorded as a default
+  so it could be revisited.
+- **EXPLICIT OWNER DECISION (2026-12-08 ~18:31 Dhaka) — SUPERSEDES the default above.** The owner explicitly selected **Option (a) — ACCEPT FAIL-CLOSED**. The permanent per-policy sponsorship halt caused by cumulative unaccounted direct EntryPoint deposits is accepted as a monitored availability risk, under these conditions: (1) the existing two-sided validation check remains mandatory; (2) no privileged adopt-surplus or unbrick function may be introduced; (3) the detector and redeployment recovery runbook remain mandatory operational controls; (4) the locked surplus must never be represented as recoverable; (5) this acceptance does NOT classify F-S1-1 as fixed or discharged; (6) any future switch to Option (b) requires a separate security review, regression tests, and a fresh independent audit. **This decision does NOT authorize deployment, live transactions, PHRS spending, or submission.**
 - **The owner may override to (b) later.** Overriding means implementing
   an owner-only adopt-surplus path — e.g. a paused-only function that
   re-anchors `E_p` to `D_live` for a surplus above δ, emitting an explicit
