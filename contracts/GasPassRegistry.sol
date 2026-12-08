@@ -637,6 +637,25 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
         // a cap removal before first activation cannot expose funds
         // that were already at risk (the funding gate still applies
         // FG-1 at funding/allowlist time).
+        // Phase 8.5.15 (CH-50): the exemption above is FALSE for the
+        // maxSpendPerTx leg, and the FG-7 comment's last sentence is
+        // struck for it. Closer 13 proved: bind-nonzero DRAFT ->
+        // zero the cap while DRAFT -> activate -> fund reaches a
+        // bound + ACTIVE zero-cap policy, and one op then spends
+        // 0.307 ether, 30x the original cap. The funding gate does
+        // NOT still apply on the pre-funded path (the deposit
+        // pre-dates binding) nor on the legacy path (the gate is
+        // skipped while the defender is unconfigured). Only
+        // maxSpendPerTx loses the DRAFT exemption: it is the one cap
+        // check 8 skips when zero (P-FLOAT-1) and the one the binding
+        // gate re-checks — the other caps keep the exemption. A DRAFT
+        // zeroing over a zero deposit still passes, and is closed
+        // downstream by the legacy funding gate's cap check in
+        // Lib.depositToEntryPoint (a zero-cap bound policy can never
+        // be funded, so it can never sponsor).
+        if (stored.status == PolicyStatus.DRAFT && stored.maxSpendPerTx != 0 && updated.maxSpendPerTx == 0) {
+            _requirePaymasterDepositZero(stored.paymaster, policyId);
+        }
         if (stored.status != PolicyStatus.DRAFT && _anyCapRemovedToZero(stored, updated)) {
             _requirePaymasterDepositZero(stored.paymaster, policyId);
         }
