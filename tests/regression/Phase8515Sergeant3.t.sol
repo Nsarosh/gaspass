@@ -9,28 +9,31 @@ import {SponsorshipPolicy, PolicyStatus} from "../../contracts/SponsorshipPolicy
 /// @notice Phase 8.5.15, Sergeant 3. SCOPE: D-13 + N-CFG-3 + ledger recount
 ///         + size watch ONLY. No CH-49/CH-50/CH-51 fix is attempted here.
 ///
-///         Test 1 reproduces the CH-50 sliver at the STATE level on the
-///         base tree: bind-nonzero (while DRAFT) -> update-to-zero while
-///         DRAFT -> activate. If it passes, a bound + ACTIVE policy with
-///         `maxSpendPerTx == 0` exists over a live 10-ether deposit, so
-///         P-FLOAT-1 (`maxSpendPerTx != 0` for bound policies) is FALSE
-///         as a code property on this tree, and D-13's derivation — which
-///         is correct only under P-FLOAT-1 (check 8 is skipped when the
-///         cap is zero, GasPassPaymasterLib.sol:1133) — cannot stand as
-///         PROVEN. The per-op spend in that state (0.307 ether/op) was
-///         measured by Closer 13 S2 and re-run exact by the coordinator;
-///         this test proves the state reachability those measurements
-///         rest on, independently, on the base tree.
+///         Test 1 reproduces the CH-50 sliver at the STATE level. In its
+///         ORIGINAL form it proved the sliver reachable on the base tree:
+///         bind-nonzero (while DRAFT) -> update-to-zero while DRAFT ->
+///         activate. It PASSED 2/2 on base a6f0741 (see
+///         PHASE_8_5_15_S3_REPORT.md §1/§8), proving P-FLOAT-1
+///         (`maxSpendPerTx != 0` for bound policies) FALSE as a code
+///         property on that tree, so D-13's derivation could not stand
+///         as PROVEN. On Sergeant 2's fixed branch f608452 the original
+///         form FAILED with `CapRemovedWhileFunded` at the DRAFT update
+///         step — the predicted promotion signal, confirming leg (a)
+///         closes the funded path.
 ///
-///         Expected: PASS on base a6f0741 (the hole is open).
-///         After Sergeant 2's CH-50 fix lands, this test MUST FAIL
-///         (the update or the activation must revert) — that failure is
-///         the evidence that P-FLOAT-1 is restored. Do NOT "fix" this
-///         test to pass on the fixed tree; its failure IS the signal.
-///         CONFIRMED 2026-12-08 on S2 branch f608452: the sliver test
-///         FAILS with `CapRemovedWhileFunded(<policyId>)` at the DRAFT
-///         update step (leg (a) closes the funded path). The control
-///         test still passes. See PHASE_8_5_15_S3_DRAFT_LEDGER.md §8.
+///         COORDINATOR CONVERSION (merged tree): the original form is a
+///         falsification test — it can only pass while the hole is open,
+///         so it can never be green on a fixed tree. It is converted
+///         here to assert the CLOSURE: the DRAFT update must now revert
+///         `CapRemovedWhileFunded`, the cap stays nonzero, and the
+///         policy stays DRAFT. The base-run evidence is preserved in
+///         the S3 report (§1/§8) and the phase fix report; this test
+///         now guards that the sliver stays closed. It does NOT claim
+///         D-13 is promoted (D-13 stays C — the degraded δ/2 bound
+///         rests on the unproven residue term e, P13-03; see the S3
+///         report §8.2). Sergeant 2's
+///         `test_8515_CH50_prefundedDraftCapZeroingReverts` covers the
+///         same sequence independently.
 contract Phase8515Sergeant3Test is GasPassHarness {
     uint256 internal constant FEE_CEILING = 1 gwei;
 
@@ -39,8 +42,11 @@ contract Phase8515Sergeant3Test is GasPassHarness {
         vm.warp(1_700_000_000);
     }
 
-    /// @notice CH-50 sliver, state level: a bound + ACTIVE zero-cap
-    ///         policy is reachable on the base tree.
+    /// @notice CH-50 sliver, state level: on the FIXED tree the
+    ///         DRAFT cap-zeroing over a live deposit must revert
+    ///         (Sergeant 2 leg (a)). Original form passed on base
+    ///         a6f0741, proving the sliver reachable; this converted
+    ///         form guards that it stays closed.
     function test_8515_D13_CH50_sliverReachableOnBase() public {
         assertEq(paymaster.getDeposit(), 10 ether, "unit pre-funded while unbound");
 
@@ -56,37 +62,25 @@ contract Phase8515Sergeant3Test is GasPassHarness {
         assertEq(paymaster.boundPolicyId(), id, "bound nonzero");
         assertTrue(paymaster.allowedPolicies(id), "allowlisted");
 
-        // 3. Update to zero cap WHILE STILL DRAFT. FG-7 is exempt for
-        //    DRAFT (GasPassRegistry.sol:640: `stored.status != DRAFT`),
-        //    and the DRAFT loosening exemption waives the PAUSED gate.
-        //    The binding gate in setPolicyAllowed never re-runs.
+        // 3. Update to zero cap WHILE STILL DRAFT over the live deposit.
+        //    On base this succeeded (hole open). On the fixed tree leg
+        //    (a) removes the FG-7 DRAFT exemption for the maxSpendPerTx
+        //    leg, so it must revert CapRemovedWhileFunded.
         SponsorshipPolicy memory zeroed = registry.getPolicy(id);
         zeroed.maxSpendPerTx = 0;
-        registry.updatePolicy(id, zeroed); // MUST succeed on base = hole open
-        assertEq(registry.getPolicy(id).maxSpendPerTx, 0, "cap zeroed while DRAFT");
+        vm.expectRevert(
+            abi.encodeWithSelector(GasPassRegistry.CapRemovedWhileFunded.selector, id)
+        );
+        registry.updatePolicy(id, zeroed);
+
+        // 4. Closure: the cap stays nonzero, the policy stays DRAFT,
+        //    the sliver end state (bound + ACTIVE + zero-cap over a
+        //    live deposit) is not reachable through this transition.
+        assertGt(registry.getPolicy(id).maxSpendPerTx, 0, "cap stays nonzero");
         assertEq(uint8(registry.getPolicy(id).status), uint8(PolicyStatus.DRAFT), "still DRAFT");
-
-        // 4. Activate. activatePolicy checks expiry + the defender-params
-        //    latch only — it never checks maxSpendPerTx, and
-        //    SponsorshipPolicy.validate() never rejects a zero cap.
-        registry.activatePolicy(id); // MUST succeed on base = hole open
-        assertEq(uint8(registry.getPolicy(id).status), uint8(PolicyStatus.ACTIVE), "ACTIVE");
-
-        // 5. End state: bound + ACTIVE + zero-cap over a live deposit.
-        //    P-FLOAT-1 is therefore FALSE as a code property on this tree.
         assertEq(paymaster.boundPolicyId(), id, "still bound");
         assertTrue(paymaster.allowedPolicies(id), "still allowlisted");
-        assertEq(registry.getPolicy(id).maxSpendPerTx, 0, "zero-cap bound+ACTIVE");
         assertEq(paymaster.getDeposit(), 10 ether, "live deposit intact");
-
-        // 6. D-13's bound reads X_rev <= H_halt + maxSpendPerTx = H_halt
-        //    + 0 in this state. Check 8 (the only per-op cap enforcement
-        //    at validation) is skipped for a zero cap
-        //    (GasPassPaymasterLib.sol:1133), so no code path bounds the
-        //    execution tail here — the D-13 bound is vacuous in this
-        //    state. Recorded as an assertion on the code path's own
-        //    condition: the cap the bound depends on is zero.
-        assertEq(registry.getPolicy(id).maxSpendPerTx, 0, "D-13 tail bound vacuous");
     }
 
     /// @notice Negative control: the same zeroing on a NON-DRAFT policy
