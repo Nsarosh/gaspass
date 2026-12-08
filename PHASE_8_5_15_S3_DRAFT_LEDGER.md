@@ -129,27 +129,25 @@ under P-FLOAT-1 (L2/L3 + the 3-op abort / halt tests still pass — full
 suite green, see §6); only the precondition fails. **D-13 stays C.**
 No letter is promoted on base.
 
-### 2.3 Re-derivation against Sergeant 2's FIXED code: NOT YET DONE
+### 2.3 Re-derivation against Sergeant 2's FIXED code: DONE 2026-12-08 — see §8
 
-Sergeant 2's branch/commit had not been forwarded at the time of this
-draft (branches `8515-s1` / `8515-s2` exist, both still at `a6f0741`,
-no commits). The re-derivation against the fixed code is therefore
-PENDING. Procedure for the coordinator: forward S2's branch; this
-sergeant will check it out in the worktree and re-run
-`Phase8515Sergeant3Test` — the sliver test MUST FAIL on the fixed tree
-(the update or the activation must revert); that failure, plus a
-re-run of the full suite and the size watch, is the evidence for any
-D-13 promotion. The test file's header states this explicitly so no
-one "fixes" the test to pass on the fixed tree.
+Sergeant 2's branch `8515-s2`, commit `f608452`, was forwarded and
+re-derived against in a check worktree
+(`~/workspace/pharos-gaspass-wt-s3-s2check`, same commit; this worktree
+untouched). Result: **D-13 stays C, N-CFG-3 stays NP.** Full evidence
+in §8. The sliver test fails on the fixed tree exactly as predicted
+(§8.1), but the promotion bar is NOT met: P-FLOAT-1 as literally
+stated is still false, and the degraded bound rests on the unproven
+residue term (§8.4).
 
-Promotion bar for D-13 (C→P), all required:
-1. S2's CH-50 fix closes every path to a bound + ACTIVE zero-cap
-   policy (DRAFT-update leg, activation leg, and any rebind leg),
-   proven by the sliver test failing AND by a fresh adversarial
-   pass over the update/activate/bind paths (no second DRAFT-shaped
-   hole).
-2. Full forge suite + SDK vitest green on the fixed tree.
-3. Paymaster size still ≤ 24,576 B (see §4).
+The promotion bar from the first draft is recorded here for the
+record (it was NOT met): (1) close every path to a bound + ACTIVE
+zero-cap policy — S2 closes every path to a bound + ACTIVE + FUNDED
+zero-cap policy, not to the state itself; (2) full suite + SDK green
+on the fixed tree — S2 reports 802/0/2 + SDK 142/142 (not
+independently re-run by this sergeant; only the targeted contracts
+were re-run, §8.1–§8.2); (3) paymaster size ≤ 24,576 B — VERIFIED,
+24,557 B (§8.5).
 
 ## 3. N-CFG-3 — STAYS NP on base; no repair inside this scope
 
@@ -234,13 +232,16 @@ reservation 11,154 B, stream 5,694 B, NFT 7,716 B, TrustRegistry
   scratch copy (see §4.3); it was not applied to this worktree's
   contracts.
 
-### 4.3 Sergeant-branch measurements: PENDING
+### 4.3 Sergeant-branch measurements: S2 DONE 2026-12-08, S1 PENDING
 
-No Sergeant 1 or 2 branch/commit had been forwarded at draft time
-(both branches still at `a6f0741`). No sergeant-branch size has been
-measured yet. Procedure when forwarded: check out each branch in this
-worktree (or fetch the worktree), rebuild, record the §4.1 table, and
-flag any paymaster overflow immediately. Do NOT merge to measure.
+Sergeant 2 branch `8515-s2` commit `f608452`, measured independently
+from `out/` artifacts in the check worktree (same forge build as the
+§8 test runs): paymaster **24,557 B (UNCHANGED, 0 B delta — S2's
+claim verified)**, lib 20,846 B (+283 B — matches S2), registry
+20,062 B (+86 B — matches S2). Paymaster margin stays 19 B.
+Sergeant 1 (CH-49/CH-51) still running; re-measure on their branch
+when forwarded. The CH-49 stipend probe (§4.4) predicted +5 B for
+that fix; S1's actual number governs.
 
 ### 4.4 Honest size savings: probed, none banked (none needed for the known fix)
 
@@ -266,26 +267,21 @@ flag any paymaster overflow immediately. Do NOT merge to measure.
   pattern (e.g. `rebaselineDeposit`, ~40 lines) — the wrapper stays,
   the body moves. No number is claimed for this until measured.
 
-## 5. CONDITIONAL projection — what the ledger becomes IF S2's CH-50 fix lands and is re-verified
+## 5. CONDITIONAL projection — SUPERSEDED by the §8 verdicts
 
-NOT a move. Shown only so the coordinator can finalize in one step
-once the evidence in §2.3 is in hand. Assumes: CH-50 closed as a code
-property (D-13 bar §2.3 met) and C14-02 discharged; N-CFG-3 restored
-to C only (P13-03 blocker, §3.2); no other sergeant moves.
-
-| Step (conditional) | Ids | P | C | NP | R | S | D |
-|---|---|---|---|---|---|---|---|
-| Closer 13 headline | 169 | 61 | 50 | 14 | 17 | 13 | 14 |
-| D-13 C→P | 169 | 62 | 49 | 14 | 17 | 13 | 14 |
-| N-CFG-3 NP→C | 169 | 62 | 50 | 13 | 17 | 13 | 14 |
-| C12-05 P→D (end state closed) | 169 | 61 | 50 | 13 | 17 | 13 | 15 |
-| C14-02 (CH-50) P→D | **169** | **60** | **50** | **13** | **17** | **13** | **16** |
-
-Projected headline IF all four conditional moves verify:
-**169 ids — P 60 / C 50 / NP 13 / R 17 / S 13 / D 16.**
-CH-49 (C14-01) and CH-51 (C14-03) moves belong to Sergeants 1–2 and
-are NOT in this projection; the coordinator adds them separately
-(C14-01 P→D and C14-03 P→D would each be P −1, D +1).
+The first draft's projection (D-13 C→P, N-CFG-3 NP→C, C12-05 P→D,
+C14-02 P→D → **169 ids P 60 / C 50 / NP 13 / R 17 / S 13 / D 16**)
+is WITHDRAWN: §8 finds the D-13 and N-CFG-3 legs do NOT verify
+(D-13 stays C, N-CFG-3 stays NP). What remains for the coordinator
+to adjudicate on S2's evidence is only the finding rows C12-05 and
+C14-02 (CH-50), which are S2's rows, not S3's — this sergeant makes
+no move on them. IF the coordinator discharges both on S2's evidence
+(8/8 pass on the fixed tree, 4/8 fail on base — both independently
+re-run, §8.1), the headline becomes **169 ids P 59 / C 50 / NP 14 /
+R 17 / S 13 / D 16** (Closer 13 P61/C50/NP14/D14, minus C12-05 and
+C14-02 from P, plus 2 to D). That is the coordinator's decision, not
+a move in this draft. CH-49 (C14-01) and CH-51 (C14-03) moves belong
+to Sergeant 1 and are NOT in this projection.
 
 ## 6. Test evidence (this worktree, base a6f0741)
 
@@ -301,14 +297,182 @@ are NOT in this projection; the coordinator adds them separately
   worktree. Only additions: `tests/regression/Phase8515Sergeant3.t.sol`
   (new evidence test), this draft file, and the sergeant report.
 
+Fixed-tree evidence (check worktree `~/workspace/pharos-gaspass-wt-s3-s2check`,
+commit `f608452`; full detail in §8):
+- `Phase8515Sergeant3Test` on `f608452`: sliver FAILS with
+  `CapRemovedWhileFunded(<policyId>)`; FG-7 control PASSES.
+- S2's tests re-run: 8/8 PASS on `f608452`; 4/8 fail on base `a6f0741`
+  (fail-on-old confirmed).
+- `Phase8515Sergeant3FixedTest` (new probe, 3/3 PASS on `f608452`
+  AND 3/3 PASS on base `a6f0741`): zero-cap op blocked by check 10c
+  (`InsufficientAttributableFloat(0.000486 ether, 0)`) with and
+  without a δ/2 direct deposit; control validates under funded
+  nonzero cap. The e = 0 block is pre-existing check 10c, verified
+  on both trees — S2's fix contributes the reachability closure
+  (§8.1), not this block. Committed in this worktree as
+  `tests/regression/Phase8515Sergeant3Fixed.t.sol`.
+- S2's full-suite (802/0/2) and SDK (142/142) claims were NOT
+  independently re-run by this sergeant; only the targeted contracts
+  above were re-run. The coordinator should treat S2's full-suite
+  number as S2-reported until Closer 14 re-runs it.
+
 ## 7. Open items for the coordinator
 
-1. Forward Sergeant 2's CH-50 branch/commit → re-derive D-13 + N-CFG-3
-   against the fixed code (§2.3 procedure).
-2. Forward Sergeant 1's CH-49 branch/commit → re-measure paymaster
-   size (§4.3); the CH-49 stipend is the only size-critical fix.
+1. (DONE — §8.) S2's CH-50 re-derivation is complete: D-13 stays C,
+   N-CFG-3 stays NP. Adjudicate C12-05 / C14-02 on S2's evidence.
+2. Forward Sergeant 1's CH-49/CH-51 branch/commit → re-measure
+   paymaster size (§4.3); the CH-49 stipend is the only size-critical
+   fix (probe: +5 B, §4.4).
 3. Decide whether the P13-03 masking-bound re-measurement on shipped
-   code (the D-3r/N-CFG-3 promotion blocker) is scheduled as its own
-   work item — it is not part of 8.5.15 S3 scope and was not attempted.
+   code (now the SOLE blocker for any D-13/N-CFG-3 promotion past
+   C/NP — see §8.4) is scheduled as its own work item, and whether a
+   restated row (D-13r, degraded form) is adopted. It is not part of
+   8.5.15 S3 scope and was not attempted.
 4. F-S1-1 (a)/(b) and R-23: NOT decided here (out of scope, per the
    task brief).
+
+## 8. Fixed-code re-derivation (S2 branch `8515-s2`, commit `f608452`) — DONE 2026-12-08
+
+Method: separate check worktree `~/workspace/pharos-gaspass-wt-s3-s2check`
+at `f608452` (this worktree untouched; S2's worktree untouched).
+S2's diff was read in full before running anything: leg (a)
+`GasPassRegistry.updatePolicy` — the `maxSpendPerTx` leg of FG-7
+loses the DRAFT exemption (zeroing over a nonzero deposit reverts
+`CapRemovedWhileFunded`; other caps keep the exemption); leg (b)
+`GasPassPaymasterLib.depositToEntryPoint` — a live-bound zero-cap
+policy reverts `FundingGateRejected(id, "maxSpendPerTx-zero")`
+unconditionally; leg (c) the same check in `rebaselinePrechecks`.
+No `validate()` / `activatePolicy` check was added (zero-cap creation
++ activation stay legal per pinned CRIT-2/8.5.13 properties).
+
+### 8.1 The promotion signal: sliver test FAILS on the fixed tree (exact revert)
+
+`Phase8515Sergeant3Test` (my base-tree file, copied unchanged into
+the check worktree) on `f608452`:
+
+- `test_8515_D13_CH50_sliverReachableOnBase`: **FAIL —
+  `CapRemovedWhileFunded(0xd0cb40c1b55ff58c304a2bbfb6ba3a3983ede1f87af5e4f4b0e632a3f4faee36)`**
+  at the DRAFT update step (leg (a) closes the funded path).
+  This is the exact failure the base draft predicted.
+- `test_8515_D13_FG7_stillBlocksNonDraftZeroing`: PASS (unchanged).
+
+S2's own tests, re-run independently on `f608452`: **8/8 PASS**
+(7 in `Phase8515Sergeant2Test` + 1 real-EntryPoint end-to-end).
+S2's fail-on-old claim re-run independently on base `a6f0741` (their
+test file copied into this worktree as a temporary file, deleted
+after): **4 pass / 4 fail** — the 4 positives pass on both trees,
+the 4 fix tests fail on base with "next call did not revert as
+expected" (3) and "CH-50: DRAFT cap-zeroing over live funds must
+revert" (end-to-end). S2's 4/8 fail-on-old is confirmed.
+
+### 8.2 The degraded bound: what S2 proved, and what they did not
+
+S2's commit message says "P-FLOAT-1 re-verified". What the code +
+tests actually establish is narrower, and S2's test-file header states
+it carefully: the fix closes every transition into
+bound + ACTIVE + FUNDED + zero-cap. The STATE
+bound + ACTIVE + zero-cap is still reachable — via the zero-deposit
+path (bind-nonzero DRAFT → zero the cap over a zero deposit → activate;
+S2's own `test_8515_CH50_unfundedDraftZeroingThenLegacyFundReverts`
+builds exactly this state, and `test_8515_CH50_draftCapZeroingOverZeroDepositStillAllowed`
+pins that the zeroing stays legal). P-FLOAT-1 as literally defined in
+`docs/D3_REDERIVATION_8_5_13.md` §9 P13-01 ("`maxSpendPerTx ≠ 0`",
+a state invariant over bound policies) is therefore **still false**.
+
+What replaces it is operational: a bound zero-cap policy can never
+hold ledger backing (legs (b)/(c): `expectedDeposit()` stays 0), so
+any op settling under one is bounded by what check 2b + check 10c
+allow. My independent probe (`tests/regression/Phase8515Sergeant3Fixed.t.sol`,
+3/3 PASS on `f608452` AND 3/3 PASS on base `a6f0741` — the e = 0
+block is the pre-existing check 10c, not part of S2's fix)
+confirms the e = 0 case:
+
+- Zero-cap state + direct deposit δ/2 = 0.0005 ether: a small op
+  (972,000 gas × 0.5 gwei = 0.000486 ether worst case, a faithful
+  EntryPoint prefund) passes check 2b (SHORT_obs = −0.000986 ≥ −δ)
+  but reverts `InsufficientAttributableFloat(0.000486 ether, 0)` at
+  check 10c — the attributable-float cap (`E_p − R − H`, H =
+  0.0406286 ether) is 0 when `E_p = 0`. No settle.
+- Same with no direct deposit: same revert. The direct deposit is
+  irrelevant to the block — only `E_p` matters.
+- Control: the same op shape validates under a funded nonzero-cap
+  policy (1 ether legacy-funded) — the revert is the float cap, not
+  a malformed op.
+
+So in the e = 0 case (no ledger residue), S2's operational claim
+holds: no UserOp settles under a bound zero-cap policy.
+
+### 8.3 Why the δ/2 degraded bound is not proven (the residue term)
+
+The coordinator's forwarding states the degraded bound as
+`X_rev ≤ H_halt + δ/2`. Its derivation, reconstructed independently
+from the code:
+
+- Check 2b (`_checkFundingLedger`, `GasPassPaymaster.sol:2136`):
+  `−δ ≤ E_p − D_live − prefund ≤ H_halt`, δ = 0.001 ether.
+- The tail op's charge C satisfies C ≤ prefund (EntryPoint charges
+  at most the prefund) and C ≤ D_live at settlement (the deposit
+  cannot be charged below zero; validation and settlement are atomic
+  inside one `handleOps` call, so no deposit can land between check
+  2b and postOp).
+- Hence C ≤ min(D_live, E_p − D_live + δ). With E_p = e (residual
+  ledger backing in the zero-cap state), max over D_live gives
+  C ≤ (e + δ)/2. Only with e = 0 does this reduce to δ/2.
+
+The residue e is the gap. e = E_p in the zero-cap state. Legs (b)/(c)
+block NEW backing, but e can be left over from BEFORE the zeroing:
+fund nonzero → settle/withdraw so D_live = 0 while a masked-drain
+residue keeps E_p = e > 0 → zero the cap (leg (a) passes: deposit
+is zero) → activate. Concretely, withdrawing 9.90 of a 10-ether
+funding after a 0.06 masked drain leaves D_live = 0.04, E_p = 0.10;
+settling 0.04 of ops leaves D_live = 0, E_p = 0.06 = H_halt — all
+steps individually legal, each validation inside the halt bound.
+Then check 10c admits worstCaseCost ≤ e − H, and the tail bound
+becomes (e + δ)/2 ≈ 0.0305 ether for e = 0.06 — 61× the δ/2 claim.
+Whether e can reach 0.06 on SHIPPED code is exactly P13-03: the
+masking bound (gross ≤ 0.0603, net ≤ H) is carried from U-7 §7.3
+test 9 on the R1 fixture and was never re-proven on shipped code.
+The δ/2 bound therefore rests on an unproven premise (e ≈ 0), not
+on a proof. It is a conjecture with a derived form, not a verified
+bound.
+
+### 8.4 Verdicts on the fixed code
+
+**D-13: STAYS C.** The ledger row states the literal bound
+`X_rev ≤ H_halt + maxSpendPerTx`. Its proof (L3-code: tail ≤
+`maxSpendPerTx`) fails in the reachable zero-cap state, where the
+tail is (e + δ)/2, not 0. The degraded form `X_rev ≤ H_halt + δ/2`
+is a DIFFERENT statement, and it is unproven (residue term e,
+§8.3). Promoting the row to P would assert either the literal
+statement (whose proof fails) or the degraded statement (unproven).
+Neither is promotable. What the fix DID prove (transition closure
++ the e = 0 operational block, §8.1–§8.2) is real and is recorded
+here — it narrows the gap to exactly one open term (e), but a
+narrowed gap is not a proof. (Correction: the e = 0 operational
+block is pre-existing check 10c, verified on both trees — S2's fix
+contributes the transition closure, not the block itself.)
+
+**N-CFG-3: STAYS NP.** Its governing precondition P13-01, as
+defined in the derivation doc (§9: "`maxSpendPerTx ≠ 0`", a state
+invariant), remains false (§8.2: the state is still reachable).
+A conditional on a false precondition cannot stand as C (Closer 13
+judgment J-14-01). The degraded operational form would need to be
+adopted as a RESTATED precondition (P13-01': tail charge ≤
+(e + δ)/2) and proven — including the residue bound — before
+N-CFG-3 can return even to C. No such restatement exists yet.
+
+**What would promote them (for Closer 14):** (1) re-measure the
+masking-bound interleave on shipped code (P13-03) to bound e in the
+zero-cap state; (2) adopt the restated row D-13r
+(`X_rev ≤ H_halt + (e + δ)/2`, or `H_halt + δ/2` if e is proven
+negligible) with the §8.3 derivation as its proof, and restate
+P13-01 in operational form; (3) re-run the §8.1–§8.2 evidence on
+the merged tree. Until then D-13 stays C and N-CFG-3 stays NP.
+
+### 8.5 Size watch on the S2 branch: VERIFIED
+
+From `out/` artifacts in the check worktree (same build as the §8.1
+runs): paymaster **24,557 B (0 B delta — S2's claim verified)**,
+lib 20,846 B (+283 B), registry 20,062 B (+86 B). Paymaster margin
+stays 19 B. S1 (CH-49/CH-51) still pending; the CH-49 stipend probe
+(§4.4, +5 B) still stands as the prediction for that fix.

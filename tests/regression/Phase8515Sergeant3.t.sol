@@ -27,6 +27,10 @@ import {SponsorshipPolicy, PolicyStatus} from "../../contracts/SponsorshipPolicy
 ///         (the update or the activation must revert) — that failure is
 ///         the evidence that P-FLOAT-1 is restored. Do NOT "fix" this
 ///         test to pass on the fixed tree; its failure IS the signal.
+///         CONFIRMED 2026-12-08 on S2 branch f608452: the sliver test
+///         FAILS with `CapRemovedWhileFunded(<policyId>)` at the DRAFT
+///         update step (leg (a) closes the funded path). The control
+///         test still passes. See PHASE_8_5_15_S3_DRAFT_LEDGER.md §8.
 contract Phase8515Sergeant3Test is GasPassHarness {
     uint256 internal constant FEE_CEILING = 1 gwei;
 
