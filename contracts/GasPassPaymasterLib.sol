@@ -413,6 +413,21 @@ library GasPassPaymasterLib {
         bytes32 indexed policyId, address indexed user, bytes32 indexed userOpHash, string reason
     );
 
+    /// @notice Phase 8.5.18 (R-23 D2-P): a stream debit fell back to
+    ///         the base ledger instead of reverting settlement. Emitted
+    ///         from library code via DELEGATECALL, attributed to the
+    ///         paymaster. The fallback is SILENT in the funding
+    ///         ledger by design (SHORT_obs does not move — the charge
+    ///         is recorded, not lost), so it must be LOUD here: a
+    ///         monitor keys on this event, never on SHORT_obs, to
+    ///         detect pause masking attempts. `amount` is the
+    ///         settled cost the base ledger absorbed.
+    ///         NOTE: the cancel fallback (D2-C) and revoke fallback
+    ///         (D2-R) are NOT shipped — they reverse R-1 and
+    ///         Defect-1 part (2) respectively and need explicit owner
+    ///         decisions first (see Phase 8.5.18 final verdict).
+    event StreamPausedFallbackToBase(bytes32 indexed streamId, uint256 amount);
+
     // ------------------------------------------------------------------------
     // Types
     // ------------------------------------------------------------------------
@@ -885,6 +900,23 @@ library GasPassPaymasterLib {
     ///         silently absorbs a stream debit. A cancelled stream
     ///         reverts `StreamDebitFailed` with the FULL actual gas
     ///         cost (R-1).
+    ///         Phase 8.5.18 (R-23 D2-P, SHIPPED): one narrow
+    ///         exception — `spendFromStream` reverting with the exact
+    ///         `StreamIsPaused` selector falls back to the base
+    ///         ledger (streamPortion 0) and emits
+    ///         `StreamPausedFallbackToBase`. D2-P does not touch R-1
+    ///         (R-1 is about cancellation). The cancel and revoke
+    ///         fallbacks (D2-C, D2-R) are NOT shipped: D2-C reverses
+    ///         the R-1 fail-closed decision and D2-R reverses
+    ///         Defect-1 part (2); both need explicit owner decisions
+    ///         first. Every OTHER failure still reverts
+    ///         `StreamDebitFailed` — a blanket fallback would reopen
+    ///         the Phase 3.1 Defect 1 fail-open (a never-debitable
+    ///         stream granting infinite quota).
+    /// @dev `STREAM_IS_PAUSED_SELECTOR` is the first 4 bytes of
+    ///      `keccak256("StreamIsPaused()")` (cast-keccak verified).
+    bytes4 internal constant STREAM_IS_PAUSED_SELECTOR = 0xe7d84919;
+
     function debitStream(address streamController, bytes32 streamId, uint256 settledCost, uint256 actualGasCost)
         internal
         returns (uint256 streamPortion)
@@ -899,6 +931,10 @@ library GasPassPaymasterLib {
         } catch {
             cancelled = false;
         }
+        // Phase 8.5.18 (R-23): the cancel fallback (D2-C) is NOT
+        // shipped — it reverses the R-1 fail-closed decision and
+        // needs an explicit owner decision first. A cancelled
+        // stream still reverts here.
         if (cancelled) revert StreamDebitFailed(streamId, actualGasCost);
         uint256 streamAvailable;
         try IGasStreamControllerLib(streamController).accruedQuota{gas: POSTOP_STREAM_ACCRUED_QUOTA_CALL_GAS}(streamId) returns (uint256 available) {
@@ -908,7 +944,25 @@ library GasPassPaymasterLib {
         }
         streamPortion = settledCost < streamAvailable ? settledCost : streamAvailable;
         if (streamPortion > 0) {
-            try IGasStreamControllerLib(streamController).spendFromStream{gas: POSTOP_STREAM_SPEND_CALL_GAS}(streamId, streamPortion) {} catch {
+            try IGasStreamControllerLib(streamController).spendFromStream{gas: POSTOP_STREAM_SPEND_CALL_GAS}(streamId, streamPortion) {} catch (bytes memory reason) {
+                // Phase 8.5.18 (R-23 D2-P, SHIPPED): NARROW pause
+                // fallback — ONLY the exact `StreamIsPaused` revert
+                // falls back to base. Any other failure (misconfigured
+                // spender, insufficient quota, controller burn / empty
+                // reason) still reverts `StreamDebitFailed`. Pause is
+                // reversible and its quota survives, so the fallback
+                // cannot strand quota; the base budget already
+                // admitted the full worst-case cost (check 9), and the
+                // per-user quota overrun is bounded by one
+                // maxSpendPerTx per in-flight op (the accepted race
+                // bound). The funding ledger records the charge, so
+                // SHORT_obs does not move; the event above is the
+                // detection signal.
+                if (reason.length >= 4 && bytes4(reason) == STREAM_IS_PAUSED_SELECTOR) {
+                    // forge-lint: disable-next-line(reentrancy-events)
+                    emit StreamPausedFallbackToBase(streamId, settledCost);
+                    return 0;
+                }
                 revert StreamDebitFailed(streamId, streamPortion);
             }
         }
@@ -1910,6 +1964,19 @@ library GasPassPaymasterLib {
     function _streamAvailable(bytes32 streamId, address streamController) internal view returns (uint256) {
         if (streamController == address(0)) return 0;
         if (streamController.code.length == 0) return 0;
+        // Phase 8.5.18 (R-23 D1): a paused stream contributes 0 quota.
+        // `accruedQuota` still returns the checkpointed amount for a
+        // paused stream (pause freezes accrual, it does not zero the
+        // return), so without this read validation would authorize the
+        // op against stream quota `postOp` can never debit, and the
+        // op would settle base-only against a base quota that never
+        // admitted it. A controller that does not implement the read
+        // falls through to the accruedQuota read below (pre-D1
+        // behaviour). The read is warm by the time this runs: the
+        // wiring check above already read the same stream.
+        try IGasStreamControllerLib(streamController).isStreamInactive{gas: VALIDATION_STREAM_CALL_GAS}(streamId) returns (bool inactive) {
+            if (inactive) return 0;
+        } catch {}
         // Phase 8.5.10 (CH-46): gas-capped stream read.
         try IGasStreamControllerLib(streamController).accruedQuota{gas: VALIDATION_STREAM_CALL_GAS}(streamId) returns (uint256 available) {
             return available;
@@ -1935,13 +2002,20 @@ library GasPassPaymasterLib {
         }
         // R-1: a cancelled stream is not a wiring failure — it simply
         // contributes 0 quota. Check it BEFORE the spender read.
+        // Phase 8.5.18 (R-23 D1): a PAUSED stream is treated exactly
+        // like a cancelled one here (one combined `isStreamInactive`
+        // read): it contributes 0 quota, so the op is authorized
+        // base-only. `accruedQuota` still returns the checkpointed
+        // amount for a paused stream while `spendFromStream` reverts
+        // `StreamIsPaused` — without this, validation would admit an
+        // op against quota `postOp` can never debit.
         // Phase 8.5.10 (CH-46): all three stream reads gas-capped —
         // a burning controller fails closed here (cancelled read:
         // treated as not-cancelled, then the spender read decides;
         // spender/accrued reads: ControllerInvalid / StreamNotFound)
         // instead of burning the op's validation budget.
-        try IGasStreamControllerLib(addrs.streamController).isStreamCancelled{gas: VALIDATION_STREAM_CALL_GAS}(streamId) returns (bool cancelled) {
-            if (cancelled) return StreamWiringStatus.Cancelled;
+        try IGasStreamControllerLib(addrs.streamController).isStreamInactive{gas: VALIDATION_STREAM_CALL_GAS}(streamId) returns (bool inactive) {
+            if (inactive) return StreamWiringStatus.Cancelled;
         } catch {}
         bool authorized;
         try IGasStreamControllerLib(addrs.streamController).authorizedSpenders{gas: VALIDATION_STREAM_CALL_GAS}(addrs.paymaster) returns (bool ok) {
@@ -2000,6 +2074,8 @@ interface IGasStreamControllerLib {
     function spendFromStream(bytes32 streamId, uint256 amount) external;
     function authorizedSpenders(address spender) external view returns (bool allowed);
     function isStreamCancelled(bytes32 streamId) external view returns (bool cancelled);
+    /// @notice Phase 8.5.18 (R-23 D1): cancelled OR paused.
+    function isStreamInactive(bytes32 streamId) external view returns (bool inactive);
     function streamEndTime(bytes32 streamId) external view returns (uint256 endTime);
 }
 

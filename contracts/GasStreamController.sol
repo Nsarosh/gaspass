@@ -465,6 +465,24 @@ contract GasStreamController is Ownable2Step, ReentrancyGuard {
         return stream.cancelled;
     }
 
+    /// @notice Whether a stream is inactive for sponsorship — cancelled
+    ///         OR paused. (Phase 8.5.18, R-23 D1: the paymaster treats
+    ///         a paused stream exactly like a cancelled one at
+    ///         validation — it contributes 0 quota and the op is
+    ///         authorized base-only — because `accruedQuota` still
+    ///         returns the checkpointed amount for a paused stream
+    ///         while `spendFromStream` reverts `StreamIsPaused`, so
+    ///         validating against it could only end in a reverted
+    ///         postOp and an unrecorded charge. One combined read
+    ///         keeps the paymaster's pinned-stream check a single
+    ///         call. Reverts `StreamNotFound` for an unknown id,
+    ///         like `isStreamCancelled`.)
+    function isStreamInactive(bytes32 streamId) external view returns (bool inactive) {
+        Stream memory stream = _streams[streamId];
+        if (stream.user == address(0)) revert StreamNotFound();
+        return stream.cancelled || stream.paused;
+    }
+
     /// @notice End time of a stream (Phase 8.3, R4): the paymaster
     ///         clamps `validationData.validUntil` to this value, bounding
     ///         the window over which stream accrual can drift after

@@ -3,6 +3,7 @@ pragma solidity ^0.8.24;
 
 import {GasPassHarness, MockTarget} from "../helpers/GasPassHarness.sol";
 import {StdStorage, stdStorage} from "forge-std/StdStorage.sol";
+import {Vm} from "forge-std/Vm.sol";
 import {GasPassPaymaster} from "../../contracts/GasPassPaymaster.sol";
 import {PackedUserOperation, PostOpMode} from "../../contracts/IEntryPointV07.sol";
 
@@ -275,7 +276,20 @@ contract RemediationTest is GasPassHarness {
     ///         validated, so the debit itself reverts (StreamIsPaused).
     ///         Post-fix, postOp REVERTS with StreamDebitFailed — the
     ///         pause is honoured loudly instead of being absorbed.
-    function test_regression_stream_pausedMidFlightPostOpReverts() public {
+    /// @notice Phase 8.5.18 (R-23 D2-P): RENAMED from
+    ///         `test_regression_stream_pausedMidFlightPostOpReverts`
+    ///         (S2 §6.5 blast radius). The old test pinned the
+    ///         fail-loud behaviour (postOp reverts
+    ///         `StreamDebitFailed` when the stream is paused
+    ///         mid-flight). D2-P changes that rule for the pause
+    ///         selector only: the debit now falls back to the base
+    ///         ledger and emits `StreamPausedFallbackToBase`. This
+    ///         test asserts the new behaviour: postOp succeeds,
+    ///         exactly one fallback event fires, the base ledger
+    ///         absorbs the settled cost, and the stream is untouched.
+    ///         The cancel path is UNCHANGED (R-1): a stream cancelled
+    ///         mid-flight still reverts — see `test_r1_*`.
+    function test_regression_stream_pausedMidFlightFallsBackToBase() public {
         bytes32 streamId = _makeStream();
         stream.setSpender(address(paymaster), true);
         vm.warp(block.timestamp + 100);
@@ -286,16 +300,21 @@ contract RemediationTest is GasPassHarness {
         (bytes memory context,) = validateAsEntryPoint(op, 0);
         stream.pauseStream(streamId);
 
-        // The attempted debit is the settled portion (0.00097).
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                GasPassPaymaster.StreamDebitFailed.selector, streamId, 0.00097 ether
-            )
-        );
+        uint256 baseBefore = registry.getUserSpent(policyId, user);
+        uint256 streamSpentBefore = stream.getStream(streamId).spent;
+        vm.recordLogs();
+        // Phase 8.5.18 (R-23 D2-P): no revert — the paused debit
+        // falls back to base and emits StreamPausedFallbackToBase.
         postOpAsEntryPoint(PostOpMode.opSucceeded, context, 0.00032 ether);
-
-        assertEq(stream.getStream(streamId).spent, 0.00097 ether, "no further debit");
-        assertEq(registry.getUserSpent(policyId, user), 0, "base absorbed nothing");
+        Vm.Log[] memory logs = vm.getRecordedLogs();
+        bytes32 topic = keccak256("StreamPausedFallbackToBase(bytes32,uint256)");
+        uint256 nFallback;
+        for (uint256 i; i < logs.length; i++) {
+            if (logs[i].topics.length > 0 && logs[i].topics[0] == topic) nFallback++;
+        }
+        assertEq(nFallback, 1, "exactly one StreamPausedFallbackToBase");
+        assertGt(registry.getUserSpent(policyId, user), baseBefore, "base absorbed the settled cost");
+        assertEq(stream.getStream(streamId).spent, streamSpentBefore, "stream untouched by fallback");
     }
 
     /// @notice Advisory path: evaluateSponsorship must ALSO fail closed

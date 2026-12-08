@@ -356,6 +356,17 @@ contract Phase858Sergeant1Test is Test {
         return _opNoPaymaster(address(ownerAccount), nonce, pauseCall, 300_000, feePerGas);
     }
 
+    /// @notice Phase 8.5.18: cancel-trigger op (mirror of
+    ///         `_pauseOp`). The pause half is CLOSED by D1+D2-P,
+    ///         so the halt test below drives the gap with CANCEL
+    ///         drains (the still-open half) instead.
+    function _cancelOp(uint256 nonce, uint256 feePerGas) internal view returns (PackedUserOperation memory op) {
+        bytes memory cancelCall = _execCalldata(
+            address(stream2), abi.encodeWithSelector(GasStreamController.cancelStream.selector, streamId2)
+        );
+        return _opNoPaymaster(address(ownerAccount), nonce, cancelCall, 300_000, feePerGas);
+    }
+
     function _unpauseStream() internal {
         vm.prank(address(ownerAccount));
         stream2.unpauseStream(streamId2);
@@ -520,15 +531,28 @@ contract Phase858Sergeant1Test is Test {
     // ================= (4) cross-bundle halt + recovery =================
 
     /// @notice HALT (FLOAT_PROOF §7.2, F1-protected): repeated
-    ///         pause-triggered victims (fee 10 gwei, ~0.00419 ether
-    ///         each) accrue unrecorded charges until SHORT_obs
-    ///         exceeds H_halt (0.06 ether). The NEXT bundle then
-    ///         aborts at validation with `UnaccountedShortfall` —
-    ///         nothing executes, the deposit does not move, no new
-    ///         `SpendSettled` appears — and the halt persists until
-    ///         the owner pauses + `rebaselineDeposit()` re-anchors,
-    ///         after which a healthy op executes again. The pause
-    ///         trigger is owner-gated (same labelling as test 3).
+    ///         CANCEL-triggered victims (fee 10 gwei, ~0.00419
+    ///         ether each) accrue unrecorded charges until
+    ///         SHORT_obs exceeds H_halt (0.06 ether). The NEXT
+    ///         bundle then aborts at validation with
+    ///         `UnaccountedShortfall` — nothing executes, the
+    ///         deposit does not move, no new `SpendSettled`
+    ///         appears — and the halt persists until the owner
+    ///         pauses + `rebaselineDeposit()` re-anchors, after
+    ///         which a healthy op executes again.
+    /// @dev Phase 8.5.18 (R-23 D1+D2-P): this test originally
+    ///         drove the gap with PAUSE triggers. Pause victims
+    ///         now SETTLE (D1 pre-validation parity + D2-P
+    ///         postOp fallback), so pause can no longer trip the
+    ///         halt — the gap is driven with CANCEL triggers
+    ///         instead (the still-open half; D2-C was NOT shipped,
+    ///         R-1 preserved). Cancel is one-shot per stream, so
+    ///         after each drain a FRESH stream is linked on the
+    ///         same (policy, user) — allowed while the unit is
+    ///         live because the linked stream is cancelled
+    ///         (`setStream` bypasses the CH-44 freeze for a
+    ///         cancelled link). The halt + recovery mechanics
+    ///         themselves are unchanged.
     function test_oe1_crossBundleHaltAndRecovery() public {
         _deployOwnerStream();
         // Phase 8.5.10 (CH-44): link the owner stream BEFORE binding
@@ -543,26 +567,28 @@ contract Phase858Sergeant1Test is Test {
         // Accrue unrecorded charges until SHORT_obs > H_halt.
         while (_shortObs(0) <= int256(HALT_BOUND)) {
             uint256 nonce0 = INonceManager(ENTRYPOINT).getNonce(address(ownerAccount), 0);
-            PackedUserOperation memory pauseOp = _pauseOp(nonce0, fee);
+            PackedUserOperation memory cancelOp = _cancelOp(nonce0, fee);
             PackedUserOperation memory victimOp = _buildOp(
                 address(ownerAccount), id, uint48(block.timestamp + 900), nonce0 + 1, fee
             );
             vm.recordLogs();
             PackedUserOperation[] memory ops = new PackedUserOperation[](2);
-            ops[0] = pauseOp;
+            ops[0] = cancelOp;
             ops[1] = victimOp;
             _handleOps(ops);
             (bool[] memory successes, uint256[] memory costs, uint256 nSpend,) =
                 _summarize(vm.getRecordedLogs());
-            assertTrue(successes[0], "pause op must succeed");
+            assertTrue(successes[0], "cancel op must succeed");
             assertFalse(successes[1], "victim op must report success=false");
             assertEq(nSpend, 0, "no SpendSettled for victims");
             totalVictimCharge += costs[1];
             victims++;
             assertEq(_shortObs(0), int256(totalVictimCharge), "SHORT_obs tracks the accrued gap");
-            _unpauseStream();
-            vm.warp(block.timestamp + 100);
-            stream2.checkpointStream(streamId2);
+            // Re-link a FRESH stream for the next victim: the
+            // drained stream is cancelled, so `setStream` is
+            // allowed despite the CH-44 freeze. (Warp +
+            // checkpoint inside re-accrue the fresh stream.)
+            _linkOwnerStream(id);
             assertLt(victims, 40, "halt must engage within 40 victims");
         }
         emit log_named_uint("OE1 victims to trip", victims);

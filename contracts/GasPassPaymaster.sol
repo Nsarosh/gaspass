@@ -33,6 +33,11 @@ interface IGasStreamControllerMinimal {
     function spendFromStream(bytes32 streamId, uint256 amount) external;
     function authorizedSpenders(address spender) external view returns (bool allowed);
     function isStreamCancelled(bytes32 streamId) external view returns (bool cancelled);
+    /// @notice Phase 8.5.18 (R-23 D1): cancelled OR paused — the
+    ///      combined read `_boundStreamId` uses so a paused stream
+    ///      pins `bytes32(0)` (base-only) exactly like a cancelled
+    ///      one, in a single call.
+    function isStreamInactive(bytes32 streamId) external view returns (bool inactive);
     /// @notice Phase 8.3 (R4): stream end time, for the paymaster's
     ///         `validUntil` clamp. TIMESTAMP-free (stored value only).
     function streamEndTime(bytes32 streamId) external view returns (uint256 endTime);
@@ -3241,8 +3246,15 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
         // Phase 8.5.15 (CH-49): gas-capped like its twin in the lib's
         // `_streamWiringStatus` — an unstipended call here let a
         // burning stream controller inflate validation without bound.
-        try streamController.isStreamCancelled{gas: VALIDATION_STREAM_CALL_GAS}(streamId) returns (bool cancelled) {
-            return cancelled ? bytes32(0) : streamId;
+        // Phase 8.5.18 (R-23 D1): pause parity — a PAUSED stream pins
+        // `bytes32(0)` exactly like a cancelled one, so the op is
+        // authorized and settled base-only. One combined read
+        // (`isStreamInactive` = cancelled OR paused) keeps this the
+        // same single call (and the same bytecode size) as the
+        // cancelled-only read it replaces. A controller that does not
+        // implement it falls back to the linked id (pre-D1 behaviour).
+        try streamController.isStreamInactive{gas: VALIDATION_STREAM_CALL_GAS}(streamId) returns (bool inactive) {
+            return inactive ? bytes32(0) : streamId;
         } catch {
             return streamId;
         }
