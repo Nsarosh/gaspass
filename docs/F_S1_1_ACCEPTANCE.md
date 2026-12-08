@@ -183,3 +183,80 @@ Non-zero exit = bricked or halted. Earliest tripwire, in addition to
 polling: an EntryPoint `Deposited` event for the paymaster with NO
 accompanying `FundingLedgerUpdated` from the paymaster means a direct
 deposit landed — treat it as a suspected brick until the detector clears it.
+
+## 8. Correction — Phase 8.5.13 (C12-02 drift premise)
+
+**Date:** 2026-12-08 · **Author:** Phase 8.5.13, Sergeant 3 ·
+**Status:** the §1 premise below is CORRECTED. The F-S1-1 acceptance
+itself (option (a) fail-closed) is NOT changed — only the drift premise
+is corrected. The original §1 text is preserved above; this section
+amends it.
+
+### What was wrong
+
+§1 states: "Normal mediated funding, settled spend, and legitimate
+withdrawals never move `SHORT_obs`." The **settled-spend leg is FALSE**.
+`_reconstructSettledCharge` (`contracts/GasPassPaymasterLib.sol:1703-1729`)
+systematically UNDER-records the true deposit charge, so every settled
+op moves `SHORT_obs` UP (toward the upper halt `H_halt`), by the
+per-op reconstruction error. The mediated-funding and withdrawal legs
+are TRUE (funding moves `E_p` and `D` together; the 8.5.8 test at
+`Phase858Sergeant1.t.sol` L710–716 proves `SHORT_obs` unmoved by a
+legitimate withdrawal). The stake leg ("Stake … never affects the
+float") is TRUE and unchanged.
+
+### Measured evidence
+
+Closer 12 (S1 §9–§10, coordinator §2.1, re-run independently): per-op
+error `trueCharge − recorded` is **+2,722 gas (first op), +1,030 gas/op
+steady state** (ops 2–5), +2,722 for a 300k-call op, +3,031 for a stream
+op — all positive, i.e. a systematic under-record bias, not zero-mean
+noise. The 5-op test could not establish a cumulative bound: the
+cumulative `SHORT_obs` after 5 ops is already 6,842 gas (62% of the
+11,000-gas budget).
+
+### The fix (Phase 8.5.13, C12-02)
+
+Root cause, not threshold: `OE1_POST_OP_TAIL_GAS` was under-calibrated
+(16,800). Recalibrated 16,800 → 17,944 (+1,144) in BOTH copies
+(`contracts/GasPassPaymaster.sol:744`,
+`contracts/GasPassPaymasterLib.sol:318`; the reconstruction is linear
+in this constant with slope 0.9). Measured on the 8.5.13 tree:
+**steady-state error +1 gas/op; first-op error 1,693 gas** (the
+one-time nonce-0 effect, S856-NEW-1 — once per account, not per op);
+300k-call op 1,693 gas; stream op 2,002 gas. `H_halt` is NOT raised: it
+sits at/below the proven gross masking bound (~0.0603 ether), so raising
+it would weaken the halt. Guard:
+`tests/regression/Phase8513Sergeant3.t.sol` — 50-op long-run drift test
+(cumulative `SHORT_obs` 1,742 gas after 50 ops; FAILS on the old
+constant at op 10) + halt-still-trips test (see §8.4 of the ledger
+update). The existing drift tests (`Phase858Sergeant1.t.sol`) pass with
+the new errors.
+
+### Corrected drift budget (amends the §7 monitoring schedule)
+
+| Quantity | Pre-fix (wrong premise) | Corrected (8.5.13) |
+|---|---|---|
+| Per-op reconstruction error, steady state | claimed 0 ("never moves `SHORT_obs`") | **+1 gas/op** (measured; was +1,030 gas/op) |
+| Per-op error, first op of an account | — | **~1,693 gas, one-time** (nonce-0 effect, not cumulative drift) |
+| Per-op error bound (design budget) | 11,000 gas | 11,000 gas — UNCHANGED (it is a bound, and it still binds) |
+| Cumulative `SHORT_obs` after 50 ops | 53,192 gas (would have crossed 11,000 at op 10) | **1,742 gas** (measured; guard test asserts ≤ 11,000) |
+| Ops to self-trip the upper halt (`SHORT_obs > H_halt = 0.06 ether`) | ~58k @ 1 gwei / ~5.8k @ 10 gwei / ~580 @ 100 gwei | **~60M @ 1 gwei / ~6M @ 10 gwei / ~600k @ 100 gwei** (at the +1 gas/op residual) |
+| Drift-halt as an operational event | Unstated; a busy unit self-trips by volume alone | **No longer expected** for the calibrated shapes on any realistic horizon. If the 50-op guard test ever goes red, recalibrate the tail constant before any other change; do NOT raise `H_halt`. |
+
+### What this does NOT change
+
+- The brick condition, the detector, and the redeploy runbook are
+  UNAFFECTED. Drift moves `SHORT_obs` AWAY from the brick side
+  (toward the upper halt), so it can never manufacture a false Healthy
+  on a bricked unit; it can only raise the effective brick tolerance to
+  `δ + accumulated drift` (Closer 12 S1 §4 item 5). At the corrected
+  residual (+1 gas/op) that tolerance growth is negligible.
+- The upper halt still trips on a genuine shortfall: the halt's
+  security function is proven intact by
+  `test_c1202_haltStillTripsOnGenuineShortfall` (3-op bundle at 50 gwei
+  aborts with `UnaccountedShortfall` after 10 settled ops) and the
+  standing `test_oe1_crossBundleHaltAndRecovery`.
+- Recovery from a drift halt (if one ever occurs) is unchanged: paused
+  `rebaselineDeposit()` re-anchors `E_p := D_live` for a gap inside
+  `[−δ, H_halt]`; the detector reports it as `HaltedShortfall`.

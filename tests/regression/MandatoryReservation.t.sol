@@ -2,6 +2,7 @@
 pragma solidity ^0.8.24;
 
 import {GasPassHarness} from "../helpers/GasPassHarness.sol";
+import {StdStorage, stdStorage} from "forge-std/StdStorage.sol";
 import {GasPassRegistry} from "../../contracts/GasPassRegistry.sol";
 import {GasPassPaymaster} from "../../contracts/GasPassPaymaster.sol";
 import {SponsorshipReservation} from "../../contracts/SponsorshipReservation.sol";
@@ -29,6 +30,10 @@ import {PostOpMode} from "../../contracts/IEntryPointV07.sol";
 ///      prefund was ever debited; the funding check then reads the
 ///      pre-debit gap — see PolicyAllowlist._validate).
 contract MandatoryReservationTest is GasPassHarness {
+    // Phase 8.5.13 (CH-43): stdstore bypass for codeless-pointer
+    // states the setters now reject — see the codeless-reservation
+    // test below.
+    using stdStorage for StdStorage;
     bytes32 internal mandatoryId;
     bytes32 internal plainId;
     // Phase 8.5.8 (U-7, 1:1): the two policies live on two FRESH
@@ -98,11 +103,18 @@ contract MandatoryReservationTest is GasPassHarness {
     function test_mandatory_codelessReservationAddress_reverts() public {
         // Phase 8.5.9 freeze migration: same fresh-unit
         // construction, with a codeless (ghost) reservation address.
+        // Phase 8.5.13 (CH-43): the setter now rejects codeless
+        // addresses, so the codeless-reservation state is reached by
+        // writing the slot directly (test-only bypass — no public path
+        // can wire it anymore). The downstream assertion below
+        // (validation reverts ReservationNotConfigured) is unchanged.
         SponsorshipPolicy memory p = defaultPolicy();
         p.requiresReservation = true;
+        address ghost = makeAddr("ghost-reservation");
         GasPassPaymaster pm = freshPaymasterWith(
-            address(registry), address(defender), address(stream), makeAddr("ghost-reservation")
+            address(registry), address(defender), address(stream), address(0)
         );
+        stdstore.target(address(pm)).sig("reservation()").checked_write(ghost);
         bytes32 id = createActivePolicyOnPaymasterWith(pm, user, p);
         vm.expectRevert(GasPassPaymaster.ReservationNotConfigured.selector);
         validateAsEntryPointOnWithHash(pm, buildUserOpForPaymaster(address(pm), user, id), 0, HASH_A);

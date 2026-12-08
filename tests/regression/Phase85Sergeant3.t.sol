@@ -2,6 +2,7 @@
 pragma solidity ^0.8.24;
 
 import {GasPassHarness} from "../helpers/GasPassHarness.sol";
+import {StdStorage, stdStorage} from "forge-std/StdStorage.sol";
 import {GasPassRegistry} from "../../contracts/GasPassRegistry.sol";
 import {GasPassPaymaster} from "../../contracts/GasPassPaymaster.sol";
 import {GasStreamController} from "../../contracts/GasStreamController.sol";
@@ -81,6 +82,10 @@ contract MockPartialReservation {
 ///         the op, reverted with a different error, or had no such
 ///         function to call.
 contract Phase85Sergeant3Test is GasPassHarness {
+    // Phase 8.5.13 (CH-43): stdstore bypass for the codeless-defender
+    // state the setter now rejects — see
+    // test_med2_codelessDefenderCheck1FailsClosed below.
+    using stdStorage for StdStorage;
     bytes32 internal policyId;
 
     uint256 internal constant COST = 0.00032 ether;
@@ -199,10 +204,15 @@ contract Phase85Sergeant3Test is GasPassHarness {
         // Phase 8.5.10 (CH-43): the constructor now rejects a
         // codeless defender — construct valid, then swap the pointer
         // while unbound (the freeze engages only once bound+funded).
+        // Phase 8.5.13 (CH-43): the setter now rejects codeless
+        // addresses too, so the swap is a direct slot write (test-only
+        // bypass — no public path can wire it anymore). The downstream
+        // assertion below (validation reverts DefenderHalted) is
+        // unchanged.
         GasPassPaymaster pm = freshPaymasterWith(
             address(registry), address(defender), address(stream), address(0)
         );
-        pm.setDefender(address(0xE0A));
+        stdstore.target(address(pm)).sig("defender()").checked_write(address(0xE0A));
         bytes32 id = createActivePolicyOnPaymaster(pm, user);
         vm.expectRevert(GasPassPaymaster.DefenderHalted.selector);
         validateAsEntryPointOn(pm, buildUserOpForPaymaster(address(pm), user, id), 0);

@@ -2,6 +2,7 @@
 pragma solidity ^0.8.24;
 
 import {GasPassHarness, MockTarget} from "../helpers/GasPassHarness.sol";
+import {StdStorage, stdStorage} from "forge-std/StdStorage.sol";
 import {GasPassPaymaster} from "../../contracts/GasPassPaymaster.sol";
 import {PackedUserOperation, PostOpMode} from "../../contracts/IEntryPointV07.sol";
 
@@ -38,6 +39,10 @@ import {PackedUserOperation, PostOpMode} from "../../contracts/IEntryPointV07.so
 ///         were updated to assert the fail-closed behaviour instead.
 ///         No other existing test was touched.
 contract RemediationTest is GasPassHarness {
+    // Phase 8.5.13 (CH-43): stdstore bypass for the codeless stream
+    // controller state the setter now rejects — see
+    // test_regression_stream_eoaControllerValidationReverts below.
+    using stdStorage for StdStorage;
     bytes32 internal policyId;
 
     function setUp() public {
@@ -157,10 +162,15 @@ contract RemediationTest is GasPassHarness {
         // Phase 8.5.10 (CH-43/CH-44): construct valid, swap the
         // controller to the EOA + pre-link while unbound (see the
         // zero-controller test).
+        // Phase 8.5.13 (CH-43): the setter now rejects codeless
+        // addresses, so the swap is a direct slot write (test-only
+        // bypass — no public path can wire it anymore). The downstream
+        // assertion below (validation reverts
+        // StreamControllerNotConfigured) is unchanged.
         GasPassPaymaster pm = freshPaymasterWith(
             address(registry), address(defender), address(stream), address(0)
         );
-        pm.setStreamController(attacker);
+        stdstore.target(address(pm)).sig("streamController()").checked_write(attacker);
         bytes32 preId = registry.previewNextPolicyId();
         bytes32 preSid = stream.createStream(
             preId, user, 0.001 ether, 10 ether, block.timestamp, block.timestamp + 1 days

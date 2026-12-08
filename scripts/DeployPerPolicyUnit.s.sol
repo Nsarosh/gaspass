@@ -10,6 +10,7 @@ import {GasStreamController} from "../contracts/GasStreamController.sol";
 import {SelfDefendingController} from "../contracts/SelfDefendingController.sol";
 import {SponsorshipReservation} from "../contracts/SponsorshipReservation.sol";
 import {SponsorshipPolicy, PolicyStatus} from "../contracts/SponsorshipPolicy.sol";
+import {VerifyWiringLib} from "./VerifyWiring.s.sol";
 
 /// @title DeployPerPolicyUnit — per-policy (Option B / B-1:1) deployment procedure
 /// @notice Phase 8.5.8, Sergeant 3 (B2-9 + B-CONFIGURE). The procedure that
@@ -52,6 +53,12 @@ import {SponsorshipPolicy, PolicyStatus} from "../contracts/SponsorshipPolicy.so
 ///              the gate (FG-11): re-derive C_p/T_p and update the
 ///              defender BEFORE topping up.
 ///           11. Activate the policy. The unit is live.
+///
+///         Wiring attestation (CH-43, Phase 8.5.13):
+///         `VerifyWiringLib.verify` runs after step 5 (pre-binding)
+///         and after step 8 (post-binding, pre-funding); either
+///         failure aborts the procedure — a deploy cannot complete
+///         without a wiring verification pass (see runbook Step 2c).
 ///
 ///         SHARED components (never deployed per policy): GasPassRegistry
 ///         (the policyId namespace + spend ledgers), GasPassNFT (token
@@ -309,6 +316,15 @@ contract DeployPerPolicyUnit is GasPassDeployBase {
         }
         if (address(defender.registry()) != cfg.registry) revert WiringMismatch("defender.registry");
         if (stream.registry() != cfg.registry) revert WiringMismatch("stream.registry");
+        // Phase 8.5.13 (CH-43): wiring attestation, pre-binding — the
+        // deploy cannot proceed to policy creation with a unit whose
+        // pointers disagree. The read-backs above check the
+        // paymaster's OWN pointers; this checks the components agree
+        // with EACH OTHER (reservation back-pointers, defender /
+        // controller registry agreement). Reverts `WiringCheckFailed`
+        // on any mismatch — the unit is abandoned, never repaired in
+        // place.
+        VerifyWiringLib.verify(unit.paymaster);
 
         // --- Step 6: policy. Fresh run creates it; a reuse run (second
         //      invocation of the live two-step flow) reads the policy the
@@ -405,6 +421,13 @@ contract DeployPerPolicyUnit is GasPassDeployBase {
         }
         if (!paymaster.allowedPolicies(unit.policyId)) revert WiringMismatch("allowlist");
         if (paymaster.boundPolicyId() != unit.policyId) revert WiringMismatch("boundPolicyId");
+        // Phase 8.5.13 (CH-43): wiring attestation, post-binding —
+        // the bound-policy leg (registry knows the policy and names
+        // this paymaster; defender bound to it) only applies once a
+        // policy is bound, so it is re-run here, before any funding.
+        // A deploy that reaches funding has passed the attestation
+        // twice: unwired and bound.
+        VerifyWiringLib.verify(unit.paymaster);
 
         // --- Step 9: authorize the user (when one is configured). ---
         if (cfg.user != address(0)) {

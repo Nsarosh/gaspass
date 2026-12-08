@@ -34,62 +34,32 @@ interface IRegistryWiring {
     function policyExists(bytes32 policyId) external view returns (bool);
 }
 
-/// @title VerifyWiring
-/// @notice Phase 8.5.10 (CH-43, option (b)) — deploy-time wiring
-///         attestation for a GasPassPaymaster unit.
-///
-///         WHY THIS EXISTS: the Change 8 freeze makes pre-binding
-///         pointer choices permanent once the unit is bound+funded,
-///         and the 8.5.9 deviation justification ("no funds committed
-///         before binding") is UNSOUND — `depositToEntryPoint` is
-///         ungated before binding, so a funded-but-unbound unit CAN
-///         hold live funds, and a bound-but-unfunded unit CAN be
-///         re-pointed at a registry that knows nothing of its policy
-///         and then funded into the broken state (Gate D §3, Change 8).
-///         The corrected trust assumption is: **the owner is trusted
-///         until the unit is bound+funded**. This script is the
-///         attestation that must run — and PASS — after wiring and
-///         before the unit is treated as deployable, so a wrong
-///         pre-binding choice cannot be silently locked in.
-///
-///         WHAT IT CHECKS (all reads, no state changes):
-///           1. Every configured pointer has code (no EOA / 0-code).
-///           2. The defender reads the SAME registry as the paymaster
-///              (catches Gate D window 1: registry re-pointed while
-///              the defender still points at the old registry).
-///           3. The stream controller reads the SAME registry.
-///           4. The reservation (if configured) reads the SAME
-///              registry and names THIS paymaster (and the same
-///              stream controller).
-///           5. If a policy is bound: the registry knows it AND names
-///              THIS paymaster, and the defender's immutable policyId
-///              IS the bound policy (catches Gate D window 2: bound
-///              unit re-pointed at a fresh registry).
-///
-///         WHAT IT CANNOT CHECK: two distinct deployments of the SAME
-///         audited bytecode are indistinguishable on-chain (a fresh
-///         `GasPassRegistry` has the same runtime code as the audited
-///         one — the registry carries no immutables). A re-point to an
-///         identical-but-wrong registry is therefore caught only by
-///         the CONSISTENCY checks above (defender / controller /
-///         reservation / bound-policy agreement), not by a codehash.
-///         The deployment record must additionally pin the intended
-///         registry ADDRESS (see docs/ATLANTIC_DEPLOYMENT_RUNBOOK.md
-///         §5); this script verifies the unit is self-consistent,
-///         the record verifies it is the INTENDED unit.
-///
-///         USAGE (read-only, no broadcast):
-///           `forge script scripts/VerifyWiring.s.sol --rpc-url <url>`
-///         with `GASPASS_PAYMASTER` set to the unit's address, or
-///         call `verify(paymaster)` from a test / another script.
-///         Any failure REVERTS with `WiringCheckFailed(reason)`.
-contract VerifyWiring is Script {
+/// @title VerifyWiringLib
+/// @notice Phase 8.5.13 (CH-43) — the wiring attestation as an
+///         internal library, so deploy scripts can run the check
+///         WITHOUT deploying a helper contract (the functions inline
+///         into the caller); the `VerifyWiring` Script contract below
+///         is the CLI + test-facing wrapper over the same logic.
+///         This mirrors the Phase 8.5.10 (CH-47) precedent
+///         (`VerifyLibraryLinkLib`): Closer 12 found `VerifyWiring`
+///         was invoked by NO deploy script and mentioned NOWHERE in
+///         the deployment runbook, so the attestation existed but
+///         nothing enforced it. `DeployPerPolicyUnit.deployUnit` now
+///         calls `VerifyWiringLib.verify` after wiring (step 5) and
+///         after binding (step 8) — a deploy cannot complete without
+///         a wiring verification pass. The checks themselves are
+///         unchanged from the 8.5.10 script (see the contract doc
+///         below); only the call shape moved into the library.
+library VerifyWiringLib {
     /// @notice A wiring consistency check failed; `reason` names it.
+    /// @dev Same signature as `VerifyWiring.WiringCheckFailed`, so
+    ///      the selector — and therefore every test revert match —
+    ///      is identical whichever declaration the revert comes from.
     error WiringCheckFailed(string reason);
 
     /// @notice Verify one deployed paymaster unit. Returns true iff
     ///         every check passes; reverts otherwise.
-    function verify(address paymasterAddr) external view returns (bool) {
+    function verify(address paymasterAddr) internal view returns (bool) {
         IPaymasterWiring pm = IPaymasterWiring(paymasterAddr);
         address registryAddr = pm.registry();
         address defenderAddr = pm.defender();
@@ -158,6 +128,69 @@ contract VerifyWiring is Script {
         }
 
         return true;
+    }
+}
+
+/// @title VerifyWiring
+/// @notice Phase 8.5.10 (CH-43, option (b)) — deploy-time wiring
+///         attestation for a GasPassPaymaster unit.
+///
+///         WHY THIS EXISTS: the Change 8 freeze makes pre-binding
+///         pointer choices permanent once the unit is bound+funded,
+///         and the 8.5.9 deviation justification ("no funds committed
+///         before binding") is UNSOUND — `depositToEntryPoint` is
+///         ungated before binding, so a funded-but-unbound unit CAN
+///         hold live funds, and a bound-but-unfunded unit CAN be
+///         re-pointed at a registry that knows nothing of its policy
+///         and then funded into the broken state (Gate D §3, Change 8).
+///         The corrected trust assumption is: **the owner is trusted
+///         until the unit is bound+funded**. This script is the
+///         attestation that must run — and PASS — after wiring and
+///         before the unit is treated as deployable, so a wrong
+///         pre-binding choice cannot be silently locked in.
+///
+///         WHAT IT CHECKS (all reads, no state changes):
+///           1. Every configured pointer has code (no EOA / 0-code).
+///           2. The defender reads the SAME registry as the paymaster
+///              (catches Gate D window 1: registry re-pointed while
+///              the defender still points at the old registry).
+///           3. The stream controller reads the SAME registry.
+///           4. The reservation (if configured) reads the SAME
+///              registry and names THIS paymaster (and the same
+///              stream controller).
+///           5. If a policy is bound: the registry knows it AND names
+///              THIS paymaster, and the defender's immutable policyId
+///              IS the bound policy (catches Gate D window 2: bound
+///              unit re-pointed at a fresh registry).
+///
+///         WHAT IT CANNOT CHECK: two distinct deployments of the SAME
+///         audited bytecode are indistinguishable on-chain (a fresh
+///         `GasPassRegistry` has the same runtime code as the audited
+///         one — the registry carries no immutables). A re-point to an
+///         identical-but-wrong registry is therefore caught only by
+///         the CONSISTENCY checks above (defender / controller /
+///         reservation / bound-policy agreement), not by a codehash.
+///         The deployment record must additionally pin the intended
+///         registry ADDRESS (see docs/ATLANTIC_DEPLOYMENT_RUNBOOK.md
+///         §5); this script verifies the unit is self-consistent,
+///         the record verifies it is the INTENDED unit.
+///
+///         USAGE (read-only, no broadcast):
+///           `forge script scripts/VerifyWiring.s.sol --rpc-url <url>`
+///         with `GASPASS_PAYMASTER` set to the unit's address, or
+///         call `verify(paymaster)` from a test / another script.
+///         Any failure REVERTS with `WiringCheckFailed(reason)`.
+contract VerifyWiring is Script {
+    /// @notice A wiring consistency check failed; `reason` names it.
+    error WiringCheckFailed(string reason);
+
+    /// @notice Verify one deployed paymaster unit. Returns true iff
+    ///         every check passes; reverts otherwise.
+    /// @dev Thin wrapper over `VerifyWiringLib.verify` — the checks
+    ///      live in the library so deploy scripts can call them
+    ///      without deploying this contract (Phase 8.5.13, CH-43).
+    function verify(address paymasterAddr) external view returns (bool) {
+        return VerifyWiringLib.verify(paymasterAddr);
     }
 
     /// @notice `forge script` entrypoint: verify the paymaster in

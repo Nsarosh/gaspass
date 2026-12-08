@@ -300,6 +300,93 @@ REQUIRED, not advisory.
    forbids re-pointing a policy at another paymaster, CH-26). Never
    fund a unit further while it shares a reservation.
 
+### Step 2c — REQUIRED: wiring attestation (CH-43)
+
+**Do not treat a deployed unit as deployable until its wiring has been
+attested.** The Change 8 freeze makes pre-binding pointer choices
+permanent once the unit is bound+funded, and a funded-but-unbound unit
+can hold live funds — so a wrong pre-binding choice (a foreign
+reservation, a defender on a different registry, a codeless pointer)
+would be locked in forever if it reached funding.
+
+1. **The per-policy procedure enforces it.** `DeployPerPolicyUnit`
+   runs `VerifyWiringLib.verify` TWICE per deploy: after wiring
+   (step 5, pre-binding) and after binding (step 8, pre-funding).
+   Either failure aborts the procedure — a deploy cannot complete
+   without a wiring verification pass. The on-chain setters enforce
+   the other half: `setRegistry` / `setDefender` /
+   `setStreamController` / `setReservation` reject codeless addresses
+   (`PointerHasNoCode`); `address(0)` stays allowed for the three
+   optional pointers ("not configured").
+2. **Standalone attestation (any unit, any time):**
+   ```sh
+   GASPASS_PAYMASTER=<paymaster> \
+   forge script scripts/VerifyWiring.s.sol --rpc-url pharos_atlantic -vvv
+   ```
+   Read-only; reverts `WiringCheckFailed(reason)` on any failure.
+   What it checks: (1) every configured pointer has code; (2) the
+   defender reads the SAME registry as the paymaster; (3) the stream
+   controller reads the SAME registry; (4) the reservation (if any)
+   reads the same registry and names THIS paymaster (and the same
+   stream controller); (5) if a policy is bound, the registry knows
+   it AND names this paymaster, and the defender is bound to it.
+3. **What it cannot check:** two distinct deployments of the SAME
+   audited bytecode are indistinguishable on-chain. A re-point to an
+   identical-but-wrong registry is caught only by the consistency
+   checks above — so the deployment record must additionally pin the
+   INTENDED registry address per unit; this script verifies the unit
+   is self-consistent, the record verifies it is the INTENDED unit.
+4. **On failure: abandon the unit, never repair it in place.** A
+   mis-wired unit holds no deposit yet if the failure is at deploy
+   time; if it already holds funds, drain it via the Step 2
+   withdrawal procedure and abandon it (same recovery as F-S1-1).
+
+### Step 2d — Fee ceiling is irreversible after first funding (C12-01)
+
+**Decide `FEE_CEILING` before the first funding — there is no way to
+change it on a live unit.** `setFeeCeiling` is frozen once a policy is
+bound AND the unit holds a deposit (`PointersFrozenWhileFunded`), and
+no in-place re-setting path exists:
+
+- Pausing does NOT unfreeze it (the freeze does not read `paused`).
+- Draining does NOT unfreeze it: the withdrawal gate always leaves
+  `H` (0.0406286 ether) plus live reservations behind, so the deposit
+  can never reach 0 — verified by
+  `test_8513_C1201_maxWithdrawalCannotReachZeroDeposit`.
+- A ceiling change without a coordinated defender re-derivation
+  would not help anyway: the funding gate compares the derived cap /
+  threshold against the defender's stored values, so a new ceiling
+  makes the next funding/rebaseline fail with
+  `defender-cap-mismatch` until the defender is re-derived — verified
+  by `test_8513_C1201_ceilingChangeWithoutDefenderRederivationBricksFunding`.
+  That coordinated re-set is only possible while the unit is
+  unfunded, because `setFeeCeiling` itself is frozen once funded.
+
+Procedure (per-policy units, `GASPASS_UNIT_FEE_CEILING_WEI`):
+
+1. Before the first funding run, read the LIVE Atlantic base fee and
+   set the ceiling to base fee plus a safety multiple. Record all
+   three — the live base fee, the multiple, and the resulting ceiling
+   — in the deployment record next to the unit. Never copy the 1 gwei
+   test fixture into a deployment.
+2. If the live base fee later rises above a unit's ceiling, new
+   fundings and rebaselines on that unit revert fail-closed
+   (`basefee-above-feeCeiling`); already-funded policies keep
+   validating. **Do not fund that unit further.**
+3. To change the ceiling, deploy a FRESH unit with the new ceiling
+   (`scripts/DeployPerPolicyUnit.s.sol`, same procedure as a normal
+   per-policy deployment — see `docs/F_S1_1_REDEPLOY_RECOVERY.md`
+   Steps 4–6), migrate users/reserver to the new policy, drain the
+   old unit via its withdrawal allowance, and abandon the old unit.
+   A fresh policy is required — the 1:1 binding forbids re-pointing
+   a policy at another paymaster (CH-26).
+
+This corrects the adoption record's D-6 line ("re-setting it after a
+base-fee breach is an owner action", `docs/PHASE_8_5_11_D3_D6_ADOPTION.md`
+§D-6): re-setting is an owner action ONLY for units that were never
+funded. That file is audit evidence and is not rewritten; the
+correction lives here and in the Phase 8.5.13 report.
+
 ### Step 3 — Fund the paymaster
 
 ```sh

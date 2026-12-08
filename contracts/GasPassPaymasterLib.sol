@@ -241,6 +241,80 @@ library GasPassPaymasterLib {
     uint256 internal constant VALIDATION_STREAM_CALL_GAS = 50_000;
     uint256 internal constant VALIDATION_RESERVATION_CALL_GAS = 50_000;
 
+    /// @notice Phase 8.5.13 (CH-48): gas stipends for EVERY external
+    ///         call `settlePostOpLedgers` makes in `postOp` (via
+    ///         `debitStream` / `detectRevocation` / the settlement
+    ///         body). Closer 12 proved 6 uncapped calls let a
+    ///         malicious/slow pointer inflate postOp gas without bound;
+    ///         the audit found 7 more in the same function, for 13
+    ///         call sites total. Each stipend bounds one call: a
+    ///         burning callee consumes at most its stipend, then the
+    ///         try/catch fires (fail-closed for the stream debit,
+    ///         best-effort event for registry / reservation /
+    ///         defender reporting and revocation detection).
+    /// @dev Sizing (measured, worst-case shapes, Foundry trace
+    ///      subcall gas — cold/first-write state). CRITICAL: the trace
+    ///      bracket is NET of the 4,800 gas refund the storage-based
+    ///      `ReentrancyGuard` earns when its `_status` slot is reset
+    ///      (2→1) at the end of a `nonReentrant` call — but the refund
+    ///      is only realised at transaction end, so the call needs the
+    ///      GROSS gas (net + 4,800) to complete. Sizing from the net
+    ///      trace value UNDER-sizes every `nonReentrant` callee by
+    ///      4,800 and makes it OOG on the unlock SSTORE (this is what
+    ///      the v1 stipends did — see the Phase 8.5.13 S1 report).
+    ///      GROSS costs: isStreamCancelled 26,095 (view) -> 28,000;
+    ///      accruedQuota 2,152 warm (always follows isStreamCancelled,
+    ///      which warms the struct; cold would be ~26,095) -> 6,000;
+    ///      spendFromStream 40,808 net + 4,800 = 45,608 -> 48,000;
+    ///      registry recordSpend 191,493 max across shapes (187,493
+    ///      P84 worst-case, 191,493 base-only) -> 196,000;
+    ///      recordStreamDailySpend 27,799 FIRST-WRITE (see below) ->
+    ///      30,000; hasReservation
+    ///      2,577 -> 3,500; settle 81,627 -> 85,000; defender
+    ///      recordSpend 53,979 + 4,800 = 58,779 -> 60,000;
+    ///      recordAttempt 41,084 + 4,800 = 45,884 -> 47,000;
+    ///      recordFailure 29,173 + 4,800 = 33,973 -> 35,000;
+    ///      isPolicyActiveStored 748 warm (recordSpend runs first;
+    ///      cold 4,748) -> 3,000; getAuthorization 5,011 -> 6,000;
+    ///      checkEntitlement 16,320 -> 18,000. Sum of stipends =
+    ///      565,500. FIRST-WRITE NOTE: recordStreamDailySpend costs
+    ///      only 7,899 when `recordSpend` (same op, nonzero amount)
+    ///      already did the first-write to `_dailySpent` — but when
+    ///      `recordSpend` is called with amount 0 (stream-only split,
+    ///      LOW-10 shape), its `_dailySpent += 0` is a no-op and
+    ///      recordStreamDailySpend pays the full first-write SSTORE
+    ///      (22,100) for 27,799 total. The v1 9,000 stipend OOGed
+    ///      exactly there (3 tests failed: low10 x2, checkpoint x1).
+    ///      The 30,000 stipend covers the 27,799 first-write with
+    ///      2,201 margin. KNOWN GAPS (see the S1 report): (a) a
+    ///      `windowSeconds > 0` policy pays one extra `_windowTxCount`
+    ///      SSTORE in recordSpend (~+20,000 first-write) that the
+    ///      196,000 stipend does NOT cover — that first op of a new
+    ///      window epoch fails best-effort (SpendRecordFailed event;
+    ///      funding ledger still correct; registry quota under-counted
+    ///      by one op, self-correcting on the next op). (b) The
+    ///      all-pointers-burning aggregate (base ~131,490 + 550,500 =
+    ///      ~681,990) exceeds the 650,000 floor — the floor binds
+    ///      against any SINGLE malicious pointer (the realistic CH-48
+    ///      threat; measured per-pointer in the S1 report) but not
+    ///      against all five pointers burning simultaneously (which
+    ///      also cannot complete: the stream fail-closed reverts
+    ///      first). Raising the postOp floor to 700k would cover
+    ///      both gaps.
+    uint256 internal constant POSTOP_STREAM_IS_CANCELLED_CALL_GAS = 28_000;
+    uint256 internal constant POSTOP_STREAM_ACCRUED_QUOTA_CALL_GAS = 6_000;
+    uint256 internal constant POSTOP_STREAM_SPEND_CALL_GAS = 48_000;
+    uint256 internal constant POSTOP_REGISTRY_RECORD_SPEND_CALL_GAS = 196_000;
+    uint256 internal constant POSTOP_REGISTRY_RECORD_STREAM_DAILY_CALL_GAS = 30_000;
+    uint256 internal constant POSTOP_RESERVATION_HAS_CALL_GAS = 3_500;
+    uint256 internal constant POSTOP_RESERVATION_SETTLE_CALL_GAS = 85_000;
+    uint256 internal constant POSTOP_DEFENDER_RECORD_SPEND_CALL_GAS = 60_000;
+    uint256 internal constant POSTOP_DEFENDER_RECORD_ATTEMPT_CALL_GAS = 47_000;
+    uint256 internal constant POSTOP_DEFENDER_RECORD_FAILURE_CALL_GAS = 35_000;
+    uint256 internal constant POSTOP_REGISTRY_IS_ACTIVE_CALL_GAS = 3_000;
+    uint256 internal constant POSTOP_REGISTRY_GET_AUTH_CALL_GAS = 6_000;
+    uint256 internal constant POSTOP_REGISTRY_CHECK_ENTITLEMENT_CALL_GAS = 18_000;
+
     // ------------------------------------------------------------------------
     // O-E1 exact-charge reconstruction constants (identical values to
     // GasPassPaymaster's public constants)
@@ -260,7 +334,10 @@ library GasPassPaymasterLib {
     ///         `recordFundingLedger` DELEGATECALL + ABI encoding now sit
     ///         after the measurement point (see the paymaster constant's
     ///         RECALIBRATION note for the measured numbers).
-    uint256 internal constant OE1_POST_OP_TAIL_GAS = 16_800;
+    ///         Recalibrated Phase 8.5.13 (C12-02): 16,800 → 17,944
+    ///         (+1,144) — steady-state error +1,030 → +1 gas/op
+    ///         (see the paymaster constant's note). `H_halt` NOT raised.
+    uint256 internal constant OE1_POST_OP_TAIL_GAS = 17_944;
     /// @notice First-write premium for the `settledSpent` SSTORE.
     uint256 internal constant OE1_FIRST_WRITE_PREMIUM_GAS = 17_200;
 
@@ -288,6 +365,12 @@ library GasPassPaymasterLib {
     error PolicyBindingBroken(bytes32 boundPolicyId);
     error ReservationNotConfigured();
     error WrongPaymasterBound(bytes32 policyId, address expected, address actual);
+    /// @notice Phase 8.5.13 (CH-10): a zero per-tx spend cap
+    ///         (`maxSpendPerTx == 0`, i.e. UNLIMITED in check 8) may
+    ///         not bind to a paymaster. Same condition the funding gate
+    ///         rejects as `"maxSpendPerTx-zero"`, re-checked here because
+    ///         the pre-funded path never runs the funding gate.
+    error ZeroMaxSpendPerTx(bytes32 policyId);
     error PolicyAllowlistFrozenWhileFunded(bytes32 policyId, uint256 deposit);
     error PolicyBindingConflict(bytes32 boundPolicyId, bytes32 policyId);
     error MaxSpendPerTxExceeded(uint256 worstCaseCost, uint256 maxSpendPerTx);
@@ -774,21 +857,21 @@ library GasPassPaymasterLib {
             revert StreamControllerNotConfigured();
         }
         bool cancelled;
-        try IGasStreamControllerLib(streamController).isStreamCancelled(streamId) returns (bool c) {
+        try IGasStreamControllerLib(streamController).isStreamCancelled{gas: POSTOP_STREAM_IS_CANCELLED_CALL_GAS}(streamId) returns (bool c) {
             cancelled = c;
         } catch {
             cancelled = false;
         }
         if (cancelled) revert StreamDebitFailed(streamId, actualGasCost);
         uint256 streamAvailable;
-        try IGasStreamControllerLib(streamController).accruedQuota(streamId) returns (uint256 available) {
+        try IGasStreamControllerLib(streamController).accruedQuota{gas: POSTOP_STREAM_ACCRUED_QUOTA_CALL_GAS}(streamId) returns (uint256 available) {
             streamAvailable = available;
         } catch {
             revert StreamNotFound(streamId);
         }
         streamPortion = settledCost < streamAvailable ? settledCost : streamAvailable;
         if (streamPortion > 0) {
-            try IGasStreamControllerLib(streamController).spendFromStream(streamId, streamPortion) {} catch {
+            try IGasStreamControllerLib(streamController).spendFromStream{gas: POSTOP_STREAM_SPEND_CALL_GAS}(streamId, streamPortion) {} catch {
                 revert StreamDebitFailed(streamId, streamPortion);
             }
         }
@@ -800,7 +883,7 @@ library GasPassPaymasterLib {
     ///         reverts, never skips settlement.
     function detectRevocation(address registry, bytes32 policyId, address user, bytes32 userOpHash) internal {
         if (registry.code.length == 0) return;
-        try IGasPassRegistry(registry).isPolicyActiveStored(policyId) returns (bool active) {
+        try IGasPassRegistry(registry).isPolicyActiveStored{gas: POSTOP_REGISTRY_IS_ACTIVE_CALL_GAS}(policyId) returns (bool active) {
             if (!active) {
                 emit SpendSettledAfterRevoke(policyId, user, userOpHash, "policy inactive");
                 return;
@@ -808,7 +891,7 @@ library GasPassPaymasterLib {
         } catch {
             return;
         }
-        try IGasPassRegistry(registry).getAuthorization(policyId, user) returns (bool granted, uint256) {
+        try IGasPassRegistry(registry).getAuthorization{gas: POSTOP_REGISTRY_GET_AUTH_CALL_GAS}(policyId, user) returns (bool granted, uint256) {
             if (!granted) {
                 emit SpendSettledAfterRevoke(policyId, user, userOpHash, "authorization revoked");
                 return;
@@ -817,7 +900,7 @@ library GasPassPaymasterLib {
             return;
         }
         // Entitlement re-check: balance + stored status (TIMESTAMP-free).
-        try IGasPassRegistry(registry).checkEntitlement(policyId, user) returns (bool entitled) {
+        try IGasPassRegistry(registry).checkEntitlement{gas: POSTOP_REGISTRY_CHECK_ENTITLEMENT_CALL_GAS}(policyId, user) returns (bool entitled) {
             if (!entitled) {
                 emit SpendSettledAfterRevoke(policyId, user, userOpHash, "entitlement invalid");
             }
@@ -856,7 +939,7 @@ library GasPassPaymasterLib {
         // forge-lint: disable-next-line(reentrancy-events)
         emit SpendRecordFailed(ctx.policyId, ctx.user, basePortion, "registry has no code");
     } else {
-        try IGasPassRegistry(addrs.registry).recordSpend(ctx.policyId, ctx.user, basePortion) {} catch (bytes memory reason) {
+        try IGasPassRegistry(addrs.registry).recordSpend{gas: POSTOP_REGISTRY_RECORD_SPEND_CALL_GAS}(ctx.policyId, ctx.user, basePortion) {} catch (bytes memory reason) {
             // this event is the ONLY record of a failed settlement; it must be emitted from the catch block, i.e. after the failed call.
             // forge-lint: disable-next-line(reentrancy-events)
             emit SpendRecordFailed(ctx.policyId, ctx.user, basePortion, reason);
@@ -876,7 +959,7 @@ library GasPassPaymasterLib {
         // is tracked in the Phase 8.5 fix-pass report (the floor
         // was raised to 650k by the HIGH-1 fix in this pass).
         if (streamPortion > 0) {
-            try IGasPassRegistry(addrs.registry).recordStreamDailySpend(ctx.policyId, ctx.user, streamPortion) {} catch (
+            try IGasPassRegistry(addrs.registry).recordStreamDailySpend{gas: POSTOP_REGISTRY_RECORD_STREAM_DAILY_CALL_GAS}(ctx.policyId, ctx.user, streamPortion) {} catch (
                 bytes memory reason
             ) {
                 // forge-lint: disable-next-line(reentrancy-events)
@@ -905,9 +988,9 @@ library GasPassPaymasterLib {
             // forge-lint: disable-next-line(reentrancy-events)
             emit ReservationSettleFailed(ctx.userOpHash, "reservation has no code");
         } else {
-            try ISponsorshipReservationLib(addrs.reservation).hasReservation(ctx.userOpHash) returns (bool exists) {
+            try ISponsorshipReservationLib(addrs.reservation).hasReservation{gas: POSTOP_RESERVATION_HAS_CALL_GAS}(ctx.userOpHash) returns (bool exists) {
                 if (exists) {
-                    try ISponsorshipReservationLib(addrs.reservation).settle(ctx.userOpHash, settledCost) {} catch (bytes memory reason) {
+                    try ISponsorshipReservationLib(addrs.reservation).settle{gas: POSTOP_RESERVATION_SETTLE_CALL_GAS}(ctx.userOpHash, settledCost) {} catch (bytes memory reason) {
                         // this event is the ONLY record of a failed reservation settle; it must be emitted from the catch block.
                         // forge-lint: disable-next-line(reentrancy-events)
                         emit ReservationSettleFailed(ctx.userOpHash, reason);
@@ -930,12 +1013,12 @@ library GasPassPaymasterLib {
             // forge-lint: disable-next-line(reentrancy-events)
             emit DefenderReportFailed(ctx.policyId, ctx.user, "defender has no code");
         } else {
-            try ISelfDefendingControllerLib(addrs.defender).recordSpend(ctx.policyId, ctx.user, settledCost) {} catch {
+            try ISelfDefendingControllerLib(addrs.defender).recordSpend{gas: POSTOP_DEFENDER_RECORD_SPEND_CALL_GAS}(ctx.policyId, ctx.user, settledCost) {} catch {
                 // see above.
                 // forge-lint: disable-next-line(reentrancy-events)
                 emit DefenderReportFailed(ctx.policyId, ctx.user, "recordSpend");
             }
-            try ISelfDefendingControllerLib(addrs.defender).recordAttempt(ctx.policyId, ctx.user) {} catch {
+            try ISelfDefendingControllerLib(addrs.defender).recordAttempt{gas: POSTOP_DEFENDER_RECORD_ATTEMPT_CALL_GAS}(ctx.policyId, ctx.user) {} catch {
                 // see above.
                 // forge-lint: disable-next-line(reentrancy-events)
                 emit DefenderReportFailed(ctx.policyId, ctx.user, "recordAttempt");
@@ -958,7 +1041,7 @@ library GasPassPaymasterLib {
             // worst-case `opReverted` postOp is measured in
             // GasProfilesPhase84 (still under the 650k floor).
             if (mode == PostOpMode.opReverted) {
-                try ISelfDefendingControllerLib(addrs.defender).recordFailure(ctx.policyId) {} catch {
+                try ISelfDefendingControllerLib(addrs.defender).recordFailure{gas: POSTOP_DEFENDER_RECORD_FAILURE_CALL_GAS}(ctx.policyId) {} catch {
                     // forge-lint: disable-next-line(reentrancy-events)
                     emit DefenderReportFailed(ctx.policyId, ctx.user, "recordFailure");
                 }
@@ -1275,10 +1358,37 @@ library GasPassPaymasterLib {
             if (policy.paymaster != address(this)) {
                 revert WrongPaymasterBound(policyId, address(this), policy.paymaster);
             }
-            // Phase 8.5.10 (CH-29 / CH-10, Sergeant 2): re-gate a
-            // pre-funded/bootstrap unit binding a zero-cap policy — a
-            // defender in the configured-then-removed state must not
-            // be bound. The check runs after the binding is confirmed
+            // Phase 8.5.13 (CH-10, Sergeant 2): re-gate the FG-1 leg
+            // at binding — a zero-cap policy (`maxSpendPerTx == 0`
+            // means UNLIMITED in check 8) must never bind, so a
+            // pre-funded / bootstrap unit cannot take it ungated. The
+            // funding gate already rejects zero-cap at funding time
+            // ("maxSpendPerTx-zero"), but it never runs on the
+            // pre-funded path: `depositToEntryPoint` is ungated while
+            // unbound, and binding imposed no cap check. A full
+            // funding-gate re-run at binding is infeasible — deploy-only
+            // mode binds before defender params exist, so it would fail
+            // "defender-cap-zero" on every two-step deploy. Rejecting
+            // zero in `SponsorshipPolicy.validate()` was rejected
+            // instead: zero-cap policies are legitimately creatable
+            // (`test_gate_maxSpendPerTxZero` pins creation + gate
+            // rejection) and activation must keep accepting them
+            // (`test_crit2_attackerSponsorActivateAuthorizeCannotSpend`
+            // pins ACTIVE + authorized-but-not-allowlisted). Binding is
+            // the paymaster-exposure choke point: nothing can sponsor
+            // without it. The update path needs no extra gate: FG-7
+            // blocks cap-removal-to-zero on any non-DRAFT policy while
+            // the deposit is nonzero, and the deposit can never reach
+            // zero (`test_FG7_stillBlockedAfterMaxWithdrawal`).
+            if (policy.maxSpendPerTx == 0) revert ZeroMaxSpendPerTx(policyId);
+            // Phase 8.5.10 (CH-29, Sergeant 2): re-gate a
+            // pre-funded/bootstrap unit binding — a defender in the
+            // configured-then-removed state must not be bound. (The
+            // 8.5.10 comment here previously cited CH-10 as well; that
+            // was the misclassification Closer 12 corrected — the
+            // defender latch never checked the policy's own
+            // maxSpendPerTx. The zero-cap check is the new block
+            // above.) The check runs after the binding is confirmed
             // (WrongPaymasterBound first) and before the freeze /
             // 1:1-topology checks below. Never-configured params pass.
             _requireDefenderParamsNotRemoved(defender, policyId);

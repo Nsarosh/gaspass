@@ -716,7 +716,32 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     ///         steady-state error at ~864 gas and the cumulative
     ///         at ~6,012 gwei. The library's copy of this constant
     ///         MUST stay identical (it cannot import this contract).
-    uint256 public constant OE1_POST_OP_TAIL_GAS = 16_800;
+    ///         RECALIBRATION (Phase 8.5.13, C12-02): 16,800 →
+    ///         17,944 (+1,144). Closer 12 re-measured the landed
+    ///         8.5.11 tree and found the steady-state error was
+    ///         +1,030 gas/op, not ~864 as the 8.5.9 note claimed
+    ///         (the 8.5.9 S3 re-measurement on the landed tree
+    ///         already recorded 1,030; the ~864 figure was a
+    ///         pre-land estimate). A +1,030 gas/op systematic
+    ///         under-record self-trips the upper halt
+    ///         (`SHORT_obs > H_halt`) by volume alone after
+    ///         ~58k ops @ 1 gwei / ~5.8k @ 10 gwei / ~580 @
+    ///         100 gwei. The reconstruction is linear in this
+    ///         constant with slope 0.9 (each +1 gas of tail adds
+    ///         +1 gas to the recorded charge and -0.1 gas via the
+    ///         10% penalty term), so +1,144 recentres the
+    ///         steady-state error at +1 gas/op (measured on the
+    ///         8.5.13 tree: 1, 1, 1, 1 steady state; first-op
+    ///         1,693, the one-time nonce-0 effect). `H_halt`
+    ///         itself is NOT raised: it sits at/below the proven
+    ///         gross masking bound (~0.0603 ether), so raising it
+    ///         would weaken the halt. The fix is at the drift
+    ///         source, not the threshold. Guard:
+    ///         `tests/regression/Phase8513Sergeant3.t.sol`
+    ///         50-op long-run drift test (cumulative SHORT_obs
+    ///         <= 11,000 gas after 50 ops; FAILS on the old
+    ///         constant at op 10).
+    uint256 public constant OE1_POST_OP_TAIL_GAS = 17_944;
 
     /// @notice First-write premium for the `settledSpent` SSTORE
     ///         (EIP-2929). The slot is warmed by validation (the
@@ -1332,6 +1357,9 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     function setRegistry(address registry_) external onlyOwner {
         _requirePointersNotFrozen();
         if (registry_ == address(0)) revert ZeroAddress();
+        // Phase 8.5.13 (CH-43): a re-point at a codeless address must
+        // revert — the freeze below would otherwise lock it in.
+        _requireHasCode(registry_);
         address oldRegistry = address(registry);
         registry = IGasPassRegistry(registry_);
         emit RegistryUpdated(oldRegistry, registry_);
@@ -1342,6 +1370,9 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     ///      live (see `_requirePointersNotFrozen`).
     function setDefender(address defender_) external onlyOwner {
         _requirePointersNotFrozen();
+        // Phase 8.5.13 (CH-43): a re-point at a codeless address must
+        // revert; address(0) ("no defender configured") still passes.
+        _requireHasCode(defender_);
         // address(0) is intentionally allowed: it means "no defender configured".
         // forge-lint: disable-next-line(missing-zero-check)
         address oldDefender = address(defender);
@@ -1354,6 +1385,9 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     ///      live (see `_requirePointersNotFrozen`).
     function setStreamController(address streamController_) external onlyOwner {
         _requirePointersNotFrozen();
+        // Phase 8.5.13 (CH-43): a re-point at a codeless address must
+        // revert; address(0) ("no streams configured") still passes.
+        _requireHasCode(streamController_);
         // address(0) is intentionally allowed: it means "no streams configured".
         // forge-lint: disable-next-line(missing-zero-check)
         address oldController = address(streamController);
@@ -1369,11 +1403,46 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     ///      live (see `_requirePointersNotFrozen`).
     function setReservation(address reservation_) external onlyOwner {
         _requirePointersNotFrozen();
+        // Phase 8.5.13 (CH-43): a re-point at a codeless address must
+        // revert; address(0) ("no reservations configured") still passes.
+        _requireHasCode(reservation_);
         // address(0) is intentionally allowed: it means "no reservations configured".
         // forge-lint: disable-next-line(missing-zero-check)
         address oldReservation = address(reservation);
         reservation = ISponsorshipReservation(reservation_);
         emit ReservationContractUpdated(oldReservation, reservation_);
+    }
+
+    /// @notice Phase 8.5.13 (CH-43): a wiring pointer being set must be
+    ///         a contract when nonzero. address(0) stays allowed for the
+    ///         optional pointers (defender / streamController /
+    ///         reservation) — it means "not configured"; the registry
+    ///         (required) rejects zero separately in its setter. A
+    ///         codeless pointer would fail every read or silently
+    ///         satisfy a code-length skip, and the Change 8 freeze would
+    ///         then lock the bad wiring in permanently once the unit is
+    ///         bound+funded. One shared helper, not four inline checks.
+    /// @dev SIZE: hand-written assembly, deliberately — the Solidity
+    ///         form costs ~109 bytes of runtime across the four call
+    ///         sites + helper, enough to push the paymaster over the
+    ///         EIP-170 limit (F-858-1 re-opened). The assembly form is
+    ///         a single `EXTCODESIZE` + conditional revert with the
+    ///         `PointerHasNoCode(address)` selector (`0xccf748ac`,
+    ///         verified: `cast sig "PointerHasNoCode(address)"`), no
+    ///         ABI-encode/decode machinery — same revert data as the
+    ///         constructor's Solidity-form check. Precedent:
+    ///         `_linkedStreamCancelled` below uses assembly for the
+    ///         same reason. NOTE on the condition: `gt(pointer, 0)`
+    ///         (not `and(pointer, ...)` — that would mask to the
+    ///         address's lowest bit and only revert for odd addresses).
+    function _requireHasCode(address pointer) internal view {
+        assembly {
+            if and(gt(pointer, 0), iszero(extcodesize(pointer))) {
+                mstore(0, shl(224, 0xccf748ac))
+                mstore(4, pointer)
+                revert(0, 36)
+            }
+        }
     }
 
     /// @notice Phase 8.5.9 (change 8 / CH-28): the pointer setters
@@ -1570,6 +1639,18 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     ///         Phase 8.5.10 (CH-44): frozen while the unit is live
     ///         (see `_requirePointersNotFrozen`) — resizing the gate
     ///         under live funds must not be a silent admission change.
+    ///         Phase 8.5.13 (C12-01): there is NO in-place re-setting
+    ///         path on a live unit — the freeze binds once bound+funded,
+    ///         pause does not unfreeze it, and the deposit can never
+    ///         reach 0 (the withdrawal gate always leaves `H` behind),
+    ///         so the ceiling is effectively immutable after first
+    ///         funding. A ceiling change without a coordinated defender
+    ///         re-derivation would brick future funding anyway
+    ///         ("defender-cap-mismatch"). If the ceiling must change
+    ///         after deployment, redeploy a fresh unit — see runbook
+    ///         Step 2d. This corrects the adoption record's D-6
+    ///         "re-setting after a base-fee breach is an owner action"
+    ///         line, which holds only for never-funded units.
     function setFeeCeiling(uint256 newCeiling) external onlyOwner {
         _requirePointersNotFrozen();
         uint256 oldCeiling = feeCeiling;

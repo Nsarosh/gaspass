@@ -46,12 +46,12 @@ The single `E_p` definition in §3 is adopted: `E_p := D0_p + N_p − X_p`
   `withdrawFromEntryPoint`. The `DepositRecorded` comment (`:955-960`) states the
   D-3 equivalence explicitly: "`E_p = fundedTotal - withdrawnTotal +
   ledgerAdjustment - settledSpent ≡ D0_p + N_p - X_p`".
-- **Single read path.** `expectedDeposit()` (`:1860-1862`) is the one formula;
+- **Single read path.** `expectedDeposit()` (`:1941-1943`) is the one formula;
   the library's pure form `GasPassPaymasterLib.expectedDepositValue`
-  (`contracts/GasPassPaymasterLib.sol:544-551`) is the same formula.
+  (`contracts/GasPassPaymasterLib.sol:605-611`) is the same formula.
 - **The §7 treatment is present.** Two-sided validation check
   (`_checkFundingLedger`, `:2055`, invoked from `validatePaymasterUserOp` at
-  `:2277`, check 2b) and the ledger-based `min` withdrawal gate
+  `:2358`, check 2b) and the ledger-based `min` withdrawal gate
   (`withdrawalAllowance`, `:1927-1941`, `min` of ledger allowance
   `E_p − R − H` and live allowance `D − R − H`).
 - **"Escrow set aside" reading is gone.** The only remaining `escrow` mention in
@@ -84,6 +84,52 @@ The re-derivation of D-1, GATE-HOT, and the D-13 bound from the single `E_p`
 is a **proof task for closer 12**, not a claim made here — exactly as the
 adopted wording states. This phase asserts only that the code implements the
 single definition; it does not assert the re-derived bounds.
+
+### Correction — Phase 8.5.13 (C12-06 / D-3)
+
+**Date:** 2026-12-08 · **Author:** Phase 8.5.13, Sergeant 3. The original
+text above is preserved; this subsection amends it. (Ledger: C12-06
+P flagged OPEN → DISCHARGED; N-CFG-3 NP → CONDITIONAL; D-3r stays
+CONDITIONAL — see `PHASE_8_5_13_PROOF_LEDGER_UPDATE.md`.)
+
+- **The spec-form identity is DELETED as an executable definition.**
+  "`E_p := D0_p + N_p − X_p`" (adopted above from 8.5.6 §3) holds only by
+  definitional fiat: the `DepositRecorded` comment
+  (`contracts/GasPassPaymaster.sol:975-986`) defines the spec's
+  since-reset `N_p` as `netFunded − D0_p + ledgerAdjustment`, which
+  folds `ledgerAdjustment` and `D0_p` into `N_p` by construction. The
+  equivalence is tautological, not a checkable property of the code
+  (Closer 12 F-12-02 / C12-06).
+- **The adopted definition is now the CODE-FORM `E_p`:** `E_p =
+  fundedTotal + ledgerAdjustment − settledSpent − withdrawnTotal`
+  (`expectedDeposit()`, `GasPassPaymaster.sol:1941-1943`; pure form
+  `GasPassPaymasterLib.expectedDepositValue`, `:605-611`; third inline
+  copy in check 10c, `:1193-1194`). This is the only formula any gate
+  reads (S2, PROVEN across all 15 transitions).
+- **`D0_p` (`fundingSnapshot`) is recorded DEAD/STALE.** Written only by
+  `fundPolicy` (`:1732`, to the LIVE deposit — including any unattributed
+  direct deposit present at funding time); read by NO gate; never set by
+  the legacy funding path (the whole suite runs with `D0_p = 0` while
+  `E_p` is correct); never updated by `rebaselineDeposit` (contradicting
+  8.5.6 §3). It remains as a deploy-script read-back only, never a gate
+  input. Option (i) — making the gates read it — was considered and
+  REJECTED in `docs/D3_REDERIVATION_8_5_13.md` §0 (snapshot semantics
+  incoherent; validation-gas cost on a 0.89% floor; would change the
+  brick condition).
+- **The re-derivation is DELIVERED** (no longer "a proof task for closer
+  12"): `docs/D3_REDERIVATION_8_5_13.md` re-derives D-1 (code-form
+  two-sided float bound `−δ ≤ SHORT_obs ≤ H_halt`), GATE-HOT (code-form
+  `min` withdrawal gate, no bypass), and the D-13 bound (same-bundle
+  `X_rev ≤ H_halt + maxSpendPerTx`; per-epoch T1) purely from the
+  code-form `E_p`, with the telescoping lemma `SHORT_obs = X_rev + E −
+  D_dep` pinned by execution
+  (`tests/regression/Phase8513Sergeant3.t.sol::test_d3_telescopingLemma_codeFormEp`).
+  The 8.5.6 §3 restatement of D-1 as written is NOT re-derived (it
+  collapses to `D_dep + δ ≥ E`, a horizon-dependent inequality, not the
+  solvency invariant) and is replaced by the two-sided bound. The
+  masking bound (gross ≤ 0.0603, net ≤ H) is CARRIED from U-7 §7.3 test
+  9, not re-proven on the shipped code — that is why D-3r stays
+  CONDITIONAL and N-CFG-3 moves only to CONDITIONAL, not PROVEN.
 
 ### Deployment-time inputs
 
@@ -264,9 +310,55 @@ multiple. **No value is invented by this phase** — not in code, not in tests
   env var, so every unit in one deployment run shares the value; the script
   sets it on the paymaster before derivation (`:setFeeCeiling` call site).
 - **Resettable, frozen while live.** `setFeeCeiling` is owner-only and frozen
-  while the unit is live (CH-44, `:1573-1578` — `_requirePointersNotFrozen`),
+  while the unit is live (CH-44, `:1654-1659` — `_requirePointersNotFrozen`),
   so the ceiling cannot be silently resized under live funds; re-setting it
   after a base-fee breach is an owner action, not an automatic one.
+
+### Correction — Phase 8.5.13 (C12-01, fee-ceiling irreversibility)
+
+**Date:** 2026-12-08 · **Author:** Phase 8.5.13, Sergeant 3. The original
+text above is preserved; this subsection corrects it. (Ledger: C12-01
+stays PROVEN flagged OPEN — the fix is Sergeant 2's scope in 8.5.13, not
+this sergeant's. See `PHASE_8_5_13_PROOF_LEDGER_UPDATE.md`.)
+
+- **The "resettable" claim above is REFUTED in place (Closer 12 F-12-01 /
+  C12-01, Medium).** `setFeeCeiling` (`GasPassPaymaster.sol:1654-1659`)
+  calls `_requirePointersNotFrozen()` (`:1462-1474`), which reverts
+  whenever `boundPolicyId != bytes32(0)` AND the live deposit is > 0
+  (or live reservations exist). A funded unit can therefore NEVER have
+  its ceiling changed in place — "re-setting it after a base-fee breach
+  is an owner action" is false for live units; it is an owner action
+  ONLY for units that were never funded.
+- **The ceiling is effectively IMMUTABLE after first funding.** The
+  deposit can never reach 0 through normal operation either: the
+  withdrawal gate cannot drain below `E_p − R − H`
+  (`attributableFloat()`, `:2012-2017`) and sponsored spending is capped
+  by the same floor (check 10c), so the freeze condition can never be
+  escaped by spending the unit down. `pause()` does not affect the
+  freeze (it is not read by `_requirePointersNotFrozen`).
+- **Consequence if the live Atlantic base fee rises above a too-low
+  ceiling:** all future fundings AND rebaselines (which re-run the gate,
+  `:2083-2111`) revert forever; the only recovery is abandoning the unit (its
+  attributed funds remain drainable through the `min` gate; the unit
+  itself is retired). The fail-closed direction is safe — nothing
+  silently resizes under live funds — but the doc overstated recovery.
+- **The deploy procedure must treat the initial value as irreversible:**
+  pick it from the live Atlantic base fee at deploy time plus a safety
+  multiple, and verify it before first funding. (The value and the
+  safety multiple remain UNSET deployment-time inputs — this correction
+  changes no value, only the irreversibility statement.)
+- **✅ CONFIRMED by Sergeant 2's landed work (2026-12-08,
+  `PHASE_8_5_13_S2_REPORT.md` §0/§3).** Sergeant 2's verdict on C12-01
+  is "DOCUMENTED, no code change": the fee ceiling is effectively
+  immutable after first funding; no safe in-place re-setting path
+  exists inside the freeze architecture; proven by test (their 14-test
+  suite) and recorded as a deployment-time constraint (runbook Step 2d,
+  setter docstring). Their only setter change is comment-only (doc
+  comment on `setFeeCeiling`, zero bytecode impact). This correction
+  therefore matches the LANDED behaviour, not just the behaviour at
+  write time — no re-verification against a changed setter is needed,
+  because the setter did not change. The row's letter move, if any,
+  is the coordinator's call (Sergeant 2 did not claim one).
 
 ### Existing test evidence (not re-written)
 

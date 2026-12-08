@@ -2,6 +2,7 @@
 pragma solidity ^0.8.24;
 
 import {GasPassHarness, MockTarget, MockRevertingRegistry} from "../helpers/GasPassHarness.sol";
+import {StdStorage, stdStorage} from "forge-std/StdStorage.sol";
 import {GasPassPaymaster} from "../../contracts/GasPassPaymaster.sol";
 import {SponsorshipPolicy, PolicyStatus} from "../../contracts/SponsorshipPolicy.sol";
 import {PackedUserOperation, PostOpMode} from "../../contracts/IEntryPointV07.sol";
@@ -16,6 +17,10 @@ import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 ///      pranking the MockEntryPoint address — there is no local
 ///      EntryPoint; full handleOps inclusion is a Phase 2 live test.
 contract GasPassPaymasterTest is GasPassHarness {
+    // Phase 8.5.13 (CH-43): stdstore bypass for the codeless-registry
+    // state the setter now rejects — see
+    // test_postOp_codelessRegistryEmitsAndSettles below.
+    using stdStorage for StdStorage;
     bytes32 internal policyId;
 
     function setUp() public {
@@ -154,10 +159,15 @@ contract GasPassPaymasterTest is GasPassHarness {
         // codeless registry — construct valid, then swap the pointer
         // while unbound+unfunded (the freeze engages only once
         // bound+funded).
+        // Phase 8.5.13 (CH-43): the setter now rejects codeless
+        // addresses too, so the swap is a direct slot write (test-only
+        // bypass — no public path can wire it anymore). The downstream
+        // assertion below (postOp emits SpendRecordFailed and settles)
+        // is unchanged.
         GasPassPaymaster broken = new GasPassPaymaster(
             address(entryPoint), address(registry), address(0), address(0), address(this), address(0), 900
         );
-        broken.setRegistry(address(0xB0B));
+        stdstore.target(address(broken)).sig("registry()").checked_write(address(0xB0B));
         bytes memory context = abi.encode(policyId, user, keccak256("x"));
         vm.prank(address(entryPoint));
         // Must not revert even though the registry has no code.
