@@ -515,32 +515,6 @@ export const gasPassReservationAbi = [
   },
   {
     "type": "function",
-    "name": "setPaymaster",
-    "inputs": [
-      {
-        "name": "paymaster_",
-        "type": "address",
-        "internalType": "address"
-      }
-    ],
-    "outputs": [],
-    "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
-    "name": "setRegistry",
-    "inputs": [
-      {
-        "name": "registry_",
-        "type": "address",
-        "internalType": "address"
-      }
-    ],
-    "outputs": [],
-    "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
     "name": "setReserver",
     "inputs": [
       {
@@ -552,19 +526,6 @@ export const gasPassReservationAbi = [
         "name": "allowed",
         "type": "bool",
         "internalType": "bool"
-      }
-    ],
-    "outputs": [],
-    "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
-    "name": "setStreamController",
-    "inputs": [
-      {
-        "name": "streamController_",
-        "type": "address",
-        "internalType": "address"
       }
     ],
     "outputs": [],
@@ -645,44 +606,6 @@ export const gasPassReservationAbi = [
       },
       {
         "name": "newOwner",
-        "type": "address",
-        "indexed": true,
-        "internalType": "address"
-      }
-    ],
-    "anonymous": false
-  },
-  {
-    "type": "event",
-    "name": "PaymasterUpdated",
-    "inputs": [
-      {
-        "name": "oldPaymaster",
-        "type": "address",
-        "indexed": true,
-        "internalType": "address"
-      },
-      {
-        "name": "newPaymaster",
-        "type": "address",
-        "indexed": true,
-        "internalType": "address"
-      }
-    ],
-    "anonymous": false
-  },
-  {
-    "type": "event",
-    "name": "RegistryUpdated",
-    "inputs": [
-      {
-        "name": "oldRegistry",
-        "type": "address",
-        "indexed": true,
-        "internalType": "address"
-      },
-      {
-        "name": "newRegistry",
         "type": "address",
         "indexed": true,
         "internalType": "address"
@@ -836,25 +759,6 @@ export const gasPassReservationAbi = [
         "type": "bool",
         "indexed": false,
         "internalType": "bool"
-      }
-    ],
-    "anonymous": false
-  },
-  {
-    "type": "event",
-    "name": "StreamControllerUpdated",
-    "inputs": [
-      {
-        "name": "oldController",
-        "type": "address",
-        "indexed": true,
-        "internalType": "address"
-      },
-      {
-        "name": "newController",
-        "type": "address",
-        "indexed": true,
-        "internalType": "address"
       }
     ],
     "anonymous": false

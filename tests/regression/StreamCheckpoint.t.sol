@@ -161,12 +161,16 @@ contract StreamCheckpointTest is GasPassHarness {
     function test_checkpoint_staleUnderAdmitsThenCheckpointAdmits() public {
         SponsorshipPolicy memory p = defaultPolicy();
         p.dailySpendLimit = WORST; // base daily covers exactly one op
-        bytes32 id = createActivePolicyFrom(p, user);
+        // Phase 8.5.10 (CH-44): link the stream before binding
+        // (setStream freezes once bound+funded); the previewed id
+        // is the id the binding call below will mint.
+        bytes32 id = defender.policyId();
 
         uint256 rate = 0.00001 ether; // per second
         bytes32 streamId =
             stream.createStream(id, user, rate, 10 ether, block.timestamp - 100, block.timestamp + 30 days);
         paymaster.setStream(id, user, streamId);
+        createActivePolicyFrom(p, user);
         // Live accrual is 0.001 ether, but nothing is checkpointed.
         assertEq(stream.accruedQuota(streamId), 0, "stale: 0");
         assertEq(_expectedLive(rate, 10 ether, block.timestamp - 100, block.timestamp + 30 days), 0.001 ether);
@@ -228,14 +232,19 @@ contract StreamCheckpointTest is GasPassHarness {
     function test_checkpoint_validationWarpIndependentWithStream() public {
         SponsorshipPolicy memory p = defaultPolicy();
         p.perUserCap = WORST; // base covers exactly one op
-        bytes32 id = createActivePolicyFrom(p, user);
-        vm.prank(address(paymaster));
-        registry.recordSpend(id, user, WORST); // base fully spent
-
+        // Phase 8.5.10 (CH-44): link the stream before binding
+        // (setStream freezes once bound+funded); the previewed id
+        // is the id the binding call below will mint.
+        bytes32 id = defender.policyId();
         uint256 rate = 0.00001 ether; // per second
         bytes32 streamId =
             stream.createStream(id, user, rate, 10 ether, block.timestamp - 50, block.timestamp + 30 days);
         paymaster.setStream(id, user, streamId);
+        createActivePolicyFrom(p, user);
+        // Base quota fully spent before simulation (after binding:
+        // recordSpend needs the policy to exist).
+        vm.prank(address(paymaster));
+        registry.recordSpend(id, user, WORST); // base fully spent
         stream.checkpointStream(streamId); // 50s x rate = 0.0005 ether < WORST
         assertEq(stream.accruedQuota(streamId), 0.0005 ether, "checkpointed 0.0005");
 
@@ -261,11 +270,15 @@ contract StreamCheckpointTest is GasPassHarness {
     ///         assertion (old cancel reported live accrual too — the
     ///         new-behaviour pin is the checkpoint event + exact value).
     function test_checkpoint_streamCancellation() public {
-        bytes32 id = createActivePolicy(user);
+        // Phase 8.5.10 (CH-44): link the stream before binding
+        // (setStream freezes once bound+funded); the previewed id
+        // is the id the binding call below will mint.
+        bytes32 id = defender.policyId();
         uint256 rate = 0.001 ether; // per second
         bytes32 streamId =
             stream.createStream(id, user, rate, 10 ether, block.timestamp - 100, block.timestamp + 1 days);
         paymaster.setStream(id, user, streamId);
+        createActivePolicy(user);
         stream.checkpointStream(streamId); // 0.1 ether
         assertEq(stream.accruedQuota(streamId), 0.1 ether, "checkpointed 0.1");
 
@@ -297,10 +310,14 @@ contract StreamCheckpointTest is GasPassHarness {
     ///         checkpoint does not add more. `validUntil` still clamps to
     ///         the stream end (T3 behaviour, preserved).
     function test_checkpoint_streamEnd() public {
-        bytes32 id = createActivePolicy(user);
+        // Phase 8.5.10 (CH-44): link the stream before binding
+        // (setStream freezes once bound+funded); the previewed id
+        // is the id the binding call below will mint.
+        bytes32 id = defender.policyId();
         uint256 start = block.timestamp;
         bytes32 streamId = stream.createStream(id, user, 10, 1_000_000, start, start + 100);
         paymaster.setStream(id, user, streamId);
+        createActivePolicy(user);
 
         vm.warp(start + 1000); // far past endTime
         stream.checkpointStream(streamId);
@@ -359,12 +376,16 @@ contract StreamCheckpointTest is GasPassHarness {
     function test_checkpoint_concurrentUserOps() public {
         SponsorshipPolicy memory p = defaultPolicy();
         p.maxSpendPerTx = WORST;
-        bytes32 id = createActivePolicyFrom(p, user);
+        // Phase 8.5.10 (CH-44): link the stream before binding
+        // (setStream freezes once bound+funded); the previewed id
+        // is the id the binding call below will mint.
+        bytes32 id = defender.policyId();
 
         uint256 rate = 0.00001 ether; // per second
         bytes32 streamId =
             stream.createStream(id, user, rate, 10 ether, block.timestamp - 100, block.timestamp + 1 days);
         paymaster.setStream(id, user, streamId);
+        createActivePolicyFrom(p, user);
         stream.checkpointStream(streamId); // exactly 0.001 ether
         assertEq(stream.accruedQuota(streamId), 0.001 ether, "checkpointed before ops");
 
@@ -495,11 +516,15 @@ contract StreamCheckpointTest is GasPassHarness {
     ///         become spendable. Fails on old code (settlement would use
     ///         live accrual for op 2).
     function test_checkpoint_postOpSettlementUsesCheckpoint() public {
-        bytes32 id = createActivePolicy(user);
+        // Phase 8.5.10 (CH-44): link the stream before binding
+        // (setStream freezes once bound+funded); the previewed id
+        // is the id the binding call below will mint.
+        bytes32 id = defender.policyId();
         uint256 rate = 0.00001 ether; // per second
         bytes32 streamId =
             stream.createStream(id, user, rate, 10 ether, block.timestamp - 100, block.timestamp + 1 days);
         paymaster.setStream(id, user, streamId);
+        createActivePolicy(user);
         stream.checkpointStream(streamId); // 0.001 ether
 
         sponsoredUserOp(user, id, 0, ACTUAL_GAS_COST); // op 1: stream 0.00087

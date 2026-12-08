@@ -148,6 +148,14 @@ interface IDefenderParamsLib {
     function maxAttemptsPerWindow() external view returns (uint256);
 }
 
+/// @notice Minimal view of a defender's CH-29 latch (Phase 8.5.10):
+///         true iff the defender's funding-gate params were configured
+///         at least once and at least one of them is now 0. Mirrors
+///         `IDefenderLatchView` in `GasPassRegistry.sol`.
+interface IDefenderLatchLib {
+    function paramsRemovedAfterConfiguration() external view returns (bool);
+}
+
 /// @notice Phase 8.5.9 (F-858-1): external library holding the
 ///         Phase 8.5.8 funding-gate (B-CONFIGURE) and funding-ledger
 ///         (U-7 §7) apparatus that used to live inside
@@ -211,6 +219,29 @@ library GasPassPaymasterLib {
     uint256 internal constant FUNDING_MAX_RATE_WINDOW = 1 days;
 
     // ------------------------------------------------------------------------
+    // CH-46 validation-path gas stipends (Phase 8.5.10, Sergeant 2)
+    // ------------------------------------------------------------------------
+    /// @notice Gas stipends for validation-path external reads. A
+    ///         malicious/slow pointer must not burn unbounded gas
+    ///         inside `validatePaymasterUserOp` — the op declares the
+    ///         300k floor and an uncapped read would push validation
+    ///         over it (fail-closed availability loss). Each stipend
+    ///         bounds the callee's burn; exhaustion reverts the read
+    ///         (fail-closed with the check's own error) while the
+    ///         caller keeps its own gas. Sized from isolated honest
+    ///         costs (registry struct reads ~65k, defender quota reads
+    ///         ~80k, stream/reservation reads ~30-39k) plus margin;
+    ///         the GasProfiles suite (Method A) arbitrates the honest
+    ///         fit — if a stipend ever binds an honest read, the
+    ///         worst-case test goes red first. The paymaster defines
+    ///         its own copies for its side of validation (same
+    ///         values); keep the two sets in sync.
+    uint256 internal constant VALIDATION_REGISTRY_CALL_GAS = 100_000;
+    uint256 internal constant VALIDATION_DEFENDER_CALL_GAS = 100_000;
+    uint256 internal constant VALIDATION_STREAM_CALL_GAS = 50_000;
+    uint256 internal constant VALIDATION_RESERVATION_CALL_GAS = 50_000;
+
+    // ------------------------------------------------------------------------
     // O-E1 exact-charge reconstruction constants (identical values to
     // GasPassPaymaster's public constants)
     // ------------------------------------------------------------------------
@@ -243,6 +274,16 @@ library GasPassPaymasterLib {
     error FundingGateRejected(bytes32 policyId, string reason);
     error FundingDefenderUnreadable(bytes32 policyId);
     error DefenderHalted();
+    /// @notice Phase 8.5.10 (CH-29, Sergeant 2): a defender whose
+    ///         funding-gate params were configured at least once and
+    ///         at least one of them is now 0 (configured-then-removed)
+    ///         blocked activation, binding, legacy funding or a
+    ///         rebaseline. Same signature as the registry's error, so
+    ///         one selector names the condition everywhere. `policyId`
+    ///         is bytes32(0) on the unbound legacy-funding path (no
+    ///         policy bound yet — the DRAFT policy exists but is not
+    ///         allowlisted).
+    error DefenderParamsRemoved(bytes32 policyId);
     error RegistryNotConfigured();
     error PolicyBindingBroken(bytes32 boundPolicyId);
     error ReservationNotConfigured();
@@ -364,6 +405,18 @@ library GasPassPaymasterLib {
         view
         returns (uint256 cap, uint256 threshold, uint256 window)
     {
+        return _defenderParams(defender, policyId);
+    }
+
+    /// @notice Internal form of `defenderParams` (same body), so the
+    ///         moved `depositToEntryPoint` can call it without an
+    ///         external `this.` call (external functions are not
+    ///         visible to internal calls).
+    function _defenderParams(address defender, bytes32 policyId)
+        internal
+        view
+        returns (uint256 cap, uint256 threshold, uint256 window)
+    {
         (cap, threshold) = _defenderCapAndThreshold(defender, policyId);
         try IDefenderParamsLib(defender).spendRateWindow() returns (uint256 w) {
             window = w;
@@ -379,6 +432,16 @@ library GasPassPaymasterLib {
         view
         returns (bytes32 policyId)
     {
+        return _boundLivePolicy(registry, paymaster, boundPolicyId);
+    }
+
+    /// @notice Internal form of `boundLivePolicy` (same body) — see
+    ///         `_defenderParams` for why the internal copy exists.
+    function _boundLivePolicy(address registry, address paymaster, bytes32 boundPolicyId)
+        internal
+        view
+        returns (bytes32 policyId)
+    {
         if (boundPolicyId == bytes32(0)) return bytes32(0);
         try IGasPassRegistry(registry).getPolicy(boundPolicyId) returns (SponsorshipPolicy memory p) {
             if (p.paymaster != paymaster) return bytes32(0);
@@ -386,6 +449,88 @@ library GasPassPaymasterLib {
         } catch {
             return bytes32(0);
         }
+    }
+
+    /// @notice Phase 8.5.10 (CH-29, Sergeant 2): revert
+    ///         `DefenderParamsRemoved(policyId)` iff the defender
+    ///         reports configured-then-removed params. Every read is
+    ///         try/catch; a missing/unreadable function (pre-8.5.10
+    ///         defender, codeless pointer, non-conforming defender)
+    ///         is treated as "not removed", so an old defender can
+    ///         never brick funding/binding/rebaseline. The bool is
+    ///         captured OUTSIDE the try body (a revert inside a try
+    ///         body would be swallowed by its own catch).
+    function _requireDefenderParamsNotRemoved(address defender, bytes32 policyId) internal view {
+        if (defender == address(0) || defender.code.length == 0) return;
+        bool removed = false;
+        bool readable = false;
+        try IDefenderLatchLib(defender).paramsRemovedAfterConfiguration() returns (bool r) {
+            removed = r;
+            readable = true;
+        } catch {}
+        if (readable && removed) revert DefenderParamsRemoved(policyId);
+    }
+
+    /// @notice Legacy funding path (Phase 8.5.8, U-7 §6.5): the GATE +
+    ///         EntryPoint transfer half, moved here from the paymaster
+    ///         in Phase 8.5.10 (CH-44 size). The paymaster body is 913
+    ///         bytes; moving the gate + transfer pays for the Change 8
+    ///         freeze extension (five more setters) under the EIP-170
+    ///         limit. Only value parameters cross the DELEGATECALL —
+    ///         external library functions cannot take `uint256 storage`
+    ///         refs (Solidity: storage location is only valid for
+    ///         internal functions, and internal library functions are
+    ///         inlined back into the caller, defeating the split) — so
+    ///         the ledger write (`fundedTotal += amount`) and the three
+    ///         events stay in the paymaster wrapper, in the same order
+    ///         as before (deposit first, ledger second, events last).
+    ///         Returns the live-bound policy (0 when unbound) for the
+    ///         wrapper's `DepositRecorded` event.
+    ///         Behaviour, unchanged: the funding gate engages only once
+    ///         the unit is configured (a policy is live-bound AND the
+    ///         defender holds nonzero cap/threshold/window); bootstrap
+    ///         funding with no policy bound stays ungated. Phase 8.5.10
+    ///         (CH-43, Gate D window 2): a BOUND unit whose registry no
+    ///         longer knows the bound policy is NOT funded — the old
+    ///         code silently skipped the gate there (`boundLivePolicy`
+    ///         returns 0 for an unknown policy) and the freeze then
+    ///         locked the breakage in. Funding into a broken binding
+    ///         fails closed (`PolicyBindingBroken`).
+    function depositToEntryPoint(
+        address entryPoint,
+        address registry,
+        address defender,
+        uint256 feeCeiling,
+        address paymaster,
+        bytes32 boundPolicyId,
+        uint256 amount
+    ) external returns (bytes32 boundPolicy) {
+        boundPolicy = _boundLivePolicy(registry, paymaster, boundPolicyId);
+        if (boundPolicyId != bytes32(0) && boundPolicy == bytes32(0)) {
+            revert PolicyBindingBroken(boundPolicyId);
+        }
+        // Phase 8.5.10 (CH-29, Sergeant 2): the legacy path must
+        // AGREE with the gated `fundPolicy` — a defender whose params
+        // were configured and then removed must not fund, even when no
+        // policy is bound yet (the S2 legacy-fund case: boundPolicyId
+        // == 0, a DRAFT policy exists but is not allowlisted) or when
+        // the bound policy is still DRAFT. The check is defender-only,
+        // not bound-policy-gated (the removal is a property of the
+        // defender, and the unit must not accumulate funds its gate
+        // can never engage on); it names the bound policy when one
+        // exists, else bytes32(0). Never-configured params pass.
+        _requireDefenderParamsNotRemoved(defender, boundPolicy);
+        if (boundPolicy != bytes32(0) && defender != address(0)) {
+            (uint256 capCfg, uint256 thrCfg, uint256 winCfg) = _defenderParams(defender, boundPolicy);
+            if (capCfg != 0 && thrCfg != 0 && winCfg != 0) {
+                uint256 newTotal =
+                    IEntryPointBalanceLib(entryPoint).balanceOf(paymaster) + amount;
+                string memory reason =
+                    _fundingGateReason(registry, defender, feeCeiling, paymaster, boundPolicy, newTotal);
+                if (bytes(reason).length != 0) revert FundingGateRejected(boundPolicy, reason);
+            }
+        }
+        IEntryPointDepositLib(entryPoint).depositTo{value: amount}(paymaster);
     }
 
     // ------------------------------------------------------------------------
@@ -461,8 +606,16 @@ library GasPassPaymasterLib {
         if (registry == address(0) || registry.code.length == 0) {
             revert RegistryNotConfigured();
         }
-        if (!IGasPassRegistry(registry).getPolicy(boundPolicyId).requiresReservation) return 0;
-        try ISponsorshipReservationLib(reservation).reservedByPolicy(boundPolicyId) returns (uint256 r) {
+        // Phase 8.5.10 (CH-46): gas-capped reads. NOTE — this helper
+        // is shared by check 10c (validation) and by the paymaster's
+        // owner/view paths, so the registry stipend is the full
+        // 100k (a cold honest owner read is ~65k); the 10c tail
+        // burn is therefore bounded per-read but can still push the
+        // WORST-case proxy over the floor — see the 8.5.10 fix
+        // report. Production bounds the total at
+        // `pmVerificationGasLimit` either way (fail-closed).
+        if (!IGasPassRegistry(registry).getPolicy{gas: VALIDATION_REGISTRY_CALL_GAS}(boundPolicyId).requiresReservation) return 0;
+        try ISponsorshipReservationLib(reservation).reservedByPolicy{gas: VALIDATION_RESERVATION_CALL_GAS}(boundPolicyId) returns (uint256 r) {
             return r;
         } catch {
             return 0;
@@ -507,6 +660,13 @@ library GasPassPaymasterLib {
         bytes32 boundPolicyId
     ) external view {
         if (defender != address(0) && _defenderHalted(defender)) revert DefenderHalted();
+        // Phase 8.5.10 (CH-29): a rebaseline IS a funding event — a
+        // defender in the configured-then-removed state must not
+        // rebaseline (it would re-anchor a unit whose gate can never
+        // engage). Bound-gated like the funding-gate re-run below; an
+        // unbound unit's rebaseline moves no money and the deposit
+        // latch already bars funding it.
+        if (boundPolicyId != bytes32(0)) _requireDefenderParamsNotRemoved(defender, boundPolicyId);
         if (registry == address(0) || registry.code.length == 0) {
             revert RegistryNotConfigured();
         }
@@ -908,7 +1068,10 @@ library GasPassPaymasterLib {
         // catch calls to addresses without code).
         if (addrs.defender != address(0)) {
             if (addrs.defender.code.length == 0) revert DefenderQuotaCheckFailed(policyId, user);
-            try ISelfDefendingControllerLib(addrs.defender).checkQuota(policyId, user, worstCaseCost) returns (bool ok) {
+            // Phase 8.5.10 (CH-46): gas-capped — a burning defender
+            // exhausts the stipend and fails closed here instead of
+            // burning the op's 300k validation budget.
+            try ISelfDefendingControllerLib(addrs.defender).checkQuota{gas: VALIDATION_DEFENDER_CALL_GAS}(policyId, user, worstCaseCost) returns (bool ok) {
                 if (!ok) revert DefenderQuotaCheckFailed(policyId, user);
             } catch {
                 revert DefenderQuotaCheckFailed(policyId, user);
@@ -926,7 +1089,11 @@ library GasPassPaymasterLib {
         // validate against the same final budget and overshoot it by
         // up to one maxSpendPerTx; the advisory _evaluateCosts path
         // already deducted reservations here.)
-        uint256 remainingBudget = IGasPassRegistry(addrs.registry).getRemainingBudget(policyId);
+        // Phase 8.5.10 (CH-46): gas-capped plain registry read (no
+        // try/catch here — a burning registry must not push validation
+        // over the floor; exhaustion reverts the op, fail-closed).
+        uint256 remainingBudget =
+            IGasPassRegistry(addrs.registry).getRemainingBudget{gas: VALIDATION_REGISTRY_CALL_GAS}(policyId);
         remainingBudget = remainingBudget > reserved ? remainingBudget - reserved : 0;
         if (worstCaseCost > remainingBudget) {
             revert InsufficientBudget(worstCaseCost, remainingBudget);
@@ -937,7 +1104,8 @@ library GasPassPaymasterLib {
         // with an uncaught revert and never by passing the cap.
         if (addrs.defender != address(0)) {
             if (addrs.defender.code.length == 0) revert GlobalCapExceeded(worstCaseCost);
-            try ISelfDefendingControllerLib(addrs.defender).checkGlobalCaps(worstCaseCost) returns (bool ok) {
+            // Phase 8.5.10 (CH-46): gas-capped, as checkQuota above.
+            try ISelfDefendingControllerLib(addrs.defender).checkGlobalCaps{gas: VALIDATION_DEFENDER_CALL_GAS}(worstCaseCost) returns (bool ok) {
                 if (!ok) revert GlobalCapExceeded(worstCaseCost);
             } catch {
                 revert GlobalCapExceeded(worstCaseCost);
@@ -987,7 +1155,8 @@ library GasPassPaymasterLib {
     {
         if (addrs.reservation == address(0)) return 0;
         if (addrs.reservation.code.length == 0) revert ReservationNotConfigured();
-        try ISponsorshipReservationLib(addrs.reservation).reservedForExcluding(policyId, user, userOpHash) returns (uint256 r) {
+        // Phase 8.5.10 (CH-46): gas-capped reservation read.
+        try ISponsorshipReservationLib(addrs.reservation).reservedForExcluding{gas: VALIDATION_RESERVATION_CALL_GAS}(policyId, user, userOpHash) returns (uint256 r) {
             return r;
         } catch {
             revert ReservationReadFailed(policyId, user);
@@ -1011,7 +1180,8 @@ library GasPassPaymasterLib {
     ///         stream accrued — quota and daily spend are separate
     ///         ledgers with separate settlement paths.
     function _availableDailySpend(bytes32 policyId, address user, address registry) internal view returns (uint256) {
-        return IGasPassRegistry(registry).getRemainingDailySpend(policyId, user);
+        // Phase 8.5.10 (CH-46): gas-capped plain registry read.
+        return IGasPassRegistry(registry).getRemainingDailySpend{gas: VALIDATION_REGISTRY_CALL_GAS}(policyId, user);
     }
 
     /// @notice Rate-limit check (validation step 10).
@@ -1031,15 +1201,18 @@ library GasPassPaymasterLib {
     {
         if (addrs.defender != address(0)) {
             if (addrs.defender.code.length == 0) return false;
-            try ISelfDefendingControllerLib(addrs.defender).checkRateLimit(policyId, user) returns (bool ok) {
+            // Phase 8.5.10 (CH-46): gas-capped defender read.
+            try ISelfDefendingControllerLib(addrs.defender).checkRateLimit{gas: VALIDATION_DEFENDER_CALL_GAS}(policyId, user) returns (bool ok) {
                 return ok;
             } catch {
                 return false;
             }
         }
-        if (caps.txCountCap != 0 && IGasPassRegistry(addrs.registry).getUserTxCount(policyId, user) >= caps.txCountCap) return false;
-        if (caps.dailyTxLimit != 0 && IGasPassRegistry(addrs.registry).getRemainingDailyTx(policyId, user) == 0) return false;
-        if (caps.maxTxPerWindow != 0 && IGasPassRegistry(addrs.registry).getRemainingWindowTx(policyId, user) == 0) return false;
+        // Phase 8.5.10 (CH-46): gas-capped plain registry reads (no
+        // try/catch here — exhaustion reverts the op, fail-closed).
+        if (caps.txCountCap != 0 && IGasPassRegistry(addrs.registry).getUserTxCount{gas: VALIDATION_REGISTRY_CALL_GAS}(policyId, user) >= caps.txCountCap) return false;
+        if (caps.dailyTxLimit != 0 && IGasPassRegistry(addrs.registry).getRemainingDailyTx{gas: VALIDATION_REGISTRY_CALL_GAS}(policyId, user) == 0) return false;
+        if (caps.maxTxPerWindow != 0 && IGasPassRegistry(addrs.registry).getRemainingWindowTx{gas: VALIDATION_REGISTRY_CALL_GAS}(policyId, user) == 0) return false;
         return true;
     }
 
@@ -1093,6 +1266,7 @@ library GasPassPaymasterLib {
         bool allowed,
         address registry,
         address entryPoint,
+        address defender,
         bytes32 boundPolicyId,
         mapping(bytes32 => bool) storage allowedPolicies
     ) external returns (bytes32 newBoundPolicyId) {
@@ -1101,6 +1275,13 @@ library GasPassPaymasterLib {
             if (policy.paymaster != address(this)) {
                 revert WrongPaymasterBound(policyId, address(this), policy.paymaster);
             }
+            // Phase 8.5.10 (CH-29 / CH-10, Sergeant 2): re-gate a
+            // pre-funded/bootstrap unit binding a zero-cap policy — a
+            // defender in the configured-then-removed state must not
+            // be bound. The check runs after the binding is confirmed
+            // (WrongPaymasterBound first) and before the freeze /
+            // 1:1-topology checks below. Never-configured params pass.
+            _requireDefenderParamsNotRemoved(defender, policyId);
             // Phase 8.5.6 §9 change 13 / schema M-05: freeze
             // direction split. `false -> true` is frozen while a
             // policy is already bound AND the live deposit is
@@ -1484,7 +1665,11 @@ library GasPassPaymasterLib {
         uint256 availableQuota = _availableQuota(policyId, call.user, addrs.registry, streamOf, addrs.streamController);
         availableQuota = availableQuota > reserved ? availableQuota - reserved : 0;
         if (worstCaseCost > availableQuota) return false;
-        uint256 remainingBudget = IGasPassRegistry(addrs.registry).getRemainingBudget(policyId);
+        // Phase 8.5.10 (CH-46): same stipend as the validation path —
+        // the advisory read shares `_availableQuota`'s capped helpers
+        // and must not let a burning registry hang an off-chain call.
+        uint256 remainingBudget =
+            IGasPassRegistry(addrs.registry).getRemainingBudget{gas: VALIDATION_REGISTRY_CALL_GAS}(policyId);
         remainingBudget = remainingBudget > reserved ? remainingBudget - reserved : 0;
         if (worstCaseCost > remainingBudget) return false;
         return true;
@@ -1535,7 +1720,8 @@ library GasPassPaymasterLib {
         mapping(bytes32 => mapping(address => bytes32)) storage streamOf,
         address streamController
     ) internal view returns (uint256) {
-        uint256 base = IGasPassRegistry(registry).getRemainingQuota(policyId, user);
+        // Phase 8.5.10 (CH-46): gas-capped plain registry read.
+        uint256 base = IGasPassRegistry(registry).getRemainingQuota{gas: VALIDATION_REGISTRY_CALL_GAS}(policyId, user);
         if (base == type(uint256).max) return type(uint256).max;
         uint256 streamAvailable = _streamAvailableFor(policyId, user, streamOf, streamController);
         uint256 total = base + streamAvailable;
@@ -1554,7 +1740,8 @@ library GasPassPaymasterLib {
     {
         if (reservation == address(0)) return (true, 0);
         if (reservation.code.length == 0) return (false, 0);
-        try ISponsorshipReservationLib(reservation).reservedFor(policyId, user) returns (uint256 r) {
+        // Phase 8.5.10 (CH-46): gas-capped advisory read.
+        try ISponsorshipReservationLib(reservation).reservedFor{gas: VALIDATION_RESERVATION_CALL_GAS}(policyId, user) returns (uint256 r) {
             return (true, r);
         } catch {
             return (false, 0);
@@ -1576,7 +1763,8 @@ library GasPassPaymasterLib {
     function _streamAvailable(bytes32 streamId, address streamController) internal view returns (uint256) {
         if (streamController == address(0)) return 0;
         if (streamController.code.length == 0) return 0;
-        try IGasStreamControllerLib(streamController).accruedQuota(streamId) returns (uint256 available) {
+        // Phase 8.5.10 (CH-46): gas-capped stream read.
+        try IGasStreamControllerLib(streamController).accruedQuota{gas: VALIDATION_STREAM_CALL_GAS}(streamId) returns (uint256 available) {
             return available;
         } catch {
             return 0;
@@ -1600,17 +1788,22 @@ library GasPassPaymasterLib {
         }
         // R-1: a cancelled stream is not a wiring failure — it simply
         // contributes 0 quota. Check it BEFORE the spender read.
-        try IGasStreamControllerLib(addrs.streamController).isStreamCancelled(streamId) returns (bool cancelled) {
+        // Phase 8.5.10 (CH-46): all three stream reads gas-capped —
+        // a burning controller fails closed here (cancelled read:
+        // treated as not-cancelled, then the spender read decides;
+        // spender/accrued reads: ControllerInvalid / StreamNotFound)
+        // instead of burning the op's validation budget.
+        try IGasStreamControllerLib(addrs.streamController).isStreamCancelled{gas: VALIDATION_STREAM_CALL_GAS}(streamId) returns (bool cancelled) {
             if (cancelled) return StreamWiringStatus.Cancelled;
         } catch {}
         bool authorized;
-        try IGasStreamControllerLib(addrs.streamController).authorizedSpenders(addrs.paymaster) returns (bool ok) {
+        try IGasStreamControllerLib(addrs.streamController).authorizedSpenders{gas: VALIDATION_STREAM_CALL_GAS}(addrs.paymaster) returns (bool ok) {
             authorized = ok;
         } catch {
             return StreamWiringStatus.ControllerInvalid;
         }
         if (!authorized) return StreamWiringStatus.SpenderNotAuthorized;
-        try IGasStreamControllerLib(addrs.streamController).accruedQuota(streamId) returns (uint256) {
+        try IGasStreamControllerLib(addrs.streamController).accruedQuota{gas: VALIDATION_STREAM_CALL_GAS}(streamId) returns (uint256) {
             return StreamWiringStatus.Ok;
         } catch {
             return StreamWiringStatus.StreamNotFound;
@@ -1634,6 +1827,12 @@ library GasPassPaymasterLib {
 /// @notice Minimal EntryPoint deposit read used by the funding ledger.
 interface IEntryPointBalanceLib {
     function balanceOf(address account) external view returns (uint256);
+}
+
+/// @notice Minimal EntryPoint deposit write used by the moved legacy
+///         funding path (Phase 8.5.10).
+interface IEntryPointDepositLib {
+    function depositTo(address account) external payable;
 }
 
 /// @notice Minimal reservation read used by the funding ledger.

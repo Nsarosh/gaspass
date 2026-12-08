@@ -32,14 +32,6 @@ contract SponsorshipReservationTest is GasPassHarness {
         policyId = createActivePolicy(user);
     }
 
-    function _makeStream() internal returns (bytes32 streamId) {
-        streamId = stream.createStream(
-            policyId, user, RATE, 10 ether, block.timestamp, block.timestamp + 1 days
-        );
-        paymaster.setStream(policyId, user, streamId);
-        stream.setSpender(address(paymaster), true);
-    }
-
     function _reserveA(uint256 amount) internal {
         reservation.reserve(HASH_A, policyId, user, amount, bytes32(0), block.timestamp + 600);
     }
@@ -178,13 +170,17 @@ contract SponsorshipReservationTest is GasPassHarness {
     }
 
     function test_reserve_cancelledStreamReverts() public {
-        bytes32 streamId = _makeStream();
+        // Phase 8.5.10 (CH-44): the stream must be linked before
+        // binding, and this file's fixture must stay link-free (the
+        // reservation ownership check reads the raw link) — so the
+        // stream test runs on a fresh unit with a pre-linked stream.
+        (, , bytes32 idU, bytes32 streamId) = createActivePolicyOnFreshUnitWithStream(user);
         vm.warp(block.timestamp + 100); // accrue 0.1 ether
         stream.cancelStream(streamId);
         vm.expectRevert(
             abi.encodeWithSelector(SponsorshipReservation.ReservationStreamCancelled.selector, streamId)
         );
-        reservation.reserve(HASH_A, policyId, user, WORST, streamId, block.timestamp + 600);
+        reservation.reserve(HASH_A, idU, user, WORST, streamId, block.timestamp + 600);
     }
 
     /// @notice Phase 8.5 (8.5-LOW-5): a reservation naming a stream
@@ -207,12 +203,13 @@ contract SponsorshipReservationTest is GasPassHarness {
     }
 
     function test_reserve_withLiveStreamCountsStreamQuota() public {
-        bytes32 streamId = _makeStream();
+        // Phase 8.5.10 (CH-44): fresh unit, see above.
+        (, , bytes32 idU, bytes32 streamId) = createActivePolicyOnFreshUnitWithStream(user);
         vm.warp(block.timestamp + 100); // accrue 0.1 ether
         // Base cap is 10 ether, so this also passes on base alone; the
         // stream leg is pinned by the cancelled/unknown tests above and
         // by the settle-time stream check in the race suite.
-        reservation.reserve(HASH_A, policyId, user, WORST, streamId, block.timestamp + 600);
+        reservation.reserve(HASH_A, idU, user, WORST, streamId, block.timestamp + 600);
         SponsorshipReservation.Reservation memory r = reservation.getReservation(HASH_A);
         assertEq(r.streamId, streamId, "stream pinned");
     }
@@ -380,11 +377,13 @@ contract SponsorshipReservationTest is GasPassHarness {
     }
 
     function test_settle_cancelledStreamReverts() public {
-        bytes32 streamId = _makeStream();
+        // Phase 8.5.10 (CH-44): fresh unit, see above.
+        (GasPassPaymaster pmU, , bytes32 idU, bytes32 streamId) =
+            createActivePolicyOnFreshUnitWithStream(user);
         vm.warp(block.timestamp + 100);
-        reservation.reserve(HASH_A, policyId, user, WORST, streamId, block.timestamp + 600);
+        reservation.reserve(HASH_A, idU, user, WORST, streamId, block.timestamp + 600);
         stream.cancelStream(streamId);
-        vm.prank(address(paymaster));
+        vm.prank(address(pmU));
         vm.expectRevert(
             abi.encodeWithSelector(SponsorshipReservation.ReservationStreamCancelled.selector, streamId)
         );
@@ -392,7 +391,7 @@ contract SponsorshipReservationTest is GasPassHarness {
         // The reservation is NOT settled and still commits quota —
         // cancellation never silently releases it; expiry does.
         _assertStatus(HASH_A, SponsorshipReservation.ReservationStatus.Pending);
-        assertEq(reservation.reservedFor(policyId, user), WORST, "still committed");
+        assertEq(reservation.reservedFor(idU, user), WORST, "still committed");
     }
 
     // ================= views =================

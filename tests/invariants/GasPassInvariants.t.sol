@@ -33,6 +33,14 @@ contract GasPassHandler is GasPassHarness {
     constructor() {
         deploySystem();
         vm.warp(1_700_000_000); // realistic timestamp (defender underflow)
+        // Phase 8.5.10 (CH-44): link the stream before binding
+        // (setStream freezes once bound+funded); the previewed id is
+        // the id `createActivePolicy` below will mint.
+        bytes32 preId = defender.policyId();
+        streamId = stream.createStream(
+            preId, user, 0.001 ether, 10 ether, block.timestamp, block.timestamp + 30 days
+        );
+        paymaster.setStream(preId, user, streamId);
         policyId = createActivePolicy(user);
         users.push(user);
         users.push(user2);
@@ -40,10 +48,6 @@ contract GasPassHandler is GasPassHarness {
         registry.authorizeUser(policyId, user2, 0);
         registry.authorizeUser(policyId, attacker, 0);
 
-        streamId = stream.createStream(
-            policyId, user, 0.001 ether, 10 ether, block.timestamp, block.timestamp + 30 days
-        );
-        paymaster.setStream(policyId, user, streamId);
         stream.setSpender(address(paymaster), true);
     }
 

@@ -2198,6 +2198,11 @@ export const gasPassPaymasterAbi = [
   },
   {
     "type": "error",
+    "name": "LibraryLinkMismatch",
+    "inputs": []
+  },
+  {
+    "type": "error",
     "name": "MaxSpendPerTxExceeded",
     "inputs": [
       {
@@ -2266,6 +2271,33 @@ export const gasPassPaymasterAbi = [
       },
       {
         "name": "floor",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "PointerHasNoCode",
+    "inputs": [
+      {
+        "name": "pointer",
+        "type": "address",
+        "internalType": "address"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "PointersFrozenWhileFunded",
+    "inputs": [
+      {
+        "name": "boundPolicyId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "deposit",
         "type": "uint256",
         "internalType": "uint256"
       }
@@ -4678,6 +4710,19 @@ export const selfDefendingControllerAbi = [
   },
   {
     "type": "function",
+    "name": "defenderParamsConfigured",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "evaluateAndTrip",
     "inputs": [],
     "outputs": [
@@ -4968,6 +5013,19 @@ export const selfDefendingControllerAbi = [
         "name": "",
         "type": "uint256",
         "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "paramsRemovedAfterConfiguration",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bool",
+        "internalType": "bool"
       }
     ],
     "stateMutability": "view"
@@ -5650,6 +5708,17 @@ export const selfDefendingControllerAbi = [
         "name": "caller",
         "type": "address",
         "internalType": "address"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "NotBoundPolicy",
+    "inputs": [
+      {
+        "name": "policyId",
+        "type": "bytes32",
+        "internalType": "bytes32"
       }
     ]
   },

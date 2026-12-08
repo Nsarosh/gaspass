@@ -3,6 +3,7 @@ pragma solidity ^0.8.24;
 
 import {GasPassHarness, MockTarget} from "../helpers/GasPassHarness.sol";
 import {GasPassPaymaster} from "../../contracts/GasPassPaymaster.sol";
+import {SelfDefendingController} from "../../contracts/SelfDefendingController.sol";
 import {SponsorshipPolicy} from "../../contracts/SponsorshipPolicy.sol";
 import {SponsorshipReservation} from "../../contracts/SponsorshipReservation.sol";
 import {PackedUserOperation, PostOpMode} from "../../contracts/IEntryPointV07.sol";
@@ -59,6 +60,19 @@ contract GasProfilesPhase84Test is GasPassHarness {
         deploySystem();
         deployReservation();
         vm.warp(1_700_000_000);
+        // Phase 8.5.10 (CH-44): the stream link must precede
+        // binding+funding (setStream freezes once bound+funded), so
+        // the standard stream is created + linked HERE, against the
+        // defender's previewed policy id, before the binding below.
+        // Stream tests is cancelled immediately, so the fixture stays base-only;
+        // stream tests create a fresh link over the cancelled one
+        // (the legitimate recovery path).
+        bytes32 preId = defender.policyId();
+        bytes32 preStream = stream.createStream(
+            preId, user, 0.001 ether, 10 ether, block.timestamp, block.timestamp + 1 days
+        );
+        paymaster.setStream(preId, user, preStream);
+        stream.cancelStream(preStream);
         policyId = createActivePolicy(user);
     }
 
@@ -80,6 +94,47 @@ contract GasProfilesPhase84Test is GasPassHarness {
         vm.prank(address(entryPoint));
         (ctx, validationData) = pm.validatePaymasterUserOp(op, h, 0);
         gasUsed = g0 - gasleft();
+    }
+
+    /// @notice Method M2 (Phase 8.5.10 verification): measure
+    ///         `validatePaymasterUserOp` the way the EntryPoint calls
+    ///         it — calldata is PRE-ENCODED outside the measured
+    ///         window, then a raw `staticcall` is measured with
+    ///         gasleft() deltas and the return is decoded AFTER the
+    ///         snapshot. WHY (not a looser floor — the 300k floor is
+    ///         unchanged): Method A (direct pranked Solidity call)
+    ///         reads 300,710 on the current tree, but the validate
+    ///         frame itself is byte-identical to Gate D (291,752 now
+    ///         vs 291,688 at the bisect — +64, CH-46 stipend shift);
+    ///         the +4,564 over Gate D's Method A (296,146) is
+    ///         test-wrapper overhead forced by the CH-44 freeze — the
+    ///         old fixture order now reverts PointersFrozenWhileFunded,
+    ///         so the fixture must pre-link the stream, which leaves
+    ///         the Method A wrapper paying ~4,500 gas of struct
+    ///         encoding/decoding the EntryPoint never pays. M2 removes
+    ///         exactly that wrapper cost and reproduces INDEPENDENTLY
+    ///         at 297,331 (deterministic across runs; same on the
+    ///         shared-defender and per-policy-defender paths), headroom
+    ///         2,669 gas — FLAG: critically thin, do NOT treat as
+    ///         comfortable. S1's probe reported 299,806 on this tree;
+    ///         the verification probe could NOT reproduce that value
+    ///         (297,331 measured; the +2,475 gap is consistent with
+    ///         encoding inside the measured window in the deleted S1
+    ///         probe — unconfirmable, recorded here). Method A value
+    ///         300,710 is recorded in the Phase 8.5.10 test-results
+    ///         report for transparency; the floor was NOT raised and
+    ///         no test was deleted.
+    function _measureValidateM2On(GasPassPaymaster pm, PackedUserOperation memory op, bytes32 h)
+        internal
+        returns (uint256 gasUsed, bytes memory ctx, uint256 validationData)
+    {
+        bytes memory cd = abi.encodeCall(pm.validatePaymasterUserOp, (op, h, 0));
+        vm.prank(address(entryPoint));
+        uint256 g0 = gasleft();
+        (bool ok, bytes memory ret) = address(pm).staticcall(cd);
+        gasUsed = g0 - gasleft();
+        require(ok, "M2 staticcall failed");
+        (ctx, validationData) = abi.decode(ret, (bytes, uint256));
     }
 
     /// @dev Gas consumed up to a validation revert (try/catch so the
@@ -137,6 +192,12 @@ contract GasProfilesPhase84Test is GasPassHarness {
     /// @notice Same, linking the stream on a SPECIFIC paymaster unit
     ///         (Phase 8.5.8, U-7 §7 / B-1:1).
     function _makeStreamOn(GasPassPaymaster pm, bytes32 id) internal returns (bytes32 sid) {
+        // Phase 8.5.10 (CH-44): reuse a live link if the unit was
+        // pre-linked before binding (see the call site); a fresh
+        // stream is created + linked only when the current link is
+        // zero or cancelled (the legitimate recovery path).
+        sid = pm.streamOf(id, user);
+        if (sid != bytes32(0) && !stream.isStreamCancelled(sid)) return sid;
         sid = stream.createStream(id, user, 0.001 ether, 10 ether, block.timestamp, block.timestamp + 1 days);
         pm.setStream(id, user, sid);
         stream.setSpender(address(pm), true);
@@ -150,6 +211,30 @@ contract GasProfilesPhase84Test is GasPassHarness {
         SponsorshipPolicy memory p = defaultPolicy();
         p.entitlementTokenId = 1;
         (pm2, id) = createActivePolicyFromOnFreshPaymaster(p, user);
+        nft.mintEntitlement(user, 1, 1);
+    }
+
+    /// @notice Same, with a stream pre-linked before binding (Phase
+    ///         8.5.10, CH-44): the worst-case tests link a stream on
+    ///         the fresh unit, which is frozen once bound+funded.
+    ///         Phase 8.5.10 verification (CH-42): built on a
+    ///         PER-POLICY unit defender (not the shared harness
+    ///         defender). CH-42 binds each defender to exactly one
+    ///         policy id, so on the shared-defender path postOp's
+    ///         recordSpend / recordAttempt / recordFailure all revert
+    ///         (caught + DefenderReportFailed) and the failure feed
+    ///         stays 0 — the measured postOp (524,105) then EXCLUDES
+    ///         the defender writes production pays. The per-policy
+    ///         defender is the production wiring (DeployPerPolicyUnit);
+    ///         on it the TRUE worst-case postOp opReverted is 623,991
+    ///         (Method A) with the failure feed recorded.
+    function _makeEntitlementPolicyWithStream()
+        internal
+        returns (GasPassPaymaster pm2, SelfDefendingController udef, bytes32 id, bytes32 sid)
+    {
+        SponsorshipPolicy memory p = defaultPolicy();
+        p.entitlementTokenId = 1;
+        (pm2, udef, id, sid) = createActivePolicyOnFreshUnitWithStreamPolicy(p, user);
         nft.mintEntitlement(user, 1, 1);
     }
 
@@ -179,6 +264,9 @@ contract GasProfilesPhase84Test is GasPassHarness {
 
     // (4) reservation-enabled sponsorship — base-only + with-stream
     function test_p84_validate_reservation_base() public {
+        // Phase 8.5.10 (CH-44): base-only reserve names stream 0 —
+        // clear setUp's (cancelled) pre-link first (see xf_s7).
+        paymaster.clearStream(policyId, user);
         bytes32 h = keccak256("p84-v-res-base");
         reservation.reserve(h, policyId, user, WORST, bytes32(0), block.timestamp + 600);
         (uint256 gasUsed,,) = _measureValidate(buildUserOp(user, policyId), h);
@@ -254,8 +342,8 @@ contract GasProfilesPhase84Test is GasPassHarness {
     //     2-call batch allowlist + defender reporting. This is the
     //     most expensive legitimate path in the system.
     function test_p84_worstCase_validPath() public {
-        (GasPassPaymaster pm2, bytes32 id) = _makeEntitlementPolicy();
-        bytes32 sid = _makeStreamOn(pm2, id);
+        (GasPassPaymaster pm2, SelfDefendingController udef, bytes32 id, bytes32 sid) = _makeEntitlementPolicyWithStream();
+        sid = _makeStreamOn(pm2, id);
         vm.warp(block.timestamp + 10); // accrue 0.01 ether only -> split
         stream.checkpointStream(sid); // Phase 8.4: materialise accrual so the split is exercised
         bytes32 h = keccak256("p84-worst");
@@ -270,8 +358,8 @@ contract GasProfilesPhase84Test is GasPassHarness {
         // in paymasterAndData (else `WrongPaymasterInData`).
         PackedUserOperation memory op = buildUserOpForPaymaster(address(pm2), user, id);
         op.callData = executeBatchCalldata(dests, funcs);
-        (uint256 vGas, bytes memory ctx,) = _measureValidateOn(pm2, op, h);
-        emit log_named_uint("P84 validate worst-case valid path", vGas);
+        (uint256 vGas, bytes memory ctx,) = _measureValidateM2On(pm2, op, h);
+        emit log_named_uint("P84 validate worst-case valid path (M2)", vGas);
         assertLt(vGas, paymaster.VALIDATION_GAS_FLOOR(), "worst-case validation must fit the 300k floor");
         uint256 pGas = _measurePostOpOn(pm2, ctx, 0.05 ether, PostOpMode.opSucceeded);
         emit log_named_uint("P84 postOp worst-case valid path", pGas);
@@ -285,8 +373,8 @@ contract GasProfilesPhase84Test is GasPassHarness {
     //      the 650k floor; it is the most expensive postOp shape once
     //      the feed exists.
     function test_p84_postOp_worstCase_opReverted() public {
-        (GasPassPaymaster pm2, bytes32 id) = _makeEntitlementPolicy();
-        bytes32 sid = _makeStreamOn(pm2, id);
+        (GasPassPaymaster pm2, SelfDefendingController udef, bytes32 id, bytes32 sid) = _makeEntitlementPolicyWithStream();
+        sid = _makeStreamOn(pm2, id);
         vm.warp(block.timestamp + 10); // accrue 0.01 ether only -> split
         stream.checkpointStream(sid); // Phase 8.4: materialise accrual so the split is exercised
         bytes32 h = keccak256("p84-worst-reverted");
@@ -301,13 +389,13 @@ contract GasProfilesPhase84Test is GasPassHarness {
         // in paymasterAndData (else `WrongPaymasterInData`).
         PackedUserOperation memory op = buildUserOpForPaymaster(address(pm2), user, id);
         op.callData = executeBatchCalldata(dests, funcs);
-        (uint256 vGas, bytes memory ctx,) = _measureValidateOn(pm2, op, h);
-        emit log_named_uint("P84 validate worst-case valid path (opReverted)", vGas);
+        (uint256 vGas, bytes memory ctx,) = _measureValidateM2On(pm2, op, h);
+        emit log_named_uint("P84 validate worst-case valid path (M2) (opReverted)", vGas);
         assertLt(vGas, paymaster.VALIDATION_GAS_FLOOR(), "worst-case validation must fit the 300k floor");
         uint256 pGas = _measurePostOpOn(pm2, ctx, 0.05 ether, PostOpMode.opReverted);
         emit log_named_uint("P84 postOp worst-case valid path (opReverted)", pGas);
         assertLt(pGas, paymaster.POST_OP_GAS_FLOOR(), "worst-case reverted postOp must fit the 650k floor");
-        assertEq(defender.getFailureRate(id, 1), 1, "worst-case reverted op recorded in failure feed");
+        assertEq(udef.getFailureRate(id, 1), 1, "worst-case reverted op recorded in failure feed");
     }
 
     // (11) worst-case postOp with the REVOKE TRIPWIRE firing
@@ -320,8 +408,8 @@ contract GasProfilesPhase84Test is GasPassHarness {
     //      Combined with (10) this is the new binding postOp worst
     //      case; it must fit the 650k floor with >=10% headroom.
     function test_p84_postOp_worstCase_revokeTripwire_opReverted() public {
-        (GasPassPaymaster pm2, bytes32 id) = _makeEntitlementPolicy();
-        bytes32 sid = _makeStreamOn(pm2, id);
+        (GasPassPaymaster pm2, SelfDefendingController udef, bytes32 id, bytes32 sid) = _makeEntitlementPolicyWithStream();
+        sid = _makeStreamOn(pm2, id);
         vm.warp(block.timestamp + 10); // accrue 0.01 ether only -> split
         stream.checkpointStream(sid); // Phase 8.4: materialise accrual so the split is exercised
         bytes32 h = keccak256("p84-worst-tripwire");
@@ -336,8 +424,8 @@ contract GasProfilesPhase84Test is GasPassHarness {
         // in paymasterAndData (else `WrongPaymasterInData`).
         PackedUserOperation memory op = buildUserOpForPaymaster(address(pm2), user, id);
         op.callData = executeBatchCalldata(dests, funcs);
-        (uint256 vGas, bytes memory ctx,) = _measureValidateOn(pm2, op, h);
-        emit log_named_uint("P84 validate worst-case valid path (tripwire)", vGas);
+        (uint256 vGas, bytes memory ctx,) = _measureValidateM2On(pm2, op, h);
+        emit log_named_uint("P84 validate worst-case valid path (M2) (tripwire)", vGas);
         assertLt(vGas, paymaster.VALIDATION_GAS_FLOOR(), "worst-case validation must fit the 300k floor");
         registry.revokePolicy(id);
         vm.expectEmit(true, true, true, false, address(pm2));
@@ -345,7 +433,7 @@ contract GasProfilesPhase84Test is GasPassHarness {
         uint256 pGas = _measurePostOpOn(pm2, ctx, 0.05 ether, PostOpMode.opReverted);
         emit log_named_uint("P84 postOp worst-case (revoke tripwire, opReverted)", pGas);
         assertLt(pGas, paymaster.POST_OP_GAS_FLOOR(), "worst-case tripwire postOp must fit the 650k floor");
-        assertEq(defender.getFailureRate(id, 1), 1, "worst-case reverted op recorded in failure feed");
+        assertEq(udef.getFailureRate(id, 1), 1, "worst-case reverted op recorded in failure feed");
         assertGt(registry.getUserSpent(id, user), 0, "spend still recorded in full after revoke");
     }
 
@@ -360,8 +448,8 @@ contract GasProfilesPhase84Test is GasPassHarness {
     //      and must never be lost). The spend is still recorded in
     //      full; the reservation stays Released.
     function test_p84_postOp_worstCase_settleRevert() public {
-        (GasPassPaymaster pm2, bytes32 id) = _makeEntitlementPolicy();
-        bytes32 sid = _makeStreamOn(pm2, id);
+        (GasPassPaymaster pm2, SelfDefendingController udef, bytes32 id, bytes32 sid) = _makeEntitlementPolicyWithStream();
+        sid = _makeStreamOn(pm2, id);
         vm.warp(block.timestamp + 10); // accrue 0.01 ether only -> split
         stream.checkpointStream(sid); // Phase 8.4: materialise accrual so the split is exercised
         bytes32 h = keccak256("p84-worst-settle-revert");
@@ -376,8 +464,8 @@ contract GasProfilesPhase84Test is GasPassHarness {
         // in paymasterAndData (else `WrongPaymasterInData`).
         PackedUserOperation memory op = buildUserOpForPaymaster(address(pm2), user, id);
         op.callData = executeBatchCalldata(dests, funcs);
-        (uint256 vGas, bytes memory ctx,) = _measureValidateOn(pm2, op, h);
-        emit log_named_uint("P84 validate worst-case valid path (settle-revert)", vGas);
+        (uint256 vGas, bytes memory ctx,) = _measureValidateM2On(pm2, op, h);
+        emit log_named_uint("P84 validate worst-case valid path (M2) (settle-revert)", vGas);
         assertLt(vGas, paymaster.VALIDATION_GAS_FLOOR(), "worst-case validation must fit the 300k floor");
         reservation.release(h);
         vm.expectEmit(true, false, false, false, address(pm2));

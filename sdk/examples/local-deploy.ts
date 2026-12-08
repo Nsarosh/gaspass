@@ -35,6 +35,7 @@ import {
   defineChain,
   encodeFunctionData,
   http,
+  keccak256,
   parseAbi,
   parseEther,
   parseEventLogs,
@@ -90,7 +91,17 @@ interface ArtifactJson {
   bytecode: Hex;
   /** solc link references, keyed `sourceFile -> libraryName -> [{start, length}]` (byte offsets). */
   linkReferences?: Record<string, Record<string, LinkReference[]>>;
+  /** Deployed (runtime) bytecode, when the artifact carries it. */
+  deployedBytecode?: Hex;
+  /** solc link references of the DEPLOYED bytecode (fewer than the
+      creation-code references: init-code-only sites are absent). */
+  deployedLinkReferences?: Record<string, Record<string, LinkReference[]>>;
 }
+
+/** Phase 8.5.10 (CH-47): the paymaster's deployed code must hold the
+    library address at exactly this many sites (creation code lists
+    17 — the extra site is init-code-only). */
+const EXPECTED_LINK_SITES = 16;
 
 /** Foundry artifacts nest bytecode as `{ object: '0x...' }`; Hardhat artifacts use a plain string. */
 function artifactBytecode(parsed: { bytecode?: unknown }): Hex {
@@ -105,29 +116,124 @@ function artifactBytecode(parsed: { bytecode?: unknown }): Hex {
   throw new Error('Artifact has no bytecode string.');
 }
 
+/** The bytecode hex of a raw artifact value (string or `{ object }`), or undefined. */
+function artifactBytecodeValue(value: unknown): Hex | undefined {
+  if (typeof value === 'string') return value as Hex;
+  if (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof (value as { object?: unknown }).object === 'string'
+  ) {
+    return (value as { object: string }).object as Hex;
+  }
+  return undefined;
+}
+
+/** The link references of a raw artifact bytecode value, or undefined. */
+function artifactLinkReferences(
+  value: unknown,
+): Record<string, Record<string, LinkReference[]>> | undefined {
+  return typeof value === 'object' &&
+    value !== null &&
+    typeof (value as { linkReferences?: unknown }).linkReferences === 'object'
+    ? ((value as { linkReferences: Record<string, Record<string, LinkReference[]>> })
+        .linkReferences as Record<string, Record<string, LinkReference[]>>)
+    : undefined;
+}
+
 function readArtifact(relativePath: string): ArtifactJson {
   const full = join(projectRoot, relativePath);
   const parsed = JSON.parse(readFileSync(full, 'utf8')) as {
     abi?: unknown;
     bytecode?: unknown;
+    deployedBytecode?: unknown;
   };
   if (!Array.isArray(parsed.abi)) {
     throw new Error(`GasPass SDK local-deploy: bad artifact at ${full}. Run \`forge build\` first.`);
   }
-  const linkReferences =
-    typeof parsed.bytecode === 'object' &&
-    parsed.bytecode !== null &&
-    typeof (parsed.bytecode as { linkReferences?: unknown }).linkReferences === 'object'
-      ? ((parsed.bytecode as { linkReferences: Record<string, Record<string, LinkReference[]>> })
-          .linkReferences as Record<string, Record<string, LinkReference[]>>)
-      : undefined;
+  const linkReferences = artifactLinkReferences(parsed.bytecode);
+  const deployedBytecode = artifactBytecodeValue(parsed.deployedBytecode);
+  const deployedLinkReferences = artifactLinkReferences(parsed.deployedBytecode);
   return {
     abi: parsed.abi as Abi,
     bytecode: artifactBytecode(parsed),
     // Phase 8.5.9: omit the key when there are no link references —
     // assigning `undefined` explicitly trips exactOptionalPropertyTypes.
     ...(linkReferences !== undefined ? { linkReferences } : {}),
+    ...(deployedBytecode !== undefined ? { deployedBytecode } : {}),
+    ...(deployedLinkReferences !== undefined ? { deployedLinkReferences } : {}),
   };
+}
+
+/**
+ * Phase 8.5.10 (CH-47): the NORMALIZED codehash of a deployed
+ * library — its own address zeroed wherever it occurs in its code.
+ * solc embeds the library's address in its code, so the plain
+ * codehash is address-dependent; the artifact's deployedBytecode
+ * already carries zeros at the self-address site, so
+ * `keccak256(artifact deployedBytecode)` IS the expected normalized
+ * hash.
+ */
+function normalizedLibCodehash(libCode: Hex, libAddress: Address): Hex {
+  const addr = libAddress.slice(2).toLowerCase();
+  const body = libCode.slice(2).toLowerCase();
+  const zeroed = body.split(addr).join('0'.repeat(40));
+  return keccak256(`0x${zeroed}` as Hex);
+}
+
+/**
+ * Phase 8.5.10 (CH-47): verify a deployed paymaster unit is linked
+ * to the audited `GasPassPaymasterLib` — every deployed link site in
+ * the paymaster's code holds the deployed library address AND the
+ * library's normalized codehash equals the artifact's. Fail-closed:
+ * any mismatch throws before the unit is wired or funded. A shared
+ * library address (one bad link) poisons every unit, which is why
+ * this runs per unit, after every paymaster deploy.
+ */
+async function verifyLibraryLink(
+  publicClient: PublicClient,
+  paymasterAddress: Address,
+  libAddress: Address,
+  paymasterArtifact: ArtifactJson,
+  libArtifact: ArtifactJson,
+): Promise<void> {
+  const deployedRefs =
+    paymasterArtifact.deployedLinkReferences?.['contracts/GasPassPaymasterLib.sol']?.[
+      'GasPassPaymasterLib'
+    ] ?? [];
+  if (deployedRefs.length !== EXPECTED_LINK_SITES) {
+    throw new Error(
+      `GasPass SDK local-deploy: paymaster artifact has ${deployedRefs.length} deployed GasPassPaymasterLib link references, expected ${EXPECTED_LINK_SITES}; refusing to verify.`,
+    );
+  }
+  const paymasterCode = await publicClient.getCode({ address: paymasterAddress });
+  if (paymasterCode === undefined) {
+    throw new Error('GasPass SDK local-deploy: paymaster has no deployed code.');
+  }
+  const pmBody = paymasterCode.slice(2).toLowerCase();
+  const expectedAddr = libAddress.slice(2).toLowerCase();
+  for (const ref of deployedRefs) {
+    const at = pmBody.slice(ref.start * 2, (ref.start + ref.length) * 2);
+    if (at !== expectedAddr) {
+      throw new Error(
+        `GasPass SDK local-deploy: paymaster link site at byte ${ref.start} holds 0x${at}, not the deployed library ${libAddress}; refusing to use this unit.`,
+      );
+    }
+  }
+  if (libArtifact.deployedBytecode === undefined) {
+    throw new Error('GasPass SDK local-deploy: library artifact has no deployedBytecode.');
+  }
+  const libCode = await publicClient.getCode({ address: libAddress });
+  if (libCode === undefined) {
+    throw new Error('GasPass SDK local-deploy: library has no deployed code.');
+  }
+  const expectedHash = keccak256(libArtifact.deployedBytecode);
+  const actualHash = normalizedLibCodehash(libCode, libAddress);
+  if (actualHash !== expectedHash) {
+    throw new Error(
+      `GasPass SDK local-deploy: linked library normalized codehash ${actualHash} != artifact ${expectedHash}; refusing to use this unit.`,
+    );
+  }
 }
 
 /**
@@ -238,6 +344,17 @@ export interface LocalDeployment {
   /** factory ++ createAccount(owner, salt) — the account's initCode for the first UserOp. */
   initCode: Hex;
   policyId: Hex;
+  /**
+   * Phase 8.5.10 (CH-44): id of the stream pre-linked (then cancelled) for
+   * (policyId, accountAddress) when `deployLocalSystem` was called with
+   * `prelinkCancelledStream: true`. A cancelled link contributes 0 quota,
+   * so the fixture stays base-only — but the link EXISTS, so a test that
+   * needs a live stream can re-link OVER the cancelled link while the unit
+   * is bound+funded (the legitimate recovery direction). Without a
+   * pre-link, a first `setStream` after binding+funding reverts
+   * `PointersFrozenWhileFunded`. Undefined when the option was not passed.
+   */
+  prelinkedStreamId?: Hex;
   /** Sponsor == deployer (anvil account #0). */
   sponsorAddress: Address;
   /** Smart-account owner (anvil account #1) — signs the UserOps. */
@@ -255,8 +372,20 @@ export interface LocalDeployment {
   paymasterPostOpGasLimit: bigint;
 }
 
-/** Deploy everything and set up one active policy authorizing the account. */
-export async function deployLocalSystem(rpcUrl: string = LOCAL_RPC_URL): Promise<LocalDeployment> {
+/** Deploy everything and set up one active policy authorizing the account.
+ * Phase 8.5.10 (CH-44): `opts.prelinkCancelledStream` creates a stream for
+ * (policyId, accountAddress), links it, and cancels it immediately — all
+ * BEFORE step 8 binds the policy (the freeze engages on bound+funded, so a
+ * first link after binding would revert). The cancelled link keeps the
+ * fixture base-only (0 quota) while giving tests a legal re-link path:
+ * `setStream` OVER a cancelled link is allowed while bound+funded. Opt-in
+ * only: a pre-link (live or cancelled) makes a base-only `reserve(streamId
+ * 0)` revert `ReservationStreamMismatch`, so deployments that do not need a
+ * stream must not get one. */
+export async function deployLocalSystem(
+  rpcUrl: string = LOCAL_RPC_URL,
+  opts: { prelinkCancelledStream?: boolean } = {},
+): Promise<LocalDeployment> {
   const publicClient = createPublicClient({ chain: localChain, transport: http(rpcUrl) });
   const deployerClient = createWalletClient({
     account: deployerAccount,
@@ -374,6 +503,15 @@ export async function deployLocalSystem(rpcUrl: string = LOCAL_RPC_URL): Promise
     zeroAddress, // no guardian
     900, // validityWindow seconds (15 min)
   ]);
+  // Phase 8.5.10 (CH-47): pin the library link before any wiring or
+  // funding — a wrong/stale library aborts the deployment here.
+  await verifyLibraryLink(
+    publicClient,
+    paymasterAddress,
+    paymasterLibAddress,
+    paymasterArtifact,
+    paymasterLibArtifact,
+  );
   // Reservation ledger (Phase 8.3, R8): wired into the paymaster so the
   // SDK's pre-reservation path has a live contract locally. The user
   // EOA (account #1) and the deployer are both granted the reserver
@@ -544,6 +682,64 @@ export async function deployLocalSystem(rpcUrl: string = LOCAL_RPC_URL): Promise
   });
   await publicClient.waitForTransactionReceipt({ hash: activateHash });
 
+  // 7b. Phase 8.5.10 (CH-44, opt-in only — see the doc comment on
+  // `deployLocalSystem`): pre-link a stream for (policyId,
+  // accountAddress) and cancel it immediately, BEFORE step 8 binds the
+  // policy. The unit is funded (step 4) but not yet bound, so `setStream`
+  // is still allowed; after binding, only the re-link-over-cancelled
+  // direction remains. The cancelled link contributes 0 quota.
+  let prelinkedStreamId: Hex | undefined;
+  if (opts.prelinkCancelledStream === true) {
+    const now = (await publicClient.getBlock({ blockTag: 'latest' })).timestamp;
+    const createStreamHash = await deployerClient.writeContract({
+      address: streamControllerAddress,
+      abi: gasStreamControllerAbi,
+      functionName: 'createStream',
+      args: [policyId, accountAddress, parseEther('1'), parseEther('10'), now, now + 86_400n],
+      account: deployerAccount,
+      chain: localChain,
+    });
+    const createStreamReceipt = await publicClient.waitForTransactionReceipt({
+      hash: createStreamHash,
+    });
+    const streamCreated = parseEventLogs({
+      abi: gasStreamControllerAbi,
+      eventName: 'StreamCreated',
+      logs: createStreamReceipt.logs,
+    });
+    prelinkedStreamId = streamCreated[0]?.args.streamId as Hex | undefined;
+    if (prelinkedStreamId === undefined) {
+      throw new Error('GasPass SDK local-deploy: StreamCreated event not found in pre-link.');
+    }
+    const linkStreamHash = await deployerClient.writeContract({
+      address: paymasterAddress,
+      abi: gasPassPaymasterAbi,
+      functionName: 'setStream',
+      args: [policyId, accountAddress, prelinkedStreamId],
+      account: deployerAccount,
+      chain: localChain,
+    });
+    await publicClient.waitForTransactionReceipt({ hash: linkStreamHash });
+    const spenderHash = await deployerClient.writeContract({
+      address: streamControllerAddress,
+      abi: gasStreamControllerAbi,
+      functionName: 'setSpender',
+      args: [paymasterAddress, true],
+      account: deployerAccount,
+      chain: localChain,
+    });
+    await publicClient.waitForTransactionReceipt({ hash: spenderHash });
+    const cancelHash = await deployerClient.writeContract({
+      address: streamControllerAddress,
+      abi: gasStreamControllerAbi,
+      functionName: 'cancelStream',
+      args: [prelinkedStreamId],
+      account: deployerAccount,
+      chain: localChain,
+    });
+    await publicClient.waitForTransactionReceipt({ hash: cancelHash });
+  }
+
   // 8. Allowlist the policy on the paymaster (Phase 8.5, 8.5-CRIT-2:
   // the paymaster's policy allowlist defaults to DENY — a policy
   // spends the shared EntryPoint deposit ONLY while explicitly
@@ -577,6 +773,7 @@ export async function deployLocalSystem(rpcUrl: string = LOCAL_RPC_URL): Promise
     accountAddress,
     initCode,
     policyId,
+    prelinkedStreamId,
     sponsorAddress: deployerAccount.address,
     userOwnerAddress: userAccount.address,
     publicClient,
@@ -686,6 +883,19 @@ export async function deploySecondPaymasterUnit(
     zeroAddress, // no guardian
     900, // validityWindow seconds (15 min)
   ]);
+  // Phase 8.5.10 (CH-47): pin the library link before any wiring or
+  // funding — the library is SHARED with the first unit, so a bad
+  // link here would poison both; verify per unit.
+  const paymasterLibArtifact = readArtifact(
+    'out/GasPassPaymasterLib.sol/GasPassPaymasterLib.json',
+  );
+  await verifyLibraryLink(
+    publicClient,
+    paymasterAddress,
+    d.paymasterLibAddress,
+    paymasterArtifact,
+    paymasterLibArtifact,
+  );
 
   // 3. Second reservation, constructed with the new paymaster (the
   // stored paymaster leg is constructor-fixed since 8.5.9), wired
@@ -836,6 +1046,18 @@ export async function deployBarePaymasterUnit(
     zeroAddress, // no guardian
     900, // validityWindow seconds (15 min)
   ]);
+  // Phase 8.5.10 (CH-47): pin the library link before any wiring or
+  // funding (shared library — verify per unit, as above).
+  const paymasterLibArtifact = readArtifact(
+    'out/GasPassPaymasterLib.sol/GasPassPaymasterLib.json',
+  );
+  await verifyLibraryLink(
+    publicClient,
+    paymasterAddress,
+    d.paymasterLibAddress,
+    paymasterArtifact,
+    paymasterLibArtifact,
+  );
 
   let reservationAddress: Address = zeroAddress;
   if (wireReservation) {

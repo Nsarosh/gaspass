@@ -66,10 +66,31 @@ contract RemediationAdversarialTest is GasPassHarness {
     function setUp() public {
         deploySystem();
         vm.warp(1_700_000_000);
+        // Phase 8.5.10 (CH-44): the stream link must precede
+        // binding+funding (setStream freezes once bound+funded), so
+        // the standard stream is created + linked HERE, against the
+        // defender's previewed policy id, before the binding below.
+        // `_makeStream` is cancelled immediately, so the fixture stays base-only;
+        // stream tests create a fresh link over the cancelled one
+        // (the legitimate recovery path).
+        bytes32 preId = defender.policyId();
+        bytes32 preStream = stream.createStream(
+            preId, user, 0.001 ether, 10 ether, block.timestamp, block.timestamp + 1 days
+        );
+        paymaster.setStream(preId, user, preStream);
+        stream.cancelStream(preStream);
         policyId = createActivePolicy(user);
     }
 
     function _makeStream() internal returns (bytes32 streamId) {
+        // Phase 8.5.10 (CH-44): reuse a live link created by an
+        // earlier call in this test (linking a second live stream is
+        // frozen once bound+funded); a fresh stream is created +
+        // linked only when the current link is zero or cancelled
+        // (the legitimate recovery path — setUp's pre-link is
+        // cancelled, so the first call always creates fresh).
+        streamId = paymaster.streamOf(policyId, user);
+        if (streamId != bytes32(0) && !stream.isStreamCancelled(streamId)) return streamId;
         streamId = stream.createStream(
             policyId, user, 0.001 ether, 10 ether, block.timestamp, block.timestamp + 1 days
         );
@@ -83,6 +104,12 @@ contract RemediationAdversarialTest is GasPassHarness {
     ///      there — the controller pointer can no longer be swapped
     ///      after binding.
     function _makeStreamOn(GasPassPaymaster pm, bytes32 id) internal returns (bytes32 streamId) {
+        // Phase 8.5.10 (CH-44): reuse a live link if the unit was
+        // pre-linked before binding (see the call site); a fresh
+        // stream is created + linked only when the current link is
+        // zero or cancelled (the legitimate recovery path).
+        streamId = pm.streamOf(id, user);
+        if (streamId != bytes32(0) && !stream.isStreamCancelled(streamId)) return streamId;
         streamId = stream.createStream(
             id, user, 0.001 ether, 10 ether, block.timestamp, block.timestamp + 1 days
         );
@@ -155,6 +182,15 @@ contract RemediationAdversarialTest is GasPassHarness {
             address(new MockLyingStreamController()),
             address(0)
         );
+        // Phase 8.5.10 (CH-44): link the stream before binding
+        // (setStream freezes once bound+funded); the previewed id is
+        // the id `createActivePolicyOnPaymaster` below will mint.
+        // `_makeStreamOn` below then reuses the live link.
+        bytes32 preId = registry.previewNextPolicyId();
+        bytes32 preSid = stream.createStream(
+            preId, user, 0.001 ether, 10 ether, block.timestamp, block.timestamp + 1 days
+        );
+        pm.setStream(preId, user, preSid);
         bytes32 id = createActivePolicyOnPaymaster(pm, user);
         _makeStreamOn(pm, id);
         PackedUserOperation memory op = buildUserOpForPaymaster(address(pm), user, id);

@@ -506,6 +506,187 @@ contract GasPassHarness is Test {
         pm.setPolicyAllowed(policyId, true);
     }
 
+    /// @notice Same as `createActivePolicyOnFreshUnit`, but with a
+    ///         caller-supplied policy struct (e.g. a policy with a
+    ///         nonzero `windowSeconds` for rate-limit tests). The
+    ///         struct's paymaster field is overwritten with the fresh
+    ///         unit. Returns the unit, its defender, and the policy id.
+    function createActivePolicyOnFreshUnitWith(SponsorshipPolicy memory policy, address who)
+        internal
+        returns (GasPassPaymaster pm, SelfDefendingController unitDefender, bytes32 policyId)
+    {
+        unitDefender = new SelfDefendingController(address(registry), registry.previewNextPolicyId());
+        pm = new GasPassPaymaster(
+            address(entryPoint),
+            address(registry),
+            address(unitDefender),
+            address(stream),
+            address(this),
+            guardian,
+            DEFAULT_VALIDITY_WINDOW
+        );
+        if (address(reservation) != address(0)) {
+            pm.setReservation(address(reservation));
+        }
+        vm.deal(address(pm), 100 ether);
+        pm.depositToEntryPoint(10 ether);
+        policy.paymaster = address(pm);
+        policyId = registry.createPolicy(policy);
+        assertEq(policyId, unitDefender.policyId(), "fresh-unit defender bound to wrong policy");
+        registry.authorizeUser(policyId, who, 0);
+        registry.activatePolicy(policyId);
+        pm.setPolicyAllowed(policyId, true);
+    }
+
+    /// @notice Phase 8.5.10 (CH-44): same as
+    ///         `createActivePolicyOnFreshUnit`, but with a stream
+    ///         created + linked BEFORE binding — `setStream` freezes
+    ///         once bound+funded, so a stream test cannot link after
+    ///         binding. The stream is for `who` at 0.001 ether/s, cap
+    ///         10 ether, live now; the unit is authorized as a spender.
+    ///         Returns the unit, its defender, the policy id and the
+    ///         stream id. Use this wherever a test needs a LIVE linked
+    ///         stream on a fixture that must otherwise stay link-free
+    ///         (base-only reservation tests: the reservation ownership
+    ///         check reads the raw link, so any pre-link — live or
+    ///         cancelled — breaks a base-only reserve).
+    function createActivePolicyOnFreshUnitWithStream(address who)
+        internal
+        returns (
+            GasPassPaymaster pm,
+            SelfDefendingController unitDefender,
+            bytes32 policyId,
+            bytes32 streamId
+        )
+    {
+        unitDefender = new SelfDefendingController(address(registry), registry.previewNextPolicyId());
+        pm = new GasPassPaymaster(
+            address(entryPoint),
+            address(registry),
+            address(unitDefender),
+            address(stream),
+            address(this),
+            guardian,
+            DEFAULT_VALIDITY_WINDOW
+        );
+        if (address(reservation) != address(0)) {
+            pm.setReservation(address(reservation));
+        }
+        vm.deal(address(pm), 100 ether);
+        pm.depositToEntryPoint(10 ether);
+        SponsorshipPolicy memory policy = defaultPolicy();
+        policy.paymaster = address(pm);
+        policyId = registry.createPolicy(policy);
+        assertEq(policyId, unitDefender.policyId(), "fresh-unit defender bound to wrong policy");
+        registry.authorizeUser(policyId, who, 0);
+        registry.activatePolicy(policyId);
+        // Pre-link BEFORE binding (frozen after): the unit is already
+        // funded (deposit above), so the freeze engages the moment
+        // `setPolicyAllowed` binds — the link must precede it. The
+        // order mirrors the old flow (link just before binding).
+        streamId = stream.createStream(
+            policyId, who, 0.001 ether, 10 ether, block.timestamp, block.timestamp + 1 days
+        );
+        pm.setStream(policyId, who, streamId);
+        stream.setSpender(address(pm), true);
+        pm.setPolicyAllowed(policyId, true);
+    }
+
+    /// @notice Phase 8.5.10 verification (CH-42): same as
+    ///         `createActivePolicyOnFreshUnitWithStream`, but with a
+    ///         caller-supplied policy struct (e.g. entitlement).
+    ///         Needed because CH-42 binds each defender to exactly one
+    ///         policy id: the shared-defender fresh-paymaster path can
+    ///         no longer record spend/attempt/failure for a fresh
+    ///         unit's policy (the records revert, caught + evented in
+    ///         postOp), so worst-case gas tests that must measure the
+    ///         TRUE production path — defender writes succeeding —
+    ///         must use a per-policy unit defender, i.e. this helper.
+    ///         Production wiring is identical (DeployPerPolicyUnit
+    ///         deploys one defender per policy, bound to
+    ///         previewNextPolicyId).
+    function createActivePolicyOnFreshUnitWithStreamPolicy(SponsorshipPolicy memory policy, address who)
+        internal
+        returns (
+            GasPassPaymaster pm,
+            SelfDefendingController unitDefender,
+            bytes32 policyId,
+            bytes32 streamId
+        )
+    {
+        unitDefender = new SelfDefendingController(address(registry), registry.previewNextPolicyId());
+        pm = new GasPassPaymaster(
+            address(entryPoint),
+            address(registry),
+            address(unitDefender),
+            address(stream),
+            address(this),
+            guardian,
+            DEFAULT_VALIDITY_WINDOW
+        );
+        if (address(reservation) != address(0)) {
+            pm.setReservation(address(reservation));
+        }
+        vm.deal(address(pm), 100 ether);
+        pm.depositToEntryPoint(10 ether);
+        policy.paymaster = address(pm);
+        policyId = registry.createPolicy(policy);
+        assertEq(policyId, unitDefender.policyId(), "fresh-unit defender bound to wrong policy");
+        registry.authorizeUser(policyId, who, 0);
+        registry.activatePolicy(policyId);
+        // Pre-link BEFORE binding (frozen after): the unit is already
+        // funded (deposit above), so the freeze engages the moment
+        // `setPolicyAllowed` binds — the link must precede it.
+        streamId = stream.createStream(
+            policyId, who, 0.001 ether, 10 ether, block.timestamp, block.timestamp + 1 days
+        );
+        pm.setStream(policyId, who, streamId);
+        stream.setSpender(address(pm), true);
+        pm.setPolicyAllowed(policyId, true);
+    }
+
+    /// @notice Phase 8.5.10 (CH-44): same as
+    ///         `createActivePolicyFromOnFreshPaymaster`, but with a
+    ///         stream created + linked BEFORE binding (see above).
+    ///         Returns the unit, the policy id and the stream id.
+    function createActivePolicyFromOnFreshPaymasterWithStream(SponsorshipPolicy memory policy, address who)
+        internal
+        returns (GasPassPaymaster pm, bytes32 policyId, bytes32 streamId)
+    {
+        return createActivePolicyFromOnFreshPaymasterWithStreamParams(
+            policy, who, 0.001 ether, 10 ether, block.timestamp, block.timestamp + 1 days
+        );
+    }
+
+    /// @notice Phase 8.5.10 (CH-44): the parameterized form of the
+    ///         above, for tests whose stream needs a custom rate /
+    ///         window (e.g. a stream that started in the past so its
+    ///         accrual is already materialised at creation).
+    function createActivePolicyFromOnFreshPaymasterWithStreamParams(
+        SponsorshipPolicy memory policy,
+        address who,
+        uint256 rate,
+        uint256 cap,
+        uint256 start,
+        uint256 end
+    ) internal returns (GasPassPaymaster pm, bytes32 policyId, bytes32 streamId) {
+        pm = freshPaymaster();
+        policy.paymaster = address(pm);
+        policyId = registry.createPolicy(policy);
+        registry.authorizeUser(policyId, who, 0);
+        registry.activatePolicy(policyId);
+        // Pre-link BEFORE binding (frozen after): the unit is already
+        // funded (freshPaymaster deposits 10 ether), so the freeze
+        // engages the moment `setPolicyAllowed` binds — the link must
+        // precede it. The order mirrors the old flow (link just before
+        // binding, right where the old flow's late setStream warmed
+        // the gas measurement).
+        streamId = stream.createStream(policyId, who, rate, cap, start, end);
+        pm.setStream(policyId, who, streamId);
+        stream.setSpender(address(pm), true);
+        pm.setPolicyAllowed(policyId, true);
+    }
+
     // --- UserOp builders (ERC-4337 v0.7 packing) ---
 
     /// @notice v0.7 paymasterAndData: paymaster (20) | pmVerificationGas

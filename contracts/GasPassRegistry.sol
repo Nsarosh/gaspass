@@ -3,6 +3,7 @@ pragma solidity ^0.8.24;
 
 import {AccessControl} from "@openzeppelin/contracts/access/AccessControl.sol";
 import {IERC1155} from "@openzeppelin/contracts/token/ERC1155/IERC1155.sol";
+import {IERC165} from "@openzeppelin/contracts/utils/introspection/IERC165.sol";
 import {SponsorshipPolicy, PolicyStatus, SponsorshipPolicyLib} from "./SponsorshipPolicy.sol";
 
 /// @notice Minimal view of a paymaster's live EntryPoint deposit, used
@@ -12,6 +13,25 @@ import {SponsorshipPolicy, PolicyStatus, SponsorshipPolicyLib} from "./Sponsorsh
 ///      the policy is funded.
 interface IPaymasterDepositView {
     function getDeposit() external view returns (uint256);
+}
+
+/// @notice Minimal view of a paymaster's defender pointer, used only
+///      by the registry's CH-29 activation check (Phase 8.5.10).
+///      The paymaster exposes `defender()` as a public state variable
+///      (type `ISelfDefendingControllerExtended`); the ABI is a plain
+///      address return, so this interface reads it directly.
+interface IPaymasterDefenderView {
+    function defender() external view returns (address);
+}
+
+/// @notice Minimal view of a defender's CH-29 latch (Phase 8.5.10):
+///      true iff the defender's funding-gate params were configured
+///      at least once and at least one of them is now 0
+///      (configured-then-removed). A defender that predates 8.5.10
+///      has no such function — the caller's try/catch treats that as
+///      "not removed", so an old defender cannot brick activation.
+interface IDefenderLatchView {
+    function paramsRemovedAfterConfiguration() external view returns (bool);
 }
 
 /// @title IGasPassRegistry
@@ -303,6 +323,25 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
     ///      `entitlementToken` via `updatePolicy` (loosening, PAUSED
     ///      first) instead of moving the global.
     error EntitlementTokenAlreadySet(address currentToken, address attemptedToken);
+    /// @notice Phase 8.5.10 (CH-29, Sergeant 2): `activatePolicy` (or
+    ///         a binding/funding re-check) found the policy's
+    ///         paymaster defender in the configured-then-removed state
+    ///         — its funding-gate params were set nonzero at least once
+    ///         and at least one of them is now 0. Gate D proved that
+    ///         state lets DRAFT-zeroed params through activation,
+    ///         legacy funding and binding ungated. Re-set the params
+    ///         nonzero (the latch reports false again) or revoke the
+    ///         policy; never-configured zero params do NOT trigger
+    ///         this (they are the legitimate DISABLED decision).
+    error DefenderParamsRemoved(bytes32 policyId);
+    /// @notice Phase 8.5.10 (CH-34, Sergeant 2): the FIRST
+    ///         `setEntitlementToken` named an address that is not a
+    ///         real ERC-1155 — no code (an EOA), or no ERC-165 support
+    ///         for the ERC-1155 interface id (0xd9b67a26), or a
+    ///         `supportsInterface` that reverts. The token pointer
+    ///         gates legacy policies' entitlement checks, so a bad
+    ///         first set must never land.
+    error EntitlementTokenNotERC1155(address token);
 
     // ---- Events (every state change) ----
     event PolicyCreated(bytes32 indexed policyId, address indexed sponsor, address indexed paymaster);
@@ -478,8 +517,47 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
             revert InvalidStatusTransition(policyId, policy.status, "activate already-active policy");
         }
         if (policy.isExpired(block.timestamp)) revert PolicyExpired(policyId);
+        // Phase 8.5.10 (CH-29): activation is a re-gating point. A
+        // defender whose funding-gate params were configured and then
+        // removed (DRAFT zeroing) must not activate — Gate D proved
+        // activation imposed NO defender-param check, so the zeroed
+        // unit funded and bound ungated. Never-configured zero params
+        // (the legitimate DISABLED decision) still activate; an
+        // unreadable/missing defender is treated as "not removed"
+        // (see `_requireDefenderParamsNotRemoved`).
+        _requireDefenderParamsNotRemoved(policyId, policy.paymaster);
         policy.status = PolicyStatus.ACTIVE;
         emit PolicyActivated(policyId);
+    }
+
+    /// @notice Phase 8.5.10 (CH-29): revert `DefenderParamsRemoved`
+    ///         iff the policy's paymaster defender reports
+    ///         configured-then-removed params. Every read is
+    ///         try/catch and every missing/codeless pointer is a
+    ///         pass-through, so a pre-8.5.10 defender, a paymaster
+    ///         without a defender, or a non-conforming pointer can
+    ///         never brick activation — the check only fires on a
+    ///         POSITIVE latch report from a readable defender. (The
+    ///         bool is captured OUTSIDE the try block: a revert inside
+    ///         a try body would be swallowed by its own catch.)
+    function _requireDefenderParamsNotRemoved(bytes32 policyId, address paymasterAddr) private view {
+        if (paymasterAddr == address(0) || paymasterAddr.code.length == 0) return;
+        address defenderAddr = address(0);
+        try IPaymasterDefenderView(paymasterAddr).defender() returns (address d) {
+            defenderAddr = d;
+        } catch {
+            return;
+        }
+        if (defenderAddr == address(0) || defenderAddr.code.length == 0) return;
+        bool removed = false;
+        bool readable = false;
+        try IDefenderLatchView(defenderAddr).paramsRemovedAfterConfiguration() returns (bool r) {
+            removed = r;
+            readable = true;
+        } catch {
+            return;
+        }
+        if (readable && removed) revert DefenderParamsRemoved(policyId);
     }
 
     /// @notice ACTIVE → PAUSED. A paused policy sponsors nothing
@@ -984,6 +1062,25 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
             revert EntitlementTokenAlreadySet(oldToken, newToken);
         }
         if (newToken == oldToken) return; // idempotent no-op
+        // Phase 8.5.10 (CH-34): the FIRST set is constrained — the
+        // token pointer gates legacy policies' entitlement checks, so
+        // it must be a real ERC-1155: nonzero code AND ERC-165
+        // support for the ERC-1155 interface id (0xd9b67a26). A
+        // reverting/missing `supportsInterface` fails closed. No
+        // unwire-to-0 recovery is added: any recovery would let a
+        // compromised admin swap the pointer after first set,
+        // weakening the 8.5.9 one-time closure; a bad first set to a
+        // REAL ERC-1155 still escapes per-policy via `updatePolicy`
+        // (loosening, PAUSED first). Trade-off recorded in the 8.5.10
+        // fix report.
+        if (newToken.code.length == 0) revert EntitlementTokenNotERC1155(newToken);
+        bool is1155 = false;
+        bool answered = false;
+        try IERC165(newToken).supportsInterface(0xd9b67a26) returns (bool ok) {
+            is1155 = ok;
+            answered = true;
+        } catch {}
+        if (!answered || !is1155) revert EntitlementTokenNotERC1155(newToken);
         entitlementToken = IERC1155(newToken);
         emit EntitlementTokenUpdated(oldToken, newToken);
     }

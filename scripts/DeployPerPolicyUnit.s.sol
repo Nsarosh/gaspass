@@ -277,6 +277,10 @@ contract DeployPerPolicyUnit is GasPassDeployBase {
                 new SponsorshipReservation(cfg.registry, unit.stream, unit.paymaster, cfg.owner)
             );
         }
+        // Phase 8.5.10 (CH-47): the unit paymaster's library link is
+        // verified (fresh or reused) before any wiring or funding —
+        // a bad link aborts the procedure here.
+        _verifyLibraryLink(unit.paymaster);
         GasPassPaymaster paymaster = GasPassPaymaster(payable(unit.paymaster));
         GasStreamController stream = GasStreamController(unit.stream);
         SelfDefendingController defender = SelfDefendingController(unit.defender);

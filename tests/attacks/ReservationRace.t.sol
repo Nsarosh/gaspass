@@ -41,14 +41,6 @@ contract ReservationRaceTest is GasPassHarness {
         policyId = createActivePolicyFrom(tight, user);
     }
 
-    function _makeStream() internal returns (bytes32 streamId) {
-        streamId = stream.createStream(
-            policyId, user, RATE, 10 ether, block.timestamp, block.timestamp + 1 days
-        );
-        paymaster.setStream(policyId, user, streamId);
-        stream.setSpender(address(paymaster), true);
-    }
-
     // ============ the residual race, pinned ============
 
     /// @notice WITHOUT reservations the pre-Feature-2 behaviour holds:
@@ -131,22 +123,29 @@ contract ReservationRaceTest is GasPassHarness {
     ///         Reserved (cancellation never silently releases it), and
     ///         the permissionless expiry sweep eventually frees it.
     function test_race_cancelBetweenReserveAndSettleRevertsPostOp() public {
-        bytes32 streamId = _makeStream();
+        // Phase 8.5.10 (CH-44): the stream must be linked before
+        // binding, and this file's fixture must stay link-free (the
+        // reservation ownership check reads the raw link) — so the
+        // stream test runs on a fresh unit with a pre-linked stream.
+        (GasPassPaymaster pmU, , bytes32 idU, bytes32 streamId) =
+            createActivePolicyOnFreshUnitWithStream(user);
         vm.warp(block.timestamp + 100); // accrue 0.1 ether
         bytes32 h1 = keccak256("race-1");
-        reservation.reserve(h1, policyId, user, WORST, streamId, block.timestamp + 600);
+        reservation.reserve(h1, idU, user, WORST, streamId, block.timestamp + 600);
         reservation.markValidated(h1);
-        (bytes memory ctx,) = validateAsEntryPointWithHash(buildUserOp(user, policyId), 0, h1);
+        (bytes memory ctx,) = validateAsEntryPointOnWithHash(
+            pmU, buildUserOpForPaymaster(address(pmU), user, idU), 0, h1
+        );
 
         stream.cancelStream(streamId);
 
         vm.expectRevert(
             abi.encodeWithSelector(GasPassPaymaster.StreamDebitFailed.selector, streamId, COST)
         );
-        postOpAsEntryPoint(PostOpMode.opSucceeded, ctx, COST);
-        assertEq(registry.getUserSpent(policyId, user), 0, "base untouched");
+        postOpAsEntryPointOn(pmU, PostOpMode.opSucceeded, ctx, COST);
+        assertEq(registry.getUserSpent(idU, user), 0, "base untouched");
         assertEq(stream.getStream(streamId).spent, 0, "stream untouched");
-        assertFalse(paymaster.settled(h1), "no settled mark (rolled back)");
+        assertFalse(pmU.settled(h1), "no settled mark (rolled back)");
         assertEq(
             uint256(reservation.getReservation(h1).status),
             uint256(SponsorshipReservation.ReservationStatus.Reserved),
@@ -157,12 +156,12 @@ contract ReservationRaceTest is GasPassHarness {
         vm.expectRevert(
             abi.encodeWithSelector(GasPassPaymaster.StreamDebitFailed.selector, streamId, COST)
         );
-        postOpAsEntryPoint(PostOpMode.postOpReverted, ctx, COST);
+        postOpAsEntryPointOn(pmU, PostOpMode.postOpReverted, ctx, COST);
 
         // Expiry sweep frees the stuck reservation.
         vm.warp(block.timestamp + 601);
         reservation.releaseExpired(h1);
-        assertEq(reservation.reservedFor(policyId, user), 0, "freed by expiry sweep");
+        assertEq(reservation.reservedFor(idU, user), 0, "freed by expiry sweep");
     }
 
     // ============ duplicate / replay ============

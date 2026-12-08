@@ -53,16 +53,15 @@ contract Phase84FollowUpFixesTest is GasPassHarness {
         // Phase 8.5.8 (U-7, 1:1): fresh per-policy unit; the unit
         // must be an authorized stream spender (setUp only
         // authorizes the harness paymaster).
-        (GasPassPaymaster pm2, bytes32 id) = createActivePolicyFromOnFreshPaymaster(p, user);
-        stream.setSpender(address(pm2), true);
+        // Phase 8.5.10 (CH-44): stream pre-linked before binding
+        // (setStream freezes once bound+funded); custom window so
+        // the accrual is already materialised at creation.
+        (GasPassPaymaster pm2, bytes32 id, bytes32 streamId) =
+            createActivePolicyFromOnFreshPaymasterWithStreamParams(
+                p, user, 0.00001 ether, 10 ether, block.timestamp - 200, block.timestamp + 30 days
+            );
         vm.prank(address(pm2));
         registry.recordSpend(id, user, WORST); // base fully spent
-
-        uint256 rate = 0.00001 ether; // per second
-        bytes32 streamId = stream.createStream(
-            id, user, rate, 10 ether, block.timestamp - 200, block.timestamp + 30 days
-        );
-        pm2.setStream(id, user, streamId);
         stream.checkpointStream(streamId); // 200s x rate = 0.002 ether >= WORST
         assertEq(stream.accruedQuota(streamId), 0.002 ether, "checkpointed 0.002");
 

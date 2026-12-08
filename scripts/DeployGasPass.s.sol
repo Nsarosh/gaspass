@@ -182,6 +182,10 @@ contract DeployGasPass is GasPassDeployBase {
         _grantAdminRoles(params, deployed);
         vm.stopBroadcast();
 
+        // Phase 8.5.10 (CH-47): the paymaster's library link is
+        // verified per unit (fresh or reused) before any wiring or
+        // funding — a bad link aborts the procedure here.
+        _verifyLibraryLink(deployed.paymaster);
         _verifyDeploymentWiring(params, deployed);
         _writeDeploymentRecord(params, deployed);
 

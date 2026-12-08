@@ -132,7 +132,10 @@ async function setReservationOnPaymaster(
 }
 
 beforeAll(async () => {
-  d = await deployLocalSystem(LOCAL_RPC_URL);
+  // Phase 8.5.10 (CH-44): the default policy's stream must be pre-linked
+  // (cancelled) before binding, so `linkStream` below can re-link a live
+  // stream over the cancelled link while the unit is bound+funded.
+  d = await deployLocalSystem(LOCAL_RPC_URL, { prelinkCancelledStream: true });
 
   // Phase 8.5.9 (1:1 binding): the mandatory policy needs its own
   // paymaster unit — the first paymaster is already bound to the

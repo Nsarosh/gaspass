@@ -38,11 +38,32 @@ contract GasProfilesTest is GasPassHarness {
     function setUp() public {
         deploySystem();
         vm.warp(1_700_000_000);
+        // Phase 8.5.10 (CH-44): the stream link must precede
+        // binding+funding (setStream freezes once bound+funded), so
+        // the standard stream is created + linked HERE, against the
+        // defender's previewed policy id, before the binding below.
+        // `_makeStream` is cancelled immediately, so the fixture stays base-only;
+        // stream tests create a fresh link over the cancelled one
+        // (the legitimate recovery path).
+        bytes32 preId = defender.policyId();
+        bytes32 preStream = stream.createStream(
+            preId, user, 0.001 ether, 10 ether, block.timestamp, block.timestamp + 1 days
+        );
+        paymaster.setStream(preId, user, preStream);
+        stream.cancelStream(preStream);
         policyId = createActivePolicy(user);
     }
 
     /// @dev Link + fund a stream (0.001 ether/s, cap 10 ether).
     function _makeStream() internal returns (bytes32 streamId) {
+        // Phase 8.5.10 (CH-44): reuse a live link created by an
+        // earlier call in this test (linking a second live stream is
+        // frozen once bound+funded); a fresh stream is created +
+        // linked only when the current link is zero or cancelled
+        // (the legitimate recovery path — setUp's pre-link is
+        // cancelled, so the first call always creates fresh).
+        streamId = paymaster.streamOf(policyId, user);
+        if (streamId != bytes32(0) && !stream.isStreamCancelled(streamId)) return streamId;
         streamId = stream.createStream(
             policyId, user, 0.001 ether, 10 ether, block.timestamp, block.timestamp + 1 days
         );
@@ -111,13 +132,11 @@ contract GasProfilesTest is GasPassHarness {
         SponsorshipPolicy memory p = defaultPolicy();
         p.entitlementTokenId = 1;
         // Phase 8.5.8 (U-7, 1:1): fresh per-policy unit.
-        (GasPassPaymaster pm2, bytes32 id) = createActivePolicyFromOnFreshPaymaster(p, user);
+        // Phase 8.5.10 (CH-44): stream pre-linked before binding
+        // (setStream freezes once bound+funded).
+        (GasPassPaymaster pm2, bytes32 id,) =
+            createActivePolicyFromOnFreshPaymasterWithStream(p, user);
         nft.mintEntitlement(user, 1, 1);
-        bytes32 sid = stream.createStream(
-            id, user, 0.001 ether, 10 ether, block.timestamp, block.timestamp + 1 days
-        );
-        pm2.setStream(id, user, sid);
-        stream.setSpender(address(pm2), true);
         vm.warp(block.timestamp + 3600);
         address[] memory dests = new address[](2);
         dests[0] = address(target);
@@ -159,13 +178,11 @@ contract GasProfilesTest is GasPassHarness {
         SponsorshipPolicy memory p = defaultPolicy();
         p.entitlementTokenId = 1;
         // Phase 8.5.8 (U-7, 1:1): fresh per-policy unit.
-        (GasPassPaymaster pm2, bytes32 id) = createActivePolicyFromOnFreshPaymaster(p, user);
+        // Phase 8.5.10 (CH-44): stream pre-linked before binding
+        // (setStream freezes once bound+funded).
+        (GasPassPaymaster pm2, bytes32 id,) =
+            createActivePolicyFromOnFreshPaymasterWithStream(p, user);
         nft.mintEntitlement(user, 1, 1);
-        bytes32 sid = stream.createStream(
-            id, user, 0.001 ether, 10 ether, block.timestamp, block.timestamp + 1 days
-        );
-        pm2.setStream(id, user, sid);
-        stream.setSpender(address(pm2), true);
         vm.warp(block.timestamp + 10); // accrue 0.01 ether only
         (, bytes memory ctx) = _measureValidateOn(pm2, buildUserOpForPaymaster(address(pm2), user, id), keccak256("g-p-worst"));
         uint256 gasUsed = _measurePostOpOn(pm2, ctx, 0.05 ether);

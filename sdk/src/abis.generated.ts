@@ -1616,6 +1616,17 @@ export const gasPassRegistryAbi = [
   },
   {
     "type": "error",
+    "name": "DefenderParamsRemoved",
+    "inputs": [
+      {
+        "name": "policyId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ]
+  },
+  {
+    "type": "error",
     "name": "EntitlementTokenAlreadySet",
     "inputs": [
       {
@@ -1625,6 +1636,17 @@ export const gasPassRegistryAbi = [
       },
       {
         "name": "attemptedToken",
+        "type": "address",
+        "internalType": "address"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "EntitlementTokenNotERC1155",
+    "inputs": [
+      {
+        "name": "token",
         "type": "address",
         "internalType": "address"
       }
@@ -2090,6 +2112,11 @@ export const gasPassPaymasterErrorsAbi = [
   },
   {
     "type": "error",
+    "name": "LibraryLinkMismatch",
+    "inputs": []
+  },
+  {
+    "type": "error",
     "name": "MaxSpendPerTxExceeded",
     "inputs": [
       {
@@ -2158,6 +2185,33 @@ export const gasPassPaymasterErrorsAbi = [
       },
       {
         "name": "floor",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "PointerHasNoCode",
+    "inputs": [
+      {
+        "name": "pointer",
+        "type": "address",
+        "internalType": "address"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "PointersFrozenWhileFunded",
+    "inputs": [
+      {
+        "name": "boundPolicyId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "deposit",
         "type": "uint256",
         "internalType": "uint256"
       }
@@ -2631,6 +2685,17 @@ export const gasPassRegistryErrorsAbi = [
   },
   {
     "type": "error",
+    "name": "DefenderParamsRemoved",
+    "inputs": [
+      {
+        "name": "policyId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ]
+  },
+  {
+    "type": "error",
     "name": "EntitlementTokenAlreadySet",
     "inputs": [
       {
@@ -2640,6 +2705,17 @@ export const gasPassRegistryErrorsAbi = [
       },
       {
         "name": "attemptedToken",
+        "type": "address",
+        "internalType": "address"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "EntitlementTokenNotERC1155",
+    "inputs": [
+      {
+        "name": "token",
         "type": "address",
         "internalType": "address"
       }

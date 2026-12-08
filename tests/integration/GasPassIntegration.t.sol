@@ -27,12 +27,31 @@ contract GasPassIntegrationTest is GasPassHarness {
         // Realistic timestamp (the defender's rate buckets and the
         // stream accrual windows are wall-clock based).
         vm.warp(1_700_000_000);
+        // Phase 8.5.10 (CH-44): the stream link must precede
+        // binding+funding (setStream freezes once bound+funded), so
+        // the standard stream is created + linked HERE, against the
+        // defender's previewed policy id, before `createActivePolicy`
+        // binds. The link is cancelled immediately, so the fixture
+        // stays base-only; stream tests create a fresh link over the
+        // cancelled one (the legitimate recovery path).
+        bytes32 preId = defender.policyId();
+        bytes32 preStream = stream.createStream(
+            preId, user, 0.001 ether, 10 ether, block.timestamp, block.timestamp + 1 days
+        );
+        paymaster.setStream(preId, user, preStream);
+        stream.cancelStream(preStream);
         policyId = createActivePolicy(user);
     }
 
     /// @dev Create a stream for `user` under `policyId` and link it in
     ///      the paymaster. Rate 0.001 ether/s, cap 10 ether, live now.
+    ///      Phase 8.5.10 (CH-44): reuses the live link setUp created
+    ///      (linking a second live stream is frozen once bound+funded);
+    ///      a fresh stream is created + linked only when the current
+    ///      link is zero or cancelled (the legitimate recovery path).
     function _makeStream() internal returns (bytes32 streamId) {
+        streamId = paymaster.streamOf(policyId, user);
+        if (streamId != bytes32(0) && !stream.isStreamCancelled(streamId)) return streamId;
         streamId = stream.createStream(
             policyId, user, 0.001 ether, 10 ether, block.timestamp, block.timestamp + 1 days
         );

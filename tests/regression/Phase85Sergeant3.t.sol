@@ -92,10 +92,31 @@ contract Phase85Sergeant3Test is GasPassHarness {
         deploySystem();
         deployReservation();
         vm.warp(1_700_000_000);
+        // Phase 8.5.10 (CH-44): the stream link must precede
+        // binding+funding (setStream freezes once bound+funded), so
+        // the standard stream is created + linked HERE, against the
+        // defender's previewed policy id, before the binding below.
+        // `_makeStream` is cancelled immediately, so the fixture stays base-only;
+        // stream tests create a fresh link over the cancelled one
+        // (the legitimate recovery path).
+        bytes32 preId = defender.policyId();
+        bytes32 preStream = stream.createStream(
+            preId, user, RATE, 10 ether, block.timestamp, block.timestamp + 1 days
+        );
+        paymaster.setStream(preId, user, preStream);
+        stream.cancelStream(preStream);
         policyId = createActivePolicy(user);
     }
 
     function _makeStream() internal returns (bytes32 streamId) {
+        // Phase 8.5.10 (CH-44): reuse a live link created by an
+        // earlier call in this test (linking a second live stream is
+        // frozen once bound+funded); a fresh stream is created +
+        // linked only when the current link is zero or cancelled
+        // (the legitimate recovery path — setUp's pre-link is
+        // cancelled, so the first call always creates fresh).
+        streamId = paymaster.streamOf(policyId, user);
+        if (streamId != bytes32(0) && !stream.isStreamCancelled(streamId)) return streamId;
         streamId = stream.createStream(
             policyId, user, RATE, 10 ether, block.timestamp, block.timestamp + 1 days
         );
@@ -175,9 +196,13 @@ contract Phase85Sergeant3Test is GasPassHarness {
         // so the code-length guard must produce DefenderHalted.
         // (Phase 8.5.9 freeze migration: broken defender constructed
         // into a fresh paymaster — see the reverting-defender test.)
+        // Phase 8.5.10 (CH-43): the constructor now rejects a
+        // codeless defender — construct valid, then swap the pointer
+        // while unbound (the freeze engages only once bound+funded).
         GasPassPaymaster pm = freshPaymasterWith(
-            address(registry), address(0xE0A), address(stream), address(0)
+            address(registry), address(defender), address(stream), address(0)
         );
+        pm.setDefender(address(0xE0A));
         bytes32 id = createActivePolicyOnPaymaster(pm, user);
         vm.expectRevert(GasPassPaymaster.DefenderHalted.selector);
         validateAsEntryPointOn(pm, buildUserOpForPaymaster(address(pm), user, id), 0);
@@ -285,6 +310,10 @@ contract Phase85Sergeant3Test is GasPassHarness {
     // ================= 8.5-LOW-4: live-reservation cap + releaseAll =================
 
     function test_low4_liveReservationCapBlocksEleventh() public {
+        // Phase 8.5.10 (CH-44): base-only reserves name stream 0,
+        // and the reservation ownership check reads the raw link —
+        // clear setUp's (cancelled) pre-link first.
+        paymaster.clearStream(policyId, user);
         for (uint256 i = 0; i < 10; i++) {
             reservation.reserve(
                 keccak256(abi.encode("cap", i)), policyId, user, WORST, bytes32(0), block.timestamp + 600
@@ -331,6 +360,10 @@ contract Phase85Sergeant3Test is GasPassHarness {
     }
 
     function test_low4_releaseAllRejectsForeignAndUnknownHashes() public {
+        // Phase 8.5.10 (CH-44): base-only reserves name stream 0,
+        // and the reservation ownership check reads the raw link —
+        // clear setUp's (cancelled) pre-link first.
+        paymaster.clearStream(policyId, user);
         reservation.reserve(keccak256("victim"), policyId, user, WORST, bytes32(0), block.timestamp + 600);
         bytes32[] memory attackerHashes = new bytes32[](1);
         attackerHashes[0] = keccak256("victim");
@@ -491,12 +524,10 @@ contract Phase85Sergeant3Test is GasPassHarness {
         p.dailySpendLimit = WORST;
         // Phase 8.5.8 (U-7, 1:1): fresh per-policy unit; the stream
         // is bound and spent through THAT unit.
-        (GasPassPaymaster pm2, bytes32 id) = createActivePolicyFromOnFreshPaymaster(p, user);
-        bytes32 streamId = stream.createStream(
-            id, user, RATE, 10 ether, block.timestamp, block.timestamp + 1 days
-        );
-        pm2.setStream(id, user, streamId);
-        stream.setSpender(address(pm2), true);
+        // Phase 8.5.10 (CH-44): stream pre-linked before binding
+        // (setStream freezes once bound+funded).
+        (GasPassPaymaster pm2, bytes32 id, bytes32 streamId) =
+            createActivePolicyFromOnFreshPaymasterWithStream(p, user);
         vm.warp(block.timestamp + 100); // accrue 0.1 ether
         stream.checkpointStream(streamId);
 

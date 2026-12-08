@@ -76,6 +76,10 @@ import {PackedUserOperation, PostOpMode} from "../../contracts/IEntryPointV07.so
 ///         No existing test was weakened. No contract was touched.
 contract RemediationR1Test is GasPassHarness {
     bytes32 internal policyId;
+    /// @dev Phase 8.5.10 (CH-44): the stream setUp pre-links before
+    ///      binding (see setUp). Tests needing an unwired fixture can
+    ///      cancel + clear this link.
+    bytes32 internal prelinkedStream;
 
     /// @dev Actual gas cost passed to postOp for every op in this file
     ///      (the EntryPoint's pre-postOp figure).
@@ -98,6 +102,19 @@ contract RemediationR1Test is GasPassHarness {
     function setUp() public {
         deploySystem();
         vm.warp(1_700_000_000);
+        // Phase 8.5.10 (CH-44): the stream link must precede
+        // binding+funding (setStream freezes once bound+funded), so
+        // the standard stream is created + linked HERE, against the
+        // defender's previewed policy id, before `createActivePolicy`
+        // binds. The link is cancelled immediately, so the fixture
+        // stays base-only; stream tests create a fresh link over the
+        // cancelled one (the legitimate recovery path).
+        bytes32 preId = defender.policyId();
+        prelinkedStream = stream.createStream(
+            preId, user, RATE, 10 ether, block.timestamp, block.timestamp + 1 days
+        );
+        paymaster.setStream(preId, user, prelinkedStream);
+        stream.cancelStream(prelinkedStream);
         policyId = createActivePolicy(user);
     }
 
@@ -105,7 +122,13 @@ contract RemediationR1Test is GasPassHarness {
     ///      the paymaster. Rate 0.001 ether/s, cap 10 ether, live now.
     ///      Does NOT authorize the paymaster as a spender — tests wire
     ///      that step themselves.
+    ///      Phase 8.5.10 (CH-44): reuses the live link setUp created
+    ///      (linking a second live stream is frozen once bound+funded);
+    ///      a fresh stream is created + linked only when the current
+    ///      link is zero or cancelled (the legitimate recovery path).
     function _makeStream() internal returns (bytes32 streamId) {
+        streamId = paymaster.streamOf(policyId, user);
+        if (streamId != bytes32(0) && !stream.isStreamCancelled(streamId)) return streamId;
         streamId = stream.createStream(
             policyId, user, RATE, 10 ether, block.timestamp, block.timestamp + 1 days
         );

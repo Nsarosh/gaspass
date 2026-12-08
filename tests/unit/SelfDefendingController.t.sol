@@ -92,25 +92,29 @@ contract SelfDefendingControllerTest is GasPassHarness {
     }
 
     function test_checkRateLimit_attemptCap() public {
-        defender.setMaxAttemptsPerWindow(2);
         SponsorshipPolicy memory p = defaultPolicy();
         p.windowSeconds = 3600;
-        // Phase 8.5.8 (U-7, 1:1): fresh per-policy unit.
-        (GasPassPaymaster pm2, bytes32 id) = createActivePolicyFromOnFreshPaymaster(p, user);
+        // Phase 8.5.10 (CH-42): `recordAttempt` now requires the
+        // policy to be the defender's own bound id — use a fresh unit
+        // with its OWN defender (the harness defender is bound to the
+        // first policy only).
+        (GasPassPaymaster pm2, SelfDefendingController unitDef, bytes32 id) =
+            createActivePolicyOnFreshUnitWith(p, user);
+        unitDef.setMaxAttemptsPerWindow(2);
 
-        assertTrue(defender.checkRateLimit(id, user));
+        assertTrue(unitDef.checkRateLimit(id, user));
         vm.startPrank(address(pm2));
-        defender.recordAttempt(id, user);
-        defender.recordAttempt(id, user);
+        unitDef.recordAttempt(id, user);
+        unitDef.recordAttempt(id, user);
         vm.stopPrank();
-        assertFalse(defender.checkRateLimit(id, user));
+        assertFalse(unitDef.checkRateLimit(id, user));
         // Next window: attempts do NOT reset on warp alone (Phase 8.3,
         // R5) — the stored window epoch has not advanced.
         vm.warp(block.timestamp + 3600);
-        assertFalse(defender.checkRateLimit(id, user));
+        assertFalse(unitDef.checkRateLimit(id, user));
         // Rollover advances the stored window epoch: attempts reset.
         registry.rolloverWindow(id);
-        assertTrue(defender.checkRateLimit(id, user));
+        assertTrue(unitDef.checkRateLimit(id, user));
     }
 
     function test_checkRateLimit_attemptCapDisabledByDefault() public {
@@ -142,9 +146,13 @@ contract SelfDefendingControllerTest is GasPassHarness {
 
     function test_recordAttempt_unknownPolicyReverts() public {
         vm.prank(address(paymaster));
+        // Phase 8.5.10 (CH-42): the policy-scoped write gate fires
+        // first (`NotBoundPolicy`); `PolicyNotFound` is still reachable
+        // when the named id IS the defender's bound id but the registry
+        // has no paymaster for it (see Phase8510Sergeant1).
         vm.expectRevert(
             abi.encodeWithSelector(
-                SelfDefendingController.PolicyNotFound.selector, bytes32(uint256(0xDEAD))
+                SelfDefendingController.NotBoundPolicy.selector, bytes32(uint256(0xDEAD))
             )
         );
         defender.recordAttempt(bytes32(uint256(0xDEAD)), user);
@@ -179,15 +187,16 @@ contract SelfDefendingControllerTest is GasPassHarness {
         SponsorshipPolicy memory p = defaultPolicy();
         p.perUserCap = 1 ether; // base covers exactly 1 ether
         // Phase 8.5.8 (U-7, 1:1): fresh per-policy unit.
-        (GasPassPaymaster pm2, bytes32 id) = createActivePolicyFromOnFreshPaymaster(p, user);
+        // Phase 8.5.10 (CH-44): stream pre-linked before binding
+        // (setStream freezes once bound+funded); custom window so
+        // the accrual is already materialised at creation.
+        (GasPassPaymaster pm2, bytes32 id, bytes32 streamId) =
+            createActivePolicyFromOnFreshPaymasterWithStreamParams(
+                p, user, 0.01 ether, 10 ether, block.timestamp - 60, block.timestamp + 30 days
+            );
         vm.prank(address(pm2));
         registry.recordSpend(id, user, 1 ether); // base fully spent
         assertFalse(defender.checkQuota(id, user, 0.5 ether), "base exhausted, no stream");
-
-        bytes32 streamId = stream.createStream(
-            id, user, 0.01 ether, 10 ether, block.timestamp - 60, block.timestamp + 30 days
-        );
-        pm2.setStream(id, user, streamId);
         // No checkpoint yet: live accrual is invisible (fail-closed).
         assertFalse(defender.checkQuota(id, user, 0.5 ether), "uncheckpointed stream contributes 0");
 
@@ -206,14 +215,14 @@ contract SelfDefendingControllerTest is GasPassHarness {
         SponsorshipPolicy memory p = defaultPolicy();
         p.perUserCap = 1 ether;
         // Phase 8.5.8 (U-7, 1:1): fresh per-policy unit.
-        (GasPassPaymaster pm2, bytes32 id) = createActivePolicyFromOnFreshPaymaster(p, user);
+        // Phase 8.5.10 (CH-44): stream pre-linked before binding
+        // (setStream freezes once bound+funded).
+        (GasPassPaymaster pm2, bytes32 id, bytes32 streamId) =
+            createActivePolicyFromOnFreshPaymasterWithStreamParams(
+                p, user, 0.01 ether, 10 ether, block.timestamp - 60, block.timestamp + 30 days
+            );
         vm.prank(address(pm2));
         registry.recordSpend(id, user, 1 ether); // base fully spent
-
-        bytes32 streamId = stream.createStream(
-            id, user, 0.01 ether, 10 ether, block.timestamp - 60, block.timestamp + 30 days
-        );
-        pm2.setStream(id, user, streamId);
         stream.checkpointStream(streamId);
         assertTrue(defender.checkQuota(id, user, 0.5 ether), "live stream covers");
 
@@ -486,14 +495,16 @@ contract SelfDefendingControllerTest is GasPassHarness {
         attempts = bound(attempts, 0, 25);
         SponsorshipPolicy memory p = defaultPolicy();
         p.windowSeconds = 3600;
-        // Phase 8.5.8 (U-7, 1:1): fresh per-policy unit.
-        (GasPassPaymaster pm2, bytes32 id) = createActivePolicyFromOnFreshPaymaster(p, user);
-        defender.setMaxAttemptsPerWindow(maxAttempts);
+        // Phase 8.5.10 (CH-42): fresh unit with its OWN defender —
+        // see test_checkRateLimit_attemptCap.
+        (GasPassPaymaster pm2, SelfDefendingController unitDef, bytes32 id) =
+            createActivePolicyOnFreshUnitWith(p, user);
+        unitDef.setMaxAttemptsPerWindow(maxAttempts);
         vm.startPrank(address(pm2));
         for (uint256 i = 0; i < attempts; i++) {
-            defender.recordAttempt(id, user);
+            unitDef.recordAttempt(id, user);
         }
         vm.stopPrank();
-        assertEq(defender.checkRateLimit(id, user), attempts < maxAttempts);
+        assertEq(unitDef.checkRateLimit(id, user), attempts < maxAttempts);
     }
 }

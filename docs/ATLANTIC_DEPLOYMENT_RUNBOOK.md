@@ -261,6 +261,45 @@ The operator must be the registry/defender/trust admin AND the
 paymaster/stream owner; otherwise the script reverts before broadcasting.
 Post-checks re-read every value and assert the final state.
 
+### Step 2b — REQUIRED: one reservation per paymaster unit (CH-27 residual)
+
+**Do not share one `SponsorshipReservation` across two paymaster
+units.** The reservation's pointers are immutable (Phase 8.5.9 deleted
+its `setRegistry` / `setStreamController` / `setPaymaster`), and
+`settle()` accepts the live policy paymaster **or** the immutable
+stored paymaster (`SponsorshipReservation.sol:671-682`) — so one
+reservation serving two units lets the stored paymaster settle the
+other policy's reservation (Gate D §1 CH-27; demonstrated by
+`test_GD_CH27_sharedReservationSettleByStoredPaymaster`). No on-chain
+check prevents sharing; the fix is procedural, and this step is
+REQUIRED, not advisory.
+
+1. **Deploy one fresh reservation per policy unit.** Use
+   `scripts/DeployPerPolicyUnit.s.sol`, which deploys a fresh
+   `SponsorshipReservation` per unit (own registry pointer, unit
+   stream, unit paymaster) and wires
+   `paymaster.setReservation(unit reservation)`. Do NOT point a
+   second unit's paymaster at the single shared reservation deployed
+   by `DeployGasPass.s.sol`.
+2. **Wire before binding and funding.** `setReservation` is one of
+   the four Change 8 frozen setters: once a policy is bound AND the
+   unit is funded it reverts `PointersFrozenWhileFunded`, so a
+   shared reservation wired onto a live unit **cannot be unwired in
+   place** — the unit must be abandoned and replaced by a fresh unit
+   (same recovery as F-S1-1).
+3. **Verify per unit, before Step 3:** for every unit,
+   `paymaster.reservation()` equals that unit's reservation address,
+   the reservation's stored paymaster equals the unit paymaster, and
+   no two units' `paymaster.reservation()` return the same address.
+   Record each unit's reservation address in the deployment record
+   next to its paymaster.
+4. **If a shared reservation is found in an existing deployment:**
+   stop, deploy fresh per-unit reservations via
+   `DeployPerPolicyUnit.s.sol`, and migrate each policy to a fresh
+   unit (a fresh paymaster needs a fresh policy — the 1:1 binding
+   forbids re-pointing a policy at another paymaster, CH-26). Never
+   fund a unit further while it shares a reservation.
+
 ### Step 3 — Fund the paymaster
 
 ```sh

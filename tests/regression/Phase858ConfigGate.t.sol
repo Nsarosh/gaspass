@@ -35,8 +35,12 @@ contract Phase858ConfigGateTest is GasPassHarness {
         vm.warp(1_700_000_000);
         SponsorshipPolicy memory p = defaultPolicy();
         p.requiresReservation = true; // FG-8: the gate requires it
-        policyId = createActivePolicyFrom(p, user);
+        // Phase 8.5.10 (CH-44): the fee ceiling is a frozen
+        // control-plane setter once bound+funded — set it BEFORE
+        // binding (the defender window below is a defender call,
+        // not a paymaster setter, so it stays after binding).
         paymaster.setFeeCeiling(FEE_CEILING);
+        policyId = createActivePolicyFrom(p, user);
         defender.setSpendRateWindow(WINDOW);
     }
 
@@ -205,8 +209,18 @@ contract Phase858ConfigGateTest is GasPassHarness {
     function test_feeCeiling_isDeploymentConstant() public {
         (, uint256 worstPrimeBefore,,,,) = paymaster.fundingDerivation(policyId, FUND);
         assertEq(worstPrimeBefore, EXPECTED_WORST_PRIME);
-        paymaster.setFeeCeiling(2 gwei);
-        (, uint256 worstPrimeAfter,,,,) = paymaster.fundingDerivation(policyId, FUND);
+        // Phase 8.5.10 (CH-44): the fee ceiling is frozen once
+        // bound+funded, so the 2-gwei observation uses a fresh
+        // paymaster with its own policy bound to it (the derivation
+        // requires the policy to name the caller — a bare fresh
+        // paymaster would report "wrong-paymaster-bound").
+        GasPassPaymaster pm2 = _freshPaymaster();
+        pm2.setFeeCeiling(2 gwei);
+        SponsorshipPolicy memory p2 = _policyFor(address(pm2));
+        bytes32 id2 = registry.createPolicy(p2);
+        registry.activatePolicy(id2);
+        pm2.setPolicyAllowed(id2, true);
+        (, uint256 worstPrimeAfter,,,,) = pm2.fundingDerivation(id2, FUND);
         assertEq(worstPrimeAfter, 1 ether + 90_600 * 2 gwei, "W' tracks the deployment feeCeiling");
         assertTrue(worstPrimeAfter > worstPrimeBefore);
     }

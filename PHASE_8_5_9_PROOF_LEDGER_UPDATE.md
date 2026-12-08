@@ -258,7 +258,7 @@ TN5b-4 = Phase858TN5b 4/4; S2-8 = Phase859Sergeant2 8/8 (new in 8.5.9); SZ-2 = P
 | D-12 | C | Δ NP→C | O-E1 per 8.5.8 update. CAVEAT: the A1-reachable trigger itself is still NOT PROVEN; CONDITIONAL rests on closer (b). |
 | D-13 | P | — | Unchanged (unit level). |
 | D-14 | C | — | Unchanged. |
-| S-1…S-6 | C | — | Unchanged (S-2/S-4 premises still conditional). |
+| S-1, S-2, S-4, S-5, S-6 | C | — | Unchanged (S-2/S-4 premises still conditional). |
 | S-7, S-8, S-10 | NP | — | Unchanged. |
 | S-9 | R | — | Unchanged. |
 | S-3 | P | — | Unchanged. |

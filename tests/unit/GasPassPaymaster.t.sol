@@ -150,9 +150,14 @@ contract GasPassPaymasterTest is GasPassHarness {
     ///         Phase 3.1 remediation — see the registry test
     ///         `test_checkEntitlement_returnsFalseOnNonContractToken`.)
     function test_postOp_codelessRegistryEmitsAndSettles() public {
+        // Phase 8.5.10 (CH-43): the constructor now rejects a
+        // codeless registry — construct valid, then swap the pointer
+        // while unbound+unfunded (the freeze engages only once
+        // bound+funded).
         GasPassPaymaster broken = new GasPassPaymaster(
-            address(entryPoint), address(0xB0B), address(0), address(0), address(this), address(0), 900
+            address(entryPoint), address(registry), address(0), address(0), address(this), address(0), 900
         );
+        broken.setRegistry(address(0xB0B));
         bytes memory context = abi.encode(policyId, user, keccak256("x"));
         vm.prank(address(entryPoint));
         // Must not revert even though the registry has no code.

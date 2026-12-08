@@ -155,18 +155,19 @@ contract ReservationGasTest is GasPassHarness {
     ///         reservation settle + defender reporting) must still fit
     ///         the 500k postOp floor.
     function test_gas_postOpWithStreamAndReservationFitsFloor() public {
-        bytes32 streamId = stream.createStream(
-            policyId, user, 0.001 ether, 10 ether, block.timestamp, block.timestamp + 1 days
-        );
-        paymaster.setStream(policyId, user, streamId);
-        stream.setSpender(address(paymaster), true);
+        // Phase 8.5.10 (CH-44): the stream must be linked before
+        // binding, and this file's fixture must stay link-free (the
+        // reservation ownership check reads the raw link) — so the
+        // stream test runs on a fresh unit with a pre-linked stream.
+        (GasPassPaymaster pmU, , bytes32 idU, bytes32 streamId) =
+            createActivePolicyOnFreshUnitWithStream(user);
         vm.warp(block.timestamp + 100); // accrue 0.1 ether
 
         bytes32 h1 = keccak256("gas-stream");
-        reservation.reserve(h1, policyId, user, WORST, streamId, block.timestamp + 600);
+        reservation.reserve(h1, idU, user, WORST, streamId, block.timestamp + 600);
         (uint256 validateOn, bytes memory ctxOn) =
-            _measureValidate(paymaster, buildUserOp(user, policyId), h1);
-        uint256 postOpOn = _measurePostOp(paymaster, ctxOn, COST);
+            _measureValidate(pmU, buildUserOpForPaymaster(address(pmU), user, idU), h1);
+        uint256 postOpOn = _measurePostOp(pmU, ctxOn, COST);
         emit log_named_uint("validate WITH reservation (with-stream)", validateOn);
         emit log_named_uint("postOp WITH reservation (with-stream)", postOpOn);
 

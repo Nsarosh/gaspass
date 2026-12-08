@@ -519,14 +519,19 @@ contract EntryPointInclusionTest is Test {
         SponsorshipPolicy memory p = _defaultPolicy();
         p.perUserCap = T4_WORST; // base covers exactly one op
         p.dailySpendLimit = 0; // unlimited: the daily axis must not bind
-        bytes32 id = _createActivePolicyFrom(p, address(account));
-        // Base quota fully spent before simulation.
-        vm.prank(address(paymaster));
-        registry.recordSpend(id, address(account), T4_WORST);
+        // Phase 8.5.10 (CH-44): link the stream before binding
+        // (setStream freezes once bound+funded); the previewed id
+        // is the id the binding call below will mint.
+        bytes32 id = defender.policyId();
         bytes32 streamId = stream.createStream(
             id, address(account), 0.001 ether, 10 ether, block.timestamp, block.timestamp + 1 days
         );
         paymaster.setStream(id, address(account), streamId);
+        _createActivePolicyFrom(p, address(account));
+        // Base quota fully spent before simulation (after binding:
+        // recordSpend needs the policy to exist).
+        vm.prank(address(paymaster));
+        registry.recordSpend(id, address(account), T4_WORST);
         stream.setSpender(address(paymaster), true);
         vm.warp(block.timestamp + 100); // accrue 0.1 ether of stream quota
         stream.checkpointStream(streamId); // Phase 8.4 R4: materialise accrual (accruedQuota is checkpointed)
@@ -556,11 +561,15 @@ contract EntryPointInclusionTest is Test {
     ///         `postOp` guard is defence-in-depth for a stale context,
     ///         not a path `handleOps` can take.
     function test_t4ext_streamCancelledPostOpRevertsDirectly() public {
-        bytes32 id = _createActivePolicy(address(account));
+        // Phase 8.5.10 (CH-44): link the stream before binding
+        // (setStream freezes once bound+funded); the previewed id
+        // is the id the binding call below will mint.
+        bytes32 id = defender.policyId();
         bytes32 streamId = stream.createStream(
             id, address(account), 0.001 ether, 10 ether, block.timestamp, block.timestamp + 1 days
         );
         paymaster.setStream(id, address(account), streamId);
+        _createActivePolicy(address(account));
         stream.setSpender(address(paymaster), true);
         vm.warp(block.timestamp + 100);
         PackedUserOperation memory op = _buildOp(address(account), id, uint48(block.timestamp + 900));
@@ -581,11 +590,15 @@ contract EntryPointInclusionTest is Test {
     ///         the op executes, the base ledger records the full spend,
     ///         and the cancelled stream is never debited.
     function test_t4ext_streamCancelledSettlesBaseOnly() public {
-        bytes32 id = _createActivePolicy(address(account));
+        // Phase 8.5.10 (CH-44): link the stream before binding
+        // (setStream freezes once bound+funded); the previewed id
+        // is the id the binding call below will mint.
+        bytes32 id = defender.policyId();
         bytes32 streamId = stream.createStream(
             id, address(account), 0.001 ether, 10 ether, block.timestamp, block.timestamp + 1 days
         );
         paymaster.setStream(id, address(account), streamId);
+        _createActivePolicy(address(account));
         stream.setSpender(address(paymaster), true);
         vm.warp(block.timestamp + 100);
         PackedUserOperation memory op = _buildOp(address(account), id, uint48(block.timestamp + 900));
@@ -785,11 +798,15 @@ contract EntryPointInclusionTest is Test {
     ///         now+100 (accrued 0.1 ether before then), the op carries
     ///         validUntil = 0.
     function test_crit1_validUntilZero_streamEnd_rejectedAA33() public {
-        bytes32 id = _createActivePolicy(address(account));
+        // Phase 8.5.10 (CH-44): link the stream before binding
+        // (setStream freezes once bound+funded); the previewed id
+        // is the id the binding call below will mint.
+        bytes32 id = defender.policyId();
         bytes32 streamId = stream.createStream(
             id, address(account), 0.001 ether, 10 ether, block.timestamp, block.timestamp + 100
         );
         paymaster.setStream(id, address(account), streamId);
+        _createActivePolicy(address(account));
         stream.setSpender(address(paymaster), true);
         PackedUserOperation memory op = _buildOp(address(account), id, 0);
         vm.warp(block.timestamp + 1000);

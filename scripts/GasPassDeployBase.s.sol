@@ -4,6 +4,7 @@ pragma solidity 0.8.24;
 import {console} from "forge-std/Script.sol";
 import {VmSafe} from "forge-std/Vm.sol";
 import {NetworkSafetyGate, NetworkSafetyGateLive} from "./NetworkSafetyGate.s.sol";
+import {VerifyLibraryLinkLib} from "./VerifyLibraryLink.s.sol";
 
 /// @title GasPassDeployBase — shared helpers for the GasPass deployment scripts
 /// @notice Phase 8.1 (blocker B10). Every deployment script in this directory
@@ -169,6 +170,34 @@ abstract contract GasPassDeployBase is NetworkSafetyGateLive {
         console.log("[CHECK] code present at");
         console.log(label);
         console.log(target);
+    }
+
+    /// @notice Phase 8.5.10 (CH-47): verify a deployed paymaster unit is
+    ///         linked to the audited `GasPassPaymasterLib` — the link
+    ///         sites hold the library address AND its NORMALIZED
+    ///         codehash equals the artifact's. Read-only; reverts unless
+    ///         the link is clean (fail-closed: a bad link aborts the
+    ///         deployment procedure). The expected hash comes from the
+    ///         artifact's deployed bytecode (`vm.getDeployedCode`); the
+    ///         linked address is recovered by scanning the paymaster's
+    ///         code (Foundry exposes no getter for the auto-deployed
+    ///         library address). Call after every paymaster deploy —
+    ///         fresh AND reused (a reused paymaster's link is checked
+    ///         just the same). The linked library address is logged so
+    ///         the operator can record it next to the paymaster; one
+    ///         bad link poisons every unit sharing that library
+    ///         address, which is exactly why the check runs per unit.
+    function _verifyLibraryLink(address paymasterAddr) internal view {
+        bytes32 expectedHash = keccak256(vm.getDeployedCode("GasPassPaymasterLib.sol:GasPassPaymasterLib"));
+        address libAddr = VerifyLibraryLinkLib.findLinkedLibrary(paymasterAddr, expectedHash);
+        uint256 sites = VerifyLibraryLinkLib.verify(paymasterAddr, libAddr, expectedHash);
+        require(sites == VerifyLibraryLinkLib.EXPECTED_LINK_SITES, "unexpected link site count");
+        console.log("[CHECK] library link verified for paymaster");
+        console.log(paymasterAddr);
+        console.log("[CHECK] linked library");
+        console.log(libAddr);
+        console.log("[CHECK] link sites");
+        console.log(sites);
     }
 
     // ─── Deployment-record helpers ──────────────────────────────────────

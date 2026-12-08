@@ -47,10 +47,31 @@ contract CrossFeatureTest is GasPassHarness {
         vm.warp(1_700_000_000);
         SponsorshipPolicy memory tight = defaultPolicy();
         tight.perUserCap = 0.0015 ether;
+        // Phase 8.5.10 (CH-44): the stream link must precede
+        // binding+funding (setStream freezes once bound+funded), so
+        // the standard stream is created + linked HERE, against the
+        // defender's previewed policy id, before the binding below.
+        // `_makeStream` is cancelled immediately, so the fixture stays base-only;
+        // stream tests create a fresh link over the cancelled one
+        // (the legitimate recovery path).
+        bytes32 preId = defender.policyId();
+        bytes32 preStream = stream.createStream(
+            preId, user, RATE, 10 ether, block.timestamp, block.timestamp + 1 days
+        );
+        paymaster.setStream(preId, user, preStream);
+        stream.cancelStream(preStream);
         policyId = createActivePolicyFrom(tight, user);
     }
 
     function _makeStream() internal returns (bytes32 streamId) {
+        // Phase 8.5.10 (CH-44): reuse a live link created by an
+        // earlier call in this test (linking a second live stream is
+        // frozen once bound+funded); a fresh stream is created +
+        // linked only when the current link is zero or cancelled
+        // (the legitimate recovery path — setUp's pre-link is
+        // cancelled, so the first call always creates fresh).
+        streamId = paymaster.streamOf(policyId, user);
+        if (streamId != bytes32(0) && !stream.isStreamCancelled(streamId)) return streamId;
         streamId = stream.createStream(
             policyId, user, RATE, 10 ether, block.timestamp, block.timestamp + 1 days
         );
@@ -283,6 +304,10 @@ contract CrossFeatureTest is GasPassHarness {
     ///         reserved + shortfall == settled; aggregate freed.
     ///         Enforcement: ON-CHAIN (paymaster postOp + ledger).
     function test_xf_s7_underReservedSettleRecordsShortfallButSpendInFull() public {
+        // Phase 8.5.10 (CH-44): this base-only reserve names stream 0,
+        // and the reservation ownership check reads the raw link — so
+        // clear setUp's (cancelled) pre-link first.
+        paymaster.clearStream(policyId, user);
         bytes32 h1 = keccak256("s7");
         reservation.reserve(h1, policyId, user, 0.0005 ether, bytes32(0), block.timestamp + 600);
 

@@ -493,8 +493,12 @@ contract Phase859Sergeant2Test is Test {
     ///         charge, so repeated drains trip the halt.
     function test_R23_pauseDrainMeasurement_cancelTriggeredDrainLosesMoney() public {
         _deployOwnerStream();
-        bytes32 id = _createActivePolicy(address(account));
+        // Phase 8.5.10 (CH-44): link the owner stream BEFORE binding
+        // (setStream freezes once bound+funded); the previewed id is
+        // the id `_createActivePolicy` below will mint.
+        bytes32 id = defender.policyId();
         _linkOwnerStream(id);
+        assertEq(_createActivePolicy(address(account)), id, "previewed policy id went stale");
         uint256 nonce0 = INonceManager(ENTRYPOINT).getNonce(address(ownerAccount), 0);
         bytes memory cancelCall = _execCalldata(
             address(stream2), abi.encodeWithSelector(GasStreamController.cancelStream.selector, streamId2)

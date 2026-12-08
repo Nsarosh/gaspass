@@ -150,10 +150,14 @@ contract ERC7562RemediationTest is GasPassHarness {
 
     /// @notice T3/T8 — validUntil clamps to the STREAM end time.
     function test_t3_validUntilClampedToStreamEnd() public {
-        bytes32 id = createActivePolicy(user);
+        // Phase 8.5.10 (CH-44): link the stream before binding
+        // (setStream freezes once bound+funded); the previewed id
+        // is the id the binding call below will mint.
+        bytes32 id = defender.policyId();
         uint256 start = block.timestamp - 1000;
         bytes32 streamId = stream.createStream(id, user, 0.001 ether, 10 ether, start, block.timestamp + 200);
         paymaster.setStream(id, user, streamId);
+        createActivePolicy(user);
         (, uint256 vd) = validateAsEntryPoint(buildUserOp(user, id), 0);
         assertEq(validUntilOf(vd), block.timestamp + 200, "clamped to stream end");
     }
@@ -200,9 +204,12 @@ contract ERC7562RemediationTest is GasPassHarness {
     ///         ops are rejected with `InvalidPaymasterData`, while
     ///         116-byte ops keep working.
     function test_t5_legacyRejectedAfterFlagFlip() public {
-        bytes32 id = createActivePolicy(user);
+        // Phase 8.5.10 (CH-44): the legacy-data flag is a frozen
+        // control-plane setter once bound+funded, so flip it BEFORE
+        // binding (same outcome: legacy ops rejected after the flip).
         paymaster.setLegacyPaymasterDataAllowed(false);
         assertFalse(paymaster.legacyPaymasterDataAllowed());
+        bytes32 id = createActivePolicy(user);
 
         vm.expectRevert(GasPassPaymaster.InvalidPaymasterData.selector);
         validateAsEntryPoint(buildUserOpLegacy(user, id), 0);
@@ -440,7 +447,10 @@ contract ERC7562RemediationTest is GasPassHarness {
     function test_t8_concurrentDrainBaseAbsorbsRemainderBounded() public {
         SponsorshipPolicy memory p = defaultPolicy();
         p.maxSpendPerTx = WORST;
-        bytes32 id = createActivePolicyFrom(p, user);
+        // Phase 8.5.10 (CH-44): link the stream before binding
+        // (setStream freezes once bound+funded); the previewed id
+        // is the id the binding call below will mint.
+        bytes32 id = defender.policyId();
 
         // Accrued exactly 0.001 ether: less than two ops' settled
         // cost (2 x 0.00072), more than one op's.
@@ -448,6 +458,7 @@ contract ERC7562RemediationTest is GasPassHarness {
         uint256 start = block.timestamp - 100; // 100s x 0.00001 = 0.001 ether
         bytes32 streamId = stream.createStream(id, user, rate, 10 ether, start, block.timestamp + 1 days);
         paymaster.setStream(id, user, streamId);
+        createActivePolicyFrom(p, user);
         stream.checkpointStream(streamId);
         assertEq(stream.accruedQuota(streamId), 0.001 ether, "accrued before ops");
 
@@ -476,11 +487,15 @@ contract ERC7562RemediationTest is GasPassHarness {
     ///         sponsorship, and the spend stays unrecorded in BOTH
     ///         ledgers (fail-loud).
     function test_t8_cancelledStreamPostOpReverts() public {
-        bytes32 id = createActivePolicy(user);
+        // Phase 8.5.10 (CH-44): link the stream before binding
+        // (setStream freezes once bound+funded); the previewed id
+        // is the id the binding call below will mint.
+        bytes32 id = defender.policyId();
         bytes32 streamId = stream.createStream(
             id, user, 0.001 ether, 10 ether, block.timestamp - 1000, block.timestamp + 1 days
         );
         paymaster.setStream(id, user, streamId);
+        createActivePolicy(user);
         stream.checkpointStream(streamId); // op validates against real stream quota
 
         bytes32 hash1 = keccak256("t8-cancel");

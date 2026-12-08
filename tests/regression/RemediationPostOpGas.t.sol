@@ -49,6 +49,16 @@ contract RemediationPostOpGasTest is GasPassHarness {
     function setUp() public {
         deploySystem();
         vm.warp(1_700_000_000);
+        // Phase 8.5.10 (CH-44): the stream link must precede
+        // binding+funding (setStream freezes once bound+funded), so
+        // the standard stream is created + linked HERE, against the
+        // defender's previewed policy id, before the binding below.
+        bytes32 preId = defender.policyId();
+        bytes32 preStream = stream.createStream(
+            preId, user, 0.001 ether, 10 ether, block.timestamp, block.timestamp + 1 days
+        );
+        paymaster.setStream(preId, user, preStream);
+        stream.cancelStream(preStream);
         policyId = createActivePolicy(user);
     }
 
@@ -272,6 +282,10 @@ contract RemediationPostOpGasTest is GasPassHarness {
     ///         reserve (conservative over-record for ops admitted under
     ///         the old pricing). 128-byte (R-1) and 96-byte (pre-R-1).
     function test_f1_legacyContextsSettleWithFloorReserve() public {
+        // Phase 8.5.10 (CH-44): legacy contexts fall back to the live
+        // link — clear setUp's (cancelled) pre-link so the fixture is
+        // link-free as before.
+        paymaster.clearStream(policyId, user);
         // 128-byte R-1 context (no reserve field).
         bytes memory ctx128 = abi.encode(policyId, user, keccak256("f1-legacy-128"), bytes32(0));
         postOpAsEntryPoint(PostOpMode.opSucceeded, ctx128, COST);

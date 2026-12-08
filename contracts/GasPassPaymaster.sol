@@ -509,6 +509,33 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     ///         (out-of-gas validation) at inclusion.
     uint256 public constant VALIDATION_GAS_FLOOR = 300_000;
 
+    // ------------------------------------------------------------------------
+    // CH-46 validation-path gas stipends (Phase 8.5.10, Sergeant 2)
+    // ------------------------------------------------------------------------
+    /// @notice Gas stipends for this contract's side of validation-path
+    ///         external reads (see `GasPassPaymasterLib`'s constants
+    ///         for the library's side — same values, keep in sync).
+    ///         A malicious/slow pointer must not burn unbounded gas
+    ///         inside `validatePaymasterUserOp`; exhaustion reverts
+    ///         the read (fail-closed with the check's own error) while
+    ///         the caller keeps its own gas. Sized from isolated
+    ///         honest costs (registry struct reads ~65k, defender halt
+    ///         reads ~7.5k, stream/reservation tail reads ~29-31k
+    ///         isolated / ~5k warm, EntryPoint balanceOf ~9.8k) plus
+    ///         margin; the GasProfiles suite (Method A) arbitrates the
+    ///         honest fit. NOTE: the tail stipend (20k) is deliberately
+    ///         tight — `_streamEndTime` / `_reservationExpiry` run at
+    ///         the END of validation (prefix ~280k in the worst case),
+    ///         so only a small stipend keeps a tail burn under the
+    ///         floor; the honest tail reads are warm by then (the same
+    ///         layers were read earlier in validation).
+    uint256 internal constant VALIDATION_REGISTRY_CALL_GAS = 100_000;
+    uint256 internal constant VALIDATION_DEFENDER_HALT_CALL_GAS = 20_000;
+    uint256 internal constant VALIDATION_STREAM_CALL_GAS = 50_000;
+    uint256 internal constant VALIDATION_RESERVATION_CALL_GAS = 50_000;
+    uint256 internal constant VALIDATION_ENTRYPOINT_CALL_GAS = 30_000;
+    uint256 internal constant VALIDATION_TAIL_CALL_GAS = 20_000;
+
     /// @notice Minimum `pmPostOpGasLimit` a UserOp must declare, and
     ///         the floor of the postOp gas reserve priced into the
     ///         sponsor budget at validation and recorded at settlement
@@ -1154,15 +1181,35 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     // The draft froze on deposit alone, which would break the
     // harness/deploy flow that funds in setUp and wires the
     // reservation afterwards (deployReservation, 21 call sites) — all
-    // of them run BEFORE any policy is bound. Pre-binding re-pointing
-    // is configuration, not an attack: no policy's funds are committed
-    // yet, and the §5 procedure wires before funding. Once bound and
-    // funded, the pointers are frozen; un-freezing requires draining
-    // the deposit and settling/releasing reservations first (the same
-    // wind-down the allowlist freeze already requires). If the
-    // registry/reservation pointer itself is broken (codeless or
-    // non-conforming), the reservation leg may revert and the unit
-    // must be abandoned (redeploy) — same recovery as F-S1-1.
+    // of them run BEFORE any policy is bound.
+    // Phase 8.5.10 (CH-43, Sergeant 1) CORRECTS the deviation's
+    // justification, which Gate D proved UNSOUND as stated: "no
+    // policy's funds are committed yet" is FALSE — the sanctioned
+    // bootstrap flow funds via `depositToEntryPoint` BEFORE any
+    // policy is bound, so a funded-but-unbound unit CAN hold live
+    // funds, and a bound-but-unfunded unit CAN be re-pointed at a
+    // registry that knows nothing of its policy and then funded into
+    // the broken state, which the freeze locks in. The freeze is
+    // therefore sound ONLY under the explicit trust assumption
+    // "the OWNER is trusted until the unit is bound+funded" — NOT
+    // under a "no funds" rationale. The attestation for that
+    // assumption is: (a) constructor code checks (a wiring pointer
+    // with no code is rejected at deploy time); (b) the deploy-time
+    // verification script `scripts/VerifyWiring.s.sol`, which MUST
+    // pass after wiring and before the unit is treated as
+    // deployable — it rejects inconsistent wiring (defender /
+    // controller / reservation reading a different registry, or a
+    // registry that does not know the bound policy); (c) the funding
+    // guard in `depositToEntryPoint`, which refuses to fund a bound
+    // unit whose registry no longer knows the bound policy
+    // (`PolicyBindingBroken`) instead of silently skipping the gate.
+    // Once bound and funded, the pointers are frozen; un-freezing
+    // requires draining the deposit and settling/releasing
+    // reservations first (the same wind-down the allowlist freeze
+    // already requires). If the registry/reservation pointer itself
+    // is broken (codeless or non-conforming), the reservation leg
+    // may revert and the unit must be abandoned (redeploy) — same
+    // recovery as F-S1-1.
     error PointersFrozenWhileFunded(bytes32 boundPolicyId, uint256 deposit);
     /// @notice Phase 8.5.8 (U-7, §7.4): `rebaselineDeposit()` must
     ///         run while the paymaster is paused (pause → rebaseline
@@ -1177,6 +1224,20 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     ///         names this paymaster in the registry, so the 1:1
     ///         binding the funding ledger relies on is broken.
     error PolicyBindingBroken(bytes32 boundPolicyId);
+    /// @notice Phase 8.5.10 (CH-43, Sergeant 1): a wiring pointer
+    ///      (registry / defender / stream controller) was set to an
+    ///      address with no code. Constructor-only attestation: the
+    ///      pointer must be a contract (or address(0) where the
+    ///      pointer is optional). Costs init code only, never runtime.
+    error PointerHasNoCode(address pointer);
+    /// @notice Phase 8.5.10 (CH-47, Sergeant 2): the linked
+    ///         `GasPassPaymasterLib` did not answer the constructor
+    ///         probe correctly (see the constructor) — a fallback-only
+    ///         / codeless / stale link. Deployment aborts. This is the
+    ///         deploy-time backstop for the link; the primary control
+    ///         is the codehash pin (`scripts/VerifyLibraryLink.s.sol`
+    ///         + the SDK check in `sdk/examples/local-deploy.ts`).
+    error LibraryLinkMismatch();
     /// @notice Phase 8.5.8 (U-7): the registry address is unset or
     ///         has no code, so a registry-dependent funding read
     ///         (custody, 1:1 binding) cannot be evaluated. Fails
@@ -1216,7 +1277,35 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
         if (entryPoint_ == address(0)) revert ZeroAddress();
         if (registry_ == address(0)) revert ZeroAddress();
         if (owner_ == address(0)) revert ZeroAddress();
+        // Phase 8.5.10 (CH-43): wiring pointers must be contracts,
+        // not EOAs — an EOA registry/defender/controller would fail
+        // every read or, worse, silently satisfy a code-length skip.
+        // Optional pointers (defender / streamController) may still
+        // be address(0) ("not configured"). Init code only: this
+        // costs nothing against the EIP-170 runtime limit. (The
+        // EntryPoint is NOT code-checked here: `DepositInfo` proves
+        // `getDepositInfo` fails closed for a codeless EntryPoint,
+        // and that test constructs with one.)
+        if (registry_.code.length == 0) revert PointerHasNoCode(registry_);
+        if (defender_ != address(0) && defender_.code.length == 0) {
+            revert PointerHasNoCode(defender_);
+        }
+        if (streamController_ != address(0) && streamController_.code.length == 0) {
+            revert PointerHasNoCode(streamController_);
+        }
         if (validityWindow_ < 60 || validityWindow_ > 3600) revert InvalidValidityWindow(validityWindow_);
+        // Phase 8.5.10 (CH-47): library-link probe — the linked
+        // `GasPassPaymasterLib` must answer a known pure query
+        // correctly (`expectedDepositValue(100, 40, 10, 5) == 55`),
+        // or deployment aborts. A fallback-only / codeless linked
+        // library returns empty returndata and this high-level call
+        // reverts; a stale library with a different formula also
+        // aborts. Catches fallback-only and stale links at DEPLOY
+        // time — not a targeted malicious library that implements
+        // the probe correctly (the codehash pin is the primary
+        // control for that). Init code only: costs nothing against
+        // the EIP-170 runtime limit.
+        if (GasPassPaymasterLib.expectedDepositValue(100, 40, 10, 5) != 55) revert LibraryLinkMismatch();
         entryPoint = IEntryPointV07(entryPoint_);
         registry = IGasPassRegistry(registry_);
         defender = ISelfDefendingControllerExtended(defender_);
@@ -1322,7 +1411,7 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     ///      the binding never changes on a disallow); `onlyOwner` stays here.
     function setPolicyAllowed(bytes32 policyId, bool allowed) external onlyOwner {
         bytes32 newBound = GasPassPaymasterLib.setPolicyAllowed(
-            policyId, allowed, address(registry), address(entryPoint), boundPolicyId, allowedPolicies
+            policyId, allowed, address(registry), address(entryPoint), address(defender), boundPolicyId, allowedPolicies
         );
         if (allowed) boundPolicyId = newBound;
     }
@@ -1334,13 +1423,23 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     ///         Re-enabling (true) is permitted but re-opens the
     ///         TIMESTAMP validation path for legacy ops; it is an ops
     ///         decision, logged by the event.
+    ///         Phase 8.5.10 (CH-44): frozen while the unit is live
+    ///         (see `_requirePointersNotFrozen`) — toggling the legacy
+    ///         format on a funded unit must not be a silent admission
+    ///         change.
     function setLegacyPaymasterDataAllowed(bool allowed) external onlyOwner {
+        _requirePointersNotFrozen();
         legacyPaymasterDataAllowed = allowed;
         emit LegacyPaymasterDataAllowedUpdated(allowed);
     }
 
     /// @notice Set the emergency guardian (may be 0 to disable).
+    /// @dev Phase 8.5.10 (CH-44): frozen while the unit is live
+    ///      (see `_requirePointersNotFrozen`) — swapping in an
+    ///      attacker guardian over a funded unit hands them pause
+    ///      power over live sponsorship.
     function setGuardian(address guardian_) external onlyOwner {
+        _requirePointersNotFrozen();
         address oldGuardian = guardian;
         // Both branches check guardian_ against address(0) explicitly:
         // zero intentionally clears (disables) the guardian.
@@ -1370,7 +1469,16 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     ///      authorizes base-only for future ops until `clearStream` is
     ///      called; an op validated before the cancellation reverts at
     ///      settlement instead of falling back to base (R-1).
+    ///      Phase 8.5.10 (CH-44): frozen while the unit is live
+    ///      (see `_requirePointersNotFrozen`), EXCEPT re-linking OVER
+    ///      a cancelled link — that is the legitimate recovery after
+    ///      `cancelStream` (see `_linkedStreamCancelled`). A first
+    ///      link, or a re-link over a LIVE link, must be wired before
+    ///      the unit is bound+funded; a cleared (zero) link cannot be
+    ///      re-linked while live — wind the unit down first, like
+    ///      every other frozen re-point.
     function setStream(bytes32 policyId, address user, bytes32 streamId) external onlyOwner {
+        if (!_linkedStreamCancelled(policyId, user)) _requirePointersNotFrozen();
         if (user == address(0)) revert ZeroAddress();
         streamOf[policyId][user] = streamId;
         emit StreamLinked(policyId, user, streamId);
@@ -1384,9 +1492,54 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     ///      ledger (R-1). Use this after `cancelStream` to remove the
     ///      stale link; until then a cancelled link simply contributes
     ///      0 quota and future ops are authorized base-only.
+    ///      Phase 8.5.10 (CH-44): frozen while the unit is live
+    ///      (see `_requirePointersNotFrozen`), EXCEPT unlinking a
+    ///      CANCELLED link (legitimate recovery after `cancelStream`)
+    ///      and clearing an already-zero link (a no-op). Unlinking a
+    ///      LIVE link while bound+funded reverts.
     function clearStream(bytes32 policyId, address user) external onlyOwner {
+        if (streamOf[policyId][user] != bytes32(0) && !_linkedStreamCancelled(policyId, user)) {
+            _requirePointersNotFrozen();
+        }
         streamOf[policyId][user] = bytes32(0);
         emit StreamUnlinked(policyId, user);
+    }
+
+    /// @notice Phase 8.5.10 (CH-44): true iff the stream currently
+    ///         linked to (policyId, user) is CANCELLED. The recovery
+    ///         direction for `setStream` / `clearStream` while the
+    ///         unit is live. Fail-closed: no link, no controller, or
+    ///         an unreadable/unknown stream all report false, so the
+    ///         freeze applies.
+    /// @dev SIZE: this probe is hand-written assembly, deliberately.
+    ///      The Solidity form (`try controller.isStreamCancelled(..)`)
+    ///      costs ~291 bytes of runtime — enough, with the rest of the
+    ///      8.5.10 freeze, to push the paymaster 317 bytes over the
+    ///      EIP-170 limit (F-858-1 re-opened). The assembly form is a
+    ///      single `STATICCALL` with a hardcoded selector and a
+    ///      32-byte return check, and no ABI-encode/decode or
+    ///      try/catch machinery. Selector 0x87c5af1a is
+    ///      `isStreamCancelled(bytes32)` (verified: `cast sig
+    ///      "isStreamCancelled(bytes32)"`); the return is normalized
+    ///      to 0/1 so a misbehaving controller cannot smuggle a
+    ///      non-boolean word out. A staticcall to an EOA, to
+    ///      address(0), or with an unknown stream id succeeds with
+    ///      empty returndata or reverts — both read as "not
+    ///      cancelled", so no separate code-length check is needed.
+    ///      The call forwards all gas: this runs only in owner-only
+    ///      setters (never on the validation path), so a slow
+    ///      controller can only burn the owner's own gas (CH-46 is a
+    ///      validation-path concern and is untouched by this).
+    function _linkedStreamCancelled(bytes32 policyId, address user) private view returns (bool cancelled) {
+        bytes32 current = streamOf[policyId][user];
+        address controller = address(streamController);
+        if (current == bytes32(0) || controller == address(0)) return false;
+        assembly {
+            mstore(0, shl(224, 0x87c5af1a))
+            mstore(4, current)
+            let ok := staticcall(gas(), controller, 0, 36, 0, 32)
+            cancelled := and(ok, and(eq(returndatasize(), 32), iszero(iszero(mload(0)))))
+        }
     }
 
     /// @notice Emergency pause: rejects ALL UserOps (validation step 1).
@@ -1414,7 +1567,11 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     ///         schema §8). Re-setting it does NOT re-run the gate on
     ///         already-funded policies — it applies to the next funding
     ///         or rebaseline only.
+    ///         Phase 8.5.10 (CH-44): frozen while the unit is live
+    ///         (see `_requirePointersNotFrozen`) — resizing the gate
+    ///         under live funds must not be a silent admission change.
     function setFeeCeiling(uint256 newCeiling) external onlyOwner {
+        _requirePointersNotFrozen();
         uint256 oldCeiling = feeCeiling;
         feeCeiling = newCeiling;
         emit FeeCeilingUpdated(oldCeiling, newCeiling);
@@ -1527,29 +1684,22 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     ///      records — `fundedTotal` grows by exactly `amount` here, so
     ///      `E_p` and live `D` move together and `SHORT_obs` is
     ///      unchanged. A direct `depositTo` (anyone) moves `D` only.
+    ///      Phase 8.5.10 (CH-44 size): the gate + transfer half lives
+    ///      in `GasPassPaymasterLib.depositToEntryPoint` (external
+    ///      library — DELEGATECALL, same context, same reverts). The
+    ///      ledger write and the three events stay here, in the same
+    ///      order as before. The wrapper keeps `nonReentrant` +
+    ///      `onlyOwner`.
     function depositToEntryPoint(uint256 amount) external nonReentrant onlyOwner {
-        // Phase 8.5.8 (B-CONFIGURE): the funding gate engages on this
-        // legacy path only once the unit is configured — a policy is
-        // live-bound to this paymaster AND the unit defender holds
-        // nonzero cap, threshold and window. Before that (bootstrap
-        // funding with no policy bound, or an unconfigured defender)
-        // the legacy path is ungated, exactly as shipped; the gated
-        // path is `fundPolicy`, and the per-policy procedure always
-        // uses it. A configured unit's top-up through this legacy path
-        // re-runs the gate against the NEW total, so the operator must
-        // re-derive C_p/T_p first (FG-11) — otherwise the
-        // defender-cap-mismatch rule reverts the top-up.
-        bytes32 boundPolicy = GasPassPaymasterLib.boundLivePolicy(
-            address(registry), address(this), boundPolicyId
+        bytes32 boundPolicy = GasPassPaymasterLib.depositToEntryPoint(
+            address(entryPoint),
+            address(registry),
+            address(defender),
+            feeCeiling,
+            address(this),
+            boundPolicyId,
+            amount
         );
-        if (boundPolicy != bytes32(0) && address(defender) != address(0)) {
-            (uint256 capCfg, uint256 thrCfg, uint256 winCfg) =
-                GasPassPaymasterLib.defenderParams(address(defender), boundPolicy);
-            if (capCfg != 0 && thrCfg != 0 && winCfg != 0) {
-                _requireFundingGate(boundPolicy, amount);
-            }
-        }
-        entryPoint.depositTo{value: amount}(address(this));
         fundedTotal += amount;
         // the event reports the POST-call deposit, so it must come after the call.
         // forge-lint: disable-next-line(reentrancy-events)
@@ -1717,7 +1867,12 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     ///         the deposit). Zero in a clean mediated-only flow.
     function shortObserved() public view returns (int256) {
         if (address(entryPoint).code.length == 0) revert EntryPointNotConfigured();
-        return expectedDeposit() - int256(entryPoint.balanceOf(address(this)));
+        // Phase 8.5.10 (CH-46): gas-capped EntryPoint read — this is
+        // the validation-path deposit read (via `_checkFundingLedger`,
+        // check 2b). A burning EntryPoint exhausts the stipend and
+        // reverts the op (fail-closed) instead of burning the 300k
+        // validation budget. Honest cost ~9.8k (a mapping read).
+        return expectedDeposit() - int256(entryPoint.balanceOf{gas: VALIDATION_ENTRYPOINT_CALL_GAS}(address(this)));
     }
 
     /// @notice Committed reservations for the bound policy (0 when
@@ -2055,12 +2210,16 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
         if (paused()) revert PaymasterPaused();
         if (address(defender) != address(0)) {
             if (address(defender).code.length == 0) revert DefenderHalted();
-            try defender.isPaused() returns (bool p) {
+            // Phase 8.5.10 (CH-46): gas-capped halt reads — a burning
+            // defender exhausts the stipend and fails closed here
+            // (`DefenderHalted`) instead of burning the op's 300k
+            // validation budget. Honest cost ~7.5k per read.
+            try defender.isPaused{gas: VALIDATION_DEFENDER_HALT_CALL_GAS}() returns (bool p) {
                 if (p) revert DefenderHalted();
             } catch {
                 revert DefenderHalted();
             }
-            try defender.isCircuitBreakerTripped() returns (bool t) {
+            try defender.isCircuitBreakerTripped{gas: VALIDATION_DEFENDER_HALT_CALL_GAS}() returns (bool t) {
                 if (t) revert DefenderHalted();
             } catch {
                 revert DefenderHalted();
@@ -2365,8 +2524,10 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
         view
         returns (SponsorshipPolicy memory policy, uint256 authExpiry, uint256 tokenExpiry)
     {
-        if (!registry.isPolicyActiveStored(policyId)) revert PolicyNotActive(policyId);
-        policy = registry.getPolicy(policyId);
+        // Phase 8.5.10 (CH-46): gas-capped plain registry reads (no
+        // try/catch here — exhaustion reverts the op, fail-closed).
+        if (!registry.isPolicyActiveStored{gas: VALIDATION_REGISTRY_CALL_GAS}(policyId)) revert PolicyNotActive(policyId);
+        policy = registry.getPolicy{gas: VALIDATION_REGISTRY_CALL_GAS}(policyId);
         if (policy.paymaster != address(this)) {
             revert WrongPaymasterBound(policyId, address(this), policy.paymaster);
         }
@@ -2387,7 +2548,7 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
         // (R3): only the STORED granted flag is enforced here — the
         // expiry comparison against `block.timestamp` is removed; the
         // expiry is enforced by the validUntil clamp instead.
-        (bool granted, uint256 authExpiry_) = registry.getAuthorization(policyId, user);
+        (bool granted, uint256 authExpiry_) = registry.getAuthorization{gas: VALIDATION_REGISTRY_CALL_GAS}(policyId, user);
         if (!granted) {
             revert UserNotAuthorized(policyId, user);
         }
@@ -2407,7 +2568,7 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
         // paymaster's validation path, and `evaluateSponsorship` above
         // uses the same call for its advisory check.
         if (policy.entitlementTokenId != 0) {
-            (bool entitled, uint256 tokenExpiry_) = registry.checkEntitlementWithExpiry(policyId, user);
+            (bool entitled, uint256 tokenExpiry_) = registry.checkEntitlementWithExpiry{gas: VALIDATION_REGISTRY_CALL_GAS}(policyId, user);
             if (!entitled) {
                 revert EntitlementInvalid(policyId, user);
             }
@@ -2582,7 +2743,11 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     function _streamEndTime(bytes32 streamId) internal view returns (uint256 endTime) {
         if (streamId == bytes32(0)) return 0;
         if (address(streamController) == address(0) || address(streamController).code.length == 0) return 0;
-        try streamController.streamEndTime(streamId) returns (uint256 e) {
+        // Phase 8.5.10 (CH-46): tail stipend — this read runs at the
+        // END of validation (prefix ~280k worst case), so only a
+        // small stipend keeps a tail burn under the floor; the honest
+        // read is warm by then (the stream was read earlier).
+        try streamController.streamEndTime{gas: VALIDATION_TAIL_CALL_GAS}(streamId) returns (uint256 e) {
             return e;
         } catch {
             return 0;
@@ -2621,7 +2786,9 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     ///      validation frame live.
     function _reservationExpiry(bytes32 userOpHash) internal view returns (uint256 expiresAt) {
         if (address(reservation) == address(0) || address(reservation).code.length == 0) return 0;
-        try reservation.reservationExpiry(userOpHash) returns (uint256 e) {
+        // Phase 8.5.10 (CH-46): tail stipend, as `_streamEndTime` —
+        // exhaustion fails closed (`ReservationExpiryReadFailed`).
+        try reservation.reservationExpiry{gas: VALIDATION_TAIL_CALL_GAS}(userOpHash) returns (uint256 e) {
             return e;
         } catch {
             revert ReservationExpiryReadFailed(userOpHash);
@@ -2951,7 +3118,9 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
         if (address(reservation) == address(0)) revert ReservationNotConfigured();
         if (address(reservation).code.length == 0) revert ReservationNotConfigured();
         bool valid;
-        try reservation.hasValidReservation(policy.policyId, user, userOpHash, worstCaseCost) returns (bool v) {
+        // Phase 8.5.10 (CH-46): gas-capped reservation read —
+        // exhaustion fails closed (`ReservationReadFailed`).
+        try reservation.hasValidReservation{gas: VALIDATION_RESERVATION_CALL_GAS}(policy.policyId, user, userOpHash, worstCaseCost) returns (bool v) {
             valid = v;
         } catch {
             revert ReservationReadFailed(policy.policyId, user);

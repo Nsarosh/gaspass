@@ -21,6 +21,16 @@ contract AttackArenaTest is GasPassHarness {
     function setUp() public {
         deploySystem();
         vm.warp(1_700_000_000); // realistic timestamp (defender underflow)
+        // Phase 8.5.10 (CH-44): the attacker's stream link must
+        // precede binding+funding (setStream freezes once bound+funded),
+        // so it is created + linked HERE, against the defender's
+        // previewed policy id, before the binding below.
+        bytes32 preId = defender.policyId();
+        bytes32 preStream = stream.createStream(
+            preId, attacker, 0.001 ether, 1 ether, block.timestamp, block.timestamp + 1 days
+        );
+        paymaster.setStream(preId, attacker, preStream);
+        stream.cancelStream(preStream);
         policyId = createActivePolicy(user);
         registry.authorizeUser(policyId, attacker, 0);
         registry.authorizeUser(policyId, user2, 0);

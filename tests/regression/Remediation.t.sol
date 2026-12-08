@@ -43,6 +43,19 @@ contract RemediationTest is GasPassHarness {
     function setUp() public {
         deploySystem();
         vm.warp(1_700_000_000);
+        // Phase 8.5.10 (CH-44): the stream link must precede
+        // binding+funding (setStream freezes once bound+funded), so
+        // the standard stream is created + linked HERE, against the
+        // defender's previewed policy id, before the binding below.
+        // Stream tests is cancelled immediately, so the fixture stays base-only;
+        // stream tests create a fresh link over the cancelled one
+        // (the legitimate recovery path).
+        bytes32 preId = defender.policyId();
+        bytes32 preStream = stream.createStream(
+            preId, user, 0.001 ether, 10 ether, block.timestamp, block.timestamp + 1 days
+        );
+        paymaster.setStream(preId, user, preStream);
+        stream.cancelStream(preStream);
         policyId = createActivePolicy(user);
     }
 
@@ -61,6 +74,12 @@ contract RemediationTest is GasPassHarness {
     ///      there — the controller pointer can no longer be swapped
     ///      after binding.
     function _makeStreamOn(GasPassPaymaster pm, bytes32 id) internal returns (bytes32 streamId) {
+        // Phase 8.5.10 (CH-44): reuse a live link if the unit was
+        // pre-linked before binding (see the call site); a fresh
+        // stream is created + linked only when the current link is
+        // zero or cancelled (the legitimate recovery path).
+        streamId = pm.streamOf(id, user);
+        if (streamId != bytes32(0) && !stream.isStreamCancelled(streamId)) return streamId;
         streamId = stream.createStream(
             id, user, 0.001 ether, 10 ether, block.timestamp, block.timestamp + 1 days
         );
@@ -111,12 +130,19 @@ contract RemediationTest is GasPassHarness {
     ///         charged the base ledger with no complaint. Post-fix,
     ///         validation reverts.
     function test_regression_stream_zeroControllerValidationReverts() public {
-        // Phase 8.5.9 (Change 8 freeze): the zero controller is
-        // constructed into a FRESH paymaster — the pointer can no
-        // longer be swapped after binding.
+        // Phase 8.5.10 (CH-43/CH-44): the constructor now rejects
+        // a codeless controller, and the stream link must precede
+        // binding — construct valid, swap the pointer + pre-link
+        // while unbound (both frozen once bound+funded).
         GasPassPaymaster pm = freshPaymasterWith(
-            address(registry), address(defender), address(0), address(0)
+            address(registry), address(defender), address(stream), address(0)
         );
+        pm.setStreamController(address(0));
+        bytes32 preId = registry.previewNextPolicyId();
+        bytes32 preSid = stream.createStream(
+            preId, user, 0.001 ether, 10 ether, block.timestamp, block.timestamp + 1 days
+        );
+        pm.setStream(preId, user, preSid);
         bytes32 id = createActivePolicyOnPaymaster(pm, user);
         _makeStreamOn(pm, id);
         vm.expectRevert(GasPassPaymaster.StreamControllerNotConfigured.selector);
@@ -128,11 +154,18 @@ contract RemediationTest is GasPassHarness {
     ///         stream" and sponsored against the base ledger alone.
     ///         Post-fix, validation reverts.
     function test_regression_stream_eoaControllerValidationReverts() public {
-        // Phase 8.5.9 freeze migration: same fresh-paymaster
-        // construction as the zero-controller test.
+        // Phase 8.5.10 (CH-43/CH-44): construct valid, swap the
+        // controller to the EOA + pre-link while unbound (see the
+        // zero-controller test).
         GasPassPaymaster pm = freshPaymasterWith(
-            address(registry), address(defender), attacker, address(0)
+            address(registry), address(defender), address(stream), address(0)
         );
+        pm.setStreamController(attacker);
+        bytes32 preId = registry.previewNextPolicyId();
+        bytes32 preSid = stream.createStream(
+            preId, user, 0.001 ether, 10 ether, block.timestamp, block.timestamp + 1 days
+        );
+        pm.setStream(preId, user, preSid);
         bytes32 id = createActivePolicyOnPaymaster(pm, user);
         _makeStreamOn(pm, id);
         vm.expectRevert(GasPassPaymaster.StreamControllerNotConfigured.selector);
@@ -148,11 +181,18 @@ contract RemediationTest is GasPassHarness {
     ///         itself as a call target, so pointing the controller at
     ///         the allowlisted `target` is denied earlier, at check 6.)
     function test_regression_stream_wrongContractControllerValidationReverts() public {
-        // Phase 8.5.9 freeze migration: same fresh-paymaster
-        // construction as the zero-controller test.
+        // Phase 8.5.10 (CH-43/CH-44): construct valid, swap the
+        // controller to the wrong contract + pre-link while unbound
+        // (see the zero-controller test).
         GasPassPaymaster pm = freshPaymasterWith(
-            address(registry), address(defender), address(target2), address(0)
+            address(registry), address(defender), address(stream), address(0)
         );
+        pm.setStreamController(address(target2));
+        bytes32 preId = registry.previewNextPolicyId();
+        bytes32 preSid = stream.createStream(
+            preId, user, 0.001 ether, 10 ether, block.timestamp, block.timestamp + 1 days
+        );
+        pm.setStream(preId, user, preSid);
         bytes32 id = createActivePolicyOnPaymaster(pm, user);
         _makeStreamOn(pm, id);
         vm.expectRevert(GasPassPaymaster.StreamControllerInvalid.selector);

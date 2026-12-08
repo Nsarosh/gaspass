@@ -112,6 +112,59 @@ async function baseSpent(): Promise<bigint> {
   })) as bigint;
 }
 
+// Phase 8.5.10 (CH-44) stream-link helpers: the paymaster is
+// bound+funded, so a stream link can only change via the recovery
+// directions — re-link OVER a cancelled link (linkStream), or unlink a
+// cancelled link. `createStream` mints a fresh 1 ETH/s, 10 ETH stream
+// for (policyId, accountAddress); `cancelStream` cancels it (deployer
+// is the controller owner); `linkStream` links it (re-link over a
+// cancelled link is allowed; a first link or a re-link over a LIVE
+// link would revert `PointersFrozenWhileFunded`).
+async function createStream(): Promise<Hex> {
+  const now = (await d.publicClient.getBlock({ blockTag: 'latest' })).timestamp;
+  const createHash = await d.deployerClient.writeContract({
+    address: d.streamControllerAddress,
+    abi: gasStreamControllerAbi,
+    functionName: 'createStream',
+    args: [d.policyId, d.accountAddress, parseEther('1'), parseEther('10'), now, now + 86_400n],
+    account: d.deployerClient.account!,
+    chain: d.publicClient.chain,
+  });
+  const createReceipt = await d.publicClient.waitForTransactionReceipt({ hash: createHash });
+  const created = parseEventLogs({
+    abi: gasStreamControllerAbi,
+    eventName: 'StreamCreated',
+    logs: createReceipt.logs,
+  });
+  const id = created[0]?.args.streamId as Hex | undefined;
+  if (id === undefined) throw new Error('StreamCreated event not found');
+  return id;
+}
+
+async function cancelStream(id: Hex): Promise<void> {
+  const hash = await d.deployerClient.writeContract({
+    address: d.streamControllerAddress,
+    abi: gasStreamControllerAbi,
+    functionName: 'cancelStream',
+    args: [id],
+    account: d.deployerClient.account!,
+    chain: d.publicClient.chain,
+  });
+  await d.publicClient.waitForTransactionReceipt({ hash });
+}
+
+async function linkStream(id: Hex): Promise<void> {
+  const hash = await d.deployerClient.writeContract({
+    address: d.paymasterAddress,
+    abi: gasPassPaymasterAbi,
+    functionName: 'setStream',
+    args: [d.policyId, d.accountAddress, id],
+    account: d.deployerClient.account!,
+    chain: d.publicClient.chain,
+  });
+  await d.publicClient.waitForTransactionReceipt({ hash });
+}
+
 function baseInitConfig(
   bundlerUrl: string,
   policyId: Hex = d.policyId,
@@ -261,7 +314,10 @@ function startFakeBundler(): Promise<string> {
 }
 
 beforeAll(async () => {
-  d = await deployLocalSystem(LOCAL_RPC_URL);
+  // Phase 8.5.10 (CH-44): the default policy's stream is pre-linked
+  // (cancelled) before binding, so the `setStream` below can re-link a
+  // live stream over the cancelled link while the unit is bound+funded.
+  d = await deployLocalSystem(LOCAL_RPC_URL, { prelinkCancelledStream: true });
   fakeBundlerUrl = await startFakeBundler();
 
   // Phase 8.5.9 (1:1 binding): the no-stream plain policy used by
@@ -401,32 +457,16 @@ describe('F-STREAM-1: SDK stream checkpoint caller', () => {
   it('negative control: the same stream, submitted WITHOUT the SDK, settles base-only (0 stream quota)', async () => {
     // A second, never-checkpointed stream for the control, so the
     // positive test's checkpoint cannot leak into it. Same rate/cap.
-    const now = (await d.publicClient.getBlock({ blockTag: 'latest' })).timestamp;
-    const createHash = await d.deployerClient.writeContract({
-      address: d.streamControllerAddress,
-      abi: gasStreamControllerAbi,
-      functionName: 'createStream',
-      args: [d.policyId, d.accountAddress, parseEther('1'), parseEther('10'), now, now + 86_400n],
-      account: d.deployerClient.account!,
-      chain: d.publicClient.chain,
-    });
-    const createReceipt = await d.publicClient.waitForTransactionReceipt({ hash: createHash });
-    const created = parseEventLogs({
-      abi: gasStreamControllerAbi,
-      eventName: 'StreamCreated',
-      logs: createReceipt.logs,
-    });
-    const controlStreamId = created[0]?.args.streamId as Hex;
-    if (controlStreamId === undefined) throw new Error('control StreamCreated event not found');
-    const linkHash = await d.deployerClient.writeContract({
-      address: d.paymasterAddress,
-      abi: gasPassPaymasterAbi,
-      functionName: 'setStream',
-      args: [d.policyId, d.accountAddress, controlStreamId],
-      account: d.deployerClient.account!,
-      chain: d.publicClient.chain,
-    });
-    await d.publicClient.waitForTransactionReceipt({ hash: linkHash });
+    const controlStreamId = await createStream();
+
+    // Phase 8.5.10 (CH-44): the main stream is LIVE-linked, so it
+    // cannot be swapped out directly while the unit is bound+funded.
+    // Cancel the MAIN stream first (its link becomes "cancelled"),
+    // then link the control stream over the cancelled link — the
+    // legitimate recovery direction. The control op then runs against
+    // the never-checkpointed control stream.
+    await cancelStream(streamId);
+    await linkStream(controlStreamId);
 
     // No checkpoint anywhere: build + submit directly (no SDK
     // execute(), no reservation — the default policy is
@@ -448,16 +488,15 @@ describe('F-STREAM-1: SDK stream checkpoint caller', () => {
     expect(controlSpent).toBe(0n);
     expect(await baseSpent()).toBeGreaterThan(baseBefore);
 
-    // Restore the main stream link for the positive test below.
-    const relinkHash = await d.deployerClient.writeContract({
-      address: d.paymasterAddress,
-      abi: gasPassPaymasterAbi,
-      functionName: 'setStream',
-      args: [d.policyId, d.accountAddress, streamId],
-      account: d.deployerClient.account!,
-      chain: d.publicClient.chain,
-    });
-    await d.publicClient.waitForTransactionReceipt({ hash: relinkHash });
+    // Restore a live stream for the positive test below. The main
+    // stream is cancelled and cannot come back, so cancel the control
+    // stream and link a FRESH stream over the cancelled control link.
+    // `streamId` now names the fresh stream (the helpers + test (3)
+    // read it), which accrues from here until execute() checkpoints it.
+    await cancelStream(controlStreamId);
+    const freshStreamId = await createStream();
+    await linkStream(freshStreamId);
+    streamId = freshStreamId;
   });
 
   it('execute() validates AND settles a stream-linked op with stream quota (no hand-placed checkpoint)', async () => {

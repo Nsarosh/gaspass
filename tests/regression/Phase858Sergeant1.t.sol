@@ -420,8 +420,12 @@ contract Phase858Sergeant1Test is Test {
     ///         the owner stream (accrued quota covers the cost).
     function test_oe1_drift_batchAndStreamShapesWithinBudget() public {
         _deployOwnerStream();
-        bytes32 id = _createActivePolicy(address(account));
+        // Phase 8.5.10 (CH-44): link the owner stream BEFORE binding
+        // (setStream freezes once bound+funded); the previewed id is
+        // the id `_createActivePolicy` below will mint.
+        bytes32 id = defender.policyId();
         _linkOwnerStream(id);
+        assertEq(_createActivePolicy(address(account)), id, "previewed policy id went stale");
         // Batch op (executeBatch selector is not allowlisted for the
         // base account path — use a second foo call via a fresh op
         // shape instead: a higher callGas op). Here: callGas 300k.
@@ -476,8 +480,12 @@ contract Phase858Sergeant1Test is Test {
     ///         accounting consequence, not an attacker exploit.
     function test_oe1_revertedPostOp_gapIsExactlyTheCharge() public {
         _deployOwnerStream();
-        bytes32 id = _createActivePolicy(address(account));
+        // Phase 8.5.10 (CH-44): link the owner stream BEFORE binding
+        // (setStream freezes once bound+funded); the previewed id is
+        // the id `_createActivePolicy` below will mint.
+        bytes32 id = defender.policyId();
         _linkOwnerStream(id);
+        assertEq(_createActivePolicy(address(account)), id, "previewed policy id went stale");
         uint256 nonce0 = INonceManager(ENTRYPOINT).getNonce(address(ownerAccount), 0);
         bytes memory cancelCall = _execCalldata(
             address(stream2), abi.encodeWithSelector(GasStreamController.cancelStream.selector, streamId2)
@@ -523,8 +531,12 @@ contract Phase858Sergeant1Test is Test {
     ///         trigger is owner-gated (same labelling as test 3).
     function test_oe1_crossBundleHaltAndRecovery() public {
         _deployOwnerStream();
-        bytes32 id = _createActivePolicy(address(account));
+        // Phase 8.5.10 (CH-44): link the owner stream BEFORE binding
+        // (setStream freezes once bound+funded); the previewed id is
+        // the id `_createActivePolicy` below will mint.
+        bytes32 id = defender.policyId();
         _linkOwnerStream(id);
+        assertEq(_createActivePolicy(address(account)), id, "previewed policy id went stale");
         uint256 fee = 10 gwei;
         uint256 totalVictimCharge;
         uint256 victims;

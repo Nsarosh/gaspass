@@ -170,6 +170,16 @@ contract SelfDefendingController is ISelfDefendingController, AccessControl, Pau
     ///      would never bind — fail-OPEN. The ID is mandatory at
     ///      deploy time (previewed via `registry.previewNextPolicyId()`).
     error ZeroPolicyId();
+    /// @notice Phase 8.5.10 (CH-42, Sergeant 1): a record* call named
+    ///      a policy other than this defender's immutable bound id.
+    ///      The defender serves exactly one policy; its spend/attempt/
+    ///      failure ledgers are that policy's ledgers, so a write under
+    ///      any other id is rejected outright (previously the gate
+    ///      checked only "caller is the paymaster bound to the ARG
+    ///      policy", letting a foreign paymaster inflate this
+    ///      defender's spend rate and trip it via permissionless
+    ///      `evaluateAndTrip`).
+    error NotBoundPolicy(bytes32 policyId);
     /// @notice Phase 8.5.9 (CH-29, Sergeant 2): a defender parameter
     ///      was lowered from nonzero to 0 (disabled) while the bound
     ///      policy is ACTIVE or PAUSED. Pause → remove → reactivate
@@ -211,9 +221,15 @@ contract SelfDefendingController is ISelfDefendingController, AccessControl, Pau
     ///         (`registry.getPolicySpent(policyId)`); a compromised
     ///         paymaster fabricating `recordSpend` under another
     ///         policy can no longer halt this policy (CH-1/CH-20/
-    ///         CH-32 cross-policy halt, closed). The ID is previewed
-    ///         at deploy time via `registry.previewNextPolicyId()`
-    ///         and asserted at `createPolicy`.
+    ///         CH-32 cross-policy halt, closed). Phase 8.5.10
+    ///         (CH-42): the same holds for the defender's OWN
+    ///         spend-rate ledger — `recordSpend` / `recordAttempt` /
+    ///         `recordFailure` now require the named policy to be
+    ///         this immutable id, so a foreign paymaster cannot
+    ///         inflate this defender's buckets and trip it. The ID is
+    ///         previewed at deploy time via
+    ///         `registry.previewNextPolicyId()` and asserted at
+    ///         `createPolicy`.
     bytes32 public immutable policyId;
 
     /// @notice Spend cap for THIS defender's bound policy (wei).
@@ -228,6 +244,31 @@ contract SelfDefendingController is ISelfDefendingController, AccessControl, Pau
     uint256 public spendRateThreshold;
     /// @notice Window over which the spend rate is measured (seconds).
     uint256 public spendRateWindow;
+
+    /// @notice Phase 8.5.10 (CH-29, Sergeant 2): latched true the first
+    ///      time ALL THREE funding-gate defender params (cap /
+    ///      threshold / window) are nonzero AT ONCE, and NEVER reset.
+    ///      It distinguishes the two zero-param states the shipped
+    ///      semantics conflate:
+    ///        - never-configured (false): zero params are the legitimate
+    ///          DISABLED decision — the harness and the bootstrap flow
+    ///          run with zero caps from birth and must keep working.
+    ///          PARTIAL configuration is also unlatched: the
+    ///          deployment procedure sets the window FIRST and derives
+    ///          cap/threshold afterwards (and deploy-only mode sets
+    ///          the window alone), so a single nonzero param must NOT
+    ///          count as "configured" — only the fully-configured
+    ///          state does.
+    ///        - configured-then-removed (true + a param now 0): the
+    ///          demonstrated Gate D hole — params zeroed in DRAFT
+    ///          AFTER full configuration, then activation / legacy
+    ///          funding / binding all succeed ungated.
+    ///          `paramsRemovedAfterConfiguration()` reports it; the
+    ///          registry, the paymaster and the funding library
+    ///          enforce on it. Re-setting the params nonzero clears
+    ///          the REPORT (the params are present again) but not the
+    ///          latch — the fact of full configuration is permanent.
+    bool public defenderParamsConfigured;
 
     /// @notice Max validation attempts per user per policy window.
     ///      0 = disabled (attempts are still counted, just not capped).
@@ -688,6 +729,9 @@ contract SelfDefendingController is ISelfDefendingController, AccessControl, Pau
         uint256 oldCap = globalSpendCap;
         _requireCapRemovalAllowed(oldCap, newCap);
         globalSpendCap = newCap;
+        if (globalSpendCap != 0 && spendRateThreshold != 0 && spendRateWindow != 0) {
+            defenderParamsConfigured = true;
+        }
         emit GlobalSpendCapUpdated(oldCap, newCap);
     }
 
@@ -699,6 +743,9 @@ contract SelfDefendingController is ISelfDefendingController, AccessControl, Pau
         uint256 oldThreshold = spendRateThreshold;
         _requireCapRemovalAllowed(oldThreshold, newThreshold);
         spendRateThreshold = newThreshold;
+        if (globalSpendCap != 0 && spendRateThreshold != 0 && spendRateWindow != 0) {
+            defenderParamsConfigured = true;
+        }
         emit SpendRateThresholdUpdated(oldThreshold, newThreshold);
     }
 
@@ -710,6 +757,9 @@ contract SelfDefendingController is ISelfDefendingController, AccessControl, Pau
         uint256 oldWindow = spendRateWindow;
         _requireCapRemovalAllowed(oldWindow, newWindow);
         spendRateWindow = newWindow;
+        if (globalSpendCap != 0 && spendRateThreshold != 0 && spendRateWindow != 0) {
+            defenderParamsConfigured = true;
+        }
         emit SpendRateWindowUpdated(oldWindow, newWindow);
     }
 
@@ -723,6 +773,29 @@ contract SelfDefendingController is ISelfDefendingController, AccessControl, Pau
         _requireCapRemovalAllowed(oldMax, newMax);
         maxAttemptsPerWindow = newMax;
         emit MaxAttemptsPerWindowUpdated(oldMax, newMax);
+    }
+
+    /// @notice Phase 8.5.10 (CH-29, Sergeant 2): true iff the defender
+    ///      params were FULLY configured at least once (all three
+    ///      nonzero at once — see `defenderParamsConfigured`) AND at
+    ///      least one of the three funding-gate params (cap /
+    ///      threshold / window) is now 0. That is the
+    ///      configured-then-removed state Gate D proved lets
+    ///      DRAFT-zeroed params through activation, legacy funding
+    ///      and binding ungated. False in the never-configured state
+    ///      (zero params are the legitimate DISABLED decision), false
+    ///      in a PARTIALLY-configured state (window set first, cap /
+    ///      threshold derived afterwards — the deployment procedure's
+    ///      staged flow), and false again once all three params are
+    ///      nonzero (re-setting
+    ///      recovers the unit). Read by the registry (`activatePolicy`),
+    ///      the paymaster (`setPolicyAllowed`) and the funding library
+    ///      (`depositToEntryPoint` / `rebaselinePrechecks`); a missing
+    ///      or unreadable function is treated as "not removed" by the
+    ///      callers' try/catch (a pre-8.5.10 defender has no latch).
+    function paramsRemovedAfterConfiguration() external view returns (bool) {
+        return defenderParamsConfigured
+            && (globalSpendCap == 0 || spendRateThreshold == 0 || spendRateWindow == 0);
     }
 
     // ============ Extra reads ============
@@ -771,6 +844,15 @@ contract SelfDefendingController is ISelfDefendingController, AccessControl, Pau
     ///      respect: a drained-but-live policy's bound still cannot
     ///      be removed without revoking the policy. Tightening
     ///      (nonzero → nonzero, or 0 → nonzero) is always allowed.
+    ///      Phase 8.5.10 (CH-29 residual, ACCEPTED by design — see
+    ///      the 8.5.10 fix report and ledger): nonzero → 1-wei
+    ///      tightening while live is NOT gated. It halts the policy
+    ///      immediately (availability effect only, admin-only), the
+    ///      same acceptance class as CH-30/CH-33. Gating every
+    ///      reduction would block legitimate cap tuning with no
+    ///      principled threshold; the zero-removal guard above
+    ///      already covers the unlimited case. Pinned by
+    ///      `test_8510_CH29_tighteningWhileLiveAccepted`.
     function _requireCapRemovalAllowed(uint256 oldValue, uint256 newValue) private view {
         if (oldValue == 0 || newValue != 0) return;
         if (!registry.policyExists(policyId)) return;
@@ -784,12 +866,22 @@ contract SelfDefendingController is ISelfDefendingController, AccessControl, Pau
     ///      caller must be the paymaster bound to the policy, or an admin.
     ///      A nonexistent policy has paymaster address(0), so the check
     ///      fails closed for unknown policies.
-    function _requirePolicyPaymasterOrAdmin(bytes32 policyId) private view {
+    ///      Phase 8.5.10 (CH-42, Sergeant 1): the named policy MUST be
+    ///      this defender's immutable bound id. The old gate checked
+    ///      only "caller is the paymaster bound to the ARG policy", so
+    ///      a compromised paymaster Q could write into defender P under
+    ///      Q's own id and trip P via permissionless `evaluateAndTrip`
+    ///      (Gate D, TESTED). The defender serves exactly one policy;
+    ///      its spend/attempt/failure ledgers are that policy's ledgers.
+    ///      An admin is bound by the same rule — there is no legitimate
+    ///      reason to record another policy's spend here.
+    function _requirePolicyPaymasterOrAdmin(bytes32 policyId_) private view {
+        if (policyId_ != policyId) revert NotBoundPolicy(policyId_);
         if (address(registry) == address(0)) revert RegistryNotSet();
-        address paymaster = registry.getPolicyPaymaster(policyId);
-        if (paymaster == address(0)) revert PolicyNotFound(policyId);
+        address paymaster = registry.getPolicyPaymaster(policyId_);
+        if (paymaster == address(0)) revert PolicyNotFound(policyId_);
         if (msg.sender != paymaster && !hasRole(DEFAULT_ADMIN_ROLE, msg.sender)) {
-            revert NotPolicyPaymaster(msg.sender, policyId);
+            revert NotPolicyPaymaster(msg.sender, policyId_);
         }
     }
 
