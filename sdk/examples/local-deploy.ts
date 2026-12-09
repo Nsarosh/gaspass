@@ -263,6 +263,112 @@ function linkLibrary(bytecode: Hex, refs: LinkReference[], libAddress: Address):
   return `0x${linked}` as Hex;
 }
 
+/**
+ * Phase 8.5.59 (gate 6) — pin-aware SDK test setup.
+ *
+ * The S3F1 controller-codehash pin is a compile-time constant baked into
+ * the paymaster + library artifacts at `forge build` time, and it is a
+ * PER-DEPLOYMENT value: the controller's `registry` is immutable, so its
+ * on-chain codehash follows the registry address it was deployed against
+ * (8.5.56 S2 C1 procedure §2). The `forge build` rig pin is the codehash
+ * of a controller deployed against the forge test-rig registry; a
+ * controller deployed by this file on anvil lands against a different
+ * registry address, so its codehash can never equal the rig pin — no
+ * deploy order can change that (the deployer address differs: anvil
+ * account #0 vs the forge test contract). The debit-path pin then refuses
+ * every stream debit (`StreamControllerPinMismatchFallbackToBase`, stream
+ * portion 0), which is why `stream-checkpoint.test.ts` failed with
+ * `expected 0 to be greater than 0` while every other SDK test passed.
+ *
+ * The sound fix is the C1 procedure applied at deploy time: after the
+ * registry + controller are deployed, read the controller's on-chain
+ * codehash and splice it into the paymaster + library bytecodes (the pin
+ * occurs exactly once in each artifact's creation + deployed bytecode —
+ * verified by measurement; any other count fails closed) before deploying
+ * them. This is the same class of operation as the library linking this
+ * file already does (`linkLibrary` splices an address into creation
+ * bytecode at recorded offsets). The in-memory `deployedBytecode` copies
+ * are spliced too, so `verifyLibraryLink`'s artifact-hash check still
+ * compares against the code that was actually deployed.
+ *
+ * Opt-in per deployment (`opts.pinController`): deployments that never
+ * debit a stream keep the as-built artifacts, so no other test file's
+ * behaviour changes.
+ */
+function readSourceControllerPin(): Hex {
+  const readPin = (file: string, name: string): Hex => {
+    const src = readFileSync(join(projectRoot, file), 'utf8');
+    const m = src.match(new RegExp(`${name}\\s*=\\s*(0x[0-9a-fA-F]{64})`));
+    if (m === null) {
+      throw new Error(
+        `GasPass SDK local-deploy: ${name} not found in ${file}; refusing to guess the pin.`,
+      );
+    }
+    return m[1] as Hex;
+  };
+  const pmPin = readPin(
+    'contracts/GasPassPaymaster.sol',
+    'S3F1_PINNED_STREAM_CONTROLLER_CODEHASH',
+  );
+  const libPin = readPin(
+    'contracts/GasPassPaymasterLib.sol',
+    'S3F1_PINNED_CONTROLLER_CODEHASH',
+  );
+  if (pmPin.toLowerCase() !== libPin.toLowerCase()) {
+    throw new Error(
+      `GasPass SDK local-deploy: paymaster pin ${pmPin} != lib pin ${libPin}; the two constants must agree (C1 grep-verification).`,
+    );
+  }
+  return pmPin;
+}
+
+/** Replace the single occurrence of the source pin with the deployment pin in one bytecode hex string. Fail-closed on any other count. */
+function spliceControllerPin(
+  bytecode: Hex,
+  sourcePin: Hex,
+  deploymentPin: Hex,
+  label: string,
+): Hex {
+  const body = bytecode.slice(2).toLowerCase();
+  const from = sourcePin.slice(2).toLowerCase();
+  const to = deploymentPin.slice(2).toLowerCase();
+  const occurrences = body.split(from).length - 1;
+  if (occurrences !== 1) {
+    throw new Error(
+      `GasPass SDK local-deploy: expected exactly 1 occurrence of the source pin in ${label}, found ${occurrences}; refusing to splice.`,
+    );
+  }
+  return `0x${body.replace(from, to)}` as Hex;
+}
+
+/** A copy of an artifact with the source pin replaced by the deployment pin in both bytecodes. */
+function pinAwareArtifact(
+  artifact: ArtifactJson,
+  sourcePin: Hex,
+  deploymentPin: Hex,
+  label: string,
+): ArtifactJson {
+  return {
+    ...artifact,
+    bytecode: spliceControllerPin(
+      artifact.bytecode,
+      sourcePin,
+      deploymentPin,
+      `${label} creation bytecode`,
+    ),
+    ...(artifact.deployedBytecode !== undefined
+      ? {
+          deployedBytecode: spliceControllerPin(
+            artifact.deployedBytecode,
+            sourcePin,
+            deploymentPin,
+            `${label} deployed bytecode`,
+          ),
+        }
+      : {}),
+  };
+}
+
 function readNodeArtifact(relativePath: string): ArtifactJson {
   const full = join(sdkRoot, relativePath);
   const parsed = JSON.parse(readFileSync(full, 'utf8')) as {
@@ -334,6 +440,16 @@ export interface LocalDeployment {
   paymasterAddress: Address;
   /** Deployed `GasPassPaymasterLib` address the paymaster was linked against (Phase 8.5.9). */
   paymasterLibAddress: Address;
+  /**
+   * Phase 8.5.59 (gate 6): the S3F1 controller pin recomputed for THIS
+   * deployment (on-chain codehash of the deployed controller), spliced
+   * into the paymaster + library bytecodes. Set only when
+   * `deployLocalSystem` was called with `pinController: true`; undefined
+   * otherwise (the as-built rig pin stays in place). A second unit built
+   * from this deployment must splice the same pin into its own paymaster
+   * bytecode (see `deploySecondPaymasterUnit`).
+   */
+  pinnedControllerCodehash?: Hex;
   streamControllerAddress: Address;
   defenderAddress: Address;
   reservationAddress: Address;
@@ -381,10 +497,17 @@ export interface LocalDeployment {
  * `setStream` OVER a cancelled link is allowed while bound+funded. Opt-in
  * only: a pre-link (live or cancelled) makes a base-only `reserve(streamId
  * 0)` revert `ReservationStreamMismatch`, so deployments that do not need a
- * stream must not get one. */
+ * stream must not get one.
+ * Phase 8.5.59 (gate 6): `opts.pinController` recomputes the S3F1
+ * controller pin for THIS deployment (on-chain codehash of the deployed
+ * controller, C1/A1) and splices it into the paymaster + library
+ * bytecodes before deploying them, so the debit-path pin recognises this
+ * deployment's controller and stream debits actually land. Opt-in only:
+ * without it the as-built rig pin stays in place and every stream debit
+ * falls back to base-only (the `stream-checkpoint.test.ts` failure). */
 export async function deployLocalSystem(
   rpcUrl: string = LOCAL_RPC_URL,
-  opts: { prelinkCancelledStream?: boolean } = {},
+  opts: { prelinkCancelledStream?: boolean; pinController?: boolean } = {},
 ): Promise<LocalDeployment> {
   const publicClient = createPublicClient({ chain: localChain, transport: http(rpcUrl) });
   const deployerClient = createWalletClient({
@@ -468,6 +591,40 @@ export async function deployLocalSystem(
     deployerAccount.address,
     registryAddress,
   ]);
+  // Phase 8.5.59 (gate 6, opt-in via `opts.pinController`): recompute the
+  // S3F1 pin for THIS deployment — the on-chain codehash of the controller
+  // just deployed — and splice it into the lib + paymaster artifacts
+  // before deploying them. Without this the as-built rig pin stays in
+  // place and the debit-path pin refuses every stream debit. The
+  // attestation line is printed so the run log records which pin was used.
+  let deploymentPin: Hex | undefined;
+  let libArtifactForDeploy = paymasterLibArtifact;
+  let pmArtifactForDeploy = paymasterArtifact;
+  if (opts.pinController === true) {
+    const sourcePin = readSourceControllerPin();
+    const controllerCode = await publicClient.getCode({ address: streamControllerAddress });
+    if (controllerCode === undefined) {
+      throw new Error(
+        'GasPass SDK local-deploy: stream controller has no deployed code; cannot recompute the pin.',
+      );
+    }
+    deploymentPin = keccak256(controllerCode);
+    console.log(
+      `[pin-aware] registry=${registryAddress} controller=${streamControllerAddress} sourcePin=${sourcePin} deploymentPin=${deploymentPin}`,
+    );
+    libArtifactForDeploy = pinAwareArtifact(
+      paymasterLibArtifact,
+      sourcePin,
+      deploymentPin,
+      'GasPassPaymasterLib',
+    );
+    pmArtifactForDeploy = pinAwareArtifact(
+      paymasterArtifact,
+      sourcePin,
+      deploymentPin,
+      'GasPassPaymaster',
+    );
+  }
   const nftAddress = await deploy(nftArtifact.abi, nftArtifact.bytecode, [
     'https://example.invalid/gaspass/{id}.json',
     deployerAccount.address,
@@ -477,11 +634,11 @@ export async function deployLocalSystem(
   // library FIRST, then splice its address into the paymaster's creation
   // bytecode at the artifact's link references — viem does not link.
   const paymasterLibAddress = await deploy(
-    paymasterLibArtifact.abi,
-    paymasterLibArtifact.bytecode,
+    libArtifactForDeploy.abi,
+    libArtifactForDeploy.bytecode,
   );
   const paymasterLibRefs =
-    paymasterArtifact.linkReferences?.['contracts/GasPassPaymasterLib.sol']?.[
+    pmArtifactForDeploy.linkReferences?.['contracts/GasPassPaymasterLib.sol']?.[
       'GasPassPaymasterLib'
     ] ?? [];
   if (paymasterLibRefs.length === 0) {
@@ -490,11 +647,11 @@ export async function deployLocalSystem(
     );
   }
   const paymasterBytecode = linkLibrary(
-    paymasterArtifact.bytecode,
+    pmArtifactForDeploy.bytecode,
     paymasterLibRefs,
     paymasterLibAddress,
   );
-  const paymasterAddress = await deploy(paymasterArtifact.abi, paymasterBytecode, [
+  const paymasterAddress = await deploy(pmArtifactForDeploy.abi, paymasterBytecode, [
     entryPointAddress,
     registryAddress,
     defenderAddress,
@@ -509,8 +666,8 @@ export async function deployLocalSystem(
     publicClient,
     paymasterAddress,
     paymasterLibAddress,
-    paymasterArtifact,
-    paymasterLibArtifact,
+    pmArtifactForDeploy,
+    libArtifactForDeploy,
   );
   // Reservation ledger (Phase 8.3, R8): wired into the paymaster so the
   // SDK's pre-reservation path has a live contract locally. The user
@@ -765,6 +922,9 @@ export async function deployLocalSystem(
     registryAddress,
     paymasterAddress,
     paymasterLibAddress,
+    // exactOptionalPropertyTypes: omit the key when no pin was computed
+    // (same pattern as `readArtifact`'s optional link references).
+    ...(deploymentPin !== undefined ? { pinnedControllerCodehash: deploymentPin } : {}),
     streamControllerAddress,
     defenderAddress,
     reservationAddress,
@@ -773,7 +933,10 @@ export async function deployLocalSystem(
     accountAddress,
     initCode,
     policyId,
-    prelinkedStreamId,
+    // exactOptionalPropertyTypes: omit the key when no stream was
+    // pre-linked (pre-existing 8.5.59 drive-by: this shorthand tripped
+    // TS2375 on the pristine tree too; same pattern as the pin above).
+    ...(prelinkedStreamId !== undefined ? { prelinkedStreamId } : {}),
     sponsorAddress: deployerAccount.address,
     userOwnerAddress: userAccount.address,
     publicClient,
@@ -860,8 +1023,33 @@ export async function deploySecondPaymasterUnit(
 
   // 2. Second paymaster, linked against the SAME library as the first
   // (deployed once by deployLocalSystem — the library is shared).
+  // Phase 8.5.59 (gate 6): when the first deployment was pin-aware, the
+  // second paymaster's own bytecode must carry the same deployment pin
+  // (its setter pin; the shared library already carries it), and the lib
+  // artifact handed to verifyLibraryLink must be the pin-aware copy, or
+  // the artifact-hash check compares against code that was never
+  // deployed. The second unit serves a no-stream policy in the current
+  // tests, but the pin must still agree — a mismatched pin is a latent
+  // wrong-deployment, not a dormant one.
+  let pmArtifactForDeploy = paymasterArtifact;
+  let libArtifactForVerify: ArtifactJson | undefined;
+  if (d.pinnedControllerCodehash !== undefined) {
+    const sourcePin = readSourceControllerPin();
+    pmArtifactForDeploy = pinAwareArtifact(
+      paymasterArtifact,
+      sourcePin,
+      d.pinnedControllerCodehash,
+      'GasPassPaymaster',
+    );
+    libArtifactForVerify = pinAwareArtifact(
+      readArtifact('out/GasPassPaymasterLib.sol/GasPassPaymasterLib.json'),
+      sourcePin,
+      d.pinnedControllerCodehash,
+      'GasPassPaymasterLib',
+    );
+  }
   const paymasterLibRefs =
-    paymasterArtifact.linkReferences?.['contracts/GasPassPaymasterLib.sol']?.[
+    pmArtifactForDeploy.linkReferences?.['contracts/GasPassPaymasterLib.sol']?.[
       'GasPassPaymasterLib'
     ] ?? [];
   if (paymasterLibRefs.length === 0) {
@@ -870,11 +1058,11 @@ export async function deploySecondPaymasterUnit(
     );
   }
   const paymasterBytecode = linkLibrary(
-    paymasterArtifact.bytecode,
+    pmArtifactForDeploy.bytecode,
     paymasterLibRefs,
     d.paymasterLibAddress,
   );
-  const paymasterAddress = await deploy(paymasterArtifact.abi, paymasterBytecode, [
+  const paymasterAddress = await deploy(pmArtifactForDeploy.abi, paymasterBytecode, [
     d.entryPointAddress,
     d.registryAddress,
     defenderAddress,
@@ -886,14 +1074,14 @@ export async function deploySecondPaymasterUnit(
   // Phase 8.5.10 (CH-47): pin the library link before any wiring or
   // funding — the library is SHARED with the first unit, so a bad
   // link here would poison both; verify per unit.
-  const paymasterLibArtifact = readArtifact(
-    'out/GasPassPaymasterLib.sol/GasPassPaymasterLib.json',
-  );
+  const paymasterLibArtifact =
+    libArtifactForVerify ??
+    readArtifact('out/GasPassPaymasterLib.sol/GasPassPaymasterLib.json');
   await verifyLibraryLink(
     publicClient,
     paymasterAddress,
     d.paymasterLibAddress,
-    paymasterArtifact,
+    pmArtifactForDeploy,
     paymasterLibArtifact,
   );
 

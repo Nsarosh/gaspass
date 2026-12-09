@@ -317,7 +317,14 @@ beforeAll(async () => {
   // Phase 8.5.10 (CH-44): the default policy's stream is pre-linked
   // (cancelled) before binding, so the `setStream` below can re-link a
   // live stream over the cancelled link while the unit is bound+funded.
-  d = await deployLocalSystem(LOCAL_RPC_URL, { prelinkCancelledStream: true });
+  // Phase 8.5.59 (gate 6): `pinController: true` — the S3F1 debit-path
+  // pin refuses the stream debit when the deployed controller's codehash
+  // differs from the forge-rig pin baked into the artifacts (it always
+  // does on anvil: the pin is per-deployment, following the registry
+  // address). The pin-aware setup recomputes the pin for this deployment
+  // (C1/A1) and splices it into the paymaster + library bytecodes, so
+  // the stream actually absorbs the settled cost below.
+  d = await deployLocalSystem(LOCAL_RPC_URL, { prelinkCancelledStream: true, pinController: true });
   fakeBundlerUrl = await startFakeBundler();
 
   // Phase 8.5.9 (1:1 binding): the no-stream plain policy used by
