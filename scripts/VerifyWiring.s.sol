@@ -195,8 +195,17 @@ contract VerifyWiring is Script {
 
     /// @notice `forge script` entrypoint: verify the paymaster in
     ///         `GASPASS_PAYMASTER`. Read-only; no broadcast.
+    /// @dev Phase 8.5.48 (W1): `run()` calls `VerifyWiringLib.verify`
+    ///      DIRECTLY. The previous shape — `this.verify(paymasterAddr)`
+    ///      — made `forge script` (Foundry 1.10.1) revert with
+    ///      "Usage of `address(this)` detected in script contract.
+    ///      Script contracts are ephemeral and their addresses should
+    ///      not be relied upon." (8.5.47 rehearsal evidence:
+    ///      off-verifywiring-unit.log). The external `verify()` wrapper
+    ///      below is kept for tests / other scripts; the script
+    ///      entrypoint no longer goes through it.
     function run() external view {
         address paymasterAddr = vm.envAddress("GASPASS_PAYMASTER");
-        this.verify(paymasterAddr);
+        VerifyWiringLib.verify(paymasterAddr);
     }
 }

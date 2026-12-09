@@ -35,7 +35,11 @@ import {SponsorshipPolicy, PolicyStatus} from "../contracts/SponsorshipPolicy.so
 ///             allowedTargets / allowedSelectors lists are EMPTY, so it
 ///             sponsors nothing until targets are added with
 ///             `registry.updatePolicy` (a deliberate, separate step — see
-///             the runbook). Its caps default to the tested harness
+///             the runbook). Phase 8.5.48 (F1 = FG-8): the policy is
+///             created with `requiresReservation: true`, so the
+///             as-shipped Configure → Fund order works (with `false` the
+///             Fund step reverts `FundingGateRejected(...,
+///             "requiresReservation-false")`). Its caps default to the tested harness
 ///             defaults (tests/helpers/GasPassHarness.sol): maxGasPerTx
 ///             500,000; maxCallGasLimit 300,000; maxVerificationGasLimit
 ///             150,000; maxPreVerificationGas 50,000; maxSpendPerTx 1 ether;
@@ -68,10 +72,15 @@ import {SponsorshipPolicy, PolicyStatus} from "../contracts/SponsorshipPolicy.so
 ///         REQUIRED ENV:
 ///           GASPASS_ENTRYPOINT, GASPASS_ADMIN (gate)
 ///           GASPASS_REGISTRY_ADDRESS, GASPASS_DEFENDER_ADDRESS,
-///           GASPASS_STREAM_ADDRESS, GASPASS_NFT_ADDRESS,
-///           GASPASS_PAYMASTER_ADDRESS
+///           GASPASS_NFT_ADDRESS, GASPASS_PAYMASTER_ADDRESS
+///           (GASPASS_STREAM_ADDRESS is OPTIONAL since 8.5.48 M3 —
+///           see below.)
 ///
 ///         OPTIONAL ENV:
+///           GASPASS_STREAM_ADDRESS — the stream controller to check
+///             against (8.5.48 M3: optional, default address(0) =
+///             streams disabled; the stream code / owner / registry
+///             checks are skipped when it is unset).
 ///           GASPASS_RESERVATION_ADDRESS — wire the reservation layer into
 ///             the paymaster (paymaster.setReservation). When unset, the
 ///             reservation layer stays disabled (address 0) by design.
@@ -204,7 +213,9 @@ contract ConfigureGasPass is GasPassDeployBase {
         Config memory cfg = Config({
             registry: _requiredEnvAddress(REGISTRY_ENV),
             defender: _requiredEnvAddress(DEFENDER_ENV),
-            stream: _requiredEnvAddress(STREAM_ENV),
+            // 8.5.48 (M1/M3): the stream is OPTIONAL — address(0) when
+            // streams are disabled (no controller deployed).
+            stream: _envAddressOr(STREAM_ENV, address(0)),
             nft: _requiredEnvAddress(NFT_ENV),
             paymaster: _requiredEnvAddress(GASPASS_PAYMASTER_ENV),
             reservation: _envAddressOr(RESERVATION_ENV, address(0)),
@@ -266,7 +277,8 @@ contract ConfigureGasPass is GasPassDeployBase {
     function _preChecks(Config memory cfg, address entryPoint, address operator) internal view {
         _requireCode(cfg.registry, "GasPassRegistry");
         _requireCode(cfg.defender, "SelfDefendingController");
-        _requireCode(cfg.stream, "GasStreamController");
+        // 8.5.48 (M1): no code check when streams are disabled.
+        if (cfg.stream != address(0)) _requireCode(cfg.stream, "GasStreamController");
         _requireCode(cfg.nft, "GasPassNFT");
         _requireCode(cfg.paymaster, "GasPassPaymaster");
         if (cfg.reservation != address(0)) _requireCode(cfg.reservation, "SponsorshipReservation");
@@ -283,7 +295,8 @@ contract ConfigureGasPass is GasPassDeployBase {
         if (paymaster.owner() != operator) {
             revert NotAuthorizedForStep("paymaster owner", operator);
         }
-        if (stream.owner() != operator) {
+        // 8.5.48 (M1): no stream-owner check when streams are off.
+        if (cfg.stream != address(0) && stream.owner() != operator) {
             revert NotAuthorizedForStep("stream controller owner", operator);
         }
         if (!defender.hasRole(defender.DEFAULT_ADMIN_ROLE(), operator)) {
@@ -304,7 +317,10 @@ contract ConfigureGasPass is GasPassDeployBase {
             "paymaster streamController mismatch"
         );
         require(address(defender.registry()) == cfg.registry, "defender registry mismatch");
-        require(stream.registry() == cfg.registry, "stream registry mismatch");
+        // 8.5.48 (M1): no stream-registry check when streams are off.
+        if (cfg.stream != address(0)) {
+            require(stream.registry() == cfg.registry, "stream registry mismatch");
+        }
     }
 
     /// @notice Wiring steps: registry → NFT, paymaster → reservation.
@@ -544,7 +560,19 @@ contract ConfigureGasPass is GasPassDeployBase {
             allowedSelectors: new bytes4[](0),
             expiry: _envUintOr("GASPASS_POLICY_EXPIRY", 0),
             status: PolicyStatus.DRAFT, // createPolicy forces DRAFT regardless
-            requiresReservation: false
+            // Phase 8.5.48 (F1 = FG-8): the policy MUST require a
+            // reservation. With requiresReservation == false the later
+            // FundPaymaster step reverts
+            // FundingGateRejected(policyId, "requiresReservation-false")
+            // (demonstrated live in the 8.5.47 ON rehearsal, Step 3
+            // dry-run) — the as-shipped Configure -> Fund order only
+            // works with this set to true. Do NOT work around a funding
+            // failure by zeroing defender params (the latch blocks that:
+            // CapRemovalWhilePolicyLive). Fallback if this fix is ever
+            // reverted: fund BEFORE Configure (runbook order swap,
+            // FundPaymaster first while no policy is bound, so the gate
+            // is skipped) — see the deployment runbook §9, item F1.
+            requiresReservation: true
         });
     }
 

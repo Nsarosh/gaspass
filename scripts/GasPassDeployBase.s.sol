@@ -140,6 +140,17 @@ abstract contract GasPassDeployBase is NetworkSafetyGateLive {
         revert MalformedBoolEnv(name, value);
     }
 
+    /// @notice 8.5.48 (M1): required bool env var. Reverts MissingConfig
+    ///         when the var is absent: the streams intent must be DECLARED,
+    ///         never defaulted — a deployment that silently assumes
+    ///         streams-on or streams-off is a misconfiguration, not a
+    ///         default. Accepts the same "1"/"0"/"true"/"false" values as
+    ///         _envBoolOr; anything else reverts MalformedBoolEnv.
+    function _requiredEnvBool(string memory name) internal view returns (bool) {
+        if (!vm.envExists(name)) revert NetworkSafetyGate.MissingConfig(name);
+        return _envBoolOr(name, false);
+    }
+
     // ─── Reuse helpers ──────────────────────────────────────────────────
 
     /// @notice Decide whether a configured address is reused.

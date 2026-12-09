@@ -236,6 +236,10 @@ contract Phase8513Sergeant2Test is GasPassHarness {
         cfg.allowedTargets = targets;
         cfg.allowedSelectors = selectors;
         cfg.reserver = address(this);
+        // 8.5.48 (M1): streams-on path — the procedure deploys a unit
+        // stream controller. (Default false would deploy a streams-off
+        // unit; the streams-off path is covered by Phase8548Sergeant1.)
+        cfg.streamsEnabled = true;
     }
 
     function _initProcedure() internal {

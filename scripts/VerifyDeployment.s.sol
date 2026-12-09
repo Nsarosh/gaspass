@@ -34,6 +34,16 @@ import {IEntryPointV07} from "../contracts/IEntryPointV07.sol";
 ///               code, so its on-chain codehash can never equal the
 ///               artifact's (immutables are zeroed in the artifact). The
 ///               paymaster is verified by its getters instead (below).
+///               Phase 8.5.48 (M4 = B3 Treatment B): the SAME exemption
+///               now applies to the defender, the stream controller and
+///               the reservation — all three carry immutables, so their
+///               on-chain codehashes can never equal the bare-artifact
+///               hashes (demonstrated live in the 8.5.47 ON rehearsal:
+///               VerificationFailed(3)). They are verified by getter
+///               cross-checks instead (defender.policyId(),
+///               reservation.streamController(), stream registry/owner).
+///               Registry + NFT keep the exact codehash check (0
+///               immutable slots — both PASS in the ON rehearsal).
 ///             - paymaster getters: entryPoint() == canonical EntryPoint,
 ///               registry()/defender()/streamController() == recorded
 ///               addresses, owner() == recorded owner,
@@ -97,6 +107,9 @@ contract VerifyDeployment is GasPassDeployBase {
         address admin;
         address owner;
         address guardian;
+        // Phase 8.5.48 (M4): operator-recorded policyId (bytes32(0) when
+        // no policy has been recorded yet).
+        bytes32 policyId;
     }
 
     /// @notice One or more deployment checks failed. The count is the
@@ -162,7 +175,9 @@ contract VerifyDeployment is GasPassDeployBase {
 
         rec.registry = _recordAddress(json, ".registry");
         rec.defender = _recordAddress(json, ".defender");
-        rec.stream = _recordAddress(json, ".streamController");
+        // Phase 8.5.48 (M4): the stream is OPTIONAL — null when streams
+        // are disabled (no controller deployed).
+        (rec.stream,) = _tryRecordAddress(json, ".streamController");
         rec.nft = _recordAddress(json, ".nft");
         rec.paymaster = _recordAddress(json, ".paymaster");
         (rec.reservation,) = _tryRecordAddress(json, ".reservation");
@@ -170,6 +185,8 @@ contract VerifyDeployment is GasPassDeployBase {
         rec.admin = _recordAddress(json, ".admin");
         rec.owner = _recordAddress(json, ".owner");
         (rec.guardian,) = _tryRecordAddress(json, ".guardian");
+        // Phase 8.5.48 (M4): optional policyId for the Treatment B check.
+        (rec.policyId,) = _tryRecordBytes32(json, ".policyId");
     }
 
     /// @notice Deployment checks (fatal). Codehashes vs the local build
@@ -179,22 +196,15 @@ contract VerifyDeployment is GasPassDeployBase {
         _checkCodehash(
             "GasPassRegistry", rec.registry, "GasPassRegistry.sol:GasPassRegistry"
         );
-        _checkCodehash(
-            "SelfDefendingController",
-            rec.defender,
-            "SelfDefendingController.sol:SelfDefendingController"
-        );
-        _checkCodehash(
-            "GasStreamController", rec.stream, "GasStreamController.sol:GasStreamController"
-        );
+        // Phase 8.5.48 (M4 = B3 Treatment B): the bare-artifact codehash
+        // check CANNOT pass for defender / stream / reservation — all three
+        // carry immutables, so the on-chain hash never equals the artifact
+        // hash (demonstrated live in the 8.5.47 ON rehearsal:
+        // VerificationFailed(3)). Treatment B replaces it with a
+        // documented exemption + getter cross-checks below. Registry + NFT
+        // keep the exact check (0 immutable slots — both PASS in the ON
+        // rehearsal).
         _checkCodehash("GasPassNFT", rec.nft, "GasPassNFT.sol:GasPassNFT");
-        if (rec.reservation != address(0)) {
-            _checkCodehash(
-                "SponsorshipReservation",
-                rec.reservation,
-                "SponsorshipReservation.sol:SponsorshipReservation"
-            );
-        }
         if (rec.trust != address(0)) {
             _checkCodehash("TrustRegistry", rec.trust, "TrustRegistry.sol:TrustRegistry");
         }
@@ -217,12 +227,25 @@ contract VerifyDeployment is GasPassDeployBase {
             paymaster.validityWindow() >= 60 && paymaster.validityWindow() <= 3600
         );
 
-        GasStreamController stream = GasStreamController(rec.stream);
-        _check("stream.registry == record", stream.registry() == rec.registry);
-        _check("stream.owner == record", stream.owner() == rec.owner);
+        // Phase 8.5.48 (M4): stream getter checks only when a stream exists.
+        // (Calling registry() on address(0) would revert the whole script.)
+        if (rec.stream != address(0)) {
+            GasStreamController stream = GasStreamController(rec.stream);
+            _check("stream.registry == record", stream.registry() == rec.registry);
+            _check("stream.owner == record", stream.owner() == rec.owner);
+        }
 
         SelfDefendingController defender = SelfDefendingController(rec.defender);
         _check("defender.registry == record", address(defender.registry()) == rec.registry);
+        // Phase 8.5.48 (M4 = B3 Treatment B, getter check 1 of 2):
+        // defender.policyId() must equal the policyId recorded for this
+        // deployment. Skipped (warning, not failure) when the record
+        // carries no policyId yet.
+        if (rec.policyId != bytes32(0)) {
+            _check("defender.policyId == record", defender.policyId() == rec.policyId);
+        } else {
+            _warn("no policyId in record - defender.policyId cross-check skipped (Treatment B)");
+        }
 
         if (rec.reservation != address(0)) {
             SponsorshipReservation reservation = SponsorshipReservation(rec.reservation);
@@ -234,6 +257,13 @@ contract VerifyDeployment is GasPassDeployBase {
                 "reservation.paymaster == record", reservation.paymaster() == rec.paymaster
             );
             _check("reservation.owner == record", reservation.owner() == rec.owner);
+            // Phase 8.5.48 (M4 = B3 Treatment B, getter check 2 of 2):
+            // reservation.streamController() must equal the recorded
+            // streamController (address(0) when streams are disabled).
+            _check(
+                "reservation.streamController == record",
+                address(reservation.streamController()) == rec.stream
+            );
         }
 
         GasPassRegistry registry = GasPassRegistry(rec.registry);
@@ -282,9 +312,10 @@ contract VerifyDeployment is GasPassDeployBase {
                 );
             }
         }
-        (bytes32 policyId, bool hasPolicy) = _tryRecordBytes32(json, ".policyId");
-        if (hasPolicy) {
-            _check("recorded policy exists", registry.policyExists(policyId));
+        // Phase 8.5.48 (M4): the policyId now lives on the record struct
+        // (loaded by _loadRecord) — no second read from the JSON.
+        if (rec.policyId != bytes32(0)) {
+            _check("recorded policy exists", registry.policyExists(rec.policyId));
         } else {
             _warn("no policyId in record - no policy created yet (ConfigureGasPass)");
         }

@@ -24,7 +24,10 @@ import {TrustRegistry} from "../contracts/TrustRegistry.sol";
 ///               1. GasPassRegistry (no constructor args; deployer becomes
 ///                  DEFAULT_ADMIN_ROLE holder)
 ///               2. SelfDefendingController (registry)
-///               3. GasStreamController (owner, registry)
+///               3. GasStreamController (owner, registry) — SKIPPED
+///                  when GASPASS_STREAMS_ENABLED=0 (8.5.48 M1); the
+///                  paymaster and reservation then take address(0)
+///                  as the stream controller ("no streams")
 ///               4. GasPassNFT (base URI, admin)
 ///               5. GasPassPaymaster (entryPoint, registry, defender,
 ///                  streamController, owner, guardian, validityWindow)
@@ -62,6 +65,17 @@ import {TrustRegistry} from "../contracts/TrustRegistry.sol";
 ///             (0x0000000071727De22E5E9d8BAf0edAc6f37da032; the gate checks it)
 ///           GASPASS_ADMIN — admin address (registry/defender/trust admin,
 ///             default owner)
+///           GASPASS_BUILD_COMMIT — the git commit this deployment was built
+///             from (e.g. `git rev-parse HEAD`). Merge-time item F3 (S3):
+///             the record's `commit` is stamped from this var and the run
+///             FAILS LOUDLY when it is unset or empty — a record must never
+///             again carry the literal string "null" as its commit (the base
+///             writer's behaviour over the template record).
+///           GASPASS_STREAMS_ENABLED — "1"/"0" (8.5.48 M1, REQUIRED, no
+///             default): the owner-declared streams intent. "1" deploys
+///             the GasStreamController; "0" skips it and passes
+///             address(0) to the paymaster + reservation. Unset fails
+///             closed (MissingConfig) before any broadcast.
 ///
 ///         OPTIONAL ENV (defaults in brackets):
 ///           GASPASS_OWNER [GASPASS_ADMIN] — owner of NFT / stream / paymaster / reservation
@@ -104,6 +118,9 @@ contract DeployGasPass is GasPassDeployBase {
         uint48 validityWindow;
         bool deployReservation;
         bool deployTrust;
+        // 8.5.48 (M1): owner-declared streams intent. false = no
+        // controller deployed or wired anywhere in this run.
+        bool streamsEnabled;
     }
 
     /// @notice Deployed (or reused) addresses. A zero entry means "deploy
@@ -139,7 +156,34 @@ contract DeployGasPass is GasPassDeployBase {
     ///         transaction did not land as expected. Never continue past this.
     error DeploymentHasNoCode(string label, address deployed);
 
-    function run() external {
+    /// @notice Merge-time item F3: GASPASS_BUILD_COMMIT is unset or empty.
+    ///         The deployment record's `commit` must be stamped from the
+    ///         build; a run that cannot name its build fails here — before
+    ///         any broadcast — instead of writing a record with an empty
+    ///         or literal-"null" commit.
+    error MissingBuildCommit();
+
+    /// @notice Env var carrying the git commit the deployment was built
+    ///         from (merge-time item F3). Set to `git rev-parse HEAD`
+    ///         before running this script.
+    string internal constant BUILD_COMMIT_ENV = "GASPASS_BUILD_COMMIT";
+
+    /// @notice Default `notes` for a record written by a real deployment
+    ///         (merge-time item F3). Replaces the template record's
+    ///         "no deployment has happened yet" text whenever the writer
+    ///         has no genuine operator note to preserve.
+    string internal constant REAL_DEPLOYMENT_NOTES =
+        "Written by DeployGasPass on broadcast. verified=false until VerifyDeployment passes. policyId and entryPointDepositWei are filled by ConfigureGasPass / FundPaymaster runs (operator updates this file from their output). commit is stamped from GASPASS_BUILD_COMMIT.";
+
+    /// @notice 8.5.48 (M1, independent-verification addition): streams
+    ///         were declared disabled, but a stream-controller address was
+    ///         configured for reuse. A streams-off run must pass address(0)
+    ///         to the paymaster + reservation — wiring a real controller
+    ///         under a streams-off declaration contradicts the record the
+    ///         run would write, so the run fails closed instead.
+    error StreamsDisabledButStreamConfigured(address stream);
+
+    function run() external virtual {
         address entryPoint = _requiredEnvAddress(ENTRYPOINT_ENV);
         address admin = _requiredEnvAddress(ADMIN_ENV);
         string memory rpcUrl = _resolveRpcUrl();
@@ -213,6 +257,9 @@ contract DeployGasPass is GasPassDeployBase {
         // by default — no contract reads it. Opt back in with
         // GASPASS_DEPLOY_TRUST=1.
         params.deployTrust = _envBoolOr(DEPLOY_TRUST_ENV, false);
+        // 8.5.48 (M1): REQUIRED, no default — an undeclared streams
+        // intent fails closed before any broadcast.
+        params.streamsEnabled = _requiredEnvBool("GASPASS_STREAMS_ENABLED");
         if (params.validityWindow < 60 || params.validityWindow > 3600) {
             revert InvalidValidityWindow(params.validityWindow);
         }
@@ -233,6 +280,14 @@ contract DeployGasPass is GasPassDeployBase {
         deployed.paymaster = _envAddressOr(GASPASS_PAYMASTER_ENV, address(0));
         deployed.reservation = _envAddressOr(RESERVATION_ENV, address(0));
         deployed.trust = _envAddressOr(TRUST_ENV, address(0));
+
+        // 8.5.48 (M1, independent-verification addition): a configured
+        // stream address under a streams-off declaration is a
+        // contradiction — this run must wire address(0), not a real
+        // controller. Fail closed before any reuse decision is taken.
+        if (!params.streamsEnabled && deployed.stream != address(0)) {
+            revert StreamsDisabledButStreamConfigured(deployed.stream);
+        }
 
         if (_reuseConfigured(deployed.registry, REGISTRY_ENV)) reuseMask |= MASK_REGISTRY;
         if (_reuseConfigured(deployed.defender, DEFENDER_ENV)) reuseMask |= MASK_DEFENDER;
@@ -260,7 +315,7 @@ contract DeployGasPass is GasPassDeployBase {
     {
         if (reuseMask & MASK_REGISTRY == 0) freshMask |= MASK_REGISTRY;
         if (reuseMask & MASK_DEFENDER == 0) freshMask |= MASK_DEFENDER;
-        if (reuseMask & MASK_STREAM == 0) freshMask |= MASK_STREAM;
+        if (params.streamsEnabled && reuseMask & MASK_STREAM == 0) freshMask |= MASK_STREAM;
         if (reuseMask & MASK_NFT == 0) freshMask |= MASK_NFT;
         if (reuseMask & MASK_PAYMASTER == 0) freshMask |= MASK_PAYMASTER;
         if (params.deployReservation && reuseMask & MASK_RESERVATION == 0) {
@@ -292,7 +347,11 @@ contract DeployGasPass is GasPassDeployBase {
             _assertCode(deployed.defender, "SelfDefendingController");
         }
         // 3. Stream controller — owner, registry.
-        if (reuseMask & MASK_STREAM == 0) {
+        // 8.5.48 (M1): skipped entirely when streams are disabled
+        // (owner decision: no controller deployed or wired). deployed.stream
+        // stays address(0) and is passed as 0 to paymaster + reservation
+        // (both constructors deliberately allow 0 = no streams).
+        if (params.streamsEnabled && reuseMask & MASK_STREAM == 0) {
             deployed.stream = address(new GasStreamController(params.owner, deployed.registry));
             _assertCode(deployed.stream, "GasStreamController");
         }
@@ -400,9 +459,12 @@ contract DeployGasPass is GasPassDeployBase {
             );
         }
 
-        GasStreamController stream = GasStreamController(deployed.stream);
-        require(stream.registry() == deployed.registry, "stream registry mismatch");
-        require(stream.owner() == params.owner, "stream owner mismatch");
+        // 8.5.48 (M1): no stream checks when streams are disabled.
+        if (deployed.stream != address(0)) {
+            GasStreamController stream = GasStreamController(deployed.stream);
+            require(stream.registry() == deployed.registry, "stream registry mismatch");
+            require(stream.owner() == params.owner, "stream owner mismatch");
+        }
 
         SelfDefendingController defender = SelfDefendingController(deployed.defender);
         require(address(defender.registry()) == deployed.registry, "defender registry mismatch");
@@ -450,6 +512,18 @@ contract DeployGasPass is GasPassDeployBase {
         bool hasVerified;
         string notes;
         bool hasNotes;
+        // Merge-time item F2 (B2 provenance, S3): operator-completed
+        // stream-controller codehash + deployment tx (B2 design option
+        // (iii), completed by CompleteDeploymentRecord from the broadcast
+        // artifact). Preserved across re-runs so a later DeployGasPass
+        // re-run (e.g. pure reuse) does not wipe completed values back to
+        // null. Forced to null at write time when streams are disabled
+        // (see _buildDeploymentRecord) — a stale streams-on value must
+        // never survive into a streams-off record.
+        bytes32 streamControllerCodehash;
+        bool hasStreamControllerCodehash;
+        bytes32 streamControllerDeploymentTx;
+        bool hasStreamControllerDeploymentTx;
     }
 
     /// @notice Read the operator-recorded fields from the existing record
@@ -462,27 +536,109 @@ contract DeployGasPass is GasPassDeployBase {
         (keep.commit, keep.hasCommit) = _tryRecordString(json, ".commit");
         (keep.verified, keep.hasVerified) = _tryRecordBool(json, ".verified");
         (keep.notes, keep.hasNotes) = _tryRecordString(json, ".notes");
+        // Merge-time item F2: operator-completed B2 provenance.
+        (keep.streamControllerCodehash, keep.hasStreamControllerCodehash) =
+            _tryRecordBytes32(json, ".streamControllerCodehash");
+        (keep.streamControllerDeploymentTx, keep.hasStreamControllerDeploymentTx) =
+            _tryRecordBytes32(json, ".streamControllerDeploymentTx");
     }
 
-    /// @notice Write the deployment record — broadcast runs ONLY.
-    /// @dev Re-checks record compatibility with the FINAL addresses (fresh
-    ///      deployments were unknown pre-broadcast), then writes the file.
-    ///      A dry run logs the record and returns without writing.
-    ///      The record is built in small appends: one giant string.concat
-    ///      overflows Solidity's stack.
-    ///      PRESERVATION: a re-run (e.g. pure reuse, or adding a missing
-    ///      component) must NOT wipe what the operator recorded after the
-    ///      first deployment — policyId, entryPointDepositWei, commit,
-    ///      verified, and notes are carried over from the existing record
-    ///      when present. A re-run over a record with the SAME addresses
-    ///      is an idempotent re-run, so a preserved verified=true stays
-    ///      valid; a record with DIFFERENT addresses never reaches this
-    ///      write (the conflict check reverts first).
-    function _writeDeploymentRecord(Params memory params, Deployed memory deployed) internal {
-        Preserved memory keep = _readPreserved();
-        string memory notesJson = keep.hasNotes
-            ? _jsonStringOrNull(keep.notes, true)
-            : '"Written by DeployGasPass on broadcast. verified=false until VerifyDeployment passes. policyId and entryPointDepositWei are filled by ConfigureGasPass / FundPaymaster runs (operator updates this file from their output). commit: fill with the git commit the deployment was built from."';
+    /// @notice Merge-time item F3: resolve the build commit for the record.
+    ///         GASPASS_BUILD_COMMIT is REQUIRED — unset or empty reverts
+    ///         with MissingBuildCommit before any broadcast, so the writer
+    ///         can never silently leave `commit` empty or stamp the literal
+    ///         string "null" (the base writer's behaviour when the previous
+    ///         record's commit was JSON null). A previously recorded commit
+    ///         is deliberately NOT reused: the commit must describe the
+    ///         build that produced THIS run.
+    function _resolveBuildCommit() internal view returns (string memory) {
+        if (!vm.envExists(BUILD_COMMIT_ENV)) revert MissingBuildCommit();
+        string memory commit = vm.envString(BUILD_COMMIT_ENV);
+        if (bytes(commit).length == 0) revert MissingBuildCommit();
+        return commit;
+    }
+
+    /// @notice Merge-time item F3: true when a note is the template
+    ///         record's placeholder text ("TEMPLATE — no deployment has
+    ///         happened yet..."). Matches on the "TEMPLATE" prefix or on
+    ///         the template's tell-tale phrase, so either wording (or a
+    ///         re-serialised copy of it) is caught.
+    function _isTemplateNote(string memory notes) internal pure returns (bool) {
+        bytes memory n = bytes(notes);
+        bytes memory marker = bytes("TEMPLATE");
+        if (n.length >= marker.length) {
+            bool prefix = true;
+            for (uint256 i = 0; i < marker.length; i++) {
+                if (n[i] != marker[i]) {
+                    prefix = false;
+                    break;
+                }
+            }
+            if (prefix) return true;
+        }
+        bytes memory phrase = bytes("no deployment has happened yet");
+        if (n.length >= phrase.length) {
+            for (uint256 i = 0; i + phrase.length <= n.length; i++) {
+                bool found = true;
+                for (uint256 j = 0; j < phrase.length; j++) {
+                    if (n[i + j] != phrase[j]) {
+                        found = false;
+                        break;
+                    }
+                }
+                if (found) return true;
+            }
+        }
+        return false;
+    }
+
+    /// @notice Merge-time item F3: resolve the record's `notes` JSON value.
+    ///         A genuine operator note is preserved verbatim (the documented
+    ///         preservation behaviour). A TEMPLATE note carried over from
+    ///         the template record is dropped and replaced with the
+    ///         real-deployment note — a real deployment must never claim
+    ///         "no deployment has happened yet". A re-run over an existing
+    ///         record therefore cannot resurrect the template note.
+    function _resolveNotes(Preserved memory keep) internal returns (string memory) {
+        if (keep.hasNotes && !_isTemplateNote(keep.notes)) {
+            return _jsonStringOrNull(keep.notes, true);
+        }
+        if (keep.hasNotes) {
+            console.log(
+                "[RECORD] F3: dropping template note carried over from the template record; stamping a real-deployment note."
+            );
+        }
+        return _jsonStringOrNull(REAL_DEPLOYMENT_NOTES, true);
+    }
+
+    /// @notice Build the deployment-record JSON string (extracted from
+    ///         _writeDeploymentRecord so the layout is defined in exactly
+    ///         one place: the writer and CompleteDeploymentRecord share it,
+    ///         and the regression tests assert on its output directly).
+    ///         The record is built in small appends: one giant string.concat
+    ///         overflows Solidity's stack.
+    /// @dev `commit` is the build commit resolved by _resolveBuildCommit
+    ///      (never the preserved value — see F3); `notesJson` is the JSON
+    ///      fragment resolved by _resolveNotes. Merge-time item F2: the B2
+    ///      provenance fields are null when streams are disabled (no
+    ///      controller exists — a preserved streams-on value would be stale
+    ///      and is forced to null); when streams are enabled an
+    ///      operator-completed value is emitted, else null until the
+    ///      operator completes it via CompleteDeploymentRecord.
+    function _buildDeploymentRecord(
+        Params memory params,
+        Deployed memory deployed,
+        Preserved memory keep,
+        string memory commit,
+        string memory notesJson
+    ) internal view returns (string memory) {
+        string memory codehashJson = (!params.streamsEnabled || !keep.hasStreamControllerCodehash)
+            ? "null"
+            : _jsonBytes32OrNull(keep.streamControllerCodehash);
+        string memory deploymentTxJson = (!params.streamsEnabled
+                || !keep.hasStreamControllerDeploymentTx)
+            ? "null"
+            : _jsonBytes32OrNull(keep.streamControllerDeploymentTx);
 
         string memory record = string.concat(
             "{\n",
@@ -515,9 +671,9 @@ contract DeployGasPass is GasPassDeployBase {
             '  "defender": "',
             _toHex(deployed.defender),
             '",\n',
-            '  "streamController": "',
-            _toHex(deployed.stream),
-            '",\n'
+            '  "streamController": ',
+            _jsonAddressOrNull(deployed.stream),
+            ',\n'
         );
         record = string.concat(
             record,
@@ -544,12 +700,31 @@ contract DeployGasPass is GasPassDeployBase {
             ",\n",
             '  "entryPointDepositWei": ',
             _jsonUintOrNull(keep.deposit, keep.hasDeposit),
+            ",\n"
+        );
+        // Merge-time item F2 (B2 provenance, S3 — the fields themselves are
+        // this item, not M1): the writer emits the fields; with streams
+        // disabled both are null (no controller exists); with streams
+        // enabled they carry the operator-completed values when present,
+        // else null until CompleteDeploymentRecord fills them. The writer
+        // itself has no access to the deployment tx hash inside its own
+        // run, so it never invents a value here.
+        record = string.concat(
+            record,
+            '  "streamsEnabled": ',
+            _jsonBool(params.streamsEnabled),
+            ",\n",
+            '  "streamControllerCodehash": ',
+            codehashJson,
+            ",\n",
+            '  "streamControllerDeploymentTx": ',
+            deploymentTxJson,
             ",\n",
             '  "broadcastArtifact": "',
             DEPLOY_BROADCAST_ARTIFACT,
             '",\n',
             '  "commit": ',
-            _jsonStringOrNull(keep.commit, keep.hasCommit),
+            _jsonStringOrNull(commit, true),
             ",\n",
             '  "verified": ',
             _jsonBool(keep.hasVerified && keep.verified),
@@ -559,6 +734,38 @@ contract DeployGasPass is GasPassDeployBase {
             "\n",
             "}\n"
         );
+        return record;
+    }
+
+    /// @notice Write the deployment record — broadcast runs ONLY.
+    /// @dev Re-checks record compatibility with the FINAL addresses (fresh
+    ///      deployments were unknown pre-broadcast), then writes the file.
+    ///      A dry run logs the record and returns without writing.
+    ///      The record is built in small appends: one giant string.concat
+    ///      overflows Solidity's stack.
+    ///      PRESERVATION: a re-run (e.g. pure reuse, or adding a missing
+    ///      component) must NOT wipe what the operator recorded after the
+    ///      first deployment — policyId, entryPointDepositWei, verified,
+    ///      notes, and the operator-completed B2 provenance fields are
+    ///      carried over from the existing record when present. `commit`
+    ///      is NOT preserved (merge-time item F3): every run stamps the
+    ///      commit it was built from, via GASPASS_BUILD_COMMIT, and fails
+    ///      loudly when that var is unset. A TEMPLATE note is never
+    ///      preserved (F3) — it is replaced with a real-deployment note.
+    ///      A re-run over a record with the SAME addresses is an idempotent
+    ///      re-run, so a preserved verified=true stays valid; a record
+    ///      with DIFFERENT addresses never reaches this write (the conflict
+    ///      check reverts first).
+    function _writeDeploymentRecord(Params memory params, Deployed memory deployed) internal {
+        Preserved memory keep = _readPreserved();
+        // Merge-time items F2/F3: commit is stamped from the build (fails
+        // loudly when unset) and notes are resolved through _resolveNotes
+        // (template text dropped, genuine operator notes preserved).
+        // keep.commit is intentionally NOT reused here — see F3.
+        string memory commit = _resolveBuildCommit();
+        string memory notesJson = _resolveNotes(keep);
+        string memory record =
+            _buildDeploymentRecord(params, deployed, keep, commit, notesJson);
 
         if (!_isBroadcast()) {
             console.log("[RECORD] dry run: deployment record NOT written (no broadcast).");

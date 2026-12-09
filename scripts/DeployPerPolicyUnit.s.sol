@@ -24,6 +24,8 @@ import {VerifyWiringLib} from "./VerifyWiring.s.sol";
 ///         SHARED registry + NFT:
 ///           1. SelfDefendingController (unit defender, registry = shared)
 ///           2. GasStreamController (unit stream, owner, registry = shared)
+///              — SKIPPED when GASPASS_STREAMS_ENABLED=0 (8.5.48 M1); the
+///              unit paymaster + reservation then take address(0)
 ///           3. GasPassPaymaster (entryPoint, registry, unit defender,
 ///              unit stream, owner, guardian, validityWindow)
 ///           4. SponsorshipReservation (registry, unit stream, unit
@@ -93,6 +95,11 @@ import {VerifyWiringLib} from "./VerifyWiring.s.sol";
 ///         REQUIRED ENV (live run):
 ///           GASPASS_ENTRYPOINT, GASPASS_ADMIN, GASPASS_REGISTRY_ADDRESS,
 ///           GASPASS_NFT_ADDRESS, GASPASS_UNIT_SPONSOR,
+///           GASPASS_STREAMS_ENABLED — "1"/"0" (8.5.48 M1, REQUIRED, no
+///             default): the owner-declared streams intent for this unit.
+///             "1" deploys the unit controller; "0" skips it and passes
+///             address(0) to the unit paymaster + reservation. Unset
+///             fails closed (MissingConfig) before any broadcast.
 ///           GASPASS_UNIT_MAX_SPEND_PER_TX_WEI (> 0),
 ///           GASPASS_UNIT_FEE_CEILING_WEI (> 0, deployment-wide constant,
 ///           live Atlantic base fee at deploy time plus a safety multiple)
@@ -159,6 +166,10 @@ contract DeployPerPolicyUnit is GasPassDeployBase {
         ///         The reserver role is per-unit (N3): a reserver
         ///         authorised here can reserve ONLY on this unit.
         address reserver;
+        // 8.5.48 (M1): owner-declared streams intent for this unit.
+        // false = no unit controller deployed or wired (address(0) passed
+        // to the unit paymaster + reservation instead).
+        bool streamsEnabled;
         // Reuse: all four set = reuse a deployed unit (funding-only
         // re-run); all four zero = deploy a fresh unit.
         address defender;
@@ -192,6 +203,13 @@ contract DeployPerPolicyUnit is GasPassDeployBase {
     error PartialUnitReuse();
     error NotAuthorizedForStep(string step, address operator);
     error InvalidValidityWindow(uint48 window);
+    /// @notice 8.5.48 (M1, independent-verification addition): streams
+    ///         were declared disabled, but a unit stream-controller
+    ///         address was supplied. A streams-off unit must wire
+    ///         address(0) — a real controller under a streams-off
+    ///         declaration contradicts the declared configuration, so
+    ///         the procedure fails closed instead.
+    error StreamsDisabledButStreamConfigured(address stream);
 
     function run() external {
         address entryPoint = _requiredEnvAddress(ENTRYPOINT_ENV);
@@ -236,6 +254,13 @@ contract DeployPerPolicyUnit is GasPassDeployBase {
     function deployUnit(UnitConfig memory cfg) public returns (Unit memory unit) {
         if (cfg.maxSpendPerTx == 0) revert ProcedureRequiresNonzeroMaxSpend();
         if (cfg.feeCeiling == 0) revert ProcedureRequiresFeeCeiling();
+        // 8.5.48 (M1, independent-verification addition): a supplied unit
+        // stream under a streams-off declaration is a contradiction —
+        // this unit must wire address(0). Fail closed before anything
+        // is deployed or read back.
+        if (!cfg.streamsEnabled && cfg.stream != address(0)) {
+            revert StreamsDisabledButStreamConfigured(cfg.stream);
+        }
 
         GasPassRegistry registry = GasPassRegistry(cfg.registry);
         _requireCode(cfg.registry, "GasPassRegistry");
@@ -247,16 +272,21 @@ contract DeployPerPolicyUnit is GasPassDeployBase {
         // --- Steps 1–4: deploy (or reuse) the four unit contracts. ---
         bool reuse = cfg.paymaster != address(0);
         if (reuse) {
+            // 8.5.48 (M2f): when streams are disabled the unit stream IS
+            // address(0) by design — a zero stream is complete reuse, not
+            // partial. (Found live in the OFF rehearsal: the funding
+            // re-run reverted PartialUnitReuse on the zero stream.)
             if (
-                cfg.defender == address(0) || cfg.stream == address(0)
-                    || cfg.reservation == address(0)
+                cfg.defender == address(0) || cfg.reservation == address(0)
+                    || (cfg.streamsEnabled && cfg.stream == address(0))
             ) revert PartialUnitReuse();
             unit.defender = cfg.defender;
             unit.stream = cfg.stream;
             unit.reservation = cfg.reservation;
             unit.paymaster = cfg.paymaster;
             _requireCode(unit.defender, "unit defender");
-            _requireCode(unit.stream, "unit stream");
+            // 8.5.48 (M2g): no code check on a zero stream.
+            if (unit.stream != address(0)) _requireCode(unit.stream, "unit stream");
             _requireCode(unit.reservation, "unit reservation");
             _requireCode(unit.paymaster, "unit paymaster");
         } else {
@@ -268,7 +298,11 @@ contract DeployPerPolicyUnit is GasPassDeployBase {
             unit.defender = address(
                 new SelfDefendingController(address(registry), registry.previewNextPolicyId())
             );
-            unit.stream = address(new GasStreamController(cfg.owner, cfg.registry));
+            // 8.5.48 (M1): no unit controller when streams are disabled;
+            // unit.stream stays address(0).
+            if (cfg.streamsEnabled) {
+                unit.stream = address(new GasStreamController(cfg.owner, cfg.registry));
+            }
             unit.paymaster = address(
                 new GasPassPaymaster(
                     cfg.entryPoint,
@@ -296,7 +330,8 @@ contract DeployPerPolicyUnit is GasPassDeployBase {
         if (address(paymaster.reservation()) != unit.reservation) {
             paymaster.setReservation(unit.reservation);
         }
-        if (!stream.authorizedSpenders(unit.paymaster)) {
+        // 8.5.48 (M1): no spender wiring when there is no stream.
+        if (unit.stream != address(0) && !stream.authorizedSpenders(unit.paymaster)) {
             stream.setSpender(unit.paymaster, true);
         }
         // N3: authorise the unit's reserver (per-unit reserver role —
@@ -315,7 +350,13 @@ contract DeployPerPolicyUnit is GasPassDeployBase {
             revert WiringMismatch("paymaster.reservation");
         }
         if (address(defender.registry()) != cfg.registry) revert WiringMismatch("defender.registry");
-        if (stream.registry() != cfg.registry) revert WiringMismatch("stream.registry");
+        // 8.5.48 (M2e): calling registry() on address(0) reverts the
+        // whole script — skip the stream read-back when streams are off.
+        // (Found live in the OFF rehearsal: the unguarded read-back was
+        // the first streams-off failure in DeployPerPolicyUnit.)
+        if (unit.stream != address(0) && stream.registry() != cfg.registry) {
+            revert WiringMismatch("stream.registry");
+        }
         // Phase 8.5.13 (CH-43): wiring attestation, pre-binding — the
         // deploy cannot proceed to policy creation with a unit whose
         // pointers disagree. The read-backs above check the
@@ -489,6 +530,9 @@ contract DeployPerPolicyUnit is GasPassDeployBase {
         if (cfg.validityWindow < 60 || cfg.validityWindow > 3600) {
             revert InvalidValidityWindow(cfg.validityWindow);
         }
+        // 8.5.48 (M1): REQUIRED, no default — undeclared intent fails
+        // closed before any broadcast.
+        cfg.streamsEnabled = _requiredEnvBool("GASPASS_STREAMS_ENABLED");
         cfg.feeCeiling = _envUintOr("GASPASS_UNIT_FEE_CEILING_WEI", 0);
         cfg.fundingAmount = _envUintOr("GASPASS_UNIT_FUND_AMOUNT_WEI", 0);
         cfg.sponsor = _requiredEnvAddress("GASPASS_UNIT_SPONSOR");

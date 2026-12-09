@@ -59,6 +59,11 @@ optimizer_runs = 200
 fs_permissions = [
   { access = "read", path = "./tests/fixtures" },
   { access = "read-write", path = "./deployments" },
+  # Phase 8.5.48 (F2, S3): CompleteDeploymentRecord reads the exact
+  # broadcast artifact (broadcast/DeployGasPass.s.sol/688689/run-*.json)
+  # to attribute the stream controller's deployment tx. Read-only, scoped
+  # to that directory — no write access is granted.
+  { access = "read", path = "./broadcast" },
 ]
 
 [rpc_endpoints]
