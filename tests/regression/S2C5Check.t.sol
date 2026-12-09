@@ -75,24 +75,38 @@ contract MockCodelessRegistryController {
 ///                   construct registry-mismatched units with
 ///                   forwarding mock registries. Test C5f records the
 ///                   removal as passing documentation.
-///         RESIDUAL (documented, not hidden): the runtime
-///         `setStreamController` setter does NOT carry the check —
-///         the Solidity-form check costs +189 B and puts the
-///         paymaster 175 B over EIP-170 (measured, log 03). A
-///         misconfigured controller can still be WIRED; it can
-///         never VALIDATE (C5b/C5c), so no validated op can fall
-///         back. Test C5d records this residual as passing
-///         documentation, not as a check.
+///         RESIDUAL (documented, not hidden — CLOSED for the setter
+///         path in 8.5.59): the runtime `setStreamController` setter
+///         did NOT carry the check in the C5 tree — the Solidity-form
+///         check costs +189 B and puts the paymaster 175 B over
+///         EIP-170 (measured, log 03). A misconfigured controller
+///         could still be WIRED; it could never VALIDATE (C5b/C5c),
+///         so no validated op could fall back. On the MERGED tree
+///         the setter pin (8.5.30/8.5.31, merged 8.5.58) closes
+///         this residual at install time: the setter now rejects
+///         any controller whose codehash is not the rig pin
+///         (`ControllerCodehashMismatch`) — see C5d, updated in
+///         8.5.59 to assert the rejection. The CONSTRUCTOR path
+///         (C5f) remains unchecked by design; validation (C5b/C5c)
+///         is the gate there.
 ///         This file is a MEASUREMENT probe, not a pin. It stays in
 ///         the isolated tree only.
 contract S2C5CheckTest is Phase8518R23PauseFixTest {
     /// @dev Fresh unit modeled on the rig's `_freshUnit`, but the
-    ///      paymaster is RE-POINTED (before the unit binds, Change 8
-    ///      freeze) at `wired_` — the controller under test. The
-    ///      stream itself lives on a correctly-wired controller, so
-    ///      only the binding check can block the unit. Returns the
-    ///      paymaster, policy id, the stream's (good) controller and
-    ///      the stream id.
+    ///      paymaster is CONSTRUCTED with `wired_` as its stream
+    ///      controller — the controller under test. The stream itself
+    ///      lives on a correctly-wired controller, so only the
+    ///      binding check can block the unit. Returns the paymaster,
+    ///      policy id, the stream's (good) controller and the stream
+    ///      id.
+    ///      Phase 8.5.59: wired via the CONSTRUCTOR, not the setter.
+    ///      The merged tree's setter pin (8.5.30/8.5.31, merged
+    ///      8.5.58) rejects any controller whose codehash is not the
+    ///      rig pin, so a misconfigured controller can no longer be
+    ///      installed through `setStreamController` at all (C5d);
+    ///      the constructor path (C5f: unchecked by design) is the
+    ///      remaining wiring route, and validation (C5b/C5c) is the
+    ///      gate there.
     function _freshUnitWithController(address wired_)
         internal
         returns (GasPassPaymaster pmB, bytes32 idB, GasStreamController scB, bytes32 sidB)
@@ -101,7 +115,7 @@ contract S2C5CheckTest is Phase8518R23PauseFixTest {
             new SelfDefendingController(address(registry), registry.previewNextPolicyId());
         scB = new GasStreamController(address(ownerAccount), address(registry));
         pmB = new GasPassPaymaster(
-            ENTRYPOINT, address(registry), address(defB), address(scB), address(this), guardian, 900
+            ENTRYPOINT, address(registry), address(defB), wired_, address(this), guardian, 900
         );
         vm.deal(address(pmB), 100 ether);
         pmB.depositToEntryPoint(10 ether);
@@ -112,9 +126,6 @@ contract S2C5CheckTest is Phase8518R23PauseFixTest {
         );
         vm.prank(address(ownerAccount));
         scB.setSpender(address(pmB), true);
-        // Re-point BEFORE the unit binds (Change 8 freeze): the
-        // setter accepts the wired controller (residual, C5d).
-        pmB.setStreamController(wired_);
         pmB.setStream(idB, address(ownerAccount), sidB);
         vm.warp(block.timestamp + 100);
         scB.checkpointStream(sidB);
@@ -217,18 +228,26 @@ contract S2C5CheckTest is Phase8518R23PauseFixTest {
         assertEq(_nonce(address(ownerAccount)), nonce0, "nonce NOT consumed");
     }
 
-    /// @notice C5d — RESIDUAL, documented as passing: the runtime
-    ///         `setStreamController` setter still ACCEPTS a
-    ///         wrong-registry controller (the check does not fit in
-    ///         the paymaster: +189 B, 175 B over EIP-170 — log 03).
-    ///         Wiring is not the gate; validation (C5b/C5c) is.
-    function test_C5d_residual_setStreamControllerStillAcceptsWrongRegistry() public {
+    /// @notice C5d — the C5d residual is CLOSED on the merged tree:
+    ///         the setter pin (8.5.30/8.5.31, merged 8.5.58) makes
+    ///         `setStreamController` REJECT a wrong-registry
+    ///         controller at install time
+    ///         (`ControllerCodehashMismatch`), so the misconfiguration
+    ///         can no longer even be WIRED through the setter — the
+    ///         old premise ("the setter still accepts it") is false.
+    ///         The wired controller is left unchanged, and validation
+    ///         (C5b/C5c) remains the gate for the constructor path
+    ///         (C5f), which the pin does not cover.
+    function test_C5d_setterRejectsWrongRegistryController() public {
         GasStreamController bad = new GasStreamController(address(ownerAccount), address(stream));
         GasPassPaymaster pm3 = new GasPassPaymaster(
             ENTRYPOINT, address(registry), address(defender), address(stream), address(this), guardian, 900
         );
+        vm.expectRevert(
+            abi.encodeWithSelector(GasPassPaymaster.ControllerCodehashMismatch.selector, address(bad))
+        );
         pm3.setStreamController(address(bad));
-        assertEq(address(pm3.streamController()), address(bad), "RESIDUAL: misconfigured controller accepted at wiring; validation is the gate");
+        assertEq(address(pm3.streamController()), address(stream), "setter rejection leaves the wired controller unchanged");
     }
 
     /// @notice C5e — CONTROL: a correctly wired unit still settles

@@ -7,6 +7,7 @@ import {GasPassRegistry} from "../../contracts/GasPassRegistry.sol";
 import {GasPassNFT} from "../../contracts/GasPassNFT.sol";
 import {GasPassPaymaster} from "../../contracts/GasPassPaymaster.sol";
 import {GasStreamController} from "../../contracts/GasStreamController.sol";
+import {GasStreamController} from "../../contracts/GasStreamController.sol";
 import {SelfDefendingController} from "../../contracts/SelfDefendingController.sol";
 import {SponsorshipPolicy, PolicyStatus} from "../../contracts/SponsorshipPolicy.sol";
 import {IEntryPointV07, PackedUserOperation, PostOpMode} from "../../contracts/IEntryPointV07.sol";
@@ -76,6 +77,50 @@ contract S3GuardMockController {
     mapping(bytes32 => MockStream) public streams;
     mapping(address => bool) public authorizedSpenders;
     uint8 public mode;
+
+    /// @notice Phase 8.5.59 (post-merge mock adaptation): the merged
+    ///         lib's wiring check reads the controller's `registry()`
+    ///         (C5 binding check) and the linked stream's policyId
+    ///         via `getStream` (stream-link check) at validation, so
+    ///         a mock controller must implement both — the same
+    ///         forwarding pattern S2 used for
+    ///         `MockLyingStreamController` (C5 `registry()`,
+    ///         stream-link `getStream`). This mock reports the REAL
+    ///         registry (set via `setRegistry` in the test setUp) and
+    ///         builds the `getStream` return from its own stored
+    ///         stream: the lie is in the quota/debit, not the
+    ///         binding or the wiring. Only field 0 (`policyId`) of
+    ///         the returned struct is read by validation; the other
+    ///         fields are filled from the stored stream where they
+    ///         exist and zero otherwise. Unlike the real controller,
+    ///         an unseeded stream id returns a zero-policy struct
+    ///         instead of reverting `StreamNotFound` — still
+    ///         fail-closed (`StreamPolicyMismatch`); no test
+    ///         exercises that path through this mock.
+    address public registry;
+
+    function setRegistry(address registry_) external {
+        registry = registry_;
+    }
+
+    function getStream(bytes32 streamId) external view returns (GasStreamController.Stream memory) {
+        MockStream storage s = streams[streamId];
+        return GasStreamController.Stream({
+            policyId: s.policyId,
+            user: s.user,
+            accrualRatePerSecond: 0,
+            cap: 0,
+            startTime: 0,
+            endTime: s.endTime,
+            spent: s.spent,
+            paused: s.paused,
+            cancelled: s.cancelled,
+            pausedAt: 0,
+            totalPaused: 0,
+            accruedCheckpoint: s.accrued,
+            checkpointAt: 0
+        });
+    }
 
     function setMode(uint8 m) external {
         mode = m;
@@ -321,6 +366,7 @@ contract Phase8523Sergeant3Test is Test {
         registry = new GasPassRegistry();
         defender = new SelfDefendingController(address(registry), registry.previewNextPolicyId());
         mock = new S3GuardMockController();
+        mock.setRegistry(address(registry));
         nft = new GasPassNFT("https://example.invalid/gaspass/{id}.json", address(this));
         paymaster = new GasPassPaymaster(
             ENTRYPOINT, address(registry), address(defender), address(mock), address(this), guardian, 900

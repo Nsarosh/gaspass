@@ -70,6 +70,7 @@ contract Phase8529S3F1BIntegratedTest is Test {
         defender = new SelfDefendingController(address(registry), registry.previewNextPolicyId());
         stream = new GasStreamController(address(this), address(registry));
         rogue = new B1RogueMockController();
+        rogue.setRegistry(address(registry));
         nft = new GasPassNFT("https://example.invalid/gaspass/{id}.json", address(this));
         paymaster = new GasPassPaymaster(
             ENTRYPOINT, address(registry), address(defender), address(stream), address(this), guardian, 900

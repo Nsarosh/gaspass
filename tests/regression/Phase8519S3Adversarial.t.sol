@@ -751,6 +751,50 @@ contract S3MockStreamController {
     mapping(address => bool) public authorizedSpenders;
     uint8 public mode;
 
+    /// @notice Phase 8.5.59 (post-merge mock adaptation): the merged
+    ///         lib's wiring check reads the controller's `registry()`
+    ///         (C5 binding check) and the linked stream's policyId
+    ///         via `getStream` (stream-link check) at validation, so
+    ///         a mock controller must implement both — the same
+    ///         forwarding pattern S2 used for
+    ///         `MockLyingStreamController` (C5 `registry()`,
+    ///         stream-link `getStream`). This mock reports the REAL
+    ///         registry (set via `setRegistry` in `_mockUnitWithPolicy`)
+    ///         and builds the `getStream` return from its own stored
+    ///         stream: the lie is in the quota/debit, not the
+    ///         binding or the wiring. Only field 0 (`policyId`) of
+    ///         the returned struct is read by validation; the other
+    ///         fields are filled from the stored stream where they
+    ///         exist and zero otherwise. Unlike the real controller,
+    ///         an unseeded stream id returns a zero-policy struct
+    ///         instead of reverting `StreamNotFound` — still
+    ///         fail-closed (`StreamPolicyMismatch`); no test
+    ///         exercises that path through this mock.
+    address public registry;
+
+    function setRegistry(address registry_) external {
+        registry = registry_;
+    }
+
+    function getStream(bytes32 streamId) external view returns (GasStreamController.Stream memory) {
+        MockStream storage s = streams[streamId];
+        return GasStreamController.Stream({
+            policyId: s.policyId,
+            user: s.user,
+            accrualRatePerSecond: 0,
+            cap: 0,
+            startTime: 0,
+            endTime: s.endTime,
+            spent: s.spent,
+            paused: s.paused,
+            cancelled: s.cancelled,
+            pausedAt: 0,
+            totalPaused: 0,
+            accruedCheckpoint: s.accrued,
+            checkpointAt: 0
+        });
+    }
+
     function setMode(uint8 m) external {
         mode = m;
     }
@@ -1203,6 +1247,7 @@ contract Phase8519S3AdversarialGasTest is GasPassHarness {
         returns (GasPassPaymaster pm, bytes32 pid, bytes32 sid, S3MockStreamController mock)
     {
         mock = new S3MockStreamController();
+        mock.setRegistry(address(registry));
         mock.setMode(mode);
         // Per-policy defender (mirrors
         // createActivePolicyOnFreshUnitWithStream): the unit defender
