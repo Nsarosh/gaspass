@@ -255,7 +255,14 @@ contract Phase8548Sergeant1Test is GasPassHarness {
         );
         assertEq(
             keccak256(artifactCode),
-            0x12f7eb70a005dbe85ecbf67e4c380bf20370c5147af4e30f6121a6f33cf98aa8,
+            // Phase 8.5.54 (C5): artifact hash re-pinned — the
+            // controller source gained a deploy-time codeless-registry
+            // rejection (constructor + `RegistryHasNoCode` error).
+            // The runtime executable code is byte-identical to the
+            // 8.5.52 artifact (5,894 bytes excl. metadata); only the
+            // CBOR metadata hash changed, which moves this pin.
+            // Previous pin: 0x12f7eb70a005dbe85ecbf67e4c380bf20370c5147af4e30f6121a6f33cf98aa8.
+            0x3bd4ba19919057a5df589b6476dc63ed0cc45113d14bc91fb3acb0d4bf40be14,
             "artifact hash pin"
         );
     }

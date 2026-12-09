@@ -30,6 +30,12 @@ import {GasPassPaymasterLib, ParsedUserOp, PostOpContext, Settlement, StreamWiri
 ///      supported deployment target.
 interface IGasStreamControllerMinimal {
     function accruedQuota(bytes32 streamId) external view returns (uint256 available);
+    /// @notice Phase 8.5.23 (S4F2 Design E): returns the post-debit
+    ///         `spent` (see `IGasStreamControllerLib` in
+    ///         GasPassPaymasterLib.sol). This interface is only the
+    ///         stored-pointer type — the paymaster never calls the
+    ///         spend through it (the lib does) — but the signature
+    ///         must match the shipped controller.
     function spendFromStream(bytes32 streamId, uint256 amount) external;
     function authorizedSpenders(address spender) external view returns (bool allowed);
     function isStreamCancelled(bytes32 streamId) external view returns (bool cancelled);
@@ -1124,6 +1130,14 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     /// @notice The configured stream controller does not behave like a
     ///         GasStreamController (its `authorizedSpenders` read failed).
     error StreamControllerInvalid();
+    /// @notice Phase 8.5.30 Task 1 (S3F1 Architecture B, PROTOTYPE
+    ///         P-B2 ONLY): the candidate stream controller's runtime
+    ///         codehash does not equal the pinned audited
+    ///         `GasStreamController` codehash. Declared for source
+    ///         readability; the P-B2 setter reverts with this selector
+    ///         via assembly (see `setStreamController`). Selector
+    ///         cast-verified: `0x10aafa54`.
+    error ControllerCodehashMismatch(address controller);
     /// @notice The paymaster is not an authorized spender on the stream
     ///         controller — the `setSpender(paymaster, true)` wiring step
     ///         was missed or revoked.
@@ -1250,6 +1264,11 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     /// @notice Phase 8.5.8 (U-7, §6.6): a native withdrawal exceeds
     ///         the paymaster's own PHRS balance.
     error InsufficientNativeBalance(uint256 amount, uint256 balance);
+    /// @notice Phase 8.5.31 (S1, V-4b): native withdrawal call failed.
+    ///         Custom error replacing the `require(ok, "native transfer
+    ///         failed")` string reason — same fail-closed behaviour,
+    ///         no string data in the runtime bytecode.
+    error NativeTransferFailed();
     /// @notice Phase 8.5.8 (U-7, §7.4): the bound policy no longer
     ///         names this paymaster in the registry, so the 1:1
     ///         binding the funding ledger relies on is broken.
@@ -1385,14 +1404,54 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
         emit DefenderUpdated(oldDefender, defender_);
     }
 
+    /// @notice Phase 8.5.30 Task 1 (S3F1 Architecture B, PROTOTYPE
+    ///         P-B2 ONLY): immutable codehash pin of the audited
+    ///         `GasStreamController` deployment. PROTOTYPE VALUE: the
+    ///         BI-rig pin (`0x9d9e…5147` — see the lib's
+    ///         `S3F1_PINNED_CONTROLLER_CODEHASH` note). Per-deployment
+    ///         and per-exact-build: recompute from the deployment
+    ///         artifact (VerifyDeployment C1) before use. Private, not
+    ///         public: a public constant would emit a getter (+65 B,
+    ///         measured in the setter-size decomposition) for no
+    ///         on-chain benefit.
+    bytes32 internal constant S3F1_PINNED_STREAM_CONTROLLER_CODEHASH =
+        0x919f0c6c5cdd735236f7941d43c99774da5e6a04130504630dbe73e2363d01fc;
+
     /// @notice Point at a (re)deployed GasStreamController (or 0).
     /// @dev Phase 8.5.9 (change 8 / CH-28): frozen while the unit is
     ///      live (see `_requirePointersNotFrozen`).
+    ///      Phase 8.5.30 Task 1 (S3F1 Architecture B, PROTOTYPE P-B2
+    ///      ONLY): setter prevention — the candidate must be
+    ///      address(0) ("no streams configured") or a contract whose
+    ///      runtime codehash equals the pin. This REPLACES the
+    ///      `_requireHasCode` call (subsumed: `extcodehash` returns 0
+    ///      for a codeless address, which reverts
+    ///      `PointerHasNoCode` with the exact pre-existing selector
+    ///      `0xccf748ac`). Hand-written assembly, deliberately — the
+    ///      Solidity form costs ~+94 B in isolation and the paymaster
+    ///      has 14 B of margin (see the setter-size decomposition).
     function setStreamController(address streamController_) external onlyOwner {
         _requirePointersNotFrozen();
         // Phase 8.5.13 (CH-43): a re-point at a codeless address must
         // revert; address(0) ("no streams configured") still passes.
-        _requireHasCode(streamController_);
+        // Phase 8.5.31 (S1, V-3): pin check, same two cases as P-B2
+        // but with ONE revert block — the selector is picked in
+        // assembly (codeless -> PointerHasNoCode 0xccf748ac,
+        // mismatch -> ControllerCodehashMismatch 0x10aafa54).
+        // Behaviour identical to P-B2; saves the duplicated
+        // mstore/revert sequence.
+        if (streamController_ != address(0)) {
+            assembly {
+                let h := extcodehash(streamController_)
+                if iszero(eq(h, S3F1_PINNED_STREAM_CONTROLLER_CODEHASH)) {
+                    let sel := 0x10aafa54
+                    if iszero(h) { sel := 0xccf748ac }
+                    mstore(0, shl(224, sel))
+                    mstore(4, streamController_)
+                    revert(0, 36)
+                }
+            }
+        }
         // address(0) is intentionally allowed: it means "no streams configured".
         // forge-lint: disable-next-line(missing-zero-check)
         address oldController = address(streamController);
@@ -1448,6 +1507,13 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
                 revert(0, 36)
             }
         }
+    }
+
+    /// @notice Phase 8.5.31 (S1, V-5): shared EntryPoint-configured
+    ///         check — one `EXTCODESIZE` + revert site instead of four
+    ///         identical inline checks. Behaviour identical.
+    function _requireEntryPoint() internal view {
+        if (address(entryPoint).code.length == 0) revert EntryPointNotConfigured();
     }
 
     /// @notice Phase 8.5.9 (change 8 / CH-28): the pointer setters
@@ -1712,7 +1778,7 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
         view
         returns (bool ok, string memory reason)
     {
-        uint256 newTotal = entryPoint.balanceOf(address(this)) + additionalAmount;
+        uint256 newTotal = getDeposit() + additionalAmount;
         reason = GasPassPaymasterLib.fundingGateReason(
             address(registry), address(defender), feeCeiling, address(this), policyId, newTotal
         );
@@ -1733,7 +1799,7 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
         if (amount == 0) revert FundingGateRejected(policyId, "amount-zero");
         _requireFundingGate(policyId, amount);
         entryPoint.depositTo{value: amount}(address(this));
-        uint256 depositAfter = entryPoint.balanceOf(address(this));
+        uint256 depositAfter = getDeposit();
         fundingSnapshot[policyId] = depositAfter;
         // Keep the §7 funding ledger (Sergeant 2) coherent: a gated
         // funding is paymaster-mediated funding, so it grows
@@ -1753,7 +1819,7 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     /// @notice Reverting gate check used by `fundPolicy` and by the
     ///         legacy `depositToEntryPoint` once a unit is configured.
     function _requireFundingGate(bytes32 policyId, uint256 additionalAmount) internal view {
-        uint256 newTotal = entryPoint.balanceOf(address(this)) + additionalAmount;
+        uint256 newTotal = getDeposit() + additionalAmount;
         string memory reason = GasPassPaymasterLib.fundingGateReason(
             address(registry), address(defender), feeCeiling, address(this), policyId, newTotal
         );
@@ -1789,7 +1855,7 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
         fundedTotal += amount;
         // the event reports the POST-call deposit, so it must come after the call.
         // forge-lint: disable-next-line(reentrancy-events)
-        emit DepositFunded(msg.sender, amount, entryPoint.balanceOf(address(this)));
+        emit DepositFunded(msg.sender, amount, getDeposit());
         // forge-lint: disable-next-line(reentrancy-events)
         emit DepositRecorded(boundPolicy, amount, int256(fundedTotal) - int256(withdrawnTotal));
         // forge-lint: disable-next-line(reentrancy-events)
@@ -1823,7 +1889,7 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
         if (amount > allowance) revert WithdrawalExceedsAttributableFloat(amount, allowance);
         entryPoint.withdrawTo(payable(custody), amount);
         withdrawnTotal += amount;
-        uint256 depositAfter = entryPoint.balanceOf(address(this));
+        uint256 depositAfter = getDeposit();
         // the events report the POST-call deposit, so they must come after the call.
         // forge-lint: disable-next-line(reentrancy-events)
         emit DepositWithdrawn(payable(custody), amount, depositAfter);
@@ -1900,7 +1966,7 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
         address custody = custodyRecipient();
         if (amount > address(this).balance) revert InsufficientNativeBalance(amount, address(this).balance);
         (bool ok,) = payable(custody).call{value: amount}("");
-        require(ok, "native transfer failed");
+        if (!ok) revert NativeTransferFailed();
         // the event confirms the transfer succeeded, so it must come after the call.
         // forge-lint: disable-next-line(reentrancy-events)
         emit NativeWithdrawn(payable(custody), amount);
@@ -1925,7 +1991,7 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     ///      was called and the stake is pending withdrawal at
     ///      `withdrawTime`; `withdrawTime == 0` while locked.
     function getDepositInfo() external view returns (DepositInfo memory info) {
-        if (address(entryPoint).code.length == 0) revert EntryPointNotConfigured();
+        _requireEntryPoint();
         return entryPoint.getDepositInfo(address(this));
     }
 
@@ -1952,7 +2018,7 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     ///         positive = unaccounted outflow (ledger over-states
     ///         the deposit). Zero in a clean mediated-only flow.
     function shortObserved() public view returns (int256) {
-        if (address(entryPoint).code.length == 0) revert EntryPointNotConfigured();
+        _requireEntryPoint();
         // Phase 8.5.10 (CH-46): gas-capped EntryPoint read — this is
         // the validation-path deposit read (via `_checkFundingLedger`,
         // check 2b). A burning EntryPoint exhausts the stipend and
@@ -2028,11 +2094,11 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     ///         grows by it (8.5.5 test 5, post-fix).
     function withdrawalAllowance() public view returns (uint256 allowLedger, uint256 allowLive) {
         allowLedger = attributableFloat();
-        if (address(entryPoint).code.length == 0) revert EntryPointNotConfigured();
+        _requireEntryPoint();
         // Phase 8.5.9: live allowance via the library's pure math
         // (same formula: live D - R - H, floored at 0).
         allowLive = GasPassPaymasterLib.attributableFloatValue(
-            int256(entryPoint.balanceOf(address(this))), reservedTotalForBoundPolicy()
+            int256(getDeposit()), reservedTotalForBoundPolicy()
         );
     }
 
@@ -2105,8 +2171,8 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
         int256 expectedBefore = expectedDeposit();
         // Preserve the original revert: `shortObserved()` reverted
         // EntryPointNotConfigured on a codeless EntryPoint.
-        if (address(entryPoint).code.length == 0) revert EntryPointNotConfigured();
-        uint256 depositLive = entryPoint.balanceOf(address(this));
+        _requireEntryPoint();
+        uint256 depositLive = getDeposit();
         GasPassPaymasterLib.checkFundingLedgerValue(expectedBefore, depositLive, 0);
         (int256 adjustment, uint256 adoptedSurplus) =
             GasPassPaymasterLib.rebaselineAdjustment(expectedBefore, depositLive);

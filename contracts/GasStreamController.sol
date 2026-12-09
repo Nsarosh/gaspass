@@ -150,6 +150,12 @@ contract GasStreamController is Ownable2Step, ReentrancyGuard {
     // ------------------------------------------------------------------------
 
     error ZeroAddress();
+    /// @notice Phase 8.5.54 (C5): the registry pointer is `immutable`
+    ///         and set once here — a codeless address could never be
+    ///         corrected later, and a validated op's postOp debit
+    ///         would revert `CallerNotPolicyPaymaster` (falling back
+    ///         to base under D2-R).
+    error RegistryHasNoCode(address registry);
     error ZeroCap();
     error ZeroRate();
     error InvalidTimeWindow();
@@ -205,6 +211,13 @@ contract GasStreamController is Ownable2Step, ReentrancyGuard {
     constructor(address initialOwner, address registry_) Ownable(initialOwner) {
         if (initialOwner == address(0)) revert ZeroAddress();
         if (registry_ == address(0)) revert ZeroAddress();
+        // Phase 8.5.54 (C5): a codeless registry pointer is locked in
+        // by `immutable` — a controller deployed with an EOA registry
+        // could never debit, and a validated op's postOp would revert
+        // `CallerNotPolicyPaymaster` (falling back to base under
+        // D2-R). Reject at deploy time. Init code only: costs nothing
+        // against the EIP-170 runtime limit.
+        if (registry_.code.length == 0) revert RegistryHasNoCode(registry_);
         registry = registry_;
     }
 

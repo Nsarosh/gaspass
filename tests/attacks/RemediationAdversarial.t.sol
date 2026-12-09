@@ -16,6 +16,30 @@ import {PackedUserOperation, PostOpMode} from "../../contracts/IEntryPointV07.so
 ///         postOp must revert with StreamDebitFailed and the base ledger
 ///         must absorb nothing.
 contract MockLyingStreamController {
+    /// @notice Phase 8.5.54 (C5): the paymaster's validation now reads
+    ///         the controller's `registry()` (binding check), so a
+    ///         controller mock must implement it. This liar reports the
+    ///         REAL registry — the lie is in the quota/debit, not the
+    ///         binding — so validation is still fooled exactly as the
+    ///         test intends and postOp must still revert.
+    /// @notice Phase 8.5.55 (stream-link): validation now also reads
+    ///         the linked stream's policyId via `getStream`, so the
+    ///         mock must implement that too. It forwards the read to
+    ///         the REAL controller — the lie stays in the quota/debit,
+    ///         not the wiring — so validation is still fooled exactly
+    ///         as the test intends and postOp must still revert.
+    address public immutable registry;
+    address public immutable streamController;
+
+    constructor(address registry_, address streamController_) {
+        registry = registry_;
+        streamController = streamController_;
+    }
+
+    function getStream(bytes32 streamId) external view returns (GasStreamController.Stream memory) {
+        return GasStreamController(streamController).getStream(streamId);
+    }
+
     function accruedQuota(bytes32) external pure returns (uint256) {
         return 100 ether;
     }
@@ -179,7 +203,7 @@ contract RemediationAdversarialTest is GasPassHarness {
         GasPassPaymaster pm = freshPaymasterWith(
             address(registry),
             address(defender),
-            address(new MockLyingStreamController()),
+            address(new MockLyingStreamController(address(registry), address(stream))),
             address(0)
         );
         // Phase 8.5.10 (CH-44): link the stream before binding

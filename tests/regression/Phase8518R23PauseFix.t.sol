@@ -76,10 +76,10 @@ contract S1Account {
 ///         changes behaviour:
 ///           FLIPPED to SETTLE (pause half CLOSED): V2, V3, V8,
 ///           V9b, V11, V14. These FAIL on the pre-fix code.
-///           KEPT as DRAIN pins (residual, D2-C/D2-R NOT shipped):
-///           V1, V7a, V7b, V9a (cancel) and V15a (revoke). A PASS
-///           here is VULNERABILITY EVIDENCE for the OPEN cancel /
-///           revoke halves of R-23, not a failure of this phase.
+///           KEPT as DRAIN pins (residual, D2-C NOT shipped):
+///           V1, V7a, V7b, V9a (cancel). V15a (revoke) was a drain
+///           pin in 8.5.18 and is FLIPPED to SETTLE by the 8.5.19
+///           D2-R prototype (worktree only, UNVERIFIED).
 ///           UNCHANGED negative controls: V4, V5, V6, V10, V12a,
 ///           V12b, V13, V15b.
 ///         S1's N2 finding (rebaseline alone cannot recover from a
@@ -87,6 +87,14 @@ contract S1Account {
 ///         recovery sections are superseded here because pause
 ///         episodes no longer drain and no longer trip the halt —
 ///         the finding still applies to cancel-triggered halts.
+///         Phase 8.5.19 (D2-R PROTOTYPE, worktree only, UNVERIFIED):
+///         V15a is FLIPPED to SETTLE — an in-bundle spender-revoke
+///         now falls back to base (`StreamSpenderRevokedFallbackToBase`)
+///         instead of draining. The flip reverses Phase 3.1
+///         Defect-1 part (2) and must not ship without the explicit
+///         owner decision (see PHASE_8_5_19_D2R_DESIGN.md §6.4).
+///         The cancel pins (V1, V7a, V7b, V9a) remain drains:
+///         D2-C is still not shipped.
 contract Phase8518R23PauseFixTest is Test {
     address internal constant ENTRYPOINT = 0x0000000071727De22E5E9d8BAf0edAc6f37da032;
     bytes32 internal constant ENTRYPOINT_CODEHASH =
@@ -100,6 +108,8 @@ contract Phase8518R23PauseFixTest is Test {
         keccak256("PostOpRevertReason(bytes32,address,uint256,bytes)");
     bytes32 internal constant FALLBACK_PAUSED =
         keccak256("StreamPausedFallbackToBase(bytes32,uint256)");
+    bytes32 internal constant FALLBACK_REVOKED =
+        keccak256("StreamSpenderRevokedFallbackToBase(bytes32,uint256)");
 
     IEntryPointV07 internal entryPoint;
     GasPassRegistry internal registry;
@@ -1370,18 +1380,25 @@ contract Phase8518R23PauseFixTest is Test {
 
     // ================= V15: spender-revoke trigger =================
 
-    /// @notice V15a — THIRD TRIGGER (new): in-bundle SPENDER
+    /// @notice V15a — FLIPPED by Phase 8.5.19 (D2-R PROTOTYPE,
+    ///         worktree only, UNVERIFIED): in-bundle SPENDER
     ///         REVOKE. `onlyPolicyPaymaster` requires BOTH
     ///         `msg.sender == policyPaymaster` AND
     ///         `authorizedSpenders[msg.sender]`. Revoking the
     ///         paymaster's spender flag between validation and
     ///         postOp makes `spendFromStream` revert
-    ///         `CallerNotPolicyPaymaster`, which `debitStream`
-    ///         converts to `StreamDebitFailed` — same drain as
-    ///         pause/cancel. A PASS is VULNERABILITY EVIDENCE that
-    ///         the trigger set is {pause, cancel, spender-revoke},
-    ///         not just {pause, cancel}.
-    function test_V15a_spenderRevokeInBundle_drainReproduced() public {
+    ///         `CallerNotPolicyPaymaster`. On the pre-D2-R code
+    ///         `debitStream` converted that to `StreamDebitFailed`
+    ///         and the victim drained (charge unrecorded). With
+    ///         D2-R the victim SETTLES base-only: `SpendSettled`
+    ///         IS emitted, exactly one
+    ///         `StreamSpenderRevokedFallbackToBase` event fires, the
+    ///         stream's spent quota is untouched (quota survives for
+    ///         re-authorization), and the victim's action happened.
+    ///         FAILS on pre-D2-R code. The flip reverses Phase 3.1
+    ///         Defect-1 part (2) — see PHASE_8_5_19_D2R_DESIGN.md
+    ///         §6.4; do not ship without the owner decision.
+    function test_V15a_spenderRevokeInBundle_nowSettlesBaseOnly() public {
         bytes memory revokeCall = _execCalldata(
             address(stream2),
             abi.encodeWithSelector(GasStreamController.setSpender.selector, address(paymaster), false)
@@ -1390,11 +1407,13 @@ contract Phase8518R23PauseFixTest is Test {
         PackedUserOperation memory op1 = _buildPlainOp(address(ownerAccount), nonce0, revokeCall, 300_000, 1 gwei);
         PackedUserOperation memory op2 =
             _buildVictimOp(address(ownerAccount), policyId, uint48(block.timestamp + 900), nonce0 + 1, 1 gwei);
+        bytes32 hash2 = _userOpHash(op2);
 
         uint256 depBefore = _deposit();
         uint256 spentBefore = paymaster.settledSpent();
         uint256 beneficiaryBefore = beneficiary.balance;
         int256 shortBefore = paymaster.shortObserved();
+        uint256 streamSpentBefore = stream2.getStream(streamId2).spent;
 
         vm.recordLogs();
         PackedUserOperation[] memory ops = new PackedUserOperation[](2);
@@ -1403,9 +1422,14 @@ contract Phase8518R23PauseFixTest is Test {
         _handleOps(ops);
         Vm.Log[] memory logs = vm.getRecordedLogs();
 
-        uint256 victimCharge = _assertDrain(logs, depBefore, spentBefore, beneficiaryBefore, shortBefore, 1, 2);
+        uint256 victimCharge = _assertSettled(logs, depBefore, spentBefore, beneficiaryBefore, shortBefore, 1, 2);
+        assertEq(_countTopic(logs, FALLBACK_REVOKED), 1, "exactly one StreamSpenderRevokedFallbackToBase event");
+        assertEq(_countTopic(logs, FALLBACK_PAUSED), 0, "no pause fallback event on the revoke path");
         assertFalse(stream2.authorizedSpenders(address(paymaster)), "trigger: spender flag revoked");
-        assertEq(target.value(), 0, "victim's action did not happen");
+        assertEq(
+            stream2.getStream(streamId2).spent, streamSpentBefore, "stream quota survives the revoke fallback"
+        );
+        assertTrue(paymaster.settled(hash2), "settled mark must be true");
         emit log_named_uint("V15a spender-revoke victim charge (wei)", victimCharge);
     }
 

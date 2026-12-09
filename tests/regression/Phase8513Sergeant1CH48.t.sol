@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
+import {Vm} from "forge-std/Vm.sol";
 import {GasPassHarness, MockTarget} from "../helpers/GasPassHarness.sol";
 import {GasPassPaymaster} from "../../contracts/GasPassPaymaster.sol";
 import {GasPassRegistry} from "../../contracts/GasPassRegistry.sol";
@@ -16,7 +17,22 @@ import {
 } from "../../contracts/GasPassPaymasterLib.sol";
 import {PackedUserOperation, PostOpMode} from "../../contracts/IEntryPointV07.sol";
 
-/// @notice A postOp-pointer wrapper that BURNS a chosen amount of gas
+/// @notice MERGED-TREE VARIANT (Phase 8.5.56 S1, D8 — written BEFORE the full suite).
+///         Source: Phase8513Sergeant1CH48.t.sol from ~/workspace/8531-b
+///         (sha256 4ee06232edfa576c145fb88e74058237de9dce8a4aac203c9a73e2deacc45a80).
+///         The other 7 tests transfer unchanged. Test (5) is rewritten:
+///         on the merged lib (D2 + P-B1, Design E and Architecture A
+///         excluded) there is no guard fallback and no combined view,
+///         so a burning stream pointer is refused by the P-B1
+///         pin-first check (`StreamControllerPinMismatchFallbackToBase`,
+///         return 0) instead of falling back via the C2 guard. The
+///         CH48 point of the test is unchanged: the fallback path must
+///         fit the 650k floor, the stream is never debited, and the
+///         base ledger absorbs the full settled cost. The frame stays
+///         DERIVED (649,433, headroom 567) until the per-fixture pin
+///         harness is built — this variant does NOT measure it directly.
+
+
 ///         (when `burnEnabled`) on the postOp selectors, then forwards
 ///         everything else verbatim to the real contract. The burn is a
 ///         `gasleft()`-targeted loop over a live variable so the
@@ -204,6 +220,39 @@ contract GasBurningPostOpStream {
 contract Phase8513Sergeant1CH48Test is GasPassHarness {
     uint256 internal constant WORST = 1_170_000 gwei;
     uint256 internal constant BURN_GAS = 200_000;
+
+    // D8 (8.5.56 S1): pin-mismatch fallback + SpendSettled topic0s, for the
+    // merged-tree disposition of the burning-stream test below.
+    bytes32 internal constant PIN_MISMATCH_E =
+        keccak256("StreamControllerPinMismatchFallbackToBase(bytes32,uint256)");
+    bytes32 internal constant SPEND_E =
+        keccak256("SpendSettled(bytes32,address,bytes32,uint8,uint256,uint256,uint256,uint256)");
+
+    /// @notice D8 (8.5.56 S1): count pin-mismatch-fallback events and decode the
+    ///         SpendSettled portions from recorded postOp logs, so the
+    ///         merged-tree disposition asserts the fallback itself (not just the
+    ///         absence of a revert). SpendSettled data: (mode,
+    ///         actualGasCost, streamPortion, basePortion,
+    ///         postOpGasReserveCost); settledCost is actualGasCost +
+    ///         postOpGasReserveCost.
+    function _summarizeFallback(Vm.Log[] memory logs)
+        internal
+        pure
+        returns (uint256 nPinMismatch, uint256 nSpend, uint256 streamPortion, uint256 basePortion, uint256 settledCost)
+    {
+        for (uint256 i = 0; i < logs.length; i++) {
+            if (logs[i].topics[0] == PIN_MISMATCH_E) {
+                nPinMismatch++;
+            } else if (logs[i].topics[0] == SPEND_E) {
+                nSpend++;
+                (, uint256 actual, uint256 sp, uint256 bp, uint256 reserve) =
+                    abi.decode(logs[i].data, (uint8, uint256, uint256, uint256, uint256));
+                settledCost = actual + reserve;
+                streamPortion = sp;
+                basePortion = bp;
+            }
+        }
+    }
 
     function setUp() public {
         deploySystem();
@@ -403,21 +452,48 @@ contract Phase8513Sergeant1CH48Test is GasPassHarness {
         assertEq(stream.getStream(sid).spent, 0.01 ether, "stream took its full accrued");
     }
 
-    // ---- (5) burning STREAM: postOp reverts fail-closed, gas bounded ----
-
-    function test_8513_CH48_burningStreamRevertsBounded() public {
+    // ---- (5) burning STREAM: postOp falls back via the P-B1 pin,
+    //      gas bounded (D8 merged-tree disposition, Phase 8.5.56 S1).
+    //      The burning wrapper is NOT the pinned controller, so
+    //      `debitStream`'s pin-first check refuses it BEFORE any
+    //      controller call: it emits
+    //      `StreamControllerPinMismatchFallbackToBase` and returns 0
+    //      instead of calling the wrapper at all (the wrapper's burn
+    //      never executes). The stream is never debited; the registry
+    //      base ledger records the full settled cost. The B-tree form
+    //      of this test asserted the Architecture-A guard fallback
+    //      (`StreamStipendExhaustionFallbackToBase` via the C2 rule);
+    //      the guard and the E combined view are BOTH excluded from
+    //      the merged lib, so that assertion cannot transfer — the
+    //      pin-mismatch fallback is the merged-tree behaviour for
+    //      the same input. The 650k floor still binds the fallback
+    //      path (this test's CH48 point).
+    function test_8513_CH48_burningStreamFallsBackBounded() public {
         SelfDefendingController udef = _freshUnitDefender();
         GasBurningPostOpStream burnStream = new GasBurningPostOpStream(address(stream), BURN_GAS);
         (GasPassPaymaster pm2, bytes32 id, bytes32 sid) =
             _makeWorstCaseUnit(address(registry), address(udef), address(burnStream), address(reservation));
         (bytes memory ctx,) = _worstCaseCtx(pm2, id, sid, keccak256("ch48-burn-stream"));
         burnStream.setBurnEnabled(true);
+        vm.recordLogs();
         (uint256 pGas, bool reverted) =
             _measurePostOpRevert(pm2, ctx, 0.05 ether, PostOpMode.opReverted);
-        emit log_named_uint("CH48 postOp BURNING stream gas-to-revert (opReverted)", pGas);
-        assertTrue(reverted, "burning-stream postOp must revert fail-closed (StreamNotFound)");
-        assertLt(pGas, paymaster.POST_OP_GAS_FLOOR(), "burning-stream revert path must fit the 650k floor");
-        assertEq(registry.getUserSpent(id, user), 0, "no spend recorded on reverted postOp");
+        Vm.Log[] memory logs = vm.getRecordedLogs();
+        emit log_named_uint("CH48 postOp BURNING stream gas-to-fallback (opReverted)", pGas);
+        assertFalse(reverted, "burning-stream postOp must fall back via the pin, not revert");
+        assertLt(pGas, paymaster.POST_OP_GAS_FLOOR(), "burning-stream fallback path must fit the 650k floor");
+        (uint256 nPinMismatch, uint256 nSpend, uint256 streamPortion, uint256 basePortion, uint256 settledCost) =
+            _summarizeFallback(logs);
+        assertEq(nPinMismatch, 1, "exactly one pin-mismatch fallback event");
+        assertEq(nSpend, 1, "one SpendSettled on the fallback path");
+        assertEq(streamPortion, 0, "stream portion is 0 on a pin-mismatch fallback");
+        assertEq(basePortion, settledCost, "base absorbs the full settled cost");
+        assertEq(
+            registry.getUserSpent(id, user),
+            basePortion,
+            "registry base ledger records the full settled cost on a pin-mismatch fallback"
+        );
+        assertEq(stream.getStream(sid).spent, 0, "stream never debited on a pin-mismatch fallback");
     }
 
     // ---- (6) registry + reservation + defender ALL burning (stream honest):

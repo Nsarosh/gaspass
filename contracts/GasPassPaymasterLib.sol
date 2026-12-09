@@ -22,6 +22,8 @@ enum StreamWiringStatus {
     Ok,
     ControllerNotConfigured,
     ControllerInvalid,
+    ControllerRegistryMismatch,
+    StreamPolicyMismatch,
     SpenderNotAuthorized,
     StreamNotFound,
     Cancelled
@@ -395,6 +397,25 @@ library GasPassPaymasterLib {
     error UnaccountedShortfall(int256 shortObserved, uint256 haltBound);
     error StreamControllerNotConfigured();
     error StreamControllerInvalid();
+    /// @notice Phase 8.5.54 (C5): the stream controller's registry
+    ///         does not name this paymaster for this policy — either
+    ///         the registry pointer is codeless (the 8.5.52 Probe 1
+    ///         shape) or the binding it reports names another
+    ///         paymaster. `reportedPaymaster` is address(0) when no
+    ///         binding could be read. A validated op whose postOp
+    ///         debit would revert `CallerNotPolicyPaymaster` for a
+    ///         registry cause — and (with D2-R) fall back to base —
+    ///         is rejected here instead, at validation.
+    error StreamControllerRegistryMismatch(bytes32 streamId, address controllerRegistry, address reportedPaymaster);
+    /// @notice Phase 8.5.55 (stream-link): the stream linked to
+    ///         (policyId, user) belongs to a DIFFERENT policy — its
+    ///         `policyId` (field 0 of `GasStreamController.Stream`)
+    ///         is not the op's policyId. `onlyPolicyPaymaster`
+    ///         enforces the STREAM's policy at postOp, so a
+    ///         validated op on such a link would revert
+    ///         `CallerNotPolicyPaymaster` and (with D2-R) fall back
+    ///         to base. Rejected here instead, at validation.
+    error StreamPolicyMismatch(bytes32 streamId, bytes32 streamPolicyId, bytes32 policyId);
     error StreamSpenderNotAuthorized(bytes32 streamId, address spender);
     error StreamDebitFailed(bytes32 streamId, uint256 amount);
     error StreamNotFound(bytes32 streamId);
@@ -427,6 +448,30 @@ library GasPassPaymasterLib {
     ///         Defect-1 part (2) respectively and need explicit owner
     ///         decisions first (see Phase 8.5.18 final verdict).
     event StreamPausedFallbackToBase(bytes32 indexed streamId, uint256 amount);
+
+    /// @notice Phase 8.5.19 (R-23 D2-C, PROTOTYPE — design only,
+    ///         NOT shipped): a stream cancelled between validation
+    ///         and postOp fell back to the base ledger instead of
+    ///         reverting. `amount` is the settled cost the base
+    ///         ledger absorbed. The event is the detection signal
+    ///         for the fallback (monitor keys on it, never on
+    ///         SHORT_obs, which does not move on a recorded
+    ///         settlement). Topic (cast-keccak verified):
+    ///         0x38e50b68fd37be27d22a7f762122656527468c1abb3f1166aab3bb7e065cd6d3.
+    ///         REVERSES R-1 — needs an explicit owner decision
+    ///         before it may ship.
+    event StreamCancelledFallbackToBase(bytes32 indexed streamId, uint256 amount);
+
+    /// @notice Phase 8.5.19 (R-23 D2-R, PROTOTYPE — design only,
+    ///         NOT shipped; hand-merged into this combined tree
+    ///         by Sergeant 3): a stream debit fell back to the base
+    ///         ledger because the paymaster's spender authorization
+    ///         was revoked between validation and postOp. Same
+    ///         convention as `StreamPausedFallbackToBase`: `amount`
+    ///         is the settled cost the base ledger absorbed.
+    ///         REVERSES Defect-1 part (2) — needs an explicit owner
+    ///         decision before it may ship.
+    event StreamSpenderRevokedFallbackToBase(bytes32 indexed streamId, uint256 amount);
 
     // ------------------------------------------------------------------------
     // Types
@@ -913,9 +958,103 @@ library GasPassPaymasterLib {
     ///         `StreamDebitFailed` — a blanket fallback would reopen
     ///         the Phase 3.1 Defect 1 fail-open (a never-debitable
     ///         stream granting infinite quota).
+    ///         Phase 8.5.19 (R-23 D2-C, PROTOTYPE — design only,
+    ///         NOT shipped): a SECOND narrow exception, mirroring
+    ///         D2-P — a stream cancelled between validation and
+    ///         postOp falls back to the base ledger (streamPortion
+    ///         0) and emits `StreamCancelledFallbackToBase`. This
+    ///         REVERSES the R-1 fail-closed decision (see
+    ///         PHASE_8_5_19_D2C_DESIGN.md for the replacement
+    ///         invariants R-1-C1..C7) and needs an explicit owner
+    ///         decision before it may ship. The fallback has TWO
+    ///         branches: (1) PRIMARY — the postOp
+    ///         `isStreamCancelled` read returns true; (2)
+    ///         SECONDARY — the read failed or lied (S3R13) and
+    ///         `spendFromStream` reverts with the exact
+    ///         `StreamIsCancelled` selector. Both emit the same
+    ///         event. A cancelled stream's accrued quota is 0, so
+    ///         a read that returns false AND an accrued read of 0
+    ///         settles base-only silently (the pre-existing
+    ///         zero-accrued path) — recorded, but without the
+    ///         event; that is a detection gap, not an accounting
+    ///         gap. Every OTHER failure still reverts
+    ///         `StreamDebitFailed`, including a burning
+    ///         `spendFromStream` (empty reason, S3R14) — by
+    ///         design (Defect-1 fail-closed).
+    ///         Phase 8.5.19 (R-23 D2-R, PROTOTYPE — design only,
+    ///         NOT shipped): a THIRD narrow exception —
+    ///         `spendFromStream` reverting with the exact
+    ///         `CallerNotPolicyPaymaster` selector falls back to the
+    ///         base ledger and emits
+    ///         `StreamSpenderRevokedFallbackToBase`. D2-R reverses
+    ///         Phase 3.1 Defect-1 part (2) ("fail loud on
+    ///         post-validation revoke") and must not ship without
+    ///         the explicit owner decision (see
+    ///         PHASE_8_5_19_D2R_DESIGN.md §6.4). Defect-1 part (1)
+    ///         is KEPT: validation still denies a never-authorized
+    ///         stream outright (`SpenderNotAuthorized`), so a
+    ///         `CallerNotPolicyPaymaster` at postOp proves the
+    ///         spender WAS authorized at validation and was revoked
+    ///         after it — the fallback cannot reopen Defect 1.
+    ///         Phase 8.5.30 Task 1 (S3F1 Architecture B, P-B1 ONLY):
+    ///         debit-path codehash pin. Before ANY controller call
+    ///         (after the not-configured revert), `debitStream`
+    ///         refuses an unpinned controller: it emits
+    ///         `StreamControllerPinMismatchFallbackToBase` and falls
+    ///         back to base (return 0), never reverts, never calls
+    ///         the controller. Pin-first, not cancelled-read-first
+    ///         (a rogue controller's cancelled read could revert
+    ///         loud = drain). For an unpinned controller the R-1
+    ///         cancel-revert is replaced by base-only settlement;
+    ///         for the PINNED controller R-1 still holds. The pin
+    ///         value is the A1 recomputed value (see the constant
+    ///         below); it is per-deployment and per-exact-build.
     /// @dev `STREAM_IS_PAUSED_SELECTOR` is the first 4 bytes of
     ///      `keccak256("StreamIsPaused()")` (cast-keccak verified).
+    ///      `STREAM_IS_CANCELLED_SELECTOR` is the first 4 bytes of
+    ///      `keccak256("StreamIsCancelled()")` (cast-keccak verified:
+    ///      0xa209a345).
+    ///      `CALLER_NOT_POLICY_PAYMASTER_SELECTOR` is the first 4
+    ///      bytes of
+    ///      `keccak256("CallerNotPolicyPaymaster(address,bytes32)")`
+    ///      (cast-keccak verified, Phase 8.5.18 S2). The error is
+    ///      declared at GasStreamController.sol:169; note its second
+    ///      argument is the stream's POLICY id, not the stream id —
+    ///      only the 4-byte selector is matched, and the fallback
+    ///      event records the stream id pinned in the validation
+    ///      context.
     bytes4 internal constant STREAM_IS_PAUSED_SELECTOR = 0xe7d84919;
+    bytes4 internal constant STREAM_IS_CANCELLED_SELECTOR = 0xa209a345;
+    bytes4 internal constant CALLER_NOT_POLICY_PAYMASTER_SELECTOR = 0x74ce0695;
+    /// @dev `GET_STREAM_SELECTOR` is the first 4 bytes of
+    ///      `keccak256("getStream(bytes32)")` (cast-verified
+    ///      0x1290abe8, Phase 8.5.55). The stream's `policyId` is
+    ///      the first word of the `Stream` struct it returns.
+    bytes4 internal constant GET_STREAM_SELECTOR = 0x1290abe8;
+
+    /// @notice Phase 8.5.30 Task 1 (S3F1 Architecture B, P-B1
+    ///         ONLY): immutable codehash pin of the audited
+    ///         `GasStreamController` deployment. VALUE (8.5.58 S1
+    ///         merge execution): set by the A1 recompute step — the
+    ///         on-chain `extcodehash` of the baseline controller as
+    ///         deployed by the sanctioned flow on local Anvil
+    ///         (`DeployGasPass.s.sol`, `cast extcodehash`), recorded
+    ///         in the S1 A1 pin record with registry/controller/tx.
+    ///         REHEARSAL-ONLY: the production pin MUST be recomputed
+    ///         from the production deployment artifact
+    ///         (VerifyDeployment C1) before use. The pin is
+    ///         per-deployment (the controller's immutable `registry`
+    ///         address is embedded in its runtime code) and
+    ///         per-exact-build: ANY rebuild or redeployment against
+    ///         a different registry changes it.
+    bytes32 internal constant S3F1_PINNED_CONTROLLER_CODEHASH =
+        0x919f0c6c5cdd735236f7941d43c99774da5e6a04130504630dbe73e2363d01fc;
+
+    /// @notice Phase 8.5.30 Task 1 (S3F1 Architecture B, P-B1 ONLY): emitted when `debitStream` refuses to call
+    ///         an unpinned controller and falls back to base. The
+    ///         fallback NEVER reverts — a revert here would reintroduce
+    ///         exactly the drain the pin exists to close.
+    event StreamControllerPinMismatchFallbackToBase(bytes32 indexed streamId, uint256 amount);
 
     function debitStream(address streamController, bytes32 streamId, uint256 settledCost, uint256 actualGasCost)
         internal
@@ -926,16 +1065,53 @@ library GasPassPaymasterLib {
             revert StreamControllerNotConfigured();
         }
         bool cancelled;
+        // Phase 8.5.30 Task 1 (S3F1 Architecture B, P-B1
+        // ONLY): debit-path pin check, PIN-FIRST relative to every
+        // controller call (the cancelled read below is the first one)
+        // but AFTER the not-configured revert above, so an
+        // unconfigured (zero/codeless) controller still reverts loud
+        // exactly as before. Any coded-but-unpinned controller is
+        // NEVER called at all: fall back to base (return 0 + event),
+        // never revert. Placement consequence, recorded (8.5.29 §6.2):
+        // for unpinned controllers the R-1 cancel-revert is replaced
+        // by base-only settlement (bounded, recorded, one
+        // maxSpendPerTx per op); for the PINNED controller R-1 still
+        // holds (BI5). The alternative (cancelled-read first) would
+        // let a rogue controller's cancelled read revert loud — i.e.
+        // drain — so pin-first is the correct order.
+        if (streamController.codehash != S3F1_PINNED_CONTROLLER_CODEHASH) {
+            // forge-lint: disable-next-line(reentrancy-events)
+            emit StreamControllerPinMismatchFallbackToBase(streamId, settledCost);
+            return 0;
+        }
         try IGasStreamControllerLib(streamController).isStreamCancelled{gas: POSTOP_STREAM_IS_CANCELLED_CALL_GAS}(streamId) returns (bool c) {
             cancelled = c;
         } catch {
             cancelled = false;
         }
-        // Phase 8.5.18 (R-23): the cancel fallback (D2-C) is NOT
-        // shipped — it reverses the R-1 fail-closed decision and
-        // needs an explicit owner decision first. A cancelled
-        // stream still reverts here.
-        if (cancelled) revert StreamDebitFailed(streamId, actualGasCost);
+        // Phase 8.5.19 (R-23 D2-C, PROTOTYPE — design only, NOT
+        // shipped): the cancel fallback. REVERSES the R-1
+        // fail-closed decision — needs an explicit owner decision
+        // before it may ship. A stream cancelled between
+        // validation and postOp falls back to the base ledger
+        // (streamPortion 0) instead of reverting
+        // `StreamDebitFailed`, mirroring D2-P for pause. The
+        // base budget already admitted the full worst-case cost
+        // (check 9), and the per-user quota overrun is bounded
+        // by one maxSpendPerTx per in-flight op (the accepted
+        // race bound). The funding ledger records the charge, so
+        // SHORT_obs does not move; the event is the detection
+        // signal. The cancelled stream's `spent` never moves and
+        // its forfeited accrued quota stays 0 (see the R-1
+        // replacement invariants in PHASE_8_5_19_D2C_DESIGN.md).
+        // `actualGasCost` is retained in the signature (it fed
+        // the R-1 revert this branch replaces) and is now unused
+        // on this path.
+        if (cancelled) {
+            // forge-lint: disable-next-line(reentrancy-events)
+            emit StreamCancelledFallbackToBase(streamId, settledCost);
+            return 0;
+        }
         uint256 streamAvailable;
         try IGasStreamControllerLib(streamController).accruedQuota{gas: POSTOP_STREAM_ACCRUED_QUOTA_CALL_GAS}(streamId) returns (uint256 available) {
             streamAvailable = available;
@@ -958,10 +1134,58 @@ library GasPassPaymasterLib {
                 // bound). The funding ledger records the charge, so
                 // SHORT_obs does not move; the event above is the
                 // detection signal.
-                if (reason.length >= 4 && bytes4(reason) == STREAM_IS_PAUSED_SELECTOR) {
-                    // forge-lint: disable-next-line(reentrancy-events)
-                    emit StreamPausedFallbackToBase(streamId, settledCost);
-                    return 0;
+                // Phase 8.5.19 (R-23 D2-C + D2-R, COMBINED prototype
+                // by Sergeant 3): three narrow, selector-exact
+                // fallbacks — pause (D2-P, shipped), cancel (D2-C),
+                // revoke (D2-R). Each falls back to base and emits
+                // its own event. Every OTHER failure still reverts
+                // `StreamDebitFailed`.
+                // (Phase 8.5.18 S3b N-S3-2: the pre-D2-R comment
+                // claimed "misconfigured spender" still reverted —
+                // after D2-R that is false for a spender revoked
+                // AFTER validation; a NEVER-authorized spender still
+                // cannot reach postOp at all, because validation
+                // denies it via `SpenderNotAuthorized`.) A revoked
+                // spender's quota likewise survives (spent unmoved)
+                // and remains spendable after re-authorization.
+                if (reason.length >= 4) {
+                    bytes4 sel = bytes4(reason);
+                    if (sel == STREAM_IS_PAUSED_SELECTOR) {
+                        // forge-lint: disable-next-line(reentrancy-events)
+                        emit StreamPausedFallbackToBase(streamId, settledCost);
+                        return 0;
+                    }
+                    // Phase 8.5.19 (R-23 D2-C, PROTOTYPE — design only,
+                    // NOT shipped): SECONDARY cancel branch (S3R13
+                    // closure). If the postOp `isStreamCancelled` read
+                    // failed or lied, a cancelled stream reaches this
+                    // catch with the exact `StreamIsCancelled` revert
+                    // from `spendFromStream`. That selector can only
+                    // fire for a stream cancelled after validation:
+                    // validation pins bytes32(0) for a stream cancelled
+                    // BEFORE validation (D1), so a pinned non-zero id
+                    // was live at validation. Falling back on it is
+                    // therefore as narrow as the primary branch, and
+                    // it closes the read-failure drain S3 proved
+                    // (383,442 gwei). Same event, same accounting.
+                    if (sel == STREAM_IS_CANCELLED_SELECTOR) {
+                        // forge-lint: disable-next-line(reentrancy-events)
+                        emit StreamCancelledFallbackToBase(streamId, settledCost);
+                        return 0;
+                    }
+                    // Phase 8.5.19 (R-23 D2-R, PROTOTYPE — design only,
+                    // NOT shipped): revoke branch. `spendFromStream`
+                    // reverting with the exact
+                    // `CallerNotPolicyPaymaster` selector proves the
+                    // spender WAS authorized at validation and was
+                    // revoked after it (validation denies a
+                    // never-authorized stream outright). Falls back to
+                    // base; REVERSES Defect-1 part (2), owner-gated.
+                    if (sel == CALLER_NOT_POLICY_PAYMASTER_SELECTOR) {
+                        // forge-lint: disable-next-line(reentrancy-events)
+                        emit StreamSpenderRevokedFallbackToBase(streamId, settledCost);
+                        return 0;
+                    }
                 }
                 revert StreamDebitFailed(streamId, streamPortion);
             }
@@ -1009,9 +1233,12 @@ library GasPassPaymasterLib {
     ///         three library calls postOp used to make (`debitStream` +
     ///         `detectRevocation` are now internal here).
     /// @dev Behaviour unchanged: stream debit is fail-closed (any failure
-    ///      REVERTS the settlement); registry / reservation / defender
-    ///      reporting is best-effort with a loud event (never breaks
-    ///      settlement); revocation detection only emits the tripwire.
+    ///      REVERTS the settlement) except the two narrow, selector-exact
+    ///      fallbacks — D2-P (pause, shipped 8.5.18) and D2-C (cancel,
+    ///      PROTOTYPE 8.5.19, reverses R-1, owner-gated); registry /
+    ///      reservation / defender reporting is best-effort with a loud
+    ///      event (never breaks settlement); revocation detection only
+    ///      emits the tripwire.
     ///      Events are emitted from library code via DELEGATECALL, so
     ///      they are attributed to the paymaster, with identical
     ///      signatures to the paymaster's events.
@@ -1064,10 +1291,14 @@ library GasPassPaymasterLib {
     // postOpGasReserveCost). BEST-EFFORT with a loud event, by
     // design (header decision 12): the money accounting above is
     // authoritative and must never be lost because secondary
-    // reservation bookkeeping failed. The cancelled-stream
-    // fail-closed path already ran in debitStream above, so a
-    // cancelled stream can never reach settle through postOp.
-    // A settle that reverts here means the reservation was
+    // reservation bookkeeping failed. Phase 8.5.19 (D2-C,
+    // PROTOTYPE): a cancelled stream CAN now reach settle through
+    // postOp — the D2-C fallback settles base-only and the
+    // reservation reconciles (its R-1 defence-in-depth was
+    // removed in SponsorshipReservation.settle for the same
+    // reason: the CallerNotPaymaster gate already restricts
+    // callers, and settle never debits the stream). A settle
+    // that reverts here means the reservation was
     // released/failed concurrently (reserver racing settlement)
     // or the ledger misbehaved — the spend stays recorded in the
     // ledgers, the reservation stays terminal, and monitoring
@@ -1406,6 +1637,27 @@ library GasPassPaymasterLib {
         if (status == StreamWiringStatus.Cancelled) return;
         if (status == StreamWiringStatus.ControllerNotConfigured) revert StreamControllerNotConfigured();
         if (status == StreamWiringStatus.ControllerInvalid) revert StreamControllerInvalid();
+        if (status == StreamWiringStatus.ControllerRegistryMismatch) {
+            // Re-read: warm (just read in `_streamWiringStatus`),
+            // so this costs one warm call, not a second cold read.
+            // Cannot revert here in practice — the reads succeeded
+            // one call ago — and any revert would fail validation
+            // closed anyway.
+            (address controllerRegistry, address reportedPaymaster) =
+                _controllerRegistryBinding(addrs.streamController, policyId);
+            revert StreamControllerRegistryMismatch(streamOf[policyId][user], controllerRegistry, reportedPaymaster);
+        }
+        if (status == StreamWiringStatus.StreamPolicyMismatch) {
+            // Re-read: warm (just read in `_streamWiringStatus`),
+            // so this costs one warm call, not a second cold read.
+            // Cannot fail here in practice — the read succeeded one
+            // call ago — and any failure would fail validation
+            // closed anyway.
+            (bool policyOk, bytes32 streamPolicyId) =
+                _streamPolicyId(addrs.streamController, streamOf[policyId][user]);
+            if (!policyOk) revert StreamControllerInvalid();
+            revert StreamPolicyMismatch(streamOf[policyId][user], streamPolicyId, policyId);
+        }
         if (status == StreamWiringStatus.SpenderNotAuthorized) {
             revert StreamSpenderNotAuthorized(streamOf[policyId][user], address(this));
         }
@@ -1985,6 +2237,78 @@ library GasPassPaymasterLib {
         }
     }
 
+    /// @notice Phase 8.5.54 (C5): read the binding the CONTROLLER's
+    ///         registry reports for `policyId` — the exact precondition
+    ///         `onlyPolicyPaymaster` will enforce at postOp. Returns
+    ///         `(controllerRegistry, reportedPaymaster)`; either is
+    ///         address(0) when that read failed (no `registry()`, a
+    ///         codeless registry, a non-registry pointer, an unknown
+    ///         policy, a burning callee). The caller classifies: a
+    ///         zero `controllerRegistry` or a zero `reportedPaymaster`
+    ///         (with a live registry pointer) is unreadable ->
+    ///         ControllerInvalid; a codeless registry pointer, or a
+    ///         reported paymaster that is not this paymaster, is a
+    ///         mismatch -> ControllerRegistryMismatch. Trusts the
+    ///         registry's answer exactly as far as postOp does: a
+    ///         registry that lies consistently ("this paymaster")
+    ///         makes postOp agree, so no fallback can fire — the
+    ///         check cannot be weaker than the enforcement it guards.
+    ///         Both reads gas-capped (CH-46); the second call is
+    ///         warm when `_requireStreamWiring` re-reads for the
+    ///         revert args.
+    function _controllerRegistryBinding(address streamController, bytes32 policyId)
+        internal
+        view
+        returns (address controllerRegistry, address reportedPaymaster)
+    {
+        try IGasStreamControllerLib(streamController).registry{gas: VALIDATION_STREAM_CALL_GAS}() returns (
+            address reg
+        ) {
+            controllerRegistry = reg;
+        } catch {
+            return (address(0), address(0));
+        }
+        if (controllerRegistry.code.length == 0) return (controllerRegistry, address(0));
+        try IGasPassRegistry(controllerRegistry).getPolicyPaymaster{gas: VALIDATION_STREAM_CALL_GAS}(policyId) returns (
+            address pm
+        ) {
+            reportedPaymaster = pm;
+        } catch {
+            return (controllerRegistry, address(0));
+        }
+    }
+
+    /// @notice Phase 8.5.55 (stream-link): read the `policyId` the
+    ///         linked stream itself belongs to — field 0 of
+    ///         `GasStreamController.Stream` (`contracts/
+    ///         GasStreamController.sol:67-68`), returned first by
+    ///         `getStream(bytes32)`. Only the first 32-byte word of
+    ///         the returndata is decoded, so the read is robust to
+    ///         later fields being appended to the struct; it does
+    ///         depend on `policyId` staying the struct's first
+    ///         field. Low-level staticcall (no 13-field struct
+    ///         duplication in this library, no controller change):
+    ///         the selector is `GET_STREAM_SELECTOR` above.
+    ///         Gas-capped like the other stream reads (CH-46).
+    ///         Returns `(false, 0)` when the read fails (no
+    ///         `getStream`, a burning controller, short returndata,
+    ///         a nonexistent stream — `getStream` reverts
+    ///         `StreamNotFound` for one); the caller fails closed
+    ///         (`ControllerInvalid`). A real `GasStreamController`
+    ///         always implements `getStream`, so an unreadable read
+    ///         means the wired controller is not one.
+    function _streamPolicyId(address streamController, bytes32 streamId)
+        internal
+        view
+        returns (bool ok, bytes32 streamPolicyId)
+    {
+        (bool success, bytes memory ret) = streamController.staticcall{gas: VALIDATION_STREAM_CALL_GAS}(
+            abi.encodeWithSelector(GET_STREAM_SELECTOR, streamId)
+        );
+        if (!success || ret.length < 32) return (false, bytes32(0));
+        return (true, abi.decode(ret, (bytes32)));
+    }
+
     /// @notice Verify the wiring of the stream linked to (policy, user).
     ///         `Cancelled` is NOT a wiring failure: a cancelled stream
     ///         contributes 0 quota, so the op is authorized on the base
@@ -2000,6 +2324,38 @@ library GasPassPaymasterLib {
         if (addrs.streamController == address(0) || addrs.streamController.code.length == 0) {
             return StreamWiringStatus.ControllerNotConfigured;
         }
+        // Phase 8.5.54 (C5): the CONTROLLER's registry must name
+        // THIS paymaster for this policy. `onlyPolicyPaymaster`
+        // reads the CONTROLLER's registry live at postOp, while
+        // validation reads the PAYMASTER's registry (check 9) — a
+        // controller whose registry does not name this paymaster
+        // makes a validated op's postOp debit revert
+        // `CallerNotPolicyPaymaster` and (with D2-R) fall back to
+        // base instead of debiting the stream. The check verifies
+        // the EXACT precondition postOp will enforce (the binding
+        // the controller's registry reports), not pointer equality
+        // with the paymaster's registry: pointer equality would
+        // also reject units whose registry pointer is a forwarding
+        // test double (N8, CH48) while the binding it reports is
+        // correct. A controller that fails this check can never
+        // validate, so no validated op can reach the fallback via a
+        // registry cause; a post-validation SPENDER revoke still
+        // falls back via D2-R exactly as designed (the binding
+        // still names this paymaster — only the switch changed).
+        // Placed FIRST, before the inactive/spender reads: a
+        // miswired controller is a wiring failure even for a
+        // cancelled stream. Gas-capped like the other stream reads
+        // (CH-46). Classification (see `_controllerRegistryBinding`):
+        // unreadable `registry()` / unreadable binding ->
+        // ControllerInvalid (fail closed); codeless registry or a
+        // binding naming another paymaster ->
+        // ControllerRegistryMismatch.
+        (address controllerRegistry, address reportedPaymaster) =
+            _controllerRegistryBinding(addrs.streamController, policyId);
+        if (controllerRegistry == address(0)) return StreamWiringStatus.ControllerInvalid;
+        if (controllerRegistry.code.length == 0) return StreamWiringStatus.ControllerRegistryMismatch;
+        if (reportedPaymaster == address(0)) return StreamWiringStatus.ControllerInvalid;
+        if (reportedPaymaster != addrs.paymaster) return StreamWiringStatus.ControllerRegistryMismatch;
         // R-1: a cancelled stream is not a wiring failure — it simply
         // contributes 0 quota. Check it BEFORE the spender read.
         // Phase 8.5.18 (R-23 D1): a PAUSED stream is treated exactly
@@ -2025,6 +2381,27 @@ library GasPassPaymasterLib {
         }
         if (!authorized) return StreamWiringStatus.SpenderNotAuthorized;
         try IGasStreamControllerLib(addrs.streamController).accruedQuota{gas: VALIDATION_STREAM_CALL_GAS}(streamId) returns (uint256) {
+            // Phase 8.5.55 (stream-link): the stream's OWN policyId
+            // must equal the op's policyId. Placed LAST, after the
+            // inactive/spender/existence reads, deliberately: those
+            // reads already classify Cancelled / SpenderNotAuthorized
+            // / StreamNotFound, and this check fires only for a
+            // stream that would otherwise validate Ok — exactly the
+            // gap shape (active, authorized, existing stream with
+            // the wrong policy). An INACTIVE stream never reaches
+            // this line (it returns Cancelled above), which is safe:
+            // `_boundStreamId` pins bytes32(0) for inactive streams,
+            // so postOp never debits them and a mismatched
+            // cancelled/paused link can never reach
+            // `onlyPolicyPaymaster`. Placed last also keeps the
+            // `getStream` call cheap: the stream's storage slots
+            // are already warm from the `isStreamInactive` /
+            // `accruedQuota` reads above. An unreadable read fails
+            // closed (`ControllerInvalid`): a real
+            // `GasStreamController` always implements `getStream`.
+            (bool policyOk, bytes32 streamPolicyId) = _streamPolicyId(addrs.streamController, streamId);
+            if (!policyOk) return StreamWiringStatus.ControllerInvalid;
+            if (streamPolicyId != policyId) return StreamWiringStatus.StreamPolicyMismatch;
             return StreamWiringStatus.Ok;
         } catch {
             return StreamWiringStatus.StreamNotFound;
@@ -2073,6 +2450,10 @@ interface IGasStreamControllerLib {
     function accruedQuota(bytes32 streamId) external view returns (uint256 available);
     function spendFromStream(bytes32 streamId, uint256 amount) external;
     function authorizedSpenders(address spender) external view returns (bool allowed);
+    /// @notice Phase 8.5.54 (C5): the controller's registry pointer,
+    ///         read at validation so a controller wired to a different
+    ///         registry (or a codeless one) can never validate.
+    function registry() external view returns (address);
     function isStreamCancelled(bytes32 streamId) external view returns (bool cancelled);
     /// @notice Phase 8.5.18 (R-23 D1): cancelled OR paused.
     function isStreamInactive(bytes32 streamId) external view returns (bool inactive);
