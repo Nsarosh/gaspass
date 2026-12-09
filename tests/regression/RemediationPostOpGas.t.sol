@@ -32,6 +32,14 @@ import {PackedUserOperation, PostOpMode} from "../../contracts/IEntryPointV07.so
 ///         assertions in the older suites still assert exact values,
 ///         now to the corrected (reserve-inclusive) accounting.
 contract RemediationPostOpGasTest is GasPassHarness {
+    /// @dev The fallback event that fires in THIS fixture, re-declared
+    ///      here (defined in GasPassPaymasterLib) so vm.expectEmit can
+    ///      assert it by topic. This file runs on the harness
+    ///      deploySystem() rig, whose controller is unpinned against
+    ///      the merged tree's rig pin, so the pin-first fallback fires,
+    ///      not the cancel branch (see RemediationR1.t.sol header).
+    event StreamControllerPinMismatchFallbackToBase(bytes32 indexed streamId, uint256 amount);
+
     bytes32 internal policyId;
 
     /// @dev Actual gas cost used for the default-op tests.
@@ -310,7 +318,16 @@ contract RemediationPostOpGasTest is GasPassHarness {
     ///         are untouched, and the EntryPoint's retry reverts again
     ///         instead of being swallowed. (Cancelled-stream case: the
     ///         R-1 revert amount is the actualGasCost, unchanged.)
-    function test_f1_revertedPostOpLeavesNoPartialSettlement() public {
+    /// @notice FLIPPED by the D2-C overturn (Phase 8.5.59, gate 5):
+    ///         a cancelled stream's postOp now settles base-only with
+    ///         FULL settlement — the fallback event fires,
+    ///         `SpendSettled` records streamPortion 0 / basePortion
+    ///         SETTLED, the `settled` mark is set, the base and policy
+    ///         ledgers move by exactly SETTLED, the cancelled stream
+    ///         is untouched, and a retry is an idempotent no-op (no
+    ///         silent settle on the second attempt — because the first
+    ///         already settled, not because it reverted).
+    function test_f1_cancelledPostOpSettlesBaseOnlyFullSettlement() public {
         bytes32 streamId = stream.createStream(
             policyId, user, 0.001 ether, 10 ether, block.timestamp, block.timestamp + 1 days
         );
@@ -323,23 +340,24 @@ contract RemediationPostOpGasTest is GasPassHarness {
             validateAsEntryPointWithHash(buildUserOp(user, policyId), 0, userOpHash);
         stream.cancelStream(streamId);
 
-        vm.expectRevert(
-            abi.encodeWithSelector(GasPassPaymaster.StreamDebitFailed.selector, streamId, COST)
+        vm.expectEmit(true, false, false, true, address(paymaster));
+        emit StreamControllerPinMismatchFallbackToBase(streamId, SETTLED);
+        vm.expectEmit(true, true, true, true, address(paymaster));
+        emit GasPassPaymaster.SpendSettled(
+            policyId, user, userOpHash, PostOpMode.opSucceeded, COST, 0, SETTLED, RESERVE_COST
         );
         postOpAsEntryPoint(PostOpMode.opSucceeded, context, COST);
 
-        assertEq(registry.getUserSpent(policyId, user), 0, "base ledger untouched");
-        assertEq(registry.getPolicySpent(policyId), 0, "policy spent untouched");
-        assertEq(stream.getStream(streamId).spent, 0, "stream untouched");
-        assertFalse(paymaster.settled(userOpHash), "no settled mark survives a revert");
+        assertEq(registry.getUserSpent(policyId, user), SETTLED, "base ledger recorded the settled cost");
+        assertEq(registry.getPolicySpent(policyId), SETTLED, "policy spent is the base-only settlement");
+        assertEq(stream.getStream(streamId).spent, 0, "cancelled stream never debited");
+        assertTrue(paymaster.settled(userOpHash), "settled postOp marks settled");
 
-        // Retry reverts again — no silent settle on the second attempt.
-        vm.expectRevert(
-            abi.encodeWithSelector(GasPassPaymaster.StreamDebitFailed.selector, streamId, COST)
-        );
+        // Retry is an idempotent no-op — no silent settle on the
+        // second attempt, because the first already settled.
         postOpAsEntryPoint(PostOpMode.postOpReverted, context, COST);
-        assertFalse(paymaster.settled(userOpHash), "retry leaves no settled mark");
-        assertEq(registry.getUserSpent(policyId, user), 0, "base still untouched after retry");
+        assertTrue(paymaster.settled(userOpHash), "retry leaves the settled mark");
+        assertEq(registry.getUserSpent(policyId, user), SETTLED, "retry charges nothing");
     }
 
     /// @notice Budget exhaustion at realistic gas levels: with the

@@ -39,9 +39,6 @@ import {Phase8518R23PauseFixTest} from "./Phase8518R23PauseFix.t.sol";
 ///         run in this phase was done WITHOUT this file so the
 ///         900/32/2 comparison stays clean.
 contract Phase8531S2ReauditTest is Phase8518R23PauseFixTest {
-    bytes32 internal constant FALLBACK_CANCELLED =
-        keccak256("StreamCancelledFallbackToBase(bytes32,uint256)");
-
     /// @dev Victim op whose EXECUTION reverts: the account's execute()
     ///      calls the target's ALLOWLISTED `foo()` (so paymaster
     ///      validation, which checks target+selector only, passes)

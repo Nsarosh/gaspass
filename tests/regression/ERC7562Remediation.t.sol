@@ -29,6 +29,14 @@ import {PackedUserOperation, PostOpMode} from "../../contracts/IEntryPointV07.so
 ///         T13 (live safe-mode verdict) is blocked on a Debug-API
 ///         endpoint and is NOT runnable locally.
 contract ERC7562RemediationTest is GasPassHarness {
+    /// @dev The fallback event that fires in THIS fixture, re-declared
+    ///      here (defined in GasPassPaymasterLib) so vm.expectEmit can
+    ///      assert it by topic. This file runs on the harness
+    ///      deploySystem() rig, whose controller is unpinned against
+    ///      the merged tree's rig pin, so the pin-first fallback fires,
+    ///      not the cancel branch (see RemediationR1.t.sol header).
+    event StreamControllerPinMismatchFallbackToBase(bytes32 indexed streamId, uint256 amount);
+
     uint256 internal constant WORST = 0.00117 ether;
     uint256 internal constant SETTLED_PER_OP = 0.00087 ether; // 0.00022 actual + 0.00065 reserve
     uint256 internal constant ACTUAL_GAS_COST = 0.00022 ether;
@@ -486,7 +494,15 @@ contract ERC7562RemediationTest is GasPassHarness {
     ///         cancelled stream can never fall back to silent base
     ///         sponsorship, and the spend stays unrecorded in BOTH
     ///         ledgers (fail-loud).
-    function test_t8_cancelledStreamPostOpReverts() public {
+    /// @notice T8 — FLIPPED by the D2-C overturn (Phase 8.5.59, gate
+    ///         5): a stream cancelled between validation and postOp
+    ///         now settles base-only, RECORDED — the fallback event
+    ///         fires, `SpendSettled` records streamPortion 0 /
+    ///         basePortion SETTLED_PER_OP (0.00087 ether), the
+    ///         `settled` mark is set, and a retry is an idempotent
+    ///         no-op. (Pre-D2-C the postOp was expected to revert
+    ///         `StreamDebitFailed`.)
+    function test_t8_cancelledStreamPostOpSettlesBaseOnly() public {
         // Phase 8.5.10 (CH-44): link the stream before binding
         // (setStream freezes once bound+funded); the previewed id
         // is the id the binding call below will mint.
@@ -503,14 +519,22 @@ contract ERC7562RemediationTest is GasPassHarness {
 
         stream.cancelStream(streamId);
 
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                GasPassPaymaster.StreamDebitFailed.selector, streamId, ACTUAL_GAS_COST
-            )
+        vm.expectEmit(true, false, false, true, address(paymaster));
+        emit StreamControllerPinMismatchFallbackToBase(streamId, SETTLED_PER_OP);
+        vm.expectEmit(true, true, true, true, address(paymaster));
+        emit GasPassPaymaster.SpendSettled(
+            id, user, hash1, PostOpMode.opSucceeded, ACTUAL_GAS_COST, 0, SETTLED_PER_OP, 0.00065 ether
         );
         postOpAsEntryPoint(PostOpMode.opSucceeded, ctx, ACTUAL_GAS_COST);
-        assertEq(registry.getUserSpent(id, user), 0, "nothing recorded in base ledger");
-        assertEq(stream.getStream(streamId).spent, 0, "nothing recorded in stream ledger");
+        assertEq(registry.getUserSpent(id, user), SETTLED_PER_OP, "base ledger recorded the settled cost");
+        assertEq(stream.getStream(streamId).spent, 0, "cancelled stream never debited");
+        assertTrue(paymaster.settled(hash1), "settled postOp marks settled");
+
+        // EntryPoint retry is an idempotent no-op: no revert, no
+        // second charge.
+        postOpAsEntryPoint(PostOpMode.postOpReverted, ctx, ACTUAL_GAS_COST);
+        assertEq(registry.getUserSpent(id, user), SETTLED_PER_OP, "retry charges nothing");
+        assertTrue(paymaster.settled(hash1), "retry leaves the settled mark");
     }
 
     // ================= T9: gas re-measurement =================

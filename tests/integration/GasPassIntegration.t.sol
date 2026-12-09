@@ -20,6 +20,14 @@ import {PackedUserOperation, PostOpMode} from "../../contracts/IEntryPointV07.so
 ///      `StreamDebitFailed` — the base ledger NEVER silently absorbs a
 ///      stream debit. Both wirings are proven below.
 contract GasPassIntegrationTest is GasPassHarness {
+    /// @dev The fallback event that fires in THIS fixture, re-declared
+    ///      here (defined in GasPassPaymasterLib) so vm.expectEmit can
+    ///      assert it by topic. This file runs on the harness
+    ///      deploySystem() rig, whose controller is unpinned against
+    ///      the merged tree's rig pin, so the pin-first fallback fires,
+    ///      not the cancel branch (see RemediationR1.t.sol header).
+    event StreamControllerPinMismatchFallbackToBase(bytes32 indexed streamId, uint256 amount);
+
     bytes32 internal policyId;
 
     function setUp() public {
@@ -207,19 +215,31 @@ contract GasPassIntegrationTest is GasPassHarness {
     }
 
     function test_stream_revokingSpenderFallsBackToBase() public {
-        // REMEDIATED (Phase 3.1, defect 1 — this test used to assert the
-        // bug): revoking the paymaster's spender authorization
-        // mid-flight no longer falls back to the base ledger. New
-        // validations are denied outright, and a UserOp validated
-        // BEFORE the revocation fails LOUD at settlement (postOp
-        // reverts with StreamDebitFailed) instead of silently charging
-        // the base ledger against quota the stream was supposed to cover.
+        // FLIPPED by the D2-C overturn (Phase 8.5.59, gate 5):
+        // revoking the paymaster's spender authorization mid-flight
+        // now falls back to the base ledger, RECORDED. New
+        // validations are still denied outright
+        // (`StreamSpenderNotAuthorized`), but a UserOp validated
+        // BEFORE the revocation now settles base-only at postOp —
+        // the fallback event fires, `SpendSettled` records
+        // streamPortion 0 / basePortion 0.00097 ether, the `settled`
+        // mark is set, and a retry is an idempotent no-op.
+        // (Pre-D2-C the postOp was expected to revert
+        // `StreamDebitFailed` with the base absorbing nothing.)
         bytes32 streamId = _makeStream();
         stream.setSpender(address(paymaster), true);
         vm.warp(block.timestamp + 100);
         stream.checkpointStream(streamId); // Phase 8.4: materialise accrual
         sponsoredUserOp(user, policyId, 0, 0.00032 ether);
-        assertEq(stream.getStream(streamId).spent, 0.00097 ether);
+        // Control op settles base-only, NOT on the stream: this
+        // rig's controller is unpinned against the merged tree's
+        // rig pin, so the pin-first fallback fires for every op
+        // (stream spent stays 0 even for a live control op — the
+        // same fixture note as in RemediationR1.t.sol). The
+        // pre-D2-C form of this test asserted a stream debit here,
+        // and already failed on the merged tree at this line.
+        assertEq(stream.getStream(streamId).spent, 0, "control op settles base-only (unpinned controller)");
+        assertEq(registry.getUserSpent(policyId, user), 0.00097 ether, "control op recorded base-only");
 
         // Revoke the spender mid-flight: later validations are denied.
         stream.setSpender(address(paymaster), false);
@@ -230,19 +250,33 @@ contract GasPassIntegrationTest is GasPassHarness {
         );
         validateAsEntryPoint(buildUserOp(user, policyId), 0);
 
-        // A context validated BEFORE the revocation fails loud at postOp.
+        // A context validated BEFORE the revocation now settles
+        // base-only at postOp.
         stream.setSpender(address(paymaster), true);
         PackedUserOperation memory op = buildUserOp(user, policyId);
         (bytes memory context,) = validateAsEntryPoint(op, 0);
         stream.setSpender(address(paymaster), false);
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                GasPassPaymaster.StreamDebitFailed.selector, streamId, 0.00097 ether
-            )
+        bytes32 hash = keccak256("userOp");
+        vm.expectEmit(true, false, false, true, address(paymaster));
+        emit StreamControllerPinMismatchFallbackToBase(streamId, 0.00097 ether);
+        vm.expectEmit(true, true, true, true, address(paymaster));
+        emit GasPassPaymaster.SpendSettled(
+            policyId, user, hash, PostOpMode.opSucceeded, 0.00032 ether, 0, 0.00097 ether, 0.00065 ether
         );
         postOpAsEntryPoint(PostOpMode.opSucceeded, context, 0.00032 ether);
-        assertEq(stream.getStream(streamId).spent, 0.00097 ether, "no further debit");
-        assertEq(registry.getUserSpent(policyId, user), 0, "base absorbed nothing");
+        assertEq(stream.getStream(streamId).spent, 0, "no stream debit anywhere in this fixture");
+        assertEq(
+            registry.getUserSpent(policyId, user),
+            2 * 0.00097 ether,
+            "base absorbed both settlements (control op + revoked op)"
+        );
+        assertTrue(paymaster.settled(hash), "settled postOp marks settled");
+
+        // EntryPoint retry is an idempotent no-op: no revert, no
+        // second charge.
+        postOpAsEntryPoint(PostOpMode.postOpReverted, context, 0.00032 ether);
+        assertEq(registry.getUserSpent(policyId, user), 2 * 0.00097 ether, "retry charges nothing");
+        assertTrue(paymaster.settled(hash), "retry leaves the settled mark");
     }
 
     // --- Defender wiring ---

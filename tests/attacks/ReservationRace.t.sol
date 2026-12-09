@@ -23,6 +23,14 @@ import {PostOpMode} from "../../contracts/IEntryPointV07.sol";
 ///         event), expired-reservation blocking until swept, and the
 ///         advisory path seeing reservations. No existing test touched.
 contract ReservationRaceTest is GasPassHarness {
+    /// @dev The fallback event that fires in THIS fixture, re-declared
+    ///      here (defined in GasPassPaymasterLib) so vm.expectEmit can
+    ///      assert it by topic. This file runs on the harness
+    ///      deploySystem() rig, whose controller is unpinned against
+    ///      the merged tree's rig pin, so the pin-first fallback fires,
+    ///      not the cancel branch (see RemediationR1.t.sol header).
+    event StreamControllerPinMismatchFallbackToBase(bytes32 indexed streamId, uint256 amount);
+
     bytes32 internal policyId;
 
     uint256 internal constant COST = 0.00032 ether;
@@ -122,7 +130,22 @@ contract ReservationRaceTest is GasPassHarness {
     ///         again, NOTHING moves anywhere, the reservation stays
     ///         Reserved (cancellation never silently releases it), and
     ///         the permissionless expiry sweep eventually frees it.
-    function test_race_cancelBetweenReserveAndSettleRevertsPostOp() public {
+    /// @notice Cancel between reserve and settle (R-1), under the
+    ///         D2-C overturn (Phase 8.5.59, gate 5): the reserved op
+    ///         settles base-only, RECORDED — the fallback event fires,
+    ///         `SpendSettled` records streamPortion 0 / basePortion
+    ///         SETTLED, the `settled` mark is set, the sponsor budget
+    ///         moves by exactly SETTLED, the cancelled stream is never
+    ///         debited, and the EntryPoint retry is an idempotent
+    ///         no-op. The reservation itself stays Reserved: on this
+    ///         tree (file 2 excluded, NO/DEFER branch) `settle()` still
+    ///         reverts `ReservationStreamCancelled` on a cancelled
+    ///         stream, so the reservation is freed only by the expiry
+    ///         sweep — the V11/FILE2 residual, NOT part of this pin
+    ///         update (see the still-open reservation pins in the
+    ///         8.5.59 S2 report). (Pre-D2-C the postOp was expected to
+    ///         revert `StreamDebitFailed` twice.)
+    function test_race_cancelBetweenReserveAndSettleSettlesBaseOnly() public {
         // Phase 8.5.10 (CH-44): the stream must be linked before
         // binding, and this file's fixture must stay link-free (the
         // reservation ownership check reads the raw link) — so the
@@ -139,24 +162,32 @@ contract ReservationRaceTest is GasPassHarness {
 
         stream.cancelStream(streamId);
 
-        vm.expectRevert(
-            abi.encodeWithSelector(GasPassPaymaster.StreamDebitFailed.selector, streamId, COST)
+        uint256 budgetBefore = registry.getRemainingBudget(idU);
+        vm.expectEmit(true, false, false, true, address(pmU));
+        emit StreamControllerPinMismatchFallbackToBase(streamId, SETTLED);
+        vm.expectEmit(true, true, true, true, address(pmU));
+        emit GasPassPaymaster.SpendSettled(
+            idU, user, h1, PostOpMode.opSucceeded, COST, 0, SETTLED, RESERVE_COST
         );
         postOpAsEntryPointOn(pmU, PostOpMode.opSucceeded, ctx, COST);
-        assertEq(registry.getUserSpent(idU, user), 0, "base untouched");
-        assertEq(stream.getStream(streamId).spent, 0, "stream untouched");
-        assertFalse(pmU.settled(h1), "no settled mark (rolled back)");
+        assertEq(registry.getUserSpent(idU, user), SETTLED, "base absorbed the settled cost");
+        assertEq(registry.getPolicySpent(idU), SETTLED, "policy spent is the base-only settlement");
+        assertEq(
+            registry.getRemainingBudget(idU), budgetBefore - SETTLED, "budget moves by exactly SETTLED"
+        );
+        assertEq(stream.getStream(streamId).spent, 0, "cancelled stream never debited");
+        assertTrue(pmU.settled(h1), "settled postOp marks settled");
         assertEq(
             uint256(reservation.getReservation(h1).status),
             uint256(SponsorshipReservation.ReservationStatus.Reserved),
-            "reservation still Reserved"
+            "reservation still Reserved (file 2 excluded: settle still reverts on a cancelled stream)"
         );
 
-        // The EntryPoint's one retry reverts again (cancellation is terminal).
-        vm.expectRevert(
-            abi.encodeWithSelector(GasPassPaymaster.StreamDebitFailed.selector, streamId, COST)
-        );
+        // The EntryPoint's one retry is an idempotent no-op after the
+        // first settlement: no revert, no second charge.
         postOpAsEntryPointOn(pmU, PostOpMode.postOpReverted, ctx, COST);
+        assertEq(registry.getUserSpent(idU, user), SETTLED, "retry charges nothing");
+        assertTrue(pmU.settled(h1), "retry leaves the settled mark");
 
         // Expiry sweep frees the stuck reservation.
         vm.warp(block.timestamp + 601);

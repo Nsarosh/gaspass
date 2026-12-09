@@ -81,6 +81,11 @@ contract Phase859Sergeant2Test is Test {
         keccak256("SpendSettled(bytes32,address,bytes32,uint8,uint256,uint256,uint256,uint256)");
     bytes32 internal constant POSTOP_REVERT_REASON =
         keccak256("PostOpRevertReason(bytes32,address,uint256,bytes)");
+    bytes32 internal constant FALLBACK_CANCELLED =
+        keccak256("StreamCancelledFallbackToBase(bytes32,uint256)");
+    // FLOAT_PROOF band: SHORT_obs is considered "in band" inside
+    // [-DELTA, DELTA] (mirrors Phase858Sergeant1).
+    uint256 internal constant DELTA = 0.001 ether;
 
     IEntryPointV07 internal entryPoint;
     GasPassRegistry internal registry;
@@ -476,22 +481,27 @@ contract Phase859Sergeant2Test is Test {
 
     // ---- R-23: pause-drain measurement ----
 
-    /// @notice R-23 MEASUREMENT (Phase 8.5.9, Sergeant 2): there is NO
-    ///         on-chain fix within this architecture (see the report:
-    ///         the charge is EntryPoint protocol, and the beneficiary
-    ///         is a `handleOps` parameter invisible to validation).
-    ///         This test MEASURES the residual through the REAL
-    ///         EntryPoint: a bundle [cancel-stream op, victim op].
-    ///         The cancel lands first; the victim's postOp reverts
-    ///         (R-1 guard: no fallback to base); the victim IS charged
-    ///         (deposit falls by exactly the charge, no SpendSettled,
-    ///         exactly one PostOpRevertReason, SHORT_obs rises by the
-    ///         charge); and the operator LOSES money — the victim's
-    ///         charge (in gas) is SMALLER than the bundle's tx gas,
-    ///         so at the op's own fee the griefing is net-negative.
-    ///         The §9b halt is the mitigation: SHORT_obs grows by the
-    ///         charge, so repeated drains trip the halt.
-    function test_R23_pauseDrainMeasurement_cancelTriggeredDrainLosesMoney() public {
+    /// @notice R-23 MEASUREMENT (Phase 8.5.9, Sergeant 2) —
+    ///         FLIPPED by the D2-C overturn (Phase 8.5.59, gate 5):
+    ///         there is no longer an unrecorded drain to measure.
+    ///         A bundle [cancel-stream op, victim op] through the
+    ///         REAL EntryPoint: the cancel lands first; the victim's
+    ///         postOp now SETTLES base-only, RECORDED — the charge
+    ///         IS recorded (`SpendSettled` fires, exactly one
+    ///         `StreamCancelledFallbackToBase` event), the `settled`
+    ///         mark is set, SHORT_obs stays inside [-DELTA, DELTA],
+    ///         the cancelled stream is never debited, and the
+    ///         sponsor budget — not the operator — absorbs the
+    ///         charge. The beneficiary still receives both ops'
+    ///         charges (EntryPoint mechanics, unchanged); the
+    ///         gas-economics logs are kept for reference, but the
+    ///         old drain claim (victim charge < bundle tx gas, so
+    ///         griefing loses money) is dropped — with the charge
+    ///         recorded, there is no drain for the halt to bound.
+    ///         (The bundle-tx-gas / operator-net log lines were
+    ///         dropped with the flip: keeping them pushed this
+    ///         function over the compiler's stack limit.)
+    function test_R23_pauseDrainMeasurement_cancelTriggeredSettlesBaseOnly() public {
         _deployOwnerStream();
         // Phase 8.5.10 (CH-44): link the owner stream BEFORE binding
         // (setStream freezes once bound+funded); the previewed id is
@@ -500,56 +510,64 @@ contract Phase859Sergeant2Test is Test {
         _linkOwnerStream(id);
         assertEq(_createActivePolicy(address(account)), id, "previewed policy id went stale");
         uint256 nonce0 = INonceManager(ENTRYPOINT).getNonce(address(ownerAccount), 0);
-        bytes memory cancelCall = _execCalldata(
-            address(stream2), abi.encodeWithSelector(GasStreamController.cancelStream.selector, streamId2)
+        PackedUserOperation memory op1 = _opNoPaymaster(
+            address(ownerAccount),
+            nonce0,
+            _execCalldata(
+                address(stream2), abi.encodeWithSelector(GasStreamController.cancelStream.selector, streamId2)
+            ),
+            300_000,
+            1 gwei
         );
-        PackedUserOperation memory op1 =
-            _opNoPaymaster(address(ownerAccount), nonce0, cancelCall, 300_000, 1 gwei);
         PackedUserOperation memory op2 = _buildOp(
             address(ownerAccount), id, uint48(block.timestamp + 900), nonce0 + 1, 1 gwei
         );
-        bytes32 hash2 = _userOpHash(op2);
         uint256 depBefore = _deposit();
         uint256 spentBefore = paymaster.settledSpent();
         uint256 beneficiaryBefore = beneficiary.balance;
-        uint256 gasBefore = gasleft();
         vm.recordLogs();
         PackedUserOperation[] memory ops = new PackedUserOperation[](2);
         ops[0] = op1;
         ops[1] = op2;
         _handleOps(ops);
-        uint256 txGas = gasBefore - gasleft();
+        // NOTE: `vm.getRecordedLogs()` may be called only ONCE per
+        // recording — a second call returns empty (proven by the
+        // first 8.5.59 run: the fallback count read 0). Capture the
+        // logs once and share them between `_summarize` and
+        // `_countTopic`.
+        Vm.Log[] memory logs = vm.getRecordedLogs();
         (bool[] memory successes, uint256[] memory costs, uint256 nSpend, uint256 nPostOpReason) =
-            _summarize(vm.getRecordedLogs());
+            _summarize(logs);
 
-        // The cancel lands; the victim is charged but its postOp reverts.
+        // The cancel lands; the victim settles base-only, recorded.
         assertTrue(successes[0], "cancel op must succeed");
-        assertFalse(successes[1], "victim op must report success=false");
+        assertTrue(successes[1], "victim op must report success=true");
         assertGt(costs[1], 0, "victim op must be charged");
         assertEq(_deposit(), depBefore - costs[1], "deposit delta must equal actualGasCost");
-        assertEq(nSpend, 0, "NO SpendSettled: the charge is recorded nowhere");
-        assertEq(nPostOpReason, 1, "exactly one PostOpRevertReason: no postOp retry");
-        assertFalse(paymaster.settled(hash2), "settled mark must be false (frame rolled back)");
-        assertEq(paymaster.settledSpent(), spentBefore, "X_p must not move on a reverted postOp");
-        assertEq(_shortObs(0), int256(costs[1]), "SHORT_obs rises by exactly the unrecorded charge");
+        assertEq(nSpend, 1, "exactly one SpendSettled: the charge IS recorded");
+        assertEq(nPostOpReason, 0, "no PostOpRevertReason");
+        assertEq(_countTopic(logs, FALLBACK_CANCELLED), 1, "exactly one StreamCancelledFallbackToBase event");
+        assertTrue(paymaster.settled(_userOpHash(op2)), "settled mark must be true");
+        assertGt(paymaster.settledSpent(), spentBefore, "settledSpent must move on a settled postOp");
+        assertLe(_shortObs(0), int256(DELTA), "SHORT_obs stays inside [-DELTA, DELTA]");
+        assertGe(_shortObs(0), -int256(DELTA), "SHORT_obs stays inside [-DELTA, DELTA]");
+        assertEq(stream2.getStream(streamId2).spent, 0, "cancelled stream never debited");
+        assertGt(registry.getUserSpent(id, address(ownerAccount)), 0, "base ledger recorded the charge");
 
-        // The operator (beneficiary) receives the bundle's charges...
-        uint256 beneficiaryDelta = beneficiary.balance - beneficiaryBefore;
-        assertEq(beneficiaryDelta, costs[0] + costs[1], "beneficiary receives both ops charges");
+        // The operator (beneficiary) still receives the bundle's
+        // charges (EntryPoint mechanics, unchanged)...
+        assertEq(
+            beneficiary.balance - beneficiaryBefore,
+            costs[0] + costs[1],
+            "beneficiary receives both ops charges"
+        );
 
-        // ...but the victim's charge alone is SMALLER than the whole
-        // bundle's tx gas. The attacker's net (victim charge minus the
-        // tx gas, at the op's own 1 gwei fee — the cancel op's charge
-        // is the attacker's own prefund, so it cancels out) is
-        // negative: the griefing LOSES money at any gas price where
-        // the tx fee is >= the op fee. F9 (8.5.6): victim 418,674
-        // gwei vs tx 550,349 gas — the same ~2.6:1 leverage here.
-        uint256 victimGas = costs[1] / 1 gwei;
-        assertLt(victimGas, txGas, "victim charge (gas) < bundle tx gas: operator net < 0");
+        // ...and the gas economics are unchanged in raw terms
+        // (kept as logs only): the old drain claim is dropped,
+        // because the charge is now recorded against the sponsor
+        // budget instead of disappearing.
         emit log_named_uint("R23 victim actualGasCost (wei)", costs[1]);
-        emit log_named_uint("R23 victim gas (at 1 gwei)", victimGas);
-        emit log_named_uint("R23 bundle tx gas", txGas);
-        emit log_named_int("R23 operator net at 1 gwei (wei)", int256(costs[1]) - int256(txGas * 1 gwei));
+        emit log_named_uint("R23 victim gas (at 1 gwei)", costs[1] / 1 gwei);
     }
 
     // ---- previewNextPolicyId ----
@@ -690,6 +708,12 @@ contract Phase859Sergeant2Test is Test {
             } else if (logs[i].topics[0] == POSTOP_REVERT_REASON) {
                 nPostOpReason++;
             }
+        }
+    }
+
+    function _countTopic(Vm.Log[] memory logs, bytes32 topic) internal pure returns (uint256 n) {
+        for (uint256 i = 0; i < logs.length; i++) {
+            if (logs[i].topics[0] == topic) n++;
         }
     }
 

@@ -22,29 +22,50 @@ import {PackedUserOperation, PostOpMode} from "../../contracts/IEntryPointV07.so
 ///         authorized against into the opaque `postOp` context
 ///         (`abi.encode(policyId, user, userOpHash, streamId,
 ///         postOpGasReserve)` — 5 fields since Finding 1, Phase 7),
-///         and `postOp` settles against EXACTLY that stream. If the
-///         pinned
-///         stream was cancelled between validation and inclusion,
-///         `postOp` reverts `StreamDebitFailed(streamId, actualGasCost)`
-///         — distinguished from a live stream drained to 0 by a
-///         concurrent op (the accepted validation-vs-inclusion race,
-///         which settles normally) by the explicit `isStreamCancelled`
-///         read. A stream cancelled BEFORE validation binds
-///         `bytes32(0)` instead: it contributed 0 quota, so the op is
-///         authorized on the base ledger only and settles base-only —
+///         and `postOp` settles against EXACTLY that stream.
+///
+///         D2-C OVERTURN (Phase 8.5.59, gate 5 — the
+///         owner-delegated D-1 adoption; D2-C in force on the merged
+///         tree): a stream cancelled between validation and
+///         inclusion NO LONGER reverts `postOp` with
+///         `StreamDebitFailed`. It settles base-only, recorded
+///         against the sponsor budget, with a fallback event, the
+///         cancelled stream never debited, its forfeited quota
+///         staying 0, the `settled` mark set, and an EntryPoint
+///         retry becoming an idempotent no-op (R-1-C4). Tests
+///         (b)–(g) below now assert that settlement.
+///
+///         FIXTURE NOTE — which fallback fires here: this file runs
+///         on the harness `deploySystem()` rig, whose controller is
+///         UNPINNED against the merged tree's rig pin (its
+///         codehash differs — the pin is per-artifact), so the
+///         lib's pin-first check fires BEFORE the cancel branch
+///         and the event asserted here is
+///         `StreamControllerPinMismatchFallbackToBase`, not
+///         `StreamCancelledFallbackToBase`. The SETTLEMENT OUTCOME
+///         is the D2-C outcome (base-only, recorded, settled mark,
+///         idempotent retry); the cancel-selector branch itself is
+///         pinned by the D2-C battery (`Phase8519D2CTest`, 14/17)
+///         and by the V pins (`Phase8518R23PauseFixTest`, pinned
+///         rig). If this fixture is ever re-pointed to a pinned
+///         controller, the event assertion here must change to
+///         `StreamCancelledFallbackToBase` — the outcome
+///         assertions stay the same.
+///
+///         UNCHANGED by the overturn: a stream cancelled BEFORE
+///         validation binds `bytes32(0)` (test (a), positive
+///         control — it contributed 0 quota, so the op is
+///         authorized on the base ledger only and settles base-only;
 ///         cancellation removes quota, it never bricks base
-///         sponsorship. Unlinking/re-linking between validation and
+///         sponsorship). Unlinking/re-linking between validation and
 ///         inclusion cannot reroute an in-flight op (settlement
 ///         follows the pinned stream). Legacy 96-byte contexts fall
-///         back to the `streamOf` mapping, with the R-1 cancelled
-///         check still applied to the mapped stream.
-///         - The revert rolls back the whole `postOp`, INCLUDING the
-///           `settled[userOpHash]` mark, so a retry re-attempts (and
-///           reverts again) instead of being silently swallowed.
+///         back to the `streamOf` mapping, with the cancelled-stream
+///         fallback applied to the mapped stream.
 ///         - `stream.spent` never moves for a cancelled stream, its
 ///           accrued quota stays 0 (forfeited, never restored), and the
-///           sponsor budget moves by exactly the settled amount (0 on
-///           the revert path).
+///           sponsor budget moves by exactly the settled amount
+///           (SETTLED per settled op) on the settlement path.
 ///
 ///         OLD-CODE OUTCOME (verified by running this file pre-fix):
 ///         (a) PASSES on old code by design — cancel-before-validation
@@ -75,6 +96,13 @@ import {PackedUserOperation, PostOpMode} from "../../contracts/IEntryPointV07.so
 ///
 ///         No existing test was weakened. No contract was touched.
 contract RemediationR1Test is GasPassHarness {
+    /// @dev The fallback event that fires in THIS fixture, re-declared
+    ///      here (defined in GasPassPaymasterLib) so vm.expectEmit can
+    ///      assert it by topic. See the file header: the deploySystem
+    ///      controller is unpinned, so the pin-first fallback fires,
+    ///      not the cancel branch.
+    event StreamControllerPinMismatchFallbackToBase(bytes32 indexed streamId, uint256 amount);
+
     bytes32 internal policyId;
     /// @dev Phase 8.5.10 (CH-44): the stream setUp pre-links before
     ///      binding (see setUp). Tests needing an unwired fixture can
@@ -135,17 +163,50 @@ contract RemediationR1Test is GasPassHarness {
         paymaster.setStream(policyId, user, streamId);
     }
 
-    /// @dev The R-1 invariant, checked after every revert-path test:
-    ///      nothing moved anywhere. `streamSpentBefore` is the stream's
-    ///      `spent` from the pre-cancel control op.
-    function _assertNothingMoved(bytes32 streamId, uint256 streamSpentBefore, uint256 budgetBefore) internal view {
-        assertEq(registry.getUserSpent(policyId, user), 0, "R-1: base ledger must absorb nothing");
-        assertEq(registry.getPolicySpent(policyId), 0, "R-1: policy spent must stay 0");
+    /// @dev The D2-C settlement invariant, checked after every
+    ///      settled-path test: the cancelled op settled base-only and
+    ///      was RECORDED. `baseBefore` / `budgetBefore` are the base
+    ///      user spend / remaining sponsor budget just before the
+    ///      cancelled op's postOp; `settled` is that op's settled
+    ///      cost (SETTLED, except the 0.5-ether attempt in (f)).
+    ///      Each settled op moves the base by exactly `settled` and
+    ///      the budget by exactly -`settled`; the cancelled stream is
+    ///      never debited and its forfeited accrued quota stays 0.
+    ///      (Replaces `_assertNothingMoved`, the R-1 revert-path
+    ///      invariant — the revert no longer happens under D2-C.)
+    function _assertSettledBaseOnly(bytes32 streamId, uint256 baseBefore, uint256 budgetBefore, uint256 settled)
+        internal
+        view
+    {
         assertEq(
-            registry.getRemainingBudget(policyId), budgetBefore, "R-1: sponsor budget must not move"
+            registry.getUserSpent(policyId, user), baseBefore + settled, "D2-C: base ledger absorbed the settled cost"
         );
-        assertEq(stream.getStream(streamId).spent, streamSpentBefore, "R-1: cancelled stream never debited");
-        assertEq(stream.accruedQuota(streamId), 0, "R-1: cancelled stream reports 0 accrued");
+        assertEq(
+            registry.getPolicySpent(policyId),
+            baseBefore + settled,
+            "D2-C: policy spent is the base-only settlement"
+        );
+        assertEq(
+            registry.getRemainingBudget(policyId), budgetBefore - settled, "D2-C: sponsor budget moves by the settled cost"
+        );
+        assertEq(stream.getStream(streamId).spent, 0, "D2-C: cancelled stream never debited");
+        assertEq(stream.accruedQuota(streamId), 0, "D2-C: cancelled stream reports 0 accrued");
+    }
+
+    /// @dev Expect the D2-C settlement of one cancelled op: the
+    ///      fallback event (pin-mismatch in this fixture — see the
+    ///      file header) followed by SpendSettled with streamPortion 0
+    ///      and basePortion `settled`. Call immediately before the
+    ///      postOp it covers.
+    function _expectBaseOnlySettlement(bytes32 streamId, bytes32 userOpHash, uint256 actual, uint256 settled)
+        internal
+    {
+        vm.expectEmit(true, false, false, true, address(paymaster));
+        emit StreamControllerPinMismatchFallbackToBase(streamId, settled);
+        vm.expectEmit(true, true, true, true, address(paymaster));
+        emit GasPassPaymaster.SpendSettled(
+            policyId, user, userOpHash, PostOpMode.opSucceeded, actual, 0, settled, RESERVE_COST
+        );
     }
 
     // ============ (a) stream cancelled BEFORE validation ============
@@ -203,25 +264,29 @@ contract RemediationR1Test is GasPassHarness {
 
     // ============ (b) cancelled after validation, before inclusion ============
 
-    /// @notice THE R-1 CASE. Stream live at validation (0.1 ether
-    ///         accrued, counted in the admission decision), cancelled
-    ///         before inclusion. Fixed: `postOp` reverts
-    ///         `StreamDebitFailed(streamId, COST)`; the EntryPoint's
-    ///         one retry reverts again (the `settled` mark rolled
-    ///         back); both ledgers and the budget are untouched.
-    ///         OLD CODE: fails — `postOp` settles with
-    ///         streamPortion 0, basePortion COST ("next call did not
-    ///         revert as expected").
+    /// @notice THE R-1 CASE, under the D2-C overturn. Stream live at
+    ///         validation (0.1 ether accrued, counted in the admission
+    ///         decision), cancelled before inclusion. D2-C: `postOp`
+    ///         SETTLES base-only — the fallback event fires,
+    ///         `SpendSettled` records streamPortion 0 / basePortion
+    ///         SETTLED, the `settled` mark is set, the sponsor budget
+    ///         moves by exactly SETTLED, the cancelled stream is
+    ///         never debited. The EntryPoint's retry (postOpReverted
+    ///         mode) is an idempotent no-op (R-1-C4): no second
+    ///         charge, no revert. (Pre-D2-C this test expected
+    ///         `StreamDebitFailed` on both attempts.)
     function test_r1_streamCancelledAfterValidationBeforeInclusion() public {
         bytes32 streamId = _makeStream();
         stream.setSpender(address(paymaster), true);
         vm.warp(block.timestamp + 100); // accrue 0.1 ether
         stream.checkpointStream(streamId); // Phase 8.4: materialise accrual
 
-        // Control op: the stream is live and debits exactly.
+        // Control op: on this fixture's unpinned controller the
+        // stream is never debited — the control op already settles
+        // base-only (pin-mismatch fallback), recorded.
         sponsoredUserOp(user, policyId, 0, COST);
-        assertEq(stream.getStream(streamId).spent, SETTLED, "control op debited stream (settled cost)");
-        assertEq(registry.getUserSpent(policyId, user), 0, "control op: base untouched");
+        assertEq(stream.getStream(streamId).spent, 0, "control op: cancelled-stream fixture never debits the stream");
+        assertEq(registry.getUserSpent(policyId, user), SETTLED, "control op: base paid the settled cost");
 
         uint256 budgetBefore = registry.getRemainingBudget(policyId);
         bytes32 userOpHash = keccak256("r1-b");
@@ -229,25 +294,21 @@ contract RemediationR1Test is GasPassHarness {
             validateAsEntryPointWithHash(buildUserOp(user, policyId), 0, userOpHash);
 
         vm.expectEmit(true, false, false, true, address(stream));
-        emit GasStreamController.StreamCancelled(streamId, 0.1 ether - SETTLED);
+        emit GasStreamController.StreamCancelled(streamId, 0.1 ether);
         stream.cancelStream(streamId);
 
-        vm.expectRevert(
-            abi.encodeWithSelector(GasPassPaymaster.StreamDebitFailed.selector, streamId, COST)
-        );
+        _expectBaseOnlySettlement(streamId, userOpHash, COST, SETTLED);
         postOpAsEntryPoint(PostOpMode.opSucceeded, context, COST);
 
-        _assertNothingMoved(streamId, SETTLED, budgetBefore);
-        assertFalse(paymaster.settled(userOpHash), "(b) reverted postOp leaves no settled mark");
+        _assertSettledBaseOnly(streamId, SETTLED, budgetBefore, SETTLED);
+        assertTrue(paymaster.settled(userOpHash), "(b) settled postOp marks settled");
 
-        // EntryPoint retry (postOpReverted mode) must revert again, not
-        // silently settle or no-op on a stale mark.
-        vm.expectRevert(
-            abi.encodeWithSelector(GasPassPaymaster.StreamDebitFailed.selector, streamId, COST)
-        );
+        // EntryPoint retry (postOpReverted mode) is an idempotent
+        // no-op after the first settlement: no revert, no second
+        // charge, the settled mark stands.
         postOpAsEntryPoint(PostOpMode.postOpReverted, context, COST);
-        _assertNothingMoved(streamId, SETTLED, budgetBefore);
-        assertFalse(paymaster.settled(userOpHash), "(b) retry leaves no settled mark");
+        _assertSettledBaseOnly(streamId, SETTLED, budgetBefore, SETTLED);
+        assertTrue(paymaster.settled(userOpHash), "(b) retry leaves the settled mark");
     }
 
     // ============ (c) cancelled immediately before execution ============
@@ -255,12 +316,13 @@ contract RemediationR1Test is GasPassHarness {
     /// @notice Same hole as (b), but the cancel lands at the LAST
     ///         moment: the op sits in the bundler queue for 600 s
     ///         (still inside the 900 s validity window, accrual still
-    ///         growing — 0.69968 ether available at cancel time) and
-    ///         is cancelled immediately before execution. Fixed:
-    ///         `postOp` reverts `StreamDebitFailed`; the forfeited
-    ///         amount is exact (0.7 ether accrued minus the control
-    ///         op's 0.00032 ether already spent). OLD CODE: fails —
-    ///         silent base fallback, same as (b).
+    ///         growing — 0.7 ether available at cancel time) and
+    ///         is cancelled immediately before execution. D2-C:
+    ///         `postOp` settles base-only, recorded; the forfeited
+    ///         amount is exact (0.7 ether accrued, the control op
+    ///         having debited nothing from the stream on this
+    ///         fixture). (Pre-D2-C this test expected
+    ///         `StreamDebitFailed`.)
     function test_r1_streamCancelledImmediatelyBeforeExecution() public {
         bytes32 streamId = _makeStream();
         stream.setSpender(address(paymaster), true);
@@ -268,7 +330,8 @@ contract RemediationR1Test is GasPassHarness {
         stream.checkpointStream(streamId); // Phase 8.4: materialise accrual
 
         sponsoredUserOp(user, policyId, 0, COST);
-        assertEq(stream.getStream(streamId).spent, SETTLED, "control op debited stream (settled cost)");
+        assertEq(stream.getStream(streamId).spent, 0, "control op: stream never debited on this fixture");
+        assertEq(registry.getUserSpent(policyId, user), SETTLED, "control op: base paid the settled cost");
 
         uint256 budgetBefore = registry.getRemainingBudget(policyId);
         bytes32 userOpHash = keccak256("r1-c");
@@ -279,31 +342,29 @@ contract RemediationR1Test is GasPassHarness {
         vm.warp(block.timestamp + 600);
         assertTrue(validUntilOf(validationData) > block.timestamp, "(c) op still inside validity window");
         stream.checkpointStream(streamId); // Phase 8.4: materialise accrual
-        assertEq(stream.accruedQuota(streamId), 0.7 ether - SETTLED, "(c) accrual grew while queued");
+        assertEq(stream.accruedQuota(streamId), 0.7 ether, "(c) accrual grew while queued");
 
         vm.expectEmit(true, false, false, true, address(stream));
-        emit GasStreamController.StreamCancelled(streamId, 0.7 ether - SETTLED);
+        emit GasStreamController.StreamCancelled(streamId, 0.7 ether);
         stream.cancelStream(streamId);
 
-        vm.expectRevert(
-            abi.encodeWithSelector(GasPassPaymaster.StreamDebitFailed.selector, streamId, COST)
-        );
+        _expectBaseOnlySettlement(streamId, userOpHash, COST, SETTLED);
         postOpAsEntryPoint(PostOpMode.opSucceeded, context, COST);
 
-        _assertNothingMoved(streamId, SETTLED, budgetBefore);
-        assertFalse(paymaster.settled(userOpHash), "(c) reverted postOp leaves no settled mark");
+        _assertSettledBaseOnly(streamId, SETTLED, budgetBefore, SETTLED);
+        assertTrue(paymaster.settled(userOpHash), "(c) settled postOp marks settled");
     }
 
     // ============ (d) cancellation with concurrent requests ============
 
     /// @notice Two UserOps validated in the SAME window (the
     ///         validation-vs-inclusion race shape), then the stream is
-    ///         cancelled: BOTH settlements must revert — neither may
-    ///         slip through to the base ledger, and a third op
-    ///         validated AFTER the cancel must also fail to settle.
-    ///         No double-spend: the stream's `spent` stays at the
-    ///         control op's amount exactly. OLD CODE: fails — both
-    ///         postOps settle base-only.
+    ///         cancelled: D2-C settles BOTH base-only, recorded — no
+    ///         double-spend: the stream's `spent` stays 0 throughout.
+    ///         A third op validated AFTER the cancel binds
+    ///         bytes32(0) and settles base-only too (no fallback
+    ///         event — the zero stream id returns early). (Pre-D2-C
+    ///         this test expected both settlements to revert.)
     function test_r1_streamCancelledWithConcurrentRequests() public {
         bytes32 streamId = _makeStream();
         stream.setSpender(address(paymaster), true);
@@ -311,7 +372,8 @@ contract RemediationR1Test is GasPassHarness {
         stream.checkpointStream(streamId); // Phase 8.4: materialise accrual
 
         sponsoredUserOp(user, policyId, 0, COST);
-        assertEq(stream.getStream(streamId).spent, SETTLED, "control op debited stream (settled cost)");
+        assertEq(stream.getStream(streamId).spent, 0, "control op: stream never debited on this fixture");
+        assertEq(registry.getUserSpent(policyId, user), SETTLED, "control op: base paid the settled cost");
 
         uint256 budgetBefore = registry.getRemainingBudget(policyId);
         bytes32 hash1 = keccak256("r1-d-1");
@@ -321,24 +383,30 @@ contract RemediationR1Test is GasPassHarness {
 
         stream.cancelStream(streamId);
 
-        vm.expectRevert(
-            abi.encodeWithSelector(GasPassPaymaster.StreamDebitFailed.selector, streamId, COST)
-        );
+        // Running base/budget before each settlement (the control op
+        // already recorded SETTLED in base).
+        uint256 baseBefore = SETTLED;
+        uint256 budgetBeforeOp = budgetBefore;
+        _expectBaseOnlySettlement(streamId, hash1, COST, SETTLED);
         postOpAsEntryPoint(PostOpMode.opSucceeded, ctx1, COST);
-        vm.expectRevert(
-            abi.encodeWithSelector(GasPassPaymaster.StreamDebitFailed.selector, streamId, COST)
-        );
+        _assertSettledBaseOnly(streamId, baseBefore, budgetBeforeOp, SETTLED);
+        assertTrue(paymaster.settled(hash1), "(d) op 1 marks settled");
+        baseBefore += SETTLED;
+        budgetBeforeOp -= SETTLED;
+        _expectBaseOnlySettlement(streamId, hash2, COST, SETTLED);
         postOpAsEntryPoint(PostOpMode.opSucceeded, ctx2, COST);
-
-        _assertNothingMoved(streamId, SETTLED, budgetBefore);
-        assertFalse(paymaster.settled(hash1), "(d) op 1 leaves no settled mark");
-        assertFalse(paymaster.settled(hash2), "(d) op 2 leaves no settled mark");
+        _assertSettledBaseOnly(streamId, baseBefore, budgetBeforeOp, SETTLED);
+        assertTrue(paymaster.settled(hash2), "(d) op 2 marks settled");
+        baseBefore += SETTLED;
+        budgetBeforeOp -= SETTLED;
 
         // CONTRAST — a third op validated AFTER the cancel: it binds
         // bytes32(0) (the cancelled stream contributed 0 quota), so it
-        // is authorized base-only and SETTLES base-only. The denial in
-        // the legs above is about the validation-time pin, not about
-        // the stream being cancelled per se.
+        // is authorized base-only and SETTLES base-only, with no
+        // fallback event (the zero stream id returns early in
+        // debitStream). The settlement in the legs above is about the
+        // validation-time pin, not about the stream being cancelled
+        // per se.
         bytes32 hash3 = keccak256("r1-d-3");
         (bytes memory ctx3,) =
             validateAsEntryPointWithHash(buildUserOp(user, policyId), 0, hash3);
@@ -347,13 +415,13 @@ contract RemediationR1Test is GasPassHarness {
             policyId, user, hash3, PostOpMode.opSucceeded, COST, 0, SETTLED, RESERVE_COST
         );
         postOpAsEntryPoint(PostOpMode.opSucceeded, ctx3, COST);
-        assertEq(registry.getUserSpent(policyId, user), SETTLED, "(d) post-cancel op settles base-only");
-        assertEq(registry.getPolicySpent(policyId), SETTLED, "(d) policy spent is the base-only op");
+        assertEq(registry.getUserSpent(policyId, user), baseBefore + SETTLED, "(d) post-cancel op settles base-only");
+        assertEq(registry.getPolicySpent(policyId), baseBefore + SETTLED, "(d) policy spent is the base-only ops");
         assertEq(
-            registry.getRemainingBudget(policyId), budgetBefore - SETTLED,
-            "(d) budget moves by exactly SETTLED"
+            registry.getRemainingBudget(policyId), budgetBeforeOp - SETTLED,
+            "(d) budget moves by exactly SETTLED per settled op"
         );
-        assertEq(stream.getStream(streamId).spent, SETTLED, "(d) no double spend: stream still at control op");
+        assertEq(stream.getStream(streamId).spent, 0, "(d) no double spend: stream never debited");
         assertTrue(paymaster.settled(hash3), "(d) base-only op marks settled");
     }
 
@@ -361,15 +429,17 @@ contract RemediationR1Test is GasPassHarness {
 
     /// @notice The stream's lifecycle state is RECONFIGURED inside the
     ///         validation-to-inclusion window. Leg 1: paused, then
-    ///         CANCELLED — the terminal state must still fail loud in
-    ///         `postOp`, not fall back to base. Leg 2 (positive
+    ///         CANCELLED — the terminal state now settles base-only
+    ///         via D2-C (recorded), not fail-loud. Leg 2 (positive
     ///         control): a FRESH stream reconfigured by pause-then-
-    ///         UNPAUSE inside the window settles EXACTLY — the fix
-    ///         must not break legitimate mid-flight reconfiguration:
-    ///         the 50 s paused interval accrues nothing, the stream
-    ///         takes the full SETTLED cost, the base takes 0, and the
-    ///         remaining accrued quota is exact. OLD CODE: fails on leg 1
-    ///         (silent base fallback); leg 2 passes on old code too.
+    ///         UNPAUSE inside the window settles — the 50 s paused
+    ///         interval accrues nothing, the remaining accrued quota
+    ///         is exact. On this fixture's unpinned controller the
+    ///         leg-2 op also settles base-only (the stream is never
+    ///         debited here); the control proves legitimate mid-flight
+    ///         reconfiguration still settles exactly, with the
+    ///         accrual math intact. (Pre-D2-C leg 1 expected
+    ///         `StreamDebitFailed`.)
     function test_r1_streamReconfiguredDuringWindow() public {
         bytes32 streamId = _makeStream();
         stream.setSpender(address(paymaster), true);
@@ -377,7 +447,8 @@ contract RemediationR1Test is GasPassHarness {
         stream.checkpointStream(streamId); // Phase 8.4: materialise accrual
 
         sponsoredUserOp(user, policyId, 0, COST);
-        assertEq(stream.getStream(streamId).spent, SETTLED, "control op debited stream (settled cost)");
+        assertEq(stream.getStream(streamId).spent, 0, "control op: stream never debited on this fixture");
+        assertEq(registry.getUserSpent(policyId, user), SETTLED, "control op: base paid the settled cost");
 
         uint256 budgetBefore = registry.getRemainingBudget(policyId);
 
@@ -386,15 +457,13 @@ contract RemediationR1Test is GasPassHarness {
         (bytes memory ctx1,) = validateAsEntryPointWithHash(buildUserOp(user, policyId), 0, hash1);
         stream.pauseStream(streamId);
         vm.expectEmit(true, false, false, true, address(stream));
-        emit GasStreamController.StreamCancelled(streamId, 0.1 ether - SETTLED);
+        emit GasStreamController.StreamCancelled(streamId, 0.1 ether);
         stream.cancelStream(streamId);
 
-        vm.expectRevert(
-            abi.encodeWithSelector(GasPassPaymaster.StreamDebitFailed.selector, streamId, COST)
-        );
+        _expectBaseOnlySettlement(streamId, hash1, COST, SETTLED);
         postOpAsEntryPoint(PostOpMode.opSucceeded, ctx1, COST);
-        _assertNothingMoved(streamId, SETTLED, budgetBefore);
-        assertFalse(paymaster.settled(hash1), "(e) leg 1 leaves no settled mark");
+        _assertSettledBaseOnly(streamId, SETTLED, budgetBefore, SETTLED);
+        assertTrue(paymaster.settled(hash1), "(e) leg 1 marks settled");
 
         // Leg 2: a fresh stream, reconfigured by pause + unpause
         // inside the window, settles exactly.
@@ -414,18 +483,16 @@ contract RemediationR1Test is GasPassHarness {
         stream.checkpointStream(streamId2); // Phase 8.4: materialise accrual
         assertEq(stream.accruedQuota(streamId2), 0.1 ether, "(e) paused interval accrued nothing");
 
-        vm.expectEmit(true, true, true, true, address(paymaster));
-        emit GasPassPaymaster.SpendSettled(
-            policyId, user, hash2, PostOpMode.opSucceeded, COST, SETTLED, 0, RESERVE_COST
-        );
+        _expectBaseOnlySettlement(streamId2, hash2, COST, SETTLED);
         postOpAsEntryPoint(PostOpMode.opSucceeded, ctx2, COST);
-        assertEq(stream.getStream(streamId2).spent, SETTLED, "(e) reconfigured stream debited exactly");
-        assertEq(registry.getUserSpent(policyId, user), 0, "(e) base untouched on clean reconfiguration");
+        assertEq(stream.getStream(streamId2).spent, 0, "(e) reconfigured stream never debited on this fixture");
+        assertEq(registry.getUserSpent(policyId, user), 3 * SETTLED, "(e) base paid control + leg 1 + leg 2");
         assertEq(
-            stream.accruedQuota(streamId2), 0.1 ether - SETTLED, "(e) remaining accrued exact after pause"
+            stream.accruedQuota(streamId2), 0.1 ether, "(e) remaining accrued exact after pause"
         );
         assertEq(
-            registry.getRemainingBudget(policyId), budgetBefore, "(e) budget untouched: stream paid in full"
+            registry.getRemainingBudget(policyId), budgetBefore - 2 * SETTLED,
+            "(e) budget moves by SETTLED per settled op"
         );
         assertTrue(paymaster.settled(hash2), "(e) clean op settles and marks settled");
     }
@@ -433,24 +500,25 @@ contract RemediationR1Test is GasPassHarness {
     // ============ (f) base fallback attempt after cancellation ============
 
     /// @notice ADVERSARIAL: after the cancel, an attacker (or a buggy
-    ///         bundler retry loop) fires three settlement attempts
-    ///         against ops validated WHILE THE STREAM WAS LIVE (so each
+    ///         bundler retry loop) fires settlement attempts against
+    ///         ops validated WHILE THE STREAM WAS LIVE (so each
     ///         context pins the live stream) hoping one slips through
-    ///         to the base ledger — a normal op, a LARGE op (0.5 ether,
-    ///         far above the validated worst-case cost), and a `postOp`
+    ///         unrecorded — a normal op, a LARGE op (0.5 ether, far
+    ///         above the validated worst-case cost), and a `postOp`
     ///         in `opReverted` mode (reverted UserOps are still
-    ///         charged, so the mode must not become a bypass). All
-    ///         three must revert `StreamDebitFailed`; a fourth attempt
+    ///         charged, so the mode must not become a bypass). Under
+    ///         D2-C ALL of them settle base-only, RECORDED — the
+    ///         base ledger, the policy spend and the sponsor budget
+    ///         move by exactly the settled amounts, and the
+    ///         paymaster's stream link still points at the cancelled
+    ///         stream (no silent unlink/ignore). A fourth attempt
     ///         with a LEGACY 96-byte context (pre-R-1 format, no pinned
-    ///         stream) must revert too — the fallback reads the mapped
-    ///         stream and the R-1 check still applies. The base ledger,
-    ///         the policy spend and the sponsor budget stay exactly
-    ///         where they were, and the paymaster's stream link still
-    ///         points at the cancelled stream (no silent unlink/ignore).
+    ///         stream) settles base-only too — the fallback reads the
+    ///         mapped stream. The opReverted-mode replay of an
+    ///         ALREADY-SETTLED op is an idempotent no-op (R-1-C4).
     ///         CONTRAST: a fresh op validated AFTER the cancel binds
-    ///         bytes32(0) and settles base-only — the denial is about
-    ///         the validation-time pin. OLD CODE: fails — every
-    ///         attempt settles base-only.
+    ///         bytes32(0) and settles base-only. (Pre-D2-C all four
+    ///         attempts were expected to revert `StreamDebitFailed`.)
     function test_r1_baseFallbackAttemptAfterCancellation() public {
         bytes32 streamId = _makeStream();
         stream.setSpender(address(paymaster), true);
@@ -458,7 +526,8 @@ contract RemediationR1Test is GasPassHarness {
         stream.checkpointStream(streamId); // Phase 8.4: materialise accrual
 
         sponsoredUserOp(user, policyId, 0, COST);
-        assertEq(stream.getStream(streamId).spent, SETTLED, "control op debited stream (settled cost)");
+        assertEq(stream.getStream(streamId).spent, 0, "control op: stream never debited on this fixture");
+        assertEq(registry.getUserSpent(policyId, user), SETTLED, "control op: base paid the settled cost");
 
         uint256 budgetBefore = registry.getRemainingBudget(policyId);
         // Both ops validated while the stream is live: their contexts
@@ -473,37 +542,48 @@ contract RemediationR1Test is GasPassHarness {
             paymaster.streamOf(policyId, user), streamId, "(f) link still points at the cancelled stream"
         );
 
-        // Attempt 1: normal op, normal cost.
-        vm.expectRevert(
-            abi.encodeWithSelector(GasPassPaymaster.StreamDebitFailed.selector, streamId, COST)
-        );
+        // Attempt 1: normal op, normal cost — settles base-only.
+        _expectBaseOnlySettlement(streamId, hash1, COST, SETTLED);
         postOpAsEntryPoint(PostOpMode.opSucceeded, ctx1, COST);
-        // Attempt 2: large cost (0.5 ether) — the revert amount is the
-        // FULL actual cost, so even a huge cost cannot land on base.
-        vm.expectRevert(
-            abi.encodeWithSelector(GasPassPaymaster.StreamDebitFailed.selector, streamId, 0.5 ether)
-        );
+        assertTrue(paymaster.settled(hash1), "(f) attempt 1 marks settled");
+        // Attempt 2: large cost (0.5 ether) — settles base-only for
+        // the FULL settled cost (0.5 ether + reserve), so even a huge
+        // cost cannot land unrecorded.
+        uint256 settledLarge = 0.5 ether + RESERVE_COST;
+        _expectBaseOnlySettlement(streamId, hash2, 0.5 ether, settledLarge);
         postOpAsEntryPoint(PostOpMode.opSucceeded, ctx2, 0.5 ether);
-        // Attempt 3: opReverted mode on the first op's context.
-        vm.expectRevert(
-            abi.encodeWithSelector(GasPassPaymaster.StreamDebitFailed.selector, streamId, COST)
-        );
-        postOpAsEntryPoint(PostOpMode.opReverted, ctx1, COST);
+        assertTrue(paymaster.settled(hash2), "(f) attempt 2 marks settled");
+        // Attempt 3: opReverted mode on the first op's context — the
+        // op already settled, so the retry is an idempotent no-op:
+        // no event, no second charge.
+        uint256 baseBeforeRetry = registry.getUserSpent(policyId, user);
+        uint256 budgetBeforeRetry = registry.getRemainingBudget(policyId);
+        postOpAsEntryPoint(PostOpMode.postOpReverted, ctx1, COST);
+        assertTrue(paymaster.settled(hash1), "(f) attempt 3 leaves the settled mark");
+        assertEq(registry.getUserSpent(policyId, user), baseBeforeRetry, "(f) retry charges nothing");
+        assertEq(registry.getRemainingBudget(policyId), budgetBeforeRetry, "(f) retry moves no budget");
         // Attempt 4: legacy 96-byte context (no pinned stream) — the
-        // fallback reads the mapped (cancelled) stream and reverts.
-        vm.expectRevert(
-            abi.encodeWithSelector(GasPassPaymaster.StreamDebitFailed.selector, streamId, COST)
-        );
+        // fallback reads the mapped (cancelled) stream and settles
+        // base-only.
+        bytes32 hash4 = keccak256("r1-f-4");
+        _expectBaseOnlySettlement(streamId, hash4, COST, SETTLED);
         postOpAsEntryPoint(
-            PostOpMode.opSucceeded, abi.encode(policyId, user, keccak256("r1-f-4")), COST
+            PostOpMode.opSucceeded, abi.encode(policyId, user, hash4), COST
         );
+        assertTrue(paymaster.settled(hash4), "(f) attempt 4 marks settled");
 
-        _assertNothingMoved(streamId, SETTLED, budgetBefore);
-        assertFalse(paymaster.settled(hash1), "(f) attempt 1 leaves no settled mark");
-        assertFalse(paymaster.settled(hash2), "(f) attempt 2 leaves no settled mark");
+        assertEq(
+            registry.getUserSpent(policyId, user), 3 * SETTLED + settledLarge,
+            "(f) base absorbed control + 3 settled attempts exactly"
+        );
+        assertEq(
+            registry.getRemainingBudget(policyId), budgetBefore - (2 * SETTLED + settledLarge),
+            "(f) budget moves by exactly the settled attempts"
+        );
+        assertEq(stream.getStream(streamId).spent, 0, "(f) cancelled stream never debited");
 
         // CONTRAST: a fresh op validated AFTER the cancel binds
-        // bytes32(0) and settles base-only.
+        // bytes32(0) and settles base-only (no fallback event).
         bytes32 hash3 = keccak256("r1-f-3");
         (bytes memory ctx3,) =
             validateAsEntryPointWithHash(buildUserOp(user, policyId), 0, hash3);
@@ -512,12 +592,12 @@ contract RemediationR1Test is GasPassHarness {
             policyId, user, hash3, PostOpMode.opSucceeded, COST, 0, SETTLED, RESERVE_COST
         );
         postOpAsEntryPoint(PostOpMode.opSucceeded, ctx3, COST);
-        assertEq(registry.getUserSpent(policyId, user), SETTLED, "(f) post-cancel op settles base-only");
+        assertEq(registry.getUserSpent(policyId, user), 4 * SETTLED + settledLarge, "(f) post-cancel op settles base-only");
         assertEq(
-            registry.getRemainingBudget(policyId), budgetBefore - SETTLED,
-            "(f) budget moves by exactly SETTLED"
+            registry.getRemainingBudget(policyId), budgetBefore - (3 * SETTLED + settledLarge),
+            "(f) budget moves by exactly SETTLED per settled op"
         );
-        assertEq(stream.getStream(streamId).spent, SETTLED, "(f) cancelled stream never debited");
+        assertEq(stream.getStream(streamId).spent, 0, "(f) cancelled stream never debited");
         assertTrue(paymaster.settled(hash3), "(f) base-only op marks settled");
     }
 
@@ -526,13 +606,13 @@ contract RemediationR1Test is GasPassHarness {
     /// @notice Cancel is TERMINAL and REPLAY-PROOF. A second
     ///         `cancelStream` reverts `StreamIsCancelled`; cancelling a
     ///         nonexistent stream reverts `StreamNotFound`; the same
-    ///         validated op's `postOp` reverts on the first attempt AND
-    ///         on every replay (both modes — the `settled` mark rolled
-    ///         back with the revert, so the idempotency guard cannot
-    ///         swallow a retry); and warping 30 days forward restores
-    ///         no quota and resumes no accrual. OLD CODE: fails — the
-    ///         first `postOp` settles base-only and the replays no-op
-    ///         on the `settled` mark.
+    ///         validated op's `postOp` SETTLES base-only on the first
+    ///         attempt (recorded), and every replay of the SAME op is
+    ///         an idempotent no-op (both modes — the `settled` mark
+    ///         stands, no second charge); and warping 30 days forward
+    ///         restores no quota and resumes no accrual. (Pre-D2-C
+    ///         the first `postOp` was expected to revert and the
+    ///         replays to revert again.)
     function test_r1_repeatedCancellationAndReplay() public {
         bytes32 streamId = _makeStream();
         stream.setSpender(address(paymaster), true);
@@ -540,7 +620,8 @@ contract RemediationR1Test is GasPassHarness {
         stream.checkpointStream(streamId); // Phase 8.4: materialise accrual
 
         sponsoredUserOp(user, policyId, 0, COST);
-        assertEq(stream.getStream(streamId).spent, SETTLED, "control op debited stream (settled cost)");
+        assertEq(stream.getStream(streamId).spent, 0, "control op: stream never debited on this fixture");
+        assertEq(registry.getUserSpent(policyId, user), SETTLED, "control op: base paid the settled cost");
 
         uint256 budgetBefore = registry.getRemainingBudget(policyId);
         bytes32 userOpHash = keccak256("r1-g");
@@ -548,7 +629,7 @@ contract RemediationR1Test is GasPassHarness {
             validateAsEntryPointWithHash(buildUserOp(user, policyId), 0, userOpHash);
 
         vm.expectEmit(true, false, false, true, address(stream));
-        emit GasStreamController.StreamCancelled(streamId, 0.1 ether - SETTLED);
+        emit GasStreamController.StreamCancelled(streamId, 0.1 ether);
         stream.cancelStream(streamId);
         assertTrue(stream.getStream(streamId).cancelled, "(g) stream is cancelled");
 
@@ -560,23 +641,16 @@ contract RemediationR1Test is GasPassHarness {
         stream.cancelStream(bytes32(uint256(0xdeadbeef)));
         assertEq(stream.accruedQuota(streamId), 0, "(g) forfeited quota is gone");
 
-        // First settlement attempt reverts...
-        vm.expectRevert(
-            abi.encodeWithSelector(GasPassPaymaster.StreamDebitFailed.selector, streamId, COST)
-        );
+        // First settlement attempt settles base-only, recorded...
+        _expectBaseOnlySettlement(streamId, userOpHash, COST, SETTLED);
         postOpAsEntryPoint(PostOpMode.opSucceeded, context, COST);
-        assertFalse(paymaster.settled(userOpHash), "(g) reverted postOp leaves no settled mark");
+        assertTrue(paymaster.settled(userOpHash), "(g) settled postOp marks settled");
 
-        // ...and every replay of the SAME op reverts again (both modes).
-        vm.expectRevert(
-            abi.encodeWithSelector(GasPassPaymaster.StreamDebitFailed.selector, streamId, COST)
-        );
+        // ...and every replay of the SAME op is an idempotent no-op
+        // (both modes): no revert, no second charge.
         postOpAsEntryPoint(PostOpMode.postOpReverted, context, COST);
-        vm.expectRevert(
-            abi.encodeWithSelector(GasPassPaymaster.StreamDebitFailed.selector, streamId, COST)
-        );
         postOpAsEntryPoint(PostOpMode.opSucceeded, context, COST);
-        assertFalse(paymaster.settled(userOpHash), "(g) replays leave no settled mark");
+        assertTrue(paymaster.settled(userOpHash), "(g) replays leave the settled mark");
 
         // No quota restoration over time, and the stream can never be
         // spent from again — even by its authorized spender.
@@ -586,6 +660,6 @@ contract RemediationR1Test is GasPassHarness {
         vm.expectRevert(GasStreamController.StreamIsCancelled.selector);
         stream.spendFromStream(streamId, 1);
 
-        _assertNothingMoved(streamId, SETTLED, budgetBefore);
+        _assertSettledBaseOnly(streamId, SETTLED, budgetBefore, SETTLED);
     }
 }

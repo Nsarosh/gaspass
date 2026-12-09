@@ -42,8 +42,9 @@ import {PackedUserOperation, PostOpMode} from "../../contracts/IEntryPointV07.so
 ///         (4) reservation-enabled, (5) revoked policy (gas-to-revert),
 ///         (6) expired entitlement (validation returns a past validUntil;
 ///         EntryPoint AA32 rejects at inclusion — see note in test),
-///         (7) postOp success, (8) postOp revert + retry (cancelled
-///         stream, gas-to-revert in both modes), (9) worst-case valid
+///         (7) postOp success, (8) postOp settle + retry (cancelled
+///         stream, gas-to-settle in both modes — D2-C flip, 8.5.59),
+///         (9) worst-case valid
 ///         path (entitlement + stream split + reservation + 2-call batch),
 ///         (10) worst-case postOp with mode opReverted — the F-DEF-1
 ///         failure feed adds one cold bucket write + event on this path
@@ -54,6 +55,8 @@ import {PackedUserOperation, PostOpMode} from "../../contracts/IEntryPointV07.so
 contract GasProfilesPhase84Test is GasPassHarness {
     bytes32 internal policyId;
     uint256 internal constant COST = 0.00032 ether;
+    uint256 internal constant RESERVE_COST = 650_000 gwei; // 0.00065 ether
+    uint256 internal constant SETTLED = COST + RESERVE_COST; // 0.00097 ether
     uint256 internal constant WORST = 1_170_000 gwei;
 
     function setUp() public {
@@ -321,19 +324,29 @@ contract GasProfilesPhase84Test is GasPassHarness {
     //     inclusion: postOp reverts StreamDebitFailed in BOTH modes
     //     (opSucceeded, then the EntryPoint's postOpReverted retry).
     //     Gas-to-revert is measured in both modes; neither may settle.
-    function test_p84_postOp_revertAndRetry_cancelledStream() public {
+    /// @notice (8) postOp settle + retry (cancelled stream) — FLIPPED
+    ///         by the D2-C overturn (Phase 8.5.59, gate 5). The
+    ///         cancelled-stream postOp no longer reverts: it settles
+    ///         base-only, recorded, inside the 650k floor, and the
+    ///         EntryPoint retry is an idempotent no-op (no second
+    ///         charge, also inside the floor). The gas numbers are
+    ///         the settle path, not the revert path.
+    function test_p84_postOp_settleAndRetry_cancelledStream() public {
         bytes32 sid = _makeStream(policyId);
         vm.warp(block.timestamp + 3600);
-        (, bytes memory ctx,) = _measureValidate(buildUserOp(user, policyId), keccak256("p84-p-cancel"));
+        bytes32 h = keccak256("p84-p-cancel");
+        (, bytes memory ctx,) = _measureValidate(buildUserOp(user, policyId), h);
         stream.cancelStream(sid);
-        (uint256 g1, bool r1) = _measurePostOpRevert(ctx, COST, PostOpMode.opSucceeded);
-        emit log_named_uint("P84 postOp revert (cancelled stream, opSucceeded)", g1);
-        assertTrue(r1, "cancelled-stream postOp must revert");
-        (uint256 g2, bool r2) = _measurePostOpRevert(ctx, COST, PostOpMode.postOpReverted);
-        emit log_named_uint("P84 postOp revert (cancelled stream, postOpReverted retry)", g2);
-        assertTrue(r2, "retry must revert again");
-        assertEq(registry.getUserSpent(policyId, user), 0, "no spend recorded on reverted postOp");
-        assertLt(g1, paymaster.POST_OP_GAS_FLOOR(), "revert path must fit the 650k floor");
+        uint256 g1 = _measurePostOp(ctx, COST, PostOpMode.opSucceeded);
+        emit log_named_uint("P84 postOp settle (cancelled stream, opSucceeded)", g1);
+        assertEq(registry.getUserSpent(policyId, user), SETTLED, "cancelled-stream postOp settles base-only, recorded");
+        assertEq(stream.getStream(sid).spent, 0, "cancelled stream never debited");
+        assertTrue(paymaster.settled(h), "settled postOp marks settled");
+        assertLt(g1, paymaster.POST_OP_GAS_FLOOR(), "settle path must fit the 650k floor");
+        uint256 g2 = _measurePostOp(ctx, COST, PostOpMode.postOpReverted);
+        emit log_named_uint("P84 postOp retry (cancelled stream, postOpReverted idempotent no-op)", g2);
+        assertEq(registry.getUserSpent(policyId, user), SETTLED, "retry charges nothing");
+        assertTrue(paymaster.settled(h), "retry leaves the settled mark");
         assertLt(g2, paymaster.POST_OP_GAS_FLOOR(), "retry path must fit the 650k floor");
     }
 

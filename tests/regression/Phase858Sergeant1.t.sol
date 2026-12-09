@@ -85,6 +85,8 @@ contract Phase858Sergeant1Test is Test {
         keccak256("SpendSettled(bytes32,address,bytes32,uint8,uint256,uint256,uint256,uint256)");
     bytes32 internal constant POSTOP_REVERT_REASON =
         keccak256("PostOpRevertReason(bytes32,address,uint256,bytes)");
+    bytes32 internal constant FALLBACK_CANCELLED =
+        keccak256("StreamCancelledFallbackToBase(bytes32,uint256)");
 
     IEntryPointV07 internal entryPoint;
     GasPassRegistry internal registry;
@@ -311,6 +313,12 @@ contract Phase858Sergeant1Test is Test {
         return x >= 0 ? uint256(x) : uint256(-x);
     }
 
+    function _countTopic(Vm.Log[] memory logs, bytes32 topic) internal pure returns (uint256 n) {
+        for (uint256 i = 0; i < logs.length; i++) {
+            if (logs[i].topics[0] == topic) n++;
+        }
+    }
+
     // ---------- owner-stream rig (cancel / pause triggers) ----------
 
     /// @notice Deploy a second stream controller owned by the
@@ -489,7 +497,16 @@ contract Phase858Sergeant1Test is Test {
     ///         (the stream owner cancels) and unreachable by A1 in
     ///         the default deployment — this test demonstrates the
     ///         accounting consequence, not an attacker exploit.
-    function test_oe1_revertedPostOp_gapIsExactlyTheCharge() public {
+    /// @notice OE1 — FLIPPED by the D2-C overturn (Phase 8.5.59,
+    ///         gate 5): a cancel-triggered victim now SETTLES
+    ///         base-only, recorded — the gap is exactly the charge
+    ///         no longer: the charge IS recorded (`SpendSettled`
+    ///         fires, exactly one `StreamCancelledFallbackToBase`
+    ///         event), SHORT_obs stays inside [-DELTA, DELTA], the
+    ///         `settled` mark is set, the cancelled stream is never
+    ///         debited. (Pre-D2-C the victim's postOp reverted and
+    ///         the unrecorded charge was exactly the SHORT_obs gap.)
+    function test_oe1_settledPostOp_gapIsExactlyTheCharge() public {
         _deployOwnerStream();
         // Phase 8.5.10 (CH-44): link the owner stream BEFORE binding
         // (setStream freezes once bound+funded); the previewed id is
@@ -498,15 +515,18 @@ contract Phase858Sergeant1Test is Test {
         _linkOwnerStream(id);
         assertEq(_createActivePolicy(address(account)), id, "previewed policy id went stale");
         uint256 nonce0 = INonceManager(ENTRYPOINT).getNonce(address(ownerAccount), 0);
-        bytes memory cancelCall = _execCalldata(
-            address(stream2), abi.encodeWithSelector(GasStreamController.cancelStream.selector, streamId2)
+        PackedUserOperation memory op1 = _opNoPaymaster(
+            address(ownerAccount),
+            nonce0,
+            _execCalldata(
+                address(stream2), abi.encodeWithSelector(GasStreamController.cancelStream.selector, streamId2)
+            ),
+            300_000,
+            1 gwei
         );
-        PackedUserOperation memory op1 =
-            _opNoPaymaster(address(ownerAccount), nonce0, cancelCall, 300_000, 1 gwei);
         PackedUserOperation memory op2 = _buildOp(
             address(ownerAccount), id, uint48(block.timestamp + 900), nonce0 + 1, 1 gwei
         );
-        bytes32 hash2 = _userOpHash(op2);
         uint256 depBefore = _deposit();
         uint256 spentBefore = paymaster.settledSpent();
         vm.recordLogs();
@@ -514,46 +534,52 @@ contract Phase858Sergeant1Test is Test {
         ops[0] = op1;
         ops[1] = op2;
         _handleOps(ops);
+        // NOTE: `vm.getRecordedLogs()` may be called only ONCE per
+        // recording — a second call returns empty (proven by the
+        // first 8.5.59 run: the fallback count read 0). Capture the
+        // logs once and share them between `_summarize` and
+        // `_countTopic`. (`cancelCall` / `hash2` are inlined here
+        // to keep this function under the compiler's stack limit.)
+        Vm.Log[] memory logs = vm.getRecordedLogs();
         (bool[] memory successes, uint256[] memory costs, uint256 nSpend, uint256 nPostOpReason) =
-            _summarize(vm.getRecordedLogs());
+            _summarize(logs);
         assertTrue(successes[0], "cancel op must succeed");
-        assertFalse(successes[1], "victim op must report success=false");
+        assertTrue(successes[1], "victim op must report success=true");
         assertGt(costs[1], 0, "victim op must be charged");
         assertEq(_deposit(), depBefore - costs[1], "deposit delta must equal actualGasCost");
-        assertEq(nSpend, 0, "NO SpendSettled: the charge is recorded nowhere");
-        assertEq(nPostOpReason, 1, "exactly one PostOpRevertReason: no postOp retry");
-        assertFalse(paymaster.settled(hash2), "settled mark must be false (frame rolled back)");
-        assertEq(paymaster.settledSpent(), spentBefore, "X_p must not move on a reverted postOp");
-        assertEq(_shortObs(0), int256(costs[1]), "SHORT_obs rises by exactly the unrecorded charge");
+        assertEq(nSpend, 1, "exactly one SpendSettled: the charge IS recorded");
+        assertEq(nPostOpReason, 0, "no PostOpRevertReason");
+        assertEq(_countTopic(logs, FALLBACK_CANCELLED), 1, "exactly one StreamCancelledFallbackToBase event");
+        assertTrue(paymaster.settled(_userOpHash(op2)), "settled mark must be true");
+        assertGt(paymaster.settledSpent(), spentBefore, "settledSpent must move on a settled postOp");
+        assertLe(_shortObs(0), int256(DELTA), "SHORT_obs stays inside [-DELTA, DELTA]");
+        assertGe(_shortObs(0), -int256(DELTA), "SHORT_obs stays inside [-DELTA, DELTA]");
+        assertEq(stream2.getStream(streamId2).spent, 0, "cancelled stream never debited");
+        assertGt(registry.getUserSpent(id, address(ownerAccount)), 0, "base ledger recorded the charge");
         emit log_named_uint("OE1 victim actualGasCost (wei)", costs[1]);
     }
 
     // ================= (4) cross-bundle halt + recovery =================
 
-    /// @notice HALT (FLOAT_PROOF §7.2, F1-protected): repeated
-    ///         CANCEL-triggered victims (fee 10 gwei, ~0.00419
-    ///         ether each) accrue unrecorded charges until
-    ///         SHORT_obs exceeds H_halt (0.06 ether). The NEXT
-    ///         bundle then aborts at validation with
-    ///         `UnaccountedShortfall` — nothing executes, the
-    ///         deposit does not move, no new `SpendSettled`
-    ///         appears — and the halt persists until the owner
-    ///         pauses + `rebaselineDeposit()` re-anchors, after
-    ///         which a healthy op executes again.
-    /// @dev Phase 8.5.18 (R-23 D1+D2-P): this test originally
-    ///         drove the gap with PAUSE triggers. Pause victims
-    ///         now SETTLE (D1 pre-validation parity + D2-P
-    ///         postOp fallback), so pause can no longer trip the
-    ///         halt — the gap is driven with CANCEL triggers
-    ///         instead (the still-open half; D2-C was NOT shipped,
-    ///         R-1 preserved). Cancel is one-shot per stream, so
-    ///         after each drain a FRESH stream is linked on the
-    ///         same (policy, user) — allowed while the unit is
-    ///         live because the linked stream is cancelled
-    ///         (`setStream` bypasses the CH-44 freeze for a
-    ///         cancelled link). The halt + recovery mechanics
-    ///         themselves are unchanged.
-    function test_oe1_crossBundleHaltAndRecovery() public {
+    /// @notice CROSS-BUNDLE — FLIPPED by the D2-C overturn (Phase
+    ///         8.5.59, gate 5): repeated CANCEL-triggered victims
+    ///         (fee 10 gwei, ~0.00419 ether each) NO LONGER accrue
+    ///         unrecorded charges. Fifteen consecutive cancel-victim
+    ///         episodes — enough that the OLD drain would have
+    ///         pushed SHORT_obs past H_halt (0.06 ether) and tripped
+    ///         the halt — now ALL SETTLE base-only, recorded:
+    ///         `SpendSettled` fires per victim, exactly one
+    ///         `StreamCancelledFallbackToBase` event per victim,
+    ///         SHORT_obs stays inside [-DELTA, DELTA] throughout,
+    ///         and sponsorship keeps working with no halt and no
+    ///         recovery needed (a healthy op executes right after).
+    ///         (Pre-D2-C this test drove the gap past H_halt, proved
+    ///         the halted bundle reverts, and proved recovery via
+    ///         cover + rebaseline — the halt/recovery helpers are
+    ///         removed with it; the halt mechanism itself is still
+    ///         pinned by
+    ///         `test_oe1_sameBundlePrefundCounting_abortsAtThirdOp`.)
+    function test_oe1_crossBundleCancelVictimsSettle_noHalt() public {
         _deployOwnerStream();
         // Phase 8.5.10 (CH-44): link the owner stream BEFORE binding
         // (setStream freezes once bound+funded); the previewed id is
@@ -564,101 +590,55 @@ contract Phase858Sergeant1Test is Test {
         uint256 fee = 10 gwei;
         uint256 totalVictimCharge;
         uint256 victims;
-        // Accrue unrecorded charges until SHORT_obs > H_halt.
-        while (_shortObs(0) <= int256(HALT_BOUND)) {
+        uint256 spentBefore = paymaster.settledSpent();
+        // Fifteen episodes: ~15 x 0.00419 ether ~= 0.063 ether of
+        // victim charges — past H_halt under the old drain.
+        for (uint256 i = 0; i < 15; i++) {
             uint256 nonce0 = INonceManager(ENTRYPOINT).getNonce(address(ownerAccount), 0);
-            PackedUserOperation memory cancelOp = _cancelOp(nonce0, fee);
-            PackedUserOperation memory victimOp = _buildOp(
-                address(ownerAccount), id, uint48(block.timestamp + 900), nonce0 + 1, fee
-            );
             vm.recordLogs();
             PackedUserOperation[] memory ops = new PackedUserOperation[](2);
-            ops[0] = cancelOp;
-            ops[1] = victimOp;
+            ops[0] = _cancelOp(nonce0, fee);
+            ops[1] = _buildOp(address(ownerAccount), id, uint48(block.timestamp + 900), nonce0 + 1, fee);
             _handleOps(ops);
-            (bool[] memory successes, uint256[] memory costs, uint256 nSpend,) =
-                _summarize(vm.getRecordedLogs());
+            // NOTE: `vm.getRecordedLogs()` may be called only ONCE
+            // per recording — a second call returns empty. Capture
+            // the logs once and share them. (The cancel/victim ops
+            // are inlined into the bundle to keep this loop under
+            // the compiler's stack limit.)
+            Vm.Log[] memory logs = vm.getRecordedLogs();
+            (bool[] memory successes, uint256[] memory costs, uint256 nSpend, uint256 nPostOpReason) =
+                _summarize(logs);
             assertTrue(successes[0], "cancel op must succeed");
-            assertFalse(successes[1], "victim op must report success=false");
-            assertEq(nSpend, 0, "no SpendSettled for victims");
+            assertTrue(successes[1], "victim op must report success=true");
+            assertEq(nSpend, 1, "SpendSettled must fire for the victim");
+            assertEq(nPostOpReason, 0, "no PostOpRevertReason");
+            assertEq(_countTopic(logs, FALLBACK_CANCELLED), 1, "one cancel-fallback event per victim");
             totalVictimCharge += costs[1];
             victims++;
-            assertEq(_shortObs(0), int256(totalVictimCharge), "SHORT_obs tracks the accrued gap");
+            assertLe(_shortObs(0), int256(DELTA), "SHORT_obs stays in band after each episode");
+            assertGe(_shortObs(0), -int256(DELTA), "SHORT_obs stays in band after each episode");
             // Re-link a FRESH stream for the next victim: the
-            // drained stream is cancelled, so `setStream` is
+            // settled stream is cancelled, so `setStream` is
             // allowed despite the CH-44 freeze. (Warp +
             // checkpoint inside re-accrue the fresh stream.)
             _linkOwnerStream(id);
-            assertLt(victims, 40, "halt must engage within 40 victims");
         }
-        emit log_named_uint("OE1 victims to trip", victims);
-        emit log_named_uint("OE1 total unrecorded charge (wei)", totalVictimCharge);
-        assertGt(uint256(_shortObs(0)), HALT_BOUND, "gap exceeds the halt bound");
-        _assertHaltedBundle(id, fee);
-        _recoverAfterHalt(id);
-    }
+        emit log_named_uint("OE1 cancel-victim episodes settled", victims);
+        emit log_named_uint("OE1 total recorded victim charge (wei)", totalVictimCharge);
+        assertGt(totalVictimCharge, HALT_BOUND, "episodes exceed the old halt bound in total");
+        assertLe(_shortObs(0), int256(DELTA), "no gap accrued: SHORT_obs in band after 15 episodes");
+        assertGe(_shortObs(0), -int256(DELTA), "no gap accrued: SHORT_obs in band after 15 episodes");
+        assertGt(paymaster.settledSpent(), spentBefore, "settledSpent moved by the recorded charges");
 
-    /// @notice The next bundle aborts at validation: nothing
-    ///         executes, deposit unchanged, no new SpendSettled.
-    ///         (S856-NONCE: the aborted bundle does not consume its
-    ///         nonce.)
-    function _assertHaltedBundle(bytes32 id, uint256 fee) internal {
-        uint256 nonce0 = INonceManager(ENTRYPOINT).getNonce(address(ownerAccount), 0);
-        PackedUserOperation memory pauseOp = _pauseOp(nonce0, fee);
-        PackedUserOperation memory victimOp = _buildOp(
-            address(ownerAccount), id, uint48(block.timestamp + 900), nonce0 + 1, fee
-        );
-        uint256 depBefore = _deposit();
-        uint256 spentBefore = paymaster.settledSpent();
+        // No halt: sponsorship still works with no recovery needed —
+        // a healthy op validates and settles immediately.
         uint256 targetBefore = target.value();
-        PackedUserOperation[] memory ops = new PackedUserOperation[](2);
-        ops[0] = pauseOp;
-        ops[1] = victimOp;
-        (bool reverted, bytes memory revertData) = _tryHandleOps(ops);
-        assertTrue(reverted, "halted bundle must revert");
-        assertEq(
-            _revertSelector(revertData),
-            IEntryPointV07.FailedOpWithRevert.selector,
-            "halt surfaces as FailedOpWithRevert"
-        );
-        assertEq(_deposit(), depBefore, "deposit frozen at the trip point");
-        assertEq(paymaster.settledSpent(), spentBefore, "ledger frozen at the trip point");
-        assertEq(target.value(), targetBefore, "nothing executes in a halted bundle");
-    }
-
-    /// @notice Recovery (S2 `rebaselineDeposit()` forgives a gap
-    ///         ONLY inside [-δ, H_halt] — out-of-band gaps are NOT
-    ///         forgiven, by design, so the operator must first
-    ///         cover the excess: a direct deposit of
-    ///         (SHORT_obs − H_halt + margin) pulls the gap back
-    ///         inside the band, the rebaseline then re-anchors
-    ///         E_p := D (forgiving the remaining ≤ H_halt gap),
-    ///         and healthy ops resume. The covering donation is
-    ///         the operator absorbing the unrecorded outflow —
-    ///         the money really left, so someone must pay for it.
-    function _recoverAfterHalt(bytes32 id) internal {
-        uint256 targetBefore = target.value();
-        int256 shortObs = _shortObs(0);
-        assertGt(shortObs, int256(HALT_BOUND), "gap is out of band before recovery");
-        uint256 cover = uint256(shortObs) - HALT_BOUND + 0.0005 ether;
-        vm.deal(address(this), cover);
-        entryPoint.depositTo{value: cover}(address(paymaster));
-        int256 shortAfterCover = _shortObs(0);
-        assertLe(shortAfterCover, int256(HALT_BOUND), "cover pulls the gap back inside the band");
-        assertGe(shortAfterCover, -int256(DELTA), "cover does not overshoot into the lower side");
-        paymaster.pause();
-        paymaster.rebaselineDeposit();
-        assertEq(_shortObs(0), 0, "re-anchored: SHORT_obs == 0");
-        paymaster.unpause();
         uint256 nonce0 = INonceManager(ENTRYPOINT).getNonce(address(ownerAccount), 0);
-        uint256 streamSpentBefore = stream2.getStream(streamId2).spent;
         PackedUserOperation memory healthy =
             _buildOp(address(ownerAccount), id, uint48(block.timestamp + 900), nonce0, 1 gwei);
         _handleOpsSingle(healthy);
-        assertEq(target.value(), targetBefore + 1, "healthy op executes after recovery");
-        // The healthy op is stream-backed: its cost is recorded
-        // on the STREAM (not the registry quota ledger).
-        assertGt(stream2.getStream(streamId2).spent, streamSpentBefore, "recovered op settles on the stream");
+        assertEq(target.value(), targetBefore + 1, "healthy op executes after the episodes");
+        assertTrue(paymaster.settled(_userOpHash(healthy)), "healthy op settles");
     }
 
     // ================= (5) same-bundle prefund counting =================

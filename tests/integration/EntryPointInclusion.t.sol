@@ -78,6 +78,19 @@ contract Mock4337Account {
 ///      the EntryPoint re-runs `validatePaymasterUserOp` at inclusion
 ///      and rejects ops whose clamped `validUntil` has passed.
 contract EntryPointInclusionTest is Test {
+    /// @dev The fallback event that fires in THIS fixture, re-declared
+    ///      here (defined in GasPassPaymasterLib) so vm.expectEmit can
+    ///      assert it by topic. Unlike the harness deploySystem()
+    ///      rigs, THIS rig's deployment addresses coincide with the
+    ///      pinned rig's — its controller codehash EQUALS the merged
+    ///      tree's rig pin — so the pin check passes and the CANCEL
+    ///      branch fires `StreamCancelledFallbackToBase`, not the
+    ///      pin-mismatch fallback (proven by the -vvvv trace: the
+    ///      `isStreamCancelled` staticcall is reached and returns
+    ///      true). This is the one D2-C pin that asserts the cancel
+    ///      selector branch itself, rather than the pin-first
+    ///      fallback (see RemediationR1.t.sol header).
+    event StreamCancelledFallbackToBase(bytes32 indexed streamId, uint256 amount);
     address internal constant ENTRYPOINT = 0x0000000071727De22E5E9d8BAf0edAc6f37da032;
     bytes32 internal constant ENTRYPOINT_CODEHASH =
         0x8db5ff695839d655407cc8490bb7a5d82337a86a6b39c3f0258aa6c3b582fc58;
@@ -560,7 +573,18 @@ contract EntryPointInclusionTest is Test {
     ///         `test_t4ext_streamCancelledSettlesBaseOnly`). The
     ///         `postOp` guard is defence-in-depth for a stale context,
     ///         not a path `handleOps` can take.
-    function test_t4ext_streamCancelledPostOpRevertsDirectly() public {
+    /// @notice T4-ext (6b) — FLIPPED by the D2-C overturn (Phase
+    ///         8.5.59, gate 5): a stream cancelled between simulation
+    ///         and inclusion, where the op is settled DIRECTLY via
+    ///         `postOp` (pranked as the EntryPoint), now settles
+    ///         base-only, RECORDED — the cancel-branch fallback
+    ///         event fires (this rig's controller is PINNED — see
+    ///         the contract header), `SpendSettled` records
+    ///         streamPortion 0 / basePortion 0.00097 ether, the
+    ///         `settled` mark is set, and a retry is an idempotent
+    ///         no-op. (Pre-D2-C the postOp was expected to revert
+    ///         `StreamDebitFailed`.)
+    function test_t4ext_streamCancelledPostOpSettlesBaseOnlyDirectly() public {
         // Phase 8.5.10 (CH-44): link the stream before binding
         // (setStream freezes once bound+funded); the previewed id
         // is the id the binding call below will mint.
@@ -572,16 +596,33 @@ contract EntryPointInclusionTest is Test {
         _createActivePolicy(address(account));
         stream.setSpender(address(paymaster), true);
         vm.warp(block.timestamp + 100);
+        bytes32 userOpHash = keccak256("t4-stream-postop");
         PackedUserOperation memory op = _buildOp(address(account), id, uint48(block.timestamp + 900));
-        bytes memory context = _validateOk(op, keccak256("t4-stream-postop"));
+        bytes memory context = _validateOk(op, userOpHash);
         stream.cancelStream(streamId);
-        vm.prank(ENTRYPOINT);
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                GasPassPaymaster.StreamDebitFailed.selector, streamId, T4_COST
-            )
+        vm.expectEmit(true, false, false, true, address(paymaster));
+        emit StreamCancelledFallbackToBase(streamId, T4_COST + 650_000 gwei);
+        vm.expectEmit(true, true, true, true, address(paymaster));
+        emit GasPassPaymaster.SpendSettled(
+            id, address(account), userOpHash, PostOpMode.opSucceeded, T4_COST, 0, T4_COST + 650_000 gwei, 650_000 gwei
         );
+        vm.prank(ENTRYPOINT);
         paymaster.postOp(PostOpMode.opSucceeded, context, T4_COST, 1 gwei);
+        assertEq(
+            registry.getUserSpent(id, address(account)), T4_COST + 650_000 gwei,
+            "base ledger recorded the settled cost"
+        );
+        assertEq(stream.getStream(streamId).spent, 0, "cancelled stream never debited");
+        assertTrue(paymaster.settled(userOpHash), "settled postOp marks settled");
+
+        // EntryPoint retry is an idempotent no-op: no revert, no
+        // second charge.
+        vm.prank(ENTRYPOINT);
+        paymaster.postOp(PostOpMode.postOpReverted, context, T4_COST, 1 gwei);
+        assertEq(
+            registry.getUserSpent(id, address(account)), T4_COST + 650_000 gwei, "retry charges nothing"
+        );
+        assertTrue(paymaster.settled(userOpHash), "retry leaves the settled mark");
     }
 
     /// @notice T4-ext (6c) — the reachable counterpart of (6b): a

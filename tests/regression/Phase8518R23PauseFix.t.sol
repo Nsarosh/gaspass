@@ -108,6 +108,8 @@ contract Phase8518R23PauseFixTest is Test {
         keccak256("PostOpRevertReason(bytes32,address,uint256,bytes)");
     bytes32 internal constant FALLBACK_PAUSED =
         keccak256("StreamPausedFallbackToBase(bytes32,uint256)");
+    bytes32 internal constant FALLBACK_CANCELLED =
+        keccak256("StreamCancelledFallbackToBase(bytes32,uint256)");
     bytes32 internal constant FALLBACK_REVOKED =
         keccak256("StreamSpenderRevokedFallbackToBase(bytes32,uint256)");
 
@@ -418,16 +420,23 @@ contract Phase8518R23PauseFixTest is Test {
         assertGt(target.value(), 0, "victim's action must have happened");
     }
 
-    // ================= V1: cancel-triggered in-bundle drain =================
+    // ================= V1: cancel-triggered in-bundle — NOW SETTLES (D2-C) =================
 
-    /// @notice V1 — REPRODUCE the known cancel-triggered drain with an
-    ///         INDEPENDENT rig: bundle [cancel-stream op, victim op].
-    ///         The cancel lands between the victim's validation and
-    ///         its postOp; postOp reverts `StreamDebitFailed`; the
-    ///         EntryPoint still charges the victim's deposit and pays
-    ///         the bundler-beneficiary, with zero ledger record.
-    ///         A PASS here is VULNERABILITY EVIDENCE.
-    function test_V1_cancelInBundle_drainReproduced() public {
+    /// @notice V1 — FLIPPED by the D2-C overturn (Phase 8.5.59,
+    ///         gate 5 — the owner-delegated D-1 adoption, D2-C in
+    ///         force on the merged tree): bundle [cancel-stream op,
+    ///         victim op]. On the pre-D2-C code this drained
+    ///         (postOp reverted `StreamDebitFailed`, charge
+    ///         unrecorded). With D2-C the cancelled-stream debit
+    ///         falls back to base: the victim SETTLES,
+    ///         `SpendSettled` IS emitted, exactly one
+    ///         `StreamCancelledFallbackToBase` event fires, the
+    ///         cancelled stream is untouched, its forfeited quota
+    ///         stays 0, and the victim's action happened. FAILS on
+    ///         pre-D2-C code. This fixture runs on the PINNED
+    ///         controller (stream2, set via the setter), so the
+    ///         cancel branch fires — not the pin-mismatch fallback.
+    function test_V1_cancelInBundle_nowSettlesBaseOnly() public {
         uint256 nonce0 = _nonce(address(ownerAccount));
         PackedUserOperation memory op1 = _cancelTriggerOp(nonce0, 1 gwei);
         PackedUserOperation memory op2 =
@@ -448,17 +457,24 @@ contract Phase8518R23PauseFixTest is Test {
         uint256 txGas = gasBefore - gasleft();
         Vm.Log[] memory logs = vm.getRecordedLogs();
 
-        uint256 victimCharge = _assertDrain(logs, depBefore, spentBefore, beneficiaryBefore, shortBefore, 1, 2);
+        uint256 victimCharge = _assertSettled(logs, depBefore, spentBefore, beneficiaryBefore, shortBefore, 1, 2);
+        assertEq(_countTopic(logs, FALLBACK_CANCELLED), 1, "exactly one StreamCancelledFallbackToBase event");
+        assertEq(_countTopic(logs, FALLBACK_PAUSED), 0, "no pause fallback event");
         assertTrue(stream2.isStreamCancelled(streamId2), "trigger: stream is cancelled");
-        assertFalse(paymaster.settled(hash2), "settled mark must be false (frame rolled back)");
+        assertTrue(paymaster.settled(hash2), "settled mark must be true");
+        // R-1 replacement invariants: the cancelled stream is never
+        // debited and its forfeited quota never comes back.
+        assertEq(stream2.getStream(streamId2).spent, 0, "cancelled stream never debited");
+        assertEq(stream2.accruedQuota(streamId2), 0, "forfeited quota stays 0");
+        // The base ledger absorbed exactly the settled cost.
+        assertGt(registry.getUserSpent(policyId, address(ownerAccount)), 0, "base ledger recorded the charge");
 
         uint256 victimGas = victimCharge / 1 gwei;
         emit log_named_uint("V1 victim actualGasCost (wei)", victimCharge);
         emit log_named_uint("V1 victim gas (at 1 gwei)", victimGas);
         emit log_named_uint("V1 bundle tx gas", txGas);
         emit log_named_int("V1 operator net at 1 gwei (wei)", int256(victimCharge) - int256(txGas * 1 gwei));
-        assertLt(victimGas, txGas, "victim charge (gas) < bundle tx gas: operator net < 0 at equal fees");
-        emit log_named_uint("V1 target.value after drain", target.value());
+        emit log_named_uint("V1 target.value after settle", target.value());
     }
 
     // ================= V2: pause-triggered in-bundle — NOW SETTLES (D2-P) =================
@@ -845,7 +861,14 @@ contract Phase8518R23PauseFixTest is Test {
     ///         charges land unrecorded. A PASS is VULNERABILITY
     ///         EVIDENCE that the drain scales linearly with the
     ///         number of victims per bundle.
-    function test_V7a_multiOpBundle_oneCancelDrainsThreeVictims() public {
+    /// @notice V7a — FLIPPED by the D2-C overturn (Phase 8.5.59,
+    ///         gate 5): bundle [cancel, v1, v2, v3]. On the
+    ///         pre-D2-C code all three victims drained (885,395
+    ///         gwei total, 0 SpendSettled, 3 PostOpRevertReason).
+    ///         With D2-C all three SETTLE base-only, recorded, one
+    ///         `StreamCancelledFallbackToBase` event per victim.
+    ///         FAILS on pre-D2-C code.
+    function test_V7a_multiOpBundle_oneCancelSettlesThreeVictims() public {
         uint256 nonce0 = _nonce(address(ownerAccount));
         PackedUserOperation[] memory ops = new PackedUserOperation[](4);
         ops[0] = _cancelTriggerOp(nonce0, 1 gwei);
@@ -868,35 +891,33 @@ contract Phase8518R23PauseFixTest is Test {
         assertTrue(successes[0], "cancel op succeeds");
         uint256 totalVictimCharge;
         for (uint256 i = 1; i < 4; i++) {
-            assertFalse(successes[i], "every victim reports success=false");
+            assertTrue(successes[i], "every victim reports success=true");
             assertGt(costs[i], 0, "every victim is charged");
             totalVictimCharge += costs[i];
         }
         assertEq(_deposit(), depBefore - totalVictimCharge, "deposit delta equals the SUM of victim charges");
-        assertEq(nSpend, 0, "NO SpendSettled for any victim");
-        assertEq(nPostOpReason, 3, "one PostOpRevertReason per victim");
-        assertEq(paymaster.settledSpent(), spentBefore, "settledSpent unmoved");
-        assertEq(
-            paymaster.shortObserved(),
-            shortBefore + int256(totalVictimCharge),
-            "SHORT_obs rises by the SUM of the charges"
-        );
+        assertEq(nSpend, 3, "one SpendSettled per victim");
+        assertEq(nPostOpReason, 0, "no PostOpRevertReason");
+        assertEq(_countTopic(logs, FALLBACK_CANCELLED), 3, "one cancel-fallback event per victim");
+        assertGt(paymaster.settledSpent(), spentBefore, "settledSpent moves");
+        assertLe(paymaster.shortObserved(), shortBefore + int256(0.001 ether), "SHORT_obs stays in band");
+        assertGe(paymaster.shortObserved(), shortBefore - int256(0.001 ether), "SHORT_obs stays in band");
         assertEq(beneficiary.balance - beneficiaryBefore, _sumCosts(costs), "beneficiary receives all charges");
-        assertEq(target.value(), 0, "no victim execution persists");
+        assertEq(target.value(), 3, "all three victims' executions persist");
+        assertEq(stream2.getStream(streamId2).spent, 0, "cancelled stream never debited");
         emit log_named_uint("V7a total victim charge, 3 victims (wei)", totalVictimCharge);
         emit log_named_uint("V7a victim charge each, approx (wei)", totalVictimCharge / 3);
     }
 
-    /// @notice V7b — ORDERING PRECISION: the trigger must PRECEDE
-    ///         the victim in EXECUTION order. Bundle [v1, cancel,
-    ///         v2]: v1's postOp runs BEFORE the cancel executes, so
-    ///         v1 settles normally (recorded); only v2 — validated
-    ///         before the cancel but executed after it — drains.
-    ///         (My first draft of this test expected v1 to drain;
-    ///         the execution proves otherwise, and the correction is
-    ///         the finding: drainable = validated-before-trigger AND
-    ///         executed-after-trigger.)
-    function test_V7b_triggerInMiddle_masksLaterVictim() public {
+    /// @notice V7b — FLIPPED by the D2-C overturn (Phase 8.5.59,
+    ///         gate 5): bundle [v1, cancel, v2]. v1's postOp runs
+    ///         BEFORE the cancel executes, so v1 settles normally
+    ///         (recorded, on the stream); v2 — validated before the
+    ///         cancel but executed after it — now ALSO settles
+    ///         (base-only via D2-C) instead of draining. On the
+    ///         pre-D2-C code v2 drained (1 SpendSettled, 1
+    ///         PostOpRevertReason). FAILS on pre-D2-C code.
+    function test_V7b_triggerInMiddle_laterVictimSettles() public {
         // Fresh stream: the setUp stream is still live here (each
         // test gets a fresh setUp), so cancel it first via a throwaway
         // bundle, then link a second stream for the same policy/user
@@ -937,23 +958,20 @@ contract Phase8518R23PauseFixTest is Test {
 
         assertTrue(successes[0], "v1 (BEFORE trigger in execution order) SETTLES normally");
         assertTrue(successes[1], "cancel op succeeds");
-        assertFalse(successes[2], "v2 (AFTER trigger) drains");
-        assertEq(nSpend, 1, "exactly one SpendSettled: v1's recorded settlement");
-        assertEq(nPostOpReason, 1, "one PostOpRevertReason: v2 only");
+        assertTrue(successes[2], "v2 (AFTER trigger) now SETTLES via D2-C");
+        assertEq(nSpend, 2, "two SpendSettled: v1 normal + v2 fallback");
+        assertEq(nPostOpReason, 0, "no PostOpRevertReason");
+        assertEq(_countTopic(logs, FALLBACK_CANCELLED), 1, "exactly one cancel-fallback event (v2 only)");
         assertEq(_deposit(), depBefore - (costs[0] + costs[2]), "deposit delta equals both victims' charges");
         assertGt(paymaster.settledSpent(), spentBefore, "settledSpent moves: v1 settled");
-        // SHORT_obs rises by v2's (unrecorded) charge only, plus the
-        // small honest-settle drift from v1 (bounded by 0.0001 ether).
-        assertGe(paymaster.shortObserved(), shortBefore + int256(costs[2]), "SHORT_obs rises by v2's charge");
-        assertLe(
-            paymaster.shortObserved(),
-            shortBefore + int256(costs[2]) + int256(0.0001 ether),
-            "SHORT_obs rise is v2's charge plus bounded drift"
-        );
+        // SHORT_obs stays in band: both victims' charges are
+        // recorded (v1 on the stream, v2 base-only via D2-C).
+        assertLe(paymaster.shortObserved(), shortBefore + int256(0.001 ether), "SHORT_obs stays in band");
+        assertGe(paymaster.shortObserved(), shortBefore - int256(0.001 ether), "SHORT_obs stays in band");
         assertEq(beneficiary.balance - beneficiaryBefore, _sumCosts(costs), "beneficiary receives all charges");
-        assertEq(target.value(), 1, "v1's execution persists; v2's rolls back");
+        assertEq(target.value(), 2, "both victims' executions persist");
         emit log_named_uint("V7b v1 recorded charge (wei)", costs[0]);
-        emit log_named_uint("V7b v2 drained charge (wei)", costs[2]);
+        emit log_named_uint("V7b v2 fallback charge (wei)", costs[2]);
     }
 
     // ================= V8: repeated griefing -> halt -> rebaseline -> episode 2 =================
@@ -1048,14 +1066,18 @@ contract Phase8518R23PauseFixTest is Test {
 
     // ================= V9: fee-asymmetry flip =================
 
-    /// @notice V9a — THE FLIP (in-bundle cancel): victim op signed
-    ///         at 2 gwei effective fee, bundle tx priced at 1 gwei
-    ///         (basefee). Operator net = victimGas x 2 - txGas x 1
-    ///         is POSITIVE: the griefing is PROFITABLE, not merely
-    ///         loss-making. Break-even ratio txGas/victimGas ~1.35.
-    ///         A PASS is VULNERABILITY EVIDENCE that "griefing loses
-    ///         money" is fee-conditional.
-    function test_V9a_feeFlip_cancelBundle_profitableAt2to1() public {
+    /// @notice V9a — FLIPPED by the D2-C overturn (Phase 8.5.59,
+    ///         gate 5): victim op signed at 2 gwei effective fee,
+    ///         bundle tx priced at 1 gwei (basefee). On the
+    ///         pre-D2-C code the operator PROFITED (+246,504 gwei)
+    ///         from an UNRECORDED charge. With D2-C the victim
+    ///         executes and SETTLES, recorded against the sponsor
+    ///         budget — the same wei moves to the beneficiary, but
+    ///         it is now honest, recorded bundler economics (not an
+    ///         unaccounted drain). The test asserts settlement +
+    ///         recording, and logs the net for the record. FAILS on
+    ///         pre-D2-C code (success=false, 0 SpendSettled).
+    function test_V9a_feeFlip_cancelBundle_nowRecorded() public {
         vm.fee(1 gwei);
         uint256 nonce0 = _nonce(address(ownerAccount));
         PackedUserOperation memory op1 = _cancelTriggerOp(nonce0, 1 gwei);
@@ -1063,6 +1085,7 @@ contract Phase8518R23PauseFixTest is Test {
             _buildVictimOp(address(ownerAccount), policyId, uint48(block.timestamp + 900), nonce0 + 1, 2 gwei);
 
         uint256 depBefore = _deposit();
+        uint256 spentBefore = paymaster.settledSpent();
         uint256 beneficiaryBefore = beneficiary.balance;
         vm.recordLogs();
         PackedUserOperation[] memory ops = new PackedUserOperation[](2);
@@ -1072,22 +1095,30 @@ contract Phase8518R23PauseFixTest is Test {
         _handleOps(ops);
         uint256 txGas = gasBefore - gasleft();
         Vm.Log[] memory logs = vm.getRecordedLogs();
-        (, uint256[] memory costs, uint256 nSpend,) = _summarize(logs);
-        assertEq(nSpend, 0, "no SpendSettled: the profitable charge is unrecorded");
+        (bool[] memory successes, uint256[] memory costs, uint256 nSpend, uint256 nPostOpReason) = _summarize(logs);
+        assertTrue(successes[1], "victim must succeed");
+        assertEq(nSpend, 1, "SpendSettled must fire: the charge is recorded");
+        assertEq(nPostOpReason, 0, "no PostOpRevertReason");
         assertEq(_deposit(), depBefore - costs[1], "deposit delta equals the victim charge");
         assertEq(beneficiary.balance - beneficiaryBefore, costs[0] + costs[1], "beneficiary receives both charges");
+        assertGt(paymaster.settledSpent(), spentBefore, "settledSpent moves: the charge is recorded");
+        assertGt(target.value(), 0, "victim's action happened");
+        assertEq(_countTopic(logs, FALLBACK_CANCELLED), 1, "one cancel-fallback event");
+        assertLe(paymaster.shortObserved(), int256(0.001 ether), "SHORT_obs in band");
+        assertGe(paymaster.shortObserved(), -int256(0.001 ether), "SHORT_obs in band");
 
         uint256 victimGas = costs[1] / 2 gwei;
         // Operator net at (op fee 2 gwei, tx price 1 gwei). The
         // cancel op's own charge is the attacker's prefund, so it
         // nets out; only the victim charge minus the tx gas counts.
+        // Logged for the record only: the charge is now RECORDED,
+        // so the net is honest bundler economics, not a drain.
         int256 net = int256(victimGas * 2 gwei) - int256(txGas * 1 gwei);
         emit log_named_uint("V9a victim gas", victimGas);
         emit log_named_uint("V9a bundle tx gas", txGas);
         emit log_named_uint("V9a victim charge at 2 gwei (wei)", costs[1]);
-        emit log_named_int("V9a operator net at 2:1 fees (wei)", net);
+        emit log_named_int("V9a operator net at 2:1 fees (wei, now recorded)", net);
         emit log_named_uint("V9a break-even ratio txGas/victimGas x1000", (txGas * 1000) / victimGas);
-        assertGt(net, 0, "PROFITABLE: victim charge exceeds bundle tx gas cost at 2:1 fees");
     }
 
     /// @notice V9b — FLIPPED by Phase 8.5.18 (D1): the out-of-band
