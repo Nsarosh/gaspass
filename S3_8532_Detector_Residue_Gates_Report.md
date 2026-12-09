@@ -1,0 +1,523 @@
+# S3 — Phase 8.5.32 Detector / Residue / Gates Report
+
+**Sergeant 3 (detector porting + S4-OBS-1 reporting + S3F2 keying + residue
+dispositions + ship gates 5/6/7 + read-only live observation).
+Worktree `~/workspace/8532-detector/` — FRESH copy of
+`~/workspace/8530-detector/`. Baseline repo `~/workspace/pharos-gaspass/`,
+HEAD `0cc4246`, zero tracked files modified. No commit, merge, deploy,
+submission, live transaction, PHRS, Mainnet, or private-key use.
+Date 2026-12-09, runs ~07:47–08:15 Dhaka.
+`forge` at `~/.foundry/bin/forge` (not on default PATH).**
+
+## 0. Headline
+
+| Check | Result |
+|---|---|
+| Isolated tree | Fresh copy of `8530-detector`, **byte-identical at copy** (1,884 files, `diff -r` clean; ownership warnings only) |
+| Detector suite after every step | **292/292 maintained through all 4 port steps; 298/298 after S4-OBS-1; 303/303 after S3F2; final 303/303 OK** |
+| S4-OBS-1 reporting | **Implemented + verified 6/6** — realised + unspentReserve, identity `realised + unspentReserve == settledCost` holds on all 5 published S6 cases + fee-scaling + edges |
+| S3F2 keying | **Implemented** — every base-only SpendSettled is now a named episode (`eventScan.baseOnlySettlements`); lone ones counted separately with a dedicated reason; **5/5 new tests**; before/after probe evidence in §4 |
+| Residue U1 | **NOT EXECUTABLE in this tree** (file absent; guard absent — §5.1) |
+| Residue U2 (CH-45) | **MEASURED BOTH, recommendation given** — rule-as-written 8/8 PASS here; (b) also 8/8 PASS (+324 gas), then reverted; (b) recommended for the MERGED tree, not this tree (§5.2) |
+| Residue U4 (mock) | **EXECUTED** — 9-line diff ported, mock code now identical to merged; lying test PASS (7,223,654 gas), contract 17/17 (§5.3) |
+| Gate 5 (pins) | **Still OPEN — NOT EXECUTABLE in this tree** (zero D2 files; exact 23-pin inventory recorded, §6.1) |
+| Gate 6 (SDK ABI) | **MET in this tree** — generator now merges lib-artifact events; `StreamPausedFallbackToBase` present; vitest **142/142**, typecheck clean (§6.2) |
+| Gate 7 (hygiene) | **PARTIALLY-MET** — S4-OBS-1 detector half done; S3F4 + actualGasCost hygiene NOT APPLICABLE in this tree (both D2-C-only; §6.3) |
+| Live observation | **1,282 fresh blocks, 0 UserOperationEvent logs — INCONCLUSIVE**; cumulative observed **15,301 blocks, 0 logs** (non-contiguous; 1,415-block gap disclosed, §7) |
+| Port package | **Ready-to-apply file list in §8 — with a correction:** the port is FULLY additive; the baseline has ZERO Python test files, so the 8.5.31 "modify 3 files" line is wrong against the baseline |
+| `~/workspace/8530-detector/` | **Untouched** (key md5s unchanged, §1) |
+| Repo | HEAD `0cc4246`, 0 tracked modified, 10 untracked phase reports |
+
+## 1. Isolated tree + files changed / unchanged
+
+### 1.1 Copy verification
+
+`cp -a ~/workspace/8530-detector ~/workspace/8532-detector` — 1,884 files
+each side, `diff -r -q` exit 0 (only `cp: failed to preserve ownership`
+warnings, content identical). Checksums at copy
+(`logs_8532/copy_checksums.txt`):
+`detector/gaspass_detector.py` md5 `e266b57244cfee60c21f9d3fbac3abd8`,
+`detector/keccak.py` md5 `5673e37fe38552505a4c6e00a648f137` — both match the
+8.5.31 recorded values exactly.
+
+### 1.2 Source files changed in this tree (6 total — full diff excluding build artifacts, `node_modules`, logs)
+
+| File | Change | Lines |
+|---|---|---|
+| `detector/gaspass_detector.py` | S4-OBS-1 reporting (§3) + S3F2 keying (§4) | 1,757 → **1,880** (+123) |
+| `tests/test_s4_obs1_reporting.py` | NEW — S4-OBS-1 verification | 161 |
+| `tests/test_s3f2_keying.py` | NEW — S3F2 keying verification | 156 |
+| `tests/attacks/RemediationAdversarial.t.sol` | U4: 9-line mock diff ported (§5.3) | +14 (9 functional + 5 provenance comment) |
+| `sdk/scripts/generate-abis.mjs` | Gate 6: merge lib-artifact event fragments (§6.2) | +~60 |
+| `sdk/src/abis.generated.ts` | Gate 6: regenerated (new `gasPassPaymasterEventsAbi`, 31 events) | +718 |
+
+### 1.3 Unchanged (verified)
+
+- `contracts/GasPassPaymasterLib.sol` — the U2 option-(b) change was
+  measured and then **reverted**; md5 `1721bb4a06be646414848f6f8e04e2e9`,
+  `diff` vs `8530-detector` empty (§5.2). Backup kept at
+  `logs_8532/u2_lib_backup.sol`.
+- Every other contract, test, and doc file: `diff -r` (excluding `out/`,
+  `cache/`, `broadcast/`, `__pycache__`, `node_modules`, `logs_8532`)
+  shows ONLY the 6 files in §1.2.
+- `~/workspace/8530-detector/` untouched: its `gaspass_detector.py` md5
+  is still `e266b572…` and `keccak.py` still `5673e37f…` (8.5.31 values).
+  No write command was ever run against it.
+- Repo `~/workspace/pharos-gaspass/`: HEAD `0cc4246`, 0 tracked files
+  modified; `git status` shows only the 10 pre-existing untracked phase
+  reports (8.5.22–8.5.31). No commit/merge/reset/checkout.
+- `~/workspace/8532-adoption/` and `~/workspace/8532-merged/` (S1/S2
+  trees): never touched.
+- Build artifacts only: `out/`, `cache/`, `broadcast/` regenerated by
+  forge runs in THIS tree; `sdk/node_modules/` created by `npm ci`
+  (76 packages, needed to run vitest — none existed before).
+
+## 2. Port steps — suite counts after EACH step
+
+The 8530 tree already contains the Keccak fix, D4 semantics, D5-OBS-1
+fix, and UOE monitor (8.5.31 §5.3). Porting toward the baseline therefore
+meant verifying each component intact in the fresh copy, with the full
+suite re-run after each step. No regression at any step; no fix was
+required, so none was invented.
+
+| Step | Component verified | Targeted evidence | Full suite after step |
+|---|---|---|---|
+| 0 — baseline | Fresh copy, unmodified | — | **292/292 OK** (56.756 s, `logs_8532/step0_baseline_suite.txt`) |
+| A — Keccak (S4-F1) | `keccak.py` md5 `5673e37f…`; S4-F1 pins 4/4; cast differential **354 checks, 0 failures**; PyCryptodome **355 checks, 0 failures** | `logs_8532/stepA_*.txt` | **292/292 OK** (76.514 s) |
+| B — D4 + strict `_is_topic_word` (S4-F2) | D4 suite **44/44**; Semantics B subset **5/5**; `_is_topic_word` at `gaspass_detector.py:385` | `logs_8532/stepB_*.txt` | **292/292 OK** (83.393 s) |
+| C — D5-OBS-1 window | `MAX_LOG_SPAN = 999`, `DEFAULT_SCAN_BLOCKS = 1000`; refinements **52/52**; default-window test (`latest_minus_999`, fromBlock 4001); precedence proof **20/20**; adversarial 78 with **8 failures, set identical by name** to 8.5.29/8.5.30/8.5.31 (F2, F3, F4, F6, F7, F8×2, F9 — names in `logs_8532/stepC_adversarial_failnames.txt`) | `logs_8532/stepC_*.txt` | **292/292 OK** (38.598 s) |
+| D — UOE monitor OFF + F2 OFF | Read-only / F2-OFF / unsafe-to-SAFE targeted **33/33 OK**; UOE prototype **25 [PASS], 0 [FAIL]** (`~/workspace/8528-live/test_uoe_monitor.py`, read-only use); forge `DetectorVerify` **14/14** | `logs_8532/stepD_*.txt` | **292/292 OK** (50.825 s) |
+| After §3 (S4-OBS-1) | New tests 6/6; UOE prototype still 25/25 | `logs_8532/s4obs1_*.txt` | **298/298 OK** (26.493 s) |
+| After §4 (S3F2) | New tests 5/5 | `logs_8532/s3f2_keying.txt` | **303/303 OK** (24.560 s) |
+| Final | Full re-run + adversarial + precedence + DetectorVerify | `logs_8532/final_*.txt` | **303/303 OK** (34.360 s); adversarial 78 / 8 failures (same set); precedence 20/20; DetectorVerify 14/14 |
+
+## 3. S4-OBS-1 reporting — implemented + verified
+
+### 3.1 What was implemented
+
+`GasPassDetector.accounting_breakdown(settled_cost, uoe_actual_gas_cost)`
+(new static method) + four fields on every matched
+`SETTLED_UOE_DIVERGENCE` diagnostic in `reconcile_uoe`:
+
+- `realised` = UOE.actualGasCost (what the EntryPoint charged: actual
+  postOp gas + 17,944 tail + 10% penalty).
+- `unspentReserve` = settledCost − realised (the 650,000-gas reserve
+  priced at its limit minus the realised postOp share). Equals the
+  pre-existing `deltaSettledMinusUoe`, which is kept verbatim.
+- `accountingIdentityHolds` = (`realised + unspentReserve == settledCost`).
+- `negativeReserve` = (`unspentReserve < 0`) — a settledCost below the
+  realised charge would contradict the reserve-priced-at-limit design;
+  it is flagged, never silently absorbed.
+
+Unmatched pairs (`SETTLED_WITHOUT_UOE` / `UOE_WITHOUT_SETTLED`) carry no
+accounting fields — no realised value exists there. Diagnostic-only: no
+verdict, storm-count, or exit-code change. Definitions follow the
+Sergeant 6 investigation
+(`~/workspace/8528-obs1/S4_OBS1_ACCOUNTING_INVESTIGATION.md`).
+
+### 3.2 Verification (`tests/test_s4_obs1_reporting.py`, 6 tests, 6/6 OK)
+
+Measured cases from the S6 §1 table (wei; gas = wei/1e9 at 1 gwei):
+
+| Case | realised (UOE) | settledCost | unspentReserve | Identity |
+|---|---|---|---|---|
+| V2 pause-fallback @1 gwei | 637,430 | 920,155 | **282,725** | holds |
+| Honest stream-linked cold @1 gwei | 636,022 | 944,628 | **308,606** | holds |
+| SEQ-1 warm @1 gwei | 480,340 | 910,428 | **430,088** | holds |
+| opReverted mode-1 @1 gwei | 650,890 | 931,568 | **280,678** | holds |
+| Burning-defender @1 gwei | 660,155 | 953,634 | **293,479** | holds |
+| V2 @2 gwei (fee scaling) | 1,274,860 wei | 1,840,310 wei | **565,450 wei** (= 2×) | holds |
+| V2 @10 gwei (fee scaling) | 6,374,300 wei | 9,201,550 wei | **2,827,250 wei** (= 10×) | holds |
+
+Edges: degenerate zero-unspent case (settled == realised) → identity
+holds with unspentReserve 0; synthetic negative-reserve case →
+`negativeReserve: true`, unspentReserve −79,845 gas, identity still
+holds arithmetically. UOE prototype re-run after the change: **25/25**,
+unchanged. Log: `logs_8532/s4obs1_reporting.txt`.
+
+## 4. S3F2 keying — before / after (cancel + revoke)
+
+### 4.1 Forge fact (the gap)
+
+8.5.31 S2, `~/workspace/8528-d2/logs_8531/battery_s2probes.log`:
+**S2P4** revoke + zero-accrued stream settles base-only, settled charge
+**628,225,000,000,000 wei**, **ZERO fallback events**
+(FALLBACK_REVOKED / CANCELLED / PAUSED all 0) — `spendFromStream` is
+never called, so the revoke emits nothing. The S2P3 accrued twin emits
+exactly 1 revoke event. The S2P4 episode's ONLY on-chain observable is
+its base-only `SpendSettled` (`streamPortion == 0`).
+
+### 4.2 BEFORE (measured, unmodified tree — `logs_8532/probe_s3f2_before.py`)
+
+A synthetic S2P4-shaped log (1 base-only SpendSettled, 0 fallback
+events; mode 0, pre 270,155 gwei, stream 0, base 920,155 gwei, reserve
+650,000 gwei) already produced: verdict HEALTHY, attention=True, storm
+count 1, `spendSettledZeroStream` 1, generic reason line. **The episode
+was never fully invisible** — the storm count has keyed on base-only
+SpendSettleds since 8.5.26. What was missing was the EPISODE: no named
+record (no userOpHash, block, settledCost) and no way to distinguish a
+lone zero-accrued settle from a normal fallback episode (1 named event +
+1 base-only SpendSettled = 2 signals). `baseOnlySettlements` absent.
+
+### 4.3 AFTER (implemented — `logs_8532/probe_s3f2_after.txt`, `tests/test_s3f2_keying.py` 5/5)
+
+`run()` now records every base-only SpendSettled as a named episode in
+`eventScan.baseOnlySettlements` (blockNumber, txHash, userOpHash,
+policyId, user, mode, actualGasCost, streamPortion, basePortion,
+postOpGasReserveCost, settledCost) and counts lone ones separately in
+`eventScan.loneBaseOnlySettlements` with a dedicated reason naming the
+S2P4 signature. Storm count, verdict, and exit-code behaviour unchanged.
+
+| Probe case | BEFORE | AFTER |
+|---|---|---|
+| S2P4 revoke, zero-accrued (1 base-only SpendSettled, 0 fallback) | attention=True, storm 1, `spendSettledZeroStream` 1, generic reason only | + `baseOnlySettlements[0]` (userOpHash `0xaaaa…`, settledCost 920,155 gwei, stream 0 / base 920,155 gwei), `loneBaseOnlySettlements` 1, dedicated `LONE base-only … S2P4 signature: a zero-accrued revoke/cancel settles base-only` reason |
+| Zero-accrued cancel (same shape, different userOpHash) | same as above | same record; reason names the shape "zero-accrued revoke/cancel" |
+| Normal episode (1 pause fallback + 1 base-only SpendSettled) | storm 2 | storm 2, episode recorded, `loneBaseOnlySettlements` **0**, no LONE reason |
+| Stream settle (streamPortion > 0) | storm 0, no attention | `baseOnlySettlements` [], lone 0, storm 0, attention False |
+| Two lone settles (distinct logIndex) | storm 2 (aggregate only) | 2 named records, lone 2, storm 2 |
+
+Test note: two synthetic logs sharing (blockNumber, logIndex) are
+deduped by pagination as one re-delivery — correct detector behaviour;
+the two-lone test uses distinct logIndex values. Documented limitation:
+from the SpendSettled alone the detector cannot tell a zero-accrued
+REVOKE from a zero-accrued CANCEL — both emit nothing and settle
+base-only; the record names the shape, not the trigger. Watching the
+`SpendSettledAfterRevoke` event itself (F4, still OPEN) would need a
+fifth scan topic and is out of scope here.
+
+## 5. Residue dispositions
+
+### 5.1 U1 — ReviewerA six (§1.7 corrected expectations): NOT EXECUTABLE in this tree
+
+- `tests/regression/Phase8522ReviewerA.t.sol` does **not exist** in this
+  tree, and does **not exist in the repo baseline either** (baseline
+  `tests/regression/` holds only the 8510 files). It exists only in
+  `~/workspace/8526-f3/` (merged/f3 tree). There is no expectation to
+  adopt here and no affected test to re-run.
+- Stronger reason: the §1.7 corrected expectations are written for the
+  merged C1–C6 guard tree. This tree's lib has **no C2 guard** (no
+  `StreamStipendExhaustionFallbackToBase`, no exhaustion threshold) —
+  the original drain expectations would PASS here and the §1.7
+  expectations would FAIL. Adopting them here would be wrong.
+- **Routing:** U1 belongs to the merged/adoption tree (S1's
+  `8532-adoption`), where the guard exists. No expectation changed in
+  this tree; nothing re-run. The §1.7 table itself is reproduced here
+  for the coordinator: A1 settle+guard+portions (base 0.00097 ether);
+  A2a keep calibration, success + 1 base-only SpendSettled + 0
+  PostOpRevertReason; A4 success + settle + re-derive `target.value()`
+  (not a blind flip); A6b as A1 in opReverted mode; A7 restructure to a
+  fixed burn count with SHORT_obs ≪ H_halt; A8 restructure to bounded
+  cumulative loss (NOT > 0.10 ether). A9 stays the open control pin
+  (386,937 gas drain, 8.5.31).
+
+### 5.2 U2 — CH-45, rule vs (b) returndata refinement: MEASURED BOTH, recommendation given
+
+**Rule-as-written (this tree, baseline lib):** the CH-45 file
+`Phase8510Sergeant3Test` passes **8/8** as-is (unknown-stream test gas
+**68,835**; `logs_8532/u2_ch45_baseline.txt`). The misclassification
+does not exist here: this lib has no C2 guard, so an unknown stream
+reverts `StreamNotFound` at the accrued leg exactly as the test expects.
+
+**Option (b) (measured in this tree, then reverted):** implemented the
+RESIDUE §2.3 refinement — in `debitStream`'s cancelled-read catch,
+`catch (bytes memory reason)` + revert `StreamNotFound(streamId)` when
+the returndata carries the `StreamNotFound` selector
+(`0xce6bb620`, cast-verified). Results under (b):
+CH-45 file **8/8 PASS** (unknown-stream gas **69,159**, +324 vs
+rule-as-written — same outcome, one leg earlier);
+`RemediationAdversarialTest` **17/17**; `Phase8518R23PauseFixTest`
+**21/21**. No test moved in either direction
+(`logs_8532/u2_option_b_*.txt`). The lib was then **restored
+byte-identical** to 8530 (md5 `1721bb4a…`, diff empty;
+`logs_8532/u2_restored_ch45.txt` re-confirms 8/8).
+
+**Recommendation — do not silently pick; pick explicitly per tree:**
+- **This (detector/baseline) tree: keep the rule as written.** The
+  guard that creates CH-45 is absent, both options pass identically,
+  and (b) is a lib change with no benefit here.
+- **The MERGED tree: (b) is the correct disposition.** There the C2
+  guard exists and the 8.5.29 §2.1 trace proves the misclassification
+  (cancelled read consumes 25,966/28,000 gas and reverts WITH the
+  selector in returndata; the accrued leg then OOGs inside its 6,000
+  stipend and the guard fires C2). (b) preserves the lib-level
+  invariant and makes the CH-45 test pass unmodified — the preference
+  already recorded by 8.5.23/8.5.24 and the residue sergeant. Either
+  way, the **R2-9 misclassification CLASS stays OPEN** ((b) fixes only
+  the unknown-stream instance).
+
+### 5.3 U4 — 9-line mock diff: EXECUTED
+
+- Baseline in this tree: the lying-controller test **already passed**
+  (gas 7,209,993, `logs_8532/u4_baseline.txt`) because this lib reads
+  `accruedQuota` (which the mock implements), not the combined view —
+  the divergence exists only in the merged tree. The port was still
+  executed as interface alignment, not a fix.
+- Exact diff applied to `tests/attacks/RemediationAdversarial.t.sol`
+  (test file only; `logs_8532/u4_diff.txt`): add
+  `accruedQuotaAndSpent(bytes32)` returning `(100 ether, 0)` + change
+  `spendFromStream` to `returns (uint256)` — the 9 functional lines
+  from RESIDUE §3.1, plus a 5-line provenance comment. Verified:
+  mock code (comment aside) is **identical to the merged mock**
+  (`diff` vs `~/workspace/8525-merged/...` empty).
+- After: lying test **PASS, gas 7,223,654** (merged tree: 7,223,193;
+  +461, rig difference); full `RemediationAdversarialTest` contract
+  **17/17 PASS** — no other test moved (`logs_8532/u4_after.txt`).
+
+## 6. Ship gates 5 / 6 / 7
+
+### 6.1 Gate 5 — pin updates (21 D2-C + 2 D2-R): still OPEN (not executable in this tree)
+
+This tree contains **zero D2 files** (no D2 contracts, no D2 tests;
+`grep -c 8528 tests/regression/` = 0). The pins live in the D2/merged
+tree and can only flip via the D2-C/D2-R overturn decisions (R-1,
+Defect-1 part (2)) + merge-execution. Exact inventory for the
+coordinator, from the D2 full-suite log
+(`~/workspace/8528-d2/logs_8531/full_suite.log`, 900/32/2) and the D7
+classification (`D7_D2C_D2R_INTEGRATION.md:251-256`) — **32 entries =
+24 unique names**:
+
+- **21 D2-C reversed pins:** 6 R-1 pins (`test_r1_*`:
+  AfterValidationBeforeInclusion, ImmediatelyBeforeExecution,
+  WithConcurrentRequests, ReconfiguredDuringWindow,
+  BaseFallbackAttemptAfterCancellation, RepeatedCancellationAndReplay);
+  9 related cancel pins (`test_adv_stream_cancelledMidFlightPostOpReverts`,
+  `test_race_cancelBetweenReserveAndSettleRevertsPostOp`,
+  `test_p84_postOp_revertAndRetry_cancelledStream`,
+  `test_t8_cancelledStreamPostOpReverts`,
+  `test_t4ext_streamCancelledPostOpRevertsDirectly`,
+  `test_f1_revertedPostOpLeavesNoPartialSettlement`,
+  `test_oe1_revertedPostOp_gapIsExactlyTheCharge`,
+  `test_oe1_crossBundleHaltAndRecovery`,
+  `test_R23_pauseDrainMeasurement_cancelTriggeredDrainLosesMoney`);
+  4 8.5.18 cancel drain pins (V1, V7a, V7b, V9a); 2 reservation settle
+  pins (`test_settle_cancelledStreamReverts`,
+  `test_xf_s4b_cancelBeforeValidationSettlesBaseOnlyReservationStaysReserved`).
+- **2 D2-R reversed pins:** `test_stream_revokingSpenderFallsBackToBase`,
+  `test_regression_stream_revokedSpenderPostOpReverts`.
+- 8 inherited duplicates (V1, V7a, V7b, V9a each in 2 extra contracts)
+  + 1 R6 residual pin (`test_R6_revokePlusCancel_stillDrains_residualPin`
+  — fails because the drain is CLOSED).
+- No pin updated in this tree; no updated expectation can be recorded
+  here. Detector keying on both new fallback events (the S3 half of
+  gate 5) is NOT covered by §4 — §4 covers S3F2 keying on base-only
+  `SpendSettled` episodes only; the detector keys on neither D2
+  fallback event.
+
+  > **Correction (2026-12-09, Phase 8.5.51 S1):** the original sentence
+  > ("…is covered by §4") was wrong. §4 is S3F2 keying (cancel +
+  > revoke shapes on base-only `SpendSettled` episodes, zero fallback
+  > events — §4.1). Evidence: `grep -rn` for
+  > `StreamCancelledFallbackToBase` and
+  > `StreamSpenderRevokedFallbackToBase` returns 0 hits in this report
+  > file and 0 hits in the detector code
+  > (`~/workspace/pharos-gaspass/detector/`); the 35 / 31 hits for the
+  > two names across `~/workspace/8532-detector/` are confined to the
+  > 8.5.18–8.5.20 D2 design documents, which discuss the events as
+  > design artifacts, not detector keying.
+  >
+  > **Coordinator addendum (2026-12-09, Phase 8.5.51):** one citation in the note above is imprecise — `~/workspace/pharos-gaspass/detector/` does not exist in the repo (no `detector/` directory was ever merged); the detector code checked is `~/workspace/8532-detector/detector/` + `tests/`, 0 hits for both names (coordinator re-verified). The 35 / 31 counts were correct at edit time; after this note itself quotes both names the directory totals are 36 / 32 — the +1 / +1 are this note's own mentions.
+
+### 6.2 Gate 6 — SDK ABI regen (generator merges lib-artifact event fragments): MET in this tree
+
+- **Before (measured):** `generate-abis.mjs` emitted only the registry
+  ABI + paymaster/registry ERROR fragments — **zero event fragments**.
+  `StreamPausedFallbackToBase` count across `sdk/src/*.ts`: **0**;
+  `SpendSettled`: 0. The paymaster artifact itself (173 entries, 30
+  events) does NOT contain the pause event — solc only puts an event in
+  a contract's ABI if that contract declares it; the pause event is
+  defined/emitted in `GasPassPaymasterLib` (lib artifact: 50 entries, 8
+  events, incl. `StreamPausedFallbackToBase`). `sdk/src/status.ts:62`
+  still hand-writes the SpendSettled signature string.
+- **Change:** `sdk/scripts/generate-abis.mjs` now loads the lib artifact
+  and merges its event fragments into a new export
+  `gasPassPaymasterEventsAbi` (paymaster fragments first, lib-only
+  appended, deduped by canonical signature `name(type,…)`).
+- **After (regenerated with `npm run generate:abis` after `forge build`):**
+  `paymaster events: 31 (1 lib-only: StreamPausedFallbackToBase)`;
+  0 duplicate signatures; pause fragment verified verbatim
+  (`StreamPausedFallbackToBase(bytes32 indexed streamId, uint256 amount)`);
+  `SpendSettled` and `SpendSettledAfterRevoke` present. The three
+  pre-existing exports (`gasPassRegistryAbi`,
+  `gasPassPaymasterErrorsAbi`, `gasPassRegistryErrorsAbi`) are
+  **byte-identical in content** before/after (verified by section diff).
+- **Vitest:** baseline (before regen) **142/142** (11 files, 40.79 s;
+  `npm ci` first — 76 packages, no `node_modules` existed);
+  after regen **142/142** (11 files, 45.61 s); `npm run typecheck`
+  clean. Logs: `logs_8532/gate6_*.txt`.
+- **Follow-up (not in scope):** `generate-inspection-abis.mjs` also
+  loads only the paymaster artifact, so the inspection ABIs still lack
+  the pause event; `status.ts` still hand-writes the SpendSettled
+  signature. Both should be switched to the merged export in a later
+  pass. Gate 6 as restated (the `generate-abis.mjs` generator merging
+  lib fragments) is MET in this tree; the merged tree still needs its
+  own regen + vitest re-run (gate 8).
+
+### 6.3 Gate 7 — stale comment fix + actualGasCost hygiene: PARTIALLY-MET
+
+- **S4-OBS-1 reporting (detector half): DONE** — §3 (6/6 tests).
+- **S3F4 stale comment: NOT APPLICABLE in this tree.** The comment at
+  `SponsorshipReservation.sol:635` ("Reverts on terminal status…,
+  on a cancelled stream (R-1, defence in depth…), and on an unknown
+  hash") is **TRUE here**: `settle` still reverts
+  `ReservationStreamCancelled` at L698. The staleness exists only in
+  the D2-C tree, where `ReservationStreamCancelled` was removed from
+  `settle` (D2-C L687 comment records the removal). Nothing to fix here;
+  the fix belongs to the merged tree.
+- **actualGasCost hygiene: NOT APPLICABLE in this tree.**
+  `debitStream`'s `actualGasCost` parameter **IS used** on the cancelled
+  path here (L938: `revert StreamDebitFailed(streamId, actualGasCost)`).
+  The "unused on the cancelled path" note is D2-C-specific (D2-C's
+  cancel branch returns 0 without it). Nothing to fix here.
+- **S2F5 (`ARCHITECTURE.md:173`): NOT APPLICABLE** — no
+  `ARCHITECTURE.md` exists in this tree.
+- Gate 7 therefore stays PARTIALLY-MET: the detector half is executed;
+  the D2-C halves (S3F4 comment, actualGasCost hygiene) await the
+  merged tree.
+
+## 7. Live observation (read-only, Atlantic, chain 688689)
+
+Script `logs_8532/live/live_scan.sh`; raw responses
+`logs_8532/live/window_*.json`, `control_nofilter.json`;
+summary `logs_8532/live/scan_summary.txt`. Scan 2026-12-09 08:12:01
+Dhaka (02:12:01 UTC). Topic0 verified against 8.5.31 before querying:
+`0x49628fd1471006c1482da88028e9ce4dbb080b815c9b0344d39e5a8e6ec1419f`
+— exact match. Chain ID re-verified live: `0xa8231` (688689).
+EntryPoint `0x0000000071727De22E5E9d8BAf0edAc6f37da032` code re-verified
+live: **16,035 bytes**, prefix `0x6080604052600436` (matches 8.5.31).
+
+| Window | Blocks | Span | HTTP | UserOperationEvent logs |
+|---|---|---|---|---|
+| 0 | 34,222,036–34,223,035 | 1,000 | 200 | **0** |
+| 1 | 34,223,036–34,223,317 | 282 | 200 | **0** |
+| **Total fresh** | **34,222,036–34,223,317** | **1,282** | — | **0** |
+
+Control (no-filter, newest 1,000 blocks 34,222,318–34,223,317): HTTP
+200, **284 logs, 15 distinct addresses, 25 distinct topic0s, none
+UserOperationEvent** — the log index is live; the emptiness is real.
+
+**Cumulative: 0 live UserOperationEvent logs in 15,301 observed blocks**
+(14,019 through 8.5.31 + 1,282 fresh). **INCONCLUSIVE, not PASS.**
+Honest gap disclosed: blocks **34,219,621–34,221,035 (1,415 blocks)**
+were never observed by any phase (8.5.31 S3 windows ended 34,219,620;
+the coordinator window started 34,221,036), so the cumulative total
+counts OBSERVED blocks only and is non-contiguous. No transaction was
+sent; none was created to generate logs. No 2,500-block request was
+attempted this phase (the 1,000-block cap was respected throughout).
+
+## 8. Ready-to-apply port package (candidate → baseline)
+
+**CORRECTION to 8.5.31 §5.3:** the baseline repo (HEAD `0cc4246`, 488
+tracked files) contains **ZERO Python test files** — no `tests/*.py`,
+no `tests_adversarial/`. The "modify only 3 test-expectation files"
+(`tests/test_f1_fuzz.py`, `tests/test_s4_adversarial.py`,
+`tests_adversarial/test_adversarial.py`) is wrong against the baseline:
+those files are themselves candidate-only (they carry the D4 flips and
+the window rename relative to the 8526 tree, not the baseline). The port
+is therefore **FULLY ADDITIVE — no tracked baseline file is modified at
+all**, except the two SDK files and one mock test file listed under
+MODIFY below (both already exist in the baseline).
+
+### ADD (all new to the baseline)
+
+| Path | Lines | Contents |
+|---|---|---|
+| `detector/gaspass_detector.py` | 1,880 | Detector (Keccak fix, D4, D5-OBS-1, UOE monitor OFF, S4-OBS-1 reporting, S3F2 keying) |
+| `detector/keccak.py` | 103 | Fixed Keccak-256 (S4-F1) |
+| `detector/README.md` | 134 | Detector docs (D5-OBS-1, UOE monitor, D4) |
+| `detector/__init__.py` | 1 | Package marker |
+| `tests/test_detector.py` | 656 | Core detector suite |
+| `tests/test_d4_malformed_logs.py` | 574 | D4 suite (44 tests) |
+| `tests/test_detector_refinements.py` | 841 | Task D suite (52 tests) |
+| `tests/test_s4_obs1_reporting.py` | 161 | S4-OBS-1 reporting (6 tests, NEW 8.5.32) |
+| `tests/test_s3f2_keying.py` | 156 | S3F2 keying (5 tests, NEW 8.5.32) |
+| `tests/test_f1_fuzz.py` | 686 | Fuzz suite (with D4 supersession) |
+| `tests/test_f2_storm.py` | 621 | Storm suite (F2 OFF) |
+| `tests/test_s4_adversarial.py` | 730 | S4 adversarial suite |
+| `tests_adversarial/test_adversarial.py` | 1,141 | Adversarial suite (78 tests, 8 known failures) |
+| `tests_adversarial/test_real_paymaster.py` | 246 | Real-paymaster anvil suite (7 tests) |
+| `tests/detector/DetectorVerify.t.sol` | 282 | Forge fixture tests |
+| `tests/detector/mocks/MockPaymaster.sol` | 141 | MockPaymaster + MockDefender/MockCode/MockMalformed |
+| `scripts/DeployDetectorMocks.s.sol` | 38 | Local-only deploy script |
+| `scripts/DetectorVerify.sol` | 117 | DetectorVerify harness |
+| `keccak_differential.py` | 120 | Cast differential harness (354 checks) |
+| `keccak_differential_pycryptodome.py` | 90 | PyCryptodome differential (355 checks) |
+| `proof_semantics_b_vs_c1c6.py` | 218 | Semantics B precedence proof (20/20) |
+| `D4_MALFORMED_LOG_SPEC.md` | 327 | D4 spec |
+| `DETECTOR_REFINEMENTS_REPORT.md` | 415 | Task D report |
+| `KECCAK_INTEGRATION_REPORT.md` | 508 | Keccak integration report |
+| `S3_8532_Detector_Residue_Gates_Report.md` | — | This report |
+
+### MODIFY (files that already exist in the baseline)
+
+| Path | Change |
+|---|---|
+| `sdk/scripts/generate-abis.mjs` | Gate 6: merge lib-artifact event fragments (§6.2) |
+| `sdk/src/abis.generated.ts` | Gate 6: regenerated (adds `gasPassPaymasterEventsAbi`, 31 events incl. `StreamPausedFallbackToBase`) |
+| `tests/attacks/RemediationAdversarial.t.sol` | U4: 9-line mock diff (§5.3) |
+
+### VERIFY after port (in the repo tree)
+
+Full 303-test Python suite; forge `DetectorVerify` (14); both Keccak
+differentials (354 + 355); adversarial set (78, same 8 failures);
+UOE prototype (25); precedence proof (20); SDK vitest (142) +
+typecheck; `git status` shows only the intended additions. **Do not
+port without coordinator/owner approval.**
+
+## 9. What remains open (S3 slice)
+
+S4-F1 (baseline — fix proven in candidate only); S4-F2 (baseline);
+D5-OBS-1 (baseline); S4-LIVE-1 (live decoding INCONCLUSIVE, 0/15,301
+observed blocks); CH-45 (merged-tree disposition: (b) recommended, §5.2);
+U1 (merged/adoption tree, §5.1); gate 5 pins (merged tree, §6.1);
+gate 7 D2-C halves (S3F4 comment, actualGasCost hygiene, §6.3); gate 8
+(final full-suite + SDK re-run on the merged tree); F2 enablement
+(stays OFF); F4 `SpendSettledAfterRevoke` watch (needs a fifth scan
+topic); S2F2 (no live service); D28-F1/F2; S3-FP1; D-F1/F2/F3; R2-3/R2-8;
+D-13; N-CFG-3; B2-9r (1 of 2); withdraw-to-0 residual; R-23; S3F1
+(closable as a mechanism, port decision pending with the owner).
+Owner decisions (8.5.31 §9) still pending, plus the new ones this phase
+enables: accept the S3F2 lone-settle record as the S2P4 observability
+mechanism; accept the U2 (b)-for-merged-tree recommendation; accept the
+fully-additive port package (§8) and authorize its application.
+
+## 10. Tool versions + log inventory
+
+- Python 3.12.3; Node v24.22.1; npm 10.9.4; forge 1.10.1 (solc 0.8.24);
+  cast 1.10.1 (keccak cross-checks); `~/workspace/puzzle-tools/venv/`
+  Python (PyCryptodome differential).
+- `logs_8532/`: `copy_checksums.txt`, `step0_baseline_suite.txt`,
+  `stepA_*.txt` (s4f1 pins, cast, pycrypto, suite), `stepB_*.txt` (d4,
+  semB, suite), `stepC_*.txt` (refinements, suite, adversarial,
+  adversarial_failnames, precedence), `stepD_*.txt` (readonly_f2off,
+  uoe_proto, forge_detectorverify, suite), `s4obs1_reporting.txt`,
+  `s4obs1_uoe_proto_rerun.txt`, `suite_after_s4obs1.txt`,
+  `probe_s3f2_before.py/.txt`, `probe_s3f2_after.py/.txt`,
+  `s3f2_keying.txt`, `suite_after_s3f2.txt`, `u2_ch45_baseline.txt`,
+  `u2_lib_backup.sol`, `u2_option_b_ch45.txt`,
+  `u2_option_b_battery.txt`, `u2_option_b_battery2.txt`,
+  `u2_option_b_battery3.txt`, `u2_restored_ch45.txt`, `u4_baseline.txt`,
+  `u4_diff.txt`, `u4_after.txt`, `u4_after_single.txt`,
+  `gate6_npm_ci.txt`, `gate6_abis_before.ts`, `gate6_vitest_before.txt`,
+  `gate6_regen.txt`, `gate6_vitest_after.txt`, `gate6_typecheck.txt`,
+  `final_suite.txt`, `final_adversarial.txt`,
+  `final_adversarial_failnames.txt`, `final_precedence.txt`,
+  `final_forge_detectorverify.txt`, `live_scan_console.txt`,
+  `live/live_scan.sh`, `live/scan_summary.txt`,
+  `live/window_0.json`, `live/window_1.json`,
+  `live/control_nofilter.json`.
+
+## 11. Verdict (S3 slice)
+
+**Detector work executed in the isolated tree with zero regressions:
+suite 292/292 maintained through every port step, 303/303 final;
+S4-OBS-1 reporting implemented and verified against the published
+measured cases; S3F2 lone-settle keying implemented with before/after
+evidence for both the revoke and the cancel shapes; U4 executed; U2
+measured on both sides with an explicit per-tree recommendation; gate 6
+MET in this tree; gates 5 and 7-partially recorded honestly as
+not-executable / not-applicable here with exact routing. Live decoding
+still INCONCLUSIVE (0/15,301 observed blocks). Nothing ported into the
+baseline, nothing claimed closed.** No stop condition triggered (no
+unsafe→SAFE, no write-capable path, no isolation failure, no Keccak
+differential failure, no production file modified — the one lib change
+was measured and reverted).
