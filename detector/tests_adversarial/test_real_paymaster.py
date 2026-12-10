@@ -122,7 +122,7 @@ class TestRealPaymaster(unittest.TestCase):
         env = dict(os.environ,
                    PATH=os.path.expanduser("~/.foundry/bin") + ":" + os.environ["PATH"])
         proc = subprocess.run(
-            ["forge", "script", "detector/tests_adversarial/DeployRealPaymaster.s.sol",
+            ["forge", "script", "scripts/DeployRealPaymaster.s.sol",
              "--rpc-url", cls.rpc, "--broadcast",
              "--private-key", ANVIL_KEY],
             cwd=WORKTREE, env=env, capture_output=True, text=True, timeout=300,
