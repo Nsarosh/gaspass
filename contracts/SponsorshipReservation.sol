@@ -633,9 +633,14 @@ contract SponsorshipReservation is Ownable2Step {
     /// @dev Paymaster-only, called from `postOp` AFTER the stream
     ///      debit and the registry record. Accepts Pending (never
     ///      marked validated) or Reserved. Reverts on terminal status
-    ///      (second settle = replay), on a cancelled stream (R-1,
-    ///      defence in depth behind the paymaster's own check), and
-    ///      on an unknown hash. The committed amount leaves the
+    ///      (second settle = replay) and on an unknown hash. A
+    ///      cancelled stream does NOT revert here (Phase 8.5.62, file 2
+    ///      adopted by DELEGATED JUDGMENT, gate 5 — NOT an owner YES):
+    ///      D2-C settles a cancelled-stream op base-only through
+    ///      postOp, so reaching settle with a cancelled stream is the
+    ///      normal path; the R-1 settle check was removed (see the
+    ///      removal comment below) and the hold is released exactly as
+    ///      on the non-cancel path. The committed amount leaves the
     ///      aggregate in full; the settled cost is already in the
     ///      quota ledgers, so availability moves by exactly
     ///      `-(settled)` net across the lifecycle (see header point 3).
@@ -682,21 +687,37 @@ contract SponsorshipReservation is Ownable2Step {
         ) {
             revert CallerNotPaymaster(msg.sender);
         }
-        // R-1 defence in depth: a stream cancelled between reserve
-        // and settle must never settle against this ledger — the
-        // paymaster's _debitStream already reverted first in postOp,
-        // so reaching here with a cancelled stream means a direct
-        // caller or a future paymaster change; fail loud either way.
-        if (r.streamId != bytes32(0)) {
-            if (address(streamController) == address(0)) revert ReservationStreamNotConfigured();
-            bool cancelled;
-            try streamController.isStreamCancelled(r.streamId) returns (bool c) {
-                cancelled = c;
-            } catch {
-                cancelled = false;
-            }
-            if (cancelled) revert ReservationStreamCancelled(r.streamId);
-        }
+        // Phase 8.5.19 (R-23 D2-C, PROTOTYPE — design only, NOT
+        // shipped): the R-1 defence-in-depth below was REMOVED.
+        // It reverted `ReservationStreamCancelled` whenever the
+        // reservation's stream was cancelled, on the premise that
+        // "the paymaster's _debitStream already reverted first in
+        // postOp, so reaching here with a cancelled stream means a
+        // direct caller or a future paymaster change". D2-C inverts
+        // that premise: a cancelled-stream op now SETTLES base-only
+        // through postOp, so reaching settle with a cancelled
+        // stream is the NORMAL path — and the check stranded the
+        // reservation Pending with quota committed (the S1 N4
+        // liveness loss D2-C exists to fix; proven by
+        // test_D2C_V11 before this removal). Removal is safe:
+        // (1) the CallerNotPaymaster gate above already restricts
+        // callers to the policy paymaster / stored paymaster, so
+        // the check never guarded against a direct caller — it
+        // only ever fired on the legitimate postOp path; (2)
+        // settle() never debits the stream — it only releases the
+        // reservation's hold (`reservedAmount`) and records the
+        // settled amount, and the hold accounting is symmetric
+        // (reserve +amount, settle -reserved), so no quota is
+        // created: the stream was never debited (D2-C returns 0),
+        // the base was debited exactly `settledAmount`, and the
+        // unused hold returns to the user exactly as on the
+        // non-cancel path. This reverses a second R-1 defence
+        // (in addition to the lib's) and needs the same explicit
+        // owner decision as D2-C before it may ship.
+        // (Removed block: if (r.streamId != bytes32(0)) {
+        //   ... isStreamCancelled read ...
+        //   if (cancelled) revert ReservationStreamCancelled(r.streamId);
+        // })
         uint256 released = r.reservedAmount > settledAmount ? r.reservedAmount - settledAmount : 0;
         uint256 shortfall = settledAmount > r.reservedAmount ? settledAmount - r.reservedAmount : 0;
         _reservedByUser[r.policyId][r.user] -= r.reservedAmount;

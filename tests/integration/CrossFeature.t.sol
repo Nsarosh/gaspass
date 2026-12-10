@@ -209,15 +209,16 @@ contract CrossFeatureTest is GasPassHarness {
     ///         op still validates and settles, but ONLY against the
     ///         base ledger (validation pins stream bytes32(0) for a
     ///         cancelled stream — it never bricks base sponsorship).
-    ///         The reservation's settle then reverts (cancelled stream,
-    ///         defence in depth) and postOp records it via
-    ///         ReservationSettleFailed; the reservation stays Reserved
-    ///         and keeps counting against available quota until the
-    ///         permissionless expiry sweep frees it. Net effect is
-    ///         fail-CLOSED (availability understated: the settled spend
-    ///         is in the base ledger AND the reservation still counts),
-    ///         never a silent fallback and never a double spend.
-    function test_xf_s4b_cancelBeforeValidationSettlesBaseOnlyReservationStaysReserved() public {
+    ///         Phase 8.5.62 (file 2 adopted, gate 5): the reservation's
+    ///         settle now SUCCEEDS on the cancelled stream (D2-C
+    ///         liveness) — the hold is released and the reservation
+    ///         becomes Settled, instead of staying Reserved until the
+    ///         permissionless expiry sweep. Net effect: the settled
+    ///         spend is in the base ledger AND the reservation is
+    ///         settled with quota freed — no stranded hold, never a
+    ///         double spend. (Pre-file-2 the settle reverted and the
+    ///         reservation stayed Reserved — the FILE2 residual.)
+    function test_xf_s4b_cancelBeforeValidationSettlesBaseOnlyReservationSettles() public {
         bytes32 streamId = _makeStream();
         vm.warp(block.timestamp + 100); // accrue 0.1 ether
         bytes32 h1 = keccak256("s4b");
@@ -234,16 +235,15 @@ contract CrossFeatureTest is GasPassHarness {
         assertEq(stream.getStream(streamId).spent, 0, "stream untouched");
         assertEq(
             uint256(reservation.getReservation(h1).status),
-            uint256(SponsorshipReservation.ReservationStatus.Reserved),
-            "reservation stays Reserved (settle reverted on cancelled stream)"
+            uint256(SponsorshipReservation.ReservationStatus.Settled),
+            "reservation settles (file 2: D2-C liveness)"
         );
         assertEq(
-            reservation.reservedFor(policyId, user), WORST, "still counted until swept (fail-closed)"
+            reservation.reservedFor(policyId, user), 0, "hold freed by settle (file 2)"
         );
-
-        vm.warp(block.timestamp + 601);
-        reservation.releaseExpired(h1);
-        assertEq(reservation.reservedFor(policyId, user), 0, "freed by expiry sweep");
+        assertEq(
+            reservation.getReservation(h1).settledAmount, SETTLED, "settled amount recorded"
+        );
     }
 
     // ============ S5: two reserved ops compete for the final budget ============

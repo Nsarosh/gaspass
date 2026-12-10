@@ -376,22 +376,27 @@ contract SponsorshipReservationTest is GasPassHarness {
         reservation.settle(HASH_A, SETTLED);
     }
 
-    function test_settle_cancelledStreamReverts() public {
-        // Phase 8.5.10 (CH-44): fresh unit, see above.
+    function test_settle_cancelledStreamSettles() public {
+        // Phase 8.5.62 (file 2 adopted, gate 5): a cancelled-stream
+        // reservation now SETTLES through the paymaster path (D2-C
+        // liveness) — the R-1 settle revert was removed; the hold is
+        // released and the settled amount recorded exactly as on the
+        // non-cancel path. (Pre-file-2 this test expected the revert.)
         (GasPassPaymaster pmU, , bytes32 idU, bytes32 streamId) =
             createActivePolicyOnFreshUnitWithStream(user);
         vm.warp(block.timestamp + 100);
         reservation.reserve(HASH_A, idU, user, WORST, streamId, block.timestamp + 600);
         stream.cancelStream(streamId);
         vm.prank(address(pmU));
-        vm.expectRevert(
-            abi.encodeWithSelector(SponsorshipReservation.ReservationStreamCancelled.selector, streamId)
-        );
         reservation.settle(HASH_A, SETTLED);
-        // The reservation is NOT settled and still commits quota —
-        // cancellation never silently releases it; expiry does.
-        _assertStatus(HASH_A, SponsorshipReservation.ReservationStatus.Pending);
-        assertEq(reservation.reservedFor(idU, user), WORST, "still committed");
+        // The reservation IS settled and the hold is freed — the
+        // cancellation no longer strands it Pending with quota committed.
+        _assertStatus(HASH_A, SponsorshipReservation.ReservationStatus.Settled);
+        assertEq(reservation.reservedFor(idU, user), 0, "hold freed by settle");
+        SponsorshipReservation.Reservation memory r = reservation.getReservation(HASH_A);
+        assertEq(r.settledAmount, SETTLED, "settled amount recorded");
+        assertEq(r.releasedAmount, WORST - SETTLED, "unused hold returned");
+        assertEq(r.shortfall, 0, "no shortfall");
     }
 
     // ================= views =================

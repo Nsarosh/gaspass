@@ -131,20 +131,20 @@ contract ReservationRaceTest is GasPassHarness {
     ///         Reserved (cancellation never silently releases it), and
     ///         the permissionless expiry sweep eventually frees it.
     /// @notice Cancel between reserve and settle (R-1), under the
-    ///         D2-C overturn (Phase 8.5.59, gate 5): the reserved op
-    ///         settles base-only, RECORDED — the fallback event fires,
+    ///         D2-C overturn (Phase 8.5.59, gate 5) + file 2 adoption
+    ///         (Phase 8.5.62, gate 5): the reserved op settles
+    ///         base-only, RECORDED — the fallback event fires,
     ///         `SpendSettled` records streamPortion 0 / basePortion
     ///         SETTLED, the `settled` mark is set, the sponsor budget
     ///         moves by exactly SETTLED, the cancelled stream is never
     ///         debited, and the EntryPoint retry is an idempotent
-    ///         no-op. The reservation itself stays Reserved: on this
-    ///         tree (file 2 excluded, NO/DEFER branch) `settle()` still
-    ///         reverts `ReservationStreamCancelled` on a cancelled
-    ///         stream, so the reservation is freed only by the expiry
-    ///         sweep — the V11/FILE2 residual, NOT part of this pin
-    ///         update (see the still-open reservation pins in the
-    ///         8.5.59 S2 report). (Pre-D2-C the postOp was expected to
-    ///         revert `StreamDebitFailed` twice.)
+    ///         no-op. The reservation itself now SETTLES: `settle()`
+    ///         succeeds on a cancelled stream (file 2 removed the R-1
+    ///         settle revert), so the hold is freed at settle time and
+    ///         no expiry sweep is needed. (Pre-file-2 the reservation
+    ///         stayed Reserved until the sweep — the V11/FILE2 residual,
+    ///         closed by the file-2 adoption.) (Pre-D2-C the postOp was
+    ///         expected to revert `StreamDebitFailed` twice.)
     function test_race_cancelBetweenReserveAndSettleSettlesBaseOnly() public {
         // Phase 8.5.10 (CH-44): the stream must be linked before
         // binding, and this file's fixture must stay link-free (the
@@ -179,8 +179,12 @@ contract ReservationRaceTest is GasPassHarness {
         assertTrue(pmU.settled(h1), "settled postOp marks settled");
         assertEq(
             uint256(reservation.getReservation(h1).status),
-            uint256(SponsorshipReservation.ReservationStatus.Reserved),
-            "reservation still Reserved (file 2 excluded: settle still reverts on a cancelled stream)"
+            uint256(SponsorshipReservation.ReservationStatus.Settled),
+            "reservation Settled (file 2: settle succeeds on cancelled stream)"
+        );
+        assertEq(reservation.reservedFor(idU, user), 0, "hold freed by settle (file 2)");
+        assertEq(
+            reservation.getReservation(h1).settledAmount, SETTLED, "settled amount recorded"
         );
 
         // The EntryPoint's one retry is an idempotent no-op after the
@@ -189,10 +193,14 @@ contract ReservationRaceTest is GasPassHarness {
         assertEq(registry.getUserSpent(idU, user), SETTLED, "retry charges nothing");
         assertTrue(pmU.settled(h1), "retry leaves the settled mark");
 
-        // Expiry sweep frees the stuck reservation.
-        vm.warp(block.timestamp + 601);
-        reservation.releaseExpired(h1);
-        assertEq(reservation.reservedFor(idU, user), 0, "freed by expiry sweep");
+        // No expiry sweep needed: the reservation already settled and
+        // freed its hold at postOp (file 2).
+        assertEq(
+            uint256(reservation.getReservation(h1).status),
+            uint256(SponsorshipReservation.ReservationStatus.Settled),
+            "still Settled after retry"
+        );
+        assertEq(reservation.reservedFor(idU, user), 0, "aggregate stays 0 after retry");
     }
 
     // ============ duplicate / replay ============
