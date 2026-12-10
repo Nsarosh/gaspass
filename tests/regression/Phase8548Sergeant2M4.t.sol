@@ -95,12 +95,16 @@ contract Phase8548Sergeant2M4Test is GasPassHarness {
     /// @notice Build a deployment-record JSON for the streams-off system.
     /// @dev `streamAddr` is address(0) for "null" (streams off), or a
     ///      real controller address. `pid` is bytes32(0) for "no policyId".
+    ///      `defenderAddr` is the defender to record (usually the
+    ///      setUp defender; a different address for the B-01
+    ///      wrong-policy test).
     function _recordJson(
         address paymasterAddr,
         address reservationAddr,
         address streamAddr,
         bytes32 pid,
-        bool includePolicyId
+        bool includePolicyId,
+        address defenderAddr
     ) internal view returns (string memory) {
         string memory streamJson = streamAddr == address(0)
             ? "null"
@@ -115,7 +119,7 @@ contract Phase8548Sergeant2M4Test is GasPassHarness {
             '","registry":"',
             vm.toString(address(registry)),
             '","defender":"',
-            vm.toString(address(defender)),
+            vm.toString(defenderAddr),
             '","streamController":',
             streamJson,
             ',"nft":"',
@@ -144,7 +148,12 @@ contract Phase8548Sergeant2M4Test is GasPassHarness {
     ///         checks fail on their immutables.
     function test_M4_streamsOffRecordPasses() public {
         string memory json = _recordJson(
-            address(offPaymaster), address(offReservation), address(0), policyId, true
+            address(offPaymaster),
+            address(offReservation),
+            address(0),
+            policyId,
+            true,
+            address(defender)
         );
         VerifyDeployment.Record memory rec =
             verifier.loadRecord(json, address(entryPoint));
@@ -155,28 +164,135 @@ contract Phase8548Sergeant2M4Test is GasPassHarness {
         assertEq(verifier.warningCount(), 0, "no warnings when policyId is recorded");
     }
 
-    /// @notice M4 warn-not-fail: a record with no policyId yet still
-    ///         verifies (failures 0) with exactly one warning — the
-    ///         defender.policyId cross-check is skipped, not failed.
-    function test_M4_recordWithoutPolicyIdWarnsNotFails() public {
+    /// @notice Phase 8.5.66 (S2, B-01): a record with no policyId yet
+    ///         still verifies (failures 0) — but the defender.policyId
+    ///         cross-check is NO LONGER SKIPPED: it runs against the
+    ///         on-chain derivation (registry.paymasterPolicy), so there
+    ///         is no skip warning either (warnings 0). This test
+    ///         REPLACES the 8.5.48 warn-not-fail expectation, which
+    ///         asserted the buggy skip.
+    function test_B01_recordWithoutPolicyIdDerivesOnChain() public {
         string memory json = _recordJson(
-            address(offPaymaster), address(offReservation), address(0), bytes32(0), false
+            address(offPaymaster),
+            address(offReservation),
+            address(0),
+            bytes32(0),
+            false,
+            address(defender)
         );
         VerifyDeployment.Record memory rec =
             verifier.loadRecord(json, address(entryPoint));
         assertEq(rec.policyId, bytes32(0), "policyId must load as bytes32(0)");
         verifier.deploymentChecks(rec, address(entryPoint));
         assertEq(verifier.failureCount(), 0, "missing policyId must not fail verification");
-        assertEq(verifier.warningCount(), 1, "exactly one warning: policyId skipped");
+        assertEq(
+            verifier.warningCount(),
+            0,
+            "no skip warning: the check ran via on-chain derivation"
+        );
+    }
+
+    /// @notice Phase 8.5.66 (S2, B-01): the S1 scenario — a defender
+    ///         whose immutable policyId points at the WRONG policy, with
+    ///         NO policyId in the record. On the old code this verified
+    ///         clean (the check was skipped); now it must fail. The
+    ///         wrong defender is deployed after the policy was created,
+    ///         so its previewed policyId is the NEXT id, not the bound
+    ///         one. Two checks trip: paymaster.defender != record
+    ///         (the paymaster still names the real defender) AND
+    ///         defender.policyId != on-chain policy. Exactly 2 proves
+    ///         the new check contributed one failure.
+    function test_B01_wrongPolicyDefenderFailsWithoutRecordPolicyId() public {
+        SelfDefendingController wrongDefender = new SelfDefendingController(
+            address(registry), registry.previewNextPolicyId()
+        );
+        assertTrue(
+            wrongDefender.policyId() != policyId,
+            "wrong defender must carry a different policyId"
+        );
+        string memory json = _recordJson(
+            address(offPaymaster),
+            address(offReservation),
+            address(0),
+            bytes32(0),
+            false,
+            address(wrongDefender)
+        );
+        VerifyDeployment.Record memory rec =
+            verifier.loadRecord(json, address(entryPoint));
+        verifier.deploymentChecks(rec, address(entryPoint));
+        assertEq(
+            verifier.failureCount(),
+            2,
+            "wrong-policy defender must fail paymaster.defender + policyId checks"
+        );
+    }
+
+    /// @notice Phase 8.5.66 (S2, B-01): expectedPolicyId, bound branch —
+    ///         with a policy bound to the paymaster, the derivation
+    ///         returns the bound id.
+    function test_B01_expectedPolicyIdBoundBranch() public view {
+        (bytes32 expected, bytes32 bound) =
+            verifier.expectedPolicyId(address(registry), address(offPaymaster));
+        assertEq(bound, policyId, "bound must be the created policy");
+        assertEq(expected, policyId, "expected must be the bound policy");
+        assertEq(defender.policyId(), expected, "defender must match the derivation");
+    }
+
+    /// @notice Phase 8.5.66 (S2, B-01): expectedPolicyId, preview branch
+    ///         — with NO policy bound yet, the derivation returns the
+    ///         registry's next id, which is exactly what the defender
+    ///         was deployed with.
+    function test_B01_expectedPolicyIdPreviewBranch() public {
+        GasPassRegistry fresh = new GasPassRegistry();
+        SelfDefendingController freshDefender = new SelfDefendingController(
+            address(fresh), fresh.previewNextPolicyId()
+        );
+        (bytes32 expected, bytes32 bound) =
+            verifier.expectedPolicyId(address(fresh), address(offPaymaster));
+        assertEq(bound, bytes32(0), "nothing bound yet");
+        assertEq(expected, fresh.previewNextPolicyId(), "expected must be the preview");
+        assertEq(freshDefender.policyId(), expected, "defender must match the preview");
+    }
+
+    /// @notice Phase 8.5.66 (S2, B-01): the preview branch fails closed
+    ///         when the deploy -> configure ordering was violated — a
+    ///         policy created for ANOTHER paymaster first advances the
+    ///         nonce, so the defender's previewed id can never be bound
+    ///         and the derivation no longer matches it.
+    function test_B01_expectedPolicyIdFailsClosedAfterForeignPolicy() public {
+        GasPassRegistry fresh = new GasPassRegistry();
+        SelfDefendingController freshDefender = new SelfDefendingController(
+            address(fresh), fresh.previewNextPolicyId()
+        );
+        bytes32 deployedId = freshDefender.policyId();
+        SponsorshipPolicy memory p = defaultPolicy();
+        p.paymaster = address(0x1234); // a different paymaster binds first
+        bytes32 foreignId = fresh.createPolicy(p);
+        // The foreign policy is the FIRST policy on this registry, so it
+        // takes the previewed id — it stole the defender's id. The
+        // defender can now never be bound to any policy.
+        assertEq(foreignId, deployedId, "foreign policy stole the defender's previewed id");
+        (bytes32 expected, bytes32 bound) =
+            verifier.expectedPolicyId(address(fresh), address(offPaymaster));
+        assertEq(bound, bytes32(0), "this paymaster still has no binding");
+        assertTrue(expected != deployedId, "preview moved on: derivation must not match");
     }
 
     /// @notice M4 getter check 1 of 2: a tampered policyId in the record
-    ///         is caught by `defender.policyId() == record.policyId` —
-    ///         exactly one failure, and nothing else trips.
+    ///         is caught by `record.policyId == on-chain policy`
+    ///         (8.5.66 B-01: the defender matches the derivation, the
+    ///         record does not) — exactly one failure, and nothing else
+    ///         trips.
     function test_M4_tamperedPolicyIdFails() public {
         bytes32 tampered = bytes32(uint256(0xdead));
         string memory json = _recordJson(
-            address(offPaymaster), address(offReservation), address(0), tampered, true
+            address(offPaymaster),
+            address(offReservation),
+            address(0),
+            tampered,
+            true,
+            address(defender)
         );
         VerifyDeployment.Record memory rec =
             verifier.loadRecord(json, address(entryPoint));
@@ -197,7 +313,8 @@ contract Phase8548Sergeant2M4Test is GasPassHarness {
             address(offReservation),
             address(spare),
             policyId,
-            true
+            true,
+            address(defender)
         );
         VerifyDeployment.Record memory rec =
             verifier.loadRecord(json, address(entryPoint));
@@ -219,7 +336,12 @@ contract Phase8548Sergeant2M4Test is GasPassHarness {
         p.requiresReservation = true; // FG-8
         bytes32 onPolicyId = createActivePolicyFrom(p, user);
         string memory json = _recordJson(
-            address(paymaster), address(reservation), address(stream), onPolicyId, true
+            address(paymaster),
+            address(reservation),
+            address(stream),
+            onPolicyId,
+            true,
+            address(defender)
         );
         VerifyDeployment.Record memory rec =
             verifier.loadRecord(json, address(entryPoint));

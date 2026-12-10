@@ -426,6 +426,24 @@ class TestConfig(_Base):
         with self.assertRaises(ValueError):
             mon.build_config(self._ns(paymaster=PAYMASTER, storm_max_events=0))
 
+    def test_inverted_block_range_is_usage_error(self):
+        # Phase 8.5.66 (S2, B-06): from_block > to_block must fail at
+        # validation — the detector's _split_range returns [] for an
+        # inverted range, so the event window would never be scanned
+        # yet the run could exit HEALTHY on an empty window.
+        with self.assertRaises(ValueError):
+            mon.build_config(self._ns(paymaster=PAYMASTER,
+                                      from_block=500, to_block=100))
+
+    def test_block_range_equal_or_one_sided_is_accepted(self):
+        cfg = mon.build_config(self._ns(paymaster=PAYMASTER,
+                                        from_block=100, to_block=100))
+        self.assertEqual((cfg["from_block"], cfg["to_block"]), (100, 100))
+        cfg = mon.build_config(self._ns(paymaster=PAYMASTER, from_block=500))
+        self.assertEqual((cfg["from_block"], cfg["to_block"]), (500, None))
+        cfg = mon.build_config(self._ns(paymaster=PAYMASTER, to_block=100))
+        self.assertEqual((cfg["from_block"], cfg["to_block"]), (None, 100))
+
     def test_unknown_config_key_is_usage_error(self):
         cfg_path = os.path.join(self.tmp.name, "bad.json")
         with open(cfg_path, "w") as fh:
@@ -442,6 +460,95 @@ class TestConfig(_Base):
             # never appear as a call or an RPC method string.
             self.assertNotIn(f'"{needle}', src)
             self.assertNotIn(f"'{needle}", src)
+
+
+# ---------------------------------------------------------------------------
+# Unit: corrupt state file (Phase 8.5.66 S2, B-05)
+# ---------------------------------------------------------------------------
+class TestCorruptState(_Base):
+    def _seed_corrupt(self, prior=None):
+        # A prior storm + error count, then the file is corrupted —
+        # the S1 probe scenario (M1).
+        prior = prior or {"storm_active": True,
+                          "storm_since_utc": "2026-12-10T00:00:00+00:00",
+                          "consecutive_errors": 5, "last_exit": 4,
+                          "storm_count": 10}
+        path = os.path.join(self.tmp.name, "state.json")
+        with open(path, "w") as fh:
+            json.dump(prior, fh)
+        corrupt = "{corrupt json!!!"
+        with open(path, "w") as fh:
+            fh.write(corrupt)
+        return path, corrupt.encode()
+
+    def _backups(self):
+        import glob
+        return glob.glob(os.path.join(self.tmp.name, "state.json.corrupt.*"))
+
+    def test_read_state_missing_is_fresh_start(self):
+        path = os.path.join(self.tmp.name, "no-such-state.json")
+        self.assertEqual(mon.read_state(path), {})
+
+    def test_read_state_corrupt_raises(self):
+        path, _ = self._seed_corrupt()
+        with self.assertRaises(mon.StateFileCorrupt):
+            mon.read_state(path)
+
+    def test_read_state_non_dict_raises(self):
+        path = os.path.join(self.tmp.name, "state.json")
+        with open(path, "w") as fh:
+            fh.write("[1, 2, 3]")
+        with self.assertRaises(mon.StateFileCorrupt):
+            mon.read_state(path)
+
+    def test_corrupt_state_healthy_run_alerts_and_clears(self):
+        path, corrupt_bytes = self._seed_corrupt()
+        res = self.run_monitor(FakeChain(), storm_alert=True)
+        self.assertEqual(res["exit_code"], 0)
+        alert_types = _types(_alerts(self.tmp.name))
+        # The corruption is announced, never silent ...
+        self.assertIn("MONITOR_STATE_CORRUPT", alert_types)
+        # ... and the assumed-active storm is cleared by the clean run.
+        self.assertIn("STORM_CLEARED", alert_types)
+        # The corrupt bytes are preserved for forensics.
+        backups = self._backups()
+        self.assertEqual(len(backups), 1)
+        with open(backups[0], "rb") as fh:
+            self.assertEqual(fh.read(), corrupt_bytes)
+        # The resulting state is a fresh, valid state — not a silent
+        # reset of a live storm: storm_active is False because the
+        # clean run cleared it, with the loss documented in the alert.
+        state = _state(self.tmp.name)
+        self.assertFalse(state["storm_active"])
+        self.assertNotIn("storm_since_utc", state)
+
+    def test_corrupt_state_storm_run_continues_without_spurious_start(self):
+        self._seed_corrupt()
+        chain = FakeChain()
+        chain.logs = episode_logs(5)  # 10 signals >= threshold
+        res = self.run_monitor(chain, storm_alert=True)
+        self.assertEqual(res["exit_code"], 4)
+        alert_types = _types(_alerts(self.tmp.name))
+        self.assertIn("MONITOR_STATE_CORRUPT", alert_types)
+        self.assertIn("FALLBACK_STORM", alert_types)
+        # The storm was assumed already active, so no spurious
+        # STORM_STARTED for a storm that predates the corruption.
+        self.assertNotIn("STORM_STARTED", alert_types)
+        state = _state(self.tmp.name)
+        self.assertTrue(state["storm_active"])
+
+    def test_corrupt_state_plus_detector_failure_still_fails_closed(self):
+        self._seed_corrupt()
+
+        def _boom(**kwargs):
+            raise RuntimeError("detector cannot start")
+        broken = types.SimpleNamespace(GasPassDetector=_boom)
+        m = mon.Monitor(_cfg(self.tmp.name, storm_alert=True), broken)
+        res = m.run_once(out=self.out)
+        self.assertEqual(res["exit_code"], 3)
+        alert_types = _types(_alerts(self.tmp.name))
+        self.assertIn("MONITOR_STATE_CORRUPT", alert_types)
+        self.assertIn("MONITOR_ERROR", alert_types)
 
 
 # ---------------------------------------------------------------------------

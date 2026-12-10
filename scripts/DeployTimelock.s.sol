@@ -47,10 +47,15 @@ interface IOwnable {
 ///                          ownership check, renouncement read-back; then print
 ///                          the Step-6 proof-operation calldata for the multisig
 ///                          to submit (schedule -> wait 24 h -> execute).
-///             "verify"   — read-only: TIMELOCK_ADDRESS required; re-runs the
-///                          Step-3 role read-back + Step-4 ownership check +
-///                          Step-6 operation-state read for TIMELOCK_OP_ID (if
-///                          set). No broadcast, no deployment, no state change.
+///             "verify"   — read-only: TIMELOCK_ADDRESS required, plus
+///                          TIMELOCK_DEPLOYER (the deploying address, for
+///                          the deployer-holds-no-role check); re-runs the
+///                          FULL Step-3 role read-back (same `verifyRoles`
+///                          as deploy, incl. admin-still-held and
+///                          deployer-holds-nothing) + Step-4 ownership
+///                          check + Step-6 operation-state read for
+///                          TIMELOCK_OP_ID (if set). No broadcast, no
+///                          deployment, no state change.
 ///             "dry-run"  — same as "deploy" but reverts if --broadcast was
 ///                          passed; nothing is sent. (`forge script` without
 ///                          --broadcast is already a simulation; this mode
@@ -59,14 +64,37 @@ interface IOwnable {
 ///             TIMELOCK_MIN_DELAY [86400] — must equal the adopted 86400
 ///                          unless TIMELOCK_ALLOW_NONSTANDARD_DELAY=1.
 ///             TIMELOCK_EXECUTOR [address(0)] — executor role grantee.
-///             TIMELOCK_ADMIN [address(0)] — admin field; nonzero requires
-///                          TIMELOCK_ADMIN_NONZERO_ACK=1 and leaves Step 5
-///                          PENDING (that admin must renounce out-of-band).
+///             TIMELOCK_ADMIN [address(0)] — admin field. Deploy REQUIRES
+///                          address(0) (self-administered, the adopted
+///                          D-5 value): a nonzero admin is rejected at
+///                          config validation with
+///                          NonzeroAdminNotSupported (Phase 8.5.66 S2,
+///                          B-03 — the old TIMELOCK_ADMIN_NONZERO_ACK
+///                          escape hatch was dead: the deploy and the
+///                          Step-3 read-back run in the same script run,
+///                          so no window exists for an out-of-band
+///                          renounce between them). Verify mode ACCEPTS a
+///                          nonzero admin as the expected admin of an
+///                          EXISTING timelock and fails closed
+///                          (AdminStillHeld) if it still holds
+///                          DEFAULT_ADMIN_ROLE.
+///             TIMELOCK_DEPLOYER — REQUIRED in verify mode: the address
+///                          that deployed the timelock. Verify fails if
+///                          it holds any role (Phase 8.5.66 S2, B-02).
 ///             TIMELOCK_ADDRESS — existing timelock (verify mode; also the
 ///                          reuse target for a re-run's read-back).
 ///             TIMELOCK_TARGET — optional unit/target address whose owner()
 ///                          must equal the timelock (Step-4 check).
 ///             TIMELOCK_OP_ID — operation id for verify-mode Step-6 state read.
+///
+///         VERIFY MODE (Phase 8.5.66 S2, B-02): verify re-runs the FULL
+///         Step-3 role read-back — the same `verifyRoles` the deploy
+///         path runs — including the deployer-holds-no-role checks
+///         (TIMELOCK_DEPLOYER, required) and the admin-still-held check
+///         (TIMELOCK_ADMIN as stated, when nonzero). A verify that
+///         skipped those checks could return VERIFY_DONE for a
+///         timelock whose admin role had been granted to a stranger
+///         out-of-band; it no longer can for any KNOWN party.
 ///
 ///         CORRECTION vs the 8.5.46 design doc: the doc's Step 3 writes
 ///         `minDelay() == 86400`. OpenZeppelin v5.7.0 (the vendored lib)
@@ -76,9 +104,12 @@ interface IOwnable {
 ///         LIMITATION (stated, not hidden): OpenZeppelin AccessControl has
 ///         no role enumeration, so the Step-3 read-back proves the expected
 ///         holders hold their roles and the deployer holds none — it cannot
-///         prove that NO OTHER address holds a role. The deployment log must
-///         record the deploy transaction so the role grants can be audited
-///         from the deployment receipt instead.
+///         prove that NO OTHER address holds a role. Verify mode checks
+///         every KNOWN party (proposer, executor, the admin and deployer
+///         as stated, the timelock itself); a wholly unknown address
+///         holding a role can only be found from the deployment receipt.
+///         The deployment log must record the deploy transaction so the
+///         role grants can be audited from the deployment receipt instead.
 contract DeployTimelock is Script {
     // ─── Adopted constants (D-5) ────────────────────────────────────────────
     uint256 internal constant ADOPTED_MIN_DELAY = 86400;
@@ -101,8 +132,8 @@ contract DeployTimelock is Script {
     string internal constant ADDRESS_ENV = "TIMELOCK_ADDRESS";
     string internal constant TARGET_ENV = "TIMELOCK_TARGET";
     string internal constant OP_ID_ENV = "TIMELOCK_OP_ID";
+    string internal constant DEPLOYER_ENV = "TIMELOCK_DEPLOYER";
     string internal constant ALLOW_NONSTANDARD_DELAY_ENV = "TIMELOCK_ALLOW_NONSTANDARD_DELAY";
-    string internal constant ADMIN_NONZERO_ACK_ENV = "TIMELOCK_ADMIN_NONZERO_ACK";
 
     // ─── Errors ─────────────────────────────────────────────────────────────
     error NotAnvilChain(uint256 chainId);
@@ -116,7 +147,15 @@ contract DeployTimelock is Script {
     error RoleReadbackMismatch(string check, address account, bool hasRole);
     error MinDelayMismatch(uint256 actual, uint256 expected);
     error AdminStillHeld(address admin);
-    error Step5PendingNonzeroAdmin(address admin);
+    /// @notice Phase 8.5.66 (S2, B-03): deploy was given a nonzero admin.
+    ///         The old TIMELOCK_ADMIN_NONZERO_ACK escape hatch is removed:
+    ///         the deploy and the Step-3 read-back run in the same script
+    ///         run, so no window exists for an out-of-band renounce
+    ///         between them and the path could never execute. The only
+    ///         supported deploy-time admin is address(0)
+    ///         (self-administered, the adopted D-5 value). Verify mode
+    ///         still accepts a nonzero admin (see loadVerifyConfig).
+    error NonzeroAdminNotSupported(address admin);
     error OwnershipMismatch(address target, address actualOwner, address expectedOwner);
     error TargetHasNoOwner(address target);
     /// @notice The proposer (the multisig) must be a different address from
@@ -130,15 +169,14 @@ contract DeployTimelock is Script {
         address executor;
         address admin;
         bool allowNonstandardDelay;
-        bool adminNonzeroAck;
     }
 
     // ─── Step 0 — config ────────────────────────────────────────────────────
 
-    /// @notice Reads and validates the timelock config from env.
-    /// @dev Pure validation lives in validateConfig so tests can exercise it
-    ///      without env vars (vm.setEnv leaks across parallel test runs).
-    function loadConfig() public returns (TimelockConfig memory cfg) {
+    /// @notice Reads the timelock config from env (no validation — shared
+    ///         by the deploy and verify loaders, which validate for their
+    ///         own mode below).
+    function _readConfigFromEnv() internal returns (TimelockConfig memory cfg) {
         address proposer;
         try vm.envAddress(PROPOSER_ENV) returns (address p) {
             proposer = p;
@@ -150,20 +188,44 @@ contract DeployTimelock is Script {
             proposer: proposer,
             executor: vm.envOr(EXECUTOR_ENV, address(0)),
             admin: vm.envOr(ADMIN_ENV, address(0)),
-            allowNonstandardDelay: vm.envOr(ALLOW_NONSTANDARD_DELAY_ENV, false),
-            adminNonzeroAck: vm.envOr(ADMIN_NONZERO_ACK_ENV, false)
+            allowNonstandardDelay: vm.envOr(ALLOW_NONSTANDARD_DELAY_ENV, false)
         });
+    }
+
+    /// @notice Reads and validates the timelock config from env, for a
+    ///         DEPLOY run.
+    /// @dev Pure validation lives in validateConfig so tests can exercise it
+    ///      without env vars (vm.setEnv leaks across parallel test runs).
+    function loadConfig() public returns (TimelockConfig memory cfg) {
+        cfg = _readConfigFromEnv();
         validateConfig(cfg);
     }
 
-    /// @notice Fail-closed config validation (no env access — testable).
+    /// @notice Reads and validates the timelock config from env, for a
+    ///         VERIFY run (Phase 8.5.66 S2, B-02/B-03). Verify audits an
+    ///         EXISTING timelock, which may have been deployed with a
+    ///         nonzero admin (before B-03, or by another tool) — so, unlike
+    ///         deploy validation, a nonzero admin is accepted here as the
+    ///         EXPECTED admin, and verifyRoles() fails closed
+    ///         (AdminStillHeld) if it still holds DEFAULT_ADMIN_ROLE.
+    function loadVerifyConfig() public returns (TimelockConfig memory cfg) {
+        cfg = _readConfigFromEnv();
+        if (cfg.proposer == address(0)) revert ZeroProposer();
+        if (cfg.minDelay != ADOPTED_MIN_DELAY && !cfg.allowNonstandardDelay) {
+            revert MinDelayNotAdopted(cfg.minDelay, ADOPTED_MIN_DELAY);
+        }
+    }
+
+    /// @notice Fail-closed config validation for DEPLOY (no env access —
+    ///         testable). A nonzero admin is rejected outright: the old
+    ///         ack escape hatch could never execute (B-03).
     function validateConfig(TimelockConfig memory cfg) public pure {
         if (cfg.proposer == address(0)) revert ZeroProposer();
         if (cfg.minDelay != ADOPTED_MIN_DELAY && !cfg.allowNonstandardDelay) {
             revert MinDelayNotAdopted(cfg.minDelay, ADOPTED_MIN_DELAY);
         }
-        if (cfg.admin != address(0) && !cfg.adminNonzeroAck) {
-            revert Step5PendingNonzeroAdmin(cfg.admin);
+        if (cfg.admin != address(0)) {
+            revert NonzeroAdminNotSupported(cfg.admin);
         }
     }
 
@@ -277,6 +339,10 @@ contract DeployTimelock is Script {
     ///         the timelock itself. Proves schedule -> wait 24 h -> execute
     ///         without touching any funded unit. Only the multisig (proposer)
     ///         may schedule it; anyone may execute it after the delay.
+    /// @dev Phase 8.5.66 (S2, B-04): encodes the timelock's LIVE delay
+    ///      (getMinDelay), not the adopted constant — with a nonstandard
+    ///      delay the old encoding of updateDelay(86400) would have
+    ///      CHANGED the delay instead of proving a no-op.
     function proofOperation(address timelockAddr)
         public
         view
@@ -292,7 +358,7 @@ contract DeployTimelock is Script {
         TimelockController timelock = TimelockController(payable(timelockAddr));
         target = timelockAddr;
         value = 0;
-        data = abi.encodeCall(TimelockController.updateDelay, (ADOPTED_MIN_DELAY));
+        data = abi.encodeCall(TimelockController.updateDelay, (timelock.getMinDelay()));
         predecessor = bytes32(0);
         salt = bytes32(0);
         opId = timelock.hashOperation(target, value, data, predecessor, salt);
@@ -364,10 +430,22 @@ contract DeployTimelock is Script {
         console.logBytes32(pSalt);
         console.log("  operation id:");
         console.logBytes32(pOpId);
-        console.log("  then: wait minDelay (86400 s), then anyone executes.");
+        console.log("  then: wait minDelay, then anyone executes.");
+        console.log("  minDelay (s):", cfg.minDelay);
         console.log("DEPLOY_TIMELOCK_DONE");
     }
 
+    /// @notice Verify mode (Phase 8.5.66 S2, B-02): re-runs the FULL Step-3
+    ///         role read-back — the same `verifyRoles` the deploy path
+    ///         runs — so a timelock whose admin role was granted to a
+    ///         stranger out-of-band, or whose deployer still holds a
+    ///         role, no longer passes with a clean VERIFY_DONE. The
+    ///         deployer is supplied via TIMELOCK_DEPLOYER (required:
+    ///         without it the deployer-holds-no-role check cannot run,
+    ///         and silently skipping it is exactly the bug being fixed).
+    ///         The admin is taken from the config as stated
+    ///         (loadVerifyConfig): a nonzero stated admin must have
+    ///         renounced by read-back time (AdminStillHeld).
     function _runVerify() internal {
         address timelockAddr;
         try vm.envAddress(ADDRESS_ENV) returns (address a) {
@@ -375,18 +453,17 @@ contract DeployTimelock is Script {
         } catch {
             revert MissingConfig(ADDRESS_ENV);
         }
-        TimelockConfig memory cfg = loadConfig();
-        // Deployer is unknown in verify mode; pass address(0) as the
-        // deployer check only when the deployer is known — here we check
-        // roles for the configured parties and the timelock itself, and
-        // skip the deployer-holds-nothing check (it ran at deploy time).
-        TimelockController timelock = TimelockController(payable(timelockAddr));
-        uint256 delay = timelock.getMinDelay();
-        if (delay != cfg.minDelay) revert MinDelayMismatch(delay, cfg.minDelay);
-        _requireRole(timelock, PROPOSER_ROLE, cfg.proposer, true, "proposer");
-        _requireRole(timelock, CANCELLER_ROLE, cfg.proposer, true, "canceller");
-        _requireRole(timelock, EXECUTOR_ROLE, cfg.executor, true, "executor");
-        _requireRole(timelock, DEFAULT_ADMIN_ROLE, timelockAddr, true, "self-admin");
+        address deployer;
+        try vm.envAddress(DEPLOYER_ENV) returns (address d) {
+            deployer = d;
+        } catch {
+            revert MissingConfig(DEPLOYER_ENV);
+        }
+        TimelockConfig memory cfg = loadVerifyConfig();
+        // Full Step-3 read-back (minDelay + all role grants, including
+        // deployer-holds-nothing and admin-still-held). Reverts on the
+        // first mismatch — fail closed.
+        verifyRoles(timelockAddr, cfg, deployer);
         console.log("VERIFY_ROLE_READBACK: OK");
         address target = vm.envOr(TARGET_ENV, address(0));
         verifyOwnership(target, timelockAddr);

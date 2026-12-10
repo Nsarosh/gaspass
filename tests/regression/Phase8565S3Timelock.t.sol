@@ -176,8 +176,7 @@ contract Phase8565S3TimelockTest is Test {
             proposer: proposer,
             executor: address(0),
             admin: address(0),
-            allowNonstandardDelay: false,
-            adminNonzeroAck: false
+            allowNonstandardDelay: false
         });
     }
 
@@ -218,15 +217,28 @@ contract Phase8565S3TimelockTest is Test {
         script.validateConfig(_cfg(address(0)));
     }
 
-    function test_Step0_NonzeroAdminRequiresAck() public {
+    /// @notice Phase 8.5.66 (S2, B-03): a nonzero admin is rejected at
+    ///         config validation — there is no ack escape hatch any more.
+    ///         The old TIMELOCK_ADMIN_NONZERO_ACK path was dead: the
+    ///         deploy and the Step-3 read-back run in the same script
+    ///         run, so no window existed for an out-of-band renounce
+    ///         and the deploy always reverted AdminStillHeld at Step 3.
+    ///         The only supported deploy-time admin is address(0).
+    function test_Step0_NonzeroAdminRevertsNoAckEscape() public {
         DeployTimelock.TimelockConfig memory cfg = _cfg(address(multisig));
         cfg.admin = stranger;
         vm.expectRevert(
-            abi.encodeWithSelector(DeployTimelock.Step5PendingNonzeroAdmin.selector, stranger)
+            abi.encodeWithSelector(DeployTimelock.NonzeroAdminNotSupported.selector, stranger)
         );
         script.validateConfig(cfg);
-        cfg.adminNonzeroAck = true;
-        script.validateConfig(cfg); // acknowledged: Step 5 stays PENDING out-of-band
+        // The deploy entry point enforces the same rule (deployTimelock
+        // calls validateConfig): the nonzero-admin path can never
+        // execute, and it fails at validation with a clear error
+        // instead of at the Step-3 read-back.
+        vm.expectRevert(
+            abi.encodeWithSelector(DeployTimelock.NonzeroAdminNotSupported.selector, stranger)
+        );
+        script.deployTimelock(cfg);
     }
 
     // ─── Step 2 — deploy ────────────────────────────────────────────────────
@@ -454,6 +466,105 @@ contract Phase8565S3TimelockTest is Test {
         multisig.execute(pTarget, pValue, pData, pPredecessor, pSalt);
         assertTrue(timelock.isOperationDone(pOpId));
         assertEq(timelock.getMinDelay(), MIN_DELAY); // no-op value change
+    }
+
+    function test_Step6_ProofOperationUsesLiveDelay() public {
+        // Phase 8.5.66 (S2, B-04): with a nonstandard delay the proof
+        // op must encode the LIVE delay — the old code encoded
+        // updateDelay(86400) unconditionally, which would have CHANGED
+        // a 3600 s timelock's delay instead of proving a no-op.
+        DeployTimelock.TimelockConfig memory cfg = _cfg(address(multisig));
+        cfg.minDelay = 3600;
+        cfg.allowNonstandardDelay = true;
+        TimelockController tl3600 = script.deployTimelock(cfg);
+        assertEq(tl3600.getMinDelay(), 3600);
+        (address pTarget, uint256 pValue, bytes memory pData,,,) =
+            script.proofOperation(address(tl3600));
+        assertEq(pTarget, address(tl3600));
+        assertEq(pValue, 0);
+        bytes memory expected = abi.encodeCall(TimelockController.updateDelay, (uint256(3600)));
+        assertEq(keccak256(pData), keccak256(expected));
+        // The standard-delay proof op still encodes 86400 (a true
+        // no-op there).
+        (,, bytes memory pData86400,,,) = script.proofOperation(address(timelock));
+        bytes memory expected86400 =
+            abi.encodeCall(TimelockController.updateDelay, (uint256(86400)));
+        assertEq(keccak256(pData86400), keccak256(expected86400));
+    }
+
+    // ─── Verify mode (Phase 8.5.66 S2, B-02) ─────────────────────────────
+
+    function _setVerifyEnv(address tlAddr, address deployer, address admin) internal {
+        vm.setEnv("TIMELOCK_MODE", "verify");
+        vm.setEnv("TIMELOCK_PROPOSER", vm.toString(address(multisig)));
+        vm.setEnv("TIMELOCK_ADDRESS", vm.toString(tlAddr));
+        vm.setEnv("TIMELOCK_DEPLOYER", vm.toString(deployer));
+        vm.setEnv("TIMELOCK_ADMIN", vm.toString(admin));
+    }
+
+    /// @notice B-02 positive: verify mode completes (VERIFY_DONE) for
+    ///         the clean setUp timelock when the deployer is stated.
+    function test_VerifyMode_CleanTimelockPasses() public {
+        _setVerifyEnv(address(timelock), address(this), address(0));
+        script.run();
+    }
+
+    /// @notice B-02: verify mode without TIMELOCK_DEPLOYER fails closed
+    ///         instead of silently skipping the deployer-holds-no-role
+    ///         check — that silent skip was the bug.
+    /// @dev vm.setEnv leaks across tests in a run, so "unset" is
+    ///      simulated with an empty value: envAddress cannot parse it
+    ///      and the read fails exactly as a missing variable would.
+    function test_VerifyMode_MissingDeployerReverts() public {
+        vm.setEnv("TIMELOCK_MODE", "verify");
+        vm.setEnv("TIMELOCK_PROPOSER", vm.toString(address(multisig)));
+        vm.setEnv("TIMELOCK_ADDRESS", vm.toString(address(timelock)));
+        vm.setEnv("TIMELOCK_DEPLOYER", "");
+        vm.expectRevert(
+            abi.encodeWithSelector(DeployTimelock.MissingConfig.selector, "TIMELOCK_DEPLOYER")
+        );
+        script.run();
+    }
+
+    /// @notice B-02 (S1 probe P2, now a regression test): a timelock
+    ///         deployed out-of-band with a stranger holding
+    ///         DEFAULT_ADMIN_ROLE must NOT pass verify. On the old code
+    ///         _runVerify returned VERIFY_DONE for exactly this
+    ///         timelock; now it reverts AdminStillHeld(stranger).
+    function test_VerifyMode_StrangerAdminFails() public {
+        address[] memory proposers = new address[](1);
+        proposers[0] = address(multisig);
+        address[] memory executors = new address[](1);
+        executors[0] = address(0);
+        TimelockController foreign =
+            new TimelockController(MIN_DELAY, proposers, executors, stranger);
+        assertTrue(foreign.hasRole(DEFAULT_ADMIN_ROLE, stranger));
+        _setVerifyEnv(address(foreign), address(this), stranger);
+        vm.expectRevert(
+            abi.encodeWithSelector(DeployTimelock.AdminStillHeld.selector, stranger)
+        );
+        script.run();
+    }
+
+    /// @notice B-02: verify mode catches a deployer that still holds a
+    ///         role (granted out-of-band after deploy). The old code
+    ///         never checked the deployer in verify mode.
+    function test_VerifyMode_DeployerHoldsRoleFails() public {
+        // Out-of-band grant: the timelock itself (self-admin) grants
+        // the deployer PROPOSER_ROLE.
+        vm.prank(address(timelock));
+        timelock.grantRole(PROPOSER_ROLE, address(this));
+        assertTrue(timelock.hasRole(PROPOSER_ROLE, address(this)));
+        _setVerifyEnv(address(timelock), address(this), address(0));
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                DeployTimelock.RoleReadbackMismatch.selector,
+                "deployer-proposer",
+                address(this),
+                true
+            )
+        );
+        script.run();
     }
 
     // ─── Anvil-only gate ────────────────────────────────────────────────────

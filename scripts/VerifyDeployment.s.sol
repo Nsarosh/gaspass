@@ -42,6 +42,15 @@ import {IEntryPointV07} from "../contracts/IEntryPointV07.sol";
 ///               VerificationFailed(3)). They are verified by getter
 ///               cross-checks instead (defender.policyId(),
 ///               reservation.streamController(), stream registry/owner).
+///               Phase 8.5.66 (S2, B-01): the defender.policyId() check
+///               NEVER silently skips. The expected policyId is derived
+///               on-chain — the policy bound to this paymaster
+///               (registry.paymasterPolicy), or, when no policy is bound
+///               yet (legitimate pre-configure state), the next policyId
+///               the registry will assign (the defender was deployed
+///               with exactly that preview). A record policyId, when
+///               present, must agree with the derived value; any
+///               mismatch fails closed.
 ///               Registry + NFT keep the exact codehash check (0
 ///               immutable slots — both PASS in the ON rehearsal).
 ///             - paymaster getters: entryPoint() == canonical EntryPoint,
@@ -108,7 +117,10 @@ contract VerifyDeployment is GasPassDeployBase {
         address owner;
         address guardian;
         // Phase 8.5.48 (M4): operator-recorded policyId (bytes32(0) when
-        // no policy has been recorded yet).
+        // no policy has been recorded yet). Phase 8.5.66 (S2, B-01): the
+        // deployment check derives the expected policyId on-chain when
+        // the record omits it, so a null record field never skips the
+        // defender.policyId() cross-check.
         bytes32 policyId;
     }
 
@@ -193,6 +205,7 @@ contract VerifyDeployment is GasPassDeployBase {
     ///         artifacts (except the paymaster — immutables, see header),
     ///         getters, and roles.
     function _deploymentChecks(Record memory rec, address entryPoint) internal {
+        GasPassRegistry registry = GasPassRegistry(rec.registry);
         _checkCodehash(
             "GasPassRegistry", rec.registry, "GasPassRegistry.sol:GasPassRegistry"
         );
@@ -237,14 +250,25 @@ contract VerifyDeployment is GasPassDeployBase {
 
         SelfDefendingController defender = SelfDefendingController(rec.defender);
         _check("defender.registry == record", address(defender.registry()) == rec.registry);
-        // Phase 8.5.48 (M4 = B3 Treatment B, getter check 1 of 2):
-        // defender.policyId() must equal the policyId recorded for this
-        // deployment. Skipped (warning, not failure) when the record
-        // carries no policyId yet.
+        // Phase 8.5.66 (S2, B-01 = B3 Treatment B, getter check 1 of 2):
+        // defender.policyId() must equal the policyId derived on-chain
+        // (see expectedPolicyId). The check NEVER silently skips: when
+        // the record carries no policyId — the normal state at verify
+        // time, since the field is filled only by a manual operator
+        // copy after ConfigureGasPass — the on-chain derivation is the
+        // authority. A record policyId, when present, must agree with
+        // the derived value. Any mismatch fails closed: a defender
+        // whose immutable policyId points at the wrong policy is the
+        // exact substitution case Treatment B was adopted to catch.
+        (bytes32 expected,) = expectedPolicyId(rec.registry, rec.paymaster);
+        _check(
+            "defender.policyId == on-chain policy",
+            defender.policyId() == expected
+        );
         if (rec.policyId != bytes32(0)) {
-            _check("defender.policyId == record", defender.policyId() == rec.policyId);
-        } else {
-            _warn("no policyId in record - defender.policyId cross-check skipped (Treatment B)");
+            _check(
+                "record policyId == on-chain policy", rec.policyId == expected
+            );
         }
 
         if (rec.reservation != address(0)) {
@@ -266,7 +290,7 @@ contract VerifyDeployment is GasPassDeployBase {
             );
         }
 
-        GasPassRegistry registry = GasPassRegistry(rec.registry);
+        // (registry declared at the top of _deploymentChecks.)
         _check(
             "registry admin == record",
             registry.hasRole(registry.DEFAULT_ADMIN_ROLE(), rec.admin)
@@ -285,6 +309,32 @@ contract VerifyDeployment is GasPassDeployBase {
                 trust.hasRole(trust.DEFAULT_ADMIN_ROLE(), rec.admin)
             );
         }
+    }
+
+    /// @notice Phase 8.5.66 (S2, B-01): derive the policyId a defender
+    ///         must carry, from on-chain state alone — no record field
+    ///         needed. `bound` is the policy the registry has bound to
+    ///         this paymaster (set once, at createPolicy, first binding
+    ///         wins); `expected` is that binding when one exists, else
+    ///         the next policyId the registry will assign
+    ///         (previewNextPolicyId) — the defender was deployed with
+    ///         exactly that preview, so before any policy exists the
+    ///         two must still agree. The preview branch fails closed
+    ///         when the deploy -> configure ordering was violated (a
+    ///         policy created for another paymaster first advances the
+    ///         nonce, so the preview no longer matches the defender and
+    ///         the defender can never be bound — verify must fail).
+    /// @dev Public (not internal) so forge tests can assert the
+    ///      derivation directly, following the DeployTimelock
+    ///      validateConfig precedent.
+    function expectedPolicyId(address registryAddr, address paymasterAddr)
+        public
+        view
+        returns (bytes32 expected, bytes32 bound)
+    {
+        GasPassRegistry registry = GasPassRegistry(registryAddr);
+        bound = registry.paymasterPolicy(paymasterAddr);
+        expected = bound != bytes32(0) ? bound : registry.previewNextPolicyId();
     }
 
     /// @notice Configuration state (warnings only — reported, never fatal).
@@ -314,8 +364,14 @@ contract VerifyDeployment is GasPassDeployBase {
         }
         // Phase 8.5.48 (M4): the policyId now lives on the record struct
         // (loaded by _loadRecord) — no second read from the JSON.
+        // Phase 8.5.66 (S2, B-01): when the record omits the policyId
+        // but a policy IS bound on-chain, the deployment check above
+        // already passed via the on-chain derivation — warn that the
+        // record is stale (update it), not that no policy exists.
         if (rec.policyId != bytes32(0)) {
             _check("recorded policy exists", registry.policyExists(rec.policyId));
+        } else if (registry.paymasterPolicy(rec.paymaster) != bytes32(0)) {
+            _warn("no policyId in record - policy exists on-chain; update the record from the on-chain binding (deployment check passed via on-chain derivation)");
         } else {
             _warn("no policyId in record - no policy created yet (ConfigureGasPass)");
         }

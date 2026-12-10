@@ -41,7 +41,13 @@ WHAT IT DOES (one polling run = one detector run + alert derivation):
     `<state-dir>/alerts.jsonl`) and prints a human summary line.
   * Maintains a state file (default `<state-dir>/state.json`): last
     run time, last block, storm_active, storm_since, last verdict,
-    last exit code, consecutive errors. Written atomically.
+    last exit code, consecutive errors. Written atomically. A state
+    file that exists but cannot be parsed is CORRUPT: the corrupt
+    bytes are preserved (`<state-file>.corrupt.<ts>.<pid>`), a
+    MONITOR_STATE_CORRUPT alert is emitted, and the run
+    conservatively assumes a storm was active until a clean run
+    clears it — storm tracking is NEVER silently reset (8.5.66 B-05).
+    A missing state file is a fresh start, not corruption.
   * Optionally POSTs each alert to a webhook URL (env/config only;
     default OFF; a webhook failure is logged and never fatal).
 
@@ -260,6 +266,17 @@ def build_config(cli: argparse.Namespace) -> dict:
         raise ValueError(f"storm_max_events must be >= 1, got {cfg['storm_max_events']!r}")
     if cfg["poll_seconds"] < 1:
         raise ValueError(f"poll_seconds must be >= 1, got {cfg['poll_seconds']!r}")
+    # Phase 8.5.66 (S2, B-06): an inverted block range must fail at
+    # validation. The detector's _split_range returns [] for
+    # from_block > to_block, so without this the event window is never
+    # scanned yet the run can exit HEALTHY on an empty window. Either
+    # bound alone is fine (None = the detector default window); only an
+    # inverted pair is rejected. from == to is accepted (a one-block
+    # window — the detector decides what it scans).
+    if (cfg["from_block"] is not None and cfg["to_block"] is not None
+            and cfg["from_block"] > cfg["to_block"]):
+        raise ValueError(f"from_block ({cfg['from_block']}) > to_block "
+                         f"({cfg['to_block']}): inverted block range")
     # State dir defaults: alert log + state file live together unless
     # the operator pins either path explicitly.
     state_dir = cfg["state_dir"] or os.path.join(
@@ -305,12 +322,43 @@ def _ensure_parent(path: str) -> None:
 
 
 def read_state(path: str) -> dict:
+    """Read the state file. A MISSING file is a fresh start ({}).
+    A file that exists but cannot be parsed as a JSON object is
+    CORRUPT and raises StateFileCorrupt — it must never silently
+    reset storm tracking (Phase 8.5.66 S2, B-05)."""
     try:
         with open(path, "r", encoding="utf-8") as fh:
             data = json.load(fh)
-        return data if isinstance(data, dict) else {}
-    except (OSError, ValueError):
+    except FileNotFoundError:
         return {}
+    except (OSError, ValueError) as exc:
+        raise StateFileCorrupt(f"state file {path}: unreadable/corrupt: {exc}") from exc
+    if not isinstance(data, dict):
+        raise StateFileCorrupt(
+            f"state file {path}: top level is not a JSON object: {type(data).__name__}")
+    return data
+
+
+class StateFileCorrupt(Exception):
+    """The state file exists but cannot be parsed as a JSON object
+    (corrupt JSON, wrong top-level type, or unreadable). Raised by
+    read_state; run_once handles it fail-closed (backup + alert +
+    conservative storm assumption) instead of silently resetting."""
+
+
+def _backup_corrupt_state(path: str) -> str | None:
+    """Preserve the corrupt state file's bytes for forensics.
+    Returns the backup path, or None if the backup could not be
+    written (the caller logs that; the run still fails closed via
+    the MONITOR_STATE_CORRUPT alert)."""
+    stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%S")
+    backup = f"{path}.corrupt.{stamp}.{os.getpid()}"
+    try:
+        with open(path, "rb") as src, open(backup, "wb") as dst:
+            dst.write(src.read())
+        return backup
+    except OSError:
+        return None
 
 
 def write_state(path: str, state: dict) -> None:
@@ -382,9 +430,32 @@ class Monitor:
         exit 3 with a MONITOR_ERROR alert — never healthy."""
         out = out if out is not None else sys.stdout
         cfg = self.cfg
-        state = read_state(cfg["state_file"])
-        was_storm = bool(state.get("storm_active"))
         alerts: list = []
+        # Phase 8.5.66 (S2, B-05): a corrupt state file must NEVER
+        # silently reset storm tracking. Preserve the corrupt bytes,
+        # alert the operator, and conservatively assume a storm WAS
+        # active — a clean run then clears it (STORM_CLEARED), a storm
+        # run continues it (no spurious STORM_STARTED). The prior error
+        # count is unrecoverable; the alert says so.
+        state: dict = {}
+        state_corrupt = False
+        try:
+            state = read_state(cfg["state_file"])
+        except StateFileCorrupt as exc:
+            state_corrupt = True
+            backup = _backup_corrupt_state(cfg["state_file"])
+            alert = {
+                "type": "MONITOR_STATE_CORRUPT",
+                "severity": "error",
+                "message": f"{exc} — storm/error tracking lost; "
+                           f"corrupt file preserved at {backup or '(backup failed)'}; "
+                           f"conservatively assuming a storm was active "
+                           f"until a clean run clears it",
+                "backup": backup,
+            }
+            self._emit(alert, out)
+            alerts.append(alert)
+        was_storm = True if state_corrupt else bool(state.get("storm_active"))
         report = None
         error = None
         exit_code = EXIT_UNKNOWN_STALE
@@ -498,7 +569,7 @@ class Monitor:
                 "message": f"fallback storm cleared: {storm.get('count')} "
                            f"signals < threshold {storm.get('threshold')} "
                            f"(was active since "
-                           f"{state.get('storm_since_utc')})",
+                           f"{state.get('storm_since_utc') or 'unknown — state file was corrupt'})",
                 "count": storm.get("count"),
                 "threshold": storm.get("threshold"),
                 "block": block,
