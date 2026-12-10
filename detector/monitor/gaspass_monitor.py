@@ -1,0 +1,720 @@
+#!/usr/bin/env python3
+"""GasPass live-monitoring service — Phase 8.5.65, Sergeant 1 (S2F2).
+
+A thin, read-only polling wrapper around the shipped detector
+(`detector/gaspass_detector.py`, repo HEAD cf9e2e9). It does NOTHING the
+detector does not already do: every chain read goes through
+`GasPassDetector.run()` (eth_call / eth_getCode / eth_blockNumber /
+eth_getBlockByNumber / eth_getLogs / eth_chainId only). There is no
+signer, no private key, no account, and no broadcast code path anywhere
+in this file — the service NEVER sends a transaction, NEVER transfers
+funds, NEVER calls a recovery function, NEVER trips a breaker, NEVER
+unpauses a contract. A grep for `eth_sendTransaction`,
+`eth_sendRawTransaction`, `depositTo`, `rebaselineDeposit`,
+`resetCircuitBreaker`, `evaluateAndTrip` (as a call, not a name) must
+find nothing executable. (Those words appear only in this docstring and
+in read-only report field names.)
+
+WHAT IT DOES (one polling run = one detector run + alert derivation):
+  * Runs the detector over the configured scan window (default: the
+    detector's own 1,000-block window) and derives machine-readable
+    ALERTS from the report:
+      - FUNDING_BRICKED / FUNDING_HALTED (critical) — the funding
+        verdict itself; exit 2.
+      - FALLBACK_STORM (warning) — only when storm alerting is enabled
+        AND the C4 threshold is reached; exit 4. A storm NEVER changes
+        the funding verdict (detector precedence 2 > 4 > 3 > 0).
+      - MONITOR_UNKNOWN / MONITOR_STALE (error) — the detector failed
+        closed (UNKNOWN / STALE_OR_CHANGED), or the run raised at all;
+        exit 3. An error is NEVER reported as healthy.
+      - SPEND_RATE_WOULD_TRIP (warning, attention only) — the C4 #7
+        spend-rate watch says evaluateAndTrip() WOULD trip. The service
+        does NOT call it (read-only); a guardian/operator must act.
+      - POSTOP_DRAIN_SIGNALS (warning, attention only) — C4 #6 drain
+        signals (StreamDebitFailed / StreamNotFound). They NEVER fold
+        into the F2 storm count (8.5.62 decision, delegated judgment).
+      - STREAM_CANCELLATIONS (info, attention only) — C4 #5 cancels,
+        each "cancel, revoke status unknown".
+      - STORM_STARTED / STORM_CLEARED (info) — transitions of the storm
+        state tracked in the state file across runs.
+  * Appends every alert as one JSON line to the alert log (default:
+    `<state-dir>/alerts.jsonl`) and prints a human summary line.
+  * Maintains a state file (default `<state-dir>/state.json`): last
+    run time, last block, storm_active, storm_since, last verdict,
+    last exit code, consecutive errors. Written atomically.
+  * Optionally POSTs each alert to a webhook URL (env/config only;
+    default OFF; a webhook failure is logged and never fatal).
+
+MODES:
+  * --once: a single run; exit code = detector exit code (0 healthy,
+    2 bricked/halted, 3 unknown/stale/error, 4 storm, 1 usage error).
+    Suitable for cron.
+  * --daemon: loop forever (poll interval from config, default 60 s),
+    handling SIGINT/SIGTERM gracefully. A failed run logs a
+    MONITOR_ERROR alert and retries after the poll interval — the
+    daemon NEVER exits on a chain error and NEVER reports healthy on
+    a failed run.
+
+DEFAULTS (C4, 8.5.62 — delegated judgment, NOT an owner YES):
+  * --storm-alert OFF, storm threshold 10 signals/window.
+  * --cancel-watch OFF, --postop-revert-watch OFF, --uoe-monitor OFF.
+  * Chain 688689 (Pharos Atlantic Testnet); RPC default
+    http://127.0.0.1:8557 (local Anvil rehearsal endpoint). For live
+    Atlantic monitoring the operator sets rpc_url explicitly.
+  * Enabling any of the above is an OPERATOR decision; this file
+    changes no shipped detector default.
+
+CONFIG PRECEDENCE: CLI flags > environment (GASPASS_MONITOR_*) >
+config file (--config JSON) > built-in defaults. A config file is
+optional; the service runs with defaults + --paymaster alone.
+
+FAIL-CLOSED: any exception in a run (RPC down, malformed response,
+wrong address, chain mismatch, detector bug) produces a MONITOR_ERROR
+alert and exit 3 (--once) or a logged error + retry (--daemon). The
+service never prints HEALTHY for a run that did not complete.
+
+LIVE-ONLY REMAINDER (what this service cannot prove without a live
+deployment): see S1_Live_Service_Report.md §6. In short: live
+PostOpRevertReason decoding is INCONCLUSIVE until real live logs are
+observed; the storm-threshold calibration (10 signals ≈ 5 episodes)
+is rehearsal evidence, not live evidence; webhook delivery and
+operator response have no live proof.
+
+Standard library only. No web3, no requests.
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime
+import importlib.util
+import json
+import os
+import signal
+import sys
+import time
+import urllib.error
+import urllib.request
+
+# ---------------------------------------------------------------------------
+# Defaults (C4 thresholds — see module docstring; delegated judgment)
+# ---------------------------------------------------------------------------
+DEFAULT_RPC_URL = "http://127.0.0.1:8557"
+DEFAULT_CHAIN_ID = 688689
+DEFAULT_POLL_SECONDS = 60
+DEFAULT_STORM_MAX_EVENTS = 10
+DEFAULT_DETECTOR_DIR = os.path.expanduser("~/workspace/pharos-gaspass/detector")
+# The RPC methods the service (via the detector) is allowed to issue.
+# Anything else — above all any send — is a bug, and the test suite
+# asserts the issued set stays inside this list.
+READ_ONLY_METHODS = frozenset({
+    "eth_chainId", "eth_blockNumber", "eth_getBlockByNumber",
+    "eth_getCode", "eth_call", "eth_getLogs", "net_version",
+})
+
+EXIT_HEALTHY = 0
+EXIT_USAGE = 1
+EXIT_BRICKED_HALTED = 2
+EXIT_UNKNOWN_STALE = 3
+EXIT_STORM = 4
+
+_ENV_PREFIX = "GASPASS_MONITOR_"
+
+
+# ---------------------------------------------------------------------------
+# Config
+# ---------------------------------------------------------------------------
+def _parse_bool(value, what: str) -> bool:
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        low = value.strip().lower()
+        if low in ("1", "true", "yes", "on"):
+            return True
+        if low in ("0", "false", "no", "off"):
+            return False
+    raise ValueError(f"{what}: not a boolean: {value!r}")
+
+
+def _parse_int(value, what: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        if isinstance(value, str):
+            try:
+                return int(value, 0)
+            except ValueError:
+                pass
+        raise ValueError(f"{what}: not an int: {value!r}")
+    return value
+
+
+# config key -> (env suffix, kind) ; kind in {"str","int","bool"}
+_CONFIG_SPEC = {
+    "rpc_url": ("RPC_URL", "str"),
+    "paymaster": ("PAYMASTER", "str"),
+    "chain_id": ("CHAIN_ID", "int"),
+    "poll_seconds": ("POLL_SECONDS", "int"),
+    "storm_alert": ("STORM_ALERT", "bool"),
+    "storm_max_events": ("STORM_MAX_EVENTS", "int"),
+    "cancel_watch": ("CANCEL_WATCH", "bool"),
+    "postop_revert_watch": ("POSTOP_REVERT_WATCH", "bool"),
+    "uoe_monitor": ("UOE_MONITOR", "bool"),
+    "pinned_stream_id": ("PINNED_STREAM_ID", "str"),
+    "alert_log": ("ALERT_LOG", "str"),
+    "state_file": ("STATE_FILE", "str"),
+    "webhook_url": ("WEBHOOK_URL", "str"),
+    "detector_dir": ("DETECTOR_DIR", "str"),
+    "from_block": ("FROM_BLOCK", "int"),
+    "to_block": ("TO_BLOCK", "int"),
+    "max_block_age_seconds": ("MAX_BLOCK_AGE_SECONDS", "int"),
+    "state_dir": ("STATE_DIR", "str"),
+}
+
+
+def _coerce(key: str, value):
+    kind = _CONFIG_SPEC[key][1]
+    if value is None:
+        return None
+    if kind == "bool":
+        return _parse_bool(value, key)
+    if kind == "int":
+        return _parse_int(value, key)
+    if not isinstance(value, str):
+        raise ValueError(f"{key}: not a string: {value!r}")
+    return value
+
+
+def load_config_file(path: str) -> dict:
+    with open(path, "r", encoding="utf-8") as fh:
+        data = json.load(fh)
+    if not isinstance(data, dict):
+        raise ValueError(f"config file {path}: top level must be a JSON object")
+    out = {}
+    for key, value in data.items():
+        if key not in _CONFIG_SPEC:
+            raise ValueError(f"config file {path}: unknown key {key!r}")
+        out[key] = _coerce(key, value)
+    return out
+
+
+def build_config(cli: argparse.Namespace) -> dict:
+    """CLI > env > config file > defaults. Raises ValueError on bad input."""
+    cfg: dict = {
+        "rpc_url": DEFAULT_RPC_URL,
+        "paymaster": None,
+        "chain_id": DEFAULT_CHAIN_ID,
+        "poll_seconds": DEFAULT_POLL_SECONDS,
+        "storm_alert": False,
+        "storm_max_events": DEFAULT_STORM_MAX_EVENTS,
+        "cancel_watch": False,
+        "postop_revert_watch": False,
+        "uoe_monitor": False,
+        "pinned_stream_id": None,
+        "alert_log": None,
+        "state_file": None,
+        "webhook_url": None,
+        "detector_dir": DEFAULT_DETECTOR_DIR,
+        "from_block": None,
+        "to_block": None,
+        "max_block_age_seconds": None,
+        "state_dir": None,
+    }
+    if cli.config:
+        cfg.update(load_config_file(cli.config))
+    for key, (suffix, _kind) in _CONFIG_SPEC.items():
+        env_name = _ENV_PREFIX + suffix
+        if env_name in os.environ:
+            cfg[key] = _coerce(key, os.environ[env_name])
+    # CLI flags (only those the user actually passed).
+    cli_map = {
+        "rpc_url": cli.rpc_url,
+        "paymaster": cli.paymaster,
+        "chain_id": cli.chain_id,
+        "poll_seconds": cli.poll_seconds,
+        "storm_alert": cli.storm_alert,
+        "storm_max_events": cli.storm_max_events,
+        "cancel_watch": cli.cancel_watch,
+        "postop_revert_watch": cli.postop_revert_watch,
+        "uoe_monitor": cli.uoe_monitor,
+        "pinned_stream_id": cli.pinned_stream_id,
+        "alert_log": cli.alert_log,
+        "state_file": cli.state_file,
+        "webhook_url": cli.webhook_url,
+        "detector_dir": cli.detector_dir,
+        "from_block": cli.from_block,
+        "to_block": cli.to_block,
+        "max_block_age_seconds": cli.max_block_age_seconds,
+        "state_dir": cli.state_dir,
+    }
+    for key, value in cli_map.items():
+        if value is not None:
+            cfg[key] = value
+    # --storm-alert / --no-storm-alert are a mutually exclusive pair;
+    # argparse stores the choice in storm_alert (True/False/None).
+    if cfg["paymaster"] is None:
+        raise ValueError("paymaster is required (--paymaster, "
+                         "GASPASS_MONITOR_PAYMASTER, or config file)")
+    if not isinstance(cfg["paymaster"], str) or not cfg["paymaster"].startswith("0x") \
+            or len(cfg["paymaster"]) != 42:
+        raise ValueError(f"paymaster: not a 20-byte 0x address: {cfg['paymaster']!r}")
+    if cfg["storm_max_events"] < 1:
+        raise ValueError(f"storm_max_events must be >= 1, got {cfg['storm_max_events']!r}")
+    if cfg["poll_seconds"] < 1:
+        raise ValueError(f"poll_seconds must be >= 1, got {cfg['poll_seconds']!r}")
+    # State dir defaults: alert log + state file live together unless
+    # the operator pins either path explicitly.
+    state_dir = cfg["state_dir"] or os.path.join(
+        os.path.expanduser("~"), "workspace", "8565-upgrades", "s1", "state")
+    cfg["state_dir"] = state_dir
+    if cfg["alert_log"] is None:
+        cfg["alert_log"] = os.path.join(state_dir, "alerts.jsonl")
+    if cfg["state_file"] is None:
+        cfg["state_file"] = os.path.join(state_dir, "state.json")
+    return cfg
+
+
+# ---------------------------------------------------------------------------
+# Detector loading (stdlib importlib; the detector dir is operator config)
+# ---------------------------------------------------------------------------
+def load_detector_module(detector_dir: str):
+    path = os.path.join(detector_dir, "gaspass_detector.py")
+    if not os.path.isfile(path):
+        raise ValueError(f"detector not found at {path} "
+                         f"(set --detector-dir / GASPASS_MONITOR_DETECTOR_DIR)")
+    # The detector imports its sibling keccak module by plain name, so
+    # its directory must be on sys.path while it loads.
+    if detector_dir not in sys.path:
+        sys.path.insert(0, detector_dir)
+    spec = importlib.util.spec_from_file_location("gaspass_detector", path)
+    if spec is None or spec.loader is None:
+        raise ValueError(f"cannot load detector module from {path}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+# ---------------------------------------------------------------------------
+# State + alert log (local files only)
+# ---------------------------------------------------------------------------
+def _utc_now() -> str:
+    return datetime.datetime.now(datetime.timezone.utc).isoformat()
+
+
+def _ensure_parent(path: str) -> None:
+    parent = os.path.dirname(os.path.abspath(path))
+    os.makedirs(parent, exist_ok=True)
+
+
+def read_state(path: str) -> dict:
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            data = json.load(fh)
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def write_state(path: str, state: dict) -> None:
+    _ensure_parent(path)
+    tmp = f"{path}.tmp.{os.getpid()}"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(state, fh, indent=2, default=str)
+        fh.write("\n")
+    os.replace(tmp, path)
+
+
+def append_alert(alert_log: str, alert: dict) -> None:
+    _ensure_parent(alert_log)
+    with open(alert_log, "a", encoding="utf-8") as fh:
+        fh.write(json.dumps(alert, default=str) + "\n")
+
+
+def post_webhook(url: str, alert: dict, timeout: float = 10.0) -> None:
+    """Best-effort alert delivery. Any failure is raised to the caller,
+    which logs it and never lets it change the run's verdict."""
+    body = json.dumps(alert, default=str).encode()
+    req = urllib.request.Request(
+        url, data=body, headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        resp.read()
+
+
+# ---------------------------------------------------------------------------
+# One polling run
+# ---------------------------------------------------------------------------
+class Monitor:
+    def __init__(self, cfg: dict, detector_module, now_fn=None):
+        self.cfg = cfg
+        self.detector_module = detector_module
+        self.now_fn = now_fn or time.time
+        self._stop = False
+
+    def stop(self):
+        self._stop = True
+
+    # -- alert plumbing -------------------------------------------------
+    def _emit(self, alert: dict, out) -> None:
+        alert.setdefault("ts", _utc_now())
+        alert.setdefault("paymaster", self.cfg["paymaster"])
+        alert.setdefault("chain_id", self.cfg["chain_id"])
+        try:
+            append_alert(self.cfg["alert_log"], alert)
+        except OSError as exc:
+            print(f"[MONITOR] WARNING: could not append to alert log "
+                  f"{self.cfg['alert_log']}: {exc}", file=sys.stderr)
+        webhook = self.cfg.get("webhook_url")
+        if webhook:
+            try:
+                post_webhook(webhook, alert)
+            except Exception as exc:  # noqa: BLE001 — delivery is best-effort
+                print(f"[MONITOR] WARNING: webhook POST failed: {exc}",
+                      file=sys.stderr)
+        print(f"[MONITOR] {alert['type']} severity={alert['severity']} "
+              f"{alert.get('message', '')}", file=out)
+
+    # -- the run --------------------------------------------------------
+    def run_once(self, out=None) -> dict:
+        """One polling run. Returns {exit_code, report, alerts, error}.
+
+        exit_code follows the detector: 0 healthy, 2 bricked/halted,
+        3 unknown/stale/error, 4 storm. A run that raises at all is
+        exit 3 with a MONITOR_ERROR alert — never healthy."""
+        out = out if out is not None else sys.stdout
+        cfg = self.cfg
+        state = read_state(cfg["state_file"])
+        was_storm = bool(state.get("storm_active"))
+        alerts: list = []
+        report = None
+        error = None
+        exit_code = EXIT_UNKNOWN_STALE
+        try:
+            detector = self.detector_module.GasPassDetector(
+                rpc_url=cfg["rpc_url"],
+                paymaster=cfg["paymaster"],
+                chain_id=cfg["chain_id"],
+                max_block_age_seconds=cfg["max_block_age_seconds"] or 300,
+                storm_alert=cfg["storm_alert"],
+                storm_max_events=cfg["storm_max_events"],
+                uoe_monitor=cfg["uoe_monitor"],
+                pinned_stream_id=cfg["pinned_stream_id"],
+                cancel_watch=cfg["cancel_watch"],
+                post_op_revert_watch=cfg["postop_revert_watch"],
+            )
+            report = detector.run(from_block=cfg["from_block"],
+                                  to_block=cfg["to_block"])
+        except Exception as exc:  # noqa: BLE001 — fail-closed, any cause
+            error = f"{type(exc).__name__}: {exc}"
+            alert = {
+                "type": "MONITOR_ERROR",
+                "severity": "error",
+                "message": f"detector run raised {error} — fail-closed to "
+                           f"UNKNOWN (never healthy)",
+                "error": error,
+            }
+            self._emit(alert, out)
+            alerts.append(alert)
+            new_state = dict(state)
+            new_state.update({
+                "last_run_utc": _utc_now(),
+                "last_verdict": "UNKNOWN",
+                "last_exit": EXIT_UNKNOWN_STALE,
+                "consecutive_errors": int(state.get("consecutive_errors") or 0) + 1,
+            })
+            try:
+                write_state(cfg["state_file"], new_state)
+            except OSError as exc2:
+                print(f"[MONITOR] WARNING: could not write state file "
+                      f"{cfg['state_file']}: {exc2}", file=sys.stderr)
+            return {"exit_code": EXIT_UNKNOWN_STALE, "report": None,
+                    "alerts": alerts, "error": error}
+
+        verdict = report.get("verdict")
+        storm = report.get("storm") or {}
+        storm_detected = bool(storm.get("detected"))
+        block = report.get("latestBlock", report.get("pinnedBlock"))
+
+        # 1. Funding verdict — the detector's precedence (2 > 4 > 3 > 0).
+        if verdict in ("BRICKED_SURPLUS", "HALTED_SHORTFALL"):
+            alert = {
+                "type": f"FUNDING_{verdict}",
+                "severity": "critical",
+                "message": f"funding verdict {verdict} at block {block}: "
+                           f"{'; '.join(report.get('reasons', [])[:2])}",
+                "verdict": verdict,
+                "block": block,
+            }
+            self._emit(alert, out)
+            alerts.append(alert)
+            exit_code = EXIT_BRICKED_HALTED
+        elif storm_detected:
+            alert = dict(storm.get("alert") or {})
+            alert["type"] = "FALLBACK_STORM"
+            alert["severity"] = "warning"
+            alert.setdefault("message", f"{storm.get('count')} fallback "
+                             f"signals >= threshold {storm.get('threshold')}")
+            alert["block"] = block
+            self._emit(alert, out)
+            alerts.append(alert)
+            exit_code = EXIT_STORM
+        elif verdict == "HEALTHY":
+            exit_code = EXIT_HEALTHY
+        else:
+            alert = {
+                "type": "MONITOR_UNKNOWN" if verdict == "UNKNOWN" else "MONITOR_STALE",
+                "severity": "error",
+                "message": f"detector verdict {verdict} at block {block} — "
+                           f"fail-closed (never healthy): "
+                           f"{'; '.join(report.get('reasons', [])[:2])}",
+                "verdict": verdict,
+                "block": block,
+            }
+            self._emit(alert, out)
+            alerts.append(alert)
+            exit_code = EXIT_UNKNOWN_STALE
+
+        # 2. Storm transitions (tracked across runs in the state file).
+        # A storm that was active and is now below threshold clears;
+        # a newly detected storm starts. (When funding verdict 2 masks
+        # the storm exit, the storm is still recorded here.)
+        if storm_detected and not was_storm:
+            alert = {
+                "type": "STORM_STARTED",
+                "severity": "warning",
+                "message": f"fallback storm started: {storm.get('count')} "
+                           f"signals >= threshold {storm.get('threshold')} "
+                           f"in blocks {storm.get('window')}",
+                "count": storm.get("count"),
+                "threshold": storm.get("threshold"),
+                "window": storm.get("window"),
+                "block": block,
+            }
+            self._emit(alert, out)
+            alerts.append(alert)
+        elif not storm_detected and was_storm:
+            alert = {
+                "type": "STORM_CLEARED",
+                "severity": "info",
+                "message": f"fallback storm cleared: {storm.get('count')} "
+                           f"signals < threshold {storm.get('threshold')} "
+                           f"(was active since "
+                           f"{state.get('storm_since_utc')})",
+                "count": storm.get("count"),
+                "threshold": storm.get("threshold"),
+                "block": block,
+            }
+            self._emit(alert, out)
+            alerts.append(alert)
+
+        # 3. Attention-only findings (never change the exit code).
+        watch = report.get("spendRateWatch") or {}
+        if watch.get("configured") and watch.get("wouldTrip"):
+            alert = {
+                "type": "SPEND_RATE_WOULD_TRIP",
+                "severity": "warning",
+                "message": f"spend-rate watch: {watch.get('spendRateWeiPerSecond')} "
+                           f"wei/s over {watch.get('window')}s exceeds threshold "
+                           f"{watch.get('threshold')} wei/s — evaluateAndTrip() "
+                           f"would trip (breaker currently "
+                           f"{'TRIPPED' if watch.get('breakerTripped') else 'not tripped'}). "
+                           f"The service does NOT call evaluateAndTrip "
+                           f"(read-only); a guardian/operator must act.",
+                "block": block,
+            }
+            self._emit(alert, out)
+            alerts.append(alert)
+        postop = report.get("postOpReverts") or {}
+        if postop.get("scanned"):
+            n_drain = len(postop.get("streamDebitFailed") or []) + \
+                len(postop.get("streamNotFound") or [])
+            n_other = len(postop.get("other") or [])
+            if n_drain or n_other:
+                alert = {
+                    "type": "POSTOP_DRAIN_SIGNALS",
+                    "severity": "warning",
+                    "message": f"{n_drain} drain signal(s) "
+                               f"({len(postop.get('streamDebitFailed') or [])} "
+                               f"StreamDebitFailed, "
+                               f"{len(postop.get('streamNotFound') or [])} "
+                               f"StreamNotFound) + {n_other} other postOp "
+                               f"revert(s) for this paymaster — attention "
+                               f"only; storm count unchanged "
+                               f"({storm.get('count')}).",
+                    "streamDebitFailed": len(postop.get("streamDebitFailed") or []),
+                    "streamNotFound": len(postop.get("streamNotFound") or []),
+                    "other": n_other,
+                    "stormCount": storm.get("count"),
+                    "block": block,
+                }
+                self._emit(alert, out)
+                alerts.append(alert)
+        canc = report.get("streamCancellations") or {}
+        if canc.get("scanned") and canc.get("count"):
+            alert = {
+                "type": "STREAM_CANCELLATIONS",
+                "severity": "info",
+                "message": f"{canc['count']} StreamCancelled event(s) — each "
+                           f"treated as 'cancel, revoke status unknown'; "
+                           f"attention only.",
+                "count": canc["count"],
+                "block": block,
+            }
+            self._emit(alert, out)
+            alerts.append(alert)
+
+        # 4. Human summary + state update.
+        print(f"[MONITOR] run verdict={verdict} "
+              f"storm={storm.get('count')}/{storm.get('threshold')} "
+              f"alerting={'ON' if storm.get('enabled') else 'OFF'} "
+              f"detected={storm_detected} exit={exit_code}", file=out)
+        new_state = dict(state)
+        failed_run = verdict in ("UNKNOWN", "STALE_OR_CHANGED")
+        new_state.update({
+            "last_run_utc": _utc_now(),
+            "last_block": block,
+            "last_verdict": verdict,
+            "last_exit": exit_code,
+            "storm_active": storm_detected,
+            "storm_count": storm.get("count"),
+            # A fail-closed run (UNKNOWN/STALE) is a failed run: the
+            # counter grows until a clean run resets it. A real finding
+            # (HEALTHY/BRICKED/HALTED/storm) is a successful run.
+            "consecutive_errors": (int(state.get("consecutive_errors") or 0) + 1
+                                   if failed_run else 0),
+        })
+        if storm_detected and not was_storm:
+            new_state["storm_since_utc"] = _utc_now()
+        if not storm_detected and was_storm:
+            new_state.pop("storm_since_utc", None)
+        try:
+            write_state(cfg["state_file"], new_state)
+        except OSError as exc:
+            print(f"[MONITOR] WARNING: could not write state file "
+                  f"{cfg['state_file']}: {exc}", file=sys.stderr)
+        return {"exit_code": exit_code, "report": report,
+                "alerts": alerts, "error": None}
+
+    def run_daemon(self, out=None) -> int:
+        """Loop run_once() until SIGINT/SIGTERM. Returns 0 on clean stop.
+
+        A failed run never stops the daemon: it logs a MONITOR_ERROR
+        alert and retries after the poll interval."""
+        out = out if out is not None else sys.stdout
+        print(f"[MONITOR] daemon started: rpc={self.cfg['rpc_url']} "
+              f"paymaster={self.cfg['paymaster']} "
+              f"poll={self.cfg['poll_seconds']}s "
+              f"storm_alert={'ON' if self.cfg['storm_alert'] else 'OFF'}",
+              file=out)
+        while not self._stop:
+            try:
+                self.run_once(out=out)
+            except Exception as exc:  # noqa: BLE001 — daemon never dies on a run
+                print(f"[MONITOR] ERROR: unexpected failure outside the "
+                      f"run itself: {type(exc).__name__}: {exc} — "
+                      f"continuing (fail-closed: nothing reported healthy)",
+                      file=sys.stderr)
+            deadline = time.time() + self.cfg["poll_seconds"]
+            while time.time() < deadline and not self._stop:
+                time.sleep(min(0.5, deadline - time.time()))
+        print("[MONITOR] daemon stopped", file=out)
+        return 0
+
+
+# ---------------------------------------------------------------------------
+# CLI
+# ---------------------------------------------------------------------------
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(
+        description="GasPass live-monitoring service (Phase 8.5.65 S1). "
+                    "Read-only polling wrapper around the shipped detector. "
+                    "Never transacts."
+    )
+    p.add_argument("--config", default=None,
+                   help="JSON config file (optional)")
+    p.add_argument("--rpc-url", default=None)
+    p.add_argument("--paymaster", default=None,
+                   help="Paymaster address (0x...) — required")
+    p.add_argument("--chain-id", type=int, default=None)
+    p.add_argument("--poll-seconds", type=int, default=None,
+                   help="Daemon poll interval in seconds (default 60)")
+    storm = p.add_mutually_exclusive_group()
+    storm.add_argument("--storm-alert", dest="storm_alert",
+                       action="store_true", default=None,
+                       help="Enable fallback-storm alerting: exit 4 + alert "
+                            "when signals >= --storm-max-events (default OFF)")
+    storm.add_argument("--no-storm-alert", dest="storm_alert",
+                       action="store_false", default=None)
+    p.add_argument("--storm-max-events", type=int, default=None,
+                   help="Storm threshold in fallback signals per scan window "
+                        f"(default {DEFAULT_STORM_MAX_EVENTS}, min 1)")
+    p.add_argument("--cancel-watch", action="store_true", default=None,
+                   help="Enable the StreamCancelled watch (default OFF)")
+    p.add_argument("--postop-revert-watch", action="store_true", default=None,
+                   help="Enable the postOp-revert drain watch (default OFF)")
+    p.add_argument("--uoe-monitor", action="store_true", default=None,
+                   help="Enable the UserOperationEvent monitor (default OFF)")
+    p.add_argument("--pinned-stream-id", default=None)
+    p.add_argument("--alert-log", default=None)
+    p.add_argument("--state-file", default=None)
+    p.add_argument("--state-dir", default=None)
+    p.add_argument("--webhook-url", default=None,
+                   help="Optional webhook URL to POST each alert to (default OFF)")
+    p.add_argument("--detector-dir", default=None)
+    p.add_argument("--from-block", type=int, default=None)
+    p.add_argument("--to-block", type=int, default=None)
+    p.add_argument("--max-block-age-seconds", type=int, default=None)
+    p.add_argument("--once", action="store_true",
+                   help="Run once and exit (cron mode; default if --daemon "
+                        "is not given and stdin is not a TTY — see below)")
+    p.add_argument("--daemon", action="store_true",
+                   help="Poll forever until SIGINT/SIGTERM")
+    p.add_argument("--json", action="store_true",
+                   help="With --once: print the full detector report as JSON "
+                        "on stdout (alerts still go to the alert log)")
+    p.add_argument("--report-out", default=None,
+                   help="With --once: write the full detector report JSON here")
+    p.add_argument("--print-config", action="store_true",
+                   help="Print the effective config as JSON and exit (no run)")
+    return p
+
+
+def main(argv=None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    try:
+        cfg = build_config(args)
+    except ValueError as exc:
+        print(f"usage error: {exc}", file=sys.stderr)
+        return EXIT_USAGE
+    if args.print_config:
+        print(json.dumps(cfg, indent=2, default=str))
+        return 0
+    try:
+        detector_module = load_detector_module(cfg["detector_dir"])
+    except (ValueError, ImportError, RuntimeError) as exc:
+        print(f"usage error: {exc}", file=sys.stderr)
+        return EXIT_USAGE
+    monitor = Monitor(cfg, detector_module)
+    if args.daemon:
+        def _handle(_signum, _frame):
+            monitor.stop()
+        signal.signal(signal.SIGINT, _handle)
+        signal.signal(signal.SIGTERM, _handle)
+        return monitor.run_daemon()
+    # --once (also the default when --daemon is not given).
+    result = monitor.run_once()
+    if args.report_out and result["report"] is not None:
+        try:
+            _ensure_parent(args.report_out)
+            with open(args.report_out, "w", encoding="utf-8") as fh:
+                json.dump(result["report"], fh, indent=2, default=str)
+        except OSError as exc:
+            print(f"[MONITOR] WARNING: could not write report to "
+                  f"{args.report_out}: {exc}", file=sys.stderr)
+    if args.json and result["report"] is not None:
+        print(json.dumps(result["report"], indent=2, default=str))
+    return result["exit_code"]
+
+
+if __name__ == "__main__":
+    sys.exit(main())
