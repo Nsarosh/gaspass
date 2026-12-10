@@ -422,6 +422,22 @@ class TestStormCli(unittest.TestCase):
         self.assertEqual(report["verdict"], "HALTED_SHORTFALL")
         self.assertTrue(report["storm"]["detected"])
 
+    def test_cli_bricked_beats_storm_exit_2(self):
+        # Precedence, BRICKED half (8.5.65 S3 hardening): the module
+        # docstring claims "BRICKED/HALTED (2) beats STORM (4)", but only
+        # the HALTED half was tested. BRICKED_SURPLUS + a 25-episode storm
+        # (50 signals, 5x the default threshold) with --storm-alert must
+        # still exit 2, with the storm recorded in the report — a storm
+        # never masks a funding verdict.
+        chain = FakeChain(expected=ETHER, live=ETHER + DELTA + 1)
+        chain.logs = episode_logs(25)
+        proc = self._run_cli(chain, extra=["--storm-alert"])
+        self.assertEqual(proc.returncode, 2, proc.stdout)
+        report = json.loads(proc.stdout)
+        self.assertEqual(report["verdict"], "BRICKED_SURPLUS")
+        self.assertTrue(report["storm"]["detected"])
+        self.assertEqual(report["storm"]["count"], 50)
+
     def test_cli_invalid_threshold_exit_1(self):
         chain = FakeChain()
         proc = self._run_cli(chain, extra=["--storm-alert", "--storm-max-events", "0"])
