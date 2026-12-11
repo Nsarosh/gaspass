@@ -16,7 +16,8 @@ export type IconName =
   | 'grid' | 'shield' | 'doc' | 'activity' | 'key' | 'list' | 'lock'
   | 'chart' | 'gear' | 'refresh' | 'sun' | 'moon' | 'menu' | 'chevron'
   | 'search' | 'copy' | 'check' | 'alert' | 'info' | 'x' | 'zap'
-  | 'clock' | 'wallet' | 'play' | 'eye';
+  | 'clock' | 'wallet' | 'play' | 'eye'
+  | 'bell' | 'user' | 'chevron-down' | 'home' | 'download' | 'layers' | 'gauge';
 
 const PATHS: Record<IconName, ReactNode> = {
   grid: (<><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></>),
@@ -44,6 +45,13 @@ const PATHS: Record<IconName, ReactNode> = {
   wallet: (<><rect x="2" y="6" width="20" height="13" rx="2.5" /><path d="M2 10h20M16 15h2" /></>),
   play: (<path d="M7 4.5v15l13-7.5-13-7.5Z" />),
   eye: (<><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z" /><circle cx="12" cy="12" r="2.8" /></>),
+  bell: (<><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z" /><path d="M10 20a2.2 2.2 0 0 0 4 0" /></>),
+  user: (<><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5" /></>),
+  'chevron-down': (<path d="m6 9 6 6 6-6" />),
+  home: (<><path d="m3 11 9-8 9 8" /><path d="M5 10v10h14V10" /></>),
+  download: (<><path d="M12 3v12M6 11l6 6 6-6" /><path d="M4 21h16" /></>),
+  layers: (<><path d="m12 2 9 5-9 5-9-5 9-5Z" /><path d="m3 12 9 5 9-5M3 17l9 5 9-5" /></>),
+  gauge: (<><path d="M12 20a8.5 8.5 0 1 1 8.5-8.5" /><path d="M12 12l4.5-4.5" /><path d="M3.5 20h17" /></>),
 };
 
 export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
@@ -282,6 +290,157 @@ export function useToast(): ToastCtx {
   return useContext(ToastContext);
 }
 
+/* ---------------- Phase 8.5.79 — metric cards, source badges, chart cards ---------------- */
+
+/** Where a number came from. Every metric on the Overview / Sponsorship
+ * screens carries one of these — a value is never shown without its
+ * provenance. 'record' = a verified live record supplied with the
+ * phase brief (point-lookup verifiable in the Transaction Explorer);
+ * 'estimate' = a labelled derivation, never a measured value. */
+export type SourceKind = 'onchain' | 'demo' | 'record' | 'estimate' | 'unavailable';
+const SOURCE_LABEL: Record<SourceKind, string> = {
+  onchain: 'On-chain read',
+  demo: 'Demo',
+  record: 'Verified record',
+  estimate: 'Estimate',
+  unavailable: 'Unavailable',
+};
+const SOURCE_TONE: Record<SourceKind, BadgeTone> = {
+  onchain: 'success',
+  demo: 'demo',
+  record: 'info',
+  estimate: 'warning',
+  unavailable: 'neutral',
+};
+export function SourceBadge({ kind, label }: { kind: SourceKind; label?: string }) {
+  return <Badge tone={SOURCE_TONE[kind]}>{label ?? SOURCE_LABEL[kind]}</Badge>;
+}
+
+/** Metric card: icon + label + tabular value + sub-line + source badge.
+ * `value` must already be a display string (or '—' with a reason in
+ * `sub`); a metric with no source renders '—', never 0. */
+export function MetricCard({
+  label,
+  value,
+  sub,
+  icon,
+  iconTone = '',
+  source,
+}: {
+  label: string;
+  value: ReactNode;
+  sub?: ReactNode;
+  icon?: IconName;
+  iconTone?: '' | 'blue' | 'warn' | 'bad';
+  source?: SourceKind;
+}) {
+  return (
+    <div className="metric-card">
+      <div className="metric-top">
+        <div className="metric-label">{label}</div>
+        {icon ? (
+          <span className={`metric-icon${iconTone ? ` ${iconTone}` : ''}`} aria-hidden="true">
+            <Icon name={icon} size={17} />
+          </span>
+        ) : null}
+      </div>
+      <div className="metric-value">{value}</div>
+      {sub ? <div className="metric-sub">{sub}</div> : null}
+      {source ? <SourceBadge kind={source} /> : null}
+    </div>
+  );
+}
+
+/** Segmented control (date ranges, chart/table view, theme). Buttons
+ * use aria-pressed so the state is exposed to assistive tech. */
+export function SegmentedControl<T extends string>({
+  options,
+  value,
+  onChange,
+  ariaLabel,
+}: {
+  options: readonly { value: T; label: string }[];
+  value: T;
+  onChange: (v: T) => void;
+  ariaLabel: string;
+}) {
+  return (
+    <div className="segmented" role="group" aria-label={ariaLabel}>
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          aria-pressed={value === o.value}
+          onClick={() => onChange(o.value)}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Chart card with an accessible tabular alternative: the "Table" view
+ * renders the same data as a real <table> (screen-reader friendly,
+ * copyable). `table` is required whenever the chart shows real data;
+ * pass null only for an honest empty state. */
+export function ChartCard({
+  title,
+  sub,
+  legend,
+  actions,
+  table,
+  tableCaption,
+  children,
+}: {
+  title: string;
+  sub?: string;
+  legend?: ReactNode;
+  actions?: ReactNode;
+  table?: ReactNode;
+  tableCaption?: string;
+  children: ReactNode;
+}) {
+  const [view, setView] = useState<'chart' | 'table'>('chart');
+  return (
+    <Card className="chart-card">
+      <CardHead
+        title={title}
+        sub={sub}
+        right={
+          <div className="chart-actions">
+            {actions}
+            {table ? (
+              <SegmentedControl
+                ariaLabel={`${title}: chart or table view`}
+                options={[
+                  { value: 'chart' as const, label: 'Chart' },
+                  { value: 'table' as const, label: 'Table' },
+                ]}
+                value={view}
+                onChange={setView}
+              />
+            ) : null}
+          </div>
+        }
+      />
+      {legend ? <div className="chart-legend" style={{ marginBottom: 10 }}>{legend}</div> : null}
+      {view === 'chart' || !table ? (
+        children
+      ) : (
+        <div className="chart-table">
+          {tableCaption ? (
+            <p className="secondary" style={{ fontSize: 12.5, marginBottom: 8 }}>
+              {tableCaption}
+            </p>
+          ) : null}
+          {table}
+        </div>
+      )}
+    </Card>
+  );
+}
+
 /* ---------------- pagination ---------------- */
 export function Pagination({
   page,
@@ -312,4 +471,84 @@ export function Pagination({
 export function adapterErrorMessage(e: Error): { code: string | null; message: string } {
   const maybe = e as AdapterError & { code?: string };
   return { code: typeof maybe.code === 'string' ? maybe.code : null, message: e.message };
+}
+
+/* ---------------- Phase 8.5.79 (Sergeant 3) — error boundary + code blocks ---------------- */
+
+import { Component, type ErrorInfo } from 'react';
+
+/**
+ * ErrorBoundary — a render failure in one screen must never blank the
+ * whole dashboard. Each screen is wrapped separately in App.tsx, so a
+ * crash shows this fallback for that screen only, with a way back
+ * (reload the page) and the error text for the bug report. The
+ * boundary never swallows the error silently: it is also logged to
+ * the console.
+ */
+export class ErrorBoundary extends Component<
+  { children: ReactNode; screenName: string },
+  { error: Error | null }
+> {
+  state: { error: Error | null } = { error: null };
+
+  static getDerivedStateFromError(error: Error): { error: Error } {
+    return { error };
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo): void {
+    // eslint-disable-next-line no-console
+    console.error(`[GasPass] render error in ${this.props.screenName}:`, error, info.componentStack);
+  }
+
+  render(): ReactNode {
+    if (this.state.error) {
+      return (
+        <div className="error-card" role="alert">
+          <strong>This screen failed to render ({this.props.screenName}).</strong>{' '}
+          {this.state.error.message} The rest of the dashboard is unaffected.
+          <div style={{ marginTop: 10 }}>
+            <button type="button" className="btn sm" onClick={() => window.location.reload()}>
+              <Icon name="refresh" size={14} /> Reload the page
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+/**
+ * CodeBlock — a preformatted code sample with a working Copy button.
+ * Long lines wrap (no horizontal page overflow) and the block is
+ * labelled for assistive tech. Used by the Developer Hub; the copy
+ * action toasts on success/failure like CopyButton.
+ */
+export function CodeBlock({ code, label }: { code: string; label?: string }) {
+  const { push } = useToast();
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="code-block">
+      <div className="code-block-head">
+        {label ? <span className="code-block-label">{label}</span> : <span />}
+        <button
+          type="button"
+          className="btn sm ghost"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(code);
+              setCopied(true);
+              push('success', 'Code copied to clipboard.');
+              window.setTimeout(() => setCopied(false), 1500);
+            } catch {
+              push('error', 'Copy failed — clipboard unavailable.');
+            }
+          }}
+        >
+          <Icon name={copied ? 'check' : 'copy'} size={13} /> {copied ? 'Copied' : 'Copy'}
+        </button>
+      </div>
+      <pre aria-label={label ?? 'Code sample'}><code>{code}</code></pre>
+    </div>
+  );
 }

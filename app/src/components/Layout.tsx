@@ -1,7 +1,32 @@
-/** App shell: fixed/collapsible sidebar (13 items), top nav, main content.
- * Mobile: sidebar becomes a drawer; no horizontal page overflow. */
-import type { ReactNode } from 'react';
+/** App shell (Phase 8.5.79, brief §2): responsive sidebar, top
+ * navigation, network selector, wallet status, account menu,
+ * notifications, global search, breadcrumbs, theme selector.
+ *
+ * Honesty rules for this shell:
+ * - Navigation exposes ONLY screens that exist. The brief's
+ *   "Accounting" item is S2's Accounting Center screen, wired in by
+ *   S1 per S2's route proposal (RouteId 'accounting', Insights
+ *   section). "Monitoring" maps to the existing Analytics + Sponsor
+ *   Intelligence screens (grouped under Insights); Developer Hub and
+ *   Proof & Verification are S3 screens, now routed and listed under
+ *   Build / Evidence.
+ * - There is NO wallet in this read-only build: the wallet pill says
+ *   so, "Connect wallet" is disabled with the reason, and the account
+ *   menu never shows an address that does not exist.
+ * - The network selector lists exactly one network — Pharos Atlantic
+ *   (chain 688689). No other network is offered or implied.
+ * - Notifications have NO feed: D2 fallback events and detector
+ *   alerts are unavailable live (no detector feed wired). The bell
+ *   opens a panel that says so and links to the Security Center,
+ *   which is where the events that DO exist are listed. The only
+ *   badge the bell ever shows is a real RPC connection error.
+ * - Global search searches real destinations (screens + actions). A
+ *   66-character hex query offers a Transaction Explorer point lookup
+ *   for that hash — it navigates there and prefills the lookup field;
+ *   it never claims the hash exists until the lookup runs. */
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ConnectionState } from '../adapter';
+import { PHAROS_ATLANTIC_CHAIN_ID } from '../config';
 import { useTheme } from '../theme';
 import { Icon, type IconName } from './ui';
 
@@ -18,6 +43,9 @@ export type RouteId =
   | 'analytics'
   | 'intelligence'
   | 'optimizer'
+  | 'accounting'
+  | 'developer'
+  | 'proof'
   | 'settings';
 
 export interface NavItem {
@@ -30,23 +58,27 @@ export interface NavItem {
 export const NAV_ITEMS: NavItem[] = [
   { id: 'overview', label: 'Overview', icon: 'grid', section: 'Monitor' },
   { id: 'sponsorship', label: 'Sponsorship', icon: 'shield' },
-  { id: 'policies', label: 'Policies', icon: 'doc' },
-  { id: 'streams', label: 'Streams', icon: 'activity' },
-  { id: 'entitlements', label: 'Entitlements', icon: 'key' },
-  { id: 'transactions', label: 'Transactions', icon: 'list' },
+  { id: 'policies', label: 'Policy Engine', icon: 'doc' },
+  { id: 'streams', label: 'Gas Streams', icon: 'activity' },
   { id: 'reservations', label: 'Reservations', icon: 'clock' },
+  { id: 'transactions', label: 'Transactions', icon: 'list' },
   { id: 'security', label: 'Security Center', icon: 'lock', section: 'Security' },
   { id: 'trust', label: 'Trust & Reputation', icon: 'eye' },
   { id: 'analytics', label: 'Analytics', icon: 'chart', section: 'Insights' },
   { id: 'intelligence', label: 'Sponsor Intelligence', icon: 'eye' },
   { id: 'optimizer', label: 'Policy Optimizer', icon: 'zap' },
+  { id: 'accounting', label: 'Accounting', icon: 'doc' },
+  { id: 'developer', label: 'Developer Hub', icon: 'layers', section: 'Build' },
+  { id: 'proof', label: 'Proof & Verification', icon: 'check', section: 'Evidence' },
+  { id: 'entitlements', label: 'Entitlements', icon: 'key', section: 'System' },
   { id: 'settings', label: 'Settings', icon: 'gear' },
 ];
 
+/** Top-nav titles match each screen's own <h1> so nav and page agree. */
 export const ROUTE_TITLES: Record<RouteId, { title: string; sub: string }> = {
   overview: { title: 'Overview', sub: 'Sponsor budget, streams, and security at a glance' },
   sponsorship: { title: 'Sponsorship', sub: 'Paymaster, sponsor account, limits, and history' },
-  policies: { title: 'Policy Studio', sub: 'Inspect policies and draft changes before applying' },
+  policies: { title: 'Policy Engine', sub: 'Inspect policies, quotas, and draft changes before applying' },
   streams: { title: 'Stream Monitor', sub: 'Time-based quota streams and their lifecycle' },
   entitlements: { title: 'Entitlements', sub: 'GasPassNFT entitlement validity and eligibility' },
   transactions: { title: 'Transaction Explorer', sub: 'UserOperations, sponsor cost, and rejection reasons' },
@@ -56,8 +88,13 @@ export const ROUTE_TITLES: Record<RouteId, { title: string; sub: string }> = {
   analytics: { title: 'Analytics', sub: 'Sponsorship utilization over time' },
   intelligence: { title: 'Sponsor Intelligence', sub: 'Budget, history, rejections, streams, and I1 accounting — read-only' },
   optimizer: { title: 'Policy Optimizer', sub: 'Safer quotas from measured usage — recommendations only' },
+  accounting: { title: 'Accounting Center', sub: 'I1 reconciliation — realised, unspent reserve, settled cost' },
+  developer: { title: 'Developer Hub', sub: 'SDK, templates, examples, and error reference — read-only documentation' },
+  proof: { title: 'Proof & Verification', sub: 'Every claim, linked to its evidence — the verified live record' },
   settings: { title: 'Settings', sub: 'Data source, network, and appearance' },
 };
+
+type MenuKind = 'none' | 'network' | 'account' | 'bell';
 
 export function Layout({
   route,
@@ -86,8 +123,15 @@ export function Layout({
   refreshing: boolean;
   children: ReactNode;
 }) {
-  const { theme, toggleTheme } = useTheme();
+  const { theme, toggleTheme, setTheme } = useTheme();
+  const [menu, setMenu] = useState<MenuKind>('none');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchActive, setSearchActive] = useState(0);
+  const searchRef = useRef<HTMLInputElement>(null);
   const meta = ROUTE_TITLES[route];
+  const currentNav = NAV_ITEMS.find((n) => n.id === route);
+
   const connDot =
     source === 'demo'
       ? 'grey'
@@ -104,9 +148,81 @@ export function Layout({
         : connection?.status === 'error'
           ? 'Connection error'
           : 'Disconnected';
+  const rpcError = source === 'live' && connection?.status === 'error';
+
+  const searchResults = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const screens = NAV_ITEMS.filter(
+      (n) =>
+        !q ||
+        n.label.toLowerCase().includes(q) ||
+        (n.section ?? '').toLowerCase().includes(q) ||
+        ROUTE_TITLES[n.id].sub.toLowerCase().includes(q),
+    ).slice(0, 7);
+    const actions: { label: string; sub: string; run: () => void }[] = [];
+    const hex = searchQuery.trim();
+    if (/^0x[0-9a-fA-F]{64}$/.test(hex)) {
+      actions.push({
+        label: `Look up UserOp ${hex.slice(0, 10)}…${hex.slice(-6)}`,
+        sub: 'Transaction Explorer · point lookup by hash',
+        run: () => {
+          try {
+            sessionStorage.setItem('gaspass-tx-hash-prefill', hex);
+          } catch {
+            /* storage unavailable — the explorer still works by hand */
+          }
+          onNavigate('transactions');
+        },
+      });
+    }
+    if ('refresh'.includes(q) || 'reload'.includes(q) || q === '') {
+      actions.push({ label: 'Refresh all panels', sub: 'Re-read from the adapter', run: onRefresh });
+    }
+    if ('theme'.includes(q) || 'light'.includes(q) || 'dark'.includes(q) || q === '') {
+      actions.push({
+        label: theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode',
+        sub: 'Appearance · saved in this browser',
+        run: toggleTheme,
+      });
+    }
+    if ('settings'.includes(q) || q === '') {
+      actions.push({ label: 'Open Settings', sub: 'Data source, network, appearance', run: () => onNavigate('settings') });
+    }
+    return { screens, actions };
+  }, [searchQuery, onNavigate, onRefresh, toggleTheme, theme]);
+
+  const flatResults: { label: string; run: () => void }[] = useMemo(
+    () => [
+      ...searchResults.screens.map((s) => ({ label: s.label, run: () => onNavigate(s.id) })),
+      ...searchResults.actions,
+    ],
+    [searchResults, onNavigate],
+  );
+
+  const closeMenus = () => {
+    setMenu('none');
+    setSearchOpen(false);
+  };
+
+  const runSearchIndex = (i: number) => {
+    const hit = flatResults[i];
+    if (!hit) return;
+    hit.run();
+    setSearchQuery('');
+    setSearchOpen(false);
+    setSearchActive(0);
+  };
+
   return (
     <div className="app-shell">
       {mobileOpen ? <div className="sidebar-scrim" onClick={onCloseMobile} aria-hidden="true" /> : null}
+      {(menu !== 'none' || searchOpen) && (
+        <div
+          style={{ position: 'fixed', inset: 0, zIndex: 65 }}
+          onClick={closeMenus}
+          aria-hidden="true"
+        />
+      )}
       <aside className={`sidebar${collapsed ? ' collapsed' : ''}${mobileOpen ? ' open' : ''}`} aria-label="Primary">
         <div className="brand">
           <span className="brand-mark" aria-hidden="true">G</span>
@@ -154,6 +270,254 @@ export function Layout({
             <div className="topnav-sub">{meta.sub}</div>
           </div>
           <div className="topnav-spacer" />
+
+          {/* Global search */}
+          <div className="global-search" style={{ zIndex: 66 }}>
+            <span className="search-icon"><Icon name="search" size={15} /></span>
+            <input
+              ref={searchRef}
+              type="search"
+              value={searchQuery}
+              placeholder="Search screens, actions, hashes…"
+              aria-label="Global search"
+              onFocus={() => setSearchOpen(true)}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setSearchOpen(true);
+                setSearchActive(0);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'ArrowDown') {
+                  e.preventDefault();
+                  setSearchActive((a) => Math.min(flatResults.length - 1, a + 1));
+                } else if (e.key === 'ArrowUp') {
+                  e.preventDefault();
+                  setSearchActive((a) => Math.max(0, a - 1));
+                } else if (e.key === 'Enter') {
+                  e.preventDefault();
+                  runSearchIndex(searchActive);
+                } else if (e.key === 'Escape') {
+                  setSearchOpen(false);
+                  searchRef.current?.blur();
+                }
+              }}
+            />
+            {searchOpen && flatResults.length > 0 ? (
+              <div className="search-results" role="listbox" aria-label="Search results">
+                {searchResults.screens.length > 0 ? <div className="result-group">Screens</div> : null}
+                {searchResults.screens.map((s, i) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    role="option"
+                    aria-selected={searchActive === i}
+                    className={searchActive === i ? 'active' : ''}
+                    onClick={() => runSearchIndex(i)}
+                  >
+                    <Icon name={s.icon} size={15} /> {s.label}
+                    <span className="result-sub">{s.section ?? ''}</span>
+                  </button>
+                ))}
+                {searchResults.actions.length > 0 ? <div className="result-group">Actions</div> : null}
+                {searchResults.actions.map((a, j) => {
+                  const idx = searchResults.screens.length + j;
+                  return (
+                    <button
+                      key={a.label}
+                      type="button"
+                      role="option"
+                      aria-selected={searchActive === idx}
+                      className={searchActive === idx ? 'active' : ''}
+                      onClick={() => runSearchIndex(idx)}
+                    >
+                      <Icon name="zap" size={15} /> {a.label}
+                      <span className="result-sub">{a.sub}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
+          </div>
+
+          {/* Network selector — exactly one network exists */}
+          <div className="topnav-cluster" style={{ zIndex: 66 }}>
+            <button
+              type="button"
+              className="net-pill"
+              aria-expanded={menu === 'network'}
+              aria-haspopup="true"
+              onClick={() => setMenu(menu === 'network' ? 'none' : 'network')}
+              title="Network — Pharos Atlantic testnet (chain 688689)"
+            >
+              <span className={`dot ${connDot}`} aria-hidden="true" />
+              <span className="net-name">Pharos Atlantic</span>
+              <span className="mono" style={{ fontSize: 11.5 }}>688689</span>
+              <Icon name="chevron-down" size={13} />
+            </button>
+            {menu === 'network' ? (
+              <div className="menu-pop" role="menu" aria-label="Network">
+                <h4>Network</h4>
+                <div className="menu-row">
+                  <span className={`dot ${connDot}`} aria-hidden="true" />
+                  <span>
+                    <strong>Pharos Atlantic</strong>
+                    <br />
+                    <span className="secondary" style={{ fontSize: 12 }}>
+                      Chain {PHAROS_ATLANTIC_CHAIN_ID} · testnet · {connLabel}
+                    </span>
+                  </span>
+                  <span className="spacer" />
+                  <Icon name="check" size={15} />
+                </div>
+                <div className="menu-note">
+                  This is the only network the dashboard reads. No other network is
+                  configured — the RPC endpoint can be overridden in{' '}
+                  <button
+                    type="button"
+                    className="btn sm ghost"
+                    style={{ padding: 0, fontSize: 12.5 }}
+                    onClick={() => {
+                      closeMenus();
+                      onNavigate('settings');
+                    }}
+                  >
+                    Settings
+                  </button>
+                  .
+                </div>
+              </div>
+            ) : null}
+          </div>
+
+          {/* Wallet status — read-only build, no wallet exists */}
+          <div className="topnav-cluster" style={{ zIndex: 66 }}>
+            <button
+              type="button"
+              className="wallet-pill"
+              aria-expanded={menu === 'account'}
+              aria-haspopup="true"
+              onClick={() => setMenu(menu === 'account' ? 'none' : 'account')}
+              title="No wallet is connected — this dashboard is read-only"
+            >
+              <Icon name="wallet" size={15} />
+              <span className="wallet-label-full">No wallet · read-only</span>
+            </button>
+            {menu === 'account' ? (
+              <div className="menu-pop" role="menu" aria-label="Account">
+                <h4>Account</h4>
+                <div className="menu-row">
+                  <Icon name="user" size={16} />
+                  <span>
+                    <strong>No wallet connected</strong>
+                    <br />
+                    <span className="secondary" style={{ fontSize: 12 }}>
+                      This dashboard performs reads only — it never signs, sends,
+                      or spends. There is no account to show.
+                    </span>
+                  </span>
+                </div>
+                <div className="menu-note">
+                  Data source: <strong>{source === 'demo' ? 'Demo data' : 'Live (Atlantic)'}</strong>
+                  {source === 'demo' ? ' — fixed sample data, labelled DEMO on every screen.' : ' — read-only contract reads.'}
+                </div>
+                <div className="menu-row">
+                  <span className="secondary" style={{ fontSize: 13 }}>Theme</span>
+                  <span className="spacer" />
+                  <span className="theme-segmented" role="group" aria-label="Theme">
+                    <button type="button" aria-pressed={theme === 'dark'} onClick={() => setTheme('dark')}>
+                      <Icon name="moon" size={13} /> Dark
+                    </button>
+                    <button type="button" aria-pressed={theme === 'light'} onClick={() => setTheme('light')}>
+                      <Icon name="sun" size={13} /> Light
+                    </button>
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className="menu-row"
+                  onClick={() => {
+                    closeMenus();
+                    onNavigate('settings');
+                  }}
+                >
+                  <Icon name="gear" size={15} /> Settings — data source, RPC, theme
+                </button>
+                <div className="menu-note">
+                  <button type="button" className="btn" disabled title="Wallet connection is not available in this read-only build">
+                    Connect wallet
+                  </button>{' '}
+                  <span className="muted" style={{ fontSize: 12 }}>
+                    Disabled — connecting a wallet would imply write access this build does not have.
+                  </span>
+                </div>
+              </div>
+            ) : null}
+          </div>
+
+          {/* Notifications — no feed wired; only a real RPC error badges */}
+          <div className="topnav-cluster" style={{ zIndex: 66 }}>
+            <button
+              type="button"
+              className="btn icon ghost icon-btn"
+              aria-label="Notifications"
+              aria-expanded={menu === 'bell'}
+              aria-haspopup="true"
+              onClick={() => setMenu(menu === 'bell' ? 'none' : 'bell')}
+            >
+              <Icon name="bell" />
+              {rpcError ? <span className="ping" aria-hidden="true">1</span> : null}
+            </button>
+            {menu === 'bell' ? (
+              <div className="menu-pop" role="menu" aria-label="Notifications">
+                <h4>Notifications</h4>
+                {rpcError ? (
+                  <div className="menu-row">
+                    <Icon name="alert" size={15} />
+                    <span>
+                      <strong>RPC connection error</strong>
+                      <br />
+                      <span className="secondary" style={{ fontSize: 12 }}>
+                        {connection?.lastError ?? 'The RPC endpoint did not answer.'}
+                      </span>
+                    </span>
+                  </div>
+                ) : null}
+                <div className="menu-note">
+                  No notification feed is wired into this dashboard: D2 fallback
+                  events and detector alerts are unavailable live (no detector
+                  feed). Security events that do exist are listed on the{' '}
+                  <button
+                    type="button"
+                    className="btn sm ghost"
+                    style={{ padding: 0, fontSize: 12.5 }}
+                    onClick={() => {
+                      closeMenus();
+                      onNavigate('security');
+                    }}
+                  >
+                    Security Center
+                  </button>{' '}
+                  and the Overview.
+                </div>
+              </div>
+            ) : null}
+          </div>
+
+          {/* Unmistakable mode pill (Phase 8.5.79, S3): demo and live must
+              never be confusable. The breadcrumb repeats it; this one is
+              always visible in the topnav. */}
+          <span
+            className={`mode-pill ${source}`}
+            role="status"
+            title={
+              source === 'demo'
+                ? 'Demo mode — fixed sample data, no chain reads. Switch in Settings.'
+                : 'Live mode — reads the configured Atlantic contracts.'
+            }
+          >
+            <span className={`dot ${source === 'demo' ? 'amber' : 'green'}`} aria-hidden="true" />
+            <span className="mode-pill-text">{source === 'demo' ? 'DEMO DATA' : 'LIVE DATA'}</span>
+          </span>
           <span className="status-item" title={connection?.lastError ?? ''}>
             <span className={`dot ${connDot}`} aria-hidden="true" />
             {connLabel}
@@ -177,7 +541,27 @@ export function Layout({
             <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
           </button>
         </header>
-        <main className="main">{children}</main>
+        <main className="main">
+          <nav className="crumbs" aria-label="Breadcrumb">
+            <button type="button" onClick={() => onNavigate('overview')}>
+              <Icon name="home" size={13} /> Overview
+            </button>
+            {currentNav?.section ? (
+              <>
+                <span className="crumb-sep" aria-hidden="true">/</span>
+                <span>{currentNav.section}</span>
+              </>
+            ) : null}
+            <span className="crumb-sep" aria-hidden="true">/</span>
+            <span className="crumb-current" aria-current="page">{meta.title}</span>
+            <span className="spacer" />
+            <span>
+              Network: Pharos Atlantic · {PHAROS_ATLANTIC_CHAIN_ID} ·{' '}
+              {source === 'demo' ? 'Demo data' : 'Live data'}
+            </span>
+          </nav>
+          {children}
+        </main>
       </div>
     </div>
   );

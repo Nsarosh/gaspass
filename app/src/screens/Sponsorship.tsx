@@ -1,20 +1,58 @@
-/** Screen B — Sponsorship.
+/** Screen — Sponsorship (Phase 8.5.79, brief §4).
  *
- * Sponsor account, activation status, sponsor balance, spending limits,
- * activation + execution history. Sensitive actions (pause, top-up) are
- * shown DISABLED with the reason: this dashboard is read-only and has
- * no wallet. Every visible button either works or is clearly disabled. */
+ * Sponsor balance overview, deposit history, used / reserved /
+ * available balance, settled cost, fee ceiling, budget utilization
+ * meter, spending history, and the sponsorship transaction explorer
+ * (summary here; the full explorer is the Transactions screen).
+ *
+ * Actual vs estimate vs indexed, labelled on every value:
+ * - ACTUAL (on-chain read): EntryPoint deposit, policy caps, budget
+ *   spent/total (registry views).
+ * - ESTIMATE / DERIVED: the reserved and available figures — the
+ *   registry has no global "reserved" counter; reserved-for-queried-
+ *   user is a dashboard-side derivation (see adapter.ts Budget docs).
+ * - INDEXED HISTORY: spending / deposit history from the adapter list
+ *   methods. In live mode those are unavailable (no indexer) — the
+ *   screen shows the reason, and the settled cost falls back to the
+ *   verified live record (op2 + op3 settled costs, computed from
+ *   `src/data/liveEvidence.ts`), never an invented history.
+ * - Demo mode values are labelled DEMO throughout.
+ *
+ * Sensitive actions (pause, top-up, revoke) are shown DISABLED with
+ * the reason: this dashboard is read-only and has no wallet. Every
+ * visible button either works or is clearly disabled. */
+import { useMemo } from 'react';
 import { useLoad } from '../hooks';
-import { formatTimestamp, formatWei, shortAddress } from '../format';
-import { Badge, Card, CardHead, CopyButton, EmptyState, ErrorCard, SkeletonCard, Stat, Tooltip } from '../components/ui';
+import { formatTimestamp, formatWei, formatWeiShort, shortAddress } from '../format';
+import {
+  Badge, Card, CardHead, CopyButton, EmptyState, ErrorCard, MetricCard,
+  ProgressBar, SkeletonCard, Stat, Tooltip, type SourceKind,
+} from '../components/ui';
+import { accountingTotals, formatGweiAsPhrs, LIVE_OPS, opAccounting } from '../data/liveEvidence';
 import type { ScreenProps } from './common';
 
 export function Sponsorship({ adapter, query, refreshTick }: ScreenProps) {
+  const demo = adapter.source === 'demo';
+  const src: SourceKind = demo ? 'demo' : 'onchain';
   const policy = useLoad(
     () => (query.policyId ? adapter.getPolicy(query.policyId) : Promise.reject(new Error('Enter a valid policy ID above.'))),
     [adapter, query.policyId, refreshTick],
   );
   const paymaster = useLoad(() => adapter.getPaymasterInfo(), [adapter, refreshTick]);
+  const budget = useLoad(
+    () =>
+      query.policyId && query.user
+        ? adapter.getBudget(query.policyId, query.user)
+        : Promise.reject(new Error('Enter a valid policy ID and user address above.')),
+    [adapter, query.policyId, query.user, refreshTick],
+  );
+  const quota = useLoad(
+    () =>
+      query.policyId && query.user
+        ? adapter.getQuota(query.policyId, query.user)
+        : Promise.reject(new Error('Enter a valid policy ID and user address above.')),
+    [adapter, query.policyId, query.user, refreshTick],
+  );
   const history = useLoad(
     () => (query.policyId ? adapter.listPolicyHistory(query.policyId) : Promise.reject(new Error('Enter a valid policy ID above.'))),
     [adapter, query.policyId, refreshTick],
@@ -23,6 +61,34 @@ export function Sponsorship({ adapter, query, refreshTick }: ScreenProps) {
     () => (query.policyId ? adapter.listTransactions(query.policyId) : Promise.reject(new Error('Enter a valid policy ID above.'))),
     [adapter, query.policyId, refreshTick],
   );
+
+  const utilizationPct = useMemo(() => {
+    const b = budget.data;
+    if (!b || b.unlimited || b.total === 0n) return null;
+    return Number((b.spent * 10000n) / b.total) / 100;
+  }, [budget.data]);
+
+  /** Settled sponsor cost: adapter history when available, else the verified live record. */
+  const settled = useMemo(() => {
+    if (txs.data && !txs.data.unavailableReason) {
+      const included = txs.data.items.filter((t) => t.status === 'included');
+      const total = included.reduce((s, t) => s + t.totalCostWei, 0n);
+      return {
+        label: formatWei(total),
+        note: `${included.length} included op(s) in the available history window`,
+        source: 'demo' as SourceKind,
+      };
+    }
+    if (!demo && txs.data?.unavailableReason) {
+      const t = accountingTotals();
+      return {
+        label: formatGweiAsPhrs(t.settledGwei),
+        note: 'Settled cost of the two successful verified live ops (op2 + op3) — computed from the live record, not from a history feed',
+        source: 'record' as SourceKind,
+      };
+    }
+    return null;
+  }, [txs.data, demo]);
 
   const loading = policy.loading || paymaster.loading;
   const loadError = policy.error ?? paymaster.error;
@@ -35,12 +101,102 @@ export function Sponsorship({ adapter, query, refreshTick }: ScreenProps) {
       </div>
 
       {loading ? (
-        <div className="grid cols-2"><SkeletonCard /><SkeletonCard /></div>
+        <div className="metric-grid"><SkeletonCard /><SkeletonCard /><SkeletonCard /><SkeletonCard /></div>
       ) : loadError ? (
         <ErrorCard error={loadError} onRetry={() => { policy.reload(); paymaster.reload(); }} />
       ) : policy.data && paymaster.data ? (
         <>
-          <div className="grid cols-2">
+          {/* Balance overview — actual, derived, and settled, each labelled */}
+          <div className="metric-grid">
+            <MetricCard
+              label="Sponsor balance"
+              icon="wallet"
+              value={formatWeiShort(paymaster.data.deposit)}
+              sub="EntryPoint deposit — actual on-chain balance held for this paymaster"
+              source={src}
+            />
+            <MetricCard
+              label="Used (this policy)"
+              icon="activity"
+              value={budget.data ? formatWeiShort(budget.data.spent) : '—'}
+              sub={budget.data ? `Cumulative spend under this policy · all policies: ${formatWeiShort(budget.data.totalSpentAllPolicies)}` : 'Budget unavailable for this query'}
+              source={budget.data ? src : 'unavailable'}
+            />
+            <MetricCard
+              label="Reserved"
+              icon="layers"
+              value={budget.data ? formatWeiShort(budget.data.reservedForQueriedUser) : '—'}
+              sub="Derived, not a contract value — worst-case exposure already committed to the queried user (their remaining quota)"
+              source={budget.data ? 'estimate' : 'unavailable'}
+            />
+            <MetricCard
+              label="Available"
+              icon="check"
+              value={budget.data ? (budget.data.unlimited ? 'Unlimited' : formatWeiShort(budget.data.available)) : '—'}
+              sub="Derived: total − spent − reserved for the queried user. Per-user availability, not the policy-wide free budget"
+              source={budget.data ? 'estimate' : 'unavailable'}
+            />
+            <MetricCard
+              label="Settled cost"
+              icon="doc"
+              value={settled ? settled.label : '—'}
+              sub={settled?.note ?? 'Settled cost unavailable for this query'}
+              source={settled?.source ?? 'unavailable'}
+            />
+            <MetricCard
+              label="Fee ceiling"
+              icon="gauge"
+              value={formatWeiShort(policy.data.policy.maxSpendPerTx)}
+              sub={`Max sponsor spend per tx · gas ceiling ${policy.data.policy.maxGasPerTx.toString()} gas (0 = unlimited)`}
+              source={src}
+            />
+            <MetricCard
+              label="Remaining quota (user)"
+              icon="clock"
+              value={quota.data ? (quota.data.baseUnlimited ? 'Unlimited' : formatWeiShort(quota.data.combinedRemaining)) : '—'}
+              sub={quota.data ? `Base ${formatWeiShort(quota.data.baseRemaining)} + stream accrued ${formatWeiShort(quota.data.streamAccrued)}` : 'Quota unavailable for this query'}
+              source={quota.data ? src : 'unavailable'}
+            />
+            <MetricCard
+              label="Paymaster status"
+              icon="shield"
+              iconTone={paymaster.data.paused ? 'warn' : ''}
+              value={paymaster.data.paused ? 'Paused' : paymaster.data.isLive ? 'Live' : 'Not live'}
+              sub={paymaster.data.paused ? 'Sponsorship is refused while paused' : paymaster.data.mechanismId}
+              source={src}
+            />
+          </div>
+
+          {/* Budget utilization meter */}
+          <Card className="section-gap">
+            <CardHead
+              title="Budget utilization"
+              sub="Spent vs total sponsor budget for this policy"
+              right={utilizationPct !== null ? <Badge tone={utilizationPct > 90 ? 'danger' : utilizationPct > 70 ? 'warning' : 'success'}>{utilizationPct.toFixed(1)}% used</Badge> : <Badge tone="neutral">Unlimited</Badge>}
+            />
+            {budget.data && !budget.data.unlimited && utilizationPct !== null ? (
+              <>
+                <ProgressBar value={utilizationPct} tone={utilizationPct > 90 ? 'danger' : utilizationPct > 70 ? 'warning' : 'success'} />
+                <div className="row-flex" style={{ marginTop: 10, justifyContent: 'space-between' }}>
+                  <span className="secondary" style={{ fontSize: 12.5 }}>
+                    Spent {formatWei(budget.data.spent)} of {formatWei(budget.data.total)}
+                  </span>
+                  <span className="secondary" style={{ fontSize: 12.5 }}>
+                    Remaining (queried user) {formatWei(budget.data.available)}
+                  </span>
+                </div>
+                <p className="secondary" style={{ fontSize: 12.5, marginTop: 8 }}>
+                  If the EntryPoint deposit above is lower than the remaining budget, the
+                  EntryPoint itself rejects UserOps — the deposit is the physical backstop,
+                  the budget is the registry cap.
+                </p>
+              </>
+            ) : (
+              <EmptyState title="No utilization meter" body="This policy sets no global budget cap (sponsorBudget = 0), so utilization has no denominator. The EntryPoint deposit above is still the binding backstop." />
+            )}
+          </Card>
+
+          <div className="grid cols-2 section-gap">
             <Card>
               <CardHead
                 title="Sponsor account"
@@ -69,44 +225,34 @@ export function Sponsorship({ adapter, query, refreshTick }: ScreenProps) {
                 </dd>
                 <dt>Policy expiry</dt>
                 <dd className="num">{formatTimestamp(policy.data.policy.expiry)}</dd>
-              </dl>
-            </Card>
-
-            <Card>
-              <CardHead title="Sponsor balance" sub="PHRS the paymaster holds in the EntryPoint" />
-              <Stat label="EntryPoint deposit" value={formatWei(paymaster.data.deposit)} hero sub="Physical backstop behind the registry budget — if this is lower than the remaining budget, the EntryPoint itself rejects UserOps." />
-              <div className="divider" />
-              <dl className="kv">
-                <dt>Paymaster live</dt><dd>{paymaster.data.isLive ? <Badge tone="success">Live</Badge> : <Badge tone="warning">Not live</Badge>}</dd>
-                <dt>Paused</dt><dd>{paymaster.data.paused ? <Badge tone="warning">Paused</Badge> : <Badge tone="success">Not paused</Badge>}</dd>
                 <dt>Registry</dt><dd className="mono">{paymaster.data.registryAddress ? shortAddress(paymaster.data.registryAddress) : 'Not wired'}</dd>
                 <dt>Stream controller</dt><dd className="mono">{paymaster.data.streamControllerAddress ? shortAddress(paymaster.data.streamControllerAddress) : 'Not wired'}</dd>
               </dl>
             </Card>
-          </div>
 
-          <Card className="section-gap">
-            <CardHead title="Spending limits" sub="Per-transaction, per-user, and global bounds for this policy" />
-            <div className="grid cols-4">
-              <Stat label="Max spend / tx" value={formatWei(policy.data.policy.maxSpendPerTx)} sub="0 = unlimited" />
-              <Stat label="Per-user cap" value={formatWei(policy.data.policy.perUserCap)} sub="Lifetime per user" />
-              <Stat label="Sponsor budget" value={formatWei(policy.data.policy.sponsorBudget)} sub="Global, all users" />
-              <Stat label="Daily spend limit" value={formatWei(policy.data.policy.dailySpendLimit)} sub="Per user, per day" />
-            </div>
-            <div className="divider" />
-            <dl className="kv">
-              <dt>Max gas / tx</dt><dd className="num">{policy.data.policy.maxGasPerTx.toString()} gas (hard bound)</dd>
-              <dt>Daily tx limit</dt><dd className="num">{policy.data.policy.dailyTxLimit === 0n ? 'Unlimited' : policy.data.policy.dailyTxLimit.toString()}</dd>
-              <dt>Tx count cap</dt><dd className="num">{policy.data.policy.txCountCap === 0n ? 'Unlimited' : policy.data.policy.txCountCap.toString()}</dd>
-              <dt>Time window</dt><dd className="num">{policy.data.policy.windowSeconds === 0n ? 'None' : `${policy.data.policy.windowSeconds.toString()}s · max ${policy.data.policy.maxTxPerWindow.toString()} tx`}</dd>
-            </dl>
-          </Card>
+            <Card>
+              <CardHead title="Spending limits" sub="Per-transaction, per-user, and global bounds for this policy" />
+              <div className="grid cols-2">
+                <Stat label="Max spend / tx" value={formatWei(policy.data.policy.maxSpendPerTx)} sub="0 = unlimited" />
+                <Stat label="Per-user cap" value={formatWei(policy.data.policy.perUserCap)} sub="Lifetime per user" />
+                <Stat label="Sponsor budget" value={formatWei(policy.data.policy.sponsorBudget)} sub="Global, all users" />
+                <Stat label="Daily spend limit" value={formatWei(policy.data.policy.dailySpendLimit)} sub="Per user, per day" />
+              </div>
+              <div className="divider" />
+              <dl className="kv">
+                <dt>Max gas / tx</dt><dd className="num">{policy.data.policy.maxGasPerTx.toString()} gas (hard bound)</dd>
+                <dt>Daily tx limit</dt><dd className="num">{policy.data.policy.dailyTxLimit === 0n ? 'Unlimited' : policy.data.policy.dailyTxLimit.toString()}</dd>
+                <dt>Tx count cap</dt><dd className="num">{policy.data.policy.txCountCap === 0n ? 'Unlimited' : policy.data.policy.txCountCap.toString()}</dd>
+                <dt>Time window</dt><dd className="num">{policy.data.policy.windowSeconds === 0n ? 'None' : `${policy.data.policy.windowSeconds.toString()}s · max ${policy.data.policy.maxTxPerWindow.toString()} tx`}</dd>
+              </dl>
+            </Card>
+          </div>
 
           <div className="grid cols-2 section-gap">
             <Card>
-              <CardHead title="Activation history" sub="Lifecycle events for this policy" />
+              <CardHead title="Deposit history" sub="Top-ups and lifecycle events — history needs an indexer" />
               {history.loading ? <SkeletonCard /> : history.error ? <ErrorCard error={history.error} onRetry={history.reload} /> : history.data?.unavailableReason ? (
-                <EmptyState title="No activation history available" body={history.data.unavailableReason} />
+                <EmptyState title="No deposit history available" body={history.data.unavailableReason} />
               ) : history.data && history.data.items.length === 0 ? (
                 <EmptyState title="No history" body="No lifecycle events recorded for this policy." />
               ) : history.data ? (
@@ -119,12 +265,51 @@ export function Sponsorship({ adapter, query, refreshTick }: ScreenProps) {
                   ))}
                 </div>
               ) : null}
+              <p className="secondary" style={{ fontSize: 12.5, marginTop: 10 }}>
+                Only the current deposit (metric card above) is an on-chain read. Past top-ups
+                are history, not state — without an indexer they cannot be listed.
+              </p>
             </Card>
 
             <Card>
-              <CardHead title="Execution history" sub="Recent sponsored UserOperations" />
+              <CardHead
+                title="Spending history"
+                sub="Recent sponsored UserOperations — the explorer summary"
+                right={<a href="#/transactions">Open Transaction Explorer →</a>}
+              />
               {txs.loading ? <SkeletonCard /> : txs.error ? <ErrorCard error={txs.error} onRetry={txs.reload} /> : txs.data?.unavailableReason ? (
-                <EmptyState title="No execution history available" body={txs.data.unavailableReason} />
+                demo ? (
+                  <EmptyState title="No execution history available" body={txs.data.unavailableReason} />
+                ) : (
+                  <>
+                    <div className="table-wrap">
+                      <table className="data" style={{ minWidth: 0 }}>
+                        <thead><tr><th>Op</th><th>Outcome</th><th>Settled cost</th></tr></thead>
+                        <tbody>
+                          {LIVE_OPS.map((op) => {
+                            const acct = opAccounting(op);
+                            return (
+                              <tr key={op.tag}>
+                                <td><strong>{op.tag.split('-')[0]}</strong> <span className="muted">· {op.paymasterKind}</span></td>
+                                <td>
+                                  <Badge tone={op.handleOpsTx.status === 1 ? 'success' : 'danger'}>
+                                    {op.handleOpsTx.status === 1 ? 'Included' : 'Failed'}
+                                  </Badge>
+                                </td>
+                                <td className="num">{acct ? formatGweiAsPhrs(acct.settledGwei) : '— (no settlement)'}</td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                    <p className="secondary" style={{ fontSize: 12.5, marginTop: 10 }}>
+                      Live spending history is unavailable (no indexer). The table above is the
+                      complete verified live record — op1 failed with no settlement, op2 + op3
+                      settled base-only (streams OFF). Verify any op by hash in the Transaction Explorer.
+                    </p>
+                  </>
+                )
               ) : txs.data && txs.data.items.length === 0 ? (
                 <EmptyState title="No executions" body="No UserOperations recorded for this policy in the available window." />
               ) : txs.data ? (

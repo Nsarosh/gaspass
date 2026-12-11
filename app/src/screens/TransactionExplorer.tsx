@@ -8,7 +8,7 @@
  * illustrative DEMO values; live lookups report null for validation /
  * postOp gas because the split is not observable from EntryPoint logs
  * (see the adapter's GAS_NOT_OBSERVABLE note). */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { isHex } from 'viem';
 import { useLoad } from '../hooks';
 import type { TransactionRecord, TransactionStatus } from '../adapter';
@@ -225,6 +225,21 @@ export function TransactionExplorer({ adapter, query, refreshTick }: ScreenProps
   const [selected, setSelected] = useState<TransactionRecord | null>(null);
   const [hashInput, setHashInput] = useState('');
   const [hashError, setHashError] = useState<string | null>(null);
+  // Prefill from the global search or an Overview "Look up by hash" link
+  // (sessionStorage handoff, consumed once). The lookup itself still runs
+  // only when the user presses "Look up" — a prefilled hash is never
+  // presented as a found UserOp until the adapter answers.
+  useEffect(() => {
+    try {
+      const prefill = sessionStorage.getItem('gaspass-tx-hash-prefill');
+      if (prefill) {
+        sessionStorage.removeItem('gaspass-tx-hash-prefill');
+        setHashInput(prefill);
+      }
+    } catch {
+      /* storage unavailable — the lookup field still works by hand */
+    }
+  }, []);
   const [lookup, setLookup] = useState<TransactionRecord | null>(null);
   const [lookupState, setLookupState] = useState<'idle' | 'loading' | 'done' | 'error' | 'not-found'>('idle');
   const [lookupError, setLookupError] = useState<string | null>(null);
@@ -436,6 +451,7 @@ export function TransactionExplorer({ adapter, query, refreshTick }: ScreenProps
                       <th>Sponsor cost</th>
                       <th>Rejection</th>
                       <th>Time</th>
+                      <th>Details</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -443,8 +459,21 @@ export function TransactionExplorer({ adapter, query, refreshTick }: ScreenProps
                       <tr
                         key={t.userOpHash}
                         onClick={() => setSelected(selected?.userOpHash === t.userOpHash ? null : t)}
+                        /* Keyboard access (S3): the row is focusable and
+                           Enter/Space toggles the detail, exactly like a
+                           click. A real Details button is also present so
+                           keyboard and screen-reader users never depend on
+                           the row handler. */
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            setSelected(selected?.userOpHash === t.userOpHash ? null : t);
+                          }
+                        }}
+                        aria-label={`UserOp ${shortBytes32(t.userOpHash)} — ${STATUS_META[t.status].label}. Press Enter for lifecycle detail.`}
                         style={{ cursor: 'pointer' }}
-                        title="Click for lifecycle detail"
+                        title="Click or press Enter for lifecycle detail"
                       >
                         <td className="mono">{shortBytes32(t.userOpHash)}</td>
                         <td className="mono">{shortAddress(t.sender)}</td>
@@ -456,6 +485,19 @@ export function TransactionExplorer({ adapter, query, refreshTick }: ScreenProps
                         <td className="num">{formatWeiShort(t.totalCostWei)}</td>
                         <td>{t.rejectionCode ? <code className="mono">{t.rejectionCode}</code> : '—'}</td>
                         <td className="secondary">{formatTimestamp(t.timestamp)}</td>
+                        <td>
+                          <button
+                            type="button"
+                            className="btn sm ghost"
+                            aria-expanded={selected?.userOpHash === t.userOpHash}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelected(selected?.userOpHash === t.userOpHash ? null : t);
+                            }}
+                          >
+                            {selected?.userOpHash === t.userOpHash ? 'Hide' : 'View'}
+                          </button>
+                        </td>
                       </tr>
                     ))}
                   </tbody>

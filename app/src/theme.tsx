@@ -1,8 +1,54 @@
-/** Theme (dark default + light) + dashboard settings, persisted in localStorage. */
+/** Theme (dark default + light) + dashboard settings, persisted in localStorage.
+ *
+ * Phase 8.5.79 design system (brief §1) — exact palette, as design tokens:
+ * Dark: background #0B1020, surface #111B2D, elevated #151E31,
+ * primary accent #17C897, secondary accent #38BDF8, warning #F5B942,
+ * critical #F06464, primary text #F1F5F9, secondary text #94A3B8,
+ * borders #263449. Light mode is a complete variant of the same
+ * semantic roles (same hues, darkened where text sits on light
+ * surfaces so WCAG AA contrast holds). The tokens live in
+ * `src/index.css` (`html[data-theme]` blocks); this file only owns
+ * the theme state. No component hardcodes a colour — everything reads
+ * the CSS variables. Typography / spacing / radius / shadow scales are
+ * also tokens in index.css (`:root`).
+ *
+ * No gradients, neon effects, decorative borders, or gratuitous
+ * animation anywhere in the system — one flat accent, one focus ring,
+ * restrained motion (reduced-motion respected). */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { config, type DataSource } from './config';
 
 export type Theme = 'dark' | 'light';
+
+/** The brief §1 palette, for documentation and for any future
+ * non-CSS consumer (e.g. SVG exports). The CSS variables in index.css
+ * are the runtime source of truth — keep the two in sync. */
+export const DESIGN_TOKENS = {
+  dark: {
+    background: '#0B1020',
+    surface: '#111B2D',
+    elevated: '#151E31',
+    primaryAccent: '#17C897',
+    secondaryAccent: '#38BDF8',
+    warning: '#F5B942',
+    critical: '#F06464',
+    primaryText: '#F1F5F9',
+    secondaryText: '#94A3B8',
+    border: '#263449',
+  },
+  light: {
+    background: '#F2F5F9',
+    surface: '#FFFFFF',
+    elevated: '#EDF1F7',
+    primaryAccent: '#0B7D64',
+    secondaryAccent: '#0284C7',
+    warning: '#8A5A00',
+    critical: '#C22E3A',
+    primaryText: '#0F1B2D',
+    secondaryText: '#4B5B73',
+    border: '#D8E0EC',
+  },
+} as const;
 
 const THEME_KEY = 'gaspass-theme';
 const SOURCE_KEY = 'gaspass-data-source';

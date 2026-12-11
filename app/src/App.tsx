@@ -5,7 +5,7 @@
  * screen. All chain reads happen behind `GasPassAdapter` (src/adapter.ts);
  * screens never touch viem or an RPC directly.
  *
- * Read-only by design: no wallet, no transactions, no deployment.
+ * Read-only by design: no wallet, no transactions, no deployment writes.
  * Demo data is labeled DEMO everywhere; live mode refuses to read
  * until contract addresses are configured. */
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -17,7 +17,7 @@ import { useLoad } from './hooks';
 import { useDashboardSettings, useTheme, ThemeProvider } from './theme';
 import { Layout, type RouteId } from './components/Layout';
 import { StatusStrip } from './components/StatusBar';
-import { ToastProvider, useToast } from './components/ui';
+import { ToastProvider, useToast, ErrorBoundary } from './components/ui';
 import { Overview } from './screens/Overview';
 import { Sponsorship } from './screens/Sponsorship';
 import { Policies } from './screens/Policies';
@@ -30,11 +30,15 @@ import { Trust } from './screens/Trust';
 import { Analytics } from './screens/Analytics';
 import { SponsorIntelligence } from './screens/SponsorIntelligence';
 import { PolicyOptimizer } from './screens/PolicyOptimizer';
+import { Accounting } from './screens/Accounting';
+import { DeveloperHub } from './screens/DeveloperHub';
+import { ProofVerification } from './screens/ProofVerification';
 import { Settings } from './screens/Settings';
 
 const ROUTES: RouteId[] = [
   'overview', 'sponsorship', 'policies', 'streams', 'entitlements',
-  'transactions', 'reservations', 'security', 'trust', 'analytics', 'intelligence', 'optimizer', 'settings',
+  'transactions', 'reservations', 'security', 'trust', 'analytics', 'intelligence', 'optimizer',
+  'accounting', 'developer', 'proof', 'settings',
 ];
 
 function routeFromHash(): RouteId {
@@ -131,8 +135,11 @@ function Shell() {
         <div className="banner demo" role="note">
           <span>
             <strong>DEMO DATA.</strong> Every value on this screen is fixed sample data for local
-            UI development — it is not live chain data and no deployment exists yet. Switch to
-            live mode in Settings (with configured contract addresses) to read Atlantic.
+            UI development — it is not live chain data. A verified deployment DOES exist on Atlantic
+            (commit 91998ce, singleton + unit funded and live since 2026-12-10/11 — see Proof &amp;
+            Verification). Switch to live mode in Settings (with configured contract addresses) to
+            read it. The Developer Hub and Proof &amp; Verification screens show the verified live
+            record in both modes and are labelled as such.
           </span>
         </div>
       ) : null}
@@ -146,8 +153,10 @@ function Shell() {
         </div>
       ) : null}
 
-      {/* Shared query bar — what the dashboard is inspecting */}
-      {route !== 'settings' ? (
+      {/* Shared query bar — what the dashboard is inspecting. Hidden on
+          Settings (no data) and on Developer Hub / Proof & Verification
+          (documentation / evidence record — no adapter data). */}
+      {route !== 'settings' && route !== 'developer' && route !== 'proof' ? (
         <div className="query-bar" role="search" aria-label="Inspect policy, user, and stream">
           <div className="field">
             <label className="field-label" htmlFor="q-policy">Policy ID</label>
@@ -193,18 +202,23 @@ function Shell() {
         </div>
       ) : null}
 
-      {route === 'overview' ? <Overview {...screenProps} /> : null}
-      {route === 'sponsorship' ? <Sponsorship {...screenProps} /> : null}
-      {route === 'policies' ? <Policies {...screenProps} /> : null}
-      {route === 'streams' ? <Streams {...screenProps} /> : null}
-      {route === 'entitlements' ? <Entitlements {...screenProps} /> : null}
-      {route === 'transactions' ? <TransactionExplorer {...screenProps} /> : null}
-      {route === 'reservations' ? <Reservations {...screenProps} /> : null}
-      {route === 'security' ? <SecurityCenter {...screenProps} /> : null}
-      {route === 'trust' ? <Trust {...screenProps} /> : null}
-      {route === 'analytics' ? <Analytics {...screenProps} /> : null}
-      {route === 'intelligence' ? <SponsorIntelligence {...screenProps} /> : null}
-      {route === 'optimizer' ? <PolicyOptimizer {...screenProps} /> : null}
+      {/* Each screen is wrapped in its own ErrorBoundary (Phase 8.5.79, S3):
+          a render failure blanks that screen only, never the dashboard. */}
+      {route === 'overview' ? <ErrorBoundary screenName="Overview"><Overview {...screenProps} /></ErrorBoundary> : null}
+      {route === 'sponsorship' ? <ErrorBoundary screenName="Sponsorship"><Sponsorship {...screenProps} /></ErrorBoundary> : null}
+      {route === 'policies' ? <ErrorBoundary screenName="Policy Engine"><Policies {...screenProps} /></ErrorBoundary> : null}
+      {route === 'streams' ? <ErrorBoundary screenName="Stream Monitor"><Streams {...screenProps} /></ErrorBoundary> : null}
+      {route === 'entitlements' ? <ErrorBoundary screenName="Entitlements"><Entitlements {...screenProps} /></ErrorBoundary> : null}
+      {route === 'transactions' ? <ErrorBoundary screenName="Transaction Explorer"><TransactionExplorer {...screenProps} /></ErrorBoundary> : null}
+      {route === 'reservations' ? <ErrorBoundary screenName="Reservation Monitor"><Reservations {...screenProps} /></ErrorBoundary> : null}
+      {route === 'security' ? <ErrorBoundary screenName="Security Center"><SecurityCenter {...screenProps} /></ErrorBoundary> : null}
+      {route === 'trust' ? <ErrorBoundary screenName="Trust & Reputation"><Trust {...screenProps} /></ErrorBoundary> : null}
+      {route === 'analytics' ? <ErrorBoundary screenName="Analytics"><Analytics {...screenProps} /></ErrorBoundary> : null}
+      {route === 'intelligence' ? <ErrorBoundary screenName="Sponsor Intelligence"><SponsorIntelligence {...screenProps} /></ErrorBoundary> : null}
+      {route === 'optimizer' ? <ErrorBoundary screenName="Policy Optimizer"><PolicyOptimizer {...screenProps} /></ErrorBoundary> : null}
+      {route === 'accounting' ? <ErrorBoundary screenName="Accounting Center"><Accounting {...screenProps} /></ErrorBoundary> : null}
+      {route === 'developer' ? <ErrorBoundary screenName="Developer Hub"><DeveloperHub /></ErrorBoundary> : null}
+      {route === 'proof' ? <ErrorBoundary screenName="Proof & Verification"><ProofVerification /></ErrorBoundary> : null}
       {route === 'settings' ? (
         <Settings
           dataSource={dataSource}
@@ -215,9 +229,12 @@ function Shell() {
       ) : null}
 
       <footer className="footer-note">
-        GasPass Dashboard — local development build (Phase 7). Read-only: no wallet, no
+        GasPass Dashboard — local development build (Phase 8.5.79). Read-only: no wallet, no
         transactions, no deployment. Demo data is labeled DEMO. Atlantic compatibility is
-        unverified — the dashboard never claims otherwise. ABIs are generated from{' '}
+        unverified and the live-adapter path was not exercised against Atlantic — the dashboard
+        never claims otherwise. Streams are OFF on the live deployment; D2 fallback events and
+        detector alerts are unavailable live (no detector feed wired); the fully-configured
+        QuotaEngine is not validated (owner decision pending). ABIs are generated from{' '}
         <code>forge build</code> output (<code>npm run generate:abis</code>); never hand-written.
         Sponsorship rules: ARCHITECTURE.md §2.2; rejection codes: sdk/src/errors.ts.
       </footer>
