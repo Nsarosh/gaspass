@@ -158,11 +158,11 @@ describe('receipt polling backoff', () => {
     expect(receipt.success).toBe(true);
     const times = bundler.requests.map((r) => r.atMs);
     expect(times).toHaveLength(5);
-    const gaps = times.slice(1).map((t, i) => t - times[i]);
+    const gaps = times.slice(1).map((t, i) => t - (times[i] ?? t));
     // Scheduled sleeps: 20, 40, 80, 160 — each gap at least ~80% of
     // schedule (timer slack) and strictly growing overall.
     expect(gaps[0]).toBeGreaterThanOrEqual(15);
-    expect(gaps[3]).toBeGreaterThan(gaps[0] * 3);
+    expect(gaps[3]).toBeGreaterThan((gaps[0] ?? 0) * 3);
     expect(gaps[3]).toBeGreaterThanOrEqual(120);
   });
 
@@ -174,7 +174,7 @@ describe('receipt polling backoff', () => {
     const client = new BundlerClient(bundler.url);
     await client.waitForUserOperationReceipt(HASH, 10_000, 30);
     const times = bundler.requests.map((r) => r.atMs);
-    const gaps = times.slice(1).map((t, i) => t - times[i]);
+    const gaps = times.slice(1).map((t, i) => t - (times[i] ?? t));
     for (const g of gaps) expect(g).toBeLessThan(90); // ~30ms fixed, no growth
   });
 

@@ -73,9 +73,10 @@ export async function startMockBundler(
         } else {
           response = await handler(params, callIndex);
         }
-        if ('delayMs' in response) {
-          await new Promise((r) => setTimeout(r, response.delayMs));
-          response = response.then;
+        if ('delayMs' in response && 'then' in response) {
+          const delayed = response as { delayMs: number; then: MockBundlerResponse };
+          await new Promise((r) => setTimeout(r, delayed.delayMs));
+          response = delayed.then;
         }
         if (res.destroyed) return; // client timed out and hung up
         if ('httpStatus' in response) {
