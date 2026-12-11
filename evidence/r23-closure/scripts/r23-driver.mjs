@@ -188,13 +188,13 @@ function buildOp(nonce, validUntil) {
     sender: USER, nonce: BigInt(nonce), initCode: '0x', callData,
     accountGasLimits: toHex((100000n << 128n) | 100000n, { size: 32 }),
     preVerificationGas: 20000n,
-    gasFees: toHex((1000000000n << 128n) | 0n, { size: 32 }),
+    gasFees: toHex((1000000000n << 128n) | 1000000000n, { size: 32 }),
     paymasterAndData: pmData, signature: '0x',
   };
 }
 const WORST = 1170000n * 1000000000n; // 1,170,000 gas @1 gwei
 
-async function proofOps(sendTx, client, acct, label) {
+async function proofOps(sendTx, client, acct, label, resume = false) {
   // sendTx({to,data,value,gas}) -> receipt; sequential, receipt-checked by caller wrapper
   const results = { label, steps: [] };
   const read = (address, abiName, fn, args = []) =>
@@ -255,8 +255,48 @@ async function proofOps(sendTx, client, acct, label) {
     return ep;
   }
 
-  // Op1: stream-settled.
-  const op1 = await episode('op1');
+  // Op1: stream-settled. (resume: already executed live before a driver
+  // timeout; reconstruct evidence from the on-chain receipts, no re-send.)
+  let op1;
+  if (resume) {
+    const known = [
+      ['op1 reserve', '0xcd97b88e4dcd80326aadd0ecd73247067482a909f466c24bcaacacaebdf1f021'],
+      ['op1 handleOps', '0xcd87494d29ff5b6a8408e3c33d7681022bd69abfeec0373bd08a2467d768961f'],
+      ['pauseStream', '0xd15432133ec73d91eb02800af816c0eb5f26b96c1aabdf24a5b93dff4683e523'],
+    ];
+    let handleReceipt;
+    for (const [step, hash] of known) {
+      const r = await client.getTransactionReceipt({ hash });
+      if (r.status !== 'success') throw new Error(`resume: ${step} receipt not success`);
+      results.steps.push({ step, hash, gasUsed: r.gasUsed.toString(), status: r.status, resumed: true });
+      if (step === 'op1 handleOps') handleReceipt = r;
+    }
+    const events = [];
+    for (const log of handleReceipt.logs) {
+      for (const [src, abiName] of [['paymaster', 'paymaster'], ['controller', 'controller'], ['entrypoint', null]]) {
+        try {
+          const d = decodeEventLog({ abi: abiName ? ABIS[abiName] : EP_ABI, data: log.data, topics: log.topics });
+          events.push({ src, name: d.eventName,
+            args: JSON.parse(JSON.stringify(d.args, (k, v) => typeof v === 'bigint' ? v.toString() : v)) });
+          break;
+        } catch { /* not this abi */ }
+      }
+    }
+    const uoe = events.find((e) => e.name === 'UserOperationEvent');
+    const spentEv = events.find((e) => e.name === 'StreamSpent');
+    const depBefore = FUNDING; // deposit was exactly the 0.1 PHRS funding before op1
+    const depAfter = depBefore - BigInt(uoe.args.actualGasCost);
+    op1 = { tag: 'op1', userOpHash: uoe.args.userOpHash, epNonce: uoe.args.nonce,
+      depositBefore: depBefore.toString(), depositAfter: depAfter.toString(),
+      depositDelta: uoe.args.actualGasCost,
+      streamBefore: { spent: '0', accruedCheckpoint: '5000000000000000', accruedQuota: '5000000000000000', paused: false, cancelled: false },
+      streamAfter: { spent: spentEv.args.spentTotal, accruedCheckpoint: '5000000000000000',
+        accruedQuota: spentEv.args.availableAfter, paused: false, cancelled: false },
+      policySpentBefore: '0', policySpentAfter: '0', events, resumed: true };
+    results.op1 = op1;
+  } else {
+    op1 = await episode('op1');
+  }
   const settled1 = op1.events.find((e) => e.name === 'SpendSettled');
   if (!settled1) throw new Error('op1: no SpendSettled event');
   if (op1.events.some((e) => ['PostOpRevertReason', 'SpendRecordFailed', 'ReservationSettleFailed', 'FallbackDebitFailed'].includes(e.name))) {
@@ -264,9 +304,10 @@ async function proofOps(sendTx, client, acct, label) {
   }
   const uoe1 = op1.events.find((e) => e.name === 'UserOperationEvent');
   if (!uoe1 || uoe1.args.success !== true) throw new Error('op1: UserOperationEvent success != true');
-  if (BigInt(settled1.args.streamPortion) === 0n) throw new Error('op1: streamPortion == 0 (not stream-settled)');
+  if (BigInt(settled1.args.streamPortion) === 0n) { console.log(JSON.stringify(op1, null, 2)); throw new Error('op1: streamPortion == 0 (not stream-settled)'); }
 
-  // Pause, op2 fallback, unpause.
+  // Pause, op2 fallback, unpause. (resume: pause already executed.)
+  if (!resume) {
   const pauseReceipt = await sendTx({
     to: predicted.streamController,
     data: encodeFunctionData({ abi: ABIS.controller, functionName: 'pauseStream', args: [streamId] }),
@@ -274,6 +315,7 @@ async function proofOps(sendTx, client, acct, label) {
   });
   results.steps.push({ step: 'pauseStream', hash: pauseReceipt.transactionHash,
     gasUsed: pauseReceipt.gasUsed.toString(), status: pauseReceipt.status });
+  }
   const op2 = await episode('op2');
   const settled2 = op2.events.find((e) => e.name === 'SpendSettled');
   if (!settled2) throw new Error('op2: no SpendSettled event');
@@ -391,6 +433,7 @@ async function dry() {
     await rpc(ANVIL, 'anvil_setBalance', [A, toHex(aBalance)]);
     await rpc(ANVIL, 'anvil_setNonce', [A, toHex(START_NONCE)]);
     await rpc(ANVIL, 'anvil_impersonateAccount', [A]);
+    await rpc(ANVIL, 'anvil_mine', ['0x5']); // gate rejects block 0
 
     const env = {
       ...process.env,
@@ -417,7 +460,7 @@ async function dry() {
     const broadcast = JSON.parse(readFileSync(
       join(ROOT, 'broadcast/DeployR23Unit.s.sol/688689/run-latest.json'), 'utf8'));
     const payloads = broadcast.transactions.map((t) => ({
-      to: t.transaction.to, value: t.transaction.value, data: t.transaction.input,
+      to: t.transaction.to, value: t.transaction.value ?? '0x0', data: t.transaction.input,
       gas: t.transaction.gas, nonce: t.transaction.nonce, hash: t.hash,
       contractName: t.contractName || null, function: t.function || null,
     }));
@@ -500,7 +543,7 @@ async function live() {
   for (let i = 0; i < payloads.length; i++) {
     const p = payloads[i];
     const hash = await wallet.sendTransaction({
-      to: p.to, value: BigInt(p.value), data: p.data, gas: BigInt(p.gas),
+      to: p.to, value: BigInt(p.value ?? '0x0'), data: p.data, gas: BigInt(p.gas),
       nonce: START_NONCE + i, maxFeePerGas: 2000000000n, maxPriorityFeePerGas: 1n,
     });
     const receipt = await atlantic.waitForTransactionReceipt({ hash, timeout: 180000 });
@@ -571,7 +614,116 @@ async function live() {
   }
 }
 
+const DEPLOY_HASHES = [
+  '0xc556817b108a78a7897af3dc061006d4af76a15189a8f946818a133ecae990f4',
+  '0x1dc06fa154b3dbffaca6e3944f99b3c4193ea7f6c70854749e1ec136a6161ebb',
+  '0x0259cbf7aea696ff793190c44f7188e80ffb427ebacbac07ddfaefa32fa3c046',
+  '0x4d6753a832b00419abecfa7058a50a1955ac693adae86c5c9821212ef238525f',
+  '0xb661327291505ab5effbcf18c8eca7dd4bec74f8213aef14f3c28e2327adf6a4',
+  '0x656c52b987df5b9f22543763ea745160474fd8f7be5a43669b868d9db14313e7',
+  '0x1226bc002525bb9112c4a9ef37a57deaa19e1535ada6d26d5ccc3bfba6d70ab9',
+  '0xb07d1d1de5ed6d6287c0b59409ff44636a37a4d7f7c46096f22880c7832c3527',
+  '0x995064350598dd508ea2fa17f19cab00eb09295ef5757e2972361a9b67150848',
+  '0x2b1a78935c04f12c08f9d79a96eb27083d6639d62bec9166feaff2e1eb97094b',
+  '0x76fac6812e7991b3324ff5b45b2796c3b00d225c70849c4145b65ca5cdf5d921',
+  '0xd05bfad62141b2d4d25a8da3c2074388fb0b7384a62f6008c36829cac7747a35',
+  '0x3efd0977fb83ebe7976a0697d8b920512a908a76089e14b95e59bc5b8b19607d',
+  '0x6c24a4d289a67b3ca7b4a293a4606bf14d549c7f37b6c7ac136a7bc045a9d6c0',
+  '0xcff9eaabb781ca2dd672dceb389c7d0b298e4e3bdbb3e13e48ffad3fd7e4711e',
+  '0xb3004f27f05900811f9b55da70724edac538635c2cebeea7df38134c448b394f',
+  '0x350aa4e0c402f83d0dd7195302f367babedfcc3a65975e1685151ed5b0031094',
+  '0x565b99e0594037959265fcd84013a1f618f0ddfe0bc8bc37b46b43e295d06ca1',
+  '0xc4aba129fcdc5d06d0811200ae7e510e0c0e4becc4104956a726708485669312',
+  '0x7fe0ea33dd7ac05ff5378665359197cc30143630af47c52c33ee8c2ebbc55866',
+  '0xf629c5d5cd38ca8181431bd47371cb9f9fb6a2648d093eb3f37ab0bbecff086e',
+  '0xa86a5c99c9205f43e45f06646e7440e9c7516d05dabea615f01a33e39781090d',
+  '0x2e6d0a3c41dd44134a2852c294d8531ef645b9f7a9e8a60ffe61e6b9e0e71deb',
+  '0x36f8e752da901a98e8777ab0a5e8e9d0d5c3d9246cf32fe98c29aa5c741b5ee1',
+  '0xc55404ab1915807ec6d76b4b1bc040bb49987a09f81872ced37377c8ab16eca2',
+];
+
+async function liveResume() {
+  const acct = loadKey();
+  const wallet = createWalletClient({ account: acct, chain, transport: http(ATLANTIC) });
+  const [aNonce, aBalance, block] = await Promise.all([
+    atlantic.getTransactionCount({ address: A }), atlantic.getBalance({ address: A }),
+    atlantic.getBlock({ blockTag: 'latest' }),
+  ]);
+  console.log(`resume gate: A nonce=${aNonce} balance=${aBalance} baseFee=${block.baseFeePerGas} block=${block.number}`);
+  if (aNonce !== 123) throw new Error(`A nonce ${aNonce} != 123 expected after deploy+op1+pause — abort`);
+  if (block.baseFeePerGas > 1500000000n) throw new Error('base fee > 1.5 gwei — abort');
+  const oldBefore = await oldUnitsSnapshot(atlantic);
+  const stream = await atlantic.readContract({ address: predicted.streamController, abi: ABIS.controller, functionName: 'getStream', args: [streamId] });
+  console.log(`stream paused=${stream.paused} spent=${stream.spent} checkpoint=${stream.accruedCheckpoint}`);
+  if (!stream.paused) throw new Error('stream not paused — resume state mismatch, abort');
+  const epNonce = await atlantic.readContract({ address: EP, abi: EP_ABI, functionName: 'getNonce', args: [USER, 0n] });
+  if (epNonce !== 5n) throw new Error(`EP nonce ${epNonce} != 5 — abort`);
+  const latch = await atlantic.readContract({ address: predicted.paymaster, abi: ABIS.paymaster, functionName: 'streamBoundsEnforced' });
+  if (!latch) throw new Error('latch off — abort');
+  // Cumulative gas already spent: deploy 25 + op1 reserve/handle + pause.
+  let cumulativeGas = 0n;
+  const sent = [];
+  for (let i = 0; i < DEPLOY_HASHES.length; i++) {
+    const r = await atlantic.getTransactionReceipt({ hash: DEPLOY_HASHES[i] });
+    if (r.status !== 'success') throw new Error(`deploy step ${i + 1} receipt not success`);
+    cumulativeGas += r.gasUsed;
+    sent.push({ step: i + 1, nonce: START_NONCE + i, hash: DEPLOY_HASHES[i],
+      block: r.blockNumber.toString(), gasUsed: r.gasUsed.toString(), status: r.status,
+      contractAddress: r.contractAddress || null, effectiveGasPrice: r.effectiveGasPrice.toString() });
+  }
+  for (const h of ['0xcd97b88e4dcd80326aadd0ecd73247067482a909f466c24bcaacacaebdf1f021',
+                   '0xcd87494d29ff5b6a8408e3c33d7681022bd69abfeec0373bd08a2467d768961f',
+                   '0xd15432133ec73d91eb02800af816c0eb5f26b96c1aabdf24a5b93dff4683e523']) {
+    const r = await atlantic.getTransactionReceipt({ hash: h });
+    cumulativeGas += r.gasUsed;
+  }
+  console.log(`gas already spent: ${cumulativeGas}`);
+  const sendTx = async ({ to, data, gas }) => {
+    const hash = await wallet.sendTransaction({ to, data, gas, maxFeePerGas: 2000000000n, maxPriorityFeePerGas: 1n });
+    const receipt = await atlantic.waitForTransactionReceipt({ hash, timeout: 180000 });
+    console.log(`proof tx ${to} hash=${hash} status=${receipt.status} gasUsed=${receipt.gasUsed}`);
+    if (receipt.status !== 'success') throw new Error(`proof tx ${hash} reverted — STOP`);
+    cumulativeGas += receipt.gasUsed;
+    return receipt;
+  };
+  const proof = await proofOps(sendTx, atlantic, acct, 'atlantic-live', true);
+  const verification = await verifyUnit(atlantic);
+  const oldAfter = await oldUnitsSnapshot(atlantic);
+  const [aNonceAfter, aBalanceAfter] = await Promise.all([
+    atlantic.getTransactionCount({ address: A }), atlantic.getBalance({ address: A }),
+  ]);
+  const refunds = [proof.op1, proof.op2].reduce((s2, op) => {
+    const uoe = op.events.find((e) => e.name === 'UserOperationEvent');
+    return s2 + BigInt(uoe.args.actualGasCost);
+  }, 0n);
+  const gasCost = cumulativeGas * 1000000001n;
+  const netOutlay = FUNDING + gasCost - refunds;
+  const aBalanceBeforeAll = 2016174751918422267n;
+  const summary = {
+    mode: 'live', resumedAfterDriverTimeout: true, predicted, policyId, streamId, pin: PIN,
+    aBefore: { nonce: START_NONCE, balance: aBalanceBeforeAll.toString() },
+    aAfter: { nonce: aNonceAfter, balance: aBalanceAfter.toString() },
+    balanceDelta: (aBalanceBeforeAll - aBalanceAfter).toString(),
+    deployTxs: sent, proof, verification,
+    oldUnitsBefore: oldBefore, oldUnitsAfter: oldAfter,
+    totalGas: cumulativeGas.toString(), gasCostAt1GweiPlus1: gasCost.toString(),
+    funding: FUNDING.toString(), beneficiaryRefunds: refunds.toString(),
+    netOutlay: netOutlay.toString(), cap: CAP_WEI.toString(),
+    withinCap: netOutlay <= CAP_WEI,
+  };
+  writeFileSync('/tmp/r23-live.json', JSON.stringify(summary, null, 2));
+  console.log(JSON.stringify({ totalGas: summary.totalGas, netOutlay: summary.netOutlay,
+    withinCap: summary.withinCap, balanceDelta: summary.balanceDelta,
+    aAfter: summary.aAfter, verification }, null, 2));
+  if (!summary.withinCap) throw new Error('net outlay exceeded cap');
+  if (BigInt(summary.balanceDelta) !== netOutlay) {
+    console.log('WARNING: balance delta != computed net outlay (check effective gas prices)');
+  }
+}
+
+
 const mode = process.argv[2];
 if (mode === 'dry') await dry();
 else if (mode === 'live') await live();
-else { console.error('usage: r23-driver.mjs dry|live'); process.exit(1); }
+else if (mode === 'live-resume') await liveResume();
+else { console.error('usage: r23-driver.mjs dry|live|live-resume'); process.exit(1); }
