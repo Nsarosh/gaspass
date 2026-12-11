@@ -1,0 +1,156 @@
+/**
+ * uxFeatures.test.ts — 10h R1 S2 judge-facing UX features:
+ * proof-report export/share/print data, keyboard shortcuts +
+ * command-palette matching, first-visit judge checklist state.
+ *   node src/uxFeatures.test.ts
+ */
+import {
+  PROOF_REPORT_LABEL,
+  PROOF_REPORT_SCHEMA,
+  PROOF_TAB_IDS,
+  buildProofReport,
+  parseProofTab,
+  proofReportFilename,
+  proofShareUrl,
+  serializeProofReport,
+} from './proofReport.ts';
+import { SHORTCUTS, matchShortcut, paletteActionMatches } from './shortcuts.ts';
+import {
+  GUIDE_STEPS,
+  dismissGuide,
+  guideProgress,
+  markGuideStepDone,
+  parseGuideState,
+  reopenGuide,
+  resetGuide,
+  toggleGuideStep,
+} from './onboarding.ts';
+import { LIVE_OPS, accountingTotals, opAccounting } from './data/liveEvidence.ts';
+import { OPEN_LIMITATIONS } from './data/liveEvidence.ts';
+
+let passed = 0;
+let failed = 0;
+const failures: string[] = [];
+function check(name: string, cond: boolean): void {
+  if (cond) passed += 1;
+  else {
+    failed += 1;
+    failures.push(`FAIL: ${name}`);
+  }
+}
+
+/* ---- Proof report: computed, labelled, lossless ---- */
+const report = buildProofReport('2026-12-12T04:00:00.000Z');
+check('schema is versioned', report.schema === PROOF_REPORT_SCHEMA);
+check('label says evidence record, not live, not demo',
+  report.label === PROOF_REPORT_LABEL &&
+  /EVIDENCE RECORD/.test(report.label) &&
+  /Not a live feed, not demo/.test(report.label));
+check('generatedAt is the injected export time', report.generatedAt === '2026-12-12T04:00:00.000Z');
+check('network is Atlantic testnet 688689', report.network.chainId === 688689 && report.network.testnet);
+check('all five live ops exported, no invented ops',
+  report.liveUserOps.length === 5 &&
+  report.liveUserOps.every((op, i) => op.tag === LIVE_OPS[i].tag && op.bundleTx.hash === LIVE_OPS[i].handleOpsTx.hash));
+check('op1 has no I1 row (no settlement exists)', report.liveUserOps[0].i1 === null);
+for (const op of LIVE_OPS.slice(1)) {
+  const a = opAccounting(op);
+  const row = report.liveUserOps.find((r) => r.tag === op.tag);
+  check(`${op.tag} I1 recomputed exactly (gwei strings)`,
+    a !== null && row?.i1 !== null && row !== undefined &&
+    row.i1.realisedGwei === a.realisedGwei.toString() &&
+    row.i1.unspentReserveGwei === a.unspentGwei.toString() &&
+    row.i1.settledGwei === a.settledGwei.toString() &&
+    row.i1.differenceGwei === (a.realisedGwei + a.unspentGwei - a.settledGwei).toString() &&
+    row.i1.identityHolds === (a.differenceGwei === 0n) &&
+    row.i1.settledWei === (a.settledGwei * 1_000_000_000n).toString());
+}
+const totals = accountingTotals();
+check('I1 totals recomputed, difference is arithmetic not asserted',
+  report.i1Totals.settledOps === totals.settledOps &&
+  report.i1Totals.realisedGwei === totals.realisedGwei.toString() &&
+  report.i1Totals.differenceGwei ===
+    (totals.realisedGwei + totals.unspentGwei - totals.settledGwei).toString() &&
+  report.i1Totals.identityHolds === (totals.realisedGwei + totals.unspentGwei === totals.settledGwei));
+check('explorer URLs point at the real hashes',
+  report.liveUserOps.every((op) => op.bundleTx.explorerUrl.endsWith(`/tx/${op.bundleTx.hash}`)));
+check('open limitations travel with the export (none dropped)',
+  report.openLimitations.length === Object.keys(OPEN_LIMITATIONS).length &&
+  report.openLimitations.some((l) => /R-23/.test(l.title)));
+check('disclosures keep streams OFF / MED-1 / no-bundler honesty',
+  report.disclosures.some((d) => /Streams are OFF/.test(d)) &&
+  report.disclosures.some((d) => /MED-1 is an accepted bound/.test(d)) &&
+  report.disclosures.some((d) => /No public ERC-4337 bundler/.test(d)));
+check('monitor snapshot labelled point-in-time, never live',
+  /POINT-IN-TIME/.test(report.monitorSnapshot.label) && /not a live feed/.test(report.monitorSnapshot.label));
+check('not-deployed contracts export null address + null explorer link',
+  report.contracts.some((c) => c.address === null && c.explorerUrl === null));
+const json = serializeProofReport('2026-12-12T04:00:00.000Z');
+check('serialized report is valid JSON with no bigint leakage',
+  (() => { try { return JSON.parse(json).schema === PROOF_REPORT_SCHEMA; } catch { return false; } })());
+check('filename carries the export date', proofReportFilename('2026-12-12T04:00:00.000Z') === 'gaspass-proof-report-2026-12-12.json');
+check('filename falls back safely on a malformed timestamp', proofReportFilename('soon') === 'gaspass-proof-report.json');
+
+/* ---- Shareable proof-tab links ---- */
+check('every tab id round-trips through the share URL + parser',
+  PROOF_TAB_IDS.every((tab) => parseProofTab(new URL(proofShareUrl('https://example.test/app#/overview', tab)).hash) === tab));
+check('share URL replaces any existing hash', proofShareUrl('https://x.test/#/proof?tab=tests', 'userops') === 'https://x.test/#/proof?tab=userops');
+check('unknown tab falls back to deployment', parseProofTab('#/proof?tab=nope') === 'deployment');
+check('missing tab falls back to deployment', parseProofTab('#/proof') === 'deployment');
+check('empty hash falls back to deployment', parseProofTab('') === 'deployment');
+
+/* ---- Keyboard shortcuts: guards first ---- */
+check('Ctrl+K opens palette', matchShortcut({ key: 'k', ctrlKey: true }) === 'palette');
+check('Cmd+K opens palette even while typing', matchShortcut({ key: 'K', metaKey: true, isTyping: true }) === 'palette');
+check('plain k does nothing', matchShortcut({ key: 'k' }) === null);
+check('/ focuses search', matchShortcut({ key: '/' }) === 'search');
+check('? opens help (shift allowed)', matchShortcut({ key: '?', shiftKey: true }) === 'help');
+check('p/o/s navigate', matchShortcut({ key: 'p' }) === 'proof' && matchShortcut({ key: 'o' }) === 'overview' && matchShortcut({ key: 's' }) === 'security');
+check('single keys are inert while typing (policy-id field safety)',
+  matchShortcut({ key: 'p', isTyping: true }) === null &&
+  matchShortcut({ key: '/', isTyping: true }) === null &&
+  matchShortcut({ key: '?', shiftKey: true, isTyping: true }) === null);
+check('single keys inert with Ctrl/Alt held',
+  matchShortcut({ key: 'p', ctrlKey: true }) === null && matchShortcut({ key: 's', altKey: true }) === null);
+check('shifted letters do not navigate', matchShortcut({ key: 'P', shiftKey: true }) === null);
+check('help lists every implemented shortcut', SHORTCUTS.length >= 8 && SHORTCUTS.some((s) => s.keys.includes('K')));
+
+/* ---- Command-palette action matching ---- */
+check('empty query shows all actions', paletteActionMatches('', 'Refresh all panels', 'refresh'));
+check('substring of label matches', paletteActionMatches('proof', 'Proof report — export, print, share', 'json'));
+check('keyword matches', paletteActionMatches('json', 'Proof report — export, print, share', 'export json'));
+check('long query still matches (old reverse-substring bug)', paletteActionMatches('refresh all', 'Refresh all panels', 'refresh reload'));
+check('unrelated query hides action', !paletteActionMatches('wallet', 'Refresh all panels', 'refresh reload'));
+check('matching is case-insensitive', paletteActionMatches('JSON', 'Export', 'json'));
+
+/* ---- Judge checklist state: untrusted storage ---- */
+check('guide reuses the 5 judge steps with boundaries',
+  GUIDE_STEPS.length === 5 && GUIDE_STEPS.every((s) => s.notProven.length > 10 && s.href.length > 0));
+check('fresh state is visible with no progress',
+  parseGuideState(null).dismissed === false && guideProgress(parseGuideState(null)).done === 0);
+check('malformed JSON falls back to fresh', parseGuideState('{nope').dismissed === false);
+check('wrong version falls back to fresh',
+  parseGuideState(JSON.stringify({ version: 2, dismissed: true, done: ['step-1'] })).dismissed === false);
+check('unknown/duplicate step ids are dropped',
+  parseGuideState(JSON.stringify({ version: 1, dismissed: false, done: ['step-1', 'step-1', 'evil', 42] })).done.join() === 'step-1');
+check('non-boolean dismissed is not trusted',
+  parseGuideState(JSON.stringify({ version: 1, dismissed: 'yes', done: [] })).dismissed === false);
+let state = parseGuideState(null);
+state = markGuideStepDone(state, 'step-1');
+state = markGuideStepDone(state, 'step-1');
+check('marking done is idempotent', state.done.length === 1);
+state = toggleGuideStep(state, 'step-1');
+check('toggle unmarks', state.done.length === 0);
+check('unknown id cannot be toggled', toggleGuideStep(state, 'nope') === state);
+for (const step of GUIDE_STEPS) state = markGuideStepDone(state, step.id);
+check('progress completes at 5/5', guideProgress(state).complete && guideProgress(state).done === 5);
+state = dismissGuide(state);
+check('dismiss keeps progress', state.dismissed && guideProgress(state).done === 5);
+check('reopen shows again with progress intact', !reopenGuide(state).dismissed && guideProgress(reopenGuide(state)).done === 5);
+check('reset clears progress and dismissal', guideProgress(resetGuide()).done === 0 && !resetGuide().dismissed);
+check('state round-trips through JSON storage',
+  parseGuideState(JSON.stringify(state)).done.length === 5 && parseGuideState(JSON.stringify(state)).dismissed);
+
+console.log(`uxFeatures: ${passed} passed, ${failed} failed`);
+for (const f of failures) console.log(f);
+// Throw (not process.exit): the app has no @types/node — suite convention.
+if (failed > 0) throw new Error(`${failed} uxFeatures check(s) failed`);

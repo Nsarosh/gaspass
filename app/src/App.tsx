@@ -32,6 +32,8 @@ import { TrustStateLegend } from './components/TrustStatus';
 import { VERIFIED_DEPLOYMENT_RECORD } from './trust';
 import { ToastProvider, useToast, ErrorBoundary, SkeletonCard } from './components/ui';
 import { Overview } from './screens/Overview';
+import { JudgeChecklist } from './components/JudgeChecklist';
+import { GUIDE_SHOW_EVENT } from './onboarding';
 const Sponsorship = lazy(() => import('./screens/Sponsorship').then((m) => ({ default: m.Sponsorship })));
 const Policies = lazy(() => import('./screens/Policies').then((m) => ({ default: m.Policies })));
 const Streams = lazy(() => import('./screens/Streams').then((m) => ({ default: m.Streams })));
@@ -56,7 +58,9 @@ const ROUTES: RouteId[] = [
 ];
 
 function routeFromHash(): RouteId {
-  const raw = window.location.hash.replace(/^#\/?/, '');
+  // Shareable deep links may carry a query (e.g. #/proof?tab=userops);
+  // routing owns only the part before '?'.
+  const raw = window.location.hash.replace(/^#\/?/, '').split('?')[0];
   if (raw === '' ) return 'overview';
   // Unknown hashes render an honest 404 — never the Overview under a
   // wrong URL (Phase 8.5.81, S2).
@@ -235,7 +239,7 @@ function Shell() {
       !connection.loading &&
       (connection.error !== null ||
         (connection.data !== null && connection.data.status !== 'connected')) ? (
-        <div className="banner danger" role="alert">
+        <div className="banner danger no-print" role="alert">
           <span>
             <strong>
               RPC {connection.data?.status === 'error' ? 'error' : 'not connected'}.
@@ -347,6 +351,7 @@ function Shell() {
 
       {/* Each screen is wrapped in its own ErrorBoundary (Phase 8.5.79, S3):
           a render failure blanks that screen only, never the dashboard. */}
+      {route === 'overview' ? <JudgeChecklist /> : null}
       {readyProps && route === 'overview' ? <ErrorBoundary screenName="Overview"><Suspense fallback={<SkeletonCard />}><Overview {...readyProps} /></Suspense></ErrorBoundary> : null}
       {readyProps && route === 'sponsorship' ? <ErrorBoundary screenName="Sponsorship"><Suspense fallback={<SkeletonCard />}><Sponsorship {...readyProps} /></Suspense></ErrorBoundary> : null}
       {readyProps && route === 'policies' ? <ErrorBoundary screenName="Policy Engine"><Suspense fallback={<SkeletonCard />}><Policies {...readyProps} /></Suspense></ErrorBoundary> : null}
@@ -398,6 +403,20 @@ function Shell() {
         {/* Status definitions, reachable from every screen (Phase
             8.5.83). S3: also place TrustStateLegend in Settings /
             Security Center where status is explained in-page. */}
+        <p style={{ marginTop: 10 }}>
+          <button
+            type="button"
+            className="btn sm ghost"
+            style={{ padding: 0, fontSize: 12.5 }}
+            onClick={() => {
+              navigate('overview');
+              window.setTimeout(() => window.dispatchEvent(new Event(GUIDE_SHOW_EVENT)), 0);
+            }}
+          >
+            Judge checklist — verify in 2 minutes
+          </button>{' '}
+          · Keyboard: Ctrl/⌘+K command palette, ? shortcuts, p Proof &amp; Verification.
+        </p>
         <details className="footer-legend">
           <summary>
             What HEALTHY / DEGRADED / CRITICAL / UNKNOWN / NOT CONNECTED mean
