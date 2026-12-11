@@ -34,3 +34,19 @@ audit status is **unverified**, not clean. Prior OSV-based checks cleared the
 vitest/tinypool advisories (SDK vitest 4.1.12); one dev-only transitive
 OpenZeppelin advisory was previously recorded as never deployed. Dependabot
 config is present in the repo.
+
+## Re-run 2026-12-12 (Round 4, S1) — correction + delta
+
+Same command and Slither 0.11.6, re-run on base `76c3da0` and on
+branch `10h-r4-s1` (see `docs/ROUND4_CONTRACTS_SECURITY.md`):
+
+- Base `76c3da0`: **83 contracts, 30 findings (1 High, 29 Medium)** —
+  uninitialized-local 18, unused-return 5, divide-before-multiply 3,
+  incorrect-equality 2, arbitrary-send-eth 1 (High), reentrancy-no-eth
+  1. The 22-finding table above therefore undercounts the current
+  tree (it was recorded against an 80-contract tree); the triage
+  reasoning per detector is unchanged and still applies.
+- Round-4 branch: **31 findings**. The single new finding is an
+  intentional `unused-return` tuple discard in
+  `SponsorshipReservation.reserve` (`getPolicyBounds`, gas
+  optimization). No finding disappeared and none was suppressed.

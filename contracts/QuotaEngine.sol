@@ -1127,10 +1127,16 @@ contract QuotaEngine is IQuotaEngine, AccessControl {
         }
         PolicyRegistration memory reg = _registrations[policyId];
         if (!reg.registered) return; // nothing configured: no-op, not an error
-        _spend(policyId, user, reg, amount, target, selector);
+        // Round 4 (S1) gas: one cap-bitmap computation shared by the
+        // spend and auto-release legs (previously each re-read all
+        // twelve cap slots). No external call runs between the two
+        // legs, so the snapshot cannot go stale mid-consume and the
+        // accounting is byte-for-byte the previous behaviour.
+        uint256 bitmap = _currentCapBitmap(policyId, user, reg, target, selector);
+        _spendBitmap(policyId, user, reg, amount, target, selector, bitmap, reg.sponsor);
         // Auto-release committed amounts up to the settled amount
         // (aggregate counters; see the header semantics note).
-        _autoRelease(policyId, user, reg, amount, target, selector);
+        _autoReleaseBitmap(policyId, user, reg, amount, target, selector, bitmap);
         emit Consumed(policyId, user, amount);
     }
 
@@ -1403,35 +1409,13 @@ contract QuotaEngine is IQuotaEngine, AccessControl {
         }
     }
 
-    /// @notice Add `amount` to every SPENT counter whose level is
-    ///         configured (called by `consume`).
-    ///         Policy / user / daily-user spent are registry-derived
-    ///         and deliberately NOT written here.
-    /// @dev No-reservation path: the bitmap is computed from the
-    ///      CURRENT caps (there is no reservation to snapshot). A cap
-    ///      toggled between two `consume()` calls therefore records
-    ///      spend only while it is configured — the reservation path
-    ///      (`consumeReservation` + `_spendBitmap`) is the exact one;
-    ///      see QUOTA_ENGINE_SPEC.md §10 and the S1 QE-1 note.
-    function _spend(
-        bytes32 policyId,
-        address user,
-        PolicyRegistration memory reg,
-        uint256 amount,
-        address target,
-        bytes4 selector
-    ) internal {
-        _spendBitmap(
-            policyId,
-            user,
-            reg,
-            amount,
-            target,
-            selector,
-            _currentCapBitmap(policyId, user, reg, target, selector),
-            reg.sponsor
-        );
-    }
+    // Round 4 (S1): the former `_spend` wrapper was inlined into
+    // `consume()` so spend + auto-release share one bitmap snapshot.
+    // No-reservation path semantics unchanged: the bitmap reflects
+    // CURRENT caps, so a cap toggled between two `consume()` calls
+    // records spend only while configured — the reservation path
+    // (`consumeReservation` + `_spendBitmap`) is the exact one; see
+    // QUOTA_ENGINE_SPEC.md §10 and the S1 QE-1 note.
 
     /// @notice Add `amount` to every SPENT counter in `bitmap` (called
     ///         by `consumeReservation` with the reservation-time
@@ -1483,59 +1467,60 @@ contract QuotaEngine is IQuotaEngine, AccessControl {
     /// @notice Auto-release committed amounts up to `amount` (aggregate
     ///         counters only). Each counter releases
     ///         min(committed, amount) — never below zero.
-    function _autoRelease(
+    function _autoReleaseBitmap(
         bytes32 policyId,
         address user,
         PolicyRegistration memory reg,
         uint256 amount,
         address target,
-        bytes4 selector
+        bytes4 selector,
+        uint256 bitmap
     ) internal {
-        if (sponsorBudgetCap[reg.sponsor] != 0) {
+        if ((bitmap & CAP_SPONSOR_BUDGET) != 0) {
             uint256 c = _committedSponsor[reg.sponsor];
             _committedSponsor[reg.sponsor] = c > amount ? c - amount : 0;
         }
-        if (reg.appId != bytes32(0) && appBudgetCap[reg.appId] != 0) {
+        if ((bitmap & CAP_APP_BUDGET) != 0) {
             uint256 c = _committedApp[reg.appId];
             _committedApp[reg.appId] = c > amount ? c - amount : 0;
         }
-        if (policyBudgetCap[policyId] != 0) {
+        if ((bitmap & CAP_POLICY_BUDGET) != 0) {
             uint256 c = _committedPolicy[policyId];
             _committedPolicy[policyId] = c > amount ? c - amount : 0;
         }
-        if (userCap[policyId][user] != 0) {
+        if ((bitmap & CAP_USER) != 0) {
             uint256 c = _committedUser[policyId][user];
             _committedUser[policyId][user] = c > amount ? c - amount : 0;
         }
-        if (userWindowCaps[policyId][user][WINDOW_DAILY] != 0) {
+        if ((bitmap & CAP_USER_DAILY) != 0) {
             uint256 c = _committedUserWindow[policyId][user][WINDOW_DAILY];
             _committedUserWindow[policyId][user][WINDOW_DAILY] = c > amount ? c - amount : 0;
         }
-        if (userWindowCaps[policyId][user][WINDOW_WEEKLY] != 0) {
+        if ((bitmap & CAP_USER_WEEKLY) != 0) {
             uint256 c = _committedUserWindow[policyId][user][WINDOW_WEEKLY];
             _committedUserWindow[policyId][user][WINDOW_WEEKLY] = c > amount ? c - amount : 0;
         }
-        if (userWindowCaps[policyId][user][WINDOW_MONTHLY] != 0) {
+        if ((bitmap & CAP_USER_MONTHLY) != 0) {
             uint256 c = _committedUserWindow[policyId][user][WINDOW_MONTHLY];
             _committedUserWindow[policyId][user][WINDOW_MONTHLY] = c > amount ? c - amount : 0;
         }
-        if (sponsorWindowCaps[reg.sponsor][WINDOW_DAILY] != 0) {
+        if ((bitmap & CAP_SPONSOR_DAILY) != 0) {
             uint256 c = _committedSponsorWindow[reg.sponsor][WINDOW_DAILY];
             _committedSponsorWindow[reg.sponsor][WINDOW_DAILY] = c > amount ? c - amount : 0;
         }
-        if (sponsorWindowCaps[reg.sponsor][WINDOW_WEEKLY] != 0) {
+        if ((bitmap & CAP_SPONSOR_WEEKLY) != 0) {
             uint256 c = _committedSponsorWindow[reg.sponsor][WINDOW_WEEKLY];
             _committedSponsorWindow[reg.sponsor][WINDOW_WEEKLY] = c > amount ? c - amount : 0;
         }
-        if (sponsorWindowCaps[reg.sponsor][WINDOW_MONTHLY] != 0) {
+        if ((bitmap & CAP_SPONSOR_MONTHLY) != 0) {
             uint256 c = _committedSponsorWindow[reg.sponsor][WINDOW_MONTHLY];
             _committedSponsorWindow[reg.sponsor][WINDOW_MONTHLY] = c > amount ? c - amount : 0;
         }
-        if (target != address(0) && targetCap[policyId][target] != 0) {
+        if ((bitmap & CAP_TARGET) != 0) {
             uint256 c = _committedTarget[policyId][target];
             _committedTarget[policyId][target] = c > amount ? c - amount : 0;
         }
-        if (selector != bytes4(0) && selectorCap[policyId][selector] != 0) {
+        if ((bitmap & CAP_SELECTOR) != 0) {
             uint256 c = _committedSelector[policyId][selector];
             _committedSelector[policyId][selector] = c > amount ? c - amount : 0;
         }

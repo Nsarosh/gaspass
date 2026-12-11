@@ -424,14 +424,21 @@ contract GasPassNativeSponsor is ISponsor {
             return (DECISION_INVALID_REQUEST, reserveWei, remainingWei);
         }
         uint256 totalValue;
-        for (uint256 i = 0; i < ctx.calls.length; i++) {
-            if (ctx.calls[i].to == address(0)) {
+        // Round 4 (S1) gas: cache the calls length and each calldata
+        // element; unchecked counter (bounded by maxCalls check
+        // above). Decision order and codes are unchanged — the
+        // precedence stack is pinned by Round4ContractsDeepening.
+        uint256 nCalls = ctx.calls.length;
+        for (uint256 i = 0; i < nCalls;) {
+            Call calldata call = ctx.calls[i];
+            if (call.to == address(0)) {
                 return (DECISION_INVALID_REQUEST, reserveWei, remainingWei);
             }
             // Saturating add: any overflow exceeds every finite cap.
-            totalValue = type(uint256).max - totalValue < ctx.calls[i].value
-                ? type(uint256).max
-                : totalValue + ctx.calls[i].value;
+            totalValue = type(uint256).max - totalValue < call.value ? type(uint256).max : totalValue + call.value;
+            unchecked {
+                ++i;
+            }
         }
         if (totalValue > perTxValueCap) {
             return (DECISION_INVALID_REQUEST, reserveWei, remainingWei);
@@ -449,17 +456,23 @@ contract GasPassNativeSponsor is ISponsor {
             return (DECISION_NONCE_ALREADY_CONSUMED, reserveWei, remainingWei);
         }
         // 2 target allowlist / 3 selector caps, per call.
-        for (uint256 i = 0; i < ctx.calls.length; i++) {
-            if (targetAllowlistEnabled && !targetAllowed[ctx.calls[i].to]) {
+        bool allowlistOn = targetAllowlistEnabled;
+        for (uint256 i = 0; i < nCalls;) {
+            Call calldata call = ctx.calls[i];
+            if (allowlistOn && !targetAllowed[call.to]) {
                 return (DECISION_TARGET_NOT_ALLOWED, reserveWei, remainingWei);
             }
-            bytes4 selector = _selectorOf(ctx.calls[i].data);
+            bytes4 selector = _selectorOf(call.data);
             if (selectorCapSet[selector] && reserveWei > selectorCap[selector]) {
                 return (DECISION_SELECTOR_CAP_EXCEEDED, reserveWei, remainingWei);
             }
+            unchecked {
+                ++i;
+            }
         }
         // 4 per-transaction reserve cap.
-        if (perTxReserveCap != 0 && reserveWei > perTxReserveCap) {
+        uint256 perTxCap = perTxReserveCap;
+        if (perTxCap != 0 && reserveWei > perTxCap) {
             return (DECISION_PER_TX_CAP_EXCEEDED, reserveWei, remainingWei);
         }
         // 9 insufficient budget (parity): exact edge approves, +1 wei
