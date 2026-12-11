@@ -50,7 +50,7 @@ export interface BarPoint {
 export function SpendBars({ points, height = 168 }: { points: BarPoint[]; height?: number }) {
   // N13: empty guard matching BarChart/LineChart in this file.
   if (points.length === 0) return <ChartEmpty title="No spending history" body="No daily spend points are available for this query." />;
-  const max = Math.max(1, ...points.map((p) => p.value));
+  const max = Math.max(1, ...points.map((p) => (Number.isFinite(p.value) ? Math.max(0, p.value) : 0)));
   const w = 560;
   const h = height;
   const padB = 22;
@@ -66,16 +66,15 @@ export function SpendBars({ points, height = 168 }: { points: BarPoint[]; height
       style={{ display: 'block', height: 'auto' }}
     >
       {points.map((p, i) => {
-        const barH = Math.max(2, ((h - padB - padT) * p.value) / max);
+        const barH = Math.max(2, ((h - padB - padT) * (Number.isFinite(p.value) ? Math.max(0, p.value) : 0)) / max);
         const x = i * (bw + gap);
         const y = h - padB - barH;
         return (
-          <g key={p.label}>
-            <title>
-              {p.label}: {p.value.toFixed(2)} PHRS spent
-              {p.txCount !== undefined ? `, ${p.txCount} tx` : ''}
-              {p.secondary !== undefined ? `, ${p.secondary} rejected` : ''}
-            </title>
+          // aria-label, not a title element: React 19 hoists title
+          // elements into <head> as document metadata, which broke
+          // document.title and lost the tooltips (8.5.81, S2). Exact
+          // values remain in the legend / ChartCard table view.
+          <g key={p.label} aria-label={`${p.label}: ${p.value.toFixed(2)} PHRS spent${p.txCount !== undefined ? `, ${p.txCount} tx` : ''}${p.secondary !== undefined ? `, ${p.secondary} rejected` : ''}`}>
             <rect x={x} y={y} width={bw} height={barH} rx={3} fill="var(--brand)" opacity={0.85} />
             <text x={x + bw / 2} y={h - 6} textAnchor="middle" fill="var(--text-muted)" fontSize="9.5">
               {shortDateLabel(p.label)}
@@ -131,7 +130,7 @@ export function ChartStaleNote({ children }: { children: ReactNode }) {
 export function ChartEmpty({ title, body }: { title: string; body: string }) {
   return (
     <div className="empty" role="status">
-      <h4>{title}</h4>
+      <h3>{title}</h3>
       <p>{body}</p>
     </div>
   );
@@ -239,7 +238,7 @@ export function DonutChart({
   emptyTitle?: string;
   emptyBody?: string;
 }) {
-  const total = segments.reduce((a, s) => a + s.value, 0);
+  const total = segments.reduce((a, s) => a + (Number.isFinite(s.value) ? Math.max(0, s.value) : 0), 0);
   if (segments.length === 0 || total <= 0) return <ChartEmpty title={emptyTitle} body={emptyBody} />;
   const r = 62;
   const c = 2 * Math.PI * r;
@@ -258,9 +257,8 @@ export function DonutChart({
               strokeDasharray={`${Math.max(0, len - 2)} ${c - Math.max(0, len - 2)}`}
               strokeDashoffset={-offset}
               transform="rotate(-90 84 84)"
-            >
-              <title>{`${s.label}: ${s.value.toLocaleString('en-US')}${s.detail ? ` — ${s.detail}` : ''}`}</title>
-            </circle>
+              aria-label={`${s.label}: ${s.value.toLocaleString('en-US')}${s.detail ? ` — ${s.detail}` : ''}`}
+            />
           );
           offset += len;
           return el;
@@ -304,7 +302,7 @@ export function StackedBudgetChart({
   emptyTitle?: string;
   emptyBody?: string;
 }) {
-  const total = segments.reduce((a, s) => a + s.value, 0);
+  const total = segments.reduce((a, s) => a + (Number.isFinite(s.value) ? Math.max(0, s.value) : 0), 0);
   if (segments.length === 0 || total <= 0) return <ChartEmpty title={emptyTitle} body={emptyBody} />;
   return (
     <div>
@@ -366,20 +364,19 @@ export function LineChart({
   const padR = 8;
   const padT = 14;
   const padB = 24;
-  const values = points.map((p) => p.value);
+  const values = points.map((p) => (Number.isFinite(p.value) ? p.value : 0));
   const max = Math.max(...values, 1);
   const min = Math.min(...values, 0);
   const range = max - min || 1;
   const x = (i: number) => padL + (i * (w - padL - padR)) / Math.max(1, points.length - 1);
-  const y = (v: number) => padT + (1 - (v - min) / range) * (h - padT - padB);
+  const y = (v: number) => padT + (1 - ((Number.isFinite(v) ? v : 0) - min) / range) * (h - padT - padB);
   const line = points.map((p, i) => `${x(i).toFixed(1)},${y(p.value).toFixed(1)}`).join(' ');
   return (
     <svg width="100%" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={ariaLabel ?? 'Line chart'} style={{ display: 'block' }}>
       <line x1={padL} y1={h - padB} x2={w - padR} y2={h - padB} stroke="var(--border)" strokeWidth="1" />
       <polyline points={line} fill="none" stroke="var(--brand)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
       {points.map((p, i) => (
-        <g key={`${p.label}-${i}`}>
-          <title>{`${p.label}: ${p.value.toLocaleString('en-US')}`}</title>
+        <g key={`${p.label}-${i}`} aria-label={`${p.label}: ${p.value.toLocaleString('en-US')}`}>
           <circle cx={x(i)} cy={y(p.value)} r="3.5" fill="var(--brand)" stroke="var(--surface)" strokeWidth="1.5" />
           <text x={x(i)} y={h - 7} textAnchor="middle" fill="var(--text-muted)" fontSize="10">
             {p.label}
@@ -417,7 +414,7 @@ export function BarChart({
   emptyBody?: string;
 }) {
   if (points.length === 0) return <ChartEmpty title={emptyTitle} body={emptyBody} />;
-  const max = Math.max(1, ...points.map((p) => p.value));
+  const max = Math.max(1, ...points.map((p) => (Number.isFinite(p.value) ? Math.max(0, p.value) : 0)));
   const w = 560;
   const h = height;
   const padB = 24;
@@ -429,12 +426,11 @@ export function BarChart({
   return (
     <svg width="100%" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={ariaLabel ?? 'Bar chart'} style={{ display: 'block' }}>
       {points.map((p, i) => {
-        const barH = Math.max(2, ((h - padB - padT) * p.value) / max);
+        const barH = Math.max(2, ((h - padB - padT) * (Number.isFinite(p.value) ? Math.max(0, p.value) : 0)) / max);
         const x = x0 + i * (bw + gap);
         const y = h - padB - barH;
         return (
-          <g key={`${p.label}-${i}`}>
-            <title>{p.title ?? `${p.label}: ${p.value.toLocaleString('en-US')}${valueSuffix}`}</title>
+          <g key={`${p.label}-${i}`} aria-label={p.title ?? `${p.label}: ${p.value.toLocaleString('en-US')}${valueSuffix}`}>
             <rect x={x} y={y} width={bw} height={barH} rx={3} fill={p.color ?? 'var(--brand)'} opacity={0.9} />
             <text x={x + bw / 2} y={y - 6} textAnchor="middle" fill="var(--text)" fontSize="11" fontWeight="600">
               {p.value.toLocaleString('en-US')}

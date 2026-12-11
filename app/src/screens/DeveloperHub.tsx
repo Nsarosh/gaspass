@@ -30,7 +30,7 @@ import {
   type SdkFunction,
 } from '../data/sdkReference';
 import { LIVE_ADDRESSES } from '../data/liveEvidence';
-import { Badge, Card, CardHead, CodeBlock, CopyButton, EmptyState } from '../components/ui';
+import { Badge, Card, CardHead, CodeBlock, CopyButton, EmptyState, Tabs } from '../components/ui';
 import { REJECTION_REASONS, REJECTION_CATEGORIES } from '../rejections';
 import { explorerAddress } from '../data/proofEvidence';
 
@@ -112,22 +112,10 @@ export function DeveloperHub() {
         </span>
       </div>
 
-      <div className="tabs" role="tablist" aria-label="Developer Hub sections">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.id}
-            className={`tab${tab === t.id ? ' active' : ''}`}
-            onClick={() => setTab(t.id)}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <Tabs ariaLabel="Developer Hub sections" idPrefix="devhub" tabs={TABS} value={tab} onChange={setTab} />
 
       {tab === 'quickstart' ? (
+        <div role="tabpanel" id="devhub-panel-quickstart" aria-labelledby="devhub-tab-quickstart" tabIndex={0}>
         <>
           <Card>
             <CardHead
@@ -158,7 +146,7 @@ export function DeveloperHub() {
               </div>
             </div>
             <div className="divider" />
-            <h3 style={{ marginBottom: 6 }}>What each side pays</h3>
+            <h2 style={{ marginBottom: 6 }}>What each side pays</h2>
             <dl className="kv">
               <dt>One-time activation gas fees</dt>
               <dd>Paid once by the sponsor’s wallet for the setup transactions (~0.00133 ETH in the local fixture).</dd>
@@ -188,9 +176,11 @@ export function DeveloperHub() {
             </p>
           </Card>
         </>
+        </div>
       ) : null}
 
       {tab === 'api' ? (
+        <div role="tabpanel" id="devhub-panel-api" aria-labelledby="devhub-tab-api" tabIndex={0}>
         <>
           <ApiTable title="Core client" sub="sdk/src/client.ts, inspection.ts, userOp.ts — GasPass.init, execute, inspection" functions={SDK_CORE_FUNCTIONS} />
           <ApiTable title="One-time activation & integration platform" sub="sdk/src/activation.ts — Feature 2, Phase 8.5.78" functions={SDK_ACTIVATION_FUNCTIONS} />
@@ -205,9 +195,11 @@ export function DeveloperHub() {
             </ul>
           </Card>
         </>
+        </div>
       ) : null}
 
       {tab === 'templates' ? (
+        <div role="tabpanel" id="devhub-panel-templates" aria-labelledby="devhub-tab-templates" tabIndex={0}>
         <>
           <div className="banner info" role="note">
             <span>
@@ -242,9 +234,11 @@ export function DeveloperHub() {
             </Card>
           ))}
         </>
+        </div>
       ) : null}
 
       {tab === 'example' ? (
+        <div role="tabpanel" id="devhub-panel-example" aria-labelledby="devhub-tab-example" tabIndex={0}>
         <>
           <Card>
             <CardHead
@@ -293,9 +287,11 @@ export function DeveloperHub() {
             </dl>
           </Card>
         </>
+        </div>
       ) : null}
 
       {tab === 'errors' ? (
+        <div role="tabpanel" id="devhub-panel-errors" aria-labelledby="devhub-tab-errors" tabIndex={0}>
         <>
           <Card>
             <CardHead
@@ -384,9 +380,11 @@ export function DeveloperHub() {
             </p>
           </Card>
         </>
+        </div>
       ) : null}
 
       {tab === 'network' ? (
+        <div role="tabpanel" id="devhub-panel-network" aria-labelledby="devhub-tab-network" tabIndex={0}>
         <>
           <Card>
             <CardHead title="Network configuration" sub="Pharos Atlantic Testnet — verified defaults (app/src/config.ts)" />
@@ -405,7 +403,7 @@ export function DeveloperHub() {
               <dt>EntryPoint v0.7.0</dt>
               <dd>
                 <code className="mono">{NETWORK_CONFIG.entryPoint}</code>{' '}
-                <a href={explorerAddress(NETWORK_CONFIG.entryPoint)} target="_blank" rel="noreferrer">View on explorer ↗</a>
+                <a href={explorerAddress(NETWORK_CONFIG.entryPoint)} target="_blank" rel="noreferrer" aria-label={`View EntryPoint v0.7.0 ${NETWORK_CONFIG.entryPoint} on the Pharos Atlantic explorer (opens in a new tab)`}>View on explorer ↗</a>
               </dd>
               <dt>Native currency</dt><dd>{NETWORK_CONFIG.nativeCurrency}</dd>
               <dt>Bundler</dt><dd>{NETWORK_CONFIG.bundler}</dd>
@@ -423,7 +421,7 @@ export function DeveloperHub() {
                     ['GasPassPaymaster (singleton)', LIVE_ADDRESSES.singletonPaymaster],
                     ['GasPassPaymaster (per-policy unit)', LIVE_ADDRESSES.unitPaymaster],
                     ['SelfDefendingController', LIVE_ADDRESSES.defender],
-                    ['GasPassNFT', '0xe87176463ce09285a129d05a7eacca053b15d739'],
+                    ['GasPassNFT', LIVE_ADDRESSES.nft],
                     ['SponsorshipReservation (singleton)', LIVE_ADDRESSES.singletonReservation],
                     ['EntryPoint v0.7.0', LIVE_ADDRESSES.entryPoint],
                   ] as const).map(([label, addr]) => (
@@ -431,7 +429,7 @@ export function DeveloperHub() {
                       <td>{label}</td>
                       <td className="mono">{addr}</td>
                       <td>
-                        <a href={explorerAddress(addr)} target="_blank" rel="noreferrer">Explorer ↗</a>{' '}
+                        <a href={explorerAddress(addr)} target="_blank" rel="noreferrer" aria-label={`View ${label} ${addr} on the Pharos Atlantic explorer (opens in a new tab)`}>Explorer ↗</a>{' '}
                         <CopyButton value={addr} label="Copy" />
                       </td>
                     </tr>
@@ -464,6 +462,7 @@ export function DeveloperHub() {
             </p>
           </Card>
         </>
+        </div>
       ) : null}
     </div>
   );

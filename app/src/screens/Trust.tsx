@@ -250,7 +250,7 @@ export function Trust({ adapter, query, refreshTick }: ScreenProps) {
             </p>
             <div className="grid cols-2">
               <div>
-                <h3 style={{ fontSize: 13, marginBottom: 8 }}>Allowlist draft ({activeDraft.allow.length})</h3>
+                <h2 style={{ fontSize: 13, marginBottom: 8 }}>Allowlist draft ({activeDraft.allow.length})</h2>
                 {activeDraft.allow.length === 0 ? (
                   <EmptyState title="Allowlist draft is empty" body="No target would be allowlisted. Unknown targets fail closed." />
                 ) : (
@@ -265,7 +265,7 @@ export function Trust({ adapter, query, refreshTick }: ScreenProps) {
                 )}
               </div>
               <div>
-                <h3 style={{ fontSize: 13, marginBottom: 8 }}>Denylist draft ({activeDraft.deny.length})</h3>
+                <h2 style={{ fontSize: 13, marginBottom: 8 }}>Denylist draft ({activeDraft.deny.length})</h2>
                 {activeDraft.deny.length === 0 ? (
                   <EmptyState title="Denylist draft is empty" body="No target would be denied." />
                 ) : (
@@ -290,10 +290,13 @@ export function Trust({ adapter, query, refreshTick }: ScreenProps) {
                   onChange={(e) => setNewTarget(e.target.value)}
                   placeholder="0x… (20-byte contract address)"
                   spellCheck={false}
+                  autoComplete="off"
+                  aria-invalid={newTargetError ? true : undefined}
+                  aria-describedby={newTargetError ? 'trust-new-target-error' : undefined}
                 />
-                {newTargetError ? <div className="inline-error">{newTargetError}</div> : null}
+                {newTargetError ? <div className="inline-error" id="trust-new-target-error" role="alert">{newTargetError}</div> : null}
               </div>
-              <div className="field" style={{ display: 'flex', alignItems: 'flex-end', gap: 8 }}>
+              <div className="field" style={{ display: 'flex', alignItems: 'flex-end', gap: 8, flexWrap: 'wrap' }}>
                 <button type="button" className="btn" onClick={() => addTarget('allow')}>Stage allowlist</button>
                 <button type="button" className="btn" onClick={() => addTarget('deny')}>Stage denylist</button>
               </div>
@@ -301,7 +304,7 @@ export function Trust({ adapter, query, refreshTick }: ScreenProps) {
             {draftChanges.length > 0 ? (
               <>
                 <div className="divider" />
-                <h3 style={{ fontSize: 13, marginBottom: 8 }}>Draft changes — before applying</h3>
+                <h2 style={{ fontSize: 13, marginBottom: 8 }}>Draft changes — before applying</h2>
                 <ul className="list-plain">
                   {draftChanges.map((c) => (<li key={c.change}>{c.change}</li>))}
                 </ul>

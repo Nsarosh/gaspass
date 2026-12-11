@@ -125,7 +125,7 @@ function ReservationDetail({ record, demo }: { record: ReservationRecord; demo: 
       </div>
 
       <div className="divider" />
-      <h3 style={{ marginBottom: 10 }}>Reserved vs settled</h3>
+      <h2 style={{ marginBottom: 10 }}>Reserved vs settled</h2>
       <dl className="kv">
         <dt>
           Reserved (worst case){' '}
@@ -176,7 +176,7 @@ function ReservationDetail({ record, demo }: { record: ReservationRecord; demo: 
       {(record.raceDetected || record.duplicateAttempt || record.settlementFailed || record.validatedWithoutReservation) ? (
         <>
           <div className="divider" />
-          <h3 style={{ marginBottom: 8 }}>Indicators</h3>
+          <h2 style={{ marginBottom: 8 }}>Indicators</h2>
           <div className="row-flex">
             {record.raceDetected ? <Badge tone="warning">Race detected</Badge> : null}
             {record.duplicateAttempt ? <Badge tone="warning">Duplicate attempt rejected</Badge> : null}
@@ -203,7 +203,7 @@ function ReservationDetail({ record, demo }: { record: ReservationRecord; demo: 
       {record.failureExplanation ? (
         <>
           <div className="divider" />
-          <h3 style={{ marginBottom: 8 }}>Why this reservation ended this way</h3>
+          <h2 style={{ marginBottom: 8 }}>Why this reservation ended this way</h2>
           <p style={{ marginTop: 0 }}>{record.failureExplanation}</p>
         </>
       ) : null}

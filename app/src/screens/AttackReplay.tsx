@@ -124,7 +124,7 @@ function ScenarioRunner({ scenario, demo }: { scenario: AttackScenario; demo: bo
           </div>
 
           <div className="divider" />
-          <h3 style={{ marginBottom: 8 }}>Validation trace</h3>
+          <h2 style={{ marginBottom: 8 }}>Validation trace</h2>
           <ol className="list-plain">
             {revealed.map((s, i) => (
               <li key={`${s.check}-${i}`}>

@@ -425,8 +425,8 @@ export const OPEN_LIMITATIONS = {
     body: 'No stream controller is configured on the live deployment (zero address, no pin). Both live ops settled base-only (stream portion 0). The stream-settled I1 variant is unproven, and no stream lifecycle exists to display.',
   },
   quotaEngine: {
-    title: 'Fully-configured QuotaEngine — never fed / never validated',
-    body: 'Owner decision pending: the first-write consume (~243k gas) exceeds the 150k forward stipend, and check() (107,855 gas) exceeds the 60k stipend. Do not present the fully-configured engine as live or validated.',
+    title: 'QuotaEngine — advisory-only (owner decision)',
+    body: 'Resolved by owner decision: the QuotaEngine is advisory-only by owner decision; the fully-configured engine is never fed and never passes validation (first-write consume ~243k gas exceeds the 150k forward stipend; check() 107,855 exceeds the 60k stipend). Do not present the fully-configured engine as live or validated. Quota figures come from registry/paymaster reads.',
   },
   postOp: {
     title: 'PostOpRevertReason decoding — NOT proven live',
@@ -449,8 +449,8 @@ export const OPEN_LIMITATIONS = {
     body: 'R-23 stays OPEN until both trigger classes are proven closed. The Security Center shows the evidence for each class; it never claims the protection is proven.',
   },
   fs11: {
-    title: 'F-S1-1 — PROVEN by test, owner decision pending',
-    body: 'Any permissionless direct deposit above δ (0.001 ether) permanently bricks the paymaster for that policy (sticky halt). No live halt event occurred — the monitor stayed HEALTHY and both paymasters report isLive. The decision (accept fail-closed + monitoring + redeploy recovery, or owner override) is unanswered since 2026-12-08.',
+    title: 'F-S1-1 — PROVEN by test; fail-closed accepted by owner decision',
+    body: 'Any permissionless direct deposit above δ (0.001 ether) permanently bricks the paymaster for that policy (sticky halt). No live halt event occurred — the monitor stayed HEALTHY and both paymasters report isLive. Owner decision (2026-12-08): accept fail-closed, with monitoring and redeploy recovery as mandatory controls; locked surplus is never represented as recoverable, and this is not classified as fixed or discharged.',
   },
 } as const;
 

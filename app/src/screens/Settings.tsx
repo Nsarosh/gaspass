@@ -26,6 +26,7 @@ export function Settings({
   const { push } = useToast();
   const { theme, setTheme } = useTheme();
   const [rpcInput, setRpcInput] = useState(rpcOverride ?? '');
+  const [rpcError, setRpcError] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const missing = missingLiveAddresses(config);
 
@@ -47,7 +48,7 @@ export function Settings({
       <div className="grid cols-2">
         <Card>
           <CardHead title="Data source" sub="Demo never touches the network; live reads the configured contracts" />
-          <div className="row-flex" role="radiogroup" aria-label="Data source">
+          <div className="row-flex" role="group" aria-label="Data source">
             <button
               type="button"
               className={`btn${dataSource === 'demo' ? ' primary' : ''}`}
@@ -86,7 +87,7 @@ export function Settings({
 
         <Card>
           <CardHead title="Appearance" sub="Dark is the default; your choice persists" />
-          <div className="row-flex" role="radiogroup" aria-label="Theme">
+          <div className="row-flex" role="group" aria-label="Theme">
             {(['dark', 'light'] as Theme[]).map((t) => (
               <button
                 key={t}
@@ -115,9 +116,15 @@ export function Settings({
               id="rpc-url"
               className="input mono"
               value={rpcInput}
-              onChange={(e) => setRpcInput(e.target.value)}
+              onChange={(e) => { setRpcInput(e.target.value); setRpcError(null); }}
               placeholder={config.rpcUrl}
+              autoComplete="off"
+              spellCheck={false}
+              inputMode="url"
+              aria-invalid={rpcError ? true : undefined}
+              aria-describedby={rpcError ? 'rpc-url-error' : undefined}
             />
+            {rpcError ? <div className="inline-error" id="rpc-url-error" role="alert">{rpcError}</div> : null}
           </div>
           <div className="field" style={{ flex: 1 }}>
             <label className="field-label" htmlFor="chain-id">Chain ID</label>
@@ -130,10 +137,19 @@ export function Settings({
             className="btn primary"
             onClick={() => {
               const v = rpcInput.trim();
-              if (v && !/^https?:\/\//.test(v)) {
-                push('error', 'RPC URL must start with http:// or https://.');
-                return;
+              if (v) {
+                let ok = false;
+                try {
+                  const u = new URL(v);
+                  ok = u.protocol === 'http:' || u.protocol === 'https:';
+                } catch { ok = false; }
+                if (!ok) {
+                  setRpcError('Enter a valid http:// or https:// RPC URL, or leave it empty for the default.');
+                  push('error', 'RPC URL is not a valid http(s) URL.');
+                  return;
+                }
               }
+              setRpcError(null);
               onRpcOverride(v || null);
               push('success', v ? 'RPC override saved — live reads now use it.' : 'RPC override cleared — using the configured default.');
             }}
@@ -143,7 +159,7 @@ export function Settings({
           <button
             type="button"
             className="btn"
-            onClick={() => { setRpcInput(''); onRpcOverride(null); push('info', 'RPC override cleared.'); }}
+            onClick={() => { setRpcInput(''); setRpcError(null); onRpcOverride(null); push('info', 'RPC override cleared.'); }}
           >
             Use default
           </button>
@@ -199,7 +215,7 @@ export function Settings({
                   <td>{label}<div className="muted mono" style={{ fontSize: 11.5 }}>{env}</div></td>
                   <td className="mono">{addr}</td>
                   <td>
-                    <a href={explorerAddressUrl(addr)} target="_blank" rel="noreferrer">Explorer ↗</a>{' '}
+                    <a href={explorerAddressUrl(addr)} target="_blank" rel="noreferrer" aria-label={`View ${label} ${addr} on the Pharos Atlantic explorer (opens in a new tab)`}>Explorer ↗</a>{' '}
                     <CopyButton value={addr} label="Copy" />
                   </td>
                 </tr>
@@ -233,13 +249,18 @@ export function Settings({
         <ConfirmDialog
           open={confirmReset}
           title="Reset saved settings?"
-          body="This clears your saved theme, data source, and RPC override from this browser and restores the defaults (dark theme, demo mode, default RPC). Contract addresses from .env are not affected."
+          body="This clears your saved theme, data source, and RPC override from this browser and immediately restores the defaults (dark theme, demo mode, default RPC). Contract addresses from .env are not affected."
           confirmLabel="Reset settings"
           danger
           onConfirm={() => {
             clearSavedSettings();
+            setTheme('dark');
+            onDataSource('demo');
+            onRpcOverride(null);
+            setRpcInput('');
+            setRpcError(null);
             setConfirmReset(false);
-            push('success', 'Saved settings cleared. Reload the page to apply the defaults.');
+            push('success', 'Saved settings cleared — defaults applied (dark theme, demo mode, default RPC).');
           }}
           onCancel={() => setConfirmReset(false)}
         />

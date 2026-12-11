@@ -30,7 +30,7 @@
  *   never invented rows. Demo mode shows labelled DEMO rows.
  * - The live activity table contains ONLY the three live UserOps
  *   (op1–op3). No other "attacks" or "detections" are claimed.
- * - R-23 stays OPEN; F-S1-1 is PROVEN by test with an owner decision
+ * - R-23 stays OPEN; F-S1-1 is PROVEN by test; fail-closed accepted by owner decision
  *   pending and no live halt event. Both are shown as evidence, not
  *   as a clean bill of health. */
 import { useMemo, useState } from 'react';
@@ -38,7 +38,7 @@ import { NoQueryError, useLoad } from '../hooks';
 import { formatWeiShort, shortAddress } from '../format';
 import { REJECTION_CATEGORIES, REJECTION_REASONS, REJECTION_REASON_COUNT, type RejectionCategory } from '../rejections';
 import { contractErrorsFor } from '../rejections-reconciliation';
-import { Badge, Card, CardHead, CopyButton, EmptyState, ErrorCard, SkeletonCard, Stat } from '../components/ui';
+import { Badge, Card, CardHead, CopyButton, EmptyState, ErrorCard, SkeletonCard, Stat, Tabs } from '../components/ui';
 import { CircularGauge } from '../components/charts';
 import { ActivityTimeline, GasPassNetworkDiagram, SnapshotBanner } from '../components/visualizations';
 import {
@@ -189,20 +189,21 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
         <p>Security operations: monitor snapshot, defender, detector alerts, fallback events, and attack replay.</p>
       </div>
 
-      <div className="tabs" role="tablist">
-        {([
+      <Tabs
+        ariaLabel="Security Center sections"
+        idPrefix="security"
+        tabs={([
           ['overview', 'Overview'],
           ['reference', `Rejection reference (${REJECTION_REASON_COUNT})`],
           ['events', 'Event timeline'],
           ['replay', 'Attack Replay Center'],
-        ] as [Tab, string][]).map(([id, label]) => (
-          <button key={id} type="button" role="tab" aria-selected={tab === id} className={`tab${tab === id ? ' active' : ''}`} onClick={() => setTab(id)}>
-            {label}
-          </button>
-        ))}
-      </div>
+        ] as [Tab, string][]).map(([id, tabLabel]) => ({ id, label: tabLabel }))}
+        value={tab}
+        onChange={setTab}
+      />
 
       {tab === 'overview' ? (
+        <div role="tabpanel" id="security-panel-overview" aria-labelledby="security-tab-overview" tabIndex={0}>
         <>
           <SnapshotBanner title="Monitor snapshot — not a live feed">
             The monitor figures below are the last verified snapshot from Phase 8.5.76 (pinned block{' '}
@@ -454,16 +455,11 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
                       <tr
                         key={r.id}
                         onClick={() => setSelected(selected?.id === r.id ? null : r)}
-                        tabIndex={0}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            setSelected(selected?.id === r.id ? null : r);
-                          }
-                        }}
-                        aria-label={`${r.title}. Press Enter for transaction detail.`}
+                        /* Mouse enhancement only: keyboard/SR users use the
+                           Details button in this row (no duplicate tab stop,
+                           no aria-label on a <tr>). */
                         style={{ cursor: 'pointer' }}
-                        title="Click or press Enter for transaction detail"
+                        title="Click for transaction detail"
                       >
                         <td><Badge tone={SEVERITY_TONE[r.severity]}>{r.severity.toUpperCase()}</Badge></td>
                         <td>
@@ -550,9 +546,11 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
             </Card>
           ) : null}
         </>
+        </div>
       ) : null}
 
       {tab === 'reference' ? (
+        <div role="tabpanel" id="security-panel-reference" aria-labelledby="security-tab-reference" tabIndex={0}>
         <Card>
           <CardHead
             title={`Rejection reference — ${REJECTION_REASON_COUNT} reasons + 1 fallback`}
@@ -611,9 +609,11 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
             </div>
           )}
         </Card>
+        </div>
       ) : null}
 
       {tab === 'events' ? (
+        <div role="tabpanel" id="security-panel-events" aria-labelledby="security-tab-events" tabIndex={0}>
         <Card>
           <CardHead title="Security event timeline" sub="Rejections, pauses, circuit-breaker trips, and activations" />
           {events.loading ? (
@@ -640,10 +640,13 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
             </div>
           ) : null}
         </Card>
+        </div>
       ) : null}
 
       {tab === 'replay' ? (
+        <div role="tabpanel" id="security-panel-replay" aria-labelledby="security-tab-replay" tabIndex={0}>
         <AttackReplay demo={adapter.source === 'demo'} />
+        </div>
       ) : null}
     </div>
   );

@@ -278,12 +278,14 @@ export function NetworkDiagram({ nodes, edges }: { nodes: NetworkNode[]; edges: 
         );
       })}
       {nodes.map((n) => (
-        <g key={n.id} opacity={n.disabled ? 0.45 : 1}>
-          <circle cx={n.x} cy={n.y} r="26" fill="var(--surface)" stroke={n.disabled ? 'var(--border)' : 'var(--brand)'} strokeWidth="1.5" strokeDasharray={n.disabled ? '4 3' : undefined} />
-          <text x={n.x} y={n.y - 1} textAnchor="middle" fill="var(--text)" fontSize="11.5" fontWeight="650" fontFamily="inherit">
+        <g key={n.id} opacity={n.disabled ? 0.5 : 1}>
+          {/* Rounded-rect nodes sized to their labels — the previous
+              r=26 circles clipped every label (8.5.81 visual audit). */}
+          <rect x={n.x - 68} y={n.y - 24} width="136" height="48" rx="10" fill="var(--elevated)" stroke={n.disabled ? 'var(--border-strong)' : 'var(--brand)'} strokeWidth="1.5" strokeDasharray={n.disabled ? '5 4' : undefined} />
+          <text x={n.x} y={n.y - 2} textAnchor="middle" fill="var(--text)" fontSize="12.5" fontWeight="650" fontFamily="inherit">
             {n.label}
           </text>
-          <text x={n.x} y={n.y + 13} textAnchor="middle" fill="var(--text-muted)" fontSize="9.5" fontFamily="inherit">
+          <text x={n.x} y={n.y + 14} textAnchor="middle" fill="var(--text-muted)" fontSize="10" fontFamily="inherit">
             {n.sub}
           </text>
         </g>
@@ -300,12 +302,12 @@ export function GasPassNetworkDiagram() {
   return (
     <NetworkDiagram
       nodes={[
-        { id: 'account', label: 'LiveAccount', sub: '0x715e…BDDa', x: 90, y: 70 },
+        { id: 'account', label: 'LiveAccount', sub: '0x715e…BDDa', x: 86, y: 70 },
         { id: 'entrypoint', label: 'EntryPoint v0.7', sub: 'canonical', x: 340, y: 70 },
         { id: 'paymaster', label: 'Paymaster', sub: 'singleton + unit', x: 340, y: 190 },
-        { id: 'registry', label: 'Registry', sub: 'policies + quota', x: 580, y: 70 },
-        { id: 'defender', label: 'Defender', sub: 'halt + spend rate', x: 580, y: 190 },
-        { id: 'streams', label: 'Stream ctrl', sub: 'OFF · zero address', x: 90, y: 190, disabled: true },
+        { id: 'registry', label: 'Registry', sub: 'policies + quota', x: 594, y: 70 },
+        { id: 'defender', label: 'Defender', sub: 'halt + spend rate', x: 594, y: 190 },
+        { id: 'streams', label: 'Stream ctrl', sub: 'OFF · zero address', x: 86, y: 190, disabled: true },
       ]}
       edges={[
         { from: 'account', to: 'entrypoint', label: 'UserOp' },
@@ -373,8 +375,7 @@ export function CostComparisonChart({ ops }: { ops: CostComparisonOp[] }) {
                 }
                 const bh = bar(s.v);
                 return (
-                  <g key={s.key}>
-                    <title>{`${o.label} — ${series[si].label}: ${s.v.toLocaleString('en-US')} gwei`}</title>
+                  <g key={s.key} aria-label={`${o.label} — ${series[si].label}: ${s.v.toLocaleString('en-US')} gwei`}>
                     <rect x={x} y={h - padB - bh} width={barW} height={bh} rx={3} fill={series[si].color} opacity={0.9} />
                     <text x={x + barW / 2} y={h - padB - bh - 5} textAnchor="middle" fill="var(--text)" fontSize="10" fontWeight="600">
                       {s.v.toLocaleString('en-US')}

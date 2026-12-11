@@ -375,9 +375,9 @@ export function PolicyOptimizer({ adapter, query, refreshTick }: ScreenProps) {
             ) : null}
             {savedDraft ? (
               <div>
-                <h3 style={{ fontSize: 13, marginBottom: 8 }}>
+                <h2 style={{ fontSize: 13, marginBottom: 8 }}>
                   Saved local draft <Badge tone="demo">DEMO-ONLY DRAFT — NOT ON-CHAIN</Badge>
-                </h3>
+                </h2>
                 <p className="secondary" style={{ fontSize: 13 }}>
                   Saved {new Date(savedDraft.savedAt).toISOString().replace('T', ' ').replace(/\.\d+Z$/, ' UTC')} for
                   policy <span className="mono">{savedDraft.policyId.slice(0, 10)}…{savedDraft.policyId.slice(-6)}</span>.

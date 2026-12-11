@@ -42,7 +42,7 @@ import {
   VERIFY_DEPLOYMENT,
   explorerAddress,
 } from '../data/proofEvidence';
-import { Badge, Card, CardHead, CopyButton } from '../components/ui';
+import { Badge, Card, CardHead, CopyButton, Tabs } from '../components/ui';
 import {
   CostComparisonChart,
   GasPassNetworkDiagram,
@@ -109,22 +109,10 @@ export function ProofVerification() {
         </span>
       </div>
 
-      <div className="tabs" role="tablist" aria-label="Proof and verification sections">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.id}
-            className={`tab${tab === t.id ? ' active' : ''}`}
-            onClick={() => setTab(t.id)}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <Tabs ariaLabel="Proof and verification sections" idPrefix="proof" tabs={TABS} value={tab} onChange={setTab} />
 
       {tab === 'deployment' ? (
+        <div role="tabpanel" id="proof-panel-deployment" aria-labelledby="proof-tab-deployment" tabIndex={0}>
         <>
           <div className="grid cols-2">
             <Card>
@@ -167,7 +155,7 @@ export function ProofVerification() {
                       <td>
                         {row.address ? (
                           <>
-                            <a href={explorerAddress(row.address)} target="_blank" rel="noreferrer">Explorer ↗</a>{' '}
+                            <a href={explorerAddress(row.address)} target="_blank" rel="noreferrer" aria-label={`View ${row.contract} ${row.address} on the Pharos Atlantic explorer (opens in a new tab)`}>Explorer ↗</a>{' '}
                             <CopyButton value={row.address} label="Copy" />
                           </>
                         ) : (
@@ -199,9 +187,11 @@ export function ProofVerification() {
             </dl>
           </Card>
         </>
+        </div>
       ) : null}
 
       {tab === 'userops' ? (
+        <div role="tabpanel" id="proof-panel-userops" aria-labelledby="proof-tab-userops" tabIndex={0}>
         <>
           <Card>
             <CardHead
@@ -324,9 +314,11 @@ export function ProofVerification() {
             </dl>
           </Card>
         </>
+        </div>
       ) : null}
 
       {tab === 'verification' ? (
+        <div role="tabpanel" id="proof-panel-verification" aria-labelledby="proof-tab-verification" tabIndex={0}>
         <>
           <div className="grid cols-2">
             <Card>
@@ -376,12 +368,14 @@ export function ProofVerification() {
             </p>
           </Card>
         </>
+        </div>
       ) : null}
 
       {tab === 'tests' ? (
+        <div role="tabpanel" id="proof-panel-tests" aria-labelledby="proof-tab-tests" tabIndex={0}>
         <>
           <Card>
-            <CardHead title="Test reports" sub="Phase 8.5.78 battery (FEATURE_EXPANSION_REPORT.md §4)" />
+            <CardHead title="Test reports" sub="Final Phase 8.5.81 battery (coordinator-verified)" />
             <div className="table-wrap">
               <table className="data">
                 <thead><tr><th>Suite</th><th>Result</th><th>Note</th></tr></thead>
@@ -402,8 +396,8 @@ export function ProofVerification() {
                     <td>{TEST_EVIDENCE.sdk.note}</td>
                   </tr>
                   <tr>
-                    <td><strong>App (Phase 8.5.78)</strong></td>
-                    <td className="num">typecheck {TEST_EVIDENCE.app.typecheck} · build {TEST_EVIDENCE.app.build} · optimizer {TEST_EVIDENCE.app.optimizer} · rejections {TEST_EVIDENCE.app.rejections} · intelligence {TEST_EVIDENCE.app.intelligence}</td>
+                    <td><strong>App (Phase 8.5.81)</strong></td>
+                    <td className="num">typecheck {TEST_EVIDENCE.app.typecheck} · build {TEST_EVIDENCE.app.build} · optimizer {TEST_EVIDENCE.app.optimizer} · rejections {TEST_EVIDENCE.app.rejections} · intelligence {TEST_EVIDENCE.app.intelligence} · evidence {TEST_EVIDENCE.app.evidence} · proof {TEST_EVIDENCE.app.proof} (235/235)</td>
                     <td>{TEST_EVIDENCE.app.note}</td>
                   </tr>
                 </tbody>
@@ -411,12 +405,12 @@ export function ProofVerification() {
             </div>
             <p className="secondary" style={{ fontSize: 12.5, marginTop: 10 }}>
               The 56 failing Foundry tests are the pre-existing baseline failing set (identical to 8.5.66) — 0 new
-              failures, 0 fixed by Phase 8.5.78. Phase 8.5.79 re-runs the app battery; see UI_TEST_REPORT.md.
+              failures. The app battery above was re-run in full at Phase 8.5.81.
             </p>
           </Card>
 
           <Card className="section-gap">
-            <CardHead title="Gas benchmarks" sub={`Measured (Phase 8.5.78) — ${GAS_BENCHMARKS.source}`} />
+            <CardHead title="Gas benchmarks" sub={`Measured — ${GAS_BENCHMARKS.source}`} />
             <div className="table-wrap">
               <table className="data" style={{ minWidth: 0 }}>
                 <thead><tr><th>Operation</th><th style={{ textAlign: 'right' }}>Gas</th><th>Note</th></tr></thead>
@@ -430,7 +424,7 @@ export function ProofVerification() {
                   <tr><td>markValidated</td><td className="num" style={{ textAlign: 'right' }}>{GAS_BENCHMARKS.markValidated.toLocaleString('en-US')}</td><td /></tr>
                   <tr><td>settle (direct)</td><td className="num" style={{ textAlign: 'right' }}>{GAS_BENCHMARKS.settleDirect.toLocaleString('en-US')}</td><td /></tr>
                   <tr><td>QuotaEngine check() — fully configured</td><td className="num" style={{ textAlign: 'right' }}>{GAS_BENCHMARKS.engineCheckFullyConfigured.toLocaleString('en-US')}</td><td>Does NOT fit the 60k stipend — see Open limitations</td></tr>
-                  <tr><td>QuotaEngine check() — realistic</td><td className="num" style={{ textAlign: 'right' }}>{GAS_BENCHMARKS.engineCheckRealistic.toLocaleString('en-US')}</td><td>Fits (766 margin)</td></tr>
+                  <tr><td>QuotaEngine check() — realistic</td><td className="num" style={{ textAlign: 'right' }}>{GAS_BENCHMARKS.engineCheckRealistic.toLocaleString('en-US')}</td><td>Fits (2,913 margin)</td></tr>
                   <tr><td>QuotaEngine consume() — fully configured, first write</td><td className="num" style={{ textAlign: 'right' }}>{GAS_BENCHMARKS.engineConsumeFullyConfiguredFirstWrite.toLocaleString('en-US')}</td><td>Exceeds the 150k forward stipend — see Open limitations</td></tr>
                   <tr><td>QuotaEngine consume() — realistic</td><td className="num" style={{ textAlign: 'right' }}>{GAS_BENCHMARKS.engineConsumeRealistic.toLocaleString('en-US')}</td><td>Fits the 150k forward stipend</td></tr>
                 </tbody>
@@ -456,9 +450,11 @@ export function ProofVerification() {
             </div>
           </Card>
         </>
+        </div>
       ) : null}
 
       {tab === 'limitations' ? (
+        <div role="tabpanel" id="proof-panel-limitations" aria-labelledby="proof-tab-limitations" tabIndex={0}>
         <>
           <div className="banner danger" role="note">
             <span>
@@ -484,6 +480,7 @@ export function ProofVerification() {
             <p className="evidence-source">Source: app/README.md; app/src/adapter.ts; FEATURE_EXPANSION_REPORT.md §7.8</p>
           </Card>
         </>
+        </div>
       ) : null}
     </div>
   );

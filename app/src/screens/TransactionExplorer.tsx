@@ -141,7 +141,7 @@ function TransactionDetail({ record, demo }: { record: TransactionRecord; demo: 
       </div>
 
       <div className="divider" />
-      <h3 style={{ marginBottom: 10 }}>Gas &amp; sponsor cost</h3>
+      <h2 style={{ marginBottom: 10 }}>Gas &amp; sponsor cost</h2>
       <dl className="kv">
         <dt>
           Validation gas{' '}
@@ -189,7 +189,7 @@ function TransactionDetail({ record, demo }: { record: TransactionRecord; demo: 
       {record.rejectionCode ? (
         <>
           <div className="divider" />
-          <h3 style={{ marginBottom: 8 }}>Rejection</h3>
+          <h2 style={{ marginBottom: 8 }}>Rejection</h2>
           <div className="row-flex">
             <Badge tone={record.status === 'rejected-preflight' ? 'warning' : 'danger'}>
               {record.status === 'rejected-preflight' ? 'Preflight rejection' : 'On-chain rejection'}
@@ -464,16 +464,11 @@ export function TransactionExplorer({ adapter, query, refreshTick }: ScreenProps
                            click. A real Details button is also present so
                            keyboard and screen-reader users never depend on
                            the row handler. */
-                        tabIndex={0}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            setSelected(selected?.userOpHash === t.userOpHash ? null : t);
-                          }
-                        }}
-                        aria-label={`UserOp ${shortBytes32(t.userOpHash)} — ${STATUS_META[t.status].label}. Press Enter for lifecycle detail.`}
+                        /* Mouse enhancement only: keyboard/SR users use the
+                           Details button in this row (no duplicate tab stop,
+                           no aria-label on a <tr>). */
                         style={{ cursor: 'pointer' }}
-                        title="Click or press Enter for lifecycle detail"
+                        title="Click for lifecycle detail"
                       >
                         <td className="mono">{shortBytes32(t.userOpHash)}</td>
                         <td className="mono">{shortAddress(t.sender)}</td>

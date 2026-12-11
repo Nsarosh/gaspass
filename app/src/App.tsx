@@ -8,14 +8,15 @@
  * Read-only by design: no wallet, no transactions, no deployment writes.
  * Demo data is labeled DEMO everywhere; live mode refuses to read
  * until contract addresses are configured. */
-import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { config } from './config';
 import { DemoAdapter } from './adapters/demoAdapter';
 import { LiveAdapter } from './adapters/liveAdapter';
 import { parseQuery, DEMO_QUERY, EMPTY_QUERY, type Query } from './query';
 import { useLoad } from './hooks';
 import { useDashboardSettings, ThemeProvider } from './theme';
-import { Layout, type RouteId } from './components/Layout';
+import { Layout, ROUTE_TITLES, type RouteId } from './components/Layout';
+import { NotFound } from './screens/NotFound';
 import { StatusStrip } from './components/StatusBar';
 import { ToastProvider, useToast, ErrorBoundary, SkeletonCard } from './components/ui';
 import { Overview } from './screens/Overview';
@@ -42,8 +43,11 @@ const ROUTES: RouteId[] = [
 ];
 
 function routeFromHash(): RouteId {
-  const raw = window.location.hash.replace(/^#\/?/, '') as RouteId;
-  return ROUTES.includes(raw) ? raw : 'overview';
+  const raw = window.location.hash.replace(/^#\/?/, '');
+  if (raw === '' ) return 'overview';
+  // Unknown hashes render an honest 404 — never the Overview under a
+  // wrong URL (Phase 8.5.81, S2).
+  return ROUTES.includes(raw as RouteId) ? (raw as RouteId) : 'notfound';
 }
 
 function Shell() {
@@ -76,6 +80,17 @@ function Shell() {
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
+
+  const firstRoute = useRef(true);
+  useEffect(() => {
+    document.title = `${ROUTE_TITLES[route].title} · GasPass Dashboard — Pharos Atlantic (local dev)`;
+    if (firstRoute.current) {
+      firstRoute.current = false;
+      return;
+    }
+    window.scrollTo({ top: 0 });
+    document.getElementById('main-content')?.focus({ preventScroll: true });
+  }, [route]);
 
   const navigate = useCallback((r: RouteId) => {
     window.location.hash = `/${r}`;
@@ -135,7 +150,7 @@ function Shell() {
           those screens show the verified live record in both modes and
           carry their own banners saying so; the generic "every value on
           this screen is sample data" text would be false there. */}
-      {adapter.source === 'demo' && route !== 'developer' && route !== 'proof' ? (
+      {adapter.source === 'demo' && route !== 'developer' && route !== 'proof' && route !== 'notfound' ? (
         <div className="banner demo" role="note">
           <span>
             <strong>DEMO DATA.</strong> Every value on this screen is fixed sample data for local
@@ -160,7 +175,7 @@ function Shell() {
       {/* Shared query bar — what the dashboard is inspecting. Hidden on
           Settings (no data) and on Developer Hub / Proof & Verification
           (documentation / evidence record — no adapter data). */}
-      {route !== 'settings' && route !== 'developer' && route !== 'proof' ? (
+      {route !== 'settings' && route !== 'developer' && route !== 'proof' && route !== 'notfound' ? (
         <div className="query-bar" role="search" aria-label="Inspect policy, user, and stream">
           <div className="field">
             <label className="field-label" htmlFor="q-policy">Policy ID</label>
@@ -171,8 +186,11 @@ function Shell() {
               onChange={(e) => setQuery((q) => ({ ...q, policyId: e.target.value }))}
               placeholder="0x… (32-byte policy ID)"
               spellCheck={false}
+              autoComplete="off"
+              aria-invalid={parsed.policyIdError ? true : undefined}
+              aria-describedby={parsed.policyIdError ? 'q-policy-error' : undefined}
             />
-            {parsed.policyIdError ? <div className="inline-error">{parsed.policyIdError}</div> : null}
+            {parsed.policyIdError ? <div className="inline-error" id="q-policy-error" role="alert">{parsed.policyIdError}</div> : null}
           </div>
           <div className="field">
             <label className="field-label" htmlFor="q-user">User address</label>
@@ -183,8 +201,11 @@ function Shell() {
               onChange={(e) => setQuery((q) => ({ ...q, user: e.target.value }))}
               placeholder="0x…"
               spellCheck={false}
+              autoComplete="off"
+              aria-invalid={parsed.userError ? true : undefined}
+              aria-describedby={parsed.userError ? 'q-user-error' : undefined}
             />
-            {parsed.userError ? <div className="inline-error">{parsed.userError}</div> : null}
+            {parsed.userError ? <div className="inline-error" id="q-user-error" role="alert">{parsed.userError}</div> : null}
           </div>
           <div className="field">
             <label className="field-label" htmlFor="q-stream">Stream ID (optional)</label>
@@ -195,8 +216,11 @@ function Shell() {
               onChange={(e) => setQuery((q) => ({ ...q, streamId: e.target.value }))}
               placeholder="0x… (defaults to the linked stream)"
               spellCheck={false}
+              autoComplete="off"
+              aria-invalid={parsed.streamIdError ? true : undefined}
+              aria-describedby={parsed.streamIdError ? 'q-stream-error' : undefined}
             />
-            {parsed.streamIdError ? <div className="inline-error">{parsed.streamIdError}</div> : null}
+            {parsed.streamIdError ? <div className="inline-error" id="q-stream-error" role="alert">{parsed.streamIdError}</div> : null}
           </div>
           {adapter.source === 'demo' ? (
             <button type="button" className="btn" onClick={() => setQuery(DEMO_QUERY)}>
@@ -223,6 +247,9 @@ function Shell() {
       {route === 'accounting' ? <ErrorBoundary screenName="Accounting Center"><Suspense fallback={<SkeletonCard />}><Accounting {...screenProps} /></Suspense></ErrorBoundary> : null}
       {route === 'developer' ? <ErrorBoundary screenName="Developer Hub"><Suspense fallback={<SkeletonCard />}><DeveloperHub /></Suspense></ErrorBoundary> : null}
       {route === 'proof' ? <ErrorBoundary screenName="Proof & Verification"><Suspense fallback={<SkeletonCard />}><ProofVerification /></Suspense></ErrorBoundary> : null}
+      {route === 'notfound' ? (
+        <NotFound hash={window.location.hash} onNavigate={navigate} />
+      ) : null}
       {route === 'settings' ? (
         <ErrorBoundary screenName="Settings"><Suspense fallback={<SkeletonCard />}>
         <Settings
@@ -235,12 +262,14 @@ function Shell() {
       ) : null}
 
       <footer className="footer-note">
-        GasPass Dashboard — local development build (Phase 8.5.79). Read-only: no wallet, no
-        transactions, no deployment. Demo data is labeled DEMO. Atlantic compatibility is
-        unverified and the live-adapter path was not exercised against Atlantic — the dashboard
-        never claims otherwise. Streams are OFF on the live deployment; D2 fallback events and
-        detector alerts are unavailable live (no detector feed wired); the fully-configured
-        QuotaEngine is not validated (owner decision pending). ABIs are generated from{' '}
+        GasPass Dashboard — local development build (Phase 8.5.81). Read-only: no wallet, no
+        transactions, no deployment. Demo data is labeled DEMO. A verified deployment exists on
+        Atlantic (see Proof &amp; Verification); the dashboard live-adapter path itself was not
+        exercised against Atlantic — the dashboard never claims otherwise. Streams are OFF on the
+        live deployment; D2 fallback events and detector alerts are unavailable live (no detector
+        feed wired); R-23 remains OPEN and is disclosed, not hidden; MED-1 is an accepted bound
+        (B-1:1) by owner decision; the QuotaEngine is advisory-only by owner decision and the
+        fully-configured engine is not validated. ABIs are generated from{' '}
         <code>forge build</code> output (<code>npm run generate:abis</code>); never hand-written.
         Sponsorship rules: ARCHITECTURE.md §2.2; rejection codes: sdk/src/errors.ts.
       </footer>

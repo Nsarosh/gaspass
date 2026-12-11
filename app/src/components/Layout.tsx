@@ -24,7 +24,7 @@
  *   66-character hex query offers a Transaction Explorer point lookup
  *   for that hash — it navigates there and prefills the lookup field;
  *   it never claims the hash exists until the lookup runs. */
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ConnectionState } from '../adapter';
 import { PHAROS_ATLANTIC_CHAIN_ID } from '../config';
 import { useTheme } from '../theme';
@@ -46,7 +46,8 @@ export type RouteId =
   | 'accounting'
   | 'developer'
   | 'proof'
-  | 'settings';
+  | 'settings'
+  | 'notfound';
 
 export interface NavItem {
   id: RouteId;
@@ -92,6 +93,7 @@ export const ROUTE_TITLES: Record<RouteId, { title: string; sub: string }> = {
   developer: { title: 'Developer Hub', sub: 'SDK, templates, examples, and error reference — read-only documentation' },
   proof: { title: 'Proof & Verification', sub: 'Every claim, linked to its evidence — the verified live record' },
   settings: { title: 'Settings', sub: 'Data source, network, and appearance' },
+  notfound: { title: 'Page not found', sub: 'Unknown route — nothing was loaded in its place' },
 };
 
 type MenuKind = 'none' | 'network' | 'account' | 'bell';
@@ -130,6 +132,8 @@ export function Layout({
   const [searchActive, setSearchActive] = useState(0);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
+  const hamburgerRef = useRef<HTMLButtonElement>(null);
+  const menuTriggerRefs = useRef<Partial<Record<Exclude<MenuKind, 'none'>, HTMLButtonElement | null>>>({});
   const meta = ROUTE_TITLES[route];
   const currentNav = NAV_ITEMS.find((n) => n.id === route);
 
@@ -153,13 +157,23 @@ export function Layout({
 
   const searchResults = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
+    const rank = (n: NavItem): number => {
+      const label = n.label.toLowerCase();
+      if (!q || label === q) return 0;
+      if (label.startsWith(q)) return 1;
+      if (label.includes(q)) return 2;
+      if ((n.section ?? '').toLowerCase().includes(q)) return 3;
+      return 4; // subtitle-only match
+    };
     const screens = NAV_ITEMS.filter(
       (n) =>
         !q ||
         n.label.toLowerCase().includes(q) ||
         (n.section ?? '').toLowerCase().includes(q) ||
         ROUTE_TITLES[n.id].sub.toLowerCase().includes(q),
-    ).slice(0, 7);
+    )
+      .sort((a, b) => rank(a) - rank(b))
+      .slice(0, 7);
     const actions: { label: string; sub: string; run: () => void }[] = [];
     const hex = searchQuery.trim();
     if (/^0x[0-9a-fA-F]{64}$/.test(hex)) {
@@ -205,6 +219,35 @@ export function Layout({
     setSearchOpen(false);
   };
 
+  // Escape closes any open menu / the mobile nav and returns focus to
+  // the control that opened it; '/' focuses global search (unless the
+  // user is already typing in a field).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (menu !== 'none') {
+          const trigger = menuTriggerRefs.current[menu];
+          setMenu('none');
+          trigger?.focus();
+        } else if (mobileOpen) {
+          onCloseMobile();
+          hamburgerRef.current?.focus();
+        }
+      } else if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        const t = e.target as HTMLElement | null;
+        const typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+        if (!typing) {
+          e.preventDefault();
+          setMobileSearchOpen(true);
+          setSearchOpen(true);
+          window.setTimeout(() => searchRef.current?.focus(), 0);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [menu, mobileOpen, onCloseMobile]);
+
   const runSearchIndex = (i: number) => {
     const hit = flatResults[i];
     if (!hit) return;
@@ -217,7 +260,18 @@ export function Layout({
 
   return (
     <div className="app-shell">
-      <a className="skip-link" href="#main-content">Skip to main content</a>
+      <a
+        className="skip-link"
+        href="#main-content"
+        onClick={(e) => {
+          // Hash routing owns location.hash — following this link would
+          // navigate to the Overview. Move focus instead.
+          e.preventDefault();
+          document.getElementById('main-content')?.focus();
+        }}
+      >
+        Skip to main content
+      </a>
       {mobileOpen ? <div className="sidebar-scrim" onClick={onCloseMobile} aria-hidden="true" /> : null}
       {(menu !== 'none' || searchOpen) && (
         <div
@@ -226,7 +280,7 @@ export function Layout({
           aria-hidden="true"
         />
       )}
-      <aside className={`sidebar${collapsed ? ' collapsed' : ''}${mobileOpen ? ' open' : ''}`} aria-label="Primary">
+      <aside id="primary-nav" className={`sidebar${collapsed ? ' collapsed' : ''}${mobileOpen ? ' open' : ''}`} aria-label="Primary">
         <div className="brand">
           <span className="brand-mark" aria-hidden="true">G</span>
           <span className="brand-text">
@@ -265,7 +319,15 @@ export function Layout({
 
       <div className={`main-wrap${collapsed ? ' collapsed' : ''}`}>
         <header className="topnav">
-          <button type="button" className="btn icon ghost hamburger" aria-label="Open navigation" onClick={onOpenMobile}>
+          <button
+            type="button"
+            ref={hamburgerRef}
+            className="btn icon ghost hamburger"
+            aria-label={mobileOpen ? 'Close navigation' : 'Open navigation'}
+            aria-expanded={mobileOpen}
+            aria-controls="primary-nav"
+            onClick={mobileOpen ? onCloseMobile : onOpenMobile}
+          >
             <Icon name="menu" />
           </button>
           <div className="topnav-titles">
@@ -294,8 +356,11 @@ export function Layout({
               ref={searchRef}
               type="search"
               value={searchQuery}
-              placeholder="Search screens, actions, hashes…"
+              placeholder="Search screens, actions, hashes…  ( / )"
               aria-label="Global search"
+              aria-expanded={searchOpen}
+              aria-controls="global-search-results"
+              autoComplete="off"
               onFocus={() => setSearchOpen(true)}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
@@ -318,15 +383,21 @@ export function Layout({
                 }
               }}
             />
+            {searchOpen && flatResults.length === 0 ? (
+              <div className="search-results" id="global-search-results">
+                <div className="search-empty" role="status">
+                  No matches for “{searchQuery.trim()}”. Try a screen name, or paste a
+                  66-character transaction hash.
+                </div>
+              </div>
+            ) : null}
             {searchOpen && flatResults.length > 0 ? (
-              <div className="search-results" role="listbox" aria-label="Search results">
+              <div className="search-results" id="global-search-results" aria-label="Search results">
                 {searchResults.screens.length > 0 ? <div className="result-group">Screens</div> : null}
                 {searchResults.screens.map((s, i) => (
                   <button
                     key={s.id}
                     type="button"
-                    role="option"
-                    aria-selected={searchActive === i}
                     className={searchActive === i ? 'active' : ''}
                     onClick={() => runSearchIndex(i)}
                   >
@@ -341,8 +412,6 @@ export function Layout({
                     <button
                       key={a.label}
                       type="button"
-                      role="option"
-                      aria-selected={searchActive === idx}
                       className={searchActive === idx ? 'active' : ''}
                       onClick={() => runSearchIndex(idx)}
                     >
@@ -359,6 +428,7 @@ export function Layout({
           <div className="topnav-cluster" style={{ zIndex: 66 }}>
             <button
               type="button"
+              ref={(el) => { menuTriggerRefs.current.network = el; }}
               className="net-pill"
               aria-expanded={menu === 'network'}
               aria-haspopup="true"
@@ -371,8 +441,8 @@ export function Layout({
               <Icon name="chevron-down" size={13} />
             </button>
             {menu === 'network' ? (
-              <div className="menu-pop" role="menu" aria-label="Network">
-                <h4>Network</h4>
+              <div className="menu-pop" role="group" aria-label="Network">
+                <div className="menu-title">Network</div>
                 <div className="menu-row">
                   <span className={`dot ${connDot}`} aria-hidden="true" />
                   <span>
@@ -409,6 +479,7 @@ export function Layout({
           <div className="topnav-cluster" style={{ zIndex: 66 }}>
             <button
               type="button"
+              ref={(el) => { menuTriggerRefs.current.account = el; }}
               className="wallet-pill"
               aria-expanded={menu === 'account'}
               aria-haspopup="true"
@@ -419,8 +490,8 @@ export function Layout({
               <span className="wallet-label-full">No wallet · read-only</span>
             </button>
             {menu === 'account' ? (
-              <div className="menu-pop" role="menu" aria-label="Account">
-                <h4>Account</h4>
+              <div className="menu-pop" role="group" aria-label="Account">
+                <div className="menu-title">Account</div>
                 <div className="menu-row">
                   <Icon name="user" size={16} />
                   <span>
@@ -474,8 +545,9 @@ export function Layout({
           <div className="topnav-cluster" style={{ zIndex: 66 }}>
             <button
               type="button"
+              ref={(el) => { menuTriggerRefs.current.bell = el; }}
               className="btn icon ghost icon-btn"
-              aria-label="Notifications"
+              aria-label={rpcError ? 'Notifications (1 RPC error)' : 'Notifications'}
               aria-expanded={menu === 'bell'}
               aria-haspopup="true"
               onClick={() => setMenu(menu === 'bell' ? 'none' : 'bell')}
@@ -484,8 +556,8 @@ export function Layout({
               {rpcError ? <span className="ping" aria-hidden="true">1</span> : null}
             </button>
             {menu === 'bell' ? (
-              <div className="menu-pop" role="menu" aria-label="Notifications">
-                <h4>Notifications</h4>
+              <div className="menu-pop" role="group" aria-label="Notifications">
+                <div className="menu-title">Notifications</div>
                 {rpcError ? (
                   <div className="menu-row">
                     <Icon name="alert" size={15} />
@@ -543,9 +615,13 @@ export function Layout({
             className="btn sm"
             onClick={onRefresh}
             disabled={refreshing}
+            aria-busy={refreshing}
             title="Re-read all panels from the adapter"
           >
-            <Icon name="refresh" size={14} /> <span className="btn-label">Refresh</span>
+            <span className={refreshing ? 'spin' : undefined} style={{ display: 'inline-flex' }}>
+              <Icon name="refresh" size={14} />
+            </span>{' '}
+            <span className="btn-label">{refreshing ? 'Refreshing…' : 'Refresh'}</span>
           </button>
           <button
             type="button"

@@ -3,7 +3,7 @@
  * Hand-rolled SVG, same as `components/charts.tsx` (which S1 does not
  * edit): no chart dependency, colours from the design tokens. Every
  * chart here takes already-loaded adapter data — nothing in this file
- * fetches, invents, or estimates. Bars carry <title> tooltips and an
+ * fetches, invents, or estimates. Bars carry title-attribute tooltips and an
  * aria-label summary; the ChartCard in ui.tsx provides the tabular
  * alternative for each chart.
  */
@@ -50,11 +50,7 @@ export function CountBars({
         const x = i * (bw + gap);
         const y = h - padB - barH;
         return (
-          <g key={p.label}>
-            <title>
-              {p.label}: {p.value}
-              {p.detail ? ` — ${p.detail}` : ''}
-            </title>
+          <g key={p.label} aria-label={`${p.label}: ${p.value}${p.detail ? ` — ${p.detail}` : ''}`}>
             <rect x={x} y={y} width={bw} height={barH} rx={3} fill={color} opacity={0.85} />
             <text x={x + bw / 2} y={h - 6} textAnchor="middle" fill="var(--text-muted)" fontSize="9.5">
               {shortDateLabel(p.label)}
@@ -87,12 +83,9 @@ export function DistributionBar({
       {segments.map((s) => (
         <span
           key={s.label}
+          title={`${s.label}: ${s.count} of ${total} (${(((s.count / total) * 100).toFixed(1))}%)`}
           style={{ width: `${(s.count / total) * 100}%`, background: s.color }}
-        >
-          <title>
-            {s.label}: {s.count} of {total} ({(((s.count / total) * 100).toFixed(1))}%)
-          </title>
-        </span>
+        />
       ))}
     </div>
   );

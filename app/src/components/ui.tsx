@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useId,
   useRef,
   useState,
   type ReactNode,
@@ -81,7 +82,7 @@ export function CardHead({ title, sub, right }: { title: string; sub?: string; r
   return (
     <div className="card-head">
       <div>
-        <h3>{title}</h3>
+        <h2>{title}</h2>
         {sub ? <div className="card-sub">{sub}</div> : null}
       </div>
       {right}
@@ -104,10 +105,10 @@ export function Stat({ label, value, sub, hero = false }: { label: string; value
   );
 }
 
-export function ProgressBar({ value, tone = '' }: { value: number; tone?: 'success' | 'warning' | 'danger' | '' }) {
-  const pct = Math.max(0, Math.min(100, value));
+export function ProgressBar({ value, tone = '', label }: { value: number; tone?: 'success' | 'warning' | 'danger' | ''; label?: string }) {
+  const pct = Math.max(0, Math.min(100, Number.isFinite(value) ? value : 0));
   return (
-    <div className={`progress ${tone}`} role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
+    <div className={`progress ${tone}`} role="progressbar" aria-label={label ?? 'Progress'} aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
       <span style={{ width: `${pct}%` }} />
     </div>
   );
@@ -132,7 +133,7 @@ export function SkeletonCard() {
 export function EmptyState({ title, body, action }: { title: string; body: string; action?: ReactNode }) {
   return (
     <div className="empty">
-      <h4>{title}</h4>
+      <h3>{title}</h3>
       <p>{body}</p>
       {action ? <div style={{ marginTop: 12 }}>{action}</div> : null}
     </div>
@@ -162,10 +163,11 @@ export function ErrorCard({ error, onRetry }: { error: Error; onRetry?: () => vo
 }
 
 export function Tooltip({ text, children }: { text: string; children?: ReactNode }) {
+  const tipId = useId();
   return (
-    <span className="tooltip" tabIndex={0}>
+    <span className="tooltip" tabIndex={0} aria-describedby={tipId}>
       <Icon name="info" size={14} />
-      <span className="tip" role="tooltip">{text}</span>
+      <span className="tip" role="tooltip" id={tipId}>{text}</span>
       {children}
     </span>
   );
@@ -222,6 +224,7 @@ export function ConfirmDialog({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  const bodyId = useId();
   const confirmRef = useRef<HTMLButtonElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -264,10 +267,11 @@ export function ConfirmDialog({
         role="alertdialog"
         aria-modal="true"
         aria-label={title}
+        aria-describedby={bodyId}
         onClick={(e) => e.stopPropagation()}
       >
-        <h3>{title}</h3>
-        <p>{body}</p>
+        <h2>{title}</h2>
+        <div id={bodyId} className="dialog-body">{body}</div>
         <div className="dialog-actions">
           <button type="button" ref={cancelRef} className="btn" onClick={onCancel}>
             {cancelLabel}
@@ -315,7 +319,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {toasts.map((t) => (
           <div key={t.id} className={`toast ${t.kind}`} role="status">
             <Icon name={t.kind === 'success' ? 'check' : t.kind === 'error' ? 'alert' : 'info'} size={15} />
-            <span>{t.message}</span>
+            <span style={{ flex: 1 }}>{t.message}</span>
+            <button
+              type="button"
+              className="toast-close"
+              aria-label="Dismiss notification"
+              onClick={() => setToasts((x) => x.filter((y) => y.id !== t.id))}
+            >
+              <Icon name="x" size={13} />
+            </button>
           </div>
         ))}
       </div>
@@ -478,6 +490,59 @@ export function ChartCard({
   );
 }
 
+/* ---------------- tabs (WAI-ARIA pattern) ---------------- */
+/** Proper tablist: roving tabindex, ArrowLeft/Right/Home/End move and
+ * activate, aria-controls/aria-labelledby pair each tab with its
+ * panel (render panels with id=`${idPrefix}-panel-${tabId}` and
+ * role="tabpanel" aria-labelledby=`${idPrefix}-tab-${tabId}`). */
+export function Tabs<T extends string>({
+  tabs,
+  value,
+  onChange,
+  ariaLabel,
+  idPrefix,
+}: {
+  tabs: readonly { id: T; label: string }[];
+  value: T;
+  onChange: (v: T) => void;
+  ariaLabel: string;
+  idPrefix: string;
+}) {
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const onKeyDown = (e: React.KeyboardEvent, index: number) => {
+    let next: number | null = null;
+    if (e.key === 'ArrowRight') next = (index + 1) % tabs.length;
+    else if (e.key === 'ArrowLeft') next = (index - 1 + tabs.length) % tabs.length;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = tabs.length - 1;
+    if (next === null) return;
+    e.preventDefault();
+    onChange(tabs[next].id);
+    refs.current[next]?.focus();
+  };
+  return (
+    <div className="tabs" role="tablist" aria-label={ariaLabel}>
+      {tabs.map((t, i) => (
+        <button
+          key={t.id}
+          ref={(el) => { refs.current[i] = el; }}
+          type="button"
+          role="tab"
+          id={`${idPrefix}-tab-${t.id}`}
+          aria-selected={value === t.id}
+          aria-controls={`${idPrefix}-panel-${t.id}`}
+          tabIndex={value === t.id ? 0 : -1}
+          className={`tab${value === t.id ? ' active' : ''}`}
+          onClick={() => onChange(t.id)}
+          onKeyDown={(e) => onKeyDown(e, i)}
+        >
+          {t.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /* ---------------- pagination ---------------- */
 export function Pagination({
   page,
@@ -491,13 +556,13 @@ export function Pagination({
   if (pageCount <= 1) return null;
   return (
     <div className="row-flex" style={{ justifyContent: 'flex-end', marginTop: 12 }}>
-      <button type="button" className="btn sm" disabled={page <= 0} onClick={() => onPage(page - 1)}>
+      <button type="button" className="btn sm" disabled={page <= 0} onClick={() => onPage(page - 1)} aria-label={`Previous page (page ${page} of ${pageCount})`}>
         Previous
       </button>
-      <span className="secondary" style={{ fontSize: 12.5 }}>
+      <span className="secondary" style={{ fontSize: 12.5 }} aria-current="page">
         Page {page + 1} of {pageCount}
       </span>
-      <button type="button" className="btn sm" disabled={page >= pageCount - 1} onClick={() => onPage(page + 1)}>
+      <button type="button" className="btn sm" disabled={page >= pageCount - 1} onClick={() => onPage(page + 1)} aria-label={`Next page (page ${page + 2} of ${pageCount})`}>
         Next
       </button>
     </div>

@@ -22,7 +22,7 @@
  * screen / the query bar's user address instead of inventing a list.
  *
  * QuotaEngine honesty: the fully-configured QuotaEngine is never fed
- * and never passes validation (owner decision pending: first-write
+ * and never passes validation (advisory-only by owner decision: first-write
  * consume ~243k gas exceeds the 150k forward stipend; check()
  * 107,855 exceeds the 60k stipend). Utilization figures on this
  * screen come from the registry / paymaster reads, not from the
@@ -178,7 +178,7 @@ export function Policies({ adapter, query, refreshTick }: ScreenProps) {
                 <dt>Status</dt><dd>{current.status}{policy.data.expired ? ' (derived: expired)' : ''}</dd>
               </dl>
               <div className="divider" />
-              <h3 style={{ fontSize: 13, marginBottom: 8 }}>Gas bounds <Tooltip text="On Pharos the sponsor is charged by gas_limit at inclusion, not gas used. maxGasPerTx is the hard bound on callGasLimit + verificationGasLimit + preVerificationGas. A per-component cap of 0 means “use maxGasPerTx”." /></h3>
+              <h2 style={{ fontSize: 13, marginBottom: 8 }}>Gas bounds <Tooltip text="On Pharos the sponsor is charged by gas_limit at inclusion, not gas used. maxGasPerTx is the hard bound on callGasLimit + verificationGasLimit + preVerificationGas. A per-component cap of 0 means “use maxGasPerTx”." /></h2>
               <dl className="kv">
                 <dt>maxGasPerTx</dt><dd className="num">{current.maxGasPerTx.toString()} gas</dd>
                 <dt>maxCallGasLimit</dt><dd className="num">{current.maxCallGasLimit.toString()} gas (effective {policy.data.effectiveMaxCallGasLimit.toString()})</dd>
@@ -186,7 +186,7 @@ export function Policies({ adapter, query, refreshTick }: ScreenProps) {
                 <dt>maxPreVerificationGas</dt><dd className="num">{current.maxPreVerificationGas.toString()} gas (effective {policy.data.effectiveMaxPreVerificationGas.toString()})</dd>
               </dl>
               <div className="divider" />
-              <h3 style={{ fontSize: 13, marginBottom: 8 }}>Spending &amp; rate limits <Tooltip text="Spending caps of 0 mean unlimited. Count caps of 0 mean unlimited. Empty allowlists allow nothing (deny-by-default)." /></h3>
+              <h2 style={{ fontSize: 13, marginBottom: 8 }}>Spending &amp; rate limits <Tooltip text="Spending caps of 0 mean unlimited. Count caps of 0 mean unlimited. Empty allowlists allow nothing (deny-by-default)." /></h2>
               <dl className="kv">
                 <dt>maxSpendPerTx</dt><dd className="num">{formatEther(current.maxSpendPerTx)} PHRS</dd>
                 <dt>perUserCap</dt><dd className="num">{current.perUserCap === 0n ? 'Unlimited' : `${formatEther(current.perUserCap)} PHRS`}</dd>
@@ -312,7 +312,7 @@ export function Policies({ adapter, query, refreshTick }: ScreenProps) {
               {draftError ? <div className="inline-error">{draftError}</div> : null}
 
               <div className="divider" />
-              <h3 style={{ fontSize: 13, marginBottom: 8 }}>Change summary — before applying</h3>
+              <h2 style={{ fontSize: 13, marginBottom: 8 }}>Change summary — before applying</h2>
               {changes.length === 0 ? (
                 <p className="secondary" style={{ fontSize: 13.5 }}>
                   {createMode
@@ -386,7 +386,7 @@ export function Policies({ adapter, query, refreshTick }: ScreenProps) {
                 </button>
               </div>
               <div className="divider" />
-              <h3 style={{ fontSize: 13, marginBottom: 8 }}>Allowed users</h3>
+              <h2 style={{ fontSize: 13, marginBottom: 8 }}>Allowed users</h2>
               <p className="secondary" style={{ fontSize: 13.5 }}>
                 This policy has <strong>no user allowlist</strong> — any address can hold a
                 per-user authorization (<code className="mono">ScopedAuthorization</code> /
@@ -395,13 +395,13 @@ export function Policies({ adapter, query, refreshTick }: ScreenProps) {
                 bar above, or open the <a href="#/entitlements">Entitlements</a> screen.
               </p>
               <div className="divider" />
-              <h3 style={{ fontSize: 13, marginBottom: 8 }}>QuotaEngine status</h3>
+              <h2 style={{ fontSize: 13, marginBottom: 8 }}>QuotaEngine status</h2>
               <p className="secondary" style={{ fontSize: 13.5 }}>
-                <Badge tone="warning">Not validated</Badge>{' '}
-                The fully-configured QuotaEngine is never fed and never passes validation —
-                owner decision pending (first-write consume ~243k gas exceeds the 150k forward
-                stipend; <code className="mono">check()</code> 107,855 exceeds the 60k stipend).
-                It is not presented as live or validated anywhere on this screen.
+                <Badge tone="warning">Advisory-only · not validated</Badge>{' '}
+                By owner decision the QuotaEngine is advisory-only. The fully-configured engine
+                is never fed and never passes validation (first-write consume ~243k gas exceeds
+                the 150k forward stipend; <code className="mono">check()</code> 107,855 exceeds
+                the 60k stipend). It is not presented as live or validated anywhere on this screen.
               </p>
             </Card>
           </div>
@@ -414,7 +414,7 @@ export function Policies({ adapter, query, refreshTick }: ScreenProps) {
                 <span style={{ position: 'relative' }}>
                   <input
                     className="input"
-                    style={{ width: 220 }}
+                    style={{ width: 'min(220px, 100%)' }}
                     placeholder="Filter targets / selectors…"
                     value={allowSearch}
                     onChange={(e) => setAllowSearch(e.target.value)}
@@ -425,7 +425,7 @@ export function Policies({ adapter, query, refreshTick }: ScreenProps) {
             />
             <div className="grid cols-2">
               <div>
-                <h3 style={{ fontSize: 13, marginBottom: 8 }}>Allowed targets — contracts ({filteredTargets.length})</h3>
+                <h2 style={{ fontSize: 13, marginBottom: 8 }}>Allowed targets — contracts ({filteredTargets.length})</h2>
                 {filteredTargets.length === 0 ? (
                   <EmptyState title="No targets match" body={current.allowedTargets.length === 0 ? 'The allowlist is empty — this policy sponsors no calls.' : 'No allowlisted target matches the filter.'} />
                 ) : (
@@ -437,7 +437,7 @@ export function Policies({ adapter, query, refreshTick }: ScreenProps) {
                 )}
               </div>
               <div>
-                <h3 style={{ fontSize: 13, marginBottom: 8 }}>Allowed selectors — functions ({filteredSelectors.length})</h3>
+                <h2 style={{ fontSize: 13, marginBottom: 8 }}>Allowed selectors — functions ({filteredSelectors.length})</h2>
                 {filteredSelectors.length === 0 ? (
                   <EmptyState title="No selectors match" body={current.allowedSelectors.length === 0 ? 'The allowlist is empty — this policy sponsors no calls.' : 'No allowlisted selector matches the filter.'} />
                 ) : (

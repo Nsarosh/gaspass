@@ -1,4 +1,4 @@
-# GasPass Dashboard (Phase 7)
+# GasPass Dashboard (Phase 8.5.81)
 
 Read-only inspection dashboard for GasPass gas sponsorship on Pharos
 Atlantic Testnet. Local development only: **the dashboard deploys nothing; no wallet,
@@ -13,14 +13,14 @@ Vite 6 + React 19 + TypeScript (strict) + viem. No chart library
 in `src/index.css` implement the brief exactly (dark default + light
 mode, persisted in localStorage; Geist Sans with Inter fallback).
 
-Stack choice (Sergeant 1): Vite + React + TS is the standard minimal
-choice for a read-only inspection dashboard — no SSR, no state library,
-no UI framework. All styling is CSS variables in one file
-(`src/index.css`): the brief's exact palette (Obsidian #111318, Surface
-#1C2029, Elevated #242A38, Border #2B3040, Indigo #6478FF, Electric Blue
-#3898FF, text #E8ECF4 / #A1A1AA / #9299A8, Success #48D6A0, Warning
-#F5B94C, Danger #F16B75, Info #3898FF) with a complete light-mode
-variant of the same tokens; no hardcoded colors in components. Fonts are
+Stack choice: Vite + React + TS is the standard minimal choice for a
+read-only inspection dashboard — no SSR, no state library, no UI
+framework. All styling is CSS variables in one file (`src/index.css`):
+the exact palette (background #0B1020, surface #111B2D, elevated
+#151E31, primary accent #17C897, secondary accent #38BDF8, warning
+#F5B942, critical #F06464, primary text #F1F5F9, secondary text
+#94A3B8, borders #263449) with a complete light-mode variant of the
+same semantic roles; no hardcoded colors in components. Fonts are
 bundled locally via @fontsource so the dashboard works offline.
 
 ## Run
@@ -56,7 +56,7 @@ npm run generate:abis
 
 Copy `.env.example` to `.env` and fill in locally. Never commit `.env`.
 
-## Screens (sidebar, 15 items — Phase 8.5.79)
+## Screens (sidebar, 16 items + honest 404 — Phase 8.5.81)
 
 | Route | Screen | Owner |
 |---|---|---|
@@ -71,6 +71,7 @@ Copy `.env.example` to `.env` and fill in locally. Never commit `.env`.
 | Trust | Trust & Reputation — rule-based trust, no numeric score | Sergeant 2 (Feature 3) |
 | Analytics | Utilization series + live-evidence cost comparison (7/14-day range) | Sergeant 1 + S2 (8.5.79) |
 | Sponsor Intelligence | Budget, history, rejections, streams, and I1 accounting — read-only | Sergeant 2 (Feature 4) |
+| Accounting | Accounting Center — I1 reconciliation (realised, unspent reserve, settled cost) | Sergeant 2 (8.5.79) |
 | Policy Optimizer | Current vs recommended policy, budget/spend projections, risk indicators, Apply (local draft only) / Reject — never auto-applies | Sergeant 1 (Feature 1) |
 | Developer Hub | SDK install, quick start, API reference, templates, example DApp, error reference, network config, eligibility | Sergeant 3 (8.5.79) |
 | Proof & Verification | Deployment addresses, live UserOps (op1–op3), VerifyDeployment 24/0/0, B2 P3/P4, D1–D10, tests, gas, open limitations | Sergeant 3 (8.5.79) |
@@ -94,10 +95,11 @@ Sergeant 2 additions to the seam (documented in `adapter.ts`):
 `TransactionRecord` (validation/postOp gas are not separately
 observable from EntryPoint logs — see below).
 
-## Rejection reasons — 31 + 1 fallback = 32 codes
+## Rejection reasons — 35 + 1 fallback = 36 codes
 
-`src/rejections.ts` (Sergeant 1) is the canonical reference: 31 real
-rejection reasons in 7 categories + `UNKNOWN_ERROR` as the fallback.
+`src/rejections.ts` is the canonical reference: 35 real rejection
+reasons + `UNKNOWN_ERROR` as the fallback (the older "31 + 1" figure
+predates the Phase 8.4 reservation-check additions).
 `src/rejections-reconciliation.ts` (Sergeant 2) maps every code to the
 contract error name(s) that decode to it and lists the 42 contract
 error declarations the SDK does **not** map (admin / policy-creation /
@@ -138,8 +140,12 @@ SDK defines 32 codes including the fallback.
 - **No hardcoded deployment addresses.** Atlantic network facts
   (chain 688689, public RPC, canonical EntryPoint v0.7.0) have verified
   defaults; deployment addresses are config-only.
-- **Atlantic compatibility is unverified** — the dashboard never claims
-  otherwise.
+- **Live-adapter path not exercised against Atlantic** — a verified
+  deployment exists (Proof & Verification), but the dashboard's own
+  live reads were not exercised against it; it never claims otherwise.
+- **Owner decisions stand**: MED-1 is an accepted bound (B-1:1);
+  the QuotaEngine is advisory-only and the fully-configured engine is
+  not validated; R-23 remains OPEN and disclosed; streams are OFF.
 
 ## Policy Optimizer (Feature 1)
 
@@ -160,7 +166,9 @@ are DEMO sample data and projections are estimates from that sample.
 that applying only saves a local draft (localStorage); the sponsor must
 submit the registry update from their wallet. **Reject** discards the
 recommendations. No write path or wallet connection exists. Tests:
-`npm run test:optimizer` (17 tests, no framework — plain `node`).
+`npm run test:optimizer` (19 tests, no framework — plain `node`).
+Full app battery: 235/235 (`test:optimizer` 19 + `test:rejections` 7 +
+`test:intelligence` 49 + `test:evidence` 84 + `test:proof` 76).
 
 ## Attack Replay Center
 
@@ -176,16 +184,13 @@ a simulation is never presented as on-chain proof of prevention.
 
 ## Verification status
 
-Verified 2026-12-07 by Sergeant 1 (after the README was first drafted):
-
-- `npm run typecheck` — clean (0 errors).
-- `npm run build` — succeeds (`tsc + vite build`, dist/ emitted; only
-  informational Vite chunk-size warning for the ~716 kB JS bundle —
-  viem; acceptable for a local dev dashboard).
-- `npm run dev` — serves 200 on `/`, `src/main.tsx`, `src/index.css`
-  (Vite 6.4.6, http://127.0.0.1:5173/).
-- `npm run preview` — production build serves 200 on `/`, the JS bundle,
-  and the CSS (http://127.0.0.1:4173/ and :4174/).
+Phase 8.5.81 final A-Z pass (S2): app battery 235/235, typecheck
+exit 0, build exit 0 with route-level code splitting (index +
+vendor + per-route chunks). Rendered-UI probes (Playwright/Chromium)
+cover every route at desktop/tablet/mobile in dark and light themes:
+no horizontal overflow, no console errors, keyboard paths verified.
+Fresh screenshots live in `docs/screenshots/` with
+`screenshot-report.json`. See `DASHBOARD_GUIDE.md` §11.
 
 One-line type fix applied to Sergeant 2's `TransactionExplorer.tsx`
 (`list.data?.items[0]?.userOpHash ?? ''`) — a null-narrowing fix so the

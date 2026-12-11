@@ -13,7 +13,7 @@
  *   below is complete: there is no further live history, because
  *   there is no indexer — the screen says so instead of inventing rows.
  * - The fully-configured QuotaEngine is never fed / never validated
- *   (owner decision pending) and is stated as a limitation, not
+ *   (advisory-only by owner decision) and is stated as a limitation, not
  *   presented as live.
  * - PostOpRevertReason decoding is NOT proven live (no live instance).
  *
