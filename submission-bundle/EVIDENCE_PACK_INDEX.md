@@ -138,6 +138,9 @@ preserved as history, not rewritten.
   22,793 B (1,783 B), QuotaEngine 23,856 B (720 B) — compiled sizes;
   paymaster agrees with the historical live `eth_getCode` measurement
   in `TEST_EVIDENCE.md` §4.
-- Dependency audit **unknown** (`npm audit` 403 policy-blocked); no CI;
-  public repo + MIT owner-approved, clean-clone gate PASSED Session 7, approved push next (no
-  URL recorded yet); key rotation is the user's outstanding action.
+- Dependency audit **unknown** (`npm audit` 403 policy-blocked); CI
+  workflow added 2026-12-11 (Phase 8.5.95 Session 10), first run
+  after push — no CI result claimed yet; public repo live at
+  https://github.com/Nsarosh/gaspass (`main`, MIT), clean-clone gate
+  PASSED Session 7, initial push + logged-out verification Session 8;
+  key rotation is the user's outstanding action.

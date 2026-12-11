@@ -1,0 +1,210 @@
+#!/usr/bin/env python3
+"""Render SUBMISSION_PREVIEW.png: a local rehearsal preview of the final
+form draft (FINAL_FORM_DRAFT.md) for owner pre-review.
+
+This is NOT a screenshot of the live Google Form and nothing here has
+been submitted. The live-form screenshot happens at final-go time
+(see SUBMISSION_DAY_RUNBOOK.md Phase 3). No secrets are rendered.
+"""
+import textwrap
+from PIL import Image, ImageDraw, ImageFont
+
+W = 1400
+MARGIN = 70
+BG = (250, 250, 248)
+INK = (24, 28, 36)
+MUTED = (96, 104, 116)
+ACCENT = (18, 92, 66)
+WARN_BG = (255, 243, 214)
+WARN_INK = (122, 82, 0)
+FIELD_BG = (255, 255, 255)
+BORDER = (214, 219, 226)
+PLACEHOLDER = (176, 48, 48)
+
+FONT_PATHS = [
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
+]
+BOLD_PATHS = [
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+    "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf",
+]
+MONO_PATHS = [
+    "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
+    "/usr/share/fonts/truetype/noto/NotoSansMono-Regular.ttf",
+]
+
+
+def font(paths, size):
+    for p in paths:
+        try:
+            return ImageFont.truetype(p, size)
+        except OSError:
+            continue
+    return ImageFont.load_default()
+
+
+F_TITLE = font(BOLD_PATHS, 44)
+F_SUB = font(FONT_PATHS, 24)
+F_LABEL = font(BOLD_PATHS, 25)
+F_BODY = font(FONT_PATHS, 24)
+F_MONO = font(MONO_PATHS, 21)
+F_SMALL = font(FONT_PATHS, 21)
+
+# (label, value, mono?) — values mirror FINAL_FORM_DRAFT.md (abridged
+# where marked; full paste text lives in the draft).
+FIELDS = [
+    ("Project name", "GasPass", False),
+    ("Tagline",
+     "Reusable gas sponsorship for Pharos Atlantic: per-policy caps, "
+     "reservations, a self-defending controller, and wei-exact "
+     "settlement you can verify offline.", False),
+    ("Track  [OWNER / CODE CAO TO CONFIRM]",
+     "Preflight Guard / Monitor (SDK or CLI)  — recommended; GasPass is "
+     "ERC-4337, not native willPay (type 0x53), so the willPay track "
+     "would mislabel the mechanism.", False),
+    ("Short description",
+     "GasPass is reusable gas-sponsorship infrastructure for the Pharos "
+     "Atlantic testnet (chain ID 688689), built on the canonical "
+     "ERC-4337 EntryPoint v0.7.0. On Pharos the fee is charged by "
+     "declared gas_limit, not gas used, so a sponsor needs "
+     "validation-time bounds, race-proof quota accounting, and proof "
+     "afterwards that settlement happened exactly as claimed. "
+     "[Full text: FINAL_FORM_DRAFT.md section 4; long description "
+     "section 5.]", False),
+    ("Repository URL", "https://github.com/Nsarosh/gaspass  (public, main, MIT)", True),
+    ("Chain / network", "Pharos Atlantic testnet, chain ID 688689", False),
+    ("Contract addresses",
+     "EntryPoint 0x0000000071727De22E5E9d8BAf0edAc6f37da032\n"
+     "Singleton paymaster 0x1CD0503bacfa3De01239C38987308c718A67e50E\n"
+     "Unit paymaster 0x0430bd041cFdc7b151b306644afcC7a9AF0af5Fc\n"
+     "[Full table incl. registry/defender/reservation + challenge "
+     "contracts: draft section 8.] Streams OFF.", True),
+    ("Transaction hashes / evidence",
+     "Boundary A run(0) status 0, block 34,405,531:\n"
+     "0xda5df4e6106b9a6c85d1967aa5e2b004df27b5e017eff1efb4712a4d617d520d\n"
+     "quota 0.02 -> 0.01985 PROS, sender delta 0\n"
+     "Control B run(1) status 1, block 34,405,552:\n"
+     "0xd1b3209f3ca1c4677b61d6cc8f5b57f33e250890d46202783e05b4b39468bc61\n"
+     "quota 0.01 -> 0.00985 PROS, sender delta 0\n"
+     "Zero-spend: exact edge Decision 0; +1 wei Decision 9; "
+     "gasLimit 300,001 Decision 8; zero quota Decision 9.\n"
+     "Live UserOps op2/op3 success, I1 identity wei-exact "
+     "(empty-batch no-ops, disclosed).", True),
+    ("Verification steps",
+     "Clone repo -> npm --prefix sdk install -> "
+     "npm --prefix sdk run example:quickstart (offline; exact-edge "
+     "accept, +1 wei reject, reconcile boundary/control, 1-wei tamper "
+     "-> mismatch). SDK 301/301, app 307/307; Foundry 1,469/56/2 "
+     "baseline failures disclosed. [Full steps: draft section 10.]",
+     False),
+    ("Tech stack",
+     "Solidity (ERC-4337, Foundry), TypeScript SDK, React dashboard "
+     "(read-only), Python detector/monitor (read-only).", False),
+    ("Limitations",
+     "R-23 OPEN; fully-configured QuotaEngine advisory-only; no real "
+     "target call proven live; streams OFF; no public bundler; "
+     "detector feed unwired; 56 Foundry baseline failures; agent/model "
+     "audits only — no external-audit / production-ready claim.", False),
+    ("Team / contact / socials",
+     "[OWNER PLACEHOLDER — name/team, email, GitHub, Discord, Telegram "
+     "as registered]", False),
+    ("Demo video URL",
+     "[OWNER DECISION — local file in production; upload not yet "
+     "approved]", False),
+    ("Hosted demo URL",
+     "[OWNER DECISION — none exists; hosting not yet approved]", False),
+]
+
+
+def wrap(draw, text, fnt, max_w):
+    lines = []
+    for para in text.split("\n"):
+        # character-aware wrap for long hashes
+        cur = ""
+        for word in para.split(" "):
+            trial = (cur + " " + word).strip()
+            if draw.textlength(trial, font=fnt) <= max_w or not cur:
+                if draw.textlength(trial, font=fnt) > max_w and not cur:
+                    # break a single over-long token (hash)
+                    chunk = ""
+                    for ch in word:
+                        if draw.textlength(chunk + ch, font=fnt) > max_w:
+                            lines.append(chunk)
+                            chunk = ch
+                        else:
+                            chunk += ch
+                    cur = chunk
+                else:
+                    cur = trial
+            else:
+                lines.append(cur)
+                cur = word
+        lines.append(cur)
+    return lines
+
+
+def main():
+    probe = ImageDraw.Draw(Image.new("RGB", (W, 10)))
+    inner = W - 2 * MARGIN - 48
+    blocks = []
+    for label, value, mono in FIELDS:
+        fnt = F_MONO if mono else F_BODY
+        lh = 30 if mono else 33
+        lines = wrap(probe, value, fnt, inner)
+        blocks.append((label, lines, fnt, lh, 46 + len(lines) * lh + 26))
+
+    header_h = 300
+    footer_h = 150
+    total = header_h + sum(b[4] + 22 for b in blocks) + footer_h
+    img = Image.new("RGB", (W, total), BG)
+    d = ImageDraw.Draw(img)
+
+    y = 56
+    d.text((MARGIN, y), "GasPass — Submission Draft Preview", font=F_TITLE, fill=INK)
+    y += 64
+    d.text((MARGIN, y),
+           "Build Gasless on Pharos / Pharos Sponsored Transaction Challenge",
+           font=F_SUB, fill=MUTED)
+    y += 38
+    d.text((MARGIN, y),
+           "Atlantic testnet (chain 688689) · cohort_50 · Phase 8.5.94 Session 9",
+           font=F_SUB, fill=MUTED)
+    y += 52
+    d.rounded_rectangle([MARGIN, y, W - MARGIN, y + 62], 12, fill=WARN_BG)
+    d.text((MARGIN + 24, y + 10),
+           "REHEARSAL PREVIEW — NOT SUBMITTED. Local render of FINAL_FORM_DRAFT.md.",
+           font=F_SMALL, fill=WARN_INK)
+    d.text((MARGIN + 24, y + 36),
+           "Owner placeholders in red. Live-form screenshot at final-go time.",
+           font=F_SMALL, fill=WARN_INK)
+    y = header_h
+
+    for label, lines, fnt, lh, bh in blocks:
+        d.rounded_rectangle([MARGIN, y, W - MARGIN, y + bh], 14,
+                            fill=FIELD_BG, outline=BORDER, width=2)
+        d.text((MARGIN + 24, y + 16), label, font=F_LABEL, fill=ACCENT)
+        ty = y + 58
+        for line in lines:
+            colour = PLACEHOLDER if line.strip().startswith("[OWNER") else INK
+            d.text((MARGIN + 24, ty), line, font=fnt, fill=colour)
+            ty += lh
+        y += bh + 22
+
+    d.text((MARGIN, y + 6),
+           "Live-form fields beyond the 3 track options are TO-CONFIRM at submission;",
+           font=F_SMALL, fill=MUTED)
+    d.text((MARGIN, y + 36),
+           "live-form screenshot + owner final go happen before any submit",
+           font=F_SMALL, fill=MUTED)
+    d.text((MARGIN, y + 66),
+           "(SUBMISSION_DAY_RUNBOOK.md Phase 3). No secrets in this image.",
+           font=F_SMALL, fill=MUTED)
+
+    out = "SUBMISSION_PREVIEW.png"
+    img.save(out)
+    print(f"wrote {out} {img.size[0]}x{img.size[1]}")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,8 +1,11 @@
 # GasPass — Source Reference
 
 Prepared in Phase 8.5.85, reconciled through Phase 8.5.89 Session 4;
-repo/LICENSE wording updated Phase 8.5.91 Session 6 (preparation only). No submission, registration, email, upload, push,
-hosting, account creation, deployment, or spend was performed. Route:
+repo/LICENSE wording updated Phase 8.5.91 Session 6; re-synced
+Phase 8.5.95 Session 10 (CI + evaluator polish + Session 9 submission
+docs; bundle 91 files). No submission, registration, email, upload,
+hosting, account creation, deployment, or spend was performed; the
+owner-approved push to public `main` is recorded below. Route:
 announcement final Sat 19 Dec 2026 23:59 UTC+8 (21:59 Dhaka),
 submission https://forms.gle/MZh3wVj4VYKg8qb36, registration
 https://forms.gle/7hU3vY5B9r3NMEKi7, email by 16 Dec 21:59 Dhaka to
@@ -13,11 +16,12 @@ confirmation (see `SUBMISSION_ROUTE_AND_READINESS.md`).
 
 - Worktree: `~/workspace/8577-nemotron-audit/worktree`
 - Branch: `phase-8577-nemotron-audit`
-- HEAD at reconcile: `1aec6a3` (Phase 8.5.89 Session 4 integration:
-  explainability + evaluator README/quickstart + QA) plus Phase 8.5.91
-  Session 6/7 license/doc integration in the Phase 8.5.92 Session 7
-  integration commit; final submitted commit recorded at submission. Foundry counts measured at
-  `f56148a`.
+- HEAD at Session 10 start: `9d513e1` (= remote `main`; Phase 8.5.93
+  Session 8 URL integration), superseded by the Phase 8.5.95 Session 10
+  commit (CI + evaluator polish + submission docs + this bundle
+  re-sync); final submitted commit recorded at submission. Foundry
+  counts measured at `f56148a`, re-verified Session 10 by Sergeant 1
+  (full forge test 1,469/56/2, exit 1 expected).
 - Bundle documents are byte-for-byte copies of files in that tree (see
   `MANIFEST.md`), except bundle-only README/SOURCE_REFERENCE/MANIFEST.
   If any source changes, re-sync copies and regenerate `MANIFEST.md`
@@ -43,6 +47,9 @@ integration commit `be75f5c` and logged-out verification (fresh
 unauthenticated clone, README rendered, offline quickstart exit 0)
 completed 2026-12-11 (Phase 8.5.93 Session 8). Third-party components retain their own licenses. Demo/hosted
 decisions remain in `SUBMISSION_ROUTE_AND_READINESS.md` §6.3–6.4.
+CI workflow (`.github/workflows/ci.yml`, 4 jobs incl. baseline-gated
+Foundry) added Session 10; first run after the Session 10 push — no
+CI result is claimed in this bundle copy.
 
 ## Live deployment and current verified numbers (summary)
 

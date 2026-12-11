@@ -1,5 +1,9 @@
 # GasPass — Gas Sponsorship Infrastructure for Pharos Atlantic
 
+[![CI](https://github.com/Nsarosh/gaspass/actions/workflows/ci.yml/badge.svg)](https://github.com/Nsarosh/gaspass/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/github/license/Nsarosh/gaspass)](LICENSE)
+[![Pharos Atlantic chain 688689](https://img.shields.io/badge/Pharos%20Atlantic-chain%20688689-blue)](docs/PHAROS_COMPATIBILITY.md)
+
 Reusable gas-sponsorship infrastructure for the Pharos Atlantic
 testnet (chain ID **688689**), built on the canonical ERC-4337
 EntryPoint v0.7.0 at `0x0000000071727De22E5E9d8BAf0edAc6f37da032`.
@@ -14,8 +18,12 @@ install, which may need network access; the quickstart run itself
 needs no network, wallet, signing, or secrets):
 `npm --prefix sdk run example:quickstart` — see
 [Quickstart](#quickstart-offline-no-transaction) and
-`docs/QUICKSTART.md`. Architecture: `docs/ARCHITECTURE_OVERVIEW.md`.
-Demo (< 3 min): `docs/DEMO_SCRIPT.md`. Full status, deployment record,
+`docs/QUICKSTART.md`. Evaluator FAQ: `docs/FAQ.md`. Architecture:
+`docs/ARCHITECTURE_OVERVIEW.md`.
+Demo (< 3 min): `docs/DEMO_SCRIPT.md` — a 2:30 captioned, silent
+recording exists locally only (not uploaded, not in git; upload is a
+pending owner decision, so no public video URL yet). Full status,
+deployment record,
 and limitations: `SUBMISSION_README.md`; evidence index:
 `EVIDENCE_PACK_INDEX.md`.
 
@@ -313,8 +321,10 @@ fully-secure claim is made.
 - **Public repo live: https://github.com/Nsarosh/gaspass** (`main`, MIT; clean-clone gate
   PASSED 2026-12-11, Phase 8.5.92 Session 7; initial push and public
   verification 2026-12-11, Phase 8.5.93 Session 8); dependency audit
-  status unknown (`npm audit` policy-blocked — unknown, not a pass);
-  no CI.
+  status unknown (`npm audit` policy-blocked — unknown, not a pass).
+  CI workflow (`.github/workflows/ci.yml`) added 2026-12-11
+  (Phase 8.5.95 Session 10); the badge above reflects its first run
+  after push — until then it proves nothing.
   Key rotation remains the owner's outstanding action.
 - Submission route/deadline: announcement 19 Dec 2026 21:59 Dhaka vs
   guide campaign ending 17 Dec — plan conservatively for 17 Dec;
@@ -332,7 +342,7 @@ scripts/     deployment & ops scripts (forge script, Atlantic-gated)
 sdk/         TypeScript SDK + templates + examples (incl. quickstart)
 app/         dashboard (Sponsor Intelligence, proof/evidence, trust UI)
 detector/    read-only Python detector + monitor (never transacts)
-docs/        architecture overview, quickstart, demo script, runbooks
+docs/        architecture overview, quickstart, FAQ, demo script, runbooks
 evidence/    ChallengeSponsor boundary/control records + scripts
 deployments/ historical Atlantic deployment record (commit 91998ce)
 lib/         forge-std, openzeppelin-contracts

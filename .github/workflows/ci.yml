@@ -1,0 +1,250 @@
+name: CI
+
+# GasPass continuous integration.
+#
+# Jobs mirror docs/QUICKSTART.md §3 exactly (same commands, same order
+# constraints). Read docs/CI.md for how to interpret results — in
+# particular the Foundry job, whose suite is NOT green: it carries a
+# disclosed baseline of 56 known failures (1,469 passed / 56 failed /
+# 2 skipped) and this workflow gates on that baseline instead of
+# hiding it. A green workflow therefore means "no regression against
+# the disclosed baseline", not "every Foundry test passes".
+
+"on":
+  push:
+  pull_request:
+
+# Least privilege: CI only reads the repository. No job writes,
+# comments, publishes, or deploys.
+permissions:
+  contents: read
+
+# Superseded pull-request runs are cancelled; pushes (e.g. to main)
+# always run to completion so every pushed commit gets a full result.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  sdk:
+    name: SDK (quickstart + tests + typecheck + build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # Recursive: lib/openzeppelin-contracts is a git submodule and
+      # `forge build` (whose artifacts in out/ the SDK Anvil suites
+      # read) fails without it. forge-std is vendored.
+      - name: Checkout (with submodules)
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      # SDK declares Node >=20 (sdk/package.json engines). Node 22 is
+      # used for both Node jobs so SDK and app share one runtime; it
+      # satisfies the SDK floor and the app's >=22.18 floor.
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: sdk/package-lock.json
+
+      # Pinned to the Foundry version the gates were verified with
+      # locally (forge 1.10.1). Bump deliberately, not implicitly.
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.10.1
+
+      # Cache the downloaded solc (foundry.toml pins solc 0.8.24)
+      # so repeat runs skip the compiler download.
+      - name: Cache solc
+        uses: actions/cache@v4
+        with:
+          path: ~/.svm
+          key: svm-${{ runner.os }}-${{ hashFiles('foundry.toml') }}
+
+      # Must precede the SDK tests: the Anvil-backed suites read the
+      # compiled artifacts in out/ and fail with ENOENT without them
+      # (docs/QUICKSTART.md §3).
+      - name: Build contracts (artifacts for SDK tests)
+        run: forge build
+
+      # `npm ci` is the CI equivalent of QUICKSTART's `npm install`:
+      # it installs exactly the committed lockfile.
+      - name: Install SDK dependencies
+        run: npm --prefix sdk ci --no-audit --no-fund
+
+      - name: Offline quickstart example
+        run: npm --prefix sdk run example:quickstart
+
+      - name: SDK tests
+        run: npm --prefix sdk test
+
+      - name: SDK typecheck
+        run: npm --prefix sdk run typecheck
+
+      - name: SDK examples typecheck
+        run: npm --prefix sdk run typecheck:examples
+
+      - name: SDK build
+        run: npm --prefix sdk run build
+
+  app:
+    name: App (tests + typecheck + build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # No submodules: the dashboard app does not read contract
+      # artifacts or lib/.
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # App declares Node >=22.18 (app/package.json engines); the
+      # latest Node 22.x satisfies that floor.
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install app dependencies
+        run: npm --prefix app ci --no-audit --no-fund
+
+      - name: App tests
+        run: npm --prefix app test
+
+      - name: App typecheck
+        run: npm --prefix app run typecheck
+
+      - name: App build
+        run: npm --prefix app run build
+
+  detector:
+    name: Detector + monitor (Python unittests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Stdlib-only suites (no requirements file in detector/);
+      # verified locally on Python 3.12: detector 377 tests,
+      # monitor 38 tests, both OK.
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Detector tests
+        run: python3 -m unittest discover -s detector/tests
+
+      - name: Monitor tests
+        run: python3 -m unittest discover -s detector/monitor/tests
+
+  foundry:
+    # The name says it plainly: this suite is not green. The job
+    # gates on the disclosed baseline (see the check step below and
+    # docs/CI.md) so regressions fail CI while the 56 known failures
+    # stay visible in the log, the summary, and the uploaded artifact
+    # instead of being hidden behind continue-on-error.
+    name: Foundry (baseline-gated — 56 known failures, NOT green)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout (with submodules)
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.10.1
+
+      - name: Cache solc
+        uses: actions/cache@v4
+        with:
+          path: ~/.svm
+          key: svm-${{ runner.os }}-${{ hashFiles('foundry.toml') }}
+
+      - name: Run Foundry suite and check disclosed baseline
+        shell: bash
+        run: |
+          set -uo pipefail
+          # forge test exits 1 while the baseline failures exist;
+          # that exit code is expected and handled by the baseline
+          # check below — it is not swallowed silently: the full log
+          # is printed here and uploaded as an artifact.
+          forge test 2>&1 | tee forge-test.log
+          forge_exit=${PIPESTATUS[0]}
+          echo "forge test exit code: ${forge_exit} (1 is expected while baseline failures remain)"
+          python3 - <<'PY'
+          import os, re, sys
+
+          # Disclosed baseline (README.md "Test evidence",
+          # docs/QUICKSTART.md §3): 1,469 passed / 56 failed /
+          # 2 skipped. The gate fails if passing tests drop below
+          # the baseline, failures rise above it, or skips grow.
+          # Fixing a baseline failure (failed < 56) passes — then
+          # lower BASELINE_FAILED here and in docs/CI.md/README.md
+          # in the same commit so the disclosure stays exact.
+          BASELINE_PASSED = 1469
+          BASELINE_FAILED = 56
+          BASELINE_SKIPPED = 2
+
+          log = open("forge-test.log", encoding="utf-8", errors="replace").read()
+          # Final forge summary line, e.g.:
+          # "Ran 1527 tests ...: 1469 tests passed, 56 failed, 2 skipped"
+          matches = re.findall(
+              r"(\d[\d,]*)\s+tests passed,\s*(\d[\d,]*)\s+failed,\s*(\d[\d,]*)\s+skipped",
+              log,
+          )
+          summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+          def summarise(lines):
+              text = "\n".join(lines) + "\n"
+              print(text)
+              if summary_path:
+                  with open(summary_path, "a", encoding="utf-8") as fh:
+                      fh.write(text)
+
+          if not matches:
+              summarise([
+                  "## Foundry baseline check: FAILED TO PARSE",
+                  "",
+                  "No forge summary line found in the test log. The suite "
+                  "may have crashed before finishing, or the forge output "
+                  "format changed. This is a CI failure, not a pass — "
+                  "inspect the full log / uploaded artifact.",
+              ])
+              sys.exit(1)
+
+          passed, failed, skipped = (int(v.replace(",", "")) for v in matches[-1])
+          ok = (
+              passed >= BASELINE_PASSED
+              and failed <= BASELINE_FAILED
+              and skipped <= BASELINE_SKIPPED
+          )
+          summarise([
+              "## Foundry baseline check: " + ("PASS (no regression)" if ok else "FAIL (regression vs baseline)"),
+              "",
+              f"- This run: **{passed} passed / {failed} failed / {skipped} skipped**",
+              f"- Disclosed baseline: {BASELINE_PASSED} passed / {BASELINE_FAILED} failed / {BASELINE_SKIPPED} skipped",
+              "",
+              "The Foundry suite is **not green**: the baseline failures are "
+              "known and disclosed (README.md, docs/CI.md). This job passes "
+              "only when results are at or better than the baseline; any "
+              "new failure, lost passing test, or extra skip fails CI.",
+          ])
+          sys.exit(0 if ok else 1)
+          PY
+
+      - name: Upload Foundry test log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: forge-test-log
+          path: forge-test.log
+          retention-days: 7
+          if-no-files-found: ignore

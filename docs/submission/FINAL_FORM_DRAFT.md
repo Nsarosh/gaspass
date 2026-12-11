@@ -1,0 +1,279 @@
+# GasPass — Final Submission Form Draft (paste-ready, NOT submitted)
+
+Phase 8.5.94 Session 9 (Sergeant 2), 2026-12-11. **Nothing in this file has
+been submitted, emailed, uploaded, or hosted.** Owner final go + live-form
+screenshot remain hard gates (see `SUBMISSION_DAY_RUNBOOK.md`).
+
+## Field-confirmation status (honest)
+
+- Guide fetched publicly 2026-12-11 (no sign-in):
+  https://daffy-helicona-72b.notion.site/Build-Gasless-on-Pharos-Developer-Challenge-42be6346f1e880538bc4d1da4389ca72?pvs=73
+  — confirms: Pharos Atlantic Testnet, chain ID 688689, campaign dates
+  **07/12/26 to 17/12/26**, 1,500 PROS across top five, registration +
+  submission form links, native sponsored tx type `0x53` / 8-field
+  `PaymentContext`, fee rules (app-level revert still consumes quota).
+  Fetched text ends at guide §2; later sections (exact required fields)
+  were **not** captured.
+- Submission form fetched publicly 2026-12-11 (no sign-in, nothing filled):
+  https://forms.gle/MZh3wVj4VYKg8qb36 — only the title and three track
+  options were visible in fetched text:
+  1. `Custom willPay Policy Contract`
+  2. `Preflight Guard / Monitor (SDK or CLI)`
+  3. `Minimal Gasless App or Agent`
+  **All other submission-form field names/labels/order/required-ness are
+  TO-CONFIRM at submission time.** This draft is therefore organised by
+  content block, mapped to the known required items (Git repo, README,
+  verification scripts, tx hashes) plus standard fields. At fill time,
+  paste each block into the matching field; if a field has a character
+  limit, use the short variant supplied.
+- Registration form fetched publicly 2026-12-11 (nothing filled):
+  https://forms.gle/7hU3vY5B9r3NMEKi7 — fields: Email*, Your Name / Your
+  Team Name*, GitHub Profile URL*, Discord Username*, Telegram Username*,
+  "Which one do you prefer?"* (Receive address pack from Pharos / Bring
+  your own addresses).
+
+## ⚠️ Track selection — owner/Code Cao decision (placeholder)
+
+**Recommended primary: `Preflight Guard / Monitor (SDK or CLI)`.**
+Reasoning: GasPass's contracts are an ERC-4337 paymaster system, **not** a
+native Pharos `willPay` (type `0x53`) policy contract; selecting
+`Custom willPay Policy Contract` would mislabel the mechanism. The SDK's
+policy simulation, quota explainability, receipt reconciliation, and the
+read-only detector/monitor are a preflight guard/monitor in substance, and
+the ChallengeSponsor boundary evidence demonstrates exactly the guard
+behaviour (exact-edge approve / +1 wei reject / gas-limit reject).
+**Owner to confirm** (ideally with Code Cao via the Dec 15 email brief):
+if the organisers prefer policy-contract entries regardless of mechanism,
+switch to track 1 and use the alternate one-liner in §3. Do not submit
+under a track label that misstates the mechanism without that confirmation.
+
+---
+
+## 1. Project name
+
+```
+GasPass
+```
+
+## 2. Tagline (one line)
+
+```
+Reusable gas sponsorship for Pharos Atlantic: per-policy caps, reservations, a self-defending controller, and wei-exact settlement you can verify offline.
+```
+
+Short variant (≤100 chars):
+
+```
+Gas sponsorship infrastructure for Pharos Atlantic with wei-exact, verifiable settlement.
+```
+
+## 3. Track / category
+
+```
+Preflight Guard / Monitor (SDK or CLI)
+```
+[PLACEHOLDER — owner/Code Cao confirmation, see track note above.
+Alternate one-liner if track 1 is directed: "GasPass is a policy-contract
+sponsorship system (ERC-4337 paymaster, not native willPay) with SDK
+preflight simulation and receipt reconciliation."]
+
+## 4. Short description (~120 words)
+
+```
+GasPass is reusable gas-sponsorship infrastructure for the Pharos Atlantic
+testnet (chain ID 688689), built on the canonical ERC-4337 EntryPoint
+v0.7.0. On Pharos the fee is charged by declared gas_limit, not gas used,
+so a sponsor needs validation-time bounds on declared gas and spend,
+quota accounting that cannot be raced, and proof afterwards that
+settlement happened exactly as claimed. GasPass provides that layer:
+policy contracts with per-policy caps, 15-dimension quotas, reservations
+and a self-defending controller; a TypeScript SDK with offline policy
+simulation, quota explainability and wei-exact receipt reconciliation;
+and a read-only dashboard whose trust model never renders unverified
+state as healthy. Boundary behaviour is proven on-chain against the
+challenge ChallengeSponsor, and every claim is reproducible from the
+public repo.
+```
+
+## 5. Long description
+
+```
+Problem. Sponsoring another user's gas means underwriting whatever their
+transaction declares. On Pharos this is sharper than on stock EVM chains:
+the fee is charged by gas_limit, not gas used, so an operation declaring
+a huge limit costs the sponsor the full declared amount even if execution
+is trivial. A sponsor therefore needs validation-time bounds on declared
+gas and spend, quota/budget accounting that cannot be raced or silently
+under-recorded, and a way to prove afterwards that settlement happened
+exactly as claimed.
+
+Solution. GasPass is that layer, as contracts + SDK + read-only dashboard:
+- Contracts: GasPassRegistry (policies, authorization, quota/budget
+  ledgers), GasPassPaymaster (validation bounds, reserve-inclusive postOp
+  settlement), QuotaEngine (15 hierarchical quota dimensions,
+  reservations, freeze), ScopedAuthorization (EIP-712 scoped
+  authorizations), SelfDefendingController (rate limits, global caps,
+  circuit breaker), SponsorshipReservation (pre-reservation against the
+  UserOp hash, closing the validation-to-inclusion race), GasPassNFT
+  (ERC-1155 entitlement; holding it alone never authorizes),
+  GasStreamController (time-accrued quota; streams OFF on the live
+  deployment), TrustRegistry.
+- SDK (@pharos-gaspass/sdk): init / activate / execute, read-only
+  inspector, reservation client, one-time activation with templates and
+  an example DApp, offline policy simulation (simulatePolicy), quota
+  explainability (structured boundary/current/limit/remaining/
+  remediation records), and receipt reconciliation (reconcileReceipt)
+  that checks submission, bundler claim, chain receipt/logs and
+  quota/balance accounting wei-exactly, with no tolerances. It never
+  takes a raw private key.
+- Dashboard: read-only Sponsor Intelligence, policy engine + simulator,
+  proof/evidence screens. Environment, RPC connection,
+  configured-address check and the historical verified deployment record
+  are separate trust axes; demo/disconnected/unverified states can never
+  render HEALTHY, and every metric carries provenance.
+- Detector: read-only Python detector + monitor; never transacts.
+
+How sponsorship works. An admin creates a policy (caps, budgets,
+target/selector allowlists, expiry); the sponsor funds the paymaster's
+EntryPoint deposit. A policy spends only while also allowlisted on the
+paymaster (default deny) — two independent gates. The sponsor authorizes
+the user's smart account once; repeated sponsored calls then need no
+sponsor action. The SDK pre-reserves the worst-case cost before signing.
+validatePaymasterUserOp enforces liveness/circuit breaker, policy active,
+user authorized, entitlement re-checked in the registry,
+target/selector allowlist (empty = deny), the declared-gas bound
+callGasLimit + verificationGasLimit + preVerificationGas <= maxGasPerTx
+plus per-component caps, worst-case cost vs maxSpendPerTx, per-user
+quota/daily limits, sponsor budget and global caps, rate limits, and
+reservation validity. postOp settles reserve-inclusively; a reverted
+inner call still settles, because the sponsor paid and the spend must be
+recorded.
+
+Two topologies are deployed on Atlantic: a singleton paymaster and a
+per-policy unit paymaster (a compromised sponsor is bounded to its own
+policy's deposit). VerifyDeployment: 24 passed / 0 failed / 0 warnings
+(historical deployment record, commit 91998ce). Live proof is exactly
+three UserOps: one failed on-chain (AA95 out of gas, diagnosed by replay,
+fix recorded), two succeeded with the accounting identity
+realised + unspent reserve = settled exact to the wei
+(677,057 + 241,184 = 918,241 gwei; 644,597 + 256,574 = 901,171 gwei).
+Honest scope: both successes were empty-batch no-ops under empty
+allowlists — no real target call is proven live yet.
+
+ChallengeSponsor boundary evidence (mandatory Step 2) is executed and
+independently verified — see the transaction-hash field. The SDK
+simulator reproduces every boundary row offline, including the exact
+quota edge (reserve == remaining quota approves) and the +1 wei
+over-edge (rejects), in a one-command offline quickstart.
+
+Tests: SDK 301/301, dashboard app 307/307, detector 377/377, monitor
+38/38; Foundry 1,469 passed / 56 failed / 2 skipped — the 56 are a known
+baseline failing set, disclosed; the suite exits 1 and is not described
+as green. In-repo audits are agent/model audits, not an independent
+external audit. No production-ready or fully-secure claim is made;
+limitations are disclosed in the repo README and SUBMISSION_README.md.
+```
+
+## 6. Repository URL
+
+```
+https://github.com/Nsarosh/gaspass
+```
+(Public, default branch `main`, MIT license. Submitted commit: record the
+exact HEAD at submission time in the runbook log; do not paste a stale
+hash into the form unless the form asks for a commit.)
+
+## 7. Chain / network
+
+```
+Pharos Atlantic testnet, chain ID 688689
+```
+
+## 8. Contract addresses (Atlantic, historical deployment record)
+
+```
+EntryPoint (canonical ERC-4337 v0.7.0): 0x0000000071727De22E5E9d8BAf0edAc6f37da032
+Singleton paymaster: 0x1CD0503bacfa3De01239C38987308c718A67e50E
+Singleton registry: 0x3E83d1c9dfa0D13433f8E35517FE52beD92cE78e
+Singleton defender (SelfDefendingController): 0x11B6d8C46F3EA863Bd29415F96F19D58D59fC68b
+Singleton reservation: 0xc65BEe0C4C8A5a359270c987AcC6B3c43dDee493
+Unit paymaster: 0x0430bd041cFdc7b151b306644afcC7a9AF0af5Fc
+Unit defender: 0x083fc6dc720bc3Db8912815619433Bbc27DefAA7
+Unit reservation: 0x1D603ad7974C8caBa5AC6e422918ca2f6c646c92
+Deployment record: deployments/atlantic-testnet.json (verified: true, historical commit 91998ce); streams OFF.
+Challenge contracts (not GasPass contracts): ChallengeSponsor 0xfa219F1493D5ee63cEbC266327E40F0A299D431B, ReferenceApp 0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983, SponsorRegistry 0x6971878d08a820dcd2ac83a879752788ade4f6c5.
+```
+
+## 9. Transaction hashes / on-chain evidence
+
+```
+ChallengeSponsor boundary A run(0) — approved, target reverted: tx 0xda5df4e6106b9a6c85d1967aa5e2b004df27b5e017eff1efb4712a4d617d520d, block 34,405,531, receipt status 0, QuotaReserved present, quota 0.02 -> 0.01985 PROS (reserve 0.00015 kept despite revert), sender delta 0, vault delta = -fee exactly.
+ChallengeSponsor control B run(1) — clean success: tx 0xd1b3209f3ca1c4677b61d6cc8f5b57f33e250890d46202783e05b4b39468bc61, block 34,405,552, receipt status 1, quota 0.01 -> 0.00985 PROS, sender delta 0, vault delta = -fee exactly.
+Zero-spend boundary checks (read-only checkPayment, block 34,405,378): reserve == remaining quota (100,000 x 200 gwei = 0.02 PROS) -> Decision 0 Approved; same at +1 wei fee -> Decision 9 InsufficientBudget; gasLimit 300,001 -> Decision 8 GasLimitTooHigh; wallet C quota 0 -> Decision 9 InsufficientBudget.
+GasPass live UserOps: op2 (unit, success) tx 0xa2015281f008e049ee1ccb78c21a7925312465dfae743ef83cb088c3eae18084, block 34,356,572; op3 (singleton, success) tx 0xe929c8765f452cfeb6a022a1db619d6b4b2a020f2d21f0ba726739083dd4f195, block 34,356,647. Both empty-batch no-ops; accounting identity exact to the wei (see long description). op1 failed on-chain (AA95 out of gas, block 34,355,831), diagnosed and disclosed.
+Full records: evidence/challenge-sponsor/RESULTS.md and JSON beside it in the repo.
+```
+
+## 10. Verification steps for reviewers (reproducibility)
+
+```
+1. Clone https://github.com/Nsarosh/gaspass (public, main, MIT). Read README.md, then SUBMISSION_README.md and EVIDENCE_PACK_INDEX.md.
+2. Offline quickstart (no wallet, signing, secrets, or transaction; Node >= 20): npm --prefix sdk install (once, may need network), then npm --prefix sdk run example:quickstart. It simulates the exact quota edge (accept, Decision 0) and the +1 wei over-edge (reject, Decision 9 with remediation), reconciles boundary A and control B wei-exactly, then shows a 1-wei tamper flipping the verdict to mismatch. Expected output: docs/QUICKSTART.md.
+3. Test suites: npm --prefix sdk test (301/301; needs Anvil on PATH and forge build artifacts first — docs/QUICKSTART.md section 3 gives the exact order); dashboard app suite 307/307. Foundry: 1,469 passed / 56 failed / 2 skipped (known baseline failures, disclosed; suite exits 1).
+4. On-chain check: fetch the boundary/control tx hashes from any Atlantic RPC/explorer (eth_getTransactionReceipt); confirm receipt status, the QuotaReserved log, and quota/balance state at block-1 vs the receipt block; feed those values into reconcileReceipt (sdk/RECONCILE.md). Reconciliation proves supplied pieces agree; chain truth requires a receipt source you trust.
+5. Deployment verification script: scripts/VerifyDeployment.s.sol (historical result 24/0/0 at deployment commit 91998ce; record in deployments/atlantic-testnet.json).
+Demo script (<3 min): docs/DEMO_SCRIPT.md. Architecture: docs/ARCHITECTURE_OVERVIEW.md.
+```
+
+## 11. Tech stack
+
+```
+Solidity (ERC-4337 paymaster system, Foundry), TypeScript SDK (viem-based, @pharos-gaspass/sdk), React dashboard (read-only), Python detector/monitor (read-only). Pharos Atlantic testnet, chain ID 688689.
+```
+
+## 12. Limitations (paste if the form asks; otherwise they are in the README)
+
+```
+Disclosed, not hidden: R-23 is OPEN (High; cancel/revoke halves
+mechanism-safe only, cumulative loss unbounded). The maximal
+fully-configured QuotaEngine configuration exceeds validation stipends
+and is advisory-only by owner decision; realistic configurations work
+(check() 57,109 / 60,000 gas). No real target call is proven live yet
+(live ops were empty-batch no-ops); streams are OFF; PostOpRevertReason
+live decoding is unproven (no live instance). There is no public ERC-4337
+bundler for Atlantic; live UserOps used direct handleOps and bundler
+transport is unverified end-to-end. The detector live feed is unwired
+(monitor figures are a dated snapshot). Timelock is undeployed
+(single-operator interim). 56 Foundry baseline failures remain. In-repo
+audits are agent/model audits, not an independent external audit; no
+production-ready or fully-secure claim is made.
+```
+
+## 13. Owner-only placeholders (fill at submission; do not guess)
+
+```
+Team / name:            [OWNER: team or solo name as registered]
+Contact email:          [OWNER: email — must match registration if registered]
+GitHub profile URL:     [OWNER: confirm — repo owner is Nsarosh; profile URL https://github.com/Nsarosh if that is the submitting identity]
+Discord username:       [OWNER]
+Telegram username:      [OWNER]
+Demo video URL:         [OWNER DECISION: local file in production (S1); upload/hosting not yet approved — paste URL only after owner-approved upload, or leave blank / "available on request" only if the form allows]
+Hosted demo URL:        [OWNER DECISION: none exists; paste only after owner-approved hosting, or leave blank]
+Track:                  [OWNER/CODE CAO CONFIRMATION — recommended: Preflight Guard / Monitor (SDK or CLI)]
+Registration status:    [OWNER CONFIRMATION: registered or not; if not, register first — see DEADLINE_REGISTRATION_CHECKLIST.md]
+```
+
+## 14. If the form asks things not covered above
+
+- "What did you build during the campaign / what's new": use §5 paragraphs
+  2–3 plus: policy simulation, receipt-reconciliation verifier, quota
+  explainability, judge-first README/quickstart/demo script, dashboard
+  trust model, ChallengeSponsor boundary evidence.
+- "How does it protect sponsor quotas": §5 "How sponsorship works" +
+  declared-gas bound (Pharos charges by limit) + reservations +
+  self-defending controller.
+- "Future work": close R-23, real target-call live proof, bundler
+  transport verification, detector live feed, timelock deployment,
+  independent external audit. (Do not promise dates.)
+- Any field asking for a private key / seed / password: **never fill**
+  (Google Forms itself warns never to submit passwords).

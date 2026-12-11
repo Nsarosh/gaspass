@@ -40,11 +40,11 @@ Status key: **ready** = done/in bundle · **needs-user** = owner decision/action
 | Screenshots | ready | `submission-bundle/screenshots/` — 23 numbered PNGs (dark/light/mobile) + 6 final live/demo PNGs + `screenshot-report.json` (report covers shots 01–21; 22–23 and finals noted in bundle README). |
 | Deployment proof (addresses, chain, verification) | ready | Filled historical record on branch: `deployments/atlantic-testnet.json` (`verified: true`, historical commit `91998ce`, Atlantic 688689, VerifyDeployment 24/0/0) + bundle copy/note; singleton + unit addresses and op2/op3 I1 proof in `SUBMISSION_README.md`. Historical evidence, not current RPC health. |
 | Test evidence | ready | `submission-bundle/audit/TEST_EVIDENCE.md` + 8.5.84 report: Foundry 1,469/56/2 (56 known baseline failures, disclosed), SDK 301/301, app 307/307, detector 377/377, monitor 38/38, WCAG 2.2 AA. |
-| Source snapshot reference | ready | `submission-bundle/SOURCE_REFERENCE.md` — branch `phase-8577-nemotron-audit`, HEAD `1aec6a3` (Session 4 integration) + Session 6/7 license/doc integration in the Phase 8.5.92 Session 7 integration commit (final submitted commit recorded at submission; Foundry counts measured at `f56148a`). |
+| Source snapshot reference | ready | `submission-bundle/SOURCE_REFERENCE.md` — branch `phase-8577-nemotron-audit`, bundle snapshot HEAD `1aec6a3` (Session 4 integration) + Session 6/7 license/doc integration in the Phase 8.5.92 Session 7 integration commit; worktree HEAD at Session 10 start `9d513e1` (= remote `main`), superseded by the Session 10 commit (final submitted commit recorded at submission; Foundry counts measured at `f56148a`). Bundle is 91 files (`submission-bundle/MANIFEST.md`). |
 | ChallengeSponsor boundary/control evidence | **ready** | ChallengeSponsor `0xfa219F1493D5ee63cEbC266327E40F0A299D431B`, ReferenceApp `0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983`, SponsorRegistry `0x6971878d08a820dcd2ac83a879752788ade4f6c5`; A boundary + zero-spend boundaries + B control executed, receipts independently verified; bundle copy under `evidence/challenge-sponsor/`. |
 | Verification scripts | ready | `scripts/VerifyDeployment.s.sol`, offline `npm --prefix sdk run example:quickstart`, simulation/explainability/reconcile test suites, and receipt checks per `evidence/challenge-sponsor/TX_PLAN.md` + `sdk/RECONCILE.md`. |
 | Repository link | **ready** | https://github.com/Nsarosh/gaspass — public, default branch `main`, MIT license (root `LICENSE`, Copyright (c) 2026 Noman Siddik Arosh), detected as MIT by GitHub. Initial push of integration commit `be75f5c` and logged-out verification (fresh unauthenticated clone, README rendered, offline quickstart exit 0) completed 2026-12-11 (Phase 8.5.93 Session 8); clean-clone gate PASSED Session 7. |
-| Demo video | **needs-user** | None exists (no .mp4/.mov/.webm). Assets + 2–3 min script ready in route doc §6.3; owner decides record or submit without. |
+| Demo video | **needs-user** | A 2:30 captioned, silent recording now exists **locally only** (not uploaded, not in git), following `docs/DEMO_SCRIPT.md`. Upload/hosting is a pending owner decision — no public video URL exists yet; do not invent one. Owner decides upload or submit without. |
 | Live demo URL (hosted dashboard) | **needs-user** | None exists; static-host options/risks in route doc §6.4. Owner decides; S2 hosted nothing. |
 | Submission / registration forms | ready (links) | Submission https://forms.gle/MZh3wVj4VYKg8qb36 · registration https://forms.gle/7hU3vY5B9r3NMEKi7. Not submitted/registered by S2; confirm registration status + exact field list from live guide. |
 | Deadline | **needs-confirmation** | Announcement 19 Dec 23:59 UTC+8 vs guide 7–17 Dec; plan 17 Dec. Email cutoff 16 Dec 21:59 Dhaka (`code@pharos.xyz`), decide by Dec 15. |
@@ -83,7 +83,9 @@ route, deadline, or eligibility.
 - **Repository link:** https://github.com/Nsarosh/gaspass
 - **ChallengeSponsor tx hashes:** boundary A `0xda5df4e6106b9a6c85d1967aa5e2b004df27b5e017eff1efb4712a4d617d520d` (status 0, block 34,405,531); control B `0xd1b3209f3ca1c4677b61d6cc8f5b57f33e250890d46202783e05b4b39468bc61` (status 1, block 34,405,552); zero-spend boundary decisions in `evidence/challenge-sponsor/RESULTS.md`.
 - **GasPass live-proof tx hashes:** op2/op3 in `SUBMISSION_README.md`.
-- **Demo video / live demo URL:** needs-user (none exists yet).
+- **Demo video / live demo URL:** needs-user (2:30 captioned silent
+  recording exists locally only, not uploaded, not in git; no hosted
+  dashboard URL — no public URL for either yet).
 - **Team / contact / socials:** needs-user (owner supplies; not in the
   bundle).
 - **Tech stack / categories:** Solidity + ERC-4337 paymaster, TypeScript

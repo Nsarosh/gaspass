@@ -1,18 +1,18 @@
 # GasPass Submission Bundle — Manifest
 
-Phase 8.5.93 Session 8: public repository live at https://github.com/Nsarosh/gaspass (public, default branch `main`, MIT detected by GitHub); initial push of integration commit `be75f5cc1042716c51b76eb5873bf16fda8742c5` plus logged-out verification (fresh unauthenticated clone, README rendered, offline quickstart exit 0) completed 2026-12-11, and the verified URL integrated into the submission docs in this bundle. Clean-clone gate PASSED 2026-12-11 (Phase 8.5.92 Session 7: fresh-clone quickstart + SDK 301/301, app 307/307, detector 377/377, monitor 38/38; Foundry 1,469/56/2 with the 56 known disclosed baseline failures). Source tree: branch `phase-8577-nemotron-audit`; final submitted commit recorded at submission.
+Phase 8.5.95 Session 10: CI workflow (`.github/workflows/ci.yml`, 4 jobs incl. baseline-gated Foundry, first run after the Session 10 push — no CI result claimed here) + evaluator polish (FAQ, badges, issue/PR templates) + Session 9 submission-preparation docs (`submission/` copies of `docs/submission/`; demo video exists locally only, not uploaded; email brief unsent) integrated and bundle re-synced 2026-12-11. Bundle: 91 files total (90 listed below + this MANIFEST.md). Public repository live at https://github.com/Nsarosh/gaspass (public, default branch `main`, MIT detected by GitHub); initial push + logged-out verification Session 8. Clean-clone gate PASSED Session 7; gates re-run Session 10: SDK 301/301, app 307/307, detector 377/377, monitor 38/38; Foundry 1,469/56/2 with the 56 known disclosed baseline failures (re-verified Session 10, exit 1 expected). Source tree: branch `phase-8577-nemotron-audit`, Session 10 start HEAD `9d513e1` (= remote `main` then), superseded by the Session 10 commit; final submitted commit recorded at submission.
 Copies verified byte-identical to sources (SHA-256) at integration time, except bundle-only README.md, SOURCE_REFERENCE.md, and this MANIFEST.md.
 This manifest lists every bundle file except itself; regenerate it if any bundle file changes.
 
 | File | Bytes | SHA-256 (first 16) |
 |---|---:|---|
-| `EVIDENCE_PACK_INDEX.md` | 11,175 | `7f671c7f7daed26c` |
+| `EVIDENCE_PACK_INDEX.md` | 11,325 | `812a2c814f35a533` |
 | `FINAL_SUBMISSION_SUMMARY.md` | 7,362 | `45cb38f5fafd212f` |
-| `PROJECT_README.md` | 18,938 | `f28d2a13aa0012f8` |
-| `README.md` | 4,637 | `ebca0bd44c8fd0b8` |
-| `SOURCE_REFERENCE.md` | 3,529 | `7b79d038eaab6c31` |
-| `SUBMISSION_CHECKLIST.md` | 11,028 | `2fd9fbb6537b6a41` |
-| `SUBMISSION_README.md` | 18,717 | `541393c8b0fec83e` |
+| `PROJECT_README.md` | 19,644 | `1d96258fb42b1967` |
+| `README.md` | 5,151 | `7e97798511c19fbf` |
+| `SOURCE_REFERENCE.md` | 3,923 | `306f5709942c9583` |
+| `SUBMISSION_CHECKLIST.md` | 11,458 | `cb193d944d57ce00` |
+| `SUBMISSION_README.md` | 18,844 | `94116794beed6145` |
 | `SUBMISSION_ROUTE_AND_READINESS.md` | 10,201 | `fb01a23f04845503` |
 | `audit/ARCHITECTURE_REVIEW.md` | 9,963 | `2303be8209283fc5` |
 | `audit/BUG_FIX_REPORT.md` | 11,773 | `4f713e05dbd4fb18` |
@@ -41,10 +41,12 @@ This manifest lists every bundle file except itself; regenerate it if any bundle
 | `feature-ui/APP_DASHBOARD_GUIDE.md` | 17,210 | `96ca0c9bb5786009` |
 | `feature-ui/ARCHITECTURE_OVERVIEW.md` | 10,875 | `8cb9b836605a7fe8` |
 | `feature-ui/AUTHORIZATION_SPEC.md` | 12,535 | `1f5628fc784fcad0` |
+| `feature-ui/CI.md` | 4,779 | `37565a78616c0279` |
 | `feature-ui/COMPONENT_INVENTORY.md` | 6,755 | `fb7dbfea0dd65e82` |
 | `feature-ui/DASHBOARD_GUIDE.md` | 15,905 | `bd65909c1f3fa0a3` |
-| `feature-ui/DEMO_SCRIPT.md` | 5,769 | `6ef54a348b17259d` |
+| `feature-ui/DEMO_SCRIPT.md` | 6,026 | `4ec5f59d20916fc2` |
 | `feature-ui/EXPLAINABILITY.md` | 6,455 | `e010cfeeab3953bd` |
+| `feature-ui/FAQ.md` | 12,186 | `5d190b29b9b9a231` |
 | `feature-ui/FEATURE_EXPANSION_REPORT.md` | 18,325 | `c5307c59cae192e5` |
 | `feature-ui/FRONTEND_ARCHITECTURE.md` | 8,445 | `27c4606ddab9fb45` |
 | `feature-ui/INTEGRATION_GUIDE.md` | 14,755 | `9f7e7c443c25c44c` |
@@ -87,3 +89,10 @@ This manifest lists every bundle file except itself; regenerate it if any bundle
 | `screenshots/final-proof-verification.png` | 165,059 | `35c99f5cc5537178` |
 | `screenshots/final-security-center.png` | 187,801 | `e22e293d9b244f0f` |
 | `screenshots/screenshot-report.json` | 7,920 | `a0653673c9ac4e0c` |
+| `submission/DEADLINE_REGISTRATION_CHECKLIST.md` | 6,053 | `52769d92072db6fc` |
+| `submission/EMAIL_DECISION_BRIEF_DEC15.md` | 6,184 | `37494b65ed7fd316` |
+| `submission/FINAL_FORM_DRAFT.md` | 16,227 | `9421fdf00a377511` |
+| `submission/README.md` | 1,320 | `bf99f7d9b50bb251` |
+| `submission/SUBMISSION_DAY_RUNBOOK.md` | 9,539 | `358107ec8dc5f14b` |
+| `submission/SUBMISSION_PREVIEW.png` | 374,613 | `a2553a4d35cc5742` |
+| `submission/make_preview.py` | 8,276 | `bbdaa132f18f0956` |

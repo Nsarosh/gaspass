@@ -187,3 +187,59 @@ submission, email, transaction, signing, spending, demo hosting or
 wallet use in Session 8. Remaining: deadline 17 vs 19 Dec +
 registration confirmation, demo/hosted decisions, Dec 15 email
 decision, form details, owner's final go + screenshot.
+
+## 2026-12-11 — Phase 8.5.94 Session 9 (submission preparation; demo local)
+
+Completed locally, nothing submitted/emailed/uploaded/hosted: demo
+video recording finished locally (2:30, captioned, silent, following
+`docs/DEMO_SCRIPT.md`; not uploaded, not in git — upload/hosting is a
+pending owner decision, no public video URL); submission form draft
+completed (`docs/submission/FINAL_FORM_DRAFT.md`, owner placeholders
+only: team/contact/socials, demo/hosted URLs, track confirmation)
+with local rehearsal preview (`SUBMISSION_PREVIEW.png`, generator
+`make_preview.py` — not a live-form screenshot); deadline/registration
+checklist (17 vs 19 Dec unconfirmed; plan: ready 15 Dec, submit by
+17 Dec 12:00 Dhaka conservative; registration status unknown);
+Dec 15 email decision brief (recommendation: clarification-only email
+to `code@pharos.xyz`, draft unsent, cutoff 16 Dec 21:59 Dhaka);
+submission-day runbook (screenshot gate before submit). Track
+recommendation: Preflight Guard/Monitor (SDK or CLI). Sergeant 3's CI
+work was BLOCKED in Session 9 by a system execution-risk notice, so
+no CI landed then; it moved to Session 10 under fresh plain-words
+owner approval. No form submission, email, upload, hosting,
+transaction, signing, or spending in Session 9.
+
+## 2026-12-11 — Phase 8.5.95 Session 10 (CI + evaluator polish + push)
+
+Owner plain-words approval 2026-12-11 ~17:30 Dhaka, knowing the
+execution-risk notice: build CI/polish, run tests/scan, push to
+`gaspass` `main` if clean. Sergeant 1: `.github/workflows/ci.yml`
+(4 jobs — SDK [recursive checkout, Node 22, Foundry pinned v1.10.1,
+`forge build` before SDK ci/quickstart/test/typecheck/
+typecheck:examples/build], app [Node 22, ci/test/typecheck/build],
+detector [Python 3.12, detector+monitor unittests], Foundry
+[baseline-gated exact check passed ≥1,469 / failed ≤56 / skipped ≤2,
+NOT green, log artifact]) + `docs/CI.md`; locally validated (YAML
+parse, detector 377, monitor 38, quickstart exit 0, `npm ci
+--dry-run` both, full `forge test` exit 1 at exactly 1,469/56/2,
+baseline parser PASS on real log / FAIL on synthetic 57 failures).
+Sergeant 2: `docs/FAQ.md`, issue/PR templates, `docs/SOCIAL_PREVIEW.md`
+(owner prep note, nothing uploaded), README badges (CI/MIT/chain
+688689) + FAQ/demo links, stale-wording fixes in README,
+SUBMISSION_README, EVIDENCE_PACK_INDEX, SUBMISSION_CHECKLIST,
+DEMO_SCRIPT. Sergeant 3: bundle re-synced (changed docs copied,
+`docs/FAQ.md`+`docs/CI.md` added under `feature-ui/`, Session 9
+`docs/submission/` copied under `submission-bundle/submission/`;
+bundle 82 → 91 files, count references updated, MANIFEST regenerated
+and verified 0 mismatch, secret scan clean — counts only); gates
+re-run exact: `forge build` exit 0, SDK quickstart/test (301/301, 18
+files)/typecheck/typecheck:examples/build all exit 0, app tests
+307/307 (19+7+49+84+76+53+19)/typecheck/build all exit 0; Foundry
+1,469/56/2 + detector 377/377 + monitor 38/38 as re-verified by
+Sergeant 1 this session. Committed and pushed to `main` (SHAs in git
+log / Session 10 report); first CI run follows the push — its result
+is recorded in the follow-up entry/commit, not claimed here. No form
+submission, email, video upload, hosting, transaction, signing, or
+spending in Session 10. Remaining: deadline 17 vs 19 Dec +
+registration confirmation, demo upload/hosted decisions, Dec 15
+email decision, form details, owner's final go + screenshot.

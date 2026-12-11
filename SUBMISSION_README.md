@@ -290,13 +290,16 @@ Foundry/detector labelled by measurement commit)
   snapshot, and no detector feed is wired live.
 - **Rig pin is REHEARSAL-ONLY** — rehearsal evidence, not live
   evidence; it must not be cited as a live deployment pin.
-- **Public repo + MIT approved; clean-clone gate PASSED (2026-12-11, Phase 8.5.92 Session 7), approved push next:**
-  public GitHub repository `gaspass` under Nsarosh (fallback
-  `pharos-gaspass`), `main`, MIT (root `LICENSE`, Copyright (c) 2026
-  Noman Siddik Arosh); no repository URL recorded yet.
+- **Public repo live; clean-clone gate PASSED (2026-12-11, Phase 8.5.92 Session 7):**
+  https://github.com/Nsarosh/gaspass (default branch `main`, MIT,
+  root `LICENSE`, Copyright (c) 2026 Noman Siddik Arosh); initial
+  push and logged-out public verification completed 2026-12-11
+  (Phase 8.5.93 Session 8).
 - **Dependency audit unknown**: `npm audit` returned 403
   (policy-blocked), so dependency vulnerability status is unknown —
-  not a pass. No CI workflow exists in this tree.
+  not a pass. CI workflow (`.github/workflows/ci.yml`) added
+  2026-12-11 (Phase 8.5.95 Session 10); its first run happens after
+  push, so no CI result is claimed yet.
 - **Key rotation is the user's action** and remains outstanding
   (recommended because a key was pasted in chat; no secret is
   reproduced here).

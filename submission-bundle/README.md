@@ -10,7 +10,9 @@ Sat 19 Dec 2026 23:59 UTC+8 (21:59 Dhaka) via
 https://forms.gle/MZh3wVj4VYKg8qb36; guide campaign 7–17 Dec — plan
 conservatively for 17 Dec pending confirmation. See
 `SUBMISSION_ROUTE_AND_READINESS.md` and `SUBMISSION_CHECKLIST.md`.
-Nothing here has been submitted, emailed, uploaded, hosted, or pushed.
+Nothing here has been submitted, emailed, uploaded, or hosted; the
+public repo is live (Session 8) and Session 10 CI/polish is pushed to
+`main` after gates + secret scan (first CI run after that push).
 
 ## Start here
 
@@ -24,12 +26,11 @@ Nothing here has been submitted, emailed, uploaded, hosted, or pushed.
    formats, with ready / needs-user / needs-confirmation status.
 5. `SUBMISSION_ROUTE_AND_READINESS.md` — deadlines/forms/artifacts/
    judging/ChallengeSponsor + repo/LICENSE/demo/hosted prep.
-6. `SOURCE_REFERENCE.md` — branch `phase-8577-nemotron-audit`, HEAD
-   `1aec6a3` + Session 6/7 license/doc integration (Session 7
-   integration commit), and the plain
-   statement that the public repo + MIT are owner-approved with the
-   clean-clone gate PASSED Session 7 with the approved push next
-   (no URL recorded yet).
+6. `SOURCE_REFERENCE.md` — branch `phase-8577-nemotron-audit`,
+   Session 10 start HEAD `9d513e1` (= remote `main` at that point,
+   superseded by the Session 10 commit), public repo
+   https://github.com/Nsarosh/gaspass (MIT, clean-clone gate PASSED
+   Session 7, initial push + logged-out verification Session 8).
 7. `MANIFEST.md` — every bundle file with size and SHA-256 hash.
 
 ## Contents
@@ -49,7 +50,8 @@ Nothing here has been submitted, emailed, uploaded, hosted, or pushed.
   2026-12-11 (MED-1 B-1:1 accepted; QuotaEngine advisory-only) and the
   Phase 8.5.84 hardening supersede those statuses — see
   `SUBMISSION_READINESS.md` and the 8.5.84 report.
-- `feature-ui/` — 20 feature/UI/SDK/evaluator docs: policy simulation
+- `feature-ui/` — 22 feature/UI/SDK/evaluator docs (incl. evaluator
+  FAQ `FAQ.md` and CI guide `CI.md`, added Session 10): policy simulation
   (`SIMULATION.md`), receipt reconciliation (`RECONCILE.md`), quota
   explainability (`EXPLAINABILITY.md`), architecture overview,
   quickstart, demo script, feature expansion report,
@@ -57,6 +59,11 @@ Nothing here has been submitted, emailed, uploaded, hosted, or pushed.
   dashboard guides, UI/UX trust overhaul report, UI design system,
   accessibility report (WCAG 2.2 AA), UI test report, frontend
   architecture, component inventory, Phase 1 completion report.
+- `submission/` — 7 Session 9 submission-preparation files (copies of
+  `docs/submission/`): form draft, deadline/registration checklist,
+  Dec 15 email decision brief (unsent), submission-day runbook,
+  local rehearsal preview PNG + its generator, and index README.
+  Preparation only — nothing submitted or emailed.
 - `evidence/challenge-sponsor/` — executed Step 2 evidence: RESULTS,
   Step 0 gate, boundary/control receipt/state JSON, reproducible
   read-only/execution/verification scripts (no secrets).

@@ -5,6 +5,11 @@ offline run — the demo never sends a transaction, signs, or spends.
 Total spoken time ≈ 2:30 at a normal pace; leave the remaining time
 for questions.
 
+**Recording status (2026-12-11):** a 2:30 captioned, silent recording
+of this script exists locally only — it has not been uploaded
+anywhere and is not in git. Whether and where to upload it is a
+pending owner decision; there is no public video URL yet.
+
 **First screenshot (submission form / opening slide):**
 `app/docs/screenshots/final-live-proof-verification.png` — the Proof &
 Verification screen captured against live chain reads at block

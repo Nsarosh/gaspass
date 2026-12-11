@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Evaluator FAQ
+    url: https://github.com/Nsarosh/gaspass/blob/main/docs/FAQ.md
+    about: Quota boundaries, receipt verification, test evidence, limitations, demo status
+  - name: Quickstart (offline)
+    url: https://github.com/Nsarosh/gaspass/blob/main/docs/QUICKSTART.md
+    about: Run the simulation + receipt reconciliation locally, no wallet or network needed after install
