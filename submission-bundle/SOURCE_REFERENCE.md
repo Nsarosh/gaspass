@@ -1,49 +1,42 @@
 # GasPass — Source Reference
 
-Prepared in Phase 8.5.85 (submission packaging redo, preparation only).
-No submission, upload, push, account creation, deployment, or spend was
-performed. Nothing in this bundle invents a competition link, deadline,
-eligibility rule, or submission route — all of those remain UNVERIFIED
-(see `SUBMISSION_CHECKLIST.md`).
+Prepared in Phase 8.5.85, reconciled Phase 8.5.87 Session 2
+(preparation only). No submission, registration, email, upload, push,
+hosting, account creation, deployment, or spend was performed. Route:
+announcement final Sat 19 Dec 2026 23:59 UTC+8 (21:59 Dhaka),
+submission https://forms.gle/MZh3wVj4VYKg8qb36, registration
+https://forms.gle/7hU3vY5B9r3NMEKi7, email by 16 Dec 21:59 Dhaka to
+`code@pharos.xyz`; guide campaign 7–17 Dec — plan 17 Dec pending
+confirmation (see `SUBMISSION_ROUTE_AND_READINESS.md`).
 
 ## Source tree this bundle was copied from
 
 - Worktree: `~/workspace/8577-nemotron-audit/worktree`
 - Branch: `phase-8577-nemotron-audit`
-- HEAD at packaging: `f56148a` (Phase 8.5.84 elite hardening audit report;
-  on top of UI/UX trust overhaul `c5ca41e` and hardening commits
-  `c8b9704` / `cd00f80` / `a44ea66`)
-- Bundle documents and screenshots are byte-for-byte copies of files in
-  that tree (see `MANIFEST.md` for sizes and SHA-256 hashes). The
-  coordinator's packaging commit will advance HEAD beyond `f56148a`;
-  that does not change the copied content. If a source file is edited
-  after packaging — notably `SUBMISSION_README.md`,
-  `EVIDENCE_PACK_INDEX.md`, and `SUBMISSION_READINESS.md` — the
-  coordinator must re-sync the bundle copies and regenerate
+- HEAD at reconcile: `4116585` (Phase 8.5.86 Session 1 competitive
+  audit; test counts measured at `f56148a` hardening)
+- Bundle documents are byte-for-byte copies of files in that tree (see
+  `MANIFEST.md`). Coordinator integration/S1 evidence finalization will
+  advance HEAD; if any source changes, re-sync copies and regenerate
   `MANIFEST.md` before sending.
 
 ## Main repo / deployment record
 
-- Main repo: `~/workspace/pharos-gaspass`, HEAD `91998ce` at packaging
-  time (not modified by this packaging).
-- The filled, verified deployment record lives in the main repo:
-  `deployments/atlantic-testnet.json` (`verified: true`, commit
-  `91998ce…`). A copy is in `deployment/atlantic-testnet.json` in this
-  bundle; see `deployment/DEPLOYMENT_RECORD_NOTE.md`.
-- The worktree copy of `deployments/atlantic-testnet.json` is the
-  unfilled template (`verified: false`, addresses null) and is **not**
-  the deployment record; it is deliberately not what was copied here.
+- Main repo: `~/workspace/pharos-gaspass` (not modified; read-only
+  source of the filled record, historical commit `91998ce`).
+- The filled historical record is now on this branch at
+  `deployments/atlantic-testnet.json` (`verified: true`, Atlantic
+  688689, VerifyDeployment 24/0/0; historical evidence, not current RPC
+  health), with a bundle copy in `deployment/atlantic-testnet.json`;
+  see `deployment/DEPLOYMENT_RECORD_NOTE.md`.
 
 ## Git remote — plainly stated
 
-**No git remote exists** for this repo (`git remote -v` returns nothing
-in the worktree). History is local only. If the confirmed submission
-route requires a repository link, the owner must host/provide a remote
-first and approve any push; no account was created and nothing was
-pushed during packaging. Until then, this bundle (docs + screenshots +
-deployment record) is the sendable artifact, and the source itself
-would need to be shared by whatever route the owner chooses (hosted
-remote, archive upload, etc.) once the route is known.
+**No git remote exists** for this repo. A Git repo is a required
+artifact, so the owner must pick host/public-vs-private and approve any
+push (options + exact steps: `SUBMISSION_ROUTE_AND_READINESS.md` §6.1);
+no account was created and nothing was pushed. No LICENSE chosen yet
+(§6.2); demo/hosted decisions in §6.3–6.4.
 
 ## Live deployment and current verified numbers (summary)
 

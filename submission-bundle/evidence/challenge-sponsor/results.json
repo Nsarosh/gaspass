@@ -1,0 +1,83 @@
+{
+  "chain_id": 688689,
+  "phase": "8.5.87-session-2-s1",
+  "status": "executed-gate-pass",
+  "challenge_sponsor": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+  "reference_app": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+  "sponsor_registry": "0x6971878d08a820dcd2ac83a879752788ade4f6c5",
+  "broadcasts_total": 2,
+  "wallet_c_broadcast": false,
+  "starter_kit_code_run": false,
+  "step0_block": 34405378,
+  "check_payment": [
+    {
+      "label": "planned-A-run0-150k-1gwei",
+      "gas_limit": "150000",
+      "max_fee_per_gas_wei": "1000000000",
+      "reserve_wei": "150000000000000",
+      "decision": 0
+    },
+    {
+      "label": "planned-B-run1-150k-1gwei",
+      "gas_limit": "150000",
+      "max_fee_per_gas_wei": "1000000000",
+      "reserve_wei": "150000000000000",
+      "decision": 0
+    },
+    {
+      "label": "boundary-C-run1-150k-1gwei",
+      "gas_limit": "150000",
+      "max_fee_per_gas_wei": "1000000000",
+      "reserve_wei": "150000000000000",
+      "decision": 9
+    },
+    {
+      "label": "boundary-gaslimit-300001-A",
+      "gas_limit": "300001",
+      "max_fee_per_gas_wei": "1000000000",
+      "reserve_wei": "300001000000000",
+      "decision": 8
+    },
+    {
+      "label": "boundary-A-exact-edge",
+      "gas_limit": "100000",
+      "max_fee_per_gas_wei": "200000000000",
+      "reserve_wei": "20000000000000000",
+      "decision": 0
+    },
+    {
+      "label": "boundary-A-over-edge-plus1wei-fee",
+      "gas_limit": "100000",
+      "max_fee_per_gas_wei": "200000000001",
+      "reserve_wei": "20000000000100000",
+      "decision": 9
+    }
+  ],
+  "txs": [
+    {
+      "label": "boundary1-A-run0",
+      "tx_hash": "0xda5df4e6106b9a6c85d1967aa5e2b004df27b5e017eff1efb4712a4d617d520d",
+      "block": 34405531,
+      "status": "0x0",
+      "gas_used": "34233",
+      "fee_wei": "34233000000000",
+      "quota_delta_wei": "150000000000000",
+      "sender_balance_delta_wei": "0",
+      "vault_locked_delta_wei": "-34233000000000"
+    },
+    {
+      "label": "control-B-run1",
+      "tx_hash": "0xd1b3209f3ca1c4677b61d6cc8f5b57f33e250890d46202783e05b4b39468bc61",
+      "block": 34405552,
+      "status": "0x1",
+      "gas_used": "34266",
+      "fee_wei": "34266000000000",
+      "quota_delta_wei": "150000000000000",
+      "sender_balance_delta_wei": "0",
+      "vault_locked_delta_wei": "-34266000000000"
+    }
+  ],
+  "total_quota_reserve_consumed_wei": "300000000000000",
+  "total_sponsor_fee_paid_wei": "68499000000000",
+  "sender_funds_spent_wei": "0"
+}

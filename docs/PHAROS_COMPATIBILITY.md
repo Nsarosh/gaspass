@@ -1,5 +1,24 @@
 # Pharos Compatibility Report — GasPass (Phase 1)
 
+> **CORRECTION (Phase 8.5.87 Session 2, 2026-12-11): the ChallengeSponsor
+> requirement is real.** Sections 4, 5, 8.6, and 10 below were written
+> 2026-12-07 before the official guide/announcement reached the team and
+> their "no such official requirement / competition UNVERIFIED" claims
+> are **superseded**. Current facts: Atlantic 688689; ChallengeSponsor
+> `0xfa219F1493D5ee63cEbC266327E40F0A299D431B`, ReferenceApp
+> `0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983`, SponsorRegistry
+> `0x6971878d08a820dcd2ac83a879752788ade4f6c5`; Step 2 quotas
+> A 0.02 / B 0.01 / C 0 PROS; mandatory ≥2 quota-boundary checks +
+> B clean control transaction + confirmed receipts; artifacts Git repo,
+> README, verification scripts, tx hashes; judging usefulness, boundary
+> verification, reproducibility. Deadlines: announcement final
+> Sat 19 Dec 2026 23:59 UTC+8 (21:59 Dhaka), email requests by
+> 16 Dec 21:59 Dhaka to `code@pharos.xyz`, guide campaign 7–17 Dec —
+> plan conservatively for 17 Dec pending confirmation. Canonical
+> reconcile: `SUBMISSION_ROUTE_AND_READINESS.md`; evidence plan:
+> `evidence/challenge-sponsor/`. The dated research below is preserved
+> as history where it does not conflict with this banner.
+
 **Date:** 2026-12-07
 **Status:** Research only. Nothing is deployed, nothing is tested, no contract code exists yet.
 **Sources:** Official Pharos docs (docs.pharos.xyz), official site (pharos.xyz), official GitHub org (github.com/PharosNetwork), and the official Pharos Agent Arena site. Every fact below cites its source. Anything not verifiable in those sources is marked **UNVERIFIED**.
@@ -60,7 +79,7 @@ Evidence of absence (checked 2026-12-07):
 
 ---
 
-## 4. Account A / Account B — UNVERIFIED
+## 4. Account A / Account B — historical research (superseded, see banner)
 
 **No official Pharos source defines "Account A" and "Account B" roles.** A web search for Pharos "Account A" "Account B" sponsor/user gas competition returned no Pharos result defining such roles; the official docs index has no such page.
 
@@ -68,7 +87,7 @@ The only role split Pharos itself documents is the generic one in the Sponsored 
 
 ---
 
-## 5. The competition itself — UNVERIFIED
+## 5. The competition itself — historical research (superseded, see banner)
 
 **No official "Pharos Gasless Sponsorship competition" could be verified.** No official Pharos source (docs, pharos.xyz, official GitHub) names such a competition, its tracks, deadlines, or the submission artifacts named in the brief.
 
@@ -76,13 +95,21 @@ The only official build competition found is the **Pharos Agent Arena · Season 
 - **Status (verified on the site itself, 2026-12-07): "Submissions are closed. Thanks for building. Reviews are in progress, and the final leaderboard will be posted soon."**
 - 31 tasks, all read. **No gas-sponsorship / GasPass / paymaster task exists.** (The closest, "Gas Fee Optimizer", is gas-*price timing*, not sponsorship.)
 - Submission format per task page (representative, x402 task): a proof link reviewers can open (share link, tx hash on explorer, or deployed demo); a repo link if code was written; optional video (+50 points).
-- **No official source requires:** a public GitHub repo at an exact commit hash, a `SUBMISSION_PROOF.md` file, an "Account B control transaction hash", or "at least TWO quota boundary proofs". Those are **brief-supplied requirements, not verified competition requirements**.
+- ~~**No official source requires** a B control transaction hash or at
+  least two quota boundary proofs~~ — **STALE, corrected 8.5.87:** the
+  official guide/announcement does require ≥2 quota-boundary checks +
+  B clean control + confirmed receipts via ChallengeSponsor (see banner).
+  Exact-commit-hash / `SUBMISSION_PROOF.md` specifics remain unconfirmed.
 
 Other official competitions (all closed): "Create Like a PRO · Agent Carnival" (150,000 PROS, Jun 8–Jul 21, 2026); Pharos Agent Centre Skill Builder Campaign (May 25–Jun 8, 2026).
 
 **"GasPass" name check:** web search for "GasPass" + Pharos returns nothing Pharos-related. "GasPass" is a D'CENT Wallet feature for gas-free transactions (unrelated). "Pharos GasPass" is the project's own internal name, not an official Pharos term.
 
-**Implication:** until the user supplies the official source for the Gasless Sponsorship competition (link, track, deadline, submission rules), the build should be framed as **standalone reusable infrastructure against Pharos's verified primitives** (Atlantic Testnet + ERC-4337), with the brief's competition-specific requirements treated as **supplied, not verified**.
+**Implication (superseded 8.5.87):** the official source has since been
+supplied (guide + announcement; see banner and
+`SUBMISSION_ROUTE_AND_READINESS.md`). Competition compliance — above all
+ChallengeSponsor boundary/control evidence — is a real scored
+requirement, alongside the ERC-4337 infrastructure.
 
 ---
 
@@ -111,7 +138,9 @@ Other official competitions (all closed): "Create Like a PRO · Agent Carnival" 
 3. **Gas-limit charging quirk drives paymaster design.** Pharos charges the sponsor by `gas_limit` at inclusion, not gas used. The paymaster must enforce a tight per-policy `gas_limit` cap and reject UserOps whose `callGasLimit + verificationGasLimit + preVerificationGas` exceeds the policy cap — otherwise a single UserOp can drain the sponsor's budget at the full limit.
 4. **ERC-1155 must be proven on testnet before the design depends on it.** Deploy a minimal ERC-1155, mint, transfer, and burn on Atlantic in Phase 2 before building GasPassNFT on it. If it fails, fall back to ERC-721 or a registry-only entitlement (the registry, not the token, is the source of truth for sponsorship — the token must never independently authorize unlimited sponsorship).
 5. **Rate limits shape the dashboard/SDK.** Public RPC: 500 req / 5 min; max 64 pending TXs per address. The dashboard must poll sparingly and the SDK must not spam `eth_call` per UserOp; cache policy/quota reads.
-6. **Competition target is unconfirmed.** Do not claim competition compliance until the user supplies the official competition source. The build proceeds as verified-primitive infrastructure; SUBMISSION_PROOF.md and boundary proofs are still produced as evidence, but their competition standing is unconfirmed.
+6. **Competition target is confirmed (8.5.87 correction).** Boundary
+   proofs + B control via ChallengeSponsor are mandatory scored evidence
+   (see banner); do not claim compliance until S1's receipts land.
 
 ---
 
@@ -127,9 +156,14 @@ Other official competitions (all closed): "Create Like a PRO · Agent Carnival" 
 
 1. "willPay" mechanism/interface/contract — does not exist in official sources.
 2. Native sponsored-transaction interface (tx type, RPC, contract, SDK) — not published.
-3. Account A / Account B roles and control-transaction requirements — not defined officially.
-4. Any official "Gasless Sponsorship" competition, its tracks, deadlines, prizes — not found (only the closed Agent Arena, which has no gas task).
-5. Submission artifacts: exact commit hash, SUBMISSION_PROOF.md, Account B control tx hash, ≥2 quota boundary proofs — not required by any official source found.
+3. ~~Account A/B roles and control-transaction requirements~~ —
+   RESOLVED 8.5.87: Step 2 quotas A 0.02 / B 0.01 / C 0 PROS, B clean
+   control required (see banner).
+4. ~~Any official gasless competition/deadlines~~ — RESOLVED 8.5.87:
+   guide + announcement supplied; 17 vs 19 Dec discrepancy open (banner).
+5. ~~B control hash / ≥2 boundary proofs not required~~ — RESOLVED
+   8.5.87: required. Exact commit hash / SUBMISSION_PROOF.md specifics
+   still unconfirmed.
 6. EVM version / hardfork on Atlantic — not stated.
 7. Precompile list — not published.
 8. EIP-7702 support — no mention.

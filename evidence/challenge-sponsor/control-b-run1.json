@@ -1,0 +1,116 @@
+{
+  "plan": "B-run1",
+  "recordedAtUtc": "2026-12-11T10:23:19.763Z",
+  "rpc": "https://atlantic.dplabs-internal.com",
+  "challengeSponsor": "0xfa219F1493D5ee63cEbC266327E40F0A299D431B",
+  "referenceApp": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+  "sender": "0xEf2a814B2e8Ac9343A641f81C66622C826a256eF",
+  "runArg": 1,
+  "gasLimit": "150000",
+  "maxFeePerGasWei": "1000000000",
+  "maxPriorityFeePerGasWei": "0",
+  "reserveWei": "150000000000000",
+  "expectStatus": "0x1",
+  "chainId": 688689,
+  "preBlock": 34405548,
+  "before": {
+    "blockTag": "0x20cfcac",
+    "balanceWei": "57999999979000",
+    "nonce": 2,
+    "remainingBudgetWei": "10000000000000000"
+  },
+  "checkPaymentPre": {
+    "decision": 0,
+    "reserveWei": "150000000000000",
+    "remainingWei": "10000000000000000"
+  },
+  "derivedAddressMatches": true,
+  "txHashLocal": "0xd1b3209f3ca1c4677b61d6cc8f5b57f33e250890d46202783e05b4b39468bc61",
+  "nonce": 2,
+  "broadcastAtUtc": "2026-12-11T10:23:23.853Z",
+  "txHash": "0xd1b3209f3ca1c4677b61d6cc8f5b57f33e250890d46202783e05b4b39468bc61",
+  "receipt": {
+    "blockHash": "0x583f435a139d494e1dd7a91bb331a1433de8b595d85afb45de2675a34250ded8",
+    "blockNumber": "0x20cfcb0",
+    "contractAddress": null,
+    "cumulativeGasUsed": "0x85da",
+    "effectiveGasPrice": "0x3b9aca00",
+    "from": "0xef2a814b2e8ac9343a641f81c66622c826a256ef",
+    "gasUsed": "0x85da",
+    "logs": [
+      {
+        "address": "0xfa219f1493d5ee63cebc266327e40f0a299d431b",
+        "blockHash": "0x583f435a139d494e1dd7a91bb331a1433de8b595d85afb45de2675a34250ded8",
+        "blockNumber": "0x20cfcb0",
+        "blockTimestamp": "0x6b1bcf1d",
+        "data": "0x0000000000000000000000000000000000000000000000000000886c98b760000000000000000000000000000000000000000000000000000022fe85d709a000",
+        "logIndex": "0x0",
+        "removed": false,
+        "topics": [
+          "0x4efe7c07b1c032b2c32c584cfba83ea44201aebdfc312825258a9961cceba599",
+          "0x000000000000000000000000ef2a814b2e8ac9343a641f81c66622c826a256ef",
+          "0x0000000000000000000000000000000000000000000000000000000000000002"
+        ],
+        "transactionHash": "0xd1b3209f3ca1c4677b61d6cc8f5b57f33e250890d46202783e05b4b39468bc61",
+        "transactionIndex": "0x0"
+      }
+    ],
+    "logsBloom": "0x04000000000000000002000000000000000000000000000000000000000000000080000000000000000000000000000000000000000000000000040000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000400000000100000000000000000000000000000000000000000000000000000000000100008000000000000000000000000000000000000000000000000000000040000000000000000000000000008000000000000000000000",
+    "payer": "0xfa219f1493d5ee63cebc266327e40f0a299d431b",
+    "status": "0x1",
+    "to": "0x8c8bd92385a2945b1c9dc3e6e33b4b24e09c0983",
+    "transactionHash": "0xd1b3209f3ca1c4677b61d6cc8f5b57f33e250890d46202783e05b4b39468bc61",
+    "transactionIndex": "0x0",
+    "type": "0x53"
+  },
+  "tx": {
+    "accessList": [],
+    "blockHash": "0x583f435a139d494e1dd7a91bb331a1433de8b595d85afb45de2675a34250ded8",
+    "blockNumber": "0x20cfcb0",
+    "blockTimestamp": "0x6b1bcf1d",
+    "chainId": "0xa8231",
+    "from": "0xef2a814b2e8ac9343a641f81c66622c826a256ef",
+    "gas": "0x249f0",
+    "gasPrice": "0x3b9aca00",
+    "hash": "0xd1b3209f3ca1c4677b61d6cc8f5b57f33e250890d46202783e05b4b39468bc61",
+    "input": "0xa444f5e90000000000000000000000000000000000000000000000000000000000000001",
+    "maxFeePerGas": "0x3b9aca00",
+    "maxPriorityFeePerGas": "0x0",
+    "nonce": "0x2",
+    "payer": "0xfa219f1493d5ee63cebc266327e40f0a299d431b",
+    "payerData": "0x",
+    "r": "0xa77b095c3ffa52b9989743f4fff05946a92db82dc9e0dbecc71477010bdf6837",
+    "s": "0x8a3ef794e7ea632f9e1fe83e0958b7ab949fd3079d1569875c147b2eb5b3b5f",
+    "to": "0x8c8bd92385a2945b1c9dc3e6e33b4b24e09c0983",
+    "transactionIndex": "0x0",
+    "type": "0x53",
+    "v": "0x1",
+    "value": "0x0"
+  },
+  "receiptBlock": 34405552,
+  "beforeReceiptBlock": {
+    "blockTag": "0x20cfcaf",
+    "balanceWei": "57999999979000",
+    "nonce": 2,
+    "remainingBudgetWei": "10000000000000000"
+  },
+  "after": {
+    "blockTag": "0x20cfcb0",
+    "balanceWei": "57999999979000",
+    "nonce": 3,
+    "remainingBudgetWei": "9850000000000000"
+  },
+  "latestBlock": 34405557,
+  "afterLatest": {
+    "blockTag": "0x20cfcb5",
+    "balanceWei": "57999999979000",
+    "nonce": 3,
+    "remainingBudgetWei": "9850000000000000"
+  },
+  "gasUsed": "34266",
+  "effectiveGasPriceWei": "1000000000",
+  "feeWei": "34266000000000",
+  "quotaDeltaWei": "150000000000000",
+  "senderBalanceDeltaWei": "0",
+  "statusMatchesExpectation": true
+}

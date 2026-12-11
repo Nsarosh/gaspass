@@ -4,12 +4,13 @@ Send-ready documentation bundle for GasPass, reusable gas-sponsorship
 infrastructure on the Pharos Atlantic testnet (chain ID 688689), built
 on the canonical ERC-4337 EntryPoint v0.7.0.
 
-**Status: preparation complete, pending submission route + final owner
-go.** The competition link, deadline, eligibility, and submission route
-are UNVERIFIED and are not invented anywhere in this bundle. See
-`SUBMISSION_CHECKLIST.md` for what is ready, what needs the owner, and
-what needs the Pharos DevRel contact (Code Cao). Nothing here has been
-submitted, uploaded, or pushed.
+**Status: route known, deadline discrepancy open, ChallengeSponsor
+boundary/control evidence executed and verified, final owner go required.** Announcement final
+Sat 19 Dec 2026 23:59 UTC+8 (21:59 Dhaka) via
+https://forms.gle/MZh3wVj4VYKg8qb36; guide campaign 7–17 Dec — plan
+conservatively for 17 Dec pending confirmation. See
+`SUBMISSION_ROUTE_AND_READINESS.md` and `SUBMISSION_CHECKLIST.md`.
+Nothing here has been submitted, emailed, uploaded, hosted, or pushed.
 
 ## Start here
 
@@ -20,14 +21,17 @@ submitted, uploaded, or pushed.
 3. `EVIDENCE_PACK_INDEX.md` — where every claim in the summary is
    sourced.
 4. `SUBMISSION_CHECKLIST.md` — bundle mapped to likely submission
-   formats, with ready / needs-user / needs-Code-Cao status per item.
-5. `SOURCE_REFERENCE.md` — branch `phase-8577-nemotron-audit`, HEAD
-   `f56148a`, and the plain statement that no git remote exists yet.
-6. `MANIFEST.md` — every bundle file with size and SHA-256 hash.
+   formats, with ready / needs-user / needs-confirmation status.
+5. `SUBMISSION_ROUTE_AND_READINESS.md` — deadlines/forms/artifacts/
+   judging/ChallengeSponsor + repo/LICENSE/demo/hosted prep.
+6. `SOURCE_REFERENCE.md` — branch `phase-8577-nemotron-audit`, HEAD
+   `4116585`, and the plain statement that no git remote exists yet.
+7. `MANIFEST.md` — every bundle file with size and SHA-256 hash.
 
 ## Contents
 
-- Top level: this README, `FINAL_SUBMISSION_SUMMARY.md`,
+- Top level: this README, `SUBMISSION_ROUTE_AND_READINESS.md`,
+  `FINAL_SUBMISSION_SUMMARY.md`,
   `SUBMISSION_README.md`,
   `EVIDENCE_PACK_INDEX.md`, `SUBMISSION_CHECKLIST.md`,
   `SOURCE_REFERENCE.md`, `PROJECT_README.md` (copy of the repo README),
@@ -46,9 +50,12 @@ submitted, uploaded, or pushed.
   dashboard guides, UI/UX trust overhaul report, UI design system,
   accessibility report (WCAG 2.2 AA), UI test report, frontend
   architecture, component inventory, Phase 1 completion report.
-- `deployment/` — filled verified deployment record copy
-  (`atlantic-testnet.json`, from the main repo at commit `91998ce`)
-  plus `DEPLOYMENT_RECORD_NOTE.md` explaining its provenance.
+- `evidence/challenge-sponsor/` — executed Step 2 evidence: RESULTS,
+  Step 0 gate, boundary/control receipt/state JSON, reproducible
+  read-only/execution/verification scripts (no secrets).
+- `deployment/` — filled historical deployment record copy
+  (`atlantic-testnet.json`, historical commit `91998ce`; same record now
+  on the branch at `deployments/`) plus `DEPLOYMENT_RECORD_NOTE.md`.
 - `screenshots/` — the full current set of 23 dashboard screenshots
   (dark / light / mobile, numbered 01–23), the 6 final review shots
   (`final-live-overview.png`, `final-live-security-center.png`,

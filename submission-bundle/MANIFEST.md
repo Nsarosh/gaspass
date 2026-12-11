@@ -1,18 +1,19 @@
 # GasPass Submission Bundle — Manifest
 
-Phase 8.5.85 packaging redo. Source tree: branch `phase-8577-nemotron-audit`, HEAD `f56148a` (packaging commit on top).
-Copies verified byte-identical to sources (SHA-256) at packaging time.
+Phase 8.5.87 Session 2 integration (S2 docs reconcile + coordinator S1 ChallengeSponsor evidence sync). Source tree: branch `phase-8577-nemotron-audit`, base HEAD `4116585` (coordinator commit advances HEAD).
+Copies verified byte-identical to sources (SHA-256) at integration time.
 This manifest lists every bundle file except itself; regenerate it if any bundle file changes.
 
 | File | Bytes | SHA-256 (first 16) |
 |---|---:|---|
-| `EVIDENCE_PACK_INDEX.md` | 9,311 | `bd50619e2ab9281e` |
-| `FINAL_SUBMISSION_SUMMARY.md` | 5,223 | `590df6808336e159` |
-| `PROJECT_README.md` | 3,073 | `df61c017340f096c` |
-| `README.md` | 3,801 | `8ea02b640d8b21c3` |
-| `SOURCE_REFERENCE.md` | 3,457 | `119c6726937e096d` |
-| `SUBMISSION_CHECKLIST.md` | 8,081 | `600ed0b999eba06d` |
-| `SUBMISSION_README.md` | 14,661 | `f52d98be3f2c93d9` |
+| `EVIDENCE_PACK_INDEX.md` | 10,442 | `23eac5baa4baf0ec` |
+| `FINAL_SUBMISSION_SUMMARY.md` | 6,745 | `41c3a66ba3bfe84b` |
+| `PROJECT_README.md` | 3,138 | `da88fa1cff8fdb63` |
+| `README.md` | 4,261 | `6b17de5c7602cfac` |
+| `SOURCE_REFERENCE.md` | 2,998 | `7e4751cf8432a818` |
+| `SUBMISSION_CHECKLIST.md` | 9,894 | `3bff75ed3135aa99` |
+| `SUBMISSION_README.md` | 16,721 | `f8730632e6143133` |
+| `SUBMISSION_ROUTE_AND_READINESS.md` | 8,834 | `667fd65fb1aac533` |
 | `audit/ARCHITECTURE_REVIEW.md` | 9,963 | `2303be8209283fc5` |
 | `audit/BUG_FIX_REPORT.md` | 11,773 | `4f713e05dbd4fb18` |
 | `audit/CHANGELOG.md` | 13,560 | `8138c71acae62105` |
@@ -22,8 +23,20 @@ This manifest lists every bundle file except itself; regenerate it if any bundle
 | `audit/SECURITY_REPORT.md` | 16,943 | `2f523b516d1c731c` |
 | `audit/SUBMISSION_READINESS.md` | 20,776 | `61382e6d542d1eff` |
 | `audit/TEST_EVIDENCE.md` | 11,772 | `853f4dc75d9179e8` |
-| `deployment/DEPLOYMENT_RECORD_NOTE.md` | 1,652 | `9ec95971a9ba8a56` |
-| `deployment/atlantic-testnet.json` | 1,514 | `d4988457eb077e28` |
+| `deployment/DEPLOYMENT_RECORD_NOTE.md` | 1,790 | `d667f686a4c6024e` |
+| `deployment/atlantic-testnet.json` | 2,029 | `d9cced58cd6094d8` |
+| `evidence/challenge-sponsor/README.md` | 3,958 | `6b6211bfcc8d5968` |
+| `evidence/challenge-sponsor/RESULTS.md` | 3,311 | `2e8bb148dd2a9cd4` |
+| `evidence/challenge-sponsor/STEP0_GATE.md` | 3,645 | `0a78e9098449ca53` |
+| `evidence/challenge-sponsor/TX_PLAN.md` | 1,639 | `cebd2317de9799e8` |
+| `evidence/challenge-sponsor/boundary1-a-run0.json` | 4,765 | `cb009976204c41fb` |
+| `evidence/challenge-sponsor/control-b-run1.json` | 4,744 | `3f5dc0d27d783ebb` |
+| `evidence/challenge-sponsor/results.json` | 2,493 | `56fa55cf42ea4f5b` |
+| `evidence/challenge-sponsor/scripts/execute-sponsored.mjs` | 8,299 | `0df2d2e392362b64` |
+| `evidence/challenge-sponsor/scripts/step0-readonly.mjs` | 8,753 | `111232b7050daa66` |
+| `evidence/challenge-sponsor/scripts/verify-receipts.mjs` | 3,764 | `a5114205616740f4` |
+| `evidence/challenge-sponsor/step0-results.json` | 17,428 | `c4da7c15a16e0155` |
+| `evidence/challenge-sponsor/verification.json` | 3,796 | `4e69993f9122c68f` |
 | `feature-ui/ACCESSIBILITY_REPORT.md` | 8,945 | `dd920de5bb701162` |
 | `feature-ui/APP_DASHBOARD_GUIDE.md` | 17,210 | `96ca0c9bb5786009` |
 | `feature-ui/AUTHORIZATION_SPEC.md` | 12,535 | `1f5628fc784fcad0` |
@@ -69,4 +82,4 @@ This manifest lists every bundle file except itself; regenerate it if any bundle
 | `screenshots/final-security-center.png` | 187,801 | `e22e293d9b244f0f` |
 | `screenshots/screenshot-report.json` | 7,920 | `a0653673c9ac4e0c` |
 
-Total: 62 files, 5,290,629 bytes (excluding this manifest).
+Total: 75 files, 5,373,303 bytes (excluding this manifest).

@@ -1,0 +1,169 @@
+# GasPass — Submission Route, Deadlines & Readiness Prep
+
+Phase 8.5.87 Session 2 (S2 reconcile, 2026-12-11). **Preparation only:**
+nothing here was pushed, published, submitted, emailed, hosted, or signed,
+and no account was created and no license was chosen for the owner.
+Coordinator integrates/commits; the owner's explicit final go (with
+screenshot) is still required before any submission.
+
+## 1. Deadlines — discrepancy documented, plan conservatively
+
+Two official-looking sources disagree; both are recorded, neither is
+silently dropped:
+
+| Source | What it says |
+|---|---|
+| Announcement (supplied to the team) | Final submission **Saturday 19 Dec 2026, 23:59 UTC+8 = 21:59 Dhaka**. Email requests by **16 Dec 2026, 21:59 Dhaka** to `code@pharos.xyz`. |
+| Guide (fetched text) | Campaign window **7–17 Dec 2026**; fetched text ends at section 2, so its exact closing time/field list was not captured. |
+
+**Conservative plan: be submission-ready and, if the owner approves,
+submitted by 17 Dec 2026** (treat 17 Dec as the working deadline; use
+18–19 Dec only as slack if the 19 Dec date is confirmed). The Dec 16
+21:59 Dhaka email cutoff is unaffected and is planned against as-is
+(decide by Dec 15; see `evidence/challenge-sponsor/EMAIL_DRAFT.md` —
+assessment: email not required for mandatory compliance).
+
+**⚠️ User confirmation needed:** confirm with Code Cao / the live guide
+whether the binding final deadline is 17 Dec or 19 Dec 23:59 UTC+8
+(see §2 for the supplied guide URL). Do not rely on the later date
+until confirmed.
+
+## 2. Route / links
+
+- Registration form: https://forms.gle/7hU3vY5B9r3NMEKi7
+- Submission form: https://forms.gle/MZh3wVj4VYKg8qb36
+- Email requests (by 16 Dec 21:59 Dhaka): `code@pharos.xyz`
+- Guide link: https://daffy-helicona-72b.notion.site/Build-Gasless-on-Pharos-Developer-Challenge-42be6346f1e880538bc4d1da4389ca72?pvs=73
+  (supplied in the official announcement; coordinator restored it here
+  after S2 could not locate it in-repo). Re-check campaign dates and
+  required fields against the live guide before submitting.
+
+Registration/submission status: **not registered, not submitted** by S2.
+Whether registration was already completed by the owner is a user
+confirmation item (§7).
+
+## 3. Required artifacts (per announcement/guide as supplied)
+
+- Git repository link (see §6 — no remote exists yet; owner decision).
+- README (repo `README.md` + `SUBMISSION_README.md`).
+- Verification scripts (in-repo: `scripts/VerifyDeployment.s.sol` and the
+  test/evidence commands in `README.md`; ChallengeSponsor receipt
+  verification per `evidence/challenge-sponsor/TX_PLAN.md`).
+- Transaction hashes: GasPass live proof op2/op3 (in
+  `SUBMISSION_README.md`) **plus** ChallengeSponsor boundary/control
+  hashes (§5, executed and independently verified in Phase 8.5.87).
+
+## 4. Judging criteria (as supplied)
+
+Usefulness, **boundary verification**, and reproducibility. Practical
+consequence: the ChallengeSponsor boundary evidence (§5) and a
+reproducible repo/README/verification path are scored items, not
+optional extras; reviewers reproduce with fresh accounts.
+
+## 5. Step 2 — ChallengeSponsor compliance (mandatory, real requirement)
+
+Contracts (Atlantic, chain 688689):
+
+- ChallengeSponsor `0xfa219F1493D5ee63cEbC266327E40F0A299D431B`
+- ReferenceApp `0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983`
+  (`run(n>0)` succeeds, `run(0)` reverts)
+- SponsorRegistry `0x6971878d08a820dcd2ac83a879752788ade4f6c5`
+
+Step 2 quotas: **A 0.02 PROS / B 0.01 PROS / C 0 PROS**
+(A probes/boundary, B clean control only, C rejection checks; wallet
+addresses in `evidence/challenge-sponsor/README.md`).
+
+Mandatory evidence: **≥2 quota-boundary checks** (≥1 on-chain: receipt
+or before/after `remainingBudgetWei` at stated blocks; the other may be
+a reproducible preflight `checkPayment` decision) **+ B clean control
+transaction** (not a boundary) **+ confirmed receipts** for each.
+Exact plan, sizing, hard stops, and receipt checks:
+`evidence/challenge-sponsor/TX_PLAN.md`.
+
+Status: **EXECUTED AND INDEPENDENTLY VERIFIED (Phase 8.5.87 S1).**
+Boundary 1 (A `run(0)`, status 0, block 34,405,531):
+`0xda5df4e6106b9a6c85d1967aa5e2b004df27b5e017eff1efb4712a4d617d520d`.
+Boundary 2 evidence (zero-spend `checkPayment`, block 34,405,378): C
+Decision 9; A exact-edge Approved vs over-edge Decision 9; gasLimit
+300,001 Decision 8. B control (`run(1)`, status 1, block 34,405,552):
+`0xd1b3209f3ca1c4677b61d6cc8f5b57f33e250890d46202783e05b4b39468bc61`.
+Quota A 0.02→0.01985 PROS, B 0.01→0.00985 PROS; sender deltas 0;
+full expected-vs-actual in `evidence/challenge-sponsor/RESULTS.md`.
+
+## 6. Repo link / LICENSE / demo / hosted readiness (prep only)
+
+### 6.1 GitHub public vs private (owner decision, nothing pushed)
+
+Current state: no git remote (`git remote -v` empty), no LICENSE, no CI.
+
+| Option | Pros | Cons / risks |
+|---|---|---|
+| Public repo | Judges open it directly; matches "Git repo" artifact; reproducibility scored | Code/history permanently public; must secret-scan full history first; license choice becomes visible/binding |
+| Private repo + judge invite | Keeps code non-public | Judges may not accept invites / may score reproducibility lower; form may expect a public link — confirm in guide |
+| Archive upload only | No hosting decision | Weakest reproducibility; may not satisfy "Git repo" requirement |
+
+Exact steps once owner approves (do not run before approval):
+1. Owner picks host/account/repo name and public/private; creates repo
+   (or authorizes creation explicitly — S2 created none).
+2. Secret-scan working tree **and full git history** (non-printing scan;
+   counts only). Confirm `.env`/keys absent; `.gitignore` already covers
+   `.env`, `*.pem`, `*.key`.
+3. Add LICENSE if chosen (§6.2) and confirm README quickstart works from
+   a clean clone.
+4. `git remote add origin <owner-supplied URL>`, push the submission
+   branch (or a clean submission branch if owner prefers), tag the
+   submitted commit, record repo URL + commit hash in
+   `SUBMISSION_CHECKLIST.md` draft fields.
+5. Open the repo link logged-out (if public) to verify judges can read it.
+
+### 6.2 LICENSE choices (owner decision, none chosen)
+
+No LICENSE file exists; without one, default copyright applies (others
+have no reuse rights) — some judges/forms treat that as incomplete.
+
+| Choice | Implication |
+|---|---|
+| MIT | Maximal reuse, minimal conditions; common for hackathon infra |
+| Apache-2.0 | Like MIT + explicit patent grant; matches Pharos examples repo |
+| GPL-3.0 | Copyleft: derivatives must stay open; may deter commercial reuse |
+| No license / proprietary | Keeps all rights; may fail a form/guide requirement if one exists |
+
+Owner must pick (and confirm copyright holder name/year) before any
+public push; S2 did not add a LICENSE file.
+
+### 6.3 Demo video (owner decision; assets ready)
+
+No video exists in tree (no .mp4/.mov/.webm). Available assets: 23
+dashboard screenshots + 6 final PNGs (`submission-bundle/screenshots/`),
+dashboard guide, live-proof figures. Suggested 2–3 min script if owner
+approves recording: (1) problem + GasPass in one line; (2) dashboard
+overview/trust posture (demo labelled DEMO, live axes separate);
+(3) policy/quota + sponsor intelligence screens; (4) proof screen: op2/
+op3 + I1 identity exact; (5) ChallengeSponsor boundary + B control
+receipts once S1 lands; (6) limitations stated plainly (R-23, streams
+OFF, QuotaEngine advisory-only) + repo/verification path. Record only
+with owner approval; never show secrets/wallet keys on screen.
+
+### 6.4 Hosted demo (owner decision; risks)
+
+Dashboard is a local Vite/React app (`app/`, read-only: no wallet, no
+signing). Options: static hosting of `npm --prefix app run build`
+output (e.g. GitHub Pages / Netlify / Vercel — owner account needed),
+or submit screenshots + local-run instructions only. Risks: hosted demo
+must not imply live RPC health (keep DEMO labelling and UNKNOWN posture
+honest), public RPC rate limits (500 req/5 min), and any hosted URL is
+a public surface needing owner approval. S2 hosted nothing.
+
+## 7. Exact remaining user decisions
+
+1. Confirm binding deadline (17 vs 19 Dec); confirm whether the
+   registration form was already submitted.
+2. Approve the ChallengeSponsor evidence wording (execution complete;
+   receipts in `evidence/challenge-sponsor/RESULTS.md`).
+3. Dec 15: decide whether any `code@pharos.xyz` email is needed before
+   16 Dec 21:59 Dhaka (assessment: not required for compliance).
+4. Repo: host/account/name, public vs private, push approval.
+5. LICENSE choice + copyright holder (or explicitly none).
+6. Demo video: record or submit without; hosted demo: host or not.
+7. Team/contact/social details for form fields; final wording approval.
+8. Final go + screenshot before submitting via the submission form.

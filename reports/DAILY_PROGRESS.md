@@ -15,3 +15,25 @@ authorization), repo link, docs reconciliation, LICENSE.
 Next highest-value task: user authorization → Step 0 read-only verification +
 boundary/control execution (P0). Estimated: Step 0 <1h; tx execution ~half day
 incl. evidence write-up.
+
+## 2026-12-11 — Phase 8.5.87 Session 2 (P0 compliance execution)
+
+Completed: Step 0 read-only gate PASS at block 34,405,378 (quotas A 0.02 /
+B 0.01 / C 0 PROS exactly as planned); zero-spend checkPayment boundaries
+(C Decision 9; A exact-edge Approved vs over-edge Decision 9; gasLimit
+300,001 Decision 8); authorized broadcasts exactly 2 (A run(0) boundary
+status 0 block 34,405,531 tx
+0xda5df4e6106b9a6c85d1967aa5e2b004df27b5e017eff1efb4712a4d617d520d;
+B run(1) control status 1 block 34,405,552 tx
+0xd1b3209f3ca1c4677b61d6cc8f5b57f33e250890d46202783e05b4b39468bc61);
+quota A 0.02→0.01985, B 0.01→0.00985 PROS, sender deltas 0, sponsor fees
+0.000068499 PROS total; coordinator independently re-verified both receipts
+via direct RPC. Docs/deadline/deployment-record reconcile complete; bundle
+re-synced with ChallengeSponsor evidence. Receipt-reconciliation verifier:
+design ready but implementation BLOCKED by execution-risk notice in S3
+session; needs owner plain-words approval to process worktree SDK code/tests
+(no tx/signing/spending/push/submit involved). Remaining blockers:
+deadline 17 vs 19 Dec + registration confirmation, repo remote/push,
+LICENSE, demo/hosted decisions, Dec 15 email decision, final go + screenshot.
+Next highest-value task: quota explainability + receipt verifier (after
+approval) / repo-link decision. Estimated: verifier ~1–1.5 days.

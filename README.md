@@ -9,13 +9,13 @@ reserve-inclusive postOp accounting. There is no Pharos-native
 "willPay" mechanism in official sources — sponsorship is built on the
 live EntryPoint (see `docs/PHAROS_COMPATIBILITY.md`).
 
-**Start here:** `SUBMISSION_README.md` (current status, live
-deployment, live proof, honest limitations) and
-`EVIDENCE_PACK_INDEX.md` (where every claim is sourced).
-`SUBMISSION_READINESS.md` carries the blocker table and ship-gate
-re-evaluation. The competition link, deadline, and submission route
-are **UNVERIFIED** — nothing in this repo invents them; submission
-requires the owner's final explicit go-ahead.
+**Start here:** `SUBMISSION_ROUTE_AND_READINESS.md` (route, deadlines,
+required artifacts, judging, ChallengeSponsor Step 2, repo/LICENSE/
+demo/hosted prep), `SUBMISSION_README.md` (status, deployment, live
+proof, honest limitations), and `EVIDENCE_PACK_INDEX.md` (sourcing).
+Announcement deadline Sat 19 Dec 2026 23:59 UTC+8 (21:59 Dhaka) vs
+guide campaign 7–17 Dec — plan conservatively for 17 Dec pending
+confirmation; submission requires the owner's final explicit go-ahead.
 
 ## Layout
 
@@ -28,8 +28,8 @@ sdk/         TypeScript SDK (@pharos-gaspass/sdk) + templates + example DApp
 app/         dashboard (Sponsor Intelligence, proof/evidence screens)
 detector/    read-only Python detector + monitor service (never transacts)
 docs/        architecture, deployment runbook, bundler notes, compatibility
-deployments/ deployment record template (the filled live record lives in
-             the main repo — see SUBMISSION_README.md)
+deployments/ filled historical deployment record (Atlantic 688689,
+             commit 91998ce — see SUBMISSION_README.md)
 lib/         forge-std, openzeppelin-contracts (forge dependencies)
 ```
 
@@ -41,7 +41,7 @@ Foundry is wired via `foundry.toml` (`src = "contracts"`,
 ```shell
 export PATH="$HOME/.foundry/bin:$PATH"
 forge build
-forge test            # current (HEAD f56148a): 1,469 passed / 56 failed / 2 skipped —
+forge test            # measured at HEAD f56148a: 1,469 passed / 56 failed / 2 skipped —
                       # the 56 are the known baseline failing set
 npm --prefix sdk test # SDK vitest suite (local anvil)
 npm --prefix sdk run typecheck

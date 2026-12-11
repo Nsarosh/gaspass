@@ -1,10 +1,14 @@
 # GasPass — Final Submission Summary (Phase 8.5.85 packaging redo)
 
-**Status: preparation complete. Not submitted.** Exactly two things remain
-(bottom of this page). No competition link, deadline, route, or format is
-invented here, and no external audit is claimed. Detail:
-`SUBMISSION_README.md`, `EVIDENCE_PACK_INDEX.md`, `SUBMISSION_READINESS.md`,
-`SUBMISSION_CHECKLIST.md`, `submission-bundle/`.
+**Status: route known, not submitted.** Announcement: final submission
+Sat 19 Dec 2026 23:59 UTC+8 (21:59 Dhaka) via
+https://forms.gle/MZh3wVj4VYKg8qb36 (registration
+https://forms.gle/7hU3vY5B9r3NMEKi7; email requests by 16 Dec 21:59
+Dhaka to `code@pharos.xyz`); guide shows a 7–17 Dec campaign, so
+**plan conservatively for 17 Dec** pending user/Code Cao confirmation
+of the binding date + exact guide URL. No external audit is claimed.
+Detail: `SUBMISSION_ROUTE_AND_READINESS.md`, `SUBMISSION_README.md`,
+`EVIDENCE_PACK_INDEX.md`, `SUBMISSION_CHECKLIST.md`, `submission-bundle/`.
 
 ## What GasPass is
 
@@ -24,8 +28,10 @@ session run).
 
 - Singleton paymaster `0x1CD0503bacfa3De01239C38987308c718A67e50E` and unit
   paymaster `0x0430bd041cFdc7b151b306644afcC7a9AF0af5Fc`, funded and live on
-  Atlantic; **streams OFF**. Deployment record (main repo, commit
-  `91998ce`): `verified: true` (the worktree copy is an unfilled template).
+  Atlantic; **streams OFF**. Filled deployment record is now on this
+  branch (`deployments/atlantic-testnet.json`, `verified: true`,
+  historical commit `91998ce`) — historical evidence, not current RPC
+  health.
 - **VerifyDeployment 24 passed / 0 failed / 0 warnings** (historical, at
   `91998ce`); bytecode provenance B2 P3 PASS, P4 9/9 MATCH.
 - Live proof — the only three live UserOps: op1 (singleton) failed on-chain
@@ -89,10 +95,31 @@ wallet, no signing, no transactions.
   `final-security-center.png`, `final-proof-verification.png`, plus the
   23 after-screenshots `01-…`–`23-…`.
 
+## ChallengeSponsor Step 2 (mandatory, evidence complete)
+
+ChallengeSponsor `0xfa219F1493D5ee63cEbC266327E40F0A299D431B`,
+ReferenceApp `0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983`,
+SponsorRegistry `0x6971878d08a820dcd2ac83a879752788ade4f6c5`; quotas
+A 0.02 / B 0.01 / C 0 PROS; ≥2 boundary checks + B clean control +
+confirmed receipts required. Status: **executed and independently
+verified 2026-12-11.** Boundary A `run(0)` status 0 block 34,405,531
+`0xda5df4e6106b9a6c85d1967aa5e2b004df27b5e017eff1efb4712a4d617d520d`;
+zero-spend C Decision 9 / A exact-edge Approved vs over-edge 9 /
+gasLimit 300,001 Decision 8; control B `run(1)` status 1 block
+34,405,552
+`0xd1b3209f3ca1c4677b61d6cc8f5b57f33e250890d46202783e05b4b39468bc61`.
+Quota A 0.02→0.01985, B 0.01→0.00985 PROS; sender deltas 0.
+Evidence `evidence/challenge-sponsor/RESULTS.md`. Judging: usefulness, boundary verification,
+reproducibility; artifacts: Git repo, README, verification scripts,
+tx hashes (`SUBMISSION_ROUTE_AND_READINESS.md`).
+
 ## Exactly what remains before submission
 
-1. **B3 — competition link / deadline / eligibility / submission route
-   from Code Cao (Pharos DevRel): UNVERIFIED.** No route is confirmed;
-   none is invented here.
-2. **The owner's explicit final go**, after seeing the final screenshots
-   above, then submit through the confirmed route only.
+1. Confirm binding deadline (17 vs 19 Dec) + registration status;
+   Dec 15 email decision (cutoff 16 Dec 21:59 Dhaka, `code@pharos.xyz`).
+2. Receipt-reconciliation verifier: design ready, implementation blocked
+   pending owner plain-words approval to process worktree code/tests.
+3. Owner decisions: repo public/private + push, LICENSE, demo video,
+   hosted demo, form team/contact details.
+4. **The owner's explicit final go + screenshot**, then submit via the
+   submission form.

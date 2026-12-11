@@ -1,19 +1,26 @@
 # GasPass — Submission Summary
 
-**Current tree: HEAD `f56148a`** (Phase 8.5.83 UI/UX trust overhaul
-`c5ca41e` + Phase 8.5.84 elite hardening `c8b9704`/`cd00f80`/`a44ea66`/
-`f56148a`), reconciled in the Phase 8.5.85 packaging redo. Deployment
+**Current tree: HEAD `4116585`** (Phase 8.5.86 Session 1 competitive
+audit on top of Phase 8.5.85 packaging `2c927f3` and Phase 8.5.84 elite
+hardening `f56148a`), reconciled in Phase 8.5.87 Session 2. Deployment
 and live-proof figures below are **historical evidence** (Atlantic,
 chain 688689, deployment commit `91998ce`); they do not claim current
 RPC health, balances, or connectivity.
 
-**Status: preparation complete, pending submission route + final owner go.**
-The competition link, deadline, eligibility, and submission route are
-**UNVERIFIED** (no route has been confirmed; the only known path is asking
-the Pharos DevRel contact, Code Cao, directly). Nothing in this document invents a
-link or a deadline. Submission itself requires the owner's final explicit
-go-ahead (with screenshot) once the route is known. No submission,
-deployment, or spend was performed in preparing this summary.
+**Status: route known, deadline discrepancy open, ChallengeSponsor
+boundary/control evidence executed and verified, final owner go required.** Route/deadlines/artifacts/
+judging and repo/LICENSE/demo/hosted prep are reconciled in
+`SUBMISSION_ROUTE_AND_READINESS.md`: announcement final submission
+Sat 19 Dec 2026 23:59 UTC+8 (21:59 Dhaka), email requests by 16 Dec
+21:59 Dhaka to `code@pharos.xyz`, but the guide shows a 7–17 Dec
+campaign — **plan conservatively for 17 Dec** and confirm the binding
+date with the user/Code Cao (guide:
+https://daffy-helicona-72b.notion.site/Build-Gasless-on-Pharos-Developer-Challenge-42be6346f1e880538bc4d1da4389ca72?pvs=73).
+Submission form:
+https://forms.gle/MZh3wVj4VYKg8qb36 · Registration:
+https://forms.gle/7hU3vY5B9r3NMEKi7. Submission itself requires the
+owner's final explicit go-ahead (with screenshot). No submission, push,
+email, deployment, or spend was performed in preparing this summary.
 
 Every claim below is sourced to the deliverables and records indexed in
 `EVIDENCE_PACK_INDEX.md`. Where a figure is historical (superseded by a
@@ -32,10 +39,11 @@ compromised sponsor is bounded to its own policy's deposit).
 
 ## Historical Atlantic deployment (verified at deployment time)
 
-Singleton deployment, from the filled deployment record
-(`~/workspace/pharos-gaspass/deployments/atlantic-testnet.json`,
-`verified: true`, commit `91998ce`; the worktree copy of that file is
-still the unfilled template and is **not** the record):
+Singleton deployment, from the filled deployment record now on this
+submission branch at `deployments/atlantic-testnet.json`
+(`verified: true`, historical commit `91998ce`, sourced read-only from
+the main repo in Phase 8.5.87 S2; clearly historical evidence, not
+current RPC health):
 
 | Contract | Address |
 |---|---|
@@ -270,12 +278,41 @@ provenance/settlement integrity, RPC dedupe). Demonstrably stronger,
   margin widened 766 → 2,913 gas (8.5.81), re-measured 2,891 gas at
   HEAD `f56148a` (57,109 gas, 8.5.84).
 
+## ChallengeSponsor Step 2 compliance (mandatory; evidence complete)
+
+Real official requirement (corrects the stale claim in older research):
+ChallengeSponsor `0xfa219F1493D5ee63cEbC266327E40F0A299D431B`,
+ReferenceApp `0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983`,
+SponsorRegistry `0x6971878d08a820dcd2ac83a879752788ade4f6c5`; Step 2
+quotas A 0.02 / B 0.01 / C 0 PROS. Required: ≥2 quota-boundary checks
+(≥1 on-chain) + B clean control transaction + confirmed receipts.
+Status: **executed 2026-12-11 under owner authorization and
+independently receipt-verified.** Boundary 1 A `run(0)` status 0,
+block 34,405,531:
+`0xda5df4e6106b9a6c85d1967aa5e2b004df27b5e017eff1efb4712a4d617d520d`;
+quota A 0.02→0.01985 PROS, sender delta 0. Zero-spend boundaries:
+C Decision 9, A exact-edge Approved vs over-edge Decision 9, gasLimit
+300,001 Decision 8. Control B `run(1)` status 1, block 34,405,552:
+`0xd1b3209f3ca1c4677b61d6cc8f5b57f33e250890d46202783e05b4b39468bc61`;
+quota B 0.01→0.00985 PROS, sender delta 0. Evidence:
+`evidence/challenge-sponsor/RESULTS.md`; plan:
+`evidence/challenge-sponsor/TX_PLAN.md`; route,
+judging (usefulness, boundary verification, reproducibility), and
+required artifacts (Git repo, README, verification scripts, tx hashes):
+`SUBMISSION_ROUTE_AND_READINESS.md`.
+
 ## Remaining before submission
 
-1. **B3** — competition link / deadline / eligibility / submission route
-   via the Pharos DevRel contact, Code Cao (UNVERIFIED; do not invent).
-2. **Owner's final go + screenshot**, then submit through the confirmed
-   route.
+1. **Confirm binding deadline** (guide 7–17 Dec vs announcement 19 Dec
+   23:59 UTC+8) with user/Code Cao; plan for 17 Dec. Confirm
+   registration status.
+2. **Dec 15 email decision** (cutoff 16 Dec 21:59 Dhaka; assessment:
+   not required for mandatory compliance).
+3. **Owner decisions:** repo host/public-vs-private + push approval,
+   LICENSE, demo video, hosted demo (options in
+   `SUBMISSION_ROUTE_AND_READINESS.md` §6).
+4. **Owner's final go + screenshot**, then submit via
+   https://forms.gle/MZh3wVj4VYKg8qb36.
 
 R-23 remains open and disclosed; it is a known residual for the owner to
 weigh at submission time, not a hidden defect.

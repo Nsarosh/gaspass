@@ -1,7 +1,12 @@
 # Deployment Record — Source Note
 
-`atlantic-testnet.json` in this folder is a **copy of the filled,
-verified deployment record** from the main repo:
+`atlantic-testnet.json` in this folder is a **copy of the filled
+historical deployment record** now on the submission branch
+(`deployments/atlantic-testnet.json`), sourced read-only from the main
+repo. It is historical evidence (Atlantic 688689, historical commit
+`91998ce`, VerifyDeployment 24/0/0, singleton + unit in
+`SUBMISSION_README.md`, live proof op2/op3 I1 exact) — **not** a claim
+of current RPC health, balances, or connectivity:
 
 - Source: `~/workspace/pharos-gaspass/deployments/atlantic-testnet.json`
 - Main repo HEAD at packaging time: `91998ce` (record's `commit` field:
@@ -16,16 +21,13 @@ verified deployment record** from the main repo:
   source for them; no addresses were invented or filled in by hand
   during packaging.
 
-## Why the copy did not come from the worktree
+## Provenance
 
-The packaging worktree (`~/workspace/8577-nemotron-audit/worktree`,
-branch `phase-8577-nemotron-audit`) contains only the **unfilled
-template** at `deployments/atlantic-testnet.json`
-(`"verified": false`, contract addresses null, with a note saying it
-is not the deployment record). Copying that template into a
-submission bundle would have been misleading, so the filled record
-was copied read-only from the main repo instead and labelled here.
-The main repo was not modified.
+Until Phase 8.5.87 the worktree held only an unfilled template at
+`deployments/atlantic-testnet.json`. In 8.5.87 Session 2 the filled
+record was brought onto the submission branch (notes amended only to
+label it historical; addresses/IDs unchanged) and this bundle copy
+re-synced from it. The main repo was not modified.
 
 Cross-check: the singleton addresses in the copied record match the
 verified table in `../SUBMISSION_README.md` (case-insensitive hex).

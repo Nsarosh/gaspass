@@ -1,25 +1,31 @@
-# GasPass — Submission Checklist (Phase 8.5.85, preparation only)
+# GasPass — Submission Checklist (Phase 8.5.87 S2 reconcile, preparation only)
 
 The send-ready bundle is `submission-bundle/` in this worktree (see its
 `README.md` and `MANIFEST.md`; a copy of this checklist is inside it).
-It is assembled so the submission can be sent **within minutes** once
-the route is confirmed.
+Canonical route/deadline/readiness reconcile:
+`SUBMISSION_ROUTE_AND_READINESS.md`.
 
-**The route itself is UNVERIFIED**: no competition link, deadline,
-eligibility rule, or submission format has been confirmed, and none is
-invented here. Nothing has been submitted, uploaded, pushed, deployed,
-or spent in preparing this package.
+**Route known; deadline discrepancy open.** Announcement: final
+submission Sat 19 Dec 2026 23:59 UTC+8 (21:59 Dhaka) via
+https://forms.gle/MZh3wVj4VYKg8qb36 (registration
+https://forms.gle/7hU3vY5B9r3NMEKi7; email requests by 16 Dec 21:59
+Dhaka to `code@pharos.xyz`). Guide shows campaign 7–17 Dec — **plan
+conservatively for 17 Dec**; user/Code Cao to confirm binding date +
+registration status. Guide:
+https://daffy-helicona-72b.notion.site/Build-Gasless-on-Pharos-Developer-Challenge-42be6346f1e880538bc4d1da4389ca72?pvs=73.
+Nothing has been
+submitted, registered, emailed, uploaded, pushed, hosted, or spent by S2.
 
-Status key: **ready** = in the bundle / done · **needs-user** = owner
-decision or action required · **needs-Code-Cao** = fact only the Pharos
-DevRel contact can supply.
+Status key: **ready** = done/in bundle · **needs-user** = owner decision/action ·
+**needs-confirmation** = user/Code Cao fact.
 
-## The two hard gates (both must clear before anything is sent)
+## Hard gates (all must clear before anything is sent)
 
 | Gate | Status | What clears it |
 |---|---|---|
-| **B3 — competition route** | **needs-Code-Cao** | Code Cao supplies the competition link, deadline, eligibility, and exact submission format/fields. Until then there is nowhere verified to send this package. |
-| **Final go + screenshot** | **needs-user** | Owner sees a screenshot of exactly what will be sent and gives the explicit final go-ahead. No submission without it, per standing boundary. |
+| **Binding deadline** | **needs-confirmation** | Confirm 17 vs 19 Dec + registration status; until then work to 17 Dec. |
+| **ChallengeSponsor evidence** | **ready** | Executed/verified: A boundary `0xda5df4e6106b9a6c85d1967aa5e2b004df27b5e017eff1efb4712a4d617d520d` status 0; zero-spend Decision 9/Approved/Decision 8 boundaries; B control `0xd1b3209f3ca1c4677b61d6cc8f5b57f33e250890d46202783e05b4b39468bc61` status 1. See `evidence/challenge-sponsor/RESULTS.md`. |
+| **Final go + screenshot** | **needs-user** | Owner sees a screenshot of exactly what will be sent and gives the explicit final go-ahead. No submission without it. |
 
 ## Likely required formats → status
 
@@ -29,15 +35,18 @@ DevRel contact can supply.
 | Documentation pack | ready | `submission-bundle/EVIDENCE_PACK_INDEX.md`, `PROJECT_README.md`, `feature-ui/` (14 docs: feature expansion, QuotaEngine + Authorization specs, SDK readme + integration guide, dashboard guides, UI/UX trust overhaul report, UI design system, accessibility, UI tests, frontend architecture, component inventory). |
 | Audit / security evidence | ready | `submission-bundle/audit/` (9 deliverables incl. Phase 8.5.84 elite hardening report: 42 findings, 34 fixed, 0 CRITICAL / 5 HIGH). Audit-time docs are preserved as history; owner decisions of 2026-12-11 supersede MED-1/QuotaEngine statuses. |
 | Screenshots | ready | `submission-bundle/screenshots/` — full current set of 23 PNGs (dark/light/mobile) + `screenshot-report.json` (report covers shots 01–21; 22–23 noted in bundle README). |
-| Deployment proof (addresses, chain, verification) | ready | `submission-bundle/deployment/atlantic-testnet.json` (filled verified record copy, commit `91998ce`) + `DEPLOYMENT_RECORD_NOTE.md`; singleton + unit addresses and op1–op3 proof in `SUBMISSION_README.md`. Pharos Atlantic 688689, historical VerifyDeployment 24/0/0. |
+| Deployment proof (addresses, chain, verification) | ready | Filled historical record on branch: `deployments/atlantic-testnet.json` (`verified: true`, historical commit `91998ce`, Atlantic 688689, VerifyDeployment 24/0/0) + bundle copy/note; singleton + unit addresses and op2/op3 I1 proof in `SUBMISSION_README.md`. Historical evidence, not current RPC health. |
 | Test evidence | ready | `submission-bundle/audit/TEST_EVIDENCE.md` + 8.5.84 report: Foundry 1,469/56/2 (56 known baseline failures, disclosed), SDK 185/185, app 288/288, detector 377/377, monitor 38/38, WCAG 2.2 AA. |
-| Source snapshot reference | ready | `submission-bundle/SOURCE_REFERENCE.md` — branch `phase-8577-nemotron-audit`, HEAD `f56148a`. |
-| Repository link | **needs-user** | **No git remote exists** (verified `git remote -v` empty). Owner must host/provide a remote and approve any push before a repo link can be given. No account created, nothing pushed. |
-| Demo video | **needs-user** | No demo video exists in the tree (searched: no .mp4/.mov/.webm). Owner decision: record one, or submit without if the confirmed format allows. The 23 screenshots + dashboard guide are the current visual evidence. |
-| Live demo URL (hosted dashboard) | **needs-user** | Dashboard runs locally; no hosted URL exists. Only needed if the confirmed format asks for one — owner decides whether to host. |
-| Submission link / form / deadline / eligibility / required fields | **needs-Code-Cao** | UNVERIFIED (gate B3 above). Do not invent. Ask Code Cao. |
-| Form fields (see draft values below) | **needs-Code-Cao** + needs-user | Exact field list unknown until route confirmed; draft text below can be pasted once known. Owner supplies personal/team details and approves wording. |
-| License | **needs-user** | No LICENSE file in the tree. Only needed if the route requires one (e.g. public repo); owner picks the license. |
+| Source snapshot reference | ready | `submission-bundle/SOURCE_REFERENCE.md` — branch `phase-8577-nemotron-audit`, HEAD `4116585` (test counts measured at `f56148a`). |
+| ChallengeSponsor boundary/control evidence | **ready** | ChallengeSponsor `0xfa219F1493D5ee63cEbC266327E40F0A299D431B`, ReferenceApp `0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983`, SponsorRegistry `0x6971878d08a820dcd2ac83a879752788ade4f6c5`; A boundary + zero-spend boundaries + B control executed, receipts independently verified; bundle copy under `evidence/challenge-sponsor/`. |
+| Verification scripts | ready | `scripts/VerifyDeployment.s.sol` + README test/evidence commands; receipt checks per `evidence/challenge-sponsor/TX_PLAN.md`. |
+| Repository link | **needs-user** | **No git remote exists.** Required artifact is a Git repo; owner picks host/public-vs-private and approves push (options + exact steps in `SUBMISSION_ROUTE_AND_READINESS.md` §6.1). No account created, nothing pushed. |
+| Demo video | **needs-user** | None exists (no .mp4/.mov/.webm). Assets + 2–3 min script ready in route doc §6.3; owner decides record or submit without. |
+| Live demo URL (hosted dashboard) | **needs-user** | None exists; static-host options/risks in route doc §6.4. Owner decides; S2 hosted nothing. |
+| Submission / registration forms | ready (links) | Submission https://forms.gle/MZh3wVj4VYKg8qb36 · registration https://forms.gle/7hU3vY5B9r3NMEKi7. Not submitted/registered by S2; confirm registration status + exact field list from live guide. |
+| Deadline | **needs-confirmation** | Announcement 19 Dec 23:59 UTC+8 vs guide 7–17 Dec; plan 17 Dec. Email cutoff 16 Dec 21:59 Dhaka (`code@pharos.xyz`), decide by Dec 15. |
+| Form fields (draft values below) | **needs-confirmation** + needs-user | Confirm exact fields from live guide/form; owner supplies team/contact details and approves wording. Judging: usefulness, boundary verification, reproducibility. |
+| License | **needs-user** | No LICENSE file; none chosen for owner. MIT/Apache-2.0/GPL-3.0/none implications in route doc §6.2. Decide before any public push. |
 | Final go-ahead + pre-submission screenshot | **needs-user** | Hard gate above. |
 | Disclosed residuals acknowledged | ready (disclosed) | R-23 OPEN; QuotaEngine fully-configured advisory-only; MED-1 B-1:1 accepted; streams OFF; timelock undeployed; no screen-reader session. All in `SUBMISSION_README.md` "Honest limitations". Owner weighs R-23 at submission time. |
 
@@ -68,13 +77,15 @@ route, deadline, or eligibility.
 - **Full address table:** `SUBMISSION_README.md` (registry, defender,
   NFT, reservation, policy IDs for both topologies) and
   `deployment/atlantic-testnet.json`.
-- **Repository link:** needs-user (no git remote exists yet).
+- **Repository link:** needs-user (no git remote yet; required artifact).
+- **ChallengeSponsor tx hashes:** boundary A `0xda5df4e6106b9a6c85d1967aa5e2b004df27b5e017eff1efb4712a4d617d520d` (status 0, block 34,405,531); control B `0xd1b3209f3ca1c4677b61d6cc8f5b57f33e250890d46202783e05b4b39468bc61` (status 1, block 34,405,552); zero-spend boundary decisions in `evidence/challenge-sponsor/RESULTS.md`.
+- **GasPass live-proof tx hashes:** op2/op3 in `SUBMISSION_README.md`.
 - **Demo video / live demo URL:** needs-user (none exists yet).
 - **Team / contact / socials:** needs-user (owner supplies; not in the
   bundle).
 - **Tech stack / categories:** Solidity + ERC-4337 paymaster, TypeScript
   SDK, React dashboard — confirm against the form's own categories once
-  known (needs-Code-Cao for the category list).
+  known (needs-confirmation for the category list).
 
 ## Bundle contents (summary)
 
@@ -88,7 +99,8 @@ Full list with sizes and SHA-256 hashes: `submission-bundle/MANIFEST.md`.
 - `deployment/` — verified deployment record copy + provenance note
 - `screenshots/` — 23 numbered PNGs + 6 final PNGs + screenshot-report.json
 
-`FINAL_SUBMISSION_SUMMARY.md` and the 6 `final-*.png` screenshots
+`SUBMISSION_ROUTE_AND_READINESS.md` (route/deadlines/readiness) is in
+the bundle top level. `FINAL_SUBMISSION_SUMMARY.md` and the 6 `final-*.png` screenshots
 (3 live read-only Atlantic captures at block 34,403,936 via a local
 read-only RPC proxy + 3 DEMO-labelled finals) were added to the bundle
 by the coordinator at integration. Source code itself is not in the
@@ -107,8 +119,7 @@ contains only public on-chain addresses/IDs.
 
 ## Coordinator re-sync warning
 
-Bundle files are copies. `SUBMISSION_README.md`,
-`EVIDENCE_PACK_INDEX.md`, and `SUBMISSION_READINESS.md` were copied into
-the bundle last in the S2 workflow; if they (or any other source) change
-afterwards, re-copy the changed files into the bundle and regenerate
-`MANIFEST.md` before the packaging commit and again before sending.
+Bundle files are copies, re-synced in Phase 8.5.87 (S2 docs +
+coordinator S1-evidence integration) with `MANIFEST.md` regenerated
+(sizes + SHA-256). If any source changes afterwards, re-copy and
+regenerate the manifest again before sending.

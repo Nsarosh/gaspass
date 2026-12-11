@@ -1,7 +1,8 @@
 # GasPass — Evidence Pack Index
 
 Index of the evidence behind `SUBMISSION_README.md`, reconciled to
-**HEAD `f56148a`** in the Phase 8.5.85 packaging redo. Paths are relative to
+**HEAD `4116585`** in Phase 8.5.87 Session 2 (S2; test counts below
+remain the HEAD `f56148a` measurements where labelled). Paths are relative to
 the worktree root (`~/workspace/8577-nemotron-audit/worktree`, branch
 `phase-8577-nemotron-audit`) unless marked **external**. Deployment /
 live-proof records are **historical evidence** (Atlantic, chain 688689,
@@ -19,6 +20,11 @@ tree; they are listed so every claim can be traced to its source.
 | `SUBMISSION_README.md` | Submission summary: deployment, live proof, features, audit outcome, limitations, remaining steps |
 | `EVIDENCE_PACK_INDEX.md` | This index |
 | `SUBMISSION_READINESS.md` | Blocker table (B1–B5), disclosed gaps, acceptance scoring, ship-gate re-evaluation (§6, historical), final A-Z state (§8, historical), current HEAD state (§9) |
+| `SUBMISSION_ROUTE_AND_READINESS.md` | Route/deadlines (announcement 19 Dec 23:59 UTC+8 vs guide 7–17 Dec; plan 17 Dec), forms, artifacts, judging, ChallengeSponsor Step 2, repo/LICENSE/demo/hosted options + owner decisions |
+| `SUBMISSION_CHECKLIST.md` / `FINAL_SUBMISSION_SUMMARY.md` | Checklist with ready/needs-user status; one-page final summary |
+| `evidence/challenge-sponsor/` | ChallengeSponsor requirements map, exact tx plan, Step 0 gate, executed boundary/control RESULTS + receipt/state JSON + reproducible scripts, email assessment/draft (not sent) |
+| `reports/FINAL_COMPETITIVE_AUDIT.md`, `reports/DAILY_PROGRESS.md` | Phase 8.5.86 Session 1 competitive audit + progress |
+| `docs/PHAROS_COMPATIBILITY.md` | Compatibility research, corrected 8.5.87: ChallengeSponsor requirement is real (see its correction banner) |
 
 ## Audit deliverables (worktree root, Phase 8.5.77 Nemotron audit)
 
@@ -86,8 +92,8 @@ preserved as history, not rewritten.
 |---|---|---|
 | `docs/ATLANTIC_DEPLOYMENT_RUNBOOK.md` | worktree | Deployment runbook incl. the AA95 `forge -g 250` fix |
 | `docs/BUNDLER.md` | worktree | Bundler notes (no public bundler locally) |
-| `deployments/atlantic-testnet.json` | worktree | **Unfilled template** (`verified: false`, addresses null) — NOT the deployment record |
-| `~/workspace/pharos-gaspass/deployments/atlantic-testnet.json` | **external** (main repo, commit `91998ce`) | **Filled deployment record** (`verified: true`): singleton addresses, 5 ether deposit, streams disabled |
+| `deployments/atlantic-testnet.json` | worktree | **Filled historical deployment record** (`verified: true`, historical commit `91998ce`, Atlantic 688689, VerifyDeployment 24/0/0): singleton addresses, 5 ether deposit, streams disabled; brought onto this branch 8.5.87 S2 — historical evidence, not current RPC health. Unit addresses + op2/op3 I1 in `SUBMISSION_README.md` |
+| `~/workspace/pharos-gaspass/deployments/atlantic-testnet.json` | **external** (main repo, commit `91998ce`) | Original filled record the worktree copy was sourced from read-only (main repo not modified) |
 | `~/workspace/8547-deploy-ready/s1-runbook-rehearsal/Deployment_Runbook.md` | **external** | Rehearsal copy of the runbook (also updated with `forge -g 250`) |
 
 ## Live proof and phase records (external)
