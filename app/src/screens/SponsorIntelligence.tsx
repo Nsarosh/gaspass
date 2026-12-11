@@ -10,9 +10,16 @@
  * - History sections reuse the adapter's list methods, so without an
  *   indexer they render the unavailableReason as an explicit empty
  *   state — never invented rows.
- * - D2 fallback events and detector alerts have no live source (no
- *   detector feed is wired into the adapter): live mode renders the
- *   reason; demo mode shows labelled DEMO rows.
+ * - Detector alerts + observed fallback signals come from the SAME
+ *   live detector feed as the AI Intelligence screen
+ *   (src/detectorFeed.ts via loadLiveDetectorFeed: in-flight dedupe +
+ *   cursor checkpoint shared, so this screen never issues a duplicate
+ *   scan for the same refresh; singleton/unit/proof paymasters,
+ *   registry, defender, EntryPoint over a bounded labelled window).
+ *   Feed failure/empty window renders UNKNOWN with the reason — never
+ *   invented rows, never zero-as-live. Detector-INFERRED D2 episodes
+ *   still have no source and are not claimed; demo mode shows the
+ *   adapter's labelled DEMO rows and never touches the network.
  * - Streams are OFF on the live deployment, so the stream panel
  *   honestly reports "disabled" when no stream is linked.
  * - I1 status is derived from the two deposit reads
@@ -21,6 +28,13 @@
  *   read-only and a dashboard failure must never compromise on-chain
  *   security. */
 import { useMemo, useState } from 'react';
+import { config } from '../config';
+import {
+  deriveFeedAlerts,
+  loadLiveDetectorFeed,
+  type DetectorFeedResult,
+  type FeedEvent,
+} from '../detectorFeed';
 import { NoQueryError, useLoad } from '../hooks';
 import { formatTimestamp, formatWei, formatWeiShort } from '../format';
 import { Badge, Card, CardHead, EmptyState, ErrorCard, ProgressBar, SkeletonCard } from '../components/ui';
@@ -36,6 +50,32 @@ function formatResidueGwei(residueWei: bigint): string {
   return `${sign}${abs.toString()} gwei`;
 }
 
+function FeedEventRows({ events }: { events: FeedEvent[] }) {
+  return (
+    <ul className="list-plain">
+      {events.slice(0, 5).map((e) => (
+        <li key={e.id}>
+          <div className="row-flex">
+            <Badge tone={e.severity === 'critical' ? 'danger' : e.severity === 'warning' ? 'warning' : 'info'}>
+              {e.severity.toUpperCase()}
+            </Badge>
+            <strong style={{ fontSize: 13 }}>{e.name}</strong>
+            <span className="spacer" />
+            <span className="muted num" style={{ fontSize: 12 }}>
+              {e.timestamp !== null ? formatTimestamp(e.timestamp) : `block ${e.blockNumber.toString()}`}
+            </span>
+          </div>
+          <div className="secondary" style={{ marginTop: 3, fontSize: 13 }}>
+            {e.contractLabel} · <span className="num">{e.emitter.slice(0, 10)}…</span>
+            {e.txHash ? <> · tx <span className="num">{e.txHash.slice(0, 18)}…</span></> : ' · tx UNKNOWN'}
+            {e.detail ? ` — ${e.detail}` : ''}
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function SponsorIntelligence({ adapter, query, refreshTick }: ScreenProps) {
   const [historyFilter, setHistoryFilter] = useState<'all' | 'included' | 'rejected'>('all');
   const sessionProv: Provenance =
@@ -49,6 +89,26 @@ export function SponsorIntelligence({ adapter, query, refreshTick }: ScreenProps
         : Promise.reject(new NoQueryError('Enter a valid policy ID and user address above.')),
     [adapter, query.policyId, query.user, refreshTick],
   );
+
+  // Live detector feed — shared with AI Intelligence (same
+  // loadLiveDetectorFeed in-flight dedupe + cursor checkpoint, so
+  // navigating between the two screens does not rescan a window the
+  // cursor already covers). Gated on a query like the intel read so
+  // an idle screen issues no RPC; demo never touches the network.
+  // Feed state is independent: a feed failure must not blank the
+  // budget/I1 panels, and vice versa.
+  const hasQuery = Boolean(query.policyId && query.user);
+  const feed = useLoad<DetectorFeedResult | null>(
+    () =>
+      adapter.source === 'live' && hasQuery
+        ? loadLiveDetectorFeed(adapter.rpcUrl ? { ...config, rpcUrl: adapter.rpcUrl } : config)
+        : Promise.resolve(null),
+    [adapter, hasQuery, refreshTick],
+  );
+  const feedAlerts = useMemo(() => deriveFeedAlerts(feed.data), [feed.data]);
+  const feedWindowNote = feed.data?.window
+    ? `blocks ${feed.data.window.fromBlock.toString()}–${feed.data.window.toBlock.toString()} · ${feed.data.contracts.map((c) => c.label).join(', ')}`
+    : null;
 
   const i1Tone = useMemo(() => {
     if (!intel.data) return 'neutral' as const;
@@ -306,58 +366,151 @@ export function SponsorIntelligence({ adapter, query, refreshTick }: ScreenProps
           </div>
 
           <div className="grid cols-2 section-gap">
-            {/* D2 fallback events */}
+            {/* Observed fallback signals (live feed) / DEMO rows */}
             <Card>
-              <CardHead title="D2 fallback events" sub="Stream fell back to base quota (detector-inferred)" />
-              {intel.data.fallbackEvents.unavailableReason ? (
-                <>
+              <CardHead
+                title="Fallback signals"
+                sub={adapter.source === 'live'
+                  ? 'Observed fallback-kind events from the live detector feed — not detector-inferred D2 episodes'
+                  : 'Stream fell back to base quota (DEMO sample episodes)'}
+                right={adapter.source === 'live' ? (
+                  <Badge tone={feed.data?.status === 'live' ? 'success' : 'neutral'}>
+                    {feed.loading ? 'SCANNING' : feed.data?.status === 'live' ? 'LIVE FEED' : 'UNKNOWN'}
+                  </Badge>
+                ) : undefined}
+              />
+              {adapter.source === 'demo' ? (
+                intel.data.fallbackEvents.unavailableReason ? (
                   <EmptyState title="No fallback history available" body={intel.data.fallbackEvents.unavailableReason} />
-                  <ProvenanceLine provenance={{ kind: 'unavailable', reason: 'D2/detector feed unavailable live — never simulated as live' }} />
+                ) : intel.data.fallbackEvents.items.length === 0 ? (
+                  <EmptyState title="No fallback episodes" body="No D2 fallback episodes in the available window." />
+                ) : (
+                  <ul className="list-plain">
+                    {intel.data.fallbackEvents.items.slice(0, 5).map((e) => (
+                      <li key={e.id}>
+                        <div className="row-flex">
+                          <Badge tone={e.severity === 'critical' ? 'danger' : e.severity === 'warning' ? 'warning' : 'info'}>{e.severity.toUpperCase()}</Badge>
+                          <strong style={{ fontSize: 13 }}>{e.title}</strong>
+                          <span className="spacer" />
+                          <span className="muted num" style={{ fontSize: 12 }}>{formatTimestamp(e.timestamp)}</span>
+                        </div>
+                        <div className="secondary" style={{ marginTop: 3, fontSize: 13 }}>{e.detail}</div>
+                      </li>
+                    ))}
+                  </ul>
+                )
+              ) : feed.loading ? (
+                <p className="secondary" role="status" style={{ fontSize: 13.5, marginTop: 10 }}>
+                  Scanning the bounded detector-feed window (read-only)…
+                </p>
+              ) : feed.error ? (
+                <>
+                  <EmptyState title="Detector feed UNKNOWN" body={`Feed load failed: ${feed.error.message}. No fallback claim is made.`} />
+                  <ProvenanceLine provenance={{ kind: 'unavailable', reason: 'detector feed load failed — UNKNOWN, never simulated as live' }} />
                 </>
-              ) : intel.data.fallbackEvents.items.length === 0 ? (
-                <EmptyState title="No fallback episodes" body="No D2 fallback episodes in the available window." />
+              ) : !feed.data || feed.data.status !== 'live' ? (
+                <>
+                  <EmptyState
+                    title="Detector feed UNKNOWN"
+                    body={feed.data?.unavailableReason ?? 'Feed not loaded — no fallback claim is made.'}
+                  />
+                  <ProvenanceLine provenance={{ kind: 'unavailable', reason: feed.data?.unavailableReason ?? 'detector feed not loaded' }} />
+                </>
+              ) : feedAlerts.fallback.length === 0 ? (
+                <>
+                  <EmptyState
+                    title="No observed fallback signals"
+                    body={`No fallback-kind events observed in the scanned window (${feedWindowNote}). That is an observed empty window, not a zero-risk claim; detector-inferred D2 episodes remain unavailable.`}
+                  />
+                  <ProvenanceLine provenance={{ kind: 'onchain', detail: `detector feed scan, ${feedWindowNote}` }} />
+                </>
               ) : (
-                <ul className="list-plain">
-                  {intel.data.fallbackEvents.items.slice(0, 5).map((e) => (
-                    <li key={e.id}>
-                      <div className="row-flex">
-                        <Badge tone={e.severity === 'critical' ? 'danger' : e.severity === 'warning' ? 'warning' : 'info'}>{e.severity.toUpperCase()}</Badge>
-                        <strong style={{ fontSize: 13 }}>{e.title}</strong>
-                        <span className="spacer" />
-                        <span className="muted num" style={{ fontSize: 12 }}>{formatTimestamp(e.timestamp)}</span>
-                      </div>
-                      <div className="secondary" style={{ marginTop: 3, fontSize: 13 }}>{e.detail}</div>
-                    </li>
-                  ))}
-                </ul>
+                <>
+                  <FeedEventRows events={feedAlerts.fallback} />
+                  <ProvenanceLine provenance={{ kind: 'onchain', detail: `detector feed scan, ${feedWindowNote}` }} />
+                </>
               )}
             </Card>
 
-            {/* Detector alerts */}
+            {/* Detector alerts (live feed) / DEMO rows */}
             <Card>
-              <CardHead title="Detector alerts" sub="gaspass_monitor verdicts and storm alerts" />
-              {intel.data.detectorAlerts.unavailableReason ? (
-                <>
+              <CardHead
+                title="Detector alerts"
+                sub={adapter.source === 'live'
+                  ? 'Warning/critical events observed by the live detector feed (shared with AI Intelligence)'
+                  : 'gaspass_monitor verdicts and storm alerts (DEMO samples)'}
+                right={adapter.source === 'live' ? (
+                  <Badge tone={feed.data?.status === 'live' ? 'success' : 'neutral'}>
+                    {feed.loading ? 'SCANNING' : feed.data?.status === 'live' ? 'LIVE FEED' : 'UNKNOWN'}
+                  </Badge>
+                ) : undefined}
+              />
+              {adapter.source === 'demo' ? (
+                intel.data.detectorAlerts.unavailableReason ? (
                   <EmptyState title="No detector feed connected" body={intel.data.detectorAlerts.unavailableReason} />
-                  <ProvenanceLine provenance={{ kind: 'unavailable', reason: 'no detector feed is wired into this dashboard' }} />
+                ) : intel.data.detectorAlerts.items.length === 0 ? (
+                  <EmptyState title="No detector alerts" body="The detector reported no alerts in the available window." />
+                ) : (
+                  <ul className="list-plain">
+                    {intel.data.detectorAlerts.items.slice(0, 5).map((a) => (
+                      <li key={a.id}>
+                        <div className="row-flex">
+                          <Badge tone={a.severity === 'critical' ? 'danger' : a.severity === 'warning' ? 'warning' : 'info'}>{a.severity.toUpperCase()}</Badge>
+                          <strong style={{ fontSize: 13 }}>{a.title}</strong>
+                          <span className="spacer" />
+                          <span className="muted num" style={{ fontSize: 12 }}>{formatTimestamp(a.timestamp)}</span>
+                        </div>
+                        <div className="secondary" style={{ marginTop: 3, fontSize: 13 }}>{a.detail}</div>
+                        <div style={{ marginTop: 5 }}><Badge tone="neutral">{a.type}</Badge></div>
+                      </li>
+                    ))}
+                  </ul>
+                )
+              ) : feed.loading ? (
+                <p className="secondary" role="status" style={{ fontSize: 13.5, marginTop: 10 }}>
+                  Scanning the bounded detector-feed window (read-only)…
+                </p>
+              ) : feed.error ? (
+                <>
+                  <EmptyState title="Detector feed UNKNOWN" body={`Feed load failed: ${feed.error.message}. No alert claim is made.`} />
+                  <ProvenanceLine provenance={{ kind: 'unavailable', reason: 'detector feed load failed — UNKNOWN, never simulated as live' }} />
                 </>
-              ) : intel.data.detectorAlerts.items.length === 0 ? (
-                <EmptyState title="No detector alerts" body="The detector reported no alerts in the available window." />
+              ) : !feed.data || feed.data.status !== 'live' ? (
+                <>
+                  <EmptyState
+                    title="Detector feed UNKNOWN"
+                    body={feed.data?.unavailableReason ?? 'Feed not loaded — no alert claim is made.'}
+                  />
+                  {feed.data && feed.data.partialErrors.length > 0 ? (
+                    <p className="muted" style={{ fontSize: 12.5, marginTop: 10 }}>
+                      Partial gaps: {feed.data.partialErrors.join('; ')}.
+                    </p>
+                  ) : null}
+                  <ProvenanceLine provenance={{ kind: 'unavailable', reason: feed.data?.unavailableReason ?? 'detector feed not loaded' }} />
+                </>
+              ) : feedAlerts.alerts.length === 0 ? (
+                <>
+                  <EmptyState
+                    title="No warning/critical events observed"
+                    body={`The scanned window (${feedWindowNote}) held ${feed.data.counts.total} event(s), none warning/critical. An observed quiet window is not presented as zero risk.`}
+                  />
+                  {feed.data.partialErrors.length > 0 ? (
+                    <p className="muted" style={{ fontSize: 12.5, marginTop: 10 }}>
+                      Partial gaps (named, not hidden): {feed.data.partialErrors.join('; ')}.
+                    </p>
+                  ) : null}
+                  <ProvenanceLine provenance={{ kind: 'onchain', detail: `detector feed scan, ${feedWindowNote}` }} />
+                </>
               ) : (
-                <ul className="list-plain">
-                  {intel.data.detectorAlerts.items.slice(0, 5).map((a) => (
-                    <li key={a.id}>
-                      <div className="row-flex">
-                        <Badge tone={a.severity === 'critical' ? 'danger' : a.severity === 'warning' ? 'warning' : 'info'}>{a.severity.toUpperCase()}</Badge>
-                        <strong style={{ fontSize: 13 }}>{a.title}</strong>
-                        <span className="spacer" />
-                        <span className="muted num" style={{ fontSize: 12 }}>{formatTimestamp(a.timestamp)}</span>
-                      </div>
-                      <div className="secondary" style={{ marginTop: 3, fontSize: 13 }}>{a.detail}</div>
-                      <div style={{ marginTop: 5 }}><Badge tone="neutral">{a.type}</Badge></div>
-                    </li>
-                  ))}
-                </ul>
+                <>
+                  <FeedEventRows events={feedAlerts.alerts} />
+                  {feed.data.partialErrors.length > 0 ? (
+                    <p className="muted" style={{ fontSize: 12.5, marginTop: 10 }}>
+                      Partial gaps (named, not hidden): {feed.data.partialErrors.join('; ')}.
+                    </p>
+                  ) : null}
+                  <ProvenanceLine provenance={{ kind: 'onchain', detail: `detector feed scan, ${feedWindowNote}` }} />
+                </>
               )}
             </Card>
           </div>

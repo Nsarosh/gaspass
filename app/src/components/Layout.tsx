@@ -15,9 +15,11 @@
  *   menu never shows an address that does not exist.
  * - The network selector lists exactly one network — Pharos Atlantic
  *   (chain 688689). No other network is offered or implied.
- * - Notifications have NO feed and there is no live monitoring: D2
- *   fallback events and detector alerts are unavailable live (no
- *   detector feed wired). The bell opens a panel that says so and
+ * - Notifications have NO feed and there is no background monitoring:
+ *   the detector feed scans live only while the Sponsor/AI
+ *   Intelligence screens are open (shared, bounded, read-only), and
+ *   detector-inferred D2 episodes remain unavailable. The bell opens
+ *   a panel that says so and
  *   links to the Security Center, which is where the events that DO
  *   exist are listed. The only badge the bell ever shows is a real
  *   live RPC error/disconnection (demo NOT CONNECTED never badges).
@@ -618,11 +620,12 @@ export function Layout({
                   </div>
                 ) : null}
                 <div className="menu-note">
-                  No notification feed or live monitoring is wired into this
-                  dashboard: D2 fallback events and detector alerts are
-                  unavailable live (no detector feed), and nothing here is
-                  watched in the background — the only badge this bell ever
-                  shows is a real RPC error/disconnection in live mode.
+                  No notification feed or background monitoring is wired
+                  into this dashboard: the detector feed scans live only
+                  while the Sponsor/AI Intelligence screens are open, and
+                  nothing here is watched in the background — the only
+                  badge this bell ever shows is a real RPC
+                  error/disconnection in live mode.
                   {source === 'demo'
                     ? ' In demo the RPC is NOT CONNECTED by design, which is expected and not an alert.'
                     : ''}{' '}

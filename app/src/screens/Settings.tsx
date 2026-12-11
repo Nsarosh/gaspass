@@ -7,7 +7,7 @@
  * addresses are config (env) — displayed read-only with their status,
  * because changing them requires .env + rebuild, which the UI says. */
 import { useState } from 'react';
-import { config, configIssues, missingLiveAddresses, parseEnvRpcUrl, unconfiguredOptionalLiveAddresses } from '../config';
+import { config, configIssues, missingLiveAddresses, parseEnvRpcUrl, rpcOriginAllowedByCsp, unconfiguredOptionalLiveAddresses } from '../config';
 import { clearSavedSettings, useTheme, type Theme } from '../theme';
 import { LIVE_ADDRESSES, explorerAddressUrl } from '../data/liveEvidence';
 import { Badge, Card, CardHead, ConfirmDialog, CopyButton, useToast } from '../components/ui';
@@ -31,11 +31,26 @@ export function Settings({
   const [rpcError, setRpcError] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const missing = missingLiveAddresses(config);
+  // Production CSP (vite.config.ts connect-src) only allows the
+  // Atlantic RPC origin + localhost. An override to any other origin
+  // is blocked by the browser in production builds — warn honestly
+  // BEFORE saving instead of claiming "live reads now use it" and
+  // leaving a silent NOT CONNECTED. The override is still saved
+  // (dev builds ship no CSP and honour it); widening connect-src to
+  // https: was rejected — it would let injected code exfiltrate to
+  // any origin (docs/THREAT_MODEL.md T-13).
+  const isProdBuild = Boolean((import.meta as { env?: { PROD?: boolean } }).env?.PROD);
+  const cspBlocked = (url: string | null) =>
+    isProdBuild && url !== null && url.trim() !== '' && parseEnvRpcUrl(url) !== null && !rpcOriginAllowedByCsp(url);
+  const savedOverrideBlocked = cspBlocked(rpcOverride);
+  const inputBlocked = cspBlocked(rpcInput);
   const optionalUnconfigured = unconfiguredOptionalLiveAddresses(config);
 
   const addresses: { label: string; env: string; value: string | null }[] = [
     { label: 'GasPassRegistry', env: 'VITE_REGISTRY_ADDRESS', value: config.registryAddress },
-    { label: 'GasPassPaymaster', env: 'VITE_PAYMASTER_ADDRESS', value: config.paymasterAddress },
+    { label: 'GasPassPaymaster (singleton)', env: 'VITE_PAYMASTER_ADDRESS', value: config.paymasterAddress },
+    { label: 'Unit paymaster (detector feed only)', env: 'VITE_UNIT_PAYMASTER_ADDRESS', value: config.unitPaymasterAddress ?? null },
+    { label: 'Proof paymaster (detector feed only)', env: 'VITE_PROOF_PAYMASTER_ADDRESS', value: config.proofPaymasterAddress ?? null },
     { label: 'GasStreamController', env: 'VITE_STREAM_CONTROLLER_ADDRESS', value: config.streamControllerAddress },
     { label: 'GasPassNFT', env: 'VITE_NFT_ADDRESS', value: config.nftAddress },
     { label: 'EntryPoint v0.7.0', env: 'VITE_ENTRYPOINT_ADDRESS', value: config.entryPointAddress },
@@ -150,9 +165,17 @@ export function Settings({
               spellCheck={false}
               inputMode="url"
               aria-invalid={rpcError ? true : undefined}
-              aria-describedby={rpcError ? 'rpc-url-error' : undefined}
+              aria-describedby={rpcError ? 'rpc-url-error' : inputBlocked ? 'rpc-url-csp-warning' : undefined}
             />
             {rpcError ? <div className="inline-error" id="rpc-url-error" role="alert">{rpcError}</div> : null}
+            {!rpcError && inputBlocked ? (
+              <div className="inline-error" id="rpc-url-csp-warning" role="alert">
+                Blocked by this build’s Content-Security-Policy: production connect-src only
+                allows the Atlantic RPC origin (and localhost), so live reads to this origin
+                will fail as NOT CONNECTED / UNKNOWN in the hosted build. It will still be
+                saved — dev builds (no CSP) honour it — but it cannot work here.
+              </div>
+            ) : null}
           </div>
           <div className="field flex-1">
             <label className="field-label" htmlFor="chain-id">Chain ID</label>
@@ -175,7 +198,11 @@ export function Settings({
               }
               setRpcError(null);
               onRpcOverride(v || null);
-              push('success', v ? 'RPC override saved — live reads now use it.' : 'RPC override cleared — using the configured default.');
+              if (v && cspBlocked(v)) {
+                push('error', 'RPC override saved, but this production build’s CSP blocks that origin — live reads will show NOT CONNECTED / UNKNOWN until you use the Atlantic RPC or a localhost node.');
+              } else {
+                push('success', v ? 'RPC override saved — live reads now use it.' : 'RPC override cleared — using the configured default.');
+              }
             }}
           >
             Save RPC URL
@@ -191,6 +218,17 @@ export function Settings({
             Default: {config.rpcUrl} · Chain {config.chainId} (Pharos Atlantic Testnet)
           </span>
         </div>
+        {savedOverrideBlocked ? (
+          <div className="banner danger mt-7 mb-0" role="alert">
+            <span>
+              <strong>Saved RPC override is blocked by this build’s CSP.</strong> Production
+              connect-src allows only the Atlantic RPC origin and localhost, so live reads
+              currently fail as NOT CONNECTED / UNKNOWN — that is the policy working, not
+              stale data. Clear the override (Use default) or point it at a localhost node;
+              arbitrary https overrides work only in dev builds, which ship no CSP.
+            </span>
+          </div>
+        ) : null}
         <p className="muted text-12 mt-5">
           No public bundler exists for Pharos Atlantic (docs/BUNDLER.md). This dashboard performs
           reads only and never needs a bundler.
@@ -257,8 +295,9 @@ export function Settings({
           stream reads report UNCONFIGURED and stream panels show their honest “streams OFF”
           state — that never blocks the core registry / paymaster / NFT live reads. The
           per-policy unit paymaster (<code className="mono">{LIVE_ADDRESSES.unitPaymaster}</code>) is a second paymaster
-          on the same deployment; the dashboard’s live mode reads the singleton paymaster configured
-          above.
+          on the same deployment; the adapter reads the singleton paymaster configured above,
+          while the detector feed additionally scans the unit (and, when configured, the
+          ScopedAuthorization proof) paymaster for events, labelled by role.
         </p>
       </Card>
 

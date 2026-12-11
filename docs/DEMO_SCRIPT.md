@@ -109,7 +109,7 @@ op3 tx
 > streams are off; there is no public bundler and no live detector
 > feed; audits in the repo are agent audits, not an independent
 > external audit. Test suites: SDK, app and Foundry all green —
-> Foundry 1,628 passed / 0 failed / 0 skipped; SDK 315/315, app 672/672. The native willPay adapter is deployed as a parity-only policy ledger (holds no funds, pays no gas, no live native sponsorship)."
+> Foundry 1,628 passed / 0 failed / 0 skipped; SDK 315/315, app 697/697. The native willPay adapter is deployed as a parity-only policy ledger (holds no funds, pays no gas, no live native sponsorship)."
 
 ## Fallback if live RPC / explorer is unavailable
 

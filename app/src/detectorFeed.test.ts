@@ -11,6 +11,9 @@
 import {
   dedupeFeedEvents,
   dedupeInFlight,
+  deriveFeedAlerts,
+  feedContractsFingerprint,
+  planFeedContracts,
   deriveFeedFindings,
   deriveFeedForecast,
   deriveFeedTrend,
@@ -315,6 +318,7 @@ async function main(): Promise<void> {
   // Tampered cache: fabricated critical event + unsanitized detail.
   const tampered = JSON.stringify({
     v: 1, chainId: 688689, paymaster: PAYMASTER, registry: REGISTRY,
+    contractsFingerprint: feedContractsFingerprint(planFeedContracts(cfg, DEFENDER, cfg.entryPointAddress).contracts),
     cursorBlock: '10000', cursorHash: hash(10_000),
     events: [{
       id: 'x|1', name: 'SpendSettled', kind: 'security', severity: 'critical',
@@ -342,6 +346,63 @@ async function main(): Promise<void> {
       : [],
   }), { store: memStore(), nowSeconds: 1_700_020_100 });
   eq('foreign emitter log dropped', foreign.counts.total, 0);
+
+  // --- multi-paymaster coverage: unit + proof, labels, dedupe -------
+  const UNIT = '0x0430bd041cFdc7b151b306644afcC7a9AF0af5Fc';
+  const PROOF = '0x39786a85EB2A5f5199B6D8423Ca9f16e26C178E4';
+  const multiCfg: DashboardConfig = {
+    ...cfg,
+    unitPaymasterAddress: UNIT as DashboardConfig['unitPaymasterAddress'],
+    proofPaymasterAddress: PROOF as DashboardConfig['proofPaymasterAddress'],
+  };
+  const pmLog = (addr: string, block: bigint, logIndex: number, name = 'SpendSettled'): RawFeedLog => ({
+    eventName: name, address: addr, blockNumber: block,
+    blockHash: hash(Number(block)), transactionHash: hash(5000 + Number(block)),
+    logIndex, args: { policyId: POLICY, user: USER, userOpHash: hash(7), actualGasCost: 10n },
+  });
+  const multiLogs = [
+    pmLog(PAYMASTER, 9_500n, 1), pmLog(UNIT, 9_600n, 1),
+    pmLog(PROOF, 9_700n, 1, 'SpendRecordFailed'),
+    { eventName: 'UserOperationEvent', address: cfg.entryPointAddress, blockNumber: 9_600n,
+      blockHash: hash(9_600), transactionHash: hash(6001), logIndex: 2,
+      args: { userOpHash: hash(8), sender: USER, paymaster: UNIT, success: false, actualGasCost: 10n } } as RawFeedLog,
+  ];
+  const multiSrc = fakeSource({ logs: (q) => multiLogs.filter((l) =>
+    l.address.toLowerCase() === q.address.toLowerCase() &&
+    (q.role !== 'entrypoint' || (l.args['paymaster'] as string).toLowerCase() === (q.paymasterFilter ?? '').toLowerCase())) });
+  const multiStore = memStore();
+  const multi = await loadDetectorFeed(multiCfg, multiSrc, { store: multiStore, nowSeconds: 1_700_020_100 });
+  eq('multi-paymaster feed live', multi.status, 'live');
+  eq('multi event count (no double-count)', multi.counts.total, 4);
+  check('unit event role+label', multi.events.some((e) => e.role === 'unit-paymaster' && e.contractLabel === 'per-policy unit paymaster'));
+  check('proof event role+label', multi.events.some((e) => e.role === 'proof-paymaster' && e.contractLabel === 'ScopedAuthorization proof paymaster'));
+  check('entrypoint event labelled by paymaster', multi.events.some((e) => e.role === 'entrypoint' && e.contractLabel === 'EntryPoint · per-policy unit paymaster'));
+  eq('contracts summary lists 8 scans', multi.contracts.length, 8);
+  eq('entrypoint filtered per paymaster (3)', new Set(multiSrc.queries.filter((q) => q.role === 'entrypoint').map((q) => q.paymasterFilter)).size, 3);
+  const split = deriveFeedAlerts(multi);
+  eq('alerts = warning/critical only', split.alerts.length, 2);
+  eq('fallback = observed fallback-kind only', split.fallback.length, 1);
+  eq('alerts newest first', split.alerts[0].blockNumber, 9_700n);
+  eq('alerts empty when feed unknown', deriveFeedAlerts(empty).alerts.length, 0);
+  // Duplicate address config: scanned once, named, no double RPC/count.
+  const dupPlan = planFeedContracts({ ...multiCfg, unitPaymasterAddress: PAYMASTER as DashboardConfig['unitPaymasterAddress'] }, DEFENDER, cfg.entryPointAddress);
+  check('duplicate paymaster address scanned once', dupPlan.contracts.filter((c) => c.address.toLowerCase() === PAYMASTER.toLowerCase() && c.role !== 'entrypoint').length === 1);
+  check('duplicate named in notes', dupPlan.notes.some((n) => n.includes('scanned once')));
+  // Unconfigured/malformed optional paymasters are named gaps.
+  const gapPlan = planFeedContracts({ ...cfg, proofPaymasterAddress: '0xZZZ' as DashboardConfig['proofPaymasterAddress'] }, null, cfg.entryPointAddress);
+  check('unconfigured unit named', gapPlan.notes.some((n) => n.includes('VITE_UNIT_PAYMASTER_ADDRESS')));
+  check('malformed proof named, not scanned', gapPlan.notes.some((n) => n.includes('malformed')) && !gapPlan.contracts.some((c) => c.role === 'proof-paymaster'));
+  check('fingerprint changes with contract set',
+    feedContractsFingerprint(dupPlan.contracts) !== feedContractsFingerprint(planFeedContracts(multiCfg, DEFENDER, cfg.entryPointAddress).contracts));
+  // Cache from a singleton-only scan must not serve a multi window:
+  // fingerprint mismatch forces a full rescan (queries from window start).
+  const singletonStore = memStore();
+  await loadDetectorFeed(cfg, fakeSource({ logs: inWindow(logs) }), { store: singletonStore, nowSeconds: 1_700_020_100 });
+  const upgradedSrc = fakeSource({ logs: (q) => multiLogs.filter((l) => l.address.toLowerCase() === q.address.toLowerCase()) });
+  const upgraded = await loadDetectorFeed(multiCfg, upgradedSrc, { store: singletonStore, nowSeconds: 1_700_020_100 });
+  check('contract-set change rescans full window', upgradedSrc.queries.some((q) => q.fromBlock === 1n));
+  check('upgraded window includes unit events', upgraded.events.some((e) => e.role === 'unit-paymaster'));
+
 
   console.log(`detectorFeed: ${passed} passed, ${failed} failed`);
   // Throw (not process.exit): the app has no @types/node — suite convention.

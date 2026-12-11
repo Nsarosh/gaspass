@@ -388,8 +388,9 @@ function Shell() {
         configured Atlantic contracts over read-only RPC — LIVE labels
         appear only where a value was actually read, and an unreachable
         RPC shows NOT CONNECTED / UNKNOWN, never fake live data. Streams are OFF on the
-        live deployment; D2 fallback events and detector alerts are unavailable live (no detector
-        feed wired); R-23 remains OPEN and is disclosed, not hidden; MED-1 is an accepted bound
+        live deployment; the detector feed scans live (bounded, read-only) on the Sponsor/AI
+        Intelligence screens and reports UNKNOWN when unavailable, while detector-inferred D2
+        episodes remain unavailable; R-23 remains OPEN and is disclosed, not hidden; MED-1 is an accepted bound
         (B-1:1) by owner decision; the QuotaEngine is advisory-only by owner decision and the
         fully-configured engine is not validated. ABIs are generated from{' '}
         <code>forge build</code> output (<code>npm run generate:abis</code>); never hand-written.
