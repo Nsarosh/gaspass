@@ -336,3 +336,30 @@ live-test item, not something this document claims.
 - Third-party AA explorer (UserOp indexing only, not a bundler): https://pharos.exploreme.pro/account-abstraction
 - Live probes (2026-12-07): `eth_chainId` → `0xa8231`; `eth_getCode` (EntryPoint) → v0.7 bytecode;
   `debug_traceCall` → error `-32012` "not available on this public endpoint".
+
+---
+
+## 9. SDK bundler transport: local/mock evidence (Gap 3, 2026-12-12)
+
+The SDK `BundlerClient` (`sdk/src/bundler.ts`) implements the ERC-4337
+v0.7 bundler API — `eth_supportedEntryPoints`,
+`eth_estimateUserOperationGas`, `eth_sendUserOperation`,
+`eth_getUserOperationReceipt` — with strict response validation,
+ambiguous-submission semantics on send timeouts, and (added
+2026-12-12) an error taxonomy (`classifyBundlerError`: ERC-4337 RPC
+codes -32500..-32508, EntryPoint `AAxx` ranges, JSON-RPC reserved
+codes → category + retryable verdict, carried in `BundlerError`
+details) and exponential receipt-poll backoff
+(`waitForUserOperationReceipt(..., { maxPollMs, backoffMultiplier })`;
+fixed cadence preserved by default).
+
+Evidence is **local/mock only**: `sdk/test/bundler-transport.test.ts`
+(32 tests) runs the client over real HTTP against a scriptable local
+mock bundler fixture (`sdk/test/fixtures/mock-bundler.ts`) — round-trip,
+malformed/non-JSON/wrong-shape responses, HTTP 429/500, send-vs-estimate
+timeout ambiguity, backoff timing, transient poll errors, and the full
+AA/RPC taxonomy table. **No live or public bundler was contacted and
+none exists for Pharos Atlantic**; live bundler transport remains
+unproven (LIMITATIONS item 6, §7 open items above unchanged). The
+remaining live step is owner-gated: self-host Rundler/Alto against a
+Debug-API RPC and run the §7 round trip.
