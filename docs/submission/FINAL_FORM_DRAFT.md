@@ -5,11 +5,13 @@ Phase 8.5.94 Session 9 draft. **Nothing in this file has been submitted
 or emailed.** (The demo video v3 release, the public repo, and the hosted demo
 https://nsarosh.github.io/gaspass/ are already live.) Owner final go + live-form screenshot
 remain hard gates (see `SUBMISSION_DAY_RUNBOOK.md`). Current evidence
-state: Foundry 1,562/0/0, SDK 315/315, app 459/459, submission bundle
+state: Foundry 1,562/0/0, SDK 315/315, app 593/593, submission bundle
 105 files, kata evidence pack, `./judge-repro.sh`, preflight-guard CLI,
 deterministic AI Sponsorship Intelligence Suite (Risk Predictor +
 Attack Pattern Intelligence + Copilot, advisory-only, no LLM connected;
-detector 409/409, intelligence 34/34),
+scores are rule-based with per-signal breakdowns summing to the score,
+explicitly not probabilities — no labelled attack corpus, accuracy
+unmeasured; detector 419/419, intelligence 40/40),
 native willPay adapter deployed as a parity-only policy ledger and a
 real target call proven live via direct handleOps (Option A+B,
 2026-12-11; `evidence/live-target-call/`,
@@ -256,7 +258,7 @@ adversarial roles/overflow/freeze + fuzz). Zero changes to the
 existing production contracts.
 
 Tests: SDK 315/315 (incl. 14 preflight-CLI tests), dashboard app
-459/459, detector 409/409, intelligence 34/34, monitor 57/57; Foundry 1,562 passed /
+593/593, detector 419/419, intelligence 40/40, monitor 57/57; Foundry 1,562 passed /
 0 failed / 0 skipped (105 suites, exit 0 — fully green, incl. the 35
 native willPay adapter tests; Phase 8.5.96 fixed the former 56
 failures + 2 skips, which were test-rig setup and outdated
@@ -293,8 +295,10 @@ reads by default, chain 688689; no wallet connect, signing, or
 transactions. LIVE only where actually read; RPC failure shows
 NOT CONNECTED / UNKNOWN, never fake live. Demo/sample data via the
 Settings toggle, labelled DEMO. Stream/trust reads UNCONFIGURED
-(streams OFF, no TrustRegistry deployed); detector/D2 unavailable
-live (no detector feed); deployment record labelled historical.
+(streams OFF, no TrustRegistry deployed); AI screen scans live Atlantic
+events in-browser (bounded 10,000-block window, UNKNOWN on RPC
+failure/empty window), D2 sections remain a dated snapshot; deployment
+record labelled historical.
 Not a live-health guarantee.)
 ```
 
@@ -348,7 +352,7 @@ Full records: evidence/challenge-sponsor/RESULTS.md and JSON beside it in the re
 1. Clone https://github.com/Nsarosh/gaspass (public, main, MIT). Read README.md, then SUBMISSION_README.md and EVIDENCE_PACK_INDEX.md. Criterion-by-criterion evidence map + 5-minute judge path: docs/EVALUATOR_CHECKLIST.md.
 2. One-command reproduction (Node >= 20): ./judge-repro.sh from the repo root. It checks the environment, installs SDK dependencies once if needed (the one step that may need network; everything after runs offline), then runs the offline quickstart, a curated simulation/explainability/reconcile/preflight test subset, and the recorded Decision-parity cases, ending in an honest PASS/FAIL verdict with non-zero exit on any failure. No wallet, signing, secrets, or transaction. It does not run the full Foundry/app/SDK suites (step 4).
 3. Offline quickstart alone: npm --prefix sdk install (once, may need network), then npm --prefix sdk run example:quickstart. It simulates the exact quota edge (accept, Decision 0) and the +1 wei over-edge (reject, Decision 9 with remediation), reconciles boundary A and control B wei-exactly, then shows a 1-wei tamper flipping the verdict to mismatch. Expected output: docs/QUICKSTART.md. Preflight-guard CLI demo: npm --prefix sdk run preflight -- --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02 (preflight only, no transaction sent; sdk/PREFLIGHT_CLI.md lists the evidence-parity cases and exit codes).
-4. Test suites: npm --prefix sdk test (315/315; needs Anvil on PATH and forge build artifacts first — docs/QUICKSTART.md section 3 gives the exact order); dashboard app suite 459/459. Foundry: 1,562 passed / 0 failed / 0 skipped (105 suites, fully green, exit 0).
+4. Test suites: npm --prefix sdk test (315/315; needs Anvil on PATH and forge build artifacts first — docs/QUICKSTART.md section 3 gives the exact order); dashboard app suite 593/593. Foundry: 1,562 passed / 0 failed / 0 skipped (105 suites, fully green, exit 0).
 5. On-chain check: fetch the boundary/control tx hashes from any Atlantic RPC/explorer (eth_getTransactionReceipt); confirm receipt status, the QuotaReserved log, and quota/balance state at block-1 vs the receipt block; feed those values into reconcileReceipt (sdk/RECONCILE.md). Reconciliation proves supplied pieces agree; chain truth requires a receipt source you trust.
 6. Deployment verification script: scripts/VerifyDeployment.s.sol (historical result 24/0/0 at deployment commit 91998ce; record in deployments/atlantic-testnet.json).
 Kata evidence pack: evidence/challenge-sponsor/KATA_EVIDENCE.md. Native willPay adapter (deployed policy ledger, parity only): docs/NATIVE_WILLPAY_ADAPTER.md + evidence/native-willpay-adapter/. Live target call: evidence/live-target-call/. Demo video: https://github.com/Nsarosh/gaspass/releases/tag/demo-v3 (script docs/DEMO_SCRIPT.md). Architecture: docs/ARCHITECTURE_OVERVIEW.md. Limitations one-pager: docs/LIMITATIONS.md.
@@ -372,8 +376,10 @@ direct handleOps only (bundler transport unproven); streams are OFF;
 PostOpRevertReason
 live decoding is unproven (no live instance). There is no public ERC-4337
 bundler for Atlantic; live UserOps used direct handleOps and bundler
-transport is unverified end-to-end. The detector live feed is unwired
-(monitor figures are a dated snapshot). Timelock is undeployed
+transport is unverified end-to-end. The AI-screen detector feed is
+browser-local over a bounded 10,000-block window (singleton only,
+UNKNOWN on RPC failure/empty window; no hosted detector service);
+daemon monitor figures elsewhere remain a dated snapshot. Timelock is undeployed
 (single-operator interim). The native willPay adapter is deployed as
 an own-funded policy ledger (Decision parity only; holds no funds,
 pays no gas, ABI differs from ChallengeSponsor's): no live native

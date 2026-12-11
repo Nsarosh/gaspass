@@ -28,6 +28,14 @@ from enum import Enum
 
 SCHEMA_VERSION = "ai-intelligence/1"
 
+# Mandatory labelling wherever a 0-100 score appears (Python output,
+# app UI, docs). The score is a deterministic rule mapping; there is
+# NO labelled attack corpus, so no probability/accuracy is claimed.
+SCORE_BASIS_LABEL = ("rule-based risk score, not a probability; "
+                     "no labelled attack corpus, accuracy unmeasured")
+CONFIDENCE_BASIS_LABEL = ("confidence reflects evidence quantity/"
+                          "completeness only, not measured accuracy")
+
 
 class SourceKind(str, Enum):
     LIVE = "live"                # read from chain in this run
@@ -285,6 +293,89 @@ class QuotaSnapshot:
 
 
 # --- outputs -----------------------------------------------------------------
+# Additive schema extension (still ai-intelligence/1): scoreBreakdown,
+# confidenceDerivation and baselineComparison are NEW optional fields;
+# existing consumers ignoring them are unaffected, and producers that
+# do not supply a breakdown emit an explicit not-provided status
+# rather than a fabricated decomposition.
+
+@dataclass(frozen=True)
+class ScoreContribution:
+    """One signal's contribution to a finding's 0-100 score.
+    `points` across a finding's breakdown sum EXACTLY to `score`
+    (a clamp/rounding adjustment entry is emitted when the raw rule
+    output is clamped to 0-100 or rounded, so the arithmetic a
+    reviewer recomputes always lands on the displayed score)."""
+    signal: str
+    observed_value: object = None        # int/float/str/None, JSON-safe
+    baseline_or_threshold: object = None
+    points: float = 0.0
+    weight: float = 1.0                  # points per unit of signal
+    derivation: str = ""                 # human-readable formula
+
+    def to_dict(self) -> dict:
+        return {"signal": self.signal,
+                "observedValue": self.observed_value,
+                "baselineOrThreshold": self.baseline_or_threshold,
+                "points": round(self.points, 4),
+                "weight": self.weight,
+                "derivation": self.derivation}
+
+
+@dataclass(frozen=True)
+class ConfidenceDerivation:
+    """Explicit confidence formula + inputs. Confidence measures how
+    much usable evidence backs the finding, never how likely an
+    attack is."""
+    formula: str
+    evidence_count: int
+    window_seconds: int | None = None
+    baseline_sample_size: int | None = None
+    data_completeness: float | None = None   # 0-1 fraction usable
+    completeness_factor: float | None = None
+    note: str = ""
+
+    def to_dict(self) -> dict:
+        return {"formula": self.formula,
+                "evidenceCount": self.evidence_count,
+                "windowSeconds": self.window_seconds,
+                "baselineSampleSize": self.baseline_sample_size,
+                "dataCompleteness": (round(self.data_completeness, 4)
+                                     if self.data_completeness is not None
+                                     else None),
+                "completenessFactor": self.completeness_factor,
+                "basis": CONFIDENCE_BASIS_LABEL,
+                "note": self.note}
+
+
+@dataclass(frozen=True)
+class BaselineComparison:
+    """Observed value vs historical baseline (median/MAD) where real
+    baseline data exists. `status` is one of:
+      sufficient_baseline | insufficient_baseline | not_applicable
+    With insufficient baseline, median/MAD stay None — no deviation
+    ratio is claimed from too little history."""
+    status: str
+    observed_value: object = None
+    baseline_median: float | None = None
+    baseline_mad: float | None = None
+    baseline_sample_size: int | None = None
+    recent_sample_size: int | None = None
+    minimum_baseline_sample_size: int | None = None
+    unit: str = ""
+    note: str = ""
+
+    def to_dict(self) -> dict:
+        return {"status": self.status,
+                "observedValue": self.observed_value,
+                "baselineMedian": self.baseline_median,
+                "baselineMad": self.baseline_mad,
+                "baselineSampleSize": self.baseline_sample_size,
+                "recentSampleSize": self.recent_sample_size,
+                "minimumBaselineSampleSize":
+                    self.minimum_baseline_sample_size,
+                "unit": self.unit, "note": self.note}
+
 
 @dataclass(frozen=True)
 class Finding:
@@ -304,6 +395,18 @@ class Finding:
     metrics: dict = field(default_factory=dict)
     evidence_refs: tuple = ()
     source_kind: SourceKind = SourceKind.UNKNOWN
+    # Score-transparency fields (additive, ai-intelligence/1).
+    score_breakdown: tuple = ()          # tuple[ScoreContribution]
+    confidence_derivation: ConfidenceDerivation | None = None
+    baseline_comparison: BaselineComparison | None = None
+
+    def __post_init__(self):
+        if self.score_breakdown:
+            total = sum(c.points for c in self.score_breakdown)
+            if abs(total - self.score) > 1e-6:
+                raise ValueError(
+                    f"score breakdown sums to {total}, not score "
+                    f"{self.score}; breakdown must derive the score")
 
     @property
     def severity(self) -> Severity:
@@ -328,6 +431,20 @@ class Finding:
             "metrics": self.metrics,
             "evidenceRefs": [e.to_dict() for e in self.evidence_refs],
             "sourceKind": self.source_kind.value,
+            # Score transparency: basis label + per-signal breakdown
+            # summing exactly to `score` (or explicit not-provided).
+            "scoreBasis": SCORE_BASIS_LABEL,
+            "scoreBreakdown": [c.to_dict()
+                               for c in self.score_breakdown],
+            "scoreBreakdownStatus": (
+                "provided" if self.score_breakdown
+                else "not_provided_by_producer"),
+            "confidenceDerivation": (
+                self.confidence_derivation.to_dict()
+                if self.confidence_derivation else None),
+            "baselineComparison": (
+                self.baseline_comparison.to_dict()
+                if self.baseline_comparison else None),
             # Explicit, machine-readable: this finding authorizes nothing.
             "advisoryOnly": True,
         }
@@ -355,6 +472,9 @@ class IntelligenceReport:
             "schemaVersion": self.schema_version,
             "status": self.status.value,
             "overallScore": self.overall_score,
+            "overallScoreBasis": (
+                "maximum finding score; " + SCORE_BASIS_LABEL),
+            "scoreBasis": SCORE_BASIS_LABEL,
             "generatedAt": self.generated_at,
             "provenance": self.provenance.to_dict(),
             "dataQuality": self.data_quality, "summary": self.summary,

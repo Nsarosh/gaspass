@@ -12,6 +12,7 @@
  */
 import { readFileSync } from 'node:fs'; // typed by src/node-builtins.d.ts
 import {
+  SCORE_BASIS_LABEL,
   buildIncidentReport,
   buildInvestigation,
   deriveAnomalies,
@@ -20,6 +21,7 @@ import {
   deriveRiskTrend,
   overallRisk,
   sanitizeEvidenceText,
+  scoreBreakdownTotal,
   type IntelligenceContext,
 } from './aiIntelligence.ts';
 import type { PolicyInspection, SponsorIntelligence } from './adapter.ts';
@@ -267,6 +269,29 @@ check('sanitize redacts key assignment', !sanitizeEvidenceText('api_key = hunter
   check('panel error state', panel.includes('askError'));
   check('panel states no LLM connected', panel.includes('NO LLM CONNECTED'));
   check('no wallet surface', !/connectWallet|window\.ethereum/i.test(screen + panel));
+}
+
+// --- score transparency: basis labelling everywhere a level/score shows ---
+{
+  const LABEL = 'rule-based risk score, not a probability; no labelled attack corpus, accuracy unmeasured';
+  eq('score basis label exact (parity with contracts.py)', SCORE_BASIS_LABEL, LABEL);
+  const signals = deriveRiskSignals(demoCtx);
+  check('every signal carries score basis', signals.every((x) => x.scoreBasis === LABEL));
+  check('every signal carries confidence basis', signals.every((x) => (x.confidenceBasis ?? '').includes('not measured accuracy')));
+  eq('overall carries score basis', overallRisk([...signals]).scoreBasis, LABEL);
+  eq('unknown overall carries score basis', overallRisk([]).scoreBasis, LABEL);
+  const inv = buildInvestigation(demoCtx);
+  const report = buildIncidentReport(demoCtx, inv, signals, '2026-12-11T00:00:00Z');
+  check('incident report carries score basis', report.includes(`Score basis: ${LABEL}`));
+  check('breakdown total helper sums points',
+    scoreBreakdownTotal([
+      { signal: 'base', observedValue: 3, baselineOrThreshold: 3, points: 40, weight: 1, derivation: 'base' },
+      { signal: 'excess', observedValue: 4, baselineOrThreshold: 3, points: 15, weight: 15, derivation: '15 per 1x' },
+      { signal: 'clamp_rounding_adjustment', observedValue: 55, baselineOrThreshold: '0-100', points: 0, weight: 1, derivation: 'exact' },
+    ]) === 55);
+  const screen = readFileSync(new URL('./screens/AiIntelligence.tsx', import.meta.url), 'utf8');
+  check('screen displays overall score basis', screen.includes('overall.scoreBasis'));
+  check('screen displays per-signal score basis', screen.includes('sig.scoreBasis') && screen.includes('sig.confidenceBasis'));
 }
 
 console.log(`aiIntelligence.test.ts: ${passed} passed, ${failed} failed`);

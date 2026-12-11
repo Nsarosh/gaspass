@@ -9,11 +9,11 @@
  * - Deterministic derivations in src/aiIntelligence.ts (transparent
  *   rules with evidence + confidence) and the Copilot engine in
  *   src/copilot.ts (explainability service + rejection reference).
- * - S1 (risk predictor) / S2 (attack correlation) cores are built in
- *   parallel and are NOT wired here yet: learned risk scores and
- *   detector correlation render UNKNOWN/unavailable, never simulated
- *   as live. Integration seam: IntelligenceContext in
- *   aiIntelligence.ts (see report to coordinator).
+ * - Live detector feed (src/detectorFeed.ts): bounded read-only
+ *   eth_getLogs scan of paymaster/registry/defender/EntryPoint over a
+ *   labelled block window, cursor-checkpointed in localStorage.
+ *   Trend/forecast/findings derive from observed events only; an
+ *   empty or failed scan renders UNKNOWN, never zero-as-live.
  *
  * Honesty: LIVE/DEMO labelled per evidence ref; historical/simulated
  * data is never presented as live (this screen shows none); missing
@@ -47,6 +47,11 @@ import {
   type IntelligenceContext,
   type RiskLevel,
 } from '../aiIntelligence';
+import {
+  deriveFeedFindings,
+  loadLiveDetectorFeed,
+  type DetectorFeedResult,
+} from '../detectorFeed';
 import type { ScreenProps } from './common';
 
 const LEVEL_TONE: Record<RiskLevel, BadgeTone> = {
@@ -72,10 +77,15 @@ export function AiIntelligence({ adapter, query, refreshTick }: ScreenProps) {
     // Partial failure is preserved per-source: one failed read must
     // not blank the signals the other reads can still support, and
     // the failed source renders UNKNOWN with its error.
-    const [intelR, policyR, utilR] = await Promise.allSettled([
+    const [intelR, policyR, utilR, feedR] = await Promise.allSettled([
       adapter.getSponsorIntelligence(query.policyId, query.user),
       adapter.getPolicy(query.policyId),
       adapter.getUtilizationSeries(query.policyId),
+      // Live detector feed: bounded read-only eth_getLogs scan in this
+      // browser (detectorFeed.ts). Demo never touches the network.
+      adapter.source === 'live'
+        ? loadLiveDetectorFeed()
+        : Promise.resolve<DetectorFeedResult | null>(null),
     ]);
     const partialErrors: string[] = [];
     const errText = (r: PromiseRejectedResult) =>
@@ -83,6 +93,7 @@ export function AiIntelligence({ adapter, query, refreshTick }: ScreenProps) {
     if (intelR.status === 'rejected') partialErrors.push(`Sponsor intelligence: ${errText(intelR)}`);
     if (policyR.status === 'rejected') partialErrors.push(`Policy inspection: ${errText(policyR)}`);
     if (utilR.status === 'rejected') partialErrors.push(`Utilization series: ${errText(utilR)}`);
+    if (feedR.status === 'rejected') partialErrors.push(`Detector feed: ${errText(feedR)}`);
     return {
       partialErrors,
       ctx: {
@@ -91,6 +102,7 @@ export function AiIntelligence({ adapter, query, refreshTick }: ScreenProps) {
         policy: policyR.status === 'fulfilled' ? policyR.value : null,
         utilization: utilR.status === 'fulfilled' ? utilR.value : null,
         loadError: intelR.status === 'rejected' ? errText(intelR) : null,
+        detectorFeed: feedR.status === 'fulfilled' ? feedR.value : null,
       },
     };
   }, [adapter, query.policyId, query.user, refreshTick]);
@@ -110,6 +122,8 @@ export function AiIntelligence({ adapter, query, refreshTick }: ScreenProps) {
   const forecast = useMemo(() => deriveExhaustionForecast(ctx), [ctx]);
   const investigation = useMemo(() => buildInvestigation(ctx), [ctx]);
   const highRisk = anomalies.items.filter((a) => a.severity === 'critical');
+  const feed = ctx.detectorFeed ?? null;
+  const feedFindings = useMemo(() => deriveFeedFindings(feed), [feed]);
 
   const exportReport = () => {
     const report = buildIncidentReport(ctx, investigation, signals, new Date().toISOString());
@@ -143,9 +157,9 @@ export function AiIntelligence({ adapter, query, refreshTick }: ScreenProps) {
           already loaded through the adapter, with its evidence and confidence shown.{' '}
           {adapter.source === 'demo'
             ? 'You are in the DEMO environment: values are labelled samples, not chain reads.'
-            : 'You are in the LIVE environment: values are adapter chain reads from this refresh; history/detector sections without a source show UNKNOWN, never invented rows.'}{' '}
-          Learned risk prediction and detector correlation cores are not wired into this screen
-          yet, so those inputs are UNKNOWN — not simulated. Nothing here signs, transfers,
+            : 'You are in the LIVE environment: values are adapter chain reads from this refresh, and the detector feed below is a bounded read-only log scan (paymaster/registry/defender/EntryPoint) over a labelled block window — no hosted backend or indexer.'}{' '}
+          Sections without an observed source show UNKNOWN with the reason — never simulated,
+          never zero-as-live. Nothing here signs, transfers,
           freezes, or changes quota.
         </span>
       </div>
@@ -180,6 +194,10 @@ export function AiIntelligence({ adapter, query, refreshTick }: ScreenProps) {
               derived, {overall.unknownCount} UNKNOWN · environment{' '}
               {adapter.source === 'demo' ? 'DEMO (sample data)' : 'LIVE (chain reads)'}
             </p>
+            <p className="muted" style={{ fontSize: 12.5, marginTop: 4 }}>
+              Score basis: {overall.scoreBasis}. Levels are documented threshold
+              rules over the evidence shown per signal — not probabilities.
+            </p>
             <div className="kv-grid" style={{ marginTop: 14 }}>
               {signals.map((sig) => (
                 <div className="kv-cell" key={sig.id}>
@@ -189,6 +207,8 @@ export function AiIntelligence({ adapter, query, refreshTick }: ScreenProps) {
                   </div>
                   <div className="kv-sub">{sig.summary}</div>
                   <div className="kv-sub">Confidence: {sig.confidence}</div>
+                  <div className="kv-sub">Score basis: {sig.scoreBasis}</div>
+                  <div className="kv-sub">{sig.confidenceBasis}</div>
                   {sig.recommendation ? (
                     <div className="kv-sub">Recommendation: {sig.recommendation}</div>
                   ) : null}
@@ -300,15 +320,24 @@ export function AiIntelligence({ adapter, query, refreshTick }: ScreenProps) {
                   sub="Linear estimate from the daily utilization series — method shown, never a promise"
                   right={
                     <Badge tone={forecast.available ? 'info' : 'neutral'}>
-                      {forecast.available ? `~${forecast.estimatedDays} DAY(S)` : 'UNKNOWN'}
+                      {forecast.available
+                      ? forecast.estimatedDays !== undefined
+                        ? `~${forecast.estimatedDays} DAY(S)`
+                        : 'ESTIMATE'
+                      : 'UNKNOWN'}
                     </Badge>
                   }
                 />
                 {forecast.available ? (
                   <>
                     <p className="secondary" style={{ fontSize: 13.5, marginTop: 8 }}>
-                      Estimated <strong>~{forecast.estimatedDays} day(s)</strong> until the budget
-                      available to the queried user is exhausted at the recent average spend.
+                      {forecast.estimatedDays !== undefined ? (
+                        <>Estimated <strong>~{forecast.estimatedDays} day(s)</strong> until the budget
+                        available to the queried user is exhausted at the observed spend rate.</>
+                      ) : (
+                        <>Exhaustion estimate derived from observed settled spend (see method —
+                        day conversion unavailable, so no day count is claimed).</>
+                      )}
                     </p>
                     <p className="muted" style={{ fontSize: 12.5, marginTop: 6 }}>
                       {forecast.method} Confidence: {forecast.confidence}.
@@ -334,7 +363,7 @@ export function AiIntelligence({ adapter, query, refreshTick }: ScreenProps) {
           <Card className="section-gap">
             <CardHead
               title="Risk trend"
-              sub="Daily sponsor spend and rejections from the adapter utilization series"
+              sub="Observed sponsor spend and failures — live detector-feed block buckets, or the adapter daily series in demo"
               right={
                 <Badge tone={trend.available ? 'info' : 'neutral'}>
                   {trend.available ? `${trend.points.length} DAY(S)` : 'UNKNOWN'}
@@ -352,14 +381,14 @@ export function AiIntelligence({ adapter, query, refreshTick }: ScreenProps) {
                 <div className="table-scroll" style={{ marginTop: 10 }}>
                   <table className="table-compact">
                     <caption className="muted" style={{ textAlign: 'left', fontSize: 12.5 }}>
-                      Daily utilization{adapter.source === 'demo' ? ' (DEMO sample series)' : ' (LIVE adapter series)'}
+                      {adapter.source === 'demo' ? 'Daily utilization (DEMO sample series)' : 'Live detector-feed buckets (observed events only)'}
                     </caption>
                     <thead>
                       <tr>
-                        <th scope="col">Date</th>
+                        <th scope="col">{adapter.source === 'demo' ? 'Date' : 'Block bucket'}</th>
                         <th scope="col">Sponsor spend</th>
-                        <th scope="col">Tx</th>
-                        <th scope="col">Rejected</th>
+                        <th scope="col">{adapter.source === 'demo' ? 'Tx' : 'Settled'}</th>
+                        <th scope="col">{adapter.source === 'demo' ? 'Rejected' : 'Failed+fallback'}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -374,6 +403,98 @@ export function AiIntelligence({ adapter, query, refreshTick }: ScreenProps) {
                     </tbody>
                   </table>
                 </div>
+              </>
+            )}
+          </Card>
+
+          {/* ---- Live detector feed ---- */}
+          <Card className="section-gap">
+            <CardHead
+              title="Live detector feed"
+              sub="Bounded read-only eth_getLogs scan in this browser — paymaster, registry, defender, EntryPoint (schema ai-intelligence/1, advisory only)"
+              right={
+                <Badge tone={feed?.status === 'live' ? 'success' : 'neutral'}>
+                  {adapter.source === 'demo' ? 'DEMO — NOT SCANNED' : feed?.status === 'live' ? 'LIVE' : 'UNKNOWN'}
+                </Badge>
+              }
+            />
+            {adapter.source === 'demo' ? (
+              <EmptyState
+                title="Detector feed not scanned in demo"
+                body="Demo never touches the network. Switch to LIVE to scan the deployed contracts' events over a bounded block window; demo detector rows elsewhere on this screen are labelled samples."
+              />
+            ) : !feed || feed.status !== 'live' || !feed.window ? (
+              <>
+                <EmptyState
+                  title="Detector feed UNKNOWN"
+                  body={feed?.unavailableReason ?? 'Feed not loaded yet — no trend, forecast, or alert claim is made from it.'}
+                />
+                {feed && feed.partialErrors.length > 0 ? (
+                  <p className="muted" style={{ fontSize: 12.5, marginTop: 10 }}>
+                    Partial gaps: {feed.partialErrors.join('; ')}.
+                  </p>
+                ) : null}
+                <ProvenanceLine
+                  provenance={{ kind: 'unavailable', reason: feed?.unavailableReason ?? 'detector feed not loaded' }}
+                />
+              </>
+            ) : (
+              <>
+                <p className="secondary" style={{ fontSize: 13.5, marginTop: 8 }}>
+                  Observed window <strong className="num">blocks {feed.window.fromBlock.toString()}–{feed.window.toBlock.toString()}</strong>{' '}
+                  · {feed.counts.total} event(s): {feed.counts.settled} settled, {feed.counts.failed} failed,{' '}
+                  {feed.counts.fallback} fallback, {feed.counts.security} security · {feed.window.queries} log
+                  queries (≤999 blocks each)
+                  {feed.window.cachedBlocks > 0n
+                    ? ` · ${feed.window.cachedBlocks.toString()} block(s) from local cursor checkpoint`
+                    : ''}
+                  {feed.rpcHost ? ` · RPC ${feed.rpcHost}` : ''}. Trend and forecast above derive from
+                  these observed events only.
+                </p>
+                {feed.partialErrors.length > 0 ? (
+                  <p className="muted" style={{ fontSize: 12.5, marginTop: 6 }}>
+                    Partial gaps (named, not hidden): {feed.partialErrors.join('; ')}.
+                  </p>
+                ) : null}
+                {feedFindings.length > 0 ? (
+                  <ul className="list-plain" style={{ marginTop: 10 }} aria-label="Detector feed findings">
+                    {feedFindings.map((f) => (
+                      <li key={f.id}>
+                        <Badge tone={f.severity === 'critical' ? 'danger' : 'warning'}>
+                          {f.severity.toUpperCase()}
+                        </Badge>{' '}
+                        <Badge tone="neutral">{f.claimType.toUpperCase()}</Badge>{' '}
+                        <strong style={{ fontSize: 13 }}>{f.title}</strong>
+                        <div className="secondary" style={{ fontSize: 13 }}>{f.explanation}</div>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="secondary" style={{ fontSize: 13, marginTop: 10 }}>
+                    No attack-pattern finding is supported by the observed events; none is invented.
+                  </p>
+                )}
+                <h3 className="subhead" style={{ marginTop: 14 }}>Most recent observed events (provenance)</h3>
+                <ul className="list-plain">
+                  {[...feed.events].slice(-8).reverse().map((e) => (
+                    <li key={e.id} className="secondary num" style={{ fontSize: 12.5, overflowWrap: 'anywhere' }}>
+                      <Badge tone={e.severity === 'critical' ? 'danger' : e.severity === 'warning' ? 'warning' : 'info'}>
+                        {e.severity.toUpperCase()}
+                      </Badge>{' '}
+                      <strong>{e.name}</strong> · block {e.blockNumber.toString()} · tx{' '}
+                      {e.txHash ? `${e.txHash.slice(0, 18)}…` : 'UNKNOWN'} · log {e.logIndex ?? 'UNKNOWN'} ·{' '}
+                      {e.role} {e.emitter.slice(0, 10)}…
+                      {e.gasCostWei !== null ? ` · cost ${formatWei(e.gasCostWei)}` : ''}
+                      {e.timestamp !== null ? ` · ${formatTimestamp(e.timestamp)}` : ' · timestamp UNKNOWN'}
+                    </li>
+                  ))}
+                </ul>
+                <ProvenanceLine
+                  provenance={{
+                    kind: 'onchain',
+                    detail: `detector feed scan, blocks ${feed.window.fromBlock.toString()}–${feed.window.toBlock.toString()}`,
+                  }}
+                />
               </>
             )}
           </Card>

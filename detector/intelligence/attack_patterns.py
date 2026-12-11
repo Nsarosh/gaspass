@@ -89,6 +89,11 @@ NON_CHAIN_SOURCES = ("demo", "simulated", "unknown")
 
 SEVERITIES = ("info", "low", "medium", "high", "critical")
 
+# Mandatory labelling wherever a 0-100 score appears. Keep byte-identical
+# to contracts.SCORE_BASIS_LABEL (parity pinned by tests).
+SCORE_BASIS_LABEL = ("rule-based risk score, not a probability; "
+                     "no labelled attack corpus, accuracy unmeasured")
+
 # Event-name -> correlation category. Names are the detector's decoded
 # event names (fallback family, SpendSettled, observable family, UOE,
 # StreamCancelled, PostOpRevertReason). Unknown names are kept as
@@ -501,6 +506,11 @@ class Finding:
     evidence: list                      # list[NormalizedEvent]
     entity_key: str = ""
     score_components: dict = field(default_factory=dict)
+    # Score transparency (additive): per-signal breakdown summing
+    # exactly to score, confidence derivation, baseline comparison.
+    score_breakdown: list = field(default_factory=list)
+    confidence_derivation: dict | None = None
+    baseline_comparison: dict | None = None
     data_quality_notes: list = field(default_factory=list)
     generated_at: str = field(default_factory=_utc_now_iso)
     explainer_status: str = "not_configured"
@@ -531,7 +541,11 @@ class Finding:
             "category": self.category,
             "epistemic_status": self.epistemic_status,
             "score": self.score,
+            "score_basis": SCORE_BASIS_LABEL,
             "score_components": dict(self.score_components),
+            "score_breakdown": [dict(x) for x in self.score_breakdown],
+            "confidence_derivation": self.confidence_derivation,
+            "baseline_comparison": self.baseline_comparison,
             "severity": self.severity,
             "confidence": round(self.confidence, 3),
             "confidence_label": _confidence_label(self.confidence),
@@ -692,6 +706,7 @@ class CorrelationEngine:
             "engine_version": self.version,
             "deterministic_core": True,
             "llm_connected": False,
+            "score_basis": SCORE_BASIS_LABEL,
         }
 
     # -- helpers ----------------------------------------------------------
@@ -745,10 +760,14 @@ class CorrelationEngine:
 
     def _finding(self, pattern_type, category, status, base, events,
                  explanation, action, entity_key, confidence,
-                 extra_components=None):
+                 extra_components=None, component_details=None,
+                 baseline_comparison=None):
         # Transparent deterministic score: documented base + bounded
-        # count/wallet terms. Components are emitted so a reviewer can
-        # recompute the score by hand.
+        # count/wallet terms. Components AND a per-signal breakdown
+        # (observed value, threshold, points, weight, derivation) are
+        # emitted so a reviewer can recompute the score by hand; the
+        # breakdown sums exactly to the displayed score, including an
+        # explicit clamp adjustment when the raw sum exceeds 100.
         wallets = {e.wallet for e in events if e.wallet}
         components = {"base": base,
                       "evidence_count_term": min(20, 2 * len(events)),
@@ -756,12 +775,73 @@ class CorrelationEngine:
         if extra_components:
             components.update(extra_components)
         score = max(0, min(100, sum(components.values())))
+        details = {
+            "base": (pattern_type, "pattern threshold met", 1.0,
+                     f"fixed base points for {pattern_type}"),
+            "evidence_count_term": (
+                len(events), "cap 20 points", 2.0,
+                "2 points per evidence event, capped at 20"),
+            "distinct_wallets_term": (
+                len(wallets), "cap 15 points", 3.0,
+                "3 points per distinct wallet, capped at 15"),
+        }
+        if component_details:
+            details.update(component_details)
+        breakdown = []
+        for signal, points in components.items():
+            observed, threshold, weight, derivation = details.get(
+                signal, (points, "documented pattern term", 1.0,
+                         "pattern-specific term; see explanation"))
+            breakdown.append({
+                "signal": signal, "observedValue": observed,
+                "baselineOrThreshold": threshold, "points": points,
+                "weight": weight, "derivation": derivation})
+        raw_total = sum(components.values())
+        if raw_total != score:
+            breakdown.append({
+                "signal": "clamp_rounding_adjustment",
+                "observedValue": raw_total,
+                "baselineOrThreshold": "0-100",
+                "points": score - raw_total, "weight": 1.0,
+                "derivation": "score = clamp(raw rule output, 0, "
+                              "100); this entry is the exact "
+                              "difference"})
         # Confidence is reduced, never raised, by missing data —
         # proportional to how much of the tracked field set is absent.
+        pattern_base_confidence = confidence
+        missing_frac = 0.0
         if events:
             missing_frac = (sum(len(e.missing_fields) for e in events)
                             / (5 * len(events)))
             confidence *= 1.0 - 0.5 * missing_frac
+        confidence_derivation = {
+            "formula": "patternBaseConfidence * (1 - 0.5 * "
+                       "missingFieldFraction), clamped [0.05, 0.98]",
+            "patternBaseConfidence": pattern_base_confidence,
+            "evidenceCount": len(events),
+            "windowSeconds": int(self.cfg["window_seconds"]),
+            "windowBlocks": int(self.cfg["window_blocks"]),
+            "baselineSampleSize": (
+                (baseline_comparison or {}).get("baselineSampleSize")),
+            "dataCompleteness": round(1.0 - missing_frac, 4),
+            "missingFieldFraction": round(missing_frac, 4),
+            "basis": "confidence reflects evidence quantity/"
+                     "completeness only, not measured accuracy",
+            "note": "pattern base confidence is a documented rule "
+                    "constant, not a measured probability",
+        }
+        if baseline_comparison is None:
+            baseline_comparison = {
+                "status": "not_applicable",
+                "observedValue": len(events),
+                "baselineMedian": None, "baselineMad": None,
+                "baselineSampleSize": None,
+                "recentSampleSize": len(events),
+                "minimumBaselineSampleSize": None,
+                "unit": "evidence events",
+                "note": "threshold/correlation rule; no historical "
+                        "baseline is used for this pattern",
+            }
         finding = Finding(
             pattern_type=pattern_type, category=category,
             epistemic_status=self._source_cap(events, status),
@@ -769,6 +849,9 @@ class CorrelationEngine:
             explanation=explanation, recommended_action=action,
             evidence=list(events), entity_key=entity_key,
             score_components=components,
+            score_breakdown=breakdown,
+            confidence_derivation=confidence_derivation,
+            baseline_comparison=baseline_comparison,
             data_quality_notes=self._quality_notes(events),
             max_evidence_refs=int(self.cfg["max_evidence_refs"]))
         self._maybe_explain(finding)
@@ -881,7 +964,11 @@ class CorrelationEngine:
                 entity_key=f"wallet:{wallet}", confidence=0.7,
                 extra_components={
                     "failure_share_term": int(
-                        15 * len(failures) / max(1, len(evs)))}))
+                        15 * len(failures) / max(1, len(evs)))},
+                component_details={"failure_share_term": (
+                    round(len(failures) / max(1, len(evs)), 4),
+                    "share 0-1", 15.0,
+                    "int(15 x failure share of attempts)")} ))
         return out
 
     def _quota_patterns(self, events):
@@ -957,6 +1044,7 @@ class CorrelationEngine:
         blocks = [e.block_number for e in all_events
                   if e.block_number is not None]
         ratio, baseline_note = None, "no baseline window available"
+        prior_count = None
         if blocks:
             hi = max(blocks)
             width = int(self.cfg["window_blocks"])
@@ -964,6 +1052,7 @@ class CorrelationEngine:
                      if e.category in FAILURE_CATEGORIES
                      and e.block_number is not None
                      and hi - 2 * width <= e.block_number < hi - width]
+            prior_count = len(prior)
             if prior:
                 ratio = len(failures) / len(prior)
                 baseline_note = (f"{len(prior)} failures in the prior "
@@ -996,7 +1085,33 @@ class CorrelationEngine:
             entity_key="failures:window", confidence=confidence,
             extra_components={
                 "rate_ratio_term": (min(20, int(5 * ratio))
-                                    if ratio else 0)}))
+                                    if ratio else 0)},
+            component_details={"rate_ratio_term": (
+                round(ratio, 4) if ratio else None,
+                "prior-window failure count", 5.0,
+                "min(20, int(5 x current/prior failure ratio)); "
+                "0 when no prior-window baseline exists")},
+            baseline_comparison=(
+                {"status": "sufficient_baseline",
+                 "observedValue": len(failures),
+                 "baselineMedian": None, "baselineMad": None,
+                 "baselineSampleSize": prior_count,
+                 "recentSampleSize": len(failures),
+                 "minimumBaselineSampleSize": 1,
+                 "unit": "failures per window",
+                 "note": "single prior equal-length window count "
+                         f"({prior_count}); median/MAD need multiple "
+                         "baseline windows and are not claimed"}
+                if ratio is not None else
+                {"status": "insufficient_baseline",
+                 "observedValue": len(failures),
+                 "baselineMedian": None, "baselineMad": None,
+                 "baselineSampleSize": prior_count,
+                 "recentSampleSize": len(failures),
+                 "minimumBaselineSampleSize": 1,
+                 "unit": "failures per window",
+                 "note": "insufficient baseline: " + baseline_note +
+                         "; no deviation ratio is claimed"})))
         return out
 
     def _coordination(self, events):
@@ -1057,7 +1172,10 @@ class CorrelationEngine:
                         "penalise wallets on this finding alone."),
                 entity_key=f"coordination:{policy}", confidence=0.5,
                 extra_components={
-                    "interleaving_term": int(10 * interleave)}))
+                    "interleaving_term": int(10 * interleave)},
+                component_details={"interleaving_term": (
+                    round(interleave, 4), "interleaving 0-1", 10.0,
+                    "int(10 x wallet-switch interleaving ratio)")} ))
         return out
 
     def _linked_clusters(self, events):
@@ -1247,6 +1365,7 @@ def summarize_findings(findings):
             1 for f in findings
             if f["epistemic_status"] == EPISTEMIC_HYPOTHESIS),
         "max_score": max((f["score"] for f in findings), default=None),
+        "score_basis": SCORE_BASIS_LABEL,
     }
 
 
@@ -1328,6 +1447,31 @@ def to_contract_finding(finding):
                       log_index=r.get("log_index"),
                       user_op_hash=r.get("user_op_hash"))
         for r in finding.get("evidence_refs") or [])
+    breakdown = tuple(
+        c.ScoreContribution(
+            signal=x.get("signal", ""), observed_value=x.get("observedValue"),
+            baseline_or_threshold=x.get("baselineOrThreshold"),
+            points=x.get("points", 0), weight=x.get("weight", 1.0),
+            derivation=x.get("derivation", ""))
+        for x in finding.get("score_breakdown") or [])
+    cd = finding.get("confidence_derivation") or {}
+    conf_derivation = c.ConfidenceDerivation(
+        formula=cd.get("formula", ""), evidence_count=cd.get(
+            "evidenceCount", finding.get("evidence_count") or 0),
+        window_seconds=cd.get("windowSeconds"),
+        baseline_sample_size=cd.get("baselineSampleSize"),
+        data_completeness=cd.get("dataCompleteness"),
+        note=cd.get("note", "")) if cd else None
+    bc = finding.get("baseline_comparison") or {}
+    baseline_cmp = c.BaselineComparison(
+        status=bc.get("status", "not_applicable"),
+        observed_value=bc.get("observedValue"),
+        baseline_median=bc.get("baselineMedian"),
+        baseline_mad=bc.get("baselineMad"),
+        baseline_sample_size=bc.get("baselineSampleSize"),
+        recent_sample_size=bc.get("recentSampleSize"),
+        minimum_baseline_sample_size=bc.get("minimumBaselineSampleSize"),
+        unit=bc.get("unit", ""), note=bc.get("note", "")) if bc else None
     return c.Finding(
         category=getattr(c.Category, _CATEGORY_MAP.get(
             finding["category"], "ATTACK_PATTERN")),
@@ -1359,7 +1503,10 @@ def to_contract_finding(finding):
             "explainerStatus": finding.get("explainer_status"),
         },
         evidence_refs=refs,
-        source_kind=c.SourceKind(source))
+        source_kind=c.SourceKind(source),
+        score_breakdown=breakdown,
+        confidence_derivation=conf_derivation,
+        baseline_comparison=baseline_cmp)
 
 
 def to_contract_report(result, provenance=None):

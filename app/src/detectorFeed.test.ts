@@ -1,0 +1,288 @@
+/**
+ * detectorFeed.test.ts — live detector feed ingestion (Limitation 1).
+ * Runnable: node src/detectorFeed.test.ts
+ *
+ * Deterministic fixtures only (injected fake source, no network):
+ * tile planning, log normalization/dedupe, cursor advance + cache
+ * reuse, reorg/corrupt-cache discard, range-error tile halving,
+ * RPC failure → UNKNOWN, empty window → UNKNOWN/no-events, and
+ * trend/forecast/findings computed only from observed events.
+ */
+import {
+  dedupeFeedEvents,
+  deriveFeedFindings,
+  deriveFeedForecast,
+  deriveFeedTrend,
+  loadDetectorFeed,
+  normalizeFeedLog,
+  planTiles,
+  type DetectorFeedSource,
+  type FeedLogQuery,
+  type FeedStore,
+  type RawFeedLog,
+} from './detectorFeed.ts';
+import type { DashboardConfig } from './config.ts';
+
+let passed = 0;
+let failed = 0;
+function check(name: string, cond: boolean, detail = ''): void {
+  if (cond) passed += 1;
+  else {
+    failed += 1;
+    console.error(`FAIL: ${name}${detail ? ` — ${detail}` : ''}`);
+  }
+}
+function eq(name: string, actual: unknown, expected: unknown): void {
+  check(name, actual === expected, `expected ${String(expected)}, got ${String(actual)}`);
+}
+
+const PAYMASTER = '0x1CD0503bacfa3De01239C38987308c718A67e50E';
+const REGISTRY = '0x3E83d1c9dfa0D13433f8E35517FE52beD92cE78e';
+const DEFENDER = '0x11B6d8C46F3EA863Bd29415F96F19D58D59fC68b';
+const POLICY = '0x' + 'ab'.repeat(32);
+const USER = '0x1111111111111111111111111111111111111111';
+
+const cfg: DashboardConfig = {
+  dataSource: 'live',
+  rpcUrl: 'https://atlantic.dplabs-internal.com',
+  chainId: 688689,
+  entryPointAddress: '0x0000000071727De22E5E9d8BAf0edAc6f37da032',
+  registryAddress: REGISTRY as DashboardConfig['registryAddress'],
+  paymasterAddress: PAYMASTER as DashboardConfig['paymasterAddress'],
+  streamControllerAddress: null,
+  nftAddress: null,
+  trustRegistryAddress: null,
+  defaultPolicyId: null,
+  defaultUserAddress: null,
+};
+
+function hash(n: number): string {
+  return '0x' + n.toString(16).padStart(64, '0');
+}
+
+function settledLog(block: bigint, logIndex: number, cost: bigint): RawFeedLog {
+  return {
+    eventName: 'SpendSettled',
+    address: PAYMASTER,
+    blockNumber: block,
+    blockHash: hash(Number(block)),
+    transactionHash: hash(1000 + Number(block) * 10 + logIndex),
+    logIndex,
+    args: { policyId: POLICY, user: USER, userOpHash: hash(7), mode: 0, actualGasCost: cost },
+  };
+}
+
+interface FakeOpts {
+  head?: bigint;
+  logs?: (q: FeedLogQuery) => RawFeedLog[];
+  defender?: string | null;
+  failHead?: boolean;
+  failLogs?: boolean;
+  rangeCap?: bigint; // throw range error above this many blocks/query
+  blockHashOverride?: (n: bigint) => string;
+}
+
+function fakeSource(opts: FakeOpts = {}): DetectorFeedSource & { queries: FeedLogQuery[] } {
+  const head = opts.head ?? 10_000n;
+  const queries: FeedLogQuery[] = [];
+  return {
+    queries,
+    async getHead() {
+      if (opts.failHead) throw new Error('fetch failed: connection refused');
+      return { blockNumber: head, timestamp: 1_700_000_000n + head * 2n, hash: hash(Number(head)) };
+    },
+    async getBlock(n: bigint) {
+      return {
+        timestamp: 1_700_000_000n + n * 2n,
+        hash: opts.blockHashOverride ? opts.blockHashOverride(n) : hash(Number(n)),
+      };
+    },
+    async getLogs(q: FeedLogQuery) {
+      queries.push(q);
+      if (opts.failLogs) throw new Error('RPC error: internal error');
+      if (opts.rangeCap && q.toBlock - q.fromBlock + 1n > opts.rangeCap) {
+        throw new Error('eth_getLogs block range exceeds limit of 10 blocks');
+      }
+      return (opts.logs ? opts.logs(q) : []).filter(
+        (l) => l.blockNumber !== null && l.blockNumber >= q.fromBlock && l.blockNumber <= q.toBlock,
+      );
+    },
+    async getDefenderAddress() {
+      return opts.defender === undefined ? DEFENDER : opts.defender;
+    },
+  };
+}
+
+function memStore(initial: string | null = null): FeedStore & { value: string | null } {
+  return {
+    value: initial,
+    load() { return this.value; },
+    save(v: string) { this.value = v; },
+  };
+}
+
+const inWindow = (logs: RawFeedLog[]) => (q: FeedLogQuery) =>
+  logs.filter((l) => {
+    const roleAddr = q.role === 'paymaster' ? PAYMASTER : q.role === 'registry' ? REGISTRY : q.role === 'defender' ? DEFENDER : cfg.entryPointAddress;
+    return l.address.toLowerCase() === roleAddr.toLowerCase();
+  });
+
+async function main(): Promise<void> {
+  // --- tile planning -------------------------------------------------
+  const tiles = planTiles(1n, 10_000n, 999n);
+  eq('tiles cover window', tiles[tiles.length - 1].toBlock, 10_000n);
+  check('tiles ≤999 blocks each', tiles.every((t) => t.toBlock - t.fromBlock + 1n <= 999n));
+  check('tiles contiguous', tiles.every((t, i) => i === 0 || t.fromBlock === tiles[i - 1].toBlock + 1n));
+  eq('empty range → no tiles', planTiles(5n, 4n).length, 0);
+
+  // --- normalization + dedupe ---------------------------------------
+  const ev = normalizeFeedLog(settledLog(100n, 3, 50n), 'paymaster');
+  check('settled normalized', ev !== null && ev.kind === 'settled' && ev.gasCostWei === 50n && ev.policyId === POLICY);
+  eq('removed log dropped', normalizeFeedLog({ ...settledLog(100n, 3, 1n), removed: true }, 'paymaster'), null);
+  eq('pending log dropped', normalizeFeedLog({ ...settledLog(100n, 3, 1n), blockNumber: null }, 'paymaster'), null);
+  eq('unknown event dropped', normalizeFeedLog({ ...settledLog(100n, 3, 1n), eventName: 'Transfer' }, 'paymaster'), null);
+  const failedUoe = normalizeFeedLog({
+    eventName: 'UserOperationEvent', address: cfg.entryPointAddress, blockNumber: 101n,
+    blockHash: hash(101), transactionHash: hash(5), logIndex: 1,
+    args: { userOpHash: hash(9), sender: USER, paymaster: PAYMASTER, success: false, actualGasCost: 10n },
+  }, 'entrypoint');
+  check('failed UOE → failed/critical', failedUoe?.kind === 'failed' && failedUoe.severity === 'critical');
+  const dup = dedupeFeedEvents([ev!, ev!, failedUoe!]);
+  eq('dedupe by blockHash|logIndex', dup.length, 2);
+  check('dedupe sorted by block', dup[0].blockNumber === 100n && dup[1].blockNumber === 101n);
+
+  // --- live scan: window, provenance, counts -------------------------
+  const logs = [settledLog(9_500n, 1, 100n), settledLog(9_900n, 2, 300n)];
+  const store = memStore();
+  const src = fakeSource({ logs: inWindow(logs) });
+  const feed = await loadDetectorFeed(cfg, src, { store, nowSeconds: 1_700_100_000 });
+  eq('feed live', feed.status, 'live');
+  eq('schema', feed.schemaVersion, 'ai-intelligence/1');
+  eq('window from', feed.window?.fromBlock, 1n);
+  eq('window to = head', feed.window?.toBlock, 10_000n);
+  eq('event count', feed.counts.total, 2);
+  eq('settled count', feed.counts.settled, 2);
+  check('queries tiled ≤999', src.queries.every((q) => q.toBlock - q.fromBlock + 1n <= 999n));
+  check('all 4 contracts scanned', new Set(src.queries.map((q) => q.role)).size === 4);
+  check('entrypoint paymaster-filtered', src.queries.filter((q) => q.role === 'entrypoint').every((q) => q.paymasterFilter === PAYMASTER));
+  check('provenance on events', feed.events.every((e) => e.txHash && e.blockHash && e.logIndex !== null && e.emitter));
+  check('timestamps read', feed.events.every((e) => e.timestamp !== null));
+  eq('block interval observed', feed.blockIntervalSeconds, 2);
+  eq('cursor at head', feed.cursor?.block, 10_000n);
+  check('cursor persisted', store.value !== null && JSON.parse(store.value).cursorBlock === '10000');
+  eq('rpc host only', feed.rpcHost, 'atlantic.dplabs-internal.com');
+
+  // --- cursor reuse: second load scans only the delta ----------------
+  const src2 = fakeSource({ head: 10_100n, logs: inWindow([...logs, settledLog(10_050n, 1, 50n)]) });
+  const feed2 = await loadDetectorFeed(cfg, src2, { store });
+  eq('delta feed live', feed2.status, 'live');
+  eq('delta window from', feed2.window?.fromBlock, 101n);
+  check('delta scan starts after cursor', src2.queries.every((q) => q.fromBlock > 10_000n));
+  eq('cached + fresh merged, pruned to window', feed2.counts.total, 3);
+  check('cached blocks reported', (feed2.window?.cachedBlocks ?? 0n) > 0n);
+
+  // --- reorg: checkpoint hash mismatch → cache discarded -------------
+  const src3 = fakeSource({
+    head: 10_100n,
+    logs: inWindow(logs),
+    blockHashOverride: (n) => hash(Number(n) + 555_000),
+  });
+  const feed3 = await loadDetectorFeed(cfg, src3, { store: memStore(store.value) });
+  check('reorg note present', feed3.partialErrors.some((e) => e.includes('reorg')));
+  check('reorg rescans full window', src3.queries.some((q) => q.fromBlock === 101n));
+
+  // --- corrupt cache → discarded, scan still works -------------------
+  const feed4 = await loadDetectorFeed(cfg, fakeSource({ logs: inWindow(logs) }), { store: memStore('{not json') });
+  eq('corrupt cache tolerated', feed4.status, 'live');
+  eq('corrupt cache events from scan', feed4.counts.total, 2);
+
+  // --- empty window → UNKNOWN/no-events, never zero-as-live ----------
+  const empty = await loadDetectorFeed(cfg, fakeSource({ logs: () => [] }), { store: memStore() });
+  eq('empty window status unknown', empty.status, 'unknown');
+  check('empty window labelled', (empty.unavailableReason ?? '').includes('no GasPass events observed'));
+  check('empty window still reports window', empty.window?.toBlock === 10_000n);
+  eq('empty trend unavailable', deriveFeedTrend(empty).available, false);
+  eq('empty forecast unavailable', deriveFeedForecast(empty, 10n ** 18n).available, false);
+  eq('empty findings none', deriveFeedFindings(empty).length, 0);
+
+  // --- RPC failure → UNKNOWN, cursor not advanced --------------------
+  const failStore = memStore();
+  const rpcFail = await loadDetectorFeed(cfg, fakeSource({ failHead: true }), { store: failStore });
+  eq('head failure unknown', rpcFail.status, 'unknown');
+  check('head failure reason', (rpcFail.unavailableReason ?? '').includes('RPC unreachable'));
+  eq('head failure no cursor saved', failStore.value, null);
+  const logFail = await loadDetectorFeed(cfg, fakeSource({ failLogs: true }), { store: failStore });
+  eq('log failure unknown', logFail.status, 'unknown');
+  check('log failure discards partial', (logFail.unavailableReason ?? '').includes('scan incomplete'));
+  eq('log failure cursor not advanced', failStore.value, null);
+  eq('log failure events empty', logFail.events.length, 0);
+
+  // --- range cap: tiles halve to provider limit ----------------------
+  const capped = fakeSource({ head: 200n, rangeCap: 10n, logs: inWindow([settledLog(150n, 1, 10n)]) });
+  const cappedFeed = await loadDetectorFeed(cfg, capped, { store: memStore(), windowBlocks: 200n });
+  eq('range-capped feed live', cappedFeed.status, 'live');
+  eq('range-capped events found', cappedFeed.counts.total, 1);
+  check('halving happened (more queries)', (cappedFeed.window?.queries ?? 0) > 4);
+
+  // --- defender absent → partial gap named, feed still live ----------
+  const noDef = await loadDetectorFeed(cfg, fakeSource({ defender: null, logs: inWindow(logs) }), { store: memStore() });
+  eq('no-defender feed live', noDef.status, 'live');
+  check('no-defender gap named', noDef.partialErrors.some((e) => e.includes('defender')));
+
+  // --- unconfigured → UNKNOWN, no scan --------------------------------
+  const unconf = await loadDetectorFeed({ ...cfg, paymasterAddress: null }, fakeSource(), { store: memStore() });
+  eq('unconfigured unknown', unconf.status, 'unknown');
+
+  // --- trend/forecast from observed events only -----------------------
+  const trend = deriveFeedTrend(feed);
+  eq('trend available', trend.available, true);
+  eq('trend buckets', trend.buckets.length, 5);
+  eq('trend spend sums settled only', trend.buckets.reduce((a, b) => a + b.spentWei, 0n), 400n);
+  check('trend direction labelled window', (trend.direction ?? '').includes('blocks 1–10000'));
+  const forecast = deriveFeedForecast(feed, 400n);
+  eq('forecast available', forecast.available, true);
+  // 400 wei available ÷ (400 wei / 10000 blocks) = 10000 blocks ≈ 0.2 days @2s
+  eq('forecast blocks math', forecast.estimatedBlocks, 10_000);
+  eq('forecast days math', forecast.estimatedDays, 0.2);
+  check('forecast method names observed events', (forecast.method ?? '').includes('SpendSettled'));
+  eq('forecast needs budget', deriveFeedForecast(feed, null).available, false);
+
+  // --- findings: failure ratio + repeat sender + fallback -------------
+  const attackLogs: RawFeedLog[] = [
+    ...[0, 1, 2, 3].map((i): RawFeedLog => ({
+      eventName: 'UserOperationEvent', address: cfg.entryPointAddress,
+      blockNumber: 9_800n + BigInt(i), blockHash: hash(9_800 + i),
+      transactionHash: hash(2_000 + i), logIndex: 1,
+      args: { userOpHash: hash(50 + i), sender: USER, paymaster: PAYMASTER, success: i === 3, actualGasCost: 10n },
+    })),
+    {
+      eventName: 'SpendRecordFailed', address: PAYMASTER, blockNumber: 9_810n,
+      blockHash: hash(9_810), transactionHash: hash(3_000), logIndex: 2,
+      args: { policyId: POLICY, user: USER, amount: 5n, reason: 'quota https://x:secret@host/?api_key=abc' },
+    },
+    {
+      eventName: 'CircuitBreakerTripped', address: DEFENDER, blockNumber: 9_820n,
+      blockHash: hash(9_820), transactionHash: hash(3_001), logIndex: 1,
+      args: { by: USER, reason: 'storm' },
+    },
+  ];
+  const attackFeed = await loadDetectorFeed(cfg, fakeSource({ logs: inWindow(attackLogs) }), { store: memStore() });
+  eq('attack feed live', attackFeed.status, 'live');
+  eq('attack failed count', attackFeed.counts.failed, 3);
+  eq('attack fallback count', attackFeed.counts.fallback, 1);
+  eq('attack security count', attackFeed.counts.security, 1);
+  const findings = deriveFeedFindings(attackFeed);
+  check('breaker finding', findings.some((f) => f.id === 'feed-breaker-tripped' && f.claimType === 'fact'));
+  check('failure-ratio finding', findings.some((f) => f.id === 'feed-failure-ratio'));
+  check('repeat-sender hypothesis', findings.some((f) => f.claimType === 'hypothesis'));
+  check('fallback finding', findings.some((f) => f.id === 'feed-fallback-events'));
+  check('findings advisory only', findings.every((f) => f.advisoryOnly));
+  const fallbackEv = attackFeed.events.find((e) => e.name === 'SpendRecordFailed');
+  check('detail secret-redacted', !(fallbackEv?.detail ?? '').includes('secret@') && !(fallbackEv?.detail ?? '').includes('api_key=abc'));
+
+  console.log(`detectorFeed: ${passed} passed, ${failed} failed`);
+  // Throw (not process.exit): the app has no @types/node — suite convention.
+  if (failed > 0) throw new Error(`${failed} detector-feed test(s) failed`);
+}
+
+void main();

@@ -1,0 +1,893 @@
+/**
+ * detectorFeed.ts — live detector/monitor evidence feed for the AI
+ * Intelligence screen (Limitation 1 fix: dashboard detector feed was
+ * unwired, so live trend/forecast were always UNKNOWN).
+ *
+ * WHAT THIS IS
+ * - Read-only browser ingestion of GasPass events straight from the
+ *   configured Atlantic RPC (public RPC by default): paymaster,
+ *   registry, defender (discovered via paymaster.defender()), and
+ *   EntryPoint UserOperationEvent filtered to our paymaster.
+ * - Bounded eth_getLogs tiles (≤999 blocks per query, halved on
+ *   provider range errors down to a 10-block floor — Alchemy Free
+ *   caps at 10), bounded total window (default last 10,000 blocks),
+ *   bounded concurrency. No hosted backend, no indexer claim.
+ * - Cursor/checkpoint in localStorage (chainId + contract addresses
+ *   pinned; corrupt/mismatched/reorged state is discarded and the
+ *   window rescanned — never silently trusted). Events deduplicated
+ *   by (blockHash, logIndex), falling back to (txHash, logIndex).
+ * - Every event carries provenance: block number/hash, tx hash, log
+ *   index, emitter, source contract role. Output follows the shared
+ *   `ai-intelligence/1` schema (detector/intelligence/contracts.py):
+ *   advisoryOnly, deterministic rules, UNKNOWN never fabricated.
+ *
+ * HONESTY RULES
+ * - RPC failure / incomplete scan → status 'unknown' with the reason;
+ *   partial scans are never presented as a complete window, and the
+ *   cursor does not advance past an unscanned gap.
+ * - A successfully scanned window with zero events is an explicit
+ *   no-events UNKNOWN for trend/forecast — not "zero risk live".
+ * - Trend/forecast/findings derive ONLY from observed events in the
+ *   labelled window. No signing, no writes, no secrets.
+ */
+import {
+  createPublicClient,
+  defineChain,
+  http,
+  parseAbiItem,
+  type Address,
+  type PublicClient,
+} from 'viem';
+import {
+  gasPassPaymasterAbi,
+  gasPassRegistryAbi,
+  selfDefendingControllerAbi,
+} from './abis.generated.ts';
+import {
+  config as defaultConfig,
+  parseEnvAddress,
+  PHAROS_ATLANTIC_EXPLORER_URL,
+  type DashboardConfig,
+} from './config.ts';
+
+export const FEED_SCHEMA_VERSION = 'ai-intelligence/1';
+export const FEED_WINDOW_BLOCKS = 10_000n;
+export const FEED_MAX_BLOCKS_PER_QUERY = 999n;
+export const FEED_MIN_BLOCKS_PER_QUERY = 10n;
+const FEED_CONCURRENCY = 4;
+const FEED_MAX_STORED_EVENTS = 500;
+const FEED_MAX_TIMESTAMP_BLOCKS = 32;
+const FEED_STORE_KEY = 'gaspass.detectorFeed.v1';
+
+export type FeedEventKind = 'settled' | 'failed' | 'fallback' | 'security' | 'info';
+export type FeedSeverity = 'info' | 'warning' | 'critical';
+export type FeedContractRole = 'paymaster' | 'registry' | 'defender' | 'entrypoint';
+
+export interface FeedEvent {
+  /** Dedupe identity: blockHash|logIndex (or txHash|logIndex). */
+  id: string;
+  name: string;
+  kind: FeedEventKind;
+  severity: FeedSeverity;
+  role: FeedContractRole;
+  emitter: string;
+  blockNumber: bigint;
+  blockHash: string | null;
+  txHash: string | null;
+  logIndex: number | null;
+  /** Block timestamp when read (bounded lookups); null = not read. */
+  timestamp: bigint | null;
+  policyId: string | null;
+  user: string | null;
+  userOpHash: string | null;
+  gasCostWei: bigint | null;
+  success: boolean | null;
+  /** Sanitized untrusted reason/label text, when the event has one. */
+  detail: string | null;
+}
+
+export interface FeedWindow {
+  fromBlock: bigint;
+  toBlock: bigint;
+  headBlock: bigint;
+  tiles: number;
+  queries: number;
+  /** Blocks served from the local cursor cache (not rescanned). */
+  cachedBlocks: bigint;
+}
+
+export interface DetectorFeedResult {
+  schemaVersion: typeof FEED_SCHEMA_VERSION;
+  /** 'live' only when the full window scanned and ≥1 event observed. */
+  status: 'live' | 'unknown';
+  sourceKind: 'live' | 'unknown';
+  chainId: number;
+  /** Host only — never credentials, path, or query. */
+  rpcHost: string | null;
+  window: FeedWindow | null;
+  events: FeedEvent[];
+  counts: { total: number; settled: number; failed: number; fallback: number; security: number };
+  unavailableReason?: string;
+  /** Non-fatal gaps (e.g. defender not configured), named, not hidden. */
+  partialErrors: string[];
+  cursor: { block: bigint; hash: string | null } | null;
+  /** Observed seconds/block across the window; null when unread. */
+  blockIntervalSeconds: number | null;
+  capturedAt: number; // unix seconds
+  advisoryOnly: true;
+  engine: 'deterministic-rules';
+}
+
+/* ------------------------------------------------------------------ */
+/* Event catalogue (names verified against abis.generated.ts)          */
+/* ------------------------------------------------------------------ */
+
+const KIND_BY_EVENT: Record<string, { kind: FeedEventKind; severity: FeedSeverity }> = {
+  SpendSettled: { kind: 'settled', severity: 'info' },
+  UserOperationEvent: { kind: 'settled', severity: 'info' }, // success=false → failed/critical below
+  SpendSettledAfterRevoke: { kind: 'fallback', severity: 'warning' },
+  SpendRecordFailed: { kind: 'fallback', severity: 'warning' },
+  DefenderReportFailed: { kind: 'fallback', severity: 'warning' },
+  CircuitBreakerTripped: { kind: 'security', severity: 'critical' },
+  GlobalPaused: { kind: 'security', severity: 'warning' },
+  Paused: { kind: 'security', severity: 'warning' },
+  PolicyPaused: { kind: 'security', severity: 'warning' },
+  PolicyRevoked: { kind: 'security', severity: 'warning' },
+  FailureRecorded: { kind: 'security', severity: 'warning' },
+  Unpaused: { kind: 'info', severity: 'info' },
+  GlobalUnpaused: { kind: 'info', severity: 'info' },
+  CircuitBreakerReset: { kind: 'info', severity: 'info' },
+  PolicyActivated: { kind: 'info', severity: 'info' },
+  AttemptRecorded: { kind: 'info', severity: 'info' },
+};
+
+export const FEED_EVENT_NAMES: Record<FeedContractRole, readonly string[]> = {
+  paymaster: ['SpendSettled', 'SpendSettledAfterRevoke', 'SpendRecordFailed', 'DefenderReportFailed', 'Paused', 'Unpaused'],
+  registry: ['PolicyActivated', 'PolicyPaused', 'PolicyRevoked'],
+  defender: ['CircuitBreakerTripped', 'CircuitBreakerReset', 'FailureRecorded', 'AttemptRecorded', 'GlobalPaused', 'GlobalUnpaused', 'Paused', 'Unpaused'],
+  entrypoint: ['UserOperationEvent'],
+};
+
+/* ------------------------------------------------------------------ */
+/* Source seam (injectable for deterministic tests)                    */
+/* ------------------------------------------------------------------ */
+
+export interface RawFeedLog {
+  eventName: string;
+  address: string;
+  blockNumber: bigint | null;
+  blockHash: string | null;
+  transactionHash: string | null;
+  logIndex: number | null;
+  removed?: boolean;
+  args: Record<string, unknown>;
+}
+
+export interface FeedLogQuery {
+  role: FeedContractRole;
+  address: string;
+  eventNames: readonly string[];
+  fromBlock: bigint;
+  toBlock: bigint;
+  /** EntryPoint only: indexed paymaster topic filter. */
+  paymasterFilter?: string;
+}
+
+export interface DetectorFeedSource {
+  getHead(): Promise<{ blockNumber: bigint; timestamp: bigint; hash: string | null }>;
+  getBlock(blockNumber: bigint): Promise<{ timestamp: bigint; hash: string | null }>;
+  getLogs(query: FeedLogQuery): Promise<RawFeedLog[]>;
+  /** Defender address from paymaster.defender(); null = none configured. */
+  getDefenderAddress(): Promise<string | null>;
+}
+
+export interface FeedStore {
+  load(): string | null;
+  save(value: string): void;
+}
+
+const browserStore: FeedStore = {
+  load() {
+    try {
+      return typeof localStorage !== 'undefined' ? localStorage.getItem(FEED_STORE_KEY) : null;
+    } catch {
+      return null;
+    }
+  },
+  save(value: string) {
+    try {
+      if (typeof localStorage !== 'undefined') localStorage.setItem(FEED_STORE_KEY, value);
+    } catch {
+      /* cache is an optimisation; failure must not break the scan */
+    }
+  },
+};
+
+/* ------------------------------------------------------------------ */
+/* Pure helpers                                                        */
+/* ------------------------------------------------------------------ */
+
+/** Inclusive tiles of at most `maxBlocks` blocks covering [from, to]. */
+export function planTiles(from: bigint, to: bigint, maxBlocks: bigint = FEED_MAX_BLOCKS_PER_QUERY): { fromBlock: bigint; toBlock: bigint }[] {
+  if (to < from) return [];
+  const span = maxBlocks < 1n ? 1n : maxBlocks;
+  const tiles: { fromBlock: bigint; toBlock: bigint }[] = [];
+  for (let start = from; start <= to; start += span) {
+    const end = start + span - 1n;
+    tiles.push({ fromBlock: start, toBlock: end > to ? to : end });
+  }
+  return tiles;
+}
+
+const RANGE_ERROR_HINTS = ['range', 'too many blocks', 'block range', 'exceeds', 'span', 'limit', '10 blocks', 'query returned more', '-32602'];
+export function isRangeError(err: unknown): boolean {
+  const msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
+  return RANGE_ERROR_HINTS.some((h) => msg.includes(h));
+}
+
+function sanitizeDetail(value: unknown): string | null {
+  if (typeof value !== 'string' || value.length === 0) return null;
+  const cleaned = value
+    .replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, ' ')
+    .replace(/(https?:\/\/)[^\s/@]+@/gi, '$1[redacted]@')
+    .replace(/([?&](?:api[_-]?key|token|secret|password)=)[^\s&]+/gi, '$1[redacted]')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!cleaned) return null;
+  return cleaned.length > 200 ? `${cleaned.slice(0, 199)}…` : cleaned;
+}
+
+function rpcHostOf(url: string): string | null {
+  try {
+    return new URL(url).host || null;
+  } catch {
+    return null;
+  }
+}
+
+function strArg(args: Record<string, unknown>, key: string): string | null {
+  const v = args[key];
+  return typeof v === 'string' && v.length > 0 ? v : null;
+}
+
+/** Normalize one raw log; null when it cannot be placed (pending/removed/unknown event). */
+export function normalizeFeedLog(raw: RawFeedLog, role: FeedContractRole): FeedEvent | null {
+  if (raw.removed) return null; // reorged-out logs are never alerted as new
+  if (raw.blockNumber === null) return null; // pending: unknown position, fail closed
+  const meta = KIND_BY_EVENT[raw.eventName];
+  if (!meta) return null;
+  let { kind, severity } = meta;
+  let success: boolean | null = null;
+  if (raw.eventName === 'UserOperationEvent') {
+    success = typeof raw.args['success'] === 'boolean' ? (raw.args['success'] as boolean) : null;
+    if (success === false) {
+      kind = 'failed';
+      severity = 'critical';
+    } else if (success === null) {
+      kind = 'info';
+      severity = 'warning';
+    }
+  }
+  if (raw.eventName === 'SpendSettled') success = true;
+  const gas = raw.args['actualGasCost'];
+  const id =
+    raw.blockHash && raw.logIndex !== null
+      ? `${raw.blockHash.toLowerCase()}|${raw.logIndex}`
+      : raw.transactionHash && raw.logIndex !== null
+        ? `${raw.transactionHash.toLowerCase()}|${raw.logIndex}`
+        : `${raw.address.toLowerCase()}|${raw.blockNumber.toString()}|${raw.eventName}|${String(raw.logIndex)}`;
+  return {
+    id,
+    name: raw.eventName,
+    kind,
+    severity,
+    role,
+    emitter: raw.address,
+    blockNumber: raw.blockNumber,
+    blockHash: raw.blockHash,
+    txHash: raw.transactionHash,
+    logIndex: raw.logIndex,
+    timestamp: null,
+    policyId: strArg(raw.args, 'policyId'),
+    user: strArg(raw.args, 'user') ?? strArg(raw.args, 'sender'),
+    userOpHash: strArg(raw.args, 'userOpHash'),
+    gasCostWei: typeof gas === 'bigint' ? gas : null,
+    success,
+    detail: sanitizeDetail(raw.args['reason'] ?? raw.args['what']),
+  };
+}
+
+/** Dedupe by identity, keep first, sort by (block, logIndex). */
+export function dedupeFeedEvents(events: FeedEvent[]): FeedEvent[] {
+  const seen = new Map<string, FeedEvent>();
+  for (const e of events) if (!seen.has(e.id)) seen.set(e.id, e);
+  return [...seen.values()].sort((a, b) =>
+    a.blockNumber !== b.blockNumber
+      ? a.blockNumber < b.blockNumber ? -1 : 1
+      : (a.logIndex ?? 0) - (b.logIndex ?? 0),
+  );
+}
+
+function countEvents(events: FeedEvent[]): DetectorFeedResult['counts'] {
+  return {
+    total: events.length,
+    settled: events.filter((e) => e.kind === 'settled').length,
+    failed: events.filter((e) => e.kind === 'failed').length,
+    fallback: events.filter((e) => e.kind === 'fallback').length,
+    security: events.filter((e) => e.kind === 'security').length,
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Cursor cache (localStorage checkpoint)                              */
+/* ------------------------------------------------------------------ */
+
+interface StoredFeed {
+  v: 1;
+  chainId: number;
+  paymaster: string;
+  registry: string;
+  cursorBlock: string;
+  cursorHash: string | null;
+  events: Record<string, unknown>[];
+}
+
+function serializeEvent(e: FeedEvent): Record<string, unknown> {
+  return {
+    ...e,
+    blockNumber: e.blockNumber.toString(),
+    timestamp: e.timestamp?.toString() ?? null,
+    gasCostWei: e.gasCostWei?.toString() ?? null,
+  };
+}
+
+function deserializeEvent(raw: Record<string, unknown>): FeedEvent | null {
+  try {
+    if (typeof raw['id'] !== 'string' || typeof raw['name'] !== 'string') return null;
+    if (!KIND_BY_EVENT[raw['name'] as string]) return null;
+    const blockNumber = BigInt(raw['blockNumber'] as string);
+    return {
+      ...(raw as unknown as FeedEvent),
+      blockNumber,
+      timestamp: raw['timestamp'] ? BigInt(raw['timestamp'] as string) : null,
+      gasCostWei: raw['gasCostWei'] ? BigInt(raw['gasCostWei'] as string) : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function parseStoredFeed(json: string | null, chainId: number, paymaster: string, registry: string): StoredFeed | null {
+  if (!json) return null;
+  try {
+    const s = JSON.parse(json) as StoredFeed;
+    if (s.v !== 1 || s.chainId !== chainId) return null;
+    if (s.paymaster?.toLowerCase() !== paymaster.toLowerCase()) return null;
+    if (s.registry?.toLowerCase() !== registry.toLowerCase()) return null;
+    BigInt(s.cursorBlock); // throws on corrupt cursor
+    if (!Array.isArray(s.events)) return null;
+    return s;
+  } catch {
+    return null; // corrupt state: discard, rescan window, never guess
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Ingestion                                                           */
+/* ------------------------------------------------------------------ */
+
+export interface LoadFeedOptions {
+  windowBlocks?: bigint;
+  maxBlocksPerQuery?: bigint;
+  store?: FeedStore;
+  nowSeconds?: number;
+}
+
+async function scanTile(
+  source: DetectorFeedSource,
+  base: Omit<FeedLogQuery, 'fromBlock' | 'toBlock'>,
+  fromBlock: bigint,
+  toBlock: bigint,
+  counters: { queries: number },
+): Promise<FeedEvent[]> {
+  counters.queries += 1;
+  try {
+    const logs = await source.getLogs({ ...base, fromBlock, toBlock });
+    return logs
+      .map((l) => normalizeFeedLog(l, base.role))
+      .filter((e): e is FeedEvent => e !== null);
+  } catch (err) {
+    const size = toBlock - fromBlock + 1n;
+    if (isRangeError(err) && size > FEED_MIN_BLOCKS_PER_QUERY) {
+      // Provider span cap tighter than our tile: halve and retry the
+      // same range (mirrors detector/monitor learned-span behaviour).
+      const mid = fromBlock + size / 2n - 1n;
+      const left = await scanTile(source, base, fromBlock, mid, counters);
+      const right = await scanTile(source, base, mid + 1n, toBlock, counters);
+      return [...left, ...right];
+    }
+    throw err;
+  }
+}
+
+export async function loadDetectorFeed(
+  cfg: DashboardConfig,
+  source: DetectorFeedSource,
+  opts: LoadFeedOptions = {},
+): Promise<DetectorFeedResult> {
+  const capturedAt = opts.nowSeconds ?? Math.floor(Date.now() / 1000);
+  const base: Omit<DetectorFeedResult, 'status' | 'sourceKind' | 'window' | 'events' | 'counts' | 'cursor'> = {
+    schemaVersion: FEED_SCHEMA_VERSION,
+    chainId: cfg.chainId,
+    rpcHost: rpcHostOf(cfg.rpcUrl),
+    partialErrors: [],
+    blockIntervalSeconds: null,
+    capturedAt,
+    advisoryOnly: true,
+    engine: 'deterministic-rules',
+  };
+  const unknown = (reason: string, partialErrors: string[] = []): DetectorFeedResult => ({
+    ...base,
+    status: 'unknown',
+    sourceKind: 'unknown',
+    window: null,
+    events: [],
+    counts: countEvents([]),
+    unavailableReason: reason,
+    partialErrors,
+    cursor: null,
+  });
+
+  const paymaster = parseEnvAddress(cfg.paymasterAddress ?? undefined);
+  const registry = parseEnvAddress(cfg.registryAddress ?? undefined);
+  if (!paymaster || !registry) {
+    return unknown('detector feed not configured: paymaster/registry address missing — no scan attempted, nothing invented');
+  }
+
+  let head: { blockNumber: bigint; timestamp: bigint; hash: string | null };
+  try {
+    head = await source.getHead();
+  } catch (err) {
+    return unknown(`detector feed RPC unreachable: ${sanitizeDetail(err instanceof Error ? err.message : String(err)) ?? 'head read failed'}`);
+  }
+
+  const windowBlocks = opts.windowBlocks ?? FEED_WINDOW_BLOCKS;
+  const windowFrom = head.blockNumber >= windowBlocks - 1n ? head.blockNumber - windowBlocks + 1n : 0n;
+  const partialErrors: string[] = [];
+
+  // Defender discovery is a partial source: absence/failure is named,
+  // the remaining contracts still scan (window stays complete for them).
+  let defender: string | null = null;
+  try {
+    defender = await source.getDefenderAddress();
+    if (!defender) partialErrors.push('defender: none configured on the paymaster — defender events do not exist to scan');
+  } catch (err) {
+    partialErrors.push(`defender: address read failed (${sanitizeDetail(err instanceof Error ? err.message : String(err)) ?? 'error'}) — defender events not scanned`);
+  }
+
+  // Cursor: reuse cached events only when the checkpoint hash still
+  // matches the chain (reorg check) and the cursor is inside/near the
+  // window. Otherwise full-window rescan.
+  const store = opts.store ?? browserStore;
+  const stored = parseStoredFeed(store.load(), cfg.chainId, paymaster, registry);
+  let cachedEvents: FeedEvent[] = [];
+  let scanFrom = windowFrom;
+  if (stored) {
+    const cursorBlock = BigInt(stored.cursorBlock);
+    if (cursorBlock >= windowFrom && cursorBlock <= head.blockNumber) {
+      let hashOk = stored.cursorHash === null;
+      if (stored.cursorHash) {
+        try {
+          const atCursor = await source.getBlock(cursorBlock);
+          hashOk = atCursor.hash?.toLowerCase() === stored.cursorHash.toLowerCase();
+        } catch {
+          hashOk = false;
+        }
+      }
+      if (hashOk) {
+        cachedEvents = stored.events
+          .map(deserializeEvent)
+          .filter((e): e is FeedEvent => e !== null && e.blockNumber >= windowFrom && e.blockNumber <= cursorBlock);
+        scanFrom = cursorBlock + 1n;
+      } else {
+        partialErrors.push('cursor checkpoint hash mismatch (possible reorg or stale cache) — cache discarded, full window rescanned');
+      }
+    }
+  }
+
+  const contracts: Omit<FeedLogQuery, 'fromBlock' | 'toBlock'>[] = [
+    { role: 'paymaster', address: paymaster, eventNames: FEED_EVENT_NAMES.paymaster },
+    { role: 'registry', address: registry, eventNames: FEED_EVENT_NAMES.registry },
+    ...(defender ? [{ role: 'defender' as const, address: defender, eventNames: FEED_EVENT_NAMES.defender }] : []),
+    { role: 'entrypoint', address: cfg.entryPointAddress, eventNames: FEED_EVENT_NAMES.entrypoint, paymasterFilter: paymaster },
+  ];
+
+  const counters = { queries: 0 };
+  const tiles = planTiles(scanFrom, head.blockNumber, opts.maxBlocksPerQuery ?? FEED_MAX_BLOCKS_PER_QUERY);
+  const jobs: (() => Promise<FeedEvent[]>)[] = [];
+  for (const c of contracts) {
+    for (const t of tiles) jobs.push(() => scanTile(source, c, t.fromBlock, t.toBlock, counters));
+  }
+
+  const fresh: FeedEvent[] = [];
+  try {
+    for (let i = 0; i < jobs.length; i += FEED_CONCURRENCY) {
+      const batch = await Promise.all(jobs.slice(i, i + FEED_CONCURRENCY).map((j) => j()));
+      for (const part of batch) fresh.push(...part);
+    }
+  } catch (err) {
+    // Incomplete scan: UNKNOWN, cursor not advanced, no partial window
+    // presented as complete.
+    return unknown(
+      `detector feed scan incomplete (blocks ${windowFrom.toString()}–${head.blockNumber.toString()}): ${sanitizeDetail(err instanceof Error ? err.message : String(err)) ?? 'log query failed'}. Partial results are discarded rather than shown as a complete window.`,
+      partialErrors,
+    );
+  }
+
+  let events = dedupeFeedEvents([...cachedEvents, ...fresh]).filter(
+    (e) => e.blockNumber >= windowFrom && e.blockNumber <= head.blockNumber,
+  );
+
+  // Bounded block-timestamp lookups for the most recent event blocks.
+  const needTs = [...new Set(events.filter((e) => e.timestamp === null).map((e) => e.blockNumber))]
+    .sort((a, b) => (a > b ? -1 : 1))
+    .slice(0, FEED_MAX_TIMESTAMP_BLOCKS);
+  if (needTs.length > 0) {
+    const tsByBlock = new Map<string, bigint>();
+    await Promise.all(
+      needTs.map(async (b) => {
+        try {
+          const blk = await source.getBlock(b);
+          tsByBlock.set(b.toString(), blk.timestamp);
+        } catch {
+          /* timestamp stays null = UNKNOWN, never invented */
+        }
+      }),
+    );
+    events = events.map((e) =>
+      e.timestamp === null && tsByBlock.has(e.blockNumber.toString())
+        ? { ...e, timestamp: tsByBlock.get(e.blockNumber.toString()) as bigint }
+        : e,
+    );
+  }
+
+  // Observed block interval from window endpoints (for forecast days).
+  let blockIntervalSeconds: number | null = null;
+  if (head.blockNumber > windowFrom) {
+    try {
+      const start = await source.getBlock(windowFrom);
+      const secs = Number(head.timestamp - start.timestamp);
+      const blocks = Number(head.blockNumber - windowFrom);
+      if (secs > 0 && blocks > 0) blockIntervalSeconds = secs / blocks;
+    } catch {
+      blockIntervalSeconds = null;
+    }
+  }
+
+  const cursor = { block: head.blockNumber, hash: head.hash };
+  store.save(
+    JSON.stringify({
+      v: 1,
+      chainId: cfg.chainId,
+      paymaster,
+      registry,
+      cursorBlock: head.blockNumber.toString(),
+      cursorHash: head.hash,
+      events: events.slice(-FEED_MAX_STORED_EVENTS).map(serializeEvent),
+    } satisfies StoredFeed),
+  );
+
+  const window: FeedWindow = {
+    fromBlock: windowFrom,
+    toBlock: head.blockNumber,
+    headBlock: head.blockNumber,
+    tiles: tiles.length,
+    queries: counters.queries,
+    cachedBlocks: scanFrom > windowFrom ? scanFrom - windowFrom : 0n,
+  };
+  const counts = countEvents(events);
+  if (events.length === 0) {
+    return {
+      ...base,
+      status: 'unknown',
+      sourceKind: 'live',
+      window,
+      events,
+      counts,
+      unavailableReason: `no GasPass events observed in scanned window blocks ${windowFrom.toString()}–${head.blockNumber.toString()} (${contracts.length} contracts, ${counters.queries} log queries). Trend/forecast are UNKNOWN — an empty window is not presented as zero risk.`,
+      partialErrors,
+      cursor,
+      blockIntervalSeconds,
+    };
+  }
+  return {
+    ...base,
+    status: 'live',
+    sourceKind: 'live',
+    window,
+    events,
+    counts,
+    partialErrors,
+    cursor,
+    blockIntervalSeconds,
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Trend / forecast / findings — observed events only                  */
+/* ------------------------------------------------------------------ */
+
+export interface FeedTrendBucket {
+  label: string;
+  fromBlock: bigint;
+  toBlock: bigint;
+  spentWei: bigint;
+  settledCount: number;
+  failedCount: number;
+  fallbackCount: number;
+}
+
+export interface FeedTrend {
+  available: boolean;
+  unavailableReason?: string;
+  buckets: FeedTrendBucket[];
+  direction?: string;
+}
+
+export function deriveFeedTrend(feed: DetectorFeedResult | null, bucketCount = 5): FeedTrend {
+  if (!feed || !feed.window) {
+    return { available: false, unavailableReason: feed?.unavailableReason ?? 'detector feed not loaded', buckets: [] };
+  }
+  if (feed.events.length === 0) {
+    return { available: false, unavailableReason: feed.unavailableReason ?? 'no events observed in the scanned window', buckets: [] };
+  }
+  const { fromBlock, toBlock } = feed.window;
+  const totalBlocks = toBlock - fromBlock + 1n;
+  const n = Math.max(2, Math.min(bucketCount, Number(totalBlocks)));
+  const buckets: FeedTrendBucket[] = [];
+  for (let i = 0; i < n; i++) {
+    const bFrom = fromBlock + (totalBlocks * BigInt(i)) / BigInt(n);
+    const bTo = fromBlock + (totalBlocks * BigInt(i + 1)) / BigInt(n) - 1n;
+    const inBucket = feed.events.filter((e) => e.blockNumber >= bFrom && e.blockNumber <= bTo);
+    buckets.push({
+      label: `blocks ${bFrom.toString()}–${bTo.toString()}`,
+      fromBlock: bFrom,
+      toBlock: bTo,
+      // SpendSettled only — UserOperationEvent would double-count the
+      // same sponsorship (EntryPoint total vs paymaster settlement).
+      spentWei: inBucket
+        .filter((e) => e.name === 'SpendSettled')
+        .reduce((a, e) => a + (e.gasCostWei ?? 0n), 0n),
+      settledCount: inBucket.filter((e) => e.name === 'SpendSettled').length,
+      failedCount: inBucket.filter((e) => e.kind === 'failed').length,
+      fallbackCount: inBucket.filter((e) => e.kind === 'fallback').length,
+    });
+  }
+  const half = Math.floor(n / 2);
+  const sum = (xs: FeedTrendBucket[], f: (b: FeedTrendBucket) => number) => xs.reduce((a, b) => a + f(b), 0);
+  const badFirst = sum(buckets.slice(0, half), (b) => b.failedCount + b.fallbackCount);
+  const badSecond = sum(buckets.slice(half), (b) => b.failedCount + b.fallbackCount);
+  const spendFirst = buckets.slice(0, half).reduce((a, b) => a + b.spentWei, 0n);
+  const spendSecond = buckets.slice(half).reduce((a, b) => a + b.spentWei, 0n);
+  const dir = (a: number | bigint, b: number | bigint) => (b > a ? 'rising' : b < a ? 'falling' : 'flat');
+  return {
+    available: true,
+    buckets,
+    direction:
+      `Observed window blocks ${fromBlock.toString()}–${toBlock.toString()} (${feed.counts.total} event(s), LIVE chain reads): ` +
+      `failed+fallback ${dir(badFirst, badSecond)} (${badFirst} in the first half → ${badSecond} in the second), ` +
+      `settled sponsor spend ${dir(spendFirst, spendSecond)}. Half-over-half description of observed events only — not a prediction.`,
+  };
+}
+
+export interface FeedForecast {
+  available: boolean;
+  unavailableReason?: string;
+  estimatedBlocks?: number;
+  estimatedDays?: number;
+  method?: string;
+}
+
+export function deriveFeedForecast(
+  feed: DetectorFeedResult | null,
+  availableWei: bigint | null,
+): FeedForecast {
+  if (!feed || !feed.window) {
+    return { available: false, unavailableReason: feed?.unavailableReason ?? 'detector feed not loaded' };
+  }
+  if (availableWei === null) {
+    return { available: false, unavailableReason: 'budget available amount not loaded — no exhaustion forecast is invented' };
+  }
+  const settled = feed.events.filter((e) => e.name === 'SpendSettled' && e.gasCostWei !== null);
+  const totalSpent = settled.reduce((a, e) => a + (e.gasCostWei as bigint), 0n);
+  const windowBlocks = feed.window.toBlock - feed.window.fromBlock + 1n;
+  if (settled.length === 0 || totalSpent === 0n) {
+    return {
+      available: false,
+      unavailableReason: `no settled sponsor spend observed in window blocks ${feed.window.fromBlock.toString()}–${feed.window.toBlock.toString()} — a spend rate cannot be derived, so no forecast is invented`,
+    };
+  }
+  // blocks = available / (spent per block), kept in bigint until the end.
+  const estimatedBlocks = Number((availableWei * windowBlocks) / totalSpent);
+  const estimatedDays =
+    feed.blockIntervalSeconds && feed.blockIntervalSeconds > 0
+      ? Math.round(((estimatedBlocks * feed.blockIntervalSeconds) / 86_400) * 10) / 10
+      : undefined;
+  return {
+    available: true,
+    estimatedBlocks,
+    ...(estimatedDays !== undefined ? { estimatedDays } : {}),
+    method:
+      `Linear estimate from observed events only: ${settled.length} SpendSettled event(s) totalling ` +
+      `${totalSpent.toString()} wei over ${windowBlocks.toString()} blocks (blocks ${feed.window.fromBlock.toString()}–${feed.window.toBlock.toString()}); ` +
+      `budget available ÷ that per-block rate ≈ ${estimatedBlocks.toLocaleString('en-US')} block(s)` +
+      (estimatedDays !== undefined
+        ? ` ≈ ${estimatedDays} day(s) at the observed ${feed.blockIntervalSeconds?.toFixed(2)}s/block`
+        : ' (block interval unread — days not estimated)') +
+      `. Assumes future spend equals the observed window rate.`,
+  };
+}
+
+export interface FeedFinding {
+  id: string;
+  category: 'failures' | 'attack_pattern' | 'data_quality';
+  claimType: 'fact' | 'anomaly' | 'hypothesis';
+  severity: FeedSeverity;
+  title: string;
+  explanation: string;
+  evidenceIds: string[];
+  advisoryOnly: true;
+}
+
+/** Deterministic attack-pattern checks over observed events only. */
+export function deriveFeedFindings(feed: DetectorFeedResult | null): FeedFinding[] {
+  if (!feed || !feed.window || feed.events.length === 0) return [];
+  const findings: FeedFinding[] = [];
+  const win = `blocks ${feed.window.fromBlock.toString()}–${feed.window.toBlock.toString()}`;
+
+  const trips = feed.events.filter((e) => e.name === 'CircuitBreakerTripped');
+  if (trips.length > 0) {
+    findings.push({
+      id: 'feed-breaker-tripped',
+      category: 'attack_pattern',
+      claimType: 'fact',
+      severity: 'critical',
+      title: `Circuit breaker tripped ${trips.length} time(s) in the observed window`,
+      explanation: `Observed on-chain in ${win}. Sponsorship is fail-closed while halted; investigate the recorded reason before any reset (recommendation only).`,
+      evidenceIds: trips.map((e) => e.id),
+      advisoryOnly: true,
+    });
+  }
+
+  const failed = feed.events.filter((e) => e.kind === 'failed');
+  const uoe = feed.events.filter((e) => e.name === 'UserOperationEvent');
+  if (uoe.length >= 4 && failed.length / uoe.length >= 0.5) {
+    findings.push({
+      id: 'feed-failure-ratio',
+      category: 'failures',
+      claimType: 'anomaly',
+      severity: 'warning',
+      title: `High UserOp failure ratio: ${failed.length}/${uoe.length} in the observed window`,
+      explanation: `Rule: ≥50% of ≥4 observed UserOperationEvents with success=false (${win}). Consistent with probing, a broken target, or misconfigured clients — the events alone cannot distinguish these (hypothesis space, not established).`,
+      evidenceIds: failed.map((e) => e.id),
+      advisoryOnly: true,
+    });
+  }
+
+  const bySender = new Map<string, FeedEvent[]>();
+  for (const e of failed) {
+    if (!e.user) continue;
+    const key = e.user.toLowerCase();
+    bySender.set(key, [...(bySender.get(key) ?? []), e]);
+  }
+  for (const [sender, evs] of bySender) {
+    if (evs.length >= 3) {
+      findings.push({
+        id: `feed-repeat-failures-${sender.slice(2, 10)}`,
+        category: 'attack_pattern',
+        claimType: 'hypothesis',
+        severity: 'warning',
+        title: `Repeated failed UserOps from one sender (${evs.length})`,
+        explanation: `HYPOTHESIS (not established): sender ${sender} has ${evs.length} failed UserOps in ${win}. Repeated probing and a misconfigured client look identical in these events.`,
+        evidenceIds: evs.map((e) => e.id),
+        advisoryOnly: true,
+      });
+    }
+  }
+
+  if (feed.counts.fallback > 0) {
+    findings.push({
+      id: 'feed-fallback-events',
+      category: 'attack_pattern',
+      claimType: 'fact',
+      severity: 'warning',
+      title: `${feed.counts.fallback} fallback/settlement-failure event(s) observed`,
+      explanation: `SpendRecordFailed / DefenderReportFailed / SpendSettledAfterRevoke in ${win} — D2 fallback-class signals observed directly on-chain, not inferred.`,
+      evidenceIds: feed.events.filter((e) => e.kind === 'fallback').map((e) => e.id),
+      advisoryOnly: true,
+    });
+  }
+  return findings;
+}
+
+/* ------------------------------------------------------------------ */
+/* Real viem source (read-only; same transport bounds as liveAdapter)  */
+/* ------------------------------------------------------------------ */
+
+const USER_OPERATION_EVENT = parseAbiItem(
+  'event UserOperationEvent(bytes32 indexed userOpHash, address indexed sender, address indexed paymaster, uint256 nonce, bool success, uint256 actualGasCost, uint256 actualGasUsed)',
+);
+
+function abiEvents(abi: readonly unknown[], names: readonly string[]): unknown[] {
+  return abi.filter(
+    (item) =>
+      typeof item === 'object' &&
+      item !== null &&
+      (item as { type?: string }).type === 'event' &&
+      names.includes((item as { name?: string }).name ?? ''),
+  );
+}
+
+export function createViemFeedSource(cfg: DashboardConfig = defaultConfig): DetectorFeedSource {
+  const chain = defineChain({
+    id: cfg.chainId,
+    name: 'Pharos Atlantic Testnet',
+    nativeCurrency: { name: 'PHRS', symbol: 'PHRS', decimals: 18 },
+    rpcUrls: { default: { http: [cfg.rpcUrl] } },
+    blockExplorers: { default: { name: 'PharosScan', url: PHAROS_ATLANTIC_EXPLORER_URL } },
+  });
+  const client: PublicClient = createPublicClient({
+    chain,
+    transport: http(cfg.rpcUrl, { timeout: 20_000, retryCount: 1 }),
+  });
+  const eventsByRole: Record<FeedContractRole, unknown[]> = {
+    paymaster: abiEvents(gasPassPaymasterAbi as readonly unknown[], FEED_EVENT_NAMES.paymaster),
+    registry: abiEvents(gasPassRegistryAbi as readonly unknown[], FEED_EVENT_NAMES.registry),
+    defender: abiEvents(selfDefendingControllerAbi as readonly unknown[], FEED_EVENT_NAMES.defender),
+    entrypoint: [USER_OPERATION_EVENT],
+  };
+  return {
+    async getHead() {
+      const block = await client.getBlock();
+      return { blockNumber: block.number, timestamp: block.timestamp, hash: block.hash };
+    },
+    async getBlock(blockNumber: bigint) {
+      const block = await client.getBlock({ blockNumber });
+      return { timestamp: block.timestamp, hash: block.hash };
+    },
+    async getLogs(query: FeedLogQuery) {
+      const logs = await client.getLogs({
+        address: query.address as Address,
+        events: eventsByRole[query.role] as never,
+        ...(query.paymasterFilter ? { args: { paymaster: query.paymasterFilter as Address } } : {}),
+        fromBlock: query.fromBlock,
+        toBlock: query.toBlock,
+      } as never);
+      return (logs as unknown as Record<string, unknown>[]).map((l) => ({
+        eventName: String(l['eventName'] ?? ''),
+        address: String(l['address'] ?? query.address),
+        blockNumber: (l['blockNumber'] as bigint | null) ?? null,
+        blockHash: (l['blockHash'] as string | null) ?? null,
+        transactionHash: (l['transactionHash'] as string | null) ?? null,
+        logIndex: (l['logIndex'] as number | null) ?? null,
+        removed: l['removed'] === true,
+        args: (l['args'] as Record<string, unknown>) ?? {},
+      }));
+    },
+    async getDefenderAddress() {
+      const paymaster = parseEnvAddress(cfg.paymasterAddress ?? undefined);
+      if (!paymaster) return null;
+      const defender = (await client.readContract({
+        address: paymaster,
+        abi: gasPassPaymasterAbi,
+        functionName: 'defender',
+      })) as Address;
+      return parseEnvAddress(defender);
+    },
+  };
+}
+
+/** Convenience: load with the dashboard config + real RPC source. */
+export function loadLiveDetectorFeed(cfg: DashboardConfig = defaultConfig): Promise<DetectorFeedResult> {
+  return loadDetectorFeed(cfg, createViemFeedSource(cfg));
+}

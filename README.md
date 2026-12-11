@@ -31,7 +31,7 @@ wallet, signing, secrets, or transaction). Or just the quickstart:
 Demo video (2:30, 1080p60, captioned, synthesized sound, no
 voiceover): [https://github.com/Nsarosh/gaspass/releases/tag/demo-v3](https://github.com/Nsarosh/gaspass/releases/tag/demo-v3)
 (direct asset: `gaspass-demo-v3.mp4`). Script: `docs/DEMO_SCRIPT.md`.
-Hosted demo (read-only): [https://nsarosh.github.io/gaspass/](https://nsarosh.github.io/gaspass/) — GitHub Pages, deployed 2026-12-11 (owner-approved), LIVE-default upgrade same day. It opens with live read-only Atlantic RPC reads by default (chain 688689), with the query bar prefilled with labelled, editable default inspection values (the deployed singleton policy and a public operator address) so live paymaster/budget values render on first load — no wallet connect, no signing, no transactions exist in the app. LIVE labels appear only where a value was actually read; if the RPC is unreachable the posture is NOT CONNECTED / UNKNOWN, never fake live. Demo/sample data remains available via the Settings toggle and is labelled DEMO on every screen. Stream/trust reads report UNCONFIGURED (streams are OFF, no stream controller or TrustRegistry is deployed) without blocking core live reads; detector/D2 sections are unavailable live (no detector feed); the deployment record is labelled historical, separate from live reads. The hosted page is not a live-health guarantee.
+Hosted demo (read-only): [https://nsarosh.github.io/gaspass/](https://nsarosh.github.io/gaspass/) — GitHub Pages, deployed 2026-12-11 (owner-approved), LIVE-default upgrade same day. It opens with live read-only Atlantic RPC reads by default (chain 688689), with the query bar prefilled with labelled, editable default inspection values (the deployed singleton policy and a public operator address) so live paymaster/budget values render on first load — no wallet connect, no signing, no transactions exist in the app. LIVE labels appear only where a value was actually read; if the RPC is unreachable the posture is NOT CONNECTED / UNKNOWN, never fake live. Demo/sample data remains available via the Settings toggle and is labelled DEMO on every screen. Stream/trust reads report UNCONFIGURED (streams are OFF, no stream controller or TrustRegistry is deployed) without blocking core live reads; the AI Intelligence screen scans live Atlantic events in-browser (bounded 10,000-block window, singleton paymaster; UNKNOWN when RPC fails or no events observed), while D2/Sponsor-Intelligence detector sections remain a dated snapshot; the deployment record is labelled historical, separate from live reads. The hosted page is not a live-health guarantee.
 Full status, deployment record,
 and limitations: `SUBMISSION_README.md`; evidence index:
 `EVIDENCE_PACK_INDEX.md`.
@@ -381,9 +381,9 @@ the badge above reflects the latest `main` run.
 | Suite | Result |
 |---|---|
 | SDK (vitest) | **315/315** (19 files; 301 + 14 preflight-CLI, Phase 8.5.97); typecheck, typecheck:examples, build exit 0 |
-| Dashboard app | **459/459** (350 baseline + 109 AI suite: aiIntelligence 57, copilot 52); typecheck and production build exit 0; WCAG 2.2 AA on contrast recomputation (no screen-reader session run) |
+| Dashboard app | **593/593** (350 baseline + AI suite: aiIntelligence 66, copilot 104, detectorFeed 73); typecheck and production build exit 0; WCAG 2.2 AA on contrast recomputation (no screen-reader session run) |
 | Foundry | **1,562 passed / 0 failed / 0 skipped** (1,562 total, 105 suites, exit 0 — fully green since Phase 8.5.96, +35 native-adapter tests Phase 8.5.97; the former 56 failures + 2 skips were test-rig setup and outdated expectations, zero contract bugs — see `docs/FAQ.md`) |
-| Detector (Python) | 409/409 (394 + 15 risk-predictor), intelligence correlation 34/34, monitor 57/57 (Candidate B cursor pipeline, 2026-12-11); adversarial 83/85 with 2 documented expected-fail findings (F3, F7) |
+| Detector (Python) | 419/419 (394 + 15 risk-predictor + 10 score-transparency), intelligence correlation 40/40 (34 + 6 score-transparency), monitor 57/57 (Candidate B cursor pipeline, 2026-12-11); adversarial 83/85 with 2 documented expected-fail findings (F3, F7) |
 | Quota proof / adversarial | 16/16 scenarios PASS (53 tests + Anvil real-transaction evidence for 8) |
 
 Audits in this repo (Nemotron Phase 8.5.77; elite hardening 8.5.84:
@@ -431,8 +431,20 @@ transfers, changes quotas, freezes funds, or overrides policy — analyze,
 explain, recommend only. Untrusted chain/user text is sanitized
 (prompt-injection defence, secret/URL-credential redaction). No fake live
 data, accuracy metrics, or attack claims; scores are rule mappings, not
-probabilities. Live detector feed into the dashboard remains unwired, so
-feed-dependent signals show UNKNOWN live (disclosed, not simulated).
+probabilities. **Score transparency:** every finding (schema
+`ai-intelligence/1`, additive fields) carries the label "rule-based
+risk score, not a probability; no labelled attack corpus, accuracy
+unmeasured", a per-signal `scoreBreakdown` (signal, observed value,
+baseline/threshold, points, weight, derivation) summing exactly to
+the 0–100 score — including an explicit clamp/rounding adjustment —
+a `confidenceDerivation` (formula + evidence count, window, baseline
+sample size, data completeness), and a `baselineComparison`
+(observed vs baseline median/MAD with sample sizes, or an honest
+`insufficient_baseline`/`not_applicable` status). The AI Intelligence
+screen and incident report display the same basis label per signal.
+There is no labelled attack corpus, so no probability or accuracy
+figure exists to report; calibration against real attacks remains
+unmeasured (see `docs/LIMITATIONS.md` #12). The AI screen now wires a live detector feed: browser read-only `eth_getLogs` over a bounded 10,000-block window (tiles ≤999 blocks, localStorage cursor checkpoint, `(blockHash, logIndex)` dedupe, per-event provenance), feeding trend/forecast/findings from observed events only; RPC failure or an empty window shows UNKNOWN with the window labelled, never fake live. No hosted backend/indexer exists; the scan is browser-local and singleton-only.
 
 Reproduce: `python3 -m unittest discover -s detector/tests`,
 `python3 -m unittest discover -s detector/intelligence/tests`,
@@ -453,9 +465,11 @@ Reproduce: `python3 -m unittest discover -s detector/tests`,
   `PostOpRevertReason` live decoding unproven (no live instance).
 - **No public bundler**; bundler transport unverified end-to-end;
   safe-mode bundling needs a Debug-API RPC the public endpoint lacks.
-- **Detector/D2 live feed unwired**: monitor figures are a dated
-  snapshot (pinned block 34,357,252, singleton-only), not a live feed.
-  Dashboard live adapter not exercised against Atlantic.
+- **Detector feed browser-local, D2 snapshot**: the AI screen scans a
+  bounded 10,000-block Atlantic window in-browser (singleton only;
+  UNKNOWN on RPC failure/empty window); daemon monitor figures elsewhere
+  remain a dated snapshot (pinned block 34,357,252), and no hosted
+  detector service/uptime is claimed.
 - **Timelock undeployed**, no signers; single-operator interim.
   Rig pin is rehearsal-only, not live evidence.
 - **Native willPay adapter deployed as a policy ledger only**

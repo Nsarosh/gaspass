@@ -37,6 +37,11 @@ import type {
   UtilizationPoint,
 } from './adapter.ts';
 import { formatTimestamp, formatWei } from './format.ts';
+import {
+  deriveFeedForecast,
+  deriveFeedTrend,
+  type DetectorFeedResult,
+} from './detectorFeed.ts';
 
 export type IntelSourceKind = 'live' | 'demo' | 'historical' | 'simulated' | 'unavailable';
 export type RiskLevel = 'low' | 'elevated' | 'high' | 'critical' | 'unknown';
@@ -48,6 +53,56 @@ export interface EvidenceRef {
   detail: string;
 }
 
+/**
+ * Score-transparency contract (parity with detector/intelligence/
+ * contracts.py, schema ai-intelligence/1 additive fields). Any 0-100
+ * score shown anywhere is a deterministic rule mapping: it is NOT a
+ * probability, and with no labelled attack corpus its accuracy is
+ * unmeasured. Producers must attach a per-signal breakdown whose
+ * points sum exactly to the score (see scoreBreakdownTotal).
+ */
+export const SCORE_BASIS_LABEL =
+  'rule-based risk score, not a probability; no labelled attack corpus, accuracy unmeasured';
+export const CONFIDENCE_BASIS_LABEL =
+  'confidence reflects evidence quantity/completeness only, not measured accuracy';
+
+export interface ScoreContribution {
+  signal: string;
+  observedValue: number | string | null;
+  baselineOrThreshold: number | string | null;
+  points: number;
+  weight: number;
+  derivation: string;
+}
+
+export interface ConfidenceDerivation {
+  formula: string;
+  evidenceCount: number;
+  windowSeconds: number | null;
+  baselineSampleSize: number | null;
+  dataCompleteness: number | null;
+  completenessFactor: number | null;
+  basis: string;
+  note: string;
+}
+
+export interface BaselineComparison {
+  status: 'sufficient_baseline' | 'insufficient_baseline' | 'not_applicable';
+  observedValue: number | string | null;
+  baselineMedian: number | null;
+  baselineMad: number | null;
+  baselineSampleSize: number | null;
+  recentSampleSize: number | null;
+  minimumBaselineSampleSize: number | null;
+  unit: string;
+  note: string;
+}
+
+/** Sum of breakdown points; must equal the displayed score. */
+export function scoreBreakdownTotal(breakdown: ScoreContribution[]): number {
+  return breakdown.reduce((acc, c) => acc + c.points, 0);
+}
+
 export interface RiskSignal {
   id: string;
   title: string;
@@ -55,6 +110,12 @@ export interface RiskSignal {
   confidence: Confidence;
   summary: string;
   evidence: EvidenceRef[];
+  /** Mandatory score labelling (SCORE_BASIS_LABEL); always set by
+   *  deriveRiskSignals before any signal is returned/displayed. */
+  scoreBasis?: string;
+  /** How the level/confidence were derived (rule + evidence basis);
+   *  always set by deriveRiskSignals. */
+  confidenceBasis?: string;
   /** Set when level is 'unknown' because the source has no data. */
   unavailableReason?: string;
   /** Recommend-only next step, when one is justified by the evidence. */
@@ -81,6 +142,13 @@ export interface IntelligenceContext {
   loadError?: string | null;
   /** Evaluation time (unix seconds) for expiry proximity. */
   nowSeconds?: bigint;
+  /**
+   * Live detector feed (detectorFeed.ts): bounded read-only log scan
+   * of paymaster/registry/defender/EntryPoint. Null/absent = not
+   * loaded (demo, or screen did not scan); a result with status
+   * 'unknown' carries its reason and is never shown as live-zero.
+   */
+  detectorFeed?: DetectorFeedResult | null;
 }
 
 const LEVEL_RANK: Record<RiskLevel, number> = {
@@ -327,7 +395,33 @@ export function deriveRiskSignals(ctx: IntelligenceContext): RiskSignal[] {
   }
 
   // --- Detector / monitor feed ---------------------------------------
-  if (!intel) {
+  if (ctx.detectorFeed) {
+    const feed = ctx.detectorFeed;
+    if (feed.status !== 'live' || !feed.window) {
+      signals.push(unknownSignal('detector-feed', 'Detector / monitor feed',
+        sanitizeEvidenceText(feed.unavailableReason ?? 'detector feed unavailable', 260)));
+    } else {
+      const critical = feed.events.filter((e) => e.severity === 'critical').length;
+      const warning = feed.events.filter((e) => e.severity === 'warning').length;
+      signals.push({
+        id: 'detector-feed',
+        title: 'Detector / monitor feed',
+        level: critical > 0 ? 'high' : warning > 0 ? 'elevated' : 'low',
+        confidence: 'high',
+        summary:
+          `LIVE observed window blocks ${feed.window.fromBlock.toString()}–${feed.window.toBlock.toString()}: ` +
+          `${feed.counts.total} event(s) (${feed.counts.settled} settled, ${feed.counts.failed} failed, ` +
+          `${feed.counts.fallback} fallback, ${feed.counts.security} security; ${critical} critical, ${warning} warning). ` +
+          `Read-only eth_getLogs scan in this browser — no hosted backend, no indexer.` +
+          (feed.partialErrors.length > 0 ? ` Partial gaps: ${feed.partialErrors.join('; ')}.` : ''),
+        evidence: feed.events.slice(-5).map((e) => ({
+          label: e.name,
+          source: 'live' as const,
+          detail: `block ${e.blockNumber.toString()} · tx ${e.txHash ? `${e.txHash.slice(0, 18)}…` : 'UNKNOWN'} · log ${e.logIndex ?? 'UNKNOWN'} · ${e.role} ${e.emitter.slice(0, 10)}…`,
+        })),
+      });
+    }
+  } else if (!intel) {
     signals.push(unknownSignal('detector-feed', 'Detector / monitor feed', 'detector section not loaded'));
   } else if (intel.detectorAlerts.unavailableReason) {
     signals.push(unknownSignal('detector-feed', 'Detector / monitor feed',
@@ -350,6 +444,15 @@ export function deriveRiskSignals(ctx: IntelligenceContext): RiskSignal[] {
     });
   }
 
+  // Score transparency: every signal carries the basis label and a
+  // confidence-basis note, whatever rule produced it. Levels here are
+  // threshold rules stated in each summary, not probabilities.
+  for (const sig of signals) {
+    sig.scoreBasis = SCORE_BASIS_LABEL;
+    sig.confidenceBasis =
+      `${CONFIDENCE_BASIS_LABEL}; level is the documented threshold ` +
+      `rule in the summary over ${sig.evidence.length} evidence ref(s)`;
+  }
   return signals;
 }
 
@@ -359,6 +462,8 @@ export interface OverallRisk {
   knownCount: number;
   unknownCount: number;
   summary: string;
+  /** Mandatory score labelling (SCORE_BASIS_LABEL). */
+  scoreBasis: string;
 }
 
 /**
@@ -377,6 +482,7 @@ export function overallRisk(signals: RiskSignal[]): OverallRisk {
       knownCount: 0,
       unknownCount,
       summary: 'UNKNOWN — no risk signal could be derived from the available data.',
+      scoreBasis: SCORE_BASIS_LABEL,
     };
   }
   if (worst.level === 'low' && unknownCount > 0) {
@@ -386,6 +492,7 @@ export function overallRisk(signals: RiskSignal[]): OverallRisk {
       knownCount: known.length,
       unknownCount,
       summary: `UNKNOWN overall — every derivable signal is low, but ${unknownCount} signal(s) could not be derived, so a clean bill of health is not claimed.`,
+      scoreBasis: SCORE_BASIS_LABEL,
     };
   }
   return {
@@ -394,6 +501,7 @@ export function overallRisk(signals: RiskSignal[]): OverallRisk {
     knownCount: known.length,
     unknownCount,
     summary: `Overall ${worst.level.toUpperCase()} — driven by "${worst.title}"${unknownCount > 0 ? `; ${unknownCount} signal(s) remain UNKNOWN and are listed, not hidden` : ''}.`,
+    scoreBasis: SCORE_BASIS_LABEL,
   };
 }
 
@@ -452,6 +560,30 @@ export function deriveAnomalies(ctx: IntelligenceContext): AnomalyResult {
       });
     }
   }
+  if (ctx.detectorFeed) {
+    const feed = ctx.detectorFeed;
+    if (feed.status === 'live' && feed.window) {
+      anySource = true;
+      let noTimestamp = 0;
+      for (const e of feed.events) {
+        if (e.severity === 'info') continue;
+        if (e.timestamp === null) { noTimestamp += 1; continue; }
+        items.push({
+          id: `feed-${e.id}`,
+          timestamp: e.timestamp,
+          severity: e.severity,
+          title: `${e.name} (live detector feed)`,
+          detail: `block ${e.blockNumber.toString()} · tx ${e.txHash ? `${e.txHash.slice(0, 18)}…` : 'UNKNOWN'} · ${e.role}${e.detail ? ` · reason (quoted data): "${sanitizeEvidenceText(e.detail, 120)}"` : ''}`,
+          source: 'live',
+        });
+      }
+      if (noTimestamp > 0) {
+        unavailableSources.push(`detector feed: ${noTimestamp} warning/critical event(s) have no read block timestamp and are counted in the feed card, not placed on this timeline`);
+      }
+    } else if (feed.unavailableReason) {
+      unavailableSources.push(`detector feed: ${sanitizeEvidenceText(feed.unavailableReason, 160)}`);
+    }
+  }
   if (intel.rejectedAttempts.unavailableReason) {
     unavailableSources.push(`rejected attempts: ${sanitizeEvidenceText(intel.rejectedAttempts.unavailableReason, 160)}`);
   } else {
@@ -493,6 +625,28 @@ export interface RiskTrend {
 
 export function deriveRiskTrend(ctx: IntelligenceContext): RiskTrend {
   const util = ctx.utilization;
+  // Live detector feed trend takes precedence when the utilization
+  // series has no live source (the normal live case): buckets of
+  // observed events over the labelled block window.
+  if (!util || util.unavailableReason) {
+    const feedTrend = deriveFeedTrend(ctx.detectorFeed ?? null);
+    if (feedTrend.available) {
+      return {
+        available: true,
+        points: feedTrend.buckets.map((b) => ({
+          date: b.label,
+          spentWei: b.spentWei,
+          txCount: b.settledCount,
+          rejectedCount: b.failedCount + b.fallbackCount,
+        })),
+        direction: feedTrend.direction,
+        confidence: 'medium',
+      };
+    }
+    if (ctx.detectorFeed && !util) {
+      return { available: false, unavailableReason: feedTrend.unavailableReason, points: [], confidence: 'unknown' };
+    }
+  }
   if (!util) {
     return { available: false, unavailableReason: 'utilization series not loaded', points: [], confidence: 'unknown' };
   }
@@ -556,9 +710,20 @@ export function deriveExhaustionForecast(ctx: IntelligenceContext): ExhaustionFo
     };
   }
   if (!util || util.unavailableReason || util.items.length < 2) {
+    const feedForecast = deriveFeedForecast(ctx.detectorFeed ?? null, intel.budget.available);
+    if (feedForecast.available) {
+      return {
+        available: true,
+        estimatedDays: feedForecast.estimatedDays,
+        method: feedForecast.method,
+        confidence: 'low',
+      };
+    }
     return {
       available: false,
-      unavailableReason: util?.unavailableReason
+      unavailableReason: ctx.detectorFeed
+        ? feedForecast.unavailableReason
+        : util?.unavailableReason
         ? `no spend-rate history: ${sanitizeEvidenceText(util.unavailableReason, 200)}`
         : 'fewer than 2 utilization points — an average daily spend cannot be derived, so no forecast is invented',
       confidence: 'unknown',
@@ -781,6 +946,35 @@ export function buildInvestigation(ctx: IntelligenceContext): Investigation {
     facts.push(`${intel.detectorAlerts.items.length} detector alert(s) in the available window${ctx.source === 'demo' ? ' (DEMO samples)' : ''}.`);
   }
 
+  if (ctx.detectorFeed) {
+    const feed = ctx.detectorFeed;
+    if (feed.status === 'live' && feed.window) {
+      anySource = true;
+      facts.push(
+        `Live detector feed observed ${feed.counts.total} event(s) in blocks ${feed.window.fromBlock.toString()}–${feed.window.toBlock.toString()} ` +
+        `(${feed.counts.settled} settled, ${feed.counts.failed} failed, ${feed.counts.fallback} fallback, ${feed.counts.security} security) via read-only log scan.`,
+      );
+      evidence.push({
+        label: 'Live detector feed window',
+        source: 'live',
+        detail: `blocks ${feed.window.fromBlock.toString()}–${feed.window.toBlock.toString()} · ${feed.window.queries} log queries · schema ai-intelligence/1 · advisory only`,
+      });
+      for (const e of feed.events) {
+        if (e.timestamp === null || e.severity === 'info') continue;
+        timeline.push({
+          timestamp: e.timestamp,
+          label: `${e.name} (live feed)`,
+          detail: `block ${e.blockNumber.toString()} · tx ${e.txHash ? `${e.txHash.slice(0, 18)}…` : 'UNKNOWN'} · ${e.role}`,
+          severity: e.severity,
+          source: 'live',
+        });
+      }
+      for (const p of feed.partialErrors) unavailableSources.push(`detector feed partial: ${sanitizeEvidenceText(p, 160)}`);
+    } else if (feed.unavailableReason) {
+      unavailableSources.push(`detector feed: ${sanitizeEvidenceText(feed.unavailableReason, 200)}`);
+    }
+  }
+
   if (intel.fallbackEvents.unavailableReason) {
     unavailableSources.push(`D2 fallback events: ${sanitizeEvidenceText(intel.fallbackEvents.unavailableReason, 160)}`);
   }
@@ -832,6 +1026,8 @@ export function buildIncidentReport(
   lines.push(`- Policy: ${ctx.intel ? ctx.intel.policyId : 'UNKNOWN (not loaded)'}`);
   lines.push(`- Queried user: ${ctx.intel ? ctx.intel.user : 'UNKNOWN (not loaded)'}`);
   lines.push('- Engine: deterministic rule derivations over adapter data. No LLM was connected; no transaction was sent; nothing was signed, transferred, frozen, or changed.');
+  lines.push('');
+  lines.push(`Score basis: ${SCORE_BASIS_LABEL}. Confidence basis: ${CONFIDENCE_BASIS_LABEL}.`);
   lines.push('');
   lines.push('## Risk signals');
   for (const sig of signals) {

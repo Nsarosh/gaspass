@@ -5,10 +5,12 @@ reports/AI_SUITE_PHASE0_AUDIT.md for the interface contract.
 No LLM is connected anywhere in this package.
 """
 from .contracts import (  # noqa: F401
-    SCHEMA_VERSION, Category, ClaimType, EventKind, EvidenceRef, Finding,
-    IntelligenceReport, Provenance, QuotaSnapshot, RecommendedAction,
-    ReportStatus, Severity, SourceKind, SponsorshipEvent,
-    sanitize_untrusted_text, severity_for_score,
+    CONFIDENCE_BASIS_LABEL, SCHEMA_VERSION, SCORE_BASIS_LABEL,
+    BaselineComparison, Category, ClaimType, ConfidenceDerivation,
+    EventKind, EvidenceRef, Finding, IntelligenceReport, Provenance,
+    QuotaSnapshot, RecommendedAction, ReportStatus, ScoreContribution,
+    Severity, SourceKind, SponsorshipEvent, sanitize_untrusted_text,
+    severity_for_score,
 )
 from .risk_predictor import RiskConfig, RiskPredictor  # noqa: F401
 from .attack_patterns import (  # noqa: F401

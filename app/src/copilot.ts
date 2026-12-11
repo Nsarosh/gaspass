@@ -5,7 +5,11 @@
  *
  * NO LLM IS CONNECTED. There is no LLM key in this deployment, and
  * this module never pretends otherwise: intent matching is explicit
- * keyword rules, answers are composed from the loaded
+ * deterministic rules — synonym/paraphrase normalization, stemming-ish
+ * token folding, per-intent scoring, clause-level multi-intent
+ * detection, entity extraction (tx hash / address / policy id /
+ * selector / rejection code) scoped to loaded evidence, and
+ * session follow-up reference resolution — answers are composed from the loaded
  * `IntelligenceContext` (adapter reads), `explainRejectionCode`
  * (quotaExplainability.ts, the dashboard mirror of sdk/src/explain.ts)
  * and the rejection reference (rejections.ts). Every answer carries
@@ -59,8 +63,46 @@ export type CopilotIntent =
   | 'action-refused'
   | 'unknown';
 
-export interface CopilotAnswer {
+export type CopilotEntityKind =
+  | 'tx-hash'
+  | 'policy-id'
+  /** 0x + 64 hex with no tx/policy context word — resolved against loaded data, never guessed. */
+  | 'hash'
+  | 'address'
+  | 'selector'
+  | 'rejection-code'
+  /** A 0x… token that is not a well-formed hash/address/selector. */
+  | 'invalid';
+
+export interface CopilotEntity {
+  kind: CopilotEntityKind;
+  /** Normalized value (lowercase hex; rejection codes stay uppercase). */
+  value: string;
+  /** How it entered the answer: typed in the question, or resolved from a prior turn. */
+  origin: 'question' | 'follow-up' | 'evidence';
+}
+
+/** One prior exchange, for follow-up reference resolution within a session. */
+export interface CopilotTurn {
+  question: string;
   intent: CopilotIntent;
+  entities: CopilotEntity[];
+}
+
+export interface CopilotOptions {
+  /** Prior turns in this session, oldest first. Enables "that transaction" / "it" resolution. */
+  history?: readonly CopilotTurn[];
+}
+
+export interface CopilotAnswer {
+  /** Primary intent (first part when multi-intent). */
+  intent: CopilotIntent;
+  /** All intents answered, in question order. Length > 1 = structured multi-part answer. */
+  intents: CopilotIntent[];
+  /** Entities extracted from the question / resolved from prior turns. */
+  entities: CopilotEntity[];
+  /** Closest supported questions, offered when the answer is cannot-answer/partial. */
+  suggestedQuestions: string[];
   headline: string;
   body: string[];
   evidence: EvidenceRef[];
@@ -94,13 +136,13 @@ export const SUGGESTED_QUESTIONS: readonly string[] = [
 export interface CopilotExplanationProvider {
   readonly id: string;
   readonly llmConnected: boolean;
-  answer(question: string, ctx: IntelligenceContext): CopilotAnswer;
+  answer(question: string, ctx: IntelligenceContext, options?: CopilotOptions): CopilotAnswer;
 }
 
 export const DETERMINISTIC_PROVIDER: CopilotExplanationProvider = {
-  id: 'deterministic-rules-v1',
+  id: 'deterministic-rules-v2',
   llmConnected: false,
-  answer: (question, ctx) => answerQuestion(question, ctx),
+  answer: (question, ctx, options) => answerQuestion(question, ctx, options),
 };
 
 /**
@@ -154,8 +196,45 @@ function extractRejectionCode(question: string): string | null {
   return snake ?? null;
 }
 
-function extractHex(question: string): string[] {
-  return question.match(/0x[0-9a-fA-F]{40,64}/g) ?? [];
+/**
+ * Extract and validate entities from the question. Formats are exact:
+ * tx hash / policy id = 0x + 64 hex (disambiguated by nearby context
+ * words, else left as an ambiguous 'hash' to resolve against loaded
+ * data), address = 0x + 40 hex, selector = 0x + 8 hex. A 0x… token of
+ * any other shape is reported 'invalid' — never truncated into a
+ * plausible-looking identifier.
+ */
+export function extractEntities(question: string): CopilotEntity[] {
+  const entities: CopilotEntity[] = [];
+  const seen = new Set<string>();
+  const push = (kind: CopilotEntityKind, value: string) => {
+    const key = `${kind}:${value}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    entities.push({ kind, value, origin: 'question' });
+  };
+  for (const m of question.matchAll(/0x[0-9a-zA-Z]+/gi)) {
+    const raw = m[0];
+    const hex = raw.slice(2);
+    const at = m.index ?? 0;
+    const context = question
+      .slice(Math.max(0, at - 48), at + raw.length + 48)
+      .toLowerCase()
+      .replace(raw.toLowerCase(), ' ');
+    if (!/^[0-9a-fA-F]+$/.test(hex) || ![8, 40, 64].includes(hex.length)) {
+      push('invalid', raw.toLowerCase());
+      continue;
+    }
+    const value = `0x${hex.toLowerCase()}`;
+    if (hex.length === 40) push('address', value);
+    else if (hex.length === 8) push('selector', value);
+    else if (/\b(policy|policies|rule|ruleset)\b/.test(context)) push('policy-id', value);
+    else if (/\b(tx|transaction|hash|userop|user operation|op|receipt)\b/.test(context)) push('tx-hash', value);
+    else push('hash', value);
+  }
+  const code = extractRejectionCode(question);
+  if (code && REJECTION_REASONS.some((r) => r.code === code)) push('rejection-code', code);
+  return entities;
 }
 
 function baseAnswer(
@@ -164,6 +243,9 @@ function baseAnswer(
 ): Omit<CopilotAnswer, 'headline' | 'body'> {
   return {
     intent,
+    intents: [intent],
+    entities: [],
+    suggestedQuestions: [],
     evidence: [],
     recommendations: [],
     unavailable: [],
@@ -190,31 +272,321 @@ function noIntel(ctx: IntelligenceContext, what: string): string {
 /* Intent routing                                                      */
 /* ------------------------------------------------------------------ */
 
+/* ------------------------------------------------------------------ */
+/* Paraphrase normalization + intent scoring                           */
+/*                                                                     */
+/* Deterministic, no LLM: contractions expanded, tokens folded by a   */
+/* light stemmer, domain synonyms mapped to canonical concepts, then */
+/* each intent scored from the concepts present. A question part      */
+/* needs score >= INTENT_THRESHOLD; below that it is a partial match  */
+/* used only to suggest the closest supported questions.              */
+/* ------------------------------------------------------------------ */
+
+const INTENT_THRESHOLD = 3;
+
+const CONTRACTIONS: Readonly<Record<string, string>> = {
+  "what's": 'what is', "how's": 'how is', "didn't": 'did not', "doesn't": 'does not',
+  "don't": 'do not', "can't": 'can not', "couldn't": 'could not', "won't": 'will not',
+  "isn't": 'is not', "aren't": 'are not', "wasn't": 'was not', "weren't": 'were not',
+  "i'm": 'i am', "it's": 'it is', "that's": 'that is', "there's": 'there is',
+};
+
+/** Light suffix stemmer — folds rejected/rejecting/rejection-style variants together. */
+function stem(token: string): string {
+  let t = token;
+  if (t.length > 4 && t.endsWith('ies')) t = `${t.slice(0, -3)}y`;
+  else if (t.length > 5 && t.endsWith('ing')) t = t.slice(0, -3);
+  else if (t.length > 4 && t.endsWith('ed')) t = t.slice(0, -2);
+  else if (t.length > 4 && t.endsWith('es')) t = t.slice(0, -2);
+  else if (t.length > 3 && t.endsWith('s') && !t.endsWith('ss')) t = t.slice(0, -1);
+  if (t.length > 4 && t.endsWith('e')) t = t.slice(0, -1);
+  if (t.length > 3 && t[t.length - 1] === t[t.length - 2] && !'aeiou'.includes(t[t.length - 1])) {
+    t = t.slice(0, -1);
+  }
+  return t;
+}
+
+/** Canonical concept -> surface variants (stemmed at build time). */
+const SYNONYM_GROUPS: Readonly<Record<string, readonly string[]>> = {
+  reject: ['reject', 'rejected', 'rejection', 'refuse', 'refused', 'refusal', 'deny', 'denied',
+    'denial', 'decline', 'declined', 'block', 'blocked', 'fail', 'failed', 'failure', 'failing',
+    'revert', 'reverted', 'bounce', 'bounced', 'unsuccessful', 'stopped', 'prevented'],
+  why: ['why', 'reason', 'cause', 'caused', 'because', 'explain', 'explanation'],
+  policy: ['policy', 'policies', 'rule', 'rules', 'ruleset'],
+  quota: ['quota', 'allowance', 'limit', 'cap', 'ceiling', 'threshold'],
+  budget: ['budget', 'funds', 'deposit', 'balance', 'pool'],
+  remaining: ['left', 'remaining', 'remain', 'remains', 'close', 'near', 'nearly', 'proximity',
+    'exhaust', 'exhausted', 'exhaustion', 'headroom', 'usage', 'used', 'consumption', 'available',
+    'forecast', 'when', 'enough'],
+  unusual: ['unusual', 'anomaly', 'anomalies', 'anomalous', 'suspicious', 'abnormal', 'weird',
+    'strange', 'attack', 'attacks', 'attacker', 'drain', 'drained', 'exploit', 'abuse', 'spike',
+    'irregular', 'unexpected', 'malicious', 'fraud'],
+  incident: ['incident', 'summary', 'summarize', 'summarise', 'summarized', 'overview', 'overall',
+    'status', 'picture', 'situation', 'health', 'healthy', 'report', 'briefing', 'state'],
+  risk: ['risk', 'risks', 'risky', 'danger', 'dangerous', 'threat', 'exposure'],
+  cost: ['cost', 'costs', 'fee', 'fees', 'price', 'gas', 'charge', 'charges', 'charged',
+    'expensive', 'spend', 'spending', 'expenditure', 'bill', 'pricing'],
+  reduce: ['reduce', 'reduction', 'lower', 'save', 'saving', 'savings', 'cheaper', 'cheap',
+    'cut', 'decrease', 'minimize', 'minimise', 'optimize', 'optimise', 'trim', 'shrink', 'less'],
+  config: ['config', 'configuration', 'settings', 'setting', 'setup', 'misconfigured',
+    'misconfiguration', 'configure', 'configured', 'parameters', 'parameter', 'allowlist',
+    'allowed', 'selector', 'selectors', 'target', 'targets', 'expiry', 'expire', 'expires',
+    'expired'],
+  review: ['review', 'audit', 'check', 'inspect', 'assess', 'evaluate', 'safe', 'safety',
+    'secure', 'wrong', 'problem', 'problems', 'issue', 'issues'],
+  sdk: ['sdk', 'troubleshoot', 'troubleshooting', 'debug', 'debugging', 'integrate',
+    'integration', 'api', 'client', 'library'],
+  fix: ['fix', 'resolve', 'solve', 'handle', 'handling', 'error', 'errors'],
+  subject: ['sponsorship', 'sponsored', 'sponsor', 'transaction', 'tx', 'userop', 'operation', 'op'],
+  recent: ['recent', 'recently', 'lately', 'activity', 'happening', 'going'],
+  high: ['high', 'higher', 'rising', 'increased', 'increase', 'much'],
+};
+
+const SYNONYM_MAP = new Map<string, string>();
+for (const [concept, variants] of Object.entries(SYNONYM_GROUPS)) {
+  for (const v of variants) SYNONYM_MAP.set(stem(v), concept);
+}
+
+interface NormalizedQuestion {
+  /** Lowercased, contractions expanded, punctuation spaced. */
+  text: string;
+  /** Canonical concepts present. */
+  concepts: Set<string>;
+  tokens: string[];
+}
+
+function normalizeQuestion(question: string): NormalizedQuestion {
+  let text = ` ${question.toLowerCase()} `;
+  for (const [from, to] of Object.entries(CONTRACTIONS)) {
+    text = text.split(` ${from} `).join(` ${to} `).split(` ${from}?`).join(` ${to}?`);
+  }
+  // Hex entities and rejection codes are handled separately; blank them
+  // so their fragments cannot masquerade as domain words.
+  text = text.replace(/0x[0-9a-z]+/g, ' ').replace(/[a-z][a-z0-9]*(_[a-z0-9]+)+/g, ' ');
+  text = text.replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const tokens = text.length === 0 ? [] : text.split(' ');
+  const concepts = new Set<string>();
+  for (const token of tokens) {
+    const concept = SYNONYM_MAP.get(stem(token));
+    if (concept) concepts.add(concept);
+  }
+  // Multi-word paraphrases that single tokens cannot carry.
+  const padded = ` ${text} `;
+  if (/\b(did not|does not|will not|can not)\b[^.]*\bgo through\b| turned down | not sponsored | not allowed | kicked back | went wrong | not going through /.test(padded)) {
+    concepts.add('reject');
+  }
+  if (/ run out | running out | runs out /.test(padded)) concepts.add('remaining');
+  if (/ how much | how many /.test(padded)) concepts.add('howmuch');
+  if (/ what happened /.test(padded)) concepts.add('whathappened');
+  if (/ which | whose | what policy | belong | responsible /.test(padded)) concepts.add('which');
+  return { text, concepts, tokens };
+}
+
+const CAPABILITY_PATTERNS: readonly RegExp[] = [
+  /\bwhat can you do\b/, /\bwhat do you do\b/, /\bcapabilit/, /\bwho are you\b/,
+  /\bare you (an? )?(llm|ai|language model|model)\b/, /\bhelp me\b/, /^help\b/,
+  /\bwhat (questions|things) can i ask\b/, /\byour (abilities|features|limits)\b/,
+];
+
+/** Advice-seeking ("should I raise…?") is not an instruction to act. */
+function isAdviceForm(question: string): boolean {
+  return /\bshould (i|we)\b|\bis it (safe|ok|okay|wise|a good idea)\b|\bwould it be (safe|wise|ok)\b/i
+    .test(question) && !/\bcan you\b|\bplease (do|raise|change|set|freeze|send)\b/i.test(question);
+}
+
+function isActionRequest(question: string): boolean {
+  if (isAdviceForm(question)) return false;
+  if (ACTION_PATTERNS.some((re) => re.test(question))) return true;
+  // Synonym forms: "increase my allowance", "turn off the policy", "top up the budget".
+  const { concepts, text } = normalizeQuestion(question);
+  if (/\b(increase|raise|lift|boost|top up|add to)\b/.test(text)
+    && (concepts.has('quota') || concepts.has('budget'))) return true;
+  if (/\b(turn off|switch off|disable|deactivate|shut down)\b/.test(text)
+    && (concepts.has('policy') || /\bpaymaster|defender\b/.test(text))) return true;
+  return false;
+}
+
+export interface IntentScore {
+  intent: CopilotIntent;
+  score: number;
+}
+
+/** Score every intent against one question (or clause). Deterministic order. */
+export function scoreIntents(question: string): IntentScore[] {
+  const { concepts: c, text } = normalizeQuestion(question);
+  const has = (concept: string) => c.has(concept);
+  const code = extractRejectionCode(question);
+  const scores: IntentScore[] = [
+    {
+      intent: 'why-rejected',
+      score: (has('reject') ? 3 : 0)
+        + (has('reject') && has('why') ? 2 : 0)
+        + (has('reject') && has('subject') ? 1 : 0)
+        + (has('whathappened') && has('subject') ? 3 : 0),
+    },
+    {
+      intent: 'which-policy',
+      score: (has('policy') && has('which') ? 4 : 0)
+        + (has('policy') && has('why') ? 2 : 0)
+        + (has('policy') && has('reject') ? 1 : 0),
+    },
+    {
+      intent: 'quota-proximity',
+      score: (has('quota') || has('budget') ? 2 : 0)
+        + ((has('quota') || has('budget')) && has('remaining') ? 2 : 0)
+        + ((has('quota') || has('budget')) && has('howmuch') ? 1 : 0)
+        + (has('howmuch') && has('remaining') ? 2 : 0),
+    },
+    {
+      intent: 'unusual-activity',
+      score: (has('unusual') ? 3 : 0) + (has('unusual') && has('recent') ? 1 : 0),
+    },
+    {
+      intent: 'incident-summary',
+      score: (has('incident') ? 3 : 0)
+        + (has('incident') && has('risk') ? 1 : 0)
+        + (has('whathappened') && !has('subject') ? 3 : 0)
+        + (has('risk') && /\boverall\b/.test(text) ? 2 : 0),
+    },
+    {
+      intent: 'cost-reduction',
+      score: (has('cost') ? 2 : 0)
+        + (has('cost') && has('reduce') ? 3 : 0)
+        + (!has('cost') && has('reduce') && /\bcheaper\b|\bcheap\b|\bsave\b|\bsavings\b/.test(text) ? 5 : 0)
+        + (has('cost') && has('high') && /\btoo\b|\bhigh\b|\bincreas|\brising\b|\bkeep/.test(text) ? 2 : 0),
+    },
+    {
+      intent: 'config-review',
+      score: (has('config') ? 3 : 0)
+        + (has('policy') && has('review') ? 3 : 0)
+        + (has('config') && has('review') ? 1 : 0)
+        + (has('policy') && has('risk') && has('review') ? 1 : 0),
+    },
+    {
+      intent: 'sdk-troubleshooting',
+      score: (has('sdk') ? 3 : 0)
+        + (has('fix') && (has('sdk') || /\berror\b/.test(text)) ? 2 : 0)
+        + (code ? 4 : 0),
+    },
+    {
+      intent: 'capabilities',
+      score: CAPABILITY_PATTERNS.some((re) => re.test(question.toLowerCase())) ? 4 : 0,
+    },
+  ];
+  return scores.sort((x, y) => y.score - x.score);
+}
+
+/**
+ * Intents a question asks about, in question order. Clause splitting
+ * ("why rejected and how much quota left") is the primary multi-intent
+ * signal; a single clause with two independently strong intents also
+ * counts, except known overlap pairs (which-policy/why-rejected,
+ * config-review/incident-summary) that one answer already covers.
+ */
+export function detectIntents(question: string): CopilotIntent[] {
+  const clauses = question
+    .split(/\?|;|\band\b|\balso\b|\bplus\b|,/i)
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0);
+  const found: CopilotIntent[] = [];
+  const add = (intent: CopilotIntent) => {
+    if (!found.includes(intent)) found.push(intent);
+  };
+  if (clauses.length > 1) {
+    for (const clause of clauses) {
+      if (isActionRequest(clause)) { add('action-refused'); continue; }
+      const top = scoreIntents(clause)[0];
+      if (top && top.score >= INTENT_THRESHOLD) add(top.intent);
+    }
+    if (found.length >= 2) return found;
+  }
+  if (isActionRequest(question)) return ['action-refused'];
+  const ranked = scoreIntents(question).filter((s) => s.score >= INTENT_THRESHOLD);
+  if (ranked.length === 0) return [];
+  const [first, second] = ranked;
+  const overlap = new Set(['which-policy|why-rejected', 'why-rejected|which-policy',
+    'config-review|incident-summary', 'incident-summary|config-review',
+    'sdk-troubleshooting|why-rejected', 'why-rejected|sdk-troubleshooting']);
+  if (second && second.score >= 4 && !overlap.has(`${first.intent}|${second.intent}`)) {
+    return [first.intent, second.intent];
+  }
+  return [first.intent];
+}
+
 export function classifyIntent(question: string): CopilotIntent {
-  const q = question.toLowerCase();
-  if (ACTION_PATTERNS.some((re) => re.test(question))) return 'action-refused';
-  if (/\b(why|reason|cause)\b.*\b(reject|refus|fail|denied|declined)\w*|\brejected\b.*\bwhy\b/.test(q)) return 'why-rejected';
-  if (/\bwhich policy\b|\bpolicy caused\b|\bwhose policy\b/.test(q)) return 'which-policy';
-  if (/\bquota\b.*\b(close|near|limit|left|remaining|exhaust)|\bclose\b.*\b(limit|quota|budget)\b|\bhow much\b.*\b(left|remaining)\b/.test(q)) return 'quota-proximity';
-  if (/\bunusual\b|\banomal|\bsuspicious\b|\battack\b|\babnormal\b/.test(q)) return 'unusual-activity';
-  if (/\bincident\b|\bsummar|\bwhat happened\b|\boverall\b.*\b(risk|status|picture)\b|\brisk\b/.test(q)) return 'incident-summary';
-  if (/\bcost\b.*\b(reduc|lower|save|cheaper)|\breduc.*\bcost\b|\bsave\b.*\bgas\b|\bcheaper\b/.test(q)) return 'cost-reduction';
-  if (/\bconfig|\breview\b.*\b(policy|setup)|\bsettings\b.*\b(risk|safe|review)|\bmisconfig/.test(q)) return 'config-review';
-  if (/\bsdk\b|\btroubleshoot\b|\bdebug\b|\berror code\b|\bhow do i fix\b/.test(q)) return 'sdk-troubleshooting';
-  if (/\bwhat can you do\b|\bhelp\b|\bcapabilit|\bwho are you\b|\bare you (an? )?(llm|ai model)\b/.test(q)) return 'capabilities';
-  if (extractRejectionCode(question)) return 'sdk-troubleshooting';
-  return 'unknown';
+  return detectIntents(question)[0] ?? 'unknown';
+}
+
+/** Closest supported question per intent — fallback suggestions from partial matches. */
+const INTENT_SUGGESTIONS: Readonly<Partial<Record<CopilotIntent, string>>> = {
+  'why-rejected': 'Why was the last sponsorship rejected?',
+  'which-policy': 'Which policy caused the rejection?',
+  'quota-proximity': 'How close is this user to their quota limit?',
+  'unusual-activity': 'Any unusual activity recently?',
+  'incident-summary': 'Summarize the current incident picture.',
+  'cost-reduction': 'How can sponsorship cost be reduced safely?',
+  'config-review': 'Review this policy configuration for risks.',
+  'sdk-troubleshooting': 'How do I troubleshoot QUOTA_EXCEEDED with the SDK?',
+  capabilities: 'What can you do?',
+};
+
+function suggestionsFor(question: string): string[] {
+  const partial = scoreIntents(question).filter((s) => s.score > 0).slice(0, 3);
+  const out: string[] = [];
+  for (const s of partial) {
+    const q = INTENT_SUGGESTIONS[s.intent];
+    if (q && !out.includes(q)) out.push(q);
+  }
+  return out.length > 0 ? out : [...SUGGESTED_QUESTIONS.slice(0, 4)];
 }
 
 /* ------------------------------------------------------------------ */
 /* Answer composition                                                  */
 /* ------------------------------------------------------------------ */
 
-export function answerQuestion(rawQuestion: string, ctx: IntelligenceContext): CopilotAnswer {
+/** Every identifier the loaded context actually contains evidence about. */
+function knownEntities(ctx: IntelligenceContext): Set<string> {
+  const known = new Set<string>();
+  if (ctx.intel) {
+    known.add(ctx.intel.policyId.toLowerCase());
+    known.add(ctx.intel.user.toLowerCase());
+    for (const t of ctx.intel.history.items) {
+      known.add(t.userOpHash.toLowerCase());
+      known.add(t.sender.toLowerCase());
+      known.add(t.policyId.toLowerCase());
+    }
+    for (const t of ctx.intel.rejectedAttempts.items) {
+      known.add(t.userOpHash.toLowerCase());
+      known.add(t.sender.toLowerCase());
+      known.add(t.policyId.toLowerCase());
+    }
+  }
+  if (ctx.policy) {
+    known.add(ctx.policy.policy.policyId.toLowerCase());
+    known.add(ctx.policy.policy.sponsor.toLowerCase());
+    known.add(ctx.policy.policy.paymaster.toLowerCase());
+    for (const t of ctx.policy.policy.allowedTargets) known.add(t.toLowerCase());
+  }
+  return known;
+}
+
+interface SinglePartOptions {
+  entities: CopilotEntity[];
+  /** Body lines explaining follow-up reference resolution, if any. */
+  contextNotes: string[];
+}
+
+/** Answer one intent part. Multi-intent composition lives in answerQuestion. */
+function answerSingle(
+  rawQuestion: string,
+  ctx: IntelligenceContext,
+  intent: CopilotIntent,
+  injectionDetected: boolean,
+  part: SinglePartOptions,
+): CopilotAnswer {
   const question = sanitizeEvidenceText(rawQuestion, 1000);
-  const injectionDetected = detectInjection(rawQuestion);
-  const intent = classifyIntent(question);
   const a = baseAnswer(intent, injectionDetected);
+  a.entities = part.entities;
   const s = ctx.source === 'demo' ? 'demo' as const : 'live' as const;
   const injectionNote = injectionDetected
     ? 'Note: instruction-override text in the question was detected and ignored; the question is answered on its merits from loaded data only.'
@@ -223,7 +595,7 @@ export function answerQuestion(rawQuestion: string, ctx: IntelligenceContext): C
   const finish = (headline: string, body: string[]): CopilotAnswer => ({
     ...a,
     headline,
-    body: [...(injectionNote ? [injectionNote] : []), ...body, envNote(ctx)],
+    body: [...(injectionNote ? [injectionNote] : []), ...part.contextNotes, ...body, envNote(ctx)],
   });
 
   if (question.length === 0) {
@@ -233,29 +605,56 @@ export function answerQuestion(rawQuestion: string, ctx: IntelligenceContext): C
     ]);
   }
 
-  // A named hash/policy that is not in the loaded context must never
-  // be invented about — answer unavailable with the lookup path.
-  const hexes = extractHex(question);
-  const knownHashes = new Set<string>();
-  if (ctx.intel) {
-    knownHashes.add(ctx.intel.policyId.toLowerCase());
-    knownHashes.add(ctx.intel.user.toLowerCase());
-    for (const t of ctx.intel.history.items) {
-      knownHashes.add(t.userOpHash.toLowerCase());
-      knownHashes.add(t.sender.toLowerCase());
-    }
-  }
-  const unknownHex = hexes.find((h) => !knownHashes.has(h.toLowerCase()));
-  if (unknownHex && intent !== 'capabilities') {
+  // Entity validation + scoping. A malformed identifier, or a named
+  // hash/policy/address that is not in the loaded context, must never
+  // be invented about — that part is answered unavailable with the
+  // lookup path. Generic parts (capabilities, SDK code explanation)
+  // still answer, carrying the unavailable note.
+  const known = knownEntities(ctx);
+  const invalid = part.entities.find((e) => e.kind === 'invalid');
+  if (invalid) {
     a.confidence = 'unknown';
     a.unavailable.push(
-      `${unknownHex.slice(0, 18)}… is not in the loaded context, so nothing is claimed about it. ` +
+      `"${invalid.value.slice(0, 26)}" is not a well-formed identifier: a transaction hash or policy ID is 0x + 64 hex characters, ` +
+      `an address is 0x + 40 hex, a selector is 0x + 8 hex. It was not truncated or guessed at.`,
+    );
+    a.suggestedQuestions = suggestionsFor(question);
+    return finish('That identifier is malformed — UNKNOWN', [
+      'Check the identifier and ask again; the Copilot only answers about records already loaded for the inspected policy/user.',
+    ]);
+  }
+  const unknownEntity = part.entities.find(
+    (e) => e.kind !== 'rejection-code' && e.kind !== 'selector' && !known.has(e.value),
+  );
+  if (unknownEntity && intent !== 'capabilities' && intent !== 'sdk-troubleshooting') {
+    a.confidence = 'unknown';
+    a.unavailable.push(
+      `${unknownEntity.value.slice(0, 18)}… (${unknownEntity.kind}) is not in the loaded context, so nothing is claimed about it. ` +
       `Look a UserOp hash up in the Transaction Explorer (EntryPoint UserOperationEvent + paymaster SpendSettled point lookup), ` +
       `or inspect a policy by entering its ID in the query bar.`,
     );
     return finish('That identifier is not in the loaded data — UNKNOWN', [
       'The Copilot only answers from records already loaded for the inspected policy/user. It does not fetch or invent transactions, receipts, policies, or wallets.',
     ]);
+  }
+  if (unknownEntity) {
+    a.unavailable.push(
+      `${unknownEntity.value.slice(0, 18)}… is not in the loaded context; nothing is claimed about that identifier itself.`,
+    );
+  }
+  // Selector scoping against the inspected policy's allowlist (loaded
+  // evidence — presence/absence there is a grounded statement).
+  const selector = part.entities.find((e) => e.kind === 'selector');
+  if (selector && ctx.policy) {
+    const allowed = ctx.policy.policy.allowedSelectors
+      .some((sel) => sel.toLowerCase() === selector.value);
+    a.evidence.push({
+      label: 'Selector allowlist',
+      source: s,
+      detail: `${selector.value} ${allowed ? 'is' : 'is NOT'} in the inspected policy's allowedSelectors (${ctx.policy.policy.allowedSelectors.length} entr${ctx.policy.policy.allowedSelectors.length === 1 ? 'y' : 'ies'})`,
+    });
+  } else if (selector) {
+    a.unavailable.push(`Selector ${selector.value} cannot be checked: no policy is loaded.`);
   }
 
   switch (intent) {
@@ -314,9 +713,31 @@ export function answerQuestion(rawQuestion: string, ctx: IntelligenceContext): C
           'Live history needs an indexer that is not wired; rejected attempts therefore cannot be listed or explained individually here. Paste a rejection code (e.g. QUOTA_EXCEEDED) for a general explanation, or look up a UserOp hash in the Transaction Explorer.',
         ]);
       }
-      const match = code
-        ? rejected.items.find((t) => t.rejectionCode === code)
-        : rejected.items[0];
+      // Entity scoping: a named (loaded) transaction hash selects that
+      // exact record; if it is loaded but was not rejected, say so
+      // instead of explaining a different rejection.
+      const hashEntity = part.entities.find((e) => e.kind === 'tx-hash' || e.kind === 'hash');
+      if (hashEntity && !rejected.items.some((t) => t.userOpHash.toLowerCase() === hashEntity.value)) {
+        const record = ctx.intel.history.items.find(
+          (t) => t.userOpHash.toLowerCase() === hashEntity.value,
+        );
+        if (record) {
+          a.confidence = 'high';
+          a.evidence.push({
+            label: 'Named UserOp',
+            source: s,
+            detail: `${record.userOpHash} · ${record.status} · ${formatTimestamp(record.timestamp)} · sponsor cost ${formatWei(record.totalCostWei)}`,
+          });
+          return finish('That transaction was not rejected in the loaded records', [
+            `The loaded record for ${record.userOpHash.slice(0, 18)}… has status ${record.status}, so there is no rejection to explain for it. This covers the available window only.`,
+          ]);
+        }
+      }
+      const match = hashEntity
+        ? rejected.items.find((t) => t.userOpHash.toLowerCase() === hashEntity.value)
+        : code
+          ? rejected.items.find((t) => t.rejectionCode === code)
+          : rejected.items[0];
       if (!match) {
         a.confidence = 'medium';
         a.evidence.push({
@@ -340,6 +761,9 @@ export function answerQuestion(rawQuestion: string, ctx: IntelligenceContext): C
         source: s,
       });
       a.confidence = ex.confidence === 'inconclusive' ? 'low' : 'high';
+      if (!a.entities.some((e) => e.value === match.userOpHash.toLowerCase())) {
+        a.entities.push({ kind: 'tx-hash', value: match.userOpHash.toLowerCase(), origin: 'evidence' });
+      }
       a.evidence.push({
         label: 'Rejected UserOp',
         source: s,
@@ -371,6 +795,9 @@ export function answerQuestion(rawQuestion: string, ctx: IntelligenceContext): C
       a.confidence = 'high';
       const policyId = ctx.intel?.policyId ?? ctx.policy!.policy.policyId;
       a.evidence.push({ label: 'Inspected policy', source: s, detail: policyId });
+      if (!a.entities.some((e) => e.value === policyId.toLowerCase())) {
+        a.entities.push({ kind: 'policy-id', value: policyId.toLowerCase(), origin: 'evidence' });
+      }
       const body = [
         `The loaded context is policy ${policyId}${ctx.policy ? ` (status ${ctx.policy.policy.status}, sponsor ${ctx.policy.policy.sponsor})` : ''}.`,
       ];
@@ -395,6 +822,20 @@ export function answerQuestion(rawQuestion: string, ctx: IntelligenceContext): C
     }
 
     case 'quota-proximity': {
+      // Address scoping: quota is loaded for the queried user only.
+      // A different (even known) address must not be answered with the
+      // queried user's numbers.
+      const address = part.entities.find((e) => e.kind === 'address');
+      if (address && ctx.intel && address.value !== ctx.intel.user.toLowerCase()) {
+        a.confidence = 'unknown';
+        a.unavailable.push(
+          `Quota for ${address.value.slice(0, 18)}… is unavailable: quota is loaded only for the queried user ${ctx.intel.user}. ` +
+          `Enter that address in the query bar to inspect its quota.`,
+        );
+        return finish('Quota for that address is not loaded — UNKNOWN', [
+          'Answering with the queried user\'s quota would attribute one user\'s numbers to another, so nothing is claimed for the named address.',
+        ]);
+      }
       const signals = deriveRiskSignals(ctx);
       const quota = signals.find((x) => x.id === 'quota-proximity');
       const budget = signals.find((x) => x.id === 'budget-proximity');
@@ -415,6 +856,9 @@ export function answerQuestion(rawQuestion: string, ctx: IntelligenceContext): C
         a.unavailable.push(`Exhaustion forecast: ${forecast.unavailableReason}`);
       }
       if (ctx.intel) {
+        if (!a.entities.some((e) => e.value === ctx.intel!.user.toLowerCase())) {
+          a.entities.push({ kind: 'address', value: ctx.intel.user.toLowerCase(), origin: 'evidence' });
+        }
         body.push(
           `Queried user: combined remaining quota ${formatWei(ctx.intel.quota.combinedRemaining)}, ` +
           `spent ${formatWei(ctx.intel.quota.userSpent)} across ${ctx.intel.quota.userTxCount.toString()} sponsored tx(s); ` +
@@ -584,10 +1028,248 @@ export function answerQuestion(rawQuestion: string, ctx: IntelligenceContext): C
 
     default: {
       a.confidence = 'unknown';
-      a.unavailable.push('No deterministic rule matched this question, and no LLM is connected to interpret it freely.');
+      a.suggestedQuestions = suggestionsFor(question);
+      a.unavailable.push('No deterministic rule matched this question strongly enough, and no LLM is connected to interpret it freely.');
       return finish('I cannot answer that from the loaded data', [
-        'Try a suggested question, or ask about: a rejection (why / which policy), quota proximity, unusual activity, the incident picture, safe cost reduction, policy configuration review, or an SDK rejection code.',
+        'Closest supported questions are listed below. I can answer about: a rejection (why / which policy), quota proximity, unusual activity, the incident picture, safe cost reduction, policy configuration review, or an SDK rejection code.',
       ]);
     }
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* Follow-up reference resolution + multi-intent composition           */
+/* ------------------------------------------------------------------ */
+
+interface ReferenceResolution {
+  entities: CopilotEntity[];
+  notes: string[];
+  /** Set when a reference cannot be resolved from this session. */
+  unresolved: string | null;
+}
+
+function resolveReferences(
+  question: string,
+  ctx: IntelligenceContext,
+  history: readonly CopilotTurn[],
+  intents: CopilotIntent[],
+  explicit: CopilotEntity[],
+): ReferenceResolution {
+  const q = question.toLowerCase();
+  const out: ReferenceResolution = { entities: [], notes: [], unresolved: null };
+  const fromHistory = (kinds: CopilotEntityKind[]): CopilotEntity | null => {
+    for (let i = history.length - 1; i >= 0; i -= 1) {
+      const hit = history[i].entities.find((e) => kinds.includes(e.kind));
+      if (hit) return { ...hit, origin: 'follow-up' };
+    }
+    return null;
+  };
+  const hasExplicit = (kinds: CopilotEntityKind[]) => explicit.some((e) => kinds.includes(e.kind));
+
+  const explicitTxRef = /\b(that|the same|this) (transaction|tx|userop|operation|hash)\b/.test(q);
+  // A bare "it" ("why was it refused?") usually means the sponsorship
+  // in general and is answerable from the latest record; it only
+  // becomes a follow-up reference when history actually has one.
+  const pronounTxRef = /\bit\b/.test(q)
+    && intents.some((i) => i === 'why-rejected' || i === 'which-policy');
+  if ((explicitTxRef || pronounTxRef) && !hasExplicit(['tx-hash', 'hash'])) {
+    const hit = fromHistory(['tx-hash', 'hash']);
+    if (hit) {
+      out.entities.push(hit);
+      out.notes.push(`Resolved the transaction reference to ${hit.value.slice(0, 18)}… from earlier in this session.`);
+    } else if (explicitTxRef) {
+      out.unresolved = 'transaction';
+    }
+  }
+  if (/\b(that|the same|this) policy\b/.test(q) && !hasExplicit(['policy-id', 'hash'])) {
+    const hit = fromHistory(['policy-id']);
+    if (hit) {
+      out.entities.push(hit);
+      out.notes.push(`Resolved "that policy" to ${hit.value.slice(0, 18)}… from earlier in this session.`);
+    } else if (ctx.intel || ctx.policy) {
+      const policyId = (ctx.intel?.policyId ?? ctx.policy!.policy.policyId).toLowerCase();
+      out.entities.push({ kind: 'policy-id', value: policyId, origin: 'follow-up' });
+      out.notes.push('No earlier policy was named in this session, so "that policy" is taken as the inspected policy loaded above.');
+    } else {
+      out.unresolved = out.unresolved ?? 'policy';
+    }
+  }
+  if (/\b(that|the same) (user|address|wallet|sender)\b/.test(q) && !hasExplicit(['address'])) {
+    const hit = fromHistory(['address']);
+    if (hit) {
+      out.entities.push(hit);
+      out.notes.push(`Resolved the address reference to ${hit.value.slice(0, 18)}… from earlier in this session.`);
+    } else {
+      out.unresolved = out.unresolved ?? 'address';
+    }
+  }
+  if (/\b(that|the same) (code|error)\b/.test(q) && !hasExplicit(['rejection-code'])) {
+    const hit = fromHistory(['rejection-code']);
+    if (hit) {
+      out.entities.push(hit);
+      out.notes.push(`Resolved the code reference to ${hit.value} from earlier in this session.`);
+    } else {
+      out.unresolved = out.unresolved ?? 'rejection code';
+    }
+  }
+  return out;
+}
+
+const CONFIDENCE_RANK: Readonly<Record<Confidence, number>> = {
+  unknown: 0, low: 1, medium: 2, high: 3,
+};
+
+function dedupe<T>(items: T[], key: (item: T) => string): T[] {
+  const seen = new Set<string>();
+  return items.filter((item) => {
+    const k = key(item);
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
+
+/**
+ * Answer a question: paraphrase-tolerant intent detection, clause-level
+ * multi-intent composition (structured multi-part answer), entity
+ * extraction/scoping, and follow-up reference resolution from
+ * `options.history`. Deterministic; no LLM is connected.
+ */
+export function answerQuestion(
+  rawQuestion: string,
+  ctx: IntelligenceContext,
+  options: CopilotOptions = {},
+): CopilotAnswer {
+  const question = sanitizeEvidenceText(rawQuestion, 1000);
+  const injectionDetected = detectInjection(rawQuestion);
+  const history = options.history ?? [];
+  let intents = detectIntents(question);
+  const explicit = extractEntities(question);
+
+  // Follow-up inheritance: a bare "Why?" / "What about it?" after a
+  // substantive turn continues that turn's intent.
+  const isBareFollowUp = /^(why|how|what about|and then|explain( that| it)?|really|go on)\b/.test(
+    question.toLowerCase(),
+  ) && question.split(/\s+/).length <= 6;
+  if (intents.length === 0 && isBareFollowUp && history.length > 0) {
+    const last = [...history].reverse()
+      .find((t) => t.intent !== 'unknown' && t.intent !== 'action-refused' && t.intent !== 'capabilities');
+    if (last) intents = [last.intent];
+  }
+  if (intents.length === 0) intents = ['unknown'];
+
+  const refs = resolveReferences(question, ctx, history, intents, explicit);
+  if (refs.unresolved && !intents.includes('capabilities') && !intents.includes('action-refused')) {
+    const a = baseAnswer(intents[0], injectionDetected);
+    a.intents = intents;
+    a.entities = explicit;
+    a.suggestedQuestions = suggestionsFor(question);
+    a.unavailable.push(
+      `No ${refs.unresolved} was named earlier in this session, so the reference cannot be resolved and nothing is guessed. ` +
+      `Name the ${refs.unresolved} explicitly (or ask about the inspected policy/user) and ask again.`,
+    );
+    return {
+      ...a,
+      headline: `Cannot resolve that reference — UNKNOWN`,
+      body: [
+        ...(injectionDetected
+          ? ['Note: instruction-override text in the question was detected and ignored; the question is answered on its merits from loaded data only.']
+          : []),
+        `This session has no earlier ${refs.unresolved} to refer back to. The Copilot does not invent one.`,
+        envNote(ctx),
+      ],
+    };
+  }
+
+  // Map each intent back to its clause so entities scope to the part
+  // that named them; resolved follow-up entities join relevant parts.
+  const clauses = question
+    .split(/\?|;|\band\b|\balso\b|\bplus\b|,/i)
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0);
+  const clauseFor = (intent: CopilotIntent): string => {
+    if (clauses.length <= 1) return question;
+    const hit = clauses.find((clause) => intent === 'action-refused'
+      ? isActionRequest(clause)
+      : scoreIntents(clause)[0]?.intent === intent
+        && (scoreIntents(clause)[0]?.score ?? 0) >= INTENT_THRESHOLD);
+    return hit ?? question;
+  };
+  const relevant: Readonly<Partial<Record<CopilotEntityKind, CopilotIntent[]>>> = {
+    'tx-hash': ['why-rejected', 'which-policy'],
+    hash: ['why-rejected', 'which-policy'],
+    'policy-id': ['which-policy', 'config-review', 'quota-proximity', 'why-rejected'],
+    address: ['quota-proximity', 'which-policy'],
+    'rejection-code': ['sdk-troubleshooting', 'why-rejected'],
+  };
+
+  const parts = intents.map((intent, index) => {
+    const clause = clauseFor(intent);
+    const entities = dedupe(
+      [
+        ...extractEntities(clause),
+        ...refs.entities.filter((e) => (relevant[e.kind] ?? []).includes(intent) || index === 0),
+      ],
+      (e) => `${e.kind}:${e.value}`,
+    );
+    return answerSingle(clause, ctx, intent, injectionDetected, {
+      entities,
+      contextNotes: index === 0 ? refs.notes : [],
+    });
+  });
+
+  if (parts.length === 1) return parts[0];
+
+  const body: string[] = [];
+  parts.forEach((part, i) => {
+    body.push(`— Part ${i + 1} of ${parts.length} (${part.intent}): ${part.headline}`);
+    body.push(...part.body.filter((line) => !line.startsWith('Environment:')));
+  });
+  body.push(envNote(ctx));
+  const confidence = parts
+    .map((p) => p.confidence)
+    .sort((x, y) => CONFIDENCE_RANK[x] - CONFIDENCE_RANK[y])[0];
+  return {
+    intent: parts[0].intent,
+    intents,
+    entities: dedupe(parts.flatMap((p) => p.entities), (e) => `${e.kind}:${e.value}`),
+    suggestedQuestions: dedupe(parts.flatMap((p) => p.suggestedQuestions), (q) => q),
+    headline: `${parts.length} questions answered: ${parts.map((p) => p.headline).join(' · ')}`,
+    body: dedupe(body, (line) => line),
+    evidence: dedupe(parts.flatMap((p) => p.evidence), (e) => `${e.label}|${e.detail}`),
+    recommendations: dedupe(parts.flatMap((p) => p.recommendations), (r) => r),
+    unavailable: dedupe(parts.flatMap((p) => p.unavailable), (u) => u),
+    confidence,
+    injectionDetected,
+    llmConnected: false,
+    engine: 'deterministic',
+  };
+}
+
+/** A stateful Copilot session: remembers prior turns for follow-ups. */
+export interface CopilotSession {
+  ask(question: string, ctx: IntelligenceContext): CopilotAnswer;
+  readonly history: readonly CopilotTurn[];
+  reset(): void;
+}
+
+export function createCopilotSession(): CopilotSession {
+  let turns: CopilotTurn[] = [];
+  return {
+    ask(question, ctx) {
+      const answer = answerQuestion(question, ctx, { history: turns });
+      turns = [...turns, {
+        question: sanitizeEvidenceText(question, 1000),
+        intent: answer.intent,
+        entities: answer.entities,
+      }].slice(-10);
+      return answer;
+    },
+    get history() {
+      return turns;
+    },
+    reset() {
+      turns = [];
+    },
+  };
 }

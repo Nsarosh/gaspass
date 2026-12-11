@@ -104,7 +104,7 @@ const NO_RESERVATION_SOURCE =
  *  the adapter. Both sections are therefore unavailable in live mode;
  *  run detector/monitor/gaspass_monitor.py for the live picture. */
 const NO_DETECTOR_FEED =
-  'Unavailable in live mode: no detector feed is wired into the dashboard. D2 fallback episodes and detector alerts are only visible in the detector/monitor output (detector/monitor/gaspass_monitor.py). Nothing is shown rather than invented rows.';
+  'Unavailable in this adapter section: the aggregated intelligence read does not scan logs. The AI Intelligence screen wires a live detector feed directly (src/detectorFeed.ts — bounded read-only eth_getLogs scan with labelled window); D2 fallback episodes here remain unavailable rather than invented rows.';
 
 /**
  * `expectedDeposit()` is NOT in the generated paymaster ABI

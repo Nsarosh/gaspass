@@ -33,7 +33,16 @@ falls back to the deterministic explanation).
 - `linked_entity_cluster` — inference: union-find over shared
   wallet/policy/stream/tx/userOpHash; multi-wallet + abuse-shaped only.
 
-Every finding: score 0–100 with emitted `score_components`, severity,
+Every finding: score 0–100 labelled "rule-based risk score, not a
+probability; no labelled attack corpus, accuracy unmeasured"
+(`score_basis`), with emitted `score_components` plus a per-signal
+`score_breakdown` (observed value, baseline/threshold, points,
+weight, derivation) summing exactly to the score, a
+`confidence_derivation` (pattern base confidence, missing-field
+discount, evidence count, window, baseline sample size, data
+completeness), a `baseline_comparison` (prior-window comparison for
+failure correlation, `insufficient_baseline` when no prior window
+exists, `not_applicable` for threshold rules), severity,
 category, epistemic status, confidence (reduced by missing data),
 window, entities, inspectable evidence refs (capped, count exact),
 explanation naming benign alternatives, advisory-only recommended

@@ -64,7 +64,14 @@ export function CopilotPanel({
     // future server-side explanation provider slots in unchanged).
     window.setTimeout(() => {
       try {
-        const answer = provider.answer(question, context);
+        // Prior turns (oldest first) enable follow-up references
+        // like "that transaction" / "the same policy" in the engine.
+        const history = [...exchanges].reverse().map((x) => ({
+          question: x.question,
+          intent: x.answer.intent,
+          entities: x.answer.entities,
+        }));
+        const answer = provider.answer(question, context, { history });
         setExchanges((xs) => [{ id: nextId.current++, question, answer }, ...xs].slice(0, 10));
         setInput('');
       } catch (e) {
@@ -194,7 +201,7 @@ export function CopilotPanel({
               <Badge tone={answer.confidence === 'high' ? 'success' : answer.confidence === 'medium' ? 'info' : answer.confidence === 'low' ? 'warning' : 'neutral'}>
                 CONFIDENCE {answer.confidence.toUpperCase()}
               </Badge>
-              <Badge tone="neutral">{answer.intent}</Badge>
+              <Badge tone="neutral">{answer.intents.join(' + ')}</Badge>
               {answer.injectionDetected ? <Badge tone="warning">INJECTION IGNORED</Badge> : null}
             </div>
             <h3 style={{ fontSize: 15, marginTop: 8 }}>{answer.headline}</h3>
@@ -203,6 +210,24 @@ export function CopilotPanel({
                 {line}
               </p>
             ))}
+            {answer.suggestedQuestions.length > 0 ? (
+              <div style={{ marginTop: 10 }}>
+                <div className="stat-label">Closest supported questions</div>
+                <div className="row-flex" style={{ flexWrap: 'wrap', gap: 8, marginTop: 6 }}>
+                  {answer.suggestedQuestions.map((q) => (
+                    <button
+                      key={q}
+                      type="button"
+                      className="btn sm"
+                      disabled={contextLoading || asking}
+                      onClick={() => ask(q)}
+                    >
+                      {q}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
             {answer.evidence.length > 0 ? (
               <div style={{ marginTop: 10 }}>
                 <div className="stat-label">Evidence</div>
