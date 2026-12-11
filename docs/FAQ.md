@@ -193,7 +193,7 @@ deployment are unchanged. That does not mean the contracts are
 proven bug-free — only that this suite, as written, now passes in
 full; the open limitations below (R-23, QuotaEngine, MED-1 bound)
 stand exactly as before. The other suites are green as measured:
-SDK **351/351**, dashboard app **747/747**, detector **419/419**,
+SDK **372/372**, dashboard app **747/747**, detector **419/419**,
 intelligence **40/40**, monitor **59/59** (provenance and commands: `README.md` "Test
 evidence", `docs/QUICKSTART.md` §3). The submission bundle is 125
 files (`submission-bundle/MANIFEST.md`).

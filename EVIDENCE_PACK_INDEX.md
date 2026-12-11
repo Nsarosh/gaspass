@@ -137,7 +137,7 @@ Phase 8.5.97 / 8.5.96 / 8.5.89 states)
   ScopedAuthorization fix added 37 scope-enforcement tests; 8.5.96 fixed the
   failures + 2 skips (21 test-rig setup, 35 outdated expectations,
   0 contract bugs; changes only under `tests/`).
-- SDK `npm test` (vitest): **351/351** (21 files; +4 scoped-grant, +32 bundler-transport mock tests, 2026-12-12; bundler live transport unproven), exit 0;
+- SDK `npm test` (vitest): **372/372** (21 files; +4 scoped-grant, +32 bundler-transport mock tests, 2026-12-12; bundler live transport unproven), exit 0;
   `typecheck`, `typecheck:examples`, `example:quickstart`, and build
   exit 0.
 - Detector Python: **419/419** (`detector/tests`), intelligence
