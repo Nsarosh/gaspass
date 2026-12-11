@@ -1,0 +1,295 @@
+/** Screen — Accounting Center (Phase 8.5.79, Sergeant 2).
+ *
+ * Accounting dashboard around I1 (Realised + Unspent Reserve =
+ * Settled Cost): realised cost, unspent reserve, settled cost,
+ * difference, verification status, historical reconciliation, and
+ * transaction-level accounting records — all in exact wei precision
+ * (bigint arithmetic, no floats).
+ *
+ * HONESTY RULES:
+ * - The verification status is COMPUTED from the evidence values
+ *   (verifyLiveEvidence() + opAccounting()), never a hardcoded PASS.
+ * - The only live UserOps are op1/op2/op3 (Phase 8.5.76). The history
+ *   below is complete: there is no further live history, because
+ *   there is no indexer — the screen says so instead of inventing rows.
+ * - The fully-configured QuotaEngine is never fed / never validated
+ *   (owner decision pending) and is stated as a limitation, not
+ *   presented as live.
+ * - PostOpRevertReason decoding is NOT proven live (no live instance).
+ *
+ * ROUTE PROPOSAL for Sergeant 1 (owns App.tsx / Layout.tsx):
+ *   RouteId 'accounting', nav label 'Accounting', icon 'doc',
+ *   section 'Insights', hash '#/accounting', rendered as
+ *   <Accounting {...screenProps} />. This file is written so it can
+ *   be wired in without changes.
+ */
+import { useMemo } from 'react';
+import { useLoad } from '../hooks';
+import { formatWei, shortAddress } from '../format';
+import { Badge, Card, CardHead, CopyButton, EmptyState, ErrorCard, SkeletonCard, Stat } from '../components/ui';
+import { DonutChart } from '../components/charts';
+import { CostComparisonChart, ReconciliationPanel, SnapshotBanner } from '../components/visualizations';
+import {
+  LIVE_ADDRESSES,
+  LIVE_EVIDENCE_SOURCE,
+  LIVE_OPS,
+  OPEN_LIMITATIONS,
+  accountingTotals,
+  explorerTxUrl,
+  formatGwei,
+  formatWeiExact,
+  gweiToWei,
+  opAccounting,
+  verifyLiveEvidence,
+} from '../data/liveEvidence';
+import { FUNDING_DELTA_WEI, FUNDING_HALT_BOUND_WEI } from '../sponsorIntelligence';
+import type { ScreenProps } from './common';
+
+const I1_TONE: Record<string, 'success' | 'warning' | 'danger' | 'neutral'> = {
+  healthy: 'success',
+  attention: 'warning',
+  halt: 'danger',
+};
+
+export function Accounting({ adapter, query, refreshTick }: ScreenProps) {
+  const demo = adapter.source === 'demo';
+
+  // Live I1 read for the queried policy + user (adapter seam). In live
+  // mode without configured addresses this fails honestly (UNCONFIGURED)
+  // and only this card shows the error — the evidence panels below are
+  // unaffected. In demo mode the values are labelled DEMO.
+  const liveI1 = useLoad(
+    () =>
+      query.policyId && query.user
+        ? adapter.getSponsorIntelligence(query.policyId, query.user)
+        : Promise.reject(new Error('Enter a valid policy ID and user address above to read the live I1 values.')),
+    [adapter, query.policyId, query.user, refreshTick],
+  );
+
+  const failures = useMemo(() => verifyLiveEvidence(), []);
+  const totals = useMemo(() => accountingTotals(), []);
+  const rows = useMemo(
+    () =>
+      LIVE_OPS.map((op) => {
+        const a = opAccounting(op);
+        return {
+          id: op.tag,
+          label: op.tag,
+          realisedGwei: a?.realisedGwei ?? null,
+          unspentGwei: a?.unspentGwei ?? null,
+          settledGwei: a?.settledGwei ?? null,
+          differenceGwei: a?.differenceGwei ?? null,
+          identityHolds: a === null ? null : a.identityHolds,
+          note:
+            op.tag === 'op1-singleton'
+              ? 'Bundle tx reverted (AA95 out of gas), 0 logs — no settlement exists to reconcile.'
+              : `${op.paymasterKind} paymaster · block ${op.handleOpsTx.block}`,
+        };
+      }),
+    [],
+  );
+
+  return (
+    <div>
+      <div className="page-head">
+        <h1>Accounting Center</h1>
+        <p>I1 accounting: realised cost + unspent reserve = settled cost, verified per operation.</p>
+      </div>
+
+      <SnapshotBanner title="Live evidence, not a live feed">
+        Every record below is measured live data from {LIVE_EVIDENCE_SOURCE}. The verification
+        statuses are computed from the values in each row (bigint, wei-exact) — none is a hardcoded
+        PASS. There are only three live UserOps in existence (op1–op3); no further history exists.
+      </SnapshotBanner>
+
+      <div className="grid cols-4 section-gap">
+        <Card><Stat label="Realised cost (settled ops)" value={formatGwei(totals.realisedGwei)} sub={`${formatWeiExact(gweiToWei(totals.realisedGwei))}`} /></Card>
+        <Card><Stat label="Unspent reserve" value={formatGwei(totals.unspentGwei)} sub="Reserve returned, never charged" /></Card>
+        <Card><Stat label="Settled cost" value={formatGwei(totals.settledGwei)} sub="SpendSettled base portion" /></Card>
+        <Card>
+          <Stat
+            label="Verification"
+            value={failures.length === 0 ? 'Reconciled' : `${failures.length} mismatch(es)`}
+            sub={failures.length === 0 ? 'Computed: realised + unspent = settled, both ops, difference 0' : failures.join('; ')}
+          />
+        </Card>
+      </div>
+
+      <div className="grid cols-2 section-gap">
+        <Card>
+          <CardHead title="Settled-cost split" sub="Realised cost vs unspent reserve across the settled ops" />
+          <DonutChart
+            segments={[
+              { label: 'Realised cost', value: Number(totals.realisedGwei), color: 'var(--accent-blue)', detail: formatGwei(totals.realisedGwei) },
+              { label: 'Unspent reserve', value: Number(totals.unspentGwei), color: 'var(--brand)', detail: formatGwei(totals.unspentGwei) },
+            ]}
+            centerLabel={formatGwei(totals.settledGwei)}
+            centerSub="settled total"
+          />
+        </Card>
+        <Card>
+          <CardHead title="Worst case vs settled vs realised" sub="Per operation, in gwei — measured values only" />
+          <CostComparisonChart
+            ops={LIVE_OPS.map((op) => {
+              const a = opAccounting(op);
+              return {
+                label: op.tag.replace('-singleton', '').replace('-unit', ''),
+                worstCaseGwei: Number(op.worstCaseGwei),
+                settledGwei: a === null ? null : Number(a.settledGwei),
+                realisedGwei: a === null ? null : Number(a.realisedGwei),
+              };
+            })}
+          />
+        </Card>
+      </div>
+
+      <Card className="section-gap">
+        <CardHead
+          title="Reconciliation — I1 identity per operation"
+          sub="Realised + unspent reserve = settled cost. Verification is computed from the row values."
+          right={
+            failures.length === 0 ? (
+              <Badge tone="success">All identities hold (computed)</Badge>
+            ) : (
+              <Badge tone="danger">{failures.length} mismatch(es) (computed)</Badge>
+            )
+          }
+        />
+        <ReconciliationPanel
+          rows={rows}
+          totals={{
+            realisedGwei: totals.realisedGwei,
+            unspentGwei: totals.unspentGwei,
+            settledGwei: totals.settledGwei,
+            differenceGwei: totals.realisedGwei + totals.unspentGwei - totals.settledGwei,
+          }}
+        />
+        <dl className="kv" style={{ marginTop: 14 }}>
+          <dt>Residue (ledger vs EntryPoint)</dt>
+          <dd className="num">
+            {formatGwei(totals.residueGwei)} total (+2,517 gwei unit, +807 gwei singleton) —{' '}
+            <Badge tone="success">inside FUNDING_DELTA</Badge>
+            <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
+              FUNDING_DELTA is {formatWei(FUNDING_DELTA_WEI)}; FUNDING_HALT_BOUND is{' '}
+              {formatWei(FUNDING_HALT_BOUND_WEI)}. {OPEN_LIMITATIONS.residueDrift.body}
+            </div>
+          </dd>
+          <dt>SettledSpent (ledger)</dt>
+          <dd className="num">674,540 gwei (op2) · 643,790 gwei (op3) — understates the EntryPoint charge by exactly the residue above, by design (gas-metered reconstruction, not the exact charge)</dd>
+        </dl>
+      </Card>
+
+      <Card className="section-gap">
+        <CardHead title="Transaction-level accounting records" sub="Every live UserOp, with full hashes and exact wei values" />
+        <div className="table-wrap">
+          <table className="data">
+            <thead>
+              <tr><th>Operation</th><th>Block</th><th>handleOps tx</th><th>Reserve tx</th><th style={{ textAlign: 'right' }}>Realised</th><th style={{ textAlign: 'right' }}>Settled</th><th style={{ textAlign: 'right' }}>Unspent</th><th style={{ textAlign: 'right' }}>Residue</th></tr>
+            </thead>
+            <tbody>
+              {LIVE_OPS.map((op) => {
+                const a = opAccounting(op);
+                return (
+                  <tr key={op.tag}>
+                    <td>
+                      <strong>{op.tag}</strong>
+                      <div className="muted" style={{ fontSize: 12 }}>
+                        {op.handleOpsTx.status === 1 ? 'Success' : 'Failed — AA95 out of gas'} · {op.paymasterKind}
+                      </div>
+                      <div className="mono" style={{ fontSize: 11.5, marginTop: 2 }}>
+                        userOp {shortAddress(op.userOpHash)} <CopyButton value={op.userOpHash} label="Copy" />
+                      </div>
+                    </td>
+                    <td className="num">{op.handleOpsTx.block}</td>
+                    <td className="mono">
+                      <a href={explorerTxUrl(op.handleOpsTx.hash)} target="_blank" rel="noreferrer">
+                        {shortAddress(op.handleOpsTx.hash)}
+                      </a>
+                    </td>
+                    <td className="mono">
+                      <a href={explorerTxUrl(op.reserveTx.hash)} target="_blank" rel="noreferrer">
+                        {shortAddress(op.reserveTx.hash)}
+                      </a>
+                      <div className="muted" style={{ fontSize: 12 }}>block {op.reserveTx.block}</div>
+                    </td>
+                    <td className="num" style={{ textAlign: 'right' }}>{a === null ? '—' : formatGwei(a.realisedGwei)}</td>
+                    <td className="num" style={{ textAlign: 'right' }}>{a === null ? '—' : formatGwei(a.settledGwei)}</td>
+                    <td className="num" style={{ textAlign: 'right' }}>{a === null ? '—' : formatGwei(a.unspentGwei)}</td>
+                    <td className="num" style={{ textAlign: 'right' }}>{op.settlement === null ? '—' : formatGwei(op.settlement.residueGwei)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <p className="secondary" style={{ fontSize: 12.5, marginTop: 10, marginBottom: 0 }}>
+          EntryPoint deposit deltas (wei-exact): op2 2 → 1.999322943 PHRS (delta = realised 677,057 gwei);
+          op3 5 → 4.999355403 PHRS (delta = realised 644,597 gwei). Registry userSpent equals the
+          SpendSettled base portion for both ops. Sender for all three ops:{' '}
+          <span className="mono">{LIVE_ADDRESSES.liveAccount}</span>.
+        </p>
+      </Card>
+
+      <Card className="section-gap">
+        <CardHead
+          title="Live I1 read — expectedDeposit vs EntryPoint deposit"
+          sub="Current ledger expectation against the live deposit, through the adapter seam"
+          right={demo ? <Badge tone="demo">DEMO</Badge> : undefined}
+        />
+        {liveI1.loading ? (
+          <SkeletonCard />
+        ) : liveI1.error ? (
+          <ErrorCard error={liveI1.error} onRetry={liveI1.reload} />
+        ) : liveI1.data ? (
+          <>
+            <dl className="kv">
+              <dt>Expected deposit</dt><dd className="num">{formatWei(liveI1.data.i1.expectedDeposit)}{demo ? ' (DEMO)' : ''}</dd>
+              <dt>EntryPoint deposit</dt><dd className="num">{formatWei(liveI1.data.i1.actualDeposit)}{demo ? ' (DEMO)' : ''}</dd>
+              <dt>Residue (E − D)</dt><dd className="num">{formatWei(liveI1.data.i1.residueWei)} ({liveI1.data.i1.direction})</dd>
+              <dt>Status (computed)</dt>
+              <dd>
+                <Badge tone={I1_TONE[liveI1.data.i1.status] ?? 'neutral'}>{liveI1.data.i1.status.toUpperCase()}</Badge>{' '}
+                <span className="secondary" style={{ fontSize: 12.5 }}>
+                  healthy ≤ {formatWei(FUNDING_DELTA_WEI)} · attention ≤ {formatWei(FUNDING_HALT_BOUND_WEI)} · halt above
+                </span>
+              </dd>
+              <dt>Streams</dt>
+              <dd>
+                {liveI1.data.stream.mode === 'disabled' ? (
+                  <Badge tone="neutral">Disabled — streams OFF</Badge>
+                ) : (
+                  <Badge tone="info">{liveI1.data.stream.mode}</Badge>
+                )}
+              </dd>
+            </dl>
+            {demo ? (
+              <p className="muted" style={{ fontSize: 12.5, marginBottom: 0 }}>
+                Demo I1 values are labelled DEMO sample data (the demo residue mirrors the live singleton
+                residue of +2,517 gwei). The verified live values are the per-operation records above.
+              </p>
+            ) : null}
+          </>
+        ) : (
+          <EmptyState title="No I1 read available" body="The adapter returned no sponsor intelligence for this policy and user." />
+        )}
+      </Card>
+
+      <div className="grid cols-2 section-gap">
+        <Card>
+          <CardHead title={OPEN_LIMITATIONS.quotaEngine.title} sub="Do not present as live or validated" />
+          <p style={{ marginBottom: 0 }}>{OPEN_LIMITATIONS.quotaEngine.body}</p>
+        </Card>
+        <Card>
+          <CardHead title={OPEN_LIMITATIONS.postOp.title} sub="No live instance exists" />
+          <p style={{ marginBottom: 0 }}>{OPEN_LIMITATIONS.postOp.body}</p>
+        </Card>
+      </div>
+
+      <div className="footer-note">
+        Historical reconciliation: the three operations above are the complete live history — no
+        indexer exists, so no further history can be listed. The residue drift question (per-op noise
+        vs accumulating drift) is open with two samples only. Source: {LIVE_EVIDENCE_SOURCE}.
+      </div>
+    </div>
+  );
+}

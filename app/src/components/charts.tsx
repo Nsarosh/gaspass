@@ -1,6 +1,7 @@
 /** Hand-rolled SVG charts — no chart dependency. Colors come from the
  * design tokens via currentColor / CSS variables. */
 import { formatEther } from 'viem';
+import type { ReactNode } from 'react';
 
 /** Donut showing used vs remaining of a total (wei). */
 export function BudgetDonut({
@@ -103,4 +104,345 @@ export function Sparkline({ values, width = 220, height = 44 }: { values: number
 
 export function phrs(value: bigint): number {
   return Number(formatEther(value));
+}
+
+/* ------------------------------------------------------------------ */
+/* Phase 8.5.79 (Sergeant 2) — advanced visualizations.               */
+/*                                                                      */
+/* Hand-rolled SVG/CSS only — the app has no chart library dependency   */
+/* and none is added. Every chart renders ONLY the data it is given:    */
+/* an empty series renders an explicit empty state, never invented      */
+/* values, and a stale/snapshot series must be labelled stale by the    */
+/* caller (see `ChartStaleNote`). Colors come from the design tokens.   */
+/* ------------------------------------------------------------------ */
+
+/** Small muted note for a chart whose data is a snapshot, not live. */
+export function ChartStaleNote({ children }: { children: ReactNode }) {
+  return (
+    <p className="muted" style={{ fontSize: 12, marginTop: 8, marginBottom: 0 }}>
+      {children}
+    </p>
+  );
+}
+
+/** Explicit empty state for a chart with no data points. */
+export function ChartEmpty({ title, body }: { title: string; body: string }) {
+  return (
+    <div className="empty" role="status">
+      <h4>{title}</h4>
+      <p>{body}</p>
+    </div>
+  );
+}
+
+/** Circular gauge: a fraction (0–1) of a ring, with a centre label. */
+export function CircularGauge({
+  fraction,
+  centerLabel,
+  centerSub,
+  size = 148,
+  tone,
+  ariaLabel,
+}: {
+  fraction: number;
+  centerLabel: string;
+  centerSub?: string;
+  size?: number;
+  tone?: 'brand' | 'success' | 'warning' | 'danger';
+  ariaLabel?: string;
+}) {
+  const pct = Math.max(0, Math.min(1, Number.isFinite(fraction) ? fraction : 0));
+  const r = 58;
+  const c = 2 * Math.PI * r;
+  const color =
+    tone === 'success'
+      ? 'var(--success)'
+      : tone === 'warning'
+        ? 'var(--warning)'
+        : tone === 'danger'
+          ? 'var(--danger)'
+          : 'var(--brand)';
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 148 148"
+      role="img"
+      aria-label={ariaLabel ?? `${(pct * 100).toFixed(1)} percent`}
+      style={{ display: 'block' }}
+    >
+      <circle cx="74" cy="74" r={r} fill="none" stroke="var(--bg-subtle)" strokeWidth="13" />
+      <circle
+        cx="74" cy="74" r={r} fill="none"
+        stroke={color} strokeWidth="13" strokeLinecap="round"
+        strokeDasharray={`${c * pct} ${c}`}
+        transform="rotate(-90 74 74)"
+      />
+      <text x="74" y="70" textAnchor="middle" fill="var(--text)" fontSize="21" fontWeight="650" fontFamily="inherit">
+        {centerLabel}
+      </text>
+      {centerSub ? (
+        <text x="74" y="90" textAnchor="middle" fill="var(--text-muted)" fontSize="11" fontFamily="inherit">
+          {centerSub}
+        </text>
+      ) : null}
+    </svg>
+  );
+}
+
+/** Horizontal quota meter: used vs remaining of a total (0–1 fraction). */
+export function LinearQuotaMeter({
+  fraction,
+  label,
+  tone,
+}: {
+  fraction: number;
+  label: string;
+  tone?: 'success' | 'warning' | 'danger' | '';
+}) {
+  const pct = Math.max(0, Math.min(100, (Number.isFinite(fraction) ? fraction : 0) * 100));
+  return (
+    <div>
+      <div className="row-flex" style={{ justifyContent: 'space-between', marginBottom: 6 }}>
+        <span className="secondary" style={{ fontSize: 12.5 }}>{label}</span>
+        <span className="num" style={{ fontSize: 12.5 }}>{pct.toFixed(1)}%</span>
+      </div>
+      <div className={`progress ${tone ?? ''}`} role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} aria-label={label}>
+        <span style={{ width: `${pct}%` }} />
+      </div>
+    </div>
+  );
+}
+
+export interface ChartSegment {
+  label: string;
+  value: number;
+  color: string; // CSS color / var(--…)
+  detail?: string;
+}
+
+/** Multi-segment donut with a centre label and a legend. */
+export function DonutChart({
+  segments,
+  size = 168,
+  centerLabel,
+  centerSub,
+  emptyTitle = 'No data to chart',
+  emptyBody = 'This chart has no data points — nothing is plotted rather than invented values.',
+}: {
+  segments: ChartSegment[];
+  size?: number;
+  centerLabel: string;
+  centerSub?: string;
+  emptyTitle?: string;
+  emptyBody?: string;
+}) {
+  const total = segments.reduce((a, s) => a + s.value, 0);
+  if (segments.length === 0 || total <= 0) return <ChartEmpty title={emptyTitle} body={emptyBody} />;
+  const r = 62;
+  const c = 2 * Math.PI * r;
+  let offset = 0;
+  return (
+    <div className="row-flex" style={{ alignItems: 'center', gap: 18, flexWrap: 'wrap' }}>
+      <svg width={size} height={size} viewBox="0 0 168 168" role="img" aria-label={centerLabel} style={{ flex: 'none' }}>
+        <circle cx="84" cy="84" r={r} fill="none" stroke="var(--bg-subtle)" strokeWidth="16" />
+        {segments.map((s) => {
+          const len = (c * s.value) / total;
+          const el = (
+            <circle
+              key={s.label}
+              cx="84" cy="84" r={r} fill="none"
+              stroke={s.color} strokeWidth="16"
+              strokeDasharray={`${Math.max(0, len - 2)} ${c - Math.max(0, len - 2)}`}
+              strokeDashoffset={-offset}
+              transform="rotate(-90 84 84)"
+            >
+              <title>{`${s.label}: ${s.value.toLocaleString('en-US')}${s.detail ? ` — ${s.detail}` : ''}`}</title>
+            </circle>
+          );
+          offset += len;
+          return el;
+        })}
+        <text x="84" y="82" textAnchor="middle" fill="var(--text)" fontSize="17" fontWeight="650" fontFamily="inherit">
+          {centerLabel}
+        </text>
+        {centerSub ? (
+          <text x="84" y="100" textAnchor="middle" fill="var(--text-muted)" fontSize="11" fontFamily="inherit">
+            {centerSub}
+          </text>
+        ) : null}
+      </svg>
+      <ul className="list-plain" style={{ fontSize: 13, margin: 0 }}>
+        {segments.map((s) => (
+          <li key={s.label} style={{ marginBottom: 6 }}>
+            <span
+              aria-hidden="true"
+              style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 3, background: s.color, marginRight: 8 }}
+            />
+            <strong>{s.label}</strong>{' '}
+            <span className="num">{s.value.toLocaleString('en-US')}</span>
+            <span className="muted"> ({((s.value / total) * 100).toFixed(1)}%)</span>
+            {s.detail ? <span className="secondary"> — {s.detail}</span> : null}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Horizontal 100% stacked bar: parts of one total, with a legend. */
+export function StackedBudgetChart({
+  segments,
+  totalLabel,
+  emptyTitle = 'No data to chart',
+  emptyBody = 'This chart has no data points — nothing is plotted rather than invented values.',
+}: {
+  segments: ChartSegment[];
+  totalLabel: string;
+  emptyTitle?: string;
+  emptyBody?: string;
+}) {
+  const total = segments.reduce((a, s) => a + s.value, 0);
+  if (segments.length === 0 || total <= 0) return <ChartEmpty title={emptyTitle} body={emptyBody} />;
+  return (
+    <div>
+      <div
+        role="img"
+        aria-label={segments.map((s) => `${s.label} ${s.value.toLocaleString('en-US')}`).join(', ')}
+        style={{ display: 'flex', height: 26, borderRadius: 8, overflow: 'hidden', border: '1px solid var(--border)' }}
+      >
+        {segments.map((s) => (
+          <div
+            key={s.label}
+            title={`${s.label}: ${s.value.toLocaleString('en-US')} (${((s.value / total) * 100).toFixed(1)}%)${s.detail ? ` — ${s.detail}` : ''}`}
+            style={{ width: `${(s.value / total) * 100}%`, background: s.color, minWidth: s.value > 0 ? 2 : 0 }}
+          />
+        ))}
+      </div>
+      <div className="row-flex" style={{ justifyContent: 'space-between', marginTop: 6 }}>
+        <span className="muted" style={{ fontSize: 12 }}>{totalLabel}</span>
+        <span className="num" style={{ fontSize: 12.5 }}>Total {total.toLocaleString('en-US')}</span>
+      </div>
+      <ul className="list-plain" style={{ fontSize: 13, marginTop: 10, marginBottom: 0 }}>
+        {segments.map((s) => (
+          <li key={s.label} style={{ marginBottom: 4 }}>
+            <span aria-hidden="true" style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 3, background: s.color, marginRight: 8 }} />
+            <strong>{s.label}</strong>{' '}
+            <span className="num">{s.value.toLocaleString('en-US')}</span>
+            <span className="muted"> ({((s.value / total) * 100).toFixed(1)}%)</span>
+            {s.detail ? <span className="secondary"> — {s.detail}</span> : null}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export interface LinePoint {
+  label: string;
+  value: number;
+}
+
+/** Generic SVG line chart with dots, value labels, and an empty state. */
+export function LineChart({
+  points,
+  height = 180,
+  ariaLabel,
+  emptyTitle = 'No data to chart',
+  emptyBody = 'This chart has no data points — nothing is plotted rather than invented values.',
+}: {
+  points: LinePoint[];
+  height?: number;
+  ariaLabel?: string;
+  emptyTitle?: string;
+  emptyBody?: string;
+}) {
+  if (points.length === 0) return <ChartEmpty title={emptyTitle} body={emptyBody} />;
+  const w = 560;
+  const h = height;
+  const padL = 8;
+  const padR = 8;
+  const padT = 14;
+  const padB = 24;
+  const values = points.map((p) => p.value);
+  const max = Math.max(...values, 1);
+  const min = Math.min(...values, 0);
+  const range = max - min || 1;
+  const x = (i: number) => padL + (i * (w - padL - padR)) / Math.max(1, points.length - 1);
+  const y = (v: number) => padT + (1 - (v - min) / range) * (h - padT - padB);
+  const line = points.map((p, i) => `${x(i).toFixed(1)},${y(p.value).toFixed(1)}`).join(' ');
+  return (
+    <svg width="100%" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={ariaLabel ?? 'Line chart'} style={{ display: 'block' }}>
+      <line x1={padL} y1={h - padB} x2={w - padR} y2={h - padB} stroke="var(--border)" strokeWidth="1" />
+      <polyline points={line} fill="none" stroke="var(--brand)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+      {points.map((p, i) => (
+        <g key={`${p.label}-${i}`}>
+          <title>{`${p.label}: ${p.value.toLocaleString('en-US')}`}</title>
+          <circle cx={x(i)} cy={y(p.value)} r="3.5" fill="var(--brand)" stroke="var(--surface)" strokeWidth="1.5" />
+          <text x={x(i)} y={h - 7} textAnchor="middle" fill="var(--text-muted)" fontSize="10">
+            {p.label}
+          </text>
+        </g>
+      ))}
+      <text x={padL} y="11" fill="var(--text-muted)" fontSize="10">
+        max {max.toLocaleString('en-US')}
+      </text>
+    </svg>
+  );
+}
+
+export interface GenericBarPoint {
+  label: string;
+  value: number;
+  color?: string;
+  title?: string;
+}
+
+/** Generic vertical bar chart with value labels and an empty state. */
+export function BarChart({
+  points,
+  height = 180,
+  ariaLabel,
+  valueSuffix = '',
+  emptyTitle = 'No data to chart',
+  emptyBody = 'This chart has no data points — nothing is plotted rather than invented values.',
+}: {
+  points: GenericBarPoint[];
+  height?: number;
+  ariaLabel?: string;
+  valueSuffix?: string;
+  emptyTitle?: string;
+  emptyBody?: string;
+}) {
+  if (points.length === 0) return <ChartEmpty title={emptyTitle} body={emptyBody} />;
+  const max = Math.max(1, ...points.map((p) => p.value));
+  const w = 560;
+  const h = height;
+  const padB = 24;
+  const padT = 22;
+  const gap = 10;
+  const bw = Math.min(72, (w - gap * (points.length - 1)) / points.length);
+  const totalW = bw * points.length + gap * (points.length - 1);
+  const x0 = (w - totalW) / 2;
+  return (
+    <svg width="100%" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={ariaLabel ?? 'Bar chart'} style={{ display: 'block' }}>
+      {points.map((p, i) => {
+        const barH = Math.max(2, ((h - padB - padT) * p.value) / max);
+        const x = x0 + i * (bw + gap);
+        const y = h - padB - barH;
+        return (
+          <g key={`${p.label}-${i}`}>
+            <title>{p.title ?? `${p.label}: ${p.value.toLocaleString('en-US')}${valueSuffix}`}</title>
+            <rect x={x} y={y} width={bw} height={barH} rx={3} fill={p.color ?? 'var(--brand)'} opacity={0.9} />
+            <text x={x + bw / 2} y={y - 6} textAnchor="middle" fill="var(--text)" fontSize="11" fontWeight="600">
+              {p.value.toLocaleString('en-US')}
+            </text>
+            <text x={x + bw / 2} y={h - 7} textAnchor="middle" fill="var(--text-muted)" fontSize="10.5">
+              {p.label}
+            </text>
+          </g>
+        );
+      })}
+    </svg>
+  );
 }

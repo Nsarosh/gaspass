@@ -16,6 +16,7 @@ import { useMemo, useState } from 'react';
 import { useLoad } from '../hooks';
 import type { ReservationRecord, ReservationStatus } from '../adapter';
 import { formatTimestamp, formatWeiShort, shortAddress, shortBytes32 } from '../format';
+import { LIVE_OPS, explorerTxUrl, formatGwei, opAccounting } from '../data/liveEvidence';
 import {
   Badge,
   Card,
@@ -302,6 +303,48 @@ export function Reservations({ adapter, query, refreshTick }: ScreenProps) {
           <code className="mono">StreamDebitFailed</code>) and the reservation stays Reserved until its expiry
           sweep frees it.
         </p>
+      </Card>
+
+      {/* Live evidence (Phase 8.5.76) — the only real reserve() calls.
+          Demo rows below are labelled DEMO; these three are measured. */}
+      <Card className="section-gap">
+        <CardHead
+          title="Live reservations — the only real ones (Phase 8.5.76)"
+          sub="Each live UserOp was preceded by a mined reserve() for its exact hash. Worst case 1,170,000 gwei each."
+        />
+        <div className="table-wrap">
+          <table className="data">
+            <thead>
+              <tr><th>Operation</th><th>reserve() tx</th><th>Block</th><th>Reserved</th><th>Settled</th><th>Released</th><th>Outcome</th></tr>
+            </thead>
+            <tbody>
+              {LIVE_OPS.map((op) => {
+                const a = opAccounting(op);
+                return (
+                  <tr key={op.tag}>
+                    <td><strong>{op.tag}</strong><div className="muted" style={{ fontSize: 12 }}>{op.paymasterKind} paymaster</div></td>
+                    <td className="mono">
+                      <a href={explorerTxUrl(op.reserveTx.hash)} target="_blank" rel="noreferrer">
+                        {shortAddress(op.reserveTx.hash)}
+                      </a>
+                    </td>
+                    <td className="num">{op.reserveTx.block}</td>
+                    <td className="num">{formatGwei(op.worstCaseGwei)}</td>
+                    <td className="num">{a === null ? '—' : formatGwei(a.settledGwei)}</td>
+                    <td className="num">{a === null ? '—' : formatGwei(a.releasedGwei)}</td>
+                    <td>
+                      {a === null ? (
+                        <><Badge tone="warning">Reserved — never settled</Badge><div className="muted" style={{ fontSize: 12, marginTop: 3 }}>Bundle tx reverted (AA95); freed by the expiry sweep, not by settlement.</div></>
+                      ) : (
+                        <><Badge tone="success">Settled</Badge><div className="muted" style={{ fontSize: 12, marginTop: 3 }}>Settled + released = reserved (computed).</div></>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </Card>
 
       <div className="section-gap">

@@ -1,15 +1,36 @@
-/** Screen D — Stream Monitor.
+/** Screen D — Stream Monitor (Phase 8.5.79 rework, Sergeant 2).
  *
- * Stream state, remaining quota, accrued quota, cancellation status,
- * connection health, lifecycle history. A cancelled, disconnected, or
- * invalid stream NEVER appears healthy: lifecycle is rendered from the
- * struct + explicit isStreamCancelled read (R-1), and a disconnected
- * RPC renders DISCONNECTED, never a stale "healthy". */
+ * Stream lifecycle as a visual interface: Created → Active → Paused →
+ * Cancelled/Revoked → Settled, with stream configuration, lifecycle
+ * history, remaining budget, settled spending, transaction hashes,
+ * event timestamps, and fallback status.
+ *
+ * CRITICAL HONESTY RULE — streams are OFF on the live deployment:
+ * the stream controller is the zero address (no controller, no pin),
+ * both live UserOps settled base-only (stream portion 0), and the
+ * stream-settled I1 variant is unproven. In live mode with no
+ * controller configured this screen therefore shows an INFORMATIVE
+ * DISABLED STATE — never fake charts, never empty widgets pretending
+ * a stream exists. Demo mode still renders the demo stream, labelled
+ * DEMO. A live deployment with a real controller configured renders
+ * the full lifecycle UI.
+ */
 import { useMemo } from 'react';
 import { useLoad } from '../hooks';
+import { ZERO_ADDRESS } from '../config';
 import { formatCountdown, formatTimestamp, formatWei, shortAddress } from '../format';
 import { Badge, Card, CardHead, CopyButton, EmptyState, ErrorCard, SkeletonCard } from '../components/ui';
+import { CircularGauge, StackedBudgetChart } from '../components/charts';
+import {
+  LIVE_ADDRESSES,
+  LIVE_OPS,
+  OPEN_LIMITATIONS,
+  explorerTxUrl,
+  formatGwei,
+  opAccounting,
+} from '../data/liveEvidence';
 import type { ScreenProps } from './common';
+import type { StreamInspection } from '../adapter';
 
 const LIFECYCLE_BADGE: Record<string, 'success' | 'warning' | 'danger' | 'neutral' | 'info'> = {
   ACCRUING: 'success',
@@ -18,6 +39,174 @@ const LIFECYCLE_BADGE: Record<string, 'success' | 'warning' | 'danger' | 'neutra
   ENDED: 'neutral',
   NOT_STARTED: 'info',
 };
+
+type StageState = 'done' | 'current' | 'failed' | 'not-reached' | 'not-applicable';
+
+const LIFECYCLE_STAGES = ['Created', 'Active', 'Paused', 'Cancelled / Revoked', 'Settled'] as const;
+
+/** Visual lifecycle stepper. In streams-OFF mode every stage is not-applicable. */
+function LifecycleStepper({
+  lifecycle,
+  disabled,
+}: {
+  lifecycle: StreamInspection['lifecycle'] | null;
+  disabled: boolean;
+}) {
+  const states: StageState[] = LIFECYCLE_STAGES.map((stage) => {
+    if (disabled) return 'not-applicable';
+    if (lifecycle === 'CANCELLED') {
+      return stage === 'Cancelled / Revoked' ? 'failed' : stage === 'Created' || stage === 'Active' ? 'done' : 'not-reached';
+    }
+    if (lifecycle === 'PAUSED') {
+      return stage === 'Paused' ? 'current' : stage === 'Created' || stage === 'Active' ? 'done' : 'not-reached';
+    }
+    if (lifecycle === 'ENDED') {
+      return stage === 'Settled' ? 'current' : stage === 'Created' || stage === 'Active' ? 'done' : 'not-reached';
+    }
+    if (lifecycle === 'NOT_STARTED') {
+      return stage === 'Created' ? 'current' : 'not-reached';
+    }
+    // ACCRUING (or unknown lifecycle with a linked stream): active.
+    return stage === 'Active' ? 'current' : stage === 'Created' ? 'done' : 'not-reached';
+  });
+  const notes: Record<(typeof LIFECYCLE_STAGES)[number], string> = {
+    Created: 'Stream created on the controller with an accrual rate and cap.',
+    Active: 'Accruing quota over time; spending may draw from the stream.',
+    Paused: 'Accrual frozen; spending from this stream is blocked while paused.',
+    'Cancelled / Revoked': 'Terminal. Accrued quota is forfeited; postOp reverts instead of falling back to base (R-1).',
+    Settled: 'Stream window ended; final spending reconciled against the stream ledger.',
+  };
+  return (
+    <div className="flow" role="list" aria-label="Stream lifecycle">
+      {LIFECYCLE_STAGES.map((stage, i) => (
+        <div
+          key={stage}
+          className="flow-step"
+          role="listitem"
+          style={
+            states[i] === 'failed'
+              ? { borderColor: 'var(--danger)' }
+              : states[i] === 'done' || states[i] === 'current'
+                ? { borderColor: 'var(--success)' }
+                : undefined
+          }
+        >
+          <div className="flow-label">{stage}</div>
+          <div className="flow-value">
+            {states[i] === 'done'
+              ? '✓ Done'
+              : states[i] === 'current'
+                ? '● Current'
+                : states[i] === 'failed'
+                  ? '✗ Reached (terminal)'
+                  : states[i] === 'not-applicable'
+                    ? '— Not applicable'
+                    : '— Not reached'}
+          </div>
+          <div className="secondary" style={{ fontSize: 12, marginTop: 4 }}>
+            {disabled ? 'Streams are OFF — no stream exists to occupy this stage.' : notes[stage]}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Informative disabled state for streams-OFF live deployments. */
+function StreamsOffPanel() {
+  const settled = LIVE_OPS.filter((o) => o.settlement !== null);
+  return (
+    <div>
+      <div className="banner info" role="note">
+        <span>
+          <strong>Streams are OFF on the live deployment.</strong> No stream controller is configured
+          (zero address, no pin), so no stream exists, no quota accrues, and nothing here is a live
+          stream. This panel states that plainly instead of showing fake charts or empty widgets.
+        </span>
+      </div>
+
+      <Card className="section-gap">
+        <CardHead
+          title="Why there is no stream to show"
+          sub="Live deployment state, verified in the Phase 8.5.76 live proof"
+        />
+        <dl className="kv">
+          <dt>Stream controller</dt>
+          <dd className="mono">{LIVE_ADDRESSES.streamController} (zero address — none configured)</dd>
+          <dt>Stream pin</dt>
+          <dd>None — there is no controller to pin</dd>
+          <dt>Streams linked</dt>
+          <dd>0 — the quota read links no stream for any user</dd>
+          <dt>Settlement mode</dt>
+          <dd>Base-only — both live UserOps settled with stream portion 0</dd>
+          <dt>Stream-settled I1</dt>
+          <dd>Unproven — needs a stream controller plus a stream-settled op</dd>
+        </dl>
+        <p className="secondary" style={{ fontSize: 13, marginBottom: 0 }}>
+          {OPEN_LIMITATIONS.streamsOff.body}
+        </p>
+      </Card>
+
+      <Card className="section-gap">
+        <CardHead
+          title="Stream lifecycle — not applicable"
+          sub="The lifecycle has no live instance while streams are OFF"
+        />
+        <LifecycleStepper lifecycle={null} disabled />
+      </Card>
+
+      <Card className="section-gap">
+        <CardHead
+          title="What the live ops did instead — base-only settlement"
+          sub="The only live UserOps (Phase 8.5.76). Fallback status: base-only by design, not by fallback — no D2 fallback event fired, because there was no stream to fall back from."
+        />
+        <div className="table-wrap">
+          <table className="data">
+            <thead>
+              <tr><th>Operation</th><th>Block</th><th>Transaction</th><th>Settled (base)</th><th>Stream portion</th><th>Fallback status</th></tr>
+            </thead>
+            <tbody>
+              {settled.map((op) => {
+                const a = opAccounting(op)!;
+                return (
+                  <tr key={op.tag}>
+                    <td><strong>{op.tag}</strong><div className="muted" style={{ fontSize: 12 }}>{op.paymasterKind} paymaster</div></td>
+                    <td className="num">{op.handleOpsTx.block}</td>
+                    <td className="mono">
+                      <a href={explorerTxUrl(op.handleOpsTx.hash)} target="_blank" rel="noreferrer">
+                        {shortAddress(op.handleOpsTx.hash)}
+                      </a>
+                    </td>
+                    <td className="num">{formatGwei(a.settledGwei)}</td>
+                    <td className="num">0 gwei</td>
+                    <td><Badge tone="neutral">Base-only by design</Badge></td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <p className="secondary" style={{ fontSize: 12.5, marginTop: 10, marginBottom: 0 }}>
+          Reserve transactions: {settled[0].tag}{' '}
+          <span className="mono">{shortAddress(settled[0].reserveTx.hash)}</span>{' '}
+          (block {settled[0].reserveTx.block}), {settled[1].tag}{' '}
+          <span className="mono">{shortAddress(settled[1].reserveTx.hash)}</span> (block{' '}
+          {settled[1].reserveTx.block}). Full hashes are in the Accounting screen and in
+          s1/results.json.
+        </p>
+      </Card>
+
+      <Card className="section-gap">
+        <CardHead title="What would turn streams on" sub="Owner / deployment decisions, not UI work" />
+        <ul className="list-plain">
+          <li>Deploy (or configure) a stream controller and pin it on the paymaster.</li>
+          <li>Link a stream to a policy + user, then run a stream-settled UserOp to prove the stream-settled I1 variant.</li>
+          <li>Until then, this screen stays in this disabled state — a stream is never drawn from demo or sample data in live mode.</li>
+        </ul>
+      </Card>
+    </div>
+  );
+}
 
 export function Streams({ adapter, query, refreshTick }: ScreenProps) {
   const quota = useLoad(
@@ -52,6 +241,11 @@ export function Streams({ adapter, query, refreshTick }: ScreenProps) {
   );
 
   const rpcHealthy = adapter.source === 'demo' ? null : connection.data?.status === 'connected';
+  const controller = paymaster.data?.streamControllerAddress ?? null;
+  const streamsOffLive =
+    adapter.source === 'live' &&
+    paymaster.data !== null &&
+    (controller === null || controller.toLowerCase() === ZERO_ADDRESS);
 
   return (
     <div>
@@ -60,7 +254,13 @@ export function Streams({ adapter, query, refreshTick }: ScreenProps) {
         <p>Time-based quota streams and their lifecycle.</p>
       </div>
 
-      {quota.loading || stream.loading ? (
+      {paymaster.loading ? (
+        <SkeletonCard />
+      ) : paymaster.error ? (
+        <ErrorCard error={paymaster.error} onRetry={paymaster.reload} />
+      ) : streamsOffLive ? (
+        <StreamsOffPanel />
+      ) : quota.loading || stream.loading ? (
         <SkeletonCard />
       ) : quota.error ? (
         <ErrorCard error={quota.error} onRetry={quota.reload} />
@@ -68,7 +268,22 @@ export function Streams({ adapter, query, refreshTick }: ScreenProps) {
         <ErrorCard error={stream.error} onRetry={stream.reload} />
       ) : stream.data ? (
         <>
-          <div className="grid cols-2">
+          {adapter.source === 'demo' ? (
+            <div className="banner demo" role="note" style={{ marginBottom: 16 }}>
+              <span>
+                <strong>DEMO DATA.</strong> The stream below is invented sample data for exercising
+                the UI — it is not a live stream. The live deployment has streams OFF (see the
+                disabled state in live mode).
+              </span>
+            </div>
+          ) : null}
+
+          <Card>
+            <CardHead title="Lifecycle" sub="Created → Active → Paused → Cancelled / Revoked → Settled" />
+            <LifecycleStepper lifecycle={stream.data.lifecycle} disabled={false} />
+          </Card>
+
+          <div className="grid cols-2 section-gap">
             <Card>
               <CardHead
                 title="Stream state"
@@ -101,6 +316,29 @@ export function Streams({ adapter, query, refreshTick }: ScreenProps) {
             </Card>
 
             <div className="grid" style={{ alignContent: 'start' }}>
+              <Card>
+                <CardHead title="Remaining budget" sub="Accrued quota against the stream cap" />
+                <div className="row-flex" style={{ alignItems: 'center', gap: 18, flexWrap: 'wrap' }}>
+                  <CircularGauge
+                    fraction={stream.data.stream.cap === 0n ? 0 : Number(stream.data.available * 10000n / stream.data.stream.cap) / 10000}
+                    centerLabel={stream.data.stream.cap === 0n ? '—' : `${Math.round(Number(stream.data.available * 100n / stream.data.stream.cap))}%`}
+                    centerSub="accrued"
+                    ariaLabel="Accrued quota as a percentage of the stream cap"
+                  />
+                  <div style={{ flex: 1, minWidth: 180 }}>
+                    <StackedBudgetChart
+                      segments={[
+                        { label: 'Accrued available', value: Number(stream.data.available / 10n ** 12n), color: 'var(--brand)', detail: formatWei(stream.data.available) },
+                        { label: 'Spent', value: Number(stream.data.stream.spent / 10n ** 12n), color: 'var(--warning)', detail: formatWei(stream.data.stream.spent) },
+                      ]}
+                      totalLabel="Cap — values shown in 10^12-wei units for charting; exact values are in the table"
+                      emptyTitle="No stream budget to chart"
+                      emptyBody="Accrued and spent are both zero for this stream."
+                    />
+                  </div>
+                </div>
+              </Card>
+
               <Card>
                 <CardHead title="Connection health" sub="Stream reads depend on the RPC and the controller wiring" />
                 <dl className="kv">
@@ -167,6 +405,11 @@ export function Streams({ adapter, query, refreshTick }: ScreenProps) {
                 ))}
               </div>
             )}
+            <p className="muted" style={{ fontSize: 12.5, marginTop: 12, marginBottom: 0 }}>
+              Fallback status: {adapter.source === 'demo'
+                ? 'demo data — any fallback rows above are labelled DEMO sample events.'
+                : 'no D2 fallback events are available live (no detector feed wired, no dedicated fallback event in the contracts).'}
+            </p>
           </Card>
         </>
       ) : null}

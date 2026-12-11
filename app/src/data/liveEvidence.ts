@@ -1,0 +1,465 @@
+/**
+ * liveEvidence.ts — the live-proven evidence base for the Phase 8.5.79
+ * UI (Sergeant 2 scope: Streams, Security Center, Accounting, Analytics).
+ *
+ * Pure data + pure derivations. No React, no viem, no network.
+ *
+ * SOURCE OF TRUTH — every value below is copied from the Phase 8.5.76
+ * live-proof dossier and its machine-readable artifacts:
+ * - ~/workspace/8576-live-proof/Phase_8_5_76_Live_Proof.md
+ * - ~/workspace/8576-live-proof/s1/results.json (full tx hashes, blocks,
+ *   receipts, UserOperationEvent + SpendSettled decodes)
+ * - ~/workspace/8576-live-proof/s3/monitor-report-public.json (monitor
+ *   verdict, storm breakdown, spend-rate watch, event scan)
+ * - ~/workspace/8576-live-proof/s3/S3_Monitoring_Report.md (dated
+ *   2026-12-11 Dhaka)
+ *
+ * HONESTY RULES for this module:
+ * - The ONLY live UserOps are op1/op2/op3. Nothing else is listed here.
+ * - Amounts are bigint gwei (exact). The I1 identity
+ *   realised + unspentReserve == settledCost is COMPUTED here, never
+ *   asserted by a hardcoded boolean — see `opAccounting()` and
+ *   `verifyLiveEvidence()`.
+ * - `deployments/atlantic-testnet.json` in the worktree is still a
+ *   TEMPLATE (all addresses null at Phase 8.5.78 HEAD); the deployment
+ *   addresses below come from the 8.5.76 artifacts, cross-checked
+ *   against the MAIN repo's filled record
+ *   (~/workspace/pharos-gaspass/deployments/atlantic-testnet.json,
+ *   commit 91998ce, verified true, streamsEnabled false).
+ * - The monitor snapshot is a POINT-IN-TIME snapshot (pinned block
+ *   34,357,252, 2026-12-11 ~04:04 Dhaka). It is NOT a live feed: the
+ *   dashboard has no detector feed wired, so screens must label it as
+ *   a snapshot and show its age, never as current monitoring.
+ */
+
+export const GWEI_WEI = 1_000_000_000n;
+
+/** Wei for a gwei amount (exact bigint arithmetic — no floats). */
+export function gweiToWei(gwei: bigint): bigint {
+  return gwei * GWEI_WEI;
+}
+
+/** "677,057 gwei" — thousands-separated, exact. */
+export function formatGwei(gwei: bigint): string {
+  return `${gwei.toLocaleString('en-US')} gwei`;
+}
+
+/** "677,057,000,000,000 wei" — exact wei, never rounded. */
+export function formatWeiExact(wei: bigint): string {
+  return `${wei.toLocaleString('en-US')} wei`;
+}
+
+/** Gwei rendered as PHRS with full precision (1 PHRS = 10^18 wei). */
+export function formatGweiAsPhrs(gwei: bigint): string {
+  const wei = gweiToWei(gwei);
+  const whole = wei / 10n ** 18n;
+  const frac = wei % 10n ** 18n;
+  return `${whole}.${frac.toString().padStart(18, '0').replace(/0+$/, '') || '0'} PHRS`;
+}
+
+export const LIVE_EVIDENCE_SOURCE =
+  'Phase 8.5.76 live proof (2026-12-11 Dhaka) — dossier + s1/results.json + s3/monitor-report-public.json';
+export const LIVE_EVIDENCE_DATE = '2026-12-11';
+
+/** Verified deployment addresses (8.5.76 artifacts + the main repo's
+ *  filled deployment record — NOT the worktree template file, which is
+ *  still unfilled). Cross-checked: registry/defender/paymaster/
+ *  reservation/policyId/entryPoint agree across s1/results.json,
+ *  s3/monitor-report-public.json, and ~/workspace/pharos-gaspass/
+ *  deployments/atlantic-testnet.json (commit 91998ce, verified true,
+ *  streamsEnabled false). */
+export const LIVE_ADDRESSES = {
+  entryPoint: '0x0000000071727De22E5E9d8BAf0edAc6f37da032',
+  registry: '0x3e83d1c9dfa0d13433f8e35517fe52bed92ce78e',
+  defender: '0x11b6d8c46f3ea863bd29415f96f19d58d59fc68b',
+  singletonPaymaster: '0x1CD0503bacfa3De01239C38987308c718A67e50E',
+  unitPaymaster: '0x0430bd041cFdc7b151b306644afcc7a9af0af5fc',
+  nft: '0xe87176463ce09285a129d05a7eacca053b15d739',
+  liveAccount: '0x715e18f252CBC78b4855a0b01e6E7AEC648fBDDa',
+  singletonReservation: '0xc65BEe0C4C8A5a359270c987AcC6B3c43dDee493',
+  unitReservation: '0x1D603ad7974C8caBa5AC6e422918ca2f6c646c92',
+  singletonPolicy: '0xd84e87f8630199f4aed996a0f34f3a79804d9a0f9dddfe39283620e4bb544fc3',
+  unitPolicy: '0xcade1a2a380c957684bc91cadf91d06f00449c75ea505fcbdd3913021a6d149e',
+  /** The stream controller on the live deployment is the zero address — streams are OFF. */
+  streamController: '0x0000000000000000000000000000000000000000',
+  explorerBase: 'https://atlantic.pharosscan.xyz',
+} as const;
+
+export interface LiveOpSettlement {
+  /** SpendSettled.actualGasCost — the pre-postOp cost (gwei). */
+  preGwei: bigint;
+  streamPortionGwei: bigint;
+  /** SpendSettled.basePortion == the settled cost (gwei). */
+  baseGwei: bigint;
+  /** SpendSettled.postOpGasReserveCost (gwei). */
+  reserveGwei: bigint;
+  /** EntryPoint postOp share of the reserve, re-derived live (gwei). */
+  epPostOpShareGwei: bigint;
+  /** reserve − EP postOp share (gwei). */
+  unspentGwei: bigint;
+  /** Paymaster settledSpent delta for this op (gwei). */
+  settledSpentGwei: bigint;
+  depositBeforeWei: bigint;
+  depositAfterWei: bigint;
+  /** expectedDeposit − live deposit, re-derived live (gwei). */
+  residueGwei: bigint;
+}
+
+export interface LiveOp {
+  tag: 'op1-singleton' | 'op2-unit' | 'op3-singleton';
+  paymasterKind: 'singleton' | 'unit';
+  paymaster: string;
+  policyId: string;
+  reservation: string;
+  account: string;
+  userOpHash: string;
+  nonce: number;
+  /** Worst-case reservation committed by reserve() (gwei). */
+  worstCaseGwei: bigint;
+  reserveTx: { hash: string; block: number; gasUsed: number };
+  handleOpsTx: { hash: string; block: number; gasUsed: number; status: 0 | 1 };
+  outcome: string;
+  failureReason: string | null;
+  /** UserOperationEvent — null when the bundle tx reverted (op1: 0 logs). */
+  uoe: { actualGasCostGwei: bigint; actualGasUsed: bigint; success: boolean } | null;
+  settlement: LiveOpSettlement | null;
+}
+
+/** The three live UserOps. The ONLY live UserOps that exist. */
+export const LIVE_OPS: readonly LiveOp[] = [
+  {
+    tag: 'op1-singleton',
+    paymasterKind: 'singleton',
+    paymaster: LIVE_ADDRESSES.singletonPaymaster,
+    policyId: LIVE_ADDRESSES.singletonPolicy,
+    reservation: LIVE_ADDRESSES.singletonReservation,
+    account: LIVE_ADDRESSES.liveAccount,
+    userOpHash: '0x7e37aed23e5afa819aadb67650f7c65d8af8a28a2b19e373659d8670e14abf81',
+    nonce: 0,
+    worstCaseGwei: 1_170_000n,
+    reserveTx: {
+      hash: '0x55c59e0c84397eb83bc5aa72ec7f5f4f00d633a99986d12cdcc1ca612d3bccfc',
+      block: 34_355_830,
+      gasUsed: 336_739,
+    },
+    handleOpsTx: {
+      hash: '0x512b8f821d881833f7abccd82bf2038a87c6fa027ed4b11c11ac5314cbe78cda',
+      block: 34_355_831,
+      gasUsed: 286_101,
+      status: 0,
+    },
+    outcome:
+      'FAILED on-chain — bundle tx reverted FailedOp(0, "AA95 out of gas"). Forge estimated the tx at 650,378 gas but the op declared 1,170,000 gas total. Diagnosis proven by eth_call replay (650,378 → AA95; 1,500,000 → clean).',
+    failureReason: 'FailedOp(0, "AA95 out of gas") — bundle gas limit below the op declared total',
+    uoe: null,
+    settlement: null,
+  },
+  {
+    tag: 'op2-unit',
+    paymasterKind: 'unit',
+    paymaster: LIVE_ADDRESSES.unitPaymaster,
+    policyId: LIVE_ADDRESSES.unitPolicy,
+    reservation: LIVE_ADDRESSES.unitReservation,
+    account: LIVE_ADDRESSES.liveAccount,
+    userOpHash: '0xefe119d8c37484eaaf19c754366d50604639ec214a88245a256d881f7e55c670',
+    nonce: 0,
+    worstCaseGwei: 1_170_000n,
+    reserveTx: {
+      hash: '0xf2bc41621b4bfba4b42d77a7f1ee38bba57535f13f7d5ba82e357a92033b0263',
+      block: 34_356_572,
+      gasUsed: 336_727,
+    },
+    handleOpsTx: {
+      hash: '0xa2015281f008e049ee1ccb78c21a7925312465dfae743ef83cb088c3eae18084',
+      block: 34_356_572,
+      gasUsed: 643_855,
+      status: 1,
+    },
+    outcome: 'SUCCESS — first live sponsored UserOp via the unit paymaster.',
+    failureReason: null,
+    uoe: { actualGasCostGwei: 677_057n, actualGasUsed: 677_057n, success: true },
+    settlement: {
+      preGwei: 268_241n,
+      streamPortionGwei: 0n,
+      baseGwei: 918_241n,
+      reserveGwei: 650_000n,
+      epPostOpShareGwei: 408_816n,
+      unspentGwei: 241_184n,
+      settledSpentGwei: 674_540n,
+      depositBeforeWei: 2_000_000_000_000_000_000n,
+      depositAfterWei: 1_999_322_943_000_000_000n,
+      residueGwei: 2_517n,
+    },
+  },
+  {
+    tag: 'op3-singleton',
+    paymasterKind: 'singleton',
+    paymaster: LIVE_ADDRESSES.singletonPaymaster,
+    policyId: LIVE_ADDRESSES.singletonPolicy,
+    reservation: LIVE_ADDRESSES.singletonReservation,
+    account: LIVE_ADDRESSES.liveAccount,
+    userOpHash: '0xe791019a21b5801a46491417ebb0788429c48d75701637b44b74c6e8ab1274b3',
+    nonce: 1,
+    worstCaseGwei: 1_170_000n,
+    reserveTx: {
+      hash: '0x5975a862bb4595c42914da54a1815c59cb44eb887d5a5e5ff691e074094fa1a1',
+      block: 34_356_647,
+      gasUsed: 285_439,
+    },
+    handleOpsTx: {
+      hash: '0xe929c8765f452cfeb6a022a1db619d6b4b2a020f2d21f0ba726739083dd4f195',
+      block: 34_356_647,
+      gasUsed: 624_109,
+      status: 1,
+    },
+    outcome: 'SUCCESS — first live sponsored UserOp via the singleton paymaster.',
+    failureReason: null,
+    uoe: { actualGasCostGwei: 644_597n, actualGasUsed: 644_597n, success: true },
+    settlement: {
+      preGwei: 251_171n,
+      streamPortionGwei: 0n,
+      baseGwei: 901_171n,
+      reserveGwei: 650_000n,
+      epPostOpShareGwei: 393_426n,
+      unspentGwei: 256_574n,
+      settledSpentGwei: 643_790n,
+      depositBeforeWei: 5_000_000_000_000_000_000n,
+      depositAfterWei: 4_999_355_403_000_000_000n,
+      residueGwei: 807n,
+    },
+  },
+] as const;
+
+export interface OpAccounting {
+  /** UserOperationEvent.actualGasCost — the realised cost (gwei). */
+  realisedGwei: bigint;
+  unspentGwei: bigint;
+  /** SpendSettled.basePortion — the settled cost (gwei). */
+  settledGwei: bigint;
+  /** realised + unspent − settled. 0 when the I1 identity holds exactly. */
+  differenceGwei: bigint;
+  identityHolds: boolean;
+  /** worstCase − settled: the reservation released at settlement (gwei). */
+  releasedGwei: bigint;
+  /** pre + reserve − settled. 0 when SpendSettled is internally consistent. */
+  settlementConsistent: boolean;
+  /** reserve − EP postOp share − unspent. 0 when the reserve splits exactly. */
+  reserveSplitHolds: boolean;
+}
+
+/**
+ * I1 per-op accounting, COMPUTED from the evidence values — never a
+ * hardcoded PASS. Returns null for op1 (no settlement exists: the
+ * bundle tx reverted with 0 logs, so there is nothing to reconcile).
+ */
+export function opAccounting(op: LiveOp): OpAccounting | null {
+  if (op.uoe === null || op.settlement === null) return null;
+  const s = op.settlement;
+  const realisedGwei = op.uoe.actualGasCostGwei;
+  const settledGwei = s.baseGwei;
+  const differenceGwei = realisedGwei + s.unspentGwei - settledGwei;
+  return {
+    realisedGwei,
+    unspentGwei: s.unspentGwei,
+    settledGwei,
+    differenceGwei,
+    identityHolds: differenceGwei === 0n,
+    releasedGwei: op.worstCaseGwei - settledGwei,
+    settlementConsistent: s.preGwei + s.reserveGwei - settledGwei === 0n,
+    reserveSplitHolds: s.reserveGwei - s.epPostOpShareGwei - s.unspentGwei === 0n,
+  };
+}
+
+/** Totals across the settled ops (op2 + op3), computed — not hardcoded. */
+export function accountingTotals(): {
+  realisedGwei: bigint;
+  unspentGwei: bigint;
+  settledGwei: bigint;
+  releasedGwei: bigint;
+  residueGwei: bigint;
+  settledOps: number;
+} {
+  let realisedGwei = 0n;
+  let unspentGwei = 0n;
+  let settledGwei = 0n;
+  let releasedGwei = 0n;
+  let residueGwei = 0n;
+  let settledOps = 0;
+  for (const op of LIVE_OPS) {
+    const a = opAccounting(op);
+    if (a === null || op.settlement === null) continue;
+    settledOps += 1;
+    realisedGwei += a.realisedGwei;
+    unspentGwei += a.unspentGwei;
+    settledGwei += a.settledGwei;
+    releasedGwei += a.releasedGwei;
+    residueGwei += op.settlement.residueGwei;
+  }
+  return { realisedGwei, unspentGwei, settledGwei, releasedGwei, residueGwei, settledOps };
+}
+
+/**
+ * Re-checks every live invariant from the raw evidence values.
+ * Returns the list of failures — empty means every identity holds.
+ * The UI renders this computed result; it never hardcodes "PASS".
+ */
+export function verifyLiveEvidence(): string[] {
+  const failures: string[] = [];
+  for (const op of LIVE_OPS) {
+    const a = opAccounting(op);
+    if (op.tag === 'op1-singleton') {
+      if (a !== null) failures.push('op1 must have no accounting (no settlement)');
+      if (op.uoe !== null) failures.push('op1 must have no UserOperationEvent (0 logs)');
+      continue;
+    }
+    if (a === null) {
+      failures.push(`${op.tag}: missing accounting for a successful op`);
+      continue;
+    }
+    if (!a.identityHolds)
+      failures.push(`${op.tag}: I1 identity fails (difference ${a.differenceGwei} gwei)`);
+    if (!a.settlementConsistent)
+      failures.push(`${op.tag}: SpendSettled pre + reserve != base`);
+    if (!a.reserveSplitHolds)
+      failures.push(`${op.tag}: reserve split fails (reserve != EP share + unspent)`);
+    if (op.settlement !== null) {
+      const depositDelta =
+        op.settlement.depositBeforeWei - op.settlement.depositAfterWei;
+      if (depositDelta !== gweiToWei(a.realisedGwei))
+        failures.push(`${op.tag}: EP deposit delta != realised cost`);
+      if (op.settlement.streamPortionGwei !== 0n)
+        failures.push(`${op.tag}: stream portion must be 0 (streams OFF, base-only)`);
+    }
+  }
+  const t = accountingTotals();
+  if (t.settledOps !== 2) failures.push(`expected 2 settled ops, got ${t.settledOps}`);
+  if (t.realisedGwei + t.unspentGwei !== t.settledGwei)
+    failures.push('totals: realised + unspent != settled');
+  return failures;
+}
+
+/* ------------------------------------------------------------------ */
+/* Monitor snapshot — Phase 8.5.76, S3 final public run.              */
+/* POINT IN TIME, not a live feed. Screens must show its age.         */
+/* ------------------------------------------------------------------ */
+
+export interface StormBreakdown {
+  StreamPausedFallbackToBase: number;
+  StreamStipendExhaustionFallbackToBase: number;
+  StreamDebitUnverifiedFallbackToBase: number;
+  StreamCancelledFallbackToBase: number;
+  StreamSpenderRevokedFallbackToBase: number;
+  StreamControllerPinMismatchFallbackToBase: number;
+  spendSettledZeroStream: number;
+}
+
+export const MONITOR_SNAPSHOT = {
+  verdict: 'HEALTHY' as const,
+  /** The monitor flagged attention: 1 lone base-only settlement with zero named fallback events (S2P4 signature — a zero-accrued revoke/cancel settles base-only). Diagnostic only; the funding verdict stayed HEALTHY. */
+  attention: true,
+  attentionReason:
+    '1 lone base-only SpendSettled with zero named fallback events in the scan window — S2P4 signature (a zero-accrued revoke/cancel settles base-only with no fallback event). Diagnostic only; it never changes the funding verdict.',
+  runDateDhaka: '2026-12-11',
+  pinnedBlock: 34_357_252,
+  /** Pinned-block timestamp: 2026-12-11 04:04 Dhaka. */
+  pinnedBlockTimestampUnix: 1_796_940_247,
+  latestBlock: 34_357_277,
+  window: { fromBlock: 34_330_630, toBlock: 34_357_247 },
+  storm: {
+    count: 1,
+    threshold: 10,
+    /** Alerting was NOT enabled in the final public run (detected=false). The threshold-1 probe run (alerting ON) also saw 0 before traffic. */
+    alertingEnabledInFinalRun: false,
+    detected: false,
+    breakdown: {
+      StreamPausedFallbackToBase: 0,
+      StreamStipendExhaustionFallbackToBase: 0,
+      StreamDebitUnverifiedFallbackToBase: 0,
+      StreamCancelledFallbackToBase: 0,
+      StreamSpenderRevokedFallbackToBase: 0,
+      StreamControllerPinMismatchFallbackToBase: 0,
+      spendSettledZeroStream: 1,
+    } as StormBreakdown,
+  },
+  uoeCount: 2,
+  postOpRevertCount: 0,
+  malformedLogs: 0,
+  spendRateWatch: {
+    /** Defender spend-rate threshold (wei/s) over a 1h window. */
+    thresholdWeiPerSecond: 875_388_222_222_222n,
+    windowSeconds: 3600,
+    observedWeiPerSecond: 250_325_277_777n,
+    wouldTrip: false,
+    breakerTripped: false,
+  },
+  streamCancellations: {
+    scanned: false,
+    reason: 'No stream controller configured (zero address) — no cancel scan possible.',
+  },
+  webhook: {
+    configured: false,
+    note: 'No webhook endpoint is configured anywhere; the POST mechanism was proven against a local listener only. Live delivery is unexercised.',
+  },
+  daemon: {
+    note: 'Bounded ~15-minute / 9-run long-run only — all HEALTHY, consecutive_errors 0, clean SIGTERM stop. Not a multi-hour stability proof.',
+    runs: 9,
+    consecutiveErrors: 0,
+  },
+  walletA: {
+    /** Exact: final balance + total spend (the dossier's 0.027063 is rounded). */
+    balanceBeforeWei: 27_062_716_966_846_362n,
+    balanceAfterWei: 24_613_113_963_075_105n,
+    nonceBefore: 35,
+    nonceAfter: 46,
+    totalSpendWei: 2_449_603_003_771_257n,
+  },
+} as const;
+
+/* ------------------------------------------------------------------ */
+/* Open limitations the UI must state, not hide.                      */
+/* ------------------------------------------------------------------ */
+
+export const OPEN_LIMITATIONS = {
+  streamsOff: {
+    title: 'Streams OFF',
+    body: 'No stream controller is configured on the live deployment (zero address, no pin). Both live ops settled base-only (stream portion 0). The stream-settled I1 variant is unproven, and no stream lifecycle exists to display.',
+  },
+  quotaEngine: {
+    title: 'Fully-configured QuotaEngine — never fed / never validated',
+    body: 'Owner decision pending: the first-write consume (~243k gas) exceeds the 150k forward stipend, and check() (107,855 gas) exceeds the 60k stipend. Do not present the fully-configured engine as live or validated.',
+  },
+  postOp: {
+    title: 'PostOpRevertReason decoding — NOT proven live',
+    body: 'No live instance exists: 0 PostOpRevertReason events in the full scan (34,330,630 → 34,356,977), and the event does not exist in the GasPass contracts (it exists only in the EntryPoint v0.7 interface). Decoder self-test passed on synthetic vectors only.',
+  },
+  detectorFeed: {
+    title: 'D2 fallback events + detector alerts — unavailable live',
+    body: 'No detector feed is wired into the dashboard and there is no dedicated fallback event in the contracts (the detector infers fallback episodes from SpendSettled settlements). The UI shows the reason, never invented rows.',
+  },
+  liveAdapter: {
+    title: 'Dashboard live-adapter path — not exercised against Atlantic',
+    body: 'No detector feed, no indexer, no bundler locally. History lists resolve to an explicit "unavailable — no indexer" state in live mode.',
+  },
+  residueDrift: {
+    title: 'Residue drift — open question',
+    body: 'The +807 / +2,517 gwei reconstruction gap (settledSpent understates the EntryPoint charge per op) is two samples only, both first-writes. Whether it is per-op noise or accumulating drift is unknown; at a linear rate ~1,240 singleton ops (~400 unit ops) would reach the 0.001-ether delta.',
+  },
+  r23: {
+    title: 'R-23 — OPEN',
+    body: 'R-23 stays OPEN until both trigger classes are proven closed. The Security Center shows the evidence for each class; it never claims the protection is proven.',
+  },
+  fs11: {
+    title: 'F-S1-1 — PROVEN by test, owner decision pending',
+    body: 'Any permissionless direct deposit above δ (0.001 ether) permanently bricks the paymaster for that policy (sticky halt). No live halt event occurred — the monitor stayed HEALTHY and both paymasters report isLive. The decision (accept fail-closed + monitoring + redeploy recovery, or owner override) is unanswered since 2026-12-08.',
+  },
+} as const;
+
+/** Explorer link for a tx hash on Pharos Atlantic. */
+export function explorerTxUrl(hash: string): string {
+  return `${LIVE_ADDRESSES.explorerBase}/tx/${hash}`;
+}
+
+/** Explorer link for an address on Pharos Atlantic. */
+export function explorerAddressUrl(address: string): string {
+  return `${LIVE_ADDRESSES.explorerBase}/address/${address}`;
+}
