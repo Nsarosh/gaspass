@@ -2,7 +2,7 @@
  * FirstScreenProof — Day 2 UX: the proof a judge needs above the fold
  * on Overview, before any budget panel loads:
  *   environment word (LIVE / DEMO / UNKNOWN, one visual language) ·
- *   4 verified live UserOps · I1 identity computed wei-exact ·
+ *   5 verified live UserOps · I1 identity computed wei-exact ·
  *   live paymaster size margin · evidence links ·
  *   guided "Verify in 2 minutes" path · honest limitations.
  * Every number is computed from the evidence bases (liveEvidence /

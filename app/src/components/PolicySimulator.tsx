@@ -11,7 +11,7 @@
 import { useMemo, useState } from 'react';
 import { formatEther } from 'viem';
 import type { Policy, Quota } from '../adapter';
-import { formatWei } from '../format';
+import { formatCount, formatWei, rawValueDetail } from '../format';
 import {
   UNLIMITED,
   simulatePolicy,
@@ -48,8 +48,8 @@ function parseScaled(value: string, decimals: number, label: string): bigint {
 
 function formatCheckValue(check: SimulationCheck, value: bigint | null): string {
   if (value === null) return '—';
-  if (check.unit === 'wei') return `${formatWei(value)} (${value.toString()} wei)`;
-  return value.toString();
+  if (check.unit === 'wei') return `${formatWei(value)} (${rawValueDetail(value)} wei)`;
+  return formatCount(value);
 }
 
 const VERDICT_TONE = { accept: 'success', limited: 'warning', reject: 'danger' } as const;

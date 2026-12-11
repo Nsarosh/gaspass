@@ -195,7 +195,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
   }, [refSearch, refCategory, refSort]);
 
   /** Filterable activity: live mode shows ONLY the five verified live
-   *  UserOps from the dated record (2026-12-11); demo mode shows the
+   *  UserOps from the dated record (2026-12-11/12); demo mode shows the
    *  adapter's labelled DEMO events. Feed events live on Sponsor/AI. */
   const activityRows: ActivityRow[] = useMemo(() => {
     if (adapter.source === 'demo') {
@@ -547,7 +547,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
 
           <Card className="section-gap">
             <CardHead
-              title={adapter.source === 'demo' ? 'Activity — demo events' : 'Activity — dated verified live record (4 UserOps, 2026-12-11)'}
+              title={adapter.source === 'demo' ? 'Activity — demo events' : 'Activity — dated verified live record (5 UserOps, 2026-12-11/12)'}
               sub="Filterable. Click a row (or focus it and press Enter) for the transaction detail drawer. A detected event is never called malicious without evidence."
             />
             <div className="field-row" style={{ marginBottom: 12 }}>
@@ -578,7 +578,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
               {filteredActivity.length} of {activityRows.length} row(s) shown.
             </p>
             {filteredActivity.length === 0 ? (
-              <EmptyState title="No activity matches" body="Adjust the search or severity filter. In live mode this table lists the dated verified record of 4 UserOps (2026-12-11); live feed events are on Sponsor/AI Intelligence." />
+              <EmptyState title="No activity matches" body="Adjust the search or severity filter. In live mode this table lists the dated verified record of 5 UserOps (2026-12-11/12); live feed events are on Sponsor/AI Intelligence." />
             ) : (
               <div className="table-wrap">
                 <table className="data">
@@ -626,7 +626,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
             provenance={
               adapter.source === 'demo'
                 ? { kind: 'demo', detail: 'invented sample events for exercising the UI' }
-                : { kind: 'record', detail: 'the 4 verified live UserOps (2026-12-11; op4 direct handleOps, bundler unproven) — dated record, not a feed' }
+                : { kind: 'record', detail: 'the 5 verified live UserOps (2026-12-11/12; op4/op5 direct handleOps, bundler unproven) — dated record, not a feed' }
             }
           />
 

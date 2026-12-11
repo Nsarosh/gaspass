@@ -9,7 +9,7 @@
  * HONESTY RULES:
  * - The verification status is COMPUTED from the evidence values
  *   (verifyLiveEvidence() + opAccounting()), never a hardcoded PASS.
- * - The dated verified record (2026-12-11) is op1/op2/op3/op4.
+ * - The dated verified record (2026-12-11/12) is op1/op2/op3/op4/op5.
  *   With no indexer no fuller history is stated here — the screen
  *   says so instead of inventing rows; the Sponsor/AI detector feed
  *   does not refresh this ledger.
@@ -107,7 +107,7 @@ export function Accounting({ adapter, query, refreshTick }: ScreenProps) {
       <div className="section-head"><h2>I1 reconciliation ledger</h2><span className="section-sub">Computed in bigint, wei-exact — never a hardcoded PASS</span></div>
       <div className="kv-grid">
         <Card><Stat label="Realised cost (settled ops)" value={formatGwei(totals.realisedGwei)} sub={`${formatWeiExact(gweiToWei(totals.realisedGwei))}`} /></Card>
-        <Card><Stat label="Unspent reserve" value={formatGwei(totals.unspentGwei)} sub="Reserve returned, never charged" provenance={{ kind: 'record', detail: 'op2 + op3 + op4 settlement' }} /></Card>
+        <Card><Stat label="Unspent reserve" value={formatGwei(totals.unspentGwei)} sub="Reserve returned, never charged" provenance={{ kind: 'record', detail: 'op2 + op3 + op4 + op5 settlement' }} /></Card>
         <Card><Stat label="Settled cost" value={formatGwei(totals.settledGwei)} sub="SpendSettled base portion" provenance={{ kind: 'record', detail: 'computed from live evidence' }} /></Card>
         <Card>
           <Stat
@@ -229,7 +229,7 @@ export function Accounting({ adapter, query, refreshTick }: ScreenProps) {
           EntryPoint deposit deltas (wei-exact): op2 2 → 1.999322943 PHRS (delta = realised 677,057 gwei);
           op3 5 → 4.999355403 PHRS (delta = realised 644,597 gwei); op4 1.999322943 → 1.998788892 PHRS
           (delta = realised 534,051 gwei). Registry userSpent equals the SpendSettled base portion for
-          every settled op. Sender for all four ops:{' '}
+          every settled op. Sender for all five ops:{' '}
           <span className="mono">{LIVE_ADDRESSES.liveAccount}</span>.
         </p>
       </Card>
@@ -291,9 +291,9 @@ export function Accounting({ adapter, query, refreshTick }: ScreenProps) {
 
       <ProvenanceLine provenance={{ kind: 'record', detail: LIVE_EVIDENCE_SOURCE }} />
       <div className="footer-note">
-        Historical reconciliation: the four operations above are the dated verified record
-        (2026-12-11) — no indexer exists, so no fuller history can be listed here. The residue question (per-op noise vs
-        accumulating drift) is open with three mixed-sign samples (+2,517 / +807 / −826 gwei).
+        Historical reconciliation: the five operations above are the dated verified record
+        (2026-12-11/12) — no indexer exists, so no fuller history can be listed here. The residue question (per-op noise vs
+        accumulating drift) is open with four mixed-sign samples (+2,517 / +807 / −826 / −878 gwei).
         Source: {LIVE_EVIDENCE_SOURCE}.
       </div>
     </div>
