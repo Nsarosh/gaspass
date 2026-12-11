@@ -29,7 +29,11 @@ Full-stack redeploy EXECUTED steps 1–18 (2026-12-12, owner cap 0.13 PHRS): HEA
 
 Full-stack grant + op5 handleOps proof (2026-12-12): step 19 grant registered tx `0xbe2801a8ee58a11f2839f67a9c7784e718a9b0cc304927ad9a297de3cde7066f` block 34,439,906 (maxCost 0.005 PHRS, expiry 1799609177), live scope discrimination verified; op5 sponsored `run(1)` UserOp via direct `handleOps` (bundler unproven) tx `0x1e3ae6335bba1d4551dab2b80c42454fd3c2691dfa3c39d0f70fb083c7a7a6d1` block 34,440,348, success=true, actualGasCost 680,425 gwei, I1 wei-exact (923,845 = 273,845 + 650,000; 680,425 + 243,420 = 923,845), EP deposit 99,319,575,000,000,000 wei; additional net 583,251,001,263,676 wei ≤ 0.003 cap. Evidence `evidence/full-stack-redeploy/GRANT_STEP19_S1.md` + `HANDLEOPS_S2.md` added; README/LIMITATIONS/form-draft/evidence-index/redeploy-plan/changelog/deployment mirrors re-synced; app 735/735 (op5 evidence). R-23 OPEN, streams OFF, singleton/unit scope-blind. Bundle: 117 files total (116 listed below + this MANIFEST.md). Nothing submitted or emailed.
 
-Presentation pass S2 (2026-12-12): fresh Frost Blue live screenshots (overview/proof/security/AI/mobile, blocks 34,441,689-34,441,809, local build + read-only Atlantic RPC; AI cards loading labelled; Proof card stale "4 UserOps" copy flagged) added to `screenshots/` (5 files) and README hero; social preview regenerated current counts (repo-only, owner upload pending); form draft five-UserOps/AI/monitor/bundle-count polish + preview re-render; evaluator full-stack/op5 row; competitor scan report repo-only. Mirrors re-synced. Bundle: 122 files total (121 listed below + this MANIFEST.md). Nothing submitted or emailed; R-23 OPEN, streams OFF.
+Presentation pass S2 (2026-12-12): fresh Frost Blue live screenshots (overview/proof/security/AI/mobile, blocks 34,441,689-34,441,809, local build + read-only Atlantic RPC; AI cards loading labelled) added to `screenshots/` (5 files) and README hero; Proof card fixed to 5 UserOps at integration; social preview regenerated at current counts SDK 319/319, app 735/735 (repo-only, owner upload pending); form draft five-UserOps/AI/monitor/bundle-count polish + preview re-render at SDK 319; evaluator full-stack/op5 row; competitor scan report repo-only. Mirrors re-synced byte-identical. Bundle: 122 files total (121 listed below + this MANIFEST.md). Nothing submitted or emailed; R-23 OPEN, streams OFF.
+
+Demo v4 prepared locally, NOT uploaded (2026-12-12, S1): 154 s 1080p60 Frost Blue re-render outside repo (sha256 99b3a010471bf306…, 13,879,844 bytes; AI suite + event monitor, four topologies, grant+op5, five UserOps, counts as rendered 1,680/315/735 — SDK 315 in the recording superseded by current 319/319, limitations disclosed; burned captions + mov_text + SRT, synthesized sound only, full-decode/stale/secret QA clean). DEMO_SCRIPT + mirror updated to prepared-not-uploaded status; public link stays demo-v3; upload + README/form link change owner-gated. Bundle file set unchanged (122 files). No deploy/spend/tx/submit/email/upload; R-23 OPEN, streams OFF.
+
+A-Z merge integration (2026-12-12): S3 engineering (scoped-grant SDK helper+example, SDK 319/319) + S2 presentation + S1 demo-v4 docs merged; current-state counts SDK 319/319, app 735/735 swept; bundle mirrors re-synced byte-identical and this manifest regenerated exact (122 files total, 121 listed + MANIFEST).
 
 | File | Bytes | SHA-256 (first 16) |
 |---|---:|---|
@@ -43,7 +47,7 @@ Presentation pass S2 (2026-12-12): fresh Frost Blue live screenshots (overview/p
 | `SUBMISSION_ROUTE_AND_READINESS.md` | 10,144 | `43858b8eb3cc2639` |
 | `audit/ARCHITECTURE_REVIEW.md` | 9,963 | `2303be8209283fc5` |
 | `audit/BUG_FIX_REPORT.md` | 11,773 | `4f713e05dbd4fb18` |
-| `audit/CHANGELOG.md` | 33,457 | `b0a9779e7987f336` |
+| `audit/CHANGELOG.md` | 34,524 | `c6557299c8aabf99` |
 | `audit/FINAL_AUDIT_REPORT.md` | 17,433 | `5c4f6d56db15c971` |
 | `audit/GAS_BENCHMARK_REPORT.md` | 7,978 | `e97484f8f90776fc` |
 | `audit/PHASE_8_5_84_ELITE_HARDENING_AUDIT_REPORT.md` | 27,680 | `553c34e5b43781aa` |
@@ -90,7 +94,7 @@ Presentation pass S2 (2026-12-12): fresh Frost Blue live screenshots (overview/p
 | `feature-ui/CI.md` | 7,356 | `1afa42e3854e744d` |
 | `feature-ui/COMPONENT_INVENTORY.md` | 6,755 | `fb7dbfea0dd65e82` |
 | `feature-ui/DASHBOARD_GUIDE.md` | 15,940 | `1b0f4c3815d25eb1` |
-| `feature-ui/DEMO_SCRIPT.md` | 9,216 | `da7c84062a845a6c` |
+| `feature-ui/DEMO_SCRIPT.md` | 9,597 | `c312cbaf40c2966d` |
 | `feature-ui/EVALUATOR_CHECKLIST.md` | 14,851 | `56ce26149283f1e5` |
 | `feature-ui/EXPLAINABILITY.md` | 6,455 | `e010cfeeab3953bd` |
 | `feature-ui/FAQ.md` | 16,087 | `8ee1ec0fa3a176ff` |

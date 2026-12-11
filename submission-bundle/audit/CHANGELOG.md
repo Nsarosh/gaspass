@@ -1,5 +1,25 @@
 # CHANGELOG — GasPass
 
+## A-Z merge integration (2026-12-12): S3 engineering + S2 presentation + S1 demo v4 docs
+
+- **S3 engineering merged:** scoped-grant SDK helper
+  (`getAuthorizationForCalls`) + runnable example (offline recorded /
+  `--live` read-only), scope-aware advisory, RPC dedupe, bundle-budget
+  + evidence-index gates, quickstart full-stack/proof addresses;
+  SDK **319/319** (20 files).
+- **S2 presentation merged:** Frost Blue live screenshots (5, bundle
+  mirrored), social preview + submission preview regenerated at
+  SDK 319/app 735 (social upload owner-pending), form-draft
+  five-UserOps polish, competitor scan (repo-only); Proof card fixed
+  4 → 5 UserOps.
+- **S1 demo v4 docs merged:** demo v4 **prepared locally, NOT
+  uploaded** (154 s, sha256 `99b3a010…6626e` in `docs/DEMO_SCRIPT.md`;
+  counts as rendered SDK 315, superseded by current 319); public
+  link stays demo-v3 until owner approves upload.
+- Bundle mirrors re-synced byte-identical; manifest regenerated
+  exact (**122 files**). No deploy/spend/tx/submit/email/upload;
+  R-23 OPEN, streams OFF.
+
 ## Presentation pass S2 (2026-12-12): live Frost screenshots, social preview, form draft
 
 - **Fresh genuine live screenshots** captured 2026-12-12 from a local

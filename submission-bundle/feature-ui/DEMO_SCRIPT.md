@@ -17,32 +17,39 @@ Sponsorship Intelligence Suite, the Frost Blue (`#4BC4DE`) identity,
 the live browser-local detector feed, and the ScopedAuthorization
 proof unit. Stale beats, exactly: (1) proof beat (~2:04) shows
 Foundry 1,527 / SDK 301 / app 307 at commit `98a2450` — current is
-Foundry 1,680/0/0, SDK 315/315, app 735/735 (detector 419/419,
+Foundry 1,680/0/0, SDK 319/319, app 735/735 (detector 419/419,
 intelligence 40/40, monitor 59/59); (2) deployment beat (~1:50) says
 "two topologies … op2/op3" with no op4 and no proof unit; (3)
 limitations beat (~2:12) says "no live detector feed" — the AI screen
-now scans a bounded 10,000-block singleton window in-browser (UNKNOWN
+now scans a bounded 10,000-block singleton/unit/proof window in-browser (UNKNOWN
 on RPC failure/empty window; no hosted service); (4) dashboard
 captures use the pre-Frost emerald identity. Boundary, quickstart,
 and reconciliation beats remain accurate. This script below is
 current; the recording is not — never present its counts as current.
 
-**Exact re-render plan (v4, owner-gated release upload):** assets live
-outside the repo in the demo workspace (`build_video_v3.py`,
-`captions-v3.srt`, `narration-script-v3.txt`, contact sheet). To
-re-render: copy the v3 builder to v4; update the proof-beat stats to
-1,680/315/735 (+ detector 419, intelligence 40, monitor 59) and the
-then-current HEAD; add op4 + proof-unit wording to the deployment
-beat; replace "no live detector feed" with the browser-local wording
-above; swap dashboard captures for Frost Blue captures (see
-`docs/SCREENSHOTS.md` — a fresh Proof & Verification capture against
-live reads is needed first; do not reuse the RPC-error identity
-capture); regenerate captions/narration text from the updated scene
-list; render 1080p60, verify with ffprobe (duration ~150 s) and a
-contact sheet; upload as a **new** release (e.g. `demo-v4`) and update
-README/form links only after the owner approves — keep `demo-v3`
-reachable. No re-render was performed in the session that wrote this
-note (fresh live captures + owner release approval are prerequisites).
+**Demo v4 — prepared locally, NOT uploaded (2026-12-12).** A fresh
+re-render exists outside the repo in the demo workspace
+(`gaspass-demo-v4.mp4`, 154 s, 1920×1080, 60 fps, 9,240 frames,
+13,879,844 bytes, sha256
+`99b3a010471bf306206e80af02e84bb01122cafcd5388eef1956f36bdcf6626e`;
+builder `build_video_v4.py`, `captions-v4.srt`,
+`narration-script-v4.txt`, `storyboard-v4.md`, contact sheet).
+Frost Blue motion graphics (dashboard scene is an illustrative render,
+labelled on screen — no capture presented as live state), AI
+Intelligence Suite + live sponsorship event monitor beats, four
+topologies (singleton/unit scope-blind, scoped proof unit, full-stack
+unit with registered grant + op5 `handleOps`, I1 wei-exact), five live
+UserOps, counts as rendered Foundry 1,680/0/0 · SDK 315/315 ·
+app 735/735 (detector 419, intelligence 40, monitor 59) — the SDK
+count in the recording is superseded by the current 319/319
+(+4 scoped-grant tests landed after the render; do not cite the
+video's 315 as current), honest limitations
+(R-23 OPEN, streams OFF, no external audit). Burned-in captions +
+embedded mov_text track + SRT sidecar; synthesized sound only, no
+voiceover. QA: full decode clean, stale v3 numbers absent, secret
+scan clean. **Upload as a new release (e.g. `demo-v4`) and any
+README/form link change require owner approval** — until then the
+public link stays `demo-v3` above and v4 must not be cited as public.
 
 **First screenshot (submission form / opening slide):**
 `app/docs/screenshots/frost-live-overview-dark.png` (Frost Blue
@@ -119,17 +126,18 @@ pinned output and `sdk/test/quickstart.test.ts`.
 
 ### 1:50–2:20 — Live deployment and accounting
 
-> "GasPass itself is deployed on Atlantic in two topologies —
-> singleton and per-policy unit — VerifyDeployment 24 passed, 0
-> failed, at commit 91998ce. Four live UserOps: op1 failed AA95 out
+> "GasPass itself is deployed on Atlantic in four topologies —
+> singleton, per-policy unit, scoped proof unit, and the full-stack
+> unit (registered grant, streams OFF). Five live UserOps: op1 failed AA95 out
 > of gas, diagnosed by replay, fix recorded in the runbook; op2 and
 > op3 succeeded, and the accounting identity — realised cost plus
 > unspent reserve equals settled cost — held wei-exactly: 677,057
 > plus 241,184 equals 918,241 gwei on op2. Both successful ops were
-> empty-batch no-ops under empty allowlists; op4 then proved
-> a real target call — ReferenceApp run(1) through the unit paymaster
-> via direct handleOps, I1 wei-exact — and bundler transport remains
-> unproven, as stated in the README."
+> empty-batch no-ops under empty allowlists; op4 and op5 then proved
+> real target calls — ReferenceApp run(1) through the unit and
+> full-stack paymasters via direct handleOps, I1 wei-exact (op5
+> settled 923,845 gwei) — and bundler transport remains unproven,
+> as stated in the README."
 
 Show: README "Deployment and live proof" table, or the screenshot's
 Live UserOps axis. op2 tx
@@ -145,12 +153,12 @@ op3 tx
 > feed is browser-local over a 10,000-block window (singleton, unit
 > and proof paymasters) with no hosted service; audits in the repo
 > are agent audits, not an independent external audit. Test suites:
-> Foundry 1,680 passed / 0 failed / 0 skipped; SDK 315/315,
+> Foundry 1,680 passed / 0 failed / 0 skipped; SDK 319/319,
 > app 735/735, detector 419/419, intelligence 40/40, monitor 59/59.
 > The native willPay adapter is a parity-only policy ledger (holds
 > no funds, pays no gas), and ScopedAuthorization scope enforcement
-> is live only on a minimal proof unit — singleton and unit remain
-> scope-blind, and the S1-02/03/04 fixes are in the repo, not yet live."
+> is live on the proof and full-stack units — singleton and unit
+> remain scope-blind."
 
 ## Fallback if live RPC / explorer is unavailable
 
@@ -170,7 +178,6 @@ a live read.
 - A bundler-transported target call, streams live, a public bundler, live
   native willPay sponsorship (adapter is a deployed parity-only
   policy ledger), a hosted detector service (the AI-screen feed is
-  browser-local, 10,000-block singleton window only), scope
-  enforcement on the singleton/unit (proof unit only), S1-02/03/04
-  live, current RPC health/balances from historical records, or the
+  browser-local, 10,000-block singleton/unit/proof window), scope
+  enforcement on the singleton/unit (proof + full-stack units only), current RPC health/balances from historical records, or the
   v3 video's counts as current.
