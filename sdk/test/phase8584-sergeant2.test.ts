@@ -256,7 +256,7 @@ describe('ambiguous submission semantics', () => {
     ] as const) {
       let markFailedCalls = 0;
       const stubBundler = {
-        supportedEntryPoints: async () => [cfg.entryPointAddress],
+        assertIdentity: async () => {},
         estimateUserOperationGas: async () => {
           throw new Error('must not estimate with explicit limits');
         },

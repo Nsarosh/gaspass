@@ -144,7 +144,9 @@ function startFakeBundler(): Promise<string> {
       res.end(JSON.stringify({ jsonrpc: '2.0', id, error: { code: -32000, message } }));
     };
     try {
-      if (method === 'eth_supportedEntryPoints') {
+      if (method === 'eth_chainId') {
+        reply(`0x${d.chainId.toString(16)}`);
+      } else if (method === 'eth_supportedEntryPoints') {
         reply([d.entryPointAddress]);
       } else if (method === 'eth_estimateUserOperationGas') {
         reply({

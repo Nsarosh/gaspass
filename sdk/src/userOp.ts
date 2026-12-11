@@ -859,12 +859,10 @@ export async function executeSponsoredCall(
   // bundler serves a different EntryPoint, wasting a reservation
   // transaction (and a markFailed) on an op that could never submit.
   try {
-    const entryPoints = await bundler.supportedEntryPoints();
-    if (!entryPoints.some((ep) => ep.toLowerCase() === cfg.entryPointAddress.toLowerCase())) {
-      throw new ConfigurationError(
-        `The bundler at ${cfg.bundlerUrl} does not list EntryPoint ${cfg.entryPointAddress} in eth_supportedEntryPoints (got: ${entryPoints.join(', ') || 'none'}). Check the bundler's chain config.`,
-      );
-    }
+    // Chain AND EntryPoint (ERC-7769 eth_chainId + eth_supportedEntryPoints):
+    // the canonical EntryPoint address is identical on every chain, so the
+    // EntryPoint list alone cannot catch a wrong-chain bundler.
+    await bundler.assertIdentity({ chainId: cfg.chainId, entryPoint: cfg.entryPointAddress });
   } catch (err) {
     if (err instanceof ConfigurationError) throw err;
     throw decodeSponsorshipError(err);

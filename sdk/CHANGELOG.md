@@ -1,12 +1,24 @@
 # Changelog — `gaspass-sdk`
 
-## Unreleased
+## 0.1.2 — 2026-12-12
 
+- ERC-7677 paymaster web-service adapter (`createPaymasterRpcHandler`,
+  `buildPaymasterServiceCapability`, `PAYMASTER_RPC.md`): wallets can
+  request GasPass sponsorship via `pm_getPaymasterStubData` /
+  `pm_getPaymasterData`; stub is final (`isFinal: true`) because
+  paymasterData carries no signature. Chain/EntryPoint/policy pinned.
+- ERC-7769 bundler completeness: `BundlerClient.chainId()`,
+  `assertIdentity({chainId, entryPoint})` (wired into
+  `executeSponsoredCall` — EntryPoint-only checks cannot catch a
+  wrong-chain bundler), and `getUserOperationByHash()`.
 - Fix `gaspass-preflight` bin silently doing nothing when invoked via
   the `node_modules/.bin` symlink (`npx gaspass-preflight`): the
-  invoked-as-script check now resolves symlinks (`realpathSync`).
-  Affects published 0.1.0/0.1.1; workaround until the next release:
-  `node node_modules/gaspass-sdk/bin/preflight.js ...`.
+  invoked-as-script check now resolves symlinks (`realpathSync`), in
+  both `bin/preflight.js` and `examples/preflight-cli.ts`.
+  Affected published 0.1.0/0.1.1 (workaround there:
+  `node node_modules/gaspass-sdk/bin/preflight.js ...`); verified in
+  0.1.2 by clean install + `npx gaspass-preflight` accept run.
+- SDK test suite 445/445 as measured 2026-12-12.
 
 ## 0.1.1 — 2026-12-12
 
@@ -16,7 +28,6 @@
 - Agent-scoped sponsorship workflow (`agentSponsorship` exports:
   dedicated policy per agent, grant binding/subset checks, audit
   records) carried forward and re-verified in this release.
-
 - Smart Sponsorship Policy Optimizer (`optimizeSponsorshipPolicy`,
   `POLICY_OPTIMIZER.md`): recommendation-only quota/cap tuning from
   observed usage via the runway forecast — pure/offline, never

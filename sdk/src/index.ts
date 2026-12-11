@@ -182,9 +182,18 @@ export type {
   BundlerUserOperation,
   EstimatedGas,
   GasPassUserOperationReceipt,
+  BundlerIdentityExpectation,
   ReceiptPollOptions,
+  UserOperationByHash,
   UserOperationReceipt,
 } from './bundler.js';
+export { buildPaymasterServiceCapability, createPaymasterRpcHandler } from './paymasterRpc.js';
+export type {
+  PaymasterRpcConfig,
+  PaymasterRpcResponse,
+  PaymasterRpcResult,
+  PaymasterRpcUserOperation,
+} from './paymasterRpc.js';
 export { GasPassInspector, inspectionConfigFromProvider, ZERO_ADDRESS, ZERO_BYTES32 } from './inspection.js';
 export type { ResolvedInspectionConfig } from './inspection.js';
 export { getSpendSettlement, USER_OPERATION_EVENT, USEROP_RECEIPT_TIMEOUT_CODE, waitForUserOperation } from './status.js';
