@@ -161,9 +161,12 @@ Phase 8.5.97 / 8.5.96 / 8.5.89 states)
   singleton build, preserved as history.
 - Dependency audit: `npm audit` 403 policy-blocked in the audit
   environment (reproduced 2026-12-12); OSV batch query over both
-  lockfiles found 4 vulnerable packages, all dev-only in `sdk/`
-  (vitest/@vitest/mocker 3.2.7, tinypool 1.1.1, transitive OZ
-  3.4.2-solc-0.7), app lockfile clean by that check — detail in
+  lockfiles initially found 4 vulnerable packages, all dev-only in
+  `sdk/`; after the gated vitest ^4.1.12 upgrade (resolved 4.1.12,
+  tinypool removed) the OSV re-query (232 unique pairs) found 1
+  remaining — transitive OZ 3.4.2-solc-0.7 (5 advisories, never
+  compiled against or deployed) — app lockfile unchanged and clean
+  by that check; detail in
   `docs/submission/FULL_STACK_REDEPLOY_PLAN.md` §8; no 'clean' claim.
   CI workflow (`.github/workflows/ci.yml`, 6 jobs: SDK, judge repro,
   app, clone-smoke, detector+monitor+adversarial, Foundry exact green

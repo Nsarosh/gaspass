@@ -246,8 +246,9 @@ needs its own approval because it needs account signing:
   owner decision.
 - No external audit exists before or after; agent audits only
   (LIMITATIONS #8).
-- Dependency status: see §8 — dev-only advisories open until the
-  vitest major upgrade lands.
+- Dependency status: see §8 — the vitest major upgrade has landed
+  (vitest 4.1.12, tinypool removed); the only remaining OSV finding
+  is the transitive OZ 3.4.2-solc-0.7 dev copy.
 
 ## 8. Dependency audit status (honest, 2026-12-12)
 
@@ -268,14 +269,18 @@ clean result. Alternatives run instead:
     unauthenticated manual mock registration). Fixed only in
     4.1.12 / 5.0.3; the 3.x line gets no backport. Exposure: local
     dev/test server surface only; vitest is not shipped in the SDK
-    build or the dashboard bundle. **Recommended fix: upgrade
-    vitest to ^4.1.12 (or 5.x) as its own gated change** — major
-    version, needs the full SDK suite + judge-repro re-run; not
-    smuggled into this increment.
+    build or the dashboard bundle. **FIXED 2026-12-12** by the
+    gated major upgrade to vitest ^4.1.12 (resolved 4.1.12,
+    `@vitest/*` 4.1.12, transitive vite 8.4.2; `poolOptions`
+    single-fork migrated to `maxWorkers: 1`): full SDK suite
+    315/315 (19 files), typecheck + examples typecheck + build,
+    all three examples, clean `npm ci`, and judge-repro PASS
+    (130 curated tests) re-run exact.
   - `tinypool` 1.1.1 (transitive via vitest) — GHSA-5gmw-xhrv-c9v3
     and GHSA-85c8-ppgw-ccpr (both CRITICAL, prototype-pollution
-    gadget to RCE in worker options). Fixed in 2.1.2; arrives with
-    the vitest upgrade. Dev/test only.
+    gadget to RCE in worker options). **FIXED 2026-12-12**: vitest
+    4 drops tinypool, so it is absent from the resolved tree
+    entirely (not merely bumped). Dev/test only.
   - `@openzeppelin/contracts` 3.4.2-solc-0.7 (transitive via
     `@uniswap/v3-periphery` under `@account-abstraction/contracts`,
     dev) — 5 advisories (1 CRITICAL TimelockController
@@ -285,7 +290,19 @@ clean result. Alternatives run instead:
     deploys it. Risk is confusion, not execution; removing the
     account-abstraction dev dependency or overriding the transitive
     copy is a cleanup candidate, owner-gated.
-- **Lockfile inspection:** app 134 packages / sdk 127 packages, all
+- **OSV re-query after the vitest upgrade (2026-12-12):** same
+  `api.osv.dev/v1/querybatch` method over both lockfiles, 232
+  unique name+version pairs (sdk 123, app 133; the combined count
+  rose from 206 because vite 8/rolldown/lightningcss platform
+  packages no longer overlap the app tree): **exactly 1 vulnerable
+  package remains** — `@openzeppelin/contracts` 3.4.2-solc-0.7
+  (sdk, dev, transitive; GHSA-7grf-83vw-6f5x, GHSA-88g8-f5mf-f5rj,
+  GHSA-9c22-pwxw-p6hx, GHSA-fg47-3c2x-m2wr, GHSA-mx2q-35m2-x2rh).
+  App lockfile unchanged (byte-identical) and clean by this check.
+  `npm audit` still returns 403 policy_denied in this environment
+  (reproduced after the upgrade) — still not a pass.
+- **Lockfile inspection:** app 134 packages / sdk 124 packages
+  (post-upgrade; 127 before), all
   resolved from `registry.npmjs.org`, all with integrity hashes;
   install scripts only in `esbuild` + `fsevents` (both expected).
   Production dependency surface is small (app: react, react-dom,
