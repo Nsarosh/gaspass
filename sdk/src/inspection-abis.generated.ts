@@ -1981,6 +1981,17 @@ export const gasPassPaymasterAbi = [
   },
   {
     "type": "error",
+    "name": "ControllerCodehashMismatch",
+    "inputs": [
+      {
+        "name": "controller",
+        "type": "address",
+        "internalType": "address"
+      }
+    ]
+  },
+  {
+    "type": "error",
     "name": "DefenderHalted",
     "inputs": []
   },
@@ -2216,6 +2227,11 @@ export const gasPassPaymasterAbi = [
         "internalType": "uint256"
       }
     ]
+  },
+  {
+    "type": "error",
+    "name": "NativeTransferFailed",
+    "inputs": []
   },
   {
     "type": "error",
@@ -2965,6 +2981,25 @@ export const gasStreamControllerAbi = [
   },
   {
     "type": "function",
+    "name": "isStreamInactive",
+    "inputs": [
+      {
+        "name": "streamId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "inactive",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "owner",
     "inputs": [],
     "outputs": [
@@ -3392,6 +3427,17 @@ export const gasStreamControllerAbi = [
     "type": "error",
     "name": "ReentrancyGuardReentrantCall",
     "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "RegistryHasNoCode",
+    "inputs": [
+      {
+        "name": "registry",
+        "type": "address",
+        "internalType": "address"
+      }
+    ]
   },
   {
     "type": "error",
@@ -5065,6 +5111,19 @@ export const selfDefendingControllerAbi = [
   },
   {
     "type": "function",
+    "name": "quotaEngine",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "recordAttempt",
     "inputs": [
       {
@@ -5212,6 +5271,19 @@ export const selfDefendingControllerAbi = [
         "name": "allowed",
         "type": "bool",
         "internalType": "bool"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "setQuotaEngine",
+    "inputs": [
+      {
+        "name": "engine",
+        "type": "address",
+        "internalType": "address"
       }
     ],
     "outputs": [],
@@ -5475,6 +5547,25 @@ export const selfDefendingControllerAbi = [
         "name": "account",
         "type": "address",
         "indexed": false,
+        "internalType": "address"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "QuotaEngineUpdated",
+    "inputs": [
+      {
+        "name": "oldEngine",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "newEngine",
+        "type": "address",
+        "indexed": true,
         "internalType": "address"
       }
     ],
@@ -5757,6 +5848,17 @@ export const selfDefendingControllerAbi = [
         "name": "policyId",
         "type": "bytes32",
         "internalType": "bytes32"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "QuotaEngineNotContract",
+    "inputs": [
+      {
+        "name": "attempted",
+        "type": "address",
+        "internalType": "address"
       }
     ]
   },

@@ -16,17 +16,24 @@ lockfile.
 
 | Job | What it runs | Notes |
 |---|---|---|
-| SDK | `forge build`, then `npm --prefix sdk ci`, `example:quickstart`, `test`, `typecheck`, `typecheck:examples`, `build` | Checkout is recursive (OpenZeppelin submodule); `forge build` must precede the SDK tests because the Anvil-backed suites read artifacts from `out/`. Node 22 (SDK floor is ≥20). |
+| SDK | `forge build`, ABI drift gate, then `npm --prefix sdk ci`, `example:quickstart`, `test`, `typecheck`, `typecheck:examples`, `build` | Checkout is recursive (OpenZeppelin submodule); `forge build` must precede the SDK tests because the Anvil-backed suites read artifacts from `out/`. Node 22 (SDK floor is ≥20). The ABI drift gate (`node scripts/check-abi-drift.mjs`) fails if any committed generated ABI (app 8 exports, SDK 4 + inspection 5 + reservation 2) differs from the freshly compiled artifacts — a contract change without ABI regeneration cannot land silently. |
 | Judge repro | `./judge-repro.sh` | Exactly the one-command fresh-clone path (`docs/QUICKSTART.md` §0): Node check, SDK `npm ci` inside the script, offline quickstart, curated simulate/explain/reconcile/quickstart/preflight tests (`sdk/vitest.judge.config.ts`, no Anvil/artifacts), Decision-parity cases via the preflight CLI. No submodules, no Foundry. Any step failure exits non-zero with a FAIL verdict and fails the job. |
-| App | `npm --prefix app ci`, `test`, `typecheck`, `build` | Node 22 (app floor is ≥22.18; latest 22.x satisfies it). No submodule checkout needed. |
+| App | `npm --prefix app ci`, `test`, `typecheck`, `build`, CSP gate | Node 22 (app floor is ≥22.18; latest 22.x satisfies it). No submodule checkout needed. The CSP gate (`node scripts/check-csp.mjs`) verifies the built shell's Content-Security-Policy: hashed inline scripts only (no `unsafe-inline`/`unsafe-eval` in `script-src`), narrow `connect-src` (same origin + Atlantic RPC + localhost), locked-down `object-src`/`base-uri`/`form-action`, and `404.html` identical to `index.html`. The Pages workflow runs the same gate before publishing. |
 | Clone smoke | Non-recursive checkout (top-level submodule only), exact pinned-remappings diff, `forge build`, codehash-pin tests | Guards the S3-A1 remappings pin in `foundry.toml` (auto-detection off): a non-recursive clone must resolve exactly the pinned list and pass the controller codehash-pin tests. |
-| Detector + monitor | `python3 -m unittest discover -s detector/tests`, `-s detector/intelligence/tests` and `-s detector/monitor/tests` | Python 3.12, stdlib only. Locally verified: detector 419, intelligence 40, monitor 59 tests, OK. |
+| Detector + monitor + adversarial | `python3 -m unittest discover -s detector/tests`, `-s detector/intelligence/tests`, `-s detector/monitor/tests`, then `python3 scripts/check_adversarial_gate.py` | Python 3.12, stdlib only; Foundry installed for the adversarial suite's Anvil-backed real-paymaster tests. Locally verified: detector 419, intelligence 40, monitor 59, all OK. The adversarial gate enforces the documented baseline — 85 tests, 83 passing, exactly the 2 expected-fail findings F3/F7 failing — and fails on any regression beyond F3/F7, any error, any skip, or lost tests. If F3/F7 get fixed it passes with a notice to update the disclosed baseline. |
 | Foundry | `forge test`, then an exact green gate check (below) | **Fully green** since Phase 8.5.96. Full log is printed and uploaded as the `forge-test-log` artifact (7-day retention). |
 
 Foundry is pinned (`foundry-rs/foundry-toolchain`, `v1.10.1` — the
 version the gates were verified with locally) rather than tracking
 `stable`, so a toolchain release cannot silently change results.
 Bump the pin deliberately and re-verify the gate when you do.
+
+Every GitHub Action in both workflows is pinned to a full commit SHA
+(version in the trailing comment), never a mutable tag
+(`docs/THREAT_MODEL.md` T-15). Dependabot's `github-actions`
+ecosystem (`.github/dependabot.yml`, weekly) proposes pin updates as
+reviewed PRs — pins move only by merging one, so a compromised or
+re-pointed upstream tag cannot change what CI executes.
 npm caches are keyed on each package's lockfile; the downloaded solc
 (`~/.svm`, version pinned in `foundry.toml`) is cached per
 `foundry.toml` hash.
@@ -57,8 +64,11 @@ The Foundry job enforces the green state exactly, with no
   summary, so the exact numbers are visible on the run page, not just
   in the log.
 
-So a green workflow means *"SDK, judge repro, app, detector, monitor,
-and Foundry suites all pass in full"*.
+So a green workflow means *"SDK, judge repro, app, detector,
+intelligence, monitor and Foundry suites all pass in full, the
+adversarial suite holds its 83/85 F3/F7 baseline, committed ABIs
+match the compiled contracts, and the built dashboard shell carries
+the intended CSP"*.
 
 ### When the counts change
 

@@ -18,6 +18,7 @@ name: Deploy hosted demo to GitHub Pages
     branches: [main]
     paths:
       - "app/**"
+      - "scripts/check-csp.mjs"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -44,12 +45,12 @@ jobs:
       # No submodules: the dashboard app does not read contract
       # artifacts or lib/ (same as the CI app job).
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       # App declares Node >=22.18 (app/package.json engines); the
       # latest Node 22.x satisfies that floor (same as CI).
       - name: Set up Node 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22"
           cache: npm
@@ -82,10 +83,14 @@ jobs:
           grep -q '/gaspass/assets/' app/dist/index.html
           grep -q 'name="gaspass-build"' app/dist/index.html
           grep -rq 'd84e87f8630199f4aed996a0f34f3a79804d9a0f9dddfe39283620e4bb544fc3' app/dist/assets
-          echo "Pages build verified: /gaspass/ asset base + 404.html + version stamp + default policy present"
+          # CSP gate (docs/THREAT_MODEL.md T-13): never publish a
+          # shell whose Content-Security-Policy is missing, weakened,
+          # or diverged between index.html and 404.html.
+          node scripts/check-csp.mjs
+          echo "Pages build verified: /gaspass/ asset base + 404.html + version stamp + default policy + CSP present"
 
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:
           path: app/dist
 
@@ -100,4 +105,4 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5

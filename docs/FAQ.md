@@ -164,9 +164,10 @@ Node ≥ 22.18 for the dashboard app, Python 3 for the detector.
 
 ## What were the 56 Foundry failures? (fixed in Phase 8.5.96)
 
-They are gone. The Foundry suite is now **fully green: 1,562 passed /
-0 failed / 0 skipped** (105 suites; 1,527 after Phase 8.5.96, +35
-native-adapter tests Phase 8.5.97, `forge test` exits 0), and CI
+They are gone. The Foundry suite is now **fully green: 1,628 passed /
+0 failed / 0 skipped** (107 suites; 1,527 after Phase 8.5.96, +35
+native-adapter tests Phase 8.5.97, +37 ScopedAuthorization
+scope-enforcement tests +29 Day 1 S1-02/03/04 security-fix tests 2026-12-11, `forge test` exits 0), and CI
 gates on exactly that — any failure, skip, or lost passing test fails
 the build (`docs/CI.md`).
 
@@ -185,8 +186,8 @@ deployment are unchanged. That does not mean the contracts are
 proven bug-free — only that this suite, as written, now passes in
 full; the open limitations below (R-23, QuotaEngine, MED-1 bound)
 stand exactly as before. The other suites are green as measured:
-SDK **315/315**, dashboard app **350/350**, detector **394/394**,
-monitor **59/59** (provenance and commands: `README.md` "Test
+SDK **315/315**, dashboard app **653/653**, detector **419/419**,
+intelligence **40/40**, monitor **59/59** (provenance and commands: `README.md` "Test
 evidence", `docs/QUICKSTART.md` §3). The submission bundle is 105
 files (`submission-bundle/MANIFEST.md`).
 

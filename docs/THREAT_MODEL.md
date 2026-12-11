@@ -52,8 +52,8 @@ see T-07), Phishing of users outside this app.
 | Category | Primary surfaces | Key existing controls | Residual |
 |---|---|---|---|
 | Spoofing | Sponsor signature (EIP-712), UserOp sender, RPC/bundler responses, event logs | OZ EIP712 domain (chainId + verifyingContract), ECDSA malleability rejection, EntryPoint account nonce, SDK envelope validation, detector provenance/reorg handling | Scoped-grant scope bound per-op in repo, pending redeploy (T-04); RPC can spoof dashboard reads (T-09) |
-| Tampering | Policy/quota state, postOp context, localStorage (RPC URL, theme, draft, detector cursor), bundle | Role-gated writes, context pinned at validation, idempotent `settled[userOpHash]`, config validation with fail-closed defaults, content-hashed assets + build-id check | localStorage RPC override persists across visits (by design; user-set); no CSP on hosted page (T-13) |
-| Repudiation | Sponsor grants, settlements, admin rewires | Events on state changes (grant registered/replaced/revoked, pointer updates, `SpendSettled` last), detector alert provenance | No `SECURITY.md`/disclosure channel; audit trail is on-chain events + git history only |
+| Tampering | Policy/quota state, postOp context, localStorage (RPC URL, theme, draft, detector cursor), bundle | Role-gated writes, context pinned at validation, idempotent `settled[userOpHash]`, config validation with fail-closed defaults, content-hashed assets + build-id check | localStorage RPC override persists across visits (by design; user-set); hosted page CSP is meta-delivered with its documented limits (T-13) |
+| Repudiation | Sponsor grants, settlements, admin rewires | Events on state changes (grant registered/replaced/revoked, pointer updates, `SpendSettled` last), detector alert provenance | `SECURITY.md` discloses that no private disclosure channel exists yet; audit trail is on-chain events + git history only |
 | Information disclosure | Secrets in env/bundle/source maps/logs, API keys in RPC/bundler URLs | `.gitignore` secret patterns, public-only `app/.env.production`, SDK URL redaction, no secrets found in tracked tree or `app/dist`/`sdk/dist` scan 2026-12-11 | SDK ships source maps (`sourceMap`/`declarationMap` in `sdk/tsconfig.json`) — safe only while no secret ever enters SDK source; RPC URLs with embedded keys persist in localStorage if user pastes one |
 | Denial of service | Validation gas griefing, burning defender/registry pointers, reservation squatting, quota exhaustion, RPC rate limits | Gas-capped stipend calls with fail-closed try/catch, per-tx/rate/quota caps, reservation TTL + release paths, defender circuit breaker, monitor backoff/adaptive log span | Admin-wired malicious pointer can halt sponsorship (availability); R-23 path is a fund-loss DoS on streams if enabled |
 | Elevation of privilege | Owner/admin/operator/guardian roles, pointer rewiring, scoped grants | Ownable2Step, AccessControl, guardian pause-only, subset-at-registration grant checks, deny-by-default empty allowlists | Single-key owner/admin (no multisig/timelock deployed); willPay operator fully trusted; scoped grant bound to signed scope per-op in repo, pending redeploy (T-04); dual-authorized users keep broader registry grant by design |
@@ -323,16 +323,34 @@ mainnet or streams-on deployment.
 - Existing mitigation: React escaping (no `dangerouslySetInnerHTML`/
   `innerHTML`/`eval` in `app/src` as of 2026-12-11), read-only app,
   content-hashed assets, build-id stale-shell check, hash routing,
-  least-privilege Pages workflow.
-- Remaining risk: **no Content-Security-Policy** (GitHub Pages cannot set
-  headers; a `<meta>` CSP is possible but must allow the inline theme/
-  version scripts or move them to files), no `Referrer-Policy`, inline
-  scripts block a strict CSP.
-- Recommended mitigation: move inline scripts to hashed files, add meta
-  CSP (`default-src 'self'`, narrow `connect-src` to RPC origins) +
-  referrer meta; test against live RPC reads before shipping.
-- Verification test: build-output grep for CSP meta; manual load test with
-  CSP violations reported in console = 0.
+  least-privilege Pages workflow, `referrer` meta (`no-referrer`), and
+  a build-injected `<meta>` Content-Security-Policy (GitHub Pages
+  cannot set headers): `default-src 'self'`; `script-src 'self'` plus
+  a sha256 hash computed at build time for each inline script actually
+  served (theme bootstrap, build-version check) — no
+  `'unsafe-inline'`/`'unsafe-eval'`; narrow `connect-src` (same origin
+  + Atlantic RPC origin + localhost); `object-src 'none'`,
+  `base-uri 'self'`, `form-action 'none'`, `frame-src`/`worker-src`
+  `'none'`; style attributes keep `'unsafe-inline'`
+  (`style-src-attr`, React inline styles) while style elements stay
+  same-origin. `scripts/check-csp.mjs` gates the shipped policy in CI
+  and in the Pages workflow before publishing.
+- Remaining risk: meta-delivered CSP cannot express `frame-ancestors`,
+  `report-uri`/`report-to`, or `sandbox` (ignored in `<meta>`), so
+  clickjacking defence still rests on the app having no
+  wallet/signing surface, and violations are not reported anywhere.
+  Narrow `connect-src` also means a Settings RPC override pointing at
+  a non-Atlantic https origin is browser-blocked in production builds
+  (app reports NOT CONNECTED / UNKNOWN, never fake-live); dev builds
+  carry no CSP and keep full override behaviour. Widening to
+  `connect-src https:` is an owner decision, not a silent default.
+- Recommended mitigation: if the app ever moves off GitHub Pages,
+  serve the same policy as a header plus `frame-ancestors 'none'` and
+  a report endpoint; re-test against live RPC reads before shipping
+  any policy change.
+- Verification test: `node scripts/check-csp.mjs` on the built shell
+  (CI app job + Pages workflow); manual load test with CSP violations
+  reported in console = 0 before the first deploy carrying the policy.
 
 ### T-14 API-key / secret exposure
 - Scenario: private key, RPC/bundler API key, or LLM key committed, bundled,
@@ -343,13 +361,18 @@ mainnet or streams-on deployment.
   placeholders; `app/.env.production` public-only with explicit warning;
   SDK never accepts raw private keys and redacts URLs in errors; secret
   scan of tracked tree + `app/dist` + `sdk/dist` clean on 2026-12-11;
-  deploy gate ignores env-declared chain identity.
+  deploy gate ignores env-declared chain identity; `SECURITY.md`
+  discloses the reporting state honestly.
 - Remaining risk: SDK source maps ship by default; user-pasted RPC URLs
   with keys persist in localStorage; no automated secret scanning in CI
-  (no gitleaks/trufflehog job) and no `SECURITY.md` disclosure channel.
-- Recommended mitigation: add CI secret-scan job; add `SECURITY.md` once
-  the owner chooses a disclosure channel (e.g. GitHub Private
-  Vulnerability Reporting); warn on key-bearing RPC URLs.
+  (no gitleaks/trufflehog job); **no private disclosure channel exists
+  yet** — `SECURITY.md` says so plainly and does not claim GitHub
+  Private Vulnerability Reporting, which has not been verified as
+  enabled for this repository.
+- Recommended mitigation: add CI secret-scan job; owner enables GitHub
+  Private Vulnerability Reporting and `SECURITY.md` is updated with
+  real private-reporting instructions in the same commit; warn on
+  key-bearing RPC URLs.
 - Verification test: CI secret-scan job fails on a seeded fake secret in a
   test branch (then removed).
 
@@ -360,15 +383,20 @@ mainnet or streams-on deployment.
 - Likelihood: Low–Medium (industry-wide, rising).
 - Existing mitigation: committed lockfiles + `npm ci`, pinned Foundry
   version in CI, solc pinned in `foundry.toml`, submodule for OZ,
-  least-privilege workflow permissions, no `pull_request_target`.
-- Remaining risk: actions referenced by mutable tags, not SHAs; no
-  Dependabot/Renovate config (added alongside this document); `npm audit`
-  could not be run from the audit environment (registry policy 403 —
-  see audit report), so dependency vulnerability status is **unverified**,
-  not clean.
-- Recommended mitigation: pin actions by full SHA; enable Dependabot
-  (npm app/sdk, github-actions); run `npm audit` in CI where the registry
-  allows it and gate on criticals.
+  least-privilege workflow permissions, no `pull_request_target`,
+  every GitHub Action pinned to a full commit SHA (version in trailing
+  comment) in both workflows, Dependabot configured for npm (app/sdk)
+  and github-actions (weekly, reviewed PRs, never auto-merged), and
+  an ABI drift gate so committed SDK/app ABIs cannot silently diverge
+  from the compiled contracts.
+- Remaining risk: `npm audit` could not be run from the audit
+  environment (registry policy 403 — see audit report), so dependency
+  vulnerability status is **unverified**, not clean. SHA pins freeze
+  action versions until a Dependabot PR is merged — deliberate, but
+  stale pins are their own risk if PRs are ignored.
+- Recommended mitigation: run `npm audit` in CI where the registry
+  allows it and gate on criticals; review Dependabot pin-update PRs
+  promptly.
 - Verification test: CI job runs audit + lockfile integrity; Dependabot
   opens update PRs.
 
@@ -444,8 +472,10 @@ mainnet or streams-on deployment.
    settlement to a real transaction; unsettled reservations never expire.
 7. **Dependency vulnerability status unverified** from the audit
    environment (`npm audit` registry 403); verify in CI.
-8. **No security disclosure channel** (`SECURITY.md` absent) — owner to
-   choose channel; do not publish an email without owner approval.
+8. **No private security disclosure channel** — `SECURITY.md` now
+   discloses that state honestly (no invented contact, no unverified
+   Private Vulnerability Reporting claim); owner to enable a channel;
+   do not publish an email without owner approval.
 
 ## 6. Review triggers
 

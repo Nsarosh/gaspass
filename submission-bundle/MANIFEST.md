@@ -11,16 +11,17 @@ ScopedAuthorization per-operation scope fix (2026-12-11 night): High in LIMITATI
 Day 1 security hardening (2026-12-11 night): 12 app/monitor/AI fixes (detectorFeed chainId verify + head-staleness UNKNOWN + cache re-validation, RPC log filtering/bounded read/URL credential rejection, rate-limit retry fix, sanitizer alignment, monitor config validation + fsync + fail-closed state, explorer href validation); reports/DAY1_SECURITY_ARCHITECTURE_HARDENING.md. Gates: app 649/649, detector 419/419, intelligence 40/40, monitor 59/59, SDK 315/315, judge-repro PASS, Foundry 1,599/0/0. R-23 OPEN; ScopedAuthorization fix in repo, live redeploy owner-gated; npm audit unverified. Mirrors re-synced.
 ScopedAuthorization live deploy NO-GO (2026-12-11 night): owner-authorized deploy (cap 0.008 PHRS, floor 0.012) costed by S1 plan/fork dry-run + S2 independent verification and stopped before any tx — cheapest genuinely-live minimal stack 17,411,819 gas = 0.017412 PHRS + >=0.0418 PHRS funding (H 0.0406286 locked) = 0.062412 outlay vs wallet A 0.021843887; needs cap ~0.065 + top-up >= +0.052568 or defer. NOT deployed live; no tx/spend; singleton/unit untouched. Evidence `evidence/scoped-authorization-deploy/PLAN_AND_BLOCKER.md` added to bundle; LIMITATIONS #13/README/form-draft mirrors re-synced. R-23 remains OPEN.
 Improve sprint S2 merged (2026-12-11 night): S1-02 reservation authorization gate, S1-03 expired-grant merge, S1-04 pre-signed revocation (preRevokeGrant/cancelNonce), codehash remappings pin + clone-smoke CI job (6 jobs); LIMITATIONS #14 (fixed in repo, redeploy needed for live effect, same redeploy as #13; additive ABI). Gates: Foundry 1,628/0/0 (107 suites), SDK 315/315, app 653/653 (exact per-suite sum; prior 649 undercounted hardening by 4), detector 419/419, intelligence 40/40, monitor 59/59, judge-repro PASS. No deploy/spend/tx. Mirrors re-synced.
+Improve sprint S3 merged (2026-12-11 night): ABI drift gate, adversarial CI gate, CSP meta + gate, Actions SHA pinning, honest SECURITY.md; counts exact Foundry 1,628/0/0, app 653/653; mirrors re-synced.
 | File | Bytes | SHA-256 (first 16) |
 |---|---:|---|
 
-| `EVIDENCE_PACK_INDEX.md` | 13,674 | `457c1d3c4b2b641b` |
+| `EVIDENCE_PACK_INDEX.md` | 13,924 | `5449e8de3fe248bf` |
 | `FINAL_SUBMISSION_SUMMARY.md` | 8,594 | `5658cb0aee114558` |
-| `PROJECT_README.md` | 33,428 | `30a3f5b150aca81a` |
+| `PROJECT_README.md` | 33,448 | `a0e540f3c0f58d91` |
 | `README.md` | 5,492 | `379b2083d3bf905b` |
 | `SOURCE_REFERENCE.md` | 4,647 | `87ad57519335c053` |
 | `SUBMISSION_CHECKLIST.md` | 12,388 | `465319d2039270ce` |
-| `SUBMISSION_README.md` | 21,324 | `99368163871be2e3` |
+| `SUBMISSION_README.md` | 21,488 | `97932d745fcfb442` |
 | `SUBMISSION_ROUTE_AND_READINESS.md` | 10,144 | `43858b8eb3cc2639` |
 | `audit/ARCHITECTURE_REVIEW.md` | 9,963 | `2303be8209283fc5` |
 | `audit/BUG_FIX_REPORT.md` | 11,773 | `4f713e05dbd4fb18` |
@@ -111,11 +112,11 @@ Improve sprint S2 merged (2026-12-11 night): S1-02 reservation authorization gat
 | `screenshots/final-proof-verification.png` | 165,059 | `35c99f5cc5537178` |
 | `screenshots/final-security-center.png` | 187,801 | `e22e293d9b244f0f` |
 | `screenshots/screenshot-report.json` | 7,920 | `a0653673c9ac4e0c` |
-| `submission/DEADLINE_REGISTRATION_CHECKLIST.md` | 6,892 | `7d17b774a60cdcea` |
+| `submission/DEADLINE_REGISTRATION_CHECKLIST.md` | 6,892 | `e1b83a2795b4ff8d` |
 | `submission/EMAIL_DECISION_BRIEF_DEC15.md` | 7,070 | `9a7aa1afe46e9b15` |
 | `submission/FINAL_FORM_DRAFT.md` | 26,830 | `07af6d9775eb470b` |
 | `submission/LIVE_PROOF_PLAN.md` | 19,431 | `1a3b6b8f96a8a046` |
-| `submission/README.md` | 1,494 | `b19945b5749cbbb9` |
-| `submission/SUBMISSION_DAY_RUNBOOK.md` | 11,870 | `f13c8c04dd9c9d98` |
+| `submission/README.md` | 1,494 | `2ea09b5231169217` |
+| `submission/SUBMISSION_DAY_RUNBOOK.md` | 11,870 | `9b153b1a8c72f3cb` |
 | `submission/SUBMISSION_PREVIEW.png` | 430,913 | `0a7743c0a971fc15` |
-| `submission/make_preview.py` | 8,870 | `51329702c0dca836` |
+| `submission/make_preview.py` | 8,870 | `7b148bfeb248e1b7` |

@@ -8,10 +8,11 @@ labels: bug
 <!--
 Never paste private keys, seed phrases, API keys, or .env contents
 into an issue. Redact addresses you do not want public.
-There is no dedicated security contact (no SECURITY.md / security
-email is published). If this looks security-sensitive, describe the
-impact at a high level only — no exploit details — and the owner can
-arrange a private channel from there.
+There is no dedicated security contact yet (see SECURITY.md — no
+private channel or security email is published). If this looks
+security-sensitive, describe the impact at a high level only — no
+exploit details — and the owner can arrange a private channel from
+there.
 -->
 
 ## Component

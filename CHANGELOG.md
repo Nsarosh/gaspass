@@ -1,5 +1,37 @@
 # CHANGELOG — GasPass
 
+## CI gates, CSP, action pinning, evaluator polish (2026-12-11 night)
+
+- **ABI drift gate** (`scripts/check-abi-drift.mjs`, SDK CI job): all
+  19 committed generated ABI exports (app 8, SDK 4 + inspection 5 +
+  reservation 2) must match the freshly compiled artifacts. First run
+  found real drift — `sdk/src/inspection-abis.generated.ts` was
+  missing 2 paymaster, 2 stream and 4 defender fragments; regenerated
+  (pure insertions, +102 lines). SDK 315/315 + typecheck after.
+- **Adversarial suite in CI** (`scripts/check_adversarial_gate.py`,
+  detector job, Foundry installed for the Anvil real-paymaster
+  tests): enforces the 85/83 baseline with exactly the documented
+  F3/F7 expected-failures; fails on any regression beyond them, any
+  error, any skip, or lost tests.
+- **Content-Security-Policy** for the hosted demo: build-injected
+  `<meta>` CSP (GitHub Pages cannot set headers) with build-time
+  sha256 hashes for the inline theme/version scripts, narrow
+  `connect-src` (same origin + Atlantic RPC + localhost),
+  `object-src`/`frame-src`/`worker-src 'none'`, `form-action 'none'`;
+  gated by `scripts/check-csp.mjs` in CI and before Pages publish.
+  Meta-delivery limits and the custom-RPC-override consequence are
+  disclosed in `docs/THREAT_MODEL.md` T-13.
+- **GitHub Actions pinned to full commit SHAs** in both workflows
+  (Dependabot `github-actions` proposes updates as reviewed PRs).
+- **`SECURITY.md` added, honestly:** it discloses that no private
+  disclosure channel exists yet and does not claim GitHub Private
+  Vulnerability Reporting (not verified enabled) or invent a contact.
+- **Stale evaluator counts fixed** across README, SUBMISSION_README,
+  EVIDENCE_PACK_INDEX, docs/CI, QUICKSTART, FAQ, EVALUATOR_CHECKLIST,
+  DEMO_SCRIPT and submission docs (app 350→649, Foundry
+  1,562→1,599/106 suites, detector 394→419, intelligence 40, monitor
+  57→59). Historical phase records left untouched.
+
 ## ScopedAuthorization per-operation scope enforcement (2026-12-11 night, High fix)
 
 - **Fixed in repo contracts, NOT redeployed:** the disclosed High
