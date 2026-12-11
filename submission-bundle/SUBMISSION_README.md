@@ -290,8 +290,10 @@ Foundry/detector labelled by measurement commit)
   snapshot, and no detector feed is wired live.
 - **Rig pin is REHEARSAL-ONLY** — rehearsal evidence, not live
   evidence; it must not be cited as a live deployment pin.
-- **No git remote** is configured for this repo; history is local
-  only until the owner provides a remote.
+- **Public repo + MIT approved; clean-clone gate PASSED (2026-12-11, Phase 8.5.92 Session 7), approved push next:**
+  public GitHub repository `gaspass` under Nsarosh (fallback
+  `pharos-gaspass`), `main`, MIT (root `LICENSE`, Copyright (c) 2026
+  Noman Siddik Arosh); no repository URL recorded yet.
 - **Dependency audit unknown**: `npm audit` returned 403
   (policy-blocked), so dependency vulnerability status is unknown —
   not a pass. No CI workflow exists in this tree.
@@ -339,9 +341,9 @@ required artifacts (Git repo, README, verification scripts, tx hashes):
    registration status.
 2. **Dec 15 email decision** (cutoff 16 Dec 21:59 Dhaka; assessment:
    not required for mandatory compliance).
-3. **Owner decisions:** repo host/public-vs-private + push approval,
-   LICENSE, demo video, hosted demo (options in
-   `SUBMISSION_ROUTE_AND_READINESS.md` §6).
+3. **Approved push** (public repo + MIT; clean-clone gate PASSED Session 7;
+   record verified URL) and remaining **owner decisions:** demo video,
+   hosted demo (options in `SUBMISSION_ROUTE_AND_READINESS.md` §6).
 4. **Owner's final go + screenshot**, then submit via
    https://forms.gle/MZh3wVj4VYKg8qb36.
 

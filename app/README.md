@@ -25,9 +25,11 @@ bundled locally via @fontsource so the dashboard works offline.
 
 ## Run
 
+Requires Node ≥ 22.18 (declared in `package.json` engines).
+
 ```sh
 cd app
-npm install
+npm install   # once; may need network access
 npm run dev      # http://127.0.0.1:5173
 npm run build    # tsc + vite build
 npm run typecheck

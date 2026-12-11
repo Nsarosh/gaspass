@@ -24,9 +24,12 @@ Nothing here has been submitted, emailed, uploaded, hosted, or pushed.
    formats, with ready / needs-user / needs-confirmation status.
 5. `SUBMISSION_ROUTE_AND_READINESS.md` — deadlines/forms/artifacts/
    judging/ChallengeSponsor + repo/LICENSE/demo/hosted prep.
-6. `SOURCE_REFERENCE.md` — branch `phase-8577-nemotron-audit`, base
-   HEAD `faa42c3` + Session 4 integration, and the plain statement
-   that no git remote exists yet.
+6. `SOURCE_REFERENCE.md` — branch `phase-8577-nemotron-audit`, HEAD
+   `1aec6a3` + Session 6/7 license/doc integration (Session 7
+   integration commit), and the plain
+   statement that the public repo + MIT are owner-approved with the
+   clean-clone gate PASSED Session 7 with the approved push next
+   (no URL recorded yet).
 7. `MANIFEST.md` — every bundle file with size and SHA-256 hash.
 
 ## Contents

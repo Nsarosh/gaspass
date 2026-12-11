@@ -2,17 +2,29 @@
 
 Two paths: (1) an offline evaluator quickstart that runs in seconds
 with no wallet, network, signing, or secrets; (2) the integration path
-for sponsoring real calls. Prerequisites: Node ≥ 20. Foundry
-(`forge`/`anvil`) is needed only for the contract tests and the local
-end-to-end example, not for path 1.
+for sponsoring real calls. Prerequisites: Node ≥ 20 (the dashboard
+app in §3 declares Node ≥ 22.18). Installing
+dependencies once (`npm install`) may need network access; after that
+install, the quickstart run itself is offline. Foundry
+(`forge`/`anvil`) is needed for the contract tests, the SDK test suite
+(it starts a local Anvil and reads the `forge build` artifacts in
+`out/`), and the local end-to-end example, not for
+path 1. Python 3 is needed only for the detector tests (§3).
+
+Cloning: use a recursive clone so the Foundry submodule
+(`lib/openzeppelin-contracts`) is present for the contract path, e.g.
+`git clone --recursive <repo-url>`; in an existing checkout run
+`git submodule update --init --recursive` before `forge build` /
+`forge test`. The offline quickstart (path 1) does not need the
+submodule.
 
 ## 1. Offline quickstart (simulation + receipt reconciliation)
 
 From the repo root:
 
 ```bash
-npm --prefix sdk install   # once
-npm --prefix sdk run example:quickstart
+npm --prefix sdk install   # once; may need network access
+npm --prefix sdk run example:quickstart   # runs offline
 ```
 
 Expected output (exact; the example asserts every value and exits
@@ -127,19 +139,31 @@ Honest constraints on this path:
 
 ## 3. Run the tests
 
+Install dependencies once first (may need network access); the test
+runs themselves are local/offline. Prerequisites per suite: SDK tests
+need Anvil on PATH (Foundry; the suite starts a local Anvil) **and**
+the compiled contract artifacts in `out/` — run `forge build` (with
+the git submodule initialized, see top of this file) before
+`npm --prefix sdk test`, or the Anvil-backed suites fail with
+`ENOENT … out/GasPassRegistry.sol/GasPassRegistry.json`; the app
+declares Node ≥ 22.18; detector tests need Python 3.
+
 ```bash
-npm --prefix sdk test                  # SDK vitest suite (local anvil)
+npm --prefix sdk install               # once; may need network
+npm --prefix app install               # once; may need network; Node >= 22.18
+export PATH="$HOME/.foundry/bin:$PATH"
+git submodule update --init --recursive   # once; may need network
+forge build                            # artifacts in out/ — SDK tests read them
+npm --prefix sdk test                  # SDK vitest suite (needs Anvil + out/)
 npm --prefix sdk run typecheck
 npm --prefix sdk run typecheck:examples
 npm --prefix sdk run build
 npm --prefix app test                  # dashboard battery
 npm --prefix app run typecheck && npm --prefix app run build
-export PATH="$HOME/.foundry/bin:$PATH"
-forge build
 forge test                             # 1,469 passed / 56 failed / 2 skipped —
                                        # the 56 are the known baseline set;
                                        # the suite exits 1 and is NOT green
-python3 -m unittest discover -s detector/tests
+python3 -m unittest discover -s detector/tests   # needs Python 3
 python3 -m unittest discover -s detector/monitor/tests
 ```
 

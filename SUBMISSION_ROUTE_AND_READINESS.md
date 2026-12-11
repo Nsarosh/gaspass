@@ -1,8 +1,14 @@
 # GasPass — Submission Route, Deadlines & Readiness Prep
 
-Phase 8.5.87 Session 2 (S2 reconcile, 2026-12-11). **Preparation only:**
-nothing here was pushed, published, submitted, emailed, hosted, or signed,
-and no account was created and no license was chosen for the owner.
+Phase 8.5.87 Session 2 (S2 reconcile, 2026-12-11); repo/LICENSE
+decisions updated Phase 8.5.91 Session 6. **Preparation only:** nothing
+here was pushed, published, submitted, emailed, hosted, or signed by
+S2. Owner has since approved (2026-12-11) a public GitHub repository
+`gaspass` under Nsarosh (fallback `pharos-gaspass`), `main` branch, MIT
+license (root `LICENSE`, Copyright (c) 2026 Noman Siddik Arosh);
+clean-clone gate PASSED 2026-12-11 (Phase 8.5.92 Session 7); the
+owner-approved initial push is next, so no repository URL is
+recorded yet.
 Coordinator integrates/commits; the owner's explicit final go (with
 screenshot) is still required before any submission.
 
@@ -44,7 +50,8 @@ confirmation item (§7).
 
 ## 3. Required artifacts (per announcement/guide as supplied)
 
-- Git repository link (see §6 — no remote exists yet; owner decision).
+- Git repository link (see §6 — public repo + MIT owner-approved;
+  clean-clone gate PASSED Session 7, approved push next, URL not yet recorded).
 - README (repo `README.md` + `SUBMISSION_README.md`).
 - Verification scripts (in-repo: `scripts/VerifyDeployment.s.sol` and the
   test/evidence commands in `README.md`; ChallengeSponsor receipt
@@ -90,11 +97,17 @@ Decision 9; A exact-edge Approved vs over-edge Decision 9; gasLimit
 Quota A 0.02→0.01985 PROS, B 0.01→0.00985 PROS; sender deltas 0;
 full expected-vs-actual in `evidence/challenge-sponsor/RESULTS.md`.
 
-## 6. Repo link / LICENSE / demo / hosted readiness (prep only)
+## 6. Repo link / LICENSE / demo / hosted readiness
 
-### 6.1 GitHub public vs private (owner decision, nothing pushed)
+### 6.1 GitHub public repo (owner-approved; clean-clone gate PASSED Session 7, push next)
 
-Current state: no git remote (`git remote -v` empty), no LICENSE, no CI.
+Decision (2026-12-11): public GitHub repository `gaspass` under
+Nsarosh (fallback `pharos-gaspass`), `main` branch. Full-history
+secret scan reported clean in Session 5; root MIT `LICENSE` added in
+Session 6. No CI. Clean-clone gate PASSED 2026-12-11 (Phase 8.5.92
+Session 7); the owner-approved push is next — record the verified URL
+in `SUBMISSION_CHECKLIST.md` afterwards; do not cite a URL before then. The options table below is retained as the decision
+record.
 
 | Option | Pros | Cons / risks |
 |---|---|---|
@@ -102,24 +115,25 @@ Current state: no git remote (`git remote -v` empty), no LICENSE, no CI.
 | Private repo + judge invite | Keeps code non-public | Judges may not accept invites / may score reproducibility lower; form may expect a public link — confirm in guide |
 | Archive upload only | No hosting decision | Weakest reproducibility; may not satisfy "Git repo" requirement |
 
-Exact steps once owner approves (do not run before approval):
-1. Owner picks host/account/repo name and public/private; creates repo
-   (or authorizes creation explicitly — S2 created none).
-2. Secret-scan working tree **and full git history** (non-printing scan;
-   counts only). Confirm `.env`/keys absent; `.gitignore` already covers
-   `.env`, `*.pem`, `*.key`.
-3. Add LICENSE if chosen (§6.2) and confirm README quickstart works from
-   a clean clone.
-4. `git remote add origin <owner-supplied URL>`, push the submission
-   branch (or a clean submission branch if owner prefers), tag the
-   submitted commit, record repo URL + commit hash in
-   `SUBMISSION_CHECKLIST.md` draft fields.
-5. Open the repo link logged-out (if public) to verify judges can read it.
+Approved execution steps (Sessions 6–7):
+1. Clean-clone gate: DONE — PASSED 2026-12-11 (Session 7; fresh clone,
+   README quickstart + SDK/app/Foundry/detector/monitor gates; see
+   `reports/DAILY_PROGRESS.md` Session 7 entry).
+2. Secret scan: full-history scan reported clean (Session 5); re-scan
+   the bundle/working tree after doc integration (counts only).
+3. Root MIT `LICENSE` added (§6.2); confirm it is in the pushed tree.
+4. Create the public repo (`gaspass`, fallback `pharos-gaspass`),
+   push `main`, tag the submitted commit, record the verified repo
+   URL + commit hash in `SUBMISSION_CHECKLIST.md` draft fields.
+5. Open the repo link logged-out to verify judges can read it.
 
-### 6.2 LICENSE choices (owner decision, none chosen)
+### 6.2 LICENSE (owner decision: MIT)
 
-No LICENSE file exists; without one, default copyright applies (others
-have no reuse rights) — some judges/forms treat that as incomplete.
+MIT, root `LICENSE`, Copyright (c) 2026 Noman Siddik Arosh;
+`sdk/package.json` and `app/package.json` declare MIT. Third-party
+components retain their own licenses (vendored `lib/`, npm
+dependencies, files with their own SPDX headers). The choices table
+below is retained as the decision record.
 
 | Choice | Implication |
 |---|---|
@@ -128,8 +142,8 @@ have no reuse rights) — some judges/forms treat that as incomplete.
 | GPL-3.0 | Copyleft: derivatives must stay open; may deter commercial reuse |
 | No license / proprietary | Keeps all rights; may fail a form/guide requirement if one exists |
 
-Owner must pick (and confirm copyright holder name/year) before any
-public push; S2 did not add a LICENSE file.
+Owner picked MIT (holder above) on 2026-12-11; `LICENSE` added in
+Session 6.
 
 ### 6.3 Demo video (owner decision; assets ready)
 
@@ -162,8 +176,10 @@ a public surface needing owner approval. S2 hosted nothing.
    receipts in `evidence/challenge-sponsor/RESULTS.md`).
 3. Dec 15: decide whether any `code@pharos.xyz` email is needed before
    16 Dec 21:59 Dhaka (assessment: not required for compliance).
-4. Repo: host/account/name, public vs private, push approval.
-5. LICENSE choice + copyright holder (or explicitly none).
+4. Repo: public `gaspass` under Nsarosh (fallback `pharos-gaspass`)
+   approved; clean-clone gate PASSED Session 7 — execute the approved
+   push next, record verified URL.
+5. LICENSE: MIT decided and added; no further decision needed.
 6. Demo video: record or submit without; hosted demo: host or not.
 7. Team/contact/social details for form fields; final wording approval.
 8. Final go + screenshot before submitting via the submission form.

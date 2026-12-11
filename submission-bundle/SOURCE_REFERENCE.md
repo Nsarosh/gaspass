@@ -1,7 +1,7 @@
 # GasPass — Source Reference
 
-Prepared in Phase 8.5.85, reconciled through Phase 8.5.89 Session 4
-(preparation only). No submission, registration, email, upload, push,
+Prepared in Phase 8.5.85, reconciled through Phase 8.5.89 Session 4;
+repo/LICENSE wording updated Phase 8.5.91 Session 6 (preparation only). No submission, registration, email, upload, push,
 hosting, account creation, deployment, or spend was performed. Route:
 announcement final Sat 19 Dec 2026 23:59 UTC+8 (21:59 Dhaka),
 submission https://forms.gle/MZh3wVj4VYKg8qb36, registration
@@ -13,10 +13,11 @@ confirmation (see `SUBMISSION_ROUTE_AND_READINESS.md`).
 
 - Worktree: `~/workspace/8577-nemotron-audit/worktree`
 - Branch: `phase-8577-nemotron-audit`
-- Base HEAD at reconcile: `faa42c3` (Phase 8.5.88 simulation +
-  receipt verifier) plus Phase 8.5.89 Session 4 integration
-  (explainability + evaluator README/quickstart + QA); final submitted
-  commit recorded at submission. Foundry counts measured at `f56148a`.
+- HEAD at reconcile: `1aec6a3` (Phase 8.5.89 Session 4 integration:
+  explainability + evaluator README/quickstart + QA) plus Phase 8.5.91
+  Session 6/7 license/doc integration in the Phase 8.5.92 Session 7
+  integration commit; final submitted commit recorded at submission. Foundry counts measured at
+  `f56148a`.
 - Bundle documents are byte-for-byte copies of files in that tree (see
   `MANIFEST.md`), except bundle-only README/SOURCE_REFERENCE/MANIFEST.
   If any source changes, re-sync copies and regenerate `MANIFEST.md`
@@ -32,13 +33,13 @@ confirmation (see `SUBMISSION_ROUTE_AND_READINESS.md`).
   health), with a bundle copy in `deployment/atlantic-testnet.json`;
   see `deployment/DEPLOYMENT_RECORD_NOTE.md`.
 
-## Git remote — plainly stated
+## Git remote / license — plainly stated
 
-**No git remote exists** for this repo. A Git repo is a required
-artifact, so the owner must pick host/public-vs-private and approve any
-push (options + exact steps: `SUBMISSION_ROUTE_AND_READINESS.md` §6.1);
-no account was created and nothing was pushed. No LICENSE chosen yet
-(§6.2); demo/hosted decisions in §6.3–6.4.
+Owner-approved (2026-12-11) public GitHub repository `gaspass` under Nsarosh (fallback `pharos-gaspass`), `main` branch, MIT license (root `LICENSE`, Copyright (c) 2026 Noman Siddik Arosh); clean-clone gate PASSED 2026-12-11 (Phase 8.5.92 Session 7); the owner-approved initial push is next, so no repository URL is recorded yet. A Git repo is a required
+artifact; record the verified URL here and in
+`SUBMISSION_CHECKLIST.md` after the push, and do not cite a URL before
+then. Third-party components retain their own licenses. Demo/hosted
+decisions remain in `SUBMISSION_ROUTE_AND_READINESS.md` §6.3–6.4.
 
 ## Live deployment and current verified numbers (summary)
 

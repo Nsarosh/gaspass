@@ -10,21 +10,49 @@
 *seed*phrase*
 *wallet*export*
 *.mnemonic
+*.p12
+*.pfx
+*.keystore
+id_rsa*
+id_ed25519*
+.envrc
+credentials*.json
+*service-account*.json
 
 # Dependencies
 node_modules/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
 
 # Build outputs
 out/
 cache/
 artifacts/
 coverage/
+htmlcov/
 dist/
+build/
+.next/
+.turbo/
+*.tsbuildinfo
 
 # Foundry broadcast artifacts: real --broadcast runs are committable
 # provenance (addresses + tx hashes), but dry-run simulations must never
 # be committed — they hold simulated addresses, not a deployment.
 broadcast/*/dry-run/
+# Local Anvil (chain 31337) broadcast artifacts from tests/examples are
+# simulated local deployments, never provenance:
+broadcast/*/31337/
 
-# OS
+# OS / editor / local agent-session outputs
 .DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.muse/
+*.log
+# (already-tracked phase86 probe logs stay tracked; this only stops new logs)

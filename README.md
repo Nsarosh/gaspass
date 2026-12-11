@@ -8,8 +8,10 @@ under per-policy caps, quota dimensions, reservations, and a
 self-defending controller, with reserve-inclusive postOp accounting
 that an evaluator can verify wei-exactly, offline.
 
-**Verify first, in one command** (no network, wallet, signing, or
-secrets): `npm --prefix sdk run example:quickstart` — see
+**Verify first, in one command** (after the one-time dependency
+install, which may need network access; the quickstart run itself
+needs no network, wallet, signing, or secrets):
+`npm --prefix sdk run example:quickstart` — see
 [Quickstart](#quickstart-offline-no-transaction) and
 `docs/QUICKSTART.md`. Architecture: `docs/ARCHITECTURE_OVERVIEW.md`.
 Demo (< 3 min): `docs/DEMO_SCRIPT.md`. Full status, deployment record,
@@ -177,7 +179,9 @@ To verify the boundary/control evidence yourself:
    1-wei tamper flips the verdict to `mismatch`.
 2. Re-run the pinned tests: `npm --prefix sdk test` (fixtures in
    `sdk/test/reconcile.test.ts`: real boundary/control, op2/op3 I1
-   identities, adversarial malformed receipts).
+   identities, adversarial malformed receipts). The full SDK suite
+   needs Anvil on PATH and the `forge build` artifacts in `out/`
+   first — see `docs/QUICKSTART.md` §3 for the exact order.
 3. Check on-chain independently: fetch each tx hash from an Atlantic
    RPC/explorer (`eth_getTransactionReceipt`), confirm status, the
    `QuotaReserved` log, and quota/balance state at block−1 vs the
@@ -189,8 +193,8 @@ To verify the boundary/control evidence yourself:
 ## Quickstart (offline, no transaction)
 
 ```bash
-npm --prefix sdk install   # once; Node >= 20
-npm --prefix sdk run example:quickstart
+npm --prefix sdk install   # once; Node >= 20; may need network
+npm --prefix sdk run example:quickstart   # runs offline
 ```
 
 Simulates the exact quota edge (accept, Decision 0) and the
@@ -305,8 +309,10 @@ fully-secure claim is made.
 - **Timelock undeployed**, no signers; single-operator interim.
   Rig pin is rehearsal-only, not live evidence.
 - **56 Foundry baseline failures** remain (suite exits 1).
-- **No git remote, no LICENSE file yet**; dependency audit status
-  unknown (`npm audit` policy-blocked — unknown, not a pass); no CI.
+- **Public repo + MIT approved; clean-clone gate PASSED (2026-12-11, Phase 8.5.92 Session 7), approved push next**
+  (see License; no repository URL recorded yet); dependency audit
+  status unknown (`npm audit` policy-blocked — unknown, not a pass);
+  no CI.
   Key rotation remains the owner's outstanding action.
 - Submission route/deadline: announcement 19 Dec 2026 21:59 Dhaka vs
   guide campaign ending 17 Dec — plan conservatively for 17 Dec;
@@ -334,5 +340,14 @@ lib/         forge-std, openzeppelin-contracts
 
 Never commit secrets. `.env`, `*.pem`, `*.key`, seed phrases and
 wallet exports are git-ignored; copy `.env.example` to `.env` locally.
-No private key or seed appears anywhere in this repo. This repo has
-**no git remote** configured.
+No private key or seed appears anywhere in this repo.
+
+## License
+
+MIT — see `LICENSE` (Copyright (c) 2026 Noman Siddik Arosh).
+Owner-approved (2026-12-11): public GitHub repository `gaspass` under Nsarosh (fallback `pharos-gaspass`), `main` branch, MIT license (root `LICENSE`, holder Noman Siddik Arosh). Clean-clone gate PASSED 2026-12-11 (Phase 8.5.92 Session 7); the owner-approved initial push is next, so no repository URL is recorded yet — do not cite a URL until the push is verified.
+Third-party components retain their own licenses: vendored libraries
+under `lib/` (forge-std, OpenZeppelin Contracts), npm dependencies in
+`sdk/` and `app/`, and any file carrying its own
+`SPDX-License-Identifier` header are governed by those terms, not by
+the root MIT grant.

@@ -94,3 +94,57 @@ decisions, Dec 15 email decision, form details, final go + screenshot.
 R-23 OPEN disclosed; MED-1 B-1:1 and QuotaEngine advisory-only stand.
 Next: owner decisions (repo/LICENSE first) → push → form draft →
 final go. Estimated: repo+license ~half day incl. history secret scan.
+
+## 2026-12-11 — Phase 8.5.91 Session 5 (repo prep; push held)
+
+Full-history secret scan reported CLEAN. Clean-clone verification was
+blocked in that session, so the public push was held pending that gate.
+One uncommitted `.gitignore` hygiene fix was left in the worktree
+(preserved for the Session 6 integration commit; HEAD remained
+`1aec6a3`). No commit, push, submission, email, or spend in Session 5.
+Remaining at end of Session 5: clean-clone gate, LICENSE/doc
+integration, then the owner-approved public push.
+
+## 2026-12-11 — Phase 8.5.91 Session 6 (license/doc integration)
+
+Owner approvals: public GitHub repo (`gaspass` under Nsarosh, fallback
+`pharos-gaspass`, `main`) + MIT license, push if scan clean; plain-words
+approval to run the clean-clone test, fix doc/license, then push.
+Completed: root MIT `LICENSE` (Copyright (c) 2026 Noman Siddik Arosh),
+`app/package.json` MIT, README License section, QUICKSTART fixes,
+checklist/route/summary/source-reference updates, bundle re-sync.
+SPDX 141/141, no shipped copyleft. Bundle 82 files. Submission itself
+still requires the owner's final go + screenshot; R-23 OPEN, MED-1
+B-1:1 and QuotaEngine advisory-only stand; Foundry 1,469/56/2 remains
+disclosed not-green, SDK 301/301, app 307/307; dependency audit status
+unknown (`npm audit` policy-blocked — unknown, not a pass).
+
+## 2026-12-11 — Phase 8.5.92 Session 7 (clean-clone gate PASS + integration commit)
+
+Owner approval 2026-12-11 ~17:04 Dhaka: fix all problems and execute.
+Clean-clone gate: **PASS** (fresh clone on a disk-backed path; `/tmp`
+is a 512 MB tmpfs, so the clone lives outside it). Exact results:
+SDK install exit 0; offline quickstart exit 0 with exact expected
+output (exact-edge Decision 0 quotaAfter 0; over-edge Decision 9
+shortfall 100,000 wei; boundary tx `0xda5df4e6…d520d` reconciled
+23/0/0; control tx `0xd1b3209f…bc61` reconciled 21/0/0; 1-wei tamper
+mismatch); SDK tests initially failed on a QUICKSTART ordering defect
+(submodule + `forge build` must precede SDK tests) — fixed in
+`docs/QUICKSTART.md`, README and sdk/app READMEs (incl. Node >=22.18
+for the app, SDK 301 tests / 18 files), after which SDK tests
+301/301 (18 files) exit 0, SDK typecheck/examples/build exit 0; app
+install, tests 307/307, typecheck and build exit 0; submodule init
+exit 0; `forge build` exit 0; `forge test` 1,469 passed / 56 failed /
+2 skipped — the 56 are the known disclosed baseline failures (exit 1
+expected, not green); detector 377/377; monitor 38/38. `.gitignore`
+gained `broadcast/*/31337/` (local Anvil artifacts). Dependency audit
+status remains unknown (`npm audit` policy-blocked — unknown, not a
+pass); no CI. Session 5/6/7 integration committed locally in this
+session (see git log); the owner-approved public push
+(`gaspass` under Nsarosh, fallback `pharos-gaspass`, `main`) is next,
+and no repository URL is recorded until the push is verified.
+No form submission, email, transaction, signing, spending, hosting or
+wallet use in Session 7. Remaining: approved push + URL recording,
+deadline 17 vs 19 Dec + registration confirmation, demo/hosted
+decisions, Dec 15 email decision, form details, owner's final go +
+screenshot.

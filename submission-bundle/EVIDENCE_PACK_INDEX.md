@@ -139,4 +139,5 @@ preserved as history, not rewritten.
   paymaster agrees with the historical live `eth_getCode` measurement
   in `TEST_EVIDENCE.md` §4.
 - Dependency audit **unknown** (`npm audit` 403 policy-blocked); no CI;
-  no git remote; key rotation is the user's outstanding action.
+  public repo + MIT owner-approved, clean-clone gate PASSED Session 7, approved push next (no
+  URL recorded yet); key rotation is the user's outstanding action.

@@ -17,6 +17,7 @@
   "engines": {
     "node": ">=22.18"
   },
+  "license": "MIT",
   "name": "@pharos-gaspass/dashboard",
   "private": true,
   "scripts": {

@@ -36,7 +36,10 @@ Requires Node ≥ 20. Chain interaction is all
 [viem](https://viem.sh/) (`viem@2.58.10`); there is no other chain
 dependency. Foundry (`forge`, `anvil`) is needed for the example/tests
 — they resolve `anvil` from `$ANVIL_BIN`, `~/.foundry/bin/anvil`, or
-PATH.
+PATH, and the Anvil-backed suites deploy from the `forge build`
+artifacts in the repo-root `out/`, so run `forge build` at the repo
+root (after `git submodule update --init --recursive`) before
+`npm test` in a fresh clone.
 
 ## Quick start
 
@@ -408,7 +411,8 @@ used for, any live network.
 
 ## Tests
 
-Vitest (`npm test`). One anvil instance for the whole run
+Vitest (`npm test`; needs Anvil plus the repo-root `forge build`
+artifacts in `out/` — see Install). One anvil instance for the whole run
 (`test/global-setup.ts`); each file deploys its own fresh contracts.
 
 | File | Coverage |
@@ -426,8 +430,14 @@ Vitest (`npm test`). One anvil instance for the whole run
 | `test/mandatory-reservation.test.ts` (7) | Mandatory-reservation policy end-to-end on anvil |
 | `test/stream-checkpoint.test.ts` (3) | SDK stream checkpoint caller settles stream-linked ops (streams are OFF on the live deployment) |
 | `test/phase85-sergeant3.test.ts` (7) | Receipt-timeout typing (`USEROP_RECEIPT_TIMEOUT`), timeout/poll validation, stream-read failure surfacing |
+| `test/simulate.test.ts` (38) | Policy simulation (`simulatePolicy`) decision parity incl. exact/over quota edge |
+| `test/reconcile.test.ts` (25) | Receipt reconciliation (`reconcileReceipt`) wei-exact checks + tamper/mismatch cases |
+| `test/explain.test.ts` (52) | Quota explainability parity against the recorded ChallengeSponsor evidence cases |
+| `test/quickstart.test.ts` (1) | Pins the offline quickstart example's printed claims |
+| `test/phase8584-sergeant2.test.ts` (29) | SDK/API hardening regressions: adversarial bundler responses, validation gaps (stubbed clients, no chain) |
 
-156 tests, all passing (2026-12-11, Phase 8.5.81; 13 files).
+301 tests, all passing (18 files; clean-clone verified 2026-12-11,
+Phase 8.5.92 Session 7 — after `forge build`, see Install).
 `npm run typecheck` and `npm run typecheck:examples` (which covers
 `src/`, `examples/`, `templates/`, and `test/`) both exit 0 — the 30
 pre-existing type errors recorded in Phase 8.5.78 are fixed.

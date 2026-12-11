@@ -1,4 +1,4 @@
-# GasPass — Submission Checklist (Phase 8.5.89 Session 4, preparation only)
+# GasPass — Submission Checklist (Phase 8.5.89 Session 4; repo/LICENSE updated Phase 8.5.91 Session 6)
 
 The send-ready bundle is `submission-bundle/` in this worktree (see its
 `README.md` and `MANIFEST.md`; a copy of this checklist is inside it).
@@ -15,6 +15,7 @@ registration status. Guide:
 https://daffy-helicona-72b.notion.site/Build-Gasless-on-Pharos-Developer-Challenge-42be6346f1e880538bc4d1da4389ca72?pvs=73.
 Nothing has been
 submitted, registered, emailed, uploaded, pushed, hosted, or spent by S2.
+Repo/LICENSE update (Sessions 6–7): owner-approved (2026-12-11) public GitHub repository `gaspass` under Nsarosh (fallback `pharos-gaspass`), `main` branch, MIT license (root `LICENSE`, Copyright (c) 2026 Noman Siddik Arosh); clean-clone gate PASSED 2026-12-11 (Phase 8.5.92 Session 7); the owner-approved initial push is next, so no repository URL is recorded yet.
 
 Status key: **ready** = done/in bundle · **needs-user** = owner decision/action ·
 **needs-confirmation** = user/Code Cao fact.
@@ -37,16 +38,16 @@ Status key: **ready** = done/in bundle · **needs-user** = owner decision/action
 | Screenshots | ready | `submission-bundle/screenshots/` — 23 numbered PNGs (dark/light/mobile) + 6 final live/demo PNGs + `screenshot-report.json` (report covers shots 01–21; 22–23 and finals noted in bundle README). |
 | Deployment proof (addresses, chain, verification) | ready | Filled historical record on branch: `deployments/atlantic-testnet.json` (`verified: true`, historical commit `91998ce`, Atlantic 688689, VerifyDeployment 24/0/0) + bundle copy/note; singleton + unit addresses and op2/op3 I1 proof in `SUBMISSION_README.md`. Historical evidence, not current RPC health. |
 | Test evidence | ready | `submission-bundle/audit/TEST_EVIDENCE.md` + 8.5.84 report: Foundry 1,469/56/2 (56 known baseline failures, disclosed), SDK 301/301, app 307/307, detector 377/377, monitor 38/38, WCAG 2.2 AA. |
-| Source snapshot reference | ready | `submission-bundle/SOURCE_REFERENCE.md` — branch `phase-8577-nemotron-audit`, base HEAD `faa42c3` + Session 4 integration (final submitted commit recorded at submission; Foundry counts measured at `f56148a`). |
+| Source snapshot reference | ready | `submission-bundle/SOURCE_REFERENCE.md` — branch `phase-8577-nemotron-audit`, HEAD `1aec6a3` (Session 4 integration) + Session 6/7 license/doc integration in the Phase 8.5.92 Session 7 integration commit (final submitted commit recorded at submission; Foundry counts measured at `f56148a`). |
 | ChallengeSponsor boundary/control evidence | **ready** | ChallengeSponsor `0xfa219F1493D5ee63cEbC266327E40F0A299D431B`, ReferenceApp `0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983`, SponsorRegistry `0x6971878d08a820dcd2ac83a879752788ade4f6c5`; A boundary + zero-spend boundaries + B control executed, receipts independently verified; bundle copy under `evidence/challenge-sponsor/`. |
 | Verification scripts | ready | `scripts/VerifyDeployment.s.sol`, offline `npm --prefix sdk run example:quickstart`, simulation/explainability/reconcile test suites, and receipt checks per `evidence/challenge-sponsor/TX_PLAN.md` + `sdk/RECONCILE.md`. |
-| Repository link | **needs-user** | **No git remote exists.** Required artifact is a Git repo; owner picks host/public-vs-private and approves push (options + exact steps in `SUBMISSION_ROUTE_AND_READINESS.md` §6.1). No account created, nothing pushed. |
+| Repository link | **approved, gate passed, push next** | Owner-approved (2026-12-11) public GitHub repository `gaspass` under Nsarosh (fallback `pharos-gaspass`), `main` branch, MIT license (root `LICENSE`, Copyright (c) 2026 Noman Siddik Arosh); clean-clone gate PASSED 2026-12-11 (Phase 8.5.92 Session 7); the owner-approved initial push is next, so no repository URL is recorded yet. Record the verified URL here after push; do not cite a URL before then. |
 | Demo video | **needs-user** | None exists (no .mp4/.mov/.webm). Assets + 2–3 min script ready in route doc §6.3; owner decides record or submit without. |
 | Live demo URL (hosted dashboard) | **needs-user** | None exists; static-host options/risks in route doc §6.4. Owner decides; S2 hosted nothing. |
 | Submission / registration forms | ready (links) | Submission https://forms.gle/MZh3wVj4VYKg8qb36 · registration https://forms.gle/7hU3vY5B9r3NMEKi7. Not submitted/registered by S2; confirm registration status + exact field list from live guide. |
 | Deadline | **needs-confirmation** | Announcement 19 Dec 23:59 UTC+8 vs guide 7–17 Dec; plan 17 Dec. Email cutoff 16 Dec 21:59 Dhaka (`code@pharos.xyz`), decide by Dec 15. |
 | Form fields (draft values below) | **needs-confirmation** + needs-user | Confirm exact fields from live guide/form; owner supplies team/contact details and approves wording. Judging: usefulness, boundary verification, reproducibility. |
-| License | **needs-user** | No LICENSE file; none chosen for owner. MIT/Apache-2.0/GPL-3.0/none implications in route doc §6.2. Decide before any public push. |
+| License | **ready** | MIT; root `LICENSE` (Copyright (c) 2026 Noman Siddik Arosh), `sdk/package.json` and `app/package.json` declare MIT; third-party components retain their own licenses (route doc §6.2). |
 | Final go-ahead + pre-submission screenshot | **needs-user** | Hard gate above. |
 | Disclosed residuals acknowledged | ready (disclosed) | R-23 OPEN; QuotaEngine fully-configured advisory-only; MED-1 B-1:1 accepted; streams OFF; timelock undeployed; no screen-reader session. All in `SUBMISSION_README.md` "Honest limitations". Owner weighs R-23 at submission time. |
 
@@ -77,7 +78,7 @@ route, deadline, or eligibility.
 - **Full address table:** `SUBMISSION_README.md` (registry, defender,
   NFT, reservation, policy IDs for both topologies) and
   `deployment/atlantic-testnet.json`.
-- **Repository link:** needs-user (no git remote yet; required artifact).
+- **Repository link:** approved public repo, clean-clone gate PASSED Session 7, approved push next; URL to be recorded after verified push (none recorded yet).
 - **ChallengeSponsor tx hashes:** boundary A `0xda5df4e6106b9a6c85d1967aa5e2b004df27b5e017eff1efb4712a4d617d520d` (status 0, block 34,405,531); control B `0xd1b3209f3ca1c4677b61d6cc8f5b57f33e250890d46202783e05b4b39468bc61` (status 1, block 34,405,552); zero-spend boundary decisions in `evidence/challenge-sponsor/RESULTS.md`.
 - **GasPass live-proof tx hashes:** op2/op3 in `SUBMISSION_README.md`.
 - **Demo video / live demo URL:** needs-user (none exists yet).
@@ -110,17 +111,17 @@ it travels by repo link or archive once the owner chooses the route
 
 ## Secret scan
 
-Re-run at Phase 8.5.89 Session 4 integration over 52 bundle text files
-(non-printing credential-value pattern scan; hit counts only, no
-contents printed, logged, or saved): **0 hits**. Re-run before sending
+Re-run at Phase 8.5.91 Session 6 license/doc integration over 53 bundle
+text files (non-printing credential-value pattern scan; hit counts
+only, no contents printed, logged, or saved): **0 hits**. Re-run before sending
 if any bundle file changes. No
 `.env`/credential files are in the bundle; the deployment record
 contains only public on-chain addresses/IDs.
 
 ## Coordinator re-sync warning
 
-Bundle files are copies, re-synced in Phase 8.5.89 Session 4
-(explainability + evaluator README/quickstart + QA integration) with
+Bundle files are copies, re-synced in Phase 8.5.91 Session 6
+(license/doc integration; previously Session 4) with
 `MANIFEST.md` regenerated
 (sizes + SHA-256). If any source changes afterwards, re-copy and
 regenerate the manifest again before sending.
