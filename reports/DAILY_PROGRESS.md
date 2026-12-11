@@ -537,3 +537,25 @@ typecheck+build exit 0, CI detector job extended with intelligence suite.
 Limitations: dashboard detector feed still unwired (feed signals UNKNOWN
 live), scores are rule mappings not probabilities, no labelled corpus,
 Copilot keyword-intent based. No deploy/spend/tx/submit/email.
+
+## 2026-12-11 night — ScopedAuthorization High fix (S3 docs/SDK/gates)
+
+Completed (S3): SDK check — no ScopedAuthorization helper exists;
+scope-blind reads (`getAuthorization`/`isAuthorized`) labelled in
+sdk/src/types.ts, sdk/src/inspection.ts, sdk/README.md (per-op
+enforcement is on-chain `getAuthorizationForCalls`; helper pending
+ABI regen). Docs: LIMITATIONS #13 rewritten (fixed in repo, NOT
+redeployed, ScopedAuthorization not on Atlantic, registry-grant OR
+semantics preserved), THREAT_MODEL T-04 + STRIDE/component rows,
+README, ARCHITECTURE_OVERVIEW, SUBMISSION_README, FINAL_FORM_DRAFT
+limitations paste, CHANGELOG entry; bundle mirrors re-synced +
+MANIFEST hashes updated.
+Gates (S3-run snapshot): enforcement suite 29/29, unit 31/31,
+integration 14/15 (1 FAIL test_perOp_grantTarget_opOtherAllowlisted
+Target_rejected: PaymasterAlreadyBound — S2-owned, unresolved at
+snapshot), SDK 315/315 + typecheck 0, app 653/653 (parallel app work
+in flight), intelligence 40/40, monitor 59/59, detector 417/419
+(2 stdlib-import failures in parallel detector work), judge-repro
+PASS 5/5, diff secret scan clean, stash preserved.
+No deploy/spend/tx/signing/submit/email/push. Changes uncommitted
+for coordinator.

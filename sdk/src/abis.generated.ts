@@ -336,6 +336,45 @@ export const gasPassRegistryAbi = [
   },
   {
     "type": "function",
+    "name": "getAuthorizationForCalls",
+    "inputs": [
+      {
+        "name": "policyId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "user",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "targets",
+        "type": "address[]",
+        "internalType": "address[]"
+      },
+      {
+        "name": "selectors",
+        "type": "bytes4[]",
+        "internalType": "bytes4[]"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "granted",
+        "type": "bool",
+        "internalType": "bool"
+      },
+      {
+        "name": "expiry",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "getDailySpent",
     "inputs": [
       {
@@ -554,6 +593,25 @@ export const gasPassRegistryAbi = [
   {
     "type": "function",
     "name": "getPolicySpent",
+    "inputs": [
+      {
+        "name": "policyId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "getPolicyWindowSeconds",
     "inputs": [
       {
         "name": "policyId",
@@ -959,6 +1017,19 @@ export const gasPassRegistryAbi = [
   },
   {
     "type": "function",
+    "name": "quotaEngine",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "recordSpend",
     "inputs": [
       {
@@ -1099,10 +1170,49 @@ export const gasPassRegistryAbi = [
   },
   {
     "type": "function",
+    "name": "scopedAuthorization",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "setEntitlementToken",
     "inputs": [
       {
         "name": "newToken",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "setQuotaEngine",
+    "inputs": [
+      {
+        "name": "newEngine",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "setScopedAuthorization",
+    "inputs": [
+      {
+        "name": "newAuth",
         "type": "address",
         "internalType": "address"
       }
@@ -1408,6 +1518,56 @@ export const gasPassRegistryAbi = [
   },
   {
     "type": "event",
+    "name": "QuotaEngineConsumeFailed",
+    "inputs": [
+      {
+        "name": "policyId",
+        "type": "bytes32",
+        "indexed": true,
+        "internalType": "bytes32"
+      },
+      {
+        "name": "user",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "amount",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      },
+      {
+        "name": "reason",
+        "type": "bytes",
+        "indexed": false,
+        "internalType": "bytes"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "QuotaEngineUpdated",
+    "inputs": [
+      {
+        "name": "oldEngine",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "newEngine",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
     "name": "RoleAdminChanged",
     "inputs": [
       {
@@ -1474,6 +1634,25 @@ export const gasPassRegistryAbi = [
       },
       {
         "name": "sender",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "ScopedAuthorizationUpdated",
+    "inputs": [
+      {
+        "name": "oldAuth",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "newAuth",
         "type": "address",
         "indexed": true,
         "internalType": "address"
@@ -1823,6 +2002,28 @@ export const gasPassRegistryAbi = [
         "name": "policyId",
         "type": "bytes32",
         "internalType": "bytes32"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "QuotaEngineNotContract",
+    "inputs": [
+      {
+        "name": "attempted",
+        "type": "address",
+        "internalType": "address"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "ScopedAuthorizationNotContract",
+    "inputs": [
+      {
+        "name": "attempted",
+        "type": "address",
+        "internalType": "address"
       }
     ]
   },
@@ -2908,6 +3109,28 @@ export const gasPassRegistryErrorsAbi = [
         "name": "policyId",
         "type": "bytes32",
         "internalType": "bytes32"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "QuotaEngineNotContract",
+    "inputs": [
+      {
+        "name": "attempted",
+        "type": "address",
+        "internalType": "address"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "ScopedAuthorizationNotContract",
+    "inputs": [
+      {
+        "name": "attempted",
+        "type": "address",
+        "internalType": "address"
       }
     ]
   },

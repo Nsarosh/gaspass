@@ -162,4 +162,155 @@ contract ScopedAuthorizationIntegrationTest is GasPassHarness {
         );
         auth.registerAuthorization(g, abi.encodePacked(r, s, v));
     }
+
+    // ============ Per-operation scope enforcement (2026-12-11 High
+    // fix, formerly LIMITATIONS.md #13) ============
+    // defaultPolicy allowlists `target` with selectors foo AND bar;
+    // the grant below signs ONLY (target, foo). Before the fix every
+    // op in this section validated on the grant alone.
+
+    function _opWithCalldata(bytes memory callData) internal view returns (PackedUserOperation memory op) {
+        op = buildUserOp(user, policyId);
+        op.callData = callData;
+    }
+
+    function test_perOp_grantFoo_opBar_rejected() public {
+        _register(0.5 ether, 1, block.timestamp + 1 days);
+        PackedUserOperation memory op = _opWithCalldata(
+            executeCalldata(address(target), abi.encodeWithSelector(MockTarget.bar.selector, uint256(1)))
+        );
+        vm.expectRevert(
+            abi.encodeWithSelector(GasPassPaymaster.UserNotAuthorized.selector, policyId, user)
+        );
+        validateAsEntryPointWithHash(op, 0, keccak256("bar-op"));
+    }
+
+    function test_perOp_grantTarget_opOtherAllowlistedTarget_rejected() public {
+        // Policy allowlists BOTH targets; grant signs only `target`.
+        SponsorshipPolicy memory pol = defaultPolicy();
+        pol.sponsor = grantSponsor;
+        address[] memory targets = new address[](2);
+        targets[0] = address(target);
+        targets[1] = address(target2);
+        pol.allowedTargets = targets;
+        // One policy per paymaster unit: use a fresh unit (no registry
+        // authorization for `user` — the grant is the only source).
+        GasPassPaymaster pm = freshPaymaster();
+        pol.paymaster = address(pm);
+        bytes32 pid = registry.createPolicy(pol);
+        registry.activatePolicy(pid);
+        pm.setPolicyAllowed(pid, true);
+        ScopedAuthorization.ScopedSponsorship memory g = ScopedAuthorization.ScopedSponsorship({
+            sponsor: grantSponsor,
+            user: user,
+            policyId: pid,
+            target: address(target),
+            selector: MockTarget.foo.selector,
+            maxCost: 0.5 ether,
+            nonce: 7,
+            expiry: block.timestamp + 1 days,
+            entryPoint: address(entryPoint),
+            paymaster: address(pm)
+        });
+        bytes32 digest =
+            keccak256(abi.encodePacked("\x19\x01", auth.domainSeparator(), auth.structHash(g)));
+        (uint8 v, bytes32 r, bytes32 s) = vm.sign(grantSponsorPk, digest);
+        auth.registerAuthorization(g, abi.encodePacked(r, s, v));
+
+        PackedUserOperation memory op = buildUserOpForPaymaster(address(pm), user, pid);
+        op.callData =
+            executeCalldata(address(target2), abi.encodeWithSelector(MockTarget.foo.selector));
+        vm.expectRevert(abi.encodeWithSelector(GasPassPaymaster.UserNotAuthorized.selector, pid, user));
+        validateAsEntryPointOn(pm, op, 0);
+
+        // The signed scope itself still validates under the same policy.
+        PackedUserOperation memory okOp = buildUserOpForPaymaster(address(pm), user, pid);
+        validateAsEntryPointOn(pm, okOp, 0);
+    }
+
+    function test_perOp_batchAllInScope_validates_mixedBatch_rejected() public {
+        _register(0.5 ether, 1, block.timestamp + 1 days);
+        address[] memory dests = new address[](2);
+        dests[0] = address(target);
+        dests[1] = address(target);
+        bytes[] memory funcs = new bytes[](2);
+        funcs[0] = abi.encodeWithSelector(MockTarget.foo.selector);
+        funcs[1] = abi.encodeWithSelector(MockTarget.foo.selector);
+        validateAsEntryPointWithHash(
+            _opWithCalldata(executeBatchCalldata(dests, funcs)), 0, keccak256("batch-ok")
+        );
+
+        funcs[1] = abi.encodeWithSelector(MockTarget.bar.selector, uint256(1));
+        vm.expectRevert(
+            abi.encodeWithSelector(GasPassPaymaster.UserNotAuthorized.selector, policyId, user)
+        );
+        validateAsEntryPointWithHash(
+            _opWithCalldata(executeBatchCalldata(dests, funcs)), 0, keccak256("batch-mixed")
+        );
+    }
+
+    function test_perOp_emptyBatch_rejectedForGrantOnlyUser() public {
+        _register(0.5 ether, 1, block.timestamp + 1 days);
+        address[] memory dests = new address[](0);
+        bytes[] memory funcs = new bytes[](0);
+        vm.expectRevert(
+            abi.encodeWithSelector(GasPassPaymaster.UserNotAuthorized.selector, policyId, user)
+        );
+        validateAsEntryPointWithHash(
+            _opWithCalldata(executeBatchCalldata(dests, funcs)), 0, keccak256("batch-empty")
+        );
+    }
+
+    function test_perOp_unknownExecutionShape_rejectedDespiteGrant() public {
+        _register(0.5 ether, 1, block.timestamp + 1 days);
+        PackedUserOperation memory op =
+            _opWithCalldata(abi.encodeWithSelector(bytes4(0xdeadbeef), uint256(1)));
+        vm.expectRevert(GasPassPaymaster.UnknownExecutionShape.selector);
+        validateAsEntryPointWithHash(op, 0, keccak256("unknown-shape"));
+    }
+
+    function test_perOp_registryGrantPlusScopedGrant_registryScopeApplies() public {
+        // OR semantics preserved: an independent registry grant
+        // authorizes any policy-allowlisted call even when a narrower
+        // scoped grant also exists (its maxCost still mins quota).
+        registry.authorizeUser(policyId, user, 0);
+        _register(0.5 ether, 1, block.timestamp + 1 days);
+        PackedUserOperation memory op = _opWithCalldata(
+            executeCalldata(address(target), abi.encodeWithSelector(MockTarget.bar.selector, uint256(1)))
+        );
+        validateAsEntryPointWithHash(op, 0, keccak256("registry-or"));
+    }
+
+    function test_perOp_advisoryMirrorsScope() public {
+        _register(0.5 ether, 1, block.timestamp + 1 days);
+        (bool eligibleFoo,,) = paymaster.evaluateSponsorship(
+            user, address(target), MockTarget.foo.selector, 100_000, abi.encode(policyId)
+        );
+        assertTrue(eligibleFoo, "signed scope eligible");
+        (bool eligibleBar,,) = paymaster.evaluateSponsorship(
+            user, address(target), MockTarget.bar.selector, 100_000, abi.encode(policyId)
+        );
+        assertFalse(eligibleBar, "out-of-scope selector ineligible");
+    }
+
+    function test_perOp_scopedViewFailClosedInputs() public {
+        _register(0.5 ether, 1, block.timestamp + 1 days);
+        address[] memory targets = new address[](1);
+        targets[0] = address(target);
+        bytes4[] memory selectors = new bytes4[](1);
+        selectors[0] = MockTarget.foo.selector;
+        (bool ok,) = auth.isAuthorizedScopedForCalls(policyId, user, targets, selectors);
+        assertTrue(ok);
+        selectors[0] = MockTarget.bar.selector;
+        (bool wrongSelector,) = auth.isAuthorizedScopedForCalls(policyId, user, targets, selectors);
+        assertFalse(wrongSelector);
+        (bool empty,) = auth.isAuthorizedScopedForCalls(
+            policyId, user, new address[](0), new bytes4[](0)
+        );
+        assertFalse(empty);
+        (bool mismatch,) = auth.isAuthorizedScopedForCalls(policyId, user, targets, new bytes4[](0));
+        assertFalse(mismatch);
+        (bool otherUser,) = auth.isAuthorizedScopedForCalls(policyId, user2, targets, selectors);
+        assertFalse(otherUser);
+    }
 }

@@ -147,14 +147,16 @@ design/threat model: `docs/ARCHITECTURE.md`.
   validation stipends and is **advisory-only by owner decision**
   (documented limitation); realistic configurations work
   (`check()` 57,109 / 60,000 gas).
-- **Scoped authorization (scope enforced at registration only —
-  disclosed High, Limitations #13):** EIP-712 grants whose
-  target/selector/maxCost are subset-checked against the policy when
-  registered; per operation the paymaster checks only the policy
-  allowlist, so a grant authorizes every allowlisted target/selector
-  up to its maxCost. Dedicate one policy per scope to make the
-  allowlist itself the scope; per-op enforcement + redeploy is an
-  owner decision.
+- **Scoped authorization (scope enforced per operation in repo
+  contracts; redeploy pending — Limitations #13):** EIP-712 grants
+  whose target/selector/maxCost are subset-checked against the policy
+  at registration **and** bound per operation: the paymaster decodes
+  the UserOp's calls and a scoped-grant-only user validates only when
+  every call matches the grant's signed target+selector
+  (`getAuthorizationForCalls` / `isAuthorizedScopedForCalls`;
+  29-test enforcement suite). Not yet redeployed live —
+  `ScopedAuthorization` is not deployed on Atlantic — and a user who
+  also holds a registry grant keeps that independent broader grant.
 - **Topology bound:** unit topology confines a compromised sponsor to
   its own policy's deposit (MED-1 B-1:1, owner-accepted).
 - **Fail-closed defaults:** empty allowlist denies; unavailable data
@@ -162,9 +164,9 @@ design/threat model: `docs/ARCHITECTURE.md`.
   failures revert instead of overstating quota.
 
 Residual risk is disclosed, not hidden: **R-23 is OPEN**
-(cancel/revoke halves mechanism-safe only, cumulative loss unbounded)
-and **ScopedAuthorization scope is registration-checked only, not
-enforced per operation** (High) — see
+(cancel/revoke halves mechanism-safe only, cumulative loss unbounded).
+The ScopedAuthorization per-operation scope High is **fixed in repo
+contracts, pending redeploy** (not live on Atlantic) — see
 [Limitations](#limitations-disclosed-not-hidden).
 
 ## Quota boundaries — proven on-chain (ChallengeSponsor)
@@ -234,7 +236,7 @@ cap) and resumed once with an adjusted limit; no tx failed or was
 resent. Zero changes to existing production contracts. Evidence:
 35 new Foundry tests (`tests/unit/GasPassWillPayPolicy.t.sol`, boundary
 parity + adversarial roles/overflow/freeze + fuzz), full suite
-**1,562 passed / 0 failed / 0 skipped (105 suites)**; contract runtime
+**1,599 passed / 0 failed / 0 skipped (106 suites)**; contract runtime
 6,438 B (initcode 6,698 B); measured `checkPayment` 25,229 gas cold,
 `consumeReserve` 154,885 gas (local Foundry measurement).
 
@@ -393,7 +395,7 @@ the badge above reflects the latest `main` run.
 |---|---|
 | SDK (vitest) | **315/315** (19 files; 301 + 14 preflight-CLI, Phase 8.5.97); typecheck, typecheck:examples, build exit 0 |
 | Dashboard app | **641/641** (350 baseline + AI suite: aiIntelligence 89, copilot 124, detectorFeed 78); typecheck and production build exit 0; WCAG 2.2 AA on contrast recomputation (no screen-reader session run) |
-| Foundry | **1,562 passed / 0 failed / 0 skipped** (1,562 total, 105 suites, exit 0 — fully green since Phase 8.5.96, +35 native-adapter tests Phase 8.5.97; the former 56 failures + 2 skips were test-rig setup and outdated expectations, zero contract bugs — see `docs/FAQ.md`) |
+| Foundry | **1,599 passed / 0 failed / 0 skipped** (1,599 total, 106 suites, exit 0 — fully green since Phase 8.5.96, +35 native-adapter tests Phase 8.5.97; the former 56 failures + 2 skips were test-rig setup and outdated expectations, zero contract bugs — see `docs/FAQ.md`) |
 | Detector (Python) | 419/419 (394 + 15 risk-predictor + 10 score-transparency), intelligence correlation 40/40 (34 + 6 score-transparency), monitor 57/57 (Candidate B cursor pipeline, 2026-12-11); adversarial 83/85 with 2 documented expected-fail findings (F3, F7) |
 | Quota proof / adversarial | 16/16 scenarios PASS (53 tests + Anvil real-transaction evidence for 8) |
 
@@ -496,7 +498,7 @@ Reproduce: `python3 -m unittest discover -s detector/tests`,
   status unknown (`npm audit` policy-blocked — unknown, not a pass).
   CI workflow (`.github/workflows/ci.yml`, 5 jobs) added 2026-12-11;
   the badge above reflects the latest `main` run (exact green gate:
-  Foundry passed ≥ 1,562, failed = 0, skipped = 0; `docs/CI.md`).
+  Foundry passed ≥ 1,599, failed = 0, skipped = 0; `docs/CI.md`).
   Key rotation remains the owner's outstanding action.
 - Submission route/deadline: announcement 19 Dec 2026 21:59 Dhaka vs
   guide campaign ending 17 Dec — plan conservatively for 17 Dec;

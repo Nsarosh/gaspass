@@ -1923,8 +1923,22 @@ library GasPassPaymasterLib {
         EvalCall memory call
     ) internal view returns (bool eligible, uint256 maxGasLimitAllowed, bytes memory paymasterDataOut) {
         paymasterDataOut = paymasterData;
-        if (!IGasPassRegistry(addrs.registry).isAuthorized(policyId, call.user)) {
-            return (false, policy.maxGasPerTx, paymasterDataOut);
+        // Advisory mirror of validation's per-operation authorization
+        // (2026-12-11 High fix): a scoped-grant-only user is eligible
+        // only for the grant's signed target+selector. The expiry
+        // comparison `isAuthorized` used to do lives here (advisory
+        // path may read `block.timestamp`).
+        {
+            address[] memory targets = new address[](1);
+            targets[0] = call.target;
+            bytes4[] memory selectors = new bytes4[](1);
+            selectors[0] = call.selector;
+            (bool granted, uint256 authExpiry) =
+                IGasPassRegistry(addrs.registry).getAuthorizationForCalls(policyId, call.user, targets, selectors);
+            // forge-lint: disable-next-line(block-timestamp)
+            if (!granted || (authExpiry != 0 && block.timestamp > authExpiry)) {
+                return (false, policy.maxGasPerTx, paymasterDataOut);
+            }
         }
         if (policy.entitlementTokenId != 0) {
             // Advisory path (Phase 8.3, R2): `checkEntitlement` itself

@@ -2413,12 +2413,16 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
         //      `testFuzz_validate_maxCostDominates`.
         //      (Call site: after check 7.)
 
-        // --- Checks 3-5: policy active, user authorized, entitlement. ---
+        // --- Checks 3-6: policy active, user authorized FOR THESE
+        //     CALLS (per-operation scoped-grant enforcement,
+        //     2026-12-11 High fix), entitlement, target/selector
+        //     allowlist. The callData is decoded ONCE inside the
+        //     helper and the actual (target, selector) pairs bind
+        //     both the authorization and the allowlist checks;
+        //     undecodable / unknown execution shapes revert
+        //     fail-closed before any authorization is granted. ---
         (SponsorshipPolicy memory policy, uint256 authExpiry, uint256 tokenExpiry) =
-            _checkPolicyAndAuthorization(parsed.policyId, userOp.sender);
-
-        // --- Check 6: target and selector allowlist. ---
-        _checkAllowlist(policy, userOp.callData);
+            _checkPolicyAuthorizationAndAllowlist(parsed.policyId, userOp.sender, userOp.callData);
 
         // --- Check 7: per-transaction gas bound + worst-case cost. ---
         uint256 worstCaseCost = _checkGasBoundAndCost(policy, parsed, maxCost);
@@ -2671,11 +2675,26 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     ///      boolean; an expired token no longer reverts here — it
     ///      clamps `validUntil` to the (possibly past) expiry, and the
     ///      EntryPoint rejects inclusion past it.
-    function _checkPolicyAndAuthorization(bytes32 policyId, address user)
+    /// @notice Checks 3-6 combined so the decoded call list lives in
+    ///         this frame, not in `validatePaymasterUserOp` (16-slot
+    ///         limit): decode the actual calls once, bind them into
+    ///         the authorization check, then the allowlist check.
+    function _checkPolicyAuthorizationAndAllowlist(bytes32 policyId, address user, bytes calldata callData)
         internal
         view
         returns (SponsorshipPolicy memory policy, uint256 authExpiry, uint256 tokenExpiry)
     {
+        (address[] memory targets, bytes4[] memory selectors) = _extractCalls(callData);
+        (policy, authExpiry, tokenExpiry) = _checkPolicyAndAuthorization(policyId, user, targets, selectors);
+        _checkAllowlist(policy, targets, selectors);
+    }
+
+    function _checkPolicyAndAuthorization(
+        bytes32 policyId,
+        address user,
+        address[] memory targets,
+        bytes4[] memory selectors
+    ) internal view returns (SponsorshipPolicy memory policy, uint256 authExpiry, uint256 tokenExpiry) {
         // Phase 8.5.10 (CH-46): gas-capped plain registry reads (no
         // try/catch here — exhaustion reverts the op, fail-closed).
         if (!registry.isPolicyActiveStored{gas: VALIDATION_REGISTRY_CALL_GAS}(policyId)) revert PolicyNotActive(policyId);
@@ -2700,7 +2719,13 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
         // (R3): only the STORED granted flag is enforced here — the
         // expiry comparison against `block.timestamp` is removed; the
         // expiry is enforced by the validUntil clamp instead.
-        (bool granted, uint256 authExpiry_) = registry.getAuthorization{gas: VALIDATION_REGISTRY_CALL_GAS}(policyId, user);
+        // Per-operation binding (2026-12-11 High fix): a scoped-grant
+        // user is authorized only for the grant's signed
+        // target+selector; every decoded call must match. Registry
+        // grants keep their broader OR semantics inside the registry.
+        (bool granted, uint256 authExpiry_) = registry.getAuthorizationForCalls{gas: VALIDATION_REGISTRY_CALL_GAS}(
+            policyId, user, targets, selectors
+        );
         if (!granted) {
             revert UserNotAuthorized(policyId, user);
         }
@@ -2730,8 +2755,11 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
 
     /// @notice Validation check 6: every (target, selector) the UserOp
     ///         will call must be allowlisted under the policy.
-    function _checkAllowlist(SponsorshipPolicy memory policy, bytes calldata callData) internal view {
-        (address[] memory targets, bytes4[] memory selectors) = _extractCalls(callData);
+    function _checkAllowlist(
+        SponsorshipPolicy memory policy,
+        address[] memory targets,
+        bytes4[] memory selectors
+    ) internal view {
         for (uint256 i = 0; i < targets.length; i++) {
             // fail-fast rejection is intended: one disallowed call rejects the whole UserOp.
             // forge-lint: disable-next-line(require-revert-in-loop)

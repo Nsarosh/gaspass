@@ -7,20 +7,21 @@ AI Sponsorship Intelligence Suite (2026-12-11 night): deterministic Risk Predict
 Score transparency (2026-12-11 night): rule-based score labelling ("not a probability; no labelled attack corpus, accuracy unmeasured"), per-signal breakdowns summing to the score, confidence derivations, baseline median/MAD or insufficient-baseline status in Python + app UI; README/LIMITATIONS/form-draft mirrors re-synced.
 AI limitations fix (2026-12-11 night): live detector feed wired into AI screen (browser read-only eth_getLogs, 10,000-block window, cursor/dedupe/provenance, UNKNOWN on RPC failure/empty window; singleton-only, no hosted backend), Copilot paraphrase/multi-intent/entity/follow-up upgrade (53/53 corpus), score transparency (per-signal breakdown, confidence derivation, baseline comparison, not-a-probability labelling). Gates: detector 419/419, intelligence 40/40, monitor 57/57, adversarial 83/85 (F3/F7 expected-fails), app 593/593. LIMITATIONS #7 rewritten; mirrors re-synced.
 Visual identity + production readiness (2026-12-11 night): Frost Blue/graphite identity (app/docs/DESIGN_SYSTEM.md; cyan #258FAE fill/large only), security audit + threat model (reports/SECURITY_ARCHITECTURE_AUDIT.md, docs/THREAT_MODEL.md) with NEW HIGH disclosed — ScopedAuthorization target/selector scope subset-checked at registration only, not enforced per operation (LIMITATIONS #13; dedicated-policy-per-scope mitigation; enforce+redeploy is an owner decision; no contract change). R-23 remains OPEN; npm audit 403 unverified. Integrator fixes: confidence cap medium on DEMO/partial errors, Copilot follow-ups + broadened refusal corpus, severity-sorted incident next-checks, a11y (latest-only aria-live, loading role=status, 44px targets, section-level score basis), investigation caps + Map lookup, detector-feed in-flight dedupe, Inter font removed. Gates: app 641/641, detector 419/419, intelligence 40/40, monitor 57/57, adversarial 83/85 (F3/F7 expected-fails), SDK 315/315, judge-repro PASS. Mirrors re-synced (README/CHANGELOG/ACCESSIBILITY_REPORT/LIMITATIONS/FINAL_FORM_DRAFT).
+ScopedAuthorization per-operation scope fix (2026-12-11 night): High in LIMITATIONS #13 / THREAT_MODEL T-04 fixed in repo contracts (paymaster decodes calls, registry `getAuthorizationForCalls` -> `isAuthorizedScopedForCalls`, every call must match signed target+selector, fail-closed; 29-test enforcement suite `tests/security/ScopedAuthorizationScopeEnforcement.t.sol`), NOT redeployed — ScopedAuthorization not deployed on Atlantic, live deployment unchanged; registry-grant OR semantics preserved. Docs swept: LIMITATIONS #13, THREAT_MODEL T-04, README, ARCHITECTURE_OVERVIEW, SUBMISSION_README, FINAL_FORM_DRAFT, CHANGELOG, SDK scope-blind labels; bundle mirrors re-synced. R-23 remains OPEN.
 | File | Bytes | SHA-256 (first 16) |
 |---|---:|---|
 
 | `EVIDENCE_PACK_INDEX.md` | 13,674 | `457c1d3c4b2b641b` |
 | `FINAL_SUBMISSION_SUMMARY.md` | 8,594 | `5658cb0aee114558` |
-| `PROJECT_README.md` | 32,928 | `ffd99c1e8a14c244` |
+| `PROJECT_README.md` | 33,133 | `be1c3f5e9b9989ad` |
 | `README.md` | 5,492 | `379b2083d3bf905b` |
 | `SOURCE_REFERENCE.md` | 4,647 | `87ad57519335c053` |
 | `SUBMISSION_CHECKLIST.md` | 12,388 | `465319d2039270ce` |
-| `SUBMISSION_README.md` | 21,094 | `cad373ec9951a440` |
+| `SUBMISSION_README.md` | 21,282 | `45c5a220a10a241a` |
 | `SUBMISSION_ROUTE_AND_READINESS.md` | 10,144 | `43858b8eb3cc2639` |
 | `audit/ARCHITECTURE_REVIEW.md` | 9,963 | `2303be8209283fc5` |
 | `audit/BUG_FIX_REPORT.md` | 11,773 | `4f713e05dbd4fb18` |
-| `audit/CHANGELOG.md` | 20,606 | `a2a990ba956d4cda` |
+| `audit/CHANGELOG.md` | 21,913 | `f338bd1416929b34` |
 | `audit/FINAL_AUDIT_REPORT.md` | 17,433 | `5c4f6d56db15c971` |
 | `audit/GAS_BENCHMARK_REPORT.md` | 7,978 | `e97484f8f90776fc` |
 | `audit/PHASE_8_5_84_ELITE_HARDENING_AUDIT_REPORT.md` | 27,680 | `553c34e5b43781aa` |
@@ -51,8 +52,8 @@ Visual identity + production readiness (2026-12-11 night): Frost Blue/graphite i
 | `evidence/native-willpay-adapter/scripts/execute-option-b.mjs` | 20,247 | `71088aabb567e142` |
 | `feature-ui/ACCESSIBILITY_REPORT.md` | 10,191 | `92b9e85fa2dbfc5d` |
 | `feature-ui/APP_DASHBOARD_GUIDE.md` | 17,319 | `c36cf763c686f562` |
-| `feature-ui/ARCHITECTURE_OVERVIEW.md` | 11,009 | `ae2f380a150a9c9b` |
-| `feature-ui/AUTHORIZATION_SPEC.md` | 12,535 | `1f5628fc784fcad0` |
+| `feature-ui/ARCHITECTURE_OVERVIEW.md` | 11,248 | `8f93086d1644c909` |
+| `feature-ui/AUTHORIZATION_SPEC.md` | 13,638 | `e6e7a553d7b3a7e6` |
 | `feature-ui/CI.md` | 5,221 | `44c0c19b3b6f433b` |
 | `feature-ui/COMPONENT_INVENTORY.md` | 6,755 | `fb7dbfea0dd65e82` |
 | `feature-ui/DASHBOARD_GUIDE.md` | 15,940 | `1b0f4c3815d25eb1` |
@@ -64,14 +65,14 @@ Visual identity + production readiness (2026-12-11 night): Frost Blue/graphite i
 | `feature-ui/FRONTEND_ARCHITECTURE.md` | 8,445 | `27c4606ddab9fb45` |
 | `feature-ui/HOSTED_DEMO_PLAN.md` | 3,324 | `65de9e36a3f0340c` |
 | `feature-ui/INTEGRATION_GUIDE.md` | 14,755 | `9f7e7c443c25c44c` |
-| `feature-ui/LIMITATIONS.md` | 14,296 | `e18c6435c0ff6d25` |
+| `feature-ui/LIMITATIONS.md` | 15,208 | `edc1da2899820b5e` |
 | `feature-ui/NATIVE_WILLPAY_ADAPTER.md` | 11,527 | `07827eea1a1ddfcd` |
 | `feature-ui/PHASE_1_COMPLETION_REPORT.md` | 8,560 | `8c4ae17dc4ddeb08` |
 | `feature-ui/PREFLIGHT_CLI.md` | 8,430 | `df8243f38d830f43` |
 | `feature-ui/QUICKSTART.md` | 9,928 | `b792549f6021b9b4` |
 | `feature-ui/QUOTA_ENGINE_SPEC.md` | 26,976 | `ed948b9d745dcaab` |
 | `feature-ui/RECONCILE.md` | 10,877 | `180a8ea95d9e226b` |
-| `feature-ui/SDK_README.md` | 31,974 | `3b1c58f140a08198` |
+| `feature-ui/SDK_README.md` | 32,255 | `1865cf2aa35bd27b` |
 | `feature-ui/SIMULATION.md` | 8,098 | `e94c2ae39a542e4a` |
 | `feature-ui/UIUX_TRUST_OVERHAUL_REPORT.md` | 5,345 | `3a255d3067c6e818` |
 | `feature-ui/UI_DESIGN_SYSTEM.md` | 8,370 | `3f90632674a2ae17` |
@@ -108,7 +109,7 @@ Visual identity + production readiness (2026-12-11 night): Frost Blue/graphite i
 | `screenshots/screenshot-report.json` | 7,920 | `a0653673c9ac4e0c` |
 | `submission/DEADLINE_REGISTRATION_CHECKLIST.md` | 6,892 | `7d17b774a60cdcea` |
 | `submission/EMAIL_DECISION_BRIEF_DEC15.md` | 7,070 | `9a7aa1afe46e9b15` |
-| `submission/FINAL_FORM_DRAFT.md` | 26,298 | `8163cd06180b67a2` |
+| `submission/FINAL_FORM_DRAFT.md` | 26,664 | `2cba63b6ac8a77d2` |
 | `submission/LIVE_PROOF_PLAN.md` | 19,431 | `1a3b6b8f96a8a046` |
 | `submission/README.md` | 1,494 | `b19945b5749cbbb9` |
 | `submission/SUBMISSION_DAY_RUNBOOK.md` | 11,870 | `f13c8c04dd9c9d98` |

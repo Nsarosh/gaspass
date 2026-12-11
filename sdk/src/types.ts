@@ -102,7 +102,11 @@ export interface PolicyInspection {
   evaluatedAt: bigint;
 }
 
-/** A user's authorization record under a policy (registry `getAuthorization`). */
+/** A user's authorization record under a policy (registry `getAuthorization`).
+ * SCOPE-BLIND existence read: it cannot tell whether a scoped grant
+ * authorizes a specific target/selector — per-operation enforcement
+ * is on-chain (`getAuthorizationForCalls`, paymaster validation);
+ * there is no SDK ScopedAuthorization helper yet. */
 export interface Authorization {
   granted: boolean;
   /** 0 = never expires. */

@@ -11,9 +11,10 @@
 
 ## Why this exists
 
-GasPass's core is an ERC-4337 paymaster (23,520 B, deployed on Pharos
-Atlantic 688689) with QuotaEngine, ScopedAuthorization and
-defender/registry. Pharos also has a native sponsored-transaction path
+GasPass's core is an ERC-4337 paymaster (23,520 B as deployed, on Pharos
+Atlantic 688689) with defender/registry; QuotaEngine and
+ScopedAuthorization are repo contracts not yet deployed/wired on
+Atlantic. Pharos also has a native sponsored-transaction path
 (type `0x53`), and the challenge's native track is crowded with
 willPay-style entries. This adapter brings GasPass's quota discipline —
 per-user budgets, selector caps, target allowlist, per-transaction

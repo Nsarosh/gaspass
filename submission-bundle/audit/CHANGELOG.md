@@ -1,5 +1,27 @@
 # CHANGELOG — GasPass
 
+## ScopedAuthorization per-operation scope enforcement (2026-12-11 night, High fix)
+
+- **Fixed in repo contracts, NOT redeployed:** the disclosed High
+  (`docs/LIMITATIONS.md` #13 / `docs/THREAT_MODEL.md` T-04) —
+  scoped-grant target/selector subset-checked at registration only —
+  is now enforced per operation. Paymaster decodes execute/
+  executeBatch callData once and calls registry
+  `getAuthorizationForCalls(policyId, user, targets, selectors)` →
+  `ScopedAuthorization.isAuthorizedScopedForCalls`: a
+  scoped-grant-only user validates only when EVERY decoded call
+  matches the grant's signed target AND selector; empty/mismatched
+  call lists, undecodable callData and unknown execution shapes fail
+  closed; advisory `evaluateSponsorship` mirrors this. Registry
+  grants keep their independent broader OR semantics (grant maxCost
+  still mins quota); scope-blind reads remain for audit/SDK and are
+  labelled as such (SDK has no ScopedAuthorization helper).
+- Evidence: `tests/security/ScopedAuthorizationScopeEnforcement.t.sol`
+  29/29 plus unit/integration suites. `ScopedAuthorization` is not
+  deployed on Atlantic; live deployment unchanged — enforcement
+  takes effect only on owner-gated redeploy + re-verification.
+  R-23 remains OPEN. No deploy/spend/tx/signing/submit/email.
+
 ## AI suite + limitation fix + visual identity + production readiness (2026-12-11 night)
 
 - **AI Sponsorship Intelligence Suite** (deterministic, advisory-only,

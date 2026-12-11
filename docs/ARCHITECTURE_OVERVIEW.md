@@ -131,7 +131,11 @@ decision for MED-1, see `SUBMISSION_README.md`).
   limitation); realistic configurations work end-to-end
   (`check()` 57,109 / 60,000 gas).
 - **Scoped authorization:** EIP-712 `ScopedAuthorization` binds an
-  authorization to its scope instead of a blanket approval.
+  authorization to its scope instead of a blanket approval: subset-
+  checked at registration and enforced per operation in repo
+  contracts (2026-12-11 fix — every decoded call must match the
+  grant's signed target+selector; redeploy pending, not live on
+  Atlantic; `docs/LIMITATIONS.md` #13).
 - **Topology bound (MED-1, B-1:1):** in the unit topology a compromised
   sponsor can reach only its own policy's deposit.
 - **Fail-closed defaults:** empty allowlist denies; unavailable data

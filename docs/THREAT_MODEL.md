@@ -24,7 +24,7 @@ off-chain detector/monitor with a deterministic (non-LLM) intelligence layer.
 | `GasPassPaymaster` (23,520 B, EIP-170 margin 1,056 B) | Owner key honest; guardian pause-only | Owner can rewire registry/defender/stream/reservation pointers, withdraw deposit/stake/native balance, pause. Owner compromise ≈ total loss of that paymaster's funds |
 | `GasPassRegistry` (17,213 B) | `DEFAULT_ADMIN_ROLE` + sponsor roles honest per policy | Admin can rewire scoped-auth/quota-engine pointers; a sponsor controls only its own policies (MED-1 accepted bound B-1:1: a compromised sponsor can drain only its own policy's deposit) |
 | `QuotaEngine` (23,856 B, margin 720 B) | Admin + consumer/reserver roles | Fully-configured case is **advisory-only** (owner decision, documented limitation); do not treat it as a hard cap in that configuration |
-| `ScopedAuthorization` (7,616 B) | Sponsor signing key; admin can revoke any grant | See §4 T-04: target/selector scope is enforced at registration, **not per operation** |
+| `ScopedAuthorization` | Sponsor signing key; admin can revoke any grant | See §4 T-04: target/selector scope enforced at registration **and per operation** in repo contracts (2026-12-11 fix); not yet redeployed live, and not deployed on Atlantic |
 | `GasStreamController` / streams | Owner-only stream lifecycle | **Streams OFF live because R-23 is OPEN.** Enabling streams before R-23 closes arms an unbounded-loss path |
 | `SponsorshipReservation` | Owner-set reservers; settle only via paymaster path | Reservation griefing can lock quota until expiry/release |
 | `SelfDefendingController` (defender) | Paymaster-caller role for record paths; admin for thresholds | A burning/reverting defender fails closed (`DefenderHalted`) — availability loss, not fund loss |
@@ -51,12 +51,12 @@ see T-07), Phishing of users outside this app.
 
 | Category | Primary surfaces | Key existing controls | Residual |
 |---|---|---|---|
-| Spoofing | Sponsor signature (EIP-712), UserOp sender, RPC/bundler responses, event logs | OZ EIP712 domain (chainId + verifyingContract), ECDSA malleability rejection, EntryPoint account nonce, SDK envelope validation, detector provenance/reorg handling | Scoped-grant scope not bound per-op (T-04); RPC can spoof dashboard reads (T-09) |
+| Spoofing | Sponsor signature (EIP-712), UserOp sender, RPC/bundler responses, event logs | OZ EIP712 domain (chainId + verifyingContract), ECDSA malleability rejection, EntryPoint account nonce, SDK envelope validation, detector provenance/reorg handling | Scoped-grant scope bound per-op in repo, pending redeploy (T-04); RPC can spoof dashboard reads (T-09) |
 | Tampering | Policy/quota state, postOp context, localStorage (RPC URL, theme, draft, detector cursor), bundle | Role-gated writes, context pinned at validation, idempotent `settled[userOpHash]`, config validation with fail-closed defaults, content-hashed assets + build-id check | localStorage RPC override persists across visits (by design; user-set); no CSP on hosted page (T-13) |
 | Repudiation | Sponsor grants, settlements, admin rewires | Events on state changes (grant registered/replaced/revoked, pointer updates, `SpendSettled` last), detector alert provenance | No `SECURITY.md`/disclosure channel; audit trail is on-chain events + git history only |
 | Information disclosure | Secrets in env/bundle/source maps/logs, API keys in RPC/bundler URLs | `.gitignore` secret patterns, public-only `app/.env.production`, SDK URL redaction, no secrets found in tracked tree or `app/dist`/`sdk/dist` scan 2026-12-11 | SDK ships source maps (`sourceMap`/`declarationMap` in `sdk/tsconfig.json`) — safe only while no secret ever enters SDK source; RPC URLs with embedded keys persist in localStorage if user pastes one |
 | Denial of service | Validation gas griefing, burning defender/registry pointers, reservation squatting, quota exhaustion, RPC rate limits | Gas-capped stipend calls with fail-closed try/catch, per-tx/rate/quota caps, reservation TTL + release paths, defender circuit breaker, monitor backoff/adaptive log span | Admin-wired malicious pointer can halt sponsorship (availability); R-23 path is a fund-loss DoS on streams if enabled |
-| Elevation of privilege | Owner/admin/operator/guardian roles, pointer rewiring, scoped grants | Ownable2Step, AccessControl, guardian pause-only, subset-at-registration grant checks, deny-by-default empty allowlists | Single-key owner/admin (no multisig/timelock deployed); willPay operator fully trusted; scoped grant widens within policy allowlist (T-04) |
+| Elevation of privilege | Owner/admin/operator/guardian roles, pointer rewiring, scoped grants | Ownable2Step, AccessControl, guardian pause-only, subset-at-registration grant checks, deny-by-default empty allowlists | Single-key owner/admin (no multisig/timelock deployed); willPay operator fully trusted; scoped grant bound to signed scope per-op in repo, pending redeploy (T-04); dual-authorized users keep broader registry grant by design |
 
 ## 3. Attack trees (abridged)
 
@@ -137,33 +137,46 @@ mainnet or streams-on deployment.
 - Verification test: existing `ScopedAuthorization` unit/integration suites;
   add SDK validation test rejecting/warning on unbounded grants.
 
-### T-04 Scoped-grant scope not enforced per operation (OPEN finding)
-- Scenario: policy allowlists targets A and B (and selectors). Sponsor
-  signs a grant scoped to A only. The authorized user submits an op calling
-  B. Registry authorization ORs the grant in by `(policyId, user)` only —
-  `isAuthorizedScoped`/`grantMaxCost` take no target/selector — and the
-  paymaster checks the op against the **policy** allowlist, which B passes.
-  The grant therefore authorizes more than its signed scope, within the
-  policy allowlist.
-- Impact: High for the scoped-authorization claim (sponsor intent violated);
-  fund impact bounded by policy caps, `maxCost`, quotas.
-- Likelihood: High if scoped grants are used with multi-target policies
-  (no exploit skill needed; normal op submission).
-- Existing mitigation: registration rejects scope outside the policy
-  (grant can never widen beyond policy); maxCost/expiry/revocation still bind.
-- Remaining risk: **the word "scoped" overclaims.** Header/test comments
-  describe registration-time subset enforcement as if it were per-op scope
-  enforcement.
-- Recommended mitigation (pick one, owner decision): (a) enforce target/
-  selector per op — needs registry/paymaster interface change + size
-  analysis (paymaster margin 1,056 B) + redeploy; or (b) rename/re-document
-  as policy-level authorization with registration-time scope attestation,
-  disclose in `docs/LIMITATIONS.md`, and warn sponsors to use single-target
-  policies for true scoping. Do not ship marketing copy claiming per-op
-  scoping until (a) lands with tests.
-- Verification test: integration test — policy allows A+B, grant scoped to
-  A, op to B must revert under (a), or must be an explicitly documented
-  accepted behavior under (b).
+### T-04 Scoped-grant scope not enforced per operation (FIXED in repo 2026-12-11; redeploy pending)
+- Scenario (original finding): policy allowlists targets A and B.
+  Sponsor signs a grant scoped to A only. The authorized user submits
+  an op calling B. Registry authorization ORed the grant in by
+  `(policyId, user)` only — `isAuthorizedScoped`/`grantMaxCost` took
+  no target/selector — and the paymaster checked the op against the
+  **policy** allowlist, which B passes. The grant therefore authorized
+  more than its signed scope, within the policy allowlist.
+- Impact: High for the scoped-authorization claim (sponsor intent
+  violated); fund impact bounded by policy caps, `maxCost`, quotas.
+- Fix (owner-ordered 2026-12-11): the paymaster decodes the UserOp's
+  execute/executeBatch callData once and binds the actual
+  (target, selector) pairs into authorization via registry
+  `getAuthorizationForCalls` → `ScopedAuthorization.
+  isAuthorizedScopedForCalls`. A scoped-grant-only user validates
+  only when EVERY decoded call matches the grant's signed target AND
+  selector; empty/mismatched call lists, undecodable callData and
+  unknown execution shapes fail closed. The advisory
+  `evaluateSponsorship` mirrors this for its single judged call.
+  Registration-time subset checks, `maxCost` quota min, expiry
+  `validUntil` clamp and revocation are unchanged.
+- Remaining risk: (1) **not redeployed** — `ScopedAuthorization` is
+  not deployed on Atlantic and the live registry/paymaster are the
+  previous bytecode, so enforcement exists in repo contracts only
+  until an owner-gated redeploy + re-verification; (2) a user who
+  ALSO holds a registry grant is authorized by that independent
+  broader grant (OR semantics unchanged, by design; grant `maxCost`
+  still mins their quota); (3) the scope-blind reads
+  `getAuthorization`/`isAuthorized`/`isAuthorizedScoped` remain for
+  audit/SDK existence checks and must never gate sponsorship alone;
+  (4) an oversized batch can exhaust the 30k scoped-read stipend and
+  reads as "no scoped grant" — fail-closed for grant-dependent
+  users, registry-grant users short-circuit before the call.
+- Verification test: `tests/security/
+  ScopedAuthorizationScopeEnforcement.t.sol` (28 tests: in-scope
+  single/batch validate; out-of-scope target/selector and mixed
+  batches at every position, nested execute, malformed/empty batches
+  rejected; replay/expiry/revocation/replacement-narrowing;
+  registry-only and dual-authorized semantics preserved) plus the
+  existing unit/integration suites.
 
 ### T-05 Replayed authorization / UserOp
 - Scenario: replay a signed grant on another chain/deployment/policy, or

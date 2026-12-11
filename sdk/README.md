@@ -201,7 +201,7 @@ const cfg = inspectionConfigFromProvider(sponsorshipProvider, {
 | `policyExists(policyId)` / `getPolicy(policyId)` | Registry policy struct, verbatim |
 | `inspectPolicy(policyId)` | Policy + derived `active` / `expired` / effective per-component caps |
 | `isPolicyActive(policyId)` | Registry liveness (exists + ACTIVE + not expired) |
-| `getAuthorization(policyId, user)` / `isAuthorized(policyId, user)` | Authorization + derived expiry flag |
+| `getAuthorization(policyId, user)` / `isAuthorized(policyId, user)` | Authorization + derived expiry flag — **scope-blind existence read**: a scoped grant's signed target/selector are enforced per operation on-chain (`getAuthorizationForCalls` in paymaster validation, repo contracts; redeploy pending); no SDK ScopedAuthorization helper yet, never gate sponsorship on this read alone |
 | `getQuota(policyId, user)` | Base remaining + linked-stream accrued (R-1: cancelled = 0) + budget + daily/window counters |
 | `getLinkedStream(policyId, user)` / `getStream(streamId)` / `inspectStream(streamId)` | Linked stream + live accrued quota + cancelled flag |
 | `getStreamWiringStatus(policyId, user)` | `ok` / `cancelled` / `controller-not-configured` / `controller-invalid` / `spender-not-authorized` / `stream-not-found` |

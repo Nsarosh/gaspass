@@ -173,7 +173,7 @@ at 30,000 (`SCOPED_AUTH_CALL_GAS`).
    Proven end to end: a grant expiring in 100s clamps `validUntil` to
    exactly that expiry (`test_grantExpiry_clampsValidUntil`).
 
-## 8. Registry integration (zero paymaster bytes)
+## 8. Registry integration
 
 - `setScopedAuthorization(address)` — admin only; a codeless non-zero
   address reverts `ScopedAuthorizationNotContract`; `address(0)`
@@ -186,9 +186,23 @@ at 30,000 (`SCOPED_AUTH_CALL_GAS`).
 - `isAuthorized` = `_authorization` + the existing wall-clock expiry
   comparison. `getAuthorization` returns `_authorization` directly
   (stored-state only, as before).
-- The scoped pointer is consulted ONLY by `isAuthorized` /
-  `getAuthorization` / `getRemainingQuota`. No other registry behaviour
-  changes; unwiring restores the pre-8.5.78 registry exactly.
+- The scoped pointer is consulted by `isAuthorized` /
+  `getAuthorization` (scope-blind existence reads, kept for SDK/audit),
+  `getAuthorizationForCalls` (per-operation enforcement, below) and
+  `getRemainingQuota`. Unwiring disables the scoped source entirely.
+- **Per-operation scope enforcement (2026-12-11 High fix, formerly
+  LIMITATIONS.md #13):** the paymaster decodes the UserOp's
+  execute/executeBatch callData once and calls
+  `getAuthorizationForCalls(policyId, user, targets, selectors)`. A
+  registry grant authorizes as before (independent broader grant, OR
+  semantics unchanged); a scoped-grant-only user is authorized only
+  when EVERY decoded call matches the grant's signed target AND
+  selector (`isAuthorizedScopedForCalls`). Empty/mismatched call
+  lists, undecodable callData and unknown execution shapes fail
+  closed. The advisory `evaluateSponsorship` mirrors this for its
+  single judged call. `getAuthorization`/`isAuthorized`/
+  `isAuthorizedScoped` remain scope-blind and must never gate
+  sponsorship alone.
 
 ## 9. What a grant does NOT do (limitations, honest)
 
@@ -199,13 +213,17 @@ at 30,000 (`SCOPED_AUTH_CALL_GAS`).
    checks (target/selector allowlist, gas caps, quota, defender) still
    apply to every op. The grant is an AUTHORIZATION source, not a
    capability.
-3. **The grant's target/selector are not re-checked at validation.**
-   Scope is enforced at REGISTRATION (subset rule, §3.7). If a policy's
-   allowlists change AFTER a grant is registered, the grant's stored
-   target/selector may no longer be in the allowlist — but the op still
-   cannot call it, because the paymaster re-checks the CURRENT allowlist
-   on every validation. The grant can never admit a call the policy
-   forbids.
+3. **The grant's target/selector ARE re-checked at validation**
+   (2026-12-11 High fix): scope is enforced at REGISTRATION (subset
+   rule, §3.7) AND per operation (§8). If a policy's allowlists change
+   AFTER a grant is registered so the grant's stored target/selector
+   leave the allowlist, the op cannot call it either way: the
+   paymaster re-checks the CURRENT allowlist on every validation, and
+   the scoped check binds the op to the signed scope. The grant can
+   never admit a call the policy forbids, nor a call outside its own
+   signed scope. (Exception by design: a user who ALSO holds a
+   registry grant is authorized by that broader grant; the scoped
+   grant's maxCost still mins their quota.)
 4. **Grant spend is shared, not per-grant** (§6): registry-authorized
    spend depletes the grant's headroom. One active grant per
    (policy, user); re-registration replaces it.

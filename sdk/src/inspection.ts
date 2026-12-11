@@ -537,7 +537,10 @@ export class GasPassInspector {
     });
   }
 
-  /** Registry `getAuthorization` + derived expiry flag. */
+  /** Registry `getAuthorization` + derived expiry flag. SCOPE-BLIND:
+   * existence only — a scoped grant's signed target/selector are
+   * enforced per operation on-chain (`getAuthorizationForCalls`),
+   * not by this read. Never gate sponsorship on this alone. */
   async getAuthorization(policyId: Hex, user: Address): Promise<Authorization> {
     assertBytes32(policyId, 'policyId');
     const checkedUser = assertAddress(user, 'user');
@@ -554,7 +557,8 @@ export class GasPassInspector {
     return { granted, expiry, expired: expiry !== 0n && now > expiry };
   }
 
-  /** Registry `isAuthorized`: granted, not revoked, and (if set) not expired. */
+  /** Registry `isAuthorized`: granted, not revoked, and (if set) not expired.
+   * SCOPE-BLIND like `getAuthorization` (see above). */
   async isAuthorized(policyId: Hex, user: Address): Promise<boolean> {
     assertBytes32(policyId, 'policyId');
     const checkedUser = assertAddress(user, 'user');

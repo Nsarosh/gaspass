@@ -176,6 +176,18 @@ interface IGasPassRegistry {
         view
         returns (bool granted, uint256 expiry);
 
+    /// @notice Per-operation authorization (2026-12-11 High fix):
+    ///         like `getAuthorization`, but a scoped-grant-only user
+    ///         is granted only when EVERY actual call matches the
+    ///         grant's signed target+selector. This is the read the
+    ///         paymaster validation path uses.
+    function getAuthorizationForCalls(
+        bytes32 policyId,
+        address user,
+        address[] calldata targets,
+        bytes4[] calldata selectors
+    ) external view returns (bool granted, uint256 expiry);
+
     /// @notice Phase 8.5.78 (Feature 3): the EIP-712 scoped
     ///         authorization contract (address(0) = disabled).
     function scopedAuthorization() external view returns (address);
@@ -202,6 +214,12 @@ interface IScopedAuthorizationRegistry {
         external
         view
         returns (bool granted, uint256 expiry);
+    function isAuthorizedScopedForCalls(
+        bytes32 policyId,
+        address user,
+        address[] calldata targets,
+        bytes4[] calldata selectors
+    ) external view returns (bool granted, uint256 expiry);
     function grantMaxCost(bytes32 policyId, address user)
         external
         view
@@ -882,6 +900,39 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
         }
     }
 
+    /// @notice Per-operation authorization decision (2026-12-11 High
+    ///         fix, formerly LIMITATIONS.md #13): the registry grant
+    ///         (first, unchanged OR semantics — an independent broader
+    ///         grant authorizes any policy-allowlisted call) or a live
+    ///         EIP-712 scoped grant whose signed target+selector match
+    ///         EVERY actual call in the operation.
+    /// @dev Same stored-state / expiry-returned / fail-closed pointer
+    ///      rules as `_authorization`. The scoped read forwards the
+    ///      decoded call list under the same 30k stipend: an
+    ///      oversized batch that exhausts it reads as "no scoped
+    ///      grant" (fail-closed for grant-dependent users; registry
+    ///      users short-circuit before the call and are unaffected).
+    ///      An empty call list can never be scoped-authorized (the
+    ///      scoped contract denies it).
+    function _authorizationForCalls(
+        bytes32 policyId,
+        address user,
+        address[] calldata targets,
+        bytes4[] calldata selectors
+    ) internal view returns (bool granted, uint256 expiry) {
+        Authorization storage auth = _authorizations[policyId][user];
+        if (auth.granted) return (true, auth.expiry);
+        address sa = scopedAuthorization;
+        if (sa == address(0) || sa.code.length == 0) return (false, 0);
+        try IScopedAuthorizationRegistry(sa).isAuthorizedScopedForCalls{gas: SCOPED_AUTH_CALL_GAS}(
+            policyId, user, targets, selectors
+        ) returns (bool g, uint256 e) {
+            return (g, e);
+        } catch {
+            return (false, 0);
+        }
+    }
+
     // ============ Reads used by the paymaster (hot path) ============
 
     function getPolicy(bytes32 policyId) external view returns (SponsorshipPolicy memory) {
@@ -1449,12 +1500,30 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
         return _windowTxCount[policyId][user][_currentWindowEpoch[policyId]];
     }
 
+    /// @dev SCOPE-BLIND existence read (kept for SDK/audit and the
+    ///      postOp revocation detector): it cannot enforce a scoped
+    ///      grant's signed target/selector. Sponsorship gating MUST
+    ///      use `getAuthorizationForCalls` with the operation's
+    ///      actual calls, as the paymaster validation path does.
     function getAuthorization(bytes32 policyId, address user)
         external
         view
         returns (bool granted, uint256 expiry)
     {
         return _authorization(policyId, user);
+    }
+
+    /// @notice Per-operation authorization: see
+    ///         `_authorizationForCalls`. The paymaster validation and
+    ///         advisory paths call this with the decoded
+    ///         (target, selector) pairs of the operation.
+    function getAuthorizationForCalls(
+        bytes32 policyId,
+        address user,
+        address[] calldata targets,
+        bytes4[] calldata selectors
+    ) external view returns (bool granted, uint256 expiry) {
+        return _authorizationForCalls(policyId, user, targets, selectors);
     }
 
     // ============ Internal helpers ============

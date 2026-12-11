@@ -15,6 +15,12 @@ interface IScopedAuthorization {
         external
         view
         returns (bool granted, uint256 expiry);
+    function isAuthorizedScopedForCalls(
+        bytes32 policyId,
+        address user,
+        address[] calldata targets,
+        bytes4[] calldata selectors
+    ) external view returns (bool granted, uint256 expiry);
     function grantMaxCost(bytes32 policyId, address user)
         external
         view
@@ -36,22 +42,33 @@ interface IScopedAuthorization {
 ///        (the signature is verified ONCE, at registration). The grant
 ///        then lives in this contract's storage.
 ///      - The REGISTRY consults this contract as an ADDITIONAL
-///        authorization source (`getAuthorization` / `isAuthorized`) and
-///        mins the policy quota by the grant's remaining allowance
-///        (`getRemainingQuota`). The paymaster reads the registry exactly
-///        as before — ZERO paymaster bytes, ZERO library bytes, NO new
-///        paymasterData format (a signature-in-paymasterData design
-///        would cost paymaster bytes that do not exist at the EIP-170
-///        limit). Consequence, documented: a grant is usable only AFTER
-///        its registration transaction lands; the SDK flow is
+///        authorization source and mins the policy quota by the
+///        grant's remaining allowance (`getRemainingQuota`). The
+///        paymaster's validation path calls the registry's
+///        `getAuthorizationForCalls` with the op's decoded calls (see
+///        the per-operation bullet below); NO new paymasterData format
+///        (a signature-in-paymasterData design would cost paymaster
+///        bytes that do not exist at the EIP-170 limit). Consequence,
+///        documented: a grant is usable only AFTER its registration
+///        transaction lands; the SDK flow is
 ///        sign -> register -> submit op.
 ///      - The grant's target / selector / maxCost are enforced at
 ///        REGISTRATION to be a SUBSET of the policy (target and selector
 ///        must be in the policy allowlists; maxCost must be <= the
 ///        policy's maxSpendPerTx). A grant can therefore only NARROW a
-///        policy, never widen it — the paymaster's existing checks 6-8
-///        (allowlist, gas bound, quota) then enforce everything the
-///        grant permits, with no new paymaster logic.
+///        policy, never widen it.
+///      - The grant's target / selector are ALSO enforced PER
+///        OPERATION (2026-12-11 High fix, formerly LIMITATIONS.md
+///        #13): the paymaster decodes the UserOp's execute /
+///        executeBatch callData and the registry consults
+///        `isAuthorizedScopedForCalls` with the ACTUAL (target,
+///        selector) pairs. A scoped-grant-only user validates only
+///        when EVERY call in the op matches the grant's signed
+///        target+selector; an empty or length-mismatched call list
+///        fails closed. (A user who ALSO holds a registry grant is
+///        authorized by that independent, broader grant — the OR
+///        semantics are unchanged; the grant's maxCost still mins
+///        their quota.)
 ///      - The grant's maxCost bounds the user's TOTAL settled spend under
 ///        the policy (all authorization sources), derived from the
 ///        registry's authoritative `_userSpent` ledger — see
@@ -285,9 +302,16 @@ contract ScopedAuthorization is IScopedAuthorization, EIP712, AccessControl {
 
     // ============ Reads (registry integration) ============
 
-    /// @notice True if a live (existing, unrevoked) grant authorizes
+    /// @notice True if a live (existing, unrevoked) grant EXISTS for
     ///         `user` under `policyId`, with its expiry.
-    ///         The registry ORs this with its own authorization.
+    /// @dev SCOPE-BLIND existence read — it takes no target/selector
+    ///      and therefore CANNOT enforce the grant's signed scope.
+    ///      Per-operation enforcement MUST use
+    ///      `isAuthorizedScopedForCalls` (the paymaster validation
+    ///      path does, via the registry). Kept for audit/SDK reads
+    ///      and the registry's scope-blind `getAuthorization` /
+    ///      `isAuthorized` views; never gate sponsorship on this
+    ///      alone.
     /// @dev Stored-state ONLY (Phase 8.3 R2/R3 pattern): the
     ///         wall-clock expiry is NOT compared here — it is RETURNED
     ///         so the paymaster clamps `validUntil` to it and the
@@ -307,6 +331,36 @@ contract ScopedAuthorization is IScopedAuthorization, EIP712, AccessControl {
         // is one more (2 cold SLOADs instead of 6).
         Grant storage g = _grants[policyId][user];
         if (!g.exists || g.revoked) return (false, 0);
+        return (true, g.expiry);
+    }
+
+    /// @notice Per-operation scope enforcement (2026-12-11 High fix):
+    ///         true only if a live grant exists for (policyId, user)
+    ///         AND every actual call the operation will make matches
+    ///         the grant's signed target AND selector.
+    /// @dev Fail-closed on every malformed input: no/revoked grant,
+    ///      empty call list (an op that calls nothing must not ride
+    ///      a scoped grant), or targets/selectors length mismatch
+    ///      all return `(false, 0)`. A batch is authorized only if
+    ///      ALL its calls match the single signed scope — one
+    ///      out-of-scope call denies the whole operation. Stored
+    ///      state only, like `isAuthorizedScoped`: expiry is RETURNED
+    ///      for the paymaster's `validUntil` clamp, never compared
+    ///      against `block.timestamp` here.
+    function isAuthorizedScopedForCalls(
+        bytes32 policyId,
+        address user,
+        address[] calldata targets,
+        bytes4[] calldata selectors
+    ) external view returns (bool granted, uint256 expiry) {
+        if (targets.length == 0 || targets.length != selectors.length) return (false, 0);
+        Grant storage g = _grants[policyId][user];
+        if (!g.exists || g.revoked) return (false, 0);
+        address grantTarget = g.target;
+        bytes4 grantSelector = g.selector;
+        for (uint256 i = 0; i < targets.length; i++) {
+            if (targets[i] != grantTarget || selectors[i] != grantSelector) return (false, 0);
+        }
         return (true, g.expiry);
     }
 

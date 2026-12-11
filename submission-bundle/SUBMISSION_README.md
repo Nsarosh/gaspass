@@ -145,7 +145,7 @@ Source: `FEATURE_EXPANSION_REPORT.md`, `PHASE_1_COMPLETION_REPORT.md`.
 
 - **Hierarchical QuotaEngine** — 15 quota dimensions, reservations,
   freeze, invariants 4/4.
-- **EIP-712 ScopedAuthorization** — scoped, signed authorizations.
+- **EIP-712 ScopedAuthorization** — scoped, signed authorizations; target/selector scope enforced per operation in repo contracts (2026-12-11 High fix, 29-test enforcement suite), redeploy pending — not deployed on Atlantic (`docs/LIMITATIONS.md` #13).
 - **One-time activation / reusable integration SDK** with templates and an
   example DApp (activate once, then repeated gasless calls).
 - **Sponsor Intelligence Dashboard.**
@@ -255,7 +255,7 @@ provenance/settlement integrity, RPC dedupe). Demonstrably stronger,
 ## Test evidence (Session 4 integration, coordinator-verified 2026-12-11;
 Foundry/detector labelled by measurement commit)
 
-- **Foundry: 1,562 passed / 0 failed / 0 skipped (1,562 total, 105 suites; +35 native-adapter tests Phase 8.5.97)**,
+- **Foundry: 1,599 passed / 0 failed / 0 skipped (1,599 total, 106 suites; +35 native-adapter tests Phase 8.5.97)**,
   104 suites, exit 0 — fully green since Phase 8.5.96, which fixed all
   56 former failures + 2 skips (21 test-rig setup, 35 outdated
   expectations, 0 contract bugs; changes only under `tests/`, no
@@ -334,7 +334,7 @@ Foundry/detector labelled by measurement commit)
 - **Key rotation is the user's action** and remains outstanding
   (recommended because a key was pasted in chat; no secret is
   reproduced here).
-- Foundry suite is fully green (1,562/0/0; green since Phase 8.5.96, native adapter added Phase 8.5.97); that
+- Foundry suite is fully green (1,599/0/0; green since Phase 8.5.96, native adapter added Phase 8.5.97); that
   is a statement about this suite passing, not a proof of absence of
   bugs — R-23 / QuotaEngine / MED-1 items above stand unchanged.
 - Phase 8.5.81 evaluated MED-1 hardening and a QuotaEngine deadlock
