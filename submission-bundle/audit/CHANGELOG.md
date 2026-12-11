@@ -1,5 +1,35 @@
 # CHANGELOG — GasPass
 
+## Live-proof Option A+B (2026-12-11 evening) — target call + willPay ledger
+
+- **Option A SUCCESS**: real target call ReferenceApp `run(1)` through
+  the unit paymaster via direct `EntryPoint.handleOps` (no bundler
+  claim); 5 txs status 1, handleOps
+  `0x78f75f252e4755a6522b76d886cc01cc607c78bb0ee3f842835767872e4dd168`
+  block 34,421,761, `success=true`, actualGasCost 534,051 gwei, I1
+  wei-exact (settled 912,122 = 262,122 + 650,000; 534,051 + 378,071 =
+  912,122 gwei; settledSpent residue -826 gwei observed), policy
+  ACTIVE single allowlist ReferenceApp / `0xa444f5e9`, net spend
+  0.000598683 PHRS (cap 0.0010). Deviation disclosed: handleOps
+  gasLimit 1,104,170 below the declared 1,170,000 plan check.
+  Evidence `evidence/live-target-call/`.
+- **Option B SUCCESS**: `GasPassWillPayPolicy` deployed
+  `0x044636D5c9C8c1d8061FACBBa4722183f3242DfA` (tx
+  `0xec7dd2426b6024189063290e5fea39c63e149254ace9d0cb5289cb3557ebcb9c`,
+  block 34,422,035, code 6,438 B) as an own-funded, self-administered
+  policy ledger — holds no funds, pays no gas, Decision 0/8/9 parity
+  only, NOT live native type-0x53 sponsorship, organizer-gated funding
+  not performed, ABI mismatch disclosed. Boundary checks 6/6; consume
+  0.02 -> 0.01985, settle(false) no refund. Deviation disclosed:
+  first run stopped after deploy (estimate cap), resumed once, no tx
+  failed/resent. Evidence `evidence/native-willpay-adapter/`.
+- Combined spend 0.002769227 PHRS (cap 0.0070); wallet A final
+  0.021843886959771827 PHRS, nonce 62, floor respected. Docs swept
+  (README/FAQ/LIMITATIONS/form draft/kata addendum/evaluator
+  checklist/evidence index); bundle re-synced + manifest regenerated
+  + secret scan. No production contract changed; test counts
+  unchanged unless re-verified in the commit record.
+
 ## Phase 8.5.97 (2026-12-11) — Competitive gap closure
 
 - Kata-format evidence pack (`evidence/challenge-sponsor/KATA_EVIDENCE.md`),

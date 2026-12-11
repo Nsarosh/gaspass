@@ -90,8 +90,10 @@ pinned output and `sdk/test/quickstart.test.ts`.
 > op3 succeeded, and the accounting identity — realised cost plus
 > unspent reserve equals settled cost — held wei-exactly: 677,057
 > plus 241,184 equals 918,241 gwei on op2. Both successful ops were
-> empty-batch no-ops under empty allowlists; no real target call is
-> proven live yet, and we say so in the README."
+> empty-batch no-ops under empty allowlists; a fourth op then proved
+> a real target call — ReferenceApp run(1) through the unit paymaster
+> via direct handleOps, I1 wei-exact — and bundler transport remains
+> unproven, as stated in the README."
 
 Show: README "Deployment and live proof" table, or the screenshot's
 Live UserOps axis. op2 tx
@@ -106,7 +108,7 @@ op3 tx
 > streams are off; there is no public bundler and no live detector
 > feed; audits in the repo are agent audits, not an independent
 > external audit. Test suites: SDK, app and Foundry all green —
-> Foundry 1,562 passed / 0 failed / 0 skipped; SDK 315/315, app 307/307. The native willPay adapter is local-only, not deployed."
+> Foundry 1,562 passed / 0 failed / 0 skipped; SDK 315/315, app 307/307. The native willPay adapter is deployed as a parity-only policy ledger (holds no funds, pays no gas, no live native sponsorship)."
 
 ## Fallback if live RPC / explorer is unavailable
 
@@ -123,7 +125,8 @@ a live read.
 
 - Production-ready / fully secure / enterprise-grade.
 - An independent external audit (agent/model audits only, labelled).
-- A real target call proven live, streams live, a public bundler, live
-  native willPay sponsorship (adapter local-only, not deployed), a
+- A bundler-transported target call, streams live, a public bundler, live
+  native willPay sponsorship (adapter is a deployed parity-only
+  policy ledger), a
   live detector feed, or current RPC health/balances from historical
   records.

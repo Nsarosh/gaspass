@@ -28,8 +28,10 @@ native sponsored-transaction path (type `0x53`), but no published
 bundler for Atlantic (`docs/PHAROS_COMPATIBILITY.md`,
 `docs/BUNDLER.md`), so the validation-time bounds, quota accounting,
 and after-the-fact proof have to be built — that layer is GasPass.
-A local-only native willPay policy adapter also exists
-(`docs/NATIVE_WILLPAY_ADAPTER.md`; not deployed — see Limitations).
+A native willPay policy adapter also exists and is deployed as an
+own-funded, self-administered policy ledger (parity only, no live
+native sponsorship — `docs/NATIVE_WILLPAY_ADAPTER.md`,
+`evidence/native-willpay-adapter/`; see Limitations).
 
 ## How do sponsorship and quota boundaries work?
 
@@ -116,14 +118,17 @@ Three ways to check, weakest to strongest:
    agree; chain truth requires a receipt source you trust — that
    boundary is stated in `sdk/RECONCILE.md`, not papered over.
 
-Live GasPass proof is exactly three UserOps: op1 (singleton)
-**FAILED** on-chain (`FailedOp(0, "AA95 out of gas")`, block
-34,355,831); op2 (unit) and op3 (singleton) succeeded with the I1
-identity (realised + unspent reserve = settled) exact to the wei
-(op2: 677,057 + 241,184 = 918,241 gwei; op3: 644,597 + 256,574 =
-901,171 gwei). Honest scope: both successful ops were empty-batch
-no-ops under empty allowlists with mandatory reservation — **no real
-target call is proven live yet**. Deployment record (historical,
+Live GasPass proof is four UserOps: op1 (singleton) **FAILED**
+on-chain (`FailedOp(0, "AA95 out of gas")`, block 34,355,831); op2
+(unit) and op3 (singleton) succeeded empty-batch with the I1 identity
+exact to the wei (op2: 677,057 + 241,184 = 918,241 gwei; op3:
+644,597 + 256,574 = 901,171 gwei); op4 (2026-12-11) proved a real
+target call — ReferenceApp `run(1)` through the unit paymaster via
+direct `handleOps` (tx
+`0x78f75f252e4755a6522b76d886cc01cc607c78bb0ee3f842835767872e4dd168`,
+block 34,421,761, `success=true`, actualGasCost 534,051 gwei, I1
+wei-exact; `evidence/live-target-call/`). No bundler claim.
+Deployment record (historical,
 commit `91998ce`, VerifyDeployment 24/0/0):
 `deployments/atlantic-testnet.json`.
 
@@ -182,7 +187,7 @@ full; the open limitations below (R-23, QuotaEngine, MED-1 bound)
 stand exactly as before. The other suites are green as measured:
 SDK **315/315**, dashboard app **326/326**, detector **377/377**,
 monitor **38/38** (provenance and commands: `README.md` "Test
-evidence", `docs/QUICKSTART.md` §3). The submission bundle is 97
+evidence", `docs/QUICKSTART.md` §3). The submission bundle is 105
 files (`submission-bundle/MANIFEST.md`).
 
 ## What are the limitations?
@@ -198,19 +203,20 @@ Disclosed, not hidden (full list: `README.md` "Limitations",
 - **MED-1** is bounded, not eliminated: the B-1:1 unit topology
   confines a compromised sponsor to its own policy's deposit
   (owner-accepted bound).
-- **No real target call proven live**; live ops were empty-batch
-  no-ops. **Streams OFF**; stream-settled accounting variant
-  unproven. `PostOpRevertReason` live decoding unproven (no live
-  instance exists).
+- **Real target call proven live via direct `handleOps` only**
+  (2026-12-11, ReferenceApp `run(1)` through the unit paymaster,
+  I1 wei-exact; `evidence/live-target-call/`); earlier live ops were
+  empty-batch no-ops and bundler transport remains unproven.
+  **Streams OFF**; stream-settled accounting variant unproven.
+  `PostOpRevertReason` live decoding unproven (no live instance
+  exists).
 - **No public bundler** for Atlantic; bundler transport unverified
   end-to-end (live UserOps used direct `handleOps`); safe-mode
   bundling needs a Debug-API RPC the public endpoint lacks.
 - **Detector/monitor live feed unwired**: monitor figures are a dated
   snapshot (pinned block 34,357,252, singleton-only), not a live
   feed. Dashboard live adapter not exercised against Atlantic.
-- **Native willPay adapter is local-only**: implemented and tested
-  locally (35 Foundry tests), **not deployed**; no live native
-  sponsorship is claimed and live native funding is organizer-gated
+- **Native willPay adapter deployed, parity only**: `GasPassWillPayPolicy` is deployed on Pharos Atlantic (688689) at `0x044636D5c9C8c1d8061FACBBa4722183f3242DfA` (deploy tx `0xec7dd2426b6024189063290e5fea39c63e149254ace9d0cb5289cb3557ebcb9c`, block 34,422,035, code 6,438 B) as an **own-funded, self-administered policy ledger**: its budgets are accounting units granted by its owner; the contract holds no funds and pays no gas. Boundary checks against it demonstrate Decision 0/8/9 **parity of policy behaviour** only. This does **not** claim live native type-0x53 sponsorship through GasPass: payer registration and locked-balance funding in SponsorRegistry are organizer-gated (~200 PROS water level) and were not performed. ABI mismatch, stated plainly: our `checkPayment(address,address,bytes4,uint256,uint256) -> Decision` differs from ChallengeSponsor's `checkPayment(PaymentContext) -> (uint8,uint256,uint256)`; if the protocol calls the payer contract, this adapter as-is cannot answer. Full record: `evidence/native-willpay-adapter/`
   (`docs/NATIVE_WILLPAY_ADAPTER.md`).
 - **Timelock undeployed**, no signers; single-operator interim.
 - Audits in this repo are **agent/model audits only** — there is

@@ -4,10 +4,10 @@ Phase 8.5.98 (Sergeant 2), 2026-12-11 — rehearsal update of the Phase
 8.5.94 Session 9 runbook. Owner instruction: do not submit early
 (improve/polish mode). Current state at this update: HEAD `4e336a7`
 (= remote `main`, CI 5 jobs green at last verification), Foundry
-1,562/0/0, SDK 315/315, app 307/307, submission bundle 97 files, demo
+1,562/0/0, SDK 315/315, app 326/326, submission bundle 105 files, demo
 v3 release live (https://github.com/Nsarosh/gaspass/releases/tag/demo-v3),
 kata evidence pack + `./judge-repro.sh` + preflight CLI + native
-willPay adapter (local-only, not deployed) all in repo (Phase 8.5.97).
+willPay adapter (deployed parity-only policy ledger) + live target-call evidence all in repo (Option A+B, 2026-12-11).
 Binding deadline confirmed by owner 2026-12-11 ~19:55 Asia/Dhaka:
 **Sat 19 Dec 2026, 21:59 Asia/Dhaka**. Registration and track remain
 unconfirmed. This runbook is executed only on submission day, after the
@@ -62,7 +62,7 @@ Run in order; stop and fix on any failure. Record results + timestamps
 3. **Bundle:** if `submission-bundle/` is referenced or attached anywhere,
    verify `MANIFEST.md` hashes match files on disk and the bundle copies
    match their sources (re-sync + regenerate manifest if anything
-   changed). Bundle file count at last verification: 97 files
+   changed). Bundle file count at last verification: 105 files
    (Phase 8.5.97 re-sync; 96 listed in `MANIFEST.md` + the manifest).
    Note: any `docs/submission/` edit after that re-sync (including
    Phase 8.5.98) makes the bundle copy of `FINAL_FORM_DRAFT.md` stale
@@ -195,7 +195,7 @@ live-form screenshot in this phase.
 
 - Phase 8.5.98 (2026-12-11): form draft brought to final paste-ready
   state with Phase 8.5.97 evidence (kata pack, `./judge-repro.sh`,
-  preflight CLI, native willPay adapter local-only, counts
+  preflight CLI, native willPay adapter (then local-only; deployed parity-only 2026-12-11 evening), counts
   1,562/0/0 + 315/315 + 307/307, demo-v3 URL); preview regenerated;
   this runbook, the deadline/registration checklist and the Dec 15
   email brief updated. Remaining placeholders are owner-only

@@ -36,12 +36,17 @@ session run).
   health.
 - **VerifyDeployment 24 passed / 0 failed / 0 warnings** (historical, at
   `91998ce`); bytecode provenance B2 P3 PASS, P4 9/9 MATCH.
-- Live proof — the only three live UserOps: op1 (singleton) failed on-chain
+- Live proof — four live UserOps: op1 (singleton) failed on-chain
   (`AA95 out of gas`, diagnosed by replay; fix `forge -g 250` in the
-  runbook); op2 (unit) and op3 (singleton) succeeded with the **I1 identity
-  exact on both** (realised + unspent reserve = settled cost). Honest
-  scope: both successes were empty-batch no-ops under empty allowlists —
-  no real target call is proven live yet.
+  runbook); op2/op3 succeeded empty-batch with the **I1 identity
+  exact**; op4 (2026-12-11) proved a real target call — ReferenceApp
+  `run(1)` through the unit paymaster via direct `handleOps` (tx
+  `0x78f75f252e4755a6522b76d886cc01cc607c78bb0ee3f842835767872e4dd168`,
+  block 34,421,761, I1 wei-exact; `evidence/live-target-call/`), no
+  bundler claim. `GasPassWillPayPolicy` deployed
+  `0x044636D5c9C8c1d8061FACBBa4722183f3242DfA` as an own-funded policy
+  ledger (Decision parity only, holds no funds, pays no gas, NOT live
+  native 0x53 sponsorship; `evidence/native-willpay-adapter/`).
 
 ## Headline numbers (Session 4 integration; Foundry/detector labelled)
 

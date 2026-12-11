@@ -6,8 +6,11 @@ or emailed.** (The demo video v3 release, the public repo, and the hosted demo
 https://nsarosh.github.io/gaspass/ are already live.) Owner final go + live-form screenshot
 remain hard gates (see `SUBMISSION_DAY_RUNBOOK.md`). Current evidence
 state: Foundry 1,562/0/0, SDK 315/315, app 326/326, submission bundle
-97 files, kata evidence pack, `./judge-repro.sh`, preflight-guard CLI,
-native willPay adapter local-only/not deployed (Phase 8.5.97).
+105 files, kata evidence pack, `./judge-repro.sh`, preflight-guard CLI,
+native willPay adapter deployed as a parity-only policy ledger and a
+real target call proven live via direct handleOps (Option A+B,
+2026-12-11; `evidence/live-target-call/`,
+`evidence/native-willpay-adapter/`).
 
 ## Field-confirmation status (honest)
 
@@ -52,10 +55,13 @@ the ChallengeSponsor boundary evidence demonstrates exactly the guard
 behaviour (exact-edge approve / +1 wei reject / gas-limit reject). The
 Phase 8.5.97 preflight-guard CLI (`sdk/PREFLIGHT_CLI.md`) makes this
 literal: it is a runnable guard/monitor entry point, not just a library.
-The Phase 8.5.97 native willPay policy adapter does **not** change this
-recommendation: it is original local-only code, **not deployed**, with
-no live native sponsorship claimed (see §5), so it must not be presented
-as a deployed `Custom willPay Policy Contract` entry.
+The native willPay policy adapter does **not** change this
+recommendation: it is now deployed, but only as an own-funded,
+self-administered policy ledger demonstrating Decision 0/8/9 parity —
+it holds no funds, pays no gas, its ABI differs from
+ChallengeSponsor's, and no live native type-0x53 sponsorship is
+claimed (see §5), so it must not be presented as a live
+`Custom willPay Policy Contract` entry.
 **Owner to confirm** (ideally with Code Cao via the Dec 15 email brief):
 if the organisers prefer policy-contract entries regardless of mechanism,
 switch to track 1 and use the alternate one-liner in §3. Do not submit
@@ -185,8 +191,19 @@ three UserOps: one failed on-chain (AA95 out of gas, diagnosed by replay,
 fix recorded), two succeeded with the accounting identity
 realised + unspent reserve = settled exact to the wei
 (677,057 + 241,184 = 918,241 gwei; 644,597 + 256,574 = 901,171 gwei).
-Honest scope: both successes were empty-batch no-ops under empty
-allowlists — no real target call is proven live yet.
+Honest scope: those two successes were empty-batch no-ops under empty
+allowlists. A fourth op (2026-12-11) then proved a real target call:
+ReferenceApp run(1) executed through the unit paymaster via direct
+EntryPoint.handleOps (tx
+0x78f75f252e4755a6522b76d886cc01cc607c78bb0ee3f842835767872e4dd168,
+block 34,421,761, success=true, actualGasCost 534,051 gwei, I1
+wei-exact: settled 912,122 = 262,122 + 650,000; realised 534,051 +
+unspent 378,071 = 912,122 gwei; policy ACTIVE with the single
+allowlist ReferenceApp / 0xa444f5e9; net spend 0.000598683 PHRS vs
+0.0010 cap; evidence/live-target-call/). No bundler claim — bundler
+transport remains unproven. Deviation disclosed in the evidence: the
+handleOps gasLimit (1,104,170) was below the declared 1,170,000 plan
+check; it succeeded.
 
 ChallengeSponsor boundary evidence (mandatory Step 2) is executed and
 independently verified — see the transaction-hash field. It is also
@@ -203,7 +220,8 @@ test subset and the recorded Decision-parity cases from a fresh clone
 with an honest PASS/FAIL verdict (no wallet, signing, secrets or
 transaction; the one SDK-install step may need network).
 
-Native willPay adapter (local-only, honestly labelled): Phase 8.5.97
+Native willPay adapter (deployed policy ledger, parity only,
+honestly labelled): Phase 8.5.97
 adds an original, isolated policy adapter for Pharos's native
 sponsored-transaction path (type 0x53) —
 contracts/native/GasPassWillPayPolicy.sol, design in
@@ -214,11 +232,24 @@ pure-view checkPayment returning an explanation-friendly Decision
 (codes 0/8/9 match the proven ChallengeSponsor behaviour; codes
 1/2/3/4/6 are GasPass-local extensions, labelled as such) and
 reserve-kept-on-revert settlement modelling the observed native
-semantics. It holds no funds and pays no gas. Deployment was NOT
-executed and live native funding is organizer-gated, so no live native
-sponsorship is claimed; evidence is 35 local Foundry tests (boundary
-parity + adversarial roles/overflow/freeze + fuzz). Zero changes to
-the existing production contracts.
+semantics. It holds no funds and pays no gas. Deployed 2026-12-11 at
+0x044636D5c9C8c1d8061FACBBa4722183f3242DfA (deploy tx
+0xec7dd2426b6024189063290e5fea39c63e149254ace9d0cb5289cb3557ebcb9c,
+block 34,422,035, code 6,438 B) as an own-funded, self-administered
+policy ledger; boundary checks 6/6 matched prediction (Decision 0
+exact-edge; 9 over-edge, shortfall exactly 100,000 wei; 8 at gasLimit
+300,001; 9 zero-budget) and one consume (remaining 0.02 -> 0.01985) +
+settle(false) kept the reserve with no refund
+(evidence/native-willpay-adapter/). This is Decision parity of policy
+behaviour only, NOT live native type-0x53 sponsorship: payer
+registration and locked-balance funding in SponsorRegistry are
+organizer-gated (~200 PROS water level) and were not performed, and
+our checkPayment(address,address,bytes4,uint256,uint256) ABI differs
+from ChallengeSponsor's checkPayment(PaymentContext) ABI, so if the
+protocol calls the payer contract this adapter as-is cannot answer.
+Evidence also includes 35 local Foundry tests (boundary parity +
+adversarial roles/overflow/freeze + fuzz). Zero changes to the
+existing production contracts.
 
 Tests: SDK 315/315 (incl. 14 preflight-CLI tests), dashboard app
 326/326, detector 377/377, monitor 38/38; Foundry 1,562 passed /
@@ -290,6 +321,19 @@ Challenge contracts (not GasPass contracts): ChallengeSponsor 0xfa219F1493D5ee63
 ChallengeSponsor boundary A run(0) — approved, target reverted: tx 0xda5df4e6106b9a6c85d1967aa5e2b004df27b5e017eff1efb4712a4d617d520d, block 34,405,531, receipt status 0, QuotaReserved present, quota 0.02 -> 0.01985 PROS (reserve 0.00015 kept despite revert), sender delta 0, vault delta = -fee exactly.
 ChallengeSponsor control B run(1) — clean success: tx 0xd1b3209f3ca1c4677b61d6cc8f5b57f33e250890d46202783e05b4b39468bc61, block 34,405,552, receipt status 1, quota 0.01 -> 0.00985 PROS, sender delta 0, vault delta = -fee exactly.
 Zero-spend boundary checks (read-only checkPayment, block 34,405,378): reserve == remaining quota (100,000 x 200 gwei = 0.02 PROS) -> Decision 0 Approved; same at +1 wei fee -> Decision 9 InsufficientBudget; gasLimit 300,001 -> Decision 8 GasLimitTooHigh; wallet C quota 0 -> Decision 9 InsufficientBudget.
+GasPass live target call (Option A, 2026-12-11): ReferenceApp run(1)
+through the unit paymaster, direct handleOps tx
+0x78f75f252e4755a6522b76d886cc01cc607c78bb0ee3f842835767872e4dd168,
+block 34,421,761, success=true, actualGasCost 534,051 gwei, I1
+wei-exact (settled 912,122 = 262,122 + 650,000; 534,051 + 378,071 =
+912,122 gwei); pause/update/activate/reserve txs and the disclosed
+gasLimit deviation are in evidence/live-target-call/RESULT.md.
+GasPassWillPayPolicy (Option B): deployed
+0x044636D5c9C8c1d8061FACBBa4722183f3242DfA, deploy tx
+0xec7dd2426b6024189063290e5fea39c63e149254ace9d0cb5289cb3557ebcb9c,
+block 34,422,035 — own-funded self-administered policy ledger,
+Decision 0/8/9 parity only, NOT live native 0x53 sponsorship
+(evidence/native-willpay-adapter/RESULT.md).
 GasPass live UserOps: op2 (unit, success) tx 0xa2015281f008e049ee1ccb78c21a7925312465dfae743ef83cb088c3eae18084, block 34,356,572; op3 (singleton, success) tx 0xe929c8765f452cfeb6a022a1db619d6b4b2a020f2d21f0ba726739083dd4f195, block 34,356,647. Both empty-batch no-ops; accounting identity exact to the wei (see long description). op1 failed on-chain (AA95 out of gas, block 34,355,831), diagnosed and disclosed.
 Full records: evidence/challenge-sponsor/RESULTS.md and JSON beside it in the repo. Per-case kata-format pack: evidence/challenge-sponsor/KATA_EVIDENCE.md (Cases 1-2 broadcast: boundary A, control B; Cases 3-6 zero-spend checkPayment: exact edge Decision 0, +1 wei Decision 9, gasLimit 300,001 Decision 8, zero-quota Decision 9 — each with prediction, receipt/call outcome, remainingBudgetWei before/after + block height, and verdict).
 ```
@@ -303,7 +347,7 @@ Full records: evidence/challenge-sponsor/RESULTS.md and JSON beside it in the re
 4. Test suites: npm --prefix sdk test (315/315; needs Anvil on PATH and forge build artifacts first — docs/QUICKSTART.md section 3 gives the exact order); dashboard app suite 326/326. Foundry: 1,562 passed / 0 failed / 0 skipped (105 suites, fully green, exit 0).
 5. On-chain check: fetch the boundary/control tx hashes from any Atlantic RPC/explorer (eth_getTransactionReceipt); confirm receipt status, the QuotaReserved log, and quota/balance state at block-1 vs the receipt block; feed those values into reconcileReceipt (sdk/RECONCILE.md). Reconciliation proves supplied pieces agree; chain truth requires a receipt source you trust.
 6. Deployment verification script: scripts/VerifyDeployment.s.sol (historical result 24/0/0 at deployment commit 91998ce; record in deployments/atlantic-testnet.json).
-Kata evidence pack: evidence/challenge-sponsor/KATA_EVIDENCE.md. Native willPay adapter (local-only, not deployed): docs/NATIVE_WILLPAY_ADAPTER.md. Demo video: https://github.com/Nsarosh/gaspass/releases/tag/demo-v3 (script docs/DEMO_SCRIPT.md). Architecture: docs/ARCHITECTURE_OVERVIEW.md. Limitations one-pager: docs/LIMITATIONS.md.
+Kata evidence pack: evidence/challenge-sponsor/KATA_EVIDENCE.md. Native willPay adapter (deployed policy ledger, parity only): docs/NATIVE_WILLPAY_ADAPTER.md + evidence/native-willpay-adapter/. Live target call: evidence/live-target-call/. Demo video: https://github.com/Nsarosh/gaspass/releases/tag/demo-v3 (script docs/DEMO_SCRIPT.md). Architecture: docs/ARCHITECTURE_OVERVIEW.md. Limitations one-pager: docs/LIMITATIONS.md.
 ```
 
 ## 11. Tech stack
@@ -319,15 +363,17 @@ Disclosed, not hidden: R-23 is OPEN (High; cancel/revoke halves
 mechanism-safe only, cumulative loss unbounded). The maximal
 fully-configured QuotaEngine configuration exceeds validation stipends
 and is advisory-only by owner decision; realistic configurations work
-(check() 57,109 / 60,000 gas). No real target call is proven live yet
-(live ops were empty-batch no-ops); streams are OFF; PostOpRevertReason
+(check() 57,109 / 60,000 gas). A real target call is proven live via
+direct handleOps only (bundler transport unproven); streams are OFF;
+PostOpRevertReason
 live decoding is unproven (no live instance). There is no public ERC-4337
 bundler for Atlantic; live UserOps used direct handleOps and bundler
 transport is unverified end-to-end. The detector live feed is unwired
 (monitor figures are a dated snapshot). Timelock is undeployed
-(single-operator interim). The native willPay adapter is local-only:
-not deployed, no live native sponsorship claimed, live funding
-organizer-gated. Dependency-audit status is unknown (npm audit was
+(single-operator interim). The native willPay adapter is deployed as
+an own-funded policy ledger (Decision parity only; holds no funds,
+pays no gas, ABI differs from ChallengeSponsor's): no live native
+type-0x53 sponsorship claimed, organizer-gated funding not performed. Dependency-audit status is unknown (npm audit was
 policy-blocked — unknown, not a pass). In-repo
 audits are agent/model audits, not an independent external audit; no
 production-ready or fully-secure claim is made.
@@ -357,13 +403,14 @@ Registration status:    [OWNER CONFIRMATION: registered or not; if not, register
   2–3 plus: policy simulation, receipt-reconciliation verifier, quota
   explainability, preflight-guard CLI, kata-format evidence pack,
   one-command judge reproduction (./judge-repro.sh), native willPay
-  adapter (local-only, not deployed), judge-first
+  adapter (deployed policy ledger, parity only), live target-call
+  proof (direct handleOps), judge-first
   README/quickstart/demo script, dashboard trust model,
   ChallengeSponsor boundary evidence.
 - "How does it protect sponsor quotas": §5 "How sponsorship works" +
   declared-gas bound (Pharos charges by limit) + reservations +
   self-defending controller.
-- "Future work": close R-23, real target-call live proof, bundler
+- "Future work": close R-23, bundler
   transport verification, detector live feed, timelock deployment,
   independent external audit. (Do not promise dates.)
 - Any field asking for a private key / seed / password: **never fill**

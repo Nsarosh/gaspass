@@ -1,10 +1,13 @@
-# Native willPay Adapter — GasPassWillPayPolicy (Phase 8.5.97)
+# Native willPay Adapter — GasPassWillPayPolicy (Phase 8.5.97; deployed 2026-12-11)
 
-> **Status: local implementation + local tests only. NOT deployed.**
-> No transaction was sent, nothing was signed, and no live native
-> sponsorship is claimed. Live native funding is organizer-gated
-> (sponsor water level ~200 PROS), so deployment/funding is an owner +
-> organizer decision, not something this phase executed.
+> **Status: deployed as an own-funded, self-administered policy
+> ledger; Decision parity only.** `GasPassWillPayPolicy` is deployed on Pharos Atlantic (688689) at `0x044636D5c9C8c1d8061FACBBa4722183f3242DfA` (deploy tx `0xec7dd2426b6024189063290e5fea39c63e149254ace9d0cb5289cb3557ebcb9c`, block 34,422,035, code 6,438 B) as an **own-funded, self-administered policy ledger**: its budgets are accounting units granted by its owner; the contract holds no funds and pays no gas. Boundary checks against it demonstrate Decision 0/8/9 **parity of policy behaviour** only. This does **not** claim live native type-0x53 sponsorship through GasPass: payer registration and locked-balance funding in SponsorRegistry are organizer-gated (~200 PROS water level) and were not performed. ABI mismatch, stated plainly: our `checkPayment(address,address,bytes4,uint256,uint256) -> Decision` differs from ChallengeSponsor's `checkPayment(PaymentContext) -> (uint8,uint256,uint256)`; if the protocol calls the payer contract, this adapter as-is cannot answer. Full record: `evidence/native-willpay-adapter/`.
+> Boundary checks 6/6 matched prediction (Decision 0 exact-edge; 9
+> over-edge shortfall exactly 100,000 wei; 8 at gasLimit 300,001; 9
+> zero-budget); consume remaining 0.02 -> 0.01985, settle(false) no
+> refund. Deviation disclosed in the evidence: first run stopped after
+> deploy (estimate cap), resumed once with adjusted limit, no tx
+> failed/resent.
 
 ## Why this exists
 
@@ -119,7 +122,7 @@ equal to remaining budget approves and leaves zero
 (100,000 × 200 gwei = 0.02 PROS); +1 wei on the fee rejects with
 Decision 9 and shortfall exactly 100,000 wei (100,000 gas × 1 wei).
 
-### How it would wire to the native payer (not executed)
+### How it would wire to the native payer (funding/wiring not executed)
 
 1. Sponsor deploys `GasPassWillPayPolicy` (owner = sponsor), funds the
    native sponsor account through the organizer-gated path, grants
@@ -136,9 +139,10 @@ Decision 9 and shortfall exactly 100,000 wei (100,000 gas × 1 wei).
    quota delta wei-exactly, as the existing SDK reconciler does for
    ChallengeSponsor receipts.
 
-Steps 1–4 are a wiring plan, not a claim: deployment, organizer-gated
-funding, and any live native transaction remain owner/organizer-gated
-and were not performed in this phase.
+Deployment + config + consume/settle were executed 2026-12-11 (above);
+steps 1–4 as a native-payer wiring remain a plan, not a claim:
+organizer-gated funding and any live native transaction were not
+performed.
 
 ## Test evidence
 
@@ -173,8 +177,11 @@ forge test   # full suite
 
 ## Limitations
 
-- **Not deployed; no live native sponsorship.** Organizer-gated funding
-  (~200 PROS water level) is outside this phase's authority.
+- **Deployed ledger only; no live native sponsorship.** The contract
+  holds no funds and pays no gas; organizer-gated funding (~200 PROS
+  water level) was not performed, and the `checkPayment` ABI differs
+  from ChallengeSponsor's, so the protocol cannot call this adapter
+  as-is.
 - **Accounting, not enforcement, at the protocol layer.** The adapter
   cannot stop a sponsor key from submitting a native transaction that
   bypasses it; it enforces policy for callers who route through it
@@ -192,5 +199,5 @@ forge test   # full suite
   QuotaEngine case stays advisory-only by owner decision). Per-user
   budgets here are simple remaining balances.
 - **R-23 remains OPEN** and is unaffected by this adapter.
-- Submission-bundle mirroring/manifest updates are the coordinator's
-  integration step; this phase adds source + tests + docs only.
+- Live evidence: `evidence/native-willpay-adapter/` (prediction,
+  RESULT, results.json, execution script).

@@ -1,0 +1,220 @@
+{
+ "option": "A",
+ "date": "2026-12-11",
+ "chainId": 688689,
+ "approval": "combined A then B cap 0.0070 PHRS; Option A hard cap 0.0010 PHRS net; wallet A floor 0.012 PHRS",
+ "walletA": "0xbFF6Ac7d106a8cE6c37F525DcA59A8F7f1A19E54",
+ "unitPaymaster": "0x0430bd041cFdc7b151b306644afcC7a9AF0af5Fc",
+ "unitPolicy": "0xcade1a2a380c957684bc91cadf91d06f00449c75ea505fcbdd3913021a6d149e",
+ "registry": "0x3e83d1c9dfa0d13433f8e35517fe52bed92ce78e",
+ "unitReservation": "0x1D603ad7974C8caBa5AC6e422918ca2f6c646c92",
+ "liveAccount": "0x715e18f252CBC78b4855a0b01e6E7AEC648fBDDa",
+ "referenceApp": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+ "selector": "0xa444f5e9",
+ "entryPoint": "0x0000000071727De22E5E9d8BAf0edAc6f37da032",
+ "preState": {
+  "block": 34421591,
+  "baseFeePerGas": 1000000000,
+  "walletA_balanceWei": 24613113963075105,
+  "walletA_nonce": 47,
+  "unit_isLive": true,
+  "unit_paused": false,
+  "defender_isHalted": false,
+  "policyActive": true,
+  "epDepositWei": 1999322943000000000,
+  "acctEpNonce": 2,
+  "settledSpentWei": 674540000000000,
+  "userSpentAcctWei": 918241000000000
+ },
+ "prePolicy": {
+  "policyId": "0xcade1a2a380c957684bc91cadf91d06f00449c75ea505fcbdd3913021a6d149e",
+  "sponsor": "0xbff6ac7d106a8ce6c37f525dca59a8f7f1a19e54",
+  "paymaster": "0x0430bd041cfdc7b151b306644afcc7a9af0af5fc",
+  "entitlementTokenId": 0,
+  "entitlementToken": "0x0000000000000000000000000000000000000000",
+  "maxGasPerTx": 500000,
+  "maxCallGasLimit": 0,
+  "maxVerificationGasLimit": 0,
+  "maxPreVerificationGas": 0,
+  "maxSpendPerTx": 100000000000000000,
+  "perUserCap": 10000000000000000000,
+  "sponsorBudget": 100000000000000000000,
+  "txCountCap": 0,
+  "dailyTxLimit": 0,
+  "dailySpendLimit": 0,
+  "windowSeconds": 0,
+  "maxTxPerWindow": 0,
+  "allowedTargets": [],
+  "allowedSelectors": [],
+  "expiry": 0,
+  "status": 1,
+  "requiresReservation": true
+ },
+ "evaluateBefore": {
+  "eligible": false,
+  "maxGasLimitAllowed": 500000
+ },
+ "dryRun": {
+  "fullSequenceFork": "PASS (pause/update/activate/reserve/handleOps; eligible=true; EP nonce 2->3; depositDelta 534051 gwei; userSpentDelta 912122 gwei)",
+  "exactOpFork": "PASS (reserve+handleOps with live validUntil 1796999823 / reserve expiry 1797000723; userOpHash 0xee3f8ebe54c70c02de79a19dcd7683f204690ccde9659f18eb9c5bc6f26a8426)"
+ },
+ "userOp": {
+  "userOpHash": "0xee3f8ebe54c70c02de79a19dcd7683f204690ccde9659f18eb9c5bc6f26a8426",
+  "nonce": 2,
+  "callData": "execute(ReferenceApp,0,run(1))",
+  "callGas": 100000,
+  "verificationGas": 100000,
+  "preVerificationGas": 20000,
+  "pmVerificationGas": 300000,
+  "pmPostOpGas": 650000,
+  "maxFeePerGas": 1000000000,
+  "maxPriorityFeePerGas": 0,
+  "validUntil": 1796999823,
+  "reserveAmountWei": 1170000000000000,
+  "reserveExpiresAt": 1797000723
+ },
+ "txs": {
+  "pause": {
+   "hash": "0x021ac05769ce6cc2737fe56f3507cbadcb756e1a239b4e9008f00a401ec39601",
+   "status": 1,
+   "block": 34421641,
+   "gasUsed": 32744,
+   "effectiveGasPrice": 1000000001,
+   "gasLimit": 86975,
+   "to": "0x3e83d1c9dfa0d13433f8e35517fe52bed92ce78e",
+   "nonce": 47,
+   "logs": 1,
+   "costWei": 32744000032744
+  },
+  "update": {
+   "hash": "0x603d1a939e21bd391d31ee0614b5be7d46b6ce78825d24791ac078f0a6513edf",
+   "status": 1,
+   "block": 34421654,
+   "gasUsed": 174868,
+   "effectiveGasPrice": 1000000001,
+   "gasLimit": 464492,
+   "to": "0x3e83d1c9dfa0d13433f8e35517fe52bed92ce78e",
+   "nonce": 48,
+   "logs": 1,
+   "costWei": 174868000174868
+  },
+  "activate": {
+   "hash": "0x68091f51743e7a2774a5a8279bee59da296f20cac0c80de11c5edcd2982c231a",
+   "status": 1,
+   "block": 34421678,
+   "gasUsed": 96468,
+   "effectiveGasPrice": 1000000001,
+   "gasLimit": 256242,
+   "to": "0x3e83d1c9dfa0d13433f8e35517fe52bed92ce78e",
+   "nonce": 49,
+   "logs": 1,
+   "costWei": 96468000096468
+  },
+  "reserve": {
+   "hash": "0x71e99abff949285efb0af11078c747383ec3b1702fa75eb2e8608b0f3fe6720d",
+   "status": 1,
+   "block": 34421726,
+   "gasUsed": 342358,
+   "effectiveGasPrice": 1000000001,
+   "gasLimit": 909387,
+   "to": "0x1d603ad7974c8caba5ac6e422918ca2f6c646c92",
+   "nonce": 50,
+   "logs": 1,
+   "costWei": 342358000342358
+  },
+  "handle": {
+   "hash": "0x78f75f252e4755a6522b76d886cc01cc607c78bb0ee3f842835767872e4dd168",
+   "status": 1,
+   "block": 34421761,
+   "gasUsed": 486296,
+   "effectiveGasPrice": 1000000001,
+   "gasLimit": 1104170,
+   "to": "0x0000000071727de22e5e9d8baf0edac6f37da032",
+   "nonce": 51,
+   "logs": 8,
+   "costWei": 486296000486296
+  }
+ },
+ "uoe": {
+  "userOpHash": "0xee3f8ebe54c70c02de79a19dcd7683f204690ccde9659f18eb9c5bc6f26a8426",
+  "sender": "0x715e18f252cbc78b4855a0b01e6e7aec648fbdda",
+  "paymaster": "0x0430bd041cfdc7b151b306644afcc7a9af0af5fc",
+  "nonce": 2,
+  "success": true,
+  "actualGasCostWei": 534051000000000,
+  "actualGasUsed": 534051
+ },
+ "spendSettled": {
+  "policyId": "0xcade1a2a380c957684bc91cadf91d06f00449c75ea505fcbdd3913021a6d149e",
+  "user": "0x715e18f252cbc78b4855a0b01e6e7aec648fbdda",
+  "userOpHash": "0xee3f8ebe54c70c02de79a19dcd7683f204690ccde9659f18eb9c5bc6f26a8426",
+  "mode": 0,
+  "actualGasCostWei": 262122000000000,
+  "streamPortionWei": 0,
+  "basePortionWei": 912122000000000,
+  "postOpGasReserveCostWei": 650000000000000
+ },
+ "badEventsPresent": [],
+ "beforeHandleBlockMinus1": {
+  "block": "0x20d3c00",
+  "depositWei": 1999322943000000000,
+  "userSpentAcctWei": 918241000000000,
+  "policySpentWei": 918241000000000,
+  "settledSpentWei": 674540000000000,
+  "acctEpNonce": 2,
+  "walletA_balanceWei": 23966675962428667,
+  "walletA_nonce": 51
+ },
+ "afterHandleBlock": {
+  "block": "0x20d3c01",
+  "depositWei": 1998788892000000000,
+  "userSpentAcctWei": 1830363000000000,
+  "policySpentWei": 1830363000000000,
+  "settledSpentWei": 1207765000000000,
+  "acctEpNonce": 3,
+  "walletA_balanceWei": 24014430961942371,
+  "walletA_nonce": 52
+ },
+ "i1": {
+  "settledCostWei": 912122000000000,
+  "basePortionWei": 912122000000000,
+  "streamPortionWei": 0,
+  "spendSettledActualWei": 262122000000000,
+  "postOpReserveCostWei": 650000000000000,
+  "actualUserOpFeePerGasWei": 1000000000,
+  "realisedWei": 534051000000000,
+  "epPostOpShareWei": 271929000000000,
+  "unspentReserveWei": 378071000000000,
+  "realisedPlusUnspentEqualsSettled": true,
+  "depositDeltaWei": 534051000000000,
+  "depositDeltaEqualsRealised": true,
+  "userSpentDeltaWei": 912122000000000,
+  "userSpentDeltaEqualsBasePortion": true,
+  "settledSpentDeltaWei": 533225000000000,
+  "settledSpentResidueVsRealisedWei": -826000000000
+ },
+ "finalState": {
+  "walletA_balanceWei": 24014430961942371,
+  "walletA_nonce": 52,
+  "acctEpNonce": 3,
+  "epDepositWei": 1998788892000000000,
+  "policyStatus": "ACTIVE",
+  "allowedTargets": [
+   "0x8c8bd92385a2945b1c9dc3e6e33b4b24e09c0983"
+  ],
+  "allowedSelectors": [
+   "0xa444f5e9"
+  ],
+  "evaluateEligible": true
+ },
+ "netSpendWei": 598683001132734,
+ "netSpendPhrs": 0.000598683001132734,
+ "capPhrs": 0.001,
+ "withinCap": true,
+ "deviations": [
+  "handleOps tx gasLimit was 1,104,170 (forge -g 250 on its estimate), below the declared UserOp total 1,170,000 the plan said the limit must exceed; the tx still succeeded (gasUsed 486,296, no AA95). Recorded honestly; the pre-broadcast limit check was not enforced.",
+  "effectiveGasPrice on all 5 txs was 1,000,000,001 wei (1 gwei + 1 wei) despite --gas-price 1000000000 pin.",
+  "updatePolicy gasUsed 174,868 and activatePolicy 96,468 exceeded plan estimates (~115-130k / ~42.7k); handleOps gasUsed 486,296 and actualGasCost 534,051 gwei were below plan predictions (~655-680k / ~690-710k gwei). Net spend still within cap."
+ ],
+ "verdict": "SUCCESS - real target call run(1) sponsored live, success=true, I1 exact, policy ACTIVE single allowlist, net within cap"
+}

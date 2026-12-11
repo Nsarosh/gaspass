@@ -1,7 +1,7 @@
 # GasPass — Evidence Pack Index
 
 Index of the evidence behind `SUBMISSION_README.md`, current at
-**Phase 8.5.97 (2026-12-11)**; final submitted commit recorded at
+**2026-12-11 evening (after Option A+B live proof)**; final submitted commit recorded at
 submission. Paths are relative to the repository root
 (https://github.com/Nsarosh/gaspass, `main`) unless marked
 **external**. Deployment /
@@ -28,11 +28,14 @@ tree; they are listed so every claim can be traced to its source.
 | `reports/FINAL_COMPETITIVE_AUDIT.md`, `reports/DAILY_PROGRESS.md` | Phase 8.5.86 competitive audit + Sessions 1–4 daily progress |
 | `docs/PHAROS_COMPATIBILITY.md` | Compatibility research, corrected 8.5.87: ChallengeSponsor requirement is real (see its correction banner) |
 | `docs/EVALUATOR_CHECKLIST.md` | Criterion-by-criterion evidence map + 5-minute judge path (Phase 8.5.97) |
-| `docs/LIMITATIONS.md` | One-page limitations: impact / mitigation / why the submitted configuration stands (incl. R-23 OPEN, QuotaEngine advisory-only, native adapter local-only) |
+| `docs/LIMITATIONS.md` | One-page limitations: impact / mitigation / why the submitted configuration stands (incl. R-23 OPEN, QuotaEngine advisory-only, native adapter deployed parity-only, target call direct-handleOps only) |
 | `docs/FAQ.md` | Evaluator FAQ (demo v3 release, counts, limitations, deadline status) |
 | `judge-repro.sh` + `sdk/PREFLIGHT_CLI.md` | One-command judge reproduction (quickstart + curated tests + Decision parity, PASS/FAIL verdict) and preflight-guard CLI reference (Phase 8.5.97) |
 | `evidence/challenge-sponsor/KATA_EVIDENCE.md` | Kata-format per-case pack: boundary → prediction → receipt → `remainingBudgetWei` before/after → verdict, all six cases |
-| `docs/NATIVE_WILLPAY_ADAPTER.md` + `contracts/native/` | Original native willPay policy adapter — **local-only, not deployed**, 35 Foundry tests, organizer-gated funding (Phase 8.5.97) |
+| `docs/NATIVE_WILLPAY_ADAPTER.md` + `contracts/native/` | Original native willPay policy adapter — deployed 2026-12-11 at `0x044636D5c9C8c1d8061FACBBa4722183f3242DfA` as an own-funded policy ledger (Decision parity only, holds no funds, pays no gas, organizer-gated funding not performed, ABI mismatch disclosed), 35 Foundry tests |
+| `evidence/live-target-call/` | Option A kata record: prediction + RESULT + results.json — ReferenceApp `run(1)` through the unit paymaster via direct `handleOps` (tx `0x78f75f252e4755a6522b76d886cc01cc607c78bb0ee3f842835767872e4dd168`, block 34,421,761), I1 wei-exact, deviation disclosed; no bundler claim |
+| `evidence/native-willpay-adapter/` | Option B kata record: prediction + RESULT + results.json + execution script — deploy/config/consume/settle receipts, 6/6 boundary checks, honest labelling, deviation disclosed |
+| `docs/submission/LIVE_PROOF_PLAN.md` | Option A+B plan, caps/floor, approvals, filled decision log with actual spend |
 | Demo video v3 + hosted demo (**external**) | https://github.com/Nsarosh/gaspass/releases/tag/demo-v3 — 2:30, 1080p60, captioned, synthesized sound; script `docs/DEMO_SCRIPT.md`. Hosted demo https://nsarosh.github.io/gaspass/ — read-only, LIVE read-only Atlantic RPC default, demo toggle DEMO-labelled, stream/trust UNCONFIGURED, detector/D2 unavailable live |
 
 ## Audit deliverables (worktree root, Phase 8.5.77 Nemotron audit)

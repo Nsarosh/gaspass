@@ -1,0 +1,401 @@
+{
+ "option": "B",
+ "date": "2026-12-11",
+ "chainId": 688689,
+ "approval": "combined A then B cap 0.0070 PHRS; Option B hard cap 0.0060 PHRS; wallet A floor 0.012 PHRS; maxFee <= 2 gwei",
+ "walletA": "0xbFF6Ac7d106a8cE6c37F525DcA59A8F7f1A19E54",
+ "walletB": "0xEf2a814B2e8Ac9343A641f81C66622C826a256eF",
+ "walletC": "0x2562062283089520b89c9D62401B26e9D5C4E375",
+ "referenceApp": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+ "selector": "0xa444f5e9",
+ "optionASpentWei": "598683001132734",
+ "capBWei": "6000000000000000",
+ "capCombinedWei": "7000000000000000",
+ "floorWei": "12000000000000000",
+ "maxFeePerGasWei": "2000000000",
+ "maxPriorityFeePerGasWei": "1",
+ "artifactRuntimeBytes": 6438,
+ "artifactRuntimeHash": "0x0e024b10a2399cac2f820b45b56d3a834655584f61eefc28e43f2f895005c569",
+ "startedAtUtc": "2026-12-11T14:26:45.162Z",
+ "txs": {
+  "deploy": {
+   "hash": "0xec7dd2426b6024189063290e5fea39c63e149254ace9d0cb5289cb3557ebcb9c",
+   "nonce": 52,
+   "gasLimit": "2100000",
+   "estimateGas": "1906925",
+   "plannedGasUsed": 1905389,
+   "to": null,
+   "status": 1,
+   "block": 34422035,
+   "gasUsed": "1562357",
+   "effectiveGasPriceWei": "1000000001",
+   "costWei": "1562357001562357",
+   "contractAddress": "0x044636d5c9c8c1d8061facbba4722183f3242dfa",
+   "logs": 1
+  },
+  "setOperator": {
+   "hash": "0x1757f99b1222a0391316e9416af7f6a6ff9bf655aec4be5e5b0f98b0628fdd8d",
+   "nonce": 53,
+   "gasLimit": "76522",
+   "estimateGas": "61217",
+   "plannedGasUsed": 47930,
+   "to": "0x044636d5c9c8c1d8061facbba4722183f3242dfa",
+   "status": 1,
+   "block": 34422085,
+   "gasUsed": "47930",
+   "effectiveGasPriceWei": "1000000001",
+   "costWei": "47930000047930",
+   "contractAddress": null,
+   "logs": 1
+  },
+  "setGuardian": {
+   "hash": "0xc320b26e92d360eb7cb34a32eae2ef75580130440d17f653a610acf72409b38e",
+   "nonce": 54,
+   "gasLimit": "76540",
+   "estimateGas": "61232",
+   "plannedGasUsed": 47942,
+   "to": "0x044636d5c9c8c1d8061facbba4722183f3242dfa",
+   "status": 1,
+   "block": 34422092,
+   "gasUsed": "47942",
+   "effectiveGasPriceWei": "1000000001",
+   "costWei": "47942000047942",
+   "contractAddress": null,
+   "logs": 1
+  },
+  "setTargetAllowlistEnabled": {
+   "hash": "0x5bdc87adc3fbaba694ffcda880a6cf9cacb81d640d3c9c86e8f90d0b8389cfac",
+   "nonce": 55,
+   "gasLimit": "45952",
+   "estimateGas": "36761",
+   "plannedGasUsed": 27863,
+   "to": "0x044636d5c9c8c1d8061facbba4722183f3242dfa",
+   "status": 1,
+   "block": 34422100,
+   "gasUsed": "27863",
+   "effectiveGasPriceWei": "1000000001",
+   "costWei": "27863000027863",
+   "contractAddress": null,
+   "logs": 1
+  },
+  "setTargetAllowed": {
+   "hash": "0xfb2eea11a977d5b8de65ec5ad476b7cb1f12926cab5f3c015cf2e52ba7f1fbe0",
+   "nonce": 56,
+   "gasLimit": "76455",
+   "estimateGas": "61164",
+   "plannedGasUsed": 47886,
+   "to": "0x044636d5c9c8c1d8061facbba4722183f3242dfa",
+   "status": 1,
+   "block": 34422106,
+   "gasUsed": "47886",
+   "effectiveGasPriceWei": "1000000001",
+   "costWei": "47886000047886",
+   "contractAddress": null,
+   "logs": 1
+  },
+  "setSelectorCap": {
+   "hash": "0x44aef8f1639bf949152dea231c6a7c679c0a75864110ec3fb825f8056894eceb",
+   "nonce": 57,
+   "gasLimit": "109893",
+   "estimateGas": "87914",
+   "plannedGasUsed": 69835,
+   "to": "0x044636d5c9c8c1d8061facbba4722183f3242dfa",
+   "status": 1,
+   "block": 34422112,
+   "gasUsed": "69835",
+   "effectiveGasPriceWei": "1000000001",
+   "costWei": "69835000069835",
+   "contractAddress": null,
+   "logs": 1
+  },
+  "grantUserBudgetA": {
+   "hash": "0x8c8fa207695cc39c16a09b37b3f032a0c37faaa56c7aecba3c33e4f17cb0edc2",
+   "nonce": 58,
+   "gasLimit": "110979",
+   "estimateGas": "88783",
+   "plannedGasUsed": 70548,
+   "to": "0x044636d5c9c8c1d8061facbba4722183f3242dfa",
+   "status": 1,
+   "block": 34422117,
+   "gasUsed": "70548",
+   "effectiveGasPriceWei": "1000000001",
+   "costWei": "70548000070548",
+   "contractAddress": null,
+   "logs": 1
+  },
+  "grantUserBudgetB": {
+   "hash": "0xd70b1ac6cd7ded91300731ecaf6d59494af104b9cb0a7ab9c9846c607372c98f",
+   "nonce": 59,
+   "gasLimit": "110979",
+   "estimateGas": "88783",
+   "plannedGasUsed": 70548,
+   "to": "0x044636d5c9c8c1d8061facbba4722183f3242dfa",
+   "status": 1,
+   "block": 34422123,
+   "gasUsed": "70548",
+   "effectiveGasPriceWei": "1000000001",
+   "costWei": "70548000070548",
+   "contractAddress": null,
+   "logs": 1
+  },
+  "consumeReserve": {
+   "hash": "0x747377c65b75d3a26f3c92e1ad650584b7abbf58a36beda50a1d2afd947a5d73",
+   "nonce": 60,
+   "gasLimit": "232750",
+   "estimateGas": "186200",
+   "plannedGasUsed": 150480,
+   "to": "0x044636d5c9c8c1d8061facbba4722183f3242dfa",
+   "status": 1,
+   "block": 34422140,
+   "gasUsed": "150480",
+   "effectiveGasPriceWei": "1000000001",
+   "costWei": "150480000150480",
+   "contractAddress": null,
+   "logs": 1
+  },
+  "settleReservation": {
+   "hash": "0x889f7b2e2c54316134953957b7073e270dfa17c9b7f54214e935fe18c9445dfb",
+   "nonce": 61,
+   "gasLimit": "117998",
+   "estimateGas": "94398",
+   "plannedGasUsed": 75155,
+   "to": "0x044636d5c9c8c1d8061facbba4722183f3242dfa",
+   "status": 1,
+   "block": 34422148,
+   "gasUsed": "75155",
+   "effectiveGasPriceWei": "1000000001",
+   "costWei": "75155000075155",
+   "contractAddress": null,
+   "logs": 1
+  }
+ },
+ "boundaryChecks": [
+  {
+   "name": "exact-edge",
+   "block": 34422131,
+   "user": "0xbFF6Ac7d106a8cE6c37F525DcA59A8F7f1A19E54",
+   "target": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+   "selector": "0xa444f5e9",
+   "gasLimit": "100000",
+   "maxFeePerGasWei": "200000000000",
+   "calldata": "0x8786e1f4000000000000000000000000bff6ac7d106a8ce6c37f525dca59a8f7f1a19e540000000000000000000000008c8bd92385a2945b1c9dc3e6e33b4b24e09c0983a444f5e90000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000186a00000000000000000000000000000000000000000000000000000002e90edd000",
+   "returnData": "0x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000470de4df820000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000470de4df82000000000000000000000000000000000000000000000000000000470de4df82000000000000000000000000000000000000000000000000000000d529ae9e860000",
+   "decision": {
+    "code": 0,
+    "reserveWei": "20000000000000000",
+    "shortfallWei": "0",
+    "userRemainingWei": "20000000000000000",
+    "globalRemainingWei": "20000000000000000",
+    "effectiveCapWei": "60000000000000000"
+   },
+   "expected": {
+    "code": 0,
+    "shortfallWei": "0",
+    "reserveWei": "20000000000000000"
+   },
+   "match": true
+  },
+  {
+   "name": "over-edge-plus-1wei-fee",
+   "block": 34422132,
+   "user": "0xbFF6Ac7d106a8cE6c37F525DcA59A8F7f1A19E54",
+   "target": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+   "selector": "0xa444f5e9",
+   "gasLimit": "100000",
+   "maxFeePerGasWei": "200000000001",
+   "calldata": "0x8786e1f4000000000000000000000000bff6ac7d106a8ce6c37f525dca59a8f7f1a19e540000000000000000000000008c8bd92385a2945b1c9dc3e6e33b4b24e09c0983a444f5e90000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000186a00000000000000000000000000000000000000000000000000000002e90edd001",
+   "returnData": "0x000000000000000000000000000000000000000000000000000000000000000900000000000000000000000000000000000000000000000000470de4df8386a000000000000000000000000000000000000000000000000000000000000186a000000000000000000000000000000000000000000000000000470de4df82000000000000000000000000000000000000000000000000000000470de4df82000000000000000000000000000000000000000000000000000000d529ae9e860000",
+   "decision": {
+    "code": 9,
+    "reserveWei": "20000000000100000",
+    "shortfallWei": "100000",
+    "userRemainingWei": "20000000000000000",
+    "globalRemainingWei": "20000000000000000",
+    "effectiveCapWei": "60000000000000000"
+   },
+   "expected": {
+    "code": 9,
+    "shortfallWei": "100000",
+    "reserveWei": "20000000000100000"
+   },
+   "match": true
+  },
+  {
+   "name": "gas-bound-300001",
+   "block": 34422133,
+   "user": "0xbFF6Ac7d106a8cE6c37F525DcA59A8F7f1A19E54",
+   "target": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+   "selector": "0xa444f5e9",
+   "gasLimit": "300001",
+   "maxFeePerGasWei": "1000000000",
+   "calldata": "0x8786e1f4000000000000000000000000bff6ac7d106a8ce6c37f525dca59a8f7f1a19e540000000000000000000000008c8bd92385a2945b1c9dc3e6e33b4b24e09c0983a444f5e90000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000493e1000000000000000000000000000000000000000000000000000000003b9aca00",
+   "returnData": "0x0000000000000000000000000000000000000000000000000000000000000008000000000000000000000000000000000000000000000000000110d96d098a00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000470de4df82000000000000000000000000000000000000000000000000000000470de4df82000000000000000000000000000000000000000000000000000000d529ae9e860000",
+   "decision": {
+    "code": 8,
+    "reserveWei": "300001000000000",
+    "shortfallWei": "0",
+    "userRemainingWei": "20000000000000000",
+    "globalRemainingWei": "20000000000000000",
+    "effectiveCapWei": "60000000000000000"
+   },
+   "expected": {
+    "code": 8,
+    "shortfallWei": "0",
+    "reserveWei": "300001000000000"
+   },
+   "match": true
+  },
+  {
+   "name": "gas-bound-300000-passes",
+   "block": 34422134,
+   "user": "0xbFF6Ac7d106a8cE6c37F525DcA59A8F7f1A19E54",
+   "target": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+   "selector": "0xa444f5e9",
+   "gasLimit": "300000",
+   "maxFeePerGasWei": "1000000000",
+   "calldata": "0x8786e1f4000000000000000000000000bff6ac7d106a8ce6c37f525dca59a8f7f1a19e540000000000000000000000008c8bd92385a2945b1c9dc3e6e33b4b24e09c0983a444f5e90000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000493e0000000000000000000000000000000000000000000000000000000003b9aca00",
+   "returnData": "0x0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000110d9316ec000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000470de4df82000000000000000000000000000000000000000000000000000000470de4df82000000000000000000000000000000000000000000000000000000d529ae9e860000",
+   "decision": {
+    "code": 0,
+    "reserveWei": "300000000000000",
+    "shortfallWei": "0",
+    "userRemainingWei": "20000000000000000",
+    "globalRemainingWei": "20000000000000000",
+    "effectiveCapWei": "60000000000000000"
+   },
+   "expected": {
+    "code": 0,
+    "shortfallWei": "0",
+    "reserveWei": "300000000000000"
+   },
+   "match": true
+  },
+  {
+   "name": "zero-budget-C",
+   "block": 34422134,
+   "user": "0x2562062283089520b89c9D62401B26e9D5C4E375",
+   "target": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+   "selector": "0xa444f5e9",
+   "gasLimit": "150000",
+   "maxFeePerGasWei": "1000000000",
+   "calldata": "0x8786e1f40000000000000000000000002562062283089520b89c9d62401b26e9d5c4e3750000000000000000000000008c8bd92385a2945b1c9dc3e6e33b4b24e09c0983a444f5e90000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000249f0000000000000000000000000000000000000000000000000000000003b9aca00",
+   "returnData": "0x00000000000000000000000000000000000000000000000000000000000000090000000000000000000000000000000000000000000000000000886c98b760000000000000000000000000000000000000000000000000000000886c98b76000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000470de4df82000000000000000000000000000000000000000000000000000000d529ae9e860000",
+   "decision": {
+    "code": 9,
+    "reserveWei": "150000000000000",
+    "shortfallWei": "150000000000000",
+    "userRemainingWei": "0",
+    "globalRemainingWei": "20000000000000000",
+    "effectiveCapWei": "60000000000000000"
+   },
+   "expected": {
+    "code": 9,
+    "shortfallWei": "150000000000000",
+    "reserveWei": "150000000000000"
+   },
+   "match": true
+  },
+  {
+   "name": "planned-shape-A",
+   "block": 34422135,
+   "user": "0xbFF6Ac7d106a8cE6c37F525DcA59A8F7f1A19E54",
+   "target": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+   "selector": "0xa444f5e9",
+   "gasLimit": "150000",
+   "maxFeePerGasWei": "1000000000",
+   "calldata": "0x8786e1f4000000000000000000000000bff6ac7d106a8ce6c37f525dca59a8f7f1a19e540000000000000000000000008c8bd92385a2945b1c9dc3e6e33b4b24e09c0983a444f5e90000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000249f0000000000000000000000000000000000000000000000000000000003b9aca00",
+   "returnData": "0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000886c98b76000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000470de4df82000000000000000000000000000000000000000000000000000000470de4df82000000000000000000000000000000000000000000000000000000d529ae9e860000",
+   "decision": {
+    "code": 0,
+    "reserveWei": "150000000000000",
+    "shortfallWei": "0",
+    "userRemainingWei": "20000000000000000",
+    "globalRemainingWei": "20000000000000000",
+    "effectiveCapWei": "60000000000000000"
+   },
+   "expected": {
+    "code": 0,
+    "shortfallWei": "0",
+    "reserveWei": "150000000000000"
+   },
+   "match": true
+  }
+ ],
+ "verdict": "SUCCESS - GasPassWillPayPolicy deployed + configured, boundary Decisions 0/8/9 parity verified read-only, consume/settle(false) reserve-kept; policy-ledger parity only, NOT live native 0x53 sponsorship",
+ "preState": {
+  "block": 34422031,
+  "baseFeePerGasWei": "1000000000",
+  "walletA_balanceWei": "24014430961942371",
+  "walletA_nonce": 52
+ },
+ "predictedAddress": "0x044636D5c9C8c1d8061FACBBa4722183f3242DfA",
+ "spentBWeiSoFar": "2170544002170544",
+ "policyAddress": "0x044636d5c9c8c1d8061facbba4722183f3242dfa",
+ "deployedCodeBytes": 6438,
+ "deployedCodeHash": "0x0e024b10a2399cac2f820b45b56d3a834655584f61eefc28e43f2f895005c569",
+ "stoppedAtUtc": "2026-12-11T14:26:54.559Z",
+ "deviations": [
+  "setOperator Atlantic estimateGas 61217 exceeded the script limit cap ceil(planned 47930 x 1.25)=59913 and the run stopped before sending it (no tx failed; deploy already mined). Atlantic estimates are padded ~22% over gasUsed (deploy estimate 1906925 vs used 1562357). Resumed with tight-limit rule: limit = ceil(estimate x 1.25), abort if estimate > planned x 2, worst-case cap/floor checks unchanged and binding (projected worst-case total ~0.0035 PHRS vs 0.0060 cap). Plan section 3 estimate clause read as cap-protection; disclosed here and in RESULT.md."
+ ],
+ "postConfigState": {
+  "block": 34422124,
+  "owner": "0xbFF6Ac7d106a8cE6c37F525DcA59A8F7f1A19E54",
+  "isOperatorA": true,
+  "isGuardianB": true,
+  "frozen": false,
+  "targetAllowlistEnabled": true,
+  "targetAllowedApp": true,
+  "selectorCap": "60000000000000000",
+  "perTxReserveCap": "60000000000000000",
+  "globalRemaining": "20000000000000000",
+  "remainingA": "20000000000000000",
+  "remainingB": "10000000000000000",
+  "remainingC": "0",
+  "nextReservationId": "1"
+ },
+ "consume": {
+  "before": {
+   "remainingA": "20000000000000000",
+   "globalRemaining": "20000000000000000"
+  },
+  "after": {
+   "remainingA": "19850000000000000",
+   "globalRemaining": "19850000000000000"
+  },
+  "reservation1": {
+   "user": "0xbFF6Ac7d106a8cE6c37F525DcA59A8F7f1A19E54",
+   "reserveWei": "150000000000000",
+   "settled": false,
+   "executionSucceeded": false
+  }
+ },
+ "settle": {
+  "after": {
+   "remainingA": "19850000000000000",
+   "globalRemaining": "19850000000000000",
+   "consumedOnRevertTotalWei": "150000000000000",
+   "consumedOnSuccessTotalWei": "0"
+  },
+  "reservation1": {
+   "user": "0xbFF6Ac7d106a8cE6c37F525DcA59A8F7f1A19E54",
+   "reserveWei": "150000000000000",
+   "settled": true,
+   "executionSucceeded": false
+  }
+ },
+ "finalState": {
+  "block": 34422153,
+  "baseFeePerGasWei": "1000000000",
+  "walletA_balanceWei": "21843886959771827",
+  "walletA_nonce": 62,
+  "remainingAWei": "19850000000000000",
+  "remainingBWei": "10000000000000000",
+  "remainingCWei": "0"
+ },
+ "totalSpentBWei": "2170544002170544",
+ "totalSpentCombinedWei": "2769227003303278",
+ "withinCapB": true,
+ "withinCapCombined": true,
+ "aboveFloor": true,
+ "finishedAtUtc": "2026-12-11T14:28:18.286Z"
+}

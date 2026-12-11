@@ -56,7 +56,7 @@ sponsored-transaction path (type `0x53`, exercised by the
 ChallengeSponsor evidence below), but no published "willPay"
 contract, RPC method, or interface in official sources
 (`docs/PHAROS_COMPATIBILITY.md`; "willPay" is GasPass terminology —
-see the local-only native adapter section below),
+see the native adapter section below — deployed as a parity-only policy ledger),
 and no public ERC-4337 bundler for Atlantic (`docs/BUNDLER.md`).
 A sponsor therefore needs, and cannot buy off the shelf here:
 validation-time bounds on declared gas and spend, quota/budget
@@ -187,7 +187,7 @@ over-edge pair in the quickstart below. The explainability layer
 boundary/current/limit/remaining/remediation records; undocumented
 Decision codes and missing data remain explicitly inconclusive.
 
-## Native willPay adapter (local, not deployed)
+## Native willPay adapter (deployed policy ledger, parity only)
 
 GasPass's core is the ERC-4337 paymaster above; Pharos also has a
 native sponsored-transaction path (type `0x53`). Phase 8.5.97 adds an
@@ -212,10 +212,15 @@ extensions, labelled as such. "willPay" is GasPass terminology, not a
 published Pharos interface, and the adapter claims no official
 interface. It holds no funds and pays no gas — it is the policy gate a
 sponsor/relayer/preflight consults before submitting a type-`0x53`
-transaction, wired to the native payer only as a documented plan:
-**deployment was NOT executed and live native funding is
-organizer-gated (~200 PROS water level), so no live native sponsorship
-is claimed.** Zero changes to existing production contracts. Evidence:
+transaction. **Deployed 2026-12-11 (Option B): `GasPassWillPayPolicy` is deployed on Pharos Atlantic (688689) at `0x044636D5c9C8c1d8061FACBBa4722183f3242DfA` (deploy tx `0xec7dd2426b6024189063290e5fea39c63e149254ace9d0cb5289cb3557ebcb9c`, block 34,422,035, code 6,438 B) as an **own-funded, self-administered policy ledger**: its budgets are accounting units granted by its owner; the contract holds no funds and pays no gas. Boundary checks against it demonstrate Decision 0/8/9 **parity of policy behaviour** only. This does **not** claim live native type-0x53 sponsorship through GasPass: payer registration and locked-balance funding in SponsorRegistry are organizer-gated (~200 PROS water level) and were not performed. ABI mismatch, stated plainly: our `checkPayment(address,address,bytes4,uint256,uint256) -> Decision` differs from ChallengeSponsor's `checkPayment(PaymentContext) -> (uint8,uint256,uint256)`; if the protocol calls the payer contract, this adapter as-is cannot answer. Full record: `evidence/native-willpay-adapter/`.**
+Boundary checks 6/6 matched prediction (Decision 0 exact-edge; 9
+over-edge, shortfall exactly 100,000 wei; 8 at gasLimit 300,001; 9
+zero-budget), and one consume (remaining 0.02 -> 0.01985) +
+`settleReservation(1, false)` kept the reserve with no refund.
+Deviation disclosed in the evidence: the first run stopped after the
+deploy mined (Atlantic estimate above the script's self-imposed limit
+cap) and resumed once with an adjusted limit; no tx failed or was
+resent. Zero changes to existing production contracts. Evidence:
 35 new Foundry tests (`tests/unit/GasPassWillPayPolicy.t.sol`, boundary
 parity + adversarial roles/overflow/freeze + fuzz), full suite
 **1,562 passed / 0 failed / 0 skipped (105 suites)**; contract runtime
@@ -321,7 +326,8 @@ under EIP-170).
 | EntryPoint deposit | 5 ether; stake 1 ether / 86,400 s | 2 ether |
 | Streams | disabled | disabled |
 
-Live proof is exactly three UserOps (`app/src/data/liveEvidence.ts`):
+Live proof is four UserOps (op1–op3 in `app/src/data/liveEvidence.ts`;
+op4 in `evidence/live-target-call/`):
 
 - **op1 (singleton) — FAILED** on-chain, `FailedOp(0, "AA95 out of
   gas")`, block 34,355,831; diagnosed by `eth_call` replay, fix
@@ -333,12 +339,36 @@ Live proof is exactly three UserOps (`app/src/data/liveEvidence.ts`):
   `0xe929c8765f452cfeb6a022a1db619d6b4b2a020f2d21f0ba726739083dd4f195`,
   block 34,356,647, actual gas cost 644,597 gwei.
 
+- **op4 (unit) — SUCCESS, real target call** (2026-12-11): after
+  pause -> allowlist update -> activate (policy ends ACTIVE with the
+  single allowlist ReferenceApp / `0xa444f5e9`), one sponsored UserOp
+  executed `execute(ReferenceApp, 0, run(1))`; all 5 txs status 1
+  (pause `0x021ac05769ce6cc2737fe56f3507cbadcb756e1a239b4e9008f00a401ec39601`
+  block 34,421,641; update
+  `0x603d1a939e21bd391d31ee0614b5be7d46b6ce78825d24791ac078f0a6513edf`
+  block 34,421,654; activate
+  `0x68091f51743e7a2774a5a8279bee59da296f20cac0c80de11c5edcd2982c231a`
+  block 34,421,678; reserve
+  `0x71e99abff949285efb0af11078c747383ec3b1702fa75eb2e8608b0f3fe6720d`
+  block 34,421,726; handleOps
+  `0x78f75f252e4755a6522b76d886cc01cc607c78bb0ee3f842835767872e4dd168`
+  block 34,421,761). `success=true`, actualGasCost 534,051 gwei;
+  SpendSettled base 912,122 / stream 0. Net Option A spend
+  0.000598683 PHRS (cap 0.0010). Transport was direct `handleOps` —
+  **no bundler claim**. Deviation disclosed: the handleOps tx
+  gasLimit (1,104,170) was below the declared 1,170,000 plan check;
+  it succeeded, and the process miss is recorded in
+  `evidence/live-target-call/RESULT.md`.
+
 **I1 identity (realised + unspent reserve = settled), wei-exact:**
 op2: 677,057 + 241,184 = **918,241 gwei**;
-op3: 644,597 + 256,574 = **901,171 gwei**.
-Honest scope: both successful ops were empty-batch no-ops under empty
-allowlists with mandatory reservation — **no real target call is
-proven live yet**.
+op3: 644,597 + 256,574 = **901,171 gwei**;
+op4: settled 912,122 = 262,122 + 650,000 and
+534,051 + 378,071 = **912,122 gwei** (EP deposit delta 534,051,
+userSpent delta 912,122, settledSpent residue -826 gwei observed).
+Honest scope: op2/op3 were empty-batch no-ops under empty allowlists;
+op4 proves a real target call through the unit paymaster via direct
+`handleOps` only — bundler transport remains unproven.
 
 ## Test evidence
 
@@ -369,8 +399,9 @@ fully-secure claim is made.
   decision): maximal configuration deadlocks against validation
   stipends (`check()` 105,686 > 60,000); realistic `check()` margin
   is 2,891 gas and must be monitored.
-- **No real target call proven live**; live ops were empty-batch
-  no-ops. **Streams OFF**; stream-settled I1 variant unproven.
+- **Real target call proven live via direct `handleOps` only**
+  (op4 above); bundler transport unproven. **Streams OFF**;
+  stream-settled I1 variant unproven.
   `PostOpRevertReason` live decoding unproven (no live instance).
 - **No public bundler**; bundler transport unverified end-to-end;
   safe-mode bundling needs a Debug-API RPC the public endpoint lacks.
@@ -379,9 +410,13 @@ fully-secure claim is made.
   Dashboard live adapter not exercised against Atlantic.
 - **Timelock undeployed**, no signers; single-operator interim.
   Rig pin is rehearsal-only, not live evidence.
-- **Native willPay adapter is local-only**: not deployed, no live native
-  sponsorship claimed; live funding is organizer-gated (see
-  `docs/NATIVE_WILLPAY_ADAPTER.md`).
+- **Native willPay adapter deployed as a policy ledger only**
+  (`0x044636D5c9C8c1d8061FACBBa4722183f3242DfA`): holds no funds, pays
+  no gas, Decision 0/8/9 parity only, no live native type-0x53
+  sponsorship claimed; organizer-gated funding not performed and the
+  ABI differs from ChallengeSponsor's (see
+  `docs/NATIVE_WILLPAY_ADAPTER.md`,
+  `evidence/native-willpay-adapter/`).
 - **Public repo live: https://github.com/Nsarosh/gaspass** (`main`, MIT; clean-clone gate
   PASSED 2026-12-11, Phase 8.5.92 Session 7; initial push and public
   verification 2026-12-11, Phase 8.5.93 Session 8); dependency audit
@@ -409,7 +444,8 @@ sdk/         TypeScript SDK + templates + examples (incl. quickstart)
 app/         dashboard (Sponsor Intelligence, proof/evidence, trust UI)
 detector/    read-only Python detector + monitor (never transacts)
 docs/        architecture overview, quickstart, FAQ, demo script, runbooks
-evidence/    ChallengeSponsor boundary/control records + scripts
+evidence/    ChallengeSponsor boundary/control + live target-call +
+             native willPay adapter records
 deployments/ historical Atlantic deployment record (commit 91998ce)
 lib/         forge-std, openzeppelin-contracts
 ```

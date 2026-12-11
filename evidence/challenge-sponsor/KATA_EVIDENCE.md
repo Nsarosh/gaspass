@@ -239,3 +239,35 @@ behaviour and that GasPass's simulator/explainability/reconciliation
 layers reproduce and verify it exactly. GasPass's own live proof and
 its limits are stated separately (`README.md` "Deployment and live
 proof", `docs/LIMITATIONS.md`).
+
+## Addendum (2026-12-11 evening) — GasPass's own live proof, kept separate
+
+The six cases above remain ChallengeSponsor evidence and are unchanged.
+Separately, GasPass's own contracts now have two kata-format records,
+not to be conflated with the cases above:
+
+- **Option A — real target call** (`evidence/live-target-call/`):
+  prediction frozen before execution; ReferenceApp `run(1)` through the
+  unit paymaster via direct `EntryPoint.handleOps`, handleOps tx
+  `0x78f75f252e4755a6522b76d886cc01cc607c78bb0ee3f842835767872e4dd168`,
+  block 34,421,761, `success=true`, actualGasCost 534,051 gwei, I1
+  wei-exact (settled 912,122 = 262,122 + 650,000; realised 534,051 +
+  unspent 378,071 = 912,122 gwei), policy ACTIVE with the single
+  allowlist ReferenceApp / `0xa444f5e9`, net spend 0.000598683 PHRS
+  (cap 0.0010). No bundler claim. Deviation disclosed: handleOps
+  gasLimit 1,104,170 below the declared 1,170,000 plan check
+  (succeeded; process miss in the record).
+- **Option B — willPay policy ledger** (`evidence/native-willpay-adapter/`):
+  `GasPassWillPayPolicy` deployed at
+  `0x044636D5c9C8c1d8061FACBBa4722183f3242DfA` (tx
+  `0xec7dd2426b6024189063290e5fea39c63e149254ace9d0cb5289cb3557ebcb9c`,
+  block 34,422,035, code 6,438 B) as an own-funded, self-administered
+  policy ledger — holds no funds, pays no gas, Decision 0/8/9 parity
+  only, NOT live native type-0x53 sponsorship, organizer-gated funding
+  not performed, ABI differs from ChallengeSponsor's. Boundary checks
+  6/6; consume remaining 0.02 -> 0.01985, settle(false) no refund.
+  Deviation disclosed: first run stopped after deploy (estimate cap),
+  resumed once with adjusted limit, no tx failed/resent.
+
+Combined A+B spend 0.002769227 PHRS vs 0.0070 cap; wallet A final
+0.021843886959771827 PHRS, nonce 62, floor 0.012 respected.

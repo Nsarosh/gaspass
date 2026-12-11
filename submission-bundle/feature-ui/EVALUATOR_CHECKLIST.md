@@ -51,7 +51,8 @@ open confirmation.
 | Read-only monitoring that never transacts and never renders unverified state as healthy | `detector/` (Python detector + monitor); dashboard trust model in `README.md` §Solution; live-feed status honestly stated in `docs/LIMITATIONS.md` |
 | Underlying sponsorship system: per-policy caps, 15-dimension quotas, reservations, self-defending controller, declared-gas bound (Pharos charges by `gas_limit`, not gas used) | `contracts/`; `README.md` §"How sponsorship works" and §"How sponsor funds are protected"; `docs/ARCHITECTURE_OVERVIEW.md` |
 | Preflight-guard CLI: accept/reject/limited verdict + Decision code + remediation, `--json` mode, exit codes 0/2/3/1; preflight only, no transaction | `sdk/PREFLIGHT_CLI.md`, `sdk/examples/preflight-cli.ts`, pinned by `sdk/test/preflight-cli.test.ts`; parity cases re-run by `./judge-repro.sh` step 5 |
-| Native willPay policy adapter (local-only, not deployed): GasPass quota discipline for the native type-`0x53` path, Decision 0/8/9 parity | `contracts/native/GasPassWillPayPolicy.sol`, `docs/NATIVE_WILLPAY_ADAPTER.md`, `tests/unit/GasPassWillPayPolicy.t.sol` (35 tests) — deployment/funding organizer-gated, no live native claim |
+| Native willPay policy adapter (deployed policy ledger, parity only): GasPass quota discipline for the native type-`0x53` path, Decision 0/8/9 parity | `contracts/native/GasPassWillPayPolicy.sol` deployed `0x044636D5c9C8c1d8061FACBBa4722183f3242DfA`, `docs/NATIVE_WILLPAY_ADAPTER.md`, `evidence/native-willpay-adapter/`, `tests/unit/GasPassWillPayPolicy.t.sol` (35 tests) — own-funded ledger, holds no funds, pays no gas, organizer-gated funding not performed, ABI differs from ChallengeSponsor's, no live native claim |
+| Real target call live (Option A): ReferenceApp `run(1)` through the unit paymaster, direct `handleOps`, I1 wei-exact | `evidence/live-target-call/` (handleOps tx `0x78f75f252e4755a6522b76d886cc01cc607c78bb0ee3f842835767872e4dd168`, block 34,421,761) — no bundler claim |
 | Demo | `docs/DEMO_SCRIPT.md` (<3 min script); demo video v3: https://github.com/Nsarosh/gaspass/releases/tag/demo-v3 |
 
 ## Criterion 2 — Boundary verification
@@ -103,10 +104,12 @@ receipt source the evaluator trusts (`sdk/RECONCILE.md`).
 ## Track fit — Preflight Guard / Monitor (SDK or CLI)
 
 - GasPass's deployed core is an ERC-4337 paymaster system. A native
-  willPay policy adapter for the type-`0x53` path now also exists
+  willPay policy adapter for the type-`0x53` path is now deployed
   (`contracts/native/GasPassWillPayPolicy.sol`,
-  `docs/NATIVE_WILLPAY_ADAPTER.md`) but it is **local-only and not
-  deployed** (live funding organizer-gated), so the
+  `docs/NATIVE_WILLPAY_ADAPTER.md`) but only as an own-funded,
+  self-administered **policy ledger** (Decision parity only; holds no
+  funds, pays no gas; organizer-gated funding not performed; ABI
+  differs from ChallengeSponsor's), so the
   `Custom willPay Policy Contract` label would still misstate what is
   live; the honest entered label remains the guard/monitor track.
 - What is entered under this track is the guard/monitor substance:
@@ -127,7 +130,9 @@ receipt source the evaluator trusts (`sdk/RECONCILE.md`).
 
 No production-ready or fully-secure claim; no independent external
 audit (in-repo audits are agent/model audits — `FINAL_AUDIT_REPORT.md`,
-`SECURITY_REPORT.md`); no real target call proven live (live UserOps
-were empty-batch no-ops, op1 AA95 disclosed); no public bundler; no
-live native sponsorship (willPay adapter local-only, not deployed). Full
+`SECURITY_REPORT.md`); a real target call is proven live via direct
+`handleOps` only (op1 AA95 and the op4 gasLimit deviation disclosed);
+no public bundler / bundler transport unproven; no live native
+sponsorship (willPay adapter deployed as a parity-only policy
+ledger). Full
 list with impact and mitigation: `docs/LIMITATIONS.md`.

@@ -83,7 +83,7 @@ measured by `eth_getCode` on both paymasters and matching the local build
 artifact (`TEST_EVIDENCE.md` §3–§4). The 24,562 B / 14 B-margin figure in
 older phase records was stale and is retired.
 
-## Live proof (the only three live UserOps)
+## Live proof (four live UserOps; op4 = real target call)
 
 Source: `app/src/data/liveEvidence.ts` (Phase 8.5.76 dossier artifacts).
 
@@ -110,9 +110,34 @@ relative to the naive expectation are reconciled to the gas-metered
 reconstruction in the live-proof dossier; with only two samples, whether
 the residue drifts is an open question (disclosed below).
 
-Honest scope of the live proof: both successful ops were empty-batch
-no-ops under empty allowlists with `requiresReservation == true`. **No
-real target call is proven live yet** (`SECURITY_REPORT.md` §3).
+- **op4 (unit) — SUCCESS, real target call** (2026-12-11):
+  ReferenceApp `run(1)` through the unit paymaster via direct
+  `handleOps` tx
+  `0x78f75f252e4755a6522b76d886cc01cc607c78bb0ee3f842835767872e4dd168`,
+  block 34,421,761, `success=true`, actualGasCost 534,051 gwei,
+  SpendSettled base 912,122 / stream 0, I1 wei-exact (912,122 =
+  262,122 + 650,000; 534,051 + 378,071 = 912,122 gwei; settledSpent
+  residue -826 gwei), policy ACTIVE single allowlist ReferenceApp /
+  `0xa444f5e9`, net spend 0.000598683 PHRS (cap 0.0010); pause/update/
+  activate/reserve txs and the disclosed handleOps gasLimit deviation
+  (1,104,170 < declared 1,170,000 plan check) are in
+  `evidence/live-target-call/`. No bundler claim.
+- **Option B**: `GasPassWillPayPolicy` deployed
+  `0x044636D5c9C8c1d8061FACBBa4722183f3242DfA` (tx
+  `0xec7dd2426b6024189063290e5fea39c63e149254ace9d0cb5289cb3557ebcb9c`,
+  block 34,422,035, code 6,438 B) as an own-funded, self-administered
+  policy ledger — holds no funds, pays no gas, Decision 0/8/9 parity
+  only, NOT live native 0x53 sponsorship, organizer-gated funding not
+  performed, ABI mismatch disclosed; 6/6 boundary checks, consume
+  0.02 -> 0.01985, settle(false) no refund; deviation (stop after
+  deploy, one resume, no tx failed/resent) in
+  `evidence/native-willpay-adapter/`. Combined A+B spend 0.002769227
+  PHRS (cap 0.0070); wallet A final 0.021843886959771827 PHRS,
+  nonce 62.
+
+Honest scope: op2/op3 were empty-batch no-ops under empty allowlists;
+op4 proves a real target call via direct `handleOps` only — bundler
+transport remains unproven.
 
 ## Phase 1 feature expansion
 

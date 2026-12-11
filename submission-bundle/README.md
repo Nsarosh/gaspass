@@ -86,10 +86,10 @@ expected exit 1 under `bash -e`, fixed in follow-up commit).
 ## Current verified numbers
 
 Foundry 1,562 passed / 0 failed / 0 skipped (105 suites; fully green since
-Phase 8.5.96, +35 native-adapter tests in Phase 8.5.97); SDK 315/315; app 307/307; detector 377/377;
+Phase 8.5.96, +35 native-adapter tests in Phase 8.5.97); SDK 315/315; app 326/326; detector 377/377;
 monitor 38/38; WCAG 2.2 AA. Realistic QuotaEngine `check()` 57,109 gas
 (2,891 margin); paymaster 23,520 B (1,056 B margin). Elite hardening:
 42 findings, 34 fixed, 0 CRITICAL / 5 HIGH. Deployment live on Pharos
 Atlantic (688689), singleton + unit funded/live, historical
-VerifyDeployment 24/0/0 at commit `91998ce`, live proof op2/op3 with
-the I1 identity exact to the wei. R-23 remains OPEN and disclosed.
+VerifyDeployment 24/0/0 at commit `91998ce`, live proof op2/op3 empty-batch + op4 real target call (direct handleOps) with
+the I1 identity exact to the wei; GasPassWillPayPolicy deployed as a parity-only policy ledger. R-23 remains OPEN and disclosed.

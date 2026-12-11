@@ -429,3 +429,42 @@ judge-repro PASS, secret scan clean, bundle mirrors re-synced +
 manifest regenerated, committed and pushed to `gaspass` `main`
 (SHA + CI/Pages runs in git log). No form submission, email,
 transaction, signing, spending, or wallet connect.
+
+## Live-proof Option A+B executed (2026-12-11 evening)
+
+Owner-approved combined A-then-B (caps A 0.0010 / B 0.0060 / combined
+0.0070 PHRS, wallet A floor 0.012). **Option A SUCCESS**: pause
+`0x021ac05769ce6cc2737fe56f3507cbadcb756e1a239b4e9008f00a401ec39601`
+(34,421,641), update
+`0x603d1a939e21bd391d31ee0614b5be7d46b6ce78825d24791ac078f0a6513edf`
+(34,421,654), activate
+`0x68091f51743e7a2774a5a8279bee59da296f20cac0c80de11c5edcd2982c231a`
+(34,421,678), reserve
+`0x71e99abff949285efb0af11078c747383ec3b1702fa75eb2e8608b0f3fe6720d`
+(34,421,726), handleOps
+`0x78f75f252e4755a6522b76d886cc01cc607c78bb0ee3f842835767872e4dd168`
+(34,421,761) — all status 1; ReferenceApp `run(1)` via unit paymaster
+direct handleOps (no bundler claim), `success=true`, actualGasCost
+534,051 gwei, SpendSettled base 912,122 / stream 0, I1 wei-exact
+(912,122 = 262,122 + 650,000; 534,051 + 378,071 = 912,122; deposit
+delta 534,051; userSpent delta 912,122; settledSpent residue -826
+gwei), policy ACTIVE single allowlist ReferenceApp / `0xa444f5e9`,
+net 0.000598683 PHRS. Deviation: handleOps gasLimit 1,104,170 below
+declared 1,170,000 plan check (succeeded, process miss disclosed).
+Evidence `evidence/live-target-call/`.
+
+**Option B SUCCESS**: `GasPassWillPayPolicy` deployed
+`0x044636D5c9C8c1d8061FACBBa4722183f3242DfA` tx
+`0xec7dd2426b6024189063290e5fea39c63e149254ace9d0cb5289cb3557ebcb9c`
+block 34,422,035, code 6,438 B; config+consume+settle all status 1;
+boundary checks 6/6 (Decision 0 exact-edge, 9 over-edge shortfall
+100,000 wei, 8 gasLimit 300,001, 9 zero-budget); consume remaining
+0.02 -> 0.01985, settle(false) no refund. Honest labelling: own-funded
+self-administered policy ledger, holds no funds, pays no gas, Decision
+parity only, NOT live native 0x53 sponsorship, organizer-gated funding
+not performed, ABI mismatch. Deviation: first run stopped after deploy
+(estimate cap), resumed once with adjusted limit, no tx failed/resent.
+Evidence `evidence/native-willpay-adapter/`. B spend 0.002170544 PHRS
+(cap 0.0060); combined 0.002769227 (cap 0.0070); wallet A final
+0.021843886959771827 PHRS, nonce 62, floor respected. Docs/bundle
+swept and gates re-run in the same commit; no form submission or email.
