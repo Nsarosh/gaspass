@@ -246,7 +246,7 @@ Foundry/detector labelled by measurement commit)
   remaining (storm exit code, unshipped fallback events,
   revoke-settlement watch, foreign-policy counting, mid-plan
   divergence — see `detector/tests_adversarial/README.md`).
-- **App: 307/307** (19+7+49+84+76+53+19), typecheck exit 0, build exit 0;
+- **App: 316/316** (19+7+49+84+76+62+19), typecheck exit 0, build exit 0;
   **WCAG 2.2 AA** on contrast recomputation.
 - Compiled sizes (`forge build --sizes`, 8.5.84): paymaster 23,520 B
   (margin 1,056 B), library 22,793 B (margin 1,783 B), QuotaEngine
@@ -352,9 +352,11 @@ required artifacts (Git repo, README, verification scripts, tx hashes):
 2. **Dec 15 email decision** (clarification-only draft ready/unsent;
    cutoff 16 Dec 21:59 Asia/Dhaka; assessment: not required for
    mandatory compliance).
-3. **Hosted demo decision** (options in
-   `SUBMISSION_ROUTE_AND_READINESS.md` §6; plan in
-   `docs/HOSTED_DEMO_PLAN.md`, prepared only — no hosted demo exists).
+3. **Hosted demo DONE** (deployed 2026-12-11 owner-approved at
+   https://nsarosh.github.io/gaspass/ — read-only, LIVE read-only
+   Atlantic RPC default, demo toggle DEMO-labelled, stream/trust
+   UNCONFIGURED, detector/D2 unavailable live, RPC failure
+   NOT CONNECTED/UNKNOWN; record in `docs/HOSTED_DEMO_PLAN.md`).
    Public repo + MIT are live and demo video v3 is public
    (https://github.com/Nsarosh/gaspass/releases/tag/demo-v3).
 4. **Owner's final go + screenshot**, then submit via

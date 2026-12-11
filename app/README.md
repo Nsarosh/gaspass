@@ -44,17 +44,22 @@ npm run generate:abis
 
 ## Data source
 
-- **Demo (default, `VITE_DATA_SOURCE=demo`)**: fixed sample data from
-  `DemoAdapter`. Never touches the network. Every screen shows a DEMO
-  DATA banner; demo values are labelled DEMO.
-- **Live (`VITE_DATA_SOURCE=live`)**: read-only viem calls via
-  `LiveAdapter`. Requires `VITE_REGISTRY_ADDRESS`,
-  `VITE_PAYMASTER_ADDRESS`, `VITE_STREAM_CONTROLLER_ADDRESS`,
-  `VITE_NFT_ADDRESS` (no defaults — the adapter throws UNCONFIGURED
-  without them). RPC defaults to the public Atlantic endpoint;
+- **Live (hosted production default, `VITE_DATA_SOURCE=live` in
+  `.env.production`)**: read-only viem calls via `LiveAdapter`
+  against the public Atlantic RPC. Core reads need
+  `VITE_REGISTRY_ADDRESS`, `VITE_PAYMASTER_ADDRESS` and
+  `VITE_NFT_ADDRESS`; a read whose contract is not configured throws
+  UNCONFIGURED for that read only — the stream controller (streams
+  OFF, none deployed) and trust registry (none deployed) never block
+  core live reads. RPC failure shows NOT CONNECTED / UNKNOWN, never
+  fake live data. RPC defaults to the public Atlantic endpoint;
   overridable with `VITE_RPC_URL` / `VITE_CHAIN_ID`. There is **no
   public bundler for Pharos Atlantic**; the dashboard never claims one
   exists and never needs one (reads only).
+- **Demo (`VITE_DATA_SOURCE=demo`, or the Settings toggle)**: fixed
+  sample data from `DemoAdapter`. Never touches the network. Every
+  screen shows a DEMO DATA banner; demo values are labelled DEMO.
+  Unset/invalid `VITE_DATA_SOURCE` fails closed to demo (local dev).
 
 Copy `.env.example` to `.env` and fill in locally. Never commit `.env`.
 
@@ -142,9 +147,11 @@ SDK defines 32 codes including the fallback.
 - **No hardcoded deployment addresses.** Atlantic network facts
   (chain 688689, public RPC, canonical EntryPoint v0.7.0) have verified
   defaults; deployment addresses are config-only.
-- **Live-adapter path not exercised against Atlantic** — a verified
-  deployment exists (Proof & Verification), but the dashboard's own
-  live reads were not exercised against it; it never claims otherwise.
+- **Live reads are read-only RPC only** — the hosted build defaults
+  to live reads of the configured Atlantic contracts; LIVE labels
+  appear only where a value was actually read, RPC failure shows
+  NOT CONNECTED / UNKNOWN, and stream/trust/detector/history areas
+  stay UNCONFIGURED / unavailable rather than invented.
 - **Owner decisions stand**: MED-1 is an accepted bound (B-1:1);
   the QuotaEngine is advisory-only and the fully-configured engine is
   not validated; R-23 remains OPEN and disclosed; streams are OFF.
@@ -225,12 +232,12 @@ The dashboard can be built for the GitHub Pages project site
   never request a subpath and cannot 404 on Pages. The build also
   emits `dist/404.html` as a copy of `index.html` for non-hash paths.
 - Production builds load the committed PUBLIC config in
-  `.env.production` (demo data source by default — labelled DEMO,
-  no network; public read-only Atlantic RPC; deployed registry /
-  singleton paymaster / NFT addresses from
-  `deployments/atlantic-testnet.json`; stream + trust registry empty
-  because no deployment exists). No secrets: every `VITE_*` value is
-  public in the bundle. Live mode remains a Settings toggle,
-  read-only, and reports UNCONFIGURED naming the missing stream
-  controller instead of inventing data. There is no wallet connect,
+  `.env.production` (LIVE data source by default — read-only calls
+  to the public Atlantic RPC; deployed registry / singleton
+  paymaster / NFT addresses from `deployments/atlantic-testnet.json`;
+  stream + trust registry empty because no deployment exists, so
+  those reads report UNCONFIGURED instead of inventing data). No
+  secrets: every `VITE_*` value is public in the bundle. Demo/sample
+  data remains a Settings toggle, labelled DEMO; a saved visitor
+  choice wins over the build default. There is no wallet connect,
   signing, or transaction code in the app at all.

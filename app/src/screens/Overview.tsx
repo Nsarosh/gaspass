@@ -755,7 +755,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
             <ul className="list-plain">
               <li><strong>Detector alerts &amp; D2 fallback events:</strong> unavailable live — no detector feed is wired into the dashboard and no dedicated fallback event exists in the contracts. Run <code className="mono">detector/monitor/gaspass_monitor.py</code> for the live picture.</li>
               <li><strong>Full transaction history:</strong> unavailable live — no indexer over EntryPoint <code className="mono">UserOperationEvent</code> logs is configured. Only the three verified live ops above are stated, plus point lookups by hash in the Transaction Explorer.</li>
-              <li><strong>Live-adapter path:</strong> not exercised against Atlantic — the dashboard never claims otherwise.</li>
+              <li><strong>Streams &amp; trust registry:</strong> unavailable live — streams are OFF on the Atlantic deployment (no stream controller) and no TrustRegistry is deployed, so those reads report UNCONFIGURED / UNKNOWN instead of invented data.</li>
               <li><strong>QuotaEngine:</strong> advisory-only by owner decision; the fully-configured engine is never fed / never passes validation (first-write consume ~243k gas exceeds the 150k forward stipend; <code className="mono">check()</code> 107,855 exceeds the 60k stipend). Quota figures on this screen come from the registry/paymaster reads, not the fully-configured QuotaEngine.</li>
             </ul>
           </Card>

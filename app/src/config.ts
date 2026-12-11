@@ -34,7 +34,9 @@ export const ENTRYPOINT_V07_ADDRESS =
 export type DataSource = 'live' | 'demo';
 
 export interface DashboardConfig {
-  /** 'demo' (default) or 'live'. Demo never touches the network. */
+  /** 'live' or 'demo', from VITE_DATA_SOURCE (unset/invalid = 'demo',
+   *  the fail-closed local default; the hosted production build sets
+   *  'live' in app/.env.production). Demo never touches the network. */
   dataSource: DataSource;
   rpcUrl: string;
   chainId: number;
@@ -143,16 +145,33 @@ export const config: DashboardConfig = {
   trustRegistryAddress: envAddress('VITE_TRUST_REGISTRY_ADDRESS'),
 };
 
-/** Addresses that must be configured before any live read is attempted. */
+/**
+ * Core addresses that must be configured before the live session can
+ * be verified (registry + paymaster + NFT are deployed on Atlantic).
+ * The stream controller and trust registry are deliberately NOT core:
+ * streams are OFF and no TrustRegistry is deployed, so requiring them
+ * made every live read UNCONFIGURED even though the deployed
+ * contracts are perfectly readable. Reads that actually need those
+ * contracts throw UNCONFIGURED individually (see liveAdapter), and
+ * unconfiguredOptionalLiveAddresses() names them for display.
+ */
 export function missingLiveAddresses(cfg: DashboardConfig): string[] {
   const missing: string[] = [];
   // Zero/malformed addresses count as missing even when a caller built
   // the config by hand (8.5.84, S3) — "configured" must mean usable.
   if (!parseEnvAddress(cfg.registryAddress ?? undefined)) missing.push('VITE_REGISTRY_ADDRESS');
   if (!parseEnvAddress(cfg.paymasterAddress ?? undefined)) missing.push('VITE_PAYMASTER_ADDRESS');
-  if (!parseEnvAddress(cfg.streamControllerAddress ?? undefined)) missing.push('VITE_STREAM_CONTROLLER_ADDRESS');
   if (!parseEnvAddress(cfg.nftAddress ?? undefined)) missing.push('VITE_NFT_ADDRESS');
   return missing;
+}
+
+/** Optional live contracts with no deployment configured. Their reads
+ *  report UNCONFIGURED / UNKNOWN; they never block core live reads. */
+export function unconfiguredOptionalLiveAddresses(cfg: DashboardConfig): string[] {
+  const unconfigured: string[] = [];
+  if (!parseEnvAddress(cfg.streamControllerAddress ?? undefined)) unconfigured.push('VITE_STREAM_CONTROLLER_ADDRESS');
+  if (!parseEnvAddress(cfg.trustRegistryAddress ?? undefined)) unconfigured.push('VITE_TRUST_REGISTRY_ADDRESS');
+  return unconfigured;
 }
 
 export const ZERO_ADDRESS = ZERO_ADDRESS_VALUE as Address;

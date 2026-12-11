@@ -4,12 +4,17 @@ Status: **deployed** (Phase 8.5.99, owner-approved 2026-12-11
 ~19:56 Asia/Dhaka). Public URL: **https://nsarosh.github.io/gaspass/**
 (GitHub Pages, build_type workflow, public, HTTPS enforced; Pages
 deploy run 48797931096 success; logged-out index/assets verified
-200). Read-only only: demo-data default (DEMO-labelled, no network);
-live toggle in Settings performs read-only Atlantic RPC calls only
-(chain 688689), no wallet connect/signing/transactions. Live reads
-may report UNCONFIGURED for the stream controller (streams OFF, none
-deployed) and UNKNOWN for the configured-address axis; deployment
-record labelled historical. Not a live-health guarantee. The plan
+200). Read-only only. LIVE-default upgrade (owner-approved
+2026-12-11): the hosted build defaults to live read-only Atlantic
+RPC reads (chain 688689; `app/.env.production`), no wallet
+connect/signing/transactions; demo/sample data is a Settings toggle,
+DEMO-labelled, and a saved visitor choice wins over the default.
+LIVE labels appear only where a value was actually read; RPC failure
+shows NOT CONNECTED / UNKNOWN, never fake live. Stream/trust reads
+report UNCONFIGURED (streams OFF, no TrustRegistry deployed) without
+blocking core live reads; detector/D2 sections unavailable live (no
+detector feed); deployment record labelled historical, separate
+from live reads. Not a live-health guarantee. The plan
 below is kept as the deployment record; steps 1–4 are done (step 3
 console-error/mobile-render visual check remains a browser check).
 

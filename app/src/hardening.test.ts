@@ -30,6 +30,7 @@ import {
 } from './format.ts';
 import {
   missingLiveAddresses,
+  unconfiguredOptionalLiveAddresses,
   parseEnvAddress,
   parseEnvChainId,
   parseEnvRpcUrl,
@@ -37,7 +38,7 @@ import {
 } from './config.ts';
 import { derivePosture } from './trust.ts';
 import { parseSavedDraft } from './policyOptimizer/draft.ts';
-import { InflightDeduper } from './adapters/liveAdapter.ts';
+import { InflightDeduper, LiveAdapter } from './adapters/liveAdapter.ts';
 
 let passed = 0;
 let failed = 0;
@@ -120,14 +121,28 @@ const baseCfg: DashboardConfig = {
   trustRegistryAddress: null,
 };
 eq('missingLiveAddresses complete config', missingLiveAddresses(baseCfg).length, 0);
+// Streams OFF / no TrustRegistry: optional-unconfigured, never core-missing,
+// so core live reads are not blocked (LIVE-default hosted build).
+const noStreamCfg = {
+  ...baseCfg,
+  streamControllerAddress:
+    '0x0000000000000000000000000000000000000000' as DashboardConfig['streamControllerAddress'],
+};
+eq('missingLiveAddresses zero stream is NOT core-missing', missingLiveAddresses(noStreamCfg).length, 0);
 eq(
-  'missingLiveAddresses zero stream = missing',
-  missingLiveAddresses({
-    ...baseCfg,
-    streamControllerAddress:
-      '0x0000000000000000000000000000000000000000' as DashboardConfig['streamControllerAddress'],
-  }).join(','),
-  'VITE_STREAM_CONTROLLER_ADDRESS',
+  'unconfiguredOptional zero stream + no trust registry',
+  unconfiguredOptionalLiveAddresses(noStreamCfg).join(','),
+  'VITE_STREAM_CONTROLLER_ADDRESS,VITE_TRUST_REGISTRY_ADDRESS',
+);
+eq(
+  'unconfiguredOptional complete stream, trust still optional',
+  unconfiguredOptionalLiveAddresses(baseCfg).join(','),
+  'VITE_TRUST_REGISTRY_ADDRESS',
+);
+eq(
+  'missingLiveAddresses missing paymaster = core-missing',
+  missingLiveAddresses({ ...baseCfg, paymasterAddress: null }).join(','),
+  'VITE_PAYMASTER_ADDRESS',
 );
 eq(
   'missingLiveAddresses malformed = missing',
@@ -288,6 +303,49 @@ async function deduperTests(): Promise<void> {
 }
 
 await deduperTests();
+
+// --- LiveAdapter per-read configuration (no network touched) ---
+async function liveAdapterConfigTests(): Promise<void> {
+  const hostedCfg: DashboardConfig = {
+    ...baseCfg,
+    streamControllerAddress: null,
+    trustRegistryAddress: null,
+  };
+  const adapter = new LiveAdapter(hostedCfg);
+  // Stream read stays UNCONFIGURED (streams OFF) without any RPC call.
+  const streamErr = await adapter
+    .getStream(('0x' + '2'.repeat(64)) as never)
+    .then(() => null, (e: unknown) => e as { code?: string; message?: string });
+  eq('live getStream without controller = UNCONFIGURED', streamErr?.code, 'UNCONFIGURED');
+  check(
+    'live getStream error names the stream controller var',
+    (streamErr?.message ?? '').includes('VITE_STREAM_CONTROLLER_ADDRESS'),
+  );
+  // History lists are unavailable (no indexer), not blocked by stream absence.
+  const history = await adapter.listTransactions(('0x' + '1'.repeat(64)) as never);
+  check(
+    'live history unavailableReason is no-indexer, not stream UNCONFIGURED',
+    history.items.length === 0 &&
+      (history.unavailableReason ?? '').includes('indexer'),
+  );
+  // Trust reads stay UNCONFIGURED (no TrustRegistry deployed).
+  const trustErr = await adapter
+    .getTrustOverview(('0x' + '1'.repeat(64)) as never)
+    .then(() => null, (e: unknown) => e as { code?: string });
+  eq('live trust overview = UNCONFIGURED', trustErr?.code, 'UNCONFIGURED');
+  // A core-missing config still fails closed on core reads, pre-network.
+  const bare = new LiveAdapter({ ...hostedCfg, paymasterAddress: null });
+  const pmErr = await bare
+    .getPaymasterInfo()
+    .then(() => null, (e: unknown) => e as { code?: string; message?: string });
+  eq('live paymaster read without address = UNCONFIGURED', pmErr?.code, 'UNCONFIGURED');
+  check(
+    'live paymaster error names only the needed var',
+    (pmErr?.message ?? '').includes('VITE_PAYMASTER_ADDRESS') &&
+      !(pmErr?.message ?? '').includes('VITE_STREAM_CONTROLLER_ADDRESS is'),
+  );
+}
+await liveAdapterConfigTests();
 
 console.log(`\nhardening.test.ts: ${passed} passed, ${failed} failed`);
 // Throw (not process.exit): the app has no @types/node (see

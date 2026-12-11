@@ -24,8 +24,8 @@ unconfirmed.
 | Registration status of this team | — | **UNKNOWN** (cohort_50 A/B/C pack was received, which suggests registration happened, but no confirmation record in repo) |
 | Judging: practical usefulness, boundary verification, independent reproducibility | Announcement/guide (in-repo record); guide: reviewers reproduce with fresh accounts, verify boundary evidence + Account B control | High |
 | Demo video v3 public: https://github.com/Nsarosh/gaspass/releases/tag/demo-v3 (direct asset `gaspass-demo-v3.mp4`) | GitHub release, owner-approved upload 2026-12-11 | High — demo decision DONE; re-verify logged-out on submission day |
-| Evidence state: Foundry 1,562/0/0, SDK 315/315, app 307/307, bundle 97 files, kata pack, `./judge-repro.sh`, preflight CLI, native willPay adapter local-only/not deployed | Repo HEAD `4e336a7` (Phase 8.5.97), CI 5 jobs green | High |
-| Hosted demo | — | **None exists**; owner decision pending, hosting not approved |
+| Evidence state: Foundry 1,562/0/0, SDK 315/315, app 316/316, bundle 97 files, kata pack, `./judge-repro.sh`, preflight CLI, native willPay adapter local-only/not deployed | Repo HEAD `4e336a7` (Phase 8.5.97), CI 5 jobs green | High |
+| Hosted demo live: https://nsarosh.github.io/gaspass/ (read-only, LIVE read-only Atlantic RPC default; demo toggle DEMO-labelled; stream/trust UNCONFIGURED, detector/D2 unavailable live) | GitHub Pages, owner-approved + deployed 2026-12-11, LIVE-default upgrade same day | High — hosted-demo decision DONE; re-verify logged-out on submission day |
 
 Weekdays verified: 15 Dec 2026 = Tuesday, 16 Dec = Wednesday,
 17 Dec = Thursday, 19 Dec = Saturday (Asia/Dhaka).
@@ -59,8 +59,8 @@ Weekdays verified: 15 Dec 2026 = Tuesday, 16 Dec = Wednesday,
 3. Team/contact/social details for the form (see placeholders in
    `FINAL_FORM_DRAFT.md` §13).
 4. Demo video: DONE (v3 public, URL above) — confirm it is the URL to
-   paste. Hosted demo: host (where, whose account?) or submit without?
-   (None exists; do not host without explicit approval.)
+   paste. Hosted demo: DONE (live URL above, owner-approved) —
+   confirm it is the URL to paste.
 5. Track choice: accept the recommended `Preflight Guard / Monitor
    (SDK or CLI)`, or direct otherwise?
 6. Final go: you will receive a screenshot of the filled live form before
@@ -89,7 +89,7 @@ Weekdays verified: 15 Dec 2026 = Tuesday, 16 Dec = Wednesday,
 - [ ] Track confirmed (owner, ideally Code Cao)
 - [ ] Dec 15 email decision made; if sending, sent before 16 Dec 21:59 Dhaka
 - [x] Demo video decision made and v3 published (2026-12-11); re-check logged-out on submission day
-- [ ] Hosted demo decision made; URL (if any) live and checked logged-out
+- [x] Hosted demo decision made and deployed 2026-12-11 (LIVE read-only default); re-check logged-out on submission day
 - [x] Form draft final paste-ready except owner placeholders (Phase 8.5.98); preview regenerated
 - [ ] Form draft placeholders all filled; wording approved by owner
 - [ ] Submission-day runbook rehearsed (`SUBMISSION_DAY_RUNBOOK.md`)

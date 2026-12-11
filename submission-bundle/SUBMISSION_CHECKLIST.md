@@ -17,8 +17,8 @@ Registration and track remain unconfirmed. Guide:
 https://daffy-helicona-72b.notion.site/Build-Gasless-on-Pharos-Developer-Challenge-42be6346f1e880538bc4d1da4389ca72?pvs=73.
 Nothing has been
 submitted, registered, or emailed; the owner-approved hosted demo
-is live at https://nsarosh.github.io/gaspass/ (read-only, demo-data
-default — see Live demo URL row); the
+is live at https://nsarosh.github.io/gaspass/ (read-only, LIVE
+read-only default — see Live demo URL row); the
 owner-approved public push was completed and verified in Session 8
 (see below).
 Repo/LICENSE update (Sessions 6–7): owner-approved (2026-12-11) public GitHub repository `gaspass` under Nsarosh (fallback `pharos-gaspass`), `main` branch, MIT license (root `LICENSE`, Copyright (c) 2026 Noman Siddik Arosh); clean-clone gate PASSED 2026-12-11 (Phase 8.5.92 Session 7); public repository live at https://github.com/Nsarosh/gaspass (`main`), initial push + logged-out verification completed 2026-12-11 (Phase 8.5.93 Session 8).
@@ -43,13 +43,13 @@ Status key: **ready** = done/in bundle · **needs-user** = owner decision/action
 | Audit / security evidence | ready | `submission-bundle/audit/` (9 deliverables incl. Phase 8.5.84 elite hardening report: 42 findings, 34 fixed, 0 CRITICAL / 5 HIGH). Audit-time docs are preserved as history; owner decisions of 2026-12-11 supersede MED-1/QuotaEngine statuses. |
 | Screenshots | ready | `submission-bundle/screenshots/` — 23 numbered PNGs (dark/light/mobile) + 6 final live/demo PNGs + `screenshot-report.json` (report covers shots 01–21; 22–23 and finals noted in bundle README). |
 | Deployment proof (addresses, chain, verification) | ready | Filled historical record on branch: `deployments/atlantic-testnet.json` (`verified: true`, historical commit `91998ce`, Atlantic 688689, VerifyDeployment 24/0/0) + bundle copy/note; singleton + unit addresses and op2/op3 I1 proof in `SUBMISSION_README.md`. Historical evidence, not current RPC health. |
-| Test evidence | ready | `submission-bundle/audit/TEST_EVIDENCE.md` + 8.5.84 report: Foundry 1,562/0/0 (fully green since Phase 8.5.96; +35 native-adapter Phase 8.5.97), SDK 315/315, app 307/307, detector 377/377, monitor 38/38, WCAG 2.2 AA. |
+| Test evidence | ready | `submission-bundle/audit/TEST_EVIDENCE.md` + 8.5.84 report: Foundry 1,562/0/0 (fully green since Phase 8.5.96; +35 native-adapter Phase 8.5.97), SDK 315/315, app 316/316, detector 377/377, monitor 38/38, WCAG 2.2 AA. |
 | Source snapshot reference | ready | `submission-bundle/SOURCE_REFERENCE.md` — branch `phase-8577-nemotron-audit`; bundle re-synced Phase 8.5.98 on top of `4e336a7` (= remote `main` at session start; Phase 8.5.98 integration commit pending final — recorded in git log once pushed, final submitted commit recorded at submission). Bundle is 97 files (`submission-bundle/MANIFEST.md`). |
 | ChallengeSponsor boundary/control evidence | **ready** | ChallengeSponsor `0xfa219F1493D5ee63cEbC266327E40F0A299D431B`, ReferenceApp `0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983`, SponsorRegistry `0x6971878d08a820dcd2ac83a879752788ade4f6c5`; A boundary + zero-spend boundaries + B control executed, receipts independently verified; bundle copy under `evidence/challenge-sponsor/`. |
 | Verification scripts | ready | `scripts/VerifyDeployment.s.sol`, offline `npm --prefix sdk run example:quickstart`, simulation/explainability/reconcile test suites, and receipt checks per `evidence/challenge-sponsor/TX_PLAN.md` + `sdk/RECONCILE.md`. |
 | Repository link | **ready** | https://github.com/Nsarosh/gaspass — public, default branch `main`, MIT license (root `LICENSE`, Copyright (c) 2026 Noman Siddik Arosh), detected as MIT by GitHub. Initial push of integration commit `be75f5c` and logged-out verification (fresh unauthenticated clone, README rendered, offline quickstart exit 0) completed 2026-12-11 (Phase 8.5.93 Session 8); clean-clone gate PASSED Session 7. |
 | Demo video | **ready** | 2:30, 1080p60, captioned, synthesized sound (no voiceover), published 2026-12-11 as GitHub Release asset (owner-approved upload): https://github.com/Nsarosh/gaspass/releases/tag/demo-v3 — direct asset https://github.com/Nsarosh/gaspass/releases/download/demo-v3/gaspass-demo-v3.mp4 (22,338,900 bytes, logged-out download verified). Script: `docs/DEMO_SCRIPT.md`. |
-| Live demo URL (hosted dashboard) | **ready** | https://nsarosh.github.io/gaspass/ — GitHub Pages, deployed 2026-12-11 (owner-approved). Read-only; demo-data default (DEMO-labelled, no network); live toggle in Settings does read-only Atlantic RPC only (chain 688689), no wallet/signing/transactions. Live reads may show UNCONFIGURED (stream controller; streams OFF) / UNKNOWN configured-address; deployment record labelled historical; not a live-health guarantee. Plan/record: `docs/HOSTED_DEMO_PLAN.md`. |
+| Live demo URL (hosted dashboard) | **ready** | https://nsarosh.github.io/gaspass/ — GitHub Pages, deployed 2026-12-11 (owner-approved), LIVE-default upgrade same day. Read-only; opens with live read-only Atlantic RPC reads (chain 688689), no wallet/signing/transactions; LIVE only where actually read, RPC failure NOT CONNECTED/UNKNOWN (never fake live); demo/sample data via Settings toggle, DEMO-labelled. Stream/trust UNCONFIGURED (streams OFF, no TrustRegistry) without blocking core reads; detector/D2 unavailable live (no detector feed); deployment record labelled historical; not a live-health guarantee. Plan/record: `docs/HOSTED_DEMO_PLAN.md`. |
 | Submission / registration forms | ready (links) | Submission https://forms.gle/MZh3wVj4VYKg8qb36 · registration https://forms.gle/7hU3vY5B9r3NMEKi7. Not submitted/registered by S2; confirm registration status + exact field list from live guide. |
 | Deadline | **ready** | Owner-confirmed 19 Dec 2026, 21:59 Asia/Dhaka; ready 15 Dec, submit 18 Dec. Email cutoff 16 Dec 21:59 Asia/Dhaka (`code@pharos.xyz`), clarification-only draft ready/unsent, decide by Dec 15. |
 | Form fields (draft values below) | **needs-confirmation** + needs-user | Confirm exact fields from live guide/form; owner supplies team/contact details and approves wording. Judging: usefulness, boundary verification, reproducibility. |
@@ -89,7 +89,7 @@ route, deadline, or eligibility.
 - **GasPass live-proof tx hashes:** op2/op3 in `SUBMISSION_README.md`.
 - **Demo video:** ready — https://github.com/Nsarosh/gaspass/releases/tag/demo-v3
   (asset `gaspass-demo-v3.mp4`). **Live demo URL:** ready —
-  https://nsarosh.github.io/gaspass/ (read-only, demo-data default).
+  https://nsarosh.github.io/gaspass/ (read-only, LIVE read-only default).
 - **Team / contact / socials:** needs-user (owner supplies; not in the
   bundle).
 - **Tech stack / categories:** Solidity + ERC-4337 paymaster, TypeScript

@@ -6,8 +6,12 @@
  * private keys — this adapter cannot spend anything.
  *
  * Fail-closed behaviour:
- * - Missing contract addresses -> every read throws AdapterError
- *   UNCONFIGURED (the UI renders "not configured", never invented data).
+ * - A read whose contract address is missing throws AdapterError
+ *   UNCONFIGURED (the UI renders "not configured", never invented
+ *   data). Requirements are per-read: the stream controller (streams
+ *   OFF, none deployed) and trust registry (none deployed) only block
+ *   the reads that actually need them, never the core registry /
+ *   paymaster / NFT reads.
  * - RPC unreachable -> RPC_UNREACHABLE; chain id mismatch ->
  *   CHAIN_MISMATCH; an address with no code -> NO_CODE.
  * - History lists (transactions, security events, policy history,
@@ -75,6 +79,8 @@ import {
 import {
   config as defaultConfig,
   missingLiveAddresses,
+  parseEnvAddress,
+  unconfiguredOptionalLiveAddresses,
   PHAROS_ATLANTIC_CHAIN_ID,
   PHAROS_ATLANTIC_EXPLORER_URL,
   ZERO_BYTES32,
@@ -197,24 +203,47 @@ export class LiveAdapter implements GasPassAdapter {
     });
   }
 
-  /** Throws UNCONFIGURED unless all four contract addresses are set. */
-  private requireConfigured(): {
+  /**
+   * Throws UNCONFIGURED unless every address this read needs is set.
+   * Per-read requirements: e.g. getPaymasterInfo needs only the
+   * paymaster, getStream needs the stream controller (absent on
+   * Atlantic — streams OFF — so stream reads stay UNCONFIGURED
+   * without blocking core live reads).
+   */
+  private requireConfigured(
+    needs: readonly ('registry' | 'paymaster' | 'stream' | 'nft')[],
+  ): {
     registry: Address;
     paymaster: Address;
     stream: Address;
     nft: Address;
   } {
-    const missing = missingLiveAddresses(this.cfg);
+    const envName = {
+      registry: 'VITE_REGISTRY_ADDRESS',
+      paymaster: 'VITE_PAYMASTER_ADDRESS',
+      stream: 'VITE_STREAM_CONTROLLER_ADDRESS',
+      nft: 'VITE_NFT_ADDRESS',
+    } as const;
+    const value = {
+      registry: this.cfg.registryAddress,
+      paymaster: this.cfg.paymasterAddress,
+      stream: this.cfg.streamControllerAddress,
+      nft: this.cfg.nftAddress,
+    } as const;
+    const missing = needs
+      .filter((n) => !parseEnvAddress(value[n] ?? undefined))
+      .map((n) => envName[n]);
     if (missing.length > 0) {
       throw new AdapterError(
         'UNCONFIGURED',
-        `Live mode is not configured: ${missing.join(', ')} ${
+        `This live read is not configured: ${missing.join(', ')} ${
           missing.length === 1 ? 'is' : 'are'
         } not set. A verified deployment exists on Atlantic (commit 91998ce) — ` +
           `set the addresses in .env (VITE_REGISTRY_ADDRESS etc.) from the ` +
           `deployment record, or switch to demo mode. Note: the stream ` +
           `controller is the zero address on the live deployment (streams ` +
-          `OFF), so VITE_STREAM_CONTROLLER_ADDRESS has no live value to set.`,
+          `OFF), so VITE_STREAM_CONTROLLER_ADDRESS has no live value to set ` +
+          `and stream reads remain UNCONFIGURED.`,
       );
     }
     return {
@@ -310,20 +339,32 @@ export class LiveAdapter implements GasPassAdapter {
       checks.push(`Not configured: ${missing.join(', ')} — no deployment to verify against.`);
       return { verified: false, checks };
     }
-    const { registry, paymaster, stream, nft } = this.requireConfigured();
+    const { registry, paymaster, nft } = this.requireConfigured(['registry', 'paymaster', 'nft']);
     let verified = true;
     // 8.5.84 (S3): the EntryPoint is part of what "verified for this
     // session" must mean — the deposit and UserOp lookups read through
-    // it — and the four GasPass addresses must be distinct contracts.
+    // it — and the configured addresses must be distinct contracts.
     // Previously any code at four (possibly identical, possibly
     // unrelated) addresses verified the session.
+    // The stream controller joins the check only when configured:
+    // streams are OFF on Atlantic (no controller deployed), so its
+    // absence is a disclosed UNCONFIGURED area, not a failed check of
+    // the deployed core contracts. Same for the trust registry.
     const configured: [string, Address][] = [
       ['GasPassRegistry', registry],
       ['GasPassPaymaster', paymaster],
-      ['GasStreamController', stream],
       ['GasPassNFT', nft],
       ['EntryPoint', this.cfg.entryPointAddress],
     ];
+    const stream = parseEnvAddress(this.cfg.streamControllerAddress ?? undefined);
+    if (stream) configured.push(['GasStreamController', stream]);
+    for (const name of unconfiguredOptionalLiveAddresses(this.cfg)) {
+      checks.push(
+        name === 'VITE_STREAM_CONTROLLER_ADDRESS'
+          ? 'GasStreamController: not configured (streams OFF, none deployed) — stream reads are UNCONFIGURED; this does not block core live reads.'
+          : 'TrustRegistry: not configured (none deployed) — trust reads are UNCONFIGURED; this does not block core live reads.',
+      );
+    }
     const seen = new Map<string, string>();
     for (const [label, addr] of configured) {
       const key = addr.toLowerCase();
@@ -358,7 +399,7 @@ export class LiveAdapter implements GasPassAdapter {
 
   private async getPolicyImpl(policyId: Hex): Promise<PolicyInspection> {
     this.assertPolicyId(policyId);
-    const { registry } = this.requireConfigured();
+    const { registry } = this.requireConfigured(['registry']);
     const now = await this.chainNow();
     let raw: unknown;
     let exists = false;
@@ -450,7 +491,7 @@ export class LiveAdapter implements GasPassAdapter {
   private async getQuotaImpl(policyId: Hex, user: Address): Promise<Quota> {
     this.assertPolicyId(policyId);
     this.assertAddress(user);
-    const { registry, paymaster, stream } = this.requireConfigured();
+    const { registry, paymaster } = this.requireConfigured(['registry', 'paymaster']);
     try {
       const [
         baseRemaining,
@@ -485,6 +526,11 @@ export class LiveAdapter implements GasPassAdapter {
       let streamPaused = false;
       const linkedStreamId = streamId as Hex;
       if (linkedStreamId !== ZERO_BYTES32) {
+        // A linked stream exists but no controller is configured
+        // (streams OFF deployment): the stream portion is UNKNOWN, so
+        // the combined quota must not be presented as read — fail
+        // closed with UNCONFIGURED instead of assuming 0 accrued.
+        const { stream } = this.requireConfigured(['stream']);
         // R-1: read accrued AND the explicit cancelled flag together.
         const [accrued, cancelled, streamRaw] = await Promise.all([
           this.client.readContract({ address: stream, abi: gasStreamControllerAbi, functionName: 'accruedQuota', args: [linkedStreamId] }),
@@ -540,7 +586,7 @@ export class LiveAdapter implements GasPassAdapter {
   private async getBudgetImpl(policyId: Hex, user: Address): Promise<Budget> {
     this.assertPolicyId(policyId);
     this.assertAddress(user);
-    const { registry } = this.requireConfigured();
+    const { registry } = this.requireConfigured(['registry']);
     const [policy, quota, totalSpentAllPolicies] = await Promise.all([
       this.getPolicy(policyId),
       this.getQuota(policyId, user),
@@ -582,7 +628,7 @@ export class LiveAdapter implements GasPassAdapter {
 
   private async getStreamImpl(streamId: Hex): Promise<StreamInspection> {
     this.assertPolicyId(streamId);
-    const { stream } = this.requireConfigured();
+    const { stream } = this.requireConfigured(['stream']);
     const now = await this.chainNow();
     let raw: unknown;
     let available = 0n;
@@ -632,7 +678,7 @@ export class LiveAdapter implements GasPassAdapter {
   private async getEntitlementImpl(policyId: Hex, user: Address): Promise<Entitlement> {
     this.assertPolicyId(policyId);
     this.assertAddress(user);
-    const { registry, nft } = this.requireConfigured();
+    const { registry } = this.requireConfigured(['registry']);
     const now = await this.chainNow();
     try {
       const [policy, valid, authorized, auth] = await Promise.all([
@@ -647,7 +693,10 @@ export class LiveAdapter implements GasPassAdapter {
       let tokenExpiry = 0n;
       let tokenAddress: Address | null = null;
       if (required) {
-        // The registry's wired token address is the NFT address from config.
+        // The registry's wired token address is the NFT address from
+        // config — required only when this policy actually gates on
+        // an entitlement token.
+        const { nft } = this.requireConfigured(['nft']);
         tokenAddress = nft;
         [balance, tokenExpiry] = await Promise.all([
           this.client.readContract({ address: nft, abi: gasPassNftAbi, functionName: 'balanceOf', args: [user, tokenId] }),
@@ -684,7 +733,7 @@ export class LiveAdapter implements GasPassAdapter {
   }
 
   private async getPaymasterInfoImpl(): Promise<PaymasterInfo> {
-    const { paymaster } = this.requireConfigured();
+    const { paymaster } = this.requireConfigured(['paymaster']);
     try {
       const [mechanismId, isLive, paused, deposit] = await Promise.all([
         this.client.readContract({ address: paymaster, abi: gasPassPaymasterAbi, functionName: 'mechanismId' }),
@@ -709,27 +758,27 @@ export class LiveAdapter implements GasPassAdapter {
   }
 
   async listTransactions(_policyId: Hex): Promise<PagedList<TransactionRecord>> {
-    this.requireConfigured();
+    this.requireConfigured(['registry', 'paymaster', 'nft']);
     return { items: [], unavailableReason: NO_INDEXER };
   }
 
   async listSecurityEvents(_policyId: Hex): Promise<PagedList<SecurityEvent>> {
-    this.requireConfigured();
+    this.requireConfigured(['registry', 'paymaster', 'nft']);
     return { items: [], unavailableReason: NO_INDEXER };
   }
 
   async listPolicyHistory(_policyId: Hex): Promise<PagedList<PolicyHistoryEvent>> {
-    this.requireConfigured();
+    this.requireConfigured(['registry', 'paymaster', 'nft']);
     return { items: [], unavailableReason: NO_INDEXER };
   }
 
   async getUtilizationSeries(_policyId: Hex): Promise<PagedList<UtilizationPoint>> {
-    this.requireConfigured();
+    this.requireConfigured(['registry', 'paymaster', 'nft']);
     return { items: [], unavailableReason: NO_INDEXER };
   }
 
   async listReservations(_policyId: Hex): Promise<PagedList<ReservationRecord>> {
-    this.requireConfigured();
+    this.requireConfigured(['registry', 'paymaster', 'nft']);
     return { items: [], unavailableReason: NO_RESERVATION_SOURCE };
   }
 
@@ -741,7 +790,7 @@ export class LiveAdapter implements GasPassAdapter {
   }
 
   private async getDefenderAddressImpl(): Promise<Address | null> {
-    const { paymaster } = this.requireConfigured();
+    const { paymaster } = this.requireConfigured(['paymaster']);
     const defender = (await this.client.readContract({
       address: paymaster,
       abi: gasPassPaymasterAbi,
@@ -878,7 +927,7 @@ export class LiveAdapter implements GasPassAdapter {
         `UserOp hash ${userOpHash} is not a 32-byte hex value (expected 0x + 64 hex chars).`,
       );
     }
-    const { paymaster } = this.requireConfigured();
+    const { paymaster } = this.requireConfigured(['paymaster']);
     const entryPoint = this.cfg.entryPointAddress;
     let logs;
     try {
@@ -1030,7 +1079,7 @@ export class LiveAdapter implements GasPassAdapter {
   private async getSponsorIntelligenceImpl(policyId: Hex, user: Address): Promise<SponsorIntelligence> {
     this.assertPolicyId(policyId);
     this.assertAddress(user);
-    const { paymaster } = this.requireConfigured();
+    const { paymaster } = this.requireConfigured(['paymaster']);
     const [budget, quota, paymasterInfo, defender, history, securityEvents] = await Promise.all([
       this.getBudget(policyId, user),
       this.getQuota(policyId, user),

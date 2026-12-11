@@ -5,7 +5,7 @@ Phase 8.5.94 Session 9 draft. **Nothing in this file has been submitted
 or emailed.** (The demo video v3 release, the public repo, and the hosted demo
 https://nsarosh.github.io/gaspass/ are already live.) Owner final go + live-form screenshot
 remain hard gates (see `SUBMISSION_DAY_RUNBOOK.md`). Current evidence
-state: Foundry 1,562/0/0, SDK 315/315, app 307/307, submission bundle
+state: Foundry 1,562/0/0, SDK 315/315, app 316/316, submission bundle
 97 files, kata evidence pack, `./judge-repro.sh`, preflight-guard CLI,
 native willPay adapter local-only/not deployed (Phase 8.5.97).
 
@@ -221,7 +221,7 @@ parity + adversarial roles/overflow/freeze + fuzz). Zero changes to
 the existing production contracts.
 
 Tests: SDK 315/315 (incl. 14 preflight-CLI tests), dashboard app
-307/307, detector 377/377, monitor 38/38; Foundry 1,562 passed /
+316/316, detector 377/377, monitor 38/38; Foundry 1,562 passed /
 0 failed / 0 skipped (105 suites, exit 0 — fully green, incl. the 35
 native willPay adapter tests; Phase 8.5.96 fixed the former 56
 failures + 2 skips, which were test-rig setup and outdated
@@ -252,13 +252,15 @@ Direct asset: https://github.com/Nsarosh/gaspass/releases/download/demo-v3/gaspa
 
 ```
 https://nsarosh.github.io/gaspass/
-(Read-only GitHub Pages dashboard, deployed 2026-12-11 owner-approved.
-Opens in demo-data mode by default — demo data labelled DEMO, no
-network. Live mode toggle in Settings performs read-only Atlantic RPC
-calls only, chain 688689; no wallet connect, signing, or transactions.
-Live reads may report UNCONFIGURED for the stream controller (streams
-OFF, none deployed) and UNKNOWN for the configured-address axis; the
-deployment record is labelled historical. Not a live-health guarantee.)
+(Read-only GitHub Pages dashboard, deployed 2026-12-11 owner-approved;
+LIVE-default upgrade same day. Opens with live read-only Atlantic RPC
+reads by default, chain 688689; no wallet connect, signing, or
+transactions. LIVE only where actually read; RPC failure shows
+NOT CONNECTED / UNKNOWN, never fake live. Demo/sample data via the
+Settings toggle, labelled DEMO. Stream/trust reads UNCONFIGURED
+(streams OFF, no TrustRegistry deployed); detector/D2 unavailable
+live (no detector feed); deployment record labelled historical.
+Not a live-health guarantee.)
 ```
 
 ## 7. Chain / network
@@ -298,7 +300,7 @@ Full records: evidence/challenge-sponsor/RESULTS.md and JSON beside it in the re
 1. Clone https://github.com/Nsarosh/gaspass (public, main, MIT). Read README.md, then SUBMISSION_README.md and EVIDENCE_PACK_INDEX.md. Criterion-by-criterion evidence map + 5-minute judge path: docs/EVALUATOR_CHECKLIST.md.
 2. One-command reproduction (Node >= 20): ./judge-repro.sh from the repo root. It checks the environment, installs SDK dependencies once if needed (the one step that may need network; everything after runs offline), then runs the offline quickstart, a curated simulation/explainability/reconcile/preflight test subset, and the recorded Decision-parity cases, ending in an honest PASS/FAIL verdict with non-zero exit on any failure. No wallet, signing, secrets, or transaction. It does not run the full Foundry/app/SDK suites (step 4).
 3. Offline quickstart alone: npm --prefix sdk install (once, may need network), then npm --prefix sdk run example:quickstart. It simulates the exact quota edge (accept, Decision 0) and the +1 wei over-edge (reject, Decision 9 with remediation), reconciles boundary A and control B wei-exactly, then shows a 1-wei tamper flipping the verdict to mismatch. Expected output: docs/QUICKSTART.md. Preflight-guard CLI demo: npm --prefix sdk run preflight -- --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02 (preflight only, no transaction sent; sdk/PREFLIGHT_CLI.md lists the evidence-parity cases and exit codes).
-4. Test suites: npm --prefix sdk test (315/315; needs Anvil on PATH and forge build artifacts first — docs/QUICKSTART.md section 3 gives the exact order); dashboard app suite 307/307. Foundry: 1,562 passed / 0 failed / 0 skipped (105 suites, fully green, exit 0).
+4. Test suites: npm --prefix sdk test (315/315; needs Anvil on PATH and forge build artifacts first — docs/QUICKSTART.md section 3 gives the exact order); dashboard app suite 316/316. Foundry: 1,562 passed / 0 failed / 0 skipped (105 suites, fully green, exit 0).
 5. On-chain check: fetch the boundary/control tx hashes from any Atlantic RPC/explorer (eth_getTransactionReceipt); confirm receipt status, the QuotaReserved log, and quota/balance state at block-1 vs the receipt block; feed those values into reconcileReceipt (sdk/RECONCILE.md). Reconciliation proves supplied pieces agree; chain truth requires a receipt source you trust.
 6. Deployment verification script: scripts/VerifyDeployment.s.sol (historical result 24/0/0 at deployment commit 91998ce; record in deployments/atlantic-testnet.json).
 Kata evidence pack: evidence/challenge-sponsor/KATA_EVIDENCE.md. Native willPay adapter (local-only, not deployed): docs/NATIVE_WILLPAY_ADAPTER.md. Demo video: https://github.com/Nsarosh/gaspass/releases/tag/demo-v3 (script docs/DEMO_SCRIPT.md). Architecture: docs/ARCHITECTURE_OVERVIEW.md. Limitations one-pager: docs/LIMITATIONS.md.
@@ -344,7 +346,7 @@ GitHub profile URL:     [OWNER: confirm — repo owner is Nsarosh; profile URL h
 Discord username:       [OWNER]
 Telegram username:      [OWNER]
 Demo video URL:         FILLED (see section 6A) — https://github.com/Nsarosh/gaspass/releases/tag/demo-v3
-Hosted demo URL:        FILLED (see section 6B) — https://nsarosh.github.io/gaspass/ (read-only, demo-data default)
+Hosted demo URL:        FILLED (see section 6B) — https://nsarosh.github.io/gaspass/ (read-only, LIVE read-only default)
 Track:                  [OWNER/CODE CAO CONFIRMATION — recommended: Preflight Guard / Monitor (SDK or CLI)]
 Registration status:    [OWNER CONFIRMATION: registered or not; if not, register first — see DEADLINE_REGISTRATION_CHECKLIST.md]
 ```

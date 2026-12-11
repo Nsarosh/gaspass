@@ -32,9 +32,11 @@ final go, (6) submit once, (7) post-submit verification + record.
       draft (commit it; record commit hash in the submission log).
 - [ ] Demo video: verify the demo-v3 release page + direct asset URL
       logged-out (incognito) play/load; confirm no secrets visible in
-      any frame. If a hosted demo is approved: host it, then the same
-      logged-out + no-secrets + honest DEMO/UNKNOWN labelling checks.
-      No hosted demo exists until the owner approves hosting.
+      any frame. Hosted demo (live, owner-approved 2026-12-11,
+      https://nsarosh.github.io/gaspass/): same logged-out +
+      no-secrets checks; confirm LIVE read-only default labelling
+      (LIVE only where read, RPC failure NOT CONNECTED/UNKNOWN,
+      demo toggle DEMO, stream/trust UNCONFIGURED).
 - [ ] Rehearse: one person reads each draft block aloud, another checks
       it against source docs (README, RESULTS.md). Fix discrepancies in
       the draft, not from memory.
@@ -104,8 +106,8 @@ Paste from the frozen approved draft only; do not retype hashes/addresses.
 6. Transaction hashes / evidence block.
 7. Verification steps; tech stack; limitations (if asked).
 8. Demo video URL (draft §6A, already public; paste after the Phase 1
-   logged-out check) / hosted demo URL (only if owner-approved,
-   hosted and verified logged-out in Phase 1; otherwise leave blank —
+   logged-out check) / hosted demo URL (draft §6B, already public,
+   LIVE read-only default; paste after the Phase 1 logged-out check —
    never paste a placeholder or a local file path).
 9. Any remaining fields from Phase 1 recon, using owner-approved text.
 10. Re-read the entire filled form top to bottom against the draft;

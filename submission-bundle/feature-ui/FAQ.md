@@ -180,7 +180,7 @@ deployment are unchanged. That does not mean the contracts are
 proven bug-free — only that this suite, as written, now passes in
 full; the open limitations below (R-23, QuotaEngine, MED-1 bound)
 stand exactly as before. The other suites are green as measured:
-SDK **315/315**, dashboard app **307/307**, detector **377/377**,
+SDK **315/315**, dashboard app **316/316**, detector **377/377**,
 monitor **38/38** (provenance and commands: `README.md` "Test
 evidence", `docs/QUICKSTART.md` §3). The submission bundle is 97
 files (`submission-bundle/MANIFEST.md`).
@@ -223,8 +223,12 @@ Disclosed, not hidden (full list: `README.md` "Limitations",
 Yes — demo video v3 (2:30, 1080p60, captioned, synthesized sound,
 no voiceover) is public as a GitHub Release:
 https://github.com/Nsarosh/gaspass/releases/tag/demo-v3 (direct asset
-`gaspass-demo-v3.mp4`). Script: `docs/DEMO_SCRIPT.md`. There is no
-hosted dashboard URL — none is claimed. The offline quickstart /
+`gaspass-demo-v3.mp4`). Script: `docs/DEMO_SCRIPT.md`. Hosted demo
+(read-only): https://nsarosh.github.io/gaspass/ — GitHub Pages,
+deployed 2026-12-11 (owner-approved), LIVE read-only Atlantic RPC
+default (LIVE only where actually read; RPC failure NOT CONNECTED /
+UNKNOWN); demo/sample toggle DEMO-labelled; stream/trust
+UNCONFIGURED, detector/D2 unavailable live. The offline quickstart /
 `./judge-repro.sh` above is the reproducible demo path; labelled
 screenshots are in `app/docs/screenshots/`.
 
@@ -239,9 +243,8 @@ the root MIT grant.
 
 ## Submission status and deadline
 
-Nothing has been submitted, registered, or emailed yet, and no
-hosted demo exists (the demo video above is a public GitHub Release
-asset; that is not a submission). The deadline is **unconfirmed**: one announcement says 19 Dec
+Nothing has been submitted, registered, or emailed yet (the demo
+video and hosted demo above are public; neither is a submission). The deadline is **unconfirmed**: one announcement says 19 Dec
 2026, the guide campaign ends 17 Dec — planning is conservative for
 **17 Dec 2026, 12:00 Dhaka**. Registration status is likewise
 unconfirmed (`SUBMISSION_ROUTE_AND_READINESS.md`,

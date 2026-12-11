@@ -48,7 +48,7 @@ session run).
 - Foundry **1,562 passed / 0 failed / 0 skipped** (105 suites, exit 0,
   fully green since Phase 8.5.96; the former 56 failures + 2 skips were
   test-rig setup and outdated expectations, zero contract bugs).
-- SDK **315/315**, app **307/307** (typecheck + build exit 0; SDK
+- SDK **315/315**, app **316/316** (typecheck + build exit 0; SDK
   typecheck:examples + offline quickstart also exit 0), detector
   **377/377**, monitor **38/38** (detector measured at `f56148a`).
 - Elite hardening: **42 findings, 34 fixed, 0 CRITICAL / 5 HIGH** remaining
@@ -132,14 +132,16 @@ tx hashes (`SUBMISSION_ROUTE_AND_READINESS.md`).
    owner-approved; demo video published as a GitHub Release asset
    (demo-v3); hosted demo deployed 2026-12-11 (owner-approved) at
    https://nsarosh.github.io/gaspass/ — read-only GitHub Pages
-   dashboard, demo-data default (DEMO-labelled), live toggle does
-   read-only Atlantic RPC only and may show UNCONFIGURED/UNKNOWN
-   (streams OFF); not a live-health guarantee.
+   dashboard, LIVE read-only Atlantic RPC default (LIVE only where
+   actually read; RPC failure NOT CONNECTED/UNKNOWN, never fake
+   live); demo/sample toggle DEMO-labelled; stream/trust
+   UNCONFIGURED (streams OFF, no TrustRegistry), detector/D2
+   unavailable live; not a live-health guarantee.
 3. Approved push executed and verified 2026-12-11 (Session 8):
    https://github.com/Nsarosh/gaspass. Demo video published
    2026-12-11 (owner-approved): https://github.com/Nsarosh/gaspass/releases/tag/demo-v3.
    Hosted demo live 2026-12-11 (owner-approved):
-   https://nsarosh.github.io/gaspass/ (read-only, demo-data default).
+   https://nsarosh.github.io/gaspass/ (read-only, LIVE read-only default).
    Owner decisions remaining: form team/contact details.
 4. **The owner's explicit final go + screenshot**, then submit via the
    submission form.

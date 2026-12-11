@@ -300,8 +300,10 @@ function Shell() {
         record are shown as separate axes at the top of every screen and are never merged into
         one verdict; overall posture is never HEALTHY while any required input is unknown or
         disconnected. A verified deployment record exists on Atlantic (see Proof &amp;
-        Verification); the dashboard live-adapter path itself was not
-        exercised against Atlantic — the dashboard never claims otherwise. Streams are OFF on the
+        Verification). In the live environment the dashboard reads the
+        configured Atlantic contracts over read-only RPC — LIVE labels
+        appear only where a value was actually read, and an unreachable
+        RPC shows NOT CONNECTED / UNKNOWN, never fake live data. Streams are OFF on the
         live deployment; D2 fallback events and detector alerts are unavailable live (no detector
         feed wired); R-23 remains OPEN and is disclosed, not hidden; MED-1 is an accepted bound
         (B-1:1) by owner decision; the QuotaEngine is advisory-only by owner decision and the

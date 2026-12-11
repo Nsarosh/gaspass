@@ -437,8 +437,8 @@ export const OPEN_LIMITATIONS = {
     body: 'No detector feed is wired into the dashboard and there is no dedicated fallback event in the contracts (the detector infers fallback episodes from SpendSettled settlements). The UI shows the reason, never invented rows.',
   },
   liveAdapter: {
-    title: 'Dashboard live-adapter path — not exercised against Atlantic',
-    body: 'No detector feed, no indexer, no bundler locally. History lists resolve to an explicit "unavailable — no indexer" state in live mode.',
+    title: 'Dashboard live reads — read-only RPC, no indexer / detector feed / bundler',
+    body: 'The hosted dashboard defaults to live read-only RPC reads of the configured Atlantic contracts (LIVE only where actually read; RPC failure shows NOT CONNECTED / UNKNOWN). No detector feed, no indexer, no bundler. History lists resolve to an explicit "unavailable — no indexer" state in live mode, and stream/trust reads report UNCONFIGURED (none deployed).',
   },
   residueDrift: {
     title: 'Residue drift — open question',

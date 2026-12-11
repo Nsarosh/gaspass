@@ -3,8 +3,10 @@ name: Deploy hosted demo to GitHub Pages
 # GasPass hosted demo (Phase 8.5.99, owner-approved 2026-12-11):
 # publishes the read-only dashboard app (app/, Vite static output)
 # to GitHub Pages at https://nsarosh.github.io/gaspass/.
-# Read-only demo only: no wallet connect, no signing, no
-# transactions, no form submission. Demo/UNKNOWN labelling in the
+# Read-only only: no wallet connect, no signing, no transactions,
+# no form submission. LIVE read-only Atlantic RPC reads are the
+# default (app/.env.production); demo/sample data is a Settings
+# toggle, labelled DEMO. LIVE/UNKNOWN/UNCONFIGURED labelling in the
 # app is the honesty contract (docs/HOSTED_DEMO_PLAN.md).
 #
 # CRITICAL: this is a project site, so the build MUST set
@@ -57,7 +59,7 @@ jobs:
         run: npm --prefix app ci --no-audit --no-fund
 
       # VITE_BASE_PATH is the whole point of this workflow (see
-      # header). app/.env.production supplies the public demo
+      # header). app/.env.production supplies the public LIVE-default
       # config; the base path is deliberately only set here.
       - name: Build app for GitHub Pages
         env:

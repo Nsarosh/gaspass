@@ -7,7 +7,7 @@
  * addresses are config (env) — displayed read-only with their status,
  * because changing them requires .env + rebuild, which the UI says. */
 import { useState } from 'react';
-import { config, configIssues, missingLiveAddresses } from '../config';
+import { config, configIssues, missingLiveAddresses, unconfiguredOptionalLiveAddresses } from '../config';
 import { clearSavedSettings, useTheme, type Theme } from '../theme';
 import { LIVE_ADDRESSES, explorerAddressUrl } from '../data/liveEvidence';
 import { Badge, Card, CardHead, ConfirmDialog, CopyButton, useToast } from '../components/ui';
@@ -31,6 +31,7 @@ export function Settings({
   const [rpcError, setRpcError] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const missing = missingLiveAddresses(config);
+  const optionalUnconfigured = unconfiguredOptionalLiveAddresses(config);
 
   const addresses: { label: string; env: string; value: string | null }[] = [
     { label: 'GasPassRegistry', env: 'VITE_REGISTRY_ADDRESS', value: config.registryAddress },
@@ -51,7 +52,7 @@ export function Settings({
         <div className="kv-cell"><div className="kv-label">Environment</div><div className="kv-value">{dataSource === 'demo' ? 'Demo' : 'Live'}</div><div className="kv-sub">{dataSource === 'demo' ? 'Sample data — no RPC connection attempted' : 'Reads configured contracts via RPC'}</div></div>
         <div className="kv-cell"><div className="kv-label">Network</div><div className="kv-value">Atlantic</div><div className="kv-sub">Chain {config.chainId} · Pharos Atlantic Testnet</div></div>
         <div className="kv-cell"><div className="kv-label">Historical record</div><div className="kv-value">Verified</div><div className="kv-sub">commit {VERIFIED_DEPLOYMENT_RECORD.commitShort} · VerifyDeployment {VERIFIED_DEPLOYMENT_RECORD.result} — a record, not current health</div></div>
-        <div className="kv-cell"><div className="kv-label">Live config</div><div className="kv-value">{missing.length === 0 ? 'Complete' : `${missing.length} missing`}</div><div className="kv-sub">{missing.length === 0 ? 'All contract addresses configured in this build' : `Missing: ${missing.join(', ')}`}</div></div>
+        <div className="kv-cell"><div className="kv-label">Live config</div><div className="kv-value">{missing.length === 0 ? 'Core configured' : `${missing.length} missing`}</div><div className="kv-sub">{missing.length === 0 ? `Registry, paymaster and NFT configured in this build${optionalUnconfigured.length > 0 ? `; optional reads UNCONFIGURED (${optionalUnconfigured.join(', ')})` : ''}` : `Missing: ${missing.join(', ')}`}</div></div>
       </div>
       {configIssues.length > 0 ? (
         <div className="banner danger" role="alert">
@@ -92,9 +93,17 @@ export function Settings({
                 A verified deployment DOES exist on Atlantic (commit 91998ce — see Proof &amp;
                 Verification); these addresses are only missing from <em>this build’s</em>{' '}
                 <code>.env</code>. Set them there after copying them from the deployment record.
-                Live reads will report UNCONFIGURED until then.
+                Core live reads will report UNCONFIGURED until then.
               </span>
             </div>
+          ) : null}
+          {dataSource === 'live' && missing.length === 0 && optionalUnconfigured.length > 0 ? (
+            <p className="secondary text-13 mt-6">
+              Core live reads (registry, paymaster, NFT) are configured. Optional reads stay
+              UNCONFIGURED — {optionalUnconfigured.join(', ')}: streams are OFF and no
+              TrustRegistry is deployed, so those panels show UNKNOWN / unavailable rather
+              than invented data. They never block the core live reads.
+            </p>
           ) : null}
           {dataSource === 'demo' ? (
             <p className="secondary text-13 mt-6">
@@ -248,9 +257,9 @@ export function Settings({
           </table>
         </div>
         <p className="muted text-12 mt-5">
-          The stream controller is the zero address on the live deployment, so live mode cannot be
-          fully configured until a stream controller exists — the adapter reports UNCONFIGURED for
-          the missing address, and stream panels show their honest “streams OFF” state. The
+          The stream controller is the zero address on the live deployment (streams OFF), so
+          stream reads report UNCONFIGURED and stream panels show their honest “streams OFF”
+          state — that never blocks the core registry / paymaster / NFT live reads. The
           per-policy unit paymaster (<code className="mono">{LIVE_ADDRESSES.unitPaymaster}</code>) is a second paymaster
           on the same deployment; the dashboard’s live mode reads the singleton paymaster configured
           above.
@@ -274,18 +283,18 @@ export function Settings({
         <ConfirmDialog
           open={confirmReset}
           title="Reset saved settings?"
-          body="This clears your saved theme, data source, and RPC override from this browser and immediately restores the defaults (dark theme, demo mode, default RPC). Contract addresses from .env are not affected."
+          body={`This clears your saved theme, data source, and RPC override from this browser and immediately restores the defaults (dark theme, ${config.dataSource} mode — this build's default, default RPC). Contract addresses from .env are not affected.`}
           confirmLabel="Reset settings"
           danger
           onConfirm={() => {
             clearSavedSettings();
             setTheme('dark');
-            onDataSource('demo');
+            onDataSource(config.dataSource);
             onRpcOverride(null);
             setRpcInput('');
             setRpcError(null);
             setConfirmReset(false);
-            push('success', 'Saved settings cleared — defaults applied (dark theme, demo mode, default RPC).');
+            push('success', `Saved settings cleared — defaults applied (dark theme, ${config.dataSource} mode, default RPC).`);
           }}
           onCancel={() => setConfirmReset(false)}
         />
