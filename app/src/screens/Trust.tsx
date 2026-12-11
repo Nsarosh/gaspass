@@ -285,7 +285,7 @@ export function Trust({ adapter, query, refreshTick }: ScreenProps) {
             ) : (
               <div className="table-wrap">
               <table className="data">
-                <thead><tr><th>When</th><th>Severity</th><th>Alert</th><th>Target</th><th>Trigger</th></tr></thead>
+                <thead><tr><th scope="col">When</th><th scope="col">Severity</th><th scope="col">Alert</th><th scope="col">Target</th><th scope="col">Trigger</th></tr></thead>
                 <tbody>
                   {overview.alerts.map((a) => (
                     <tr key={a.id}>

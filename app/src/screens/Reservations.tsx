@@ -315,7 +315,7 @@ export function Reservations({ adapter, query, refreshTick }: ScreenProps) {
         <div className="table-wrap">
           <table className="data">
             <thead>
-              <tr><th>Operation</th><th>reserve() tx</th><th>Block</th><th>Reserved</th><th>Settled</th><th>Released</th><th>Outcome</th></tr>
+              <tr><th scope="col">Operation</th><th scope="col">reserve() tx</th><th scope="col">Block</th><th scope="col">Reserved</th><th scope="col">Settled</th><th scope="col">Released</th><th scope="col">Outcome</th></tr>
             </thead>
             <tbody>
               {LIVE_OPS.map((op) => {
@@ -435,14 +435,14 @@ export function Reservations({ adapter, query, refreshTick }: ScreenProps) {
                 <table className="data">
                   <thead>
                     <tr>
-                      <th>UserOp hash</th>
-                      <th>Status</th>
-                      <th>Reserved</th>
-                      <th>Settled</th>
-                      <th>Released / shortfall</th>
-                      <th>Stream</th>
-                      <th>Indicators</th>
-                      <th>Expires</th>
+                      <th scope="col">UserOp hash</th>
+                      <th scope="col">Status</th>
+                      <th scope="col">Reserved</th>
+                      <th scope="col">Settled</th>
+                      <th scope="col">Released / shortfall</th>
+                      <th scope="col">Stream</th>
+                      <th scope="col">Indicators</th>
+                      <th scope="col">Expires</th>
                     </tr>
                   </thead>
                   <tbody>

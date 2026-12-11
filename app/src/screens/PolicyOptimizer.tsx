@@ -212,11 +212,11 @@ export function PolicyOptimizer({ adapter, query, refreshTick }: ScreenProps) {
               <table className="data">
                 <thead>
                   <tr>
-                    <th>Field</th>
-                    <th style={{ textAlign: 'right' }}>Current <span className="muted">(measured)</span></th>
-                    <th style={{ textAlign: 'right' }}>Recommended <span className="muted">(estimate)</span></th>
-                    <th>Change</th>
-                    <th>Why — explainable basis</th>
+                    <th scope="col">Field</th>
+                    <th scope="col" style={{ textAlign: 'right' }}>Current <span className="muted">(measured)</span></th>
+                    <th scope="col" style={{ textAlign: 'right' }}>Recommended <span className="muted">(estimate)</span></th>
+                    <th scope="col">Change</th>
+                    <th scope="col">Why — explainable basis</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -402,7 +402,7 @@ export function PolicyOptimizer({ adapter, query, refreshTick }: ScreenProps) {
                 </p>
                 <div className="table-wrap" style={{ marginTop: 8 }}>
                   <table className="data" style={{ minWidth: 0 }}>
-                    <thead><tr><th>Field</th><th>Current</th><th>Draft</th></tr></thead>
+                    <thead><tr><th scope="col">Field</th><th scope="col">Current</th><th scope="col">Draft</th></tr></thead>
                     <tbody>
                       {savedDraft.recommendations.map((d) => (
                         <tr key={d.field}>

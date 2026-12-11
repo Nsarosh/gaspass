@@ -152,6 +152,8 @@ export function Layout({
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const hamburgerRef = useRef<HTMLButtonElement>(null);
+  const sidebarCloseRef = useRef<HTMLButtonElement>(null);
+  const asideRef = useRef<HTMLElement>(null);
   const menuTriggerRefs = useRef<Partial<Record<Exclude<MenuKind, 'none'>, HTMLButtonElement | null>>>({});
   const meta = ROUTE_TITLES[route];
   const currentNav = NAV_ITEMS.find((n) => n.id === route);
@@ -340,6 +342,12 @@ export function Layout({
     return () => window.removeEventListener('keydown', onKey);
   }, [menu, mobileOpen, onCloseMobile, helpOpen, onNavigate]);
 
+  // Mobile drawer: move focus inside on open (Escape already returns
+  // it to the hamburger); Tab is trapped in the drawer while open.
+  useEffect(() => {
+    if (mobileOpen) sidebarCloseRef.current?.focus();
+  }, [mobileOpen]);
+
   const runSearchIndex = (i: number) => {
     const hit = flatResults[i];
     if (!hit) return;
@@ -372,7 +380,22 @@ export function Layout({
           aria-hidden="true"
         />
       )}
-      <aside id="primary-nav" className={`sidebar${collapsed ? ' collapsed' : ''}${mobileOpen ? ' open' : ''}`} aria-label="Primary">
+      <aside
+        id="primary-nav"
+        ref={asideRef}
+        className={`sidebar${collapsed ? ' collapsed' : ''}${mobileOpen ? ' open' : ''}`}
+        aria-label="Primary"
+        onKeyDown={(e) => {
+          if (!mobileOpen || e.key !== 'Tab' || !asideRef.current) return;
+          const focusables = [...asideRef.current.querySelectorAll<HTMLElement>('button:not([disabled]), a[href]')]
+            .filter((el) => el.offsetParent !== null);
+          if (focusables.length === 0) return;
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+          else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+        }}
+      >
         <div className="brand">
           <span className="brand-mark" aria-hidden="true">G</span>
           <span className="brand-text">
@@ -380,6 +403,15 @@ export function Layout({
             <br />
             <span className="brand-tag">Security Command Center</span>
           </span>
+          <button
+            type="button"
+            ref={sidebarCloseRef}
+            className="btn icon ghost sidebar-close"
+            aria-label="Close navigation"
+            onClick={() => { onCloseMobile(); hamburgerRef.current?.focus(); }}
+          >
+            <Icon name="x" />
+          </button>
         </div>
         <nav className="nav" aria-label="Sections">
           {NAV_ITEMS.map((item) => (
@@ -389,6 +421,7 @@ export function Layout({
                 type="button"
                 className={`nav-item${route === item.id ? ' active' : ''}`}
                 aria-current={route === item.id ? 'page' : undefined}
+                aria-label={item.label}
                 title={collapsed ? item.label : undefined}
                 onClick={() => {
                   onNavigate(item.id);
@@ -402,7 +435,7 @@ export function Layout({
           ))}
         </nav>
         <div className="sidebar-foot">
-          <button type="button" className="nav-item" onClick={onToggleCollapse} title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
+          <button type="button" className="nav-item" onClick={onToggleCollapse} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed} title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
             <span className="nav-icon"><Icon name="chevron" /></span>
             <span className="nav-label">{collapsed ? 'Expand' : 'Collapse'}</span>
           </button>
@@ -448,10 +481,13 @@ export function Layout({
               ref={searchRef}
               type="search"
               value={searchQuery}
-              placeholder="Search screens, actions, hashes…  (Ctrl/⌘+K)"
-              aria-label="Global search"
-              aria-expanded={searchOpen}
+              placeholder="Search…  Ctrl/⌘+K"
+              role="combobox"
+              aria-label="Global search screens, actions, and transaction hashes"
+              aria-expanded={searchOpen && flatResults.length > 0}
               aria-controls="global-search-results"
+              aria-activedescendant={searchOpen && flatResults.length > 0 ? `global-search-option-${searchActive}` : undefined}
+              aria-autocomplete="list"
               autoComplete="off"
               onFocus={() => setSearchOpen(true)}
               onChange={(e) => {
@@ -470,8 +506,10 @@ export function Layout({
                   e.preventDefault();
                   runSearchIndex(searchActive);
                 } else if (e.key === 'Escape') {
+                  // Close the popup, keep focus in the field (never
+                  // drop keyboard focus to <body>).
                   setSearchOpen(false);
-                  searchRef.current?.blur();
+                  setMobileSearchOpen(false);
                 }
               }}
             />
@@ -484,12 +522,16 @@ export function Layout({
               </div>
             ) : null}
             {searchOpen && flatResults.length > 0 ? (
-              <div className="search-results" id="global-search-results" aria-label="Search results">
+              <div className="search-results" id="global-search-results" role="listbox" tabIndex={-1} aria-label="Search results">
                 {searchResults.screens.length > 0 ? <div className="result-group">Screens</div> : null}
                 {searchResults.screens.map((s, i) => (
                   <button
                     key={s.id}
                     type="button"
+                    id={`global-search-option-${i}`}
+                    role="option"
+                    aria-selected={searchActive === i}
+                    tabIndex={-1}
                     className={searchActive === i ? 'active' : ''}
                     onClick={() => runSearchIndex(i)}
                   >
@@ -504,6 +546,10 @@ export function Layout({
                     <button
                       key={a.label}
                       type="button"
+                      id={`global-search-option-${idx}`}
+                      role="option"
+                      aria-selected={searchActive === idx}
+                      tabIndex={-1}
                       className={searchActive === idx ? 'active' : ''}
                       onClick={() => runSearchIndex(idx)}
                     >
@@ -785,19 +831,20 @@ export function Layout({
         </header>
         <main id="main-content" className="main" tabIndex={-1}>
           <nav className="crumbs" aria-label="Breadcrumb">
+            {route !== 'overview' ? (
             <button type="button" onClick={() => onNavigate('overview')}>
               <Icon name="home" size={13} /> Overview
             </button>
-            {currentNav?.section ? (
+            ) : null}
+            {route !== 'overview' && currentNav?.section ? (
               <>
                 <span className="crumb-sep" aria-hidden="true">/</span>
                 <span>{currentNav.section}</span>
               </>
             ) : null}
-            <span className="crumb-sep" aria-hidden="true">/</span>
+            {route !== 'overview' ? <span className="crumb-sep" aria-hidden="true">/</span> : null}
             <span className="crumb-current" aria-current="page">{meta.title}</span>
-            <span className="spacer" />
-            <span>
+            <span className="crumb-net">
               Configured network: Pharos Atlantic · {PHAROS_ATLANTIC_CHAIN_ID} ·{' '}
               {source === 'demo'
                 ? 'Demo environment (sample data, RPC NOT CONNECTED)'

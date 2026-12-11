@@ -467,15 +467,15 @@ export function TransactionExplorer({ adapter, query, refreshTick }: ScreenProps
                 <table className="data">
                   <thead>
                     <tr>
-                      <th>UserOp hash</th>
-                      <th>Sender</th>
-                      <th>Status</th>
-                      <th>Validation gas</th>
-                      <th>postOp gas</th>
-                      <th>Sponsor cost</th>
-                      <th>Rejection</th>
-                      <th>Time</th>
-                      <th>Details</th>
+                      <th scope="col">UserOp hash</th>
+                      <th scope="col">Sender</th>
+                      <th scope="col">Status</th>
+                      <th scope="col">Validation gas</th>
+                      <th scope="col">postOp gas</th>
+                      <th scope="col">Sponsor cost</th>
+                      <th scope="col">Rejection</th>
+                      <th scope="col">Time</th>
+                      <th scope="col">Details</th>
                     </tr>
                   </thead>
                   <tbody>

@@ -159,7 +159,7 @@ export function PolicySimulator({ policy, quota, wallet, evaluatedAt, demo }: Pr
         </div>
         <div className="field">
           <label className="field-label" htmlFor="sim-quota-unlimited">Quota unlimited</label>
-          <input id="sim-quota-unlimited" type="checkbox" checked={quotaUnlimited} onChange={(e) => setQuotaUnlimited(e.target.checked)} />
+          <input id="sim-quota-unlimited" className="checkbox-lg" type="checkbox" checked={quotaUnlimited} onChange={(e) => setQuotaUnlimited(e.target.checked)} />
         </div>
         <div className="field">
           <label className="field-label" htmlFor="sim-authorized">Wallet authorized?</label>
@@ -210,9 +210,10 @@ export function PolicySimulator({ policy, quota, wallet, evaluatedAt, demo }: Pr
             {result.warnings.map((w) => (
               <p key={w} className="secondary text-125 mt-2">{w}</p>
             ))}
-            <table className="data table-compact mt-7">
+            <div className="table-scroll mt-7" tabIndex={0} role="region" aria-label="Boundary checks (scrollable table)">
+            <table className="data">
               <thead>
-                <tr><th>Boundary</th><th>Status</th><th>Current</th><th>Limit</th><th>Remaining</th><th>Explanation / remediation</th></tr>
+                <tr><th scope="col">Boundary</th><th scope="col">Status</th><th scope="col">Current</th><th scope="col">Limit</th><th scope="col">Remaining</th><th scope="col">Explanation / remediation</th></tr>
               </thead>
               <tbody>
                 {result.checks.map((c) => (
@@ -227,6 +228,7 @@ export function PolicySimulator({ policy, quota, wallet, evaluatedAt, demo }: Pr
                 ))}
               </tbody>
             </table>
+            </div>
           </>
         ) : null}
       </div>

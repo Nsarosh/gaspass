@@ -145,7 +145,7 @@ export function Analytics({ adapter, query, refreshTick }: ScreenProps) {
             <div className="table-wrap">
               <table className="data">
                 <thead>
-                  <tr><th>Date</th><th className="num-right">Spend</th><th className="num-right">Transactions</th><th className="num-right">Rejected</th></tr>
+                  <tr><th scope="col">Date</th><th scope="col" className="num-right">Spend</th><th scope="col" className="num-right">Transactions</th><th scope="col" className="num-right">Rejected</th></tr>
                 </thead>
                 <tbody>
                   {[...visibleItems].reverse().map((p) => (

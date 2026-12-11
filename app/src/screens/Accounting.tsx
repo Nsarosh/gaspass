@@ -187,7 +187,7 @@ export function Accounting({ adapter, query, refreshTick }: ScreenProps) {
         <div className="table-wrap">
           <table className="data">
             <thead>
-              <tr><th>Operation</th><th>Block</th><th>handleOps tx</th><th>Reserve tx</th><th className="num-right">Realised</th><th className="num-right">Settled</th><th className="num-right">Unspent</th><th className="num-right">Residue</th></tr>
+              <tr><th scope="col">Operation</th><th scope="col">Block</th><th scope="col">handleOps tx</th><th scope="col">Reserve tx</th><th scope="col" className="num-right">Realised</th><th scope="col" className="num-right">Settled</th><th scope="col" className="num-right">Unspent</th><th scope="col" className="num-right">Residue</th></tr>
             </thead>
             <tbody>
               {LIVE_OPS.map((op) => {

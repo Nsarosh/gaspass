@@ -56,7 +56,7 @@ function ApiTable({ title, sub, functions }: { title: string; sub: string; funct
       <div className="table-scroll">
         <table>
           <thead>
-            <tr><th>Function</th><th>Signature</th><th>What it does</th></tr>
+            <tr><th scope="col">Function</th><th scope="col">Signature</th><th scope="col">What it does</th></tr>
           </thead>
           <tbody>
             {functions.map((f) => (
@@ -377,7 +377,7 @@ export function DeveloperHub() {
               <div className="table-wrap">
                 <table className="data">
                   <thead>
-                    <tr><th>Code</th><th>Category</th><th>Title</th><th>Meaning</th><th>Source</th></tr>
+                    <tr><th scope="col">Code</th><th scope="col">Category</th><th scope="col">Title</th><th scope="col">Meaning</th><th scope="col">Source</th></tr>
                   </thead>
                   <tbody>
                     {filteredRejections.map((r) => (
@@ -398,7 +398,7 @@ export function DeveloperHub() {
             <CardHead title="SDK error codes by group" sub="GasPassErrorCode (sdk/src/errors.ts) — the typed errors decodeSponsorshipError maps any failure to" />
             <div className="table-wrap">
               <table className="data" style={{ minWidth: 0 }}>
-                <thead><tr><th>Group</th><th>Codes</th></tr></thead>
+                <thead><tr><th scope="col">Group</th><th scope="col">Codes</th></tr></thead>
                 <tbody>
                   {sdkCodeGroups.map(([group, codes]) => (
                     <tr key={group}>
@@ -452,7 +452,7 @@ export function DeveloperHub() {
             <CardHead title="Live deployment addresses" sub="The verified Atlantic deployment (commit 91998ce) — read-only here; live mode is configured via .env" />
             <div className="table-wrap">
               <table className="data" style={{ minWidth: 0 }}>
-                <thead><tr><th>Contract</th><th>Address</th><th /></tr></thead>
+                <thead><tr><th scope="col">Contract</th><th scope="col">Address</th><th scope="col" /></tr></thead>
                 <tbody>
                   {([
                     ['GasPassRegistry', LIVE_ADDRESSES.registry],

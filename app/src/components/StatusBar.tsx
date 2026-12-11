@@ -88,7 +88,7 @@ export function StatusStrip({
         </div>
         <div className="env-detail">
           {demo
-            ? 'Fixed sample values for local UI development. No chain is read.'
+            ? 'Fixed sample values. No chain is read.'
             : 'Read-only reads of the configured contracts. No wallet, no writes.'}
         </div>
       </div>
@@ -153,8 +153,7 @@ export function StatusStrip({
         </div>
         <div className="env-detail">
           Commit <span className="mono">{record.commitShort}</span> ·
-          VerifyDeployment {record.result} · evidence: {record.source} (
-          {record.phase}; RPCs: {record.rpcs}). Historical record — does not
+          VerifyDeployment {record.result}. Historical record — does not
           mean the current RPC is healthy or this session&rsquo;s configured
           addresses are verified.
           {onOpenProof ? (

@@ -46,6 +46,7 @@ import { derivePosture, snapshotPosture, VERIFIED_DEPLOYMENT_RECORD } from '../t
 import { UNLIMITED } from '../adapter';
 import { PostureBlock, ProvenanceLine } from '../components/TrustStatus';
 import { FirstScreenProof } from '../components/FirstScreenProof';
+import { JudgeChecklist } from '../components/JudgeChecklist';
 import { computeRunway, recordedBurnSamplesWei, recordedDeposits } from '../runway';
 import type { ScreenProps } from './common';
 
@@ -246,6 +247,10 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
         <p>Operational summary — posture first, then budget ledgers and evidence. Current state, snapshot record, and verified deployment are separate axes.</p>
       </div>
 
+      {/* First-visit judge checklist: after the h1 so the heading
+          outline starts at h1 (R2 audit), before the proof card. */}
+      <JudgeChecklist />
+
       {/* Day 2 UX: proof above the fold, rendered before/independent of
           the budget load so a judge sees environment + evidence first. */}
       <FirstScreenProof
@@ -262,7 +267,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
             sub="Recorded EntryPoint deposits (dated evidence) ÷ mean realised burn of settled live ops — estimate only; live deposit above supersedes when read"
             right={<Badge tone="info">Verified record</Badge>} />
           <div className="table-wrap"><table className="data">
-            <thead><tr><th>Topology</th><th>Recorded deposit (wei)</th><th>As of block</th><th>Runway at mean burn</th></tr></thead>
+            <thead><tr><th scope="col">Topology</th><th scope="col">Recorded deposit (wei)</th><th scope="col">As of block</th><th scope="col">Runway at mean burn</th></tr></thead>
             <tbody>
               {recordedDeposits().map((d) => {
                 const r = computeRunway(d.depositWei, recordedBurnSamplesWei());
@@ -424,7 +429,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
               <div className="table-wrap">
                 <table className="data">
                   <thead>
-                    <tr><th>Op</th><th>Paymaster</th><th>Block</th><th>Outcome</th><th>actualGasCost</th><th>Settled cost</th><th>I1 (computed)</th><th>Verify</th></tr>
+                    <tr><th scope="col">Op</th><th scope="col">Paymaster</th><th scope="col">Block</th><th scope="col">Outcome</th><th scope="col">actualGasCost</th><th scope="col">Settled cost</th><th scope="col">I1 (computed)</th><th scope="col">Verify</th></tr>
                   </thead>
                   <tbody>
                     {LIVE_OPS.map((op) => {
@@ -569,7 +574,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
               )}
               table={series.data && !series.data.unavailableReason ? (
                 <table className="data">
-                  <thead><tr><th>Date</th><th>Spent (PHRS)</th><th>Tx</th><th>Rejected</th></tr></thead>
+                  <thead><tr><th scope="col">Date</th><th scope="col">Spent (PHRS)</th><th scope="col">Tx</th><th scope="col">Rejected</th></tr></thead>
                   <tbody>
                     {seriesPoints.map((p) => (
                       <tr key={p.date}>
@@ -621,7 +626,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
               )}
               table={series.data && !series.data.unavailableReason ? (
                 <table className="data">
-                  <thead><tr><th>Date</th><th>Transactions</th><th>Rejected</th></tr></thead>
+                  <thead><tr><th scope="col">Date</th><th scope="col">Transactions</th><th scope="col">Rejected</th></tr></thead>
                   <tbody>
                     {activityPoints.map((p) => (
                       <tr key={p.date}>
@@ -666,7 +671,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
               sub="Outcomes in the available operation history"
               table={ops ? (
                 <table className="data">
-                  <thead><tr><th>Outcome</th><th>Count</th><th>Share</th></tr></thead>
+                  <thead><tr><th scope="col">Outcome</th><th scope="col">Count</th><th scope="col">Share</th></tr></thead>
                   <tbody>
                     {([
                       { label: 'Included (success)', count: ops.included },

@@ -101,7 +101,7 @@ export function SpendBars({ points, height = 168, provenance, yLabel = 'PHRS spe
       aria-label={`Daily sponsor spend (${yLabel}), max ${formatChartNumber(max)} PHRS`}
       style={{ display: 'block', height: 'auto' }}
     >
-      <text x="0" y="11" fill="var(--text-muted)" fontSize="10">{yLabel} · max {formatChartNumber(max)}</text>
+      <text x="0" y="11" fill="var(--text-muted)" fontSize="11">{yLabel} · max {formatChartNumber(max)}</text>
       <line x1="0" y1={h - padB} x2={w} y2={h - padB} stroke="var(--border)" strokeWidth="1" />
       {points.map((p, i) => {
         const barH = Math.max(2, ((h - padB - padT) * (Number.isFinite(p.value) ? Math.max(0, p.value) : 0)) / max);
@@ -114,7 +114,7 @@ export function SpendBars({ points, height = 168, provenance, yLabel = 'PHRS spe
           // values remain in the legend / ChartCard table view.
           <g key={p.label} aria-label={`${p.label}: ${formatChartNumber(p.value)} PHRS spent${p.txCount !== undefined ? `, ${p.txCount} tx` : ''}${p.secondary !== undefined ? `, ${p.secondary} rejected` : ''}`}>
             <rect x={x} y={y} width={bw} height={barH} rx={3} fill="var(--brand)" opacity={0.85} />
-            <text x={x + bw / 2} y={h - 6} textAnchor="middle" fill="var(--text-muted)" fontSize="9.5">
+            <text x={x + bw / 2} y={h - 6} textAnchor="middle" fill="var(--text-muted)" fontSize="11">
               {shortDateLabel(p.label)}
             </text>
           </g>
@@ -441,12 +441,12 @@ export function LineChart({
       {points.map((p, i) => (
         <g key={`${p.label}-${i}`} aria-label={`${p.label}: ${formatChartNumber(p.value)}`}>
           <circle cx={x(i)} cy={y(p.value)} r="3.5" fill="var(--brand)" stroke="var(--surface)" strokeWidth="1.5" />
-          <text x={x(i)} y={h - 7} textAnchor="middle" fill="var(--text-muted)" fontSize="10">
+          <text x={x(i)} y={h - 7} textAnchor="middle" fill="var(--text-muted)" fontSize="11">
             {p.label}
           </text>
         </g>
       ))}
-      <text x={padL} y="11" fill="var(--text-muted)" fontSize="10">
+      <text x={padL} y="11" fill="var(--text-muted)" fontSize="11">
         {yLabel ? `${yLabel} · ` : ''}max {formatChartNumber(max)}
       </text>
     </svg>
@@ -495,7 +495,7 @@ export function BarChart({
   return (
     <div>
     <svg width="100%" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={ariaLabel ?? `Bar chart${yLabel ? ` (${yLabel})` : ''}, max ${formatChartNumber(max)}${valueSuffix}`} style={{ display: 'block' }}>
-      {yLabel ? <text x="0" y="11" fill="var(--text-muted)" fontSize="10">{yLabel} · max {formatChartNumber(max)}{valueSuffix}</text> : null}
+      {yLabel ? <text x="0" y="11" fill="var(--text-muted)" fontSize="11">{yLabel} · max {formatChartNumber(max)}{valueSuffix}</text> : null}
       <line x1="0" y1={h - padB} x2={w} y2={h - padB} stroke="var(--border)" strokeWidth="1" />
       {points.map((p, i) => {
         const barH = Math.max(2, ((h - padB - padT) * (Number.isFinite(p.value) ? Math.max(0, p.value) : 0)) / max);
@@ -507,7 +507,7 @@ export function BarChart({
             <text x={x + bw / 2} y={y - 6} textAnchor="middle" fill="var(--text)" fontSize="11" fontWeight="600">
               {formatChartNumber(p.value)}
             </text>
-            <text x={x + bw / 2} y={h - 7} textAnchor="middle" fill="var(--text-muted)" fontSize="10.5">
+            <text x={x + bw / 2} y={h - 7} textAnchor="middle" fill="var(--text-muted)" fontSize="11">
               {p.label}
             </text>
           </g>

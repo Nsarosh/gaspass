@@ -143,6 +143,8 @@ export function Skeleton({ height = 18, width = '100%' }: { height?: number; wid
 export function SkeletonCard() {
   return (
     <Card>
+      {/* Loading is announced, not just shimmered (R2 audit). */}
+      <span className="sr-only" role="status">Loading…</span>
       <Skeleton height={14} width="45%" />
       <div style={{ height: 12 }} />
       <Skeleton height={28} width="70%" />
@@ -187,7 +189,7 @@ export function ErrorCard({ error, onRetry }: { error: Error; onRetry?: () => vo
 export function Tooltip({ text, children }: { text: string; children?: ReactNode }) {
   const tipId = useId();
   return (
-    <span className="tooltip" tabIndex={0} aria-describedby={tipId}>
+    <span className="tooltip" tabIndex={0} role="note" aria-label="Explanation" aria-describedby={tipId}>
       <Icon name="info" size={14} />
       <span className="tip" role="tooltip" id={tipId}>{text}</span>
       {children}

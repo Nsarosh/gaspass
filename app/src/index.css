@@ -1130,3 +1130,62 @@ kbd{font-family:var(--font-mono);font-size:12px;color:var(--text);background:var
   .print-report ul{padding-left:16pt}
 }
 @media(forced-colors:active){.judge-guide,.shortcuts-dialog{border:1px solid CanvasText}kbd{border-color:CanvasText}}
+
+/* ---------- 10h R2 S2 — full-route UI/UX audit fixes ----------
+   Findings: docs/UI_UX_AUDIT_R2.md. Rules below override earlier
+   same-specificity rules where noted; tokens only, no new hues. */
+/* .btn.icon (0,2,0) beat .mobile-search-btn (0,1,0): the mobile-only
+   search toggle rendered on desktop next to the inline search box. */
+.btn.mobile-search-btn{display:none}
+@media(max-width:880px){.btn.mobile-search-btn{display:inline-flex}}
+/* table.data min-width (element+class) beat .table-compact (class):
+   "compact" tables forced 640px and page-level horizontal scroll on
+   Policies at <=768px. Compact now actually compacts; wide tables
+   still scroll inside .table-wrap/.table-scroll. */
+table.data.table-compact{min-width:0}
+.table-scroll:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+/* Net pill was 26x22px at <=420px (below the 24px WCAG 2.5.8 floor);
+   at <=480px it also truncated the screen title, so it yields to the
+   title there — chain id stays in the env-bar + Settings. */
+.net-pill{min-height:38px}
+@media(max-width:480px){.topnav-cluster:has(.net-pill){display:none}}
+/* Mobile first screen was env-bar + banner only (1-column env-bar
+   ~600px at 390px). Two compact columns keep all four axes visible
+   with their labels/values/details at roughly half the height. */
+@media(max-width:620px){
+  .env-bar{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .env-cell{padding:8px 10px;border-right:1px solid var(--border);border-bottom:1px solid var(--border)}
+  .env-cell:nth-child(2n){border-right:0}
+  .env-cell:nth-child(n+3){border-bottom:0}
+  .env-value{font-size:12.5px}
+  .env-detail{font-size:11.5px}
+  .banner{padding:10px 12px;font-size:13px}
+}
+/* 10.5px micro-labels on every route -> 11px floor. */
+.env-label,.first-proof-grid dt{font-size:11px}
+/* Standalone links measured 21-22px tall; pad to >=24px targets. */
+td a,.menu-note a{padding-block:5px}
+.judge-guide-steps a,.judge-steps a{display:inline-block;padding-block:4px;min-height:24px}
+main p a{padding-block:2px}
+/* Judge checklist + simulator checkboxes: 20px/13px -> 24px. */
+.judge-guide-check input{width:24px;height:24px}
+input.checkbox-lg{width:24px;height:24px;accent-color:var(--brand);cursor:pointer}
+/* Settings kv-grid clipped 10px at 768px: nowrap badge in a cell. */
+.kv-grid{grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr))}
+@media(max-width:900px){.badge{white-space:normal;text-align:left}}
+/* Drawer: Collapse is a desktop-only affordance (mobile drawer is
+   always full width); a labelled Close lives in the brand row. */
+.sidebar-close{display:none}
+@media(max-width:760px){
+  .sidebar-foot{display:none}
+  .sidebar-close{display:inline-flex;margin-left:auto}
+  .brand{padding-right:10px}
+}
+/* Breadcrumb duplicates the topnav title on Overview itself. */
+.crumbs .crumb-net{margin-left:auto;text-align:right}
+@media(max-width:900px){.crumbs .crumb-net{display:none}}
+@media(max-width:760px){.kv-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.kv-grid{grid-template-columns:minmax(0,1fr)}}
+/* Remaining standalone in-card links (22px) -> 24px floor. */
+.card a,.ledger a,.evidence-strip a{padding-block:3px}
+.kv-sub,.card-sub,.metric-sub,.stat-sub{overflow-wrap:anywhere}
