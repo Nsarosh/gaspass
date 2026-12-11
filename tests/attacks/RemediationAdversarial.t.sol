@@ -284,7 +284,7 @@ contract RemediationAdversarialTest is GasPassHarness {
         assertEq(
             registry.getRemainingBudget(policyId), budgetBefore - 0.00097 ether, "budget moves by the settled cost"
         );
-        assertEq(stream.getStream(streamId).spent, 0.00097 ether, "cancelled stream debited only by control");
+        assertEq(stream.getStream(streamId).spent, 1940000000000000, "R-23 F-C: fallback consumed quota (cancelled stream debited only by control flipped)");
         assertTrue(paymaster.settled(userOpHash), "settled postOp marks settled");
 
         // EntryPoint retry is an idempotent no-op: no revert, no

@@ -1,0 +1,122 @@
+{
+  "network": "pharos-atlantic-testnet",
+  "chainId": 688689,
+  "kind": "r23-closure-unit",
+  "label": "R-23 closure unit: F-A stream-bound latch ON, F-B bundle-proof defender cap, F-C fallback quota debit; streams ON for the linked policy/user. Deployed 2026-12-12 under owner cap 0.15 PHRS; net outlay 0.126336946027723971 PHRS. Proof op1 stream-settled + op2 pause-fallback via direct EntryPoint.handleOps (bundler unproven). Old singleton/unit/proof/full-stack units unchanged, streams OFF there (R-23 OPEN-but-unarmed on those units; legacy/unlatched units retain the residual and must not enable streams).",
+  "entryPoint": "0x0000000071727De22E5E9d8BAf0edAc6f37da032",
+  "deployer": "0xbFF6Ac7d106a8cE6c37F525DcA59A8F7f1A19E54",
+  "gasPassPaymasterLib": "0xe6Ea73D5DC8E2283e46201572D63ca8c188eD62E",
+  "registry": "0x987077e9e05A2fE30a296c9BCEb2Bc2d81Efc254",
+  "scopedAuthorization": "0xBc06d09C49e5110407e0a462A2F9a4bE9189d729",
+  "streamController": "0xC4BEA0629FE24b7d04C597F978745420d0801043",
+  "defender": "0xFabb7570c2C88fa5d21Adf34823DE4BaC3b293Bf",
+  "paymaster": "0x810E992D7ED36b8F39C9e1896259A7fBe792454b",
+  "reservation": "0x75d8644dFCb641071Cfa3CB0A36Ed19E94CC940b",
+  "streamsEnabled": true,
+  "streamBoundsEnforced": true,
+  "controllerCodehashPin": "0x58d3481583d8967ff24eddb142e1fea94a51c9fcffe14fbd2a4cb591a2231e27",
+  "policyId": "0x0be1a073f6e04b35fb0f5f35aae78cf855504355fa6e720d7f958bb60201bbd0",
+  "streamId": "0x0873e9828abd901d7d526f7dbc12c92bae0634f942554c0ffc94f0e141fa1621",
+  "sponsor": "0xbFF6Ac7d106a8cE6c37F525DcA59A8F7f1A19E54",
+  "reserver": "0xbFF6Ac7d106a8cE6c37F525DcA59A8F7f1A19E54",
+  "grantUser": "0x715e18f252CBC78b4855a0b01e6E7AEC648fBDDa",
+  "grantTarget": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+  "grantSelector": "0xa444f5e9",
+  "grantRegistered": true,
+  "grantExpiry": 1799619480,
+  "feeCeilingWei": "5000000000",
+  "defenderGlobalSpendCapWei": "29247000000000000",
+  "defenderSpendRateThresholdWei": "6499333333333",
+  "defenderSpendRateWindowSec": 3600,
+  "policyBounds": {
+    "requiresReservation": true,
+    "maxSpendPerTx": "10000000000000000",
+    "perUserCap": "50000000000000000",
+    "sponsorBudget": "1000000000000000000"
+  },
+  "fundingWei": "100000000000000000",
+  "entryPointDepositAfterProofWei": "98612975000000000",
+  "codeSizesBytes": {
+    "registry": 18267,
+    "scopedAuthorization": 9503,
+    "streamController": 6487,
+    "defender": 11365,
+    "paymaster": 24281,
+    "reservation": 10424
+  },
+  "deployTxs": [
+    "0xc556817b108a78a7897af3dc061006d4af76a15189a8f946818a133ecae990f4",
+    "0x1dc06fa154b3dbffaca6e3944f99b3c4193ea7f6c70854749e1ec136a6161ebb",
+    "0x0259cbf7aea696ff793190c44f7188e80ffb427ebacbac07ddfaefa32fa3c046",
+    "0x4d6753a832b00419abecfa7058a50a1955ac693adae86c5c9821212ef238525f",
+    "0xb661327291505ab5effbcf18c8eca7dd4bec74f8213aef14f3c28e2327adf6a4",
+    "0x656c52b987df5b9f22543763ea745160474fd8f7be5a43669b868d9db14313e7",
+    "0x1226bc002525bb9112c4a9ef37a57deaa19e1535ada6d26d5ccc3bfba6d70ab9",
+    "0xb07d1d1de5ed6d6287c0b59409ff44636a37a4d7f7c46096f22880c7832c3527",
+    "0x995064350598dd508ea2fa17f19cab00eb09295ef5757e2972361a9b67150848",
+    "0x2b1a78935c04f12c08f9d79a96eb27083d6639d62bec9166feaff2e1eb97094b",
+    "0x76fac6812e7991b3324ff5b45b2796c3b00d225c70849c4145b65ca5cdf5d921",
+    "0xd05bfad62141b2d4d25a8da3c2074388fb0b7384a62f6008c36829cac7747a35",
+    "0x3efd0977fb83ebe7976a0697d8b920512a908a76089e14b95e59bc5b8b19607d",
+    "0x6c24a4d289a67b3ca7b4a293a4606bf14d549c7f37b6c7ac136a7bc045a9d6c0",
+    "0xcff9eaabb781ca2dd672dceb389c7d0b298e4e3bdbb3e13e48ffad3fd7e4711e",
+    "0xb3004f27f05900811f9b55da70724edac538635c2cebeea7df38134c448b394f",
+    "0x350aa4e0c402f83d0dd7195302f367babedfcc3a65975e1685151ed5b0031094",
+    "0x565b99e0594037959265fcd84013a1f618f0ddfe0bc8bc37b46b43e295d06ca1",
+    "0xc4aba129fcdc5d06d0811200ae7e510e0c0e4becc4104956a726708485669312",
+    "0x7fe0ea33dd7ac05ff5378665359197cc30143630af47c52c33ee8c2ebbc55866",
+    "0xf629c5d5cd38ca8181431bd47371cb9f9fb6a2648d093eb3f37ab0bbecff086e",
+    "0xa86a5c99c9205f43e45f06646e7440e9c7516d05dabea615f01a33e39781090d",
+    "0x2e6d0a3c41dd44134a2852c294d8531ef645b9f7a9e8a60ffe61e6b9e0e71deb",
+    "0x36f8e752da901a98e8777ab0a5e8e9d0d5c3d9246cf32fe98c29aa5c741b5ee1",
+    "0xc55404ab1915807ec6d76b4b1bc040bb49987a09f81872ced37377c8ab16eca2"
+  ],
+  "proofSteps": [
+    {
+      "step": "op1 reserve",
+      "hash": "0xcd97b88e4dcd80326aadd0ecd73247067482a909f466c24bcaacacaebdf1f021",
+      "gasUsed": "411068",
+      "status": "success",
+      "resumed": true
+    },
+    {
+      "step": "op1 handleOps",
+      "hash": "0xcd87494d29ff5b6a8408e3c33d7681022bd69abfeec0373bd08a2467d768961f",
+      "gasUsed": "686525",
+      "status": "success",
+      "resumed": true
+    },
+    {
+      "step": "pauseStream",
+      "hash": "0xd15432133ec73d91eb02800af816c0eb5f26b96c1aabdf24a5b93dff4683e523",
+      "gasUsed": "71903",
+      "status": "success",
+      "resumed": true
+    },
+    {
+      "step": "op2 reserve",
+      "hash": "0x1a0abc6f2ce548037cdf0fd9ce9e7fc75c4ec78a229a639c786f5f69d5448c37",
+      "gasUsed": "411068",
+      "status": "success"
+    },
+    {
+      "step": "op2 handleOps",
+      "hash": "0x9096390ac1b6df4553234288c96a048873ebb2e53760c5dbd5eb22c667675d5f",
+      "gasUsed": "620444",
+      "status": "success"
+    },
+    {
+      "step": "unpauseStream",
+      "hash": "0x958cf326a02f23d15078d02e886a485188a85e5ba4420bd7c37d0acfa35035a6",
+      "gasUsed": "55018",
+      "status": "success"
+    }
+  ],
+  "totalGas": "27723971",
+  "beneficiaryRefundsWei": "1387025000000000",
+  "netOutlayWei": "126336946027723971",
+  "ownerCapWei": "150000000000000000",
+  "withinCap": true,
+  "evidence": "evidence/r23-closure/RESULT.md",
+  "pinNote": "Deployed bytecode built with production controller pin 0x58d3481583d8967ff24eddb142e1fea94a51c9fcffe14fbd2a4cb591a2231e27 in GasPassPaymaster/GasPassPaymasterLib constants; main branch keeps the rehearsal-rig pin so pin tests stay meaningful. The two constants are the only source difference for the deployed contracts."
+}

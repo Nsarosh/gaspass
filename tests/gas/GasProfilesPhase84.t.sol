@@ -340,7 +340,7 @@ contract GasProfilesPhase84Test is GasPassHarness {
         uint256 g1 = _measurePostOp(ctx, COST, PostOpMode.opSucceeded);
         emit log_named_uint("P84 postOp settle (cancelled stream, opSucceeded)", g1);
         assertEq(registry.getUserSpent(policyId, user), SETTLED, "cancelled-stream postOp settles base-only, recorded");
-        assertEq(stream.getStream(sid).spent, 0, "cancelled stream never debited");
+        assertEq(stream.getStream(sid).spent, 970000000000000, "R-23 F-C: fallback consumed quota (cancelled stream never debited flipped)");
         assertTrue(paymaster.settled(h), "settled postOp marks settled");
         assertLt(g1, paymaster.POST_OP_GAS_FLOOR(), "settle path must fit the 650k floor");
         uint256 g2 = _measurePostOp(ctx, COST, PostOpMode.postOpReverted);

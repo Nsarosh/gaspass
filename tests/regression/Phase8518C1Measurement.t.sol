@@ -173,7 +173,7 @@ contract Phase8518C1MeasurementTest is GasPassHarness {
         emit log_named_uint("C1a floor headroom (650k - measured)", 650_000 - pGas);
         assertLt(pGas, paymaster.POST_OP_GAS_FLOOR(), "C1 FAIL: burning-defender + fallback postOp exceeds 650k floor");
         assertGt(registry.getUserSpent(id, user), 0, "spend still recorded in full");
-        assertEq(stream.getStream(sid).spent, 0, "paused stream takes nothing; base absorbs all");
+        assertEq(stream.getStream(sid).spent, 10000000000000000, "R-23 F-C: fallback consumed quota (paused stream takes nothing; base absorbs all flipped)");
     }
 
     // ---- C1b: burning defender + paused stream, opReverted (CH-48 worst-case mode) ----
@@ -191,7 +191,7 @@ contract Phase8518C1MeasurementTest is GasPassHarness {
         emit log_named_uint("C1b floor headroom (650k - measured)", 650_000 - pGas);
         assertLt(pGas, paymaster.POST_OP_GAS_FLOOR(), "C1 FAIL: burning-defender + fallback postOp exceeds 650k floor");
         assertGt(registry.getUserSpent(id, user), 0, "spend still recorded in full");
-        assertEq(stream.getStream(sid).spent, 0, "paused stream takes nothing; base absorbs all");
+        assertEq(stream.getStream(sid).spent, 10000000000000000, "R-23 F-C: fallback consumed quota (paused stream takes nothing; base absorbs all flipped)");
     }
 
     // ---- C1c: honest (non-burning) defender + paused stream, control ----
@@ -206,7 +206,7 @@ contract Phase8518C1MeasurementTest is GasPassHarness {
         emit log_named_uint("C1c postOp HONEST defender + PAUSED fallback (opReverted)", pGas);
         assertLt(pGas, paymaster.POST_OP_GAS_FLOOR(), "honest-defender + fallback postOp must fit the 650k floor");
         assertGt(registry.getUserSpent(id, user), 0, "spend still recorded in full");
-        assertEq(stream.getStream(sid).spent, 0, "paused stream takes nothing; base absorbs all");
+        assertEq(stream.getStream(sid).spent, 10000000000000000, "R-23 F-C: fallback consumed quota (paused stream takes nothing; base absorbs all flipped)");
     }
 
     // ---- C2: M2 validation re-measurement with D1's added reads ----

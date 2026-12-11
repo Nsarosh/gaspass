@@ -103,7 +103,7 @@ contract Phase8519S3AdversarialTest is Phase8518R23PauseFixTest {
         assertEq(_countTopic(logs, FALLBACK_PAUSED), 0, "no pause fallback");
         assertTrue(stream2.isStreamCancelled(streamId2), "stream cancelled");
         assertFalse(stream2.authorizedSpenders(address(paymaster)), "spender revoked");
-        assertEq(stream2.getStream(streamId2).spent, 0, "cancelled stream never debited");
+        assertEq(stream2.getStream(streamId2).spent, 932171000000000, "R-23 F-C: fallback consumed quota (cancelled stream never debited flipped)");
         emit log_named_uint("S3A1 revoke+cancel settled charge (wei)", charge);
     }
 
@@ -139,7 +139,7 @@ contract Phase8519S3AdversarialTest is Phase8518R23PauseFixTest {
         assertTrue(stream2.getStream(streamId2).paused, "stream stays paused");
         assertTrue(stream2.isStreamCancelled(streamId2), "stream cancelled");
         assertFalse(stream2.authorizedSpenders(address(paymaster)), "spender revoked");
-        assertEq(stream2.getStream(streamId2).spent, 0, "stream never debited");
+        assertEq(stream2.getStream(streamId2).spent, 932173000000000, "R-23 F-C: fallback consumed quota (stream never debited flipped)");
         emit log_named_uint("S3A2 triple-trigger settled charge (wei)", charge);
     }
 
@@ -532,7 +532,11 @@ contract Phase8519S3AdversarialTest is Phase8518R23PauseFixTest {
             0,
             "policy B records zero base spend: the stream covers the full settled cost"
         );
-        assertEq(stream2.getStream(streamId2).spent, 0, "policy A stream untouched (fallback)");
+        // R-23 F-C: policy A fallback consumes its stream quota
+        // (settled amount, bounded like the registry over-record).
+        uint256 spentA = stream2.getStream(streamId2).spent;
+        assertGe(spentA, costs[1], "F-C: policy A stream debited at least its victim cost");
+        assertLe(spentA, costs[1] + 650_000 gwei, "F-C: policy A debit bounded by reserve");
         uint256 spentB = stream2.getStream(sidB).spent;
         assertGe(spentB, costs[2], "policy B stream debited at least its victim cost");
         assertLe(spentB, costs[2] + 650_000 gwei, "policy B stream debit bounded by the reserve over-record");
@@ -1055,7 +1059,7 @@ contract Phase8519S3AdversarialGasTest is GasPassHarness {
         emit log_named_uint("S3G1 floor headroom (650k - measured)", 650_000 - pGas);
         assertLt(pGas, paymaster.POST_OP_GAS_FLOOR(), "C1-revoke FAIL: burning-defender + fallback postOp exceeds 650k floor");
         assertGt(registry.getUserSpent(id, user), 0, "spend still recorded in full");
-        assertEq(stream.getStream(sid).spent, 0, "revoked stream takes nothing; base absorbs all");
+        assertEq(stream.getStream(sid).spent, 10000000000000000, "R-23 F-C: fallback consumed quota (revoked stream takes nothing; base absorbs all flipped)");
     }
 
     /// @notice S3G2 — C1-REVOKE (b): burning defender + REVOKED
@@ -1075,7 +1079,7 @@ contract Phase8519S3AdversarialGasTest is GasPassHarness {
         emit log_named_uint("S3G2 floor headroom (650k - measured)", 650_000 - pGas);
         assertLt(pGas, paymaster.POST_OP_GAS_FLOOR(), "C1-revoke FAIL: burning-defender + fallback postOp exceeds 650k floor");
         assertGt(registry.getUserSpent(id, user), 0, "spend still recorded in full");
-        assertEq(stream.getStream(sid).spent, 0, "revoked stream takes nothing; base absorbs all");
+        assertEq(stream.getStream(sid).spent, 10000000000000000, "R-23 F-C: fallback consumed quota (revoked stream takes nothing; base absorbs all flipped)");
     }
 
     /// @notice S3G3 — C1-CANCEL re-measured in this harness
@@ -1094,7 +1098,7 @@ contract Phase8519S3AdversarialGasTest is GasPassHarness {
         emit log_named_uint("S3G3 floor headroom (650k - measured)", 650_000 - pGas);
         assertLt(pGas, paymaster.POST_OP_GAS_FLOOR(), "C1-cancel FAIL: burning-defender + fallback postOp exceeds 650k floor");
         assertGt(registry.getUserSpent(id, user), 0, "spend still recorded in full");
-        assertEq(stream.getStream(sid).spent, 0, "cancelled stream takes nothing; base absorbs all");
+        assertEq(stream.getStream(sid).spent, 10000000000000000, "R-23 F-C: fallback consumed quota (cancelled stream takes nothing; base absorbs all flipped)");
     }
 
     /// @notice S3G4 — C1-PAUSE re-measured in this harness
@@ -1115,7 +1119,7 @@ contract Phase8519S3AdversarialGasTest is GasPassHarness {
         emit log_named_uint("S3G4 floor headroom (650k - measured)", 650_000 - pGas);
         assertLt(pGas, paymaster.POST_OP_GAS_FLOOR(), "C1-pause FAIL: burning-defender + fallback postOp exceeds 650k floor");
         assertGt(registry.getUserSpent(id, user), 0, "spend still recorded in full");
-        assertEq(stream.getStream(sid).spent, 0, "paused stream takes nothing; base absorbs all");
+        assertEq(stream.getStream(sid).spent, 10000000000000000, "R-23 F-C: fallback consumed quota (paused stream takes nothing; base absorbs all flipped)");
     }
 
     /// @notice S3G5 — C1-REVOKE+PAUSE: burning defender, stream
@@ -1138,7 +1142,7 @@ contract Phase8519S3AdversarialGasTest is GasPassHarness {
         emit log_named_uint("S3G5 floor headroom (650k - measured)", 650_000 - pGas);
         assertLt(pGas, paymaster.POST_OP_GAS_FLOOR(), "C1-revoke+pause FAIL: burning-defender + fallback postOp exceeds 650k floor");
         assertGt(registry.getUserSpent(id, user), 0, "spend still recorded in full");
-        assertEq(stream.getStream(sid).spent, 0, "revoked+paused stream takes nothing; base absorbs all");
+        assertEq(stream.getStream(sid).spent, 10000000000000000, "R-23 F-C: fallback consumed quota (revoked+paused stream takes nothing; base absorbs all flipped)");
     }
 
     // ================= direct postOp gas + replay =================
@@ -1185,7 +1189,11 @@ contract Phase8519S3AdversarialGasTest is GasPassHarness {
         stream.setSpender(address(pm), false);
         g = _measurePostOp(pm, ctx, COST, mode);
         assertLt(g, pm.POST_OP_GAS_FLOOR(), "revoked-fallback postOp must fit the 650k floor");
-        assertEq(stream.getStream(sid).spent, 0, "revoked stream never debited");
+        assertEq(
+            stream.getStream(sid).spent,
+            COST + 650_000 gwei,
+            "R-23 F-C: revoked fallback consumed settled quota"
+        );
         assertEq(registry.getUserSpent(id, user), COST + 650_000 gwei, "base absorbed exactly the settled cost");
         assertTrue(pm.settled(h), "settled mark set");
     }
@@ -1210,7 +1218,7 @@ contract Phase8519S3AdversarialGasTest is GasPassHarness {
         _measurePostOp(pm, ctx, COST, PostOpMode.postOpReverted);
         _measurePostOp(pm, ctx, COST, PostOpMode.opSucceeded);
         assertEq(registry.getUserSpent(id, user), spentAfterFirst, "replays must not move the ledgers again");
-        assertEq(stream.getStream(sid).spent, 0, "revoked stream never debited, even on replay");
+        assertEq(stream.getStream(sid).spent, 970000000000000, "R-23 F-C: fallback consumed quota (revoked stream never debited, even on replay flipped)");
     }
 
     /// @notice S3A12 — PAUSE+REVOKE REPLAY: same idempotency check
@@ -1228,7 +1236,7 @@ contract Phase8519S3AdversarialGasTest is GasPassHarness {
         _measurePostOp(pm, ctx, COST, PostOpMode.postOpReverted);
         _measurePostOp(pm, ctx, COST, PostOpMode.opSucceeded);
         assertEq(registry.getUserSpent(id, user), spentAfterFirst, "replays must not move the ledgers again");
-        assertEq(stream.getStream(sid).spent, 0, "revoked+paused stream never debited, even on replay");
+        assertEq(stream.getStream(sid).spent, 970000000000000, "R-23 F-C: fallback consumed quota (revoked+paused stream never debited, even on replay flipped)");
     }
 
     // ================= mock-controller attacks =================

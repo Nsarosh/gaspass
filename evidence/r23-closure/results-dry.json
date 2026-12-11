@@ -1,0 +1,422 @@
+{
+  "mode": "dry",
+  "predicted": {
+    "registry": "0x987077e9e05A2fE30a296c9BCEb2Bc2d81Efc254",
+    "scopedAuthorization": "0xBc06d09C49e5110407e0a462A2F9a4bE9189d729",
+    "streamController": "0xC4BEA0629FE24b7d04C597F978745420d0801043",
+    "defender": "0xFabb7570c2C88fa5d21Adf34823DE4BaC3b293Bf",
+    "paymaster": "0x810E992D7ED36b8F39C9e1896259A7fBe792454b",
+    "reservation": "0x75d8644dFCb641071Cfa3CB0A36Ed19E94CC940b"
+  },
+  "policyId": "0x0be1a073f6e04b35fb0f5f35aae78cf855504355fa6e720d7f958bb60201bbd0",
+  "streamId": "0x0873e9828abd901d7d526f7dbc12c92bae0634f942554c0ffc94f0e141fa1621",
+  "pin": "0x58d3481583d8967ff24eddb142e1fea94a51c9fcffe14fbd2a4cb591a2231e27",
+  "streamStart": 1797023880,
+  "streamEnd": 1799619480,
+  "grantExpiry": 1799619480,
+  "aNonce": 95,
+  "aBalance": "2016174751918422267",
+  "baseFee": "1000000000",
+  "deployTxCount": 25,
+  "deployGas": "25467945",
+  "proofGas": "2275926",
+  "totalGas": "27743871",
+  "funding": "100000000000000000",
+  "outlayAt1Gwei": "127743871027743871",
+  "outlayAt1p5Gwei": "141615806527743871",
+  "cap": "150000000000000000",
+  "withinCapAt1": true,
+  "withinCapAt1p5": true,
+  "receipts": [
+    {
+      "hash": "0x1e97072ef74b758c71bfb8c17648b43aefaba02e82493cab56ca22e5c0c1f4f5",
+      "status": "0x1",
+      "gasUsed": "0x51d1d9",
+      "contractAddress": null
+    },
+    {
+      "hash": "0x2fb43941a1865440c1772ac25c4c31a6b5742a5a119d80e6b5bef2268fbcd8aa",
+      "status": "0x1",
+      "gasUsed": "0x3d8227",
+      "contractAddress": "0x987077e9e05a2fe30a296c9bceb2bc2d81efc254"
+    },
+    {
+      "hash": "0xf40b9d53a4157dc10275f197c8a94dab8f67a464d58d1590c0f19d9339bdc1e8",
+      "status": "0x1",
+      "gasUsed": "0x20bcbe",
+      "contractAddress": "0xbc06d09c49e5110407e0a462a2f9a4be9189d729"
+    },
+    {
+      "hash": "0xcec92788c0ec500fad927399f382301d4bbc1e8d69349711b4d4ba6acea21c72",
+      "status": "0x1",
+      "gasUsed": "0xc59e",
+      "contractAddress": null
+    },
+    {
+      "hash": "0x8d6a07556bf683aad53a1b4a5bacdf090d98020ec1d0c51fbef3c89b26b81337",
+      "status": "0x1",
+      "gasUsed": "0x17192c",
+      "contractAddress": "0xc4bea0629fe24b7d04c597f978745420d0801043"
+    },
+    {
+      "hash": "0x99d27c0b262afbc7f299ef2f777afff134e7c13df3387be97806ee3e26d803cb",
+      "status": "0x1",
+      "gasUsed": "0x270b2e",
+      "contractAddress": "0xfabb7570c2c88fa5d21adf34823de4bac3b293bf"
+    },
+    {
+      "hash": "0xddcb95597522d1d17746d8e78c32b3fe0c3ea97d75415e2c7a3b614a3de82897",
+      "status": "0x1",
+      "gasUsed": "0x537343",
+      "contractAddress": "0x810e992d7ed36b8f39c9e1896259a7fbe792454b"
+    },
+    {
+      "hash": "0xe96d0256851623e2d27fcc2bcef3e8c049d587a42487fbdbb5e772e4e228457e",
+      "status": "0x1",
+      "gasUsed": "0x23ae3a",
+      "contractAddress": "0x75d8644dfcb641071cfa3cb0a36ed19e94cc940b"
+    },
+    {
+      "hash": "0xc5072d29ef7a918528f8711a9838d70c915680ecdfb1c50599dcb9c230aec711",
+      "status": "0x1",
+      "gasUsed": "0xd573",
+      "contractAddress": null
+    },
+    {
+      "hash": "0xa02d7a5310a93310bc945ba6cce4218a5174b68adf77ef239502c43c31750bc9",
+      "status": "0x1",
+      "gasUsed": "0xbb2a",
+      "contractAddress": null
+    },
+    {
+      "hash": "0xd439f03a0cce1355a3a607ba4e79f2bf9594a69e92c87b61818431c9ac2a2148",
+      "status": "0x1",
+      "gasUsed": "0xbaca",
+      "contractAddress": null
+    },
+    {
+      "hash": "0x5752a309f0c1a0a2f5e1393c364f1aaa3ef9a42a10310da206e88f979898980d",
+      "status": "0x1",
+      "gasUsed": "0x60302",
+      "contractAddress": null
+    },
+    {
+      "hash": "0xb1998303affd2a425f3114d9be1b6e4ed3c2ecfc983575f0d22bc9d0a29a7d48",
+      "status": "0x1",
+      "gasUsed": "0xc099",
+      "contractAddress": null
+    },
+    {
+      "hash": "0xcfe96e7d6fca5ef53bc3a90f4f079b80dad96b8e74e3a2d651cfb2c5a043aeae",
+      "status": "0x1",
+      "gasUsed": "0xc198",
+      "contractAddress": null
+    },
+    {
+      "hash": "0x6b581e801ffb7b6fb19e6e4f16465286885fc8752fc78229875681812a53447e",
+      "status": "0x1",
+      "gasUsed": "0xc1b2",
+      "contractAddress": null
+    },
+    {
+      "hash": "0x541006e9394f06c46f814665649133a03b69b1251f9b0ef2cbeaa86e64c48799",
+      "status": "0x1",
+      "gasUsed": "0x120d8",
+      "contractAddress": null
+    },
+    {
+      "hash": "0x5083c0911f6764dcb3c5d9179db6e4e6a1a6b1b0a797850a50ad3357676258e1",
+      "status": "0x1",
+      "gasUsed": "0x254c6",
+      "contractAddress": null
+    },
+    {
+      "hash": "0xe05eae1d5a93f08eb3ad2f5fd90978b3adff7d11e0468ae27008e1520661f52b",
+      "status": "0x1",
+      "gasUsed": "0xff60",
+      "contractAddress": null
+    },
+    {
+      "hash": "0xf5c256d3e20c4e08a02286c98a325d8b65e6d3f586605938a5656f151302e3a8",
+      "status": "0x1",
+      "gasUsed": "0x304b6",
+      "contractAddress": null
+    },
+    {
+      "hash": "0x266a0ef584cec96f9b4997ec11bdee94080fe0b8020786d59d71fab43507d48b",
+      "status": "0x1",
+      "gasUsed": "0x23c83",
+      "contractAddress": null
+    },
+    {
+      "hash": "0x50e5c6fe7570152de885fdb9605596baf413c32b5e58591841e5dfb8ef06cd40",
+      "status": "0x1",
+      "gasUsed": "0x160a4",
+      "contractAddress": null
+    },
+    {
+      "hash": "0xebdeb4f4c23870a897c2c621887341ff8d168441c6ab315458ba1c5cc4b58004",
+      "status": "0x1",
+      "gasUsed": "0x523f",
+      "contractAddress": null
+    },
+    {
+      "hash": "0xe4306317e714d8614a03b1d8b16e3393f6531b3b3e73c84c0909975ab85bf7b5",
+      "status": "0x1",
+      "gasUsed": "0x31ff3",
+      "contractAddress": null
+    },
+    {
+      "hash": "0xbcb7f45120a5856842e5b911cb8afc4a2030cc60055aaa9f08dcccf15243592f",
+      "status": "0x1",
+      "gasUsed": "0x17934",
+      "contractAddress": null
+    },
+    {
+      "hash": "0xd4ca39b8210d320830cab5777a49487d2947c68c1eddd5e9e68bd16da14a6820",
+      "status": "0x1",
+      "gasUsed": "0x3eb69",
+      "contractAddress": null
+    }
+  ],
+  "proof": {
+    "label": "anvil-dry",
+    "steps": [
+      {
+        "step": "op1 reserve",
+        "hash": "0xae6ccab1029986919a6764971398f897220da1d2c46eed0761f471ed327665a5",
+        "gasUsed": "411068",
+        "status": "success"
+      },
+      {
+        "step": "op1 handleOps",
+        "hash": "0x95f1d6bf2085e9ae0dc97d36b648f958549ce99315dadfb6c0e13c79af90c83a",
+        "gasUsed": "723525",
+        "status": "success"
+      },
+      {
+        "step": "pauseStream",
+        "hash": "0xc74b9b3c6a00473e238ef07b533f5a351722646cc116694316f34f5c3fd98663",
+        "gasUsed": "71903",
+        "status": "success"
+      },
+      {
+        "step": "op2 reserve",
+        "hash": "0x8046a21f37f83dc62c7d4eb5cece328d493c1d7174103f4eda7a7f3dc28a41da",
+        "gasUsed": "411068",
+        "status": "success"
+      },
+      {
+        "step": "op2 handleOps",
+        "hash": "0x9858c3696e1ca9fdf43d0fe8a2e7ce294ef9855c522749d7932db9dbbdc92c90",
+        "gasUsed": "603344",
+        "status": "success"
+      },
+      {
+        "step": "unpauseStream",
+        "hash": "0x728adaee9538ac526ecfc31260d045aa0ad7436a0cead2178c2665fa55c6280f",
+        "gasUsed": "55018",
+        "status": "success"
+      }
+    ],
+    "op1": {
+      "tag": "op1",
+      "userOpHash": "0xf0cbee1c1ba3b27de91d051ab139102aedda8b4c7a69d51541e41dd1502b2094",
+      "epNonce": "0",
+      "depositBefore": "100000000000000000",
+      "depositAfter": "99259035000000000",
+      "depositDelta": "740965000000000",
+      "streamBefore": {
+        "spent": "0",
+        "accruedCheckpoint": "5000000000000000",
+        "accruedQuota": "5000000000000000",
+        "paused": false,
+        "cancelled": false
+      },
+      "streamAfter": {
+        "spent": "1000426000000000",
+        "accruedCheckpoint": "5000000000000000",
+        "accruedQuota": "3999574000000000",
+        "paused": false,
+        "cancelled": false
+      },
+      "policySpentBefore": "0",
+      "policySpentAfter": "0",
+      "events": [
+        {
+          "src": "controller",
+          "name": "StreamSpent",
+          "args": {
+            "streamId": "0x0873e9828abd901d7d526f7dbc12c92bae0634f942554c0ffc94f0e141fa1621",
+            "amount": "1000426000000000",
+            "spentTotal": "1000426000000000",
+            "availableAfter": "3999574000000000"
+          }
+        },
+        {
+          "src": "paymaster",
+          "name": "FundingLedgerUpdated",
+          "args": {
+            "fundedTotal": "100000000000000000",
+            "settledSpent": "738136000000000",
+            "withdrawnTotal": "0",
+            "expectedDeposit": "99261864000000000"
+          }
+        },
+        {
+          "src": "paymaster",
+          "name": "SpendSettled",
+          "args": {
+            "policyId": "0x0be1a073f6e04b35fb0f5f35aae78cf855504355fa6e720d7f958bb60201bbd0",
+            "user": "0x715e18f252CBC78b4855a0b01e6E7AEC648fBDDa",
+            "userOpHash": "0xf0cbee1c1ba3b27de91d051ab139102aedda8b4c7a69d51541e41dd1502b2094",
+            "mode": 0,
+            "actualGasCost": "350426000000000",
+            "streamPortion": "1000426000000000",
+            "basePortion": "0",
+            "postOpGasReserveCost": "650000000000000"
+          }
+        },
+        {
+          "src": "entrypoint",
+          "name": "UserOperationEvent",
+          "args": {
+            "userOpHash": "0xf0cbee1c1ba3b27de91d051ab139102aedda8b4c7a69d51541e41dd1502b2094",
+            "sender": "0x715e18f252CBC78b4855a0b01e6E7AEC648fBDDa",
+            "paymaster": "0x810E992D7ED36b8F39C9e1896259A7fBe792454b",
+            "nonce": "0",
+            "success": true,
+            "actualGasCost": "740965000000000",
+            "actualGasUsed": "740965"
+          }
+        }
+      ]
+    },
+    "op2": {
+      "tag": "op2",
+      "userOpHash": "0x913213482cd5f9ad18405eb3b53a5b8230b87dce923b904bb39fb186d9695543",
+      "epNonce": "1",
+      "depositBefore": "99259035000000000",
+      "depositAfter": "98611265000000000",
+      "depositDelta": "647770000000000",
+      "streamBefore": {
+        "spent": "1000426000000000",
+        "accruedCheckpoint": "5000000000000000",
+        "accruedQuota": "3999574000000000",
+        "paused": true,
+        "cancelled": false
+      },
+      "streamAfter": {
+        "spent": "1971545000000000",
+        "accruedCheckpoint": "5000000000000000",
+        "accruedQuota": "3028455000000000",
+        "paused": true,
+        "cancelled": false
+      },
+      "policySpentBefore": "0",
+      "policySpentAfter": "971119000000000",
+      "events": [
+        {
+          "src": "controller",
+          "name": "StreamFallbackDebited",
+          "args": {
+            "streamId": "0x0873e9828abd901d7d526f7dbc12c92bae0634f942554c0ffc94f0e141fa1621",
+            "requested": "971119000000000",
+            "debited": "971119000000000",
+            "spentTotal": "1971545000000000"
+          }
+        },
+        {
+          "src": "paymaster",
+          "name": "FundingLedgerUpdated",
+          "args": {
+            "fundedTotal": "100000000000000000",
+            "settledSpent": "1384769000000000",
+            "withdrawnTotal": "0",
+            "expectedDeposit": "98615231000000000"
+          }
+        },
+        {
+          "src": "paymaster",
+          "name": "SpendSettled",
+          "args": {
+            "policyId": "0x0be1a073f6e04b35fb0f5f35aae78cf855504355fa6e720d7f958bb60201bbd0",
+            "user": "0x715e18f252CBC78b4855a0b01e6E7AEC648fBDDa",
+            "userOpHash": "0x913213482cd5f9ad18405eb3b53a5b8230b87dce923b904bb39fb186d9695543",
+            "mode": 0,
+            "actualGasCost": "321119000000000",
+            "streamPortion": "0",
+            "basePortion": "971119000000000",
+            "postOpGasReserveCost": "650000000000000"
+          }
+        },
+        {
+          "src": "entrypoint",
+          "name": "UserOperationEvent",
+          "args": {
+            "userOpHash": "0x913213482cd5f9ad18405eb3b53a5b8230b87dce923b904bb39fb186d9695543",
+            "sender": "0x715e18f252CBC78b4855a0b01e6E7AEC648fBDDa",
+            "paymaster": "0x810E992D7ED36b8F39C9e1896259A7fBe792454b",
+            "nonce": "1",
+            "success": true,
+            "actualGasCost": "647770000000000",
+            "actualGasUsed": "647770"
+          }
+        }
+      ]
+    },
+    "streamFinal": {
+      "spent": "1971545000000000",
+      "accruedCheckpoint": "5000000000000000",
+      "accruedQuota": "3028455000000000",
+      "paused": false,
+      "cancelled": false
+    },
+    "capStopSim": {
+      "cap": "29247000000000000",
+      "policySpent": "971119000000000",
+      "checkGlobalCapsAtBoundary": true,
+      "checkGlobalCapsOverBoundary": false
+    }
+  },
+  "verification": {
+    "registryCodeBytes": 18267,
+    "scopedAuthorizationCodeBytes": 9503,
+    "streamControllerCodeBytes": 6487,
+    "defenderCodeBytes": 11365,
+    "paymasterCodeBytes": 24281,
+    "reservationCodeBytes": 10424,
+    "controllerCodehash": "0x58d3481583d8967ff24eddb142e1fea94a51c9fcffe14fbd2a4cb591a2231e27",
+    "pinMatches": true,
+    "controllerRegistry": "0x987077e9e05A2fE30a296c9BCEb2Bc2d81Efc254",
+    "controllerOwner": "0xbFF6Ac7d106a8cE6c37F525DcA59A8F7f1A19E54",
+    "spenderAuthorized": true,
+    "pmStreamController": "0xC4BEA0629FE24b7d04C597F978745420d0801043",
+    "pmRegistry": "0x987077e9e05A2fE30a296c9BCEb2Bc2d81Efc254",
+    "pmDefender": "0xFabb7570c2C88fa5d21Adf34823DE4BaC3b293Bf",
+    "pmReservation": "0x75d8644dFCb641071Cfa3CB0A36Ed19E94CC940b",
+    "streamBoundsEnforced": true,
+    "isLive": true,
+    "feeCeiling": "5000000000",
+    "deposit": "98611265000000000",
+    "boundPolicyId": "0x0be1a073f6e04b35fb0f5f35aae78cf855504355fa6e720d7f958bb60201bbd0",
+    "linkedStream": "0x0873e9828abd901d7d526f7dbc12c92bae0634f942554c0ffc94f0e141fa1621",
+    "defenderCap": "29247000000000000",
+    "defenderThreshold": "6499333333333",
+    "defenderWindow": "3600",
+    "policyBounds": {
+      "requiresReservation": true,
+      "maxSpendPerTx": "10000000000000000",
+      "perUserCap": "50000000000000000",
+      "sponsorBudget": "1000000000000000000"
+    },
+    "grantInScope": {
+      "authorized": true,
+      "expiry": "1799619480"
+    },
+    "grantOutScope": {
+      "authorized": false,
+      "expiry": "0"
+    }
+  }
+}

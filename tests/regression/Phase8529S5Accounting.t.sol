@@ -185,7 +185,17 @@ contract Phase8529S5AccountingTest is Phase8528S6Obs1Test {
         assertEq(_o.depDelta, _o.uoe, "settled: deposit delta must equal victim UOE actualGasCost");
         assertEq(_o.streamPortion + _o.basePortion, _o.pre + _o.reserve, "settled: stream+base == pre+reserve");
         assertEq(_o.regDelta, _o.basePortion, "settled: registry records basePortion");
-        assertEq(_o.streamSpentDelta, _o.streamPortion, "settled: stream spent delta == streamPortion");
+        // R-23 F-C: on a pause/cancel/revoke fallback the stream
+        // portion is 0 but debitFallback consumes min(settled,
+        // accrued) of quota; rig accrual (0.1 ether) exceeds every
+        // settled amount here, so the delta equals basePortion.
+        uint256 expectedStreamDelta = _o.streamPortion
+            + ((_nFbPaused + _nFbCancelled + _nFbRevoked) > 0 ? _o.basePortion : 0);
+        assertEq(
+            _o.streamSpentDelta,
+            expectedStreamDelta,
+            "settled: stream spent delta == streamPortion + F-C fallback debit"
+        );
         if (checkDefender) {
             assertEq(_defDelta, _o.streamPortion + _o.basePortion, "settled: defender records settledCost");
         } else {

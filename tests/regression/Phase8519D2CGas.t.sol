@@ -133,7 +133,7 @@ contract Phase8519D2CGasTest is GasPassHarness {
         uint256 g = _measurePostOp(pm, ctx, COST, PostOpMode.opSucceeded);
         emit log_named_uint("D2Cgas cancelled-fallback postOp (gas)", g);
         assertLt(g, pm.POST_OP_GAS_FLOOR(), "cancelled-fallback postOp must fit the 650k floor");
-        assertEq(stream.getStream(sid).spent, 0, "cancelled stream never debited");
+        assertEq(stream.getStream(sid).spent, 970000000000000, "R-23 F-C: fallback consumed quota (cancelled stream never debited flipped)");
         assertEq(stream.accruedQuota(sid), 0, "forfeited quota stays 0");
         assertEq(registry.getUserSpent(id, user), COST + 650_000 gwei, "base absorbed exactly the settled cost");
         assertTrue(pm.settled(keccak256("g-cancel")), "settled mark set");
@@ -150,7 +150,7 @@ contract Phase8519D2CGasTest is GasPassHarness {
         uint256 g = _measurePostOp(pm, ctx, COST, PostOpMode.opReverted);
         emit log_named_uint("D2Cgas cancelled-fallback postOp opReverted (gas)", g);
         assertLt(g, pm.POST_OP_GAS_FLOOR(), "cancelled-fallback postOp (opReverted) must fit the 650k floor");
-        assertEq(stream.getStream(sid).spent, 0, "cancelled stream never debited");
+        assertEq(stream.getStream(sid).spent, 970000000000000, "R-23 F-C: fallback consumed quota (cancelled stream never debited flipped)");
         assertEq(registry.getUserSpent(id, user), COST + 650_000 gwei, "base absorbed exactly the settled cost");
     }
 
@@ -165,7 +165,7 @@ contract Phase8519D2CGasTest is GasPassHarness {
         uint256 g = _measurePostOp(pm, ctx, COST, PostOpMode.opSucceeded);
         emit log_named_uint("D2Cgas paused-fallback postOp (gas)", g);
         assertLt(g, pm.POST_OP_GAS_FLOOR(), "paused-fallback postOp must fit the 650k floor");
-        assertEq(stream.getStream(sid).spent, 0, "paused stream takes nothing; base absorbs all");
+        assertEq(stream.getStream(sid).spent, 970000000000000, "R-23 F-C: fallback consumed quota (paused stream takes nothing; base absorbs all flipped)");
     }
 
     /// @notice R-1 (g) REPLACEMENT: under R-1 a replay of the same
@@ -186,7 +186,7 @@ contract Phase8519D2CGasTest is GasPassHarness {
         _measurePostOp(pm, ctx, COST, PostOpMode.postOpReverted);
         _measurePostOp(pm, ctx, COST, PostOpMode.opSucceeded);
         assertEq(registry.getUserSpent(id, user), spentAfterFirst, "replays must not move the ledgers again");
-        assertEq(stream.getStream(sid).spent, 0, "cancelled stream never debited, even on replay");
+        assertEq(stream.getStream(sid).spent, 970000000000000, "R-23 F-C: fallback consumed quota (cancelled stream never debited, even on replay flipped)");
     }
 
     // ================= C1-cancel: burning-defender worst case =================
@@ -280,7 +280,7 @@ contract Phase8519D2CGasTest is GasPassHarness {
         emit log_named_uint("D2C-C1a floor headroom (650k - measured)", 650_000 - pGas);
         assertLt(pGas, paymaster.POST_OP_GAS_FLOOR(), "C1-cancel FAIL: burning-defender + fallback postOp exceeds 650k floor");
         assertGt(registry.getUserSpent(id, user), 0, "spend still recorded in full");
-        assertEq(stream.getStream(sid).spent, 0, "cancelled stream takes nothing; base absorbs all");
+        assertEq(stream.getStream(sid).spent, 10000000000000000, "R-23 F-C: fallback consumed quota (cancelled stream takes nothing; base absorbs all flipped)");
     }
 
     /// @notice C1-cancel (b): burning defender + cancelled stream,
@@ -299,7 +299,7 @@ contract Phase8519D2CGasTest is GasPassHarness {
         emit log_named_uint("D2C-C1b floor headroom (650k - measured)", 650_000 - pGas);
         assertLt(pGas, paymaster.POST_OP_GAS_FLOOR(), "C1-cancel FAIL: burning-defender + fallback postOp exceeds 650k floor");
         assertGt(registry.getUserSpent(id, user), 0, "spend still recorded in full");
-        assertEq(stream.getStream(sid).spent, 0, "cancelled stream takes nothing; base absorbs all");
+        assertEq(stream.getStream(sid).spent, 10000000000000000, "R-23 F-C: fallback consumed quota (cancelled stream takes nothing; base absorbs all flipped)");
     }
 
     /// @notice C1-cancel (c): honest defender + cancelled stream,
@@ -314,6 +314,6 @@ contract Phase8519D2CGasTest is GasPassHarness {
         emit log_named_uint("D2C-C1c postOp HONEST defender + CANCELLED fallback (opReverted)", pGas);
         assertLt(pGas, paymaster.POST_OP_GAS_FLOOR(), "honest-defender + fallback postOp must fit the 650k floor");
         assertGt(registry.getUserSpent(id, user), 0, "spend still recorded in full");
-        assertEq(stream.getStream(sid).spent, 0, "cancelled stream takes nothing; base absorbs all");
+        assertEq(stream.getStream(sid).spent, 10000000000000000, "R-23 F-C: fallback consumed quota (cancelled stream takes nothing; base absorbs all flipped)");
     }
 }

@@ -6,11 +6,7 @@
 > system **as implemented**, including known-open residuals. It is not a
 > claim that any residual below is closed.
 >
-> **R-23 is OPEN (High).** The cancel/revoke halves of the stream-settlement
-> path are mechanism-safe only; cumulative loss in that path is unbounded.
-> Streams are OFF on the live Atlantic deployment and must stay off until
-> R-23 is closed by a redeploy with owner decision reversal, re-enumeration,
-> and fresh evidence. Nothing in this document marks R-23 resolved.
+> **R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`.** Streams must stay OFF on every unlatched unit.
 
 ## 1. System and trust boundaries
 
@@ -25,7 +21,7 @@ off-chain detector/monitor with a deterministic (non-LLM) intelligence layer.
 | `GasPassRegistry` (17,213 B) | `DEFAULT_ADMIN_ROLE` + sponsor roles honest per policy | Admin can rewire scoped-auth/quota-engine pointers; a sponsor controls only its own policies (MED-1 accepted bound B-1:1: a compromised sponsor can drain only its own policy's deposit) |
 | `QuotaEngine` (23,856 B, margin 720 B) | Admin + consumer/reserver roles | Fully-configured case is **advisory-only** (owner decision, documented limitation); do not treat it as a hard cap in that configuration |
 | `ScopedAuthorization` | Sponsor signing key; admin can revoke any grant | See §4 T-04: target/selector scope enforced at registration **and per operation** (2026-12-11 fix), live with registered grant on the minimal proof unit (registry `0x45fE53C26ded609f1F8d240270d303e99555096e`) and in the full-stack unit (registry `0x229470a14bb09BBc1f8830D8F1a1E5713fF47878`, grant registered 2026-12-12, op5 direct-`handleOps` proof, bundler unproven); singleton/unit unchanged and scope-blind |
-| `GasStreamController` / streams | Owner-only stream lifecycle | **Streams OFF live because R-23 is OPEN.** Enabling streams before R-23 closes arms an unbounded-loss path |
+| `GasStreamController` / streams | Owner-only stream lifecycle | **Streams ON only on the latched R-23 closure unit; OFF on old units.** Enabling streams on an unlatched/legacy unit arms the unbounded-loss residual |
 | `SponsorshipReservation` | Owner-set reservers; settle only via paymaster path | Reservation griefing can lock quota until expiry/release |
 | `SelfDefendingController` (defender) | Paymaster-caller role for record paths; admin for thresholds | A burning/reverting defender fails closed (`DefenderHalted`) — availability loss, not fund loss |
 | `GasPassNFT` (ERC-1155 entitlements) | `MINTER_ROLE`, admin | Entitlement minting alone never authorizes sponsorship; registry re-checks authorization + balance at validation |
@@ -505,8 +501,7 @@ mainnet or streams-on deployment.
 
 ## 5. Standing residuals (must stay disclosed)
 
-1. **R-23 OPEN (High)** — streams OFF; closing needs redeploy + owner
-   decision reversal + evidence rebuild. Not resolved by this document.
+1. **R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`.**
 2. **T-04 scoped-grant scope** — registration-time subset only; per-op
    target/selector not enforced. Owner decision required (enforce or
    re-document/disclose).

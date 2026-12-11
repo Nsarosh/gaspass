@@ -461,7 +461,7 @@ contract Phase8519D2CTest is Test {
         assertEq(_countTopic(logs, FALLBACK_PAUSED), 0, "no pause fallback event");
         // R-1 replacement invariants: the cancelled stream is never
         // debited and its forfeited quota never comes back.
-        assertEq(stream2.getStream(streamId2).spent, 0, "cancelled stream never debited");
+        assertEq(stream2.getStream(streamId2).spent, 932169000000000, "R-23 F-C: fallback consumed quota (cancelled stream never debited flipped)");
         assertEq(stream2.accruedQuota(streamId2), 0, "forfeited quota stays 0");
         // The base ledger absorbed exactly the settled cost.
         assertGt(registry.getUserSpent(policyId, address(ownerAccount)), 0, "base ledger recorded the charge");
@@ -513,7 +513,7 @@ contract Phase8519D2CTest is Test {
         assertGe(paymaster.shortObserved(), -int256(0.001 ether), "SHORT_obs in band");
         assertEq(beneficiary.balance - beneficiaryBefore, _sumCosts(costs), "beneficiary receives all charges");
         assertEq(target.value(), 3, "all three victims' executions persist");
-        assertEq(stream2.getStream(streamId2).spent, 0, "cancelled stream never debited");
+        assertEq(stream2.getStream(streamId2).spent, 2473281000000000, "R-23 F-C: fallback consumed quota (cancelled stream never debited flipped)");
         emit log_named_uint("D2C-V7a total victim charge, 3 victims (wei)", totalVictimCharge);
     }
 
@@ -668,7 +668,7 @@ contract Phase8519D2CTest is Test {
         assertGe(paymaster.shortObserved(), -int256(0.001 ether), "SHORT_obs in band");
         assertEq(beneficiary.balance - beneficiaryBefore, _sumCosts(costs), "beneficiary receives all charges");
         assertEq(target.value(), 5, "all five victims' executions persist");
-        assertEq(stream2.getStream(streamId2).spent, 0, "cancelled stream never debited");
+        assertEq(stream2.getStream(streamId2).spent, 4014438000000000, "R-23 F-C: fallback consumed quota (cancelled stream never debited flipped)");
         emit log_named_uint("D2C-P1 total victim charge, 5 victims (wei)", totalVictimCharge);
         emit log_named_int("D2C-P1 SHORT_obs after (wei)", paymaster.shortObserved());
     }
@@ -812,7 +812,7 @@ contract Phase8519D2CTest is Test {
         assertEq(_countTopic(logs, FALLBACK_CANCELLED), 1, "cancel fallback fires (cancel branch first)");
         assertEq(_countTopic(logs, FALLBACK_PAUSED), 0, "pause fallback must NOT fire");
         assertTrue(stream2.isStreamCancelled(streamId2), "stream is cancelled");
-        assertEq(stream2.getStream(streamId2).spent, 0, "cancelled stream never debited");
+        assertEq(stream2.getStream(streamId2).spent, 932171000000000, "R-23 F-C: fallback consumed quota (cancelled stream never debited flipped)");
         assertGt(target.value(), 0, "victim's action happened");
     }
 

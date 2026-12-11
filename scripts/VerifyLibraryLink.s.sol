@@ -12,7 +12,7 @@ import {Script} from "forge-std/Script.sol";
 ///         test-facing wrapper over the same logic.
 ///
 ///         WHY THIS EXISTS: the paymaster calls `GasPassPaymasterLib`
-///         via DELEGATECALL at 16 link sites baked into its runtime
+///         via DELEGATECALL at 17 link sites baked into its runtime
 ///         bytecode (checks 8/9/10/10c — quota, budget, rate limits,
 ///         attributable-float cap — live ONLY in the void-returning
 ///         `checkSpending`). Gate D PROVED (TESTED) that linking a
@@ -32,7 +32,7 @@ import {Script} from "forge-std/Script.sol";
 ///              be > 0 — a paymaster linked to a DIFFERENT library
 ///              contains the claimed address zero times and fails
 ///              closed). The caller asserts `sites` equals the
-///              artifact's link-site count (16 — see
+///              artifact's link-site count (17 — see
 ///              `GasPassPaymaster`'s `deployedBytecode.linkReferences`
 ///              in the build artifact); if a future change adds or
 ///              removes a library call, that count changes and the
@@ -88,13 +88,13 @@ library VerifyLibraryLinkLib {
     error LibraryLinkFailed(string reason);
 
     /// @notice The artifact's link-site count for `GasPassPaymaster`
-    ///         (`deployedBytecode.linkReferences`, 16 sites as of the
+    ///         (`deployedBytecode.linkReferences`, 17 sites as of the R-23 F-A build (requireStreamBounds lib call); 16 as of the
     ///         8.5.10 build — down from 17 at Gate D: Sergeant 1's
     ///         `depositToEntryPoint` move replaced two lib call sites
     ///         with one). Callers assert `verify` returns this count;
     ///         update it deliberately if a library call is added or
     ///         removed.
-    uint256 internal constant EXPECTED_LINK_SITES = 16;
+    uint256 internal constant EXPECTED_LINK_SITES = 17;
 
     /// @notice Verify one deployed paymaster unit is linked to the
     ///         expected library. Returns the number of link sites

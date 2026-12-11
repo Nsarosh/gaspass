@@ -276,7 +276,7 @@ provenance/settlement integrity, RPC dedupe). Demonstrably stronger,
 ## Test evidence (Session 4 integration, coordinator-verified 2026-12-11;
 Foundry/detector labelled by measurement commit)
 
-- **Foundry: 1,762 passed / 0 failed / 0 skipped (1,762 total, 110 suites; +35 native-adapter tests Phase 8.5.97, +29 Day 1 S1-02/03/04 security-fix tests, +34 Gap 4 GasPassNativeSponsor tests, +48 Gap 2 R-23/streams hardening tests, 2026-12-12)**,
+- **Foundry: 1,830 passed / 0 failed / 0 skipped (1,830 total, 113 suites; +35 native-adapter tests Phase 8.5.97, +29 Day 1 S1-02/03/04 security-fix tests, +34 Gap 4 GasPassNativeSponsor tests, +48 Gap 2 R-23/streams hardening tests, 2026-12-12)**,
   exit 0 — fully green since Phase 8.5.96, which fixed all
   56 former failures + 2 skips (21 test-rig setup, 35 outdated
   expectations, 0 contract bugs; changes only under `tests/`, no
@@ -304,8 +304,7 @@ Foundry/detector labelled by measurement commit)
 
 ## Honest limitations (disclosed, not hidden)
 
-- **R-23 OPEN** (pre-existing, High): cancel/revoke halves are
-  mechanism-safe only; cumulative loss is unbounded.
+- **R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`.**
 - **QuotaEngine fully-configured case is advisory-only**: the maximal
   configuration deadlocks against the stipends (above) — documented
   limitation by owner decision.
@@ -361,9 +360,9 @@ Foundry/detector labelled by measurement commit)
 - **Key rotation is the user's action** and remains outstanding
   (recommended because a key was pasted in chat; no secret is
   reproduced here).
-- Foundry suite is fully green (1,762/0/0; green since Phase 8.5.96, native adapter added Phase 8.5.97); that
+- Foundry suite is fully green (1,830/0/0; green since Phase 8.5.96, native adapter added Phase 8.5.97); that
   is a statement about this suite passing, not a proof of absence of
-  bugs — R-23 / QuotaEngine / MED-1 items above stand unchanged.
+  bugs — R-23 (scoped closure above) / QuotaEngine / MED-1 items stand as stated.
 - Phase 8.5.81 evaluated MED-1 hardening and a QuotaEngine deadlock
   fix under strict safety conditions. Neither baseline was traded:
   MED-1 remains the accepted B-1:1 bound (candidate hardening needed
@@ -413,5 +412,4 @@ required artifacts (Git repo, README, verification scripts, tx hashes):
 4. **Owner's final go + screenshot**, then submit via
    https://forms.gle/MZh3wVj4VYKg8qb36.
 
-R-23 remains open and disclosed; it is a known residual for the owner to
-weigh at submission time, not a hidden defect.
+R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`. The legacy/unlatched residual is disclosed for the owner to weigh at submission time, not a hidden defect.

@@ -232,7 +232,7 @@ contract CrossFeatureTest is GasPassHarness {
         postOpAsEntryPoint(PostOpMode.opSucceeded, ctx, COST);
 
         assertEq(registry.getUserSpent(policyId, user), SETTLED, "settled against base only");
-        assertEq(stream.getStream(streamId).spent, 0, "stream untouched");
+        assertEq(stream.getStream(streamId).spent, 970000000000000, "R-23 F-C: fallback consumed quota (stream untouched flipped)");
         assertEq(
             uint256(reservation.getReservation(h1).status),
             uint256(SponsorshipReservation.ReservationStatus.Settled),

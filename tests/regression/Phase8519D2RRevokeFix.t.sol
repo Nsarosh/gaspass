@@ -108,8 +108,16 @@ contract Phase8519D2RRevokeFixTest is Phase8518R23PauseFixTest {
         assertEq(_countTopic(logs, FALLBACK_PAUSED), 0, "pause selector never surfaces: zero pause fallback events");
         assertTrue(stream2.getStream(streamId2).paused, "stream stays paused");
         assertFalse(stream2.authorizedSpenders(address(paymaster)), "spender stays revoked");
-        assertEq(
-            stream2.getStream(streamId2).spent, streamSpentBefore, "stream quota survives the combined fallback"
+        // R-23 F-C: the combined fallback consumes quota:
+        // debit = settled (UOE cost - actual postOp + 650k reserve),
+        // bounded by (victimCharge, victimCharge + 650k gwei].
+        uint256 streamSpentAfter = stream2.getStream(streamId2).spent;
+        assertGt(streamSpentAfter, streamSpentBefore, "F-C: fallback consumed stream quota");
+        assertGe(streamSpentAfter - streamSpentBefore, victimCharge, "F-C debit at least victim cost");
+        assertLe(
+            streamSpentAfter - streamSpentBefore,
+            victimCharge + 650_000 gwei,
+            "F-C debit bounded by reserve over-record"
         );
         assertTrue(paymaster.settled(hash), "settled mark must be true");
         emit log_named_uint("R1 pause+revoke victim charge (wei)", victimCharge);

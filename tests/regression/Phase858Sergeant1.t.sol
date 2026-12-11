@@ -554,7 +554,7 @@ contract Phase858Sergeant1Test is Test {
         assertGt(paymaster.settledSpent(), spentBefore, "settledSpent must move on a settled postOp");
         assertLe(_shortObs(0), int256(DELTA), "SHORT_obs stays inside [-DELTA, DELTA]");
         assertGe(_shortObs(0), -int256(DELTA), "SHORT_obs stays inside [-DELTA, DELTA]");
-        assertEq(stream2.getStream(streamId2).spent, 0, "cancelled stream never debited");
+        assertEq(stream2.getStream(streamId2).spent, 932169000000000, "R-23 F-C: fallback consumed quota (cancelled stream never debited flipped)");
         assertGt(registry.getUserSpent(id, address(ownerAccount)), 0, "base ledger recorded the charge");
         emit log_named_uint("OE1 victim actualGasCost (wei)", costs[1]);
     }

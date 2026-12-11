@@ -66,6 +66,13 @@ struct SpendCaps {
     uint256 txCountCap;
     uint256 dailyTxLimit;
     uint256 maxTxPerWindow;
+    // R-23 F-A: the finite-bound fields + mandatory-reservation flag
+    // + the paymaster's stream-bounds latch, read by `checkSpending`
+    // only when the latch is on and a stream is linked (validation-
+    // time re-check, so a post-enable policy loosening or cap
+    // removal cannot silently unbound the fallback). Internal
+    // library-boundary struct only — no external ABI change.
+    uint256 boundsFlags; // bit0 requiresReservation, bit1 streamBoundsEnforced
 }
 
 /// @notice The funding-ledger values `checkSpending` needs for the
@@ -319,6 +326,21 @@ library GasPassPaymasterLib {
     uint256 internal constant POSTOP_STREAM_IS_CANCELLED_CALL_GAS = 28_000;
     uint256 internal constant POSTOP_STREAM_ACCRUED_QUOTA_CALL_GAS = 6_000;
     uint256 internal constant POSTOP_STREAM_SPEND_CALL_GAS = 48_000;
+    /// @notice R-23 F-C: stipend for the fallback quota debit
+    ///         (`debitFallback`) on the pause/cancel/revoke fallback
+    ///         branches. Same shape as `spendFromStream` (registry
+    ///         binding read + `spent` SSTORE + event, nonReentrant
+    ///         gross incl. the 4,800 unlock refund), so it carries
+    ///         the same 48,000 stipend; the honest gross cost is
+    ///         measured in the R-23 fix suite (CH-48 fallback rig)
+    ///         and this constant must be re-derived if that
+    ///         measurement exceeds it. A burning callee consumes at
+    ///         most this stipend, then `FallbackDebitFailed` fires
+    ///         and base settlement proceeds — the debit is
+    ///         best-effort by design (reverting postOp would
+    ///         resurrect the unrecorded drain); F-B still caps the
+    ///         cumulative base charge.
+    uint256 internal constant POSTOP_STREAM_FALLBACK_DEBIT_CALL_GAS = 48_000;
     /// @notice Phase 8.5.78 (Feature 1): raised 196k -> 400k. The registry's
     ///         `recordSpend` now forwards settled spend to the quota
     ///         engine (150k stipend; sponsor-only first-write 88k,
@@ -461,6 +483,16 @@ library GasPassPaymasterLib {
     error StreamSpenderNotAuthorized(bytes32 streamId, address spender);
     error StreamDebitFailed(bytes32 streamId, uint256 amount);
     error StreamNotFound(bytes32 streamId);
+    /// @notice R-23 F-A: stream bounds are enforced on this unit but
+    ///         a mandatory bound is missing. `reason` codes:
+    ///         1 defender not configured, 2 defender globalSpendCap
+    ///         zero/unreadable, 3 policy does not require
+    ///         reservation, 4 maxSpendPerTx zero, 5 perUserCap
+    ///         zero, 6 sponsorBudget zero, 7 reservation contract
+    ///         not configured, 8 policy unreadable, 9 stream
+    ///         controller not configured. Same signature as the
+    ///         paymaster's error (identical selector).
+    error StreamBoundsNotMet(bytes32 policyId, uint8 reason);
 
     /// @notice Revocation tripwire (Phase 8.3, R9). Emitted from
     ///         library code via DELEGATECALL, so the log is attributed
@@ -514,6 +546,15 @@ library GasPassPaymasterLib {
     ///         REVERSES Defect-1 part (2) — needs an explicit owner
     ///         decision before it may ship.
     event StreamSpenderRevokedFallbackToBase(bytes32 indexed streamId, uint256 amount);
+
+    /// @notice R-23 F-C: the fallback quota debit
+    ///         (`debitFallback`) reverted or burned its stipend.
+    ///         Settlement still proceeded base-only and recorded —
+    ///         this event is the detection signal that stream quota
+    ///         was NOT consumed for this episode, so a monitor can
+    ///         alert on possible double exposure. The cumulative
+    ///         base charge remains bounded by F-A/F-B.
+    event FallbackDebitFailed(bytes32 indexed streamId, uint256 amount);
 
     // ------------------------------------------------------------------------
     // Types
@@ -578,6 +619,67 @@ library GasPassPaymasterLib {
     ) external view returns (uint256 cap, uint256 threshold, string memory reason) {
         FundingDerivation memory d = _derive(registry, defender, feeCeiling, paymaster, policyId, newTotal);
         return (d.cap, d.threshold, d.reason);
+    }
+
+    /// @notice R-23 F-A: revert unless the mandatory stream bound
+    ///         holds. `policyId == bytes32(0)` checks the defender
+    ///         leg only (enable-before-bind); otherwise EVERY leg:
+    ///         defender wired with nonzero `globalSpendCap`,
+    ///         reservation + controller wired, policy requires
+    ///         reservation with finite `maxSpendPerTx` /
+    ///         `perUserCap` / `sponsorBudget` (0 = unlimited here,
+    ///         so 0 anywhere leaves cumulative fallback loss
+    ///         bounded only by the deposit). With F-B (bundle-proof
+    ///         cap) and F-C (fallback consumes quota), cumulative
+    ///         fallback loss is then <= min(defender cap,
+    ///         sponsorBudget) with no double exposure.
+    ///         Owner/config paths only; validation re-checks the
+    ///         load-bearing legs in `checkSpending`.
+    function requireStreamBounds(
+        address registry,
+        address defender,
+        address reservation,
+        address streamController,
+        bytes32 policyId
+    ) external view {
+        if (defender == address(0)) _boundsRevert(policyId, 1);
+        uint256 cap;
+        try IDefenderParamsLib(defender).globalSpendCap() returns (uint256 c) {
+            cap = c;
+        } catch {
+            _boundsRevert(policyId, 2);
+        }
+        if (cap == 0) _boundsRevert(policyId, 2);
+        if (policyId == bytes32(0)) return;
+        // Zero-address legs only: a codeless-but-nonzero pointer
+        // cannot be wired through the paymaster setters (CH-43
+        // code checks), and validation fails closed on it anyway.
+        if (reservation == address(0)) _boundsRevert(policyId, 7);
+        if (streamController == address(0)) _boundsRevert(policyId, 9);
+        bool requiresReservation;
+        uint256 maxSpendPerTx;
+        uint256 perUserCap;
+        uint256 sponsorBudget;
+        try IGasPassRegistry(registry).getPolicyBounds(policyId) returns (
+            bool rr, uint256 mst, uint256 puc, uint256 sb
+        ) {
+            requiresReservation = rr;
+            maxSpendPerTx = mst;
+            perUserCap = puc;
+            sponsorBudget = sb;
+        } catch {
+            _boundsRevert(policyId, 8);
+        }
+        if (!requiresReservation) _boundsRevert(policyId, 3);
+        if (maxSpendPerTx == 0) _boundsRevert(policyId, 4);
+        if (perUserCap == 0) _boundsRevert(policyId, 5);
+        if (sponsorBudget == 0) _boundsRevert(policyId, 6);
+    }
+
+    /// @notice Compact F-A revert (size: one revert site for the
+    ///         nine bound legs in `requireStreamBounds`).
+    function _boundsRevert(bytes32 policyId, uint8 reason) internal pure {
+        revert StreamBoundsNotMet(policyId, reason);
     }
 
     /// @notice Read the defender's stored cap/threshold. Reverts
@@ -1090,7 +1192,7 @@ library GasPassPaymasterLib {
     ///         per-exact-build: ANY rebuild or redeployment against
     ///         a different registry changes it.
     bytes32 internal constant S3F1_PINNED_CONTROLLER_CODEHASH =
-        0x919f0c6c5cdd735236f7941d43c99774da5e6a04130504630dbe73e2363d01fc;
+        0x18bd9082d3c5719eb5677f1be48dc3923d20be8d850f2213002e3d477bb1e0eb;
 
     /// @notice Phase 8.5.30 Task 1 (S3F1 Architecture B, P-B1 ONLY): emitted when `debitStream` refuses to call
     ///         an unpinned controller and falls back to base. The
@@ -1152,6 +1254,10 @@ library GasPassPaymasterLib {
         if (cancelled) {
             // forge-lint: disable-next-line(reentrancy-events)
             emit StreamCancelledFallbackToBase(streamId, settledCost);
+            // R-23 F-C: consume the forfeited checkpointed quota so
+            // repeated in-flight cancel episodes cannot each charge
+            // base against the same accrual.
+            _debitFallback(streamController, streamId, settledCost);
             return 0;
         }
         uint256 streamAvailable;
@@ -1195,6 +1301,8 @@ library GasPassPaymasterLib {
                     if (sel == STREAM_IS_PAUSED_SELECTOR) {
                         // forge-lint: disable-next-line(reentrancy-events)
                         emit StreamPausedFallbackToBase(streamId, settledCost);
+                        // R-23 F-C: consume quota (see cancelled branch).
+                        _debitFallback(streamController, streamId, settledCost);
                         return 0;
                     }
                     // Phase 8.5.19 (R-23 D2-C, PROTOTYPE — design only,
@@ -1213,6 +1321,8 @@ library GasPassPaymasterLib {
                     if (sel == STREAM_IS_CANCELLED_SELECTOR) {
                         // forge-lint: disable-next-line(reentrancy-events)
                         emit StreamCancelledFallbackToBase(streamId, settledCost);
+                        // R-23 F-C: consume quota (see cancelled branch).
+                        _debitFallback(streamController, streamId, settledCost);
                         return 0;
                     }
                     // Phase 8.5.19 (R-23 D2-R, PROTOTYPE — design only,
@@ -1226,11 +1336,31 @@ library GasPassPaymasterLib {
                     if (sel == CALLER_NOT_POLICY_PAYMASTER_SELECTOR) {
                         // forge-lint: disable-next-line(reentrancy-events)
                         emit StreamSpenderRevokedFallbackToBase(streamId, settledCost);
+                        // R-23 F-C: consume quota (see cancelled branch).
+                        _debitFallback(streamController, streamId, settledCost);
                         return 0;
                     }
                 }
                 revert StreamDebitFailed(streamId, streamPortion);
             }
+        }
+    }
+
+    /// @notice R-23 F-C: best-effort fallback quota debit. Called on
+    ///         every pause/cancel/revoke fallback branch (NOT the
+    ///         pin-mismatch branch: an unpinned controller is never
+    ///         called at all, pin-first — that episode stays
+    ///         base-only and is bounded by F-A/F-B instead).
+    ///         Catches ALL failures (revert or stipend burn): the
+    ///         caller still settles base and records, because
+    ///         reverting `postOp` would resurrect the unrecorded
+    ///         drain. Failure is loud (`FallbackDebitFailed`).
+    function _debitFallback(address streamController, bytes32 streamId, uint256 amount) internal {
+        try IGasStreamControllerLib(streamController).debitFallback{gas: POSTOP_STREAM_FALLBACK_DEBIT_CALL_GAS}(
+            streamId, amount
+        ) returns (uint256) {} catch {
+            // forge-lint: disable-next-line(reentrancy-events)
+            emit FallbackDebitFailed(streamId, amount);
         }
     }
 
@@ -1493,6 +1623,21 @@ library GasPassPaymasterLib {
         //      is what made the stream effectively infinite.
         _requireStreamWiring(policyId, user, streamOf, addrs);
 
+        // --- R-23 F-A validation re-check: on a bounds-enforced
+        //      unit, a stream-linked op re-proves the mandatory
+        //      bound at validation, so a post-enable policy
+        //      loosening (caps -> 0 while paused, reservation flag
+        //      off) or defender-cap removal cannot silently unbound
+        //      the fallback between enablement and inclusion.
+        //      Base-only ops (no link) and legacy units (latch off)
+        //      are untouched. The defender cap read is stipend-
+        //      capped and fail-closed like every validation read.
+        if (caps.boundsFlags & 2 != 0 && streamOf[policyId][user] != bytes32(0)) {
+            if (caps.boundsFlags & 1 == 0) _boundsRevert(policyId, 3);
+            if (caps.maxSpendPerTx == 0) _boundsRevert(policyId, 4);
+            if (addrs.defender == address(0)) _boundsRevert(policyId, 1);
+        }
+
         // --- Check 8: per-user quota (worst-case, limit-based cost). ---
         if (caps.maxSpendPerTx != 0 && worstCaseCost > caps.maxSpendPerTx) {
             revert MaxSpendPerTxExceeded(worstCaseCost, caps.maxSpendPerTx);
@@ -1551,8 +1696,27 @@ library GasPassPaymasterLib {
         // with an uncaught revert and never by passing the cap.
         if (addrs.defender != address(0)) {
             if (addrs.defender.code.length == 0) revert GlobalCapExceeded(worstCaseCost);
+            // R-23 F-B bundle-proof cap check: validation is `view`,
+            // so every op in one bundle checks against the same
+            // pre-bundle recorded spend — N ops could each pass a
+            // cap that their SUM overshoots (probe: 12 post-cancel
+            // ops charged 1.71x a 0.002 ether cap in one bundle).
+            // Counting every OTHER op's committed reservation
+            // (policy-wide, own excluded — this op's worst case is
+            // counted directly) makes the aggregate in-flight worst
+            // case visible to each validation: with mandatory
+            // reservations >= worst case per op (F-A), recorded +
+            // worst_i + sum_{j != i} reserved_j <= cap for each i
+            // implies the bundle's total actual charge <= cap -
+            // recorded. The reservation read is stipend-capped and
+            // fail-closed; a reservation contract without the F-B
+            // getter fails closed here (migration: redeploy the
+            // reservation layer with the paymaster unit). With no
+            // reservation layer configured there is nothing to add
+            // and behaviour is exactly the pre-F-B check.
+            uint256 capExposure = _capExposure(policyId, user, userOpHash, worstCaseCost, addrs);
             // Phase 8.5.10 (CH-46): gas-capped, as checkQuota above.
-            try ISelfDefendingControllerLib(addrs.defender).checkGlobalCaps{gas: VALIDATION_DEFENDER_CALL_GAS}(worstCaseCost) returns (bool ok) {
+            try ISelfDefendingControllerLib(addrs.defender).checkGlobalCaps{gas: VALIDATION_DEFENDER_CALL_GAS}(capExposure) returns (bool ok) {
                 if (!ok) revert GlobalCapExceeded(worstCaseCost);
             } catch {
                 revert GlobalCapExceeded(worstCaseCost);
@@ -1587,6 +1751,34 @@ library GasPassPaymasterLib {
         }
     }
 
+
+    /// @notice R-23 F-B: worst-case cost plus every OTHER op's
+    ///         committed policy-wide reservation (own excluded),
+    ///         saturating at uint256 max. Split out of
+    ///         `checkSpending` (stack depth). Fail-closed: a
+    ///         codeless or unreadable reservation layer (including
+    ///         a pre-F-B contract without the getter) reverts
+    ///         `GlobalCapExceeded`.
+    function _capExposure(
+        bytes32 policyId,
+        address user,
+        bytes32 userOpHash,
+        uint256 worstCaseCost,
+        EvalAddrs memory addrs
+    ) internal view returns (uint256) {
+        if (addrs.reservation == address(0)) return worstCaseCost;
+        uint256 reservedPolicy;
+        try ISponsorshipReservationLib(addrs.reservation).reservedByPolicyExcluding{
+            gas: VALIDATION_RESERVATION_CALL_GAS
+        }(policyId, user, userOpHash) returns (uint256 r) {
+            reservedPolicy = r;
+        } catch {
+            revert GlobalCapExceeded(worstCaseCost);
+        }
+        return reservedPolicy > type(uint256).max - worstCaseCost
+            ? type(uint256).max
+            : worstCaseCost + reservedPolicy;
+    }
 
     /// @notice Committed reservations for (policy, user), EXCLUDING
     ///         the op's own active, unexpired reservation for
@@ -2463,11 +2655,13 @@ library GasPassPaymasterLib {
             // stream that would otherwise validate Ok — exactly the
             // gap shape (active, authorized, existing stream with
             // the wrong policy). An INACTIVE stream never reaches
-            // this line (it returns Cancelled above), which is safe:
-            // `_boundStreamId` pins bytes32(0) for inactive streams,
-            // so postOp never debits them and a mismatched
-            // cancelled/paused link can never reach
-            // `onlyPolicyPaymaster`. Placed last also keeps the
+            // this line (it returns Cancelled above); since R-23 F-C
+            // `_boundStreamId` pins inactive ids so postOp can
+            // debitFallback, and a mismatched cancelled/paused link
+            // reaching `debitFallback` is safe: the controller
+            // requires the caller to be the paymaster bound to the
+            // stream's OWN policy, and the lib catches any revert
+            // (`FallbackDebitFailed`) while base settlement records. Placed last also keeps the
             // `getStream` call cheap: the stream's storage slots
             // are already warm from the `isStreamInactive` /
             // `accruedQuota` reads above. An unreadable read fails
@@ -2480,8 +2674,8 @@ library GasPassPaymasterLib {
             // Phase 8.5.84 (S1): the stream's OWN user must equal
             // the op sender — same placement rationale as the
             // policy check above (inactive streams never reach
-            // here and pin bytes32(0), so a mismatched cancelled
-            // link still settles base-only).
+            // here; a mismatched cancelled link settles base-only
+            // with the F-C debit attempt caught as above).
             if (streamUser != user) return StreamWiringStatus.StreamUserMismatch;
             return StreamWiringStatus.Ok;
         } catch {
@@ -2522,6 +2716,12 @@ interface ISponsorshipReservationLib {
         external
         view
         returns (uint256 reserved);
+    /// @notice R-23 F-B: policy-wide committed reservations
+    ///         excluding the op's own (see SponsorshipReservation).
+    function reservedByPolicyExcluding(bytes32 policyId, address user, bytes32 userOpHash)
+        external
+        view
+        returns (uint256 reserved);
     function hasReservation(bytes32 userOpHash) external view returns (bool exists);
     function settle(bytes32 userOpHash, uint256 settledAmount) external;
 }
@@ -2530,6 +2730,9 @@ interface ISponsorshipReservationLib {
 interface IGasStreamControllerLib {
     function accruedQuota(bytes32 streamId) external view returns (uint256 available);
     function spendFromStream(bytes32 streamId, uint256 amount) external;
+    /// @notice R-23 F-C: fallback quota consumption (see
+    ///         GasStreamController.debitFallback).
+    function debitFallback(bytes32 streamId, uint256 amount) external returns (uint256 debited);
     function authorizedSpenders(address spender) external view returns (bool allowed);
     /// @notice Phase 8.5.54 (C5): the controller's registry pointer,
     ///         read at validation so a controller wired to a different

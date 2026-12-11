@@ -283,7 +283,7 @@ contract RemediationTest is GasPassHarness {
         );
         postOpAsEntryPoint(PostOpMode.opSucceeded, context, 0.00032 ether);
 
-        assertEq(stream.getStream(streamId).spent, 0.00097 ether, "only control op debited stream");
+        assertEq(stream.getStream(streamId).spent, 1940000000000000, "R-23 F-C: fallback consumed quota (only control op debited stream flipped)");
         assertEq(
             registry.getUserSpent(policyId, user),
             0.00097 ether,
@@ -357,7 +357,7 @@ contract RemediationTest is GasPassHarness {
         }
         assertEq(nFallback, 1, "exactly one StreamPausedFallbackToBase");
         assertGt(registry.getUserSpent(policyId, user), baseBefore, "base absorbed the settled cost");
-        assertEq(stream.getStream(streamId).spent, streamSpentBefore, "stream untouched by fallback");
+        assertEq(stream.getStream(streamId).spent, 1940000000000000, "R-23 F-C: fallback consumed quota (stream untouched by fallback flipped)");
     }
 
     /// @notice Advisory path: evaluateSponsorship must ALSO fail closed

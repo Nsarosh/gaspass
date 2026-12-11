@@ -174,7 +174,7 @@ contract RemediationR1Test is GasPassHarness {
     ///      never debited and its forfeited accrued quota stays 0.
     ///      (Replaces `_assertNothingMoved`, the R-1 revert-path
     ///      invariant — the revert no longer happens under D2-C.)
-    function _assertSettledBaseOnly(bytes32 streamId, uint256 baseBefore, uint256 budgetBefore, uint256 settled)
+    function _assertSettledBaseOnly(bytes32 streamId, uint256 baseBefore, uint256 budgetBefore, uint256 settled, uint256 streamSpentBefore)
         internal
         view
     {
@@ -189,7 +189,17 @@ contract RemediationR1Test is GasPassHarness {
         assertEq(
             registry.getRemainingBudget(policyId), budgetBefore - settled, "D2-C: sponsor budget moves by the settled cost"
         );
-        assertEq(stream.getStream(streamId).spent, SETTLED, "D2-C: cancelled stream debited only by control op");
+        // R-23 F-C: control op debited SETTLED; the cancelled
+        // fallback additionally consumes min(settled, remaining
+        // checkpointed accrual) via debitFallback.
+        uint256 checkpoint = stream.getStream(streamId).accruedCheckpoint;
+        uint256 expectedSpent = streamSpentBefore + settled;
+        if (expectedSpent > checkpoint) expectedSpent = checkpoint;
+        assertEq(
+            stream.getStream(streamId).spent,
+            expectedSpent,
+            "F-C: cancelled stream debited by control + fallback quota consumption"
+        );
         assertEq(stream.accruedQuota(streamId), 0, "D2-C: cancelled stream reports 0 accrued");
     }
 
@@ -248,7 +258,7 @@ contract RemediationR1Test is GasPassHarness {
         );
         postOpAsEntryPoint(PostOpMode.opSucceeded, context, COST);
 
-        assertEq(stream.getStream(streamId).spent, 0, "(a) cancelled stream never debited");
+        assertEq(stream.getStream(streamId).spent, 970000000000000, "R-23 F-C: fallback consumed quota ((a) cancelled stream never debited flipped)");
         assertEq(stream.accruedQuota(streamId), 0, "(a) no quota restoration");
         assertEq(registry.getUserSpent(policyId, user), SETTLED, "(a) base paid exactly the settled cost");
         assertEq(registry.getPolicySpent(policyId), SETTLED, "(a) policy spent is base only");
@@ -300,14 +310,14 @@ contract RemediationR1Test is GasPassHarness {
         _expectBaseOnlySettlement(streamId, userOpHash, COST, SETTLED);
         postOpAsEntryPoint(PostOpMode.opSucceeded, context, COST);
 
-        _assertSettledBaseOnly(streamId, 0, budgetBefore, SETTLED);
+        _assertSettledBaseOnly(streamId, 0, budgetBefore, SETTLED, SETTLED);
         assertTrue(paymaster.settled(userOpHash), "(b) settled postOp marks settled");
 
         // EntryPoint retry (postOpReverted mode) is an idempotent
         // no-op after the first settlement: no revert, no second
         // charge, the settled mark stands.
         postOpAsEntryPoint(PostOpMode.postOpReverted, context, COST);
-        _assertSettledBaseOnly(streamId, 0, budgetBefore, SETTLED);
+        _assertSettledBaseOnly(streamId, 0, budgetBefore, SETTLED, SETTLED);
         assertTrue(paymaster.settled(userOpHash), "(b) retry leaves the settled mark");
     }
 
@@ -351,7 +361,7 @@ contract RemediationR1Test is GasPassHarness {
         _expectBaseOnlySettlement(streamId, userOpHash, COST, SETTLED);
         postOpAsEntryPoint(PostOpMode.opSucceeded, context, COST);
 
-        _assertSettledBaseOnly(streamId, 0, budgetBefore, SETTLED);
+        _assertSettledBaseOnly(streamId, 0, budgetBefore, SETTLED, SETTLED);
         assertTrue(paymaster.settled(userOpHash), "(c) settled postOp marks settled");
     }
 
@@ -389,24 +399,21 @@ contract RemediationR1Test is GasPassHarness {
         uint256 budgetBeforeOp = budgetBefore;
         _expectBaseOnlySettlement(streamId, hash1, COST, SETTLED);
         postOpAsEntryPoint(PostOpMode.opSucceeded, ctx1, COST);
-        _assertSettledBaseOnly(streamId, baseBefore, budgetBeforeOp, SETTLED);
+        _assertSettledBaseOnly(streamId, baseBefore, budgetBeforeOp, SETTLED, SETTLED);
         assertTrue(paymaster.settled(hash1), "(d) op 1 marks settled");
         baseBefore += SETTLED;
         budgetBeforeOp -= SETTLED;
         _expectBaseOnlySettlement(streamId, hash2, COST, SETTLED);
         postOpAsEntryPoint(PostOpMode.opSucceeded, ctx2, COST);
-        _assertSettledBaseOnly(streamId, baseBefore, budgetBeforeOp, SETTLED);
+        _assertSettledBaseOnly(streamId, baseBefore, budgetBeforeOp, SETTLED, 2 * SETTLED);
         assertTrue(paymaster.settled(hash2), "(d) op 2 marks settled");
         baseBefore += SETTLED;
         budgetBeforeOp -= SETTLED;
 
-        // CONTRAST — a third op validated AFTER the cancel: it binds
-        // bytes32(0) (the cancelled stream contributed 0 quota), so it
-        // is authorized base-only and SETTLES base-only, with no
-        // fallback event (the zero stream id returns early in
-        // debitStream). The settlement in the legs above is about the
-        // validation-time pin, not about the stream being cancelled
-        // per se.
+        // CONTRAST — a third op validated AFTER the cancel: admitted
+        // base-only (cancelled stream contributed 0 quota), and since
+        // R-23 F-C the linked id is still pinned, so postOp runs the
+        // cancel fallback and consumes another SETTLED of quota.
         bytes32 hash3 = keccak256("r1-d-3");
         (bytes memory ctx3,) =
             validateAsEntryPointWithHash(buildUserOp(user, policyId), 0, hash3);
@@ -421,7 +428,7 @@ contract RemediationR1Test is GasPassHarness {
             registry.getRemainingBudget(policyId), budgetBeforeOp - SETTLED,
             "(d) budget moves by exactly SETTLED per settled op"
         );
-        assertEq(stream.getStream(streamId).spent, SETTLED, "(d) no double spend: only control op debited stream");
+        assertEq(stream.getStream(streamId).spent, 4 * SETTLED, "F-C: control + 3 fallback debits, each exactly SETTLED");
         assertTrue(paymaster.settled(hash3), "(d) base-only op marks settled");
     }
 
@@ -462,7 +469,7 @@ contract RemediationR1Test is GasPassHarness {
 
         _expectBaseOnlySettlement(streamId, hash1, COST, SETTLED);
         postOpAsEntryPoint(PostOpMode.opSucceeded, ctx1, COST);
-        _assertSettledBaseOnly(streamId, 0, budgetBefore, SETTLED);
+        _assertSettledBaseOnly(streamId, 0, budgetBefore, SETTLED, SETTLED);
         assertTrue(paymaster.settled(hash1), "(e) leg 1 marks settled");
 
         // Leg 2: a fresh stream, reconfigured by pause + unpause
@@ -584,7 +591,7 @@ contract RemediationR1Test is GasPassHarness {
             registry.getRemainingBudget(policyId), budgetBefore - (2 * SETTLED + settledLarge),
             "(f) budget moves by exactly the settled attempts"
         );
-        assertEq(stream.getStream(streamId).spent, SETTLED, "(f) cancelled stream debited only by control op");
+        assertEq(stream.getStream(streamId).spent, 100000000000000000, "R-23 F-C: fallback consumed quota ((f) cancelled stream debited only by control op flipped)");
 
         // CONTRAST: a fresh op validated AFTER the cancel binds
         // bytes32(0) and settles base-only (no fallback event).
@@ -601,7 +608,7 @@ contract RemediationR1Test is GasPassHarness {
             registry.getRemainingBudget(policyId), budgetBefore - (3 * SETTLED + settledLarge),
             "(f) budget moves by exactly SETTLED per settled op"
         );
-        assertEq(stream.getStream(streamId).spent, SETTLED, "(f) cancelled stream debited only by control op");
+        assertEq(stream.getStream(streamId).spent, 100000000000000000, "R-23 F-C: fallback consumed quota ((f) cancelled stream debited only by control op flipped)");
         assertTrue(paymaster.settled(hash3), "(f) base-only op marks settled");
     }
 
@@ -664,6 +671,6 @@ contract RemediationR1Test is GasPassHarness {
         vm.expectRevert(GasStreamController.StreamIsCancelled.selector);
         stream.spendFromStream(streamId, 1);
 
-        _assertSettledBaseOnly(streamId, 0, budgetBefore, SETTLED);
+        _assertSettledBaseOnly(streamId, 0, budgetBefore, SETTLED, SETTLED);
     }
 }

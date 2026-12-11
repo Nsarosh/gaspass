@@ -132,8 +132,8 @@ library StreamControllerPreflight {
         returns (bytes32)
     {
         bytes memory code = artifactCode;
-        uint256[4] memory starts = [uint256(478), uint256(3372), uint256(3429), uint256(3533)];
-        for (uint256 s = 0; s < 4; s++) {
+        uint256[6] memory starts = [uint256(504), uint256(848), uint256(964), uint256(3937), uint256(3994), uint256(4098)];
+        for (uint256 s = 0; s < 6; s++) {
             uint256 off = starts[s] + 12;
             for (uint256 i = 0; i < 20; i++) {
                 code[off + i] = bytes20(registryAddr)[i];
