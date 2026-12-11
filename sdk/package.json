@@ -35,7 +35,8 @@
     "test:watch": "vitest",
     "typecheck:examples": "tsc -p tsconfig.examples.json --noEmit",
     "example:quickstart": "tsx examples/quickstart.ts",
-    "preflight": "tsx examples/preflight-cli.ts"
+    "preflight": "tsx examples/preflight-cli.ts",
+    "example:scoped-grant": "tsx examples/scoped-grant.ts"
   },
   "type": "module",
   "types": "./dist/index.d.ts",

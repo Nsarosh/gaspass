@@ -176,6 +176,12 @@ jobs:
       - name: CSP gate (built shell policy)
         run: node scripts/check-csp.mjs
 
+      # Bundle budget gate: initial-load chunks (index + vendor +
+      # CSS) gzip sizes printed exactly; over-budget fails instead of
+      # silently slowing first paint (scripts/check-bundle-budget.mjs).
+      - name: Bundle budget gate (initial-load gzip)
+        run: node scripts/check-bundle-budget.mjs
+
   clone-smoke:
     # S3-A1 (Day 1 hardening): the stream-controller codehash pin is
     # per-exact-build and the remapping set feeds the metadata hash.

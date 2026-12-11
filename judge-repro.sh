@@ -119,6 +119,7 @@ run_curated_tests() {
     test/explain.test.ts \
     test/reconcile.test.ts \
     test/quickstart.test.ts \
+    test/scoped-grant.test.ts \
     test/preflight-cli.test.ts)
 }
 

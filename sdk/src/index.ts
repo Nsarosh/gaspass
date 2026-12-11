@@ -247,6 +247,7 @@ export type {
   PollingConfig,
   PostOpModeName,
   Quota,
+  ScopedCall,
   SponsoredTransactionStatus,
   SponsorshipChecklist,
   SponsorshipEvaluation,

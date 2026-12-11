@@ -42,14 +42,14 @@ and limitations: `SUBMISSION_README.md`; evidence index:
 |---|---|---|
 | **5 min** | `docs/EVALUATOR_CHECKLIST.md` §"5-minute judge path": boundary table below → `./judge-repro.sh` → spot-check one tx hash → `docs/LIMITATIONS.md` | Exact-edge / +1-wei boundary behaviour, wei-exact reconciliation (and 1-wei tamper → `mismatch`), and the disclosed limits (R-23 OPEN, streams OFF, no public bundler) |
 | **15 min** | 5-min path + hosted demo https://nsarosh.github.io/gaspass/ (read-only, LIVE-default, UNKNOWN on RPC failure) + `docs/ARCHITECTURE_OVERVIEW.md` + "Deployment and live proof" and "AI Sponsorship Intelligence Suite" below | Live-read trust labelling, singleton/unit/proof-unit topologies, op1–op4 accounting, deterministic AI suite (no LLM) |
-| **60 min** | 15-min path + full suites (`docs/QUICKSTART.md` §3: Foundry 1,680/0/0, SDK 315/315, app 735/735, detector 419/419, intelligence 40/40, monitor 59/59) + `evidence/` packs + `docs/THREAT_MODEL.md` | Every headline number re-run locally; claim-to-source mapping in `EVIDENCE_PACK_INDEX.md` |
+| **60 min** | 15-min path + full suites (`docs/QUICKSTART.md` §3: Foundry 1,680/0/0, SDK 319/319, app 735/735, detector 419/419, intelligence 40/40, monitor 59/59) + `evidence/` packs + `docs/THREAT_MODEL.md` | Every headline number re-run locally; claim-to-source mapping in `EVIDENCE_PACK_INDEX.md` |
 
 **Demo video staleness, stated plainly:** the v3 recording predates
 op4, the native willPay adapter, the AI suite, the Frost Blue identity,
 and the ScopedAuthorization proof unit. Its proof beat shows the
 then-current counts (Foundry 1,527, SDK 301, app 307, commit `98a2450`)
 and its limitations beat says "no live detector feed" — both superseded
-(current: Foundry 1,680, SDK 315, app 735; detector feed is
+(current: Foundry 1,680, SDK 319, app 735; detector feed is
 browser-local over a 10,000-block singleton/unit/proof window). The boundary,
 quickstart, and reconciliation beats remain accurate. Current script:
 `docs/DEMO_SCRIPT.md` (includes the exact re-render plan); do not cite
@@ -504,7 +504,7 @@ the badge above reflects the latest `main` run.
 
 | Suite | Result |
 |---|---|
-| SDK (vitest) | **315/315** (19 files; 301 + 14 preflight-CLI, Phase 8.5.97); typecheck, typecheck:examples, build exit 0 |
+| SDK (vitest) | **319/319** (20 files; 315 + 4 scoped-grant, 2026-12-12); typecheck, typecheck:examples, build exit 0 |
 | Dashboard app | **735/735** (399 baseline + AI suite: aiIntelligence 89, copilot 124, detectorFeed 104, judgePath 19); typecheck and production build exit 0; WCAG 2.2 AA on contrast recomputation (no screen-reader session run) |
 | Foundry | **1,680 passed / 0 failed / 0 skipped** (1,680 total, 109 suites, exit 0 — fully green since Phase 8.5.96, +35 native-adapter tests Phase 8.5.97, +29 Day 1 S1-02/03/04 security-fix tests 2026-12-11; the former 56 failures + 2 skips were test-rig setup and outdated expectations, zero contract bugs — see `docs/FAQ.md`) |
 | Detector (Python) | 419/419 (394 + 15 risk-predictor + 10 score-transparency), intelligence correlation 40/40 (34 + 6 score-transparency), monitor 59/59 (Candidate B cursor pipeline, 2026-12-11; +2 Day-1 hardening); adversarial 83/85 with 2 documented expected-fail findings (F3, F7) |

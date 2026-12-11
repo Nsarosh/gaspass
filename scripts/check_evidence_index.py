@@ -33,10 +33,21 @@ def main() -> int:
         if tok.startswith(NON_PATH_PREFIXES):
             external += 1
             continue
-        # Only tokens that look like repo paths (known top-level dirs
-        # or a file extension) are checked; prose fragments with a
-        # slash (e.g. "pause/cancel") are not paths.
-        if not re.search(r"\.(md|json|ts|tsx|sol|sh|py|yml|toml)$", tok) and not tok.endswith("/"):
+        # Only tokens that look like repo paths are checked; prose
+        # fragments with a slash (e.g. "pause/cancel") are not paths.
+        # A token is a path if it carries a file extension, ends in
+        # "/", or starts with a known top-level repo directory — the
+        # last clause covers extension-less directory citations such
+        # as `detector/tests`, which the extension rule alone missed.
+        known_top = (
+            ".github/", "app/", "contracts/", "deployments/", "detector/",
+            "docs/", "evidence/", "reports/", "scripts/", "sdk/", "tests/",
+        )
+        if (
+            not re.search(r"\.(md|json|ts|tsx|sol|sh|py|yml|toml|mjs)$", tok)
+            and not tok.endswith("/")
+            and not tok.startswith(known_top)
+        ):
             continue
         checked += 1
         if not os.path.exists(os.path.join(ROOT, tok.rstrip("/"))):

@@ -86,6 +86,7 @@ import type {
   PolicyInspection,
   PolicyStatus,
   Quota,
+  ScopedCall,
   SponsorshipChecklist,
   SponsorshipEvaluation,
   Stream,
@@ -450,9 +451,28 @@ export class GasPassInspector {
     return this.config.defenderAddress;
   }
 
-  private async latestTimestamp(): Promise<bigint> {
-    const block = await this.client.getBlock({ blockTag: 'latest' });
-    return block.timestamp;
+  /** In-flight `getBlock('latest')` shared by concurrent reads.
+   * Composite reads (`evaluateSponsorship`, `getEntitlement`) fan out
+   * several expiry derivations at once; without sharing, each issued
+   * its own identical RPC. Dedupe is in-flight only — the promise is
+   * dropped on settle, so no timestamp is ever served stale beyond
+   * the concurrency window that requested it. */
+  private inFlightLatestTimestamp: Promise<bigint> | null = null;
+
+  private latestTimestamp(): Promise<bigint> {
+    if (this.inFlightLatestTimestamp === null) {
+      const pending = this.client
+        .getBlock({ blockTag: 'latest' })
+        .then((block) => block.timestamp);
+      this.inFlightLatestTimestamp = pending;
+      const clear = () => {
+        if (this.inFlightLatestTimestamp === pending) {
+          this.inFlightLatestTimestamp = null;
+        }
+      };
+      pending.then(clear, clear);
+    }
+    return this.inFlightLatestTimestamp;
   }
 
   /** Read a view that may revert for "not found" — rethrow as the typed SDK error. */
@@ -550,6 +570,50 @@ export class GasPassInspector {
         abi: gasPassRegistryAbi,
         functionName: 'getAuthorization',
         args: [policyId, checkedUser],
+      }),
+      this.latestTimestamp(),
+    ]);
+    const { granted, expiry } = toAuthorization(raw);
+    return { granted, expiry, expired: expiry !== 0n && now > expiry };
+  }
+
+  /** Registry `getAuthorizationForCalls` + derived expiry flag: the
+   * PER-OPERATION authorization read. A scoped-grant-only user is
+   * granted only when every supplied call matches the grant's signed
+   * target AND selector (a registry grant authorizes independently —
+   * OR semantics, as on-chain). This is the read to gate sponsorship
+   * advice on; `getAuthorization`/`isAuthorized` are scope-blind.
+   * Fail-closed locally: an empty call list, a malformed target, or a
+   * non-4-byte selector throws `ValidationError` before any RPC —
+   * an operation that calls nothing must not ride a scoped grant. */
+  async getAuthorizationForCalls(
+    policyId: Hex,
+    user: Address,
+    calls: readonly ScopedCall[],
+  ): Promise<Authorization> {
+    assertBytes32(policyId, 'policyId');
+    const checkedUser = assertAddress(user, 'user');
+    if (!Array.isArray(calls) || calls.length === 0) {
+      throw new ValidationError(
+        'getAuthorizationForCalls requires at least one call: an empty call list never authorizes a scoped grant.',
+        { details: { calls: Array.isArray(calls) ? '[]' : typeof calls } },
+      );
+    }
+    const targets = calls.map((call, i) => {
+      if (call === null || typeof call !== 'object') {
+        throw new ValidationError(`calls[${i}] must be a { target, selector } object.`);
+      }
+      return assertAddress(call.target, `calls[${i}].target`);
+    });
+    const selectors = calls.map((call, i) =>
+      assertHexSelector(call.selector, `calls[${i}].selector`),
+    );
+    const [raw, now] = await Promise.all([
+      this.client.readContract({
+        address: this.config.registryAddress,
+        abi: gasPassRegistryAbi,
+        functionName: 'getAuthorizationForCalls',
+        args: [policyId, checkedUser, targets, selectors],
       }),
       this.latestTimestamp(),
     ]);
@@ -1402,7 +1466,12 @@ export class GasPassInspector {
     ] = await Promise.all([
       this.latestTimestamp(),
       this.isPolicyActive(policyId),
-      this.getAuthorization(policyId, user),
+      // Per-operation scope binding (not the scope-blind existence
+      // read): a scoped-grant-only user evaluating an out-of-scope
+      // target/selector must read authorized=false here, matching
+      // paymaster validation — otherwise the checklist said
+      // authorized=true and the rejection degraded to UNKNOWN_ERROR.
+      this.getAuthorizationForCalls(policyId, user, [{ target, selector }]),
       this.getEntitlement(policyId, user),
       this.getQuota(policyId, user),
       this.getRemainingBudget(policyId),
@@ -1513,7 +1582,7 @@ export class GasPassInspector {
       rejection = new UserNotAuthorizedError(
         auth.expired
           ? `User ${user} is not authorized under policy ${policyId}: the authorization expired at ${auth.expiry.toString()}.`
-          : `User ${user} is not authorized under policy ${policyId} (or the authorization was revoked).`,
+          : `User ${user} is not authorized under policy ${policyId} for target ${target} selector ${selector} (no grant, revoked, or the scoped grant does not cover this call).`,
         { details: { policyId, user } },
       );
     } else if (!checks.entitlementValid) {

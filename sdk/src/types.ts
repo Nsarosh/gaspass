@@ -102,11 +102,22 @@ export interface PolicyInspection {
   evaluatedAt: bigint;
 }
 
-/** A user's authorization record under a policy (registry `getAuthorization`).
- * SCOPE-BLIND existence read: it cannot tell whether a scoped grant
- * authorizes a specific target/selector — per-operation enforcement
- * is on-chain (`getAuthorizationForCalls`, paymaster validation);
- * there is no SDK ScopedAuthorization helper yet. */
+/** One decoded call of a UserOperation, for per-operation scoped
+ * authorization reads (`GasPassInspector.getAuthorizationForCalls`).
+ * A scoped grant authorizes an operation only when EVERY call matches
+ * the grant's signed target AND selector; an empty call list never
+ * rides a scoped grant (fail-closed, mirroring the contracts). */
+export interface ScopedCall {
+  target: Address;
+  /** 4-byte function selector (`0x` + 8 hex characters). */
+  selector: Hex;
+}
+
+/** A user's authorization record under a policy. From the registry's
+ * scope-blind `getAuthorization` this is existence only; from
+ * `getAuthorizationForCalls` (via the SDK helper of the same name) it
+ * additionally binds the operation's actual target/selector pairs —
+ * the read sponsorship gating must use for scoped grants. */
 export interface Authorization {
   granted: boolean;
   /** 0 = never expires. */

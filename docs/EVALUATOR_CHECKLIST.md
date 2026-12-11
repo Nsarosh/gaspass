@@ -1,6 +1,6 @@
 # Evaluator Checklist — GasPass (Build Gasless on Pharos)
 
-Current at 2026-12-11 (Foundry 1,680/0/0, SDK 315/315, app 735/735,
+Current at 2026-12-11 (Foundry 1,680/0/0, SDK 319/319, app 735/735,
 detector 419/419, intelligence 40/40, monitor 59/59; ScopedAuthorization
 proof unit live, S1-02/03/04 in repo not live). This page maps each judging criterion to the
 exact place its evidence lives — file, transaction hash, or command —
@@ -107,7 +107,7 @@ it exactly; it is not presented as GasPass contract execution.
 |---|---|---|
 | Clone | `git clone --recursive https://github.com/Nsarosh/gaspass` (submodule needed only for the contract path) | Public repo, `main`, MIT |
 | Offline quickstart | `npm --prefix sdk install && npm --prefix sdk run example:quickstart` | Exact output in `docs/QUICKSTART.md` §1; exits non-zero if any asserted value drifts |
-| SDK suite | `forge build` first (artifacts in `out/`; Anvil on PATH), then `npm --prefix sdk test` — order in `docs/QUICKSTART.md` §3 | 315/315 |
+| SDK suite | `forge build` first (artifacts in `out/`; Anvil on PATH), then `npm --prefix sdk test` — order in `docs/QUICKSTART.md` §3 | 319/319 |
 | Dashboard suite | `npm --prefix app install && npm --prefix app test` (Node ≥ 22.18) | 735/735 |
 | Contract suite | `forge test` | 1,680 passed / 0 failed / 0 skipped (109 suites), exit 0 |
 | Detector suites | `python3 -m unittest discover -s detector/tests`, `python3 -m unittest discover -s detector/intelligence/tests`, and `python3 -m unittest discover -s detector/monitor/tests` | 419/419, 40/40, and 59/59 (adversarial 83/85, 2 honest expected-fails F3/F7) |
