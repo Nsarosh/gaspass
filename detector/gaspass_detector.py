@@ -1117,6 +1117,24 @@ class GasPassDetector:
                     f"paymaster defender {ident['defender']} has no code — "
                     f"misconfigured paymaster, refusing to classify"
                 )
+        # Registry must be a contract (adversarial Finding 8): a paymaster
+        # bound to an EOA/zero registry is misconfigured, not safe.
+        reg_code = self._get_code(ident["registry"], block_tag)
+        if len(reg_code) == 0:
+            raise WrongAddress(
+                f"paymaster registry {ident['registry']} has no code — "
+                f"misconfigured paymaster, refusing to classify"
+            )
+        # Stream controller likewise, when configured. address(0) is the
+        # legitimate streams-OFF state (the live Atlantic deployment), so
+        # only a non-zero controller is code-checked.
+        if ident["streamController"] != "0x" + "00" * 20:
+            sc_code = self._get_code(ident["streamController"], block_tag)
+            if len(sc_code) == 0:
+                raise WrongAddress(
+                    f"paymaster streamController {ident['streamController']} "
+                    f"has no code — misconfigured paymaster, refusing to classify"
+                )
         return ident
 
     # -- (2) fresh reads: one pinned snapshot --
@@ -1987,6 +2005,16 @@ class GasPassDetector:
                 raise StaleState(
                     f"pinned block {b0} is {age:.0f}s old (max "
                     f"{self.max_block_age_seconds}s) — RPC is behind, reads are stale"
+                )
+            # Adversarial Finding 9: a far-future block timestamp has
+            # negative age and passed the check above. Beyond the same
+            # tolerance used for staleness (clock-skew allowance), a
+            # future timestamp means the RPC/clock cannot be trusted.
+            if age < -self.max_block_age_seconds:
+                raise StaleState(
+                    f"pinned block {b0} timestamp is {-age:.0f}s in the "
+                    f"future (tolerance {self.max_block_age_seconds}s) — "
+                    f"RPC or local clock is wrong, reads are not trusted"
                 )
             tag0 = hex(b0)
 

@@ -14,7 +14,13 @@
  * endpoint with the Debug API enabled. This client never invents a
  * bundler URL and never falls back to direct `handleOps` submission.
  */
-import { BundlerError, decodeSponsorshipError, UserOpTimeoutError, type GasPassError } from './errors.js';
+import {
+  BundlerError,
+  ConfigurationError,
+  decodeSponsorshipError,
+  UserOpTimeoutError,
+  type GasPassError,
+} from './errors.js';
 import type { Address, Hex } from 'viem';
 
 /** A v0.7 UserOperation in the JSON form bundlers accept. */
@@ -211,12 +217,29 @@ export class BundlerClient {
     }
   }
 
-  /** Poll until the receipt appears or the timeout elapses. */
+  /**
+   * Poll until the receipt appears or the timeout elapses.
+   * Defaults match the SDK config defaults (`userOpReceiptTimeoutMs`
+   * 120_000, `userOpReceiptPollMs` 2_000 in config.ts). Non-positive or
+   * non-integer values are rejected up front: previously an omitted
+   * timeout (possible from plain JS) produced a NaN deadline and the
+   * poll loop could spin forever if no receipt ever appeared.
+   */
   async waitForUserOperationReceipt(
     userOpHash: Hex,
-    timeoutMs: number,
-    pollMs: number,
+    timeoutMs: number = 120_000,
+    pollMs: number = 2_000,
   ): Promise<UserOperationReceipt> {
+    if (!Number.isInteger(timeoutMs) || timeoutMs <= 0) {
+      throw new ConfigurationError(
+        `timeoutMs must be a positive integer (ms), got: ${String(timeoutMs)}.`,
+      );
+    }
+    if (!Number.isInteger(pollMs) || pollMs <= 0) {
+      throw new ConfigurationError(
+        `pollMs must be a positive integer (ms), got: ${String(pollMs)}.`,
+      );
+    }
     const deadline = Date.now() + timeoutMs;
     for (;;) {
       const receipt = await this.getUserOperationReceipt(userOpHash);

@@ -11,7 +11,7 @@
  * the direct-`handleOps` path cannot drift from the bundler path.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import { concat, createPublicClient, createWalletClient, custom, encodeAbiParameters, encodeErrorResult, encodeFunctionData, encodeFunctionResult, pad, size, toHex, zeroAddress, type Address, type Hex } from 'viem';
+import { concat, createPublicClient, createWalletClient, custom, encodeAbiParameters, encodeErrorResult, encodeFunctionData, encodeFunctionResult, pad, size, toHex, zeroAddress, type Address, type Hex, type PublicClient, type WalletClient } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { entryPoint07Abi, getUserOperationHash } from 'viem/account-abstraction';
 import {
@@ -67,7 +67,8 @@ describe('encodePaymasterAndData', () => {
     expect(encoded).toBe(
       encodeAbiParameters(
         [{ type: 'bytes32' }, { type: 'uint48' }],
-        [POLICY_ID, VALID_UNTIL],
+        // viem types uint48 as number; the SDK encodes the bigint anchor.
+        [POLICY_ID, Number(VALID_UNTIL)],
       ),
     );
     expect(size(encoded)).toBe(64);
@@ -260,7 +261,7 @@ const mockPublicClient = createPublicClient({
             return encodeFunctionResult({
               abi: gasPassRegistryAbi,
               functionName: 'getPolicy',
-              result: mockPolicyResult(),
+              result: mockPolicyResult() as never,
             });
           }
           if (data.slice(0, 10).toLowerCase() === GET_NONCE_SELECTOR.toLowerCase()) {
@@ -288,6 +289,11 @@ const mockPublicClient = createPublicClient({
   }),
 });
 
+// The custom-transport mock's inferred client type is not statically
+// assignable to viem's bare PublicClient/WalletClient generics
+// (contravariant `call`); cast once here instead of at every call site.
+const mockPublicClientTyped = mockPublicClient as unknown as PublicClient;
+
 const testAccount = privateKeyToAccount('0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d');
 
 const mockWalletClient = createWalletClient({
@@ -309,6 +315,8 @@ const mockWalletClient = createWalletClient({
   }),
 });
 
+const mockWalletClientTyped = mockWalletClient as unknown as WalletClient;
+
 const TEST_CALL = { to: '0x5555555555555555555555555555555555555555' as const, data: '0x12345678' as Hex };
 
 function makeCfg(opts: {
@@ -318,7 +326,7 @@ function makeCfg(opts: {
   validityWindowSeconds?: number;
 } = {}): ResolvedGasPassConfig {
   return resolveConfig({
-    walletClient: mockWalletClient,
+    walletClient: mockWalletClientTyped,
     policyId: POLICY_ID,
     accountAddress: SENDER,
     sponsorshipProvider: {
@@ -328,7 +336,7 @@ function makeCfg(opts: {
       rpcUrl: 'http://127.0.0.1:8545',
       chainId: 31337,
     },
-    publicClient: mockPublicClient,
+    publicClient: mockPublicClientTyped,
     ...(opts.paymasterVerificationGasLimit !== undefined
       ? { paymasterVerificationGasLimit: opts.paymasterVerificationGasLimit }
       : {}),
@@ -371,7 +379,7 @@ describe('P0 paymaster gas floors (Phase 8.2)', () => {
     const bundler = mockBundler(FULL_ESTIMATE(350_000n, 550_000n), (req) => {
       captured = req;
     });
-    await buildSignedUserOp(makeCfg(), mockPublicClient, mockWalletClient, TEST_CALL, bundler);
+    await buildSignedUserOp(makeCfg(), mockPublicClientTyped, mockWalletClientTyped, TEST_CALL, bundler);
     expect(captured).toBeDefined();
     expect(BigInt((captured as BundlerUserOperation).paymasterVerificationGasLimit)).toBeGreaterThanOrEqual(300_000n);
     expect(BigInt((captured as BundlerUserOperation).paymasterPostOpGasLimit)).toBeGreaterThanOrEqual(650_000n);
@@ -379,28 +387,28 @@ describe('P0 paymaster gas floors (Phase 8.2)', () => {
 
   it('test 2: bundler returns 0n for pm fields -> floors', async () => {
     const bundler = mockBundler(FULL_ESTIMATE(0n, 0n));
-    const { userOp } = await buildSignedUserOp(makeCfg(), mockPublicClient, mockWalletClient, TEST_CALL, bundler);
+    const { userOp } = await buildSignedUserOp(makeCfg(), mockPublicClientTyped, mockWalletClientTyped, TEST_CALL, bundler);
     expect(userOp.paymasterVerificationGasLimit).toBe(toHex(300_000n));
     expect(userOp.paymasterPostOpGasLimit).toBe(toHex(650_000n));
   });
 
   it('test 3: bundler returns below-floor estimates (old 100k/50k) -> clamped to floors', async () => {
     const bundler = mockBundler(FULL_ESTIMATE(100_000n, 50_000n));
-    const { userOp } = await buildSignedUserOp(makeCfg(), mockPublicClient, mockWalletClient, TEST_CALL, bundler);
+    const { userOp } = await buildSignedUserOp(makeCfg(), mockPublicClientTyped, mockWalletClientTyped, TEST_CALL, bundler);
     expect(userOp.paymasterVerificationGasLimit).toBe(toHex(300_000n));
     expect(userOp.paymasterPostOpGasLimit).toBe(toHex(650_000n));
   });
 
   it('test 4: bundler returns above-floor estimates -> verbatim, never padded', async () => {
     const bundler = mockBundler(FULL_ESTIMATE(350_000n, 650_000n));
-    const { userOp } = await buildSignedUserOp(makeCfg(), mockPublicClient, mockWalletClient, TEST_CALL, bundler);
+    const { userOp } = await buildSignedUserOp(makeCfg(), mockPublicClientTyped, mockWalletClientTyped, TEST_CALL, bundler);
     expect(userOp.paymasterVerificationGasLimit).toBe(toHex(350_000n));
     expect(userOp.paymasterPostOpGasLimit).toBe(toHex(650_000n));
   });
 
   it('test 5: bundler returns realistic measured values (218488/436706) -> clamped to floors', async () => {
     const bundler = mockBundler(FULL_ESTIMATE(218_488n, 436_706n));
-    const { userOp } = await buildSignedUserOp(makeCfg(), mockPublicClient, mockWalletClient, TEST_CALL, bundler);
+    const { userOp } = await buildSignedUserOp(makeCfg(), mockPublicClientTyped, mockWalletClientTyped, TEST_CALL, bundler);
     expect(userOp.paymasterVerificationGasLimit).toBe(toHex(300_000n));
     expect(userOp.paymasterPostOpGasLimit).toBe(toHex(650_000n));
   });
@@ -422,8 +430,8 @@ describe('P0 paymaster gas floors (Phase 8.2)', () => {
     ] as const) {
       const { userOp } = await buildSignedUserOp(
         makeCfg({ paymasterVerificationGasLimit: pmVerif, paymasterPostOpGasLimit: pmPostOp, gasLimits }),
-        mockPublicClient,
-        mockWalletClient,
+        mockPublicClientTyped,
+        mockWalletClientTyped,
         TEST_CALL,
       );
       expect(userOp.paymasterVerificationGasLimit).toBe(toHex(pmVerif));
@@ -448,7 +456,7 @@ describe('P0 paymaster gas floors (Phase 8.2)', () => {
       );
       let caught: unknown;
       try {
-        await buildSignedUserOp(makeCfg(), mockPublicClient, mockWalletClient, TEST_CALL, bundler);
+        await buildSignedUserOp(makeCfg(), mockPublicClientTyped, mockWalletClientTyped, TEST_CALL, bundler);
       } catch (err) {
         caught = err;
       }
@@ -473,7 +481,7 @@ describe('P0 paymaster gas floors (Phase 8.2)', () => {
         preVerificationGas: 34_567n,
       }),
     );
-    const { userOp } = await buildSignedUserOp(makeCfg(), mockPublicClient, mockWalletClient, TEST_CALL, bundler);
+    const { userOp } = await buildSignedUserOp(makeCfg(), mockPublicClientTyped, mockWalletClientTyped, TEST_CALL, bundler);
     expect(userOp.callGasLimit).toBe(toHex(123_456n));
     expect(userOp.verificationGasLimit).toBe(toHex(234_567n));
     expect(userOp.preVerificationGas).toBe(toHex(34_567n));
@@ -495,7 +503,7 @@ describe('P0 paymaster gas floors (Phase 8.2)', () => {
 describe('validUntil anchor — 116-byte paymasterData (Phase 8.3, R1)', () => {
   it('default anchor is chainNow + 900 s', async () => {
     const bundler = mockBundler(FULL_ESTIMATE(350_000n, 550_000n));
-    const { userOp } = await buildSignedUserOp(makeCfg(), mockPublicClient, mockWalletClient, TEST_CALL, bundler);
+    const { userOp } = await buildSignedUserOp(makeCfg(), mockPublicClientTyped, mockWalletClientTyped, TEST_CALL, bundler);
     expect(size(userOp.paymasterData)).toBe(64);
     const decoded = decodePaymasterData(userOp.paymasterData);
     expect(decoded.policyId).toBe(POLICY_ID);
@@ -513,8 +521,8 @@ describe('validUntil anchor — 116-byte paymasterData (Phase 8.3, R1)', () => {
       const bundler = mockBundler(FULL_ESTIMATE(350_000n, 550_000n));
       const { userOp } = await buildSignedUserOp(
         makeCfg({ validityWindowSeconds: window }),
-        mockPublicClient,
-        mockWalletClient,
+        mockPublicClientTyped,
+        mockWalletClientTyped,
         TEST_CALL,
         bundler,
       );
@@ -524,7 +532,7 @@ describe('validUntil anchor — 116-byte paymasterData (Phase 8.3, R1)', () => {
 
   it('the SDK no longer emits 84-byte paymasterAndData by default', async () => {
     const bundler = mockBundler(FULL_ESTIMATE(350_000n, 550_000n));
-    const { userOp } = await buildSignedUserOp(makeCfg(), mockPublicClient, mockWalletClient, TEST_CALL, bundler);
+    const { userOp } = await buildSignedUserOp(makeCfg(), mockPublicClientTyped, mockWalletClientTyped, TEST_CALL, bundler);
     expect(size(userOp.paymasterData)).not.toBe(32);
     expect(size(userOp.paymasterData)).toBe(64);
     expect(size(packUserOperation(userOp).paymasterAndData)).not.toBe(84);
@@ -554,7 +562,7 @@ describe('validUntil anchor — 116-byte paymasterData (Phase 8.3, R1)', () => {
     const bundler = mockBundler(FULL_ESTIMATE(350_000n, 550_000n), (req) => {
       captured = req;
     });
-    await buildSignedUserOp(makeCfg(), mockPublicClient, mockWalletClient, TEST_CALL, bundler);
+    await buildSignedUserOp(makeCfg(), mockPublicClientTyped, mockWalletClientTyped, TEST_CALL, bundler);
     expect(captured).toBeDefined();
     expect(size((captured as BundlerUserOperation).paymasterData)).toBe(64);
     expect(decodePaymasterData((captured as BundlerUserOperation).paymasterData).validUntil).toBe(901n);
@@ -613,8 +621,8 @@ describe('pre-reservation hashes the FINAL UserOp (Phase 8.3, R1 step b)', () =>
 
     const result = await executeSponsoredCall(
       makeCfg(),
-      mockPublicClient,
-      mockWalletClient,
+      mockPublicClientTyped,
+      mockWalletClientTyped,
       stubBundler,
       TEST_CALL,
       preReservation,
@@ -686,7 +694,7 @@ describe('pre-sign policy-cap check (F-SDK-EST-1)', () => {
   });
 
   /** Wallet client that counts personal_sign calls (proves "before signing"). */
-  function countingWalletClient(): { client: ReturnType<typeof createWalletClient>; signs: () => number } {
+  function countingWalletClient(): { client: WalletClient; signs: () => number } {
     let signs = 0;
     const client = createWalletClient({
       account: testAccount,
@@ -702,7 +710,7 @@ describe('pre-sign policy-cap check (F-SDK-EST-1)', () => {
         },
       }),
     });
-    return { client, signs: () => signs };
+    return { client: client as unknown as WalletClient, signs: () => signs };
   }
 
   it('bundler estimate over maxGasPerTx throws GasBoundExceededError before signing', async () => {
@@ -712,7 +720,7 @@ describe('pre-sign policy-cap check (F-SDK-EST-1)', () => {
       const bundler = mockBundler(FULL_ESTIMATE(350_000n, 550_000n));
       let caught: unknown;
       try {
-        await buildSignedUserOp(makeCfg(), mockPublicClient, client, TEST_CALL, bundler);
+        await buildSignedUserOp(makeCfg(), mockPublicClientTyped, client, TEST_CALL, bundler);
       } catch (err) {
         caught = err;
       }
@@ -733,7 +741,7 @@ describe('pre-sign policy-cap check (F-SDK-EST-1)', () => {
       const bundler = mockBundler(FULL_ESTIMATE(350_000n, 550_000n));
       let caught: unknown;
       try {
-        await buildSignedUserOp(makeCfg(), mockPublicClient, client, TEST_CALL, bundler);
+        await buildSignedUserOp(makeCfg(), mockPublicClientTyped, client, TEST_CALL, bundler);
       } catch (err) {
         caught = err;
       }
@@ -746,7 +754,7 @@ describe('pre-sign policy-cap check (F-SDK-EST-1)', () => {
   it('caps exactly at the bound pass (boundary is inclusive)', async () => {
     // First build with generous caps to measure the exact worst-case cost.
     const bundler = mockBundler(FULL_ESTIMATE(350_000n, 550_000n));
-    const { userOp } = await buildSignedUserOp(makeCfg(), mockPublicClient, mockWalletClient, TEST_CALL, bundler);
+    const { userOp } = await buildSignedUserOp(makeCfg(), mockPublicClientTyped, mockWalletClientTyped, TEST_CALL, bundler);
     const worst = computeWorstCaseCost({
       callGasLimit: BigInt(userOp.callGasLimit),
       verificationGasLimit: BigInt(userOp.verificationGasLimit),
@@ -757,7 +765,7 @@ describe('pre-sign policy-cap check (F-SDK-EST-1)', () => {
     });
     // Total gas 800k; worst-case cost as measured above.
     await withMockPolicyCaps({ maxGasPerTx: 800_000n, maxSpendPerTx: worst }, async () => {
-      const again = await buildSignedUserOp(makeCfg(), mockPublicClient, mockWalletClient, TEST_CALL, bundler);
+      const again = await buildSignedUserOp(makeCfg(), mockPublicClientTyped, mockWalletClientTyped, TEST_CALL, bundler);
       expect(again.userOp.callGasLimit).toBe(userOp.callGasLimit);
     });
   });
@@ -773,7 +781,7 @@ describe('pre-sign policy-cap check (F-SDK-EST-1)', () => {
       });
       let caught: unknown;
       try {
-        await buildSignedUserOp(cfg, mockPublicClient, client, TEST_CALL);
+        await buildSignedUserOp(cfg, mockPublicClientTyped, client, TEST_CALL);
       } catch (err) {
         caught = err;
       }
@@ -787,7 +795,7 @@ describe('pre-sign policy-cap check (F-SDK-EST-1)', () => {
     try {
       const bundler = mockBundler(FULL_ESTIMATE(350_000n, 550_000n));
       await expect(
-        buildSignedUserOp(makeCfg(), mockPublicClient, mockWalletClient, TEST_CALL, bundler),
+        buildSignedUserOp(makeCfg(), mockPublicClientTyped, mockWalletClientTyped, TEST_CALL, bundler),
       ).rejects.toThrow(BundlerError);
     } finally {
       mockPolicyReadFails = false;
@@ -797,17 +805,17 @@ describe('pre-sign policy-cap check (F-SDK-EST-1)', () => {
   it('assertWithinPolicyCaps rejects an over-cap unsigned op directly', async () => {
     const { op } = await buildUnsignedUserOp(
       makeCfg(),
-      mockPublicClient,
-      mockWalletClient,
+      mockPublicClientTyped,
+      mockWalletClientTyped,
       TEST_CALL,
       mockBundler(FULL_ESTIMATE(350_000n, 550_000n)),
     );
     // Direct unit check: same op, tighter cap — no build/sign involved.
     await withMockPolicyCaps({ maxGasPerTx: 100_000n }, async () => {
-      await expect(assertWithinPolicyCaps(makeCfg(), mockPublicClient, op)).rejects.toThrow(
+      await expect(assertWithinPolicyCaps(makeCfg(), mockPublicClientTyped, op)).rejects.toThrow(
         GasBoundExceededError,
       );
     });
-    await expect(assertWithinPolicyCaps(makeCfg(), mockPublicClient, op)).resolves.toBeUndefined();
+    await expect(assertWithinPolicyCaps(makeCfg(), mockPublicClientTyped, op)).resolves.toBeUndefined();
   });
 });

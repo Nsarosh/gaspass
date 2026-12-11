@@ -3,12 +3,22 @@
 Attacks the detector in `~/workspace/8525-detector/` (read as-is, never
 modified). All files in this directory are Sergeant 2's own work.
 
-## Status — NOT RUN
+## Status — RUN (Phase 8.5.81, 2026-12-11)
 
-Authored 2026-12-09. **Nothing here has been executed.** The copy/run step
-was blocked by an execution-risk safeguard on the shell session (see
-`ADVERSARIAL_RESULTS.md` §0). Do not treat any test as passing until the
-follow-up run executes it after the user go-ahead.
+Authored 2026-12-09 (originally NOT RUN — copy/run was blocked by an
+execution-risk safeguard; that record is history). Re-run in the
+8.5.81 FINAL A-Z pass from the worktree root
+(`python3 -m unittest discover -s detector/tests_adversarial`):
+**85 tests, 80 passing, 5 failing** — and the 5 failures are exactly
+the remaining `TestExpectedFail*` findings: F2 (fallback storm exits
+0 in the detector; the monitor layer alerts on storms), F3 (2 of 3
+fallback events unshipped on-chain), F4 (revoke settlement not
+watched), F6 (foreign-policy events counted), F7 (mid-plan
+floor/trunc divergence when δ>H). Findings 8 (registry/
+streamController code check) and 9 (future block timestamp) were
+fixed in 8.5.81 and their tests now pass. The detector suite
+(`detector/tests`, 377 tests) and monitor suite
+(`detector/monitor/tests`, 38 tests) pass in full.
 
 ## Layout
 

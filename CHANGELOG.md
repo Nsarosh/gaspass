@@ -7,6 +7,35 @@ S2 UI/UX, S3 integration/regression/gas/deliverables). No live deployment, no fu
 moved, no main-repo HEAD change. No new commit in this phase — S1's changes are
 uncommitted (pending coordinator review); the 8 deliverables are uncommitted additions.
 
+## Phase 8.5.81 (FINAL A-Z pass, S3 integration/docs slice)
+
+- SDK: `BundlerClient.waitForUserOperationReceipt` defaults
+  timeout/poll (120_000/2_000 ms, matching config) and validates
+  them — an omitted timeout previously produced a NaN deadline and
+  could poll forever. `ReservationClientConfig.chain` accepts
+  explicit `undefined`. Test-suite type errors fixed:
+  `typecheck:examples` 30 → 0; vitest 155 → 156 (new validation test).
+- Detector: `identify()` code-checks registry and (non-zero)
+  streamController; future block timestamps beyond tolerance fail
+  closed as STALE. Monitor defaults are checkout-relative / XDG
+  state, no hardcoded operator paths. Python suites: 377 + 38 pass;
+  adversarial expected-fail findings 8 → 5.
+- Docs: root README rewritten; SDK README/guide, submission
+  materials, runbook banner, and stale-size corrections brought
+  current (see `SUBMISSION_READINESS.md` §8).
+- Contracts/security (S1): 6 defects fixed with regression tests
+  (saturating-add panics, scoped-grant entitlement OR, QuotaEngine
+  consume saturation, codeless quota-engine rejection, recordAttempt
+  stipend fragility). Foundry 1,437/56/2 → 1,443/56/2, failing set
+  identical. Realistic QuotaEngine `check()` 59,234 → 57,087
+  (margin 766 → 2,913). MED-1 hardening and QuotaEngine deadlock-fix
+  candidates evaluated and rejected as unsafe/topology-changing;
+  B-1:1 and advisory-only baselines stand. R-23 remains OPEN.
+- UI/UX (S2): skip-link/hash-route collision, honest 404, document
+  title, mobile sidebar tab order, responsive overflow, stale copy,
+  WAI-ARIA tabs and contrast/target fixes; 21 fresh screenshots.
+  App 235/235, typecheck/build exit 0, WCAG 2.2 AA PASS.
+
 ## Added (8.5.77)
 
 ### Audit deliverables (worktree root, new)
@@ -140,7 +169,7 @@ uncommitted (pending coordinator review); the 8 deliverables are uncommitted add
 
 ## Unchanged (explicitly)
 
-- `contracts/GasPassPaymaster.sol` — 0 bytes (23,520 B local; live 24,562 B untouched).
+- `contracts/GasPassPaymaster.sol` — 0 bytes changed (23,520 B local and live; the earlier 24,562 B live figure was stale and is retired).
 - Live Atlantic deployment (singleton + unit, both funded and live) — no wiring, no transactions, no record changes. Verified read-only by the final battery.
 - Main repo HEAD (`91998ce`), Simular Box, MEMORY.md, checklist (updated separately by the coordinator).
 

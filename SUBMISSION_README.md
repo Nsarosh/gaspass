@@ -121,7 +121,7 @@ The paymaster contract changed **0 bytes** during the expansion
 - **WCAG 2.2 AA PASS** on contrast recomputation
   (`ACCESSIBILITY_REPORT.md`); no screen-reader session has been run
   (disclosed below).
-- Screenshots in `app/docs/screenshots/` (12 PNGs + report).
+- Screenshots in `app/docs/screenshots/` (21 fresh PNGs + report, Phase 8.5.81).
 
 ## Audit (Nemotron, Phase 8.5.77) and owner decisions (8.5.80)
 
@@ -139,9 +139,11 @@ were **fixed and verified** (6/6 repro tests, 4 invariants, quota-proof
   for submission. No further MED-1 remediation.
 - **QuotaEngine gas budget — RESOLVED, advisory-only** (~14:16 Dhaka):
   realistic configurations work end-to-end; the maximal fully-configured
-  configuration deadlocks (`check()` 107,767 gas > 60,000 stipend;
-  first-write `consume` 244,067 > 150,000 stipend) and is a **documented
-  limitation**, pinned by test. No stipend redesign was attempted.
+  configuration still deadlocks after Phase 8.5.81 gas optimization
+  (`check()` 105,686 gas > 60,000 stipend; first-write `consume`
+  243,636 > 150,000 stipend) and is a **documented limitation**, pinned
+  by test. Safe-fix routes were evaluated and rejected with proof; no
+  stipend redesign was adopted.
 
 Ship gates, freshly re-evaluated in 8.5.80: **5 PASS / 3 PARTIAL /
 0 OPEN** (gate 4: no live detector feed; gate 7: R-23 disclosed + B2
@@ -150,18 +152,26 @@ unverified submission route only). See `SUBMISSION_READINESS.md` §6.
 
 ## Test evidence (settled tree, re-run 2026-12-11)
 
-- **Foundry: 1,437 passed / 56 failed / 2 skipped (1,495 total)**,
-  102 suites. The 56 failing test names are mechanically identical to
+- **Foundry: 1,443 passed / 56 failed / 2 skipped (1,501 total)**,
+  103 suites (Phase 8.5.81 final A-Z; +6 regression tests over 8.5.80). The 56 failing test names are mechanically identical to
   the pre-fix baseline set (56/56; diffed against
   `~/workspace/8577-nemotron-audit/s1/logs/full_suite.log` and the
   settled-tree log) — no new failures, no weakened tests. The historical
-  pre-fix figure was 1,430/56/2 (1,488); the app's proof data still
-  cites that historical figure and labels it as the 8.5.78 baseline.
-- **SDK (vitest): 155/155** (13 files), exit 0.
+  pre-fix figure was 1,430/56/2 (1,488), and the 8.5.80 settled figure
+  was 1,437/56/2 (1,495).
+- **SDK (vitest): 156/156** (13 files), exit 0 (8.5.81 S3 re-run;
+  +1 bundler timeout/poll validation test). `npm run typecheck` and
+  `npm run typecheck:examples` (src + examples + templates + test)
+  both exit 0 — the 30 pre-existing type errors from 8.5.78 are fixed.
+- **Detector (Python, re-run 8.5.81):** detector suite **377/377**,
+  monitor suite **38/38**; adversarial suite 80/85 with 5
+  expected-fail findings remaining (storm exit code, unshipped
+  fallback events, revoke-settlement watch, foreign-policy counting,
+  mid-plan divergence — see `detector/tests_adversarial/README.md`).
 - **App: 235/235**, typecheck exit 0, build exit 0.
 - Compiled sizes (`forge build --sizes`): paymaster 23,520 B (margin
-  1,056 B), lib 22,545 B, registry 18,461 B, defender 11,363 B,
-  QuotaEngine 23,499 B, ScopedAuthorization 7,834 B — all under the
+  1,056 B), lib 22,535 B, registry 17,066 B, defender 11,365 B,
+  QuotaEngine 23,707 B, ScopedAuthorization 7,616 B — all under the
   24,576 B EIP-170 limit. Compiled sizes are not live sizes for every
   contract (e.g. live registry 16,937 B, live defenders 10,893 B);
   the paymaster's compiled and live sizes agree at 23,520 B.
@@ -173,8 +183,9 @@ unverified submission route only). See `SUBMISSION_READINESS.md` §6.
 - **QuotaEngine fully-configured case is advisory-only**: the maximal
   configuration deadlocks against the stipends (above) — documented
   limitation by owner decision.
-- **Realistic `check()` margin is only 766 gas** (59,234 / 60,000);
-  future gas growth could push realistic configurations over the stipend.
+- **Realistic `check()` margin is 2,913 gas** (57,087 / 60,000,
+  widened from 766 in Phase 8.5.81); future gas growth must still be
+  monitored against the stipend.
 - **D2 fallback events + detector alerts are unavailable live**: no
   detector feed is wired; monitor figures are a dated snapshot
   (pinned block 34,357,252, 2026-12-11), not a live feed.
@@ -191,10 +202,26 @@ unverified submission route only). See `SUBMISSION_READINESS.md` §6.
   live data are never mixed, and no fake live data is shown.
 - **No screen-reader session** has been run (WCAG 2.2 AA passes on
   contrast recomputation and keyboard checks only).
-- Static analysis (slither/solhint) and detector Python tests were not
-  re-run in the audit phase (tools not installed) — gaps, not passes.
-- Timelock (D-5) is **not yet decided**: scripts built, no timelock
-  deployed, roles not renounced; single-operator interim.
+- Static analysis (slither/solhint) was not re-run in the audit phase
+  (tools not installed) — a gap, not a pass. Detector Python tests
+  **were** re-run in 8.5.81 (above).
+- Timelock (D-5) is **undeployed with no signers**: scripts built, no
+  timelock deployed, roles not renounced; single-operator interim
+  (wallet A holds all keys/roles until handover).
+- **Monitor snapshot is singleton-only** (dated, pinned block
+  34,357,252); the unit paymaster has no equivalent live monitor
+  snapshot, and no detector feed is wired live.
+- **Rig pin is REHEARSAL-ONLY** — rehearsal evidence, not live
+  evidence; it must not be cited as a live deployment pin.
+- **No git remote** is configured for this repo; history is local
+  only until the owner provides a remote.
+- Phase 8.5.81 evaluated MED-1 hardening and a QuotaEngine deadlock
+  fix under strict safety conditions. Neither baseline was traded:
+  MED-1 remains the accepted B-1:1 bound (candidate hardening needed
+  topology/redeployment or added false-halt risk), and QuotaEngine
+  remains advisory-only for the fully-configured case (no safe fix
+  within CH-48). Measurable adopted improvement: realistic `check()`
+  margin widened 766 → 2,913 gas.
 
 ## Remaining before submission
 

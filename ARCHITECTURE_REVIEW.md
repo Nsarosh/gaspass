@@ -1,5 +1,22 @@
 # Architecture Review — GasPass Phase 8.5.77 (Nemotron Audit, Phase 2)
 
+> **8.5.81 status update (2026-12-11):** this deliverable records
+> the audit-time state and is preserved as history. Since the audit:
+> MED-1 was **resolved by owner decision** (B-1:1 bound accepted,
+> ~14:12 Dhaka) and the QuotaEngine fully-configured deadlock was
+> **resolved as advisory-only** documented limitation (~14:16);
+> QE-1/QE-5/QE-14/QE-16/SA-5 and the 24 UI fixes are applied and
+> committed locally; app battery 235/235, WCAG 2.2 AA PASS;
+> `proofEvidence` size corrected to 23,520 B; ship gates
+> re-evaluated 5 PASS / 3 PARTIAL / 0 OPEN; detector Python tests
+> re-run in 8.5.81 (377 detector + 38 monitor, all passing;
+> adversarial suite 80/85 with 5 expected-fail findings remaining).
+> R-23 remains OPEN and disclosed. Current status:
+> `SUBMISSION_README.md` / `SUBMISSION_READINESS.md`. Any
+> MED-1/QuotaEngine improvement evaluated in 8.5.81 is pending
+> coordinator final integration and is not claimed here.
+
+
 **Date:** 2026-12-11 (Asia/Dhaka) · **Worktree:** `~/workspace/8577-nemotron-audit/worktree`
 **Branch:** `phase-8577-nemotron-audit` · **Base commit:** `314d7b4`
 

@@ -40,6 +40,10 @@ preserved as history, not rewritten.
 | `PHASE_1_COMPLETION_REPORT.md` | 5 features, quota-proof/adversarial 16/16, sizes, paymaster 0-byte change |
 | `FEATURE_EXPANSION_REPORT.md` | QuotaEngine, ScopedAuthorization, SDK/templates/example DApp, dashboard, proof suite detail |
 | `sdk/README.md` | Integration SDK documentation |
+| `sdk/INTEGRATION_GUIDE.md` | One-time activation / reusable integration guide |
+| `sdk/templates/` | 3 copy-pasteable templates (sponsor activation, user sponsored call, policy config) |
+| `sdk/examples/gasless-dapp/` | Example DApp (activate once, repeated gasless calls) |
+| `detector/` | Read-only detector + monitor service + Python test suites |
 | `reports/` | Quota-proof, adversarial, and gas-benchmark reports from the expansion |
 
 ## UI / UX (worktree)
@@ -78,14 +82,26 @@ preserved as history, not rewritten.
 | `~/workspace/8544-dev/GasPass_Progress_Checklist.md` | Master progress checklist (phase history, NEXT chain) |
 | `PHASE_8_5_*.md` (worktree root) | Per-phase reports (8.5.1–8.5.80 lineage) |
 
-## Consistency re-run (2026-12-11, Phase 8.5.80 S3)
+## Consistency re-run (2026-12-11, Phase 8.5.81 S3; 8.5.80 figures
+noted where superseded)
 
-- Foundry `forge test`: **1,437 passed / 56 failed / 2 skipped (1,495)**;
-  failing-name set identical to both baseline logs above (56/56).
-- SDK `npm test` (vitest): **155/155**, exit 0.
+- SDK `npm test` (vitest): **156/156** (13 files), exit 0;
+  `typecheck` exit 0; `typecheck:examples` exit 0 (30 → 0 errors).
+- Detector Python: **377/377** (`detector/tests`), monitor **38/38**
+  (`detector/monitor/tests`); adversarial 80/85, 5 expected-fail
+  findings remaining (documented in
+  `detector/tests_adversarial/README.md`).
+- Coordinator final integration (8.5.81): MED-1 hardening and
+  QuotaEngine deadlock-fix candidates evaluated and rejected as
+  unsafe/topology-changing; baselines stand (B-1:1 accepted;
+  QuotaEngine advisory-only). Realistic `check()` margin widened
+  766 → 2,913 gas. R-23 remains OPEN.
+
+- Foundry `forge test`: **1,443 passed / 56 failed / 2 skipped (1,501)**,
+  103 suites; failing-name set identical to baseline (56/56).
+- SDK `npm test` (vitest): **156/156** at 8.5.81.
 - App tests: **235/235** (19 + 7 + 49 + 84 + 76), typecheck exit 0,
-  build exit 0. The proof test still cites the historical Foundry
-  1,430/56/2 baseline figure; the settled figure is 1,437/56/2.
+  build exit 0, WCAG 2.2 AA PASS; 21 fresh screenshots.
 - `forge build --sizes`: paymaster 23,520 B (margin 1,056 B) — compiled
   size, agreeing with the live `eth_getCode` measurement in
   `TEST_EVIDENCE.md` §4.

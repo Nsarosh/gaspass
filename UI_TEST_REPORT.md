@@ -1,5 +1,14 @@
 # GasPass Dashboard — UI Test Report
 
+> **8.5.81 status update (2026-12-11):** counts below are historical
+> (Phase 8.5.79). The app battery after the 8.5.80 UI fixes is
+> 235/235 with WCAG 2.2 AA PASS (no screen-reader session); the live
+> paymaster is 23,520 B (1,056 B margin — the 24,562 B / 14 B figure
+> below was stale and is retired); settled Foundry baseline is
+> 1,437/56/2. Current status: `SUBMISSION_README.md` (app counts
+> pending coordinator final integration in 8.5.81).
+
+
 Phase 8.5.79. Run 2026-12-11 by Sergeant 3 in
 `~/workspace/8579-ui-ux/worktree/app`. No tests were weakened or
 deleted to obtain these results. The only test-file change in this
@@ -14,7 +23,7 @@ and `rejections.test.ts`).
 |---|---|
 | `npm run typecheck` (`tsc -p tsconfig.json --noEmit`) | **clean, exit 0** |
 | `npm run build` (`vite build`) | **exit 0, built in ~4.4 s** — `dist/assets/index-*.js` 964.04 kB (gzip 267.85 kB), CSS 28.14 kB (gzip 6.40 kB). One warning only: chunk > 500 kB (viem; pre-existing, see `FRONTEND_ARCHITECTURE.md` §7). |
-| `npm run test:proof` (`node src/data/proofEvidence.test.ts`) | **75 checks passed** — VerifyDeployment 24/0/0, B2 P3 PASS / P4 9/9 MATCH, D1–D10 complete (D-3 R, D-6 NP kept), Foundry 1,430/56/2, full-op gas split sums, live paymaster 24,562 B (14 B margin). |
+| `npm run test:proof` (`node src/data/proofEvidence.test.ts`) | **75 checks passed** — VerifyDeployment 24/0/0, B2 P3 PASS / P4 9/9 MATCH, D1–D10 complete (D-3 R, D-6 NP kept), Foundry 1,430/56/2, full-op gas split sums, live paymaster 23,520 B (1,056 B margin; corrected 8.5.81). |
 | `npm run test:evidence` (`node src/data/liveEvidence.test.ts`) | **82 checks passed** — I1 identity holds for op2/op3 (realised 1,321,654 gwei + unspent 497,758 gwei = settled 1,819,412 gwei), monitor HEALTHY storm 1/10. |
 | `npm run test:optimizer` (`node src/policyOptimizer/engine.test.ts`) | **19 passed, 0 failed** |
 | `npm run test:rejections` (`node src/rejections.test.ts`) | **7 passed, 0 failed** |

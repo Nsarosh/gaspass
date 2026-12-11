@@ -43,8 +43,11 @@ contract MockPaymaster {
     constructor(address _entryPoint, address _defender) {
         entryPoint = _entryPoint;
         defender = _defender;
-        streamController = address(0x1111111111111111111111111111111111111111);
-        registry = address(0x2222222222222222222222222222222222222222);
+        // Point at this contract so both hold code: since 8.5.81 the
+        // detector code-checks registry and non-zero streamController
+        // (adversarial Finding 8) and rejects codeless pointers.
+        streamController = address(this);
+        registry = address(this);
         boundPolicyId = bytes32(uint256(0xB0B));
     }
 

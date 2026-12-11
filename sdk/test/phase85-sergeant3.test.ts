@@ -257,6 +257,20 @@ describe('8.5-LOW-1: receipt timeout is USEROP_RECEIPT_TIMEOUT', () => {
     expect((caught as UserOpTimeoutError).message).toContain('may still be');
   });
 
+  it('waitForUserOperationReceipt rejects non-positive timeout/poll instead of spinning on a NaN deadline', async () => {
+    const bundler = new BundlerClient(nullBundlerUrl);
+    const hash = `0x${'33'.repeat(32)}` as Hex;
+    await expect(bundler.waitForUserOperationReceipt(hash, 0, 10)).rejects.toThrow(
+      /timeoutMs must be a positive integer/,
+    );
+    await expect(bundler.waitForUserOperationReceipt(hash, 60, 0)).rejects.toThrow(
+      /pollMs must be a positive integer/,
+    );
+    await expect(
+      bundler.waitForUserOperationReceipt(hash, Number.NaN, 10),
+    ).rejects.toThrow(/timeoutMs must be a positive integer/);
+  });
+
   it('decodeSponsorshipError passes a UserOpTimeoutError through unchanged', async () => {
     const bundler = new BundlerClient(nullBundlerUrl);
     const hash = `0x${'22'.repeat(32)}` as Hex;

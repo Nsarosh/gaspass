@@ -6,16 +6,19 @@ contracts in `../contracts/` (registry, paymaster, stream controller,
 NFT entitlement, self-defending controller, reservation, trust registry)
 against the canonical EntryPoint v0.7.0.
 
-> **Status (Phase 8.3, 2026-12-07):** core client + inspection surface +
-> reservation client + tests, verified locally on anvil against the real
-> contracts and the real EntryPoint v0.7.0 (Vitest 120/120, Foundry 478
-> passed / 0 failed). **Not verified on Pharos Atlantic:** the bundler
-> transport and all live-network behaviour still need a self-hosted
-> bundler and a live test; the safe-mode tracer verdict (T13) is pending
-> a Debug-API endpoint; the contract still accepts legacy 84-byte
-> `paymasterData` while `legacyPaymasterDataAllowed` is true (default) —
-> flipping it requires an on-chain owner transaction, not yet done. See
-> [Limitations](#limitations--what-is-unverified).
+> **Status (Phase 8.5.81, 2026-12-11):** core client + inspection
+> surface + reservation client + one-time activation/templates/example
+> DApp, verified locally on anvil against the real contracts and the
+> real EntryPoint v0.7.0 (Vitest 156/156; see Tests). The contracts are
+> **live on Pharos Atlantic** (singleton + per-policy unit; two
+> successful sponsored UserOps via direct `handleOps`, I1 accounting
+> exact — see `../SUBMISSION_README.md`). **Still unverified:** the
+> bundler transport (no public bundler for Atlantic; a self-hosted
+> Rundler/Alto round-trip has not been run), a real target call live
+> (both live ops were empty-batch no-ops), and safe-mode tracing
+> (needs a Debug-API endpoint). The contract still accepts legacy
+> 84-byte `paymasterData` while `legacyPaymasterDataAllowed` is true
+> (default). See [Limitations](#limitations--what-is-unverified).
 
 ## Install
 
@@ -85,7 +88,8 @@ Config notes:
 - **Addresses are config-driven.** The only defaults are verified
   network facts (chain ID, public RPC, canonical EntryPoint v0.7.0).
   Registry/paymaster/stream/defender/NFT addresses have **no defaults**
-  and are never hardcoded — there is no deployment to default to.
+  and are never hardcoded in the SDK — pass the live deployment's
+  addresses from `../SUBMISSION_README.md` explicitly.
 - **Paymaster gas floors are the single source of truth in
   `config.ts`** (`PAYMASTER_VERIFICATION_GAS_FLOOR = 300_000n`,
   `PAYMASTER_POST_OP_GAS_FLOOR = 650_000n`, matching the paymaster's
@@ -129,10 +133,10 @@ concurrently validated ops can overshoot by (N−1) × `maxSpendPerTx`.
 
 ```ts
 const client = gasPass.getReservationClient(); // GasPassReservationClient
-await client.reserve({ userOpHash, amount }); // Pending → Reserved via markValidated
+await client.reserve(userOpHash, amount); // Pending → Reserved via markValidated
 await client.getReservation(userOpHash);      // { status, amount, expiresAt, expiresEpoch, ... }
 await client.release(userOpHash);             // frees the committed quota
-await client.sweepExpired();                  // permissionless, per-hash outcomes
+await client.sweepExpired([userOpHash]);      // permissionless, per-hash outcomes
 ```
 
 - `execute()` resolves the reservation contract from config, else from
@@ -394,7 +398,9 @@ allowlisted call, and settles in `postOp` (quota debited,
 submits via a direct `handleOps` call, the documented stopgap from
 `docs/BUNDLER.md` §5.5), and anything about Pharos Atlantic itself
 (anvil is chain 31337; Pharos's charge-by-`gas_limit` economics do not
-apply here). Both need a self-hosted bundler + the Phase 2 live test.
+apply here). The bundler path still needs a self-hosted bundler; the live
+Atlantic proof (direct `handleOps`) is recorded in
+`../SUBMISSION_README.md`.
 
 Local keys used are anvil's public well-known test keys (accounts #0
 deployer/sponsor, #1 account owner) — local-only, never funded on, or
@@ -409,14 +415,22 @@ Vitest (`npm test`). One anvil instance for the whole run
 |---|---|
 | `test/validation.test.ts` (13) | Input validation (addresses, bytes32, hex, bigints, URLs, expiry, execute calls) |
 | `test/errors.test.ts` (22) | `decodeSponsorshipError` against **real encoded reverts** (`encodeErrorResult` with the generated error ABIs, incl. `FailedOpWithRevert` unwrapping and `AAxx` reasons) |
-| `test/userop.test.ts` (24) | 116-byte `paymasterAndData` layout (policyId at [52:84], validUntil at [84:116]) + paymaster gas floors (300k/500k, fail-fast + clamp-up) + `validUntil` anchor (default 900 s, configurable 60–3600) + `packUserOperation` packing |
+| `test/userop.test.ts` (30) | 116-byte `paymasterAndData` layout (policyId at [52:84], validUntil at [84:116]) + paymaster gas floors (300k/650k, fail-fast + clamp-up) + `validUntil` anchor (default 900 s, configurable 60–3600) + `packUserOperation` packing + policy-cap pre-sign check |
 | `test/inspection.test.ts` (18) | Inspector reads + evaluation verdicts against the real contracts on anvil |
 | `test/sponsored-call.test.ts` (7) | Full sponsored round-trip (build → `handleOps` → logs → settlement), second UserOp (nonce 1), end-to-end rejection decoding (`SELECTOR_NOT_ALLOWED`, `TARGET_NOT_ALLOWED`), `execute()` with an unreachable bundler → `BundlerError` |
 | `test/reservation.test.ts` (18) | Reservation client (create/inspect/lifecycle/expiry/duplicate/concurrent/conflicting) + pre-reservation `execute()` path settling on anvil via real `handleOps` |
 | `test/postop-accounting.test.ts` (14) | Reserve-inclusive settlement on real anvil settlement (no undercounting, no double-counting) |
 | `test/spend-settled.test.ts` (4) | `SpendSettled` 8-field decoding incl. `postOpGasReserveCost` |
+| `test/activation.test.ts` (12) | One-time activation, policy templates, eligibility discovery, app registration (idempotent re-run) |
+| `test/gasless-dapp.test.ts` (1) | Example DApp workflow: activate once, then 3 repeated gasless calls, user pays zero gas |
+| `test/mandatory-reservation.test.ts` (7) | Mandatory-reservation policy end-to-end on anvil |
+| `test/stream-checkpoint.test.ts` (3) | SDK stream checkpoint caller settles stream-linked ops (streams are OFF on the live deployment) |
+| `test/phase85-sergeant3.test.ts` (7) | Receipt-timeout typing (`USEROP_RECEIPT_TIMEOUT`), timeout/poll validation, stream-read failure surfacing |
 
-120 tests, all passing (2026-12-07, Phase 8.3).
+156 tests, all passing (2026-12-11, Phase 8.5.81; 13 files).
+`npm run typecheck` and `npm run typecheck:examples` (which covers
+`src/`, `examples/`, `templates/`, and `test/`) both exit 0 — the 30
+pre-existing type errors recorded in Phase 8.5.78 are fixed.
 
 ## Regenerating ABIs
 
@@ -439,16 +453,19 @@ from `app/`).
 
 ## Limitations — what is unverified
 
-- **Bundler transport is unverified.** No bundler was available
-  locally or publicly; `GasPass.execute()`'s submit + receipt-wait
-  path has only been exercised against an *unreachable* bundler
-  (correctly throwing `BundlerError`). A full UserOp round-trip
-  through Rundler/Alto is a Phase 2 live-test item.
-- **Nothing here is verified on Pharos Atlantic.** Chain ID, RPC,
-  EntryPoint address, and the charge-by-`gas_limit` rule are verified
-  from official docs + live read-only probes (`docs/BUNDLER.md` §3),
-  but no contract in this repo has been deployed there and no UserOp
-  has been sponsored there.
+- **Bundler transport is unverified.** No bundler is available
+  publicly for Atlantic; `GasPass.execute()`'s submit + receipt-wait
+  path has been exercised against an *unreachable* bundler (correctly
+  throwing `BundlerError`) and against a local fake bundler in tests.
+  A full UserOp round-trip through a self-hosted Rundler/Alto has not
+  been run.
+- **Live Atlantic scope is narrow.** The contracts are deployed and
+  two sponsored UserOps succeeded live (op2 unit, op3 singleton, via
+  direct `handleOps`; I1 exact), but both were empty-batch no-ops
+  under empty allowlists with mandatory reservation — **no real
+  target call is proven live yet**, streams are OFF, and
+  `PostOpRevertReason` live decoding is unproven (no live instance).
+  See `../SUBMISSION_README.md`.
 - **"willPay" is not a Pharos mechanism.** It is project-defined
   terminology for "a sponsor is willing to pay", evaluated through
   `ISponsorshipAdapter` / the paymaster. There is no native sponsored-
@@ -466,11 +483,13 @@ from `app/`).
   (see above). Residual: if `postOp` itself reverts in both modes,
   the charge is unrecorded — loud, not silent.
 - **Gas-limit defaults in the example/tests are loose on purpose**
-  (`maxGasPerTx` 1,000,000; paymaster verification 300,000, postOp
-  500,000). Measured validation 207,742 gas / postOp 381,550 gas
-  (Phase 8.3, T9) — both below the floors, with only 17% headroom on
-  the worst postOp path. Production policies need tight caps measured
-  against real validation costs.
+  (`maxGasPerTx` 1,000,000; paymaster verification floor 300,000,
+  postOp floor 650,000). Production policies need tight caps measured
+  against real validation costs; note the realistic QuotaEngine
+  `check()` margin is 2,913 gas (57,087 / 60,000 stipend; widened from 766 in Phase 8.5.81) and the
+  maximal fully-configured QuotaEngine case is advisory-only
+  (documented limitation, owner decision — see
+  `../SUBMISSION_README.md`).
 - **EVM on Atlantic.** Live read-only probes (Phase 8.1): PUSH0 is
   accepted, MCOPY errors `-32017`, TSTORE/TLOAD accepted,
   SELFDESTRUCT/CALLCODE disabled — the EVM base is AntChainBase, not
@@ -483,6 +502,8 @@ from `app/`).
   residues — the legacy 84-byte `paymasterData` path (only while the
   migration flag is true) and stream accrual (`_accruedTotal`,
   drift bounded by rate × window). The checkpoint-accrual fallback
-  for the stream residue is specified but unbuilt, pending the live
-  tracer verdict T13. The paymaster must be staked; staking itself is
-  an ops action, not yet done.
+  for the stream residue is built (SDK checkpoint caller, tested
+  locally) but streams are OFF on the live deployment, so it is
+  unproven live; the live tracer verdict still needs a Debug-API
+  endpoint. The live singleton paymaster is staked (1 ether /
+  86,400 s).

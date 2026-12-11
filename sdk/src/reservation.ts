@@ -143,8 +143,8 @@ export interface ReservationClientConfig {
   paymasterAddress?: Address;
   /** Default reservation TTL in seconds (1..3600). Default: 900. */
   defaultTtlSeconds?: number;
-  /** Chain for `writeContract` (defaults to the wallet client's chain). */
-  chain?: Chain;
+  /** Chain for `writeContract` (defaults to the wallet client's chain). Explicit `undefined` is accepted (e.g. `publicClient.chain` on a chain-less client). */
+  chain?: Chain | undefined;
 }
 
 export interface SweepResult {

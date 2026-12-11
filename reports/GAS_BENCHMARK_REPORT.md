@@ -100,8 +100,9 @@ fully configured engine denies every validation (fail-closed).
 
 ## Deployment sizes (S1 Phase 0 baseline, unchanged by Feature 5)
 
-GasPassPaymaster 23,520 B locally (24,562 B live on Atlantic, **14 B
-EIP-170 margin** — the live figure is binding); GasPassPaymasterLib
+GasPassPaymaster 23,520 B locally and live on Atlantic (**1,056 B
+EIP-170 margin**; the earlier 24,562 B / 14 B figure was stale and is
+retired — corrected 8.5.81); GasPassPaymasterLib
 22,545 B; Registry 16,937 B; Defender 10,893 B; Reservation 10,876 B;
 StreamController 5,947 B. Feature 5 adds zero bytes to any of these.
 

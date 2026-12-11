@@ -31,7 +31,10 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 S1 = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-REPO = os.path.expanduser("~/workspace/pharos-gaspass")
+# Repo root relative to this file (detector/monitor/tests/ -> repo root),
+# so the tests exercise THIS checkout's detector, not another tree.
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(
+    os.path.dirname(os.path.abspath(__file__)))))
 sys.path.insert(0, S1)
 sys.path.insert(0, REPO)
 sys.path.insert(0, os.path.join(REPO, "detector"))

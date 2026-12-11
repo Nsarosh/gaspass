@@ -1,5 +1,17 @@
 # PHASE_1_COMPLETION_REPORT.md — GasPass Phase 8.5.78 (Phase 1: Feature Development)
 
+> **8.5.81 status update (2026-12-11):** this report records the
+> Phase 1 expansion as completed. Since then: the Nemotron audit
+> fixes landed (QuotaEngine 22,872 → 23,499 B, ScopedAuthorization
+> 7,716 → 7,834 B; settled Foundry baseline 1,437/56/2), MED-1 was
+> resolved by owner decision (B-1:1 bound accepted), the
+> fully-configured QuotaEngine deadlock is a documented
+> advisory-only limitation (owner decision), the live paymaster is
+> 23,520 B (the 24,562 B figure below was stale and is retired),
+> and `typecheck:examples` is now clean (30 → 0 errors). Current
+> status: `SUBMISSION_README.md`.
+
+
 **Phase:** 8.5.78 · **Date:** 2026-12-11 · **Base HEAD:** `91998ce18955f1b12cdc593f8668a50d95ae4fbc`
 **Branch (isolated worktree):** `phase-8578-feature-expansion` · **Worktree:** `~/workspace/8578-feature-expansion/worktree`
 **Coordinator work dir:** `~/workspace/8578-feature-expansion/` (dossier + verification report + `s1/`/`s2/`/`s3/`/`battery/` reports and logs)
@@ -26,7 +38,7 @@
 - **S1 new tests:** 108/108. **S3 quota-proof:** 53/53 (26 scenarios + 13 adversarial + 13 gas + 1 deadlock pin).
 - **SDK:** vitest 155/155 (13 files); build exit 0; tsc exit 0; `typecheck:examples` exactly 30 pre-existing errors (unchanged); gasless-dapp example exit 0.
 - **App:** typecheck exit 0; build exit 0; optimizer 19/19; rejections 7/7; intelligence 49/49.
-- **Sizes:** paymaster 23,520 B (0 bytes added), lib 22,545 B, registry 18,461 B, defender 11,363 B, QuotaEngine 22,872 B, ScopedAuthorization 7,716 B — all under 24,576 B. Live paymaster 24,562 B unchanged.
+- **Sizes:** paymaster 23,520 B (0 bytes added), lib 22,545 B, registry 18,461 B, defender 11,363 B, QuotaEngine 22,872 B, ScopedAuthorization 7,716 B — all under 24,576 B. Live paymaster 23,520 B unchanged (corrected 8.5.81; 24,562 B was stale).
 - **Gas:** full op 1,118,202 (reserve 354,810 / validate 226,866 / postOp 536,526); release 76,050; `releaseAll`(10) 419,036.
 - **Deployment:** UNCHANGED (read-only cast vs public Atlantic RPC; chainId 688689; all getters/code/policyId match the record; no Phase 8.5.78 wiring on-chain).
 

@@ -1,5 +1,11 @@
 # S3 Report — GasPass Phase 8.5.78, Feature 5 + Verification
 
+> **8.5.81 status update:** historical Phase 1 report. The live
+> paymaster is 23,520 B (1,056 B margin); any 24,562 B / 14 B figure
+> below was stale and is retired. Current status:
+> `../SUBMISSION_README.md`.
+
+
 **Sergeant S3.** Worktree `~/workspace/8578-feature-expansion/worktree`
 (branch `phase-8578-feature-expansion`, base HEAD `91998ce`, no commits
 made anywhere). Report dir `~/workspace/8578-feature-expansion/s3/`.
@@ -120,8 +126,8 @@ Full table in `GAS_BENCHMARK_REPORT.md`. Headlines (per-op,
 reserve first write 354,810; validate 226,866; postOp with reservation
 536,559; release 76,050; `releaseAll` (10 holds) 419,036; quota views
 ~12–16k. Anvil real-tx reserve: 344,514 gas. Feature 5 adds zero
-production bytes; the paymaster stays 14 B under the EIP-170 limit
-live (24,562 B).
+production bytes; the paymaster is 1,056 B under the EIP-170 limit
+live (23,520 B; corrected 8.5.81 — 24,562 B was stale).
 
 ## 5. Security considerations
 

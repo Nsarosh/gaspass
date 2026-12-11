@@ -10,7 +10,7 @@
   "guardian": null,
   "network": "pharos-atlantic-testnet",
   "nft": null,
-  "notes": "TEMPLATE \u2014 no deployment has happened yet. DeployGasPass overwrites this file (broadcast runs only) with the real addresses after a deployment. policyId is filled from ConfigureGasPass output; entryPointDepositWei from FundPaymaster output; commit with the git commit the deployment was built from; verified becomes true only after VerifyDeployment passes. NEVER fill in addresses or transaction hashes by hand \u2014 copy them from the script output and the broadcast artifact, and cross-check them on the explorer.",
+  "notes": "TEMPLATE (worktree copy) \u2014 NOT the deployment record. The live Atlantic deployment record is the filled file in the main repo (~/workspace/pharos-gaspass/deployments/atlantic-testnet.json, verified: true, commit 91998ce; singleton + per-policy unit live, streams OFF). This template is overwritten by DeployGasPass on broadcast runs only. NEVER fill in addresses or transaction hashes by hand \u2014 copy them from script output and the broadcast artifact, and cross-check on the explorer.",
   "owner": null,
   "paymaster": null,
   "policyId": null,

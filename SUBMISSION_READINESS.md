@@ -55,8 +55,9 @@ or authorised in this phase, and none is authorised by this report.
 - **D-1/D-2 adoption decisions** unmet as recorded.
 - **No screen-reader session** has been run (WCAG 2.2 AA passes on contrast
   recomputation; keyboard gaps N2/N6/N20 found).
-- **Static analysis and detector Python tests not re-run** in this phase
-  (tools not installed) — gaps, not passes.
+- **Static analysis not re-run** (tools not installed) — a gap, not a
+  pass. Detector Python tests were re-run in 8.5.81: 377/377 detector,
+  38/38 monitor, adversarial 80/85 (5 expected-fail findings remain).
 - **Residue drift question open** (+807 / +2,517 gwei, two samples only).
 - **Monitor figures are a 2026-12-11 snapshot** (pinned block 34,357,252),
   not a live feed; webhook unconfigured; daemon run bounded (~15 min).
@@ -72,8 +73,9 @@ or authorised in this phase, and none is authorised by this report.
   gas benchmarks reproduced exactly (full op 1,118,202).
 - **QE-1/QE-5/QE-14/QE-16/SA-5 fixed and verified** (6/6 repro tests, 4
   invariants, 53/53) and committed locally in 8.5.80 (B4 closed).
-- **D-5 timelock NOT YET DECIDED** — scripts built, no timelock deployed, no
-  minDelay, roles not renounced (disclose, not a blocker by itself).
+- **D-5 timelock undeployed, no signers** — scripts built, no timelock
+  deployed, no minDelay/signers, roles not renounced; single-operator
+  interim (disclose, not a blocker by itself).
 - **Live deployment verified:** singleton + unit both live; deposits exact;
   wallet A unchanged since live proof; deployed bytecode matches the local
   build.
@@ -186,3 +188,36 @@ QuotaEngine both RESOLVED by explicit owner decisions. R-23 remains OPEN
   + screenshot. B1/B2 resolved, B4/B5 closed; R-23 OPEN and disclosed.
   S3 materials are included in the coordinator's final integration
   commit on this branch.
+
+## 8. Phase 8.5.81 S3 update (2026-12-11, FINAL A-Z pass)
+
+- SDK: 156/156 vitest; `typecheck` and `typecheck:examples` exit 0
+  (30 pre-existing type errors fixed, incl. a real bug:
+  `BundlerClient.waitForUserOperationReceipt` now defaults
+  timeout/poll (120 s / 2 s) and rejects non-positive values instead
+  of spinning on a NaN deadline). Templates (3) and example DApp
+  typecheck and test clean.
+- Detector/monitor: Python suites re-run (377/377 + 38/38);
+  adversarial Findings 8 (registry/streamController code check,
+  zero-controller = streams-OFF preserved) and 9 (future block
+  timestamp) fixed; 5 expected-fail findings remain documented.
+  Monitor defaults no longer hardcode one operator's home directory
+  (detector dir relative to the file; state under XDG state home).
+  No live detector feed is claimed — Gate 4 stays PARTIAL.
+- Docs/materials: root README rewritten current; SDK README status/
+  tests/limitations corrected; stale 24,562 B figures corrected or
+  retired-labelled in current-facing docs; audit deliverables carry
+  an 8.5.81 status banner (history preserved); runbook carries a
+  current-status banner (deployment executed; AA95 `forge -g 250`
+  retained); deployment-record template notes clarified.
+- Coordinator final integration: contracts 6 defects fixed,
+  Foundry **1,443/56/2 (1,501, 103 suites)**, failing set identical
+  to baseline; app **235/235**, typecheck/build exit 0, WCAG 2.2 AA
+  PASS, 21 fresh screenshots. Realistic QuotaEngine `check()`
+  59,234 → 57,087 (margin 766 → 2,913). MED-1 hardening candidates
+  and QuotaEngine deadlock-fix routes were evaluated and rejected
+  under the strict safety conditions; B-1:1 and advisory-only stand.
+  R-23 remains OPEN. Ship gates remain **5 PASS / 3 PARTIAL / 0 OPEN**;
+  readiness remains **6 PASS / 0 FAIL / 3 PARTIAL / 2 PASS-with-note**
+  (partials: R-23, key rotation, B3 route). B3 and final user go +
+  screenshot remain.

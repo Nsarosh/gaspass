@@ -95,7 +95,7 @@ describe('SPEND_SETTLED_EVENT — ABI drift guard (Phase 7.2, defect 1.1)', () =
     expect(topics[0]).toBe(CONTRACT_TOPIC0);
     const decoded = decodeEventLog({
       abi: [SPEND_SETTLED_EVENT],
-      topics,
+      topics: topics as [`0x${string}`, ...`0x${string}`[]],
       data,
     });
     expect(decoded.eventName).toBe('SpendSettled');

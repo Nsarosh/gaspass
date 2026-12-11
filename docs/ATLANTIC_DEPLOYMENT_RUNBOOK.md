@@ -5,13 +5,21 @@
 safety gate rejects chain ID 1 (Ethereum mainnet), chain ID 1672 (Pharos
 Pacific Mainnet), and every other chain ID. There is no override.
 
-**Status:** This runbook describes the procedure. No deployment has been
-executed with it yet. Every step starts with a dry run; a step is only
-broadcast after its dry run is clean and the operator has reviewed the
-planned changes. Deployment is **STRICTLY PROHIBITED** until the
-prerequisites in §1 are met — in particular blockers B2 (deployer wallet),
-B3 (PHRS funding), B6/B7 (PUSH0 / ERC-1155 live probes), and the RPC
-unblocker in §2.
+**Status (8.5.81, 2026-12-11):** this procedure **has been executed**
+— the singleton and per-policy unit deployments are live on Atlantic
+(VerifyDeployment 24/0/0; two successful sponsored UserOps via direct
+`handleOps`; see `../SUBMISSION_README.md`). The filled deployment
+record is in the main repo (`verified: true`, commit `91998ce`); the
+worktree `deployments/atlantic-testnet.json` is the unfilled template
+and is **not** the record. The prerequisite table in §1 and the
+blocker labels below are the pre-deployment record, preserved as
+history; they no longer describe the current state. For any future
+redeployment the safety rules still apply in full: every step starts
+with a dry run, broadcast only after a clean dry run and operator
+review, and live UserOp submission must use the AA95 fix
+(`forge -g 250`, §3 Step 5). No public bundler exists for Atlantic;
+streams are OFF; the timelock is undeployed with no signers
+(single-operator interim).
 
 **Scripts:** `scripts/DeployGasPass.s.sol`, `scripts/ConfigureGasPass.s.sol`,
 `scripts/FundPaymaster.s.sol`, `scripts/VerifyDeployment.s.sol`, all built
@@ -454,9 +462,11 @@ git-ignored — they hold simulated addresses, never commit them.)
 2. Confirm `paymaster.isLive()` reads true (funded + unpaused + valid
    wiring) — via `cast call` (see Appendix B) or the SDK once it is
    pointed at the deployment.
-3. Do NOT submit a UserOp until blockers B4/B5/B8/B9 are cleared
-   (self-hosted bundler + Debug-API endpoint + live round-trip test).
-   Deployment alone is not a live system.
+3. Live UserOps have since been submitted via direct `handleOps`
+   (op2/op3 succeeded; op1 failed AA95 — see the `forge -g 250` fix
+   below). There is still **no public bundler** and no Debug-API
+   safe-mode path: do not claim bundler transport or safe-mode
+   compliance until a self-hosted bundler round-trip is proven.
 
 ### Live UserOp submission — AA95 out-of-gas fix (`forge -g 250`)
 

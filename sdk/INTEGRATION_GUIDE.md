@@ -18,7 +18,8 @@ from `sdk/`).
 | Step | Who | How often | What it costs |
 |---|---|---|---|
 | Activation (`activateSponsorshipOnce`) | Sponsor | Once per policy | One-time gas fees for the setup transactions (paid by the sponsor wallet) + the funded deposit (see below) |
-| Funding the deposit | Sponsor | Once (top up later if needed) | **NOT a cost**: the sponsor's own funds moved into the EntryPoint deposit. Still the sponsor's, backing future sponsorship, withdrawable by the owner (timelock in production). |
+| Funding the deposit | Sponsor | Once (top up later if needed) | **NOT a cost**: the sponsor's own funds moved into the EntryPoint deposit. Still the sponsor's, backing future sponsorship, withdrawable by the owner (timelock is **not deployed** and has no
+signers yet — single-operator interim; see `../SUBMISSION_README.md`). |
 | Integration (`GasPass.init` + `registerApplication`) | Developer | Once per app | Reads only (no transactions) |
 | Sponsored transaction (`requestSponsorship` → `execute`) | User | Repeated | **Zero gas to the user.** The sponsor's deposit is charged the settled cost at settlement. |
 | `reserve()` / `markValidated()` / `markFailed()` | Reserver | Per UserOp (mandatory-reservation policies) | Gas for these small transactions, paid by the **reserver** role-holder — in production the sponsor/operator, not the user. |
@@ -296,10 +297,11 @@ nothing; sends happen in the CLI demo.
   caller-supplied; activation verifies `boundPolicyId` after
   allowlisting and refuses to fund a mis-bound unit; `registerApplication`
   verifies liveness before issuing a record.
-- **R-23 / D2 fallback unchanged.** This feature adds no new
-  value-moving path and touches no contract: the paymaster's D2
-  fallback and R-23 protections are untouched, and all pre-existing
-  tests still pass (see the S2 report for counts).
+- **R-23 remains OPEN (disclosed).** This feature adds no new
+  value-moving path and touches no contract. R-23's cancel/revoke
+  halves are mechanism-safe only and cumulative loss is unbounded —
+  a known residual for the owner to weigh, not a hidden defect (see
+  `../SUBMISSION_README.md`).
 - **Reservation race.** `requestSponsorship` evaluates, then submits;
   a concurrent spend between the two can still make validation
   reject. Under a mandatory-reservation policy the pre-reservation

@@ -109,7 +109,9 @@ DEFAULT_RPC_URL = "http://127.0.0.1:8557"
 DEFAULT_CHAIN_ID = 688689
 DEFAULT_POLL_SECONDS = 60
 DEFAULT_STORM_MAX_EVENTS = 10
-DEFAULT_DETECTOR_DIR = os.path.expanduser("~/workspace/pharos-gaspass/detector")
+# Relative to this file (detector/monitor/ -> detector/), so the service
+# works from any checkout/worktree, not one operator's home directory.
+DEFAULT_DETECTOR_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # The RPC methods the service (via the detector) is allowed to issue.
 # Anything else — above all any send — is a bug, and the test suite
 # asserts the issued set stays inside this list.
@@ -279,8 +281,10 @@ def build_config(cli: argparse.Namespace) -> dict:
                          f"({cfg['to_block']}): inverted block range")
     # State dir defaults: alert log + state file live together unless
     # the operator pins either path explicitly.
-    state_dir = cfg["state_dir"] or os.path.join(
-        os.path.expanduser("~"), "workspace", "8565-upgrades", "s1", "state")
+    # XDG state home (or ~/.local/state) — never a phase working dir.
+    _xdg_state = os.environ.get("XDG_STATE_HOME") or os.path.join(
+        os.path.expanduser("~"), ".local", "state")
+    state_dir = cfg["state_dir"] or os.path.join(_xdg_state, "gaspass-monitor")
     cfg["state_dir"] = state_dir
     if cfg["alert_log"] is None:
         cfg["alert_log"] = os.path.join(state_dir, "alerts.jsonl")
