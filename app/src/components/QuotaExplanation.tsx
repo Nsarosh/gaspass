@@ -7,7 +7,7 @@
  * position, window/reset timing, remediation, provenance/staleness,
  * and the raw code. Unknown values render as "unknown" — never as a
  * fabricated 0; a genuine zero renders as zero. */
-import { formatTimestamp, formatWei } from '../format';
+import { formatCount, formatTimestamp, formatWei, rawValueDetail } from '../format';
 import type { BoundaryExplanation, QuotaExplanation } from '../quotaExplainability';
 import { Badge } from './ui';
 
@@ -20,9 +20,9 @@ const OUTCOME_TONE = {
 
 function fmtBoundaryValue(b: BoundaryExplanation, value: bigint | null): string {
   if (value === null) return 'unknown';
-  if (b.unit === 'wei') return `${formatWei(value)} (${value.toString()} wei)`;
-  if (b.unit === 'none') return value.toString();
-  return `${value.toString()} ${b.unit}`;
+  if (b.unit === 'wei') return `${formatWei(value)} (${rawValueDetail(value)} wei)`;
+  if (b.unit === 'none') return formatCount(value);
+  return `${formatCount(value)} ${b.unit}`;
 }
 
 export function QuotaExplanationPanel({ explanation }: { explanation: QuotaExplanation }) {

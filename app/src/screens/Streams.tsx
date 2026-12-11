@@ -132,7 +132,7 @@ function StreamsOffPanel() {
           <dt>Streams linked</dt>
           <dd>0 — the quota read links no stream for any user</dd>
           <dt>Settlement mode</dt>
-          <dd>Base-only — all settled verified live UserOps in the dated record (op2/op3/op4, 2026-12-11) settled with stream portion 0</dd>
+          <dd>Base-only — all settled verified live UserOps in the dated record (op2/op3/op4/op5, 2026-12-11/12) settled with stream portion 0</dd>
           <dt>Stream-settled I1</dt>
           <dd>Unproven — needs a stream controller plus a stream-settled op</dd>
         </dl>
@@ -153,7 +153,7 @@ function StreamsOffPanel() {
       <Card className="section-gap">
         <CardHead
           title="What the live ops did instead — base-only settlement"
-          sub="The settled live UserOps (op2/op3/op4). Fallback status: base-only by design, not by fallback — no D2 fallback event fired, because there was no stream to fall back from."
+          sub="The settled live UserOps (op2/op3/op4/op5). Fallback status: base-only by design, not by fallback — no D2 fallback event fired, because there was no stream to fall back from."
         />
         <div className="table-wrap">
           <table className="data">
