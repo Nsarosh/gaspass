@@ -8,11 +8,12 @@ Phase 8.5.98 (Sergeant 2), 2026-12-11 — rehearsal update of the Phase
 v3 release live (https://github.com/Nsarosh/gaspass/releases/tag/demo-v3),
 kata evidence pack + `./judge-repro.sh` + preflight CLI + native
 willPay adapter (local-only, not deployed) all in repo (Phase 8.5.97).
-Registration, binding deadline and track remain unconfirmed.
-This runbook is executed only on submission day, after the owner's
-explicit final go. Conservative target: **submit by Thu 17 Dec 2026,
-12:00 Dhaka** unless 19 Dec 23:59 UTC+8 is confirmed in writing (then
-prefer Fri 18 Dec; see `DEADLINE_REGISTRATION_CHECKLIST.md`).
+Binding deadline confirmed by owner 2026-12-11 ~19:55 Asia/Dhaka:
+**Sat 19 Dec 2026, 21:59 Asia/Dhaka**. Registration and track remain
+unconfirmed. This runbook is executed only on submission day, after the
+owner's explicit final go. Revised target: **ready Tue 15 Dec; submit
+Fri 18 Dec 2026**, keeping Sat 19 Dec as buffer (see
+`DEADLINE_REGISTRATION_CHECKLIST.md`).
 
 Hard gates, in order: (1) placeholders filled + wording approved,
 (2) pre-submit verification green, (3) live form filled, (4) screenshot

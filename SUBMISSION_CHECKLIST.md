@@ -5,13 +5,15 @@ The send-ready bundle is `submission-bundle/` in this worktree (see its
 Canonical route/deadline/readiness reconcile:
 `SUBMISSION_ROUTE_AND_READINESS.md`.
 
-**Route known; deadline discrepancy open.** Announcement: final
-submission Sat 19 Dec 2026 23:59 UTC+8 (21:59 Dhaka) via
+**Route known; binding deadline confirmed.** Owner confirmed
+2026-12-11 ~19:55 Asia/Dhaka: final submission **Sat 19 Dec 2026
+23:59 UTC+8 (21:59 Asia/Dhaka)** via
 https://forms.gle/MZh3wVj4VYKg8qb36 (registration
 https://forms.gle/7hU3vY5B9r3NMEKi7; email requests by 16 Dec 21:59
-Dhaka to `code@pharos.xyz`). Guide shows campaign 7–17 Dec — **plan
-conservatively for 17 Dec**; user/Code Cao to confirm binding date +
-registration status. Guide:
+Asia/Dhaka to `code@pharos.xyz`). Guide shows campaign 7–17 Dec, now
+superseded for planning. **Plan: ready Tue 15 Dec, submit Fri 18 Dec
+with Sat 19 Dec buffer**, after final go + live-form screenshot.
+Registration and track remain unconfirmed. Guide:
 https://daffy-helicona-72b.notion.site/Build-Gasless-on-Pharos-Developer-Challenge-42be6346f1e880538bc4d1da4389ca72?pvs=73.
 Nothing has been
 submitted, registered, emailed, uploaded, hosted, or spent; the
@@ -26,7 +28,7 @@ Status key: **ready** = done/in bundle · **needs-user** = owner decision/action
 
 | Gate | Status | What clears it |
 |---|---|---|
-| **Binding deadline** | **needs-confirmation** | Confirm 17 vs 19 Dec + registration status; until then work to 17 Dec. |
+| **Binding deadline** | **ready** | Owner-confirmed Sat 19 Dec 2026, 21:59 Asia/Dhaka; submit Fri 18 Dec with 19 Dec buffer. Registration status still unconfirmed. |
 | **ChallengeSponsor evidence** | **ready** | Executed/verified: A boundary `0xda5df4e6106b9a6c85d1967aa5e2b004df27b5e017eff1efb4712a4d617d520d` status 0; zero-spend Decision 9/Approved/Decision 8 boundaries; B control `0xd1b3209f3ca1c4677b61d6cc8f5b57f33e250890d46202783e05b4b39468bc61` status 1. See `evidence/challenge-sponsor/RESULTS.md`. |
 | **Final go + screenshot** | **needs-user** | Owner sees a screenshot of exactly what will be sent and gives the explicit final go-ahead. No submission without it. |
 
@@ -47,7 +49,7 @@ Status key: **ready** = done/in bundle · **needs-user** = owner decision/action
 | Demo video | **ready** | 2:30, 1080p60, captioned, synthesized sound (no voiceover), published 2026-12-11 as GitHub Release asset (owner-approved upload): https://github.com/Nsarosh/gaspass/releases/tag/demo-v3 — direct asset https://github.com/Nsarosh/gaspass/releases/download/demo-v3/gaspass-demo-v3.mp4 (22,338,900 bytes, logged-out download verified). Script: `docs/DEMO_SCRIPT.md`. |
 | Live demo URL (hosted dashboard) | **needs-user** | None exists; static-host options/risks in route doc §6.4. Owner decides; S2 hosted nothing. |
 | Submission / registration forms | ready (links) | Submission https://forms.gle/MZh3wVj4VYKg8qb36 · registration https://forms.gle/7hU3vY5B9r3NMEKi7. Not submitted/registered by S2; confirm registration status + exact field list from live guide. |
-| Deadline | **needs-confirmation** | Announcement 19 Dec 23:59 UTC+8 vs guide 7–17 Dec; plan 17 Dec. Email cutoff 16 Dec 21:59 Dhaka (`code@pharos.xyz`), decide by Dec 15. |
+| Deadline | **ready** | Owner-confirmed 19 Dec 2026, 21:59 Asia/Dhaka; ready 15 Dec, submit 18 Dec. Email cutoff 16 Dec 21:59 Asia/Dhaka (`code@pharos.xyz`), clarification-only draft ready/unsent, decide by Dec 15. |
 | Form fields (draft values below) | **needs-confirmation** + needs-user | Confirm exact fields from live guide/form; owner supplies team/contact details and approves wording. Judging: usefulness, boundary verification, reproducibility. |
 | License | **ready** | MIT; root `LICENSE` (Copyright (c) 2026 Noman Siddik Arosh), `sdk/package.json` and `app/package.json` declare MIT; third-party components retain their own licenses (route doc §6.2). |
 | Final go-ahead + pre-submission screenshot | **needs-user** | Hard gate above. |

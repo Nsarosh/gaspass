@@ -12,27 +12,24 @@ Session 8).
 Coordinator integrates/commits; the owner's explicit final go (with
 screenshot) is still required before any submission.
 
-## 1. Deadlines — discrepancy documented, plan conservatively
+## 1. Deadlines — Dec 19 confirmed binding
 
-Two official-looking sources disagree; both are recorded, neither is
-silently dropped:
+Two official-looking sources disagreed; both are recorded. The owner
+confirmed on 2026-12-11 ~19:55 Asia/Dhaka that **19 Dec** is binding.
 
 | Source | What it says |
 |---|---|
-| Announcement (supplied to the team) | Final submission **Saturday 19 Dec 2026, 23:59 UTC+8 = 21:59 Dhaka**. Email requests by **16 Dec 2026, 21:59 Dhaka** to `code@pharos.xyz`. |
+| Announcement (supplied to the team) | Final submission **Saturday 19 Dec 2026, 23:59 UTC+8 = 21:59 Asia/Dhaka** — **owner-confirmed binding**. Email requests by **16 Dec 2026, 21:59 Asia/Dhaka** to `code@pharos.xyz`. |
 | Guide (fetched text) | Campaign window **7–17 Dec 2026**; fetched text ends at section 2, so its exact closing time/field list was not captured. |
 
-**Conservative plan: be submission-ready and, if the owner approves,
-submitted by 17 Dec 2026** (treat 17 Dec as the working deadline; use
-18–19 Dec only as slack if the 19 Dec date is confirmed). The Dec 16
-21:59 Dhaka email cutoff is unaffected and is planned against as-is
-(decide by Dec 15; see `evidence/challenge-sponsor/EMAIL_DRAFT.md` —
-assessment: email not required for mandatory compliance).
-
-**⚠️ User confirmation needed:** confirm with Code Cao / the live guide
-whether the binding final deadline is 17 Dec or 19 Dec 23:59 UTC+8
-(see §2 for the supplied guide URL). Do not rely on the later date
-until confirmed.
+**Revised plan: be submission-ready by Tue 15 Dec and submit Fri
+18 Dec 2026**, keeping Sat 19 Dec as buffer before the confirmed
+21:59 Asia/Dhaka deadline. Submission still requires the owner's
+explicit final go after a live-form screenshot. The Dec 16 21:59
+Asia/Dhaka email cutoff is unchanged (decide by Dec 15;
+clarification-only draft ready and unsent — see
+`docs/submission/EMAIL_DECISION_BRIEF_DEC15.md`). Registration and
+track remain unconfirmed.
 
 ## 2. Route / links
 
@@ -176,8 +173,9 @@ a public surface needing owner approval. S2 hosted nothing.
 
 ## 7. Exact remaining user decisions
 
-1. Confirm binding deadline (17 vs 19 Dec); confirm whether the
-   registration form was already submitted.
+1. Confirm whether the registration form was already submitted
+   (binding deadline confirmed: 19 Dec 2026, 21:59 Asia/Dhaka;
+   submit 18 Dec).
 2. Approve the ChallengeSponsor evidence wording (execution complete;
    receipts in `evidence/challenge-sponsor/RESULTS.md`).
 3. Dec 15: decide whether any `code@pharos.xyz` email is needed before

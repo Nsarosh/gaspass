@@ -7,11 +7,12 @@ docs; bundle 91 files then, 97 files since Phase 8.5.97;
 re-synced Phase 8.5.98). No submission, registration, email, upload,
 hosting, account creation, deployment, or spend was performed; the
 owner-approved push to public `main` is recorded below. Route:
-announcement final Sat 19 Dec 2026 23:59 UTC+8 (21:59 Dhaka),
-submission https://forms.gle/MZh3wVj4VYKg8qb36, registration
-https://forms.gle/7hU3vY5B9r3NMEKi7, email by 16 Dec 21:59 Dhaka to
-`code@pharos.xyz`; guide campaign 7–17 Dec — plan 17 Dec pending
-confirmation (see `SUBMISSION_ROUTE_AND_READINESS.md`).
+owner-confirmed binding final Sat 19 Dec 2026 23:59 UTC+8 (21:59
+Asia/Dhaka), submission https://forms.gle/MZh3wVj4VYKg8qb36,
+registration https://forms.gle/7hU3vY5B9r3NMEKi7, email by 16 Dec
+21:59 Asia/Dhaka to `code@pharos.xyz`; plan ready 15 Dec, submit
+18 Dec with 19 Dec buffer; registration/track unconfirmed (see
+`SUBMISSION_ROUTE_AND_READINESS.md`).
 
 ## Source tree this bundle was copied from
 

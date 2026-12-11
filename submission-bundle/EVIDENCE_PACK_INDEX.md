@@ -22,7 +22,7 @@ tree; they are listed so every claim can be traced to its source.
 | `SUBMISSION_README.md` | Submission summary: deployment, live proof, features, audit outcome, limitations, remaining steps |
 | `EVIDENCE_PACK_INDEX.md` | This index |
 | `SUBMISSION_READINESS.md` | Blocker table (B1–B5), disclosed gaps, acceptance scoring, ship-gate re-evaluation (§6, historical), final A-Z state (§8, historical), current HEAD state (§9) |
-| `SUBMISSION_ROUTE_AND_READINESS.md` | Route/deadlines (announcement 19 Dec 23:59 UTC+8 vs guide 7–17 Dec; plan 17 Dec), forms, artifacts, judging, ChallengeSponsor Step 2, repo/LICENSE/demo/hosted options + owner decisions |
+| `SUBMISSION_ROUTE_AND_READINESS.md` | Route/deadlines (owner-confirmed binding 19 Dec 2026, 21:59 Asia/Dhaka; ready 15 Dec, submit 18 Dec), forms, artifacts, judging, ChallengeSponsor Step 2, repo/LICENSE/demo/hosted options + owner decisions |
 | `SUBMISSION_CHECKLIST.md` / `FINAL_SUBMISSION_SUMMARY.md` | Checklist with ready/needs-user status; one-page final summary |
 | `evidence/challenge-sponsor/` | ChallengeSponsor requirements map, exact tx plan, Step 0 gate, executed boundary/control RESULTS + receipt/state JSON + reproducible scripts, email assessment/draft (not sent) |
 | `reports/FINAL_COMPETITIVE_AUDIT.md`, `reports/DAILY_PROGRESS.md` | Phase 8.5.86 competitive audit + Sessions 1–4 daily progress |

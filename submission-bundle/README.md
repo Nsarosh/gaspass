@@ -4,11 +4,12 @@ Send-ready documentation bundle for GasPass, reusable gas-sponsorship
 infrastructure on the Pharos Atlantic testnet (chain ID 688689), built
 on the canonical ERC-4337 EntryPoint v0.7.0.
 
-**Status: route known, deadline discrepancy open, ChallengeSponsor
-boundary/control evidence executed and verified, final owner go required.** Announcement final
-Sat 19 Dec 2026 23:59 UTC+8 (21:59 Dhaka) via
-https://forms.gle/MZh3wVj4VYKg8qb36; guide campaign 7–17 Dec — plan
-conservatively for 17 Dec pending confirmation. See
+**Status: route known, binding deadline confirmed, ChallengeSponsor
+boundary/control evidence executed and verified, final owner go required.**
+Owner confirmed 2026-12-11: final submission Sat 19 Dec 2026 23:59
+UTC+8 (21:59 Asia/Dhaka) via https://forms.gle/MZh3wVj4VYKg8qb36;
+plan ready Tue 15 Dec, submit Fri 18 Dec with Sat 19 Dec buffer.
+Registration/track unconfirmed. See
 `SUBMISSION_ROUTE_AND_READINESS.md` and `SUBMISSION_CHECKLIST.md`.
 Nothing here has been submitted, emailed, uploaded, or hosted; the
 public repo is live (Session 8) and Session 10 CI/polish is pushed to

@@ -14,7 +14,10 @@ native willPay adapter local-only/not deployed (Phase 8.5.97).
 - Guide fetched publicly 2026-12-11 (no sign-in):
   https://daffy-helicona-72b.notion.site/Build-Gasless-on-Pharos-Developer-Challenge-42be6346f1e880538bc4d1da4389ca72?pvs=73
   — confirms: Pharos Atlantic Testnet, chain ID 688689, campaign dates
-  **07/12/26 to 17/12/26**, 1,500 PROS across top five, registration +
+  **07/12/26 to 17/12/26** (guide text; owner confirmed 2026-12-11 that
+  the binding final-submission deadline is **Sat 19 Dec 2026, 21:59
+  Asia/Dhaka** — plan: ready Tue 15 Dec, submit Fri 18 Dec with 19 Dec
+  buffer), 1,500 PROS across top five, registration +
   submission form links, native sponsored tx type `0x53` / 8-field
   `PaymentContext`, fee rules (app-level revert still consumes quota).
   Fetched text ends at guide §2; later sections (exact required fields)

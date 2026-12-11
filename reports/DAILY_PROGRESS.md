@@ -360,3 +360,18 @@ bundle + diff). Committed and pushed to `gaspass` `main` (SHA + CI run
 in git log). Hosted demo plan prepared only, not deployed. No form
 submission, email, hosting/deployment, transaction, signing, or
 spending.
+
+## 2026-12-11 — Deadline confirmed: 19 Dec
+
+Owner confirmed ~19:55 Asia/Dhaka that the binding final-submission
+deadline is **Sat 19 Dec 2026, 21:59 Asia/Dhaka** (23:59 UTC+8),
+superseding the guide's 7–17 Dec campaign window for planning.
+Revised plan across deadline checklist, runbook, form draft, route doc,
+checklist, and final summary: **ready Tue 15 Dec; submit Fri 18 Dec
+with Sat 19 Dec buffer**, only after owner final go + live-form
+screenshot. Email cutoff unchanged Wed 16 Dec 21:59 Asia/Dhaka;
+clarification-only draft ready and unsent, decision by Dec 15.
+Registration and track remain unconfirmed — not invented. Bundle
+mirrors re-synced, manifest regenerated, secret scan run before
+commit/push. No form submission, email, hosting, transaction,
+signing, or spending.

@@ -9,14 +9,15 @@ and live-proof figures below are **historical evidence** (Atlantic,
 chain 688689, deployment commit `91998ce`); they do not claim current
 RPC health, balances, or connectivity.
 
-**Status: route known, deadline discrepancy open, ChallengeSponsor
-boundary/control evidence executed and verified, final owner go required.** Route/deadlines/artifacts/
-judging and repo/LICENSE/demo/hosted prep are reconciled in
-`SUBMISSION_ROUTE_AND_READINESS.md`: announcement final submission
-Sat 19 Dec 2026 23:59 UTC+8 (21:59 Dhaka), email requests by 16 Dec
-21:59 Dhaka to `code@pharos.xyz`, but the guide shows a 7–17 Dec
-campaign — **plan conservatively for 17 Dec** and confirm the binding
-date with the user/Code Cao (guide:
+**Status: route known, binding deadline confirmed, ChallengeSponsor
+boundary/control evidence executed and verified, final owner go required.**
+Route/deadlines/artifacts/judging and repo/LICENSE/demo/hosted prep are
+reconciled in `SUBMISSION_ROUTE_AND_READINESS.md`: owner confirmed
+2026-12-11 final submission **Sat 19 Dec 2026 23:59 UTC+8 (21:59
+Asia/Dhaka)**; plan ready Tue 15 Dec, submit Fri 18 Dec with Sat 19 Dec
+buffer. Email requests by 16 Dec 21:59 Asia/Dhaka to `code@pharos.xyz`
+(clarification-only draft ready/unsent). Registration/track remain
+unconfirmed (guide:
 https://daffy-helicona-72b.notion.site/Build-Gasless-on-Pharos-Developer-Challenge-42be6346f1e880538bc4d1da4389ca72?pvs=73).
 Submission form:
 https://forms.gle/MZh3wVj4VYKg8qb36 · Registration:
@@ -346,11 +347,11 @@ required artifacts (Git repo, README, verification scripts, tx hashes):
 
 ## Remaining before submission
 
-1. **Confirm binding deadline** (guide 7–17 Dec vs announcement 19 Dec
-   23:59 UTC+8) with user/Code Cao; plan for 17 Dec. Confirm
-   registration status.
-2. **Dec 15 email decision** (cutoff 16 Dec 21:59 Dhaka; assessment:
-   not required for mandatory compliance).
+1. **Confirm registration status + track** (binding deadline confirmed:
+   19 Dec 2026, 21:59 Asia/Dhaka; submit 18 Dec).
+2. **Dec 15 email decision** (clarification-only draft ready/unsent;
+   cutoff 16 Dec 21:59 Asia/Dhaka; assessment: not required for
+   mandatory compliance).
 3. **Hosted demo decision** (options in
    `SUBMISSION_ROUTE_AND_READINESS.md` §6; plan in
    `docs/HOSTED_DEMO_PLAN.md`, prepared only — no hosted demo exists).

@@ -1,12 +1,14 @@
 # GasPass — Final Submission Summary (Phase 8.5.89 Session 4; repo/LICENSE updated Phase 8.5.91 Session 6)
 
-**Status: route known, not submitted.** Announcement: final submission
-Sat 19 Dec 2026 23:59 UTC+8 (21:59 Dhaka) via
+**Status: route known, not submitted; binding deadline confirmed.**
+Owner confirmed 2026-12-11 ~19:55 Asia/Dhaka: final submission **Sat
+19 Dec 2026 23:59 UTC+8 (21:59 Asia/Dhaka)** via
 https://forms.gle/MZh3wVj4VYKg8qb36 (registration
 https://forms.gle/7hU3vY5B9r3NMEKi7; email requests by 16 Dec 21:59
-Dhaka to `code@pharos.xyz`); guide shows a 7–17 Dec campaign, so
-**plan conservatively for 17 Dec** pending user/Code Cao confirmation
-of the binding date + exact guide URL. No external audit is claimed.
+Asia/Dhaka to `code@pharos.xyz`). Guide campaign 7–17 Dec is superseded
+for planning. **Plan: ready Tue 15 Dec, submit Fri 18 Dec with Sat
+19 Dec buffer**, after owner final go + live-form screenshot.
+Registration and track remain unconfirmed. No external audit is claimed.
 Detail: `SUBMISSION_ROUTE_AND_READINESS.md`, `SUBMISSION_README.md`,
 `EVIDENCE_PACK_INDEX.md`, `SUBMISSION_CHECKLIST.md`, `submission-bundle/`.
 
@@ -120,8 +122,10 @@ tx hashes (`SUBMISSION_ROUTE_AND_READINESS.md`).
 
 ## Exactly what remains before submission
 
-1. Confirm binding deadline (17 vs 19 Dec) + registration status;
-   Dec 15 email decision (cutoff 16 Dec 21:59 Dhaka, `code@pharos.xyz`).
+1. Confirm registration status + track (binding deadline confirmed:
+   19 Dec 2026, 21:59 Asia/Dhaka; submit 18 Dec); Dec 15 email
+   decision (clarification-only draft ready/unsent; cutoff 16 Dec
+   21:59 Asia/Dhaka, `code@pharos.xyz`).
 2. Differentiation delivered: policy simulation, receipt-reconciliation
    verifier, quota explainability, judge-first README/architecture/
    quickstart/demo script. Repo (public) + LICENSE (MIT) are now
