@@ -223,9 +223,12 @@
         "version": "0.1.0",
         "bin": "gaspass-preflight",
         "url": "https://www.npmjs.com/package/gaspass-sdk",
-        "install": "npm install gaspass-sdk"
+        "install": "npm install gaspass-sdk",
+        "publishedVersion": "0.1.0",
+        "repoPrepVersion": "0.1.1",
+        "repoPrepPublished": false
       },
-      "outcome": "Published on npm 2026-12-12 (repo commit 829901c docs sync); verifier checks name/version/bin against sdk/package.json offline, does not fetch registry",
+      "outcome": "Published on npm 2026-12-12 as 0.1.0 (repo commit 829901c docs sync); repo package.json is 0.1.1 prep only, not published; verifier checks name/bin/prep-version against sdk/package.json offline, does not fetch registry",
       "source": "sdk/package.json + README.md"
     },
     {

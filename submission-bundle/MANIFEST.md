@@ -81,7 +81,7 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 | `evidence/challenge-sponsor/scripts/verify-receipts.mjs` | 3,764 | `a5114205616740f4` |
 | `evidence/challenge-sponsor/step0-results.json` | 17,428 | `c4da7c15a16e0155` |
 | `evidence/challenge-sponsor/verification.json` | 3,796 | `4e69993f9122c68f` |
-| `evidence/claims.json` | 9,201 | `ea7fe03588864320` |
+| `evidence/claims.json` | 9,377 | `e93617d1427f3582` |
 | `evidence/full-stack-redeploy/GRANT_STEP19_S1.md` | 7,287 | `b2146f0610a2de79` |
 | `evidence/full-stack-redeploy/HANDLEOPS_S2.md` | 4,885 | `9866ac1f54a6a2fc` |
 | `evidence/full-stack-redeploy/PREFLIGHT.md` | 10,186 | `c6febb38d7333716` |
@@ -174,3 +174,5 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 | `submission/SUBMISSION_DAY_RUNBOOK.md` | 11,870 | `d21e988444022427` |
 | `submission/SUBMISSION_PREVIEW.png` | 524,093 | `4c7f2037ff0ae946` |
 | `submission/make_preview.py` | 10,013 | `0c33a41ca17c77f9` |
+
+Top-1 round integration (2026-12-12): S1 examples readiness (CONTRIBUTING/CODE_OF_CONDUCT/examples index/npm 0.1.1 prep only not published/social preview regenerated current counts, owner upload pending) + S2 site polish (OG/Twitter/canonical, Frost theme/favicon, loading shell, 5-UserOp copy, uint256-max formatting) + S3 submission strength merged; claims verifier distinguishes published npm 0.1.0 from repo 0.1.1 prep. Bundle file set unchanged (128 files).

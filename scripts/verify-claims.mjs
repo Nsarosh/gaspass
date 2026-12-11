@@ -44,9 +44,11 @@ check('willPay ledger holds 0 wei, no live native claim',
 // S3b expansion: npm package claim vs sdk/package.json (offline; no registry fetch).
 const pkg = JSON.parse(readFileSync(join(root, 'sdk/package.json'), 'utf8'));
 const npmClaim = claims.claims.find(c => c.id === 'npm-gaspass-sdk');
-check('npm claim matches sdk/package.json name/version/bin',
+check('npm claim matches sdk/package.json name/bin; published 0.1.0, repo prep unpublished',
   !!npmClaim && npmClaim.package.name === pkg.name &&
-  npmClaim.package.version === pkg.version &&
+  npmClaim.package.publishedVersion === '0.1.0' &&
+  npmClaim.package.repoPrepVersion === pkg.version &&
+  npmClaim.package.repoPrepPublished === false &&
   !!pkg.bin?.[npmClaim.package.bin]);
 check('npm claim states offline-only verification',
   /does not fetch registry/.test(npmClaim.outcome));
