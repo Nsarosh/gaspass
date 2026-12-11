@@ -155,7 +155,10 @@ design/threat model: `docs/ARCHITECTURE.md`.
   every call matches the grant's signed target+selector
   (`getAuthorizationForCalls` / `isAuthorizedScopedForCalls`;
   29-test enforcement suite). Not yet redeployed live —
-  `ScopedAuthorization` is not deployed on Atlantic — and a user who
+  `ScopedAuthorization` is not deployed on Atlantic (deploy costed
+  2026-12-11 and stopped NO-GO under the authorized 0.008 PHRS cap:
+  cheapest live stack 0.017412 PHRS gas + ≥0.0418 PHRS funding;
+  `evidence/scoped-authorization-deploy/PLAN_AND_BLOCKER.md`) — and a user who
   also holds a registry grant keeps that independent broader grant.
 - **Topology bound:** unit topology confines a compromised sponsor to
   its own policy's deposit (MED-1 B-1:1, owner-accepted).

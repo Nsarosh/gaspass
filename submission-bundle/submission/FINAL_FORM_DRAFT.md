@@ -387,8 +387,10 @@ pays no gas, ABI differs from ChallengeSponsor's): no live native
 type-0x53 sponsorship claimed, organizer-gated funding not performed. The ScopedAuthorization per-operation scope High found 2026-12-11 is
 fixed in repo contracts (every decoded call must match the grant's
 signed target+selector; 29-test enforcement suite) but not yet
-redeployed — ScopedAuthorization is not deployed on Atlantic, so the
-live deployment is unchanged. Dependency-audit status is unknown (npm audit was
+redeployed — ScopedAuthorization is not deployed on Atlantic (deploy
+costed 2026-12-11, stopped NO-GO under the authorized 0.008 PHRS cap:
+cheapest live stack 0.017412 PHRS gas + ≥0.0418 PHRS funding, owner
+decision pending), so the live deployment is unchanged. Dependency-audit status is unknown (npm audit was
 policy-blocked — unknown, not a pass). In-repo
 audits are agent/model audits, not an independent external audit; no
 production-ready or fully-secure claim is made.
