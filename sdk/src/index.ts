@@ -26,6 +26,14 @@
  *   evidence — bundler success alone never reconciles.
  * - Typed errors (`GasPassError` + subclasses, `GasPassErrorCode`) and
  *   `decodeSponsorshipError` for mapping any failure to a typed error.
+ * - Agent-scoped sponsorship (`registerAgentIdentity`,
+ *   `buildDedicatedAgentPolicy`, `buildAgentScopedGrant`,
+ *   `buildAgentBudgetView`, docs/AGENT_SCOPED_SPONSORSHIP.md):
+ *   dedicated-policy-per-agent workflow — distinct agent identity,
+ *   subset-of-sponsor permissions, EIP-712 scoped grant binding
+ *   chain/EntryPoint/paymaster/policy/target/selector/expiry/nonce/
+ *   cumulative maxCost, budget view, revoke/expiry plans, audit
+ *   records. Pure/offline: no keys, no signing, no transactions.
  * - Config types + verified Atlantic defaults (`PHAROS_ATLANTIC_CHAIN_ID`,
  *   `ENTRYPOINT_V07_ADDRESS`, `pharosAtlanticChain`).
  *
@@ -256,3 +264,49 @@ export type {
   StreamInspection,
   UserOperationStatus,
 } from './types.js';
+
+export {
+  AGENT_SCOPED_GRANT_DOMAIN_NAME,
+  AGENT_SCOPED_GRANT_DOMAIN_VERSION,
+  AGENT_SCOPED_GRANT_TYPES,
+  AGENT_SCOPED_GRANT_TYPE_STRING,
+  assertAgentGrantBinding,
+  assertAgentPermissionSubset,
+  assertDistinctAgentIdentity,
+  buildAgentAuditRecord,
+  buildAgentBudgetView,
+  buildAgentScopedGrant,
+  buildDedicatedAgentPolicy,
+  checkAgentPermissionSubset,
+  planAgentGrantExpiry,
+  planAgentGrantRevocation,
+  registerAgentIdentity,
+  verifyAgentGrantBinding,
+} from './agentSponsorship.js';
+export type {
+  AgentAuditEvent,
+  AgentAuditOperation,
+  AgentAuditRecord,
+  AgentBudgetView,
+  AgentBudgetViewArgs,
+  AgentGrantBindingCheck,
+  AgentGrantBindingExpectation,
+  AgentGrantBindingMismatch,
+  AgentGrantCallDescriptor,
+  AgentGrantExpiryPlan,
+  AgentGrantRevocationArgs,
+  AgentGrantStatus,
+  AgentIdentity,
+  AgentIdentityInput,
+  AgentPermissionRequest,
+  AgentScopedGrant,
+  AgentScopedGrantDomain,
+  AgentScopedGrantMessage,
+  AgentSubsetCheck,
+  AgentSubsetViolation,
+  BuildAgentAuditRecordArgs,
+  BuildAgentScopedGrantArgs,
+  DedicatedAgentPolicyArgs,
+  DedicatedAgentPolicyPlan,
+  SponsorPermissionEnvelope,
+} from './agentSponsorship.js';
