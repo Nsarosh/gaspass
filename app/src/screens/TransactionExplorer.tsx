@@ -26,6 +26,7 @@ import {
   Tooltip,
 } from '../components/ui';
 import { REJECTION_REASONS } from '../rejections';
+import { ProvenanceLine } from '../components/TrustStatus';
 import type { ScreenProps } from './common';
 
 const PAGE_SIZE = 5;
@@ -119,21 +120,14 @@ function TransactionDetail({ record, demo }: { record: TransactionRecord; demo: 
         {stages.map((s) => (
           <div
             key={s.label}
-            className="flow-step"
+            className={`flow-step state-${s.state}`}
             role="listitem"
-            style={
-              s.state === 'failed'
-                ? { borderColor: 'var(--danger)' }
-                : s.state === 'done'
-                  ? { borderColor: 'var(--success)' }
-                  : undefined
-            }
           >
             <div className="flow-label">{s.label}</div>
             <div className="flow-value">
               {s.state === 'done' ? '✓ Done' : s.state === 'failed' ? '✗ Failed' : '— Not reached'}
             </div>
-            <div className="secondary" style={{ fontSize: 12, marginTop: 4 }}>
+            <div className="secondary text-12 mt-2">
               {s.note}
             </div>
           </div>
@@ -141,7 +135,7 @@ function TransactionDetail({ record, demo }: { record: TransactionRecord; demo: 
       </div>
 
       <div className="divider" />
-      <h2 style={{ marginBottom: 10 }}>Gas &amp; sponsor cost</h2>
+      <h2 className="subhead-lg">Gas &amp; sponsor cost</h2>
       <dl className="kv">
         <dt>
           Validation gas{' '}
@@ -181,7 +175,7 @@ function TransactionDetail({ record, demo }: { record: TransactionRecord; demo: 
         </dd>
       </dl>
       {record.gasNote ? (
-        <p className="secondary" style={{ fontSize: 12.5, marginTop: 10 }}>
+        <p className="secondary text-125 mt-5">
           {record.gasNote}
         </p>
       ) : null}
@@ -189,16 +183,16 @@ function TransactionDetail({ record, demo }: { record: TransactionRecord; demo: 
       {record.rejectionCode ? (
         <>
           <div className="divider" />
-          <h2 style={{ marginBottom: 8 }}>Rejection</h2>
+          <h2 className="mb-3">Rejection</h2>
           <div className="row-flex">
             <Badge tone={record.status === 'rejected-preflight' ? 'warning' : 'danger'}>
               {record.status === 'rejected-preflight' ? 'Preflight rejection' : 'On-chain rejection'}
             </Badge>
             <code className="mono">{record.rejectionCode}</code>
           </div>
-          <p style={{ marginTop: 8 }}>{reason?.description ?? record.rejectionReason ?? 'No further detail.'}</p>
+          <p className="mt-4">{reason?.description ?? record.rejectionReason ?? 'No further detail.'}</p>
           {reason ? (
-            <p className="secondary" style={{ fontSize: 12.5, marginTop: 6 }}>
+            <p className="secondary text-125 mt-3">
               Source: {reason.source}
               {reason.validationStep ? ` · validation step ${reason.validationStep}` : ''}
               {record.status === 'rejected-preflight'
@@ -208,7 +202,7 @@ function TransactionDetail({ record, demo }: { record: TransactionRecord; demo: 
           ) : null}
         </>
       ) : (
-        <p className="secondary" style={{ fontSize: 12.5, marginTop: 10 }}>
+        <p className="secondary text-125 mt-5">
           No rejection — this UserOp was sponsored and executed successfully.
         </p>
       )}
@@ -371,7 +365,7 @@ export function TransactionExplorer({ adapter, query, refreshTick }: ScreenProps
                 : `${rows.length} row(s)${demo ? ' (demo)' : ''}`
             }
           />
-          <div className="field-row" style={{ marginBottom: 12 }}>
+          <div className="filter-bar">
             <div className="field">
               <label className="field-label" htmlFor="tx-search">Search hash / sender / rejection code</label>
               <input
@@ -418,14 +412,18 @@ export function TransactionExplorer({ adapter, query, refreshTick }: ScreenProps
                 <option value="cost-asc">Lowest sponsor cost</option>
               </select>
             </div>
+            {(search || statusFilter !== 'all') ? (
+              <button type="button" className="btn" onClick={() => { setSearch(''); setStatusFilter('all'); setPage(0); }}>Clear filters</button>
+            ) : null}
           </div>
+          <ProvenanceLine provenance={list.data?.unavailableReason ? { kind: 'unavailable', reason: 'no indexer — use point lookup by hash above' } : { kind: demo ? 'demo' : 'onchain', detail: demo ? 'sample rows; gas figures illustrative' : 'adapter transaction list' }} />
 
           {list.loading ? (
             <>
               <Skeleton height={16} width="90%" />
-              <div style={{ height: 10 }} />
+              <div className="spacer-h" />
               <Skeleton height={16} width="70%" />
-              <div style={{ height: 10 }} />
+              <div className="spacer-h" />
               <Skeleton height={16} width="80%" />
             </>
           ) : list.error ? (
@@ -467,10 +465,10 @@ export function TransactionExplorer({ adapter, query, refreshTick }: ScreenProps
                         /* Mouse enhancement only: keyboard/SR users use the
                            Details button in this row (no duplicate tab stop,
                            no aria-label on a <tr>). */
-                        style={{ cursor: 'pointer' }}
+                        className="clickable"
                         title="Click for lifecycle detail"
                       >
-                        <td className="mono">{shortBytes32(t.userOpHash)}</td>
+                        <td className="mono"><span className="hash-cell">{shortBytes32(t.userOpHash)}<CopyButton value={t.userOpHash} label="Copy" /></span></td>
                         <td className="mono">{shortAddress(t.sender)}</td>
                         <td>
                           <Badge tone={STATUS_META[t.status].tone}>{STATUS_META[t.status].label}</Badge>

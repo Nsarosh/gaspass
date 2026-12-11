@@ -31,6 +31,7 @@ import {
 } from '../data/sdkReference';
 import { LIVE_ADDRESSES } from '../data/liveEvidence';
 import { Badge, Card, CardHead, CodeBlock, CopyButton, EmptyState, Tabs } from '../components/ui';
+import { ProvenanceLine } from '../components/TrustStatus';
 import { REJECTION_REASONS, REJECTION_CATEGORIES } from '../rejections';
 import { explorerAddress } from '../data/proofEvidence';
 
@@ -47,10 +48,13 @@ const TABS: { id: TabId; label: string }[] = [
 
 function ApiTable({ title, sub, functions }: { title: string; sub: string; functions: readonly SdkFunction[] }) {
   return (
-    <Card className="section-gap">
-      <CardHead title={title} sub={sub} />
-      <div className="table-wrap">
-        <table className="data">
+    <div className="ledger section-gap">
+      <div className="ledger-head">
+        <span className="ledger-title">{title}</span>
+        <span className="ledger-sub">{sub}</span>
+      </div>
+      <div className="table-scroll">
+        <table>
           <thead>
             <tr><th>Function</th><th>Signature</th><th>What it does</th></tr>
           </thead>
@@ -65,12 +69,16 @@ function ApiTable({ title, sub, functions }: { title: string; sub: string; funct
           </tbody>
         </table>
       </div>
-    </Card>
+      <div style={{ padding: '0 14px 12px' }}>
+        <ProvenanceLine provenance={{ kind: 'record', detail: 'copied from the real SDK source (sdk/src) — no invented API surface' }} />
+      </div>
+    </div>
   );
 }
 
 export function DeveloperHub() {
   const [tab, setTab] = useState<TabId>('quickstart');
+  const [apiSearch, setApiSearch] = useState('');
   const [errorSearch, setErrorSearch] = useState('');
   const [errorCategory, setErrorCategory] = useState<string>('all');
 
@@ -86,6 +94,22 @@ export function DeveloperHub() {
       );
     });
   }, [errorSearch, errorCategory]);
+
+  const filterFns = (fns: readonly SdkFunction[]) => {
+    const q = apiSearch.trim().toLowerCase();
+    if (!q) return fns;
+    return fns.filter(
+      (f) =>
+        f.name.toLowerCase().includes(q) ||
+        f.signature.toLowerCase().includes(q) ||
+        f.description.toLowerCase().includes(q) ||
+        f.module.toLowerCase().includes(q),
+    );
+  };
+  const apiMatchCount =
+    filterFns(SDK_CORE_FUNCTIONS).length +
+    filterFns(SDK_ACTIVATION_FUNCTIONS).length +
+    filterFns(SDK_RESERVATION_FUNCTIONS).length;
 
   const sdkCodeGroups = useMemo(() => {
     const groups = new Map<string, { code: string; group: string }[]>();
@@ -182,9 +206,26 @@ export function DeveloperHub() {
       {tab === 'api' ? (
         <div role="tabpanel" id="devhub-panel-api" aria-labelledby="devhub-tab-api" tabIndex={0}>
         <>
-          <ApiTable title="Core client" sub="sdk/src/client.ts, inspection.ts, userOp.ts — GasPass.init, execute, inspection" functions={SDK_CORE_FUNCTIONS} />
-          <ApiTable title="One-time activation & integration platform" sub="sdk/src/activation.ts — Feature 2, Phase 8.5.78" functions={SDK_ACTIVATION_FUNCTIONS} />
-          <ApiTable title="Reservations" sub="sdk/src/reservation.ts — pre-reserve the worst-case cost" functions={SDK_RESERVATION_FUNCTIONS} />
+          <Card>
+            <div className="field">
+              <label className="field-label" htmlFor="api-search">Search the API reference</label>
+              <input id="api-search" className="input" value={apiSearch} onChange={(e) => setApiSearch(e.target.value)} placeholder="Function, signature, module…" spellCheck={false} />
+              <p className="secondary" role="status" style={{ fontSize: 12.5, marginTop: 6 }}>
+                {apiMatchCount} function(s) shown.
+              </p>
+            </div>
+          </Card>
+          {apiMatchCount === 0 ? (
+            <div className="section-gap">
+              <EmptyState title="No functions match" body="Adjust the search — the reference lists only functions that exist in the SDK." />
+            </div>
+          ) : (
+            <>
+              <ApiTable title="Core client" sub="sdk/src/client.ts, inspection.ts, userOp.ts — GasPass.init, execute, inspection" functions={filterFns(SDK_CORE_FUNCTIONS)} />
+              <ApiTable title="One-time activation & integration platform" sub="sdk/src/activation.ts — Feature 2, Phase 8.5.78" functions={filterFns(SDK_ACTIVATION_FUNCTIONS)} />
+              <ApiTable title="Reservations" sub="sdk/src/reservation.ts — pre-reserve the worst-case cost" functions={filterFns(SDK_RESERVATION_FUNCTIONS)} />
+            </>
+          )}
           <Card className="section-gap">
             <CardHead title="Templates on disk" sub="sdk/templates/ — copyable starting points, not magic" />
             <ul className="list-plain">
@@ -217,19 +258,15 @@ export function DeveloperHub() {
                 sub={t.description}
                 right={<Badge tone={t.name === 'demo' ? 'warning' : 'info'}>{t.name === 'demo' ? 'Local only' : 'Reusable'}</Badge>}
               />
-              <div className="table-wrap">
-                <table className="data" style={{ minWidth: 0 }}>
-                  <thead><tr><th>Cap</th><th>Value</th></tr></thead>
-                  <tbody>
-                    {t.caps.map((c) => (
-                      <tr key={c.field}>
-                        <td className="mono">{c.field}</td>
-                        <td className="num">{c.value}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              <div className="kv-grid">
+                {t.caps.map((c) => (
+                  <div key={c.field} className="kv-cell">
+                    <div className="kv-label mono">{c.field}</div>
+                    <div className="kv-value num" style={{ fontSize: 15 }}>{c.value}</div>
+                  </div>
+                ))}
               </div>
+              <ProvenanceLine provenance={{ kind: 'record', detail: 'template caps from sdk/ templates — bindings are always caller-supplied' }} />
               {t.warning ? <p className="secondary" style={{ fontSize: 13, marginTop: 10 }}>{t.warning}</p> : null}
             </Card>
           ))}
@@ -408,6 +445,7 @@ export function DeveloperHub() {
               <dt>Native currency</dt><dd>{NETWORK_CONFIG.nativeCurrency}</dd>
               <dt>Bundler</dt><dd>{NETWORK_CONFIG.bundler}</dd>
             </dl>
+            <ProvenanceLine provenance={{ kind: 'record', detail: 'verified defaults (app/src/config.ts)' }} />
           </Card>
 
           <Card className="section-gap">
@@ -442,6 +480,7 @@ export function DeveloperHub() {
               including the VerifyDeployment 24/0/0 result and B2 provenance, is in the Proof &amp; Verification
               Center.
             </p>
+            <ProvenanceLine provenance={{ kind: 'record', detail: 'verified Atlantic deployment record, commit 91998ce' }} />
           </Card>
 
           <Card className="section-gap">

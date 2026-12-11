@@ -42,12 +42,13 @@ import {
   VERIFY_DEPLOYMENT,
   explorerAddress,
 } from '../data/proofEvidence';
-import { Badge, Card, CardHead, CopyButton, Tabs } from '../components/ui';
+import { Badge, Card, CardHead, CopyButton, EmptyState, Tabs } from '../components/ui';
+import { PostureBlock, ProvenanceLine } from '../components/TrustStatus';
+import { snapshotPosture, type Provenance } from '../trust';
 import {
   CostComparisonChart,
   GasPassNetworkDiagram,
   ReconciliationPanel,
-  SnapshotBanner,
   type ReconciliationRow,
 } from '../components/visualizations';
 
@@ -70,8 +71,13 @@ const DECISION_TONE: Record<string, 'success' | 'warning' | 'danger' | 'neutral'
   D: 'neutral',
 };
 
+const RECORD_PROV: Provenance = { kind: 'record', detail: 'verified Atlantic deployment evidence (Phases 8.5.74 / 8.5.76)' };
+
 export function ProofVerification() {
   const [tab, setTab] = useState<TabId>('deployment');
+  const [decisionFilter, setDecisionFilter] = useState<string>('all');
+  const snap = useMemo(() => snapshotPosture(), []);
+  const visibleDecisions = DECISIONS_D1_D10.filter((d) => decisionFilter === 'all' || d.status === decisionFilter);
 
   const reconciliationRows: ReconciliationRow[] = useMemo(
     () =>
@@ -109,6 +115,13 @@ export function ProofVerification() {
         </span>
       </div>
 
+      <div className="kv-grid" aria-label="Evidence headline" style={{ marginBottom: 14 }}>
+        <div className="kv-cell"><div className="kv-label">Network</div><div className="kv-value" style={{ fontSize: 15 }}>Pharos Atlantic Testnet</div><div className="kv-sub num">chain 688689</div><ProvenanceLine provenance={RECORD_PROV} /></div>
+        <div className="kv-cell"><div className="kv-label">Deployed commit</div><div className="kv-value mono" style={{ fontSize: 15 }}>{REPO_FACTS.deployedCommitShort}</div><div className="kv-sub">verified deployment record</div><ProvenanceLine provenance={RECORD_PROV} /></div>
+        <div className="kv-cell"><div className="kv-label">VerifyDeployment</div><div className="kv-value num" style={{ fontSize: 15 }}>{VERIFY_DEPLOYMENT.pass}/{VERIFY_DEPLOYMENT.failures}/{VERIFY_DEPLOYMENT.warnings}</div><div className="kv-sub">{VERIFY_DEPLOYMENT.result} · {VERIFY_DEPLOYMENT.phase}</div><ProvenanceLine provenance={RECORD_PROV} /></div>
+        <div className="kv-cell"><div className="kv-label">Live UserOps</div><div className="kv-value num" style={{ fontSize: 15 }}>3</div><div className="kv-sub">op2/op3 succeeded · op1 failed (AA95)</div><ProvenanceLine provenance={RECORD_PROV} /></div>
+      </div>
+
       <Tabs ariaLabel="Proof and verification sections" idPrefix="proof" tabs={TABS} value={tab} onChange={setTab} />
 
       {tab === 'deployment' ? (
@@ -133,7 +146,7 @@ export function ProofVerification() {
             </Card>
             <Card>
               <CardHead title="System topology" sub="Live relationships — stream controller disabled (zero address)" />
-              <GasPassNetworkDiagram />
+              <GasPassNetworkDiagram provenance={RECORD_PROV} />
               <p className="secondary" style={{ fontSize: 12.5, marginTop: 8 }}>
                 Live account <code className="mono">{LIVE_ADDRESSES.liveAccount.slice(0, 8)}…{LIVE_ADDRESSES.liveAccount.slice(-4)}</code>{' '}
                 submitted the three live UserOps through EntryPoint v0.7.
@@ -248,6 +261,7 @@ export function ProofVerification() {
           <Card className="section-gap">
             <CardHead title="I1 accounting — realised + unspent reserve = settled cost" sub="Computed from the values, never a hardcoded PASS" />
             <ReconciliationPanel
+              provenance={RECORD_PROV}
               rows={reconciliationRows}
               totals={{
                 realisedGwei: totals.realisedGwei,
@@ -267,6 +281,7 @@ export function ProofVerification() {
             <Card>
               <CardHead title="Worst-case vs settled vs realised" sub="Per-op cost comparison (gwei) — measured values" />
               <CostComparisonChart
+                provenance={RECORD_PROV}
                 ops={LIVE_OPS.map((op) => ({
                   label: op.tag.replace('-singleton', '').replace('-unit', ''),
                   worstCaseGwei: Number(op.worstCaseGwei),
@@ -293,14 +308,20 @@ export function ProofVerification() {
 
           <Card className="section-gap">
             <CardHead
-              title="Monitor snapshot — HEALTHY"
+              title="Monitor snapshot — historical record"
               sub="Phase 8.5.76, S3 final public run — POINT IN TIME, not a live feed"
-              right={<Badge tone="success">HEALTHY</Badge>}
             />
-            <SnapshotBanner title="Snapshot, pinned block 34,357,252 (2026-12-11 ~04:04 Dhaka)">
-              This panel shows a point-in-time monitor run, not current monitoring. The dashboard has no detector
-              feed wired; do not read it as “currently healthy”.
-            </SnapshotBanner>
+            <PostureBlock
+              title="Historical monitor snapshot — not a live feed"
+              posture={snap}
+              meta={`block ${snap.block.toLocaleString('en-US')} · snapshot ${snap.ageLabel} · storm ${MONITOR_SNAPSHOT.storm.count}/${MONITOR_SNAPSHOT.storm.threshold}${MONITOR_SNAPSHOT.attention ? ' · attention flag set' : ''}`}
+            />
+            <p className="secondary" style={{ fontSize: 12.5, marginTop: 8 }}>
+              Monitor verdict at snapshot time: {MONITOR_SNAPSHOT.verdict}
+              {MONITOR_SNAPSHOT.attention ? ' with an attention flag (hence DEGRADED above)' : ''}. This is a
+              point-in-time record, not current monitoring — the dashboard has no detector feed wired,
+              so do not read it as “currently healthy”.
+            </p>
             <div className="divider" />
             <dl className="kv">
               <dt>Storm count</dt><dd className="num">{MONITOR_SNAPSHOT.storm.count} / threshold {MONITOR_SNAPSHOT.storm.threshold} — {MONITOR_SNAPSHOT.storm.detected ? 'DETECTED' : 'not detected'}</dd>
@@ -347,11 +368,25 @@ export function ProofVerification() {
               title="Decisions D-1–D-10"
               sub={`Proof ledger ${PROOF_LEDGER_HEADLINE.phase} — ${PROOF_LEDGER_HEADLINE.totalIds} ids: P${PROOF_LEDGER_HEADLINE.proven} / C${PROOF_LEDGER_HEADLINE.conditional} / NP${PROOF_LEDGER_HEADLINE.notProven} / R${PROOF_LEDGER_HEADLINE.refuted} / S${PROOF_LEDGER_HEADLINE.specified} / D${PROOF_LEDGER_HEADLINE.discharged}. Verdict: ${PROOF_LEDGER_HEADLINE.verdict}.`}
             />
+            <div className="field" style={{ maxWidth: 280, marginBottom: 10 }}>
+              <select className="input" value={decisionFilter} onChange={(e) => setDecisionFilter(e.target.value)} aria-label="Filter decisions by status">
+                <option value="all">All statuses</option>
+                {Object.entries(DECISION_STATUS_LABEL).map(([code, label]) => (
+                  <option key={code} value={code}>{label}</option>
+                ))}
+              </select>
+              <p className="secondary" role="status" style={{ fontSize: 12.5, marginTop: 6 }}>
+                {visibleDecisions.length} of {DECISIONS_D1_D10.length} decision(s) shown.
+              </p>
+            </div>
+            {visibleDecisions.length === 0 ? (
+              <EmptyState title="No decisions with this status" body="Pick a different status filter." />
+            ) : (
             <div className="table-wrap">
               <table className="data">
                 <thead><tr><th>Decision</th><th>Status</th><th>Evidence note</th></tr></thead>
                 <tbody>
-                  {DECISIONS_D1_D10.map((d) => (
+                  {visibleDecisions.map((d) => (
                     <tr key={d.id}>
                       <td><strong>{d.id}</strong></td>
                       <td><Badge tone={DECISION_TONE[d.status]}>{DECISION_STATUS_LABEL[d.status]}</Badge></td>
@@ -361,6 +396,7 @@ export function ProofVerification() {
                 </tbody>
               </table>
             </div>
+            )}
             <p className="evidence-source" style={{ marginTop: 10 }}>
               Source: {PROOF_LEDGER_HEADLINE.source} (§4.3, as carried from the 8.5.9 base). P = PROVEN,
               C = CONDITIONAL, NP = NOT PROVEN, R = REFUTED, S = SPECIFIED, D = DISCHARGED. A design proposal is
@@ -468,6 +504,15 @@ export function ProofVerification() {
               <p className="evidence-source">Source: app/src/data/liveEvidence.ts (OPEN_LIMITATIONS)</p>
             </Card>
           ))}
+          <Card className="section-gap">
+            <CardHead title="MED-1 — accepted bound (B-1:1), owner decision" sub="Not presented as fixed" right={<Badge tone="warning">Owner decision</Badge>} />
+            <p style={{ fontSize: 13.5 }}>
+              MED-1 is an accepted bound (B-1:1) by owner decision. It is disclosed as an accepted
+              limitation, not claimed as fixed or discharged, and the dashboard never presents it
+              as resolved.
+            </p>
+            <p className="evidence-source">Source: owner decision B-1:1 (see dashboard footer disclosure)</p>
+          </Card>
           <Card className="section-gap">
             <CardHead title="No bundler, no indexer, no detector feed" sub="Infrastructure the dashboard does not have — and says so" right={<Badge tone="warning">Open</Badge>} />
             <p style={{ fontSize: 13.5 }}>

@@ -40,6 +40,8 @@ import {
   LIVE_EVIDENCE_SOURCE, LIVE_OPS, accountingTotals, formatGwei, formatGweiAsPhrs,
   opAccounting, verifyLiveEvidence,
 } from '../data/liveEvidence';
+import { derivePosture, snapshotPosture, VERIFIED_DEPLOYMENT_RECORD } from '../trust';
+import { PostureBlock, ProvenanceLine } from '../components/TrustStatus';
 import type { ScreenProps } from './common';
 
 type Range = '7' | '14';
@@ -100,6 +102,8 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
     [adapter, query.policyId, query.user, refreshTick],
   );
   const verification = useLoad(() => adapter.getVerification(), [adapter, refreshTick]);
+  const connection = useLoad(() => adapter.getConnection(), [adapter, refreshTick]);
+  const defender = useLoad(() => adapter.getDefenderStatus(), [adapter, refreshTick]);
 
   /* ---- operations: adapter list when available, else the verified live record ---- */
   const ops = useMemo(() => {
@@ -156,25 +160,23 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
     return events.data.items.filter((e) => e.severity === 'critical').length;
   }, [events.data]);
 
-  const security = useMemo(() => {
-    if (demo) {
-      return { tone: 'neutral' as const, label: 'UNKNOWN', note: 'Demo data — nothing is verified against a chain.' };
-    }
-    if (!verification.data) return { tone: 'neutral' as const, label: 'UNKNOWN', note: 'Verification status loading…' };
-    if (!verification.data.verified) {
-      return { tone: 'warning' as const, label: 'UNKNOWN', note: 'Deployment unverified — do not treat as protected.' };
-    }
-    if (paymaster.data?.paused) {
-      return { tone: 'warning' as const, label: 'PAUSED', note: 'Paymaster is paused; sponsorship is refused.' };
-    }
-    if ((criticalCount ?? 0) > 0) {
-      return { tone: 'danger' as const, label: 'AT RISK', note: `${criticalCount} critical security event(s) in the recent window.` };
-    }
-    if (paymaster.data?.isLive) {
-      return { tone: 'success' as const, label: 'OPERATIONAL', note: 'Live, verified, no critical events in the recent window. R-23 is OPEN and monitoring is a snapshot, not a live feed — see Security Center.' };
-    }
-    return { tone: 'warning' as const, label: 'UNKNOWN', note: 'Paymaster does not report live.' };
-  }, [demo, verification.data, paymaster.data, criticalCount]);
+  // Shared trust model (8.5.83): current posture and the historical
+  // monitor snapshot are separate axes — never one merged verdict, and
+  // HEALTHY is impossible while demo/disconnected/unverified/unread.
+  const posture = useMemo(
+    () =>
+      derivePosture({
+        source: demo ? 'demo' : 'live',
+        connection: connection.data ?? null,
+        verification: verification.data ?? null,
+        paymasterLive: paymaster.data ? paymaster.data.isLive && !paymaster.data.paused : null,
+        defenderTripped: defender.data
+          ? defender.data.circuitBreakerTripped || defender.data.halted
+          : null,
+      }),
+    [demo, connection.data, verification.data, paymaster.data, defender.data],
+  );
+  const snapshot = useMemo(() => snapshotPosture(), [refreshTick]);
 
   const utilizationPct = useMemo(() => {
     if (!budget.data || budget.data.unlimited || budget.data.total === 0n) return null;
@@ -222,7 +224,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
     <div>
       <div className="page-head">
         <h1>Overview</h1>
-        <p>Sponsor budget, streams, and security at a glance.</p>
+        <p>Operational summary — posture first, then budget ledgers and evidence. Current state, snapshot record, and verified deployment are separate axes.</p>
       </div>
 
       {loading ? (
@@ -235,7 +237,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
         <>
           {/* Hero — budget availability is the most prominent metric */}
           <Card hero>
-            <div className="grid cols-2" style={{ alignItems: 'center' }}>
+            <div className="grid cols-2 align-center">
               <div>
                 <div className="stat-label">Available to queried user</div>
                 <div className="stat-value hero num">
@@ -247,22 +249,32 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
                     : `of ${formatWei(budget.data.total)} total · ${formatWei(budget.data.spent)} spent · ${formatWei(budget.data.reservedForQueriedUser)} reserved for the queried user (available = total − spent − reserved for the queried user; other users' reservations are NOT subtracted, so this is per-user availability, not the policy-wide free budget)`}
                 </div>
                 {utilizationPct !== null ? (
-                  <div style={{ marginTop: 14 }}>
+                  <div className="mt-7">
                     <ProgressBar value={utilizationPct} tone={utilizationPct > 90 ? 'danger' : utilizationPct > 70 ? 'warning' : 'success'} />
-                    <div className="stat-sub" style={{ marginTop: 6 }}>
+                    <div className="stat-sub mt-3">
                       {utilizationPct.toFixed(1)}% of the sponsor budget spent
                     </div>
                   </div>
                 ) : null}
               </div>
-              <div style={{ display: 'flex', justifyContent: 'center' }}>
+              <div className="center-flex">
                 <BudgetDonut total={budget.data.total} spent={budget.data.spent} />
               </div>
             </div>
           </Card>
 
+          <ProvenanceLine provenance={{ kind: demo ? 'demo' : 'onchain', detail: demo ? 'budget read is sample data' : 'budget read via adapter' }} />
+          <div className="evidence-strip section-gap" role="note" aria-label="Verified deployment record">
+            <span><strong>Verified deployment record</strong> (historical, not current health)</span>
+            <span>{VERIFIED_DEPLOYMENT_RECORD.network} · chain {VERIFIED_DEPLOYMENT_RECORD.chainId}</span>
+            <span>commit <code className="mono">{VERIFIED_DEPLOYMENT_RECORD.commitShort}</code></span>
+            <span>VerifyDeployment {VERIFIED_DEPLOYMENT_RECORD.result}</span>
+            <span>R-23 OPEN · streams OFF · QuotaEngine advisory-only</span>
+          </div>
+
+          <div className="section-head"><h2>Key ledgers</h2><span className="section-sub">Every value names its source; unavailable is stated, never zero-filled</span></div>
           {/* Metric cards — every value names its source */}
-          <div className="metric-grid section-gap">
+          <div className="metric-grid">
             <MetricCard
               label="Total sponsored gas"
               icon="gauge"
@@ -375,7 +387,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
                           </td>
                           <td className="num">{op.uoe ? formatGwei(op.uoe.actualGasCostGwei) : '—'}</td>
                           <td className="num">{acct ? formatGwei(acct.settledGwei) : '—'}</td>
-                          <td className="secondary" style={{ fontSize: 12.5 }}>
+                          <td className="secondary text-125">
                             {acct === null
                               ? 'No settlement — nothing to reconcile (bundle tx reverted, 0 logs).'
                               : acct.identityHolds
@@ -393,7 +405,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
                   </tbody>
                 </table>
               </div>
-              <p className="secondary" style={{ fontSize: 12.5, marginTop: 10 }}>
+              <p className="secondary text-125 mt-5">
                 Totals across the two successful ops (computed, not hardcoded):{' '}
                 {formatGwei(liveTotals.realisedGwei)} realised + {formatGwei(liveTotals.unspentGwei)} unspent ={' '}
                 {formatGwei(liveTotals.settledGwei)} settled ({formatGweiAsPhrs(liveTotals.settledGwei)});{' '}
@@ -412,13 +424,23 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
 
           <div className="grid cols-2 section-gap">
             <Card>
-              <CardHead title="Security status" sub="Never “Protected” while the state is unknown" />
-              <div className="row-flex">
-                <Badge tone={security.tone}>{security.label}</Badge>
+              <CardHead title="Operational posture" sub="Current state and historical snapshot — separate axes, one shared model" />
+              <div className="posture-grid">
+                <PostureBlock title="Current posture" posture={posture} />
+                <PostureBlock
+                  title="Monitor snapshot (historical)"
+                  posture={snapshot}
+                  meta={`block ${snapshot.block.toLocaleString('en-US')} · snapshot ${snapshot.ageLabel} — not current health`}
+                />
+              </div>
+              <div className="row-flex mt-5">
                 {policy.data ? <Badge tone={policy.data.active ? 'success' : 'warning'}>{policy.data.active ? 'Policy active' : `Policy ${policy.data.policy.status}`}</Badge> : null}
                 {paymaster.data ? <Badge tone={paymaster.data.isLive ? 'success' : 'warning'}>{paymaster.data.isLive ? 'Paymaster live' : 'Paymaster not live'}</Badge> : null}
+                <Badge tone="warning">R-23 OPEN</Badge>
               </div>
-              <p className="secondary" style={{ marginTop: 10, fontSize: 13.5 }}>{security.note}</p>
+              {criticalCount !== null && criticalCount > 0 ? (
+                <p className="secondary mt-5 text-135">{criticalCount} critical security event(s) in the recent window — see Security Center.</p>
+              ) : null}
               <div className="divider" />
               <dl className="kv">
                 <dt>Policy</dt><dd>{policy.data ? `${policy.data.policy.status}${policy.data.expired ? ' · expired' : ''}` : '—'}</dd>
@@ -440,7 +462,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
                       <Badge tone={intel.data.i1.status === 'healthy' ? 'success' : intel.data.i1.status === 'attention' ? 'warning' : 'danger'}>
                         {intel.data.i1.status.toUpperCase()}
                       </Badge>{' '}
-                      <span className="num" style={{ fontSize: 12.5 }}>
+                      <span className="num text-125">
                         residue {(intel.data.i1.residueWei / 1_000_000_000n).toString()} gwei
                         ({intel.data.i1.direction})
                       </span>
@@ -466,12 +488,13 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
                       <span className="alloc-value">{formatWeiShort(row.value)} · {row.pct.toFixed(1)}%</span>
                     </div>
                   ))}
-                  <p className="secondary" style={{ fontSize: 12.5, marginTop: 10 }}>
+                  <p className="secondary text-125 mt-5">
                     Total {formatWei(budget.data.total)} · all policies spent{' '}
                     {formatWei(budget.data.totalSpentAllPolicies)}. “Available” is per-user
                     availability (total − spent − reserved for the queried user); other users’
                     reservations are not subtracted.
                   </p>
+                  <ProvenanceLine provenance={{ kind: demo ? 'demo' : 'onchain', detail: 'budget read' }} />
                 </>
               )}
             </Card>
@@ -522,8 +545,8 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
                       txCount: p.txCount,
                     }))}
                   />
-                  <div className="chart-legend" style={{ marginTop: 10 }}>
-                    <span><i style={{ background: 'var(--brand)' }} />Daily spend (PHRS)</span>
+                  <div className="chart-legend mt-5">
+                    <span><i className="sw-brand" />Daily spend (PHRS)</span>
                     <span>Hover a bar for tx / rejection counts</span>
                   </div>
                 </>
@@ -573,8 +596,8 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
                       detail: `${p.rejectedCount} rejected`,
                     }))}
                   />
-                  <div className="chart-legend" style={{ marginTop: 10 }}>
-                    <span><i style={{ background: 'var(--brand)' }} />Transactions per day</span>
+                  <div className="chart-legend mt-5">
+                    <span><i className="sw-brand" />Transactions per day</span>
                     <span>Hover a bar for the rejected count</span>
                   </div>
                 </>
@@ -622,13 +645,13 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
                       { label: 'Failed (bundle reverted)', count: ops.failedBundle, color: 'var(--warning)' },
                     ]}
                   />
-                  <div className="chart-legend" style={{ marginTop: 12 }}>
-                    <span><i style={{ background: 'var(--success)' }} />Included {ops.included}</span>
-                    <span><i style={{ background: 'var(--warning)' }} />Rejected preflight {ops.rejectedPreflight}</span>
-                    <span><i style={{ background: 'var(--danger)' }} />Rejected / reverted on-chain {ops.rejectedOnchain}</span>
-                    <span><i style={{ background: 'var(--warning)' }} />Failed (bundle reverted) {ops.failedBundle}</span>
+                  <div className="chart-legend mt-6">
+                    <span><i className="sw-success" />Included {ops.included}</span>
+                    <span><i className="sw-warning" />Rejected preflight {ops.rejectedPreflight}</span>
+                    <span><i className="sw-danger" />Rejected / reverted on-chain {ops.rejectedOnchain}</span>
+                    <span><i className="sw-warning" />Failed (bundle reverted) {ops.failedBundle}</span>
                   </div>
-                  <p className="secondary" style={{ fontSize: 12.5, marginTop: 10 }}>{ops.note}</p>
+                  <p className="secondary text-125 mt-5">{ops.note}</p>
                 </>
               ) : (
                 <EmptyState title="No operation history available" body="The transaction list is unavailable for this query, so no outcome distribution can be computed." />
@@ -641,13 +664,13 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
                 <EmptyState title="Unlimited budget" body="This policy sets no global budget cap, so utilization has no denominator." />
               ) : (
                 <>
-                  <div style={{ display: 'flex', justifyContent: 'center' }}>
+                  <div className="center-flex">
                     <BudgetDonut total={budget.data.total} spent={budget.data.spent} />
                   </div>
                   {utilizationPct !== null ? (
-                    <div style={{ marginTop: 12 }}>
+                    <div className="mt-6">
                       <ProgressBar value={utilizationPct} tone={utilizationPct > 90 ? 'danger' : utilizationPct > 70 ? 'warning' : 'success'} />
-                      <div className="stat-sub" style={{ marginTop: 6 }}>
+                      <div className="stat-sub mt-3">
                         {utilizationPct.toFixed(1)}% of {formatWei(budget.data.total)} spent ·{' '}
                         {formatWei(budget.data.spent)} spent · {formatWei(budget.data.available)} available to the queried user
                       </div>
@@ -702,10 +725,10 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
                       </Badge>
                       <strong>{e.title}</strong>
                       <span className="spacer" />
-                      <span className="muted num" style={{ fontSize: 12 }}>{new Date(Number(e.timestamp) * 1000).toLocaleString()}</span>
+                      <span className="muted num text-12">{new Date(Number(e.timestamp) * 1000).toLocaleString()}</span>
                     </div>
-                    <div className="secondary" style={{ marginTop: 3, fontSize: 13 }}>{e.detail}</div>
-                    {e.rejectionCode ? <div style={{ marginTop: 5 }}><Badge tone="neutral">{e.rejectionCode}</Badge></div> : null}
+                    <div className="secondary mt-1 text-13">{e.detail}</div>
+                    {e.rejectionCode ? <div className="mt-2"><Badge tone="neutral">{e.rejectionCode}</Badge></div> : null}
                   </li>
                 ))}
               </ul>

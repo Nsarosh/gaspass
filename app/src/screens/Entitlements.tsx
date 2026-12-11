@@ -9,6 +9,7 @@ import { useMemo } from 'react';
 import { NoQueryError, useLoad } from '../hooks';
 import { formatCountdown, formatTimestamp, shortAddress } from '../format';
 import { Badge, Card, CardHead, CopyButton, ErrorCard, SkeletonCard } from '../components/ui';
+import { ProvenanceLine } from '../components/TrustStatus';
 import type { ScreenProps } from './common';
 
 export function Entitlements({ adapter, query, refreshTick }: ScreenProps) {
@@ -55,17 +56,17 @@ export function Entitlements({ adapter, query, refreshTick }: ScreenProps) {
                 }
               />
               {e.required && e.tokenExpired ? (
-                <div className="banner danger" style={{ marginBottom: 12 }}>
+                <div className="banner danger mb-5">
                   <span><strong>Entitlement expired.</strong> Expiry is enforced at sponsorship time, not only at mint/transfer — an expired entitlement is invalid for every holder, immediately.</span>
                 </div>
               ) : null}
               {e.required && !e.tokenAddress ? (
-                <div className="banner demo" style={{ marginBottom: 12 }}>
+                <div className="banner demo mb-5">
                   <span><strong>Unsupported — no token wired.</strong> The registry has no entitlement token contract configured, so token-gated policies fail closed.</span>
                 </div>
               ) : null}
               {!e.required ? (
-                <div className="banner info" style={{ marginBottom: 12 }}>
+                <div className="banner info mb-5">
                   <span>This policy requires no entitlement token (entitlementTokenId = 0). Authorization alone governs eligibility.</span>
                 </div>
               ) : null}
@@ -94,7 +95,7 @@ export function Entitlements({ adapter, query, refreshTick }: ScreenProps) {
 
             <Card>
               <CardHead title="Sponsorship eligibility" sub="Authorization + entitlement + policy, together" />
-              <div className="row-flex" style={{ marginBottom: 12 }}>
+              <div className="row-flex mb-5">
                 {eligible ? (
                   <Badge tone="success">ELIGIBLE FOR SPONSORSHIP</Badge>
                 ) : (
@@ -108,7 +109,7 @@ export function Entitlements({ adapter, query, refreshTick }: ScreenProps) {
                 <dt>Registry check</dt>
                 <dd>
                   {e.valid ? <Badge tone="success">checkEntitlement: valid</Badge> : <Badge tone="danger">checkEntitlement: invalid</Badge>}
-                  <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
+                  <div className="muted text-12 mt-2">
                     Authoritative: policy active AND user authorized AND (when a token is required) current NFT balance &gt; 0 AND token unexpired.
                   </div>
                 </dd>
@@ -122,7 +123,13 @@ export function Entitlements({ adapter, query, refreshTick }: ScreenProps) {
                 <dt>Policy active</dt><dd>{policy.data ? (policy.data.active ? 'Yes' : 'No') : '—'}</dd>
               </dl>
               <div className="divider" />
-              <p className="secondary" style={{ fontSize: 13 }}>
+              <ul className="check-list" aria-label="Eligibility checklist">
+                <li><span>Policy active</span><Badge tone={policy.data?.active ? 'success' : 'warning'}>{policy.data?.active ? 'Yes' : 'No'}</Badge></li>
+                <li><span>User authorized</span><Badge tone={e.authorized ? 'success' : 'danger'}>{e.authorized ? 'Yes' : 'No'}</Badge></li>
+                <li><span>Entitlement valid (registry check)</span><Badge tone={e.valid ? 'success' : 'danger'}>{e.valid ? 'Valid' : 'Invalid'}</Badge></li>
+              </ul>
+              <ProvenanceLine provenance={{ kind: adapter.source === 'demo' ? 'demo' : 'onchain', detail: 'checkEntitlement via adapter' }} />
+              <p className="secondary text-13 mt-5">
                 Possession of the token is necessary, never sufficient: the registry re-checks
                 ownership, validity, and authorization at validation time. A transferred or
                 expired entitlement fails immediately for the previous holder.

@@ -20,11 +20,13 @@
  *   a halt status never blocks anything on-chain — this dashboard is
  *   read-only and a dashboard failure must never compromise on-chain
  *   security. */
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { NoQueryError, useLoad } from '../hooks';
 import { formatTimestamp, formatWei, formatWeiShort } from '../format';
-import { Badge, Card, CardHead, EmptyState, ErrorCard, ProgressBar, SkeletonCard, Stat } from '../components/ui';
+import { Badge, Card, CardHead, EmptyState, ErrorCard, ProgressBar, SkeletonCard } from '../components/ui';
 import { BudgetDonut } from '../components/charts';
+import { ProvenanceLine } from '../components/TrustStatus';
+import type { Provenance } from '../trust';
 import type { ScreenProps } from './common';
 
 function formatResidueGwei(residueWei: bigint): string {
@@ -35,6 +37,11 @@ function formatResidueGwei(residueWei: bigint): string {
 }
 
 export function SponsorIntelligence({ adapter, query, refreshTick }: ScreenProps) {
+  const [historyFilter, setHistoryFilter] = useState<'all' | 'included' | 'rejected'>('all');
+  const sessionProv: Provenance =
+    adapter.source === 'demo'
+      ? { kind: 'demo', detail: 'sample sponsor data — not observed on any chain' }
+      : { kind: 'onchain', detail: 'adapter reads this refresh' };
   const intel = useLoad(
     () =>
       query.policyId && query.user
@@ -129,16 +136,16 @@ export function SponsorIntelligence({ adapter, query, refreshTick }: ScreenProps
                 ) : null}
               </div>
               <div style={{ display: 'flex', justifyContent: 'center' }}>
-                <BudgetDonut total={intel.data.budget.total} spent={intel.data.budget.spent} />
+                <BudgetDonut total={intel.data.budget.total} spent={intel.data.budget.spent} provenance={sessionProv} />
               </div>
             </div>
           </Card>
 
-          <div className="grid cols-4 section-gap">
-            <Card><Stat label="Total budget" value={intel.data.budget.unlimited ? 'Unlimited' : formatWeiShort(intel.data.budget.total)} sub="Policy sponsorBudget" /></Card>
-            <Card><Stat label="Spent (this policy)" value={formatWeiShort(intel.data.budget.spent)} sub={`All policies: ${formatWeiShort(intel.data.budget.totalSpentAllPolicies)}`} /></Card>
-            <Card><Stat label="Spent (queried user)" value={formatWeiShort(intel.data.quota.userSpent)} sub={`${intel.data.quota.userTxCount.toString()} sponsored tx(s) by this user`} /></Card>
-            <Card><Stat label="Rejected attempts" value={intel.data.rejectedAttempts.unavailableReason ? '—' : String(intel.data.rejectedAttempts.items.length)} sub={intel.data.rejectedAttempts.unavailableReason ? 'History unavailable — no indexer' : 'In the available history window'} /></Card>
+          <div className="kv-grid section-gap" aria-label="Budget and quota figures">
+            <div className="kv-cell"><div className="kv-label">Total budget</div><div className="kv-value num">{intel.data.budget.unlimited ? 'Unlimited' : formatWeiShort(intel.data.budget.total)}</div><div className="kv-sub">Policy sponsorBudget</div><ProvenanceLine provenance={sessionProv} /></div>
+            <div className="kv-cell"><div className="kv-label">Spent (this policy)</div><div className="kv-value num">{formatWeiShort(intel.data.budget.spent)}</div><div className="kv-sub">All policies: {formatWeiShort(intel.data.budget.totalSpentAllPolicies)}</div><ProvenanceLine provenance={sessionProv} /></div>
+            <div className="kv-cell"><div className="kv-label">Spent (queried user)</div><div className="kv-value num">{formatWeiShort(intel.data.quota.userSpent)}</div><div className="kv-sub">{intel.data.quota.userTxCount.toString()} sponsored tx(s) by this user</div><ProvenanceLine provenance={sessionProv} /></div>
+            <div className="kv-cell"><div className="kv-label">Rejected attempts</div><div className="kv-value num">{intel.data.rejectedAttempts.unavailableReason ? '—' : String(intel.data.rejectedAttempts.items.length)}</div><div className="kv-sub">{intel.data.rejectedAttempts.unavailableReason ? 'History unavailable — no indexer' : 'In the available history window'}</div><ProvenanceLine provenance={intel.data.rejectedAttempts.unavailableReason ? { kind: 'unavailable', reason: 'no indexer for live history' } : sessionProv} /></div>
           </div>
 
           <div className="grid cols-2 section-gap">
@@ -158,6 +165,7 @@ export function SponsorIntelligence({ adapter, query, refreshTick }: ScreenProps
                 <dt>Direction</dt><dd>{intel.data.i1.direction}</dd>
                 <dt>Tolerance / halt bound</dt><dd className="num">0.001 / 0.06 PHRS</dd>
               </dl>
+              <ProvenanceLine provenance={sessionProv} />
             </Card>
 
             {/* Stream status */}
@@ -175,6 +183,7 @@ export function SponsorIntelligence({ adapter, query, refreshTick }: ScreenProps
                 <dt>Daily spent (user)</dt><dd className="num">{formatWei(intel.data.quota.dailySpent)} · {intel.data.quota.dailyTxCount.toString()} tx(s)</dd>
                 <dt>Remaining quota (user)</dt><dd className="num">{intel.data.quota.baseUnlimited ? 'Unlimited' : formatWei(intel.data.quota.combinedRemaining)}</dd>
               </dl>
+              <ProvenanceLine provenance={intel.data.stream.mode === 'disabled' ? { kind: 'unavailable', reason: 'streams OFF on the live deployment — no stream controller' } : sessionProv} />
             </Card>
           </div>
 
@@ -184,12 +193,15 @@ export function SponsorIntelligence({ adapter, query, refreshTick }: ScreenProps
             {intel.data.defender === null ? (
               <EmptyState title="No defender configured" body="This paymaster has no defender contract, so no spend-rate, circuit-breaker, or halt status exists. Sponsorship runs without defender protection." />
             ) : (
-              <div className="grid cols-4">
-                <Stat label="Halted" value={intel.data.defender.halted ? 'Yes' : 'No'} sub={intel.data.defender.halted ? 'Global pause or circuit breaker tripped' : 'Not halted'} />
-                <Stat label="Circuit breaker" value={intel.data.defender.circuitBreakerTripped ? 'Tripped' : 'OK'} sub={intel.data.defender.circuitBreakerReason || 'Never tripped'} />
-                <Stat label="Spend rate threshold" value={formatWeiShort(intel.data.defender.spendRateThreshold)} sub={`per second · window ${intel.data.defender.spendRateWindow.toString()}s`} />
-                <Stat label="Total spent (defender)" value={formatWeiShort(intel.data.defender.totalSpent)} sub={`Global cap: ${intel.data.defender.globalSpendCap === 0n ? 'unlimited' : formatWeiShort(intel.data.defender.globalSpendCap)}`} />
-              </div>
+              <>
+                <div className="kv-grid">
+                  <div className="kv-cell"><div className="kv-label">Halted</div><div className="kv-value">{intel.data.defender.halted ? 'Yes' : 'No'}</div><div className="kv-sub">{intel.data.defender.halted ? 'Global pause or circuit breaker tripped' : 'Not halted'}</div></div>
+                  <div className="kv-cell"><div className="kv-label">Circuit breaker</div><div className="kv-value">{intel.data.defender.circuitBreakerTripped ? 'Tripped' : 'OK'}</div><div className="kv-sub">{intel.data.defender.circuitBreakerReason || 'Never tripped'}</div></div>
+                  <div className="kv-cell"><div className="kv-label">Spend rate threshold</div><div className="kv-value num">{formatWeiShort(intel.data.defender.spendRateThreshold)}</div><div className="kv-sub">per second · window {intel.data.defender.spendRateWindow.toString()}s</div></div>
+                  <div className="kv-cell"><div className="kv-label">Total spent (defender)</div><div className="kv-value num">{formatWeiShort(intel.data.defender.totalSpent)}</div><div className="kv-sub">Global cap: {intel.data.defender.globalSpendCap === 0n ? 'unlimited' : formatWeiShort(intel.data.defender.globalSpendCap)}</div></div>
+                </div>
+                <ProvenanceLine provenance={sessionProv} />
+              </>
             )}
           </Card>
 
@@ -197,12 +209,25 @@ export function SponsorIntelligence({ adapter, query, refreshTick }: ScreenProps
           <Card className="section-gap">
             <CardHead title="Sponsorship history" sub="UserOperations sponsored under this policy" />
             {intel.data.history.unavailableReason ? (
-              <EmptyState title="No sponsorship history available" body={intel.data.history.unavailableReason} />
+              <>
+                <EmptyState title="No sponsorship history available" body={intel.data.history.unavailableReason} />
+                <ProvenanceLine provenance={{ kind: 'unavailable', reason: 'no indexer for live history' }} />
+              </>
             ) : intel.data.history.items.length === 0 ? (
               <EmptyState title="No sponsored UserOperations" body="No UserOperations are recorded for this policy in the available window." />
             ) : (
+              <>
+              <div className="field" style={{ maxWidth: 260, marginBottom: 10 }}>
+                <select className="input" value={historyFilter} onChange={(e) => setHistoryFilter(e.target.value as typeof historyFilter)} aria-label="Filter sponsorship history by status">
+                  <option value="all">All statuses</option>
+                  <option value="included">Included only</option>
+                  <option value="rejected">Rejected only</option>
+                </select>
+              </div>
               <ul className="list-plain">
-                {intel.data.history.items.slice(0, 5).map((t) => (
+                {intel.data.history.items
+                  .filter((t) => historyFilter === 'all' || (historyFilter === 'included' ? t.status === 'included' : t.status !== 'included'))
+                  .slice(0, 5).map((t) => (
                   <li key={t.userOpHash}>
                     <div className="row-flex">
                       <Badge tone={t.status === 'included' ? 'success' : t.status === 'rejected-preflight' ? 'warning' : 'danger'}>
@@ -220,6 +245,8 @@ export function SponsorIntelligence({ adapter, query, refreshTick }: ScreenProps
                   </li>
                 ))}
               </ul>
+              <ProvenanceLine provenance={sessionProv} />
+              </>
             )}
           </Card>
 
@@ -283,7 +310,10 @@ export function SponsorIntelligence({ adapter, query, refreshTick }: ScreenProps
             <Card>
               <CardHead title="D2 fallback events" sub="Stream fell back to base quota (detector-inferred)" />
               {intel.data.fallbackEvents.unavailableReason ? (
-                <EmptyState title="No fallback history available" body={intel.data.fallbackEvents.unavailableReason} />
+                <>
+                  <EmptyState title="No fallback history available" body={intel.data.fallbackEvents.unavailableReason} />
+                  <ProvenanceLine provenance={{ kind: 'unavailable', reason: 'D2/detector feed unavailable live — never simulated as live' }} />
+                </>
               ) : intel.data.fallbackEvents.items.length === 0 ? (
                 <EmptyState title="No fallback episodes" body="No D2 fallback episodes in the available window." />
               ) : (
@@ -307,7 +337,10 @@ export function SponsorIntelligence({ adapter, query, refreshTick }: ScreenProps
             <Card>
               <CardHead title="Detector alerts" sub="gaspass_monitor verdicts and storm alerts" />
               {intel.data.detectorAlerts.unavailableReason ? (
-                <EmptyState title="No detector feed connected" body={intel.data.detectorAlerts.unavailableReason} />
+                <>
+                  <EmptyState title="No detector feed connected" body={intel.data.detectorAlerts.unavailableReason} />
+                  <ProvenanceLine provenance={{ kind: 'unavailable', reason: 'no detector feed is wired into this dashboard' }} />
+                </>
               ) : intel.data.detectorAlerts.items.length === 0 ? (
                 <EmptyState title="No detector alerts" body="The detector reported no alerts in the available window." />
               ) : (

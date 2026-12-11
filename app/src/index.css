@@ -18,10 +18,10 @@
  */
 
 :root {
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 20px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -838,3 +838,163 @@ td a, .menu-note a { padding-block: 3px; }
   .global-search { flex: 0 1 240px; min-width: 170px; }
   .topnav-titles { flex: none; }
 }
+
+/* ---------- Phase 8.5.83 trust architecture + operational surfaces ---------- */
+/* Design language: midnight infrastructure console. Tight radii, hairline
+   borders, dense ledgers over floating cards, one restrained emerald
+   accent, amber/red reserved for state. No gradients/glass/glow. */
+.trust-pill{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border:1px solid var(--border-strong);border-radius:4px;font-size:11px;font-weight:650;letter-spacing:.04em;white-space:nowrap;color:var(--text-secondary);background:var(--bg-subtle)}
+.trust-pill .trust-dot{width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+.trust-pill.healthy{color:var(--success-text);border-color:var(--success)}
+.trust-pill.degraded{color:var(--warning-text);border-color:var(--warning)}
+.trust-pill.critical{color:var(--danger-text);border-color:var(--danger)}
+.trust-pill.unknown{color:var(--text-secondary)}
+.trust-pill.not-connected{color:var(--warning-text);border-style:dashed}
+.posture-block{border:1px solid var(--border);border-left:3px solid var(--border-strong);border-radius:var(--radius-md);padding:12px 14px;background:var(--bg-subtle)}
+.posture-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.posture-title{font-size:12px;font-weight:650;letter-spacing:.05em;text-transform:uppercase;color:var(--text-secondary)}
+.posture-reason{margin-top:8px;font-size:13.5px;color:var(--text)}
+.provenance-line{margin-top:6px;font-size:11.5px;color:var(--text-muted);font-variant-numeric:tabular-nums}
+.provenance-line.prov-demo{color:var(--warning-text)}
+.provenance-line.prov-unavailable{color:var(--text-secondary);font-style:italic}
+.trust-legend{display:grid;gap:8px;margin:0}
+.trust-legend-row{display:grid;grid-template-columns:150px 1fr;gap:12px;align-items:start}
+.trust-legend dd{margin:0;font-size:13px;color:var(--text-secondary)}
+/* Environment bar: three separate axes, never one merged verdict. */
+.env-bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--border);border-radius:var(--radius-md);background:var(--surface);overflow:hidden;margin-bottom:14px}
+.env-cell{padding:10px 14px;border-right:1px solid var(--border);min-width:0}
+.env-cell:last-child{border-right:0}
+.env-label{font-size:10.5px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted)}
+.env-value{margin-top:3px;font-size:13.5px;font-weight:600;color:var(--text);overflow-wrap:anywhere}
+.env-detail{margin-top:2px;font-size:11.5px;color:var(--text-secondary);overflow-wrap:anywhere}
+.env-cell.demo{box-shadow:inset 0 2px 0 var(--warning)}
+.env-cell.live{box-shadow:inset 0 2px 0 var(--success)}
+@media(max-width:900px){.env-bar{grid-template-columns:repeat(2,minmax(0,1fr))}.env-cell:nth-child(2){border-right:0}.env-cell:nth-child(-n+2){border-bottom:1px solid var(--border)}}
+@media(max-width:520px){.env-bar{grid-template-columns:1fr}.env-cell{border-right:0;border-bottom:1px solid var(--border)}.env-cell:last-child{border-bottom:0}.trust-legend-row{grid-template-columns:1fr;gap:4px}}
+/* Ledger: dense operational table surface used instead of card grids. */
+.ledger{border:1px solid var(--border);border-radius:var(--radius-md);background:var(--surface);overflow:hidden}
+.ledger-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:12px 14px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.ledger-title{font-size:14px;font-weight:650}
+.ledger-sub{font-size:12px;color:var(--text-secondary)}
+.ledger table{width:100%;border-collapse:collapse;font-size:13px}
+.ledger th{text-align:left;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted);padding:8px 14px;border-bottom:1px solid var(--border);white-space:nowrap}
+.ledger td{padding:9px 14px;border-bottom:1px solid var(--border);vertical-align:top}
+.ledger tr:last-child td{border-bottom:0}
+.ledger td.num,.ledger th.num{text-align:right;font-variant-numeric:tabular-nums}
+.table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.kv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));border:1px solid var(--border);border-radius:var(--radius-md);background:var(--surface);overflow:hidden}
+.kv-cell{padding:12px 14px;border-right:1px solid var(--border);border-bottom:1px solid var(--border);min-width:0}
+.kv-label{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted)}
+.kv-value{margin-top:3px;font-size:19px;font-weight:650;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.kv-sub{margin-top:2px;font-size:12px;color:var(--text-secondary)}
+.section-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:22px 0 10px}
+.section-head h2{font-size:16px}
+.section-head .section-sub{font-size:12.5px;color:var(--text-secondary)}
+
+/* ---------- Phase 8.5.83 (S2) — design language + core pages ----------
+   Midnight infrastructure console: dense ledgers/kv-grids/timelines over
+   repeated metric cards; hairline borders; restrained emerald; amber/red
+   only for state; no gradients/glass/glow/giant headings. Chart convention:
+   every chart carries title+sub (unit), legend swatches below, a table
+   alternative (ChartCard) and a ProvenanceLine footer. Table convention:
+   uppercase micro-headers, tabular numerals, right-aligned numerics via
+   .num-right, hairline row rules, subtle hover, .table-scroll wrapper.
+   Button convention: .btn (neutral) / .primary (one per panel) / .danger
+   (state only) / .ghost; disabled always carries a reason nearby. */
+.page-head h1{font-size:19px;letter-spacing:-.015em}
+.page-head p{font-size:13px}
+.card{padding:16px}
+.card-hero{padding:18px}
+.metric-card{padding:14px 16px;gap:4px}
+.metric-value{font-size:21px}
+.metric-icon{width:28px;height:28px;border-radius:var(--radius-md)}
+.stat-value{font-size:22px}
+.stat-value.hero{font-size:30px}
+.btn,.input,select.input,textarea.input,.segmented,.theme-segmented{border-radius:var(--radius-md)}
+.progress,.alloc-track{height:6px}
+table.data td{padding:9px 12px 9px 0}
+table.data tr:hover td{background:var(--bg-subtle)}
+.ledger tbody tr:hover td{background:var(--bg-subtle)}
+.ledger-foot{padding:10px 14px;border-top:1px solid var(--border);font-size:12.5px;color:var(--text-secondary)}
+.ledger .table-scroll>table{min-width:620px}
+.posture-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.posture-block.healthy{border-left-color:var(--success)}
+.posture-block.degraded,.posture-block.not-connected{border-left-color:var(--warning)}
+.posture-block.critical{border-left-color:var(--danger)}
+.evidence-strip{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--bg-subtle);padding:9px 14px;font-size:12.5px;color:var(--text-secondary)}
+.evidence-strip strong{color:var(--text)}
+.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.filter-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px}
+.filter-bar .field{flex:1;min-width:min(180px,100%);margin-bottom:0}
+.sort-btn{border:0;background:none;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer;padding:2px 0;display:inline-flex;gap:4px;align-items:center}
+.sort-btn:hover{color:var(--text)}
+.flow-step.state-done,.flow-step.state-current{border-color:var(--success)}
+.flow-step.state-failed{border-color:var(--danger)}
+.flow-step.state-current{box-shadow:inset 0 2px 0 var(--brand)}
+.state-panel{border:1px dashed var(--border-strong);border-radius:var(--radius-md);padding:14px 16px;background:var(--bg-subtle)}
+.skeleton-stack{display:grid;gap:10px}
+.hash-cell{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.check-list{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.check-list li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13.5px}
+.check-list li:last-child{border-bottom:0}
+.kv-grid .kv-cell .provenance-line{margin-top:4px}
+.chart-foot{margin-top:10px}
+/* spacing / type utilities replacing repeated inline styles */
+.mt-0{margin-top:0}.mt-1{margin-top:3px}.mt-2{margin-top:4px}.mt-3{margin-top:6px}.mt-4{margin-top:8px}.mt-5{margin-top:10px}.mt-6{margin-top:12px}.mt-7{margin-top:14px}
+.mb-0{margin-bottom:0}.mb-2{margin-bottom:5px}.mb-3{margin-bottom:8px}.mb-4{margin-bottom:10px}.mb-5{margin-bottom:12px}.mb-6{margin-bottom:14px}.mb-7{margin-bottom:16px}
+.text-12{font-size:12px}.text-125{font-size:12.5px}.text-13{font-size:13px}.text-135{font-size:13.5px}
+.note{font-size:12.5px;color:var(--text-secondary);margin-top:10px}
+.note-plain{font-size:13.5px;color:var(--text-secondary)}
+.subhead{font-size:13px;margin-bottom:8px}
+.subhead-lg{margin-bottom:10px}
+.row-between{justify-content:space-between}
+.row-center{align-items:center}
+.center-flex{display:flex;justify-content:center}
+.align-center{align-items:center}
+.align-start{align-content:start}
+.flex-1-min{flex:1;min-width:180px}
+.flex-3{flex:3}.flex-1{flex:1}
+.gap-lg{gap:18px}
+.w-filter{width:min(220px,100%)}
+.table-compact{min-width:0}
+.num-right{text-align:right}
+.clickable{cursor:pointer}
+.spacer-h{height:10px}
+.rel{position:relative}
+.legend-swatch{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.sw-brand{background:var(--brand)}.sw-success{background:var(--success)}.sw-warning{background:var(--warning)}.sw-danger{background:var(--danger)}.sw-blue{background:var(--accent-blue)}
+/* responsive: hierarchy preserved, tables scroll, grids reflow (not shrink) */
+@media(max-width:1020px){.posture-grid{grid-template-columns:1fr}}
+@media(max-width:760px){
+  .card{padding:14px}.stat-value.hero{font-size:26px}
+  .kv{grid-template-columns:minmax(88px,38%) minmax(0,1fr)}
+  .kv-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .evidence-strip{gap:4px 12px}
+  .filter-bar .field{min-width:100%}
+  .alloc-row{grid-template-columns:96px 1fr 84px;gap:8px}
+}
+@media(max-width:480px){.kv-grid{grid-template-columns:1fr}.kv{grid-template-columns:1fr;gap:2px 0}.kv dd{margin-bottom:8px}}
+@media(forced-colors:active){.ledger,.kv-grid,.posture-block,.evidence-strip,.trust-pill{border:1px solid CanvasText}}
+@media print{.ledger,.kv-grid{break-inside:avoid}}
+.posture-block:has(.trust-pill.healthy){border-left-color:var(--success)}
+.posture-block:has(.trust-pill.degraded),.posture-block:has(.trust-pill.not-connected){border-left-color:var(--warning)}
+.posture-block:has(.trust-pill.critical){border-left-color:var(--danger)}
+.kv-grid>.card{border:0;border-radius:0;border-right:1px solid var(--border);border-bottom:1px solid var(--border)}
+.kv-grid>div:not(.kv-cell):not(.card){padding:12px 14px;border-right:1px solid var(--border);border-bottom:1px solid var(--border);min-width:0}
+
+/* Coordinator integration (S1 requests): state-accurate shell/metric styling */
+.mode-pill.live.not-connected{background:var(--bg-subtle);color:var(--text-secondary);border-color:var(--border-strong)}
+.metric-card.prov-demo{border-style:dashed;border-color:var(--warning)}
+.metric-card.prov-unavailable .metric-value{color:var(--text-muted)}
+.env-checks{margin-top:6px;font-size:11.5px;color:var(--text-secondary)}
+.env-checks summary{cursor:pointer;color:var(--text-secondary)}
+.env-checks ul{margin:6px 0 0;padding-left:16px;display:grid;gap:3px}
+.footer-legend{margin-top:14px;font-size:12.5px;color:var(--text-secondary)}
+.footer-legend summary{cursor:pointer}
+/* Coordinator QA fix: topnav must never push actions off-screen at laptop widths */
+.main,.topnav{min-width:0}
+@media(max-width:1560px){.global-search{width:180px}.wallet-pill .wallet-label-full{display:none}.topnav .btn-label{display:none}.topnav{gap:8px}}
+@media(max-width:1320px){.global-search{width:140px}.net-pill .net-name{display:none}}
+.topnav-titles{flex:0 1 auto}
+.topnav-title{overflow:hidden;text-overflow:ellipsis}
+@media(max-width:1560px){.topnav-sub{display:none}}

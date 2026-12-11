@@ -11,6 +11,8 @@ import { config, missingLiveAddresses } from '../config';
 import { clearSavedSettings, useTheme, type Theme } from '../theme';
 import { LIVE_ADDRESSES, explorerAddressUrl } from '../data/liveEvidence';
 import { Badge, Card, CardHead, ConfirmDialog, CopyButton, useToast } from '../components/ui';
+import { ProvenanceLine, TrustStateLegend } from '../components/TrustStatus';
+import { VERIFIED_DEPLOYMENT_RECORD } from '../trust';
 
 export function Settings({
   dataSource,
@@ -45,6 +47,12 @@ export function Settings({
         <p>Data source, network, and appearance.</p>
       </div>
 
+      <div className="kv-grid mb-7" aria-label="Environment summary">
+        <div className="kv-cell"><div className="kv-label">Environment</div><div className="kv-value">{dataSource === 'demo' ? 'Demo' : 'Live'}</div><div className="kv-sub">{dataSource === 'demo' ? 'Sample data — no RPC connection attempted' : 'Reads configured contracts via RPC'}</div></div>
+        <div className="kv-cell"><div className="kv-label">Network</div><div className="kv-value">Atlantic</div><div className="kv-sub">Chain {config.chainId} · Pharos Atlantic Testnet</div></div>
+        <div className="kv-cell"><div className="kv-label">Historical record</div><div className="kv-value">Verified</div><div className="kv-sub">commit {VERIFIED_DEPLOYMENT_RECORD.commitShort} · VerifyDeployment {VERIFIED_DEPLOYMENT_RECORD.result} — a record, not current health</div></div>
+        <div className="kv-cell"><div className="kv-label">Live config</div><div className="kv-value">{missing.length === 0 ? 'Complete' : `${missing.length} missing`}</div><div className="kv-sub">{missing.length === 0 ? 'All contract addresses configured in this build' : `Missing: ${missing.join(', ')}`}</div></div>
+      </div>
       <div className="grid cols-2">
         <Card>
           <CardHead title="Data source" sub="Demo never touches the network; live reads the configured contracts" />
@@ -67,7 +75,7 @@ export function Settings({
             </button>
           </div>
           {dataSource === 'live' && missing.length > 0 ? (
-            <div className="banner demo" style={{ marginTop: 14, marginBottom: 0 }}>
+            <div className="banner demo mt-7 mb-0">
               <span>
                 <strong>Live mode is not configured.</strong> Missing: {missing.join(', ')}.
                 A verified deployment DOES exist on Atlantic (commit 91998ce — see Proof &amp;
@@ -78,7 +86,7 @@ export function Settings({
             </div>
           ) : null}
           {dataSource === 'demo' ? (
-            <p className="secondary" style={{ fontSize: 13, marginTop: 12 }}>
+            <p className="secondary text-13 mt-6">
               Demo mode shows fixed sample data for UI development. It is labeled DEMO on every
               screen and never claims to be chain data.
             </p>
@@ -100,7 +108,7 @@ export function Settings({
               </button>
             ))}
           </div>
-          <p className="secondary" style={{ fontSize: 13, marginTop: 12 }}>
+          <p className="secondary text-13 mt-6">
             Both themes use the same semantic tokens (teal brand, green only for verified
             success, amber for warnings, red for critical failures).
           </p>
@@ -110,7 +118,7 @@ export function Settings({
       <Card className="section-gap">
         <CardHead title="Network" sub="RPC endpoint for live mode — overridable here, persisted locally" />
         <div className="field-row">
-          <div className="field" style={{ flex: 3 }}>
+          <div className="field flex-3">
             <label className="field-label" htmlFor="rpc-url">RPC URL</label>
             <input
               id="rpc-url"
@@ -126,7 +134,7 @@ export function Settings({
             />
             {rpcError ? <div className="inline-error" id="rpc-url-error" role="alert">{rpcError}</div> : null}
           </div>
-          <div className="field" style={{ flex: 1 }}>
+          <div className="field flex-1">
             <label className="field-label" htmlFor="chain-id">Chain ID</label>
             <input id="chain-id" className="input num" value={String(config.chainId)} disabled aria-label="Chain ID (from config)" />
           </div>
@@ -163,11 +171,11 @@ export function Settings({
           >
             Use default
           </button>
-          <span className="muted" style={{ fontSize: 12 }}>
+          <span className="muted text-12">
             Default: {config.rpcUrl} · Chain {config.chainId} (Pharos Atlantic Testnet)
           </span>
         </div>
-        <p className="muted" style={{ fontSize: 12, marginTop: 10 }}>
+        <p className="muted text-12 mt-5">
           No public bundler exists for Pharos Atlantic (docs/BUNDLER.md). This dashboard performs
           reads only and never needs a bundler.
         </p>
@@ -176,12 +184,12 @@ export function Settings({
       <Card className="section-gap">
         <CardHead title="Contract addresses" sub="From .env config — read-only here; changing them requires .env + rebuild" />
         <div className="table-wrap">
-          <table className="data" style={{ minWidth: 0 }}>
+          <table className="data table-compact">
             <thead><tr><th>Contract</th><th>Address</th><th>Status</th></tr></thead>
             <tbody>
               {addresses.map((a) => (
                 <tr key={a.env}>
-                  <td>{a.label}<div className="muted mono" style={{ fontSize: 11.5 }}>{a.env}</div></td>
+                  <td>{a.label}<div className="muted mono text-12">{a.env}</div></td>
                   <td className="mono">{a.value ?? '—'}</td>
                   <td>{a.value ? <Badge tone="success">Configured</Badge> : <Badge tone="warning">Not configured</Badge>}</td>
                 </tr>
@@ -189,7 +197,7 @@ export function Settings({
             </tbody>
           </table>
         </div>
-        <p className="muted" style={{ fontSize: 12, marginTop: 10 }}>
+        <p className="muted text-12 mt-5">
           A verified deployment exists on Atlantic (commit 91998ce) — see the Proof &amp;
           Verification Center for the addresses and the VerifyDeployment 24/0/0 result. Never
           hardcode an address: fill in <code>.env</code> only from the verified deployment record.
@@ -202,7 +210,7 @@ export function Settings({
           sub="The Atlantic deployment this dashboard can read — copy these into .env to enable live mode"
         />
         <div className="table-wrap">
-          <table className="data" style={{ minWidth: 0 }}>
+          <table className="data table-compact">
             <thead><tr><th>Contract</th><th>Address</th><th /></tr></thead>
             <tbody>
               {([
@@ -212,7 +220,7 @@ export function Settings({
                 ['EntryPoint v0.7.0', LIVE_ADDRESSES.entryPoint, 'VITE_ENTRYPOINT_ADDRESS'],
               ] as const).map(([label, addr, env]) => (
                 <tr key={env}>
-                  <td>{label}<div className="muted mono" style={{ fontSize: 11.5 }}>{env}</div></td>
+                  <td>{label}<div className="muted mono text-12">{env}</div></td>
                   <td className="mono">{addr}</td>
                   <td>
                     <a href={explorerAddressUrl(addr)} target="_blank" rel="noreferrer" aria-label={`View ${label} ${addr} on the Pharos Atlantic explorer (opens in a new tab)`}>Explorer ↗</a>{' '}
@@ -221,14 +229,14 @@ export function Settings({
                 </tr>
               ))}
               <tr>
-                <td>GasStreamController<div className="muted mono" style={{ fontSize: 11.5 }}>VITE_STREAM_CONTROLLER_ADDRESS</div></td>
+                <td>GasStreamController<div className="muted mono text-12">VITE_STREAM_CONTROLLER_ADDRESS</div></td>
                 <td className="mono">— (not deployed; streams OFF)</td>
                 <td><Badge tone="neutral">Not deployed</Badge></td>
               </tr>
             </tbody>
           </table>
         </div>
-        <p className="muted" style={{ fontSize: 12, marginTop: 10 }}>
+        <p className="muted text-12 mt-5">
           The stream controller is the zero address on the live deployment, so live mode cannot be
           fully configured until a stream controller exists — the adapter reports UNCONFIGURED for
           the missing address, and stream panels show their honest “streams OFF” state. The
@@ -239,12 +247,18 @@ export function Settings({
       </Card>
 
       <Card className="section-gap">
+        <CardHead title="Status definitions" sub="The five trust states used across the dashboard — HEALTHY requires every input known and good" />
+        <TrustStateLegend />
+        <ProvenanceLine provenance={{ kind: 'record', detail: VERIFIED_DEPLOYMENT_RECORD.source }} />
+      </Card>
+
+      <Card className="section-gap">
         <CardHead title="Reset" sub="Clear locally saved dashboard choices" />
         <div className="row-flex">
           <button type="button" className="btn danger" onClick={() => setConfirmReset(true)}>
             Reset saved settings
           </button>
-          <span className="secondary" style={{ fontSize: 13 }}>Clears theme, data source, and RPC override from this browser.</span>
+          <span className="secondary text-13">Clears theme, data source, and RPC override from this browser.</span>
         </div>
         <ConfirmDialog
           open={confirmReset}

@@ -22,6 +22,7 @@ export function NotFound({
         changed and nothing was loaded in its place — pick a screen below,
         or use the search in the top bar (press <kbd>/</kbd>).
       </p>
+      <p className="note">No data was loaded for this route and no status is claimed for it — the screens below are the verified entry points.</p>
       <div className="nf-actions">
         <button type="button" className="btn primary" onClick={() => onNavigate('overview')}>
           <Icon name="home" size={15} /> Go to Overview

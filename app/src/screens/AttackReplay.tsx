@@ -7,9 +7,10 @@
  * budget impact. No UserOp is built, nothing is sent on-chain, no
  * funds move, and no successful on-chain attack prevention is ever
  * claimed — every run is labelled SIMULATION. */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ATTACK_SCENARIOS, type AttackScenario } from '../data/attackScenarios';
-import { Badge, Card, CardHead, Icon } from '../components/ui';
+import { Badge, Card, CardHead, EmptyState, Icon, ProgressBar } from '../components/ui';
+import { ProvenanceLine } from '../components/TrustStatus';
 import { REJECTION_REASONS } from '../rejections';
 
 function ScenarioRunner({ scenario, demo }: { scenario: AttackScenario; demo: boolean }) {
@@ -26,6 +27,12 @@ function ScenarioRunner({ scenario, demo }: { scenario: AttackScenario; demo: bo
 
   function run() {
     if (running) return;
+    // Reduced motion: reveal the full sequence immediately instead of
+    // animating step by step.
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setStep(total);
+      return;
+    }
     setRunning(true);
     setStep(0);
     let i = 0;
@@ -39,6 +46,12 @@ function ScenarioRunner({ scenario, demo }: { scenario: AttackScenario; demo: bo
       }
     };
     timer.current = window.setTimeout(advance, 450);
+  }
+
+  function stepBy(delta: number) {
+    if (timer.current !== null) window.clearTimeout(timer.current);
+    setRunning(false);
+    setStep((v) => Math.max(0, Math.min(total, v + delta)));
   }
 
   function reset() {
@@ -70,9 +83,24 @@ function ScenarioRunner({ scenario, demo }: { scenario: AttackScenario; demo: bo
         <button type="button" className="btn" onClick={reset} disabled={step === 0 && !running}>
           Reset
         </button>
+        <button type="button" className="btn" onClick={() => stepBy(-1)} disabled={step === 0} aria-label="Previous step">
+          ← Step back
+        </button>
+        <button type="button" className="btn" onClick={() => stepBy(1)} disabled={step >= total} aria-label="Next step">
+          Step forward →
+        </button>
         <span className="secondary" style={{ fontSize: 12.5 }}>
           Steps reveal in validation order (ARCHITECTURE.md §2.2). The run stops at the first failing check.
         </span>
+      </div>
+
+      <div style={{ marginTop: 12 }}>
+        <ProgressBar value={(step / total) * 100} label={`Simulation progress: step ${step} of ${total}`} />
+        <p className="secondary" role="status" style={{ fontSize: 12.5, marginTop: 6 }}>
+          Step {step} of {total}
+          {decisionShown ? ` — decision: rejected (${scenario.rejectionCode}), sponsor charged 0* (simulation)` : ''}
+        </p>
+        <ProvenanceLine provenance={{ kind: 'demo', detail: 'local simulation of the documented validation rules — not an on-chain event' }} />
       </div>
 
       {step > 0 ? (
@@ -165,6 +193,17 @@ function ScenarioRunner({ scenario, demo }: { scenario: AttackScenario; demo: bo
 }
 
 export function AttackReplay({ demo }: { demo: boolean }) {
+  const [search, setSearch] = useState('');
+  const scenarios = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return ATTACK_SCENARIOS;
+    return ATTACK_SCENARIOS.filter(
+      (sc) =>
+        sc.title.toLowerCase().includes(q) ||
+        sc.goal.toLowerCase().includes(q) ||
+        sc.rejectionCode.toLowerCase().includes(q),
+    );
+  }, [search]);
   return (
     <div>
       <div className="banner info" role="note">
@@ -175,11 +214,29 @@ export function AttackReplay({ demo }: { demo: boolean }) {
           A scenario showing “Rejected” demonstrates the contract rule, not a live prevention event.
         </span>
       </div>
-      <div className="grid" style={{ gap: 16 }}>
-        {ATTACK_SCENARIOS.map((s) => (
-          <ScenarioRunner key={s.id} scenario={s} demo={demo} />
-        ))}
+      <div className="field" style={{ marginBottom: 14 }}>
+        <label className="field-label" htmlFor="replay-search">Filter scenarios by title, goal, or rejection code</label>
+        <input
+          id="replay-search"
+          className="input"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="e.g. quota, replay, QUOTA_EXCEEDED…"
+          spellCheck={false}
+        />
+        <p className="secondary" role="status" style={{ fontSize: 12.5, marginTop: 6 }}>
+          {scenarios.length} of {ATTACK_SCENARIOS.length} scenario(s) shown.
+        </p>
       </div>
+      {scenarios.length === 0 ? (
+        <EmptyState title="No scenarios match" body="Adjust the filter — every scenario is a local simulation, so nothing is hidden by filtering." />
+      ) : (
+        <div className="grid" style={{ gap: 16 }}>
+          {scenarios.map((s) => (
+            <ScenarioRunner key={s.id} scenario={s} demo={demo} />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

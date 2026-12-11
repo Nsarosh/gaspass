@@ -29,6 +29,7 @@ import {
   Stat,
   Tooltip,
 } from '../components/ui';
+import { ProvenanceLine } from '../components/TrustStatus';
 import type { ScreenProps } from './common';
 
 const PAGE_SIZE = 5;
@@ -101,23 +102,14 @@ function ReservationDetail({ record, demo }: { record: ReservationRecord; demo: 
         {stages.map((s) => (
           <div
             key={s.label}
-            className="flow-step"
+            className={`flow-step state-${s.state}`}
             role="listitem"
-            style={
-              s.state === 'failed'
-                ? { borderColor: 'var(--danger)' }
-                : s.state === 'done'
-                  ? { borderColor: 'var(--success)' }
-                  : s.state === 'current'
-                    ? { borderColor: 'var(--brand)' }
-                    : undefined
-            }
           >
             <div className="flow-label">{s.label}</div>
             <div className="flow-value">
               {s.state === 'done' ? '✓ Done' : s.state === 'failed' ? '✗ Failed' : s.state === 'current' ? '● Current' : '— Not reached'}
             </div>
-            <div className="secondary" style={{ fontSize: 12, marginTop: 4 }}>
+            <div className="secondary text-12 mt-2">
               {s.note}
             </div>
           </div>
@@ -125,7 +117,7 @@ function ReservationDetail({ record, demo }: { record: ReservationRecord; demo: 
       </div>
 
       <div className="divider" />
-      <h2 style={{ marginBottom: 10 }}>Reserved vs settled</h2>
+      <h2 className="subhead-lg">Reserved vs settled</h2>
       <dl className="kv">
         <dt>
           Reserved (worst case){' '}
@@ -176,14 +168,14 @@ function ReservationDetail({ record, demo }: { record: ReservationRecord; demo: 
       {(record.raceDetected || record.duplicateAttempt || record.settlementFailed || record.validatedWithoutReservation) ? (
         <>
           <div className="divider" />
-          <h2 style={{ marginBottom: 8 }}>Indicators</h2>
+          <h2 className="mb-3">Indicators</h2>
           <div className="row-flex">
             {record.raceDetected ? <Badge tone="warning">Race detected</Badge> : null}
             {record.duplicateAttempt ? <Badge tone="warning">Duplicate attempt rejected</Badge> : null}
             {record.settlementFailed ? <Badge tone="danger">Settlement failed</Badge> : null}
             {record.validatedWithoutReservation ? <Badge tone="warning">Validated without reservation</Badge> : null}
           </div>
-          <p className="secondary" style={{ fontSize: 12.5, marginTop: 8 }}>
+          <p className="secondary text-125 mt-4">
             {record.raceDetected
               ? 'A validation-to-inclusion race was observed for this op (e.g. settled cost exceeded the reservation, or a concurrent op drained the same quota). '
               : ''}
@@ -203,8 +195,8 @@ function ReservationDetail({ record, demo }: { record: ReservationRecord; demo: 
       {record.failureExplanation ? (
         <>
           <div className="divider" />
-          <h2 style={{ marginBottom: 8 }}>Why this reservation ended this way</h2>
-          <p style={{ marginTop: 0 }}>{record.failureExplanation}</p>
+          <h2 className="mb-3">Why this reservation ended this way</h2>
+          <p className="mt-0">{record.failureExplanation}</p>
         </>
       ) : null}
     </Card>
@@ -215,6 +207,7 @@ export function Reservations({ adapter, query, refreshTick }: ScreenProps) {
   const demo = adapter.source === 'demo';
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [sortKey, setSortKey] = useState<'expiry' | 'reserved-desc' | 'settled-desc'>('expiry');
   const [page, setPage] = useState(0);
   const [selected, setSelected] = useState<ReservationRecord | null>(null);
 
@@ -246,7 +239,7 @@ export function Reservations({ adapter, query, refreshTick }: ScreenProps) {
   const rows = useMemo(() => {
     const items = list.data?.items ?? [];
     const q = search.trim().toLowerCase();
-    return items.filter((r) => {
+    const filtered = items.filter((r) => {
       if (statusFilter !== 'all' && r.status !== statusFilter) return false;
       if (!q) return true;
       return (
@@ -255,7 +248,14 @@ export function Reservations({ adapter, query, refreshTick }: ScreenProps) {
         (r.streamId ?? '').toLowerCase().includes(q)
       );
     });
-  }, [list.data, search, statusFilter]);
+    return [...filtered].sort((a, b) =>
+      sortKey === 'reserved-desc'
+        ? Number(b.reservedAmount - a.reservedAmount)
+        : sortKey === 'settled-desc'
+          ? Number(b.settledAmount - a.settledAmount)
+          : Number(a.expiresAt - b.expiresAt),
+    );
+  }, [list.data, search, statusFilter, sortKey]);
 
   const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
   const safePage = Math.min(page, pageCount - 1);
@@ -283,7 +283,7 @@ export function Reservations({ adapter, query, refreshTick }: ScreenProps) {
           title="What reservations do — and do not — guarantee"
           sub="Read this before trusting any row below."
         />
-        <p style={{ marginTop: 0 }}>
+        <p className="mt-0">
           A reservation commits a UserOp&apos;s <strong>worst-case cost before execution</strong>: the SDK (or the
           user) calls <code className="mono">reserve()</code> before the bundler simulates the op, and validation
           subtracts other ops&apos; reservations from the available quota — so two ops that <em>both</em>{' '}
@@ -297,7 +297,7 @@ export function Reservations({ adapter, query, refreshTick }: ScreenProps) {
           too late for that validation. Settlement reconciles: settled = actual gas cost + postOp gas reserve
           (Finding 1); the difference is released back to available quota.
         </p>
-        <p style={{ marginBottom: 0 }}>
+        <p className="mb-0">
           A <strong>cancelled stream never falls back to base sponsorship</strong>: if the stream is cancelled
           between validation and inclusion, <code className="mono">postOp</code> reverts (
           <code className="mono">StreamDebitFailed</code>) and the reservation stays Reserved until its expiry
@@ -322,7 +322,7 @@ export function Reservations({ adapter, query, refreshTick }: ScreenProps) {
                 const a = opAccounting(op);
                 return (
                   <tr key={op.tag}>
-                    <td><strong>{op.tag}</strong><div className="muted" style={{ fontSize: 12 }}>{op.paymasterKind} paymaster</div></td>
+                    <td><strong>{op.tag}</strong><div className="muted text-12">{op.paymasterKind} paymaster</div></td>
                     <td className="mono">
                       <a href={explorerTxUrl(op.reserveTx.hash)} target="_blank" rel="noreferrer">
                         {shortAddress(op.reserveTx.hash)}
@@ -334,9 +334,9 @@ export function Reservations({ adapter, query, refreshTick }: ScreenProps) {
                     <td className="num">{a === null ? '—' : formatGwei(a.releasedGwei)}</td>
                     <td>
                       {a === null ? (
-                        <><Badge tone="warning">Reserved — never settled</Badge><div className="muted" style={{ fontSize: 12, marginTop: 3 }}>Bundle tx reverted (AA95); freed by the expiry sweep, not by settlement.</div></>
+                        <><Badge tone="warning">Reserved — never settled</Badge><div className="muted text-12 mt-1">Bundle tx reverted (AA95); freed by the expiry sweep, not by settlement.</div></>
                       ) : (
-                        <><Badge tone="success">Settled</Badge><div className="muted" style={{ fontSize: 12, marginTop: 3 }}>Settled + released = reserved (computed).</div></>
+                        <><Badge tone="success">Settled</Badge><div className="muted text-12 mt-1">Settled + released = reserved (computed).</div></>
                       )}
                     </td>
                   </tr>
@@ -357,14 +357,14 @@ export function Reservations({ adapter, query, refreshTick }: ScreenProps) {
                 : `${stats.total} reservation(s)${demo ? ' (demo)' : ''} · ${stats.counts.Pending} pending · ${stats.counts.Reserved} reserved · ${stats.counts.Settled} settled · ${stats.counts.Released} released · ${stats.counts.Failed} failed`
             }
           />
-          <div className="grid cols-4" style={{ marginBottom: 16 }}>
+          <div className="kv-grid mb-7">
             <Stat label="Committed (active)" value={formatWeiShort(stats.committed)} sub="Pending + Reserved reservations" />
             <Stat label="Settled (actual)" value={formatWeiShort(stats.settled)} sub="Settled reservations" />
             <Stat label="Released" value={formatWeiShort(stats.released)} sub="Freed without settling + settled difference" />
             <Stat label="Expired · unswept" value={String((list.data?.items ?? []).filter((r) => r.expiredUnswept).length)} sub="Still counted against quota until swept" />
           </div>
 
-          <div className="field-row" style={{ marginBottom: 12 }}>
+          <div className="filter-bar">
             <div className="field">
               <label className="field-label" htmlFor="res-search">Search hash / user / stream</label>
               <input
@@ -398,14 +398,26 @@ export function Reservations({ adapter, query, refreshTick }: ScreenProps) {
                 <option value="Failed">Failed</option>
               </select>
             </div>
+            <div className="field">
+              <label className="field-label" htmlFor="res-sort">Sort</label>
+              <select id="res-sort" className="input" value={sortKey} onChange={(e) => { setSortKey(e.target.value as typeof sortKey); setPage(0); }}>
+                <option value="expiry">Earliest expiry</option>
+                <option value="reserved-desc">Largest reserved</option>
+                <option value="settled-desc">Largest settled</option>
+              </select>
+            </div>
+            {(search || statusFilter !== 'all') ? (
+              <button type="button" className="btn" onClick={() => { setSearch(''); setStatusFilter('all'); setPage(0); }}>Clear filters</button>
+            ) : null}
           </div>
+          <ProvenanceLine provenance={list.data?.unavailableReason ? { kind: 'unavailable', reason: 'no reservation history feed in live mode' } : { kind: demo ? 'demo' : 'onchain', detail: demo ? 'sample reservation rows' : 'adapter reservation list' }} />
 
           {list.loading ? (
             <>
               <Skeleton height={16} width="90%" />
-              <div style={{ height: 10 }} />
+              <div className="spacer-h" />
               <Skeleton height={16} width="70%" />
-              <div style={{ height: 10 }} />
+              <div className="spacer-h" />
               <Skeleton height={16} width="80%" />
             </>
           ) : list.error ? (
@@ -438,7 +450,7 @@ export function Reservations({ adapter, query, refreshTick }: ScreenProps) {
                       <tr
                         key={r.userOpHash}
                         onClick={() => setSelected(selected?.userOpHash === r.userOpHash ? null : r)}
-                        style={{ cursor: 'pointer' }}
+                        className="clickable"
                         title="Click for lifecycle detail"
                       >
                         <td className="mono">{shortBytes32(r.userOpHash)}</td>

@@ -10,9 +10,10 @@
  * index.css (.timeline, .table-wrap, .empty, .badge). No new CSS file
  * is introduced — index.css is owned by Sergeant 1 in this phase.
  */
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Badge, EmptyState } from './ui';
-import { ChartEmpty, ChartStaleNote } from './charts';
+import { ChartEmpty, ChartProvenance, ChartStaleNote, formatChartNumber } from './charts';
+import type { Provenance } from '../trust';
 import { formatGwei } from '../data/liveEvidence';
 
 export type Severity = 'info' | 'warning' | 'critical';
@@ -34,14 +35,31 @@ export function ActivityTimeline({
   items,
   emptyTitle = 'No events in this view',
   emptyBody = 'No events match the current filter, or no events exist in the available window. Nothing is shown rather than invented rows.',
+  sortable = false,
+  provenance,
 }: {
   items: TimelineItem[];
   emptyTitle?: string;
   emptyBody?: string;
+  /** Show a newest/oldest toggle (micro-interaction, client-side only). */
+  sortable?: boolean;
+  provenance?: Provenance;
 }) {
+  const [newestFirst, setNewestFirst] = useState(true);
   if (items.length === 0) return <EmptyState title={emptyTitle} body={emptyBody} />;
-  const sorted = [...items].sort((a, b) => (a.timestamp > b.timestamp ? -1 : a.timestamp < b.timestamp ? 1 : 0));
+  const sorted = [...items].sort((a, b) => {
+    const cmp = a.timestamp > b.timestamp ? -1 : a.timestamp < b.timestamp ? 1 : 0;
+    return newestFirst ? cmp : -cmp;
+  });
   return (
+    <div>
+      {sortable && items.length > 1 ? (
+        <div className="row-flex" style={{ justifyContent: 'flex-end', marginBottom: 8 }}>
+          <button type="button" className="btn sm" aria-pressed={!newestFirst} onClick={() => setNewestFirst((v) => !v)}>
+            {newestFirst ? 'Newest first' : 'Oldest first'}
+          </button>
+        </div>
+      ) : null}
     <div className="timeline">
       {sorted.map((e) => (
         <div key={e.id} className={`timeline-item sev-${e.severity}`}>
@@ -58,6 +76,8 @@ export function ActivityTimeline({
           <div className="secondary" style={{ fontSize: 13 }}>{e.detail}</div>
         </div>
       ))}
+    </div>
+    <ChartProvenance provenance={provenance} />
     </div>
   );
 }
@@ -85,11 +105,13 @@ export function EventHeatmap({
   columns = 14,
   emptyTitle = 'No events to map',
   emptyBody = 'No events fall in this window, so the heatmap is empty. Empty cells mean "no event observed", not "no data".',
+  provenance,
 }: {
   cells: HeatCell[];
   columns?: number;
   emptyTitle?: string;
   emptyBody?: string;
+  provenance?: Provenance;
 }) {
   const total = cells.reduce((a, c) => a + c.count, 0);
   if (cells.length === 0 || total === 0) return <ChartEmpty title={emptyTitle} body={emptyBody} />;
@@ -136,8 +158,9 @@ export function EventHeatmap({
       <div className="chart-legend" style={{ marginTop: 10 }}>
         <span><i style={{ background: 'var(--bg-subtle)' }} />0 events</span>
         <span><i style={{ background: 'var(--brand)' }} />1+ events (darker = more)</span>
-        <span className="muted">{total} event(s) in {cells.length} buckets</span>
+        <span className="muted">{formatChartNumber(total)} event(s) in {formatChartNumber(cells.length)} buckets · cell = one bucket, number = events in it</span>
       </div>
+      <ChartProvenance provenance={provenance} />
     </div>
   );
 }
@@ -166,9 +189,11 @@ export interface ReconciliationRow {
 export function ReconciliationPanel({
   rows,
   totals,
+  provenance,
 }: {
   rows: ReconciliationRow[];
   totals?: { realisedGwei: bigint; unspentGwei: bigint; settledGwei: bigint; differenceGwei: bigint };
+  provenance?: Provenance;
 }) {
   if (rows.length === 0) {
     return <ChartEmpty title="No accounting records" body="No settled operations exist to reconcile — nothing is shown rather than invented rows." />;
@@ -235,6 +260,7 @@ export function ReconciliationPanel({
         arithmetic above holds exactly (wei-exact, bigint) — it is computed from the values in the row, not
         a hardcoded status.
       </ChartStaleNote>
+      <ChartProvenance provenance={provenance} />
     </div>
   );
 }
@@ -259,10 +285,12 @@ export interface NetworkEdge {
 }
 
 /** SVG relationship diagram for a fixed node/edge set. */
-export function NetworkDiagram({ nodes, edges }: { nodes: NetworkNode[]; edges: NetworkEdge[] }) {
+export function NetworkDiagram({ nodes, edges, provenance }: { nodes: NetworkNode[]; edges: NetworkEdge[]; provenance?: Provenance }) {
   const byId = new Map(nodes.map((n) => [n.id, n]));
   return (
-    <svg width="100%" viewBox="0 0 680 280" role="img" aria-label="System relationship diagram" style={{ display: 'block' }}>
+    <div>
+    <div className="table-scroll">
+    <svg width="100%" viewBox="0 0 680 280" role="img" aria-label={`System relationship diagram: ${nodes.map((n) => `${n.label} (${n.sub})`).join(', ')}`} style={{ display: 'block', minWidth: 520 }}>
       {edges.map((e) => {
         const a = byId.get(e.from);
         const b = byId.get(e.to);
@@ -291,6 +319,13 @@ export function NetworkDiagram({ nodes, edges }: { nodes: NetworkNode[]; edges: 
         </g>
       ))}
     </svg>
+    </div>
+    <div className="chart-legend" style={{ marginTop: 8 }}>
+      <span><i style={{ background: 'var(--brand)' }} />Configured / live wiring</span>
+      <span><i style={{ background: 'var(--bg-subtle)' }} />Dashed = disabled (zero address / OFF)</span>
+    </div>
+    <ChartProvenance provenance={provenance} />
+    </div>
   );
 }
 
@@ -298,9 +333,10 @@ export function NetworkDiagram({ nodes, edges }: { nodes: NetworkNode[]; edges: 
  * The live GasPass topology, from the 8.5.76 artifacts. The stream
  * controller node is rendered disabled (zero address — streams OFF).
  */
-export function GasPassNetworkDiagram() {
+export function GasPassNetworkDiagram({ provenance }: { provenance?: Provenance } = {}) {
   return (
     <NetworkDiagram
+      provenance={provenance}
       nodes={[
         { id: 'account', label: 'LiveAccount', sub: '0x715e…BDDa', x: 86, y: 70 },
         { id: 'entrypoint', label: 'EntryPoint v0.7', sub: 'canonical', x: 340, y: 70 },
@@ -334,7 +370,7 @@ export interface CostComparisonOp {
  * A reverted op (op1) has no settled/realised bar — it is shown as
  * "no settlement", not as zero cost. All values are measured.
  */
-export function CostComparisonChart({ ops }: { ops: CostComparisonOp[] }) {
+export function CostComparisonChart({ ops, provenance }: { ops: CostComparisonOp[]; provenance?: Provenance }) {
   if (ops.length === 0) {
     return <ChartEmpty title="No operations to compare" body="No live operations exist to compare — nothing is plotted rather than invented values." />;
   }
@@ -394,8 +430,9 @@ export function CostComparisonChart({ ops }: { ops: CostComparisonOp[] }) {
         {series.map((s) => (
           <span key={s.key}><i style={{ background: s.color }} />{s.label}</span>
         ))}
-        <span className="muted">Values in gwei; “n/a” = no settlement (reverted bundle tx)</span>
+        <span className="muted">Values in gwei (axis max {formatChartNumber(max)}); “n/a” = no settlement (reverted bundle tx)</span>
       </div>
+      <ChartProvenance provenance={provenance} />
     </div>
   );
 }

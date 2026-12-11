@@ -38,9 +38,11 @@ import { NoQueryError, useLoad } from '../hooks';
 import { formatWeiShort, shortAddress } from '../format';
 import { REJECTION_CATEGORIES, REJECTION_REASONS, REJECTION_REASON_COUNT, type RejectionCategory } from '../rejections';
 import { contractErrorsFor } from '../rejections-reconciliation';
-import { Badge, Card, CardHead, CopyButton, EmptyState, ErrorCard, SkeletonCard, Stat, Tabs } from '../components/ui';
-import { CircularGauge } from '../components/charts';
-import { ActivityTimeline, GasPassNetworkDiagram, SnapshotBanner } from '../components/visualizations';
+import { Badge, Card, CardHead, CopyButton, EmptyState, ErrorCard, SkeletonCard, Tabs } from '../components/ui';
+import { CircularGauge, LinearQuotaMeter } from '../components/charts';
+import { PostureBlock, ProvenanceLine, TrustStateLegend } from '../components/TrustStatus';
+import { derivePosture, snapshotPosture, type Provenance } from '../trust';
+import { ActivityTimeline, GasPassNetworkDiagram } from '../components/visualizations';
 import {
   LIVE_ADDRESSES,
   LIVE_OPS,
@@ -79,9 +81,12 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
   const [refSearch, setRefSearch] = useState('');
   const [refCategory, setRefCategory] = useState<'all' | RejectionCategory>('all');
   const [sevFilter, setSevFilter] = useState<SeverityFilter>('all');
+  const [actNewestFirst, setActNewestFirst] = useState(true);
+  const [refSort, setRefSort] = useState<'code' | 'category' | 'step'>('code');
   const [actSearch, setActSearch] = useState('');
   const [selected, setSelected] = useState<ActivityRow | null>(null);
 
+  const connection = useLoad(() => adapter.getConnection(), [adapter, refreshTick]);
   const paymaster = useLoad(() => adapter.getPaymasterInfo(), [adapter, refreshTick]);
   const verification = useLoad(() => adapter.getVerification(), [adapter, refreshTick]);
   const defender = useLoad(() => adapter.getDefenderStatus(), [adapter, refreshTick]);
@@ -112,18 +117,53 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
     };
   }, [events.data]);
 
-  const posture = useMemo(() => {
-    if (adapter.source === 'demo') return { tone: 'neutral' as const, label: 'UNKNOWN', note: 'Demo data — security state is not verified against any chain.' };
-    if (!verification.data?.verified) return { tone: 'warning' as const, label: 'UNKNOWN', note: 'Deployment unverified — posture cannot be confirmed.' };
-    if (defender.data?.halted || paymaster.data?.paused) return { tone: 'warning' as const, label: 'PAUSED', note: 'Paymaster paused or defender halted — sponsorship is refused.' };
-    if (counts.critical > 0) return { tone: 'danger' as const, label: 'AT RISK', note: `${counts.critical} critical event(s) in the recent window.` };
-    if (paymaster.data?.isLive) return { tone: 'success' as const, label: 'OPERATIONAL', note: 'Live, verified, no critical events in the recent window. R-23 is OPEN and monitoring is a snapshot, not a live feed — see below.' };
-    return { tone: 'warning' as const, label: 'UNKNOWN', note: 'Paymaster does not report live.' };
-  }, [adapter.source, verification.data, defender.data, paymaster.data, counts.critical]);
+  /** Current posture — the ONE shared model (trust.ts). Demo,
+   *  disconnected, unverified, paymaster-not-live (incl. paused), or
+   *  unread defender/paymaster inputs can never yield HEALTHY. Demo
+   *  sample reads are never fed in as live evidence. */
+  const posture = useMemo(
+    () =>
+      derivePosture({
+        source: adapter.source,
+        connection: connection.data,
+        verification: verification.data,
+        paymasterLive:
+          adapter.source === 'demo' || !paymaster.data
+            ? null
+            : paymaster.data.isLive && !paymaster.data.paused,
+        defenderTripped:
+          adapter.source === 'demo' || !defender.data
+            ? null
+            : defender.data.circuitBreakerTripped || defender.data.halted,
+      }),
+    [adapter.source, connection.data, verification.data, paymaster.data, defender.data],
+  );
+
+  /** Historical monitor snapshot posture — a separate record, never
+   *  merged into the current posture above. */
+  const snap = useMemo(() => snapshotPosture(), []);
+  const snapshotProv: Provenance = {
+    kind: 'record',
+    detail: `monitor snapshot, block ${snap.block.toLocaleString('en-US')}`,
+    age: snap.ageLabel,
+  };
+  const sessionProv: Provenance =
+    adapter.source === 'demo'
+      ? { kind: 'demo', detail: 'sample reads — not observed on any chain' }
+      : { kind: 'onchain', detail: 'adapter reads this refresh' };
+
+  const refCategoryCounts = useMemo(
+    () =>
+      REJECTION_CATEGORIES.map((c) => ({
+        category: c,
+        count: REJECTION_REASONS.filter((r) => r.category === c && !r.fallback).length,
+      })),
+    [],
+  );
 
   const refFiltered = useMemo(() => {
     const q = refSearch.trim().toLowerCase();
-    return REJECTION_REASONS.filter((r) => {
+    const rows = REJECTION_REASONS.filter((r) => {
       if (refCategory !== 'all' && r.category !== refCategory) return false;
       if (!q) return true;
       return (
@@ -133,7 +173,14 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
         contractErrorsFor(r.code).some((e) => e.toLowerCase().includes(q))
       );
     });
-  }, [refSearch, refCategory]);
+    return rows.sort((a, b) =>
+      refSort === 'category'
+        ? a.category.localeCompare(b.category) || a.code.localeCompare(b.code)
+        : refSort === 'step'
+          ? (a.validationStep ?? 99) - (b.validationStep ?? 99) || a.code.localeCompare(b.code)
+          : a.code.localeCompare(b.code),
+    );
+  }, [refSearch, refCategory, refSort]);
 
   /** Filterable activity: live mode shows ONLY the three live UserOps
    *  (the complete live activity record); demo mode shows the adapter's
@@ -166,7 +213,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
 
   const filteredActivity = useMemo(() => {
     const q = actSearch.trim().toLowerCase();
-    return activityRows.filter((r) => {
+    const rows = activityRows.filter((r) => {
       if (sevFilter !== 'all' && r.severity !== sevFilter) return false;
       if (!q) return true;
       return (
@@ -176,7 +223,11 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
         (r.rejectionCode ?? '').toLowerCase().includes(q)
       );
     });
-  }, [activityRows, sevFilter, actSearch]);
+    return rows.sort((a, b) => {
+      const cmp = a.timestamp > b.timestamp ? -1 : a.timestamp < b.timestamp ? 1 : 0;
+      return actNewestFirst ? cmp : -cmp;
+    });
+  }, [activityRows, sevFilter, actSearch, actNewestFirst]);
 
   const selectedOp = selected?.source === 'live-op' ? LIVE_OPS.find((o) => o.tag === selected.id) ?? null : null;
 
@@ -205,41 +256,82 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
       {tab === 'overview' ? (
         <div role="tabpanel" id="security-panel-overview" aria-labelledby="security-tab-overview" tabIndex={0}>
         <>
-          <SnapshotBanner title="Monitor snapshot — not a live feed">
-            The monitor figures below are the last verified snapshot from Phase 8.5.76 (pinned block{' '}
-            {MONITOR_SNAPSHOT.pinnedBlock.toLocaleString('en-US')}, 2026-12-11 ~04:04 Dhaka). No detector
-            feed is wired into this dashboard, so nothing here refreshes live — the snapshot is shown
-            with its age instead of pretending to be current monitoring.
-          </SnapshotBanner>
-
-          <div className="grid cols-4 section-gap">
-            <Card>
-              <Stat label="Monitor verdict" value={MONITOR_SNAPSHOT.verdict} sub={`Snapshot · block ${MONITOR_SNAPSHOT.pinnedBlock.toLocaleString('en-US')}${MONITOR_SNAPSHOT.attention ? ' · attention flag set (see below)' : ''}`} />
-            </Card>
-            <Card>
-              <Stat label="Fallback storm" value={`${storm.count}/${storm.threshold}`} sub={storm.detected ? 'Storm detected' : 'No storm detected · alerting off in the final run'} />
-            </Card>
-            <Card>
-              <Stat label="UserOperationEvents" value={String(MONITOR_SNAPSHOT.uoeCount)} sub={`PostOpRevertReason: ${MONITOR_SNAPSHOT.postOpRevertCount} · malformed logs: ${MONITOR_SNAPSHOT.malformedLogs}`} />
-            </Card>
-            <Card>
-              <Stat
-                label="Spend rate (snapshot)"
-                value={formatWeiShort(MONITOR_SNAPSHOT.spendRateWatch.observedWeiPerSecond)}
-                sub={`/ second vs ${formatWeiShort(MONITOR_SNAPSHOT.spendRateWatch.thresholdWeiPerSecond)} threshold · would trip: ${MONITOR_SNAPSHOT.spendRateWatch.wouldTrip ? 'yes' : 'no'}`}
-              />
-            </Card>
+          <div className="section-head">
+            <h2>Posture — current session vs historical snapshot</h2>
+            <span className="section-sub">Two separate axes; the snapshot never upgrades the current posture</span>
           </div>
+          <div className="grid cols-2">
+            <PostureBlock
+              title="Current posture (this session)"
+              posture={posture}
+              meta={
+                adapter.source === 'demo'
+                  ? 'demo environment'
+                  : connection.data
+                    ? `RPC ${connection.data.status}${connection.data.blockNumber ? ` · block ${connection.data.blockNumber.toLocaleString('en-US')}` : ''}`
+                    : 'RPC check pending'
+              }
+            />
+            <PostureBlock
+              title="Historical monitor snapshot — not a live feed"
+              posture={snap}
+              meta={`block ${snap.block.toLocaleString('en-US')} · snapshot ${snap.ageLabel} · storm ${storm.count}/${storm.threshold}${MONITOR_SNAPSHOT.attention ? ' · attention flag set' : ''}`}
+            />
+          </div>
+          <p className="secondary" style={{ fontSize: 12.5, marginTop: 8 }}>
+            The monitor verdict at snapshot time was {MONITOR_SNAPSHOT.verdict}
+            {MONITOR_SNAPSHOT.attention ? ' with an attention flag (hence DEGRADED above)' : ''} — a
+            point-in-time record from Phase 8.5.76 (2026-12-11 ~04:04 Dhaka). No detector feed is
+            wired into this dashboard, so nothing here refreshes live and the snapshot must not be
+            read as current monitoring. R-23 remains OPEN (see below).
+          </p>
+
+          <div className="kv-grid section-gap" aria-label="Monitor snapshot figures">
+            <div className="kv-cell">
+              <div className="kv-label">Monitor verdict (snapshot)</div>
+              <div className="kv-value">{MONITOR_SNAPSHOT.verdict}</div>
+              <div className="kv-sub">{MONITOR_SNAPSHOT.attention ? 'Attention flag set — see storm breakdown' : 'No attention flag'}</div>
+              <ProvenanceLine provenance={snapshotProv} />
+            </div>
+            <div className="kv-cell">
+              <div className="kv-label">Fallback storm (snapshot)</div>
+              <div className="kv-value num">{storm.count}/{storm.threshold}</div>
+              <div className="kv-sub">{storm.detected ? 'Storm detected' : 'No storm detected · alerting off in the final run'}</div>
+              <ProvenanceLine provenance={snapshotProv} />
+            </div>
+            <div className="kv-cell">
+              <div className="kv-label">UserOperationEvents (snapshot)</div>
+              <div className="kv-value num">{MONITOR_SNAPSHOT.uoeCount}</div>
+              <div className="kv-sub">PostOpRevertReason: {MONITOR_SNAPSHOT.postOpRevertCount} · malformed logs: {MONITOR_SNAPSHOT.malformedLogs}</div>
+              <ProvenanceLine provenance={snapshotProv} />
+            </div>
+            <div className="kv-cell">
+              <div className="kv-label">Spend rate (snapshot)</div>
+              <div className="kv-value num">{formatWeiShort(MONITOR_SNAPSHOT.spendRateWatch.observedWeiPerSecond)}/s</div>
+              <div className="kv-sub">vs {formatWeiShort(MONITOR_SNAPSHOT.spendRateWatch.thresholdWeiPerSecond)}/s threshold · would trip: {MONITOR_SNAPSHOT.spendRateWatch.wouldTrip ? 'yes' : 'no'}</div>
+              <ProvenanceLine provenance={snapshotProv} />
+            </div>
+          </div>
+
+          <Card className="section-gap">
+            <details>
+              <summary style={{ cursor: 'pointer', fontWeight: 600, fontSize: 13.5 }}>
+                What the five posture states mean
+              </summary>
+              <div style={{ marginTop: 12 }}>
+                <TrustStateLegend />
+              </div>
+            </details>
+          </Card>
 
           <div className="grid cols-2 section-gap">
             <Card>
-              <CardHead title="Security posture" sub="Never “Operational” while the state is unknown" />
+              <CardHead title="Defender, paymaster & spend-rate reads" sub="Inputs to the current posture above — unread inputs keep it UNKNOWN / NOT CONNECTED" />
               <div className="row-flex">
-                <Badge tone={posture.tone}>{posture.label}</Badge>
-                {paymaster.data ? <Badge tone={paymaster.data.isLive ? 'success' : 'warning'}>{paymaster.data.isLive ? 'Paymaster live' : 'Paymaster not live'}</Badge> : null}
-                {paymaster.data?.paused ? <Badge tone="warning">Paused</Badge> : null}
+                {paymaster.loading ? <Badge tone="neutral">Paymaster read pending</Badge> : paymaster.error ? <Badge tone="neutral">Paymaster read failed</Badge> : paymaster.data ? <Badge tone={paymaster.data.isLive && !paymaster.data.paused ? 'success' : 'warning'}>{paymaster.data.paused ? 'Paymaster paused' : paymaster.data.isLive ? 'Paymaster live' : 'Paymaster not live'}</Badge> : null}
+                {adapter.source === 'demo' ? <Badge tone="demo">DEMO reads</Badge> : null}
               </div>
-              <p className="secondary" style={{ marginTop: 10, fontSize: 13.5 }}>{posture.note}</p>
+              <ProvenanceLine provenance={sessionProv} />
               <div className="divider" />
               <dl className="kv">
                 <dt>Circuit breaker</dt>
@@ -280,6 +372,15 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
                   {failureRate.loading ? 'Loading…' : failureRate.error ? 'Unavailable — enter a valid policy ID above' : `${failureRate.data?.toString()} failures/s over 3600s`}
                   {adapter.source === 'demo' ? <Badge tone="demo">DEMO</Badge> : null}
                 </dd>
+                <dt>Spend-rate vs snapshot threshold</dt>
+                <dd>
+                  <LinearQuotaMeter
+                    fraction={Number(MONITOR_SNAPSHOT.spendRateWatch.observedWeiPerSecond) / Number(MONITOR_SNAPSHOT.spendRateWatch.thresholdWeiPerSecond)}
+                    label="Snapshot observed spend rate as a share of the defender threshold"
+                    tone={MONITOR_SNAPSHOT.spendRateWatch.wouldTrip ? 'danger' : 'success'}
+                  />
+                  <ProvenanceLine provenance={snapshotProv} />
+                </dd>
                 <dt>Failed authorizations</dt><dd className="num">{counts.authFailures} event(s) in the recent window</dd>
                 <dt>Rejected attempts</dt><dd className="num">{counts.rejections} in the recent window</dd>
                 <dt>Critical events</dt><dd className="num">{counts.critical}</dd>
@@ -295,6 +396,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
                     centerLabel={`${storm.count}/${storm.threshold}`}
                     centerSub="storm signals"
                     ariaLabel={`Fallback storm signals: ${storm.count} of threshold ${storm.threshold}`}
+                    provenance={snapshotProv}
                   />
                   <dl className="kv" style={{ flex: 1, minWidth: 200 }}>
                     <dt>Named fallback events</dt><dd className="num">0 of 6 types fired</dd>
@@ -336,11 +438,16 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
               ) : intelligence.error ? (
                 <ErrorCard error={intelligence.error} onRetry={intelligence.reload} />
               ) : intelligence.data?.detectorAlerts.unavailableReason ? (
-                <EmptyState title="Detector alerts unavailable" body={intelligence.data.detectorAlerts.unavailableReason} />
+                <>
+                  <EmptyState title="Detector alerts unavailable" body={intelligence.data.detectorAlerts.unavailableReason} />
+                  <ProvenanceLine provenance={{ kind: 'unavailable', reason: 'no detector feed is wired into this dashboard — alerts are never simulated as live' }} />
+                </>
               ) : intelligence.data ? (
                 <>
                   {adapter.source === 'demo' ? <p className="muted" style={{ fontSize: 12.5 }}>DEMO rows — invented sample alerts for exercising the UI.</p> : null}
                   <ActivityTimeline
+                    sortable
+                    provenance={adapter.source === 'demo' ? { kind: 'demo', detail: 'invented sample alerts' } : { kind: 'unavailable', reason: 'no detector feed is wired into this dashboard' }}
                     items={intelligence.data.detectorAlerts.items.map((a) => ({
                       id: a.id,
                       timestamp: a.timestamp,
@@ -360,11 +467,16 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
               ) : intelligence.error ? (
                 <ErrorCard error={intelligence.error} onRetry={intelligence.reload} />
               ) : intelligence.data?.fallbackEvents.unavailableReason ? (
-                <EmptyState title="D2 fallback events unavailable" body={intelligence.data.fallbackEvents.unavailableReason} />
+                <>
+                  <EmptyState title="D2 fallback events unavailable" body={intelligence.data.fallbackEvents.unavailableReason} />
+                  <ProvenanceLine provenance={{ kind: 'unavailable', reason: 'no detector feed and no dedicated fallback event in the contracts' }} />
+                </>
               ) : intelligence.data ? (
                 <>
                   {adapter.source === 'demo' ? <p className="muted" style={{ fontSize: 12.5 }}>DEMO rows — invented sample fallback episodes for exercising the UI.</p> : null}
                   <ActivityTimeline
+                    sortable
+                    provenance={adapter.source === 'demo' ? { kind: 'demo', detail: 'invented sample fallback episodes' } : { kind: 'unavailable', reason: 'no detector feed; fallback episodes are inferred, not emitted' }}
                     items={intelligence.data.fallbackEvents.items.map((e) => ({
                       id: e.id,
                       timestamp: e.timestamp,
@@ -406,7 +518,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
 
           <Card className="section-gap">
             <CardHead title="System health & topology" sub="Live deployment wiring from the Phase 8.5.76 artifacts" />
-            <GasPassNetworkDiagram />
+            <GasPassNetworkDiagram provenance={{ kind: 'record', detail: 'Phase 8.5.76 deployment wiring' }} />
             <dl className="kv" style={{ marginTop: 12 }}>
               <dt>EntryPoint v0.7</dt><dd className="mono">{LIVE_ADDRESSES.entryPoint}</dd>
               <dt>Registry</dt><dd className="mono">{LIVE_ADDRESSES.registry}</dd>
@@ -434,6 +546,11 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
                 />
               </div>
               <div className="field" style={{ flex: 1 }}>
+                <button type="button" className="btn" aria-pressed={!actNewestFirst} onClick={() => setActNewestFirst((v) => !v)}>
+                  {actNewestFirst ? 'Newest first' : 'Oldest first'}
+                </button>
+              </div>
+              <div className="field" style={{ flex: 1 }}>
                 <select className="input" value={sevFilter} onChange={(e) => setSevFilter(e.target.value as SeverityFilter)} aria-label="Filter by severity">
                   <option value="all">All severities</option>
                   <option value="info">Info</option>
@@ -442,6 +559,9 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
                 </select>
               </div>
             </div>
+            <p className="secondary" role="status" style={{ fontSize: 12.5, marginBottom: 8 }}>
+              {filteredActivity.length} of {activityRows.length} row(s) shown.
+            </p>
             {filteredActivity.length === 0 ? (
               <EmptyState title="No activity matches" body="Adjust the search or severity filter. In live mode the complete record is 3 UserOps — nothing else exists to list." />
             ) : (
@@ -486,6 +606,14 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
               </div>
             )}
           </Card>
+
+          <ProvenanceLine
+            provenance={
+              adapter.source === 'demo'
+                ? { kind: 'demo', detail: 'invented sample events for exercising the UI' }
+                : { kind: 'record', detail: 'the 3 live UserOps, Phase 8.5.76 evidence — the complete live record' }
+            }
+          />
 
           {selected ? (
             <Card className="section-gap">
@@ -556,6 +684,26 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
             title={`Rejection reference — ${REJECTION_REASON_COUNT} reasons + 1 fallback`}
             sub="Canonical SDK codes (sdk/src/errors.ts GasPassErrorCode), reconciled against the contract error declarations. The fallback UNKNOWN_ERROR is not itself a rejection reason."
           />
+          <div className="ledger" style={{ marginBottom: 14 }}>
+            <div className="ledger-head">
+              <span className="ledger-title">Breakdown by category</span>
+              <span className="ledger-sub">{REJECTION_REASON_COUNT} reasons + UNKNOWN_ERROR fallback (not counted below)</span>
+            </div>
+            <div className="table-scroll">
+              <table>
+                <thead><tr><th>Category</th><th className="num">Reasons</th><th className="num">Share</th></tr></thead>
+                <tbody>
+                  {refCategoryCounts.map((r) => (
+                    <tr key={r.category}>
+                      <td>{r.category}</td>
+                      <td className="num">{r.count}</td>
+                      <td className="num">{((r.count / REJECTION_REASON_COUNT) * 100).toFixed(1)}%</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
           <div className="field-row" style={{ marginBottom: 12 }}>
             <div className="field" style={{ flex: 2 }}>
               <input
@@ -567,6 +715,13 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
               />
             </div>
             <div className="field" style={{ flex: 1 }}>
+              <select className="input" value={refSort} onChange={(e) => setRefSort(e.target.value as typeof refSort)} aria-label="Sort rejection reasons">
+                <option value="code">Sort: code</option>
+                <option value="category">Sort: category</option>
+                <option value="step">Sort: validation step</option>
+              </select>
+            </div>
+            <div className="field" style={{ flex: 1 }}>
               <select className="input" value={refCategory} onChange={(e) => setRefCategory(e.target.value as typeof refCategory)} aria-label="Filter by category">
                 <option value="all">All categories</option>
                 {REJECTION_CATEGORIES.map((c) => (
@@ -575,6 +730,9 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
               </select>
             </div>
           </div>
+          <p className="secondary" role="status" style={{ fontSize: 12.5, marginBottom: 8 }}>
+            {refFiltered.length} reason(s) shown.
+          </p>
           {refFiltered.length === 0 ? (
             <EmptyState title="No reasons match" body="Adjust the search or category filter." />
           ) : (
@@ -616,6 +774,13 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
         <div role="tabpanel" id="security-panel-events" aria-labelledby="security-tab-events" tabIndex={0}>
         <Card>
           <CardHead title="Security event timeline" sub="Rejections, pauses, circuit-breaker trips, and activations" />
+          <ProvenanceLine
+            provenance={
+              adapter.source === 'demo'
+                ? { kind: 'demo', detail: 'invented sample events' }
+                : { kind: 'unavailable', reason: 'no indexer / detector feed — live history resolves to the unavailable state below' }
+            }
+          />
           {events.loading ? (
             <SkeletonCard />
           ) : events.error ? (

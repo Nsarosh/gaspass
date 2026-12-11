@@ -15,11 +15,16 @@
  *   menu never shows an address that does not exist.
  * - The network selector lists exactly one network — Pharos Atlantic
  *   (chain 688689). No other network is offered or implied.
- * - Notifications have NO feed: D2 fallback events and detector
- *   alerts are unavailable live (no detector feed wired). The bell
- *   opens a panel that says so and links to the Security Center,
- *   which is where the events that DO exist are listed. The only
- *   badge the bell ever shows is a real RPC connection error.
+ * - Notifications have NO feed and there is no live monitoring: D2
+ *   fallback events and detector alerts are unavailable live (no
+ *   detector feed wired). The bell opens a panel that says so and
+ *   links to the Security Center, which is where the events that DO
+ *   exist are listed. The only badge the bell ever shows is a real
+ *   live RPC error/disconnection (demo NOT CONNECTED never badges).
+ * - Environment (demo/live), RPC connection, configured-address
+ *   verification, and the historical verified record are separate
+ *   axes (trust.ts); no shell element merges them or implies overall
+ *   HEALTHY while anything is unknown or disconnected.
  * - Global search searches real destinations (screens + actions). A
  *   66-character hex query offers a Transaction Explorer point lookup
  *   for that hash — it navigates there and prefills the lookup field;
@@ -107,6 +112,7 @@ export function Layout({
   onOpenMobile,
   onCloseMobile,
   connection,
+  connectionLoading = false,
   source,
   onRefresh,
   refreshing,
@@ -120,6 +126,8 @@ export function Layout({
   onOpenMobile: () => void;
   onCloseMobile: () => void;
   connection: ConnectionState | null;
+  /** True while the RPC check is in flight: pending is not disconnected. */
+  connectionLoading?: boolean;
   source: 'live' | 'demo';
   onRefresh: () => void;
   refreshing: boolean;
@@ -137,6 +145,9 @@ export function Layout({
   const meta = ROUTE_TITLES[route];
   const currentNav = NAV_ITEMS.find((n) => n.id === route);
 
+  // Trust axes stay separate in the shell (Phase 8.5.83): the mode
+  // pill says which environment this is, connLabel says whether the
+  // RPC is answering, and neither ever implies overall HEALTHY.
   const connDot =
     source === 'demo'
       ? 'grey'
@@ -147,13 +158,24 @@ export function Layout({
           : 'grey';
   const connLabel =
     source === 'demo'
-      ? 'Demo — no connection'
+      ? 'RPC: NOT CONNECTED (demo)'
       : connection?.status === 'connected'
-        ? `Connected · chain ${connection.chainId}`
+        ? `RPC connected · chain ${connection.chainId}`
         : connection?.status === 'error'
-          ? 'Connection error'
-          : 'Disconnected';
+          ? 'RPC error — NOT CONNECTED'
+          : connection
+            ? 'RPC: NOT CONNECTED'
+            : connectionLoading
+              ? 'RPC: checking…'
+              : 'RPC: NOT CONNECTED';
   const rpcError = source === 'live' && connection?.status === 'error';
+  // A live RPC that is erroring OR unreachable is the one real
+  // notification this shell can show; demo never badges (no feed,
+  // and NOT CONNECTED is the expected demo state, not an alert).
+  const rpcAlert =
+    source === 'live' &&
+    connection !== null &&
+    connection.status !== 'connected';
 
   const searchResults = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -433,7 +455,11 @@ export function Layout({
               aria-expanded={menu === 'network'}
               aria-haspopup="true"
               onClick={() => setMenu(menu === 'network' ? 'none' : 'network')}
-              title="Network — Pharos Atlantic testnet (chain 688689)"
+              title={
+                source === 'demo'
+                  ? 'Configured network — Pharos Atlantic testnet (chain 688689). Demo environment: this network is not being read.'
+                  : 'Configured network — Pharos Atlantic testnet (chain 688689), read-only. Connection state is shown separately.'
+              }
             >
               <span className={`dot ${connDot}`} aria-hidden="true" />
               <span className="net-name">Pharos Atlantic</span>
@@ -456,6 +482,9 @@ export function Layout({
                   <Icon name="check" size={15} />
                 </div>
                 <div className="menu-note">
+                  {source === 'demo'
+                    ? 'Demo environment: this network is configured, not connected — no chain reads happen and the values on screen are sample data. '
+                    : 'Live environment: read-only chain reads only. Naming this network does not mean the RPC is connected or the configured addresses are verified — those are separate axes in the bar under the page head. '}
                   This is the only network the dashboard reads. No other network is
                   configured — the RPC endpoint can be overridden in{' '}
                   <button
@@ -504,8 +533,15 @@ export function Layout({
                   </span>
                 </div>
                 <div className="menu-note">
-                  Data source: <strong>{source === 'demo' ? 'Demo data' : 'Live (Atlantic)'}</strong>
-                  {source === 'demo' ? ' — fixed sample data, labelled DEMO on every screen.' : ' — read-only contract reads.'}
+                  Environment:{' '}
+                  <strong>
+                    {source === 'demo'
+                      ? 'Demo — sample data'
+                      : 'Live — chain reads (Atlantic)'}
+                  </strong>
+                  {source === 'demo'
+                    ? ' — fixed sample values, RPC NOT CONNECTED, labelled on every screen. The historical verified deployment record is separate evidence (Proof & Verification), not a reading of these values.'
+                    : ` — read-only contract reads; ${connLabel}. Live describes the data source, not a health verdict.`}
                 </div>
                 <div className="menu-row">
                   <span className="secondary" style={{ fontSize: 13 }}>Theme</span>
@@ -547,33 +583,47 @@ export function Layout({
               type="button"
               ref={(el) => { menuTriggerRefs.current.bell = el; }}
               className="btn icon ghost icon-btn"
-              aria-label={rpcError ? 'Notifications (1 RPC error)' : 'Notifications'}
+              aria-label={
+                rpcAlert
+                  ? `Notifications (1 RPC ${rpcError ? 'error' : 'disconnection'})`
+                  : 'Notifications (no feed wired)'
+              }
               aria-expanded={menu === 'bell'}
               aria-haspopup="true"
               onClick={() => setMenu(menu === 'bell' ? 'none' : 'bell')}
             >
               <Icon name="bell" />
-              {rpcError ? <span className="ping" aria-hidden="true">1</span> : null}
+              {rpcAlert ? <span className="ping" aria-hidden="true">1</span> : null}
             </button>
             {menu === 'bell' ? (
               <div className="menu-pop" role="group" aria-label="Notifications">
                 <div className="menu-title">Notifications</div>
-                {rpcError ? (
+                {rpcAlert ? (
                   <div className="menu-row">
                     <Icon name="alert" size={15} />
                     <span>
-                      <strong>RPC connection error</strong>
+                      <strong>
+                        {rpcError ? 'RPC connection error' : 'RPC not connected'}
+                      </strong>
                       <br />
                       <span className="secondary" style={{ fontSize: 12 }}>
-                        {connection?.lastError ?? 'The RPC endpoint did not answer.'}
+                        {connection?.lastError ?? 'The RPC endpoint did not answer.'}{' '}
+                        Current state is NOT CONNECTED / UNKNOWN — no health
+                        claim is made while the RPC is down.
                       </span>
                     </span>
                   </div>
                 ) : null}
                 <div className="menu-note">
-                  No notification feed is wired into this dashboard: D2 fallback
-                  events and detector alerts are unavailable live (no detector
-                  feed). Security events that do exist are listed on the{' '}
+                  No notification feed or live monitoring is wired into this
+                  dashboard: D2 fallback events and detector alerts are
+                  unavailable live (no detector feed), and nothing here is
+                  watched in the background — the only badge this bell ever
+                  shows is a real RPC error/disconnection in live mode.
+                  {source === 'demo'
+                    ? ' In demo the RPC is NOT CONNECTED by design, which is expected and not an alert.'
+                    : ''}{' '}
+                  Security events that do exist are listed on the{' '}
                   <button
                     type="button"
                     className="btn sm ghost"
@@ -591,20 +641,36 @@ export function Layout({
             ) : null}
           </div>
 
-          {/* Unmistakable mode pill (Phase 8.5.79, S3): demo and live must
-              never be confusable. The breadcrumb repeats it; this one is
-              always visible in the topnav. */}
+          {/* Unmistakable environment pill (Phase 8.5.79, S3; trust axes
+              split in 8.5.83, S1): demo and live must never be
+              confusable, and "live" must never read as HEALTHY — the
+              dot follows the RPC axis (green only when actually
+              connected), and the label names the environment only. The
+              breadcrumb repeats it; this one is always in the topnav. */}
           <span
-            className={`mode-pill ${source}`}
+            className={`mode-pill ${source}${
+              source === 'live'
+                ? connection?.status === 'connected'
+                  ? ' connected'
+                  : ' not-connected'
+                : ''
+            }`}
             role="status"
+            aria-label={
+              source === 'demo'
+                ? 'Environment: demo, sample data. RPC not connected.'
+                : `Environment: live, chain reads. ${connLabel}. Live is a data source, not a health verdict.`
+            }
             title={
               source === 'demo'
-                ? 'Demo mode — fixed sample data, no chain reads. Switch in Settings.'
-                : 'Live mode — reads the configured Atlantic contracts.'
+                ? 'Demo environment — fixed sample data, no chain reads, RPC NOT CONNECTED. Switch in Settings.'
+                : `Live environment — read-only reads of the configured Atlantic contracts. ${connLabel}. Live does not mean verified or healthy; see the axes under the page head.`
             }
           >
-            <span className={`dot ${source === 'demo' ? 'amber' : 'green'}`} aria-hidden="true" />
-            <span className="mode-pill-text">{source === 'demo' ? 'DEMO DATA' : 'LIVE DATA'}</span>
+            <span className={`dot ${source === 'demo' ? 'amber' : connDot}`} aria-hidden="true" />
+            <span className="mode-pill-text">
+              {source === 'demo' ? 'DEMO · SAMPLE DATA' : 'LIVE · CHAIN READS'}
+            </span>
           </span>
           <span className="status-item" title={connection?.lastError ?? ''}>
             <span className={`dot ${connDot}`} aria-hidden="true" />
@@ -648,8 +714,10 @@ export function Layout({
             <span className="crumb-current" aria-current="page">{meta.title}</span>
             <span className="spacer" />
             <span>
-              Network: Pharos Atlantic · {PHAROS_ATLANTIC_CHAIN_ID} ·{' '}
-              {source === 'demo' ? 'Demo data' : 'Live data'}
+              Configured network: Pharos Atlantic · {PHAROS_ATLANTIC_CHAIN_ID} ·{' '}
+              {source === 'demo'
+                ? 'Demo environment (sample data, RPC NOT CONNECTED)'
+                : `Live environment (chain reads) · ${connLabel}`}
             </span>
           </nav>
           {children}

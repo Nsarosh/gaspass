@@ -22,6 +22,8 @@ import { formatTimestamp, formatWei, shortAddress } from '../format';
 import {
   Badge, Card, CardHead, CopyButton, EmptyState, ErrorCard, SkeletonCard, Tooltip, useToast,
 } from '../components/ui';
+import { ProvenanceLine } from '../components/TrustStatus';
+import type { Provenance } from '../trust';
 import type { ScreenProps } from './common';
 
 function decisionTone(d: TrustDecision): 'success' | 'warning' | 'danger' {
@@ -62,6 +64,9 @@ export function Trust({ adapter, query, refreshTick }: ScreenProps) {
     [adapter, query.policyId, refreshTick],
   );
   const [draft, setDraft] = useState<DraftList | null>(null);
+  const [decisionFilter, setDecisionFilter] = useState<'all' | TrustDecision>('all');
+  const [targetSearch, setTargetSearch] = useState('');
+  const [targetSort, setTargetSort] = useState<'name' | 'spend' | 'violations'>('name');
   const [newTarget, setNewTarget] = useState('');
   const [newTargetError, setNewTargetError] = useState<string | null>(null);
 
@@ -112,6 +117,27 @@ export function Trust({ adapter, query, refreshTick }: ScreenProps) {
     });
   };
 
+  const sessionProv: Provenance =
+    adapter.source === 'demo'
+      ? { kind: 'demo', detail: 'sample trust data — no TrustRegistry is deployed' }
+      : { kind: 'unavailable', reason: 'no TrustRegistry is deployed or configured, so live trust state cannot be read' };
+
+  const visibleTargets = useMemo(() => {
+    const q = targetSearch.trim().toLowerCase();
+    const rows = (overview?.targets ?? []).filter((t) => {
+      if (decisionFilter !== 'all' && t.decision !== decisionFilter) return false;
+      if (!q) return true;
+      return t.name.toLowerCase().includes(q) || t.target.toLowerCase().includes(q);
+    });
+    return rows.sort((a, b) =>
+      targetSort === 'spend'
+        ? a.spendThisHour > b.spendThisHour ? -1 : a.spendThisHour < b.spendThisHour ? 1 : 0
+        : targetSort === 'violations'
+          ? a.violations > b.violations ? -1 : a.violations < b.violations ? 1 : 0
+          : a.name.localeCompare(b.name),
+    );
+  }, [overview, decisionFilter, targetSearch, targetSort]);
+
   const decisionCounts = useMemo(() => {
     const t = overview?.targets ?? [];
     return {
@@ -131,7 +157,18 @@ export function Trust({ adapter, query, refreshTick }: ScreenProps) {
       {trust.loading ? (
         <SkeletonCard />
       ) : trust.error ? (
-        <ErrorCard error={trust.error} onRetry={trust.reload} />
+        <>
+          <ErrorCard error={trust.error} onRetry={trust.reload} />
+          <ProvenanceLine provenance={sessionProv} />
+          {adapter.source !== 'demo' ? (
+            <p className="secondary" style={{ fontSize: 13, marginTop: 8 }}>
+              Live trust is unavailable: no TrustRegistry is deployed or configured on the
+              Atlantic deployment, so there is no live trust state to show. Nothing here is
+              simulated as live — switch to demo mode to exercise the rule UI with labelled
+              sample data.
+            </p>
+          ) : null}
+        </>
       ) : overview && activeDraft ? (
         <>
           <div className="grid cols-2">
@@ -161,12 +198,13 @@ export function Trust({ adapter, query, refreshTick }: ScreenProps) {
 
             <Card>
               <CardHead title="Decisions at a glance" sub="Across the targets listed for this policy" />
-              <dl className="kv">
-                <dt>Trusted</dt><dd className="num">{decisionCounts.trusted} target{decisionCounts.trusted === 1 ? '' : 's'}</dd>
-                <dt>Not trusted</dt><dd className="num">{decisionCounts.notTrusted} target{decisionCounts.notTrusted === 1 ? '' : 's'}</dd>
-                <dt>Denied (denylisted)</dt><dd className="num">{decisionCounts.denied} target{decisionCounts.denied === 1 ? '' : 's'}</dd>
-                <dt>Open alerts</dt><dd className="num">{overview.alerts.length}</dd>
-              </dl>
+              <div className="kv-grid">
+                <div className="kv-cell"><div className="kv-label">Trusted</div><div className="kv-value num">{decisionCounts.trusted}</div><div className="kv-sub">target(s)</div></div>
+                <div className="kv-cell"><div className="kv-label">Not trusted</div><div className="kv-value num">{decisionCounts.notTrusted}</div><div className="kv-sub">target(s)</div></div>
+                <div className="kv-cell"><div className="kv-label">Denied (denylisted)</div><div className="kv-value num">{decisionCounts.denied}</div><div className="kv-sub">target(s)</div></div>
+                <div className="kv-cell"><div className="kv-label">Open alerts</div><div className="kv-value num">{overview.alerts.length}</div><div className="kv-sub">threshold breaches</div></div>
+              </div>
+              <ProvenanceLine provenance={sessionProv} />
               <p className="muted" style={{ fontSize: 12, marginTop: 10 }}>
                 Abnormal usage is threshold-based with explainable triggers (spend velocity vs
                 policy, repeated quota-exhaustion, failure bursts) — never a black-box score.
@@ -174,17 +212,43 @@ export function Trust({ adapter, query, refreshTick }: ScreenProps) {
               </p>
             </Card>
           </div>
+          <ProvenanceLine provenance={sessionProv} />
 
           <Card className="section-gap">
             <CardHead
               title="Trusted applications & contracts"
               sub="Each decision lists the rules that produced it, the observed counters, and the evidence status"
             />
+            <div className="field-row" style={{ marginBottom: 12 }}>
+              <div className="field" style={{ flex: 2 }}>
+                <input className="input" placeholder="Search by name or address…" value={targetSearch} onChange={(e) => setTargetSearch(e.target.value)} aria-label="Search targets" spellCheck={false} />
+              </div>
+              <div className="field" style={{ flex: 1 }}>
+                <select className="input" value={decisionFilter} onChange={(e) => setDecisionFilter(e.target.value as typeof decisionFilter)} aria-label="Filter by decision">
+                  <option value="all">All decisions</option>
+                  <option value="trusted">Trusted</option>
+                  <option value="not-trusted">Not trusted</option>
+                  <option value="denied">Denied</option>
+                </select>
+              </div>
+              <div className="field" style={{ flex: 1 }}>
+                <select className="input" value={targetSort} onChange={(e) => setTargetSort(e.target.value as typeof targetSort)} aria-label="Sort targets">
+                  <option value="name">Sort: name</option>
+                  <option value="spend">Sort: spend this hour</option>
+                  <option value="violations">Sort: violations</option>
+                </select>
+              </div>
+            </div>
+            <p className="secondary" role="status" style={{ fontSize: 12.5, marginBottom: 8 }}>
+              {visibleTargets.length} of {overview.targets.length} target(s) shown.
+            </p>
             {overview.targets.length === 0 ? (
               <EmptyState title="No targets recorded" body="No target has been allowlisted, denylisted, or recorded under this policy yet." />
+            ) : visibleTargets.length === 0 ? (
+              <EmptyState title="No targets match" body="Adjust the search or decision filter." />
             ) : (
               <div className="grid cols-2">
-                {overview.targets.map((t) => (
+                {visibleTargets.map((t) => (
                   <Card key={t.target}>
                     <CardHead
                       title={`${t.name} — ${shortAddress(t.target)}`}
@@ -205,6 +269,7 @@ export function Trust({ adapter, query, refreshTick }: ScreenProps) {
                       <dt>Quota exhaustions today</dt><dd className="num">{t.quotaExhaustionsToday.toString()} (cap {overview.rules.maxQuotaExhaustionsPerDay === 0n ? 'disabled' : overview.rules.maxQuotaExhaustionsPerDay.toString()})</dd>
                     </dl>
                     <p className="secondary" style={{ fontSize: 13, marginTop: 10 }}>{t.evidenceDetail}</p>
+                    <ProvenanceLine provenance={sessionProv} />
                     <CopyButton value={t.target} label="Copy address" />
                   </Card>
                 ))}
@@ -214,6 +279,7 @@ export function Trust({ adapter, query, refreshTick }: ScreenProps) {
 
           <Card className="section-gap">
             <CardHead title="Trust signals, violations & abnormal usage" sub="Threshold breaches and policy violations, most recent first" />
+            <ProvenanceLine provenance={sessionProv} />
             {overview.alerts.length === 0 ? (
               <EmptyState title="No alerts" body="No trust alerts have been recorded for this policy." />
             ) : (

@@ -9,6 +9,8 @@
  */
 import { formatEther } from 'viem';
 import { shortDateLabel } from '../format';
+import type { Provenance } from '../trust';
+import { ChartEmpty, ChartProvenance, formatChartNumber } from './charts';
 
 export interface CountBarPoint {
   label: string;
@@ -23,28 +25,35 @@ export function CountBars({
   height = 168,
   ariaLabel,
   color = 'var(--brand)',
+  provenance,
+  yLabel = 'count per day',
 }: {
   points: CountBarPoint[];
   height?: number;
   ariaLabel: string;
   color?: string;
+  provenance?: Provenance;
+  yLabel?: string;
 }) {
-  if (points.length === 0) return null;
+  if (points.length === 0) return <ChartEmpty title="No counts to chart" body="No daily count points are available for this query — nothing is plotted rather than invented values." />;
   const max = Math.max(1, ...points.map((p) => p.value));
   const w = 560;
   const h = height;
   const padB = 22;
-  const padT = 8;
+  const padT = 18;
   const gap = 6;
   const bw = (w - gap * (points.length - 1)) / points.length;
   return (
+    <div>
     <svg
       width="100%"
       viewBox={`0 0 ${w} ${h}`}
       role="img"
-      aria-label={ariaLabel}
+      aria-label={`${ariaLabel} (${yLabel}, max ${formatChartNumber(max)})`}
       style={{ display: 'block', height: 'auto' }}
     >
+      <text x="0" y="11" fill="var(--text-muted)" fontSize="10">{yLabel} · max {formatChartNumber(max)}</text>
+      <line x1="0" y1={h - padB} x2={w} y2={h - padB} stroke="var(--border)" strokeWidth="1" />
       {points.map((p, i) => {
         const barH = Math.max(2, ((h - padB - padT) * p.value) / max);
         const x = i * (bw + gap);
@@ -59,6 +68,8 @@ export function CountBars({
         );
       })}
     </svg>
+    <ChartProvenance provenance={provenance} />
+    </div>
   );
 }
 
@@ -68,13 +79,16 @@ export function CountBars({
 export function DistributionBar({
   segments,
   ariaLabel,
+  provenance,
 }: {
   segments: { label: string; count: number; color: string }[];
   ariaLabel: string;
+  provenance?: Provenance;
 }) {
   const total = segments.reduce((s, x) => s + x.count, 0);
-  if (total === 0) return null;
+  if (total === 0) return <ChartEmpty title="No distribution to chart" body="All segment counts are zero, so no distribution bar is drawn." />;
   return (
+    <div>
     <div
       className="dist-bar"
       role="img"
@@ -87,6 +101,13 @@ export function DistributionBar({
           style={{ width: `${(s.count / total) * 100}%`, background: s.color }}
         />
       ))}
+    </div>
+    <div className="chart-legend" style={{ marginTop: 8 }}>
+      {segments.map((s) => (
+        <span key={s.label}><i style={{ background: s.color }} />{s.label} {formatChartNumber(s.count)} ({((s.count / total) * 100).toFixed(1)}%)</span>
+      ))}
+    </div>
+    <ChartProvenance provenance={provenance} />
     </div>
   );
 }

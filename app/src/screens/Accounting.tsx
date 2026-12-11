@@ -43,6 +43,7 @@ import {
   verifyLiveEvidence,
 } from '../data/liveEvidence';
 import { FUNDING_DELTA_WEI, FUNDING_HALT_BOUND_WEI } from '../sponsorIntelligence';
+import { ProvenanceLine } from '../components/TrustStatus';
 import type { ScreenProps } from './common';
 
 const I1_TONE: Record<string, 'success' | 'warning' | 'danger' | 'neutral'> = {
@@ -102,10 +103,11 @@ export function Accounting({ adapter, query, refreshTick }: ScreenProps) {
         PASS. There are only three live UserOps in existence (op1–op3); no further history exists.
       </SnapshotBanner>
 
-      <div className="grid cols-4 section-gap">
+      <div className="section-head"><h2>I1 reconciliation ledger</h2><span className="section-sub">Computed in bigint, wei-exact — never a hardcoded PASS</span></div>
+      <div className="kv-grid">
         <Card><Stat label="Realised cost (settled ops)" value={formatGwei(totals.realisedGwei)} sub={`${formatWeiExact(gweiToWei(totals.realisedGwei))}`} /></Card>
-        <Card><Stat label="Unspent reserve" value={formatGwei(totals.unspentGwei)} sub="Reserve returned, never charged" /></Card>
-        <Card><Stat label="Settled cost" value={formatGwei(totals.settledGwei)} sub="SpendSettled base portion" /></Card>
+        <Card><Stat label="Unspent reserve" value={formatGwei(totals.unspentGwei)} sub="Reserve returned, never charged" provenance={{ kind: 'record', detail: 'op2 + op3 settlement' }} /></Card>
+        <Card><Stat label="Settled cost" value={formatGwei(totals.settledGwei)} sub="SpendSettled base portion" provenance={{ kind: 'record', detail: 'computed from live evidence' }} /></Card>
         <Card>
           <Stat
             label="Verification"
@@ -164,12 +166,12 @@ export function Accounting({ adapter, query, refreshTick }: ScreenProps) {
             differenceGwei: totals.realisedGwei + totals.unspentGwei - totals.settledGwei,
           }}
         />
-        <dl className="kv" style={{ marginTop: 14 }}>
+        <dl className="kv mt-7">
           <dt>Residue (ledger vs EntryPoint)</dt>
           <dd className="num">
             {formatGwei(totals.residueGwei)} total ({LIVE_OPS.filter((o) => o.settlement !== null).map((o) => `+${formatGwei(o.settlement!.residueGwei)} ${o.paymasterKind}`).join(', ')}) —{' '}
             <Badge tone="success">inside FUNDING_DELTA</Badge>
-            <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
+            <div className="muted text-12 mt-2">
               FUNDING_DELTA is {formatWei(FUNDING_DELTA_WEI)}; FUNDING_HALT_BOUND is{' '}
               {formatWei(FUNDING_HALT_BOUND_WEI)}. {OPEN_LIMITATIONS.residueDrift.body}
             </div>
@@ -184,7 +186,7 @@ export function Accounting({ adapter, query, refreshTick }: ScreenProps) {
         <div className="table-wrap">
           <table className="data">
             <thead>
-              <tr><th>Operation</th><th>Block</th><th>handleOps tx</th><th>Reserve tx</th><th style={{ textAlign: 'right' }}>Realised</th><th style={{ textAlign: 'right' }}>Settled</th><th style={{ textAlign: 'right' }}>Unspent</th><th style={{ textAlign: 'right' }}>Residue</th></tr>
+              <tr><th>Operation</th><th>Block</th><th>handleOps tx</th><th>Reserve tx</th><th className="num-right">Realised</th><th className="num-right">Settled</th><th className="num-right">Unspent</th><th className="num-right">Residue</th></tr>
             </thead>
             <tbody>
               {LIVE_OPS.map((op) => {
@@ -193,10 +195,10 @@ export function Accounting({ adapter, query, refreshTick }: ScreenProps) {
                   <tr key={op.tag}>
                     <td>
                       <strong>{op.tag}</strong>
-                      <div className="muted" style={{ fontSize: 12 }}>
+                      <div className="muted text-12">
                         {op.handleOpsTx.status === 1 ? 'Success' : 'Failed — AA95 out of gas'} · {op.paymasterKind}
                       </div>
-                      <div className="mono" style={{ fontSize: 11.5, marginTop: 2 }}>
+                      <div className="mono text-12 mt-2">
                         userOp {shortAddress(op.userOpHash)} <CopyButton value={op.userOpHash} label="Copy" />
                       </div>
                     </td>
@@ -210,19 +212,19 @@ export function Accounting({ adapter, query, refreshTick }: ScreenProps) {
                       <a href={explorerTxUrl(op.reserveTx.hash)} target="_blank" rel="noreferrer">
                         {shortAddress(op.reserveTx.hash)}
                       </a>
-                      <div className="muted" style={{ fontSize: 12 }}>block {op.reserveTx.block}</div>
+                      <div className="muted text-12">block {op.reserveTx.block}</div>
                     </td>
-                    <td className="num" style={{ textAlign: 'right' }}>{a === null ? '—' : formatGwei(a.realisedGwei)}</td>
-                    <td className="num" style={{ textAlign: 'right' }}>{a === null ? '—' : formatGwei(a.settledGwei)}</td>
-                    <td className="num" style={{ textAlign: 'right' }}>{a === null ? '—' : formatGwei(a.unspentGwei)}</td>
-                    <td className="num" style={{ textAlign: 'right' }}>{op.settlement === null ? '—' : formatGwei(op.settlement.residueGwei)}</td>
+                    <td className="num num-right">{a === null ? '—' : formatGwei(a.realisedGwei)}</td>
+                    <td className="num num-right">{a === null ? '—' : formatGwei(a.settledGwei)}</td>
+                    <td className="num num-right">{a === null ? '—' : formatGwei(a.unspentGwei)}</td>
+                    <td className="num num-right">{op.settlement === null ? '—' : formatGwei(op.settlement.residueGwei)}</td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
         </div>
-        <p className="secondary" style={{ fontSize: 12.5, marginTop: 10, marginBottom: 0 }}>
+        <p className="secondary text-125 mt-5 mb-0">
           EntryPoint deposit deltas (wei-exact): op2 2 → 1.999322943 PHRS (delta = realised 677,057 gwei);
           op3 5 → 4.999355403 PHRS (delta = realised 644,597 gwei). Registry userSpent equals the
           SpendSettled base portion for both ops. Sender for all three ops:{' '}
@@ -249,7 +251,7 @@ export function Accounting({ adapter, query, refreshTick }: ScreenProps) {
               <dt>Status (computed)</dt>
               <dd>
                 <Badge tone={I1_TONE[liveI1.data.i1.status] ?? 'neutral'}>{liveI1.data.i1.status.toUpperCase()}</Badge>{' '}
-                <span className="secondary" style={{ fontSize: 12.5 }}>
+                <span className="secondary text-125">
                   healthy ≤ {formatWei(FUNDING_DELTA_WEI)} · attention ≤ {formatWei(FUNDING_HALT_BOUND_WEI)} · halt above
                 </span>
               </dd>
@@ -263,7 +265,7 @@ export function Accounting({ adapter, query, refreshTick }: ScreenProps) {
               </dd>
             </dl>
             {demo ? (
-              <p className="muted" style={{ fontSize: 12.5, marginBottom: 0 }}>
+              <p className="muted text-125 mb-0">
                 Demo I1 values are labelled DEMO sample data (the demo residue mirrors the live unit
                 residue of +2,517 gwei; the singleton residue is +807 gwei). The verified live values are the per-operation records above.
               </p>
@@ -277,14 +279,15 @@ export function Accounting({ adapter, query, refreshTick }: ScreenProps) {
       <div className="grid cols-2 section-gap">
         <Card>
           <CardHead title={OPEN_LIMITATIONS.quotaEngine.title} sub="Do not present as live or validated" />
-          <p style={{ marginBottom: 0 }}>{OPEN_LIMITATIONS.quotaEngine.body}</p>
+          <p className="mb-0">{OPEN_LIMITATIONS.quotaEngine.body}</p>
         </Card>
         <Card>
           <CardHead title={OPEN_LIMITATIONS.postOp.title} sub="No live instance exists" />
-          <p style={{ marginBottom: 0 }}>{OPEN_LIMITATIONS.postOp.body}</p>
+          <p className="mb-0">{OPEN_LIMITATIONS.postOp.body}</p>
         </Card>
       </div>
 
+      <ProvenanceLine provenance={{ kind: 'record', detail: LIVE_EVIDENCE_SOURCE }} />
       <div className="footer-note">
         Historical reconciliation: the three operations above are the complete live history — no
         indexer exists, so no further history can be listed. The residue drift question (per-op noise

@@ -18,6 +18,8 @@ import { useDashboardSettings, ThemeProvider } from './theme';
 import { Layout, ROUTE_TITLES, type RouteId } from './components/Layout';
 import { NotFound } from './screens/NotFound';
 import { StatusStrip } from './components/StatusBar';
+import { TrustStateLegend } from './components/TrustStatus';
+import { VERIFIED_DEPLOYMENT_RECORD } from './trust';
 import { ToastProvider, useToast, ErrorBoundary, SkeletonCard } from './components/ui';
 import { Overview } from './screens/Overview';
 const Sponsorship = lazy(() => import('./screens/Sponsorship').then((m) => ({ default: m.Sponsorship })));
@@ -136,38 +138,64 @@ function Shell() {
       onOpenMobile={() => setMobileOpen(true)}
       onCloseMobile={() => setMobileOpen(false)}
       connection={connection.data}
+      connectionLoading={connection.loading}
       source={adapter.source}
       onRefresh={refresh}
       refreshing={refreshing}
     >
+      {/* Shell trust env-bar: environment / RPC connection / current
+          configured-address check / historical verified record as four
+          separate axes (Phase 8.5.83) — never one merged verdict. */}
       <StatusStrip
         source={adapter.source}
         connection={connection.data}
         verification={verification.data}
         lastRefresh={lastRefresh}
+        connectionLoading={connection.loading}
+        verificationLoading={verification.loading}
+        connectionError={connection.error?.message ?? null}
+        verificationError={verification.error?.message ?? null}
+        onOpenProof={route === 'proof' ? undefined : () => navigate('proof')}
       />
       {/* Demo banner — NOT shown on Developer Hub / Proof & Verification:
           those screens show the verified live record in both modes and
           carry their own banners saying so; the generic "every value on
-          this screen is sample data" text would be false there. */}
+          this screen is sample data" text would be false there. Also
+          suppressed on the 404 screen, which loads no data at all. */}
       {adapter.source === 'demo' && route !== 'developer' && route !== 'proof' && route !== 'notfound' ? (
         <div className="banner demo" role="note">
           <span>
-            <strong>DEMO DATA.</strong> Every value on this screen is fixed sample data for local
-            UI development — it is not live chain data. A verified deployment DOES exist on Atlantic
-            (commit 91998ce, singleton + unit funded and live since 2026-12-10/11 — see Proof &amp;
-            Verification). Switch to live mode in Settings (with configured contract addresses) to
-            read it. The Developer Hub and Proof &amp; Verification screens show the verified live
-            record in both modes and are labelled as such.
+            <strong>DEMO ENVIRONMENT — sample data.</strong> The values on this screen are fixed
+            samples for local UI development, not chain reads, and no RPC connection is attempted
+            (see the axes above). Separately, a <em>historical</em> verified deployment record
+            exists on {VERIFIED_DEPLOYMENT_RECORD.network} (chain{' '}
+            {VERIFIED_DEPLOYMENT_RECORD.chainId}, commit {VERIFIED_DEPLOYMENT_RECORD.commitShort},
+            VerifyDeployment {VERIFIED_DEPLOYMENT_RECORD.result} — see Proof &amp; Verification);
+            that record is evidence about a past deployment and does not verify these sample
+            values. Switch to the live environment in Settings (with configured contract
+            addresses) to read the chain. The Developer Hub and Proof &amp; Verification screens
+            show the verified record in both environments and are labelled as such.
           </span>
         </div>
       ) : null}
-      {adapter.source === 'live' && connection.data?.status !== 'connected' ? (
+      {/* Live RPC banner only once the check has actually answered (or
+          failed): while it is pending the env-bar says UNKNOWN /
+          checking, and this banner must not pre-claim a disconnection. */}
+      {adapter.source === 'live' &&
+      !connection.loading &&
+      (connection.error !== null ||
+        (connection.data !== null && connection.data.status !== 'connected')) ? (
         <div className="banner danger" role="alert">
           <span>
-            <strong>RPC {connection.data?.status === 'error' ? 'error' : 'disconnected'}.</strong>{' '}
-            {connection.data?.lastError ?? 'The RPC endpoint did not answer.'} Panels below show
-            UNKNOWN / error states rather than stale data.
+            <strong>
+              RPC {connection.data?.status === 'error' ? 'error' : 'not connected'}.
+            </strong>{' '}
+            {connection.data?.lastError ??
+              connection.error?.message ??
+              'The RPC endpoint did not answer.'}{' '}
+            Current posture is NOT CONNECTED / UNKNOWN — panels below show UNKNOWN / error states
+            rather than stale data, and the historical verified record above does not change
+            that.
           </span>
         </div>
       ) : null}
@@ -262,9 +290,13 @@ function Shell() {
       ) : null}
 
       <footer className="footer-note">
-        GasPass Dashboard — local development build (Phase 8.5.81). Read-only: no wallet, no
-        transactions, no deployment. Demo data is labeled DEMO. A verified deployment exists on
-        Atlantic (see Proof &amp; Verification); the dashboard live-adapter path itself was not
+        GasPass Dashboard — local development build (Phase 8.5.83). Read-only: no wallet, no
+        transactions, no deployment. Environment (demo sample data / live chain reads), RPC
+        connection, the current configured-address check, and the historical verified deployment
+        record are shown as separate axes at the top of every screen and are never merged into
+        one verdict; overall posture is never HEALTHY while any required input is unknown or
+        disconnected. A verified deployment record exists on Atlantic (see Proof &amp;
+        Verification); the dashboard live-adapter path itself was not
         exercised against Atlantic — the dashboard never claims otherwise. Streams are OFF on the
         live deployment; D2 fallback events and detector alerts are unavailable live (no detector
         feed wired); R-23 remains OPEN and is disclosed, not hidden; MED-1 is an accepted bound
@@ -272,6 +304,17 @@ function Shell() {
         fully-configured engine is not validated. ABIs are generated from{' '}
         <code>forge build</code> output (<code>npm run generate:abis</code>); never hand-written.
         Sponsorship rules: ARCHITECTURE.md §2.2; rejection codes: sdk/src/errors.ts.
+        {/* Status definitions, reachable from every screen (Phase
+            8.5.83). S3: also place TrustStateLegend in Settings /
+            Security Center where status is explained in-page. */}
+        <details className="footer-legend">
+          <summary>
+            What HEALTHY / DEGRADED / CRITICAL / UNKNOWN / NOT CONNECTED mean
+          </summary>
+          <div className="mt-2">
+            <TrustStateLegend />
+          </div>
+        </details>
       </footer>
     </Layout>
   );

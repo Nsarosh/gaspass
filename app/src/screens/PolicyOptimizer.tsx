@@ -23,9 +23,11 @@ import { formatWei } from '../format';
 import { analyzePolicy } from '../policyOptimizer/engine';
 import {
   Badge, Card, CardHead, ConfirmDialog, CopyButton, EmptyState, ErrorCard,
-  ProgressBar, SkeletonCard, Stat, Tooltip, useToast,
+  ProgressBar, SkeletonCard, Tooltip, useToast,
 } from '../components/ui';
 import { BudgetDonut, SpendBars, phrs } from '../components/charts';
+import { ProvenanceLine } from '../components/TrustStatus';
+import type { Provenance } from '../trust';
 import type { ScreenProps } from './common';
 
 const DRAFT_KEY = 'gaspass.optimizerDraft.v1';
@@ -71,6 +73,12 @@ export function PolicyOptimizer({ adapter, query, refreshTick }: ScreenProps) {
   );
 
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [recSort, setRecSort] = useState<'tighten-first' | 'field'>('tighten-first');
+  const measuredProv: Provenance =
+    adapter.source === 'demo'
+      ? { kind: 'demo', detail: 'sample inputs — estimates below derive from sample data' }
+      : { kind: 'onchain', detail: 'policy/budget/quota reads this refresh' };
+  const estimateProv: Provenance = { kind: 'estimate', detail: 'run-rate derivation — not a measurement' };
   const [savedDraft, setSavedDraft] = useState<SavedDraft | null>(() => loadDraft());
   const [rejected, setRejected] = useState(false);
 
@@ -163,35 +171,31 @@ export function PolicyOptimizer({ adapter, query, refreshTick }: ScreenProps) {
       ) : analysis && policy.data && budget.data && quota.data ? (
         <>
           {/* ---- headline: measured utilization + estimated runway ------ */}
-          <div className="grid cols-4">
-            <Card>
-              <Stat
-                label="Budget used (measured)"
-                value={utilPct === null ? 'Unlimited' : `${utilPct.toFixed(2)}%`}
-                sub={`${formatWei(budget.data.spent)} of ${budget.data.unlimited ? 'unlimited' : formatWei(budget.data.total)} spent`}
-              />
-            </Card>
-            <Card>
-              <Stat
-                label="Budget runway (estimate)"
-                value={analysis.projections?.runwayDays === null || analysis.projections?.runwayDays === undefined ? '—' : `${analysis.projections.runwayDays} days`}
-                sub="Available budget ÷ mean daily spend, 30-day horizon"
-              />
-            </Card>
-            <Card>
-              <Stat
-                label="Avg daily spend (measured)"
-                value={analysis.projections ? formatWei(analysis.projections.meanDailySpendWei) : 'Unavailable'}
-                sub={analysis.projections ? `${analysis.projections.days}-day mean` : 'No utilization history (no indexer)'}
-              />
-            </Card>
-            <Card>
-              <Stat
-                label="Mean cost / tx (measured)"
-                value={analysis.projections?.meanCostPerTxWei === null || analysis.projections?.meanCostPerTxWei === undefined ? '—' : formatWei(analysis.projections.meanCostPerTxWei)}
-                sub="Total spend ÷ included transactions"
-              />
-            </Card>
+          <div className="kv-grid" aria-label="Optimizer headline figures">
+            <div className="kv-cell">
+              <div className="kv-label">Budget used (measured)</div>
+              <div className="kv-value num">{utilPct === null ? 'Unlimited' : `${utilPct.toFixed(2)}%`}</div>
+              <div className="kv-sub">{formatWei(budget.data.spent)} of {budget.data.unlimited ? 'unlimited' : formatWei(budget.data.total)} spent</div>
+              <ProvenanceLine provenance={measuredProv} />
+            </div>
+            <div className="kv-cell">
+              <div className="kv-label">Budget runway (estimate)</div>
+              <div className="kv-value num">{analysis.projections?.runwayDays === null || analysis.projections?.runwayDays === undefined ? '—' : `${analysis.projections.runwayDays} days`}</div>
+              <div className="kv-sub">Available budget ÷ mean daily spend, 30-day horizon</div>
+              <ProvenanceLine provenance={analysis.projections ? estimateProv : { kind: 'unavailable', reason: 'no utilization history (no indexer)' }} />
+            </div>
+            <div className="kv-cell">
+              <div className="kv-label">Avg daily spend (measured)</div>
+              <div className="kv-value num">{analysis.projections ? formatWei(analysis.projections.meanDailySpendWei) : 'Unavailable'}</div>
+              <div className="kv-sub">{analysis.projections ? `${analysis.projections.days}-day mean` : 'No utilization history (no indexer)'}</div>
+              <ProvenanceLine provenance={analysis.projections ? measuredProv : { kind: 'unavailable', reason: 'no utilization history (no indexer)' }} />
+            </div>
+            <div className="kv-cell">
+              <div className="kv-label">Mean cost / tx (measured)</div>
+              <div className="kv-value num">{analysis.projections?.meanCostPerTxWei === null || analysis.projections?.meanCostPerTxWei === undefined ? '—' : formatWei(analysis.projections.meanCostPerTxWei)}</div>
+              <div className="kv-sub">Total spend ÷ included transactions</div>
+              <ProvenanceLine provenance={analysis.projections ? measuredProv : { kind: 'unavailable', reason: 'no utilization history (no indexer)' }} />
+            </div>
           </div>
 
           {/* ---- current vs recommended ---------------------------------- */}
@@ -201,6 +205,12 @@ export function PolicyOptimizer({ adapter, query, refreshTick }: ScreenProps) {
               sub="Recommendations only tighten caps — nothing is loosened, nothing is applied automatically"
               right={<Badge tone={analysis.hasTightening ? 'warning' : 'success'}>{analysis.hasTightening ? `${tightening.length} tightening recommendation${tightening.length === 1 ? '' : 's'}` : 'No tightening needed'}</Badge>}
             />
+            <div className="field" style={{ maxWidth: 260, marginBottom: 10 }}>
+              <select className="input" value={recSort} onChange={(e) => setRecSort(e.target.value as typeof recSort)} aria-label="Sort recommendations">
+                <option value="tighten-first">Sort: tightening first</option>
+                <option value="field">Sort: field name</option>
+              </select>
+            </div>
             <div className="table-wrap">
               <table className="data">
                 <thead>
@@ -213,7 +223,13 @@ export function PolicyOptimizer({ adapter, query, refreshTick }: ScreenProps) {
                   </tr>
                 </thead>
                 <tbody>
-                  {analysis.recommendations.map((r) => (
+                  {[...analysis.recommendations]
+                    .sort((a, b) =>
+                      recSort === 'field'
+                        ? a.field.localeCompare(b.field)
+                        : (a.change === 'tighten' ? 0 : 1) - (b.change === 'tighten' ? 0 : 1) || a.field.localeCompare(b.field),
+                    )
+                    .map((r) => (
                     <tr key={r.field}>
                       <td><strong>{r.label}</strong><br /><span className="mono muted">{r.field}</span></td>
                       <td className="num" style={{ textAlign: 'right' }}>{r.currentLabel}</td>
@@ -232,6 +248,8 @@ export function PolicyOptimizer({ adapter, query, refreshTick }: ScreenProps) {
               derived from the observed run-rate (estimate). The engine never loosens a cap, and
               the recommended sponsor budget never drops below spent + reserved quota.
             </p>
+            <ProvenanceLine provenance={measuredProv} />
+            <ProvenanceLine provenance={estimateProv} />
           </Card>
 
           {/* ---- projections --------------------------------------------- */}
@@ -244,7 +262,7 @@ export function PolicyOptimizer({ adapter, query, refreshTick }: ScreenProps) {
               {analysis.projections && !budget.data.unlimited ? (
                 <>
                   <div style={{ display: 'flex', gap: 18, alignItems: 'center', flexWrap: 'wrap' }}>
-                    <BudgetDonut total={budget.data.total} spent={budget.data.spent} />
+                    <BudgetDonut total={budget.data.total} spent={budget.data.spent} provenance={measuredProv} />
                     <div style={{ flex: 1, minWidth: 200 }}>
                       <dl className="kv">
                         <dt>Spent (measured)</dt><dd className="num">{formatWei(budget.data.spent)}</dd>
@@ -291,6 +309,7 @@ export function PolicyOptimizer({ adapter, query, refreshTick }: ScreenProps) {
               {series.data && !series.data.unavailableReason && analysis.projections ? (
                 <>
                   <SpendBars
+                    provenance={measuredProv}
                     points={series.data.items.map((p) => ({
                       label: p.date,
                       value: phrs(p.spentWei),

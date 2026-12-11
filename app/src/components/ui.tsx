@@ -11,6 +11,11 @@ import {
   type ReactNode,
 } from 'react';
 import type { AdapterError } from '../adapter';
+import { PROVENANCE_LABEL, type Provenance, type ProvenanceKind } from '../trust';
+import { ProvenanceLine } from './TrustStatus';
+
+export type { Provenance, ProvenanceKind } from '../trust';
+export { ProvenanceLine } from './TrustStatus';
 
 /* ---------------- icons (inline SVG, stroke style) ---------------- */
 export type IconName =
@@ -95,12 +100,29 @@ export function Badge({ tone, children }: { tone: BadgeTone; children: ReactNode
   return <span className={`badge ${tone}`}>{children}</span>;
 }
 
-export function Stat({ label, value, sub, hero = false }: { label: string; value: ReactNode; sub?: ReactNode; hero?: boolean }) {
+export function Stat({
+  label,
+  value,
+  sub,
+  hero = false,
+  provenance,
+}: {
+  label: string;
+  value: ReactNode;
+  sub?: ReactNode;
+  hero?: boolean;
+  /** Phase 8.5.83: provenance line under the value. An unavailable
+   *  provenance renders '—' with its reason, never the passed value
+   *  and never 0. */
+  provenance?: Provenance;
+}) {
+  const unavailable = provenance?.kind === 'unavailable';
   return (
     <div>
       <div className="stat-label">{label}</div>
-      <div className={`stat-value num${hero ? ' hero' : ''}`}>{value}</div>
+      <div className={`stat-value num${hero ? ' hero' : ''}`}>{unavailable ? '—' : value}</div>
       {sub ? <div className="stat-sub">{sub}</div> : null}
+      {provenance ? <ProvenanceLine provenance={withProvenanceDefaults(provenance)} /> : null}
     </div>
   );
 }
@@ -345,15 +367,10 @@ export function useToast(): ToastCtx {
  * screens carries one of these — a value is never shown without its
  * provenance. 'record' = a verified live record supplied with the
  * phase brief (point-lookup verifiable in the Transaction Explorer);
- * 'estimate' = a labelled derivation, never a measured value. */
-export type SourceKind = 'onchain' | 'demo' | 'record' | 'estimate' | 'unavailable';
-const SOURCE_LABEL: Record<SourceKind, string> = {
-  onchain: 'On-chain read',
-  demo: 'Demo',
-  record: 'Verified record',
-  estimate: 'Estimate',
-  unavailable: 'Unavailable',
-};
+ * 'estimate' = a labelled derivation, never a measured value.
+ * Phase 8.5.83: this is the same union as trust.ts ProvenanceKind, so
+ * legacy `source` props and full Provenance objects interoperate. */
+export type SourceKind = ProvenanceKind;
 const SOURCE_TONE: Record<SourceKind, BadgeTone> = {
   onchain: 'success',
   demo: 'demo',
@@ -361,13 +378,84 @@ const SOURCE_TONE: Record<SourceKind, BadgeTone> = {
   estimate: 'warning',
   unavailable: 'neutral',
 };
-export function SourceBadge({ kind, label }: { kind: SourceKind; label?: string }) {
-  return <Badge tone={SOURCE_TONE[kind]}>{label ?? SOURCE_LABEL[kind]}</Badge>;
+
+/**
+ * Fill in the honest defaults a provenance line must never omit:
+ * sample data says it is not a chain read, and an unavailable value
+ * says why (or that no reason was supplied) instead of implying 0.
+ */
+function withProvenanceDefaults(p: Provenance): Provenance {
+  if (p.kind === 'demo' && !p.detail && !p.reason) {
+    return { ...p, detail: 'demo environment — not a chain read' };
+  }
+  if (p.kind === 'unavailable' && !p.reason) {
+    return {
+      ...p,
+      reason: 'no value is shown rather than 0; reason not supplied by the caller',
+    };
+  }
+  return p;
 }
 
-/** Metric card: icon + label + tabular value + sub-line + source badge.
+/**
+ * Source badge, upgraded in Phase 8.5.83 to carry full Provenance.
+ * Backward compatible: `<SourceBadge kind="demo" />` renders exactly
+ * the badge it always did. Pass `provenance` (or detail / age /
+ * lastSync / reason) to also render a ProvenanceLine under the badge
+ * with kind + detail + snapshot age + last sync + reason. The line is
+ * a block element, so only opt in where block layout is acceptable
+ * (metric cards, ledger cells, panel footers) — not inline in prose.
+ */
+export function SourceBadge({
+  kind,
+  label,
+  provenance,
+  detail,
+  age,
+  lastSync,
+  reason,
+}: {
+  kind?: SourceKind;
+  label?: string;
+  provenance?: Provenance;
+  detail?: string;
+  age?: string;
+  lastSync?: string;
+  reason?: string;
+}) {
+  const effective: Provenance | null = provenance
+    ? { ...provenance, detail: detail ?? provenance.detail, age: age ?? provenance.age, lastSync: lastSync ?? provenance.lastSync, reason: reason ?? provenance.reason }
+    : kind
+      ? { kind, detail, age, lastSync, reason }
+      : null;
+  if (!effective) return null;
+  const showLine = Boolean(
+    provenance || detail || age || lastSync || reason,
+  );
+  return (
+    <>
+      <Badge tone={SOURCE_TONE[effective.kind]}>
+        {label ?? PROVENANCE_LABEL[effective.kind]}
+      </Badge>
+      {showLine ? (
+        <ProvenanceLine provenance={withProvenanceDefaults(effective)} />
+      ) : null}
+    </>
+  );
+}
+
+/** Metric card: icon + label + tabular value + sub-line + provenance.
  * `value` must already be a display string (or '—' with a reason in
- * `sub`); a metric with no source renders '—', never 0. */
+ * `sub`); a metric with no source renders '—', never 0.
+ *
+ * Phase 8.5.83 provenance upgrade, backward compatible:
+ * - Legacy `source="demo"` keeps working and now also renders the
+ *   visually distinct prov-demo provenance line, so sample values can
+ *   never share the exact treatment of a verified record.
+ * - `provenance={{ kind, detail, age, lastSync, reason }}` renders
+ *   badge + full provenance line (snapshot age / last sync included).
+ * - kind 'unavailable' forces the value to '—' and renders the
+ *   reason — an unavailable metric never displays a number. */
 export function MetricCard({
   label,
   value,
@@ -375,6 +463,7 @@ export function MetricCard({
   icon,
   iconTone = '',
   source,
+  provenance,
 }: {
   label: string;
   value: ReactNode;
@@ -382,9 +471,26 @@ export function MetricCard({
   icon?: IconName;
   iconTone?: '' | 'blue' | 'warn' | 'bad';
   source?: SourceKind;
+  provenance?: Provenance;
 }) {
+  const effective: Provenance | null =
+    provenance ?? (source ? { kind: source } : null);
+  const unavailable = effective?.kind === 'unavailable';
+  // Demo/unavailable always get the provenance line, even via the
+  // legacy `source` prop; other legacy kinds keep badge-only so
+  // existing screens do not gain a duplicated label line. A full
+  // Provenance object always renders its line.
+  const showLine = Boolean(
+    effective &&
+      (provenance ||
+        effective.kind === 'demo' ||
+        effective.kind === 'unavailable'),
+  );
   return (
-    <div className="metric-card">
+    <div
+      className={`metric-card${effective ? ` prov-${effective.kind}` : ''}`}
+      data-provenance={effective?.kind}
+    >
       <div className="metric-top">
         <div className="metric-label">{label}</div>
         {icon ? (
@@ -393,9 +499,16 @@ export function MetricCard({
           </span>
         ) : null}
       </div>
-      <div className="metric-value">{value}</div>
+      <div className="metric-value">{unavailable ? '—' : value}</div>
       {sub ? <div className="metric-sub">{sub}</div> : null}
-      {source ? <SourceBadge kind={source} /> : null}
+      {effective ? (
+        <>
+          <SourceBadge kind={effective.kind} />
+          {showLine ? (
+            <ProvenanceLine provenance={withProvenanceDefaults(effective)} />
+          ) : null}
+        </>
+      ) : null}
     </div>
   );
 }

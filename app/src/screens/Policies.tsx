@@ -36,6 +36,7 @@ import {
   Badge, Card, CardHead, ConfirmDialog, CopyButton, EmptyState, ErrorCard, ProgressBar,
   SkeletonCard, Tooltip, useToast,
 } from '../components/ui';
+import { ProvenanceLine } from '../components/TrustStatus';
 import type { ScreenProps } from './common';
 
 interface Draft {
@@ -153,7 +154,7 @@ export function Policies({ adapter, query, refreshTick }: ScreenProps) {
     <div>
       <div className="page-head">
         <h1>Policy Engine</h1>
-        <p>Inspect policies, quotas, and draft changes — applying needs the sponsor wallet.</p>
+        <p>Policy table and draft workflow — inspect, draft, review the diff, copy JSON; applying needs the sponsor wallet.</p>
       </div>
 
       {policy.loading ? (
@@ -162,6 +163,9 @@ export function Policies({ adapter, query, refreshTick }: ScreenProps) {
         <ErrorCard error={policy.error} onRetry={policy.reload} />
       ) : policy.data && current && activeDraft ? (
         <>
+          <div className="evidence-strip mb-7" role="note" aria-label="Draft workflow">
+            <span><strong>Workflow</strong></span><span>1 · Inspect on-chain policy</span><span>2 · Edit draft</span><span>3 · Review change summary</span><span>4 · Copy draft JSON</span><span>5 · Sponsor applies from wallet (disabled here — read-only)</span>
+          </div>
           <div className="grid cols-2">
             <Card>
               <CardHead
@@ -178,7 +182,7 @@ export function Policies({ adapter, query, refreshTick }: ScreenProps) {
                 <dt>Status</dt><dd>{current.status}{policy.data.expired ? ' (derived: expired)' : ''}</dd>
               </dl>
               <div className="divider" />
-              <h2 style={{ fontSize: 13, marginBottom: 8 }}>Gas bounds <Tooltip text="On Pharos the sponsor is charged by gas_limit at inclusion, not gas used. maxGasPerTx is the hard bound on callGasLimit + verificationGasLimit + preVerificationGas. A per-component cap of 0 means “use maxGasPerTx”." /></h2>
+              <h2 className="subhead">Gas bounds <Tooltip text="On Pharos the sponsor is charged by gas_limit at inclusion, not gas used. maxGasPerTx is the hard bound on callGasLimit + verificationGasLimit + preVerificationGas. A per-component cap of 0 means “use maxGasPerTx”." /></h2>
               <dl className="kv">
                 <dt>maxGasPerTx</dt><dd className="num">{current.maxGasPerTx.toString()} gas</dd>
                 <dt>maxCallGasLimit</dt><dd className="num">{current.maxCallGasLimit.toString()} gas (effective {policy.data.effectiveMaxCallGasLimit.toString()})</dd>
@@ -186,7 +190,7 @@ export function Policies({ adapter, query, refreshTick }: ScreenProps) {
                 <dt>maxPreVerificationGas</dt><dd className="num">{current.maxPreVerificationGas.toString()} gas (effective {policy.data.effectiveMaxPreVerificationGas.toString()})</dd>
               </dl>
               <div className="divider" />
-              <h2 style={{ fontSize: 13, marginBottom: 8 }}>Spending &amp; rate limits <Tooltip text="Spending caps of 0 mean unlimited. Count caps of 0 mean unlimited. Empty allowlists allow nothing (deny-by-default)." /></h2>
+              <h2 className="subhead">Spending &amp; rate limits <Tooltip text="Spending caps of 0 mean unlimited. Count caps of 0 mean unlimited. Empty allowlists allow nothing (deny-by-default)." /></h2>
               <dl className="kv">
                 <dt>maxSpendPerTx</dt><dd className="num">{formatEther(current.maxSpendPerTx)} PHRS</dd>
                 <dt>perUserCap</dt><dd className="num">{current.perUserCap === 0n ? 'Unlimited' : `${formatEther(current.perUserCap)} PHRS`}</dd>
@@ -214,19 +218,19 @@ export function Policies({ adapter, query, refreshTick }: ScreenProps) {
                     { label: 'Policy vs sponsor budget', pct: quotaBars.sponsorCap, text: `${formatWei(quota.data.policySpent)} spent of ${current.sponsorBudget === 0n ? 'unlimited' : formatWei(current.sponsorBudget)}` },
                     { label: 'Queried user vs daily spend limit', pct: quotaBars.dailyCap, text: `${formatWei(quota.data.dailySpent)} spent today of ${current.dailySpendLimit === 0n ? 'unlimited' : formatWei(current.dailySpendLimit)}` },
                   ] as const).map((row) => (
-                    <div key={row.label} style={{ marginBottom: 14 }}>
-                      <div className="row-flex" style={{ justifyContent: 'space-between', marginBottom: 5 }}>
-                        <span style={{ fontSize: 13 }}>{row.label}</span>
-                        <span className="secondary num" style={{ fontSize: 12.5 }}>
+                    <div key={row.label} className="mb-6">
+                      <div className="row-flex row-between mb-2">
+                        <span className="text-13">{row.label}</span>
+                        <span className="secondary num text-125">
                           {row.pct === null ? 'Unlimited cap' : `${row.pct.toFixed(1)}%`}
                         </span>
                       </div>
                       {row.pct === null ? (
-                        <div className="secondary" style={{ fontSize: 12.5 }}>{row.text} — no cap, so no utilization bar.</div>
+                        <div className="secondary text-125">{row.text} — no cap, so no utilization bar.</div>
                       ) : (
                         <>
                           <ProgressBar value={row.pct} tone={row.pct > 90 ? 'danger' : row.pct > 70 ? 'warning' : 'success'} />
-                          <div className="stat-sub" style={{ marginTop: 4 }}>{row.text}</div>
+                          <div className="stat-sub mt-2">{row.text}</div>
                         </>
                       )}
                     </div>
@@ -238,7 +242,7 @@ export function Policies({ adapter, query, refreshTick }: ScreenProps) {
                     <dt>Window tx remaining</dt><dd className="num">{quota.data.windowTxRemaining.toString()} tx · {quota.data.windowTxCount.toString()} in the current window</dd>
                     <dt>User tx count</dt><dd className="num">{quota.data.userTxCount.toString()} sponsored tx(s)</dd>
                   </dl>
-                  <p className="secondary" style={{ fontSize: 12.5, marginTop: 10 }}>
+                  <p className="secondary text-125 mt-5">
                     Utilization comes from the registry / paymaster reads — NOT from the
                     fully-configured QuotaEngine, which is never fed and never passes
                     validation (see the note below).
@@ -272,7 +276,7 @@ export function Policies({ adapter, query, refreshTick }: ScreenProps) {
                 )}
               />
               {createMode ? (
-                <p className="secondary" style={{ fontSize: 13, marginBottom: 12 }}>
+                <p className="secondary text-13 mb-5">
                   A new policy is created by <code className="mono">createPolicy(SponsorshipPolicy)</code>
                   on the registry — a sponsor-signed write. This draft covers the editable caps
                   below; the sponsor, paymaster, allowlists and expiry of the new policy are set
@@ -312,15 +316,15 @@ export function Policies({ adapter, query, refreshTick }: ScreenProps) {
               {draftError ? <div className="inline-error">{draftError}</div> : null}
 
               <div className="divider" />
-              <h2 style={{ fontSize: 13, marginBottom: 8 }}>Change summary — before applying</h2>
+              <h2 className="subhead">Change summary — before applying</h2>
               {changes.length === 0 ? (
-                <p className="secondary" style={{ fontSize: 13.5 }}>
+                <p className="secondary text-135">
                   {createMode
                     ? 'No changes yet — the draft starts as a copy of the current policy. Edit a field to see the summary.'
                     : 'No changes in the draft. Edit a field to see the summary.'}
                 </p>
               ) : (
-                <table className="data" style={{ minWidth: 0 }}>
+                <table className="data table-compact">
                   <thead><tr><th>Field</th><th>{createMode ? 'Template' : 'Current'}</th><th>Draft</th></tr></thead>
                   <tbody>
                     {changes.map((c) => (
@@ -333,7 +337,7 @@ export function Policies({ adapter, query, refreshTick }: ScreenProps) {
                   </tbody>
                 </table>
               )}
-              <div className="row-flex" style={{ marginTop: 14 }}>
+              <div className="row-flex mt-7">
                 <span title={createMode ? 'Creating writes to the registry and needs the sponsor wallet — the dashboard is read-only' : 'Applying writes to the registry and needs the sponsor wallet — the dashboard is read-only'}>
                   <button type="button" className="btn primary" disabled>{createMode ? 'Create policy' : 'Apply changes'}</button>
                 </span>
@@ -355,7 +359,7 @@ export function Policies({ adapter, query, refreshTick }: ScreenProps) {
                   Copy draft JSON
                 </button>
               </div>
-              <p className="muted" style={{ fontSize: 12, marginTop: 10 }}>
+              <p className="muted text-12 mt-5">
                 {createMode
                   ? 'Creating is disabled: createPolicy is a sponsor-signed registry write and this build has no wallet.'
                   : 'Applying is disabled: the registry update is a sponsor-signed write and this build has no wallet. Tightening caps takes effect immediately on-chain; loosening requires re-activation semantics (see ARCHITECTURE.md §3.1).'}
@@ -364,12 +368,12 @@ export function Policies({ adapter, query, refreshTick }: ScreenProps) {
 
             <Card>
               <CardHead title="Lifecycle" sub="Activate, pause, or revoke — sponsor-signed writes" />
-              <div className="row-flex" style={{ marginBottom: 12 }}>
+              <div className="row-flex mb-5">
                 <Badge tone={policy.data.active ? 'success' : 'warning'}>
                   {policy.data.active ? 'ACTIVE — sponsoring now' : `${current.status}${policy.data.expired ? ' · expired' : ''}`}
                 </Badge>
               </div>
-              <p className="secondary" style={{ fontSize: 13.5, marginBottom: 14 }}>
+              <p className="secondary text-135 mb-6">
                 Each action opens a confirmation dialog stating the exact on-chain call and its
                 consequences. The actions cannot be executed from this read-only build — the
                 dialog says so, and its confirm control stays disabled.
@@ -386,8 +390,8 @@ export function Policies({ adapter, query, refreshTick }: ScreenProps) {
                 </button>
               </div>
               <div className="divider" />
-              <h2 style={{ fontSize: 13, marginBottom: 8 }}>Allowed users</h2>
-              <p className="secondary" style={{ fontSize: 13.5 }}>
+              <h2 className="subhead">Allowed users</h2>
+              <p className="secondary text-135">
                 This policy has <strong>no user allowlist</strong> — any address can hold a
                 per-user authorization (<code className="mono">ScopedAuthorization</code> /
                 registry <code className="mono">checkEntitlement</code>). There is no list to
@@ -395,8 +399,8 @@ export function Policies({ adapter, query, refreshTick }: ScreenProps) {
                 bar above, or open the <a href="#/entitlements">Entitlements</a> screen.
               </p>
               <div className="divider" />
-              <h2 style={{ fontSize: 13, marginBottom: 8 }}>QuotaEngine status</h2>
-              <p className="secondary" style={{ fontSize: 13.5 }}>
+              <h2 className="subhead">QuotaEngine status</h2>
+              <p className="secondary text-135">
                 <Badge tone="warning">Advisory-only · not validated</Badge>{' '}
                 By owner decision the QuotaEngine is advisory-only. The fully-configured engine
                 is never fed and never passes validation (first-write consume ~243k gas exceeds
@@ -411,21 +415,23 @@ export function Policies({ adapter, query, refreshTick }: ScreenProps) {
               title="Allowlist"
               sub="A call is allowed only if its target AND its selector are both allowlisted. Empty = nothing allowed."
               right={(
-                <span style={{ position: 'relative' }}>
+                <span className="rel">
                   <input
-                    className="input"
-                    style={{ width: 'min(220px, 100%)' }}
+                    className="input w-filter"
                     placeholder="Filter targets / selectors…"
                     value={allowSearch}
                     onChange={(e) => setAllowSearch(e.target.value)}
                     aria-label="Filter allowlist"
                   />
+                  {allowSearch ? (
+                    <button type="button" className="btn sm ghost" onClick={() => setAllowSearch('')}>Clear filter</button>
+                  ) : null}
                 </span>
               )}
             />
             <div className="grid cols-2">
               <div>
-                <h2 style={{ fontSize: 13, marginBottom: 8 }}>Allowed targets — contracts ({filteredTargets.length})</h2>
+                <h2 className="subhead">Allowed targets — contracts ({filteredTargets.length})</h2>
                 {filteredTargets.length === 0 ? (
                   <EmptyState title="No targets match" body={current.allowedTargets.length === 0 ? 'The allowlist is empty — this policy sponsors no calls.' : 'No allowlisted target matches the filter.'} />
                 ) : (
@@ -437,7 +443,7 @@ export function Policies({ adapter, query, refreshTick }: ScreenProps) {
                 )}
               </div>
               <div>
-                <h2 style={{ fontSize: 13, marginBottom: 8 }}>Allowed selectors — functions ({filteredSelectors.length})</h2>
+                <h2 className="subhead">Allowed selectors — functions ({filteredSelectors.length})</h2>
                 {filteredSelectors.length === 0 ? (
                   <EmptyState title="No selectors match" body={current.allowedSelectors.length === 0 ? 'The allowlist is empty — this policy sponsors no calls.' : 'No allowlisted selector matches the filter.'} />
                 ) : (
@@ -449,6 +455,7 @@ export function Policies({ adapter, query, refreshTick }: ScreenProps) {
                 )}
               </div>
             </div>
+            <ProvenanceLine provenance={{ kind: demo ? 'demo' : 'onchain', detail: 'allowlist from policy read; empty means deny-by-default' }} />
           </Card>
 
           {/* Lifecycle confirmation dialog — shared ConfirmDialog (Escape,

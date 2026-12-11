@@ -29,6 +29,7 @@ import {
   ProgressBar, SkeletonCard, Stat, Tooltip, type SourceKind,
 } from '../components/ui';
 import { accountingTotals, formatGweiAsPhrs, LIVE_OPS, opAccounting } from '../data/liveEvidence';
+import { ProvenanceLine } from '../components/TrustStatus';
 import type { ScreenProps } from './common';
 
 export function Sponsorship({ adapter, query, refreshTick }: ScreenProps) {
@@ -97,7 +98,7 @@ export function Sponsorship({ adapter, query, refreshTick }: ScreenProps) {
     <div>
       <div className="page-head">
         <h1>Sponsorship</h1>
-        <p>Paymaster, sponsor account, limits, and history.</p>
+        <p>Budget ledger — actual, derived, and settled figures kept apart, each with provenance.</p>
       </div>
 
       {loading ? (
@@ -106,6 +107,7 @@ export function Sponsorship({ adapter, query, refreshTick }: ScreenProps) {
         <ErrorCard error={loadError} onRetry={() => { policy.reload(); paymaster.reload(); }} />
       ) : policy.data && paymaster.data ? (
         <>
+          <div className="section-head"><h2>Budget ledger</h2><span className="section-sub">Actual on-chain reads vs derived estimates vs settled record</span></div>
           {/* Balance overview — actual, derived, and settled, each labelled */}
           <div className="metric-grid">
             <MetricCard
@@ -167,6 +169,7 @@ export function Sponsorship({ adapter, query, refreshTick }: ScreenProps) {
             />
           </div>
 
+          <ProvenanceLine provenance={{ kind: demo ? 'demo' : 'onchain', detail: demo ? 'all figures are sample data' : 'deposit/caps are reads; reserved & available are derived estimates' }} />
           {/* Budget utilization meter */}
           <Card className="section-gap">
             <CardHead
@@ -177,15 +180,15 @@ export function Sponsorship({ adapter, query, refreshTick }: ScreenProps) {
             {budget.data && !budget.data.unlimited && utilizationPct !== null ? (
               <>
                 <ProgressBar value={utilizationPct} tone={utilizationPct > 90 ? 'danger' : utilizationPct > 70 ? 'warning' : 'success'} />
-                <div className="row-flex" style={{ marginTop: 10, justifyContent: 'space-between' }}>
-                  <span className="secondary" style={{ fontSize: 12.5 }}>
+                <div className="row-flex row-between mt-5">
+                  <span className="secondary text-125">
                     Spent {formatWei(budget.data.spent)} of {formatWei(budget.data.total)}
                   </span>
-                  <span className="secondary" style={{ fontSize: 12.5 }}>
+                  <span className="secondary text-125">
                     Remaining (queried user) {formatWei(budget.data.available)}
                   </span>
                 </div>
-                <p className="secondary" style={{ fontSize: 12.5, marginTop: 8 }}>
+                <p className="secondary text-125 mt-4">
                   If the EntryPoint deposit above is lower than the remaining budget, the
                   EntryPoint itself rejects UserOps — the deposit is the physical backstop,
                   the budget is the registry cap.
@@ -259,13 +262,13 @@ export function Sponsorship({ adapter, query, refreshTick }: ScreenProps) {
                 <div className="timeline">
                   {history.data.items.map((h) => (
                     <div key={h.id} className="timeline-item sev-info">
-                      <div className="row-flex"><strong>{h.kind}</strong><span className="muted num" style={{ fontSize: 12 }}>{new Date(Number(h.timestamp) * 1000).toLocaleString()}</span></div>
-                      <div className="secondary" style={{ fontSize: 13 }}>{h.detail}</div>
+                      <div className="row-flex"><strong>{h.kind}</strong><span className="muted num text-12">{new Date(Number(h.timestamp) * 1000).toLocaleString()}</span></div>
+                      <div className="secondary text-13">{h.detail}</div>
                     </div>
                   ))}
                 </div>
               ) : null}
-              <p className="secondary" style={{ fontSize: 12.5, marginTop: 10 }}>
+              <p className="secondary text-125 mt-5">
                 Only the current deposit (metric card above) is an on-chain read. Past top-ups
                 are history, not state — without an indexer they cannot be listed.
               </p>
@@ -283,7 +286,7 @@ export function Sponsorship({ adapter, query, refreshTick }: ScreenProps) {
                 ) : (
                   <>
                     <div className="table-wrap">
-                      <table className="data" style={{ minWidth: 0 }}>
+                      <table className="data table-compact">
                         <thead><tr><th>Op</th><th>Outcome</th><th>Settled cost</th></tr></thead>
                         <tbody>
                           {LIVE_OPS.map((op) => {
@@ -303,7 +306,7 @@ export function Sponsorship({ adapter, query, refreshTick }: ScreenProps) {
                         </tbody>
                       </table>
                     </div>
-                    <p className="secondary" style={{ fontSize: 12.5, marginTop: 10 }}>
+                    <p className="secondary text-125 mt-5">
                       Live spending history is unavailable (no indexer). The table above is the
                       complete verified live record — op1 failed with no settlement, op2 + op3
                       settled base-only (streams OFF). Verify any op by hash in the Transaction Explorer.
@@ -324,7 +327,7 @@ export function Sponsorship({ adapter, query, refreshTick }: ScreenProps) {
                         <span className="spacer" />
                         <span className="num secondary">{formatWei(t.totalCostWei)}</span>
                       </div>
-                      <div className="secondary" style={{ fontSize: 13, marginTop: 3 }}>
+                      <div className="secondary text-13 mt-1">
                         {new Date(Number(t.timestamp) * 1000).toLocaleString()}
                         {t.rejectionCode ? ` · ${t.rejectionCode}` : ''}
                       </div>
@@ -337,7 +340,7 @@ export function Sponsorship({ adapter, query, refreshTick }: ScreenProps) {
 
           <Card className="section-gap">
             <CardHead title="Sensitive actions" sub="On-chain writes — disabled in this read-only build" />
-            <p className="secondary" style={{ fontSize: 13.5, marginBottom: 12 }}>
+            <p className="secondary text-135 mb-5">
               This dashboard has no wallet and performs reads only. The actions below are shown
               so their availability is explicit — they cannot be executed from here.
             </p>

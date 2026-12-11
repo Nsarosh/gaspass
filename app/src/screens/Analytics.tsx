@@ -20,6 +20,8 @@ import { Card, CardHead, EmptyState, ErrorCard, SegmentedControl, SkeletonCard, 
 import { DonutChart, SpendBars, Sparkline, phrs } from '../components/charts';
 import { CostComparisonChart, EventHeatmap, SnapshotBanner } from '../components/visualizations';
 import { LIVE_OPS, MONITOR_SNAPSHOT, accountingTotals, opAccounting } from '../data/liveEvidence';
+import { ProvenanceLine } from '../components/TrustStatus';
+import { snapshotPosture } from '../trust';
 import type { ScreenProps } from './common';
 
 /** Buckets the monitor scan window into equal block ranges and counts
@@ -96,8 +98,8 @@ export function Analytics({ adapter, query, refreshTick }: ScreenProps) {
         </Card>
       ) : series.data ? (
         <>
-          <div className="grid cols-4">
-            <Card><Stat label={`Spend (${range} days)`} value={formatWei(totals.spend)} sub="Total sponsor cost" /></Card>
+          <div className="kv-grid">
+            <Card><Stat label={`Spend (${range} days)`} value={formatWei(totals.spend)} sub="Total sponsor cost" provenance={{ kind: adapter.source === 'demo' ? 'demo' : 'onchain' }} /></Card>
             <Card><Stat label="Transactions" value={String(totals.tx)} sub={`Included UserOps, ${range} days`} /></Card>
             <Card><Stat label="Rejected" value={String(totals.rejected)} sub={`${totals.rejectionRate.toFixed(1)}% of all attempts`} /></Card>
             <Card><Stat label="Avg daily spend" value={formatWei(totals.avg)} sub={`${range}-day average`} /></Card>
@@ -130,8 +132,9 @@ export function Analytics({ adapter, query, refreshTick }: ScreenProps) {
                 txCount: p.txCount,
               }))}
             />
-            <div className="chart-legend" style={{ marginTop: 10 }}>
-              <span><i style={{ background: 'var(--brand)' }} />Daily spend (PHRS)</span>
+            <ProvenanceLine provenance={{ kind: adapter.source === 'demo' ? 'demo' : 'onchain', detail: `utilization series, last ${range} days` }} />
+            <div className="chart-legend mt-5">
+              <span><i className="sw-brand" />Daily spend (PHRS)</span>
               <span>Rejections are counted per day in each bar tooltip</span>
               <span className="muted">The adapter supplies a 14-day series; the range selector filters it — it does not fetch more history (no indexer).</span>
             </div>
@@ -142,15 +145,15 @@ export function Analytics({ adapter, query, refreshTick }: ScreenProps) {
             <div className="table-wrap">
               <table className="data">
                 <thead>
-                  <tr><th>Date</th><th style={{ textAlign: 'right' }}>Spend</th><th style={{ textAlign: 'right' }}>Transactions</th><th style={{ textAlign: 'right' }}>Rejected</th></tr>
+                  <tr><th>Date</th><th className="num-right">Spend</th><th className="num-right">Transactions</th><th className="num-right">Rejected</th></tr>
                 </thead>
                 <tbody>
                   {[...visibleItems].reverse().map((p) => (
                     <tr key={p.date}>
                       <td>{p.date}</td>
-                      <td className="num" style={{ textAlign: 'right' }}>{formatWei(p.spentWei)}</td>
-                      <td className="num" style={{ textAlign: 'right' }}>{p.txCount}</td>
-                      <td className="num" style={{ textAlign: 'right' }}>{p.rejectedCount}</td>
+                      <td className="num num-right">{formatWei(p.spentWei)}</td>
+                      <td className="num num-right">{p.txCount}</td>
+                      <td className="num num-right">{p.rejectedCount}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -210,12 +213,13 @@ export function Analytics({ adapter, query, refreshTick }: ScreenProps) {
           sub={`Blocks ${MONITOR_SNAPSHOT.window.fromBlock.toLocaleString('en-US')} → ${MONITOR_SNAPSHOT.window.toBlock.toLocaleString('en-US')} — 3 transactions, all in the final bucket`}
         />
         <EventHeatmap cells={scanWindowHeatCells()} columns={14} />
-        <p className="muted" style={{ fontSize: 12.5, marginTop: 10, marginBottom: 0 }}>
+        <p className="muted text-125 mt-5 mb-0">
           Sparse is honest: 26,618 blocks scanned, 2 successful UserOps + 1 reverted bundle tx, 0
           PostOpRevertReason events, 0 malformed logs. A heatmap that looked busy would be invented.
           The two successes are 75 blocks apart (op2 block 34,356,572; op3 block 34,356,647); op1
           reverted at block 34,355,831.
         </p>
+        <ProvenanceLine provenance={{ kind: 'record', detail: `monitor snapshot block ${snapshotPosture().block.toLocaleString('en-US')}`, age: snapshotPosture().ageLabel }} />
       </Card>
     </div>
   );

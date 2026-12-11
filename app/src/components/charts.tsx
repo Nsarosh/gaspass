@@ -1,18 +1,50 @@
 /** Hand-rolled SVG charts — no chart dependency. Colors come from the
- * design tokens via currentColor / CSS variables. */
+ * design tokens via currentColor / CSS variables.
+ *
+ * Chart conventions (Phase 8.5.83, Sergeant 3) — every chart here:
+ * - renders ONLY the data it is given; an empty series is an explicit
+ *   empty state, never invented values and never a blank hole;
+ * - labels its axes (unit in the axis caption, max tick on the value
+ *   axis, baseline drawn) and carries an aria-label summary plus a
+ *   per-point aria-label (exact values also live in the caller's
+ *   ChartCard table view — tooltips are never the only copy);
+ * - shows a legend whenever more than one series/segment is plotted;
+ * - accepts an optional `provenance` footer (trust.ts model) so sample
+ *   data, records, and on-chain reads are never visually identical;
+ * - formats numbers with formatChartNumber (en-US grouping, trimmed
+ *   decimals) and scales responsively (viewBox + width 100%).
+ * Decorative charts are not added: if the data does not support a
+ * chart, the caller renders the empty/unavailable state instead. */
 import { formatEther } from 'viem';
 import type { ReactNode } from 'react';
 import { shortDateLabel } from '../format';
+import type { Provenance } from '../trust';
+import { ProvenanceLine } from './TrustStatus';
+
+/** Consistent chart number formatting: grouped, ≤2 decimals, no
+ *  trailing zeros. Non-finite values render as an em dash. */
+export function formatChartNumber(value: number): string {
+  if (!Number.isFinite(value)) return '—';
+  return value.toLocaleString('en-US', { maximumFractionDigits: 2 });
+}
+
+/** Provenance footer under a chart (source kind + detail/age/reason). */
+export function ChartProvenance({ provenance }: { provenance?: Provenance }) {
+  if (!provenance) return null;
+  return <ProvenanceLine provenance={provenance} />;
+}
 
 /** Donut showing used vs remaining of a total (wei). */
 export function BudgetDonut({
   total,
   spent,
   size = 148,
+  provenance,
 }: {
   total: bigint;
   spent: bigint;
   size?: number;
+  provenance?: Provenance;
 }) {
   const unlimited = total === 2n ** 256n - 1n;
   const pct = unlimited ? 0 : total === 0n ? 0 : Number((spent * 10000n) / total) / 100;
@@ -20,6 +52,7 @@ export function BudgetDonut({
   const c = 2 * Math.PI * r;
   const usedLen = (c * Math.min(100, pct)) / 100;
   return (
+    <div>
     <svg width={size} height={size} viewBox="0 0 148 148" role="img" aria-label={unlimited ? 'Unlimited budget' : `${pct.toFixed(1)} percent of budget spent`}>
       <circle cx="74" cy="74" r={r} fill="none" stroke="var(--bg-subtle)" strokeWidth="13" />
       <circle
@@ -36,6 +69,8 @@ export function BudgetDonut({
         {unlimited ? 'unlimited' : 'spent'}
       </text>
     </svg>
+    <ChartProvenance provenance={provenance} />
+    </div>
   );
 }
 
@@ -47,24 +82,27 @@ export interface BarPoint {
 }
 
 /** Vertical bar chart for daily spend. */
-export function SpendBars({ points, height = 168 }: { points: BarPoint[]; height?: number }) {
+export function SpendBars({ points, height = 168, provenance, yLabel = 'PHRS spent per day' }: { points: BarPoint[]; height?: number; provenance?: Provenance; yLabel?: string }) {
   // N13: empty guard matching BarChart/LineChart in this file.
   if (points.length === 0) return <ChartEmpty title="No spending history" body="No daily spend points are available for this query." />;
   const max = Math.max(1, ...points.map((p) => (Number.isFinite(p.value) ? Math.max(0, p.value) : 0)));
   const w = 560;
   const h = height;
   const padB = 22;
-  const padT = 8;
+  const padT = 18;
   const gap = 6;
   const bw = (w - gap * (points.length - 1)) / points.length;
   return (
+    <div>
     <svg
       width="100%"
       viewBox={`0 0 ${w} ${h}`}
       role="img"
-      aria-label="Daily sponsor spend, last 14 days"
+      aria-label={`Daily sponsor spend (${yLabel}), max ${formatChartNumber(max)} PHRS`}
       style={{ display: 'block', height: 'auto' }}
     >
+      <text x="0" y="11" fill="var(--text-muted)" fontSize="10">{yLabel} · max {formatChartNumber(max)}</text>
+      <line x1="0" y1={h - padB} x2={w} y2={h - padB} stroke="var(--border)" strokeWidth="1" />
       {points.map((p, i) => {
         const barH = Math.max(2, ((h - padB - padT) * (Number.isFinite(p.value) ? Math.max(0, p.value) : 0)) / max);
         const x = i * (bw + gap);
@@ -74,7 +112,7 @@ export function SpendBars({ points, height = 168 }: { points: BarPoint[]; height
           // elements into <head> as document metadata, which broke
           // document.title and lost the tooltips (8.5.81, S2). Exact
           // values remain in the legend / ChartCard table view.
-          <g key={p.label} aria-label={`${p.label}: ${p.value.toFixed(2)} PHRS spent${p.txCount !== undefined ? `, ${p.txCount} tx` : ''}${p.secondary !== undefined ? `, ${p.secondary} rejected` : ''}`}>
+          <g key={p.label} aria-label={`${p.label}: ${formatChartNumber(p.value)} PHRS spent${p.txCount !== undefined ? `, ${p.txCount} tx` : ''}${p.secondary !== undefined ? `, ${p.secondary} rejected` : ''}`}>
             <rect x={x} y={y} width={bw} height={barH} rx={3} fill="var(--brand)" opacity={0.85} />
             <text x={x + bw / 2} y={h - 6} textAnchor="middle" fill="var(--text-muted)" fontSize="9.5">
               {shortDateLabel(p.label)}
@@ -83,12 +121,14 @@ export function SpendBars({ points, height = 168 }: { points: BarPoint[]; height
         );
       })}
     </svg>
+    <ChartProvenance provenance={provenance} />
+    </div>
   );
 }
 
 /** Tiny sparkline of daily spend (PHRS). */
-export function Sparkline({ values, width = 220, height = 44 }: { values: number[]; width?: number; height?: number }) {
-  if (values.length < 2) return null;
+export function Sparkline({ values, width = 220, height = 44, provenance }: { values: number[]; width?: number; height?: number; provenance?: Provenance }) {
+  if (values.length < 2) return <ChartEmpty title="No trend to chart" body="Fewer than two spend points are available, so no trend line is drawn." />;
   const max = Math.max(...values, 1);
   const min = Math.min(...values, 0);
   const range = max - min || 1;
@@ -97,9 +137,12 @@ export function Sparkline({ values, width = 220, height = 44 }: { values: number
     .map((v, i) => `${(i * stepX).toFixed(1)},${(height - 4 - ((v - min) / range) * (height - 8)).toFixed(1)}`)
     .join(' ');
   return (
-    <svg width={width} height={height} role="img" aria-label="Spend trend">
-      <polyline points={pts} fill="none" stroke="var(--brand)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-    </svg>
+    <div>
+      <svg width="100%" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`Spend trend: ${values.length} points, min ${formatChartNumber(min)}, max ${formatChartNumber(max)}, latest ${formatChartNumber(values[values.length - 1])} PHRS`} style={{ display: 'block', maxWidth: width }}>
+        <polyline points={pts} fill="none" stroke="var(--brand)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+      </svg>
+      <ChartProvenance provenance={provenance} />
+    </div>
   );
 }
 
@@ -144,6 +187,7 @@ export function CircularGauge({
   size = 148,
   tone,
   ariaLabel,
+  provenance,
 }: {
   fraction: number;
   centerLabel: string;
@@ -151,6 +195,7 @@ export function CircularGauge({
   size?: number;
   tone?: 'brand' | 'success' | 'warning' | 'danger';
   ariaLabel?: string;
+  provenance?: Provenance;
 }) {
   const pct = Math.max(0, Math.min(1, Number.isFinite(fraction) ? fraction : 0));
   const r = 58;
@@ -164,6 +209,7 @@ export function CircularGauge({
           ? 'var(--danger)'
           : 'var(--brand)';
   return (
+    <div>
     <svg
       width={size}
       height={size}
@@ -188,6 +234,8 @@ export function CircularGauge({
         </text>
       ) : null}
     </svg>
+    <ChartProvenance provenance={provenance} />
+    </div>
   );
 }
 
@@ -230,6 +278,7 @@ export function DonutChart({
   centerSub,
   emptyTitle = 'No data to chart',
   emptyBody = 'This chart has no data points — nothing is plotted rather than invented values.',
+  provenance,
 }: {
   segments: ChartSegment[];
   size?: number;
@@ -237,6 +286,7 @@ export function DonutChart({
   centerSub?: string;
   emptyTitle?: string;
   emptyBody?: string;
+  provenance?: Provenance;
 }) {
   const total = segments.reduce((a, s) => a + (Number.isFinite(s.value) ? Math.max(0, s.value) : 0), 0);
   if (segments.length === 0 || total <= 0) return <ChartEmpty title={emptyTitle} body={emptyBody} />;
@@ -244,6 +294,7 @@ export function DonutChart({
   const c = 2 * Math.PI * r;
   let offset = 0;
   return (
+    <div>
     <div className="row-flex" style={{ alignItems: 'center', gap: 18, flexWrap: 'wrap' }}>
       <svg width={size} height={size} viewBox="0 0 168 168" role="img" aria-label={centerLabel} style={{ flex: 'none' }}>
         <circle cx="84" cy="84" r={r} fill="none" stroke="var(--bg-subtle)" strokeWidth="16" />
@@ -280,12 +331,14 @@ export function DonutChart({
               style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 3, background: s.color, marginRight: 8 }}
             />
             <strong>{s.label}</strong>{' '}
-            <span className="num">{s.value.toLocaleString('en-US')}</span>
+            <span className="num">{formatChartNumber(s.value)}</span>
             <span className="muted"> ({((s.value / total) * 100).toFixed(1)}%)</span>
             {s.detail ? <span className="secondary"> — {s.detail}</span> : null}
           </li>
         ))}
       </ul>
+    </div>
+    <ChartProvenance provenance={provenance} />
     </div>
   );
 }
@@ -296,11 +349,13 @@ export function StackedBudgetChart({
   totalLabel,
   emptyTitle = 'No data to chart',
   emptyBody = 'This chart has no data points — nothing is plotted rather than invented values.',
+  provenance,
 }: {
   segments: ChartSegment[];
   totalLabel: string;
   emptyTitle?: string;
   emptyBody?: string;
+  provenance?: Provenance;
 }) {
   const total = segments.reduce((a, s) => a + (Number.isFinite(s.value) ? Math.max(0, s.value) : 0), 0);
   if (segments.length === 0 || total <= 0) return <ChartEmpty title={emptyTitle} body={emptyBody} />;
@@ -328,12 +383,13 @@ export function StackedBudgetChart({
           <li key={s.label} style={{ marginBottom: 4 }}>
             <span aria-hidden="true" style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 3, background: s.color, marginRight: 8 }} />
             <strong>{s.label}</strong>{' '}
-            <span className="num">{s.value.toLocaleString('en-US')}</span>
+            <span className="num">{formatChartNumber(s.value)}</span>
             <span className="muted"> ({((s.value / total) * 100).toFixed(1)}%)</span>
             {s.detail ? <span className="secondary"> — {s.detail}</span> : null}
           </li>
         ))}
       </ul>
+      <ChartProvenance provenance={provenance} />
     </div>
   );
 }
@@ -350,12 +406,17 @@ export function LineChart({
   ariaLabel,
   emptyTitle = 'No data to chart',
   emptyBody = 'This chart has no data points — nothing is plotted rather than invented values.',
+  provenance,
+  yLabel,
 }: {
   points: LinePoint[];
   height?: number;
   ariaLabel?: string;
   emptyTitle?: string;
   emptyBody?: string;
+  provenance?: Provenance;
+  /** Value-axis unit caption, e.g. "PHRS per day". */
+  yLabel?: string;
 }) {
   if (points.length === 0) return <ChartEmpty title={emptyTitle} body={emptyBody} />;
   const w = 560;
@@ -372,11 +433,13 @@ export function LineChart({
   const y = (v: number) => padT + (1 - ((Number.isFinite(v) ? v : 0) - min) / range) * (h - padT - padB);
   const line = points.map((p, i) => `${x(i).toFixed(1)},${y(p.value).toFixed(1)}`).join(' ');
   return (
-    <svg width="100%" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={ariaLabel ?? 'Line chart'} style={{ display: 'block' }}>
+    <div>
+    <svg width="100%" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={ariaLabel ?? `Line chart${yLabel ? ` (${yLabel})` : ''}, max ${formatChartNumber(max)}`} style={{ display: 'block' }}>
+      <line x1={padL} y1={y(max)} x2={w - padR} y2={y(max)} stroke="var(--border)" strokeWidth="1" strokeDasharray="3 3" />
       <line x1={padL} y1={h - padB} x2={w - padR} y2={h - padB} stroke="var(--border)" strokeWidth="1" />
       <polyline points={line} fill="none" stroke="var(--brand)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
       {points.map((p, i) => (
-        <g key={`${p.label}-${i}`} aria-label={`${p.label}: ${p.value.toLocaleString('en-US')}`}>
+        <g key={`${p.label}-${i}`} aria-label={`${p.label}: ${formatChartNumber(p.value)}`}>
           <circle cx={x(i)} cy={y(p.value)} r="3.5" fill="var(--brand)" stroke="var(--surface)" strokeWidth="1.5" />
           <text x={x(i)} y={h - 7} textAnchor="middle" fill="var(--text-muted)" fontSize="10">
             {p.label}
@@ -384,9 +447,11 @@ export function LineChart({
         </g>
       ))}
       <text x={padL} y="11" fill="var(--text-muted)" fontSize="10">
-        max {max.toLocaleString('en-US')}
+        {yLabel ? `${yLabel} · ` : ''}max {formatChartNumber(max)}
       </text>
     </svg>
+    <ChartProvenance provenance={provenance} />
+    </div>
   );
 }
 
@@ -405,6 +470,8 @@ export function BarChart({
   valueSuffix = '',
   emptyTitle = 'No data to chart',
   emptyBody = 'This chart has no data points — nothing is plotted rather than invented values.',
+  provenance,
+  yLabel,
 }: {
   points: GenericBarPoint[];
   height?: number;
@@ -412,6 +479,8 @@ export function BarChart({
   valueSuffix?: string;
   emptyTitle?: string;
   emptyBody?: string;
+  provenance?: Provenance;
+  yLabel?: string;
 }) {
   if (points.length === 0) return <ChartEmpty title={emptyTitle} body={emptyBody} />;
   const max = Math.max(1, ...points.map((p) => (Number.isFinite(p.value) ? Math.max(0, p.value) : 0)));
@@ -424,16 +493,19 @@ export function BarChart({
   const totalW = bw * points.length + gap * (points.length - 1);
   const x0 = (w - totalW) / 2;
   return (
-    <svg width="100%" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={ariaLabel ?? 'Bar chart'} style={{ display: 'block' }}>
+    <div>
+    <svg width="100%" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={ariaLabel ?? `Bar chart${yLabel ? ` (${yLabel})` : ''}, max ${formatChartNumber(max)}${valueSuffix}`} style={{ display: 'block' }}>
+      {yLabel ? <text x="0" y="11" fill="var(--text-muted)" fontSize="10">{yLabel} · max {formatChartNumber(max)}{valueSuffix}</text> : null}
+      <line x1="0" y1={h - padB} x2={w} y2={h - padB} stroke="var(--border)" strokeWidth="1" />
       {points.map((p, i) => {
         const barH = Math.max(2, ((h - padB - padT) * (Number.isFinite(p.value) ? Math.max(0, p.value) : 0)) / max);
         const x = x0 + i * (bw + gap);
         const y = h - padB - barH;
         return (
-          <g key={`${p.label}-${i}`} aria-label={p.title ?? `${p.label}: ${p.value.toLocaleString('en-US')}${valueSuffix}`}>
+          <g key={`${p.label}-${i}`} aria-label={p.title ?? `${p.label}: ${formatChartNumber(p.value)}${valueSuffix}`}>
             <rect x={x} y={y} width={bw} height={barH} rx={3} fill={p.color ?? 'var(--brand)'} opacity={0.9} />
             <text x={x + bw / 2} y={y - 6} textAnchor="middle" fill="var(--text)" fontSize="11" fontWeight="600">
-              {p.value.toLocaleString('en-US')}
+              {formatChartNumber(p.value)}
             </text>
             <text x={x + bw / 2} y={h - 7} textAnchor="middle" fill="var(--text-muted)" fontSize="10.5">
               {p.label}
@@ -442,5 +514,7 @@ export function BarChart({
         );
       })}
     </svg>
+    <ChartProvenance provenance={provenance} />
+    </div>
   );
 }

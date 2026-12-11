@@ -29,6 +29,7 @@ import {
   formatGwei,
   opAccounting,
 } from '../data/liveEvidence';
+import { ProvenanceLine } from '../components/TrustStatus';
 import type { ScreenProps } from './common';
 import type { StreamInspection } from '../adapter';
 
@@ -81,15 +82,8 @@ function LifecycleStepper({
       {LIFECYCLE_STAGES.map((stage, i) => (
         <div
           key={stage}
-          className="flow-step"
+          className={`flow-step state-${states[i]}`}
           role="listitem"
-          style={
-            states[i] === 'failed'
-              ? { borderColor: 'var(--danger)' }
-              : states[i] === 'done' || states[i] === 'current'
-                ? { borderColor: 'var(--success)' }
-                : undefined
-          }
         >
           <div className="flow-label">{stage}</div>
           <div className="flow-value">
@@ -103,7 +97,7 @@ function LifecycleStepper({
                     ? '— Not applicable'
                     : '— Not reached'}
           </div>
-          <div className="secondary" style={{ fontSize: 12, marginTop: 4 }}>
+          <div className="secondary text-12 mt-2">
             {disabled ? 'Streams are OFF — no stream exists to occupy this stage.' : notes[stage]}
           </div>
         </div>
@@ -142,9 +136,10 @@ function StreamsOffPanel() {
           <dt>Stream-settled I1</dt>
           <dd>Unproven — needs a stream controller plus a stream-settled op</dd>
         </dl>
-        <p className="secondary" style={{ fontSize: 13, marginBottom: 0 }}>
+        <p className="secondary text-13 mb-0">
           {OPEN_LIMITATIONS.streamsOff.body}
         </p>
+        <ProvenanceLine provenance={{ kind: 'record', detail: 'Phase 8.5.76 live proof — zero-address controller' }} />
       </Card>
 
       <Card className="section-gap">
@@ -170,7 +165,7 @@ function StreamsOffPanel() {
                 const a = opAccounting(op)!;
                 return (
                   <tr key={op.tag}>
-                    <td><strong>{op.tag}</strong><div className="muted" style={{ fontSize: 12 }}>{op.paymasterKind} paymaster</div></td>
+                    <td><strong>{op.tag}</strong><div className="muted text-12">{op.paymasterKind} paymaster</div></td>
                     <td className="num">{op.handleOpsTx.block}</td>
                     <td className="mono">
                       <a href={explorerTxUrl(op.handleOpsTx.hash)} target="_blank" rel="noreferrer">
@@ -186,7 +181,7 @@ function StreamsOffPanel() {
             </tbody>
           </table>
         </div>
-        <p className="secondary" style={{ fontSize: 12.5, marginTop: 10, marginBottom: 0 }}>
+        <p className="secondary text-125 mt-5 mb-0">
           Reserve transactions:{' '}
           {settled.map((op, i) => (
             <span key={op.tag}>
@@ -261,7 +256,7 @@ export function Streams({ adapter, query, refreshTick }: ScreenProps) {
     <div>
       <div className="page-head">
         <h1>Gas Streams</h1>
-        <p>Time-based quota streams and their lifecycle.</p>
+        <p>Stream lifecycle — honestly OFF on the live deployment; demo stream labelled as sample data.</p>
       </div>
 
       {paymaster.loading ? (
@@ -279,7 +274,7 @@ export function Streams({ adapter, query, refreshTick }: ScreenProps) {
       ) : stream.data ? (
         <>
           {adapter.source === 'demo' ? (
-            <div className="banner demo" role="note" style={{ marginBottom: 16 }}>
+            <div className="banner demo mb-7" role="note">
               <span>
                 <strong>DEMO DATA.</strong> The stream below is invented sample data for exercising
                 the UI — it is not a live stream. The live deployment has streams OFF (see the
@@ -301,12 +296,12 @@ export function Streams({ adapter, query, refreshTick }: ScreenProps) {
                 right={<Badge tone={LIFECYCLE_BADGE[stream.data.lifecycle]}>{stream.data.lifecycle}</Badge>}
               />
               {stream.data.lifecycle === 'CANCELLED' ? (
-                <div className="banner danger" style={{ marginBottom: 12 }}>
+                <div className="banner danger mb-5">
                   <span><strong>Cancelled — terminal.</strong> Accrued quota is forfeited (available reads 0). A cancelled stream never appears healthy and contributes no quota from the next validation.</span>
                 </div>
               ) : null}
               {stream.data.lifecycle === 'PAUSED' ? (
-                <div className="banner demo" style={{ marginBottom: 12 }}>
+                <div className="banner demo mb-5">
                   <span><strong>Paused.</strong> Accrual is frozen and spending from this stream is blocked while paused.</span>
                 </div>
               ) : null}
@@ -325,17 +320,17 @@ export function Streams({ adapter, query, refreshTick }: ScreenProps) {
               </dl>
             </Card>
 
-            <div className="grid" style={{ alignContent: 'start' }}>
+            <div className="grid align-start">
               <Card>
                 <CardHead title="Remaining budget" sub="Accrued quota against the stream cap" />
-                <div className="row-flex" style={{ alignItems: 'center', gap: 18, flexWrap: 'wrap' }}>
+                <div className="row-flex row-center gap-lg">
                   <CircularGauge
                     fraction={stream.data.stream.cap === 0n ? 0 : Number(stream.data.available * 10000n / stream.data.stream.cap) / 10000}
                     centerLabel={stream.data.stream.cap === 0n ? '—' : `${Math.round(Number(stream.data.available * 100n / stream.data.stream.cap))}%`}
                     centerSub="accrued"
                     ariaLabel="Accrued quota as a percentage of the stream cap"
                   />
-                  <div style={{ flex: 1, minWidth: 180 }}>
+                  <div className="flex-1-min">
                     <StackedBudgetChart
                       segments={[
                         { label: 'Accrued available', value: Number(stream.data.available / 10n ** 12n), color: 'var(--brand)', detail: formatWei(stream.data.available) },
@@ -370,7 +365,7 @@ export function Streams({ adapter, query, refreshTick }: ScreenProps) {
                   <dd>{paymaster.data ? (paymaster.data.isLive ? <Badge tone="success">Live</Badge> : <Badge tone="warning">Not live</Badge>) : '—'}</dd>
                 </dl>
                 {adapter.source === 'live' && rpcHealthy === false ? (
-                  <div className="banner danger" style={{ marginTop: 12, marginBottom: 0 }}>
+                  <div className="banner danger mt-6 mb-0">
                     <span><strong>RPC disconnected.</strong> Stream state is UNKNOWN — the last known values are not shown as current.</span>
                   </div>
                 ) : null}
@@ -408,14 +403,14 @@ export function Streams({ adapter, query, refreshTick }: ScreenProps) {
                   <div key={e.id} className={`timeline-item sev-${e.severity}`}>
                     <div className="row-flex">
                       <strong>{e.title}</strong>
-                      <span className="muted num" style={{ fontSize: 12 }}>{new Date(Number(e.timestamp) * 1000).toLocaleString()}</span>
+                      <span className="muted num text-12">{new Date(Number(e.timestamp) * 1000).toLocaleString()}</span>
                     </div>
-                    <div className="secondary" style={{ fontSize: 13 }}>{e.detail}</div>
+                    <div className="secondary text-13">{e.detail}</div>
                   </div>
                 ))}
               </div>
             )}
-            <p className="muted" style={{ fontSize: 12.5, marginTop: 12, marginBottom: 0 }}>
+            <p className="muted text-125 mt-6 mb-0">
               Fallback status: {adapter.source === 'demo'
                 ? 'demo data — any fallback rows above are labelled DEMO sample events.'
                 : 'no D2 fallback events are available live (no detector feed wired, no dedicated fallback event in the contracts).'}
