@@ -37,7 +37,7 @@ tree; they are listed so every claim can be traced to its source.
 | `evidence/native-willpay-adapter/` | Option B kata record: prediction + RESULT + results.json + execution script — deploy/config/consume/settle receipts, 6/6 boundary checks, honest labelling, deviation disclosed |
 | `evidence/scoped-authorization-deploy/` | ScopedAuthorization minimal proof-unit deploy: PLAN_AND_BLOCKER (NO-GO under 0.008 cap, fork dry-run) + RESULT (12 txs live under ~0.065 cap, outlay 0.062411603 PHRS, registry `0x45fE53C26ded609f1F8d240270d303e99555096e`, paymaster `0x39786a85EB2A5f5199B6D8423Ca9f16e26C178E4`, verified in/out-of-scope validation) + read-only verify script (25/25) |
 | `docs/submission/LIVE_PROOF_PLAN.md` | Option A+B plan, caps/floor, approvals, filled decision log with actual spend |
-| `docs/submission/FULL_STACK_REDEPLOY_PLAN.md` | Owner-gated full-stack redeploy readiness plan (NOT executed): 19-tx sequence measured offline 23,380,885 gas ex-intrinsic (`tests/security/RedeployReadinessGas.t.sol`), ~0.124 PHRS outlay incl. 0.1 PHRS funding + H residual, wallet arithmetic, verification checklist, handleOps proof plan, R-23 cumulative-loss characterisation, dependency audit status (OSV: 4 dev-only vulnerable packages in sdk, app clean by that check; npm audit 403) |
+| `docs/submission/FULL_STACK_REDEPLOY_PLAN.md` | Owner-gated full-stack redeploy readiness plan (NOT executed): 19-tx sequence measured offline 23,380,885 gas ex-intrinsic (`tests/security/RedeployReadinessGas.t.sol`), ~0.124 PHRS outlay incl. 0.1 PHRS funding + H residual, wallet arithmetic, verification checklist, handleOps proof plan, R-23 cumulative-loss characterisation, dependency audit status (OSV: 4 dev-only vulnerable packages in sdk, app clean by that check; npm audit 403); gap G-1 closed in code+tests (`scripts/DeployFullStackUnit.s.sol` + `tests/security/DeployFullStackUnit.t.sol` 15/15, never broadcast) |
 | Demo video v3 + hosted demo (**external**) | https://github.com/Nsarosh/gaspass/releases/tag/demo-v3 — 2:30, 1080p60, captioned, synthesized sound; script `docs/DEMO_SCRIPT.md`. Hosted demo https://nsarosh.github.io/gaspass/ — read-only, LIVE read-only Atlantic RPC default, demo toggle DEMO-labelled, stream/trust UNCONFIGURED, detector/D2 unavailable live |
 
 ## Audit deliverables (worktree root, Phase 8.5.77 Nemotron audit)
@@ -125,8 +125,8 @@ preserved as history, not rewritten.
 ## Consistency state at HEAD (2026-12-11; supersedes the
 Phase 8.5.97 / 8.5.96 / 8.5.89 states)
 
-- Foundry `forge test`: **1,665 passed / 0 failed / 0 skipped (1,665)**,
-  108 suites, exit 0 — fully green (1,628 at HEAD `965bdc4`; +37 on
+- Foundry `forge test`: **1,680 passed / 0 failed / 0 skipped (1,680)**,
+  109 suites, exit 0 — fully green (1,628 at HEAD `965bdc4`; +37 on
   the S3 security/evidence branch: R-23 cumulative-loss tests ×12
   inheriting suites + redeploy-readiness gas rehearsal). Phase 8.5.96 fixed all 56 former
   (1,527), Phase 8.5.97 added 35 native-adapter tests and the
@@ -170,7 +170,7 @@ Phase 8.5.97 / 8.5.96 / 8.5.89 states)
   `docs/submission/FULL_STACK_REDEPLOY_PLAN.md` §8; no 'clean' claim.
   CI workflow (`.github/workflows/ci.yml`, 6 jobs: SDK, judge repro,
   app, clone-smoke, detector+monitor+adversarial, Foundry exact green
-  gate ≥1,665/0/0; ABI-drift + coverage manifest, contract-size,
+  gate ≥1,680/0/0; ABI-drift + coverage manifest, contract-size,
   CSP exact-directive, evidence-index and adversarial-baseline
   gates; actions SHA-pinned) — badge in
   `README.md` reflects the latest `main` run; public repo live at

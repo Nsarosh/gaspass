@@ -80,7 +80,7 @@ Run in order; stop and fix on any failure. Record results + timestamps
    `evidence/challenge-sponsor/KATA_EVIDENCE.md` and
    `SUBMISSION_README.md` (boundary, control, op2, op3, op4), contract
    addresses against `deployments/atlantic-testnet.json` / README
-   table, and counts (Foundry 1,665/0/0, SDK 315/315, app 697/697)
+   table, and counts (Foundry 1,680/0/0, SDK 315/315, app 697/697)
    against README/SUBMISSION_README at the submitted HEAD.
 6. **Form recon (read-only):** open
    https://forms.gle/MZh3wVj4VYKg8qb36 ; list the actual fields, order,

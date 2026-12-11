@@ -164,7 +164,7 @@ Node ≥ 22.18 for the dashboard app, Python 3 for the detector.
 
 ## What were the 56 Foundry failures? (fixed in Phase 8.5.96)
 
-They are gone. The Foundry suite is now **fully green: 1,665 passed /
+They are gone. The Foundry suite is now **fully green: 1,680 passed /
 0 failed / 0 skipped** (107 suites; 1,527 after Phase 8.5.96, +35
 native-adapter tests Phase 8.5.97, +37 ScopedAuthorization
 scope-enforcement tests +29 Day 1 S1-02/03/04 security-fix tests 2026-12-11, `forge test` exits 0), and CI
@@ -231,7 +231,7 @@ Disclosed, not hidden (full list: `README.md` "Limitations",
 
 Yes — demo video v3 (2:30, 1080p60, captioned, synthesized sound,
 no voiceover; proof beat stale — Foundry 1,527/SDK 301/app 307,
-current 1,665/315/697, see `docs/DEMO_SCRIPT.md`) is public as a
+current 1,680/315/697, see `docs/DEMO_SCRIPT.md`) is public as a
 GitHub Release:
 https://github.com/Nsarosh/gaspass/releases/tag/demo-v3 (direct asset
 `gaspass-demo-v3.mp4`). Script: `docs/DEMO_SCRIPT.md`. Hosted demo

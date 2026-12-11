@@ -6,7 +6,7 @@
 #     ./judge-repro.sh
 #
 # Runs, in order:
-#   1. environment check        Node >= 20 (SDK engines floor), npm present
+#   1. environment check        Node >= 20.19 (SDK engines floor), npm present
 #   2. SDK install if needed    `npm --prefix sdk ci` — the ONE step that
 #                               may need network access; everything after
 #                               it runs offline. Skipped when the SDK
@@ -59,16 +59,16 @@ step() {
 }
 
 check_environment() {
-  command -v node >/dev/null 2>&1 || { echo "node not found on PATH (need Node >= 20)"; return 1; }
+  command -v node >/dev/null 2>&1 || { echo "node not found on PATH (need Node >= 20.19)"; return 1; }
   command -v npm >/dev/null 2>&1 || { echo "npm not found on PATH"; return 1; }
   echo "node $(node --version), npm $(npm --version)"
   node -e '
-    const [major] = process.versions.node.split(".").map(Number);
-    if (!(major >= 20)) {
-      console.error(`Node >= 20 required (sdk/package.json engines), got ${process.version}`);
+    const [major, minor] = process.versions.node.split(".").map(Number);
+    if (!(major > 20 || (major === 20 && minor >= 19))) {
+      console.error(`Node >= 20.19 required (sdk/package.json engines), got ${process.version}`);
       process.exit(1);
     }
-    console.log(`Node ${process.version} satisfies >= 20`);
+    console.log(`Node ${process.version} satisfies >= 20.19`);
   '
 }
 
@@ -183,7 +183,7 @@ fi
 echo "GasPass judge repro — one command, offline after the one-time install."
 echo "No transaction sent, no wallet, no signing, no secrets."
 
-step '1. Environment (Node >= 20)' check_environment
+step '1. Environment (Node >= 20.19)' check_environment
 step '2. SDK install (only if needed; may need network once)' install_sdk_if_needed
 step '3. Offline quickstart (simulation + receipt reconciliation)' run_quickstart
 step '4. Curated fast tests (simulate/explain/reconcile/quickstart/preflight)' run_curated_tests

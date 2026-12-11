@@ -20,17 +20,20 @@ Evaluator/presentation A-Z sweep (2026-12-11, S1): README 5/15/60-min evaluator 
 
 A-Z improve integration (2026-12-12): S1 evaluator/presentation + S2 product (SponsorIntelligence live feed, unit/proof coverage, CSP UX, skip-link; app 697/697) + S3 security/evidence (redeploy plan, R-23 pinned, OSV findings, gates; Foundry 1,665/0/0) merged; counts swept exact, mirrors re-synced. Bundle: 110 files total (109 listed below + this MANIFEST.md). No deploy/spend/tx/submit/email; R-23 OPEN.
 
+
 S2 vitest major upgrade (2026-12-12, branch improve-az2/s2-vitest): SDK dev vitest ^3.2.7 -> ^4.1.12 (resolved 4.1.12, @vitest/* 4.1.12, transitive vite 8.4.2), tinypool removed from the tree entirely — vitest/@vitest/mocker MODERATE x2 and tinypool CRITICAL x2 advisories cleared; OSV re-query (232 unique pairs, both lockfiles) found exactly 1 vulnerable package remaining (transitive OZ 3.4.2-solc-0.7, sdk dev, 5 advisories, never compiled against/deployed), app lockfile byte-identical and clean by that check, npm audit still 403. Gates: SDK 315/315 (19 files), typecheck/examples-typecheck/build/examples exit 0, clean npm ci, judge-repro PASS (130 curated). LIMITATIONS #8/evidence index/redeploy plan §8/changelog mirrors re-synced. Bundle: 110 files total (109 listed below + this MANIFEST.md). No deploy/spend/tx/submit/email; R-23 OPEN.
+
+A-Z round 2 integration (2026-12-12): stale copy sweep, SDK vitest 4.1.12 (tinypool removed, OSV vitest/tinypool cleared, 1 dev-only OZ transitive remains), DeployFullStackUnit G-1 closed code+tests (not executed), Node floor >=20.19; Foundry 1,680/0/0, app 697/697, counts swept, mirrors re-synced. Bundle: 110 files total (109 listed + MANIFEST). No deploy/spend/tx/submit/email; R-23 OPEN.
 
 | File | Bytes | SHA-256 (first 16) |
 |---|---:|---|
-| `EVIDENCE_PACK_INDEX.md` | 15,804 | `30deb78474e6d6ca` |
+| `EVIDENCE_PACK_INDEX.md` | 15,940 | `262eca64c5b2921d` |
 | `FINAL_SUBMISSION_SUMMARY.md` | 8,594 | `5658cb0aee114558` |
-| `PROJECT_README.md` | 37,048 | `ec68d3ac96741f10` |
+| `PROJECT_README.md` | 37,051 | `cf3573c41719726b` |
 | `README.md` | 5,492 | `379b2083d3bf905b` |
 | `SOURCE_REFERENCE.md` | 4,647 | `87ad57519335c053` |
 | `SUBMISSION_CHECKLIST.md` | 12,388 | `465319d2039270ce` |
-| `SUBMISSION_README.md` | 22,502 | `fd6866f628721c63` |
+| `SUBMISSION_README.md` | 22,502 | `83a6ddd1e81ead01` |
 | `SUBMISSION_ROUTE_AND_READINESS.md` | 10,144 | `43858b8eb3cc2639` |
 | `audit/ARCHITECTURE_REVIEW.md` | 9,963 | `2303be8209283fc5` |
 | `audit/BUG_FIX_REPORT.md` | 11,773 | `4f713e05dbd4fb18` |
@@ -71,22 +74,22 @@ S2 vitest major upgrade (2026-12-12, branch improve-az2/s2-vitest): SDK dev vite
 | `feature-ui/APP_DASHBOARD_GUIDE.md` | 17,319 | `c36cf763c686f562` |
 | `feature-ui/ARCHITECTURE_OVERVIEW.md` | 11,248 | `8f93086d1644c909` |
 | `feature-ui/AUTHORIZATION_SPEC.md` | 13,638 | `e6e7a553d7b3a7e6` |
-| `feature-ui/CI.md` | 7,356 | `f02f38d8b6dde04c` |
+| `feature-ui/CI.md` | 7,356 | `1afa42e3854e744d` |
 | `feature-ui/COMPONENT_INVENTORY.md` | 6,755 | `fb7dbfea0dd65e82` |
 | `feature-ui/DASHBOARD_GUIDE.md` | 15,940 | `1b0f4c3815d25eb1` |
-| `feature-ui/DEMO_SCRIPT.md` | 9,224 | `d4c2b3eec59c5e8d` |
-| `feature-ui/EVALUATOR_CHECKLIST.md` | 13,793 | `c69fe7fc32acfdfd` |
+| `feature-ui/DEMO_SCRIPT.md` | 9,224 | `c21d7b3adc8b5b9f` |
+| `feature-ui/EVALUATOR_CHECKLIST.md` | 13,793 | `020dd60a198566f8` |
 | `feature-ui/EXPLAINABILITY.md` | 6,455 | `e010cfeeab3953bd` |
-| `feature-ui/FAQ.md` | 15,770 | `ebd0007aa546d117` |
+| `feature-ui/FAQ.md` | 15,770 | `cffb5eea32d687f0` |
 | `feature-ui/FEATURE_EXPANSION_REPORT.md` | 18,325 | `c5307c59cae192e5` |
 | `feature-ui/FRONTEND_ARCHITECTURE.md` | 8,445 | `27c4606ddab9fb45` |
 | `feature-ui/HOSTED_DEMO_PLAN.md` | 3,324 | `65de9e36a3f0340c` |
 | `feature-ui/INTEGRATION_GUIDE.md` | 14,755 | `9f7e7c443c25c44c` |
-| `feature-ui/LIMITATIONS.md` | 20,344 | `b4ef12b8d0e0b935` |
+| `feature-ui/LIMITATIONS.md` | 20,566 | `55a54dfbca5aed43` |
 | `feature-ui/NATIVE_WILLPAY_ADAPTER.md` | 11,527 | `07827eea1a1ddfcd` |
 | `feature-ui/PHASE_1_COMPLETION_REPORT.md` | 8,560 | `8c4ae17dc4ddeb08` |
 | `feature-ui/PREFLIGHT_CLI.md` | 8,430 | `df8243f38d830f43` |
-| `feature-ui/QUICKSTART.md` | 10,445 | `3cf1ad7d9ee1cba7` |
+| `feature-ui/QUICKSTART.md` | 10,445 | `913622cbc7ea08d5` |
 | `feature-ui/QUOTA_ENGINE_SPEC.md` | 26,976 | `ed948b9d745dcaab` |
 | `feature-ui/RECONCILE.md` | 10,877 | `180a8ea95d9e226b` |
 | `feature-ui/SDK_README.md` | 32,255 | `1865cf2aa35bd27b` |
@@ -124,12 +127,12 @@ S2 vitest major upgrade (2026-12-12, branch improve-az2/s2-vitest): SDK dev vite
 | `screenshots/final-proof-verification.png` | 165,059 | `35c99f5cc5537178` |
 | `screenshots/final-security-center.png` | 187,801 | `e22e293d9b244f0f` |
 | `screenshots/screenshot-report.json` | 7,920 | `a0653673c9ac4e0c` |
-| `submission/DEADLINE_REGISTRATION_CHECKLIST.md` | 6,892 | `4670483110c2ea77` |
+| `submission/DEADLINE_REGISTRATION_CHECKLIST.md` | 6,892 | `494d59154786542b` |
 | `submission/EMAIL_DECISION_BRIEF_DEC15.md` | 7,070 | `9a7aa1afe46e9b15` |
-| `submission/FINAL_FORM_DRAFT.md` | 27,848 | `85672c3c3aecc06e` |
-| `submission/FULL_STACK_REDEPLOY_PLAN.md` | 17,735 | `44a7c5152ba7e667` |
+| `submission/FINAL_FORM_DRAFT.md` | 27,848 | `15910a5be8e55c9d` |
+| `submission/FULL_STACK_REDEPLOY_PLAN.md` | 18,779 | `79e966ed947a266e` |
 | `submission/LIVE_PROOF_PLAN.md` | 19,431 | `1a3b6b8f96a8a046` |
-| `submission/README.md` | 1,494 | `6e4f6945034ff12b` |
-| `submission/SUBMISSION_DAY_RUNBOOK.md` | 11,870 | `86a2bc2561dd9f4a` |
+| `submission/README.md` | 1,494 | `aa43323113ead3eb` |
+| `submission/SUBMISSION_DAY_RUNBOOK.md` | 11,870 | `bbaef577f7bb8a18` |
 | `submission/SUBMISSION_PREVIEW.png` | 430,913 | `0a7743c0a971fc15` |
 | `submission/make_preview.py` | 8,870 | `7b148bfeb248e1b7` |

@@ -96,17 +96,33 @@ entitlement token is ever needed; the costed policy needs none
 
 ## 2. Gaps that must close before anyone broadcasts
 
-- **G-1: no deploy script deploys or wires ScopedAuthorization.**
-  `scripts/DeployGasPass.s.sol` and `scripts/DeployPerPolicyUnit.s.sol`
-  contain no SA deployment, no `setScopedAuthorization`, and no grant
-  registration (verified by grep at HEAD). `DeployPerPolicyUnit`
-  also assumes a shared registry already exists — the live registry
-  predates the SA pointer entirely. The rehearsal test above is
-  therefore the only executable form of the full sequence. Before a
-  live run: either extend the procedure script (with tests) or run
-  the sequence from a reviewed, pinned script whose dry-run output
-  is diffed against the rehearsal numbers. Hand-typed transactions
-  are not acceptable.
+- **G-1: CLOSED in code + tests (2026-12-12, branch
+  `improve-az2/s3-deploy-script`); NOT executed live.**
+  `scripts/DeployFullStackUnit.s.sol` is now the executable form of
+  the §1 sequence: fresh registry + ScopedAuthorization deployed and
+  wired (`registry.setScopedAuthorization`, step 4) + defender +
+  paymaster + reservation, streams OFF enforced, policy with
+  `requiresReservation = true`, derived defender cap/threshold,
+  gated `fundPolicy`, activation, and optional step-19 grant
+  registration when a sponsor signature is supplied (signing remains
+  a separate approval, G-2). Predicted CREATE addresses are derived
+  from the operator's starting nonce (`predictAddresses`), logged
+  before broadcast, and enforced: an occupied predicted address or
+  any deployed-vs-predicted mismatch stops the procedure, as do
+  streams-on, unnamed sponsor/user/reserver, empty allowlist,
+  funding above the declared outlay cap, partial reuse, and a reuse
+  registry whose SA pointer disagrees. Rehearsal:
+  `tests/security/DeployFullStackUnit.t.sol` (15 tests: funded/live
+  end-state wiring, deploy-only stop, reuse-run funding + grant
+  registration with scope discrimination, prediction derivation vs
+  `vm.computeCreateAddress`, and every stop condition) against the
+  pinned EntryPoint fixture — nothing deployed, no tx, no spend.
+  `DeployGasPass` / `DeployPerPolicyUnit` are unchanged (backward
+  compatible; neither wires SA — use the new script for a fresh
+  full-stack unit). Remaining before any live run: owner approval
+  with cap + wallet (G-2/G-3 identities and policy parameters), a
+  fork dry-run of the pinned script diffed against §1, and the §5
+  verifier. Hand-typed transactions remain not acceptable.
 - **G-2: reserver + sponsor + user identities** for the new unit
   must be named by the owner (the rehearsal uses throwaway
   addresses). The grant's sponsor signature is a signing action —
@@ -317,7 +333,7 @@ clean result. Alternatives run instead:
 ## 9. Decision asked of the owner (when ready)
 
 One of: (a) approve the full-stack redeploy at cap 0.13 PHRS +
-funding 0.1 PHRS + D→A top-up, after G-1 script work; (b) approve
+funding 0.1 PHRS + D→A top-up (G-1 script work done, above); (b) approve
 only the cheaper handleOps proof on the existing proof unit
 (≤0.001 PHRS, separate signing approval) and defer the redeploy;
 (c) defer both and submit with LIMITATIONS #13/#14 as written.
