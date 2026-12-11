@@ -554,6 +554,40 @@ export const gasPassRegistryAbi = [
   },
   {
     "type": "function",
+    "name": "getPolicyBounds",
+    "inputs": [
+      {
+        "name": "policyId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "requiresReservation",
+        "type": "bool",
+        "internalType": "bool"
+      },
+      {
+        "name": "maxSpendPerTx",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "perUserCap",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "sponsorBudget",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "getPolicyOfPaymaster",
     "inputs": [
       {
@@ -2637,6 +2671,22 @@ export const gasPassPaymasterErrorsAbi = [
   },
   {
     "type": "error",
+    "name": "StreamBoundsNotMet",
+    "inputs": [
+      {
+        "name": "policyId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "reason",
+        "type": "uint8",
+        "internalType": "uint8"
+      }
+    ]
+  },
+  {
+    "type": "error",
     "name": "StreamControllerInvalid",
     "inputs": []
   },
@@ -3330,6 +3380,25 @@ export const gasPassPaymasterEventsAbi = [
   },
   {
     "type": "event",
+    "name": "FallbackDebitFailed",
+    "inputs": [
+      {
+        "name": "streamId",
+        "type": "bytes32",
+        "indexed": true,
+        "internalType": "bytes32"
+      },
+      {
+        "name": "amount",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
     "name": "FeeCeilingUpdated",
     "inputs": [
       {
@@ -3738,6 +3807,31 @@ export const gasPassPaymasterEventsAbi = [
         "type": "uint32",
         "indexed": false,
         "internalType": "uint32"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "StreamBoundsEnforced",
+    "inputs": [
+      {
+        "name": "defender",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "globalSpendCap",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      },
+      {
+        "name": "boundPolicyId",
+        "type": "bytes32",
+        "indexed": false,
+        "internalType": "bytes32"
       }
     ],
     "anonymous": false
