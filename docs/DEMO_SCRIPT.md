@@ -6,13 +6,48 @@ Total spoken time ≈ 2:30 at a normal pace; leave the remaining time
 for questions.
 
 **Recording status (2026-12-11):** demo video v3 — a 2:30, 1080p60,
-captioned recording of this script with synthesized sound (no
-voiceover) — is public as a GitHub Release:
+captioned recording of an earlier version of this script with
+synthesized sound (no voiceover) — is public as a GitHub Release:
 https://github.com/Nsarosh/gaspass/releases/tag/demo-v3 (direct asset
-`gaspass-demo-v3.mp4`).
+`gaspass-demo-v3.mp4`). The release link stays valid; do not break it.
+
+**Video staleness — read before citing the recording.** The v3 video
+predates op4 (real target call), the native willPay adapter, the AI
+Sponsorship Intelligence Suite, the Frost Blue (`#4BC4DE`) identity,
+the live browser-local detector feed, and the ScopedAuthorization
+proof unit. Stale beats, exactly: (1) proof beat (~2:04) shows
+Foundry 1,527 / SDK 301 / app 307 at commit `98a2450` — current is
+Foundry 1,628/0/0, SDK 315/315, app 672/672 (detector 419/419,
+intelligence 40/40, monitor 59/59); (2) deployment beat (~1:50) says
+"two topologies … op2/op3" with no op4 and no proof unit; (3)
+limitations beat (~2:12) says "no live detector feed" — the AI screen
+now scans a bounded 10,000-block singleton window in-browser (UNKNOWN
+on RPC failure/empty window; no hosted service); (4) dashboard
+captures use the pre-Frost emerald identity. Boundary, quickstart,
+and reconciliation beats remain accurate. This script below is
+current; the recording is not — never present its counts as current.
+
+**Exact re-render plan (v4, owner-gated release upload):** assets live
+outside the repo in the demo workspace (`build_video_v3.py`,
+`captions-v3.srt`, `narration-script-v3.txt`, contact sheet). To
+re-render: copy the v3 builder to v4; update the proof-beat stats to
+1,628/315/672 (+ detector 419, intelligence 40, monitor 59) and the
+then-current HEAD; add op4 + proof-unit wording to the deployment
+beat; replace "no live detector feed" with the browser-local wording
+above; swap dashboard captures for Frost Blue captures (see
+`docs/SCREENSHOTS.md` — a fresh Proof & Verification capture against
+live reads is needed first; do not reuse the RPC-error identity
+capture); regenerate captions/narration text from the updated scene
+list; render 1080p60, verify with ffprobe (duration ~150 s) and a
+contact sheet; upload as a **new** release (e.g. `demo-v4`) and update
+README/form links only after the owner approves — keep `demo-v3`
+reachable. No re-render was performed in the session that wrote this
+note (fresh live captures + owner release approval are prerequisites).
 
 **First screenshot (submission form / opening slide):**
-`app/docs/screenshots/final-live-proof-verification.png` — the Proof &
+`app/docs/screenshots/final-live-proof-verification.png` (pre-Frost
+emerald capture — labelled as such; current UI is Frost Blue
+`#4BC4DE`, inventory in `docs/SCREENSHOTS.md`) — the Proof &
 Verification screen captured against live chain reads at block
 34,403,936. It shows, in one frame: the four trust axes (environment /
 RPC connection / configured-address check / historical verified
@@ -106,10 +141,15 @@ op3 tx
 
 > "Limitations, disclosed in the README: R-23 is open; the maximal
 > QuotaEngine configuration is advisory-only by owner decision;
-> streams are off; there is no public bundler and no live detector
-> feed; audits in the repo are agent audits, not an independent
-> external audit. Test suites: SDK, app and Foundry all green —
-> Foundry 1,628 passed / 0 failed / 0 skipped; SDK 315/315, app 672/672. The native willPay adapter is deployed as a parity-only policy ledger (holds no funds, pays no gas, no live native sponsorship)."
+> streams are off; there is no public bundler; the AI-screen detector
+> feed is browser-local over a 10,000-block singleton window with no
+> hosted service; audits in the repo are agent audits, not an
+> independent external audit. Test suites: Foundry 1,628 passed /
+> 0 failed / 0 skipped; SDK 315/315, app 672/672, detector 419/419,
+> intelligence 40/40, monitor 59/59. The native willPay adapter is a
+> parity-only policy ledger, and ScopedAuthorization scope enforcement
+> is live only on a minimal proof unit — singleton and unit remain
+> scope-blind, and the S1-02/03/04 fixes are in the repo, not yet live."
 
 ## Fallback if live RPC / explorer is unavailable
 
@@ -128,6 +168,8 @@ a live read.
 - An independent external audit (agent/model audits only, labelled).
 - A bundler-transported target call, streams live, a public bundler, live
   native willPay sponsorship (adapter is a deployed parity-only
-  policy ledger), a
-  live detector feed, or current RPC health/balances from historical
-  records.
+  policy ledger), a hosted detector service (the AI-screen feed is
+  browser-local, 10,000-block singleton window only), scope
+  enforcement on the singleton/unit (proof unit only), S1-02/03/04
+  live, current RPC health/balances from historical records, or the
+  v3 video's counts as current.

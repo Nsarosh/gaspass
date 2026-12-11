@@ -15,15 +15,17 @@ Improve sprint S3 merged (2026-12-11 night): ABI drift gate, adversarial CI gate
 Improve sprint S1 merged (2026-12-11 night): first-screen proof, LIVE/DEMO/UNKNOWN pill, Verify-in-2-minutes judge path, lazy adapters index 452.89->338.81 kB, app 672/672 (judgePath +19), proofEvidence counts current 1,628; mirrors re-synced.
 ScopedAuthorization proof unit LIVE (2026-12-11 night): owner cap raised to ~0.065 PHRS; S1 D->A 0.055 PHRS (tx 0x854c2d7fdd592a38e7bb1a58670fcbd0eae49485002a1ce915dbe5c60854582e); S2 12-tx minimal scoped stack all status 1, total gas 17,411,603, outlay 0.062411603 PHRS, wallet A final 0.014432284 nonce 74 (floor 0.012 respected). Lib 0x387c14405fb61e42379abd7e9273cc50e78c9160, registry 0x45fE53C26ded609f1F8d240270d303e99555096e, ScopedAuthorization 0x6BD64643d244386462bEcdbD4a90bF62C60e7e7f, paymaster 0x39786a85EB2A5f5199B6D8423Ca9f16e26C178E4, policy 0x5a126bdc3441742b235637ed9d338699a308d51704e97af3802dfc3e1c93757f, EP deposit 0.045 PHRS, isLive=true; defender/stream/reservation absent by design (proof unit, not full production; singleton/unit unchanged, deposits 4.999355403/1.998788892). S3 independent read-only verification 25/25 + discriminating evaluate/validate eth_calls (out-of-scope reverts UserNotAuthorized). Evidence RESULT.md + verify script + deployment/atlantic-scoped-proof-unit.json added; LIMITATIONS #13/README/form-draft/CHANGELOG mirrors re-synced. R-23 remains OPEN; nothing submitted or emailed.
 
+Evaluator/presentation A-Z sweep (2026-12-11, S1): README 5/15/60-min evaluator paths + demo-video v3 staleness disclosure (proof beat 1,527/301/307/commit 98a2450 superseded by 1,628/315/672; boundary/quickstart beats still accurate) + proof-unit deployment row + deadline corrected to owner-confirmed 19 Dec 21:59 Dhaka (submit 18 Dec); EVALUATOR_CHECKLIST/DEMO_SCRIPT/SUBMISSION_README/FAQ/FINAL_FORM_DRAFT stale detector-feed/hosted-demo/bundle-count/suite-count claims fixed, proof unit + AI suite rows added; new docs/SCREENSHOTS.md inventory + docs/README.md index + docs/social-preview.png (1280x640 Frost Blue card, owner upload pending) — new files are repo-only, bundle file set unchanged (109 files). Mirrors re-synced (PROJECT_README/SUBMISSION_README/feature-ui DEMO_SCRIPT+EVALUATOR_CHECKLIST+FAQ/submission FINAL_FORM_DRAFT). No deploy/spend/tx/submit/email; R-23 OPEN, streams OFF.
+
 | File | Bytes | SHA-256 (first 16) |
 |---|---:|---|
 | `EVIDENCE_PACK_INDEX.md` | 14,348 | `b7ab08a65226bb13` |
 | `FINAL_SUBMISSION_SUMMARY.md` | 8,594 | `5658cb0aee114558` |
-| `PROJECT_README.md` | 33,689 | `e85a53e06dbd9dd3` |
+| `PROJECT_README.md` | 37,046 | `6a7472e990cfdb6d` |
 | `README.md` | 5,492 | `379b2083d3bf905b` |
 | `SOURCE_REFERENCE.md` | 4,647 | `87ad57519335c053` |
 | `SUBMISSION_CHECKLIST.md` | 12,388 | `465319d2039270ce` |
-| `SUBMISSION_README.md` | 21,769 | `a996541570e87d0c` |
+| `SUBMISSION_README.md` | 22,485 | `547ccc0fff8b3be2` |
 | `SUBMISSION_ROUTE_AND_READINESS.md` | 10,144 | `43858b8eb3cc2639` |
 | `audit/ARCHITECTURE_REVIEW.md` | 9,963 | `2303be8209283fc5` |
 | `audit/BUG_FIX_REPORT.md` | 11,773 | `4f713e05dbd4fb18` |
@@ -67,10 +69,10 @@ ScopedAuthorization proof unit LIVE (2026-12-11 night): owner cap raised to ~0.0
 | `feature-ui/CI.md` | 5,705 | `96b5897cc150abad` |
 | `feature-ui/COMPONENT_INVENTORY.md` | 6,755 | `fb7dbfea0dd65e82` |
 | `feature-ui/DASHBOARD_GUIDE.md` | 15,940 | `1b0f4c3815d25eb1` |
-| `feature-ui/DEMO_SCRIPT.md` | 6,486 | `73441ab1e335bc51` |
-| `feature-ui/EVALUATOR_CHECKLIST.md` | 11,373 | `ef547a66561a9687` |
+| `feature-ui/DEMO_SCRIPT.md` | 9,173 | `ffdf440c2998ae96` |
+| `feature-ui/EVALUATOR_CHECKLIST.md` | 13,793 | `34eb69a23db17c23` |
 | `feature-ui/EXPLAINABILITY.md` | 6,455 | `e010cfeeab3953bd` |
-| `feature-ui/FAQ.md` | 15,360 | `c5f75b197c4392dc` |
+| `feature-ui/FAQ.md` | 15,770 | `99b24b62fa39d1d0` |
 | `feature-ui/FEATURE_EXPANSION_REPORT.md` | 18,325 | `c5307c59cae192e5` |
 | `feature-ui/FRONTEND_ARCHITECTURE.md` | 8,445 | `27c4606ddab9fb45` |
 | `feature-ui/HOSTED_DEMO_PLAN.md` | 3,324 | `65de9e36a3f0340c` |
@@ -119,7 +121,7 @@ ScopedAuthorization proof unit LIVE (2026-12-11 night): owner cap raised to ~0.0
 | `screenshots/screenshot-report.json` | 7,920 | `a0653673c9ac4e0c` |
 | `submission/DEADLINE_REGISTRATION_CHECKLIST.md` | 6,892 | `cc4570a38320c80f` |
 | `submission/EMAIL_DECISION_BRIEF_DEC15.md` | 7,070 | `9a7aa1afe46e9b15` |
-| `submission/FINAL_FORM_DRAFT.md` | 27,067 | `516c71d1f7eabc8e` |
+| `submission/FINAL_FORM_DRAFT.md` | 27,848 | `c2705069e04dd8f3` |
 | `submission/LIVE_PROOF_PLAN.md` | 19,431 | `1a3b6b8f96a8a046` |
 | `submission/README.md` | 1,494 | `06360060b28fd74d` |
 | `submission/SUBMISSION_DAY_RUNBOOK.md` | 11,870 | `0234b249bb447048` |

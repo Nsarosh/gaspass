@@ -164,9 +164,10 @@ Node ≥ 22.18 for the dashboard app, Python 3 for the detector.
 
 ## What were the 56 Foundry failures? (fixed in Phase 8.5.96)
 
-They are gone. The Foundry suite is now **fully green: 1,562 passed /
-0 failed / 0 skipped** (105 suites; 1,527 after Phase 8.5.96, +35
-native-adapter tests Phase 8.5.97, `forge test` exits 0), and CI
+They are gone. The Foundry suite is now **fully green: 1,628 passed /
+0 failed / 0 skipped** (107 suites; 1,527 after Phase 8.5.96, +35
+native-adapter tests Phase 8.5.97, +37 ScopedAuthorization
+scope-enforcement tests +29 Day 1 S1-02/03/04 security-fix tests 2026-12-11, `forge test` exits 0), and CI
 gates on exactly that — any failure, skip, or lost passing test fails
 the build (`docs/CI.md`).
 
@@ -185,9 +186,9 @@ deployment are unchanged. That does not mean the contracts are
 proven bug-free — only that this suite, as written, now passes in
 full; the open limitations below (R-23, QuotaEngine, MED-1 bound)
 stand exactly as before. The other suites are green as measured:
-SDK **315/315**, dashboard app **350/350**, detector **394/394**,
-monitor **59/59** (provenance and commands: `README.md` "Test
-evidence", `docs/QUICKSTART.md` §3). The submission bundle is 105
+SDK **315/315**, dashboard app **672/672**, detector **419/419**,
+intelligence **40/40**, monitor **59/59** (provenance and commands: `README.md` "Test
+evidence", `docs/QUICKSTART.md` §3). The submission bundle is 109
 files (`submission-bundle/MANIFEST.md`).
 
 ## What are the limitations?
@@ -213,9 +214,11 @@ Disclosed, not hidden (full list: `README.md` "Limitations",
 - **No public bundler** for Atlantic; bundler transport unverified
   end-to-end (live UserOps used direct `handleOps`); safe-mode
   bundling needs a Debug-API RPC the public endpoint lacks.
-- **Detector/monitor live feed unwired**: monitor figures are a dated
-  snapshot (pinned block 34,357,252, singleton-only), not a live
-  feed. Dashboard live adapter not exercised against Atlantic.
+- **Detector feed browser-local, monitor snapshot dated**: the AI
+  screen scans a bounded 10,000-block singleton window in-browser
+  (UNKNOWN on RPC failure/empty window; no hosted service); daemon
+  monitor figures elsewhere are a dated snapshot (pinned block
+  34,357,252, singleton-only), not a live feed.
 - **Native willPay adapter deployed, parity only**: `GasPassWillPayPolicy` is deployed on Pharos Atlantic (688689) at `0x044636D5c9C8c1d8061FACBBa4722183f3242DfA` (deploy tx `0xec7dd2426b6024189063290e5fea39c63e149254ace9d0cb5289cb3557ebcb9c`, block 34,422,035, code 6,438 B) as an **own-funded, self-administered policy ledger**: its budgets are accounting units granted by its owner; the contract holds no funds and pays no gas. Boundary checks against it demonstrate Decision 0/8/9 **parity of policy behaviour** only. This does **not** claim live native type-0x53 sponsorship through GasPass: payer registration and locked-balance funding in SponsorRegistry are organizer-gated (~200 PROS water level) and were not performed. ABI mismatch, stated plainly: our `checkPayment(address,address,bytes4,uint256,uint256) -> Decision` differs from ChallengeSponsor's `checkPayment(PaymentContext) -> (uint8,uint256,uint256)`; if the protocol calls the payer contract, this adapter as-is cannot answer. Full record: `evidence/native-willpay-adapter/`
   (`docs/NATIVE_WILLPAY_ADAPTER.md`).
 - **Timelock undeployed**, no signers; single-operator interim.
@@ -227,14 +230,17 @@ Disclosed, not hidden (full list: `README.md` "Limitations",
 ## Is there a demo video or hosted demo?
 
 Yes — demo video v3 (2:30, 1080p60, captioned, synthesized sound,
-no voiceover) is public as a GitHub Release:
+no voiceover; proof beat stale — Foundry 1,527/SDK 301/app 307,
+current 1,628/315/672, see `docs/DEMO_SCRIPT.md`) is public as a
+GitHub Release:
 https://github.com/Nsarosh/gaspass/releases/tag/demo-v3 (direct asset
 `gaspass-demo-v3.mp4`). Script: `docs/DEMO_SCRIPT.md`. Hosted demo
 (read-only): https://nsarosh.github.io/gaspass/ — GitHub Pages,
 deployed 2026-12-11 (owner-approved), LIVE read-only Atlantic RPC
 default (LIVE only where actually read; RPC failure NOT CONNECTED /
 UNKNOWN); demo/sample toggle DEMO-labelled; stream/trust
-UNCONFIGURED, detector/D2 unavailable live. The offline quickstart /
+UNCONFIGURED; AI-screen detector feed browser-local (10,000-block
+singleton window), D2 sections a dated snapshot. The offline quickstart /
 `./judge-repro.sh` above is the reproducible demo path; labelled
 screenshots are in `app/docs/screenshots/`.
 

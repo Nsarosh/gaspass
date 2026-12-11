@@ -36,9 +36,13 @@ testnet (chain ID **688689**), built on the canonical ERC-4337 EntryPoint
 v0.7.0 at `0x0000000071727De22E5E9d8BAf0edAc6f37da032`. A sponsor funds a
 paymaster policy; user operations are sponsored under per-policy caps,
 reservations, and a self-defending controller, with exact postOp
-accounting (the I1 identity below). Two topologies are live: a singleton
+accounting (the I1 identity below). Two production topologies are live: a singleton
 paymaster and a per-policy unit paymaster (the B-1:1 topology, in which a
-compromised sponsor is bounded to its own policy's deposit).
+compromised sponsor is bounded to its own policy's deposit), plus a
+minimal ScopedAuthorization proof unit (paymaster
+`0x39786a85EB2A5f5199B6D8423Ca9f16e26C178E4`; defender/stream/
+reservation absent, no sponsored UserOp claimed; singleton/unit
+scope-blind — Limitations #13).
 
 ## Historical Atlantic deployment (verified at deployment time)
 
@@ -177,7 +181,11 @@ The paymaster contract changed **0 bytes** during the expansion
   (`ACCESSIBILITY_REPORT.md`); no screen-reader session has been run
   (disclosed below).
 - Screenshots in `app/docs/screenshots/` (23 overhaul PNGs, 01–23,
-  Phase 8.5.83, plus 6 final live/demo PNGs and screenshot report).
+  Phase 8.5.83, plus 6 final live/demo PNGs, 4 Frost Blue identity
+  PNGs, and screenshot report). Currency inventory — which captures
+  match the current Frost Blue UI and which are stale:
+  `docs/SCREENSHOTS.md`. Demo video v3 proof beat is likewise stale
+  (1,527/301/307); see `docs/DEMO_SCRIPT.md`.
 
 ## Audit (Nemotron, Phase 8.5.77) and owner decisions (8.5.80)
 
@@ -274,7 +282,7 @@ Foundry/detector labelled by measurement commit)
   fallback events F3, mid-plan divergence F7 — see
   `detector/tests_adversarial/README.md`).
 - **App: 672/672** (354 baseline + aiIntelligence 89 + copilot 124 +
-  detectorFeed 86 + judgePath 19, judgePath 19), typecheck exit 0, build exit 0;
+  detectorFeed 86 + judgePath 19), typecheck exit 0, build exit 0;
   **WCAG 2.2 AA** on contrast recomputation.
 - Compiled sizes (`forge build --sizes`, 8.5.84): paymaster 23,520 B
   (margin 1,056 B), library 22,793 B (margin 1,783 B), QuotaEngine
@@ -294,9 +302,11 @@ Foundry/detector labelled by measurement commit)
   re-measured in Phase 8.5.84; 57,087 / 2,913 was the 8.5.81
   measurement); future gas growth must still be monitored against the
   stipend.
-- **D2 fallback events + detector alerts are unavailable live**: no
-  detector feed is wired; monitor figures are a dated snapshot
-  (pinned block 34,357,252, 2026-12-11), not a live feed.
+- **Detector feed is browser-local and bounded**: the AI screen scans
+  a 10,000-block singleton window in-browser (UNKNOWN on RPC
+  failure/empty window, no hosted service); D2/daemon monitor figures
+  elsewhere remain a dated snapshot (pinned block 34,357,252,
+  2026-12-11), not a live feed.
 - **Streams are OFF**; the stream-settled I1 variant is unproven.
 - **`PostOpRevertReason` live decoding is unproven** — no live instance
   exists (the event exists only in the EntryPoint v0.7 interface).
@@ -306,8 +316,9 @@ Foundry/detector labelled by measurement commit)
   via `handleOps` directly.
 - **Alchemy `eth_getLogs` 10-block cap** constrains log scanning; the
   monitor fails closed under it.
-- **Dashboard live adapter not exercised against Atlantic**; demo and
-  live data are never mixed, and no fake live data is shown.
+- **Hosted dashboard is LIVE-default read-only** (https://nsarosh.github.io/gaspass/;
+  UNKNOWN/NOT CONNECTED on RPC failure, not a live-health guarantee);
+  demo and live data are never mixed, and no fake live data is shown.
 - **No screen-reader session** has been run (WCAG 2.2 AA passes on
   contrast recomputation and keyboard checks only).
 - Static analysis (slither/solhint) was not re-run in the audit phase
@@ -318,7 +329,8 @@ Foundry/detector labelled by measurement commit)
   (wallet A holds all keys/roles until handover).
 - **Monitor snapshot is singleton-only** (dated, pinned block
   34,357,252); the unit paymaster has no equivalent live monitor
-  snapshot, and no detector feed is wired live.
+  snapshot, and the AI-screen live feed is likewise singleton-only
+  and browser-local (10,000-block window).
 - **Rig pin is REHEARSAL-ONLY** — rehearsal evidence, not live
   evidence; it must not be cited as a live deployment pin.
 - **Public repo live; clean-clone gate PASSED (2026-12-11, Phase 8.5.92 Session 7):**
