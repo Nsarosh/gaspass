@@ -106,22 +106,23 @@ contract S2StreamLinkGapTest is Phase8518R23PauseFixTest {
     ///         C5 binding check reads the binding for B, which names
     ///         pmB; nothing reads the stream's own policyId). The
     ///         pinned stream id in the context is sidA.
-    function test_SLgap_directValidationPasses() public {
-        (GasPassPaymaster pmB,, bytes32 idB, GasStreamController scB, bytes32 sidA) = _freshMismatchUnit();
+    function test_SLgap_directValidationRevertsStreamPolicyMismatch() public {
+        (GasPassPaymaster pmB, bytes32 idA, bytes32 idB,, bytes32 sidA) = _freshMismatchUnit();
         PackedUserOperation memory op = _buildVictimOpFor(
             address(pmB), address(ownerAccount), idB, uint48(block.timestamp + 900), _nonce(address(ownerAccount)), 1 gwei
         );
         // Direct `validatePaymasterUserOp` from the EntryPoint, V5
         // pattern (maxCost 0.0005 ether < delta, C5b pattern).
         bytes32 hash = _userOpHash(op);
+        // 8.5.96 flip: the stream-link check now reads the linked
+        // stream's policyId at validation and reverts loud.
         vm.prank(ENTRYPOINT);
-        (bytes memory context,) = pmB.validatePaymasterUserOp(op, hash, 0.0005 ether);
-        // The context is abi.encode(policyId, sender, userOpHash,
-        // streamId, ...): word 3 is the pinned stream id.
-        (,,, bytes32 pinned,,,,) = abi.decode(
-            context, (bytes32, address, bytes32, bytes32, uint256, uint256, uint256, uint256)
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                GasPassPaymasterLib.StreamPolicyMismatch.selector, sidA, idA, idB
+            )
         );
-        assertEq(pinned, sidA, "GAP: validation pins the policy-A stream for a policy-B op");
+        pmB.validatePaymasterUserOp(op, hash, 0.0005 ether);
     }
 
     /// @dev Pre-`handleOps` snapshot, carried as one memory struct
@@ -139,7 +140,7 @@ contract S2StreamLinkGapTest is Phase8518R23PauseFixTest {
     ///         exactly one `StreamSpenderRevokedFallbackToBase`, 1
     ///         `SpendSettled`, 0 `PostOpRevertReason`, stream quota
     ///         untouched, charge on B's base ledger.
-    function test_SLgap_handleOps_fallsBackViaRevokeEvent() public {
+    function test_SLgap_handleOps_rejectedAA33StreamPolicyMismatch() public {
         (GasPassPaymaster pmB, bytes32 idA, bytes32 idB, GasStreamController scB, bytes32 sidA) = _freshMismatchUnit();
         GapBefore memory before = GapBefore({
             streamSpent: scB.getStream(sidA).spent,
@@ -155,9 +156,26 @@ contract S2StreamLinkGapTest is Phase8518R23PauseFixTest {
 
         PackedUserOperation[] memory ops = new PackedUserOperation[](1);
         ops[0] = op;
-        vm.recordLogs();
+        // 8.5.96 flip: validation reverts StreamPolicyMismatch, so
+        // the EntryPoint rejects the bundle AA33 — nothing settles,
+        // nothing is charged, stream/base untouched.
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                IEntryPointV07.FailedOpWithRevert.selector,
+                uint256(0),
+                "AA33 reverted",
+                abi.encodeWithSelector(
+                    GasPassPaymasterLib.StreamPolicyMismatch.selector, sidA, idA, idB
+                )
+            )
+        );
         _handleOps(ops);
-        _verifyGapSettled(pmB, idA, idB, scB, sidA, hash, before, vm.getRecordedLogs());
+        assertFalse(pmB.settled(hash), "op never settled");
+        assertEq(scB.getStream(sidA).spent, before.streamSpent, "stream quota untouched");
+        assertEq(registry.getUserSpent(idB, address(ownerAccount)), before.baseSpent, "base ledger untouched");
+        assertEq(entryPoint.balanceOf(address(pmB)), before.deposit, "deposit untouched");
+        assertEq(pmB.settledSpent(), before.settledSpent, "settledSpent untouched");
+        assertEq(beneficiary.balance, before.beneficiary, "beneficiary untouched");
     }
 
     /// @dev GAP-2 assertion tail, split out so the test function stays

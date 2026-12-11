@@ -43,8 +43,9 @@ session run).
 
 ## Headline numbers (Session 4 integration; Foundry/detector labelled)
 
-- Foundry **1,469 passed / 56 failed / 2 skipped** — the 56 are the known
-  pre-existing baseline failures, disclosed, not hidden.
+- Foundry **1,527 passed / 0 failed / 0 skipped** (104 suites, exit 0,
+  fully green since Phase 8.5.96; the former 56 failures + 2 skips were
+  test-rig setup and outdated expectations, zero contract bugs).
 - SDK **301/301**, app **307/307** (typecheck + build exit 0; SDK
   typecheck:examples + offline quickstart also exit 0), detector
   **377/377**, monitor **38/38** (detector measured at `f56148a`).

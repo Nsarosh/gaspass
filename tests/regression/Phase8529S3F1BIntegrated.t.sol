@@ -327,7 +327,7 @@ contract Phase8529S3F1BIntegratedTest is Test {
     ///         `isStreamInactive` and zeroes the streamId in the ctx,
     ///         so postOp settles base-only without ever reaching the
     ///         cancelled branch.
-    function test_BI5_cancelledPinnedStreamStillRevertsLoud() public {
+    function test_BI5_cancelledPinnedStreamSettlesViaCancelFallback() public {
         PackedUserOperation memory op = _buildOp(address(account), _nonce(address(account)), 1 gwei);
         bytes32 h = _userOpHash(op);
         vm.prank(ENTRYPOINT);
@@ -336,8 +336,12 @@ contract Phase8529S3F1BIntegratedTest is Test {
         vm.prank(ENTRYPOINT);
         (bool ok, bytes memory ret) =
             address(paymaster).call(abi.encodeCall(paymaster.postOp, (PostOpMode.opSucceeded, ctx, 0.00032 ether, 1 gwei)));
-        assertFalse(ok, "cancelled pinned stream must still revert postOp loud (R-1 preserved)");
-        assertEq(bytes4(ret), GasPassPaymaster.StreamDebitFailed.selector, "revert is exactly StreamDebitFailed");
-        assertFalse(paymaster.settled(h), "settled mark not set");
+        // 8.5.96 flip: D2-C shipped — cancelled pinned stream
+        // settles base-only recorded via cancel fallback.
+        assertTrue(ok, "cancelled pinned stream settles base-only (D2-C)");
+        assertEq(ret.length, 0, "no revert returndata");
+        assertTrue(paymaster.settled(h), "settled mark set");
+        assertEq(registry.getUserSpent(policyId, address(account)), 0.00097 ether, "recorded base-only");
+        assertEq(stream.getStream(streamId).spent, 0, "cancelled stream never debited");
     }
 }

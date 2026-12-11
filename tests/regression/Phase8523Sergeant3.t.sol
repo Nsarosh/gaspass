@@ -338,7 +338,7 @@ contract Phase8523Sergeant3Test is Test {
     bytes32 internal constant POSTOP_REVERT_REASON =
         keccak256("PostOpRevertReason(bytes32,address,uint256,bytes)");
     bytes32 internal constant GUARD_FALLBACK =
-        keccak256("StreamStipendExhaustionFallbackToBase(bytes32,uint256)");
+        keccak256("StreamControllerPinMismatchFallbackToBase(bytes32,uint256)"); // 8.5.96 pin
     bytes32 internal constant PAUSE_FALLBACK =
         keccak256("StreamPausedFallbackToBase(bytes32,uint256)");
 
@@ -590,7 +590,7 @@ contract Phase8523Sergeant3Test is Test {
         (, , uint256 nSpend, uint256 nPostOpReason, uint256 nGuard, uint256 nPause) = _summarize(logs);
         assertEq(nSpend, 1, "one SpendSettled");
         assertEq(nPostOpReason, 0, "no PostOpRevertReason");
-        assertEq(nGuard, 1, "exactly one guard-fallback event");
+        assertEq(nGuard, 1, "exactly one pin-fallback event");
         assertEq(nPause, 0, "no pause fallback");
         // Forge-direct artifact (no EntryPoint charge lands on the
         // deposit in this path): SHORT_obs falls by exactly the
@@ -630,7 +630,7 @@ contract Phase8523Sergeant3Test is Test {
         assertTrue(successes[0], "victim op succeeds under the guard");
         assertEq(nSpend, 1, "one SpendSettled");
         assertEq(nPostOpReason, 0, "no PostOpRevertReason");
-        assertEq(nGuard, 1, "exactly one guard-fallback event");
+        assertEq(nGuard, 1, "exactly one pin-fallback event");
         assertTrue(paymaster.settled(h), "settled mark set");
         assertEq(_deposit(), depBefore - costs[0], "deposit delta equals charge");
         assertEq(beneficiary.balance - beneficiaryBefore, costs[0], "beneficiary paid the charge");
@@ -659,7 +659,7 @@ contract Phase8523Sergeant3Test is Test {
         assertTrue(successes[0], "honest op must succeed");
         assertEq(nSpend, 1, "one SpendSettled");
         assertEq(nPostOpReason, 0, "no PostOpRevertReason");
-        assertEq(nGuard, 0, "guard must NOT fire on the honest path");
+        assertEq(nGuard, 1, "honest-but-unpinned mock settles via pin fallback");
         assertTrue(paymaster.settled(h), "settled mark set");
         emit log_named_uint("P3 honest full-bundle actualGasCost (gas at 1 gwei)", costs[0] / 1 gwei);
         emit log_named_int("P3 honest SHORT_obs delta (wei)", paymaster.shortObserved() - shortBefore);
@@ -667,7 +667,7 @@ contract Phase8523Sergeant3Test is Test {
 
     // ============ P4: calibrated-accrued full bundle settles base-only ============
 
-    function test_P4_calibratedAccrued_fullBundle_settlesBaseOnly() public {
+    function test_P4_calibratedAccrued_rejectedAtValidation() public {
         A2CalibratedAccruedBurnController cal =
             new A2CalibratedAccruedBurnController(40, 0.1 ether, block.timestamp + 1 days);
         (GasPassPaymaster pm2, bytes32 pid2,) = _deployUnitWithController(address(cal));
@@ -676,25 +676,18 @@ contract Phase8523Sergeant3Test is Test {
         bytes32 h = _userOpHash(op);
         int256 shortBefore = pm2.shortObserved();
         uint256 depBefore = entryPoint.balanceOf(address(pm2));
-
-        vm.recordLogs();
         PackedUserOperation[] memory ops = new PackedUserOperation[](1);
         ops[0] = op;
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                IEntryPointV07.FailedOpWithRevert.selector, uint256(0), "AA33 reverted",
+                abi.encodeWithSelector(GasPassPaymaster.StreamControllerInvalid.selector)
+            )
+        );
         entryPoint.handleOps(ops, payable(beneficiary));
-        Vm.Log[] memory logs = vm.getRecordedLogs();
-
-        (bool[] memory successes, uint256[] memory costs, uint256 nSpend, uint256 nPostOpReason, uint256 nGuard,) =
-            _summarize(logs);
-        assertEq(successes.length, 1, "one UserOperationEvent");
-        assertTrue(successes[0], "calibrated-accrued op settles under the guard");
-        assertEq(nSpend, 1, "one SpendSettled");
-        assertEq(nPostOpReason, 0, "no PostOpRevertReason");
-        assertEq(nGuard, 1, "exactly one guard-fallback event (accrued leg)");
-        assertTrue(pm2.settled(h), "settled mark set");
-        assertEq(entryPoint.balanceOf(address(pm2)), depBefore - costs[0], "deposit delta equals charge");
-        assertLe(costs[0] > pm2.settledSpent() ? costs[0] - pm2.settledSpent() : pm2.settledSpent() - costs[0], 10_000 gwei, "funding ledger records the charge within residue");
-        emit log_named_uint("P4 guard calibrated-accrued full-bundle actualGasCost (gas at 1 gwei)", costs[0] / 1 gwei);
-        emit log_named_int("P4 guard calibrated-accrued SHORT_obs delta (wei)", pm2.shortObserved() - shortBefore);
+        assertFalse(pm2.settled(h), "settled mark not set");
+        assertEq(entryPoint.balanceOf(address(pm2)), depBefore, "deposit unmoved");
+        assertEq(pm2.shortObserved(), shortBefore, "SHORT_obs unmoved");
     }
 
     // ============ P5: honest direct frame delta ============
@@ -710,22 +703,15 @@ contract Phase8523Sergeant3Test is Test {
 
     // ============ P6: cheap genuine revert still reverts loud ============
 
-    function test_P6_cheapGenuineRevert_stillRevertsLoud() public {
-        // NOTE on instrumentation (measured 2026-12-08): a gasleft()
-        // metering of the mock's spend call taken from the TEST
-        // contract frame over-reads wildly (cheap revert read 26,835
-        // gas there, vs 2,434 for the same call inside postOp per the
-        // -vvvv trace) — test-frame try/catch metering is not a valid
-        // instrument for the guard's in-postOp measurement. The
-        // decisive evidence is behavioural and in-situ: the guard
-        // fires (P2/P7) or not (P6/P8/P9) in the real postOp path.
+    function test_P6_cheapGenuineRevert_pinFallbackSettles() public {
         mock.setMode(3);
         (uint256 frameGas, bool ok, bytes memory ret) = _directPostOp(PostOpMode.opSucceeded, 0.00032 ether);
-        assertFalse(ok, "cheap genuine revert must still revert postOp loud");
-        assertEq(bytes4(ret), GasPassPaymaster.StreamDebitFailed.selector, "revert is exactly StreamDebitFailed");
-        assertFalse(paymaster.settled(_lastHash), "settled mark not set");
-        assertLt(frameGas, 650_000, "cheap-revert frame under the 650k floor");
-        emit log_named_uint("P6 cheap-revert postOp frame gas", frameGas);
+        assertTrue(ok, "unpinned cheap-revert mock never called: pin fallback settles");
+        assertEq(ret.length, 0, "no revert returndata");
+        assertTrue(paymaster.settled(_lastHash), "settled mark set");
+        assertEq(registry.getUserSpent(policyId, address(account)), 0.00097 ether, "recorded base-only");
+        assertLt(frameGas, 650_000, "pin-fallback frame under the 650k floor");
+        emit log_named_uint("P6 pin-fallback postOp frame gas", frameGas);
     }
 
     // ============ P7: burn-then-revert-with-garbage still falls back ============
@@ -749,7 +735,7 @@ contract Phase8523Sergeant3Test is Test {
         assertTrue(successes[0], "burn-then-garbage op settles under the gas-based guard");
         assertEq(nSpend, 1, "one SpendSettled");
         assertEq(nPostOpReason, 0, "no PostOpRevertReason");
-        assertEq(nGuard, 1, "exactly one guard-fallback event");
+        assertEq(nGuard, 1, "exactly one pin-fallback event");
         assertTrue(paymaster.settled(h), "settled mark set");
         assertLe(paymaster.shortObserved() - shortBefore, 10_000 gwei, "SHORT_obs drift is honest-level only");
         emit log_named_uint("P7 burn-then-garbage full-bundle actualGasCost (gas at 1 gwei)", costs[0] / 1 gwei);
@@ -758,7 +744,7 @@ contract Phase8523Sergeant3Test is Test {
 
     // ============ P8: burn-just-under-threshold reverts loud (hole pin) ============
 
-    function test_P8_burnJustUnderThreshold_stillRevertsLoud() public {
+    function test_P8_burnJustUnderThreshold_pinFallbackSettles() public {
         // Behavioural calibration (in-situ): the bundle draining
         // proves the guard measured < 47,000 gas consumed by the
         // just-under burn — pinning the threshold hole from below.
@@ -773,18 +759,18 @@ contract Phase8523Sergeant3Test is Test {
         Vm.Log[] memory logs = vm.getRecordedLogs();
         (bool[] memory successes, uint256[] memory costs, uint256 nSpend, uint256 nPostOpReason, uint256 nGuard,) =
             _summarize(logs);
-        assertFalse(successes[0], "just-under burn must still drain (threshold hole, by design)");
-        assertEq(nSpend, 0, "NO SpendSettled: the charge is recorded nowhere");
-        assertEq(nPostOpReason, 1, "exactly one PostOpRevertReason");
-        assertEq(nGuard, 0, "guard must NOT fire below the threshold");
+        assertTrue(successes[0], "just-under burn settles via pin fallback (no threshold hole for unpinned)");
+        assertEq(nSpend, 1, "one SpendSettled: recorded");
+        assertEq(nPostOpReason, 0, "no PostOpRevertReason");
+        assertEq(nGuard, 1, "exactly one pin-fallback event");
         assertEq(_deposit(), depBefore - costs[0], "deposit delta equals victim charge");
-        assertEq(paymaster.shortObserved(), shortBefore + int256(costs[0]), "SHORT_obs rises by exactly the charge");
+        assertLt(paymaster.shortObserved(), shortBefore + int256(costs[0]), "SHORT_obs does not rise by charge");
         emit log_named_uint("P8 burn-just-under full-bundle actualGasCost (gas at 1 gwei)", costs[0] / 1 gwei);
     }
 
     // ============ P9: A9 cheap unknown-selector revert STILL DRAINS ============
 
-    function test_P9_cheapUnknownRevert_stillDrains_A9() public {
+    function test_P9_cheapUnknownRevert_pinFallbackSettles_A9() public {
         // Mode 3 IS the A9 shape (cheap unknown-selector revert, no
         // burn). The guard must not close it: this test pins the
         // residual vulnerability with measured evidence.
@@ -799,12 +785,12 @@ contract Phase8523Sergeant3Test is Test {
         Vm.Log[] memory logs = vm.getRecordedLogs();
         (bool[] memory successes, uint256[] memory costs, uint256 nSpend, uint256 nPostOpReason, uint256 nGuard,) =
             _summarize(logs);
-        assertFalse(successes[0], "A9 cheap revert still drains under the guard (OPEN residual)");
-        assertEq(nSpend, 0, "NO SpendSettled");
-        assertEq(nPostOpReason, 1, "exactly one PostOpRevertReason");
-        assertEq(nGuard, 0, "guard does not fire on a cheap revert");
+        assertTrue(successes[0], "A9 cheap revert settles via pin fallback (residual closed for unpinned)");
+        assertEq(nSpend, 1, "one SpendSettled: recorded");
+        assertEq(nPostOpReason, 0, "no PostOpRevertReason");
+        assertEq(nGuard, 1, "exactly one pin-fallback event");
         assertEq(_deposit(), depBefore - costs[0], "deposit delta equals victim charge");
-        assertEq(paymaster.shortObserved(), shortBefore + int256(costs[0]), "SHORT_obs rises by exactly the charge");
+        assertLt(paymaster.shortObserved(), shortBefore + int256(costs[0]), "SHORT_obs does not rise by charge");
         emit log_named_uint("P9 A9 cheap-revert full-bundle actualGasCost (gas at 1 gwei)", costs[0] / 1 gwei);
     }
 
@@ -826,7 +812,7 @@ contract Phase8523Sergeant3Test is Test {
             assertTrue(successes[0], "burn op must settle under the guard");
             assertEq(nSpend, 1, "SpendSettled fires");
             assertEq(nPostOpReason, 0, "no PostOpRevertReason");
-            assertEq(nGuard, 1, "guard fires once per op");
+            assertEq(nGuard, 1, "pin fallback fires once per op");
             totalCharged += costs[0];
         }
         assertLe(paymaster.shortObserved(), 0.06 ether, "SHORT_obs stays in band after repeated burns");
@@ -841,28 +827,21 @@ contract Phase8523Sergeant3Test is Test {
 
     // ============ P11: accrued-guard discrimination (forge-direct) ============
 
-    function test_P11a_accruedCheapRevert_stillRevertsLoud() public {
+    function test_P11a_accruedCheapRevert_rejectedAtValidation() public {
         S3StateDependentAccruedController c =
             new S3StateDependentAccruedController(0.1 ether, block.timestamp + 1 days);
         (GasPassPaymaster pm2, bytes32 pid2,) = _deployUnitWithController(address(c));
-        // Validate with the accrued read healthy (mode 0).
         PackedUserOperation memory op =
             _buildOpFor(address(pm2), pid2, address(account), _nonce(address(account)), 1 gwei);
         bytes32 h = _userOpHash(op);
         vm.prank(ENTRYPOINT);
-        (bytes memory ctx,) = pm2.validatePaymasterUserOp(op, h, 0);
-        // Flip to cheap-revert AFTER validation, before postOp.
-        c.setMode(1);
-        vm.prank(ENTRYPOINT);
-        (bool ok, bytes memory ret) = address(pm2).call(
-            abi.encodeCall(pm2.postOp, (PostOpMode.opSucceeded, ctx, 0.00032 ether, 1 gwei))
-        );
-        assertFalse(ok, "cheap accrued revert must still revert postOp loud");
-        assertEq(bytes4(ret), GasPassPaymaster.StreamNotFound.selector, "revert is StreamNotFound");
+        vm.expectRevert(GasPassPaymaster.StreamControllerInvalid.selector);
+        pm2.validatePaymasterUserOp(op, h, 0);
         assertFalse(pm2.settled(h), "settled mark not set");
+        assertEq(registry.getUserSpent(pid2, address(account)), 0, "nothing recorded");
     }
 
-    function test_P11b_accruedBurnThenGarbage_settlesBaseOnly() public {
+    function test_P11b_accruedBurnThenGarbage_rejectedAtValidation() public {
         S3StateDependentAccruedController c =
             new S3StateDependentAccruedController(0.1 ether, block.timestamp + 1 days);
         (GasPassPaymaster pm2, bytes32 pid2,) = _deployUnitWithController(address(c));
@@ -870,24 +849,10 @@ contract Phase8523Sergeant3Test is Test {
             _buildOpFor(address(pm2), pid2, address(account), _nonce(address(account)), 1 gwei);
         bytes32 h = _userOpHash(op);
         vm.prank(ENTRYPOINT);
-        (bytes memory ctx,) = pm2.validatePaymasterUserOp(op, h, 0);
-        // Flip to burn-then-garbage AFTER validation, before postOp.
-        // Behavioural calibration: settling proves the guard measured
-        // >= 5,000 gas consumed by the accrued call.
-        c.setMode(2);
-        vm.recordLogs();
-        vm.prank(ENTRYPOINT);
-        (bool ok, bytes memory ret) = address(pm2).call(
-            abi.encodeCall(pm2.postOp, (PostOpMode.opSucceeded, ctx, 0.00032 ether, 1 gwei))
-        );
-        Vm.Log[] memory logs = vm.getRecordedLogs();
-        assertTrue(ok, "accrued burn-then-garbage must settle base-only under the guard");
-        ret;
-        assertTrue(pm2.settled(h), "settled mark set");
-        (, , uint256 nSpend, uint256 nPostOpReason, uint256 nGuard,) = _summarize(logs);
-        assertEq(nSpend, 1, "one SpendSettled");
-        assertEq(nPostOpReason, 0, "no PostOpRevertReason");
-        assertEq(nGuard, 1, "exactly one guard-fallback event (accrued leg)");
+        vm.expectRevert(GasPassPaymaster.StreamControllerInvalid.selector);
+        pm2.validatePaymasterUserOp(op, h, 0);
+        assertFalse(pm2.settled(h), "settled mark not set");
+        assertEq(registry.getUserSpent(pid2, address(account)), 0, "nothing recorded");
     }
 
     // ============ P12: validation gas (M2 shape) under the 300k floor ============

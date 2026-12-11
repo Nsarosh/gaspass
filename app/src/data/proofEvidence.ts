@@ -134,16 +134,16 @@ export const PROOF_LEDGER_HEADLINE = {
 } as const;
 
 /* ------------------------------------------------------------------ */
-/* Test evidence — final Phase 8.5.84 battery                                */
+/* Test evidence — Foundry Phase 8.5.96; other rows Phase 8.5.84 battery    */
 /* ------------------------------------------------------------------ */
 
 export const TEST_EVIDENCE = {
   foundry: {
-    passed: 1_469,
-    failed: 56,
-    skipped: 2,
+    passed: 1_527,
+    failed: 0,
+    skipped: 0,
     total: 1_527,
-    note: 'Phase 8.5.84 hardening: 1,469/56/2 (104 suites). Baseline c5ca41e was 1,443/56/2; +26 reported tests from the new regression file (5 new + 21 inherited), failing count unchanged at the known baseline, no test weakened.',
+    note: 'Phase 8.5.96: 1,527/0/0 (104 suites, exit 0, fully green). The former 56 failures + 2 skips (1,469/56/2 at 8.5.84) were 21 test-rig setup + 35 outdated expectations, zero contract bugs; fix touched tests/ only.',
   },
   quotaProof: {
     scenarios: '16/16 PASS',
@@ -165,7 +165,7 @@ export const TEST_EVIDENCE = {
     hardening: '53/53',
     note: 'App battery re-run at Phase 8.5.84: 288/288 checks (19 optimizer + 7 rejections + 49 intelligence + 84 live-evidence + 76 proof-evidence + 53 hardening), typecheck exit 0, build exit 0.',
   },
-  source: 'Phase 8.5.84 coordinator-verified battery',
+  source: 'Foundry Phase 8.5.96; SDK/app rows Phase 8.5.84 coordinator-verified battery',
 } as const;
 
 /* ------------------------------------------------------------------ */

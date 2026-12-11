@@ -343,7 +343,7 @@ contract Phase8519D2RRevokeFixTest is Phase8518R23PauseFixTest {
     ///         Closing this needs D2-C (a separate owner decision to
     ///         overturn R-1). A PASS here is VULNERABILITY EVIDENCE
     ///         for the OPEN cancel half, not a failure of D2-R.
-    function test_R6_revokePlusCancel_stillDrains_residualPin() public {
+    function test_R6_revokePlusCancel_settlesViaCancelFallback() public {
         uint256 nonce0 = _nonce(address(ownerAccount));
         PackedUserOperation[] memory ops = new PackedUserOperation[](3);
         ops[0] = _revokeTriggerOp(nonce0, 1 gwei);
@@ -359,12 +359,13 @@ contract Phase8519D2RRevokeFixTest is Phase8518R23PauseFixTest {
         _handleOps(ops);
         Vm.Log[] memory logs = vm.getRecordedLogs();
 
-        uint256 victimCharge = _assertDrain(logs, depBefore, spentBefore, beneficiaryBefore, shortBefore, 2, 3);
+        uint256 victimCharge = _assertSettled(logs, depBefore, spentBefore, beneficiaryBefore, shortBefore, 2, 3);
         assertTrue(stream2.isStreamCancelled(streamId2), "trigger: stream is cancelled");
         assertFalse(stream2.authorizedSpenders(address(paymaster)), "trigger: spender flag revoked");
-        assertEq(_countTopic(logs, FALLBACK_REVOKED), 0, "no revoke fallback: the cancelled check fires first");
+        assertEq(_countTopic(logs, FALLBACK_REVOKED), 0, "no revoke fallback: cancel branch fires first");
+        assertEq(_countTopic(logs, FALLBACK_CANCELLED), 1, "exactly one cancel fallback (D2-C)");
         assertEq(_countTopic(logs, FALLBACK_PAUSED), 0, "no pause fallback either");
-        assertEq(target.value(), 0, "victim's action did not happen");
+        assertGt(target.value(), 0, "victim's action happened");
         emit log_named_uint("R6 revoke+cancel victim charge (wei)", victimCharge);
     }
 }

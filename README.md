@@ -290,7 +290,7 @@ unless labelled; commands in `docs/QUICKSTART.md` §3.
 |---|---|
 | SDK (vitest) | **301/301** (18 files; 248 at `faa42c3` + 52 explainability + 1 quickstart); typecheck, typecheck:examples, build exit 0 |
 | Dashboard app | **307/307** (19+7+49+84+76+53+19); typecheck and production build exit 0; WCAG 2.2 AA on contrast recomputation (no screen-reader session run) |
-| Foundry | **1,469 passed / 56 failed / 2 skipped** (1,527 total) — the 56 are the known baseline failing set, disclosed; the suite exits 1 and must not be described as green |
+| Foundry | **1,527 passed / 0 failed / 0 skipped** (1,527 total, 104 suites, exit 0 — fully green since Phase 8.5.96; the former 56 failures + 2 skips were test-rig setup and outdated expectations, zero contract bugs — see `docs/FAQ.md`) |
 | Detector (Python) | 377/377, monitor 38/38 (measured at `f56148a`); adversarial 80/85 with 5 documented expected-fail findings |
 | Quota proof / adversarial | 16/16 scenarios PASS (53 tests + Anvil real-transaction evidence for 8) |
 

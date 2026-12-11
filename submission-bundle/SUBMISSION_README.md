@@ -230,11 +230,13 @@ provenance/settlement integrity, RPC dedupe). Demonstrably stronger,
 ## Test evidence (Session 4 integration, coordinator-verified 2026-12-11;
 Foundry/detector labelled by measurement commit)
 
-- **Foundry: 1,469 passed / 56 failed / 2 skipped (1,527 total)**,
-  104 suites, exit 1 because of the 56 known baseline failures — not
-  hidden, count unchanged from baseline, no test weakened. (Historical:
-  1,430/56/2 pre-fix baseline; 1,437/56/2 at 8.5.80; 1,443/56/2 at
-  8.5.81/8.5.83 baseline.)
+- **Foundry: 1,527 passed / 0 failed / 0 skipped (1,527 total)**,
+  104 suites, exit 0 — fully green since Phase 8.5.96, which fixed all
+  56 former failures + 2 skips (21 test-rig setup, 35 outdated
+  expectations, 0 contract bugs; changes only under `tests/`, no
+  production contract touched). (Historical: 1,469/56/2 before
+  8.5.96; 1,430/56/2 pre-fix baseline; 1,437/56/2 at 8.5.80;
+  1,443/56/2 at 8.5.81/8.5.83 baseline.)
 - **SDK (vitest): 301/301** (18 files), exit 0; `npm run typecheck`,
   `npm run typecheck:examples`, `npm run example:quickstart`, and build
   all exit 0.
@@ -307,8 +309,9 @@ Foundry/detector labelled by measurement commit)
 - **Key rotation is the user's action** and remains outstanding
   (recommended because a key was pasted in chat; no secret is
   reproduced here).
-- **56 Foundry baseline failures** remain (1,469/56/2); the full suite
-  exits 1 and must not be described as green.
+- Foundry suite is fully green (1,527/0/0 since Phase 8.5.96); that
+  is a statement about this suite passing, not a proof of absence of
+  bugs — R-23 / QuotaEngine / MED-1 items above stand unchanged.
 - Phase 8.5.81 evaluated MED-1 hardening and a QuotaEngine deadlock
   fix under strict safety conditions. Neither baseline was traded:
   MED-1 remains the accepted B-1:1 bound (candidate hardening needed

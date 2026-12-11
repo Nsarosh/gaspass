@@ -38,7 +38,7 @@ contract RemediationPostOpGasTest is GasPassHarness {
     ///      deploySystem() rig, whose controller is unpinned against
     ///      the merged tree's rig pin, so the pin-first fallback fires,
     ///      not the cancel branch (see RemediationR1.t.sol header).
-    event StreamControllerPinMismatchFallbackToBase(bytes32 indexed streamId, uint256 amount);
+    event StreamCancelledFallbackToBase(bytes32 indexed streamId, uint256 amount);
 
     bytes32 internal policyId;
 
@@ -341,7 +341,7 @@ contract RemediationPostOpGasTest is GasPassHarness {
         stream.cancelStream(streamId);
 
         vm.expectEmit(true, false, false, true, address(paymaster));
-        emit StreamControllerPinMismatchFallbackToBase(streamId, SETTLED);
+        emit StreamCancelledFallbackToBase(streamId, SETTLED);
         vm.expectEmit(true, true, true, true, address(paymaster));
         emit GasPassPaymaster.SpendSettled(
             policyId, user, userOpHash, PostOpMode.opSucceeded, COST, 0, SETTLED, RESERVE_COST

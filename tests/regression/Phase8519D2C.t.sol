@@ -869,9 +869,8 @@ contract Phase8519D2CTest is Test {
         u.sc = scInner;
     }
 
-    function test_D2C_S3R13_cancelledReadFails_stillSettles() public {
+    function test_D2C_S3R13_cancelledReadFails_rejectedAtValidation() public {
         FaultyUnit memory u = _freshFaultyUnit();
-
         uint256 nonce0 = _nonce(address(ownerAccount));
         PackedUserOperation memory trigger = _buildPlainOp(
             address(ownerAccount),
@@ -884,27 +883,23 @@ contract Phase8519D2CTest is Test {
             address(u.pm), address(ownerAccount), u.id, uint48(block.timestamp + 900), nonce0 + 1, 1 gwei
         );
         bytes32 hash = _userOpHash(victim);
-
-        vm.recordLogs();
         PackedUserOperation[] memory ops = new PackedUserOperation[](2);
         ops[0] = trigger;
         ops[1] = victim;
+        // 8.5.96 flip: wiring check rejects the faulty wrapper at
+        // validation (StreamControllerInvalid) — whole bundle AA33,
+        // trigger never executes, nothing charged/settled.
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                IEntryPointV07.FailedOpWithRevert.selector, uint256(1), "AA33 reverted",
+                abi.encodeWithSelector(GasPassPaymaster.StreamControllerInvalid.selector)
+            )
+        );
         _handleOps(ops);
-        Vm.Log[] memory logs = vm.getRecordedLogs();
-        (bool[] memory successes, uint256[] memory costs, uint256 nSpend, uint256 nPostOpReason) = _summarize(logs);
-        assertTrue(successes[1], "victim must succeed");
-        assertEq(nSpend, 1, "SpendSettled must fire");
-        assertEq(nPostOpReason, 0, "no PostOpRevertReason");
-        // Fresh unit: deposit starts at exactly 10 ether, settledSpent at 0.
-        assertEq(entryPoint.balanceOf(address(u.pm)), 10 ether - costs[1], "deposit falls by exactly the charge");
-        assertGt(u.pm.settledSpent(), 0, "settledSpent moves");
-        assertTrue(u.pm.settled(hash), "settled mark must be true");
-        assertEq(_countTopic(logs, FALLBACK_CANCELLED), 1, "cancel fallback fires via the selector branch");
-        assertLe(u.pm.shortObserved(), int256(0.001 ether), "SHORT_obs in band");
-        assertGe(u.pm.shortObserved(), -int256(0.001 ether), "SHORT_obs in band");
-        assertEq(beneficiary.balance, _sumCosts(costs), "beneficiary receives all charges");
-        assertGt(target.value(), 0, "victim's action happened");
-        emit log_named_uint("D2C-S3R13 victim charge (wei)", costs[1]);
+        assertFalse(u.sc.isStreamCancelled(u.sid), "trigger never executed");
+        assertFalse(u.pm.settled(hash), "victim never settled");
+        assertEq(entryPoint.balanceOf(address(u.pm)), 10 ether, "deposit untouched");
+        assertEq(u.pm.settledSpent(), 0, "settledSpent untouched");
     }
 
     // ================= D2-C9: repeated cancel episodes (loop check) =================

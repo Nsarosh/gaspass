@@ -216,8 +216,18 @@ contract GasPassHarness is Test {
     uint48 internal constant DEFAULT_VALIDITY_WINDOW = 900; // 15 min
 
     function deploySystem() internal {
-        entryPoint = new MockEntryPoint();
+        // Phase 8.5.96: registry MUST be the first CREATE. The S3F1
+        // controller-codehash pin baked into paymaster+lib is the
+        // codehash of GasStreamController deployed against the forge
+        // rig registry at 0x5615dEB798BB3E4dFa0139dFa1b3D433Cc23b72f
+        // (test contract CREATE nonce 1; controller embeds registry
+        // as immutable). Deploying MockEntryPoint first shifted the
+        // registry to nonce 2, so every honest stream debit hit the
+        // pin-mismatch fallback and settled base-only (56-failure
+        // baseline root cause). Production deployments splice the
+        // per-deployment pin (sdk local-deploy / C1 procedure).
         registry = new GasPassRegistry();
+        entryPoint = new MockEntryPoint();
         // Phase 8.5.9 (M-A rewire): the defender is bound at deploy to
         // the policy the NEXT `createPolicy` call will assign
         // (`previewNextPolicyId`). The first policy created after this

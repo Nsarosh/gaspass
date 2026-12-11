@@ -160,9 +160,8 @@ npm --prefix sdk run typecheck:examples
 npm --prefix sdk run build
 npm --prefix app test                  # dashboard battery
 npm --prefix app run typecheck && npm --prefix app run build
-forge test                             # 1,469 passed / 56 failed / 2 skipped —
-                                       # the 56 are the known baseline set;
-                                       # the suite exits 1 and is NOT green
+forge test                             # 1,527 passed / 0 failed / 0 skipped —
+                                       # fully green, exits 0 (Phase 8.5.96)
 python3 -m unittest discover -s detector/tests   # needs Python 3
 python3 -m unittest discover -s detector/monitor/tests
 ```

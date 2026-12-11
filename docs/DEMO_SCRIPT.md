@@ -104,8 +104,8 @@ op3 tx
 > QuotaEngine configuration is advisory-only by owner decision;
 > streams are off; there is no public bundler and no live detector
 > feed; audits in the repo are agent audits, not an independent
-> external audit. Test suites: SDK and app green, Foundry 1,469
-> passed with 56 known baseline failures — not hidden, not green."
+> external audit. Test suites: SDK, app and Foundry all green —
+> Foundry 1,527 passed / 0 failed / 0 skipped."
 
 ## Fallback if live RPC / explorer is unavailable
 

@@ -9,7 +9,7 @@
 (4-axis env-bar; HEALTHY/DEGRADED/CRITICAL/UNKNOWN/NOT CONNECTED;
 full provenance) and elite hardening are in: **42 findings, 34 fixed,
 0 CRITICAL / 5 HIGH** (agent audit, not independent external).
-Counts: **Foundry 1,469/56/2, SDK 185/185, app 288/288, detector
+Counts: **Foundry 1,527/0/0 (fully green since Phase 8.5.96; was 1,469/56/2 at 8.5.84), SDK 185/185, app 288/288, detector
 377/377, monitor 38/38**; realistic QuotaEngine `check()` **57,109 gas
 / 2,891 margin**; paymaster **23,520 B / 1,056 B margin**; WCAG 2.2 AA.
 Historical deployment evidence (Atlantic 688689, commit `91998ce`,
@@ -259,8 +259,9 @@ QuotaEngine both RESOLVED by explicit owner decisions. R-23 remains OPEN
   Nemotron audit). Source:
   `PHASE_8_5_84_ELITE_HARDENING_AUDIT_REPORT.md` + `docs/phase-8.5.84/`.
   Demonstrably stronger, not production-certified.
-- **Current counts:** Foundry **1,469/56/2** (1,527, 104 suites, exit 1
-  on the 56 known baseline failures), SDK **185/185** (14 files), app
+- **Current counts:** Foundry **1,527/0/0** (1,527, 104 suites, exit 0,
+  fully green since Phase 8.5.96; 1,469/56/2 at 8.5.84), SDK
+  **185/185** (14 files), app
   **288/288** (19+7+49+84+76+53), detector **377/377**, monitor
   **38/38**, adversarial 80/85 (5 expected-fail). WCAG 2.2 AA.
 - **Gas/size:** realistic QuotaEngine `check()` **57,109 gas, 2,891

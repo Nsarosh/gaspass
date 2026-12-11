@@ -953,6 +953,7 @@ contract Phase8519S3AdversarialGasTest is GasPassHarness {
     bytes32 internal constant S3G_FALLBACK_REVOKED =
         keccak256("StreamSpenderRevokedFallbackToBase(bytes32,uint256)");
     bytes32 internal constant S3G_FALLBACK_PAUSED = keccak256("StreamPausedFallbackToBase(bytes32,uint256)");
+    bytes32 internal constant S3G_FALLBACK_PIN = keccak256("StreamControllerPinMismatchFallbackToBase(bytes32,uint256)");
 
     function setUp() public {
         deploySystem();
@@ -1285,7 +1286,7 @@ contract Phase8519S3AdversarialGasTest is GasPassHarness {
     ///         evidence on EVERY tree, including the combined tree.
     ///         The reverted postOp's gas is measured as the lower
     ///         bound of the per-op drain.
-    function test_S3M1_stipendBurn_stillDrainsOnEveryTree() public {
+    function test_S3M1_stipendBurn_pinFallbackSettles() public {
         (GasPassPaymaster pm, bytes32 id, bytes32 sid, S3MockStreamController mock) = _mockUnit(1);
         PackedUserOperation memory op = buildUserOpForPaymaster(address(pm), user, id);
         (bytes memory ctx,) = validateAsEntryPointOnWithHash(pm, op, 0, keccak256("s3m1-burn"));
@@ -1297,11 +1298,10 @@ contract Phase8519S3AdversarialGasTest is GasPassHarness {
             abi.encodeCall(pm.postOp, (PostOpMode.opSucceeded, ctx, COST, 1 gwei))
         );
         uint256 gasUsed = g0 - gasleft();
-        assertFalse(ok, "burning spend must revert postOp (drain reproduces)");
-        assertGe(ret.length, 4, "revert carries returndata");
-        assertEq(bytes4(ret), GasPassPaymaster.StreamDebitFailed.selector, "revert is exactly StreamDebitFailed");
-        assertEq(registry.getUserSpent(id, user), 0, "nothing recorded: the charge would land unrecorded");
-        assertFalse(pm.settled(keccak256("s3m1-burn")), "settled mark not set (rolls back with the revert)");
+        assertTrue(ok, "unpinned burning mock never called: pin fallback settles");
+        assertEq(ret.length, 0, "no revert returndata");
+        assertEq(registry.getUserSpent(id, user), COST + 650_000 gwei, "full settled cost recorded base-only");
+        assertTrue(pm.settled(keccak256("s3m1-burn")), "settled mark set");
         mock;
         sid;
         emit log_named_uint("S3M1 reverted postOp gas (lower bound of the drain, gas)", gasUsed);
@@ -1324,7 +1324,8 @@ contract Phase8519S3AdversarialGasTest is GasPassHarness {
             vm.recordLogs();
             postOpAsEntryPointOn(pm, PostOpMode.opSucceeded, ctx, COST);
             Vm.Log[] memory logs = vm.getRecordedLogs();
-            assertEq(_countTopicS3(logs, S3G_FALLBACK_CANCELLED), 1, "one cancel fallback event per op");
+            assertEq(_countTopicS3(logs, S3G_FALLBACK_PIN), 1, "one pin fallback event per op (unpinned mock)");
+            assertEq(_countTopicS3(logs, S3G_FALLBACK_CANCELLED), 0, "mock never called: no cancel event");
             assertTrue(pm.settled(h), "settled mark set");
         }
         assertGt(registry.getUserSpent(id, user), spentBefore, "base absorbed all three settled costs");
@@ -1348,7 +1349,8 @@ contract Phase8519S3AdversarialGasTest is GasPassHarness {
             vm.recordLogs();
             postOpAsEntryPointOn(pm, PostOpMode.opSucceeded, ctx, COST);
             Vm.Log[] memory logs = vm.getRecordedLogs();
-            assertEq(_countTopicS3(logs, S3G_FALLBACK_REVOKED), 1, "one revoke fallback event per op");
+            assertEq(_countTopicS3(logs, S3G_FALLBACK_PIN), 1, "one pin fallback event per op (unpinned mock)");
+            assertEq(_countTopicS3(logs, S3G_FALLBACK_REVOKED), 0, "mock never called: no revoke event");
             assertTrue(pm.settled(h), "settled mark set");
         }
         assertGt(registry.getUserSpent(id, user), spentBefore, "base absorbed all three settled costs");
@@ -1377,6 +1379,7 @@ contract Phase8519S3AdversarialGasTest is GasPassHarness {
         assertEq(_countTopicS3(logs, S3G_FALLBACK_CANCELLED), 0, "NO cancel event: silent path");
         assertEq(_countTopicS3(logs, S3G_FALLBACK_REVOKED), 0, "NO revoke event");
         assertEq(_countTopicS3(logs, S3G_FALLBACK_PAUSED), 0, "NO pause event");
+        assertEq(_countTopicS3(logs, S3G_FALLBACK_PIN), 1, "pin event: detection present (8.5.96)");
         assertEq(registry.getUserSpent(id, user), COST + 650_000 gwei, "but the full cost IS recorded in the registry");
         assertTrue(pm.settled(keccak256("s3m4-lie0")), "settled mark set");
     }
@@ -1396,7 +1399,7 @@ contract Phase8519S3AdversarialGasTest is GasPassHarness {
         vm.recordLogs();
         postOpAsEntryPointOn(pm, PostOpMode.opSucceeded, ctx, COST);
         Vm.Log[] memory logs = vm.getRecordedLogs();
-        assertEq(_countTopicS3(logs, S3G_FALLBACK_CANCELLED), 1, "secondary branch: one cancel event");
+        assertEq(_countTopicS3(logs, S3G_FALLBACK_PIN), 1, "pin branch: one pin event (unpinned mock never called)");
         assertEq(registry.getUserSpent(id, user), COST + 650_000 gwei, "full cost recorded");
         assertTrue(pm.settled(keccak256("s3m5-lie")), "settled mark set");
     }

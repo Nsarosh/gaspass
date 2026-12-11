@@ -111,12 +111,13 @@ preserved as history, not rewritten.
 | `~/workspace/8544-dev/GasPass_Progress_Checklist.md` | Master progress checklist (phase history, NEXT chain) |
 | `PHASE_8_5_*.md` (worktree root) | Per-phase reports (145 files matching in this tree, incl. `PHASE_8_5_84_ELITE_HARDENING_AUDIT_REPORT.md`; 8.5.80/8.5.81 records are `SUBMISSION_READINESS.md` §6–§8 + `CHANGELOG.md`) |
 
-## Consistency state at Phase 8.5.89 Session 4 integration
-(coordinator-verified 2026-12-11; Foundry/detector at `f56148a`)
+## Consistency state at Phase 8.5.96 (2026-12-11; supersedes the
+Phase 8.5.89 Session 4 integration state)
 
-- Foundry `forge test`: **1,469 passed / 56 failed / 2 skipped (1,527)**,
-  104 suites, exit 1 due to the 56 known baseline failures (count
-  unchanged; not a green suite).
+- Foundry `forge test`: **1,527 passed / 0 failed / 0 skipped (1,527)**,
+  104 suites, exit 0 — fully green. Phase 8.5.96 fixed all 56 former
+  failures + 2 skips (21 test-rig setup, 35 outdated expectations,
+  0 contract bugs; changes only under `tests/`).
 - SDK `npm test` (vitest): **301/301** (18 files), exit 0;
   `typecheck`, `typecheck:examples`, `example:quickstart`, and build
   exit 0.

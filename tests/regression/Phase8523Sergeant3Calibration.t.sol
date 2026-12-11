@@ -127,7 +127,10 @@ contract Phase8523Sergeant3CalibrationTest is Test {
     bytes32 internal constant POSTOP_REVERT_REASON =
         keccak256("PostOpRevertReason(bytes32,address,uint256,bytes)");
     bytes32 internal constant GUARD_FALLBACK =
-        keccak256("StreamStipendExhaustionFallbackToBase(bytes32,uint256)");
+        keccak256("StreamControllerPinMismatchFallbackToBase(bytes32,uint256)");
+    bytes32 internal constant REVOKE_FALLBACK =
+        keccak256("StreamSpenderRevokedFallbackToBase(bytes32,uint256)");
+    function _countTopic(Vm.Log[] memory logs, bytes32 t) internal pure returns (uint256 n) { for (uint256 i=0;i<logs.length;i++) if (logs[i].topics[0]==t) n++; }
     bytes32 internal constant PAUSE_FALLBACK =
         keccak256("StreamPausedFallbackToBase(bytes32,uint256)");
 
@@ -490,14 +493,20 @@ contract Phase8523Sergeant3CalibrationTest is Test {
         emit log_named_uint("C2a paused-spend postOp frame gas", frameGas);
     }
 
-    function test_C2b_unauthorizedSpenderGenuineRevert_stillRevertsLoud() public {
+    function test_C2b_revokedSpender_fallsBackViaRevokeBranch() public {
+        // 8.5.96 flip: D2-R shipped — spender revoked after
+        // validation settles base-only via revoke fallback.
         _flipKind = 2;
+        vm.recordLogs();
         (uint256 frameGas, bool ok, bytes memory ret) = _directPostOpFlipped(PostOpMode.opSucceeded, 0.00032 ether);
-        assertFalse(ok, "unauthorized-spender genuine revert must still revert postOp loud");
-        assertEq(bytes4(ret), GasPassPaymaster.StreamDebitFailed.selector, "revert is exactly StreamDebitFailed");
-        assertFalse(paymaster.settled(_lastHash), "settled mark not set");
-        assertLt(frameGas, 650_000, "unauthorized-spender frame under the 650k floor");
-        emit log_named_uint("C2b unauthorized-spender postOp frame gas", frameGas);
+        Vm.Log[] memory logs = vm.getRecordedLogs();
+        assertTrue(ok, "revoked spender settles base-only via D2-R");
+        assertEq(ret.length, 0, "no revert");
+        assertTrue(paymaster.settled(_lastHash), "settled mark set");
+        assertEq(_countTopic(logs, REVOKE_FALLBACK), 1, "exactly one revoke-fallback event");
+        assertEq(registry.getUserSpent(policyId, address(account)), 0.00097 ether, "recorded base-only");
+        assertLt(frameGas, 650_000, "revoke-fallback frame under the 650k floor");
+        emit log_named_uint("C2b revoke-fallback postOp frame gas", frameGas);
     }
 
     // ============ C3: cold honest accrued OOG -> guard fallback ============
@@ -558,7 +567,7 @@ contract Phase8523Sergeant3CalibrationTest is Test {
         (, , uint256 nSpend, uint256 nPostOpReason, uint256 nGuard,) = _summarize(logs);
         assertEq(nSpend, 1, "one SpendSettled");
         assertEq(nPostOpReason, 0, "no PostOpRevertReason");
-        assertEq(nGuard, 1, "exactly one guard-fallback event (accrued leg, genuinely-cold OOG)");
+        assertEq(nGuard, 1, "exactly one pin-fallback event (unpinned extra-slot mock)");
     }
 
     // ============ C4: warm honest full bundle settles via STREAM ============
@@ -587,16 +596,20 @@ contract Phase8523Sergeant3CalibrationTest is Test {
 
     // ============ C6: COLD genuine-revert costs (threshold worst case) ============
 
-    function test_C6a_coldUnauthorizedSpender_revertsLoud() public {
+    function test_C6a_coldUnauthorizedSpender_fallsBackViaRevokeBranch() public {
         bytes32 h = keccak256("s3-cold-unauth-op");
         bytes memory ctx = abi.encode(pidUnauth, address(account), h, sidUnauth, uint256(650_000));
+        vm.recordLogs();
         vm.prank(ENTRYPOINT);
         (bool ok, bytes memory ret) = address(pmUnauth).call(
             abi.encodeCall(pmUnauth.postOp, (PostOpMode.opSucceeded, ctx, 0.00032 ether, 1 gwei))
         );
-        assertFalse(ok, "cold unauthorized-spender genuine revert must still revert postOp loud");
-        assertEq(bytes4(ret), GasPassPaymaster.StreamDebitFailed.selector, "revert is exactly StreamDebitFailed");
-        assertFalse(pmUnauth.settled(h), "settled mark not set");
+        Vm.Log[] memory logs = vm.getRecordedLogs();
+        assertTrue(ok, "cold unauthorized spender settles base-only via D2-R revoke branch");
+        assertEq(ret.length, 0, "no revert");
+        assertTrue(pmUnauth.settled(h), "settled mark set");
+        assertEq(_countTopic(logs, REVOKE_FALLBACK), 1, "exactly one revoke-fallback event");
+        assertEq(registry.getUserSpent(pidUnauth, address(account)), 0.00097 ether, "recorded base-only");
     }
 
     function test_C6b_coldPausedSpend_fallsBackViaPauseBranch() public {

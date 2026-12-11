@@ -263,3 +263,30 @@ failed ≤56, skipped ≤2; suite still NOT green). Docs that said "no
 CI result claimed yet" updated with this result; bundle re-synced +
 manifest regenerated. The follow-up commit's own CI run is recorded
 in the Session 10 report, not claimed here.
+
+## 2026-12-11 — Phase 8.5.96 (all 56 Foundry failures + 2 skips fixed; suite fully green)
+
+Owner order: fix the 56 and the skips. Sergeant 2 classified and
+fixed: before **1,469 passed / 56 failed / 2 skipped** (exit 1) →
+after **1,527 passed / 0 failed / 0 skipped** (104 suites, exit 0).
+Classification: **real contract bug 0, unfixable 0**; test-rig setup
+21 (harness registry deploy order vs controller pin), outdated
+expectations 35 (20 rogue-mock drain pins, 5 validation-wiring,
+6 pre-fix probes, 4 D2-C/D2-R fallback pins); the 2 skips now run a
+local offline equivalent and assert, live branch preserved under
+`GASPASS_LIVE_GATE_TEST=1`. Zero production-contract changes — 19
+changed files, all under `tests/` (+425/−413); sizes unchanged
+(paymaster 23,520 B, lib 22,793 B, QuotaEngine 23,856 B).
+Sergeant 3 independently re-ran the full suite (1,527/0/0, exit 0),
+converted the CI Foundry job from baseline-gated to an **exact green
+gate** (`passed ≥ 1,527`, `failed = 0`, `skipped = 0`, forge exit 0;
+log artifact kept), updated every current-state count across README,
+FAQ (plain-language explanation added), QUICKSTART, CI docs,
+submission docs, app proof-evidence data/screen, templates, and
+bundle copies (historical phase reports keep their dated numbers),
+re-synced the bundle + regenerated MANIFEST, ran the full gate
+battery, committed and pushed to `gaspass` `main` (SHA + CI run in
+git log / Phase 8.5.96 report). R-23, MED-1 bound, and QuotaEngine
+advisory-only owner decisions untouched — R-23 is **not** claimed
+closed. No form submission, email, upload, hosting, transaction,
+signing, spending, or deployment in Phase 8.5.96.

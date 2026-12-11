@@ -3,12 +3,11 @@ name: CI
 # GasPass continuous integration.
 #
 # Jobs mirror docs/QUICKSTART.md §3 exactly (same commands, same order
-# constraints). Read docs/CI.md for how to interpret results — in
-# particular the Foundry job, whose suite is NOT green: it carries a
-# disclosed baseline of 56 known failures (1,469 passed / 56 failed /
-# 2 skipped) and this workflow gates on that baseline instead of
-# hiding it. A green workflow therefore means "no regression against
-# the disclosed baseline", not "every Foundry test passes".
+# constraints). Read docs/CI.md for how to interpret results. Since
+# Phase 8.5.96 the Foundry suite is fully green (1,527 passed /
+# 0 failed / 0 skipped) and the Foundry job gates on exactly that:
+# any failure, any skip, or any lost passing test fails CI. A green
+# workflow therefore means every suite, Foundry included, passes.
 
 "on":
   push:
@@ -144,12 +143,12 @@ jobs:
         run: python3 -m unittest discover -s detector/monitor/tests
 
   foundry:
-    # The name says it plainly: this suite is not green. The job
-    # gates on the disclosed baseline (see the check step below and
-    # docs/CI.md) so regressions fail CI while the 56 known failures
-    # stay visible in the log, the summary, and the uploaded artifact
-    # instead of being hidden behind continue-on-error.
-    name: Foundry (baseline-gated — 56 known failures, NOT green)
+    # Exact green gate (Phase 8.5.96): the suite is 1,527 passed /
+    # 0 failed / 0 skipped. The parser below fails CI on any failure,
+    # any skip, any drop in passing count, a non-zero forge exit, or
+    # an unparseable log — no continue-on-error, nothing hidden. The
+    # full log is printed, summarised, and uploaded as an artifact.
+    name: Foundry (exact green gate — 1,527 passed / 0 failed / 0 skipped)
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -169,39 +168,32 @@ jobs:
           path: ~/.svm
           key: svm-${{ runner.os }}-${{ hashFiles('foundry.toml') }}
 
-      - name: Run Foundry suite and check disclosed baseline
+      - name: Run Foundry suite and check exact green gate
         shell: bash
         run: |
-          # Actions invokes bash with -e; without set +e the expected
-          # forge exit 1 would abort the step before the baseline
-          # check below ever runs (observed on the first CI run,
-          # 48775449129: exact baseline counts, step still failed).
+          # Actions invokes bash with -e; set +e lets the gate check
+          # below run and report exact counts even when forge fails,
+          # instead of aborting at the pipeline. The forge exit code
+          # is captured and enforced by the gate — not swallowed.
           set +e
           set -uo pipefail
-          # forge test exits 1 while the baseline failures exist;
-          # that exit code is expected and handled by the baseline
-          # check below — it is not swallowed silently: the full log
-          # is printed here and uploaded as an artifact.
           forge test 2>&1 | tee forge-test.log
           forge_exit=${PIPESTATUS[0]}
-          echo "forge test exit code: ${forge_exit} (1 is expected while baseline failures remain)"
-          python3 - <<'PY'
+          echo "forge test exit code: ${forge_exit} (0 required)"
+          FORGE_EXIT="${forge_exit}" python3 - <<'PY'
           import os, re, sys
 
-          # Disclosed baseline (README.md "Test evidence",
-          # docs/QUICKSTART.md §3): 1,469 passed / 56 failed /
-          # 2 skipped. The gate fails if passing tests drop below
-          # the baseline, failures rise above it, or skips grow.
-          # Fixing a baseline failure (failed < 56) passes — then
-          # lower BASELINE_FAILED here and in docs/CI.md/README.md
-          # in the same commit so the disclosure stays exact.
-          BASELINE_PASSED = 1469
-          BASELINE_FAILED = 56
-          BASELINE_SKIPPED = 2
+          # Exact green gate (README.md "Test evidence",
+          # docs/QUICKSTART.md §3, docs/CI.md): 1,527 passed /
+          # 0 failed / 0 skipped since Phase 8.5.96. Passing may
+          # grow with new tests (then raise MIN_PASSED in the same
+          # commit); failed/skipped must stay exactly 0.
+          MIN_PASSED = 1527
+          forge_exit = int(os.environ.get("FORGE_EXIT", "1"))
 
           log = open("forge-test.log", encoding="utf-8", errors="replace").read()
           # Final forge summary line, e.g.:
-          # "Ran 1527 tests ...: 1469 tests passed, 56 failed, 2 skipped"
+          # "Ran 104 test suites ...: 1527 tests passed, 0 failed, 0 skipped"
           matches = re.findall(
               r"(\d[\d,]*)\s+tests passed,\s*(\d[\d,]*)\s+failed,\s*(\d[\d,]*)\s+skipped",
               log,
@@ -216,7 +208,7 @@ jobs:
 
           if not matches:
               summarise([
-                  "## Foundry baseline check: FAILED TO PARSE",
+                  "## Foundry exact green gate: FAILED TO PARSE",
                   "",
                   "No forge summary line found in the test log. The suite "
                   "may have crashed before finishing, or the forge output "
@@ -227,20 +219,20 @@ jobs:
 
           passed, failed, skipped = (int(v.replace(",", "")) for v in matches[-1])
           ok = (
-              passed >= BASELINE_PASSED
-              and failed <= BASELINE_FAILED
-              and skipped <= BASELINE_SKIPPED
+              forge_exit == 0
+              and passed >= MIN_PASSED
+              and failed == 0
+              and skipped == 0
           )
           summarise([
-              "## Foundry baseline check: " + ("PASS (no regression)" if ok else "FAIL (regression vs baseline)"),
+              "## Foundry exact green gate: " + ("PASS" if ok else "FAIL"),
               "",
-              f"- This run: **{passed} passed / {failed} failed / {skipped} skipped**",
-              f"- Disclosed baseline: {BASELINE_PASSED} passed / {BASELINE_FAILED} failed / {BASELINE_SKIPPED} skipped",
+              f"- This run: **{passed} passed / {failed} failed / {skipped} skipped** (forge exit {forge_exit})",
+              f"- Gate: passed >= {MIN_PASSED}, failed = 0, skipped = 0, forge exit = 0",
               "",
-              "The Foundry suite is **not green**: the baseline failures are "
-              "known and disclosed (README.md, docs/CI.md). This job passes "
-              "only when results are at or better than the baseline; any "
-              "new failure, lost passing test, or extra skip fails CI.",
+              "The Foundry suite is fully green since Phase 8.5.96 "
+              "(README.md, docs/CI.md, docs/FAQ.md). Any failure, skip, "
+              "lost passing test, or non-zero forge exit fails CI.",
           ])
           sys.exit(0 if ok else 1)
           PY

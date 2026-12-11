@@ -385,15 +385,19 @@ contract Phase8529S3F1BTest is Test {
 
     // ============ B8: the PRODUCTION setter accepts a rogue controller today ============
 
-    function test_B8_productionSetterAcceptsRogueToday() public {
+    function test_B8_productionSetterRejectsRogue() public {
         SelfDefendingController def2 =
             new SelfDefendingController(address(registry), registry.previewNextPolicyId());
         GasPassPaymaster pm2 = new GasPassPaymaster(
             ENTRYPOINT, address(registry), address(def2), address(stream), address(this), guardian, 900
         );
-        // Unfunded unit: pointers not frozen yet, so the setter runs.
+        // Unfunded unit: pointers not frozen, setter pin runs and
+        // REJECTS the rogue (8.5.96 flip: pin shipped in setter).
+        vm.expectRevert(
+            abi.encodeWithSelector(GasPassPaymaster.ControllerCodehashMismatch.selector, address(rogue))
+        );
         pm2.setStreamController(address(rogue));
-        assertEq(address(pm2.streamController()), address(rogue), "setter accepted the rogue controller");
+        assertEq(address(pm2.streamController()), address(stream), "rogue NOT installed");
     }
 
     // ============ B9: setter-check size cost (runtime codesize, on-chain) ============

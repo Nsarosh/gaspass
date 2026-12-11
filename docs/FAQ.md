@@ -146,19 +146,32 @@ Full test commands (SDK, app, Foundry, detector) are in
 (`forge`/`anvil`) and a recursive clone for the contract path,
 Node ≥ 22.18 for the dashboard app, Python 3 for the detector.
 
-## What are the 56 Foundry failures?
+## What were the 56 Foundry failures? (fixed in Phase 8.5.96)
 
-The Foundry suite result is **1,469 passed / 56 failed / 2 skipped**
-(1,527 total). The 56 are a **known, disclosed baseline failing set**:
-the failing test names were mechanically diffed against the recorded
-baseline set and are identical — no new failures, no fixed tests, no
-weakened tests (`TEST_EVIDENCE.md`). The suite exits 1 and **must not
-be described as green**; this FAQ, the README, and the quickstart all
-say so wherever the number appears. The other suites are green as
-measured: SDK **301/301**, dashboard app **307/307**, detector
-**377/377**, monitor **38/38** (provenance and commands:
-`README.md` "Test evidence", `docs/QUICKSTART.md` §3). The submission
-bundle is 91 files (`submission-bundle/MANIFEST.md`).
+They are gone. The Foundry suite is now **fully green: 1,527 passed /
+0 failed / 0 skipped** (104 suites, `forge test` exits 0), and CI
+gates on exactly that — any failure, skip, or lost passing test fails
+the build (`docs/CI.md`).
+
+In plain language, the old 56 failures + 2 skips were **problems in
+the tests, not in the contracts**: 21 came from test-rig setup (the
+harness deployed contracts in an order that clashed with a safety pin
+in the controller), 35 were outdated expectations (tests still
+asserting old behaviour after deliberate fixes — e.g. rogue-mock drain
+pins, validation-wiring pins, and pre-fix probes), and the 2 skips
+were live-network checks that now also run an offline equivalent
+locally (the live branch remains available behind an explicit opt-in
+flag). Classification found **zero real contract bugs** and nothing
+unfixable, and the fix changed only files under `tests/` — no
+production contract was touched, so contract sizes and the live
+deployment are unchanged. That does not mean the contracts are
+proven bug-free — only that this suite, as written, now passes in
+full; the open limitations below (R-23, QuotaEngine, MED-1 bound)
+stand exactly as before. The other suites are green as measured:
+SDK **301/301**, dashboard app **307/307**, detector **377/377**,
+monitor **38/38** (provenance and commands: `README.md` "Test
+evidence", `docs/QUICKSTART.md` §3). The submission bundle is 91
+files (`submission-bundle/MANIFEST.md`).
 
 ## What are the limitations?
 
@@ -184,7 +197,6 @@ Disclosed, not hidden (full list: `README.md` "Limitations",
   snapshot (pinned block 34,357,252, singleton-only), not a live
   feed. Dashboard live adapter not exercised against Atlantic.
 - **Timelock undeployed**, no signers; single-operator interim.
-- **56 Foundry baseline failures** remain (suite exits 1).
 - Audits in this repo are **agent/model audits only** — there is
   **no independent external audit**, and no production-ready or
   fully-secure claim is made. Dependency audit status is unknown

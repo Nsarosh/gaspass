@@ -1,27 +1,27 @@
 # GasPass Submission Bundle — Manifest
 
-Phase 8.5.95 Session 10: CI workflow (`.github/workflows/ci.yml`, 4 jobs incl. baseline-gated Foundry, first run 48775449129: SDK/app/detector+monitor passed, Foundry exact baseline 1,469/56/2 but step aborted on expected exit 1 under bash -e, fixed with set +e in follow-up commit) + evaluator polish (FAQ, badges, issue/PR templates) + Session 9 submission-preparation docs (`submission/` copies of `docs/submission/`; demo video exists locally only, not uploaded; email brief unsent) integrated and bundle re-synced 2026-12-11. Bundle: 91 files total (90 listed below + this MANIFEST.md). Public repository live at https://github.com/Nsarosh/gaspass (public, default branch `main`, MIT detected by GitHub); initial push + logged-out verification Session 8. Clean-clone gate PASSED Session 7; gates re-run Session 10: SDK 301/301, app 307/307, detector 377/377, monitor 38/38; Foundry 1,469/56/2 with the 56 known disclosed baseline failures (re-verified Session 10, exit 1 expected). Source tree: branch `phase-8577-nemotron-audit`, Session 10 start HEAD `9d513e1` (= remote `main` then), superseded by the Session 10 commit; final submitted commit recorded at submission.
+Phase 8.5.96 (2026-12-11): all 56 former Foundry failures + 2 skips fixed — suite fully green at 1,527 passed / 0 failed / 0 skipped (104 suites, exit 0; 21 test-rig setup + 35 outdated expectations, 0 contract bugs, changes only under `tests/`). CI Foundry job is now an exact green gate (`passed ≥ 1,527`, `failed = 0`, `skipped = 0`, forge exit 0). Current-state docs, app proof-evidence, and bundle copies updated to 1,527/0/0; historical phase reports keep dated numbers. Bundle re-synced and this manifest regenerated 2026-12-11. Bundle: 91 files total (90 listed below + this MANIFEST.md). Public repository live at https://github.com/Nsarosh/gaspass (public, default branch `main`, MIT detected by GitHub). Gates: Foundry 1,527/0/0, SDK 301/301, app 307/307, detector 377/377, monitor 38/38. Source tree: branch `phase-8577-nemotron-audit`; final submitted commit recorded at submission.
 Copies verified byte-identical to sources (SHA-256) at integration time, except bundle-only README.md, SOURCE_REFERENCE.md, and this MANIFEST.md.
 This manifest lists every bundle file except itself; regenerate it if any bundle file changes.
 
 | File | Bytes | SHA-256 (first 16) |
 |---|---:|---|
-| `EVIDENCE_PACK_INDEX.md` | 11,495 | `e1b0d73c6b09acf2` |
-| `FINAL_SUBMISSION_SUMMARY.md` | 7,362 | `45cb38f5fafd212f` |
-| `PROJECT_README.md` | 19,912 | `54ac4df8a6de6c54` |
-| `README.md` | 5,284 | `7856f94844d1a07d` |
-| `SOURCE_REFERENCE.md` | 4,147 | `7b13a98e050f87ab` |
-| `SUBMISSION_CHECKLIST.md` | 11,458 | `cb193d944d57ce00` |
-| `SUBMISSION_README.md` | 19,130 | `7f0abbca701db21f` |
+| `EVIDENCE_PACK_INDEX.md` | 11,565 | `8a5afe8f17c52191` |
+| `FINAL_SUBMISSION_SUMMARY.md` | 7,437 | `a469180aab954f28` |
+| `PROJECT_README.md` | 19,977 | `ea14741350e54552` |
+| `README.md` | 5,276 | `72a826342ab66548` |
+| `SOURCE_REFERENCE.md` | 4,132 | `e74cd1b091813055` |
+| `SUBMISSION_CHECKLIST.md` | 11,450 | `00f6976b74dcea18` |
+| `SUBMISSION_README.md` | 19,345 | `d751ae32cd3c4d1b` |
 | `SUBMISSION_ROUTE_AND_READINESS.md` | 10,201 | `fb01a23f04845503` |
 | `audit/ARCHITECTURE_REVIEW.md` | 9,963 | `2303be8209283fc5` |
 | `audit/BUG_FIX_REPORT.md` | 11,773 | `4f713e05dbd4fb18` |
-| `audit/CHANGELOG.md` | 13,560 | `8138c71acae62105` |
+| `audit/CHANGELOG.md` | 14,353 | `2262b8fe56223dcd` |
 | `audit/FINAL_AUDIT_REPORT.md` | 17,433 | `5c4f6d56db15c971` |
 | `audit/GAS_BENCHMARK_REPORT.md` | 7,978 | `e97484f8f90776fc` |
 | `audit/PHASE_8_5_84_ELITE_HARDENING_AUDIT_REPORT.md` | 27,680 | `553c34e5b43781aa` |
 | `audit/SECURITY_REPORT.md` | 16,943 | `2f523b516d1c731c` |
-| `audit/SUBMISSION_READINESS.md` | 20,776 | `61382e6d542d1eff` |
+| `audit/SUBMISSION_READINESS.md` | 20,855 | `31bebfef40b83fd2` |
 | `audit/TEST_EVIDENCE.md` | 11,772 | `853f4dc75d9179e8` |
 | `deployment/DEPLOYMENT_RECORD_NOTE.md` | 1,790 | `d667f686a4c6024e` |
 | `deployment/atlantic-testnet.json` | 2,029 | `d9cced58cd6094d8` |
@@ -38,20 +38,20 @@ This manifest lists every bundle file except itself; regenerate it if any bundle
 | `evidence/challenge-sponsor/step0-results.json` | 17,428 | `c4da7c15a16e0155` |
 | `evidence/challenge-sponsor/verification.json` | 3,796 | `4e69993f9122c68f` |
 | `feature-ui/ACCESSIBILITY_REPORT.md` | 8,945 | `dd920de5bb701162` |
-| `feature-ui/APP_DASHBOARD_GUIDE.md` | 17,210 | `96ca0c9bb5786009` |
+| `feature-ui/APP_DASHBOARD_GUIDE.md` | 17,245 | `e7641689c8bcfd4d` |
 | `feature-ui/ARCHITECTURE_OVERVIEW.md` | 10,875 | `8cb9b836605a7fe8` |
 | `feature-ui/AUTHORIZATION_SPEC.md` | 12,535 | `1f5628fc784fcad0` |
-| `feature-ui/CI.md` | 4,779 | `37565a78616c0279` |
+| `feature-ui/CI.md` | 4,746 | `79be21717a2e2870` |
 | `feature-ui/COMPONENT_INVENTORY.md` | 6,755 | `fb7dbfea0dd65e82` |
-| `feature-ui/DASHBOARD_GUIDE.md` | 15,905 | `bd65909c1f3fa0a3` |
-| `feature-ui/DEMO_SCRIPT.md` | 6,026 | `4ec5f59d20916fc2` |
+| `feature-ui/DASHBOARD_GUIDE.md` | 15,940 | `1b0f4c3815d25eb1` |
+| `feature-ui/DEMO_SCRIPT.md` | 6,007 | `fecdae96ef902982` |
 | `feature-ui/EXPLAINABILITY.md` | 6,455 | `e010cfeeab3953bd` |
-| `feature-ui/FAQ.md` | 12,186 | `5d190b29b9b9a231` |
+| `feature-ui/FAQ.md` | 12,892 | `868cdb09ec3be759` |
 | `feature-ui/FEATURE_EXPANSION_REPORT.md` | 18,325 | `c5307c59cae192e5` |
 | `feature-ui/FRONTEND_ARCHITECTURE.md` | 8,445 | `27c4606ddab9fb45` |
 | `feature-ui/INTEGRATION_GUIDE.md` | 14,755 | `9f7e7c443c25c44c` |
 | `feature-ui/PHASE_1_COMPLETION_REPORT.md` | 8,560 | `8c4ae17dc4ddeb08` |
-| `feature-ui/QUICKSTART.md` | 8,432 | `a46ca9e1d17894fe` |
+| `feature-ui/QUICKSTART.md` | 8,356 | `7f2c948eabb561b3` |
 | `feature-ui/QUOTA_ENGINE_SPEC.md` | 26,976 | `ed948b9d745dcaab` |
 | `feature-ui/RECONCILE.md` | 10,877 | `180a8ea95d9e226b` |
 | `feature-ui/SDK_README.md` | 31,821 | `0d0263accda48a7f` |
@@ -91,8 +91,8 @@ This manifest lists every bundle file except itself; regenerate it if any bundle
 | `screenshots/screenshot-report.json` | 7,920 | `a0653673c9ac4e0c` |
 | `submission/DEADLINE_REGISTRATION_CHECKLIST.md` | 6,053 | `52769d92072db6fc` |
 | `submission/EMAIL_DECISION_BRIEF_DEC15.md` | 6,184 | `37494b65ed7fd316` |
-| `submission/FINAL_FORM_DRAFT.md` | 16,227 | `9421fdf00a377511` |
+| `submission/FINAL_FORM_DRAFT.md` | 16,197 | `abe6287d6d4ce999` |
 | `submission/README.md` | 1,320 | `bf99f7d9b50bb251` |
 | `submission/SUBMISSION_DAY_RUNBOOK.md` | 9,539 | `358107ec8dc5f14b` |
 | `submission/SUBMISSION_PREVIEW.png` | 374,613 | `a2553a4d35cc5742` |
-| `submission/make_preview.py` | 8,276 | `bbdaa132f18f0956` |
+| `submission/make_preview.py` | 8,259 | `5eda745edf89dce8` |

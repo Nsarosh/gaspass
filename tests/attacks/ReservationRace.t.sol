@@ -29,7 +29,7 @@ contract ReservationRaceTest is GasPassHarness {
     ///      deploySystem() rig, whose controller is unpinned against
     ///      the merged tree's rig pin, so the pin-first fallback fires,
     ///      not the cancel branch (see RemediationR1.t.sol header).
-    event StreamControllerPinMismatchFallbackToBase(bytes32 indexed streamId, uint256 amount);
+    event StreamCancelledFallbackToBase(bytes32 indexed streamId, uint256 amount);
 
     bytes32 internal policyId;
 
@@ -164,7 +164,7 @@ contract ReservationRaceTest is GasPassHarness {
 
         uint256 budgetBefore = registry.getRemainingBudget(idU);
         vm.expectEmit(true, false, false, true, address(pmU));
-        emit StreamControllerPinMismatchFallbackToBase(streamId, SETTLED);
+        emit StreamCancelledFallbackToBase(streamId, SETTLED);
         vm.expectEmit(true, true, true, true, address(pmU));
         emit GasPassPaymaster.SpendSettled(
             idU, user, h1, PostOpMode.opSucceeded, COST, 0, SETTLED, RESERVE_COST

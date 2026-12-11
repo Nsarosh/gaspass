@@ -167,9 +167,9 @@ quota edge (reserve == remaining quota approves) and the +1 wei
 over-edge (rejects), in a one-command offline quickstart.
 
 Tests: SDK 301/301, dashboard app 307/307, detector 377/377, monitor
-38/38; Foundry 1,469 passed / 56 failed / 2 skipped — the 56 are a known
-baseline failing set, disclosed; the suite exits 1 and is not described
-as green. In-repo audits are agent/model audits, not an independent
+38/38; Foundry 1,527 passed / 0 failed / 0 skipped — fully green
+(Phase 8.5.96 fixed the former 56 failures + 2 skips, which were
+test-rig setup and outdated expectations, zero contract bugs). In-repo audits are agent/model audits, not an independent
 external audit. No production-ready or fully-secure claim is made;
 limitations are disclosed in the repo README and SUBMISSION_README.md.
 ```
@@ -219,7 +219,7 @@ Full records: evidence/challenge-sponsor/RESULTS.md and JSON beside it in the re
 ```
 1. Clone https://github.com/Nsarosh/gaspass (public, main, MIT). Read README.md, then SUBMISSION_README.md and EVIDENCE_PACK_INDEX.md.
 2. Offline quickstart (no wallet, signing, secrets, or transaction; Node >= 20): npm --prefix sdk install (once, may need network), then npm --prefix sdk run example:quickstart. It simulates the exact quota edge (accept, Decision 0) and the +1 wei over-edge (reject, Decision 9 with remediation), reconciles boundary A and control B wei-exactly, then shows a 1-wei tamper flipping the verdict to mismatch. Expected output: docs/QUICKSTART.md.
-3. Test suites: npm --prefix sdk test (301/301; needs Anvil on PATH and forge build artifacts first — docs/QUICKSTART.md section 3 gives the exact order); dashboard app suite 307/307. Foundry: 1,469 passed / 56 failed / 2 skipped (known baseline failures, disclosed; suite exits 1).
+3. Test suites: npm --prefix sdk test (301/301; needs Anvil on PATH and forge build artifacts first — docs/QUICKSTART.md section 3 gives the exact order); dashboard app suite 307/307. Foundry: 1,527 passed / 0 failed / 0 skipped (fully green, exit 0).
 4. On-chain check: fetch the boundary/control tx hashes from any Atlantic RPC/explorer (eth_getTransactionReceipt); confirm receipt status, the QuotaReserved log, and quota/balance state at block-1 vs the receipt block; feed those values into reconcileReceipt (sdk/RECONCILE.md). Reconciliation proves supplied pieces agree; chain truth requires a receipt source you trust.
 5. Deployment verification script: scripts/VerifyDeployment.s.sol (historical result 24/0/0 at deployment commit 91998ce; record in deployments/atlantic-testnet.json).
 Demo script (<3 min): docs/DEMO_SCRIPT.md. Architecture: docs/ARCHITECTURE_OVERVIEW.md.
@@ -244,7 +244,7 @@ live decoding is unproven (no live instance). There is no public ERC-4337
 bundler for Atlantic; live UserOps used direct handleOps and bundler
 transport is unverified end-to-end. The detector live feed is unwired
 (monitor figures are a dated snapshot). Timelock is undeployed
-(single-operator interim). 56 Foundry baseline failures remain. In-repo
+(single-operator interim). In-repo
 audits are agent/model audits, not an independent external audit; no
 production-ready or fully-secure claim is made.
 ```

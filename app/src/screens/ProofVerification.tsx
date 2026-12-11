@@ -15,7 +15,8 @@
  * - Reconciliation badges are COMPUTED from the values (S2's
  *   ReconciliationPanel), never hardcoded PASS.
  * - Uncomfortable rows are shown, not softened: D-3 REFUTED, D-6 NOT
- *   PROVEN, the 56 failing Foundry tests, the open limitations.
+ *   PROVEN, the open limitations. (Foundry suite fully green since
+ *   Phase 8.5.96: 1,527/0/0.)
  * - The monitor snapshot is POINT-IN-TIME (pinned block 34,357,252),
  *   not a live feed — its age is shown. */
 import { useMemo, useState } from 'react';
@@ -411,7 +412,7 @@ export function ProofVerification() {
         <div role="tabpanel" id="proof-panel-tests" aria-labelledby="proof-tab-tests" tabIndex={0}>
         <>
           <Card>
-            <CardHead title="Test reports" sub="Final Phase 8.5.81 battery (coordinator-verified)" />
+            <CardHead title="Test reports" sub="Foundry Phase 8.5.96; SDK/app rows as labelled (coordinator-verified)" />
             <div className="table-wrap">
               <table className="data">
                 <thead><tr><th>Suite</th><th>Result</th><th>Note</th></tr></thead>
@@ -440,8 +441,9 @@ export function ProofVerification() {
               </table>
             </div>
             <p className="secondary" style={{ fontSize: 12.5, marginTop: 10 }}>
-              The 56 failing Foundry tests are the pre-existing baseline failing set (identical to 8.5.66) — 0 new
-              failures. The app battery above was re-run in full at Phase 8.5.81.
+              Foundry is fully green since Phase 8.5.96 (1,527 passed / 0 failed / 0 skipped); the former
+              56 failures + 2 skips were test-rig setup and outdated expectations, zero contract bugs.
+              The app battery above was re-run in full at Phase 8.5.81.
             </p>
           </Card>
 

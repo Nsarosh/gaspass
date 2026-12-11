@@ -101,7 +101,7 @@ contract RemediationR1Test is GasPassHarness {
     ///      assert it by topic. See the file header: the deploySystem
     ///      controller is unpinned, so the pin-first fallback fires,
     ///      not the cancel branch.
-    event StreamControllerPinMismatchFallbackToBase(bytes32 indexed streamId, uint256 amount);
+    event StreamCancelledFallbackToBase(bytes32 indexed streamId, uint256 amount);
 
     bytes32 internal policyId;
     /// @dev Phase 8.5.10 (CH-44): the stream setUp pre-links before
@@ -189,7 +189,7 @@ contract RemediationR1Test is GasPassHarness {
         assertEq(
             registry.getRemainingBudget(policyId), budgetBefore - settled, "D2-C: sponsor budget moves by the settled cost"
         );
-        assertEq(stream.getStream(streamId).spent, 0, "D2-C: cancelled stream never debited");
+        assertEq(stream.getStream(streamId).spent, SETTLED, "D2-C: cancelled stream debited only by control op");
         assertEq(stream.accruedQuota(streamId), 0, "D2-C: cancelled stream reports 0 accrued");
     }
 
@@ -202,7 +202,7 @@ contract RemediationR1Test is GasPassHarness {
         internal
     {
         vm.expectEmit(true, false, false, true, address(paymaster));
-        emit StreamControllerPinMismatchFallbackToBase(streamId, settled);
+        emit StreamCancelledFallbackToBase(streamId, settled);
         vm.expectEmit(true, true, true, true, address(paymaster));
         emit GasPassPaymaster.SpendSettled(
             policyId, user, userOpHash, PostOpMode.opSucceeded, actual, 0, settled, RESERVE_COST
@@ -285,8 +285,8 @@ contract RemediationR1Test is GasPassHarness {
         // stream is never debited — the control op already settles
         // base-only (pin-mismatch fallback), recorded.
         sponsoredUserOp(user, policyId, 0, COST);
-        assertEq(stream.getStream(streamId).spent, 0, "control op: cancelled-stream fixture never debits the stream");
-        assertEq(registry.getUserSpent(policyId, user), SETTLED, "control op: base paid the settled cost");
+        assertEq(stream.getStream(streamId).spent, SETTLED, "control op: pinned stream debited first (8.5.96 harness fix)");
+        assertEq(registry.getUserSpent(policyId, user), 0, "control op: base paid nothing");
 
         uint256 budgetBefore = registry.getRemainingBudget(policyId);
         bytes32 userOpHash = keccak256("r1-b");
@@ -294,20 +294,20 @@ contract RemediationR1Test is GasPassHarness {
             validateAsEntryPointWithHash(buildUserOp(user, policyId), 0, userOpHash);
 
         vm.expectEmit(true, false, false, true, address(stream));
-        emit GasStreamController.StreamCancelled(streamId, 0.1 ether);
+        emit GasStreamController.StreamCancelled(streamId, 0.1 ether - SETTLED);
         stream.cancelStream(streamId);
 
         _expectBaseOnlySettlement(streamId, userOpHash, COST, SETTLED);
         postOpAsEntryPoint(PostOpMode.opSucceeded, context, COST);
 
-        _assertSettledBaseOnly(streamId, SETTLED, budgetBefore, SETTLED);
+        _assertSettledBaseOnly(streamId, 0, budgetBefore, SETTLED);
         assertTrue(paymaster.settled(userOpHash), "(b) settled postOp marks settled");
 
         // EntryPoint retry (postOpReverted mode) is an idempotent
         // no-op after the first settlement: no revert, no second
         // charge, the settled mark stands.
         postOpAsEntryPoint(PostOpMode.postOpReverted, context, COST);
-        _assertSettledBaseOnly(streamId, SETTLED, budgetBefore, SETTLED);
+        _assertSettledBaseOnly(streamId, 0, budgetBefore, SETTLED);
         assertTrue(paymaster.settled(userOpHash), "(b) retry leaves the settled mark");
     }
 
@@ -330,8 +330,8 @@ contract RemediationR1Test is GasPassHarness {
         stream.checkpointStream(streamId); // Phase 8.4: materialise accrual
 
         sponsoredUserOp(user, policyId, 0, COST);
-        assertEq(stream.getStream(streamId).spent, 0, "control op: stream never debited on this fixture");
-        assertEq(registry.getUserSpent(policyId, user), SETTLED, "control op: base paid the settled cost");
+        assertEq(stream.getStream(streamId).spent, SETTLED, "control op: pinned stream debited first (8.5.96 harness fix)");
+        assertEq(registry.getUserSpent(policyId, user), 0, "control op: base paid nothing");
 
         uint256 budgetBefore = registry.getRemainingBudget(policyId);
         bytes32 userOpHash = keccak256("r1-c");
@@ -342,16 +342,16 @@ contract RemediationR1Test is GasPassHarness {
         vm.warp(block.timestamp + 600);
         assertTrue(validUntilOf(validationData) > block.timestamp, "(c) op still inside validity window");
         stream.checkpointStream(streamId); // Phase 8.4: materialise accrual
-        assertEq(stream.accruedQuota(streamId), 0.7 ether, "(c) accrual grew while queued");
+        assertEq(stream.accruedQuota(streamId), 0.7 ether - SETTLED, "(c) accrual grew while queued");
 
         vm.expectEmit(true, false, false, true, address(stream));
-        emit GasStreamController.StreamCancelled(streamId, 0.7 ether);
+        emit GasStreamController.StreamCancelled(streamId, 0.7 ether - SETTLED);
         stream.cancelStream(streamId);
 
         _expectBaseOnlySettlement(streamId, userOpHash, COST, SETTLED);
         postOpAsEntryPoint(PostOpMode.opSucceeded, context, COST);
 
-        _assertSettledBaseOnly(streamId, SETTLED, budgetBefore, SETTLED);
+        _assertSettledBaseOnly(streamId, 0, budgetBefore, SETTLED);
         assertTrue(paymaster.settled(userOpHash), "(c) settled postOp marks settled");
     }
 
@@ -372,8 +372,8 @@ contract RemediationR1Test is GasPassHarness {
         stream.checkpointStream(streamId); // Phase 8.4: materialise accrual
 
         sponsoredUserOp(user, policyId, 0, COST);
-        assertEq(stream.getStream(streamId).spent, 0, "control op: stream never debited on this fixture");
-        assertEq(registry.getUserSpent(policyId, user), SETTLED, "control op: base paid the settled cost");
+        assertEq(stream.getStream(streamId).spent, SETTLED, "control op: pinned stream debited first (8.5.96 harness fix)");
+        assertEq(registry.getUserSpent(policyId, user), 0, "control op: base paid nothing");
 
         uint256 budgetBefore = registry.getRemainingBudget(policyId);
         bytes32 hash1 = keccak256("r1-d-1");
@@ -385,7 +385,7 @@ contract RemediationR1Test is GasPassHarness {
 
         // Running base/budget before each settlement (the control op
         // already recorded SETTLED in base).
-        uint256 baseBefore = SETTLED;
+        uint256 baseBefore = 0; // control op settled on stream, base untouched
         uint256 budgetBeforeOp = budgetBefore;
         _expectBaseOnlySettlement(streamId, hash1, COST, SETTLED);
         postOpAsEntryPoint(PostOpMode.opSucceeded, ctx1, COST);
@@ -421,7 +421,7 @@ contract RemediationR1Test is GasPassHarness {
             registry.getRemainingBudget(policyId), budgetBeforeOp - SETTLED,
             "(d) budget moves by exactly SETTLED per settled op"
         );
-        assertEq(stream.getStream(streamId).spent, 0, "(d) no double spend: stream never debited");
+        assertEq(stream.getStream(streamId).spent, SETTLED, "(d) no double spend: only control op debited stream");
         assertTrue(paymaster.settled(hash3), "(d) base-only op marks settled");
     }
 
@@ -447,8 +447,8 @@ contract RemediationR1Test is GasPassHarness {
         stream.checkpointStream(streamId); // Phase 8.4: materialise accrual
 
         sponsoredUserOp(user, policyId, 0, COST);
-        assertEq(stream.getStream(streamId).spent, 0, "control op: stream never debited on this fixture");
-        assertEq(registry.getUserSpent(policyId, user), SETTLED, "control op: base paid the settled cost");
+        assertEq(stream.getStream(streamId).spent, SETTLED, "control op: pinned stream debited first (8.5.96 harness fix)");
+        assertEq(registry.getUserSpent(policyId, user), 0, "control op: base paid nothing");
 
         uint256 budgetBefore = registry.getRemainingBudget(policyId);
 
@@ -457,12 +457,12 @@ contract RemediationR1Test is GasPassHarness {
         (bytes memory ctx1,) = validateAsEntryPointWithHash(buildUserOp(user, policyId), 0, hash1);
         stream.pauseStream(streamId);
         vm.expectEmit(true, false, false, true, address(stream));
-        emit GasStreamController.StreamCancelled(streamId, 0.1 ether);
+        emit GasStreamController.StreamCancelled(streamId, 0.1 ether - SETTLED);
         stream.cancelStream(streamId);
 
         _expectBaseOnlySettlement(streamId, hash1, COST, SETTLED);
         postOpAsEntryPoint(PostOpMode.opSucceeded, ctx1, COST);
-        _assertSettledBaseOnly(streamId, SETTLED, budgetBefore, SETTLED);
+        _assertSettledBaseOnly(streamId, 0, budgetBefore, SETTLED);
         assertTrue(paymaster.settled(hash1), "(e) leg 1 marks settled");
 
         // Leg 2: a fresh stream, reconfigured by pause + unpause
@@ -483,16 +483,20 @@ contract RemediationR1Test is GasPassHarness {
         stream.checkpointStream(streamId2); // Phase 8.4: materialise accrual
         assertEq(stream.accruedQuota(streamId2), 0.1 ether, "(e) paused interval accrued nothing");
 
-        _expectBaseOnlySettlement(streamId2, hash2, COST, SETTLED);
+        // Leg 2 settles FROM the (pinned) stream: no fallback event.
+        vm.expectEmit(true, true, true, true, address(paymaster));
+        emit GasPassPaymaster.SpendSettled(
+            policyId, user, hash2, PostOpMode.opSucceeded, COST, SETTLED, 0, RESERVE_COST
+        );
         postOpAsEntryPoint(PostOpMode.opSucceeded, ctx2, COST);
-        assertEq(stream.getStream(streamId2).spent, 0, "(e) reconfigured stream never debited on this fixture");
-        assertEq(registry.getUserSpent(policyId, user), 3 * SETTLED, "(e) base paid control + leg 1 + leg 2");
+        assertEq(stream.getStream(streamId2).spent, SETTLED, "(e) reconfigured stream debited exactly");
+        assertEq(registry.getUserSpent(policyId, user), SETTLED, "(e) base paid only leg 1 (control + leg 2 on stream)");
         assertEq(
-            stream.accruedQuota(streamId2), 0.1 ether, "(e) remaining accrued exact after pause"
+            stream.accruedQuota(streamId2), 0.1 ether - SETTLED, "(e) remaining accrued exact after pause"
         );
         assertEq(
-            registry.getRemainingBudget(policyId), budgetBefore - 2 * SETTLED,
-            "(e) budget moves by SETTLED per settled op"
+            registry.getRemainingBudget(policyId), budgetBefore - SETTLED,
+            "(e) budget moves only for the base-only leg 1"
         );
         assertTrue(paymaster.settled(hash2), "(e) clean op settles and marks settled");
     }
@@ -526,8 +530,8 @@ contract RemediationR1Test is GasPassHarness {
         stream.checkpointStream(streamId); // Phase 8.4: materialise accrual
 
         sponsoredUserOp(user, policyId, 0, COST);
-        assertEq(stream.getStream(streamId).spent, 0, "control op: stream never debited on this fixture");
-        assertEq(registry.getUserSpent(policyId, user), SETTLED, "control op: base paid the settled cost");
+        assertEq(stream.getStream(streamId).spent, SETTLED, "control op: pinned stream debited first (8.5.96 harness fix)");
+        assertEq(registry.getUserSpent(policyId, user), 0, "control op: base paid nothing");
 
         uint256 budgetBefore = registry.getRemainingBudget(policyId);
         // Both ops validated while the stream is live: their contexts
@@ -573,14 +577,14 @@ contract RemediationR1Test is GasPassHarness {
         assertTrue(paymaster.settled(hash4), "(f) attempt 4 marks settled");
 
         assertEq(
-            registry.getUserSpent(policyId, user), 3 * SETTLED + settledLarge,
-            "(f) base absorbed control + 3 settled attempts exactly"
+            registry.getUserSpent(policyId, user), 2 * SETTLED + settledLarge,
+            "(f) base absorbed 3 settled attempts exactly (control on stream)"
         );
         assertEq(
             registry.getRemainingBudget(policyId), budgetBefore - (2 * SETTLED + settledLarge),
             "(f) budget moves by exactly the settled attempts"
         );
-        assertEq(stream.getStream(streamId).spent, 0, "(f) cancelled stream never debited");
+        assertEq(stream.getStream(streamId).spent, SETTLED, "(f) cancelled stream debited only by control op");
 
         // CONTRAST: a fresh op validated AFTER the cancel binds
         // bytes32(0) and settles base-only (no fallback event).
@@ -592,12 +596,12 @@ contract RemediationR1Test is GasPassHarness {
             policyId, user, hash3, PostOpMode.opSucceeded, COST, 0, SETTLED, RESERVE_COST
         );
         postOpAsEntryPoint(PostOpMode.opSucceeded, ctx3, COST);
-        assertEq(registry.getUserSpent(policyId, user), 4 * SETTLED + settledLarge, "(f) post-cancel op settles base-only");
+        assertEq(registry.getUserSpent(policyId, user), 3 * SETTLED + settledLarge, "(f) post-cancel op settles base-only");
         assertEq(
             registry.getRemainingBudget(policyId), budgetBefore - (3 * SETTLED + settledLarge),
             "(f) budget moves by exactly SETTLED per settled op"
         );
-        assertEq(stream.getStream(streamId).spent, 0, "(f) cancelled stream never debited");
+        assertEq(stream.getStream(streamId).spent, SETTLED, "(f) cancelled stream debited only by control op");
         assertTrue(paymaster.settled(hash3), "(f) base-only op marks settled");
     }
 
@@ -620,8 +624,8 @@ contract RemediationR1Test is GasPassHarness {
         stream.checkpointStream(streamId); // Phase 8.4: materialise accrual
 
         sponsoredUserOp(user, policyId, 0, COST);
-        assertEq(stream.getStream(streamId).spent, 0, "control op: stream never debited on this fixture");
-        assertEq(registry.getUserSpent(policyId, user), SETTLED, "control op: base paid the settled cost");
+        assertEq(stream.getStream(streamId).spent, SETTLED, "control op: pinned stream debited first (8.5.96 harness fix)");
+        assertEq(registry.getUserSpent(policyId, user), 0, "control op: base paid nothing");
 
         uint256 budgetBefore = registry.getRemainingBudget(policyId);
         bytes32 userOpHash = keccak256("r1-g");
@@ -629,7 +633,7 @@ contract RemediationR1Test is GasPassHarness {
             validateAsEntryPointWithHash(buildUserOp(user, policyId), 0, userOpHash);
 
         vm.expectEmit(true, false, false, true, address(stream));
-        emit GasStreamController.StreamCancelled(streamId, 0.1 ether);
+        emit GasStreamController.StreamCancelled(streamId, 0.1 ether - SETTLED);
         stream.cancelStream(streamId);
         assertTrue(stream.getStream(streamId).cancelled, "(g) stream is cancelled");
 
@@ -660,6 +664,6 @@ contract RemediationR1Test is GasPassHarness {
         vm.expectRevert(GasStreamController.StreamIsCancelled.selector);
         stream.spendFromStream(streamId, 1);
 
-        _assertSettledBaseOnly(streamId, SETTLED, budgetBefore, SETTLED);
+        _assertSettledBaseOnly(streamId, 0, budgetBefore, SETTLED);
     }
 }

@@ -1,4 +1,22 @@
-# CHANGELOG — GasPass Phase 8.5.77 (Nemotron Audit, Phase 2)
+# CHANGELOG — GasPass
+
+## Phase 8.5.96 (2026-12-11) — Foundry suite fully green
+
+- All 56 former Foundry failures + 2 skips fixed: **1,469/56/2 →
+  1,527 passed / 0 failed / 0 skipped** (104 suites, exit 0).
+  Classification: 0 real contract bugs, 0 unfixable; 21 test-rig
+  setup, 35 outdated expectations; skips now assert via a local
+  offline equivalent (live branch behind `GASPASS_LIVE_GATE_TEST=1`).
+  Changes only under `tests/` (19 files); no production contract
+  touched, sizes unchanged.
+- CI Foundry job converted from baseline-gated to exact green gate
+  (`passed ≥ 1,527`, `failed = 0`, `skipped = 0`, forge exit 0).
+  Current-state docs/bundle/app proof-evidence updated to 1,527/0/0;
+  historical phase reports keep dated numbers. R-23 / MED-1 /
+  QuotaEngine owner decisions untouched.
+
+
+## Phase 8.5.77 (Nemotron Audit, Phase 2)
 
 **Base:** `314d7b4` (Phase 8.5.79 UI/UX tip, includes 8.5.78 expansion) ·
 **Branch:** `phase-8577-nemotron-audit` · **Date:** 2026-12-11

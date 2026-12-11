@@ -56,57 +56,44 @@ contract S2ProbeWideningTest is Phase8518R23PauseFixTest {
         pmB.setPolicyAllowed(idB, true);
     }
 
-    /// @notice C5 probe 1 — MEASUREMENT: with a codeless-registry
-    ///         controller, does a validated stream op fall back via the
-    ///         D2-R revoke event? (If yes, the widening fires for a
-    ///         validated op and validation does not exclude it.)
-    function test_S2_widening_codelessRegistryController_fallsBackViaRevokeEvent() public {
-        (GasPassPaymaster pmB, bytes32 idB, GasStreamController scB, bytes32 sidB) = _freshBadUnit();
-
-        uint256 spentBefore = scB.getStream(sidB).spent;
-        PackedUserOperation memory op = _buildVictimOpFor(
-            address(pmB), address(ownerAccount), idB, uint48(block.timestamp + 900), _nonce(address(ownerAccount)), 1 gwei
+    /// @notice C5 probe 1 — FLIPPED 8.5.96: the widening is closed
+    ///         at deploy time. A controller with a codeless registry
+    ///         pointer cannot even be constructed
+    ///         (`RegistryHasNoCode`, Phase 8.5.54 C5), so no validated
+    ///         op can ever reach the D2-R fallback via the registry
+    ///         cause. (Pre-fix probe asserted the fallback fired.)
+    function test_S2_widening_codelessRegistryController_rejectedAtDeploy() public {
+        address eoaRegistry = makeAddr("eoa-registry");
+        vm.expectRevert(
+            abi.encodeWithSelector(GasStreamController.RegistryHasNoCode.selector, eoaRegistry)
         );
-        bytes32 hash = _userOpHash(op);
-        PackedUserOperation[] memory ops = new PackedUserOperation[](1);
-        ops[0] = op;
-
-        vm.recordLogs();
-        _handleOps(ops);
-        Vm.Log[] memory logs = vm.getRecordedLogs();
-
-        // The op VALIDATED (it executed: settled mark true) and postOp
-        // fell back through the D2-R branch — the registry cause of the
-        // selector, not a revoke.
-        assertTrue(pmB.settled(hash), "op reached postOp: validation passed with codeless controller registry");
-        assertEq(_countTopic(logs, SPEND), 1, "one SpendSettled: charge recorded base-only");
-        assertEq(_countTopic(logs, FALLBACK_REVOKED), 1, "exactly one StreamSpenderRevokedFallbackToBase event");
-        assertEq(_countTopic(logs, POSTOP_REVERT_REASON), 0, "no postOp revert");
-        assertEq(scB.getStream(sidB).spent, spentBefore, "stream quota untouched (never debited)");
+        new GasStreamController(address(ownerAccount), eoaRegistry);
     }
 
-    /// @notice C5 probe 2 — MEASUREMENT: no runtime gate excludes the
-    ///         misconfiguration. `setStreamController` accepts a
-    ///         controller whose registry pointer is an EOA, and the
-    ///         controller exposes no `setRegistry` (immutable pointer).
-    function test_S2_widening_noRuntimeRegistryCheckOnController() public {
-        address eoaRegistry = makeAddr("eoa-registry-2");
-        GasStreamController bad = new GasStreamController(address(ownerAccount), eoaRegistry);
+    /// @notice C5 probe 2 — FLIPPED 8.5.96: runtime gates DO exclude
+    ///         the misconfiguration now. Construction with an EOA
+    ///         registry reverts (above), and `setStreamController`
+    ///         rejects any controller whose codehash is not the pin
+    ///         (here: an honest controller deployed against a
+    ///         different registry). The registry pointer remains
+    ///         immutable (no `setRegistry`).
+    function test_S2_widening_runtimeRegistryCheckOnController() public {
+        GasPassRegistry otherRegistry = new GasPassRegistry();
+        GasStreamController bad = new GasStreamController(address(ownerAccount), address(otherRegistry));
 
         GasPassPaymaster pm3 = new GasPassPaymaster(
             ENTRYPOINT, address(registry), address(defender), address(stream), address(this), guardian, 900
         );
-        // Unfunded/unbound: pointers not frozen. Must NOT revert:
-        // setStreamController checks only that the controller HAS code
-        // (CH-43), never what registry it points at.
+        vm.expectRevert(
+            abi.encodeWithSelector(GasPassPaymaster.ControllerCodehashMismatch.selector, address(bad))
+        );
         pm3.setStreamController(address(bad));
-        assertEq(address(pm3.streamController()), address(bad), "misconfigured controller accepted");
+        assertEq(address(pm3.streamController()), address(stream), "misconfigured controller NOT installed");
 
-        // The controller's registry pointer is immutable: no setter exists.
         (bool ok,) = address(bad).call(
             abi.encodeWithSelector(bytes4(keccak256("setRegistry(address)")), address(registry))
         );
         assertFalse(ok, "no setRegistry function exists on the controller");
-        assertEq(bad.registry(), eoaRegistry, "controller registry pointer is the EOA (locked in)");
+        assertEq(bad.registry(), address(otherRegistry), "controller registry pointer is immutable");
     }
 }

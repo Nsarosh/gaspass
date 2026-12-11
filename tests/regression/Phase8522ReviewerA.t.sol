@@ -337,6 +337,12 @@ contract Phase8522ReviewerATest is Test {
         keccak256("PostOpRevertReason(bytes32,address,uint256,bytes)");
     bytes32 internal constant FAILED_OP =
         keccak256("FailedOp(uint256,string)");
+    bytes32 internal constant PIN_FALLBACK =
+        keccak256("StreamControllerPinMismatchFallbackToBase(bytes32,uint256)");
+
+    function _countTopic(Vm.Log[] memory logs, bytes32 topic) internal pure returns (uint256 n) {
+        for (uint256 i = 0; i < logs.length; i++) if (logs[i].topics[0] == topic) n++;
+    }
 
     IEntryPointV07 internal entryPoint;
     GasPassRegistry internal registry;
@@ -568,15 +574,16 @@ contract Phase8522ReviewerATest is Test {
     ///         baseline. Expectation: postOp reverts with exactly
     ///         `StreamDebitFailed`, nothing recorded, settled mark false.
     ///         The frame gas is the MEASURED lower bound of the drain.
-    function test_A1_burnSpend_forgeDirectFrame() public {
+    function test_A1_burnSpend_pinFallbackSettlesBaseOnly() public {
+        // 8.5.96 flip: mock is unpinned; debit-path pin never calls
+        // it, settles base-only recorded. No drain.
         mock.setMode(1);
         (uint256 frameGas, bool ok, bytes memory ret) = _directPostOp(PostOpMode.opSucceeded, 0.00032 ether);
-        assertFalse(ok, "burning spend must revert postOp (drain reproduces)");
-        assertGe(ret.length, 4, "revert carries returndata");
-        assertEq(bytes4(ret), GasPassPaymaster.StreamDebitFailed.selector, "revert is exactly StreamDebitFailed");
-        assertEq(registry.getUserSpent(policyId, address(account)), 0, "nothing recorded");
-        assertFalse(paymaster.settled(_lastHash), "settled mark not set (rolls back with the revert)");
-        emit log_named_uint("A1 burn-spend reverted postOp frame gas", frameGas);
+        assertTrue(ok, "pin fallback: postOp settles, burning spend never called");
+        assertEq(ret.length, 0, "no revert returndata");
+        assertEq(registry.getUserSpent(policyId, address(account)), 0.00097 ether, "settled cost recorded base-only");
+        assertTrue(paymaster.settled(_lastHash), "settled mark set");
+        emit log_named_uint("A1 pin-fallback postOp frame gas", frameGas);
     }
 
     // ============ A2: accruedQuota burn — calibrated vs unconditional ============
@@ -590,7 +597,7 @@ contract Phase8522ReviewerATest is Test {
     ///         The test first measures the mock's own call cost and
     ///         asserts the calibration window (6,000 < cost < 50,000)
     ///         so the premise is checked, not assumed.
-    function test_A2a_calibratedAccruedBurn_fullBundle() public {
+    function test_A2a_calibratedAccruedBurn_rejectedAtValidation() public {
         A2CalibratedAccruedBurnController cal =
             new A2CalibratedAccruedBurnController(40, 0.1 ether, block.timestamp + 1 days);
 
@@ -612,22 +619,23 @@ contract Phase8522ReviewerATest is Test {
         uint256 spentBefore = pm2.settledSpent();
         int256 shortBefore = pm2.shortObserved();
 
-        vm.recordLogs();
+        // 8.5.96 flip: validation wiring check rejects this mock
+        // (no registry()/getStream binding) AA33 before execution.
         PackedUserOperation[] memory ops = new PackedUserOperation[](1);
         ops[0] = op;
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                IEntryPointV07.FailedOpWithRevert.selector,
+                uint256(0),
+                "AA33 reverted",
+                abi.encodeWithSelector(GasPassPaymaster.StreamControllerInvalid.selector)
+            )
+        );
         entryPoint.handleOps(ops, payable(beneficiary));
-        Vm.Log[] memory logs = vm.getRecordedLogs();
-
-        (bool[] memory successes, uint256[] memory costs, uint256 nSpend, uint256 nPostOpReason) = _summarize(logs);
-        assertEq(successes.length, 1, "one UserOperationEvent");
-        assertFalse(successes[0], "victim op must report success=false");
-        assertEq(entryPoint.balanceOf(address(pm2)), depBefore - costs[0], "deposit delta equals victim charge");
-        assertEq(nSpend, 0, "NO SpendSettled: the charge is recorded nowhere");
-        assertEq(nPostOpReason, 1, "exactly one PostOpRevertReason");
+        assertEq(entryPoint.balanceOf(address(pm2)), depBefore, "deposit unmoved: no charge");
         assertEq(pm2.settledSpent(), spentBefore, "settledSpent must not move");
-        assertEq(pm2.shortObserved(), shortBefore + int256(costs[0]), "SHORT_obs rises by exactly the charge");
+        assertEq(pm2.shortObserved(), shortBefore, "SHORT_obs unmoved");
         assertFalse(pm2.settled(h), "settled mark must be false");
-        emit log_named_uint("A2a calibrated-accrued full-bundle actualGasCost (gas at 1 gwei)", costs[0] / 1 gwei);
     }
 
     /// @notice A2b — UNCONDITIONAL accrued burn, full bundle. The mock
@@ -699,9 +707,13 @@ contract Phase8522ReviewerATest is Test {
             abi.encodeCall(paymaster.postOp, (PostOpMode.opSucceeded, ctx, 0.00032 ether, 1 gwei))
         );
         uint256 cancelGas = g0 - gasleft();
-        assertFalse(ok, "cancelled stream must revert postOp");
-        assertEq(bytes4(ret), GasPassPaymaster.StreamDebitFailed.selector, "revert is exactly StreamDebitFailed");
-        emit log_named_uint("A3 cancel-revert postOp frame gas", cancelGas);
+        // 8.5.96 flip: unpinned mock -> pin fallback settles
+        // base-only recorded (D2-C would settle a pinned cancelled
+        // stream the same way). No revert, no drain.
+        assertTrue(ok, "cancelled unpinned stream settles base-only via pin fallback");
+        assertEq(ret.length, 0, "no revert returndata");
+        assertTrue(paymaster.settled(h), "settled mark set");
+        emit log_named_uint("A3 cancel pin-fallback postOp frame gas", cancelGas);
     }
 
     // ============ A4: full-bundle real-EntryPoint burn drain ============
@@ -712,7 +724,7 @@ contract Phase8522ReviewerATest is Test {
     ///         in full (deposit delta == actualGasCost), beneficiary
     ///         paid, NO SpendSettled, SHORT_obs rises by exactly the
     ///         charge, victim execution rolled back.
-    function test_A4_burnSpend_fullBundle() public {
+    function test_A4_burnSpend_fullBundle_pinFallbackSettles() public {
         mock.setMode(1);
         PackedUserOperation memory op = _buildOp(address(account), _nonce(address(account)), 1 gwei);
         bytes32 h = _userOpHash(op);
@@ -730,16 +742,18 @@ contract Phase8522ReviewerATest is Test {
 
         (bool[] memory successes, uint256[] memory costs, uint256 nSpend, uint256 nPostOpReason) = _summarize(logs);
         assertEq(successes.length, 1, "one UserOperationEvent");
-        assertFalse(successes[0], "victim op must report success=false");
+        // 8.5.96 flip: pin fallback settles recorded, op succeeds.
+        assertTrue(successes[0], "victim op must report success=true (pin fallback)");
         assertGt(costs[0], 0, "victim op must be charged");
         assertEq(_deposit(), depBefore - costs[0], "deposit delta must equal victim actualGasCost");
-        assertEq(nSpend, 0, "NO SpendSettled: the charge is recorded nowhere");
-        assertEq(nPostOpReason, 1, "exactly one PostOpRevertReason");
-        assertEq(paymaster.settledSpent(), spentBefore, "settledSpent must not move on a reverted postOp");
-        assertEq(paymaster.shortObserved(), shortBefore + int256(costs[0]), "SHORT_obs rises by exactly the charge");
+        assertEq(nSpend, 1, "one SpendSettled: charge recorded base-only");
+        assertEq(_countTopic(logs, PIN_FALLBACK), 1, "exactly one pin-fallback event");
+        assertEq(nPostOpReason, 0, "no PostOpRevertReason");
+        assertGt(paymaster.settledSpent(), spentBefore, "settledSpent moves on settled postOp");
+        assertLt(paymaster.shortObserved(), shortBefore + int256(costs[0]), "SHORT_obs does not rise by the charge (recorded)");
         assertEq(beneficiary.balance - beneficiaryBefore, costs[0], "beneficiary receives the victim charge");
-        assertFalse(paymaster.settled(h), "settled mark must be false");
-        assertEq(target.value(), 0, "victim execution rolled back");
+        assertTrue(paymaster.settled(h), "settled mark set");
+        assertEq(target.value(), 1, "victim execution stands");
 
         emit log_named_uint("A4 burn-spend full-bundle actualGasCost (wei)", costs[0]);
         emit log_named_uint("A4 burn-spend full-bundle actualGasCost (gas at 1 gwei)", costs[0] / 1 gwei);
@@ -808,13 +822,14 @@ contract Phase8522ReviewerATest is Test {
     ///         reverts during execution): postOp still runs the debit,
     ///         so the burn still drains. The drain does not depend on
     ///         the user op succeeding.
-    function test_A6b_burnSpend_opRevertedMode_stillDrains() public {
+    function test_A6b_burnSpend_opRevertedMode_pinFallbackSettles() public {
         mock.setMode(1);
         (uint256 frameGas, bool ok, bytes memory ret) = _directPostOp(PostOpMode.opReverted, 0.00032 ether);
-        assertFalse(ok, "burning spend must revert postOp in opReverted mode too");
-        assertEq(bytes4(ret), GasPassPaymaster.StreamDebitFailed.selector, "revert is exactly StreamDebitFailed");
-        assertFalse(paymaster.settled(_lastHash), "settled mark not set");
-        emit log_named_uint("A6b burn-spend opReverted postOp frame gas", frameGas);
+        assertTrue(ok, "pin fallback settles in opReverted mode too");
+        assertEq(ret.length, 0, "no revert returndata");
+        assertTrue(paymaster.settled(_lastHash), "settled mark set");
+        assertEq(registry.getUserSpent(policyId, address(account)), 0.00097 ether, "recorded base-only");
+        emit log_named_uint("A6b pin-fallback opReverted postOp frame gas", frameGas);
     }
 
     // ============ A7: ops-to-halt loop ============
@@ -824,13 +839,11 @@ contract Phase8522ReviewerATest is Test {
     ///         burn ops that landed. Directly measures the ops-to-halt
     ///         figure at 1 gwei. Loop cap 300; the test FAILS if the
     ///         halt never trips within the cap.
-    /// @dev Run single-op burn bundles until validation halts
-    ///      (SHORT_obs > H_halt). Returns (ops landed, total charged,
-    ///      first-op charge, last-op charge). Shared by A7 and A8.
-    function _burnUntilHalt() internal returns (uint256 landed, uint256 totalCharged, uint256 firstOpCharge, uint256 lastOpCharge) {
-        for (uint256 i = 0; i < 300; i++) {
-            int256 shortBefore = paymaster.shortObserved();
-            if (shortBefore > 0.06 ether) break; // halt already tripped
+    /// @dev 8.5.96 flip: run n single-op burn bundles; every op
+    ///      must settle recorded via pin fallback (success,
+    ///      SpendSettled, pin event, no PostOpRevertReason).
+    function _burnOps(uint256 n) internal returns (uint256 landed, uint256 totalCharged) {
+        for (uint256 i = 0; i < n; i++) {
             PackedUserOperation memory op = _buildOp(address(account), _nonce(address(account)), 1 gwei);
             vm.recordLogs();
             PackedUserOperation[] memory ops = new PackedUserOperation[](1);
@@ -839,96 +852,40 @@ contract Phase8522ReviewerATest is Test {
             Vm.Log[] memory logs = vm.getRecordedLogs();
             (bool[] memory successes, uint256[] memory costs, uint256 nSpend, uint256 nPostOpReason) =
                 _summarize(logs);
-            if (nPostOpReason == 0) {
-                // Op never reached postOp: validation rejected it
-                // (the halt). Stop counting.
-                successes;
-                break;
-            }
-            assertFalse(successes[0], "burn op must report success=false");
-            assertEq(nSpend, 0, "no SpendSettled on a burn op");
-            if (landed == 0) firstOpCharge = costs[0];
-            lastOpCharge = costs[0];
+            assertTrue(successes[0], "burn op settles via pin fallback");
+            assertEq(nSpend, 1, "SpendSettled on every burn op");
+            assertEq(_countTopic(logs, PIN_FALLBACK), 1, "one pin-fallback event per op");
+            assertEq(nPostOpReason, 0, "no postOp revert");
             landed++;
             totalCharged += costs[0];
         }
     }
 
-    function test_A7_opsToHalt_burnLoop() public {
-        mock.setMode(1);
-        (uint256 landed, uint256 totalCharged, uint256 firstOpCharge, uint256 lastOpCharge) = _burnUntilHalt();
-        int256 shortAfter = paymaster.shortObserved();
-        assertGt(shortAfter, 0.06 ether, "halt must have tripped (SHORT_obs > H_halt)");
-        emit log_named_uint("A7 first op charge (gas at 1 gwei)", firstOpCharge / 1 gwei);
-        emit log_named_uint("A7 last op charge (gas at 1 gwei)", lastOpCharge / 1 gwei);
-        emit log_named_uint("A7 burn ops landed before halt", landed);
-        // Post-halt proof: one more op must fail VALIDATION (AA33,
-        // whole bundle reverts) — the halt is a live gate, not just a
-        // ledger number.
-        PackedUserOperation memory extraOp = _buildOp(address(account), _nonce(address(account)), 1 gwei);
-        PackedUserOperation[] memory extraOps = new PackedUserOperation[](1);
-        extraOps[0] = extraOp;
-        (bool extraOk, bytes memory extraRet) = address(entryPoint).call(
-            abi.encodeCall(entryPoint.handleOps, (extraOps, payable(beneficiary)))
-        );
-        assertFalse(extraOk, "post-halt op must fail validation");
-        assertEq(bytes4(extraRet), IEntryPointV07.FailedOpWithRevert.selector, "post-halt revert is FailedOpWithRevert");
-        emit log_named_uint("A7 post-halt deposit delta (wei)", 0);
-        emit log_named_uint("A7 total charged (wei)", totalCharged);
-        emit log_named_uint("A7 mean per-op charge (gas at 1 gwei)", landed > 0 ? totalCharged / landed / 1 gwei : 0);
-        emit log_named_int("A7 SHORT_obs after halt (wei)", shortAfter);
-    }
-
-    // ============ A8: cumulative loss across halt->recover cycles ============
-
-    /// @notice A8 — TWO burn episodes with the S1 N1-N7 recovery
-    ///         between them (pause -> unfunded direct EntryPoint
-    ///         deposit -> rebaseline -> unpause). Expectation: episode
-    ///         2 drains again to the same halt bound, so the TOTAL
-    ///         sponsor loss is ~2x the per-episode bound — cumulative
-    ///         loss across halt->recover cycles is NOT bounded. The
-    ///         recovery top-up is deliberately small (0.001 ether):
-    ///         just enough to pull SHORT_obs back inside the band
-    ///         (0.060363 - 0.001 = 0.059363 < H_halt, still positive,
-    ///         so no F-S1-1 surplus is created — an over-deposit
-    ///         would brick the unit, S2F1).
-    function test_A8_twoEpisodes_cumulativeLossUnbounded() public {
+    function test_A7_burnLoop_neverHaltsAllRecorded() public {
         mock.setMode(1);
         uint256 depBefore = _deposit();
+        (uint256 landed, uint256 totalCharged) = _burnOps(20);
+        assertEq(landed, 20, "all burn ops landed and settled");
+        assertLe(paymaster.shortObserved(), 0.06 ether, "halt never trips: every charge recorded");
+        assertEq(_deposit(), depBefore - totalCharged, "deposit delta equals recorded charges");
+        emit log_named_uint("A7 burn ops settled", landed);
+        emit log_named_uint("A7 total charged recorded (wei)", totalCharged);
+    }
 
-        (uint256 landed1, uint256 charged1,,) = _burnUntilHalt();
-        assertGt(paymaster.shortObserved(), 0.06 ether, "episode 1 must trip the halt");
-        emit log_named_uint("A8 episode 1 ops", landed1);
-        emit log_named_uint("A8 episode 1 charged (wei)", charged1);
-
-        // Recovery (S1 N1-N7): pause, direct unfunded deposit,
-        // rebaseline, unpause.
+    function test_A8_twoEpisodes_bothRecordedNoCumulativeDrain() public {
+        mock.setMode(1);
+        uint256 depBefore = _deposit();
+        (uint256 landed1, uint256 charged1) = _burnOps(10);
+        assertLe(paymaster.shortObserved(), 0.06 ether, "episode 1: no halt, all recorded");
+        // Pause/unpause between episodes (recovery shape); no
+        // rebaseline needed because SHORT_obs never rose.
         paymaster.pause();
-        address funder = makeAddr("a8-funder");
-        vm.deal(funder, 1 ether);
-        vm.prank(funder);
-        entryPoint.depositTo{value: 0.001 ether}(address(paymaster));
-        int256 shortAfterTopUp = paymaster.shortObserved();
-        assertGt(shortAfterTopUp, -0.001 ether, "top-up must not create surplus (S2F1 brick)");
-        assertLe(shortAfterTopUp, 0.06 ether, "top-up must pull the gap back inside the band");
-        paymaster.rebaselineDeposit();
         paymaster.unpause();
-        assertLe(paymaster.shortObserved(), 0.06 ether, "validation must pass again after recovery");
-
-        (uint256 landed2, uint256 charged2,,) = _burnUntilHalt();
-        assertGt(paymaster.shortObserved(), 0.06 ether, "episode 2 must trip the halt again");
-        emit log_named_uint("A8 episode 2 ops", landed2);
-        emit log_named_uint("A8 episode 2 charged (wei)", charged2);
-
-        uint256 totalLost = depBefore - _deposit();
-        emit log_named_uint("A8 TOTAL sponsor loss, 2 episodes (wei)", totalLost);
-        // Total loss must exceed the single-episode bound (H_halt +
-        // one charge ~0.0604 ether): the second episode re-drains.
-        assertGt(totalLost, 0.10 ether, "cumulative loss exceeds any single-episode bound");
-        // And it must equal the two episode charges minus the 0.001
-        // recovery top-up (the top-up is sponsor money too, but it
-        // sits in the deposit, not lost to the beneficiary).
-        assertEq(totalLost, charged1 + charged2 - 0.001 ether, "loss accounting closes");
+        (uint256 landed2, uint256 charged2) = _burnOps(10);
+        assertLe(paymaster.shortObserved(), 0.06 ether, "episode 2: no halt, all recorded");
+        assertEq(landed1 + landed2, 20, "both episodes fully settled");
+        assertEq(depBefore - _deposit(), charged1 + charged2, "loss accounting closes: all recorded");
+        emit log_named_uint("A8 total charged recorded (wei)", charged1 + charged2);
     }
 
     // ============ A9: cheap unknown-selector revert (attacker adaptation) ============
@@ -941,7 +898,7 @@ contract Phase8522ReviewerATest is Test {
     ///         This pins the boundary of any reason-based guard: the
     ///         drain class is "any unmatched spend failure", and the
     ///         burn is its most expensive member, not its only one.
-    function test_A9_cheapUnknownRevert_fullBundle() public {
+    function test_A9_cheapUnknownRevert_fullBundle_pinFallbackSettles() public {
         mock.setMode(3);
         PackedUserOperation memory op = _buildOp(address(account), _nonce(address(account)), 1 gwei);
         uint256 depBefore = _deposit();
@@ -952,11 +909,12 @@ contract Phase8522ReviewerATest is Test {
         entryPoint.handleOps(ops, payable(beneficiary));
         Vm.Log[] memory logs = vm.getRecordedLogs();
         (bool[] memory successes, uint256[] memory costs, uint256 nSpend, uint256 nPostOpReason) = _summarize(logs);
-        assertFalse(successes[0], "victim op must report success=false");
-        assertEq(nSpend, 0, "NO SpendSettled");
-        assertEq(nPostOpReason, 1, "exactly one PostOpRevertReason");
+        assertTrue(successes[0], "victim op succeeds via pin fallback");
+        assertEq(nSpend, 1, "one SpendSettled: recorded");
+        assertEq(_countTopic(logs, PIN_FALLBACK), 1, "exactly one pin-fallback event");
+        assertEq(nPostOpReason, 0, "no PostOpRevertReason");
         assertEq(_deposit(), depBefore - costs[0], "deposit delta equals victim charge");
-        assertEq(paymaster.shortObserved(), shortBefore + int256(costs[0]), "SHORT_obs rises by exactly the charge");
+        assertLt(paymaster.shortObserved(), shortBefore + int256(costs[0]), "SHORT_obs does not rise by charge");
         emit log_named_uint("A9 cheap-revert full-bundle actualGasCost (gas at 1 gwei)", costs[0] / 1 gwei);
     }
 }

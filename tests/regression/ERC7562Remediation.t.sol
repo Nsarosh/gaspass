@@ -35,7 +35,7 @@ contract ERC7562RemediationTest is GasPassHarness {
     ///      deploySystem() rig, whose controller is unpinned against
     ///      the merged tree's rig pin, so the pin-first fallback fires,
     ///      not the cancel branch (see RemediationR1.t.sol header).
-    event StreamControllerPinMismatchFallbackToBase(bytes32 indexed streamId, uint256 amount);
+    event StreamCancelledFallbackToBase(bytes32 indexed streamId, uint256 amount);
 
     uint256 internal constant WORST = 0.00117 ether;
     uint256 internal constant SETTLED_PER_OP = 0.00087 ether; // 0.00022 actual + 0.00065 reserve
@@ -520,7 +520,7 @@ contract ERC7562RemediationTest is GasPassHarness {
         stream.cancelStream(streamId);
 
         vm.expectEmit(true, false, false, true, address(paymaster));
-        emit StreamControllerPinMismatchFallbackToBase(streamId, SETTLED_PER_OP);
+        emit StreamCancelledFallbackToBase(streamId, SETTLED_PER_OP);
         vm.expectEmit(true, true, true, true, address(paymaster));
         emit GasPassPaymaster.SpendSettled(
             id, user, hash1, PostOpMode.opSucceeded, ACTUAL_GAS_COST, 0, SETTLED_PER_OP, 0.00065 ether

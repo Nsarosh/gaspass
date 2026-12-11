@@ -39,6 +39,6 @@ arrange a private channel from there.
 ## Evidence
 
 <!-- Logs, test names, tx hashes, screenshots. Note: the Foundry
-     suite has 56 known baseline failures (1,469/56/2, exits 1) —
-     if your failure is one of those, say so; a NEW failing test
-     name is exactly what we want to hear about. -->
+     suite is fully green (1,527 passed / 0 failed / 0 skipped,
+     exits 0) — any failing test name is exactly what we want to
+     hear about. -->

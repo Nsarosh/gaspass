@@ -47,8 +47,9 @@ integration commit `be75f5c` and logged-out verification (fresh
 unauthenticated clone, README rendered, offline quickstart exit 0)
 completed 2026-12-11 (Phase 8.5.93 Session 8). Third-party components retain their own licenses. Demo/hosted
 decisions remain in `SUBMISSION_ROUTE_AND_READINESS.md` §6.3–6.4.
-CI workflow (`.github/workflows/ci.yml`, 4 jobs incl. baseline-gated
-Foundry) added Session 10; first run 48775449129 (commit `bb916fb`):
+CI workflow (`.github/workflows/ci.yml`, 4 jobs; Foundry exact-green
+gated since Phase 8.5.96) added Session 10; first run 48775449129
+(commit `bb916fb`):
 SDK/app/detector+monitor passed, Foundry reproduced exact baseline
 1,469/56/2 but its step aborted on forge's expected exit 1 under
 Actions' `bash -e` before the baseline check ran — fixed with
@@ -65,8 +66,8 @@ Detail and sourcing are in `SUBMISSION_README.md` and
   VerifyDeployment 24 passed / 0 failed / 0 warnings.
 - Live proof: op2/op3 succeeded with the I1 accounting identity exact
   to the wei (op1 AA95 failure disclosed in `SUBMISSION_README.md`).
-- Foundry 1,469 passed / 56 failed / 2 skipped (the 56 are the known
-  baseline failures, disclosed, not hidden); SDK 301/301; app 307/307;
+- Foundry 1,527 passed / 0 failed / 0 skipped (fully green since
+  Phase 8.5.96); SDK 301/301; app 307/307;
   detector 377/377; monitor 38/38; WCAG 2.2 AA.
 - Realistic QuotaEngine `check()`: 57,109 gas (2,891 margin under the
   60,000 stipend). Paymaster size 23,520 B (1,056 B EIP-170 margin).

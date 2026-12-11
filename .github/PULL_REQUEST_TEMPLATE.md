@@ -19,16 +19,15 @@ git-ignored; check `git status` before pushing.
 
 <!-- Exact commands and exact results, pass/fail counts included.
      Baselines as last measured: SDK 301/301, app 307/307,
-     detector 377/377, monitor 38/38, Foundry 1,469 passed /
-     56 failed / 2 skipped (the 56 are the known baseline set;
-     the suite exits 1 and is not green). If your change moves
+     detector 377/377, monitor 38/38, Foundry 1,527 passed /
+     0 failed / 0 skipped (fully green, exits 0). If your change moves
      any count, state the new count and why. A new Foundry
      failing test name must be called out explicitly. -->
 
 - [ ] Relevant test suites run; results pasted above
 - [ ] Typecheck/build run where applicable (sdk / app)
-- [ ] No new Foundry failures beyond the 56 known baseline failures
-      (or the new failures are listed and explained above)
+- [ ] Foundry suite still fully green (0 failed / 0 skipped)
+      (or any new failures/skips are listed and explained above)
 
 ## Docs and claims
 

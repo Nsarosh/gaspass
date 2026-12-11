@@ -95,8 +95,8 @@ FIELDS = [
      "Clone repo -> npm --prefix sdk install -> "
      "npm --prefix sdk run example:quickstart (offline; exact-edge "
      "accept, +1 wei reject, reconcile boundary/control, 1-wei tamper "
-     "-> mismatch). SDK 301/301, app 307/307; Foundry 1,469/56/2 "
-     "baseline failures disclosed. [Full steps: draft section 10.]",
+     "-> mismatch). SDK 301/301, app 307/307; Foundry 1,527/0/0 "
+     "fully green. [Full steps: draft section 10.]",
      False),
     ("Tech stack",
      "Solidity (ERC-4337, Foundry), TypeScript SDK, React dashboard "
