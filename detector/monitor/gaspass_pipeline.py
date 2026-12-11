@@ -402,8 +402,39 @@ class CursorPipeline:
 
         learned_span = state.get("learned_max_log_span")
         if learned_span is None:
-            learned_span = int(self._cfg("max_log_span", 999))
-        learned_span = int(learned_span)
+            learned_span = self._cfg("max_log_span", 999)
+        # DAY1-S2: valid-JSON-but-wrong-type state must fail closed to
+        # UNKNOWN, never crash the daemon or be silently trusted.
+        try:
+            learned_span = int(learned_span)
+            if isinstance(state.get("learned_max_log_span"), bool) \
+                    or learned_span < 0:
+                raise ValueError("learned_max_log_span")
+            _cursor_v = state.get("cursor_block")
+            if _cursor_v is not None and (
+                    isinstance(_cursor_v, bool)
+                    or not isinstance(_cursor_v, int) or _cursor_v < 0):
+                raise ValueError("cursor_block")
+            for _k in ("alerted_events", "storm_signals"):
+                _v = state.get(_k)
+                if _v is not None and (not isinstance(_v, list) or
+                                       not all(isinstance(e, dict) for e in _v)):
+                    raise ValueError(_k)
+            _hashes_v = state.get("recent_block_hashes")
+            if _hashes_v is not None and not isinstance(_hashes_v, dict):
+                raise ValueError("recent_block_hashes")
+            if isinstance(_hashes_v, dict):
+                for _hk, _hv in _hashes_v.items():
+                    int(_hk)
+                    if not isinstance(_hv, str):
+                        raise ValueError("recent_block_hashes value")
+        except (TypeError, ValueError) as exc:
+            return self._fail(
+                state, out, alerts,
+                self.det.MalformedResponse(
+                    f"state file field type invalid ({exc}); failing "
+                    f"closed — operator must inspect/reset state"),
+                999)
 
         try:
             chain_id = _hex_int(self._call("eth_chainId", []))
@@ -551,7 +582,13 @@ class CursorPipeline:
             m = _RETRY_AFTER_RE.search(reasons)
             if m:
                 retry_after = float(m.group(1))
-            range_error = verdict == "UNKNOWN" and any(
+            # DAY1-S2: a 429 "rate limit exceeded" contains range hints;
+            # halving + immediate retry would amplify load on a
+            # throttling provider. Backoff (Retry-After) owns that case.
+            _rate_limited = ("rate limit" in reasons.lower()
+                             or "too many requests" in reasons.lower()
+                             or "429" in reasons)
+            range_error = verdict == "UNKNOWN" and not _rate_limited and any(
                 h in reasons.lower() for h in _RANGE_ERROR_HINTS)
             observable = []
             observable_malformed = []

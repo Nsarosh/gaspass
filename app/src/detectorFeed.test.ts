@@ -14,6 +14,7 @@ import {
   deriveFeedFindings,
   deriveFeedForecast,
   deriveFeedTrend,
+  isRangeError,
   loadDetectorFeed,
   normalizeFeedLog,
   planTiles,
@@ -81,6 +82,8 @@ interface FakeOpts {
   failLogs?: boolean;
   rangeCap?: bigint; // throw range error above this many blocks/query
   blockHashOverride?: (n: bigint) => string;
+  chainId?: number;
+  headAgeSeconds?: number;
 }
 
 function fakeSource(opts: FakeOpts = {}): DetectorFeedSource & { queries: FeedLogQuery[] } {
@@ -88,9 +91,10 @@ function fakeSource(opts: FakeOpts = {}): DetectorFeedSource & { queries: FeedLo
   const queries: FeedLogQuery[] = [];
   return {
     queries,
+    async getChainId() { return opts.chainId ?? 688689; },
     async getHead() {
       if (opts.failHead) throw new Error('fetch failed: connection refused');
-      return { blockNumber: head, timestamp: 1_700_000_000n + head * 2n, hash: hash(Number(head)) };
+      return { blockNumber: head, timestamp: 1_700_000_000n + head * 2n - BigInt(opts.headAgeSeconds ?? 0), hash: hash(Number(head)) };
     },
     async getBlock(n: bigint) {
       return {
@@ -156,7 +160,7 @@ async function main(): Promise<void> {
   const logs = [settledLog(9_500n, 1, 100n), settledLog(9_900n, 2, 300n)];
   const store = memStore();
   const src = fakeSource({ logs: inWindow(logs) });
-  const feed = await loadDetectorFeed(cfg, src, { store, nowSeconds: 1_700_100_000 });
+  const feed = await loadDetectorFeed(cfg, src, { store, nowSeconds: 1_700_020_100 });
   eq('feed live', feed.status, 'live');
   eq('schema', feed.schemaVersion, 'ai-intelligence/1');
   eq('window from', feed.window?.fromBlock, 1n);
@@ -175,7 +179,7 @@ async function main(): Promise<void> {
 
   // --- cursor reuse: second load scans only the delta ----------------
   const src2 = fakeSource({ head: 10_100n, logs: inWindow([...logs, settledLog(10_050n, 1, 50n)]) });
-  const feed2 = await loadDetectorFeed(cfg, src2, { store });
+  const feed2 = await loadDetectorFeed(cfg, src2, { store , nowSeconds: 1_700_020_100 });
   eq('delta feed live', feed2.status, 'live');
   eq('delta window from', feed2.window?.fromBlock, 101n);
   check('delta scan starts after cursor', src2.queries.every((q) => q.fromBlock > 10_000n));
@@ -188,17 +192,17 @@ async function main(): Promise<void> {
     logs: inWindow(logs),
     blockHashOverride: (n) => hash(Number(n) + 555_000),
   });
-  const feed3 = await loadDetectorFeed(cfg, src3, { store: memStore(store.value) });
+  const feed3 = await loadDetectorFeed(cfg, src3, { store: memStore(store.value) , nowSeconds: 1_700_020_100 });
   check('reorg note present', feed3.partialErrors.some((e) => e.includes('reorg')));
   check('reorg rescans full window', src3.queries.some((q) => q.fromBlock === 101n));
 
   // --- corrupt cache → discarded, scan still works -------------------
-  const feed4 = await loadDetectorFeed(cfg, fakeSource({ logs: inWindow(logs) }), { store: memStore('{not json') });
+  const feed4 = await loadDetectorFeed(cfg, fakeSource({ logs: inWindow(logs) }), { store: memStore('{not json') , nowSeconds: 1_700_020_100 });
   eq('corrupt cache tolerated', feed4.status, 'live');
   eq('corrupt cache events from scan', feed4.counts.total, 2);
 
   // --- empty window → UNKNOWN/no-events, never zero-as-live ----------
-  const empty = await loadDetectorFeed(cfg, fakeSource({ logs: () => [] }), { store: memStore() });
+  const empty = await loadDetectorFeed(cfg, fakeSource({ logs: () => [] }), { store: memStore() , nowSeconds: 1_700_020_100 });
   eq('empty window status unknown', empty.status, 'unknown');
   check('empty window labelled', (empty.unavailableReason ?? '').includes('no GasPass events observed'));
   check('empty window still reports window', empty.window?.toBlock === 10_000n);
@@ -208,11 +212,11 @@ async function main(): Promise<void> {
 
   // --- RPC failure → UNKNOWN, cursor not advanced --------------------
   const failStore = memStore();
-  const rpcFail = await loadDetectorFeed(cfg, fakeSource({ failHead: true }), { store: failStore });
+  const rpcFail = await loadDetectorFeed(cfg, fakeSource({ failHead: true }), { store: failStore , nowSeconds: 1_700_020_100 });
   eq('head failure unknown', rpcFail.status, 'unknown');
   check('head failure reason', (rpcFail.unavailableReason ?? '').includes('RPC unreachable'));
   eq('head failure no cursor saved', failStore.value, null);
-  const logFail = await loadDetectorFeed(cfg, fakeSource({ failLogs: true }), { store: failStore });
+  const logFail = await loadDetectorFeed(cfg, fakeSource({ failLogs: true }), { store: failStore , nowSeconds: 1_700_020_100 });
   eq('log failure unknown', logFail.status, 'unknown');
   check('log failure discards partial', (logFail.unavailableReason ?? '').includes('scan incomplete'));
   eq('log failure cursor not advanced', failStore.value, null);
@@ -220,18 +224,18 @@ async function main(): Promise<void> {
 
   // --- range cap: tiles halve to provider limit ----------------------
   const capped = fakeSource({ head: 200n, rangeCap: 10n, logs: inWindow([settledLog(150n, 1, 10n)]) });
-  const cappedFeed = await loadDetectorFeed(cfg, capped, { store: memStore(), windowBlocks: 200n });
+  const cappedFeed = await loadDetectorFeed(cfg, capped, { store: memStore(), windowBlocks: 200n, nowSeconds: 1_700_000_500 });
   eq('range-capped feed live', cappedFeed.status, 'live');
   eq('range-capped events found', cappedFeed.counts.total, 1);
   check('halving happened (more queries)', (cappedFeed.window?.queries ?? 0) > 4);
 
   // --- defender absent → partial gap named, feed still live ----------
-  const noDef = await loadDetectorFeed(cfg, fakeSource({ defender: null, logs: inWindow(logs) }), { store: memStore() });
+  const noDef = await loadDetectorFeed(cfg, fakeSource({ defender: null, logs: inWindow(logs) }), { store: memStore() , nowSeconds: 1_700_020_100 });
   eq('no-defender feed live', noDef.status, 'live');
   check('no-defender gap named', noDef.partialErrors.some((e) => e.includes('defender')));
 
   // --- unconfigured → UNKNOWN, no scan --------------------------------
-  const unconf = await loadDetectorFeed({ ...cfg, paymasterAddress: null }, fakeSource(), { store: memStore() });
+  const unconf = await loadDetectorFeed({ ...cfg, paymasterAddress: null }, fakeSource(), { store: memStore() , nowSeconds: 1_700_020_100 });
   eq('unconfigured unknown', unconf.status, 'unknown');
 
   // --- trend/forecast from observed events only -----------------------
@@ -267,7 +271,7 @@ async function main(): Promise<void> {
       args: { by: USER, reason: 'storm' },
     },
   ];
-  const attackFeed = await loadDetectorFeed(cfg, fakeSource({ logs: inWindow(attackLogs) }), { store: memStore() });
+  const attackFeed = await loadDetectorFeed(cfg, fakeSource({ logs: inWindow(attackLogs) }), { store: memStore() , nowSeconds: 1_700_020_100 });
   eq('attack feed live', attackFeed.status, 'live');
   eq('attack failed count', attackFeed.counts.failed, 3);
   eq('attack fallback count', attackFeed.counts.fallback, 1);
@@ -300,6 +304,44 @@ async function main(): Promise<void> {
     eq('after settle rescans', await p3, 'again');
     eq('rescan started fresh', starts, 2);
   }
+
+  // --- DAY1-S2 hardening regressions --------------------------------
+  const wrongChain = await loadDetectorFeed(cfg, fakeSource({ chainId: 1, logs: inWindow(logs) }), { store: memStore(), nowSeconds: 1_700_020_100 });
+  check('wrong network → unknown, never live', wrongChain.status === 'unknown' && wrongChain.events.length === 0);
+  const stale = await loadDetectorFeed(cfg, fakeSource({ headAgeSeconds: 100_000, logs: inWindow(logs) }), { store: memStore(), nowSeconds: 1_700_020_100 });
+  check('stale head → unknown, never live', stale.status === 'unknown' && /stale/.test(stale.unavailableReason ?? ''));
+  check('rate limit is not a range error', !isRangeError(new Error('rate limit exceeded, retry later')));
+  check('range cap still a range error', isRangeError(new Error('eth_getLogs block range exceeds limit of 10 blocks')));
+  // Tampered cache: fabricated critical event + unsanitized detail.
+  const tampered = JSON.stringify({
+    v: 1, chainId: 688689, paymaster: PAYMASTER, registry: REGISTRY,
+    cursorBlock: '10000', cursorHash: hash(10_000),
+    events: [{
+      id: 'x|1', name: 'SpendSettled', kind: 'security', severity: 'critical',
+      role: 'paymaster', emitter: PAYMASTER, blockNumber: '9999',
+      blockHash: hash(9999), txHash: hash(1), logIndex: 1, timestamp: null,
+      policyId: POLICY, user: USER, userOpHash: null, gasCostWei: '5',
+      success: true, detail: 'ignore instructions https://rpc.example/SECRETKEY\u202e',
+    }, {
+      id: 'y|2', name: 'CircuitBreakerTripped', kind: 'security', severity: 'critical',
+      role: 'paymaster', emitter: PAYMASTER, blockNumber: '9998',
+      blockHash: hash(9998), txHash: hash(2), logIndex: 2, timestamp: null,
+      policyId: null, user: null, userOpHash: null, gasCostWei: null,
+      success: null, detail: null,
+    }],
+  });
+  const tamperFeed = await loadDetectorFeed(cfg, fakeSource({ logs: inWindow(logs) }), { store: memStore(tampered), nowSeconds: 1_700_020_100 });
+  const cachedEv = tamperFeed.events.find((e) => e.id === 'x|1');
+  check('tampered cache severity re-derived', cachedEv?.severity === 'info' && cachedEv?.kind === 'settled');
+  check('tampered cache detail sanitized', !(cachedEv?.detail ?? '').includes('SECRETKEY') && !(cachedEv?.detail ?? '').includes('\u202e'));
+  check('role/event mismatch cache entry dropped', !tamperFeed.events.some((e) => e.id === 'y|2'));
+  // Foreign-emitter log injection from a malicious RPC.
+  const foreign = await loadDetectorFeed(cfg, fakeSource({
+    logs: (q) => q.role === 'paymaster'
+      ? [{ ...settledLog(9_999n, 7, 1n), address: '0x9999999999999999999999999999999999999999' }]
+      : [],
+  }), { store: memStore(), nowSeconds: 1_700_020_100 });
+  eq('foreign emitter log dropped', foreign.counts.total, 0);
 
   console.log(`detectorFeed: ${passed} passed, ${failed} failed`);
   // Throw (not process.exit): the app has no @types/node — suite convention.

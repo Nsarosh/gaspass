@@ -423,6 +423,30 @@ class TestConfig(_Base):
         self.assertEqual(cfg["storm_max_events"], 7)
         self.assertEqual(cfg["rpc_url"], "http://file:1")
 
+
+    def test_day1_config_validation(self):
+        # DAY1-S2: malformed values fail at startup, not mid-poll.
+        bad = [
+            dict(paymaster="0x" + "zz" * 20),                 # non-hex address
+            dict(paymaster=PAYMASTER, chain_id=0),
+            dict(paymaster=PAYMASTER, chain_id=-1),
+            dict(paymaster=PAYMASTER, rpc_url="file:///etc/passwd"),
+            dict(paymaster=PAYMASTER, rpc_url="https://user:pass@rpc.example"),
+            dict(paymaster=PAYMASTER, webhook_url="ftp://example.com/hook"),
+            dict(paymaster=PAYMASTER, from_block=-5),
+            dict(paymaster=PAYMASTER, max_block_age_seconds=0),
+            dict(paymaster=PAYMASTER, pinned_stream_id="0x1234"),
+        ]
+        for kw in bad:
+            with self.assertRaises(ValueError, msg=str(kw)):
+                mon.build_config(self._ns(**kw))
+        # Valid values still accepted.
+        cfg = mon.build_config(self._ns(
+            paymaster=PAYMASTER, rpc_url="https://rpc.example/v2/key",
+            webhook_url="https://hooks.example/x",
+            pinned_stream_id="0x" + "ab" * 32))
+        self.assertEqual(cfg["chain_id"], 688689)
+
     def test_missing_paymaster_is_usage_error(self):
         with self.assertRaises(ValueError):
             mon.build_config(self._ns())

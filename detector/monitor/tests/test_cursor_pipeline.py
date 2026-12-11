@@ -460,6 +460,18 @@ class TestCorruptState(Base):
         self.assertEqual(res["exit_code"], 0)
         self.assertEqual(res["cursor_block"], 98)
 
+    def test_wrong_type_state_fails_closed_not_crash(self):
+        # DAY1-S2: valid JSON, wrong field types -> UNKNOWN (exit 3),
+        # never an uncaught crash and never silently trusted.
+        for bad in ({"learned_max_log_span": "abc"},
+                    {"cursor_block": "98", "cursor_block_hash": "0x" + "00" * 32},
+                    {"alerted_events": ["not-a-dict"]},
+                    {"recent_block_hashes": {"x": "0x00"}}):
+            with open(os.path.join(self.tmp.name, "state.json"), "w") as fh:
+                json.dump(bad, fh)
+            res = self.poll()
+            self.assertEqual(res["exit_code"], 3, bad)
+
 
 if __name__ == "__main__":
     unittest.main()

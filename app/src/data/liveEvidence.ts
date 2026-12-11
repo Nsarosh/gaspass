@@ -497,10 +497,15 @@ export const OPEN_LIMITATIONS = {
 
 /** Explorer link for a tx hash on Pharos Atlantic. */
 export function explorerTxUrl(hash: string): string {
-  return `${LIVE_ADDRESSES.explorerBase}/tx/${hash}`;
+  // DAY1-S2: never splice unvalidated text into an href path.
+  return /^0x[0-9a-fA-F]{64}$/.test(hash)
+    ? `${LIVE_ADDRESSES.explorerBase}/tx/${hash}`
+    : LIVE_ADDRESSES.explorerBase;
 }
 
 /** Explorer link for an address on Pharos Atlantic. */
 export function explorerAddressUrl(address: string): string {
-  return `${LIVE_ADDRESSES.explorerBase}/address/${address}`;
+  return /^0x[0-9a-fA-F]{40}$/.test(address)
+    ? `${LIVE_ADDRESSES.explorerBase}/address/${address}`
+    : LIVE_ADDRESSES.explorerBase;
 }

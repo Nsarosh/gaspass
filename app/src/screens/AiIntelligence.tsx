@@ -52,6 +52,7 @@ import {
   loadLiveDetectorFeed,
   type DetectorFeedResult,
 } from '../detectorFeed';
+import { config } from '../config';
 import type { ScreenProps } from './common';
 
 const LEVEL_TONE: Record<RiskLevel, BadgeTone> = {
@@ -84,7 +85,7 @@ export function AiIntelligence({ adapter, query, refreshTick }: ScreenProps) {
       // Live detector feed: bounded read-only eth_getLogs scan in this
       // browser (detectorFeed.ts). Demo never touches the network.
       adapter.source === 'live'
-        ? loadLiveDetectorFeed()
+        ? loadLiveDetectorFeed(adapter.rpcUrl ? { ...config, rpcUrl: adapter.rpcUrl } : config)
         : Promise.resolve<DetectorFeedResult | null>(null),
     ]);
     const partialErrors: string[] = [];

@@ -394,7 +394,7 @@ the badge above reflects the latest `main` run.
 | Suite | Result |
 |---|---|
 | SDK (vitest) | **315/315** (19 files; 301 + 14 preflight-CLI, Phase 8.5.97); typecheck, typecheck:examples, build exit 0 |
-| Dashboard app | **641/641** (350 baseline + AI suite: aiIntelligence 89, copilot 124, detectorFeed 78); typecheck and production build exit 0; WCAG 2.2 AA on contrast recomputation (no screen-reader session run) |
+| Dashboard app | **649/649** (350 baseline + AI suite: aiIntelligence 89, copilot 124, detectorFeed 86); typecheck and production build exit 0; WCAG 2.2 AA on contrast recomputation (no screen-reader session run) |
 | Foundry | **1,599 passed / 0 failed / 0 skipped** (1,599 total, 106 suites, exit 0 — fully green since Phase 8.5.96, +35 native-adapter tests Phase 8.5.97; the former 56 failures + 2 skips were test-rig setup and outdated expectations, zero contract bugs — see `docs/FAQ.md`) |
 | Detector (Python) | 419/419 (394 + 15 risk-predictor + 10 score-transparency), intelligence correlation 40/40 (34 + 6 score-transparency), monitor 57/57 (Candidate B cursor pipeline, 2026-12-11); adversarial 83/85 with 2 documented expected-fail findings (F3, F7) |
 | Quota proof / adversarial | 16/16 scenarios PASS (53 tests + Anvil real-transaction evidence for 8) |

@@ -550,6 +550,10 @@ export interface PagedList<T> {
  */
 export interface GasPassAdapter {
   readonly source: DataSource;
+  /** Effective RPC URL (live only; null in demo) so auxiliary live
+   *  reads (detector feed) use the same endpoint the operator set,
+   *  never silently fall back to the build default. */
+  readonly rpcUrl: string | null;
   getConnection(): Promise<ConnectionState>;
   getVerification(): Promise<VerificationState>;
   getBudget(policyId: Hex, user: Address): Promise<Budget>;

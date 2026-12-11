@@ -88,6 +88,7 @@ const DEMO_SPONSOR = '0x2222222222222222222222222222222222222222' as Address;
 
 export class DemoAdapter implements GasPassAdapter {
   readonly source = 'demo' as const;
+  readonly rpcUrl = null;
 
   async getConnection(): Promise<ConnectionState> {
     return {

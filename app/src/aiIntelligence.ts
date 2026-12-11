@@ -196,8 +196,7 @@ export function sanitizeEvidenceText(text: unknown, maxLength = 280): string {
     .replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, ' ')
     // Redact URL credentials/query strings and key-like assignments:
     // quoted record text must never leak a secret into the UI/report.
-    .replace(/(https?:\/\/)[^\s/@]+@/gi, '$1[redacted]@')
-    .replace(/([?&](?:api[_-]?key|token|secret|password)=)[^\s&]+/gi, '$1[redacted]')
+    .replace(/(https?:\/\/[^\s/@]+)(?:\/[^\s]*)?/gi, '$1/[redacted]')
     .replace(/\b(api[_-]?key|secret|password)\s*[:=]\s*\S+/gi, '$1=[redacted]')
     .replace(/\s+/g, ' ')
     .trim();

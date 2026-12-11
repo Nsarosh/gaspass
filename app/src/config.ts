@@ -113,9 +113,27 @@ export function parseEnvRpcUrl(raw: string | undefined): string | null {
   if (!v) return null;
   try {
     const u = new URL(v);
-    return u.protocol === 'http:' || u.protocol === 'https:' ? v : null;
+    // DAY1-S2: embedded credentials would be persisted in localStorage
+    // and echoed by error paths — reject them outright. Plain http is
+    // only acceptable for a local node; a remote http RPC can be
+    // MITM'd into feeding the dashboard fabricated "live" data.
+    if (u.username || u.password) return null;
+    if (u.protocol === 'https:') return v;
+    if (u.protocol === 'http:' &&
+        (u.hostname === 'localhost' || u.hostname === '127.0.0.1' || u.hostname === '[::1]')) return v;
+    return null;
   } catch {
     return null;
+  }
+}
+
+/** Origin-only rendering of an RPC URL for display/errors: path and
+ *  query routinely carry provider API keys and must never be shown. */
+export function redactRpcUrl(raw: string): string {
+  try {
+    return new URL(raw).origin;
+  } catch {
+    return '[invalid rpc url]';
   }
 }
 

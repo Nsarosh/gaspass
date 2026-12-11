@@ -676,7 +676,13 @@ class RpcClient:
         )
         try:
             with urllib.request.urlopen(req, timeout=self.timeout) as resp:
-                payload = json.loads(resp.read().decode())
+                # DAY1-S2: bounded read — a malicious/broken RPC must not
+                # OOM the monitor with an unbounded response body.
+                raw = resp.read(8 * 1024 * 1024 + 1)
+                if len(raw) > 8 * 1024 * 1024:
+                    raise MalformedResponse(
+                        f"RPC response exceeds 8 MiB bound on {method}")
+                payload = json.loads(raw.decode())
         except urllib.error.HTTPError as exc:
             if exc.code == 429:
                 retry_after = None
@@ -709,12 +715,19 @@ class RpcClient:
         # closed. Require a dict before touching any key.
         if not isinstance(payload, dict):
             raise MalformedResponse(
-                f"RPC response is not a JSON object on {method}: {payload!r}"
+                f"RPC response is not a JSON object on {method}"
             )
         if "error" in payload:
-            raise RpcError(f"RPC error on {method}: {payload['error']}")
+            # DAY1-S2: error text is untrusted and may echo the request
+            # URL (key-bearing path/query) — redact + cap before it can
+            # reach alerts/logs.
+            _err = " ".join(
+                "[url-redacted]" if tok.startswith(("http://", "https://"))
+                else tok
+                for tok in str(payload["error"]).split())[:300]
+            raise RpcError(f"RPC error on {method}: {_err}")
         if "result" not in payload:
-            raise MalformedResponse(f"RPC response missing 'result' on {method}: {payload!r}")
+            raise MalformedResponse(f"RPC response missing 'result' on {method}")
         return payload["result"]
 
 

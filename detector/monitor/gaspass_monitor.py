@@ -102,6 +102,7 @@ import signal
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 # ---------------------------------------------------------------------------
@@ -294,9 +295,36 @@ def build_config(cli: argparse.Namespace) -> dict:
     if cfg["paymaster"] is None:
         raise ValueError("paymaster is required (--paymaster, "
                          "GASPASS_MONITOR_PAYMASTER, or config file)")
-    if not isinstance(cfg["paymaster"], str) or not cfg["paymaster"].startswith("0x") \
-            or len(cfg["paymaster"]) != 42:
+    import re as _re
+    if not isinstance(cfg["paymaster"], str) or not _re.fullmatch(
+            r"0x[0-9a-fA-F]{40}", cfg["paymaster"]):
         raise ValueError(f"paymaster: not a 20-byte 0x address: {cfg['paymaster']!r}")
+    # DAY1-S2 config validation: every numeric bound and URL scheme is
+    # checked here so a bad value fails at startup (usage error), not
+    # mid-poll as a crash, a silent empty scan, or a non-http fetch.
+    if not isinstance(cfg["chain_id"], int) or cfg["chain_id"] <= 0:
+        raise ValueError(f"chain_id must be a positive int, got {cfg['chain_id']!r}")
+    for _key in ("rpc_url", "webhook_url"):
+        _url = cfg.get(_key)
+        if _url is not None:
+            _parts = urllib.parse.urlsplit(_url)
+            if _parts.scheme not in ("http", "https") or not _parts.hostname:
+                raise ValueError(f"{_key}: must be an http(s) URL with a host")
+            if _parts.username or _parts.password:
+                raise ValueError(f"{_key}: embedded credentials are not accepted")
+    for _key, _min in (("from_block", 0), ("to_block", 0),
+                       ("start_block", 0), ("max_scan_blocks_per_poll", 1),
+                       ("alert_ring_size", 1),
+                       ("funding_reminder_cooldown_seconds", 0)):
+        _v = cfg.get(_key)
+        if _v is not None and _v < _min:
+            raise ValueError(f"{_key} must be >= {_min}, got {_v!r}")
+    if cfg.get("max_block_age_seconds") is not None \
+            and cfg["max_block_age_seconds"] <= 0:
+        raise ValueError("max_block_age_seconds must be > 0")
+    if cfg.get("pinned_stream_id") is not None and not _re.fullmatch(
+            r"0x[0-9a-fA-F]{64}", cfg["pinned_stream_id"] or ""):
+        raise ValueError("pinned_stream_id: not a 32-byte 0x value")
     if cfg["storm_max_events"] < 1:
         raise ValueError(f"storm_max_events must be >= 1, got {cfg['storm_max_events']!r}")
     if cfg.get("confirmations") is not None and cfg["confirmations"] < 0:
@@ -410,6 +438,8 @@ def write_state(path: str, state: dict) -> None:
     with open(tmp, "w", encoding="utf-8") as fh:
         json.dump(state, fh, indent=2, default=str)
         fh.write("\n")
+        fh.flush()
+        os.fsync(fh.fileno())  # cursor must survive a crash, not just rename
     os.replace(tmp, path)
 
 
@@ -428,7 +458,7 @@ def post_webhook(url: str, alert: dict, timeout: float = 10.0) -> None:
         method="POST",
     )
     with urllib.request.urlopen(req, timeout=timeout) as resp:
-        resp.read()
+        resp.read(65536)  # bounded: webhook body is never trusted
 
 
 # ---------------------------------------------------------------------------

@@ -8,12 +8,13 @@ Score transparency (2026-12-11 night): rule-based score labelling ("not a probab
 AI limitations fix (2026-12-11 night): live detector feed wired into AI screen (browser read-only eth_getLogs, 10,000-block window, cursor/dedupe/provenance, UNKNOWN on RPC failure/empty window; singleton-only, no hosted backend), Copilot paraphrase/multi-intent/entity/follow-up upgrade (53/53 corpus), score transparency (per-signal breakdown, confidence derivation, baseline comparison, not-a-probability labelling). Gates: detector 419/419, intelligence 40/40, monitor 57/57, adversarial 83/85 (F3/F7 expected-fails), app 593/593. LIMITATIONS #7 rewritten; mirrors re-synced.
 Visual identity + production readiness (2026-12-11 night): Frost Blue/graphite identity (app/docs/DESIGN_SYSTEM.md; cyan #258FAE fill/large only), security audit + threat model (reports/SECURITY_ARCHITECTURE_AUDIT.md, docs/THREAT_MODEL.md) with NEW HIGH disclosed — ScopedAuthorization target/selector scope subset-checked at registration only, not enforced per operation (LIMITATIONS #13; dedicated-policy-per-scope mitigation; enforce+redeploy is an owner decision; no contract change). R-23 remains OPEN; npm audit 403 unverified. Integrator fixes: confidence cap medium on DEMO/partial errors, Copilot follow-ups + broadened refusal corpus, severity-sorted incident next-checks, a11y (latest-only aria-live, loading role=status, 44px targets, section-level score basis), investigation caps + Map lookup, detector-feed in-flight dedupe, Inter font removed. Gates: app 641/641, detector 419/419, intelligence 40/40, monitor 57/57, adversarial 83/85 (F3/F7 expected-fails), SDK 315/315, judge-repro PASS. Mirrors re-synced (README/CHANGELOG/ACCESSIBILITY_REPORT/LIMITATIONS/FINAL_FORM_DRAFT).
 ScopedAuthorization per-operation scope fix (2026-12-11 night): High in LIMITATIONS #13 / THREAT_MODEL T-04 fixed in repo contracts (paymaster decodes calls, registry `getAuthorizationForCalls` -> `isAuthorizedScopedForCalls`, every call must match signed target+selector, fail-closed; 29-test enforcement suite `tests/security/ScopedAuthorizationScopeEnforcement.t.sol`), NOT redeployed — ScopedAuthorization not deployed on Atlantic, live deployment unchanged; registry-grant OR semantics preserved. Docs swept: LIMITATIONS #13, THREAT_MODEL T-04, README, ARCHITECTURE_OVERVIEW, SUBMISSION_README, FINAL_FORM_DRAFT, CHANGELOG, SDK scope-blind labels; bundle mirrors re-synced. R-23 remains OPEN.
+Day 1 security hardening (2026-12-11 night): 12 app/monitor/AI fixes (detectorFeed chainId verify + head-staleness UNKNOWN + cache re-validation, RPC log filtering/bounded read/URL credential rejection, rate-limit retry fix, sanitizer alignment, monitor config validation + fsync + fail-closed state, explorer href validation); reports/DAY1_SECURITY_ARCHITECTURE_HARDENING.md. Gates: app 649/649, detector 419/419, intelligence 40/40, monitor 59/59, SDK 315/315, judge-repro PASS, Foundry 1,599/0/0. R-23 OPEN; ScopedAuthorization fix in repo, live redeploy owner-gated; npm audit unverified. Mirrors re-synced.
 | File | Bytes | SHA-256 (first 16) |
 |---|---:|---|
 
 | `EVIDENCE_PACK_INDEX.md` | 13,674 | `457c1d3c4b2b641b` |
 | `FINAL_SUBMISSION_SUMMARY.md` | 8,594 | `5658cb0aee114558` |
-| `PROJECT_README.md` | 33,133 | `be1c3f5e9b9989ad` |
+| `PROJECT_README.md` | 33,133 | `73976a7efd282d10` |
 | `README.md` | 5,492 | `379b2083d3bf905b` |
 | `SOURCE_REFERENCE.md` | 4,647 | `87ad57519335c053` |
 | `SUBMISSION_CHECKLIST.md` | 12,388 | `465319d2039270ce` |
@@ -58,14 +59,14 @@ ScopedAuthorization per-operation scope fix (2026-12-11 night): High in LIMITATI
 | `feature-ui/COMPONENT_INVENTORY.md` | 6,755 | `fb7dbfea0dd65e82` |
 | `feature-ui/DASHBOARD_GUIDE.md` | 15,940 | `1b0f4c3815d25eb1` |
 | `feature-ui/DEMO_SCRIPT.md` | 6,486 | `73441ab1e335bc51` |
-| `feature-ui/EVALUATOR_CHECKLIST.md` | 11,373 | `dc48ffed016a5cb2` |
+| `feature-ui/EVALUATOR_CHECKLIST.md` | 11,373 | `ef547a66561a9687` |
 | `feature-ui/EXPLAINABILITY.md` | 6,455 | `e010cfeeab3953bd` |
-| `feature-ui/FAQ.md` | 15,360 | `f1a8e272bb93c2d1` |
+| `feature-ui/FAQ.md` | 15,360 | `c5f75b197c4392dc` |
 | `feature-ui/FEATURE_EXPANSION_REPORT.md` | 18,325 | `c5307c59cae192e5` |
 | `feature-ui/FRONTEND_ARCHITECTURE.md` | 8,445 | `27c4606ddab9fb45` |
 | `feature-ui/HOSTED_DEMO_PLAN.md` | 3,324 | `65de9e36a3f0340c` |
 | `feature-ui/INTEGRATION_GUIDE.md` | 14,755 | `9f7e7c443c25c44c` |
-| `feature-ui/LIMITATIONS.md` | 15,208 | `edc1da2899820b5e` |
+| `feature-ui/LIMITATIONS.md` | 15,208 | `09defbd18a2c336c` |
 | `feature-ui/NATIVE_WILLPAY_ADAPTER.md` | 11,527 | `07827eea1a1ddfcd` |
 | `feature-ui/PHASE_1_COMPLETION_REPORT.md` | 8,560 | `8c4ae17dc4ddeb08` |
 | `feature-ui/PREFLIGHT_CLI.md` | 8,430 | `df8243f38d830f43` |
@@ -109,7 +110,7 @@ ScopedAuthorization per-operation scope fix (2026-12-11 night): High in LIMITATI
 | `screenshots/screenshot-report.json` | 7,920 | `a0653673c9ac4e0c` |
 | `submission/DEADLINE_REGISTRATION_CHECKLIST.md` | 6,892 | `7d17b774a60cdcea` |
 | `submission/EMAIL_DECISION_BRIEF_DEC15.md` | 7,070 | `9a7aa1afe46e9b15` |
-| `submission/FINAL_FORM_DRAFT.md` | 26,664 | `2cba63b6ac8a77d2` |
+| `submission/FINAL_FORM_DRAFT.md` | 26,664 | `aeee3de0a55a24de` |
 | `submission/LIVE_PROOF_PLAN.md` | 19,431 | `1a3b6b8f96a8a046` |
 | `submission/README.md` | 1,494 | `b19945b5749cbbb9` |
 | `submission/SUBMISSION_DAY_RUNBOOK.md` | 11,870 | `f13c8c04dd9c9d98` |

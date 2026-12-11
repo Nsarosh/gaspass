@@ -80,6 +80,7 @@ import {
   config as defaultConfig,
   missingLiveAddresses,
   parseEnvAddress,
+  redactRpcUrl,
   unconfiguredOptionalLiveAddresses,
   PHAROS_ATLANTIC_CHAIN_ID,
   PHAROS_ATLANTIC_EXPLORER_URL,
@@ -177,6 +178,7 @@ export class InflightDeduper {
 
 export class LiveAdapter implements GasPassAdapter {
   readonly source = 'live' as const;
+  get rpcUrl(): string { return this.cfg.rpcUrl; }
   private readonly cfg: DashboardConfig;
   private readonly client: PublicClient;
   private readonly inflight = new InflightDeduper();
@@ -280,7 +282,7 @@ export class LiveAdapter implements GasPassAdapter {
     } catch (err) {
       throw new AdapterError(
         'RPC_UNREACHABLE',
-        `Could not read the latest block from ${this.cfg.rpcUrl}: ${
+        `Could not read the latest block from ${redactRpcUrl(this.cfg.rpcUrl)}: ${
           err instanceof Error ? err.message : String(err)
         }`,
       );
@@ -302,17 +304,17 @@ export class LiveAdapter implements GasPassAdapter {
           status: 'error',
           chainId,
           blockNumber,
-          rpcUrl: this.cfg.rpcUrl,
+          rpcUrl: redactRpcUrl(this.cfg.rpcUrl),
           lastError: `Chain mismatch: connected to chain ${chainId}, expected ${this.cfg.chainId} (Pharos Atlantic).`,
           checkedAt: new Date(),
         };
       }
-      return { status: 'connected', chainId, blockNumber, rpcUrl: this.cfg.rpcUrl, checkedAt: new Date() };
+      return { status: 'connected', chainId, blockNumber, rpcUrl: redactRpcUrl(this.cfg.rpcUrl), checkedAt: new Date() };
     } catch (err) {
       return {
         status: 'disconnected',
-        rpcUrl: this.cfg.rpcUrl,
-        lastError: `RPC unreachable: ${err instanceof Error ? err.message : String(err)}`,
+        rpcUrl: redactRpcUrl(this.cfg.rpcUrl),
+        lastError: `RPC unreachable (${redactRpcUrl(this.cfg.rpcUrl)}): ${(err instanceof Error ? err.message : String(err)).replace(/https?:\/\/[^\s]+/gi, '[url-redacted]').slice(0, 200)}`,
         checkedAt: new Date(),
       };
     }

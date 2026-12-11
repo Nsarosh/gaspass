@@ -20,7 +20,8 @@ import type { Address } from 'viem';
 /** Explorer base for Pharos Atlantic Testnet. */
 export const EXPLORER_BASE = 'https://atlantic.pharosscan.xyz';
 export const explorerTx = (hash: string): string => `${EXPLORER_BASE}/tx/${hash}`;
-export const explorerAddress = (address: string): string => `${EXPLORER_BASE}/address/${address}`;
+export const explorerAddress = (address: string): string =>
+  /^0x[0-9a-fA-F]{40}$/.test(address) ? `${EXPLORER_BASE}/address/${address}` : EXPLORER_BASE;
 
 /* ------------------------------------------------------------------ */
 /* Repository / branch facts                                           */

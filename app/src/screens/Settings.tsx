@@ -7,7 +7,7 @@
  * addresses are config (env) — displayed read-only with their status,
  * because changing them requires .env + rebuild, which the UI says. */
 import { useState } from 'react';
-import { config, configIssues, missingLiveAddresses, unconfiguredOptionalLiveAddresses } from '../config';
+import { config, configIssues, missingLiveAddresses, parseEnvRpcUrl, unconfiguredOptionalLiveAddresses } from '../config';
 import { clearSavedSettings, useTheme, type Theme } from '../theme';
 import { LIVE_ADDRESSES, explorerAddressUrl } from '../data/liveEvidence';
 import { Badge, Card, CardHead, ConfirmDialog, CopyButton, useToast } from '../components/ui';
@@ -166,13 +166,9 @@ export function Settings({
             onClick={() => {
               const v = rpcInput.trim();
               if (v) {
-                let ok = false;
-                try {
-                  const u = new URL(v);
-                  ok = u.protocol === 'http:' || u.protocol === 'https:';
-                } catch { ok = false; }
+                const ok = parseEnvRpcUrl(v) !== null;
                 if (!ok) {
-                  setRpcError('Enter a valid http:// or https:// RPC URL, or leave it empty for the default.');
+                  setRpcError('Enter a valid https:// RPC URL (http:// only for localhost, no embedded credentials), or leave it empty for the default.');
                   push('error', 'RPC URL is not a valid http(s) URL.');
                   return;
                 }

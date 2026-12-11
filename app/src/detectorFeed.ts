@@ -57,6 +57,9 @@ export const FEED_MIN_BLOCKS_PER_QUERY = 10n;
 const FEED_CONCURRENCY = 4;
 const FEED_MAX_STORED_EVENTS = 500;
 const FEED_MAX_TIMESTAMP_BLOCKS = 32;
+const FEED_MAX_EVENTS = 10_000;
+/** Head older than this (or implausibly future) is stale, not live. */
+export const FEED_MAX_HEAD_AGE_SECONDS = 900;
 const FEED_STORE_KEY = 'gaspass.detectorFeed.v1';
 
 export type FeedEventKind = 'settled' | 'failed' | 'fallback' | 'security' | 'info';
@@ -174,6 +177,9 @@ export interface FeedLogQuery {
 }
 
 export interface DetectorFeedSource {
+  /** Optional but the real viem source implements it: wrong-network
+   *  RPC data must never be labelled live for cfg.chainId. */
+  getChainId?(): Promise<number>;
   getHead(): Promise<{ blockNumber: bigint; timestamp: bigint; hash: string | null }>;
   getBlock(blockNumber: bigint): Promise<{ timestamp: bigint; hash: string | null }>;
   getLogs(query: FeedLogQuery): Promise<RawFeedLog[]>;
@@ -222,6 +228,10 @@ export function planTiles(from: bigint, to: bigint, maxBlocks: bigint = FEED_MAX
 const RANGE_ERROR_HINTS = ['range', 'too many blocks', 'block range', 'exceeds', 'span', 'limit', '10 blocks', 'query returned more', '-32602'];
 export function isRangeError(err: unknown): boolean {
   const msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
+  // DAY1-S2: "rate limit exceeded" contains range hints (limit/exceeds)
+  // but halving tiles on a 429 multiplies queries against an already
+  // throttling provider. Rate limiting is never a range error.
+  if (/rate.?limit|too many requests|\b429\b/.test(msg)) return false;
   return RANGE_ERROR_HINTS.some((h) => msg.includes(h));
 }
 
@@ -229,8 +239,9 @@ function sanitizeDetail(value: unknown): string | null {
   if (typeof value !== 'string' || value.length === 0) return null;
   const cleaned = value
     .replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, ' ')
-    .replace(/(https?:\/\/)[^\s/@]+@/gi, '$1[redacted]@')
-    .replace(/([?&](?:api[_-]?key|token|secret|password)=)[^\s&]+/gi, '$1[redacted]')
+    .replace(/(https?:\/\/[^\s/@]+)(?:\/[^\s]*)?/gi, '$1/[redacted]')
+    .replace(/\b(api[_-]?key|secret|password|token|authorization)\s*[:=]\s*\S+/gi, '$1=[redacted]')
+    .replace(/\bbearer\s+\S+/gi, 'bearer [redacted]')
     .replace(/\s+/g, ' ')
     .trim();
   if (!cleaned) return null;
@@ -248,6 +259,14 @@ function rpcHostOf(url: string): string | null {
 function strArg(args: Record<string, unknown>, key: string): string | null {
   const v = args[key];
   return typeof v === 'string' && v.length > 0 ? v : null;
+}
+
+/** Identifier args are only trusted in exact hex shape (DAY1-S2): a
+ *  malformed/malicious RPC must not inject arbitrary strings into
+ *  provenance fields that the UI renders as addresses/hashes. */
+function hexArg(args: Record<string, unknown>, key: string, hexLen: number): string | null {
+  const v = strArg(args, key);
+  return v && new RegExp(`^0x[0-9a-fA-F]{${hexLen}}$`).test(v) ? v : null;
 }
 
 /** Normalize one raw log; null when it cannot be placed (pending/removed/unknown event). */
@@ -288,9 +307,9 @@ export function normalizeFeedLog(raw: RawFeedLog, role: FeedContractRole): FeedE
     txHash: raw.transactionHash,
     logIndex: raw.logIndex,
     timestamp: null,
-    policyId: strArg(raw.args, 'policyId'),
-    user: strArg(raw.args, 'user') ?? strArg(raw.args, 'sender'),
-    userOpHash: strArg(raw.args, 'userOpHash'),
+    policyId: hexArg(raw.args, 'policyId', 64),
+    user: hexArg(raw.args, 'user', 40) ?? hexArg(raw.args, 'sender', 40),
+    userOpHash: hexArg(raw.args, 'userOpHash', 64),
     gasCostWei: typeof gas === 'bigint' ? gas : null,
     success,
     detail: sanitizeDetail(raw.args['reason'] ?? raw.args['what']),
@@ -342,15 +361,53 @@ function serializeEvent(e: FeedEvent): Record<string, unknown> {
 }
 
 function deserializeEvent(raw: Record<string, unknown>): FeedEvent | null {
+  // DAY1-S2: the localStorage cache is untrusted input (any script or
+  // user on this origin can write it). Every field is re-validated and
+  // kind/severity are re-derived from the event name — a tampered
+  // cache must not fabricate "live" critical events or unsanitized text.
   try {
     if (typeof raw['id'] !== 'string' || typeof raw['name'] !== 'string') return null;
-    if (!KIND_BY_EVENT[raw['name'] as string]) return null;
+    const meta = KIND_BY_EVENT[raw['name'] as string];
+    if (!meta) return null;
+    const roles: FeedContractRole[] = ['paymaster', 'registry', 'defender', 'entrypoint'];
+    if (!roles.includes(raw['role'] as FeedContractRole)) return null;
+    if (!FEED_EVENT_NAMES[raw['role'] as FeedContractRole].includes(raw['name'] as string)) return null;
+    const emitter = raw['emitter'];
+    if (typeof emitter !== 'string' || !/^0x[0-9a-fA-F]{40}$/.test(emitter)) return null;
     const blockNumber = BigInt(raw['blockNumber'] as string);
+    if (blockNumber < 0n) return null;
+    const hashOrNull = (v: unknown): string | null | undefined =>
+      v === null ? null : typeof v === 'string' && /^0x[0-9a-fA-F]{64}$/.test(v) ? v : undefined;
+    const blockHash = hashOrNull(raw['blockHash']);
+    const txHash = hashOrNull(raw['txHash']);
+    const policyId = hashOrNull(raw['policyId']);
+    const userOpHash = hashOrNull(raw['userOpHash']);
+    if (blockHash === undefined || txHash === undefined || policyId === undefined || userOpHash === undefined) return null;
+    const user = raw['user'] === null ? null
+      : typeof raw['user'] === 'string' && /^0x[0-9a-fA-F]{40}$/.test(raw['user']) ? raw['user'] : undefined;
+    if (user === undefined) return null;
+    const logIndex = raw['logIndex'] === null ? null
+      : Number.isSafeInteger(raw['logIndex']) && (raw['logIndex'] as number) >= 0 ? raw['logIndex'] as number : undefined;
+    if (logIndex === undefined) return null;
+    const success = raw['success'] === null || typeof raw['success'] === 'boolean' ? raw['success'] as boolean | null : undefined;
+    if (success === undefined) return null;
+    let { kind, severity } = meta;
+    if (raw['name'] === 'UserOperationEvent') {
+      if (success === false) { kind = 'failed'; severity = 'critical'; }
+      else if (success === null) { kind = 'info'; severity = 'warning'; }
+    }
+    const gasCostWei = raw['gasCostWei'] ? BigInt(raw['gasCostWei'] as string) : null;
+    if (gasCostWei !== null && gasCostWei < 0n) return null;
+    const timestamp = raw['timestamp'] ? BigInt(raw['timestamp'] as string) : null;
+    if (timestamp !== null && timestamp < 0n) return null;
     return {
-      ...(raw as unknown as FeedEvent),
-      blockNumber,
-      timestamp: raw['timestamp'] ? BigInt(raw['timestamp'] as string) : null,
-      gasCostWei: raw['gasCostWei'] ? BigInt(raw['gasCostWei'] as string) : null,
+      id: raw['id'] as string,
+      name: raw['name'] as string,
+      kind, severity,
+      role: raw['role'] as FeedContractRole,
+      emitter, blockNumber, blockHash, txHash, logIndex, timestamp,
+      policyId, user, userOpHash, gasCostWei, success,
+      detail: sanitizeDetail(raw['detail']),
     };
   } catch {
     return null;
@@ -365,7 +422,7 @@ function parseStoredFeed(json: string | null, chainId: number, paymaster: string
     if (s.paymaster?.toLowerCase() !== paymaster.toLowerCase()) return null;
     if (s.registry?.toLowerCase() !== registry.toLowerCase()) return null;
     BigInt(s.cursorBlock); // throws on corrupt cursor
-    if (!Array.isArray(s.events)) return null;
+    if (!Array.isArray(s.events) || s.events.length > FEED_MAX_STORED_EVENTS) return null;
     return s;
   } catch {
     return null; // corrupt state: discard, rescan window, never guess
@@ -393,7 +450,14 @@ async function scanTile(
   counters.queries += 1;
   try {
     const logs = await source.getLogs({ ...base, fromBlock, toBlock });
+    if (logs.length > FEED_MAX_EVENTS) throw new Error(`log query returned ${logs.length} logs, above the ${FEED_MAX_EVENTS} bound — refusing an unbounded result`);
     return logs
+      // DAY1-S2: a buggy/malicious RPC must not inject logs from other
+      // emitters, outside the queried tile, or of unrequested events.
+      .filter((l) =>
+        l.address.toLowerCase() === base.address.toLowerCase() &&
+        base.eventNames.includes(l.eventName) &&
+        l.blockNumber !== null && l.blockNumber >= fromBlock && l.blockNumber <= toBlock)
       .map((l) => normalizeFeedLog(l, base.role))
       .filter((e): e is FeedEvent => e !== null);
   } catch (err) {
@@ -451,6 +515,22 @@ export async function loadDetectorFeed(
     return unknown(`detector feed RPC unreachable: ${sanitizeDetail(err instanceof Error ? err.message : String(err)) ?? 'head read failed'}`);
   }
 
+  if (source.getChainId) {
+    let actualChain: number;
+    try {
+      actualChain = await source.getChainId();
+    } catch (err) {
+      return unknown(`detector feed chain id read failed: ${sanitizeDetail(err instanceof Error ? err.message : String(err)) ?? 'error'} — network unverified, nothing labelled live`);
+    }
+    if (actualChain !== cfg.chainId) {
+      return unknown(`detector feed wrong network: RPC reports chain ${actualChain}, expected ${cfg.chainId} — events from another chain are never labelled live`);
+    }
+  }
+  const headAge = capturedAt - Number(head.timestamp);
+  if (!Number.isFinite(headAge) || headAge > FEED_MAX_HEAD_AGE_SECONDS || headAge < -300) {
+    return unknown(`detector feed head is stale or implausible (block ${head.blockNumber.toString()}, age ${Number.isFinite(headAge) ? `${headAge}s` : 'unknown'}) — a lagging RPC is UNKNOWN, not live`);
+  }
+
   const windowBlocks = opts.windowBlocks ?? FEED_WINDOW_BLOCKS;
   const windowFrom = head.blockNumber >= windowBlocks - 1n ? head.blockNumber - windowBlocks + 1n : 0n;
   const partialErrors: string[] = [];
@@ -475,7 +555,7 @@ export async function loadDetectorFeed(
   if (stored) {
     const cursorBlock = BigInt(stored.cursorBlock);
     if (cursorBlock >= windowFrom && cursorBlock <= head.blockNumber) {
-      let hashOk = stored.cursorHash === null;
+      let hashOk = false; // no checkpoint hash = continuity unverifiable, rescan
       if (stored.cursorHash) {
         try {
           const atCursor = await source.getBlock(cursorBlock);
@@ -495,11 +575,15 @@ export async function loadDetectorFeed(
     }
   }
 
+  const defenderAddr = defender ? parseEnvAddress(defender) : null;
+  if (defender && !defenderAddr) partialErrors.push('defender: address read returned a malformed/zero address — defender events not scanned');
+  const entryPoint = parseEnvAddress(cfg.entryPointAddress ?? undefined);
+  if (!entryPoint) partialErrors.push('entrypoint: configured address malformed/zero — UserOperationEvents not scanned');
   const contracts: Omit<FeedLogQuery, 'fromBlock' | 'toBlock'>[] = [
     { role: 'paymaster', address: paymaster, eventNames: FEED_EVENT_NAMES.paymaster },
     { role: 'registry', address: registry, eventNames: FEED_EVENT_NAMES.registry },
-    ...(defender ? [{ role: 'defender' as const, address: defender, eventNames: FEED_EVENT_NAMES.defender }] : []),
-    { role: 'entrypoint', address: cfg.entryPointAddress, eventNames: FEED_EVENT_NAMES.entrypoint, paymasterFilter: paymaster },
+    ...(defenderAddr ? [{ role: 'defender' as const, address: defenderAddr, eventNames: FEED_EVENT_NAMES.defender }] : []),
+    ...(entryPoint ? [{ role: 'entrypoint' as const, address: entryPoint, eventNames: FEED_EVENT_NAMES.entrypoint, paymasterFilter: paymaster }] : []),
   ];
 
   const counters = { queries: 0 };
@@ -527,6 +611,9 @@ export async function loadDetectorFeed(
   let events = dedupeFeedEvents([...cachedEvents, ...fresh]).filter(
     (e) => e.blockNumber >= windowFrom && e.blockNumber <= head.blockNumber,
   );
+  if (events.length > FEED_MAX_EVENTS) {
+    return unknown(`detector feed window holds ${events.length} events, above the ${FEED_MAX_EVENTS} bound — refusing to present a truncated window as complete`, partialErrors);
+  }
 
   // Bounded block-timestamp lookups for the most recent event blocks.
   const needTs = [...new Set(events.filter((e) => e.timestamp === null).map((e) => e.blockNumber))]
@@ -565,7 +652,12 @@ export async function loadDetectorFeed(
   }
 
   const cursor = { block: head.blockNumber, hash: head.hash };
-  store.save(
+  // DAY1-S2: a cache truncated to FEED_MAX_STORED_EVENTS would make the
+  // next load claim a complete window from incomplete cached events.
+  // Skip the checkpoint instead; the next load rescans the full window.
+  if (events.length > FEED_MAX_STORED_EVENTS) {
+    partialErrors.push(`event count ${events.length} exceeds the ${FEED_MAX_STORED_EVENTS}-event cache bound — checkpoint not saved, next load rescans the full window`);
+  } else store.save(
     JSON.stringify({
       v: 1,
       chainId: cfg.chainId,
@@ -847,6 +939,9 @@ export function createViemFeedSource(cfg: DashboardConfig = defaultConfig): Dete
     entrypoint: [USER_OPERATION_EVENT],
   };
   return {
+    async getChainId() {
+      return client.getChainId();
+    },
     async getHead() {
       const block = await client.getBlock();
       return { blockNumber: block.number, timestamp: block.timestamp, hash: block.hash };

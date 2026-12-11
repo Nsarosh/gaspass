@@ -35,6 +35,7 @@ import {
   parseEnvBytes32,
   parseEnvChainId,
   parseEnvRpcUrl,
+  redactRpcUrl,
   type DashboardConfig,
 } from './config.ts';
 import { derivePosture } from './trust.ts';
@@ -126,6 +127,10 @@ eq('parseEnvChainId negative rejected', parseEnvChainId('-1'), null);
 eq('parseEnvRpcUrl https', parseEnvRpcUrl('https://example.com'), 'https://example.com');
 eq('parseEnvRpcUrl ws rejected', parseEnvRpcUrl('ws://example.com'), null);
 eq('parseEnvRpcUrl garbage rejected', parseEnvRpcUrl(':::'), null);
+eq('parseEnvRpcUrl remote http rejected (MITM live data)', parseEnvRpcUrl('http://rpc.example.com'), null);
+eq('parseEnvRpcUrl localhost http ok', parseEnvRpcUrl('http://127.0.0.1:8545'), 'http://127.0.0.1:8545');
+eq('parseEnvRpcUrl embedded credentials rejected', parseEnvRpcUrl('https://user:pass@rpc.example.com'), null);
+eq('redactRpcUrl strips key-bearing path/query', redactRpcUrl('https://rpc.example.com/v2/SECRET?k=1'), 'https://rpc.example.com');
 
 // --- live default inspection query ---
 // Under plain Node no VITE_DEFAULT_* env is injected, so the live
