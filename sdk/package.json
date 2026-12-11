@@ -55,7 +55,8 @@
     "EXPLAINABILITY.md",
     "INTEGRATION_GUIDE.md",
     "FORECAST.md",
-    "LICENSE"
+    "LICENSE",
+    "POLICY_OPTIMIZER.md"
   ],
   "repository": {
     "type": "git",

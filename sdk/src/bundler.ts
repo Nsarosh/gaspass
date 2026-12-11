@@ -186,9 +186,23 @@ export function classifyBundlerError(error: unknown): BundlerErrorClassification
   let text = '';
   if (error !== null && typeof error === 'object') {
     const o = error as Record<string, unknown>;
-    if (typeof o.code === 'number') rpcCode = o.code;
+    // Integer codes only (R2-S1): a NaN/fractional code is not a JSON-RPC
+    // code; echoing it back would mislead callers matching on rpcCode.
+    if (typeof o.code === 'number' && Number.isInteger(o.code)) rpcCode = o.code;
     if (typeof o.message === 'string') text = o.message;
     if (typeof o.data === 'string') text += ` ${o.data}`;
+    // Nested data object (R2-S1): bundlers commonly nest the EntryPoint
+    // reason as data: { message: 'AA31 ...' } (or data.data). One bounded
+    // level only — classification stays total and cannot recurse forever
+    // on a cyclic/hostile error object.
+    if (o.data !== null && typeof o.data === 'object') {
+      const d = o.data as Record<string, unknown>;
+      if (typeof d.message === 'string') text += ` ${d.message}`;
+      if (typeof d.data === 'string') text += ` ${d.data}`;
+      if (rpcCode === null && typeof d.code === 'number' && Number.isInteger(d.code)) {
+        rpcCode = d.code;
+      }
+    }
   } else if (typeof error === 'string') {
     text = error;
   }

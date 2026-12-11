@@ -234,6 +234,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 import time
 import urllib.error
@@ -693,7 +694,14 @@ class RpcClient:
                     raw_ra = None
                 if raw_ra is not None:
                     try:
-                        retry_after = max(0.0, float(str(raw_ra).strip()))
+                        # R2-S1: the header is untrusted. float() accepts
+                        # 'inf'/'1e999' and huge values; honoured uncapped
+                        # as a backoff floor they blind the daemon for
+                        # effectively forever. Finite values are honoured
+                        # up to a 1h ceiling; non-finite means unparseable.
+                        parsed = float(str(raw_ra).strip())
+                        retry_after = (min(3600.0, max(0.0, parsed))
+                                       if math.isfinite(parsed) else None)
                     except (TypeError, ValueError):
                         retry_after = None
                 raise RateLimitedError(

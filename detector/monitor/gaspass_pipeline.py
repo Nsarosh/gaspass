@@ -44,7 +44,8 @@ ONE POLL:
 
 BACKOFF: daemon delay after a failed poll is exponential
 (base 5s, doubling, cap 300s) + jitter, driven by consecutive_errors;
-an HTTP 429 Retry-After is respected (never shortened). A successful
+an HTTP 429 Retry-After is respected as a floor up to a 1h ceiling
+(untrusted header; R2-S1). A successful
 poll resets to the poll interval.
 
 CORRUPT STATE: preserved + MONITOR_STATE_CORRUPT alert (legacy
@@ -59,6 +60,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import math
 import os
 import random
 import re
@@ -113,19 +115,43 @@ _SEVERITY = {
 }
 
 
+# R2-S1: ceiling for an honoured Retry-After. The header (and any value
+# parsed back out of reason text) is untrusted RPC output: 'inf', '1e999'
+# or 999999999 honoured uncapped as a floor would sleep the daemon —
+# and blind the detector — effectively forever. Finite values are
+# honoured up to this ceiling; non-finite values are ignored.
+MAX_RETRY_AFTER_SECONDS = 3600.0
+
+
+def _finite_seconds(value, default, ceiling):
+    """Coerce to a finite float in [0, ceiling]; default when the value
+    is non-numeric, NaN, or infinite (R2-S1 config/header hardening)."""
+    try:
+        v = float(value)
+    except (TypeError, ValueError):
+        return default
+    if not math.isfinite(v):
+        return default
+    return min(ceiling, max(0.0, v))
+
+
 def backoff_delay(consecutive_errors, base=DEFAULT_BACKOFF_BASE_SECONDS,
                   cap=DEFAULT_BACKOFF_CAP_SECONDS, retry_after=None,
                   rng=None):
     """Exponential backoff + jitter for the daemon sleep after a
     failed poll. errors<=0 -> 0 (caller uses the poll interval).
-    Retry-After is a floor, never shortened by the cap."""
+    Retry-After is a floor (never shortened by the cap) up to the
+    MAX_RETRY_AFTER_SECONDS ceiling for untrusted values (R2-S1)."""
     if consecutive_errors is None or consecutive_errors <= 0:
         return 0.0
+    base = _finite_seconds(base, DEFAULT_BACKOFF_BASE_SECONDS, 3600.0)
+    cap = _finite_seconds(cap, DEFAULT_BACKOFF_CAP_SECONDS, 86400.0)
     exp = min(cap, base * (2 ** min(consecutive_errors - 1, 30)))
     jitter = (rng or random).uniform(0.0, exp * 0.25)
     delay = exp + jitter
     if retry_after is not None:
-        delay = max(delay, float(retry_after))
+        delay = max(delay, _finite_seconds(retry_after, 0.0,
+                                           MAX_RETRY_AFTER_SECONDS))
     return delay
 
 
@@ -239,8 +265,9 @@ class CursorPipeline:
                 try:
                     raw = exc.headers.get("Retry-After") \
                         if exc.headers else None
-                    retry_after = max(0.0, float(raw)) \
-                        if raw is not None else None
+                    retry_after = (_finite_seconds(
+                        raw, None, MAX_RETRY_AFTER_SECONDS)
+                        if raw is not None else None)
                 except (TypeError, ValueError):
                     retry_after = None
                 raise self.det.RateLimitedError(
@@ -964,7 +991,7 @@ class CursorPipeline:
                 cursor_range=None, report=None, retry_after=None,
                 error=None):
         errors = int(state.get("consecutive_errors") or 0)
-        poll = float(self._cfg("poll_seconds", 60))
+        poll = _finite_seconds(self._cfg("poll_seconds", 60), 60.0, 86400.0)
         if exit_code == EXIT_UNKNOWN_STALE or errors > 0:
             delay = max(poll, backoff_delay(
                 errors,

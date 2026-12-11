@@ -184,13 +184,42 @@ function clampNote(budget: Budget): string {
  */
 export function formatWeiExact(value: bigint): string {
   if (value === UNLIMITED) return 'Unlimited';
+  // Sign- and dust-safe (R2-S1, same rule as src/format.ts formatWei):
+  // the previous form rendered -1.5 PHRS as "-1.-4999 PHRS" (negative
+  // BigInt remainder fed into the fraction) and any nonzero dust below
+  // 0.00005 PHRS as "0 PHRS", hiding both sign and existence.
   const step = 10n ** 14n;
-  const rounded = ((value + step / 2n) / step) * step;
-  const whole = rounded / 10n ** 18n;
-  const frac = rounded % 10n ** 18n;
-  if (frac === 0n) return `${whole.toString()} PHRS`;
+  const magnitude = value < 0n ? -value : value;
+  const roundedMagnitude = ((magnitude + step / 2n) / step) * step;
+  if (roundedMagnitude === 0n && value !== 0n) {
+    return value > 0n ? '<0.0001 PHRS' : '>-0.0001 PHRS';
+  }
+  const whole = roundedMagnitude / 10n ** 18n;
+  const frac = roundedMagnitude % 10n ** 18n;
+  const sign = value < 0n ? '-' : '';
+  if (frac === 0n) return `${sign}${whole.toString()} PHRS`;
   const frac4 = (frac / 10n ** 14n).toString().padStart(4, '0').replace(/0+$/, '');
-  return `${whole.toString()}.${frac4} PHRS`;
+  return `${sign}${whole.toString()}.${frac4} PHRS`;
+}
+
+/** A utilization point is usable only with non-negative bigint spend and
+ *  non-negative safe-integer counts (R2-S1). Adapter/indexer data is
+ *  untrusted: a negative spend or NaN count previously flowed into
+ *  projections (negative runway, NaN totals, negative rejection rate)
+ *  presented as measured fact. Invalid series => unavailable, never
+ *  silently repaired or averaged in. */
+function isValidSeries(series: UtilizationPoint[]): boolean {
+  return series.every(
+    (pt) =>
+      pt !== null &&
+      typeof pt === 'object' &&
+      typeof pt.spentWei === 'bigint' &&
+      pt.spentWei >= 0n &&
+      Number.isSafeInteger(pt.txCount) &&
+      pt.txCount >= 0 &&
+      Number.isSafeInteger(pt.rejectedCount) &&
+      pt.rejectedCount >= 0,
+  );
 }
 
 function formatCap(value: bigint, unit: 'phrs' | 'gas' | 'count'): string {
@@ -205,7 +234,10 @@ function isUnlimitedCap(value: bigint): boolean {
 }
 
 export function analyzePolicy(input: OptimizerInput): OptimizerAnalysis {
-  const { policy, budget, quota, series } = input;
+  const { policy, budget, quota } = input;
+  const seriesInvalid =
+    input.series !== null && input.series.length > 0 && !isValidSeries(input.series);
+  const series = seriesInvalid ? null : input.series;
   const recommendations: Recommendation[] = [];
   const risks: Risk[] = [];
 
@@ -217,7 +249,10 @@ export function analyzePolicy(input: OptimizerInput): OptimizerAnalysis {
     unit: 'phrs' | 'gas' | 'count',
     why: string,
   ): void => {
-    const tighten = recommendedRaw !== null && (isUnlimitedCap(currentRaw) || recommendedRaw < currentRaw);
+    const tighten =
+      recommendedRaw !== null &&
+      recommendedRaw > 0n &&
+      (isUnlimitedCap(currentRaw) || recommendedRaw < currentRaw);
     recommendations.push({
       field,
       label,
@@ -421,9 +456,10 @@ export function analyzePolicy(input: OptimizerInput): OptimizerAnalysis {
     risks.push({
       level: 'info',
       title: 'No utilization history — run-rate output unavailable',
-      detail:
-        input.seriesUnavailableReason ??
-        'No utilization series is available for this policy, so 30-day projections and run-rate recommendations are withheld rather than estimated from nothing.',
+      detail: seriesInvalid
+        ? 'The utilization series contained invalid points (negative spend or non-integer/negative counts) and was rejected whole: projections from corrupt data would be fabrication, so run-rate output is withheld.'
+        : (input.seriesUnavailableReason ??
+        'No utilization series is available for this policy, so 30-day projections and run-rate recommendations are withheld rather than estimated from nothing.'),
       basis: 'measured',
     });
   }
@@ -492,8 +528,9 @@ export function analyzePolicy(input: OptimizerInput): OptimizerAnalysis {
     });
   }
 
-  const seriesNote =
-    series !== null
+  const seriesNote = seriesInvalid
+    ? 'Projections unavailable: the utilization series contained invalid points (negative spend or non-integer/negative counts) and was rejected whole rather than averaged in.'
+    : series !== null
       ? input.seriesSource === 'demo'
         ? `Projections are ESTIMATES computed from DEMO sample data (${series.length} days) — not live chain measurements.`
         : `Projections are ESTIMATES computed from the measured ${series.length}-day utilization series.`

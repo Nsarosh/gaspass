@@ -405,6 +405,31 @@ test('fuzz (seeded, 1000 cases): tighten-only, budget floor, deterministic, no t
   }
 });
 
+test('R2-S1 regression: formatWeiExact is sign- and dust-safe', () => {
+  eq(formatWeiExact(-PHRS('1.5')), '-1.5 PHRS', 'negative renders signed, no negative fraction');
+  eq(formatWeiExact(1n), '<0.0001 PHRS', 'positive dust is not zero');
+  eq(formatWeiExact(-1n), '>-0.0001 PHRS', 'negative dust keeps its sign');
+  eq(formatWeiExact(0n), '0 PHRS', 'true zero stays zero');
+});
+
+test('R2-S1 regression: invalid series rejected whole, no nonsense projections', () => {
+  for (const bad of [
+    [{ date: '2026-01-01', spentWei: -5n, txCount: 5, rejectedCount: 0 }],
+    [{ date: '2026-01-01', spentWei: 5n, txCount: Number.NaN, rejectedCount: 0 }],
+    [{ date: '2026-01-01', spentWei: 5n, txCount: 5, rejectedCount: -2 }],
+    [{ date: '2026-01-01', spentWei: 5n, txCount: 1.5, rejectedCount: 0 }],
+  ]) {
+    const a = analyzePolicy({ ...demoInput(), series: bad as never });
+    eq(a.projections, null, 'projections withheld for invalid series');
+    eq(a.seriesAvailable, false, 'series marked unavailable');
+    assert(a.seriesNote.includes('invalid'), 'series note names the invalid data');
+    assert(
+      a.recommendations.every((r) => r.recommendedRaw === null || r.recommendedRaw > 0n),
+      'no non-positive recommendation',
+    );
+  }
+});
+
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed > 0) {
   console.log('Failures:');

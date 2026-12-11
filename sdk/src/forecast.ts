@@ -357,10 +357,17 @@ export function forecastSponsorshipRunway(
 
 /** One-line human summary; unknown figures render as "unknown", never 0. */
 export function formatRunwayForecast(f: SponsorshipRunwayForecast): string {
+  // BigInt-exact centi-days (R2-S1): Number(runwaySeconds) loses
+  // precision and switches to exponential notation for huge runways
+  // (e.g. a near-uint256 balance at 1 wei/day), rendering a wrong or
+  // unreadable day count. Truncation never overstates remaining life.
   const days =
     f.runwaySeconds === null
       ? 'unknown'
-      : `${(Number(f.runwaySeconds) / 86_400).toFixed(2)} days`;
+      : (() => {
+          const centiDays = (f.runwaySeconds * 100n) / SECONDS_PER_DAY;
+          return `${centiDays / 100n}.${(centiDays % 100n).toString().padStart(2, '0')} days`;
+        })();
   const ops = f.opsRemaining === null ? 'unknown' : f.opsRemaining.toString();
   const util = f.utilizationBps === null ? 'unknown' : `${(f.utilizationBps / 100).toFixed(2)}%`;
   const next =
