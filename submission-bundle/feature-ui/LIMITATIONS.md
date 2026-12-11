@@ -37,6 +37,13 @@ submission. Longer form with sources: `SUBMISSION_README.md`
   binding deadline/registration status are unconfirmed with the
   organisers; planning is conservative (ready Dec 15, submit Dec 18 with the
   Dec 19 21:59 Dhaka final deadline as buffer). See `docs/submission/FINAL_FORM_DRAFT.md`.
+- Organizer email sent 2026-12-12 to code@pharos.xyz (willPay payer
+  registration + Track 1 funding ~200 PROS guidance); **no reply,
+  registration, or funding yet** — nothing in this repo claims
+  organizer approval, and no funds will be sent for it until
+  organizers confirm the address/process. SDK is published on npm as
+  `gaspass-sdk` v0.1.0; publication is a distribution channel, not an
+  audit or endorsement.
 - Hosted demo is live (https://nsarosh.github.io/gaspass/, read-only,
   LIVE read-only Atlantic RPC default; stream/trust UNCONFIGURED,
   AI-screen live detector feed wired (browser read-only log scan; D2 snapshot figures remain dated), RPC failure NOT CONNECTED/UNKNOWN);

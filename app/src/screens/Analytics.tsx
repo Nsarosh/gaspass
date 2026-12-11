@@ -25,7 +25,7 @@ import { snapshotPosture } from '../trust';
 import type { ScreenProps } from './common';
 
 /** Buckets the monitor scan window into equal block ranges and counts
- *  the live UserOps per bucket. All three ops cluster in the final
+ *  the live UserOps per bucket. The ops in the scan window cluster in the final
  *  bucket — the heatmap shows that honestly instead of spreading them. */
 function scanWindowHeatCells(): { label: string; count: number; title: string; severity: 'info' | 'warning' | 'critical' }[] {
   const { fromBlock, toBlock } = MONITOR_SNAPSHOT.window;
@@ -166,9 +166,9 @@ export function Analytics({ adapter, query, refreshTick }: ScreenProps) {
       {/* Live evidence — measured data only (Phase 8.5.76). Renders in
           both modes because it is evidence, not adapter data. */}
       <div className="section-gap">
-        <SnapshotBanner title="Live evidence — dated measured record (2026-12-11)">
+        <SnapshotBanner title="Live evidence — dated measured record (2026-12-11/12)">
           The utilization series above is demo sample data (or unavailable live, no indexer). The
-          panels below are the dated measured record (2026-12-11): the 4 verified live UserOps
+          panels below are the dated measured record (2026-12-11/12): the 5 verified live UserOps
           and the monitor scan window [{MONITOR_SNAPSHOT.window.fromBlock.toLocaleString('en-US')}–
           {MONITOR_SNAPSHOT.window.toBlock.toLocaleString('en-US')}] (snapshot pinned block
           34,357,252, ~04:04 Dhaka). Nothing is extrapolated from them; the bounded

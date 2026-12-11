@@ -2,7 +2,7 @@
   "dependencies": {
     "viem": "^2.37.0"
   },
-  "description": "TypeScript SDK for GasPass — ERC-4337 gas sponsorship on Pharos Atlantic Testnet (chain ID 688689). Core client only: init / activate / execute, typed errors, input validation.",
+  "description": "TypeScript SDK for GasPass \u2014 ERC-4337 gas sponsorship on Pharos Atlantic Testnet (chain ID 688689): policy simulation, quota explainability, receipt reconciliation, preflight CLI, agent-scoped sponsorship.",
   "devDependencies": {
     "@account-abstraction/contracts": "^0.7.0",
     "@types/node": "^22.0.0",
@@ -21,8 +21,7 @@
   },
   "license": "MIT",
   "main": "./dist/index.js",
-  "name": "@pharos-gaspass/sdk",
-  "private": true,
+  "name": "gaspass-sdk",
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "generate:abis": "node scripts/generate-abis.mjs",
@@ -36,9 +35,56 @@
     "typecheck:examples": "tsc -p tsconfig.examples.json --noEmit",
     "example:quickstart": "tsx examples/quickstart.ts",
     "preflight": "tsx examples/preflight-cli.ts",
-    "example:scoped-grant": "tsx examples/scoped-grant.ts"
+    "example:scoped-grant": "tsx examples/scoped-grant.ts",
+    "example:ai-agent": "tsx examples/ai-agent-dapp.ts"
   },
   "type": "module",
   "types": "./dist/index.d.ts",
-  "version": "0.1.0"
+  "version": "0.1.1",
+  "bin": {
+    "gaspass-preflight": "bin/preflight.js"
+  },
+  "files": [
+    "dist",
+    "bin/preflight.js",
+    "README.md",
+    "CHANGELOG.md",
+    "PREFLIGHT_CLI.md",
+    "RECONCILE.md",
+    "SIMULATION.md",
+    "EXPLAINABILITY.md",
+    "INTEGRATION_GUIDE.md",
+    "FORECAST.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Nsarosh/gaspass.git",
+    "directory": "sdk"
+  },
+  "homepage": "https://nsarosh.github.io/gaspass/",
+  "bugs": {
+    "url": "https://github.com/Nsarosh/gaspass/issues"
+  },
+  "keywords": [
+    "erc-4337",
+    "account-abstraction",
+    "paymaster",
+    "gas-sponsorship",
+    "gasless",
+    "sponsored-transactions",
+    "pharos",
+    "preflight",
+    "quota",
+    "receipt-reconciliation",
+    "scoped-authorization",
+    "ai-agent",
+    "viem",
+    "typescript",
+    "useroperation",
+    "agent"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
 }

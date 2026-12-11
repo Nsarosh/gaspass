@@ -31,7 +31,7 @@ import { useMemo, useState } from 'react';
 import { formatEther, parseEther } from 'viem';
 import type { Policy } from '../adapter';
 import { NoQueryError, useLoad } from '../hooks';
-import { formatTimestamp, formatWei, shortAddress } from '../format';
+import { exactValueTitle, formatCount, formatTimestamp, formatWei, shortAddress } from '../format';
 import {
   Badge, Card, CardHead, ConfirmDialog, CopyButton, EmptyState, ErrorCard, ProgressBar,
   SkeletonCard, Tooltip, useToast,
@@ -239,8 +239,8 @@ export function Policies({ adapter, query, refreshTick }: ScreenProps) {
                   <div className="divider" />
                   <dl className="kv">
                     <dt>Remaining quota (user)</dt><dd className="num">{quota.data.baseUnlimited ? 'Unlimited' : formatWei(quota.data.combinedRemaining)}</dd>
-                    <dt>Daily tx remaining</dt><dd className="num">{quota.data.dailyTxRemaining.toString()} tx · {quota.data.dailyTxCount.toString()} used today</dd>
-                    <dt>Window tx remaining</dt><dd className="num">{quota.data.windowTxRemaining.toString()} tx · {quota.data.windowTxCount.toString()} in the current window</dd>
+                    <dt>Daily tx remaining</dt><dd className="num" title={exactValueTitle(quota.data.dailyTxRemaining)}>{formatCount(quota.data.dailyTxRemaining)} tx · {quota.data.dailyTxCount.toString()} used today</dd>
+                    <dt>Window tx remaining</dt><dd className="num" title={exactValueTitle(quota.data.windowTxRemaining)}>{formatCount(quota.data.windowTxRemaining)} tx · {quota.data.windowTxCount.toString()} in the current window</dd>
                     <dt>User tx count</dt><dd className="num">{quota.data.userTxCount.toString()} sponsored tx(s)</dd>
                   </dl>
                   <p className="secondary text-125 mt-5">

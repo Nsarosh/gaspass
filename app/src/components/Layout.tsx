@@ -35,7 +35,10 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ConnectionState } from '../adapter';
 import { PHAROS_ATLANTIC_CHAIN_ID } from '../config';
 import { useTheme } from '../theme';
-import { Icon, type IconName } from './ui';
+import { Icon, useToast, type IconName } from './ui';
+import { matchShortcut, paletteActionMatches } from '../shortcuts';
+import { GUIDE_SHOW_EVENT } from '../onboarding';
+import { ShortcutsDialog } from './ShortcutsDialog';
 
 export type RouteId =
   | 'overview'
@@ -139,6 +142,9 @@ export function Layout({
   children: ReactNode;
 }) {
   const { theme, toggleTheme, setTheme } = useTheme();
+  const { push } = useToast();
+  const [helpOpen, setHelpOpen] = useState(false);
+  const helpReturnFocusRef = useRef<HTMLElement | null>(null);
   const [menu, setMenu] = useState<MenuKind>('none');
   const [searchQuery, setSearchQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
@@ -217,21 +223,53 @@ export function Layout({
         },
       });
     }
-    if ('refresh'.includes(q) || 'reload'.includes(q) || q === '') {
-      actions.push({ label: 'Refresh all panels', sub: 'Re-read from the adapter', run: onRefresh });
-    }
-    if ('theme'.includes(q) || 'light'.includes(q) || 'dark'.includes(q) || q === '') {
-      actions.push({
-        label: theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode',
-        sub: 'Appearance · saved in this browser',
-        run: toggleTheme,
-      });
-    }
-    if ('settings'.includes(q) || q === '') {
-      actions.push({ label: 'Open Settings', sub: 'Data source, network, appearance', run: () => onNavigate('settings') });
-    }
+    const add = (label: string, sub: string, keywords: string, run: () => void) => {
+      if (paletteActionMatches(searchQuery, label, keywords)) actions.push({ label, sub, run });
+    };
+    add('Refresh all panels', 'Re-read from the adapter', 'refresh reload re-read', onRefresh);
+    add(
+      theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode',
+      'Appearance · saved in this browser',
+      'theme light dark appearance',
+      toggleTheme,
+    );
+    add('Open Settings', 'Data source, network, appearance', 'settings data source rpc', () =>
+      onNavigate('settings'),
+    );
+    add(
+      'Proof report — export, print, share',
+      'Proof & Verification · JSON evidence export',
+      'proof report export json print share evidence download',
+      () => onNavigate('proof'),
+    );
+    add(
+      'Judge checklist — verify in 2 minutes',
+      'Overview · first-visit guided path',
+      'judge checklist guide tour onboarding verify help start',
+      () => {
+        onNavigate('overview');
+        window.setTimeout(() => window.dispatchEvent(new Event(GUIDE_SHOW_EVENT)), 0);
+      },
+    );
+    add('Keyboard shortcuts', 'Press ? anywhere (outside a field)', 'keyboard shortcuts keys help', () =>
+      setHelpOpen(true),
+    );
+    add('Print this screen', 'Evidence screens print as documents', 'print pdf paper', () =>
+      window.print(),
+    );
+    add(
+      'Copy link to this screen',
+      'Shareable hash link to the current screen',
+      'copy link share url',
+      () => {
+        void navigator.clipboard
+          .writeText(window.location.href)
+          .then(() => push('success', 'Link to this screen copied.'))
+          .catch(() => push('error', 'Copy failed — copy the address bar URL instead.'));
+      },
+    );
     return { screens, actions };
-  }, [searchQuery, onNavigate, onRefresh, toggleTheme, theme]);
+  }, [searchQuery, onNavigate, onRefresh, toggleTheme, theme, push]);
 
   const flatResults: { label: string; run: () => void }[] = useMemo(
     () => [
@@ -246,13 +284,18 @@ export function Layout({
     setSearchOpen(false);
   };
 
-  // Escape closes any open menu / the mobile nav and returns focus to
-  // the control that opened it; '/' focuses global search (unless the
-  // user is already typing in a field).
+  // Escape closes the shortcuts dialog / any open menu / the mobile
+  // nav and returns focus to the control that opened it. Ctrl/⌘+K and
+  // '/' focus the command palette; '?' opens shortcut help; p/o/s jump
+  // to Proof/Overview/Security. Single-key shortcuts never fire while
+  // typing (shortcuts.ts matchShortcut is the tested guard).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (menu !== 'none') {
+        if (helpOpen) {
+          setHelpOpen(false);
+          helpReturnFocusRef.current?.focus();
+        } else if (menu !== 'none') {
           const trigger = menuTriggerRefs.current[menu];
           setMenu('none');
           trigger?.focus();
@@ -260,20 +303,42 @@ export function Layout({
           onCloseMobile();
           hamburgerRef.current?.focus();
         }
-      } else if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey) {
-        const t = e.target as HTMLElement | null;
-        const typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
-        if (!typing) {
-          e.preventDefault();
-          setMobileSearchOpen(true);
-          setSearchOpen(true);
-          window.setTimeout(() => searchRef.current?.focus(), 0);
-        }
+        return;
+      }
+      const t = e.target as HTMLElement | null;
+      const typing = Boolean(
+        t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable),
+      );
+      const action = matchShortcut({
+        key: e.key,
+        ctrlKey: e.ctrlKey,
+        metaKey: e.metaKey,
+        altKey: e.altKey,
+        shiftKey: e.shiftKey,
+        isTyping: typing,
+      });
+      if (!action || helpOpen) return;
+      if (action === 'palette' || action === 'search') {
+        e.preventDefault();
+        setMobileSearchOpen(true);
+        setSearchOpen(true);
+        window.setTimeout(() => {
+          searchRef.current?.focus();
+          searchRef.current?.select();
+        }, 0);
+      } else if (action === 'help') {
+        e.preventDefault();
+        helpReturnFocusRef.current = document.activeElement as HTMLElement | null;
+        setHelpOpen(true);
+      } else {
+        e.preventDefault();
+        onNavigate(action);
+        onCloseMobile();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [menu, mobileOpen, onCloseMobile]);
+  }, [menu, mobileOpen, onCloseMobile, helpOpen, onNavigate]);
 
   const runSearchIndex = (i: number) => {
     const hit = flatResults[i];
@@ -383,7 +448,7 @@ export function Layout({
               ref={searchRef}
               type="search"
               value={searchQuery}
-              placeholder="Search screens, actions, hashes…  ( / )"
+              placeholder="Search screens, actions, hashes…  (Ctrl/⌘+K)"
               aria-label="Global search"
               aria-expanded={searchOpen}
               aria-controls="global-search-results"
@@ -697,6 +762,19 @@ export function Layout({
           </button>
           <button
             type="button"
+            className="btn icon ghost help-btn"
+            onClick={(e) => {
+              helpReturnFocusRef.current = e.currentTarget;
+              setHelpOpen(true);
+            }}
+            title="Keyboard shortcuts (?)"
+            aria-label="Keyboard shortcuts"
+            aria-haspopup="dialog"
+          >
+            <span aria-hidden="true" style={{ fontWeight: 700 }}>?</span>
+          </button>
+          <button
+            type="button"
             className="btn icon ghost"
             onClick={toggleTheme}
             title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
@@ -729,6 +807,13 @@ export function Layout({
           {children}
         </main>
       </div>
+      <ShortcutsDialog
+        open={helpOpen}
+        onClose={() => {
+          setHelpOpen(false);
+          helpReturnFocusRef.current?.focus();
+        }}
+      />
     </div>
   );
 }

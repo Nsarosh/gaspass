@@ -2,7 +2,7 @@
   "schema": "gaspass-claims/1",
   "generated": "2026-12-12",
   "chainId": 688689,
-  "note": "Prediction -> receipt -> wei reframing of EXISTING recorded evidence only. No new transaction. Native 0x53 own-sponsor live sponsorship is NOT claimed: deployed willPay adapter is a policy ledger (holds no funds); GasPassNativeSponsor is undeployed/unregistered/unfunded.",
+  "note": "Prediction -> receipt -> wei reframing of EXISTING recorded evidence only. No new transaction. Native 0x53 own-sponsor live sponsorship is NOT claimed: deployed willPay adapter is a policy ledger (holds no funds); GasPassNativeSponsor is undeployed/unregistered/unfunded. npm gaspass-sdk v0.1.0 published claim is cross-checked offline against sdk/package.json only (registry page not re-fetched by verifier). Organizer email sent 2026-12-12 to code@pharos.xyz; reply/registration/funding NOT claimed.",
   "verify": "node scripts/verify-claims.mjs (offline; recomputes every wei identity and cross-checks evidence/challenge-sponsor/results.json)",
   "claims": [
     {
@@ -209,6 +209,65 @@
       },
       "outcome": "Deployed policy ledger; holds no funds, pays no gas, no live native 0x53 sponsorship claimed",
       "source": "evidence/native-willpay-adapter/results.json"
+    },
+    {
+      "id": "npm-gaspass-sdk",
+      "kind": "published-package",
+      "prediction": {
+        "expected": "installable SDK + preflight CLI"
+      },
+      "receipt": null,
+      "wei": {},
+      "package": {
+        "name": "gaspass-sdk",
+        "version": "0.1.0",
+        "bin": "gaspass-preflight",
+        "url": "https://www.npmjs.com/package/gaspass-sdk",
+        "install": "npm install gaspass-sdk",
+        "publishedVersion": "0.1.0",
+        "repoPrepVersion": "0.1.1",
+        "repoPrepPublished": false
+      },
+      "outcome": "Published on npm 2026-12-12 as 0.1.0 (repo commit 829901c docs sync); repo package.json is 0.1.1 prep only, not published; verifier checks name/bin/prep-version against sdk/package.json offline, does not fetch registry",
+      "source": "sdk/package.json + README.md"
+    },
+    {
+      "id": "organizer-email-willpay",
+      "kind": "process-status",
+      "prediction": {
+        "expected": "organizer guidance on willPay payer registration + Track 1 funding"
+      },
+      "receipt": null,
+      "wei": {},
+      "email": {
+        "to": "code@pharos.xyz",
+        "sent": "2026-12-12",
+        "replyReceived": false,
+        "registrationDone": false,
+        "fundingDone": false,
+        "fundingRequestedProsApprox": "200"
+      },
+      "outcome": "Email sent, awaiting organizer reply; no registration, funding, or live native 0x53 sponsorship claimed; no funds sent for it",
+      "source": "docs/submission/FINAL_FORM_DRAFT.md header"
+    },
+    {
+      "id": "demo-v4-staleness",
+      "kind": "disclosure",
+      "prediction": {
+        "expected": "video counts labelled stale, current counts in form draft section 5"
+      },
+      "receipt": null,
+      "wei": {},
+      "demo": {
+        "release": "https://github.com/Nsarosh/gaspass/releases/tag/demo-v4",
+        "renderedFoundry": "1680/0/0",
+        "renderedSdk": "315/315",
+        "currentFoundry": "1762/0/0",
+        "currentSdk": "372/372",
+        "v5Uploaded": false
+      },
+      "outcome": "v4 counts superseded (Foundry +82, SDK +57, npm postdates render); v5 plan prepared only, not uploaded",
+      "source": "docs/DEMO_SCRIPT.md + docs/submission/DEMO_V5_PLAN.md"
     }
   ]
 }

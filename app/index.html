@@ -9,11 +9,44 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="GasPass Dashboard — read-only inspection of sponsor budgets, policies, quotas, streams and entitlements on Pharos Atlantic Testnet. Demo data is labelled DEMO; no wallet, no transactions."
+      content="GasPass — bounded ERC-4337 gas sponsorship for Pharos Atlantic Testnet (chain 688689). Read-only dashboard with live chain reads, 5 verified live UserOps (op1–op5) and wei-exact I1 accounting; no wallet, no signing, no transactions. An unreachable RPC shows UNKNOWN, never fake live."
     />
-    <meta name="theme-color" content="#0b1020" />
+    <link rel="canonical" href="https://nsarosh.github.io/gaspass/" />
+    <!-- Social cards. og-image.png is a generated Frost Blue text card
+         (app/public/og-image.png), not a dashboard screenshot, so it
+         makes no live-state claim. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="GasPass" />
+    <meta property="og:title" content="GasPass Dashboard — Pharos Atlantic" />
+    <meta
+      property="og:description"
+      content="Bounded ERC-4337 gas sponsorship for Pharos Atlantic Testnet. Read-only live chain reads, 5 verified live UserOps (op1–op5), wei-exact I1 accounting — no wallet, no signing, no transactions."
+    />
+    <meta property="og:url" content="https://nsarosh.github.io/gaspass/" />
+    <meta property="og:image" content="https://nsarosh.github.io/gaspass/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="GasPass — gas sponsorship infrastructure for Pharos Atlantic. Bounded sponsorship, wei-exact re-runnable proof, 5 live UserOps (op1–op5)."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="GasPass Dashboard — Pharos Atlantic" />
+    <meta
+      name="twitter:description"
+      content="Bounded ERC-4337 gas sponsorship for Pharos Atlantic Testnet. Read-only live chain reads, 5 verified live UserOps (op1–op5), wei-exact I1 accounting — no wallet, no signing, no transactions."
+    />
+    <meta name="twitter:image" content="https://nsarosh.github.io/gaspass/og-image.png" />
+    <meta
+      name="twitter:image:alt"
+      content="GasPass — gas sponsorship infrastructure for Pharos Atlantic. Bounded sponsorship, wei-exact re-runnable proof, 5 live UserOps (op1–op5)."
+    />
+    <!-- Frost Blue identity: dark bg #0C141B, light bg #EEF3F6
+         (app/src/index.css --bg tokens). -->
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0C141B" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#EEF3F6" />
     <meta name="referrer" content="no-referrer" />
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2317c897'/%3E%3Ctext x='16' y='22' font-size='18' font-weight='700' text-anchor='middle' fill='%2305281e' font-family='sans-serif'%3EG%3C/text%3E%3C/svg%3E" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234BC4DE'/%3E%3Ctext x='16' y='22' font-size='18' font-weight='700' text-anchor='middle' fill='%2306232C' font-family='sans-serif'%3EG%3C/text%3E%3C/svg%3E" />
     <title>GasPass Dashboard — Pharos Atlantic</title>
     <script>
       // Apply the saved theme before first paint (no flash of the wrong
@@ -25,7 +58,34 @@
     </script>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- Loading shell: painted immediately so first paint is never a
+         blank page while the JS bundle loads. React replaces #root's
+         children on mount. Inline style attributes only — the
+         production CSP allows style-src-attr 'unsafe-inline' but
+         style-src-elem 'self', so a <style> block here would be
+         blocked. CSS variables adapt to the saved theme once the
+         bundled stylesheet arrives; hex fallbacks are the Frost Blue
+         dark tokens (#0C141B bg, #4BC4DE primary). Honest copy: no
+         values are claimed before the app and its RPC reads run. -->
+    <div id="root">
+      <div
+        role="status"
+        aria-live="polite"
+        style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;box-sizing:border-box;background:var(--bg,#0C141B);color:var(--text,#F3F8FA);font-family:'Geist Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;text-align:center"
+      >
+        <div
+          aria-hidden="true"
+          style="width:48px;height:48px;border-radius:12px;background:#4BC4DE;color:#06232C;font-size:27px;font-weight:700;display:flex;align-items:center;justify-content:center"
+        >G</div>
+        <div style="font-size:20px;font-weight:650;letter-spacing:-0.01em">GasPass</div>
+        <div style="font-size:14px;color:var(--text-secondary,#91A5B0);max-width:420px;line-height:1.55">
+          Loading dashboard… connecting to Pharos Atlantic (read-only).
+          No values are shown until chain reads return; if the RPC is
+          unreachable the dashboard reports UNKNOWN, never stale or
+          invented data.
+        </div>
+      </div>
+    </div>
     <noscript>
       <p style="font-family: sans-serif; padding: 24px">
         GasPass Dashboard needs JavaScript to render. It is a read-only

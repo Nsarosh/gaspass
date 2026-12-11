@@ -1,12 +1,19 @@
 # GasPass — Final Submission Form Draft (paste-ready, NOT submitted)
 
-Updated 2026-12-12 (Sergeant S2, presentation pass) — final paste-ready
-update of the Phase 8.5.98 draft. **Nothing in this file has been submitted
-or emailed.** (The demo video v3 release, the public repo, and the hosted demo
+Updated 2026-12-12 (Sergeant S3b, submission-strength pass) — final paste-ready
+update of the Phase 8.5.98 draft. **The submission form has NOT been
+submitted.** Organizer email status (honest): an email was sent
+2026-12-12 to code@pharos.xyz requesting willPay payer registration +
+Track 1 funding (~200 PROS) guidance; **no reply, registration, or
+funding is claimed yet** — awaiting organizer reply, and no PROS/PHRS
+will be sent for it until organizers confirm the address/process.
+SDK published on npm as `gaspass-sdk` v0.1.0
+(https://www.npmjs.com/package/gaspass-sdk; `npm install gaspass-sdk`;
+preflight CLI `npx gaspass-preflight`). (The demo video v4 release, the public repo, and the hosted demo
 https://nsarosh.github.io/gaspass/ are already live.) Owner final go + live-form screenshot
 remain hard gates (see `SUBMISSION_DAY_RUNBOOK.md`). Current evidence
 state: Foundry 1,762/0/0, SDK 372/372, app 747/747, detector 419/419,
-intelligence 40/40, monitor 59/59, submission bundle 125 files, kata evidence pack, `./judge-repro.sh`, preflight-guard CLI,
+intelligence 40/40, monitor 59/59, submission bundle 128 files, kata evidence pack, `./judge-repro.sh`, preflight-guard CLI,
 deterministic AI Sponsorship Intelligence Suite (Risk Predictor +
 Attack Pattern Intelligence + Copilot, advisory-only, no LLM connected;
 scores are rule-based with per-signal breakdowns summing to the score,
@@ -72,7 +79,8 @@ only — undeployed, unregistered, unfunded, organizer-gated funding
 not performed — so neither may be presented as a live
 `Custom willPay Policy Contract` entry (see §5 and
 `REGISTRATION_TRACK_OWNER_PACK.md` §3 for the full 3-track mapping).
-**Owner to confirm** (ideally with Code Cao via the Dec 15 email brief):
+**Owner to confirm** (organizer email sent 2026-12-12 to code@pharos.xyz;
+confirmation still pending reply):
 if the organisers prefer policy-contract entries regardless of mechanism,
 switch to track 1 and use the alternate one-liner in §3. Do not submit
 under a track label that misstates the mechanism without that confirmation.
@@ -152,7 +160,8 @@ Solution. GasPass is that layer, as contracts + SDK + read-only dashboard:
   (ERC-1155 entitlement; holding it alone never authorizes),
   GasStreamController (time-accrued quota; streams OFF on the live
   deployment), TrustRegistry.
-- SDK (@pharos-gaspass/sdk): init / activate / execute, read-only
+- SDK (published on npm as `gaspass-sdk` v0.1.0,
+  `npm install gaspass-sdk`; preflight CLI `npx gaspass-preflight`): init / activate / execute, read-only
   inspector, reservation client, one-time activation with templates and
   an example DApp, offline policy simulation (simulatePolicy), quota
   explainability (structured boundary/current/limit/remaining/
@@ -322,8 +331,12 @@ hash into the form unless the form asks for a commit.)
 https://github.com/Nsarosh/gaspass/releases/tag/demo-v4
 Direct asset: https://github.com/Nsarosh/gaspass/releases/download/demo-v4/gaspass-demo-v4.mp4
 (2:34, 1080p60, captioned, synthesized sound, no voiceover; script: docs/DEMO_SCRIPT.md.
-Note: the recording shows SDK 315/315; current SDK is 372/372 (scoped-grant and bundler-transport mock tests landed
-after rendering) — current counts are in section 5; do not cite the video's SDK count as current.)
+Note: the recording shows Foundry 1,680/0/0 and SDK 315/315; current counts are Foundry
+1,762/0/0 and SDK 372/372 (scoped-grant, bundler-transport mock, and agent-scoped tests landed
+after rendering; npm publication also postdates it) — current counts are in section 5;
+do not cite the video's counts as current. A v5 re-render plan is prepared
+(docs/submission/DEMO_V5_PLAN.md, plan only, not uploaded); cite v4 until/unless
+the owner approves a v5 upload.)
 ```
 
 ## 6B. Hosted demo URL (filled — already public)
@@ -414,13 +427,13 @@ Full records: evidence/challenge-sponsor/RESULTS.md and JSON beside it in the re
 4. Test suites: npm --prefix sdk test (372/372; needs Anvil on PATH and forge build artifacts first — docs/QUICKSTART.md section 3 gives the exact order); dashboard app suite 747/747 (npm --prefix app test, Node >= 22.18); detector 419/419 + intelligence 40/40 + monitor 59/59 (python3 -m unittest discover -s detector/tests, detector/intelligence/tests, detector/monitor/tests; adversarial 83/85 with 2 documented expected-fail findings F3/F7). Foundry: 1,762 passed / 0 failed / 0 skipped (110 suites, fully green, exit 0).
 5. On-chain check: fetch the boundary/control tx hashes from any Atlantic RPC/explorer (eth_getTransactionReceipt); confirm receipt status, the QuotaReserved log, and quota/balance state at block-1 vs the receipt block; feed those values into reconcileReceipt (sdk/RECONCILE.md). Reconciliation proves supplied pieces agree; chain truth requires a receipt source you trust.
 6. Deployment verification script: scripts/VerifyDeployment.s.sol (historical result 24/0/0 at deployment commit 91998ce; record in deployments/atlantic-testnet.json).
-Kata evidence pack: evidence/challenge-sponsor/KATA_EVIDENCE.md. Native willPay adapter (deployed policy ledger, parity only): docs/NATIVE_WILLPAY_ADAPTER.md + evidence/native-willpay-adapter/. Live target call: evidence/live-target-call/. Demo video: https://github.com/Nsarosh/gaspass/releases/tag/demo-v4 (script docs/DEMO_SCRIPT.md). Architecture: docs/ARCHITECTURE_OVERVIEW.md. Limitations one-pager: docs/LIMITATIONS.md.
+Claims verifier: node scripts/verify-claims.mjs (offline; recomputes every wei identity in evidence/claims.json and cross-checks the npm package claim against sdk/package.json and the organizer-email status claim). npm: npm install gaspass-sdk (v0.1.0) / npx gaspass-preflight. Kata evidence pack: evidence/challenge-sponsor/KATA_EVIDENCE.md. Native willPay adapter (deployed policy ledger, parity only): docs/NATIVE_WILLPAY_ADAPTER.md + evidence/native-willpay-adapter/. Live target call: evidence/live-target-call/. Demo video: https://github.com/Nsarosh/gaspass/releases/tag/demo-v4 (script docs/DEMO_SCRIPT.md). Architecture: docs/ARCHITECTURE_OVERVIEW.md. Limitations one-pager: docs/LIMITATIONS.md.
 ```
 
 ## 11. Tech stack
 
 ```
-Solidity (ERC-4337 paymaster system, Foundry), TypeScript SDK (viem-based, @pharos-gaspass/sdk), React dashboard (read-only), Python detector/monitor (read-only). Pharos Atlantic testnet, chain ID 688689.
+Solidity (ERC-4337 paymaster system, Foundry), TypeScript SDK (viem-based, published on npm as gaspass-sdk v0.1.0), React dashboard (read-only), Python detector/monitor (read-only). Pharos Atlantic testnet, chain ID 688689.
 ```
 
 ## 12. Limitations (paste if the form asks; otherwise they are in the README)
@@ -505,7 +518,11 @@ Registration status:    [OWNER CONFIRMATION: registered or not; if not, register
   proofs op4 + op5 (direct handleOps), ScopedAuthorization proof unit +
   full-stack unit with registered grant and live scope discrimination,
   deterministic AI Sponsorship Intelligence Suite (no LLM), monitor
-  daemon + browser-local detector feed, judge-first
+  daemon + browser-local detector feed, npm-published SDK
+  (`gaspass-sdk` v0.1.0, `npx gaspass-preflight`), agent-scoped
+  sponsorship SDK workflow, Slither static-analysis triage
+  (1 High false positive in context + 21 Medium triaged; not an
+  external audit), judge-first
   README/quickstart/demo script, dashboard trust model,
   ChallengeSponsor boundary evidence.
 - "How does it protect sponsor quotas": §5 "How sponsorship works" +

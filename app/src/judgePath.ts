@@ -66,7 +66,7 @@ export const JUDGE_STEPS: readonly JudgeStep[] = [
     detail:
       'Overview top card: environment word (LIVE / DEMO / UNKNOWN), the five verified live UserOps, the computed I1 identity, and the live paymaster size margin — each value names its source.',
     notProven:
-      'The four ops are a bounded verified record, not full history (no indexer); LIVE describes this session\u2019s RPC, not the historical record.',
+      'The five ops are a bounded verified record, not full history (no indexer); LIVE describes this session\u2019s RPC, not the historical record.',
     href: '#/overview',
     linkLabel: 'Overview',
     external: false,

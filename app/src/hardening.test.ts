@@ -23,10 +23,14 @@
  *   later refresh always re-reads — no stale cache.
  */
 import {
+  exactValueTitle,
+  formatCount,
   formatCountdown,
+  formatGas,
   formatTimestamp,
   formatWei,
   formatWeiShort,
+  rawValueDetail,
 } from './format.ts';
 import {
   missingLiveAddresses,
@@ -94,6 +98,26 @@ check(
   'formatCountdown far-future stays exact (no Infinity)',
   !formatCountdown(2n ** 200n, 0n).includes('Infinity'),
 );
+
+// --- type(uint256).max sentinel: ∞/Unlimited, never 78 raw digits ---
+const UINT256_MAX = 2n ** 256n - 1n;
+eq('formatWei max = Unlimited', formatWei(UINT256_MAX), 'Unlimited');
+eq('formatWeiShort max = ∞', formatWeiShort(UINT256_MAX), '∞');
+eq('formatCount max = Unlimited', formatCount(UINT256_MAX), 'Unlimited');
+eq('formatGas max = ∞ gas', formatGas(UINT256_MAX), '∞ gas (Unlimited)');
+eq(
+  'formatTimestamp max is symbolic, not raw digits',
+  formatTimestamp(UINT256_MAX),
+  'Unknown date (raw type(uint256).max)',
+);
+eq('formatCountdown max = ∞', formatCountdown(UINT256_MAX, 0n), '∞ (type(uint256).max)');
+eq('rawValueDetail max is symbolic', rawValueDetail(UINT256_MAX), 'type(uint256).max');
+eq('rawValueDetail ordinary stays exact', rawValueDetail(42n), '42');
+check(
+  'exactValueTitle carries the exact max for the tooltip',
+  (exactValueTitle(UINT256_MAX) ?? '').includes(UINT256_MAX.toString()),
+);
+eq('exactValueTitle ordinary = no tooltip', exactValueTitle(42n), undefined);
 
 // --- config parsers ---
 eq('parseEnvAddress unset', parseEnvAddress(undefined), null);

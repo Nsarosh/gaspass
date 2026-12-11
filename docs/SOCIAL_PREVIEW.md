@@ -14,9 +14,11 @@ to prepare it at the right size, and the exact steps.
   locally (~64 KB, under GitHub's 1 MB limit; verified 1280×640 PNG).
   It is a text/stat card, **not** a dashboard screenshot, so it makes
   no live-state claim; the counts on it (Foundry 1,762/0/0, SDK
-  372/372, app 747/747, detector 419/419) plus the "5 live UserOps
-  (op1-op5) — full-stack grant + op5, I1 wei-exact" line are current
-  at regeneration. (The previous card still showed 1,628/672.)
+  372/372, app 747/747, detector 419/419) plus the
+  "npm: gaspass-sdk — 5 live UserOps (op1-op5), I1 wei-exact" line
+  are current at regeneration. (The generator script still carried a
+  stale SDK 351/351 and no npm line until this regeneration; the card
+  before that showed 1,628/672.)
   Regenerate before upload if counts change:
   `python3 scripts/make_social_preview.py` (update STATS/SUBLINE there).
 - **Why not a screenshot:** the previous recommendation
@@ -44,5 +46,8 @@ to prepare it at the right size, and the exact steps.
 ## Status
 
 Asset regenerated 2026-12-12 (`docs/social-preview.png`, 1280×640,
-current counts); not uploaded.
-Pending owner action; no agent has changed repository settings.
+~64 KB, counts Foundry 1,762/0/0, SDK 372/372, app 747/747,
+detector 419/419, 5 live UserOps, npm `gaspass-sdk`); **not
+uploaded**. Uploading it is a pending **owner-only** action in the
+GitHub web UI (steps above) — GitHub exposes no API for the social
+preview image, and no agent has changed repository settings.

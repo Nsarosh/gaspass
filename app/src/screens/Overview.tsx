@@ -6,10 +6,10 @@
  *   adapter (live) or labelled DEMO values (demo).
  * - Operations, success rate, gas totals: the transaction list when
  *   the adapter has one (demo). In live mode the list is unavailable
- *   (no indexer) — the counts fall back to the four VERIFIED live
- *   UserOps (op1 failed, op2 + op3 + op4 included; dated 2026-12-11) from
+ *   (no indexer) — the counts fall back to the five VERIFIED live
+ *   UserOps (op1 failed, op2 + op3 + op4 + op5 included; dated 2026-12-11/12) from
  *   `src/data/liveEvidence.ts` (S2's live-evidence base), labelled "Verified record", and
- *   anything beyond those four is "unavailable" here, never extrapolated.
+ *   anything beyond those five is "unavailable" here, never extrapolated.
  *   The browser-local detector feed runs only on Sponsor/AI Intelligence;
  *   this screen's monitor figures are the dated snapshot.
  * - Average gas per operation: demo rows only (validation + postOp
@@ -31,7 +31,7 @@
  */
 import { useMemo, useState } from 'react';
 import { NoQueryError, useLoad } from '../hooks';
-import { formatWei, formatWeiShort } from '../format';
+import { exactValueTitle, formatCount, formatWei, formatWeiShort } from '../format';
 import {
   Badge, Card, CardHead, ChartCard, EmptyState, ErrorCard, MetricCard,
   ProgressBar, SegmentedControl, SkeletonCard, type SourceKind,
@@ -418,7 +418,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
             <Card className="section-gap">
               <CardHead
                 title="Verified live UserOperations"
-                sub="Dated verified record (2026-12-11) — Phase 8.5.76 live proof + op4; no indexer, so no fuller history is stated here"
+                sub="Dated verified record (2026-12-11/12) — Phase 8.5.76 live proof + op4/op5; no indexer, so no fuller history is stated here"
                 right={<Badge tone="info">Verified record</Badge>}
               />
               <div className="table-wrap">
@@ -461,7 +461,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
                 </table>
               </div>
               <p className="secondary text-125 mt-5">
-                Totals across the three successful ops (computed, not hardcoded):{' '}
+                Totals across the four successful ops (computed, not hardcoded):{' '}
                 {formatGwei(liveTotals.realisedGwei)} realised + {formatGwei(liveTotals.unspentGwei)} unspent ={' '}
                 {formatGwei(liveTotals.settledGwei)} settled ({formatGweiAsPhrs(liveTotals.settledGwei)});{' '}
                 {formatGwei(liveTotals.releasedGwei)} released from reservations. I1 status above is
@@ -736,7 +736,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
                     <dt>Queried user spent</dt><dd className="num">{quota.data ? formatWei(quota.data.userSpent) : '—'} · {quota.data ? `${quota.data.userTxCount.toString()} tx(s)` : ''}</dd>
                     <dt>Daily spent (user)</dt><dd className="num">{quota.data ? `${formatWei(quota.data.dailySpent)} · ${quota.data.dailyTxCount.toString()} tx(s)` : '—'}</dd>
                     <dt>Daily spend remaining</dt><dd className="num">{quota.data ? formatWei(quota.data.dailySpendRemaining) : '—'}</dd>
-                    <dt>Daily tx remaining</dt><dd className="num">{quota.data ? quota.data.dailyTxRemaining.toString() : '—'}</dd>
+                    <dt>Daily tx remaining</dt><dd className="num" title={quota.data ? exactValueTitle(quota.data.dailyTxRemaining) : undefined}>{quota.data ? formatCount(quota.data.dailyTxRemaining) : '—'}</dd>
                   </dl>
                 </>
               )}

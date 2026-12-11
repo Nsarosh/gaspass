@@ -1,0 +1,84 @@
+/**
+ * onboarding.ts — first-visit judge checklist state.
+ *
+ * Pure state logic over the existing "Verify in 2 minutes" judge path
+ * (`judgePath.ts` JUDGE_STEPS): no new claims are introduced, each step
+ * keeps its stated not-proven boundary, and checking a step records
+ * only that the visitor marked it visited — it never asserts the
+ * underlying claim was verified by the app.
+ *
+ * Persisted state is untrusted input (any script or a stale build may
+ * have written it): parsing validates shape, drops unknown step ids,
+ * and falls back to a fresh, visible checklist on anything malformed.
+ */
+import { JUDGE_STEPS, type JudgeStep } from './judgePath.ts';
+
+export const GUIDE_STORAGE_KEY = 'gaspass-judge-guide-v1';
+/** Window event the command palette / footer dispatch to reopen the guide. */
+export const GUIDE_SHOW_EVENT = 'gaspass:show-judge-guide';
+
+export interface GuideStep extends JudgeStep {
+  id: string;
+}
+
+export const GUIDE_STEPS: readonly GuideStep[] = JUDGE_STEPS.map((step, i) => ({
+  ...step,
+  id: `step-${i + 1}`,
+}));
+
+export interface GuideState {
+  version: 1;
+  dismissed: boolean;
+  /** Step ids the visitor marked visited. */
+  done: string[];
+}
+
+export const FRESH_GUIDE_STATE: GuideState = { version: 1, dismissed: false, done: [] };
+
+const KNOWN_IDS = new Set(GUIDE_STEPS.map((s) => s.id));
+
+export function parseGuideState(raw: string | null): GuideState {
+  if (!raw) return { ...FRESH_GUIDE_STATE, done: [] };
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== 'object' || parsed === null) return { ...FRESH_GUIDE_STATE, done: [] };
+    const record = parsed as Record<string, unknown>;
+    if (record.version !== 1) return { ...FRESH_GUIDE_STATE, done: [] };
+    const done = Array.isArray(record.done)
+      ? [...new Set(record.done.filter((id): id is string => typeof id === 'string' && KNOWN_IDS.has(id)))]
+      : [];
+    return { version: 1, dismissed: record.dismissed === true, done };
+  } catch {
+    return { ...FRESH_GUIDE_STATE, done: [] };
+  }
+}
+
+export function toggleGuideStep(state: GuideState, id: string): GuideState {
+  if (!KNOWN_IDS.has(id)) return state;
+  const done = state.done.includes(id)
+    ? state.done.filter((d) => d !== id)
+    : [...state.done, id];
+  return { ...state, done };
+}
+
+export function markGuideStepDone(state: GuideState, id: string): GuideState {
+  if (!KNOWN_IDS.has(id) || state.done.includes(id)) return state;
+  return { ...state, done: [...state.done, id] };
+}
+
+export function dismissGuide(state: GuideState): GuideState {
+  return { ...state, dismissed: true };
+}
+
+export function reopenGuide(state: GuideState): GuideState {
+  return { ...state, dismissed: false };
+}
+
+export function resetGuide(): GuideState {
+  return { version: 1, dismissed: false, done: [] };
+}
+
+export function guideProgress(state: GuideState): { done: number; total: number; complete: boolean } {
+  const done = state.done.filter((id) => KNOWN_IDS.has(id)).length;
+  return { done, total: GUIDE_STEPS.length, complete: done === GUIDE_STEPS.length };
+}

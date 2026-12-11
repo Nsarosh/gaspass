@@ -21,7 +21,7 @@
  *   2026-12-11 ~04:04 Dhaka), not a live feed — its date/age is shown.
  *   The browser-local detector feed (Sponsor/AI Intelligence only)
  *   does not refresh this evidence record. */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   LIVE_ADDRESSES,
   LIVE_OPS,
@@ -45,7 +45,15 @@ import {
   VERIFY_DEPLOYMENT,
   explorerAddress,
 } from '../data/proofEvidence';
-import { Badge, Card, CardHead, CopyButton, EmptyState, Tabs } from '../components/ui';
+import { Badge, Card, CardHead, CopyButton, EmptyState, Icon, Tabs, useToast } from '../components/ui';
+import {
+  buildProofReport,
+  parseProofTab,
+  proofReportFilename,
+  proofShareUrl,
+  serializeProofReport,
+  type ProofTabId,
+} from '../proofReport';
 import { PostureBlock, ProvenanceLine } from '../components/TrustStatus';
 import { snapshotPosture, type Provenance } from '../trust';
 import {
@@ -55,7 +63,7 @@ import {
   type ReconciliationRow,
 } from '../components/visualizations';
 
-type TabId = 'deployment' | 'userops' | 'verification' | 'tests' | 'limitations';
+type TabId = ProofTabId;
 
 const TABS: { id: TabId; label: string }[] = [
   { id: 'deployment', label: 'Deployment' },
@@ -77,7 +85,43 @@ const DECISION_TONE: Record<string, 'success' | 'warning' | 'danger' | 'neutral'
 const RECORD_PROV: Provenance = { kind: 'record', detail: 'verified Atlantic deployment evidence (Phases 8.5.74 / 8.5.76)' };
 
 export function ProofVerification() {
-  const [tab, setTab] = useState<TabId>('deployment');
+  const { push } = useToast();
+  // Shareable deep link: #/proof?tab=userops opens that tab directly.
+  const [tab, setTab] = useState<TabId>(() => parseProofTab(window.location.hash));
+  useEffect(() => {
+    const onHash = () => setTab(parseProofTab(window.location.hash));
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+  const selectTab = (next: TabId) => {
+    setTab(next);
+    // replaceState keeps the shareable URL current without a hashchange
+    // (which would scroll/focus the page as if navigating).
+    window.history.replaceState(null, '', `#/proof?tab=${next}`);
+  };
+  const report = useMemo(() => buildProofReport(new Date().toISOString()), []);
+  const exportJson = () => {
+    const generatedAt = new Date().toISOString();
+    const blob = new Blob([serializeProofReport(generatedAt)], {
+      type: 'application/json;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = proofReportFilename(generatedAt);
+    a.click();
+    URL.revokeObjectURL(url);
+    push(
+      'success',
+      'Proof report exported (JSON). It is the verified evidence record with computed I1 and open limitations — not a live read; verify hashes on the explorer.',
+    );
+  };
+  const copyTabLink = () => {
+    void navigator.clipboard
+      .writeText(proofShareUrl(window.location.href, tab))
+      .then(() => push('success', `Link to the “${tab}” proof tab copied.`))
+      .catch(() => push('error', 'Copy failed — copy the address bar URL instead.'));
+  };
   const [decisionFilter, setDecisionFilter] = useState<string>('all');
   const snap = useMemo(() => snapshotPosture(), []);
   const visibleDecisions = DECISIONS_D1_D10.filter((d) => decisionFilter === 'all' || d.status === decisionFilter);
@@ -104,6 +148,7 @@ export function ProofVerification() {
 
   return (
     <div>
+    <div className="proof-screen">
       <div className="page-head">
         <h1>Proof &amp; Verification</h1>
         <p>Every technical claim, linked to its evidence. Nothing here is demo data — this is the verified live record.</p>
@@ -127,7 +172,23 @@ export function ProofVerification() {
         <div className="kv-cell"><div className="kv-label">Live UserOps</div><div className="kv-value num" style={{ fontSize: 15 }}>5</div><div className="kv-sub">op2/op3/op4/op5 succeeded · op1 failed (AA95)</div><ProvenanceLine provenance={RECORD_PROV} /></div>
       </div>
 
-      <Tabs ariaLabel="Proof and verification sections" idPrefix="proof" tabs={TABS} value={tab} onChange={setTab} />
+      <div className="proof-toolbar no-print" role="group" aria-label="Proof report actions">
+        <button type="button" className="btn primary" onClick={exportJson}>
+          <Icon name="download" size={14} /> Export proof report (JSON)
+        </button>
+        <button type="button" className="btn" onClick={() => window.print()}>
+          Print proof report
+        </button>
+        <button type="button" className="btn" onClick={copyTabLink}>
+          <Icon name="copy" size={14} /> Copy link to this tab
+        </button>
+        <span className="muted" style={{ fontSize: 12.5 }}>
+          Export/print carry the computed I1 identity and the open limitations. Evidence
+          record only — no chain read is performed.
+        </span>
+      </div>
+
+      <Tabs ariaLabel="Proof and verification sections" idPrefix="proof" tabs={TABS} value={tab} onChange={selectTab} />
 
       {tab === 'deployment' ? (
         <div role="tabpanel" id="proof-panel-deployment" aria-labelledby="proof-tab-deployment" tabIndex={0}>
@@ -544,6 +605,93 @@ export function ProofVerification() {
         </>
         </div>
       ) : null}
+    </div>
+
+    {/* Printable Proof Report: hidden on screen, the ONLY thing that
+        prints from this route (see @media print in index.css), so a
+        printed/PDF copy is a complete evidence document regardless of
+        which tab was open. Values come from buildProofReport — the
+        same object the JSON export serializes. */}
+    <article className="print-report" aria-hidden="true">
+      <h1>GasPass — Proof Report</h1>
+      <p><strong>{report.label}</strong></p>
+      <p>
+        Network: {report.network.name} (chain {report.network.chainId}, testnet) · Deployed
+        commit: {report.deployedCommit} · Exported: {report.generatedAt} · Schema:{' '}
+        {report.schema}
+      </p>
+      <h2>Verification</h2>
+      <p>
+        VerifyDeployment: {report.verifyDeployment.result} — {report.verifyDeployment.pass}{' '}
+        pass / {report.verifyDeployment.failures} failures / {report.verifyDeployment.warnings}{' '}
+        warnings ({report.verifyDeployment.phase}). B2 provenance: P3 {report.b2Provenance.p3},
+        P4 {report.b2Provenance.p4}. Live paymaster {report.contractSizes.livePaymasterBytes} B
+        ({report.contractSizes.marginBytes} B under the {report.contractSizes.eip170LimitBytes} B
+        EIP-170 limit).
+      </p>
+      <h2>Live UserOps &amp; I1 identity — realised + unspent reserve = settled (gwei)</h2>
+      <table>
+        <thead>
+          <tr><th>Op</th><th>Bundle tx</th><th>Block</th><th>Status</th><th>Realised</th><th>Unspent</th><th>Settled</th><th>Diff</th></tr>
+        </thead>
+        <tbody>
+          {report.liveUserOps.map((op) => (
+            <tr key={op.tag}>
+              <td>{op.tag}</td>
+              <td className="mono">{op.bundleTx.hash}</td>
+              <td>{op.bundleTx.block}</td>
+              <td>{op.bundleTx.status === 1 ? 'Success' : 'Failed'}</td>
+              <td>{op.i1?.realisedGwei ?? '— (no settlement)'}</td>
+              <td>{op.i1?.unspentReserveGwei ?? '—'}</td>
+              <td>{op.i1?.settledGwei ?? '—'}</td>
+              <td>{op.i1 ? `${op.i1.differenceGwei} (${op.i1.identityHolds ? 'holds' : 'DOES NOT HOLD'})` : '—'}</td>
+            </tr>
+          ))}
+          <tr>
+            <td><strong>Total ({report.i1Totals.settledOps} settled ops)</strong></td>
+            <td colSpan={3} />
+            <td><strong>{report.i1Totals.realisedGwei}</strong></td>
+            <td><strong>{report.i1Totals.unspentReserveGwei}</strong></td>
+            <td><strong>{report.i1Totals.settledGwei}</strong></td>
+            <td><strong>{report.i1Totals.differenceGwei} ({report.i1Totals.identityHolds ? 'holds' : 'DOES NOT HOLD'})</strong></td>
+          </tr>
+        </tbody>
+      </table>
+      <h2>Contracts</h2>
+      <table>
+        <thead><tr><th>Contract</th><th>Address</th><th>Note</th></tr></thead>
+        <tbody>
+          {report.contracts.map((c) => (
+            <tr key={c.contract}>
+              <td>{c.contract}</td>
+              <td className="mono">{c.address ?? '— (not deployed)'}</td>
+              <td>{c.note}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <h2>Tests</h2>
+      <p>Foundry: {report.testEvidence.foundry}. SDK: {report.testEvidence.sdk}. {report.testEvidence.app}</p>
+      <h2>Monitor snapshot</h2>
+      <p>
+        {report.monitorSnapshot.label}: {report.monitorSnapshot.runDateDhaka}, pinned block{' '}
+        {report.monitorSnapshot.pinnedBlock}, verdict {report.monitorSnapshot.verdict}
+        {report.monitorSnapshot.attention ? ' with attention flag' : ''}.
+      </p>
+      <h2>Open limitations — read before scoring</h2>
+      <ul>
+        {report.openLimitations.map((l) => (
+          <li key={l.id}><strong>{l.title}.</strong> {l.body}</li>
+        ))}
+      </ul>
+      <h2>Disclosures</h2>
+      <ul>
+        {report.disclosures.map((d) => (
+          <li key={d}>{d}</li>
+        ))}
+      </ul>
+      <p>Evidence source: {report.evidenceSource} ({report.evidenceDate}).</p>
+    </article>
     </div>
   );
 }

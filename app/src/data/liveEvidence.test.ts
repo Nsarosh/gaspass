@@ -7,7 +7,7 @@
  * (Node >= 22.18 strips types natively.)
  *
  * Coverage:
- * - I1 identity realised + unspent == settled, computed per op (op2/op3/op4),
+ * - I1 identity realised + unspent == settled, computed per op (op2/op3/op4/op5),
  *   and op1 has no settlement to reconcile.
  * - SpendSettled internal consistency (pre + reserve == base) and the
  *   reserve split (reserve == EP postOp share + unspent).

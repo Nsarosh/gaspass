@@ -43,12 +43,14 @@ Competitor deep-analysis S3 (2026-12-12): claims.json prediction→receipt→wei
 
 Gap 5+6 (2026-12-12): credibility pack (docs/AUDIT_READY_PACK.md, docs/STATIC_ANALYSIS_REPORT.md Slither 0.11.6 1H+21M triaged, docs/ACCESSIBILITY_SR_CHECK.md honest no real SR session) + agent-scoped sponsorship SDK workflow (sdk/src/agentSponsorship.ts, 21 tests, SDK 372/372, example ai-agent-dapp offline). No external audit claimed; no deploy/spend/tx. Mirrors re-synced.
 
+S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk` v0.1.0 published, organizer email sent 2026-12-12 to code@pharos.xyz reply pending, bundle count corrected 125->128), evaluator checklist npm/claims rows, claims.json expanded to 14 claims (npm/email/demo-staleness) + verifier 45 checks, competitor delta re-check (no movement), limitations email/npm honesty note; demo v5 plan is repo-only (`docs/submission/DEMO_V5_PLAN.md`, not in bundle, not uploaded). Mirrors re-synced byte-identical; manifest rows regenerated for changed files. Bundle: 128 files total (127 listed + MANIFEST). No submit/email/spend/deploy/upload.
+
 | File | Bytes | SHA-256 (first 16) |
 |---|---:|---|
 | `EVIDENCE_PACK_INDEX.md` | 17,577 | `57636d081e8b723b` |
 | `FINAL_SUBMISSION_SUMMARY.md` | 8,663 | `7ca8941db755506e` |
 | `PROJECT_README.md` | 42,582 | `ee19b4d280b1afec` |
-| `README.md` | 5,912 | `dd4c6a0c3ec78a8b` |
+| `README.md` | 5,912 | `f1ba913c2647cadc` |
 | `SOURCE_REFERENCE.md` | 4,647 | `87ad57519335c053` |
 | `SUBMISSION_CHECKLIST.md` | 12,479 | `9f97cb6c28662581` |
 | `SUBMISSION_README.md` | 23,363 | `bb0b0d30ecf0fdc7` |
@@ -79,7 +81,7 @@ Gap 5+6 (2026-12-12): credibility pack (docs/AUDIT_READY_PACK.md, docs/STATIC_AN
 | `evidence/challenge-sponsor/scripts/verify-receipts.mjs` | 3,764 | `a5114205616740f4` |
 | `evidence/challenge-sponsor/step0-results.json` | 17,428 | `c4da7c15a16e0155` |
 | `evidence/challenge-sponsor/verification.json` | 3,796 | `4e69993f9122c68f` |
-| `evidence/claims.json` | 6,934 | `704e88dd09634036` |
+| `evidence/claims.json` | 9,377 | `e93617d1427f3582` |
 | `evidence/full-stack-redeploy/GRANT_STEP19_S1.md` | 7,287 | `b2146f0610a2de79` |
 | `evidence/full-stack-redeploy/HANDLEOPS_S2.md` | 4,885 | `9866ac1f54a6a2fc` |
 | `evidence/full-stack-redeploy/PREFLIGHT.md` | 10,186 | `c6febb38d7333716` |
@@ -104,7 +106,7 @@ Gap 5+6 (2026-12-12): credibility pack (docs/AUDIT_READY_PACK.md, docs/STATIC_AN
 | `feature-ui/COMPONENT_INVENTORY.md` | 6,755 | `fb7dbfea0dd65e82` |
 | `feature-ui/DASHBOARD_GUIDE.md` | 15,940 | `1b0f4c3815d25eb1` |
 | `feature-ui/DEMO_SCRIPT.md` | 8,375 | `918311b440142671` |
-| `feature-ui/EVALUATOR_CHECKLIST.md` | 15,864 | `3046ee4721e4e6b2` |
+| `feature-ui/EVALUATOR_CHECKLIST.md` | 16,681 | `826251268644ec0c` |
 | `feature-ui/EXPLAINABILITY.md` | 6,455 | `e010cfeeab3953bd` |
 | `feature-ui/FAIRNESS_PARALLEL_SAFETY.md` | 3,124 | `e85259bc6958b1f1` |
 | `feature-ui/FAQ.md` | 16,773 | `31c8d378bf19d539` |
@@ -112,7 +114,7 @@ Gap 5+6 (2026-12-12): credibility pack (docs/AUDIT_READY_PACK.md, docs/STATIC_AN
 | `feature-ui/FRONTEND_ARCHITECTURE.md` | 8,445 | `27c4606ddab9fb45` |
 | `feature-ui/HOSTED_DEMO_PLAN.md` | 3,324 | `65de9e36a3f0340c` |
 | `feature-ui/INTEGRATION_GUIDE.md` | 14,755 | `9f7e7c443c25c44c` |
-| `feature-ui/LIMITATIONS.md` | 24,622 | `f0df2362bdb6ae03` |
+| `feature-ui/LIMITATIONS.md` | 25,045 | `ee0c80524e530623` |
 | `feature-ui/NATIVE_WILLPAY_ADAPTER.md` | 19,875 | `6cabb6f88643f251` |
 | `feature-ui/PHASE_1_COMPLETION_REPORT.md` | 8,560 | `8c4ae17dc4ddeb08` |
 | `feature-ui/PREFLIGHT_CLI.md` | 8,430 | `df8243f38d830f43` |
@@ -161,14 +163,16 @@ Gap 5+6 (2026-12-12): credibility pack (docs/AUDIT_READY_PACK.md, docs/STATIC_AN
 | `screenshots/frost-live-proof-dark.png` | 185,446 | `2e56385736622a27` |
 | `screenshots/frost-live-security-dark.png` | 187,984 | `d1019b4b11a2fd3c` |
 | `screenshots/screenshot-report.json` | 7,920 | `a0653673c9ac4e0c` |
-| `submission/DEADLINE_REGISTRATION_CHECKLIST.md` | 6,938 | `ce5c8ff04470609c` |
+| `submission/DEADLINE_REGISTRATION_CHECKLIST.md` | 6,938 | `7a26ddc76cce50fb` |
 | `submission/EMAIL_DECISION_BRIEF_DEC15.md` | 7,070 | `9a7aa1afe46e9b15` |
 | `submission/EMAIL_FINAL_DRAFT_DEC15.md` | 5,227 | `7d8d58ad2d7677f1` |
-| `submission/FINAL_FORM_DRAFT.md` | 33,120 | `e6c186eec6cfc48d` |
+| `submission/FINAL_FORM_DRAFT.md` | 34,492 | `841b7fee33a59402` |
 | `submission/FULL_STACK_REDEPLOY_PLAN.md` | 19,995 | `894c2d5f2ec3f974` |
 | `submission/LIVE_PROOF_PLAN.md` | 19,431 | `1a3b6b8f96a8a046` |
 | `submission/README.md` | 1,946 | `28c7206666ed788b` |
 | `submission/REGISTRATION_TRACK_OWNER_PACK.md` | 10,988 | `cdf09941e42d75b6` |
-| `submission/SUBMISSION_DAY_RUNBOOK.md` | 11,870 | `92141b7d70587a8f` |
+| `submission/SUBMISSION_DAY_RUNBOOK.md` | 11,870 | `d21e988444022427` |
 | `submission/SUBMISSION_PREVIEW.png` | 524,093 | `4c7f2037ff0ae946` |
 | `submission/make_preview.py` | 10,013 | `0c33a41ca17c77f9` |
+
+Top-1 round integration (2026-12-12): S1 examples readiness (CONTRIBUTING/CODE_OF_CONDUCT/examples index/npm 0.1.1 prep only not published/social preview regenerated current counts, owner upload pending) + S2 site polish (OG/Twitter/canonical, Frost theme/favicon, loading shell, 5-UserOp copy, uint256-max formatting) + S3 submission strength merged; claims verifier distinguishes published npm 0.1.0 from repo 0.1.1 prep. Bundle file set unchanged (128 files).

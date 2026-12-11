@@ -77,7 +77,9 @@ open confirmation.
 | Full-stack unit live: scope enforcement + defender + reservation, grant, op5 | Paymaster `0xE99EBb90b55cCD63dE0C5e9942809C388f8d81B7` (registry `0x229470a14bb09BBc1f8830D8F1a1E5713fF47878`, ScopedAuthorization `0xA6b9fe4383Bd81339371ba15F41839c2fF1D38C1`, defender `0x56DE1710Bdd9f186f3355307617E333ae3F80F7E`, reservation `0x61FAa2e4716D2D1270f360Ad1BdcD62066f49bA6`, EP deposit 0.1 PHRS pre-op5, isLive=true, streams OFF, verification 67/67); grant tx `0xbe2801a8ee58a11f2839f67a9c7784e718a9b0cc304927ad9a297de3cde7066f` (block 34,439,906), live in/out-of-scope discrimination, op5 sponsored `run(1)` via direct `handleOps` tx `0x1e3ae6335bba1d4551dab2b80c42454fd3c2691dfa3c39d0f70fb083c7a7a6d1` (block 34,440,348, success=true, actualGasCost 680,425 gwei, settled 923,845 = 273,845 + 650,000, I1 wei-exact; bundler unproven) — `evidence/full-stack-redeploy/` |
 | ScopedAuthorization scope enforcement live on proof unit | Paymaster `0x39786a85EB2A5f5199B6D8423Ca9f16e26C178E4` (registry `0x45fE53C26ded609f1F8d240270d303e99555096e`, ScopedAuthorization `0x6BD64643d244386462bEcdbD4a90bF62C60e7e7f`, EP deposit 0.045 PHRS, defender/stream/reservation = 0, no sponsored UserOp claimed; singleton/unit scope-blind; S1-02/03/04 in repo, not live on proof unit) — `evidence/scoped-authorization-deploy/RESULT.md`, `docs/LIMITATIONS.md` #13/#14 |
 | AI Sponsorship Intelligence Suite (deterministic, advisory-only, no LLM) | `detector/intelligence/` (risk predictor + attack patterns, score transparency: rule-based score, not a probability), `app/src/copilot.ts`, `app/src/aiIntelligence.ts`, `docs/AI_SAFETY_BOUNDARIES.md`; live detector feed browser-local 10,000-block singleton window |
-| Demo | `docs/DEMO_SCRIPT.md` (<3 min script, current counts); demo video v4: https://github.com/Nsarosh/gaspass/releases/tag/demo-v4 — Frost Blue/AI suite/live monitor/5 UserOps; **one stale count**: recording shows SDK 315/315, current SDK 372/372 (see `docs/DEMO_SCRIPT.md` staleness note — do not cite the video's SDK count as current). Hosted demo: https://nsarosh.github.io/gaspass/ |
+| Published SDK | npm `gaspass-sdk` v0.1.0 — https://www.npmjs.com/package/gaspass-sdk (`npm install gaspass-sdk`; preflight CLI `npx gaspass-preflight`); name/version/bin cross-checked offline by `node scripts/verify-claims.mjs` against `sdk/package.json` |
+| Claims verifier | `evidence/claims.json` + `node scripts/verify-claims.mjs` (offline; prediction→receipt→wei identities, kata cross-check vs `evidence/challenge-sponsor/results.json`, npm + organizer-email status claims; exit 1 on any mismatch) |
+| Demo | `docs/DEMO_SCRIPT.md` (<3 min script, current counts); demo video v4: https://github.com/Nsarosh/gaspass/releases/tag/demo-v4 — Frost Blue/AI suite/live monitor/5 UserOps; **stale counts**: recording shows Foundry 1,680/0/0 + SDK 315/315, current Foundry 1,762/0/0 + SDK 372/372 (npm publication also postdates it; v5 plan in `docs/submission/DEMO_V5_PLAN.md`, not uploaded) (see `docs/DEMO_SCRIPT.md` staleness note — do not cite the video's SDK count as current). Hosted demo: https://nsarosh.github.io/gaspass/ |
 
 ## Criterion 2 — Boundary verification
 
@@ -146,7 +148,10 @@ receipt source the evaluator trusts (`sdk/RECONCILE.md`).
   +1-wei reject, gas-limit reject, zero-quota reject,
   approved-then-revert reserve accounting).
 - Open item, disclosed: track confirmation with the organisers is
-  still pending (`docs/submission/FINAL_FORM_DRAFT.md` track note). If
+  still pending — organizer email sent 2026-12-12 to code@pharos.xyz
+  (willPay payer registration + Track 1 funding ~200 PROS guidance);
+  no reply/registration/funding claimed yet
+  (`docs/submission/FINAL_FORM_DRAFT.md` track note). If
   directed to another track, the mechanism description above does not
   change.
 

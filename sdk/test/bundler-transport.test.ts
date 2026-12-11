@@ -175,7 +175,9 @@ describe('receipt polling backoff', () => {
     await client.waitForUserOperationReceipt(HASH, 10_000, 30);
     const times = bundler.requests.map((r) => r.atMs);
     const gaps = times.slice(1).map((t, i) => t - (times[i] ?? t));
-    for (const g of gaps) expect(g).toBeLessThan(90); // ~30ms fixed, no growth
+    // ~30ms fixed, no exponential growth; generous ceiling for loaded CI
+    // (observed 93ms under parallel load) while still far below backoff growth.
+    for (const g of gaps) expect(g).toBeLessThan(200);
   });
 
   it('transient poll errors do not abort the wait; deadline reports UNKNOWN', async () => {

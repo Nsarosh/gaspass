@@ -52,6 +52,9 @@ const MAX_DATE_SECONDS = 253402300799n;
  */
 export function formatTimestamp(value: bigint): string {
   if (value === 0n) return 'No expiry';
+  // type(uint256).max is the unlimited sentinel, not a date: name it
+  // symbolically instead of dumping 78 raw digits into the cell.
+  if (value === UNLIMITED) return 'Unknown date (raw type(uint256).max)';
   if (value < 0n || value > MAX_DATE_SECONDS) {
     return `Unknown date (raw ${value.toString()})`;
   }
@@ -68,6 +71,7 @@ export function formatTimestamp(value: bigint): string {
  */
 export function formatCountdown(until: bigint, now: bigint): string {
   if (until === 0n) return 'No expiry';
+  if (until === UNLIMITED) return '∞ (type(uint256).max)';
   const diff = until - now;
   if (diff <= 0n) return 'expired';
   const d = diff / 86400n;
@@ -79,7 +83,25 @@ export function formatCountdown(until: bigint, now: bigint): string {
 }
 
 export function formatGas(value: bigint): string {
+  if (value === UNLIMITED) return '∞ gas (Unlimited)';
   return `${value.toString()} gas`;
+}
+
+/**
+ * Exact-value tooltip for cells that display ∞/Unlimited for the
+ * type(uint256).max sentinel: the short label stays readable and the
+ * exact raw value is one hover away (title attribute). Returns
+ * undefined for ordinary values so no tooltip is rendered.
+ */
+export function exactValueTitle(value: bigint): string | undefined {
+  return value === UNLIMITED
+    ? `Exact value: type(uint256).max = ${UNLIMITED.toString()}`
+    : undefined;
+}
+
+/** Raw-value detail text: symbolic for the sentinel, exact otherwise. */
+export function rawValueDetail(value: bigint): string {
+  return value === UNLIMITED ? 'type(uint256).max' : value.toString();
 }
 
 export function formatCount(value: bigint): string {
