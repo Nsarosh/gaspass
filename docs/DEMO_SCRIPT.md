@@ -24,9 +24,14 @@ UserOps, and honest limitations (R-23 OPEN, streams OFF, no external
 audit). Dashboard scene is an illustrative render, labelled on screen
 — no capture presented as live state. Counts as rendered: Foundry
 1,680/0/0 · SDK 315/315 · app 747/747 (detector 419, intelligence 40,
-monitor 59). **The SDK count in the recording is superseded by the
-current 372/372** (+4 scoped-grant and +32 bundler-transport mock tests landed after the render; do
-not cite the video's 315 as current). Burned-in captions + embedded
+monitor 59). **The Foundry and SDK counts in the recording are
+superseded by the current 1,762/0/0 and 372/372** (scoped-grant,
+bundler-transport mock, agent-sponsorship, native-sponsor, and R-23
+hardening tests landed after the render; do not cite the video's
+1,680/315 as current). Demo v5 (current counts + npm `gaspass-sdk` +
+agent-scoped sponsorship + Slither triage) is storyboarded
+render-ready in `docs/DEMO_V5_STORYBOARD.md` — not yet rendered or
+uploaded; v4 remains the cited recording until v5 passes QA. Burned-in captions + embedded
 mov_text track + SRT sidecar; synthesized sound only, no voiceover.
 QA: full decode clean, stale v3 numbers absent, secret scan clean.
 

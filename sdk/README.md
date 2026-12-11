@@ -1,5 +1,9 @@
 # `gaspass-sdk`
 
+[![npm version](https://img.shields.io/npm/v/gaspass-sdk)](https://www.npmjs.com/package/gaspass-sdk)
+[![License: MIT](https://img.shields.io/npm/l/gaspass-sdk)](LICENSE)
+[![Node >=20.19](https://img.shields.io/node/v/gaspass-sdk)](package.json)
+
 TypeScript SDK for **GasPass** — ERC-4337 gas sponsorship on Pharos
 Atlantic Testnet (chain ID **688689**). The SDK is the client side of the
 contracts in `../contracts/` (registry, paymaster, stream controller,
@@ -450,8 +454,11 @@ artifacts in `out/` — see Install). One anvil instance for the whole run
 | `test/preflight-cli.test.ts` (14) | Preflight-guard CLI: evidence parity (Decisions 0/8/9), exact decimal parsing, human/JSON output, exit codes |
 | `test/phase8584-sergeant2.test.ts` (29) | SDK/API hardening regressions: adversarial bundler responses, validation gaps (stubbed clients, no chain) |
 
-319 tests, all passing (20 files; 301 clean-clone verified 2026-12-11,
-Phase 8.5.92 Session 7 — after `forge build`, see Install).
+372 tests, all passing as measured 2026-12-12 (the per-file table
+above predates the scoped-grant, bundler-transport, and
+agent-sponsorship suites and is not a complete inventory — run
+`npm test` for the current count; clean-clone verification requires
+`forge build` first, see Install).
 `npm run typecheck` and `npm run typecheck:examples` (which covers
 `src/`, `examples/`, `templates/`, and `test/`) both exit 0 — the 30
 pre-existing type errors recorded in Phase 8.5.78 are fixed.
@@ -483,13 +490,13 @@ from `app/`).
   throwing `BundlerError`) and against a local fake bundler in tests.
   A full UserOp round-trip through a self-hosted Rundler/Alto has not
   been run.
-- **Live Atlantic scope is narrow.** The contracts are deployed and
-  two sponsored UserOps succeeded live (op2 unit, op3 singleton, via
-  direct `handleOps`; I1 exact), but both were empty-batch no-ops
-  under empty allowlists with mandatory reservation — **no real
-  target call is proven live yet**, streams are OFF, and
-  `PostOpRevertReason` live decoding is unproven (no live instance).
-  See `../SUBMISSION_README.md`.
+- **Live Atlantic scope is narrow.** Five sponsored UserOps were
+  submitted live via direct `handleOps`: op1 failed AA95 (diagnosed),
+  op2/op3 succeeded as empty-batch no-ops, and op4/op5 proved real
+  target calls (ReferenceApp `run(1)`, I1 wei-exact; op5 under a
+  registered scoped grant on the full-stack unit). Streams are OFF
+  and `PostOpRevertReason` live decoding is unproven (no live
+  instance). See `../SUBMISSION_README.md`.
 - **"willPay" is not a Pharos mechanism.** It is project-defined
   terminology for "a sponsor is willing to pay", evaluated through
   `ISponsorshipAdapter` / the paymaster. There is no native sponsored-

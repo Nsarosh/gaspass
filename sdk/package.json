@@ -39,7 +39,7 @@
   },
   "type": "module",
   "types": "./dist/index.d.ts",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "bin": {
     "gaspass-preflight": "bin/preflight.js"
   },
@@ -47,6 +47,12 @@
     "dist",
     "bin/preflight.js",
     "README.md",
+    "CHANGELOG.md",
+    "PREFLIGHT_CLI.md",
+    "RECONCILE.md",
+    "SIMULATION.md",
+    "EXPLAINABILITY.md",
+    "INTEGRATION_GUIDE.md",
     "LICENSE"
   ],
   "repository": {
@@ -54,7 +60,7 @@
     "url": "git+https://github.com/Nsarosh/gaspass.git",
     "directory": "sdk"
   },
-  "homepage": "https://github.com/Nsarosh/gaspass",
+  "homepage": "https://nsarosh.github.io/gaspass/",
   "bugs": {
     "url": "https://github.com/Nsarosh/gaspass/issues"
   },
@@ -63,8 +69,17 @@
     "account-abstraction",
     "paymaster",
     "gas-sponsorship",
+    "gasless",
     "pharos",
-    "preflight"
+    "preflight",
+    "quota",
+    "useroperation",
+    "agent",
+    "ai-agent",
+    "scoped-authorization",
+    "receipt-reconciliation",
+    "typescript",
+    "viem"
   ],
   "publishConfig": {
     "access": "public"
