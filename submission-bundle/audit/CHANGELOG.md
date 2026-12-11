@@ -1,5 +1,33 @@
 # CHANGELOG — GasPass
 
+## S2 vitest major upgrade — dependency advisories cleared (2026-12-12)
+
+- **SDK dev-dependency upgrade (gated change, branch
+  `improve-az2/s2-vitest`):** vitest ^3.2.7 → ^4.1.12 (resolved
+  4.1.12; `@vitest/*` 4.1.12, transitive vite 7.3.8 → 8.4.2,
+  vite-node/rollup replaced by rolldown). **tinypool is removed
+  from the resolved tree entirely** (vitest 4 drops it), clearing
+  its 2 CRITICAL advisories; the vitest/@vitest/mocker 2 MODERATE
+  advisories are cleared by 4.1.12. Only `sdk/package.json`,
+  `sdk/package-lock.json`, and `sdk/vitest.config.ts` changed
+  (`poolOptions.forks.singleFork`, removed in Vitest 4, migrated
+  to `maxWorkers: 1` — sequential files against the single local
+  Anvil, per-file isolation retained); app lockfile byte-identical.
+- **OSV re-query after the upgrade** (`api.osv.dev/v1/querybatch`,
+  232 unique name+version pairs across both lockfiles): exactly
+  1 vulnerable package remains — transitive
+  `@openzeppelin/contracts` 3.4.2-solc-0.7 (sdk dev, 5 advisories,
+  never compiled against or deployed; owner-gated cleanup).
+  App lockfile clean by that check. `npm audit` still 403
+  policy_denied in this environment (not a pass). No
+  'dependencies clean' claim. LIMITATIONS #8, redeploy plan §8,
+  threat model T-15, and evidence index updated exact.
+- **Gates re-run exact:** SDK 315/315 (19 files), typecheck,
+  typecheck:examples, build, examples (quickstart, sponsored-call,
+  gasless-dapp) all exit 0, clean `npm ci` from the new lockfile,
+  judge-repro PASS (130 curated tests). No deploy/spend/tx/
+  submit/email; R-23 OPEN, streams OFF.
+
 ## S3 security/evidence A-Z (2026-12-12)
 
 - **Full-stack redeploy readiness plan** (`docs/submission/

@@ -418,18 +418,21 @@ mainnet or streams-on deployment.
   (registry proxy 403 policy_denied, reproduced 2026-12-12). An OSV
   batch query over both lockfiles (206 unique packages) found 4
   vulnerable packages, all dev-only in `sdk/`: vitest/@vitest/mocker
-  3.2.7 (2 MODERATE; fixed only in 4.1.12/5.0.3, no 3.x backport),
-  tinypool 1.1.1 transitive (2 CRITICAL), and a transitive OZ
-  3.4.2-solc-0.7 copy that is never compiled against or deployed.
-  App lockfile was clean by that check; no 'dependencies clean'
-  claim is made (detail: `docs/submission/FULL_STACK_REDEPLOY_PLAN.md`
-  §8). SHA pins freeze action versions until a Dependabot PR is
-  merged — deliberate, but stale pins are their own risk if PRs are
-  ignored.
-- Recommended mitigation: upgrade vitest to ^4.1.12 (clears the
-  vitest + tinypool advisories) as its own gated change; run
-  `npm audit` in CI where the registry allows it and gate on
-  criticals; review Dependabot pin-update PRs promptly.
+  3.2.7 (2 MODERATE), tinypool 1.1.1 transitive (2 CRITICAL), and a
+  transitive OZ 3.4.2-solc-0.7 copy that is never compiled against
+  or deployed. The gated vitest ^4.1.12 upgrade landed 2026-12-12
+  (resolved 4.1.12; tinypool removed from the tree), clearing the
+  vitest/mocker/tinypool advisories; the OSV re-query (232 unique
+  pairs) found exactly 1 vulnerable package remaining — the
+  transitive OZ copy (5 advisories). App lockfile unchanged and
+  clean by that check; no 'dependencies clean' claim is made
+  (detail: `docs/submission/FULL_STACK_REDEPLOY_PLAN.md` §8). SHA
+  pins freeze action versions until a Dependabot PR is merged —
+  deliberate, but stale pins are their own risk if PRs are ignored.
+- Recommended mitigation: remove/override the transitive OZ
+  3.4.2-solc-0.7 dev copy (owner-gated cleanup); run `npm audit` in
+  CI where the registry allows it and gate on criticals; review
+  Dependabot pin-update PRs promptly.
 - Verification test: CI job runs audit + lockfile integrity; Dependabot
   opens update PRs.
 

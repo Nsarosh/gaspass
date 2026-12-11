@@ -20,9 +20,11 @@ Evaluator/presentation A-Z sweep (2026-12-11, S1): README 5/15/60-min evaluator 
 
 A-Z improve integration (2026-12-12): S1 evaluator/presentation + S2 product (SponsorIntelligence live feed, unit/proof coverage, CSP UX, skip-link; app 697/697) + S3 security/evidence (redeploy plan, R-23 pinned, OSV findings, gates; Foundry 1,665/0/0) merged; counts swept exact, mirrors re-synced. Bundle: 110 files total (109 listed below + this MANIFEST.md). No deploy/spend/tx/submit/email; R-23 OPEN.
 
+S2 vitest major upgrade (2026-12-12, branch improve-az2/s2-vitest): SDK dev vitest ^3.2.7 -> ^4.1.12 (resolved 4.1.12, @vitest/* 4.1.12, transitive vite 8.4.2), tinypool removed from the tree entirely — vitest/@vitest/mocker MODERATE x2 and tinypool CRITICAL x2 advisories cleared; OSV re-query (232 unique pairs, both lockfiles) found exactly 1 vulnerable package remaining (transitive OZ 3.4.2-solc-0.7, sdk dev, 5 advisories, never compiled against/deployed), app lockfile byte-identical and clean by that check, npm audit still 403. Gates: SDK 315/315 (19 files), typecheck/examples-typecheck/build/examples exit 0, clean npm ci, judge-repro PASS (130 curated). LIMITATIONS #8/evidence index/redeploy plan §8/changelog mirrors re-synced. Bundle: 110 files total (109 listed below + this MANIFEST.md). No deploy/spend/tx/submit/email; R-23 OPEN.
+
 | File | Bytes | SHA-256 (first 16) |
 |---|---:|---|
-| `EVIDENCE_PACK_INDEX.md` | 15,636 | `0716890326acc933` |
+| `EVIDENCE_PACK_INDEX.md` | 15,804 | `30deb78474e6d6ca` |
 | `FINAL_SUBMISSION_SUMMARY.md` | 8,594 | `5658cb0aee114558` |
 | `PROJECT_README.md` | 37,048 | `ec68d3ac96741f10` |
 | `README.md` | 5,492 | `379b2083d3bf905b` |
@@ -32,7 +34,7 @@ A-Z improve integration (2026-12-12): S1 evaluator/presentation + S2 product (Sp
 | `SUBMISSION_ROUTE_AND_READINESS.md` | 10,144 | `43858b8eb3cc2639` |
 | `audit/ARCHITECTURE_REVIEW.md` | 9,963 | `2303be8209283fc5` |
 | `audit/BUG_FIX_REPORT.md` | 11,773 | `4f713e05dbd4fb18` |
-| `audit/CHANGELOG.md` | 26,604 | `d3b5fc8bf89caad5` |
+| `audit/CHANGELOG.md` | 28,210 | `3d297ef92c812950` |
 | `audit/FINAL_AUDIT_REPORT.md` | 17,433 | `5c4f6d56db15c971` |
 | `audit/GAS_BENCHMARK_REPORT.md` | 7,978 | `e97484f8f90776fc` |
 | `audit/PHASE_8_5_84_ELITE_HARDENING_AUDIT_REPORT.md` | 27,680 | `553c34e5b43781aa` |
@@ -80,7 +82,7 @@ A-Z improve integration (2026-12-12): S1 evaluator/presentation + S2 product (Sp
 | `feature-ui/FRONTEND_ARCHITECTURE.md` | 8,445 | `27c4606ddab9fb45` |
 | `feature-ui/HOSTED_DEMO_PLAN.md` | 3,324 | `65de9e36a3f0340c` |
 | `feature-ui/INTEGRATION_GUIDE.md` | 14,755 | `9f7e7c443c25c44c` |
-| `feature-ui/LIMITATIONS.md` | 20,062 | `f6cd8364e403c6e2` |
+| `feature-ui/LIMITATIONS.md` | 20,344 | `b4ef12b8d0e0b935` |
 | `feature-ui/NATIVE_WILLPAY_ADAPTER.md` | 11,527 | `07827eea1a1ddfcd` |
 | `feature-ui/PHASE_1_COMPLETION_REPORT.md` | 8,560 | `8c4ae17dc4ddeb08` |
 | `feature-ui/PREFLIGHT_CLI.md` | 8,430 | `df8243f38d830f43` |
@@ -125,7 +127,7 @@ A-Z improve integration (2026-12-12): S1 evaluator/presentation + S2 product (Sp
 | `submission/DEADLINE_REGISTRATION_CHECKLIST.md` | 6,892 | `4670483110c2ea77` |
 | `submission/EMAIL_DECISION_BRIEF_DEC15.md` | 7,070 | `9a7aa1afe46e9b15` |
 | `submission/FINAL_FORM_DRAFT.md` | 27,848 | `85672c3c3aecc06e` |
-| `submission/FULL_STACK_REDEPLOY_PLAN.md` | 16,661 | `92d09cf84361078c` |
+| `submission/FULL_STACK_REDEPLOY_PLAN.md` | 17,735 | `44a7c5152ba7e667` |
 | `submission/LIVE_PROOF_PLAN.md` | 19,431 | `1a3b6b8f96a8a046` |
 | `submission/README.md` | 1,494 | `6e4f6945034ff12b` |
 | `submission/SUBMISSION_DAY_RUNBOOK.md` | 11,870 | `86a2bc2561dd9f4a` |
