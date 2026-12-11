@@ -116,6 +116,9 @@ export interface RiskSignal {
   /** How the level/confidence were derived (rule + evidence basis);
    *  always set by deriveRiskSignals. */
   confidenceBasis?: string;
+  /** Set when confidence was capped at medium (DEMO data and/or
+   *  partial source errors); shown next to the confidence. */
+  confidenceCapReason?: string;
   /** Set when level is 'unknown' because the source has no data. */
   unavailableReason?: string;
   /** Recommend-only next step, when one is justified by the evidence. */
@@ -149,6 +152,26 @@ export interface IntelligenceContext {
    * 'unknown' carries its reason and is never shown as live-zero.
    */
   detectorFeed?: DetectorFeedResult | null;
+  /** Per-source load failures from the screen (partial coverage).
+   *  Non-empty caps every derived confidence at medium. */
+  partialErrors?: string[];
+}
+
+/**
+ * Reasons confidence must be capped at medium for this context:
+ * DEMO sample data is not chain evidence, and partial source errors
+ * mean some inputs are missing. Empty = no cap.
+ */
+export function confidenceCapReasons(ctx: IntelligenceContext): string[] {
+  const reasons: string[] = [];
+  if (ctx.source === 'demo') reasons.push('DEMO sample data, not chain reads');
+  for (const e of ctx.partialErrors ?? []) {
+    reasons.push(`partial source error: ${sanitizeEvidenceText(e, 160)}`);
+  }
+  for (const e of ctx.detectorFeed?.partialErrors ?? []) {
+    reasons.push(`detector feed partial gap: ${sanitizeEvidenceText(e, 160)}`);
+  }
+  return reasons;
 }
 
 const LEVEL_RANK: Record<RiskLevel, number> = {
@@ -447,11 +470,18 @@ export function deriveRiskSignals(ctx: IntelligenceContext): RiskSignal[] {
   // Score transparency: every signal carries the basis label and a
   // confidence-basis note, whatever rule produced it. Levels here are
   // threshold rules stated in each summary, not probabilities.
+  const capReasons = confidenceCapReasons(ctx);
   for (const sig of signals) {
     sig.scoreBasis = SCORE_BASIS_LABEL;
     sig.confidenceBasis =
       `${CONFIDENCE_BASIS_LABEL}; level is the documented threshold ` +
       `rule in the summary over ${sig.evidence.length} evidence ref(s)`;
+    if (capReasons.length > 0 && sig.confidence === 'high') {
+      sig.confidence = 'medium';
+      sig.confidenceCapReason =
+        `confidence capped at medium: ${capReasons.join('; ')}`;
+      sig.confidenceBasis += `; ${sig.confidenceCapReason}`;
+    }
   }
   return signals;
 }
@@ -464,6 +494,9 @@ export interface OverallRisk {
   summary: string;
   /** Mandatory score labelling (SCORE_BASIS_LABEL). */
   scoreBasis: string;
+  /** Set when overall confidence was capped at medium because a
+   *  contributing signal was capped (DEMO / partial errors). */
+  confidenceCapReason?: string;
 }
 
 /**
@@ -495,14 +528,32 @@ export function overallRisk(signals: RiskSignal[]): OverallRisk {
       scoreBasis: SCORE_BASIS_LABEL,
     };
   }
+  const capReason = signals.find((x) => x.confidenceCapReason)?.confidenceCapReason;
+  const uncapped: Confidence = unknownCount === 0 ? 'high' : 'medium';
   return {
     level: worst.level,
-    confidence: unknownCount === 0 ? 'high' : 'medium',
+    confidence: capReason && uncapped === 'high' ? 'medium' : uncapped,
     knownCount: known.length,
     unknownCount,
-    summary: `Overall ${worst.level.toUpperCase()} — driven by "${worst.title}"${unknownCount > 0 ? `; ${unknownCount} signal(s) remain UNKNOWN and are listed, not hidden` : ''}.`,
+    summary: `Overall ${worst.level.toUpperCase()} — driven by "${worst.title}"${unknownCount > 0 ? `; ${unknownCount} signal(s) remain UNKNOWN and are listed, not hidden` : ''}${capReason ? `; ${capReason}` : ''}.`,
     scoreBasis: SCORE_BASIS_LABEL,
+    ...(capReason ? { confidenceCapReason: capReason } : {}),
   };
+}
+
+/**
+ * Recommend-only next checks, severity-sorted (critical first, then
+ * high, elevated; unknown/low signals carry no recommendation here).
+ * Stable within a severity by signal order. Each entry is prefixed
+ * with its priority so an operator reads the worst first.
+ */
+export function prioritizedRecommendations(signals: RiskSignal[]): string[] {
+  return signals
+    .map((sig, index) => ({ sig, index }))
+    .filter(({ sig }) => sig.recommendation && LEVEL_RANK[sig.level] >= LEVEL_RANK.elevated)
+    .sort((a, b) => LEVEL_RANK[b.sig.level] - LEVEL_RANK[a.sig.level] || a.index - b.index)
+    .map(({ sig }, i) =>
+      `P${i + 1} — check ${sig.title} first (${sig.level.toUpperCase()}): ${sig.recommendation}`);
 }
 
 /* ------------------------------------------------------------------ */
@@ -778,8 +829,15 @@ export interface TimelineEntry {
   source: IntelSourceKind;
 }
 
+export const INVESTIGATION_NODE_CAP = 120;
+export const INVESTIGATION_EDGE_CAP = 240;
+export const INVESTIGATION_TIMELINE_CAP = 200;
+
 export interface Investigation {
   available: boolean;
+  /** Counts omitted by the node/edge/timeline caps (0 = complete).
+   *  Omission is disclosed, never silent. */
+  truncated?: { nodesOmitted: number; edgesOmitted: number; timelineOmitted: number };
   unavailableReason?: string;
   unavailableSources: string[];
   nodes: InvestigationNode[];
@@ -994,15 +1052,42 @@ export function buildInvestigation(ctx: IntelligenceContext): Investigation {
 
   timeline.sort((a, b) => (a.timestamp < b.timestamp ? -1 : a.timestamp > b.timestamp ? 1 : 0));
 
+  // Bounded rendering: cap nodes/edges/timeline so a large history
+  // cannot produce an unbounded DOM. Policy/user nodes are inserted
+  // first and always kept; edges survive only between kept nodes;
+  // the timeline keeps the most recent entries. Omission counts are
+  // disclosed in `truncated` and in facts — never silent.
+  const allNodes = [...nodes.values()];
+  const keptNodes = allNodes.slice(0, INVESTIGATION_NODE_CAP);
+  const keptIds = new Set(keptNodes.map((n) => n.id));
+  const keptEdges = edges
+    .filter((e) => keptIds.has(e.from) && keptIds.has(e.to))
+    .slice(0, INVESTIGATION_EDGE_CAP);
+  const keptTimeline = timeline.slice(-INVESTIGATION_TIMELINE_CAP);
+  const truncated = {
+    nodesOmitted: allNodes.length - keptNodes.length,
+    edgesOmitted: edges.length - keptEdges.length,
+    timelineOmitted: timeline.length - keptTimeline.length,
+  };
+  if (truncated.nodesOmitted + truncated.edgesOmitted + truncated.timelineOmitted > 0) {
+    facts.push(
+      `Investigation view truncated for bounded rendering: ${truncated.nodesOmitted} node(s), ` +
+      `${truncated.edgesOmitted} relation(s), ${truncated.timelineOmitted} timeline entr(ies) omitted ` +
+      `(caps ${INVESTIGATION_NODE_CAP}/${INVESTIGATION_EDGE_CAP}/${INVESTIGATION_TIMELINE_CAP}); ` +
+      `counts above cover the full loaded window.`,
+    );
+  }
+
   return {
     available: anySource,
+    truncated,
     ...(anySource
       ? {}
       : { unavailableReason: 'no history, security-event, or detector source has data in this environment — there is nothing to correlate, and no incident is fabricated' }),
     unavailableSources,
-    nodes: [...nodes.values()],
-    edges,
-    timeline,
+    nodes: keptNodes,
+    edges: keptEdges,
+    timeline: keptTimeline,
     facts,
     hypotheses,
     evidence,
@@ -1033,8 +1118,14 @@ export function buildIncidentReport(
   for (const sig of signals) {
     lines.push(`- **${esc(sig.title)}** — ${sig.level.toUpperCase()} (confidence ${sig.confidence}): ${esc(sig.summary)}`);
     for (const ev of sig.evidence) lines.push(`  - evidence [${ev.source}] ${esc(ev.label)}: ${esc(ev.detail)}`);
+    if (sig.confidenceCapReason) lines.push(`  - ${esc(sig.confidenceCapReason)}`);
     if (sig.recommendation) lines.push(`  - recommendation (owner action, not taken here): ${esc(sig.recommendation)}`);
   }
+  lines.push('');
+  lines.push('## Prioritized next checks (severity-sorted, recommend-only)');
+  const nextChecks = prioritizedRecommendations(signals);
+  if (nextChecks.length === 0) lines.push('- None — no elevated-or-worse signal carries a recommendation.');
+  for (const c of nextChecks) lines.push(`- ${esc(c)}`);
   lines.push('');
   lines.push('## Facts (supported by loaded records)');
   if (investigation.facts.length === 0) lines.push('- None — no records were available.');

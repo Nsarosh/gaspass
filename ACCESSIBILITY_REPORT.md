@@ -171,3 +171,25 @@ Notes:
   there is no connect flow to audit.
 - API loading/error states: adapter failures render error cards
   with retry (never blank); skeletons match card layout.
+
+
+## 8. Addendum — Frost Blue identity tokens (2026-12-11, recomputed)
+
+The §2 table above measured the pre-identity token set and is
+superseded for colour values by the Pharos Frost Blue × Deep
+Graphite identity. Ratios were recomputed from the exact new tokens
+(full table: `app/docs/DESIGN_SYSTEM.md`): dark primary text
+`#F3F8FA` on card `#15232D` 14.97:1; secondary `#91A5B0` on card
+6.27:1; muted `#8499A6` on card 5.41:1; Frost Blue `#4BC4DE` on card
+7.82:1; teal `#55C6A5` 7.64:1; warning `#E8B45C` 8.48:1; critical
+`#EF686B` 5.24:1; AI violet `#A78BFA` 5.89:1. **Restriction:**
+secondary cyan `#258FAE` is 4.29:1 on card / 3.84:1 on elevated —
+below AA for normal text there, so it is used only for fills, chart
+series, borders and large elements; blue-family text uses Frost
+Blue. Light theme uses darkened variants for text roles (brand
+`#0E6E8C` 5.79:1 on white; exact Frost/teal/AI hues are fill-only in
+light mode). Integrator a11y pass same day: Copilot announces only
+the latest answer (visually-hidden `aria-live`), AI loading state is
+`role="status"`, primary and suggested-question touch targets are
+44px, and the score-basis text moved to section level. No
+screen-reader session has been run — that limitation stands.

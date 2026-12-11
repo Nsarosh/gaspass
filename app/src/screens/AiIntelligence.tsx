@@ -103,6 +103,7 @@ export function AiIntelligence({ adapter, query, refreshTick }: ScreenProps) {
         utilization: utilR.status === 'fulfilled' ? utilR.value : null,
         loadError: intelR.status === 'rejected' ? errText(intelR) : null,
         detectorFeed: feedR.status === 'fulfilled' ? feedR.value : null,
+        partialErrors,
       },
     };
   }, [adapter, query.policyId, query.user, refreshTick]);
@@ -124,6 +125,11 @@ export function AiIntelligence({ adapter, query, refreshTick }: ScreenProps) {
   const highRisk = anomalies.items.filter((a) => a.severity === 'critical');
   const feed = ctx.detectorFeed ?? null;
   const feedFindings = useMemo(() => deriveFeedFindings(feed), [feed]);
+  // O(1) node-label lookup for edges (was a linear find per edge).
+  const nodeLabelById = useMemo(
+    () => new Map(investigation.nodes.map((n) => [n.id, n.label])),
+    [investigation.nodes],
+  );
 
   const exportReport = () => {
     const report = buildIncidentReport(ctx, investigation, signals, new Date().toISOString());
@@ -144,7 +150,7 @@ export function AiIntelligence({ adapter, query, refreshTick }: ScreenProps) {
   return (
     <div>
       <div className="page-head">
-        <h1>AI Intelligence</h1>
+        <h1>AI Intelligence <span className="badge ai">AI · deterministic</span></h1>
         <p>
           Deterministic risk signals, anomaly investigation, and an evidence-linked Copilot over
           the inspected policy/user — recommend-only, no LLM connected.
@@ -165,8 +171,12 @@ export function AiIntelligence({ adapter, query, refreshTick }: ScreenProps) {
       </div>
 
       {loaded.loading ? (
-        <div className="grid cols-4 section-gap" aria-label="Loading AI intelligence">
-          <SkeletonCard /><SkeletonCard /><SkeletonCard /><SkeletonCard />
+        <div className="grid cols-4 section-gap" role="status" aria-label="Loading AI intelligence">
+          <span className="sr-only">Loading AI intelligence…</span>
+          <span aria-hidden="true"><SkeletonCard /></span>
+          <span aria-hidden="true"><SkeletonCard /></span>
+          <span aria-hidden="true"><SkeletonCard /></span>
+          <span aria-hidden="true"><SkeletonCard /></span>
         </div>
       ) : loaded.needsQuery ? (
         <ErrorCard error={loaded.error as Error} onRetry={loaded.reload} />
@@ -195,8 +205,12 @@ export function AiIntelligence({ adapter, query, refreshTick }: ScreenProps) {
               {adapter.source === 'demo' ? 'DEMO (sample data)' : 'LIVE (chain reads)'}
             </p>
             <p className="muted" style={{ fontSize: 12.5, marginTop: 4 }}>
-              Score basis: {overall.scoreBasis}. Levels are documented threshold
-              rules over the evidence shown per signal — not probabilities.
+              Score basis (applies to every signal below): {overall.scoreBasis}.
+              Confidence basis: confidence reflects evidence quantity/completeness
+              only, not measured accuracy; confidence is capped at medium on DEMO
+              data or partial source errors, with the reason shown per signal.
+              Levels are documented threshold rules over the evidence shown per
+              signal — not probabilities.
             </p>
             <div className="kv-grid" style={{ marginTop: 14 }}>
               {signals.map((sig) => (
@@ -206,9 +220,10 @@ export function AiIntelligence({ adapter, query, refreshTick }: ScreenProps) {
                     <Badge tone={LEVEL_TONE[sig.level]}>{sig.level.toUpperCase()}</Badge>
                   </div>
                   <div className="kv-sub">{sig.summary}</div>
-                  <div className="kv-sub">Confidence: {sig.confidence}</div>
-                  <div className="kv-sub">Score basis: {sig.scoreBasis}</div>
-                  <div className="kv-sub">{sig.confidenceBasis}</div>
+                  <div className="kv-sub">
+                    Confidence: {sig.confidence}
+                    {sig.confidenceCapReason ? <> — {sig.confidenceCapReason}</> : null}
+                  </div>
                   {sig.recommendation ? (
                     <div className="kv-sub">Recommendation: {sig.recommendation}</div>
                   ) : null}
@@ -544,8 +559,8 @@ export function AiIntelligence({ adapter, query, refreshTick }: ScreenProps) {
                     <h3 className="subhead" style={{ marginTop: 14 }}>Relations</h3>
                     <ul className="list-plain" aria-label="Investigation graph edges">
                       {investigation.edges.map((e, i) => {
-                        const from = investigation.nodes.find((n) => n.id === e.from)?.label ?? e.from;
-                        const to = investigation.nodes.find((n) => n.id === e.to)?.label ?? e.to;
+                        const from = nodeLabelById.get(e.from) ?? e.from;
+                        const to = nodeLabelById.get(e.to) ?? e.to;
                         return (
                           <li key={i} className="secondary num" style={{ fontSize: 12.5, overflowWrap: 'anywhere' }}>
                             {from} <em>{e.relation}</em> {to}
@@ -626,6 +641,18 @@ export function AiIntelligence({ adapter, query, refreshTick }: ScreenProps) {
                       ))}
                     </ul>
                   </div>
+                ) : null}
+                {investigation.truncated &&
+                investigation.truncated.nodesOmitted +
+                  investigation.truncated.edgesOmitted +
+                  investigation.truncated.timelineOmitted >
+                  0 ? (
+                  <p className="muted" style={{ fontSize: 12.5, marginTop: 10 }}>
+                    View truncated for bounded rendering: {investigation.truncated.nodesOmitted}{' '}
+                    node(s), {investigation.truncated.edgesOmitted} relation(s),{' '}
+                    {investigation.truncated.timelineOmitted} timeline entr(ies) omitted;
+                    facts above cover the full loaded window.
+                  </p>
                 ) : null}
                 {investigation.unavailableSources.length > 0 ? (
                   <p className="muted" style={{ fontSize: 12.5, marginTop: 10 }}>

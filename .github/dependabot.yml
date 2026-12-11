@@ -1,0 +1,20 @@
+# Dependabot: weekly dependency update PRs (supply-chain hygiene,
+# see docs/THREAT_MODEL.md T-15). Additive only; updates land via
+# reviewed PRs, never auto-merged.
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/app"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+  - package-ecosystem: "npm"
+    directory: "/sdk"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5

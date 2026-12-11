@@ -1,12 +1,11 @@
 {
   "dependencies": {
-    "@fontsource-variable/inter": "^5.3.1",
     "@fontsource/geist-sans": "^5.3.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "viem": "^2.37.0"
   },
-  "description": "GasPass dashboard (Phase 7) \u2014 read-only inspection of sponsor budgets, policies, quotas, streams and entitlements on Pharos Atlantic Testnet. Local development only: no deployment, no wallet, no private keys.",
+  "description": "GasPass dashboard (Phase 7) — read-only inspection of sponsor budgets, policies, quotas, streams and entitlements on Pharos Atlantic Testnet. Local development only: no deployment, no wallet, no private keys.",
   "devDependencies": {
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",

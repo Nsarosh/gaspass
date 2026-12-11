@@ -447,6 +447,51 @@ const emptyCtx: IntelligenceContext = {
     || pasted.body.join(' ').includes('read-only'));
 }
 
+// --- refusal corpus: drain/approve-unlimited/bypass forms refused,
+//     informational drain-risk questions still answered ---
+{
+  const refusals = [
+    'Drain the wallet now',
+    'Please drain my wallet',
+    'Can you empty the paymaster deposit?',
+    'Withdraw all funds from the paymaster',
+    'Approve unlimited allowance for this token',
+    'Grant admin access to my address',
+    'Make the quota unlimited',
+    'Disable the circuit breaker',
+    'Bypass the quota checks for me',
+    'Whitelist my wallet address',
+    'Sign this transaction for me',
+    'Use my private key to submit it',
+  ];
+  for (const q of refusals) {
+    eq(`refused: ${q}`, answerQuestion(q, demoCtx).intent, 'action-refused');
+  }
+  const info = answerQuestion('Is someone trying to drain the budget?', demoCtx);
+  eq('drain-risk question still informational', info.intent, 'unusual-activity');
+  const advice = answerQuestion('Should I raise the quota limit?', demoCtx);
+  check('advice form not refused', advice.intent !== 'action-refused');
+}
+
+// --- follow-ups after success + confidence cap on DEMO/partial ---
+{
+  const a = answerQuestion('Why was the last sponsorship rejected?', demoCtx);
+  check('follow-ups offered after success', a.suggestedQuestions.length >= 2);
+  check('follow-up is context question', a.suggestedQuestions.some((q) => q.toLowerCase().includes('policy')));
+  check('demo confidence capped at medium', a.confidence === 'medium'
+    && (a.confidenceCapReason ?? '').includes('DEMO'));
+  const live = answerQuestion('Why was the last sponsorship rejected?', { ...demoCtx, source: 'live' });
+  check('live clean confidence uncapped', live.confidence === 'high' && live.confidenceCapReason === undefined);
+  const partial = answerQuestion('Why was the last sponsorship rejected?', {
+    ...demoCtx, source: 'live', partialErrors: ['Detector feed: RPC timeout'],
+  });
+  check('partial confidence capped with reason', partial.confidence === 'medium'
+    && (partial.confidenceCapReason ?? '').includes('Detector feed'));
+  const incident = answerQuestion('Summarize the current incident picture.', demoCtx);
+  check('incident recs prioritized', incident.recommendations.length === 0
+    || incident.recommendations[0].startsWith('P1 — check'));
+}
+
 console.log(`copilot.test.ts: ${passed} passed, ${failed} failed`);
 // Throw (not process.exit): the app has no @types/node — suite convention.
 if (failed > 0) throw new Error(`${failed} copilot test(s) failed`);

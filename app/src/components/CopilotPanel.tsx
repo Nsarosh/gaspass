@@ -11,7 +11,8 @@
  *   degrade to UNKNOWN/unavailable (the engine handles that) rather
  *   than the panel inventing context.
  * - Accessibility: labelled input, suggested questions as real
- *   buttons, answers in an aria-live region, focus-visible via the
+ *   buttons (44px targets), only the latest answer announced via a
+ *   visually-hidden aria-live region, focus-visible via the
  *   global design system, no colour-only meaning (badges carry text).
  */
 import { useId, useRef, useState } from 'react';
@@ -127,7 +128,7 @@ export function CopilotPanel({
             <button
               key={q}
               type="button"
-              className="btn sm"
+              className="btn sm copilot-suggested"
               disabled={contextLoading || asking}
               onClick={() => ask(q)}
             >
@@ -151,7 +152,7 @@ export function CopilotPanel({
           <input
             id={inputId}
             className="input"
-            style={{ flex: 1, minWidth: 0 }}
+            style={{ flex: 1, minWidth: 0, minHeight: 44 }}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder={
@@ -181,7 +182,15 @@ export function CopilotPanel({
         </div>
       ) : null}
 
-      <div aria-live="polite" aria-label="Copilot answers">
+      {/* Only the latest answer is announced; the full history below
+          is ordinary content, not a live region (re-reading every
+          prior answer on each new one would bury the new answer). */}
+      <div className="sr-only" aria-live="polite" aria-atomic="true">
+        {exchanges.length > 0
+          ? `Copilot answer: ${exchanges[0].answer.headline}. Confidence ${exchanges[0].answer.confidence}.`
+          : ''}
+      </div>
+      <div aria-label="Copilot answers">
         {exchanges.length === 0 && !asking ? (
           <p className="secondary" style={{ fontSize: 13, marginTop: 14 }}>
             No questions asked yet this session. Answers appear here with their evidence and
@@ -205,6 +214,11 @@ export function CopilotPanel({
               {answer.injectionDetected ? <Badge tone="warning">INJECTION IGNORED</Badge> : null}
             </div>
             <h3 style={{ fontSize: 15, marginTop: 8 }}>{answer.headline}</h3>
+            {answer.confidenceCapReason ? (
+              <p className="muted" style={{ fontSize: 12.5, marginTop: 4 }}>
+                {answer.confidenceCapReason}.
+              </p>
+            ) : null}
             {answer.body.map((line, i) => (
               <p key={i} className="secondary" style={{ fontSize: 13.5, marginTop: 6 }}>
                 {line}
@@ -212,13 +226,17 @@ export function CopilotPanel({
             ))}
             {answer.suggestedQuestions.length > 0 ? (
               <div style={{ marginTop: 10 }}>
-                <div className="stat-label">Closest supported questions</div>
+                <div className="stat-label">
+                  {answer.confidence === 'unknown' || answer.intent === 'unknown'
+                    ? 'Closest supported questions'
+                    : 'Follow-up questions'}
+                </div>
                 <div className="row-flex" style={{ flexWrap: 'wrap', gap: 8, marginTop: 6 }}>
                   {answer.suggestedQuestions.map((q) => (
                     <button
                       key={q}
                       type="button"
-                      className="btn sm"
+                      className="btn sm copilot-suggested"
                       disabled={contextLoading || asking}
                       onClick={() => ask(q)}
                     >

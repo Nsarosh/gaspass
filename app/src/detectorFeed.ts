@@ -887,7 +887,29 @@ export function createViemFeedSource(cfg: DashboardConfig = defaultConfig): Dete
   };
 }
 
+/**
+ * In-flight dedupe: concurrent callers (e.g. a screen remount or
+ * React StrictMode double-effect) share one scan instead of issuing
+ * duplicate eth_getLogs tiles. The entry is cleared as soon as the
+ * scan settles, so a later refresh always rescans — no stale result
+ * is ever served from memory.
+ */
+const inFlight = new Map<string, Promise<unknown>>();
+export function dedupeInFlight<T>(key: string, start: () => Promise<T>): Promise<T> {
+  const existing = inFlight.get(key) as Promise<T> | undefined;
+  if (existing) return existing;
+  const promise = start().finally(() => {
+    if (inFlight.get(key) === promise) inFlight.delete(key);
+  });
+  inFlight.set(key, promise);
+  return promise;
+}
+
 /** Convenience: load with the dashboard config + real RPC source. */
 export function loadLiveDetectorFeed(cfg: DashboardConfig = defaultConfig): Promise<DetectorFeedResult> {
-  return loadDetectorFeed(cfg, createViemFeedSource(cfg));
+  const key = [
+    cfg.chainId, cfg.rpcUrl, cfg.paymasterAddress ?? '',
+    cfg.registryAddress ?? '', cfg.entryPointAddress ?? '',
+  ].join('|');
+  return dedupeInFlight(key, () => loadDetectorFeed(cfg, createViemFeedSource(cfg)));
 }

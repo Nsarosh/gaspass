@@ -89,7 +89,10 @@ GasPass is that layer, as contracts + SDK + read-only dashboard:
   which demo/disconnected/unverified states can never render HEALTHY
   and every metric carries provenance.
 - **Detector** (`detector/`): read-only Python detector + monitor;
-  never transacts. No live feed is wired (see Limitations).
+  never transacts. The AI Intelligence screen wires a live detector
+  feed (browser read-only `eth_getLogs` scan over a labelled block
+  window; UNKNOWN on RPC failure/empty window — see Limitations #7);
+  the Python monitor daemon remains operator-run, no hosted service.
 
 Two topologies are deployed (historical record below): a singleton
 paymaster, and a per-policy unit paymaster (B-1:1 — a compromised
@@ -144,8 +147,14 @@ design/threat model: `docs/ARCHITECTURE.md`.
   validation stipends and is **advisory-only by owner decision**
   (documented limitation); realistic configurations work
   (`check()` 57,109 / 60,000 gas).
-- **Scoped authorization:** EIP-712 authorizations bound to their
-  scope, not blanket approvals.
+- **Scoped authorization (scope enforced at registration only —
+  disclosed High, Limitations #13):** EIP-712 grants whose
+  target/selector/maxCost are subset-checked against the policy when
+  registered; per operation the paymaster checks only the policy
+  allowlist, so a grant authorizes every allowlisted target/selector
+  up to its maxCost. Dedicate one policy per scope to make the
+  allowlist itself the scope; per-op enforcement + redeploy is an
+  owner decision.
 - **Topology bound:** unit topology confines a compromised sponsor to
   its own policy's deposit (MED-1 B-1:1, owner-accepted).
 - **Fail-closed defaults:** empty allowlist denies; unavailable data
@@ -154,7 +163,9 @@ design/threat model: `docs/ARCHITECTURE.md`.
 
 Residual risk is disclosed, not hidden: **R-23 is OPEN**
 (cancel/revoke halves mechanism-safe only, cumulative loss unbounded)
-— see [Limitations](#limitations-disclosed-not-hidden).
+and **ScopedAuthorization scope is registration-checked only, not
+enforced per operation** (High) — see
+[Limitations](#limitations-disclosed-not-hidden).
 
 ## Quota boundaries — proven on-chain (ChallengeSponsor)
 
@@ -381,7 +392,7 @@ the badge above reflects the latest `main` run.
 | Suite | Result |
 |---|---|
 | SDK (vitest) | **315/315** (19 files; 301 + 14 preflight-CLI, Phase 8.5.97); typecheck, typecheck:examples, build exit 0 |
-| Dashboard app | **593/593** (350 baseline + AI suite: aiIntelligence 66, copilot 104, detectorFeed 73); typecheck and production build exit 0; WCAG 2.2 AA on contrast recomputation (no screen-reader session run) |
+| Dashboard app | **641/641** (350 baseline + AI suite: aiIntelligence 89, copilot 124, detectorFeed 78); typecheck and production build exit 0; WCAG 2.2 AA on contrast recomputation (no screen-reader session run) |
 | Foundry | **1,562 passed / 0 failed / 0 skipped** (1,562 total, 105 suites, exit 0 — fully green since Phase 8.5.96, +35 native-adapter tests Phase 8.5.97; the former 56 failures + 2 skips were test-rig setup and outdated expectations, zero contract bugs — see `docs/FAQ.md`) |
 | Detector (Python) | 419/419 (394 + 15 risk-predictor + 10 score-transparency), intelligence correlation 40/40 (34 + 6 score-transparency), monitor 57/57 (Candidate B cursor pipeline, 2026-12-11); adversarial 83/85 with 2 documented expected-fail findings (F3, F7) |
 | Quota proof / adversarial | 16/16 scenarios PASS (53 tests + Anvil real-transaction evidence for 8) |

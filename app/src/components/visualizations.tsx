@@ -125,14 +125,17 @@ export function EventHeatmap({
       >
         {cells.map((c) => {
           const intensity = c.count === 0 ? 0 : 0.35 + (0.65 * c.count) / max;
+          // Token-driven intensity (no hardcoded colours): Frost Blue for
+          // observed events, semantic warning/critical for severity.
+          const pct = Math.round(intensity * 100);
           const bg =
             c.count === 0
               ? 'var(--bg-subtle)'
               : c.severity === 'critical'
-                ? `rgba(241, 107, 117, ${intensity})`
+                ? `color-mix(in srgb, var(--danger) ${pct}%, transparent)`
                 : c.severity === 'warning'
-                  ? `rgba(245, 185, 76, ${intensity})`
-                  : `rgba(23, 200, 151, ${intensity})`;
+                  ? `color-mix(in srgb, var(--warning) ${pct}%, transparent)`
+                  : `color-mix(in srgb, var(--brand) ${pct}%, transparent)`;
           return (
             <div
               key={c.label}

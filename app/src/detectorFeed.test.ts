@@ -10,6 +10,7 @@
  */
 import {
   dedupeFeedEvents,
+  dedupeInFlight,
   deriveFeedFindings,
   deriveFeedForecast,
   deriveFeedTrend,
@@ -279,6 +280,26 @@ async function main(): Promise<void> {
   check('findings advisory only', findings.every((f) => f.advisoryOnly));
   const fallbackEv = attackFeed.events.find((e) => e.name === 'SpendRecordFailed');
   check('detail secret-redacted', !(fallbackEv?.detail ?? '').includes('secret@') && !(fallbackEv?.detail ?? '').includes('api_key=abc'));
+
+  // In-flight dedupe: concurrent remounts share one scan; after
+  // settle the next call rescans (no stale in-memory result).
+  {
+    let starts = 0;
+    let release: (v: string) => void = () => {};
+    const start = () => {
+      starts += 1;
+      return new Promise<string>((resolve) => { release = resolve; });
+    };
+    const p1 = dedupeInFlight('test-key', start);
+    const p2 = dedupeInFlight('test-key', start);
+    eq('in-flight dedupe shares one scan', starts, 1);
+    check('in-flight dedupe same promise', p1 === p2);
+    release('done');
+    eq('in-flight result', await p1, 'done');
+    const p3 = dedupeInFlight('test-key', async () => { starts += 1; return 'again'; });
+    eq('after settle rescans', await p3, 'again');
+    eq('rescan started fresh', starts, 2);
+  }
 
   console.log(`detectorFeed: ${passed} passed, ${failed} failed`);
   // Throw (not process.exit): the app has no @types/node — suite convention.

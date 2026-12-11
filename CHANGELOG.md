@@ -1,5 +1,42 @@
 # CHANGELOG — GasPass
 
+## AI suite + limitation fix + visual identity + production readiness (2026-12-11 night)
+
+- **AI Sponsorship Intelligence Suite** (deterministic, advisory-only,
+  no LLM connected): Risk Predictor + Attack Pattern Intelligence
+  (detector/intelligence) and Copilot + AI Intelligence screen
+  (app). Scores are rule mappings with per-signal breakdowns summing
+  to the score — not probabilities; no labelled attack corpus,
+  accuracy unmeasured.
+- **Limitation fix:** live detector feed wired into the AI screen
+  (browser read-only `eth_getLogs`, labelled window, cursor
+  checkpoint, UNKNOWN never zero-as-live); Copilot
+  paraphrase/multi-intent/entity upgrade; score transparency.
+- **Visual identity:** Pharos Frost Blue `#4BC4DE` × Deep Graphite
+  tokens (`app/docs/DESIGN_SYSTEM.md`, identity screenshots);
+  secondary cyan `#258FAE` restricted to fills/large elements
+  (4.29:1 on card — below AA for normal text).
+- **Production-readiness integrator pass:** AI confidence capped at
+  medium on DEMO/partial source errors with the reason shown;
+  Copilot follow-up questions after successful answers; incident
+  recommendations severity-sorted (P1…); refusal corpus broadened
+  (drain wallet, approve unlimited, bypass/disable controls, …);
+  a11y (latest-answer-only aria-live, AI loading `role=status`,
+  44px primary/suggested targets, section-level score basis);
+  investigation node/edge/timeline caps + Map edge lookup;
+  detector-feed in-flight dedupe on remount; Inter font removed
+  (Geist Sans + system fallback; font payload 519,436 → 300,924 B).
+- **Security disclosure (High):** ScopedAuthorization
+  target/selector scope is subset-checked at registration only, not
+  enforced per operation (`docs/LIMITATIONS.md` #13,
+  `docs/THREAT_MODEL.md` T-04, `reports/SECURITY_ARCHITECTURE_AUDIT.md`
+  Finding 1). No contract change/redeploy; dedicated-policy-per-scope
+  is the mitigation, enforce+redeploy is an owner decision. R-23
+  remains OPEN. `npm audit` returned 403 — dependency audit
+  unverified, not a pass; Dependabot config added.
+- Tests: app 593 → 641/641 (aiIntelligence 89, copilot 124,
+  detectorFeed 78). No deploy/spend/tx/signing/form submit/email.
+
 ## Candidate B — Live Sponsorship Event Monitor pipeline (2026-12-11 night)
 
 - Cursor daemon core (`detector/monitor/gaspass_pipeline.py`, monitor

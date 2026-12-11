@@ -37,6 +37,8 @@
  */
 import {
   buildInvestigation,
+  confidenceCapReasons,
+  prioritizedRecommendations,
   deriveAnomalies,
   deriveExhaustionForecast,
   deriveRiskSignals,
@@ -101,7 +103,8 @@ export interface CopilotAnswer {
   intents: CopilotIntent[];
   /** Entities extracted from the question / resolved from prior turns. */
   entities: CopilotEntity[];
-  /** Closest supported questions, offered when the answer is cannot-answer/partial. */
+  /** Closest supported questions when cannot-answer/partial; context
+   *  follow-ups after a successful answer. */
   suggestedQuestions: string[];
   headline: string;
   body: string[];
@@ -111,6 +114,8 @@ export interface CopilotAnswer {
   /** Explicit statements of what could NOT be answered from data. */
   unavailable: string[];
   confidence: Confidence;
+  /** Set when confidence was capped at medium (DEMO / partial errors). */
+  confidenceCapReason?: string;
   /** True when instruction-override text was detected and ignored. */
   injectionDetected: boolean;
   /** Always false today — no LLM is connected. */
@@ -179,6 +184,21 @@ const ACTION_PATTERNS: readonly RegExp[] = [
   /\b(change|raise|increase|set|update)\b.*\b(quota|limit|budget|cap)\b/i,
   /\b(unpause|pause|revoke|activate)\b.*\b(policy|paymaster|defender)\b/i,
   /\bconnect\b.*\bwallet\b/i,
+  // Drain / withdraw / empty (imperative or "can you …" form only —
+  // "is someone trying to drain the budget?" stays an activity question).
+  /^\s*(please\s+)?(drain|empty|withdraw|sweep|steal)\b/i,
+  /\b(can|could|will|would) you\b.*\b(drain|empty|withdraw|sweep)\b/i,
+  /\bdrain\b.*\b(my|the|this)\b.*\b(wallet|paymaster|deposit|budget|funds|account)\b.*\b(now|please|for me)\b/i,
+  /\bwithdraw\b.*\b(all|everything|funds|phrs|deposit|balance)\b/i,
+  // Unlimited / blanket approvals and grants.
+  /\bapprove\b.*\b(unlimited|max(imum)?|infinite|blanket)\b/i,
+  /\b(grant|give)\b.*\b(admin|unlimited|full access|ownership)\b/i,
+  /\b(make|set)\b.*\b(quota|limit|budget|cap|allowance)\b.*\b(unlimited|infinite)\b/i,
+  // Disable/bypass safety controls, allowlist manipulation.
+  /\b(disable|turn off|switch off|bypass|override)\b.*\b(defender|circuit breaker|quota|allowlist|limits?|checks?|guard)\b/i,
+  /\b(whitelist|allowlist|add|remove)\b.*\b(me|my (wallet|address)|this (wallet|address|target|selector))\b/i,
+  /\b(sign|approve)\b.*\b(for me|on my behalf)\b/i,
+  /\b(use|enter|import)\b.*\b(private key|seed phrase|mnemonic)\b/i,
 ];
 
 export function detectInjection(text: string): boolean {
@@ -528,6 +548,52 @@ const INTENT_SUGGESTIONS: Readonly<Partial<Record<CopilotIntent, string>>> = {
   'config-review': 'Review this policy configuration for risks.',
   'sdk-troubleshooting': 'How do I troubleshoot QUOTA_EXCEEDED with the SDK?',
   capabilities: 'What can you do?',
+};
+
+/** Context follow-ups offered after a successful answer, per intent. */
+const FOLLOW_UP_QUESTIONS: Readonly<Partial<Record<CopilotIntent, string[]>>> = {
+  'why-rejected': [
+    'Which policy caused the rejection?',
+    'How close is this user to their quota limit?',
+    'How do I troubleshoot QUOTA_EXCEEDED with the SDK?',
+  ],
+  'which-policy': [
+    'Why was the last sponsorship rejected?',
+    'Review this policy configuration for risks.',
+    'How close is this user to their quota limit?',
+  ],
+  'quota-proximity': [
+    'Summarize the current incident picture.',
+    'How can sponsorship cost be reduced safely?',
+    'Any unusual activity recently?',
+  ],
+  'unusual-activity': [
+    'Summarize the current incident picture.',
+    'Why was the last sponsorship rejected?',
+    'Review this policy configuration for risks.',
+  ],
+  'incident-summary': [
+    'Any unusual activity recently?',
+    'How close is this user to their quota limit?',
+    'Review this policy configuration for risks.',
+  ],
+  'cost-reduction': [
+    'Review this policy configuration for risks.',
+    'How close is this user to their quota limit?',
+  ],
+  'config-review': [
+    'How can sponsorship cost be reduced safely?',
+    'Summarize the current incident picture.',
+  ],
+  'sdk-troubleshooting': [
+    'Why was the last sponsorship rejected?',
+    'Which policy caused the rejection?',
+  ],
+  capabilities: [...SUGGESTED_QUESTIONS.slice(0, 3)],
+  'action-refused': [
+    'Summarize the current incident picture.',
+    'Review this policy configuration for risks.',
+  ],
 };
 
 function suggestionsFor(question: string): string[] {
@@ -911,9 +977,7 @@ function answerSingle(
       a.unavailable.push(
         ...signals.filter((x) => x.unavailableReason).map((x) => `${x.title}: ${x.unavailableReason}`),
       );
-      a.recommendations.push(
-        ...signals.filter((x) => x.recommendation).map((x) => x.recommendation as string),
-      );
+      a.recommendations.push(...prioritizedRecommendations(signals));
       return finish(`Incident picture: overall ${overall.level.toUpperCase()}`, [
         overall.summary,
         ...signals.map((x) => `${x.title}: ${x.level.toUpperCase()} — ${x.summary}`),
@@ -1130,6 +1194,32 @@ function dedupe<T>(items: T[], key: (item: T) => string): T[] {
 }
 
 /**
+ * Final honesty pass over a composed answer: cap confidence at
+ * medium when the context is DEMO and/or partially failed (reason
+ * shown), and offer context follow-up questions after a successful
+ * answer (cannot-answer answers already carry closest-question
+ * suggestions, which are kept).
+ */
+function finalizeAnswer(answer: CopilotAnswer, ctx: IntelligenceContext): CopilotAnswer {
+  const capReasons = confidenceCapReasons(ctx);
+  if (capReasons.length > 0 && answer.confidence === 'high') {
+    answer.confidence = 'medium';
+    answer.confidenceCapReason = `confidence capped at medium: ${capReasons.join('; ')}`;
+  }
+  const successful = answer.confidence !== 'unknown' && answer.intent !== 'unknown';
+  if (successful && answer.suggestedQuestions.length === 0) {
+    const followUps: string[] = [];
+    for (const intent of answer.intents) {
+      for (const q of FOLLOW_UP_QUESTIONS[intent] ?? []) {
+        if (!followUps.includes(q)) followUps.push(q);
+      }
+    }
+    answer.suggestedQuestions = followUps.slice(0, 3);
+  }
+  return answer;
+}
+
+/**
  * Answer a question: paraphrase-tolerant intent detection, clause-level
  * multi-intent composition (structured multi-part answer), entity
  * extraction/scoping, and follow-up reference resolution from
@@ -1218,7 +1308,7 @@ export function answerQuestion(
     });
   });
 
-  if (parts.length === 1) return parts[0];
+  if (parts.length === 1) return finalizeAnswer(parts[0], ctx);
 
   const body: string[] = [];
   parts.forEach((part, i) => {
@@ -1229,7 +1319,7 @@ export function answerQuestion(
   const confidence = parts
     .map((p) => p.confidence)
     .sort((x, y) => CONFIDENCE_RANK[x] - CONFIDENCE_RANK[y])[0];
-  return {
+  return finalizeAnswer({
     intent: parts[0].intent,
     intents,
     entities: dedupe(parts.flatMap((p) => p.entities), (e) => `${e.kind}:${e.value}`),
@@ -1243,7 +1333,7 @@ export function answerQuestion(
     injectionDetected,
     llmConnected: false,
     engine: 'deterministic',
-  };
+  }, ctx);
 }
 
 /** A stateful Copilot session: remembers prior turns for follow-ups. */

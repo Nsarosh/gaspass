@@ -12,7 +12,12 @@
  */
 import { readFileSync } from 'node:fs'; // typed by src/node-builtins.d.ts
 import {
+  INVESTIGATION_EDGE_CAP,
+  INVESTIGATION_NODE_CAP,
+  INVESTIGATION_TIMELINE_CAP,
   SCORE_BASIS_LABEL,
+  confidenceCapReasons,
+  prioritizedRecommendations,
   buildIncidentReport,
   buildInvestigation,
   deriveAnomalies,
@@ -291,7 +296,76 @@ check('sanitize redacts key assignment', !sanitizeEvidenceText('api_key = hunter
     ]) === 55);
   const screen = readFileSync(new URL('./screens/AiIntelligence.tsx', import.meta.url), 'utf8');
   check('screen displays overall score basis', screen.includes('overall.scoreBasis'));
-  check('screen displays per-signal score basis', screen.includes('sig.scoreBasis') && screen.includes('sig.confidenceBasis'));
+  check('screen displays section-level score basis', screen.includes('overall.scoreBasis') && screen.includes('applies to every signal'));
+  check('screen shows confidence cap reason', screen.includes('sig.confidenceCapReason'));
+}
+
+// --- confidence cap: DEMO / partialErrors cap at medium, reason shown ---
+{
+  const demoSignals = deriveRiskSignals(demoCtx);
+  check('demo: no high confidence', demoSignals.every((x) => x.confidence !== 'high'));
+  check('demo: cap reason shown', demoSignals.some((x) => (x.confidenceCapReason ?? '').includes('DEMO')));
+  const liveSignals = deriveRiskSignals({ ...demoCtx, source: 'live' });
+  check('live clean: high confidence kept', liveSignals.some((x) => x.confidence === 'high'));
+  check('live clean: no cap reasons', confidenceCapReasons({ ...demoCtx, source: 'live' }).length === 0);
+  const partial = deriveRiskSignals({
+    ...demoCtx, source: 'live', partialErrors: ['Policy inspection: RPC timeout'],
+  });
+  check('partialErrors: no high confidence', partial.every((x) => x.confidence !== 'high'));
+  check('partialErrors: reason names source', partial.some((x) => (x.confidenceCapReason ?? '').includes('Policy inspection')));
+  const overall = overallRisk([...partial]);
+  check('overall capped at medium', overall.confidence === 'medium' && (overall.confidenceCapReason ?? '').includes('capped at medium'));
+  const report = buildIncidentReport(demoCtx, buildInvestigation(demoCtx), demoSignals, '2026-12-11T00:00:00Z');
+  check('report shows cap reason', report.includes('confidence capped at medium'));
+}
+
+// --- prioritized recommendations: severity-sorted next checks ---
+{
+  const signals = deriveRiskSignals(demoCtx);
+  const recs = prioritizedRecommendations(signals);
+  check('prioritized recs exist', recs.length > 0 && recs[0].startsWith('P1 — check'));
+  const ranks = recs.map((r) => (r.includes('(CRITICAL)') ? 3 : r.includes('(HIGH)') ? 2 : 1));
+  check('prioritized recs severity-sorted', ranks.every((v, i) => i === 0 || ranks[i - 1] >= v));
+  const report = buildIncidentReport(demoCtx, buildInvestigation(demoCtx), signals, '2026-12-11T00:00:00Z');
+  check('report has prioritized next checks', report.includes('## Prioritized next checks'));
+}
+
+// --- investigation caps: bounded nodes/edges/timeline, omission disclosed ---
+{
+  const many = makeIntel({
+    history: {
+      items: Array.from({ length: 200 }, (_, i) => ({
+        userOpHash: ('0x' + i.toString(16).padStart(64, '0')) as never,
+        sender: USER as never, paymaster: USER as never,
+        policyId: POLICY_ID as never, status: 'rejected-preflight' as const,
+        validationGas: 0n, postOpGas: 0n, totalCostWei: 0n,
+        rejectionCode: 'QUOTA_EXCEEDED', rejectionReason: 'x',
+        timestamp: 1_700_000_000n + BigInt(i),
+      })),
+    },
+  });
+  const inv = buildInvestigation({ ...demoCtx, intel: many });
+  check('nodes capped', inv.nodes.length <= INVESTIGATION_NODE_CAP);
+  check('edges capped', inv.edges.length <= INVESTIGATION_EDGE_CAP);
+  check('timeline capped', inv.timeline.length <= INVESTIGATION_TIMELINE_CAP);
+  check('truncation disclosed', (inv.truncated?.nodesOmitted ?? 0) > 0
+    && inv.facts.some((f) => f.includes('truncated')));
+  check('policy+user nodes kept', inv.nodes.some((n) => n.kind === 'policy') && inv.nodes.some((n) => n.kind === 'user'));
+  const small = buildInvestigation(demoCtx);
+  eq('small investigation not truncated', small.truncated?.nodesOmitted, 0);
+}
+
+// --- static a11y contract: loading status, latest-only live, 44px targets ---
+{
+  const screen = readFileSync(new URL('./screens/AiIntelligence.tsx', import.meta.url), 'utf8');
+  const panel = readFileSync(new URL('./components/CopilotPanel.tsx', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('./index.css', import.meta.url), 'utf8');
+  check('AI loading role=status', screen.includes('role="status"') && screen.includes('Loading AI intelligence'));
+  check('copilot live region latest only', panel.includes('aria-live="polite" aria-atomic="true"')
+    && !panel.includes('<div aria-live="polite" aria-label="Copilot answers">'));
+  check('suggested questions 44px class', panel.includes('copilot-suggested') && css.includes('.btn.copilot-suggested'));
+  check('primary buttons 44px', css.includes('.btn.primary { min-height: 44px; }'));
+  check('edge lookup via Map', screen.includes('nodeLabelById.get'));
 }
 
 console.log(`aiIntelligence.test.ts: ${passed} passed, ${failed} failed`);
