@@ -661,7 +661,7 @@ class TestS4ReadOnly(unittest.TestCase):
             elif isinstance(node, ast.ImportFrom):
                 imports.add(node.module or "")
         allowed = {"__future__", "argparse", "json", "sys", "time",
-                   "urllib.error", "urllib.request", "keccak"}
+                   "urllib.error", "urllib.request", "keccak", "math"}
         self.assertTrue(imports <= allowed, f"unexpected import: {imports}")
         for bad in ("subprocess", "os", "socket", "requests", "web3",
                     "eth_account", "http.client"):

@@ -286,8 +286,8 @@ Foundry/detector labelled by measurement commit)
 - **SDK (vitest): 426/426** (24 files; +4 scoped-grant, +32 bundler-transport mock, +21 agent-scoped, +23 runway-forecast tests, 2026-12-12; bundler live transport unproven), exit 0; `npm run typecheck`,
   `npm run typecheck:examples`, `npm run example:quickstart`, and build
   all exit 0.
-- **Detector (Python):** detector suite **419/419**, intelligence
-  **40/40**, monitor suite **59/59** (Candidate B cursor pipeline,
+- **Detector (Python):** detector suite **420/420**, intelligence
+  **40/40**, monitor suite **60/60** (Candidate B cursor pipeline,
   2026-12-11; +2 Day-1 hardening); adversarial
   suite 83/85 with 2 expected-fail findings remaining (unshipped
   fallback events F3, mid-plan divergence F7 — see

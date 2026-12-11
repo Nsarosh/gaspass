@@ -139,7 +139,7 @@ op3 tx
 > and proof paymasters) with no hosted service; audits in the repo
 > are agent audits, not an independent external audit. Test suites:
 > Foundry 1,830 passed / 0 failed / 0 skipped; SDK 426/426,
-> app 832/832, detector 419/419, intelligence 40/40, monitor 59/59.
+> app 832/832, detector 420/420, intelligence 40/40, monitor 60/60.
 > The native willPay adapter is a parity-only policy ledger (holds
 > no funds, pays no gas), and ScopedAuthorization scope enforcement
 > is live on the proof and full-stack units — singleton and unit

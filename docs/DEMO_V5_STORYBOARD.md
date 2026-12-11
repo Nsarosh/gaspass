@@ -40,7 +40,7 @@ or the render waits — never render a number from this file blind.
 | 12 | 1:47–1:58 | Five UserOps. Accounting identity I1 wei-exact. | Five live UserOps: op1 failed AA95 and was diagnosed; op2 to op5 succeeded, op4 and op5 real target calls — I1 wei-exact on every settled op. |
 | 13 | 1:58–2:08 | Scope discrimination live, then a sponsored run(1). | Op5: sponsor-signed grant registered, in-scope accepted and out-of-scope reverted live, then a sponsored run(1) via direct handleOps — settled 923,845 gwei, I1 wei-exact. Bundler transport unproven. |
 | 14 | 2:08–2:18 | Agent-scoped sponsorship. Bounded by signed scope. | Agent-scoped sponsorship: a sponsor-signed grant bounds an agent to named targets and selectors, with expiry — enforced live on the proof and full-stack units. Singleton and unit remain scope-blind. |
-| 15 | 2:18–2:27 | Every number checkable from a clean clone. | Proof, re-runnable: Foundry 1,830 passed, 0 failed, 0 skipped; SDK 426 of 426; app 832 of 832; detector 419, intelligence 40, monitor 59. |
+| 15 | 2:18–2:27 | Every number checkable from a clean clone. | Proof, re-runnable: Foundry 1,830 passed, 0 failed, 0 skipped; SDK 426 of 426; app 832 of 832; detector 420, intelligence 40, monitor 60. |
 | 16 | 2:27–2:37 | What is not claimed. | Limitations, disclosed: R-23 open, streams OFF, maximal QuotaEngine advisory-only, no public bundler, Slither triaged with no external audit — agent audits only. |
 | 17 | 2:37–2:44 | Bounded sponsorship. Verifiable evidence. | Bounded sponsorship, verifiable evidence. Install gaspass-sdk from npm, clone the repo, run the quickstart, and check every number yourself. |
 
@@ -52,7 +52,7 @@ or the render waits — never render a number from this file blind.
   `Expiry` (clamped at validation) · `Out-of-scope` (reverts live) ·
   `Scope-blind` (singleton + unit, disclosed).
 - Scene 15 stats: `1,830` Foundry /0/0 · `426/426` SDK · `832/832`
-  app · `419 · 40 · 59` detector·intel·monitor. Footer must carry the
+  app · `420 · 40 · 60` detector·intel·monitor. Footer must carry the
   merged HEAD short hash at render time (fill in then, not now).
 - Scene 16 cards: `R-23 closed-scoped` (closure unit latch on, streams ON there only; legacy OPEN-unarmed) · `Advisory-only` maximal
   QuotaEngine · `Slither triaged` 1 High false-positive in context +

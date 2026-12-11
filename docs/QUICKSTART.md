@@ -226,7 +226,7 @@ node scripts/check-abi-drift.mjs       # committed SDK/app ABIs == out/ artifact
 node scripts/check-csp.mjs             # CSP in the built app shell (after app build)
 node scripts/check-bundle-budget.mjs   # initial-load gzip budget (after app build)
 python3 scripts/check_evidence_index.py  # every path cited in EVIDENCE_PACK_INDEX.md exists
-python3 -m unittest discover -s detector/tests   # needs Python 3 (419 tests)
+python3 -m unittest discover -s detector/tests   # needs Python 3 (420 tests)
 python3 -m unittest discover -s detector/intelligence/tests  # 40 tests
 python3 -m unittest discover -s detector/monitor/tests       # 59 tests
 python3 scripts/check_adversarial_gate.py  # 85 tests, 83 pass, F3/F7 expected-fail

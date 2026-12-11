@@ -1,7 +1,7 @@
 # Evaluator Checklist — GasPass (Build Gasless on Pharos)
 
 Current at 2026-12-12 (Foundry 1,830/0/0, SDK 426/426, app 832/832,
-detector 419/419, intelligence 40/40, monitor 59/59; ScopedAuthorization
+detector 420/420, intelligence 40/40, monitor 60/59; ScopedAuthorization
 proof unit live AND full-stack unit live with registered grant, live
 scope discrimination, and op5 sponsored UserOp — five live UserOps
 op1-op5, I1 wei-exact on all four successes). This page maps each judging criterion to the
@@ -117,7 +117,7 @@ it exactly; it is not presented as GasPass contract execution.
 | SDK suite | `forge build` first (artifacts in `out/`; Anvil on PATH), then `npm --prefix sdk test` — order in `docs/QUICKSTART.md` §3 | 426/426 |
 | Dashboard suite | `npm --prefix app install && npm --prefix app test` (Node ≥ 22.18) | 832/832 |
 | Contract suite | `forge test` | 1,830 passed / 0 failed / 0 skipped (113 suites), exit 0 |
-| Detector suites | `python3 -m unittest discover -s detector/tests`, `python3 -m unittest discover -s detector/intelligence/tests`, and `python3 -m unittest discover -s detector/monitor/tests` | 419/419, 40/40, and 59/59 (adversarial 83/85, 2 honest expected-fails F3/F7) |
+| Detector suites | `python3 -m unittest discover -s detector/tests`, `python3 -m unittest discover -s detector/intelligence/tests`, and `python3 -m unittest discover -s detector/monitor/tests` | 420/420, 40/40, and 60/60 (adversarial 83/85, 2 honest expected-fails F3/F7) |
 | On-chain re-check | `eth_getTransactionReceipt` for the two hashes above; `remainingBudgetWei`/balance at block−1 vs receipt block | Wei-exact match with `evidence/challenge-sponsor/verification.json` |
 | Deployment record | `deployments/atlantic-testnet.json` (historical, commit `91998ce`, `verified: true`); `scripts/VerifyDeployment.s.sol` (historical result 24/0/0) | Historical evidence — not a claim of current RPC health or balances |
 | CI | `.github/workflows/ci.yml` (6 jobs: SDK, judge repro, app, clone-smoke, detector+monitor+adversarial, Foundry) | Foundry job is an exact green gate (passed ≥ 1,830, failed = 0, skipped = 0); SDK job also gates ABI drift (`scripts/check-abi-drift.mjs`), app job gates the built-shell CSP (`scripts/check-csp.mjs`), detector job gates the adversarial suite at its 83/85 F3/F7 baseline (`scripts/check_adversarial_gate.py`); all actions SHA-pinned; badge in `README.md` reflects latest `main` |

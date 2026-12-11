@@ -13,7 +13,7 @@
   claim→evidence map.
 - **Exact counts re-measured 2026-12-12:** Foundry 1,830/0/0
   (113 suites), SDK 426/426 (24 files), app 832/832 (14 suites),
-  detector 419/419, intelligence 40/40, monitor 59/59.
+  detector 420/420, intelligence 40/40, monitor 60/60.
   SDK link-site count 17 (R-23 F-A library call); CI Foundry gate
   raised to 1,830.
 

@@ -140,8 +140,8 @@ Phase 8.5.97 / 8.5.96 / 8.5.89 states)
 - SDK `npm test` (vitest): **426/426** (24 files; +4 scoped-grant, +32 bundler-transport mock, +21 agent-scoped, +23 runway-forecast tests, 2026-12-12; bundler live transport unproven), exit 0;
   `typecheck`, `typecheck:examples`, `example:quickstart`, and build
   exit 0.
-- Detector Python: **419/419** (`detector/tests`), intelligence
-  **40/40** (`detector/intelligence/tests`), monitor **59/59**
+- Detector Python: **420/420** (`detector/tests`), intelligence
+  **40/40** (`detector/intelligence/tests`), monitor **60/60**
   (`detector/monitor/tests`); adversarial 83/85, 2 expected-fail
   findings remaining (F3, F7; documented in
   `detector/tests_adversarial/README.md`).

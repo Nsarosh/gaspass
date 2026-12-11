@@ -800,7 +800,7 @@ class TestReadOnlyPreserved(unittest.TestCase):
             elif isinstance(node, ast.ImportFrom):
                 imports.add(node.module or "")
         allowed = {"__future__", "argparse", "json", "sys", "time",
-                   "urllib.error", "urllib.request", "keccak"}
+                   "urllib.error", "urllib.request", "keccak", "math"}
         self.assertTrue(imports <= allowed, f"unexpected import: {imports}")
 
     def test_no_write_identifiers_in_code(self):

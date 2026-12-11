@@ -20,7 +20,7 @@ STATS = [
     ("1,830/0/0", "Foundry"),
     ("426/426", "SDK"),
     ("832/832", "App"),
-    ("419/419", "Detector"),
+    ("420/420", "Detector"),
 ]
 SUBLINE = "npm: gaspass-sdk  -  5 live UserOps (op1-op5), I1 wei-exact"
 

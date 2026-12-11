@@ -205,7 +205,7 @@ forge test                       # Foundry 1,830 passed / 0 failed / 0 skipped
 npm --prefix sdk test            # SDK 426/426 (24 files)
 npm --prefix sdk run typecheck && npm --prefix sdk run typecheck:examples
 npm --prefix app test            # app 832/832 (14 suites)
-python3 -m unittest discover -s detector/tests            # 419
+python3 -m unittest discover -s detector/tests            # 420
 python3 -m unittest discover -s detector/intelligence/tests  # 40
 python3 -m unittest discover -s detector/monitor/tests       # 59
 ```

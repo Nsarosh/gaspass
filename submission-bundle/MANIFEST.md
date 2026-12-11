@@ -1,6 +1,6 @@
 # GasPass Submission Bundle — Manifest
 
-Round 2 integration + R-23 closure sync (2026-12-12): R-23 CLOSED on the R-23 closure unit only (latch on, streams ON there; OPEN-but-unarmed on old units, residual on legacy/unlatched units; live paymaster `0x810E992D7ED36b8F39C9e1896259A7fBe792454b`, net outlay 0.126337 PHRS ≤ 0.15 cap). SDK policy optimizer (recommendation-only), full-route UI/UX audit, `SUBMISSION_PROOF.md` claim→evidence map added to bundle root; `evidence/r23-closure/RESULT.md` + `results-live.json` and `deployment/atlantic-r23-unit.json` added (bundle decision recorded here). Exact counts re-measured 2026-12-12: Foundry 1,830/0/0 (113 suites), SDK 426/426 (24 files), app 832/832 (14 suites), detector 419/419, intelligence 40/40, monitor 59/59; verify-claims 45/45, judge-repro PASS. Mirrors re-synced byte-identical (except bundle-only README.md, SOURCE_REFERENCE.md, MANIFEST.md, SUBMISSION_ROUTE_AND_READINESS.md, deployment/DEPLOYMENT_RECORD_NOTE.md, screenshots). Bundle: 132 files total (131 listed below + this MANIFEST.md). No form submit/email/spend.
+Round 2 integration + R-23 closure sync (2026-12-12): R-23 CLOSED on the R-23 closure unit only (latch on, streams ON there; OPEN-but-unarmed on old units, residual on legacy/unlatched units; live paymaster `0x810E992D7ED36b8F39C9e1896259A7fBe792454b`, net outlay 0.126337 PHRS ≤ 0.15 cap). SDK policy optimizer (recommendation-only), full-route UI/UX audit, `SUBMISSION_PROOF.md` claim→evidence map added to bundle root; `evidence/r23-closure/RESULT.md` + `results-live.json` and `deployment/atlantic-r23-unit.json` added (bundle decision recorded here). Exact counts re-measured 2026-12-12: Foundry 1,830/0/0 (113 suites), SDK 426/426 (24 files), app 832/832 (14 suites), detector 420/420, intelligence 40/40, monitor 60/60; verify-claims 45/45, judge-repro PASS. Mirrors re-synced byte-identical (except bundle-only README.md, SOURCE_REFERENCE.md, MANIFEST.md, SUBMISSION_ROUTE_AND_READINESS.md, deployment/DEPLOYMENT_RECORD_NOTE.md, screenshots). Bundle: 132 files total (131 listed below + this MANIFEST.md). No form submit/email/spend.
 Live-proof Option A+B docs sweep (2026-12-11 evening): Option A real target call proven live — ReferenceApp `run(1)` through the unit paymaster via direct `EntryPoint.handleOps` (no bundler claim), handleOps tx `0x78f75f252e4755a6522b76d886cc01cc607c78bb0ee3f842835767872e4dd168` block 34,421,761, `success=true`, actualGasCost 534,051 gwei, I1 wei-exact (settled 912,122 = 262,122 + 650,000; realised 534,051 + unspent 378,071 = 912,122 gwei; settledSpent residue -826 gwei), policy ACTIVE single allowlist ReferenceApp / `0xa444f5e9`, net spend 0.000598683 PHRS (cap 0.0010), deviation disclosed (handleOps gasLimit 1,104,170 below declared 1,170,000 plan check; succeeded). Option B: `GasPassWillPayPolicy` deployed `0x044636D5c9C8c1d8061FACBBa4722183f3242DfA` (tx `0xec7dd2426b6024189063290e5fea39c63e149254ace9d0cb5289cb3557ebcb9c`, block 34,422,035, code 6,438 B) as an own-funded, self-administered policy ledger — holds no funds, pays no gas, Decision 0/8/9 parity only, NOT live native type-0x53 sponsorship, organizer-gated funding not performed, ABI mismatch disclosed; boundary checks 6/6, consume 0.02 -> 0.01985, settle(false) no refund; deviation disclosed (first run stopped after deploy on estimate cap, resumed once, no tx failed/resent). Combined spend 0.002769227 PHRS (cap 0.0070); wallet A final 0.021843886959771827 PHRS, nonce 62, floor 0.012 respected. Evidence added to bundle: `evidence/live-target-call/` (3 files), `evidence/native-willpay-adapter/` (4 files incl. execution script), `submission/LIVE_PROOF_PLAN.md` with filled decision log. Docs swept: README/FAQ/LIMITATIONS/form draft/kata addendum/evaluator checklist/evidence index/CHANGELOG/native-adapter doc/architecture overview/demo script/submission readme+summary+checklist. Gates re-run exact this sweep: Foundry 1,562 passed / 0 failed / 0 skipped (105 suites), SDK 315/315, app 350/350, `./judge-repro.sh` PASS (14s); secret-value scan clean. Bundle: 105 files total (104 listed below + this MANIFEST.md). Hosted demo https://nsarosh.github.io/gaspass/ (read-only, LIVE read-only Atlantic default, DEMO/UNKNOWN labelling, no wallet surface); demo v3 https://github.com/Nsarosh/gaspass/releases/tag/demo-v3. Deadline owner-confirmed Sat 19 Dec 2026 21:59 Asia/Dhaka; ready Dec 15, submit Dec 18; registration/track unconfirmed; nothing submitted or emailed. Honest limitations preserved (R-23 OPEN, QuotaEngine advisory-only, streams off, bundler transport unproven, agent audits not external). Public repository https://github.com/Nsarosh/gaspass (public, default branch `main`, MIT).
 Candidate B cursor pipeline (2026-12-11 night): detector 394/394, monitor 57/57, adversarial 83/85 (F2/F4/F6 fixed; F3/F7 pins); live read-only Atlantic soak 3 polls HEALTHY, cursor advanced, 0 duplicate alerts; dashboard feed still unwired (LIMITATIONS #7). Docs/counts swept and bundle re-synced in the same commit. App liveEvidence op4 update: dashboard evidence now lists op1–op4 (op4 real target call, direct handleOps, bundler unproven; native adapter parity-only), app 350/350. Copies verified byte-identical to sources (SHA-256) at integration time, except bundle-only README.md, SOURCE_REFERENCE.md, and this MANIFEST.md.
 This manifest lists every bundle file except itself; regenerate it if any bundle file changes.
@@ -48,23 +48,23 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 
 | File | Bytes | SHA-256 (first 16) |
 |---|---:|---|
-| `EVIDENCE_PACK_INDEX.md` | 17,705 | `f92c8f7b233692b2` |
+| `EVIDENCE_PACK_INDEX.md` | 17,705 | `e7b3bb1840b51690` |
 | `FINAL_SUBMISSION_SUMMARY.md` | 8,750 | `a8fd6f84ec7382df` |
-| `PROJECT_README.md` | 44,044 | `9a7161e94f492156` |
+| `PROJECT_README.md` | 44,044 | `2ec114e6775e522d` |
 | `README.md` | 6,018 | `23d7527a80cebd6a` |
 | `SOURCE_REFERENCE.md` | 4,893 | `256d5679089a20ae` |
 | `SUBMISSION_CHECKLIST.md` | 12,620 | `598a2cd94a536c4f` |
-| `SUBMISSION_PROOF.md` | 15,618 | `7e87c2e8af43767b` |
-| `SUBMISSION_README.md` | 23,923 | `ca43098f6219052f` |
+| `SUBMISSION_PROOF.md` | 15,618 | `607fadf6f02123a5` |
+| `SUBMISSION_README.md` | 23,923 | `8df374f88660241c` |
 | `SUBMISSION_ROUTE_AND_READINESS.md` | 10,144 | `43858b8eb3cc2639` |
 | `audit/ARCHITECTURE_REVIEW.md` | 9,963 | `2303be8209283fc5` |
 | `audit/BUG_FIX_REPORT.md` | 11,773 | `4f713e05dbd4fb18` |
-| `audit/CHANGELOG.md` | 37,486 | `90d1b7c7c4d17449` |
+| `audit/CHANGELOG.md` | 37,486 | `a56a9c77f9160f34` |
 | `audit/FINAL_AUDIT_REPORT.md` | 17,433 | `5c4f6d56db15c971` |
 | `audit/GAS_BENCHMARK_REPORT.md` | 7,978 | `e97484f8f90776fc` |
 | `audit/PHASE_8_5_84_ELITE_HARDENING_AUDIT_REPORT.md` | 27,680 | `553c34e5b43781aa` |
 | `audit/SECURITY_REPORT.md` | 16,943 | `2f523b516d1c731c` |
-| `audit/SUBMISSION_READINESS.md` | 22,551 | `fea0367da0c500c5` |
+| `audit/SUBMISSION_READINESS.md` | 22,551 | `5b97875ca5750da2` |
 | `audit/TEST_EVIDENCE.md` | 11,772 | `853f4dc75d9179e8` |
 | `deployment/DEPLOYMENT_RECORD_NOTE.md` | 1,790 | `d667f686a4c6024e` |
 | `deployment/atlantic-full-stack-unit.json` | 5,301 | `91617c646e87c8d0` |
@@ -107,23 +107,23 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 | `feature-ui/APP_DASHBOARD_GUIDE.md` | 17,403 | `4a73638c13659f57` |
 | `feature-ui/ARCHITECTURE_OVERVIEW.md` | 11,545 | `edef0d7da20637bc` |
 | `feature-ui/AUTHORIZATION_SPEC.md` | 13,638 | `e6e7a553d7b3a7e6` |
-| `feature-ui/CI.md` | 7,342 | `9a781131efb20f16` |
+| `feature-ui/CI.md` | 7,342 | `7a26e998184b42e2` |
 | `feature-ui/COMPONENT_INVENTORY.md` | 6,755 | `fb7dbfea0dd65e82` |
 | `feature-ui/DASHBOARD_GUIDE.md` | 17,403 | `4a73638c13659f57` |
-| `feature-ui/DEMO_SCRIPT.md` | 8,772 | `62d8e2e3cf5e5290` |
-| `feature-ui/EVALUATOR_CHECKLIST.md` | 17,306 | `31b2d9d7d2c710f5` |
+| `feature-ui/DEMO_SCRIPT.md` | 8,772 | `a66d8372c13fa43b` |
+| `feature-ui/EVALUATOR_CHECKLIST.md` | 17,306 | `72f3e44d12d70bdb` |
 | `feature-ui/EXPLAINABILITY.md` | 6,455 | `e010cfeeab3953bd` |
 | `feature-ui/FAIRNESS_PARALLEL_SAFETY.md` | 3,124 | `e85259bc6958b1f1` |
-| `feature-ui/FAQ.md` | 22,052 | `0806739c97c5e7e6` |
+| `feature-ui/FAQ.md` | 22,052 | `087c6389b9f37901` |
 | `feature-ui/FEATURE_EXPANSION_REPORT.md` | 18,325 | `c5307c59cae192e5` |
 | `feature-ui/FRONTEND_ARCHITECTURE.md` | 8,445 | `27c4606ddab9fb45` |
 | `feature-ui/HOSTED_DEMO_PLAN.md` | 3,324 | `65de9e36a3f0340c` |
 | `feature-ui/INTEGRATION_GUIDE.md` | 14,755 | `9f7e7c443c25c44c` |
-| `feature-ui/LIMITATIONS.md` | 25,954 | `cd9cf545913c4ae0` |
+| `feature-ui/LIMITATIONS.md` | 25,954 | `3c3c7ab26ec6201c` |
 | `feature-ui/NATIVE_WILLPAY_ADAPTER.md` | 19,875 | `6cabb6f88643f251` |
 | `feature-ui/PHASE_1_COMPLETION_REPORT.md` | 8,560 | `8c4ae17dc4ddeb08` |
 | `feature-ui/PREFLIGHT_CLI.md` | 8,430 | `df8243f38d830f43` |
-| `feature-ui/QUICKSTART.md` | 16,435 | `1da502e2231c0c44` |
+| `feature-ui/QUICKSTART.md` | 16,435 | `0d7013b6fa821627` |
 | `feature-ui/QUOTA_ENGINE_SPEC.md` | 26,976 | `ed948b9d745dcaab` |
 | `feature-ui/R23_STREAMS_HARDENING.md` | 11,404 | `24793a1e8a1e30fe` |
 | `feature-ui/RECONCILE.md` | 10,877 | `180a8ea95d9e226b` |
@@ -171,13 +171,13 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 | `submission/DEADLINE_REGISTRATION_CHECKLIST.md` | 6,938 | `cb15567d60036b8b` |
 | `submission/EMAIL_DECISION_BRIEF_DEC15.md` | 7,070 | `9a7aa1afe46e9b15` |
 | `submission/EMAIL_FINAL_DRAFT_DEC15.md` | 5,227 | `7d8d58ad2d7677f1` |
-| `submission/FINAL_FORM_DRAFT.md` | 34,711 | `93a07921c22b9e08` |
+| `submission/FINAL_FORM_DRAFT.md` | 34,711 | `fb8caaacbc7d0062` |
 | `submission/FULL_STACK_REDEPLOY_PLAN.md` | 19,995 | `894c2d5f2ec3f974` |
 | `submission/LIVE_PROOF_PLAN.md` | 19,431 | `1a3b6b8f96a8a046` |
 | `submission/README.md` | 1,946 | `6a740d695af2ab3e` |
 | `submission/REGISTRATION_TRACK_OWNER_PACK.md` | 10,988 | `9cc7ee97d1253351` |
 | `submission/SUBMISSION_DAY_RUNBOOK.md` | 11,870 | `b549b8372d8882c6` |
-| `submission/SUBMISSION_PREVIEW.png` | 526,263 | `9cda8ef6d24a5353` |
-| `submission/make_preview.py` | 10,073 | `807276e6b4ad084d` |
+| `submission/SUBMISSION_PREVIEW.png` | 527,037 | `cef08c81577c38ae` |
+| `submission/make_preview.py` | 10,073 | `bc676c168b777734` |
 
 Top-1 round integration (2026-12-12): S1 examples readiness (CONTRIBUTING/CODE_OF_CONDUCT/examples index/npm 0.1.1 prep only not published/social preview regenerated current counts, owner upload pending) + S2 site polish (OG/Twitter/canonical, Frost theme/favicon, loading shell, 5-UserOp copy, uint256-max formatting) + S3 submission strength merged; claims verifier distinguishes published npm 0.1.0 from repo 0.1.1 prep. Bundle file set unchanged (128 files).
