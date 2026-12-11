@@ -1,5 +1,54 @@
 # CHANGELOG — GasPass
 
+## CI gates, CSP, action pinning, evaluator polish (2026-12-11 night)
+
+- **ABI drift gate** (`scripts/check-abi-drift.mjs`, SDK CI job): all
+  19 committed generated ABI exports (app 8, SDK 4 + inspection 5 +
+  reservation 2) must match the freshly compiled artifacts. First run
+  found real drift — `sdk/src/inspection-abis.generated.ts` was
+  missing 2 paymaster, 2 stream and 4 defender fragments; regenerated
+  (pure insertions, +102 lines). SDK 315/315 + typecheck after.
+- **Adversarial suite in CI** (`scripts/check_adversarial_gate.py`,
+  detector job, Foundry installed for the Anvil real-paymaster
+  tests): enforces the 85/83 baseline with exactly the documented
+  F3/F7 expected-failures; fails on any regression beyond them, any
+  error, any skip, or lost tests.
+- **Content-Security-Policy** for the hosted demo: build-injected
+  `<meta>` CSP (GitHub Pages cannot set headers) with build-time
+  sha256 hashes for the inline theme/version scripts, narrow
+  `connect-src` (same origin + Atlantic RPC + localhost),
+  `object-src`/`frame-src`/`worker-src 'none'`, `form-action 'none'`;
+  gated by `scripts/check-csp.mjs` in CI and before Pages publish.
+  Meta-delivery limits and the custom-RPC-override consequence are
+  disclosed in `docs/THREAT_MODEL.md` T-13.
+- **GitHub Actions pinned to full commit SHAs** in both workflows
+  (Dependabot `github-actions` proposes updates as reviewed PRs).
+- **`SECURITY.md` added, honestly:** it discloses that no private
+  disclosure channel exists yet and does not claim GitHub Private
+  Vulnerability Reporting (not verified enabled) or invent a contact.
+- **Stale evaluator counts fixed** across README, SUBMISSION_README,
+  EVIDENCE_PACK_INDEX, docs/CI, QUICKSTART, FAQ, EVALUATOR_CHECKLIST,
+  DEMO_SCRIPT and submission docs (app 350→649, Foundry
+  1,562→1,599/106 suites, detector 394→419, intelligence 40, monitor
+  57→59). Historical phase records left untouched.
+
+## ScopedAuthorization proof unit deployed live (2026-12-11 night)
+
+- Minimal scoped stack deployed on Atlantic under owner-raised cap
+  ~0.065 PHRS (12 txs, all status 1, total outlay 0.062411603 PHRS):
+  lib `0x387c14405fb61e42379abd7e9273cc50e78c9160`, registry
+  `0x45fE53C26ded609f1F8d240270d303e99555096e`, ScopedAuthorization
+  `0x6BD64643d244386462bEcdbD4a90bF62C60e7e7f`, paymaster
+  `0x39786a85EB2A5f5199B6D8423Ca9f16e26C178E4`, policy
+  `0x5a126bdc3441742b235637ed9d338699a308d51704e97af3802dfc3e1c93757f`,
+  EP deposit 0.045 PHRS, `isLive=true`. Defender/stream/reservation
+  absent by design — scoped-enforcement proof unit, not a full
+  production unit; singleton/unit unchanged. Independently verified
+  read-only (25/25 script checks + discriminating evaluate/validate
+  `eth_call`s): `evidence/scoped-authorization-deploy/RESULT.md`.
+  LIMITATIONS #13 updated. R-23 remains OPEN. Nothing submitted or
+  emailed.
+
 ## ScopedAuthorization per-operation scope enforcement (2026-12-11 night, High fix)
 
 - **Fixed in repo contracts, NOT redeployed:** the disclosed High

@@ -147,18 +147,22 @@ design/threat model: `docs/ARCHITECTURE.md`.
   validation stipends and is **advisory-only by owner decision**
   (documented limitation); realistic configurations work
   (`check()` 57,109 / 60,000 gas).
-- **Scoped authorization (scope enforced per operation in repo
-  contracts; redeploy pending — Limitations #13):** EIP-712 grants
-  whose target/selector/maxCost are subset-checked against the policy
-  at registration **and** bound per operation: the paymaster decodes
-  the UserOp's calls and a scoped-grant-only user validates only when
+- **Scoped authorization (scope enforced per operation; live on a
+  minimal proof unit — Limitations #13):** EIP-712 grants whose
+  target/selector/maxCost are subset-checked against the policy at
+  registration **and** bound per operation: the paymaster decodes the
+  UserOp's calls and a scoped-grant-only user validates only when
   every call matches the grant's signed target+selector
   (`getAuthorizationForCalls` / `isAuthorizedScopedForCalls`;
-  29-test enforcement suite). Not yet redeployed live —
-  `ScopedAuthorization` is not deployed on Atlantic (deploy costed
-  2026-12-11 and stopped NO-GO under the authorized 0.008 PHRS cap:
-  cheapest live stack 0.017412 PHRS gas + ≥0.0418 PHRS funding;
-  `evidence/scoped-authorization-deploy/PLAN_AND_BLOCKER.md`) — and a user who
+  29-test enforcement suite). Deployed 2026-12-11 on Atlantic as a
+  scoped-enforcement proof unit (registry
+  `0x45fE53C26ded609f1F8d240270d303e99555096e`, ScopedAuthorization
+  `0x6BD64643d244386462bEcdbD4a90bF62C60e7e7f`, paymaster
+  `0x39786a85EB2A5f5199B6D8423Ca9f16e26C178E4`, EP deposit 0.045 PHRS,
+  `isLive=true`; defender/stream/reservation absent by design — not a
+  full production unit; singleton/unit unchanged and still
+  scope-blind; verified in/out-of-scope validation behaviour,
+  `evidence/scoped-authorization-deploy/RESULT.md`) — and a user who
   also holds a registry grant keeps that independent broader grant.
 - **Topology bound:** unit topology confines a compromised sponsor to
   its own policy's deposit (MED-1 B-1:1, owner-accepted).
@@ -168,8 +172,8 @@ design/threat model: `docs/ARCHITECTURE.md`.
 
 Residual risk is disclosed, not hidden: **R-23 is OPEN**
 (cancel/revoke halves mechanism-safe only, cumulative loss unbounded).
-The ScopedAuthorization per-operation scope High is **fixed in repo
-contracts, pending redeploy** (not live on Atlantic) — see
+The ScopedAuthorization per-operation scope High is **fixed and live
+on the minimal proof unit** (singleton/unit unchanged) — see
 [Limitations](#limitations-disclosed-not-hidden).
 
 ## Quota boundaries — proven on-chain (ChallengeSponsor)

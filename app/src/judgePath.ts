@@ -148,8 +148,8 @@ export const LIMITATIONS_SUMMARY: readonly LimitationRow[] = [
       'Live monitor runs as detector/monitor/gaspass_monitor.py; the dashboard shows a labelled snapshot, never a live feed.',
   },
   {
-    title: 'ScopedAuthorization fix not yet redeployed live',
+    title: 'ScopedAuthorization live on proof unit only',
     detail:
-      'Per-operation target/selector scope enforcement is fixed in repo with adversarial tests; live enforcement needs the separate deploy+wire step.',
+      'Per-operation target/selector enforcement is live on the minimal proof unit (paymaster 0x39786a85EB2A5f5199B6D8423Ca9f16e26C178E4, defender/stream/reservation absent, no sponsored UserOp claimed); singleton/unit remain scope-blind. See docs/LIMITATIONS.md #13.',
   },
 ] as const;
