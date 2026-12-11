@@ -101,5 +101,5 @@ Realistic QuotaEngine `check()` 57,109 gas (2,891 margin); paymaster
 wei-exact; five live UserOps op1–op5). GasPassWillPayPolicy deployed
 as a parity-only policy ledger; Gap 4 registration-ready native
 sponsor undeployed/organizer-gated. R-23 remains OPEN (hardening
-evidence local), streams OFF. Bundle: 125 files (see MANIFEST.md).
+evidence local), streams OFF. Bundle: 128 files (see MANIFEST.md).
 Demo v4 recording shows SDK 315, current 351.

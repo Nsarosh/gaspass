@@ -41,5 +41,28 @@ check('op1 failure disclosed, not success',
   /FAILED/.test(claims.claims.find(c => c.id === 'op1-singleton-failed').outcome));
 check('willPay ledger holds 0 wei, no live native claim',
   claims.claims.find(c => c.id === 'willpay-adapter-ledger').wei.fundsHeldWei === '0');
+// S3b expansion: npm package claim vs sdk/package.json (offline; no registry fetch).
+const pkg = JSON.parse(readFileSync(join(root, 'sdk/package.json'), 'utf8'));
+const npmClaim = claims.claims.find(c => c.id === 'npm-gaspass-sdk');
+check('npm claim matches sdk/package.json name/version/bin',
+  !!npmClaim && npmClaim.package.name === pkg.name &&
+  npmClaim.package.version === pkg.version &&
+  !!pkg.bin?.[npmClaim.package.bin]);
+check('npm claim states offline-only verification',
+  /does not fetch registry/.test(npmClaim.outcome));
+// Organizer-email status must stay honest: sent, but no reply/registration/funding.
+const emailClaim = claims.claims.find(c => c.id === 'organizer-email-willpay');
+check('organizer email: sent 2026-12-12, reply/registration/funding not claimed',
+  !!emailClaim && emailClaim.email.to === 'code@pharos.xyz' &&
+  emailClaim.email.sent === '2026-12-12' &&
+  emailClaim.email.replyReceived === false &&
+  emailClaim.email.registrationDone === false &&
+  emailClaim.email.fundingDone === false);
+// Demo v4 staleness disclosure must not present v5 as uploaded.
+const demoClaim = claims.claims.find(c => c.id === 'demo-v4-staleness');
+check('demo v4 staleness disclosed, v5 not uploaded',
+  !!demoClaim && demoClaim.demo.v5Uploaded === false &&
+  demoClaim.demo.renderedSdk === '315/315' &&
+  demoClaim.demo.currentSdk === '372/372');
 console.log(`claims: ${pass} pass, ${fail} fail (${claims.claims.length} claims)`);
 process.exit(fail ? 1 : 0);
