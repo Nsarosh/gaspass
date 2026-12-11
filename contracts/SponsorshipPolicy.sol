@@ -178,10 +178,26 @@ library SponsorshipPolicyLib {
         returns (bool)
     {
         // Gas bounds: raising either the total or any component cap.
+        // Phase 8.5.84 (S1): component caps use EFFECTIVE values —
+        // 0 means "use maxGasPerTx" at validation, so zeroing an
+        // explicit component cap WIDENS it to the total bound and
+        // must require PAUSED like any other loosening. Comparing
+        // raw values treated that widening as tightening (and,
+        // conversely, replacing 0 with an explicit cap equal to
+        // the effective bound as loosening).
         if (newPolicy.maxGasPerTx > oldPolicy.maxGasPerTx) return true;
-        if (newPolicy.maxCallGasLimit > oldPolicy.maxCallGasLimit) return true;
-        if (newPolicy.maxVerificationGasLimit > oldPolicy.maxVerificationGasLimit) return true;
-        if (newPolicy.maxPreVerificationGas > oldPolicy.maxPreVerificationGas) return true;
+        if (
+            _effectiveComponentCap(newPolicy.maxCallGasLimit, newPolicy.maxGasPerTx)
+                > _effectiveComponentCap(oldPolicy.maxCallGasLimit, oldPolicy.maxGasPerTx)
+        ) return true;
+        if (
+            _effectiveComponentCap(newPolicy.maxVerificationGasLimit, newPolicy.maxGasPerTx)
+                > _effectiveComponentCap(oldPolicy.maxVerificationGasLimit, oldPolicy.maxGasPerTx)
+        ) return true;
+        if (
+            _effectiveComponentCap(newPolicy.maxPreVerificationGas, newPolicy.maxGasPerTx)
+                > _effectiveComponentCap(oldPolicy.maxPreVerificationGas, oldPolicy.maxGasPerTx)
+        ) return true;
 
         // Spending / count caps: compare effective caps (0 = unlimited).
         if (effectiveCap(newPolicy.maxSpendPerTx) > effectiveCap(oldPolicy.maxSpendPerTx)) return true;
@@ -211,6 +227,14 @@ library SponsorshipPolicyLib {
 
         // Allowlists: only pure removals are tightening. Any addition —
         // or any replacement that is not a strict subset — is loosening.
+        // Phase 8.5.84 (S1): length growth is loosening even when
+        // every added entry duplicates an existing one — subset
+        // membership alone let a sponsor expand the validation
+        // allowlist loop without bound on an ACTIVE policy
+        // (gas-griefing / validation DoS), which is not a pure
+        // removal in any sense that matters.
+        if (newPolicy.allowedTargets.length > oldPolicy.allowedTargets.length) return true;
+        if (newPolicy.allowedSelectors.length > oldPolicy.allowedSelectors.length) return true;
         if (!_isSubset(newPolicy.allowedTargets, oldPolicy.allowedTargets)) return true;
         if (!_isSubset(newPolicy.allowedSelectors, oldPolicy.allowedSelectors)) return true;
 
@@ -221,6 +245,11 @@ library SponsorshipPolicyLib {
         if (oldPolicy.requiresReservation && !newPolicy.requiresReservation) return true;
 
         return false;
+    }
+
+    /// @notice Effective per-component gas cap: 0 means the total bound.
+    function _effectiveComponentCap(uint256 cap, uint256 maxGasPerTx) private pure returns (uint256) {
+        return cap == 0 ? maxGasPerTx : cap;
     }
 
     /// @notice True if every element of `candidate` appears in `superset`.

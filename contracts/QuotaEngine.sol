@@ -135,6 +135,7 @@ contract QuotaEngine is IQuotaEngine, AccessControl {
     error TargetCapExceeded(address target, uint256 amount, uint256 remaining);
     error SelectorCapExceeded(bytes4 selector, uint256 amount, uint256 remaining);
     error ZeroAddress();
+    error ZeroAmount();
     error QuotaExceeded(bytes32 reason);
 
     // ---- Events (every state change) ----
@@ -684,12 +685,14 @@ contract QuotaEngine is IQuotaEngine, AccessControl {
 
     function setReserver(address reserver, bool allowed) external {
         if (!hasRole(DEFAULT_ADMIN_ROLE, msg.sender)) revert NotSponsorOrAdmin(msg.sender, bytes32(0));
+        if (reserver == address(0)) revert ZeroAddress();
         isReserver[reserver] = allowed;
         emit ReserverUpdated(reserver, allowed);
     }
 
     function setConsumer(address consumer, bool allowed) external {
         if (!hasRole(DEFAULT_ADMIN_ROLE, msg.sender)) revert NotSponsorOrAdmin(msg.sender, bytes32(0));
+        if (consumer == address(0)) revert ZeroAddress();
         isConsumer[consumer] = allowed;
         emit ConsumerUpdated(consumer, allowed);
     }
@@ -985,6 +988,13 @@ contract QuotaEngine is IQuotaEngine, AccessControl {
         if (!isReserver[msg.sender] && msg.sender != reg.sponsor && !hasRole(DEFAULT_ADMIN_ROLE, msg.sender)) {
             revert NotReserver(msg.sender);
         }
+        // Phase 8.5.84 (S1): a zero-amount or zero-user reservation
+        // commits nothing yet consumes a live-reservation slot
+        // (concurrency griefing by an authorized reserver) and
+        // permanently burns the reservation id. Reject both, as
+        // SponsorshipReservation.reserve already does.
+        if (user == address(0)) revert ZeroAddress();
+        if (amount == 0) revert ZeroAmount();
         if (_reservations[reservationId].status != ReservationStatus.None) {
             revert ReservationAlreadyExists(reservationId);
         }

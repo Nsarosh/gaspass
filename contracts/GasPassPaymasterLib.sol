@@ -26,7 +26,11 @@ enum StreamWiringStatus {
     StreamPolicyMismatch,
     SpenderNotAuthorized,
     StreamNotFound,
-    Cancelled
+    Cancelled,
+    // Phase 8.5.84 (S1): appended (existing values unchanged) —
+    // the linked stream belongs to a different USER than the op
+    // sender (same policy). See `_streamWiringStatus`.
+    StreamUserMismatch
 }
 
 /// @notice The paymaster addresses the advisory evaluation reads.
@@ -443,6 +447,17 @@ library GasPassPaymasterLib {
     ///         `CallerNotPolicyPaymaster` and (with D2-R) fall back
     ///         to base. Rejected here instead, at validation.
     error StreamPolicyMismatch(bytes32 streamId, bytes32 streamPolicyId, bytes32 policyId);
+    /// @notice Phase 8.5.84 (S1): the stream linked to
+    ///         (policyId, user) belongs to a DIFFERENT user — its
+    ///         `user` (field 1 of `GasStreamController.Stream`)
+    ///         is not the op sender. The policy check alone let
+    ///         one user's accrued stream quota fund another
+    ///         user's ops (cross-user quota confusion: validation
+    ///         counted it, postOp debited it, because
+    ///         `spendFromStream` gates only on the policy's
+    ///         paymaster). Rejected at validation, like the
+    ///         policy mismatch.
+    error StreamUserMismatch(bytes32 streamId, address streamUser, address user);
     error StreamSpenderNotAuthorized(bytes32 streamId, address spender);
     error StreamDebitFailed(bytes32 streamId, uint256 amount);
     error StreamNotFound(bytes32 streamId);
@@ -1680,10 +1695,16 @@ library GasPassPaymasterLib {
             // Cannot fail here in practice — the read succeeded one
             // call ago — and any failure would fail validation
             // closed anyway.
-            (bool policyOk, bytes32 streamPolicyId) =
-                _streamPolicyId(addrs.streamController, streamOf[policyId][user]);
+            (bool policyOk, bytes32 streamPolicyId,) =
+                _streamPolicyAndUser(addrs.streamController, streamOf[policyId][user]);
             if (!policyOk) revert StreamControllerInvalid();
             revert StreamPolicyMismatch(streamOf[policyId][user], streamPolicyId, policyId);
+        }
+        if (status == StreamWiringStatus.StreamUserMismatch) {
+            (bool userOk,, address streamUser) =
+                _streamPolicyAndUser(addrs.streamController, streamOf[policyId][user]);
+            if (!userOk) revert StreamControllerInvalid();
+            revert StreamUserMismatch(streamOf[policyId][user], streamUser, user);
         }
         if (status == StreamWiringStatus.SpenderNotAuthorized) {
             revert StreamSpenderNotAuthorized(streamOf[policyId][user], address(this));
@@ -2328,16 +2349,24 @@ library GasPassPaymasterLib {
     ///         (`ControllerInvalid`). A real `GasStreamController`
     ///         always implements `getStream`, so an unreadable read
     ///         means the wired controller is not one.
-    function _streamPolicyId(address streamController, bytes32 streamId)
+    function _streamPolicyAndUser(address streamController, bytes32 streamId)
         internal
         view
-        returns (bool ok, bytes32 streamPolicyId)
+        returns (bool ok, bytes32 streamPolicyId, address streamUser)
     {
         (bool success, bytes memory ret) = streamController.staticcall{gas: VALIDATION_STREAM_CALL_GAS}(
             abi.encodeWithSelector(GET_STREAM_SELECTOR, streamId)
         );
-        if (!success || ret.length < 32) return (false, bytes32(0));
-        return (true, abi.decode(ret, (bytes32)));
+        // Phase 8.5.84 (S1): both leading words are required —
+        // policyId (field 0) and user (field 1). A short return
+        // fails closed exactly like an unreadable read.
+        if (!success || ret.length < 64) return (false, bytes32(0), address(0));
+        streamPolicyId = abi.decode(ret, (bytes32));
+        assembly {
+            // Second word of the returned struct, masked to an address.
+            streamUser := and(mload(add(ret, 64)), 0xffffffffffffffffffffffffffffffffffffffff)
+        }
+        return (true, streamPolicyId, streamUser);
     }
 
     /// @notice Verify the wiring of the stream linked to (policy, user).
@@ -2430,9 +2459,16 @@ library GasPassPaymasterLib {
             // `accruedQuota` reads above. An unreadable read fails
             // closed (`ControllerInvalid`): a real
             // `GasStreamController` always implements `getStream`.
-            (bool policyOk, bytes32 streamPolicyId) = _streamPolicyId(addrs.streamController, streamId);
+            (bool policyOk, bytes32 streamPolicyId, address streamUser) =
+                _streamPolicyAndUser(addrs.streamController, streamId);
             if (!policyOk) return StreamWiringStatus.ControllerInvalid;
             if (streamPolicyId != policyId) return StreamWiringStatus.StreamPolicyMismatch;
+            // Phase 8.5.84 (S1): the stream's OWN user must equal
+            // the op sender — same placement rationale as the
+            // policy check above (inactive streams never reach
+            // here and pin bytes32(0), so a mismatched cancelled
+            // link still settles base-only).
+            if (streamUser != user) return StreamWiringStatus.StreamUserMismatch;
             return StreamWiringStatus.Ok;
         } catch {
             return StreamWiringStatus.StreamNotFound;
