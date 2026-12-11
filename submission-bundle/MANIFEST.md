@@ -1,18 +1,18 @@
 # GasPass Submission Bundle — Manifest
 
-Demo video v3 published 2026-12-11 as public GitHub Release asset (owner-approved): https://github.com/Nsarosh/gaspass/releases/tag/demo-v3 (`gaspass-demo-v3.mp4`, 22,338,900 bytes). Phase 8.5.96 (2026-12-11): all 56 former Foundry failures + 2 skips fixed — suite fully green at 1,527 passed / 0 failed / 0 skipped (104 suites, exit 0; 21 test-rig setup + 35 outdated expectations, 0 contract bugs, changes only under `tests/`). CI Foundry job is an exact green gate (`passed ≥ 1,527`, `failed = 0`, `skipped = 0`, forge exit 0). Bundle re-synced and this manifest regenerated 2026-12-11. Bundle: 91 files total (90 listed below + this MANIFEST.md). Public repository live at https://github.com/Nsarosh/gaspass (public, default branch `main`, MIT detected by GitHub). Gates: Foundry 1,527/0/0, SDK 301/301, app 307/307, detector 377/377, monitor 38/38. Source tree: branch `phase-8577-nemotron-audit`; final submitted commit recorded at submission.
+Phase 8.5.97 (2026-12-11) Competitive Gap Closure: kata-format evidence pack (`evidence/challenge-sponsor/KATA_EVIDENCE.md`), evaluator checklist + limitations one-pager + native willPay adapter doc + preflight CLI doc + hosted-demo plan (prepared, not deployed) added to `feature-ui/`. One-command judge repro (`./judge-repro.sh`, fresh-copy PASS 68s) and preflight-guard CLI delivered in repo; original native willPay policy adapter local-only (35 tests, not deployed, organizer-gated funding). Demo video v3 public: https://github.com/Nsarosh/gaspass/releases/tag/demo-v3. Gates: Foundry 1,562/0/0 (105 suites), SDK 315/315, app 307/307, detector 377/377, monitor 38/38, CI green incl. new judge-repro job. Bundle re-synced and this manifest regenerated 2026-12-11. Bundle: 97 files total (96 listed below + this MANIFEST.md). Public repository live at https://github.com/Nsarosh/gaspass (public, default branch `main`, MIT). Source tree: branch `phase-8577-nemotron-audit`; final submitted commit recorded at submission.
 Copies verified byte-identical to sources (SHA-256) at integration time, except bundle-only README.md, SOURCE_REFERENCE.md, and this MANIFEST.md.
 This manifest lists every bundle file except itself; regenerate it if any bundle file changes.
 
 | File | Bytes | SHA-256 (first 16) |
 |---|---:|---|
-| `EVIDENCE_PACK_INDEX.md` | 11,565 | `8a5afe8f17c52191` |
-| `FINAL_SUBMISSION_SUMMARY.md` | 7,596 | `fcebd9e9aa763551` |
-| `PROJECT_README.md` | 20,045 | `b621aa47a08ccc24` |
+| `EVIDENCE_PACK_INDEX.md` | 11,597 | `2d75cf5402876922` |
+| `FINAL_SUBMISSION_SUMMARY.md` | 7,596 | `d93fa54022d6b8b0` |
+| `PROJECT_README.md` | 23,608 | `85143b0c0445d390` |
 | `README.md` | 5,276 | `72a826342ab66548` |
 | `SOURCE_REFERENCE.md` | 4,132 | `e74cd1b091813055` |
-| `SUBMISSION_CHECKLIST.md` | 11,540 | `3ad4ceb265c953de` |
-| `SUBMISSION_README.md` | 19,345 | `d751ae32cd3c4d1b` |
+| `SUBMISSION_CHECKLIST.md` | 11,573 | `6664d553bc4babc7` |
+| `SUBMISSION_README.md` | 19,471 | `c10268a3911e358c` |
 | `SUBMISSION_ROUTE_AND_READINESS.md` | 10,201 | `fb01a23f04845503` |
 | `audit/ARCHITECTURE_REVIEW.md` | 9,963 | `2303be8209283fc5` |
 | `audit/BUG_FIX_REPORT.md` | 11,773 | `4f713e05dbd4fb18` |
@@ -25,6 +25,7 @@ This manifest lists every bundle file except itself; regenerate it if any bundle
 | `audit/TEST_EVIDENCE.md` | 11,772 | `853f4dc75d9179e8` |
 | `deployment/DEPLOYMENT_RECORD_NOTE.md` | 1,790 | `d667f686a4c6024e` |
 | `deployment/atlantic-testnet.json` | 2,029 | `d9cced58cd6094d8` |
+| `evidence/challenge-sponsor/KATA_EVIDENCE.md` | 13,593 | `1eca8fb3a207ef86` |
 | `evidence/challenge-sponsor/README.md` | 3,958 | `6b6211bfcc8d5968` |
 | `evidence/challenge-sponsor/RESULTS.md` | 3,311 | `2e8bb148dd2a9cd4` |
 | `evidence/challenge-sponsor/STEP0_GATE.md` | 3,645 | `0a78e9098449ca53` |
@@ -41,20 +42,25 @@ This manifest lists every bundle file except itself; regenerate it if any bundle
 | `feature-ui/APP_DASHBOARD_GUIDE.md` | 17,245 | `e7641689c8bcfd4d` |
 | `feature-ui/ARCHITECTURE_OVERVIEW.md` | 10,875 | `8cb9b836605a7fe8` |
 | `feature-ui/AUTHORIZATION_SPEC.md` | 12,535 | `1f5628fc784fcad0` |
-| `feature-ui/CI.md` | 4,746 | `79be21717a2e2870` |
+| `feature-ui/CI.md` | 5,221 | `3052f7bc40d7ab86` |
 | `feature-ui/COMPONENT_INVENTORY.md` | 6,755 | `fb7dbfea0dd65e82` |
 | `feature-ui/DASHBOARD_GUIDE.md` | 15,940 | `1b0f4c3815d25eb1` |
 | `feature-ui/DEMO_SCRIPT.md` | 6,007 | `fecdae96ef902982` |
+| `feature-ui/EVALUATOR_CHECKLIST.md` | 9,478 | `23d1f90fbe1cf89f` |
 | `feature-ui/EXPLAINABILITY.md` | 6,455 | `e010cfeeab3953bd` |
-| `feature-ui/FAQ.md` | 12,892 | `868cdb09ec3be759` |
+| `feature-ui/FAQ.md` | 12,957 | `cc34e888af65224d` |
 | `feature-ui/FEATURE_EXPANSION_REPORT.md` | 18,325 | `c5307c59cae192e5` |
 | `feature-ui/FRONTEND_ARCHITECTURE.md` | 8,445 | `27c4606ddab9fb45` |
+| `feature-ui/HOSTED_DEMO_PLAN.md` | 2,385 | `0281053001ec59c0` |
 | `feature-ui/INTEGRATION_GUIDE.md` | 14,755 | `9f7e7c443c25c44c` |
+| `feature-ui/LIMITATIONS.md` | 7,777 | `7ec10f4885381746` |
+| `feature-ui/NATIVE_WILLPAY_ADAPTER.md` | 10,212 | `ce7183f0b6fc99f6` |
 | `feature-ui/PHASE_1_COMPLETION_REPORT.md` | 8,560 | `8c4ae17dc4ddeb08` |
-| `feature-ui/QUICKSTART.md` | 8,356 | `7f2c948eabb561b3` |
+| `feature-ui/PREFLIGHT_CLI.md` | 8,430 | `df8243f38d830f43` |
+| `feature-ui/QUICKSTART.md` | 9,855 | `c956cf2b5116b80b` |
 | `feature-ui/QUOTA_ENGINE_SPEC.md` | 26,976 | `ed948b9d745dcaab` |
 | `feature-ui/RECONCILE.md` | 10,877 | `180a8ea95d9e226b` |
-| `feature-ui/SDK_README.md` | 31,821 | `0d0263accda48a7f` |
+| `feature-ui/SDK_README.md` | 31,974 | `3b1c58f140a08198` |
 | `feature-ui/SIMULATION.md` | 8,098 | `e94c2ae39a542e4a` |
 | `feature-ui/UIUX_TRUST_OVERHAUL_REPORT.md` | 5,345 | `3a255d3067c6e818` |
 | `feature-ui/UI_DESIGN_SYSTEM.md` | 8,370 | `3f90632674a2ae17` |
@@ -91,7 +97,7 @@ This manifest lists every bundle file except itself; regenerate it if any bundle
 | `screenshots/screenshot-report.json` | 7,920 | `a0653673c9ac4e0c` |
 | `submission/DEADLINE_REGISTRATION_CHECKLIST.md` | 6,053 | `52769d92072db6fc` |
 | `submission/EMAIL_DECISION_BRIEF_DEC15.md` | 6,184 | `37494b65ed7fd316` |
-| `submission/FINAL_FORM_DRAFT.md` | 16,156 | `4a8753e107dc9d49` |
+| `submission/FINAL_FORM_DRAFT.md` | 16,512 | `c90c102b78e4357e` |
 | `submission/README.md` | 1,320 | `bf99f7d9b50bb251` |
 | `submission/SUBMISSION_DAY_RUNBOOK.md` | 9,539 | `358107ec8dc5f14b` |
 | `submission/SUBMISSION_PREVIEW.png` | 374,613 | `a2553a4d35cc5742` |

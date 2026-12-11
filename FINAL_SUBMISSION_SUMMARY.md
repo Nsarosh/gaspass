@@ -43,10 +43,10 @@ session run).
 
 ## Headline numbers (Session 4 integration; Foundry/detector labelled)
 
-- Foundry **1,527 passed / 0 failed / 0 skipped** (104 suites, exit 0,
+- Foundry **1,562 passed / 0 failed / 0 skipped** (105 suites, exit 0,
   fully green since Phase 8.5.96; the former 56 failures + 2 skips were
   test-rig setup and outdated expectations, zero contract bugs).
-- SDK **301/301**, app **307/307** (typecheck + build exit 0; SDK
+- SDK **315/315**, app **307/307** (typecheck + build exit 0; SDK
   typecheck:examples + offline quickstart also exit 0), detector
   **377/377**, monitor **38/38** (detector measured at `f56148a`).
 - Elite hardening: **42 findings, 34 fixed, 0 CRITICAL / 5 HIGH** remaining

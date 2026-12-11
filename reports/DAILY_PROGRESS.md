@@ -304,3 +304,28 @@ FINAL_SUBMISSION_SUMMARY + bundle mirrors, manifest regenerated,
 secret scan clean), committed and pushed to `gaspass` `main`.
 No form submission, email, hosting beyond this release asset,
 transaction, signing, or spending.
+
+## 2026-12-11 — Phase 8.5.97 Competitive Gap Closure
+
+Coordinator + 3 sergeants, improve mode (ready by Dec 15). Delivered:
+(1) Kata-format evidence pack (`evidence/challenge-sponsor/KATA_EVIDENCE.md`,
+6 cases boundary→prediction→receipt→remainingBudgetWei+block, numbers
+script-verified vs evidence JSON), evaluator checklist
+(`docs/EVALUATOR_CHECKLIST.md`), limitations one-pager
+(`docs/LIMITATIONS.md`). (2) One-command judge repro `./judge-repro.sh`
+(5 steps, fresh-copy PASS in 68s incl. cold install, honest FAIL/exit
+nonzero on any step failure) + preflight-guard CLI
+(`npm --prefix sdk run preflight`, accept/reject/limited + Decision
+0/8/9 + remediation, exit 0/2/3/1, 14 new tests, SDK 315/315) + new
+CI `judge-repro` job. (3) Original native willPay policy adapter
+(`contracts/native/GasPassWillPayPolicy.sol`, 6,438 B runtime, 35 new
+Foundry tests incl. exact-edge/over-edge/gas-limit parity, reserve
+kept on revert; NOT deployed, live funding organizer-gated, no live
+native sponsorship claimed; zero production contract changes).
+Foundry 1,562/0/0 (105 suites), SDK 315/315, app 307/307. README
+stale 56-failure line fixed; counts updated across docs/bundle; CI
+Foundry gate raised to passed ≥ 1,562. Bundle re-synced, manifest
+regenerated, secret scan clean, committed and pushed to `gaspass`
+`main` (SHA + CI run in git log). Hosted demo: GitHub Pages plan
+prepared only, not deployed (owner decision). No form submission,
+email, hosting/deployment, transaction, signing, or spending.

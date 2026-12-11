@@ -1,0 +1,159 @@
+# GasPass preflight-guard CLI
+
+A small guard a dApp or sponsor can run **before** asking for
+sponsorship: given a declared gas limit, a max fee, and the remaining
+quota, would this call be accepted — and if not, exactly which
+boundary rejects it and what fixes it?
+
+> **Preflight only — no transaction sent.** No network, no wallet, no
+> signing, no secrets, no quota consumed, no chain state read. The
+> snapshot is exactly what you pass on the command line (source
+> `manual`); the CLI assumes the wallet is authorized and the
+> target/selector are allowlisted, and that the sponsor is not paused
+> unless `--paused` is given. It predicts sponsor approval against
+> those supplied values — it does not prove they are current. Model a
+> stale snapshot with `--snapshot-age-seconds`: past 60 s an otherwise
+> accepting verdict is downgraded to `limited`, never silently passed.
+
+Source: `sdk/examples/preflight-cli.ts`, wrapping `simulatePolicy`
+(`sdk/SIMULATION.md`) and `explainSimulation` /
+`formatQuotaExplanation` (`sdk/EXPLAINABILITY.md`). Defaults mirror
+the recorded ChallengeSponsor evidence snapshot
+(`evidence/challenge-sponsor/`, block 34,405,378):
+`maxGasLimitPerTx` 300,000, ReferenceApp target, `run(uint256)`
+selector `0xa444f5e9`. Decision codes are the recorded
+`checkPayment` parity values: **0 Approved, 8 GasLimitTooHigh,
+9 InsufficientBudget** — no other code is ever invented; when another
+boundary decides (paused, stale), the Decision is reported as `n/a`.
+
+## Usage
+
+```bash
+npm --prefix sdk install   # once; may need network
+npm --prefix sdk run preflight -- --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02
+npm --prefix sdk run preflight -- --help
+```
+
+| Flag | Meaning |
+|---|---|
+| `--gas-limit <gas>` | Declared gas limit, integer > 0 (required). Pharos charges by declared `gas_limit`, so the reserve is `gasLimit × maxFeePerGas`. |
+| `--fee-gwei <gwei>` | Max fee per gas in gwei, up to 9 decimals — `200.000000001` is exact to 1 wei. |
+| `--max-fee-per-gas-wei <wei>` | Same, in wei (give exactly one fee flag). |
+| `--quota-pros <PROS>` | Remaining quota in PROS, up to 18 decimals. |
+| `--quota-wei <wei>` | Same, in wei (give exactly one quota flag). |
+| `--max-gas-limit <gas>` | Per-tx gas cap (default 300000). |
+| `--wallet` / `--target` / `--selector` | Snapshot labels (evidence defaults). |
+| `--paused` | Model a paused sponsor. |
+| `--snapshot-age-seconds <n>` | Age of the supplied snapshot; > 60 → `limited`. |
+| `--json` | Machine-readable output; bigints as strings, `transactionSent: false`. |
+
+All parsing is exact integer arithmetic — no floats, no rounding.
+Malformed input (negative, fractional gas, too many decimals,
+conflicting flags, bad address) is a usage error, never an accept.
+
+**Exit codes:** `0` accept, `2` reject, `3` limited, `1` usage
+error. A reject/limited exit code is the guard doing its job, so a
+shell pipeline can gate on it directly.
+
+## Evidence-parity examples (real captured output)
+
+These are the recorded Session 2 `checkPayment` cases. Verdict,
+Decision, reserve, and quota-after below are the CLI's actual output
+(the `Provenance: capturedAt=…` line varies per run); they are pinned
+by `sdk/test/preflight-cli.test.ts` and re-verified by
+`./judge-repro.sh` step 5.
+
+| Case | Command (after `npm --prefix sdk run preflight --`) | Verdict | Quota after | Exit |
+|---|---|---|---|---|
+| A | `--gas-limit 150000 --fee-gwei 1 --quota-pros 0.02` | accept, Decision 0 (Approved) | 19850000000000000 wei (0.01985 PROS) | 0 |
+| B | `--gas-limit 150000 --fee-gwei 1 --quota-pros 0.01` | accept, Decision 0 (Approved) | 9850000000000000 wei (0.00985 PROS) | 0 |
+| C | `--gas-limit 150000 --fee-gwei 1 --quota-pros 0` | reject, Decision 9 (InsufficientBudget), shortfall 150000000000000 wei | -150000000000000 wei | 2 |
+| Exact edge | `--gas-limit 100000 --fee-gwei 200 --quota-pros 0.02` | accept, Decision 0, exact quota edge | 0 wei | 0 |
+| Over edge | `--gas-limit 100000 --max-fee-per-gas-wei 200000000001 --quota-pros 0.02` | reject, Decision 9, shortfall 100000 wei | -100000 wei | 2 |
+| Gas cap | `--gas-limit 300001 --fee-gwei 1 --quota-pros 0.02` | reject, Decision 8 (GasLimitTooHigh) | 19699999000000000 wei (0.019699999 PROS) | 2 |
+| Stale | A + `--snapshot-age-seconds 3600` | limited, Decision n/a | 19850000000000000 wei (0.01985 PROS) | 3 |
+
+Full human output for case A:
+
+```text
+GasPass preflight guard — PREFLIGHT ONLY, no transaction sent.
+Input: gasLimit=150000 maxFeePerGas=1000000000 wei quota=20000000000000000 wei (0.02 PROS) maxGasLimit=300000 snapshotAge=0s
+Reserve: 150000000000000 wei (0.00015 PROS) = gasLimit x maxFeePerGas (Pharos charges by declared gas_limit)
+Verdict: accept  Decision 0 (Approved)
+Quota after: 19850000000000000 wei (0.01985 PROS)
+
+Simulation: would be accepted — no transaction sent
+Outcome: accepted (confidence: derived)
+Simulation — no transaction sent. ACCEPT: reserve 150000000000000 wei fits every evaluated boundary, leaving 19850000000000000 wei of quota.
+Reserve: 150000000000000 wei = gasLimit 150000 gas x maxFeePerGas 1000000000 wei/gas
+Quota: before 20000000000000000 wei, after 19850000000000000 wei
+- [PASS] sponsor not paused: current unknown, limit unknown, remaining unknown — Sponsor is not paused.
+- [PASS] wallet authorized: current unknown, limit unknown, remaining unknown — Wallet holds a grant/authorization.
+- [PASS] target allowlisted: current unknown, limit unknown, remaining unknown — Target 0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983 is allowlisted.
+- [PASS] selector allowlisted: current unknown, limit unknown, remaining unknown — Selector 0xa444f5e9 is allowlisted.
+- [PASS] gasLimit <= maxGasLimitPerTx: current 150000 gas, limit 300000 gas, remaining 150000 gas — gasLimit 150000 is within the per-tx bound 300000.
+- [PASS] remaining quota: current 150000000000000 wei, limit 20000000000000000 wei, remaining 19850000000000000 wei — Reserve 150000000000000 wei fits the remaining quota (20000000000000000 wei), leaving 19850000000000000 wei.
+- [PASS] call value (not part of the gas reserve): current 0 wei, limit unknown, remaining unknown — Call value 0 wei is not sponsored gas and is excluded from the reserve; no value cap was supplied to check it against.
+Raw: decision=0 (Approved)
+Provenance: source=manual, capturedAt=<unix seconds at run time>, block=unknown, age=0 s, stale=false
+
+Preflight only — no transaction sent, no quota consumed, no chain state read.
+```
+
+Over-edge remediation (exact numbers, from the same run):
+
+```text
+Verdict: reject  Decision 9 (InsufficientBudget)
+Quota after: -100000 wei (-0.0000000000001 PROS)  shortfall=100000 wei
+Remediation: Lower gasLimit to at most 99999 at this fee, or maxFeePerGas to at most 200000000000 wei at this gasLimit, or ask the sponsor for more quota.
+```
+
+Zero-quota remediation:
+
+```text
+Remediation: Ask the sponsor for quota first: at least 150000000000000 wei (0.00015 PROS) for this call — no positive gasLimit fits a zero quota.
+```
+
+## JSON mode
+
+```bash
+npm --prefix sdk run preflight -- --gas-limit 100000 \
+  --max-fee-per-gas-wei 200000000001 --quota-pros 0.02 --json
+# exit code 2
+```
+
+Excerpt of the real output (full output also carries per-check
+boundaries and provenance):
+
+```json
+{
+  "tool": "gaspass-preflight",
+  "preflightOnly": true,
+  "transactionSent": false,
+  "verdict": "reject",
+  "decisionCode": 9,
+  "decisionName": "InsufficientBudget",
+  "exitCode": 2,
+  "reserveWei": "20000000000100000",
+  "quotaAfterWei": "-100000",
+  "shortfallWei": "100000",
+  "atQuotaBoundary": false,
+  "maxAffordableGasLimit": "99999",
+  "maxAffordableFeePerGasWei": "200000000000"
+}
+```
+
+## Limits
+
+- The CLI evaluates the snapshot **you** supply. For a live decision,
+  read quota/caps/paused from chain state you trust (SDK inspector,
+  `sdk/README.md`) and pass those values in; a stale or invented
+  snapshot yields a verdict about that snapshot, not about the chain.
+- It predicts sponsor approval at the snapshot, not target execution
+  success, bundler acceptance, or inclusion. After a real submission,
+  verify with `reconcileReceipt` (`sdk/RECONCILE.md`) instead of
+  trusting a success claim.
+- GasPass-policy-only boundaries (daily/window caps, sponsor budget,
+  expiry) are available through `simulatePolicy` directly
+  (`sdk/SIMULATION.md`); this demo CLI covers the recorded
+  ChallengeSponsor gas/quota boundaries plus paused/stale.

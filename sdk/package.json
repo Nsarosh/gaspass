@@ -34,7 +34,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck:examples": "tsc -p tsconfig.examples.json --noEmit",
-    "example:quickstart": "tsx examples/quickstart.ts"
+    "example:quickstart": "tsx examples/quickstart.ts",
+    "preflight": "tsx examples/preflight-cli.ts"
   },
   "type": "module",
   "types": "./dist/index.d.ts",

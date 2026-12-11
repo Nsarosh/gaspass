@@ -18,6 +18,40 @@ Cloning: use a recursive clone so the Foundry submodule
 `forge test`. The offline quickstart (path 1) does not need the
 submodule.
 
+## 0. One-command judge repro
+
+From a fresh clone, at the repo root — no Foundry, no submodule, no
+wallet/signing/secrets, no transaction sent:
+
+```bash
+./judge-repro.sh
+```
+
+It checks Node ≥ 20, installs the SDK dependencies if needed
+(`npm --prefix sdk ci` — the one step that may need network access;
+everything after it runs offline), runs the offline quickstart
+below, a curated fast test subset (simulation / explainability /
+reconcile / quickstart / preflight-CLI suites, via
+`sdk/vitest.judge.config.ts` — no Anvil, no `forge build` artifacts),
+and the recorded ChallengeSponsor Decision-parity cases (A/B/C,
+exact edge, over edge, gas-limit cap) through the preflight CLI
+(`sdk/PREFLIGHT_CLI.md`). Every step reports PASS/FAIL; any failure
+makes the final verdict FAIL with a non-zero exit — nothing is
+skipped silently. Target runtime is under 5 minutes including a
+cold install. It does not replace the full suites in §3.
+
+Try the preflight guard directly (preflight only — no transaction
+sent; exit 0 accept / 2 reject / 3 limited / 1 usage error):
+
+```bash
+npm --prefix sdk run preflight -- --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02
+# Verdict: accept  Decision 0 (Approved), quota after 0.01985 PROS
+npm --prefix sdk run preflight -- --gas-limit 100000 --max-fee-per-gas-wei 200000000001 --quota-pros 0.02 --json
+# Verdict: reject  Decision 9 (InsufficientBudget), shortfall 100000 wei
+```
+
+Full CLI reference and evidence-parity examples: `sdk/PREFLIGHT_CLI.md`.
+
 ## 1. Offline quickstart (simulation + receipt reconciliation)
 
 From the repo root:
@@ -160,7 +194,7 @@ npm --prefix sdk run typecheck:examples
 npm --prefix sdk run build
 npm --prefix app test                  # dashboard battery
 npm --prefix app run typecheck && npm --prefix app run build
-forge test                             # 1,527 passed / 0 failed / 0 skipped —
+forge test                             # 1,562 passed / 0 failed / 0 skipped —
                                        # fully green, exits 0 (Phase 8.5.96)
 python3 -m unittest discover -s detector/tests   # needs Python 3
 python3 -m unittest discover -s detector/monitor/tests

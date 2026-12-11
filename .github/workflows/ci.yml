@@ -4,7 +4,7 @@ name: CI
 #
 # Jobs mirror docs/QUICKSTART.md §3 exactly (same commands, same order
 # constraints). Read docs/CI.md for how to interpret results. Since
-# Phase 8.5.96 the Foundry suite is fully green (1,527 passed /
+# Phase 8.5.96 the Foundry suite is fully green (1,562 passed /
 # 0 failed / 0 skipped) and the Foundry job gates on exactly that:
 # any failure, any skip, or any lost passing test fails CI. A green
 # workflow therefore means every suite, Foundry included, passes.
@@ -89,6 +89,32 @@ jobs:
       - name: SDK build
         run: npm --prefix sdk run build
 
+  judge-repro:
+    # One-command judge reproduction (Phase 8.5.97): exactly what a
+    # judge runs from a fresh clone — ./judge-repro.sh. No submodules
+    # and no Foundry: the script checks Node, installs SDK deps from
+    # the lockfile (npm ci inside the script), runs the offline
+    # quickstart, the curated simulate/explain/reconcile/quickstart/
+    # preflight test subset, and the Decision-parity cases through
+    # the preflight CLI. Any step failure fails the job (the script
+    # exits non-zero and prints a FAIL verdict).
+    name: Judge repro (one-command, offline after install)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: sdk/package-lock.json
+
+      - name: Run judge repro
+        run: ./judge-repro.sh
+
   app:
     name: App (tests + typecheck + build)
     runs-on: ubuntu-latest
@@ -143,12 +169,12 @@ jobs:
         run: python3 -m unittest discover -s detector/monitor/tests
 
   foundry:
-    # Exact green gate (Phase 8.5.96): the suite is 1,527 passed /
+    # Exact green gate (Phase 8.5.96): the suite is 1,562 passed /
     # 0 failed / 0 skipped. The parser below fails CI on any failure,
     # any skip, any drop in passing count, a non-zero forge exit, or
     # an unparseable log — no continue-on-error, nothing hidden. The
     # full log is printed, summarised, and uploaded as an artifact.
-    name: Foundry (exact green gate — 1,527 passed / 0 failed / 0 skipped)
+    name: Foundry (exact green gate — 1,562 passed / 0 failed / 0 skipped)
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -184,16 +210,16 @@ jobs:
           import os, re, sys
 
           # Exact green gate (README.md "Test evidence",
-          # docs/QUICKSTART.md §3, docs/CI.md): 1,527 passed /
+          # docs/QUICKSTART.md §3, docs/CI.md): 1,562 passed /
           # 0 failed / 0 skipped since Phase 8.5.96. Passing may
           # grow with new tests (then raise MIN_PASSED in the same
           # commit); failed/skipped must stay exactly 0.
-          MIN_PASSED = 1527
+          MIN_PASSED = 1562
           forge_exit = int(os.environ.get("FORGE_EXIT", "1"))
 
           log = open("forge-test.log", encoding="utf-8", errors="replace").read()
           # Final forge summary line, e.g.:
-          # "Ran 104 test suites ...: 1527 tests passed, 0 failed, 0 skipped"
+          # "Ran 105 test suites ...: 1562 tests passed, 0 failed, 0 skipped"
           matches = re.findall(
               r"(\d[\d,]*)\s+tests passed,\s*(\d[\d,]*)\s+failed,\s*(\d[\d,]*)\s+skipped",
               log,

@@ -166,8 +166,8 @@ simulator reproduces every boundary row offline, including the exact
 quota edge (reserve == remaining quota approves) and the +1 wei
 over-edge (rejects), in a one-command offline quickstart.
 
-Tests: SDK 301/301, dashboard app 307/307, detector 377/377, monitor
-38/38; Foundry 1,527 passed / 0 failed / 0 skipped — fully green
+Tests: SDK 315/315, dashboard app 307/307, detector 377/377, monitor
+38/38; Foundry 1,562 passed / 0 failed / 0 skipped — fully green (incl. 35 native willPay adapter tests)
 (Phase 8.5.96 fixed the former 56 failures + 2 skips, which were
 test-rig setup and outdated expectations, zero contract bugs). In-repo audits are agent/model audits, not an independent
 external audit. No production-ready or fully-secure claim is made;
@@ -211,7 +211,7 @@ ChallengeSponsor boundary A run(0) — approved, target reverted: tx 0xda5df4e61
 ChallengeSponsor control B run(1) — clean success: tx 0xd1b3209f3ca1c4677b61d6cc8f5b57f33e250890d46202783e05b4b39468bc61, block 34,405,552, receipt status 1, quota 0.01 -> 0.00985 PROS, sender delta 0, vault delta = -fee exactly.
 Zero-spend boundary checks (read-only checkPayment, block 34,405,378): reserve == remaining quota (100,000 x 200 gwei = 0.02 PROS) -> Decision 0 Approved; same at +1 wei fee -> Decision 9 InsufficientBudget; gasLimit 300,001 -> Decision 8 GasLimitTooHigh; wallet C quota 0 -> Decision 9 InsufficientBudget.
 GasPass live UserOps: op2 (unit, success) tx 0xa2015281f008e049ee1ccb78c21a7925312465dfae743ef83cb088c3eae18084, block 34,356,572; op3 (singleton, success) tx 0xe929c8765f452cfeb6a022a1db619d6b4b2a020f2d21f0ba726739083dd4f195, block 34,356,647. Both empty-batch no-ops; accounting identity exact to the wei (see long description). op1 failed on-chain (AA95 out of gas, block 34,355,831), diagnosed and disclosed.
-Full records: evidence/challenge-sponsor/RESULTS.md and JSON beside it in the repo.
+Full records: evidence/challenge-sponsor/RESULTS.md and JSON beside it in the repo; per-case kata-format pack: evidence/challenge-sponsor/KATA_EVIDENCE.md.
 ```
 
 ## 10. Verification steps for reviewers (reproducibility)
@@ -219,10 +219,10 @@ Full records: evidence/challenge-sponsor/RESULTS.md and JSON beside it in the re
 ```
 1. Clone https://github.com/Nsarosh/gaspass (public, main, MIT). Read README.md, then SUBMISSION_README.md and EVIDENCE_PACK_INDEX.md.
 2. Offline quickstart (no wallet, signing, secrets, or transaction; Node >= 20): npm --prefix sdk install (once, may need network), then npm --prefix sdk run example:quickstart. It simulates the exact quota edge (accept, Decision 0) and the +1 wei over-edge (reject, Decision 9 with remediation), reconciles boundary A and control B wei-exactly, then shows a 1-wei tamper flipping the verdict to mismatch. Expected output: docs/QUICKSTART.md.
-3. Test suites: npm --prefix sdk test (301/301; needs Anvil on PATH and forge build artifacts first — docs/QUICKSTART.md section 3 gives the exact order); dashboard app suite 307/307. Foundry: 1,527 passed / 0 failed / 0 skipped (fully green, exit 0).
+3. Test suites: npm --prefix sdk test (315/315; needs Anvil on PATH and forge build artifacts first — docs/QUICKSTART.md section 3 gives the exact order); dashboard app suite 307/307. Foundry: 1,562 passed / 0 failed / 0 skipped (fully green, exit 0).
 4. On-chain check: fetch the boundary/control tx hashes from any Atlantic RPC/explorer (eth_getTransactionReceipt); confirm receipt status, the QuotaReserved log, and quota/balance state at block-1 vs the receipt block; feed those values into reconcileReceipt (sdk/RECONCILE.md). Reconciliation proves supplied pieces agree; chain truth requires a receipt source you trust.
 5. Deployment verification script: scripts/VerifyDeployment.s.sol (historical result 24/0/0 at deployment commit 91998ce; record in deployments/atlantic-testnet.json).
-Demo script (<3 min): docs/DEMO_SCRIPT.md. Architecture: docs/ARCHITECTURE_OVERVIEW.md.
+Demo script (<3 min): docs/DEMO_SCRIPT.md. Architecture: docs/ARCHITECTURE_OVERVIEW.md. Criterion-by-criterion evidence map + 5-minute judge path: docs/EVALUATOR_CHECKLIST.md.
 ```
 
 ## 11. Tech stack
@@ -248,6 +248,10 @@ transport is unverified end-to-end. The detector live feed is unwired
 audits are agent/model audits, not an independent external audit; no
 production-ready or fully-secure claim is made.
 ```
+
+One-page limitations with impact/mitigation: `docs/LIMITATIONS.md`
+(link it if the form allows a docs URL; the paste block above stands
+alone without it).
 
 ## 13. Owner-only placeholders (fill at submission; do not guess)
 

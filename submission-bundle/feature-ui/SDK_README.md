@@ -434,9 +434,10 @@ artifacts in `out/` — see Install). One anvil instance for the whole run
 | `test/reconcile.test.ts` (25) | Receipt reconciliation (`reconcileReceipt`) wei-exact checks + tamper/mismatch cases |
 | `test/explain.test.ts` (52) | Quota explainability parity against the recorded ChallengeSponsor evidence cases |
 | `test/quickstart.test.ts` (1) | Pins the offline quickstart example's printed claims |
+| `test/preflight-cli.test.ts` (14) | Preflight-guard CLI: evidence parity (Decisions 0/8/9), exact decimal parsing, human/JSON output, exit codes |
 | `test/phase8584-sergeant2.test.ts` (29) | SDK/API hardening regressions: adversarial bundler responses, validation gaps (stubbed clients, no chain) |
 
-301 tests, all passing (18 files; clean-clone verified 2026-12-11,
+315 tests, all passing (19 files; 301 clean-clone verified 2026-12-11,
 Phase 8.5.92 Session 7 — after `forge build`, see Install).
 `npm run typecheck` and `npm run typecheck:examples` (which covers
 `src/`, `examples/`, `templates/`, and `test/`) both exit 0 — the 30

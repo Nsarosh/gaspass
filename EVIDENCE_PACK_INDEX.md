@@ -114,11 +114,11 @@ preserved as history, not rewritten.
 ## Consistency state at Phase 8.5.96 (2026-12-11; supersedes the
 Phase 8.5.89 Session 4 integration state)
 
-- Foundry `forge test`: **1,527 passed / 0 failed / 0 skipped (1,527)**,
+- Foundry `forge test`: **1,562 passed / 0 failed / 0 skipped (1,562)**,
   104 suites, exit 0 — fully green. Phase 8.5.96 fixed all 56 former
   failures + 2 skips (21 test-rig setup, 35 outdated expectations,
   0 contract bugs; changes only under `tests/`).
-- SDK `npm test` (vitest): **301/301** (18 files), exit 0;
+- SDK `npm test` (vitest): **315/315** (19 files; +14 preflight-CLI Phase 8.5.97), exit 0;
   `typecheck`, `typecheck:examples`, `example:quickstart`, and build
   exit 0.
 - Detector Python: **377/377** (`detector/tests`), monitor **38/38**

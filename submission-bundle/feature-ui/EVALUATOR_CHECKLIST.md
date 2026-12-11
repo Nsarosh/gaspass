@@ -1,0 +1,122 @@
+# Evaluator Checklist — GasPass (Build Gasless on Pharos)
+
+Phase 8.5.97 (docs only). This page maps each judging criterion to the
+exact place its evidence lives — file, transaction hash, or command —
+so nothing has to be taken on trust. Repository:
+https://github.com/Nsarosh/gaspass (public, `main`, MIT). Chain: Pharos
+Atlantic testnet, chain ID 688689. Track: **Preflight Guard / Monitor
+(SDK or CLI)** — see "Track fit" below for why that label, and its one
+open confirmation.
+
+## 5-minute judge path
+
+1. **Read the boundary table** (1 min): `README.md` §"Quota boundaries
+   — proven on-chain (ChallengeSponsor)", then the per-case pack
+   `evidence/challenge-sponsor/KATA_EVIDENCE.md` (boundary →
+   prediction → receipt → `remainingBudgetWei` before/after → verdict
+   for all six cases).
+2. **Run the offline quickstart** (2 min, Node ≥ 20, no wallet,
+   signing, secrets, or transaction; install may need network once):
+   ```bash
+   npm --prefix sdk install
+   npm --prefix sdk run example:quickstart
+   ```
+   Expected: exact-edge accept (Decision 0), +1-wei over-edge reject
+   (Decision 9, shortfall 100,000 wei), boundary A reconciled
+   23 pass / 0 fail / 0 unknown, control B reconciled 21/0/0, and a
+   1-wei tamper flipping the verdict to `mismatch`. Exact expected
+   output and what each step does/does not prove: `docs/QUICKSTART.md`.
+3. **Spot-check one hash on-chain** (1 min): boundary A
+   `0xda5df4e6106b9a6c85d1967aa5e2b004df27b5e017eff1efb4712a4d617d520d`
+   (block 34,405,531, status 0, `QuotaReserved` present) or control B
+   `0xd1b3209f3ca1c4677b61d6cc8f5b57f33e250890d46202783e05b4b39468bc61`
+   (block 34,405,552, status 1) via any Atlantic RPC/explorer
+   (https://atlantic.pharosscan.xyz).
+4. **Read the limits before scoring depth** (1 min):
+   `docs/LIMITATIONS.md` — R-23 OPEN, fully-configured QuotaEngine
+   advisory-only, streams OFF, no public bundler, detector feed
+   unwired, agent audits only. No production-ready claim is made.
+
+## Criterion 1 — Practical usefulness
+
+| Claim | Evidence location |
+|---|---|
+| A sponsor can dry-run a sponsorship decision before sending, including the exact quota edge and the +1-wei over-edge, with remediation | `sdk/src/simulate.ts`, `sdk/SIMULATION.md`; quickstart steps 1–2 (`sdk/examples/quickstart.ts`, pinned by `sdk/test/quickstart.test.ts`); pinned rows in `sdk/test/simulate.test.ts` |
+| Decisions are explained as structured boundary/current/limit/remaining/remediation records; undocumented codes stay explicitly inconclusive | `sdk/EXPLAINABILITY.md` |
+| After inclusion, settlement is verified wei-exactly instead of trusting an SDK/bundler success claim; missing evidence is `inconclusive`, never success | `sdk/src/reconcile.ts`, `sdk/RECONCILE.md`, `sdk/test/reconcile.test.ts`; quickstart steps 3–5 |
+| Integration surface: SDK init/activate/execute, templates, example DApp; never takes a raw private key | `sdk/README.md`, `sdk/INTEGRATION_GUIDE.md`, `sdk/templates/`, `sdk/examples/gasless-dapp/`; constraints stated in `docs/QUICKSTART.md` §2 (self-hosted bundler required — see Limitations) |
+| Read-only monitoring that never transacts and never renders unverified state as healthy | `detector/` (Python detector + monitor); dashboard trust model in `README.md` §Solution; live-feed status honestly stated in `docs/LIMITATIONS.md` |
+| Underlying sponsorship system: per-policy caps, 15-dimension quotas, reservations, self-defending controller, declared-gas bound (Pharos charges by `gas_limit`, not gas used) | `contracts/`; `README.md` §"How sponsorship works" and §"How sponsor funds are protected"; `docs/ARCHITECTURE_OVERVIEW.md` |
+| Demo | `docs/DEMO_SCRIPT.md` (<3 min script); demo video v3: https://github.com/Nsarosh/gaspass/releases/tag/demo-v3 |
+
+## Criterion 2 — Boundary verification
+
+All six cases are in kata format in
+`evidence/challenge-sponsor/KATA_EVIDENCE.md`; predictions were
+pre-registered in `evidence/challenge-sponsor/TX_PLAN.md` before
+execution, and receipts/state were verified independently by direct RPC
+(`evidence/challenge-sponsor/scripts/verify-receipts.mjs` →
+`evidence/challenge-sponsor/verification.json`).
+
+| Boundary | Result | Primary record |
+|---|---|---|
+| A `run(0)` approved-then-revert (broadcast) | Status 0, `QuotaReserved` present, quota 20,000,000,000,000,000 → 19,850,000,000,000,000 wei, sender delta 0, block 34,405,531, tx `0xda5df4e6106b9a6c85d1967aa5e2b004df27b5e017eff1efb4712a4d617d520d` | `evidence/challenge-sponsor/boundary1-a-run0.json`, `evidence/challenge-sponsor/RESULTS.md` |
+| B `run(1)` clean control (broadcast) | Status 1, quota 10,000,000,000,000,000 → 9,850,000,000,000,000 wei, sender delta 0, block 34,405,552, tx `0xd1b3209f3ca1c4677b61d6cc8f5b57f33e250890d46202783e05b4b39468bc61` | `evidence/challenge-sponsor/control-b-run1.json`, `evidence/challenge-sponsor/RESULTS.md` |
+| Exact edge, reserve == quota (zero-spend) | 100,000 × 200 gwei = 20,000,000,000,000,000 wei → Decision 0 Approved, block 34,405,378 | `evidence/challenge-sponsor/STEP0_GATE.md`, `evidence/challenge-sponsor/step0-results.json`, `evidence/challenge-sponsor/results.json` |
+| Over edge, +1 wei of fee (zero-spend) | Reserve 20,000,000,000,100,000 wei → Decision 9 InsufficientBudget, shortfall 100,000 wei | same |
+| Gas bound (zero-spend) | `gasLimit` 300,001 → Decision 8 GasLimitTooHigh (cap 300,000 read on-chain; exactly-300,000 passing is simulator-pinned, labelled as such in the kata pack) | same; `sdk/SIMULATION.md` |
+| Zero quota, wallet C (zero-spend) | Quota 0, not granted → Decision 9; C was never broadcast | same |
+| Simulator/explainability parity with every row above | Offline reproduction incl. exact/over-edge pair | `sdk/SIMULATION.md`, `sdk/EXPLAINABILITY.md`, `sdk/test/simulate.test.ts` |
+| Receipt reconciliation is tamper-evident | Boundary 23/0/0, control 21/0/0; 1-wei tamper → `mismatch` | `sdk/RECONCILE.md`, `docs/QUICKSTART.md` steps 3–5 |
+
+Note: `ChallengeSponsor`
+(`0xfa219F1493D5ee63cEbC266327E40F0A299D431B`) and `ReferenceApp`
+(`0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983`) are the challenge's
+contracts, not GasPass contracts. The evidence proves the boundary
+behaviour and that GasPass's guard/monitor layers reproduce and verify
+it exactly; it is not presented as GasPass contract execution.
+
+## Criterion 3 — Independent reproducibility
+
+| Step | Command / location | Expected |
+|---|---|---|
+| Clone | `git clone --recursive https://github.com/Nsarosh/gaspass` (submodule needed only for the contract path) | Public repo, `main`, MIT |
+| Offline quickstart | `npm --prefix sdk install && npm --prefix sdk run example:quickstart` | Exact output in `docs/QUICKSTART.md` §1; exits non-zero if any asserted value drifts |
+| SDK suite | `forge build` first (artifacts in `out/`; Anvil on PATH), then `npm --prefix sdk test` — order in `docs/QUICKSTART.md` §3 | 301/301 |
+| Dashboard suite | `npm --prefix app install && npm --prefix app test` (Node ≥ 22.18) | 307/307 |
+| Contract suite | `forge test` | 1,527 passed / 0 failed / 0 skipped, exit 0 |
+| Detector suites | `python3 -m unittest discover -s detector/tests` and `python3 -m unittest discover -s detector/monitor/tests` | 377/377 and 38/38 |
+| On-chain re-check | `eth_getTransactionReceipt` for the two hashes above; `remainingBudgetWei`/balance at block−1 vs receipt block | Wei-exact match with `evidence/challenge-sponsor/verification.json` |
+| Deployment record | `deployments/atlantic-testnet.json` (historical, commit `91998ce`, `verified: true`); `scripts/VerifyDeployment.s.sol` (historical result 24/0/0) | Historical evidence — not a claim of current RPC health or balances |
+| CI | `.github/workflows/ci.yml` | Foundry job is an exact green gate (passed ≥ 1,527, failed = 0, skipped = 0) |
+| Evidence index | `EVIDENCE_PACK_INDEX.md`, `SUBMISSION_README.md`, `TEST_EVIDENCE.md` | Full claim-to-source mapping |
+
+Reconciliation caveat, stated rather than papered over: reconciliation
+proves the supplied pieces agree wei-exactly; chain truth requires a
+receipt source the evaluator trusts (`sdk/RECONCILE.md`).
+
+## Track fit — Preflight Guard / Monitor (SDK or CLI)
+
+- GasPass's contracts are an ERC-4337 paymaster system, **not** a native
+  Pharos `willPay` (type `0x53`) policy contract, so the
+  `Custom willPay Policy Contract` label would misstate the mechanism.
+- What is entered under this track is the guard/monitor substance:
+  offline policy simulation (`sdk/SIMULATION.md`), quota explainability
+  (`sdk/EXPLAINABILITY.md`), wei-exact receipt reconciliation
+  (`sdk/RECONCILE.md`), and the read-only detector/monitor
+  (`detector/`) — with the ChallengeSponsor boundary evidence above
+  demonstrating exactly the guard behaviour (exact-edge approve,
+  +1-wei reject, gas-limit reject, zero-quota reject,
+  approved-then-revert reserve accounting).
+- Open item, disclosed: track confirmation with the organisers is
+  still pending (`docs/submission/FINAL_FORM_DRAFT.md` track note). If
+  directed to another track, the mechanism description above does not
+  change.
+
+## What is not claimed
+
+No production-ready or fully-secure claim; no independent external
+audit (in-repo audits are agent/model audits — `FINAL_AUDIT_REPORT.md`,
+`SECURITY_REPORT.md`); no real target call proven live (live UserOps
+were empty-batch no-ops, op1 AA95 disclosed); no public bundler. Full
+list with impact and mitigation: `docs/LIMITATIONS.md`.
