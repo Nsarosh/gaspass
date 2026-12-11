@@ -1,22 +1,22 @@
 # GasPass Submission Bundle — Manifest
 
-Phase 8.5.97 (2026-12-11) Competitive Gap Closure: kata-format evidence pack (`evidence/challenge-sponsor/KATA_EVIDENCE.md`), evaluator checklist + limitations one-pager + native willPay adapter doc + preflight CLI doc + hosted-demo plan (prepared, not deployed) added to `feature-ui/`. One-command judge repro (`./judge-repro.sh`, fresh-copy PASS 68s) and preflight-guard CLI delivered in repo; original native willPay policy adapter local-only (35 tests, not deployed, organizer-gated funding). Demo video v3 public: https://github.com/Nsarosh/gaspass/releases/tag/demo-v3. Gates: Foundry 1,562/0/0 (105 suites), SDK 315/315, app 307/307, detector 377/377, monitor 38/38, CI green incl. new judge-repro job. Bundle re-synced and this manifest regenerated 2026-12-11. Bundle: 97 files total (96 listed below + this MANIFEST.md). Public repository live at https://github.com/Nsarosh/gaspass (public, default branch `main`, MIT). Source tree: branch `phase-8577-nemotron-audit`; final submitted commit recorded at submission.
+Phase 8.5.98 (2026-12-11) Evaluator Re-walk + Form Rehearsal: evaluator journey contradictions fixed (demo v3 release live), stale counts corrected to Foundry 1,562/0/0 (105 suites), SDK 315/315, app 307/307, detector 377/377, monitor 38/38, bundle 97 files; native willPay adapter documented as local-only (not deployed, organizer-gated funding); preflight-guard CLI documented; FINAL_FORM_DRAFT paste-ready (~90%, placeholders only team/contact/social, hosted URL, track/registration confirmation); Dec-15 email brief clarification-only, UNSENT. Demo video v3 public: https://github.com/Nsarosh/gaspass/releases/tag/demo-v3. Gates re-run exact at integration: forge build exit 0, Foundry 1,562/0/0 exit 0, SDK quickstart + 315/315 + typecheck + typecheck:examples + build exit 0, app 307/307 + typecheck + build exit 0, detector 377/377, monitor 38/38, ./judge-repro.sh PASS 5/5 (15s). Honest limitations preserved: R-23 OPEN, QuotaEngine advisory-only, streams off, no bundler/live feed, agent audits not external. Bundle re-synced byte-identical and this manifest regenerated 2026-12-11. Bundle: 97 files total (96 listed below + this MANIFEST.md). Public repository live at https://github.com/Nsarosh/gaspass (public, default branch `main`, MIT). Source tree: branch `phase-8577-nemotron-audit` on top of `4e336a7`; final submitted commit recorded at submission.
 Copies verified byte-identical to sources (SHA-256) at integration time, except bundle-only README.md, SOURCE_REFERENCE.md, and this MANIFEST.md.
 This manifest lists every bundle file except itself; regenerate it if any bundle file changes.
 
 | File | Bytes | SHA-256 (first 16) |
 |---|---:|---|
-| `EVIDENCE_PACK_INDEX.md` | 11,597 | `2d75cf5402876922` |
+| `EVIDENCE_PACK_INDEX.md` | 12,563 | `806b87ff0e247720` |
 | `FINAL_SUBMISSION_SUMMARY.md` | 7,596 | `d93fa54022d6b8b0` |
-| `PROJECT_README.md` | 23,608 | `85143b0c0445d390` |
-| `README.md` | 5,276 | `72a826342ab66548` |
-| `SOURCE_REFERENCE.md` | 4,132 | `e74cd1b091813055` |
-| `SUBMISSION_CHECKLIST.md` | 11,573 | `6664d553bc4babc7` |
-| `SUBMISSION_README.md` | 19,471 | `c10268a3911e358c` |
+| `PROJECT_README.md` | 23,509 | `d41f8156590cf0cd` |
+| `README.md` | 5,330 | `66de8c4aaf3a4df4` |
+| `SOURCE_REFERENCE.md` | 4,244 | `013b342ef43674b5` |
+| `SUBMISSION_CHECKLIST.md` | 11,460 | `3a6dcc048f8ff0da` |
+| `SUBMISSION_README.md` | 19,540 | `cc2575b88cce69b9` |
 | `SUBMISSION_ROUTE_AND_READINESS.md` | 10,201 | `fb01a23f04845503` |
 | `audit/ARCHITECTURE_REVIEW.md` | 9,963 | `2303be8209283fc5` |
 | `audit/BUG_FIX_REPORT.md` | 11,773 | `4f713e05dbd4fb18` |
-| `audit/CHANGELOG.md` | 14,353 | `2262b8fe56223dcd` |
+| `audit/CHANGELOG.md` | 15,513 | `1c0199083f42be7a` |
 | `audit/FINAL_AUDIT_REPORT.md` | 17,433 | `5c4f6d56db15c971` |
 | `audit/GAS_BENCHMARK_REPORT.md` | 7,978 | `e97484f8f90776fc` |
 | `audit/PHASE_8_5_84_ELITE_HARDENING_AUDIT_REPORT.md` | 27,680 | `553c34e5b43781aa` |
@@ -45,19 +45,19 @@ This manifest lists every bundle file except itself; regenerate it if any bundle
 | `feature-ui/CI.md` | 5,221 | `3052f7bc40d7ab86` |
 | `feature-ui/COMPONENT_INVENTORY.md` | 6,755 | `fb7dbfea0dd65e82` |
 | `feature-ui/DASHBOARD_GUIDE.md` | 15,940 | `1b0f4c3815d25eb1` |
-| `feature-ui/DEMO_SCRIPT.md` | 6,007 | `fecdae96ef902982` |
-| `feature-ui/EVALUATOR_CHECKLIST.md` | 9,478 | `23d1f90fbe1cf89f` |
+| `feature-ui/DEMO_SCRIPT.md` | 6,175 | `3b517f13df3afed7` |
+| `feature-ui/EVALUATOR_CHECKLIST.md` | 10,720 | `85372e420431d27b` |
 | `feature-ui/EXPLAINABILITY.md` | 6,455 | `e010cfeeab3953bd` |
-| `feature-ui/FAQ.md` | 12,957 | `cc34e888af65224d` |
+| `feature-ui/FAQ.md` | 13,815 | `b3ef03d2f47655a2` |
 | `feature-ui/FEATURE_EXPANSION_REPORT.md` | 18,325 | `c5307c59cae192e5` |
 | `feature-ui/FRONTEND_ARCHITECTURE.md` | 8,445 | `27c4606ddab9fb45` |
 | `feature-ui/HOSTED_DEMO_PLAN.md` | 2,385 | `0281053001ec59c0` |
 | `feature-ui/INTEGRATION_GUIDE.md` | 14,755 | `9f7e7c443c25c44c` |
-| `feature-ui/LIMITATIONS.md` | 7,777 | `7ec10f4885381746` |
+| `feature-ui/LIMITATIONS.md` | 8,525 | `9d199ef1905f3355` |
 | `feature-ui/NATIVE_WILLPAY_ADAPTER.md` | 10,212 | `ce7183f0b6fc99f6` |
 | `feature-ui/PHASE_1_COMPLETION_REPORT.md` | 8,560 | `8c4ae17dc4ddeb08` |
 | `feature-ui/PREFLIGHT_CLI.md` | 8,430 | `df8243f38d830f43` |
-| `feature-ui/QUICKSTART.md` | 9,855 | `c956cf2b5116b80b` |
+| `feature-ui/QUICKSTART.md` | 9,928 | `b792549f6021b9b4` |
 | `feature-ui/QUOTA_ENGINE_SPEC.md` | 26,976 | `ed948b9d745dcaab` |
 | `feature-ui/RECONCILE.md` | 10,877 | `180a8ea95d9e226b` |
 | `feature-ui/SDK_README.md` | 31,974 | `3b1c58f140a08198` |
@@ -95,10 +95,10 @@ This manifest lists every bundle file except itself; regenerate it if any bundle
 | `screenshots/final-proof-verification.png` | 165,059 | `35c99f5cc5537178` |
 | `screenshots/final-security-center.png` | 187,801 | `e22e293d9b244f0f` |
 | `screenshots/screenshot-report.json` | 7,920 | `a0653673c9ac4e0c` |
-| `submission/DEADLINE_REGISTRATION_CHECKLIST.md` | 6,053 | `52769d92072db6fc` |
-| `submission/EMAIL_DECISION_BRIEF_DEC15.md` | 6,184 | `37494b65ed7fd316` |
-| `submission/FINAL_FORM_DRAFT.md` | 16,512 | `c90c102b78e4357e` |
-| `submission/README.md` | 1,320 | `bf99f7d9b50bb251` |
-| `submission/SUBMISSION_DAY_RUNBOOK.md` | 9,539 | `358107ec8dc5f14b` |
-| `submission/SUBMISSION_PREVIEW.png` | 374,613 | `a2553a4d35cc5742` |
-| `submission/make_preview.py` | 8,259 | `5eda745edf89dce8` |
+| `submission/DEADLINE_REGISTRATION_CHECKLIST.md` | 7,065 | `fe2094b6a29e776b` |
+| `submission/EMAIL_DECISION_BRIEF_DEC15.md` | 7,070 | `9a7aa1afe46e9b15` |
+| `submission/FINAL_FORM_DRAFT.md` | 21,750 | `37277c752d54dd96` |
+| `submission/README.md` | 1,465 | `27905ad9adcfcea2` |
+| `submission/SUBMISSION_DAY_RUNBOOK.md` | 11,619 | `6af01490b65111a3` |
+| `submission/SUBMISSION_PREVIEW.png` | 416,718 | `86e43096e30910cc` |
+| `submission/make_preview.py` | 8,721 | `25099f01b10daa10` |

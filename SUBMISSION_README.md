@@ -351,9 +351,11 @@ required artifacts (Git repo, README, verification scripts, tx hashes):
    registration status.
 2. **Dec 15 email decision** (cutoff 16 Dec 21:59 Dhaka; assessment:
    not required for mandatory compliance).
-3. **Approved push** (public repo + MIT; clean-clone gate PASSED Session 7;
-   record verified URL) and remaining **owner decisions:** demo video,
-   hosted demo (options in `SUBMISSION_ROUTE_AND_READINESS.md` §6).
+3. **Hosted demo decision** (options in
+   `SUBMISSION_ROUTE_AND_READINESS.md` §6; plan in
+   `docs/HOSTED_DEMO_PLAN.md`, prepared only — no hosted demo exists).
+   Public repo + MIT are live and demo video v3 is public
+   (https://github.com/Nsarosh/gaspass/releases/tag/demo-v3).
 4. **Owner's final go + screenshot**, then submit via
    https://forms.gle/MZh3wVj4VYKg8qb36.
 

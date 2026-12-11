@@ -1,6 +1,9 @@
-# GasPass — Dec 15 Email Decision Brief (NOT SENT)
+# GasPass — Dec 15 Email Decision Brief (UNSENT — do not send without owner approval)
 
-Phase 8.5.94 Session 9 (Sergeant 2), 2026-12-11. Recipient if sent:
+Phase 8.5.98 (Sergeant 2), 2026-12-11 — final ready-to-send update of
+the Phase 8.5.94 Session 9 brief. **Status: UNSENT.** The draft below
+is clarification-only (deadline / registration / track); it requests
+no allowlist, no Track 1 funding and no BYO wallets. Recipient if sent:
 `code@pharos.xyz`. Cutoff: **Wed 16 Dec 2026 21:59 Dhaka** (announcement).
 Decision date: **Tue 15 Dec 2026**. This brief prepares the decision; it
 does not send anything. Sending requires the owner's explicit approval.
@@ -62,9 +65,17 @@ the cutoff, as a separate owner-approved decision.
 
 If no reply arrives by 16 Dec evening: proceed on the conservative plan
 (ready 15 Dec, submit by 17 Dec 12:00 Dhaka, recommended track) — the
-email must not become a reason to wait past 17 Dec.
+email must not become a reason to wait past 17 Dec. If the owner is
+unreachable on Dec 15, do not send on assumption: the send decision is
+the owner's; missing the clarification window only means proceeding on
+the conservative plan, which is already the fallback.
 
-## Final draft (ready to send after owner fills placeholders + approves)
+## Final draft (ready to send after owner fills the 4 placeholders + approves)
+
+Placeholders to fill, and nothing else: (1) team name / registered
+email in question 2, (2) sender name, (3) team name (if any),
+(4) GitHub/Discord/Telegram handles matching registration. Everything else — recipient,
+subject, hashes, wording — is final as written.
 
 ```
 To: code@pharos.xyz
@@ -113,7 +124,9 @@ Best regards,
 
 ## Pre-send checklist (owner)
 
-- [ ] Placeholders filled; identity matches registration (if registered)
+- [ ] Owner explicit approval to send obtained (silence ≠ approval)
+- [ ] The 4 placeholders filled; identity matches registration (if registered)
+- [ ] Recipient exactly `code@pharos.xyz`; subject exactly as drafted
 - [ ] No secrets, no private keys, no seed phrases anywhere in the email
 - [ ] Tx hashes re-checked character-for-character against
       `evidence/challenge-sponsor/RESULTS.md`

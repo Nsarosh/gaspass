@@ -1,7 +1,10 @@
 # GasPass — Deadline & Registration Confirmation Checklist
 
-Phase 8.5.94 Session 9 (Sergeant 2), 2026-12-11. Preparation only; nothing
-submitted/registered/emailed.
+Phase 8.5.98 (Sergeant 2), 2026-12-11 — update of the Phase 8.5.94
+Session 9 checklist. Preparation only; nothing
+submitted/registered/emailed. Plan unchanged: ready by Tue 15 Dec,
+conservative submit Thu 17 Dec 12:00 Asia/Dhaka, Dec 15
+clarification-only email decision (cutoff 16 Dec 21:59 Dhaka).
 
 ## What is known (sourced)
 
@@ -16,6 +19,9 @@ submitted/registered/emailed.
 | Rewards 500/400/300/200/100 PROS, top 5 (1,500 total) | Guide §1 (1,500 across top five) + announcement split | High total; split per announcement |
 | Registration status of this team | — | **UNKNOWN** (cohort_50 A/B/C pack was received, which suggests registration happened, but no confirmation record in repo) |
 | Judging: practical usefulness, boundary verification, independent reproducibility | Announcement/guide (in-repo record); guide: reviewers reproduce with fresh accounts, verify boundary evidence + Account B control | High |
+| Demo video v3 public: https://github.com/Nsarosh/gaspass/releases/tag/demo-v3 (direct asset `gaspass-demo-v3.mp4`) | GitHub release, owner-approved upload 2026-12-11 | High — demo decision DONE; re-verify logged-out on submission day |
+| Evidence state: Foundry 1,562/0/0, SDK 315/315, app 307/307, bundle 97 files, kata pack, `./judge-repro.sh`, preflight CLI, native willPay adapter local-only/not deployed | Repo HEAD `4e336a7` (Phase 8.5.97), CI 5 jobs green | High |
+| Hosted demo | — | **None exists**; owner decision pending, hosting not approved |
 
 Weekdays verified: 15 Dec 2026 = Tuesday, 16 Dec = Wednesday,
 17 Dec = Thursday, 19 Dec = Saturday (Asia/Dhaka).
@@ -60,8 +66,9 @@ Weekdays verified: 15 Dec 2026 = Tuesday, 16 Dec = Wednesday,
    team's cohort_50 pack.
 3. Team/contact/social details for the form (see placeholders in
    `FINAL_FORM_DRAFT.md` §13).
-4. Demo video: upload the local file (where?) or submit without?
-   Hosted demo: host (where, whose account?) or submit without?
+4. Demo video: DONE (v3 public, URL above) — confirm it is the URL to
+   paste. Hosted demo: host (where, whose account?) or submit without?
+   (None exists; do not host without explicit approval.)
 5. Track choice: accept the recommended `Preflight Guard / Monitor
    (SDK or CLI)`, or direct otherwise?
 6. Final go: you will receive a screenshot of the filled live form before
@@ -92,7 +99,9 @@ Weekdays verified: 15 Dec 2026 = Tuesday, 16 Dec = Wednesday,
 - [ ] Deadline confirmed (17 vs 19 Dec) or conservative plan explicitly accepted by owner
 - [ ] Track confirmed (owner, ideally Code Cao)
 - [ ] Dec 15 email decision made; if sending, sent before 16 Dec 21:59 Dhaka
-- [ ] Demo video / hosted demo decisions made; URLs (if any) live and checked logged-out
+- [x] Demo video decision made and v3 published (2026-12-11); re-check logged-out on submission day
+- [ ] Hosted demo decision made; URL (if any) live and checked logged-out
+- [x] Form draft final paste-ready except owner placeholders (Phase 8.5.98); preview regenerated
 - [ ] Form draft placeholders all filled; wording approved by owner
 - [ ] Submission-day runbook rehearsed (`SUBMISSION_DAY_RUNBOOK.md`)
 - [ ] Live form filled, screenshot taken, owner final go received

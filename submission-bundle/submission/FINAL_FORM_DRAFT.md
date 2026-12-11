@@ -1,8 +1,13 @@
 # GasPass — Final Submission Form Draft (paste-ready, NOT submitted)
 
-Phase 8.5.94 Session 9 (Sergeant 2), 2026-12-11. **Nothing in this file has
-been submitted, emailed, uploaded, or hosted.** Owner final go + live-form
-screenshot remain hard gates (see `SUBMISSION_DAY_RUNBOOK.md`).
+Phase 8.5.98 (Sergeant 2), 2026-12-11 — final paste-ready update of the
+Phase 8.5.94 Session 9 draft. **Nothing in this file has been submitted
+or emailed.** (The demo video v3 release and the public repo are already
+live; no hosted demo exists.) Owner final go + live-form screenshot
+remain hard gates (see `SUBMISSION_DAY_RUNBOOK.md`). Current evidence
+state: Foundry 1,562/0/0, SDK 315/315, app 307/307, submission bundle
+97 files, kata evidence pack, `./judge-repro.sh`, preflight-guard CLI,
+native willPay adapter local-only/not deployed (Phase 8.5.97).
 
 ## Field-confirmation status (honest)
 
@@ -41,7 +46,13 @@ native Pharos `willPay` (type `0x53`) policy contract; selecting
 policy simulation, quota explainability, receipt reconciliation, and the
 read-only detector/monitor are a preflight guard/monitor in substance, and
 the ChallengeSponsor boundary evidence demonstrates exactly the guard
-behaviour (exact-edge approve / +1 wei reject / gas-limit reject).
+behaviour (exact-edge approve / +1 wei reject / gas-limit reject). The
+Phase 8.5.97 preflight-guard CLI (`sdk/PREFLIGHT_CLI.md`) makes this
+literal: it is a runnable guard/monitor entry point, not just a library.
+The Phase 8.5.97 native willPay policy adapter does **not** change this
+recommendation: it is original local-only code, **not deployed**, with
+no live native sponsorship claimed (see §5), so it must not be presented
+as a deployed `Custom willPay Policy Contract` entry.
 **Owner to confirm** (ideally with Code Cao via the Dec 15 email brief):
 if the organisers prefer policy-contract entries regardless of mechanism,
 switch to track 1 and use the alternate one-liner in §3. Do not submit
@@ -91,8 +102,11 @@ and a self-defending controller; a TypeScript SDK with offline policy
 simulation, quota explainability and wei-exact receipt reconciliation;
 and a read-only dashboard whose trust model never renders unverified
 state as healthy. Boundary behaviour is proven on-chain against the
-challenge ChallengeSponsor, and every claim is reproducible from the
-public repo.
+challenge ChallengeSponsor and re-presented per-case in a kata-format
+evidence pack; a preflight-guard CLI predicts accept/reject (with the
+exact boundary and remediation) before any transaction is sent, and
+`./judge-repro.sh` reproduces the core claims from a fresh clone in one
+command. Every claim is reproducible from the public repo.
 ```
 
 ## 5. Long description
@@ -131,6 +145,17 @@ Solution. GasPass is that layer, as contracts + SDK + read-only dashboard:
   configured-address check and the historical verified deployment record
   are separate trust axes; demo/disconnected/unverified states can never
   render HEALTHY, and every metric carries provenance.
+- Preflight-guard CLI (npm --prefix sdk run preflight -- ...): given a
+  declared gas limit, max fee and remaining quota, it predicts
+  accept/reject/limited before any transaction is sent — no network,
+  wallet, signing, secrets or quota consumed — reporting the exact
+  boundary (Decision 0 Approved / 8 GasLimitTooHigh / 9
+  InsufficientBudget, the recorded ChallengeSponsor parity codes),
+  shortfall and remediation, with exit codes 0 accept / 2 reject /
+  3 limited / 1 usage error so a pipeline can gate on it. It predicts
+  against the snapshot supplied on the command line; it does not prove
+  that snapshot is current (a stale snapshot downgrades accept to
+  limited). Guide: sdk/PREFLIGHT_CLI.md.
 - Detector: read-only Python detector + monitor; never transacts.
 
 How sponsorship works. An admin creates a policy (caps, budgets,
@@ -161,17 +186,46 @@ Honest scope: both successes were empty-batch no-ops under empty
 allowlists — no real target call is proven live yet.
 
 ChallengeSponsor boundary evidence (mandatory Step 2) is executed and
-independently verified — see the transaction-hash field. The SDK
-simulator reproduces every boundary row offline, including the exact
-quota edge (reserve == remaining quota approves) and the +1 wei
-over-edge (rejects), in a one-command offline quickstart.
+independently verified — see the transaction-hash field. It is also
+re-presented as a kata-format evidence pack
+(evidence/challenge-sponsor/KATA_EVIDENCE.md): six fixed-format cases
+(boundary -> prediction -> receipt -> remainingBudgetWei before/after +
+block height -> verdict), two broadcast cases and four zero-spend
+read-only checkPayment cases, each checkable in isolation. The SDK
+simulator and the preflight CLI reproduce every boundary row offline,
+including the exact quota edge (reserve == remaining quota approves)
+and the +1 wei over-edge (rejects); ./judge-repro.sh runs the
+quickstart, a curated simulation/explainability/reconcile/preflight
+test subset and the recorded Decision-parity cases from a fresh clone
+with an honest PASS/FAIL verdict (no wallet, signing, secrets or
+transaction; the one SDK-install step may need network).
 
-Tests: SDK 315/315, dashboard app 307/307, detector 377/377, monitor
-38/38; Foundry 1,562 passed / 0 failed / 0 skipped — fully green (incl. 35 native willPay adapter tests)
-(Phase 8.5.96 fixed the former 56 failures + 2 skips, which were
-test-rig setup and outdated expectations, zero contract bugs). In-repo audits are agent/model audits, not an independent
-external audit. No production-ready or fully-secure claim is made;
-limitations are disclosed in the repo README and SUBMISSION_README.md.
+Native willPay adapter (local-only, honestly labelled): Phase 8.5.97
+adds an original, isolated policy adapter for Pharos's native
+sponsored-transaction path (type 0x53) —
+contracts/native/GasPassWillPayPolicy.sol, design in
+docs/NATIVE_WILLPAY_ADAPTER.md — applying GasPass quota concepts
+(per-user budget, per-selector reserve caps, deny-by-default target
+allowlist, global cap, freeze, owner/operator/guardian roles) with a
+pure-view checkPayment returning an explanation-friendly Decision
+(codes 0/8/9 match the proven ChallengeSponsor behaviour; codes
+1/2/3/4/6 are GasPass-local extensions, labelled as such) and
+reserve-kept-on-revert settlement modelling the observed native
+semantics. It holds no funds and pays no gas. Deployment was NOT
+executed and live native funding is organizer-gated, so no live native
+sponsorship is claimed; evidence is 35 local Foundry tests (boundary
+parity + adversarial roles/overflow/freeze + fuzz). Zero changes to
+the existing production contracts.
+
+Tests: SDK 315/315 (incl. 14 preflight-CLI tests), dashboard app
+307/307, detector 377/377, monitor 38/38; Foundry 1,562 passed /
+0 failed / 0 skipped (105 suites, exit 0 — fully green, incl. the 35
+native willPay adapter tests; Phase 8.5.96 fixed the former 56
+failures + 2 skips, which were test-rig setup and outdated
+expectations, zero contract bugs). In-repo audits are agent/model
+audits, not an independent external audit. No production-ready or
+fully-secure claim is made; limitations are disclosed in the repo
+README, SUBMISSION_README.md and docs/LIMITATIONS.md.
 ```
 
 ## 6. Repository URL
@@ -182,6 +236,14 @@ https://github.com/Nsarosh/gaspass
 (Public, default branch `main`, MIT license. Submitted commit: record the
 exact HEAD at submission time in the runbook log; do not paste a stale
 hash into the form unless the form asks for a commit.)
+
+## 6A. Demo video URL (filled — already public)
+
+```
+https://github.com/Nsarosh/gaspass/releases/tag/demo-v3
+Direct asset: https://github.com/Nsarosh/gaspass/releases/download/demo-v3/gaspass-demo-v3.mp4
+(2:30, 1080p60, captioned, synthesized sound, no voiceover; script: docs/DEMO_SCRIPT.md)
+```
 
 ## 7. Chain / network
 
@@ -211,18 +273,19 @@ ChallengeSponsor boundary A run(0) — approved, target reverted: tx 0xda5df4e61
 ChallengeSponsor control B run(1) — clean success: tx 0xd1b3209f3ca1c4677b61d6cc8f5b57f33e250890d46202783e05b4b39468bc61, block 34,405,552, receipt status 1, quota 0.01 -> 0.00985 PROS, sender delta 0, vault delta = -fee exactly.
 Zero-spend boundary checks (read-only checkPayment, block 34,405,378): reserve == remaining quota (100,000 x 200 gwei = 0.02 PROS) -> Decision 0 Approved; same at +1 wei fee -> Decision 9 InsufficientBudget; gasLimit 300,001 -> Decision 8 GasLimitTooHigh; wallet C quota 0 -> Decision 9 InsufficientBudget.
 GasPass live UserOps: op2 (unit, success) tx 0xa2015281f008e049ee1ccb78c21a7925312465dfae743ef83cb088c3eae18084, block 34,356,572; op3 (singleton, success) tx 0xe929c8765f452cfeb6a022a1db619d6b4b2a020f2d21f0ba726739083dd4f195, block 34,356,647. Both empty-batch no-ops; accounting identity exact to the wei (see long description). op1 failed on-chain (AA95 out of gas, block 34,355,831), diagnosed and disclosed.
-Full records: evidence/challenge-sponsor/RESULTS.md and JSON beside it in the repo; per-case kata-format pack: evidence/challenge-sponsor/KATA_EVIDENCE.md.
+Full records: evidence/challenge-sponsor/RESULTS.md and JSON beside it in the repo. Per-case kata-format pack: evidence/challenge-sponsor/KATA_EVIDENCE.md (Cases 1-2 broadcast: boundary A, control B; Cases 3-6 zero-spend checkPayment: exact edge Decision 0, +1 wei Decision 9, gasLimit 300,001 Decision 8, zero-quota Decision 9 — each with prediction, receipt/call outcome, remainingBudgetWei before/after + block height, and verdict).
 ```
 
 ## 10. Verification steps for reviewers (reproducibility)
 
 ```
-1. Clone https://github.com/Nsarosh/gaspass (public, main, MIT). Read README.md, then SUBMISSION_README.md and EVIDENCE_PACK_INDEX.md.
-2. Offline quickstart (no wallet, signing, secrets, or transaction; Node >= 20): npm --prefix sdk install (once, may need network), then npm --prefix sdk run example:quickstart. It simulates the exact quota edge (accept, Decision 0) and the +1 wei over-edge (reject, Decision 9 with remediation), reconciles boundary A and control B wei-exactly, then shows a 1-wei tamper flipping the verdict to mismatch. Expected output: docs/QUICKSTART.md.
-3. Test suites: npm --prefix sdk test (315/315; needs Anvil on PATH and forge build artifacts first — docs/QUICKSTART.md section 3 gives the exact order); dashboard app suite 307/307. Foundry: 1,562 passed / 0 failed / 0 skipped (fully green, exit 0).
-4. On-chain check: fetch the boundary/control tx hashes from any Atlantic RPC/explorer (eth_getTransactionReceipt); confirm receipt status, the QuotaReserved log, and quota/balance state at block-1 vs the receipt block; feed those values into reconcileReceipt (sdk/RECONCILE.md). Reconciliation proves supplied pieces agree; chain truth requires a receipt source you trust.
-5. Deployment verification script: scripts/VerifyDeployment.s.sol (historical result 24/0/0 at deployment commit 91998ce; record in deployments/atlantic-testnet.json).
-Demo script (<3 min): docs/DEMO_SCRIPT.md. Architecture: docs/ARCHITECTURE_OVERVIEW.md. Criterion-by-criterion evidence map + 5-minute judge path: docs/EVALUATOR_CHECKLIST.md.
+1. Clone https://github.com/Nsarosh/gaspass (public, main, MIT). Read README.md, then SUBMISSION_README.md and EVIDENCE_PACK_INDEX.md. Criterion-by-criterion evidence map + 5-minute judge path: docs/EVALUATOR_CHECKLIST.md.
+2. One-command reproduction (Node >= 20): ./judge-repro.sh from the repo root. It checks the environment, installs SDK dependencies once if needed (the one step that may need network; everything after runs offline), then runs the offline quickstart, a curated simulation/explainability/reconcile/preflight test subset, and the recorded Decision-parity cases, ending in an honest PASS/FAIL verdict with non-zero exit on any failure. No wallet, signing, secrets, or transaction. It does not run the full Foundry/app/SDK suites (step 4).
+3. Offline quickstart alone: npm --prefix sdk install (once, may need network), then npm --prefix sdk run example:quickstart. It simulates the exact quota edge (accept, Decision 0) and the +1 wei over-edge (reject, Decision 9 with remediation), reconciles boundary A and control B wei-exactly, then shows a 1-wei tamper flipping the verdict to mismatch. Expected output: docs/QUICKSTART.md. Preflight-guard CLI demo: npm --prefix sdk run preflight -- --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02 (preflight only, no transaction sent; sdk/PREFLIGHT_CLI.md lists the evidence-parity cases and exit codes).
+4. Test suites: npm --prefix sdk test (315/315; needs Anvil on PATH and forge build artifacts first — docs/QUICKSTART.md section 3 gives the exact order); dashboard app suite 307/307. Foundry: 1,562 passed / 0 failed / 0 skipped (105 suites, fully green, exit 0).
+5. On-chain check: fetch the boundary/control tx hashes from any Atlantic RPC/explorer (eth_getTransactionReceipt); confirm receipt status, the QuotaReserved log, and quota/balance state at block-1 vs the receipt block; feed those values into reconcileReceipt (sdk/RECONCILE.md). Reconciliation proves supplied pieces agree; chain truth requires a receipt source you trust.
+6. Deployment verification script: scripts/VerifyDeployment.s.sol (historical result 24/0/0 at deployment commit 91998ce; record in deployments/atlantic-testnet.json).
+Kata evidence pack: evidence/challenge-sponsor/KATA_EVIDENCE.md. Native willPay adapter (local-only, not deployed): docs/NATIVE_WILLPAY_ADAPTER.md. Demo video: https://github.com/Nsarosh/gaspass/releases/tag/demo-v3 (script docs/DEMO_SCRIPT.md). Architecture: docs/ARCHITECTURE_OVERVIEW.md. Limitations one-pager: docs/LIMITATIONS.md.
 ```
 
 ## 11. Tech stack
@@ -244,7 +307,10 @@ live decoding is unproven (no live instance). There is no public ERC-4337
 bundler for Atlantic; live UserOps used direct handleOps and bundler
 transport is unverified end-to-end. The detector live feed is unwired
 (monitor figures are a dated snapshot). Timelock is undeployed
-(single-operator interim). In-repo
+(single-operator interim). The native willPay adapter is local-only:
+not deployed, no live native sponsorship claimed, live funding
+organizer-gated. Dependency-audit status is unknown (npm audit was
+policy-blocked — unknown, not a pass). In-repo
 audits are agent/model audits, not an independent external audit; no
 production-ready or fully-secure claim is made.
 ```
@@ -261,7 +327,7 @@ Contact email:          [OWNER: email — must match registration if registered]
 GitHub profile URL:     [OWNER: confirm — repo owner is Nsarosh; profile URL https://github.com/Nsarosh if that is the submitting identity]
 Discord username:       [OWNER]
 Telegram username:      [OWNER]
-Demo video URL:         https://github.com/Nsarosh/gaspass/releases/tag/demo-v3 (direct asset https://github.com/Nsarosh/gaspass/releases/download/demo-v3/gaspass-demo-v3.mp4)
+Demo video URL:         FILLED (see section 6A) — https://github.com/Nsarosh/gaspass/releases/tag/demo-v3
 Hosted demo URL:        [OWNER DECISION: none exists; paste only after owner-approved hosting, or leave blank]
 Track:                  [OWNER/CODE CAO CONFIRMATION — recommended: Preflight Guard / Monitor (SDK or CLI)]
 Registration status:    [OWNER CONFIRMATION: registered or not; if not, register first — see DEADLINE_REGISTRATION_CHECKLIST.md]
@@ -271,8 +337,11 @@ Registration status:    [OWNER CONFIRMATION: registered or not; if not, register
 
 - "What did you build during the campaign / what's new": use §5 paragraphs
   2–3 plus: policy simulation, receipt-reconciliation verifier, quota
-  explainability, judge-first README/quickstart/demo script, dashboard
-  trust model, ChallengeSponsor boundary evidence.
+  explainability, preflight-guard CLI, kata-format evidence pack,
+  one-command judge reproduction (./judge-repro.sh), native willPay
+  adapter (local-only, not deployed), judge-first
+  README/quickstart/demo script, dashboard trust model,
+  ChallengeSponsor boundary evidence.
 - "How does it protect sponsor quotas": §5 "How sponsorship works" +
   declared-gas bound (Pharos charges by limit) + reservations +
   self-defending controller.

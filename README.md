@@ -24,7 +24,9 @@ wallet, signing, secrets, or transaction). Or just the quickstart:
 `npm --prefix sdk run preflight -- --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02`
 (preflight only — no transaction sent; `sdk/PREFLIGHT_CLI.md`). See
 [Quickstart](#quickstart-offline-no-transaction) and
-`docs/QUICKSTART.md`. Evaluator FAQ: `docs/FAQ.md`. Architecture:
+`docs/QUICKSTART.md`. Evaluator checklist (5-minute judge path):
+`docs/EVALUATOR_CHECKLIST.md`. Limitations one-pager:
+`docs/LIMITATIONS.md`. Evaluator FAQ: `docs/FAQ.md`. Architecture:
 `docs/ARCHITECTURE_OVERVIEW.md`.
 Demo video (2:30, 1080p60, captioned, synthesized sound, no
 voiceover): [https://github.com/Nsarosh/gaspass/releases/tag/demo-v3](https://github.com/Nsarosh/gaspass/releases/tag/demo-v3)
@@ -48,9 +50,12 @@ Sponsoring another user's gas means underwriting whatever their
 transaction declares. On Pharos this is sharper than on stock EVM
 chains: **the fee is charged by `gas_limit`, not gas used**, so a
 UserOp that declares a huge limit costs the sponsor the full declared
-amount even if execution is trivial. There is no Pharos-native
-sponsored-transaction mechanism in official sources (no "willPay"
-contract, RPC method, or interface — `docs/PHAROS_COMPATIBILITY.md`),
+amount even if execution is trivial. Pharos has a native
+sponsored-transaction path (type `0x53`, exercised by the
+ChallengeSponsor evidence below), but no published "willPay"
+contract, RPC method, or interface in official sources
+(`docs/PHAROS_COMPATIBILITY.md`; "willPay" is GasPass terminology —
+see the local-only native adapter section below),
 and no public ERC-4337 bundler for Atlantic (`docs/BUNDLER.md`).
 A sponsor therefore needs, and cannot buy off the shelf here:
 validation-time bounds on declared gas and spend, quota/budget
@@ -336,8 +341,11 @@ proven live yet**.
 
 ## Test evidence
 
-Measured at Phase 8.5.89 Session 4 integration (base HEAD `faa42c3`)
-unless labelled; commands in `docs/QUICKSTART.md` §3.
+Current counts at Phase 8.5.97 (2026-12-11) unless labelled with an
+older measurement point; commands in `docs/QUICKSTART.md` §3. CI
+(`.github/workflows/ci.yml`, 5 jobs: SDK, judge repro, app,
+detector+monitor, Foundry exact green gate) runs the same suites —
+the badge above reflects the latest `main` run.
 
 | Suite | Result |
 |---|---|
@@ -377,13 +385,9 @@ fully-secure claim is made.
   PASSED 2026-12-11, Phase 8.5.92 Session 7; initial push and public
   verification 2026-12-11, Phase 8.5.93 Session 8); dependency audit
   status unknown (`npm audit` policy-blocked — unknown, not a pass).
-  CI workflow (`.github/workflows/ci.yml`) added 2026-12-11
-  (Phase 8.5.95 Session 10); first CI run (48775449129, commit `bb916fb`): SDK, app and
-  detector+monitor jobs passed; the Foundry job reproduced the exact
-  baseline (1,469/56/2) but its step aborted on forge's expected
-  exit 1 under Actions' `bash -e` before the baseline check ran —
-  fixed with `set +e` in the follow-up commit, whose CI run is the
-  one the badge reflects.
+  CI workflow (`.github/workflows/ci.yml`, 5 jobs) added 2026-12-11;
+  the badge above reflects the latest `main` run (exact green gate:
+  Foundry passed ≥ 1,562, failed = 0, skipped = 0; `docs/CI.md`).
   Key rotation remains the owner's outstanding action.
 - Submission route/deadline: announcement 19 Dec 2026 21:59 Dhaka vs
   guide campaign ending 17 Dec — plan conservatively for 17 Dec;
@@ -418,7 +422,9 @@ No private key or seed appears anywhere in this repo.
 ## License
 
 MIT — see `LICENSE` (Copyright (c) 2026 Noman Siddik Arosh).
-Owner-approved (2026-12-11): public GitHub repository `gaspass` under Nsarosh (fallback `pharos-gaspass`), `main` branch, MIT license (root `LICENSE`, holder Noman Siddik Arosh). Clean-clone gate PASSED 2026-12-11 (Phase 8.5.92 Session 7). The public repository is live at https://github.com/Nsarosh/gaspass (default branch `main`); the initial push (integration commit `be75f5c`) and logged-out public verification (fresh unauthenticated clone + offline quickstart) were completed 2026-12-11 (Phase 8.5.93 Session 8).
+Public repository: https://github.com/Nsarosh/gaspass (default branch
+`main`); clean-clone gate and logged-out public verification (fresh
+unauthenticated clone + offline quickstart) passed 2026-12-11.
 Third-party components retain their own licenses: vendored libraries
 under `lib/` (forge-std, OpenZeppelin Contracts), npm dependencies in
 `sdk/` and `app/`, and any file carrying its own

@@ -1,5 +1,26 @@
 # CHANGELOG — GasPass
 
+## Phase 8.5.97 (2026-12-11) — Competitive gap closure
+
+- Kata-format evidence pack (`evidence/challenge-sponsor/KATA_EVIDENCE.md`),
+  evaluator checklist (`docs/EVALUATOR_CHECKLIST.md`), limitations
+  one-pager (`docs/LIMITATIONS.md`), hosted-demo plan (prepared only,
+  not deployed).
+- One-command judge repro (`./judge-repro.sh`: quickstart + curated
+  simulate/explainability/reconcile/quickstart/preflight tests +
+  Decision-parity cases, honest PASS/FAIL verdict) and preflight-guard
+  CLI (`sdk/PREFLIGHT_CLI.md`, +14 SDK tests → **315/315**); CI gained
+  a judge-repro job (5 jobs total).
+- Original native willPay policy adapter, **local-only / not deployed**
+  (`contracts/native/GasPassWillPayPolicy.sol`,
+  `docs/NATIVE_WILLPAY_ADAPTER.md`; +35 Foundry tests →
+  **1,562 passed / 0 failed / 0 skipped**, 105 suites; live native
+  funding organizer-gated, no live native sponsorship claimed).
+- Demo video v3 public as a GitHub Release
+  (https://github.com/Nsarosh/gaspass/releases/tag/demo-v3).
+  Submission bundle re-synced: 97 files (`submission-bundle/MANIFEST.md`).
+  R-23 / MED-1 / QuotaEngine owner decisions untouched; streams OFF.
+
 ## Phase 8.5.96 (2026-12-11) — Foundry suite fully green
 
 - All 56 former Foundry failures + 2 skips fixed: **1,469/56/2 →

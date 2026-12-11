@@ -92,26 +92,34 @@ FIELDS = [
      "Live UserOps op2/op3 success, I1 identity wei-exact "
      "(empty-batch no-ops, disclosed).", True),
     ("Verification steps",
-     "Clone repo -> npm --prefix sdk install -> "
-     "npm --prefix sdk run example:quickstart (offline; exact-edge "
-     "accept, +1 wei reject, reconcile boundary/control, 1-wei tamper "
-     "-> mismatch). SDK 301/301, app 307/307; Foundry 1,527/0/0 "
-     "fully green. [Full steps: draft section 10.]",
+     "Clone repo -> ./judge-repro.sh (one command: quickstart "
+     "exact-edge accept / +1 wei reject / reconcile / 1-wei tamper, "
+     "curated tests, preflight Decision-parity; honest PASS/FAIL). "
+     "Foundry 1,562/0/0, SDK 315/315, app 307/307. "
+     "[Full steps: draft section 10.]",
      False),
+    ("New evidence (Phase 8.5.97)",
+     "Kata evidence pack: evidence/challenge-sponsor/KATA_EVIDENCE.md "
+     "(6 per-case boundary records). Preflight-guard CLI: "
+     "npm --prefix sdk run preflight (accept/reject/limited, "
+     "Decision 0/8/9, no transaction sent). Native willPay adapter: "
+     "original local-only policy contract, 35 tests, NOT deployed, "
+     "no live native sponsorship claimed.", False),
     ("Tech stack",
      "Solidity (ERC-4337, Foundry), TypeScript SDK, React dashboard "
      "(read-only), Python detector/monitor (read-only).", False),
     ("Limitations",
      "R-23 OPEN; fully-configured QuotaEngine advisory-only; no real "
      "target call proven live; streams OFF; no public bundler; "
-     "detector feed unwired; 56 Foundry baseline failures; agent/model "
-     "audits only — no external-audit / production-ready claim.", False),
+     "detector feed unwired; native willPay adapter local-only / "
+     "not deployed; agent/model audits only — no external-audit / "
+     "production-ready claim.", False),
     ("Team / contact / socials",
      "[OWNER PLACEHOLDER — name/team, email, GitHub, Discord, Telegram "
      "as registered]", False),
     ("Demo video URL",
-     "[OWNER DECISION — local file in production; upload not yet "
-     "approved]", False),
+     "https://github.com/Nsarosh/gaspass/releases/tag/demo-v3 "
+     "(direct asset gaspass-demo-v3.mp4; 2:30, captioned)", True),
     ("Hosted demo URL",
      "[OWNER DECISION — none exists; hosting not yet approved]", False),
 ]
@@ -168,7 +176,7 @@ def main():
            font=F_SUB, fill=MUTED)
     y += 38
     d.text((MARGIN, y),
-           "Atlantic testnet (chain 688689) · cohort_50 · Phase 8.5.94 Session 9",
+           "Atlantic testnet (chain 688689) · cohort_50 · Phase 8.5.98",
            font=F_SUB, fill=MUTED)
     y += 52
     d.rounded_rectangle([MARGIN, y, W - MARGIN, y + 62], 12, fill=WARN_BG)

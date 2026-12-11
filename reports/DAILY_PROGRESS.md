@@ -329,3 +329,34 @@ regenerated, secret scan clean, committed and pushed to `gaspass`
 `main` (SHA + CI run in git log). Hosted demo: GitHub Pages plan
 prepared only, not deployed (owner decision). No form submission,
 email, hosting/deployment, transaction, signing, or spending.
+
+## 2026-12-11 — Phase 8.5.98 Evaluator Re-walk + Form Rehearsal (final gates)
+
+Coordinator + 3 sergeants, improve mode (ready Dec 15; conservative
+submit Dec 17 12:00 Asia/Dhaka). (1) Evaluator journey re-walk: demo
+availability contradictions fixed (demo v3 release live), stale counts
+301/1,527 → 315/1,562 and bundle 91 → 97 corrected across README, FAQ,
+LIMITATIONS, EVALUATOR_CHECKLIST, DEMO_SCRIPT, QUICKSTART,
+EVIDENCE_PACK_INDEX, CHANGELOG, SUBMISSION_README, SUBMISSION_CHECKLIST;
+native willPay adapter (local-only, not deployed) and preflight CLI
+gaps closed in docs; public links/badges/release verified 200, CI
+badge passing. Honest limitations preserved: R-23 OPEN, QuotaEngine
+advisory-only, streams off, no bundler/live feed, agent audits not
+external. No SECURITY.md (owner decision, not invented); 218 root .md
+clutter left unmoved. (2) Form rehearsal: FINAL_FORM_DRAFT paste-ready
+(~90%; placeholders only team/contact/social, hosted URL,
+track/registration confirmation), submission preview regenerated and
+visually verified, runbook + deadline/registration checklist updated,
+Dec-15 email brief clarification-only and UNSENT. Cross-checks exact:
+4/4 tx hashes, 11/11 addresses, 21/21 counts. (3) Integration: bundle
+re-synced byte-identical (17 mirrors + bundle README/SOURCE_REFERENCE
+count fixes), manifest regenerated (97 files, 0 mismatch). Full gates
+re-run exact: forge build exit 0; Foundry 1,562/0/0 (105 suites, exit
+0); SDK quickstart exit 0, tests 315/315, typecheck +
+typecheck:examples + build exit 0; app tests 307/307, typecheck +
+build exit 0; detector 377/377, monitor 38/38; ./judge-repro.sh PASS
+5/5 steps, 15s, exit 0. Secret scan clean (0 hits, changed files +
+bundle + diff). Committed and pushed to `gaspass` `main` (SHA + CI run
+in git log). Hosted demo plan prepared only, not deployed. No form
+submission, email, hosting/deployment, transaction, signing, or
+spending.

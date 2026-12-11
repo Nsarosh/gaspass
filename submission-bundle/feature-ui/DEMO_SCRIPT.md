@@ -5,10 +5,11 @@ offline run — the demo never sends a transaction, signs, or spends.
 Total spoken time ≈ 2:30 at a normal pace; leave the remaining time
 for questions.
 
-**Recording status (2026-12-11):** a 2:30 captioned, silent recording
-of this script exists locally only — it has not been uploaded
-anywhere and is not in git. Whether and where to upload it is a
-pending owner decision; there is no public video URL yet.
+**Recording status (2026-12-11):** demo video v3 — a 2:30, 1080p60,
+captioned recording of this script with synthesized sound (no
+voiceover) — is public as a GitHub Release:
+https://github.com/Nsarosh/gaspass/releases/tag/demo-v3 (direct asset
+`gaspass-demo-v3.mp4`).
 
 **First screenshot (submission form / opening slide):**
 `app/docs/screenshots/final-live-proof-verification.png` — the Proof &
@@ -105,7 +106,7 @@ op3 tx
 > streams are off; there is no public bundler and no live detector
 > feed; audits in the repo are agent audits, not an independent
 > external audit. Test suites: SDK, app and Foundry all green —
-> Foundry 1,527 passed / 0 failed / 0 skipped."
+> Foundry 1,562 passed / 0 failed / 0 skipped; SDK 315/315, app 307/307. The native willPay adapter is local-only, not deployed."
 
 ## Fallback if live RPC / explorer is unavailable
 
@@ -122,6 +123,7 @@ a live read.
 
 - Production-ready / fully secure / enterprise-grade.
 - An independent external audit (agent/model audits only, labelled).
-- A real target call proven live, streams live, a public bundler, a
+- A real target call proven live, streams live, a public bundler, live
+  native willPay sponsorship (adapter local-only, not deployed), a
   live detector feed, or current RPC health/balances from historical
   records.

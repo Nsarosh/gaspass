@@ -1,6 +1,6 @@
 # Evaluator Checklist — GasPass (Build Gasless on Pharos)
 
-Phase 8.5.97 (docs only). This page maps each judging criterion to the
+Current at Phase 8.5.97 (2026-12-11). This page maps each judging criterion to the
 exact place its evidence lives — file, transaction hash, or command —
 so nothing has to be taken on trust. Repository:
 https://github.com/Nsarosh/gaspass (public, `main`, MIT). Chain: Pharos
@@ -15,9 +15,12 @@ open confirmation.
    `evidence/challenge-sponsor/KATA_EVIDENCE.md` (boundary →
    prediction → receipt → `remainingBudgetWei` before/after → verdict
    for all six cases).
-2. **Run the offline quickstart** (2 min, Node ≥ 20, no wallet,
-   signing, secrets, or transaction; install may need network once):
+2. **Run the one-command judge repro, or just the quickstart**
+   (2 min, Node ≥ 20, no wallet, signing, secrets, or transaction;
+   install may need network once):
    ```bash
+   ./judge-repro.sh   # quickstart + curated tests + Decision parity
+   # or only:
    npm --prefix sdk install
    npm --prefix sdk run example:quickstart
    ```
@@ -47,6 +50,8 @@ open confirmation.
 | Integration surface: SDK init/activate/execute, templates, example DApp; never takes a raw private key | `sdk/README.md`, `sdk/INTEGRATION_GUIDE.md`, `sdk/templates/`, `sdk/examples/gasless-dapp/`; constraints stated in `docs/QUICKSTART.md` §2 (self-hosted bundler required — see Limitations) |
 | Read-only monitoring that never transacts and never renders unverified state as healthy | `detector/` (Python detector + monitor); dashboard trust model in `README.md` §Solution; live-feed status honestly stated in `docs/LIMITATIONS.md` |
 | Underlying sponsorship system: per-policy caps, 15-dimension quotas, reservations, self-defending controller, declared-gas bound (Pharos charges by `gas_limit`, not gas used) | `contracts/`; `README.md` §"How sponsorship works" and §"How sponsor funds are protected"; `docs/ARCHITECTURE_OVERVIEW.md` |
+| Preflight-guard CLI: accept/reject/limited verdict + Decision code + remediation, `--json` mode, exit codes 0/2/3/1; preflight only, no transaction | `sdk/PREFLIGHT_CLI.md`, `sdk/examples/preflight-cli.ts`, pinned by `sdk/test/preflight-cli.test.ts`; parity cases re-run by `./judge-repro.sh` step 5 |
+| Native willPay policy adapter (local-only, not deployed): GasPass quota discipline for the native type-`0x53` path, Decision 0/8/9 parity | `contracts/native/GasPassWillPayPolicy.sol`, `docs/NATIVE_WILLPAY_ADAPTER.md`, `tests/unit/GasPassWillPayPolicy.t.sol` (35 tests) — deployment/funding organizer-gated, no live native claim |
 | Demo | `docs/DEMO_SCRIPT.md` (<3 min script); demo video v3: https://github.com/Nsarosh/gaspass/releases/tag/demo-v3 |
 
 ## Criterion 2 — Boundary verification
@@ -82,13 +87,13 @@ it exactly; it is not presented as GasPass contract execution.
 |---|---|---|
 | Clone | `git clone --recursive https://github.com/Nsarosh/gaspass` (submodule needed only for the contract path) | Public repo, `main`, MIT |
 | Offline quickstart | `npm --prefix sdk install && npm --prefix sdk run example:quickstart` | Exact output in `docs/QUICKSTART.md` §1; exits non-zero if any asserted value drifts |
-| SDK suite | `forge build` first (artifacts in `out/`; Anvil on PATH), then `npm --prefix sdk test` — order in `docs/QUICKSTART.md` §3 | 301/301 |
+| SDK suite | `forge build` first (artifacts in `out/`; Anvil on PATH), then `npm --prefix sdk test` — order in `docs/QUICKSTART.md` §3 | 315/315 |
 | Dashboard suite | `npm --prefix app install && npm --prefix app test` (Node ≥ 22.18) | 307/307 |
-| Contract suite | `forge test` | 1,527 passed / 0 failed / 0 skipped, exit 0 |
+| Contract suite | `forge test` | 1,562 passed / 0 failed / 0 skipped (105 suites), exit 0 |
 | Detector suites | `python3 -m unittest discover -s detector/tests` and `python3 -m unittest discover -s detector/monitor/tests` | 377/377 and 38/38 |
 | On-chain re-check | `eth_getTransactionReceipt` for the two hashes above; `remainingBudgetWei`/balance at block−1 vs receipt block | Wei-exact match with `evidence/challenge-sponsor/verification.json` |
 | Deployment record | `deployments/atlantic-testnet.json` (historical, commit `91998ce`, `verified: true`); `scripts/VerifyDeployment.s.sol` (historical result 24/0/0) | Historical evidence — not a claim of current RPC health or balances |
-| CI | `.github/workflows/ci.yml` | Foundry job is an exact green gate (passed ≥ 1,527, failed = 0, skipped = 0) |
+| CI | `.github/workflows/ci.yml` (5 jobs: SDK, judge repro, app, detector+monitor, Foundry) | Foundry job is an exact green gate (passed ≥ 1,562, failed = 0, skipped = 0); badge in `README.md` reflects latest `main` |
 | Evidence index | `EVIDENCE_PACK_INDEX.md`, `SUBMISSION_README.md`, `TEST_EVIDENCE.md` | Full claim-to-source mapping |
 
 Reconciliation caveat, stated rather than papered over: reconciliation
@@ -97,11 +102,16 @@ receipt source the evaluator trusts (`sdk/RECONCILE.md`).
 
 ## Track fit — Preflight Guard / Monitor (SDK or CLI)
 
-- GasPass's contracts are an ERC-4337 paymaster system, **not** a native
-  Pharos `willPay` (type `0x53`) policy contract, so the
-  `Custom willPay Policy Contract` label would misstate the mechanism.
+- GasPass's deployed core is an ERC-4337 paymaster system. A native
+  willPay policy adapter for the type-`0x53` path now also exists
+  (`contracts/native/GasPassWillPayPolicy.sol`,
+  `docs/NATIVE_WILLPAY_ADAPTER.md`) but it is **local-only and not
+  deployed** (live funding organizer-gated), so the
+  `Custom willPay Policy Contract` label would still misstate what is
+  live; the honest entered label remains the guard/monitor track.
 - What is entered under this track is the guard/monitor substance:
-  offline policy simulation (`sdk/SIMULATION.md`), quota explainability
+  offline policy simulation (`sdk/SIMULATION.md`), the preflight-guard
+  CLI (`sdk/PREFLIGHT_CLI.md`), quota explainability
   (`sdk/EXPLAINABILITY.md`), wei-exact receipt reconciliation
   (`sdk/RECONCILE.md`), and the read-only detector/monitor
   (`detector/`) — with the ChallengeSponsor boundary evidence above
@@ -118,5 +128,6 @@ receipt source the evaluator trusts (`sdk/RECONCILE.md`).
 No production-ready or fully-secure claim; no independent external
 audit (in-repo audits are agent/model audits — `FINAL_AUDIT_REPORT.md`,
 `SECURITY_REPORT.md`); no real target call proven live (live UserOps
-were empty-batch no-ops, op1 AA95 disclosed); no public bundler. Full
+were empty-batch no-ops, op1 AA95 disclosed); no public bundler; no
+live native sponsorship (willPay adapter local-only, not deployed). Full
 list with impact and mitigation: `docs/LIMITATIONS.md`.

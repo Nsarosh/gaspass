@@ -1,7 +1,14 @@
 # GasPass — Submission-Day Runbook (rehearsal; do not execute early)
 
-Phase 8.5.94 Session 9 (Sergeant 2), 2026-12-11. Owner instruction: do
-not submit early (~9 days to deadline at writing; improve/polish mode).
+Phase 8.5.98 (Sergeant 2), 2026-12-11 — rehearsal update of the Phase
+8.5.94 Session 9 runbook. Owner instruction: do not submit early
+(improve/polish mode). Current state at this update: HEAD `4e336a7`
+(= remote `main`, CI 5 jobs green at last verification), Foundry
+1,562/0/0, SDK 315/315, app 307/307, submission bundle 97 files, demo
+v3 release live (https://github.com/Nsarosh/gaspass/releases/tag/demo-v3),
+kata evidence pack + `./judge-repro.sh` + preflight CLI + native
+willPay adapter (local-only, not deployed) all in repo (Phase 8.5.97).
+Registration, binding deadline and track remain unconfirmed.
 This runbook is executed only on submission day, after the owner's
 explicit final go. Conservative target: **submit by Thu 17 Dec 2026,
 12:00 Dhaka** unless 19 Dec 23:59 UTC+8 is confirmed in writing (then
@@ -15,15 +22,18 @@ final go, (6) submit once, (7) post-submit verification + record.
 ## Phase 0 — Before submission day (by Tue 15 Dec)
 
 - [ ] Owner answers: registration status, team/contact/social details,
-      track, demo-video decision, hosted-demo decision.
+      track, hosted-demo decision. (Demo-video decision is DONE: v3 is
+      public at the release URL above; only re-verify it logged-out.)
 - [ ] Dec 15 email decision executed (send clarification or consciously
       decline) — `EMAIL_DECISION_BRIEF_DEC15.md`; cutoff 16 Dec 21:59 Dhaka.
 - [ ] `FINAL_FORM_DRAFT.md` placeholders replaced with final values;
       owner approves exact wording. Keep a frozen copy of the approved
       draft (commit it; record commit hash in the submission log).
-- [ ] If demo video / hosted demo approved: upload/host, then verify the
-      URL logged-out (incognito) plays/loads; confirm no secrets visible
-      in any frame/screen; confirm DEMO/UNKNOWN labelling is honest.
+- [ ] Demo video: verify the demo-v3 release page + direct asset URL
+      logged-out (incognito) play/load; confirm no secrets visible in
+      any frame. If a hosted demo is approved: host it, then the same
+      logged-out + no-secrets + honest DEMO/UNKNOWN labelling checks.
+      No hosted demo exists until the owner approves hosting.
 - [ ] Rehearse: one person reads each draft block aloud, another checks
       it against source docs (README, RESULTS.md). Fix discrepancies in
       the draft, not from memory.
@@ -40,23 +50,35 @@ Run in order; stop and fix on any failure. Record results + timestamps
    form text depends on). If HEAD moved since the draft was frozen,
    re-check every number/hash in the draft against the new HEAD.
 2. **Clean-clone spot check:** fresh clone in a temp dir; run
-   `npm --prefix sdk install` then
-   `npm --prefix sdk run example:quickstart`; expect exit 0 and the
-   exact-edge accept / +1 wei reject / reconcile / tamper-mismatch
-   sequence from `docs/QUICKSTART.md`.
+   `./judge-repro.sh` (Node ≥ 20); expect final verdict PASS, exit 0
+   (quickstart exact-edge accept / +1 wei reject / reconcile /
+   tamper-mismatch, curated test subset, preflight Decision-parity
+   cases). Also spot-check the preflight CLI once:
+   `npm --prefix sdk run preflight -- --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02`
+   (accept, Decision 0, exit 0; preflight only, no transaction).
 3. **Bundle:** if `submission-bundle/` is referenced or attached anywhere,
    verify `MANIFEST.md` hashes match files on disk and the bundle copies
    match their sources (re-sync + regenerate manifest if anything
-   changed). Bundle file count at last verification: 91 files (Session 10 re-sync).
+   changed). Bundle file count at last verification: 97 files
+   (Phase 8.5.97 re-sync; 96 listed in `MANIFEST.md` + the manifest).
+   Note: any `docs/submission/` edit after that re-sync (including
+   Phase 8.5.98) makes the bundle copy of `FINAL_FORM_DRAFT.md` stale
+   until the coordinator re-syncs the bundle and regenerates the
+   manifest — confirm that re-sync happened before relying on the
+   bundle, or submit from the repo draft only.
 4. **Secret scan:** re-run the non-printing credential-pattern scan over
    any file changed since the last scan; expect 0 hits. Never print
    matched content; counts only.
-5. **Links:** open every URL that will be pasted (repo, demo video,
-   hosted demo, guide) logged-out; confirm each resolves to the intended
-   page. Check tx hashes character-for-character against
-   `evidence/challenge-sponsor/RESULTS.md` and `SUBMISSION_README.md`
-   (boundary, control, op2, op3) and contract addresses against
-   `deployments/atlantic-testnet.json` / README table.
+5. **Links:** open every URL that will be pasted (repo, demo-v3
+   release + direct asset, hosted demo if any, guide) logged-out;
+   confirm each resolves to the intended page. Check tx hashes
+   character-for-character against
+   `evidence/challenge-sponsor/RESULTS.md`,
+   `evidence/challenge-sponsor/KATA_EVIDENCE.md` and
+   `SUBMISSION_README.md` (boundary, control, op2, op3), contract
+   addresses against `deployments/atlantic-testnet.json` / README
+   table, and counts (Foundry 1,562/0/0, SDK 315/315, app 307/307)
+   against README/SUBMISSION_README at the submitted HEAD.
 6. **Form recon (read-only):** open
    https://forms.gle/MZh3wVj4VYKg8qb36 ; list the actual fields, order,
    required markers, character limits, file-upload fields, and whether
@@ -80,9 +102,10 @@ Paste from the frozen approved draft only; do not retype hashes/addresses.
 5. Repository URL; chain/network; contract addresses.
 6. Transaction hashes / evidence block.
 7. Verification steps; tech stack; limitations (if asked).
-8. Demo video URL / hosted demo URL (only if owner-approved and verified
-   logged-out in Phase 1; otherwise leave blank — never paste a
-   placeholder or a local file path).
+8. Demo video URL (draft §6A, already public; paste after the Phase 1
+   logged-out check) / hosted demo URL (only if owner-approved,
+   hosted and verified logged-out in Phase 1; otherwise leave blank —
+   never paste a placeholder or a local file path).
 9. Any remaining fields from Phase 1 recon, using owner-approved text.
 10. Re-read the entire filled form top to bottom against the draft;
     check no placeholder brackets `[...]` remain, no stale dates, no
@@ -165,7 +188,17 @@ live-form screenshot in this phase.
   gate is absolute; a missed internal target time is recoverable, an
   unapproved submission is not.
 
-## Rehearsal record (Session 9)
+## Rehearsal record
+
+- Phase 8.5.98 (2026-12-11): form draft brought to final paste-ready
+  state with Phase 8.5.97 evidence (kata pack, `./judge-repro.sh`,
+  preflight CLI, native willPay adapter local-only, counts
+  1,562/0/0 + 315/315 + 307/307, demo-v3 URL); preview regenerated;
+  this runbook, the deadline/registration checklist and the Dec 15
+  email brief updated. Remaining placeholders are owner-only
+  (team/contact/social, hosted URL, track + registration
+  confirmation). Nothing submitted, emailed, hosted or signed.
+- Session 9 (Phase 8.5.94): original rehearsal preparation.
 
 - Draft, checklist, email brief, and this runbook prepared 2026-12-11.
 - Local preview image generated from the draft

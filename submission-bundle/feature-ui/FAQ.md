@@ -22,11 +22,14 @@ offline. Public repository: https://github.com/Nsarosh/gaspass
 
 Why it exists: on Pharos the fee is charged by `gas_limit`, not gas
 used, so a UserOp that declares a huge limit costs the sponsor the
-full declared amount even if execution is trivial. There is no
-Pharos-native sponsored-transaction mechanism in official sources and
-no public ERC-4337 bundler for Atlantic (`docs/PHAROS_COMPATIBILITY.md`,
+full declared amount even if execution is trivial. Pharos has a
+native sponsored-transaction path (type `0x53`), but no published
+"willPay" interface in official sources, and no public ERC-4337
+bundler for Atlantic (`docs/PHAROS_COMPATIBILITY.md`,
 `docs/BUNDLER.md`), so the validation-time bounds, quota accounting,
 and after-the-fact proof have to be built — that layer is GasPass.
+A local-only native willPay policy adapter also exists
+(`docs/NATIVE_WILLPAY_ADAPTER.md`; not deployed — see Limitations).
 
 ## How do sponsorship and quota boundaries work?
 
@@ -126,6 +129,14 @@ commit `91998ce`, VerifyDeployment 24/0/0):
 
 ## How do I run the quickstart offline?
 
+Fastest path — one command from a fresh clone at the repo root:
+`./judge-repro.sh` (Node ≥ 20; installs SDK dependencies once if
+needed, then runs offline: quickstart + curated
+simulation/explainability/reconcile/preflight tests + recorded
+Decision-parity cases, honest PASS/FAIL verdict, no transaction).
+Preflight-guard CLI: `npm --prefix sdk run preflight -- --help`
+(`sdk/PREFLIGHT_CLI.md`). Or just the quickstart:
+
 ```bash
 npm --prefix sdk install            # once; Node >= 20; may need network
 npm --prefix sdk run example:quickstart   # runs offline
@@ -171,7 +182,7 @@ full; the open limitations below (R-23, QuotaEngine, MED-1 bound)
 stand exactly as before. The other suites are green as measured:
 SDK **315/315**, dashboard app **307/307**, detector **377/377**,
 monitor **38/38** (provenance and commands: `README.md` "Test
-evidence", `docs/QUICKSTART.md` §3). The submission bundle is 91
+evidence", `docs/QUICKSTART.md` §3). The submission bundle is 97
 files (`submission-bundle/MANIFEST.md`).
 
 ## What are the limitations?
@@ -197,6 +208,10 @@ Disclosed, not hidden (full list: `README.md` "Limitations",
 - **Detector/monitor live feed unwired**: monitor figures are a dated
   snapshot (pinned block 34,357,252, singleton-only), not a live
   feed. Dashboard live adapter not exercised against Atlantic.
+- **Native willPay adapter is local-only**: implemented and tested
+  locally (35 Foundry tests), **not deployed**; no live native
+  sponsorship is claimed and live native funding is organizer-gated
+  (`docs/NATIVE_WILLPAY_ADAPTER.md`).
 - **Timelock undeployed**, no signers; single-operator interim.
 - Audits in this repo are **agent/model audits only** — there is
   **no independent external audit**, and no production-ready or
@@ -205,14 +220,13 @@ Disclosed, not hidden (full list: `README.md` "Limitations",
 
 ## Is there a demo video or hosted demo?
 
-A demo recording exists **locally only**: a 2:30 captioned, silent
-video following `docs/DEMO_SCRIPT.md`. It has **not been uploaded**
-anywhere and is **not in git**; whether and where to upload it is a
-pending owner decision, so there is no public video URL to link yet
-— any URL would be invented. There is likewise no hosted dashboard
-URL. The offline quickstart above is the reproducible demo path; the
-script and labelled screenshots (`app/docs/screenshots/`) show the
-same flow.
+Yes — demo video v3 (2:30, 1080p60, captioned, synthesized sound,
+no voiceover) is public as a GitHub Release:
+https://github.com/Nsarosh/gaspass/releases/tag/demo-v3 (direct asset
+`gaspass-demo-v3.mp4`). Script: `docs/DEMO_SCRIPT.md`. There is no
+hosted dashboard URL — none is claimed. The offline quickstart /
+`./judge-repro.sh` above is the reproducible demo path; labelled
+screenshots are in `app/docs/screenshots/`.
 
 ## What is the license?
 
@@ -225,8 +239,9 @@ the root MIT grant.
 
 ## Submission status and deadline
 
-Nothing has been submitted, registered, emailed, uploaded, or hosted
-yet. The deadline is **unconfirmed**: one announcement says 19 Dec
+Nothing has been submitted, registered, or emailed yet, and no
+hosted demo exists (the demo video above is a public GitHub Release
+asset; that is not a submission). The deadline is **unconfirmed**: one announcement says 19 Dec
 2026, the guide campaign ends 17 Dec — planning is conservative for
 **17 Dec 2026, 12:00 Dhaka**. Registration status is likewise
 unconfirmed (`SUBMISSION_ROUTE_AND_READINESS.md`,

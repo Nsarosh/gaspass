@@ -1,11 +1,10 @@
 # GasPass — Evidence Pack Index
 
-Index of the evidence behind `SUBMISSION_README.md`, reconciled at
-**Phase 8.5.89 Session 4 integration** (base HEAD `faa42c3`; final
-submitted commit recorded at submission; Foundry/detector counts remain
-the HEAD `f56148a` measurements where labelled). Paths are relative to
-the worktree root (`~/workspace/8577-nemotron-audit/worktree`, branch
-`phase-8577-nemotron-audit`) unless marked **external**. Deployment /
+Index of the evidence behind `SUBMISSION_README.md`, current at
+**Phase 8.5.97 (2026-12-11)**; final submitted commit recorded at
+submission. Paths are relative to the repository root
+(https://github.com/Nsarosh/gaspass, `main`) unless marked
+**external**. Deployment /
 live-proof records are **historical evidence** (Atlantic, chain 688689,
 commit `91998ce`, VerifyDeployment 24/0/0), not current RPC health.
 Nemotron/agent audits are labelled as such — no independent external
@@ -28,6 +27,13 @@ tree; they are listed so every claim can be traced to its source.
 | `evidence/challenge-sponsor/` | ChallengeSponsor requirements map, exact tx plan, Step 0 gate, executed boundary/control RESULTS + receipt/state JSON + reproducible scripts, email assessment/draft (not sent) |
 | `reports/FINAL_COMPETITIVE_AUDIT.md`, `reports/DAILY_PROGRESS.md` | Phase 8.5.86 competitive audit + Sessions 1–4 daily progress |
 | `docs/PHAROS_COMPATIBILITY.md` | Compatibility research, corrected 8.5.87: ChallengeSponsor requirement is real (see its correction banner) |
+| `docs/EVALUATOR_CHECKLIST.md` | Criterion-by-criterion evidence map + 5-minute judge path (Phase 8.5.97) |
+| `docs/LIMITATIONS.md` | One-page limitations: impact / mitigation / why the submitted configuration stands (incl. R-23 OPEN, QuotaEngine advisory-only, native adapter local-only) |
+| `docs/FAQ.md` | Evaluator FAQ (demo v3 release, counts, limitations, deadline status) |
+| `judge-repro.sh` + `sdk/PREFLIGHT_CLI.md` | One-command judge reproduction (quickstart + curated tests + Decision parity, PASS/FAIL verdict) and preflight-guard CLI reference (Phase 8.5.97) |
+| `evidence/challenge-sponsor/KATA_EVIDENCE.md` | Kata-format per-case pack: boundary → prediction → receipt → `remainingBudgetWei` before/after → verdict, all six cases |
+| `docs/NATIVE_WILLPAY_ADAPTER.md` + `contracts/native/` | Original native willPay policy adapter — **local-only, not deployed**, 35 Foundry tests, organizer-gated funding (Phase 8.5.97) |
+| Demo video v3 (**external**) | https://github.com/Nsarosh/gaspass/releases/tag/demo-v3 — 2:30, 1080p60, captioned, synthesized sound; script `docs/DEMO_SCRIPT.md`. No hosted demo exists |
 
 ## Audit deliverables (worktree root, Phase 8.5.77 Nemotron audit)
 
@@ -111,11 +117,12 @@ preserved as history, not rewritten.
 | `~/workspace/8544-dev/GasPass_Progress_Checklist.md` | Master progress checklist (phase history, NEXT chain) |
 | `PHASE_8_5_*.md` (worktree root) | Per-phase reports (145 files matching in this tree, incl. `PHASE_8_5_84_ELITE_HARDENING_AUDIT_REPORT.md`; 8.5.80/8.5.81 records are `SUBMISSION_READINESS.md` §6–§8 + `CHANGELOG.md`) |
 
-## Consistency state at Phase 8.5.96 (2026-12-11; supersedes the
-Phase 8.5.89 Session 4 integration state)
+## Consistency state at Phase 8.5.97 (2026-12-11; supersedes the
+Phase 8.5.96 / 8.5.89 states)
 
 - Foundry `forge test`: **1,562 passed / 0 failed / 0 skipped (1,562)**,
-  104 suites, exit 0 — fully green. Phase 8.5.96 fixed all 56 former
+  105 suites, exit 0 — fully green. Phase 8.5.96 fixed all 56 former
+  (1,527) and Phase 8.5.97 added 35 native-adapter tests; 8.5.96 fixed the
   failures + 2 skips (21 test-rig setup, 35 outdated expectations,
   0 contract bugs; changes only under `tests/`).
 - SDK `npm test` (vitest): **315/315** (19 files; +14 preflight-CLI Phase 8.5.97), exit 0;
@@ -140,11 +147,9 @@ Phase 8.5.89 Session 4 integration state)
   paymaster agrees with the historical live `eth_getCode` measurement
   in `TEST_EVIDENCE.md` §4.
 - Dependency audit **unknown** (`npm audit` 403 policy-blocked); CI
-  workflow added 2026-12-11 (Phase 8.5.95 Session 10); first run
-  48775449129: SDK/app/detector+monitor passed, Foundry reproduced
-  exact baseline 1,469/56/2 but step aborted on expected exit 1
-  under `bash -e` (fixed with `set +e`, follow-up run pending at
-  this writing); public repo live at
+  workflow (`.github/workflows/ci.yml`, 5 jobs: SDK, judge repro, app,
+  detector+monitor, Foundry exact green gate ≥1,562/0/0) — badge in
+  `README.md` reflects the latest `main` run; public repo live at
   https://github.com/Nsarosh/gaspass (`main`, MIT), clean-clone gate
   PASSED Session 7, initial push + logged-out verification Session 8;
   key rotation is the user's outstanding action.

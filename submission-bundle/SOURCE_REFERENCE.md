@@ -3,7 +3,8 @@
 Prepared in Phase 8.5.85, reconciled through Phase 8.5.89 Session 4;
 repo/LICENSE wording updated Phase 8.5.91 Session 6; re-synced
 Phase 8.5.95 Session 10 (CI + evaluator polish + Session 9 submission
-docs; bundle 91 files). No submission, registration, email, upload,
+docs; bundle 91 files then, 97 files since Phase 8.5.97;
+re-synced Phase 8.5.98). No submission, registration, email, upload,
 hosting, account creation, deployment, or spend was performed; the
 owner-approved push to public `main` is recorded below. Route:
 announcement final Sat 19 Dec 2026 23:59 UTC+8 (21:59 Dhaka),
@@ -66,8 +67,8 @@ Detail and sourcing are in `SUBMISSION_README.md` and
   VerifyDeployment 24 passed / 0 failed / 0 warnings.
 - Live proof: op2/op3 succeeded with the I1 accounting identity exact
   to the wei (op1 AA95 failure disclosed in `SUBMISSION_README.md`).
-- Foundry 1,527 passed / 0 failed / 0 skipped (fully green since
-  Phase 8.5.96); SDK 301/301; app 307/307;
+- Foundry 1,562 passed / 0 failed / 0 skipped (105 suites; fully green
+  since Phase 8.5.96, +35 native-adapter tests in Phase 8.5.97); SDK 315/315; app 307/307;
   detector 377/377; monitor 38/38; WCAG 2.2 AA.
 - Realistic QuotaEngine `check()`: 57,109 gas (2,891 margin under the
   60,000 stipend). Paymaster size 23,520 B (1,056 B EIP-170 margin).
