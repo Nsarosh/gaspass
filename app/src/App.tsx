@@ -131,7 +131,11 @@ function Shell() {
         verification={verification.data}
         lastRefresh={lastRefresh}
       />
-      {adapter.source === 'demo' ? (
+      {/* Demo banner — NOT shown on Developer Hub / Proof & Verification:
+          those screens show the verified live record in both modes and
+          carry their own banners saying so; the generic "every value on
+          this screen is sample data" text would be false there. */}
+      {adapter.source === 'demo' && route !== 'developer' && route !== 'proof' ? (
         <div className="banner demo" role="note">
           <span>
             <strong>DEMO DATA.</strong> Every value on this screen is fixed sample data for local

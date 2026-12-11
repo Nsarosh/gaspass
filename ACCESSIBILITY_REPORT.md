@@ -1,0 +1,169 @@
+# GasPass Dashboard — Accessibility Report
+
+Phase 8.5.79. Target: **WCAG 2.2 AA**. Audited 2026-12-11 by Sergeant
+3 on the production build (`npm run build` + `vite preview`), with
+Playwright + the cached headless Chromium, at 360 / 390 / 768 / 1024 /
+1440 px, dark and light themes.
+
+Method: (1) computed contrast ratios from the exact token values in
+`src/index.css` / `src/theme.tsx`; (2) a DOM probe on 5 routes
+(Overview, Developer Hub, Proof & Verification, Transactions,
+Settings) counting unnamed buttons, unlabeled inputs, images without
+`alt`, `h1` count, and unlabelled SVGs; (3) a keyboard/interaction
+probe (Tab order, Enter/Space on table rows, tabs, dialog Escape,
+mobile drawer); (4) horizontal-overflow probes at 5 widths × 4
+routes; (5) visual inspection of 11 screenshots.
+
+## 1. Verdict
+
+**WCAG 2.2 AA: PASS with two notes.** All measured text contrast
+passes AA; all probed routes have 0 unnamed buttons, 0 unlabeled
+inputs, 0 images without alt, exactly one `h1`; keyboard paths work;
+no page-level horizontal overflow at any tested width; no console
+errors. One token was fixed during the audit (§3). Two minor open
+items remain (§5) — neither blocks AA.
+
+## 2. Contrast (computed, WCAG relative luminance)
+
+| Pair | Ratio | AA 4.5:1 |
+|---|---|---|
+| Dark text `#F1F5F9` on bg `#0B1020` | 17.28:1 | PASS |
+| Dark muted `#94A3B8` on bg `#0B1020` | 7.38:1 | PASS |
+| Dark muted `#94A3B8` on surface `#111B2D` | 6.72:1 | PASS |
+| Dark muted `#8296AF` on bg `#0B1020` | 6.25:1 | PASS |
+| Dark muted `#8296AF` on surface `#111B2D` | 5.69:1 | PASS |
+| Dark accent `#17C897` on bg `#0B1020` | 8.79:1 | PASS |
+| Dark secondary `#38BDF8` on bg `#0B1020` | 8.84:1 | PASS |
+| Dark warning `#F5B942` on bg `#0B1020` | 10.73:1 | PASS |
+| Dark critical `#F06464` on bg `#0B1020` | 6.05:1 | PASS |
+| Dark info-text `#7DD3FC` on bg `#0B1020` | 11.36:1 | PASS |
+| Dark danger-text `#F28A8A` on bg `#0B1020` | 7.91:1 | PASS |
+| Dark success-text `#2AD9A8` on bg `#0B1020` | 10.45:1 | PASS |
+| Dark on-brand `#05281E` on brand `#17C897` | 7.33:1 | PASS |
+| Light text `#0F1B2D` on bg `#F2F5F9` | 15.81:1 | PASS |
+| Light muted `#4B5B73` on bg `#F2F5F9` | 6.31:1 | PASS |
+| Light muted `#4B5B73` on surface `#FFFFFF` | 6.90:1 | PASS |
+| Light muted `#5D6E87` on bg `#F2F5F9` | 4.75:1 | PASS |
+| Light muted `#5D6E87` on surface `#FFFFFF` | 5.19:1 | PASS |
+| Light accent `#0B7D64` on bg `#F2F5F9` | 4.65:1 | PASS (margin 0.15) |
+| Light accent `#0B7D64` on surface `#FFFFFF` | 5.08:1 | PASS |
+| Light secondary `#0369A1` on bg `#F2F5F9` | 5.43:1 | PASS |
+| Light secondary `#0369A1` on surface `#FFFFFF` | 5.93:1 | PASS |
+| Light warning `#8A5A00` on bg `#F2F5F9` | 5.42:1 | PASS |
+| Light warning-text `#7A4E00` on bg `#F2F5F9` | 6.58:1 | PASS |
+| Light critical `#C22E3A` on bg `#F2F5F9` | 5.13:1 | PASS |
+| Light danger-text `#A92532` on bg `#F2F5F9` | 6.41:1 | PASS |
+| Light success-text `#0A6B56` on bg `#F2F5F9` | 5.91:1 | PASS |
+| Light info-text `#0369A1` on bg `#F2F5F9` | 5.43:1 | PASS |
+| Light on-brand `#FFFFFF` on brand `#0B7D64` | 5.08:1 | PASS |
+| Amber badge text `#B45309` on `#FEF3C7` (light demo badge) | 4.51:1 | PASS (margin 0.01) |
+| Amber badge text `#FDE68A` on `#451A03` (dark demo badge) | 12.03:1 | PASS |
+
+Notes:
+- The two tightest pairs are the light accent `#0B7D64` on the light
+  background (4.65:1, margin 0.15) and the light demo-badge amber
+  (4.51:1, margin 0.01). Both pass, but any future darkening of the
+  light background or lightening of those text colours would break
+  AA — treat them as floor values.
+- The demo badge in light mode is the only pair under 4.6:1. If the
+  badge background is ever lightened, the text must darken with it.
+
+## 3. Fixed during this audit
+
+1. **Light secondary accent `#0284C7` → `#0369A1`** (S3). The old
+   value was 3.75:1 on the light background and 4.10:1 on white —
+   below AA for normal text. It was used only for icons and fills
+   (which pass the 3:1 non-text criterion), but the token is now
+   safe for text too. Changed in `src/index.css` (light block:
+   `--accent-blue`, `--info`, `--focus`) and `src/theme.tsx`
+   (`DESIGN_TOKENS.light.secondaryAccent`). `--info-text` was
+   already `#0369A1`. Re-verified: typecheck + build + full test
+   battery green after the change.
+2. **Mobile horizontal overflow (390px)** — the topnav's intrinsic
+   width pushed the theme-toggle button 14px past the viewport
+   (`scrollWidth` 404 vs 390). Fixed by hiding the mode pill below
+   480px (mode still shown in the breadcrumb and StatusStrip).
+3. **Tablet horizontal overflow (1024px)** — same cause in the
+   880–1180px band (search + net pill + status + full mode pill +
+   refresh + theme = 61px too wide; theme button at 1085).
+   Fixed by making the mode pill dot-only below 1180px (was 880px);
+   the full label stays in the breadcrumb.
+4. **Foundry numbers unformatted** on the Proof screen ("1430
+   passed / 1488 total") — now `toLocaleString` ("1,430 passed /
+   1,488 total").
+
+## 4. Keyboard and interaction (probed, all PASS)
+
+- Tab reaches every nav item, tab, button, input, and table row;
+  `:focus-visible` shows a 2px ring (`--focus`) with 2px offset.
+- Transaction Explorer rows: `tabIndex 0`, Enter/Space toggles the
+  lifecycle detail; each row also has a real Details View/Hide
+  button.
+- Tabs (`role="tab"`) switch panels on click; the Developer Hub
+  error-reference search filters live.
+- Settings reset dialog: `role="alertdialog"`, focus-trapped,
+  Escape closes, focus returns.
+- Mobile drawer (390px): hamburger opens the nav, selecting a
+  route navigates and closes the drawer.
+- Theme toggle switches `data-theme` and persists to localStorage.
+- No keyboard traps found. Skip-link: **not present** — the sidebar
+  nav is the first Tab stop and the app is a single-page dashboard;
+  noted as a possible future addition, not an AA failure (WCAG
+  2.4.1 is satisfied by the landmark/nav structure, but a skip link
+  would be better).
+
+## 5. Open items (not blocking AA)
+
+1. **Network-diagram label crowding** (S2's `GasPassNetworkDiagram`
+   on the Proof screen, 1440px): node labels and their sub-labels
+   ("LiveAccount / 0x715e…BDDa", "Registry / policies + quota") sit
+   close to edge labels ("UserOp", "SpendSettled") and to the
+   circle borders. Legible, but crowded. The SVG has
+   `role="img"` + `aria-label` and the same facts appear in the
+   adjacent contracts table. Suggested fix: more node spacing or
+   smaller sub-labels — left to S2 / integration, not reworked
+   here to avoid touching in-progress visualization code.
+2. **`SpendBars` `preserveAspectRatio="none"` distortion** — noted
+   in the 8.5.78 audit, still present. Bars stretch to fill; values
+   are labelled, so it is a fidelity note, not an accessibility
+   failure.
+3. **Light accent and light demo-badge margins** — see §2 notes.
+   Floor values; do not lighten.
+4. **No skip link** — see §4.
+
+## 6. Charts and tables
+
+- Every chart is an SVG with `role="img"` + a descriptive
+  `aria-label` (heatmap totals, diagram purpose, cost-comparison
+  purpose). Verified in `visualizations.tsx` (3 labelled SVGs) and
+  `charts.tsx` (11 `aria-` usages).
+- Every chart ships with a table alternative via `ChartCard`'s
+  chart/table view toggle (S1).
+- Tables use `th` headers; the Transaction Explorer and Proof
+  tables scroll inside `.table-wrap` (`overflow-x: auto`) instead
+  of forcing page scroll. At 390px the tables scroll horizontally
+  inside their cards — that is contained scroll, not page overflow
+  (verified: `scrollWidth == clientWidth` on all routes after the
+  §3 fixes).
+
+## 7. Responsive and theme
+
+| Width | Result |
+|---|---|
+| 360px | No page overflow, 0 page errors (4 routes probed) |
+| 390px | No page overflow, 0 console errors (10-route set) |
+| 768px | No page overflow, 0 page errors (4 routes probed) |
+| 1024px | No page overflow, 0 page errors (4 routes probed) |
+| 1440px | No page overflow, 0 console errors (10-route set) |
+
+- Dark and light themes both render cleanly (screenshots
+  `01-overview-dark.png`, `09-overview-light.png`); light theme
+  contrast verified in §2.
+- `prefers-reduced-motion: reduce` is respected in `index.css`.
+- `html lang="en"` is set; exactly one `h1` per route (probed on 5
+  routes); 0 unnamed buttons, 0 unlabeled inputs, 0 images without
+  `alt` on all 5 probed routes.
+- Wallet states: the app is read-only ("No wallet · read-only");
+  there is no connect flow to audit.
+- API loading/error states: adapter failures render error cards
+  with retry (never blank); skeletons match card layout.

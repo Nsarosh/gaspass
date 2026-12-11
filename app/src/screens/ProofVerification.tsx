@@ -1,0 +1,490 @@
+/** Proof & Verification Center — judge-friendly evidence explorer
+ * (Phase 8.5.79, Sergeant 3).
+ *
+ * Deployment addresses, contract verification, transaction hashes,
+ * explorer links, VerifyDeployment results, B2 verification, D1–D10
+ * evidence, test reports, gas benchmarks, security reports, and git
+ * commit information. EVERY technical claim links to its actual
+ * evidence: repo files, the deployment record, or a live transaction
+ * hash. Nothing here is adapter data — this is the verified evidence
+ * record (`src/data/liveEvidence.ts`, Sergeant 2, + `src/data/proofEvidence.ts`,
+ * Sergeant 3), rendered in BOTH demo and live mode and labelled as such.
+ *
+ * Honesty rules for this screen:
+ * - The ONLY live UserOps are op1/op2/op3. Nothing else is listed.
+ * - Reconciliation badges are COMPUTED from the values (S2's
+ *   ReconciliationPanel), never hardcoded PASS.
+ * - Uncomfortable rows are shown, not softened: D-3 REFUTED, D-6 NOT
+ *   PROVEN, the 56 failing Foundry tests, the open limitations.
+ * - The monitor snapshot is POINT-IN-TIME (pinned block 34,357,252),
+ *   not a live feed — its age is shown. */
+import { useMemo, useState } from 'react';
+import {
+  LIVE_ADDRESSES,
+  LIVE_OPS,
+  MONITOR_SNAPSHOT,
+  OPEN_LIMITATIONS,
+  accountingTotals,
+  explorerTxUrl,
+  formatGwei,
+  opAccounting,
+} from '../data/liveEvidence';
+import {
+  B2_VERIFICATION,
+  CONTRACT_SIZES,
+  DECISIONS_D1_D10,
+  DECISION_STATUS_LABEL,
+  DEPLOYMENT_CONTRACTS,
+  GAS_BENCHMARKS,
+  PROOF_LEDGER_HEADLINE,
+  REPO_FACTS,
+  TEST_EVIDENCE,
+  VERIFY_DEPLOYMENT,
+  explorerAddress,
+} from '../data/proofEvidence';
+import { Badge, Card, CardHead, CopyButton } from '../components/ui';
+import {
+  CostComparisonChart,
+  GasPassNetworkDiagram,
+  ReconciliationPanel,
+  SnapshotBanner,
+  type ReconciliationRow,
+} from '../components/visualizations';
+
+type TabId = 'deployment' | 'userops' | 'verification' | 'tests' | 'limitations';
+
+const TABS: { id: TabId; label: string }[] = [
+  { id: 'deployment', label: 'Deployment' },
+  { id: 'userops', label: 'Live UserOps' },
+  { id: 'verification', label: 'Verification' },
+  { id: 'tests', label: 'Tests & gas' },
+  { id: 'limitations', label: 'Open limitations' },
+];
+
+const DECISION_TONE: Record<string, 'success' | 'warning' | 'danger' | 'neutral' | 'info'> = {
+  P: 'success',
+  C: 'warning',
+  NP: 'danger',
+  R: 'danger',
+  S: 'info',
+  D: 'neutral',
+};
+
+export function ProofVerification() {
+  const [tab, setTab] = useState<TabId>('deployment');
+
+  const reconciliationRows: ReconciliationRow[] = useMemo(
+    () =>
+      LIVE_OPS.map((op) => {
+        const a = opAccounting(op);
+        return {
+          id: op.tag,
+          label: `${op.tag} — ${op.paymasterKind} paymaster, block ${op.handleOpsTx.block}`,
+          realisedGwei: a?.realisedGwei ?? null,
+          unspentGwei: a?.unspentGwei ?? null,
+          settledGwei: a?.settledGwei ?? null,
+          differenceGwei: a?.differenceGwei ?? null,
+          identityHolds: a === null ? null : a.identityHolds,
+          note: op.tag === 'op1-singleton' ? 'Bundle tx reverted (0 logs) — no settlement to reconcile.' : undefined,
+        };
+      }),
+    [],
+  );
+  const totals = useMemo(() => accountingTotals(), []);
+  const wallet = MONITOR_SNAPSHOT.walletA;
+
+  return (
+    <div>
+      <div className="page-head">
+        <h1>Proof &amp; Verification</h1>
+        <p>Every technical claim, linked to its evidence. Nothing here is demo data — this is the verified live record.</p>
+      </div>
+
+      <div className="banner info" role="note">
+        <span>
+          <strong>EVIDENCE RECORD — not demo data, not a live feed.</strong> The values below are the verified
+          Atlantic deployment (Phases 8.5.74 / 8.5.76, commit <code className="mono">91998ce</code>), copied from
+          the cited reports. They do not change with the demo/live toggle. The monitor snapshot is point-in-time
+          (pinned block 34,357,252, 2026-12-11 ~04:04 Dhaka) — the dashboard has no live detector feed.
+        </span>
+      </div>
+
+      <div className="tabs" role="tablist" aria-label="Proof and verification sections">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.id}
+            className={`tab${tab === t.id ? ' active' : ''}`}
+            onClick={() => setTab(t.id)}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'deployment' ? (
+        <>
+          <div className="grid cols-2">
+            <Card>
+              <CardHead title="Deployment" sub="Pharos Atlantic Testnet — chain 688689" />
+              <dl className="kv">
+                <dt>Network</dt><dd>pharos-atlantic-testnet</dd>
+                <dt>Chain ID</dt><dd className="num">688689</dd>
+                <dt>Commit</dt>
+                <dd>
+                  <code className="mono">{REPO_FACTS.deployedCommitShort}</code>{' '}
+                  <span className="muted mono" style={{ fontSize: 11.5 }}>{REPO_FACTS.deployedCommit}</span>
+                </dd>
+                <dt>Verified</dt><dd><Badge tone="success">verified: true</Badge></dd>
+                <dt>Singleton deposit</dt><dd className="num">5 ether EntryPoint deposit + 1 ether stake / 86,400 s</dd>
+                <dt>Unit deposit</dt><dd className="num">2 ether, funded and activated (Phase 8.5.74)</dd>
+                <dt>Streams</dt><dd><Badge tone="neutral">OFF — no stream controller</Badge></dd>
+              </dl>
+            </Card>
+            <Card>
+              <CardHead title="System topology" sub="Live relationships — stream controller disabled (zero address)" />
+              <GasPassNetworkDiagram />
+              <p className="secondary" style={{ fontSize: 12.5, marginTop: 8 }}>
+                Live account <code className="mono">{LIVE_ADDRESSES.liveAccount.slice(0, 8)}…{LIVE_ADDRESSES.liveAccount.slice(-4)}</code>{' '}
+                submitted the three live UserOps through EntryPoint v0.7.
+              </p>
+            </Card>
+          </div>
+
+          <Card className="section-gap">
+            <CardHead title="Contract addresses" sub="From the filled deployment record — every address links to the explorer" />
+            <div className="table-wrap">
+              <table className="data">
+                <thead><tr><th>Contract</th><th>Address</th><th>Note</th><th /></tr></thead>
+                <tbody>
+                  {DEPLOYMENT_CONTRACTS.map((row) => (
+                    <tr key={row.contract}>
+                      <td><strong>{row.contract}</strong></td>
+                      <td className="mono">{row.address ?? '— (not deployed)'}</td>
+                      <td>{row.note}</td>
+                      <td>
+                        {row.address ? (
+                          <>
+                            <a href={explorerAddress(row.address)} target="_blank" rel="noreferrer">Explorer ↗</a>{' '}
+                            <CopyButton value={row.address} label="Copy" />
+                          </>
+                        ) : (
+                          <Badge tone="neutral">Not deployed</Badge>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="secondary" style={{ fontSize: 12.5, marginTop: 10 }}>
+              Source: the main repo’s filled <code>deployments/atlantic-testnet.json</code> (commit 91998ce,{' '}
+              <code>verified: true</code>) + Phase 8.5.74 S3 live snapshots for the unit paymaster. Honest gap:{' '}
+              <strong>this worktree’s</strong> <code>deployments/atlantic-testnet.json</code> is still the
+              unfilled template (all addresses null) — the live record lives in the main repo’s (uncommitted)
+              filled file. The dashboard never hardcodes deployment addresses: live mode is configured via .env only.
+            </p>
+          </Card>
+
+          <Card className="section-gap">
+            <CardHead title="Git & phase" sub="Where this evidence comes from" />
+            <dl className="kv">
+              <dt>Deployed commit</dt><dd><code className="mono">{REPO_FACTS.deployedCommit}</code></dd>
+              <dt>Phase 8.5.78 base</dt><dd><code className="mono">{REPO_FACTS.phase178Base}</code> — Advanced Feature Expansion (Phase 1)</dd>
+              <dt>This phase branch</dt><dd><code className="mono">{REPO_FACTS.phase179Branch}</code> — frontend only; no contracts, no deployment, no funds moved</dd>
+              <dt>Main repo HEAD</dt><dd>Unchanged by this phase (frontend-only worktree).</dd>
+              <dt>Phase 8.5.78 branch</dt><dd><code className="mono">{REPO_FACTS.phase178Branch}</code></dd>
+            </dl>
+          </Card>
+        </>
+      ) : null}
+
+      {tab === 'userops' ? (
+        <>
+          <Card>
+            <CardHead
+              title="The three live UserOperations"
+              sub="The ONLY live UserOps that exist — op2/op3 succeeded, op1 failed. Verified on two RPCs (Phase 8.5.76)."
+              right={<Badge tone="info">Verified record</Badge>}
+            />
+            <div className="table-wrap">
+              <table className="data">
+                <thead><tr><th>Op</th><th>Bundle tx</th><th>Block</th><th>Status</th><th>Realised</th><th>Settled</th><th /></tr></thead>
+                <tbody>
+                  {LIVE_OPS.map((op) => (
+                    <tr key={op.tag}>
+                      <td>
+                        <strong>{op.tag}</strong>
+                        <div className="muted" style={{ fontSize: 12 }}>{op.paymasterKind} paymaster · nonce {op.nonce}</div>
+                        <div className="muted" style={{ fontSize: 12 }}>UserOp {op.userOpHash.slice(0, 10)}…{op.userOpHash.slice(-6)}</div>
+                      </td>
+                      <td className="mono">
+                        <a href={explorerTxUrl(op.handleOpsTx.hash)} target="_blank" rel="noreferrer">
+                          {op.handleOpsTx.hash.slice(0, 10)}…{op.handleOpsTx.hash.slice(-6)}
+                        </a>
+                        <div className="muted" style={{ fontSize: 12 }}>{op.handleOpsTx.gasUsed.toLocaleString('en-US')} gas</div>
+                      </td>
+                      <td className="num">{op.handleOpsTx.block.toLocaleString('en-US')}</td>
+                      <td>
+                        {op.handleOpsTx.status === 1 ? (
+                          <Badge tone="success">Success</Badge>
+                        ) : (
+                          <Badge tone="danger">Failed</Badge>
+                        )}
+                      </td>
+                      <td className="num">{op.uoe ? formatGwei(op.uoe.actualGasCostGwei) : '—'}</td>
+                      <td className="num">{op.settlement ? formatGwei(op.settlement.baseGwei) : '—'}</td>
+                      <td>
+                        <CopyButton value={op.handleOpsTx.hash} label="Copy tx" />{' '}
+                        <a href="#/transactions">Open in Transaction Explorer ↗</a>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="secondary" style={{ fontSize: 12.5, marginTop: 10 }}>
+              op1: FailedOp(0, “AA95 out of gas”) — forge estimated the bundle tx at 650,378 gas but the op
+              declared 1,170,000 gas; proven by eth_call replay with zero live PHRS. Reserve txs: op2{' '}
+              <a href={explorerTxUrl(LIVE_OPS[1].reserveTx.hash)} target="_blank" rel="noreferrer">{LIVE_OPS[1].reserveTx.hash.slice(0, 10)}…</a>{' '}
+              (336,727 gas), op3{' '}
+              <a href={explorerTxUrl(LIVE_OPS[2].reserveTx.hash)} target="_blank" rel="noreferrer">{LIVE_OPS[2].reserveTx.hash.slice(0, 10)}…</a>{' '}
+              (285,439 gas). Full detail: ~/workspace/8576-live-proof/Phase_8_5_76_Live_Proof.md.
+            </p>
+          </Card>
+
+          <Card className="section-gap">
+            <CardHead title="I1 accounting — realised + unspent reserve = settled cost" sub="Computed from the values, never a hardcoded PASS" />
+            <ReconciliationPanel
+              rows={reconciliationRows}
+              totals={{
+                realisedGwei: totals.realisedGwei,
+                unspentGwei: totals.unspentGwei,
+                settledGwei: totals.settledGwei,
+                differenceGwei: totals.realisedGwei + totals.unspentGwei - totals.settledGwei,
+              }}
+            />
+            <p className="secondary" style={{ fontSize: 12.5, marginTop: 10 }}>
+              EntryPoint deposit deltas equal the UserOperationEvent actualGasCost exactly (unit: 2 ether →{' '}
+              1,999,322,943,000,000,000; singleton: 5 ether → 4,999,355,403,000,000,000). I1 residues: +2,517 gwei
+              (op2) and +807 gwei (op3) — four orders of magnitude inside the 0.06-ether halt bound.
+            </p>
+          </Card>
+
+          <div className="grid cols-2 section-gap">
+            <Card>
+              <CardHead title="Worst-case vs settled vs realised" sub="Per-op cost comparison (gwei) — measured values" />
+              <CostComparisonChart
+                ops={LIVE_OPS.map((op) => ({
+                  label: op.tag.replace('-singleton', '').replace('-unit', ''),
+                  worstCaseGwei: Number(op.worstCaseGwei),
+                  settledGwei: op.settlement ? Number(op.settlement.baseGwei) : null,
+                  realisedGwei: op.uoe ? Number(op.uoe.actualGasCostGwei) : null,
+                }))}
+              />
+            </Card>
+            <Card>
+              <CardHead title="Wallet A reconciliation" sub="Whole live run — wei-exact, discrepancy 0" />
+              <dl className="kv">
+                <dt>Balance before</dt><dd className="num">{wallet.balanceBeforeWei.toLocaleString('en-US')} wei</dd>
+                <dt>Balance after</dt><dd className="num">{wallet.balanceAfterWei.toLocaleString('en-US')} wei</dd>
+                <dt>Total spend</dt><dd className="num">{wallet.totalSpendWei.toLocaleString('en-US')} wei</dd>
+                <dt>Nonce</dt><dd className="num">{wallet.nonceBefore} → {wallet.nonceAfter}</dd>
+                <dt>Discrepancy</dt><dd><Badge tone="success">0 wei</Badge></dd>
+              </dl>
+              <p className="secondary" style={{ fontSize: 12.5, marginTop: 10 }}>
+                Σ bundle-tx fees 3,771,257,003,771,257 wei − EntryPoint beneficiary compensation
+                1,321,654,000,000,000 wei = wallet delta 2,449,603,003,771,257 wei.
+              </p>
+            </Card>
+          </div>
+
+          <Card className="section-gap">
+            <CardHead
+              title="Monitor snapshot — HEALTHY"
+              sub="Phase 8.5.76, S3 final public run — POINT IN TIME, not a live feed"
+              right={<Badge tone="success">HEALTHY</Badge>}
+            />
+            <SnapshotBanner title="Snapshot, pinned block 34,357,252 (2026-12-11 ~04:04 Dhaka)">
+              This panel shows a point-in-time monitor run, not current monitoring. The dashboard has no detector
+              feed wired; do not read it as “currently healthy”.
+            </SnapshotBanner>
+            <div className="divider" />
+            <dl className="kv">
+              <dt>Storm count</dt><dd className="num">{MONITOR_SNAPSHOT.storm.count} / threshold {MONITOR_SNAPSHOT.storm.threshold} — {MONITOR_SNAPSHOT.storm.detected ? 'DETECTED' : 'not detected'}</dd>
+              <dt>Storm breakdown</dt><dd>0 named fallback events; 1 × spendSettledZeroStream (lone base-only settlement — S2P4 signature, diagnostic only)</dd>
+              <dt>UserOperationEvents</dt><dd className="num">{MONITOR_SNAPSHOT.uoeCount} · PostOpRevertReason events: {MONITOR_SNAPSHOT.postOpRevertCount} · malformed logs: {MONITOR_SNAPSHOT.malformedLogs}</dd>
+              <dt>Spend-rate watch</dt><dd className="num">observed {(MONITOR_SNAPSHOT.spendRateWatch.observedWeiPerSecond).toLocaleString('en-US')} wei/s vs threshold {(MONITOR_SNAPSHOT.spendRateWatch.thresholdWeiPerSecond).toLocaleString('en-US')} wei/s (1 h window) — would trip: no; breaker tripped: no</dd>
+              <dt>Scan window</dt><dd className="num">blocks {MONITOR_SNAPSHOT.window.fromBlock.toLocaleString('en-US')} → {MONITOR_SNAPSHOT.window.toBlock.toLocaleString('en-US')}</dd>
+              <dt>Attention flag</dt><dd>{MONITOR_SNAPSHOT.attention ? MONITOR_SNAPSHOT.attentionReason : 'None.'}</dd>
+              <dt>Webhook</dt><dd>Not configured anywhere; the POST mechanism was proven against a local listener only. Live delivery is unexercised.</dd>
+              <dt>Daemon</dt><dd>Bounded ~15-minute / 9-run long-run only — all HEALTHY, consecutive_errors 0, clean SIGTERM stop. Not a multi-hour stability proof.</dd>
+            </dl>
+          </Card>
+        </>
+      ) : null}
+
+      {tab === 'verification' ? (
+        <>
+          <div className="grid cols-2">
+            <Card>
+              <CardHead title="VerifyDeployment" sub="scripts/VerifyDeployment.s.sol — Phase 8.5.74" right={<Badge tone="success">{VERIFY_DEPLOYMENT.result}</Badge>} />
+              <dl className="kv">
+                <dt>Checks passed</dt><dd className="num">{VERIFY_DEPLOYMENT.pass} PASS</dd>
+                <dt>Failures</dt><dd className="num">{VERIFY_DEPLOYMENT.failures}</dd>
+                <dt>Warnings</dt><dd className="num">{VERIFY_DEPLOYMENT.warnings}</dd>
+                <dt>RPCs</dt><dd>{VERIFY_DEPLOYMENT.rpcs.join(' + ')} — 25 PASS lines per log (24 checks + header), exit 0</dd>
+              </dl>
+              <p className="secondary" style={{ fontSize: 12.5, marginTop: 10 }}>{VERIFY_DEPLOYMENT.note}</p>
+              <p className="evidence-source">Source: {VERIFY_DEPLOYMENT.source}</p>
+            </Card>
+            <Card>
+              <CardHead title="B2 provenance" sub="Phase 8.5.74 — S2 + coordinator" right={<Badge tone="success">P3 PASS · P4 9/9 MATCH</Badge>} />
+              <dl className="kv">
+                <dt>P3 — manifest provenance fields</dt><dd><Badge tone="success">PASS</Badge> {B2_VERIFICATION.p3.detail}</dd>
+                <dt>P4 — re-derivation</dt><dd><Badge tone="success">9/9 MATCH</Badge> {B2_VERIFICATION.p4.detail}</dd>
+              </dl>
+              <p className="evidence-source">Source: {B2_VERIFICATION.source}</p>
+            </Card>
+          </div>
+
+          <Card className="section-gap">
+            <CardHead
+              title="Decisions D-1–D-10"
+              sub={`Proof ledger ${PROOF_LEDGER_HEADLINE.phase} — ${PROOF_LEDGER_HEADLINE.totalIds} ids: P${PROOF_LEDGER_HEADLINE.proven} / C${PROOF_LEDGER_HEADLINE.conditional} / NP${PROOF_LEDGER_HEADLINE.notProven} / R${PROOF_LEDGER_HEADLINE.refuted} / S${PROOF_LEDGER_HEADLINE.specified} / D${PROOF_LEDGER_HEADLINE.discharged}. Verdict: ${PROOF_LEDGER_HEADLINE.verdict}.`}
+            />
+            <div className="table-wrap">
+              <table className="data">
+                <thead><tr><th>Decision</th><th>Status</th><th>Evidence note</th></tr></thead>
+                <tbody>
+                  {DECISIONS_D1_D10.map((d) => (
+                    <tr key={d.id}>
+                      <td><strong>{d.id}</strong></td>
+                      <td><Badge tone={DECISION_TONE[d.status]}>{DECISION_STATUS_LABEL[d.status]}</Badge></td>
+                      <td>{d.note}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="evidence-source" style={{ marginTop: 10 }}>
+              Source: {PROOF_LEDGER_HEADLINE.source} (§4.3, as carried from the 8.5.9 base). P = PROVEN,
+              C = CONDITIONAL, NP = NOT PROVEN, R = REFUTED, S = SPECIFIED, D = DISCHARGED. A design proposal is
+              NOT proof; a passing unit test is NOT an integration proof.
+            </p>
+          </Card>
+        </>
+      ) : null}
+
+      {tab === 'tests' ? (
+        <>
+          <Card>
+            <CardHead title="Test reports" sub="Phase 8.5.78 battery (FEATURE_EXPANSION_REPORT.md §4)" />
+            <div className="table-wrap">
+              <table className="data">
+                <thead><tr><th>Suite</th><th>Result</th><th>Note</th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td><strong>Foundry (full contract suite)</strong></td>
+                    <td className="num">{TEST_EVIDENCE.foundry.passed.toLocaleString('en-US')} passed / {TEST_EVIDENCE.foundry.failed} failed / {TEST_EVIDENCE.foundry.skipped} skipped ({TEST_EVIDENCE.foundry.total.toLocaleString('en-US')} total)</td>
+                    <td>{TEST_EVIDENCE.foundry.note}</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Quota proof (S3)</strong></td>
+                    <td className="num">{TEST_EVIDENCE.quotaProof.tests} · scenarios {TEST_EVIDENCE.quotaProof.scenarios}</td>
+                    <td>{TEST_EVIDENCE.quotaProof.note}</td>
+                  </tr>
+                  <tr>
+                    <td><strong>SDK (vitest)</strong></td>
+                    <td className="num">{TEST_EVIDENCE.sdk.vitest}</td>
+                    <td>{TEST_EVIDENCE.sdk.note}</td>
+                  </tr>
+                  <tr>
+                    <td><strong>App (Phase 8.5.78)</strong></td>
+                    <td className="num">typecheck {TEST_EVIDENCE.app.typecheck} · build {TEST_EVIDENCE.app.build} · optimizer {TEST_EVIDENCE.app.optimizer} · rejections {TEST_EVIDENCE.app.rejections} · intelligence {TEST_EVIDENCE.app.intelligence}</td>
+                    <td>{TEST_EVIDENCE.app.note}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p className="secondary" style={{ fontSize: 12.5, marginTop: 10 }}>
+              The 56 failing Foundry tests are the pre-existing baseline failing set (identical to 8.5.66) — 0 new
+              failures, 0 fixed by Phase 8.5.78. Phase 8.5.79 re-runs the app battery; see UI_TEST_REPORT.md.
+            </p>
+          </Card>
+
+          <Card className="section-gap">
+            <CardHead title="Gas benchmarks" sub={`Measured (Phase 8.5.78) — ${GAS_BENCHMARKS.source}`} />
+            <div className="table-wrap">
+              <table className="data" style={{ minWidth: 0 }}>
+                <thead><tr><th>Operation</th><th style={{ textAlign: 'right' }}>Gas</th><th>Note</th></tr></thead>
+                <tbody>
+                  <tr><td><strong>Full op (reserve + validate + postOp)</strong></td><td className="num" style={{ textAlign: 'right' }}>{GAS_BENCHMARKS.fullOp.total.toLocaleString('en-US')}</td><td>reserve {GAS_BENCHMARKS.fullOp.reserve.toLocaleString('en-US')} / validate {GAS_BENCHMARKS.fullOp.validate.toLocaleString('en-US')} / postOp {GAS_BENCHMARKS.fullOp.postOp.toLocaleString('en-US')}</td></tr>
+                  <tr><td>release</td><td className="num" style={{ textAlign: 'right' }}>{GAS_BENCHMARKS.release.toLocaleString('en-US')}</td><td /></tr>
+                  <tr><td>releaseAll(10)</td><td className="num" style={{ textAlign: 'right' }}>{GAS_BENCHMARKS.releaseAll10.toLocaleString('en-US')}</td><td /></tr>
+                  <tr><td>reserve (warm)</td><td className="num" style={{ textAlign: 'right' }}>{GAS_BENCHMARKS.reserveWarm.toLocaleString('en-US')}</td><td /></tr>
+                  <tr><td>validate (no reservation)</td><td className="num" style={{ textAlign: 'right' }}>{GAS_BENCHMARKS.validateNoReservation.toLocaleString('en-US')}</td><td /></tr>
+                  <tr><td>postOp (no reservation)</td><td className="num" style={{ textAlign: 'right' }}>{GAS_BENCHMARKS.postOpNoReservation.toLocaleString('en-US')}</td><td /></tr>
+                  <tr><td>markValidated</td><td className="num" style={{ textAlign: 'right' }}>{GAS_BENCHMARKS.markValidated.toLocaleString('en-US')}</td><td /></tr>
+                  <tr><td>settle (direct)</td><td className="num" style={{ textAlign: 'right' }}>{GAS_BENCHMARKS.settleDirect.toLocaleString('en-US')}</td><td /></tr>
+                  <tr><td>QuotaEngine check() — fully configured</td><td className="num" style={{ textAlign: 'right' }}>{GAS_BENCHMARKS.engineCheckFullyConfigured.toLocaleString('en-US')}</td><td>Does NOT fit the 60k stipend — see Open limitations</td></tr>
+                  <tr><td>QuotaEngine check() — realistic</td><td className="num" style={{ textAlign: 'right' }}>{GAS_BENCHMARKS.engineCheckRealistic.toLocaleString('en-US')}</td><td>Fits (766 margin)</td></tr>
+                  <tr><td>QuotaEngine consume() — fully configured, first write</td><td className="num" style={{ textAlign: 'right' }}>{GAS_BENCHMARKS.engineConsumeFullyConfiguredFirstWrite.toLocaleString('en-US')}</td><td>Exceeds the 150k forward stipend — see Open limitations</td></tr>
+                  <tr><td>QuotaEngine consume() — realistic</td><td className="num" style={{ textAlign: 'right' }}>{GAS_BENCHMARKS.engineConsumeRealistic.toLocaleString('en-US')}</td><td>Fits the 150k forward stipend</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </Card>
+
+          <Card className="section-gap">
+            <CardHead title="Contract sizes" sub={`forge build --sizes, solc 0.8.24, optimizer 200 — ${CONTRACT_SIZES.source}`} />
+            <div className="table-wrap">
+              <table className="data" style={{ minWidth: 0 }}>
+                <thead><tr><th>Contract</th><th style={{ textAlign: 'right' }}>Size</th><th>Note</th></tr></thead>
+                <tbody>
+                  <tr><td><strong>GasPassPaymaster (LIVE, HEAD 91998ce)</strong></td><td className="num" style={{ textAlign: 'right' }}>{CONTRACT_SIZES.livePaymaster.toLocaleString('en-US')} B</td><td><Badge tone="warning">{CONTRACT_SIZES.livePaymasterMargin} B margin</Badge> — critically fragile (EIP-170 limit {CONTRACT_SIZES.eip170Limit.toLocaleString('en-US')} B); nothing redeployed</td></tr>
+                  <tr><td>GasPassPaymaster (8.5.78 local build)</td><td className="num" style={{ textAlign: 'right' }}>{CONTRACT_SIZES.phase178.paymaster.toLocaleString('en-US')} B</td><td>Lib stipend constants changed; local build only</td></tr>
+                  <tr><td>GasPassPaymasterLib (8.5.78)</td><td className="num" style={{ textAlign: 'right' }}>{CONTRACT_SIZES.phase178.lib.toLocaleString('en-US')} B</td><td /></tr>
+                  <tr><td>GasPassRegistry (8.5.78)</td><td className="num" style={{ textAlign: 'right' }}>{CONTRACT_SIZES.phase178.registry.toLocaleString('en-US')} B</td><td /></tr>
+                  <tr><td>SelfDefendingController (8.5.78)</td><td className="num" style={{ textAlign: 'right' }}>{CONTRACT_SIZES.phase178.defender.toLocaleString('en-US')} B</td><td /></tr>
+                  <tr><td>QuotaEngine (8.5.78)</td><td className="num" style={{ textAlign: 'right' }}>{CONTRACT_SIZES.phase178.quotaEngine.toLocaleString('en-US')} B</td><td>Not deployed on Atlantic</td></tr>
+                  <tr><td>ScopedAuthorization (8.5.78)</td><td className="num" style={{ textAlign: 'right' }}>{CONTRACT_SIZES.phase178.scopedAuthorization.toLocaleString('en-US')} B</td><td>Not deployed on Atlantic</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        </>
+      ) : null}
+
+      {tab === 'limitations' ? (
+        <>
+          <div className="banner danger" role="note">
+            <span>
+              <strong>What this dashboard does NOT claim.</strong> The items below are facts about the live system
+              and the dashboard. A judge who reads only this tab should still get the honest picture.
+            </span>
+          </div>
+          {Object.values(OPEN_LIMITATIONS).map((l) => (
+            <Card key={l.title} className="section-gap">
+              <CardHead title={l.title} sub={l.body} right={<Badge tone="warning">Open</Badge>} />
+              <p className="evidence-source">Source: app/src/data/liveEvidence.ts (OPEN_LIMITATIONS)</p>
+            </Card>
+          ))}
+          <Card className="section-gap">
+            <CardHead title="No bundler, no indexer, no detector feed" sub="Infrastructure the dashboard does not have — and says so" right={<Badge tone="warning">Open</Badge>} />
+            <p style={{ fontSize: 13.5 }}>
+              No public ERC-4337 bundler exists for Pharos Atlantic; the dashboard performs reads only and never
+              needs one. No indexer exists, so live history lists resolve to an explicit “unavailable — no indexer”
+              empty state (the one exception is getTransactionByHash, a bounded point lookup). No detector feed is
+              wired, so D2 fallback events and detector alerts are unavailable live. No bundler runs locally (direct
+              handleOps demo path).
+            </p>
+            <p className="evidence-source">Source: app/README.md; app/src/adapter.ts; FEATURE_EXPANSION_REPORT.md §7.8</p>
+          </Card>
+        </>
+      ) : null}
+    </div>
+  );
+}

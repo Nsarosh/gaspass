@@ -9,7 +9,8 @@
 import { useState } from 'react';
 import { config, missingLiveAddresses } from '../config';
 import { clearSavedSettings, useTheme, type Theme } from '../theme';
-import { Badge, Card, CardHead, ConfirmDialog, useToast } from '../components/ui';
+import { LIVE_ADDRESSES, explorerAddressUrl } from '../data/liveEvidence';
+import { Badge, Card, CardHead, ConfirmDialog, CopyButton, useToast } from '../components/ui';
 
 export function Settings({
   dataSource,
@@ -68,8 +69,10 @@ export function Settings({
             <div className="banner demo" style={{ marginTop: 14, marginBottom: 0 }}>
               <span>
                 <strong>Live mode is not configured.</strong> Missing: {missing.join(', ')}.
-                No deployment exists yet — set the addresses in <code>.env</code> after a verified
-                deployment. Live reads will report UNCONFIGURED until then.
+                A verified deployment DOES exist on Atlantic (commit 91998ce — see Proof &amp;
+                Verification); these addresses are only missing from <em>this build’s</em>{' '}
+                <code>.env</code>. Set them there after copying them from the deployment record.
+                Live reads will report UNCONFIGURED until then.
               </span>
             </div>
           ) : null}
@@ -171,8 +174,51 @@ export function Settings({
           </table>
         </div>
         <p className="muted" style={{ fontSize: 12, marginTop: 10 }}>
-          No deployment addresses exist yet. Never hardcode an address: fill in <code>.env</code> only
-          after a verified deployment.
+          A verified deployment exists on Atlantic (commit 91998ce) — see the Proof &amp;
+          Verification Center for the addresses and the VerifyDeployment 24/0/0 result. Never
+          hardcode an address: fill in <code>.env</code> only from the verified deployment record.
+        </p>
+      </Card>
+
+      <Card className="section-gap">
+        <CardHead
+          title="Live deployment (verified record)"
+          sub="The Atlantic deployment this dashboard can read — copy these into .env to enable live mode"
+        />
+        <div className="table-wrap">
+          <table className="data" style={{ minWidth: 0 }}>
+            <thead><tr><th>Contract</th><th>Address</th><th /></tr></thead>
+            <tbody>
+              {([
+                ['GasPassRegistry', LIVE_ADDRESSES.registry, 'VITE_REGISTRY_ADDRESS'],
+                ['GasPassPaymaster (singleton)', LIVE_ADDRESSES.singletonPaymaster, 'VITE_PAYMASTER_ADDRESS'],
+                ['GasPassNFT', '0xe87176463ce09285a129d05a7eacca053b15d739', 'VITE_NFT_ADDRESS'],
+                ['EntryPoint v0.7.0', LIVE_ADDRESSES.entryPoint, 'VITE_ENTRYPOINT_ADDRESS'],
+              ] as const).map(([label, addr, env]) => (
+                <tr key={env}>
+                  <td>{label}<div className="muted mono" style={{ fontSize: 11.5 }}>{env}</div></td>
+                  <td className="mono">{addr}</td>
+                  <td>
+                    <a href={explorerAddressUrl(addr)} target="_blank" rel="noreferrer">Explorer ↗</a>{' '}
+                    <CopyButton value={addr} label="Copy" />
+                  </td>
+                </tr>
+              ))}
+              <tr>
+                <td>GasStreamController<div className="muted mono" style={{ fontSize: 11.5 }}>VITE_STREAM_CONTROLLER_ADDRESS</div></td>
+                <td className="mono">— (not deployed; streams OFF)</td>
+                <td><Badge tone="neutral">Not deployed</Badge></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p className="muted" style={{ fontSize: 12, marginTop: 10 }}>
+          The stream controller is the zero address on the live deployment, so live mode cannot be
+          fully configured until a stream controller exists — the adapter reports UNCONFIGURED for
+          the missing address, and stream panels show their honest “streams OFF” state. The
+          per-policy unit paymaster (<code className="mono">{LIVE_ADDRESSES.unitPaymaster}</code>) is a second paymaster
+          on the same deployment; the dashboard’s live mode reads the singleton paymaster configured
+          above.
         </p>
       </Card>
 

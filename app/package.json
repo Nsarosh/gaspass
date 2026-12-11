@@ -27,7 +27,9 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test:optimizer": "node src/policyOptimizer/engine.test.ts",
     "test:rejections": "node src/rejections.test.ts",
-    "test:intelligence": "node src/sponsorIntelligence.test.ts"
+    "test:intelligence": "node src/sponsorIntelligence.test.ts",
+    "test:evidence": "node src/data/liveEvidence.test.ts",
+    "test:proof": "node src/data/proofEvidence.test.ts"
   },
   "type": "module",
   "version": "0.1.0"

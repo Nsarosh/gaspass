@@ -1,8 +1,10 @@
 # GasPass Dashboard (Phase 7)
 
 Read-only inspection dashboard for GasPass gas sponsorship on Pharos
-Atlantic Testnet. Local development only: **no deployment, no wallet,
-no private keys, no transactions**.
+Atlantic Testnet. Local development only: **the dashboard deploys nothing; no wallet,
+no private keys, no transactions**. A verified GasPass deployment exists on Atlantic
+(commit 91998ce, singleton + unit funded and live since 2026-12-10/11) — see the Proof
+& Verification Center.
 
 ## Stack
 
@@ -54,20 +56,30 @@ npm run generate:abis
 
 Copy `.env.example` to `.env` and fill in locally. Never commit `.env`.
 
-## Screens (sidebar, 10 items)
+## Screens (sidebar, 15 items — Phase 8.5.79)
 
 | Route | Screen | Owner |
 |---|---|---|
 | Overview | Budget availability (hero), streams, rejected requests, security status, utilization chart | Sergeant 1 |
 | Sponsorship | Sponsor account, activation status, paymaster deposit, limits, history | Sergeant 1 |
-| Policies | Policy Studio — caps, quotas, rate limits, allowlists, draft + summary (apply disabled: read-only build) | Sergeant 1 |
+| Policies | Policy Engine — caps, quotas, rate limits, allowlists, draft + summary (apply disabled: read-only build) | Sergeant 1 |
 | Streams | Stream Monitor — state, accrued/remaining quota, lifecycle | Sergeant 1 |
 | Entitlements | Entitlement validity + eligibility | Sergeant 1 |
 | Transactions | **Transaction Explorer** — UserOp lifecycle (submitted → validated → included → settled), validation + postOp gas, sponsor cost, rejection reason | Sergeant 2 |
-| Security Center | Rejection reference (31 reasons + 1 fallback), security events, circuit breaker, attack replay | Shared (S1 shell, S2 data) |
-| Analytics | Utilization series | Sergeant 1 |
+| Reservations | Reservation Monitor — committed quota, settlement, races | Sergeant 2 (Feature 2) |
+| Security Center | Rejection reference (35 reasons + 1 fallback), security events, circuit breaker, attack replay | Shared (S1 shell, S2 data) |
+| Trust | Trust & Reputation — rule-based trust, no numeric score | Sergeant 2 (Feature 3) |
+| Analytics | Utilization series + live-evidence cost comparison (7/14-day range) | Sergeant 1 + S2 (8.5.79) |
+| Sponsor Intelligence | Budget, history, rejections, streams, and I1 accounting — read-only | Sergeant 2 (Feature 4) |
 | Policy Optimizer | Current vs recommended policy, budget/spend projections, risk indicators, Apply (local draft only) / Reject — never auto-applies | Sergeant 1 (Feature 1) |
-| Settings | Data source, RPC override, theme | Sergeant 1 |
+| Developer Hub | SDK install, quick start, API reference, templates, example DApp, error reference, network config, eligibility | Sergeant 3 (8.5.79) |
+| Proof & Verification | Deployment addresses, live UserOps (op1–op3), VerifyDeployment 24/0/0, B2 P3/P4, D1–D10, tests, gas, open limitations | Sergeant 3 (8.5.79) |
+| Settings | Data source, RPC override, theme, live deployment record | Sergeant 1 + S3 (8.5.79) |
+
+The Developer Hub and Proof & Verification Center show documentation / the verified
+live record and need no adapter data — the shared query bar is hidden on both. The
+rejection count is 35 real reasons + 1 fallback (`src/rejections.ts`); the README's
+older "31 + 1" figure predates the Phase 8.4 reservation-check additions.
 
 ## The single seam
 

@@ -94,8 +94,8 @@ html[data-theme='light'] {
   --brand-hover: #096a55;
   --brand-soft: rgba(11, 125, 100, 0.09);
   --on-brand: #ffffff;
-  --accent-blue: #0284c7;
-  --accent-blue-soft: rgba(2, 132, 199, 0.09);
+  --accent-blue: #0369a1;
+  --accent-blue-soft: rgba(3, 105, 161, 0.09);
   --text: #0f1b2d;
   --text-secondary: #4b5b73;
   --text-muted: #5d6e87;
@@ -108,10 +108,10 @@ html[data-theme='light'] {
   --danger: #c22e3a;
   --danger-soft: rgba(194, 46, 58, 0.09);
   --danger-text: #a92532;
-  --info: #0284c7;
-  --info-soft: rgba(2, 132, 199, 0.09);
+  --info: #0369a1;
+  --info-soft: rgba(3, 105, 161, 0.09);
   --info-text: #0369a1;
-  --focus: #0284c7;
+  --focus: #0369a1;
   --shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 4px 16px rgba(16, 24, 40, 0.06);
   --skeleton: #e4e9f1;
   --skeleton-shine: #f0f3f8;
@@ -723,9 +723,23 @@ table.data td, table.data th { overflow-wrap: anywhere; }
   background: var(--success-soft); color: var(--success-text);
   border-color: rgba(23, 200, 151, 0.4);
 }
-@media (max-width: 880px) {
+@media (max-width: 1180px) {
+  /* Dot-only pill in the tablet band: the full "DEMO DATA" / "LIVE DATA"
+   * label plus the global search, net pill, status item, refresh and
+   * theme buttons exceed the topnav width at 1024px (theme button pushed
+   * 61px past the viewport — S3 probe, 2026-12-11). The dot keeps the
+   * mode unmistakable; the full label stays in the breadcrumb. */
   .mode-pill .mode-pill-text { display: none; }
   .mode-pill { padding: 4px 8px; }
+}
+/* Very narrow screens: the topnav's intrinsic width (hamburger + title +
+ * pill + refresh + theme) exceeds 390px, pushing the theme button 14px
+ * past the viewport (S3 mobile-overflow probe, 2026-12-11). Hide the
+ * pill here — the mode is still shown in the breadcrumb ("Demo data" /
+ * "Live data") and in the StatusStrip badge on every screen. */
+@media (max-width: 480px) {
+  .mode-pill { display: none; }
+  .topnav { padding: 0 8px; gap: 8px; }
 }
 
 /* Proof & Verification: evidence source column stays readable. */

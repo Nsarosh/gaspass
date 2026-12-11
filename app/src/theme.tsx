@@ -41,7 +41,7 @@ export const DESIGN_TOKENS = {
     surface: '#FFFFFF',
     elevated: '#EDF1F7',
     primaryAccent: '#0B7D64',
-    secondaryAccent: '#0284C7',
+    secondaryAccent: '#0369A1',
     warning: '#8A5A00',
     critical: '#C22E3A',
     primaryText: '#0F1B2D',

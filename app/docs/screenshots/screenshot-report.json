@@ -1,0 +1,122 @@
+[
+  {
+    "shot": "01-overview-dark",
+    "route": "#/overview",
+    "theme": "dark",
+    "viewport": "1440x900",
+    "h1": "Overview",
+    "overflowX": false,
+    "scrollWidth": 1440,
+    "clientWidth": 1440,
+    "consoleErrors": [],
+    "failedRequests": []
+  },
+  {
+    "shot": "02-sponsorship-dark",
+    "route": "#/sponsorship",
+    "theme": "dark",
+    "viewport": "1440x900",
+    "h1": "Sponsorship",
+    "overflowX": false,
+    "scrollWidth": 1440,
+    "clientWidth": 1440,
+    "consoleErrors": [],
+    "failedRequests": []
+  },
+  {
+    "shot": "03-policy-engine-dark",
+    "route": "#/optimizer",
+    "theme": "dark",
+    "viewport": "1440x900",
+    "h1": "Policy Optimizer",
+    "overflowX": false,
+    "scrollWidth": 1440,
+    "clientWidth": 1440,
+    "consoleErrors": [],
+    "failedRequests": []
+  },
+  {
+    "shot": "04-security-center-dark",
+    "route": "#/security",
+    "theme": "dark",
+    "viewport": "1440x900",
+    "h1": "Security Center",
+    "overflowX": false,
+    "scrollWidth": 1440,
+    "clientWidth": 1440,
+    "consoleErrors": [],
+    "failedRequests": []
+  },
+  {
+    "shot": "05-accounting-dark",
+    "route": "#/intelligence",
+    "theme": "dark",
+    "viewport": "1440x900",
+    "h1": "Sponsor Intelligence",
+    "overflowX": false,
+    "scrollWidth": 1440,
+    "clientWidth": 1440,
+    "consoleErrors": [],
+    "failedRequests": []
+  },
+  {
+    "shot": "06-developer-hub-dark",
+    "route": "#/developer",
+    "theme": "dark",
+    "viewport": "1440x900",
+    "h1": "Developer Hub",
+    "overflowX": false,
+    "scrollWidth": 1440,
+    "clientWidth": 1440,
+    "consoleErrors": [],
+    "failedRequests": []
+  },
+  {
+    "shot": "07-proof-verification-dark",
+    "route": "#/proof",
+    "theme": "dark",
+    "viewport": "1440x900",
+    "h1": "Proof & Verification",
+    "overflowX": false,
+    "scrollWidth": 1440,
+    "clientWidth": 1440,
+    "consoleErrors": [],
+    "failedRequests": []
+  },
+  {
+    "shot": "08-overview-mobile",
+    "route": "#/overview",
+    "theme": "dark",
+    "viewport": "390x844",
+    "h1": "Overview",
+    "overflowX": false,
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "consoleErrors": [],
+    "failedRequests": []
+  },
+  {
+    "shot": "09-overview-light",
+    "route": "#/overview",
+    "theme": "light",
+    "viewport": "1440x900",
+    "h1": "Overview",
+    "overflowX": false,
+    "scrollWidth": 1440,
+    "clientWidth": 1440,
+    "consoleErrors": [],
+    "failedRequests": []
+  },
+  {
+    "shot": "10-proof-mobile",
+    "route": "#/proof",
+    "theme": "dark",
+    "viewport": "390x844",
+    "h1": "Proof & Verification",
+    "overflowX": false,
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "consoleErrors": [],
+    "failedRequests": []
+  }
+]

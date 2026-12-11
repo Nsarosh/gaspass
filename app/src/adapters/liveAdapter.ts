@@ -164,9 +164,11 @@ export class LiveAdapter implements GasPassAdapter {
         'UNCONFIGURED',
         `Live mode is not configured: ${missing.join(', ')} ${
           missing.length === 1 ? 'is' : 'are'
-        } not set. No deployment exists yet — set the addresses in .env ` +
-          `(VITE_REGISTRY_ADDRESS etc.) after a verified deployment, or ` +
-          `switch to demo mode.`,
+        } not set. A verified deployment exists on Atlantic (commit 91998ce) — ` +
+          `set the addresses in .env (VITE_REGISTRY_ADDRESS etc.) from the ` +
+          `deployment record, or switch to demo mode. Note: the stream ` +
+          `controller is the zero address on the live deployment (streams ` +
+          `OFF), so VITE_STREAM_CONTROLLER_ADDRESS has no live value to set.`,
       );
     }
     return {

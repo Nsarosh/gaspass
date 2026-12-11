@@ -7,11 +7,16 @@
  *   https://atlantic.dplabs-internal.com, and the canonical EntryPoint
  *   v0.7.0 0x0000000071727De22E5E9d8BAf0edAc6f37da032. Every one of them
  *   is overridable via VITE_* env vars.
- * - The GasPassRegistry / GasPassPaymaster / GasStreamController /
- *   GasPassNFT addresses have NO default: they are project-deployed
- *   contracts and no deployment exists yet. They are REQUIRED for live
- *   mode — the adapter refuses to read live data without them rather
- *   than guessing an address. Never hardcode a deployment address.
+ * - The GasPassRegistry / GasPassPaymaster / GasPassNFT addresses have
+ *   NO default: they are project-deployed contracts. A verified
+ *   deployment DOES exist on Atlantic (commit 91998ce, singleton +
+ *   unit funded and live since 2026-12-10/11 — see the Proof &
+ *   Verification Center). They are REQUIRED for live mode — the adapter
+ *   refuses to read live data without them rather than guessing an
+ *   address. Never hardcode a deployment address: copy it from the
+ *   deployment record into .env. The GasStreamController has no live
+ *   value to copy — streams are OFF (zero address), so live mode stays
+ *   UNCONFIGURED on that address until a controller is deployed.
  * - No mainnet address appears anywhere in this file.
  *
  * Bundler policy (docs/BUNDLER.md): NO public ERC-4337 bundler exists
