@@ -1,17 +1,17 @@
 # GasPass Submission Bundle — Manifest
 
-Phase 8.5.96 (2026-12-11): all 56 former Foundry failures + 2 skips fixed — suite fully green at 1,527 passed / 0 failed / 0 skipped (104 suites, exit 0; 21 test-rig setup + 35 outdated expectations, 0 contract bugs, changes only under `tests/`). CI Foundry job is now an exact green gate (`passed ≥ 1,527`, `failed = 0`, `skipped = 0`, forge exit 0). Current-state docs, app proof-evidence, and bundle copies updated to 1,527/0/0; historical phase reports keep dated numbers. Bundle re-synced and this manifest regenerated 2026-12-11. Bundle: 91 files total (90 listed below + this MANIFEST.md). Public repository live at https://github.com/Nsarosh/gaspass (public, default branch `main`, MIT detected by GitHub). Gates: Foundry 1,527/0/0, SDK 301/301, app 307/307, detector 377/377, monitor 38/38. Source tree: branch `phase-8577-nemotron-audit`; final submitted commit recorded at submission.
+Demo video v3 published 2026-12-11 as public GitHub Release asset (owner-approved): https://github.com/Nsarosh/gaspass/releases/tag/demo-v3 (`gaspass-demo-v3.mp4`, 22,338,900 bytes). Phase 8.5.96 (2026-12-11): all 56 former Foundry failures + 2 skips fixed — suite fully green at 1,527 passed / 0 failed / 0 skipped (104 suites, exit 0; 21 test-rig setup + 35 outdated expectations, 0 contract bugs, changes only under `tests/`). CI Foundry job is an exact green gate (`passed ≥ 1,527`, `failed = 0`, `skipped = 0`, forge exit 0). Bundle re-synced and this manifest regenerated 2026-12-11. Bundle: 91 files total (90 listed below + this MANIFEST.md). Public repository live at https://github.com/Nsarosh/gaspass (public, default branch `main`, MIT detected by GitHub). Gates: Foundry 1,527/0/0, SDK 301/301, app 307/307, detector 377/377, monitor 38/38. Source tree: branch `phase-8577-nemotron-audit`; final submitted commit recorded at submission.
 Copies verified byte-identical to sources (SHA-256) at integration time, except bundle-only README.md, SOURCE_REFERENCE.md, and this MANIFEST.md.
 This manifest lists every bundle file except itself; regenerate it if any bundle file changes.
 
 | File | Bytes | SHA-256 (first 16) |
 |---|---:|---|
 | `EVIDENCE_PACK_INDEX.md` | 11,565 | `8a5afe8f17c52191` |
-| `FINAL_SUBMISSION_SUMMARY.md` | 7,437 | `a469180aab954f28` |
-| `PROJECT_README.md` | 19,977 | `ea14741350e54552` |
+| `FINAL_SUBMISSION_SUMMARY.md` | 7,596 | `fcebd9e9aa763551` |
+| `PROJECT_README.md` | 20,045 | `b621aa47a08ccc24` |
 | `README.md` | 5,276 | `72a826342ab66548` |
 | `SOURCE_REFERENCE.md` | 4,132 | `e74cd1b091813055` |
-| `SUBMISSION_CHECKLIST.md` | 11,450 | `00f6976b74dcea18` |
+| `SUBMISSION_CHECKLIST.md` | 11,540 | `3ad4ceb265c953de` |
 | `SUBMISSION_README.md` | 19,345 | `d751ae32cd3c4d1b` |
 | `SUBMISSION_ROUTE_AND_READINESS.md` | 10,201 | `fb01a23f04845503` |
 | `audit/ARCHITECTURE_REVIEW.md` | 9,963 | `2303be8209283fc5` |
@@ -91,7 +91,7 @@ This manifest lists every bundle file except itself; regenerate it if any bundle
 | `screenshots/screenshot-report.json` | 7,920 | `a0653673c9ac4e0c` |
 | `submission/DEADLINE_REGISTRATION_CHECKLIST.md` | 6,053 | `52769d92072db6fc` |
 | `submission/EMAIL_DECISION_BRIEF_DEC15.md` | 6,184 | `37494b65ed7fd316` |
-| `submission/FINAL_FORM_DRAFT.md` | 16,197 | `abe6287d6d4ce999` |
+| `submission/FINAL_FORM_DRAFT.md` | 16,156 | `4a8753e107dc9d49` |
 | `submission/README.md` | 1,320 | `bf99f7d9b50bb251` |
 | `submission/SUBMISSION_DAY_RUNBOOK.md` | 9,539 | `358107ec8dc5f14b` |
 | `submission/SUBMISSION_PREVIEW.png` | 374,613 | `a2553a4d35cc5742` |

@@ -257,7 +257,7 @@ Contact email:          [OWNER: email — must match registration if registered]
 GitHub profile URL:     [OWNER: confirm — repo owner is Nsarosh; profile URL https://github.com/Nsarosh if that is the submitting identity]
 Discord username:       [OWNER]
 Telegram username:      [OWNER]
-Demo video URL:         [OWNER DECISION: local file in production (S1); upload/hosting not yet approved — paste URL only after owner-approved upload, or leave blank / "available on request" only if the form allows]
+Demo video URL:         https://github.com/Nsarosh/gaspass/releases/tag/demo-v3 (direct asset https://github.com/Nsarosh/gaspass/releases/download/demo-v3/gaspass-demo-v3.mp4)
 Hosted demo URL:        [OWNER DECISION: none exists; paste only after owner-approved hosting, or leave blank]
 Track:                  [OWNER/CODE CAO CONFIRMATION — recommended: Preflight Guard / Monitor (SDK or CLI)]
 Registration status:    [OWNER CONFIRMATION: registered or not; if not, register first — see DEADLINE_REGISTRATION_CHECKLIST.md]

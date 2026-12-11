@@ -20,9 +20,9 @@ needs no network, wallet, signing, or secrets):
 [Quickstart](#quickstart-offline-no-transaction) and
 `docs/QUICKSTART.md`. Evaluator FAQ: `docs/FAQ.md`. Architecture:
 `docs/ARCHITECTURE_OVERVIEW.md`.
-Demo (< 3 min): `docs/DEMO_SCRIPT.md` — a 2:30 captioned, silent
-recording exists locally only (not uploaded, not in git; upload is a
-pending owner decision, so no public video URL yet). Full status,
+Demo video (2:30, 1080p60, captioned, synthesized sound, no
+voiceover): [https://github.com/Nsarosh/gaspass/releases/tag/demo-v3](https://github.com/Nsarosh/gaspass/releases/tag/demo-v3)
+(direct asset: `gaspass-demo-v3.mp4`). Script: `docs/DEMO_SCRIPT.md`. Full status,
 deployment record,
 and limitations: `SUBMISSION_README.md`; evidence index:
 `EVIDENCE_PACK_INDEX.md`.

@@ -125,10 +125,12 @@ tx hashes (`SUBMISSION_ROUTE_AND_READINESS.md`).
 2. Differentiation delivered: policy simulation, receipt-reconciliation
    verifier, quota explainability, judge-first README/architecture/
    quickstart/demo script. Repo (public) + LICENSE (MIT) are now
-   owner-approved; remaining product work is owner-decision driven
-   (demo/hosted), not a code blocker.
+   owner-approved; demo video published as a GitHub Release asset
+   (demo-v3); remaining product work is owner-decision driven
+   (hosted demo), not a code blocker.
 3. Approved push executed and verified 2026-12-11 (Session 8):
-   https://github.com/Nsarosh/gaspass. Owner decisions remaining: demo video, hosted demo, form
-   team/contact details.
+   https://github.com/Nsarosh/gaspass. Demo video published
+   2026-12-11 (owner-approved): https://github.com/Nsarosh/gaspass/releases/tag/demo-v3.
+   Owner decisions remaining: hosted demo, form team/contact details.
 4. **The owner's explicit final go + screenshot**, then submit via the
    submission form.

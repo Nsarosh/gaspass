@@ -290,3 +290,17 @@ git log / Phase 8.5.96 report). R-23, MED-1 bound, and QuotaEngine
 advisory-only owner decisions untouched — R-23 is **not** claimed
 closed. No form submission, email, upload, hosting, transaction,
 signing, spending, or deployment in Phase 8.5.96.
+
+## 2026-12-11 — Demo video v3 published (GitHub Release demo-v3)
+
+Owner approved upload ("Hoisw upload kor", ~19:13 Dhaka). Published
+`gaspass-demo-v3.mp4` (150.0s, 1920×1080, 60fps, 22,338,900 bytes,
+sha256 fb4612d3…35ae07, captioned + synthesized sound, no voiceover)
+as a public GitHub Release asset: https://github.com/Nsarosh/gaspass/releases/tag/demo-v3
+(direct asset https://github.com/Nsarosh/gaspass/releases/download/demo-v3/gaspass-demo-v3.mp4). Logged-out release page 200 and asset range
+download 206 verified; asset size matches local file. Docs updated
+with the demo URL (README, FINAL_FORM_DRAFT, SUBMISSION_CHECKLIST,
+FINAL_SUBMISSION_SUMMARY + bundle mirrors, manifest regenerated,
+secret scan clean), committed and pushed to `gaspass` `main`.
+No form submission, email, hosting beyond this release asset,
+transaction, signing, or spending.
