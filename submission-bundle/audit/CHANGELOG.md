@@ -1,0 +1,181 @@
+# CHANGELOG — GasPass Phase 8.5.77 (Nemotron Audit, Phase 2)
+
+**Base:** `314d7b4` (Phase 8.5.79 UI/UX tip, includes 8.5.78 expansion) ·
+**Branch:** `phase-8577-nemotron-audit` · **Date:** 2026-12-11
+**Scope:** final audit of contracts + Phase 1 expansion + UI/UX (S1 contracts/security,
+S2 UI/UX, S3 integration/regression/gas/deliverables). No live deployment, no funds
+moved, no main-repo HEAD change. No new commit in this phase — S1's changes are
+uncommitted (pending coordinator review); the 8 deliverables are uncommitted additions.
+
+## Phase 8.5.81 (FINAL A-Z pass, S3 integration/docs slice)
+
+- SDK: `BundlerClient.waitForUserOperationReceipt` defaults
+  timeout/poll (120_000/2_000 ms, matching config) and validates
+  them — an omitted timeout previously produced a NaN deadline and
+  could poll forever. `ReservationClientConfig.chain` accepts
+  explicit `undefined`. Test-suite type errors fixed:
+  `typecheck:examples` 30 → 0; vitest 155 → 156 (new validation test).
+- Detector: `identify()` code-checks registry and (non-zero)
+  streamController; future block timestamps beyond tolerance fail
+  closed as STALE. Monitor defaults are checkout-relative / XDG
+  state, no hardcoded operator paths. Python suites: 377 + 38 pass;
+  adversarial expected-fail findings 8 → 5.
+- Docs: root README rewritten; SDK README/guide, submission
+  materials, runbook banner, and stale-size corrections brought
+  current (see `SUBMISSION_READINESS.md` §8).
+- Contracts/security (S1): 6 defects fixed with regression tests
+  (saturating-add panics, scoped-grant entitlement OR, QuotaEngine
+  consume saturation, codeless quota-engine rejection, recordAttempt
+  stipend fragility). Foundry 1,437/56/2 → 1,443/56/2, failing set
+  identical. Realistic QuotaEngine `check()` 59,234 → 57,087
+  (margin 766 → 2,913). MED-1 hardening and QuotaEngine deadlock-fix
+  candidates evaluated and rejected as unsafe/topology-changing;
+  B-1:1 and advisory-only baselines stand. R-23 remains OPEN.
+- UI/UX (S2): skip-link/hash-route collision, honest 404, document
+  title, mobile sidebar tab order, responsive overflow, stale copy,
+  WAI-ARIA tabs and contrast/target fixes; 21 fresh screenshots.
+  App 235/235, typecheck/build exit 0, WCAG 2.2 AA PASS.
+
+## Added (8.5.77)
+
+### Audit deliverables (worktree root, new)
+- `FINAL_AUDIT_REPORT.md`, `SECURITY_REPORT.md`, `BUG_FIX_REPORT.md`,
+  `ARCHITECTURE_REVIEW.md`, `TEST_EVIDENCE.md`, `GAS_BENCHMARK_REPORT.md`,
+  `SUBMISSION_READINESS.md` — the 8 final deliverables (this file is the 8th).
+- `~/workspace/8577-nemotron-audit/s3/S3_Integration_Test_Report.md` + logs
+  (`forge_full_suite_rerun.log`, `forge_qe1a_rerun.log`,
+  `forge_qe_invariants.log`, `forge_quota_proof.log`, `forge_qp_gas_vv.log`,
+  `node_battery.log`, `npm_sdk_install.log`, `npm_app_install.log`).
+
+### Tests (S1, new, uncommitted)
+- `tests/regression/S1Phase8577QuotaEngine.t.sol` (6 tests): QE-1A ×2, QE-1B,
+  QE-1C, QE-14, QE-5 — repro/fix tests for the QuotaEngine cap-toggle bug.
+- `tests/unit/ScopedAuthorization.t.sol`: +1 test
+  (`test_replace_emitsOldNonceAndExpiry`, 30 → 31 tests) for SA-5.
+- Spec updates: `contracts/QUOTA_ENGINE_SPEC.md` (§9 re-measurement, §10
+  items 9–12), `contracts/AUTHORIZATION_SPEC.md` (§3.2, §3.7, §3).
+
+## Fixed (8.5.77, S1 — in the worktree, uncommitted, verified by S3)
+
+- **QE-1 — QuotaEngine cap-toggle desync (Medium):** `_commit`/`_uncommit`
+  gated on CURRENT cap values, so toggling a cap between `reserve()` and
+  `release()`/`consumeReservation()` desynced committed counters (cap set after
+  reserve → release panics, reservation stuck Active forever; cap unset after
+  reserve → headroom leak; auto-release interference → second release panics).
+  Fix: reservation-time cap-bitmap snapshot (12 bits), snapshot-driven
+  `_uncommit`/`_spendBitmap`, saturating `_subCapped`, `SettledExceedsReserved`
+  guard, `resyncPolicySponsor` + `PolicySponsorResynced` event.
+  Verified: repro suite 6/6, QuotaEngine invariants PASS (all 4),
+  quota-proof 53/53. Size: QuotaEngine 22,872 → 23,499 B (+627 B). Gas
+  benchmarks unchanged; engine `consume()` +903 first-write fully-configured
+  / +822 realistic, `check()` −88.
+- **QE-5 — sponsor handover (Medium):** new admin-only `resyncPolicySponsor`
+  + `PolicySponsorResynced` event. Residual: historical counters stay with
+  the old sponsor; new sponsor's usage starts at 0.
+- **QE-14 — `consumeReservation` over-settle (Low):** new
+  `SettledExceedsReserved` revert.
+- **QE-16 — dead `ENGINE_ADMIN_ROLE` (Low):** constant and grant removed;
+  grep-verified zero references.
+- **SA-5 — `GrantReplaced` event (Low):** now carries the old grant's
+  `oldNonce`/`oldExpiry`. Size: ScopedAuthorization 7,716 → 7,834 B (+118 B).
+
+## Corrected (8.5.77, S3 — measurement corrections)
+
+- **Live paymaster size is 23,520 B, not 24,562 B.** Verified by `eth_getCode`
+  on both live paymasters, by the local build artifact, and by byte-for-byte
+  comparison (deployed code matches the 314d7b4-tree build modulo immutables,
+  library linking, and metadata). The EIP-170 margin is **1,056 B, not 14 B**;
+  the "size is a cliff test" framing is retired. The 24,562 B figure (carried
+  since 8.5.54) must still be corrected in the older records, the UI copy, and
+  `proofEvidence.test.ts` (which asserts it and passes — see Known limitations).
+
+## Verified (8.5.77, S3 — baselines reproduced)
+
+- Foundry full suite **1,430 passed / 56 failed / 2 skipped** (S1's clean run;
+  failing set identical to the 8.5.78 baseline). S3's run: 1,432/58/2 — delta
+  fully explained (S1's 4 new repro tests; 2 failed on a transient
+  intermediate state, since re-verified passing 6/6). **Settled post-fix run:
+  1,437/56/2 (1,495), 102 suites, 181.60 s — all 7 new tests pass, failing
+  set identical to baseline (mechanically diffed, 56/56).**
+- SDK vitest **155/155**; app node tests **232/232**; typecheck exit 0; build
+  exit 0; `typecheck:examples` exactly 30 pre-existing errors.
+- Gas benchmarks reproduced exactly: full op **1,118,202** (reserve 354,810 /
+  validate 226,866 / postOp 536,526); release 76,050; releaseAll(10) 419,036.
+- Live deployment verified read-only: singleton + unit both `isLive() = true`;
+  deposits exactly 5 ether − 644,597 gwei and 2 ether − 677,057 gwei; wallet A
+  0.024613113963075105 PHRS, nonce 46 (unchanged since 8.5.76).
+
+## Known limitations carried forward (8.5.77)
+
+- 8.5.1-MED-1 DISPUTED (S1 claims FIXED-as-capping; S3 verified the citation
+  is inverted — owner/coordinator decision required); fully-configured
+  QuotaEngine deadlock OPEN (owner gas-budget decision; S1 re-measured
+  post-fix: consume 244,067 / check 107,767, conclusion unchanged); R-23
+  OPEN; D-9 accepted; B2 / D-1 / D-2 OPEN; **D-5 timelock NOT YET DECIDED**.
+- S2's 24 UI fixes (K1–K4, N1–N20) specified but NOT applied (blocked on the
+  execution-risk notice decision); S1's fixes uncommitted/unreviewed
+  (settled post-fix baseline measured: 1,437/56/2 (1,495)); S1's §8 repeats
+  the stale 24,562 B live-paymaster figure (superseded by S3's measurement).
+- Competition link / deadline / submission route UNVERIFIED.
+- PostOp live decoding unproven; stream-settled I1 unproven; live-adapter
+  unexercised; no screen-reader session; static analysis + detector Python
+  tests not re-run in this phase.
+- **Submission: NOT READY** — see `SUBMISSION_READINESS.md`.
+
+---
+
+# CHANGELOG — GasPass Phase 8.5.78 (Phase 1: Feature Development)
+
+**Base:** `91998ce` (Phase 8.5.66) · **Branch:** `phase-8578-feature-expansion` · **Date:** 2026-12-11
+**Scope:** Feature 1 (Hierarchical Quota Engine), Feature 2 (One-Time Activation & Reusable Integration Platform), Feature 3 (EIP-712 Scoped Sponsorship Authorization), Feature 4 (Sponsor Intelligence Dashboard), Feature 5 (Public Quota Proof & Adversarial Simulation Suite). No live deployment, no funds moved, no main-repo HEAD change.
+
+## Added
+
+### Contracts
+- `contracts/QuotaEngine.sol` (new, 1,336 lines, 22,872 B) — hierarchical quota engine: sponsor-global → app → policy → user → max-spend/op → daily/weekly/monthly windows (user + sponsor) → concurrency caps → per-target/selector caps → freeze (global/sponsor/policy). Reservations (`reserve`/`release`/`releaseExpired`/`consumeReservation`), registry-derived + engine-owned accounting, strict policy isolation, saturating arithmetic, no unbounded loops.
+- `contracts/ScopedAuthorization.sol` (new, 365 lines, 7,716 B) — EIP-712 scoped sponsorship authorization (OZ `EIP712` + `ECDSA`); domain `"GasPass Scoped Authorization"`; struct binds sponsor, user, policyId, target, selector, maxCost, nonce, expiry, entryPoint, paymaster; nonce-before-external-call; malleability-safe recovery; subset rule (grants can only narrow a policy); revocation; quota consistency by derivation.
+
+### Tests
+- `tests/unit/QuotaEngine.t.sol` (47 tests), `tests/unit/ScopedAuthorization.t.sol` (30 tests).
+- `tests/integration/QuotaEngineIntegration.t.sol` (7), `tests/integration/ScopedAuthorizationIntegration.t.sol` (7).
+- `tests/invariants/QuotaEngineInvariants.t.sol` (4 invariants, 256 runs, 128,000 calls, ghost-model).
+- `tests/attacks/QuotaEngineAdversarial.t.sol` (16 tests).
+- `tests/quota-proof/` (4 files, 53 tests): 26 scenario tests (16 scenarios), 13 adversarial, 13 gas, 1 fully-configured deadlock pin. Anvil simulation `scripts/QuotaProofSim.s.sol` + `scripts/run_quota_proof_anvil.sh`.
+
+### SDK
+- `sdk/src/activation.ts` — policy templates (`demo`/`conservative`/`daily-allowance`), `activateSponsorshipOnce` (read-first/idempotent, fail-closed, cost split), `registerApplication`, `discoverEligiblePolicies`, `requestSponsorship` (evaluate-first, typed rejection).
+- `sdk/src/errors.ts` — `ACTIVATION_ERROR` + `ActivationError`; `sdk/src/index.ts` — exports.
+- `sdk/templates/` — `sponsor-activation.ts`, `user-sponsored-call.ts`, `policy-config.ts`, `README.md`.
+- `sdk/examples/gasless-dapp/` — `demo.ts` (full workflow on local Anvil), `README.md`, `web/index.html` (read-only status UI).
+- `sdk/test/activation.test.ts` (12 tests), `sdk/test/gasless-dapp.test.ts` (1 test).
+
+### Dashboard
+- `app/src/sponsorIntelligence.ts` — pure derivations (`computeI1Status`, `computeBudgetUtilization`, `summarizeStreamStatus`, quota-violation codes) + `app/src/sponsorIntelligence.test.ts` (49 checks).
+- `app/src/screens/SponsorIntelligence.tsx` — route `#/intelligence` (budget hero, I1 panel, stream, defender, history, rejected attempts, quota violations, D2 fallback events, detector alerts); wired in `App.tsx` + `Layout.tsx` (nav item "Sponsor Intelligence").
+- `app/src/adapter.ts` — `SponsorIntelligence` type + `getSponsorIntelligence` on the adapter seam; `app/src/adapters/liveAdapter.ts` — on-chain implementation; `app/src/adapters/demoAdapter.ts` — labelled DEMO data.
+
+### Docs / reports
+- `contracts/QUOTA_ENGINE_SPEC.md`, `contracts/AUTHORIZATION_SPEC.md`, `sdk/INTEGRATION_GUIDE.md`, `app/DASHBOARD_GUIDE.md`.
+- `reports/QUOTA_PROOF_REPORT.md`, `reports/ADVERSARIAL_TEST_REPORT.md`, `reports/GAS_BENCHMARK_REPORT.md`, `reports/S3_Report.md`.
+- `FEATURE_EXPANSION_REPORT.md`, `CHANGELOG.md` (this file), `PHASE_1_COMPLETION_REPORT.md`.
+
+## Changed
+
+- `contracts/GasPassRegistry.sol` (+~200 lines) — optional `scopedAuthorization` pointer (grant consult + `getRemainingQuota` min) and optional `quotaEngine` pointer (`recordSpend` forwards settled spend best-effort, 150k stipend, `QuotaEngineConsumeFailed` on failure).
+- `contracts/SelfDefendingController.sol` (+115 lines) — optional `quotaEngine` pointer; `checkQuota` consults `engine.check(...)` fail-closed (60k stipend); `recordSpend` does NOT forward (feed lives in the registry).
+- `contracts/GasPassPaymasterLib.sol` (2 constants + NatSpec only, 0 logic change) — `POSTOP_REGISTRY_RECORD_SPEND_CALL_GAS` 196k → 400k; `POSTOP_REGISTRY_GET_AUTH_CALL_GAS` 6k → 10k (R9 fix).
+- `sdk/package.json`, `sdk/tsconfig.examples.json`, `app/package.json` (`test:intelligence` script), `app/src/App.tsx`, `app/src/adapter.ts`, `app/src/adapters/demoAdapter.ts`, `app/src/adapters/liveAdapter.ts`, `app/src/components/Layout.tsx` (dashboard wiring).
+- `tests/quota-proof/QuotaProofScenarios.t.sol` (coordinator) — QP03 Part B rewired from the deprecated defender feed to the final registry feed; added `test_QP03_fullyConfiguredFeedDeadlock` pinning the known fully-configured feeding limitation.
+
+## Unchanged (explicitly)
+
+- `contracts/GasPassPaymaster.sol` — 0 bytes changed (23,520 B local and live; the earlier 24,562 B live figure was stale and is retired).
+- Live Atlantic deployment (singleton + unit, both funded and live) — no wiring, no transactions, no record changes. Verified read-only by the final battery.
+- Main repo HEAD (`91998ce`), Simular Box, MEMORY.md, checklist (updated separately by the coordinator).
+
+## Known limitations carried forward
+
+- Fully-configured QuotaEngine is never fed / never passes validation (S1 §7.1–7.2) — needs an owner gas-budget decision; pinned by test.
+- Per-target/selector caps are reservation-path only on validation; base portion only in the settlement feed; windows need rollovers; (N−1)×maxSpendPerOp concurrent bound on opt-in policies; defender first-write `recordSpend` exceeds its 60k stipend (pre-existing).
+- Dashboard live-adapter path not exercised against Atlantic; no detector feed / no indexer (honest empty states); no bundler locally.
+- `typecheck:examples` 30 pre-existing errors (unchanged).

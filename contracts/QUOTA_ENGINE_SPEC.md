@@ -229,7 +229,7 @@ consistent with the registry's own base-only ledgers).
 | Call | First-write | Steady-state | Stipend |
 |------|-------------|--------------|---------|
 | `engine.check(...)` fully configured | — | 107,855 | 60,000 (`QUOTA_ENGINE_CHECK_CALL_GAS`) — DOES NOT FIT |
-| `engine.check(...)` realistic (sponsor budget + daily window) | — | 57,087 (8.5.81; was 59,234) | 60,000 — fits (2,913 gas margin) |
+| `engine.check(...)` realistic (sponsor budget + daily window) | — | 57,109 at HEAD f56148a (8.5.81: 57,087; was 59,234) | 60,000 — fits (2,891 gas margin) |
 | `engine.check(...)` sponsor-only | — | 46,494 | 60,000 — fits |
 | `engine.consume(...)` fully configured | 243,164 | 123,464 | 150,000 (registry forward) — steady fits, first-write does NOT |
 | `engine.consume(...)` realistic (sponsor-only) | 88,010 | 64,514 | 150,000 — fits |
@@ -351,8 +351,9 @@ reporting). Unchanged by this phase.
 7. **The (N−1)×maxSpendPerOp concurrent bound** on opt-in policies (§7).
    Exact only with mandatory reservations.
 8. **Realistic `check()` fits the 60k stipend with a thin margin.**
-   Sponsor budget + daily window measures 57,087 gas (2,913 gas
-   margin, cold-ish; improved from 59,234 / 766 in Phase 8.5.81). A
+   Sponsor budget + daily window measures 57,109 gas at HEAD
+   f56148a (2,891 gas margin, cold-ish; 57,087 / 2,913 in Phase
+   8.5.81, improved from 59,234 / 766). A
    deployment that configures much more per policy should measure
    its own `check()` cost before wiring the engine.
 9. **Reservation-time cap snapshot (Phase 8.5.77, S1 QE-1 — FIXED).**

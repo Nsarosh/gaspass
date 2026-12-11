@@ -41,7 +41,7 @@ Foundry is wired via `foundry.toml` (`src = "contracts"`,
 ```shell
 export PATH="$HOME/.foundry/bin:$PATH"
 forge build
-forge test            # baseline: 1,437 passed / 56 failed / 2 skipped —
+forge test            # current (HEAD f56148a): 1,469 passed / 56 failed / 2 skipped —
                       # the 56 are the known baseline failing set
 npm --prefix sdk test # SDK vitest suite (local anvil)
 npm --prefix sdk run typecheck

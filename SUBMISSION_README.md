@@ -1,9 +1,16 @@
 # GasPass — Submission Summary
 
+**Current tree: HEAD `f56148a`** (Phase 8.5.83 UI/UX trust overhaul
+`c5ca41e` + Phase 8.5.84 elite hardening `c8b9704`/`cd00f80`/`a44ea66`/
+`f56148a`), reconciled in the Phase 8.5.85 packaging redo. Deployment
+and live-proof figures below are **historical evidence** (Atlantic,
+chain 688689, deployment commit `91998ce`); they do not claim current
+RPC health, balances, or connectivity.
+
 **Status: preparation complete, pending submission route + final owner go.**
 The competition link, deadline, eligibility, and submission route are
 **UNVERIFIED** (no route has been confirmed; the only known path is asking
-the Pharos DevRel contact directly). Nothing in this document invents a
+the Pharos DevRel contact, Code Cao, directly). Nothing in this document invents a
 link or a deadline. Submission itself requires the owner's final explicit
 go-ahead (with screenshot) once the route is known. No submission,
 deployment, or spend was performed in preparing this summary.
@@ -23,7 +30,7 @@ accounting (the I1 identity below). Two topologies are live: a singleton
 paymaster and a per-policy unit paymaster (the B-1:1 topology, in which a
 compromised sponsor is bounded to its own policy's deposit).
 
-## Live Atlantic deployment (verified)
+## Historical Atlantic deployment (verified at deployment time)
 
 Singleton deployment, from the filled deployment record
 (`~/workspace/pharos-gaspass/deployments/atlantic-testnet.json`,
@@ -115,15 +122,30 @@ The paymaster contract changed **0 bytes** during the expansion
 ## UI / UX
 
 - Design system with **light and dark** themes (`UI_DESIGN_SYSTEM.md`).
-- App test battery **235/235** after the Phase 8.5.80 UI fixes
-  (optimizer 19 + rejections 7 + intelligence 49 + evidence 84 + proof 76;
-  re-run 2026-12-11, all exit 0; typecheck and build exit 0).
+- **Trust architecture (Phase 8.5.83, `c5ca41e`):** a 4-axis env-bar
+  (environment, RPC connection, configured-address check, historical
+  verified-deployment record — the last explicitly labelled historical,
+  never implying current RPC health); one shared posture model
+  **HEALTHY / DEGRADED / CRITICAL / UNKNOWN / NOT CONNECTED** in which
+  HEALTHY is impossible in demo/disconnected/unverified/unread states;
+  and full provenance on metrics (kind, detail, snapshot age, last sync,
+  unavailable reason — unavailable renders "—" plus reason, never 0;
+  sample data visually distinct). Source:
+  `app/docs/UIUX_TRUST_OVERHAUL_REPORT.md`, `app/src/trust.ts`.
+- App test battery **288/288** at HEAD `f56148a` (optimizer 19 +
+  rejections 7 + intelligence 49 + evidence 84 + proof 76 + hardening
+  53; typecheck and production build exit 0).
 - **WCAG 2.2 AA PASS** on contrast recomputation
   (`ACCESSIBILITY_REPORT.md`); no screen-reader session has been run
   (disclosed below).
-- Screenshots in `app/docs/screenshots/` (21 fresh PNGs + report, Phase 8.5.81).
+- Screenshots in `app/docs/screenshots/` (23 overhaul PNGs, 01–23,
+  Phase 8.5.83, plus screenshot report).
 
 ## Audit (Nemotron, Phase 8.5.77) and owner decisions (8.5.80)
+
+The Nemotron audit and the agent hardening audits below are
+**agent/model audits, not an independent external audit**; no such
+claim is made.
 
 Historical audit verdict at audit time: **NOT READY**
 (`FINAL_AUDIT_REPORT.md`). Findings QE-1, QE-5, QE-14, QE-16, and SA-5
@@ -131,13 +153,13 @@ were **fixed and verified** (6/6 repro tests, 4 invariants, quota-proof
 53/53). Two blockers were then closed by explicit owner decision on
 2026-12-11:
 
-- **MED-1 — RESOLVED by owner decision** (~14:12 Dhaka): at audit time
+- **B1 / MED-1 — RESOLVED by owner decision** (~14:12 Dhaka): at audit time
   MED-1 was **DISPUTED** (a cited decision-doc sentence belonged to a
   deleted branch); the owner accepted the B-1:1 bound — a compromised
   sponsor is bounded to its own policy's deposit — closing the order. The
   audit-time DISPUTED record remains history; the decision supersedes it
   for submission. No further MED-1 remediation.
-- **QuotaEngine gas budget — RESOLVED, advisory-only** (~14:16 Dhaka):
+- **B2 / QuotaEngine gas budget — RESOLVED, advisory-only** (~14:16 Dhaka):
   realistic configurations work end-to-end; the maximal fully-configured
   configuration still deadlocks after Phase 8.5.81 gas optimization
   (`check()` 105,686 gas > 60,000 stipend; first-write `consume`
@@ -145,36 +167,51 @@ were **fixed and verified** (6/6 repro tests, 4 invariants, quota-proof
   by test. Safe-fix routes were evaluated and rejected with proof; no
   stipend redesign was adopted.
 
-Ship gates, freshly re-evaluated in 8.5.80: **5 PASS / 3 PARTIAL /
-0 OPEN** (gate 4: no live detector feed; gate 7: R-23 disclosed + B2
-documented limitation; gate 8: final-tree certification blocked by the
-unverified submission route only). See `SUBMISSION_READINESS.md` §6.
+Ship gates, last re-evaluated in 8.5.80 (not re-scored at HEAD
+`f56148a`): **5 PASS / 3 PARTIAL / 0 OPEN** (gate 4: no live detector
+feed; gate 7: R-23 disclosed + B2 documented limitation; gate 8:
+final-tree certification blocked by the unverified submission route
+only). Readiness score at that evaluation: **6 PASS / 0 FAIL /
+3 PARTIAL / 2 PASS-with-note** (partials: R-23, key rotation, B3 route).
+See `SUBMISSION_READINESS.md` §6 and §9.
 
-## Test evidence (settled tree, re-run 2026-12-11)
+## Elite hardening (Phase 8.5.84, HEAD `f56148a`)
 
-- **Foundry: 1,443 passed / 56 failed / 2 skipped (1,501 total)**,
-  103 suites (Phase 8.5.81 final A-Z; +6 regression tests over 8.5.80). The 56 failing test names are mechanically identical to
-  the pre-fix baseline set (56/56; diffed against
-  `~/workspace/8577-nemotron-audit/s1/logs/full_suite.log` and the
-  settled-tree log) — no new failures, no weakened tests. The historical
-  pre-fix figure was 1,430/56/2 (1,488), and the 8.5.80 settled figure
-  was 1,437/56/2 (1,495).
-- **SDK (vitest): 156/156** (13 files), exit 0 (8.5.81 S3 re-run;
-  +1 bundler timeout/poll validation test). `npm run typecheck` and
-  `npm run typecheck:examples` (src + examples + templates + test)
-  both exit 0 — the 30 pre-existing type errors from 8.5.78 are fixed.
-- **Detector (Python, re-run 8.5.81):** detector suite **377/377**,
-  monitor suite **38/38**; adversarial suite 80/85 with 5
-  expected-fail findings remaining (storm exit code, unshipped
-  fallback events, revoke-settlement watch, foreign-policy counting,
-  mid-plan divergence — see `detector/tests_adversarial/README.md`).
-- **App: 235/235**, typecheck exit 0, build exit 0.
-- Compiled sizes (`forge build --sizes`): paymaster 23,520 B (margin
-  1,056 B), lib 22,535 B, registry 17,066 B, defender 11,365 B,
-  QuotaEngine 23,707 B, ScopedAuthorization 7,616 B — all under the
-  24,576 B EIP-170 limit. Compiled sizes are not live sizes for every
-  contract (e.g. live registry 16,937 B, live defenders 10,893 B);
-  the paymaster's compiled and live sizes agree at 23,520 B.
+Source: `PHASE_8_5_84_ELITE_HARDENING_AUDIT_REPORT.md` (agent audit,
+not independent external). **42 classified findings — 0 CRITICAL,
+5 HIGH, 20 MEDIUM, 13 LOW, 4 INFORMATIONAL; 34 fixed**, one mitigated
+with its full harness deferred, seven deferred/informational with
+explicit reasons. Material fixes spanned contracts/accounting
+(policy-loosening governance bypass, cross-user stream-quota confusion,
+allowlist gas-griefing, QuotaEngine zero-input griefing), SDK/API
+(strict bundler receipt/envelope validation, ambiguous-submission
+reservation retention, bundler timeout), and frontend/DevSecOps
+(fail-closed env/config parsing, unknown-never-zero presentation,
+provenance/settlement integrity, RPC dedupe). Demonstrably stronger,
+**not production-certified**; the limitations below remain.
+
+## Test evidence (HEAD `f56148a`, coordinator-verified 2026-12-11)
+
+- **Foundry: 1,469 passed / 56 failed / 2 skipped (1,527 total)**,
+  104 suites, exit 1 because of the 56 known baseline failures — not
+  hidden, count unchanged from baseline, no test weakened. (Historical:
+  1,430/56/2 pre-fix baseline; 1,437/56/2 at 8.5.80; 1,443/56/2 at
+  8.5.81/8.5.83 baseline.)
+- **SDK (vitest): 185/185** (14 files), exit 0; `npm run typecheck`,
+  `npm run typecheck:examples`, and build all exit 0.
+- **Detector (Python):** detector suite **377/377**, monitor suite
+  **38/38**; adversarial suite 80/85 with 5 expected-fail findings
+  remaining (storm exit code, unshipped fallback events,
+  revoke-settlement watch, foreign-policy counting, mid-plan
+  divergence — see `detector/tests_adversarial/README.md`).
+- **App: 288/288** (19+7+49+84+76+53), typecheck exit 0, build exit 0;
+  **WCAG 2.2 AA** on contrast recomputation.
+- Compiled sizes (`forge build --sizes`, 8.5.84): paymaster 23,520 B
+  (margin 1,056 B), library 22,793 B (margin 1,783 B), QuotaEngine
+  23,856 B (margin 720 B) — under the 24,576 B EIP-170 limit. Compiled
+  sizes are not live sizes for every contract (e.g. historical live
+  registry 16,937 B, live defenders 10,893 B); the paymaster's compiled
+  and historical live sizes agree at 23,520 B.
 
 ## Honest limitations (disclosed, not hidden)
 
@@ -183,9 +220,10 @@ unverified submission route only). See `SUBMISSION_READINESS.md` §6.
 - **QuotaEngine fully-configured case is advisory-only**: the maximal
   configuration deadlocks against the stipends (above) — documented
   limitation by owner decision.
-- **Realistic `check()` margin is 2,913 gas** (57,087 / 60,000,
-  widened from 766 in Phase 8.5.81); future gas growth must still be
-  monitored against the stipend.
+- **Realistic `check()` margin is 2,891 gas** (57,109 / 60,000,
+  re-measured in Phase 8.5.84; 57,087 / 2,913 was the 8.5.81
+  measurement); future gas growth must still be monitored against the
+  stipend.
 - **D2 fallback events + detector alerts are unavailable live**: no
   detector feed is wired; monitor figures are a dated snapshot
   (pinned block 34,357,252, 2026-12-11), not a live feed.
@@ -215,18 +253,27 @@ unverified submission route only). See `SUBMISSION_READINESS.md` §6.
   evidence; it must not be cited as a live deployment pin.
 - **No git remote** is configured for this repo; history is local
   only until the owner provides a remote.
+- **Dependency audit unknown**: `npm audit` returned 403
+  (policy-blocked), so dependency vulnerability status is unknown —
+  not a pass. No CI workflow exists in this tree.
+- **Key rotation is the user's action** and remains outstanding
+  (recommended because a key was pasted in chat; no secret is
+  reproduced here).
+- **56 Foundry baseline failures** remain (1,469/56/2); the full suite
+  exits 1 and must not be described as green.
 - Phase 8.5.81 evaluated MED-1 hardening and a QuotaEngine deadlock
   fix under strict safety conditions. Neither baseline was traded:
   MED-1 remains the accepted B-1:1 bound (candidate hardening needed
   topology/redeployment or added false-halt risk), and QuotaEngine
   remains advisory-only for the fully-configured case (no safe fix
   within CH-48). Measurable adopted improvement: realistic `check()`
-  margin widened 766 → 2,913 gas.
+  margin widened 766 → 2,913 gas (8.5.81), re-measured 2,891 gas at
+  HEAD `f56148a` (57,109 gas, 8.5.84).
 
 ## Remaining before submission
 
 1. **B3** — competition link / deadline / eligibility / submission route
-   via the Pharos DevRel contact (UNVERIFIED; do not invent).
+   via the Pharos DevRel contact, Code Cao (UNVERIFIED; do not invent).
 2. **Owner's final go + screenshot**, then submit through the confirmed
    route.
 

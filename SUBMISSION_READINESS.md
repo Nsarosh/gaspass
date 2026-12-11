@@ -1,9 +1,27 @@
-# Submission Readiness — GasPass Phase 8.5.80 (Submission Readiness prep; supersedes the 8.5.77 audit-time verdict where noted)
+# Submission Readiness — GasPass Phase 8.5.85 packaging redo (reconciled to HEAD `f56148a`; §§6–8 preserve the 8.5.80/8.5.81 historical evaluations)
 
 **Date:** 2026-12-11 (Asia/Dhaka) · **Worktree:** `~/workspace/8577-nemotron-audit/worktree`
-**Branch:** `phase-8577-nemotron-audit` · **Base commit:** `314d7b4`
+**Branch:** `phase-8577-nemotron-audit` · **Current HEAD:** `f56148a` (8.5.83 trust overhaul `c5ca41e` + 8.5.84 elite hardening) · historical base `314d7b4`
 
 ## Verdict: NOT YET READY — preparation complete, route + final go remain
+
+**Current state (8.5.85, HEAD `f56148a`):** trust architecture
+(4-axis env-bar; HEALTHY/DEGRADED/CRITICAL/UNKNOWN/NOT CONNECTED;
+full provenance) and elite hardening are in: **42 findings, 34 fixed,
+0 CRITICAL / 5 HIGH** (agent audit, not independent external).
+Counts: **Foundry 1,469/56/2, SDK 185/185, app 288/288, detector
+377/377, monitor 38/38**; realistic QuotaEngine `check()` **57,109 gas
+/ 2,891 margin**; paymaster **23,520 B / 1,056 B margin**; WCAG 2.2 AA.
+Historical deployment evidence (Atlantic 688689, commit `91998ce`,
+VerifyDeployment 24/0/0, op2/op3 I1 wei-exact) is historical, not
+current RPC health. Still open/disclosed: B3 route UNVERIFIED, final
+owner go + screenshot, R-23 OPEN, QuotaEngine advisory-only,
+detector/D2 live feed unwired, streams OFF, PostOpRevertReason
+unproven live, D-9 0.0406286 ether/unit, no public bundler, Alchemy
+`eth_getLogs` cap, no screen-reader session, timelock undeployed, rig
+pin rehearsal-only, no git remote, dependency audit unknown
+(`npm audit` 403), 56 Foundry baseline failures, key rotation = user's
+action. See §9. The 8.5.80 narrative below is preserved as history.
 
 Phase 8.5.80 (user order "submission ready kor", 2026-12-11 ~14:11 Dhaka)
 closed the mechanical blockers: MED-1 is RESOLVED by explicit owner
@@ -29,7 +47,7 @@ or authorised in this phase, and none is authorised by this report.
 | # | Blocker | Owner / action needed |
 |---|---|---|
 | B1 | **8.5.1-MED-1 RESOLVED by explicit owner decision (2026-12-11 ~14:12 Dhaka).** The owner accepted the B-1:1 bound — a compromised sponsor is bounded to its own policy's deposit — closing the 2026-12-07 order. The audit-time DISPUTED record (S1's inverted D-4 citation, verified by S3) remains the historical finding in the audit deliverables; the owner decision supersedes it for submission. No further MED-1 remediation. Defender caps still default OFF and R-23 remains OPEN (disclosed, §2). | Closed. |
-| B2 | **QuotaEngine gas-budget RESOLVED by explicit owner decision (2026-12-11 ~14:16 Dhaka): advisory-only for the fully-configured case.** Realistic configurations work end-to-end; the maximal fully-configured deadlock (`check()` 107,767 > 60,000 stipend; first-write `consume` 244,067 > 150,000 stipend) is a **documented limitation**. No postOp budget change, no stipend redesign, no deadlock fix attempted. Pinned by test. | Closed (documented limitation, disclose in submission materials). |
+| B2 | **QuotaEngine gas-budget RESOLVED by explicit owner decision (2026-12-11 ~14:16 Dhaka): advisory-only for the fully-configured case.** Realistic configurations work end-to-end; the maximal fully-configured deadlock (8.5.81 measurement: `check()` 105,686 > 60,000 stipend; first-write `consume` 243,636 > 150,000 stipend; still exceeds stipends at HEAD `f56148a`, realistic `check()` 57,109 / 2,891 margin) is a **documented limitation**. No postOp budget change, no stipend redesign, no deadlock fix attempted. Pinned by test. | Closed (documented limitation, disclose in submission materials). |
 | B3 | **Competition link / deadline / submission route UNVERIFIED** after 6+ searches. No submission target exists to be ready for. | Owner: ask Code Cao (Pharos DevRel) directly — the inquiry draft is ready, not sent. |
 | B4 | ~~S1's fixes uncommitted~~ **CLOSED in 8.5.80:** QE-1/QE-5/QE-14/QE-16/SA-5 diff + regression test + audit deliverables committed locally (see §6); settled baseline 1,437/56/2 (1,495). | Closed. |
 | B5 | ~~S2's 24 UI fixes not applied~~ **CLOSED in 8.5.80:** all 24 fixes (K1–K4, N1–N20) applied by S1 (only K1 sub-item 5 screenshot-probe guard skipped — probe script not in repo); coordinator re-ran app tests 235/235, typecheck 0, build 0, WCAG 2.2 AA PASS. | Closed. |
@@ -61,9 +79,12 @@ or authorised in this phase, and none is authorised by this report.
 - **Residue drift question open** (+807 / +2,517 gwei, two samples only).
 - **Monitor figures are a 2026-12-11 snapshot** (pinned block 34,357,252),
   not a live feed; webhook unconfigured; daemon run bounded (~15 min).
-- **Ship gates:** fresh re-evaluation done in 8.5.80 — see §6. Result: 5 PASS, 3 PARTIAL, 0 OPEN (no live detector feed, R-23 open, and the unverified competition route keep gates 4/7/8 from full PASS; B2 resolved advisory-only).
+- **Dependency audit unknown** (`npm audit` 403 policy-blocked); no CI
+  workflow; **key rotation is the user's outstanding action**.
+- **Ship gates:** last re-evaluation done in 8.5.80 (not re-scored at
+  HEAD `f56148a`) — see §6. Result: 5 PASS, 3 PARTIAL, 0 OPEN (no live detector feed, R-23 open, and the unverified competition route keep gates 4/7/8 from full PASS; B2 resolved advisory-only).
 
-## 3. What IS ready (evidence-backed)
+## 3. What IS ready (evidence-backed; counts here are 8.5.80-era — current counts in §9)
 
 - **Contracts:** full suite 1,430/56/2 reproduced exactly (historical
   pre-fix baseline); settled post-fix run **1,437/56/2 (1,495)** with the
@@ -102,7 +123,7 @@ or authorised in this phase, and none is authorised by this report.
 | Clean and reviewable Git history | **PASS** (8.5.80 local commits on `phase-8577-nemotron-audit`; no remote push) |
 | Professional international submission materials | **PARTIAL** (UI fixes applied 235/235; `SUBMISSION_README.md` + `EVIDENCE_PACK_INDEX.md` created by S3; link/deadline/route still unverified — B3) |
 
-**Score after 8.5.80 S3: 6 PASS, 0 FAIL, 3 PARTIAL, 2 PASS-with-note.** Remaining PARTIALs trace to R-23 (disclosed), pending key rotation, and B3 (unverified route).
+**Score after 8.5.80 S3 (historical, not re-scored at HEAD): 6 PASS, 0 FAIL, 3 PARTIAL, 2 PASS-with-note.** Remaining PARTIALs trace to R-23 (disclosed), pending key rotation, and B3 (unverified route).
 Submission requires all of these to be PASS (or formally accepted by the
 owner where a criterion is a known-accepted residual).
 
@@ -120,7 +141,7 @@ owner where a criterion is a known-accepted residual).
    itself always needs the user's explicit approval; nothing in this report
    grants it.**
 
-## 6. Phase 8.5.80 update + fresh ship-gate re-evaluation (2026-12-11)
+## 6. Phase 8.5.80 update + ship-gate re-evaluation (2026-12-11, historical)
 
 Gate definitions: `~/workspace/8550-gates/Gate_State_Summary.md` (8.5.50);
 all 8 recorded CLOSED at 8.5.66 on the pre-expansion tree. Re-verified
@@ -221,3 +242,41 @@ QuotaEngine both RESOLVED by explicit owner decisions. R-23 remains OPEN
   readiness remains **6 PASS / 0 FAIL / 3 PARTIAL / 2 PASS-with-note**
   (partials: R-23, key rotation, B3 route). B3 and final user go +
   screenshot remain.
+
+## 9. Phase 8.5.85 packaging redo — current HEAD state (`f56148a`)
+
+- **Trust architecture (8.5.83, `c5ca41e`):** 4-axis env-bar
+  (environment / RPC connection / configured-address check / historical
+  verified-deployment record labelled historical, never current RPC
+  health); HEALTHY / DEGRADED / CRITICAL / UNKNOWN / NOT CONNECTED
+  model (HEALTHY impossible in demo/disconnected/unverified/unread
+  states); full provenance (unavailable = "—" + reason, never 0).
+  Sources: `app/docs/UIUX_TRUST_OVERHAUL_REPORT.md`, `app/src/trust.ts`.
+- **Elite hardening (8.5.84):** 42 classified findings (0 CRITICAL,
+  5 HIGH, 20 MEDIUM, 13 LOW, 4 INFORMATIONAL), **34 fixed**, one
+  mitigated/harness deferred, seven deferred/informational — agent
+  audit, **not** an independent external audit (same labelling for the
+  Nemotron audit). Source:
+  `PHASE_8_5_84_ELITE_HARDENING_AUDIT_REPORT.md` + `docs/phase-8.5.84/`.
+  Demonstrably stronger, not production-certified.
+- **Current counts:** Foundry **1,469/56/2** (1,527, 104 suites, exit 1
+  on the 56 known baseline failures), SDK **185/185** (14 files), app
+  **288/288** (19+7+49+84+76+53), detector **377/377**, monitor
+  **38/38**, adversarial 80/85 (5 expected-fail). WCAG 2.2 AA.
+- **Gas/size:** realistic QuotaEngine `check()` **57,109 gas, 2,891
+  margin** under the 60,000 stipend; paymaster **23,520 B, 1,056 B**
+  EIP-170 margin; library 22,793 B; QuotaEngine 23,856 B.
+- **Owner decisions stand:** B1 MED-1 B-1:1 accepted; B2 QuotaEngine
+  advisory-only (fully-configured deadlock documented limitation).
+- **Historical deployment:** singleton + unit on Pharos Atlantic
+  (688689), deployment commit `91998ce`, VerifyDeployment 24/0/0,
+  op2/op3 success with I1 identities exact — historical evidence only.
+- **Honest limitations (unchanged unless noted):** R-23 OPEN;
+  detector/D2 live feed unwired; streams OFF; PostOpRevertReason
+  unproven live; D-9 stranded 0.0406286 ether/unit; no public bundler;
+  Alchemy `eth_getLogs` 10-block cap; no screen-reader session;
+  timelock undeployed; rig pin rehearsal-only; no git remote;
+  dependency audit unknown (`npm audit` 403); no CI; 56 Foundry
+  baseline failures; key rotation is the user's action; B3 competition
+  link/deadline/route UNVERIFIED (never invented); final owner go +
+  screenshot still required. No submission/deployment/spend performed.

@@ -1,8 +1,13 @@
 # GasPass — Evidence Pack Index
 
-Index of the evidence behind `SUBMISSION_README.md`. Paths are relative to
+Index of the evidence behind `SUBMISSION_README.md`, reconciled to
+**HEAD `f56148a`** in the Phase 8.5.85 packaging redo. Paths are relative to
 the worktree root (`~/workspace/8577-nemotron-audit/worktree`, branch
-`phase-8577-nemotron-audit`) unless marked **external**. External paths are
+`phase-8577-nemotron-audit`) unless marked **external**. Deployment /
+live-proof records are **historical evidence** (Atlantic, chain 688689,
+commit `91998ce`, VerifyDeployment 24/0/0), not current RPC health.
+Nemotron/agent audits are labelled as such — no independent external
+audit is claimed. External paths are
 working records on the operator's machine, not part of the submission
 tree; they are listed so every claim can be traced to its source.
 
@@ -10,9 +15,10 @@ tree; they are listed so every claim can be traced to its source.
 
 | File | Contents |
 |---|---|
+| `README.md` | Repo entry point: project description, layout, pointers to the submission materials |
 | `SUBMISSION_README.md` | Submission summary: deployment, live proof, features, audit outcome, limitations, remaining steps |
 | `EVIDENCE_PACK_INDEX.md` | This index |
-| `SUBMISSION_READINESS.md` | Blocker table (B1–B5), disclosed gaps, acceptance scoring, ship-gate re-evaluation (§6) |
+| `SUBMISSION_READINESS.md` | Blocker table (B1–B5), disclosed gaps, acceptance scoring, ship-gate re-evaluation (§6, historical), final A-Z state (§8, historical), current HEAD state (§9) |
 
 ## Audit deliverables (worktree root, Phase 8.5.77 Nemotron audit)
 
@@ -22,8 +28,9 @@ tree; they are listed so every claim can be traced to its source.
 | `SECURITY_REPORT.md` | Security findings (QE/SA/UI), R-23, live deployment posture, 23,520 B size correction |
 | `BUG_FIX_REPORT.md` | QE-1/QE-5/QE-14/QE-16/SA-5 fixes and the 24 UI fixes (K1–K4, N1–N20) |
 | `ARCHITECTURE_REVIEW.md` | Architecture assessment, detector/Alchemy constraints |
-| `TEST_EVIDENCE.md` | Foundry baseline reproduction (1,430/56/2), settled tree (1,437/56/2), node battery, live `eth_getCode` size measurement |
-| `GAS_BENCHMARK_REPORT.md` | Gas benchmarks, stipend measurements (107,767 / 244,067 / 59,234), contract sizes |
+| `TEST_EVIDENCE.md` | Historical: Foundry baseline reproduction (1,430/56/2), settled tree (1,437/56/2; 1,443/56/2 at 8.5.81 in `SUBMISSION_READINESS.md` §8), node battery, historical live `eth_getCode` size measurement. Current counts: hardening report below |
+| `GAS_BENCHMARK_REPORT.md` | Gas benchmarks, audit-time stipend measurements (107,767 / 244,067 / 59,234 — superseded in 8.5.81, see next row), contract sizes |
+| `contracts/QUOTA_ENGINE_SPEC.md` | QuotaEngine gas figures (8.5.81): fully-configured `check()` 105,686 / `consume()` 243,636; realistic `check()` 57,087 there is **superseded** by the 8.5.84 re-measurement 57,109 (2,891 margin) in the hardening report |
 | `CHANGELOG.md` | Phase changelog incl. size correction and owner-decision entries |
 
 Note on superseded figures inside the audit deliverables: they record the
@@ -32,6 +39,19 @@ owner decisions of 2026-12-11 (MED-1 B-1:1 bound accepted; QuotaEngine
 advisory-only) and the 8.5.80 commits supersede those statuses for
 submission — see `SUBMISSION_READINESS.md` §1 and §6. The documents are
 preserved as history, not rewritten.
+
+## Trust overhaul + elite hardening (Phases 8.5.83–8.5.84, HEAD `f56148a`)
+
+| File | Contents |
+|---|---|
+| `app/docs/UIUX_TRUST_OVERHAUL_REPORT.md` | 4-axis env-bar, HEALTHY/DEGRADED/CRITICAL/UNKNOWN/NOT CONNECTED model, full provenance; historical deployment record labelled historical |
+| `app/docs/UIUX_TRUST_OVERHAUL_PLAN.md` | Overhaul plan/audit |
+| `app/src/trust.ts` | Shared trust-state model, posture derivation, provenance types |
+| `PHASE_8_5_84_ELITE_HARDENING_AUDIT_REPORT.md` | Agent hardening audit (not independent external): 42 findings, 34 fixed, 0 CRITICAL / 5 HIGH; current counts Foundry 1,469/56/2, SDK 185/185, app 288/288, detector 377/377, monitor 38/38; realistic `check()` 57,109 (2,891 margin); paymaster 23,520 B (1,056 B margin) |
+| `docs/phase-8.5.84/ARCHITECTURE_MAP.md` | Architecture map at hardening time |
+| `docs/phase-8.5.84/S1_Contracts_Accounting_Paymaster_Report.md` | S1 contracts/accounting/paymaster hardening |
+| `docs/phase-8.5.84/S2_SDK_Adversarial_Report.md` | S2 SDK/API adversarial hardening |
+| `docs/phase-8.5.84/S3_Frontend_Performance_DevSecOps_Report.md` | S3 frontend/performance/DevSecOps hardening |
 
 ## Feature expansion (Phase 1, worktree root)
 
@@ -52,11 +72,11 @@ preserved as history, not rewritten.
 |---|---|
 | `UI_DESIGN_SYSTEM.md` | Design system, light + dark themes |
 | `ACCESSIBILITY_REPORT.md` | WCAG 2.2 AA assessment (contrast recomputation; no screen-reader session) |
-| `UI_TEST_REPORT.md` | UI test report (historical counts; current app battery is 235/235) |
+| `UI_TEST_REPORT.md` | UI test report (historical counts; current app battery is 288/288) |
 | `DASHBOARD_GUIDE.md`, `app/DASHBOARD_GUIDE.md` | Dashboard guide incl. live UserOps and verification figures |
 | `FRONTEND_ARCHITECTURE.md`, `COMPONENT_INVENTORY.md` | Frontend structure and component inventory |
 | `app/README.md` | App overview |
-| `app/docs/screenshots/` | 12 screenshots (dark/light/mobile) + `screenshot-report.json` |
+| `app/docs/screenshots/` | 23 overhaul screenshots 01–23 (dark/light/mobile/404, Phase 8.5.83) + `app/docs/screenshots/screenshot-report.json` |
 | `app/src/data/liveEvidence.ts` | Live deployment addresses and op1–op3 evidence (source of truth for live figures; I1 computed, not hardcoded) |
 | `app/src/data/proofEvidence.ts` | VerifyDeployment 24/0/0, B2 P3/P4, D1–D10, sizes, deployment table |
 
@@ -80,28 +100,33 @@ preserved as history, not rewritten.
 | `~/workspace/8577-nemotron-audit/s1/logs/full_suite.log` | Pre-fix Foundry baseline log (1,430/56/2) |
 | `~/workspace/8577-nemotron-audit/s3/logs/forge_full_suite_settled.log` | Settled-tree Foundry log (1,437/56/2) |
 | `~/workspace/8544-dev/GasPass_Progress_Checklist.md` | Master progress checklist (phase history, NEXT chain) |
-| `PHASE_8_5_*.md` (worktree root) | Per-phase reports (8.5.1–8.5.80 lineage) |
+| `PHASE_8_5_*.md` (worktree root) | Per-phase reports (145 files matching in this tree, incl. `PHASE_8_5_84_ELITE_HARDENING_AUDIT_REPORT.md`; 8.5.80/8.5.81 records are `SUBMISSION_READINESS.md` §6–§8 + `CHANGELOG.md`) |
 
-## Consistency re-run (2026-12-11, Phase 8.5.81 S3; 8.5.80 figures
-noted where superseded)
+## Consistency state at HEAD `f56148a` (Phase 8.5.84 coordinator-verified;
+reconciled 8.5.85 — earlier figures above are historical where labelled)
 
-- SDK `npm test` (vitest): **156/156** (13 files), exit 0;
-  `typecheck` exit 0; `typecheck:examples` exit 0 (30 → 0 errors).
+- Foundry `forge test`: **1,469 passed / 56 failed / 2 skipped (1,527)**,
+  104 suites, exit 1 due to the 56 known baseline failures (count
+  unchanged; not a green suite).
+- SDK `npm test` (vitest): **185/185** (14 files), exit 0;
+  `typecheck`, `typecheck:examples`, and build exit 0.
 - Detector Python: **377/377** (`detector/tests`), monitor **38/38**
   (`detector/monitor/tests`); adversarial 80/85, 5 expected-fail
   findings remaining (documented in
   `detector/tests_adversarial/README.md`).
-- Coordinator final integration (8.5.81): MED-1 hardening and
-  QuotaEngine deadlock-fix candidates evaluated and rejected as
-  unsafe/topology-changing; baselines stand (B-1:1 accepted;
-  QuotaEngine advisory-only). Realistic `check()` margin widened
-  766 → 2,913 gas. R-23 remains OPEN.
-
-- Foundry `forge test`: **1,443 passed / 56 failed / 2 skipped (1,501)**,
-  103 suites; failing-name set identical to baseline (56/56).
-- SDK `npm test` (vitest): **156/156** at 8.5.81.
-- App tests: **235/235** (19 + 7 + 49 + 84 + 76), typecheck exit 0,
-  build exit 0, WCAG 2.2 AA PASS; 21 fresh screenshots.
-- `forge build --sizes`: paymaster 23,520 B (margin 1,056 B) — compiled
-  size, agreeing with the live `eth_getCode` measurement in
-  `TEST_EVIDENCE.md` §4.
+- Hardening (8.5.84, agent audit — not independent external): **42
+  findings, 34 fixed, 0 CRITICAL / 5 HIGH**; one mitigated with harness
+  deferred, seven deferred/informational. MED-1 B-1:1 accepted and
+  QuotaEngine advisory-only stand (owner decisions). Realistic
+  `check()` **57,109 gas / 2,891 margin**. R-23 remains OPEN. Ship gates
+  last re-evaluated 8.5.80: **5 PASS / 3 PARTIAL / 0 OPEN**; readiness
+  then **6 PASS / 0 FAIL / 3 PARTIAL / 2 PASS-with-note** (not re-scored
+  at HEAD).
+- App tests: **288/288** (19+7+49+84+76+53), typecheck exit 0,
+  build exit 0, WCAG 2.2 AA PASS; 23 overhaul screenshots (01–23).
+- `forge build --sizes`: paymaster 23,520 B (margin 1,056 B), library
+  22,793 B (1,783 B), QuotaEngine 23,856 B (720 B) — compiled sizes;
+  paymaster agrees with the historical live `eth_getCode` measurement
+  in `TEST_EVIDENCE.md` §4.
+- Dependency audit **unknown** (`npm audit` 403 policy-blocked); no CI;
+  no git remote; key rotation is the user's outstanding action.
