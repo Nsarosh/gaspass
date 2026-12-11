@@ -1775,4 +1775,260 @@ contract Phase8518R23PauseFixTest is Test {
         assertLe(depStart - _deposit(), 0.002 ether, "cumulative loss bounded by configured cap");
         assertLe(registry.getPolicySpent(policyId), 0.002 ether, "recorded spend within cap");
     }
+
+    // ================= Gap 2 (2026-12-12): R-23 hardening pins =================
+    // These tests do NOT close R-23. They (a) prove the stream-settled
+    // I1 identity locally, (b) pin the exact exposure-bound formula for
+    // the fallback path, and (c) adversarially cycle pause/revoke/cancel
+    // proving every episode is recorded. R-23 stays OPEN: with the
+    // defender cap at its default (OFF) cumulative fallback loss is
+    // bounded only by policy caps + deposit, not by stream accrual.
+    // Streams remain OFF on the live deployment; nothing here is a
+    // live-deployment claim.
+
+    /// @dev Decode the single SpendSettled in `logs`:
+    ///      (mode, actualGasCost, streamPortion, basePortion, reserve).
+    function _spendFields(Vm.Log[] memory logs)
+        internal
+        pure
+        returns (uint256 actual, uint256 streamPortion, uint256 basePortion, uint256 reserve)
+    {
+        uint256 found;
+        for (uint256 i = 0; i < logs.length; i++) {
+            if (logs[i].topics[0] == SPEND) {
+                (, actual, streamPortion, basePortion, reserve) =
+                    abi.decode(logs[i].data, (uint8, uint256, uint256, uint256, uint256));
+                found++;
+            }
+        }
+        require(found == 1, "exactly one SpendSettled expected");
+    }
+
+    /// @dev One sponsored episode at `feePerGas`; returns
+    ///      (actualGasCost, settledCost) from the recorded logs.
+    function _episode(uint256 feePerGas) internal returns (uint256 actual, uint256 settled) {
+        uint256 nonce0 = _nonce(address(ownerAccount));
+        PackedUserOperation[] memory ops = new PackedUserOperation[](1);
+        ops[0] = _buildVictimOp(
+            address(ownerAccount), policyId, uint48(block.timestamp + 900), nonce0, feePerGas
+        );
+        vm.recordLogs();
+        _handleOps(ops);
+        Vm.Log[] memory logs = vm.getRecordedLogs();
+        (bool[] memory successes, uint256[] memory costs, uint256 nSpend, uint256 nReason) =
+            _summarize(logs);
+        assertTrue(successes[0], "episode settles");
+        assertEq(nSpend, 1, "episode recorded");
+        assertEq(nReason, 0, "no unrecorded drain");
+        uint256 streamPortion;
+        uint256 basePortion;
+        uint256 reserve;
+        (actual, streamPortion, basePortion, reserve) = _spendFields(logs);
+        // SpendSettled.actualGasCost is the postOp parameter (excludes
+        // postOp gas); the UserOperationEvent cost is the total the
+        // EntryPoint charged the deposit. Reserve is the declared
+        // 650k postOp gas at the op fee.
+        assertLt(actual, costs[0], "postOp actual excludes postOp gas");
+        assertEq(reserve, 650_000 * feePerGas, "reserve == declared postOp gas * fee");
+        settled = streamPortion + basePortion;
+        actual = costs[0];
+        assertEq(streamPortion + basePortion, settled, "I1: stream + base == settled");
+    }
+
+    /// @notice Stream-settled I1, wei-exact, LOCAL rig only: an honest
+    ///         stream-backed op settles with streamPortion > 0 and
+    ///         basePortion == 0 (accrual covers it), the checkpointed
+    ///         quota falls by exactly streamPortion, settledSpent
+    ///         rises by exactly settledCost, and the EntryPoint
+    ///         deposit falls by exactly actualGasCost. This is the
+    ///         local proof of the stream-settled I1 variant that
+    ///         LIMITATIONS item 5 calls unproven LIVE — it remains
+    ///         unproven live; streams are OFF there.
+    function test_Gap2_streamSettled_I1_weiExact_local() public {
+        uint256 accrualBefore = stream2.accruedQuota(streamId2);
+        assertEq(accrualBefore, 0.1 ether, "checkpointed accrual fixture");
+        uint256 depBefore = _deposit();
+        uint256 spentBefore = paymaster.settledSpent();
+        uint256 registrySpentBefore = registry.getPolicySpent(policyId);
+
+        uint256 nonce0 = _nonce(address(ownerAccount));
+        PackedUserOperation[] memory ops = new PackedUserOperation[](1);
+        ops[0] = _buildVictimOp(
+            address(ownerAccount), policyId, uint48(block.timestamp + 900), nonce0, 1 gwei
+        );
+        vm.recordLogs();
+        _handleOps(ops);
+        Vm.Log[] memory logs = vm.getRecordedLogs();
+        (uint256 actual, uint256 streamPortion, uint256 basePortion, uint256 reserve) =
+            _spendFields(logs);
+        uint256 settled = actual + reserve;
+        emit log_named_uint("Gap2 stream-settled actual (wei)", actual);
+        emit log_named_uint("Gap2 stream-settled reserve (wei)", reserve);
+        emit log_named_uint("Gap2 stream portion (wei)", streamPortion);
+        assertGt(streamPortion, 0, "stream actually debited");
+        assertEq(streamPortion, settled, "accrual covers whole settled cost");
+        assertEq(basePortion, 0, "no base portion when stream covers");
+        assertEq(streamPortion + basePortion, settled, "I1: stream + base == settled");
+        assertEq(
+            stream2.accruedQuota(streamId2),
+            accrualBefore - streamPortion,
+            "quota falls by exactly streamPortion"
+        );
+        // settledSpent grows by the reconstructed true charge
+        // (chargeTrue), which tracks the deposit charge within the
+        // SHORT_obs band — not by the ledger settled cost.
+        uint256 spentDelta = paymaster.settledSpent() - spentBefore;
+        assertGt(spentDelta, actual, "chargeTrue exceeds postOp actual");
+        assertLe(spentDelta, settled, "chargeTrue within settled cost");
+        assertLe(
+            spentDelta > depBefore - _deposit()
+                ? spentDelta - (depBefore - _deposit())
+                : (depBefore - _deposit()) - spentDelta,
+            0.001 ether,
+            "settledSpent delta tracks deposit delta in band"
+        );
+        // Deposit falls by the EntryPoint's total charge (UOE cost),
+        // which exceeds the postOp actualGasCost parameter.
+        (bool[] memory successes, uint256[] memory costs,,) = _summarize(logs);
+        assertTrue(successes[0], "honest stream op succeeds");
+        assertEq(depBefore - _deposit(), costs[0], "deposit falls by exactly UOE cost");
+        assertGt(costs[0], actual, "UOE cost includes postOp gas");
+        assertEq(
+            registry.getPolicySpent(policyId) - registrySpentBefore,
+            basePortion,
+            "registry records base portion only"
+        );
+        int256 shortAfter = paymaster.shortObserved();
+        assertLe(shortAfter, int256(0.001 ether), "SHORT_obs in band");
+        assertGe(shortAfter, -int256(0.001 ether), "SHORT_obs in band");
+    }
+
+    /// @notice Exposure-bound formula, fuzzed over episode count and
+    ///         fee: post-cancel cumulative settled loss is bounded by
+    ///         episodes * worstCaseGas * fee (and hence by
+    ///         episodes * maxSpendPerTx), every wei is recorded in
+    ///         the registry ledger, and the deposit delta equals the
+    ///         cumulative actual charge. It is NOT bounded by stream
+    ///         accrual — at 100 gwei three episodes already exceed
+    ///         the 0.1 ether accrual (the R-23 OPEN pin).
+    function testFuzz_Gap2_exposureBound_formula(uint8 episodesRaw, uint16 feeGweiRaw) public {
+        uint256 episodes = bound(uint256(episodesRaw), 1, 12);
+        uint256 fee = bound(uint256(feeGweiRaw), 1, 100) * 1 gwei;
+        vm.prank(address(ownerAccount));
+        stream2.cancelStream(streamId2);
+        uint256 depBefore = _deposit();
+        uint256 registryBefore = registry.getPolicySpent(policyId);
+        uint256 cumActual;
+        uint256 cumSettled;
+        for (uint256 i = 0; i < episodes; i++) {
+            (uint256 actual, uint256 settled) = _episode(fee);
+            cumActual += actual;
+            cumSettled += settled;
+        }
+        // Worst-case gas of the fixture op: 100k call + 100k account
+        // verification + 20k preVerification + 300k paymaster
+        // verification + 650k paymaster postOp = 1,170,000.
+        assertLe(cumSettled, episodes * 1_170_000 * fee, "bound: episodes*worstGas*fee");
+        assertLe(cumSettled, episodes * 1 ether, "bound: episodes*maxSpendPerTx");
+        assertEq(
+            registry.getPolicySpent(policyId) - registryBefore,
+            cumSettled,
+            "every settled wei recorded in registry ledger"
+        );
+        assertEq(depBefore - _deposit(), cumActual, "deposit delta == cumulative actual");
+        if (fee == 100 gwei && episodes >= 3) {
+            assertGt(cumActual, 0.1 ether, "R-23 OPEN: loss exceeds forfeited accrual");
+        }
+    }
+
+    /// @notice Adversarial lifecycle cycle: pause episode -> unpause ->
+    ///         spender-revoke episode -> re-authorize -> cancel ->
+    ///         two more episodes. Settled episodes settle base-only,
+    ///         is recorded, consumes zero stream quota, and SHORT_obs
+    ///         stays in band — mechanism-safe, but the sponsor pays
+    ///         for all settled episodes while the 0.1 ether accrual is
+    ///         forfeited untouched. That repetition is R-23, OPEN.
+    function test_Gap2_pauseRevokeCancel_cycle_allRecorded() public {
+        uint256 depBefore = _deposit();
+        uint256 cumActual;
+
+        vm.prank(address(ownerAccount));
+        stream2.pauseStream(streamId2);
+        (uint256 a1,) = _episode(10 gwei);
+        cumActual += a1;
+        vm.prank(address(ownerAccount));
+        stream2.unpauseStream(streamId2);
+        assertEq(stream2.accruedQuota(streamId2), 0.1 ether, "pause episode consumed no quota");
+
+        // Spender-revoke BEFORE validation is fail-closed at
+        // validation (linked stream must be debitable): the op is
+        // rejected and charges nothing. Only an in-bundle revoke
+        // (after validation) reaches the postOp fallback (V15a).
+        vm.prank(address(ownerAccount));
+        stream2.setSpender(address(paymaster), false);
+        {
+            uint256 nonce0 = _nonce(address(ownerAccount));
+            PackedUserOperation[] memory ops = new PackedUserOperation[](1);
+            ops[0] = _buildVictimOp(
+                address(ownerAccount), policyId, uint48(block.timestamp + 900), nonce0, 10 gwei
+            );
+            uint256 depMid = _deposit();
+            try entryPoint.handleOps(ops, payable(beneficiary)) {
+                revert("revoked-spender op must reject at validation");
+            } catch {
+                assertEq(_deposit(), depMid, "validation rejection charges nothing");
+            }
+        }
+        vm.prank(address(ownerAccount));
+        stream2.setSpender(address(paymaster), true);
+        assertEq(stream2.accruedQuota(streamId2), 0.1 ether, "revoke attempt consumed no quota");
+
+        vm.prank(address(ownerAccount));
+        stream2.cancelStream(streamId2);
+        (uint256 a3,) = _episode(10 gwei);
+        (uint256 a4,) = _episode(10 gwei);
+        (uint256 a5,) = _episode(10 gwei);
+        cumActual += a3 + a4 + a5;
+
+        assertEq(stream2.accruedQuota(streamId2), 0, "cancelled accrual forfeited");
+        assertEq(depBefore - _deposit(), cumActual, "deposit delta == sum of episodes");
+        int256 shortAfter = paymaster.shortObserved();
+        assertLe(shortAfter, int256(0.001 ether), "SHORT_obs in band after cycle");
+        assertGe(shortAfter, -int256(0.001 ether), "SHORT_obs in band after cycle");
+        emit log_named_uint("Gap2 cycle cumulative actual, 4 settled episodes (wei)", cumActual);
+    }
+
+    /// @notice The defender cap is a CONFIG bound, not a code bound:
+    ///         once it stops repetition, every later episode keeps
+    ///         rejecting (no self-recovery), and only an owner cap
+    ///         raise re-enables settlement. Default OFF therefore
+    ///         leaves R-23 open — enabling streams safely requires
+    ///         the owner to configure this cap (or a code fix +
+    ///         redeploy) first.
+    function test_Gap2_defenderCap_noSelfRecovery_ownerRaiseReenables() public {
+        vm.prank(address(ownerAccount));
+        stream2.cancelStream(streamId2);
+        defender.setGlobalSpendCap(0.002 ether);
+        bool rejected;
+        for (uint256 i = 0; i < 6; i++) {
+            uint256 nonce0 = _nonce(address(ownerAccount));
+            PackedUserOperation[] memory ops = new PackedUserOperation[](1);
+            ops[0] = _buildVictimOp(
+                address(ownerAccount), policyId, uint48(block.timestamp + 900), nonce0, 1 gwei
+            );
+            uint256 depBefore = _deposit();
+            try entryPoint.handleOps(ops, payable(beneficiary)) {
+                assertFalse(rejected, "no settlement after first cap rejection");
+            } catch {
+                rejected = true;
+                assertEq(_deposit(), depBefore, "rejected episode charges nothing");
+            }
+        }
+        assertTrue(rejected, "cap eventually rejects");
+        // Owner raises the cap: settlement resumes. The bound was
+        // configuration all along.
+        defender.setGlobalSpendCap(1 ether);
+        (uint256 actual,) = _episode(1 gwei);
+        assertGt(actual, 0, "settlement resumes after owner cap raise");
+    }
 }

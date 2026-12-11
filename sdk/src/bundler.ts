@@ -18,6 +18,7 @@ import {
   BundlerError,
   ConfigurationError,
   decodeSponsorshipError,
+  GasPassErrorCode,
   UserOpTimeoutError,
   type GasPassError,
 } from './errors.js';
@@ -98,6 +99,129 @@ interface JsonRpcErrorObject {
   code: number;
   message: string;
   data?: unknown;
+}
+
+/**
+ * Bundler error taxonomy (Gap 3, 2026-12-12). Every JSON-RPC error a
+ * bundler can return is classified into exactly one category with a
+ * retryability verdict, so callers never have to string-match bundler
+ * messages to decide "fix the op" vs "wait and retry" vs "fix config".
+ *
+ * Sources: ERC-4337 bundler RPC error codes (-32500..-32508), the
+ * EntryPoint v0.7 `AAxx` FailedOp reason ranges (AA1x factory, AA2x
+ * account, AA3x paymaster, AA4x verification-gas/time-range, AA5x
+ * postOp, AA9x internal/out-of-gas), and JSON-RPC 2.0 reserved codes.
+ * Classification is LOCAL logic over the bundler's answer — it makes
+ * no claim that any live bundler was contacted.
+ */
+export type BundlerErrorCategory =
+  | 'invalid-request' // malformed op/params: fix the request, never retry as-is
+  | 'simulation-failed' // validation simulation reverted (see aaCode)
+  | 'factory' // AA1x: account factory / initCode
+  | 'account' // AA2x: sender account validation (nonce, prefund, signature shape)
+  | 'paymaster' // AA3x: paymaster validation / deposit / expiry
+  | 'gas-or-time-range' // AA4x + AA36: verification gas or validAfter/validUntil
+  | 'postop' // AA5x: postOp reverted (op may still be charged)
+  | 'internal' // AA9x / -32603: bundler or EntryPoint internal failure
+  | 'unsupported' // entryPoint/aggregator not supported by this bundler: fix config
+  | 'rate-limited' // HTTP 429 / -32005 style throttling: retry after backoff
+  | 'unknown';
+
+export interface BundlerErrorClassification {
+  category: BundlerErrorCategory;
+  /** True only when re-sending the SAME op later can plausibly succeed. */
+  retryable: boolean;
+  /** EntryPoint `AAxx` code when present in the message/data, else null. */
+  aaCode: string | null;
+  /** JSON-RPC error code when present, else null. */
+  rpcCode: number | null;
+}
+
+const RPC_CODE_TAXONOMY: Record<number, { category: BundlerErrorCategory; retryable: boolean }> = {
+  // ERC-4337 bundler API codes.
+  [-32500]: { category: 'invalid-request', retryable: false },
+  [-32501]: { category: 'simulation-failed', retryable: false },
+  [-32502]: { category: 'simulation-failed', retryable: false }, // banned opcode in validation
+  [-32503]: { category: 'gas-or-time-range', retryable: false }, // validAfter/validUntil out of range
+  [-32504]: { category: 'account', retryable: false }, // signature validation failed / aggregator
+  [-32505]: { category: 'unsupported', retryable: false }, // unsupported EntryPoint
+  [-32506]: { category: 'unsupported', retryable: false }, // unsupported aggregator
+  [-32507]: { category: 'account', retryable: false }, // signature check failed
+  [-32508]: { category: 'paymaster', retryable: false }, // paymaster deposit too low
+  // JSON-RPC 2.0 reserved + common server codes.
+  [-32700]: { category: 'invalid-request', retryable: false }, // parse error
+  [-32600]: { category: 'invalid-request', retryable: false }, // invalid request
+  [-32601]: { category: 'unsupported', retryable: false }, // method not found
+  [-32602]: { category: 'invalid-request', retryable: false }, // invalid params
+  [-32603]: { category: 'internal', retryable: true },
+  [-32005]: { category: 'rate-limited', retryable: true }, // limit exceeded (common convention)
+};
+
+/** AAxx range → category. AA25 (nonce) is never retryable as-is: the op is stale/replayed. */
+function classifyAaCode(aa: string): { category: BundlerErrorCategory; retryable: boolean } {
+  const n = Number(aa.slice(2));
+  if (n >= 10 && n <= 19) return { category: 'factory', retryable: false };
+  if (n >= 20 && n <= 29) return { category: 'account', retryable: false };
+  if (n >= 30 && n <= 39) {
+    // AA31 deposit-too-low can clear after a top-up; AA36 is a gas bound.
+    if (n === 31) return { category: 'paymaster', retryable: true };
+    if (n === 36) return { category: 'gas-or-time-range', retryable: false };
+    return { category: 'paymaster', retryable: false };
+  }
+  if (n >= 40 && n <= 49) return { category: 'gas-or-time-range', retryable: false };
+  if (n >= 50 && n <= 59) return { category: 'postop', retryable: false };
+  if (n >= 90 && n <= 99) return { category: 'internal', retryable: true };
+  return { category: 'unknown', retryable: false };
+}
+
+/**
+ * Classify a bundler JSON-RPC error object (or any thrown value whose
+ * message carries an `AAxx` reason). Pure and total: never throws,
+ * unknown shapes classify as `unknown`/non-retryable — the safe
+ * default, since blindly retrying an unclassified rejection can
+ * replay a nonce or double-submit.
+ */
+export function classifyBundlerError(error: unknown): BundlerErrorClassification {
+  let rpcCode: number | null = null;
+  let text = '';
+  if (error !== null && typeof error === 'object') {
+    const o = error as Record<string, unknown>;
+    if (typeof o.code === 'number') rpcCode = o.code;
+    if (typeof o.message === 'string') text = o.message;
+    if (typeof o.data === 'string') text += ` ${o.data}`;
+  } else if (typeof error === 'string') {
+    text = error;
+  }
+  // Word-boundary AA match, same rule as errors.ts: never fire inside hex.
+  const m = /\bAA(\d{2})\b/.exec(text);
+  const aaCode = m ? `AA${m[1]}` : null;
+  if (aaCode !== null) {
+    const c = classifyAaCode(aaCode);
+    return { ...c, aaCode, rpcCode };
+  }
+  const byRpcCode = rpcCode !== null ? RPC_CODE_TAXONOMY[rpcCode] : undefined;
+  if (byRpcCode !== undefined) {
+    return { ...byRpcCode, aaCode, rpcCode };
+  }
+  if (/\brate.?limit|too many requests\b/i.test(text)) {
+    return { category: 'rate-limited', retryable: true, aaCode, rpcCode };
+  }
+  return { category: 'unknown', retryable: false, aaCode, rpcCode };
+}
+
+/** Receipt-poll backoff options for {@link BundlerClient.waitForUserOperationReceipt}. */
+export interface ReceiptPollOptions {
+  /**
+   * Cap for the exponential poll interval (ms). Default: no growth
+   * (fixed `pollMs`, the historical behaviour). When set above
+   * `pollMs`, the interval multiplies by `backoffMultiplier` after
+   * each empty/failed poll until it reaches this cap — a long wait
+   * then costs O(log) early polls and a bounded steady rate instead
+   * of hammering the bundler at the initial interval for minutes.
+   */
+  maxPollMs?: number;
+  /** Interval growth factor per poll, > 1. Default 1.5 when maxPollMs is set. */
+  backoffMultiplier?: number;
 }
 
 function isJsonRpcErrorObject(v: unknown): v is JsonRpcErrorObject {
@@ -399,6 +523,7 @@ export class BundlerClient {
     userOpHash: Hex,
     timeoutMs: number = 120_000,
     pollMs: number = 2_000,
+    options?: ReceiptPollOptions,
   ): Promise<UserOperationReceipt> {
     if (!Number.isInteger(timeoutMs) || timeoutMs <= 0) {
       throw new ConfigurationError(
@@ -410,8 +535,25 @@ export class BundlerClient {
         `pollMs must be a positive integer (ms), got: ${String(pollMs)}.`,
       );
     }
+    const maxPollMs = options?.maxPollMs ?? pollMs;
+    if (!Number.isInteger(maxPollMs) || maxPollMs < pollMs) {
+      throw new ConfigurationError(
+        `maxPollMs must be an integer >= pollMs (${pollMs}), got: ${String(options?.maxPollMs)}.`,
+      );
+    }
+    const backoffMultiplier = options?.backoffMultiplier ?? 1.5;
+    if (
+      typeof backoffMultiplier !== 'number' ||
+      !Number.isFinite(backoffMultiplier) ||
+      backoffMultiplier <= 1
+    ) {
+      throw new ConfigurationError(
+        `backoffMultiplier must be a finite number > 1, got: ${String(options?.backoffMultiplier)}.`,
+      );
+    }
     assertBytes32(userOpHash, 'userOpHash');
     const deadline = Date.now() + timeoutMs;
+    let currentPollMs = pollMs;
     let lastPollError: unknown;
     for (;;) {
       // Transient poll failures (bundler restart, rate limit, one
@@ -453,7 +595,11 @@ export class BundlerClient {
           },
         );
       }
-      await sleep(Math.min(pollMs, Math.max(0, deadline - Date.now())));
+      await sleep(Math.min(currentPollMs, Math.max(0, deadline - Date.now())));
+      // Exponential backoff toward maxPollMs (Gap 3). With the
+      // default maxPollMs == pollMs this is a no-op and the fixed
+      // historical cadence is preserved exactly.
+      currentPollMs = Math.min(maxPollMs, Math.ceil(currentPollMs * backoffMultiplier));
     }
   }
 }
@@ -469,9 +615,25 @@ export function decodeBundlerError(error: unknown, method: string): GasPassError
     const decoded = decodeSponsorshipError(embedded);
     // A plain bundler message decodes to a BundlerError — re-wrap it with
     // the method and RPC code. A decoded contract revert is returned as-is.
-    if (decoded instanceof BundlerError) {
+    // Gap 3: an unmapped AAxx reason (e.g. AA95) decodes to a generic
+    // UNKNOWN_ERROR GasPassError, which used to escape here WITHOUT the
+    // taxonomy classification — re-wrap that case too so category /
+    // retryable / aaCode always reach the caller. Genuinely typed
+    // decodes (AA25 replay, AA31 deposit, contract reverts) keep their
+    // specific class and code.
+    if (
+      decoded instanceof BundlerError ||
+      decoded.code === GasPassErrorCode.UNKNOWN_ERROR
+    ) {
+      const classification = classifyBundlerError(error);
       return new BundlerError(`Bundler ${method} failed: ${error.message}`, {
-        details: { rpcCode: error.code, data: error.data },
+        details: {
+          rpcCode: error.code,
+          data: error.data,
+          category: classification.category,
+          retryable: classification.retryable,
+          aaCode: classification.aaCode,
+        },
         cause: error,
       });
     }
