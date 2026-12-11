@@ -35,11 +35,12 @@
     "typecheck:examples": "tsc -p tsconfig.examples.json --noEmit",
     "example:quickstart": "tsx examples/quickstart.ts",
     "preflight": "tsx examples/preflight-cli.ts",
-    "example:scoped-grant": "tsx examples/scoped-grant.ts"
+    "example:scoped-grant": "tsx examples/scoped-grant.ts",
+    "example:ai-agent": "tsx examples/ai-agent-dapp.ts"
   },
   "type": "module",
   "types": "./dist/index.d.ts",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "bin": {
     "gaspass-preflight": "bin/preflight.js"
   },
@@ -54,7 +55,7 @@
     "url": "git+https://github.com/Nsarosh/gaspass.git",
     "directory": "sdk"
   },
-  "homepage": "https://github.com/Nsarosh/gaspass",
+  "homepage": "https://nsarosh.github.io/gaspass/",
   "bugs": {
     "url": "https://github.com/Nsarosh/gaspass/issues"
   },
@@ -63,8 +64,16 @@
     "account-abstraction",
     "paymaster",
     "gas-sponsorship",
+    "gasless",
+    "sponsored-transactions",
     "pharos",
-    "preflight"
+    "preflight",
+    "quota",
+    "receipt-reconciliation",
+    "scoped-authorization",
+    "ai-agent",
+    "viem",
+    "typescript"
   ],
   "publishConfig": {
     "access": "public"
