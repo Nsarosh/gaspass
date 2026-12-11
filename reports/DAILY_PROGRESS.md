@@ -243,3 +243,23 @@ submission, email, video upload, hosting, transaction, signing, or
 spending in Session 10. Remaining: deadline 17 vs 19 Dec +
 registration confirmation, demo upload/hosted decisions, Dec 15
 email decision, form details, owner's final go + screenshot.
+
+### Session 10 follow-up — first CI run + Foundry step fix
+
+Session 10 commit `bb916fb0d9ab535f79bfbbb21fefa28f9e92124e` pushed
+to `main` (remote HEAD verified equal via `ls-remote`). First CI run
+48775449129 (https://github.com/Nsarosh/gaspass/actions/runs/48775449129):
+SDK job PASS (1m42s), app job PASS (35s), detector+monitor job PASS
+(29s), Foundry job FAIL (1m36s) — but not on counts: the run
+reproduced the exact disclosed baseline (104 suites, 1,469 passed /
+56 failed / 2 skipped, 1,527 total) and then the step aborted,
+because GitHub Actions invokes bash with `-e` and Sergeant 1's
+`set -uo pipefail` did not clear it, so forge's expected exit 1
+killed the step before the baseline-check Python ever ran (no
+"forge test exit code" / baseline-check output in the log; log
+artifact still uploaded). Fix in the follow-up commit: `set +e`
+before the forge pipeline (baseline gate unchanged: passed ≥1,469,
+failed ≤56, skipped ≤2; suite still NOT green). Docs that said "no
+CI result claimed yet" updated with this result; bundle re-synced +
+manifest regenerated. The follow-up commit's own CI run is recorded
+in the Session 10 report, not claimed here.

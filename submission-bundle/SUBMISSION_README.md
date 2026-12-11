@@ -298,8 +298,12 @@ Foundry/detector labelled by measurement commit)
 - **Dependency audit unknown**: `npm audit` returned 403
   (policy-blocked), so dependency vulnerability status is unknown —
   not a pass. CI workflow (`.github/workflows/ci.yml`) added
-  2026-12-11 (Phase 8.5.95 Session 10); its first run happens after
-  push, so no CI result is claimed yet.
+  2026-12-11 (Phase 8.5.95 Session 10); first CI run (48775449129, commit `bb916fb`): SDK, app and
+  detector+monitor jobs passed; the Foundry job reproduced the exact
+  baseline (1,469/56/2) but its step aborted on forge's expected
+  exit 1 under Actions' `bash -e` before the baseline check ran —
+  fixed with `set +e` in the follow-up commit, whose CI run is the
+  one the badge reflects.
 - **Key rotation is the user's action** and remains outstanding
   (recommended because a key was pasted in chat; no secret is
   reproduced here).

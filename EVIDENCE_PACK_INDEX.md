@@ -139,8 +139,11 @@ preserved as history, not rewritten.
   paymaster agrees with the historical live `eth_getCode` measurement
   in `TEST_EVIDENCE.md` §4.
 - Dependency audit **unknown** (`npm audit` 403 policy-blocked); CI
-  workflow added 2026-12-11 (Phase 8.5.95 Session 10), first run
-  after push — no CI result claimed yet; public repo live at
+  workflow added 2026-12-11 (Phase 8.5.95 Session 10); first run
+  48775449129: SDK/app/detector+monitor passed, Foundry reproduced
+  exact baseline 1,469/56/2 but step aborted on expected exit 1
+  under `bash -e` (fixed with `set +e`, follow-up run pending at
+  this writing); public repo live at
   https://github.com/Nsarosh/gaspass (`main`, MIT), clean-clone gate
   PASSED Session 7, initial push + logged-out verification Session 8;
   key rotation is the user's outstanding action.

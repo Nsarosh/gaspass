@@ -323,8 +323,12 @@ fully-secure claim is made.
   verification 2026-12-11, Phase 8.5.93 Session 8); dependency audit
   status unknown (`npm audit` policy-blocked — unknown, not a pass).
   CI workflow (`.github/workflows/ci.yml`) added 2026-12-11
-  (Phase 8.5.95 Session 10); the badge above reflects its first run
-  after push — until then it proves nothing.
+  (Phase 8.5.95 Session 10); first CI run (48775449129, commit `bb916fb`): SDK, app and
+  detector+monitor jobs passed; the Foundry job reproduced the exact
+  baseline (1,469/56/2) but its step aborted on forge's expected
+  exit 1 under Actions' `bash -e` before the baseline check ran —
+  fixed with `set +e` in the follow-up commit, whose CI run is the
+  one the badge reflects.
   Key rotation remains the owner's outstanding action.
 - Submission route/deadline: announcement 19 Dec 2026 21:59 Dhaka vs
   guide campaign ending 17 Dec — plan conservatively for 17 Dec;

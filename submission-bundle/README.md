@@ -12,7 +12,9 @@ conservatively for 17 Dec pending confirmation. See
 `SUBMISSION_ROUTE_AND_READINESS.md` and `SUBMISSION_CHECKLIST.md`.
 Nothing here has been submitted, emailed, uploaded, or hosted; the
 public repo is live (Session 8) and Session 10 CI/polish is pushed to
-`main` after gates + secret scan (first CI run after that push).
+`main` after gates + secret scan (first CI run 48775449129: SDK/app/
+detector+monitor passed; Foundry exact baseline but step aborted on
+expected exit 1 under `bash -e`, fixed in follow-up commit).
 
 ## Start here
 

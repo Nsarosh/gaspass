@@ -172,6 +172,11 @@ jobs:
       - name: Run Foundry suite and check disclosed baseline
         shell: bash
         run: |
+          # Actions invokes bash with -e; without set +e the expected
+          # forge exit 1 would abort the step before the baseline
+          # check below ever runs (observed on the first CI run,
+          # 48775449129: exact baseline counts, step still failed).
+          set +e
           set -uo pipefail
           # forge test exits 1 while the baseline failures exist;
           # that exit code is expected and handled by the baseline
