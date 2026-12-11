@@ -38,7 +38,7 @@ offline policy simulation, quota explainability and wei-exact receipt
 reconciliation, a preflight-guard CLI, and a read-only dashboard.
 Public repo: https://github.com/Nsarosh/gaspass
 Hosted demo (read-only): https://nsarosh.github.io/gaspass/
-Demo video: https://github.com/Nsarosh/gaspass/releases/tag/demo-v4
+Demo video: https://github.com/Nsarosh/gaspass/releases/tag/demo-v5
 
 Our mandatory ChallengeSponsor boundary evidence is complete:
 - Boundary A run(0): tx 0xda5df4e6106b9a6c85d1967aa5e2b004df27b5e017eff1efb4712a4d617d520d (receipt status 0, quota 0.02 -> 0.01985 PROS, sender delta 0)

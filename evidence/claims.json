@@ -251,23 +251,27 @@
       "source": "docs/submission/FINAL_FORM_DRAFT.md header"
     },
     {
-      "id": "demo-v4-staleness",
+      "id": "demo-v5-current",
       "kind": "disclosure",
       "prediction": {
-        "expected": "video counts labelled stale, current counts in form draft section 5"
+        "expected": "v5 recording counts current at HEAD 5f22cb6, matching form draft section 5"
       },
       "receipt": null,
       "wei": {},
       "demo": {
-        "release": "https://github.com/Nsarosh/gaspass/releases/tag/demo-v4",
-        "renderedFoundry": "1680/0/0",
-        "renderedSdk": "315/315",
+        "release": "https://github.com/Nsarosh/gaspass/releases/tag/demo-v5",
+        "asset": "gaspass-demo-v5.mp4",
+        "bytes": 15116457,
+        "sha256": "e606464d36fa925d34b01d403f1dd917b2876a3012749c3a1cc0c780077ac227",
+        "renderedFoundry": "1830/0/0",
+        "renderedSdk": "426/426",
+        "renderedApp": "832/832",
         "currentFoundry": "1830/0/0",
         "currentSdk": "426/426",
-        "v5Uploaded": false
+        "v5Uploaded": true
       },
-      "outcome": "v4 counts superseded (Foundry +82, SDK +79, app +64 incl. +10 hardening recount, npm postdates render); v5 plan prepared only, not uploaded",
-      "source": "docs/DEMO_SCRIPT.md + docs/submission/DEMO_V5_PLAN.md"
+      "outcome": "v5 rendered+uploaded 2026-12-12 (owner-approved), counts current at HEAD 5f22cb6, npm gaspass-sdk v0.1.0, forecast/optimizer, agent-scoped, R-23 closed-scoped; v4 kept as history",
+      "source": "docs/DEMO_SCRIPT.md + docs/DEMO_V5_STORYBOARD.md"
     }
   ]
 }

@@ -1,9 +1,12 @@
-# Demo v5 — plan/storyboard only (NOT rendered, NOT uploaded)
+# Demo v5 — rendered + uploaded 2026-12-12
 
-Prepared 2026-12-12 (Sergeant S3b). Owner approval required before any
-render upload or release; until then cite demo v4
-(https://github.com/Nsarosh/gaspass/releases/tag/demo-v4) with its
-staleness note. No upload was performed for this plan.
+Prepared 2026-12-12 (Sergeant S3b); rendered and uploaded 2026-12-12
+on the owner's approval (Round 3, Sergeant 1):
+https://github.com/Nsarosh/gaspass/releases/tag/demo-v5 — asset
+`gaspass-demo-v5.mp4` (164 s, 15,116,457 bytes, sha256 `e606464d36fa925d34b01d403f1dd917b2876a3012749c3a1cc0c780077ac227`) +
+`captions-v5.srt`. Logged-out page 200 / asset range 206 verified.
+Cite v5; demo v4 is history. The plan below is kept as the record of
+what was rendered.
 
 ## Staleness assessment of v4 (material — v5 recommended if time allows)
 
@@ -47,13 +50,13 @@ staleness disclosure in `docs/DEMO_SCRIPT.md` / form draft §6A.
 
 ## Production checklist (owner-gated)
 
-- [ ] Owner approves v5 render + upload (release tag `demo-v5`).
-- [ ] Re-verify every on-screen count/hash character-for-character
+- [x] Owner approves v5 render + upload (release tag `demo-v5`).
+- [x] Re-verify every on-screen count/hash character-for-character
       against `evidence/claims.json` at render time; freeze counts in
       captions + SRT sidecar.
-- [ ] Secret scan + full-decode QA, stale-number grep (1,680 / 315
+- [x] Secret scan + full-decode QA, stale-number grep (1,680 / 315
       must be absent except in a labelled history line, if any).
-- [ ] Logged-out release page + asset range check after upload.
-- [ ] Update form draft §6A, README, `docs/DEMO_SCRIPT.md`,
+- [x] Logged-out release page + asset range check after upload.
+- [x] Update form draft §6A, README, `docs/DEMO_SCRIPT.md`,
       `docs/EVALUATOR_CHECKLIST.md` in the same commit as the upload
       announcement; keep v4 cited as history.

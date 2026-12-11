@@ -60,11 +60,13 @@ check('organizer email: sent 2026-12-12, reply/registration/funding not claimed'
   emailClaim.email.replyReceived === false &&
   emailClaim.email.registrationDone === false &&
   emailClaim.email.fundingDone === false);
-// Demo v4 staleness disclosure must not present v5 as uploaded.
-const demoClaim = claims.claims.find(c => c.id === 'demo-v4-staleness');
-check('demo v4 staleness disclosed, v5 not uploaded',
-  !!demoClaim && demoClaim.demo.v5Uploaded === false &&
-  demoClaim.demo.renderedSdk === '315/315' &&
+// Demo v5 is uploaded with counts current at HEAD 5f22cb6.
+const demoClaim = claims.claims.find(c => c.id === 'demo-v5-current');
+check('demo v5 uploaded, recording counts current',
+  !!demoClaim && demoClaim.demo.v5Uploaded === true &&
+  demoClaim.demo.renderedFoundry === '1830/0/0' &&
+  demoClaim.demo.renderedSdk === '426/426' &&
+  demoClaim.demo.renderedApp === '832/832' &&
   demoClaim.demo.currentSdk === '426/426');
 console.log(`claims: ${pass} pass, ${fail} fail (${claims.claims.length} claims)`);
 process.exit(fail ? 1 : 0);

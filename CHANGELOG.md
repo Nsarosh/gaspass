@@ -1,5 +1,20 @@
 # CHANGELOG — GasPass
 
+## Demo v5 published (2026-12-12)
+
+- **Demo video v5 rendered + uploaded** (owner-approved 2026-12-12,
+  Round 3 Sergeant 1): https://github.com/Nsarosh/gaspass/releases/tag/demo-v5
+  — `gaspass-demo-v5.mp4` (164 s, 1920×1080, 60 fps, 15,116,457
+  bytes, sha256 `e606464d36fa925d34b01d403f1dd917b2876a3012749c3a1cc0c780077ac227`) + `captions-v5.srt` sidecar; burned-in
+  captions + mov_text track; synthesized sound only. Current at HEAD
+  `5f22cb6`: Foundry 1,830/0/0, SDK 426/426, app 832/832, detector
+  420, intelligence 40, monitor 60; npm `gaspass-sdk` v0.1.0;
+  runway forecast + recommend-only policy optimizer; agent-scoped
+  sponsorship; R-23 closed-scoped (closure unit only). QA: full
+  decode clean, subtitle track = SRT sidecar, stale-number and
+  secret scans clean, logged-out page 200 / asset range 206.
+  Demo links updated v4 → v5 in current docs; demo-v4 stays history.
+
 ## Round 2 integration + R-23 closure sync (2026-12-12)
 
 - **R-23 CLOSED on the R-23 closure unit** (F-A latch on, F-B

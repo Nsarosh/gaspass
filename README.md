@@ -32,10 +32,12 @@ Preflight-guard CLI demo:
 `docs/EVALUATOR_CHECKLIST.md`. Limitations one-pager:
 `docs/LIMITATIONS.md`. Evaluator FAQ: `docs/FAQ.md`. Architecture:
 `docs/ARCHITECTURE_OVERVIEW.md`.
-Demo video v4 (2:34, 1080p60, captioned, synthesized sound, no
-voiceover; recording shows SDK 315/315, current SDK is 426/426 —
-see `docs/DEMO_SCRIPT.md` staleness note): [https://github.com/Nsarosh/gaspass/releases/tag/demo-v4](https://github.com/Nsarosh/gaspass/releases/tag/demo-v4)
-(direct asset: `gaspass-demo-v4.mp4`). Script: `docs/DEMO_SCRIPT.md`.
+Demo video v5 (2:44, 1080p60, captioned, synthesized sound, no
+voiceover; current counts Foundry 1,830/0/0, SDK 426/426, app
+832/832, npm `gaspass-sdk` v0.1.0, forecast/optimizer, agent-scoped
+sponsorship, R-23 closed-scoped): [https://github.com/Nsarosh/gaspass/releases/tag/demo-v5](https://github.com/Nsarosh/gaspass/releases/tag/demo-v5)
+(direct asset: `gaspass-demo-v5.mp4`). Script: `docs/DEMO_SCRIPT.md`.
+Demo v4 remains as history.
 Hosted demo (read-only): [https://nsarosh.github.io/gaspass/](https://nsarosh.github.io/gaspass/) — GitHub Pages, deployed 2026-12-11 (owner-approved), LIVE-default upgrade same day. It opens with live read-only Atlantic RPC reads by default (chain 688689), with the query bar prefilled with labelled, editable default inspection values (the deployed singleton policy and a public operator address) so live paymaster/budget values render on first load — no wallet connect, no signing, no transactions exist in the app. LIVE labels appear only where a value was actually read; if the RPC is unreachable the posture is NOT CONNECTED / UNKNOWN, never fake live. Demo/sample data remains available via the Settings toggle and is labelled DEMO on every screen. Stream/trust reads report UNCONFIGURED (streams are OFF, no stream controller or TrustRegistry is deployed) without blocking core live reads; the AI Intelligence screen scans live Atlantic events in-browser (bounded 10,000-block window, singleton paymaster; UNKNOWN when RPC fails or no events observed), while D2/Sponsor-Intelligence detector sections remain a dated snapshot; the deployment record is labelled historical, separate from live reads. The hosted page is not a live-health guarantee.
 Full status, deployment record,
 and limitations: `SUBMISSION_README.md`; evidence index:
