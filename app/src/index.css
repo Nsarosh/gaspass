@@ -173,7 +173,7 @@ p { margin: 0; }
 .app-shell { display: flex; min-height: 100vh; }
 /* Skip link (K4): first Tab stop, visible only on focus. */
 .skip-link { position: absolute; left: -9999px; top: 0; z-index: 200; background: var(--surface); color: var(--text); padding: 8px 14px; border-radius: 0 0 8px 0; border: 1px solid var(--border-strong); }
-.skip-link:focus-visible { left: 0; }
+.skip-link:focus, .skip-link:focus-visible { left: 0; }
 /* Mobile global-search toggle (N15): only below 880px, where the inline
  * search input is hidden; it opens the same search as an overlay row. */
 .mobile-search-btn { display: none; }

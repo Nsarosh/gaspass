@@ -141,13 +141,14 @@ op3 tx
 
 > "Limitations, disclosed in the README: R-23 is open; the maximal
 > QuotaEngine configuration is advisory-only by owner decision;
-> streams are off; there is no public bundler; the AI-screen detector
-> feed is browser-local over a 10,000-block singleton window with no
-> hosted service; audits in the repo are agent audits, not an
-> independent external audit. Test suites: Foundry 1,628 passed /
-> 0 failed / 0 skipped; SDK 315/315, app 672/672, detector 419/419,
-> intelligence 40/40, monitor 59/59. The native willPay adapter is a
-> parity-only policy ledger, and ScopedAuthorization scope enforcement
+> streams are off; there is no public bundler; the detector
+> feed is browser-local over a 10,000-block window (singleton, unit
+> and proof paymasters) with no hosted service; audits in the repo
+> are agent audits, not an independent external audit. Test suites:
+> Foundry 1,628 passed / 0 failed / 0 skipped; SDK 315/315,
+> app 697/697, detector 419/419, intelligence 40/40, monitor 59/59.
+> The native willPay adapter is a parity-only policy ledger (holds
+> no funds, pays no gas), and ScopedAuthorization scope enforcement
 > is live only on a minimal proof unit — singleton and unit remain
 > scope-blind, and the S1-02/03/04 fixes are in the repo, not yet live."
 

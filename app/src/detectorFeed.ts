@@ -5,9 +5,17 @@
  *
  * WHAT THIS IS
  * - Read-only browser ingestion of GasPass events straight from the
- *   configured Atlantic RPC (public RPC by default): paymaster,
- *   registry, defender (discovered via paymaster.defender()), and
- *   EntryPoint UserOperationEvent filtered to our paymaster.
+ *   configured Atlantic RPC (public RPC by default): singleton
+ *   paymaster, per-policy unit + ScopedAuthorization proof paymasters
+ *   when configured (VITE_UNIT_PAYMASTER_ADDRESS /
+ *   VITE_PROOF_PAYMASTER_ADDRESS — detector-feed coverage only, never
+ *   the adapter's paymaster), registry, defender (discovered via
+ *   paymaster.defender()), and EntryPoint UserOperationEvent filtered
+ *   per paymaster. Every contract carries a role + provenance label;
+ *   duplicate addresses are scanned once. Shared by the AI
+ *   Intelligence and Sponsor Intelligence screens through
+ *   loadLiveDetectorFeed's in-flight dedupe + cursor checkpoint, so
+ *   the two screens never issue duplicate scans for one refresh.
  * - Bounded eth_getLogs tiles (≤999 blocks per query, halved on
  *   provider range errors down to a 10-block floor — Alchemy Free
  *   caps at 10), bounded total window (default last 10,000 blocks),
@@ -64,7 +72,20 @@ const FEED_STORE_KEY = 'gaspass.detectorFeed.v1';
 
 export type FeedEventKind = 'settled' | 'failed' | 'fallback' | 'security' | 'info';
 export type FeedSeverity = 'info' | 'warning' | 'critical';
-export type FeedContractRole = 'paymaster' | 'registry' | 'defender' | 'entrypoint';
+export type FeedContractRole =
+  | 'paymaster' | 'unit-paymaster' | 'proof-paymaster'
+  | 'registry' | 'defender' | 'entrypoint';
+
+/** Human provenance label per role — rendered next to every event so
+ *  a unit/proof event is never mistaken for a singleton event. */
+export const FEED_ROLE_LABELS: Record<FeedContractRole, string> = {
+  paymaster: 'singleton paymaster',
+  'unit-paymaster': 'per-policy unit paymaster',
+  'proof-paymaster': 'ScopedAuthorization proof paymaster',
+  registry: 'registry',
+  defender: 'defender',
+  entrypoint: 'EntryPoint',
+};
 
 export interface FeedEvent {
   /** Dedupe identity: blockHash|logIndex (or txHash|logIndex). */
@@ -73,6 +94,9 @@ export interface FeedEvent {
   kind: FeedEventKind;
   severity: FeedSeverity;
   role: FeedContractRole;
+  /** Provenance label of the emitting contract (FEED_ROLE_LABELS, or
+   *  "EntryPoint · <paymaster label>" for UserOperationEvents). */
+  contractLabel: string;
   emitter: string;
   blockNumber: bigint;
   blockHash: string | null;
@@ -113,6 +137,10 @@ export interface DetectorFeedResult {
   unavailableReason?: string;
   /** Non-fatal gaps (e.g. defender not configured), named, not hidden. */
   partialErrors: string[];
+  /** Contracts actually scanned (role + label + address), so the UI
+   *  can state coverage exactly instead of implying it. Empty when
+   *  no scan was attempted. */
+  contracts: { role: FeedContractRole; label: string; address: string }[];
   cursor: { block: bigint; hash: string | null } | null;
   /** Observed seconds/block across the window; null when unread. */
   blockIntervalSeconds: number | null;
@@ -144,8 +172,15 @@ const KIND_BY_EVENT: Record<string, { kind: FeedEventKind; severity: FeedSeverit
   AttemptRecorded: { kind: 'info', severity: 'info' },
 };
 
+const PAYMASTER_EVENT_NAMES: readonly string[] = [
+  'SpendSettled', 'SpendSettledAfterRevoke', 'SpendRecordFailed',
+  'DefenderReportFailed', 'Paused', 'Unpaused',
+];
+
 export const FEED_EVENT_NAMES: Record<FeedContractRole, readonly string[]> = {
-  paymaster: ['SpendSettled', 'SpendSettledAfterRevoke', 'SpendRecordFailed', 'DefenderReportFailed', 'Paused', 'Unpaused'],
+  paymaster: PAYMASTER_EVENT_NAMES,
+  'unit-paymaster': PAYMASTER_EVENT_NAMES,
+  'proof-paymaster': PAYMASTER_EVENT_NAMES,
   registry: ['PolicyActivated', 'PolicyPaused', 'PolicyRevoked'],
   defender: ['CircuitBreakerTripped', 'CircuitBreakerReset', 'FailureRecorded', 'AttemptRecorded', 'GlobalPaused', 'GlobalUnpaused', 'Paused', 'Unpaused'],
   entrypoint: ['UserOperationEvent'],
@@ -168,6 +203,8 @@ export interface RawFeedLog {
 
 export interface FeedLogQuery {
   role: FeedContractRole;
+  /** Provenance label carried onto every event this query returns. */
+  label: string;
   address: string;
   eventNames: readonly string[];
   fromBlock: bigint;
@@ -270,7 +307,7 @@ function hexArg(args: Record<string, unknown>, key: string, hexLen: number): str
 }
 
 /** Normalize one raw log; null when it cannot be placed (pending/removed/unknown event). */
-export function normalizeFeedLog(raw: RawFeedLog, role: FeedContractRole): FeedEvent | null {
+export function normalizeFeedLog(raw: RawFeedLog, role: FeedContractRole, label: string = FEED_ROLE_LABELS[role]): FeedEvent | null {
   if (raw.removed) return null; // reorged-out logs are never alerted as new
   if (raw.blockNumber === null) return null; // pending: unknown position, fail closed
   const meta = KIND_BY_EVENT[raw.eventName];
@@ -301,6 +338,7 @@ export function normalizeFeedLog(raw: RawFeedLog, role: FeedContractRole): FeedE
     kind,
     severity,
     role,
+    contractLabel: label,
     emitter: raw.address,
     blockNumber: raw.blockNumber,
     blockHash: raw.blockHash,
@@ -346,6 +384,11 @@ interface StoredFeed {
   chainId: number;
   paymaster: string;
   registry: string;
+  /** Fingerprint of the scanned contract set (role:address list).
+   *  A cache written by a singleton-only scan must never be reused
+   *  as a complete window once unit/proof contracts are added (or
+   *  vice versa) — mismatch discards the cache and rescans. */
+  contractsFingerprint?: string;
   cursorBlock: string;
   cursorHash: string | null;
   events: Record<string, unknown>[];
@@ -369,7 +412,7 @@ function deserializeEvent(raw: Record<string, unknown>): FeedEvent | null {
     if (typeof raw['id'] !== 'string' || typeof raw['name'] !== 'string') return null;
     const meta = KIND_BY_EVENT[raw['name'] as string];
     if (!meta) return null;
-    const roles: FeedContractRole[] = ['paymaster', 'registry', 'defender', 'entrypoint'];
+    const roles: FeedContractRole[] = ['paymaster', 'unit-paymaster', 'proof-paymaster', 'registry', 'defender', 'entrypoint'];
     if (!roles.includes(raw['role'] as FeedContractRole)) return null;
     if (!FEED_EVENT_NAMES[raw['role'] as FeedContractRole].includes(raw['name'] as string)) return null;
     const emitter = raw['emitter'];
@@ -400,11 +443,22 @@ function deserializeEvent(raw: Record<string, unknown>): FeedEvent | null {
     if (gasCostWei !== null && gasCostWei < 0n) return null;
     const timestamp = raw['timestamp'] ? BigInt(raw['timestamp'] as string) : null;
     if (timestamp !== null && timestamp < 0n) return null;
+    // contractLabel is display provenance from an untrusted cache:
+    // only exact allowlisted labels survive, anything else falls
+    // back to the role label (never arbitrary cached text).
+    const allowedLabels = new Set<string>([
+      ...Object.values(FEED_ROLE_LABELS),
+      ...(['paymaster', 'unit-paymaster', 'proof-paymaster'] as FeedContractRole[])
+        .map((r) => `EntryPoint · ${FEED_ROLE_LABELS[r]}`),
+    ]);
+    const role = raw['role'] as FeedContractRole;
     return {
       id: raw['id'] as string,
       name: raw['name'] as string,
       kind, severity,
-      role: raw['role'] as FeedContractRole,
+      role,
+      contractLabel: typeof raw['contractLabel'] === 'string' && allowedLabels.has(raw['contractLabel'])
+        ? raw['contractLabel'] : FEED_ROLE_LABELS[role],
       emitter, blockNumber, blockHash, txHash, logIndex, timestamp,
       policyId, user, userOpHash, gasCostWei, success,
       detail: sanitizeDetail(raw['detail']),
@@ -414,13 +468,14 @@ function deserializeEvent(raw: Record<string, unknown>): FeedEvent | null {
   }
 }
 
-function parseStoredFeed(json: string | null, chainId: number, paymaster: string, registry: string): StoredFeed | null {
+function parseStoredFeed(json: string | null, chainId: number, paymaster: string, registry: string, contractsFingerprint: string): StoredFeed | null {
   if (!json) return null;
   try {
     const s = JSON.parse(json) as StoredFeed;
     if (s.v !== 1 || s.chainId !== chainId) return null;
     if (s.paymaster?.toLowerCase() !== paymaster.toLowerCase()) return null;
     if (s.registry?.toLowerCase() !== registry.toLowerCase()) return null;
+    if (s.contractsFingerprint !== contractsFingerprint) return null;
     BigInt(s.cursorBlock); // throws on corrupt cursor
     if (!Array.isArray(s.events) || s.events.length > FEED_MAX_STORED_EVENTS) return null;
     return s;
@@ -458,7 +513,7 @@ async function scanTile(
         l.address.toLowerCase() === base.address.toLowerCase() &&
         base.eventNames.includes(l.eventName) &&
         l.blockNumber !== null && l.blockNumber >= fromBlock && l.blockNumber <= toBlock)
-      .map((l) => normalizeFeedLog(l, base.role))
+      .map((l) => normalizeFeedLog(l, base.role, base.label))
       .filter((e): e is FeedEvent => e !== null);
   } catch (err) {
     const size = toBlock - fromBlock + 1n;
@@ -474,13 +529,105 @@ async function scanTile(
   }
 }
 
+/**
+ * Pure contract plan for one feed scan (exported for tests).
+ * Singleton + optional unit/proof paymasters (each with its own
+ * EntryPoint paymaster-filtered query), registry, defender.
+ * Duplicate addresses across paymaster roles are scanned ONCE (the
+ * first role wins, the duplicate is named in `notes`) so a
+ * misconfigured unit==singleton cannot double-count events or RPC.
+ * Malformed optional addresses are named gaps, never scanned.
+ */
+export function planFeedContracts(
+  cfg: DashboardConfig,
+  defenderAddr: string | null,
+  entryPoint: string | null,
+): { contracts: Omit<FeedLogQuery, 'fromBlock' | 'toBlock'>[]; notes: string[] } {
+  const notes: string[] = [];
+  const paymaster = parseEnvAddress(cfg.paymasterAddress ?? undefined);
+  const registry = parseEnvAddress(cfg.registryAddress ?? undefined);
+  const contracts: Omit<FeedLogQuery, 'fromBlock' | 'toBlock'>[] = [];
+  const seenPaymasters = new Map<string, FeedContractRole>();
+  const paymasterRoles: { role: FeedContractRole; raw: string | null | undefined; env: string }[] = [
+    { role: 'paymaster', raw: paymaster, env: 'VITE_PAYMASTER_ADDRESS' },
+    { role: 'unit-paymaster', raw: cfg.unitPaymasterAddress, env: 'VITE_UNIT_PAYMASTER_ADDRESS' },
+    { role: 'proof-paymaster', raw: cfg.proofPaymasterAddress, env: 'VITE_PROOF_PAYMASTER_ADDRESS' },
+  ];
+  const scannedPaymasters: { role: FeedContractRole; address: string }[] = [];
+  for (const { role, raw, env } of paymasterRoles) {
+    if (!raw) {
+      if (role !== 'paymaster') notes.push(`${FEED_ROLE_LABELS[role]}: not configured (${env} unset) — its events are not scanned`);
+      continue;
+    }
+    const addr = parseEnvAddress(raw);
+    if (!addr) {
+      notes.push(`${FEED_ROLE_LABELS[role]}: configured address malformed/zero — its events are not scanned`);
+      continue;
+    }
+    const dupOf = seenPaymasters.get(addr.toLowerCase());
+    if (dupOf) {
+      notes.push(`${FEED_ROLE_LABELS[role]}: same address as ${FEED_ROLE_LABELS[dupOf]} — scanned once, not double-counted`);
+      continue;
+    }
+    seenPaymasters.set(addr.toLowerCase(), role);
+    scannedPaymasters.push({ role, address: addr });
+    contracts.push({ role, label: FEED_ROLE_LABELS[role], address: addr, eventNames: FEED_EVENT_NAMES[role] });
+  }
+  if (registry) {
+    contracts.push({ role: 'registry', label: FEED_ROLE_LABELS.registry, address: registry, eventNames: FEED_EVENT_NAMES.registry });
+  }
+  if (defenderAddr) {
+    contracts.push({ role: 'defender', label: FEED_ROLE_LABELS.defender, address: defenderAddr, eventNames: FEED_EVENT_NAMES.defender });
+  }
+  if (entryPoint) {
+    for (const pm of scannedPaymasters) {
+      contracts.push({
+        role: 'entrypoint',
+        label: `EntryPoint · ${FEED_ROLE_LABELS[pm.role]}`,
+        address: entryPoint,
+        eventNames: FEED_EVENT_NAMES.entrypoint,
+        paymasterFilter: pm.address,
+      });
+    }
+  }
+  return { contracts, notes };
+}
+
+/** Stable fingerprint of a contract plan for the cursor cache. */
+export function feedContractsFingerprint(
+  contracts: readonly Omit<FeedLogQuery, 'fromBlock' | 'toBlock'>[],
+): string {
+  return contracts
+    .map((c) => `${c.role}:${c.address.toLowerCase()}:${(c.paymasterFilter ?? '').toLowerCase()}`)
+    .sort()
+    .join('|');
+}
+
+/**
+ * Alert/fallback split for summary screens (Sponsor Intelligence):
+ * warning/critical observed events are alerts; fallback-kind events
+ * are OBSERVED fallback signals (SpendSettledAfterRevoke etc.) —
+ * explicitly not detector-inferred D2 episodes. Newest first.
+ */
+export function deriveFeedAlerts(feed: DetectorFeedResult | null): {
+  alerts: FeedEvent[];
+  fallback: FeedEvent[];
+} {
+  if (!feed || feed.status !== 'live') return { alerts: [], fallback: [] };
+  const newestFirst = [...feed.events].reverse();
+  return {
+    alerts: newestFirst.filter((e) => e.severity === 'warning' || e.severity === 'critical'),
+    fallback: newestFirst.filter((e) => e.kind === 'fallback'),
+  };
+}
+
 export async function loadDetectorFeed(
   cfg: DashboardConfig,
   source: DetectorFeedSource,
   opts: LoadFeedOptions = {},
 ): Promise<DetectorFeedResult> {
   const capturedAt = opts.nowSeconds ?? Math.floor(Date.now() / 1000);
-  const base: Omit<DetectorFeedResult, 'status' | 'sourceKind' | 'window' | 'events' | 'counts' | 'cursor'> = {
+  const base: Omit<DetectorFeedResult, 'status' | 'sourceKind' | 'window' | 'events' | 'counts' | 'cursor' | 'contracts'> = {
     schemaVersion: FEED_SCHEMA_VERSION,
     chainId: cfg.chainId,
     rpcHost: rpcHostOf(cfg.rpcUrl),
@@ -499,6 +646,7 @@ export async function loadDetectorFeed(
     counts: countEvents([]),
     unavailableReason: reason,
     partialErrors,
+    contracts: [],
     cursor: null,
   });
 
@@ -545,11 +693,21 @@ export async function loadDetectorFeed(
     partialErrors.push(`defender: address read failed (${sanitizeDetail(err instanceof Error ? err.message : String(err)) ?? 'error'}) — defender events not scanned`);
   }
 
+  const defenderAddr = defender ? parseEnvAddress(defender) : null;
+  if (defender && !defenderAddr) partialErrors.push('defender: address read returned a malformed/zero address — defender events not scanned');
+  const entryPoint = parseEnvAddress(cfg.entryPointAddress ?? undefined);
+  if (!entryPoint) partialErrors.push('entrypoint: configured address malformed/zero — UserOperationEvents not scanned');
+  const { contracts, notes } = planFeedContracts(cfg, defenderAddr, entryPoint);
+  partialErrors.push(...notes);
+  const contractsFingerprint = feedContractsFingerprint(contracts);
+  const contractsSummary = contracts.map((c) => ({ role: c.role, label: c.label, address: c.address }));
+
   // Cursor: reuse cached events only when the checkpoint hash still
-  // matches the chain (reorg check) and the cursor is inside/near the
+  // matches the chain (reorg check), the scanned contract set is
+  // unchanged (fingerprint), and the cursor is inside/near the
   // window. Otherwise full-window rescan.
   const store = opts.store ?? browserStore;
-  const stored = parseStoredFeed(store.load(), cfg.chainId, paymaster, registry);
+  const stored = parseStoredFeed(store.load(), cfg.chainId, paymaster, registry, contractsFingerprint);
   let cachedEvents: FeedEvent[] = [];
   let scanFrom = windowFrom;
   if (stored) {
@@ -575,16 +733,6 @@ export async function loadDetectorFeed(
     }
   }
 
-  const defenderAddr = defender ? parseEnvAddress(defender) : null;
-  if (defender && !defenderAddr) partialErrors.push('defender: address read returned a malformed/zero address — defender events not scanned');
-  const entryPoint = parseEnvAddress(cfg.entryPointAddress ?? undefined);
-  if (!entryPoint) partialErrors.push('entrypoint: configured address malformed/zero — UserOperationEvents not scanned');
-  const contracts: Omit<FeedLogQuery, 'fromBlock' | 'toBlock'>[] = [
-    { role: 'paymaster', address: paymaster, eventNames: FEED_EVENT_NAMES.paymaster },
-    { role: 'registry', address: registry, eventNames: FEED_EVENT_NAMES.registry },
-    ...(defenderAddr ? [{ role: 'defender' as const, address: defenderAddr, eventNames: FEED_EVENT_NAMES.defender }] : []),
-    ...(entryPoint ? [{ role: 'entrypoint' as const, address: entryPoint, eventNames: FEED_EVENT_NAMES.entrypoint, paymasterFilter: paymaster }] : []),
-  ];
 
   const counters = { queries: 0 };
   const tiles = planTiles(scanFrom, head.blockNumber, opts.maxBlocksPerQuery ?? FEED_MAX_BLOCKS_PER_QUERY);
@@ -663,6 +811,7 @@ export async function loadDetectorFeed(
       chainId: cfg.chainId,
       paymaster,
       registry,
+      contractsFingerprint,
       cursorBlock: head.blockNumber.toString(),
       cursorHash: head.hash,
       events: events.slice(-FEED_MAX_STORED_EVENTS).map(serializeEvent),
@@ -688,6 +837,7 @@ export async function loadDetectorFeed(
       counts,
       unavailableReason: `no GasPass events observed in scanned window blocks ${windowFrom.toString()}–${head.blockNumber.toString()} (${contracts.length} contracts, ${counters.queries} log queries). Trend/forecast are UNKNOWN — an empty window is not presented as zero risk.`,
       partialErrors,
+      contracts: contractsSummary,
       cursor,
       blockIntervalSeconds,
     };
@@ -700,6 +850,7 @@ export async function loadDetectorFeed(
     events,
     counts,
     partialErrors,
+    contracts: contractsSummary,
     cursor,
     blockIntervalSeconds,
   };
@@ -932,8 +1083,11 @@ export function createViemFeedSource(cfg: DashboardConfig = defaultConfig): Dete
     chain,
     transport: http(cfg.rpcUrl, { timeout: 20_000, retryCount: 1 }),
   });
+  const paymasterEvents = abiEvents(gasPassPaymasterAbi as readonly unknown[], FEED_EVENT_NAMES.paymaster);
   const eventsByRole: Record<FeedContractRole, unknown[]> = {
-    paymaster: abiEvents(gasPassPaymasterAbi as readonly unknown[], FEED_EVENT_NAMES.paymaster),
+    paymaster: paymasterEvents,
+    'unit-paymaster': paymasterEvents,
+    'proof-paymaster': paymasterEvents,
     registry: abiEvents(gasPassRegistryAbi as readonly unknown[], FEED_EVENT_NAMES.registry),
     defender: abiEvents(selfDefendingControllerAbi as readonly unknown[], FEED_EVENT_NAMES.defender),
     entrypoint: [USER_OPERATION_EVENT],
@@ -1004,6 +1158,7 @@ export function dedupeInFlight<T>(key: string, start: () => Promise<T>): Promise
 export function loadLiveDetectorFeed(cfg: DashboardConfig = defaultConfig): Promise<DetectorFeedResult> {
   const key = [
     cfg.chainId, cfg.rpcUrl, cfg.paymasterAddress ?? '',
+    cfg.unitPaymasterAddress ?? '', cfg.proofPaymasterAddress ?? '',
     cfg.registryAddress ?? '', cfg.entryPointAddress ?? '',
   ].join('|');
   return dedupeInFlight(key, () => loadDetectorFeed(cfg, createViemFeedSource(cfg)));

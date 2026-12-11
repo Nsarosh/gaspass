@@ -44,6 +44,13 @@ export interface DashboardConfig {
   /** Null until a verified deployment is configured. */
   registryAddress: Address | null;
   paymasterAddress: Address | null;
+  /** Optional extra paymasters scanned by the detector feed only
+   *  (per-policy unit + ScopedAuthorization proof unit). They never
+   *  become the adapter's configured paymaster and never block core
+   *  reads; unset/malformed = simply not scanned, named as a partial
+   *  gap by the feed. Config (env), never hardcoded here. */
+  unitPaymasterAddress?: Address | null;
+  proofPaymasterAddress?: Address | null;
   streamControllerAddress: Address | null;
   nftAddress: Address | null;
   /** TrustRegistry (Feature 3). Null until a deployment is configured;
@@ -185,6 +192,8 @@ export const config: DashboardConfig = {
     envAddress('VITE_ENTRYPOINT_ADDRESS') ?? ENTRYPOINT_V07_ADDRESS,
   registryAddress: envAddress('VITE_REGISTRY_ADDRESS'),
   paymasterAddress: envAddress('VITE_PAYMASTER_ADDRESS'),
+  unitPaymasterAddress: envAddress('VITE_UNIT_PAYMASTER_ADDRESS'),
+  proofPaymasterAddress: envAddress('VITE_PROOF_PAYMASTER_ADDRESS'),
   streamControllerAddress: envAddress('VITE_STREAM_CONTROLLER_ADDRESS'),
   nftAddress: envAddress('VITE_NFT_ADDRESS'),
   trustRegistryAddress: envAddress('VITE_TRUST_REGISTRY_ADDRESS'),
@@ -219,6 +228,30 @@ export function unconfiguredOptionalLiveAddresses(cfg: DashboardConfig): string[
   if (!parseEnvAddress(cfg.streamControllerAddress ?? undefined)) unconfigured.push('VITE_STREAM_CONTROLLER_ADDRESS');
   if (!parseEnvAddress(cfg.trustRegistryAddress ?? undefined)) unconfigured.push('VITE_TRUST_REGISTRY_ADDRESS');
   return unconfigured;
+}
+
+/** Origins the production CSP `connect-src` allows (app/vite.config.ts
+ *  + scripts/check-csp.mjs must stay in sync — hardening tests pin
+ *  this list). A Settings RPC override to any other origin is blocked
+ *  by the browser in production builds; Settings warns BEFORE saving
+ *  instead of letting the user discover a silent NOT CONNECTED. */
+export const CSP_ALLOWED_RPC_ORIGINS: readonly string[] = [
+  'https://atlantic.dplabs-internal.com',
+];
+
+/** True when `raw`'s origin is reachable under the production CSP:
+ *  the Atlantic RPC origin, or a localhost/127.0.0.1 http origin
+ *  (connect-src allows http://localhost:* / http://127.0.0.1:*).
+ *  Dev builds ship no CSP, so this is a production-only constraint —
+ *  callers must only warn, never hard-reject, on this basis. */
+export function rpcOriginAllowedByCsp(raw: string): boolean {
+  try {
+    const u = new URL(raw.trim());
+    if (u.protocol === 'http:' && (u.hostname === 'localhost' || u.hostname === '127.0.0.1')) return true;
+    return CSP_ALLOWED_RPC_ORIGINS.includes(u.origin);
+  } catch {
+    return false;
+  }
 }
 
 export const ZERO_ADDRESS = ZERO_ADDRESS_VALUE as Address;

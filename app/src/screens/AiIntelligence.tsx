@@ -164,7 +164,7 @@ export function AiIntelligence({ adapter, query, refreshTick }: ScreenProps) {
           already loaded through the adapter, with its evidence and confidence shown.{' '}
           {adapter.source === 'demo'
             ? 'You are in the DEMO environment: values are labelled samples, not chain reads.'
-            : 'You are in the LIVE environment: values are adapter chain reads from this refresh, and the detector feed below is a bounded read-only log scan (paymaster/registry/defender/EntryPoint) over a labelled block window — no hosted backend or indexer.'}{' '}
+            : 'You are in the LIVE environment: values are adapter chain reads from this refresh, and the detector feed below is a bounded read-only log scan (singleton/unit/proof paymasters, registry, defender, EntryPoint) over a labelled block window — no hosted backend or indexer.'}{' '}
           Sections without an observed source show UNKNOWN with the reason — never simulated,
           never zero-as-live. Nothing here signs, transfers,
           freezes, or changes quota.
@@ -427,7 +427,7 @@ export function AiIntelligence({ adapter, query, refreshTick }: ScreenProps) {
           <Card className="section-gap">
             <CardHead
               title="Live detector feed"
-              sub="Bounded read-only eth_getLogs scan in this browser — paymaster, registry, defender, EntryPoint (schema ai-intelligence/1, advisory only)"
+              sub="Bounded read-only eth_getLogs scan in this browser — singleton/unit/proof paymasters, registry, defender, EntryPoint (schema ai-intelligence/1, advisory only)"
               right={
                 <Badge tone={feed?.status === 'live' ? 'success' : 'neutral'}>
                   {adapter.source === 'demo' ? 'DEMO — NOT SCANNED' : feed?.status === 'live' ? 'LIVE' : 'UNKNOWN'}
@@ -499,7 +499,7 @@ export function AiIntelligence({ adapter, query, refreshTick }: ScreenProps) {
                       </Badge>{' '}
                       <strong>{e.name}</strong> · block {e.blockNumber.toString()} · tx{' '}
                       {e.txHash ? `${e.txHash.slice(0, 18)}…` : 'UNKNOWN'} · log {e.logIndex ?? 'UNKNOWN'} ·{' '}
-                      {e.role} {e.emitter.slice(0, 10)}…
+                      {e.contractLabel} {e.emitter.slice(0, 10)}…
                       {e.gasCostWei !== null ? ` · cost ${formatWei(e.gasCostWei)}` : ''}
                       {e.timestamp !== null ? ` · ${formatTimestamp(e.timestamp)}` : ' · timestamp UNKNOWN'}
                     </li>

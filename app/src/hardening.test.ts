@@ -36,6 +36,7 @@ import {
   parseEnvChainId,
   parseEnvRpcUrl,
   redactRpcUrl,
+  rpcOriginAllowedByCsp,
   type DashboardConfig,
 } from './config.ts';
 import { derivePosture } from './trust.ts';
@@ -391,6 +392,16 @@ async function liveAdapterConfigTests(): Promise<void> {
   );
 }
 await liveAdapterConfigTests();
+
+// --- CSP RPC-override honesty (Settings warning gate) ---
+eq('csp allows Atlantic origin', rpcOriginAllowedByCsp('https://atlantic.dplabs-internal.com'), true);
+eq('csp allows Atlantic with path', rpcOriginAllowedByCsp('https://atlantic.dplabs-internal.com/rpc'), true);
+eq('csp blocks other https origin', rpcOriginAllowedByCsp('https://rpc.example.com'), false);
+eq('csp allows localhost http', rpcOriginAllowedByCsp('http://localhost:8545'), true);
+eq('csp allows 127.0.0.1 http', rpcOriginAllowedByCsp('http://127.0.0.1:8545'), true);
+eq('csp blocks lookalike subdomain', rpcOriginAllowedByCsp('https://atlantic.dplabs-internal.com.evil.example'), false);
+eq('csp blocks garbage', rpcOriginAllowedByCsp('not a url'), false);
+
 
 console.log(`\nhardening.test.ts: ${passed} passed, ${failed} failed`);
 // Throw (not process.exit): the app has no @types/node (see
