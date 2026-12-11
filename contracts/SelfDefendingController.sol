@@ -177,6 +177,12 @@ contract SelfDefendingController is ISelfDefendingController, AccessControl, Pau
     error NotAuthorizedPaymaster(address caller);
     error NotAdmin(address caller);
     error NotGuardianOrAdmin(address caller);
+    /// @notice Phase 8.5.81 (S1): `setQuotaEngine` named a codeless
+    ///         address. Mirrors the registry's setter: address(0)
+    ///         unwires, a contract wires, an EOA reverts instead of
+    ///         silently denying every validation via the fail-closed
+    ///         `checkQuota` codeless branch.
+    error QuotaEngineNotContract(address attempted);
     error CircuitBreakerAlreadyTripped();
     error CircuitBreakerNotTripped();
     error WindowTooLong(uint256 windowSeconds);
@@ -411,7 +417,7 @@ contract SelfDefendingController is ISelfDefendingController, AccessControl, Pau
         // is fail-closed (attempts accumulate in the old bucket; ops
         // are eventually rejected, never over-admitted).
         if (maxAttemptsPerWindow != 0) {
-            uint256 windowIndex = _storedWindowIndex(policyId, policy);
+            uint256 windowIndex = _storedWindowIndex(policyId, policy.windowSeconds);
             if (_attempts[policyId][user][windowIndex] >= maxAttemptsPerWindow) return false;
         }
         return true;
@@ -424,12 +430,12 @@ contract SelfDefendingController is ISelfDefendingController, AccessControl, Pau
     ///         truth for `_checkRateLimit` and `recordAttempt` so the
     ///         two can never disagree about which bucket an attempt
     ///         belongs to.
-    function _storedWindowIndex(bytes32 policyId, SponsorshipPolicy memory policy)
+    function _storedWindowIndex(bytes32 policyId, uint256 windowSeconds)
         private
         view
         returns (uint256)
     {
-        if (policy.windowSeconds == 0) return registry.currentDay();
+        if (windowSeconds == 0) return registry.currentDay();
         return registry.currentWindowEpoch(policyId);
     }
 
@@ -453,8 +459,10 @@ contract SelfDefendingController is ISelfDefendingController, AccessControl, Pau
         // index `_checkRateLimit` reads — never the live wall-clock
         // bucket. TIMESTAMP is allowed in this execution-phase
         // function, but the index must agree with validation.
-        SponsorshipPolicy memory policy = registry.getPolicy(policyId);
-        uint256 windowIndex = _storedWindowIndex(policyId, policy);
+        // Phase 8.5.81 (S1): single-slot windowSeconds read — the
+        // full getPolicy copy pushed this call over its 47k postOp
+        // stipend (measured 46,384 gas and OOG at the tail).
+        uint256 windowIndex = _storedWindowIndex(policyId, registry.getPolicyWindowSeconds(policyId));
         _attempts[policyId][user][windowIndex] += 1;
         emit AttemptRecorded(policyId, user, _attempts[policyId][user][windowIndex]);
     }
@@ -535,9 +543,16 @@ contract SelfDefendingController is ISelfDefendingController, AccessControl, Pau
         uint256 base = registry.getRemainingQuota(policyId, user);
         if (base == type(uint256).max) return true;
         uint256 streamAvailable = _streamAvailableFor(paymaster, policyId, user);
-        uint256 total = base + streamAvailable;
-        if (total < base) return true; // saturating add: overflow means effectively unlimited
-        return total >= worstCaseCost;
+        // Phase 8.5.81 (S1): genuinely saturating — the checked add
+        // panicked on overflow (base near uint256.max + any stream
+        // quota) before the saturation test could run, reverting
+        // validation instead of admitting against effectively
+        // unlimited quota.
+        unchecked {
+            uint256 total = base + streamAvailable;
+            if (total < base) return true; // overflow: effectively unlimited
+            return total >= worstCaseCost;
+        }
     }
 
     /// @notice Checkpointed stream quota linked to (policy, user), or 0.
@@ -622,7 +637,10 @@ contract SelfDefendingController is ISelfDefendingController, AccessControl, Pau
         if (isHalted()) return false;
         if (address(registry) == address(0)) return false;
         if (globalSpendCap == 0) return true;
-        return registry.getPolicySpent(policyId) + worstCaseCost <= globalSpendCap;
+        // Phase 8.5.81 (S1): overflow-safe comparison (a pathological
+        // worstCaseCost must read as cap-exceeded, never panic).
+        uint256 spent = registry.getPolicySpent(policyId);
+        return spent <= globalSpendCap && worstCaseCost <= globalSpendCap - spent;
     }
 
     /// @notice Record a charged spend (EXTRA — not in the doc's
@@ -758,7 +776,7 @@ contract SelfDefendingController is ISelfDefendingController, AccessControl, Pau
         for (uint256 i = 0; i < buckets; i++) {
             // Buckets below 0 do not exist: stop instead of underflowing.
             if (i > currentBucket) break;
-            total += _spendPerMinute[currentBucket - i];
+            total = _addCapped(total, _spendPerMinute[currentBucket - i]);
         }
         return total / windowSeconds;
     }
@@ -780,7 +798,7 @@ contract SelfDefendingController is ISelfDefendingController, AccessControl, Pau
         for (uint256 i = 0; i < buckets; i++) {
             // Buckets below 0 do not exist: stop instead of underflowing.
             if (i > currentBucket) break;
-            total += _failuresPerMinute[policyId][currentBucket - i];
+            total = _addCapped(total, _failuresPerMinute[policyId][currentBucket - i]);
         }
         return total / windowSeconds;
     }
@@ -802,6 +820,7 @@ contract SelfDefendingController is ISelfDefendingController, AccessControl, Pau
     ///         (every op denied) rather than failing open.
     function setQuotaEngine(address engine) external {
         if (!hasRole(DEFAULT_ADMIN_ROLE, msg.sender)) revert NotAdmin(msg.sender);
+        if (engine != address(0) && engine.code.length == 0) revert QuotaEngineNotContract(engine);
         address oldEngine = quotaEngine;
         quotaEngine = engine;
         emit QuotaEngineUpdated(oldEngine, engine);
@@ -897,8 +916,9 @@ contract SelfDefendingController is ISelfDefendingController, AccessControl, Pau
     ///         epoch (same index `recordAttempt` writes and
     ///         `_checkRateLimit` reads) — not the wall-clock bucket.
     function getAttempts(bytes32 policyId, address user) external view returns (uint256) {
-        SponsorshipPolicy memory policy = registry.getPolicy(policyId);
-        return _attempts[policyId][user][_storedWindowIndex(policyId, policy)];
+        return _attempts[policyId][user][
+            _storedWindowIndex(policyId, registry.getPolicyWindowSeconds(policyId))
+        ];
     }
 
     function getCircuitBreakerReason() external view returns (string memory) {
@@ -910,6 +930,16 @@ contract SelfDefendingController is ISelfDefendingController, AccessControl, Pau
     }
 
     // ============ Internal helpers ============
+
+    /// @notice Saturating add (Phase 8.5.81, S1): rate sums must
+    ///         never panic `evaluateAndTrip` — a saturated rate trips
+    ///         the breaker, which is the fail-closed direction.
+    function _addCapped(uint256 a, uint256 b) private pure returns (uint256) {
+        unchecked {
+            uint256 c = a + b;
+            return c < a ? type(uint256).max : c;
+        }
+    }
 
     function _trip(address by, string memory reason) private {
         _circuitBreakerTripped = true;

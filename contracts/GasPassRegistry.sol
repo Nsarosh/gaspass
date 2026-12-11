@@ -157,6 +157,11 @@ interface IGasPassRegistry {
     ///         `PolicyCreated` events.
     function previewNextPolicyId() external view returns (bytes32 policyId);
     function getUserSpent(bytes32 policyId, address user) external view returns (uint256);
+    /// @notice Phase 8.5.81 (S1): single-slot `windowSeconds` read for
+    ///         the defender's postOp `recordAttempt` (47k stipend) —
+    ///         the full `getPolicy` struct copy (incl. allowlist
+    ///         arrays) no longer fits that stipend reliably.
+    function getPolicyWindowSeconds(bytes32 policyId) external view returns (uint256);
     function getPolicySpent(bytes32 policyId) external view returns (uint256);
     function getTotalSpent() external view returns (uint256);
     function getUserTxCount(bytes32 policyId, address user) external view returns (uint256);
@@ -863,7 +868,8 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
         view
         returns (bool granted, uint256 expiry)
     {
-        Authorization memory auth = _authorizations[policyId][user];
+        // Phase 8.5.81 (S1): field reads (validation hot path).
+        Authorization storage auth = _authorizations[policyId][user];
         if (auth.granted) return (true, auth.expiry);
         address sa = scopedAuthorization;
         if (sa == address(0) || sa.code.length == 0) return (false, 0);
@@ -887,7 +893,14 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
     ///      enforcement point of Invariant VII.
     function isPolicyActive(bytes32 policyId) public view returns (bool) {
         if (!_policyExists[policyId]) return false;
-        return _policies[policyId].isActive(block.timestamp);
+        // Phase 8.5.81 (S1): status + expiry slot reads instead of a
+        // full-struct copy (incl. both allowlist arrays). Semantics
+        // identical to `SponsorshipPolicyLib.isActive`.
+        SponsorshipPolicy storage policy = _policies[policyId];
+        if (policy.status != PolicyStatus.ACTIVE) return false;
+        uint256 expiry = policy.expiry;
+        // forge-lint: disable-next-line(block-timestamp)
+        return expiry == 0 || block.timestamp <= expiry;
     }
 
     /// @notice Stored-status policy check (Phase 8.3, R3): true only if
@@ -938,10 +951,11 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
     ///         semantics as `rollover()`. No-ops for an unknown policy
     ///         or a policy with `windowSeconds == 0` (no window).
     function rolloverWindow(bytes32 policyId) external {
-        SponsorshipPolicy memory policy = _policies[policyId];
-        if (policy.windowSeconds == 0) return;
+        // Phase 8.5.81 (S1): single-slot read (see `isPolicyActive`).
+        uint256 windowSeconds = _policies[policyId].windowSeconds;
+        if (windowSeconds == 0) return;
         // forge-lint: disable-next-line(block-timestamp)
-        uint256 window = block.timestamp / policy.windowSeconds;
+        uint256 window = block.timestamp / windowSeconds;
         if (window > _currentWindowEpoch[policyId]) {
             _currentWindowEpoch[policyId] = window;
             emit WindowRolledOver(policyId, window);
@@ -1134,8 +1148,15 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
         returns (bool valid, uint256 tokenExpiry)
     {
         if (!isPolicyActiveStored(policyId)) return (false, 0);
-        if (!_authorizations[policyId][user].granted) return (false, 0);
-        SponsorshipPolicy memory policy = _policies[policyId];
+        // Phase 8.5.81 (S1): authorization from EITHER source — a
+        // scoped-grant-only user previously failed every entitlement
+        // policy here even though `getAuthorization` admitted them,
+        // making scoped grants unusable with entitlement policies.
+        // The OR now matches `_authorization` exactly.
+        (bool granted,) = _authorization(policyId, user);
+        if (!granted) return (false, 0);
+        // Field reads instead of a full-struct copy (hot path).
+        SponsorshipPolicy storage policy = _policies[policyId];
         if (policy.entitlementTokenId == 0) return (true, 0);
         // Phase 8.5.8 (N5): a per-policy token pointer wins over the
         // registry-global pointer. Policies created by the per-policy
@@ -1192,7 +1213,12 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
     ///      counters are monotonic; overflow reverts via Solidity 0.8.24
     ///      checked arithmetic (practically unreachable at uint256).
     function recordSpend(bytes32 policyId, address user, uint256 amount) external {
-        SponsorshipPolicy memory policy = _requirePolicyView(policyId);
+        // Phase 8.5.81 (S1): paymaster + windowSeconds slot reads
+        // instead of a full-struct copy incl. both allowlist arrays —
+        // this runs in postOp inside the lib's 400k stipend, and the
+        // copy cost grew with allowlist size. Same reverts.
+        if (!_policyExists[policyId]) revert PolicyNotFound(policyId);
+        SponsorshipPolicy storage policy = _policies[policyId];
         if (msg.sender != policy.paymaster) revert NotPolicyPaymaster(msg.sender, policyId);
 
         _userSpent[policyId][user] += amount;
@@ -1259,8 +1285,9 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
     ///      as `recordSpend`): the spend already happened and must
     ///      be recorded, not hidden.
     function recordStreamDailySpend(bytes32 policyId, address user, uint256 amount) external {
-        SponsorshipPolicy memory policy = _requirePolicyView(policyId);
-        if (msg.sender != policy.paymaster) revert NotPolicyPaymaster(msg.sender, policyId);
+        // Phase 8.5.81 (S1): slot reads (see `recordSpend`).
+        if (!_policyExists[policyId]) revert PolicyNotFound(policyId);
+        if (msg.sender != _policies[policyId].paymaster) revert NotPolicyPaymaster(msg.sender, policyId);
 
         _dailySpent[policyId][user][currentDay] += amount;
 
@@ -1366,6 +1393,10 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
 
     function getUserSpent(bytes32 policyId, address user) external view returns (uint256) {
         return _userSpent[policyId][user];
+    }
+
+    function getPolicyWindowSeconds(bytes32 policyId) external view returns (uint256) {
+        return _policies[policyId].windowSeconds;
     }
 
     function getPolicySpent(bytes32 policyId) external view returns (uint256) {

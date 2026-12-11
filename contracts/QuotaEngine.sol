@@ -22,8 +22,8 @@ interface IQuotaEngine {
 
 /// @title QuotaEngine
 /// @notice Hierarchical Sponsorship Quota Engine (Phase 8.5.78, Feature 1).
-/// @dev Standalone contract — the GasPassPaymaster is at the EIP-170 size
-///      limit (24,562 B deployed on Atlantic, 14 B margin), so NO quota
+/// @dev Standalone contract — the GasPassPaymaster sits close to the
+///      EIP-170 size limit (23,520 B, 1,056 B margin), so NO quota
 ///      logic is inlined into the paymaster. The engine is consulted by the
 ///      SelfDefendingController (`checkQuota`, validation path) and fed by
 ///      it (`recordSpend` -> `consume`, settlement path). Zero paymaster
@@ -256,9 +256,14 @@ contract QuotaEngine is IQuotaEngine, AccessControl {
 
     /// @notice Engine registration for one policy: sponsor + app binding.
     struct PolicyRegistration {
+        // Phase 8.5.81 (S1): `registered` packs into the sponsor slot
+        // (20 + 1 bytes), so the hot-path registration read is 2 cold
+        // SLOADs instead of 3 — widens the realistic `check()` margin
+        // against the defender's 60k stipend. Internal struct only;
+        // the `registration()` tuple ABI is unchanged.
         address sponsor;
-        bytes32 appId;
         bool registered;
+        bytes32 appId;
     }
     mapping(bytes32 => PolicyRegistration) private _registrations;
 
@@ -751,10 +756,8 @@ contract QuotaEngine is IQuotaEngine, AccessControl {
         if (maxConc != 0 && liveReservations[policyId][user] >= maxConc) {
             return (false, REASON_CONCURRENT_RESERVATIONS);
         }
-        if (
-            sponsorMaxConcurrentReservations[reg.sponsor] != 0
-                && sponsorLiveReservations[reg.sponsor] >= sponsorMaxConcurrentReservations[reg.sponsor]
-        ) {
+        uint256 sponsorMaxConc = sponsorMaxConcurrentReservations[reg.sponsor];
+        if (sponsorMaxConc != 0 && sponsorLiveReservations[reg.sponsor] >= sponsorMaxConc) {
             return (false, REASON_SPONSOR_CONCURRENT_RESERVATIONS);
         }
         // Per-target / per-selector caps (scoped checks only).
@@ -1068,9 +1071,10 @@ contract QuotaEngine is IQuotaEngine, AccessControl {
     /// @notice Settle a reservation: convert its committed amount to
     ///         spent at the SETTLED amount (<= reserved worst case).
     ///         Caller must be an authorized consumer (the settlement
-    ///         feed) or an admin. Any leftover committed amount
-    ///         (reserved - settled) stays committed until the
-    ///         reservation expires or is released — fail-closed.
+    ///         feed) or an admin. The FULL committed amount is
+    ///         released and only the settled amount is recorded as
+    ///         spent (exact accounting — see the header note); the
+    ///         unspent headroom was never spent.
     function consumeReservation(bytes32 reservationId, uint256 settledAmount) external {
         Reservation storage r = _reservations[reservationId];
         if (r.status == ReservationStatus.None) revert ReservationNotFound(reservationId);
@@ -1266,8 +1270,6 @@ contract QuotaEngine is IQuotaEngine, AccessControl {
 
     // ============ Internal accounting ============
 
-    // ============ Internal accounting ============
-
     /// @notice Saturating subtraction (never below zero). Used by
     ///         `_uncommit` / `_autoRelease`: the committed counters are
     ///         AGGREGATE pools, and another op's settlement (via
@@ -1296,14 +1298,12 @@ contract QuotaEngine is IQuotaEngine, AccessControl {
         if (reg.appId != bytes32(0) && appBudgetCap[reg.appId] != 0) bitmap |= CAP_APP_BUDGET;
         if (policyBudgetCap[policyId] != 0) bitmap |= CAP_POLICY_BUDGET;
         if (userCap[policyId][user] != 0) bitmap |= CAP_USER;
-        uint256[3] memory uwCaps = userWindowCaps[policyId][user];
-        if (uwCaps[WINDOW_DAILY] != 0) bitmap |= CAP_USER_DAILY;
-        if (uwCaps[WINDOW_WEEKLY] != 0) bitmap |= CAP_USER_WEEKLY;
-        if (uwCaps[WINDOW_MONTHLY] != 0) bitmap |= CAP_USER_MONTHLY;
-        uint256[3] memory swCaps = sponsorWindowCaps[reg.sponsor];
-        if (swCaps[WINDOW_DAILY] != 0) bitmap |= CAP_SPONSOR_DAILY;
-        if (swCaps[WINDOW_WEEKLY] != 0) bitmap |= CAP_SPONSOR_WEEKLY;
-        if (swCaps[WINDOW_MONTHLY] != 0) bitmap |= CAP_SPONSOR_MONTHLY;
+        if (userWindowCaps[policyId][user][WINDOW_DAILY] != 0) bitmap |= CAP_USER_DAILY;
+        if (userWindowCaps[policyId][user][WINDOW_WEEKLY] != 0) bitmap |= CAP_USER_WEEKLY;
+        if (userWindowCaps[policyId][user][WINDOW_MONTHLY] != 0) bitmap |= CAP_USER_MONTHLY;
+        if (sponsorWindowCaps[reg.sponsor][WINDOW_DAILY] != 0) bitmap |= CAP_SPONSOR_DAILY;
+        if (sponsorWindowCaps[reg.sponsor][WINDOW_WEEKLY] != 0) bitmap |= CAP_SPONSOR_WEEKLY;
+        if (sponsorWindowCaps[reg.sponsor][WINDOW_MONTHLY] != 0) bitmap |= CAP_SPONSOR_MONTHLY;
         if (target != address(0) && targetCap[policyId][target] != 0) bitmap |= CAP_TARGET;
         if (selector != bytes4(0) && selectorCap[policyId][selector] != 0) bitmap |= CAP_SELECTOR;
     }
@@ -1442,25 +1442,32 @@ contract QuotaEngine is IQuotaEngine, AccessControl {
         uint256 bitmap,
         address sponsor
     ) internal {
-        if ((bitmap & CAP_SPONSOR_BUDGET) != 0) sponsorSpent[sponsor] += amount;
-        if ((bitmap & CAP_APP_BUDGET) != 0) appSpent[reg.appId] += amount;
+        if ((bitmap & CAP_SPONSOR_BUDGET) != 0) sponsorSpent[sponsor] = _addCapped(sponsorSpent[sponsor], amount);
+        if ((bitmap & CAP_APP_BUDGET) != 0) appSpent[reg.appId] = _addCapped(appSpent[reg.appId], amount);
         if ((bitmap & CAP_USER_WEEKLY) != 0) {
-            _userWindowSpent[policyId][user][WINDOW_WEEKLY][currentWeek] += amount;
+            _userWindowSpent[policyId][user][WINDOW_WEEKLY][currentWeek] =
+                _addCapped(_userWindowSpent[policyId][user][WINDOW_WEEKLY][currentWeek], amount);
         }
         if ((bitmap & CAP_USER_MONTHLY) != 0) {
-            _userWindowSpent[policyId][user][WINDOW_MONTHLY][currentMonth] += amount;
+            _userWindowSpent[policyId][user][WINDOW_MONTHLY][currentMonth] =
+                _addCapped(_userWindowSpent[policyId][user][WINDOW_MONTHLY][currentMonth], amount);
         }
         if ((bitmap & CAP_SPONSOR_DAILY) != 0) {
-            _sponsorWindowSpent[sponsor][WINDOW_DAILY][currentDay] += amount;
+            _sponsorWindowSpent[sponsor][WINDOW_DAILY][currentDay] =
+                _addCapped(_sponsorWindowSpent[sponsor][WINDOW_DAILY][currentDay], amount);
         }
         if ((bitmap & CAP_SPONSOR_WEEKLY) != 0) {
-            _sponsorWindowSpent[sponsor][WINDOW_WEEKLY][currentWeek] += amount;
+            _sponsorWindowSpent[sponsor][WINDOW_WEEKLY][currentWeek] =
+                _addCapped(_sponsorWindowSpent[sponsor][WINDOW_WEEKLY][currentWeek], amount);
         }
         if ((bitmap & CAP_SPONSOR_MONTHLY) != 0) {
-            _sponsorWindowSpent[sponsor][WINDOW_MONTHLY][currentMonth] += amount;
+            _sponsorWindowSpent[sponsor][WINDOW_MONTHLY][currentMonth] =
+                _addCapped(_sponsorWindowSpent[sponsor][WINDOW_MONTHLY][currentMonth], amount);
         }
-        if ((bitmap & CAP_TARGET) != 0) targetSpent[policyId][target] += amount;
-        if ((bitmap & CAP_SELECTOR) != 0) selectorSpent[policyId][selector] += amount;
+        if ((bitmap & CAP_TARGET) != 0) targetSpent[policyId][target] = _addCapped(targetSpent[policyId][target], amount);
+        if ((bitmap & CAP_SELECTOR) != 0) {
+            selectorSpent[policyId][selector] = _addCapped(selectorSpent[policyId][selector], amount);
+        }
     }
 
     /// @notice Auto-release committed amounts up to `amount` (aggregate
@@ -1490,29 +1497,27 @@ contract QuotaEngine is IQuotaEngine, AccessControl {
             uint256 c = _committedUser[policyId][user];
             _committedUser[policyId][user] = c > amount ? c - amount : 0;
         }
-        uint256[3] memory uwCaps = userWindowCaps[policyId][user];
-        if (uwCaps[WINDOW_DAILY] != 0) {
+        if (userWindowCaps[policyId][user][WINDOW_DAILY] != 0) {
             uint256 c = _committedUserWindow[policyId][user][WINDOW_DAILY];
             _committedUserWindow[policyId][user][WINDOW_DAILY] = c > amount ? c - amount : 0;
         }
-        if (uwCaps[WINDOW_WEEKLY] != 0) {
+        if (userWindowCaps[policyId][user][WINDOW_WEEKLY] != 0) {
             uint256 c = _committedUserWindow[policyId][user][WINDOW_WEEKLY];
             _committedUserWindow[policyId][user][WINDOW_WEEKLY] = c > amount ? c - amount : 0;
         }
-        if (uwCaps[WINDOW_MONTHLY] != 0) {
+        if (userWindowCaps[policyId][user][WINDOW_MONTHLY] != 0) {
             uint256 c = _committedUserWindow[policyId][user][WINDOW_MONTHLY];
             _committedUserWindow[policyId][user][WINDOW_MONTHLY] = c > amount ? c - amount : 0;
         }
-        uint256[3] memory swCaps = sponsorWindowCaps[reg.sponsor];
-        if (swCaps[WINDOW_DAILY] != 0) {
+        if (sponsorWindowCaps[reg.sponsor][WINDOW_DAILY] != 0) {
             uint256 c = _committedSponsorWindow[reg.sponsor][WINDOW_DAILY];
             _committedSponsorWindow[reg.sponsor][WINDOW_DAILY] = c > amount ? c - amount : 0;
         }
-        if (swCaps[WINDOW_WEEKLY] != 0) {
+        if (sponsorWindowCaps[reg.sponsor][WINDOW_WEEKLY] != 0) {
             uint256 c = _committedSponsorWindow[reg.sponsor][WINDOW_WEEKLY];
             _committedSponsorWindow[reg.sponsor][WINDOW_WEEKLY] = c > amount ? c - amount : 0;
         }
-        if (swCaps[WINDOW_MONTHLY] != 0) {
+        if (sponsorWindowCaps[reg.sponsor][WINDOW_MONTHLY] != 0) {
             uint256 c = _committedSponsorWindow[reg.sponsor][WINDOW_MONTHLY];
             _committedSponsorWindow[reg.sponsor][WINDOW_MONTHLY] = c > amount ? c - amount : 0;
         }

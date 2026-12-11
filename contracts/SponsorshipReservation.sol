@@ -788,7 +788,9 @@ contract SponsorshipReservation is Ownable2Step {
         returns (uint256 reserved)
     {
         reserved = _reservedByUser[policyId][user];
-        Reservation memory own = _reservations[userOpHash];
+        // Phase 8.5.81 (S1): field reads, not an 11-slot struct copy
+        // (validation hot path, 50k stipend).
+        Reservation storage own = _reservations[userOpHash];
         if (
             (own.status == ReservationStatus.Pending || own.status == ReservationStatus.Reserved)
                 && own.policyId == policyId && own.user == user
@@ -802,7 +804,7 @@ contract SponsorshipReservation is Ownable2Step {
     /// @notice True when a reservation exists and is still active
     ///         (Pending/Reserved) and unexpired.
     function isActive(bytes32 userOpHash) external view returns (bool) {
-        Reservation memory r = _reservations[userOpHash];
+        Reservation storage r = _reservations[userOpHash];
         if (r.status != ReservationStatus.Pending && r.status != ReservationStatus.Reserved) return false;
         // forge-lint: disable-next-line(block-timestamp)
         return block.timestamp <= r.expiresAt;
@@ -823,7 +825,7 @@ contract SponsorshipReservation is Ownable2Step {
     ///         reservation exists for the hash. See
     ///         `ISponsorshipReservation.reservationExpiry`.
     function reservationExpiry(bytes32 userOpHash) external view returns (uint256 expiresAt) {
-        Reservation memory r = _reservations[userOpHash];
+        Reservation storage r = _reservations[userOpHash];
         if (r.status != ReservationStatus.Pending && r.status != ReservationStatus.Reserved) return 0;
         return r.expiresAt;
     }
@@ -858,7 +860,7 @@ contract SponsorshipReservation is Ownable2Step {
         view
         returns (bool valid)
     {
-        Reservation memory r = _reservations[userOpHash];
+        Reservation storage r = _reservations[userOpHash];
         if (r.status != ReservationStatus.Pending && r.status != ReservationStatus.Reserved) return false;
         if (r.policyId != policyId || r.user != user) return false;
         if (r.reservedAmount < minAmount) return false;
@@ -967,8 +969,12 @@ contract SponsorshipReservation is Ownable2Step {
                 revert ReservationStreamNotFound(streamId);
             }
         }
-        uint256 total = base + streamAvailable;
-        return total < base ? type(uint256).max : total; // saturating add
+        // Phase 8.5.81 (S1): genuinely saturating — the checked add
+        // panicked on overflow before the saturation test could run.
+        unchecked {
+            uint256 total = base + streamAvailable;
+            return total < base ? type(uint256).max : total;
+        }
     }
 
     /// @notice Shared release path (manual + expired): frees the

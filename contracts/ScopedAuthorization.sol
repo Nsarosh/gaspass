@@ -301,7 +301,11 @@ contract ScopedAuthorization is IScopedAuthorization, EIP712, AccessControl {
         view
         returns (bool granted, uint256 expiry)
     {
-        Grant memory g = _grants[policyId][user];
+        // Phase 8.5.81 (S1): field reads, not a full-struct copy —
+        // this is a validation hot-path read inside the registry's
+        // 30k stipend; `exists`/`revoked` share one slot and `expiry`
+        // is one more (2 cold SLOADs instead of 6).
+        Grant storage g = _grants[policyId][user];
         if (!g.exists || g.revoked) return (false, 0);
         return (true, g.expiry);
     }
@@ -321,7 +325,8 @@ contract ScopedAuthorization is IScopedAuthorization, EIP712, AccessControl {
         view
         returns (bool active, uint256 maxCost, uint256 expiry)
     {
-        Grant memory g = _grants[policyId][user];
+        // Phase 8.5.81 (S1): field reads (see `isAuthorizedScoped`).
+        Grant storage g = _grants[policyId][user];
         if (!g.exists || g.revoked) return (false, 0, 0);
         return (true, g.maxCost, g.expiry);
     }

@@ -31,8 +31,9 @@ pragma solidity ^0.8.24;
 ///         (`GasPassPaymaster.setStreamController`, L1397) still
 ///         accepts any contract with code; the lib debit path
 ///         (`debitStream`) has no pin check. Integrating the setter
-///         check needs a slimming pass first: the paymaster has 14 B
-///         of EIP-170 margin (24,562 / 24,576 B, MEASURED) and the
+///         check needs a slimming pass first: the paymaster has
+///         1,056 B of EIP-170 margin (23,520 / 24,576 B, MEASURED;
+///         the 24,562 B figure in earlier phases is retired) and the
 ///         check costs more than that in isolation (see
 ///         `S3F1SetterPinned` vs `S3F1SetterPlain` sizes, measured in
 ///         the B test file). The debit-path check is lib-only
@@ -43,8 +44,11 @@ library S3F1CodehashPin {
     error ControllerCodehashMismatch(address controller, bytes32 actual, bytes32 pinned);
     error ControllerHasNoCode(address controller);
 
-    /// @notice Raw `extcodehash`. Returns bytes32(0) for an address
-    ///         with no code (EOA or empty account).
+    /// @notice Raw `extcodehash`. Returns bytes32(0) only for a
+    ///         NONEXISTENT account; an existing codeless account
+    ///         (funded EOA) returns keccak256("") (EIP-1052), which
+    ///         still fails the pin comparison and reverts as a
+    ///         mismatch rather than `ControllerHasNoCode`.
     function codehashOf(address controller) internal view returns (bytes32 h) {
         assembly {
             h := extcodehash(controller)

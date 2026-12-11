@@ -2204,8 +2204,12 @@ library GasPassPaymasterLib {
         uint256 base = IGasPassRegistry(registry).getRemainingQuota{gas: VALIDATION_REGISTRY_CALL_GAS}(policyId, user);
         if (base == type(uint256).max) return type(uint256).max;
         uint256 streamAvailable = _streamAvailableFor(policyId, user, streamOf, streamController);
-        uint256 total = base + streamAvailable;
-        return total < base ? type(uint256).max : total; // saturating add
+        // Phase 8.5.81 (S1): genuinely saturating — the checked add
+        // panicked on overflow before the saturation test could run.
+        unchecked {
+            uint256 total = base + streamAvailable;
+            return total < base ? type(uint256).max : total;
+        }
     }
 
     /// @notice Total committed reservations for (policy, user) — the

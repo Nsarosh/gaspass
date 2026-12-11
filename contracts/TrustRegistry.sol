@@ -349,8 +349,11 @@ contract TrustRegistry is AccessControl {
         bool allowlisted = _allowlist[policyId][target];
         bool denylisted = _denylist[policyId][target];
 
+        // Phase 8.5.81 (S1): saturating add — a pathological
+        // `worstCaseCost` near uint256.max must read as a velocity
+        // breach (NotTrusted), never panic the evaluation view.
         bool velocityTriggered = rules.maxSpendVelocityPerHour != 0
-            && spendThisHour + worstCaseCost > rules.maxSpendVelocityPerHour;
+            && _addCapped(spendThisHour, worstCaseCost) > rules.maxSpendVelocityPerHour;
         bool quotaTriggered = rules.maxQuotaExhaustionsPerDay != 0
             && exhaustionsToday >= rules.maxQuotaExhaustionsPerDay;
         bool failureTriggered = rules.maxFailuresPerHour != 0
@@ -450,6 +453,13 @@ contract TrustRegistry is AccessControl {
                 && !hasRole(DEFAULT_ADMIN_ROLE, msg.sender)
         ) {
             revert NotTrustRecorder(msg.sender);
+        }
+    }
+
+    function _addCapped(uint256 a, uint256 b) private pure returns (uint256) {
+        unchecked {
+            uint256 c = a + b;
+            return c < a ? type(uint256).max : c;
         }
     }
 

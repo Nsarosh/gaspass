@@ -16,7 +16,7 @@ concurrent-reservation accounting, no per-target/per-selector SPEND caps, and
 no per-sponsor freeze. The QuotaEngine adds all of those as a separate
 contract, enforced on the validation path through the defender — with ZERO
 bytes added to `GasPassPaymaster.sol` or `GasPassPaymasterLib.sol` (the
-paymaster is 14 B under the EIP-170 limit live).
+paymaster is 1,056 B under the EIP-170 limit live: 23,520 B).
 
 ## 2. Hierarchy and quota dimensions
 
@@ -229,7 +229,7 @@ consistent with the registry's own base-only ledgers).
 | Call | First-write | Steady-state | Stipend |
 |------|-------------|--------------|---------|
 | `engine.check(...)` fully configured | — | 107,855 | 60,000 (`QUOTA_ENGINE_CHECK_CALL_GAS`) — DOES NOT FIT |
-| `engine.check(...)` realistic (sponsor budget + daily window) | — | 59,234 | 60,000 — fits (766 gas margin, tight) |
+| `engine.check(...)` realistic (sponsor budget + daily window) | — | 57,087 (8.5.81; was 59,234) | 60,000 — fits (2,913 gas margin) |
 | `engine.check(...)` sponsor-only | — | 46,494 | 60,000 — fits |
 | `engine.consume(...)` fully configured | 243,164 | 123,464 | 150,000 (registry forward) — steady fits, first-write does NOT |
 | `engine.consume(...)` realistic (sponsor-only) | 88,010 | 64,514 | 150,000 — fits |
@@ -294,6 +294,23 @@ exceeds the 60k stipend and the fully-configured first-write consume
 still exceeds the 150k forward stipend. The owner gas-budget decision
 is still required (postOp above 650k, or a stipend redesign).
 
+Phase 8.5.81 re-measurement (S1 FINAL A-Z, same tests): registration
+struct packing (`sponsor`+`registered` one slot) + field-read
+optimisations across registry/scoped/stream/reservation. Realistic
+`check()` 57,087 (was 59,234 — margin 766 -> 2,913 gas, ~3.8x);
+fully-configured `check()` 105,686 (was 107,767, still > 60,000);
+fully-configured `consume()` 243,636 first-write / 123,936 steady
+(was 244,067 / 124,367, first-write still > 150,000); realistic
+`consume()` 86,705 / 65,596. The fully-configured deadlock is
+UNCHANGED and remains a documented limitation (advisory-only,
+owner decision 2026-12-11): no safe fix exists within CH-48 —
+raising the defender check stipend past 60k exceeds the lib's own
+100k validation defender stipend, and raising the registry forward
+past 150k pushes total `recordSpend` (~470k) over the lib's 400k
+stipend, losing the registry's own recording. First-write consume
+is dominated by ~9 cold SSTOREs (20k each), which no accounting
+reshuffle removes without weakening fail-closed semantics.
+
 The defender's own first-write `recordSpend` (91,882) exceeds its 60k
 lib stipend — PRE-EXISTING, predates this phase (the defender's cold
 SSTOREs alone exceed 60k on the first postOp). The first postOp's
@@ -333,10 +350,11 @@ reporting). Unchanged by this phase.
 6. **Windows need rollovers** (§4): the monitor/SDK must call them.
 7. **The (N−1)×maxSpendPerOp concurrent bound** on opt-in policies (§7).
    Exact only with mandatory reservations.
-8. **Realistic `check()` fits the 60k stipend only barely.**
-   Sponsor budget + daily window measures 59,234 gas (766 gas margin,
-   cold-ish). A deployment that configures much more per policy should
-   measure its own `check()` cost before wiring the engine.
+8. **Realistic `check()` fits the 60k stipend with a thin margin.**
+   Sponsor budget + daily window measures 57,087 gas (2,913 gas
+   margin, cold-ish; improved from 59,234 / 766 in Phase 8.5.81). A
+   deployment that configures much more per policy should measure
+   its own `check()` cost before wiring the engine.
 9. **Reservation-time cap snapshot (Phase 8.5.77, S1 QE-1 — FIXED).**
    Before the fix, `_commit` / `_uncommit` / `_spend` re-read the
    CURRENT caps, so toggling a cap between `reserve()` and
