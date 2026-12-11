@@ -3,16 +3,24 @@
 **Date:** 2026-12-11 (Asia/Dhaka) · **Worktree:** `~/workspace/8577-nemotron-audit/worktree`
 **Branch:** `phase-8577-nemotron-audit` · **Base commit:** `314d7b4`
 
-## Verdict: NOT YET READY — preparation substantially complete, 2 items remain
+## Verdict: NOT YET READY — preparation complete, route + final go remain
 
 Phase 8.5.80 (user order "submission ready kor", 2026-12-11 ~14:11 Dhaka)
 closed the mechanical blockers: MED-1 is RESOLVED by explicit owner
 decision (B1), S1's 24 UI fixes are applied and re-tested 235/235, the
 proofEvidence paymaster size is corrected to 23,520 B, and the audit +
-UI-fix diffs are committed locally on this branch. What remains is not
-mechanical: **B3** (competition link/deadline/route UNVERIFIED) and the
-**final user go + screenshot**. **B2 is RESOLVED** (owner chose
-advisory-only, 2026-12-11 ~14:16 Dhaka — see B2 row). Until those close, this report does NOT claim
+UI-fix diffs are committed locally on this branch. S3 added the submission
+materials (`SUBMISSION_README.md`, `EVIDENCE_PACK_INDEX.md`) and re-ran
+whole-tree consistency (§7). What remains is not mechanical: **B3**
+(competition link/deadline/route UNVERIFIED) and the **final user go +
+screenshot**. **B2 is RESOLVED** (owner chose advisory-only, 2026-12-11
+~14:16 Dhaka — see B2 row). The key-hygiene purge is also complete: S3
+measured 16 matching context_fetch captures (2 + 14) against the flagged
+15 (2 + 13) and halted; the coordinator re-validated the corrected count,
+deleted exactly those 16 files, and re-swept `~/workspace/agents`, the
+worktree, and the checklist to 0 matches (§7). Key rotation remains
+recommended because the key was pasted in chat. R-23 remains OPEN and
+disclosed. Until B3 and the final go close, this report does NOT claim
 submission-ready overall. No submission, deployment, or spend was performed
 or authorised in this phase, and none is authorised by this report.
 
@@ -56,12 +64,14 @@ or authorised in this phase, and none is authorised by this report.
 
 ## 3. What IS ready (evidence-backed)
 
-- **Contracts:** full suite 1,430/56/2 reproduced exactly; settled post-fix
-  run **1,437/56/2 (1,495)** with the failing set identical to baseline;
-  quota-proof 53/53; SDK vitest 155/155; app node tests 232/232; typecheck
-  0; build 0; gas benchmarks reproduced exactly (full op 1,118,202).
+- **Contracts:** full suite 1,430/56/2 reproduced exactly (historical
+  pre-fix baseline); settled post-fix run **1,437/56/2 (1,495)** with the
+  failing set identical to baseline, re-run by S3 in 8.5.80 (§7);
+  quota-proof 53/53; SDK vitest 155/155; app node tests **235/235** after
+  S1's UI fixes (232/232 was the pre-fix count); typecheck 0; build 0;
+  gas benchmarks reproduced exactly (full op 1,118,202).
 - **QE-1/QE-5/QE-14/QE-16/SA-5 fixed and verified** (6/6 repro tests, 4
-  invariants, 53/53) — pending commit/review (B4).
+  invariants, 53/53) and committed locally in 8.5.80 (B4 closed).
 - **D-5 timelock NOT YET DECIDED** — scripts built, no timelock deployed, no
   minDelay, roles not renounced (disclose, not a blocker by itself).
 - **Live deployment verified:** singleton + unit both live; deposits exact;
@@ -82,15 +92,15 @@ or authorised in this phase, and none is authorised by this report.
 | No unexplained test failures | **PASS** |
 | No broken existing functionality | **PASS** |
 | No fabricated verification results | **PASS** |
-| No leaked secrets | **PASS** (runtime tool-output capture of the key message flagged for purge) |
-| No undocumented architectural changes | **PASS with note** (S1's changes documented, uncommitted) |
+| No leaked secrets | **PARTIAL** (16 key-bearing context_fetch captures purged after corrected-count re-validation; sweeps of `~/workspace/agents`, worktree, checklist, and materials all 0 matches; key rotation still recommended because the key was pasted in chat; §7) |
+| No undocumented architectural changes | **PASS** (S1's changes documented and committed locally in 8.5.80) |
 | Reproducible builds and tests | **PASS with note** (fresh-worktree reproduction verified; settled post-fix run 1,437/56/2 (1,495) complete) |
 | Verified deployment evidence | **PASS** |
 | Complete technical documentation | **PASS with note** (8 deliverables assembled; S1's and S2's reports incorporated; S1's §8 repeats the stale 24,562 B figure — coordinator to correct) |
 | Clean and reviewable Git history | **PASS** (8.5.80 local commits on `phase-8577-nemotron-audit`; no remote push) |
-| Professional international submission materials | **PARTIAL** (UI fixes applied 235/235; link/deadline/route still unverified — B3) |
+| Professional international submission materials | **PARTIAL** (UI fixes applied 235/235; `SUBMISSION_README.md` + `EVIDENCE_PACK_INDEX.md` created by S3; link/deadline/route still unverified — B3) |
 
-**Score after 8.5.80: 6 PASS, 0 FAIL, 2 PARTIAL, 3 PASS-with-note.** Remaining PARTIALs trace to R-23 (disclosed) and B3 (unverified route).
+**Score after 8.5.80 S3: 6 PASS, 0 FAIL, 3 PARTIAL, 2 PASS-with-note.** Remaining PARTIALs trace to R-23 (disclosed), pending key rotation, and B3 (unverified route).
 Submission requires all of these to be PASS (or formally accepted by the
 owner where a criterion is a known-accepted residual).
 
@@ -101,7 +111,9 @@ owner where a criterion is a known-accepted residual).
 3. Competition link/deadline/route via Code Cao (B3) — UNVERIFIED.
 4. ~~Commit audit diff (B4)~~ / ~~apply 24 UI fixes (B5)~~ / ~~correct
    24,562 B~~ / ~~fresh ship-gate re-evaluation~~ — all done in 8.5.80 (§6).
-5. S3: key purge + submission materials + whole-tree consistency.
+5. ~~S3: submission materials + whole-tree consistency + key purge~~ —
+   DONE in 8.5.80 (§7). Purge executed at the corrected count of 16
+   (flagged 15 was an undercount); post-purge sweeps 0 matches.
 6. Ask the user (explicit approval + screenshot) — then submit. **Submission
    itself always needs the user's explicit approval; nothing in this report
    grants it.**
@@ -136,3 +148,41 @@ link/deadline/eligibility/route UNVERIFIED (Code Cao); S3 key purge +
 submission materials; final user go + screenshot. B1 MED-1 and B2
 QuotaEngine both RESOLVED by explicit owner decisions. R-23 remains OPEN
 (disclosed, pre-existing High).
+
+## 7. Phase 8.5.80 S3 completion (2026-12-11)
+
+- **Submission materials created:** `SUBMISSION_README.md` (deployment,
+  live proof with I1 identities, Phase 1 features, UI/UX, audit outcome
+  with B1/B2 owner decisions, honest limitations incl. R-23 and the
+  advisory-only QuotaEngine limitation, remaining steps — no invented
+  link/deadline) and `EVIDENCE_PACK_INDEX.md` (worktree vs external
+  evidence locations).
+- **Whole-tree consistency re-run:** Foundry `forge test` **1,437 passed
+  / 56 failed / 2 skipped (1,495)**, 102 suites; the 56 failing names are
+  identical (56/56) to the pre-fix baseline log and the settled-tree log.
+  SDK vitest **155/155** exit 0. App **235/235** (19+7+49+84+76),
+  typecheck exit 0, build exit 0. `forge build --sizes`: paymaster
+  compiled 23,520 B / 1,056 B margin, agreeing with the live `eth_getCode`
+  measurement; compiled registry/defender sizes (18,461 / 11,363 B)
+  differ from live (16,937 / 10,893 B) and are not conflated. Historical
+  Foundry 1,430/56/2 in app proof data is the pre-fix baseline; settled
+  is 1,437/56/2.
+- **Deployment record:** main-repo
+  `~/workspace/pharos-gaspass/deployments/atlantic-testnet.json` verified
+  read-only (`verified: true`, singleton addresses/deposit/streams match
+  the materials). The worktree copy remains the unfilled template.
+- **Key purge — EXECUTED at corrected count:** the task required exactly
+  2 + 13 = 15 matching context_fetch tool-output files; S3's
+  non-printing scan measured **2 + 14 = 16** (one extra in the
+  `bd7e8b49` session dir) and correctly halted without deleting. The
+  coordinator independently re-validated (exactly one dir per prefix;
+  all 16 under `tool-output/`, all `context_fetch-*.txt`, one occurrence
+  each, same 2026-12-11 capture window — the flagged 15 was an
+  undercount), deleted exactly those 16 files, and re-swept:
+  `~/workspace/agents` 0 matches, worktree 0, checklist 0, submission
+  materials 0. No key or file content was printed at any stage. Key
+  rotation remains recommended because the key was pasted in chat.
+- **Remaining before submission:** B3 route via Code Cao; final user go
+  + screenshot. B1/B2 resolved, B4/B5 closed; R-23 OPEN and disclosed.
+  S3 materials are included in the coordinator's final integration
+  commit on this branch.
