@@ -213,7 +213,7 @@ contract TrapRegistry {
 ///         must sit at the pinned registry address.
 contract Phase8564S3T2T5Test is GasPassHarness {
     bytes32 internal constant PIN =
-        0x919f0c6c5cdd735236f7941d43c99774da5e6a04130504630dbe73e2363d01fc;
+        0x18bd9082d3c5719eb5677f1be48dc3923d20be8d850f2213002e3d477bb1e0eb;
     /// @notice The registry address embedded in the pinned
     ///         controller bytecode (BI1 rig: forge's deterministic
     ///         test-contract address, CREATE nonce 1; reproduced by

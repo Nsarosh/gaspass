@@ -462,9 +462,11 @@ contract Phase8518R23PauseFixTest is Test {
         assertEq(_countTopic(logs, FALLBACK_PAUSED), 0, "no pause fallback event");
         assertTrue(stream2.isStreamCancelled(streamId2), "trigger: stream is cancelled");
         assertTrue(paymaster.settled(hash2), "settled mark must be true");
-        // R-1 replacement invariants: the cancelled stream is never
-        // debited and its forfeited quota never comes back.
-        assertEq(stream2.getStream(streamId2).spent, 0, "cancelled stream never debited");
+        // R-23 F-C: the cancel fallback CONSUMES the forfeited
+        // checkpointed quota (spent rises by the settled cost,
+        // bounded by accrual); accruedQuota still reads 0.
+        assertGt(stream2.getStream(streamId2).spent, 0, "F-C: cancel fallback consumes quota");
+        assertLe(stream2.getStream(streamId2).spent, 0.1 ether, "F-C: consumption bounded by accrual");
         assertEq(stream2.accruedQuota(streamId2), 0, "forfeited quota stays 0");
         // The base ledger absorbed exactly the settled cost.
         assertGt(registry.getUserSpent(policyId, address(ownerAccount)), 0, "base ledger recorded the charge");
@@ -904,7 +906,9 @@ contract Phase8518R23PauseFixTest is Test {
         assertGe(paymaster.shortObserved(), shortBefore - int256(0.001 ether), "SHORT_obs stays in band");
         assertEq(beneficiary.balance - beneficiaryBefore, _sumCosts(costs), "beneficiary receives all charges");
         assertEq(target.value(), 3, "all three victims' executions persist");
-        assertEq(stream2.getStream(streamId2).spent, 0, "cancelled stream never debited");
+        // R-23 F-C: three cancel episodes consume quota cumulatively.
+        assertGt(stream2.getStream(streamId2).spent, 0, "F-C: cancel fallback consumes quota");
+        assertLe(stream2.getStream(streamId2).spent, 0.1 ether, "F-C: consumption bounded by accrual");
         emit log_named_uint("V7a total victim charge, 3 victims (wei)", totalVictimCharge);
         emit log_named_uint("V7a victim charge each, approx (wei)", totalVictimCharge / 3);
     }
@@ -1457,9 +1461,12 @@ contract Phase8518R23PauseFixTest is Test {
         assertEq(_countTopic(logs, FALLBACK_REVOKED), 1, "exactly one StreamSpenderRevokedFallbackToBase event");
         assertEq(_countTopic(logs, FALLBACK_PAUSED), 0, "no pause fallback event on the revoke path");
         assertFalse(stream2.authorizedSpenders(address(paymaster)), "trigger: spender flag revoked");
-        assertEq(
-            stream2.getStream(streamId2).spent, streamSpentBefore, "stream quota survives the revoke fallback"
+        // R-23 F-C: the revoke fallback consumes quota, so it does
+        // NOT survive for double exposure after re-authorization.
+        assertGt(
+            stream2.getStream(streamId2).spent, streamSpentBefore, "F-C: revoke fallback consumes quota"
         );
+        assertLe(stream2.getStream(streamId2).spent, 0.1 ether, "F-C: consumption bounded by accrual");
         assertTrue(paymaster.settled(hash2), "settled mark must be true");
         emit log_named_uint("V15a spender-revoke victim charge (wei)", victimCharge);
     }

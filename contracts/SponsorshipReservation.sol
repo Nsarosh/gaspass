@@ -46,6 +46,19 @@ interface ISponsorshipReservation {
         external
         view
         returns (uint256 reserved);
+    /// @notice R-23 F-B: total committed reservations across ALL
+    ///         users of a policy, EXCLUDING the caller's own live
+    ///         reservation for `userOpHash` — the figure the
+    ///         paymaster adds to an op's worst-case cost before the
+    ///         defender global-cap check, so a bundle of reserved
+    ///         ops cannot overshoot the cap (validation is `view`;
+    ///         every op in a bundle otherwise checks against the
+    ///         same pre-bundle recorded spend). Same exclusion
+    ///         semantics as `reservedForExcluding`.
+    function reservedByPolicyExcluding(bytes32 policyId, address user, bytes32 userOpHash)
+        external
+        view
+        returns (uint256 reserved);
     function settle(bytes32 userOpHash, uint256 settledAmount) external;
     function hasReservation(bytes32 userOpHash) external view returns (bool exists);
     /// @notice Phase 8.4: true only when a reservation exists for
@@ -819,6 +832,39 @@ contract SponsorshipReservation is Ownable2Step {
         reserved = _reservedByUser[policyId][user];
         // Phase 8.5.81 (S1): field reads, not an 11-slot struct copy
         // (validation hot path, 50k stipend).
+        Reservation storage own = _reservations[userOpHash];
+        if (
+            (own.status == ReservationStatus.Pending || own.status == ReservationStatus.Reserved)
+                && own.policyId == policyId && own.user == user
+                && registry.currentHour() <= own.expiresEpoch
+        ) {
+            reserved -= own.reservedAmount;
+        }
+        return reserved;
+    }
+
+    /// @notice R-23 F-B: like `reservedByPolicy`, but excluding the
+    ///         caller's OWN active, unexpired reservation for
+    ///         `userOpHash` (the op's worst-case cost is counted
+    ///         separately by the paymaster's defender-cap check, so
+    ///         counting its reservation too would double-count it).
+    ///         Exclusion semantics mirror `reservedForExcluding`
+    ///         exactly: Pending/Reserved, bound to exactly
+    ///         (`policyId`, `user`), unexpired by the STORED hour
+    ///         epoch — no `block.timestamp` executes here, so this
+    ///         read is safe on the validation path. An expired own
+    ///         reservation is NOT excluded (fail-closed). The
+    ///         `user` match matters: an authorized squatter's
+    ///         reservation under the victim's hash (documented
+    ///         residual in `reserve`) must keep counting against
+    ///         the cap, never be excluded as if it were the
+    ///         victim's own commitment.
+    function reservedByPolicyExcluding(bytes32 policyId, address user, bytes32 userOpHash)
+        external
+        view
+        returns (uint256 reserved)
+    {
+        reserved = _reservedByPolicy[policyId];
         Reservation storage own = _reservations[userOpHash];
         if (
             (own.status == ReservationStatus.Pending || own.status == ReservationStatus.Reserved)

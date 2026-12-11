@@ -144,6 +144,15 @@ contract GasStreamController is Ownable2Step, ReentrancyGuard {
     ///      for WHO materialised WHEN, since anyone may checkpoint.
     event StreamCheckpointed(bytes32 indexed streamId, uint256 accruedCheckpoint, uint256 checkpointAt);
     event SpenderUpdated(address indexed spender, bool allowed);
+    /// @notice R-23 F-C: emitted on every `debitFallback` call.
+    ///         `requested` is the settled cost the paymaster settled
+    ///         on the base ledger after a pause/cancel/revoke
+    ///         fallback; `debited` is the quota actually consumed,
+    ///         `min(requested, checkpointedAvailable)` — the excess
+    ///         over accrual stays a base-ledger charge bounded by
+    ///         the defender cap / policy caps (F-A/F-B), never by
+    ///         stream quota that does not exist.
+    event StreamFallbackDebited(bytes32 indexed streamId, uint256 requested, uint256 debited, uint256 spentTotal);
 
     // ------------------------------------------------------------------------
     // Errors
@@ -536,6 +545,59 @@ contract GasStreamController is Ownable2Step, ReentrancyGuard {
         stream.spent += amount;
 
         emit StreamSpent(streamId, amount, stream.spent, available - amount);
+    }
+
+    /// @notice R-23 F-C: consume stream quota for a settlement that
+    ///         fell back to the base ledger (pause / cancel / spender
+    ///         revoke between validation and `postOp`).
+    /// @dev WHY THIS EXISTS: before F-C every fallback episode
+    ///      consumed ZERO stream quota, so pause/revoke quota
+    ///      survived for double exposure after unpause/re-authorize
+    ///      and cancel episodes repeated against forfeited accrual
+    ///      without consuming it — cumulative sponsor loss relative
+    ///      to accrual was unbounded (R-23). This debit makes the
+    ///      fallback consume exactly the quota validation counted:
+    ///      `debited = min(amount, accruedCheckpoint - spent)`,
+    ///      floored at 0. It deliberately does NOT materialise a
+    ///      fresh checkpoint: uncheckpointed accrual was never
+    ///      counted at validation, so debiting against it would
+    ///      consume quota the admission decision never relied on;
+    ///      the checkpointed figure is the exact admission basis.
+    ///      Paused and cancelled state are IGNORED here (that state
+    ///      is the reason for the fallback): for a cancelled stream
+    ///      `accruedQuota` reads 0 (forfeited), so the available
+    ///      figure is recomputed from the checkpoint materialised
+    ///      at cancel time instead. The `authorizedSpenders`
+    ///      kill-switch is also ignored — a revoked switch is one
+    ///      of the fallback triggers, and honouring it here would
+    ///      re-open the double exposure. Authorization was already
+    ///      proved at validation (a never-authorized stream cannot
+    ///      reach `postOp`); the caller must still be the paymaster
+    ///      bound to the stream's policy, read live from the
+    ///      registry, so no other address can burn a stream's quota.
+    ///      `spent` only increases and never exceeds the
+    ///      checkpoint (Invariant VIII / IV preserved). Returns the
+    ///      amount actually debited; never reverts on paused /
+    ///      cancelled / insufficient quota (a shortfall debits what
+    ///      exists and reports it), so the paymaster's fallback
+    ///      settlement cannot be bricked by this call on the honest
+    ///      controller.
+    function debitFallback(bytes32 streamId, uint256 amount) external nonReentrant returns (uint256 debited) {
+        Stream storage stream = _streams[streamId];
+        if (stream.user == address(0)) revert StreamNotFound();
+        if (address(registry).code.length == 0) {
+            revert CallerNotPolicyPaymaster(msg.sender, stream.policyId);
+        }
+        address policyPaymaster =
+            IRegistryPolicyPaymaster(address(registry)).getPolicyPaymaster(stream.policyId);
+        if (msg.sender != policyPaymaster) {
+            revert CallerNotPolicyPaymaster(msg.sender, stream.policyId);
+        }
+        uint256 accrued = stream.accruedCheckpoint;
+        uint256 available = accrued > stream.spent ? accrued - stream.spent : 0;
+        debited = amount < available ? amount : available;
+        if (debited > 0) stream.spent += debited;
+        emit StreamFallbackDebited(streamId, amount, debited, stream.spent);
     }
 
     // ------------------------------------------------------------------------
