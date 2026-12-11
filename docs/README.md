@@ -17,9 +17,19 @@ moved: bundle paths and existing links keep working.
    (R-23 OPEN, streams OFF, QuotaEngine advisory-only, proof-unit
    scope, S1-02/03/04 not live).
 5. [`FAQ.md`](FAQ.md) · [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md)
-   (includes demo-video v3 staleness + re-render plan) ·
+   (demo v4 status + staleness note) ·
+   [`DEMO_V5_STORYBOARD.md`](DEMO_V5_STORYBOARD.md) (v5 render-ready
+   storyboard/script, not yet rendered) ·
    [`SCREENSHOTS.md`](SCREENSHOTS.md) (which captures match the
    Frost Blue UI).
+6. SDK from npm: [`../sdk/README.md`](../sdk/README.md)
+   (`npm install gaspass-sdk`, `npx gaspass-preflight`) ·
+   [`../sdk/PREFLIGHT_CLI.md`](../sdk/PREFLIGHT_CLI.md) ·
+   [`../sdk/RECONCILE.md`](../sdk/RECONCILE.md) ·
+   [`../sdk/SIMULATION.md`](../sdk/SIMULATION.md) ·
+   [`../sdk/EXPLAINABILITY.md`](../sdk/EXPLAINABILITY.md) ·
+   [`../sdk/INTEGRATION_GUIDE.md`](../sdk/INTEGRATION_GUIDE.md) ·
+   [`../sdk/CHANGELOG.md`](../sdk/CHANGELOG.md).
 
 ## Understand
 
@@ -31,6 +41,16 @@ moved: bundle paths and existing links keep working.
   [`NATIVE_WILLPAY_ADAPTER.md`](NATIVE_WILLPAY_ADAPTER.md)
 - [`AI_SAFETY_BOUNDARIES.md`](AI_SAFETY_BOUNDARIES.md) — deterministic
   AI suite, no LLM connected.
+- [`AGENT_SCOPED_SPONSORSHIP.md`](AGENT_SCOPED_SPONSORSHIP.md) —
+  signed-scope grants; proof/full-stack units only, singleton/unit
+  scope-blind.
+- [`R23_STREAMS_HARDENING.md`](R23_STREAMS_HARDENING.md) — R-23 OPEN,
+  streams OFF; local hardening evidence, not a closure claim.
+- [`STATIC_ANALYSIS_REPORT.md`](STATIC_ANALYSIS_REPORT.md) — real
+  Slither run, triaged; not an external audit.
+- [`AUDIT_READY_PACK.md`](AUDIT_READY_PACK.md) ·
+  [`FAIRNESS_PARALLEL_SAFETY.md`](FAIRNESS_PARALLEL_SAFETY.md) ·
+  [`HOSTED_DEMO_PLAN.md`](HOSTED_DEMO_PLAN.md)
 - [`CI.md`](CI.md) — 6-job exact-green gates.
 
 ## Submit (owner-gated; nothing here submits anything)

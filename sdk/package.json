@@ -48,6 +48,12 @@
     "dist",
     "bin/preflight.js",
     "README.md",
+    "CHANGELOG.md",
+    "PREFLIGHT_CLI.md",
+    "RECONCILE.md",
+    "SIMULATION.md",
+    "EXPLAINABILITY.md",
+    "INTEGRATION_GUIDE.md",
     "LICENSE"
   ],
   "repository": {
@@ -73,7 +79,9 @@
     "scoped-authorization",
     "ai-agent",
     "viem",
-    "typescript"
+    "typescript",
+    "useroperation",
+    "agent",
   ],
   "publishConfig": {
     "access": "public"
