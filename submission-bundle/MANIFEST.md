@@ -20,9 +20,11 @@ Evaluator/presentation A-Z sweep (2026-12-11, S1): README 5/15/60-min evaluator 
 
 A-Z improve integration (2026-12-12): S1 evaluator/presentation + S2 product (SponsorIntelligence live feed, unit/proof coverage, CSP UX, skip-link; app 697/697) + S3 security/evidence (redeploy plan, R-23 pinned, OSV findings, gates; Foundry 1,665/0/0) merged; counts swept exact, mirrors re-synced. Bundle: 110 files total (109 listed below + this MANIFEST.md). No deploy/spend/tx/submit/email; R-23 OPEN.
 
+S3 round2 deploy-script (2026-12-12, branch improve-az2/s3-deploy-script): redeploy plan gap G-1 closed in code+tests only — `scripts/DeployFullStackUnit.s.sol` deploys+wires ScopedAuthorization in the 19-step full-stack sequence (predicted addresses enforced, stop conditions fail closed), rehearsed by `tests/security/DeployFullStackUnit.t.sol` 15/15 locally; never broadcast, no deploy/spend/tx; plan/LIMITATIONS #14/evidence-index mirrors re-synced. Bundle file set unchanged (110 files).
+
 | File | Bytes | SHA-256 (first 16) |
 |---|---:|---|
-| `EVIDENCE_PACK_INDEX.md` | 15,636 | `0716890326acc933` |
+| `EVIDENCE_PACK_INDEX.md` | 15,772 | `01ae707351180a66` |
 | `FINAL_SUBMISSION_SUMMARY.md` | 8,594 | `5658cb0aee114558` |
 | `PROJECT_README.md` | 37,048 | `ec68d3ac96741f10` |
 | `README.md` | 5,492 | `379b2083d3bf905b` |
@@ -80,7 +82,7 @@ A-Z improve integration (2026-12-12): S1 evaluator/presentation + S2 product (Sp
 | `feature-ui/FRONTEND_ARCHITECTURE.md` | 8,445 | `27c4606ddab9fb45` |
 | `feature-ui/HOSTED_DEMO_PLAN.md` | 3,324 | `65de9e36a3f0340c` |
 | `feature-ui/INTEGRATION_GUIDE.md` | 14,755 | `9f7e7c443c25c44c` |
-| `feature-ui/LIMITATIONS.md` | 20,062 | `f6cd8364e403c6e2` |
+| `feature-ui/LIMITATIONS.md` | 20,284 | `eb46c667040ba5f1` |
 | `feature-ui/NATIVE_WILLPAY_ADAPTER.md` | 11,527 | `07827eea1a1ddfcd` |
 | `feature-ui/PHASE_1_COMPLETION_REPORT.md` | 8,560 | `8c4ae17dc4ddeb08` |
 | `feature-ui/PREFLIGHT_CLI.md` | 8,430 | `df8243f38d830f43` |
@@ -125,7 +127,7 @@ A-Z improve integration (2026-12-12): S1 evaluator/presentation + S2 product (Sp
 | `submission/DEADLINE_REGISTRATION_CHECKLIST.md` | 6,892 | `4670483110c2ea77` |
 | `submission/EMAIL_DECISION_BRIEF_DEC15.md` | 7,070 | `9a7aa1afe46e9b15` |
 | `submission/FINAL_FORM_DRAFT.md` | 27,848 | `85672c3c3aecc06e` |
-| `submission/FULL_STACK_REDEPLOY_PLAN.md` | 16,661 | `92d09cf84361078c` |
+| `submission/FULL_STACK_REDEPLOY_PLAN.md` | 17,705 | `94c116f979087a49` |
 | `submission/LIVE_PROOF_PLAN.md` | 19,431 | `1a3b6b8f96a8a046` |
 | `submission/README.md` | 1,494 | `6e4f6945034ff12b` |
 | `submission/SUBMISSION_DAY_RUNBOOK.md` | 11,870 | `86a2bc2561dd9f4a` |
