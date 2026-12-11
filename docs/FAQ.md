@@ -73,7 +73,7 @@ configurations work (`check()` 57,109 / 60,000 gas; margin 2,891 gas,
 to be monitored). Two topologies are deployed: a singleton paymaster
 and a per-policy unit paymaster (B-1:1 — a compromised sponsor is
 bounded to its own policy's deposit; owner-accepted bound for
-MED-1). **Streams are OFF** on the live deployment.
+MED-1). **Streams are OFF** on the old live units (ON only on the R-23 closure unit).
 
 Boundary behaviour was also verified directly against the
 challenge's official `ChallengeSponsor`
@@ -194,7 +194,7 @@ deployment are unchanged. That does not mean the contracts are
 proven bug-free — only that this suite, as written, now passes in
 full; the open limitations below (R-23, QuotaEngine, MED-1 bound)
 stand exactly as before. The other suites are green as measured:
-SDK **394/394**, dashboard app **811/811**, detector **419/419**,
+SDK **426/426**, dashboard app **832/832**, detector **419/419**,
 intelligence **40/40**, monitor **59/59** (provenance and commands: `README.md` "Test
 evidence", `docs/QUICKSTART.md` §3). The submission bundle is 125
 files (`submission-bundle/MANIFEST.md`).
@@ -215,7 +215,7 @@ Disclosed, not hidden (full list: `README.md` "Limitations",
   (2026-12-11, ReferenceApp `run(1)` through the unit paymaster,
   I1 wei-exact; `evidence/live-target-call/`); earlier live ops were
   empty-batch no-ops and bundler live transport remains unproven
-  (local/mock proven, Gap 3). **Streams OFF**; stream-settled I1 is
+  (local/mock proven, Gap 3). **Streams OFF on old units**; stream-settled I1 is proven live on the closure unit only, and is
   proven locally (wei-exact, Gap 2) but unproven live.
   `PostOpRevertReason` live decoding unproven (no live instance
   exists).
@@ -244,7 +244,7 @@ Disclosed, not hidden (full list: `README.md` "Limitations",
 
 Yes — demo video v4 (2:34, 1080p60, captioned, synthesized sound,
 no voiceover; recording counts Foundry 1,680/SDK 315/app 747,
-current 1,830/372/747 — a v5 re-render with current counts, npm, and
+current 1,830/426/832 — a v5 re-render with current counts, npm, and
 agent-scoped sponsorship is storyboarded in
 `docs/DEMO_V5_STORYBOARD.md`, not yet rendered or uploaded; see
 `docs/DEMO_SCRIPT.md`) is public as a

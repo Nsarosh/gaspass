@@ -10,8 +10,9 @@ FAQ upgrades a limitation into a feature.
 Reusable gas-sponsorship infrastructure for the Pharos Atlantic
 testnet (chain ID **688689**), built on the canonical ERC-4337
 EntryPoint v0.7.0 at `0x0000000071727De22E5E9d8BAf0edAc6f37da032`.
-It is contracts (`contracts/`) + a TypeScript SDK (`sdk/`,
-`@pharos-gaspass/sdk`) + a read-only dashboard (`app/`) + a read-only
+It is contracts (`contracts/`) + a TypeScript SDK (`sdk/`, published
+on npm as [`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk)
+v0.1.0) + a read-only dashboard (`app/`) + a read-only
 Python detector/monitor (`detector/`). A sponsor funds a paymaster
 policy; user operations are sponsored under per-policy caps, quota
 dimensions, reservations, and a self-defending controller, with
@@ -72,7 +73,7 @@ configurations work (`check()` 57,109 / 60,000 gas; margin 2,891 gas,
 to be monitored). Two topologies are deployed: a singleton paymaster
 and a per-policy unit paymaster (B-1:1 — a compromised sponsor is
 bounded to its own policy's deposit; owner-accepted bound for
-MED-1). **Streams are OFF** on the live deployment.
+MED-1). **Streams are OFF** on the old live units (ON only on the R-23 closure unit).
 
 Boundary behaviour was also verified directly against the
 challenge's official `ChallengeSponsor`
@@ -169,8 +170,8 @@ Node ≥ 22.18 for the dashboard app, Python 3 for the detector.
 
 ## What were the 56 Foundry failures? (fixed in Phase 8.5.96)
 
-They are gone. The Foundry suite is now **fully green: 1,762 passed /
-0 failed / 0 skipped** (110 suites; 1,527 after Phase 8.5.96, +35
+They are gone. The Foundry suite is now **fully green: 1,830 passed /
+0 failed / 0 skipped** (113 suites; 1,527 after Phase 8.5.96, +35
 native-adapter tests Phase 8.5.97, +37 ScopedAuthorization
 scope-enforcement tests, +29 Day 1 S1-02/03/04 security-fix tests,
 +34 Gap 4 GasPassNativeSponsor tests and +48 Gap 2 R-23/streams
@@ -193,7 +194,7 @@ deployment are unchanged. That does not mean the contracts are
 proven bug-free — only that this suite, as written, now passes in
 full; the open limitations below (R-23, QuotaEngine, MED-1 bound)
 stand exactly as before. The other suites are green as measured:
-SDK **372/372**, dashboard app **747/747**, detector **419/419**,
+SDK **426/426**, dashboard app **832/832**, detector **419/419**,
 intelligence **40/40**, monitor **59/59** (provenance and commands: `README.md` "Test
 evidence", `docs/QUICKSTART.md` §3). The submission bundle is 125
 files (`submission-bundle/MANIFEST.md`).
@@ -203,11 +204,7 @@ files (`submission-bundle/MANIFEST.md`).
 Disclosed, not hidden (full list: `README.md` "Limitations",
 `SUBMISSION_README.md` "Honest limitations"):
 
-- **R-23 OPEN** (High): cancel/revoke halves mechanism-safe only;
-  cumulative loss unbounded. Gap 2 hardening evidence (2026-12-12,
-  `docs/R23_STREAMS_HARDENING.md`) pins the exposure bound, recorded
-  lifecycle cycle and defender-cap behaviour locally — still OPEN,
-  streams OFF.
+- **R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`.**
 - **QuotaEngine fully-configured case is advisory-only** (owner
   decision): maximal configuration deadlocks against validation
   stipends; realistic `check()` margin is 2,891 gas.
@@ -218,7 +215,7 @@ Disclosed, not hidden (full list: `README.md` "Limitations",
   (2026-12-11, ReferenceApp `run(1)` through the unit paymaster,
   I1 wei-exact; `evidence/live-target-call/`); earlier live ops were
   empty-batch no-ops and bundler live transport remains unproven
-  (local/mock proven, Gap 3). **Streams OFF**; stream-settled I1 is
+  (local/mock proven, Gap 3). **Streams OFF on old units**; stream-settled I1 is proven live on the closure unit only, and is
   proven locally (wei-exact, Gap 2) but unproven live.
   `PostOpRevertReason` live decoding unproven (no live instance
   exists).
@@ -247,7 +244,10 @@ Disclosed, not hidden (full list: `README.md` "Limitations",
 
 Yes — demo video v4 (2:34, 1080p60, captioned, synthesized sound,
 no voiceover; recording counts Foundry 1,680/SDK 315/app 747,
-current 1,762/351/735, see `docs/DEMO_SCRIPT.md`) is public as a
+current 1,830/426/832 — a v5 re-render with current counts, npm, and
+agent-scoped sponsorship is storyboarded in
+`docs/DEMO_V5_STORYBOARD.md`, not yet rendered or uploaded; see
+`docs/DEMO_SCRIPT.md`) is public as a
 GitHub Release:
 https://github.com/Nsarosh/gaspass/releases/tag/demo-v4 (direct asset
 `gaspass-demo-v4.mp4`). Script: `docs/DEMO_SCRIPT.md`. Hosted demo
@@ -260,6 +260,95 @@ singleton window), D2 sections a dated snapshot. The offline quickstart /
 `./judge-repro.sh` above is the reproducible demo path; labelled
 screenshots are in `app/docs/screenshots/`.
 
+## Why not just use Pharos native sponsorship (type 0x53)?
+
+Because today there is nothing public to integrate against: official
+sources publish no "willPay" interface, and payer registration plus
+locked-balance funding in the SponsorRegistry are organizer-gated
+(~200 PROS water level) — requested by email 2026-12-12, no reply as
+of the 2026-12-12 04:02 Dhaka check, nothing funded. GasPass's native
+adapter is therefore honestly scoped: a deployed parity-only policy
+ledger (holds no funds, pays no gas) plus a registration-ready
+`ISponsor.willPay` sponsor that is undeployed/unregistered/unfunded.
+The ERC-4337 path is the one proven live (5 UserOps, I1 wei-exact).
+If the organizers register and fund the payer, the native path can be
+exercised for real; until then claiming live native sponsorship
+would be fabrication (`docs/NATIVE_WILLPAY_ADAPTER.md`).
+
+## There is no public bundler — how does anything get submitted?
+
+Live UserOps so far were submitted by direct EntryPoint `handleOps`
+calls, and the docs say so wherever the proof is cited. The SDK's
+bundler client is proven against a local mock bundler (32 transport
+tests) and an unreachable-bundler failure path, not against a live
+bundler, because none is public for Atlantic and safe-mode bundling
+needs a Debug-API RPC the public endpoint lacks. Running your own
+bundler (Rundler/Alto) is documented in `docs/BUNDLER.md`; the SDK
+never invents a bundler URL and never silently falls back to
+`handleOps`.
+
+## What is agent-scoped sponsorship, and where is it enforced?
+
+A sponsor signs a grant that bounds one agent account to named
+targets/selectors with an expiry; sponsorship is then granted only
+when every call in the operation matches that signed scope
+(per-operation check, fail-closed on empty/malformed call lists).
+It is enforced live on the scoped proof unit and the full-stack unit
+(op5: in-scope accepted, out-of-scope reverted, then a sponsored
+`run(1)` settled I1 wei-exact). The singleton and per-policy unit
+remain **scope-blind** — authorization there is existence/expiry
+only — and that asymmetry is disclosed wherever topologies are
+listed (`docs/AGENT_SCOPED_SPONSORSHIP.md`, `sdk/examples/scoped-grant.ts`).
+
+## What if a sponsor key is compromised?
+
+Bounded, not eliminated (MED-1, owner-accepted): in the per-policy
+unit (B-1:1) topology a compromised sponsor can drain at most its
+own policy's deposit, not other policies'. Policy caps, quota
+dimensions, allowlists, pause/circuit-breaker, and reservations
+still apply to every sponsored operation. There is no claim that a
+compromised sponsor loses nothing.
+
+## Why are streams OFF on the old units if stream code exists?
+
+R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`. The F-A latch is opt-in per unit, so the old
+singleton/unit/proof/full-stack units keep streams OFF and any
+legacy/unlatched unit must not enable streams. Live proof on the
+closure unit (direct `handleOps`, bundler unproven): op1
+stream-settled I1 wei-exact, op2 pause-fallback debited exactly the
+settled amount (`evidence/r23-closure/RESULT.md`).
+
+## Has it been audited? What did Slither find?
+
+No independent external audit exists; audits in the repo are
+agent/model audits, labelled as such. A real Slither 0.11.6 run
+(2026-12-12, 80 contracts) reported 22 findings — 1 High
+(arbitrary-send-eth, false positive in context: the paymaster
+depositing into its own EntryPoint deposit) and 21 Medium, each
+triaged in `docs/STATIC_ANALYSIS_REPORT.md`; no finding required a
+contract change. `npm audit` status is unverified (registry audit
+endpoint policy-blocked in this environment), not clean.
+
+## What do I get from `npm install gaspass-sdk`?
+
+The compiled SDK (`dist/`), the `gaspass-preflight` CLI
+(`npx gaspass-preflight --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02`;
+exit 0 accept / 2 reject / 3 limited / 1 usage error; offline, sends
+no transaction), and — from the prepared 0.1.1 — the SDK guides
+(preflight, reconcile, simulation, explainability, integration).
+Registry/paymaster addresses are config, never hardcoded defaults;
+the SDK never takes a raw private key. v0.1.0 is the published
+version; 0.1.1 is packaging/docs prep and is not claimed live until
+published and verified on the registry.
+
+## Is this mainnet / production ready?
+
+No. Pharos Atlantic **testnet** (chain 688689) only, no
+production-ready or fully-secure claim, timelock undeployed with no
+signers, single-operator interim. The value claimed is narrower and
+checkable: bounded sponsorship with validation-time caps and
+wei-exact, re-runnable evidence on Atlantic.
+
 ## What is the license?
 
 MIT — see `LICENSE` (Copyright (c) 2026 Noman Siddik Arosh).
@@ -271,12 +360,16 @@ the root MIT grant.
 
 ## Submission status and deadline
 
-Nothing has been submitted, registered, or emailed yet (the demo
-video and hosted demo above are public; neither is a submission). The deadline is **unconfirmed**: one announcement says 19 Dec
-2026, the guide campaign ends 17 Dec — planning is conservative for
-**17 Dec 2026, 12:00 Dhaka**. Registration status is likewise
-unconfirmed (`SUBMISSION_ROUTE_AND_READINESS.md`,
-`SUBMISSION_CHECKLIST.md`).
+The submission form has **not** been submitted. One organizer email
+was sent 2026-12-12 (willPay payer registration + Track 1 funding
+request to the Pharos DevRel contact; no wallet address included, no
+funds sent); **no organizer reply had been received as of the
+2026-12-12 04:02 Dhaka mailbox check**, so payer registration and
+Track 1 funding remain organizer-gated and unconfirmed. The demo
+video and hosted demo above are public; neither is a submission.
+Deadline planning: ready 15 Dec, submit 18 Dec, final deadline
+**19 Dec 2026 21:59 Asia/Dhaka** (`docs/README.md`,
+`SUBMISSION_ROUTE_AND_READINESS.md`, `SUBMISSION_CHECKLIST.md`).
 
 ## Where do I ask questions or report a bug?
 

@@ -1,4 +1,8 @@
-# `@pharos-gaspass/sdk`
+# `gaspass-sdk`
+
+[![npm version](https://img.shields.io/npm/v/gaspass-sdk)](https://www.npmjs.com/package/gaspass-sdk)
+[![License: MIT](https://img.shields.io/npm/l/gaspass-sdk)](LICENSE)
+[![Node >=20.19](https://img.shields.io/node/v/gaspass-sdk)](package.json)
 
 TypeScript SDK for **GasPass** — ERC-4337 gas sponsorship on Pharos
 Atlantic Testnet (chain ID **688689**). The SDK is the client side of the
@@ -6,30 +10,41 @@ contracts in `../contracts/` (registry, paymaster, stream controller,
 NFT entitlement, self-defending controller, reservation, trust registry)
 against the canonical EntryPoint v0.7.0.
 
-> **Status (Phase 8.5.81, 2026-12-11):** core client + inspection
-> surface + reservation client + one-time activation/templates/example
-> DApp, verified locally on anvil against the real contracts and the
-> real EntryPoint v0.7.0 (Vitest 156/156; see Tests). The contracts are
-> **live on Pharos Atlantic** (singleton + per-policy unit; two
-> successful sponsored UserOps via direct `handleOps`, I1 accounting
-> exact — see `../SUBMISSION_README.md`). **Still unverified:** the
-> bundler transport (no public bundler for Atlantic; a self-hosted
-> Rundler/Alto round-trip has not been run), a real target call live
-> (both live ops were empty-batch no-ops), and safe-mode tracing
-> (needs a Debug-API endpoint). The contract still accepts legacy
-> 84-byte `paymasterData` while `legacyPaymasterDataAllowed` is true
-> (default). See [Limitations](#limitations--what-is-unverified).
+> **Status (2026-12-12):** published on npm as
+> [`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk) v0.1.0
+> (`npm install gaspass-sdk`; preflight CLI via
+> `npx gaspass-preflight`).
+> SDK test suite **426/426**. Contracts are **live on Pharos Atlantic**
+> (singleton + per-policy unit + scoped-enforcement proof unit +
+> full-stack unit; 5 sponsored UserOps via direct `handleOps`, I1
+> accounting wei-exact). Hosted read-only dashboard:
+> https://nsarosh.github.io/gaspass/ · Repo:
+> https://github.com/Nsarosh/gaspass. **Still unverified:** public
+> bundler transport (no public bundler for Atlantic; mock bundler
+> proven, live path unproven) and live native willPay sponsorship
+> (registration-ready adapter in repo, organizer-gated). See
+> [Limitations](#limitations--what-is-unverified).
 
 ## Install
 
-This package is private and not published. From this directory:
+```bash
+npm install gaspass-sdk
+```
+
+Preflight-guard CLI (offline, sends no transaction):
+
+```bash
+npx gaspass-preflight --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02
+# exit 0 = accept, 2 = reject, 3 = limited, 1 = usage error
+```
+
+From source in the repo:
 
 ```bash
 npm install
 npm run build        # tsc, strict mode — outputs dist/
 npm run typecheck    # tsc --noEmit
 npm test             # vitest (see Tests)
-npm run example      # local end-to-end example on anvil (see Example)
 ```
 
 Requires Node ≥ 20. Chain interaction is all
@@ -44,7 +59,7 @@ root (after `git submodule update --init --recursive`) before
 ## Quick start
 
 ```ts
-import { GasPass } from '@pharos-gaspass/sdk';
+import { GasPass } from 'gaspass-sdk';
 
 // One wallet signs UserOps; a second (sponsor/admin) wallet authorizes users.
 const gasPass = await GasPass.init({
@@ -175,7 +190,7 @@ await client.sweepExpired([userOpHash]);      // permissionless, per-hash outcom
 Read-only surface. No wallet, no transactions, no private keys.
 
 ```ts
-import { GasPassInspector, waitForUserOperation, getSpendSettlement } from '@pharos-gaspass/sdk';
+import { GasPassInspector, waitForUserOperation, getSpendSettlement } from 'gaspass-sdk';
 
 const inspector = new GasPassInspector({
   registryAddress: '0x…', // required
@@ -190,7 +205,7 @@ const inspector = new GasPassInspector({
 });
 
 // Build an inspection config from a core-client provider config:
-import { inspectionConfigFromProvider } from '@pharos-gaspass/sdk';
+import { inspectionConfigFromProvider } from 'gaspass-sdk';
 const cfg = inspectionConfigFromProvider(sponsorshipProvider, {
   streamControllerAddress, defenderAddress, entitlementTokenAddress,
 });
@@ -439,8 +454,11 @@ artifacts in `out/` — see Install). One anvil instance for the whole run
 | `test/preflight-cli.test.ts` (14) | Preflight-guard CLI: evidence parity (Decisions 0/8/9), exact decimal parsing, human/JSON output, exit codes |
 | `test/phase8584-sergeant2.test.ts` (29) | SDK/API hardening regressions: adversarial bundler responses, validation gaps (stubbed clients, no chain) |
 
-319 tests, all passing (20 files; 301 clean-clone verified 2026-12-11,
-Phase 8.5.92 Session 7 — after `forge build`, see Install).
+426 tests, all passing as measured 2026-12-12 (the per-file table
+above predates the scoped-grant, bundler-transport,
+agent-sponsorship, and runway-forecast suites and is not a complete inventory — run
+`npm test` for the current count; clean-clone verification requires
+`forge build` first, see Install).
 `npm run typecheck` and `npm run typecheck:examples` (which covers
 `src/`, `examples/`, `templates/`, and `test/`) both exit 0 — the 30
 pre-existing type errors recorded in Phase 8.5.78 are fixed.
@@ -472,13 +490,13 @@ from `app/`).
   throwing `BundlerError`) and against a local fake bundler in tests.
   A full UserOp round-trip through a self-hosted Rundler/Alto has not
   been run.
-- **Live Atlantic scope is narrow.** The contracts are deployed and
-  two sponsored UserOps succeeded live (op2 unit, op3 singleton, via
-  direct `handleOps`; I1 exact), but both were empty-batch no-ops
-  under empty allowlists with mandatory reservation — **no real
-  target call is proven live yet**, streams are OFF, and
-  `PostOpRevertReason` live decoding is unproven (no live instance).
-  See `../SUBMISSION_README.md`.
+- **Live Atlantic scope is narrow.** Five sponsored UserOps were
+  submitted live via direct `handleOps`: op1 failed AA95 (diagnosed),
+  op2/op3 succeeded as empty-batch no-ops, and op4/op5 proved real
+  target calls (ReferenceApp `run(1)`, I1 wei-exact; op5 under a
+  registered scoped grant on the full-stack unit). Streams are OFF
+  and `PostOpRevertReason` live decoding is unproven (no live
+  instance). See `../SUBMISSION_README.md`.
 - **"willPay" is not a Pharos mechanism.** It is project-defined
   terminology for "a sponsor is willing to pay", evaluated through
   `ISponsorshipAdapter` / the paymaster. There is no native sponsored-

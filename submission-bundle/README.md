@@ -19,26 +19,27 @@ expected exit 1 under `bash -e`, fixed in follow-up commit).
 
 ## Start here
 
-1. `FINAL_SUBMISSION_SUMMARY.md` — one-page final summary.
-2. `SUBMISSION_README.md` — submission summary: what GasPass is, live
+1. `SUBMISSION_PROOF.md` — claim → evidence map (start here for verification).
+2. `FINAL_SUBMISSION_SUMMARY.md` — one-page final summary.
+3. `SUBMISSION_README.md` — submission summary: what GasPass is, live
    deployment addresses, live proof, features, audit outcome, honest
    limitations, remaining steps.
-3. `EVIDENCE_PACK_INDEX.md` — where every claim in the summary is
+4. `EVIDENCE_PACK_INDEX.md` — where every claim in the summary is
    sourced.
-4. `SUBMISSION_CHECKLIST.md` — bundle mapped to likely submission
+5. `SUBMISSION_CHECKLIST.md` — bundle mapped to likely submission
    formats, with ready / needs-user / needs-confirmation status.
-5. `SUBMISSION_ROUTE_AND_READINESS.md` — deadlines/forms/artifacts/
+6. `SUBMISSION_ROUTE_AND_READINESS.md` — deadlines/forms/artifacts/
    judging/ChallengeSponsor + repo/LICENSE/demo/hosted prep.
-6. `SOURCE_REFERENCE.md` — branch `phase-8577-nemotron-audit`,
+7. `SOURCE_REFERENCE.md` — branch `phase-8577-nemotron-audit`,
    Session 10 start HEAD `9d513e1` (= remote `main` at that point,
    superseded by the Session 10 commit), public repo
    https://github.com/Nsarosh/gaspass (MIT, clean-clone gate PASSED
    Session 7, initial push + logged-out verification Session 8).
-7. `MANIFEST.md` — every bundle file with size and SHA-256 hash.
+8. `MANIFEST.md` — every bundle file with size and SHA-256 hash.
 
 ## Contents
 
-- Top level: this README, `SUBMISSION_ROUTE_AND_READINESS.md`,
+- Top level: this README, `SUBMISSION_PROOF.md`, `SUBMISSION_ROUTE_AND_READINESS.md`,
   `FINAL_SUBMISSION_SUMMARY.md`,
   `SUBMISSION_README.md`,
   `EVIDENCE_PACK_INDEX.md`, `SUBMISSION_CHECKLIST.md`,

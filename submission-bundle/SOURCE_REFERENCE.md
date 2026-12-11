@@ -63,7 +63,9 @@ Detail and sourcing are in `SUBMISSION_README.md` and
 `EVIDENCE_PACK_INDEX.md`.
 
 - Pharos Atlantic testnet, chain ID 688689; singleton + per-policy unit
-  paymasters funded and live; streams OFF.
+  paymasters funded and live; streams OFF on old units, ON only on
+  the R-23 closure unit (paymaster
+  `0x810E992D7ED36b8F39C9e1896259A7fBe792454b`, latch on).
 - Historical deployment verification at commit `91998ce`:
   VerifyDeployment 24 passed / 0 failed / 0 warnings.
 - Live proof: op2/op3 succeeded empty-batch and op4 proved a real
@@ -72,13 +74,16 @@ Detail and sourcing are in `SUBMISSION_README.md` and
   with the I1 identity exact to the wei (op1 AA95 disclosed);
   `GasPassWillPayPolicy` deployed `0x044636D5c9C8c1d8061FACBBa4722183f3242DfA`
   as a parity-only policy ledger, no live native sponsorship claimed.
-- Foundry 1,562 passed / 0 failed / 0 skipped (105 suites; fully green
-  since Phase 8.5.96, +35 native-adapter tests in Phase 8.5.97); SDK 315/315; app 350/350;
-  detector 394/394; monitor 57/57; WCAG 2.2 AA.
+- Foundry 1,830 passed / 0 failed / 0 skipped (113 suites); SDK
+  426/426 (24 files); app 832/832 (14 suites); detector 419/419,
+  intelligence 40/40, monitor 59/59; WCAG 2.2 AA (contrast
+  recomputation; no screen-reader session). Bundle: 132 files.
 - Realistic QuotaEngine `check()`: 57,109 gas (2,891 margin under the
   60,000 stipend). Paymaster size 23,520 B (1,056 B EIP-170 margin).
 - Elite hardening (Phase 8.5.84): 42 findings, 34 fixed,
   0 CRITICAL / 5 HIGH — see
   `audit/PHASE_8_5_84_ELITE_HARDENING_AUDIT_REPORT.md`.
 - Owner decisions stand: MED-1 B-1:1 bound accepted; QuotaEngine
-  fully-configured case advisory-only. R-23 remains OPEN and disclosed.
+  fully-configured case advisory-only. R-23 CLOSED on the closure
+  unit only; OPEN-but-unarmed on old units, residual on
+  legacy/unlatched units, disclosed.

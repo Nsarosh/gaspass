@@ -110,7 +110,7 @@ export const JUDGE_STEPS: readonly JudgeStep[] = [
     detail:
       'docs/LIMITATIONS.md and docs/EVALUATOR_CHECKLIST.md map every claim to its evidence file, hash, or command.',
     notProven:
-      'No production-ready claim: streams OFF, QuotaEngine advisory-only, detector feed browser-local/bounded on Sponsor/AI screens only (no hosted backend/indexer/background monitor; D2 episodes unavailable), agent audits only.',
+      'No production-ready claim: R-23 closed on the closure unit only (legacy OPEN-unarmed), streams OFF on dashboard-read units, QuotaEngine advisory-only, detector feed browser-local/bounded on Sponsor/AI screens only (no hosted backend/indexer/background monitor; D2 episodes unavailable), agent audits only.',
     href: `${REPO}/docs/LIMITATIONS.md`,
     linkLabel: 'LIMITATIONS.md',
     external: true,
@@ -125,12 +125,12 @@ export interface LimitationRow {
 /** Honest limitations summary — same facts as docs/LIMITATIONS.md. */
 export const LIMITATIONS_SUMMARY: readonly LimitationRow[] = [
   {
-    title: 'R-23 OPEN',
-    detail: 'Disclosed, not hidden; see Proof & Verification → Limitations.',
+    title: 'R-23 closed-scoped',
+    detail: 'CLOSED on the R-23 closure unit only (2026-12-12, latch on, streams ON there); OPEN-but-unarmed on old units, residual on legacy/unlatched units. See Proof & Verification → Limitations.',
   },
   {
-    title: 'Streams OFF live',
-    detail: 'No stream controller deployed on Atlantic; sponsorship settles from base quota only.',
+    title: 'Streams OFF on dashboard-read units',
+    detail: 'Streams are ON only on the R-23 closure unit; the singleton/unit/proof units this dashboard reads keep streams OFF and settle from base quota.',
   },
   {
     title: 'QuotaEngine advisory-only',

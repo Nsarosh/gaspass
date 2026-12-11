@@ -75,9 +75,9 @@ check('judge path covers proof, transactions, judge-repro, limitations',
     JUDGE_STEPS.some((s) => s.href.endsWith('/docs/LIMITATIONS.md')));
 
 /* Limitations: the uncomfortable rows are present, not softened. */
-check('limitations include R-23 OPEN',
+check('limitations include R-23 closed-scoped',
   LIMITATIONS_SUMMARY.some((r) => r.title.includes('R-23')));
-check('limitations include streams OFF, QuotaEngine advisory-only, and browser-local bounded detector feed (never unwired/no-feed)',
+check('limitations include streams OFF on dashboard-read units, QuotaEngine advisory-only, and browser-local bounded detector feed (never unwired/no-feed)',
   LIMITATIONS_SUMMARY.some((r) => r.title.includes('Streams OFF')) &&
     LIMITATIONS_SUMMARY.some((r) => r.title.includes('advisory-only')) &&
     LIMITATIONS_SUMMARY.some((r) => /browser-local and bounded/.test(`${r.title} ${r.detail}`) &&

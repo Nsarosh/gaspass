@@ -1,5 +1,22 @@
 # CHANGELOG — GasPass
 
+## Round 2 integration + R-23 closure sync (2026-12-12)
+
+- **R-23 CLOSED on the R-23 closure unit** (F-A latch on, F-B
+  bundle-proof defender cap, F-C fallback quota debit; streams ON
+  there only; OPEN-but-unarmed on old units, residual on
+  legacy/unlatched units). Live paymaster
+  `0x810E992D7ED36b8F39C9e1896259A7fBe792454b`; net outlay
+  0.126337 PHRS ≤ 0.15 cap; evidence `evidence/r23-closure/`.
+- **SDK policy optimizer** (recommendation-only) + adversarial fixes;
+  **full-route UI/UX audit** fixes; **`SUBMISSION_PROOF.md`**
+  claim→evidence map.
+- **Exact counts re-measured 2026-12-12:** Foundry 1,830/0/0
+  (113 suites), SDK 426/426 (24 files), app 832/832 (14 suites),
+  detector 419/419, intelligence 40/40, monitor 59/59.
+  SDK link-site count 17 (R-23 F-A library call); CI Foundry gate
+  raised to 1,830.
+
 ## Gap 1–4 integration (2026-12-12): registration pack, R-23 hardening, bundler mock, native sponsor
 
 - **Gap 1:** registration/track owner pack + final Dec 15 email draft

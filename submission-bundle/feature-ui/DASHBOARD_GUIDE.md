@@ -132,7 +132,7 @@ link). Nothing here is demo data — the values are the verified live
 record, copied from the cited reports; the screen says so in its own
 banner, and the demo banner is suppressed here for the same reason
 as on the Developer Hub. Source data: `src/data/proofEvidence.ts`
-(75 checks) and `src/data/liveEvidence.ts` (82 checks, S2).
+(76 checks) and `src/data/liveEvidence.ts` (84 checks, S2).
 
 | Tab | What it shows |
 |---|---|
@@ -140,7 +140,7 @@ as on the Developer Hub. Source data: `src/data/proofEvidence.ts`
 | Live UserOps | op1 (failed, block 34,355,831, `AA95 out of gas`), op2 (unit, block 34,356,572, tx `0xa201…8084`, 677,057 gwei), op3 (singleton, block 34,356,647, tx `0xe929…f195`, 644,597 gwei). Reconciliation badges are **computed** from `opAccounting()` / `accountingTotals()`, not hardcoded: pre + reserve = base, realised + unspent = settled. |
 | Verification | VerifyDeployment 24/0/0 (both RPCs), B2 P3 PASS / P4 9/9 MATCH, D1–D10 with statuses (D-3 REFUTED as stated, restated D-3r; D-6 NOT PROVEN, ADDON_GAS 90,600 provisional; D-9 accepted residual 0.0406286 ether/unit; D-10 formula proven, coefficients conditional), proof-ledger headline (169 ids, P61/C50/NP14/R17/S13/D14, verdict FAIL until a closer passes). |
 | Tests & gas | Foundry 1,527 passed / 0 failed / 0 skipped (1,527 total, fully green since Phase 8.5.96; this guide's other figures are the Phase 1 snapshot), quota-proof 53/53, scenarios 16/16, SDK vitest 155/155, app typecheck/build exit 0; gas benchmarks (full op 1,118,202; release 76,050; releaseAll(10) 419,036; engine `check()` fully-configured 107,855 vs the 60k stipend; `consume()` first-write 243,164 vs the 150k stipend); contract sizes (live paymaster 23,520 B — 1,056 B under the EIP-170 limit, verified by eth_getCode; the earlier 24,562 B figure was stale and is retired). |
-| Open limitations | The honest list: fully-configured QuotaEngine never fed / never passes validation (owner decision pending); D2 fallback events + detector alerts UNAVAILABLE live; PostOpRevertReason live decoding NOT proven; no bundler locally; no indexer; live-adapter path not exercised against Atlantic; worktree `deployments/atlantic-testnet.json` still the unfilled template (the filled live record is in the main repo). |
+| Open limitations | The honest list: QuotaEngine advisory-only by owner decision, fully-configured engine never fed / never passes validation; MED-1 accepted bound (B-1:1); R-23 CLOSED on the closure unit only (dashboard-read old units OPEN-but-unarmed, streams OFF); D2 fallback events + detector alerts UNAVAILABLE live; PostOpRevertReason live decoding NOT proven; no bundler locally; no indexer; live reads are read-only RPC (hosted build defaults to live; stream/trust UNCONFIGURED, RPC failure NOT CONNECTED/UNKNOWN); worktree `deployments/atlantic-testnet.json` still the unfilled template (the filled live record is in the main repo). |
 
 ## 8. Demo / live separation (all screens)
 
@@ -169,9 +169,9 @@ way (a deployment exists; the stream controller has no live value).
 - **Copy + explorer:** every address and tx hash on the Proof screen
   and in Settings has a copy button (toast confirmation) and an
   explorer link.
-- **Detailed views:** Transaction Explorer rows are focusable
-  (Tab, Enter/Space toggles the lifecycle detail) and have a real
-  Details View/Hide button per row.
+- **Detailed views:** Transaction Explorer and Security Center rows
+  expand on click and have a real Details View/Hide button per row
+  (the keyboard/screen-reader path — no duplicate tab stop).
 - **Toasts:** copy, refresh, and action feedback go through the
   toast system; failures surface as error toasts, never silently.
 - **Dialogs:** Settings reset uses an accessible dialog
@@ -196,5 +196,27 @@ way (a deployment exists; the stream controller has no live value).
 - `UI_TEST_REPORT.md` — full test/build battery with exact commands
   and outputs, screenshot and interaction probes.
 - `FRONTEND_CHANGELOG.md` — what changed in this phase, by area.
-- Screenshots: `app/docs/screenshots/` (11 PNGs: 7 desktop dark,
-  Accounting Center, Overview light, Overview mobile, Proof mobile).
+- Screenshots: `app/docs/screenshots/` (21 PNGs: all 16 screens
+  desktop dark, Overview + Proof light, Overview + Proof mobile,
+  404) with `screenshot-report.json`.
+
+## 11. Phase 8.5.81 final A-Z pass (S2)
+
+Every route (16 screens + unknown-route 404) was probed rendered in
+Chromium at 1440/768/390/320px in dark and light themes: zero
+horizontal overflow, zero console errors, one h1 per screen, no
+heading-level skips. Fixes included: skip link no longer navigates
+(hash-routing collision), honest 404 screen, per-route document
+title + focus/scroll management, WAI-ARIA tabs (roving tabindex,
+arrow/Home/End, tabpanel pairing), Escape-closes-menu/mobile-nav
+with focus return, closed mobile nav removed from the tab order,
+search ranking + empty state + `/` shortcut, input boundaries at
+WCAG 1.4.11 contrast, ≥24px targets, React 19 `<title>` hoisting
+removed from charts (it broke `document.title`), topology diagram
+nodes resized to their labels, stale "owner decision pending" copy
+replaced with the resolved decisions (MED-1 accepted bound B-1:1;
+QuotaEngine advisory-only; F-S1-1 fail-closed accepted), Settings
+reset applies immediately, RPC URL validated inline. App battery
+235/235, typecheck exit 0, build exit 0. No real screen-reader
+session was run; ARIA semantics were verified in the rendered DOM
+and by keyboard probes only.

@@ -14,7 +14,7 @@ moved: bundle paths and existing links keep working.
 3. [`QUICKSTART.md`](QUICKSTART.md) — `./judge-repro.sh`, offline
    quickstart, full-suite commands (§3).
 4. [`LIMITATIONS.md`](LIMITATIONS.md) — one-page honest limits
-   (R-23 OPEN, streams OFF, QuotaEngine advisory-only, proof-unit
+   (R-23 closed-scoped — closure unit only, legacy OPEN-unarmed; QuotaEngine advisory-only, proof-unit
    scope, S1-02/03/04 not live).
 5. [`FAQ.md`](FAQ.md) · [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md)
    (demo v4 status + staleness note) ·
@@ -44,8 +44,9 @@ moved: bundle paths and existing links keep working.
 - [`AGENT_SCOPED_SPONSORSHIP.md`](AGENT_SCOPED_SPONSORSHIP.md) —
   signed-scope grants; proof/full-stack units only, singleton/unit
   scope-blind.
-- [`R23_STREAMS_HARDENING.md`](R23_STREAMS_HARDENING.md) — R-23 OPEN,
-  streams OFF; local hardening evidence, not a closure claim.
+- [`R23_STREAMS_HARDENING.md`](R23_STREAMS_HARDENING.md) — R-23
+  hardening + closure record (closed on the closure unit only;
+  legacy/unlatched residual stands).
 - [`STATIC_ANALYSIS_REPORT.md`](STATIC_ANALYSIS_REPORT.md) — real
   Slither run, triaged; not an external audit.
 - [`AUDIT_READY_PACK.md`](AUDIT_READY_PACK.md) ·

@@ -16,7 +16,7 @@
  *   ReconciliationPanel), never hardcoded PASS.
  * - Uncomfortable rows are shown, not softened: D-3 REFUTED, D-6 NOT
  *   PROVEN, the open limitations. (Foundry suite fully green since
- *   Phase 8.5.96; current 1,762/0/0.)
+ *   Phase 8.5.96; current 1,830/0/0.)
  * - The monitor snapshot is POINT-IN-TIME (pinned block 34,357,252,
  *   2026-12-11 ~04:04 Dhaka), not a live feed — its date/age is shown.
  *   The browser-local detector feed (Sponsor/AI Intelligence only)
@@ -507,14 +507,14 @@ export function ProofVerification() {
                   </tr>
                   <tr>
                     <td><strong>App (current)</strong></td>
-                    <td className="num">typecheck {TEST_EVIDENCE.app.typecheck} · build {TEST_EVIDENCE.app.build} · optimizer {TEST_EVIDENCE.app.optimizer} · rejections {TEST_EVIDENCE.app.rejections} · intelligence {TEST_EVIDENCE.app.intelligence} · evidence {TEST_EVIDENCE.app.evidence} · proof {TEST_EVIDENCE.app.proof} · hardening {TEST_EVIDENCE.app.hardening} · simulation {TEST_EVIDENCE.app.simulation} (409/409 baseline)</td>
+                    <td className="num">typecheck {TEST_EVIDENCE.app.typecheck} · build {TEST_EVIDENCE.app.build} · optimizer {TEST_EVIDENCE.app.optimizer} · rejections {TEST_EVIDENCE.app.rejections} · intelligence {TEST_EVIDENCE.app.intelligence} · evidence {TEST_EVIDENCE.app.evidence} · proof {TEST_EVIDENCE.app.proof} · hardening {TEST_EVIDENCE.app.hardening} · simulation {TEST_EVIDENCE.app.simulation} (409/411 baseline)</td>
                     <td>{TEST_EVIDENCE.app.note}</td>
                   </tr>
                 </tbody>
               </table>
             </div>
             <p className="secondary" style={{ fontSize: 12.5, marginTop: 10 }}>
-              Foundry is fully green (current 1,762 passed / 0 failed / 0 skipped); the former
+              Foundry is fully green (current 1,830 passed / 0 failed / 0 skipped); the former
               56 failures + 2 skips were test-rig setup and outdated expectations, zero contract bugs.
             </p>
           </Card>

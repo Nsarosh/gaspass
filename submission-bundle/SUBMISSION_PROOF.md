@@ -1,0 +1,276 @@
+# GasPass — Submission Proof
+
+One page that maps every headline claim to the recorded evidence for it.
+Every address, transaction hash, block, and wei figure below is copied
+character-exact from the cited file in this repository; nothing here is
+a new measurement, and no transaction was sent to produce this page.
+Where a prediction did **not** match the outcome, that is stated, not
+smoothed over. Full limitation list: `docs/LIMITATIONS.md`. Claim
+index with an offline verifier: `evidence/claims.json` +
+`node scripts/verify-claims.mjs`.
+
+Counts on this page were re-measured 2026-12-12 at base commit
+`1384418`: SDK **426/426** (24 files, `npm --prefix sdk test`, exit 0),
+dashboard app **832/832** (sum of the 14 suites in
+`npm --prefix app test`, exit 0 — see the recount note in §6), Foundry
+**1,830/0/0** as recorded in `README.md` / `SUBMISSION_README.md`
+(re-run: `forge test`, see §5).
+
+## 1. Network
+
+| Fact | Value | Source |
+|---|---|---|
+| Network | Pharos Atlantic Testnet | `deployments/atlantic-testnet.json` |
+| Chain ID | `688689` | `deployments/atlantic-testnet.json`, `evidence/claims.json` |
+| Public RPC (read-only inspection default) | `https://atlantic.dplabs-internal.com` | `app/src/config.ts` |
+| Explorer | `https://atlantic.pharosscan.xyz` | `app/src/config.ts`, `evidence/challenge-sponsor/RESULTS.md` |
+| EntryPoint (ERC-4337 v0.7.0) | `0x0000000071727De22E5E9d8BAf0edAc6f37da032` | `deployments/atlantic-full-stack-unit.json` |
+| Streams on every live unit | OFF (`streamsEnabled: false`, no stream controller) | `deployments/*.json` |
+
+This is a **testnet** submission. No production-ready, fully-secure,
+or external-audit claim is made anywhere in this repository
+(`docs/LIMITATIONS.md`).
+
+## 2. Contracts
+
+### 2.1 Singleton + per-policy unit (first live deployment)
+
+Record: `deployments/atlantic-testnet.json` (singleton; verified at
+deployment time, VerifyDeployment 24 passed / 0 failed / 0 warnings)
+and `app/src/data/liveEvidence.ts` (unit + live-op addresses,
+cross-checked against the deployment record).
+
+| Contract | Address |
+|---|---|
+| Registry | `0x3e83d1c9dfa0d13433f8e35517fe52bed92ce78e` |
+| Defender | `0x11b6d8c46f3ea863bd29415f96f19d58d59fc68b` |
+| Singleton paymaster | `0x1CD0503bacfa3De01239C38987308c718A67e50E` |
+| Singleton reservation | `0xc65BEe0C4C8A5a359270c987AcC6B3c43dDee493` |
+| Singleton policy | `0xd84e87f8630199f4aed996a0f34f3a79804d9a0f9dddfe39283620e4bb544fc3` |
+| Unit paymaster | `0x0430bd041cFdc7b151b306644afcC7a9AF0af5Fc` |
+| Unit reservation | `0x1D603ad7974C8caBa5AC6e422918ca2f6c646c92` |
+| Unit policy | `0xcade1a2a380c957684bc91cadf91d06f00449c75ea505fcbdd3913021a6d149e` |
+| Entitlement NFT | `0xe87176463ce09285a129d05a7eacca053b15d739` |
+| Live smart account (UserOp sender) | `0x715e18f252CBC78b4855a0b01e6E7AEC648fBDDa` |
+
+Singleton funded with a 5 PHRS EntryPoint deposit + 1 PHRS stake;
+unit funded with a 2 PHRS deposit (`deployments/atlantic-testnet.json`
+notes). Both units are **scope-blind** for scoped grants — see §7.
+
+### 2.2 Scoped-enforcement proof unit (minimal stack)
+
+Record: `deployments/atlantic-scoped-proof-unit.json`, evidence
+`evidence/scoped-authorization-deploy/RESULT.md` (read-only verify
+25/25). Defender/stream/reservation are `address(0)`,
+`requiresReservation=false`; **no sponsored UserOp through this unit
+is claimed**.
+
+| Contract | Address |
+|---|---|
+| Registry | `0x45fE53C26ded609f1F8d240270d303e99555096e` |
+| ScopedAuthorization | `0x6BD64643d244386462bEcdbD4a90bF62C60e7e7f` |
+| Paymaster | `0x39786a85EB2A5f5199B6D8423Ca9f16e26C178E4` |
+| Policy | `0x5a126bdc3441742b235637ed9d338699a308d51704e97af3802dfc3e1c93757f` |
+
+### 2.3 Full-stack unit (HEAD contracts, registered scoped grant, op5)
+
+Record: `deployments/atlantic-full-stack-unit.json`, evidence
+`evidence/full-stack-redeploy/` (read-only verification 67/67
+pre-grant; grant + op5 in `GRANT_STEP19_S1.md` / `HANDLEOPS_S2.md`).
+Grant target is the ReferenceApp
+`0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983`, selector `0xa444f5e9`
+(`run(uint256)`); grant tx
+`0xbe2801a8ee58a11f2839f67a9c7784e718a9b0cc304927ad9a297de3cde7066f`
+(block 34,439,906).
+
+| Contract | Address |
+|---|---|
+| Registry | `0x229470a14bb09BBc1f8830D8F1a1E5713fF47878` |
+| ScopedAuthorization | `0xA6b9fe4383Bd81339371ba15F41839c2fF1D38C1` |
+| Defender | `0x56DE1710Bdd9f186f3355307617E333ae3F80F7E` |
+| Paymaster | `0xE99EBb90b55cCD63dE0C5e9942809C388f8d81B7` |
+| Reservation | `0x61FAa2e4716D2D1270f360Ad1BdcD62066f49bA6` |
+| Policy | `0x093b59ae669b6ea301cb6285d907a0677181937ae64ca68e5d763746ce5813f3` |
+
+EntryPoint deposit 0.1 PHRS before op5,
+`99319575000000000` wei after op5
+(`deployments/atlantic-full-stack-unit.json`).
+
+### 2.4 Native willPay adapter (parity-only ledger — read the boundary)
+
+`GasPassWillPayPolicy` at `0x044636D5c9C8c1d8061FACBBa4722183f3242DfA`,
+deploy tx
+`0xec7dd2426b6024189063290e5fea39c63e149254ace9d0cb5289cb3557ebcb9c`
+(block 34,422,035), evidence `evidence/native-willpay-adapter/`.
+It is an own-funded policy **ledger**: it holds no funds and pays no
+gas. It demonstrates Decision 0/8/9 parity of policy behaviour only.
+**No live native type-`0x53` sponsorship through GasPass is claimed**;
+payer registration and locked-balance funding are organizer-gated and
+were not performed. The registration-ready `GasPassNativeSponsor` is
+undeployed, unregistered, and unfunded (`docs/LIMITATIONS.md` item
+11).
+
+## 3. ChallengeSponsor boundary + control (native type `0x53`)
+
+Evidence: `evidence/challenge-sponsor/results.json` +
+`RESULTS.md` (receipts re-verified independently via direct RPC;
+raw records `boundary1-a-run0.json` / `control-b-run1.json`).
+Payer (ChallengeSponsor, not a GasPass contract):
+`0xfa219F1493D5ee63cEbC266327E40F0A299D431B`; target ReferenceApp
+`0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983`; SponsorRegistry
+`0x6971878d08a820dcd2ac83a879752788ade4f6c5`. Common shape: type
+`0x53`, value 0, gasLimit 150,000, maxFeePerGas 1 gwei, reserve
+150,000 × 1 gwei = `150000000000000` wei (0.00015 PROS) per tx.
+Exactly 2 broadcasts; sender funds spent: **0 wei** in both.
+
+| Case | Expected | Actual | Tx |
+|---|---|---|---|
+| Boundary A `run(0)` | Decision 0, quota reserved, inner call reverts, sender pays 0 | Receipt status **0** (target reverted), quota delta `150000000000000` wei kept despite revert, sender delta `0`, gasUsed 34,233, fee `34233000000000` wei paid from sponsor vault (locked delta `-34233000000000` wei), block 34,405,531 | `0xda5df4e6106b9a6c85d1967aa5e2b004df27b5e017eff1efb4712a4d617d520d` |
+| Control B `run(1)` | Decision 0, call succeeds, sender pays 0 | Receipt status **1**, quota delta `150000000000000` wei, sender delta `0`, gasUsed 34,266, fee `34266000000000` wei, vault locked delta `-34266000000000` wei, block 34,405,552 | `0xd1b3209f3ca1c4677b61d6cc8f5b57f33e250890d46202783e05b4b39468bc61` |
+
+Read-only boundaries at block 34,405,378 (zero spend,
+`evidence/challenge-sponsor/STEP0_GATE.md`): exact edge
+100,000 gas × 200 gwei = 0.02 PROS reserve against 0.02 PROS quota →
+Decision **0**; +1 wei of fee (reserve `20000000000100000` wei,
+shortfall `100000` wei) → Decision **9 InsufficientBudget**;
+gasLimit 300,001 → Decision **8 GasLimitTooHigh**; zero-quota sender
+→ Decision **9**. The SDK simulation and preflight CLI reproduce
+these cases offline (`docs/QUICKSTART.md` §0–§1).
+
+Expected vs actual: **every step matched the plan exactly** — no
+failures, no retries, no improvised transactions
+(`evidence/challenge-sponsor/RESULTS.md`). Total quota reserve
+consumed `300000000000000` wei; total sponsor fee paid
+`68499000000000` wei.
+
+## 4. The five live UserOps (ERC-4337, direct `handleOps`)
+
+Evidence: `app/src/data/liveEvidence.ts` (op1–op5, I1 computed, never
+hardcoded), `evidence/live-target-call/` (op4),
+`evidence/full-stack-redeploy/HANDLEOPS_S2.md` (op5),
+`evidence/claims.json` (prediction → receipt → wei index).
+**Transport honesty:** every live UserOp was submitted via direct
+EntryPoint `handleOps`. No public ERC-4337 bundler exists for Pharos
+Atlantic; bundler transport is local/mock-proven and **live
+unverified** (`docs/LIMITATIONS.md` item 6). Worst-case reservation
+per op: 1,170,000 gwei. Settlement identity **I1**:
+realised + unspent reserve = settled cost, exact to the gwei/wei on
+every settled op.
+
+| Op | Expected | Actual | handleOps tx (block, status) |
+|---|---|---|---|
+| op1 singleton | Sponsored, settles | **FAILED** — bundle reverted `FailedOp(0, "AA95 out of gas")`: bundle gas limit below the op's declared 1,170,000 total. Diagnosed by `eth_call` replay; disclosed, not counted as a success. No settlement exists to reconcile. | `0x512b8f821d881833f7abccd82bf2038a87c6fa027ed4b11c11ac5314cbe78cda` (34,355,831, status 0) |
+| op2 unit | Sponsored, I1 exact | Success. Realised 677,057 + unspent 241,184 = settled 918,241 gwei; deposit `2000000000000000000` → `1999322943000000000` wei | `0xa2015281f008e049ee1ccb78c21a7925312465dfae743ef83cb088c3eae18084` (34,356,572, status 1) |
+| op3 singleton | Sponsored, I1 exact | Success. Realised 644,597 + unspent 256,574 = settled 901,171 gwei; deposit `5000000000000000000` → `4999355403000000000` wei | `0xe929c8765f452cfeb6a022a1db619d6b4b2a020f2d21f0ba726739083dd4f195` (34,356,647, status 1) |
+| op4 unit, real target `execute(ReferenceApp, 0, run(1))` | Sponsored real target call, I1 exact | Success, `success=true`. Realised 534,051 + unspent 378,071 = settled 912,122 gwei; deposit `1999322943000000000` → `1998788892000000000` wei | `0x78f75f252e4755a6522b76d886cc01cc607c78bb0ee3f842835767872e4dd168` (34,421,761, status 1) |
+| op5 full-stack, registered scoped grant, real target `run(1)` | Sponsored under scoped grant, I1 exact | Success, `success=true`. Realised 680,425 + unspent 243,420 = settled 923,845 gwei; deposit `100000000000000000` → `99319575000000000` wei | `0x1e3ae6335bba1d4551dab2b80c42454fd3c2691dfa3c39d0f70fb083c7a7a6d1` (34,440,348, status 1) |
+
+Reserve transactions (worst-case reservation committed before each
+`handleOps`): op1
+`0x55c59e0c84397eb83bc5aa72ec7f5f4f00d633a99986d12cdcc1ca612d3bccfc`
+(block 34,355,830), op2
+`0xf2bc41621b4bfba4b42d77a7f1ee38bba57535f13f7d5ba82e357a92033b0263`
+(block 34,356,572), op3
+`0x5975a862bb4595c42914da54a1815c59cb44eb887d5a5e5ff691e074094fa1a1`
+(block 34,356,647), op4
+`0x71e99abff949285efb0af11078c747383ec3b1702fa75eb2e8608b0f3fe6720d`
+(block 34,421,726), op5
+`0xe245eea08b2611b7aab40d0489f191479270f994749ce42fb88c91a85c33604f`
+(block 34,440,315). UserOp hashes and per-op settlement splits are in
+`app/src/data/liveEvidence.ts`; op2/op3 were empty-batch calls under
+empty allowlists, op4/op5 executed the real ReferenceApp target —
+that distinction is labelled wherever the ops are cited.
+
+## 5. Reproduce it
+
+Offline, no wallet/signing/secrets (install steps may need network;
+the runs after install do not). Full guide: `docs/QUICKSTART.md`.
+
+```bash
+./judge-repro.sh                 # one-command judge repro, PASS/FAIL per step
+node scripts/verify-claims.mjs   # recomputes every wei identity in evidence/claims.json
+npm --prefix sdk run example:quickstart   # simulation boundary + receipt reconciliation, asserted
+npm --prefix sdk run preflight -- --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02
+```
+
+Full suites (prerequisites and exact order in `docs/QUICKSTART.md`
+§3 — SDK tests need Anvil on PATH and `forge build` artifacts in
+`out/`; the app declares Node ≥ 22.18):
+
+```bash
+export PATH="$HOME/.foundry/bin:$PATH"
+git submodule update --init --recursive
+forge build
+forge test                       # Foundry 1,830 passed / 0 failed / 0 skipped
+npm --prefix sdk test            # SDK 426/426 (24 files)
+npm --prefix sdk run typecheck && npm --prefix sdk run typecheck:examples
+npm --prefix app test            # app 832/832 (14 suites)
+python3 -m unittest discover -s detector/tests            # 419
+python3 -m unittest discover -s detector/intelligence/tests  # 40
+python3 -m unittest discover -s detector/monitor/tests       # 59
+```
+
+Cross-check any hash above on the explorer
+(`https://atlantic.pharosscan.xyz`) or against a receipt fetched
+from an RPC you trust — reconciliation proves the supplied evidence
+is mutually consistent, not that a supplied receipt is genuine
+(`sdk/RECONCILE.md`).
+
+## 6. Count recount note (app 832, not 811, 801 or 747)
+
+The app battery total is the arithmetic sum of its 14 suites as run
+(2026-12-12, exit 0): 21 + 7 + 49 + 145 + 77 + 93 + 19 (411
+baseline) + 89 + 124 + 104 + 19 + 12 + 54 + 19 (uxAudit) = **832**.
+Earlier figures: 747 used a hardening count of 83 where the suite
+runs 93 checks (−10), and 811 predated the uxAudit suite (+19) and
+the optimizer recount 19 → 21 (+2). The suite outputs themselves
+were green throughout; only headline sums lagged. Current-facing
+docs now cite 832 with the breakdown; dated/historical reports and
+the demo-v4 recording (app 747) are left as recorded, with
+staleness disclosed.
+SDK 426 = 315 + 4 scoped-grant + 32 bundler-transport mock + 21
+agent-scoped + 23 runway-forecast + 28 policy-optimizer + 3
+stream-checkpoint (24 files, exit 0, 2026-12-12).
+
+## 7. Limitations (summary — full list in `docs/LIMITATIONS.md`)
+
+- **R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units.** On legacy/unlatched units the stream
+  pause/cancel/revoke fallback can repeat without limit relative to
+  stream accrual; bounded only by policy caps, deposit, and the
+  defender cap when configured. Closure evidence:
+  `evidence/r23-closure/RESULT.md` (net outlay 0.126337 PHRS ≤ 0.15
+  cap); see `docs/LIMITATIONS.md` item 1.
+- **Bundler transport live-unverified:** no public bundler for
+  Atlantic; live UserOps used direct `handleOps`; `execute()` needs a
+  self-hosted bundler.
+- **No live native `0x53` sponsorship through GasPass:** adapter is a
+  parity-only ledger; registration/funding organizer-gated, organizer
+  reply pending (email sent 2026-12-12; no registration, funding, or
+  approval claimed).
+- **Singleton/unit scope-blind:** scoped-grant per-operation
+  enforcement is live on the proof and full-stack units only; on the
+  singleton/unit a scoped grant still authorizes the whole policy
+  allowlist up to maxCost.
+- **MED-1 bound accepted:** a compromised sponsor can drain its own
+  policy's deposit (per-policy topology confines the blast radius);
+  defender caps default OFF.
+- **QuotaEngine maximal configuration advisory-only** (validation
+  stipend deadlock if wired as enforcing); realistic configurations
+  work end-to-end.
+- **No independent external audit** — agent/model audits plus a real
+  Slither run, triaged (`docs/STATIC_ANALYSIS_REPORT.md`); a green
+  suite is not a proof of absence of bugs.
+- **Single-operator interim:** timelock undeployed, no signers;
+  D-9 residual 0.0406286 ether/unit stranded by accepted design;
+  `PostOpRevertReason` live decoding unproven (no live instance);
+  stream-settled I1 proven live on the closure unit only (direct
+  `handleOps`; bundler unproven).
+- **Demo video v4 counts are stale** (rendered Foundry 1,680 / SDK
+  315 / app 747; current 1,830 / 426 / 832) — disclosed in
+  `docs/DEMO_SCRIPT.md`; v5 is planned, not uploaded. The SDK is
+  published on npm as `gaspass-sdk` v0.1.0 (repo `sdk/package.json`
+  0.1.1 is unpublished prep); publication is a distribution channel,
+  not an audit or endorsement.
+- **Nothing has been submitted yet.** Owner final go plus a live-form
+  screenshot remain hard gates; track/deadline confirmation with the
+  organizers is still open.

@@ -1,6 +1,6 @@
 # Evaluator Checklist — GasPass (Build Gasless on Pharos)
 
-Current at 2026-12-12 (Foundry 1,830/0/0, SDK 372/372, app 747/747,
+Current at 2026-12-12 (Foundry 1,830/0/0, SDK 426/426, app 832/832,
 detector 419/419, intelligence 40/40, monitor 59/59; ScopedAuthorization
 proof unit live AND full-stack unit live with registered grant, live
 scope discrimination, and op5 sponsored UserOp — five live UserOps
@@ -79,7 +79,7 @@ open confirmation.
 | AI Sponsorship Intelligence Suite (deterministic, advisory-only, no LLM) | `detector/intelligence/` (risk predictor + attack patterns, score transparency: rule-based score, not a probability), `app/src/copilot.ts`, `app/src/aiIntelligence.ts`, `docs/AI_SAFETY_BOUNDARIES.md`; live detector feed browser-local 10,000-block singleton window |
 | Published SDK | npm `gaspass-sdk` v0.1.0 — https://www.npmjs.com/package/gaspass-sdk (`npm install gaspass-sdk`; preflight CLI `npx gaspass-preflight`); name/version/bin cross-checked offline by `node scripts/verify-claims.mjs` against `sdk/package.json` |
 | Claims verifier | `evidence/claims.json` + `node scripts/verify-claims.mjs` (offline; prediction→receipt→wei identities, kata cross-check vs `evidence/challenge-sponsor/results.json`, npm + organizer-email status claims; exit 1 on any mismatch) |
-| Demo | `docs/DEMO_SCRIPT.md` (<3 min script, current counts); demo video v4: https://github.com/Nsarosh/gaspass/releases/tag/demo-v4 — Frost Blue/AI suite/live monitor/5 UserOps; **stale counts**: recording shows Foundry 1,680/0/0 + SDK 315/315, current Foundry 1,830/0/0 + SDK 372/372 (npm publication also postdates it; v5 plan in `docs/submission/DEMO_V5_PLAN.md`, not uploaded) (see `docs/DEMO_SCRIPT.md` staleness note — do not cite the video's SDK count as current). Hosted demo: https://nsarosh.github.io/gaspass/ |
+| Demo | `docs/DEMO_SCRIPT.md` (<3 min script, current counts); demo video v4: https://github.com/Nsarosh/gaspass/releases/tag/demo-v4 — Frost Blue/AI suite/live monitor/5 UserOps; **stale counts**: recording shows Foundry 1,680/0/0 + SDK 315/315, current Foundry 1,830/0/0 + SDK 426/426 (npm publication also postdates it; v5 plan in `docs/submission/DEMO_V5_PLAN.md`, not uploaded) (see `docs/DEMO_SCRIPT.md` staleness note — do not cite the video's SDK count as current). Hosted demo: https://nsarosh.github.io/gaspass/ |
 
 ## Criterion 2 — Boundary verification
 
@@ -114,8 +114,8 @@ it exactly; it is not presented as GasPass contract execution.
 |---|---|---|
 | Clone | `git clone --recursive https://github.com/Nsarosh/gaspass` (submodule needed only for the contract path) | Public repo, `main`, MIT |
 | Offline quickstart | `npm --prefix sdk install && npm --prefix sdk run example:quickstart` | Exact output in `docs/QUICKSTART.md` §1; exits non-zero if any asserted value drifts |
-| SDK suite | `forge build` first (artifacts in `out/`; Anvil on PATH), then `npm --prefix sdk test` — order in `docs/QUICKSTART.md` §3 | 372/372 |
-| Dashboard suite | `npm --prefix app install && npm --prefix app test` (Node ≥ 22.18) | 747/747 |
+| SDK suite | `forge build` first (artifacts in `out/`; Anvil on PATH), then `npm --prefix sdk test` — order in `docs/QUICKSTART.md` §3 | 426/426 |
+| Dashboard suite | `npm --prefix app install && npm --prefix app test` (Node ≥ 22.18) | 832/832 |
 | Contract suite | `forge test` | 1,830 passed / 0 failed / 0 skipped (113 suites), exit 0 |
 | Detector suites | `python3 -m unittest discover -s detector/tests`, `python3 -m unittest discover -s detector/intelligence/tests`, and `python3 -m unittest discover -s detector/monitor/tests` | 419/419, 40/40, and 59/59 (adversarial 83/85, 2 honest expected-fails F3/F7) |
 | On-chain re-check | `eth_getTransactionReceipt` for the two hashes above; `remainingBudgetWei`/balance at block−1 vs receipt block | Wei-exact match with `evidence/challenge-sponsor/verification.json` |

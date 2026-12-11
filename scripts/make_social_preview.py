@@ -17,9 +17,9 @@ CARD = (16, 42, 54)
 BORDER = (38, 84, 102)
 
 STATS = [
-    ("1,762/0/0", "Foundry"),
-    ("394/394", "SDK"),
-    ("811/811", "App"),
+    ("1,830/0/0", "Foundry"),
+    ("426/426", "SDK"),
+    ("832/832", "App"),
     ("419/419", "Detector"),
 ]
 SUBLINE = "npm: gaspass-sdk  -  5 live UserOps (op1-op5), I1 wei-exact"

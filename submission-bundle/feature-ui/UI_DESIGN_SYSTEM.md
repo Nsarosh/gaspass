@@ -1,167 +1,129 @@
-# GasPass Dashboard — UI Design System
+# GasPass Design System — Pharos Frost Blue × Deep Graphite
 
-Phase 8.5.79 (World-Class UI/UX & Frontend Engineering Upgrade).
-Branch `phase-8579-ui-ux` (base `a0837db`, Phase 8.5.78). Design system
-owner: Sergeant 1. This document describes the system as shipped
-(S1 commit `cfa1658` + S3 fixes listed in §8).
+Visual identity adopted 2026-12-11 (supplied brief; implementation by
+agents). Runtime source of truth: CSS variables in `src/index.css`
+(`html[data-theme]` blocks), mirrored for non-CSS consumers in
+`DESIGN_TOKENS` (`src/theme.tsx`). No component hardcodes a colour.
 
-Source of truth: `app/src/index.css` (all tokens as CSS variables) and
-`app/src/theme.tsx` (`DESIGN_TOKENS` — keep the two in sync; the CSS
-variables are the runtime source of truth). **No component hardcodes a
-colour** — everything reads the variables.
+This identity does **not** imitate Pharos logos or imply official
+endorsement. No purple-pink Web3 gradients, neon, glow or
+glassmorphism; graphite/slate is dominant and Frost Blue is a
+selective signature (primary actions, active navigation, live events,
+focus ring, key chart series).
 
-## 1. Palette
+## Token map (old → new, dark)
 
-| Role | Dark (default) | Light |
+| Role | Old | New (exact brief token) |
 |---|---|---|
-| Background | `#0B1020` | `#F2F5F9` |
-| Background subtle | `#0E1526` | `#E8EDF4` |
-| Surface | `#111B2D` | `#FFFFFF` |
-| Elevated | `#151E31` | `#EDF1F7` |
-| Elevated hover | `#1A2540` | `#E2E8F1` |
-| Border | `#263449` | `#D8E0EC` |
-| Border strong | `#33445F` | `#B9C4D6` |
-| Primary accent (brand) | `#17C897` | `#0B7D64` |
-| Brand hover | `#12AC81` | `#096A55` |
-| On brand (text on filled accent) | `#05281E` | `#FFFFFF` |
-| Secondary accent (blue) | `#38BDF8` | `#0369A1` |
-| Warning | `#F5B942` | `#8A5A00` |
-| Critical / danger | `#F06464` | `#C22E3A` |
-| Primary text | `#F1F5F9` | `#0F1B2D` |
-| Secondary text | `#94A3B8` | `#4B5B73` |
-| Muted text | `#8296AF` | `#5D6E87` |
-| Success text | `#2AD9A8` | `#0A6B56` |
-| Warning text | `#F5B942` | `#7A4E00` |
-| Danger text | `#F28A8A` | `#A92532` |
-| Info text | `#7DD3FC` | `#0369A1` |
-| Focus ring | `#38BDF8` | `#0369A1` |
+| Background `--bg` | `#0B1020` | `#0C141B` |
+| Sidebar `--sidebar` (new token) | surface `#111B2D` | `#101C25` |
+| Card `--surface` | `#111B2D` | `#15232D` |
+| Elevated `--elevated` | `#151E31` | `#1B2C37` |
+| Border `--border` | `#263449` | `#293D49` |
+| Primary accent `--brand`/`--frost` | emerald `#17C897` | Frost Blue `#4BC4DE` |
+| Secondary `--cyan` (new token) | sky `#38BDF8` | `#258FAE` |
+| Healthy `--success`/`--teal` | `#17C897` | muted teal `#55C6A5` |
+| Primary text `--text` | `#F1F5F9` | `#F3F8FA` |
+| Secondary text | `#94A3B8` | `#91A5B0` |
+| Warning | `#F5B942` | `#E8B45C` |
+| Critical `--danger` | `#F06464` | `#EF686B` |
+| AI accent `--ai` (new token) | — | violet `#A78BFA`, AI surfaces only |
+| Info `--info` | sky `#38BDF8` | Frost Blue `#4BC4DE` |
 
-Soft tints are 9–14% alpha of the same hues (`--brand-soft`,
-`--success-soft`, `--warning-soft`, `--danger-soft`, `--info-soft`,
-`--accent-blue-soft`) and are used for badge/icon backgrounds only.
+Derived (usage-adjusted, brand tokens unchanged): `--text-muted
+#8499A6`, `--danger-text #F58A8D`, `--info-text #7ED6EA`,
+`--on-brand #06232C`, `--border-input #6B8799`, soft tints at
+13–14% alpha.
 
-**Contrast note (S3, 2026-12-11).** The light secondary accent was
-`#0284C7` (3.75:1 on the light background — below WCAG AA 4.5:1 for
-normal text). It was used only for icons and fills, but the token is
-now `#0369A1` (5.43:1 on `#F2F5F9`, 5.93:1 on `#FFFFFF`) so it is safe
-for text too. The light `--info` and `--focus` tokens were changed
-with it (`#0284C7` → `#0369A1`); `--info-text` was already `#0369A1`.
-See `ACCESSIBILITY_REPORT.md` for the full measured table.
+**Usage restriction:** secondary cyan `#258FAE` is 4.29:1 on card and
+3.84:1 on elevated — below AA for normal text there. It is used only
+for fills, chart series, borders and large elements; text that needs
+the blue family uses Frost Blue (7.82:1 on card).
 
-## 2. Typography
+## Light theme
 
-- Sans: `'Geist Sans', 'Inter Variable', Inter, system stack`.
-- Mono: `ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace`
-  (addresses, hashes, code — `.mono`, 12.5px).
-- Base: 14px, line-height 1.55.
-- Type scale (tokens in `:root`): `--text-xs` 11.5px, `--text-sm`
-  12.5px, `--text-base` 14px, `--text-lg` 15px, `--text-xl` 20px
-  (page `h1`), `--text-2xl` 26px, `--text-hero` 34px.
-- Labels: 11–12px, weight 600, letter-spacing 0.05–0.08em, uppercase
-  (`.stat-label`, `.metric-label`, `.nav-section`, `.badge`).
-- Headings: page `h1` 20px/600; card titles 15px/600–700.
+Existing architecture already supported light mode, so it is kept and
+harmonized: bg `#EEF3F6`, sidebar/elevated `#E7EEF2`, card `#FFFFFF`,
+border `#CBD8E0`, text `#10202B` / `#425A68` / muted `#526B7A`.
+Exact brand hues fail AA as text on white (Frost Blue 2.05:1, teal
+2.10:1, AI violet 2.72:1), so light text/fill roles use darkened
+variants of the same hues — brand `#0E6E8C`, success `#14705A`,
+warning `#7A5200`, critical `#B4232E`, AI `#6D28D9` — while
+`--frost`/`--cyan`/`--teal` retain the exact hues for fills only.
 
-## 3. Spacing, radius, shadow
+## Contrast (WCAG 2.2 AA; normal text ≥ 4.5:1, non-text ≥ 3:1)
 
-- Spacing tokens: `--space-1` 4px, `--space-2` 8px, `--space-3` 12px,
-  `--space-4` 16px, `--space-5` 20px, `--space-6` 24px, `--space-8` 32px.
-- Radius tokens: `--radius-sm` 6px, `--radius-md` 10px,
-  `--radius-lg` 14px, `--radius-xl` 20px.
-- Shadows: `--shadow-sm` (1px/2px), `--shadow` (1px/2px + 4px/16px),
-  `--shadow-lg` (8px/28px). Dark values use black alpha; light values
-  use `rgba(16, 24, 40, 0.06)`.
-- Layout constants: sidebar 248px (collapsed 68px), topnav 60px.
+Computed with the WCAG relative-luminance formula.
 
-## 4. Motion and decoration
+### Dark
 
-- **No gradients, no neon, no decorative borders, no gratuitous
-  animation.** One flat accent, one focus ring.
-- `:focus-visible` — 2px solid `var(--focus)` outline, 2px offset,
-  4px radius, on every interactive element.
-- `prefers-reduced-motion: reduce` is respected (animations and
-  transitions reduced in `index.css`).
-- Skeleton shimmer uses `--skeleton` / `--skeleton-shine`.
-
-## 5. Components (primitives, `app/src/components/ui.tsx`)
-
-| Primitive | Purpose |
+| Pair | Ratio |
 |---|---|
-| `MetricCard` | Label + big value + sub-note + optional icon badge + `SourceBadge`. |
-| `SourceBadge` | Provenance chip: `onchain` / `demo` / `record` / `estimate` / `unavailable`. Every number that is not live carries one. |
-| `SegmentedControl` | Accessible tab-like selector (`role="group"`, `aria-pressed`); used for Analytics date range, theme, and similar. |
-| `ChartCard` | Card with a chart/table view toggle — every chart ships with a table alternative (accessibility). |
-| `ChartStaleNote`, `ChartEmpty` | Honest empty/stale states for charts. |
-| `CircularGauge`, `LinearQuotaMeter`, `DonutChart`, `StackedBudgetChart`, `LineChart`, `BarChart` (`charts.tsx`) | SVG charts, all with `role="img"` + `aria-label` and a table alternative via `ChartCard`. |
-| `CodeBlock` (S3) | Copyable, wrapping `<pre>` for SDK code; copy button gives a toast. |
-| `CopyButton` (S3) | Clipboard copy with success/failure toast; never silently fails. |
-| `ErrorBoundary` (S3) | Per-screen class-component boundary; a crashed screen shows its name, a reload button, and the error — the rest of the app keeps working. |
-| `Toasts` / toast system | Bottom-right toasts for copy, refresh, and action feedback. |
-| `Dialog` | Accessible modal (`role="alertdialog"`, focus trap, Escape to close) — used by Settings reset. |
-| `Skeleton` | Loading placeholder matching the card layout. |
+| Primary text #F3F8FA on bg | 17.34:1 |
+| Primary text on card | 14.97:1 |
+| Primary text on elevated | 13.42:1 |
+| Secondary #91A5B0 on card | 6.27:1 |
+| Secondary on sidebar | 6.76:1 |
+| Muted #8499A6 on card | 5.41:1 |
+| Muted on elevated | 4.85:1 |
+| Frost #4BC4DE on card | 7.82:1 |
+| Frost on sidebar | 8.44:1 |
+| On-brand #06232C on Frost | 7.98:1 |
+| Cyan #258FAE on bg | 4.97:1 |
+| Cyan on card (restricted: fills/large only) | 4.29:1 |
+| Teal #55C6A5 on card | 7.64:1 |
+| Warning #E8B45C on card | 8.48:1 |
+| Critical #EF686B on card | 5.24:1 |
+| Danger text #F58A8D on card | 6.79:1 |
+| AI #A78BFA on card | 5.89:1 |
+| AI on elevated | 5.28:1 |
+| Info text #7ED6EA on card | 9.69:1 |
+| Input border #6B8799 on card (non-text) | 4.24:1 |
 
-Icons: inline SVG set in `ui.tsx` (home, shield, gauge, layers, check,
-bell, user, chevron-down, download, search, sun/moon, refresh). No
-emoji as UI icons.
+### Light
 
-## 6. Layout
+| Pair | Ratio |
+|---|---|
+| Primary #10202B on white | 16.62:1 |
+| Primary on bg #EEF3F6 | 14.87:1 |
+| Secondary #425A68 on white | 7.26:1 |
+| Muted #526B7A on white | 5.61:1 |
+| Muted on elevated | 4.79:1 |
+| Brand #0E6E8C on white | 5.79:1 |
+| White on brand | 5.79:1 |
+| Frost exact #4BC4DE on white (fill only) | 2.05:1 |
+| Cyan exact on white (fill only) | 3.74:1 |
+| Teal exact on white (fill only) | 2.10:1 |
+| Success #14705A on white | 6.01:1 |
+| Warning #7A5200 on white | 6.92:1 |
+| Critical #B4232E on white | 6.52:1 |
+| AI #6D28D9 on white | 7.10:1 |
+| AI exact #A78BFA on white (not used for text) | 2.72:1 |
+| Input border #6E8797 on white (non-text) | 3.77:1 |
 
-- Sidebar (248px, collapsible to 68px) with sections Monitor /
-  Security / Insights / Build / Evidence / System; active item is
-  accent-tinted. Below 760px it becomes an off-canvas drawer
-  (hamburger in the topnav, focus-managed, closes on navigation).
-- Topnav (60px): page title + subtitle, global search, network pill,
-  wallet state, notifications bell, **mode pill** (S3, §7), adapter
-  status item, Refresh, theme toggle.
-- Content: `.page-head` (h1 + subtitle), then cards in a responsive
-  grid (4 → 2 → 1 columns). Tables live in `.table-wrap`
-  (`overflow-x: auto`) so wide tables scroll inside their card instead
-  of pushing the page.
-- Breadcrumbs under the topnav repeat the current route and the
-  data mode ("Network: Pharos Atlantic · 688689 · Demo data").
+## Product language
 
-## 7. Demo / live mode indicator (S3)
+- **Dashboard:** calm, dense, analytical — graphite surfaces, Frost
+  Blue only for the primary action / active state / live signal.
+- **Security:** severity hierarchy is evidence-first; warning/critical
+  tokens are reserved for state, never decoration; meaning is never
+  colour alone (badges and labels carry text).
+- **AI Intelligence / Copilot:** subtle violet (`--ai`) — answer-card
+  left rule and the `AI · deterministic` badge; violet appears nowhere
+  else.
+- **Live Monitor / event heatmap:** Frost Blue events, restrained teal
+  healthy, semantic warning/critical cells; intensity via token
+  `color-mix`, legend + provenance + counts on every chart.
+- **Developer Tools:** mono typography (`--font-mono`, `.mono` /
+  `.telemetry`) for hashes, addresses, block numbers and telemetry;
+  tabular numerals for metrics.
 
-The mode is unmistakable in four places at once:
+## Accessibility & interaction
 
-1. **Topnav mode pill** — `DEMO DATA` (amber, dashed border) or
-   `LIVE DATA` (green). Dot-only below 1180px (tablet band), hidden
-   below 480px (the breadcrumb and StatusStrip still show the mode).
-2. **StatusStrip** under the breadcrumbs — `DEMO DATA · RPC: not
-   connected (demo mode) · Unverified — do not treat as a confirmed
-   deployment`, or the live equivalent.
-3. **Demo banner** on every adapter-driven screen in demo mode —
-   states plainly that values are fixed sample data, that a verified
-   deployment DOES exist (commit `91998ce`), and how to switch to
-   live. **Not shown on Developer Hub / Proof & Verification** —
-   those screens show the verified live record in both modes and
-   carry their own banners saying so; the generic banner text would
-   be false there.
-4. **SourceBadge `demo`** on every demo metric card, and the
-   breadcrumb's "Demo data" suffix.
-
-## 8. Changes in this phase
-
-- S1 (`cfa1658`): full token system above, primitives, charts,
-  shell (search, breadcrumbs, nav reorder/rename), light theme.
-- S3 (uncommitted on top of `cfa1658`): `ErrorBoundary`, `CodeBlock`,
-  `CopyButton`, `.mode-pill` + `.code-block` + `.evidence-source`
-  styles, light-blue contrast hardening (`#0284C7` → `#0369A1`),
-  topnav overflow fixes (mode pill dot-only ≤1180px, hidden ≤480px;
-  see `ACCESSIBILITY_REPORT.md` §4).
-- S2 (`88409ee`): `visualizations.tsx` (ActivityTimeline,
-  EventHeatmap, ReconciliationPanel, NetworkDiagram,
-  CostComparisonChart, SnapshotBanner) — same tokens, same card
-  language.
-
-## 9. Rules for future work
-
-1. Never hardcode a colour; add a token first.
-2. Never use the accent blue (`--accent-blue`) for body text in a
-   way that depends on the old `#0284C7` value — the token is now
-   AA-safe, keep it that way.
-3. Every number gets a `SourceBadge`; every chart gets a table
-   alternative; every screen gets an `ErrorBoundary`.
-4. Demo data is labelled in the pill, the strip, the banner, and the
-   badge — never in only one place.
-5. Keep the light theme a complete variant: any new token needs
-   both `html[data-theme]` blocks.
+Focus-visible ring in Frost Blue (dark) / darkened brand (light);
+keyboard-operable nav, search and dialogs; `prefers-reduced-motion`
+and forced-colors support; skip link; responsive sidebar → off-canvas
+mobile nav; breadcrumbs, grouped navigation (Monitor / Security /
+Insights / Build / Evidence / System), global search, network/mode
+status in the topnav. Touch targets: nav/buttons ≥ 38px (≥ WCAG 2.2
+AA 24px minimum with spacing); segmented controls 30px.

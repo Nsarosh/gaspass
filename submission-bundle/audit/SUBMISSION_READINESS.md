@@ -1,5 +1,15 @@
 # Submission Readiness — GasPass (current state 2026-12-11 evening; historical evaluations preserved below)
 
+> **Supersession note (2026-12-12):** R-23 is now CLOSED on the R-23
+> closure unit only (latch on, streams ON there; OPEN-but-unarmed on
+> old units, residual on legacy/unlatched units —
+> `evidence/r23-closure/RESULT.md`, net outlay 0.126337 PHRS ≤ 0.15
+> cap). Current counts: Foundry 1,830/0/0 (113 suites), SDK 426/426
+> (24 files), app 832/832 (14 suites), detector 419/419, intelligence
+> 40/40, monitor 59/59. `SUBMISSION_PROOF.md` is the claim→evidence
+> map. Everything below is preserved as dated history where it
+> conflicts with this note.
+
 **Current state:** public repo https://github.com/Nsarosh/gaspass (main, MIT), hosted live-default demo https://nsarosh.github.io/gaspass/, demo video release demo-v4, deadline owner-confirmed 19 Dec 2026 21:59 Asia/Dhaka (ready 15 Dec, submit 18 Dec). Counts: Foundry 1,562/0/0, SDK 315/315, app 350/350, detector 377/377, monitor 38/38, CI 5 jobs. Live proof is four UserOps: op1 failed AA95; op2/op3 empty-batch successes; op4 real ReferenceApp run(1) target call via direct EntryPoint.handleOps (tx 0x78f75f252e4755a6522b76d886cc01cc607c78bb0ee3f842835767872e4dd168, success=true, I1 wei-exact; bundler unproven). Native willPay adapter deployed 0x044636D5c9C8c1d8061FACBBa4722183f3242DfA as parity-only policy ledger (not live native sponsorship). Remaining: registration/track confirmation, team/contact details, Dec 15 email decision, final go + live-form screenshot. The Phase 8.5.85-and-earlier narrative below is preserved as history and superseded where it conflicts with this banner.
 
 ---

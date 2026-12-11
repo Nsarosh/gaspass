@@ -218,7 +218,7 @@ npm --prefix sdk run typecheck:examples
 npm --prefix sdk run build
 npm --prefix app test                  # dashboard battery
 npm --prefix app run typecheck && npm --prefix app run build
-forge test                             # 1,762 passed / 0 failed / 0 skipped —
+forge test                             # 1,830 passed / 0 failed / 0 skipped —
                                        # fully green since 8.5.96 (+35 native
                                        # adapter tests 8.5.97, +37 ScopedAuthorization
                                        # scope-enforcement tests), exits 0
@@ -235,3 +235,48 @@ python3 scripts/check_adversarial_gate.py  # 85 tests, 83 pass, F3/F7 expected-f
 
 Measured results and their provenance are in the root `README.md`
 ("Test evidence") and `SUBMISSION_README.md`.
+
+## 4. Developer playground: minimal vs complete example
+
+Two runnable local examples, both against the real contracts on a
+local anvil (chain 31337, anvil's public test keys only — nothing
+touches Atlantic, no real funds). Index with honest labels for every
+example: `sdk/examples/README.md`.
+
+| | Minimal | Complete |
+|---|---|---|
+| Example | `sdk/examples/sponsored-call.ts` | `sdk/examples/gasless-dapp/` (`demo.ts` + reference browser UI in `web/`) |
+| Run | `npm --prefix sdk run example` | `npm --prefix sdk run example:gasless-dapp` |
+| Flow | deploy → `GasPass.init` → `activate` → inspect → `evaluateSponsorship` → build/sign UserOp → direct EntryPoint `handleOps` → settlement printout | sponsor activates once → developer integrates once → eligible user makes repeated gasless calls, cost split printed per call |
+| Use it to | read one sponsored call end to end | copy the integration shape into a DApp |
+| Proves | SDK + contracts locally | same, plus the repeated-call DApp pattern |
+| Does not prove | bundler transport or Atlantic behaviour (direct `handleOps` is the documented stopgap, `docs/BUNDLER.md`) | same |
+
+Compile-check every example and template without running them
+(covers `src/`, `examples/`, `templates/`, `test/`; verified exit 0
+2026-12-12, as was the offline `example:quickstart` run in §1):
+
+```bash
+npm --prefix sdk run typecheck:examples
+npm --prefix sdk run typecheck
+```
+
+Copy-paste starting points for your own integration (sponsor
+activation, user sponsored call, policy config) live in
+`sdk/templates/` — read its FG-8 funding rule before choosing a
+policy preset.
+
+## 5. Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `ENOENT … out/GasPassRegistry.sol/GasPassRegistry.json` in SDK tests or the local examples | Contract artifacts not built in this checkout | `git submodule update --init --recursive && forge build` at the repo root, then re-run (§3 order) |
+| `forge build` fails on missing OpenZeppelin imports | Non-recursive clone; `lib/openzeppelin-contracts` submodule absent | `git submodule update --init --recursive` (the offline quickstart in §1 does not need it) |
+| `anvil … did not answer … within 20s` | Foundry not installed, or `anvil` not on PATH and not in `~/.foundry/bin` | Install Foundry, or set `ANVIL_BIN` to the anvil binary (`sdk/examples/local-deploy.ts` resolution order: `$ANVIL_BIN`, `~/.foundry/bin/anvil`, PATH) |
+| Preflight CLI exits 2 or 3 | The guard working: 2 = reject, 3 = limited (stale/partial snapshot), 1 = usage error, 0 = accept | Read the printed Decision/remediation; do not treat 2/3 as a crash (`sdk/PREFLIGHT_CLI.md`) |
+| Activation fails naming FG-8, or sponsored ops fail `AA31` | Policy preset without `requiresReservation` (e.g. `demo`) cannot be funded via the gated `fundPolicy` path; an unfunded deposit fails validation | Use a preset with `requiresReservation: true` (e.g. `conservative`) and fund the deposit before sponsoring (`sdk/templates/README.md`) |
+| Bundle reverts `FailedOp(0, "AA95 out of gas")` | `handleOps` transaction gas limit below the UserOp's declared total gas — this exact failure is live op1, diagnosed by replay (`SUBMISSION_PROOF.md` §4) | Raise the bundle gas limit above the declared total; do not trust a bare `eth_estimateGas` of the bundle |
+| `execute()` cannot reach a bundler on Atlantic | No public ERC-4337 bundler exists for Pharos Atlantic; the SDK has no default bundler/registry/paymaster addresses by design | Self-host a bundler (`docs/BUNDLER.md`) and pass addresses explicitly; never invent a bundler URL. Offline simulation/reconciliation (§1) needs no bundler |
+| `example:scoped-grant -- --live` fails loudly | A recorded grant has expired/been revoked, or the RPC is unreachable — the live mode asserts current chain state | Re-run without `--live` for the offline recorded-response check; treat a live failure as state information, not an SDK bug, until the grant/RPC is checked |
+| App tests/build fail on an old Node | Dashboard declares Node ≥ 22.18 (SDK needs Node ≥ 20) | Upgrade Node; check with `node --version` before installing |
+| Simulation returns `limited` instead of `accept` | Snapshot is stale or partial; the simulator downgrades rather than silently passing | Refresh the snapshot values; `limited` is a deliberate fail-closed label, not a pass (`sdk/SIMULATION.md`) |

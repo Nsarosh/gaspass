@@ -10,10 +10,10 @@ index with an offline verifier: `evidence/claims.json` +
 `node scripts/verify-claims.mjs`.
 
 Counts on this page were re-measured 2026-12-12 at base commit
-`1384418`: SDK **394/394** (23 files, `npm --prefix sdk test`, exit 0),
-dashboard app **811/811** (sum of the 13 suites in
+`1384418`: SDK **426/426** (24 files, `npm --prefix sdk test`, exit 0),
+dashboard app **832/832** (sum of the 14 suites in
 `npm --prefix app test`, exit 0 — see the recount note in §6), Foundry
-**1,762/0/0** as recorded in `README.md` / `SUBMISSION_README.md`
+**1,830/0/0** as recorded in `README.md` / `SUBMISSION_README.md`
 (re-run: `forge test`, see §5).
 
 ## 1. Network
@@ -201,10 +201,10 @@ Full suites (prerequisites and exact order in `docs/QUICKSTART.md`
 export PATH="$HOME/.foundry/bin:$PATH"
 git submodule update --init --recursive
 forge build
-forge test                       # Foundry 1,762 passed / 0 failed / 0 skipped
-npm --prefix sdk test            # SDK 394/394 (23 files)
+forge test                       # Foundry 1,830 passed / 0 failed / 0 skipped
+npm --prefix sdk test            # SDK 426/426 (24 files)
 npm --prefix sdk run typecheck && npm --prefix sdk run typecheck:examples
-npm --prefix app test            # app 811/811 (13 suites)
+npm --prefix app test            # app 832/832 (14 suites)
 python3 -m unittest discover -s detector/tests            # 419
 python3 -m unittest discover -s detector/intelligence/tests  # 40
 python3 -m unittest discover -s detector/monitor/tests       # 59
@@ -216,27 +216,30 @@ from an RPC you trust — reconciliation proves the supplied evidence
 is mutually consistent, not that a supplied receipt is genuine
 (`sdk/RECONCILE.md`).
 
-## 6. Count recount note (app 811, not 801 or 747)
+## 6. Count recount note (app 832, not 811, 801 or 747)
 
-The app battery total is the arithmetic sum of its 13 suites as run:
-19 + 7 + 49 + 145 + 77 + 93 + 19 (409 baseline) + 89 + 124 + 104 +
-19 + 12 + 54 = **811**. Earlier current-facing figures understated
-this: 747 used a hardening count of 83 where the suite runs 93
-checks, and 801 (= 747 + 54 uxFeatures) inherited that −10. The
-suite outputs themselves were green throughout; only the headline
-sum was wrong. Current-facing docs now cite 811 with the breakdown;
-dated/historical reports and the demo-v4 recording (which shows
-app 747/747) are left as recorded, with staleness disclosed.
-SDK 394 = 315 + 4 scoped-grant + 32 bundler-transport mock + 21
-agent-scoped + 22 runway-forecast.
+The app battery total is the arithmetic sum of its 14 suites as run
+(2026-12-12, exit 0): 21 + 7 + 49 + 145 + 77 + 93 + 19 (411
+baseline) + 89 + 124 + 104 + 19 + 12 + 54 + 19 (uxAudit) = **832**.
+Earlier figures: 747 used a hardening count of 83 where the suite
+runs 93 checks (−10), and 811 predated the uxAudit suite (+19) and
+the optimizer recount 19 → 21 (+2). The suite outputs themselves
+were green throughout; only headline sums lagged. Current-facing
+docs now cite 832 with the breakdown; dated/historical reports and
+the demo-v4 recording (app 747) are left as recorded, with
+staleness disclosed.
+SDK 426 = 315 + 4 scoped-grant + 32 bundler-transport mock + 21
+agent-scoped + 23 runway-forecast + 28 policy-optimizer + 3
+stream-checkpoint (24 files, exit 0, 2026-12-12).
 
 ## 7. Limitations (summary — full list in `docs/LIMITATIONS.md`)
 
-- **R-23 OPEN (High):** stream pause/cancel/revoke fallback can repeat
-  without limit relative to stream accrual; bounded only by policy
-  caps, deposit, and the defender cap when configured. **Streams are
-  OFF** on every live unit, so the path is not armed in the submitted
-  configuration.
+- **R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units.** On legacy/unlatched units the stream
+  pause/cancel/revoke fallback can repeat without limit relative to
+  stream accrual; bounded only by policy caps, deposit, and the
+  defender cap when configured. Closure evidence:
+  `evidence/r23-closure/RESULT.md` (net outlay 0.126337 PHRS ≤ 0.15
+  cap); see `docs/LIMITATIONS.md` item 1.
 - **Bundler transport live-unverified:** no public bundler for
   Atlantic; live UserOps used direct `handleOps`; `execute()` needs a
   self-hosted bundler.
@@ -260,9 +263,10 @@ agent-scoped + 22 runway-forecast.
 - **Single-operator interim:** timelock undeployed, no signers;
   D-9 residual 0.0406286 ether/unit stranded by accepted design;
   `PostOpRevertReason` live decoding unproven (no live instance);
-  stream-settled I1 proven locally, unproven live.
+  stream-settled I1 proven live on the closure unit only (direct
+  `handleOps`; bundler unproven).
 - **Demo video v4 counts are stale** (rendered Foundry 1,680 / SDK
-  315 / app 747; current 1,762 / 394 / 811) — disclosed in
+  315 / app 747; current 1,830 / 426 / 832) — disclosed in
   `docs/DEMO_SCRIPT.md`; v5 is planned, not uploaded. The SDK is
   published on npm as `gaspass-sdk` v0.1.0 (repo `sdk/package.json`
   0.1.1 is unpublished prep); publication is a distribution channel,

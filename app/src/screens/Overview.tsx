@@ -329,7 +329,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
             <span>{VERIFIED_DEPLOYMENT_RECORD.network} · chain {VERIFIED_DEPLOYMENT_RECORD.chainId}</span>
             <span>commit <code className="mono">{VERIFIED_DEPLOYMENT_RECORD.commitShort}</code></span>
             <span>VerifyDeployment {VERIFIED_DEPLOYMENT_RECORD.result}</span>
-            <span>R-23 OPEN · streams OFF · QuotaEngine advisory-only</span>
+            <span>R-23 closed on closure unit only · streams OFF on dashboard-read units · QuotaEngine advisory-only</span>
           </div>
 
           <div className="section-head"><h2>Key ledgers</h2><span className="section-sub">Every value names its source; unavailable is stated, never zero-filled</span></div>
@@ -496,7 +496,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
               <div className="row-flex mt-5">
                 {policy.data ? <Badge tone={policy.data.active ? 'success' : 'warning'}>{policy.data.active ? 'Policy active' : `Policy ${policy.data.policy.status}`}</Badge> : null}
                 {paymaster.data ? <Badge tone={paymaster.data.isLive ? 'success' : 'warning'}>{paymaster.data.isLive ? 'Paymaster live' : 'Paymaster not live'}</Badge> : null}
-                <Badge tone="warning">R-23 OPEN</Badge>
+                <Badge tone="warning">R-23 closed-scoped</Badge>
               </div>
               {criticalCount !== null && criticalCount > 0 ? (
                 <p className="secondary mt-5 text-135">{criticalCount} critical security event(s) in the recent window — see Security Center.</p>

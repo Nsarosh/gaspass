@@ -55,7 +55,7 @@ session run).
   test-rig setup and outdated expectations, zero contract bugs).
 - SDK **315/315**, app **350/350** (typecheck + build exit 0; SDK
   typecheck:examples + offline quickstart also exit 0), detector
-  **394/394**, monitor **57/57** (Candidate B cursor pipeline).
+  **426/426**, monitor **57/57** (Candidate B cursor pipeline).
 - Elite hardening: **42 findings, 34 fixed, 0 CRITICAL / 5 HIGH** remaining
   disclosed. Paymaster runtime **23,520 B** (1,056 B under EIP-170; live
   size re-read via `eth_getCode` in 8.5.85). Realistic QuotaEngine
@@ -73,17 +73,18 @@ wallet, no signing, no transactions.
 
 ## Honest limitations (disclosed, not hidden)
 
-- **R-23 OPEN** (High, pre-existing): cancel/revoke halves are
-  mechanism-safe only; cumulative loss unbounded.
+- **R-23 CLOSED on the R-23 closure unit** (2026-12-12, latch on,
+  streams ON there only); OPEN-but-unarmed on old units, residual on
+  legacy/unlatched units (cumulative loss unbounded there).
 - **QuotaEngine fully-configured case is advisory-only** (owner decision):
   maximal configuration deadlocks against the gas stipends — documented,
   pinned by test; realistic configurations work.
 - **Detector feed unwired**: no live detector/D2 fallback events; monitor
   figures are a dated singleton-only snapshot, not a live feed.
-- **Streams OFF**; stream-settled accounting variant unproven; the stream
-  controller is not deployed, so dashboard live mode cannot fully
-  configure (configured-address check stays UNKNOWN — shown as such in the
-  final live screenshots).
+- **Streams OFF on dashboard-read units** (ON only on the closure
+  unit, where stream-settled I1 is proven live via direct handleOps);
+  the dashboard does not read the closure unit, so its stream/trust
+  reads stay UNCONFIGURED — shown as such.
 - **D-9 stranded residual** accepted per unit, no rescue path.
 - **No public bundler**; live ops went via `handleOps` directly.
 - **Dependency audit unknown** (npm audit unavailable in this environment).

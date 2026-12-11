@@ -28,7 +28,7 @@ tree; they are listed so every claim can be traced to its source.
 | `reports/FINAL_COMPETITIVE_AUDIT.md`, `reports/DAILY_PROGRESS.md` | Phase 8.5.86 competitive audit + Sessions 1–4 daily progress |
 | `docs/PHAROS_COMPATIBILITY.md` | Compatibility research, corrected 8.5.87: ChallengeSponsor requirement is real (see its correction banner) |
 | `docs/EVALUATOR_CHECKLIST.md` | Criterion-by-criterion evidence map + 5-minute judge path (Phase 8.5.97) |
-| `docs/LIMITATIONS.md` | One-page limitations: impact / mitigation / why the submitted configuration stands (incl. R-23 OPEN, QuotaEngine advisory-only, native adapter deployed parity-only, target call direct-handleOps only) |
+| `docs/LIMITATIONS.md` | One-page limitations: impact / mitigation / why the submitted configuration stands (incl. R-23 closed-scoped, QuotaEngine advisory-only, native adapter deployed parity-only, target call direct-handleOps only) |
 | `docs/FAQ.md` | Evaluator FAQ (demo v3 release, counts, limitations, deadline status) |
 | `evidence/claims.json` + `scripts/verify-claims.mjs` | Prediction→receipt→wei reframing of existing kata/op evidence (11 claims, offline verifier, honest native boundary) |
 | `docs/WILLPAY_PREVIEW_MATRIX.md` + `scripts/willpay-preview-matrix.mjs` | Exact-edge eth_call preview matrix for deployed willPay ledger (offline re-derivation; --rpc read-only) |
@@ -42,7 +42,7 @@ tree; they are listed so every claim can be traced to its source.
 | `docs/submission/LIVE_PROOF_PLAN.md` | Option A+B plan, caps/floor, approvals, filled decision log with actual spend |
 | `evidence/full-stack-redeploy/` | Full-stack redeploy EXECUTED steps 1–19 (2026-12-12, owner cap 0.13 PHRS + 0.003 additional): PREFLIGHT (dry-run + D→A top-up) + RESULT (18/18 txs status 1, blocks 34,438,429–34,438,529, outlay 0.122674281 PHRS, paymaster `0xE99EBb90b55cCD63dE0C5e9942809C388f8d81B7`, registry `0x229470a14bb09BBc1f8830D8F1a1E5713fF47878`, ScopedAuthorization `0xA6b9fe4383Bd81339371ba15F41839c2fF1D38C1`, defender `0x56DE1710Bdd9f186f3355307617E333ae3F80F7E`, reservation `0x61FAa2e4716D2D1270f360Ad1BdcD62066f49bA6`, policy `0x093b59ae669b6ea301cb6285d907a0677181937ae64ca68e5d763746ce5813f3`, EP deposit 0.1 PHRS initially, isLive, streams OFF, verification 67/67, fail-closed before grant) + results.json + read-only verify script + GRANT_STEP19_S1 (grant tx `0xbe2801a8ee58a11f2839f67a9c7784e718a9b0cc304927ad9a297de3cde7066f` block 34,439,906, live discrimination) + HANDLEOPS_S2 (op5 direct handleOps tx `0x1e3ae6335bba1d4551dab2b80c42454fd3c2691dfa3c39d0f70fb083c7a7a6d1` block 34,440,348, success=true, actualGasCost 680,425 gwei, I1 wei-exact, bundler unproven); record `deployments/atlantic-full-stack-unit.json` |
 | `docs/submission/FULL_STACK_REDEPLOY_PLAN.md` | Full-stack redeploy plan (EXECUTED steps 1–19 on 2026-12-12; grant + op5 proof done): 19-tx sequence, cost model, verification checklist, handleOps proof plan, R-23 cumulative-loss characterisation, dependency audit status; gap G-1 closed in code+tests (`scripts/DeployFullStackUnit.s.sol` + `tests/security/DeployFullStackUnit.t.sol` 15/15) |
-| Demo video v4 + hosted demo (**external**) | https://github.com/Nsarosh/gaspass/releases/tag/demo-v4 — 2:34, 1080p60, captioned, synthesized sound (recording SDK 315, current 351); script `docs/DEMO_SCRIPT.md`. Hosted demo https://nsarosh.github.io/gaspass/ — read-only, LIVE read-only Atlantic RPC default, demo toggle DEMO-labelled, stream/trust UNCONFIGURED, detector/D2 unavailable live |
+| Demo video v4 + hosted demo (**external**) | https://github.com/Nsarosh/gaspass/releases/tag/demo-v4 — 2:34, 1080p60, captioned, synthesized sound (recording SDK 315, current 426); script `docs/DEMO_SCRIPT.md`. Hosted demo https://nsarosh.github.io/gaspass/ — read-only, LIVE read-only Atlantic RPC default, demo toggle DEMO-labelled, stream/trust UNCONFIGURED, detector/D2 unavailable live |
 
 ## Audit deliverables (worktree root, Phase 8.5.77 Nemotron audit)
 
@@ -96,7 +96,7 @@ preserved as history, not rewritten.
 |---|---|
 | `UI_DESIGN_SYSTEM.md` | Design system, light + dark themes |
 | `ACCESSIBILITY_REPORT.md` | WCAG 2.2 AA assessment (contrast recomputation; no screen-reader session) |
-| `UI_TEST_REPORT.md` | UI test report (historical counts; current app battery is 747/747) |
+| `UI_TEST_REPORT.md` | UI test report (historical counts; current app battery is 832/832) |
 | `DASHBOARD_GUIDE.md`, `app/DASHBOARD_GUIDE.md` | Dashboard guide incl. live UserOps and verification figures |
 | `FRONTEND_ARCHITECTURE.md`, `COMPONENT_INVENTORY.md` | Frontend structure and component inventory |
 | `app/README.md` | App overview |
@@ -129,15 +129,15 @@ preserved as history, not rewritten.
 ## Consistency state at HEAD (2026-12-11; supersedes the
 Phase 8.5.97 / 8.5.96 / 8.5.89 states)
 
-- Foundry `forge test`: **1,762 passed / 0 failed / 0 skipped (1,762)**,
-  110 suites, exit 0 — fully green (1,680 before the 2026-12-12 gap
+- Foundry `forge test`: **1,830 passed / 0 failed / 0 skipped (1,830)**,
+  113 suites, exit 0 — fully green (1,680 before the 2026-12-12 gap
   work; +34 Gap 4 GasPassNativeSponsor tests, +48 Gap 2 R-23/streams
   hardening tests). Phase 8.5.96 fixed all 56 former
   (1,527), Phase 8.5.97 added 35 native-adapter tests and the
   ScopedAuthorization fix added 37 scope-enforcement tests; 8.5.96 fixed the
   failures + 2 skips (21 test-rig setup, 35 outdated expectations,
   0 contract bugs; changes only under `tests/`).
-- SDK `npm test` (vitest): **372/372** (21 files; +4 scoped-grant, +32 bundler-transport mock tests, 2026-12-12; bundler live transport unproven), exit 0;
+- SDK `npm test` (vitest): **426/426** (24 files; +4 scoped-grant, +32 bundler-transport mock, +21 agent-scoped, +23 runway-forecast tests, 2026-12-12; bundler live transport unproven), exit 0;
   `typecheck`, `typecheck:examples`, `example:quickstart`, and build
   exit 0.
 - Detector Python: **419/419** (`detector/tests`), intelligence
@@ -149,12 +149,13 @@ Phase 8.5.97 / 8.5.96 / 8.5.89 states)
   findings, 34 fixed, 0 CRITICAL / 5 HIGH**; one mitigated with harness
   deferred, seven deferred/informational. MED-1 B-1:1 accepted and
   QuotaEngine advisory-only stand (owner decisions). Realistic
-  `check()` **57,109 gas / 2,891 margin**. R-23 remains OPEN. Ship gates
+  `check()` **57,109 gas / 2,891 margin**. R-23 CLOSED on the closure unit only (legacy residual). Ship gates
   last re-evaluated 8.5.80: **5 PASS / 3 PARTIAL / 0 OPEN**; readiness
   then **6 PASS / 0 FAIL / 3 PARTIAL / 2 PASS-with-note** (not re-scored
   at HEAD).
-- App tests: **747/747** (399 baseline + aiIntelligence 89 + copilot
-  124 + detectorFeed 104 + judgePath 19), typecheck exit 0,
+- App tests: **832/832** (411 baseline + aiIntelligence 89 + copilot
+  124 + detectorFeed 104 + judgePath 19 + runway 12 + uxFeatures 54 + uxAudit 19),
+  typecheck exit 0,
   build exit 0, WCAG 2.2 AA PASS; 23 overhaul + 6 final screenshots.
 - Contract runtime sizes at HEAD (EIP-170 limit 24,576 B, gated by
   `scripts/check-contract-sizes.mjs`): paymaster 23,719 B (margin
@@ -174,7 +175,7 @@ Phase 8.5.97 / 8.5.96 / 8.5.89 states)
   `docs/submission/FULL_STACK_REDEPLOY_PLAN.md` §8; no 'clean' claim.
   CI workflow (`.github/workflows/ci.yml`, 6 jobs: SDK, judge repro,
   app, clone-smoke, detector+monitor+adversarial, Foundry exact green
-  gate ≥1,762/0/0; ABI-drift + coverage manifest, contract-size,
+  gate ≥1,830/0/0; ABI-drift + coverage manifest, contract-size,
   CSP exact-directive, evidence-index and adversarial-baseline
   gates; actions SHA-pinned) — badge in
   `README.md` reflects the latest `main` run; public repo live at

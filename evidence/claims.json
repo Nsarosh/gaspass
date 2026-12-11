@@ -262,8 +262,8 @@
         "release": "https://github.com/Nsarosh/gaspass/releases/tag/demo-v4",
         "renderedFoundry": "1680/0/0",
         "renderedSdk": "315/315",
-        "currentFoundry": "1762/0/0",
-        "currentSdk": "394/394",
+        "currentFoundry": "1830/0/0",
+        "currentSdk": "426/426",
         "v5Uploaded": false
       },
       "outcome": "v4 counts superseded (Foundry +82, SDK +79, app +64 incl. +10 hardening recount, npm postdates render); v5 plan prepared only, not uploaded",

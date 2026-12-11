@@ -183,11 +183,11 @@ The paymaster contract changed **0 bytes** during the expansion
   unavailable reason — unavailable renders "—" plus reason, never 0;
   sample data visually distinct). Source:
   `app/docs/UIUX_TRUST_OVERHAUL_REPORT.md`, `app/src/trust.ts`.
-- App test battery **747/747** current (399 baseline: optimizer 19 +
-  rejections 7 + intelligence 49 + evidence 107 + proof 77 +
-  hardening 83 + simulation 19; plus AI suite: aiIntelligence 89 +
-  copilot 124 + detectorFeed 104 + judgePath 19; typecheck and production build
-  exit 0).
+- App test battery **832/832** current (411 baseline: optimizer 21 +
+  rejections 7 + intelligence 49 + evidence 145 + proof 77 +
+  hardening 93 + simulation 19; plus aiIntelligence 89 +
+  copilot 124 + detectorFeed 104 + judgePath 19 + runway 12 +
+  uxFeatures 54 + uxAudit 19; typecheck and production build exit 0).
 - **WCAG 2.2 AA PASS** on contrast recomputation
   (`ACCESSIBILITY_REPORT.md`); no screen-reader session has been run
   (disclosed below).
@@ -276,14 +276,14 @@ provenance/settlement integrity, RPC dedupe). Demonstrably stronger,
 ## Test evidence (Session 4 integration, coordinator-verified 2026-12-11;
 Foundry/detector labelled by measurement commit)
 
-- **Foundry: 1,762 passed / 0 failed / 0 skipped (1,762 total, 110 suites; +35 native-adapter tests Phase 8.5.97, +29 Day 1 S1-02/03/04 security-fix tests, +34 Gap 4 GasPassNativeSponsor tests, +48 Gap 2 R-23/streams hardening tests, 2026-12-12)**,
+- **Foundry: 1,830 passed / 0 failed / 0 skipped (1,830 total, 113 suites; +35 native-adapter tests Phase 8.5.97, +29 Day 1 S1-02/03/04 security-fix tests, +34 Gap 4 GasPassNativeSponsor tests, +48 Gap 2 R-23/streams hardening tests, 2026-12-12)**,
   exit 0 — fully green since Phase 8.5.96, which fixed all
   56 former failures + 2 skips (21 test-rig setup, 35 outdated
   expectations, 0 contract bugs; changes only under `tests/`, no
   production contract touched). (Historical: 1,469/56/2 before
   8.5.96; 1,430/56/2 pre-fix baseline; 1,437/56/2 at 8.5.80;
   1,443/56/2 at 8.5.81/8.5.83 baseline.)
-- **SDK (vitest): 372/372** (21 files; +4 scoped-grant, +32 bundler-transport mock tests, 2026-12-12; bundler live transport unproven), exit 0; `npm run typecheck`,
+- **SDK (vitest): 426/426** (24 files; +4 scoped-grant, +32 bundler-transport mock, +21 agent-scoped, +23 runway-forecast tests, 2026-12-12; bundler live transport unproven), exit 0; `npm run typecheck`,
   `npm run typecheck:examples`, `npm run example:quickstart`, and build
   all exit 0.
 - **Detector (Python):** detector suite **419/419**, intelligence
@@ -292,8 +292,9 @@ Foundry/detector labelled by measurement commit)
   suite 83/85 with 2 expected-fail findings remaining (unshipped
   fallback events F3, mid-plan divergence F7 — see
   `detector/tests_adversarial/README.md`).
-- **App: 747/747** (399 baseline + aiIntelligence 89 + copilot 124 +
-  detectorFeed 104 + judgePath 19), typecheck exit 0, build exit 0;
+- **App: 832/832** (411 baseline + aiIntelligence 89 + copilot 124 +
+  detectorFeed 104 + judgePath 19 + runway 12 + uxFeatures 54 + uxAudit 19),
+  typecheck exit 0, build exit 0;
   **WCAG 2.2 AA** on contrast recomputation.
 - Compiled sizes (`forge build --sizes`, 8.5.84): paymaster 23,520 B
   (margin 1,056 B), library 22,793 B (margin 1,783 B), QuotaEngine
@@ -304,8 +305,7 @@ Foundry/detector labelled by measurement commit)
 
 ## Honest limitations (disclosed, not hidden)
 
-- **R-23 OPEN** (pre-existing, High): cancel/revoke halves are
-  mechanism-safe only; cumulative loss is unbounded.
+- **R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`.**
 - **QuotaEngine fully-configured case is advisory-only**: the maximal
   configuration deadlocks against the stipends (above) — documented
   limitation by owner decision.
@@ -318,7 +318,7 @@ Foundry/detector labelled by measurement commit)
   failure/empty window, no hosted service); D2/daemon monitor figures
   elsewhere remain a dated snapshot (pinned block 34,357,252,
   2026-12-11), not a live feed.
-- **Streams are OFF**; the stream-settled I1 variant is unproven.
+- **Streams OFF on old units, ON only on the closure unit**; stream-settled I1 proven live there (direct `handleOps`), unproven via bundler.
 - **`PostOpRevertReason` live decoding is unproven** — no live instance
   exists (the event exists only in the EntryPoint v0.7 interface).
 - **D-9 stranded residual**: 0.0406286 ether per unit, accepted, no
@@ -361,9 +361,9 @@ Foundry/detector labelled by measurement commit)
 - **Key rotation is the user's action** and remains outstanding
   (recommended because a key was pasted in chat; no secret is
   reproduced here).
-- Foundry suite is fully green (1,762/0/0; green since Phase 8.5.96, native adapter added Phase 8.5.97); that
+- Foundry suite is fully green (1,830/0/0; green since Phase 8.5.96, native adapter added Phase 8.5.97); that
   is a statement about this suite passing, not a proof of absence of
-  bugs — R-23 / QuotaEngine / MED-1 items above stand unchanged.
+  bugs — R-23 (scoped closure above) / QuotaEngine / MED-1 items stand as stated.
 - Phase 8.5.81 evaluated MED-1 hardening and a QuotaEngine deadlock
   fix under strict safety conditions. Neither baseline was traded:
   MED-1 remains the accepted B-1:1 bound (candidate hardening needed
@@ -408,10 +408,9 @@ required artifacts (Git repo, README, verification scripts, tx hashes):
    Atlantic RPC default, demo toggle DEMO-labelled, stream/trust
    UNCONFIGURED, detector/D2 unavailable live, RPC failure
    NOT CONNECTED/UNKNOWN; record in `docs/HOSTED_DEMO_PLAN.md`).
-   Public repo + MIT are live and demo video v4 is public (2026-12-12, owner-approved; recording SDK 315, current 351)
+   Public repo + MIT are live and demo video v4 is public (2026-12-12, owner-approved; recording SDK 315, current 426)
    (https://github.com/Nsarosh/gaspass/releases/tag/demo-v4).
 4. **Owner's final go + screenshot**, then submit via
    https://forms.gle/MZh3wVj4VYKg8qb36.
 
-R-23 remains open and disclosed; it is a known residual for the owner to
-weigh at submission time, not a hidden defect.
+R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`. The legacy/unlatched residual is disclosed for the owner to weigh at submission time, not a hidden defect.
