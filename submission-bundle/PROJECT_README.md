@@ -243,7 +243,7 @@ To verify the boundary/control evidence yourself:
 1. Run the quickstart (below) — both transactions reconcile, and a
    1-wei tamper flips the verdict to `mismatch`.
 2. Re-run the pinned tests: `npm --prefix sdk test` (fixtures in
-   `sdk/test/reconcile.test.ts`: real boundary/control, op2/op3 I1
+   `sdk/test/reconcile.test.ts`: real boundary/control, op2/op3 I1 fixtures (op4 I1 in app live-evidence tests + `evidence/live-target-call/`)
    identities, adversarial malformed receipts). The full SDK suite
    needs Anvil on PATH and the `forge build` artifacts in `out/`
    first — see `docs/QUICKSTART.md` §3 for the exact order.
@@ -326,8 +326,8 @@ under EIP-170).
 | EntryPoint deposit | 5 ether; stake 1 ether / 86,400 s | 2 ether |
 | Streams | disabled | disabled |
 
-Live proof is four UserOps (op1–op3 in `app/src/data/liveEvidence.ts`;
-op4 in `evidence/live-target-call/`):
+Live proof is four UserOps (op1–op4 in `app/src/data/liveEvidence.ts`;
+op4 record also in `evidence/live-target-call/`):
 
 - **op1 (singleton) — FAILED** on-chain, `FailedOp(0, "AA95 out of
   gas")`, block 34,355,831; diagnosed by `eth_call` replay, fix
@@ -381,7 +381,7 @@ the badge above reflects the latest `main` run.
 | Suite | Result |
 |---|---|
 | SDK (vitest) | **315/315** (19 files; 301 + 14 preflight-CLI, Phase 8.5.97); typecheck, typecheck:examples, build exit 0 |
-| Dashboard app | **326/326** (19+7+49+84+76+72+19); typecheck and production build exit 0; WCAG 2.2 AA on contrast recomputation (no screen-reader session run) |
+| Dashboard app | **350/350** (19+7+49+107+77+72+19); typecheck and production build exit 0; WCAG 2.2 AA on contrast recomputation (no screen-reader session run) |
 | Foundry | **1,562 passed / 0 failed / 0 skipped** (1,562 total, 105 suites, exit 0 — fully green since Phase 8.5.96, +35 native-adapter tests Phase 8.5.97; the former 56 failures + 2 skips were test-rig setup and outdated expectations, zero contract bugs — see `docs/FAQ.md`) |
 | Detector (Python) | 377/377, monitor 38/38 (measured at `f56148a`); adversarial 80/85 with 5 documented expected-fail findings |
 | Quota proof / adversarial | 16/16 scenarios PASS (53 tests + Anvil real-transaction evidence for 8) |

@@ -7,7 +7,7 @@
  *
  * CRITICAL HONESTY RULE — streams are OFF on the live deployment:
  * the stream controller is the zero address (no controller, no pin),
- * both live UserOps settled base-only (stream portion 0), and the
+ * all settled live UserOps settled base-only (stream portion 0), and the
  * stream-settled I1 variant is unproven. In live mode with no
  * controller configured this screen therefore shows an INFORMATIVE
  * DISABLED STATE — never fake charts, never empty widgets pretending
@@ -132,7 +132,7 @@ function StreamsOffPanel() {
           <dt>Streams linked</dt>
           <dd>0 — the quota read links no stream for any user</dd>
           <dt>Settlement mode</dt>
-          <dd>Base-only — both live UserOps settled with stream portion 0</dd>
+          <dd>Base-only — all settled live UserOps (op2/op3/op4) settled with stream portion 0</dd>
           <dt>Stream-settled I1</dt>
           <dd>Unproven — needs a stream controller plus a stream-settled op</dd>
         </dl>
@@ -153,7 +153,7 @@ function StreamsOffPanel() {
       <Card className="section-gap">
         <CardHead
           title="What the live ops did instead — base-only settlement"
-          sub="The only live UserOps (Phase 8.5.76). Fallback status: base-only by design, not by fallback — no D2 fallback event fired, because there was no stream to fall back from."
+          sub="The settled live UserOps (op2/op3/op4). Fallback status: base-only by design, not by fallback — no D2 fallback event fired, because there was no stream to fall back from."
         />
         <div className="table-wrap">
           <table className="data">

@@ -111,7 +111,7 @@ decision for MED-1, see `SUBMISSION_README.md`).
    the ledgers record `actualGasCost + postOpGasReserveCost`, split
    between stream and base portions (`SpendSettled` event). The **I1
    identity** — realised cost + unspent reserve = settled cost — held
-   wei-exactly on both successful live UserOps (op2/op3, see README).
+   wei-exactly on all three successful live UserOps (op2/op3/op4, see README).
    A reverted inner call still settles: the sponsor paid for the gas,
    and the spend is recorded, never silently dropped. A stream
    cancelled between validation and inclusion makes `postOp` revert

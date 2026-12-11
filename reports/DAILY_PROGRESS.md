@@ -468,3 +468,12 @@ Evidence `evidence/native-willpay-adapter/`. B spend 0.002170544 PHRS
 (cap 0.0060); combined 0.002769227 (cap 0.0070); wallet A final
 0.021843886959771827 PHRS, nonce 62, floor respected. Docs/bundle
 swept and gates re-run in the same commit; no form submission or email.
+
+## App liveEvidence op4 update (2026-12-11 evening)
+
+Dashboard evidence now includes op4 (real ReferenceApp `run(1)` target
+call, handleOps `0x78f75f252e4755a6522b76d886cc01cc607c78bb0ee3f842835767872e4dd168`,
+success=true, actualGasCost 534,051 gwei, settled 912,122 gwei, I1
+wei-exact; direct handleOps, bundler unproven) alongside op1–op3.
+Native willPay adapter remains labelled deployed parity-only policy
+ledger. Current-state counts/references swept; app 350/350.

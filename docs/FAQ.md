@@ -106,7 +106,7 @@ Three ways to check, weakest to strongest:
    and a 1-wei tamper flips the verdict to `mismatch`.
 2. **Pinned tests:** `npm --prefix sdk test` — fixtures in
    `sdk/test/reconcile.test.ts` cover the real boundary/control pair,
-   the op2/op3 accounting identities, and adversarial malformed
+   the op2/op3 accounting identities (op4 identity in app live-evidence tests), and adversarial malformed
    receipts. The full SDK suite needs Anvil on PATH and the
    `forge build` artifacts in `out/` first (`docs/QUICKSTART.md` §3
    gives the exact order).
@@ -185,7 +185,7 @@ deployment are unchanged. That does not mean the contracts are
 proven bug-free — only that this suite, as written, now passes in
 full; the open limitations below (R-23, QuotaEngine, MED-1 bound)
 stand exactly as before. The other suites are green as measured:
-SDK **315/315**, dashboard app **326/326**, detector **377/377**,
+SDK **315/315**, dashboard app **350/350**, detector **377/377**,
 monitor **38/38** (provenance and commands: `README.md` "Test
 evidence", `docs/QUICKSTART.md` §3). The submission bundle is 105
 files (`submission-bundle/MANIFEST.md`).

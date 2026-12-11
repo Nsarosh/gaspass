@@ -7,8 +7,8 @@ Pacific Mainnet), and every other chain ID. There is no override.
 
 **Status (8.5.81, 2026-12-11):** this procedure **has been executed**
 — the singleton and per-policy unit deployments are live on Atlantic
-(VerifyDeployment 24/0/0; two successful sponsored UserOps via direct
-`handleOps`; see `../SUBMISSION_README.md`). The filled deployment
+(VerifyDeployment 24/0/0; three successful sponsored UserOps via direct
+`handleOps` (op2/op3 empty-batch, op4 real ReferenceApp target call); see `../SUBMISSION_README.md`). The filled deployment
 record is in the main repo (`verified: true`, commit `91998ce`); the
 worktree `deployments/atlantic-testnet.json` is the unfilled template
 and is **not** the record. The prerequisite table in §1 and the

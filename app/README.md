@@ -81,7 +81,7 @@ Copy `.env.example` to `.env` and fill in locally. Never commit `.env`.
 | Accounting | Accounting Center — I1 reconciliation (realised, unspent reserve, settled cost) | Sergeant 2 (8.5.79) |
 | Policy Optimizer | Current vs recommended policy, budget/spend projections, risk indicators, Apply (local draft only) / Reject — never auto-applies | Sergeant 1 (Feature 1) |
 | Developer Hub | SDK install, quick start, API reference, templates, example DApp, error reference, network config, eligibility | Sergeant 3 (8.5.79) |
-| Proof & Verification | Deployment addresses, live UserOps (op1–op3), VerifyDeployment 24/0/0, B2 P3/P4, D1–D10, tests, gas, open limitations | Sergeant 3 (8.5.79) |
+| Proof & Verification | Deployment addresses, live UserOps (op1–op4; op4 real target call, direct handleOps), VerifyDeployment 24/0/0, B2 P3/P4, D1–D10, tests, gas, open limitations | Sergeant 3 (8.5.79) |
 | Settings | Data source, RPC override, theme, live deployment record | Sergeant 1 + S3 (8.5.79) |
 
 The Developer Hub and Proof & Verification Center show documentation / the verified

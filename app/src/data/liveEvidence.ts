@@ -13,9 +13,12 @@
  *   verdict, storm breakdown, spend-rate watch, event scan)
  * - ~/workspace/8576-live-proof/s3/S3_Monitoring_Report.md (dated
  *   2026-12-11 Dhaka)
+ * - evidence/live-target-call/RESULT.md + results.json (op4, the real
+ *   ReferenceApp run(1) target call via direct EntryPoint.handleOps,
+ *   2026-12-11 evening Dhaka; no bundler claim)
  *
  * HONESTY RULES for this module:
- * - The ONLY live UserOps are op1/op2/op3. Nothing else is listed here.
+ * - The ONLY live UserOps are op1/op2/op3/op4. Nothing else is listed here.
  * - Amounts are bigint gwei (exact). The I1 identity
  *   realised + unspentReserve == settledCost is COMPUTED here, never
  *   asserted by a hardcoded boolean — see `opAccounting()` and
@@ -58,7 +61,7 @@ export function formatGweiAsPhrs(gwei: bigint): string {
 }
 
 export const LIVE_EVIDENCE_SOURCE =
-  'Phase 8.5.76 live proof (2026-12-11 Dhaka) — dossier + s1/results.json + s3/monitor-report-public.json';
+  'Phase 8.5.76 live proof + op4 live target call (2026-12-11 Dhaka) — dossier/results.json + evidence/live-target-call/results.json';
 export const LIVE_EVIDENCE_DATE = '2026-12-11';
 
 /** Verified deployment addresses (8.5.76 artifacts + the main repo's
@@ -106,7 +109,7 @@ export interface LiveOpSettlement {
 }
 
 export interface LiveOp {
-  tag: 'op1-singleton' | 'op2-unit' | 'op3-singleton';
+  tag: 'op1-singleton' | 'op2-unit' | 'op3-singleton' | 'op4-unit';
   paymasterKind: 'singleton' | 'unit';
   paymaster: string;
   policyId: string;
@@ -125,7 +128,7 @@ export interface LiveOp {
   settlement: LiveOpSettlement | null;
 }
 
-/** The three live UserOps. The ONLY live UserOps that exist. */
+/** The four live UserOps. The ONLY live UserOps that exist. */
 export const LIVE_OPS: readonly LiveOp[] = [
   {
     tag: 'op1-singleton',
@@ -228,6 +231,44 @@ export const LIVE_OPS: readonly LiveOp[] = [
       residueGwei: 807n,
     },
   },
+  {
+    tag: 'op4-unit',
+    paymasterKind: 'unit',
+    paymaster: LIVE_ADDRESSES.unitPaymaster,
+    policyId: LIVE_ADDRESSES.unitPolicy,
+    reservation: LIVE_ADDRESSES.unitReservation,
+    account: LIVE_ADDRESSES.liveAccount,
+    userOpHash: '0xee3f8ebe54c70c02de79a19dcd7683f204690ccde9659f18eb9c5bc6f26a8426',
+    nonce: 2,
+    worstCaseGwei: 1_170_000n,
+    reserveTx: {
+      hash: '0x71e99abff949285efb0af11078c747383ec3b1702fa75eb2e8608b0f3fe6720d',
+      block: 34_421_726,
+      gasUsed: 342_358,
+    },
+    handleOpsTx: {
+      hash: '0x78f75f252e4755a6522b76d886cc01cc607c78bb0ee3f842835767872e4dd168',
+      block: 34_421_761,
+      gasUsed: 486_296,
+      status: 1,
+    },
+    outcome:
+      'SUCCESS — real target call execute(ReferenceApp, 0, run(1)) via the unit paymaster and direct EntryPoint.handleOps (no bundler; bundler transport remains unproven).',
+    failureReason: null,
+    uoe: { actualGasCostGwei: 534_051n, actualGasUsed: 534_051n, success: true },
+    settlement: {
+      preGwei: 262_122n,
+      streamPortionGwei: 0n,
+      baseGwei: 912_122n,
+      reserveGwei: 650_000n,
+      epPostOpShareGwei: 271_929n,
+      unspentGwei: 378_071n,
+      settledSpentGwei: 533_225n,
+      depositBeforeWei: 1_999_322_943_000_000_000n,
+      depositAfterWei: 1_998_788_892_000_000_000n,
+      residueGwei: -826n,
+    },
+  },
 ] as const;
 
 export interface OpAccounting {
@@ -270,7 +311,7 @@ export function opAccounting(op: LiveOp): OpAccounting | null {
   };
 }
 
-/** Totals across the settled ops (op2 + op3), computed — not hardcoded. */
+/** Totals across the settled ops (op2 + op3 + op4), computed — not hardcoded. */
 export function accountingTotals(): {
   realisedGwei: bigint;
   unspentGwei: bigint;
@@ -332,7 +373,7 @@ export function verifyLiveEvidence(): string[] {
     }
   }
   const t = accountingTotals();
-  if (t.settledOps !== 2) failures.push(`expected 2 settled ops, got ${t.settledOps}`);
+  if (t.settledOps !== 3) failures.push(`expected 3 settled ops, got ${t.settledOps}`);
   if (t.realisedGwei + t.unspentGwei !== t.settledGwei)
     failures.push('totals: realised + unspent != settled');
   return failures;
@@ -422,7 +463,7 @@ export const MONITOR_SNAPSHOT = {
 export const OPEN_LIMITATIONS = {
   streamsOff: {
     title: 'Streams OFF',
-    body: 'No stream controller is configured on the live deployment (zero address, no pin). Both live ops settled base-only (stream portion 0). The stream-settled I1 variant is unproven, and no stream lifecycle exists to display.',
+    body: 'No stream controller is configured on the live deployment (zero address, no pin). All three settled live ops (op2/op3/op4) settled base-only (stream portion 0). The stream-settled I1 variant is unproven, and no stream lifecycle exists to display.',
   },
   quotaEngine: {
     title: 'QuotaEngine — advisory-only (owner decision)',
@@ -442,7 +483,7 @@ export const OPEN_LIMITATIONS = {
   },
   residueDrift: {
     title: 'Residue drift — open question',
-    body: 'The +807 / +2,517 gwei reconstruction gap (settledSpent understates the EntryPoint charge per op) is two samples only, both first-writes. Whether it is per-op noise or accumulating drift is unknown; at a linear rate ~1,240 singleton ops (~400 unit ops) would reach the 0.001-ether delta.',
+    body: 'The reconstruction residues are +2,517 gwei (op2), +807 gwei (op3) and −826 gwei (op4): three samples with mixed sign. Whether this is per-op noise or accumulating drift is unknown; the samples do not support a linear-drift claim.',
   },
   r23: {
     title: 'R-23 — OPEN',

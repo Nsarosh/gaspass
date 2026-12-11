@@ -305,11 +305,11 @@ export function Reservations({ adapter, query, refreshTick }: ScreenProps) {
         </p>
       </Card>
 
-      {/* Live evidence (Phase 8.5.76) — the only real reserve() calls.
-          Demo rows below are labelled DEMO; these three are measured. */}
+      {/* Live evidence — the only real reserve() calls.
+          Demo rows below are labelled DEMO; these four are measured. */}
       <Card className="section-gap">
         <CardHead
-          title="Live reservations — the only real ones (Phase 8.5.76)"
+          title="Live reservations — the only real ones"
           sub="Each live UserOp was preceded by a mined reserve() for its exact hash. Worst case 1,170,000 gwei each."
         />
         <div className="table-wrap">

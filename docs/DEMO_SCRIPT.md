@@ -18,8 +18,9 @@ Verification screen captured against live chain reads at block
 RPC connection / configured-address check / historical verified
 deployment record, kept separate), the evidence-record banner ("not
 demo data, not live feed"), deployed commit `91998ce`,
-VerifyDeployment 24/0/0, and the 3 live UserOps (op2/op3 succeeded,
-op1 failed AA95). It is a capture, not current state: the
+VerifyDeployment 24/0/0, and the live UserOps shown in that capture
+(op2/op3 succeeded, op1 failed AA95; op4 real target call came later
+and is in the current dashboard evidence). It is a capture, not current state: the
 configured-address axis honestly reads UNKNOWN for that session, and
 the caption must say so. Do not use the Overview capture
 (`final-live-overview.png`) first — it shows an empty inspection form.
@@ -85,12 +86,12 @@ pinned output and `sdk/test/quickstart.test.ts`.
 
 > "GasPass itself is deployed on Atlantic in two topologies —
 > singleton and per-policy unit — VerifyDeployment 24 passed, 0
-> failed, at commit 91998ce. Three live UserOps: op1 failed AA95 out
+> failed, at commit 91998ce. Four live UserOps: op1 failed AA95 out
 > of gas, diagnosed by replay, fix recorded in the runbook; op2 and
 > op3 succeeded, and the accounting identity — realised cost plus
 > unspent reserve equals settled cost — held wei-exactly: 677,057
 > plus 241,184 equals 918,241 gwei on op2. Both successful ops were
-> empty-batch no-ops under empty allowlists; a fourth op then proved
+> empty-batch no-ops under empty allowlists; op4 then proved
 > a real target call — ReferenceApp run(1) through the unit paymaster
 > via direct handleOps, I1 wei-exact — and bundler transport remains
 > unproven, as stated in the README."
@@ -108,7 +109,7 @@ op3 tx
 > streams are off; there is no public bundler and no live detector
 > feed; audits in the repo are agent audits, not an independent
 > external audit. Test suites: SDK, app and Foundry all green —
-> Foundry 1,562 passed / 0 failed / 0 skipped; SDK 315/315, app 326/326. The native willPay adapter is deployed as a parity-only policy ledger (holds no funds, pays no gas, no live native sponsorship)."
+> Foundry 1,562 passed / 0 failed / 0 skipped; SDK 315/315, app 350/350. The native willPay adapter is deployed as a parity-only policy ledger (holds no funds, pays no gas, no live native sponsorship)."
 
 ## Fallback if live RPC / explorer is unavailable
 

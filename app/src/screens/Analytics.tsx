@@ -5,7 +5,7 @@
  * this screen renders an explicit empty state — never invented history.
  *
  * Phase 8.5.79 (Sergeant 2) addition: a "Live evidence" section built
- * ONLY from the three measured live UserOps (op1–op3, Phase 8.5.76) and
+ * ONLY from the four measured live UserOps (op1–op4) and
  * the monitor scan window. It renders in both modes, labelled as
  * evidence, because it is measured data — not adapter data.
  *
@@ -168,7 +168,7 @@ export function Analytics({ adapter, query, refreshTick }: ScreenProps) {
       <div className="section-gap">
         <SnapshotBanner title="Live evidence — the only measured points">
           The utilization series above is demo sample data (or unavailable live, no indexer). The
-          panels below are the only measured live points that exist: the 3 live UserOps and the
+          panels below are the only measured live points that exist: the 4 live UserOps and the
           monitor scan window [{MONITOR_SNAPSHOT.window.fromBlock.toLocaleString('en-US')}–
           {MONITOR_SNAPSHOT.window.toBlock.toLocaleString('en-US')}]. Nothing is extrapolated from them.
         </SnapshotBanner>
@@ -214,10 +214,11 @@ export function Analytics({ adapter, query, refreshTick }: ScreenProps) {
         />
         <EventHeatmap cells={scanWindowHeatCells()} columns={14} />
         <p className="muted text-125 mt-5 mb-0">
-          Sparse is honest: 26,618 blocks scanned, 2 successful UserOps + 1 reverted bundle tx, 0
-          PostOpRevertReason events, 0 malformed logs. A heatmap that looked busy would be invented.
-          The two successes are 75 blocks apart (op2 block 34,356,572; op3 block 34,356,647); op1
-          reverted at block 34,355,831.
+          Sparse is honest: in this historical scan window, 26,618 blocks scanned, 2 successful
+          UserOps + 1 reverted bundle tx, 0 PostOpRevertReason events, 0 malformed logs. A heatmap
+          that looked busy would be invented. The two successes in the window are 75 blocks apart
+          (op2 block 34,356,572; op3 block 34,356,647); op1 reverted at block 34,355,831. op4 (real
+          target call, block 34,421,761) is outside this historical window and is in the cost panels above.
         </p>
         <ProvenanceLine provenance={{ kind: 'record', detail: `monitor snapshot block ${snapshotPosture().block.toLocaleString('en-US')}`, age: snapshotPosture().ageLabel }} />
       </Card>

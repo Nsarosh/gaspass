@@ -1,3 +1,8 @@
+# Submission Readiness — GasPass (current state 2026-12-11 evening; historical evaluations preserved below)
+
+**Current state:** public repo https://github.com/Nsarosh/gaspass (main, MIT), hosted live-default demo https://nsarosh.github.io/gaspass/, demo video release demo-v3, deadline owner-confirmed 19 Dec 2026 21:59 Asia/Dhaka (ready 15 Dec, submit 18 Dec). Counts: Foundry 1,562/0/0, SDK 315/315, app 350/350, detector 377/377, monitor 38/38, CI 5 jobs. Live proof is four UserOps: op1 failed AA95; op2/op3 empty-batch successes; op4 real ReferenceApp run(1) target call via direct EntryPoint.handleOps (tx 0x78f75f252e4755a6522b76d886cc01cc607c78bb0ee3f842835767872e4dd168, success=true, I1 wei-exact; bundler unproven). Native willPay adapter deployed 0x044636D5c9C8c1d8061FACBBa4722183f3242DfA as parity-only policy ledger (not live native sponsorship). Remaining: registration/track confirmation, team/contact details, Dec 15 email decision, final go + live-form screenshot. The Phase 8.5.85-and-earlier narrative below is preserved as history and superseded where it conflicts with this banner.
+
+---
 # Submission Readiness — GasPass Phase 8.5.85 packaging redo (reconciled to HEAD `f56148a`; §§6–8 preserve the 8.5.80/8.5.81 historical evaluations)
 
 **Date:** 2026-12-11 (Asia/Dhaka) · **Worktree:** `~/workspace/8577-nemotron-audit/worktree`
@@ -56,11 +61,11 @@ or authorised in this phase, and none is authorised by this report.
 
 - **PostOpRevertReason live decoding NOT proven** — no live instance; no such
   event in the GasPass contracts (only in the EntryPoint v0.7 interface).
-- **Stream-settled I1 variant unproven** — streams OFF; both live ops settled
-  base-only.
-- **Live history is exactly 3 UserOps** (op1 failed AA95, op2/op3 succeeded);
-  both were empty-batch no-ops (empty allowlists); **no real target call
-  proven** (needs a policy update — owner decision).
+- **Stream-settled I1 variant unproven** — streams OFF; all settled live ops
+  (op2/op3/op4) settled base-only.
+- **Live history is exactly 4 UserOps** (op1 failed AA95, op2/op3/op4
+  succeeded); op2/op3 were empty-batch no-ops (empty allowlists); op4 proved
+  a real target call via direct handleOps (bundler unproven).
 - **D2 fallback events + detector alerts UNAVAILABLE live** (no detector feed
   wired; no dedicated fallback event).
 - **Dashboard live-adapter path not exercised against Atlantic**; no detector

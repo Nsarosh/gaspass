@@ -5,7 +5,7 @@ Phase 8.5.94 Session 9 draft. **Nothing in this file has been submitted
 or emailed.** (The demo video v3 release, the public repo, and the hosted demo
 https://nsarosh.github.io/gaspass/ are already live.) Owner final go + live-form screenshot
 remain hard gates (see `SUBMISSION_DAY_RUNBOOK.md`). Current evidence
-state: Foundry 1,562/0/0, SDK 315/315, app 326/326, submission bundle
+state: Foundry 1,562/0/0, SDK 315/315, app 350/350, submission bundle
 105 files, kata evidence pack, `./judge-repro.sh`, preflight-guard CLI,
 native willPay adapter deployed as a parity-only policy ledger and a
 real target call proven live via direct handleOps (Option A+B,
@@ -187,12 +187,13 @@ Two topologies are deployed on Atlantic: a singleton paymaster and a
 per-policy unit paymaster (a compromised sponsor is bounded to its own
 policy's deposit). VerifyDeployment: 24 passed / 0 failed / 0 warnings
 (historical deployment record, commit 91998ce). Live proof is exactly
-three UserOps: one failed on-chain (AA95 out of gas, diagnosed by replay,
-fix recorded), two succeeded with the accounting identity
+four UserOps: one failed on-chain (AA95 out of gas, diagnosed by replay,
+fix recorded), three succeeded with the accounting identity
 realised + unspent reserve = settled exact to the wei
-(677,057 + 241,184 = 918,241 gwei; 644,597 + 256,574 = 901,171 gwei).
-Honest scope: those two successes were empty-batch no-ops under empty
-allowlists. A fourth op (2026-12-11) then proved a real target call:
+(677,057 + 241,184 = 918,241 gwei; 644,597 + 256,574 = 901,171 gwei;
+534,051 + 378,071 = 912,122 gwei).
+Honest scope: op2/op3 were empty-batch no-ops under empty
+allowlists. op4 (2026-12-11) then proved a real target call:
 ReferenceApp run(1) executed through the unit paymaster via direct
 EntryPoint.handleOps (tx
 0x78f75f252e4755a6522b76d886cc01cc607c78bb0ee3f842835767872e4dd168,
@@ -252,7 +253,7 @@ adversarial roles/overflow/freeze + fuzz). Zero changes to the
 existing production contracts.
 
 Tests: SDK 315/315 (incl. 14 preflight-CLI tests), dashboard app
-326/326, detector 377/377, monitor 38/38; Foundry 1,562 passed /
+350/350, detector 377/377, monitor 38/38; Foundry 1,562 passed /
 0 failed / 0 skipped (105 suites, exit 0 — fully green, incl. the 35
 native willPay adapter tests; Phase 8.5.96 fixed the former 56
 failures + 2 skips, which were test-rig setup and outdated
@@ -334,7 +335,7 @@ GasPassWillPayPolicy (Option B): deployed
 block 34,422,035 — own-funded self-administered policy ledger,
 Decision 0/8/9 parity only, NOT live native 0x53 sponsorship
 (evidence/native-willpay-adapter/RESULT.md).
-GasPass live UserOps: op2 (unit, success) tx 0xa2015281f008e049ee1ccb78c21a7925312465dfae743ef83cb088c3eae18084, block 34,356,572; op3 (singleton, success) tx 0xe929c8765f452cfeb6a022a1db619d6b4b2a020f2d21f0ba726739083dd4f195, block 34,356,647. Both empty-batch no-ops; accounting identity exact to the wei (see long description). op1 failed on-chain (AA95 out of gas, block 34,355,831), diagnosed and disclosed.
+GasPass live UserOps: op2 (unit, success) tx 0xa2015281f008e049ee1ccb78c21a7925312465dfae743ef83cb088c3eae18084, block 34,356,572; op3 (singleton, success) tx 0xe929c8765f452cfeb6a022a1db619d6b4b2a020f2d21f0ba726739083dd4f195, block 34,356,647; op4 (unit, real target call run(1), success, direct handleOps, bundler unproven) tx 0x78f75f252e4755a6522b76d886cc01cc607c78bb0ee3f842835767872e4dd168, block 34,421,761. op2/op3 empty-batch no-ops; accounting identity exact to the wei on all three successes (see long description). op1 failed on-chain (AA95 out of gas, block 34,355,831), diagnosed and disclosed.
 Full records: evidence/challenge-sponsor/RESULTS.md and JSON beside it in the repo. Per-case kata-format pack: evidence/challenge-sponsor/KATA_EVIDENCE.md (Cases 1-2 broadcast: boundary A, control B; Cases 3-6 zero-spend checkPayment: exact edge Decision 0, +1 wei Decision 9, gasLimit 300,001 Decision 8, zero-quota Decision 9 — each with prediction, receipt/call outcome, remainingBudgetWei before/after + block height, and verdict).
 ```
 
@@ -344,7 +345,7 @@ Full records: evidence/challenge-sponsor/RESULTS.md and JSON beside it in the re
 1. Clone https://github.com/Nsarosh/gaspass (public, main, MIT). Read README.md, then SUBMISSION_README.md and EVIDENCE_PACK_INDEX.md. Criterion-by-criterion evidence map + 5-minute judge path: docs/EVALUATOR_CHECKLIST.md.
 2. One-command reproduction (Node >= 20): ./judge-repro.sh from the repo root. It checks the environment, installs SDK dependencies once if needed (the one step that may need network; everything after runs offline), then runs the offline quickstart, a curated simulation/explainability/reconcile/preflight test subset, and the recorded Decision-parity cases, ending in an honest PASS/FAIL verdict with non-zero exit on any failure. No wallet, signing, secrets, or transaction. It does not run the full Foundry/app/SDK suites (step 4).
 3. Offline quickstart alone: npm --prefix sdk install (once, may need network), then npm --prefix sdk run example:quickstart. It simulates the exact quota edge (accept, Decision 0) and the +1 wei over-edge (reject, Decision 9 with remediation), reconciles boundary A and control B wei-exactly, then shows a 1-wei tamper flipping the verdict to mismatch. Expected output: docs/QUICKSTART.md. Preflight-guard CLI demo: npm --prefix sdk run preflight -- --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02 (preflight only, no transaction sent; sdk/PREFLIGHT_CLI.md lists the evidence-parity cases and exit codes).
-4. Test suites: npm --prefix sdk test (315/315; needs Anvil on PATH and forge build artifacts first — docs/QUICKSTART.md section 3 gives the exact order); dashboard app suite 326/326. Foundry: 1,562 passed / 0 failed / 0 skipped (105 suites, fully green, exit 0).
+4. Test suites: npm --prefix sdk test (315/315; needs Anvil on PATH and forge build artifacts first — docs/QUICKSTART.md section 3 gives the exact order); dashboard app suite 350/350. Foundry: 1,562 passed / 0 failed / 0 skipped (105 suites, fully green, exit 0).
 5. On-chain check: fetch the boundary/control tx hashes from any Atlantic RPC/explorer (eth_getTransactionReceipt); confirm receipt status, the QuotaReserved log, and quota/balance state at block-1 vs the receipt block; feed those values into reconcileReceipt (sdk/RECONCILE.md). Reconciliation proves supplied pieces agree; chain truth requires a receipt source you trust.
 6. Deployment verification script: scripts/VerifyDeployment.s.sol (historical result 24/0/0 at deployment commit 91998ce; record in deployments/atlantic-testnet.json).
 Kata evidence pack: evidence/challenge-sponsor/KATA_EVIDENCE.md. Native willPay adapter (deployed policy ledger, parity only): docs/NATIVE_WILLPAY_ADAPTER.md + evidence/native-willpay-adapter/. Live target call: evidence/live-target-call/. Demo video: https://github.com/Nsarosh/gaspass/releases/tag/demo-v3 (script docs/DEMO_SCRIPT.md). Architecture: docs/ARCHITECTURE_OVERVIEW.md. Limitations one-pager: docs/LIMITATIONS.md.

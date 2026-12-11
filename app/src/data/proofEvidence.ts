@@ -3,7 +3,7 @@
  * the Proof & Verification Center (Phase 8.5.79, Sergeant 3).
  *
  * Pure data, no network, no adapter. This module covers the evidence
- * that `liveEvidence.ts` (Sergeant 2 — the three live UserOps and the
+ * that `liveEvidence.ts` (Sergeant 2 — the four live UserOps and the
  * monitor snapshot) does NOT: deployment verification, B2 provenance,
  * the D1–D10 decision rows, test-suite results, and gas benchmarks.
  * The two modules are complementary; the Proof screen imports both
@@ -134,16 +134,16 @@ export const PROOF_LEDGER_HEADLINE = {
 } as const;
 
 /* ------------------------------------------------------------------ */
-/* Test evidence — Foundry Phase 8.5.96; other rows Phase 8.5.84 battery    */
+/* Test evidence — current counts (Foundry 8.5.97, SDK/app current)       */
 /* ------------------------------------------------------------------ */
 
 export const TEST_EVIDENCE = {
   foundry: {
-    passed: 1_527,
+    passed: 1_562,
     failed: 0,
     skipped: 0,
-    total: 1_527,
-    note: 'Phase 8.5.96: 1,527/0/0 (104 suites, exit 0, fully green). The former 56 failures + 2 skips (1,469/56/2 at 8.5.84) were 21 test-rig setup + 35 outdated expectations, zero contract bugs; fix touched tests/ only.',
+    total: 1_562,
+    note: 'Current: 1,562/0/0 (105 suites, exit 0, fully green; +35 native willPay adapter tests Phase 8.5.97). The former 56 failures + 2 skips were 21 test-rig setup + 35 outdated expectations, zero contract bugs.',
   },
   quotaProof: {
     scenarios: '16/16 PASS',
@@ -151,8 +151,8 @@ export const TEST_EVIDENCE = {
     note: '26 scenarios + 13 adversarial + 13 gas + 1 fully-configured deadlock pin. Anvil real-tx evidence for scenarios 1, 2, 4, 5, 6, 11, 14, 16 (scripts/QuotaProofSim.s.sol).',
   },
   sdk: {
-    vitest: '185/185 (14 files)',
-    note: 'Phase 8.5.84: 185/185; build, typecheck and typecheck:examples all exit 0.',
+    vitest: '315/315',
+    note: 'Current SDK suite: 315/315; build, typecheck and typecheck:examples all exit 0.',
   },
   app: {
     typecheck: 'exit 0',
@@ -160,12 +160,13 @@ export const TEST_EVIDENCE = {
     optimizer: '19/19',
     rejections: '7/7',
     intelligence: '49/49',
-    evidence: '84/84',
-    proof: '76/76',
-    hardening: '53/53',
-    note: 'App battery re-run at Phase 8.5.84: 288/288 checks (19 optimizer + 7 rejections + 49 intelligence + 84 live-evidence + 76 proof-evidence + 53 hardening), typecheck exit 0, build exit 0.',
+    evidence: '107/107',
+    proof: '77/77',
+    hardening: '72/72',
+    simulation: '19/19',
+    note: 'Current app battery: 350/350 checks (19 optimizer + 7 rejections + 49 intelligence + 107 live-evidence + 77 proof-evidence + 72 hardening + 19 simulation), typecheck exit 0, build exit 0.',
   },
-  source: 'Foundry Phase 8.5.96; SDK/app rows Phase 8.5.84 coordinator-verified battery',
+  source: 'Current gate counts (Foundry 8.5.97; SDK/app current battery)',
 } as const;
 
 /* ------------------------------------------------------------------ */
@@ -234,6 +235,7 @@ export const DEPLOYMENT_CONTRACTS: readonly DeploymentContractRow[] = [
   { contract: 'SelfDefendingController', address: '0x11b6d8c46f3ea863bd29415f96f19d58d59fc68b', note: 'Defender for the singleton unit.' },
   { contract: 'GasPassNFT', address: '0xe87176463ce09285a129d05a7eacca053b15d739', note: 'Entitlement token.' },
   { contract: 'SponsorshipReservation', address: '0xc65bee0c4c8a5a359270c987acc6b3c43ddee493', note: 'Singleton reservation contract.' },
+  { contract: 'GasPassWillPayPolicy (native adapter)', address: '0x044636d5c9c8c1d8061facbba4722183f3242dfa', note: 'Deployed 2026-12-11 as an own-funded policy ledger — Decision 0/8/9 parity only; holds no funds, pays no gas, NOT live native type-0x53 sponsorship (organizer-gated funding not performed).' },
   { contract: 'GasStreamController', address: null, note: 'NOT DEPLOYED — streams OFF (streamsEnabled false, no pin).' },
   { contract: 'TrustRegistry', address: null, note: 'NOT DEPLOYED — dormant; zero references outside ConfigureGasPass / VerifyDeployment.' },
   { contract: 'Policy (singleton)', address: '0xd84e87f8630199f4aed996a0f34f3a79804d9a0f9dddfe39283620e4bb544fc3', note: 'policyId (bytes32), not an address — the singleton policy.' },

@@ -90,12 +90,12 @@ preserved as history, not rewritten.
 |---|---|
 | `UI_DESIGN_SYSTEM.md` | Design system, light + dark themes |
 | `ACCESSIBILITY_REPORT.md` | WCAG 2.2 AA assessment (contrast recomputation; no screen-reader session) |
-| `UI_TEST_REPORT.md` | UI test report (historical counts; current app battery is 326/326) |
+| `UI_TEST_REPORT.md` | UI test report (historical counts; current app battery is 350/350) |
 | `DASHBOARD_GUIDE.md`, `app/DASHBOARD_GUIDE.md` | Dashboard guide incl. live UserOps and verification figures |
 | `FRONTEND_ARCHITECTURE.md`, `COMPONENT_INVENTORY.md` | Frontend structure and component inventory |
 | `app/README.md` | App overview |
 | `app/docs/screenshots/` | 23 overhaul screenshots 01–23 (dark/light/mobile/404, Phase 8.5.83) + 6 final live/demo PNGs + `app/docs/screenshots/screenshot-report.json` |
-| `app/src/data/liveEvidence.ts` | Live deployment addresses and op1–op3 evidence (source of truth for live figures; I1 computed, not hardcoded) |
+| `app/src/data/liveEvidence.ts` | Live deployment addresses and op1–op4 evidence (source of truth for live figures; I1 computed, not hardcoded; op4 direct handleOps, bundler unproven) |
 | `app/src/data/proofEvidence.ts` | VerifyDeployment 24/0/0, B2 P3/P4, D1–D10, sizes, deployment table |
 
 ## Deployment and operations
@@ -104,7 +104,7 @@ preserved as history, not rewritten.
 |---|---|---|
 | `docs/ATLANTIC_DEPLOYMENT_RUNBOOK.md` | worktree | Deployment runbook incl. the AA95 `forge -g 250` fix |
 | `docs/BUNDLER.md` | worktree | Bundler notes (no public bundler locally) |
-| `deployments/atlantic-testnet.json` | worktree | **Filled historical deployment record** (`verified: true`, historical commit `91998ce`, Atlantic 688689, VerifyDeployment 24/0/0): singleton addresses, 5 ether deposit, streams disabled; brought onto this branch 8.5.87 S2 — historical evidence, not current RPC health. Unit addresses + op2/op3 I1 in `SUBMISSION_README.md` |
+| `deployments/atlantic-testnet.json` | worktree | **Filled historical deployment record** (`verified: true`, historical commit `91998ce`, Atlantic 688689, VerifyDeployment 24/0/0): singleton addresses, 5 ether deposit, streams disabled; brought onto this branch 8.5.87 S2 — historical evidence, not current RPC health. Unit addresses + op2/op3/op4 I1 in `SUBMISSION_README.md` |
 | `~/workspace/pharos-gaspass/deployments/atlantic-testnet.json` | **external** (main repo, commit `91998ce`) | Original filled record the worktree copy was sourced from read-only (main repo not modified) |
 | `~/workspace/8547-deploy-ready/s1-runbook-rehearsal/Deployment_Runbook.md` | **external** | Rehearsal copy of the runbook (also updated with `forge -g 250`) |
 
@@ -143,7 +143,7 @@ Phase 8.5.96 / 8.5.89 states)
   last re-evaluated 8.5.80: **5 PASS / 3 PARTIAL / 0 OPEN**; readiness
   then **6 PASS / 0 FAIL / 3 PARTIAL / 2 PASS-with-note** (not re-scored
   at HEAD).
-- App tests: **326/326** (19+7+49+84+76+72+19), typecheck exit 0,
+- App tests: **350/350** (19+7+49+107+77+72+19), typecheck exit 0,
   build exit 0, WCAG 2.2 AA PASS; 23 overhaul + 6 final screenshots.
 - `forge build --sizes`: paymaster 23,520 B (margin 1,056 B), library
   22,793 B (1,783 B), QuotaEngine 23,856 B (720 B) — compiled sizes;

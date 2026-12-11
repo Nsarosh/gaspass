@@ -11,12 +11,12 @@
  * Sergeant 3), rendered in BOTH demo and live mode and labelled as such.
  *
  * Honesty rules for this screen:
- * - The ONLY live UserOps are op1/op2/op3. Nothing else is listed.
+ * - The ONLY live UserOps are op1/op2/op3/op4. Nothing else is listed.
  * - Reconciliation badges are COMPUTED from the values (S2's
  *   ReconciliationPanel), never hardcoded PASS.
  * - Uncomfortable rows are shown, not softened: D-3 REFUTED, D-6 NOT
  *   PROVEN, the open limitations. (Foundry suite fully green since
- *   Phase 8.5.96: 1,527/0/0.)
+ *   Phase 8.5.96; current 1,562/0/0.)
  * - The monitor snapshot is POINT-IN-TIME (pinned block 34,357,252),
  *   not a live feed — its age is shown. */
 import { useMemo, useState } from 'react';
@@ -120,7 +120,7 @@ export function ProofVerification() {
         <div className="kv-cell"><div className="kv-label">Network</div><div className="kv-value" style={{ fontSize: 15 }}>Pharos Atlantic Testnet</div><div className="kv-sub num">chain 688689</div><ProvenanceLine provenance={RECORD_PROV} /></div>
         <div className="kv-cell"><div className="kv-label">Deployed commit</div><div className="kv-value mono" style={{ fontSize: 15 }}>{REPO_FACTS.deployedCommitShort}</div><div className="kv-sub">verified deployment record</div><ProvenanceLine provenance={RECORD_PROV} /></div>
         <div className="kv-cell"><div className="kv-label">VerifyDeployment</div><div className="kv-value num" style={{ fontSize: 15 }}>{VERIFY_DEPLOYMENT.pass}/{VERIFY_DEPLOYMENT.failures}/{VERIFY_DEPLOYMENT.warnings}</div><div className="kv-sub">{VERIFY_DEPLOYMENT.result} · {VERIFY_DEPLOYMENT.phase}</div><ProvenanceLine provenance={RECORD_PROV} /></div>
-        <div className="kv-cell"><div className="kv-label">Live UserOps</div><div className="kv-value num" style={{ fontSize: 15 }}>3</div><div className="kv-sub">op2/op3 succeeded · op1 failed (AA95)</div><ProvenanceLine provenance={RECORD_PROV} /></div>
+        <div className="kv-cell"><div className="kv-label">Live UserOps</div><div className="kv-value num" style={{ fontSize: 15 }}>4</div><div className="kv-sub">op2/op3/op4 succeeded · op1 failed (AA95)</div><ProvenanceLine provenance={RECORD_PROV} /></div>
       </div>
 
       <Tabs ariaLabel="Proof and verification sections" idPrefix="proof" tabs={TABS} value={tab} onChange={setTab} />
@@ -150,7 +150,7 @@ export function ProofVerification() {
               <GasPassNetworkDiagram provenance={RECORD_PROV} />
               <p className="secondary" style={{ fontSize: 12.5, marginTop: 8 }}>
                 Live account <code className="mono">{LIVE_ADDRESSES.liveAccount.slice(0, 8)}…{LIVE_ADDRESSES.liveAccount.slice(-4)}</code>{' '}
-                submitted the three live UserOps through EntryPoint v0.7.
+                submitted the four live UserOps through EntryPoint v0.7 (direct handleOps; bundler unproven).
               </p>
             </Card>
           </div>
@@ -209,8 +209,8 @@ export function ProofVerification() {
         <>
           <Card>
             <CardHead
-              title="The three live UserOperations"
-              sub="The ONLY live UserOps that exist — op2/op3 succeeded, op1 failed. Verified on two RPCs (Phase 8.5.76)."
+              title="The four live UserOperations"
+              sub="The ONLY live UserOps that exist — op2/op3/op4 succeeded, op1 failed. op4 is the real ReferenceApp run(1) target call via direct handleOps (bundler unproven)."
               right={<Badge tone="info">Verified record</Badge>}
             />
             <div className="table-wrap">
@@ -255,7 +255,13 @@ export function ProofVerification() {
               <a href={explorerTxUrl(LIVE_OPS[1].reserveTx.hash)} target="_blank" rel="noreferrer">{LIVE_OPS[1].reserveTx.hash.slice(0, 10)}…</a>{' '}
               (336,727 gas), op3{' '}
               <a href={explorerTxUrl(LIVE_OPS[2].reserveTx.hash)} target="_blank" rel="noreferrer">{LIVE_OPS[2].reserveTx.hash.slice(0, 10)}…</a>{' '}
-              (285,439 gas). Full detail: ~/workspace/8576-live-proof/Phase_8_5_76_Live_Proof.md.
+              (285,439 gas), op4{' '}
+              <a href={explorerTxUrl(LIVE_OPS[3].reserveTx.hash)} target="_blank" rel="noreferrer">{LIVE_OPS[3].reserveTx.hash.slice(0, 10)}…</a>{' '}
+              (342,358 gas). op4 executed execute(ReferenceApp, 0, run(1)) after the unit policy allowlist
+              was set to exactly ReferenceApp / 0xa444f5e9; transport was direct EntryPoint.handleOps —
+              no bundler claim. Native willPay adapter 0x044636D5c9C8c1d8061FACBBa4722183f3242DfA is
+              deployed as a parity-only policy ledger (holds no funds, pays no gas; not live native
+              type-0x53 sponsorship). Full detail: evidence/live-target-call/ + evidence/native-willpay-adapter/.
             </p>
           </Card>
 
@@ -272,9 +278,10 @@ export function ProofVerification() {
               }}
             />
             <p className="secondary" style={{ fontSize: 12.5, marginTop: 10 }}>
-              EntryPoint deposit deltas equal the UserOperationEvent actualGasCost exactly (unit: 2 ether →{' '}
-              1,999,322,943,000,000,000; singleton: 5 ether → 4,999,355,403,000,000,000). I1 residues: +2,517 gwei
-              (op2) and +807 gwei (op3) — four orders of magnitude inside the 0.06-ether halt bound.
+              EntryPoint deposit deltas equal the UserOperationEvent actualGasCost exactly (unit op2: 2 ether →{' '}
+              1,999,322,943,000,000,000; singleton op3: 5 ether → 4,999,355,403,000,000,000; unit op4:
+              1,999,322,943,000,000,000 → 1,998,788,892,000,000,000). I1 residues: +2,517 gwei (op2),
+              +807 gwei (op3) and −826 gwei (op4) — far inside the 0.06-ether halt bound.
             </p>
           </Card>
 
@@ -412,7 +419,7 @@ export function ProofVerification() {
         <div role="tabpanel" id="proof-panel-tests" aria-labelledby="proof-tab-tests" tabIndex={0}>
         <>
           <Card>
-            <CardHead title="Test reports" sub="Foundry Phase 8.5.96; SDK/app rows as labelled (coordinator-verified)" />
+            <CardHead title="Test reports" sub="Current counts (Foundry 8.5.97; SDK/app current battery)" />
             <div className="table-wrap">
               <table className="data">
                 <thead><tr><th>Suite</th><th>Result</th><th>Note</th></tr></thead>
@@ -433,17 +440,16 @@ export function ProofVerification() {
                     <td>{TEST_EVIDENCE.sdk.note}</td>
                   </tr>
                   <tr>
-                    <td><strong>App (Phase 8.5.81)</strong></td>
-                    <td className="num">typecheck {TEST_EVIDENCE.app.typecheck} · build {TEST_EVIDENCE.app.build} · optimizer {TEST_EVIDENCE.app.optimizer} · rejections {TEST_EVIDENCE.app.rejections} · intelligence {TEST_EVIDENCE.app.intelligence} · evidence {TEST_EVIDENCE.app.evidence} · proof {TEST_EVIDENCE.app.proof} · hardening {TEST_EVIDENCE.app.hardening} (288/288)</td>
+                    <td><strong>App (current)</strong></td>
+                    <td className="num">typecheck {TEST_EVIDENCE.app.typecheck} · build {TEST_EVIDENCE.app.build} · optimizer {TEST_EVIDENCE.app.optimizer} · rejections {TEST_EVIDENCE.app.rejections} · intelligence {TEST_EVIDENCE.app.intelligence} · evidence {TEST_EVIDENCE.app.evidence} · proof {TEST_EVIDENCE.app.proof} · hardening {TEST_EVIDENCE.app.hardening} · simulation {TEST_EVIDENCE.app.simulation} (350/350)</td>
                     <td>{TEST_EVIDENCE.app.note}</td>
                   </tr>
                 </tbody>
               </table>
             </div>
             <p className="secondary" style={{ fontSize: 12.5, marginTop: 10 }}>
-              Foundry is fully green since Phase 8.5.96 (1,527 passed / 0 failed / 0 skipped); the former
+              Foundry is fully green (current 1,562 passed / 0 failed / 0 skipped); the former
               56 failures + 2 skips were test-rig setup and outdated expectations, zero contract bugs.
-              The app battery above was re-run in full at Phase 8.5.81.
             </p>
           </Card>
 

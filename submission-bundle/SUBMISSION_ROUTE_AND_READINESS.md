@@ -52,7 +52,7 @@ confirmation item (§7).
 - Verification scripts (in-repo: `scripts/VerifyDeployment.s.sol` and the
   test/evidence commands in `README.md`; ChallengeSponsor receipt
   verification per `evidence/challenge-sponsor/TX_PLAN.md`).
-- Transaction hashes: GasPass live proof op2/op3 (in
+- Transaction hashes: GasPass live proof op2/op3/op4 (in
   `SUBMISSION_README.md`) **plus** ChallengeSponsor boundary/control
   hashes (§5, executed and independently verified in Phase 8.5.87).
 
@@ -156,7 +156,7 @@ dashboard guide, live-proof figures. Suggested 2–3 min script if owner
 approves recording: (1) problem + GasPass in one line; (2) dashboard
 overview/trust posture (demo labelled DEMO, live axes separate);
 (3) policy/quota + sponsor intelligence screens; (4) proof screen: op2/
-op3 + I1 identity exact; (5) ChallengeSponsor boundary + B control
+op3/op4 + I1 identity exact; (5) ChallengeSponsor boundary + B control
 receipts once S1 lands; (6) limitations stated plainly (R-23, streams
 OFF, QuotaEngine advisory-only) + repo/verification path. Record only
 with owner approval; never show secrets/wallet keys on screen.

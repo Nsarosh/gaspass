@@ -4,7 +4,7 @@ Phase 8.5.98 (Sergeant 2), 2026-12-11 — rehearsal update of the Phase
 8.5.94 Session 9 runbook. Owner instruction: do not submit early
 (improve/polish mode). Current state at this update: HEAD `4e336a7`
 (= remote `main`, CI 5 jobs green at last verification), Foundry
-1,562/0/0, SDK 315/315, app 326/326, submission bundle 105 files, demo
+1,562/0/0, SDK 315/315, app 350/350, submission bundle 105 files, demo
 v3 release live (https://github.com/Nsarosh/gaspass/releases/tag/demo-v3),
 kata evidence pack + `./judge-repro.sh` + preflight CLI + native
 willPay adapter (deployed parity-only policy ledger) + live target-call evidence all in repo (Option A+B, 2026-12-11).
@@ -78,9 +78,9 @@ Run in order; stop and fix on any failure. Record results + timestamps
    character-for-character against
    `evidence/challenge-sponsor/RESULTS.md`,
    `evidence/challenge-sponsor/KATA_EVIDENCE.md` and
-   `SUBMISSION_README.md` (boundary, control, op2, op3), contract
+   `SUBMISSION_README.md` (boundary, control, op2, op3, op4), contract
    addresses against `deployments/atlantic-testnet.json` / README
-   table, and counts (Foundry 1,562/0/0, SDK 315/315, app 307/307)
+   table, and counts (Foundry 1,562/0/0, SDK 315/315, app 350/350)
    against README/SUBMISSION_README at the submitted HEAD.
 6. **Form recon (read-only):** open
    https://forms.gle/MZh3wVj4VYKg8qb36 ; list the actual fields, order,

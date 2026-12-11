@@ -7,7 +7,7 @@
  * - Operations, success rate, gas totals: the transaction list when
  *   the adapter has one (demo). In live mode the list is unavailable
  *   (no indexer) — the counts fall back to the three VERIFIED live
- *   UserOps (op1 failed, op2 + op3 included) from
+ *   UserOps (op1 failed, op2 + op3 + op4 included) from
  *   `src/data/liveEvidence.ts` (S2's live-evidence base), labelled "Verified record", and
  *   anything beyond those three is "unavailable", never extrapolated.
  * - Average gas per operation: demo rows only (validation + postOp
@@ -146,7 +146,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
         avgGas: null,
         gasRows: 0,
         source: 'record' as SourceKind,
-        note: 'Known live UserOps only (op1–op3, Phase 8.5.76 proof). No indexer — anything beyond these three is unavailable, not zero.',
+        note: 'Known live UserOps only (op1–op4; op4 real target call via direct handleOps, bundler unproven). No indexer — anything beyond these four is unavailable, not zero.',
       };
     }
     return null;
@@ -421,7 +421,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
                 </table>
               </div>
               <p className="secondary text-125 mt-5">
-                Totals across the two successful ops (computed, not hardcoded):{' '}
+                Totals across the three successful ops (computed, not hardcoded):{' '}
                 {formatGwei(liveTotals.realisedGwei)} realised + {formatGwei(liveTotals.unspentGwei)} unspent ={' '}
                 {formatGwei(liveTotals.settledGwei)} settled ({formatGweiAsPhrs(liveTotals.settledGwei)});{' '}
                 {formatGwei(liveTotals.releasedGwei)} released from reservations. I1 status above is
@@ -754,7 +754,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
             <CardHead title="What this dashboard cannot show live" sub="Honest limits, stated where the data would be" />
             <ul className="list-plain">
               <li><strong>Detector alerts &amp; D2 fallback events:</strong> unavailable live — no detector feed is wired into the dashboard and no dedicated fallback event exists in the contracts. Run <code className="mono">detector/monitor/gaspass_monitor.py</code> for the live picture.</li>
-              <li><strong>Full transaction history:</strong> unavailable live — no indexer over EntryPoint <code className="mono">UserOperationEvent</code> logs is configured. Only the three verified live ops above are stated, plus point lookups by hash in the Transaction Explorer.</li>
+              <li><strong>Full transaction history:</strong> unavailable live — no indexer over EntryPoint <code className="mono">UserOperationEvent</code> logs is configured. Only the four verified live ops above are stated, plus point lookups by hash in the Transaction Explorer.</li>
               <li><strong>Streams &amp; trust registry:</strong> unavailable live — streams are OFF on the Atlantic deployment (no stream controller) and no TrustRegistry is deployed, so those reads report UNCONFIGURED / UNKNOWN instead of invented data.</li>
               <li><strong>QuotaEngine:</strong> advisory-only by owner decision; the fully-configured engine is never fed / never passes validation (first-write consume ~243k gas exceeds the 150k forward stipend; <code className="mono">check()</code> 107,855 exceeds the 60k stipend). Quota figures on this screen come from the registry/paymaster reads, not the fully-configured QuotaEngine.</li>
             </ul>

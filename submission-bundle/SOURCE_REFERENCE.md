@@ -73,7 +73,7 @@ Detail and sourcing are in `SUBMISSION_README.md` and
   `GasPassWillPayPolicy` deployed `0x044636D5c9C8c1d8061FACBBa4722183f3242DfA`
   as a parity-only policy ledger, no live native sponsorship claimed.
 - Foundry 1,562 passed / 0 failed / 0 skipped (105 suites; fully green
-  since Phase 8.5.96, +35 native-adapter tests in Phase 8.5.97); SDK 315/315; app 326/326;
+  since Phase 8.5.96, +35 native-adapter tests in Phase 8.5.97); SDK 315/315; app 350/350;
   detector 377/377; monitor 38/38; WCAG 2.2 AA.
 - Realistic QuotaEngine `check()`: 57,109 gas (2,891 margin under the
   60,000 stipend). Paymaster size 23,520 B (1,056 B EIP-170 margin).

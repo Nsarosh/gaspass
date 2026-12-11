@@ -28,8 +28,8 @@
  * - D2 fallback events + detector alerts are UNAVAILABLE live (no
  *   detector feed, no dedicated fallback event). The reason is shown,
  *   never invented rows. Demo mode shows labelled DEMO rows.
- * - The live activity table contains ONLY the three live UserOps
- *   (op1–op3). No other "attacks" or "detections" are claimed.
+ * - The live activity table contains ONLY the four live UserOps
+ *   (op1–op4). No other "attacks" or "detections" are claimed.
  * - R-23 stays OPEN; F-S1-1 is PROVEN by test; fail-closed accepted by owner decision
  *   pending and no live halt event. Both are shown as evidence, not
  *   as a clean bill of health. */
@@ -189,7 +189,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
     );
   }, [refSearch, refCategory, refSort]);
 
-  /** Filterable activity: live mode shows ONLY the three live UserOps
+  /** Filterable activity: live mode shows ONLY the four live UserOps
    *  (the complete live activity record); demo mode shows the adapter's
    *  labelled DEMO events. Nothing else is ever listed as activity. */
   const activityRows: ActivityRow[] = useMemo(() => {
@@ -539,7 +539,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
 
           <Card className="section-gap">
             <CardHead
-              title={adapter.source === 'demo' ? 'Activity — demo events' : 'Activity — the complete live record (3 UserOps)'}
+              title={adapter.source === 'demo' ? 'Activity — demo events' : 'Activity — the complete live record (4 UserOps)'}
               sub="Filterable. Click a row (or focus it and press Enter) for the transaction detail drawer. A detected event is never called malicious without evidence."
             />
             <div className="field-row" style={{ marginBottom: 12 }}>
@@ -618,7 +618,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
             provenance={
               adapter.source === 'demo'
                 ? { kind: 'demo', detail: 'invented sample events for exercising the UI' }
-                : { kind: 'record', detail: 'the 3 live UserOps, Phase 8.5.76 evidence — the complete live record' }
+                : { kind: 'record', detail: 'the 4 live UserOps (op4 direct handleOps, bundler unproven) — the complete live record' }
             }
           />
 

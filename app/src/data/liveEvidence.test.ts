@@ -1,5 +1,5 @@
 /**
- * liveEvidence.test.ts — tests for the Phase 8.5.76 live-evidence base
+ * liveEvidence.test.ts — tests for the live-evidence base (op1–op4)
  * (Phase 8.5.79, Sergeant 2).
  *
  * Runnable WITHOUT any test framework or new dependency:
@@ -7,13 +7,13 @@
  * (Node >= 22.18 strips types natively.)
  *
  * Coverage:
- * - I1 identity realised + unspent == settled, computed per op (op2/op3),
+ * - I1 identity realised + unspent == settled, computed per op (op2/op3/op4),
  *   and op1 has no settlement to reconcile.
  * - SpendSettled internal consistency (pre + reserve == base) and the
  *   reserve split (reserve == EP postOp share + unspent).
  * - EntryPoint deposit delta == realised cost per op (wei-exact).
- * - Both live ops settled base-only (stream portion 0 — streams OFF).
- * - Residues (+807 / +2,517 gwei) are inside FUNDING_DELTA (healthy)
+ * - All settled live ops settled base-only (stream portion 0 — streams OFF).
+ * - Residues (+2,517 / +807 / −826 gwei) are inside FUNDING_DELTA (healthy)
  *   via the production computeI1Status, not a hardcoded verdict.
  * - Monitor snapshot consistency: storm breakdown sums to the storm
  *   count, UOE 2, PostOp 0, window ordering.
@@ -65,15 +65,20 @@ const ADDR = /^0x[0-9a-fA-F]{40}$/;
 const op2 = LIVE_OPS.find((o) => o.tag === 'op2-unit')!;
 const op3 = LIVE_OPS.find((o) => o.tag === 'op3-singleton')!;
 const op1 = LIVE_OPS.find((o) => o.tag === 'op1-singleton')!;
+const op4 = LIVE_OPS.find((o) => o.tag === 'op4-unit')!;
 
-// --- inventory: exactly the three live UserOps, nothing else -----------
-eq('only op1/op2/op3 exist', LIVE_OPS.length, 3);
+// --- inventory: exactly the four live UserOps, nothing else ------------
+eq('only op1/op2/op3/op4 exist', LIVE_OPS.length, 4);
 eq('op1 failed on-chain', op1.handleOpsTx.status, 0);
 eq('op2 succeeded', op2.handleOpsTx.status, 1);
 eq('op3 succeeded', op3.handleOpsTx.status, 1);
+eq('op4 succeeded', op4.handleOpsTx.status, 1);
 eq('op1 block', op1.handleOpsTx.block, 34_355_831);
 eq('op2 block', op2.handleOpsTx.block, 34_356_572);
 eq('op3 block', op3.handleOpsTx.block, 34_356_647);
+eq('op4 block', op4.handleOpsTx.block, 34_421_761);
+eq('op4 handleOps hash', op4.handleOpsTx.hash, '0x78f75f252e4755a6522b76d886cc01cc607c78bb0ee3f842835767872e4dd168');
+check('op4 outcome labels direct handleOps / bundler unproven', op4.outcome.includes('direct EntryPoint.handleOps') && op4.outcome.includes('bundler transport remains unproven'));
 
 // --- deployment addresses cross-check (main repo filled record) --------
 match('NFT address shape', LIVE_ADDRESSES.nft, ADDR);
@@ -101,12 +106,22 @@ check('op3 pre + reserve == base', a3.settlementConsistent);
 check('op3 reserve splits into EP share + unspent', a3.reserveSplitHolds);
 eq('op3 released = worst-case minus settled', a3.releasedGwei, 1_170_000n - 901_171n);
 
+const a4 = opAccounting(op4)!;
+eq('op4 realised', a4.realisedGwei, 534_051n);
+eq('op4 unspent', a4.unspentGwei, 378_071n);
+eq('op4 settled', a4.settledGwei, 912_122n);
+eq('op4 identity difference is 0', a4.differenceGwei, 0n);
+check('op4 identity holds', a4.identityHolds);
+check('op4 pre + reserve == base', a4.settlementConsistent);
+check('op4 reserve splits into EP share + unspent', a4.reserveSplitHolds);
+eq('op4 released = worst-case minus settled', a4.releasedGwei, 1_170_000n - 912_122n);
+
 eq('op1 has no accounting (no settlement)', opAccounting(op1), null);
 eq('op1 has no UserOperationEvent (0 logs)', op1.uoe, null);
 eq('op1 has no settlement', op1.settlement, null);
 
 // --- EP deposit delta == realised cost (wei-exact) -----------------------
-for (const op of [op2, op3]) {
+for (const op of [op2, op3, op4]) {
   const s = op.settlement!;
   const a = opAccounting(op)!;
   eq(
@@ -119,19 +134,20 @@ for (const op of [op2, op3]) {
 
 // --- totals, computed ----------------------------------------------------
 const t = accountingTotals();
-eq('2 settled ops', t.settledOps, 2);
-eq('total realised', t.realisedGwei, 677_057n + 644_597n);
-eq('total unspent', t.unspentGwei, 241_184n + 256_574n);
-eq('total settled', t.settledGwei, 918_241n + 901_171n);
+eq('3 settled ops', t.settledOps, 3);
+eq('total realised', t.realisedGwei, 677_057n + 644_597n + 534_051n);
+eq('total unspent', t.unspentGwei, 241_184n + 256_574n + 378_071n);
+eq('total settled', t.settledGwei, 918_241n + 901_171n + 912_122n);
 eq('totals: realised + unspent == settled', t.realisedGwei + t.unspentGwei, t.settledGwei);
-eq('total residue', t.residueGwei, 2_517n + 807n);
+eq('total residue', t.residueGwei, 2_517n + 807n - 826n);
 // N1 pin: +2,517 gwei is the UNIT residue (op2); +807 is the singleton's
 // (op3). UI copy once misattributed +2,517 to the singleton.
 eq('op2-unit residue is +2,517 gwei', LIVE_OPS.find((o) => o.tag === 'op2-unit')!.settlement!.residueGwei, 2_517n);
 eq('op3-singleton residue is +807 gwei', LIVE_OPS.find((o) => o.tag === 'op3-singleton')!.settlement!.residueGwei, 807n);
+eq('op4-unit residue is -826 gwei', op4.settlement!.residueGwei, -826n);
 
 // --- residues are healthy per the production I1 status function ---------
-for (const op of [op2, op3]) {
+for (const op of [op2, op3, op4]) {
   const residueWei = gweiToWei(op.settlement!.residueGwei);
   const i1 = computeI1Status(residueWei, 0n);
   eq(`${op.tag}: I1 residue`, i1.residueWei, residueWei);
@@ -189,7 +205,7 @@ if (failed > 0) {
   throw new Error(`liveEvidence.test.ts: ${failed} check(s) failed, ${passed} passed:\n${failures.join('\n')}`);
 }
 console.log(
-  `liveEvidence.test.ts: all ${passed} checks passed — I1 identity holds for op2/op3 ` +
+  `liveEvidence.test.ts: all ${passed} checks passed — I1 identity holds for op2/op3/op4 ` +
     `(realised ${formatGwei(t.realisedGwei)} + unspent ${formatGwei(t.unspentGwei)} = ` +
     `settled ${formatGwei(t.settledGwei)}), monitor HEALTHY storm ${storm.count}/${storm.threshold}.`,
 );

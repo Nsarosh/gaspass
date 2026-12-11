@@ -14,7 +14,7 @@
  * - INDEXED HISTORY: spending / deposit history from the adapter list
  *   methods. In live mode those are unavailable (no indexer) — the
  *   screen shows the reason, and the settled cost falls back to the
- *   verified live record (op2 + op3 settled costs, computed from
+ *   verified live record (op2 + op3 + op4 settled costs, computed from
  *   `src/data/liveEvidence.ts`), never an invented history.
  * - Demo mode values are labelled DEMO throughout.
  *
@@ -84,7 +84,7 @@ export function Sponsorship({ adapter, query, refreshTick }: ScreenProps) {
       const t = accountingTotals();
       return {
         label: formatGweiAsPhrs(t.settledGwei),
-        note: 'Settled cost of the two successful verified live ops (op2 + op3) — computed from the live record, not from a history feed',
+        note: 'Settled cost of the three successful verified live ops (op2 + op3 + op4) — computed from the live record, not from a history feed',
         source: 'record' as SourceKind,
       };
     }
@@ -308,8 +308,9 @@ export function Sponsorship({ adapter, query, refreshTick }: ScreenProps) {
                     </div>
                     <p className="secondary text-125 mt-5">
                       Live spending history is unavailable (no indexer). The table above is the
-                      complete verified live record — op1 failed with no settlement, op2 + op3
-                      settled base-only (streams OFF). Verify any op by hash in the Transaction Explorer.
+                      complete verified live record — op1 failed with no settlement, op2 + op3 + op4
+                      settled base-only (streams OFF; op4 real target call via direct handleOps, bundler
+                      unproven). Verify any op by hash in the Transaction Explorer.
                     </p>
                   </>
                 )
