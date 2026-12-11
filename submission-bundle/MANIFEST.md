@@ -10,16 +10,17 @@ Visual identity + production readiness (2026-12-11 night): Frost Blue/graphite i
 ScopedAuthorization per-operation scope fix (2026-12-11 night): High in LIMITATIONS #13 / THREAT_MODEL T-04 fixed in repo contracts (paymaster decodes calls, registry `getAuthorizationForCalls` -> `isAuthorizedScopedForCalls`, every call must match signed target+selector, fail-closed; 29-test enforcement suite `tests/security/ScopedAuthorizationScopeEnforcement.t.sol`), NOT redeployed — ScopedAuthorization not deployed on Atlantic, live deployment unchanged; registry-grant OR semantics preserved. Docs swept: LIMITATIONS #13, THREAT_MODEL T-04, README, ARCHITECTURE_OVERVIEW, SUBMISSION_README, FINAL_FORM_DRAFT, CHANGELOG, SDK scope-blind labels; bundle mirrors re-synced. R-23 remains OPEN.
 Day 1 security hardening (2026-12-11 night): 12 app/monitor/AI fixes (detectorFeed chainId verify + head-staleness UNKNOWN + cache re-validation, RPC log filtering/bounded read/URL credential rejection, rate-limit retry fix, sanitizer alignment, monitor config validation + fsync + fail-closed state, explorer href validation); reports/DAY1_SECURITY_ARCHITECTURE_HARDENING.md. Gates: app 649/649, detector 419/419, intelligence 40/40, monitor 59/59, SDK 315/315, judge-repro PASS, Foundry 1,599/0/0. R-23 OPEN; ScopedAuthorization fix in repo, live redeploy owner-gated; npm audit unverified. Mirrors re-synced.
 ScopedAuthorization live deploy NO-GO (2026-12-11 night): owner-authorized deploy (cap 0.008 PHRS, floor 0.012) costed by S1 plan/fork dry-run + S2 independent verification and stopped before any tx — cheapest genuinely-live minimal stack 17,411,819 gas = 0.017412 PHRS + >=0.0418 PHRS funding (H 0.0406286 locked) = 0.062412 outlay vs wallet A 0.021843887; needs cap ~0.065 + top-up >= +0.052568 or defer. NOT deployed live; no tx/spend; singleton/unit untouched. Evidence `evidence/scoped-authorization-deploy/PLAN_AND_BLOCKER.md` added to bundle; LIMITATIONS #13/README/form-draft mirrors re-synced. R-23 remains OPEN.
+Improve sprint S2 merged (2026-12-11 night): S1-02 reservation authorization gate, S1-03 expired-grant merge, S1-04 pre-signed revocation (preRevokeGrant/cancelNonce), codehash remappings pin + clone-smoke CI job (6 jobs); LIMITATIONS #14 (fixed in repo, redeploy needed for live effect, same redeploy as #13; additive ABI). Gates: Foundry 1,628/0/0 (107 suites), SDK 315/315, app 653/653 (exact per-suite sum; prior 649 undercounted hardening by 4), detector 419/419, intelligence 40/40, monitor 59/59, judge-repro PASS. No deploy/spend/tx. Mirrors re-synced.
 | File | Bytes | SHA-256 (first 16) |
 |---|---:|---|
 
 | `EVIDENCE_PACK_INDEX.md` | 13,674 | `457c1d3c4b2b641b` |
 | `FINAL_SUBMISSION_SUMMARY.md` | 8,594 | `5658cb0aee114558` |
-| `PROJECT_README.md` | 33,344 | `df0b283ddc0787ec` |
+| `PROJECT_README.md` | 33,428 | `30a3f5b150aca81a` |
 | `README.md` | 5,492 | `379b2083d3bf905b` |
 | `SOURCE_REFERENCE.md` | 4,647 | `87ad57519335c053` |
 | `SUBMISSION_CHECKLIST.md` | 12,388 | `465319d2039270ce` |
-| `SUBMISSION_README.md` | 21,282 | `45c5a220a10a241a` |
+| `SUBMISSION_README.md` | 21,324 | `99368163871be2e3` |
 | `SUBMISSION_ROUTE_AND_READINESS.md` | 10,144 | `43858b8eb3cc2639` |
 | `audit/ARCHITECTURE_REVIEW.md` | 9,963 | `2303be8209283fc5` |
 | `audit/BUG_FIX_REPORT.md` | 11,773 | `4f713e05dbd4fb18` |
@@ -57,7 +58,7 @@ ScopedAuthorization live deploy NO-GO (2026-12-11 night): owner-authorized deplo
 | `feature-ui/APP_DASHBOARD_GUIDE.md` | 17,319 | `c36cf763c686f562` |
 | `feature-ui/ARCHITECTURE_OVERVIEW.md` | 11,248 | `8f93086d1644c909` |
 | `feature-ui/AUTHORIZATION_SPEC.md` | 13,638 | `e6e7a553d7b3a7e6` |
-| `feature-ui/CI.md` | 5,221 | `44c0c19b3b6f433b` |
+| `feature-ui/CI.md` | 5,705 | `96b5897cc150abad` |
 | `feature-ui/COMPONENT_INVENTORY.md` | 6,755 | `fb7dbfea0dd65e82` |
 | `feature-ui/DASHBOARD_GUIDE.md` | 15,940 | `1b0f4c3815d25eb1` |
 | `feature-ui/DEMO_SCRIPT.md` | 6,486 | `73441ab1e335bc51` |
@@ -68,7 +69,7 @@ ScopedAuthorization live deploy NO-GO (2026-12-11 night): owner-authorized deplo
 | `feature-ui/FRONTEND_ARCHITECTURE.md` | 8,445 | `27c4606ddab9fb45` |
 | `feature-ui/HOSTED_DEMO_PLAN.md` | 3,324 | `65de9e36a3f0340c` |
 | `feature-ui/INTEGRATION_GUIDE.md` | 14,755 | `9f7e7c443c25c44c` |
-| `feature-ui/LIMITATIONS.md` | 16,593 | `e0c587950fd4adab` |
+| `feature-ui/LIMITATIONS.md` | 18,318 | `11f3b56c0418422a` |
 | `feature-ui/NATIVE_WILLPAY_ADAPTER.md` | 11,527 | `07827eea1a1ddfcd` |
 | `feature-ui/PHASE_1_COMPLETION_REPORT.md` | 8,560 | `8c4ae17dc4ddeb08` |
 | `feature-ui/PREFLIGHT_CLI.md` | 8,430 | `df8243f38d830f43` |
@@ -112,7 +113,7 @@ ScopedAuthorization live deploy NO-GO (2026-12-11 night): owner-authorized deplo
 | `screenshots/screenshot-report.json` | 7,920 | `a0653673c9ac4e0c` |
 | `submission/DEADLINE_REGISTRATION_CHECKLIST.md` | 6,892 | `7d17b774a60cdcea` |
 | `submission/EMAIL_DECISION_BRIEF_DEC15.md` | 7,070 | `9a7aa1afe46e9b15` |
-| `submission/FINAL_FORM_DRAFT.md` | 26,830 | `82fd6704e058b003` |
+| `submission/FINAL_FORM_DRAFT.md` | 26,830 | `07af6d9775eb470b` |
 | `submission/LIVE_PROOF_PLAN.md` | 19,431 | `1a3b6b8f96a8a046` |
 | `submission/README.md` | 1,494 | `b19945b5749cbbb9` |
 | `submission/SUBMISSION_DAY_RUNBOOK.md` | 11,870 | `f13c8c04dd9c9d98` |

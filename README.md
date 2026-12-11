@@ -239,7 +239,7 @@ cap) and resumed once with an adjusted limit; no tx failed or was
 resent. Zero changes to existing production contracts. Evidence:
 35 new Foundry tests (`tests/unit/GasPassWillPayPolicy.t.sol`, boundary
 parity + adversarial roles/overflow/freeze + fuzz), full suite
-**1,599 passed / 0 failed / 0 skipped (106 suites)**; contract runtime
+**1,628 passed / 0 failed / 0 skipped (107 suites)**; contract runtime
 6,438 B (initcode 6,698 B); measured `checkPayment` 25,229 gas cold,
 `consumeReserve` 154,885 gas (local Foundry measurement).
 
@@ -390,16 +390,16 @@ op4 proves a real target call through the unit paymaster via direct
 
 Current counts at Phase 8.5.97 (2026-12-11) unless labelled with an
 older measurement point; commands in `docs/QUICKSTART.md` §3. CI
-(`.github/workflows/ci.yml`, 5 jobs: SDK, judge repro, app,
-detector+monitor, Foundry exact green gate) runs the same suites —
+(`.github/workflows/ci.yml`, 6 jobs: SDK, judge repro, app,
+clone smoke, detector+monitor, Foundry exact green gate) runs the same suites —
 the badge above reflects the latest `main` run.
 
 | Suite | Result |
 |---|---|
 | SDK (vitest) | **315/315** (19 files; 301 + 14 preflight-CLI, Phase 8.5.97); typecheck, typecheck:examples, build exit 0 |
-| Dashboard app | **649/649** (350 baseline + AI suite: aiIntelligence 89, copilot 124, detectorFeed 86); typecheck and production build exit 0; WCAG 2.2 AA on contrast recomputation (no screen-reader session run) |
-| Foundry | **1,599 passed / 0 failed / 0 skipped** (1,599 total, 106 suites, exit 0 — fully green since Phase 8.5.96, +35 native-adapter tests Phase 8.5.97; the former 56 failures + 2 skips were test-rig setup and outdated expectations, zero contract bugs — see `docs/FAQ.md`) |
-| Detector (Python) | 419/419 (394 + 15 risk-predictor + 10 score-transparency), intelligence correlation 40/40 (34 + 6 score-transparency), monitor 57/57 (Candidate B cursor pipeline, 2026-12-11); adversarial 83/85 with 2 documented expected-fail findings (F3, F7) |
+| Dashboard app | **653/653** (354 baseline + AI suite: aiIntelligence 89, copilot 124, detectorFeed 86); typecheck and production build exit 0; WCAG 2.2 AA on contrast recomputation (no screen-reader session run) |
+| Foundry | **1,628 passed / 0 failed / 0 skipped** (1,628 total, 107 suites, exit 0 — fully green since Phase 8.5.96, +35 native-adapter tests Phase 8.5.97, +29 Day 1 S1-02/03/04 security-fix tests 2026-12-11; the former 56 failures + 2 skips were test-rig setup and outdated expectations, zero contract bugs — see `docs/FAQ.md`) |
+| Detector (Python) | 419/419 (394 + 15 risk-predictor + 10 score-transparency), intelligence correlation 40/40 (34 + 6 score-transparency), monitor 59/59 (Candidate B cursor pipeline, 2026-12-11); adversarial 83/85 with 2 documented expected-fail findings (F3, F7) |
 | Quota proof / adversarial | 16/16 scenarios PASS (53 tests + Anvil real-transaction evidence for 8) |
 
 Audits in this repo (Nemotron Phase 8.5.77; elite hardening 8.5.84:
@@ -499,9 +499,9 @@ Reproduce: `python3 -m unittest discover -s detector/tests`,
   PASSED 2026-12-11, Phase 8.5.92 Session 7; initial push and public
   verification 2026-12-11, Phase 8.5.93 Session 8); dependency audit
   status unknown (`npm audit` policy-blocked — unknown, not a pass).
-  CI workflow (`.github/workflows/ci.yml`, 5 jobs) added 2026-12-11;
+  CI workflow (`.github/workflows/ci.yml`, 6 jobs incl. clone smoke) added 2026-12-11;
   the badge above reflects the latest `main` run (exact green gate:
-  Foundry passed ≥ 1,599, failed = 0, skipped = 0; `docs/CI.md`).
+  Foundry passed ≥ 1,628, failed = 0, skipped = 0; `docs/CI.md`).
   Key rotation remains the owner's outstanding action.
 - Submission route/deadline: announcement 19 Dec 2026 21:59 Dhaka vs
   guide campaign ending 17 Dec — plan conservatively for 17 Dec;

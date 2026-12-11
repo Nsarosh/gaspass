@@ -19,7 +19,8 @@ lockfile.
 | SDK | `forge build`, then `npm --prefix sdk ci`, `example:quickstart`, `test`, `typecheck`, `typecheck:examples`, `build` | Checkout is recursive (OpenZeppelin submodule); `forge build` must precede the SDK tests because the Anvil-backed suites read artifacts from `out/`. Node 22 (SDK floor is ≥20). |
 | Judge repro | `./judge-repro.sh` | Exactly the one-command fresh-clone path (`docs/QUICKSTART.md` §0): Node check, SDK `npm ci` inside the script, offline quickstart, curated simulate/explain/reconcile/quickstart/preflight tests (`sdk/vitest.judge.config.ts`, no Anvil/artifacts), Decision-parity cases via the preflight CLI. No submodules, no Foundry. Any step failure exits non-zero with a FAIL verdict and fails the job. |
 | App | `npm --prefix app ci`, `test`, `typecheck`, `build` | Node 22 (app floor is ≥22.18; latest 22.x satisfies it). No submodule checkout needed. |
-| Detector + monitor | `python3 -m unittest discover -s detector/tests` and `-s detector/monitor/tests` | Python 3.12, stdlib only. Locally verified: 394 + 57 tests, OK. |
+| Clone smoke | Non-recursive checkout (top-level submodule only), exact pinned-remappings diff, `forge build`, codehash-pin tests | Guards the S3-A1 remappings pin in `foundry.toml` (auto-detection off): a non-recursive clone must resolve exactly the pinned list and pass the controller codehash-pin tests. |
+| Detector + monitor | `python3 -m unittest discover -s detector/tests`, `-s detector/intelligence/tests` and `-s detector/monitor/tests` | Python 3.12, stdlib only. Locally verified: detector 419, intelligence 40, monitor 59 tests, OK. |
 | Foundry | `forge test`, then an exact green gate check (below) | **Fully green** since Phase 8.5.96. Full log is printed and uploaded as the `forge-test-log` artifact (7-day retention). |
 
 Foundry is pinned (`foundry-rs/foundry-toolchain`, `v1.10.1` — the
@@ -34,7 +35,7 @@ npm caches are keyed on each package's lockfile; the downloaded solc
 
 Since Phase 8.5.96 the Foundry suite is **fully green**:
 
-> **1,562 passed / 0 failed / 0 skipped** (1,562 total, 105 suites; +35 native-adapter Phase 8.5.97) —
+> **1,628 passed / 0 failed / 0 skipped** (1,628 total, 107 suites; +35 native-adapter Phase 8.5.97, +37 ScopedAuthorization scope-enforcement 2026-12-11, +29 Day 1 S1-02/03/04 security-fix tests 2026-12-11) —
 > `forge test` exits 0.
 
 (Before 8.5.96 it was 1,469 passed / 56 failed / 2 skipped, gated
@@ -47,7 +48,7 @@ The Foundry job enforces the green state exactly, with no
 
 - It runs the full `forge test`, prints the complete log, captures
   forge's exit code, and parses forge's final summary line.
-- The job **passes** only if `passed ≥ 1,562`, `failed = 0`,
+- The job **passes** only if `passed ≥ 1,628`, `failed = 0`,
   `skipped = 0`, **and** forge exited 0.
 - Any failure, any skip, any lost passing test, a non-zero forge
   exit, or an unparseable summary line (suite crashed, output format
@@ -61,7 +62,7 @@ and Foundry suites all pass in full"*.
 
 ### When the counts change
 
-- **New passing tests are added** (`passed > 1,562`): passes; raise
+- **New passing tests are added** (`passed > 1,628`): passes; raise
   `MIN_PASSED` in `.github/workflows/ci.yml` and update the counts
   here, in `README.md` ("Test evidence"), and in
   `docs/QUICKSTART.md` §3 in the same commit, so a later deletion is
