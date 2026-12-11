@@ -10,6 +10,8 @@ hard gates; do not submit early (improve/polish mode until submission day).
 | `SUBMISSION_PREVIEW.png` | Local rehearsal preview image of the draft for owner pre-review (generator: `make_preview.py`); NOT a live-form screenshot |
 | `DEADLINE_REGISTRATION_CHECKLIST.md` | 17 vs 19 Dec discrepancy, conservative plan (ready 15 Dec, submit by 17 Dec 12:00 Dhaka), exact owner/Code Cao questions |
 | `EMAIL_DECISION_BRIEF_DEC15.md` | Send vs not-send analysis for `code@pharos.xyz` (cutoff 16 Dec 21:59 Dhaka); recommendation + final clarification-only ready-to-send draft, UNSENT |
+| `REGISTRATION_TRACK_OWNER_PACK.md` | Gap 1 owner-ready pack: registration field pack (verifiable vs owner-only), track evidence mapping for all 3 tracks (Track 2 recommended), exact owner action list; registration/track UNCONFIRMED, nothing fabricated |
+| `EMAIL_FINAL_DRAFT_DEC15.md` | Gap 1 final Dec 15 clarification email draft (unsent; deadline/registration/track + optional native-payer-registration clarification; cutoff 16 Dec 21:59 Dhaka) |
 | `SUBMISSION_DAY_RUNBOOK.md` | Ordered submission-day steps: pre-submit verification, fill order, screenshot gate, submit once, post-submit record, what-ifs |
 
 Key unconfirmed items: submission-form fields beyond the 3 track options
