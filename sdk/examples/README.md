@@ -1,0 +1,56 @@
+# GasPass SDK examples
+
+Every example in this directory, labelled by what it actually needs
+and what it actually proves. The labels are load-bearing:
+
+- **OFFLINE** — no network, no wallet, no signing, no transaction.
+  Runs anywhere Node runs, after the one-time dependency install.
+- **OFFLINE by default / LIVE-READ opt-in** — offline unless you pass
+  an explicit flag; the live mode is read-only RPC (`eth_call`), still
+  no wallet, signing, or transaction.
+- **LOCAL ANVIL** — starts a local anvil chain (31337) and deploys
+  the real contracts there. Needs Foundry (`anvil` on `PATH`) and the
+  `forge build` artifacts in `../../out/`. Nothing touches Pharos
+  Atlantic or any live network; the only keys are anvil's public,
+  well-known test keys.
+- **HELPER** — a library the other examples and the test suite
+  import. Not a standalone program; there is deliberately no npm
+  script for it.
+
+Setup once, from the repo root (the install may need network access;
+the offline runs after it do not):
+
+```bash
+npm --prefix sdk ci
+```
+
+## Index
+
+| Example | Label | Run (from repo root) | What it shows |
+|---|---|---|---|
+| [`quickstart.ts`](quickstart.ts) | **OFFLINE** | `npm --prefix sdk run example:quickstart` | Policy simulation at the exact quota edge (Approved) and +1 wei over it (rejected), wei-exact receipt reconciliation of the two recorded ChallengeSponsor transactions, and a 1-wei tamper flipping the verdict to `mismatch`. Pinned by `../test/quickstart.test.ts`. |
+| [`preflight-cli.ts`](preflight-cli.ts) | **OFFLINE** | `npm --prefix sdk run preflight -- --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02` | The preflight guard CLI: predicts sponsor approval against caller-supplied snapshot values. Exit codes: 0 accept, 2 reject, 3 limited, 1 usage error — a reject/limited exit is the guard working, not a crash. Full reference: [`../PREFLIGHT_CLI.md`](../PREFLIGHT_CLI.md). Also published as `npx gaspass-preflight` via the `gaspass-sdk` npm package. |
+| [`ai-agent-dapp.ts`](ai-agent-dapp.ts) | **OFFLINE** | `npm --prefix sdk run example:ai-agent` | Agent-scoped sponsorship end to end in pure local code: agent identity, sponsor permission envelope, dedicated per-agent policy, EIP-712 scoped grant, budget view, lifecycle plans, audit record. Fixed placeholder addresses and clock; the figures are illustrative arithmetic inputs, not observed chain activity. Background: [`../../docs/AGENT_SCOPED_SPONSORSHIP.md`](../../docs/AGENT_SCOPED_SPONSORSHIP.md). |
+| [`scoped-grant.ts`](scoped-grant.ts) | **OFFLINE by default / LIVE-READ opt-in** | `npm --prefix sdk run example:scoped-grant` (add `-- --live` for read-only Atlantic RPC) | Per-operation scoped-authorization reads (`getAuthorizationForCalls`) for the two live Atlantic units carrying a registered sponsor-signed grant, and why scope-blind existence reads must never gate sponsorship advice. Offline mode uses a recorded-response client and proves the SDK call shape, not current chain state; `--live` asserts the same discrimination against the public RPC and fails loudly if a grant has expired or been revoked. |
+| [`sponsored-call.ts`](sponsored-call.ts) | **LOCAL ANVIL** | `npm --prefix sdk run example` | Minimal end-to-end sponsored call against the real contracts on a local chain: deploy → `GasPass.init` → `activate` → inspect → evaluate → build/sign UserOp → submit via direct EntryPoint `handleOps` → settlement. Proves the SDK + contracts locally; does **not** prove the bundler transport (no public bundler exists for Pharos Atlantic — see [`../../docs/BUNDLER.md`](../../docs/BUNDLER.md)) or anything about Atlantic itself. |
+| [`gasless-dapp/`](gasless-dapp/README.md) | **LOCAL ANVIL** | `npm --prefix sdk run example:gasless-dapp` | The complete example DApp: sponsor activates once, developer integrates once, an eligible user makes repeated gasless calls, with the cost split printed. Includes a reference browser UI (`gasless-dapp/web/`). Same local-only limits as `sponsored-call.ts`; details in [`gasless-dapp/README.md`](gasless-dapp/README.md). |
+| [`local-deploy.ts`](local-deploy.ts) | **HELPER** | — (imported by `sponsored-call.ts`, `gasless-dapp/demo.ts`, and the vitest suite) | Deploys the whole GasPass system plus the canonical EntryPoint v0.7.0 on a local anvil chain for the examples/tests above. Local development only; loose policy caps by design. Not runnable on its own, so no npm script exists for it. |
+
+## Which one should I run first?
+
+`example:quickstart` — it is the evaluator path, asserts every value
+it prints, and exits non-zero if any check fails. Then
+`example:ai-agent` for the agent-scoped workflow, and the
+LOCAL ANVIL pair once you have Foundry installed and have run
+`forge build` at the repo root.
+
+## What none of these prove
+
+No example here submits a UserOperation through a bundler, spends
+real funds, or demonstrates live Pharos Atlantic behaviour beyond the
+read-only `--live` mode of `scoped-grant.ts`. Live-testnet proof is
+recorded evidence, not an example: see `../../evidence/` and the
+deployment records in `../../deployments/`, with limits stated in
+[`../../docs/LIMITATIONS.md`](../../docs/LIMITATIONS.md).
+Copy-paste integration starting points (as opposed to runnable
+examples) live in [`../templates/`](../templates/).

@@ -24,7 +24,7 @@
  *   5. Derive the budget/permission view and an audit record.
  *
  * Run from the repo root:
- *   npx --prefix sdk tsx sdk/examples/ai-agent-dapp.ts
+ *   npm --prefix sdk run example:ai-agent
  */
 import { pathToFileURL } from 'node:url';
 import type { Address, Hex } from 'viem';
