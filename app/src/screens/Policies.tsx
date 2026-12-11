@@ -37,6 +37,7 @@ import {
   SkeletonCard, Tooltip, useToast,
 } from '../components/ui';
 import { ProvenanceLine } from '../components/TrustStatus';
+import { PolicySimulator } from '../components/PolicySimulator';
 import type { ScreenProps } from './common';
 
 interface Draft {
@@ -409,6 +410,15 @@ export function Policies({ adapter, query, refreshTick }: ScreenProps) {
               </p>
             </Card>
           </div>
+
+          <PolicySimulator
+            key={`${current.policyId}:${query.user ?? ''}:${quota.data ? 'quota-loaded' : 'quota-pending'}`}
+            policy={current}
+            quota={quota.data ?? null}
+            wallet={query.user ?? null}
+            evaluatedAt={policy.data.evaluatedAt}
+            demo={demo}
+          />
 
           <Card className="section-gap">
             <CardHead

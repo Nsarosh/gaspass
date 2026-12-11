@@ -45,7 +45,8 @@ Nothing here has been submitted, emailed, uploaded, hosted, or pushed.
   2026-12-11 (MED-1 B-1:1 accepted; QuotaEngine advisory-only) and the
   Phase 8.5.84 hardening supersede those statuses — see
   `SUBMISSION_READINESS.md` and the 8.5.84 report.
-- `feature-ui/` — 14 feature/UI/SDK docs: feature expansion report,
+- `feature-ui/` — 16 feature/UI/SDK docs: policy simulation (`SIMULATION.md`),
+  receipt reconciliation (`RECONCILE.md`), feature expansion report,
   QuotaEngine + Authorization specs, SDK readme + integration guide,
   dashboard guides, UI/UX trust overhaul report, UI design system,
   accessibility report (WCAG 2.2 AA), UI test report, frontend

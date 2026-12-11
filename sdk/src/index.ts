@@ -10,6 +10,13 @@
  *   policy / quota / stream / entitlement / paymaster / defender reads
  *   and advisory `evaluateSponsorship`; `waitForUserOperation` /
  *   `getSpendSettlement` for UserOp inclusion + settlement.
+ * - Policy simulation / dry-run (`simulatePolicy`, sdk/SIMULATION.md):
+ *   pure local verdict + explanation against a supplied snapshot —
+ *   no signing, no broadcast, no spending.
+ * - Receipt reconciliation (`reconcileReceipt`, sdk/RECONCILE.md):
+ *   offline-first verdict (reconciled/mismatch/ambiguous/inconclusive)
+ *   across submission, bundler, chain receipt, and accounting/quota
+ *   evidence — bundler success alone never reconciles.
  * - Typed errors (`GasPassError` + subclasses, `GasPassErrorCode`) and
  *   `decodeSponsorshipError` for mapping any failure to a typed error.
  * - Config types + verified Atlantic defaults (`PHAROS_ATLANTIC_CHAIN_ID`,
@@ -156,6 +163,43 @@ export type { ResolvedInspectionConfig } from './inspection.js';
 export { getSpendSettlement, USER_OPERATION_EVENT, USEROP_RECEIPT_TIMEOUT_CODE, waitForUserOperation } from './status.js';
 export type { SpendSettlement, WaitForUserOperationOptions } from './status.js';
 export { isUnlimitedValue, POLICY_STATUS_NAMES, UNLIMITED } from './types.js';
+export { DEFAULT_STALE_AFTER_SECONDS, simulatePolicy } from './simulate.js';
+export type {
+  SimulatePolicyInput,
+  SimulationCheck,
+  SimulationCheckStatus,
+  SimulationExplanation,
+  SimulationProvenance,
+  SimulationResult,
+  SimulationSnapshot,
+  SimulationSnapshotSource,
+  SimulationVerdict,
+} from './simulate.js';
+export { isReconciled, QUOTA_RESERVED_TOPIC0, reconcileReceipt, SPEND_SETTLED_TOPIC0 } from './reconcile.js';
+export type {
+  ReconcileAccountingInput,
+  ReconcileBundlerInput,
+  ReconcileBundlerReceiptInput,
+  ReconcileChainReceiptInput,
+  ReconcileCheck,
+  ReconcileCheckStatus,
+  ReconcileEventInput,
+  ReconcileI1Input,
+  ReconcileInput,
+  ReconcileOptions,
+  ReconcileOutcome,
+  ReconcileReceiptStatus,
+  ReconcileRequirements,
+  ReconcileResult,
+  ReconcileSettlementInput,
+  ReconcileStatusInput,
+  ReconcileSubmissionInput,
+  ReconcileSubmissionKind,
+  ReconcileSubmissionOutcome,
+  ReconcileSuccessInput,
+  ReconcileVerdict,
+  ReconcileWeiInput,
+} from './reconcile.js';
 export type {
   Authorization,
   DefenderStatus,

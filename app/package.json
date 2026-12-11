@@ -25,13 +25,14 @@
     "generate:abis": "node scripts/generate-abis.mjs",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "npm run test:optimizer && npm run test:rejections && npm run test:intelligence && npm run test:evidence && npm run test:proof && npm run test:hardening",
+    "test": "npm run test:optimizer && npm run test:rejections && npm run test:intelligence && npm run test:evidence && npm run test:proof && npm run test:hardening && npm run test:simulation",
     "test:optimizer": "node src/policyOptimizer/engine.test.ts",
     "test:rejections": "node src/rejections.test.ts",
     "test:intelligence": "node src/sponsorIntelligence.test.ts",
     "test:evidence": "node src/data/liveEvidence.test.ts",
     "test:proof": "node src/data/proofEvidence.test.ts",
-    "test:hardening": "node src/hardening.test.ts"
+    "test:hardening": "node src/hardening.test.ts",
+    "test:simulation": "node src/policySimulation.test.ts"
   },
   "type": "module",
   "version": "0.1.0"

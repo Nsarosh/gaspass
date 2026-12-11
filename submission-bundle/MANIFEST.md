@@ -1,6 +1,6 @@
 # GasPass Submission Bundle — Manifest
 
-Phase 8.5.87 Session 2 integration (S2 docs reconcile + coordinator S1 ChallengeSponsor evidence sync). Source tree: branch `phase-8577-nemotron-audit`, base HEAD `4116585` (coordinator commit advances HEAD).
+Phase 8.5.88 Session 3 integration (policy simulation + receipt reconciliation docs synced; quota explainability + evaluator README/quickstart pending owner approval relay). Source tree: branch `phase-8577-nemotron-audit`, base HEAD `19d13f0` (coordinator commit advances HEAD).
 Copies verified byte-identical to sources (SHA-256) at integration time.
 This manifest lists every bundle file except itself; regenerate it if any bundle file changes.
 
@@ -9,7 +9,7 @@ This manifest lists every bundle file except itself; regenerate it if any bundle
 | `EVIDENCE_PACK_INDEX.md` | 10,442 | `23eac5baa4baf0ec` |
 | `FINAL_SUBMISSION_SUMMARY.md` | 6,745 | `41c3a66ba3bfe84b` |
 | `PROJECT_README.md` | 3,138 | `da88fa1cff8fdb63` |
-| `README.md` | 4,261 | `6b17de5c7602cfac` |
+| `README.md` | 4,341 | `5ba1485a34b5b26a` |
 | `SOURCE_REFERENCE.md` | 2,998 | `7e4751cf8432a818` |
 | `SUBMISSION_CHECKLIST.md` | 9,894 | `3bff75ed3135aa99` |
 | `SUBMISSION_README.md` | 16,721 | `f8730632e6143133` |
@@ -47,7 +47,9 @@ This manifest lists every bundle file except itself; regenerate it if any bundle
 | `feature-ui/INTEGRATION_GUIDE.md` | 14,755 | `9f7e7c443c25c44c` |
 | `feature-ui/PHASE_1_COMPLETION_REPORT.md` | 8,560 | `8c4ae17dc4ddeb08` |
 | `feature-ui/QUOTA_ENGINE_SPEC.md` | 26,976 | `ed948b9d745dcaab` |
+| `feature-ui/RECONCILE.md` | 10,946 | `9ba8fdb941358407` |
 | `feature-ui/SDK_README.md` | 30,861 | `9ffd69cc9594daa3` |
+| `feature-ui/SIMULATION.md` | 7,984 | `cf2aa733bf88334f` |
 | `feature-ui/UIUX_TRUST_OVERHAUL_REPORT.md` | 5,345 | `3a255d3067c6e818` |
 | `feature-ui/UI_DESIGN_SYSTEM.md` | 8,370 | `3f90632674a2ae17` |
 | `feature-ui/UI_TEST_REPORT.md` | 8,350 | `2de6cdb57d5cedf1` |
@@ -81,5 +83,3 @@ This manifest lists every bundle file except itself; regenerate it if any bundle
 | `screenshots/final-proof-verification.png` | 165,059 | `35c99f5cc5537178` |
 | `screenshots/final-security-center.png` | 187,801 | `e22e293d9b244f0f` |
 | `screenshots/screenshot-report.json` | 7,920 | `a0653673c9ac4e0c` |
-
-Total: 75 files, 5,373,303 bytes (excluding this manifest).

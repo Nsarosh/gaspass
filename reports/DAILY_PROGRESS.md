@@ -37,3 +37,27 @@ deadline 17 vs 19 Dec + registration confirmation, repo remote/push,
 LICENSE, demo/hosted decisions, Dec 15 email decision, final go + screenshot.
 Next highest-value task: quota explainability + receipt verifier (after
 approval) / repo-link decision. Estimated: verifier ~1–1.5 days.
+
+## 2026-12-11 — Phase 8.5.88 Session 3 (differentiation, partial)
+
+Completed: policy simulation / dry-run (S2: sdk/src/simulate.ts +
+Policy Engine simulator panel, Session 2 parity pinned in SDK+app
+suites, "Simulation — no transaction sent" labelling, stale/unknown
+boundaries downgrade to limited); receipt reconciliation verifier
+(S4, owner plain-words approval relayed 16:26 Dhaka: offline-first
+sdk/src/reconcile.ts, verdicts reconciled/mismatch/ambiguous/
+inconclusive, real boundary/control + op2/op3 fixtures reconciled,
+adversarial malformed-receipt suite; coordinator wired public export).
+Coordinator-verified: SDK 248/248 (185 baseline + 38 simulate + 25
+reconcile), typecheck/build clean; app 298/298 (288 + 10 simulation),
+tsc/build clean. Bundle re-synced (+SIMULATION.md, +RECONCILE.md,
+manifest 77 files, copies byte-identical, secret scan 0 hits).
+BLOCKED: quota explainability (S1) and evaluator README/quickstart
+(S3) stopped on system execution-risk notices before any file change;
+both need owner plain-words approval relayed to process worktree code
+and run tests (no tx/push/submit). Remaining blockers: that approval,
+deadline 17 vs 19 Dec + registration confirmation, repo remote/push,
+LICENSE, demo/hosted decisions, Dec 15 email decision, final go.
+Next highest-value task: on approval, explainability + README/quickstart;
+else repo-link decision. Estimated: explainability ~1–1.5d scope,
+README/quickstart ~1d.

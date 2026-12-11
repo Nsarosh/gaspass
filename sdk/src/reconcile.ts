@@ -1,0 +1,1243 @@
+/**
+ * reconcile.ts — offline receipt reconciliation verifier (Phase 8.5.88 S4).
+ *
+ * Purpose: given evidence the caller already holds — what was submitted,
+ * what a bundler claimed, what a chain receipt shows, and how quota /
+ * balances moved — decide whether those pieces agree with each other.
+ *
+ * This module is deliberately offline-first and pure: it performs NO
+ * network calls, NO signing, and NO chain reads. The caller fetches the
+ * chain receipt (e.g. `eth_getTransactionReceipt` / EntryPoint logs via
+ * their own RPC) and passes it in. That boundary matters for trust:
+ * reconciliation proves the supplied pieces are mutually consistent; it
+ * does not prove the supplied chain receipt is genuine. See
+ * sdk/RECONCILE.md.
+ *
+ * Trust rules (never weakened):
+ * - A bundler/SDK success claim alone is NEVER sufficient for
+ *   `reconciled`; a matching chain receipt is required.
+ * - Missing/unknown evidence yields `inconclusive` (or `ambiguous` for an
+ *   unresolved ambiguous submission), never a fabricated `reconciled`.
+ * - Present-but-malformed evidence (success: "false", garbage status,
+ *   negative cost, wrong hash, duplicate settlement, ...) is a `fail`
+ *   check and yields `mismatch`.
+ * - An inner-call revert is not an inclusion failure: a UserOp with
+ *   `success: false` inside a successful `handleOps` transaction, and a
+ *   ChallengeSponsor transaction with receipt status 0 that still
+ *   reserved quota, can both reconcile when that outcome was expected
+ *   and the accounting agrees.
+ *
+ * All wei amounts accept bigint, a safe-integer number, a decimal string,
+ * or a 0x hex string (raw JSON-RPC quantities), so callers can pass
+ * evidence JSON verbatim. Anything else is malformed evidence.
+ */
+import type { UserOperationReceipt } from './bundler.js';
+import type { SpendSettlement } from './status.js';
+
+/** Topic0 of ChallengeSponsor `QuotaReserved` (evidence/challenge-sponsor/verification.json). */
+export const QUOTA_RESERVED_TOPIC0 =
+  '0x4efe7c07b1c032b2c32c584cfba83ea44201aebdfc312825258a9961cceba599';
+/** Topic0 of GasPass paymaster `SpendSettled` (see status.ts SPEND_SETTLED_EVENT). */
+export const SPEND_SETTLED_TOPIC0 =
+  '0xda6661277ee8dabf7c0b77a3d5444906f8a17687226eb50da9c073ecb8ea6216';
+
+export type ReconcileVerdict = 'reconciled' | 'mismatch' | 'ambiguous' | 'inconclusive';
+export type ReconcileCheckStatus = 'pass' | 'fail' | 'unknown' | 'skipped';
+export type ReconcileReceiptStatus = 'success' | 'reverted';
+export type ReconcileSubmissionKind = 'userOperation' | 'directTransaction';
+export type ReconcileSubmissionOutcome =
+  | 'accepted'
+  | 'pending'
+  | 'rejected'
+  | 'timeout'
+  | 'ambiguous'
+  | 'unknown';
+
+/** Wei/gas quantity as supplied by a caller: bigint preferred, raw RPC forms accepted. */
+export type ReconcileWeiInput = bigint | number | string;
+/** Boolean claim as supplied; only a real boolean is valid evidence. */
+export type ReconcileSuccessInput = boolean | string | number;
+/** Receipt status as supplied: 'success'/'reverted', 0/1, '0x0'/'0x1', '0'/'1'. */
+export type ReconcileStatusInput = string | number | bigint;
+
+export interface ReconcileSubmissionInput {
+  kind?: ReconcileSubmissionKind | string | undefined;
+  userOpHash?: string | undefined;
+  transactionHash?: string | undefined;
+  sender?: string | undefined;
+  nonce?: ReconcileWeiInput | undefined;
+  /** How submission ended from the caller's viewpoint. 'timeout'/'ambiguous' = outcome unknown at submit time. */
+  outcome?: ReconcileSubmissionOutcome | string | undefined;
+  /** Expected inner-call success (UserOp) / expected call success, if the caller has an expectation. */
+  expectedSuccess?: ReconcileSuccessInput | undefined;
+  /** Expected transaction receipt status, if the caller has an expectation. */
+  expectedReceiptStatus?: ReconcileStatusInput | undefined;
+  /** Expected quota reserve (ChallengeSponsor: reserve kept even on revert). */
+  expectedReserveWei?: ReconcileWeiInput | undefined;
+  /** Expected quota debit (quotaBefore - quotaAfter), if known. */
+  expectedQuotaDebitWei?: ReconcileWeiInput | undefined;
+}
+
+export interface ReconcileBundlerReceiptInput {
+  transactionHash?: string | undefined;
+  status?: ReconcileStatusInput | undefined;
+  blockNumber?: ReconcileWeiInput | undefined;
+  gasUsed?: ReconcileWeiInput | undefined;
+}
+
+/**
+ * Bundler claim. Accepts the SDK's parsed {@link UserOperationReceipt}
+ * shape as well as raw bundler JSON (hex quantities, status '0x0'/'0x1').
+ */
+export interface ReconcileBundlerInput {
+  userOpHash?: string | undefined;
+  sender?: string | undefined;
+  nonce?: ReconcileWeiInput | undefined;
+  success?: ReconcileSuccessInput | undefined;
+  actualGasCostWei?: ReconcileWeiInput | undefined;
+  /** Alias used by UserOperationReceipt / UserOperationEvent. */
+  actualGasCost?: ReconcileWeiInput | undefined;
+  actualGasUsed?: ReconcileWeiInput | undefined;
+  logs?: readonly unknown[] | undefined;
+  receipt?: ReconcileBundlerReceiptInput | null | undefined;
+}
+
+export interface ReconcileEventInput {
+  /** Decoded event name, e.g. 'QuotaReserved', 'SpendSettled', 'UserOperationEvent'. */
+  name?: string | undefined;
+  address?: string | undefined;
+  topic0?: string | undefined;
+  topics?: readonly string[] | undefined;
+  transactionHash?: string | undefined;
+  userOpHash?: string | undefined;
+  sender?: string | undefined;
+  user?: string | undefined;
+  nonce?: ReconcileWeiInput | undefined;
+  success?: ReconcileSuccessInput | undefined;
+  reservedWei?: ReconcileWeiInput | undefined;
+  remainingWei?: ReconcileWeiInput | undefined;
+  actualGasCostWei?: ReconcileWeiInput | undefined;
+  actualGasCost?: ReconcileWeiInput | undefined;
+  streamPortionWei?: ReconcileWeiInput | undefined;
+  streamPortion?: ReconcileWeiInput | undefined;
+  basePortionWei?: ReconcileWeiInput | undefined;
+  basePortion?: ReconcileWeiInput | undefined;
+  postOpGasReserveCostWei?: ReconcileWeiInput | undefined;
+  postOpGasReserveCost?: ReconcileWeiInput | undefined;
+  settledCostWei?: ReconcileWeiInput | undefined;
+  mode?: string | number | undefined;
+}
+
+export interface ReconcileChainReceiptInput {
+  transactionHash?: string | undefined;
+  userOpHash?: string | undefined;
+  /** Transaction receipt status ('success'/'reverted' or raw 0x0/0x1). */
+  status?: ReconcileStatusInput | undefined;
+  /** Inner-call success (UserOperationEvent.success), when known. Distinct from tx status. */
+  success?: ReconcileSuccessInput | undefined;
+  blockNumber?: ReconcileWeiInput | undefined;
+  gasUsed?: ReconcileWeiInput | undefined;
+  effectiveGasPriceWei?: ReconcileWeiInput | undefined;
+  feeWei?: ReconcileWeiInput | undefined;
+  actualGasCostWei?: ReconcileWeiInput | undefined;
+  actualGasCost?: ReconcileWeiInput | undefined;
+  sender?: string | undefined;
+  nonce?: ReconcileWeiInput | undefined;
+  /** Raw receipt logs (JSON-RPC shape) and/or decoded events. Either satisfies log evidence. */
+  logs?: readonly unknown[] | undefined;
+  events?: readonly ReconcileEventInput[] | undefined;
+}
+
+export interface ReconcileSettlementInput {
+  userOpHash?: string | undefined;
+  transactionHash?: string | undefined;
+  user?: string | undefined;
+  mode?: string | number | undefined;
+  actualGasCostWei?: ReconcileWeiInput | undefined;
+  actualGasCost?: ReconcileWeiInput | undefined;
+  streamPortionWei?: ReconcileWeiInput | undefined;
+  streamPortion?: ReconcileWeiInput | undefined;
+  basePortionWei?: ReconcileWeiInput | undefined;
+  basePortion?: ReconcileWeiInput | undefined;
+  postOpGasReserveCostWei?: ReconcileWeiInput | undefined;
+  postOpGasReserveCost?: ReconcileWeiInput | undefined;
+  settledCostWei?: ReconcileWeiInput | undefined;
+}
+
+/** GasPass I1 realised-side identity inputs: actualGasCost + unspent/base portion = settledCost. */
+export interface ReconcileI1Input {
+  actualGasCostWei?: ReconcileWeiInput | undefined;
+  actualGasCost?: ReconcileWeiInput | undefined;
+  unspentReserveWei?: ReconcileWeiInput | undefined;
+  /** Caller-asserted second addend alias (base/unspent portion) for the I1 identity. */
+  basePortionWei?: ReconcileWeiInput | undefined;
+  settledCostWei?: ReconcileWeiInput | undefined;
+  settledCost?: ReconcileWeiInput | undefined;
+}
+
+export interface ReconcileAccountingInput {
+  quotaBeforeWei?: ReconcileWeiInput | undefined;
+  quotaAfterWei?: ReconcileWeiInput | undefined;
+  expectedQuotaDebitWei?: ReconcileWeiInput | undefined;
+  reserveWei?: ReconcileWeiInput | undefined;
+  senderBalanceBeforeWei?: ReconcileWeiInput | undefined;
+  senderBalanceAfterWei?: ReconcileWeiInput | undefined;
+  expectedSenderDeltaWei?: ReconcileWeiInput | undefined;
+  sponsorBalanceBeforeWei?: ReconcileWeiInput | undefined;
+  sponsorBalanceAfterWei?: ReconcileWeiInput | undefined;
+  expectedSponsorDeltaWei?: ReconcileWeiInput | undefined;
+  feeWei?: ReconcileWeiInput | undefined;
+  settlements?: readonly (ReconcileSettlementInput | SpendSettlement)[] | undefined;
+  i1?: ReconcileI1Input | undefined;
+}
+
+export interface ReconcileRequirements {
+  /** Default true. Without a chain receipt the verdict can never be 'reconciled'. */
+  chainReceipt?: boolean | undefined;
+  /** Default true when a chain receipt is supplied: logs/events evidence must be present. */
+  logs?: boolean | undefined;
+  /** Default true when a bundler claim is supplied: its logs array must be present and non-empty. */
+  bundlerLogs?: boolean | undefined;
+  /** Default false. When true, quota before/after evidence is required. */
+  accounting?: boolean | undefined;
+  /** Default false. When true, at least one settlement record is required. */
+  settlement?: boolean | undefined;
+}
+
+export interface ReconcileOptions {
+  requirements?: ReconcileRequirements | undefined;
+  expectedEventNames?: readonly string[] | undefined;
+  expectedLogTopics?: readonly string[] | undefined;
+  expectedLogAddresses?: readonly string[] | undefined;
+  /**
+   * How to derive the expected quota debit from a settlement when no
+   * explicit expectedQuotaDebitWei is given. Default: do not derive
+   * (GasPass quota may move by basePortion only when a stream absorbs
+   * the rest, so guessing would fabricate mismatches/reconciliations).
+   */
+  quotaDebitSource?: 'basePortion' | 'settledCost' | 'reserve' | undefined;
+}
+
+export interface ReconcileInput {
+  submission: ReconcileSubmissionInput;
+  bundler?: ReconcileBundlerInput | UserOperationReceipt | null | undefined;
+  chainReceipt?: ReconcileChainReceiptInput | null | undefined;
+  accounting?: ReconcileAccountingInput | null | undefined;
+  options?: ReconcileOptions | undefined;
+}
+
+export interface ReconcileCheck {
+  id: string;
+  status: ReconcileCheckStatus;
+  detail: string;
+  expected?: string;
+  actual?: string;
+}
+
+export interface ReconcileOutcome {
+  transactionHash: string | null;
+  userOpHash: string | null;
+  receiptStatus: ReconcileReceiptStatus | null;
+  /** Inner-call success when evidenced by chain/bundler, else null. */
+  success: boolean | null;
+}
+
+export interface ReconcileResult {
+  verdict: ReconcileVerdict;
+  summary: string;
+  checks: ReconcileCheck[];
+  failedChecks: ReconcileCheck[];
+  unknownChecks: ReconcileCheck[];
+  outcome: ReconcileOutcome;
+}
+
+// ---------------------------------------------------------------------------
+// Parsing helpers (non-throwing: malformed evidence is data, not an exception)
+// ---------------------------------------------------------------------------
+
+type Parsed<T> = { kind: 'missing' } | { kind: 'invalid' } | { kind: 'value'; value: T };
+const MISSING: Parsed<never> = { kind: 'missing' };
+const INVALID: Parsed<never> = { kind: 'invalid' };
+
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+function field(obj: Record<string, unknown> | null, ...names: string[]): unknown {
+  if (obj === null) return undefined;
+  for (const n of names) {
+    if (obj[n] !== undefined) return obj[n];
+  }
+  return undefined;
+}
+
+function parseWei(v: unknown): Parsed<bigint> {
+  if (v === undefined || v === null) return MISSING;
+  if (typeof v === 'bigint') return { kind: 'value', value: v };
+  if (typeof v === 'number') {
+    return Number.isSafeInteger(v) ? { kind: 'value', value: BigInt(v) } : INVALID;
+  }
+  if (typeof v === 'string') {
+    const s = v.trim();
+    if (/^-?\d+$/.test(s) || /^-?0x[0-9a-fA-F]+$/.test(s)) {
+      try {
+        return { kind: 'value', value: BigInt(s) };
+      } catch {
+        return INVALID;
+      }
+    }
+    return INVALID;
+  }
+  return INVALID;
+}
+
+function parseHash(v: unknown): Parsed<string> {
+  if (v === undefined || v === null) return MISSING;
+  if (typeof v === 'string' && /^0x[0-9a-fA-F]{64}$/.test(v)) {
+    return { kind: 'value', value: v.toLowerCase() };
+  }
+  return INVALID;
+}
+
+function parseAddress(v: unknown): Parsed<string> {
+  if (v === undefined || v === null) return MISSING;
+  if (typeof v === 'string' && /^0x[0-9a-fA-F]{40}$/.test(v)) {
+    return { kind: 'value', value: v.toLowerCase() };
+  }
+  return INVALID;
+}
+
+function parseSuccess(v: unknown): Parsed<boolean> {
+  if (v === undefined || v === null) return MISSING;
+  // Strict: "false"/"true"/0/1 are malformed claims, never coerced.
+  return typeof v === 'boolean' ? { kind: 'value', value: v } : INVALID;
+}
+
+function parseStatus(v: unknown): Parsed<ReconcileReceiptStatus> {
+  if (v === undefined || v === null) return MISSING;
+  if (v === 'success' || v === '0x1' || v === '1' || v === 1 || v === 1n) {
+    return { kind: 'value', value: 'success' };
+  }
+  if (v === 'reverted' || v === '0x0' || v === '0' || v === 0 || v === 0n) {
+    return { kind: 'value', value: 'reverted' };
+  }
+  return INVALID;
+}
+
+function show(v: unknown): string {
+  if (typeof v === 'bigint') return v.toString();
+  if (typeof v === 'string') return v.length > 80 ? `${v.slice(0, 80)}…` : v;
+  if (v === undefined) return 'missing';
+  try {
+    return String(v);
+  } catch {
+    return typeof v;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Event extraction (decoded events + raw logs, incl. known-topic decoding)
+// ---------------------------------------------------------------------------
+
+interface ExtractedEvent {
+  name: string | null;
+  address: string | null;
+  topic0: string | null;
+  transactionHash: Parsed<string>;
+  userOpHash: Parsed<string>;
+  sender: Parsed<string>;
+  nonce: Parsed<bigint>;
+  success: Parsed<boolean>;
+  reservedWei: Parsed<bigint>;
+  remainingWei: Parsed<bigint>;
+  actualGasCost: Parsed<bigint>;
+  settlement: ReconcileSettlementInput | null;
+}
+
+function wordAt(data: unknown, index: number): Parsed<bigint> {
+  if (typeof data !== 'string' || !/^0x(?:[0-9a-fA-F]{64})+$/.test(data)) return INVALID;
+  const word = data.slice(2 + index * 64, 2 + (index + 1) * 64);
+  if (word.length !== 64) return INVALID;
+  return { kind: 'value', value: BigInt(`0x${word}`) };
+}
+
+function topicAddress(topic: unknown): Parsed<string> {
+  if (typeof topic !== 'string' || !/^0x[0-9a-fA-F]{64}$/.test(topic)) return INVALID;
+  return { kind: 'value', value: `0x${topic.slice(26).toLowerCase()}` };
+}
+
+function extractDecodedEvent(raw: unknown): ExtractedEvent | null {
+  if (!isRecord(raw)) return null;
+  const topics = Array.isArray(raw['topics']) ? raw['topics'] : [];
+  const name = typeof raw['name'] === 'string' ? raw['name'] : null;
+  const topic0Raw = raw['topic0'] ?? topics[0];
+  const topic0 = typeof topic0Raw === 'string' ? topic0Raw.toLowerCase() : null;
+  const isSettlement = name === 'SpendSettled' || topic0 === SPEND_SETTLED_TOPIC0;
+  return {
+    name: name ?? (topic0 === QUOTA_RESERVED_TOPIC0 ? 'QuotaReserved' : isSettlement ? 'SpendSettled' : null),
+    address: parseAddress(raw['address']).kind === 'value' ? (parseAddress(raw['address']) as { value: string }).value : null,
+    topic0,
+    transactionHash: parseHash(raw['transactionHash']),
+    userOpHash: parseHash(raw['userOpHash']),
+    sender: parseAddress(field(raw, 'sender', 'user')),
+    nonce: parseWei(raw['nonce']),
+    success: parseSuccess(raw['success']),
+    reservedWei: parseWei(raw['reservedWei']),
+    remainingWei: parseWei(raw['remainingWei']),
+    actualGasCost: parseWei(field(raw, 'actualGasCostWei', 'actualGasCost')),
+    settlement: isSettlement ? (raw as ReconcileSettlementInput) : null,
+  };
+}
+
+function extractRawLog(raw: unknown): ExtractedEvent | null {
+  if (!isRecord(raw)) return null;
+  const topics = Array.isArray(raw['topics']) ? raw['topics'] : [];
+  const topic0 = typeof topics[0] === 'string' ? topics[0].toLowerCase() : null;
+  const base: ExtractedEvent = {
+    name: null,
+    address: parseAddress(raw['address']).kind === 'value' ? (parseAddress(raw['address']) as { value: string }).value : null,
+    topic0,
+    transactionHash: parseHash(raw['transactionHash']),
+    userOpHash: MISSING,
+    sender: MISSING,
+    nonce: MISSING,
+    success: MISSING,
+    reservedWei: MISSING,
+    remainingWei: MISSING,
+    actualGasCost: MISSING,
+    settlement: null,
+  };
+  if (topic0 === QUOTA_RESERVED_TOPIC0) {
+    // QuotaReserved(address indexed sender, uint256 indexed nonce, uint256 reserved, uint256 remaining)
+    base.name = 'QuotaReserved';
+    base.sender = topicAddress(topics[1]);
+    base.nonce = typeof topics[2] === 'string' && /^0x[0-9a-fA-F]{64}$/.test(topics[2])
+      ? { kind: 'value', value: BigInt(topics[2]) }
+      : INVALID;
+    base.reservedWei = wordAt(raw['data'], 0);
+    base.remainingWei = wordAt(raw['data'], 1);
+  } else if (topic0 === SPEND_SETTLED_TOPIC0) {
+    // SpendSettled(bytes32 indexed policyId, address indexed user, bytes32 indexed userOpHash,
+    //              uint8 mode, uint256 actualGasCost, uint256 streamPortion,
+    //              uint256 basePortion, uint256 postOpGasReserveCost)
+    base.name = 'SpendSettled';
+    base.sender = topicAddress(topics[2]);
+    base.userOpHash = parseHash(topics[3]);
+    const mode = wordAt(raw['data'], 0);
+    const actual = wordAt(raw['data'], 1);
+    const stream = wordAt(raw['data'], 2);
+    const basePortion = wordAt(raw['data'], 3);
+    const reserve = wordAt(raw['data'], 4);
+    base.settlement = {
+      ...(base.userOpHash.kind === 'value' ? { userOpHash: base.userOpHash.value } : {}),
+      ...(mode.kind === 'value' ? { mode: Number(mode.value) } : {}),
+      ...(actual.kind === 'value' ? { actualGasCostWei: actual.value } : {}),
+      ...(stream.kind === 'value' ? { streamPortionWei: stream.value } : {}),
+      ...(basePortion.kind === 'value' ? { basePortionWei: basePortion.value } : {}),
+      ...(reserve.kind === 'value' ? { postOpGasReserveCostWei: reserve.value } : {}),
+    };
+  }
+  return base;
+}
+
+// ---------------------------------------------------------------------------
+// Main verifier
+// ---------------------------------------------------------------------------
+
+/**
+ * Reconcile one submission against bundler claim, chain receipt, and
+ * accounting evidence. Pure and offline; never throws on malformed
+ * evidence — malformation is reported as failed checks.
+ */
+export function reconcileReceipt(input: ReconcileInput): ReconcileResult {
+  const checks: ReconcileCheck[] = [];
+  const add = (
+    id: string,
+    status: ReconcileCheckStatus,
+    detail: string,
+    expected?: string,
+    actual?: string,
+  ): void => {
+    checks.push({
+      id,
+      status,
+      detail,
+      ...(expected !== undefined ? { expected } : {}),
+      ...(actual !== undefined ? { actual } : {}),
+    });
+  };
+
+  if (!isRecord(input) || !isRecord(input['submission'])) {
+    add('input.shape', 'fail', 'Input must be an object with a submission record.');
+    return finish(checks, { transactionHash: null, userOpHash: null, receiptStatus: null, success: null }, false);
+  }
+
+  const submission = input.submission as unknown as Record<string, unknown>;
+  const bundler = isRecord(input.bundler) ? (input.bundler as unknown as Record<string, unknown>) : null;
+  const chain = isRecord(input.chainReceipt) ? (input.chainReceipt as unknown as Record<string, unknown>) : null;
+  const accounting = isRecord(input.accounting) ? (input.accounting as unknown as Record<string, unknown>) : null;
+  const options: ReconcileOptions = isRecord(input.options) ? input.options : {};
+  const req: Required<ReconcileRequirements> = {
+    chainReceipt: options.requirements?.chainReceipt ?? true,
+    logs: options.requirements?.logs ?? true,
+    bundlerLogs: options.requirements?.bundlerLogs ?? true,
+    accounting: options.requirements?.accounting ?? false,
+    settlement: options.requirements?.settlement ?? false,
+  };
+
+  const kind = typeof submission['kind'] === 'string' ? submission['kind'] : null;
+  if (kind !== null && kind !== 'userOperation' && kind !== 'directTransaction') {
+    add('submission.kind', 'fail', `Unknown submission kind: ${show(kind)}.`, 'userOperation|directTransaction', show(kind));
+  }
+  const outcomeRaw = submission['outcome'];
+  const outcome = typeof outcomeRaw === 'string' ? outcomeRaw : null;
+  const validOutcomes = ['accepted', 'pending', 'rejected', 'timeout', 'ambiguous', 'unknown'];
+  if (outcomeRaw !== undefined && (outcome === null || !validOutcomes.includes(outcome))) {
+    add('submission.outcome', 'fail', `Unknown submission outcome: ${show(outcomeRaw)}.`, validOutcomes.join('|'), show(outcomeRaw));
+  }
+  const submissionAmbiguous = outcome === 'timeout' || outcome === 'ambiguous' || outcome === 'unknown';
+
+  // --- Submission identity -------------------------------------------------
+  const subUserOpHash = parseHash(submission['userOpHash']);
+  const subTxHash = parseHash(submission['transactionHash']);
+  if (subUserOpHash.kind === 'invalid' || subTxHash.kind === 'invalid') {
+    add('submission.hash-format', 'fail', 'Submission hash is not bytes32 hex.');
+  } else if (subUserOpHash.kind === 'missing' && subTxHash.kind === 'missing') {
+    add('submission.hash-present', 'unknown', 'No userOpHash or transactionHash supplied; evidence cannot be bound to a submission.');
+  } else {
+    add('submission.hash-present', 'pass', 'Submission hash supplied.');
+  }
+  const subSender = parseAddress(submission['sender']);
+  if (subSender.kind === 'invalid') add('submission.sender-format', 'fail', 'Submission sender is not an address.');
+  const subNonce = parseWei(submission['nonce']);
+  if (subNonce.kind === 'invalid' || (subNonce.kind === 'value' && subNonce.value < 0n)) {
+    add('submission.nonce', 'fail', 'Submission nonce is malformed or negative.');
+  }
+  const expectedSuccess = parseSuccess(submission['expectedSuccess']);
+  if (expectedSuccess.kind === 'invalid') {
+    add('submission.expected-success', 'fail', 'expectedSuccess is not a boolean; refusing to coerce it.');
+  }
+  const expectedStatus = parseStatus(submission['expectedReceiptStatus']);
+  if (expectedStatus.kind === 'invalid') {
+    add('submission.expected-status', 'fail', `expectedReceiptStatus is not a valid status: ${show(submission['expectedReceiptStatus'])}.`);
+  }
+
+  // --- Chain receipt --------------------------------------------------------
+  let chainStatus: Parsed<ReconcileReceiptStatus> = MISSING;
+  let chainSuccess: Parsed<boolean> = MISSING;
+  let chainTxHash: Parsed<string> = MISSING;
+  let chainCost: Parsed<bigint> = MISSING;
+  const decodedEvents: ExtractedEvent[] = [];
+  const logEvents: ExtractedEvent[] = [];
+  let logsPresent = false;
+  let logsMalformed = false;
+
+  if (chain === null) {
+    add(
+      'chain-receipt.present',
+      req.chainReceipt ? 'unknown' : 'skipped',
+      'No chain receipt supplied. Bundler/SDK claims alone can never reconcile; fetch the receipt via RPC and pass it in.',
+    );
+  } else {
+    add('chain-receipt.present', 'pass', 'Chain receipt supplied by caller (authenticity is the caller/RPC boundary).');
+    chainTxHash = parseHash(chain['transactionHash']);
+    if (chainTxHash.kind === 'invalid') {
+      add('chain-receipt.hash-format', 'fail', 'Chain receipt transactionHash is not bytes32 hex.');
+    } else if (subTxHash.kind === 'value' && chainTxHash.kind === 'value') {
+      add(
+        'chain-receipt.hash-match',
+        chainTxHash.value === subTxHash.value ? 'pass' : 'fail',
+        chainTxHash.value === subTxHash.value
+          ? 'Chain receipt hash matches submission.'
+          : 'Chain receipt is for a different transaction than the submission.',
+        subTxHash.value,
+        chainTxHash.value,
+      );
+    } else if (subTxHash.kind === 'value' && chainTxHash.kind === 'missing') {
+      add('chain-receipt.hash-match', 'unknown', 'Chain receipt has no transactionHash to bind to the submission.');
+    }
+    const chainUserOpHash = parseHash(chain['userOpHash']);
+    if (chainUserOpHash.kind === 'invalid') {
+      add('chain-receipt.userop-hash-format', 'fail', 'Chain receipt userOpHash is not bytes32 hex.');
+    } else if (subUserOpHash.kind === 'value' && chainUserOpHash.kind === 'value') {
+      add(
+        'chain-receipt.userop-hash-match',
+        chainUserOpHash.value === subUserOpHash.value ? 'pass' : 'fail',
+        'Chain receipt userOpHash vs submission.',
+        subUserOpHash.value,
+        chainUserOpHash.value,
+      );
+    }
+
+    chainStatus = parseStatus(chain['status']);
+    if (chainStatus.kind === 'invalid') {
+      add('chain-receipt.status-valid', 'fail', `Chain receipt status is garbage: ${show(chain['status'])}.`, 'success|reverted|0x0|0x1', show(chain['status']));
+    } else if (chainStatus.kind === 'missing') {
+      add('chain-receipt.status-valid', 'unknown', 'Chain receipt status missing.');
+    } else {
+      add('chain-receipt.status-valid', 'pass', `Chain receipt status is ${chainStatus.value}.`);
+      if (expectedStatus.kind === 'value') {
+        add(
+          'chain-receipt.status-expected',
+          chainStatus.value === expectedStatus.value ? 'pass' : 'fail',
+          'Chain receipt status vs expected status.',
+          expectedStatus.value,
+          chainStatus.value,
+        );
+      }
+    }
+
+    chainSuccess = parseSuccess(chain['success']);
+    if (chainSuccess.kind === 'invalid') {
+      add('chain.success-boolean', 'fail', `Chain success is not a boolean: ${show(chain['success'])}; refusing to coerce it.`);
+    }
+
+    chainCost = parseWei(field(chain, 'actualGasCostWei', 'actualGasCost'));
+    checkNonNegative(add, 'chain.cost-nonnegative', chainCost, 'Chain actualGasCost');
+    checkNonNegative(add, 'chain.gas-used-nonnegative', parseWei(chain['gasUsed']), 'Chain gasUsed');
+    checkNonNegative(add, 'chain.block-number', parseWei(chain['blockNumber']), 'Chain blockNumber');
+
+    // Logs / events evidence.
+    const rawLogs = chain['logs'];
+    const rawEvents = chain['events'];
+    if (rawLogs !== undefined && !Array.isArray(rawLogs)) {
+      logsMalformed = true;
+      add('logs.present', 'fail', 'Chain receipt logs is not an array.');
+    }
+    if (rawEvents !== undefined && !Array.isArray(rawEvents)) {
+      logsMalformed = true;
+      add('logs.events-shape', 'fail', 'Chain receipt events is not an array.');
+    }
+    if (Array.isArray(rawLogs)) {
+      for (const raw of rawLogs) {
+        const ev = extractRawLog(raw);
+        if (ev !== null) logEvents.push(ev);
+      }
+      logsPresent = rawLogs.length > 0;
+      checkLogIntegrity(add, rawLogs, subTxHash, chainTxHash);
+    }
+    if (Array.isArray(rawEvents)) {
+      for (const raw of rawEvents) {
+        const ev = extractDecodedEvent(raw);
+        if (ev !== null) decodedEvents.push(ev);
+      }
+      if (rawEvents.length > 0) logsPresent = true;
+    }
+    const expectedNames = options.expectedEventNames ?? [];
+    const expectedTopics = (options.expectedLogTopics ?? []).map((t) => t.toLowerCase());
+    const expectedAddresses = (options.expectedLogAddresses ?? []).map((a) => a.toLowerCase());
+    const hasExpectations = expectedNames.length + expectedTopics.length + expectedAddresses.length > 0;
+    if (!logsMalformed) {
+      if (logsPresent) {
+        add('logs.present', 'pass', 'Chain logs/events evidence present.');
+      } else if (req.logs || hasExpectations) {
+        const suppliedEmpty = Array.isArray(rawLogs) || Array.isArray(rawEvents);
+        add(
+          'logs.present',
+          suppliedEmpty && req.logs ? 'fail' : 'unknown',
+          suppliedEmpty
+            ? 'Chain receipt logs/events supplied but empty; sponsored settlement evidence is missing.'
+            : 'No chain logs/events supplied.',
+        );
+      } else {
+        add('logs.present', 'skipped', 'Log evidence not required by caller options.');
+      }
+    }
+    if (hasExpectations) {
+      const all = [...decodedEvents, ...logEvents];
+      for (const name of expectedNames) {
+        const found = all.some((e) => e.name === name);
+        add(
+          `logs.expected-event.${name}`,
+          found ? 'pass' : logsPresent ? 'fail' : 'unknown',
+          found ? `Expected event ${name} present.` : `Expected event ${name} not found in supplied logs/events.`,
+        );
+      }
+      for (const topic of expectedTopics) {
+        const found = all.some((e) => e.topic0 === topic);
+        add(
+          'logs.expected-topic',
+          found ? 'pass' : logsPresent ? 'fail' : 'unknown',
+          found ? 'Expected log topic present.' : 'Expected log topic not found.',
+          topic,
+        );
+      }
+      for (const addr of expectedAddresses) {
+        const found = all.some((e) => e.address === addr);
+        add(
+          'logs.expected-address',
+          found ? 'pass' : logsPresent ? 'fail' : 'unknown',
+          found ? 'Expected log address present.' : 'Expected log address not found.',
+          addr,
+        );
+      }
+    }
+    // Event identity binding.
+    for (const ev of [...decodedEvents, ...logEvents]) {
+      if (ev.userOpHash.kind === 'value' && subUserOpHash.kind === 'value' && ev.userOpHash.value !== subUserOpHash.value) {
+        add('logs.event-userop-hash-match', 'fail', `Event ${ev.name ?? '(unnamed)'} is for a different userOpHash.`, subUserOpHash.value, ev.userOpHash.value);
+      }
+      if (ev.sender.kind === 'value' && subSender.kind === 'value' && (ev.name === 'QuotaReserved' || ev.name === 'SpendSettled' || ev.name === 'UserOperationEvent') && ev.sender.value !== subSender.value) {
+        add('logs.event-sender-match', 'fail', `Event ${ev.name} sender/user differs from submission sender.`, subSender.value, ev.sender.value);
+      }
+      if (ev.nonce.kind === 'value' && subNonce.kind === 'value' && ev.name === 'QuotaReserved' && ev.nonce.value !== subNonce.value) {
+        add('logs.event-nonce-match', 'fail', 'QuotaReserved nonce differs from submission nonce.', subNonce.value.toString(), ev.nonce.value.toString());
+      }
+      if (chainSuccess.kind === 'missing' && ev.name === 'UserOperationEvent' && ev.success.kind !== 'missing') {
+        chainSuccess = ev.success;
+        if (chainSuccess.kind === 'invalid') {
+          add('chain.success-boolean', 'fail', 'UserOperationEvent success is not a boolean; refusing to coerce it.');
+        }
+      }
+      if (chainCost.kind === 'missing' && ev.name === 'UserOperationEvent' && ev.actualGasCost.kind !== 'missing') {
+        chainCost = ev.actualGasCost;
+      }
+    }
+  }
+
+  if (chainSuccess.kind === 'value' && expectedSuccess.kind === 'value') {
+    add(
+      'chain.success-expected',
+      chainSuccess.value === expectedSuccess.value ? 'pass' : 'fail',
+      'Chain inner-call success vs expected success.',
+      String(expectedSuccess.value),
+      String(chainSuccess.value),
+    );
+  }
+
+  // --- Bundler claim ---------------------------------------------------------
+  let bundlerSuccess: Parsed<boolean> = MISSING;
+  if (bundler === null) {
+    add('bundler.present', 'skipped', 'No bundler claim supplied; reconciliation rests on chain + accounting evidence.');
+  } else {
+    add('bundler.present', 'pass', 'Bundler claim supplied (treated as a claim, not truth).');
+    const bHash = parseHash(bundler['userOpHash']);
+    if (bHash.kind === 'invalid') {
+      add('bundler.hash-format', 'fail', 'Bundler receipt userOpHash is not bytes32 hex.');
+    } else if (subUserOpHash.kind === 'value') {
+      if (bHash.kind === 'missing') {
+        add('bundler.hash-match', 'unknown', 'Bundler receipt has no userOpHash to bind to the submission.');
+      } else {
+        add(
+          'bundler.hash-match',
+          bHash.value === subUserOpHash.value ? 'pass' : 'fail',
+          bHash.value === subUserOpHash.value ? 'Bundler receipt hash matches submission.' : 'Bundler returned a receipt for a different UserOp.',
+          subUserOpHash.value,
+          bHash.value,
+        );
+      }
+    }
+    bundlerSuccess = parseSuccess(bundler['success']);
+    if (bundlerSuccess.kind === 'invalid') {
+      add('bundler.success-boolean', 'fail', `Bundler success is not a boolean: ${show(bundler['success'])}; refusing to coerce it (success:"false" is truthy).`);
+    } else if (bundlerSuccess.kind === 'missing') {
+      add('bundler.success-boolean', 'unknown', 'Bundler claim has no success field.');
+    } else {
+      add('bundler.success-boolean', 'pass', `Bundler claims success=${String(bundlerSuccess.value)}.`);
+      if (expectedSuccess.kind === 'value' && bundlerSuccess.value !== expectedSuccess.value) {
+        add('bundler.success-expected', 'fail', 'Bundler success claim contradicts expected success.', String(expectedSuccess.value), String(bundlerSuccess.value));
+      }
+    }
+    const bCost = parseWei(field(bundler, 'actualGasCostWei', 'actualGasCost'));
+    checkNonNegative(add, 'bundler.cost-nonnegative', bCost, 'Bundler actualGasCost');
+    checkNonNegative(add, 'bundler.gas-used-nonnegative', parseWei(bundler['actualGasUsed']), 'Bundler actualGasUsed');
+    if (bCost.kind === 'value' && chainCost.kind === 'value') {
+      add(
+        'bundler-vs-chain.cost',
+        bCost.value === chainCost.value ? 'pass' : 'fail',
+        'Bundler actualGasCost vs chain actualGasCost.',
+        chainCost.value.toString(),
+        bCost.value.toString(),
+      );
+    }
+    const bSender = parseAddress(bundler['sender']);
+    if (bSender.kind === 'invalid') add('bundler.sender-format', 'fail', 'Bundler sender is not an address.');
+    else if (bSender.kind === 'value' && subSender.kind === 'value' && bSender.value !== subSender.value) {
+      add('bundler.sender-match', 'fail', 'Bundler sender differs from submission sender.', subSender.value, bSender.value);
+    }
+    const bNonce = parseWei(bundler['nonce']);
+    if (bNonce.kind === 'value' && subNonce.kind === 'value' && bNonce.value !== subNonce.value) {
+      add('bundler.nonce-match', 'fail', 'Bundler nonce differs from submission nonce.', subNonce.value.toString(), bNonce.value.toString());
+    }
+
+    const bLogs = bundler['logs'];
+    if (bLogs !== undefined && !Array.isArray(bLogs)) {
+      add('bundler.logs-present', 'fail', 'Bundler receipt logs is not an array.');
+    } else if (!Array.isArray(bLogs) || bLogs.length === 0) {
+      add(
+        'bundler.logs-present',
+        req.bundlerLogs ? 'unknown' : 'skipped',
+        Array.isArray(bLogs) ? 'Bundler receipt logs empty.' : 'Bundler receipt logs missing.',
+      );
+    } else {
+      add('bundler.logs-present', 'pass', 'Bundler receipt logs present.');
+    }
+
+    const inner = isRecord(bundler['receipt']) ? (bundler['receipt'] as Record<string, unknown>) : null;
+    if (bundler['receipt'] !== undefined && bundler['receipt'] !== null && inner === null) {
+      add('bundler.receipt-shape', 'fail', 'Bundler inner receipt is not an object.');
+    } else if (inner !== null) {
+      const bStatus = parseStatus(inner['status']);
+      if (bStatus.kind === 'invalid') {
+        add('bundler.receipt-status-valid', 'fail', `Bundler inner receipt status is garbage: ${show(inner['status'])}.`, 'success|reverted|0x0|0x1', show(inner['status']));
+      } else if (bStatus.kind === 'value') {
+        add('bundler.receipt-status-valid', 'pass', `Bundler inner receipt status is ${bStatus.value}.`);
+        if (expectedStatus.kind === 'value' && bStatus.value !== expectedStatus.value) {
+          add('bundler.receipt-status-expected', 'fail', 'Bundler receipt status contradicts expected status.', expectedStatus.value, bStatus.value);
+        }
+        if (chainStatus.kind === 'value') {
+          add(
+            'bundler-vs-chain.status',
+            bStatus.value === chainStatus.value ? 'pass' : 'fail',
+            bStatus.value === chainStatus.value
+              ? 'Bundler and chain receipt status agree.'
+              : 'Bundler-vs-chain disagreement on receipt status; chain receipt is the evidence that must win investigation.',
+            chainStatus.value,
+            bStatus.value,
+          );
+        }
+      }
+      const bTxHash = parseHash(inner['transactionHash']);
+      if (bTxHash.kind === 'invalid') {
+        add('bundler.transaction-hash-format', 'fail', 'Bundler inner transactionHash is not bytes32 hex.');
+      } else if (bTxHash.kind === 'value') {
+        const reference = chainTxHash.kind === 'value' ? chainTxHash : subTxHash;
+        if (reference.kind === 'value') {
+          add(
+            'bundler-vs-chain.transaction-hash',
+            bTxHash.value === reference.value ? 'pass' : 'fail',
+            'Bundler transactionHash vs chain/submission transactionHash.',
+            reference.value,
+            bTxHash.value,
+          );
+        }
+      }
+      checkNonNegative(add, 'bundler.receipt-gas-used-nonnegative', parseWei(inner['gasUsed']), 'Bundler receipt gasUsed');
+    }
+    // Bundler success vs chain inner success / tx status.
+    if (bundlerSuccess.kind === 'value' && chainSuccess.kind === 'value') {
+      add(
+        'bundler-vs-chain.success',
+        bundlerSuccess.value === chainSuccess.value ? 'pass' : 'fail',
+        bundlerSuccess.value === chainSuccess.value
+          ? 'Bundler and chain inner-call success agree.'
+          : 'Bundler-vs-chain disagreement on inner-call success.',
+        String(chainSuccess.value),
+        String(bundlerSuccess.value),
+      );
+    } else if (bundlerSuccess.kind === 'value' && bundlerSuccess.value === true && chainStatus.kind === 'value' && chainStatus.value === 'reverted') {
+      add('bundler-vs-chain.success', 'fail', 'Bundler claims success but the chain transaction reverted; a successful inner call cannot live in a reverted bundle.', 'reverted', 'success=true');
+    }
+    // success=false inside a successful handleOps tx is consistent (inner revert).
+  }
+
+  // --- Submission outcome vs evidence ---------------------------------------
+  if (outcome === 'rejected' && (chain !== null || bundler !== null)) {
+    add('submission.outcome-vs-evidence', 'fail', 'Submission was reported rejected but receipt evidence exists; investigate before any re-submit.');
+  } else if (submissionAmbiguous && chain !== null) {
+    add('submission.ambiguous-resolved', 'pass', 'Ambiguous/timed-out submission resolved by the supplied chain receipt; do not re-submit.');
+  } else if (submissionAmbiguous && chain === null) {
+    add('submission.ambiguous-resolved', 'unknown', 'Submission outcome is ambiguous and no chain receipt has resolved it yet; check the chain before any re-submit (same-nonce re-submit is a replay).');
+  }
+
+  // --- Settlements (accounting records + SpendSettled events) ----------------
+  const accountingSettlements: ReconcileSettlementInput[] = [];
+  if (accounting !== null && accounting['settlements'] !== undefined) {
+    if (!Array.isArray(accounting['settlements'])) {
+      add('settlement.shape', 'fail', 'accounting.settlements is not an array.');
+    } else {
+      for (const s of accounting['settlements']) {
+        if (isRecord(s)) accountingSettlements.push(s as ReconcileSettlementInput);
+        else add('settlement.shape', 'fail', 'A settlement record is not an object.');
+      }
+    }
+  }
+  const decodedSettlements = decodedEvents.filter((e) => e.settlement !== null).map((e) => e.settlement as ReconcileSettlementInput);
+  const logSettlements = logEvents.filter((e) => e.settlement !== null).map((e) => e.settlement as ReconcileSettlementInput);
+  const quotaReservedDecoded = decodedEvents.filter((e) => e.name === 'QuotaReserved');
+  const quotaReservedLogs = logEvents.filter((e) => e.name === 'QuotaReserved');
+
+  // Duplicate detection is per evidence source: the same settlement seen as
+  // both an accounting record and a chain event is one settlement, not two.
+  const duplicateSources: Array<[string, number]> = [
+    ['accounting.settlements', accountingSettlements.length],
+    ['decoded SpendSettled events', decodedSettlements.length],
+    ['SpendSettled logs', logSettlements.length],
+    ['decoded QuotaReserved events', quotaReservedDecoded.length],
+    ['QuotaReserved logs', quotaReservedLogs.length],
+  ];
+  const duplicates = duplicateSources.filter(([, n]) => n > 1);
+  if (duplicates.length > 0) {
+    add(
+      'settlement.duplicate',
+      'fail',
+      `Duplicate settlement/reserve evidence for one submission: ${duplicates.map(([s, n]) => `${s} x${n}`).join(', ')}.`,
+      'at most 1 per source',
+      duplicates.map(([s, n]) => `${s}=${n}`).join(', '),
+    );
+  } else if (accountingSettlements.length + decodedSettlements.length + logSettlements.length + quotaReservedDecoded.length + quotaReservedLogs.length > 0) {
+    add('settlement.duplicate', 'pass', 'No duplicate settlement/reserve evidence within any source.');
+  }
+
+  const allSettlements = [...accountingSettlements, ...decodedSettlements, ...logSettlements];
+  if (req.settlement && allSettlements.length === 0) {
+    add('settlement.present', 'unknown', 'Settlement evidence required but none supplied.');
+  } else if (allSettlements.length > 0) {
+    add('settlement.present', 'pass', 'Settlement evidence supplied.');
+  }
+  for (const s of allSettlements) checkSettlement(add, s, subUserOpHash);
+
+  // --- Accounting -------------------------------------------------------------
+  let quotaAfter: Parsed<bigint> = MISSING;
+  if (accounting === null) {
+    add(
+      'accounting.present',
+      req.accounting ? 'unknown' : 'skipped',
+      req.accounting ? 'Accounting evidence required but none supplied.' : 'No accounting evidence supplied; quota/balance movement not checked.',
+    );
+  } else {
+    const quotaBefore = parseWei(accounting['quotaBeforeWei']);
+    quotaAfter = parseWei(accounting['quotaAfterWei']);
+    checkNonNegative(add, 'accounting.quota-nonnegative', quotaBefore, 'Quota before');
+    checkNonNegative(add, 'accounting.quota-nonnegative', quotaAfter, 'Quota after');
+
+    let expectedDebit = parseWei(field(accounting, 'expectedQuotaDebitWei'));
+    if (expectedDebit.kind === 'missing') expectedDebit = parseWei(submission['expectedQuotaDebitWei']);
+    if (expectedDebit.kind === 'missing' && kind === 'directTransaction') {
+      // ChallengeSponsor semantics: the reserve is debited from quota and
+      // kept even when the target reverts.
+      expectedDebit = parseWei(submission['expectedReserveWei']);
+      if (expectedDebit.kind === 'missing') expectedDebit = parseWei(accounting['reserveWei']);
+    }
+    if (expectedDebit.kind === 'missing' && options.quotaDebitSource !== undefined && allSettlements.length > 0) {
+      const s = allSettlements[0] as unknown as Record<string, unknown>;
+      if (options.quotaDebitSource === 'basePortion') expectedDebit = parseWei(field(s, 'basePortionWei', 'basePortion'));
+      else if (options.quotaDebitSource === 'settledCost') expectedDebit = settledCostOf(s);
+      else expectedDebit = parseWei(accounting['reserveWei']);
+    }
+    if (expectedDebit.kind === 'invalid' || (expectedDebit.kind === 'value' && expectedDebit.value < 0n)) {
+      add('accounting.quota-delta', 'fail', 'Expected quota debit is malformed or negative.');
+    } else if (quotaBefore.kind === 'value' && quotaAfter.kind === 'value') {
+      const delta = quotaBefore.value - quotaAfter.value;
+      if (expectedDebit.kind === 'value') {
+        add(
+          'accounting.quota-delta',
+          delta === expectedDebit.value ? 'pass' : 'fail',
+          delta === expectedDebit.value
+            ? 'Quota delta equals expected reserve/debit exactly.'
+            : 'Quota delta does not equal expected reserve/debit.',
+          expectedDebit.value.toString(),
+          delta.toString(),
+        );
+      } else if (req.accounting) {
+        add('accounting.quota-delta', 'unknown', 'Quota before/after supplied but no expected debit to compare against.', undefined, delta.toString());
+      } else {
+        add('accounting.quota-delta', delta >= 0n ? 'pass' : 'fail', delta >= 0n ? 'Quota did not increase.' : 'Quota increased across a sponsored submission.', '>= 0', delta.toString());
+      }
+    } else if (quotaBefore.kind === 'invalid' || quotaAfter.kind === 'invalid') {
+      add('accounting.quota-delta', 'fail', 'Quota before/after is malformed.');
+    } else if (req.accounting || expectedDebit.kind === 'value') {
+      add('accounting.quota-delta', 'unknown', 'Quota before/after evidence missing.');
+    }
+
+    checkDelta(add, accounting, 'senderBalanceBeforeWei', 'senderBalanceAfterWei', 'expectedSenderDeltaWei', 'accounting.sender-delta', 'Sender balance');
+    checkDelta(add, accounting, 'sponsorBalanceBeforeWei', 'sponsorBalanceAfterWei', 'expectedSponsorDeltaWei', 'accounting.sponsor-delta', 'Sponsor balance');
+
+    // Fee identity: gasUsed x effectiveGasPrice == fee, and sponsor delta == -fee.
+    const fee = parseWei(field(accounting, 'feeWei') ?? (chain !== null ? chain['feeWei'] : undefined));
+    checkNonNegative(add, 'accounting.fee-nonnegative', fee, 'Fee');
+    if (chain !== null) {
+      const gasUsed = parseWei(chain['gasUsed']);
+      const price = parseWei(chain['effectiveGasPriceWei']);
+      if (gasUsed.kind === 'value' && price.kind === 'value' && fee.kind === 'value') {
+        const computed = gasUsed.value * price.value;
+        add(
+          'accounting.fee-identity',
+          computed === fee.value ? 'pass' : 'fail',
+          'gasUsed x effectiveGasPrice vs fee.',
+          fee.value.toString(),
+          computed.toString(),
+        );
+      }
+    }
+    const sponsorBefore = parseWei(accounting['sponsorBalanceBeforeWei']);
+    const sponsorAfter = parseWei(accounting['sponsorBalanceAfterWei']);
+    if (sponsorBefore.kind === 'value' && sponsorAfter.kind === 'value' && fee.kind === 'value' && accounting['expectedSponsorDeltaWei'] === undefined) {
+      const delta = sponsorAfter.value - sponsorBefore.value;
+      add(
+        'accounting.sponsor-fee',
+        delta === -fee.value ? 'pass' : 'fail',
+        'Sponsor/vault balance delta vs -fee.',
+        (-fee.value).toString(),
+        delta.toString(),
+      );
+    }
+
+    // I1 identity where inputs provided.
+    if (isRecord(accounting['i1'])) {
+      const i1 = accounting['i1'] as Record<string, unknown>;
+      const actual = parseWei(field(i1, 'actualGasCostWei', 'actualGasCost'));
+      const second = parseWei(field(i1, 'unspentReserveWei', 'basePortionWei'));
+      const settled = parseWei(field(i1, 'settledCostWei', 'settledCost'));
+      if (actual.kind === 'value' && second.kind === 'value' && settled.kind === 'value') {
+        const sum = actual.value + second.value;
+        const nonNeg = actual.value >= 0n && second.value >= 0n && settled.value >= 0n;
+        add(
+          'accounting.i1-identity',
+          nonNeg && sum === settled.value ? 'pass' : 'fail',
+          'I1 identity: actualGasCost + unspent/base portion = settledCost.',
+          settled.value.toString(),
+          sum.toString(),
+        );
+      } else if (actual.kind === 'invalid' || second.kind === 'invalid' || settled.kind === 'invalid') {
+        add('accounting.i1-identity', 'fail', 'I1 identity inputs are malformed.');
+      } else {
+        add('accounting.i1-identity', 'unknown', 'I1 identity inputs incomplete.');
+      }
+    }
+  }
+
+  // QuotaReserved log vs expected reserve / quota-after.
+  const reserveEvents = [...quotaReservedDecoded, ...quotaReservedLogs];
+  if (reserveEvents.length > 0) {
+    const ev = reserveEvents[0] as ExtractedEvent;
+    const expectedReserve = parseWei(submission['expectedReserveWei'] ?? (accounting !== null ? accounting['reserveWei'] : undefined));
+    if (ev.reservedWei.kind === 'invalid' || ev.remainingWei.kind === 'invalid') {
+      add('accounting.reserve-log', 'fail', 'QuotaReserved log data is malformed (expected reserved + remaining words).');
+    } else if (ev.reservedWei.kind === 'value') {
+      if (ev.reservedWei.value < 0n) {
+        add('accounting.reserve-log', 'fail', 'QuotaReserved reserved amount is negative.');
+      } else if (expectedReserve.kind === 'value') {
+        add(
+          'accounting.reserve-log',
+          ev.reservedWei.value === expectedReserve.value ? 'pass' : 'fail',
+          'QuotaReserved reserved amount vs expected reserve.',
+          expectedReserve.value.toString(),
+          ev.reservedWei.value.toString(),
+        );
+      } else {
+        add('accounting.reserve-log', 'pass', 'QuotaReserved log present with a non-negative reserve.');
+      }
+      if (ev.remainingWei.kind === 'value' && quotaAfter.kind === 'value') {
+        add(
+          'accounting.reserve-remaining',
+          ev.remainingWei.value === quotaAfter.value ? 'pass' : 'fail',
+          'QuotaReserved remaining vs quota-after accounting.',
+          quotaAfter.value.toString(),
+          ev.remainingWei.value.toString(),
+        );
+      }
+    } else {
+      add('accounting.reserve-log', 'unknown', 'QuotaReserved event supplied without reserved amount.');
+    }
+  }
+
+  const outcomeRecord: ReconcileOutcome = {
+    transactionHash:
+      chainTxHash.kind === 'value' ? chainTxHash.value : subTxHash.kind === 'value' ? subTxHash.value : null,
+    userOpHash: subUserOpHash.kind === 'value' ? subUserOpHash.value : null,
+    receiptStatus: chainStatus.kind === 'value' ? chainStatus.value : null,
+    success: chainSuccess.kind === 'value' ? chainSuccess.value : bundlerSuccess.kind === 'value' && chain !== null ? bundlerSuccess.value : null,
+  };
+  return finish(checks, outcomeRecord, submissionAmbiguous && chain === null);
+}
+
+function checkNonNegative(
+  add: (id: string, status: ReconcileCheckStatus, detail: string, expected?: string, actual?: string) => void,
+  id: string,
+  parsed: Parsed<bigint>,
+  label: string,
+): void {
+  if (parsed.kind === 'invalid') {
+    add(id, 'fail', `${label} is malformed.`);
+  } else if (parsed.kind === 'value' && parsed.value < 0n) {
+    add(id, 'fail', `${label} is negative.`, '>= 0', parsed.value.toString());
+  } else if (parsed.kind === 'value') {
+    add(id, 'pass', `${label} is non-negative.`);
+  }
+}
+
+function checkLogIntegrity(
+  add: (id: string, status: ReconcileCheckStatus, detail: string, expected?: string, actual?: string) => void,
+  rawLogs: readonly unknown[],
+  subTxHash: Parsed<string>,
+  chainTxHash: Parsed<string>,
+): void {
+  let problem: string | null = null;
+  for (const raw of rawLogs) {
+    if (!isRecord(raw)) {
+      problem = 'A chain log entry is not an object.';
+      break;
+    }
+    if (raw['removed'] === true) {
+      problem = 'A chain log is marked removed (reorg); receipt evidence is not settled.';
+      break;
+    }
+    if (raw['topics'] !== undefined && !Array.isArray(raw['topics'])) {
+      problem = 'A chain log topics field is not an array.';
+      break;
+    }
+    if (Array.isArray(raw['topics'])) {
+      for (const t of raw['topics']) {
+        if (typeof t !== 'string' || !/^0x[0-9a-fA-F]{64}$/.test(t)) {
+          problem = 'A chain log topic is not bytes32 hex.';
+          break;
+        }
+      }
+      if (problem !== null) break;
+    }
+    if (raw['address'] !== undefined && parseAddress(raw['address']).kind === 'invalid') {
+      problem = 'A chain log address is malformed.';
+      break;
+    }
+    const logTx = parseHash(raw['transactionHash']);
+    if (logTx.kind === 'invalid') {
+      problem = 'A chain log transactionHash is not bytes32 hex.';
+      break;
+    }
+    const reference = chainTxHash.kind === 'value' ? chainTxHash : subTxHash;
+    if (logTx.kind === 'value' && reference.kind === 'value' && logTx.value !== reference.value) {
+      problem = 'A chain log belongs to a different transaction.';
+      break;
+    }
+  }
+  if (problem !== null) add('logs.integrity', 'fail', problem);
+  else if (rawLogs.length > 0) add('logs.integrity', 'pass', 'Chain logs are well-formed and bound to this transaction.');
+}
+
+function settledCostOf(s: Record<string, unknown>): Parsed<bigint> {
+  const settled = parseWei(field(s, 'settledCostWei', 'settledCost'));
+  if (settled.kind !== 'missing') return settled;
+  const stream = parseWei(field(s, 'streamPortionWei', 'streamPortion'));
+  const base = parseWei(field(s, 'basePortionWei', 'basePortion'));
+  if (stream.kind === 'value' && base.kind === 'value') return { kind: 'value', value: stream.value + base.value };
+  return MISSING;
+}
+
+function checkSettlement(
+  add: (id: string, status: ReconcileCheckStatus, detail: string, expected?: string, actual?: string) => void,
+  raw: ReconcileSettlementInput,
+  subUserOpHash: Parsed<string>,
+): void {
+  const s = raw as unknown as Record<string, unknown>;
+  const hash = parseHash(s['userOpHash']);
+  if (hash.kind === 'invalid') {
+    add('settlement.hash-format', 'fail', 'Settlement userOpHash is not bytes32 hex.');
+  } else if (hash.kind === 'value' && subUserOpHash.kind === 'value' && hash.value !== subUserOpHash.value) {
+    add('settlement.hash-match', 'fail', 'Settlement is for a different userOpHash.', subUserOpHash.value, hash.value);
+  }
+  const mode = s['mode'];
+  if (mode !== undefined && mode !== 'opSucceeded' && mode !== 'opReverted' && mode !== 'postOpReverted' && mode !== 0 && mode !== 1 && mode !== 2) {
+    add('settlement.mode-valid', 'fail', `Settlement mode is unknown: ${show(mode)}.`);
+  }
+  const actual = parseWei(field(s, 'actualGasCostWei', 'actualGasCost'));
+  const stream = parseWei(field(s, 'streamPortionWei', 'streamPortion'));
+  const base = parseWei(field(s, 'basePortionWei', 'basePortion'));
+  const reserve = parseWei(field(s, 'postOpGasReserveCostWei', 'postOpGasReserveCost'));
+  const settled = parseWei(field(s, 'settledCostWei', 'settledCost'));
+  const parts: Array<[string, Parsed<bigint>]> = [
+    ['actualGasCost', actual],
+    ['streamPortion', stream],
+    ['basePortion', base],
+    ['postOpGasReserveCost', reserve],
+    ['settledCost', settled],
+  ];
+  for (const [label, p] of parts) {
+    if (p.kind === 'invalid') add('settlement.cost-nonnegative', 'fail', `Settlement ${label} is malformed.`);
+    else if (p.kind === 'value' && p.value < 0n) add('settlement.cost-nonnegative', 'fail', `Settlement ${label} is negative.`, '>= 0', p.value.toString());
+  }
+  // Contract invariant: streamPortion + basePortion == actualGasCost + postOpGasReserveCost.
+  // Note settlement actualGasCost is measured before postOp; it is NOT
+  // compared against the UserOperationEvent/bundler actualGasCost.
+  if (stream.kind === 'value' && base.kind === 'value' && actual.kind === 'value' && reserve.kind === 'value') {
+    const lhs = stream.value + base.value;
+    const rhs = actual.value + reserve.value;
+    add(
+      'settlement.identity',
+      lhs === rhs ? 'pass' : 'fail',
+      'SpendSettled identity: streamPortion + basePortion = actualGasCost + postOpGasReserveCost.',
+      rhs.toString(),
+      lhs.toString(),
+    );
+    if (settled.kind === 'value') {
+      add(
+        'settlement.settled-cost',
+        lhs === settled.value ? 'pass' : 'fail',
+        'streamPortion + basePortion vs settledCost.',
+        settled.value.toString(),
+        lhs.toString(),
+      );
+    }
+  } else if (stream.kind === 'value' && base.kind === 'value' && settled.kind === 'value') {
+    const lhs = stream.value + base.value;
+    add(
+      'settlement.identity',
+      lhs === settled.value ? 'pass' : 'fail',
+      'streamPortion + basePortion = settledCost.',
+      settled.value.toString(),
+      lhs.toString(),
+    );
+  } else if ([stream, base, actual, reserve, settled].some((p) => p.kind === 'value')) {
+    add('settlement.identity', 'unknown', 'Settlement identity inputs incomplete; cannot verify stream/base split.');
+  }
+}
+
+function checkDelta(
+  add: (id: string, status: ReconcileCheckStatus, detail: string, expected?: string, actual?: string) => void,
+  accounting: Record<string, unknown>,
+  beforeKey: string,
+  afterKey: string,
+  expectedKey: string,
+  id: string,
+  label: string,
+): void {
+  const before = parseWei(accounting[beforeKey]);
+  const after = parseWei(accounting[afterKey]);
+  const expected = parseWei(accounting[expectedKey]);
+  if (before.kind === 'invalid' || after.kind === 'invalid' || expected.kind === 'invalid') {
+    add(id, 'fail', `${label} delta inputs are malformed.`);
+    return;
+  }
+  if (before.kind === 'value' && after.kind === 'value') {
+    const delta = after.value - before.value;
+    if (expected.kind === 'value') {
+      add(
+        id,
+        delta === expected.value ? 'pass' : 'fail',
+        `${label} delta (after - before) vs expected.`,
+        expected.value.toString(),
+        delta.toString(),
+      );
+    } else {
+      add(id, 'pass', `${label} delta recorded.`, undefined, delta.toString());
+    }
+  } else if (expected.kind === 'value' || before.kind === 'value' || after.kind === 'value') {
+    add(id, 'unknown', `${label} before/after evidence incomplete.`);
+  }
+}
+
+function finish(checks: ReconcileCheck[], outcome: ReconcileOutcome, ambiguousUnresolved: boolean): ReconcileResult {
+  const failedChecks = checks.filter((c) => c.status === 'fail');
+  const unknownChecks = checks.filter((c) => c.status === 'unknown');
+  let verdict: ReconcileVerdict;
+  let summary: string;
+  if (failedChecks.length > 0) {
+    verdict = 'mismatch';
+    summary = `Mismatch: ${failedChecks.length} check(s) failed (${failedChecks.map((c) => c.id).join(', ')}). Do not trust the claimed outcome; investigate before any re-submit.`;
+  } else if (ambiguousUnresolved) {
+    verdict = 'ambiguous';
+    summary = 'Ambiguous: submission outcome unknown and no chain receipt has resolved it. Check the chain by hash/nonce before any re-submit.';
+  } else if (unknownChecks.length > 0) {
+    verdict = 'inconclusive';
+    summary = `Inconclusive: ${unknownChecks.length} check(s) lack evidence (${unknownChecks.map((c) => c.id).join(', ')}). Missing evidence is never treated as success.`;
+  } else {
+    verdict = 'reconciled';
+    summary = 'Reconciled: submission, chain receipt, logs/events, and supplied accounting agree exactly.';
+  }
+  return { verdict, summary, checks, failedChecks, unknownChecks, outcome };
+}
+
+/** Convenience predicate: true only for a fully reconciled verdict. */
+export function isReconciled(result: ReconcileResult): boolean {
+  return result.verdict === 'reconciled';
+}
