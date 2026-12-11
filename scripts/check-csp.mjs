@@ -105,11 +105,30 @@ if (indexHtml) {
     }
     const expect = {
       'default-src': ["'self'"],
+      // style-src keeps 'unsafe-inline' ONLY as the attribute fallback;
+      // style elements stay same-origin. Pinning all three prevents a
+      // silent widening (e.g. style-src-elem 'unsafe-inline' would
+      // re-enable injected <style> exfiltration channels).
+      'style-src': ["'self'", "'unsafe-inline'"],
+      'style-src-elem': ["'self'"],
+      'style-src-attr': ["'unsafe-inline'"],
+      'img-src': ["'self'", 'data:'],
+      'font-src': ["'self'"],
+      'manifest-src': ["'self'"],
       'object-src': ["'none'"],
       'base-uri': ["'self'"],
       'form-action': ["'none'"],
       'frame-src': ["'none'"],
       'worker-src': ["'none'"],
+      // Exact connect-src set: same origin + Atlantic RPC + localhost.
+      // Any added origin (exfiltration surface) must be a deliberate,
+      // reviewed change to app/vite.config.ts AND this gate together.
+      'connect-src': [
+        "'self'",
+        ATLANTIC_RPC_ORIGIN,
+        'http://localhost:*',
+        'http://127.0.0.1:*',
+      ],
     };
     for (const [name, values] of Object.entries(expect)) {
       const actual = d.get(name) ?? [];

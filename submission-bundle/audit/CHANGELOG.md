@@ -1,5 +1,36 @@
 # CHANGELOG — GasPass
 
+## S3 security/evidence A-Z (2026-12-12)
+
+- **Full-stack redeploy readiness plan** (`docs/submission/
+  FULL_STACK_REDEPLOY_PLAN.md`, owner-gated, NOT executed): deploying
+  HEAD contracts (per-op scope + S1-02/03/04) as one full unit with
+  defender + reservation, streams OFF — 19 txs measured offline by
+  `tests/security/RedeployReadinessGas.t.sol` at 23,380,885 gas
+  ex-intrinsic (~0.0234-0.0242 PHRS @1 gwei) + 0.1 PHRS funding
+  (H = 0.0406286 locked) = ~0.124 PHRS outlay, suggested cap
+  0.13 PHRS; gap G-1: no deploy script wires ScopedAuthorization.
+  HandleOps proof through a scoped unit costed separately (≤0.001
+  PHRS, signing approval). No deploy/spend/tx/signing/submit/email.
+- **R-23 cumulative loss characterised, still OPEN:** 3 new tests
+  (×12 inheriting suites) pin that pause/cancel/revoke fallback
+  episodes settle recorded base-only, consume zero stream quota,
+  and repeat without limit (6 post-cancel ops: 0.285 ether charged
+  vs 0.1 ether accrual); defender `globalSpendCap` when configured
+  is a proven cumulative bound (default OFF). LIMITATIONS #1 exact.
+- **Dependency audit:** `npm audit` 403 policy_denied reproduced;
+  OSV batch query (206 unique packages) found 4 vulnerable, all
+  dev-only in `sdk/` (vitest/@vitest/mocker 3.2.7 MODERATE ×2,
+  tinypool 1.1.1 CRITICAL ×2, transitive OZ 3.4.2-solc-0.7);
+  app lockfile clean by that check. Vitest ^4.1.12 upgrade
+  recommended as its own gated change. No 'clean' claim.
+- **Gates strengthened:** CSP gate exact-matches every directive
+  incl. connect-src set; ABI drift gate gained a contract coverage
+  manifest (new contract file fails until classified); new
+  EIP-170 contract-size gate (paymaster margin 857 B WARN) and
+  evidence-index path gate, both wired into CI. Foundry
+  1,665/0/0 (108 suites), judge-repro PASS.
+
 ## CI gates, CSP, action pinning, evaluator polish (2026-12-11 night)
 
 - **ABI drift gate** (`scripts/check-abi-drift.mjs`, SDK CI job): all

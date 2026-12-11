@@ -17,7 +17,7 @@ Sponsorship Intelligence Suite, the Frost Blue (`#4BC4DE`) identity,
 the live browser-local detector feed, and the ScopedAuthorization
 proof unit. Stale beats, exactly: (1) proof beat (~2:04) shows
 Foundry 1,527 / SDK 301 / app 307 at commit `98a2450` — current is
-Foundry 1,628/0/0, SDK 315/315, app 672/672 (detector 419/419,
+Foundry 1,665/0/0, SDK 315/315, app 697/697 (detector 419/419,
 intelligence 40/40, monitor 59/59); (2) deployment beat (~1:50) says
 "two topologies … op2/op3" with no op4 and no proof unit; (3)
 limitations beat (~2:12) says "no live detector feed" — the AI screen
@@ -31,7 +31,7 @@ current; the recording is not — never present its counts as current.
 outside the repo in the demo workspace (`build_video_v3.py`,
 `captions-v3.srt`, `narration-script-v3.txt`, contact sheet). To
 re-render: copy the v3 builder to v4; update the proof-beat stats to
-1,628/315/672 (+ detector 419, intelligence 40, monitor 59) and the
+1,665/315/697 (+ detector 419, intelligence 40, monitor 59) and the
 then-current HEAD; add op4 + proof-unit wording to the deployment
 beat; replace "no live detector feed" with the browser-local wording
 above; swap dashboard captures for Frost Blue captures (see
@@ -145,7 +145,7 @@ op3 tx
 > feed is browser-local over a 10,000-block window (singleton, unit
 > and proof paymasters) with no hosted service; audits in the repo
 > are agent audits, not an independent external audit. Test suites:
-> Foundry 1,628 passed / 0 failed / 0 skipped; SDK 315/315,
+> Foundry 1,665 passed / 0 failed / 0 skipped; SDK 315/315,
 > app 697/697, detector 419/419, intelligence 40/40, monitor 59/59.
 > The native willPay adapter is a parity-only policy ledger (holds
 > no funds, pays no gas), and ScopedAuthorization scope enforcement

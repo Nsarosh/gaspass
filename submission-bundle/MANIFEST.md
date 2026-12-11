@@ -14,22 +14,25 @@ Improve sprint S2 merged (2026-12-11 night): S1-02 reservation authorization gat
 Improve sprint S3 merged (2026-12-11 night): ABI drift gate, adversarial CI gate, CSP meta + gate, Actions SHA pinning, honest SECURITY.md; counts exact Foundry 1,628/0/0, app 653/653; mirrors re-synced.
 Improve sprint S1 merged (2026-12-11 night): first-screen proof, LIVE/DEMO/UNKNOWN pill, Verify-in-2-minutes judge path, lazy adapters index 452.89->338.81 kB, app 672/672 (judgePath +19), proofEvidence counts current 1,628; mirrors re-synced.
 ScopedAuthorization proof unit LIVE (2026-12-11 night): owner cap raised to ~0.065 PHRS; S1 D->A 0.055 PHRS (tx 0x854c2d7fdd592a38e7bb1a58670fcbd0eae49485002a1ce915dbe5c60854582e); S2 12-tx minimal scoped stack all status 1, total gas 17,411,603, outlay 0.062411603 PHRS, wallet A final 0.014432284 nonce 74 (floor 0.012 respected). Lib 0x387c14405fb61e42379abd7e9273cc50e78c9160, registry 0x45fE53C26ded609f1F8d240270d303e99555096e, ScopedAuthorization 0x6BD64643d244386462bEcdbD4a90bF62C60e7e7f, paymaster 0x39786a85EB2A5f5199B6D8423Ca9f16e26C178E4, policy 0x5a126bdc3441742b235637ed9d338699a308d51704e97af3802dfc3e1c93757f, EP deposit 0.045 PHRS, isLive=true; defender/stream/reservation absent by design (proof unit, not full production; singleton/unit unchanged, deposits 4.999355403/1.998788892). S3 independent read-only verification 25/25 + discriminating evaluate/validate eth_calls (out-of-scope reverts UserNotAuthorized). Evidence RESULT.md + verify script + deployment/atlantic-scoped-proof-unit.json added; LIMITATIONS #13/README/form-draft/CHANGELOG mirrors re-synced. R-23 remains OPEN; nothing submitted or emailed.
+S3 security/evidence A-Z (2026-12-12, branch improve-az/s3-security): full-stack redeploy readiness plan added (`submission/FULL_STACK_REDEPLOY_PLAN.md`, owner-gated, not executed; 19 txs measured 23,380,885 gas ex-intrinsic, ~0.124 PHRS outlay incl. 0.1 funding); R-23 cumulative-loss characterisation + dependency audit status (OSV: 4 dev-only vulnerable packages in sdk, app clean by that check; npm audit 403) in LIMITATIONS/evidence index mirrors; gates strengthened (CSP exact directives, ABI coverage manifest, contract-size + evidence-index gates in CI); Foundry 1,665/0/0, judge-repro PASS. Bundle: 110 files total (109 listed below + this MANIFEST.md).
 
 Evaluator/presentation A-Z sweep (2026-12-11, S1): README 5/15/60-min evaluator paths + demo-video v3 staleness disclosure (proof beat 1,527/301/307/commit 98a2450 superseded by 1,628/315/672; boundary/quickstart beats still accurate) + proof-unit deployment row + deadline corrected to owner-confirmed 19 Dec 21:59 Dhaka (submit 18 Dec); EVALUATOR_CHECKLIST/DEMO_SCRIPT/SUBMISSION_README/FAQ/FINAL_FORM_DRAFT stale detector-feed/hosted-demo/bundle-count/suite-count claims fixed, proof unit + AI suite rows added; new docs/SCREENSHOTS.md inventory + docs/README.md index + docs/social-preview.png (1280x640 Frost Blue card, owner upload pending) — new files are repo-only, bundle file set unchanged (109 files). Mirrors re-synced (PROJECT_README/SUBMISSION_README/feature-ui DEMO_SCRIPT+EVALUATOR_CHECKLIST+FAQ/submission FINAL_FORM_DRAFT). No deploy/spend/tx/submit/email; R-23 OPEN, streams OFF.
 
+A-Z improve integration (2026-12-12): S1 evaluator/presentation + S2 product (SponsorIntelligence live feed, unit/proof coverage, CSP UX, skip-link; app 697/697) + S3 security/evidence (redeploy plan, R-23 pinned, OSV findings, gates; Foundry 1,665/0/0) merged; counts swept exact, mirrors re-synced. Bundle: 110 files total (109 listed below + this MANIFEST.md). No deploy/spend/tx/submit/email; R-23 OPEN.
+
 | File | Bytes | SHA-256 (first 16) |
 |---|---:|---|
-| `EVIDENCE_PACK_INDEX.md` | 14,348 | `b7ab08a65226bb13` |
+| `EVIDENCE_PACK_INDEX.md` | 15,636 | `0716890326acc933` |
 | `FINAL_SUBMISSION_SUMMARY.md` | 8,594 | `5658cb0aee114558` |
-| `PROJECT_README.md` | 37,046 | `6a7472e990cfdb6d` |
+| `PROJECT_README.md` | 37,048 | `ec68d3ac96741f10` |
 | `README.md` | 5,492 | `379b2083d3bf905b` |
 | `SOURCE_REFERENCE.md` | 4,647 | `87ad57519335c053` |
 | `SUBMISSION_CHECKLIST.md` | 12,388 | `465319d2039270ce` |
-| `SUBMISSION_README.md` | 22,485 | `547ccc0fff8b3be2` |
+| `SUBMISSION_README.md` | 22,502 | `fd6866f628721c63` |
 | `SUBMISSION_ROUTE_AND_READINESS.md` | 10,144 | `43858b8eb3cc2639` |
 | `audit/ARCHITECTURE_REVIEW.md` | 9,963 | `2303be8209283fc5` |
 | `audit/BUG_FIX_REPORT.md` | 11,773 | `4f713e05dbd4fb18` |
-| `audit/CHANGELOG.md` | 24,779 | `86fc06b5d6869283` |
+| `audit/CHANGELOG.md` | 26,604 | `d3b5fc8bf89caad5` |
 | `audit/FINAL_AUDIT_REPORT.md` | 17,433 | `5c4f6d56db15c971` |
 | `audit/GAS_BENCHMARK_REPORT.md` | 7,978 | `e97484f8f90776fc` |
 | `audit/PHASE_8_5_84_ELITE_HARDENING_AUDIT_REPORT.md` | 27,680 | `553c34e5b43781aa` |
@@ -66,22 +69,22 @@ Evaluator/presentation A-Z sweep (2026-12-11, S1): README 5/15/60-min evaluator 
 | `feature-ui/APP_DASHBOARD_GUIDE.md` | 17,319 | `c36cf763c686f562` |
 | `feature-ui/ARCHITECTURE_OVERVIEW.md` | 11,248 | `8f93086d1644c909` |
 | `feature-ui/AUTHORIZATION_SPEC.md` | 13,638 | `e6e7a553d7b3a7e6` |
-| `feature-ui/CI.md` | 5,705 | `96b5897cc150abad` |
+| `feature-ui/CI.md` | 7,356 | `f02f38d8b6dde04c` |
 | `feature-ui/COMPONENT_INVENTORY.md` | 6,755 | `fb7dbfea0dd65e82` |
 | `feature-ui/DASHBOARD_GUIDE.md` | 15,940 | `1b0f4c3815d25eb1` |
-| `feature-ui/DEMO_SCRIPT.md` | 9,173 | `ffdf440c2998ae96` |
-| `feature-ui/EVALUATOR_CHECKLIST.md` | 13,793 | `34eb69a23db17c23` |
+| `feature-ui/DEMO_SCRIPT.md` | 9,224 | `d4c2b3eec59c5e8d` |
+| `feature-ui/EVALUATOR_CHECKLIST.md` | 13,793 | `c69fe7fc32acfdfd` |
 | `feature-ui/EXPLAINABILITY.md` | 6,455 | `e010cfeeab3953bd` |
-| `feature-ui/FAQ.md` | 15,770 | `99b24b62fa39d1d0` |
+| `feature-ui/FAQ.md` | 15,770 | `ebd0007aa546d117` |
 | `feature-ui/FEATURE_EXPANSION_REPORT.md` | 18,325 | `c5307c59cae192e5` |
 | `feature-ui/FRONTEND_ARCHITECTURE.md` | 8,445 | `27c4606ddab9fb45` |
 | `feature-ui/HOSTED_DEMO_PLAN.md` | 3,324 | `65de9e36a3f0340c` |
 | `feature-ui/INTEGRATION_GUIDE.md` | 14,755 | `9f7e7c443c25c44c` |
-| `feature-ui/LIMITATIONS.md` | 17,848 | `aebea970c8f98d1d` |
+| `feature-ui/LIMITATIONS.md` | 20,062 | `f6cd8364e403c6e2` |
 | `feature-ui/NATIVE_WILLPAY_ADAPTER.md` | 11,527 | `07827eea1a1ddfcd` |
 | `feature-ui/PHASE_1_COMPLETION_REPORT.md` | 8,560 | `8c4ae17dc4ddeb08` |
 | `feature-ui/PREFLIGHT_CLI.md` | 8,430 | `df8243f38d830f43` |
-| `feature-ui/QUICKSTART.md` | 9,928 | `b792549f6021b9b4` |
+| `feature-ui/QUICKSTART.md` | 10,445 | `3cf1ad7d9ee1cba7` |
 | `feature-ui/QUOTA_ENGINE_SPEC.md` | 26,976 | `ed948b9d745dcaab` |
 | `feature-ui/RECONCILE.md` | 10,877 | `180a8ea95d9e226b` |
 | `feature-ui/SDK_README.md` | 32,255 | `1865cf2aa35bd27b` |
@@ -119,11 +122,12 @@ Evaluator/presentation A-Z sweep (2026-12-11, S1): README 5/15/60-min evaluator 
 | `screenshots/final-proof-verification.png` | 165,059 | `35c99f5cc5537178` |
 | `screenshots/final-security-center.png` | 187,801 | `e22e293d9b244f0f` |
 | `screenshots/screenshot-report.json` | 7,920 | `a0653673c9ac4e0c` |
-| `submission/DEADLINE_REGISTRATION_CHECKLIST.md` | 6,892 | `cc4570a38320c80f` |
+| `submission/DEADLINE_REGISTRATION_CHECKLIST.md` | 6,892 | `4670483110c2ea77` |
 | `submission/EMAIL_DECISION_BRIEF_DEC15.md` | 7,070 | `9a7aa1afe46e9b15` |
-| `submission/FINAL_FORM_DRAFT.md` | 27,848 | `c2705069e04dd8f3` |
+| `submission/FINAL_FORM_DRAFT.md` | 27,848 | `85672c3c3aecc06e` |
+| `submission/FULL_STACK_REDEPLOY_PLAN.md` | 16,661 | `92d09cf84361078c` |
 | `submission/LIVE_PROOF_PLAN.md` | 19,431 | `1a3b6b8f96a8a046` |
-| `submission/README.md` | 1,494 | `06360060b28fd74d` |
-| `submission/SUBMISSION_DAY_RUNBOOK.md` | 11,870 | `0234b249bb447048` |
+| `submission/README.md` | 1,494 | `6e4f6945034ff12b` |
+| `submission/SUBMISSION_DAY_RUNBOOK.md` | 11,870 | `86a2bc2561dd9f4a` |
 | `submission/SUBMISSION_PREVIEW.png` | 430,913 | `0a7743c0a971fc15` |
 | `submission/make_preview.py` | 8,870 | `7b148bfeb248e1b7` |

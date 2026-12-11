@@ -1643,4 +1643,136 @@ contract Phase8518R23PauseFixTest is Test {
         emit log_named_uint("D2-loop total charged (wei)", totalCharged);
         emit log_named_int("D2-loop SHORT_obs after 10 episodes (wei)", shortAfter);
     }
+
+    // ================= R-23 cumulative-loss characterization (2026-12-12) =================
+    // R-23 remains OPEN. The D1/D2-P/D2-C/D2-R mechanisms make every
+    // pause/cancel/revoke episode SETTLE base-only and RECORD the
+    // charge (no unrecorded drain), but they do not bound the
+    // CUMULATIVE sponsor loss relative to the stream's accrued quota:
+    // each fallback episode charges the sponsor's base budget while
+    // consuming zero stream quota, and episodes repeat without limit.
+    // The only bounds are the policy caps (maxSpendPerTx / perUserCap
+    // / sponsorBudget), the defender caps (default OFF), and the
+    // EntryPoint deposit itself. These tests pin that exposure
+    // precisely; they do NOT close R-23. Streams stay OFF live.
+
+    /// @notice Post-cancel repetition: cancel is terminal for the
+    ///         STREAM, not for sponsorship. Six further victim ops
+    ///         after cancellation each settle base-only (streamPortion
+    ///         0), all recorded, and their cumulative charge exceeds
+    ///         the stream's entire checkpointed accrual (0.1 ether) —
+    ///         the sponsor pays more than the stream ever granted,
+    ///         bounded only by policy caps / deposit.
+    function test_R23_postCancelRepetition_cumulativeExceedsStreamAccrual() public {
+        uint256 accrual = stream2.accruedQuota(streamId2);
+        assertEq(accrual, 0.1 ether, "checkpointed accrual fixture");
+        vm.prank(address(ownerAccount));
+        stream2.cancelStream(streamId2);
+        assertEq(stream2.accruedQuota(streamId2), 0, "cancelled stream quota forfeited");
+
+        uint256 cumulative;
+        for (uint256 i = 0; i < 6; i++) {
+            uint256 nonce0 = _nonce(address(ownerAccount));
+            PackedUserOperation[] memory ops = new PackedUserOperation[](1);
+            ops[0] = _buildVictimOp(
+                address(ownerAccount), policyId, uint48(block.timestamp + 900), nonce0, 100 gwei
+            );
+            uint256 depBefore = _deposit();
+            vm.recordLogs();
+            _handleOps(ops);
+            Vm.Log[] memory logs = vm.getRecordedLogs();
+            (bool[] memory successes, uint256[] memory costs, uint256 nSpend, uint256 nPostOpReason) =
+                _summarize(logs);
+            assertTrue(successes[0], "post-cancel op settles base-only");
+            assertEq(nSpend, 1, "charge recorded every episode");
+            assertEq(nPostOpReason, 0, "no unrecorded drain");
+            assertEq(_deposit(), depBefore - costs[0], "deposit delta equals charge");
+            assertLe(costs[0], 1 ether, "per-episode bound is maxSpendPerTx only");
+            for (uint256 j = 0; j < logs.length; j++) {
+                if (logs[j].topics[0] == SPEND) {
+                    (, , uint256 streamPortion,,) =
+                        abi.decode(logs[j].data, (uint8, uint256, uint256, uint256, uint256));
+                    assertEq(streamPortion, 0, "zero stream quota consumed per episode");
+                }
+            }
+            cumulative += costs[0];
+        }
+        emit log_named_uint("R-23 post-cancel cumulative charge, 6 ops (wei)", cumulative);
+        emit log_named_uint("R-23 stream accrual forfeited (wei)", accrual);
+        assertGt(cumulative, accrual, "cumulative sponsor loss exceeds stream accrual: R-23 exposure");
+        int256 shortAfter = paymaster.shortObserved();
+        assertLe(shortAfter, int256(0.001 ether), "SHORT_obs in band: loss is recorded, not hidden");
+        assertGe(shortAfter, -int256(0.001 ether), "SHORT_obs in band: loss is recorded, not hidden");
+    }
+
+    /// @notice Pause episodes do not consume the quota they bypass:
+    ///         after a pause-fallback settle + unpause, the full
+    ///         checkpointed accrual is still available to spend — the
+    ///         sponsor has paid base for the episode AND still owes
+    ///         the stream quota afterwards (double exposure per cycle,
+    ///         repeatable).
+    function test_R23_pauseFallback_quotaSurvivesEpisode() public {
+        uint256 accrualBefore = stream2.accruedQuota(streamId2);
+        vm.prank(address(ownerAccount));
+        stream2.pauseStream(streamId2);
+        uint256 nonce0 = _nonce(address(ownerAccount));
+        PackedUserOperation[] memory ops = new PackedUserOperation[](1);
+        ops[0] = _buildVictimOp(
+            address(ownerAccount), policyId, uint48(block.timestamp + 900), nonce0, 100 gwei
+        );
+        vm.recordLogs();
+        _handleOps(ops);
+        Vm.Log[] memory logs = vm.getRecordedLogs();
+        (bool[] memory successes, uint256[] memory costs, uint256 nSpend,) = _summarize(logs);
+        assertTrue(successes[0], "pause episode settles");
+        assertEq(nSpend, 1, "charge recorded");
+        assertGt(costs[0], 0, "sponsor paid base for the episode");
+        vm.prank(address(ownerAccount));
+        stream2.unpauseStream(streamId2);
+        assertEq(
+            stream2.accruedQuota(streamId2),
+            accrualBefore,
+            "quota untouched by fallback episode: still fully spendable"
+        );
+    }
+
+    /// @notice The defender globalSpendCap, WHEN CONFIGURED, is a hard
+    ///         cumulative bound on the fallback path: once recorded
+    ///         policy spend + worst-case cost would exceed the cap,
+    ///         validation rejects and no further charge lands. With
+    ///         the cap at its default (0 = OFF) there is no such bound
+    ///         — that default is the R-23 residual, pinned here so
+    ///         configuring the cap is a proven mitigation, not a hope.
+    function test_R23_defenderCap_boundsCumulativeFallbackLoss() public {
+        assertEq(defender.globalSpendCap(), 0, "defender cap defaults OFF (R-23 residual)");
+        vm.prank(address(ownerAccount));
+        stream2.cancelStream(streamId2);
+        // Cap just above one episode's worst case at 1 gwei
+        // (worstCase ~1.17M gas * 1 gwei = 0.00117 ether).
+        defender.setGlobalSpendCap(0.002 ether);
+        uint256 depStart = _deposit();
+        uint256 settledEpisodes;
+        for (uint256 i = 0; i < 6; i++) {
+            uint256 nonce0 = _nonce(address(ownerAccount));
+            PackedUserOperation[] memory ops = new PackedUserOperation[](1);
+            ops[0] = _buildVictimOp(
+                address(ownerAccount), policyId, uint48(block.timestamp + 900), nonce0, 1 gwei
+            );
+            uint256 depBefore = _deposit();
+            try entryPoint.handleOps(ops, payable(beneficiary)) {
+                settledEpisodes++;
+                assertLt(_deposit(), depBefore, "episode charged while under cap");
+            } catch {
+                // Validation rejected (FailedOp): deposit untouched,
+                // and every later episode must also reject.
+                assertEq(_deposit(), depBefore, "rejected episode charges nothing");
+            }
+        }
+        emit log_named_uint("R-23 episodes settled under 0.002 ether cap", settledEpisodes);
+        emit log_named_uint("R-23 cumulative charged under cap (wei)", depStart - _deposit());
+        assertGt(settledEpisodes, 0, "at least one episode settles under the cap");
+        assertLt(settledEpisodes, 6, "cap stops repetition before 6 episodes");
+        assertLe(depStart - _deposit(), 0.002 ether, "cumulative loss bounded by configured cap");
+        assertLe(registry.getPolicySpent(policyId), 0.002 ether, "recorded spend within cap");
+    }
 }

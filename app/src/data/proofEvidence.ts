@@ -140,11 +140,11 @@ export const PROOF_LEDGER_HEADLINE = {
 
 export const TEST_EVIDENCE = {
   foundry: {
-    passed: 1_628,
+    passed: 1_665,
     failed: 0,
     skipped: 0,
-    total: 1_628,
-    note: 'Current: 1,628/0/0 (107 suites, exit 0, fully green; +35 native willPay adapter tests Phase 8.5.97, +37 ScopedAuthorization scope-enforcement, +29 Day 1 S1-02/03/04 security-fix tests). The former 56 failures + 2 skips were 21 test-rig setup + 35 outdated expectations, zero contract bugs.',
+    total: 1_665,
+    note: 'Current: 1,665/0/0 (108 suites, exit 0, fully green; +35 native willPay adapter tests Phase 8.5.97, +37 ScopedAuthorization scope-enforcement, +29 Day 1 S1-02/03/04 security-fix tests, +37 R-23 cumulative-loss/redeploy-readiness tests 2026-12-12). The former 56 failures + 2 skips were 21 test-rig setup + 35 outdated expectations, zero contract bugs.',
   },
   quotaProof: {
     scenarios: '16/16 PASS',
@@ -163,7 +163,7 @@ export const TEST_EVIDENCE = {
     intelligence: '49/49',
     evidence: '107/107',
     proof: '77/77',
-    hardening: '76/76',
+    hardening: '83/83',
     simulation: '19/19',
     note: 'Current app battery: 697/697 checks (361 baseline: 19 optimizer + 7 rejections + 49 intelligence + 107 live-evidence + 77 proof-evidence + 83 hardening + 19 simulation; + AI suite aiIntelligence 89 + copilot 124 + detectorFeed 104 + judgePath 19), typecheck exit 0, build exit 0.',
   },
