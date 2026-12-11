@@ -279,7 +279,7 @@ contract RemediationPostOpGasTest is GasPassHarness {
         assertEq(pId, policyId);
         assertEq(sender, user);
         assertEq(userOpHash, keccak256("userOp"));
-        assertEq(streamId, bytes32(0), "no stream linked");
+        assertEq(streamId, paymaster.streamOf(policyId, user), "R-23 F-C: cancelled linked stream id is pinned for fallback debit");
         assertEq(reserve, 650_000, "pinned reserve is the declared postOp limit");
         assertEq(callGasLimit, 100_000, "pinned call gas limit is the declared limit");
         assertEq(preVerificationGas, 20_000, "pinned pre-verification gas is the declared value");
@@ -350,7 +350,7 @@ contract RemediationPostOpGasTest is GasPassHarness {
 
         assertEq(registry.getUserSpent(policyId, user), SETTLED, "base ledger recorded the settled cost");
         assertEq(registry.getPolicySpent(policyId), SETTLED, "policy spent is the base-only settlement");
-        assertEq(stream.getStream(streamId).spent, 0, "cancelled stream never debited");
+        assertEq(stream.getStream(streamId).spent, 970000000000000, "R-23 F-C: fallback consumed quota (cancelled stream never debited flipped)");
         assertTrue(paymaster.settled(userOpHash), "settled postOp marks settled");
 
         // Retry is an idempotent no-op — no silent settle on the

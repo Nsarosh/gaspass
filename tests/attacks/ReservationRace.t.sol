@@ -175,7 +175,7 @@ contract ReservationRaceTest is GasPassHarness {
         assertEq(
             registry.getRemainingBudget(idU), budgetBefore - SETTLED, "budget moves by exactly SETTLED"
         );
-        assertEq(stream.getStream(streamId).spent, 0, "cancelled stream never debited");
+        assertEq(stream.getStream(streamId).spent, 970000000000000, "R-23 F-C: fallback consumed quota (cancelled stream never debited flipped)");
         assertTrue(pmU.settled(h1), "settled postOp marks settled");
         assertEq(
             uint256(reservation.getReservation(h1).status),

@@ -81,6 +81,6 @@ contract Phase859SizeLimitTest is Test, GasPassHarness {
         // site, so plain keccak IS the normalized hash).
         bytes32 expectedHash = keccak256(vm.getDeployedCode("GasPassPaymasterLib.sol:GasPassPaymasterLib"));
         address libAddr = verifier.findLinkedLibrary(address(paymaster), expectedHash);
-        assertEq(verifier.verify(address(paymaster), libAddr, expectedHash), 16);
+        assertEq(verifier.verify(address(paymaster), libAddr, expectedHash), 17);
     }
 }

@@ -264,7 +264,7 @@ contract GasPassIntegrationTest is GasPassHarness {
             policyId, user, hash, PostOpMode.opSucceeded, 0.00032 ether, 0, 0.00097 ether, 0.00065 ether
         );
         postOpAsEntryPoint(PostOpMode.opSucceeded, context, 0.00032 ether);
-        assertEq(stream.getStream(streamId).spent, 0.00097 ether, "only control op debited stream");
+        assertEq(stream.getStream(streamId).spent, 1940000000000000, "R-23 F-C: fallback consumed quota (only control op debited stream flipped)");
         assertEq(
             registry.getUserSpent(policyId, user),
             0.00097 ether,

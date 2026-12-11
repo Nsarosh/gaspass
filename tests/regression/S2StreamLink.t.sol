@@ -235,7 +235,7 @@ contract S2StreamLinkTest is Phase8518R23PauseFixTest {
         (,,, bytes32 pinned,,,,) = abi.decode(
             context, (bytes32, address, bytes32, bytes32, uint256, uint256, uint256, uint256)
         );
-        assertEq(pinned, bytes32(0), "cancelled stream pins bytes32(0): postOp never debits it");
+        assertEq(pinned, sidA, "R-23 F-C: cancelled stream id pinned; postOp fallback debit is caught if mismatched");
 
         PackedUserOperation[] memory ops = new PackedUserOperation[](1);
         ops[0] = op;

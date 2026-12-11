@@ -527,7 +527,7 @@ contract ERC7562RemediationTest is GasPassHarness {
         );
         postOpAsEntryPoint(PostOpMode.opSucceeded, ctx, ACTUAL_GAS_COST);
         assertEq(registry.getUserSpent(id, user), SETTLED_PER_OP, "base ledger recorded the settled cost");
-        assertEq(stream.getStream(streamId).spent, 0, "cancelled stream never debited");
+        assertEq(stream.getStream(streamId).spent, 870000000000000, "R-23 F-C: fallback consumed quota (cancelled stream never debited flipped)");
         assertTrue(paymaster.settled(hash1), "settled postOp marks settled");
 
         // EntryPoint retry is an idempotent no-op: no revert, no

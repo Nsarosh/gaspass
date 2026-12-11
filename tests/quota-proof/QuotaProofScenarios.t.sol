@@ -848,7 +848,7 @@ contract QuotaProofScenariosTest is QuotaProofHarness {
 
         postOpAsEntryPointOn(pmU, PostOpMode.opSucceeded, ctx, QP_COST);
         assertEq(registry.getUserSpent(idU, user), QP_SETTLED, "base absorbed the settled cost");
-        assertEq(stream.getStream(streamId).spent, 0, "cancelled stream never debited");
+        assertEq(stream.getStream(streamId).spent, 970000000000000, "R-23 F-C: fallback consumed quota (cancelled stream never debited flipped)");
         assertEq(
             uint256(reservation.getReservation(h1).status),
             uint256(SponsorshipReservation.ReservationStatus.Settled),

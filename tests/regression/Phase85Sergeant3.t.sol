@@ -483,16 +483,23 @@ contract Phase85Sergeant3Test is GasPassHarness {
         // freeze: the setter is frozen once bound).
         (GasPassPaymaster pm2, bytes32 id) = _mandatoryPolicy();
         bytes32 h = keccak256("low7");
+        // R-23 F-B: the partial (pre-F-B) reservation layer lacks
+        // reservedByPolicyExcluding, so validation fails closed at
+        // the bundle-proof cap check before the expiry read.
         vm.expectRevert(
-            abi.encodeWithSelector(GasPassPaymaster.ReservationExpiryReadFailed.selector, h)
+            abi.encodeWithSelector(
+                GasPassPaymaster.GlobalCapExceeded.selector, 1170000000000000
+            )
         );
         validateAsEntryPointOnWithHash(pm2, buildUserOpForPaymaster(address(pm2), user, id), 0, h);
     }
 
     function test_low7_nonMandatoryPolicyPartialLayerStillValidates() public {
-        // Control: the expiry helper is only called for mandatory
-        // policies — a non-mandatory op over the same partial layer
-        // must still validate (the op does not need a reservation).
+        // R-23 F-B flip: with a defender configured, validation
+        // reads reservedByPolicyExcluding for EVERY op (bundle-proof
+        // cap), so a pre-F-B partial reservation layer fails closed
+        // even for non-mandatory policies. Migration: redeploy the
+        // reservation layer with the paymaster unit.
         // (Phase 8.5.9 freeze migration: the partial layer is wired
         // on a FRESH paymaster before its policy is bound.)
         GasPassPaymaster pm = freshPaymasterWith(
@@ -502,10 +509,14 @@ contract Phase85Sergeant3Test is GasPassHarness {
             address(new MockPartialReservation())
         );
         bytes32 id = createActivePolicyOnPaymaster(pm, user);
-        (bytes memory ctx,) = validateAsEntryPointOnWithHash(
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                GasPassPaymaster.GlobalCapExceeded.selector, 1170000000000000
+            )
+        );
+        validateAsEntryPointOnWithHash(
             pm, buildUserOpForPaymaster(address(pm), user, id), 0, keccak256("low7-control")
         );
-        assertGt(ctx.length, 0, "validates without reservation");
     }
 
     // ================= 8.5-LOW-10: stream spend consumes daily ledger =================

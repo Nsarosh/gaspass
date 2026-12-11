@@ -520,11 +520,11 @@ contract Phase8510Sergeant2Test is GasPassHarness {
         assertEq(
             expectedHash, keccak256(vm.getDeployedCode("GasPassPaymasterLib.sol:GasPassPaymasterLib"))
         );
-        // Control: the honest link verifies, at all 16 link sites.
-        assertEq(verifier.verify(address(paymaster), libAddr, expectedHash), 16);
-        assertEq(verifier.linkSites(address(paymaster), libAddr), 16);
+        // Control: the honest link verifies, at all 17 link sites.
+        assertEq(verifier.verify(address(paymaster), libAddr, expectedHash), 17);
+        assertEq(verifier.linkSites(address(paymaster), libAddr), 17);
         // Wrong code: etch fallback-only code over the library address.
-        // The link sites still hold libAddr (16 occurrences), but the
+        // The link sites still hold libAddr (17 occurrences), but the
         // normalized codehash no longer matches — the pin fires.
         FallbackOnlyLibrary wrong = new FallbackOnlyLibrary();
         vm.etch(libAddr, address(wrong).code);

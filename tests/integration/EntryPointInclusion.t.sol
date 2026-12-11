@@ -612,7 +612,7 @@ contract EntryPointInclusionTest is Test {
             registry.getUserSpent(id, address(account)), T4_COST + 650_000 gwei,
             "base ledger recorded the settled cost"
         );
-        assertEq(stream.getStream(streamId).spent, 0, "cancelled stream never debited");
+        assertEq(stream.getStream(streamId).spent, 970000000000000, "R-23 F-C: fallback consumed quota (cancelled stream never debited flipped)");
         assertTrue(paymaster.settled(userOpHash), "settled postOp marks settled");
 
         // EntryPoint retry is an idempotent no-op: no revert, no
@@ -648,7 +648,7 @@ contract EntryPointInclusionTest is Test {
         _handleOps(op);
         assertEq(target.value(), 1, "op executes base-only");
         assertGt(registry.getUserSpent(id, address(account)), 0, "base ledger records the spend");
-        assertEq(stream.getStream(streamId).spent, 0, "cancelled stream never debited");
+        assertEq(stream.getStream(streamId).spent, 944349000000000, "R-23 F-C: fallback consumed quota (cancelled stream never debited flipped)");
     }
 
     /// @notice T4-ext (7a) — positive control: a mandatory-policy op

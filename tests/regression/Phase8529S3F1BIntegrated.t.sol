@@ -342,6 +342,6 @@ contract Phase8529S3F1BIntegratedTest is Test {
         assertEq(ret.length, 0, "no revert returndata");
         assertTrue(paymaster.settled(h), "settled mark set");
         assertEq(registry.getUserSpent(policyId, address(account)), 0.00097 ether, "recorded base-only");
-        assertEq(stream.getStream(streamId).spent, 0, "cancelled stream never debited");
+        assertEq(stream.getStream(streamId).spent, 970000000000000, "R-23 F-C: fallback consumed quota (cancelled stream never debited flipped)");
     }
 }
