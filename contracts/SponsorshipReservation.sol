@@ -175,7 +175,10 @@ interface ISponsorshipReservation {
 ///
 ///      TRUST MODEL. `reserve()` is callable by owner-authorized
 ///      reservers (the SDK/bundler relayer) OR by the user themself
-///      for their own op. A reserver can only lock quota the user
+///      for their own op, and (S1-02 fix) only for a user actually
+///      authorized under the policy — an unauthorized Sybil can no
+///      longer lock sponsor budget or hash-squat a mandatory
+///      reservation. A reserver can only lock quota the user
 ///      actually has (`amount <= available - alreadyReserved`, and
 ///      `amount <= maxSpendPerTx`): reserving someone else's quota
 ///      beyond their available balance reverts, so a compromised
@@ -410,6 +413,17 @@ contract SponsorshipReservation is Ownable2Step {
     error TooManyLiveReservations(bytes32 policyId, address user, uint256 limit);
     error ReservationNotConfigured();
     error PolicyNotActive(bytes32 policyId);
+    /// @notice S1-02 fix (Day 1 hardening): `reserve()` named a user
+    ///         who holds NO authorization under the policy (neither a
+    ///         registry grant nor a live scoped grant). Before this
+    ///         check any Sybil could self-reserve under a policy it
+    ///         was never authorized for, locking sponsor budget in
+    ///         the policy aggregate (10 x `maxSpendPerTx`, 1 h TTL,
+    ///         repeatable) and hash-squatting a victim's mandatory
+    ///         reservation. An unauthorized user's op can never
+    ///         validate, so its reservation can never legitimately
+    ///         settle — rejecting it loses no legitimate flow.
+    error UserNotAuthorizedForReservation(bytes32 policyId, address user);
 
     // ------------------------------------------------------------------------
     // Modifiers
@@ -492,6 +506,21 @@ contract SponsorshipReservation is Ownable2Step {
         if (address(registry).code.length == 0) revert ReservationNotConfigured();
 
         if (!registry.isPolicyActive(policyId)) revert PolicyNotActive(policyId);
+        // S1-02 fix: the named user must actually be authorized
+        // under the policy (registry grant OR live scoped grant —
+        // `isAuthorized` ORs both and applies wall-clock expiry;
+        // `reserve()` is execution-phase, so the timestamp read is
+        // allowed here, unlike the validation path). This closes
+        // Sybil budget-locking and unauthorized hash-squatting.
+        // Residual, documented: an AUTHORIZED user can still
+        // hash-squat another user's userOpHash (the hash's sender
+        // binding is not recomputable on-chain without the full
+        // op); that is bounded by the 1 h TTL, the per-user live
+        // cap, and the fact that the squatter must itself be
+        // authorized (accountable, revocable) under the policy.
+        if (!registry.isAuthorized(policyId, user)) {
+            revert UserNotAuthorizedForReservation(policyId, user);
+        }
         SponsorshipPolicy memory policy = registry.getPolicy(policyId);
         if (policy.maxSpendPerTx != 0 && amount > policy.maxSpendPerTx) {
             revert ReservationExceedsMaxSpend(amount, policy.maxSpendPerTx);

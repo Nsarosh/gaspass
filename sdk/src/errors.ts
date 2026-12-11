@@ -547,6 +547,16 @@ const ERROR_MAP: Record<string, ErrorFactory> = {
       details: { policyId: a[0], user: a[1] },
       revertName: n,
     }),
+  // S1-02 fix (Day 1 hardening): reserve() for a user with no
+  // authorization under the policy (Sybil budget-lock / hash-squat).
+  UserNotAuthorizedForReservation: (a, n) =>
+    new UserNotAuthorizedError(
+      `User ${String(a[1])} is not authorized under policy ${String(a[0])}, so no reservation can be created for them — authorize the user (registry grant or scoped grant) before pre-reserving.`,
+      {
+        details: { policyId: a[0], user: a[1] },
+        revertName: n,
+      },
+    ),
   EntitlementInvalid: (a, n) =>
     new EntitlementInvalidError(
       `User ${String(a[1])} does not currently hold a valid entitlement for policy ${String(a[0])} (missing, expired, or transferred away).`,

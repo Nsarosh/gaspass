@@ -146,6 +146,54 @@ jobs:
       - name: App build
         run: npm --prefix app run build
 
+  clone-smoke:
+    # S3-A1 (Day 1 hardening): the stream-controller codehash pin is
+    # per-exact-build and the remapping set feeds the metadata hash.
+    # A NON-recursive clone (top-level submodule only; OZ's nested
+    # lib/forge-std etc. absent) must resolve exactly the explicit
+    # remappings pinned in foundry.toml (auto-detection off), build,
+    # and pass the codehash-pin tests — otherwise the pin silently
+    # misses and streams fall back to base. The `foundry` job covers
+    # the recursive clone with the full suite.
+    name: Clone smoke (non-recursive checkout, codehash pin)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout (top-level submodule only, NOT recursive)
+        uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.10.1
+
+      - name: Cache solc
+        uses: actions/cache@v4
+        with:
+          path: ~/.svm
+          key: svm-${{ runner.os }}-${{ hashFiles('foundry.toml') }}
+
+      - name: Remappings resolve to exactly the pinned list
+        shell: bash
+        run: |
+          cat > /tmp/expected-remappings.txt <<'EOF'
+          @openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/
+          forge-std/=lib/forge-std/src/
+          erc4626-tests/=lib/openzeppelin-contracts/lib/erc4626-tests/
+          halmos-cheatcodes/=lib/openzeppelin-contracts/lib/halmos-cheatcodes/src/
+          openzeppelin-contracts/=lib/openzeppelin-contracts/
+          EOF
+          forge remappings > /tmp/actual-remappings.txt
+          diff -u /tmp/expected-remappings.txt /tmp/actual-remappings.txt
+
+      - name: Build contracts
+        run: forge build
+
+      - name: Codehash-pin tests
+        run: forge test --match-contract "Phase8530BSetterTest|Phase8529S3F1BIntegratedTest|Phase8564S3T2T5Test"
+
   detector:
     name: Detector + monitor (Python unittests)
     runs-on: ubuntu-latest
@@ -172,12 +220,12 @@ jobs:
         run: python3 -m unittest discover -s detector/monitor/tests
 
   foundry:
-    # Exact green gate (Phase 8.5.96): the suite is 1,599 passed /
+    # Exact green gate (Phase 8.5.96): the suite is 1,628 passed /
     # 0 failed / 0 skipped. The parser below fails CI on any failure,
     # any skip, any drop in passing count, a non-zero forge exit, or
     # an unparseable log — no continue-on-error, nothing hidden. The
     # full log is printed, summarised, and uploaded as an artifact.
-    name: Foundry (exact green gate — 1,599 passed / 0 failed / 0 skipped)
+    name: Foundry (exact green gate — 1,628 passed / 0 failed / 0 skipped)
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -217,7 +265,7 @@ jobs:
           # 0 failed / 0 skipped since Phase 8.5.96. Passing may
           # grow with new tests (then raise MIN_PASSED in the same
           # commit); failed/skipped must stay exactly 0.
-          MIN_PASSED = 1599
+          MIN_PASSED = 1628
           forge_exit = int(os.environ.get("FORGE_EXIT", "1"))
 
           log = open("forge-test.log", encoding="utf-8", errors="replace").read()

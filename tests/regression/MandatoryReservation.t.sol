@@ -135,6 +135,11 @@ contract MandatoryReservationTest is GasPassHarness {
     }
 
     function test_mandatory_reservationForWrongUser_reverts() public {
+        // S1-02 fix: reserve() now requires the named user to be
+        // authorized under the policy, so authorize user2 first —
+        // the assertion below (a reservation bound to the WRONG user
+        // does not satisfy `user`'s mandatory check) is unchanged.
+        registry.authorizeUser(mandatoryId, user2, 0);
         _reserve(HASH_A, mandatoryId, user2, WORST, block.timestamp + 600);
         _expectReservationRequired(mandatoryId, HASH_A);
         validateAsEntryPointOnWithHash(mandatoryPm, buildUserOpForPaymaster(address(mandatoryPm), user, mandatoryId), 0, HASH_A);
