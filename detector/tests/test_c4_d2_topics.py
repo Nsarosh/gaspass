@@ -32,6 +32,8 @@ from detector.gaspass_detector import (  # noqa: E402
     EVENT_TOPICS,
     EXPECTED_TOPICS,
     FALLBACK_EVENT_NAMES,
+    OBSERVABLE_TOPICS,
+    PAYMASTER_OBSERVABLE_NAMES,
 )
 
 # Cast-computed topic0s (cast 1.10.1, 2026-12-10), hardcoded here so the
@@ -160,8 +162,8 @@ class TestD2ScanDecoding(unittest.TestCase):
 
     def test_scan_filter_carries_seven_topics(self):
         """The eth_getLogs filter pins exactly the six fallback topics
-        + SpendSettled (the UOE-style filter-pin rule, applied to the
-        fallback scan)."""
+        + SpendSettled + the paymaster observable family (Candidate B;
+        the UOE-style filter-pin rule, applied to the fallback scan)."""
         chain = FakeChain()
         det_obj = make_detector(chain)
         det_obj.run()
@@ -170,7 +172,8 @@ class TestD2ScanDecoding(unittest.TestCase):
         self.assertEqual(filt["topics"], [[
             EVENT_TOPICS[name] for name in FALLBACK_EVENT_NAMES
             + ("SpendSettled",)
-        ]])
+        ] + [OBSERVABLE_TOPICS[name]
+             for name in PAYMASTER_OBSERVABLE_NAMES]])
 
     def test_malformed_d2_log_is_malformed_not_decoded(self):
         """D4 applies to the new topics too: a D2 log with the wrong

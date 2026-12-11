@@ -1,5 +1,24 @@
 # CHANGELOG — GasPass
 
+## Candidate B — Live Sponsorship Event Monitor pipeline (2026-12-11 night)
+
+- Cursor daemon core (`detector/monitor/gaspass_pipeline.py`, monitor
+  `--cursor` mode): persistent cursor + confirmations, alert-once
+  dedupe by (blockHash, logIndex), bounded reorg rewind + alert
+  retraction, exponential backoff honouring HTTP 429 Retry-After,
+  configurable/adaptive `eth_getLogs` span (999 default, 9 for a
+  10-blocks-per-query cap), observable-event alerts
+  (CircuitBreakerTripped, Paused/Unpaused, PolicyPaused/Revoked,
+  SpendSettledAfterRevoke, *RecordFailed), provenance on every alert.
+  Legacy snapshot polling remains the default mode.
+- Detector: F2 storm exits 4 by default (`--no-storm-alert` opt-out),
+  F4 revoke settlement watched, F6 foreign-policy filtering; F3/F7
+  remain documented expected-fail pins (adversarial 80/85 → 83/85).
+- Tests: detector 394/394, monitor 57/57. Live read-only soak vs
+  Atlantic: 3 polls HEALTHY, cursor advanced 34,425,701 → 34,425,796,
+  0 duplicate alerts. Dashboard feed still unwired
+  (`docs/LIMITATIONS.md` #7). No deploy/tx/submit/email.
+
 ## Live-proof Option A+B (2026-12-11 evening) — target call + willPay ledger
 
 - **Option A SUCCESS**: real target call ReferenceApp `run(1)` through

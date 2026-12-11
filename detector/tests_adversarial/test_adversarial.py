@@ -65,6 +65,8 @@ sys.path.insert(0, os.path.join(DETECTOR_ROOT, "detector"))
 
 from detector.gaspass_detector import (  # noqa: E402
     EVENT_TOPICS,
+    OBSERVABLE_TOPICS,
+    PAYMASTER_OBSERVABLE_NAMES,
     EXPECTED_TOPICS,
     GasPassDetector,
     InconsistentState,
@@ -772,7 +774,10 @@ class TestPassingEvents(unittest.TestCase):
         self.assertEqual(len(getlogs), 1)
         filt = getlogs[0][1][0]
         self.assertEqual(filt["address"], PAYMASTER)
-        self.assertEqual(set(filt["topics"][0]), set(EVENT_TOPICS.values()))
+        self.assertEqual(
+            set(filt["topics"][0]),
+            set(EVENT_TOPICS.values())
+            | {OBSERVABLE_TOPICS[n] for n in PAYMASTER_OBSERVABLE_NAMES})
 
     def test_paused_healthy_still_healthy(self):
         # Pins current behaviour (Finding 11): paused + healthy ledger

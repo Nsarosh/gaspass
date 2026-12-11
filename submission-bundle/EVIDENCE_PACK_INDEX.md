@@ -131,9 +131,9 @@ Phase 8.5.96 / 8.5.89 states)
 - SDK `npm test` (vitest): **315/315** (19 files; +14 preflight-CLI Phase 8.5.97), exit 0;
   `typecheck`, `typecheck:examples`, `example:quickstart`, and build
   exit 0.
-- Detector Python: **377/377** (`detector/tests`), monitor **38/38**
-  (`detector/monitor/tests`); adversarial 80/85, 5 expected-fail
-  findings remaining (documented in
+- Detector Python: **394/394** (`detector/tests`), monitor **57/57**
+  (`detector/monitor/tests`); adversarial 83/85, 2 expected-fail
+  findings remaining (F3, F7; documented in
   `detector/tests_adversarial/README.md`).
 - Hardening (8.5.84, agent audit — not independent external): **42
   findings, 34 fixed, 0 CRITICAL / 5 HIGH**; one mitigated with harness

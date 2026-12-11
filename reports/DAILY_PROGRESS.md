@@ -477,3 +477,41 @@ success=true, actualGasCost 534,051 gwei, settled 912,122 gwei, I1
 wei-exact; direct handleOps, bundler unproven) alongside op1–op3.
 Native willPay adapter remains labelled deployed parity-only policy
 ledger. Current-state counts/references swept; app 350/350.
+
+## Candidate B — Live Sponsorship Event Monitor pipeline (2026-12-11 night)
+
+Implemented the research-selected single highest-value safe
+improvement (B, 34/40): `detector/monitor/gaspass_pipeline.py` cursor
+daemon core (`--cursor` mode in the monitor; legacy snapshot polling
+unchanged as default). Persistent cursor_block + cursor_block_hash +
+bounded alerted-event ring in state (atomic write; corrupt state
+fails closed and requires an operator `start_block` — never a silent
+reset to head). Poll scans `[cursor+1, head-confirmations]` (default
+2 confirmations, per-poll cap 10,000 blocks); cursor advances only
+on full-range success, failure = `MONITOR_UNKNOWN` + rescan, gap
+never skipped. Alert-once dedupe by (blockHash, logIndex) across
+runs; funding transition-only + cooldown reminder + recovery; storm
+transitions on a rolling 1,000-block signal count. Reorg: cursor-hash
+continuity, bounded rewind (default 64) + `ALERT_RETRACTED` + rescan,
+beyond bound = `REORG_BEYOND_BOUND` fail-closed; removed-flag logs
+retract. Backoff exponential 5s→300s cap + jitter, HTTP 429
+Retry-After honoured. Configurable `max_log_span` (default 999
+byte-identical chunking; 9 = Alchemy-Free 10-blocks/query profile)
+with adaptive halving on range errors and persisted learned span.
+Provenance on every alert (chainId, blockNumber, blockHash, txHash,
+logIndex, emitter, topic0, cursor_range, rpc_host — host only).
+Observable events attention-only: CircuitBreakerTripped/Reset,
+GlobalPaused/Unpaused, Paused/Unpaused, PolicyPaused/Revoked,
+SpendSettledAfterRevoke, *RecordFailed family. Detector adversarial
+fixes: F2 storm exits 4 by default (`--no-storm-alert` opt-out), F4
+revoke settlement watched, F6 foreign-policy filtering; F3/F7 remain
+honest expected-fail pins. Adversarial 80/85 → **83/85**. Tests:
+detector 377 → **394/394**, monitor 38 → **57/57** (fake-transport
+cursor/reorg/dedupe/backoff/span/transition suite). Live read-only
+soak vs Atlantic public RPC (singleton paymaster, no keys, no tx):
+3 polls HEALTHY, cursor 34,425,701 → 34,425,750 → 34,425,796, 0
+alerts, 0 duplicate event keys, 4–5 pipeline RPC requests/poll
+(batch hash fetch; ~50s/poll dominated by detector sequential reads
+at public-RPC latency — poll cadence limitation noted). Dashboard
+feed remains unwired (`docs/LIMITATIONS.md` #7 updated to proven
+extent only). No deploy/publish/tx/signing/spending/submit/email.

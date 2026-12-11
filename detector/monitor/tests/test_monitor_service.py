@@ -396,8 +396,10 @@ class TestConfig(_Base):
         return ns
 
     def test_defaults_are_all_off(self):
+        # Candidate B: storm alerting defaults ON (F2 fix); the other
+        # watches stay default OFF.
         cfg = mon.build_config(self._ns(paymaster=PAYMASTER))
-        self.assertFalse(cfg["storm_alert"])
+        self.assertTrue(cfg["storm_alert"])
         self.assertFalse(cfg["cancel_watch"])
         self.assertFalse(cfg["postop_revert_watch"])
         self.assertFalse(cfg["uoe_monitor"])
@@ -622,7 +624,7 @@ class TestCli(_Base):
     def test_cli_storm_off_exit_0(self):
         chain = FakeChain()
         chain.logs = episode_logs(5)
-        proc = self._run_cli(chain)
+        proc = self._run_cli(chain, extra=["--no-storm-alert"])
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
         self.assertEqual(_alerts(self.tmp.name), [])
 

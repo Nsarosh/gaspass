@@ -159,11 +159,13 @@ class TestStormBoundaries(unittest.TestCase):
 
 class TestStormConfig(unittest.TestCase):
     def test_alerting_off_is_8_5_25_behaviour(self):
-        # Default (no flag): a 50-signal storm still reports HEALTHY and
-        # the storm object records enabled=False / detected=False.
+        # Explicit opt-out (storm_alert=False): a 50-signal storm still
+        # reports HEALTHY and enabled=False / detected=False. (Since
+        # Candidate B the DEFAULT is alerting ON — F2 fix; see
+        # test_detector_candidate_b.py.)
         chain = FakeChain()
         chain.logs = episode_logs(25)
-        report = make_detector(chain).run()
+        report = make_detector(chain, storm_alert=False).run()
         st = storm_of(report)
         self.assertFalse(st["enabled"])
         self.assertEqual(st["count"], 50)  # observability, not alerting
@@ -371,10 +373,11 @@ class TestStormCli(unittest.TestCase):
         self.assertEqual(report["storm"]["count"], 50)
 
     def test_cli_storm_off_exit_0_backward_compatible(self):
-        # Same 50-signal storm, no flag: exit 0 — the 8.5.25 behaviour.
+        # Same 50-signal storm with explicit --no-storm-alert: exit 0 —
+        # the 8.5.25 behaviour, now opt-out only (Candidate B F2 fix).
         chain = FakeChain()
         chain.logs = episode_logs(25)
-        proc = self._run_cli(chain)
+        proc = self._run_cli(chain, extra=["--no-storm-alert"])
         self.assertEqual(proc.returncode, 0, proc.stdout)
         report = json.loads(proc.stdout)
         self.assertEqual(report["verdict"], "HEALTHY")
@@ -585,7 +588,7 @@ class TestStormAnvilIntegration(unittest.TestCase):
         self._cast("send", self.addresses["paymaster"],
                    "setLedger(int256,uint256)", str(ETHER), str(ETHER),
                    "--rpc-url", self.rpc, "--private-key", ANVIL_KEY)
-        policy, user, uo = "0x" + "0b" * 32, "0x" + "dd" * 20, "0x" + "aa" * 32
+        policy, user, uo = "0x" + "00" * 30 + "0b0b", "0x" + "dd" * 20, "0x" + "aa" * 32
         fns = ["emitPausedFallback(bytes32,uint256)",
                "emitExhaustionFallback(bytes32,uint256)",
                "emitUnverifiedFallback(bytes32,uint256)"]
@@ -608,7 +611,8 @@ class TestStormAnvilIntegration(unittest.TestCase):
         self.assertEqual(report["storm"]["alert"]["type"], "FALLBACK_STORM")
 
         code, report = self._run_detector(
-            self.addresses["paymaster"], extra=[*window])
+            self.addresses["paymaster"],
+            extra=["--no-storm-alert", *window])
         self.assertEqual(code, 0, report)
         self.assertFalse(report["storm"]["detected"])
 

@@ -39,6 +39,7 @@ sys.path.insert(0, os.path.join(ROOT, "detector", "tests"))
 sys.path.insert(0, os.path.join(ROOT, "detector", "tests_adversarial"))
 
 from test_detector import (  # noqa: E402
+    POLICY_ID,
     FakeChain,
     make_detector,
     spend_settled_log,
@@ -64,7 +65,7 @@ def s2p4_shaped_log(user_op_hash="0x" + "aa" * 32, log_index=0):
     ])
     return {
         "topics": [EVENT_TOPICS["SpendSettled"],
-                   "0x" + "11" * 32,
+                   POLICY_ID,  # bound policy (Candidate B F6 filtering)
                    "0x" + "00" * 12 + "dd" * 20,
                    user_op_hash],
         "data": "0x" + data.hex(),

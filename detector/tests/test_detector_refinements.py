@@ -821,15 +821,20 @@ class TestReadOnlyPreserved(unittest.TestCase):
 
 class TestF2StillOff(unittest.TestCase):
     def test_storm_without_flag_exits_0_with_uoe_on(self):
+        # Candidate B F2 fix: storm alerting is ON by default, so the
+        # same storm now exits 4; explicit opt-out restores exit 0.
         chain = WindowedChain(block_number=500)
         chain.pool = [fallback_log("StreamPausedFallbackToBase")] * 10
         chain.uoe_pool = [uoe_log()]
         report = make_detector(chain, uoe_monitor=True).run()
         self.assertEqual(report["storm"]["count"], 10)
-        self.assertFalse(report["storm"]["enabled"])
-        self.assertFalse(report["storm"]["detected"])
+        self.assertTrue(report["storm"]["enabled"])
+        self.assertTrue(report["storm"]["detected"])
         self.assertEqual(report["verdict"], "HEALTHY")
         code, _ = run_cli(chain, extra=("--uoe-monitor",))
+        self.assertEqual(code, 4)
+        code, _ = run_cli(chain, extra=("--uoe-monitor",
+                                        "--no-storm-alert"))
         self.assertEqual(code, 0)
 
     def test_default_scan_blocks_constant(self):

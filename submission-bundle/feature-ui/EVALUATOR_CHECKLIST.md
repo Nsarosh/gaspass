@@ -91,7 +91,7 @@ it exactly; it is not presented as GasPass contract execution.
 | SDK suite | `forge build` first (artifacts in `out/`; Anvil on PATH), then `npm --prefix sdk test` — order in `docs/QUICKSTART.md` §3 | 315/315 |
 | Dashboard suite | `npm --prefix app install && npm --prefix app test` (Node ≥ 22.18) | 350/350 |
 | Contract suite | `forge test` | 1,562 passed / 0 failed / 0 skipped (105 suites), exit 0 |
-| Detector suites | `python3 -m unittest discover -s detector/tests` and `python3 -m unittest discover -s detector/monitor/tests` | 377/377 and 38/38 |
+| Detector suites | `python3 -m unittest discover -s detector/tests` and `python3 -m unittest discover -s detector/monitor/tests` | 394/394 and 57/57 |
 | On-chain re-check | `eth_getTransactionReceipt` for the two hashes above; `remainingBudgetWei`/balance at block−1 vs receipt block | Wei-exact match with `evidence/challenge-sponsor/verification.json` |
 | Deployment record | `deployments/atlantic-testnet.json` (historical, commit `91998ce`, `verified: true`); `scripts/VerifyDeployment.s.sol` (historical result 24/0/0) | Historical evidence — not a claim of current RPC health or balances |
 | CI | `.github/workflows/ci.yml` (5 jobs: SDK, judge repro, app, detector+monitor, Foundry) | Foundry job is an exact green gate (passed ≥ 1,562, failed = 0, skipped = 0); badge in `README.md` reflects latest `main` |

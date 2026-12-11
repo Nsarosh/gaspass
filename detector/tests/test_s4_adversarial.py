@@ -316,13 +316,13 @@ class TestS4StormBoundaries(unittest.TestCase):
     def test_storm_disabled_reports_count_without_alert_or_exit_change(self):
         chain = FakeChain()
         chain.logs = [fallback_log("StreamPausedFallbackToBase")] * 50
-        report = make_detector(chain).run()
+        report = make_detector(chain, storm_alert=False).run()
         self.assertEqual(report["storm"]["count"], 50)
         self.assertFalse(report["storm"]["enabled"])
         self.assertFalse(report["storm"]["detected"])
         self.assertIsNone(report["storm"]["alert"])
         self.assertEqual(report["verdict"], "HEALTHY")
-        code, _ = run_cli(chain)
+        code, _ = run_cli(chain, extra=("--no-storm-alert",))
         self.assertEqual(code, 0)
 
     def test_storm_threshold_validation_at_init(self):
@@ -362,10 +362,8 @@ class TestS4EventDecoding(unittest.TestCase):
                          ["StreamPausedFallbackToBase"], 0)
 
     def test_spend_settled_after_revoke_topic_is_not_watched(self):
-        # Pins S2 Finding 4 (current behaviour): SpendSettledAfterRevoke
-        # is emitted by the real contracts but the detector has no
-        # decoder for it, so the log lands malformed and is NOT counted.
-        # This test pins the gap; it does not claim the event is watched.
+        # Candidate B F4 fix: SpendSettledAfterRevoke is now decoded,
+        # counted and attention-flagged (never a storm signal).
         topic = "0x" + keccak_256(
             b"SpendSettledAfterRevoke(bytes32,address,bytes32,string)").hex()
         log = {"topics": [topic, POLICY_ID, "0x" + "00" * 12 + "dd" * 20,
@@ -374,9 +372,10 @@ class TestS4EventDecoding(unittest.TestCase):
                        + (15).to_bytes(32, "big").hex()
                        + b"policy inactive".ljust(32, b"\x00").hex()}
         report = make_detector(FakeChain(logs=[log])).run()
-        self.assertNotIn("SpendSettledAfterRevoke",
-                         report["eventScan"]["counts"])
-        self.assertEqual(len(report["eventScan"]["malformedLogs"]), 1)
+        self.assertEqual(
+            report["eventScan"]["counts"]["SpendSettledAfterRevoke"], 1)
+        self.assertEqual(len(report["eventScan"]["malformedLogs"]), 0)
+        self.assertTrue(report["attention"])
 
     def test_truncated_and_oversized_fallback_data_malformed(self):
         for nbytes in (0, 16, 31, 33, 64):
@@ -714,7 +713,10 @@ class TestS4CliExitMatrix(unittest.TestCase):
         self.assertEqual(json.loads(out)["storm"]["alert"]["type"],
                          "FALLBACK_STORM")
         code, _ = run_cli(stormy)
-        self.assertEqual(code, 0, "storm without flag exits 0 (8.5.25)")
+        self.assertEqual(code, 4,
+                         "storm exits 4 by default (Candidate B F2 fix)")
+        code, _ = run_cli(stormy, extra=("--no-storm-alert",))
+        self.assertEqual(code, 0, "explicit opt-out exits 0 (8.5.25)")
 
     def test_usage_error_bad_paymaster_exit_1(self):
         buf = io.StringIO()

@@ -1,23 +1,23 @@
 # GasPass Submission Bundle — Manifest
 
 Live-proof Option A+B docs sweep (2026-12-11 evening): Option A real target call proven live — ReferenceApp `run(1)` through the unit paymaster via direct `EntryPoint.handleOps` (no bundler claim), handleOps tx `0x78f75f252e4755a6522b76d886cc01cc607c78bb0ee3f842835767872e4dd168` block 34,421,761, `success=true`, actualGasCost 534,051 gwei, I1 wei-exact (settled 912,122 = 262,122 + 650,000; realised 534,051 + unspent 378,071 = 912,122 gwei; settledSpent residue -826 gwei), policy ACTIVE single allowlist ReferenceApp / `0xa444f5e9`, net spend 0.000598683 PHRS (cap 0.0010), deviation disclosed (handleOps gasLimit 1,104,170 below declared 1,170,000 plan check; succeeded). Option B: `GasPassWillPayPolicy` deployed `0x044636D5c9C8c1d8061FACBBa4722183f3242DfA` (tx `0xec7dd2426b6024189063290e5fea39c63e149254ace9d0cb5289cb3557ebcb9c`, block 34,422,035, code 6,438 B) as an own-funded, self-administered policy ledger — holds no funds, pays no gas, Decision 0/8/9 parity only, NOT live native type-0x53 sponsorship, organizer-gated funding not performed, ABI mismatch disclosed; boundary checks 6/6, consume 0.02 -> 0.01985, settle(false) no refund; deviation disclosed (first run stopped after deploy on estimate cap, resumed once, no tx failed/resent). Combined spend 0.002769227 PHRS (cap 0.0070); wallet A final 0.021843886959771827 PHRS, nonce 62, floor 0.012 respected. Evidence added to bundle: `evidence/live-target-call/` (3 files), `evidence/native-willpay-adapter/` (4 files incl. execution script), `submission/LIVE_PROOF_PLAN.md` with filled decision log. Docs swept: README/FAQ/LIMITATIONS/form draft/kata addendum/evaluator checklist/evidence index/CHANGELOG/native-adapter doc/architecture overview/demo script/submission readme+summary+checklist. Gates re-run exact this sweep: Foundry 1,562 passed / 0 failed / 0 skipped (105 suites), SDK 315/315, app 350/350, `./judge-repro.sh` PASS (14s); secret-value scan clean. Bundle: 105 files total (104 listed below + this MANIFEST.md). Hosted demo https://nsarosh.github.io/gaspass/ (read-only, LIVE read-only Atlantic default, DEMO/UNKNOWN labelling, no wallet surface); demo v3 https://github.com/Nsarosh/gaspass/releases/tag/demo-v3. Deadline owner-confirmed Sat 19 Dec 2026 21:59 Asia/Dhaka; ready Dec 15, submit Dec 18; registration/track unconfirmed; nothing submitted or emailed. Honest limitations preserved (R-23 OPEN, QuotaEngine advisory-only, streams off, bundler transport unproven, agent audits not external). Public repository https://github.com/Nsarosh/gaspass (public, default branch `main`, MIT).
-App liveEvidence op4 update: dashboard evidence now lists op1–op4 (op4 real target call, direct handleOps, bundler unproven; native adapter parity-only), app 350/350. Copies verified byte-identical to sources (SHA-256) at integration time, except bundle-only README.md, SOURCE_REFERENCE.md, and this MANIFEST.md.
+Candidate B cursor pipeline (2026-12-11 night): detector 394/394, monitor 57/57, adversarial 83/85 (F2/F4/F6 fixed; F3/F7 pins); live read-only Atlantic soak 3 polls HEALTHY, cursor advanced, 0 duplicate alerts; dashboard feed still unwired (LIMITATIONS #7). Docs/counts swept and bundle re-synced in the same commit. App liveEvidence op4 update: dashboard evidence now lists op1–op4 (op4 real target call, direct handleOps, bundler unproven; native adapter parity-only), app 350/350. Copies verified byte-identical to sources (SHA-256) at integration time, except bundle-only README.md, SOURCE_REFERENCE.md, and this MANIFEST.md.
 This manifest lists every bundle file except itself; regenerate it if any bundle file changes.
 
 | File | Bytes | SHA-256 (first 16) |
 |---|---:|---|
 
-| `EVIDENCE_PACK_INDEX.md` | 13,666 | `78e0b3719e2ce497` |
-| `FINAL_SUBMISSION_SUMMARY.md` | 8,597 | `60b1f50e4083451e` |
-| `PROJECT_README.md` | 27,750 | `8d24e92f5f4a3374` |
-| `README.md` | 5,492 | `2ed3dac9f1a35956` |
-| `SOURCE_REFERENCE.md` | 4,647 | `62ba05c9a88e4aee` |
-| `SUBMISSION_CHECKLIST.md` | 12,388 | `a0c6901691f14c87` |
-| `SUBMISSION_README.md` | 21,113 | `331c38af947d69bc` |
+| `EVIDENCE_PACK_INDEX.md` | 13,674 | `457c1d3c4b2b641b` |
+| `FINAL_SUBMISSION_SUMMARY.md` | 8,594 | `5658cb0aee114558` |
+| `PROJECT_README.md` | 27,777 | `0b4b90b8fc744edc` |
+| `README.md` | 5,492 | `379b2083d3bf905b` |
+| `SOURCE_REFERENCE.md` | 4,647 | `87ad57519335c053` |
+| `SUBMISSION_CHECKLIST.md` | 12,388 | `465319d2039270ce` |
+| `SUBMISSION_README.md` | 21,094 | `cad373ec9951a440` |
 | `SUBMISSION_ROUTE_AND_READINESS.md` | 10,144 | `43858b8eb3cc2639` |
 | `audit/ARCHITECTURE_REVIEW.md` | 9,963 | `2303be8209283fc5` |
 | `audit/BUG_FIX_REPORT.md` | 11,773 | `4f713e05dbd4fb18` |
-| `audit/CHANGELOG.md` | 17,304 | `3e797f586e4f586e` |
+| `audit/CHANGELOG.md` | 18,406 | `70b63a25d4b7e6b5` |
 | `audit/FINAL_AUDIT_REPORT.md` | 17,433 | `5c4f6d56db15c971` |
 | `audit/GAS_BENCHMARK_REPORT.md` | 7,978 | `e97484f8f90776fc` |
 | `audit/PHASE_8_5_84_ELITE_HARDENING_AUDIT_REPORT.md` | 27,680 | `553c34e5b43781aa` |
@@ -50,18 +50,18 @@ This manifest lists every bundle file except itself; regenerate it if any bundle
 | `feature-ui/APP_DASHBOARD_GUIDE.md` | 17,319 | `c36cf763c686f562` |
 | `feature-ui/ARCHITECTURE_OVERVIEW.md` | 11,009 | `ae2f380a150a9c9b` |
 | `feature-ui/AUTHORIZATION_SPEC.md` | 12,535 | `1f5628fc784fcad0` |
-| `feature-ui/CI.md` | 5,221 | `3052f7bc40d7ab86` |
+| `feature-ui/CI.md` | 5,221 | `44c0c19b3b6f433b` |
 | `feature-ui/COMPONENT_INVENTORY.md` | 6,755 | `fb7dbfea0dd65e82` |
 | `feature-ui/DASHBOARD_GUIDE.md` | 15,940 | `1b0f4c3815d25eb1` |
 | `feature-ui/DEMO_SCRIPT.md` | 6,486 | `73441ab1e335bc51` |
-| `feature-ui/EVALUATOR_CHECKLIST.md` | 11,373 | `d4f32fb4de656bd3` |
+| `feature-ui/EVALUATOR_CHECKLIST.md` | 11,373 | `dc48ffed016a5cb2` |
 | `feature-ui/EXPLAINABILITY.md` | 6,455 | `e010cfeeab3953bd` |
-| `feature-ui/FAQ.md` | 15,360 | `572515690398776f` |
+| `feature-ui/FAQ.md` | 15,360 | `f1a8e272bb93c2d1` |
 | `feature-ui/FEATURE_EXPANSION_REPORT.md` | 18,325 | `c5307c59cae192e5` |
 | `feature-ui/FRONTEND_ARCHITECTURE.md` | 8,445 | `27c4606ddab9fb45` |
 | `feature-ui/HOSTED_DEMO_PLAN.md` | 3,324 | `65de9e36a3f0340c` |
 | `feature-ui/INTEGRATION_GUIDE.md` | 14,755 | `9f7e7c443c25c44c` |
-| `feature-ui/LIMITATIONS.md` | 10,328 | `d407aaadcddae174` |
+| `feature-ui/LIMITATIONS.md` | 11,345 | `f058027003d6a9ed` |
 | `feature-ui/NATIVE_WILLPAY_ADAPTER.md` | 11,527 | `07827eea1a1ddfcd` |
 | `feature-ui/PHASE_1_COMPLETION_REPORT.md` | 8,560 | `8c4ae17dc4ddeb08` |
 | `feature-ui/PREFLIGHT_CLI.md` | 8,430 | `df8243f38d830f43` |
@@ -105,7 +105,7 @@ This manifest lists every bundle file except itself; regenerate it if any bundle
 | `screenshots/screenshot-report.json` | 7,920 | `a0653673c9ac4e0c` |
 | `submission/DEADLINE_REGISTRATION_CHECKLIST.md` | 6,892 | `7d17b774a60cdcea` |
 | `submission/EMAIL_DECISION_BRIEF_DEC15.md` | 7,070 | `9a7aa1afe46e9b15` |
-| `submission/FINAL_FORM_DRAFT.md` | 25,698 | `afe5c0c0d0c2cb2b` |
+| `submission/FINAL_FORM_DRAFT.md` | 25,698 | `3ec3d6d091710274` |
 | `submission/LIVE_PROOF_PLAN.md` | 19,431 | `1a3b6b8f96a8a046` |
 | `submission/README.md` | 1,494 | `b19945b5749cbbb9` |
 | `submission/SUBMISSION_DAY_RUNBOOK.md` | 11,870 | `f13c8c04dd9c9d98` |

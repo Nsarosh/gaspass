@@ -9,16 +9,15 @@ Authored 2026-12-09 (originally NOT RUN — copy/run was blocked by an
 execution-risk safeguard; that record is history). Re-run in the
 8.5.81 FINAL A-Z pass from the worktree root
 (`python3 -m unittest discover -s detector/tests_adversarial`):
-**85 tests, 80 passing, 5 failing** — and the 5 failures are exactly
-the remaining `TestExpectedFail*` findings: F2 (fallback storm exits
-0 in the detector; the monitor layer alerts on storms), F3 (2 of 3
-fallback events unshipped on-chain), F4 (revoke settlement not
-watched), F6 (foreign-policy events counted), F7 (mid-plan
-floor/trunc divergence when δ>H). Findings 8 (registry/
-streamController code check) and 9 (future block timestamp) were
-fixed in 8.5.81 and their tests now pass. The detector suite
-(`detector/tests`, 377 tests) and monitor suite
-(`detector/monitor/tests`, 38 tests) pass in full.
+**85 tests, 83 passing, 2 failing** (Candidate B, 2026-12-11) — the
+2 failures are exactly the remaining `TestExpectedFail*` findings:
+F3 (2 of 3 fallback events unshipped on-chain) and F7 (mid-plan
+floor/trunc divergence when δ>H), both honest pins. F2 (fallback
+storm now exits 4 by default), F4 (SpendSettledAfterRevoke watched)
+and F6 (foreign-policy events filtered) were fixed in Candidate B
+and their tests now pass. Findings 8 and 9 were fixed in 8.5.81.
+The detector suite (`detector/tests`, 394 tests) and monitor suite
+(`detector/monitor/tests`, 57 tests) pass in full.
 
 ## Layout
 

@@ -154,10 +154,10 @@ class TestPinnedStreamFallback(unittest.TestCase):
 
 class TestPinnedStreamBaseOnly(unittest.TestCase):
     def test_base_only_resolves_to_pinned_stream(self):
-        """The S2P4-shaped settle (policy 0x1111..., user 0xdddd...)
+        """The S2P4-shaped settle (bound policy, user 0xdddd...)
         resolves via streamOf to the pinned id."""
         chain = StreamOfChain(stream_of={
-            ("0x" + "11" * 32, USER): PINNED,
+            (POLICY_ID.lower(), USER): PINNED,
         })
         chain.logs = [s2p4_shaped_log()]
         report = make_detector(chain, pinned_stream_id=PINNED).run()
@@ -170,7 +170,7 @@ class TestPinnedStreamBaseOnly(unittest.TestCase):
 
     def test_base_only_resolves_to_other_stream(self):
         chain = StreamOfChain(stream_of={
-            ("0x" + "11" * 32, USER): OTHER_STREAM,
+            (POLICY_ID.lower(), USER): OTHER_STREAM,
         })
         chain.logs = [s2p4_shaped_log()]
         report = make_detector(chain, pinned_stream_id=PINNED).run()

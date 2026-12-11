@@ -87,7 +87,9 @@ run to UNKNOWN. **Live decoding stays INCONCLUSIVE**: 0 live
 `UserOperationEvent` logs were observed in 4,500 cumulative blocks
 (8.5.27 + 8.5.28) — the monitor is design + fixture/local-emission
 evidence only until actual live logs are observed. F2 storm alerting
-stays OFF by default (`--storm-alert` enables it, exit 4).
+is ON by default since Candidate B (a storm exits 4;
+`--no-storm-alert` opts out). See `detector/monitor/README.md` for
+the cursor pipeline daemon (`--cursor`).
 
 Exit codes: `0` HEALTHY, `2` BRICKED_SURPLUS or HALTED_SHORTFALL,
 `3` UNKNOWN or STALE_OR_CHANGED, `1` usage error.

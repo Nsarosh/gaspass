@@ -253,7 +253,7 @@ adversarial roles/overflow/freeze + fuzz). Zero changes to the
 existing production contracts.
 
 Tests: SDK 315/315 (incl. 14 preflight-CLI tests), dashboard app
-350/350, detector 377/377, monitor 38/38; Foundry 1,562 passed /
+350/350, detector 394/394, monitor 57/57; Foundry 1,562 passed /
 0 failed / 0 skipped (105 suites, exit 0 — fully green, incl. the 35
 native willPay adapter tests; Phase 8.5.96 fixed the former 56
 failures + 2 skips, which were test-rig setup and outdated

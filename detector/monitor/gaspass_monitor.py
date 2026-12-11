@@ -62,7 +62,9 @@ MODES:
     a failed run.
 
 DEFAULTS (C4, 8.5.62 — delegated judgment, NOT an owner YES):
-  * --storm-alert OFF, storm threshold 10 signals/window.
+  * Storm alerting ON by default since Candidate B (F2 fix;
+    --no-storm-alert opts out), threshold 10 signals/window.
+    Cursor pipeline mode: --cursor (see detector/monitor/README.md).
   * --cancel-watch OFF, --postop-revert-watch OFF, --uoe-monitor OFF.
   * Chain 688689 (Pharos Atlantic Testnet); RPC default
     http://127.0.0.1:8557 (local Anvil rehearsal endpoint). For live
@@ -175,6 +177,17 @@ _CONFIG_SPEC = {
     "to_block": ("TO_BLOCK", "int"),
     "max_block_age_seconds": ("MAX_BLOCK_AGE_SECONDS", "int"),
     "state_dir": ("STATE_DIR", "str"),
+    # Candidate B cursor pipeline.
+    "cursor_mode": ("CURSOR_MODE", "bool"),
+    "confirmations": ("CONFIRMATIONS", "int"),
+    "rewind_blocks": ("REWIND_BLOCKS", "int"),
+    "max_log_span": ("MAX_LOG_SPAN", "int"),
+    "start_block": ("START_BLOCK", "int"),
+    "funding_reminder_cooldown_seconds":
+        ("FUNDING_REMINDER_COOLDOWN_SECONDS", "int"),
+    "alert_ring_size": ("ALERT_RING_SIZE", "int"),
+    "max_scan_blocks_per_poll": ("MAX_SCAN_BLOCKS_PER_POLL", "int"),
+    "observable_watch": ("OBSERVABLE_WATCH", "bool"),
 }
 
 
@@ -211,7 +224,7 @@ def build_config(cli: argparse.Namespace) -> dict:
         "paymaster": None,
         "chain_id": DEFAULT_CHAIN_ID,
         "poll_seconds": DEFAULT_POLL_SECONDS,
-        "storm_alert": False,
+        "storm_alert": True,
         "storm_max_events": DEFAULT_STORM_MAX_EVENTS,
         "cancel_watch": False,
         "postop_revert_watch": False,
@@ -225,6 +238,15 @@ def build_config(cli: argparse.Namespace) -> dict:
         "to_block": None,
         "max_block_age_seconds": None,
         "state_dir": None,
+        "cursor_mode": False,
+        "confirmations": 2,
+        "rewind_blocks": 64,
+        "max_log_span": 999,
+        "start_block": None,
+        "funding_reminder_cooldown_seconds": 3600,
+        "alert_ring_size": 4096,
+        "max_scan_blocks_per_poll": 10000,
+        "observable_watch": True,
     }
     if cli.config:
         cfg.update(load_config_file(cli.config))
@@ -252,6 +274,17 @@ def build_config(cli: argparse.Namespace) -> dict:
         "to_block": cli.to_block,
         "max_block_age_seconds": cli.max_block_age_seconds,
         "state_dir": cli.state_dir,
+        "cursor_mode": getattr(cli, "cursor_mode", None),
+        "confirmations": getattr(cli, "confirmations", None),
+        "rewind_blocks": getattr(cli, "rewind_blocks", None),
+        "max_log_span": getattr(cli, "max_log_span", None),
+        "start_block": getattr(cli, "start_block", None),
+        "funding_reminder_cooldown_seconds": getattr(
+            cli, "funding_reminder_cooldown_seconds", None),
+        "alert_ring_size": getattr(cli, "alert_ring_size", None),
+        "max_scan_blocks_per_poll": getattr(
+            cli, "max_scan_blocks_per_poll", None),
+        "observable_watch": getattr(cli, "observable_watch", None),
     }
     for key, value in cli_map.items():
         if value is not None:
@@ -266,6 +299,12 @@ def build_config(cli: argparse.Namespace) -> dict:
         raise ValueError(f"paymaster: not a 20-byte 0x address: {cfg['paymaster']!r}")
     if cfg["storm_max_events"] < 1:
         raise ValueError(f"storm_max_events must be >= 1, got {cfg['storm_max_events']!r}")
+    if cfg.get("confirmations") is not None and cfg["confirmations"] < 0:
+        raise ValueError("confirmations must be >= 0")
+    if cfg.get("rewind_blocks") is not None and cfg["rewind_blocks"] < 0:
+        raise ValueError("rewind_blocks must be >= 0")
+    if cfg.get("max_log_span") is not None and cfg["max_log_span"] < 0:
+        raise ValueError("max_log_span must be >= 0")
     if cfg["poll_seconds"] < 1:
         raise ValueError(f"poll_seconds must be >= 1, got {cfg['poll_seconds']!r}")
     # Phase 8.5.66 (S2, B-06): an inverted block range must fail at
@@ -396,14 +435,34 @@ def post_webhook(url: str, alert: dict, timeout: float = 10.0) -> None:
 # One polling run
 # ---------------------------------------------------------------------------
 class Monitor:
-    def __init__(self, cfg: dict, detector_module, now_fn=None):
+    def __init__(self, cfg: dict, detector_module, now_fn=None,
+                 transport=None):
         self.cfg = cfg
         self.detector_module = detector_module
         self.now_fn = now_fn or time.time
+        self.transport = transport
         self._stop = False
+        self._pipeline = None
+
+    def _get_pipeline(self):
+        if self._pipeline is None:
+            here = os.path.dirname(os.path.abspath(__file__))
+            if here not in sys.path:
+                sys.path.insert(0, here)
+            import gaspass_pipeline
+            self._pipeline = gaspass_pipeline.CursorPipeline(
+                self.cfg, self.detector_module,
+                transport=self.transport, now_fn=self.now_fn)
+        return self._pipeline
+
+    def run_cursor_once(self, out=None) -> dict:
+        """One cursor-pipeline poll (Candidate B)."""
+        return self._get_pipeline().poll_once(out=out)
 
     def stop(self):
         self._stop = True
+        if self._pipeline is not None:
+            self._pipeline.stop()
 
     # -- alert plumbing -------------------------------------------------
     def _emit(self, alert: dict, out) -> None:
@@ -475,6 +534,7 @@ class Monitor:
                 pinned_stream_id=cfg["pinned_stream_id"],
                 cancel_watch=cfg["cancel_watch"],
                 post_op_revert_watch=cfg["postop_revert_watch"],
+                max_log_span=cfg.get("max_log_span") or 999,
             )
             report = detector.run(from_block=cfg["from_block"],
                                   to_block=cfg["to_block"])
@@ -680,15 +740,32 @@ class Monitor:
               f"poll={self.cfg['poll_seconds']}s "
               f"storm_alert={'ON' if self.cfg['storm_alert'] else 'OFF'}",
               file=out)
+        if self.cfg.get("cursor_mode"):
+            return self._get_pipeline().run_daemon(out=out)
         while not self._stop:
+            delay = self.cfg["poll_seconds"]
             try:
-                self.run_once(out=out)
+                result = self.run_once(out=out)
+                errors = 0
+                try:
+                    errors = int(read_state(
+                        self.cfg["state_file"]).get(
+                            "consecutive_errors") or 0)
+                except Exception:
+                    errors = 0
+                if errors > 0:
+                    here = os.path.dirname(os.path.abspath(__file__))
+                    if here not in sys.path:
+                        sys.path.insert(0, here)
+                    import gaspass_pipeline
+                    delay = max(delay, gaspass_pipeline.backoff_delay(
+                        errors))
             except Exception as exc:  # noqa: BLE001 — daemon never dies on a run
                 print(f"[MONITOR] ERROR: unexpected failure outside the "
                       f"run itself: {type(exc).__name__}: {exc} — "
                       f"continuing (fail-closed: nothing reported healthy)",
                       file=sys.stderr)
-            deadline = time.time() + self.cfg["poll_seconds"]
+            deadline = time.time() + delay
             while time.time() < deadline and not self._stop:
                 time.sleep(min(0.5, deadline - time.time()))
         print("[MONITOR] daemon stopped", file=out)
@@ -715,8 +792,8 @@ def build_parser() -> argparse.ArgumentParser:
     storm = p.add_mutually_exclusive_group()
     storm.add_argument("--storm-alert", dest="storm_alert",
                        action="store_true", default=None,
-                       help="Enable fallback-storm alerting: exit 4 + alert "
-                            "when signals >= --storm-max-events (default OFF)")
+                       help="Fallback-storm alerting: exit 4 + alert "
+                            "when signals >= --storm-max-events (default ON)")
     storm.add_argument("--no-storm-alert", dest="storm_alert",
                        action="store_false", default=None)
     p.add_argument("--storm-max-events", type=int, default=None,
@@ -738,6 +815,35 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--from-block", type=int, default=None)
     p.add_argument("--to-block", type=int, default=None)
     p.add_argument("--max-block-age-seconds", type=int, default=None)
+    p.add_argument("--cursor", dest="cursor_mode", action="store_true",
+                   default=None,
+                   help="Cursor pipeline mode (Candidate B): persistent "
+                        "cursor, alert-once dedupe, reorg rewind, "
+                        "backoff, provenance. Default OFF (legacy "
+                        "snapshot polling)")
+    p.add_argument("--confirmations", type=int, default=None,
+                   help="Cursor mode: scan up to head-N (default 2)")
+    p.add_argument("--rewind-blocks", type=int, default=None,
+                   help="Cursor mode: max reorg rewind (default 64)")
+    p.add_argument("--max-log-span", type=int, default=None,
+                   help="Max eth_getLogs span per request (default 999; "
+                        "9 for a 10-blocks-per-query provider cap)")
+    p.add_argument("--start-block", type=int, default=None,
+                   help="Cursor mode: first block to scan when no "
+                        "cursor exists / after corrupt state")
+    p.add_argument("--funding-reminder-cooldown-seconds", type=int,
+                   default=None,
+                   help="Cursor mode: funding/storm/unknown reminder "
+                        "cooldown (default 3600)")
+    p.add_argument("--alert-ring-size", type=int, default=None)
+    p.add_argument("--max-scan-blocks-per-poll", type=int, default=None)
+    obs = p.add_mutually_exclusive_group()
+    obs.add_argument("--observable-watch", dest="observable_watch",
+                     action="store_true", default=None,
+                     help="Cursor mode: defender/registry observable "
+                          "events (default ON in cursor mode)")
+    obs.add_argument("--no-observable-watch", dest="observable_watch",
+                     action="store_false", default=None)
     p.add_argument("--once", action="store_true",
                    help="Run once and exit (cron mode; default if --daemon "
                         "is not given and stdin is not a TTY — see below)")
@@ -777,7 +883,8 @@ def main(argv=None) -> int:
         signal.signal(signal.SIGTERM, _handle)
         return monitor.run_daemon()
     # --once (also the default when --daemon is not given).
-    result = monitor.run_once()
+    result = monitor.run_cursor_once() if cfg.get("cursor_mode") \
+        else monitor.run_once()
     if args.report_out and result["report"] is not None:
         try:
             _ensure_parent(args.report_out)

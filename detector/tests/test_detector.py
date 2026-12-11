@@ -614,7 +614,7 @@ class TestAnvilIntegration(unittest.TestCase):
         self._emit("emitPausedFallback(bytes32,uint256)", stream_id, str(10 ** 15))
         self._emit("emitExhaustionFallback(bytes32,uint256)", stream_id, str(2 * 10 ** 15))
         self._emit("emitUnverifiedFallback(bytes32,uint256)", stream_id, str(3 * 10 ** 15))
-        policy = "0x" + "0b" * 32
+        policy = "0x" + "00" * 30 + "0b0b"  # mock boundPolicyId
         user = "0x" + "dd" * 20
         user_op = "0x" + "aa" * 32
         # streamPortion = 0, basePortion = 1 ether worth of wei

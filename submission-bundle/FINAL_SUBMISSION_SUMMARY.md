@@ -55,7 +55,7 @@ session run).
   test-rig setup and outdated expectations, zero contract bugs).
 - SDK **315/315**, app **350/350** (typecheck + build exit 0; SDK
   typecheck:examples + offline quickstart also exit 0), detector
-  **377/377**, monitor **38/38** (detector measured at `f56148a`).
+  **394/394**, monitor **57/57** (Candidate B cursor pipeline).
 - Elite hardening: **42 findings, 34 fixed, 0 CRITICAL / 5 HIGH** remaining
   disclosed. Paymaster runtime **23,520 B** (1,056 B under EIP-170; live
   size re-read via `eth_getCode` in 8.5.85). Realistic QuotaEngine

@@ -12,6 +12,19 @@ no account, and no broadcast code path anywhere in this file — a grep for
 name) must find nothing executable. (The word `unpause` appears only in
 this docstring.)
 
+CANDIDATE B (2026-12-11) — live sponsorship event monitor core:
+storm alerting is ON by default (F2 fix; --no-storm-alert opts out),
+SpendSettledAfterRevoke + the paymaster observable family
+(*RecordFailed, Paused/Unpaused) are watched attention-only (F4),
+foreign-policy SpendSettled/observable events are filtered from
+attention/storm counts (F6), eth_getLogs span is configurable
+(--max-log-span, default 999; 9 for a 10-blocks-per-query cap),
+removed-flag logs are partitioned out of live counts, decoded
+records carry provenance (blockHash/logIndex/emitter/removed), and
+HTTP 429 raises RateLimitedError with Retry-After. The persistent
+cursor daemon lives in detector/monitor/gaspass_pipeline.py.
+Historical phase notes below describe the defaults of their time.
+
 WHAT IT WATCHES (the 8.5.24 detector precondition — no monitor existed):
   * Fallback events (R2-10 combined rule, C2/C4/C5/C6):
       StreamPausedFallbackToBase(bytes32,uint256)
@@ -454,6 +467,114 @@ STREAM_DEBIT_FAILED_SELECTOR = "0x8f91dca7"   # StreamDebitFailed(bytes32,uint25
 STREAM_NOT_FOUND_SELECTOR = "0xce6bb620"      # StreamNotFound(bytes32)
 
 # ---------------------------------------------------------------------------
+# Observable (attention-only) events — Candidate B (2026-12-11).
+# Paymaster-emitted names join the main scan filter; defender/registry
+# names are scanned separately (scan_observable) because their emitter
+# differs. None of these ever change the funding verdict or count as
+# F2 storm signals; they set attention and (in the cursor pipeline)
+# emit one alert per event. Signatures confirmed against contracts/
+# (GasPassPaymaster.sol, GasPassPaymasterLib.sol,
+# SelfDefendingController.sol, GasPassRegistry.sol, OpenZeppelin
+# Pausable for Paused/Unpaused — non-indexed account). Topic0s are
+# keccak-computed at import and cross-checked against cast 1.10.1
+# outputs recorded below, same fail-closed rule as the fallback topics.
+# Spec: (signature, ((indexed_name, kind), ...), data_kind) where kind
+# in {bytes32,address} and data_kind in
+# {none,address,string,bytes,amount_bytes} (amount_bytes =
+# uint256 amount + dynamic bytes reason).
+# ---------------------------------------------------------------------------
+OBSERVABLE_EVENT_SPECS = {
+    # Paymaster emitter.
+    "SpendSettledAfterRevoke": (
+        "SpendSettledAfterRevoke(bytes32,address,bytes32,string)",
+        (("policyId", "bytes32"), ("user", "address"),
+         ("userOpHash", "bytes32")), "string"),
+    "SpendRecordFailed": (
+        "SpendRecordFailed(bytes32,address,uint256,bytes)",
+        (("policyId", "bytes32"), ("user", "address")), "amount_bytes"),
+    "StreamDailySpendRecordFailed": (
+        "StreamDailySpendRecordFailed(bytes32,address,uint256,bytes)",
+        (("policyId", "bytes32"), ("user", "address")), "amount_bytes"),
+    "ReservationSettleFailed": (
+        "ReservationSettleFailed(bytes32,bytes)",
+        (("userOpHash", "bytes32"),), "bytes"),
+    "DefenderReportFailed": (
+        "DefenderReportFailed(bytes32,address,string)",
+        (("policyId", "bytes32"), ("user", "address")), "string"),
+    "Paused": ("Paused(address)", (), "address"),
+    "Unpaused": ("Unpaused(address)", (), "address"),
+    # Defender emitter (SelfDefendingController).
+    "CircuitBreakerTripped": (
+        "CircuitBreakerTripped(address,string)",
+        (("by", "address"),), "string"),
+    "CircuitBreakerReset": (
+        "CircuitBreakerReset(address)", (("by", "address"),), "none"),
+    "GlobalPaused": ("GlobalPaused(address)", (("by", "address"),), "none"),
+    "GlobalUnpaused": (
+        "GlobalUnpaused(address)", (("by", "address"),), "none"),
+    # Registry emitter (GasPassRegistry).
+    "PolicyPaused": ("PolicyPaused(bytes32)", (("policyId", "bytes32"),), "none"),
+    "PolicyRevoked": (
+        "PolicyRevoked(bytes32)", (("policyId", "bytes32"),), "none"),
+    "QuotaEngineConsumeFailed": (
+        "QuotaEngineConsumeFailed(bytes32,address,uint256,bytes)",
+        (("policyId", "bytes32"), ("user", "address")), "amount_bytes"),
+}
+OBSERVABLE_EXPECTED_TOPICS = {
+    "SpendSettledAfterRevoke":
+        "0x865f569ad8cb8ced9df5df8c23ed1d6c9b6e9aa8e1ca794770fc0583d6cee55c",
+    "SpendRecordFailed":
+        "0xf37530758d15b2f5d5c4dfdee2cb72f870ccf47094ef295ee00a5b2778b0fc0e",
+    "StreamDailySpendRecordFailed":
+        "0x52004014a7a69f4b09d668316e9d12ce49ee94100f11d005829623485958f2c7",
+    "ReservationSettleFailed":
+        "0xe2c2669c26429235bad0e45195ab88148c5f7867262874b01afab64cc89e5d00",
+    "DefenderReportFailed":
+        "0x13e06eb831c8ff99b560c4368da04fb95b246d98f5119a8f365a90a45b4314ed",
+    "Paused":
+        "0x62e78cea01bee320cd4e420270b5ea74000d11b0c9f74754ebdbfc544b05a258",
+    "Unpaused":
+        "0x5db9ee0a495bf2e6ff9c91a7834c1ba4fdd244a5e8aa4e537bd38aeae4b073aa",
+    "CircuitBreakerTripped":
+        "0xa7938197d4630917fa523450d6c043caf7458abf26acf25f4cde564aafea80ff",
+    "CircuitBreakerReset":
+        "0x07663ee3f7c1099057fc9fc555efb675b77fe234386ec977b12f15d5f24fd030",
+    "GlobalPaused":
+        "0x8bc2b99bfe11bf198e76e281430752d814ff2182396d6077862d811084940095",
+    "GlobalUnpaused":
+        "0xd8d08497c02438f5a32e37a6f28306a0c754868caf16d03415f3f97cfd0ba4f3",
+    "PolicyPaused":
+        "0xf409d96c5c351b4aa9d2d38b1ad4e9dc7dd49010cbab1187c9a345ce82e92b32",
+    "PolicyRevoked":
+        "0xd45436e83f43338af1c71ed2b0f4ea7732056d83af449cfa6ffcac14ac141726",
+    "QuotaEngineConsumeFailed":
+        "0xd22b70414821a137e8928aacd5392ee410e127dc3b8476897071ada2df6df63b",
+}
+PAYMASTER_OBSERVABLE_NAMES = (
+    "SpendSettledAfterRevoke", "SpendRecordFailed",
+    "StreamDailySpendRecordFailed", "ReservationSettleFailed",
+    "DefenderReportFailed", "Paused", "Unpaused",
+)
+DEFENDER_OBSERVABLE_NAMES = (
+    "CircuitBreakerTripped", "CircuitBreakerReset",
+    "GlobalPaused", "GlobalUnpaused",
+)
+REGISTRY_OBSERVABLE_NAMES = (
+    "PolicyPaused", "PolicyRevoked", "QuotaEngineConsumeFailed",
+)
+OBSERVABLE_TOPICS = {}
+for _name, (_sig, _idx, _dk) in OBSERVABLE_EVENT_SPECS.items():
+    _topic = "0x" + keccak_256(_sig.encode()).hex()
+    if _topic != OBSERVABLE_EXPECTED_TOPICS[_name]:
+        raise RuntimeError(
+            f"keccak cross-check FAILED for {_name}: computed {_topic}, "
+            f"expected {OBSERVABLE_EXPECTED_TOPICS[_name]} (cast). "
+            f"Refusing to run."
+        )
+    OBSERVABLE_TOPICS[_name] = _topic
+OBSERVABLE_TOPIC_TO_NAME = {t: n for n, t in OBSERVABLE_TOPICS.items()}
+
+# ---------------------------------------------------------------------------
 # Function selectors (canonical signatures, computed the same way).
 # ---------------------------------------------------------------------------
 def _selector(sig: str) -> str:
@@ -501,6 +622,17 @@ class RpcError(DetectorError):
     pass
 
 
+class RateLimitedError(RpcError):
+    """HTTP 429 from the RPC endpoint. Carries the server-provided
+    Retry-After delay in seconds (float) when parseable, else None.
+    The cursor pipeline honours it in its backoff; a snapshot run
+    still fails closed to UNKNOWN exactly like any RpcError."""
+
+    def __init__(self, message, retry_after=None):
+        super().__init__(message)
+        self.retry_after = retry_after
+
+
 class MalformedResponse(DetectorError):
     pass
 
@@ -545,6 +677,28 @@ class RpcClient:
         try:
             with urllib.request.urlopen(req, timeout=self.timeout) as resp:
                 payload = json.loads(resp.read().decode())
+        except urllib.error.HTTPError as exc:
+            if exc.code == 429:
+                retry_after = None
+                raw_ra = None
+                try:
+                    raw_ra = exc.headers.get("Retry-After") if exc.headers else None
+                except Exception:
+                    raw_ra = None
+                if raw_ra is not None:
+                    try:
+                        retry_after = max(0.0, float(str(raw_ra).strip()))
+                    except (TypeError, ValueError):
+                        retry_after = None
+                raise RateLimitedError(
+                    f"RPC rate limited (HTTP 429) on {method}"
+                    + (f"; Retry-After {retry_after}s" if retry_after is not None
+                       else ""),
+                    retry_after=retry_after,
+                ) from exc
+            raise RpcError(
+                f"RPC transport error on {method}: HTTP {exc.code} {exc.reason}"
+            ) from exc
         except urllib.error.URLError as exc:
             raise RpcError(f"RPC transport error on {method}: {exc}") from exc
         except (ValueError, UnicodeDecodeError) as exc:
@@ -753,6 +907,8 @@ def _decode_user_operation_event(entry):
         "transactionHash": entry.get("transactionHash"),
         "logIndex": entry.get("logIndex"),
         "address": entry.get("address"),
+        "blockHash": entry.get("blockHash"),
+        "removed": entry.get("removed") is True,
         "userOpHash": topics[1],
         # Strict address decode (non-zero padding rejected), same rule
         # as the SpendSettled user topic (D4 rule (c)).
@@ -819,6 +975,8 @@ def _decode_stream_cancelled(entry):
         "transactionHash": entry.get("transactionHash"),
         "logIndex": entry.get("logIndex"),
         "address": entry.get("address"),
+        "blockHash": entry.get("blockHash"),
+        "removed": entry.get("removed") is True,
         "streamId": topics[1],
         "forfeited": int.from_bytes(data, "big"),
     }
@@ -906,6 +1064,8 @@ def _decode_post_op_revert(entry):
         "transactionHash": entry.get("transactionHash"),
         "logIndex": entry.get("logIndex"),
         "address": entry.get("address"),
+        "blockHash": entry.get("blockHash"),
+        "removed": entry.get("removed") is True,
         "userOpHash": topics[1],
         # Strict address decode (non-zero padding rejected), same rule
         # as the SpendSettled user topic (D4 rule (c)).
@@ -920,6 +1080,112 @@ def _decode_post_op_revert(entry):
         "amount": amount,
         "reasonHex": "0x" + reason.hex(),
     }
+
+
+def _log_provenance(entry) -> dict:
+    """Provenance fields copied verbatim from a raw log entry (additive
+    on every decoded record; Candidate B cursor pipeline dedupes and
+    retracts on (blockHash, logIndex) and reports these on alerts).
+    Missing fields stay None — never invented."""
+    if not isinstance(entry, dict):
+        return {"logIndex": None, "blockHash": None, "address": None,
+                "removed": False}
+    return {
+        "logIndex": entry.get("logIndex"),
+        "blockHash": entry.get("blockHash"),
+        "address": entry.get("address"),
+        "removed": entry.get("removed") is True,
+    }
+
+
+def _decode_dynamic_tail(data: bytes, offset_word: int, what: str) -> bytes:
+    """Strict ABI dynamic bytes/string tail: data[offset_word*32] must
+    hold the byte offset of (length word + padded payload), and the
+    payload must exactly fill the rest of `data`."""
+    head_end = (offset_word + 1) * 32
+    if len(data) < head_end:
+        raise MalformedResponse(
+            f"{what}: data is {len(data)} bytes, want at least {head_end}")
+    offset = int.from_bytes(data[offset_word * 32:head_end], "big")
+    if offset != head_end:
+        raise MalformedResponse(
+            f"{what}: dynamic offset is {offset}, want {head_end}")
+    if len(data) < head_end + 32:
+        raise MalformedResponse(f"{what}: missing dynamic length word")
+    length = int.from_bytes(data[head_end:head_end + 32], "big")
+    padded = ((length + 31) // 32) * 32
+    if len(data) != head_end + 32 + padded:
+        raise MalformedResponse(
+            f"{what}: data is {len(data)} bytes, want "
+            f"{head_end + 32 + padded} for a {length}-byte payload")
+    return data[head_end + 32:head_end + 32 + length]
+
+
+def _decode_observable_event(entry, name: str) -> dict:
+    """Strictly decode one observable (attention-only) log by spec.
+    Same D4 rules as the other decoders: any shape violation raises
+    MalformedResponse — never a silent mis-decode, never a crash."""
+    sig, indexed, data_kind = OBSERVABLE_EVENT_SPECS[name]
+    if not isinstance(entry, dict):
+        raise MalformedResponse(f"{name} log entry is not an object: {entry!r}")
+    topics = entry.get("topics")
+    if not isinstance(topics, list) or not topics:
+        raise MalformedResponse(
+            f"{name} log topics is not a non-empty list: {topics!r}")
+    if not all(isinstance(t, str) for t in topics):
+        raise MalformedResponse(f"{name} log topics contain a non-string")
+    if topics[0].lower() != OBSERVABLE_TOPICS[name]:
+        raise MalformedResponse(
+            f"not a {name}: topic0 {topics[0]!r} — no decoder for this "
+            f"event; log ignored, never treated as SAFE")
+    for _i, _t in enumerate(topics):
+        if not _is_topic_word(_t):
+            raise MalformedResponse(
+                f"{name} log topic[{_i}] is not a well-formed 32-byte "
+                f"0x word: {_t!r} — required indexed field malformed")
+    want_topics = 1 + len(indexed)
+    if len(topics) != want_topics:
+        raise MalformedResponse(
+            f"{name} has {len(topics)} topics, want {want_topics} "
+            f"(topic0 + {[n for n, _ in indexed]})")
+    data = _require_hex(entry.get("data"), f"{name} log data")
+    out = {
+        "event": name,
+        "blockNumber": entry.get("blockNumber"),
+        "txHash": entry.get("transactionHash"),
+        **_log_provenance(entry),
+    }
+    for i, (field, kind) in enumerate(indexed):
+        raw = bytes.fromhex(topics[1 + i][2:])
+        out[field] = (_decode_address(raw, f"{name} {field} (topics[{1+i}])")
+                      if kind == "address" else "0x" + raw.hex())
+    if data_kind == "none":
+        if len(data) != 0:
+            raise MalformedResponse(
+                f"{name} log data is {len(data)} bytes, expected 0")
+    elif data_kind == "address":
+        out["account"] = _decode_address(data, f"{name} account (data)")
+    elif data_kind == "string":
+        payload = _decode_dynamic_tail(data, 0, f"{name} reason")
+        try:
+            out["reason"] = payload.decode("utf-8")
+        except UnicodeDecodeError as exc:
+            raise MalformedResponse(
+                f"{name} reason is not valid UTF-8: {payload!r}") from exc
+    elif data_kind == "bytes":
+        payload = _decode_dynamic_tail(data, 0, f"{name} reason")
+        out["reasonHex"] = "0x" + payload.hex()
+    elif data_kind == "amount_bytes":
+        if len(data) < 64:
+            raise MalformedResponse(
+                f"{name} log data is {len(data)} bytes, want at least 64 "
+                f"(amount + offset)")
+        out["amount"] = int.from_bytes(data[0:32], "big")
+        payload = _decode_dynamic_tail(data, 1, f"{name} reason")
+        out["reasonHex"] = "0x" + payload.hex()
+    else:  # pragma: no cover - spec table is static
+        raise MalformedResponse(f"{name}: unknown data kind {data_kind!r}")
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -937,7 +1203,7 @@ class GasPassDetector:
         max_block_age_seconds: int = DEFAULT_MAX_BLOCK_AGE_SECONDS,
         transport=None,
         now_fn=None,
-        storm_alert: bool = False,
+        storm_alert: bool = True,
         storm_max_events: int = DEFAULT_STORM_MAX_EVENTS,
         uoe_monitor: bool = False,
         uoe_entrypoint: str | None = None,
@@ -952,6 +1218,11 @@ class GasPassDetector:
         # pre-8.5.60 run and issues no extra RPC call for them.
         cancel_watch: bool = False,
         post_op_revert_watch: bool = False,
+        # Candidate B: configurable eth_getLogs span cap. Default is
+        # MAX_LOG_SPAN (999) — byte-identical chunking to before.
+        # Providers with a tighter cap (e.g. Alchemy Free: 10 blocks
+        # per query) need max_log_span=9. Span means toBlock-fromBlock.
+        max_log_span: int = MAX_LOG_SPAN,
     ):
         self.rpc = RpcClient(rpc_url, transport=transport)
         self.paymaster = self._check_address(paymaster, "paymaster")
@@ -973,8 +1244,11 @@ class GasPassDetector:
         )
         self.max_block_age_seconds = max_block_age_seconds
         self.now_fn = now_fn or time.time
-        # F2 (8.5.26): storm alerting is OFF by default (8.5.25 behaviour).
-        # The threshold is validated here so a bad config is a usage error
+        # F2: storm alerting is ON by default since Candidate B
+        # (2026-12-11) — a fallback storm exits 4 unless the operator
+        # explicitly opts out (--no-storm-alert / storm_alert=False),
+        # which restores the pre-Candidate-B exit-0 behaviour. The
+        # threshold is validated here so a bad config is a usage error
         # (exit 1 at init), never a silent misconfiguration at scan time.
         # Storm iff signals >= threshold, so the threshold must be >= 1:
         # 0 would declare a storm even with zero signals.
@@ -1013,6 +1287,13 @@ class GasPassDetector:
         # C4 items #5/#6 (8.5.60): default-OFF watches (see __init__).
         self.cancel_watch = bool(cancel_watch)
         self.post_op_revert_watch = bool(post_op_revert_watch)
+        if isinstance(max_log_span, bool) or not isinstance(max_log_span, int):
+            raise ValueError(
+                f"max_log_span must be an int >= 0, got {max_log_span!r}")
+        if max_log_span < 0:
+            raise ValueError(
+                f"max_log_span must be >= 0, got {max_log_span}")
+        self.max_log_span = max_log_span
 
     # -- input validation (bad config is a usage error, raised at init) --
     @staticmethod
@@ -1291,7 +1572,8 @@ class GasPassDetector:
 
     # -- Task D (8.5.29): paginated log fetching (D5-OBS-1 fix) --
     @staticmethod
-    def _split_range(from_block: int, to_block: int) -> list:
+    def _split_range(from_block: int, to_block: int,
+                     max_log_span: int = MAX_LOG_SPAN) -> list:
         """Tile [from_block, to_block] into chunks with span <= MAX_LOG_SPAN.
 
         Chunks are contiguous and non-overlapping: chunk[i+1] starts
@@ -1309,7 +1591,7 @@ class GasPassDetector:
         chunks = []
         cur = from_block
         while cur <= to_block:
-            chunk_to = min(to_block, cur + MAX_LOG_SPAN)
+            chunk_to = min(to_block, cur + max_log_span)
             chunks.append((cur, chunk_to))
             cur = chunk_to + 1
         return chunks
@@ -1330,7 +1612,8 @@ class GasPassDetector:
         merged = []
         seen = set()
         serial = 0
-        for chunk_from, chunk_to in self._split_range(from_block, to_block):
+        for chunk_from, chunk_to in self._split_range(
+                from_block, to_block, self.max_log_span):
             logs = self.rpc.call("eth_getLogs", filter_fn(chunk_from, chunk_to))
             if not isinstance(logs, list):
                 raise MalformedResponse(
@@ -1384,6 +1667,53 @@ class GasPassDetector:
             except MalformedResponse as exc:
                 malformed.append({"entry": entry, "reason": str(exc)})
         return {"events": events, "malformed": malformed}
+
+    # -- Candidate B: observable events at a non-paymaster emitter --
+    def scan_observable(self, from_block: int, to_block: int,
+                        emitter: str, names) -> dict:
+        """Fetch + strictly decode observable logs at `emitter` for the
+        given event names (defender/registry families). Returns
+        {"events": [...], "malformed": [...], "removed": [...]}.
+        Removed-flag logs are partitioned into "removed" (decoded,
+        never counted as live events). Transport/non-list failures
+        propagate — the caller fails closed, never "0 events"."""
+        names = tuple(names)
+        for n in names:
+            if n not in OBSERVABLE_TOPICS:
+                raise ValueError(f"unknown observable event {n!r}")
+        logs = self._fetch_logs_paginated(
+            lambda cf, ct: [{
+                "fromBlock": hex(cf),
+                "toBlock": hex(ct),
+                "address": emitter,
+                "topics": [[OBSERVABLE_TOPICS[n] for n in names]],
+            }],
+            from_block,
+            to_block,
+        )
+        events, malformed, removed = [], [], []
+        for entry in logs:
+            try:
+                if not isinstance(entry, dict):
+                    raise MalformedResponse(
+                        f"log entry is not an object: {entry!r}")
+                topics = entry.get("topics")
+                if (not isinstance(topics, list) or not topics
+                        or not isinstance(topics[0], str)):
+                    raise MalformedResponse(
+                        f"log topics malformed: {topics!r}")
+                name = OBSERVABLE_TOPIC_TO_NAME.get(topics[0].lower())
+                if name is None or name not in names:
+                    raise MalformedResponse(
+                        f"unknown observable event signature (topic0): "
+                        f"{topics[0]!r} — log ignored, never treated as SAFE")
+                decoded = _decode_observable_event(entry, name)
+                (removed if decoded["removed"] else events).append(decoded)
+            except (KeyError, IndexError, MalformedResponse, TypeError,
+                    AttributeError, ValueError) as exc:
+                malformed.append({"entry": entry, "reason": str(exc)})
+        return {"events": events, "malformed": malformed,
+                "removed": removed}
 
     # -- C4 item #5 (8.5.60): StreamCancelled watch (S4F8), default OFF --
     def scan_cancellations(self, from_block: int, to_block: int,
@@ -1751,13 +2081,18 @@ class GasPassDetector:
                 "toBlock": hex(ct),
                 "address": self.paymaster,
                 "topics": [[EVENT_TOPICS[name] for name in FALLBACK_EVENT_NAMES
-                            + ("SpendSettled",)]],
+                            + ("SpendSettled",)]
+                           + [OBSERVABLE_TOPICS[name]
+                              for name in PAYMASTER_OBSERVABLE_NAMES]],
             }],
             from_block,
             to_block,
         )
         found = {name: [] for name in EVENT_TOPICS}
+        for _n in PAYMASTER_OBSERVABLE_NAMES:
+            found[_n] = []
         malformed = []
+        removed = []
         for entry in logs:
             try:
                 # F1 (8.5.26): a log entry is untrusted RPC data. It may be
@@ -1793,6 +2128,19 @@ class GasPassDetector:
                 # D4 rule (b): unknown event signature -> explicit
                 # diagnostic, ignored, never SAFE. (Before D4 this raised
                 # StopIteration, whose reason string is empty.)
+                if topic0 in OBSERVABLE_TOPIC_TO_NAME:
+                    obs_name = OBSERVABLE_TOPIC_TO_NAME[topic0]
+                    if obs_name not in PAYMASTER_OBSERVABLE_NAMES:
+                        raise MalformedResponse(
+                            f"observable event {obs_name} from the "
+                            f"paymaster filter — wrong emitter family; "
+                            f"log ignored, never treated as SAFE")
+                    decoded_obs = _decode_observable_event(entry, obs_name)
+                    if decoded_obs["removed"]:
+                        removed.append(decoded_obs)
+                    else:
+                        found[obs_name].append(decoded_obs)
+                    continue
                 if topic0 not in TOPIC_TO_NAME:
                     raise MalformedResponse(
                         f"unknown event signature (topic0): {topics[0]!r} — "
@@ -1835,6 +2183,7 @@ class GasPassDetector:
                     decoded = {
                         "blockNumber": entry.get("blockNumber"),
                         "txHash": entry.get("transactionHash"),
+                        **_log_provenance(entry),
                         "policyId": topics[1],
                         # D4 rule (c): the user topic is an address word —
                         # decode it strictly (non-zero padding rejected)
@@ -1872,10 +2221,14 @@ class GasPassDetector:
                     decoded = {
                         "blockNumber": entry.get("blockNumber"),
                         "txHash": entry.get("transactionHash"),
+                        **_log_provenance(entry),
                         "streamId": topics[1],
                         "amount": int.from_bytes(data, "big"),
                     }
-                found[name].append(decoded)
+                if decoded.get("removed"):
+                    removed.append({**decoded, "event": name})
+                else:
+                    found[name].append(decoded)
             except (KeyError, IndexError, StopIteration, MalformedResponse,
                     TypeError, AttributeError, ValueError) as exc:
                 # F1 (8.5.26) + D4 (8.5.28) rule (d): TypeError /
@@ -1887,7 +2240,8 @@ class GasPassDetector:
                 # is recorded as malformed and the run is demoted to
                 # UNKNOWN in run() (never SAFE).
                 malformed.append({"entry": entry, "reason": str(exc)})
-        return {"events": found, "malformed": malformed}
+        return {"events": found, "malformed": malformed,
+                "removed": removed}
 
     # -- full run --
     def run(self, from_block: int | None = None, to_block: int | None = None) -> dict:
@@ -2117,6 +2471,22 @@ class GasPassDetector:
             # visible only as an aggregate count (spendSettledZeroStream)
             # and a generic reason line; now it carries its userOpHash,
             # block, settledCost and portions, and a dedicated reason.
+            # F6 (Candidate B): foreign-policy SpendSettleds are
+            # reported separately and never count as this unit's
+            # attention/storm/base-only signals. Fallback events carry
+            # no policyId (streamId only) and are paymaster-emitted, so
+            # they cannot be policy-filtered and stay counted. A zero
+            # boundPolicyId (unbound) disables filtering — events on an
+            # unbound paymaster are themselves anomalous.
+            bound_policy = (ident.get("boundPolicyId") or "").lower()
+            def _is_bound_policy(rec):
+                if not bound_policy or bound_policy == "0x" + "00" * 32:
+                    return True
+                return (rec.get("policyId") or "").lower() == bound_policy
+            bound_settled = [e for e in scan["events"]["SpendSettled"]
+                             if _is_bound_policy(e)]
+            foreign_settled = [e for e in scan["events"]["SpendSettled"]
+                               if not _is_bound_policy(e)]
             base_only = [
                 {
                     "blockNumber": e.get("blockNumber"),
@@ -2137,7 +2507,7 @@ class GasPassDetector:
                     "streamId": None,
                     "streamIdResolution": "not-resolved",
                 }
-                for e in scan["events"]["SpendSettled"]
+                for e in bound_settled
                 if e["streamPortionZero"]
             ]
             report["eventScan"] = {
@@ -2145,8 +2515,11 @@ class GasPassDetector:
                 "toBlock": end,
                 "counts": {name: len(v) for name, v in scan["events"].items()},
                 "spendSettledZeroStream": sum(
-                    1 for e in scan["events"]["SpendSettled"] if e["streamPortionZero"]
+                    1 for e in bound_settled if e["streamPortionZero"]
                 ),
+                "foreignPolicySpendSettled": len(foreign_settled),
+                "foreignPolicyEvents": foreign_settled,
+                "removedLogs": scan.get("removed", []),
                 "baseOnlySettlements": base_only,
                 "malformedLogs": scan["malformed"],
             }
@@ -2181,6 +2554,35 @@ class GasPassDetector:
                     f"settles base-only with no fallback event; see "
                     f"eventScan.baseOnlySettlements for the userOpHash(es)"
                 )
+            # Candidate B observable events (paymaster family):
+            # attention-only, never storm signals, never a verdict
+            # change. Policy-carrying foreign-policy observables are
+            # reported separately like foreign SpendSettleds (F6).
+            observable_bound = []
+            observable_foreign = []
+            for _n in PAYMASTER_OBSERVABLE_NAMES:
+                for _e in scan["events"].get(_n, []):
+                    if "policyId" in _e and not _is_bound_policy(_e):
+                        observable_foreign.append(_e)
+                    else:
+                        observable_bound.append(_e)
+            report["eventScan"]["observableCount"] = len(observable_bound)
+            report["eventScan"]["observableForeignCount"] = len(
+                observable_foreign)
+            if observable_bound:
+                report["attention"] = True
+                _by_name = {}
+                for _e in observable_bound:
+                    _by_name[_e["event"]] = _by_name.get(_e["event"], 0) + 1
+                report["reasons"].append(
+                    f"{len(observable_bound)} observable event(s) "
+                    f"{_by_name} in blocks [{start}, {end}] — "
+                    f"attention only; funding verdict unchanged")
+            if scan.get("removed"):
+                report["reasons"].append(
+                    f"{len(scan['removed'])} removed-flag log(s) in "
+                    f"blocks [{start}, {end}] — reorg-retracted, not "
+                    f"counted as live events")
             # C4 item #3 (8.5.60): pinned-stream-id correlation. Only
             # when a stream id is pinned (--pinned-stream-id): fallback
             # events carry streamId directly; base-only SpendSettleds
@@ -2670,11 +3072,21 @@ def main(argv=None) -> int:
     # signals in the scan window >= N (default 10, ~5 fallback episodes).
     # Tunable without code changes. Enabling --storm-alert is a POLICY
     # DECISION for the owner — see PHASE_8_5_26_S2_F2_REPORT.md.
-    parser.add_argument("--storm-alert", action="store_true",
-                        help="Enable fallback-storm alerting: exit 4 + JSON "
-                             "alert when fallback signals in the scan window "
-                             "reach --storm-max-events (default: OFF, 8.5.25 "
-                             "behaviour — a storm exits 0)")
+    _storm = parser.add_mutually_exclusive_group()
+    _storm.add_argument("--storm-alert", dest="storm_alert",
+                        action="store_true", default=True,
+                        help="Fallback-storm alerting: exit 4 + JSON alert "
+                             "when fallback signals reach "
+                             "--storm-max-events (default: ON since "
+                             "Candidate B; F2 fix)")
+    _storm.add_argument("--no-storm-alert", dest="storm_alert",
+                        action="store_false",
+                        help="Opt out of storm alerting (a storm exits 0; "
+                             "pre-Candidate-B behaviour)")
+    parser.add_argument("--max-log-span", type=int, default=MAX_LOG_SPAN,
+                        help="Max eth_getLogs span (toBlock-fromBlock) per "
+                             f"request (default {MAX_LOG_SPAN}; use 9 for "
+                             "a 10-blocks-per-query provider cap)")
     parser.add_argument("--storm-max-events", type=int, default=DEFAULT_STORM_MAX_EVENTS,
                         help=f"Storm threshold: fallback signals per scan "
                              f"window that declare a storm (default "
@@ -2737,6 +3149,7 @@ def main(argv=None) -> int:
             pinned_stream_id=args.pinned_stream_id,
             cancel_watch=args.cancel_watch,
             post_op_revert_watch=args.postop_revert_watch,
+            max_log_span=args.max_log_span,
         )
     except ValueError as exc:
         print(f"usage error: {exc}", file=sys.stderr)

@@ -19,7 +19,7 @@ lockfile.
 | SDK | `forge build`, then `npm --prefix sdk ci`, `example:quickstart`, `test`, `typecheck`, `typecheck:examples`, `build` | Checkout is recursive (OpenZeppelin submodule); `forge build` must precede the SDK tests because the Anvil-backed suites read artifacts from `out/`. Node 22 (SDK floor is ≥20). |
 | Judge repro | `./judge-repro.sh` | Exactly the one-command fresh-clone path (`docs/QUICKSTART.md` §0): Node check, SDK `npm ci` inside the script, offline quickstart, curated simulate/explain/reconcile/quickstart/preflight tests (`sdk/vitest.judge.config.ts`, no Anvil/artifacts), Decision-parity cases via the preflight CLI. No submodules, no Foundry. Any step failure exits non-zero with a FAIL verdict and fails the job. |
 | App | `npm --prefix app ci`, `test`, `typecheck`, `build` | Node 22 (app floor is ≥22.18; latest 22.x satisfies it). No submodule checkout needed. |
-| Detector + monitor | `python3 -m unittest discover -s detector/tests` and `-s detector/monitor/tests` | Python 3.12, stdlib only. Locally verified: 377 + 38 tests, OK. |
+| Detector + monitor | `python3 -m unittest discover -s detector/tests` and `-s detector/monitor/tests` | Python 3.12, stdlib only. Locally verified: 394 + 57 tests, OK. |
 | Foundry | `forge test`, then an exact green gate check (below) | **Fully green** since Phase 8.5.96. Full log is printed and uploaded as the `forge-test-log` artifact (7-day retention). |
 
 Foundry is pinned (`foundry-rs/foundry-toolchain`, `v1.10.1` — the

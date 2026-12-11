@@ -265,11 +265,11 @@ Foundry/detector labelled by measurement commit)
 - **SDK (vitest): 315/315** (19 files; +14 preflight-CLI, Phase 8.5.97), exit 0; `npm run typecheck`,
   `npm run typecheck:examples`, `npm run example:quickstart`, and build
   all exit 0.
-- **Detector (Python):** detector suite **377/377**, monitor suite
-  **38/38**; adversarial suite 80/85 with 5 expected-fail findings
-  remaining (storm exit code, unshipped fallback events,
-  revoke-settlement watch, foreign-policy counting, mid-plan
-  divergence — see `detector/tests_adversarial/README.md`).
+- **Detector (Python):** detector suite **394/394**, monitor suite
+  **57/57** (Candidate B cursor pipeline, 2026-12-11); adversarial
+  suite 83/85 with 2 expected-fail findings remaining (unshipped
+  fallback events F3, mid-plan divergence F7 — see
+  `detector/tests_adversarial/README.md`).
 - **App: 350/350** (19+7+49+107+77+72+19), typecheck exit 0, build exit 0;
   **WCAG 2.2 AA** on contrast recomputation.
 - Compiled sizes (`forge build --sizes`, 8.5.84): paymaster 23,520 B

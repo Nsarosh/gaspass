@@ -178,9 +178,10 @@ class TestD4RuleBUnknownSignature(unittest.TestCase):
             report["eventScan"]["counts"]["StreamPausedFallbackToBase"], 0)
 
     def test_spend_settled_after_revoke_topic_is_unknown_not_watched(self):
-        # The real SpendSettledAfterRevoke event (F4, 8.5.25) has no
-        # decoder: it is UNKNOWN/ignored with an explicit diagnostic,
-        # never decoded, never counted, never SAFE.
+        # Candidate B F4 fix: SpendSettledAfterRevoke now HAS a decoder
+        # and is watched (attention-only). This fixture's policyId is
+        # foreign to the bound policy, so it is counted in the scan
+        # counts but raises no attention (F6) and is not malformed.
         topic = "0x" + keccak_256(
             b"SpendSettledAfterRevoke(bytes32,address,bytes32,string)").hex()
         log = {"topics": [topic, "0x" + "01" * 32,
@@ -190,10 +191,10 @@ class TestD4RuleBUnknownSignature(unittest.TestCase):
                        + (15).to_bytes(32, "big").hex()
                        + b"policy inactive".ljust(32, b"\x00").hex()}
         report = _run_with_logs([log])
-        _assert_unknown_with_diagnostic(
-            self, report, diagnostic_substr="unknown event signature")
-        self.assertNotIn("SpendSettledAfterRevoke",
-                         report["eventScan"]["counts"])
+        self.assertEqual(report["verdict"], "HEALTHY")
+        self.assertEqual(
+            report["eventScan"]["counts"]["SpendSettledAfterRevoke"], 1)
+        self.assertEqual(report["eventScan"]["malformedLogs"], [])
 
     def test_unknown_signature_never_counts_as_signal(self):
         # Ten unknown-signature logs: 0 storm signals, no storm, but
