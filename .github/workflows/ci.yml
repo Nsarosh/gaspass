@@ -285,7 +285,7 @@ jobs:
     # any skip, any drop in passing count, a non-zero forge exit, or
     # an unparseable log — no continue-on-error, nothing hidden. The
     # full log is printed, summarised, and uploaded as an artifact.
-    name: Foundry (exact green gate — 1,762 passed / 0 failed / 0 skipped)
+    name: Foundry (exact green gate — 1,830 passed / 0 failed / 0 skipped)
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -325,7 +325,7 @@ jobs:
           # 0 failed / 0 skipped since Phase 8.5.96. Passing may
           # grow with new tests (then raise MIN_PASSED in the same
           # commit); failed/skipped must stay exactly 0.
-          MIN_PASSED = 1762
+          MIN_PASSED = 1830
           forge_exit = int(os.environ.get("FORGE_EXIT", "1"))
 
           log = open("forge-test.log", encoding="utf-8", errors="replace").read()

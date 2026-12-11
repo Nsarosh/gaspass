@@ -100,8 +100,9 @@ interface ArtifactJson {
 
 /** Phase 8.5.10 (CH-47): the paymaster's deployed code must hold the
     library address at exactly this many sites (creation code lists
-    17 — the extra site is init-code-only). */
-const EXPECTED_LINK_SITES = 16;
+    18 — the extra site is init-code-only; 17 since the R-23 F-A
+    requireStreamBounds library call). */
+const EXPECTED_LINK_SITES = 17;
 
 /** Foundry artifacts nest bytecode as `{ object: '0x...' }`; Hardhat artifacts use a plain string. */
 function artifactBytecode(parsed: { bytecode?: unknown }): Hex {
