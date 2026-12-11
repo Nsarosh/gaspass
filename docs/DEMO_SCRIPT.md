@@ -25,7 +25,7 @@ audit). Dashboard scene is an illustrative render, labelled on screen
 — no capture presented as live state. Counts as rendered: Foundry
 1,680/0/0 · SDK 315/315 · app 735/735 (detector 419, intelligence 40,
 monitor 59). **The SDK count in the recording is superseded by the
-current 319/319** (+4 scoped-grant tests landed after the render; do
+current 351/351** (+4 scoped-grant and +32 bundler-transport mock tests landed after the render; do
 not cite the video's 315 as current). Burned-in captions + embedded
 mov_text track + SRT sidecar; synthesized sound only, no voiceover.
 QA: full decode clean, stale v3 numbers absent, secret scan clean.
@@ -132,7 +132,7 @@ op3 tx
 > feed is browser-local over a 10,000-block window (singleton, unit
 > and proof paymasters) with no hosted service; audits in the repo
 > are agent audits, not an independent external audit. Test suites:
-> Foundry 1,680 passed / 0 failed / 0 skipped; SDK 319/319,
+> Foundry 1,762 passed / 0 failed / 0 skipped; SDK 351/351,
 > app 735/735, detector 419/419, intelligence 40/40, monitor 59/59.
 > The native willPay adapter is a parity-only policy ledger (holds
 > no funds, pays no gas), and ScopedAuthorization scope enforcement

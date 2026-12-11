@@ -1,5 +1,31 @@
 # CHANGELOG — GasPass
 
+## Gap 1–4 integration (2026-12-12): registration pack, R-23 hardening, bundler mock, native sponsor
+
+- **Gap 1:** registration/track owner pack + final Dec 15 email draft
+  (`docs/submission/REGISTRATION_TRACK_OWNER_PACK.md`,
+  `docs/submission/EMAIL_FINAL_DRAFT_DEC15.md`) — registration/track
+  still UNCONFIRMED, nothing submitted or emailed.
+- **Gap 4:** registration-ready `ISponsor.willPay(PaymentContext)`
+  native sponsor `GasPassNativeSponsor` (+34 Foundry tests) —
+  undeployed, unregistered, unfunded; deployed `GasPassWillPayPolicy`
+  ledger remains parity-only, organizer-gated funding not performed.
+- **Gap 2:** R-23/streams hardening evidence
+  (`docs/R23_STREAMS_HARDENING.md`, +48 Foundry tests): exposure-bound
+  fuzz, recorded lifecycle cycle, defender-cap pin, stream-settled I1
+  wei-exact locally, controller-pin recompute procedure. **R-23 still
+  OPEN, streams OFF.**
+- **Gap 3:** SDK bundler error taxonomy + receipt-poll backoff,
+  32 tests over a local mock bundler (`docs/BUNDLER.md` §9) —
+  local/mock proven, live bundler transport unproven.
+- **Counts exact:** Foundry **1,762/0/0** (110 suites), SDK
+  **351/351** (21 files), app 735/735, detector 419/419,
+  intelligence 40/40, monitor 59/59. Demo v4 recording SDK 315,
+  current 351 (staleness notes updated). Submission preview + social
+  preview regenerated; bundle mirrors re-synced byte-identical,
+  manifest regenerated exact (**125 files**, +3 gap docs). No
+  deploy/spend/tx/submit/email.
+
 ## Demo v4 published (2026-12-12)
 
 - **Demo video v4 uploaded** (owner-approved 2026-12-12 ~02:20 Dhaka,

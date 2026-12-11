@@ -276,14 +276,14 @@ provenance/settlement integrity, RPC dedupe). Demonstrably stronger,
 ## Test evidence (Session 4 integration, coordinator-verified 2026-12-11;
 Foundry/detector labelled by measurement commit)
 
-- **Foundry: 1,680 passed / 0 failed / 0 skipped (1,680 total, 108 suites; +35 native-adapter tests Phase 8.5.97, +29 Day 1 S1-02/03/04 security-fix tests)**,
+- **Foundry: 1,762 passed / 0 failed / 0 skipped (1,762 total, 110 suites; +35 native-adapter tests Phase 8.5.97, +29 Day 1 S1-02/03/04 security-fix tests, +34 Gap 4 GasPassNativeSponsor tests, +48 Gap 2 R-23/streams hardening tests, 2026-12-12)**,
   exit 0 — fully green since Phase 8.5.96, which fixed all
   56 former failures + 2 skips (21 test-rig setup, 35 outdated
   expectations, 0 contract bugs; changes only under `tests/`, no
   production contract touched). (Historical: 1,469/56/2 before
   8.5.96; 1,430/56/2 pre-fix baseline; 1,437/56/2 at 8.5.80;
   1,443/56/2 at 8.5.81/8.5.83 baseline.)
-- **SDK (vitest): 319/319** (20 files; +4 scoped-grant, 2026-12-12), exit 0; `npm run typecheck`,
+- **SDK (vitest): 351/351** (21 files; +4 scoped-grant, +32 bundler-transport mock tests, 2026-12-12; bundler live transport unproven), exit 0; `npm run typecheck`,
   `npm run typecheck:examples`, `npm run example:quickstart`, and build
   all exit 0.
 - **Detector (Python):** detector suite **419/419**, intelligence
@@ -361,7 +361,7 @@ Foundry/detector labelled by measurement commit)
 - **Key rotation is the user's action** and remains outstanding
   (recommended because a key was pasted in chat; no secret is
   reproduced here).
-- Foundry suite is fully green (1,680/0/0; green since Phase 8.5.96, native adapter added Phase 8.5.97); that
+- Foundry suite is fully green (1,762/0/0; green since Phase 8.5.96, native adapter added Phase 8.5.97); that
   is a statement about this suite passing, not a proof of absence of
   bugs — R-23 / QuotaEngine / MED-1 items above stand unchanged.
 - Phase 8.5.81 evaluated MED-1 hardening and a QuotaEngine deadlock
@@ -408,7 +408,7 @@ required artifacts (Git repo, README, verification scripts, tx hashes):
    Atlantic RPC default, demo toggle DEMO-labelled, stream/trust
    UNCONFIGURED, detector/D2 unavailable live, RPC failure
    NOT CONNECTED/UNKNOWN; record in `docs/HOSTED_DEMO_PLAN.md`).
-   Public repo + MIT are live and demo video v4 is public (2026-12-12, owner-approved; recording SDK 315, current 319)
+   Public repo + MIT are live and demo video v4 is public (2026-12-12, owner-approved; recording SDK 315, current 351)
    (https://github.com/Nsarosh/gaspass/releases/tag/demo-v4).
 4. **Owner's final go + screenshot**, then submit via
    https://forms.gle/MZh3wVj4VYKg8qb36.

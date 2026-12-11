@@ -37,19 +37,21 @@ A-Z merge integration (2026-12-12): S3 engineering (scoped-grant SDK helper+exam
 
 Demo v4 PUBLISHED (2026-12-12, owner-approved upload as-is): https://github.com/Nsarosh/gaspass/releases/tag/demo-v4 — gaspass-demo-v4.mp4 (154 s, 13,879,844 bytes, sha256 99b3a010471bf306…, asset digest matches local) + captions-v4.srt; logged-out page 200, asset range 206. Recording shows SDK 315/315, current 319/319 (staleness note in DEMO_SCRIPT/README/form/evaluator mirrors). Demo links updated v3 -> v4 in current docs; demo-v3 remains valid history. Mirrors re-synced byte-identical; manifest regenerated exact (122 files total, 121 listed + MANIFEST). No form submit/email/deploy/spend; R-23 OPEN, streams OFF.
 
+Gap 1–4 integration (2026-12-12): registration/track owner pack + final Dec 15 email draft (registration/track UNCONFIRMED, nothing submitted/emailed), registration-ready `ISponsor.willPay` native sponsor `GasPassNativeSponsor` (+34 tests, undeployed/unregistered/unfunded; deployed ledger parity-only, organizer-gated), R-23/streams hardening evidence (+48 tests, stream-settled I1 wei-exact locally; R-23 still OPEN, streams OFF), SDK bundler taxonomy/backoff (+32 mock-transport tests; local/mock proven, live unproven). Counts exact: Foundry 1,762/0/0 (110 suites), SDK 351/351 (21 files), app 735/735, detector 419/419, intelligence 40/40, monitor 59/59; demo v4 recording SDK 315, current 351. New bundle docs: `submission/REGISTRATION_TRACK_OWNER_PACK.md`, `submission/EMAIL_FINAL_DRAFT_DEC15.md`, `feature-ui/R23_STREAMS_HARDENING.md`; mirrors re-synced byte-identical; manifest regenerated exact (125 files total, 124 listed + MANIFEST). No deploy/spend/tx/submit/email.
+
 | File | Bytes | SHA-256 (first 16) |
 |---|---:|---|
-| `EVIDENCE_PACK_INDEX.md` | 17,059 | `58fab407df759b70` |
-| `FINAL_SUBMISSION_SUMMARY.md` | 8,663 | `cf2a7676f6c0fe7f` |
-| `PROJECT_README.md` | 41,101 | `1b07e5271de9fc9e` |
-| `README.md` | 5,492 | `379b2083d3bf905b` |
+| `EVIDENCE_PACK_INDEX.md` | 17,092 | `e28851b4eafd48d0` |
+| `FINAL_SUBMISSION_SUMMARY.md` | 8,663 | `7ca8941db755506e` |
+| `PROJECT_README.md` | 41,279 | `255dc38d446acc60` |
+| `README.md` | 5,912 | `232064e44a9c3f38` |
 | `SOURCE_REFERENCE.md` | 4,647 | `87ad57519335c053` |
-| `SUBMISSION_CHECKLIST.md` | 12,479 | `975570b5189cadc2` |
-| `SUBMISSION_README.md` | 23,206 | `5aaa9dc18ecc3b6b` |
+| `SUBMISSION_CHECKLIST.md` | 12,479 | `9f97cb6c28662581` |
+| `SUBMISSION_README.md` | 23,363 | `c0eb46e011e2a1fa` |
 | `SUBMISSION_ROUTE_AND_READINESS.md` | 10,144 | `43858b8eb3cc2639` |
 | `audit/ARCHITECTURE_REVIEW.md` | 9,963 | `2303be8209283fc5` |
 | `audit/BUG_FIX_REPORT.md` | 11,773 | `4f713e05dbd4fb18` |
-| `audit/CHANGELOG.md` | 35,164 | `6cb2539c176eb11b` |
+| `audit/CHANGELOG.md` | 36,656 | `7139c74b7c7e9df2` |
 | `audit/FINAL_AUDIT_REPORT.md` | 17,433 | `5c4f6d56db15c971` |
 | `audit/GAS_BENCHMARK_REPORT.md` | 7,978 | `e97484f8f90776fc` |
 | `audit/PHASE_8_5_84_ELITE_HARDENING_AUDIT_REPORT.md` | 27,680 | `553c34e5b43781aa` |
@@ -93,23 +95,24 @@ Demo v4 PUBLISHED (2026-12-12, owner-approved upload as-is): https://github.com/
 | `feature-ui/APP_DASHBOARD_GUIDE.md` | 17,319 | `c36cf763c686f562` |
 | `feature-ui/ARCHITECTURE_OVERVIEW.md` | 11,545 | `edef0d7da20637bc` |
 | `feature-ui/AUTHORIZATION_SPEC.md` | 13,638 | `e6e7a553d7b3a7e6` |
-| `feature-ui/CI.md` | 7,356 | `1afa42e3854e744d` |
+| `feature-ui/CI.md` | 7,324 | `6915e58c24a231db` |
 | `feature-ui/COMPONENT_INVENTORY.md` | 6,755 | `fb7dbfea0dd65e82` |
 | `feature-ui/DASHBOARD_GUIDE.md` | 15,940 | `1b0f4c3815d25eb1` |
-| `feature-ui/DEMO_SCRIPT.md` | 8,344 | `a95fd24a0b2212c1` |
-| `feature-ui/EVALUATOR_CHECKLIST.md` | 14,871 | `719af82f056db55d` |
+| `feature-ui/DEMO_SCRIPT.md` | 8,375 | `c676723ed3712556` |
+| `feature-ui/EVALUATOR_CHECKLIST.md` | 15,864 | `5a135127f0a4b66d` |
 | `feature-ui/EXPLAINABILITY.md` | 6,455 | `e010cfeeab3953bd` |
-| `feature-ui/FAQ.md` | 16,087 | `9a33d54f80dff6a8` |
+| `feature-ui/FAQ.md` | 16,773 | `7a2fe202bef47494` |
 | `feature-ui/FEATURE_EXPANSION_REPORT.md` | 18,325 | `c5307c59cae192e5` |
 | `feature-ui/FRONTEND_ARCHITECTURE.md` | 8,445 | `27c4606ddab9fb45` |
 | `feature-ui/HOSTED_DEMO_PLAN.md` | 3,324 | `65de9e36a3f0340c` |
 | `feature-ui/INTEGRATION_GUIDE.md` | 14,755 | `9f7e7c443c25c44c` |
-| `feature-ui/LIMITATIONS.md` | 23,289 | `d69816c759628514` |
-| `feature-ui/NATIVE_WILLPAY_ADAPTER.md` | 11,527 | `07827eea1a1ddfcd` |
+| `feature-ui/LIMITATIONS.md` | 24,525 | `05fe6a740286751a` |
+| `feature-ui/NATIVE_WILLPAY_ADAPTER.md` | 19,875 | `6cabb6f88643f251` |
 | `feature-ui/PHASE_1_COMPLETION_REPORT.md` | 8,560 | `8c4ae17dc4ddeb08` |
 | `feature-ui/PREFLIGHT_CLI.md` | 8,430 | `df8243f38d830f43` |
-| `feature-ui/QUICKSTART.md` | 12,042 | `a13ea07a7cac42a7` |
+| `feature-ui/QUICKSTART.md` | 12,042 | `9885abdc3260bd21` |
 | `feature-ui/QUOTA_ENGINE_SPEC.md` | 26,976 | `ed948b9d745dcaab` |
+| `feature-ui/R23_STREAMS_HARDENING.md` | 6,473 | `a6b0ea40e35902f8` |
 | `feature-ui/RECONCILE.md` | 10,877 | `180a8ea95d9e226b` |
 | `feature-ui/SDK_README.md` | 32,656 | `ac7ff163756da66a` |
 | `feature-ui/SIMULATION.md` | 8,098 | `e94c2ae39a542e4a` |
@@ -151,12 +154,14 @@ Demo v4 PUBLISHED (2026-12-12, owner-approved upload as-is): https://github.com/
 | `screenshots/frost-live-proof-dark.png` | 185,446 | `2e56385736622a27` |
 | `screenshots/frost-live-security-dark.png` | 187,984 | `d1019b4b11a2fd3c` |
 | `screenshots/screenshot-report.json` | 7,920 | `a0653673c9ac4e0c` |
-| `submission/DEADLINE_REGISTRATION_CHECKLIST.md` | 6,892 | `af5127e60f2c9d36` |
+| `submission/DEADLINE_REGISTRATION_CHECKLIST.md` | 6,938 | `6e704e43adcebf70` |
 | `submission/EMAIL_DECISION_BRIEF_DEC15.md` | 7,070 | `9a7aa1afe46e9b15` |
-| `submission/FINAL_FORM_DRAFT.md` | 32,071 | `6afe3f7c8e9f71e0` |
+| `submission/EMAIL_FINAL_DRAFT_DEC15.md` | 5,227 | `7d8d58ad2d7677f1` |
+| `submission/FINAL_FORM_DRAFT.md` | 33,120 | `3681240a3ed5cd76` |
 | `submission/FULL_STACK_REDEPLOY_PLAN.md` | 19,995 | `894c2d5f2ec3f974` |
 | `submission/LIVE_PROOF_PLAN.md` | 19,431 | `1a3b6b8f96a8a046` |
-| `submission/README.md` | 1,494 | `914a7b1714e2eec8` |
-| `submission/SUBMISSION_DAY_RUNBOOK.md` | 11,870 | `7bc2dae2349687f9` |
-| `submission/SUBMISSION_PREVIEW.png` | 495,431 | `b92f29fd0b694589` |
-| `submission/make_preview.py` | 9,615 | `f06f2368540cf245` |
+| `submission/README.md` | 1,946 | `b95909d905cb3bb1` |
+| `submission/REGISTRATION_TRACK_OWNER_PACK.md` | 10,988 | `68d9d6232c478dfd` |
+| `submission/SUBMISSION_DAY_RUNBOOK.md` | 11,870 | `af78a2bedd61180a` |
+| `submission/SUBMISSION_PREVIEW.png` | 524,093 | `4c7f2037ff0ae946` |
+| `submission/make_preview.py` | 10,013 | `458c1d39e5966517` |

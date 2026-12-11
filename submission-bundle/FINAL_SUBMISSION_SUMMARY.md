@@ -135,7 +135,7 @@ tx hashes (`SUBMISSION_ROUTE_AND_READINESS.md`).
    verifier, quota explainability, judge-first README/architecture/
    quickstart/demo script. Repo (public) + LICENSE (MIT) are now
    owner-approved; demo video published as a GitHub Release asset
-   (demo-v4, owner-approved upload 2026-12-12; recording SDK 315, current 319); hosted demo deployed 2026-12-11 (owner-approved) at
+   (demo-v4, owner-approved upload 2026-12-12; recording SDK 315, current 351); hosted demo deployed 2026-12-11 (owner-approved) at
    https://nsarosh.github.io/gaspass/ — read-only GitHub Pages
    dashboard, LIVE read-only Atlantic RPC default (LIVE only where
    actually read; RPC failure NOT CONNECTED/UNKNOWN, never fake

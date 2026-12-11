@@ -100,7 +100,7 @@ FIELDS = [
      "Clone repo -> ./judge-repro.sh (one command: quickstart "
      "exact-edge accept / +1 wei reject / reconcile / 1-wei tamper, "
      "curated tests, preflight Decision-parity; honest PASS/FAIL). "
-     "Foundry 1,714/0/0, SDK 319/319, app 735/735, detector 419/419, "
+     "Foundry 1,762/0/0, SDK 351/351, app 735/735, detector 419/419, "
      "intelligence 40/40, monitor 59/59. "
      "[Full steps: draft section 10.]",
      False),
@@ -123,7 +123,8 @@ FIELDS = [
      "(read-only), Python detector/monitor (read-only).", False),
     ("Limitations",
      "R-23 OPEN; fully-configured QuotaEngine advisory-only; real target "
-     "calls op4/op5 proven via direct handleOps only (bundler unproven); "
+     "calls op4/op5 proven via direct handleOps only (bundler local/mock "
+     "proven, live unproven); R-23 hardening + stream I1 local proof, "
      "streams OFF; no public bundler; detector feed browser-local "
      "(10,000-block window, UNKNOWN on RPC failure); native willPay adapter "
      "deployed parity-only; agent/model audits only — no external-audit / "
@@ -134,7 +135,7 @@ FIELDS = [
     ("Demo video URL",
      "https://github.com/Nsarosh/gaspass/releases/tag/demo-v4 "
      "(direct asset gaspass-demo-v4.mp4; 2:34, captioned; recording "
-     "shows SDK 315, current SDK 319)", True),
+     "shows SDK 315, current SDK 351)", True),
     ("Hosted demo URL",
      "https://nsarosh.github.io/gaspass/ (read-only, LIVE Atlantic default; DEMO toggle labelled)", True),
 ]

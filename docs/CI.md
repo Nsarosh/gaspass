@@ -42,7 +42,7 @@ npm caches are keyed on each package's lockfile; the downloaded solc
 
 Since Phase 8.5.96 the Foundry suite is **fully green**:
 
-> **1,714 passed / 0 failed / 0 skipped** (1,714 total, 110 suites; +34 Gap 4 GasPassNativeSponsor tests 2026-12-12 on top of 1,680) —
+> **1,762 passed / 0 failed / 0 skipped** (1,762 total, 110 suites; +34 Gap 4 GasPassNativeSponsor tests and +48 Gap 2 R-23/streams hardening tests 2026-12-12 on top of 1,680) —
 > `forge test` exits 0.
 
 (Before 8.5.96 it was 1,469 passed / 56 failed / 2 skipped, gated
@@ -55,7 +55,7 @@ The Foundry job enforces the green state exactly, with no
 
 - It runs the full `forge test`, prints the complete log, captures
   forge's exit code, and parses forge's final summary line.
-- The job **passes** only if `passed ≥ 1,714`, `failed = 0`,
+- The job **passes** only if `passed ≥ 1,762`, `failed = 0`,
   `skipped = 0`, **and** forge exited 0.
 - Any failure, any skip, any lost passing test, a non-zero forge
   exit, or an unparseable summary line (suite crashed, output format
@@ -72,7 +72,7 @@ the intended CSP"*.
 
 ### When the counts change
 
-- **New passing tests are added** (`passed > 1,714`): passes; raise
+- **New passing tests are added** (`passed > 1,762`): passes; raise
   `MIN_PASSED` in `.github/workflows/ci.yml` and update the counts
   here, in `README.md` ("Test evidence"), and in
   `docs/QUICKSTART.md` §3 in the same commit, so a later deletion is

@@ -53,8 +53,9 @@ expected exit 1 under `bash -e`, fixed in follow-up commit).
   2026-12-11 (MED-1 B-1:1 accepted; QuotaEngine advisory-only) and the
   Phase 8.5.84 hardening supersede those statuses — see
   `SUBMISSION_READINESS.md` and the 8.5.84 report.
-- `feature-ui/` — 22 feature/UI/SDK/evaluator docs (incl. evaluator
-  FAQ `FAQ.md` and CI guide `CI.md`, added Session 10): policy simulation
+- `feature-ui/` — 28 feature/UI/SDK/evaluator docs (incl. evaluator
+  FAQ `FAQ.md`, CI guide `CI.md`, native willPay adapter doc, and
+  `R23_STREAMS_HARDENING.md`): policy simulation
   (`SIMULATION.md`), receipt reconciliation (`RECONCILE.md`), quota
   explainability (`EXPLAINABILITY.md`), architecture overview,
   quickstart, demo script, feature expansion report,
@@ -62,10 +63,12 @@ expected exit 1 under `bash -e`, fixed in follow-up commit).
   dashboard guides, UI/UX trust overhaul report, UI design system,
   accessibility report (WCAG 2.2 AA), UI test report, frontend
   architecture, component inventory, Phase 1 completion report.
-- `submission/` — 7 Session 9 submission-preparation files (copies of
+- `submission/` — 11 submission-preparation files (copies of
   `docs/submission/`): form draft, deadline/registration checklist,
-  Dec 15 email decision brief (unsent), submission-day runbook,
-  local rehearsal preview PNG + its generator, and index README.
+  Dec 15 email decision brief + final email draft (both unsent),
+  registration/track owner pack, full-stack redeploy plan, live-proof
+  plan, submission-day runbook, local rehearsal preview PNG + its
+  generator, and index README.
   Preparation only — nothing submitted or emailed.
 - `evidence/challenge-sponsor/` — executed Step 2 evidence: RESULTS,
   Step 0 gate, boundary/control receipt/state JSON, reproducible
@@ -85,11 +88,18 @@ expected exit 1 under `bash -e`, fixed in follow-up commit).
 
 ## Current verified numbers
 
-Foundry 1,562 passed / 0 failed / 0 skipped (105 suites; fully green since
-Phase 8.5.96, +35 native-adapter tests in Phase 8.5.97); SDK 315/315; app 350/350; detector 394/394;
-monitor 57/57; WCAG 2.2 AA. Realistic QuotaEngine `check()` 57,109 gas
-(2,891 margin); paymaster 23,520 B (1,056 B margin). Elite hardening:
-42 findings, 34 fixed, 0 CRITICAL / 5 HIGH. Deployment live on Pharos
-Atlantic (688689), singleton + unit funded/live, historical
-VerifyDeployment 24/0/0 at commit `91998ce`, live proof op2/op3 empty-batch + op4 real target call (direct handleOps) with
-the I1 identity exact to the wei; GasPassWillPayPolicy deployed as a parity-only policy ledger. R-23 remains OPEN and disclosed.
+Foundry 1,762 passed / 0 failed / 0 skipped (110 suites; fully green since
+Phase 8.5.96, incl. +34 Gap 4 GasPassNativeSponsor and +48 Gap 2
+R-23/streams hardening tests 2026-12-12); SDK 351/351 (21 files;
+bundler transport local/mock-proven, live unproven); app 735/735;
+detector 419/419; intelligence 40/40; monitor 59/59; WCAG 2.2 AA.
+Realistic QuotaEngine `check()` 57,109 gas (2,891 margin); paymaster
+23,520 B (1,056 B margin) as deployed. Elite hardening: 42 findings,
+34 fixed, 0 CRITICAL / 5 HIGH. Deployment live on Pharos Atlantic
+(688689): singleton + unit + scoped proof unit + full-stack unit
+(grant registered, op5 sponsored UserOp via direct handleOps, I1
+wei-exact; five live UserOps op1–op5). GasPassWillPayPolicy deployed
+as a parity-only policy ledger; Gap 4 registration-ready native
+sponsor undeployed/organizer-gated. R-23 remains OPEN (hardening
+evidence local), streams OFF. Bundle: 125 files (see MANIFEST.md).
+Demo v4 recording shows SDK 315, current 351.
