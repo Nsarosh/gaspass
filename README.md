@@ -36,9 +36,37 @@ Full status, deployment record,
 and limitations: `SUBMISSION_README.md`; evidence index:
 `EVIDENCE_PACK_INDEX.md`.
 
+## Evaluator paths — pick your time budget
+
+| Time | Do this | You will have verified |
+|---|---|---|
+| **5 min** | `docs/EVALUATOR_CHECKLIST.md` §"5-minute judge path": boundary table below → `./judge-repro.sh` → spot-check one tx hash → `docs/LIMITATIONS.md` | Exact-edge / +1-wei boundary behaviour, wei-exact reconciliation (and 1-wei tamper → `mismatch`), and the disclosed limits (R-23 OPEN, streams OFF, no public bundler) |
+| **15 min** | 5-min path + hosted demo https://nsarosh.github.io/gaspass/ (read-only, LIVE-default, UNKNOWN on RPC failure) + `docs/ARCHITECTURE_OVERVIEW.md` + "Deployment and live proof" and "AI Sponsorship Intelligence Suite" below | Live-read trust labelling, singleton/unit/proof-unit topologies, op1–op4 accounting, deterministic AI suite (no LLM) |
+| **60 min** | 15-min path + full suites (`docs/QUICKSTART.md` §3: Foundry 1,628/0/0, SDK 315/315, app 672/672, detector 419/419, intelligence 40/40, monitor 59/59) + `evidence/` packs + `docs/THREAT_MODEL.md` | Every headline number re-run locally; claim-to-source mapping in `EVIDENCE_PACK_INDEX.md` |
+
+**Demo video staleness, stated plainly:** the v3 recording predates
+op4, the native willPay adapter, the AI suite, the Frost Blue identity,
+and the ScopedAuthorization proof unit. Its proof beat shows the
+then-current counts (Foundry 1,527, SDK 301, app 307, commit `98a2450`)
+and its limitations beat says "no live detector feed" — both superseded
+(current: Foundry 1,628, SDK 315, app 672; AI-screen detector feed is
+browser-local over a 10,000-block singleton window). The boundary,
+quickstart, and reconciliation beats remain accurate. Current script:
+`docs/DEMO_SCRIPT.md` (includes the exact re-render plan); do not cite
+the video's counts as current.
+
+**Finding your way around:** this repo carries 219 root-level Markdown
+files — most are dated phase/audit reports kept as evidence, not entry
+points. Start from this README, `docs/EVALUATOR_CHECKLIST.md`,
+`docs/QUICKSTART.md`, `docs/LIMITATIONS.md`, `docs/FAQ.md`, and
+`EVIDENCE_PACK_INDEX.md`; `docs/README.md` indexes the `docs/` folder.
+Nothing needs to be moved or renamed for evaluation.
+
 ![GasPass Proof & Verification dashboard](app/docs/screenshots/final-live-proof-verification.png)
 
-*Capture, not current state: Proof & Verification screen against live
+*Capture, not current state (pre-Frost-Blue emerald identity; current
+UI is Frost Blue `#4BC4DE` — see `docs/SCREENSHOTS.md` for which
+captures match the current UI): Proof & Verification screen against live
 chain reads at block 34,403,936. The four trust axes (environment /
 RPC connection / configured-address check / historical verified
 deployment record) are kept separate — the configured-address axis
@@ -94,10 +122,15 @@ GasPass is that layer, as contracts + SDK + read-only dashboard:
   window; UNKNOWN on RPC failure/empty window — see Limitations #7);
   the Python monitor daemon remains operator-run, no hosted service.
 
-Two topologies are deployed (historical record below): a singleton
-paymaster, and a per-policy unit paymaster (B-1:1 — a compromised
-sponsor is bounded to its own policy's deposit; owner-accepted bound
-for MED-1).
+Two production topologies are deployed (historical record below): a
+singleton paymaster, and a per-policy unit paymaster (B-1:1 — a
+compromised sponsor is bounded to its own policy's deposit;
+owner-accepted bound for MED-1). A third, minimal
+scoped-enforcement **proof unit** (paymaster
+`0x39786a85EB2A5f5199B6D8423Ca9f16e26C178E4`, defender/stream/
+reservation absent by design, no sponsored UserOp claimed) carries
+the live ScopedAuthorization scope enforcement — see
+"How sponsor funds are protected" and Limitations #13.
 
 ## How sponsorship works
 
@@ -346,6 +379,17 @@ under EIP-170).
 | EntryPoint deposit | 5 ether; stake 1 ether / 86,400 s | 2 ether |
 | Streams | disabled | disabled |
 
+Plus the scoped-enforcement proof unit (2026-12-11, not a full
+production unit): paymaster
+`0x39786a85EB2A5f5199B6D8423Ca9f16e26C178E4`, registry
+`0x45fE53C26ded609f1F8d240270d303e99555096e`, ScopedAuthorization
+`0x6BD64643d244386462bEcdbD4a90bF62C60e7e7f`, EP deposit 0.045 PHRS,
+`isLive=true`, defender/stream/reservation = `address(0)`, no
+sponsored UserOp/`handleOps` through it claimed; singleton/unit above
+remain scope-blind. S1-02/03/04 fixes are in the repo contracts but
+**not** live on the proof unit (pre-fix pinned deploy) — Limitations
+#13/#14, `evidence/scoped-authorization-deploy/RESULT.md`.
+
 Live proof is four UserOps (op1–op4 in `app/src/data/liveEvidence.ts`;
 op4 record also in `evidence/live-target-call/`):
 
@@ -392,7 +436,8 @@ op4 proves a real target call through the unit paymaster via direct
 
 ## Test evidence
 
-Current counts at Phase 8.5.97 (2026-12-11) unless labelled with an
+Current counts (2026-12-11, incl. native adapter, ScopedAuthorization
+enforcement, and Day 1 S1-02/03/04 fixes) unless labelled with an
 older measurement point; commands in `docs/QUICKSTART.md` §3. CI
 (`.github/workflows/ci.yml`, 6 jobs: SDK, judge repro, app,
 clone smoke, detector+monitor, Foundry exact green gate) runs the same suites —
@@ -507,9 +552,10 @@ Reproduce: `python3 -m unittest discover -s detector/tests`,
   the badge above reflects the latest `main` run (exact green gate:
   Foundry passed ≥ 1,628, failed = 0, skipped = 0; `docs/CI.md`).
   Key rotation remains the owner's outstanding action.
-- Submission route/deadline: announcement 19 Dec 2026 21:59 Dhaka vs
-  guide campaign ending 17 Dec — plan conservatively for 17 Dec;
-  registration status unconfirmed (`SUBMISSION_ROUTE_AND_READINESS.md`).
+- Submission route/deadline: owner-confirmed binding deadline
+  **19 Dec 2026 21:59 Asia/Dhaka** (guide campaign window ends 17 Dec;
+  plan ready 15 Dec, submit 18 Dec with 19 Dec buffer); registration/
+  track status unconfirmed (`SUBMISSION_ROUTE_AND_READINESS.md`).
 
 Full list with sources: `SUBMISSION_README.md` ("Honest limitations").
 One-page version (limitation / impact / mitigation / why the submitted

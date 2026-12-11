@@ -260,7 +260,7 @@ existing production contracts.
 
 Tests: SDK 315/315 (incl. 14 preflight-CLI tests), dashboard app
 672/672, detector 419/419, intelligence 40/40, monitor 59/59; Foundry 1,628 passed /
-0 failed / 0 skipped (105 suites, exit 0 — fully green, incl. the 35
+0 failed / 0 skipped (107 suites, exit 0 — fully green, incl. the 35
 native willPay adapter tests; Phase 8.5.96 fixed the former 56
 failures + 2 skips, which were test-rig setup and outdated
 expectations, zero contract bugs). In-repo audits are agent/model
@@ -283,7 +283,10 @@ hash into the form unless the form asks for a commit.)
 ```
 https://github.com/Nsarosh/gaspass/releases/tag/demo-v3
 Direct asset: https://github.com/Nsarosh/gaspass/releases/download/demo-v3/gaspass-demo-v3.mp4
-(2:30, 1080p60, captioned, synthesized sound, no voiceover; script: docs/DEMO_SCRIPT.md)
+(2:30, 1080p60, captioned, synthesized sound, no voiceover; script: docs/DEMO_SCRIPT.md.
+Note: the recording predates op4/AI suite/Frost Blue/proof unit and its proof beat shows
+the then-current counts Foundry 1,527/SDK 301/app 307 — current counts are in section 5;
+do not cite the video counts as current.)
 ```
 
 ## 6B. Hosted demo URL (filled — already public)
@@ -320,6 +323,12 @@ Singleton reservation: 0xc65BEe0C4C8A5a359270c987AcC6B3c43dDee493
 Unit paymaster: 0x0430bd041cFdc7b151b306644afcC7a9AF0af5Fc
 Unit defender: 0x083fc6dc720bc3Db8912815619433Bbc27DefAA7
 Unit reservation: 0x1D603ad7974C8caBa5AC6e422918ca2f6c646c92
+Scoped-enforcement proof unit paymaster: 0x39786a85EB2A5f5199B6D8423Ca9f16e26C178E4
+(proof registry 0x45fE53C26ded609f1F8d240270d303e99555096e, ScopedAuthorization
+0x6BD64643d244386462bEcdbD4a90bF62C60e7e7f, EP deposit 0.045 PHRS, defender/stream/
+reservation absent by design, no sponsored UserOp claimed; singleton/unit scope-blind;
+S1-02/03/04 fixes in repo, not live on proof unit)
+Native willPay policy ledger: 0x044636D5c9C8c1d8061FACBBa4722183f3242DfA (parity only)
 Deployment record: deployments/atlantic-testnet.json (verified: true, historical commit 91998ce); streams OFF.
 Challenge contracts (not GasPass contracts): ChallengeSponsor 0xfa219F1493D5ee63cEbC266327E40F0A299D431B, ReferenceApp 0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983, SponsorRegistry 0x6971878d08a820dcd2ac83a879752788ade4f6c5.
 ```
@@ -433,7 +442,8 @@ Registration status:    [OWNER CONFIRMATION: registered or not; if not, register
   declared-gas bound (Pharos charges by limit) + reservations +
   self-defending controller.
 - "Future work": close R-23, bundler
-  transport verification, detector live feed, timelock deployment,
-  independent external audit. (Do not promise dates.)
+  transport verification, hosted detector service (today's feed is
+  browser-local), full production redeploy carrying S1-02/03/04,
+  timelock deployment, independent external audit. (Do not promise dates.)
 - Any field asking for a private key / seed / password: **never fill**
   (Google Forms itself warns never to submit passwords).

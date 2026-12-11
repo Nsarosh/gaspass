@@ -9,33 +9,21 @@ to prepare it at the right size, and the exact steps.
 
 - **Size:** 1280 × 640 px (GitHub's recommended social preview size;
   PNG/JPG/GIF, under 1 MB).
-- **Source:** `app/docs/screenshots/final-live-proof-verification.png`
-  (1440 × 900) — the same capture the README and `docs/DEMO_SCRIPT.md`
-  lead with: Proof & Verification screen against live chain reads at
-  block 34,403,936, with the four trust axes kept separate.
-- **Honesty note:** it is a capture, not current state, and the
-  configured-address axis reads UNKNOWN for that session. That is the
-  project's honest-labelling standard — do not retouch the image to
-  hide it, and do not substitute a demo-labelled screenshot without
-  its label. Runner-up: `app/docs/screenshots/final-live-security-center.png`.
-
-## Prepare the 1280 × 640 file (local, optional)
-
-Crop the 1440 × 900 source to a 2:1 band, then resize to 1280 × 640.
-With ImageMagick:
-
-```bash
-magick app/docs/screenshots/final-live-proof-verification.png \
-  -gravity north -crop 1440x720+0+0 +repage \
-  -resize 1280x640 docs/social-preview.png
-```
-
-Check the result visually before uploading: the title, trust axes,
-and evidence banner should remain legible, and nothing important
-should be cut off at the bottom. Adjust the crop offset (`+0+<y>`)
-if needed. The generated file does not need to be committed — GitHub
-stores the uploaded preview itself; commit it only if the owner
-wants the asset versioned.
+- **Prepared asset (2026-12-11): `docs/social-preview.png`** — a
+  1280 × 640 Frost Blue (`#4BC4DE`) × Deep Graphite card generated
+  locally (58 KB). It is a text/stat card, **not** a dashboard
+  screenshot, so it makes no live-state claim; the counts on it
+  (Foundry 1,628/0/0, SDK 315/315, app 672/672, detector 419/419)
+  were current when generated — regenerate it if counts change
+  before upload.
+- **Why not a screenshot:** the previous recommendation
+  (`app/docs/screenshots/final-live-proof-verification.png`) is a
+  pre-Frost emerald capture showing 3 UserOps and "no live detector
+  feed"; the Frost Blue `identity-overview-dark.png` capture is
+  dominated by an RPC NOT CONNECTED error frame. Full inventory:
+  `docs/SCREENSHOTS.md`. If a fresh Frost Blue live capture is taken
+  later, it can replace the card — keep its capture caption honesty
+  (UNKNOWN axes visible, no retouching).
 
 ## Upload steps (owner, GitHub web UI)
 
@@ -52,5 +40,5 @@ wants the asset versioned.
 
 ## Status
 
-Not uploaded as of Phase 8.5.95 Session 10 (2026-12-11). Pending
-owner action; no agent has changed repository settings.
+Asset prepared 2026-12-11 (`docs/social-preview.png`); not uploaded.
+Pending owner action; no agent has changed repository settings.

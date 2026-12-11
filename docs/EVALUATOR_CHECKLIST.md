@@ -1,6 +1,8 @@
 # Evaluator Checklist — GasPass (Build Gasless on Pharos)
 
-Current at Phase 8.5.97 (2026-12-11). This page maps each judging criterion to the
+Current at 2026-12-11 (Foundry 1,628/0/0, SDK 315/315, app 672/672,
+detector 419/419, intelligence 40/40, monitor 59/59; ScopedAuthorization
+proof unit live, S1-02/03/04 in repo not live). This page maps each judging criterion to the
 exact place its evidence lives — file, transaction hash, or command —
 so nothing has to be taken on trust. Repository:
 https://github.com/Nsarosh/gaspass (public, `main`, MIT). Chain: Pharos
@@ -37,8 +39,23 @@ open confirmation.
    (https://atlantic.pharosscan.xyz).
 4. **Read the limits before scoring depth** (1 min):
    `docs/LIMITATIONS.md` — R-23 OPEN, fully-configured QuotaEngine
-   advisory-only, streams OFF, no public bundler, detector feed
-   unwired, agent audits only. No production-ready claim is made.
+   advisory-only, streams OFF, no public bundler, AI-screen detector
+   feed browser-local (10,000-block singleton window, UNKNOWN on RPC
+   failure), agent audits only. No production-ready claim is made.
+
+## 15- and 60-minute paths
+
+- **15 min:** the 5-minute path, then the hosted read-only demo
+  (https://nsarosh.github.io/gaspass/ — LIVE-default Atlantic reads,
+  UNKNOWN/NOT CONNECTED on RPC failure, DEMO toggle labelled),
+  `docs/ARCHITECTURE_OVERVIEW.md`, and README §"Deployment and live
+  proof" + §"AI Sponsorship Intelligence Suite" (deterministic, no
+  LLM connected).
+- **60 min:** the 15-minute path, then the full suites in Criterion 3
+  below, the `evidence/` packs (challenge-sponsor, live-target-call,
+  native-willpay-adapter, scoped-authorization-deploy), and
+  `docs/THREAT_MODEL.md`. Screenshot currency: `docs/SCREENSHOTS.md`
+  (which captures match the Frost Blue UI, which are stale).
 
 ## Criterion 1 — Practical usefulness
 
@@ -53,7 +70,9 @@ open confirmation.
 | Preflight-guard CLI: accept/reject/limited verdict + Decision code + remediation, `--json` mode, exit codes 0/2/3/1; preflight only, no transaction | `sdk/PREFLIGHT_CLI.md`, `sdk/examples/preflight-cli.ts`, pinned by `sdk/test/preflight-cli.test.ts`; parity cases re-run by `./judge-repro.sh` step 5 |
 | Native willPay policy adapter (deployed policy ledger, parity only): GasPass quota discipline for the native type-`0x53` path, Decision 0/8/9 parity | `contracts/native/GasPassWillPayPolicy.sol` deployed `0x044636D5c9C8c1d8061FACBBa4722183f3242DfA`, `docs/NATIVE_WILLPAY_ADAPTER.md`, `evidence/native-willpay-adapter/`, `tests/unit/GasPassWillPayPolicy.t.sol` (35 tests) — own-funded ledger, holds no funds, pays no gas, organizer-gated funding not performed, ABI differs from ChallengeSponsor's, no live native claim |
 | Real target call live (Option A): ReferenceApp `run(1)` through the unit paymaster, direct `handleOps`, I1 wei-exact | `evidence/live-target-call/` (handleOps tx `0x78f75f252e4755a6522b76d886cc01cc607c78bb0ee3f842835767872e4dd168`, block 34,421,761) — no bundler claim |
-| Demo | `docs/DEMO_SCRIPT.md` (<3 min script); demo video v3: https://github.com/Nsarosh/gaspass/releases/tag/demo-v3 |
+| ScopedAuthorization scope enforcement live on proof unit | Paymaster `0x39786a85EB2A5f5199B6D8423Ca9f16e26C178E4` (registry `0x45fE53C26ded609f1F8d240270d303e99555096e`, ScopedAuthorization `0x6BD64643d244386462bEcdbD4a90bF62C60e7e7f`, EP deposit 0.045 PHRS, defender/stream/reservation = 0, no sponsored UserOp claimed; singleton/unit scope-blind; S1-02/03/04 in repo, not live on proof unit) — `evidence/scoped-authorization-deploy/RESULT.md`, `docs/LIMITATIONS.md` #13/#14 |
+| AI Sponsorship Intelligence Suite (deterministic, advisory-only, no LLM) | `detector/intelligence/` (risk predictor + attack patterns, score transparency: rule-based score, not a probability), `app/src/copilot.ts`, `app/src/aiIntelligence.ts`, `docs/AI_SAFETY_BOUNDARIES.md`; live detector feed browser-local 10,000-block singleton window |
+| Demo | `docs/DEMO_SCRIPT.md` (<3 min script, current counts); demo video v3: https://github.com/Nsarosh/gaspass/releases/tag/demo-v3 — **stale proof beat** (Foundry 1,527/SDK 301/app 307/commit `98a2450`, pre-op4/AI/Frost Blue/proof unit; see `docs/DEMO_SCRIPT.md` staleness note — do not cite video counts as current). Hosted demo: https://nsarosh.github.io/gaspass/ |
 
 ## Criterion 2 — Boundary verification
 
@@ -91,7 +110,7 @@ it exactly; it is not presented as GasPass contract execution.
 | SDK suite | `forge build` first (artifacts in `out/`; Anvil on PATH), then `npm --prefix sdk test` — order in `docs/QUICKSTART.md` §3 | 315/315 |
 | Dashboard suite | `npm --prefix app install && npm --prefix app test` (Node ≥ 22.18) | 672/672 |
 | Contract suite | `forge test` | 1,628 passed / 0 failed / 0 skipped (107 suites), exit 0 |
-| Detector suites | `python3 -m unittest discover -s detector/tests` and `python3 -m unittest discover -s detector/monitor/tests` | 419/419 and 59/59 |
+| Detector suites | `python3 -m unittest discover -s detector/tests`, `python3 -m unittest discover -s detector/intelligence/tests`, and `python3 -m unittest discover -s detector/monitor/tests` | 419/419, 40/40, and 59/59 (adversarial 83/85, 2 honest expected-fails F3/F7) |
 | On-chain re-check | `eth_getTransactionReceipt` for the two hashes above; `remainingBudgetWei`/balance at block−1 vs receipt block | Wei-exact match with `evidence/challenge-sponsor/verification.json` |
 | Deployment record | `deployments/atlantic-testnet.json` (historical, commit `91998ce`, `verified: true`); `scripts/VerifyDeployment.s.sol` (historical result 24/0/0) | Historical evidence — not a claim of current RPC health or balances |
 | CI | `.github/workflows/ci.yml` (6 jobs: SDK, judge repro, app, clone-smoke, detector+monitor+adversarial, Foundry) | Foundry job is an exact green gate (passed ≥ 1,628, failed = 0, skipped = 0); SDK job also gates ABI drift (`scripts/check-abi-drift.mjs`), app job gates the built-shell CSP (`scripts/check-csp.mjs`), detector job gates the adversarial suite at its 83/85 F3/F7 baseline (`scripts/check_adversarial_gate.py`); all actions SHA-pinned; badge in `README.md` reflects latest `main` |
