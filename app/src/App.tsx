@@ -89,7 +89,7 @@ function Shell() {
 
   const firstRoute = useRef(true);
   useEffect(() => {
-    document.title = `${ROUTE_TITLES[route].title} · GasPass Dashboard — Pharos Atlantic (local dev)`;
+    document.title = `${ROUTE_TITLES[route].title} · GasPass Dashboard — Pharos Atlantic`;
     if (firstRoute.current) {
       firstRoute.current = false;
       return;
@@ -294,7 +294,7 @@ function Shell() {
       ) : null}
 
       <footer className="footer-note">
-        GasPass Dashboard — local development build (Phase 8.5.83). Read-only: no wallet, no
+        GasPass Dashboard. Read-only: no wallet, no
         transactions, no deployment. Environment (demo sample data / live chain reads), RPC
         connection, the current configured-address check, and the historical verified deployment
         record are shown as separate axes at the top of every screen and are never merged into

@@ -210,3 +210,27 @@ rebuilds clean against it. **The SDK's generated ABIs
 (`sdk/src/abis.generated.ts`, `sdk/src/inspection-abis.generated.ts`)
 are now stale against these contract changes and need their own
 regeneration.**
+
+## Hosted demo build (GitHub Pages, Phase 8.5.99)
+
+The dashboard can be built for the GitHub Pages project site
+(`https://nsarosh.github.io/gaspass/`) without changing local dev or CI:
+
+- Base path is env-driven: `VITE_BASE_PATH=/gaspass/ npm run build`
+  (see `vite.config.ts`). Unset/malformed values default to `/`, so
+  `npm run dev`, `npm run preview` and the CI app build are unchanged.
+  The Pages workflow sets `VITE_BASE_PATH` in the shell; it is
+  deliberately absent from `.env.production`.
+- Routing is hash-based (`#/policies`, …), so deep links/refreshes
+  never request a subpath and cannot 404 on Pages. The build also
+  emits `dist/404.html` as a copy of `index.html` for non-hash paths.
+- Production builds load the committed PUBLIC config in
+  `.env.production` (demo data source by default — labelled DEMO,
+  no network; public read-only Atlantic RPC; deployed registry /
+  singleton paymaster / NFT addresses from
+  `deployments/atlantic-testnet.json`; stream + trust registry empty
+  because no deployment exists). No secrets: every `VITE_*` value is
+  public in the bundle. Live mode remains a Settings toggle,
+  read-only, and reports UNCONFIGURED naming the missing stream
+  controller instead of inventing data. There is no wallet connect,
+  signing, or transaction code in the app at all.

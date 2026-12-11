@@ -1,0 +1,95 @@
+name: Deploy hosted demo to GitHub Pages
+
+# GasPass hosted demo (Phase 8.5.99, owner-approved 2026-12-11):
+# publishes the read-only dashboard app (app/, Vite static output)
+# to GitHub Pages at https://nsarosh.github.io/gaspass/.
+# Read-only demo only: no wallet connect, no signing, no
+# transactions, no form submission. Demo/UNKNOWN labelling in the
+# app is the honesty contract (docs/HOSTED_DEMO_PLAN.md).
+#
+# CRITICAL: this is a project site, so the build MUST set
+# VITE_BASE_PATH=/gaspass/ or every asset URL 404s. app/vite.config.ts
+# reads that env var (default '/' for local dev and CI builds).
+
+"on":
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+# Least privilege for Pages deployment: read the repo, write the
+# Pages deployment, mint the OIDC token deploy-pages requires.
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deployment at a time. cancel-in-progress is false (GitHub's
+# recommended Pages setting): an in-flight production deployment is
+# never cancelled mid-publish; queued runs collapse to the latest.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build dashboard (Pages base path)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # No submodules: the dashboard app does not read contract
+      # artifacts or lib/ (same as the CI app job).
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # App declares Node >=22.18 (app/package.json engines); the
+      # latest Node 22.x satisfies that floor (same as CI).
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install app dependencies
+        run: npm --prefix app ci --no-audit --no-fund
+
+      # VITE_BASE_PATH is the whole point of this workflow (see
+      # header). app/.env.production supplies the public demo
+      # config; the base path is deliberately only set here.
+      - name: Build app for GitHub Pages
+        env:
+          VITE_BASE_PATH: /gaspass/
+        run: npm --prefix app run build
+
+      # Fail the deploy rather than publish a broken page: asset
+      # URLs must carry the /gaspass/ prefix and the SPA fallback
+      # (dist/404.html) must exist.
+      - name: Verify Pages build output
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f app/dist/index.html
+          test -f app/dist/404.html
+          grep -q '/gaspass/assets/' app/dist/index.html
+          echo "Pages build verified: /gaspass/ asset base + 404.html present"
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: app/dist
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

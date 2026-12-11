@@ -3,3 +3,7 @@ dist/
 .env
 .env.local
 *.local
+
+# Committed PUBLIC production config for the hosted demo (no secrets;
+# root .gitignore ignores .env.* — this negation re-includes only it).
+!.env.production
