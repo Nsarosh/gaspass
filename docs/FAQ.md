@@ -170,8 +170,8 @@ Node ≥ 22.18 for the dashboard app, Python 3 for the detector.
 
 ## What were the 56 Foundry failures? (fixed in Phase 8.5.96)
 
-They are gone. The Foundry suite is now **fully green: 1,762 passed /
-0 failed / 0 skipped** (110 suites; 1,527 after Phase 8.5.96, +35
+They are gone. The Foundry suite is now **fully green: 1,830 passed /
+0 failed / 0 skipped** (113 suites; 1,527 after Phase 8.5.96, +35
 native-adapter tests Phase 8.5.97, +37 ScopedAuthorization
 scope-enforcement tests, +29 Day 1 S1-02/03/04 security-fix tests,
 +34 Gap 4 GasPassNativeSponsor tests and +48 Gap 2 R-23/streams
@@ -204,11 +204,7 @@ files (`submission-bundle/MANIFEST.md`).
 Disclosed, not hidden (full list: `README.md` "Limitations",
 `SUBMISSION_README.md` "Honest limitations"):
 
-- **R-23 OPEN** (High): cancel/revoke halves mechanism-safe only;
-  cumulative loss unbounded. Gap 2 hardening evidence (2026-12-12,
-  `docs/R23_STREAMS_HARDENING.md`) pins the exposure bound, recorded
-  lifecycle cycle and defender-cap behaviour locally — still OPEN,
-  streams OFF.
+- **R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`.**
 - **QuotaEngine fully-configured case is advisory-only** (owner
   decision): maximal configuration deadlocks against validation
   stipends; realistic `check()` margin is 2,891 gas.
@@ -248,7 +244,7 @@ Disclosed, not hidden (full list: `README.md` "Limitations",
 
 Yes — demo video v4 (2:34, 1080p60, captioned, synthesized sound,
 no voiceover; recording counts Foundry 1,680/SDK 315/app 747,
-current 1,762/372/747 — a v5 re-render with current counts, npm, and
+current 1,830/372/747 — a v5 re-render with current counts, npm, and
 agent-scoped sponsorship is storyboarded in
 `docs/DEMO_V5_STORYBOARD.md`, not yet rendered or uploaded; see
 `docs/DEMO_SCRIPT.md`) is public as a
@@ -313,15 +309,14 @@ dimensions, allowlists, pause/circuit-breaker, and reservations
 still apply to every sponsored operation. There is no claim that a
 compromised sponsor loses nothing.
 
-## Why are streams OFF if stream code exists?
+## Why are streams OFF on the old units if stream code exists?
 
-R-23 is OPEN (High): the cancel/revoke halves are mechanism-safe
-only and cumulative loss is unbounded, so streams stay OFF on the
-live deployment. Gap 2 hardening pins the exposure bound and
-lifecycle locally (stream-settled I1 wei-exact locally), but local
-proof is not live proof and does not close R-23
-(`docs/R23_STREAMS_HARDENING.md`). Turning streams on before R-23
-closes would trade a disclosed limitation for an undisclosed risk.
+R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`. The F-A latch is opt-in per unit, so the old
+singleton/unit/proof/full-stack units keep streams OFF and any
+legacy/unlatched unit must not enable streams. Live proof on the
+closure unit (direct `handleOps`, bundler unproven): op1
+stream-settled I1 wei-exact, op2 pause-fallback debited exactly the
+settled amount (`evidence/r23-closure/RESULT.md`).
 
 ## Has it been audited? What did Slither find?
 

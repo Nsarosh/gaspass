@@ -98,9 +98,9 @@ per-deployment behaviour §3 exists for.
    enabled under a spend cap.
 4. Only then update LIMITATIONS/THREAT_MODEL from OPEN to closed.
 
-Until all four happen: **R-23 OPEN, streams OFF.**
+Until all four happen: **R-23 OPEN, streams OFF.** (All four happened 2026-12-12 — see §7; this section is the pre-closure record.)
 
-## 6. Code fix (branch `r23-fix-s1`, 2026-12-12) — local only, NOT deployed
+## 6. Code fix (branch `r23-fix-s1`, 2026-12-12) — as written pre-deploy; deployed per §7
 
 Owner approved the fix + redeploy (cap 0.15 PHRS); this section
 records the contract change. **R-23 stays OPEN until the redeploy
@@ -162,3 +162,20 @@ with streams enabled under the bound is live-verified** (§5 steps
 - **Sizes (EIP-170).** Paymaster and library are close to the limit
   after F-A/F-B/F-C; see the S1 report for exact margins. Any
   further paymaster/lib addition needs a size budget first.
+
+## 7. Live closure (2026-12-12) — R-23 CLOSED on the closure unit
+
+F-A/F-B/F-C deployed on Pharos Atlantic as a fresh unit (paymaster
+`0x810E992D7ED36b8F39C9e1896259A7fBe792454b`, controller
+`0xC4BEA0629FE24b7d04C597F978745420d0801043`, pin
+`0x58d3481583d8967ff24eddb142e1fea94a51c9fcffe14fbd2a4cb591a2231e27`
+verified on-chain before paymaster deploy, `streamBoundsEnforced=true`,
+streams ON for the linked policy/user). Proof via direct
+`EntryPoint.handleOps` (bundler unproven): op1 stream-settled I1
+wei-exact (983,326 = 333,326 + 650,000 gwei); op2 pause-fallback
+`StreamFallbackDebited` debited exactly the settled 971,119 gwei;
+cap-stop boundary sim discriminates at cap−spent / +1 wei. Net outlay
+0.126337 PHRS vs 0.15 owner cap, wei-exact vs wallet balance delta.
+Old units unchanged, streams OFF (OPEN-but-unarmed); legacy/unlatched
+units retain the residual and must not enable streams. Full record:
+`evidence/r23-closure/RESULT.md`, `deployments/atlantic-r23-unit.json`.

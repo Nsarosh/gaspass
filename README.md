@@ -54,23 +54,23 @@ node scripts/willpay-preview-matrix.mjs   # willPay exact-edge previews (offline
 |---|---|---|
 | Practical usefulness | Preflight CLI + SDK simulate/explain/reconcile; hosted LIVE dashboard with water-level/runway panel; demo v4 | `npm --prefix sdk run preflight -- --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02`; https://nsarosh.github.io/gaspass/ |
 | Boundary verification | ChallengeSponsor A/B + exact/+1-wei edges; op2–op5 I1 wei-exact; willPay preview matrix | `evidence/claims.json` + `node scripts/verify-claims.mjs`; `docs/WILLPAY_PREVIEW_MATRIX.md` |
-| Independent reproducibility | One-command judge repro (incl. claims step), CI 6 jobs, Foundry 1,762 / SDK 372 / app 747 | `./judge-repro.sh`; CI badge above |
-| Honest limits | Native 0x53 own-sponsor NOT live-funded (ledger + undeployed registration-ready sponsor); R-23 OPEN, streams OFF, no public bundler | `docs/LIMITATIONS.md`; `docs/FAIRNESS_PARALLEL_SAFETY.md` |
+| Independent reproducibility | One-command judge repro (incl. claims step), CI 6 jobs, Foundry 1,830 / SDK 372 / app 747 | `./judge-repro.sh`; CI badge above |
+| Honest limits | Native 0x53 own-sponsor NOT live-funded (ledger + undeployed registration-ready sponsor); R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`; no public bundler | `docs/LIMITATIONS.md`; `docs/FAIRNESS_PARALLEL_SAFETY.md` |
 
 ## Evaluator paths — pick your time budget
 
 | Time | Do this | You will have verified |
 |---|---|---|
-| **5 min** | `docs/EVALUATOR_CHECKLIST.md` §"5-minute judge path": boundary table below → `./judge-repro.sh` → spot-check one tx hash → `docs/LIMITATIONS.md` | Exact-edge / +1-wei boundary behaviour, wei-exact reconciliation (and 1-wei tamper → `mismatch`), and the disclosed limits (R-23 OPEN, streams OFF, no public bundler) |
+| **5 min** | `docs/EVALUATOR_CHECKLIST.md` §"5-minute judge path": boundary table below → `./judge-repro.sh` → spot-check one tx hash → `docs/LIMITATIONS.md` | Exact-edge / +1-wei boundary behaviour, wei-exact reconciliation (and 1-wei tamper → `mismatch`), and the disclosed limits (R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`; no public bundler) |
 | **15 min** | 5-min path + hosted demo https://nsarosh.github.io/gaspass/ (read-only, LIVE-default, UNKNOWN on RPC failure) + `docs/ARCHITECTURE_OVERVIEW.md` + "Deployment and live proof" and "AI Sponsorship Intelligence Suite" below | Live-read trust labelling, singleton/unit/proof/full-stack topologies, op1–op5 accounting, deterministic AI suite (no LLM) |
-| **60 min** | 15-min path + full suites (`docs/QUICKSTART.md` §3: Foundry 1,762/0/0, SDK 372/372, app 747/747, detector 419/419, intelligence 40/40, monitor 59/59) + `evidence/` packs + `docs/THREAT_MODEL.md` | Every headline number re-run locally; claim-to-source mapping in `EVIDENCE_PACK_INDEX.md` |
+| **60 min** | 15-min path + full suites (`docs/QUICKSTART.md` §3: Foundry 1,830/0/0, SDK 372/372, app 747/747, detector 419/419, intelligence 40/40, monitor 59/59) + `evidence/` packs + `docs/THREAT_MODEL.md` | Every headline number re-run locally; claim-to-source mapping in `EVIDENCE_PACK_INDEX.md` |
 
 **Demo video staleness, stated plainly:** the v3 recording predates
 op4, the native willPay adapter, the AI suite, the Frost Blue identity,
 and the ScopedAuthorization proof unit. Its proof beat shows the
 then-current counts (Foundry 1,527, SDK 301, app 307, commit `98a2450`)
 and its limitations beat says "no live detector feed" — both superseded
-(current: Foundry 1,762, SDK 372, app 747; detector feed is
+(current: Foundry 1,830, SDK 372, app 747; detector feed is
 browser-local over a 10,000-block singleton/unit/proof window). The boundary,
 quickstart, and reconciliation beats remain accurate. Current script:
 `docs/DEMO_SCRIPT.md` (includes the exact re-render plan); do not cite
@@ -93,8 +93,7 @@ demo at https://nsarosh.github.io/gaspass/ is the same app). The four
 trust axes (environment / RPC connection / configured-address check /
 historical verified deployment record) are kept separate, the
 proof-first strip shows the five verified live UserOps (op1–op5) with
-the I1 identity recomputed in-browser, and honest limits (R-23 OPEN,
-streams OFF) are on the first screen.*
+the I1 identity recomputed in-browser, and honest limits (R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`) are on the first screen.*
 
 ## Problem
 
@@ -256,8 +255,7 @@ design/threat model: `docs/ARCHITECTURE.md`.
   is shown as unavailable, never zero/healthy; validation read
   failures revert instead of overstating quota.
 
-Residual risk is disclosed, not hidden: **R-23 is OPEN**
-(cancel/revoke halves mechanism-safe only, cumulative loss unbounded).
+Residual risk is disclosed, not hidden: **R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`**.
 The ScopedAuthorization per-operation scope High is **fixed, live
 with a registered grant on the minimal proof unit, and deployed in
 the full-stack unit** (grant registered, op5 sponsored UserOp proven
@@ -332,7 +330,7 @@ cap) and resumed once with an adjusted limit; no tx failed or was
 resent. Zero changes to existing production contracts. Evidence:
 35 new Foundry tests (`tests/unit/GasPassWillPayPolicy.t.sol`, boundary
 parity + adversarial roles/overflow/freeze + fuzz), full suite
-**1,680 passed / 0 failed / 0 skipped (109 suites, at that measurement; current 1,762/0/0, 110 suites)**; contract runtime
+**1,680 passed / 0 failed / 0 skipped (109 suites, at that measurement; current 1,830/0/0, 113 suites)**; contract runtime
 6,438 B (initcode 6,698 B); measured `checkPayment` 25,229 gas cold,
 `consumeReserve` 154,885 gas (local Foundry measurement).
 
@@ -529,7 +527,7 @@ the badge above reflects the latest `main` run.
 |---|---|
 | SDK (vitest) | **372/372** (22 files; 315 + 4 scoped-grant + 32 bundler-transport mock + 21 agent-scoped sponsorship tests, 2026-12-12); typecheck, typecheck:examples, build exit 0 |
 | Dashboard app | **747/747** (399 baseline + AI suite: aiIntelligence 89, copilot 124, detectorFeed 104, judgePath 19); typecheck and production build exit 0; WCAG 2.2 AA on contrast recomputation (no screen-reader session run) |
-| Foundry | **1,762 passed / 0 failed / 0 skipped** (1,762 total, 110 suites, exit 0 — fully green since Phase 8.5.96, +34 Gap 4 GasPassNativeSponsor tests and +48 Gap 2 R-23/streams hardening tests 2026-12-12, +35 native-adapter tests Phase 8.5.97, +29 Day 1 S1-02/03/04 security-fix tests 2026-12-11; the former 56 failures + 2 skips were test-rig setup and outdated expectations, zero contract bugs — see `docs/FAQ.md`) |
+| Foundry | **1,830 passed / 0 failed / 0 skipped** (1,830 total, 113 suites, exit 0 — fully green since Phase 8.5.96, +34 Gap 4 GasPassNativeSponsor tests and +48 Gap 2 R-23/streams hardening tests 2026-12-12, +35 native-adapter tests Phase 8.5.97, +29 Day 1 S1-02/03/04 security-fix tests 2026-12-11; the former 56 failures + 2 skips were test-rig setup and outdated expectations, zero contract bugs — see `docs/FAQ.md`) |
 | Detector (Python) | 419/419 (394 + 15 risk-predictor + 10 score-transparency), intelligence correlation 40/40 (34 + 6 score-transparency), monitor 59/59 (Candidate B cursor pipeline, 2026-12-11; +2 Day-1 hardening); adversarial 83/85 with 2 documented expected-fail findings (F3, F7) |
 | Quota proof / adversarial | 16/16 scenarios PASS (53 tests + Anvil real-transaction evidence for 8) |
 
@@ -600,15 +598,15 @@ Reproduce: `python3 -m unittest discover -s detector/tests`,
 
 ## Limitations (disclosed, not hidden)
 
-- **R-23 OPEN** (High): cancel/revoke halves mechanism-safe only;
-  cumulative loss unbounded.
+- **R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`.**
 - **QuotaEngine fully-configured case is advisory-only** (owner
   decision): maximal configuration deadlocks against validation
   stipends (`check()` 105,686 > 60,000); realistic `check()` margin
   is 2,891 gas and must be monitored.
 - **Real target call proven live via direct `handleOps` only**
-  (op4 above); bundler transport unproven. **Streams OFF**;
-  stream-settled I1 variant unproven.
+  (op4 above); bundler transport unproven. **Streams ON only on the
+  latched R-23 closure unit** (stream-settled I1 proven live there,
+  op1/op2 in `evidence/r23-closure/RESULT.md`); OFF on all old units.
   `PostOpRevertReason` live decoding unproven (no live instance).
 - **No public bundler**; bundler transport unverified end-to-end;
   safe-mode bundling needs a Debug-API RPC the public endpoint lacks.
@@ -632,7 +630,7 @@ Reproduce: `python3 -m unittest discover -s detector/tests`,
   status unknown (`npm audit` policy-blocked — unknown, not a pass).
   CI workflow (`.github/workflows/ci.yml`, 6 jobs incl. clone smoke) added 2026-12-11;
   the badge above reflects the latest `main` run (exact green gate:
-  Foundry passed ≥ 1,762, failed = 0, skipped = 0; `docs/CI.md`).
+  Foundry passed ≥ 1,830, failed = 0, skipped = 0; `docs/CI.md`).
   Key rotation remains the owner's outstanding action.
 - Submission route/deadline: owner-confirmed binding deadline
   **19 Dec 2026 21:59 Asia/Dhaka** (guide campaign window ends 17 Dec;
