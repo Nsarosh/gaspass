@@ -4,7 +4,7 @@
   },
   "description": "TypeScript SDK for GasPass \u2014 ERC-4337 gas sponsorship on Pharos Atlantic Testnet (chain ID 688689): policy simulation, quota explainability, receipt reconciliation, preflight CLI, agent-scoped sponsorship.",
   "devDependencies": {
-    "@account-abstraction/contracts": "^0.7.0",
+    "@account-abstraction/contracts": "^0.8.0",
     "@types/node": "^22.0.0",
     "tsx": "^4.23.15",
     "typescript": "^5.7.0",
