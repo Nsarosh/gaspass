@@ -347,6 +347,19 @@ class TestBackoffAndSpan(Base):
         self.assertEqual(
             pipe.backoff_delay(1, retry_after=120, rng=_Rng()), 120.0)
 
+    def test_backoff_retry_after_untrusted_values_bounded(self):
+        # R2-S1: inf/huge/NaN Retry-After must not blind the daemon.
+        self.assertEqual(
+            pipe.backoff_delay(1, retry_after=float("inf"), rng=_Rng()), 5.0)
+        self.assertEqual(
+            pipe.backoff_delay(1, retry_after=float("nan"), rng=_Rng()), 5.0)
+        self.assertEqual(
+            pipe.backoff_delay(1, retry_after=999999999, rng=_Rng()), 3600.0)
+        self.assertEqual(
+            pipe.backoff_delay(1, base=float("nan"), rng=_Rng()), 5.0)
+        self.assertEqual(
+            pipe.backoff_delay(1, cap=float("inf"), rng=_Rng()), 5.0)
+
     def test_failure_delay_grows_with_consecutive_errors(self):
         self.chain.fail_getlogs = 10
         res = self.poll()

@@ -2,8 +2,16 @@
 
 ## 0.1.1 — prepared, not yet published
 
-Packaging and documentation only; no API or behaviour change is claimed
-for this version until it is published and verified on the registry.
+Not yet published or verified on the registry; entries below describe
+the prepared tree only.
+
+- Smart Sponsorship Policy Optimizer (`optimizeSponsorshipPolicy`,
+  `POLICY_OPTIMIZER.md`): recommendation-only quota/cap tuning from
+  observed usage via the runway forecast — pure/offline, never
+  auto-modifies a limit, owner approval always required.
+- Fixes: `formatRunwayForecast` bigint-exact for huge runways;
+  `classifyBundlerError` reads AA reasons nested in `data` objects and
+  no longer echoes non-integer RPC codes.
 
 - npm metadata polish: expanded keywords (gasless, quota, agent /
   ai-agent, scoped-authorization, receipt-reconciliation, viem),

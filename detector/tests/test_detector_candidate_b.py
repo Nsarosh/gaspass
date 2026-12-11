@@ -229,5 +229,23 @@ class TestRateLimited(unittest.TestCase):
             urllib.request.urlopen = orig
 
 
+    def test_429_retry_after_untrusted_values_bounded(self):
+        # R2-S1: inf/1e999/huge headers are untrusted RPC output.
+        for header, want in (("inf", None), ("1e999", None),
+                             ("999999999", 3600.0), ("-5", 0.0)):
+            def fake_urlopen(req, timeout=None, _h=header):
+                raise urllib.error.HTTPError(
+                    req.full_url, 429, "Too Many Requests",
+                    {"Retry-After": _h}, None)
+            orig = urllib.request.urlopen
+            urllib.request.urlopen = fake_urlopen
+            try:
+                with self.assertRaises(RateLimitedError) as ctx:
+                    RpcClient("http://fake:8545").call("eth_blockNumber", [])
+                self.assertEqual(ctx.exception.retry_after, want, header)
+            finally:
+                urllib.request.urlopen = orig
+
+
 if __name__ == "__main__":
     unittest.main()

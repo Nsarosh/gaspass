@@ -296,6 +296,20 @@ describe('forecastSponsorshipRunway — confidence & validation', () => {
     ).toThrow(ValidationError);
   });
 
+  it('formatRunwayForecast is bigint-exact for huge runways (R2-S1 regression)', () => {
+    // Number(runwaySeconds) switched to exponential notation here.
+    const s = formatRunwayForecast(
+      forecastSponsorshipRunway({
+        availableWei: (1n << 200n),
+        plannedOpsPerDay: 1n,
+        expectedCostPerOpWei: 1n,
+        nowSeconds: NOW,
+      }),
+    );
+    expect(s).toContain(`runway=${(1n << 200n).toString()}.00 days`);
+    expect(s).not.toContain('e+');
+  });
+
   it('formatRunwayForecast renders unknowns as unknown', () => {
     const s = formatRunwayForecast(
       forecastSponsorshipRunway({ availableWei: PROS, nowSeconds: NOW }),

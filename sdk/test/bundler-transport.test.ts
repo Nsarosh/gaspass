@@ -247,6 +247,9 @@ describe('bundler error taxonomy (AA codes + RPC codes)', () => {
     // AA-looking text inside hex must not classify (word-boundary rule).
     [{ code: -32501, message: 'revert data 0xdeadAA25beef' }, 'simulation-failed', false, null],
     ['rate limit exceeded', 'rate-limited', true, null],
+    // R2-S1: AA reason nested in data object must classify, not unknown.
+    [{ code: -32500, message: 'execution reverted', data: { message: 'AA31 paymaster deposit too low' } }, 'paymaster', true, 'AA31'],
+    [{ message: 'reverted', data: { data: 'AA25 invalid account nonce' } }, 'account', false, 'AA25'],
     [{ code: -32000, message: 'something else' }, 'unknown', false, null],
     [null, 'unknown', false, null],
     [42, 'unknown', false, null],
@@ -256,6 +259,12 @@ describe('bundler error taxonomy (AA codes + RPC codes)', () => {
     expect(c.category).toBe(category);
     expect(c.retryable).toBe(retryable);
     expect(c.aaCode).toBe(aa);
+  });
+
+  it('non-integer rpc codes are not echoed back (R2-S1 regression)', () => {
+    expect(classifyBundlerError({ code: Number.NaN, message: 'x' }).rpcCode).toBeNull();
+    expect(classifyBundlerError({ code: -32508.5, message: 'x' }).rpcCode).toBeNull();
+    expect(classifyBundlerError({ code: -32508, message: 'x' }).rpcCode).toBe(-32508);
   });
 
   it('decodeBundlerError carries category/retryable/aaCode in details', () => {

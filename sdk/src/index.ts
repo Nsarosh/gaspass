@@ -34,6 +34,10 @@
  *   chain/EntryPoint/paymaster/policy/target/selector/expiry/nonce/
  *   cumulative maxCost, budget view, revoke/expiry plans, audit
  *   records. Pure/offline: no keys, no signing, no transactions.
+ * - Smart Sponsorship Policy Optimizer (`optimizeSponsorshipPolicy`,
+ *   sdk/POLICY_OPTIMIZER.md): recommendation-only quota/cap tuning from
+ *   observed usage via the forecast engine — pure/offline, never
+ *   auto-modifies a limit, owner approval always required.
  * - Config types + verified Atlantic defaults (`PHAROS_ATLANTIC_CHAIN_ID`,
  *   `ENTRYPOINT_V07_ADDRESS`, `pharosAtlanticChain`).
  *
@@ -334,3 +338,20 @@ export type {
   SponsorshipRunwayForecast,
   SponsorshipSpendSample,
 } from './forecast.js';
+
+export {
+  DEFAULT_BINDING_REJECTION_BPS,
+  DEFAULT_OPTIMIZER_HEADROOM_BPS,
+  DEFAULT_OPTIMIZER_HORIZON_DAYS,
+  DEFAULT_PER_USER_HEADROOM_BPS,
+  formatPolicyOptimization,
+  optimizeSponsorshipPolicy,
+} from './policyOptimizer.js';
+export type {
+  CurrentPolicyLimits,
+  OptimizeSponsorshipPolicyInput,
+  PolicyField,
+  PolicyRecommendation,
+  RecommendationAction,
+  SponsorshipPolicyOptimization,
+} from './policyOptimizer.js';
