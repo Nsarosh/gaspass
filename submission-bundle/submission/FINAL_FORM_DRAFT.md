@@ -305,12 +305,11 @@ hash into the form unless the form asks for a commit.)
 ## 6A. Demo video URL (filled — already public)
 
 ```
-https://github.com/Nsarosh/gaspass/releases/tag/demo-v3
-Direct asset: https://github.com/Nsarosh/gaspass/releases/download/demo-v3/gaspass-demo-v3.mp4
-(2:30, 1080p60, captioned, synthesized sound, no voiceover; script: docs/DEMO_SCRIPT.md.
-Note: the recording predates op4/op5/AI suite/Frost Blue/proof + full-stack units and its proof beat shows
-the then-current counts Foundry 1,527/SDK 301/app 307 — current counts are in section 5;
-do not cite the video counts as current.)
+https://github.com/Nsarosh/gaspass/releases/tag/demo-v4
+Direct asset: https://github.com/Nsarosh/gaspass/releases/download/demo-v4/gaspass-demo-v4.mp4
+(2:34, 1080p60, captioned, synthesized sound, no voiceover; script: docs/DEMO_SCRIPT.md.
+Note: the recording shows SDK 315/315; current SDK is 319/319 (scoped-grant tests landed
+after rendering) — current counts are in section 5; do not cite the video's SDK count as current.)
 ```
 
 ## 6B. Hosted demo URL (filled — already public)
@@ -401,7 +400,7 @@ Full records: evidence/challenge-sponsor/RESULTS.md and JSON beside it in the re
 4. Test suites: npm --prefix sdk test (319/319; needs Anvil on PATH and forge build artifacts first — docs/QUICKSTART.md section 3 gives the exact order); dashboard app suite 735/735 (npm --prefix app test, Node >= 22.18); detector 419/419 + intelligence 40/40 + monitor 59/59 (python3 -m unittest discover -s detector/tests, detector/intelligence/tests, detector/monitor/tests; adversarial 83/85 with 2 documented expected-fail findings F3/F7). Foundry: 1,680 passed / 0 failed / 0 skipped (109 suites, fully green, exit 0).
 5. On-chain check: fetch the boundary/control tx hashes from any Atlantic RPC/explorer (eth_getTransactionReceipt); confirm receipt status, the QuotaReserved log, and quota/balance state at block-1 vs the receipt block; feed those values into reconcileReceipt (sdk/RECONCILE.md). Reconciliation proves supplied pieces agree; chain truth requires a receipt source you trust.
 6. Deployment verification script: scripts/VerifyDeployment.s.sol (historical result 24/0/0 at deployment commit 91998ce; record in deployments/atlantic-testnet.json).
-Kata evidence pack: evidence/challenge-sponsor/KATA_EVIDENCE.md. Native willPay adapter (deployed policy ledger, parity only): docs/NATIVE_WILLPAY_ADAPTER.md + evidence/native-willpay-adapter/. Live target call: evidence/live-target-call/. Demo video: https://github.com/Nsarosh/gaspass/releases/tag/demo-v3 (script docs/DEMO_SCRIPT.md). Architecture: docs/ARCHITECTURE_OVERVIEW.md. Limitations one-pager: docs/LIMITATIONS.md.
+Kata evidence pack: evidence/challenge-sponsor/KATA_EVIDENCE.md. Native willPay adapter (deployed policy ledger, parity only): docs/NATIVE_WILLPAY_ADAPTER.md + evidence/native-willpay-adapter/. Live target call: evidence/live-target-call/. Demo video: https://github.com/Nsarosh/gaspass/releases/tag/demo-v4 (script docs/DEMO_SCRIPT.md). Architecture: docs/ARCHITECTURE_OVERVIEW.md. Limitations one-pager: docs/LIMITATIONS.md.
 ```
 
 ## 11. Tech stack
@@ -476,7 +475,7 @@ Contact email:          [OWNER: email — must match registration if registered]
 GitHub profile URL:     [OWNER: confirm — repo owner is Nsarosh; profile URL https://github.com/Nsarosh if that is the submitting identity]
 Discord username:       [OWNER]
 Telegram username:      [OWNER]
-Demo video URL:         FILLED (see section 6A) — https://github.com/Nsarosh/gaspass/releases/tag/demo-v3
+Demo video URL:         FILLED (see section 6A) — https://github.com/Nsarosh/gaspass/releases/tag/demo-v4
 Hosted demo URL:        FILLED (see section 6B) — https://nsarosh.github.io/gaspass/ (read-only, LIVE read-only default)
 Track:                  [OWNER/CODE CAO CONFIRMATION — recommended: Preflight Guard / Monitor (SDK or CLI)]
 Registration status:    [OWNER CONFIRMATION: registered or not; if not, register first — see DEADLINE_REGISTRATION_CHECKLIST.md]

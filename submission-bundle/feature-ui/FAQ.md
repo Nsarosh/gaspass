@@ -234,12 +234,12 @@ Disclosed, not hidden (full list: `README.md` "Limitations",
 
 ## Is there a demo video or hosted demo?
 
-Yes — demo video v3 (2:30, 1080p60, captioned, synthesized sound,
+Yes — demo video v4 (2:34, 1080p60, captioned, synthesized sound,
 no voiceover; proof beat stale — Foundry 1,527/SDK 301/app 307,
 current 1,680/315/735, see `docs/DEMO_SCRIPT.md`) is public as a
 GitHub Release:
-https://github.com/Nsarosh/gaspass/releases/tag/demo-v3 (direct asset
-`gaspass-demo-v3.mp4`). Script: `docs/DEMO_SCRIPT.md`. Hosted demo
+https://github.com/Nsarosh/gaspass/releases/tag/demo-v4 (direct asset
+`gaspass-demo-v4.mp4`). Script: `docs/DEMO_SCRIPT.md`. Hosted demo
 (read-only): https://nsarosh.github.io/gaspass/ — GitHub Pages,
 deployed 2026-12-11 (owner-approved), LIVE read-only Atlantic RPC
 default (LIVE only where actually read; RPC failure NOT CONNECTED /

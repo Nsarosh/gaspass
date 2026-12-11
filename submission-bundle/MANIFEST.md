@@ -35,24 +35,26 @@ Demo v4 prepared locally, NOT uploaded (2026-12-12, S1): 154 s 1080p60 Frost Blu
 
 A-Z merge integration (2026-12-12): S3 engineering (scoped-grant SDK helper+example, SDK 319/319) + S2 presentation + S1 demo-v4 docs merged; current-state counts SDK 319/319, app 735/735 swept; bundle mirrors re-synced byte-identical and this manifest regenerated exact (122 files total, 121 listed + MANIFEST).
 
+Demo v4 PUBLISHED (2026-12-12, owner-approved upload as-is): https://github.com/Nsarosh/gaspass/releases/tag/demo-v4 — gaspass-demo-v4.mp4 (154 s, 13,879,844 bytes, sha256 99b3a010471bf306…, asset digest matches local) + captions-v4.srt; logged-out page 200, asset range 206. Recording shows SDK 315/315, current 319/319 (staleness note in DEMO_SCRIPT/README/form/evaluator mirrors). Demo links updated v3 -> v4 in current docs; demo-v3 remains valid history. Mirrors re-synced byte-identical; manifest regenerated exact (122 files total, 121 listed + MANIFEST). No form submit/email/deploy/spend; R-23 OPEN, streams OFF.
+
 | File | Bytes | SHA-256 (first 16) |
 |---|---:|---|
-| `EVIDENCE_PACK_INDEX.md` | 17,026 | `3f9c95af7d3f02fe` |
-| `FINAL_SUBMISSION_SUMMARY.md` | 8,594 | `5658cb0aee114558` |
-| `PROJECT_README.md` | 41,000 | `01a45311175ec14e` |
+| `EVIDENCE_PACK_INDEX.md` | 17,059 | `58fab407df759b70` |
+| `FINAL_SUBMISSION_SUMMARY.md` | 8,663 | `cf2a7676f6c0fe7f` |
+| `PROJECT_README.md` | 41,101 | `1b07e5271de9fc9e` |
 | `README.md` | 5,492 | `379b2083d3bf905b` |
 | `SOURCE_REFERENCE.md` | 4,647 | `87ad57519335c053` |
-| `SUBMISSION_CHECKLIST.md` | 12,388 | `465319d2039270ce` |
-| `SUBMISSION_README.md` | 23,145 | `09dcd427dbfd2f09` |
+| `SUBMISSION_CHECKLIST.md` | 12,479 | `975570b5189cadc2` |
+| `SUBMISSION_README.md` | 23,206 | `5aaa9dc18ecc3b6b` |
 | `SUBMISSION_ROUTE_AND_READINESS.md` | 10,144 | `43858b8eb3cc2639` |
 | `audit/ARCHITECTURE_REVIEW.md` | 9,963 | `2303be8209283fc5` |
 | `audit/BUG_FIX_REPORT.md` | 11,773 | `4f713e05dbd4fb18` |
-| `audit/CHANGELOG.md` | 34,524 | `c6557299c8aabf99` |
+| `audit/CHANGELOG.md` | 35,164 | `6cb2539c176eb11b` |
 | `audit/FINAL_AUDIT_REPORT.md` | 17,433 | `5c4f6d56db15c971` |
 | `audit/GAS_BENCHMARK_REPORT.md` | 7,978 | `e97484f8f90776fc` |
 | `audit/PHASE_8_5_84_ELITE_HARDENING_AUDIT_REPORT.md` | 27,680 | `553c34e5b43781aa` |
 | `audit/SECURITY_REPORT.md` | 16,943 | `2f523b516d1c731c` |
-| `audit/SUBMISSION_READINESS.md` | 21,991 | `6cc3bc16af488bff` |
+| `audit/SUBMISSION_READINESS.md` | 21,991 | `9b2b017fc2667e27` |
 | `audit/TEST_EVIDENCE.md` | 11,772 | `853f4dc75d9179e8` |
 | `deployment/DEPLOYMENT_RECORD_NOTE.md` | 1,790 | `d667f686a4c6024e` |
 | `deployment/atlantic-full-stack-unit.json` | 5,301 | `91617c646e87c8d0` |
@@ -94,10 +96,10 @@ A-Z merge integration (2026-12-12): S3 engineering (scoped-grant SDK helper+exam
 | `feature-ui/CI.md` | 7,356 | `1afa42e3854e744d` |
 | `feature-ui/COMPONENT_INVENTORY.md` | 6,755 | `fb7dbfea0dd65e82` |
 | `feature-ui/DASHBOARD_GUIDE.md` | 15,940 | `1b0f4c3815d25eb1` |
-| `feature-ui/DEMO_SCRIPT.md` | 9,597 | `c312cbaf40c2966d` |
-| `feature-ui/EVALUATOR_CHECKLIST.md` | 14,851 | `56ce26149283f1e5` |
+| `feature-ui/DEMO_SCRIPT.md` | 8,344 | `a95fd24a0b2212c1` |
+| `feature-ui/EVALUATOR_CHECKLIST.md` | 14,871 | `719af82f056db55d` |
 | `feature-ui/EXPLAINABILITY.md` | 6,455 | `e010cfeeab3953bd` |
-| `feature-ui/FAQ.md` | 16,087 | `8ee1ec0fa3a176ff` |
+| `feature-ui/FAQ.md` | 16,087 | `9a33d54f80dff6a8` |
 | `feature-ui/FEATURE_EXPANSION_REPORT.md` | 18,325 | `c5307c59cae192e5` |
 | `feature-ui/FRONTEND_ARCHITECTURE.md` | 8,445 | `27c4606ddab9fb45` |
 | `feature-ui/HOSTED_DEMO_PLAN.md` | 3,324 | `65de9e36a3f0340c` |
@@ -149,12 +151,12 @@ A-Z merge integration (2026-12-12): S3 engineering (scoped-grant SDK helper+exam
 | `screenshots/frost-live-proof-dark.png` | 185,446 | `2e56385736622a27` |
 | `screenshots/frost-live-security-dark.png` | 187,984 | `d1019b4b11a2fd3c` |
 | `screenshots/screenshot-report.json` | 7,920 | `a0653673c9ac4e0c` |
-| `submission/DEADLINE_REGISTRATION_CHECKLIST.md` | 6,892 | `d031845ac4741211` |
+| `submission/DEADLINE_REGISTRATION_CHECKLIST.md` | 6,892 | `af5127e60f2c9d36` |
 | `submission/EMAIL_DECISION_BRIEF_DEC15.md` | 7,070 | `9a7aa1afe46e9b15` |
-| `submission/FINAL_FORM_DRAFT.md` | 32,121 | `5b2b7d0abf714580` |
+| `submission/FINAL_FORM_DRAFT.md` | 32,071 | `6afe3f7c8e9f71e0` |
 | `submission/FULL_STACK_REDEPLOY_PLAN.md` | 19,995 | `894c2d5f2ec3f974` |
 | `submission/LIVE_PROOF_PLAN.md` | 19,431 | `1a3b6b8f96a8a046` |
-| `submission/README.md` | 1,494 | `b3c446bff390e614` |
-| `submission/SUBMISSION_DAY_RUNBOOK.md` | 11,870 | `28c05e1c1fd07537` |
+| `submission/README.md` | 1,494 | `914a7b1714e2eec8` |
+| `submission/SUBMISSION_DAY_RUNBOOK.md` | 11,870 | `7bc2dae2349687f9` |
 | `submission/SUBMISSION_PREVIEW.png` | 495,431 | `b92f29fd0b694589` |
 | `submission/make_preview.py` | 9,615 | `f06f2368540cf245` |

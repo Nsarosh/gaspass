@@ -408,8 +408,8 @@ required artifacts (Git repo, README, verification scripts, tx hashes):
    Atlantic RPC default, demo toggle DEMO-labelled, stream/trust
    UNCONFIGURED, detector/D2 unavailable live, RPC failure
    NOT CONNECTED/UNKNOWN; record in `docs/HOSTED_DEMO_PLAN.md`).
-   Public repo + MIT are live and demo video v3 is public
-   (https://github.com/Nsarosh/gaspass/releases/tag/demo-v3).
+   Public repo + MIT are live and demo video v4 is public (2026-12-12, owner-approved; recording SDK 315, current 319)
+   (https://github.com/Nsarosh/gaspass/releases/tag/demo-v4).
 4. **Owner's final go + screenshot**, then submit via
    https://forms.gle/MZh3wVj4VYKg8qb36.
 

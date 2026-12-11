@@ -600,3 +600,18 @@ wei-exact (923,845 = 273,845 + 650,000; 680,425 + 243,420 =
 583,251,001,263,676 wei ≤ cap; wallet A 0.016174752 PHRS nonce 95.
 S3 docs/app/bundle sweep + gates. R-23 OPEN, streams OFF,
 singleton/unit scope-blind; nothing submitted or emailed.
+
+## 2026-12-12 — Demo video v4 published (GitHub Release demo-v4)
+
+Owner-approved upload ~02:20 Dhaka, as-is (no re-render).
+`gaspass-demo-v4.mp4` (154s, 1920x1080, 60fps, 13,879,844 bytes,
+sha256 `99b3a010471bf306206e80af02e84bb01122cafcd5388eef1956f36bdcf6626e`)
++ `captions-v4.srt` published:
+https://github.com/Nsarosh/gaspass/releases/tag/demo-v4 (direct asset
+https://github.com/Nsarosh/gaspass/releases/download/demo-v4/gaspass-demo-v4.mp4).
+Asset digest matches local hash; logged-out release page 200, asset
+range 206, captions 200. Recording shows SDK 315/315 vs current
+319/319 — staleness note added to README, form draft, evaluator
+checklist, `docs/DEMO_SCRIPT.md`. Demo links updated v3 -> v4 across
+current docs; demo-v3 remains valid history. No form submit/email/
+deploy/spend.

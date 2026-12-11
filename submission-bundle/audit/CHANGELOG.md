@@ -1,5 +1,17 @@
 # CHANGELOG — GasPass
 
+## Demo v4 published (2026-12-12)
+
+- **Demo video v4 uploaded** (owner-approved 2026-12-12 ~02:20 Dhaka,
+  as-is): https://github.com/Nsarosh/gaspass/releases/tag/demo-v4 —
+  `gaspass-demo-v4.mp4` (154 s, 1920×1080, 60 fps, 13,879,844 bytes,
+  sha256 `99b3a010…6626e`, digest matches local) + `captions-v4.srt`
+  sidecar. Logged-out release page HTTP 200, asset range HTTP 206.
+  Recording shows SDK 315/315; current SDK 319/319 — staleness note
+  in `docs/DEMO_SCRIPT.md`, README, form draft, evaluator checklist.
+  README/form/docs demo links updated v3 → v4; demo-v3 release stays
+  valid as history. Bundle mirrors re-synced.
+
 ## A-Z merge integration (2026-12-12): S3 engineering + S2 presentation + S1 demo v4 docs
 
 - **S3 engineering merged:** scoped-grant SDK helper

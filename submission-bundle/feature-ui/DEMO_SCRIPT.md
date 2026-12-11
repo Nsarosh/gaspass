@@ -5,51 +5,30 @@ offline run — the demo never sends a transaction, signs, or spends.
 Total spoken time ≈ 2:30 at a normal pace; leave the remaining time
 for questions.
 
-**Recording status (2026-12-11):** demo video v3 — a 2:30, 1080p60,
-captioned recording of an earlier version of this script with
-synthesized sound (no voiceover) — is public as a GitHub Release:
-https://github.com/Nsarosh/gaspass/releases/tag/demo-v3 (direct asset
-`gaspass-demo-v3.mp4`). The release link stays valid; do not break it.
-
-**Video staleness — read before citing the recording.** The v3 video
-predates op4 (real target call), the native willPay adapter, the AI
-Sponsorship Intelligence Suite, the Frost Blue (`#4BC4DE`) identity,
-the live browser-local detector feed, and the ScopedAuthorization
-proof unit. Stale beats, exactly: (1) proof beat (~2:04) shows
-Foundry 1,527 / SDK 301 / app 307 at commit `98a2450` — current is
-Foundry 1,680/0/0, SDK 319/319, app 735/735 (detector 419/419,
-intelligence 40/40, monitor 59/59); (2) deployment beat (~1:50) says
-"two topologies … op2/op3" with no op4 and no proof unit; (3)
-limitations beat (~2:12) says "no live detector feed" — the AI screen
-now scans a bounded 10,000-block singleton/unit/proof window in-browser (UNKNOWN
-on RPC failure/empty window; no hosted service); (4) dashboard
-captures use the pre-Frost emerald identity. Boundary, quickstart,
-and reconciliation beats remain accurate. This script below is
-current; the recording is not — never present its counts as current.
-
-**Demo v4 — prepared locally, NOT uploaded (2026-12-12).** A fresh
-re-render exists outside the repo in the demo workspace
-(`gaspass-demo-v4.mp4`, 154 s, 1920×1080, 60 fps, 9,240 frames,
-13,879,844 bytes, sha256
+**Recording status (2026-12-12):** demo video v4 — a 2:34, 1080p60,
+captioned recording with synthesized sound (no voiceover) — is public
+as a GitHub Release (owner-approved upload 2026-12-12):
+https://github.com/Nsarosh/gaspass/releases/tag/demo-v4 (direct asset
+`gaspass-demo-v4.mp4`, 13,879,844 bytes, sha256
 `99b3a010471bf306206e80af02e84bb01122cafcd5388eef1956f36bdcf6626e`;
-builder `build_video_v4.py`, `captions-v4.srt`,
-`narration-script-v4.txt`, `storyboard-v4.md`, contact sheet).
-Frost Blue motion graphics (dashboard scene is an illustrative render,
-labelled on screen — no capture presented as live state), AI
-Intelligence Suite + live sponsorship event monitor beats, four
+captions sidecar `captions-v4.srt` on the same release). Logged-out
+release page HTTP 200 and asset range request HTTP 206 verified at
+upload. The earlier demo-v3 release remains valid as history; cite v4.
+
+**Video staleness — read before citing the recording.** The v4 video
+covers Frost Blue (`#4BC4DE`) identity, the AI Sponsorship
+Intelligence Suite, the live sponsorship event monitor, four
 topologies (singleton/unit scope-blind, scoped proof unit, full-stack
 unit with registered grant + op5 `handleOps`, I1 wei-exact), five live
-UserOps, counts as rendered Foundry 1,680/0/0 · SDK 315/315 ·
-app 735/735 (detector 419, intelligence 40, monitor 59) — the SDK
-count in the recording is superseded by the current 319/319
-(+4 scoped-grant tests landed after the render; do not cite the
-video's 315 as current), honest limitations
-(R-23 OPEN, streams OFF, no external audit). Burned-in captions +
-embedded mov_text track + SRT sidecar; synthesized sound only, no
-voiceover. QA: full decode clean, stale v3 numbers absent, secret
-scan clean. **Upload as a new release (e.g. `demo-v4`) and any
-README/form link change require owner approval** — until then the
-public link stays `demo-v3` above and v4 must not be cited as public.
+UserOps, and honest limitations (R-23 OPEN, streams OFF, no external
+audit). Dashboard scene is an illustrative render, labelled on screen
+— no capture presented as live state. Counts as rendered: Foundry
+1,680/0/0 · SDK 315/315 · app 735/735 (detector 419, intelligence 40,
+monitor 59). **The SDK count in the recording is superseded by the
+current 319/319** (+4 scoped-grant tests landed after the render; do
+not cite the video's 315 as current). Burned-in captions + embedded
+mov_text track + SRT sidecar; synthesized sound only, no voiceover.
+QA: full decode clean, stale v3 numbers absent, secret scan clean.
 
 **First screenshot (submission form / opening slide):**
 `app/docs/screenshots/frost-live-overview-dark.png` (Frost Blue
