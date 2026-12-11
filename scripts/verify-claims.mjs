@@ -65,6 +65,6 @@ const demoClaim = claims.claims.find(c => c.id === 'demo-v4-staleness');
 check('demo v4 staleness disclosed, v5 not uploaded',
   !!demoClaim && demoClaim.demo.v5Uploaded === false &&
   demoClaim.demo.renderedSdk === '315/315' &&
-  demoClaim.demo.currentSdk === '372/372');
+  demoClaim.demo.currentSdk === '394/394');
 console.log(`claims: ${pass} pass, ${fail} fail (${claims.claims.length} claims)`);
 process.exit(fail ? 1 : 0);

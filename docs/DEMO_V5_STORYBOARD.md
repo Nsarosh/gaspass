@@ -6,7 +6,7 @@ by the coordinator after merge. Nothing in this document is a claim
 that v5 exists as a video yet.
 
 Why v5: counts and surface changed after the v4 render — Foundry
-1,680 → **1,762**, SDK 315 → **372**, app **747**, `gaspass-sdk`
+1,680 → **1,762**, SDK 315 → **394**, app **811**, `gaspass-sdk`
 **published on npm (v0.1.0)**, agent-scoped sponsorship live on the
 proof/full-stack units, and a real Slither run triaged
 (`docs/STATIC_ANALYSIS_REPORT.md`). v5 exists to stop citing stale
@@ -40,7 +40,7 @@ or the render waits — never render a number from this file blind.
 | 12 | 1:47–1:58 | Five UserOps. Accounting identity I1 wei-exact. | Five live UserOps: op1 failed AA95 and was diagnosed; op2 to op5 succeeded, op4 and op5 real target calls — I1 wei-exact on every settled op. |
 | 13 | 1:58–2:08 | Scope discrimination live, then a sponsored run(1). | Op5: sponsor-signed grant registered, in-scope accepted and out-of-scope reverted live, then a sponsored run(1) via direct handleOps — settled 923,845 gwei, I1 wei-exact. Bundler transport unproven. |
 | 14 | 2:08–2:18 | Agent-scoped sponsorship. Bounded by signed scope. | Agent-scoped sponsorship: a sponsor-signed grant bounds an agent to named targets and selectors, with expiry — enforced live on the proof and full-stack units. Singleton and unit remain scope-blind. |
-| 15 | 2:18–2:27 | Every number checkable from a clean clone. | Proof, re-runnable: Foundry 1,762 passed, 0 failed, 0 skipped; SDK 372 of 372; app 747 of 747; detector 419, intelligence 40, monitor 59. |
+| 15 | 2:18–2:27 | Every number checkable from a clean clone. | Proof, re-runnable: Foundry 1,762 passed, 0 failed, 0 skipped; SDK 394 of 394; app 811 of 811; detector 419, intelligence 40, monitor 59. |
 | 16 | 2:27–2:37 | What is not claimed. | Limitations, disclosed: R-23 open, streams OFF, maximal QuotaEngine advisory-only, no public bundler, Slither triaged with no external audit — agent audits only. |
 | 17 | 2:37–2:44 | Bounded sponsorship. Verifiable evidence. | Bounded sponsorship, verifiable evidence. Install gaspass-sdk from npm, clone the repo, run the quickstart, and check every number yourself. |
 
@@ -51,7 +51,7 @@ or the render waits — never render a number from this file blind.
 - Scene 14 cards: `Signed grant` (target + selector scope) ·
   `Expiry` (clamped at validation) · `Out-of-scope` (reverts live) ·
   `Scope-blind` (singleton + unit, disclosed).
-- Scene 15 stats: `1,762` Foundry /0/0 · `372/372` SDK · `747/747`
+- Scene 15 stats: `1,762` Foundry /0/0 · `394/394` SDK · `811/811`
   app · `419 · 40 · 59` detector·intel·monitor. Footer must carry the
   merged HEAD short hash at render time (fill in then, not now).
 - Scene 16 cards: `R-23 OPEN` streams OFF · `Advisory-only` maximal

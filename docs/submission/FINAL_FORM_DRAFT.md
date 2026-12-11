@@ -12,7 +12,7 @@ SDK published on npm as `gaspass-sdk` v0.1.0
 preflight CLI `npx gaspass-preflight`). (The demo video v4 release, the public repo, and the hosted demo
 https://nsarosh.github.io/gaspass/ are already live.) Owner final go + live-form screenshot
 remain hard gates (see `SUBMISSION_DAY_RUNBOOK.md`). Current evidence
-state: Foundry 1,762/0/0, SDK 372/372, app 747/747, detector 419/419,
+state: Foundry 1,762/0/0, SDK 394/394, app 811/811, detector 419/419,
 intelligence 40/40, monitor 59/59, submission bundle 128 files, kata evidence pack, `./judge-repro.sh`, preflight-guard CLI,
 deterministic AI Sponsorship Intelligence Suite (Risk Predictor +
 Attack Pattern Intelligence + Copilot, advisory-only, no LLM connected;
@@ -305,8 +305,8 @@ Evidence also includes 35 local Foundry tests for the deployed ledger
 (boundary parity + adversarial roles/overflow/freeze + fuzz). Zero
 changes to the existing production contracts.
 
-Tests: SDK 372/372 (incl. 14 preflight-CLI tests and 32 bundler-transport mock tests; bundler live transport unproven), dashboard app
-747/747, detector 419/419, intelligence 40/40, monitor 59/59; Foundry 1,762 passed /
+Tests: SDK 394/394 (incl. 14 preflight-CLI tests, 32 bundler-transport mock tests, and 22 runway-forecast tests; bundler live transport unproven), dashboard app
+811/811, detector 419/419, intelligence 40/40, monitor 59/59; Foundry 1,762 passed /
 0 failed / 0 skipped (110 suites, exit 0 — fully green, incl. the 35
 native willPay adapter tests; Phase 8.5.96 fixed the former 56
 failures + 2 skips, which were test-rig setup and outdated
@@ -332,7 +332,7 @@ https://github.com/Nsarosh/gaspass/releases/tag/demo-v4
 Direct asset: https://github.com/Nsarosh/gaspass/releases/download/demo-v4/gaspass-demo-v4.mp4
 (2:34, 1080p60, captioned, synthesized sound, no voiceover; script: docs/DEMO_SCRIPT.md.
 Note: the recording shows Foundry 1,680/0/0 and SDK 315/315; current counts are Foundry
-1,762/0/0 and SDK 372/372 (scoped-grant, bundler-transport mock, and agent-scoped tests landed
+1,762/0/0 and SDK 394/394 (scoped-grant, bundler-transport mock, agent-scoped, and runway-forecast tests landed
 after rendering; npm publication also postdates it) — current counts are in section 5;
 do not cite the video's counts as current. A v5 re-render plan is prepared
 (docs/submission/DEMO_V5_PLAN.md, plan only, not uploaded); cite v4 until/unless
@@ -424,7 +424,7 @@ Full records: evidence/challenge-sponsor/RESULTS.md and JSON beside it in the re
 1. Clone https://github.com/Nsarosh/gaspass (public, main, MIT). Read README.md, then SUBMISSION_README.md and EVIDENCE_PACK_INDEX.md. Criterion-by-criterion evidence map + 5-minute judge path: docs/EVALUATOR_CHECKLIST.md.
 2. One-command reproduction (Node >= 20): ./judge-repro.sh from the repo root. It checks the environment, installs SDK dependencies once if needed (the one step that may need network; everything after runs offline), then runs the offline quickstart, a curated simulation/explainability/reconcile/preflight test subset, and the recorded Decision-parity cases, ending in an honest PASS/FAIL verdict with non-zero exit on any failure. No wallet, signing, secrets, or transaction. It does not run the full Foundry/app/SDK suites (step 4).
 3. Offline quickstart alone: npm --prefix sdk install (once, may need network), then npm --prefix sdk run example:quickstart. It simulates the exact quota edge (accept, Decision 0) and the +1 wei over-edge (reject, Decision 9 with remediation), reconciles boundary A and control B wei-exactly, then shows a 1-wei tamper flipping the verdict to mismatch. Expected output: docs/QUICKSTART.md. Preflight-guard CLI demo: npm --prefix sdk run preflight -- --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02 (preflight only, no transaction sent; sdk/PREFLIGHT_CLI.md lists the evidence-parity cases and exit codes).
-4. Test suites: npm --prefix sdk test (372/372; needs Anvil on PATH and forge build artifacts first — docs/QUICKSTART.md section 3 gives the exact order); dashboard app suite 747/747 (npm --prefix app test, Node >= 22.18); detector 419/419 + intelligence 40/40 + monitor 59/59 (python3 -m unittest discover -s detector/tests, detector/intelligence/tests, detector/monitor/tests; adversarial 83/85 with 2 documented expected-fail findings F3/F7). Foundry: 1,762 passed / 0 failed / 0 skipped (110 suites, fully green, exit 0).
+4. Test suites: npm --prefix sdk test (394/394; needs Anvil on PATH and forge build artifacts first — docs/QUICKSTART.md section 3 gives the exact order); dashboard app suite 811/811 (npm --prefix app test, Node >= 22.18); detector 419/419 + intelligence 40/40 + monitor 59/59 (python3 -m unittest discover -s detector/tests, detector/intelligence/tests, detector/monitor/tests; adversarial 83/85 with 2 documented expected-fail findings F3/F7). Foundry: 1,762 passed / 0 failed / 0 skipped (110 suites, fully green, exit 0).
 5. On-chain check: fetch the boundary/control tx hashes from any Atlantic RPC/explorer (eth_getTransactionReceipt); confirm receipt status, the QuotaReserved log, and quota/balance state at block-1 vs the receipt block; feed those values into reconcileReceipt (sdk/RECONCILE.md). Reconciliation proves supplied pieces agree; chain truth requires a receipt source you trust.
 6. Deployment verification script: scripts/VerifyDeployment.s.sol (historical result 24/0/0 at deployment commit 91998ce; record in deployments/atlantic-testnet.json).
 Claims verifier: node scripts/verify-claims.mjs (offline; recomputes every wei identity in evidence/claims.json and cross-checks the npm package claim against sdk/package.json and the organizer-email status claim). npm: npm install gaspass-sdk (v0.1.0) / npx gaspass-preflight. Kata evidence pack: evidence/challenge-sponsor/KATA_EVIDENCE.md. Native willPay adapter (deployed policy ledger, parity only): docs/NATIVE_WILLPAY_ADAPTER.md + evidence/native-willpay-adapter/. Live target call: evidence/live-target-call/. Demo video: https://github.com/Nsarosh/gaspass/releases/tag/demo-v4 (script docs/DEMO_SCRIPT.md). Architecture: docs/ARCHITECTURE_OVERVIEW.md. Limitations one-pager: docs/LIMITATIONS.md.
