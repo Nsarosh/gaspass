@@ -4,7 +4,6 @@ pragma solidity ^0.8.24;
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {Ownable2Step} from "@openzeppelin/contracts/access/Ownable2Step.sol";
 import {IGasPassRegistry} from "./GasPassRegistry.sol";
-import {SponsorshipPolicy} from "./SponsorshipPolicy.sol";
 
 /// @notice Minimal stream-controller surface the reservation ledger needs:
 ///         cancellation status (R-1) and accrued quota. The full
@@ -534,9 +533,15 @@ contract SponsorshipReservation is Ownable2Step {
         if (!registry.isAuthorized(policyId, user)) {
             revert UserNotAuthorizedForReservation(policyId, user);
         }
-        SponsorshipPolicy memory policy = registry.getPolicy(policyId);
-        if (policy.maxSpendPerTx != 0 && amount > policy.maxSpendPerTx) {
-            revert ReservationExceedsMaxSpend(amount, policy.maxSpendPerTx);
+        // Round 4 (S1) gas: light bounds read instead of the full
+        // getPolicy struct copy (incl. both allowlist arrays) — only
+        // maxSpendPerTx is needed here. getPolicyBounds reverts
+        // PolicyNotFound for unknown ids exactly like getPolicy, and
+        // isPolicyActive above already returned false for unknown
+        // ids, so failure behaviour is unchanged.
+        (, uint256 maxSpendPerTx,,) = registry.getPolicyBounds(policyId);
+        if (maxSpendPerTx != 0 && amount > maxSpendPerTx) {
+            revert ReservationExceedsMaxSpend(amount, maxSpendPerTx);
         }
 
         // Phase 8.5 (8.5-LOW-5): the named stream must be exactly the
@@ -552,7 +557,7 @@ contract SponsorshipReservation is Ownable2Step {
         // Phase 8.5 (8.5-LOW-6): mirror the paymaster's budget/daily
         // checks (checks 8–9) at reserve time — see
         // `_checkBudgetAndDaily`.
-        _checkBudgetAndDaily(policyId, user, amount);
+        _checkBudgetAndDaily(policyId, user, amount, committed);
 
         // Phase 8.5 (8.5-LOW-4): cap live reservations per
         // (policy, user) — see `_checkLiveCount`.
@@ -990,12 +995,14 @@ contract SponsorshipReservation is Ownable2Step {
     ///         reservation from locking quota for an op that is
     ///         guaranteed to fail validation. Unlimited (0) caps read
     ///         as type(uint256).max and always pass.
-    function _checkBudgetAndDaily(bytes32 policyId, address user, uint256 amount) internal view {
+    function _checkBudgetAndDaily(bytes32 policyId, address user, uint256 amount, uint256 committed) internal view {
         uint256 remainingBudget = registry.getRemainingBudget(policyId);
         uint256 reservedByPolicy = _reservedByPolicy[policyId];
         uint256 freeBudget = remainingBudget > reservedByPolicy ? remainingBudget - reservedByPolicy : 0;
         if (amount > freeBudget) revert InsufficientBudgetForReservation(amount, freeBudget);
-        uint256 committed = _reservedByUser[policyId][user];
+        // `committed` is the caller's _reservedByUser[policyId][user]
+        // read (Round 4: no duplicate SLOAD; no external call between
+        // the read and here can change it — registry reads are view).
         uint256 remainingDaily = registry.getRemainingDailySpend(policyId, user);
         uint256 freeDaily = remainingDaily > committed ? remainingDaily - committed : 0;
         if (amount > freeDaily) revert InsufficientDailySpendForReservation(amount, freeDaily);

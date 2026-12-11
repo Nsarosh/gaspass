@@ -375,13 +375,20 @@ contract GasPassWillPayPolicy is IGasPassWillPayPolicy {
     ) public view override returns (Decision memory decision) {
         uint256 reserve = previewReserve(gasLimit, maxFeePerGas);
         uint256 userRemaining = _users[user].remaining;
+        // Round 4 (S1) gas: cache each storage slot once. checkPayment
+        // makes no external calls, so the cached values cannot go
+        // stale and every returned field / decision code is identical.
+        uint256 perTxCap = perTxReserveCap;
+        bool selCapSet = selectorCapSet[selector];
+        uint256 selCap = selCapSet ? selectorCap[selector] : 0;
+        uint256 globalRem = globalRemaining;
 
         uint256 effectiveCap = type(uint256).max;
-        if (perTxReserveCap != 0 && perTxReserveCap < effectiveCap) {
-            effectiveCap = perTxReserveCap;
+        if (perTxCap != 0 && perTxCap < effectiveCap) {
+            effectiveCap = perTxCap;
         }
-        if (selectorCapSet[selector] && selectorCap[selector] < effectiveCap) {
-            effectiveCap = selectorCap[selector];
+        if (selCapSet && selCap < effectiveCap) {
+            effectiveCap = selCap;
         }
 
         decision = Decision({
@@ -389,7 +396,7 @@ contract GasPassWillPayPolicy is IGasPassWillPayPolicy {
             reserve: reserve,
             shortfall: 0,
             userRemaining: userRemaining,
-            globalRemaining: globalRemaining,
+            globalRemaining: globalRem,
             effectiveCap: effectiveCap
         });
 
@@ -409,20 +416,20 @@ contract GasPassWillPayPolicy is IGasPassWillPayPolicy {
             decision.code = DECISION_TARGET_NOT_ALLOWED;
             return decision;
         }
-        if (selectorCapSet[selector] && reserve > selectorCap[selector]) {
+        if (selCapSet && reserve > selCap) {
             decision.code = DECISION_SELECTOR_CAP_EXCEEDED;
-            decision.shortfall = reserve - selectorCap[selector];
+            decision.shortfall = reserve - selCap;
             return decision;
         }
-        if (perTxReserveCap != 0 && reserve > perTxReserveCap) {
+        if (perTxCap != 0 && reserve > perTxCap) {
             decision.code = DECISION_PER_TX_CAP_EXCEEDED;
-            decision.shortfall = reserve - perTxReserveCap;
+            decision.shortfall = reserve - perTxCap;
             return decision;
         }
         // Budget parity: exact edge (reserve == remaining) approves and
         // leaves zero; one wei over rejects with the exact shortfall.
         // The binding budget is the tighter of user and global.
-        uint256 binding = userRemaining < globalRemaining ? userRemaining : globalRemaining;
+        uint256 binding = userRemaining < globalRem ? userRemaining : globalRem;
         if (reserve > binding) {
             decision.code = DECISION_INSUFFICIENT_BUDGET;
             decision.shortfall = reserve - binding;
