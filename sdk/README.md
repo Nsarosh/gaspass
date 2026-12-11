@@ -1,4 +1,4 @@
-# `@pharos-gaspass/sdk`
+# `gaspass-sdk`
 
 TypeScript SDK for **GasPass** — ERC-4337 gas sponsorship on Pharos
 Atlantic Testnet (chain ID **688689**). The SDK is the client side of the
@@ -6,30 +6,38 @@ contracts in `../contracts/` (registry, paymaster, stream controller,
 NFT entitlement, self-defending controller, reservation, trust registry)
 against the canonical EntryPoint v0.7.0.
 
-> **Status (Phase 8.5.81, 2026-12-11):** core client + inspection
-> surface + reservation client + one-time activation/templates/example
-> DApp, verified locally on anvil against the real contracts and the
-> real EntryPoint v0.7.0 (Vitest 156/156; see Tests). The contracts are
-> **live on Pharos Atlantic** (singleton + per-policy unit; two
-> successful sponsored UserOps via direct `handleOps`, I1 accounting
-> exact — see `../SUBMISSION_README.md`). **Still unverified:** the
-> bundler transport (no public bundler for Atlantic; a self-hosted
-> Rundler/Alto round-trip has not been run), a real target call live
-> (both live ops were empty-batch no-ops), and safe-mode tracing
-> (needs a Debug-API endpoint). The contract still accepts legacy
-> 84-byte `paymasterData` while `legacyPaymasterDataAllowed` is true
-> (default). See [Limitations](#limitations--what-is-unverified).
+> **Status (2026-12-12):** npm package `gaspass-sdk` v0.1.0.
+> SDK test suite **372/372**. Contracts are **live on Pharos Atlantic**
+> (singleton + per-policy unit + scoped-enforcement proof unit +
+> full-stack unit; 5 sponsored UserOps via direct `handleOps`, I1
+> accounting wei-exact). Hosted read-only dashboard:
+> https://nsarosh.github.io/gaspass/ · Repo:
+> https://github.com/Nsarosh/gaspass. **Still unverified:** public
+> bundler transport (no public bundler for Atlantic; mock bundler
+> proven, live path unproven) and live native willPay sponsorship
+> (registration-ready adapter in repo, organizer-gated). See
+> [Limitations](#limitations--what-is-unverified).
 
 ## Install
 
-This package is private and not published. From this directory:
+```bash
+npm install gaspass-sdk
+```
+
+Preflight-guard CLI (offline, sends no transaction):
+
+```bash
+npx gaspass-preflight --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02
+# exit 0 = accept, 2 = reject, 3 = limited, 1 = usage error
+```
+
+From source in the repo:
 
 ```bash
 npm install
 npm run build        # tsc, strict mode — outputs dist/
 npm run typecheck    # tsc --noEmit
 npm test             # vitest (see Tests)
-npm run example      # local end-to-end example on anvil (see Example)
 ```
 
 Requires Node ≥ 20. Chain interaction is all
@@ -44,7 +52,7 @@ root (after `git submodule update --init --recursive`) before
 ## Quick start
 
 ```ts
-import { GasPass } from '@pharos-gaspass/sdk';
+import { GasPass } from 'gaspass-sdk';
 
 // One wallet signs UserOps; a second (sponsor/admin) wallet authorizes users.
 const gasPass = await GasPass.init({
@@ -175,7 +183,7 @@ await client.sweepExpired([userOpHash]);      // permissionless, per-hash outcom
 Read-only surface. No wallet, no transactions, no private keys.
 
 ```ts
-import { GasPassInspector, waitForUserOperation, getSpendSettlement } from '@pharos-gaspass/sdk';
+import { GasPassInspector, waitForUserOperation, getSpendSettlement } from 'gaspass-sdk';
 
 const inspector = new GasPassInspector({
   registryAddress: '0x…', // required
@@ -190,7 +198,7 @@ const inspector = new GasPassInspector({
 });
 
 // Build an inspection config from a core-client provider config:
-import { inspectionConfigFromProvider } from '@pharos-gaspass/sdk';
+import { inspectionConfigFromProvider } from 'gaspass-sdk';
 const cfg = inspectionConfigFromProvider(sponsorshipProvider, {
   streamControllerAddress, defenderAddress, entitlementTokenAddress,
 });
