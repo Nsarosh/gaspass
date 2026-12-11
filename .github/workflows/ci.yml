@@ -8,6 +8,12 @@ name: CI
 # 0 failed / 0 skipped) and the Foundry job gates on exactly that:
 # any failure, any skip, or any lost passing test fails CI. A green
 # workflow therefore means every suite, Foundry included, passes.
+#
+# Supply chain (docs/THREAT_MODEL.md T-15): every action is pinned to
+# a full commit SHA (version in the trailing comment), never a mutable
+# tag. Dependabot's github-actions ecosystem (.github/dependabot.yml)
+# proposes pin updates as reviewed PRs; a pin is only ever moved by
+# merging one, never implicitly.
 
 "on":
   push:
@@ -34,7 +40,7 @@ jobs:
       # `forge build` (whose artifacts in out/ the SDK Anvil suites
       # read) fails without it. forge-std is vendored.
       - name: Checkout (with submodules)
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           submodules: recursive
 
@@ -42,7 +48,7 @@ jobs:
       # used for both Node jobs so SDK and app share one runtime; it
       # satisfies the SDK floor and the app's >=22.18 floor.
       - name: Set up Node 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22"
           cache: npm
@@ -51,14 +57,14 @@ jobs:
       # Pinned to the Foundry version the gates were verified with
       # locally (forge 1.10.1). Bump deliberately, not implicitly.
       - name: Install Foundry
-        uses: foundry-rs/foundry-toolchain@v1
+        uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
         with:
           version: v1.10.1
 
       # Cache the downloaded solc (foundry.toml pins solc 0.8.24)
       # so repeat runs skip the compiler download.
       - name: Cache solc
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.svm
           key: svm-${{ runner.os }}-${{ hashFiles('foundry.toml') }}
@@ -68,6 +74,14 @@ jobs:
       # (docs/QUICKSTART.md §3).
       - name: Build contracts (artifacts for SDK tests)
         run: forge build
+
+      # ABI drift gate: every committed generated ABI (app 8 exports,
+      # SDK 4 + inspection 5 + reservation 2) must match the artifacts
+      # just built, fragment for fragment. A contract change that
+      # lands without regenerating the ABIs fails here instead of
+      # silently shipping stale ABIs (scripts/check-abi-drift.mjs).
+      - name: ABI drift gate (committed ABIs vs compiled artifacts)
+        run: node scripts/check-abi-drift.mjs
 
       # `npm ci` is the CI equivalent of QUICKSTART's `npm install`:
       # it installs exactly the committed lockfile.
@@ -103,10 +117,10 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Set up Node 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22"
           cache: npm
@@ -123,12 +137,12 @@ jobs:
       # No submodules: the dashboard app does not read contract
       # artifacts or lib/.
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       # App declares Node >=22.18 (app/package.json engines); the
       # latest Node 22.x satisfies that floor.
       - name: Set up Node 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22"
           cache: npm
@@ -146,21 +160,38 @@ jobs:
       - name: App build
         run: npm --prefix app run build
 
+      # CSP gate: the built shell must carry the build-injected
+      # Content-Security-Policy (hashed inline scripts, narrow
+      # connect-src, no unsafe-inline/eval in script-src) and
+      # 404.html must match it (scripts/check-csp.mjs,
+      # docs/THREAT_MODEL.md T-13).
+      - name: CSP gate (built shell policy)
+        run: node scripts/check-csp.mjs
+
   detector:
-    name: Detector + monitor (Python unittests)
+    name: Detector + monitor + adversarial (Python unittests)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       # Stdlib-only suites (no requirements file in detector/);
-      # verified locally on Python 3.12: detector 409 tests,
-      # intelligence 34 tests, monitor 57 tests, all OK.
+      # verified locally on Python 3.12: detector 419 tests,
+      # intelligence 40 tests, monitor 59 tests, all OK.
       - name: Set up Python 3.12
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
+
+      # The adversarial suite includes Anvil-backed real-paymaster
+      # tests, so forge/anvil/cast must be on PATH (same pinned
+      # Foundry as the SDK/Foundry jobs). Without it those tests
+      # would error or skip — the gate treats either as failure.
+      - name: Install Foundry (adversarial real-paymaster tests)
+        uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
+        with:
+          version: v1.10.1
 
       - name: Detector tests
         run: python3 -m unittest discover -s detector/tests
@@ -170,6 +201,14 @@ jobs:
 
       - name: Monitor tests
         run: python3 -m unittest discover -s detector/monitor/tests
+
+      # Adversarial gate: baseline 85 tests / 83 passing / exactly
+      # the 2 documented expected-fail findings (F3, F7) failing.
+      # Fails on any regression beyond F3/F7, any error, any skip,
+      # or lost tests; an F3/F7 fix passes with a notice to update
+      # the disclosed baseline (scripts/check_adversarial_gate.py).
+      - name: Adversarial suite (expected-fail gate — F3/F7 baseline)
+        run: python3 scripts/check_adversarial_gate.py
 
   foundry:
     # Exact green gate (Phase 8.5.96): the suite is 1,599 passed /
@@ -182,17 +221,17 @@ jobs:
     timeout-minutes: 60
     steps:
       - name: Checkout (with submodules)
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           submodules: recursive
 
       - name: Install Foundry
-        uses: foundry-rs/foundry-toolchain@v1
+        uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
         with:
           version: v1.10.1
 
       - name: Cache solc
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.svm
           key: svm-${{ runner.os }}-${{ hashFiles('foundry.toml') }}
@@ -268,7 +307,7 @@ jobs:
 
       - name: Upload Foundry test log
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: forge-test-log
           path: forge-test.log

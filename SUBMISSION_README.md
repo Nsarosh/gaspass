@@ -168,9 +168,11 @@ The paymaster contract changed **0 bytes** during the expansion
   unavailable reason — unavailable renders "—" plus reason, never 0;
   sample data visually distinct). Source:
   `app/docs/UIUX_TRUST_OVERHAUL_REPORT.md`, `app/src/trust.ts`.
-- App test battery **350/350** current (optimizer 19 + rejections 7 +
-  intelligence 49 + evidence 107 + proof 77 + hardening 72 +
-  simulation 19; typecheck and production build exit 0).
+- App test battery **649/649** current (350 baseline: optimizer 19 +
+  rejections 7 + intelligence 49 + evidence 107 + proof 77 +
+  hardening 72 + simulation 19; plus AI suite: aiIntelligence 89 +
+  copilot 124 + detectorFeed 86; typecheck and production build
+  exit 0).
 - **WCAG 2.2 AA PASS** on contrast recomputation
   (`ACCESSIBILITY_REPORT.md`); no screen-reader session has been run
   (disclosed below).
@@ -256,7 +258,7 @@ provenance/settlement integrity, RPC dedupe). Demonstrably stronger,
 Foundry/detector labelled by measurement commit)
 
 - **Foundry: 1,599 passed / 0 failed / 0 skipped (1,599 total, 106 suites; +35 native-adapter tests Phase 8.5.97)**,
-  104 suites, exit 0 — fully green since Phase 8.5.96, which fixed all
+  exit 0 — fully green since Phase 8.5.96, which fixed all
   56 former failures + 2 skips (21 test-rig setup, 35 outdated
   expectations, 0 contract bugs; changes only under `tests/`, no
   production contract touched). (Historical: 1,469/56/2 before
@@ -265,12 +267,14 @@ Foundry/detector labelled by measurement commit)
 - **SDK (vitest): 315/315** (19 files; +14 preflight-CLI, Phase 8.5.97), exit 0; `npm run typecheck`,
   `npm run typecheck:examples`, `npm run example:quickstart`, and build
   all exit 0.
-- **Detector (Python):** detector suite **394/394**, monitor suite
-  **57/57** (Candidate B cursor pipeline, 2026-12-11); adversarial
+- **Detector (Python):** detector suite **419/419**, intelligence
+  **40/40**, monitor suite **59/59** (Candidate B cursor pipeline,
+  2026-12-11; +2 Day-1 hardening); adversarial
   suite 83/85 with 2 expected-fail findings remaining (unshipped
   fallback events F3, mid-plan divergence F7 — see
   `detector/tests_adversarial/README.md`).
-- **App: 350/350** (19+7+49+107+77+72+19), typecheck exit 0, build exit 0;
+- **App: 649/649** (350 baseline + aiIntelligence 89 + copilot 124 +
+  detectorFeed 86), typecheck exit 0, build exit 0;
   **WCAG 2.2 AA** on contrast recomputation.
 - Compiled sizes (`forge build --sizes`, 8.5.84): paymaster 23,520 B
   (margin 1,056 B), library 22,793 B (margin 1,783 B), QuotaEngine

@@ -194,11 +194,17 @@ npm --prefix sdk run typecheck:examples
 npm --prefix sdk run build
 npm --prefix app test                  # dashboard battery
 npm --prefix app run typecheck && npm --prefix app run build
-forge test                             # 1,562 passed / 0 failed / 0 skipped —
+forge test                             # 1,599 passed / 0 failed / 0 skipped —
                                        # fully green since 8.5.96 (+35 native
-                                       # adapter tests 8.5.97), exits 0
-python3 -m unittest discover -s detector/tests   # needs Python 3
-python3 -m unittest discover -s detector/monitor/tests
+                                       # adapter tests 8.5.97, +37 ScopedAuthorization
+                                       # scope-enforcement tests), exits 0
+node scripts/check-abi-drift.mjs       # committed SDK/app ABIs == out/ artifacts
+node scripts/check-csp.mjs             # CSP in the built app shell (after app build)
+python3 -m unittest discover -s detector/tests   # needs Python 3 (419 tests)
+python3 -m unittest discover -s detector/intelligence/tests  # 40 tests
+python3 -m unittest discover -s detector/monitor/tests       # 59 tests
+python3 scripts/check_adversarial_gate.py  # 85 tests, 83 pass, F3/F7 expected-fail
+                                       # (needs forge/anvil/cast on PATH)
 ```
 
 Measured results and their provenance are in the root `README.md`

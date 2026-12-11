@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
@@ -98,6 +99,82 @@ function buildVersionCheck(base: string): Plugin {
   };
 }
 
+/**
+ * Content-Security-Policy for the hosted demo (docs/THREAT_MODEL.md
+ * T-13). GitHub Pages cannot set response headers, so the policy ships
+ * as a <meta> tag injected into the built shell only (`apply:
+ * 'build'` — local `vite` dev, whose HMR/react-refresh preamble is an
+ * inline script, is deliberately unaffected).
+ *
+ * script-src carries a sha256 hash for every inline script actually
+ * present in the final HTML (the theme bootstrap in index.html and
+ * the build-version check above), computed here at build time from
+ * the exact bytes served — no 'unsafe-inline', no hand-maintained
+ * hashes to rot when a script changes. `enforce: 'post'` makes this
+ * run after the other transformIndexHtml hooks so their injected
+ * scripts are hashed too. scripts/check-csp.mjs independently
+ * verifies the shipped policy in CI (app job + Pages workflow).
+ *
+ * connect-src is narrow by design: same origin (version.json) plus
+ * the public Atlantic RPC origin, plus localhost for a local node.
+ * Consequence, disclosed in docs/THREAT_MODEL.md T-13: a Settings RPC
+ * override pointing at any other https origin is blocked by the
+ * browser in production builds (the app then reports NOT CONNECTED /
+ * UNKNOWN, never fake-live). Widening connect-src to `https:` would
+ * restore arbitrary overrides but would also let injected code
+ * exfiltrate to any https origin — the narrow policy wins for the
+ * hosted read-only demo; dev builds have no CSP and keep the full
+ * override behaviour.
+ *
+ * style-src keeps 'unsafe-inline' for style ATTRIBUTES only
+ * (style-src-attr): React inline styles are pervasive in the
+ * components; style elements stay same-origin (style-src-elem).
+ * Meta-CSP limits (documented, not hidden): frame-ancestors,
+ * report-uri/report-to and sandbox are ignored in <meta> delivery,
+ * so clickjacking defence still rests on the app having no
+ * wallet/signing surface. form-action 'none' is safe: the one form
+ * (Copilot) preventDefault()s and never navigates.
+ */
+function contentSecurityPolicy(): Plugin {
+  return {
+    name: 'gaspass-csp',
+    apply: 'build',
+    enforce: 'post',
+    transformIndexHtml(html) {
+      const hashes: string[] = [];
+      const inlineScript = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
+      let match: RegExpExecArray | null;
+      while ((match = inlineScript.exec(html)) !== null) {
+        if (match[1].trim() === '') continue;
+        const digest = createHash('sha256').update(match[1], 'utf8').digest('base64');
+        hashes.push(`'sha256-${digest}'`);
+      }
+      const policy = [
+        "default-src 'self'",
+        `script-src 'self' ${hashes.join(' ')}`.trim(),
+        "style-src 'self' 'unsafe-inline'",
+        "style-src-elem 'self'",
+        "style-src-attr 'unsafe-inline'",
+        "img-src 'self' data:",
+        "font-src 'self'",
+        "connect-src 'self' https://atlantic.dplabs-internal.com http://localhost:* http://127.0.0.1:*",
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'none'",
+        "frame-src 'none'",
+        "worker-src 'none'",
+        "manifest-src 'self'",
+      ].join('; ');
+      // CSP meta must precede the scripts it governs to apply to them;
+      // insert as the first element in <head>.
+      return html.replace(
+        /<head>/i,
+        `<head>\n    <meta http-equiv="Content-Security-Policy" content="${policy}" />`,
+      );
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   // loadEnv merges .env* files with shell env (shell wins), so the Pages
   // workflow's VITE_BASE_PATH is picked up here. It is deliberately NOT
@@ -106,7 +183,7 @@ export default defineConfig(({ mode }) => {
   const base = normalizeBase(env.VITE_BASE_PATH);
   return {
     base,
-    plugins: [react(), pagesSpaFallback(), buildVersionCheck(base)],
+    plugins: [react(), pagesSpaFallback(), buildVersionCheck(base), contentSecurityPolicy()],
     server: {
       port: 5173,
       host: '127.0.0.1',

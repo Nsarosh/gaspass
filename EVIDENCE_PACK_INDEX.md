@@ -90,7 +90,7 @@ preserved as history, not rewritten.
 |---|---|
 | `UI_DESIGN_SYSTEM.md` | Design system, light + dark themes |
 | `ACCESSIBILITY_REPORT.md` | WCAG 2.2 AA assessment (contrast recomputation; no screen-reader session) |
-| `UI_TEST_REPORT.md` | UI test report (historical counts; current app battery is 350/350) |
+| `UI_TEST_REPORT.md` | UI test report (historical counts; current app battery is 649/649) |
 | `DASHBOARD_GUIDE.md`, `app/DASHBOARD_GUIDE.md` | Dashboard guide incl. live UserOps and verification figures |
 | `FRONTEND_ARCHITECTURE.md`, `COMPONENT_INVENTORY.md` | Frontend structure and component inventory |
 | `app/README.md` | App overview |
@@ -120,18 +120,20 @@ preserved as history, not rewritten.
 | `~/workspace/8544-dev/GasPass_Progress_Checklist.md` | Master progress checklist (phase history, NEXT chain) |
 | `PHASE_8_5_*.md` (worktree root) | Per-phase reports (145 files matching in this tree, incl. `PHASE_8_5_84_ELITE_HARDENING_AUDIT_REPORT.md`; 8.5.80/8.5.81 records are `SUBMISSION_READINESS.md` §6–§8 + `CHANGELOG.md`) |
 
-## Consistency state at Phase 8.5.97 (2026-12-11; supersedes the
-Phase 8.5.96 / 8.5.89 states)
+## Consistency state at HEAD (2026-12-11; supersedes the
+Phase 8.5.97 / 8.5.96 / 8.5.89 states)
 
-- Foundry `forge test`: **1,562 passed / 0 failed / 0 skipped (1,562)**,
-  105 suites, exit 0 — fully green. Phase 8.5.96 fixed all 56 former
-  (1,527) and Phase 8.5.97 added 35 native-adapter tests; 8.5.96 fixed the
+- Foundry `forge test`: **1,599 passed / 0 failed / 0 skipped (1,599)**,
+  106 suites, exit 0 — fully green. Phase 8.5.96 fixed all 56 former
+  (1,527), Phase 8.5.97 added 35 native-adapter tests and the
+  ScopedAuthorization fix added 37 scope-enforcement tests; 8.5.96 fixed the
   failures + 2 skips (21 test-rig setup, 35 outdated expectations,
   0 contract bugs; changes only under `tests/`).
 - SDK `npm test` (vitest): **315/315** (19 files; +14 preflight-CLI Phase 8.5.97), exit 0;
   `typecheck`, `typecheck:examples`, `example:quickstart`, and build
   exit 0.
-- Detector Python: **394/394** (`detector/tests`), monitor **57/57**
+- Detector Python: **419/419** (`detector/tests`), intelligence
+  **40/40** (`detector/intelligence/tests`), monitor **59/59**
   (`detector/monitor/tests`); adversarial 83/85, 2 expected-fail
   findings remaining (F3, F7; documented in
   `detector/tests_adversarial/README.md`).
@@ -143,7 +145,8 @@ Phase 8.5.96 / 8.5.89 states)
   last re-evaluated 8.5.80: **5 PASS / 3 PARTIAL / 0 OPEN**; readiness
   then **6 PASS / 0 FAIL / 3 PARTIAL / 2 PASS-with-note** (not re-scored
   at HEAD).
-- App tests: **350/350** (19+7+49+107+77+72+19), typecheck exit 0,
+- App tests: **649/649** (350 baseline + aiIntelligence 89 + copilot
+  124 + detectorFeed 86), typecheck exit 0,
   build exit 0, WCAG 2.2 AA PASS; 23 overhaul + 6 final screenshots.
 - `forge build --sizes`: paymaster 23,520 B (margin 1,056 B), library
   22,793 B (1,783 B), QuotaEngine 23,856 B (720 B) — compiled sizes;
@@ -151,7 +154,8 @@ Phase 8.5.96 / 8.5.89 states)
   in `TEST_EVIDENCE.md` §4.
 - Dependency audit **unknown** (`npm audit` 403 policy-blocked); CI
   workflow (`.github/workflows/ci.yml`, 5 jobs: SDK, judge repro, app,
-  detector+monitor, Foundry exact green gate ≥1,562/0/0) — badge in
+  detector+monitor+adversarial, Foundry exact green gate ≥1,599/0/0;
+  ABI-drift, CSP and adversarial-baseline gates; actions SHA-pinned) — badge in
   `README.md` reflects the latest `main` run; public repo live at
   https://github.com/Nsarosh/gaspass (`main`, MIT), clean-clone gate
   PASSED Session 7, initial push + logged-out verification Session 8;
