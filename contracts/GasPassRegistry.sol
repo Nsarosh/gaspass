@@ -163,6 +163,15 @@ interface IGasPassRegistry {
     ///         arrays) no longer fits that stipend reliably.
     function getPolicyWindowSeconds(bytes32 policyId) external view returns (uint256);
     function getPolicySpent(bytes32 policyId) external view returns (uint256);
+    /// @notice R-23 F-A: the finite-bound fields of a policy in one
+    ///         light read (no full-struct copy): mandatory-
+    ///         reservation flag + the three spending caps where
+    ///         0 = unlimited. Reverts for an unknown policy, like
+    ///         `getPolicy`.
+    function getPolicyBounds(bytes32 policyId)
+        external
+        view
+        returns (bool requiresReservation, uint256 maxSpendPerTx, uint256 perUserCap, uint256 sponsorBudget);
     function getTotalSpent() external view returns (uint256);
     function getUserTxCount(bytes32 policyId, address user) external view returns (uint256);
     function getDailySpent(bytes32 policyId, address user) external view returns (uint256);
@@ -1492,6 +1501,19 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
 
     function getPolicySpent(bytes32 policyId) external view returns (uint256) {
         return _policySpent[policyId];
+    }
+
+    /// @notice R-23 F-A bounds read (see interface). Field reads
+    ///         only; reverts `PolicyNotFound` via `_requirePolicyView`
+    ///         for an unknown id so callers fail closed.
+    function getPolicyBounds(bytes32 policyId)
+        external
+        view
+        returns (bool requiresReservation, uint256 maxSpendPerTx, uint256 perUserCap, uint256 sponsorBudget)
+    {
+        SponsorshipPolicy storage policy = _policies[policyId];
+        if (!_policyExists[policyId]) revert PolicyNotFound(policyId);
+        return (policy.requiresReservation, policy.maxSpendPerTx, policy.perUserCap, policy.sponsorBudget);
     }
 
     /// @notice Policy bound to a paymaster, or `bytes32(0)` if none

@@ -940,6 +940,23 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     ///         dual-format commitment.
     bool public legacyPaymasterDataAllowed = true;
 
+    /// @notice R-23 F-A latch: once true, streams on this unit may
+    ///         only run under the mandatory cumulative bound
+    ///         (defender wired with nonzero `globalSpendCap`,
+    ///         reservation layer wired, policy requires reservation
+    ///         with finite maxSpendPerTx/perUserCap/sponsorBudget),
+    ///         enforced at `enableStreamBounds`, at every later
+    ///         pointer/policy/stream config change, and re-checked
+    ///         at validation for stream-linked ops. IRREVERSIBLE:
+    ///         there is deliberately no disable function — a unit
+    ///         that has promised bounded streams cannot silently
+    ///         unbound them. Default false preserves legacy unit
+    ///         semantics exactly (streams then carry the documented
+    ///         R-23 residual); the production deployment sequence
+    ///         MUST call `enableStreamBounds()` before linking any
+    ///         stream (VerifyDeployment checks this latch).
+    bool public streamBoundsEnforced;
+
     // ------------------------------------------------------------------------
     // Events
     // ------------------------------------------------------------------------
@@ -950,6 +967,16 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     event ReservationContractUpdated(address indexed oldReservation, address indexed newReservation);
     event GuardianUpdated(address indexed oldGuardian, address indexed newGuardian);
     event StreamLinked(bytes32 indexed policyId, address indexed user, bytes32 indexed streamId);
+    /// @notice R-23 F-A: the stream-bounds latch was enabled.
+    ///         `boundPolicyId` is bytes32(0) when enabled before
+    ///         binding (the policy leg is then enforced at
+    ///         `setPolicyAllowed` / `setStream` / validation).
+    event StreamBoundsEnforced(address indexed defender, uint256 globalSpendCap, bytes32 boundPolicyId);
+    /// @notice R-23 F-C: fallback quota debit failed; base
+    ///         settlement still proceeded and recorded. Emitted
+    ///         from library code via DELEGATECALL (declared here
+    ///         for the ABI, like the other settlement events).
+    event FallbackDebitFailed(bytes32 indexed streamId, uint256 amount);
     event StreamUnlinked(bytes32 indexed policyId, address indexed user);
     event SpendSettled(
         bytes32 indexed policyId,
@@ -1176,6 +1203,16 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     ///         wrong-policy/user, terminal (Settled/Released/Failed),
     ///         expired, and under-reserved cases — all fail closed.
     error ReservationRequired(bytes32 policyId, bytes32 userOpHash);
+    /// @notice R-23 F-A: stream bounds are enforced on this unit
+    ///         but a mandatory bound is missing. Reason codes:
+    ///         1 defender not configured, 2 defender globalSpendCap
+    ///         zero/unreadable, 3 policy does not require
+    ///         reservation, 4 maxSpendPerTx zero, 5 perUserCap
+    ///         zero, 6 sponsorBudget zero, 7 reservation contract
+    ///         not configured, 8 policy unreadable, 9 stream
+    ///         controller not configured. Same signature as the
+    ///         library's error (identical selector).
+    error StreamBoundsNotMet(bytes32 policyId, uint8 reason);
     /// @notice Phase 8.5.8 (U-7, §7.1, lower side): the ledger
     ///         expects less deposit than the EntryPoint holds —
     ///         unattributed money entered the deposit (direct
@@ -1401,6 +1438,10 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
         // forge-lint: disable-next-line(missing-zero-check)
         address oldDefender = address(defender);
         defender = ISelfDefendingControllerExtended(defender_);
+        // R-23 F-A: on a bounds-enforced unit the defender leg can
+        // never be removed or swapped for an uncapped defender
+        // (checked after assignment; a revert rolls it back).
+        _requireBoundsFor(boundPolicyId);
         emit DefenderUpdated(oldDefender, defender_);
     }
 
@@ -1415,7 +1456,7 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     ///         measured in the setter-size decomposition) for no
     ///         on-chain benefit.
     bytes32 internal constant S3F1_PINNED_STREAM_CONTROLLER_CODEHASH =
-        0x919f0c6c5cdd735236f7941d43c99774da5e6a04130504630dbe73e2363d01fc;
+        0x18bd9082d3c5719eb5677f1be48dc3923d20be8d850f2213002e3d477bb1e0eb;
 
     /// @notice Point at a (re)deployed GasStreamController (or 0).
     /// @dev Phase 8.5.9 (change 8 / CH-28): frozen while the unit is
@@ -1456,6 +1497,13 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
         // forge-lint: disable-next-line(missing-zero-check)
         address oldController = address(streamController);
         streamController = IGasStreamControllerMinimal(streamController_);
+        // R-23 F-A: any controller change on a bounds-enforced unit
+        // re-proves the mandatory bound (checked after assignment;
+        // a revert rolls it back). Once a policy is bound, disabling
+        // (address(0)) reverts reason 9 — a latched, bound unit
+        // cannot shed its controller leg; pre-bind, only the
+        // defender leg is checked and binding re-proves the rest.
+        _requireBoundsFor(boundPolicyId);
         emit StreamControllerUpdated(oldController, streamController_);
     }
 
@@ -1470,6 +1518,12 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
         // Phase 8.5.13 (CH-43): a re-point at a codeless address must
         // revert; address(0) ("no reservations configured") still passes.
         _requireHasCode(reservation_);
+        // R-23 F-A: the reservation layer is load-bearing for the
+        // bundle-proof cap (F-B); it cannot be removed from a
+        // bounds-enforced unit.
+        if (streamBoundsEnforced && reservation_ == address(0)) {
+            revert StreamBoundsNotMet(boundPolicyId, 7);
+        }
         // address(0) is intentionally allowed: it means "no reservations configured".
         // forge-lint: disable-next-line(missing-zero-check)
         address oldReservation = address(reservation);
@@ -1550,6 +1604,9 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     ///      The 1:1 binding is returned and assigned here (only on allow —
     ///      the binding never changes on a disallow); `onlyOwner` stays here.
     function setPolicyAllowed(bytes32 policyId, bool allowed) external onlyOwner {
+        // R-23 F-A: binding a policy on a bounds-enforced unit
+        // re-proves the full mandatory bound for that policy.
+        if (allowed) _requireBoundsFor(policyId);
         bytes32 newBound = GasPassPaymasterLib.setPolicyAllowed(
             policyId, allowed, address(registry), address(entryPoint), address(defender), boundPolicyId, allowedPolicies
         );
@@ -1591,6 +1648,44 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
         emit GuardianUpdated(oldGuardian, guardian_);
     }
 
+    /// @notice R-23 F-A: irreversibly enable mandatory stream
+    ///         bounds on this unit. Reverts unless the defender leg
+    ///         holds now (defender wired, `globalSpendCap` nonzero)
+    ///         and, when a policy is already bound, the full bound
+    ///         holds for it (reservation + controller wired, policy
+    ///         requires reservation, finite caps). When enabled
+    ///         before binding, the policy leg is enforced at
+    ///         `setPolicyAllowed`, `setStream`, and validation.
+    ///         Idempotent: enabling an already-enforced unit is a
+    ///         no-op success (deployment scripts may re-run).
+    ///         There is no disable: see `streamBoundsEnforced`.
+    /// @dev Deployment order for a bounded-stream unit: wire
+    ///      defender (set cap) + reservation + controller, call
+    ///      `enableStreamBounds()`, then create/link/bind/fund —
+    ///      every later step re-proves the bound, so no ordering
+    ///      can sneak an unbounded stream in after the latch.
+    function enableStreamBounds() external onlyOwner {
+        if (streamBoundsEnforced) return;
+        streamBoundsEnforced = true;
+        // Re-prove the bound with the latch on (a revert rolls the
+        // latch back): defender leg always, full policy leg when a
+        // policy is already bound.
+        _requireBoundsFor(boundPolicyId);
+        emit StreamBoundsEnforced(
+            address(defender), IDefenderParams(address(defender)).globalSpendCap(), boundPolicyId
+        );
+    }
+
+    /// @notice R-23 F-A config gate with current pointers (no-op on
+    ///         a legacy unit). `policyId == bytes32(0)` checks the
+    ///         defender leg only.
+    function _requireBoundsFor(bytes32 policyId) internal view {
+        if (!streamBoundsEnforced) return;
+        GasPassPaymasterLib.requireStreamBounds(
+            address(registry), address(defender), address(reservation), address(streamController), policyId
+        );
+    }
+
     /// @notice Link a stream to (policy, user) for quota purposes.
     /// @dev The stream itself is created in the GasStreamController by
     ///      its owner; this only records which stream the paymaster must
@@ -1620,6 +1715,12 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     function setStream(bytes32 policyId, address user, bytes32 streamId) external onlyOwner {
         if (!_linkedStreamCancelled(policyId, user)) _requirePointersNotFrozen();
         if (user == address(0)) revert ZeroAddress();
+        // R-23 F-A: linking a stream on a bounds-enforced unit
+        // re-proves the full mandatory bound for its policy (the
+        // policy must already exist in the registry; create it
+        // before linking). Unlinking via a zero streamId here is
+        // the safe direction and stays allowed.
+        if (streamId != bytes32(0)) _requireBoundsFor(policyId);
         streamOf[policyId][user] = streamId;
         emit StreamLinked(policyId, user, streamId);
     }
@@ -2846,7 +2947,8 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
             maxSpendPerTx: policy.maxSpendPerTx,
             txCountCap: policy.txCountCap,
             dailyTxLimit: policy.dailyTxLimit,
-            maxTxPerWindow: policy.maxTxPerWindow
+            maxTxPerWindow: policy.maxTxPerWindow,
+            boundsFlags: (policy.requiresReservation ? 1 : 0) | (streamBoundsEnforced ? 2 : 0)
         });
         FundingLedger memory ledger = FundingLedger({
             fundedTotal: fundedTotal,
