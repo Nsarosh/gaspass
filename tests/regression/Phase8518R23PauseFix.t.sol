@@ -533,9 +533,10 @@ contract Phase8518R23PauseFixTest is Test {
     ///         paused flag) and postOp reverted — the strongest
     ///         R-23 trigger, needing no bundle cooperation. With
     ///         D1 the paused stream is treated as inactive at
-    ///         validation, the op validates base-only and settles
-    ///         with NO fallback event (the stream was never
-    ///         pinned). FAILS on pre-fix code.
+    ///         validation and the op validates base-only; since
+    ///         R-23 F-C the linked id is still pinned, so postOp
+    ///         emits the pause-fallback event and consumes quota
+    ///         via debitFallback. FAILS on pre-fix code.
     function test_V3_pauseBeforeHandleOps_singleOpSettles() public {
         vm.prank(address(ownerAccount));
         stream2.pauseStream(streamId2);
@@ -560,7 +561,7 @@ contract Phase8518R23PauseFixTest is Test {
         Vm.Log[] memory logs = vm.getRecordedLogs();
 
         uint256 victimCharge = _assertSettled(logs, depBefore, spentBefore, beneficiaryBefore, shortBefore, 0, 1);
-        assertEq(_countTopic(logs, FALLBACK_PAUSED), 0, "D1 base-only: no fallback event (stream never pinned)");
+        assertEq(_countTopic(logs, FALLBACK_PAUSED), 1, "F-C: pause fallback event fires and quota is consumed");
         assertTrue(paymaster.settled(hash), "settled mark must be true");
 
         uint256 victimGas = victimCharge / 1 gwei;
@@ -1712,12 +1713,12 @@ contract Phase8518R23PauseFixTest is Test {
         assertGe(shortAfter, -int256(0.001 ether), "SHORT_obs in band: loss is recorded, not hidden");
     }
 
-    /// @notice Pause episodes do not consume the quota they bypass:
-    ///         after a pause-fallback settle + unpause, the full
-    ///         checkpointed accrual is still available to spend — the
-    ///         sponsor has paid base for the episode AND still owes
-    ///         the stream quota afterwards (double exposure per cycle,
-    ///         repeatable).
+    /// @notice R-23 F-C: a pause episode consumes the quota it
+    ///         bypasses. After a pause-fallback settle + unpause, the
+    ///         remaining accrual is reduced by exactly the settled
+    ///         amount (capped at accrual) — no double exposure.
+    ///         (Pre-F-C this pinned quota survival, the R-23
+    ///         exposure; flipped with the fix, not weakened.)
     function test_R23_pauseFallback_quotaSurvivesEpisode() public {
         uint256 accrualBefore = stream2.accruedQuota(streamId2);
         vm.prank(address(ownerAccount));
@@ -1734,12 +1735,22 @@ contract Phase8518R23PauseFixTest is Test {
         assertTrue(successes[0], "pause episode settles");
         assertEq(nSpend, 1, "charge recorded");
         assertGt(costs[0], 0, "sponsor paid base for the episode");
+        uint256 settled;
+        for (uint256 j = 0; j < logs.length; j++) {
+            if (logs[j].topics[0] == SPEND) {
+                (, , , uint256 bp,) =
+                    abi.decode(logs[j].data, (uint8, uint256, uint256, uint256, uint256));
+                settled = bp;
+            }
+        }
+        assertGt(settled, 0, "settled base portion nonzero");
         vm.prank(address(ownerAccount));
         stream2.unpauseStream(streamId2);
+        uint256 debited = settled < accrualBefore ? settled : accrualBefore;
         assertEq(
             stream2.accruedQuota(streamId2),
-            accrualBefore,
-            "quota untouched by fallback episode: still fully spendable"
+            accrualBefore - debited,
+            "F-C: fallback episode consumed min(settled, accrual) of quota"
         );
     }
 
@@ -1961,11 +1972,15 @@ contract Phase8518R23PauseFixTest is Test {
 
         vm.prank(address(ownerAccount));
         stream2.pauseStream(streamId2);
-        (uint256 a1,) = _episode(10 gwei);
+        (uint256 a1, uint256 s1) = _episode(10 gwei);
         cumActual += a1;
         vm.prank(address(ownerAccount));
         stream2.unpauseStream(streamId2);
-        assertEq(stream2.accruedQuota(streamId2), 0.1 ether, "pause episode consumed no quota");
+        assertEq(
+            stream2.accruedQuota(streamId2),
+            0.1 ether - (s1 < 0.1 ether ? s1 : 0.1 ether),
+            "F-C: pause episode consumed min(settled, accrual) of quota"
+        );
 
         // Spender-revoke BEFORE validation is fail-closed at
         // validation (linked stream must be debitable): the op is
@@ -1988,7 +2003,11 @@ contract Phase8518R23PauseFixTest is Test {
         }
         vm.prank(address(ownerAccount));
         stream2.setSpender(address(paymaster), true);
-        assertEq(stream2.accruedQuota(streamId2), 0.1 ether, "revoke attempt consumed no quota");
+        assertEq(
+            stream2.accruedQuota(streamId2),
+            0.1 ether - (s1 < 0.1 ether ? s1 : 0.1 ether),
+            "revoke attempt consumed no further quota (F-C debit from pause episode stands)"
+        );
 
         vm.prank(address(ownerAccount));
         stream2.cancelStream(streamId2);

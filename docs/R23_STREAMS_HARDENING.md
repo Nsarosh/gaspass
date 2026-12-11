@@ -143,8 +143,11 @@ with streams enabled under the bound is live-verified** (§5 steps
   postOp would resurrect the unrecorded drain; F-B still caps the
   total). The pin-mismatch branch deliberately does NOT call the
   unpinned controller (pin-first invariant); that episode is bounded
-  by F-A/F-B. Inactive-at-validation episodes (D1 base-only) consume
-  no quota by design and are bounded by the F-A/F-B cap.
+  by F-A/F-B. Inactive-at-validation episodes are admitted base-only
+  (D1) but `_boundStreamId` now pins the linked id (superseding the
+  D1 pin-0 rule), so `postOp` still runs the fallback branch and
+  consumes quota — pause-before-validation leaves no double
+  exposure either (S2 proof suite).
 - **CH-48 measurement.** Pause-fallback + `debitFallback` postOp
   (opReverted, direct rig): 562,914 gas honest, 597,641 with a
   burning defender — both inside the 650k floor (margin ≥52k), so

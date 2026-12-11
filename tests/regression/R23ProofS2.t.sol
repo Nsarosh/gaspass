@@ -30,12 +30,12 @@ import {MockTarget} from "../helpers/GasPassHarness.sol";
 ///           fuzzed bundles/fees stays <= cap;
 ///           CH-48: fallback postOp (incl. the F-C debit) and
 ///           validation stay under their gas floors.
-///         EXPECTED PRE-FIX (a5afc57): the F-A/F-B/F-C tests FAIL —
-///         that failure is the R-23 exposure, pinned honestly by
-///         test_R23Proof_PREFIX_PIN_bundleOvershootsCap (which must
-///         be flipped/deleted once F-B lands; it is NOT weakened
-///         to pass both ways). No assertion here is loosened to
-///         accommodate the unfixed code.
+///         PRE-FIX (a5afc57) these tests failed 13/22 — that
+///         failure was the R-23 exposure. Post-fix (F-A latch +
+///         F-B + F-C) the bundle pin is flipped to
+///         test_R23Proof_POSTFIX_bundleCannotOvershootCap and the
+///         rig follows the production enable sequence
+///         (`enableStreamBounds`); no assertion was loosened.
 contract R23ProofS2Test is Phase8518R23PauseFixTest {
     struct Unit {
         GasPassPaymaster pm;
@@ -68,11 +68,13 @@ contract R23ProofS2Test is Phase8518R23PauseFixTest {
         });
     }
 
-    /// @dev Full stream-enable sequence. Returns ok=false if ANY step
-    ///      reverts (the F-A gate may sit at constructor,
-    ///      setStreamController, setStream, or setPolicyAllowed —
-    ///      the spec is that a non-compliant unit cannot become
-    ///      stream-enabled, wherever the gate lives).
+    /// @dev Full stream-enable sequence, in the production order
+    ///      (runbook): wire defender/reservation/controller, enable
+    ///      the F-A latch (`enableStreamBounds`), create+activate
+    ///      the policy, create+link the stream, bind. Returns
+    ///      ok=false if ANY step reverts — the spec is that a
+    ///      non-compliant unit cannot become stream-enabled under
+    ///      the production sequence, wherever the gate sits.
     function _attemptEnable(Cfg memory c) internal returns (bool ok, Unit memory u) {
         u.def = new SelfDefendingController(address(registry), registry.previewNextPolicyId());
         if (c.cap != 0) u.def.setGlobalSpendCap(c.cap);
@@ -96,6 +98,25 @@ contract R23ProofS2Test is Phase8518R23PauseFixTest {
         vm.deal(address(u.pm), 100 ether);
         u.pm.depositToEntryPoint(10 ether);
         u.id = u.def.policyId();
+        // F-A latch (production sequence step): reverts unless the
+        // defender leg holds; policy leg re-proved at setStream/bind.
+        try u.pm.enableStreamBounds() {} catch {
+            return (false, u);
+        }
+        SponsorshipPolicy memory p = _defaultPolicy(c.reqRes);
+        p.paymaster = address(u.pm);
+        p.maxSpendPerTx = c.maxSpend;
+        p.perUserCap = c.perUser;
+        p.sponsorBudget = c.budget;
+        try registry.createPolicy(p) returns (bytes32 created) {
+            if (created != u.id) return (false, u);
+        } catch {
+            return (false, u);
+        }
+        registry.authorizeUser(u.id, address(ownerAccount), 0);
+        try registry.activatePolicy(u.id) {} catch {
+            return (false, u);
+        }
         vm.prank(address(ownerAccount));
         try u.sc.createStream(
             u.id, address(ownerAccount), 0.001 ether, 10 ether, block.timestamp, block.timestamp + 1 days
@@ -111,20 +132,6 @@ contract R23ProofS2Test is Phase8518R23PauseFixTest {
         }
         vm.warp(block.timestamp + 100);
         u.sc.checkpointStream(u.sid); // accrued 0.1 ether
-        SponsorshipPolicy memory p = _defaultPolicy(c.reqRes);
-        p.paymaster = address(u.pm);
-        p.maxSpendPerTx = c.maxSpend;
-        p.perUserCap = c.perUser;
-        p.sponsorBudget = c.budget;
-        try registry.createPolicy(p) returns (bytes32 created) {
-            if (created != u.id) return (false, u);
-        } catch {
-            return (false, u);
-        }
-        registry.authorizeUser(u.id, address(ownerAccount), 0);
-        try registry.activatePolicy(u.id) {} catch {
-            return (false, u);
-        }
         try u.pm.setPolicyAllowed(u.id, true) {} catch {
             return (false, u);
         }
@@ -219,13 +226,16 @@ contract R23ProofS2Test is Phase8518R23PauseFixTest {
 
     // ================= F-B: bundle cannot exceed cap =================
 
-    /// @notice PRE-FIX PIN (honest expected-fail AFTER F-B lands):
-    ///         10 reserved pause-fallback ops in ONE bundle, cap =
-    ///         2x worst-case. Pre-fix validation is view and every
-    ///         op checks the same pre-bundle spend, so the bundle
-    ///         charges MORE than the cap. When F-B lands this test
-    ///         MUST fail and be flipped — do not weaken it.
-    function test_R23Proof_PREFIX_PIN_bundleOvershootsCap() public {
+    /// @notice POST-FIX FLIP of the pre-fix pin: 10 reserved
+    ///         pause-fallback ops in ONE bundle, cap = 2x worst-case.
+    ///         Pre-fix this bundle charged MORE than the cap
+    ///         (validation is view; every op checked the same
+    ///         pre-bundle spend — pinned 1.61-1.71x). With F-B the
+    ///         aggregate reservation exposure is counted at
+    ///         validation, so the bundle is rejected whole and
+    ///         charges 0 (<= cap), with no recorded spend and no
+    ///         unrecorded drain.
+    function test_R23Proof_POSTFIX_bundleCannotOvershootCap() public {
         Unit memory u = _unit(0.00234 ether); // ~2x worst at 1 gwei, floor 650k
         uint256 cap = u.def.globalSpendCap();
         vm.prank(address(ownerAccount));
@@ -238,16 +248,17 @@ contract R23ProofS2Test is Phase8518R23PauseFixTest {
             _reserve(u, ops[i], 1 gwei, u.sid);
         }
         vm.recordLogs();
-        _handleOps(ops);
+        bool ok = _tryHandleOps(ops);
         Vm.Log[] memory logs = vm.getRecordedLogs();
         (, uint256[] memory costs, uint256 nSpend, uint256 nReason) = _summarize(logs);
         uint256 total = _sumCosts(costs);
-        emit log_named_uint("PREFIX bundle total charged (wei)", total);
-        emit log_named_uint("PREFIX defender cap (wei)", cap);
-        assertEq(nSpend, 10, "all 10 recorded");
+        emit log_named_uint("POSTFIX bundle total charged (wei)", total);
+        emit log_named_uint("POSTFIX defender cap (wei)", cap);
+        assertFalse(ok, "POST-FIX: overshooting bundle rejected at validation");
+        assertEq(nSpend, 0, "nothing recorded for rejected bundle");
         assertEq(nReason, 0, "no unrecorded drain");
         assertEq(depBefore - entryPoint.balanceOf(address(u.pm)), total, "deposit delta == total");
-        assertGt(total, cap, "PRE-FIX: bundle overshoots cap (F-B absent)");
+        assertLe(total, cap, "POST-FIX: bundle total within cap (F-B)");
     }
 
     /// @notice F-B proof: same bundle post-fix must charge <= cap
@@ -584,6 +595,12 @@ contract R23ProofS2Test is Phase8518R23PauseFixTest {
     ///         settles recorded through handleOps.
     function test_R23Proof_CH48_fallbackPostOpAndValidation_underFloors() public {
         Unit memory u = _unit(10 ether);
+        // Direct validate/postOp measurement is a prank-sim: the
+        // EntryPoint never deducts the prefund, so the simulated
+        // settlement would leave an unaccounted surplus that halts
+        // the next validation. Snapshot and revert the measurement;
+        // the integration episode below runs on clean state.
+        uint256 snap = vm.snapshotState();
         PackedUserOperation memory op = _op(u, _nonce(address(ownerAccount)), 1 gwei);
         _reserve(u, op, 1 gwei, u.sid);
         bytes32 hash = _userOpHash(op);
@@ -609,10 +626,9 @@ contract R23ProofS2Test is Phase8518R23PauseFixTest {
         emit log_named_uint("CH48 postOp floor", u.pm.POST_OP_GAS_FLOOR());
         emit log_named_uint("CH48 postOp margin (gas)", u.pm.POST_OP_GAS_FLOOR() - pGas);
         assertLt(pGas, u.pm.POST_OP_GAS_FLOOR(), "fallback postOp under floor");
+        assertTrue(vm.revertToState(snap), "revert prank-sim measurement");
 
         // Integration: floor-declaring op settles recorded.
-        vm.prank(address(ownerAccount));
-        u.sc.unpauseStream(u.sid);
-        _episode(u, 2 gwei, u.sid); // distinct hash from the direct-postOp op
+        _episode(u, 2 gwei, u.sid);
     }
 }

@@ -3427,33 +3427,26 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     /// @notice The stream id validation authorized against, pinned into
     ///         the `postOp` context (R-1, see header decision 5).
     /// @dev Returns `bytes32(0)` (base only) when no stream is linked
-    ///      or the linked stream was already cancelled at validation
-    ///      time — a cancelled stream contributed 0 quota, so there is
-    ///      nothing for `postOp` to settle against it. Otherwise returns
-    ///      the linked stream id. A controller that does not implement
-    ///      `isStreamCancelled` falls back to the linked id (the debit
-    ///      in `postOp` stays authoritative for it).
+    ///      or no coded controller is configured. Otherwise returns
+    ///      the linked stream id — INCLUDING when the stream is
+    ///      already paused/cancelled at validation (R-23 F-C,
+    ///      superseding the D1 pin-`bytes32(0)` rule): admission for
+    ///      an inactive stream is base-only, but pinning the id lets
+    ///      `postOp` run the pause/cancel fallback branch, which
+    ///      consumes `min(settled, accrued - spent)` of stream quota
+    ///      via `debitFallback`. Pinning 0 (D1) left that quota
+    ///      intact for double exposure after unpause/re-authorize.
+    ///      The debit path stays authoritative: an unpinned
+    ///      controller is never called (pin-first fallback), and a
+    ///      stream that reactivates before `postOp` settles against
+    ///      quota normally.
     function _boundStreamId(bytes32 policyId, address user) internal view returns (bytes32) {
         bytes32 streamId = streamOf[policyId][user];
         if (streamId == bytes32(0)) return bytes32(0);
         if (address(streamController) == address(0) || address(streamController).code.length == 0) {
             return bytes32(0);
         }
-        // Phase 8.5.15 (CH-49): gas-capped like its twin in the lib's
-        // `_streamWiringStatus` — an unstipended call here let a
-        // burning stream controller inflate validation without bound.
-        // Phase 8.5.18 (R-23 D1): pause parity — a PAUSED stream pins
-        // `bytes32(0)` exactly like a cancelled one, so the op is
-        // authorized and settled base-only. One combined read
-        // (`isStreamInactive` = cancelled OR paused) keeps this the
-        // same single call (and the same bytecode size) as the
-        // cancelled-only read it replaces. A controller that does not
-        // implement it falls back to the linked id (pre-D1 behaviour).
-        try streamController.isStreamInactive{gas: VALIDATION_STREAM_CALL_GAS}(streamId) returns (bool inactive) {
-            return inactive ? bytes32(0) : streamId;
-        } catch {
-            return streamId;
-        }
+        return streamId;
     }
 
 

@@ -2655,11 +2655,13 @@ library GasPassPaymasterLib {
             // stream that would otherwise validate Ok — exactly the
             // gap shape (active, authorized, existing stream with
             // the wrong policy). An INACTIVE stream never reaches
-            // this line (it returns Cancelled above), which is safe:
-            // `_boundStreamId` pins bytes32(0) for inactive streams,
-            // so postOp never debits them and a mismatched
-            // cancelled/paused link can never reach
-            // `onlyPolicyPaymaster`. Placed last also keeps the
+            // this line (it returns Cancelled above); since R-23 F-C
+            // `_boundStreamId` pins inactive ids so postOp can
+            // debitFallback, and a mismatched cancelled/paused link
+            // reaching `debitFallback` is safe: the controller
+            // requires the caller to be the paymaster bound to the
+            // stream's OWN policy, and the lib catches any revert
+            // (`FallbackDebitFailed`) while base settlement records. Placed last also keeps the
             // `getStream` call cheap: the stream's storage slots
             // are already warm from the `isStreamInactive` /
             // `accruedQuota` reads above. An unreadable read fails
@@ -2672,8 +2674,8 @@ library GasPassPaymasterLib {
             // Phase 8.5.84 (S1): the stream's OWN user must equal
             // the op sender — same placement rationale as the
             // policy check above (inactive streams never reach
-            // here and pin bytes32(0), so a mismatched cancelled
-            // link still settles base-only).
+            // here; a mismatched cancelled link settles base-only
+            // with the F-C debit attempt caught as above).
             if (streamUser != user) return StreamWiringStatus.StreamUserMismatch;
             return StreamWiringStatus.Ok;
         } catch {
