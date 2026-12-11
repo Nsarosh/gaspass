@@ -458,6 +458,24 @@ git-ignored — they hold simulated addresses, never commit them.)
    (self-hosted bundler + Debug-API endpoint + live round-trip test).
    Deployment alone is not a live system.
 
+### Live UserOp submission — AA95 out-of-gas fix (`forge -g 250`)
+
+**Evidence (live proof, Phase 8.5.76):** the first live sponsored UserOp
+(op1) failed with **AA95 (out of gas)** at a 650,378 gas limit; re-submitting
+with a 1,500,000 gas limit succeeded cleanly (op2/op3). The recorded fix is
+to pass a generous gas multiplier to Foundry when scripting live UserOp /
+`handleOps` submissions:
+
+```sh
+forge script <LiveUserOpScript> --rpc-url <atlantic-rpc> -g 250 --broadcast ...
+```
+
+`-g 250` sets the gas estimate multiplier to 250%, so the transaction gas
+limit is padded well above the raw estimate instead of landing near the
+650k level that produced AA95. Do not submit live UserOps with default gas
+estimation on Atlantic; if AA95 recurs, raise the explicit gas limit toward
+the proven-clean 1,500,000 rather than retrying at the same limit.
+
 ---
 
 ## 4. Re-running, upgrading, and re-deploying
