@@ -2,6 +2,16 @@
 
 ## 0.1.1 — prepared, not yet published
 
+- ERC-7677 paymaster web-service adapter (`createPaymasterRpcHandler`,
+  `buildPaymasterServiceCapability`, `PAYMASTER_RPC.md`): wallets can
+  request GasPass sponsorship via `pm_getPaymasterStubData` /
+  `pm_getPaymasterData`; stub is final (`isFinal: true`) because
+  paymasterData carries no signature. Chain/EntryPoint/policy pinned.
+- ERC-7769 bundler completeness: `BundlerClient.chainId()`,
+  `assertIdentity({chainId, entryPoint})` (wired into
+  `executeSponsoredCall` — EntryPoint-only checks cannot catch a
+  wrong-chain bundler), and `getUserOperationByHash()`.
+
 Not yet published or verified on the registry; entries below describe
 the prepared tree only.
 

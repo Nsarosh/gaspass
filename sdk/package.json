@@ -56,7 +56,8 @@
     "INTEGRATION_GUIDE.md",
     "FORECAST.md",
     "LICENSE",
-    "POLICY_OPTIMIZER.md"
+    "POLICY_OPTIMIZER.md",
+    "PAYMASTER_RPC.md"
   ],
   "repository": {
     "type": "git",

@@ -575,7 +575,7 @@ describe('pre-reservation hashes the FINAL UserOp (Phase 8.3, R1 step b)', () =>
     let submittedOp: BundlerUserOperation | undefined;
     const stubBundler = {
       estimateUserOperationGas: async () => estimate,
-      supportedEntryPoints: async () => [ENTRYPOINT_V07_ADDRESS],
+      assertIdentity: async () => {},
       sendUserOperation: async (op: BundlerUserOperation, entryPointAddress: Address) => {
         submittedOp = op;
         return getUserOperationHash({

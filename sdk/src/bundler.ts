@@ -1,8 +1,13 @@
 /**
  * bundler.ts — minimal JSON-RPC client for a self-hosted ERC-4337 bundler.
  *
- * Methods used (ERC-4337 v0.7 bundler API):
- * - `eth_supportedEntryPoints` — sanity check that the bundler serves our EntryPoint;
+ * Methods used (ERC-7769 JSON-RPC API for ERC-4337, v0.7 shapes):
+ * - `eth_chainId` + `eth_supportedEntryPoints` — bundler identity check
+ *   (chain AND EntryPoint; the canonical EntryPoint v0.7 address is the
+ *   same on every chain, so the EntryPoint list alone cannot tell an
+ *   Atlantic bundler from a wrong-chain one);
+ * - `eth_getUserOperationByHash` — look an op up by hash (pending vs
+ *   included vs unknown) without waiting for a receipt;
  * - `eth_estimateUserOperationGas` — gas estimation (no padding added: on
  *   Pharos the sponsor is charged by gas_limit, so padding only costs the
  *   sponsor more — see ARCHITECTURE.md §2.3);
@@ -94,6 +99,44 @@ export interface UserOperationReceipt {
  * both types are in scope to avoid confusion.
  */
 export type GasPassUserOperationReceipt = UserOperationReceipt;
+
+/**
+ * A UserOperation as returned by `eth_getUserOperationByHash`
+ * (ERC-7769), strictly parsed: quantities are `bigint`, byte fields
+ * are validated hex. `blockNumber`/`blockHash`/`transactionHash` are
+ * `null` while the op is only pending in the bundler's mempool.
+ */
+export interface UserOperationByHash {
+  userOperation: {
+    sender: Address;
+    nonce: bigint;
+    factory?: Address;
+    factoryData?: Hex;
+    callData: Hex;
+    callGasLimit: bigint;
+    verificationGasLimit: bigint;
+    preVerificationGas: bigint;
+    maxFeePerGas: bigint;
+    maxPriorityFeePerGas: bigint;
+    paymaster?: Address;
+    paymasterVerificationGasLimit?: bigint;
+    paymasterPostOpGasLimit?: bigint;
+    paymasterData?: Hex;
+    signature: Hex;
+  };
+  entryPoint: Address;
+  blockNumber: bigint | null;
+  blockHash: Hex | null;
+  transactionHash: Hex | null;
+}
+
+/** Expected bundler identity for {@link BundlerClient.assertIdentity}. */
+export interface BundlerIdentityExpectation {
+  /** EIP-155 chain ID the bundler must report via `eth_chainId`. */
+  chainId: number;
+  /** EntryPoint the bundler must list in `eth_supportedEntryPoints`. */
+  entryPoint: Address;
+}
 
 interface JsonRpcErrorObject {
   code: number;
@@ -298,6 +341,15 @@ function parseBundlerBytes32(value: unknown, what: string): Hex {
   return value as Hex;
 }
 
+function parseBundlerBytes(value: unknown, what: string): Hex {
+  if (typeof value !== 'string' || !/^0x(?:[0-9a-fA-F]{2})*$/.test(value)) {
+    throw new BundlerError(`Bundler returned a malformed ${what}: expected even-length hex bytes.`, {
+      details: { field: what },
+    });
+  }
+  return value as Hex;
+}
+
 export class BundlerClient {
   private readonly url: string;
   private readonly requestTimeoutMs: number;
@@ -411,6 +463,150 @@ export class BundlerClient {
       });
     }
     return raw.map((ep, i) => parseBundlerAddress(ep, `supportedEntryPoints[${i}]`));
+  }
+
+  /** EIP-155 chain ID this bundler serves (`eth_chainId`, ERC-7769). */
+  async chainId(): Promise<number> {
+    const raw = await this.request<unknown>('eth_chainId', []);
+    const value = parseHexQuantity(raw, 'chainId');
+    if (value <= 0n || value > BigInt(Number.MAX_SAFE_INTEGER)) {
+      throw new BundlerError(`Bundler eth_chainId returned an implausible chain ID: ${value}.`, {
+        details: { method: 'eth_chainId', value: value.toString() },
+      });
+    }
+    return Number(value);
+  }
+
+  /**
+   * Fail fast unless this bundler serves BOTH the expected chain and
+   * the expected EntryPoint. The EntryPoint check alone is not a
+   * chain check: the canonical EntryPoint v0.7 lives at the same
+   * address on every chain, so a bundler pointed at Pharos Pacific
+   * mainnet (1672) or any other network happily lists "our"
+   * EntryPoint while every op submitted to it is for the wrong chain
+   * (wrong userOpHash domain, wrong paymaster, wasted reservation).
+   * Chain is checked first so the error names the real mismatch.
+   */
+  async assertIdentity(expected: BundlerIdentityExpectation): Promise<void> {
+    if (!Number.isSafeInteger(expected.chainId) || expected.chainId <= 0) {
+      throw new ConfigurationError(
+        `assertIdentity chainId must be a positive integer, got: ${String(expected.chainId)}.`,
+      );
+    }
+    const reportedChainId = await this.chainId();
+    if (reportedChainId !== expected.chainId) {
+      throw new ConfigurationError(
+        `Bundler reports chain ID ${reportedChainId} via eth_chainId, but the config expects ${expected.chainId}. Refusing to submit to a wrong-chain bundler (the canonical EntryPoint address is identical on every chain, so eth_supportedEntryPoints cannot catch this).`,
+        { details: { reported: reportedChainId, expected: expected.chainId } },
+      );
+    }
+    const entryPoints = await this.supportedEntryPoints();
+    if (!entryPoints.some((ep) => ep.toLowerCase() === expected.entryPoint.toLowerCase())) {
+      throw new ConfigurationError(
+        `The bundler does not list EntryPoint ${expected.entryPoint} in eth_supportedEntryPoints (got: ${entryPoints.join(', ') || 'none'}). Check the bundler's chain config.`,
+        { details: { entryPoint: expected.entryPoint, supported: entryPoints } },
+      );
+    }
+  }
+
+  /**
+   * Look a UserOp up by hash (`eth_getUserOperationByHash`, ERC-7769).
+   * `null` means the bundler does not know the op (never accepted, or
+   * already dropped); a result with null block fields is pending in
+   * the mempool; non-null block fields mean included. Every field is
+   * strictly parsed — a malformed/adversarial bundler answer throws
+   * instead of being reported as a real op.
+   */
+  async getUserOperationByHash(userOpHash: Hex): Promise<UserOperationByHash | null> {
+    const hash = assertBytes32(userOpHash, 'userOpHash');
+    const raw = await this.request<unknown>('eth_getUserOperationByHash', [hash]);
+    if (raw === null) return null;
+    if (typeof raw !== 'object' || Array.isArray(raw)) {
+      throw new BundlerError('Bundler returned a malformed UserOperation (not an object).', {
+        details: { userOpHash: hash },
+      });
+    }
+    const r = raw as Record<string, unknown>;
+    const op = (r.userOperation ?? r) as Record<string, unknown>;
+    if (op === null || typeof op !== 'object' || Array.isArray(op)) {
+      throw new BundlerError('Bundler returned a malformed UserOperation (missing userOperation).', {
+        details: { userOpHash: hash },
+      });
+    }
+    const hasFactory = op.factory !== undefined && op.factory !== null;
+    const hasFactoryData = op.factoryData !== undefined && op.factoryData !== null;
+    if (hasFactory !== hasFactoryData) {
+      throw new BundlerError(
+        'Bundler returned a UserOperation with only one of factory/factoryData (ERC-7769: both or neither).',
+        { details: { userOpHash: hash } },
+      );
+    }
+    const paymasterFields = [
+      'paymaster',
+      'paymasterVerificationGasLimit',
+      'paymasterPostOpGasLimit',
+      'paymasterData',
+    ] as const;
+    const presentPaymaster = paymasterFields.filter(
+      (f) => op[f] !== undefined && op[f] !== null,
+    );
+    if (presentPaymaster.length !== 0 && presentPaymaster.length !== paymasterFields.length) {
+      throw new BundlerError(
+        `Bundler returned a UserOperation with a partial paymaster group (${presentPaymaster.join(', ')}; ERC-7769: all four or none).`,
+        { details: { userOpHash: hash } },
+      );
+    }
+    const nullableBytes32 = (v: unknown, what: string): Hex | null =>
+      v === null || v === undefined ? null : parseBundlerBytes32(v, what);
+    return {
+      userOperation: {
+        sender: parseBundlerAddress(op.sender, 'userOperation.sender'),
+        nonce: parseHexQuantity(op.nonce, 'userOperation.nonce'),
+        ...(hasFactory
+          ? {
+              factory: parseBundlerAddress(op.factory, 'userOperation.factory'),
+              factoryData: parseBundlerBytes(op.factoryData, 'userOperation.factoryData'),
+            }
+          : {}),
+        callData: parseBundlerBytes(op.callData, 'userOperation.callData'),
+        callGasLimit: parseUint128Quantity(op.callGasLimit, 'userOperation.callGasLimit'),
+        verificationGasLimit: parseUint128Quantity(
+          op.verificationGasLimit,
+          'userOperation.verificationGasLimit',
+        ),
+        preVerificationGas: parseUint128Quantity(
+          op.preVerificationGas,
+          'userOperation.preVerificationGas',
+        ),
+        maxFeePerGas: parseUint128Quantity(op.maxFeePerGas, 'userOperation.maxFeePerGas'),
+        maxPriorityFeePerGas: parseUint128Quantity(
+          op.maxPriorityFeePerGas,
+          'userOperation.maxPriorityFeePerGas',
+        ),
+        ...(presentPaymaster.length === paymasterFields.length
+          ? {
+              paymaster: parseBundlerAddress(op.paymaster, 'userOperation.paymaster'),
+              paymasterVerificationGasLimit: parseUint128Quantity(
+                op.paymasterVerificationGasLimit,
+                'userOperation.paymasterVerificationGasLimit',
+              ),
+              paymasterPostOpGasLimit: parseUint128Quantity(
+                op.paymasterPostOpGasLimit,
+                'userOperation.paymasterPostOpGasLimit',
+              ),
+              paymasterData: parseBundlerBytes(op.paymasterData, 'userOperation.paymasterData'),
+            }
+          : {}),
+        signature: parseBundlerBytes(op.signature, 'userOperation.signature'),
+      },
+      entryPoint: parseBundlerAddress(r.entryPoint, 'entryPoint'),
+      blockNumber:
+        r.blockNumber === null || r.blockNumber === undefined
+          ? null
+          : parseHexQuantity(r.blockNumber, 'blockNumber'),
+      blockHash: nullableBytes32(r.blockHash, 'blockHash'),
+      transactionHash: nullableBytes32(r.transactionHash, 'transactionHash'),
+    };
   }
 
   /** Ask the bundler to estimate gas for an (unsigned or dummy-signed) UserOp. */
