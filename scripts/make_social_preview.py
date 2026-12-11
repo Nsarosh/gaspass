@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""Regenerate docs/social-preview.png (1280x640, Frost Blue x Deep Graphite).
+
+Text/stat card, NOT a dashboard screenshot: it makes no live-state claim.
+Counts must be updated here whenever the suites change, then re-run:
+    python3 scripts/make_social_preview.py
+Owner upload steps: docs/SOCIAL_PREVIEW.md (agent never changes repo settings).
+"""
+from PIL import Image, ImageDraw, ImageFont
+
+W, H = 1280, 640
+BG = (10, 25, 34)          # deep graphite-blue
+FROST = (75, 196, 222)     # #4BC4DE
+INK = (240, 248, 251)
+MUTED = (159, 184, 196)
+CARD = (16, 42, 54)
+BORDER = (38, 84, 102)
+
+STATS = [
+    ("1,680/0/0", "Foundry"),
+    ("315/315", "SDK"),
+    ("735/735", "App"),
+    ("419/419", "Detector"),
+]
+SUBLINE = "5 live UserOps (op1-op5) - full-stack grant + op5, I1 wei-exact"
+
+FONT_PATHS = [
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
+]
+BOLD_PATHS = [
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+    "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf",
+]
+
+
+def font(paths, size):
+    for p in paths:
+        try:
+            return ImageFont.truetype(p, size)
+        except OSError:
+            continue
+    return ImageFont.load_default()
+
+
+def main():
+    img = Image.new("RGB", (W, H), BG)
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, 14, H], fill=FROST)
+
+    # Logo mark + wordmark
+    d.rounded_rectangle([72, 56, 136, 120], 14, fill=FROST)
+    d.text((88, 66), "G", font=font(BOLD_PATHS, 44), fill=(8, 32, 42))
+    d.text((156, 58), "GasPass", font=font(BOLD_PATHS, 56), fill=INK)
+    d.text((158, 122), "Security Command Center", font=font(FONT_PATHS, 24), fill=MUTED)
+
+    d.text((72, 196), "Gas sponsorship infrastructure", font=font(BOLD_PATHS, 52), fill=INK)
+    d.text((72, 258), "for Pharos Atlantic", font=font(BOLD_PATHS, 52), fill=FROST)
+    d.text((72, 336), "Bounded sponsorship. Wei-exact, re-runnable proof.",
+           font=font(FONT_PATHS, 27), fill=INK)
+    d.text((72, 380), "ERC-4337 paymaster - preflight guard - receipt reconciliation",
+           font=font(FONT_PATHS, 23), fill=MUTED)
+    d.text((72, 414), "Deterministic AI intelligence - no LLM, advisory only",
+           font=font(FONT_PATHS, 23), fill=MUTED)
+    d.text((72, 448), SUBLINE, font=font(FONT_PATHS, 23), fill=FROST)
+
+    # Stat cards
+    x, y, cw, ch, gap = 72, 510, 218, 88, 18
+    for value, label in STATS:
+        d.rounded_rectangle([x, y, x + cw, y + ch], 12, fill=CARD, outline=BORDER, width=2)
+        vf = font(BOLD_PATHS, 32)
+        tw = d.textlength(value, font=vf)
+        d.text((x + (cw - tw) / 2, y + 14), value, font=vf, fill=FROST)
+        lf = font(FONT_PATHS, 20)
+        tw = d.textlength(label, font=lf)
+        d.text((x + (cw - tw) / 2, y + 54), label, font=lf, fill=MUTED)
+        x += cw + gap
+
+    d.text((W - 210, H - 52), "chain 688689", font=font(FONT_PATHS, 22), fill=MUTED)
+
+    out = "docs/social-preview.png"
+    img.save(out, optimize=True)
+    print(f"wrote {out} {img.size[0]}x{img.size[1]}")
+
+
+if __name__ == "__main__":
+    main()

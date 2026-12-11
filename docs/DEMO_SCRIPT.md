@@ -45,22 +45,22 @@ reachable. No re-render was performed in the session that wrote this
 note (fresh live captures + owner release approval are prerequisites).
 
 **First screenshot (submission form / opening slide):**
-`app/docs/screenshots/final-live-proof-verification.png` (pre-Frost
-emerald capture — labelled as such; current UI is Frost Blue
-`#4BC4DE`, inventory in `docs/SCREENSHOTS.md`) — the Proof &
-Verification screen captured against live chain reads at block
-34,403,936. It shows, in one frame: the four trust axes (environment /
-RPC connection / configured-address check / historical verified
-deployment record, kept separate), the evidence-record banner ("not
-demo data, not live feed"), deployed commit `91998ce`,
-VerifyDeployment 24/0/0, and the live UserOps shown in that capture
-(op2/op3 succeeded, op1 failed AA95; op4 real target call came later
-and is in the current dashboard evidence). It is a capture, not current state: the
-configured-address axis honestly reads UNKNOWN for that session, and
-the caption must say so. Do not use the Overview capture
-(`final-live-overview.png`) first — it shows an empty inspection form.
-Runners-up, in order: `final-live-security-center.png`,
-`11-proof-verification-dark.png` (demo-labelled variant).
+`app/docs/screenshots/frost-live-overview-dark.png` (Frost Blue
+`#4BC4DE`, captured 2026-12-12 against live Atlantic reads at block
+34,441,689; inventory + capture method in `docs/SCREENSHOTS.md`) — the
+Overview first screen. It shows, in one frame: the four trust axes
+(environment LIVE / RPC connected chain 688689 / configured-address
+check verified for the session / historical verified deployment
+record, kept separate), the prefilled inspection values, and the
+proof-first strip (five verified live UserOps op1–op5, I1 identity
+recomputed in-browser, honest limits R-23 OPEN / streams OFF). It is a
+capture, not current state, and the caption must say so.
+Runners-up, in order: `frost-live-proof-dark.png` (Proof &
+Verification, block 34,441,706; note its evidence card still reads
+"LIVE USEROPS 4 / op2/op3/op4" — a stale-copy defect in that card,
+flagged 2026-12-12, Overview is current at 5),
+`frost-live-security-dark.png`, `frost-live-overview-mobile.png`.
+The pre-Frost emerald `final-live-*.png` captures are superseded.
 
 ## Script
 

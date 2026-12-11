@@ -1,5 +1,32 @@
 # CHANGELOG — GasPass
 
+## Presentation pass S2 (2026-12-12): live Frost screenshots, social preview, form draft
+
+- **Fresh genuine live screenshots** captured 2026-12-12 from a local
+  production build reading the public Atlantic RPC read-only (sandbox
+  proxy CA is absent from headless Chrome's NSS store, so a local
+  read-only RPC forwarder was used; hosted demo + RPC verified 200 /
+  chain 688689 directly): `frost-live-overview-dark.png` (block
+  34,441,689, new README hero), proof (34,441,706), security
+  (34,441,747), AI (34,441,809, cards still loading — labelled),
+  mobile overview (34,441,779). Inventory/method in
+  `docs/SCREENSHOTS.md`. Defect flagged in frame: Proof evidence card
+  still reads "LIVE USEROPS 4 / op2/op3/op4" (current record 5).
+- **Social preview regenerated** (`scripts/make_social_preview.py`):
+  1280×640 Frost Blue card, current counts 1,680/315/735/419 + 5 live
+  UserOps line (previous card showed 1,628/672); owner upload pending,
+  steps in `docs/SOCIAL_PREVIEW.md`.
+- **Form draft final polish** (`docs/submission/FINAL_FORM_DRAFT.md`):
+  five UserOps + op5 paragraph, four topologies, AI suite + monitor
+  bullets, bundle 122 files, OSV dependency status, detector suites in
+  verification steps; owner placeholders only remain. Submission
+  preview re-rendered (1400×3477, Frost accent).
+- Evaluator checklist: full-stack/op5 row + current header; README
+  15-min path op1–op5; LIMITATIONS app count 735; competitor re-run
+  `reports/COMPETITOR_SCAN_2026-12-12.md` (public GitHub search only).
+  Bundle mirrors re-synced (122 files). No deploy/spend/tx/submit/
+  email/upload; R-23 OPEN, streams OFF.
+
 ## Full-stack grant (step 19) + op5 handleOps proof (2026-12-12)
 
 - **Grant registered live** (owner authorization ~01:24 Dhaka, shared

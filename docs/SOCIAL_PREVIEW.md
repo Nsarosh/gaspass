@@ -9,13 +9,16 @@ to prepare it at the right size, and the exact steps.
 
 - **Size:** 1280 × 640 px (GitHub's recommended social preview size;
   PNG/JPG/GIF, under 1 MB).
-- **Prepared asset (2026-12-11): `docs/social-preview.png`** — a
+- **Prepared asset (regenerated 2026-12-12): `docs/social-preview.png`** — a
   1280 × 640 Frost Blue (`#4BC4DE`) × Deep Graphite card generated
-  locally (58 KB). It is a text/stat card, **not** a dashboard
-  screenshot, so it makes no live-state claim; the counts on it
-  (Foundry 1,680/0/0, SDK 315/315, app 712/712, detector 419/419)
-  were current when generated — regenerate it if counts change
-  before upload.
+  locally (~64 KB, under GitHub's 1 MB limit; verified 1280×640 PNG).
+  It is a text/stat card, **not** a dashboard screenshot, so it makes
+  no live-state claim; the counts on it (Foundry 1,680/0/0, SDK
+  315/315, app 735/735, detector 419/419) plus the "5 live UserOps
+  (op1-op5) — full-stack grant + op5, I1 wei-exact" line are current
+  at regeneration. (The previous card still showed 1,628/672.)
+  Regenerate before upload if counts change:
+  `python3 scripts/make_social_preview.py` (update STATS/SUBLINE there).
 - **Why not a screenshot:** the previous recommendation
   (`app/docs/screenshots/final-live-proof-verification.png`) is a
   pre-Frost emerald capture showing 3 UserOps and "no live detector
@@ -40,5 +43,6 @@ to prepare it at the right size, and the exact steps.
 
 ## Status
 
-Asset prepared 2026-12-11 (`docs/social-preview.png`); not uploaded.
+Asset regenerated 2026-12-12 (`docs/social-preview.png`, 1280×640,
+current counts); not uploaded.
 Pending owner action; no agent has changed repository settings.

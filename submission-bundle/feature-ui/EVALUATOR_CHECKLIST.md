@@ -1,8 +1,10 @@
 # Evaluator Checklist — GasPass (Build Gasless on Pharos)
 
-Current at 2026-12-11 (Foundry 1,680/0/0, SDK 315/315, app 735/735,
+Current at 2026-12-12 (Foundry 1,680/0/0, SDK 315/315, app 735/735,
 detector 419/419, intelligence 40/40, monitor 59/59; ScopedAuthorization
-proof unit live, S1-02/03/04 in repo not live). This page maps each judging criterion to the
+proof unit live AND full-stack unit live with registered grant, live
+scope discrimination, and op5 sponsored UserOp — five live UserOps
+op1-op5, I1 wei-exact on all four successes). This page maps each judging criterion to the
 exact place its evidence lives — file, transaction hash, or command —
 so nothing has to be taken on trust. Repository:
 https://github.com/Nsarosh/gaspass (public, `main`, MIT). Chain: Pharos
@@ -70,6 +72,7 @@ open confirmation.
 | Preflight-guard CLI: accept/reject/limited verdict + Decision code + remediation, `--json` mode, exit codes 0/2/3/1; preflight only, no transaction | `sdk/PREFLIGHT_CLI.md`, `sdk/examples/preflight-cli.ts`, pinned by `sdk/test/preflight-cli.test.ts`; parity cases re-run by `./judge-repro.sh` step 5 |
 | Native willPay policy adapter (deployed policy ledger, parity only): GasPass quota discipline for the native type-`0x53` path, Decision 0/8/9 parity | `contracts/native/GasPassWillPayPolicy.sol` deployed `0x044636D5c9C8c1d8061FACBBa4722183f3242DfA`, `docs/NATIVE_WILLPAY_ADAPTER.md`, `evidence/native-willpay-adapter/`, `tests/unit/GasPassWillPayPolicy.t.sol` (35 tests) — own-funded ledger, holds no funds, pays no gas, organizer-gated funding not performed, ABI differs from ChallengeSponsor's, no live native claim |
 | Real target call live (Option A): ReferenceApp `run(1)` through the unit paymaster, direct `handleOps`, I1 wei-exact | `evidence/live-target-call/` (handleOps tx `0x78f75f252e4755a6522b76d886cc01cc607c78bb0ee3f842835767872e4dd168`, block 34,421,761) — no bundler claim |
+| Full-stack unit live: scope enforcement + defender + reservation, grant, op5 | Paymaster `0xE99EBb90b55cCD63dE0C5e9942809C388f8d81B7` (registry `0x229470a14bb09BBc1f8830D8F1a1E5713fF47878`, ScopedAuthorization `0xA6b9fe4383Bd81339371ba15F41839c2fF1D38C1`, defender `0x56DE1710Bdd9f186f3355307617E333ae3F80F7E`, reservation `0x61FAa2e4716D2D1270f360Ad1BdcD62066f49bA6`, EP deposit 0.1 PHRS pre-op5, isLive=true, streams OFF, verification 67/67); grant tx `0xbe2801a8ee58a11f2839f67a9c7784e718a9b0cc304927ad9a297de3cde7066f` (block 34,439,906), live in/out-of-scope discrimination, op5 sponsored `run(1)` via direct `handleOps` tx `0x1e3ae6335bba1d4551dab2b80c42454fd3c2691dfa3c39d0f70fb083c7a7a6d1` (block 34,440,348, success=true, actualGasCost 680,425 gwei, settled 923,845 = 273,845 + 650,000, I1 wei-exact; bundler unproven) — `evidence/full-stack-redeploy/` |
 | ScopedAuthorization scope enforcement live on proof unit | Paymaster `0x39786a85EB2A5f5199B6D8423Ca9f16e26C178E4` (registry `0x45fE53C26ded609f1F8d240270d303e99555096e`, ScopedAuthorization `0x6BD64643d244386462bEcdbD4a90bF62C60e7e7f`, EP deposit 0.045 PHRS, defender/stream/reservation = 0, no sponsored UserOp claimed; singleton/unit scope-blind; S1-02/03/04 in repo, not live on proof unit) — `evidence/scoped-authorization-deploy/RESULT.md`, `docs/LIMITATIONS.md` #13/#14 |
 | AI Sponsorship Intelligence Suite (deterministic, advisory-only, no LLM) | `detector/intelligence/` (risk predictor + attack patterns, score transparency: rule-based score, not a probability), `app/src/copilot.ts`, `app/src/aiIntelligence.ts`, `docs/AI_SAFETY_BOUNDARIES.md`; live detector feed browser-local 10,000-block singleton window |
 | Demo | `docs/DEMO_SCRIPT.md` (<3 min script, current counts); demo video v3: https://github.com/Nsarosh/gaspass/releases/tag/demo-v3 — **stale proof beat** (Foundry 1,527/SDK 301/app 307/commit `98a2450`, pre-op4/AI/Frost Blue/proof unit; see `docs/DEMO_SCRIPT.md` staleness note — do not cite video counts as current). Hosted demo: https://nsarosh.github.io/gaspass/ |
@@ -149,8 +152,9 @@ receipt source the evaluator trusts (`sdk/RECONCILE.md`).
 
 No production-ready or fully-secure claim; no independent external
 audit (in-repo audits are agent/model audits — `FINAL_AUDIT_REPORT.md`,
-`SECURITY_REPORT.md`); a real target call is proven live via direct
-`handleOps` only (op1 AA95 and the op4 gasLimit deviation disclosed);
+`SECURITY_REPORT.md`); real target calls are proven live via direct
+`handleOps` only — op4 (unit) and op5 (full-stack, scoped grant) —
+(op1 AA95 and the op4 gasLimit deviation disclosed);
 no public bundler / bundler transport unproven; no live native
 sponsorship (willPay adapter deployed as a parity-only policy
 ledger). Full

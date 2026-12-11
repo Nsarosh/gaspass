@@ -1,21 +1,24 @@
 # GasPass — Final Submission Form Draft (paste-ready, NOT submitted)
 
-Phase 8.5.98 (Sergeant 2), 2026-12-11 — final paste-ready update of the
-Phase 8.5.94 Session 9 draft. **Nothing in this file has been submitted
+Updated 2026-12-12 (Sergeant S2, presentation pass) — final paste-ready
+update of the Phase 8.5.98 draft. **Nothing in this file has been submitted
 or emailed.** (The demo video v3 release, the public repo, and the hosted demo
 https://nsarosh.github.io/gaspass/ are already live.) Owner final go + live-form screenshot
 remain hard gates (see `SUBMISSION_DAY_RUNBOOK.md`). Current evidence
-state: Foundry 1,680/0/0, SDK 315/315, app 735/735, submission bundle
-109 files, kata evidence pack, `./judge-repro.sh`, preflight-guard CLI,
+state: Foundry 1,680/0/0, SDK 315/315, app 735/735, detector 419/419,
+intelligence 40/40, monitor 59/59, submission bundle 122 files, kata evidence pack, `./judge-repro.sh`, preflight-guard CLI,
 deterministic AI Sponsorship Intelligence Suite (Risk Predictor +
 Attack Pattern Intelligence + Copilot, advisory-only, no LLM connected;
 scores are rule-based with per-signal breakdowns summing to the score,
 explicitly not probabilities — no labelled attack corpus, accuracy
 unmeasured; detector 419/419, intelligence 40/40),
-native willPay adapter deployed as a parity-only policy ledger and a
-real target call proven live via direct handleOps (Option A+B,
-2026-12-11; `evidence/live-target-call/`,
-`evidence/native-willpay-adapter/`).
+native willPay adapter deployed as a parity-only policy ledger, real
+target calls proven live via direct handleOps (op4 unit + op5 full-stack
+unit; five live UserOps op1-op5 total, I1 wei-exact on all four
+successes), ScopedAuthorization proof unit + full-stack unit live with
+registered grant and live scope discrimination (`evidence/live-target-call/`,
+`evidence/native-willpay-adapter/`, `evidence/scoped-authorization-deploy/`,
+`evidence/full-stack-redeploy/`).
 
 ## Field-confirmation status (honest)
 
@@ -171,7 +174,16 @@ Solution. GasPass is that layer, as contracts + SDK + read-only dashboard:
   against the snapshot supplied on the command line; it does not prove
   that snapshot is current (a stale snapshot downgrades accept to
   limited). Guide: sdk/PREFLIGHT_CLI.md.
-- Detector: read-only Python detector + monitor; never transacts.
+- Detector/monitor: read-only Python detector (419/419) + monitor daemon
+  (59/59, cursor pipeline, fail-closed, never transacts; operator-run,
+  no hosted service) plus a browser-local live detector feed on the AI
+  screen (bounded 10,000-block window, UNKNOWN on RPC failure/empty
+  window — never rendered healthy unverified).
+- AI Sponsorship Intelligence Suite (deterministic, advisory-only, no LLM
+  connected): Risk Predictor + Attack Pattern Intelligence + Copilot with
+  per-signal score breakdowns summing to the score; scores are rule-based,
+  explicitly not probabilities (no labelled attack corpus, accuracy
+  unmeasured). Intelligence suite 40/40.
 
 How sponsorship works. An admin creates a policy (caps, budgets,
 target/selector allowlists, expiry); the sponsor funds the paymaster's
@@ -189,15 +201,18 @@ reservation validity. postOp settles reserve-inclusively; a reverted
 inner call still settles, because the sponsor paid and the spend must be
 recorded.
 
-Two topologies are deployed on Atlantic: a singleton paymaster and a
+Four topologies are deployed on Atlantic: a singleton paymaster, a
 per-policy unit paymaster (a compromised sponsor is bounded to its own
-policy's deposit). VerifyDeployment: 24 passed / 0 failed / 0 warnings
-(historical deployment record, commit 91998ce). Live proof is exactly
-four UserOps: one failed on-chain (AA95 out of gas, diagnosed by replay,
-fix recorded), three succeeded with the accounting identity
+policy's deposit), a minimal ScopedAuthorization proof unit, and a
+full-stack unit (per-op scope enforcement + defender + reservation,
+streams OFF, grant registered, live scope discrimination verified).
+VerifyDeployment: 24 passed / 0 failed / 0 warnings (historical
+deployment record, commit 91998ce). Live proof is exactly five
+UserOps: one failed on-chain (AA95 out of gas, diagnosed by replay,
+fix recorded), four succeeded with the accounting identity
 realised + unspent reserve = settled exact to the wei
 (677,057 + 241,184 = 918,241 gwei; 644,597 + 256,574 = 901,171 gwei;
-534,051 + 378,071 = 912,122 gwei).
+534,051 + 378,071 = 912,122 gwei; 680,425 + 243,420 = 923,845 gwei).
 Honest scope: op2/op3 were empty-batch no-ops under empty
 allowlists. op4 (2026-12-11) then proved a real target call:
 ReferenceApp run(1) executed through the unit paymaster via direct
@@ -211,6 +226,15 @@ allowlist ReferenceApp / 0xa444f5e9; net spend 0.000598683 PHRS vs
 transport remains unproven. Deviation disclosed in the evidence: the
 handleOps gasLimit (1,104,170) was below the declared 1,170,000 plan
 check; it succeeded.
+op5 (2026-12-12) then proved the same real target call through the
+full-stack unit under a registered scoped grant: ReferenceApp run(1)
+via direct handleOps (tx
+0x1e3ae6335bba1d4551dab2b80c42454fd3c2691dfa3c39d0f70fb083c7a7a6d1,
+block 34,440,348, success=true, actualGasCost 680,425 gwei, I1
+wei-exact: settled 923,845 = 273,845 + 650,000 gwei;
+evidence/full-stack-redeploy/). In-scope validation passes and
+out-of-scope validation reverts live; bundler transport remains
+unproven.
 
 ChallengeSponsor boundary evidence (mandatory Step 2) is executed and
 independently verified — see the transaction-hash field. It is also
@@ -284,7 +308,7 @@ hash into the form unless the form asks for a commit.)
 https://github.com/Nsarosh/gaspass/releases/tag/demo-v3
 Direct asset: https://github.com/Nsarosh/gaspass/releases/download/demo-v3/gaspass-demo-v3.mp4
 (2:30, 1080p60, captioned, synthesized sound, no voiceover; script: docs/DEMO_SCRIPT.md.
-Note: the recording predates op4/AI suite/Frost Blue/proof unit and its proof beat shows
+Note: the recording predates op4/op5/AI suite/Frost Blue/proof + full-stack units and its proof beat shows
 the then-current counts Foundry 1,527/SDK 301/app 307 — current counts are in section 5;
 do not cite the video counts as current.)
 ```
@@ -374,7 +398,7 @@ Full records: evidence/challenge-sponsor/RESULTS.md and JSON beside it in the re
 1. Clone https://github.com/Nsarosh/gaspass (public, main, MIT). Read README.md, then SUBMISSION_README.md and EVIDENCE_PACK_INDEX.md. Criterion-by-criterion evidence map + 5-minute judge path: docs/EVALUATOR_CHECKLIST.md.
 2. One-command reproduction (Node >= 20): ./judge-repro.sh from the repo root. It checks the environment, installs SDK dependencies once if needed (the one step that may need network; everything after runs offline), then runs the offline quickstart, a curated simulation/explainability/reconcile/preflight test subset, and the recorded Decision-parity cases, ending in an honest PASS/FAIL verdict with non-zero exit on any failure. No wallet, signing, secrets, or transaction. It does not run the full Foundry/app/SDK suites (step 4).
 3. Offline quickstart alone: npm --prefix sdk install (once, may need network), then npm --prefix sdk run example:quickstart. It simulates the exact quota edge (accept, Decision 0) and the +1 wei over-edge (reject, Decision 9 with remediation), reconciles boundary A and control B wei-exactly, then shows a 1-wei tamper flipping the verdict to mismatch. Expected output: docs/QUICKSTART.md. Preflight-guard CLI demo: npm --prefix sdk run preflight -- --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02 (preflight only, no transaction sent; sdk/PREFLIGHT_CLI.md lists the evidence-parity cases and exit codes).
-4. Test suites: npm --prefix sdk test (315/315; needs Anvil on PATH and forge build artifacts first — docs/QUICKSTART.md section 3 gives the exact order); dashboard app suite 735/735. Foundry: 1,680 passed / 0 failed / 0 skipped (109 suites, fully green, exit 0).
+4. Test suites: npm --prefix sdk test (315/315; needs Anvil on PATH and forge build artifacts first — docs/QUICKSTART.md section 3 gives the exact order); dashboard app suite 735/735 (npm --prefix app test, Node >= 22.18); detector 419/419 + intelligence 40/40 + monitor 59/59 (python3 -m unittest discover -s detector/tests, detector/intelligence/tests, detector/monitor/tests; adversarial 83/85 with 2 documented expected-fail findings F3/F7). Foundry: 1,680 passed / 0 failed / 0 skipped (109 suites, fully green, exit 0).
 5. On-chain check: fetch the boundary/control tx hashes from any Atlantic RPC/explorer (eth_getTransactionReceipt); confirm receipt status, the QuotaReserved log, and quota/balance state at block-1 vs the receipt block; feed those values into reconcileReceipt (sdk/RECONCILE.md). Reconciliation proves supplied pieces agree; chain truth requires a receipt source you trust.
 6. Deployment verification script: scripts/VerifyDeployment.s.sol (historical result 24/0/0 at deployment commit 91998ce; record in deployments/atlantic-testnet.json).
 Kata evidence pack: evidence/challenge-sponsor/KATA_EVIDENCE.md. Native willPay adapter (deployed policy ledger, parity only): docs/NATIVE_WILLPAY_ADAPTER.md + evidence/native-willpay-adapter/. Live target call: evidence/live-target-call/. Demo video: https://github.com/Nsarosh/gaspass/releases/tag/demo-v3 (script docs/DEMO_SCRIPT.md). Architecture: docs/ARCHITECTURE_OVERVIEW.md. Limitations one-pager: docs/LIMITATIONS.md.
@@ -428,8 +452,14 @@ block 34,439,906) with live in/out-of-scope discrimination, and op5
 block 34,440,348, success=true, actualGasCost 680,425 gwei, I1
 wei-exact) is proven through it — bundler transport remains
 unproven. The singleton/unit
-deployment is unchanged and remains scope-blind. Dependency-audit status is unknown (npm audit was
-policy-blocked — unknown, not a pass). In-repo
+deployment is unchanged and remains scope-blind. Dependency audit:
+npm audit is policy-blocked in the audit environment (unknown, not a
+pass); an OSV batch query over both lockfiles (2026-12-12, after the
+vitest 4.1.12 upgrade cleared the vitest/tinypool advisories) found
+exactly 1 vulnerable package remaining — a transitive dev-only
+@openzeppelin/contracts 3.4.2-solc-0.7 copy under account-abstraction
+dev deps, never compiled against or deployed; no 'dependencies
+clean' claim is made (docs/LIMITATIONS.md #8). In-repo
 audits are agent/model audits, not an independent external audit; no
 production-ready or fully-secure claim is made.
 ```
@@ -459,7 +489,10 @@ Registration status:    [OWNER CONFIRMATION: registered or not; if not, register
   explainability, preflight-guard CLI, kata-format evidence pack,
   one-command judge reproduction (./judge-repro.sh), native willPay
   adapter (deployed policy ledger, parity only), live target-call
-  proof (direct handleOps), judge-first
+  proofs op4 + op5 (direct handleOps), ScopedAuthorization proof unit +
+  full-stack unit with registered grant and live scope discrimination,
+  deterministic AI Sponsorship Intelligence Suite (no LLM), monitor
+  daemon + browser-local detector feed, judge-first
   README/quickstart/demo script, dashboard trust model,
   ChallengeSponsor boundary evidence.
 - "How does it protect sponsor quotas": §5 "How sponsorship works" +

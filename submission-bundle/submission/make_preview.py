@@ -14,7 +14,7 @@ MARGIN = 70
 BG = (250, 250, 248)
 INK = (24, 28, 36)
 MUTED = (96, 104, 116)
-ACCENT = (18, 92, 66)
+ACCENT = (14, 116, 144)  # Frost Blue family (#4BC4DE darkened for print contrast)
 WARN_BG = (255, 243, 214)
 WARN_INK = (122, 82, 0)
 FIELD_BG = (255, 255, 255)
@@ -78,6 +78,8 @@ FIELDS = [
      "EntryPoint 0x0000000071727De22E5E9d8BAf0edAc6f37da032\n"
      "Singleton paymaster 0x1CD0503bacfa3De01239C38987308c718A67e50E\n"
      "Unit paymaster 0x0430bd041cFdc7b151b306644afcC7a9AF0af5Fc\n"
+     "Proof unit 0x39786a85EB2A5f5199B6D8423Ca9f16e26C178E4\n"
+     "Full-stack unit 0xE99EBb90b55cCD63dE0C5e9942809C388f8d81B7 (grant + op5 live)\n"
      "[Full table incl. registry/defender/reservation + challenge "
      "contracts: draft section 8.] Streams OFF.", True),
     ("Transaction hashes / evidence",
@@ -89,29 +91,37 @@ FIELDS = [
      "quota 0.01 -> 0.00985 PROS, sender delta 0\n"
      "Zero-spend: exact edge Decision 0; +1 wei Decision 9; "
      "gasLimit 300,001 Decision 8; zero quota Decision 9.\n"
-     "Live UserOps op2/op3/op4 success, I1 identity wei-exact; "
-     "op4 real run(1) target call, direct handleOps, bundler unproven.", True),
+     "Live UserOps op1-op5: op1 failed AA95 (disclosed); op2/op3/op4/op5 "
+     "success, I1 identity wei-exact; op4/op5 real run(1) target calls, "
+     "direct handleOps, bundler unproven. op5 tx 0x1e3ae633...a6d1, "
+     "block 34,440,348.", True),
     ("Verification steps",
      "Clone repo -> ./judge-repro.sh (one command: quickstart "
      "exact-edge accept / +1 wei reject / reconcile / 1-wei tamper, "
      "curated tests, preflight Decision-parity; honest PASS/FAIL). "
-     "Foundry 1,628/0/0, SDK 315/315, app 653/653. "
+     "Foundry 1,680/0/0, SDK 315/315, app 735/735, detector 419/419, "
+     "intelligence 40/40, monitor 59/59. "
      "[Full steps: draft section 10.]",
      False),
-    ("New evidence (Phase 8.5.97)",
+    ("New evidence (proof + full-stack units, AI suite)",
      "Kata evidence pack: evidence/challenge-sponsor/KATA_EVIDENCE.md "
      "(6 per-case boundary records). Preflight-guard CLI: "
      "npm --prefix sdk run preflight (accept/reject/limited, "
      "Decision 0/8/9, no transaction sent). Native willPay adapter: "
      "deployed parity-only policy ledger 0x044636D5c9C8c1d8061FACBBa4722183f3242DfA, "
-     "35 tests, holds no funds/pays no gas, no live native sponsorship.", False),
+     "35 tests, holds no funds/pays no gas, no live native sponsorship. "
+     "ScopedAuthorization proof unit + full-stack unit live (grant "
+     "registered, live scope discrimination, op5 I1 wei-exact). "
+     "Deterministic AI suite (no LLM, advisory-only); monitor 59/59 + "
+     "browser-local detector feed (UNKNOWN on RPC failure).", False),
     ("Tech stack",
      "Solidity (ERC-4337, Foundry), TypeScript SDK, React dashboard "
      "(read-only), Python detector/monitor (read-only).", False),
     ("Limitations",
      "R-23 OPEN; fully-configured QuotaEngine advisory-only; real target "
-     "call proven via direct handleOps only (bundler unproven); streams OFF; "
-     "no public bundler; detector feed unwired; native willPay adapter "
+     "calls op4/op5 proven via direct handleOps only (bundler unproven); "
+     "streams OFF; no public bundler; detector feed browser-local "
+     "(10,000-block window, UNKNOWN on RPC failure); native willPay adapter "
      "deployed parity-only; agent/model audits only — no external-audit / "
      "production-ready claim.", False),
     ("Team / contact / socials",
@@ -176,7 +186,7 @@ def main():
            font=F_SUB, fill=MUTED)
     y += 38
     d.text((MARGIN, y),
-           "Atlantic testnet (chain 688689) · cohort_50 · Phase 8.5.98",
+           "Atlantic testnet (chain 688689) · cohort_50 · updated 2026-12-12",
            font=F_SUB, fill=MUTED)
     y += 52
     d.rounded_rectangle([MARGIN, y, W - MARGIN, y + 62], 12, fill=WARN_BG)
