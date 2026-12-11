@@ -1,5 +1,43 @@
 # CHANGELOG — GasPass
 
+## Full-stack redeploy EXECUTED steps 1–18 — grant pending (2026-12-12)
+
+- **Deployed live on Atlantic (owner cap 0.13 PHRS):** HEAD contracts
+  (per-operation scope enforcement + S1-02/03/04) as one full unit
+  with defender + reservation, streams OFF — lib
+  `0x4983fd0fdff776f1e98a0a01b6478cb2a28de5a9`, registry
+  `0x229470a14bb09BBc1f8830D8F1a1E5713fF47878`, ScopedAuthorization
+  `0xA6b9fe4383Bd81339371ba15F41839c2fF1D38C1`, defender
+  `0x56DE1710Bdd9f186f3355307617E333ae3F80F7E`, paymaster
+  `0xE99EBb90b55cCD63dE0C5e9942809C388f8d81B7`, reservation
+  `0x61FAa2e4716D2D1270f360Ad1BdcD62066f49bA6`, policy
+  `0x093b59ae669b6ea301cb6285d907a0677181937ae64ca68e5d763746ce5813f3`
+  (ACTIVE, ReferenceApp/`run(uint256)` allowlist,
+  `requiresReservation=true`), EP deposit 0.1 PHRS, `isLive=true`,
+  fee ceiling 5 gwei. 18/18 txs status 1 (blocks
+  34,438,429–34,438,529), total gas 22,674,281, outlay
+  0.122674281 PHRS ≤ cap; wallet A final 0.016758003 PHRS nonce 92.
+  Read-only verification 67/67; S1-02 reserve() gate verified live;
+  singleton/unit/proof unchanged. Evidence
+  `evidence/full-stack-redeploy/` (PREFLIGHT/RESULT/results.json/
+  verify script); record `deployments/atlantic-full-stack-unit.json`
+  (historical records untouched).
+- **Step 19 NOT executed:** sponsor-signed grant registration pending
+  separate signing approval (`grantRegistered=false`) — the unit
+  sponsors nothing yet, verified fail-closed without a grant; no
+  live grant discrimination and no sponsored UserOp/`handleOps`
+  through it claimed. LIMITATIONS #13/#14, README, FINAL_FORM_DRAFT,
+  THREAT_MODEL T-04, evidence index, redeploy plan status, app
+  judge-path/liveEvidence (+15 checks) swept with honest labels;
+  bundle mirrors re-synced (115 files).
+- **Gates re-run exact:** Foundry 1,680/0/0 (109 suites), SDK 315/315
+  (19 files) + quickstart/typecheck/examples-typecheck/build exit 0,
+  app 712/712 + typecheck/build exit 0, detector 419/419,
+  intelligence 40/40, monitor 59/59, adversarial 83/85 (F3/F7
+  baseline, gate PASS), evidence-index/ABI-drift/contract-size/CSP
+  gates PASS, judge-repro PASS. R-23 OPEN, streams OFF. No
+  form/email/submission.
+
 ## S2 vitest major upgrade — dependency advisories cleared (2026-12-12)
 
 - **SDK dev-dependency upgrade (gated change, branch

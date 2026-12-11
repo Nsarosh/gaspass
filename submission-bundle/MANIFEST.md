@@ -25,19 +25,21 @@ S2 vitest major upgrade (2026-12-12, branch improve-az2/s2-vitest): SDK dev vite
 
 A-Z round 2 integration (2026-12-12): stale copy sweep, SDK vitest 4.1.12 (tinypool removed, OSV vitest/tinypool cleared, 1 dev-only OZ transitive remains), DeployFullStackUnit G-1 closed code+tests (not executed), Node floor >=20.19; Foundry 1,680/0/0, app 697/697, counts swept, mirrors re-synced. Bundle: 110 files total (109 listed + MANIFEST). No deploy/spend/tx/submit/email; R-23 OPEN.
 
+Full-stack redeploy EXECUTED steps 1–18 (2026-12-12, owner cap 0.13 PHRS): HEAD contracts (per-op scope + S1-02/03/04) with defender + reservation, streams OFF — paymaster 0xE99EBb90b55cCD63dE0C5e9942809C388f8d81B7, registry 0x229470a14bb09BBc1f8830D8F1a1E5713fF47878, ScopedAuthorization 0xA6b9fe4383Bd81339371ba15F41839c2fF1D38C1, defender 0x56DE1710Bdd9f186f3355307617E333ae3F80F7E, reservation 0x61FAa2e4716D2D1270f360Ad1BdcD62066f49bA6, policy 0x093b59ae669b6ea301cb6285d907a0677181937ae64ca68e5d763746ce5813f3, EP deposit 0.1 PHRS, isLive=true; 18/18 txs status 1 (blocks 34,438,429–34,438,529), outlay 0.122674281 PHRS, verification 67/67, fail-closed without grant. Step 19 grant registration PENDING sponsor signature — sponsors nothing yet; no handleOps proof claimed; singleton/unit/proof unchanged; R-23 OPEN. Evidence evidence/full-stack-redeploy/ (PREFLIGHT/RESULT/results.json/verify script) + deployment/atlantic-full-stack-unit.json added; LIMITATIONS #13/#14/README/form-draft/evidence-index/redeploy-plan/changelog mirrors re-synced; app 712/712. Gates exact: Foundry 1,680/0/0, SDK 315/315, app 712/712, detector 419/419, intelligence 40/40, monitor 59/59, adversarial 83/85 (F3/F7 baseline), judge-repro PASS. Bundle: 115 files total (114 listed below + this MANIFEST.md). Nothing submitted or emailed.
+
 | File | Bytes | SHA-256 (first 16) |
 |---|---:|---|
-| `EVIDENCE_PACK_INDEX.md` | 15,940 | `262eca64c5b2921d` |
+| `EVIDENCE_PACK_INDEX.md` | 16,617 | `537e90fde5f976dc` |
 | `FINAL_SUBMISSION_SUMMARY.md` | 8,594 | `5658cb0aee114558` |
-| `PROJECT_README.md` | 37,051 | `cf3573c41719726b` |
+| `PROJECT_README.md` | 39,779 | `8a9a74fe9ce69ac9` |
 | `README.md` | 5,492 | `379b2083d3bf905b` |
 | `SOURCE_REFERENCE.md` | 4,647 | `87ad57519335c053` |
 | `SUBMISSION_CHECKLIST.md` | 12,388 | `465319d2039270ce` |
-| `SUBMISSION_README.md` | 22,502 | `83a6ddd1e81ead01` |
+| `SUBMISSION_README.md` | 22,502 | `63539cbfbeed5fc4` |
 | `SUBMISSION_ROUTE_AND_READINESS.md` | 10,144 | `43858b8eb3cc2639` |
 | `audit/ARCHITECTURE_REVIEW.md` | 9,963 | `2303be8209283fc5` |
 | `audit/BUG_FIX_REPORT.md` | 11,773 | `4f713e05dbd4fb18` |
-| `audit/CHANGELOG.md` | 28,210 | `3d297ef92c812950` |
+| `audit/CHANGELOG.md` | 30,388 | `d52dda066dcbb838` |
 | `audit/FINAL_AUDIT_REPORT.md` | 17,433 | `5c4f6d56db15c971` |
 | `audit/GAS_BENCHMARK_REPORT.md` | 7,978 | `e97484f8f90776fc` |
 | `audit/PHASE_8_5_84_ELITE_HARDENING_AUDIT_REPORT.md` | 27,680 | `553c34e5b43781aa` |
@@ -45,6 +47,7 @@ A-Z round 2 integration (2026-12-12): stale copy sweep, SDK vitest 4.1.12 (tinyp
 | `audit/SUBMISSION_READINESS.md` | 21,991 | `6cc3bc16af488bff` |
 | `audit/TEST_EVIDENCE.md` | 11,772 | `853f4dc75d9179e8` |
 | `deployment/DEPLOYMENT_RECORD_NOTE.md` | 1,790 | `d667f686a4c6024e` |
+| `deployment/atlantic-full-stack-unit.json` | 4,351 | `0e1855c6ff1e0ac6` |
 | `deployment/atlantic-scoped-proof-unit.json` | 2,378 | `586a8d36ed04d88f` |
 | `deployment/atlantic-testnet.json` | 2,029 | `d9cced58cd6094d8` |
 | `evidence/challenge-sponsor/KATA_EVIDENCE.md` | 15,414 | `2f84db53f2ced23f` |
@@ -60,6 +63,10 @@ A-Z round 2 integration (2026-12-12): stale copy sweep, SDK vitest 4.1.12 (tinyp
 | `evidence/challenge-sponsor/scripts/verify-receipts.mjs` | 3,764 | `a5114205616740f4` |
 | `evidence/challenge-sponsor/step0-results.json` | 17,428 | `c4da7c15a16e0155` |
 | `evidence/challenge-sponsor/verification.json` | 3,796 | `4e69993f9122c68f` |
+| `evidence/full-stack-redeploy/PREFLIGHT.md` | 10,186 | `c6febb38d7333716` |
+| `evidence/full-stack-redeploy/RESULT.md` | 15,685 | `cc527732f0aaf255` |
+| `evidence/full-stack-redeploy/results.json` | 22,490 | `39f343914ebd4138` |
+| `evidence/full-stack-redeploy/verify-fullstack.py` | 12,372 | `a9b8feb6b88692b7` |
 | `evidence/live-target-call/PREDICTION.md` | 2,529 | `4d4957e99eee142d` |
 | `evidence/live-target-call/RESULT.md` | 5,522 | `03c4764ff35005bd` |
 | `evidence/live-target-call/results.json` | 7,639 | `b110d057250022bb` |
@@ -77,15 +84,15 @@ A-Z round 2 integration (2026-12-12): stale copy sweep, SDK vitest 4.1.12 (tinyp
 | `feature-ui/CI.md` | 7,356 | `1afa42e3854e744d` |
 | `feature-ui/COMPONENT_INVENTORY.md` | 6,755 | `fb7dbfea0dd65e82` |
 | `feature-ui/DASHBOARD_GUIDE.md` | 15,940 | `1b0f4c3815d25eb1` |
-| `feature-ui/DEMO_SCRIPT.md` | 9,224 | `c21d7b3adc8b5b9f` |
-| `feature-ui/EVALUATOR_CHECKLIST.md` | 13,793 | `020dd60a198566f8` |
+| `feature-ui/DEMO_SCRIPT.md` | 9,224 | `0cef85cb3b8cdff4` |
+| `feature-ui/EVALUATOR_CHECKLIST.md` | 13,793 | `20a82d2bcc42237c` |
 | `feature-ui/EXPLAINABILITY.md` | 6,455 | `e010cfeeab3953bd` |
-| `feature-ui/FAQ.md` | 15,770 | `cffb5eea32d687f0` |
+| `feature-ui/FAQ.md` | 15,770 | `feb6b07208334f0c` |
 | `feature-ui/FEATURE_EXPANSION_REPORT.md` | 18,325 | `c5307c59cae192e5` |
 | `feature-ui/FRONTEND_ARCHITECTURE.md` | 8,445 | `27c4606ddab9fb45` |
 | `feature-ui/HOSTED_DEMO_PLAN.md` | 3,324 | `65de9e36a3f0340c` |
 | `feature-ui/INTEGRATION_GUIDE.md` | 14,755 | `9f7e7c443c25c44c` |
-| `feature-ui/LIMITATIONS.md` | 20,566 | `55a54dfbca5aed43` |
+| `feature-ui/LIMITATIONS.md` | 22,225 | `9ca39b2dba626f03` |
 | `feature-ui/NATIVE_WILLPAY_ADAPTER.md` | 11,527 | `07827eea1a1ddfcd` |
 | `feature-ui/PHASE_1_COMPLETION_REPORT.md` | 8,560 | `8c4ae17dc4ddeb08` |
 | `feature-ui/PREFLIGHT_CLI.md` | 8,430 | `df8243f38d830f43` |
@@ -127,12 +134,12 @@ A-Z round 2 integration (2026-12-12): stale copy sweep, SDK vitest 4.1.12 (tinyp
 | `screenshots/final-proof-verification.png` | 165,059 | `35c99f5cc5537178` |
 | `screenshots/final-security-center.png` | 187,801 | `e22e293d9b244f0f` |
 | `screenshots/screenshot-report.json` | 7,920 | `a0653673c9ac4e0c` |
-| `submission/DEADLINE_REGISTRATION_CHECKLIST.md` | 6,892 | `494d59154786542b` |
+| `submission/DEADLINE_REGISTRATION_CHECKLIST.md` | 6,892 | `09d60b6e8b8dac42` |
 | `submission/EMAIL_DECISION_BRIEF_DEC15.md` | 7,070 | `9a7aa1afe46e9b15` |
-| `submission/FINAL_FORM_DRAFT.md` | 27,848 | `15910a5be8e55c9d` |
-| `submission/FULL_STACK_REDEPLOY_PLAN.md` | 18,779 | `79e966ed947a266e` |
+| `submission/FINAL_FORM_DRAFT.md` | 28,910 | `e3db83cbb9c7a1e1` |
+| `submission/FULL_STACK_REDEPLOY_PLAN.md` | 19,514 | `2e0d0e27c1c1ae98` |
 | `submission/LIVE_PROOF_PLAN.md` | 19,431 | `1a3b6b8f96a8a046` |
-| `submission/README.md` | 1,494 | `aa43323113ead3eb` |
-| `submission/SUBMISSION_DAY_RUNBOOK.md` | 11,870 | `bbaef577f7bb8a18` |
+| `submission/README.md` | 1,494 | `f15e8b482a491f65` |
+| `submission/SUBMISSION_DAY_RUNBOOK.md` | 11,870 | `56f29f2097ca375a` |
 | `submission/SUBMISSION_PREVIEW.png` | 430,913 | `0a7743c0a971fc15` |
 | `submission/make_preview.py` | 8,870 | `7b148bfeb248e1b7` |

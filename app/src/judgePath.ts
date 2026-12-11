@@ -148,8 +148,8 @@ export const LIMITATIONS_SUMMARY: readonly LimitationRow[] = [
       'It scans live only while Sponsor/AI Intelligence are open (singleton plus unit/proof paymasters when configured, registry, defender, EntryPoint; labelled window, UNKNOWN on failure/empty) — no hosted backend, indexer, or background monitoring, and detector-inferred D2 episodes remain unavailable. The monitor snapshot elsewhere is a dated historical record (2026-12-11 ~04:04 Dhaka, pinned block 34,357,252), not refreshed by the feed; detector/monitor/gaspass_monitor.py is the separate daemon.',
   },
   {
-    title: 'ScopedAuthorization live on proof unit only',
+    title: 'Full-stack unit deployed, grant pending',
     detail:
-      'Per-operation target/selector enforcement is live on the minimal proof unit (paymaster 0x39786a85EB2A5f5199B6D8423Ca9f16e26C178E4, defender/stream/reservation absent, no sponsored UserOp claimed); singleton/unit remain scope-blind. See docs/LIMITATIONS.md #13.',
+      'Per-operation target/selector enforcement is live with a registered grant on the minimal proof unit (paymaster 0x39786a85EB2A5f5199B6D8423Ca9f16e26C178E4, defender/stream/reservation absent). The full-stack unit (paymaster 0xE99EBb90b55cCD63dE0C5e9942809C388f8d81B7, defender + reservation, streams OFF, EP deposit 0.1 PHRS) was deployed 2026-12-12 and verified fail-closed, but no grant is registered yet, so it sponsors nothing and no sponsored UserOp through it is claimed; singleton/unit remain scope-blind. See docs/LIMITATIONS.md #13/#14.',
   },
 ] as const;

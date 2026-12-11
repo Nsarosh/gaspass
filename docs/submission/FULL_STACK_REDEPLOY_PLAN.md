@@ -1,11 +1,21 @@
-# Full-stack redeploy readiness plan (owner-gated — NOT executed)
+# Full-stack redeploy readiness plan (EXECUTED steps 1–18 on 2026-12-12; step 19 grant pending)
 
 Date: 2026-12-12 (Asia/Dhaka). Baseline: HEAD `965bdc4`, CI 6/6.
-Status: **plan only. Nothing was deployed, no transaction was
-broadcast, no PHRS was spent, nothing was signed, submitted, or
-emailed in producing this plan.** Every step below needs explicit
-owner approval naming the step, the cap, and the wallet before it
-runs.
+Status update (2026-12-12): **executed under owner cap 0.13 PHRS —
+steps 1–18 live** (paymaster `0xE99EBb90b55cCD63dE0C5e9942809C388f8d81B7`,
+registry `0x229470a14bb09BBc1f8830D8F1a1E5713fF47878`, ScopedAuthorization
+`0xA6b9fe4383Bd81339371ba15F41839c2fF1D38C1`, defender
+`0x56DE1710Bdd9f186f3355307617E333ae3F80F7E`, reservation
+`0x61FAa2e4716D2D1270f360Ad1BdcD62066f49bA6`, policy
+`0x093b59ae669b6ea301cb6285d907a0677181937ae64ca68e5d763746ce5813f3`, EP deposit 0.1 PHRS,
+`isLive=true`, streams OFF; 18/18 txs status 1, outlay
+0.122674281 PHRS, verification 67/67). **Step 19 (sponsor-signed
+grant registration) NOT executed** — pending separate signing
+approval; `grantRegistered=false`, the unit sponsors nothing yet
+(fail-closed verified). Evidence: `evidence/full-stack-redeploy/`
+(PREFLIGHT/RESULT/results.json/verify script); record
+`deployments/atlantic-full-stack-unit.json`. The plan text below is
+the pre-execution record, kept as written.
 
 ## 0. Why a redeploy is even on the table
 
@@ -17,7 +27,7 @@ What is live today, stated exactly:
 | Per-policy unit paymaster `0x0430bd041cFdc7b151b306644afcC7a9AF0af5Fc` | scope-blind (same) | no | yes / yes | OFF |
 | Scoped-enforcement proof unit paymaster `0x39786a85EB2A5f5199B6D8423Ca9f16e26C178E4` | **per-operation, live** (registry `0x45fE53C26ded609f1F8d240270d303e99555096e`, SA `0x6BD64643d244386462bEcdbD4a90bF62C60e7e7f`, deposit 0.045 PHRS, `isLive=true`) | **no — deployed from pre-fix pinned `4b6de87`** | **address(0) / address(0) by design** | OFF |
 
-So no single live deployment carries (a) per-operation scope
+At plan time, no single live deployment carried (a) per-operation scope
 enforcement, (b) the S1-02 reservation authorization gate, S1-03
 expired-grant merge, and S1-04 pre-signed-grant revocation, and
 (c) the defender + reservation production topology together. The

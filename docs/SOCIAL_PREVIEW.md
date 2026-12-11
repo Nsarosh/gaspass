@@ -13,7 +13,7 @@ to prepare it at the right size, and the exact steps.
   1280 × 640 Frost Blue (`#4BC4DE`) × Deep Graphite card generated
   locally (58 KB). It is a text/stat card, **not** a dashboard
   screenshot, so it makes no live-state claim; the counts on it
-  (Foundry 1,680/0/0, SDK 315/315, app 697/697, detector 419/419)
+  (Foundry 1,680/0/0, SDK 315/315, app 712/712, detector 419/419)
   were current when generated — regenerate it if counts change
   before upload.
 - **Why not a screenshot:** the previous recommendation

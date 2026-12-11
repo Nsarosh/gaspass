@@ -559,3 +559,25 @@ in flight), intelligence 40/40, monitor 59/59, detector 417/419
 PASS 5/5, diff secret scan clean, stash preserved.
 No deploy/spend/tx/signing/submit/email/push. Changes uncommitted
 for coordinator.
+
+## 2026-12-12 — Full-stack redeploy executed steps 1–18 (S3 evidence/docs/gates)
+
+Completed: S1 preflight + D→A top-up, S2 broadcast steps 1–18
+(18/18 status 1, blocks 34,438,429–34,438,529, outlay
+0.122674281 PHRS ≤ 0.13 cap, wallet A 0.016758003 nonce 92,
+verification 67/67, fail-closed without grant), S3 deployment
+record `deployments/atlantic-full-stack-unit.json`, docs sweep
+(LIMITATIONS #13/#14, README, FINAL_FORM_DRAFT, THREAT_MODEL T-04,
+CHANGELOG, evidence index, redeploy plan status, app
+judgePath/liveEvidence +15 checks → app 712/712), bundle mirrors +
+MANIFEST re-synced (115 files).
+Gates exact: Foundry 1,680/0/0 (109 suites), SDK 315/315, app
+712/712, detector 419/419, intelligence 40/40, monitor 59/59,
+adversarial 83/85 (F3/F7 baseline), evidence-index/ABI/size/CSP
+PASS, judge-repro PASS.
+Remaining owner items: step 19 grant registration (sponsor
+signature approval), handleOps proof through full-stack unit,
+registration/track confirmation, Dec 15 email decision (cutoff
+Dec 16 21:59 Dhaka), Dec 18 final go + screenshot before Dec 19
+21:59 submission. R-23 OPEN, streams OFF; nothing submitted or
+emailed.

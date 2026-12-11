@@ -463,6 +463,40 @@ export const MONITOR_SNAPSHOT = {
 } as const;
 
 /* ------------------------------------------------------------------ */
+/* Full-stack unit (2026-12-12, steps 1-18; grant pending).          */
+/* Source: evidence/full-stack-redeploy/RESULT.md + results.json;     */
+/* record deployments/atlantic-full-stack-unit.json. HEAD contracts   */
+/* (per-op scope + S1-02/03/04) with defender + reservation, streams  */
+/* OFF. NO grant registered yet (step 19 pending sponsor signature):  */
+/* sponsors nothing, verified fail-closed; no sponsored UserOp or     */
+/* handleOps through it is claimed. Singleton/unit/proof unchanged.   */
+/* ------------------------------------------------------------------ */
+
+export const FULL_STACK_UNIT = {
+  date: '2026-12-12',
+  lib: '0x4983fd0fdff776f1e98a0a01b6478cb2a28de5a9',
+  registry: '0x229470a14bb09BBc1f8830D8F1a1E5713fF47878',
+  scopedAuthorization: '0xA6b9fe4383Bd81339371ba15F41839c2fF1D38C1',
+  defender: '0x56DE1710Bdd9f186f3355307617E333ae3F80F7E',
+  paymaster: '0xE99EBb90b55cCD63dE0C5e9942809C388f8d81B7',
+  reservation: '0x61FAa2e4716D2D1270f360Ad1BdcD62066f49bA6',
+  policyId: '0x093b59ae669b6ea301cb6285d907a0677181937ae64ca68e5d763746ce5813f3',
+  entryPointDepositWei: 100_000_000_000_000_000n,
+  isLive: true,
+  streamsEnabled: false,
+  grantRegistered: false,
+  sponsoredUserOpsClaimed: 0,
+  deployTxCount: 18,
+  firstBlock: 34_438_429,
+  lastBlock: 34_438_529,
+  totalOutlayWei: 122_674_281_022_674_281n,
+  outlayCapWei: 130_000_000_000_000_000n,
+  verificationChecksPassed: 67,
+  verificationChecksTotal: 67,
+  evidence: 'evidence/full-stack-redeploy/RESULT.md',
+} as const;
+
+/* ------------------------------------------------------------------ */
 /* Open limitations the UI must state, not hide.                      */
 /* ------------------------------------------------------------------ */
 

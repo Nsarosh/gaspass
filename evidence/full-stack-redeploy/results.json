@@ -1,0 +1,717 @@
+{
+  "unit": "GasPass full-stack redeploy (steps 1-18, grant NOT registered)",
+  "date": "2026-12-12 Asia/Dhaka",
+  "head": "c377a59",
+  "chainId": 688689,
+  "operator": "0xbFF6Ac7d106a8cE6c37F525DcA59A8F7f1A19E54",
+  "addresses": {
+    "lib": "0x4983fd0fdff776f1e98a0a01b6478cb2a28de5a9",
+    "registry": "0x229470a14bb09BBc1f8830D8F1a1E5713fF47878",
+    "scopedAuthorization": "0xA6b9fe4383Bd81339371ba15F41839c2fF1D38C1",
+    "defender": "0x56DE1710Bdd9f186f3355307617E333ae3F80F7E",
+    "paymaster": "0xE99EBb90b55cCD63dE0C5e9942809C388f8d81B7",
+    "reservation": "0x61FAa2e4716D2D1270f360Ad1BdcD62066f49bA6"
+  },
+  "codeSizesBytes": {
+    "lib": 23247,
+    "registry": 18078,
+    "scopedAuthorization": 9503,
+    "defender": 11365,
+    "paymaster": 23719,
+    "reservation": 10358
+  },
+  "codeSha256": {
+    "lib": "1047e7dfcec825dbc152cb91c9f8b0100e53995f365197fcaf547275b61155ea",
+    "registry": "21d70ca290d9e201e115e09d80e93e9a6f04e78116b9f1b9ca548105e717b50a",
+    "scopedAuthorization": "9206cde6bed97327d1bdc793e881af1ebffddf5f2039f8a3525fe307a36f352d",
+    "defender": "f7639e932c803c9bfc9045e004f07a11d11c447861d76c6a9c1335fedf3a19c9",
+    "paymaster": "fbd2d2e057540e2de9faa56983af1a9a56328f71e621c1af3bfbe475fa9a2991",
+    "reservation": "cc277f2c000bafaa8ef64f20a17ce22824ae35490b70ecbd8c31c5bc8264d828"
+  },
+  "policyId": "0x093b59ae669b6ea301cb6285d907a0677181937ae64ca68e5d763746ce5813f3",
+  "sponsor": "0xbFF6Ac7d106a8cE6c37F525DcA59A8F7f1A19E54",
+  "reserver": "0xbFF6Ac7d106a8cE6c37F525DcA59A8F7f1A19E54",
+  "user": "0x715e18f252CBC78b4855a0b01e6E7AEC648fBDDa",
+  "target": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
+  "selector": "0xa444f5e9",
+  "grantRegistered": false,
+  "streamsEnabled": false,
+  "feeCeilingWei": 5000000000,
+  "fundingWei": 100000000000000000,
+  "entryPointDepositWei": 100000000000000000,
+  "defender": {
+    "globalSpendCap": 29247000000000000,
+    "spendRateThreshold": 6499333333333,
+    "spendRateWindow": 3600
+  },
+  "policy": {
+    "policyId": "0x093b59ae669b6ea301cb6285d907a0677181937ae64ca68e5d763746ce5813f3",
+    "sponsor": "0xbff6ac7d106a8ce6c37f525dca59a8f7f1a19e54",
+    "paymaster": "0xe99ebb90b55ccd63de0c5e9942809c388f8d81b7",
+    "entitlementTokenId": 0,
+    "maxGasPerTx": 500000,
+    "maxSpendPerTx": 10000000000000000,
+    "perUserCap": 50000000000000000,
+    "sponsorBudget": 1000000000000000000,
+    "expiry": 0,
+    "status": 1,
+    "requiresReservation": 1,
+    "allowedTargets": [
+      "0000000000000000000000008c8bd92385a2945b1c9dc3e6e33b4b24e09c0983"
+    ],
+    "allowedSelectors": [
+      "a444f5e900000000000000000000000000000000000000000000000000000000"
+    ]
+  },
+  "pre": {
+    "block": 34438410,
+    "baseFee": 1000000000,
+    "aBalance": 139432283942360224,
+    "aNonce": 74,
+    "snapshot": {
+      "singleton": {
+        "paymaster": "0x1CD0503bacfa3De01239C38987308c718A67e50E",
+        "deposit": 4999355403000000000,
+        "isLive": 1
+      },
+      "unit": {
+        "paymaster": "0x0430bd041cFdc7b151b306644afcC7a9AF0af5Fc",
+        "deposit": 1998788892000000000,
+        "isLive": 1
+      },
+      "proof": {
+        "paymaster": "0x39786a85EB2A5f5199B6D8423Ca9f16e26C178E4",
+        "deposit": 45000000000000000,
+        "isLive": 1
+      }
+    }
+  },
+  "transactions": [
+    {
+      "step": 1,
+      "name": "CREATE2 GasPassPaymasterLib",
+      "nonce": 74,
+      "hash": "0x88d1a33d6c64c711d26f8bfa7d1d74a326dd8a005d4ad2b7c7f6e39dd56684ce",
+      "block": 34438429,
+      "status": 1,
+      "gasUsed": 5090900,
+      "gasLimit": 7031805,
+      "effectiveGasPrice": 1000000001,
+      "value": 0,
+      "gasCostWei": 5090900005090900,
+      "contractAddress": null,
+      "cumulativeOutlayWei": 5090900005090900
+    },
+    {
+      "step": 2,
+      "name": "CREATE GasPassRegistry",
+      "nonce": 75,
+      "hash": "0x5057d62c8bbef09268ece2419a8eb42acae8b62d856cd392efec98486d1d35b4",
+      "block": 34438434,
+      "status": 1,
+      "gasUsed": 3990142,
+      "gasLimit": 5187184,
+      "effectiveGasPrice": 1000000001,
+      "value": 0,
+      "gasCostWei": 3990142003990142,
+      "contractAddress": "0x229470a14bb09bbc1f8830d8f1a1e5713ff47878",
+      "cumulativeOutlayWei": 9081042009081042
+    },
+    {
+      "step": 3,
+      "name": "CREATE ScopedAuthorization",
+      "nonce": 76,
+      "hash": "0x1e762305eb2616c165385a8d5a0f44ae4e4b0ecb42718449bbce8a5844b31464",
+      "block": 34438439,
+      "status": 1,
+      "gasUsed": 2145470,
+      "gasLimit": 2789111,
+      "effectiveGasPrice": 1000000001,
+      "value": 0,
+      "gasCostWei": 2145470002145470,
+      "contractAddress": "0xa6b9fe4383bd81339371ba15f41839c2ff1d38c1",
+      "cumulativeOutlayWei": 11226512011226512
+    },
+    {
+      "step": 4,
+      "name": "registry.setScopedAuthorization",
+      "nonce": 77,
+      "hash": "0x10e33d8929b731ac84935ed6d813476e09f76e75b7ab507ee09a49bb9289da3f",
+      "block": 34438443,
+      "status": 1,
+      "gasUsed": 50590,
+      "gasLimit": 69876,
+      "effectiveGasPrice": 1000000001,
+      "value": 0,
+      "gasCostWei": 50590000050590,
+      "contractAddress": null,
+      "cumulativeOutlayWei": 11277102011277102
+    },
+    {
+      "step": 5,
+      "name": "CREATE SelfDefendingController",
+      "nonce": 78,
+      "hash": "0xbe88d5e052fa90addab8ddafba680ec29f84cecea18e2048b50d757d98af7566",
+      "block": 34438448,
+      "status": 1,
+      "gasUsed": 2558766,
+      "gasLimit": 3326395,
+      "effectiveGasPrice": 1000000001,
+      "value": 0,
+      "gasCostWei": 2558766002558766,
+      "contractAddress": "0x56de1710bdd9f186f3355307617e333ae3f80f7e",
+      "cumulativeOutlayWei": 13835868013835868
+    },
+    {
+      "step": 6,
+      "name": "CREATE GasPassPaymaster",
+      "nonce": 79,
+      "hash": "0x84407ff31f199957ef8bc9a1b869db355e2e47fa5df2c72251b4d2e8ca0e0aa2",
+      "block": 34438452,
+      "status": 1,
+      "gasUsed": 5324697,
+      "gasLimit": 6922106,
+      "effectiveGasPrice": 1000000001,
+      "value": 0,
+      "gasCostWei": 5324697005324697,
+      "contractAddress": "0xe99ebb90b55ccd63de0c5e9942809c388f8d81b7",
+      "cumulativeOutlayWei": 19160565019160565
+    },
+    {
+      "step": 7,
+      "name": "CREATE SponsorshipReservation",
+      "nonce": 80,
+      "hash": "0x3a3b95206d9ebc30d6bb1fc77ddf8005b6ba73add03c3a58081bf5786b63eac3",
+      "block": 34438456,
+      "status": 1,
+      "gasUsed": 2323848,
+      "gasLimit": 3021002,
+      "effectiveGasPrice": 1000000001,
+      "value": 0,
+      "gasCostWei": 2323848002323848,
+      "contractAddress": "0x61faa2e4716d2d1270f360ad1bdcd62066f49ba6",
+      "cumulativeOutlayWei": 21484413021484413
+    },
+    {
+      "step": 8,
+      "name": "paymaster.setReservation",
+      "nonce": 81,
+      "hash": "0x665155e6241e8ae7dbd5c1dfd1d23655ab9996bee65fccbdc334bced3a85eb65",
+      "block": 34438468,
+      "status": 1,
+      "gasUsed": 52508,
+      "gasLimit": 72525,
+      "effectiveGasPrice": 1000000001,
+      "value": 0,
+      "gasCostWei": 52508000052508,
+      "contractAddress": null,
+      "cumulativeOutlayWei": 21536921021536921
+    },
+    {
+      "step": 9,
+      "name": "reservation.setReserver",
+      "nonce": 82,
+      "hash": "0xda212fe36504c444b8b1b4486ae31868c1089e5d6f4d64cf2b22f719a2c94e01",
+      "block": 34438472,
+      "status": 1,
+      "gasUsed": 47914,
+      "gasLimit": 70073,
+      "effectiveGasPrice": 1000000001,
+      "value": 0,
+      "gasCostWei": 47914000047914,
+      "contractAddress": null,
+      "cumulativeOutlayWei": 21584835021584835
+    },
+    {
+      "step": 10,
+      "name": "registry.createPolicy",
+      "nonce": 83,
+      "hash": "0xc77fa36d365ed528750b78fae6837396985eac6a54e2fc24a40d0662a5c48425",
+      "block": 34438482,
+      "status": 1,
+      "gasUsed": 393986,
+      "gasLimit": 576204,
+      "effectiveGasPrice": 1000000001,
+      "value": 0,
+      "gasCostWei": 393986000393986,
+      "contractAddress": null,
+      "cumulativeOutlayWei": 21978821021978821
+    },
+    {
+      "step": 11,
+      "name": "paymaster.setFeeCeiling",
+      "nonce": 84,
+      "hash": "0x27d43460850a83a760f01090a254e942d794b403f012af86178615e1447728c4",
+      "block": 34438487,
+      "status": 1,
+      "gasUsed": 49327,
+      "gasLimit": 68131,
+      "effectiveGasPrice": 1000000001,
+      "value": 0,
+      "gasCostWei": 49327000049327,
+      "contractAddress": null,
+      "cumulativeOutlayWei": 22028148022028148
+    },
+    {
+      "step": 12,
+      "name": "defender.setSpendRateWindow",
+      "nonce": 85,
+      "hash": "0xd8d6adadd661b3ad0d1c2e22239688bc3a009996c6bb1b30d0c38fc7aff7ac9a",
+      "block": 34438491,
+      "status": 1,
+      "gasUsed": 49560,
+      "gasLimit": 68454,
+      "effectiveGasPrice": 1000000001,
+      "value": 0,
+      "gasCostWei": 49560000049560,
+      "contractAddress": null,
+      "cumulativeOutlayWei": 22077708022077708
+    },
+    {
+      "step": 13,
+      "name": "defender.setGlobalSpendCap",
+      "nonce": 86,
+      "hash": "0xce3cb2f96cb5ce400935f1a7bc4fa539dd5cc813f1fb9d69594bc7e825039895",
+      "block": 34438497,
+      "status": 1,
+      "gasUsed": 49586,
+      "gasLimit": 72519,
+      "effectiveGasPrice": 1000000001,
+      "value": 0,
+      "gasCostWei": 49586000049586,
+      "contractAddress": null,
+      "cumulativeOutlayWei": 22127294022127294
+    },
+    {
+      "step": 14,
+      "name": "defender.setSpendRateThreshold",
+      "nonce": 87,
+      "hash": "0xc258990b2b7c06492036c6d9d88c211568cbff86dfde85e814f806a786a6a144",
+      "block": 34438501,
+      "status": 1,
+      "gasUsed": 73944,
+      "gasLimit": 102134,
+      "effectiveGasPrice": 1000000001,
+      "value": 0,
+      "gasCostWei": 73944000073944,
+      "contractAddress": null,
+      "cumulativeOutlayWei": 22201238022201238
+    },
+    {
+      "step": 15,
+      "name": "paymaster.setPolicyAllowed",
+      "nonce": 88,
+      "hash": "0x4935855daccfa9e1e21276e1eb3d562548dc2e5f5f01a2569a4a997504fa8707",
+      "block": 34438506,
+      "status": 1,
+      "gasUsed": 150615,
+      "gasLimit": 208036,
+      "effectiveGasPrice": 1000000001,
+      "value": 0,
+      "gasCostWei": 150615000150615,
+      "contractAddress": null,
+      "cumulativeOutlayWei": 22351853022351853
+    },
+    {
+      "step": 16,
+      "name": "transfer 0.1 PHRS -> paymaster",
+      "nonce": 89,
+      "hash": "0xfca61080c310e13581c7f4210eea3d990c91d9f8b8e365861b6c2c6e83b30408",
+      "block": 34438515,
+      "status": 1,
+      "gasUsed": 21055,
+      "gasLimit": 29081,
+      "effectiveGasPrice": 1000000001,
+      "value": 100000000000000000,
+      "gasCostWei": 21055000021055,
+      "contractAddress": null,
+      "cumulativeOutlayWei": 122372908022372908
+    },
+    {
+      "step": 17,
+      "name": "paymaster.fundPolicy",
+      "nonce": 90,
+      "hash": "0x3a9cc8131b10ef815bae7ccfbd680e862e671aae53eb624d8e046a23b568936b",
+      "block": 34438524,
+      "status": 1,
+      "gasUsed": 204787,
+      "gasLimit": 299500,
+      "effectiveGasPrice": 1000000001,
+      "value": 0,
+      "gasCostWei": 204787000204787,
+      "contractAddress": null,
+      "cumulativeOutlayWei": 122577695022577695
+    },
+    {
+      "step": 18,
+      "name": "registry.activatePolicy",
+      "nonce": 91,
+      "hash": "0x5b702c89a6c1cb9b3e6639c1390c4051c356ced32c6beaf5901a3a9fb10fd17b",
+      "block": 34438529,
+      "status": 1,
+      "gasUsed": 96586,
+      "gasLimit": 141256,
+      "effectiveGasPrice": 1000000001,
+      "value": 0,
+      "gasCostWei": 96586000096586,
+      "contractAddress": null,
+      "cumulativeOutlayWei": 122674281022674281
+    }
+  ],
+  "totalGasUsed": 22674281,
+  "totalOutlayWei": 122674281022674281,
+  "capWei": 130000000000000000,
+  "capHeadroomWei": 7325718977325719,
+  "walletA": {
+    "beforeWei": 139432283942360224,
+    "beforeNonce": 74,
+    "afterWei": 16758002919685943,
+    "afterNonce": 92
+  },
+  "verification": {
+    "checksPassed": 67,
+    "checksTotal": 67,
+    "checks": [
+      {
+        "name": "chainId 688689",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "lib code size EIP-170",
+        "pass": true,
+        "detail": "0x4983fd0fdff776f1e98a0a01b6478cb2a28de5a9 23247B expected 23247B sha256=1047e7dfcec825dbc152cb91c9f8b0100e53995f365197fcaf547275b61155ea"
+      },
+      {
+        "name": "registry code size EIP-170",
+        "pass": true,
+        "detail": "0x229470a14bb09BBc1f8830D8F1a1E5713fF47878 18078B expected 18078B sha256=21d70ca290d9e201e115e09d80e93e9a6f04e78116b9f1b9ca548105e717b50a"
+      },
+      {
+        "name": "scopedAuthorization code size EIP-170",
+        "pass": true,
+        "detail": "0xA6b9fe4383Bd81339371ba15F41839c2fF1D38C1 9503B expected 9503B sha256=9206cde6bed97327d1bdc793e881af1ebffddf5f2039f8a3525fe307a36f352d"
+      },
+      {
+        "name": "defender code size EIP-170",
+        "pass": true,
+        "detail": "0x56DE1710Bdd9f186f3355307617E333ae3F80F7E 11365B expected 11365B sha256=f7639e932c803c9bfc9045e004f07a11d11c447861d76c6a9c1335fedf3a19c9"
+      },
+      {
+        "name": "paymaster code size EIP-170",
+        "pass": true,
+        "detail": "0xE99EBb90b55cCD63dE0C5e9942809C388f8d81B7 23719B expected 23719B sha256=fbd2d2e057540e2de9faa56983af1a9a56328f71e621c1af3bfbe475fa9a2991"
+      },
+      {
+        "name": "reservation code size EIP-170",
+        "pass": true,
+        "detail": "0x61FAa2e4716D2D1270f360Ad1BdcD62066f49bA6 10358B expected 10358B sha256=cc277f2c000bafaa8ef64f20a17ce22824ae35490b70ecbd8c31c5bc8264d828"
+      },
+      {
+        "name": "registry.scopedAuthorization==SA",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "SA.registry==registry",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "SA.entryPoint==EP",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "pm.registry==registry",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "pm.defender==defender",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "pm.reservation==reservation",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "pm.entryPoint==EP",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "pm.streamController==0 streams OFF",
+        "pass": true,
+        "detail": "0x0000000000000000000000000000000000000000"
+      },
+      {
+        "name": "defender.registry==registry",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "defender.policyId==policyId",
+        "pass": true,
+        "detail": "0x093b59ae669b6ea301cb6285d907a0677181937ae64ca68e5d763746ce5813f3"
+      },
+      {
+        "name": "reservation.registry==registry",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "reservation.paymaster==pm",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "reservation.reservers(A)==true",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "reservation.reservers(user)==false",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "pm.feeCeiling==5gwei",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "pm.isLive",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "pm.getDeposit==0.1 PHRS",
+        "pass": true,
+        "detail": "100000000000000000"
+      },
+      {
+        "name": "pm.fundingSnapshot==0.1",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "pm.allowedPolicies(policy)",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "pm.boundPolicyId==policyId",
+        "pass": true,
+        "detail": "0x093b59ae669b6ea301cb6285d907a0677181937ae64ca68e5d763746ce5813f3"
+      },
+      {
+        "name": "registry.isPolicyActive",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "registry.paymasterPolicy(pm)==policyId",
+        "pass": true,
+        "detail": "0x093b59ae669b6ea301cb6285d907a0677181937ae64ca68e5d763746ce5813f3"
+      },
+      {
+        "name": "defender.globalSpendCap derived ~0.029247",
+        "pass": true,
+        "detail": "29247000000000000"
+      },
+      {
+        "name": "defender.spendRateThreshold derived",
+        "pass": true,
+        "detail": "6499333333333"
+      },
+      {
+        "name": "defender.spendRateWindow==3600",
+        "pass": true,
+        "detail": "3600"
+      },
+      {
+        "name": "defender.isPaused==false",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "defender.isCircuitBreakerTripped==false",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "pm.paused==false",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "policy.policyId",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "policy.sponsor==A",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "policy.paymaster==pm",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "policy.maxGasPerTx==500000",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "policy.maxSpendPerTx==0.01",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "policy.perUserCap==0.05",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "policy.sponsorBudget==1",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "policy.status ACTIVE(1)",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "policy.requiresReservation==true",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "policy.allowedTargets==[RefApp]",
+        "pass": true,
+        "detail": "['0000000000000000000000008c8bd92385a2945b1c9dc3e6e33b4b24e09c0983']"
+      },
+      {
+        "name": "policy.allowedSelectors==[run]",
+        "pass": true,
+        "detail": "['a444f5e900000000000000000000000000000000000000000000000000000000']"
+      },
+      {
+        "name": "registry.getAuthorizationForCalls in-scope(no grant) == false (fail-closed, grant pending)",
+        "pass": true,
+        "detail": "(False, 0) err=None"
+      },
+      {
+        "name": "registry.getAuthorizationForCalls out-target == false (fail-closed, grant pending)",
+        "pass": true,
+        "detail": "(False, 0) err=None"
+      },
+      {
+        "name": "registry.getAuthorizationForCalls out-selector == false (fail-closed, grant pending)",
+        "pass": true,
+        "detail": "(False, 0) err=None"
+      },
+      {
+        "name": "registry.getAuthorizationForCalls mixed == false (fail-closed, grant pending)",
+        "pass": true,
+        "detail": "(False, 0) err=None"
+      },
+      {
+        "name": "registry.getAuthorizationForCalls empty == false (fail-closed, grant pending)",
+        "pass": true,
+        "detail": "(False, 0) err=None"
+      },
+      {
+        "name": "SA.isAuthorizedScopedForCalls in-scope == false (no grant)",
+        "pass": true,
+        "detail": "(False, 0) err=None"
+      },
+      {
+        "name": "registry.isAuthorized(policy,user)==false",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "SA.isAuthorizedScoped==false",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "pm.evaluateSponsorship in-scope eligible==false (no grant)",
+        "pass": true,
+        "detail": "elig=0 err=None ret=0x000000000000000000000000000000000000000000000000000000000000000000000000000000"
+      },
+      {
+        "name": "pm.evaluateSponsorship out-target eligible==false (no grant)",
+        "pass": true,
+        "detail": "elig=0 err=None ret=0x000000000000000000000000000000000000000000000000000000000000000000000000000000"
+      },
+      {
+        "name": "pm.evaluateSponsorship out-selector eligible==false (no grant)",
+        "pass": true,
+        "detail": "elig=0 err=None ret=0x000000000000000000000000000000000000000000000000000000000000000000000000000000"
+      },
+      {
+        "name": "pm.validatePaymasterUserOp in-scope reverts UserNotAuthorized (0xb61b3834, no grant)",
+        "pass": true,
+        "detail": "err=0xb61b3834093b59ae669b6ea301cb6285d907a0677181937ae64ca68e5d763746ce5813f3000000000000000000000000715e18f252cbc78b4855a0b01e6e7aec648fbdda ret=None"
+      },
+      {
+        "name": "pm.validatePaymasterUserOp out-target reverts UserNotAuthorized (0xb61b3834, no grant)",
+        "pass": true,
+        "detail": "err=0xb61b3834093b59ae669b6ea301cb6285d907a0677181937ae64ca68e5d763746ce5813f3000000000000000000000000715e18f252cbc78b4855a0b01e6e7aec648fbdda ret=None"
+      },
+      {
+        "name": "pm.validatePaymasterUserOp out-selector reverts UserNotAuthorized (0xb61b3834, no grant)",
+        "pass": true,
+        "detail": "err=0xb61b3834093b59ae669b6ea301cb6285d907a0677181937ae64ca68e5d763746ce5813f3000000000000000000000000715e18f252cbc78b4855a0b01e6e7aec648fbdda ret=None"
+      },
+      {
+        "name": "S1-02 reserve() reserver naming unauthorized user reverts",
+        "pass": true,
+        "detail": "err={'code': 3, 'data': '0x31190584093b59ae669b6ea301cb6285d907a0677181937ae64ca68e5d763746ce5813f3000000000000000000000000715e18f252cbc78b4855a0b01e6e7aec648fbdda', 'message': 'execution reverted: '} ret=None"
+      },
+      {
+        "name": "reserve() stranger reverts (onlyReserverOrSelf)",
+        "pass": true,
+        "detail": "err={'code': 3, 'data': '0xda69335a000000000000000000000000000000000000000000000000000000000000dead', 'message': 'execution reverted: '} ret=None"
+      },
+      {
+        "name": "singleton unchanged deposit/isLive/feeCeiling",
+        "pass": true,
+        "detail": "code=23520B deposit=4999355403000000000 isLive=1 fee=5000000000"
+      },
+      {
+        "name": "unit unchanged deposit/isLive/feeCeiling",
+        "pass": true,
+        "detail": "code=23520B deposit=1998788892000000000 isLive=1 fee=5000000000"
+      },
+      {
+        "name": "proof unchanged deposit/isLive/feeCeiling",
+        "pass": true,
+        "detail": "code=23719B deposit=45000000000000000 isLive=1 fee=5000000000"
+      },
+      {
+        "name": "A nonce==92",
+        "pass": true,
+        "detail": ""
+      },
+      {
+        "name": "A balance reconciles 139432283942360224-122674281022674281",
+        "pass": true,
+        "detail": "16758002919685943"
+      }
+    ]
+  },
+  "unchanged": {
+    "singletonDepositWei": 4999355403000000000,
+    "unitDepositWei": 1998788892000000000,
+    "proofDepositWei": 45000000000000000
+  }
+}

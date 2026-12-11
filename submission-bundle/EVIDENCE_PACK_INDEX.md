@@ -1,7 +1,7 @@
 # GasPass — Evidence Pack Index
 
 Index of the evidence behind `SUBMISSION_README.md`, current at
-**2026-12-12 (after S3 security/evidence A-Z increment; Option A+B live proof + scoped proof unit included)**; final submitted commit recorded at
+**2026-12-12 (after full-stack redeploy steps 1–18; Option A+B live proof + scoped proof unit + full-stack unit grant-pending included)**; final submitted commit recorded at
 submission. Paths are relative to the repository root
 (https://github.com/Nsarosh/gaspass, `main`) unless marked
 **external**. Deployment /
@@ -37,7 +37,8 @@ tree; they are listed so every claim can be traced to its source.
 | `evidence/native-willpay-adapter/` | Option B kata record: prediction + RESULT + results.json + execution script — deploy/config/consume/settle receipts, 6/6 boundary checks, honest labelling, deviation disclosed |
 | `evidence/scoped-authorization-deploy/` | ScopedAuthorization minimal proof-unit deploy: PLAN_AND_BLOCKER (NO-GO under 0.008 cap, fork dry-run) + RESULT (12 txs live under ~0.065 cap, outlay 0.062411603 PHRS, registry `0x45fE53C26ded609f1F8d240270d303e99555096e`, paymaster `0x39786a85EB2A5f5199B6D8423Ca9f16e26C178E4`, verified in/out-of-scope validation) + read-only verify script (25/25) |
 | `docs/submission/LIVE_PROOF_PLAN.md` | Option A+B plan, caps/floor, approvals, filled decision log with actual spend |
-| `docs/submission/FULL_STACK_REDEPLOY_PLAN.md` | Owner-gated full-stack redeploy readiness plan (NOT executed): 19-tx sequence measured offline 23,380,885 gas ex-intrinsic (`tests/security/RedeployReadinessGas.t.sol`), ~0.124 PHRS outlay incl. 0.1 PHRS funding + H residual, wallet arithmetic, verification checklist, handleOps proof plan, R-23 cumulative-loss characterisation, dependency audit status (OSV: 4 dev-only vulnerable packages in sdk, app clean by that check; npm audit 403); gap G-1 closed in code+tests (`scripts/DeployFullStackUnit.s.sol` + `tests/security/DeployFullStackUnit.t.sol` 15/15, never broadcast) |
+| `evidence/full-stack-redeploy/` | Full-stack redeploy EXECUTED steps 1–18 (2026-12-12, owner cap 0.13 PHRS): PREFLIGHT (dry-run + D→A top-up) + RESULT (18/18 txs status 1, blocks 34,438,429–34,438,529, outlay 0.122674281 PHRS, paymaster `0xE99EBb90b55cCD63dE0C5e9942809C388f8d81B7`, registry `0x229470a14bb09BBc1f8830D8F1a1E5713fF47878`, ScopedAuthorization `0xA6b9fe4383Bd81339371ba15F41839c2fF1D38C1`, defender `0x56DE1710Bdd9f186f3355307617E333ae3F80F7E`, reservation `0x61FAa2e4716D2D1270f360Ad1BdcD62066f49bA6`, policy `0x093b59ae669b6ea301cb6285d907a0677181937ae64ca68e5d763746ce5813f3`, EP deposit 0.1 PHRS, isLive, streams OFF, verification 67/67, fail-closed without grant) + results.json + read-only verify script; **step 19 grant registration pending — sponsors nothing yet**, no handleOps proof claimed; record `deployments/atlantic-full-stack-unit.json` |
+| `docs/submission/FULL_STACK_REDEPLOY_PLAN.md` | Full-stack redeploy plan (EXECUTED steps 1–18 on 2026-12-12; step 19 grant pending): 19-tx sequence, cost model, verification checklist, handleOps proof plan, R-23 cumulative-loss characterisation, dependency audit status; gap G-1 closed in code+tests (`scripts/DeployFullStackUnit.s.sol` + `tests/security/DeployFullStackUnit.t.sol` 15/15) |
 | Demo video v3 + hosted demo (**external**) | https://github.com/Nsarosh/gaspass/releases/tag/demo-v3 — 2:30, 1080p60, captioned, synthesized sound; script `docs/DEMO_SCRIPT.md`. Hosted demo https://nsarosh.github.io/gaspass/ — read-only, LIVE read-only Atlantic RPC default, demo toggle DEMO-labelled, stream/trust UNCONFIGURED, detector/D2 unavailable live |
 
 ## Audit deliverables (worktree root, Phase 8.5.77 Nemotron audit)
@@ -92,7 +93,7 @@ preserved as history, not rewritten.
 |---|---|
 | `UI_DESIGN_SYSTEM.md` | Design system, light + dark themes |
 | `ACCESSIBILITY_REPORT.md` | WCAG 2.2 AA assessment (contrast recomputation; no screen-reader session) |
-| `UI_TEST_REPORT.md` | UI test report (historical counts; current app battery is 697/697) |
+| `UI_TEST_REPORT.md` | UI test report (historical counts; current app battery is 712/712) |
 | `DASHBOARD_GUIDE.md`, `app/DASHBOARD_GUIDE.md` | Dashboard guide incl. live UserOps and verification figures |
 | `FRONTEND_ARCHITECTURE.md`, `COMPONENT_INVENTORY.md` | Frontend structure and component inventory |
 | `app/README.md` | App overview |
@@ -149,7 +150,7 @@ Phase 8.5.97 / 8.5.96 / 8.5.89 states)
   last re-evaluated 8.5.80: **5 PASS / 3 PARTIAL / 0 OPEN**; readiness
   then **6 PASS / 0 FAIL / 3 PARTIAL / 2 PASS-with-note** (not re-scored
   at HEAD).
-- App tests: **697/697** (361 baseline + aiIntelligence 89 + copilot
+- App tests: **712/712** (376 baseline + aiIntelligence 89 + copilot
   124 + detectorFeed 104 + judgePath 19), typecheck exit 0,
   build exit 0, WCAG 2.2 AA PASS; 23 overhaul + 6 final screenshots.
 - Contract runtime sizes at HEAD (EIP-170 limit 24,576 B, gated by

@@ -22,6 +22,7 @@
  *   hashes smuggled in as evidence).
  */
 import {
+  FULL_STACK_UNIT,
   LIVE_ADDRESSES,
   LIVE_OPS,
   MONITOR_SNAPSHOT,
@@ -211,6 +212,27 @@ eq('formatGwei', formatGwei(677_057n), '677,057 gwei');
 eq('formatWeiExact', formatWeiExact(677_057_000_000_000n), '677,057,000,000,000 wei');
 eq('formatGweiAsPhrs', formatGweiAsPhrs(677_057n), '0.000677057 PHRS');
 eq('formatGweiAsPhrs worst case', formatGweiAsPhrs(1_170_000n), '0.00117 PHRS');
+
+// --- full-stack unit (2026-12-12, grant pending) -------------------------
+for (const [name, addr] of Object.entries({
+  lib: FULL_STACK_UNIT.lib,
+  registry: FULL_STACK_UNIT.registry,
+  scopedAuthorization: FULL_STACK_UNIT.scopedAuthorization,
+  defender: FULL_STACK_UNIT.defender,
+  paymaster: FULL_STACK_UNIT.paymaster,
+  reservation: FULL_STACK_UNIT.reservation,
+})) {
+  match(`full-stack ${name} address shape`, addr, ADDR);
+}
+match('full-stack policyId full length', FULL_STACK_UNIT.policyId, HEX64);
+eq('full-stack grant NOT registered (sponsors nothing yet)', FULL_STACK_UNIT.grantRegistered, false);
+eq('full-stack no sponsored UserOps claimed', FULL_STACK_UNIT.sponsoredUserOpsClaimed, 0);
+eq('full-stack streams OFF', FULL_STACK_UNIT.streamsEnabled, false);
+eq('full-stack isLive', FULL_STACK_UNIT.isLive, true);
+eq('full-stack EP deposit 0.1 PHRS', FULL_STACK_UNIT.entryPointDepositWei, 100_000_000_000_000_000n);
+check('full-stack outlay within 0.13 cap', FULL_STACK_UNIT.totalOutlayWei <= FULL_STACK_UNIT.outlayCapWei);
+eq('full-stack verification 67/67', FULL_STACK_UNIT.verificationChecksPassed, FULL_STACK_UNIT.verificationChecksTotal);
+eq('full-stack deploy tx count', FULL_STACK_UNIT.deployTxCount, 18);
 
 if (failed > 0) {
   throw new Error(`liveEvidence.test.ts: ${failed} check(s) failed, ${passed} passed:\n${failures.join('\n')}`);
