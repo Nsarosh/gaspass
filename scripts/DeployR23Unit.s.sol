@@ -189,59 +189,67 @@ contract DeployR23Unit is GasPassDeployBase {
     }
 
     function deployR23Unit(Cfg memory cfg, uint256 startNonce) public returns (Unit memory unit) {
-        (
-            address pRegistry,
-            address pSA,
-            address pController,
-            address pDefender,
-            address pPaymaster,
-            address pReservation
-        ) = predictAddresses(cfg.admin, startNonce);
-        _assertEmpty("registry", pRegistry);
-        _assertEmpty("scopedAuthorization", pSA);
-        _assertEmpty("streamController", pController);
-        _assertEmpty("defender", pDefender);
-        _assertEmpty("paymaster", pPaymaster);
-        _assertEmpty("reservation", pReservation);
+        _deploy(cfg, startNonce, unit);
+        _configure(cfg, unit);
+        _fundGrant(cfg, unit);
+        return unit;
+    }
+
+    function _deploy(Cfg memory cfg, uint256 startNonce, Unit memory unit) internal {
+        address[6] memory pred;
+        (pred[0], pred[1], pred[2], pred[3], pred[4], pred[5]) =
+            predictAddresses(cfg.admin, startNonce);
+        string[6] memory names = [
+            "registry", "scopedAuthorization", "streamController",
+            "defender", "paymaster", "reservation"
+        ];
+        for (uint256 i = 0; i < 6; i++) _assertEmpty(names[i], pred[i]);
 
         // Steps 2-4: registry, SA, wiring.
         GasPassRegistry registry = new GasPassRegistry();
         unit.registry = address(registry);
-        _assertPredicted("registry", pRegistry, unit.registry);
-        ScopedAuthorization auth = new ScopedAuthorization(unit.registry, cfg.entryPoint);
-        unit.scopedAuthorization = address(auth);
-        _assertPredicted("scopedAuthorization", pSA, unit.scopedAuthorization);
+        _assertPredicted(names[0], pred[0], unit.registry);
+        unit.scopedAuthorization = address(new ScopedAuthorization(unit.registry, cfg.entryPoint));
+        _assertPredicted(names[1], pred[1], unit.scopedAuthorization);
         registry.setScopedAuthorization(unit.scopedAuthorization);
         if (registry.scopedAuthorization() != unit.scopedAuthorization) {
             revert WiringMismatch("registry.scopedAuthorization");
         }
 
         // Step 5 + 5b pin gate.
-        GasStreamController controller = new GasStreamController(cfg.admin, unit.registry);
-        unit.streamController = address(controller);
-        _assertPredicted("streamController", pController, unit.streamController);
+        unit.streamController = address(new GasStreamController(cfg.admin, unit.registry));
+        _assertPredicted(names[2], pred[2], unit.streamController);
         bytes32 actualPin = unit.streamController.codehash;
         if (actualPin != cfg.expectedPin) revert PinMismatch(cfg.expectedPin, actualPin);
-        if (controller.registry() != unit.registry) revert WiringMismatch("controller.registry");
+        if (GasStreamController(unit.streamController).registry() != unit.registry) {
+            revert WiringMismatch("controller.registry");
+        }
 
         // Steps 6-8: defender, paymaster (controller wired), reservation.
         unit.defender =
             address(new SelfDefendingController(unit.registry, registry.previewNextPolicyId()));
-        _assertPredicted("defender", pDefender, unit.defender);
-        GasPassPaymaster paymaster = new GasPassPaymaster(
-            cfg.entryPoint, unit.registry, unit.defender, unit.streamController, cfg.admin, address(0), 900
+        _assertPredicted(names[3], pred[3], unit.defender);
+        unit.paymaster = address(
+            new GasPassPaymaster(
+                cfg.entryPoint, unit.registry, unit.defender, unit.streamController, cfg.admin, address(0), 900
+            )
         );
-        unit.paymaster = address(paymaster);
-        _assertPredicted("paymaster", pPaymaster, unit.paymaster);
-        SponsorshipReservation reservation =
-            new SponsorshipReservation(unit.registry, unit.streamController, unit.paymaster, cfg.admin);
-        unit.reservation = address(reservation);
-        _assertPredicted("reservation", pReservation, unit.reservation);
+        _assertPredicted(names[4], pred[4], unit.paymaster);
+        unit.reservation = address(
+            new SponsorshipReservation(unit.registry, unit.streamController, unit.paymaster, cfg.admin)
+        );
+        _assertPredicted(names[5], pred[5], unit.reservation);
 
         // Steps 9-11: wiring.
-        paymaster.setReservation(unit.reservation);
-        reservation.setReserver(cfg.reserver, true);
-        controller.setSpender(unit.paymaster, true);
+        GasPassPaymaster(payable(unit.paymaster)).setReservation(unit.reservation);
+        SponsorshipReservation(unit.reservation).setReserver(cfg.reserver, true);
+        GasStreamController(unit.streamController).setSpender(unit.paymaster, true);
+    }
+
+    function _configure(Cfg memory cfg, Unit memory unit) internal {
+        GasPassRegistry registry = GasPassRegistry(unit.registry);
+        GasPassPaymaster paymaster = GasPassPaymaster(payable(unit.paymaster));
+        GasStreamController controller = GasStreamController(unit.streamController);
 
         // Step 12: policy (finite caps, mandatory reservation — F-A).
         address[] memory targets = new address[](1);
@@ -300,6 +308,12 @@ contract DeployR23Unit is GasPassDeployBase {
             revert WiringMismatch("stream accrued quota is zero at checkpoint");
         }
 
+    }
+
+    function _fundGrant(Cfg memory cfg, Unit memory unit) internal {
+        GasPassRegistry registry = GasPassRegistry(unit.registry);
+        GasPassPaymaster paymaster = GasPassPaymaster(payable(unit.paymaster));
+        ScopedAuthorization auth = ScopedAuthorization(unit.scopedAuthorization);
         // Steps 21-23: fund + activate.
         if (unit.paymaster.balance < cfg.fundingAmount) {
             (bool sent,) = unit.paymaster.call{value: cfg.fundingAmount - unit.paymaster.balance}("");
@@ -338,7 +352,6 @@ contract DeployR23Unit is GasPassDeployBase {
             (bool outScope,) = registry.getAuthorizationForCalls(unit.policyId, cfg.user, t, outSel);
             if (outScope) revert WiringMismatch("grant authorizes out-of-scope selector");
         }
-        return unit;
     }
 
     function _assertEmpty(string memory what, address predicted) internal view {

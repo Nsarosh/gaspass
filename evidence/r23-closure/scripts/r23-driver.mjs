@@ -410,7 +410,7 @@ async function dry() {
     };
     const out = execFileSync('forge',
       ['script', 'scripts/DeployR23Unit.s.sol', '--rpc-url', ANVIL, '--broadcast',
-       '--sender', A, '--unlocked', '-g', '250'],
+       '--sender', A, '--unlocked', '-g', '250', '-j', '1'],
       { cwd: ROOT, env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
     console.log(out.split('\n').filter((l) => l.includes('[R23]') || l.includes('[GATE]')).join('\n'));
 
