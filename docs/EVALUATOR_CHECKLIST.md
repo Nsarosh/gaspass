@@ -1,7 +1,7 @@
 # Evaluator Checklist — GasPass (Build Gasless on Pharos)
 
 Current at 2026-12-12 (Foundry 1,830/0/0, SDK 445/445, app 832/832,
-detector 420/420, intelligence 40/40, monitor 60/59; ScopedAuthorization
+detector 420/420, intelligence 40/40, monitor 60/60; ScopedAuthorization
 proof unit live AND full-stack unit live with registered grant, live
 scope discrimination, and op5 sponsored UserOp — five live UserOps
 op1-op5, I1 wei-exact on all four successes). This page maps each judging criterion to the
@@ -20,7 +20,7 @@ open confirmation.
    prediction → receipt → `remainingBudgetWei` before/after → verdict
    for all six cases).
 2. **Run the one-command judge repro, or just the quickstart**
-   (2 min, Node ≥ 20, no wallet, signing, secrets, or transaction;
+   (2 min, Node ≥ 20.19, no wallet, signing, secrets, or transaction;
    install may need network once):
    ```bash
    ./judge-repro.sh   # quickstart + curated tests + Decision parity
