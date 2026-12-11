@@ -54,6 +54,7 @@
     "SIMULATION.md",
     "EXPLAINABILITY.md",
     "INTEGRATION_GUIDE.md",
+    "FORECAST.md",
     "LICENSE"
   ],
   "repository": {
@@ -81,7 +82,7 @@
     "viem",
     "typescript",
     "useroperation",
-    "agent",
+    "agent"
   ],
   "publishConfig": {
     "access": "public"
