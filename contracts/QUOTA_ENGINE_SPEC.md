@@ -282,6 +282,18 @@ over the 650k allocation — not done. Pinned by
 `test_gas_registryRecordSpend_fullyConfigured` (it must NOT be "fixed"
 by weakening it).
 
+Phase 8.5.77 re-measurement (S1, post-QE-1 fix, same tests):
+`check()` fully configured 107,767 (was 107,855); `consume()` fully
+configured 244,067 first-write / 124,367 steady (was 243,164 /
+123,464); realistic `consume()` 88,832 / 67,723 (was 88,010 / 64,514);
+`registry.recordSpend` fully configured 376,729 / 269,629 (was 376,729
+/ 278,129). The QE-1 snapshot adds ~900 gas to `consume()` and
+~800 gas to the realistic path; `check()` is 88 gas cheaper. The
+deadlock conclusion is UNCHANGED: the fully-configured check still
+exceeds the 60k stipend and the fully-configured first-write consume
+still exceeds the 150k forward stipend. The owner gas-budget decision
+is still required (postOp above 650k, or a stipend redesign).
+
 The defender's own first-write `recordSpend` (91,882) exceeds its 60k
 lib stipend — PRE-EXISTING, predates this phase (the defender's cold
 SSTOREs alone exceed 60k on the first postOp). The first postOp's
@@ -325,6 +337,45 @@ reporting). Unchanged by this phase.
    Sponsor budget + daily window measures 59,234 gas (766 gas margin,
    cold-ish). A deployment that configures much more per policy should
    measure its own `check()` cost before wiring the engine.
+9. **Reservation-time cap snapshot (Phase 8.5.77, S1 QE-1 — FIXED).**
+   Before the fix, `_commit` / `_uncommit` / `_spend` re-read the
+   CURRENT caps, so toggling a cap between `reserve()` and
+   `release()` / `consumeReservation()` desynced the committed
+   counters: setting a cap after reserving made `release()` revert
+   with an arithmetic panic (reservation stuck Active forever), and
+   unsetting a cap after reserving leaked the commitment permanently.
+   A second desync needed no cap change at all: another op's
+   settlement auto-releases the shared sponsor/app committed pool,
+   so a later full-amount release could underflow the same way.
+   The fix stores the reservation-time sponsor + a 12-bit cap bitmap
+   on the reservation; `_uncommit` reads the snapshot and subtracts
+   saturating, and `consumeReservation` records spent from the
+   snapshot. Regression tests:
+   `tests/regression/S1Phase8577QuotaEngine.t.sol` (QE-1A/B/C — all
+   four fail on the pre-fix contract with panic 0x11 / the 1-ether
+   leak, all pass post-fix). The dead `ENGINE_ADMIN_ROLE` (declared
+   and granted, never checked) was removed in the same pass (QE-16).
+10. **Plain `consume()` records spend only while a cap is
+    configured (residual, Phase 8.5.77).** `consume()` has no
+    reservation to snapshot, so its spent counters follow the CURRENT
+    caps: toggling a cap off between two settlements under-records
+    spend at that level until the cap is re-set. The reservation path
+    (`consumeReservation`) is exact. Operator rule: use freeze to
+    pause enforcement, do not unset caps while spend is in flight.
+11. **Sponsor handover needs an admin resync (Phase 8.5.77, S1
+    QE-5 — FIXED).** The registry's `updatePolicy` can change a
+    policy's sponsor (admin-only), but the engine's registration
+    bound the ORIGINAL sponsor permanently, so the new sponsor could
+    not configure engine caps. `resyncPolicySponsor(policyId)`
+    (admin-only) re-reads the registry sponsor and moves governance.
+    Historical engine-owned counters stay with the old sponsor (the
+    new sponsor's budget usage starts at 0); live reservations keep
+    their reservation-time sponsor, so a handover with live
+    reservations cannot underflow either sponsor's counters.
+12. **`consumeReservation` rejects settled > reserved (Phase 8.5.77,
+    S1 QE-14).** The settled amount can never exceed the reserved
+    worst case; a larger value reverts `SettledExceedsReserved`
+    instead of inflating spent past what was committed.
 
 ## 11. Access control summary
 

@@ -15,7 +15,12 @@ import {SponsorshipPolicy} from "../../contracts/SponsorshipPolicy.sol";
 ///      (the whole handler call rolls back).
 ///      Model (matches QuotaEngine semantics):
 ///        reserve ok            -> committed += amount
-///        release / expiry ok   -> committed -= reserved amount
+///        release / expiry ok   -> committed -= min(committed, reserved)
+///          (Phase 8.5.77, S1 QE-1: the committed counters are AGGREGATE
+///          pools — another op's `consume` auto-release may already have
+///          drawn the pool below one reservation's amount, so the engine
+///          subtracts saturating and the ghost must model that, not a
+///          checked full subtraction)
 ///        consumeReservation ok -> committed -= reserved amount, spent += settled
 ///        consume ok            -> committed -= min(committed, amount), spent += amount
 contract QuotaEngineInvariantsTest is GasPassHarness {
@@ -91,8 +96,10 @@ contract QuotaEngineInvariantsTest is GasPassHarness {
         bool isB = ghostReservationIsB[id];
         uint256 amount = ghostReservationAmount[id];
         engine.release(id);
-        if (isB) ghostCommittedB -= amount;
-        else ghostCommittedA -= amount;
+        // Saturating: the aggregate pool may already have been drawn
+        // down by another op's consume auto-release (QE-1).
+        if (isB) ghostCommittedB = ghostCommittedB > amount ? ghostCommittedB - amount : 0;
+        else ghostCommittedA = ghostCommittedA > amount ? ghostCommittedA - amount : 0;
         delete ghostReservationAmount[id];
     }
 
@@ -100,8 +107,9 @@ contract QuotaEngineInvariantsTest is GasPassHarness {
         bool isB = ghostReservationIsB[id];
         uint256 amount = ghostReservationAmount[id];
         engine.releaseExpired(id);
-        if (isB) ghostCommittedB -= amount;
-        else ghostCommittedA -= amount;
+        // Saturating (QE-1, see handler_release).
+        if (isB) ghostCommittedB = ghostCommittedB > amount ? ghostCommittedB - amount : 0;
+        else ghostCommittedA = ghostCommittedA > amount ? ghostCommittedA - amount : 0;
         delete ghostReservationAmount[id];
     }
 
@@ -110,11 +118,13 @@ contract QuotaEngineInvariantsTest is GasPassHarness {
         uint256 reserved = ghostReservationAmount[id];
         settled = bound(settled, 0, reserved);
         engine.consumeReservation(id, settled);
+        // Saturating on the committed side (QE-1, see handler_release);
+        // spent is exact.
         if (isB) {
-            ghostCommittedB -= reserved;
+            ghostCommittedB = ghostCommittedB > reserved ? ghostCommittedB - reserved : 0;
             ghostSpentB += settled;
         } else {
-            ghostCommittedA -= reserved;
+            ghostCommittedA = ghostCommittedA > reserved ? ghostCommittedA - reserved : 0;
             ghostSpentA += settled;
         }
         delete ghostReservationAmount[id];

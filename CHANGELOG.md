@@ -1,3 +1,100 @@
+# CHANGELOG — GasPass Phase 8.5.77 (Nemotron Audit, Phase 2)
+
+**Base:** `314d7b4` (Phase 8.5.79 UI/UX tip, includes 8.5.78 expansion) ·
+**Branch:** `phase-8577-nemotron-audit` · **Date:** 2026-12-11
+**Scope:** final audit of contracts + Phase 1 expansion + UI/UX (S1 contracts/security,
+S2 UI/UX, S3 integration/regression/gas/deliverables). No live deployment, no funds
+moved, no main-repo HEAD change. No new commit in this phase — S1's changes are
+uncommitted (pending coordinator review); the 8 deliverables are uncommitted additions.
+
+## Added (8.5.77)
+
+### Audit deliverables (worktree root, new)
+- `FINAL_AUDIT_REPORT.md`, `SECURITY_REPORT.md`, `BUG_FIX_REPORT.md`,
+  `ARCHITECTURE_REVIEW.md`, `TEST_EVIDENCE.md`, `GAS_BENCHMARK_REPORT.md`,
+  `SUBMISSION_READINESS.md` — the 8 final deliverables (this file is the 8th).
+- `~/workspace/8577-nemotron-audit/s3/S3_Integration_Test_Report.md` + logs
+  (`forge_full_suite_rerun.log`, `forge_qe1a_rerun.log`,
+  `forge_qe_invariants.log`, `forge_quota_proof.log`, `forge_qp_gas_vv.log`,
+  `node_battery.log`, `npm_sdk_install.log`, `npm_app_install.log`).
+
+### Tests (S1, new, uncommitted)
+- `tests/regression/S1Phase8577QuotaEngine.t.sol` (6 tests): QE-1A ×2, QE-1B,
+  QE-1C, QE-14, QE-5 — repro/fix tests for the QuotaEngine cap-toggle bug.
+- `tests/unit/ScopedAuthorization.t.sol`: +1 test
+  (`test_replace_emitsOldNonceAndExpiry`, 30 → 31 tests) for SA-5.
+- Spec updates: `contracts/QUOTA_ENGINE_SPEC.md` (§9 re-measurement, §10
+  items 9–12), `contracts/AUTHORIZATION_SPEC.md` (§3.2, §3.7, §3).
+
+## Fixed (8.5.77, S1 — in the worktree, uncommitted, verified by S3)
+
+- **QE-1 — QuotaEngine cap-toggle desync (Medium):** `_commit`/`_uncommit`
+  gated on CURRENT cap values, so toggling a cap between `reserve()` and
+  `release()`/`consumeReservation()` desynced committed counters (cap set after
+  reserve → release panics, reservation stuck Active forever; cap unset after
+  reserve → headroom leak; auto-release interference → second release panics).
+  Fix: reservation-time cap-bitmap snapshot (12 bits), snapshot-driven
+  `_uncommit`/`_spendBitmap`, saturating `_subCapped`, `SettledExceedsReserved`
+  guard, `resyncPolicySponsor` + `PolicySponsorResynced` event.
+  Verified: repro suite 6/6, QuotaEngine invariants PASS (all 4),
+  quota-proof 53/53. Size: QuotaEngine 22,872 → 23,499 B (+627 B). Gas
+  benchmarks unchanged; engine `consume()` +903 first-write fully-configured
+  / +822 realistic, `check()` −88.
+- **QE-5 — sponsor handover (Medium):** new admin-only `resyncPolicySponsor`
+  + `PolicySponsorResynced` event. Residual: historical counters stay with
+  the old sponsor; new sponsor's usage starts at 0.
+- **QE-14 — `consumeReservation` over-settle (Low):** new
+  `SettledExceedsReserved` revert.
+- **QE-16 — dead `ENGINE_ADMIN_ROLE` (Low):** constant and grant removed;
+  grep-verified zero references.
+- **SA-5 — `GrantReplaced` event (Low):** now carries the old grant's
+  `oldNonce`/`oldExpiry`. Size: ScopedAuthorization 7,716 → 7,834 B (+118 B).
+
+## Corrected (8.5.77, S3 — measurement corrections)
+
+- **Live paymaster size is 23,520 B, not 24,562 B.** Verified by `eth_getCode`
+  on both live paymasters, by the local build artifact, and by byte-for-byte
+  comparison (deployed code matches the 314d7b4-tree build modulo immutables,
+  library linking, and metadata). The EIP-170 margin is **1,056 B, not 14 B**;
+  the "size is a cliff test" framing is retired. The 24,562 B figure (carried
+  since 8.5.54) must still be corrected in the older records, the UI copy, and
+  `proofEvidence.test.ts` (which asserts it and passes — see Known limitations).
+
+## Verified (8.5.77, S3 — baselines reproduced)
+
+- Foundry full suite **1,430 passed / 56 failed / 2 skipped** (S1's clean run;
+  failing set identical to the 8.5.78 baseline). S3's run: 1,432/58/2 — delta
+  fully explained (S1's 4 new repro tests; 2 failed on a transient
+  intermediate state, since re-verified passing 6/6). **Settled post-fix run:
+  1,437/56/2 (1,495), 102 suites, 181.60 s — all 7 new tests pass, failing
+  set identical to baseline (mechanically diffed, 56/56).**
+- SDK vitest **155/155**; app node tests **232/232**; typecheck exit 0; build
+  exit 0; `typecheck:examples` exactly 30 pre-existing errors.
+- Gas benchmarks reproduced exactly: full op **1,118,202** (reserve 354,810 /
+  validate 226,866 / postOp 536,526); release 76,050; releaseAll(10) 419,036.
+- Live deployment verified read-only: singleton + unit both `isLive() = true`;
+  deposits exactly 5 ether − 644,597 gwei and 2 ether − 677,057 gwei; wallet A
+  0.024613113963075105 PHRS, nonce 46 (unchanged since 8.5.76).
+
+## Known limitations carried forward (8.5.77)
+
+- 8.5.1-MED-1 DISPUTED (S1 claims FIXED-as-capping; S3 verified the citation
+  is inverted — owner/coordinator decision required); fully-configured
+  QuotaEngine deadlock OPEN (owner gas-budget decision; S1 re-measured
+  post-fix: consume 244,067 / check 107,767, conclusion unchanged); R-23
+  OPEN; D-9 accepted; B2 / D-1 / D-2 OPEN; **D-5 timelock NOT YET DECIDED**.
+- S2's 24 UI fixes (K1–K4, N1–N20) specified but NOT applied (blocked on the
+  execution-risk notice decision); S1's fixes uncommitted/unreviewed
+  (settled post-fix baseline measured: 1,437/56/2 (1,495)); S1's §8 repeats
+  the stale 24,562 B live-paymaster figure (superseded by S3's measurement).
+- Competition link / deadline / submission route UNVERIFIED.
+- PostOp live decoding unproven; stream-settled I1 unproven; live-adapter
+  unexercised; no screen-reader session; static analysis + detector Python
+  tests not re-run in this phase.
+- **Submission: NOT READY** — see `SUBMISSION_READINESS.md`.
+
+---
+
 # CHANGELOG — GasPass Phase 8.5.78 (Phase 1: Feature Development)
 
 **Base:** `91998ce` (Phase 8.5.66) · **Branch:** `phase-8578-feature-expansion` · **Date:** 2026-12-11

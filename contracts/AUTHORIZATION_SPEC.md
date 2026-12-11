@@ -61,7 +61,9 @@ the SIGNER is authenticated, not the submitter). Checks, in order:
 2. **Nonce**: `usedNonces[sponsor][nonce]` already set reverts
    `NonceAlreadyUsed(sponsor, nonce)`. The nonce is marked used BEFORE
    any external call (the registry read), so a re-entrant re-registration
-   is impossible.
+   is impossible. (Phase 8.5.77 note: if the registration REVERTS —
+   e.g. the registry read fails — the EVM rolls the mark back with
+   everything else, so a failed registration never burns a nonce.)
 3. **Signature**: `ECDSA.recover(digest, signature)` — OpenZeppelin,
    which reverts on malleable (high-s) signatures. `signer != sponsor`
    reverts `InvalidSignature(signer, sponsor)`.
@@ -78,13 +80,24 @@ the SIGNER is authenticated, not the submitter). Checks, in order:
    `ScopeOutsidePolicy(target, selector)`. A grant can only NARROW a
    policy, never widen it. (Corollary: a policy with EMPTY allowlists —
    deny-by-default — can never receive a grant.)
+   **Per-field, not per-pair (Phase 8.5.77 note):** the subset check —
+   like the paymaster's own check 6 — tests the target and the
+   selector INDEPENDENTLY against their allowlists; it does not check
+   that the (target, selector) PAIR was jointly authorized. That is the
+   policy model's own semantics (the paymaster admits any allowlisted
+   target with any allowlisted selector), not a grant-introduced
+   widening: a grant can never admit a (target, selector) the paymaster
+   would reject. Pair-binding is not expressible in the policy model;
+   a sponsor who needs it must use separate policies per pair.
 8. **maxCost bound**: `maxCost > policy.maxSpendPerTx` reverts
    `MaxCostExceedsPolicy(maxCost, maxSpendPerTx)`. `maxCost == 0` means
    "no grant-level cap beyond the policy".
 
 On success exactly ONE active grant per `(policyId, user)` is stored.
 Re-registration with a FRESH nonce replaces the grant (`GrantReplaced`
-event); the old nonce stays consumed forever.
+event); the old nonce stays consumed forever. (Phase 8.5.77, SA-5: the
+event now also carries the replaced grant's `oldNonce` / `oldExpiry`,
+so indexers can close the old grant's audit trail.)
 
 ## 4. Revocation
 

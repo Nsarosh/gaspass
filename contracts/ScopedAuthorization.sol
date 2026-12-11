@@ -116,7 +116,13 @@ contract ScopedAuthorization is IScopedAuthorization, EIP712, AccessControl {
     );
     event GrantRevoked(bytes32 indexed policyId, address indexed user, address indexed by);
     event GrantReplaced(
-        bytes32 indexed policyId, address indexed user, address indexed sponsor, uint256 nonce, uint256 expiry
+        bytes32 indexed policyId,
+        address indexed user,
+        address indexed sponsor,
+        uint256 nonce,
+        uint256 expiry,
+        uint256 oldNonce,
+        uint256 oldExpiry
     );
 
     /// @notice The signed struct. Field order is part of the typehash —
@@ -237,7 +243,12 @@ contract ScopedAuthorization is IScopedAuthorization, EIP712, AccessControl {
             revert MaxCostExceedsPolicy(auth.maxCost, policy.maxSpendPerTx);
         }
 
-        bool replaced = _grants[auth.policyId][auth.user].exists;
+        // Phase 8.5.77 (SA-5): the replaced grant's nonce/expiry are
+        // carried in the event so off-chain indexers can close the old
+        // grant's audit trail (previously only the new values were
+        // emitted, and the old grant's `revoked` flag was never set).
+        Grant memory oldGrant = _grants[auth.policyId][auth.user];
+        bool replaced = oldGrant.exists;
         _grants[auth.policyId][auth.user] = Grant({
             sponsor: auth.sponsor,
             target: auth.target,
@@ -249,7 +260,9 @@ contract ScopedAuthorization is IScopedAuthorization, EIP712, AccessControl {
             exists: true
         });
         if (replaced) {
-            emit GrantReplaced(auth.policyId, auth.user, auth.sponsor, auth.nonce, auth.expiry);
+            emit GrantReplaced(
+                auth.policyId, auth.user, auth.sponsor, auth.nonce, auth.expiry, oldGrant.nonce, oldGrant.expiry
+            );
         }
         emit GrantRegistered(
             auth.policyId, auth.user, auth.sponsor, auth.target, auth.selector, auth.maxCost, auth.nonce, auth.expiry

@@ -404,6 +404,28 @@ contract ScopedAuthorizationTest is GasPassHarness {
         assertFalse(stored.revoked);
     }
 
+    /// @notice Phase 8.5.77 (SA-5): the replacement event carries the
+    ///         OLD grant's nonce/expiry so indexers can close its audit
+    ///         trail (previously only the new values were emitted).
+    event GrantReplaced(
+        bytes32 indexed policyId,
+        address indexed user,
+        address indexed sponsor,
+        uint256 nonce,
+        uint256 expiry,
+        uint256 oldNonce,
+        uint256 oldExpiry
+    );
+
+    function test_replace_emitsOldNonceAndExpiry() public {
+        uint256 expiry1 = block.timestamp + 1 days;
+        uint256 expiry2 = block.timestamp + 2 days;
+        _register(_grant(user, address(target), MockTarget.foo.selector, 0.5 ether, 1, expiry1), grantSponsorPk);
+        vm.expectEmit(true, true, true, true, address(auth));
+        emit GrantReplaced(policyId, user, grantSponsor, 2, expiry2, 1, expiry1);
+        _register(_grant(user, address(target), MockTarget.bar.selector, 0.2 ether, 2, expiry2), grantSponsorPk);
+    }
+
     // ============ Quota consistency (registry derivation) ============
 
     function test_grantMaxCost_bindsRemainingQuota() public {
