@@ -25,7 +25,7 @@
     "generate:abis": "node scripts/generate-abis.mjs",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "npm run test:optimizer && npm run test:rejections && npm run test:intelligence && npm run test:evidence && npm run test:proof && npm run test:hardening && npm run test:simulation && npm run test:ai-intelligence && npm run test:copilot && npm run test:detector-feed",
+    "test": "npm run test:optimizer && npm run test:rejections && npm run test:intelligence && npm run test:evidence && npm run test:proof && npm run test:hardening && npm run test:simulation && npm run test:ai-intelligence && npm run test:copilot && npm run test:detector-feed && npm run test:judge-path",
     "test:optimizer": "node src/policyOptimizer/engine.test.ts",
     "test:rejections": "node src/rejections.test.ts",
     "test:intelligence": "node src/sponsorIntelligence.test.ts",
@@ -35,7 +35,8 @@
     "test:simulation": "node src/policySimulation.test.ts",
     "test:ai-intelligence": "node src/aiIntelligence.test.ts",
     "test:copilot": "node src/copilot.test.ts",
-    "test:detector-feed": "node src/detectorFeed.test.ts"
+    "test:detector-feed": "node src/detectorFeed.test.ts",
+    "test:judge-path": "node src/judgePath.test.ts"
   },
   "type": "module",
   "version": "0.1.0"

@@ -140,11 +140,11 @@ export const PROOF_LEDGER_HEADLINE = {
 
 export const TEST_EVIDENCE = {
   foundry: {
-    passed: 1_562,
+    passed: 1_628,
     failed: 0,
     skipped: 0,
-    total: 1_562,
-    note: 'Current: 1,562/0/0 (105 suites, exit 0, fully green; +35 native willPay adapter tests Phase 8.5.97). The former 56 failures + 2 skips were 21 test-rig setup + 35 outdated expectations, zero contract bugs.',
+    total: 1_628,
+    note: 'Current: 1,628/0/0 (107 suites, exit 0, fully green; +35 native willPay adapter tests Phase 8.5.97, +37 ScopedAuthorization scope-enforcement, +29 Day 1 S1-02/03/04 security-fix tests). The former 56 failures + 2 skips were 21 test-rig setup + 35 outdated expectations, zero contract bugs.',
   },
   quotaProof: {
     scenarios: '16/16 PASS',
@@ -163,11 +163,11 @@ export const TEST_EVIDENCE = {
     intelligence: '49/49',
     evidence: '107/107',
     proof: '77/77',
-    hardening: '72/72',
+    hardening: '76/76',
     simulation: '19/19',
-    note: 'Current app battery: 350/350 checks (19 optimizer + 7 rejections + 49 intelligence + 107 live-evidence + 77 proof-evidence + 72 hardening + 19 simulation), typecheck exit 0, build exit 0.',
+    note: 'Current app battery: 672/672 checks (354 baseline: 19 optimizer + 7 rejections + 49 intelligence + 107 live-evidence + 77 proof-evidence + 76 hardening + 19 simulation; + AI suite aiIntelligence 89 + copilot 124 + detectorFeed 86 + judgePath 19), typecheck exit 0, build exit 0.',
   },
-  source: 'Current gate counts (Foundry 8.5.97; SDK/app current battery)',
+  source: 'Current gate counts (2026-12-11 improve sprint; SDK/app current battery)',
 } as const;
 
 /* ------------------------------------------------------------------ */

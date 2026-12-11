@@ -43,6 +43,7 @@ import {
 import { derivePosture, snapshotPosture, VERIFIED_DEPLOYMENT_RECORD } from '../trust';
 import { UNLIMITED } from '../adapter';
 import { PostureBlock, ProvenanceLine } from '../components/TrustStatus';
+import { FirstScreenProof } from '../components/FirstScreenProof';
 import type { ScreenProps } from './common';
 
 type Range = '7' | '14';
@@ -242,8 +243,17 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
         <p>Operational summary — posture first, then budget ledgers and evidence. Current state, snapshot record, and verified deployment are separate axes.</p>
       </div>
 
+      {/* Day 2 UX: proof above the fold, rendered before/independent of
+          the budget load so a judge sees environment + evidence first. */}
+      <FirstScreenProof
+        source={adapter.source}
+        connectionStatus={connection.data?.status ?? null}
+        connectionLoading={connection.loading}
+        blockNumber={connection.data?.blockNumber}
+      />
+
       {loading ? (
-        <div className="metric-grid">
+        <div className="metric-grid section-gap">
           <SkeletonCard /><SkeletonCard /><SkeletonCard /><SkeletonCard />
         </div>
       ) : loadError ? (
@@ -251,7 +261,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
       ) : budget.data ? (
         <>
           {/* Hero — budget availability is the most prominent metric */}
-          <Card hero>
+          <Card hero className="section-gap">
             <div className="grid cols-2 align-center">
               <div>
                 <div className="stat-label">Available to queried user</div>

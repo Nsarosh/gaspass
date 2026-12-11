@@ -168,7 +168,7 @@ The paymaster contract changed **0 bytes** during the expansion
   unavailable reason — unavailable renders "—" plus reason, never 0;
   sample data visually distinct). Source:
   `app/docs/UIUX_TRUST_OVERHAUL_REPORT.md`, `app/src/trust.ts`.
-- App test battery **653/653** current (354 baseline: optimizer 19 +
+- App test battery **672/672** current (354 baseline: optimizer 19 +
   rejections 7 + intelligence 49 + evidence 107 + proof 77 +
   hardening 72 + simulation 19; plus AI suite: aiIntelligence 89 +
   copilot 124 + detectorFeed 86; typecheck and production build
@@ -273,8 +273,8 @@ Foundry/detector labelled by measurement commit)
   suite 83/85 with 2 expected-fail findings remaining (unshipped
   fallback events F3, mid-plan divergence F7 — see
   `detector/tests_adversarial/README.md`).
-- **App: 653/653** (354 baseline + aiIntelligence 89 + copilot 124 +
-  detectorFeed 86), typecheck exit 0, build exit 0;
+- **App: 672/672** (354 baseline + aiIntelligence 89 + copilot 124 +
+  detectorFeed 86 + judgePath 19, judgePath 19), typecheck exit 0, build exit 0;
   **WCAG 2.2 AA** on contrast recomputation.
 - Compiled sizes (`forge build --sizes`, 8.5.84): paymaster 23,520 B
   (margin 1,056 B), library 22,793 B (margin 1,783 B), QuotaEngine

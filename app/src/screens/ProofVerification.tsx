@@ -16,7 +16,7 @@
  *   ReconciliationPanel), never hardcoded PASS.
  * - Uncomfortable rows are shown, not softened: D-3 REFUTED, D-6 NOT
  *   PROVEN, the open limitations. (Foundry suite fully green since
- *   Phase 8.5.96; current 1,562/0/0.)
+ *   Phase 8.5.96; current 1,628/0/0.)
  * - The monitor snapshot is POINT-IN-TIME (pinned block 34,357,252),
  *   not a live feed — its age is shown. */
 import { useMemo, useState } from 'react';
@@ -448,7 +448,7 @@ export function ProofVerification() {
               </table>
             </div>
             <p className="secondary" style={{ fontSize: 12.5, marginTop: 10 }}>
-              Foundry is fully green (current 1,562 passed / 0 failed / 0 skipped); the former
+              Foundry is fully green (current 1,628 passed / 0 failed / 0 skipped); the former
               56 failures + 2 skips were test-rig setup and outdated expectations, zero contract bugs.
             </p>
           </Card>

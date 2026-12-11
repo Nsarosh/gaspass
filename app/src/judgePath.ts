@@ -1,0 +1,155 @@
+/**
+ * judgePath.ts — Day 2 UX: first-screen proof + "Verify in 2 minutes".
+ *
+ * Pure data + pure derivations (no React, no network), so the honesty
+ * rules are unit-tested (judgePath.test.ts):
+ * - The environment word is LIVE only when the live adapter is selected
+ *   AND the RPC check has actually answered "connected". Pending,
+ *   disconnected, or errored live reads are UNKNOWN — never LIVE.
+ * - Demo is always DEMO, whatever any record says.
+ * - Every judge step links to evidence that exists in this repo or in
+ *   the app itself; steps say what they do NOT prove.
+ */
+
+export type EnvironmentKind = 'live' | 'demo' | 'unknown';
+
+export const ENVIRONMENT_LABEL: Record<EnvironmentKind, string> = {
+  live: 'LIVE',
+  demo: 'DEMO',
+  unknown: 'UNKNOWN',
+};
+
+export const ENVIRONMENT_DEFINITION: Record<EnvironmentKind, string> = {
+  live: 'Live environment and the RPC check answered connected. Values labelled on-chain were read from the configured Atlantic contracts in this session.',
+  demo: 'Demo environment: fixed sample data for UI development. No chain is read; nothing on screen is a live value.',
+  unknown:
+    'Current state cannot be stated: the RPC check is pending, disconnected, or errored. Panels show UNKNOWN / error states rather than stale or invented data.',
+};
+
+/**
+ * Derive the one environment word shown across routes.
+ * `connectionStatus` is the adapter connection read for THIS session
+ * (null = not answered yet).
+ */
+export function deriveEnvironmentKind(input: {
+  source: 'live' | 'demo';
+  connectionStatus: 'connected' | 'disconnected' | 'error' | null;
+  connectionLoading?: boolean;
+}): EnvironmentKind {
+  if (input.source === 'demo') return 'demo';
+  if (input.connectionLoading || input.connectionStatus === null) return 'unknown';
+  return input.connectionStatus === 'connected' ? 'live' : 'unknown';
+}
+
+const REPO = 'https://github.com/Nsarosh/gaspass/blob/main';
+
+export interface JudgeStep {
+  /** Short imperative title. */
+  title: string;
+  /** Suggested time budget, e.g. "30 s". */
+  budget: string;
+  /** What to do / what it shows. */
+  detail: string;
+  /** What this step does NOT prove (honesty boundary). */
+  notProven: string;
+  /** In-app hash route or external URL. */
+  href: string;
+  linkLabel: string;
+  external: boolean;
+}
+
+/** Guided judge path. Total budget ≈ 2 minutes. */
+export const JUDGE_STEPS: readonly JudgeStep[] = [
+  {
+    title: 'Read the first-screen proof',
+    budget: '30 s',
+    detail:
+      'Overview top card: environment word (LIVE / DEMO / UNKNOWN), the four verified live UserOps, the computed I1 identity, and the live paymaster size margin — each value names its source.',
+    notProven:
+      'The four ops are a bounded verified record, not full history (no indexer); LIVE describes this session\u2019s RPC, not the historical record.',
+    href: '#/overview',
+    linkLabel: 'Overview',
+    external: false,
+  },
+  {
+    title: 'Open Proof & Verification',
+    budget: '30 s',
+    detail:
+      'Deployment record, per-op accounting (realised + unspent = settled, computed in-app), VerifyDeployment 24/0/0, contract sizes, and the limitations tab.',
+    notProven:
+      'PostOpRevertReason live decoding has no live instance and is not claimed; R-23 remains OPEN.',
+    href: '#/proof',
+    linkLabel: 'Proof & Verification',
+    external: false,
+  },
+  {
+    title: 'Spot-check one hash',
+    budget: '30 s',
+    detail:
+      'Pick op4 (real target call, direct handleOps) in the Transaction Explorer or on the Atlantic explorer and compare status, block, and logs with the record.',
+    notProven:
+      'Direct handleOps proves the paymaster path, not a public bundler — no bundler claim is made.',
+    href: '#/transactions',
+    linkLabel: 'Transaction Explorer',
+    external: false,
+  },
+  {
+    title: 'Run the one-command repro',
+    budget: '30 s to start',
+    detail:
+      'Clone the repo and run ./judge-repro.sh (quickstart + curated tests + Decision parity; no wallet, signing, secrets, or transaction). Preflight CLI: sdk/PREFLIGHT_CLI.md.',
+    notProven:
+      'Offline repro proves simulator/explainability parity at the quota edge; it does not re-prove the live deployment — that is steps 1–3.',
+    href: `${REPO}/judge-repro.sh`,
+    linkLabel: 'judge-repro.sh in repo',
+    external: true,
+  },
+  {
+    title: 'Read the limits before scoring depth',
+    budget: 'as needed',
+    detail:
+      'docs/LIMITATIONS.md and docs/EVALUATOR_CHECKLIST.md map every claim to its evidence file, hash, or command.',
+    notProven:
+      'No production-ready claim: streams OFF, QuotaEngine advisory-only, detector feed unwired in the dashboard, agent audits only.',
+    href: `${REPO}/docs/LIMITATIONS.md`,
+    linkLabel: 'LIMITATIONS.md',
+    external: true,
+  },
+] as const;
+
+export interface LimitationRow {
+  title: string;
+  detail: string;
+}
+
+/** Honest limitations summary — same facts as docs/LIMITATIONS.md. */
+export const LIMITATIONS_SUMMARY: readonly LimitationRow[] = [
+  {
+    title: 'R-23 OPEN',
+    detail: 'Disclosed, not hidden; see Proof & Verification → Limitations.',
+  },
+  {
+    title: 'Streams OFF live',
+    detail: 'No stream controller deployed on Atlantic; sponsorship settles from base quota only.',
+  },
+  {
+    title: 'QuotaEngine advisory-only',
+    detail:
+      'Owner decision: the fully-configured engine is not validated in the validation path (gas stipends); quota figures come from registry/paymaster reads.',
+  },
+  {
+    title: 'No indexer, no bundler claim',
+    detail:
+      'Only the four verified live UserOps are stated as history; op4 used direct handleOps.',
+  },
+  {
+    title: 'Detector feed unwired in dashboard',
+    detail:
+      'Live monitor runs as detector/monitor/gaspass_monitor.py; the dashboard shows a labelled snapshot, never a live feed.',
+  },
+  {
+    title: 'ScopedAuthorization fix not yet redeployed live',
+    detail:
+      'Per-operation target/selector scope enforcement is fixed in repo with adversarial tests; live enforcement needs the separate deploy+wire step.',
+  },
+] as const;

@@ -23,7 +23,8 @@ import {
   deriveAddressCheckAxis,
   deriveConnectionAxis,
 } from '../trust';
-import { TrustStatePill } from './TrustStatus';
+import { EnvironmentPill, TrustStatePill } from './TrustStatus';
+import { deriveEnvironmentKind } from '../judgePath';
 
 function timeLabel(d: Date | null | undefined): string | null {
   return d ? d.toLocaleTimeString() : null;
@@ -76,6 +77,13 @@ export function StatusStrip({
       <div className={`env-cell ${demo ? 'demo' : 'live'}`}>
         <div className="env-label">Environment</div>
         <div className="env-value">
+          <EnvironmentPill
+            kind={deriveEnvironmentKind({
+              source,
+              connectionStatus: connection?.status ?? null,
+              connectionLoading,
+            })}
+          />{' '}
           {demo ? 'Demo — sample data' : 'Live — chain reads'}
         </div>
         <div className="env-detail">
