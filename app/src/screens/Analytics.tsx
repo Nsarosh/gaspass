@@ -166,11 +166,14 @@ export function Analytics({ adapter, query, refreshTick }: ScreenProps) {
       {/* Live evidence — measured data only (Phase 8.5.76). Renders in
           both modes because it is evidence, not adapter data. */}
       <div className="section-gap">
-        <SnapshotBanner title="Live evidence — the only measured points">
+        <SnapshotBanner title="Live evidence — dated measured record (2026-12-11)">
           The utilization series above is demo sample data (or unavailable live, no indexer). The
-          panels below are the only measured live points that exist: the 4 live UserOps and the
-          monitor scan window [{MONITOR_SNAPSHOT.window.fromBlock.toLocaleString('en-US')}–
-          {MONITOR_SNAPSHOT.window.toBlock.toLocaleString('en-US')}]. Nothing is extrapolated from them.
+          panels below are the dated measured record (2026-12-11): the 4 verified live UserOps
+          and the monitor scan window [{MONITOR_SNAPSHOT.window.fromBlock.toLocaleString('en-US')}–
+          {MONITOR_SNAPSHOT.window.toBlock.toLocaleString('en-US')}] (snapshot pinned block
+          34,357,252, ~04:04 Dhaka). Nothing is extrapolated from them; the bounded
+          browser-local detector feed on Sponsor/AI Intelligence is a separate live scan and
+          does not refresh these panels.
         </SnapshotBanner>
       </div>
 
@@ -220,7 +223,7 @@ export function Analytics({ adapter, query, refreshTick }: ScreenProps) {
           (op2 block 34,356,572; op3 block 34,356,647); op1 reverted at block 34,355,831. op4 (real
           target call, block 34,421,761) is outside this historical window and is in the cost panels above.
         </p>
-        <ProvenanceLine provenance={{ kind: 'record', detail: `monitor snapshot block ${snapshotPosture().block.toLocaleString('en-US')}`, age: snapshotPosture().ageLabel }} />
+        <ProvenanceLine provenance={{ kind: 'record', detail: `dated monitor snapshot 2026-12-11 ~04:04 Dhaka, block ${snapshotPosture().block.toLocaleString('en-US')}`, age: snapshotPosture().ageLabel }} />
       </Card>
     </div>
   );

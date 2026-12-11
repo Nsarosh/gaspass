@@ -296,8 +296,9 @@ export function Settings({
           state — that never blocks the core registry / paymaster / NFT live reads. The
           per-policy unit paymaster (<code className="mono">{LIVE_ADDRESSES.unitPaymaster}</code>) is a second paymaster
           on the same deployment; the adapter reads the singleton paymaster configured above,
-          while the detector feed additionally scans the unit (and, when configured, the
-          ScopedAuthorization proof) paymaster for events, labelled by role.
+          while the detector feed additionally scans the unit and ScopedAuthorization proof
+          paymasters when configured (both are configured in the hosted build) for events,
+          labelled by role — only while Sponsor/AI Intelligence are open.
         </p>
       </Card>
 

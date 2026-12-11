@@ -6,10 +6,12 @@
  *   adapter (live) or labelled DEMO values (demo).
  * - Operations, success rate, gas totals: the transaction list when
  *   the adapter has one (demo). In live mode the list is unavailable
- *   (no indexer) — the counts fall back to the three VERIFIED live
- *   UserOps (op1 failed, op2 + op3 + op4 included) from
+ *   (no indexer) — the counts fall back to the four VERIFIED live
+ *   UserOps (op1 failed, op2 + op3 + op4 included; dated 2026-12-11) from
  *   `src/data/liveEvidence.ts` (S2's live-evidence base), labelled "Verified record", and
- *   anything beyond those three is "unavailable", never extrapolated.
+ *   anything beyond those four is "unavailable" here, never extrapolated.
+ *   The browser-local detector feed runs only on Sponsor/AI Intelligence;
+ *   this screen's monitor figures are the dated snapshot.
  * - Average gas per operation: demo rows only (validation + postOp
  *   gas). Live: not available — the gas split is not observable from
  *   EntryPoint logs, and the live records carry costs (gwei), not gas.
@@ -388,7 +390,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
             <Card className="section-gap">
               <CardHead
                 title="Verified live UserOperations"
-                sub="The only live history this dashboard can state — Phase 8.5.76 live proof (no indexer exists)"
+                sub="Dated verified record (2026-12-11) — Phase 8.5.76 live proof + op4; no indexer, so no fuller history is stated here"
                 right={<Badge tone="info">Verified record</Badge>}
               />
               <div className="table-wrap">
@@ -455,7 +457,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
                 <PostureBlock
                   title="Monitor snapshot (historical)"
                   posture={snapshot}
-                  meta={`block ${snapshot.block.toLocaleString('en-US')} · snapshot ${snapshot.ageLabel} — not current health`}
+                  meta={`2026-12-11 ~04:04 Dhaka · block ${snapshot.block.toLocaleString('en-US')} · snapshot ${snapshot.ageLabel} — not current health`}
                 />
               </div>
               <div className="row-flex mt-5">
@@ -763,8 +765,8 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
           <Card className="section-gap">
             <CardHead title="What this dashboard cannot show live" sub="Honest limits, stated where the data would be" />
             <ul className="list-plain">
-              <li><strong>Detector alerts &amp; D2 fallback events:</strong> unavailable live — no detector feed is wired into the dashboard and no dedicated fallback event exists in the contracts. Run <code className="mono">detector/monitor/gaspass_monitor.py</code> for the live picture.</li>
-              <li><strong>Full transaction history:</strong> unavailable live — no indexer over EntryPoint <code className="mono">UserOperationEvent</code> logs is configured. Only the four verified live ops above are stated, plus point lookups by hash in the Transaction Explorer.</li>
+              <li><strong>Detector alerts on this screen:</strong> not scanned here — the bounded browser-local detector feed runs only while Sponsor/AI Intelligence are open (singleton plus unit/proof paymasters when configured, labelled window, UNKNOWN when unavailable; no hosted backend, indexer, or background monitoring). <strong>Detector-inferred D2 fallback episodes</strong> remain unavailable everywhere — no dedicated fallback event exists in the contracts; observed fallback-kind events on Sponsor Intelligence are not inferred episodes. The monitor figures above are the dated snapshot (2026-12-11 ~04:04 Dhaka), not refreshed by the feed.</li>
+              <li><strong>Full transaction history:</strong> unavailable live — no indexer over EntryPoint <code className="mono">UserOperationEvent</code> logs is configured. Only the four verified live ops above (dated record 2026-12-11) are stated as history here, plus point lookups by hash in the Transaction Explorer.</li>
               <li><strong>Streams &amp; trust registry:</strong> unavailable live — streams are OFF on the Atlantic deployment (no stream controller) and no TrustRegistry is deployed, so those reads report UNCONFIGURED / UNKNOWN instead of invented data.</li>
               <li><strong>QuotaEngine:</strong> advisory-only by owner decision; the fully-configured engine is never fed / never passes validation (first-write consume ~243k gas exceeds the 150k forward stipend; <code className="mono">check()</code> 107,855 exceeds the 60k stipend). Quota figures on this screen come from the registry/paymaster reads, not the fully-configured QuotaEngine.</li>
             </ul>

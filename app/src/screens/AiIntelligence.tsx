@@ -9,8 +9,9 @@
  * - Deterministic derivations in src/aiIntelligence.ts (transparent
  *   rules with evidence + confidence) and the Copilot engine in
  *   src/copilot.ts (explainability service + rejection reference).
- * - Live detector feed (src/detectorFeed.ts): bounded read-only
- *   eth_getLogs scan of paymaster/registry/defender/EntryPoint over a
+ * - Live detector feed (src/detectorFeed.ts): bounded browser-local
+ *   read-only eth_getLogs scan of the singleton paymaster plus unit/
+ *   proof paymasters when configured, registry, defender, EntryPoint over a
  *   labelled block window, cursor-checkpointed in localStorage.
  *   Trend/forecast/findings derive from observed events only; an
  *   empty or failed scan renders UNKNOWN, never zero-as-live.
@@ -164,7 +165,7 @@ export function AiIntelligence({ adapter, query, refreshTick }: ScreenProps) {
           already loaded through the adapter, with its evidence and confidence shown.{' '}
           {adapter.source === 'demo'
             ? 'You are in the DEMO environment: values are labelled samples, not chain reads.'
-            : 'You are in the LIVE environment: values are adapter chain reads from this refresh, and the detector feed below is a bounded read-only log scan (singleton/unit/proof paymasters, registry, defender, EntryPoint) over a labelled block window — no hosted backend or indexer.'}{' '}
+            : 'You are in the LIVE environment: values are adapter chain reads from this refresh, and the detector feed below is a bounded browser-local read-only log scan (singleton plus unit/proof paymasters when configured, registry, defender, EntryPoint) over a labelled block window — no hosted backend or indexer.'}{' '}
           Sections without an observed source show UNKNOWN with the reason — never simulated,
           never zero-as-live. Nothing here signs, transfers,
           freezes, or changes quota.
@@ -427,7 +428,7 @@ export function AiIntelligence({ adapter, query, refreshTick }: ScreenProps) {
           <Card className="section-gap">
             <CardHead
               title="Live detector feed"
-              sub="Bounded read-only eth_getLogs scan in this browser — singleton/unit/proof paymasters, registry, defender, EntryPoint (schema ai-intelligence/1, advisory only)"
+              sub="Bounded read-only eth_getLogs scan in this browser — singleton plus unit/proof paymasters when configured, registry, defender, EntryPoint (schema ai-intelligence/1, advisory only)"
               right={
                 <Badge tone={feed?.status === 'live' ? 'success' : 'neutral'}>
                   {adapter.source === 'demo' ? 'DEMO — NOT SCANNED' : feed?.status === 'live' ? 'LIVE' : 'UNKNOWN'}

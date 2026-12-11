@@ -25,6 +25,7 @@ import {
   LIVE_ADDRESSES,
   LIVE_OPS,
   MONITOR_SNAPSHOT,
+  OPEN_LIMITATIONS,
   accountingTotals,
   formatGwei,
   formatGweiAsPhrs,
@@ -169,7 +170,17 @@ eq('UOE count', MONITOR_SNAPSHOT.uoeCount, 2);
 eq('PostOpRevertReason count', MONITOR_SNAPSHOT.postOpRevertCount, 0);
 eq('malformed logs', MONITOR_SNAPSHOT.malformedLogs, 0);
 eq('monitor verdict', MONITOR_SNAPSHOT.verdict, 'HEALTHY');
-check('scan window ordered', MONITOR_SNAPSHOT.window.fromBlock < MONITOR_SNAPSHOT.window.toBlock);
+check('scan window ordered; snapshot dated and detector copy is browser-local/bounded (never no-feed/unwired)',
+  MONITOR_SNAPSHOT.window.fromBlock < MONITOR_SNAPSHOT.window.toBlock &&
+    MONITOR_SNAPSHOT.runDateDhaka === '2026-12-11' &&
+    OPEN_LIMITATIONS.detectorFeed.body.includes('browser') &&
+    OPEN_LIMITATIONS.detectorFeed.body.includes('Sponsor/AI') &&
+    OPEN_LIMITATIONS.detectorFeed.body.includes('singleton') &&
+    OPEN_LIMITATIONS.detectorFeed.body.includes('unit') &&
+    OPEN_LIMITATIONS.detectorFeed.body.includes('proof') &&
+    OPEN_LIMITATIONS.detectorFeed.body.includes('D2') &&
+    OPEN_LIMITATIONS.detectorFeed.body.includes('2026-12-11') &&
+    !/no detector feed|unwired/i.test(`${OPEN_LIMITATIONS.detectorFeed.title} ${OPEN_LIMITATIONS.detectorFeed.body} ${OPEN_LIMITATIONS.liveAdapter.title} ${OPEN_LIMITATIONS.liveAdapter.body}`));
 eq('pinned block', MONITOR_SNAPSHOT.pinnedBlock, 34_357_252);
 eq('spend-rate watch would not trip', MONITOR_SNAPSHOT.spendRateWatch.wouldTrip, false);
 eq('breaker not tripped', MONITOR_SNAPSHOT.spendRateWatch.breakerTripped, false);

@@ -14,8 +14,9 @@
  *   live detector feed as the AI Intelligence screen
  *   (src/detectorFeed.ts via loadLiveDetectorFeed: in-flight dedupe +
  *   cursor checkpoint shared, so this screen never issues a duplicate
- *   scan for the same refresh; singleton/unit/proof paymasters,
- *   registry, defender, EntryPoint over a bounded labelled window).
+ *   scan for the same refresh; singleton plus unit/proof paymasters
+ *   when configured, registry, defender, EntryPoint over a bounded
+ *   labelled window).
  *   Feed failure/empty window renders UNKNOWN with the reason — never
  *   invented rows, never zero-as-live. Detector-INFERRED D2 episodes
  *   still have no source and are not claimed; demo mode shows the
