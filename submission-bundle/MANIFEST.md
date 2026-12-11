@@ -29,6 +29,8 @@ Full-stack redeploy EXECUTED steps 1–18 (2026-12-12, owner cap 0.13 PHRS): HEA
 
 Full-stack grant + op5 handleOps proof (2026-12-12): step 19 grant registered tx `0xbe2801a8ee58a11f2839f67a9c7784e718a9b0cc304927ad9a297de3cde7066f` block 34,439,906 (maxCost 0.005 PHRS, expiry 1799609177), live scope discrimination verified; op5 sponsored `run(1)` UserOp via direct `handleOps` (bundler unproven) tx `0x1e3ae6335bba1d4551dab2b80c42454fd3c2691dfa3c39d0f70fb083c7a7a6d1` block 34,440,348, success=true, actualGasCost 680,425 gwei, I1 wei-exact (923,845 = 273,845 + 650,000; 680,425 + 243,420 = 923,845), EP deposit 99,319,575,000,000,000 wei; additional net 583,251,001,263,676 wei ≤ 0.003 cap. Evidence `evidence/full-stack-redeploy/GRANT_STEP19_S1.md` + `HANDLEOPS_S2.md` added; README/LIMITATIONS/form-draft/evidence-index/redeploy-plan/changelog/deployment mirrors re-synced; app 735/735 (op5 evidence). R-23 OPEN, streams OFF, singleton/unit scope-blind. Bundle: 117 files total (116 listed below + this MANIFEST.md). Nothing submitted or emailed.
 
+Demo v4 prepared locally, NOT uploaded (2026-12-12, S1): 154 s 1080p60 Frost Blue re-render outside repo (sha256 99b3a010471bf306…, 13,879,844 bytes; AI suite + event monitor, four topologies, grant+op5, five UserOps, counts 1,680/315/735, limitations disclosed; burned captions + mov_text + SRT, synthesized sound only, full-decode/stale/secret QA clean). DEMO_SCRIPT + mirror updated to prepared-not-uploaded status; public link stays demo-v3; upload + README/form link change owner-gated. Bundle file set unchanged (117 files). No deploy/spend/tx/submit/email/upload; R-23 OPEN, streams OFF.
+
 | File | Bytes | SHA-256 (first 16) |
 |---|---:|---|
 | `EVIDENCE_PACK_INDEX.md` | 16,890 | `f4cab0a604596acd` |
@@ -88,7 +90,7 @@ Full-stack grant + op5 handleOps proof (2026-12-12): step 19 grant registered tx
 | `feature-ui/CI.md` | 7,356 | `1afa42e3854e744d` |
 | `feature-ui/COMPONENT_INVENTORY.md` | 6,755 | `fb7dbfea0dd65e82` |
 | `feature-ui/DASHBOARD_GUIDE.md` | 15,940 | `1b0f4c3815d25eb1` |
-| `feature-ui/DEMO_SCRIPT.md` | 9,224 | `cdfda255815a341f` |
+| `feature-ui/DEMO_SCRIPT.md` | 9,468 | `f0cdaf80416bd049` |
 | `feature-ui/EVALUATOR_CHECKLIST.md` | 13,793 | `ccfcc9471f0b76f7` |
 | `feature-ui/EXPLAINABILITY.md` | 6,455 | `e010cfeeab3953bd` |
 | `feature-ui/FAQ.md` | 15,770 | `db705de12f255947` |
