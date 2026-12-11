@@ -14,6 +14,34 @@ script = "scripts"
 out = "out"
 libs = ["lib"]
 
+# S3-A1 fix (Day 1 hardening): EXPLICIT remappings, auto-detection
+# OFF. The stream-controller codehash pin
+# (GasPassPaymasterLib.S3F1_PINNED_CONTROLLER_CODEHASH) is
+# per-exact-build: the remapping set is embedded in the Solidity
+# metadata hash, so a clone whose auto-detected remappings differ
+# (recursive vs non-recursive submodule checkout — OZ's nested
+# lib/forge-std, erc4626-tests, halmos-cheatcodes appear/disappear)
+# builds a controller whose codehash misses the pin, silently
+# falling back to base sponsorship and failing the pin tests.
+# Pinning the exact list below makes recursive and non-recursive
+# clones build byte-identical artifacts. The list is byte-for-byte
+# the set `forge remappings` resolved before this change (the two
+# remappings.txt entries plus the three auto-detected OZ entries),
+# so no existing bytecode or pin value changes. The three OZ-nested
+# entries point into OZ's own submodules and are unused by GasPass
+# sources; they are kept ONLY to preserve the metadata hash — do
+# not prune them without recomputing the codehash pin. The CI
+# `clone-smoke` job checks a non-recursive checkout resolves
+# exactly this list and passes the pin tests.
+auto_detect_remappings = false
+remappings = [
+  "@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/",
+  "forge-std/=lib/forge-std/src/",
+  "erc4626-tests/=lib/openzeppelin-contracts/lib/erc4626-tests/",
+  "halmos-cheatcodes/=lib/openzeppelin-contracts/lib/halmos-cheatcodes/src/",
+  "openzeppelin-contracts/=lib/openzeppelin-contracts/",
+]
+
 # Solidity 0.8.24: recent stable release; satisfies OpenZeppelin v5
 # (^0.8.20) and predates no features the project needs. It is NOT
 # chosen for any Pharos-specific opcode — Pharos's EVM hardfork is

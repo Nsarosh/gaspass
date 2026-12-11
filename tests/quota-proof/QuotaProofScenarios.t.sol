@@ -470,6 +470,9 @@ contract QuotaProofScenariosTest is QuotaProofHarness {
         emit log_string("ACTUAL: concurrent second reserve (self-reserve path) reverted as expected");
 
         // Same-hash race: whoever reserves the hash first owns it.
+        // S1-02 fix: user2 must be authorized under the policy to
+        // reserve at all (unauthorized reserve now reverts).
+        registry.authorizeUser(policyId, user2, 0);
         bytes32 h3 = keccak256("qp06-c");
         vm.prank(user2);
         reservation.reserve(h3, policyId, user2, QP_WORST, bytes32(0), block.timestamp + 600);

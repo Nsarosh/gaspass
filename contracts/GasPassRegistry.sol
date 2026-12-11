@@ -872,7 +872,7 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
     }
 
     /// @notice The authorization decision + expiry for (policyId, user),
-    ///         from EITHER source: the registry grant (first) or a live
+    ///         from EITHER source (merged, S1-03): the registry grant or a live
     ///         EIP-712 scoped grant (Phase 8.5.78, Feature 3).
     /// @dev Stored-state ONLY (Phase 8.3 R2/R3 pattern): the wall-clock
     ///      expiry is NOT compared here — it is RETURNED so the
@@ -888,16 +888,49 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
     {
         // Phase 8.5.81 (S1): field reads (validation hot path).
         Authorization storage auth = _authorizations[policyId][user];
-        if (auth.granted) return (true, auth.expiry);
+        bool regGranted = auth.granted;
+        uint256 regExpiry = auth.expiry;
+        // S1-03 fix (Day 1 hardening): a FINITE registry expiry must
+        // not shadow a valid scoped grant. The old code returned the
+        // registry grant immediately, so once it expired the user
+        // was AA32-rejected even with a live scoped grant, until a
+        // manual revoke. Both sources are now consulted and merged
+        // (`_mergeAuthorization`): expiry is the LATER of the two,
+        // with 0 (never expires) dominating. The scoped read is
+        // skipped only when it cannot change the answer: a
+        // never-expiring registry grant.
+        if (regGranted && regExpiry == 0) return (true, 0);
         address sa = scopedAuthorization;
-        if (sa == address(0) || sa.code.length == 0) return (false, 0);
+        if (sa == address(0) || sa.code.length == 0) return (regGranted, regExpiry);
         try IScopedAuthorizationRegistry(sa).isAuthorizedScoped{gas: SCOPED_AUTH_CALL_GAS}(policyId, user) returns (
             bool g, uint256 e
         ) {
-            return (g, e);
+            return _mergeAuthorization(regGranted, regExpiry, g, e);
         } catch {
-            return (false, 0);
+            // Scoped pointer failure degrades to the registry grant
+            // alone (never worse than the pre-fix behaviour for
+            // registry-authorized users; fail-closed for
+            // grant-dependent users).
+            return (regGranted, regExpiry);
         }
+    }
+
+    /// @notice Merge the two authorization sources (S1-03): granted
+    ///         if EITHER source grants; expiry is 0 if either
+    ///         granting source never expires, else the later expiry.
+    ///         A non-granting source's expiry never extends the
+    ///         other source (an out-of-scope scoped grant cannot
+    ///         lengthen a registry grant on the ForCalls path, where
+    ///         the scoped read already returns granted=false).
+    function _mergeAuthorization(bool regGranted, uint256 regExpiry, bool scopedGranted, uint256 scopedExpiry)
+        internal
+        pure
+        returns (bool granted, uint256 expiry)
+    {
+        if (!regGranted) return (scopedGranted, scopedGranted ? scopedExpiry : 0);
+        if (!scopedGranted) return (true, regExpiry);
+        if (regExpiry == 0 || scopedExpiry == 0) return (true, 0);
+        return (true, regExpiry > scopedExpiry ? regExpiry : scopedExpiry);
     }
 
     /// @notice Per-operation authorization decision (2026-12-11 High
@@ -920,16 +953,23 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
         address[] calldata targets,
         bytes4[] calldata selectors
     ) internal view returns (bool granted, uint256 expiry) {
+        // S1-03 fix: same merge as `_authorization`. The scoped read
+        // returns granted=false for out-of-scope calls, so a scoped
+        // grant can only extend the expiry of an operation it
+        // actually authorizes; the registry grant alone still
+        // authorizes any policy-allowlisted call until its expiry.
         Authorization storage auth = _authorizations[policyId][user];
-        if (auth.granted) return (true, auth.expiry);
+        bool regGranted = auth.granted;
+        uint256 regExpiry = auth.expiry;
+        if (regGranted && regExpiry == 0) return (true, 0);
         address sa = scopedAuthorization;
-        if (sa == address(0) || sa.code.length == 0) return (false, 0);
+        if (sa == address(0) || sa.code.length == 0) return (regGranted, regExpiry);
         try IScopedAuthorizationRegistry(sa).isAuthorizedScopedForCalls{gas: SCOPED_AUTH_CALL_GAS}(
             policyId, user, targets, selectors
         ) returns (bool g, uint256 e) {
-            return (g, e);
+            return _mergeAuthorization(regGranted, regExpiry, g, e);
         } catch {
-            return (false, 0);
+            return (regGranted, regExpiry);
         }
     }
 

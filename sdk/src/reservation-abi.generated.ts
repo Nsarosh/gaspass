@@ -1013,6 +1013,22 @@ export const gasPassReservationAbi = [
   },
   {
     "type": "error",
+    "name": "UserNotAuthorizedForReservation",
+    "inputs": [
+      {
+        "name": "policyId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "user",
+        "type": "address",
+        "internalType": "address"
+      }
+    ]
+  },
+  {
+    "type": "error",
     "name": "ZeroAddress",
     "inputs": []
   }
@@ -1264,6 +1280,22 @@ export const gasPassReservationErrorsAbi = [
         "name": "limit",
         "type": "uint256",
         "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "UserNotAuthorizedForReservation",
+    "inputs": [
+      {
+        "name": "policyId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "user",
+        "type": "address",
+        "internalType": "address"
       }
     ]
   },

@@ -9933,6 +9933,22 @@ export const sponsorshipReservationAbi = [
   },
   {
     "type": "error",
+    "name": "UserNotAuthorizedForReservation",
+    "inputs": [
+      {
+        "name": "policyId",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "user",
+        "type": "address",
+        "internalType": "address"
+      }
+    ]
+  },
+  {
+    "type": "error",
     "name": "ZeroAddress",
     "inputs": []
   }

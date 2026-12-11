@@ -97,7 +97,11 @@ interface IScopedAuthorization {
 ///        policy pause / revoke / expiry kills the grant's effect via
 ///        the paymaster's independent policy-active check (the grant
 ///        itself is policy-agnostic storage, like a registry
-///        authorization record).
+///        authorization record). S1-04 fix: revocation (or
+///        `preRevokeGrant` before any registration) also blocks
+///        relayer registration of still-unused pre-signed grants for
+///        the pair — only sponsor/admin submission re-grants — and
+///        `cancelNonce` kills a specific pre-signed grant outright.
 ///      - Binding: the signed struct binds sponsor, user, policyId,
 ///        target, selector, maxCost, nonce, expiry, entryPoint and
 ///        paymaster. A grant cannot validate for another user, policy,
@@ -119,6 +123,16 @@ contract ScopedAuthorization is IScopedAuthorization, EIP712, AccessControl {
     error MaxCostExceedsPolicy(uint256 maxCost, uint256 policyMaxSpendPerTx);
     error GrantNotFound(bytes32 policyId, address user);
     error NotSponsorOrAdmin(address caller, bytes32 policyId);
+    /// @notice S1-04 fix: a grant for this (policyId, user) pair was
+    ///         revoked (or pre-revoked), so a pre-signed grant held
+    ///         by a relayer/user can no longer revive authorization
+    ///         by registering it. Only the sponsor or an admin may
+    ///         register the next grant for a revoked pair (an
+    ///         intentional re-grant).
+    error RegistrationBlockedAfterRevoke(bytes32 policyId, address user, address caller);
+    /// @notice S1-04 fix: `preRevokeGrant` was called for a pair
+    ///         that already has a LIVE grant — use `revokeGrant`.
+    error GrantAlreadyRegistered(bytes32 policyId, address user);
 
     // ---- Events (every state change) ----
     event GrantRegistered(
@@ -132,6 +146,14 @@ contract ScopedAuthorization is IScopedAuthorization, EIP712, AccessControl {
         uint256 expiry
     );
     event GrantRevoked(bytes32 indexed policyId, address indexed user, address indexed by);
+    /// @notice S1-04 fix: a sponsor nonce was cancelled before any
+    ///         grant using it registered; a pre-signed grant carrying
+    ///         it can never register.
+    event NonceCancelled(address indexed sponsor, uint256 nonce, address indexed by);
+    /// @notice S1-04 fix: a (policyId, user) pair was pre-revoked
+    ///         before any grant registered, blocking relayer
+    ///         registration of pre-signed grants for the pair.
+    event GrantPreRevoked(bytes32 indexed policyId, address indexed user, address indexed by);
     event GrantReplaced(
         bytes32 indexed policyId,
         address indexed user,
@@ -236,6 +258,22 @@ contract ScopedAuthorization is IScopedAuthorization, EIP712, AccessControl {
         address signer = ECDSA.recover(_hashTypedDataV4(structHash), signature);
         if (signer != auth.sponsor) revert InvalidSignature(signer, auth.sponsor);
 
+        // S1-04 fix: if this pair's grant was revoked (or
+        // pre-revoked before any registration), a still-unused
+        // pre-signed grant must not revive authorization when a
+        // relayer/user registers it after the revoke. Only the
+        // sponsor or an admin may register the next grant for a
+        // revoked pair — that submission IS the intentional
+        // re-grant. The signed struct/typehash is unchanged, so
+        // existing signatures stay valid for sponsor/admin
+        // submission; `cancelNonce` additionally kills a specific
+        // pre-signed grant outright. Checked after signature
+        // verification so a forged grant cannot probe pair state,
+        // and before the nonce is consumed.
+        if (_registrationBlocked(auth.policyId, auth.user, auth.sponsor)) {
+            revert RegistrationBlockedAfterRevoke(auth.policyId, auth.user, msg.sender);
+        }
+
         // Mark the nonce consumed before the external registry read.
         usedNonces[auth.sponsor][auth.nonce] = true;
 
@@ -290,6 +328,13 @@ contract ScopedAuthorization is IScopedAuthorization, EIP712, AccessControl {
     ///         admin. Takes effect on the next paymaster validation (the
     ///         registry reads this contract live). The record is kept
     ///         (`revoked = true`) for audit; the nonce stays consumed.
+    /// @dev S1-04 fix: revocation also blocks relayer registration of
+    ///      any still-unused PRE-SIGNED grant for this pair (see
+    ///      `registerAuthorization`): after a revoke, only the
+    ///      sponsor or an admin can register the next grant. To kill
+    ///      a specific pre-signed grant outright (including for
+    ///      sponsor submission), use `cancelNonce`. To block a pair
+    ///      before ANY grant has registered, use `preRevokeGrant`.
     function revokeGrant(bytes32 policyId, address user) external {
         Grant storage g = _grants[policyId][user];
         if (!g.exists) revert GrantNotFound(policyId, user);
@@ -298,6 +343,61 @@ contract ScopedAuthorization is IScopedAuthorization, EIP712, AccessControl {
         }
         g.revoked = true;
         emit GrantRevoked(policyId, user, msg.sender);
+    }
+
+    /// @notice S1-04 fix: pre-revoke a (policyId, user) pair before
+    ///         any grant has registered, so a pre-signed grant the
+    ///         sponsor no longer wants honoured cannot be registered
+    ///         by a relayer/user. Caller must be the policy's sponsor
+    ///         (read live from the registry; unknown policies revert
+    ///         there) or an admin. Stores a revoked tombstone; the
+    ///         pair can still be re-granted by sponsor/admin
+    ///         submission (see `registerAuthorization`). Idempotent
+    ///         for an already-revoked pair; reverts for a live grant
+    ///         (use `revokeGrant`).
+    function preRevokeGrant(bytes32 policyId, address user) external {
+        Grant storage g = _grants[policyId][user];
+        if (g.exists && !g.revoked) revert GrantAlreadyRegistered(policyId, user);
+        if (g.exists) return; // already revoked / pre-revoked: blocked
+        SponsorshipPolicy memory policy = registry.getPolicy(policyId);
+        if (msg.sender != policy.sponsor && !hasRole(DEFAULT_ADMIN_ROLE, msg.sender)) {
+            revert NotSponsorOrAdmin(msg.sender, policyId);
+        }
+        _grants[policyId][user] = Grant({
+            sponsor: policy.sponsor,
+            target: address(0),
+            selector: bytes4(0),
+            maxCost: 0,
+            nonce: 0,
+            expiry: 0,
+            revoked: true,
+            exists: true
+        });
+        emit GrantPreRevoked(policyId, user, msg.sender);
+    }
+
+    /// @notice S1-04 fix: cancel one of the caller's own sponsor
+    ///         nonces before any grant using it registers. A
+    ///         pre-signed grant carrying a cancelled nonce can never
+    ///         register (by anyone, including the sponsor) — this is
+    ///         the precise kill switch for a leaked/superseded
+    ///         signature whose nonce the sponsor knows.
+    function cancelNonce(uint256 nonce) external {
+        _cancelNonce(msg.sender, nonce);
+    }
+
+    /// @notice S1-04 fix: admin variant of `cancelNonce` (e.g. the
+    ///         sponsor key is unavailable but a leaked grant's nonce
+    ///         is known).
+    function cancelNonceFor(address sponsor, uint256 nonce) external {
+        _checkRole(DEFAULT_ADMIN_ROLE);
+        _cancelNonce(sponsor, nonce);
+    }
+
+    function _cancelNonce(address sponsor, uint256 nonce) internal {
+        if (usedNonces[sponsor][nonce]) revert NonceAlreadyUsed(sponsor, nonce);
+        usedNonces[sponsor][nonce] = true;
+        emit NonceCancelled(sponsor, nonce, msg.sender);
     }
 
     // ============ Reads (registry integration) ============
@@ -420,6 +520,19 @@ contract ScopedAuthorization is IScopedAuthorization, EIP712, AccessControl {
     }
 
     // ============ Internal helpers ============
+
+    /// @notice S1-04 gate (see `registerAuthorization`): true when
+    ///         the pair's grant was revoked/pre-revoked and the
+    ///         caller is neither the sponsor nor an admin.
+    function _registrationBlocked(bytes32 policyId, address user, address sponsor)
+        internal
+        view
+        returns (bool)
+    {
+        Grant storage g = _grants[policyId][user];
+        if (!g.exists || !g.revoked) return false;
+        return msg.sender != sponsor && !hasRole(DEFAULT_ADMIN_ROLE, msg.sender);
+    }
 
     function _isAllowed(address[] memory allowed, address target) internal pure returns (bool) {
         for (uint256 i = 0; i < allowed.length; i++) {
