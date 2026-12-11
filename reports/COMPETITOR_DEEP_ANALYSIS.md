@@ -77,3 +77,30 @@ confirmation remains load-bearing. Re-check field before Dec 18
 submission, esp. `safwaankira/lastdrop`, `s70239176-ctrl/sharedtank`,
 and any newly funded own-sponsor proof. No competitor code copied;
 S3 improvements are GasPass-native evidence/presentation only.
+
+## Delta re-check 2026-12-12 ~03:55 Dhaka (S3b, changes only)
+
+Method: GitHub repository search (`pharos gasless`, `pharos willPay`,
+`pharos sponsor`, top 50 each) + direct metadata for the ranked leaders
+and the two watch repos. Public information only.
+
+- **No competitor movement since this report:** zero repos in the three
+  searches created or pushed after 2026-12-11T21:00Z (2026-12-12 03:00
+  Dhaka). Leaders' last pushes all predate the report:
+  hackid02/pharos-lanes 2026-12-11T19:01:08Z,
+  andiPangeranm142/pharos-quotaguard 2026-12-11T18:27:58Z,
+  Zerox1001/pharos-sponsor-guard 2026-12-11T18:46:12Z,
+  Black-Samson/Pharoshop 2026-12-11T10:47:17Z,
+  TriplePlayLabs/pharos-gasless 2026-12-09T15:35:35Z (still stale),
+  safwaankira/lastdrop 2026-12-11T12:00:55Z,
+  s70239176-ctrl/sharedtank 2026-12-08T00:32:47Z.
+- **GasPass-side changes since the report (trails list update):**
+  trail (2) installable npm tool is now closed — `gaspass-sdk` v0.1.0
+  published (`npm install gaspass-sdk`, `npx gaspass-preflight`);
+  SDK count in "Leads" is now 372 (not 351); claims verifier expanded
+  to 14 claims / 45 checks. Beat-#1 item 7 is therefore partially done
+  (npm done; public bundler + vertical demo remain owner decisions).
+- **Unchanged:** trail (1) native 0x53 live-funded proof still
+  TriplePlay-only; organizer email sent 2026-12-12 to code@pharos.xyz,
+  reply/registration/funding pending — no new claim until organizers
+  confirm. Re-check again before Dec 18 submission as planned.

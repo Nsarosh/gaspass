@@ -4,7 +4,7 @@ Phase 8.5.98 (Sergeant 2), 2026-12-11 — rehearsal update of the Phase
 8.5.94 Session 9 runbook. Owner instruction: do not submit early
 (improve/polish mode). Current state at this update: HEAD `4e336a7`
 (= remote `main`, CI 6 jobs green at last verification), Foundry
-1,762/0/0, SDK 372/372, app 747/747, submission bundle 125 files, demo
+1,762/0/0, SDK 372/372, app 747/747, submission bundle 128 files, demo
 v4 release live (https://github.com/Nsarosh/gaspass/releases/tag/demo-v4),
 kata evidence pack + `./judge-repro.sh` + preflight CLI + native
 willPay adapter (deployed parity-only policy ledger) + live target-call evidence all in repo (Option A+B, 2026-12-11).
