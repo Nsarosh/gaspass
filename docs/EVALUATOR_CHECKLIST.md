@@ -89,7 +89,7 @@ it exactly; it is not presented as GasPass contract execution.
 | Clone | `git clone --recursive https://github.com/Nsarosh/gaspass` (submodule needed only for the contract path) | Public repo, `main`, MIT |
 | Offline quickstart | `npm --prefix sdk install && npm --prefix sdk run example:quickstart` | Exact output in `docs/QUICKSTART.md` §1; exits non-zero if any asserted value drifts |
 | SDK suite | `forge build` first (artifacts in `out/`; Anvil on PATH), then `npm --prefix sdk test` — order in `docs/QUICKSTART.md` §3 | 315/315 |
-| Dashboard suite | `npm --prefix app install && npm --prefix app test` (Node ≥ 22.18) | 307/307 |
+| Dashboard suite | `npm --prefix app install && npm --prefix app test` (Node ≥ 22.18) | 326/326 |
 | Contract suite | `forge test` | 1,562 passed / 0 failed / 0 skipped (105 suites), exit 0 |
 | Detector suites | `python3 -m unittest discover -s detector/tests` and `python3 -m unittest discover -s detector/monitor/tests` | 377/377 and 38/38 |
 | On-chain re-check | `eth_getTransactionReceipt` for the two hashes above; `remainingBudgetWei`/balance at block−1 vs receipt block | Wei-exact match with `evidence/challenge-sponsor/verification.json` |

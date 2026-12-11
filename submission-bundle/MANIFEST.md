@@ -53,8 +53,8 @@ This manifest lists every bundle file except itself; regenerate it if any bundle
 | `feature-ui/CI.md` | 5,221 | `3052f7bc40d7ab86` |
 | `feature-ui/COMPONENT_INVENTORY.md` | 6,755 | `fb7dbfea0dd65e82` |
 | `feature-ui/DASHBOARD_GUIDE.md` | 15,940 | `1b0f4c3815d25eb1` |
-| `feature-ui/DEMO_SCRIPT.md` | 6,401 | `dc7385a173398ce9` |
-| `feature-ui/EVALUATOR_CHECKLIST.md` | 11,373 | `606110fe97e695a4` |
+| `feature-ui/DEMO_SCRIPT.md` | 6,401 | `202f6e899d897c48` |
+| `feature-ui/EVALUATOR_CHECKLIST.md` | 11,373 | `b60f58dfeb5a301b` |
 | `feature-ui/EXPLAINABILITY.md` | 6,455 | `e010cfeeab3953bd` |
 | `feature-ui/FAQ.md` | 15,318 | `3f216f906fbf0f97` |
 | `feature-ui/FEATURE_EXPANSION_REPORT.md` | 18,325 | `c5307c59cae192e5` |
