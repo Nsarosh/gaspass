@@ -1,6 +1,6 @@
 # GasPass — Source Reference
 
-Prepared in Phase 8.5.85, reconciled Phase 8.5.87 Session 2
+Prepared in Phase 8.5.85, reconciled through Phase 8.5.89 Session 4
 (preparation only). No submission, registration, email, upload, push,
 hosting, account creation, deployment, or spend was performed. Route:
 announcement final Sat 19 Dec 2026 23:59 UTC+8 (21:59 Dhaka),
@@ -13,12 +13,14 @@ confirmation (see `SUBMISSION_ROUTE_AND_READINESS.md`).
 
 - Worktree: `~/workspace/8577-nemotron-audit/worktree`
 - Branch: `phase-8577-nemotron-audit`
-- HEAD at reconcile: `4116585` (Phase 8.5.86 Session 1 competitive
-  audit; test counts measured at `f56148a` hardening)
+- Base HEAD at reconcile: `faa42c3` (Phase 8.5.88 simulation +
+  receipt verifier) plus Phase 8.5.89 Session 4 integration
+  (explainability + evaluator README/quickstart + QA); final submitted
+  commit recorded at submission. Foundry counts measured at `f56148a`.
 - Bundle documents are byte-for-byte copies of files in that tree (see
-  `MANIFEST.md`). Coordinator integration/S1 evidence finalization will
-  advance HEAD; if any source changes, re-sync copies and regenerate
-  `MANIFEST.md` before sending.
+  `MANIFEST.md`), except bundle-only README/SOURCE_REFERENCE/MANIFEST.
+  If any source changes, re-sync copies and regenerate `MANIFEST.md`
+  before sending.
 
 ## Main repo / deployment record
 
@@ -50,7 +52,7 @@ Detail and sourcing are in `SUBMISSION_README.md` and
 - Live proof: op2/op3 succeeded with the I1 accounting identity exact
   to the wei (op1 AA95 failure disclosed in `SUBMISSION_README.md`).
 - Foundry 1,469 passed / 56 failed / 2 skipped (the 56 are the known
-  baseline failures, disclosed, not hidden); SDK 185/185; app 288/288;
+  baseline failures, disclosed, not hidden); SDK 301/301; app 307/307;
   detector 377/377; monitor 38/38; WCAG 2.2 AA.
 - Realistic QuotaEngine `check()`: 57,109 gas (2,891 margin under the
   60,000 stipend). Paymaster size 23,520 B (1,056 B EIP-170 margin).

@@ -18,6 +18,8 @@ import {
   type SimulationCheck,
   type SimulationResult,
 } from '../policySimulation';
+import { explainSimulationResult } from '../quotaExplainability';
+import { QuotaExplanationPanel } from './QuotaExplanation';
 import { Badge, Card, CardHead } from './ui';
 
 interface Props {
@@ -200,6 +202,11 @@ export function PolicySimulator({ policy, quota, wallet, evaluatedAt, demo }: Pr
               <dt>Snapshot provenance</dt>
               <dd className="num">{result.provenance.source} · captured unix {result.provenance.capturedAt.toString()} · age {result.provenance.ageSeconds.toString()}s{result.provenance.stale ? ' · STALE' : ''}</dd>
             </dl>
+            <QuotaExplanationPanel
+              explanation={explainSimulationResult(result, {
+                window: { windowSeconds: policy.windowSeconds },
+              })}
+            />
             {result.warnings.map((w) => (
               <p key={w} className="secondary text-125 mt-2">{w}</p>
             ))}

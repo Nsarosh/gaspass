@@ -24,8 +24,9 @@ Nothing here has been submitted, emailed, uploaded, hosted, or pushed.
    formats, with ready / needs-user / needs-confirmation status.
 5. `SUBMISSION_ROUTE_AND_READINESS.md` — deadlines/forms/artifacts/
    judging/ChallengeSponsor + repo/LICENSE/demo/hosted prep.
-6. `SOURCE_REFERENCE.md` — branch `phase-8577-nemotron-audit`, HEAD
-   `4116585`, and the plain statement that no git remote exists yet.
+6. `SOURCE_REFERENCE.md` — branch `phase-8577-nemotron-audit`, base
+   HEAD `faa42c3` + Session 4 integration, and the plain statement
+   that no git remote exists yet.
 7. `MANIFEST.md` — every bundle file with size and SHA-256 hash.
 
 ## Contents
@@ -45,8 +46,10 @@ Nothing here has been submitted, emailed, uploaded, hosted, or pushed.
   2026-12-11 (MED-1 B-1:1 accepted; QuotaEngine advisory-only) and the
   Phase 8.5.84 hardening supersede those statuses — see
   `SUBMISSION_READINESS.md` and the 8.5.84 report.
-- `feature-ui/` — 16 feature/UI/SDK docs: policy simulation (`SIMULATION.md`),
-  receipt reconciliation (`RECONCILE.md`), feature expansion report,
+- `feature-ui/` — 20 feature/UI/SDK/evaluator docs: policy simulation
+  (`SIMULATION.md`), receipt reconciliation (`RECONCILE.md`), quota
+  explainability (`EXPLAINABILITY.md`), architecture overview,
+  quickstart, demo script, feature expansion report,
   QuotaEngine + Authorization specs, SDK readme + integration guide,
   dashboard guides, UI/UX trust overhaul report, UI design system,
   accessibility report (WCAG 2.2 AA), UI test report, frontend
@@ -70,7 +73,7 @@ Nothing here has been submitted, emailed, uploaded, hosted, or pushed.
 ## Current verified numbers
 
 Foundry 1,469 passed / 56 failed / 2 skipped (56 known baseline
-failures, disclosed); SDK 185/185; app 288/288; detector 377/377;
+failures, disclosed); SDK 301/301; app 307/307; detector 377/377;
 monitor 38/38; WCAG 2.2 AA. Realistic QuotaEngine `check()` 57,109 gas
 (2,891 margin); paymaster 23,520 B (1,056 B margin). Elite hardening:
 42 findings, 34 fixed, 0 CRITICAL / 5 HIGH. Deployment live on Pharos

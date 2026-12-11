@@ -1,7 +1,12 @@
 # GasPass — Architecture & Threat Model (Phase 2 Design)
 
 **Date:** 2026-12-07
-**Status:** Design only. No code is written, nothing is deployed, nothing is tested.
+**Status:** Historical Phase 2 design record — superseded as a status
+statement. GasPass has since been implemented, deployed, live-proven,
+hardened, and packaged; see `docs/ARCHITECTURE_OVERVIEW.md` for the
+current architecture and `SUBMISSION_README.md` for evidence/limitations.
+The design analysis below is preserved because its Pharos
+charge-by-`gas_limit` reasoning still explains the implemented bounds.
 **Prerequisite:** `docs/PHAROS_COMPATIBILITY.md` (Phase 1). Every fact marked **VERIFIED** below comes from that report and its cited official sources. Everything else is marked **ASSUMED** or **UNVERIFIED** and must not be built on without the Phase 2 empirical check it names.
 
 **Network context (verified):** Pharos Atlantic Testnet, chain ID 688689, RPC `https://atlantic.dplabs-internal.com`, explorer `https://atlantic.pharosscan.xyz/`, native token PHRS (18 decimals). ERC-4337 EntryPoint v0.7.0 live at `0x0000000071727De22E5E9d8BAf0edAc6f37da032`; SenderCreator v0.7.0 at `0xEFC2c1444eBCC4Db75e7613d20C6a62fF67A167C`. Public RPC limit: 500 requests / 5 min. Max 64 pending transactions per address.

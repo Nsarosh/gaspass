@@ -1,8 +1,10 @@
 # GasPass — Submission Summary
 
-**Current tree: HEAD `4116585`** (Phase 8.5.86 Session 1 competitive
-audit on top of Phase 8.5.85 packaging `2c927f3` and Phase 8.5.84 elite
-hardening `f56148a`), reconciled in Phase 8.5.87 Session 2. Deployment
+**Current tree: Phase 8.5.89 Session 4 integration on base HEAD
+`faa42c3`** (simulation + receipt verifier), following Phase 8.5.87
+compliance evidence `19d13f0`, Phase 8.5.85 packaging `2c927f3`, and
+Phase 8.5.84 elite hardening `f56148a`. The final submitted commit is
+recorded at submission time. Deployment
 and live-proof figures below are **historical evidence** (Atlantic,
 chain 688689, deployment commit `91998ce`); they do not claim current
 RPC health, balances, or connectivity.
@@ -140,14 +142,15 @@ The paymaster contract changed **0 bytes** during the expansion
   unavailable reason — unavailable renders "—" plus reason, never 0;
   sample data visually distinct). Source:
   `app/docs/UIUX_TRUST_OVERHAUL_REPORT.md`, `app/src/trust.ts`.
-- App test battery **288/288** at HEAD `f56148a` (optimizer 19 +
+- App test battery **307/307** at Session 4 integration (optimizer 19 +
   rejections 7 + intelligence 49 + evidence 84 + proof 76 + hardening
-  53; typecheck and production build exit 0).
+  53 + simulation/explainability 19; typecheck and production build
+  exit 0).
 - **WCAG 2.2 AA PASS** on contrast recomputation
   (`ACCESSIBILITY_REPORT.md`); no screen-reader session has been run
   (disclosed below).
 - Screenshots in `app/docs/screenshots/` (23 overhaul PNGs, 01–23,
-  Phase 8.5.83, plus screenshot report).
+  Phase 8.5.83, plus 6 final live/demo PNGs and screenshot report).
 
 ## Audit (Nemotron, Phase 8.5.77) and owner decisions (8.5.80)
 
@@ -198,21 +201,49 @@ reservation retention, bundler timeout), and frontend/DevSecOps
 provenance/settlement integrity, RPC dedupe). Demonstrably stronger,
 **not production-certified**; the limitations below remain.
 
-## Test evidence (HEAD `f56148a`, coordinator-verified 2026-12-11)
+## Differentiation delivered (Phases 8.5.88–8.5.89)
+
+- **Policy simulation / dry-run** (`sdk/src/simulate.ts`, Policy Engine
+  simulator panel): accept/reject/limited verdicts with provenance and
+  stale-state downgrade; Session 2 ChallengeSponsor boundary cases are
+  pinned for parity in SDK and app suites. Simulation sends no
+  transaction and consumes no quota.
+- **Receipt reconciliation verifier** (`sdk/src/reconcile.ts`,
+  `sdk/RECONCILE.md`): offline, wei-exact reconciliation of submission,
+  bundler claim, chain receipt/logs, and quota/accounting state;
+  verdicts reconciled/mismatch/ambiguous/inconclusive. Real boundary,
+  control, op2, and op3 fixtures reconcile; adversarial malformed
+  receipts are pinned. It proves supplied evidence agrees; receipt
+  authenticity still requires a trusted caller-fetched RPC source.
+- **Quota explainability** (`sdk/src/explain.ts`,
+  `sdk/EXPLAINABILITY.md`, dashboard explanation panels): structured
+  accepted/rejected/limited/inconclusive outcomes with triggered and
+  binding boundary, current/limit/remaining/shortfall, window/reset
+  caveats, exact remediation, raw code preservation, provenance, and
+  confidence. Only Decision 0/8/9 semantics are claimed; undocumented
+  codes and contradictions are inconclusive, never invented.
+- **Evaluator path:** judge-first `README.md`,
+  `docs/ARCHITECTURE_OVERVIEW.md`, offline runnable
+  `docs/QUICKSTART.md` + `sdk/examples/quickstart.ts`, and
+  `docs/DEMO_SCRIPT.md` (<3 minutes).
+
+## Test evidence (Session 4 integration, coordinator-verified 2026-12-11;
+Foundry/detector labelled by measurement commit)
 
 - **Foundry: 1,469 passed / 56 failed / 2 skipped (1,527 total)**,
   104 suites, exit 1 because of the 56 known baseline failures — not
   hidden, count unchanged from baseline, no test weakened. (Historical:
   1,430/56/2 pre-fix baseline; 1,437/56/2 at 8.5.80; 1,443/56/2 at
   8.5.81/8.5.83 baseline.)
-- **SDK (vitest): 185/185** (14 files), exit 0; `npm run typecheck`,
-  `npm run typecheck:examples`, and build all exit 0.
+- **SDK (vitest): 301/301** (18 files), exit 0; `npm run typecheck`,
+  `npm run typecheck:examples`, `npm run example:quickstart`, and build
+  all exit 0.
 - **Detector (Python):** detector suite **377/377**, monitor suite
   **38/38**; adversarial suite 80/85 with 5 expected-fail findings
   remaining (storm exit code, unshipped fallback events,
   revoke-settlement watch, foreign-policy counting, mid-plan
   divergence — see `detector/tests_adversarial/README.md`).
-- **App: 288/288** (19+7+49+84+76+53), typecheck exit 0, build exit 0;
+- **App: 307/307** (19+7+49+84+76+53+19), typecheck exit 0, build exit 0;
   **WCAG 2.2 AA** on contrast recomputation.
 - Compiled sizes (`forge build --sizes`, 8.5.84): paymaster 23,520 B
   (margin 1,056 B), library 22,793 B (margin 1,783 B), QuotaEngine

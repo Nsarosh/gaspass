@@ -1,4 +1,4 @@
-# GasPass — Final Submission Summary (Phase 8.5.85 packaging redo)
+# GasPass — Final Submission Summary (Phase 8.5.89 Session 4)
 
 **Status: route known, not submitted.** Announcement: final submission
 Sat 19 Dec 2026 23:59 UTC+8 (21:59 Dhaka) via
@@ -41,12 +41,13 @@ session run).
   scope: both successes were empty-batch no-ops under empty allowlists —
   no real target call is proven live yet.
 
-## Headline numbers (Phase 8.5.84 hardening; re-verified in 8.5.85)
+## Headline numbers (Session 4 integration; Foundry/detector labelled)
 
 - Foundry **1,469 passed / 56 failed / 2 skipped** — the 56 are the known
   pre-existing baseline failures, disclosed, not hidden.
-- SDK **185/185**, app **288/288** (typecheck + build exit 0), detector
-  **377/377**, monitor **38/38**.
+- SDK **301/301**, app **307/307** (typecheck + build exit 0; SDK
+  typecheck:examples + offline quickstart also exit 0), detector
+  **377/377**, monitor **38/38** (detector measured at `f56148a`).
 - Elite hardening: **42 findings, 34 fixed, 0 CRITICAL / 5 HIGH** remaining
   disclosed. Paymaster runtime **23,520 B** (1,056 B under EIP-170; live
   size re-read via `eth_getCode` in 8.5.85). Realistic QuotaEngine
@@ -117,8 +118,10 @@ tx hashes (`SUBMISSION_ROUTE_AND_READINESS.md`).
 
 1. Confirm binding deadline (17 vs 19 Dec) + registration status;
    Dec 15 email decision (cutoff 16 Dec 21:59 Dhaka, `code@pharos.xyz`).
-2. Receipt-reconciliation verifier: design ready, implementation blocked
-   pending owner plain-words approval to process worktree code/tests.
+2. Differentiation delivered: policy simulation, receipt-reconciliation
+   verifier, quota explainability, judge-first README/architecture/
+   quickstart/demo script. Remaining product work is owner-decision
+   driven (repo/LICENSE/demo/hosted), not a code blocker.
 3. Owner decisions: repo public/private + push, LICENSE, demo video,
    hosted demo, form team/contact details.
 4. **The owner's explicit final go + screenshot**, then submit via the

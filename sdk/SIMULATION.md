@@ -69,7 +69,9 @@ Result (`SimulationResult`):
   remediation, summary }` for the binding boundary (first failure,
   else first unknown, else quota). These types are local to
   `sdk/src/simulate.ts` (`SimulationExplanation` / `SimulationCheck`),
-  shaped for reconciliation with S1's quota-explainability types.
+  `explainSimulation` in `sdk/src/explain.ts` unifies this output
+  into the shared `QuotaExplanation` shape (see
+  `sdk/EXPLAINABILITY.md`) without changing simulation semantics.
 - `provenance` — `{ source, capturedAt, blockNumber, ageSeconds,
   stale, staleAfterSeconds }`, plus human-readable `warnings`.
 

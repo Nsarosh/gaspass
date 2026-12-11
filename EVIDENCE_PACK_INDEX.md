@@ -1,8 +1,9 @@
 # GasPass — Evidence Pack Index
 
-Index of the evidence behind `SUBMISSION_README.md`, reconciled to
-**HEAD `4116585`** in Phase 8.5.87 Session 2 (S2; test counts below
-remain the HEAD `f56148a` measurements where labelled). Paths are relative to
+Index of the evidence behind `SUBMISSION_README.md`, reconciled at
+**Phase 8.5.89 Session 4 integration** (base HEAD `faa42c3`; final
+submitted commit recorded at submission; Foundry/detector counts remain
+the HEAD `f56148a` measurements where labelled). Paths are relative to
 the worktree root (`~/workspace/8577-nemotron-audit/worktree`, branch
 `phase-8577-nemotron-audit`) unless marked **external**. Deployment /
 live-proof records are **historical evidence** (Atlantic, chain 688689,
@@ -16,14 +17,16 @@ tree; they are listed so every claim can be traced to its source.
 
 | File | Contents |
 |---|---|
-| `README.md` | Repo entry point: project description, layout, pointers to the submission materials |
+| `README.md` | Judge-first repo entry point: problem, solution, sponsorship/fund protection, ChallengeSponsor boundary evidence, receipt verification, quickstart, deployment, tests, limitations |
+| `docs/ARCHITECTURE_OVERVIEW.md`, `docs/QUICKSTART.md`, `docs/DEMO_SCRIPT.md` | Current architecture diagram/overview, offline runnable quickstart with exact output, <3-minute demo script |
+| `sdk/SIMULATION.md`, `sdk/RECONCILE.md`, `sdk/EXPLAINABILITY.md` | Policy simulation, receipt reconciliation, quota explainability APIs, parity/adversarial evidence, honest limits |
 | `SUBMISSION_README.md` | Submission summary: deployment, live proof, features, audit outcome, limitations, remaining steps |
 | `EVIDENCE_PACK_INDEX.md` | This index |
 | `SUBMISSION_READINESS.md` | Blocker table (B1–B5), disclosed gaps, acceptance scoring, ship-gate re-evaluation (§6, historical), final A-Z state (§8, historical), current HEAD state (§9) |
 | `SUBMISSION_ROUTE_AND_READINESS.md` | Route/deadlines (announcement 19 Dec 23:59 UTC+8 vs guide 7–17 Dec; plan 17 Dec), forms, artifacts, judging, ChallengeSponsor Step 2, repo/LICENSE/demo/hosted options + owner decisions |
 | `SUBMISSION_CHECKLIST.md` / `FINAL_SUBMISSION_SUMMARY.md` | Checklist with ready/needs-user status; one-page final summary |
 | `evidence/challenge-sponsor/` | ChallengeSponsor requirements map, exact tx plan, Step 0 gate, executed boundary/control RESULTS + receipt/state JSON + reproducible scripts, email assessment/draft (not sent) |
-| `reports/FINAL_COMPETITIVE_AUDIT.md`, `reports/DAILY_PROGRESS.md` | Phase 8.5.86 Session 1 competitive audit + progress |
+| `reports/FINAL_COMPETITIVE_AUDIT.md`, `reports/DAILY_PROGRESS.md` | Phase 8.5.86 competitive audit + Sessions 1–4 daily progress |
 | `docs/PHAROS_COMPATIBILITY.md` | Compatibility research, corrected 8.5.87: ChallengeSponsor requirement is real (see its correction banner) |
 
 ## Audit deliverables (worktree root, Phase 8.5.77 Nemotron audit)
@@ -53,7 +56,7 @@ preserved as history, not rewritten.
 | `app/docs/UIUX_TRUST_OVERHAUL_REPORT.md` | 4-axis env-bar, HEALTHY/DEGRADED/CRITICAL/UNKNOWN/NOT CONNECTED model, full provenance; historical deployment record labelled historical |
 | `app/docs/UIUX_TRUST_OVERHAUL_PLAN.md` | Overhaul plan/audit |
 | `app/src/trust.ts` | Shared trust-state model, posture derivation, provenance types |
-| `PHASE_8_5_84_ELITE_HARDENING_AUDIT_REPORT.md` | Agent hardening audit (not independent external): 42 findings, 34 fixed, 0 CRITICAL / 5 HIGH; current counts Foundry 1,469/56/2, SDK 185/185, app 288/288, detector 377/377, monitor 38/38; realistic `check()` 57,109 (2,891 margin); paymaster 23,520 B (1,056 B margin) |
+| `PHASE_8_5_84_ELITE_HARDENING_AUDIT_REPORT.md` | Agent hardening audit (not independent external): 42 findings, 34 fixed, 0 CRITICAL / 5 HIGH; counts at hardening time Foundry 1,469/56/2, SDK 185/185, app 288/288, detector 377/377, monitor 38/38 (current SDK/app counts in consistency section below); realistic `check()` 57,109 (2,891 margin); paymaster 23,520 B (1,056 B margin) |
 | `docs/phase-8.5.84/ARCHITECTURE_MAP.md` | Architecture map at hardening time |
 | `docs/phase-8.5.84/S1_Contracts_Accounting_Paymaster_Report.md` | S1 contracts/accounting/paymaster hardening |
 | `docs/phase-8.5.84/S2_SDK_Adversarial_Report.md` | S2 SDK/API adversarial hardening |
@@ -78,11 +81,11 @@ preserved as history, not rewritten.
 |---|---|
 | `UI_DESIGN_SYSTEM.md` | Design system, light + dark themes |
 | `ACCESSIBILITY_REPORT.md` | WCAG 2.2 AA assessment (contrast recomputation; no screen-reader session) |
-| `UI_TEST_REPORT.md` | UI test report (historical counts; current app battery is 288/288) |
+| `UI_TEST_REPORT.md` | UI test report (historical counts; current app battery is 307/307) |
 | `DASHBOARD_GUIDE.md`, `app/DASHBOARD_GUIDE.md` | Dashboard guide incl. live UserOps and verification figures |
 | `FRONTEND_ARCHITECTURE.md`, `COMPONENT_INVENTORY.md` | Frontend structure and component inventory |
 | `app/README.md` | App overview |
-| `app/docs/screenshots/` | 23 overhaul screenshots 01–23 (dark/light/mobile/404, Phase 8.5.83) + `app/docs/screenshots/screenshot-report.json` |
+| `app/docs/screenshots/` | 23 overhaul screenshots 01–23 (dark/light/mobile/404, Phase 8.5.83) + 6 final live/demo PNGs + `app/docs/screenshots/screenshot-report.json` |
 | `app/src/data/liveEvidence.ts` | Live deployment addresses and op1–op3 evidence (source of truth for live figures; I1 computed, not hardcoded) |
 | `app/src/data/proofEvidence.ts` | VerifyDeployment 24/0/0, B2 P3/P4, D1–D10, sizes, deployment table |
 
@@ -108,14 +111,15 @@ preserved as history, not rewritten.
 | `~/workspace/8544-dev/GasPass_Progress_Checklist.md` | Master progress checklist (phase history, NEXT chain) |
 | `PHASE_8_5_*.md` (worktree root) | Per-phase reports (145 files matching in this tree, incl. `PHASE_8_5_84_ELITE_HARDENING_AUDIT_REPORT.md`; 8.5.80/8.5.81 records are `SUBMISSION_READINESS.md` §6–§8 + `CHANGELOG.md`) |
 
-## Consistency state at HEAD `f56148a` (Phase 8.5.84 coordinator-verified;
-reconciled 8.5.85 — earlier figures above are historical where labelled)
+## Consistency state at Phase 8.5.89 Session 4 integration
+(coordinator-verified 2026-12-11; Foundry/detector at `f56148a`)
 
 - Foundry `forge test`: **1,469 passed / 56 failed / 2 skipped (1,527)**,
   104 suites, exit 1 due to the 56 known baseline failures (count
   unchanged; not a green suite).
-- SDK `npm test` (vitest): **185/185** (14 files), exit 0;
-  `typecheck`, `typecheck:examples`, and build exit 0.
+- SDK `npm test` (vitest): **301/301** (18 files), exit 0;
+  `typecheck`, `typecheck:examples`, `example:quickstart`, and build
+  exit 0.
 - Detector Python: **377/377** (`detector/tests`), monitor **38/38**
   (`detector/monitor/tests`); adversarial 80/85, 5 expected-fail
   findings remaining (documented in
@@ -128,8 +132,8 @@ reconciled 8.5.85 — earlier figures above are historical where labelled)
   last re-evaluated 8.5.80: **5 PASS / 3 PARTIAL / 0 OPEN**; readiness
   then **6 PASS / 0 FAIL / 3 PARTIAL / 2 PASS-with-note** (not re-scored
   at HEAD).
-- App tests: **288/288** (19+7+49+84+76+53), typecheck exit 0,
-  build exit 0, WCAG 2.2 AA PASS; 23 overhaul screenshots (01–23).
+- App tests: **307/307** (19+7+49+84+76+53+19), typecheck exit 0,
+  build exit 0, WCAG 2.2 AA PASS; 23 overhaul + 6 final screenshots.
 - `forge build --sizes`: paymaster 23,520 B (margin 1,056 B), library
   22,793 B (1,783 B), QuotaEngine 23,856 B (720 B) — compiled sizes;
   paymaster agrees with the historical live `eth_getCode` measurement

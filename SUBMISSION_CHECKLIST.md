@@ -1,4 +1,4 @@
-# GasPass — Submission Checklist (Phase 8.5.87 S2 reconcile, preparation only)
+# GasPass — Submission Checklist (Phase 8.5.89 Session 4, preparation only)
 
 The send-ready bundle is `submission-bundle/` in this worktree (see its
 `README.md` and `MANIFEST.md`; a copy of this checklist is inside it).
@@ -32,14 +32,14 @@ Status key: **ready** = done/in bundle · **needs-user** = owner decision/action
 | Likely requirement | Status | Where / what remains |
 |---|---|---|
 | Project summary / description | ready | `submission-bundle/SUBMISSION_README.md` (deployment, live proof, features, audit outcome, honest limitations). |
-| Documentation pack | ready | `submission-bundle/EVIDENCE_PACK_INDEX.md`, `PROJECT_README.md`, `feature-ui/` (14 docs: feature expansion, QuotaEngine + Authorization specs, SDK readme + integration guide, dashboard guides, UI/UX trust overhaul report, UI design system, accessibility, UI tests, frontend architecture, component inventory). |
+| Documentation pack | ready | `submission-bundle/EVIDENCE_PACK_INDEX.md`, `PROJECT_README.md`, `feature-ui/` (20 docs: feature expansion, QuotaEngine + Authorization specs, SDK readme + integration guide, simulation, receipt reconciliation, quota explainability, architecture overview, quickstart, demo script, dashboard guides, UI/UX trust overhaul report, UI design system, accessibility, UI tests, frontend architecture, component inventory). |
 | Audit / security evidence | ready | `submission-bundle/audit/` (9 deliverables incl. Phase 8.5.84 elite hardening report: 42 findings, 34 fixed, 0 CRITICAL / 5 HIGH). Audit-time docs are preserved as history; owner decisions of 2026-12-11 supersede MED-1/QuotaEngine statuses. |
-| Screenshots | ready | `submission-bundle/screenshots/` — full current set of 23 PNGs (dark/light/mobile) + `screenshot-report.json` (report covers shots 01–21; 22–23 noted in bundle README). |
+| Screenshots | ready | `submission-bundle/screenshots/` — 23 numbered PNGs (dark/light/mobile) + 6 final live/demo PNGs + `screenshot-report.json` (report covers shots 01–21; 22–23 and finals noted in bundle README). |
 | Deployment proof (addresses, chain, verification) | ready | Filled historical record on branch: `deployments/atlantic-testnet.json` (`verified: true`, historical commit `91998ce`, Atlantic 688689, VerifyDeployment 24/0/0) + bundle copy/note; singleton + unit addresses and op2/op3 I1 proof in `SUBMISSION_README.md`. Historical evidence, not current RPC health. |
-| Test evidence | ready | `submission-bundle/audit/TEST_EVIDENCE.md` + 8.5.84 report: Foundry 1,469/56/2 (56 known baseline failures, disclosed), SDK 185/185, app 288/288, detector 377/377, monitor 38/38, WCAG 2.2 AA. |
-| Source snapshot reference | ready | `submission-bundle/SOURCE_REFERENCE.md` — branch `phase-8577-nemotron-audit`, HEAD `4116585` (test counts measured at `f56148a`). |
+| Test evidence | ready | `submission-bundle/audit/TEST_EVIDENCE.md` + 8.5.84 report: Foundry 1,469/56/2 (56 known baseline failures, disclosed), SDK 301/301, app 307/307, detector 377/377, monitor 38/38, WCAG 2.2 AA. |
+| Source snapshot reference | ready | `submission-bundle/SOURCE_REFERENCE.md` — branch `phase-8577-nemotron-audit`, base HEAD `faa42c3` + Session 4 integration (final submitted commit recorded at submission; Foundry counts measured at `f56148a`). |
 | ChallengeSponsor boundary/control evidence | **ready** | ChallengeSponsor `0xfa219F1493D5ee63cEbC266327E40F0A299D431B`, ReferenceApp `0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983`, SponsorRegistry `0x6971878d08a820dcd2ac83a879752788ade4f6c5`; A boundary + zero-spend boundaries + B control executed, receipts independently verified; bundle copy under `evidence/challenge-sponsor/`. |
-| Verification scripts | ready | `scripts/VerifyDeployment.s.sol` + README test/evidence commands; receipt checks per `evidence/challenge-sponsor/TX_PLAN.md`. |
+| Verification scripts | ready | `scripts/VerifyDeployment.s.sol`, offline `npm --prefix sdk run example:quickstart`, simulation/explainability/reconcile test suites, and receipt checks per `evidence/challenge-sponsor/TX_PLAN.md` + `sdk/RECONCILE.md`. |
 | Repository link | **needs-user** | **No git remote exists.** Required artifact is a Git repo; owner picks host/public-vs-private and approves push (options + exact steps in `SUBMISSION_ROUTE_AND_READINESS.md` §6.1). No account created, nothing pushed. |
 | Demo video | **needs-user** | None exists (no .mp4/.mov/.webm). Assets + 2–3 min script ready in route doc §6.3; owner decides record or submit without. |
 | Live demo URL (hosted dashboard) | **needs-user** | None exists; static-host options/risks in route doc §6.4. Owner decides; S2 hosted nothing. |
@@ -95,7 +95,7 @@ Full list with sizes and SHA-256 hashes: `submission-bundle/MANIFEST.md`.
   SUBMISSION_CHECKLIST (copy of this file), SOURCE_REFERENCE,
   PROJECT_README, MANIFEST
 - `audit/` — 9 audit/hardening deliverables (incl. SUBMISSION_READINESS)
-- `feature-ui/` — 14 feature/UI/SDK docs
+- `feature-ui/` — 20 feature/UI/SDK/evaluator docs
 - `deployment/` — verified deployment record copy + provenance note
 - `screenshots/` — 23 numbered PNGs + 6 final PNGs + screenshot-report.json
 
@@ -110,16 +110,17 @@ it travels by repo link or archive once the owner chooses the route
 
 ## Secret scan
 
-Run at packaging time over every text file in the bundle
-(non-printing pattern scan; hit counts only, no contents printed,
-logged, or saved). Result is recorded in the Phase 8.5.85 S2 report to
-the coordinator; re-run before sending if any bundle file changes. No
+Re-run at Phase 8.5.89 Session 4 integration over 52 bundle text files
+(non-printing credential-value pattern scan; hit counts only, no
+contents printed, logged, or saved): **0 hits**. Re-run before sending
+if any bundle file changes. No
 `.env`/credential files are in the bundle; the deployment record
 contains only public on-chain addresses/IDs.
 
 ## Coordinator re-sync warning
 
-Bundle files are copies, re-synced in Phase 8.5.87 (S2 docs +
-coordinator S1-evidence integration) with `MANIFEST.md` regenerated
+Bundle files are copies, re-synced in Phase 8.5.89 Session 4
+(explainability + evaluator README/quickstart + QA integration) with
+`MANIFEST.md` regenerated
 (sizes + SHA-256). If any source changes afterwards, re-copy and
 regenerate the manifest again before sending.

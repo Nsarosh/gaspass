@@ -1,0 +1,147 @@
+# GasPass — Developer Quickstart
+
+Two paths: (1) an offline evaluator quickstart that runs in seconds
+with no wallet, network, signing, or secrets; (2) the integration path
+for sponsoring real calls. Prerequisites: Node ≥ 20. Foundry
+(`forge`/`anvil`) is needed only for the contract tests and the local
+end-to-end example, not for path 1.
+
+## 1. Offline quickstart (simulation + receipt reconciliation)
+
+From the repo root:
+
+```bash
+npm --prefix sdk install   # once
+npm --prefix sdk run example:quickstart
+```
+
+Expected output (exact; the example asserts every value and exits
+non-zero if any check fails):
+
+```text
+GasPass quickstart — offline simulation + receipt reconciliation
+No network, no wallet, no signing, no transaction sent.
+
+1. Simulate exact edge  100,000 gas x 200 gwei = 0.02 PROS reserve, quota 0.02 PROS
+   verdict=accept decision=0 (Approved) quotaAfter=0 wei
+2. Simulate over edge   same call at +1 wei of fee (reserve exceeds quota by 100,000 wei)
+   verdict=reject decision=9 (InsufficientBudget) quotaAfter=-100000 wei
+   remediation: Lower gasLimit to at most 99999 at this fee, or maxFeePerGas to at most 200000000000 wei at this gasLimit, or ask the sponsor for more quota.
+
+3. Reconcile boundary A run(0)  tx 0xda5df4e6106b9a6c85d1967aa5e2b004df27b5e017eff1efb4712a4d617d520d
+   receipt status 0 (target reverted), quota 0.02 -> 0.01985 PROS, sender delta 0
+   verdict=reconciled checks: 23 pass, 0 fail, 0 unknown
+4. Reconcile control B run(1)   tx 0xd1b3209f3ca1c4677b61d6cc8f5b57f33e250890d46202783e05b4b39468bc61
+   receipt status 1, quota 0.01 -> 0.00985 PROS, sender delta 0
+   verdict=reconciled checks: 21 pass, 0 fail, 0 unknown
+
+5. Tamper check: quota-after +1 wei -> verdict=mismatch (failed: accounting.quota-delta, accounting.reserve-remaining)
+
+Quickstart OK: simulation boundary parity + wei-exact receipt reconciliation.
+Next: sdk/SIMULATION.md, sdk/RECONCILE.md, docs/QUICKSTART.md.
+```
+
+What each step proves — and what it does not:
+
+- **Steps 1–2** run `simulatePolicy` (`sdk/src/simulate.ts`,
+  `sdk/SIMULATION.md`) against the recorded ChallengeSponsor snapshot
+  (block 34,405,378, wallet A quota 0.02 PROS). The exact quota edge is
+  Approved (Decision 0); +1 wei of fee crosses it and is rejected
+  (Decision 9), matching the recorded on-chain `checkPayment`
+  outcomes. Simulation is a local dry-run: it sends nothing, consumes
+  no quota, and labels snapshot provenance/age; a stale or partial
+  snapshot downgrades an accept to `limited`, never silently passes.
+  It predicts sponsor approval at the snapshot, not target execution
+  success or inclusion.
+- **Steps 3–4** run `reconcileReceipt` (`sdk/src/reconcile.ts`,
+  `sdk/RECONCILE.md`) over the two real Atlantic transactions recorded
+  in `evidence/challenge-sponsor/`: boundary A `run(0)` (status 0 —
+  the target reverted, yet the 0.00015 PROS quota reserve was kept and
+  the sender paid 0) and control B `run(1)` (status 1, same reserve,
+  sender paid 0). Both reconcile wei-exactly: quota delta = reserve,
+  sender delta = 0, sponsor vault delta = −fee.
+- **Step 5** mutates one recorded value by 1 wei and the verdict flips
+  to `mismatch`. Reconciliation has no tolerances. It proves the
+  supplied evidence pieces are mutually consistent; it does not prove
+  a supplied receipt is genuine — fetch receipts from an RPC/explorer
+  you trust and feed those values in (steps in `sdk/RECONCILE.md`,
+  "How a judge independently verifies").
+
+The example source is `sdk/examples/quickstart.ts`; it is pinned by
+`sdk/test/quickstart.test.ts` so the printed claims cannot drift.
+
+## 2. Integrate: sponsor a call with the SDK
+
+Full reference: `sdk/README.md` and `sdk/INTEGRATION_GUIDE.md`;
+copy-pasteable starting points: `sdk/templates/`
+(sponsor activation, user sponsored call, policy config) and the
+example DApp in `sdk/examples/gasless-dapp/` (activate once, then
+repeated gasless calls).
+
+```ts
+import { GasPass } from '@pharos-gaspass/sdk';
+
+const gasPass = await GasPass.init({
+  walletClient, // viem WalletClient — the SDK never takes a raw private key
+  policyId: '0x…', // bytes32, from registry.createPolicy
+  accountAddress: '0x…', // the user's ERC-4337 smart account (UserOp sender)
+  sponsorshipProvider: {
+    bundlerUrl: 'http://127.0.0.1:3000', // YOUR self-hosted bundler — see below
+    registryAddress: '0x…', // required, no default
+    paymasterAddress: '0x…', // required, no default
+    // defaults: EntryPoint v0.7.0 0x0000000071727De22E5E9d8BAf0edAc6f37da032,
+    // RPC https://atlantic.dplabs-internal.com, chainId 688689
+  },
+});
+
+// Sponsor/admin only, once: authorize the account under the policy.
+await gasPass.activate({ user: accountAddress });
+
+// One sponsored call: pre-reserves the worst-case cost, builds and
+// signs the UserOp, submits via the bundler, waits for the receipt.
+const { userOpHash, transactionHash } = await gasPass.execute({
+  to: '0x…', // must be allowlisted under the policy
+  data: '0x…', // at least a 4-byte selector
+  value: 0n,
+});
+```
+
+Honest constraints on this path:
+
+- **No public bundler exists for Pharos Atlantic.** `execute()` needs
+  a bundler you run yourself (Rundler/Alto; `docs/BUNDLER.md`), and
+  safe-mode bundling needs a Debug-API RPC the public endpoint does
+  not expose. The bundler transport is therefore **unverified
+  end-to-end**; live UserOps were submitted via direct EntryPoint
+  `handleOps`. Do not invent a bundler URL.
+- Registry/paymaster addresses have no SDK defaults — pass the
+  deployment's addresses explicitly (`SUBMISSION_README.md`).
+- Before sending, dry-run with `simulatePolicy`; after inclusion,
+  verify with `reconcileReceipt` instead of trusting a success claim.
+- Local end-to-end without Atlantic: `npm --prefix sdk run example`
+  deploys the real contracts + EntryPoint v0.7.0 on a local anvil and
+  runs init → activate → inspect → evaluate → sponsored call →
+  settlement via direct `handleOps` (anvil test keys only; proves the
+  SDK/contract path locally, not Atlantic behaviour or bundler
+  transport).
+
+## 3. Run the tests
+
+```bash
+npm --prefix sdk test                  # SDK vitest suite (local anvil)
+npm --prefix sdk run typecheck
+npm --prefix sdk run typecheck:examples
+npm --prefix sdk run build
+npm --prefix app test                  # dashboard battery
+npm --prefix app run typecheck && npm --prefix app run build
+export PATH="$HOME/.foundry/bin:$PATH"
+forge build
+forge test                             # 1,469 passed / 56 failed / 2 skipped —
+                                       # the 56 are the known baseline set;
+                                       # the suite exits 1 and is NOT green
+python3 -m unittest discover -s detector/tests
+python3 -m unittest discover -s detector/monitor/tests
+```
+
+Measured results and their provenance are in the root `README.md`
+("Test evidence") and `SUBMISSION_README.md`.

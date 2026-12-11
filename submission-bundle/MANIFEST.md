@@ -1,18 +1,18 @@
 # GasPass Submission Bundle — Manifest
 
-Phase 8.5.88 Session 3 integration (policy simulation + receipt reconciliation docs synced; quota explainability + evaluator README/quickstart pending owner approval relay). Source tree: branch `phase-8577-nemotron-audit`, base HEAD `19d13f0` (coordinator commit advances HEAD).
-Copies verified byte-identical to sources (SHA-256) at integration time.
+Phase 8.5.89 Session 4 integration (quota explainability + evaluator README/quickstart + QA synced). Source tree: branch `phase-8577-nemotron-audit`, base HEAD `faa42c3` (coordinator commit advances HEAD; final submitted commit recorded at submission).
+Copies verified byte-identical to sources (SHA-256) at integration time, except bundle-only README.md, SOURCE_REFERENCE.md, and this MANIFEST.md.
 This manifest lists every bundle file except itself; regenerate it if any bundle file changes.
 
 | File | Bytes | SHA-256 (first 16) |
 |---|---:|---|
-| `EVIDENCE_PACK_INDEX.md` | 10,442 | `23eac5baa4baf0ec` |
-| `FINAL_SUBMISSION_SUMMARY.md` | 6,745 | `41c3a66ba3bfe84b` |
-| `PROJECT_README.md` | 3,138 | `da88fa1cff8fdb63` |
-| `README.md` | 4,341 | `5ba1485a34b5b26a` |
-| `SOURCE_REFERENCE.md` | 2,998 | `7e4751cf8432a818` |
-| `SUBMISSION_CHECKLIST.md` | 9,894 | `3bff75ed3135aa99` |
-| `SUBMISSION_README.md` | 16,721 | `f8730632e6143133` |
+| `EVIDENCE_PACK_INDEX.md` | 11,077 | `b745962d663fdb08` |
+| `FINAL_SUBMISSION_SUMMARY.md` | 6,958 | `9f8856a1d51955d3` |
+| `PROJECT_README.md` | 17,563 | `af82f0da58769801` |
+| `README.md` | 4,479 | `9897ba12d10e554f` |
+| `SOURCE_REFERENCE.md` | 3,135 | `b06e3f3f1d5b5e32` |
+| `SUBMISSION_CHECKLIST.md` | 10,204 | `d58cf105a2d97b3f` |
+| `SUBMISSION_README.md` | 18,470 | `06146a31ae4381f5` |
 | `SUBMISSION_ROUTE_AND_READINESS.md` | 8,834 | `667fd65fb1aac533` |
 | `audit/ARCHITECTURE_REVIEW.md` | 9,963 | `2303be8209283fc5` |
 | `audit/BUG_FIX_REPORT.md` | 11,773 | `4f713e05dbd4fb18` |
@@ -39,17 +39,21 @@ This manifest lists every bundle file except itself; regenerate it if any bundle
 | `evidence/challenge-sponsor/verification.json` | 3,796 | `4e69993f9122c68f` |
 | `feature-ui/ACCESSIBILITY_REPORT.md` | 8,945 | `dd920de5bb701162` |
 | `feature-ui/APP_DASHBOARD_GUIDE.md` | 17,210 | `96ca0c9bb5786009` |
+| `feature-ui/ARCHITECTURE_OVERVIEW.md` | 10,875 | `8cb9b836605a7fe8` |
 | `feature-ui/AUTHORIZATION_SPEC.md` | 12,535 | `1f5628fc784fcad0` |
 | `feature-ui/COMPONENT_INVENTORY.md` | 6,755 | `fb7dbfea0dd65e82` |
 | `feature-ui/DASHBOARD_GUIDE.md` | 15,905 | `bd65909c1f3fa0a3` |
+| `feature-ui/DEMO_SCRIPT.md` | 5,769 | `6ef54a348b17259d` |
+| `feature-ui/EXPLAINABILITY.md` | 6,455 | `e010cfeeab3953bd` |
 | `feature-ui/FEATURE_EXPANSION_REPORT.md` | 18,325 | `c5307c59cae192e5` |
 | `feature-ui/FRONTEND_ARCHITECTURE.md` | 8,445 | `27c4606ddab9fb45` |
 | `feature-ui/INTEGRATION_GUIDE.md` | 14,755 | `9f7e7c443c25c44c` |
 | `feature-ui/PHASE_1_COMPLETION_REPORT.md` | 8,560 | `8c4ae17dc4ddeb08` |
+| `feature-ui/QUICKSTART.md` | 6,907 | `4850a7548d4df057` |
 | `feature-ui/QUOTA_ENGINE_SPEC.md` | 26,976 | `ed948b9d745dcaab` |
-| `feature-ui/RECONCILE.md` | 10,946 | `9ba8fdb941358407` |
+| `feature-ui/RECONCILE.md` | 10,877 | `180a8ea95d9e226b` |
 | `feature-ui/SDK_README.md` | 30,861 | `9ffd69cc9594daa3` |
-| `feature-ui/SIMULATION.md` | 7,984 | `cf2aa733bf88334f` |
+| `feature-ui/SIMULATION.md` | 8,098 | `e94c2ae39a542e4a` |
 | `feature-ui/UIUX_TRUST_OVERHAUL_REPORT.md` | 5,345 | `3a255d3067c6e818` |
 | `feature-ui/UI_DESIGN_SYSTEM.md` | 8,370 | `3f90632674a2ae17` |
 | `feature-ui/UI_TEST_REPORT.md` | 8,350 | `2de6cdb57d5cedf1` |
@@ -83,3 +87,5 @@ This manifest lists every bundle file except itself; regenerate it if any bundle
 | `screenshots/final-proof-verification.png` | 165,059 | `35c99f5cc5537178` |
 | `screenshots/final-security-center.png` | 187,801 | `e22e293d9b244f0f` |
 | `screenshots/screenshot-report.json` | 7,920 | `a0653673c9ac4e0c` |
+
+Total listed: 81 files, 5,439,971 bytes. Bundle total including this manifest: 82 files.

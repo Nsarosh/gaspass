@@ -38,6 +38,8 @@ import { NoQueryError, useLoad } from '../hooks';
 import { formatWeiShort, shortAddress } from '../format';
 import { REJECTION_CATEGORIES, REJECTION_REASONS, REJECTION_REASON_COUNT, type RejectionCategory } from '../rejections';
 import { contractErrorsFor } from '../rejections-reconciliation';
+import { explainRejectionCode } from '../quotaExplainability';
+import { QuotaExplanationPanel } from '../components/QuotaExplanation';
 import { Badge, Card, CardHead, CopyButton, EmptyState, ErrorCard, SkeletonCard, Tabs } from '../components/ui';
 import { CircularGauge, LinearQuotaMeter } from '../components/charts';
 import { PostureBlock, ProvenanceLine, TrustStateLegend } from '../components/TrustStatus';
@@ -670,11 +672,22 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
                   </p>
                 </>
               ) : (
+                <>
                 <dl className="kv">
                   <dt>Severity</dt><dd><Badge tone={SEVERITY_TONE[selected.severity]}>{selected.severity.toUpperCase()}</Badge></dd>
                   <dt>Detail</dt><dd>{selected.detail}</dd>
                   {selected.rejectionCode ? <><dt>Rejection code</dt><dd><Badge tone="neutral">{selected.rejectionCode}</Badge></dd></> : null}
                 </dl>
+                {selected.rejectionCode ? (
+                  <QuotaExplanationPanel
+                    explanation={explainRejectionCode(selected.rejectionCode, {
+                      reason: selected.detail,
+                      source: selected.source,
+                      window: { nowSeconds: selected.timestamp },
+                    })}
+                  />
+                ) : null}
+                </>
               )}
             </Card>
           ) : null}
@@ -758,6 +771,16 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
                         <td>{r.category}</td>
                         <td>
                           <strong>{r.title}.</strong> <span className="secondary">{r.description}</span>
+                          {(() => {
+                            const ex = explainRejectionCode(r.code);
+                            return ex.remediation ? (
+                              <div className="secondary" style={{ fontSize: 12, marginTop: 3 }}>
+                                <strong>Next action:</strong> {ex.remediation.action} — {ex.remediation.detail}
+                                {' '}Boundary: <code className="mono">{ex.triggeredRule ?? 'unknown'}</code>;
+                                exact current/limit are per-rejection values, unknown in this reference.
+                              </div>
+                            ) : null;
+                          })()}
                         </td>
                         <td className="mono" style={{ fontSize: 12 }}>
                           {contractErrors.length > 0 ? contractErrors.join(', ') : '—'}

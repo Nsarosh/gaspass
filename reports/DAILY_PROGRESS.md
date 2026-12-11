@@ -61,3 +61,36 @@ LICENSE, demo/hosted decisions, Dec 15 email decision, final go.
 Next highest-value task: on approval, explainability + README/quickstart;
 else repo-link decision. Estimated: explainability ~1–1.5d scope,
 README/quickstart ~1d.
+
+
+## 2026-12-11 — Phase 8.5.89 Session 4 (explainability + evaluator README/quickstart + QA)
+
+Owner approval relayed: “অনুমতি দিলাম — explainability + README/quickstart
+বানাও, tests/typecheck/build চালাও, কোনো tx/push/submit নয়”.
+Completed: quota explainability (S1: sdk/src/explain.ts, SDK + app
+mirror/panels, sdk/EXPLAINABILITY.md; only Decision 0/8/9 semantics
+claimed, undocumented/contradictory/missing data inconclusive);
+evaluator README/architecture/quickstart/demo (S2: judge-first README,
+docs/ARCHITECTURE_OVERVIEW.md, docs/QUICKSTART.md +
+sdk/examples/quickstart.ts executed offline, docs/DEMO_SCRIPT.md,
+first screenshot final-live-proof-verification.png); evaluator-journey
+QA 9/9 questions walked (S3): strongest = quota-boundary evidence,
+receipt verification, limitations; gaps fixed at integration = stale
+counts/HEAD, FINAL summary verifier line, checklist/evidence/manifest
+staleness, ARCHITECTURE historical banner, RECONCILE import.
+Coordinator-verified gates: SDK 301/301 (18 files), typecheck +
+typecheck:examples + example:quickstart + build exit 0; app 307/307
+(19+7+49+84+76+53+19), typecheck/build exit 0. Foundry 1,469/56/2
+remains the f56148a measurement (not re-run Session 4); detector
+377/377 + monitor 38/38 likewise labelled. Bundle re-synced
+post-integration with explainability/architecture/quickstart/demo docs;
+manifest regenerated; copies byte-identical; secret scan recorded in
+coordinator report. NOTE: S3 session hit a system execution-risk notice
+on first exec; S3 worked by plain file viewing only, ran no
+gates/scans, edited no files — final gates/sync by coordinator under
+the relayed approval. Remaining blockers: deadline 17 vs 19 Dec +
+registration confirmation, repo remote/push, LICENSE, demo/hosted
+decisions, Dec 15 email decision, form details, final go + screenshot.
+R-23 OPEN disclosed; MED-1 B-1:1 and QuotaEngine advisory-only stand.
+Next: owner decisions (repo/LICENSE first) → push → form draft →
+final go. Estimated: repo+license ~half day incl. history secret scan.

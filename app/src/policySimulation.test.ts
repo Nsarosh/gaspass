@@ -13,6 +13,8 @@ import {
   simulatePolicy,
   type SimulationSnapshot,
 } from './policySimulation.ts';
+import { explainRejectionCode, explainSimulationResult } from './quotaExplainability.ts';
+import { REJECTION_REASONS } from './rejections.ts';
 
 let passed = 0;
 let failed = 0;
@@ -127,6 +129,81 @@ test('malformed inputs throw SimulationInputError', () => {
 test('summary always carries the no-transaction-sent label', () => {
   assert(sim(A, PROS / 50n, true, 150_000n, GWEI).explanation.summary.includes('no transaction sent'), 'label');
   assert(sim(A, PROS / 50n, true, 300_001n, GWEI).explanation.summary.includes('no transaction sent'), 'label on reject');
+});
+
+// --- Quota explainability mirror (Phase 8.5.89 Session 4, S1) ---
+// Same Session 2 parity cases, explained through the structured layer
+// the Policy Engine / Transactions / Security Center surfaces render.
+test('explain: A planned Decision 0, quota 0.02 -> 0.01985, provenance kept', () => {
+  const e = explainSimulationResult(sim(A, PROS / 50n, true, 150_000n, GWEI));
+  eq(e.outcome, 'accepted', 'outcome'); eq(e.raw.decisionCode, 0, 'decision');
+  eq(e.quota.remainingBeforeWei, 20_000_000_000_000_000n, 'before');
+  eq(e.quota.remainingAfterWei, 19_850_000_000_000_000n, 'after');
+  eq(e.reserve?.reserveWei, 150_000_000_000_000n, 'reserve');
+  eq(e.provenance.source, 'evidence', 'source'); eq(e.provenance.stale, false, 'fresh');
+  eq(e.triggeredRule, null, 'no triggered rule on accept');
+});
+test('explain: B planned leaves 0.00985; C zero quota Decision 9 shortfall, zero stays zero', () => {
+  eq(explainSimulationResult(sim(B, PROS / 100n, true, 150_000n, GWEI)).quota.remainingAfterWei, 9_850_000_000_000_000n, 'B after');
+  const c = explainSimulationResult(sim(C, 0n, true, 150_000n, GWEI));
+  eq(c.outcome, 'rejected', 'C outcome'); eq(c.raw.decisionCode, 9, 'C decision');
+  eq(c.quota.remainingBeforeWei, 0n, 'genuine zero quota');
+  eq(c.quota.shortfallWei, 150_000_000_000_000n, 'C shortfall');
+});
+test('explain: 300,000 passes, 300,001 Decision 8 excess 1 with remediation', () => {
+  eq(explainSimulationResult(sim(A, PROS / 50n, true, 300_000n, GWEI)).outcome, 'accepted', 'at bound');
+  const over = explainSimulationResult(sim(A, PROS / 50n, true, 300_001n, GWEI));
+  eq(over.raw.decisionCode, 8, 'decision'); eq(over.triggeredRule, 'gas-limit', 'rule');
+  eq(over.boundaries.find((b) => b.rule === 'gas-limit')?.excess, 1n, 'excess');
+  assert(over.remediation?.detail.includes('300000'), 'remediation names bound');
+});
+test('explain: exact edge accepted nothing left; over edge shortfall 100,000 wei', () => {
+  const edge = explainSimulationResult(sim(A, PROS / 50n, true, 100_000n, 200n * GWEI));
+  eq(edge.outcome, 'accepted', 'edge outcome'); eq(edge.quota.remainingAfterWei, 0n, 'edge after');
+  eq(edge.quota.shortfallWei, null, 'no shortfall at exact edge');
+  const over = explainSimulationResult(sim(A, PROS / 50n, true, 100_000n, 200n * GWEI + 1n));
+  eq(over.raw.decisionCode, 9, 'over decision'); eq(over.quota.shortfallWei, 100_000n, 'over shortfall');
+});
+test('explain: stale snapshot -> limited, stale label preserved', () => {
+  const stale = { ...snap(PROS / 50n, true), capturedAt: NOW - 3600n };
+  const r = simulatePolicy({ wallet: A, snapshot: stale, gasLimit: 150_000n, maxFeePerGas: GWEI, target: REFERENCE_APP, selector: RUN, nowSeconds: NOW });
+  const e = explainSimulationResult(r);
+  eq(e.outcome, 'limited', 'outcome'); eq(e.provenance.stale, true, 'stale');
+  assert(e.warnings.join(' ').includes('stale'), 'stale warning');
+});
+test('explain: omitted boundary -> limited unknown, never a pass', () => {
+  const partial = { ...snap(PROS / 50n, true), authorized: undefined };
+  const r = simulatePolicy({ wallet: A, snapshot: partial, gasLimit: 150_000n, maxFeePerGas: GWEI, target: REFERENCE_APP, selector: RUN, nowSeconds: NOW });
+  const e = explainSimulationResult(r);
+  eq(e.outcome, 'limited', 'outcome');
+  eq(e.boundaries.find((b) => b.rule === 'authorized')?.status, 'unknown', 'unknown boundary');
+  eq(e.boundaries.find((b) => b.rule === 'authorized')?.current, null, 'unknown not zero');
+});
+test('explain: malformed result -> inconclusive, never throws', () => {
+  for (const bad of [null, undefined, 42, {}, { verdict: 'maybe', checks: [] }]) {
+    eq(explainSimulationResult(bad as never).outcome, 'inconclusive', 'inconclusive');
+  }
+});
+test('explainRejectionCode: every reference code mapped; unknown inconclusive', () => {
+  for (const r of REJECTION_REASONS) {
+    const e = explainRejectionCode(r.code);
+    assert(e.triggeredRule !== null, `${r.code} has a rule`);
+    assert((e.remediation?.action.length ?? 0) > 0, `${r.code} has remediation`);
+    eq(e.quota.remainingBeforeWei, null, `${r.code} quota unknown, not zero`);
+  }
+  eq(explainRejectionCode('UNKNOWN_ERROR').outcome, 'inconclusive', 'fallback inconclusive');
+  eq(explainRejectionCode('USEROP_RECEIPT_TIMEOUT').outcome, 'inconclusive', 'timeout inconclusive');
+  eq(explainRejectionCode('SOME_FUTURE_CODE').outcome, 'inconclusive', 'unknown code');
+  eq(explainRejectionCode(undefined).outcome, 'inconclusive', 'missing code');
+  eq(explainRejectionCode('QUOTA_EXCEEDED').triggeredRule, 'quota', 'quota rule');
+});
+test('explainRejectionCode: daily/window reset timing, unknown without context', () => {
+  const daily = explainRejectionCode('DAILY_SPEND_EXCEEDED', { window: { nowSeconds: NOW } });
+  eq(daily.boundaries[0]?.window?.resetsAt, (NOW / 86_400n + 1n) * 86_400n, 'daily reset');
+  assert(daily.boundaries[0]?.window?.basis.includes('rollover'), 'rollover caveat');
+  const win = explainRejectionCode('RATE_LIMITED', { window: { nowSeconds: NOW, windowSeconds: 3600n } });
+  eq(win.boundaries[0]?.window?.resetsAt, (NOW / 3600n + 1n) * 3600n, 'window reset');
+  eq(explainRejectionCode('RATE_LIMITED').boundaries[0]?.window?.resetsAt, null, 'reset unknown, not guessed');
 });
 
 console.log(`\npolicySimulation: ${passed} passed, ${failed} failed`);

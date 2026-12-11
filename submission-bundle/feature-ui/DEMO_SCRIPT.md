@@ -1,0 +1,122 @@
+# GasPass — Demo Script (< 3 minutes)
+
+Evaluator flow. Everything shown is either recorded evidence or a local
+offline run — the demo never sends a transaction, signs, or spends.
+Total spoken time ≈ 2:30 at a normal pace; leave the remaining time
+for questions.
+
+**First screenshot (submission form / opening slide):**
+`app/docs/screenshots/final-live-proof-verification.png` — the Proof &
+Verification screen captured against live chain reads at block
+34,403,936. It shows, in one frame: the four trust axes (environment /
+RPC connection / configured-address check / historical verified
+deployment record, kept separate), the evidence-record banner ("not
+demo data, not live feed"), deployed commit `91998ce`,
+VerifyDeployment 24/0/0, and the 3 live UserOps (op2/op3 succeeded,
+op1 failed AA95). It is a capture, not current state: the
+configured-address axis honestly reads UNKNOWN for that session, and
+the caption must say so. Do not use the Overview capture
+(`final-live-overview.png`) first — it shows an empty inspection form.
+Runners-up, in order: `final-live-security-center.png`,
+`11-proof-verification-dark.png` (demo-labelled variant).
+
+## Script
+
+### 0:00–0:25 — Problem and answer
+
+> "On Pharos, gas is charged by `gas_limit`, not gas used — so a
+> sponsor's exposure is whatever limits a UserOp declares. GasPass is
+> gas-sponsorship infrastructure for Pharos Atlantic, chain 688689,
+> built on the canonical ERC-4337 EntryPoint v0.7.0. A sponsor funds a
+> policy; the paymaster enforces hard bounds on declared gas, spend,
+> quota, and allowlists at validation time — the last point where an
+> oversized charge can still be refused."
+
+Show: first screenshot (Proof & Verification). Point at the trust axes
+and the evidence banner: historical deployment record is labelled
+historical, never merged into a "healthy" claim.
+
+### 0:25–1:05 — Quota boundaries, proven on-chain
+
+> "We verified sponsorship boundaries against the official
+> ChallengeSponsor directly. Boundary A called `run(0)`: approved, the
+> target reverted — receipt status 0 — yet the 0.00015 PROS quota
+> reserve was kept, quota 0.02 to 0.01985, and the sender paid exactly
+> zero. That's tx `0xda5d…520d`. Control B called `run(1)`: clean
+> success, quota 0.01 to 0.00985, sender paid zero — tx `0xd1b3…bc61`.
+> Read-only, zero-spend: the exact quota edge is Approved, one wei of
+> fee over the edge is Decision 9 InsufficientBudget, gasLimit 300,001
+> is Decision 8 GasLimitTooHigh, and a zero-quota wallet is Decision 9."
+
+Show: `evidence/challenge-sponsor/RESULTS.md` (or the explorer pages
+for the two hashes, if online). Full hashes:
+`0xda5df4e6106b9a6c85d1967aa5e2b004df27b5e017eff1efb4712a4d617d520d`
+and
+`0xd1b3209f3ca1c4677b61d6cc8f5b57f33e250890d46202783e05b4b39468bc61`.
+
+### 1:05–1:50 — Verify it yourself, offline, in one command
+
+Run live in a terminal:
+
+```bash
+npm --prefix sdk run example:quickstart
+```
+
+> "No network, no wallet, no signing. First the SDK simulates the
+> exact quota edge — Approved — and the same call at plus-one-wei fee
+> — rejected, Decision 9, with remediation. Then it reconciles both
+> real transactions wei-exactly: quota delta equals reserve, sender
+> delta zero, sponsor vault delta equals minus the fee. Finally it
+> tampers one value by one wei and the verdict flips to mismatch.
+> A success claim from any SDK or bundler is not proof; this is how an
+> evaluator checks."
+
+Show: the terminal output (expected output is pinned in
+`docs/QUICKSTART.md`). If the terminal is unavailable, show that
+pinned output and `sdk/test/quickstart.test.ts`.
+
+### 1:50–2:20 — Live deployment and accounting
+
+> "GasPass itself is deployed on Atlantic in two topologies —
+> singleton and per-policy unit — VerifyDeployment 24 passed, 0
+> failed, at commit 91998ce. Three live UserOps: op1 failed AA95 out
+> of gas, diagnosed by replay, fix recorded in the runbook; op2 and
+> op3 succeeded, and the accounting identity — realised cost plus
+> unspent reserve equals settled cost — held wei-exactly: 677,057
+> plus 241,184 equals 918,241 gwei on op2. Both successful ops were
+> empty-batch no-ops under empty allowlists; no real target call is
+> proven live yet, and we say so in the README."
+
+Show: README "Deployment and live proof" table, or the screenshot's
+Live UserOps axis. op2 tx
+`0xa2015281f008e049ee1ccb78c21a7925312465dfae743ef83cb088c3eae18084`,
+op3 tx
+`0xe929c8765f452cfeb6a022a1db619d6b4b2a020f2d21f0ba726739083dd4f195`.
+
+### 2:20–2:30 — Honest limitations (do not skip)
+
+> "Limitations, disclosed in the README: R-23 is open; the maximal
+> QuotaEngine configuration is advisory-only by owner decision;
+> streams are off; there is no public bundler and no live detector
+> feed; audits in the repo are agent audits, not an independent
+> external audit. Test suites: SDK and app green, Foundry 1,469
+> passed with 56 known baseline failures — not hidden, not green."
+
+## Fallback if live RPC / explorer is unavailable
+
+Nothing in this demo needs live RPC. The screenshot is a labelled
+capture, the boundary/control evidence is recorded in
+`evidence/challenge-sponsor/` (RESULTS.md + JSON), and the quickstart
+runs fully offline against that recorded evidence. If asked to verify
+on-chain and the RPC is down, say exactly that, show the recorded
+receipt/state JSON, and give the two tx hashes for later checking on
+https://atlantic.pharosscan.xyz — do not present recorded evidence as
+a live read.
+
+## Do not claim
+
+- Production-ready / fully secure / enterprise-grade.
+- An independent external audit (agent/model audits only, labelled).
+- A real target call proven live, streams live, a public bundler, a
+  live detector feed, or current RPC health/balances from historical
+  records.

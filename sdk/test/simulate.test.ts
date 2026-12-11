@@ -10,7 +10,11 @@
  */
 import { describe, expect, it } from 'vitest';
 import { ValidationError } from '../src/errors.js';
-import { simulatePolicy, type SimulationSnapshot } from '../src/simulate.js';
+import {
+  simulatePolicy,
+  type SimulatePolicyInput,
+  type SimulationSnapshot,
+} from '../src/simulate.js';
 import { UNLIMITED } from '../src/types.js';
 
 const A = '0xbFF6Ac7d106a8cE6c37F525DcA59A8F7f1A19E54';
@@ -241,7 +245,7 @@ describe('provenance, staleness, boundary arithmetic', () => {
 });
 
 describe('malformed input -> typed ValidationError, never silent accept', () => {
-  const good = () => ({
+  const good = (): SimulatePolicyInput => ({
     wallet: A,
     snapshot: challengeSnapshot(PROS / 50n, true),
     gasLimit: 150_000n,

@@ -26,6 +26,8 @@ import {
   Tooltip,
 } from '../components/ui';
 import { REJECTION_REASONS } from '../rejections';
+import { explainRejectionCode } from '../quotaExplainability';
+import { QuotaExplanationPanel } from '../components/QuotaExplanation';
 import { ProvenanceLine } from '../components/TrustStatus';
 import type { ScreenProps } from './common';
 
@@ -205,6 +207,13 @@ function TransactionDetail({ record, demo }: { record: TransactionRecord; demo: 
             <code className="mono">{record.rejectionCode}</code>
           </div>
           <p className="mt-4">{reason?.description ?? record.rejectionReason ?? 'No further detail.'}</p>
+          <QuotaExplanationPanel
+            explanation={explainRejectionCode(record.rejectionCode, {
+              reason: record.rejectionReason,
+              source: demo ? 'demo' : 'onchain',
+              window: { nowSeconds: record.timestamp },
+            })}
+          />
           {reason ? (
             <p className="secondary text-125 mt-3">
               Source: {reason.source}

@@ -1,67 +1,338 @@
-# Pharos GasPass
+# GasPass — Gas Sponsorship Infrastructure for Pharos Atlantic
 
-Gas-sponsorship infrastructure for the Pharos Atlantic testnet
-(chain ID **688689**), built on the canonical ERC-4337 EntryPoint
-v0.7.0 at `0x0000000071727De22E5E9d8BAf0edAc6f37da032`. A sponsor funds
-a paymaster policy; user operations are sponsored under per-policy
-caps, reservations, and a self-defending controller, with exact
-reserve-inclusive postOp accounting. There is no Pharos-native
-"willPay" mechanism in official sources — sponsorship is built on the
-live EntryPoint (see `docs/PHAROS_COMPATIBILITY.md`).
+Reusable gas-sponsorship infrastructure for the Pharos Atlantic
+testnet (chain ID **688689**), built on the canonical ERC-4337
+EntryPoint v0.7.0 at `0x0000000071727De22E5E9d8BAf0edAc6f37da032`.
+A sponsor funds a paymaster policy; user operations are sponsored
+under per-policy caps, quota dimensions, reservations, and a
+self-defending controller, with reserve-inclusive postOp accounting
+that an evaluator can verify wei-exactly, offline.
 
-**Start here:** `SUBMISSION_ROUTE_AND_READINESS.md` (route, deadlines,
-required artifacts, judging, ChallengeSponsor Step 2, repo/LICENSE/
-demo/hosted prep), `SUBMISSION_README.md` (status, deployment, live
-proof, honest limitations), and `EVIDENCE_PACK_INDEX.md` (sourcing).
-Announcement deadline Sat 19 Dec 2026 23:59 UTC+8 (21:59 Dhaka) vs
-guide campaign 7–17 Dec — plan conservatively for 17 Dec pending
-confirmation; submission requires the owner's final explicit go-ahead.
+**Verify first, in one command** (no network, wallet, signing, or
+secrets): `npm --prefix sdk run example:quickstart` — see
+[Quickstart](#quickstart-offline-no-transaction) and
+`docs/QUICKSTART.md`. Architecture: `docs/ARCHITECTURE_OVERVIEW.md`.
+Demo (< 3 min): `docs/DEMO_SCRIPT.md`. Full status, deployment record,
+and limitations: `SUBMISSION_README.md`; evidence index:
+`EVIDENCE_PACK_INDEX.md`.
 
-## Layout
+![GasPass Proof & Verification dashboard](app/docs/screenshots/final-live-proof-verification.png)
+
+*Capture, not current state: Proof & Verification screen against live
+chain reads at block 34,403,936. The four trust axes (environment /
+RPC connection / configured-address check / historical verified
+deployment record) are kept separate — the configured-address axis
+reads UNKNOWN for that session, and the deployment record (commit
+`91998ce`, VerifyDeployment 24/0/0) is labelled historical.*
+
+## Problem
+
+Sponsoring another user's gas means underwriting whatever their
+transaction declares. On Pharos this is sharper than on stock EVM
+chains: **the fee is charged by `gas_limit`, not gas used**, so a
+UserOp that declares a huge limit costs the sponsor the full declared
+amount even if execution is trivial. There is no Pharos-native
+sponsored-transaction mechanism in official sources (no "willPay"
+contract, RPC method, or interface — `docs/PHAROS_COMPATIBILITY.md`),
+and no public ERC-4337 bundler for Atlantic (`docs/BUNDLER.md`).
+A sponsor therefore needs, and cannot buy off the shelf here:
+validation-time bounds on declared gas and spend, quota/budget
+accounting that cannot be raced or silently under-recorded, and a way
+to prove afterwards that settlement happened exactly as claimed.
+
+## Solution
+
+GasPass is that layer, as contracts + SDK + read-only dashboard:
+
+- **Contracts** (`contracts/`): `GasPassRegistry` (policies,
+  authorization, quota/budget ledgers), `GasPassPaymaster` +
+  library (validation bounds, postOp settlement), `QuotaEngine`
+  (15 hierarchical quota dimensions, reservations, freeze),
+  `ScopedAuthorization` (EIP-712 scoped authorizations),
+  `SelfDefendingController` (rate limits, global caps, circuit
+  breaker), `SponsorshipReservation` (pre-reservation),
+  `GasPassNFT` (ERC-1155 entitlement), `GasStreamController`
+  (time-accrued quota; **streams OFF** on the live deployment),
+  `TrustRegistry`.
+- **SDK** (`sdk/`, `@pharos-gaspass/sdk`): init / activate / execute,
+  read-only inspector, reservation client, one-time activation with
+  templates and an example DApp, policy simulation
+  (`simulatePolicy`), quota explainability
+  (`explainChallengeSponsorDecision`, `explainGasPassRejection`,
+  `explainSimulation`; `sdk/EXPLAINABILITY.md`), and receipt
+  reconciliation (`reconcileReceipt`). Never takes a raw private key.
+- **Dashboard** (`app/`): read-only Sponsor Intelligence, policy
+  engine + simulator, proof/evidence screens, with a trust model in
+  which demo/disconnected/unverified states can never render HEALTHY
+  and every metric carries provenance.
+- **Detector** (`detector/`): read-only Python detector + monitor;
+  never transacts. No live feed is wired (see Limitations).
+
+Two topologies are deployed (historical record below): a singleton
+paymaster, and a per-policy unit paymaster (B-1:1 — a compromised
+sponsor is bounded to its own policy's deposit; owner-accepted bound
+for MED-1).
+
+## How sponsorship works
+
+1. An admin creates a policy (caps, budgets, target/selector
+   allowlists, expiry); the sponsor funds the paymaster's EntryPoint
+   deposit. A policy spends the deposit only while also allowlisted
+   on the paymaster (default deny) — two independent gates.
+2. The sponsor/admin authorizes the user's smart account once
+   (`activate()`); repeated sponsored calls then need no sponsor
+   action.
+3. The SDK pre-reserves the worst-case cost
+   (`sum of gas limits × maxFeePerGas`) against the UserOp hash
+   before signing (default; closes the validation-to-inclusion race
+   exactly — without it, N concurrent ops can overshoot by
+   (N−1) × `maxSpendPerTx`).
+4. `validatePaymasterUserOp` enforces, in order: liveness/pause and
+   circuit breaker; caller is the EntryPoint; policy active;
+   user authorized; entitlement re-checked in the registry (holding
+   the NFT alone never authorizes); target/selector allowlist
+   (empty = deny); **the gas bound**
+   `callGasLimit + verificationGasLimit + preVerificationGas ≤ maxGasPerTx`
+   plus per-component caps and paymaster gas floors; worst-case cost
+   vs `maxSpendPerTx`; per-user quota/daily limits; sponsor budget
+   and global caps; rate limits; reservation validity. `validUntil`
+   is clamped to policy/authorization/token/stream expiries and
+   enforced by the EntryPoint at inclusion.
+5. The EntryPoint executes and charges the deposit; `postOp` settles
+   reserve-inclusively (`actualGasCost + postOpGasReserveCost`,
+   stream/base split in the `SpendSettled` event). A reverted inner
+   call still settles — the sponsor paid, and the spend is recorded.
+   A stream cancelled mid-flight makes `postOp` revert rather than
+   fall back to the base ledger (fail-closed).
+
+Diagram and component detail: `docs/ARCHITECTURE_OVERVIEW.md`;
+design/threat model: `docs/ARCHITECTURE.md`.
+
+## How sponsor funds are protected
+
+- **Per op:** declared-gas bound + `maxSpendPerTx` + fee ceiling,
+  enforced at validation — the last point an oversized charge can be
+  refused, since Pharos charges by limit.
+- **Per user/policy:** per-user cap, daily spend/tx limits, window
+  rate limits, sponsor budget, defender global spend cap and
+  spend-rate circuit breaker, emergency pause.
+- **Quota dimensions:** QuotaEngine's 15 dimensions with reservations
+  and freeze. The maximal fully-configured configuration exceeds the
+  validation stipends and is **advisory-only by owner decision**
+  (documented limitation); realistic configurations work
+  (`check()` 57,109 / 60,000 gas).
+- **Scoped authorization:** EIP-712 authorizations bound to their
+  scope, not blanket approvals.
+- **Topology bound:** unit topology confines a compromised sponsor to
+  its own policy's deposit (MED-1 B-1:1, owner-accepted).
+- **Fail-closed defaults:** empty allowlist denies; unavailable data
+  is shown as unavailable, never zero/healthy; validation read
+  failures revert instead of overstating quota.
+
+Residual risk is disclosed, not hidden: **R-23 is OPEN**
+(cancel/revoke halves mechanism-safe only, cumulative loss unbounded)
+— see [Limitations](#limitations-disclosed-not-hidden).
+
+## Quota boundaries — proven on-chain (ChallengeSponsor)
+
+Sponsorship boundary behaviour was verified directly against the
+challenge's official `ChallengeSponsor`
+(`0xfa219F1493D5ee63cEbC266327E40F0A299D431B`, ReferenceApp
+`0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983`; quotas A 0.02 / B 0.01 /
+C 0 PROS). This contract is not a GasPass contract; the evidence is
+about boundary behaviour an evaluator can re-check. Full records:
+`evidence/challenge-sponsor/RESULTS.md` + JSON beside it.
+
+| Case | Result | Evidence |
+|---|---|---|
+| Boundary A `run(0)` — approved, target reverted | Receipt status **0**, `QuotaReserved` present, quota 0.02 → **0.01985 PROS** (reserve 0.00015 kept despite revert), **sender delta 0**, vault delta = −fee exactly | tx `0xda5df4e6106b9a6c85d1967aa5e2b004df27b5e017eff1efb4712a4d617d520d`, block 34,405,531 |
+| Control B `run(1)` — clean success | Receipt status **1**, quota 0.01 → **0.00985 PROS**, **sender delta 0**, vault delta = −fee exactly | tx `0xd1b3209f3ca1c4677b61d6cc8f5b57f33e250890d46202783e05b4b39468bc61`, block 34,405,552 |
+| Exact edge (read-only, zero spend) | Reserve == remaining quota (100,000 × 200 gwei = 0.02 PROS) → **Decision 0 Approved** | block 34,405,378, `evidence/challenge-sponsor/STEP0_GATE.md` |
+| Over edge (read-only) | Same at +1 wei fee → **Decision 9 InsufficientBudget** | same |
+| Gas bound (read-only) | `gasLimit` 300,001 → **Decision 8 GasLimitTooHigh** | same |
+| Zero quota (read-only) | Wallet C, quota 0, not granted → **Decision 9 InsufficientBudget** | same |
+
+The SDK simulator reproduces every row offline
+(`sdk/SIMULATION.md`, pinned in `sdk/test/simulate.test.ts` and
+`app/src/policySimulation.test.ts`), including the exact-edge /
+over-edge pair in the quickstart below. The explainability layer
+(`sdk/EXPLAINABILITY.md`) turns the same outcomes into structured
+boundary/current/limit/remaining/remediation records; undocumented
+Decision codes and missing data remain explicitly inconclusive.
+
+## Verify receipts independently
+
+An SDK/bundler "success" is a claim, not proof. `reconcileReceipt`
+(`sdk/src/reconcile.ts`, `sdk/RECONCILE.md`) checks submission,
+bundler claim, chain receipt/logs, and quota/balance accounting
+against each other **wei-exactly, with no tolerances**, and returns
+`reconciled` / `mismatch` / `ambiguous` / `inconclusive`. A bundler
+claim alone can never produce `reconciled`; missing evidence is
+`inconclusive`, never success; a timed-out submission with no chain
+receipt is `ambiguous`, not safe to re-submit.
+
+To verify the boundary/control evidence yourself:
+
+1. Run the quickstart (below) — both transactions reconcile, and a
+   1-wei tamper flips the verdict to `mismatch`.
+2. Re-run the pinned tests: `npm --prefix sdk test` (fixtures in
+   `sdk/test/reconcile.test.ts`: real boundary/control, op2/op3 I1
+   identities, adversarial malformed receipts).
+3. Check on-chain independently: fetch each tx hash from an Atlantic
+   RPC/explorer (`eth_getTransactionReceipt`), confirm status, the
+   `QuotaReserved` log, and quota/balance state at block−1 vs the
+   receipt block; feed those values into `reconcileReceipt`.
+   Reconciliation proves supplied pieces agree; chain truth requires
+   a receipt source you trust — that boundary is stated in
+   `sdk/RECONCILE.md`, not papered over.
+
+## Quickstart (offline, no transaction)
+
+```bash
+npm --prefix sdk install   # once; Node >= 20
+npm --prefix sdk run example:quickstart
+```
+
+Simulates the exact quota edge (accept, Decision 0) and the
++1-wei-fee over-edge (reject, Decision 9, with remediation),
+reconciles boundary A and control B wei-exactly, then shows a 1-wei
+tamper flipping the verdict to `mismatch`. Exact expected output and
+what each step does/does not prove: `docs/QUICKSTART.md`. Source:
+`sdk/examples/quickstart.ts`, pinned by `sdk/test/quickstart.test.ts`.
+
+### Integrate (sponsor a real call)
+
+```ts
+import { GasPass } from '@pharos-gaspass/sdk';
+
+const gasPass = await GasPass.init({
+  walletClient, // viem WalletClient — never a raw private key
+  policyId: '0x…',
+  accountAddress: '0x…', // user's ERC-4337 smart account
+  sponsorshipProvider: {
+    bundlerUrl: 'http://127.0.0.1:3000', // YOUR self-hosted bundler
+    registryAddress: '0x…', // required, no default
+    paymasterAddress: '0x…', // required, no default
+  },
+});
+await gasPass.activate({ user: accountAddress }); // sponsor/admin, once
+const { userOpHash, transactionHash } = await gasPass.execute({
+  to: '0x…', // allowlisted target
+  data: '0x…',
+  value: 0n,
+});
+```
+
+Full guide: `sdk/README.md`, `sdk/INTEGRATION_GUIDE.md`, templates in
+`sdk/templates/`, example DApp in `sdk/examples/gasless-dapp/`.
+**No public bundler exists for Atlantic** — `execute()` needs a
+self-hosted bundler (`docs/BUNDLER.md`) and that transport is
+unverified end-to-end; live UserOps used direct `handleOps`. Local
+end-to-end on anvil (real contracts + EntryPoint, direct `handleOps`):
+`npm --prefix sdk run example`.
+
+## Deployment and live proof
+
+Historical evidence (Atlantic 688689, deployment commit `91998ce`,
+`deployments/atlantic-testnet.json`, `verified: true`) — it does not
+claim current RPC health, balances, or connectivity.
+**VerifyDeployment 24 passed / 0 failed / 0 warnings**; bytecode
+provenance B2 P3 PASS, P4 9/9 MATCH; paymaster 23,520 B (1,056 B
+under EIP-170).
+
+| | Singleton | Per-policy unit |
+|---|---|---|
+| Paymaster | `0x1CD0503bacfa3De01239C38987308c718A67e50E` | `0x0430bd041cFdc7b151b306644afcC7a9AF0af5Fc` |
+| Registry | `0x3E83d1c9dfa0D13433f8E35517FE52beD92cE78e` | (shared record in `SUBMISSION_README.md`) |
+| Defender | `0x11B6d8C46F3EA863Bd29415F96F19D58D59fC68b` | `0x083fc6dc720bc3Db8912815619433Bbc27DefAA7` |
+| Reservation | `0xc65BEe0C4C8A5a359270c987AcC6B3c43dDee493` | `0x1D603ad7974C8caBa5AC6e422918ca2f6c646c92` |
+| EntryPoint deposit | 5 ether; stake 1 ether / 86,400 s | 2 ether |
+| Streams | disabled | disabled |
+
+Live proof is exactly three UserOps (`app/src/data/liveEvidence.ts`):
+
+- **op1 (singleton) — FAILED** on-chain, `FailedOp(0, "AA95 out of
+  gas")`, block 34,355,831; diagnosed by `eth_call` replay, fix
+  (`forge -g 250`) recorded in `docs/ATLANTIC_DEPLOYMENT_RUNBOOK.md`.
+- **op2 (unit) — SUCCESS**, tx
+  `0xa2015281f008e049ee1ccb78c21a7925312465dfae743ef83cb088c3eae18084`,
+  block 34,356,572, actual gas cost 677,057 gwei.
+- **op3 (singleton) — SUCCESS**, tx
+  `0xe929c8765f452cfeb6a022a1db619d6b4b2a020f2d21f0ba726739083dd4f195`,
+  block 34,356,647, actual gas cost 644,597 gwei.
+
+**I1 identity (realised + unspent reserve = settled), wei-exact:**
+op2: 677,057 + 241,184 = **918,241 gwei**;
+op3: 644,597 + 256,574 = **901,171 gwei**.
+Honest scope: both successful ops were empty-batch no-ops under empty
+allowlists with mandatory reservation — **no real target call is
+proven live yet**.
+
+## Test evidence
+
+Measured at Phase 8.5.89 Session 4 integration (base HEAD `faa42c3`)
+unless labelled; commands in `docs/QUICKSTART.md` §3.
+
+| Suite | Result |
+|---|---|
+| SDK (vitest) | **301/301** (18 files; 248 at `faa42c3` + 52 explainability + 1 quickstart); typecheck, typecheck:examples, build exit 0 |
+| Dashboard app | **307/307** (19+7+49+84+76+53+19); typecheck and production build exit 0; WCAG 2.2 AA on contrast recomputation (no screen-reader session run) |
+| Foundry | **1,469 passed / 56 failed / 2 skipped** (1,527 total) — the 56 are the known baseline failing set, disclosed; the suite exits 1 and must not be described as green |
+| Detector (Python) | 377/377, monitor 38/38 (measured at `f56148a`); adversarial 80/85 with 5 documented expected-fail findings |
+| Quota proof / adversarial | 16/16 scenarios PASS (53 tests + Anvil real-transaction evidence for 8) |
+
+Audits in this repo (Nemotron Phase 8.5.77; elite hardening 8.5.84:
+42 findings, 34 fixed, 0 CRITICAL) are **agent/model audits, not an
+independent external audit**. No external-audit, production-ready, or
+fully-secure claim is made.
+
+## Limitations (disclosed, not hidden)
+
+- **R-23 OPEN** (High): cancel/revoke halves mechanism-safe only;
+  cumulative loss unbounded.
+- **QuotaEngine fully-configured case is advisory-only** (owner
+  decision): maximal configuration deadlocks against validation
+  stipends (`check()` 105,686 > 60,000); realistic `check()` margin
+  is 2,891 gas and must be monitored.
+- **No real target call proven live**; live ops were empty-batch
+  no-ops. **Streams OFF**; stream-settled I1 variant unproven.
+  `PostOpRevertReason` live decoding unproven (no live instance).
+- **No public bundler**; bundler transport unverified end-to-end;
+  safe-mode bundling needs a Debug-API RPC the public endpoint lacks.
+- **Detector/D2 live feed unwired**: monitor figures are a dated
+  snapshot (pinned block 34,357,252, singleton-only), not a live feed.
+  Dashboard live adapter not exercised against Atlantic.
+- **Timelock undeployed**, no signers; single-operator interim.
+  Rig pin is rehearsal-only, not live evidence.
+- **56 Foundry baseline failures** remain (suite exits 1).
+- **No git remote, no LICENSE file yet**; dependency audit status
+  unknown (`npm audit` policy-blocked — unknown, not a pass); no CI.
+  Key rotation remains the owner's outstanding action.
+- Submission route/deadline: announcement 19 Dec 2026 21:59 Dhaka vs
+  guide campaign ending 17 Dec — plan conservatively for 17 Dec;
+  registration status unconfirmed (`SUBMISSION_ROUTE_AND_READINESS.md`).
+
+Full list with sources: `SUBMISSION_README.md` ("Honest limitations").
+
+## Repository layout
 
 ```
-contracts/   Solidity sources (paymaster, registry, defender, reservation,
-             QuotaEngine, ScopedAuthorization, NFT, stream controller, …)
+contracts/   Solidity sources (paymaster, registry, QuotaEngine,
+             ScopedAuthorization, defender, reservation, NFT, streams, …)
 tests/       Foundry unit / integration / invariant / attack / quota-proof
 scripts/     deployment & ops scripts (forge script, Atlantic-gated)
-sdk/         TypeScript SDK (@pharos-gaspass/sdk) + templates + example DApp
-app/         dashboard (Sponsor Intelligence, proof/evidence screens)
-detector/    read-only Python detector + monitor service (never transacts)
-docs/        architecture, deployment runbook, bundler notes, compatibility
-deployments/ filled historical deployment record (Atlantic 688689,
-             commit 91998ce — see SUBMISSION_README.md)
-lib/         forge-std, openzeppelin-contracts (forge dependencies)
+sdk/         TypeScript SDK + templates + examples (incl. quickstart)
+app/         dashboard (Sponsor Intelligence, proof/evidence, trust UI)
+detector/    read-only Python detector + monitor (never transacts)
+docs/        architecture overview, quickstart, demo script, runbooks
+evidence/    ChallengeSponsor boundary/control records + scripts
+deployments/ historical Atlantic deployment record (commit 91998ce)
+lib/         forge-std, openzeppelin-contracts
 ```
-
-Foundry is wired via `foundry.toml` (`src = "contracts"`,
-`test = "tests"`, `script = "scripts"`).
-
-## Build & test
-
-```shell
-export PATH="$HOME/.foundry/bin:$PATH"
-forge build
-forge test            # measured at HEAD f56148a: 1,469 passed / 56 failed / 2 skipped —
-                      # the 56 are the known baseline failing set
-npm --prefix sdk test # SDK vitest suite (local anvil)
-npm --prefix sdk run typecheck
-npm --prefix sdk run typecheck:examples  # src + examples + templates + test
-python3 -m unittest discover -s detector/tests
-python3 -m unittest discover -s detector/monitor/tests
-```
-
-Network: Pharos Atlantic Testnet, chain ID **688689**,
-RPC `https://atlantic.dplabs-internal.com` (configured as
-`pharos_atlantic` in `foundry.toml`). One Pharos docs page cites
-chain ID 688688 instead — verify with a live `eth_chainId` call
-before any deployment. There is **no public ERC-4337 bundler** for
-Atlantic; live UserOps were submitted via direct `handleOps`
-(see `docs/BUNDLER.md`).
 
 ## Secrets
 
 Never commit secrets. `.env`, `*.pem`, `*.key`, seed phrases and
-wallet exports are git-ignored (see `.gitignore`). Copy
-`.env.example` to `.env` and fill it in locally. No private key or
-seed appears anywhere in this repo, including `foundry.toml`. This
-repo has **no git remote** configured.
+wallet exports are git-ignored; copy `.env.example` to `.env` locally.
+No private key or seed appears anywhere in this repo. This repo has
+**no git remote** configured.

@@ -17,8 +17,7 @@ auditable checks with a single verdict.
 ## API
 
 ```ts
-import { reconcileReceipt, isReconciled } from './src/reconcile.js';
-// (Public barrel export is wired by the coordinator at integration.)
+import { reconcileReceipt, isReconciled } from '@pharos-gaspass/sdk';
 
 const result = reconcileReceipt({
   submission,   // what was submitted + caller expectations

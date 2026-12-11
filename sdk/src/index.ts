@@ -13,6 +13,13 @@
  * - Policy simulation / dry-run (`simulatePolicy`, sdk/SIMULATION.md):
  *   pure local verdict + explanation against a supplied snapshot —
  *   no signing, no broadcast, no spending.
+ * - Quota explainability (`explainChallengeSponsorDecision`,
+ *   `explainGasPassRejection`, `explainSimulation`, sdk/EXPLAINABILITY.md):
+ *   one structured accept/reject/limited/inconclusive explanation with
+ *   triggered boundary, current vs limit, remaining quota, reserve
+ *   arithmetic, window/reset timing, remediation, provenance and the
+ *   raw code preserved. Unknown codes/values stay unknown — never
+ *   invented, never rendered as zero.
  * - Receipt reconciliation (`reconcileReceipt`, sdk/RECONCILE.md):
  *   offline-first verdict (reconciled/mismatch/ambiguous/inconclusive)
  *   across submission, bundler, chain receipt, and accounting/quota
@@ -175,6 +182,33 @@ export type {
   SimulationSnapshotSource,
   SimulationVerdict,
 } from './simulate.js';
+export {
+  CHALLENGE_SPONSOR_DECISIONS,
+  explainChallengeSponsorDecision,
+  explainGasPassRejection,
+  explainSimulation,
+  formatQuotaExplanation,
+  isKnownChallengeSponsorDecision,
+} from './explain.js';
+export type {
+  BoundaryExplanation,
+  BoundaryStatus,
+  ExplainChallengeSponsorInput,
+  ExplainGasPassRejectionInput,
+  ExplainProvenanceInput,
+  ExplainSimulationOptions,
+  ExplainWindowInput,
+  ExplanationConfidence,
+  ExplanationProvenance,
+  ExplanationRemediation,
+  ExplanationWindow,
+  KnownChallengeSponsorDecision,
+  QuotaExplanation,
+  QuotaOutcome,
+  QuotaPosition,
+  RawOutcome,
+  ReserveExplanation,
+} from './explain.js';
 export { isReconciled, QUOTA_RESERVED_TOPIC0, reconcileReceipt, SPEND_SETTLED_TOPIC0 } from './reconcile.js';
 export type {
   ReconcileAccountingInput,
