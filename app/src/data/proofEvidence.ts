@@ -191,9 +191,12 @@ export const GAS_BENCHMARKS = {
 
 export const CONTRACT_SIZES = {
   eip170Limit: 24_576,
-  /** The LIVE paymaster (HEAD 91998ce build) — 14 B margin, critically fragile. */
-  livePaymaster: 24_562,
-  livePaymasterMargin: 14,
+  /** The LIVE paymaster (HEAD 91998ce build) — 23,520 B, 1,056 B margin.
+   *  Coordinator-verified by eth_getCode on both paymasters (Phase 8.5.77
+   *  audit). The earlier 24,562 B / 14 B figure was stale and is retired;
+   *  it survives only in historical phase records. */
+  livePaymaster: 23_520,
+  livePaymasterMargin: 1_056,
   /** Local 8.5.78 build (lib stipend constants changed; nothing redeployed). */
   phase178: {
     paymaster: 23_520,
@@ -203,7 +206,7 @@ export const CONTRACT_SIZES = {
     quotaEngine: 22_872,
     scopedAuthorization: 7_716,
   },
-  source: 'FEATURE_EXPANSION_REPORT.md §4',
+  source: 'FEATURE_EXPANSION_REPORT.md §4 (sizes); live paymaster re-verified by eth_getCode, Phase 8.5.77 audit',
 } as const;
 
 /* ------------------------------------------------------------------ */

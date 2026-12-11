@@ -8,7 +8,10 @@
  *
  * Every value below is invented for demonstration and is labeled DEMO by
  * the UI (badge + banner). Nothing here is a claim about any real
- * deployment — no deployment exists yet. Transaction rows, security
+ * deployment. (A verified deployment DOES exist on Atlantic — commit
+ * 91998ce, singleton + unit funded and live since 2026-12-10/11; see
+ * Proof & Verification. These demo values are still invented sample
+ * data, never chain reads.) Transaction rows, security
  * events, and the utilization series are likewise invented sample rows
  * for exercising the UI; they are not chain history.
  */
@@ -101,7 +104,7 @@ export class DemoAdapter implements GasPassAdapter {
       checks: [
         'DEMO data — not verified against any chain.',
         `No deployment is configured (chain ${PHAROS_ATLANTIC_CHAIN_ID} would be checked in live mode).`,
-        'Switch VITE_DATA_SOURCE=live and configure VITE_*_ADDRESS to verify against Atlantic.',
+        'Switch to live mode in Settings (your saved choice wins over VITE_DATA_SOURCE for returning users) and configure VITE_*_ADDRESS to verify against Atlantic.',
       ],
     };
   }
@@ -245,7 +248,9 @@ export class DemoAdapter implements GasPassAdapter {
   async getPaymasterInfo(): Promise<PaymasterInfo> {
     return {
       mechanismId: 'erc4337-paymaster-v0.7',
-      isLive: true,
+      // N7: no live paymaster exists in demo mode — reporting isLive:true
+      // rendered a green "Paymaster live" badge next to UNKNOWN posture.
+      isLive: false,
       paused: false,
       deposit: PHRS('25'),
       registryAddress: '0x7777777777777777777777777777777777777777' as Address,
@@ -786,7 +791,7 @@ export class DemoAdapter implements GasPassAdapter {
   // Feature 4 — sponsor intelligence (DEMO rows). Budget, quota,
   // stream and defender reuse the demo values above, so the panels
   // agree with the other screens. The I1 residue mirrors the live
-  // proof's singleton residue (+2,517 gwei: expectedDeposit above the
+  // proof's unit residue (+2,517 gwei: expectedDeposit above the
   // live EntryPoint deposit) — healthy, ~4 orders of magnitude inside
   // the 0.06-ether halt bound. Fallback episodes and detector alerts
   // are invented DEMO rows: the live adapter returns both sections as

@@ -2,6 +2,7 @@
  * design tokens via currentColor / CSS variables. */
 import { formatEther } from 'viem';
 import type { ReactNode } from 'react';
+import { shortDateLabel } from '../format';
 
 /** Donut showing used vs remaining of a total (wei). */
 export function BudgetDonut({
@@ -47,6 +48,8 @@ export interface BarPoint {
 
 /** Vertical bar chart for daily spend. */
 export function SpendBars({ points, height = 168 }: { points: BarPoint[]; height?: number }) {
+  // N13: empty guard matching BarChart/LineChart in this file.
+  if (points.length === 0) return <ChartEmpty title="No spending history" body="No daily spend points are available for this query." />;
   const max = Math.max(1, ...points.map((p) => p.value));
   const w = 560;
   const h = height;
@@ -60,8 +63,7 @@ export function SpendBars({ points, height = 168 }: { points: BarPoint[]; height
       viewBox={`0 0 ${w} ${h}`}
       role="img"
       aria-label="Daily sponsor spend, last 14 days"
-      style={{ display: 'block' }}
-      preserveAspectRatio="none"
+      style={{ display: 'block', height: 'auto' }}
     >
       {points.map((p, i) => {
         const barH = Math.max(2, ((h - padB - padT) * p.value) / max);
@@ -76,7 +78,7 @@ export function SpendBars({ points, height = 168 }: { points: BarPoint[]; height
             </title>
             <rect x={x} y={y} width={bw} height={barH} rx={3} fill="var(--brand)" opacity={0.85} />
             <text x={x + bw / 2} y={h - 6} textAnchor="middle" fill="var(--text-muted)" fontSize="9.5">
-              {p.label.slice(5)}
+              {shortDateLabel(p.label)}
             </text>
           </g>
         );

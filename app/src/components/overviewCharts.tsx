@@ -8,6 +8,7 @@
  * alternative for each chart.
  */
 import { formatEther } from 'viem';
+import { shortDateLabel } from '../format';
 
 export interface CountBarPoint {
   label: string;
@@ -42,8 +43,7 @@ export function CountBars({
       viewBox={`0 0 ${w} ${h}`}
       role="img"
       aria-label={ariaLabel}
-      style={{ display: 'block' }}
-      preserveAspectRatio="none"
+      style={{ display: 'block', height: 'auto' }}
     >
       {points.map((p, i) => {
         const barH = Math.max(2, ((h - padB - padT) * p.value) / max);
@@ -57,7 +57,7 @@ export function CountBars({
             </title>
             <rect x={x} y={y} width={bw} height={barH} rx={3} fill={color} opacity={0.85} />
             <text x={x + bw / 2} y={h - 6} textAnchor="middle" fill="var(--text-muted)" fontSize="9.5">
-              {p.label.slice(5)}
+              {shortDateLabel(p.label)}
             </text>
           </g>
         );

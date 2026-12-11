@@ -444,7 +444,7 @@ export function ProofVerification() {
               <table className="data" style={{ minWidth: 0 }}>
                 <thead><tr><th>Contract</th><th style={{ textAlign: 'right' }}>Size</th><th>Note</th></tr></thead>
                 <tbody>
-                  <tr><td><strong>GasPassPaymaster (LIVE, HEAD 91998ce)</strong></td><td className="num" style={{ textAlign: 'right' }}>{CONTRACT_SIZES.livePaymaster.toLocaleString('en-US')} B</td><td><Badge tone="warning">{CONTRACT_SIZES.livePaymasterMargin} B margin</Badge> — critically fragile (EIP-170 limit {CONTRACT_SIZES.eip170Limit.toLocaleString('en-US')} B); nothing redeployed</td></tr>
+                  <tr><td><strong>GasPassPaymaster (LIVE, HEAD 91998ce)</strong></td><td className="num" style={{ textAlign: 'right' }}>{CONTRACT_SIZES.livePaymaster.toLocaleString('en-US')} B</td><td><Badge tone="success">{CONTRACT_SIZES.livePaymasterMargin.toLocaleString('en-US')} B margin</Badge> (EIP-170 limit {CONTRACT_SIZES.eip170Limit.toLocaleString('en-US')} B; verified by eth_getCode — the earlier 24,562 B figure was stale and is retired); nothing redeployed</td></tr>
                   <tr><td>GasPassPaymaster (8.5.78 local build)</td><td className="num" style={{ textAlign: 'right' }}>{CONTRACT_SIZES.phase178.paymaster.toLocaleString('en-US')} B</td><td>Lib stipend constants changed; local build only</td></tr>
                   <tr><td>GasPassPaymasterLib (8.5.78)</td><td className="num" style={{ textAlign: 'right' }}>{CONTRACT_SIZES.phase178.lib.toLocaleString('en-US')} B</td><td /></tr>
                   <tr><td>GasPassRegistry (8.5.78)</td><td className="num" style={{ textAlign: 'right' }}>{CONTRACT_SIZES.phase178.registry.toLocaleString('en-US')} B</td><td /></tr>

@@ -10,7 +10,7 @@
  * (see the adapter's GAS_NOT_OBSERVABLE note). */
 import { useEffect, useMemo, useState } from 'react';
 import { isHex } from 'viem';
-import { useLoad } from '../hooks';
+import { NoQueryError, useLoad } from '../hooks';
 import type { TransactionRecord, TransactionStatus } from '../adapter';
 import { formatGas, formatTimestamp, formatWeiShort, shortAddress, shortBytes32 } from '../format';
 import {
@@ -248,7 +248,7 @@ export function TransactionExplorer({ adapter, query, refreshTick }: ScreenProps
     () =>
       query.policyId
         ? adapter.listTransactions(query.policyId)
-        : Promise.reject(new Error('Enter a valid policy ID above to list transactions.')),
+        : Promise.reject(new NoQueryError('Enter a valid policy ID above to list transactions.')),
     [adapter, query.policyId, refreshTick],
   );
 

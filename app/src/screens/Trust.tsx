@@ -17,7 +17,7 @@
 import { useMemo, useState } from 'react';
 import type { Address } from 'viem';
 import type { EvidenceStatus, TrustAlert, TrustDecision, TrustTarget } from '../adapter';
-import { useLoad } from '../hooks';
+import { NoQueryError, useLoad } from '../hooks';
 import { formatTimestamp, formatWei, shortAddress } from '../format';
 import {
   Badge, Card, CardHead, CopyButton, EmptyState, ErrorCard, SkeletonCard, Tooltip, useToast,
@@ -58,7 +58,7 @@ export function Trust({ adapter, query, refreshTick }: ScreenProps) {
     () =>
       query.policyId
         ? adapter.getTrustOverview(query.policyId)
-        : Promise.reject(new Error('Enter a valid policy ID above.')),
+        : Promise.reject(new NoQueryError('Enter a valid policy ID above.')),
     [adapter, query.policyId, refreshTick],
   );
   const [draft, setDraft] = useState<DraftList | null>(null);

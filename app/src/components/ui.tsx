@@ -141,6 +141,11 @@ export function EmptyState({ title, body, action }: { title: string; body: strin
 
 export function ErrorCard({ error, onRetry }: { error: Error; onRetry?: () => void }) {
   const code = error instanceof Object && 'code' in error ? String((error as { code: unknown }).code) : null;
+  // N3: "no query yet" is an idle state, not a failure — render the empty
+  // state (keeping the accurate instruction text), never an error card.
+  if (code === 'NO_QUERY') {
+    return <EmptyState title="Enter a policy / user to inspect" body={error.message} />;
+  }
   return (
     <div className="error-card" role="alert">
       <strong>Could not load this panel.</strong>{' '}
@@ -199,6 +204,8 @@ export function ConfirmDialog({
   confirmLabel = 'Confirm',
   cancelLabel = 'Cancel',
   danger = false,
+  confirmDisabled = false,
+  confirmTitle,
   onConfirm,
   onCancel,
 }: {
@@ -208,23 +215,51 @@ export function ConfirmDialog({
   confirmLabel?: string;
   cancelLabel?: string;
   danger?: boolean;
+  /** Keep the confirm control disabled (with confirmTitle as the reason) —
+   *  e.g. lifecycle writes this read-only build cannot execute (N6). */
+  confirmDisabled?: boolean;
+  confirmTitle?: string;
   onConfirm: () => void;
   onCancel: () => void;
 }) {
   const confirmRef = useRef<HTMLButtonElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
-    confirmRef.current?.focus();
+    // N20: remember the trigger and return focus to it on close; trap Tab
+    // inside the dialog while it is open.
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    (confirmDisabled ? cancelRef.current : confirmRef.current)?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onCancel();
+      if (e.key === 'Tab' && dialogRef.current) {
+        const focusable = Array.from(
+          dialogRef.current.querySelectorAll<HTMLElement>('button:not([disabled]), [href], input, select, textarea, [tabIndex]:not([tabIndex="-1"])'),
+        );
+        if (focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onCancel]);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      previouslyFocused?.focus?.();
+    };
+  }, [open, onCancel, confirmDisabled]);
   if (!open) return null;
   return (
     <div className="dialog-overlay" onClick={onCancel} role="presentation">
       <div
+        ref={dialogRef}
         className="dialog"
         role="alertdialog"
         aria-modal="true"
@@ -234,7 +269,7 @@ export function ConfirmDialog({
         <h3>{title}</h3>
         <p>{body}</p>
         <div className="dialog-actions">
-          <button type="button" className="btn" onClick={onCancel}>
+          <button type="button" ref={cancelRef} className="btn" onClick={onCancel}>
             {cancelLabel}
           </button>
           <button
@@ -242,6 +277,8 @@ export function ConfirmDialog({
             ref={confirmRef}
             className={`btn ${danger ? 'danger' : 'primary'}`}
             onClick={onConfirm}
+            disabled={confirmDisabled}
+            title={confirmTitle}
           >
             {confirmLabel}
           </button>

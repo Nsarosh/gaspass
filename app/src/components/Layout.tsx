@@ -79,7 +79,7 @@ export const ROUTE_TITLES: Record<RouteId, { title: string; sub: string }> = {
   overview: { title: 'Overview', sub: 'Sponsor budget, streams, and security at a glance' },
   sponsorship: { title: 'Sponsorship', sub: 'Paymaster, sponsor account, limits, and history' },
   policies: { title: 'Policy Engine', sub: 'Inspect policies, quotas, and draft changes before applying' },
-  streams: { title: 'Stream Monitor', sub: 'Time-based quota streams and their lifecycle' },
+  streams: { title: 'Gas Streams', sub: 'Time-based quota streams and their lifecycle' },
   entitlements: { title: 'Entitlements', sub: 'GasPassNFT entitlement validity and eligibility' },
   transactions: { title: 'Transaction Explorer', sub: 'UserOperations, sponsor cost, and rejection reasons' },
   reservations: { title: 'Reservation Monitor', sub: 'Sponsorship reservations: committed quota, settlement, races' },
@@ -128,6 +128,7 @@ export function Layout({
   const [searchQuery, setSearchQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchActive, setSearchActive] = useState(0);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const meta = ROUTE_TITLES[route];
   const currentNav = NAV_ITEMS.find((n) => n.id === route);
@@ -210,11 +211,13 @@ export function Layout({
     hit.run();
     setSearchQuery('');
     setSearchOpen(false);
+    setMobileSearchOpen(false);
     setSearchActive(0);
   };
 
   return (
     <div className="app-shell">
+      <a className="skip-link" href="#main-content">Skip to main content</a>
       {mobileOpen ? <div className="sidebar-scrim" onClick={onCloseMobile} aria-hidden="true" /> : null}
       {(menu !== 'none' || searchOpen) && (
         <div
@@ -272,7 +275,20 @@ export function Layout({
           <div className="topnav-spacer" />
 
           {/* Global search */}
-          <div className="global-search" style={{ zIndex: 66 }}>
+          <button
+            type="button"
+            className="btn icon ghost mobile-search-btn"
+            aria-label="Open global search"
+            aria-expanded={mobileSearchOpen}
+            onClick={() => {
+              setMobileSearchOpen((o) => !o);
+              setSearchOpen(true);
+              window.setTimeout(() => searchRef.current?.focus(), 0);
+            }}
+          >
+            <Icon name="search" />
+          </button>
+          <div className={`global-search${mobileSearchOpen ? ' mobile-open' : ''}`} style={{ zIndex: 66 }}>
             <span className="search-icon"><Icon name="search" size={15} /></span>
             <input
               ref={searchRef}
@@ -541,7 +557,7 @@ export function Layout({
             <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
           </button>
         </header>
-        <main className="main">
+        <main id="main-content" className="main" tabIndex={-1}>
           <nav className="crumbs" aria-label="Breadcrumb">
             <button type="button" onClick={() => onNavigate('overview')}>
               <Icon name="home" size={13} /> Overview

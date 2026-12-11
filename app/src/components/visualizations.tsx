@@ -245,7 +245,7 @@ export interface NetworkNode {
   id: string;
   label: string;
   sub: string;
-  /** Position in the 640×240 viewBox. */
+  /** Position in the 680×280 viewBox. */
   x: number;
   y: number;
   /** Greyed-out node (e.g. streams OFF — no controller). */
@@ -262,7 +262,7 @@ export interface NetworkEdge {
 export function NetworkDiagram({ nodes, edges }: { nodes: NetworkNode[]; edges: NetworkEdge[] }) {
   const byId = new Map(nodes.map((n) => [n.id, n]));
   return (
-    <svg width="100%" viewBox="0 0 640 240" role="img" aria-label="System relationship diagram" style={{ display: 'block' }}>
+    <svg width="100%" viewBox="0 0 680 280" role="img" aria-label="System relationship diagram" style={{ display: 'block' }}>
       {edges.map((e) => {
         const a = byId.get(e.from);
         const b = byId.get(e.to);
@@ -271,7 +271,7 @@ export function NetworkDiagram({ nodes, edges }: { nodes: NetworkNode[]; edges: 
         return (
           <g key={`${e.from}-${e.to}`}>
             <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="var(--border-strong)" strokeWidth="1.5" />
-            <text x={mx} y={(a.y + b.y) / 2 - 6} textAnchor="middle" fill="var(--text-muted)" fontSize="10.5">
+            <text x={mx} y={(a.y + b.y) / 2 - 8} textAnchor="middle" fill="var(--text-muted)" fontSize="10.5" style={{ paintOrder: 'stroke', stroke: 'var(--surface)', strokeWidth: 3, strokeLinejoin: 'round' }}>
               {e.label}
             </text>
           </g>
@@ -300,12 +300,12 @@ export function GasPassNetworkDiagram() {
   return (
     <NetworkDiagram
       nodes={[
-        { id: 'account', label: 'LiveAccount', sub: '0x715e…BDDa', x: 90, y: 60 },
-        { id: 'entrypoint', label: 'EntryPoint v0.7', sub: 'canonical', x: 320, y: 60 },
-        { id: 'paymaster', label: 'Paymaster', sub: 'singleton + unit', x: 320, y: 170 },
-        { id: 'registry', label: 'Registry', sub: 'policies + quota', x: 540, y: 60 },
-        { id: 'defender', label: 'Defender', sub: 'halt + spend rate', x: 540, y: 170 },
-        { id: 'streams', label: 'Stream ctrl', sub: 'zero address — OFF', x: 90, y: 170, disabled: true },
+        { id: 'account', label: 'LiveAccount', sub: '0x715e…BDDa', x: 90, y: 70 },
+        { id: 'entrypoint', label: 'EntryPoint v0.7', sub: 'canonical', x: 340, y: 70 },
+        { id: 'paymaster', label: 'Paymaster', sub: 'singleton + unit', x: 340, y: 190 },
+        { id: 'registry', label: 'Registry', sub: 'policies + quota', x: 580, y: 70 },
+        { id: 'defender', label: 'Defender', sub: 'halt + spend rate', x: 580, y: 190 },
+        { id: 'streams', label: 'Stream ctrl', sub: 'OFF · zero address', x: 90, y: 190, disabled: true },
       ]}
       edges={[
         { from: 'account', to: 'entrypoint', label: 'UserOp' },

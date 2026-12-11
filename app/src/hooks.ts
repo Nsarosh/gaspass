@@ -6,7 +6,26 @@ export interface LoadState<T> {
   data: T | null;
   error: Error | null;
   loading: boolean;
+  /** True when the loader rejected because no query has been entered yet
+   *  (N3) — an idle/empty state, NOT a load failure. */
+  needsQuery: boolean;
   reload: () => void;
+}
+
+/** Sentinel for "no query entered yet" (Phase 8.5.80, N3). Screens reject
+ *  with this instead of a plain Error so the UI renders an empty state
+ *  ("enter a policy / user to inspect") rather than an error card on
+ *  first paint in live mode. Real failures keep their own errors. */
+export class NoQueryError extends Error {
+  readonly code = 'NO_QUERY';
+  constructor(message: string) {
+    super(message);
+    this.name = 'NoQueryError';
+  }
+}
+
+export function isNoQueryError(e: Error | null): boolean {
+  return e instanceof NoQueryError || (e !== null && 'code' in e && (e as { code?: unknown }).code === 'NO_QUERY');
 }
 
 /**
@@ -48,6 +67,9 @@ export function useLoad<T>(loader: () => Promise<T>, deps: unknown[]): LoadState
     let cancelled = false;
     setLoading(true);
     setError(null);
+    // N11: clear stale data at load start so secondary reads never render
+    // the previous refresh's values as current during a reload.
+    setData(null);
     loaderRef
       .current()
       .then((d) => {
@@ -70,5 +92,5 @@ export function useLoad<T>(loader: () => Promise<T>, deps: unknown[]): LoadState
   }, [key, tick]);
 
   const reload = useCallback(() => setTick((t) => t + 1), []);
-  return { data, error, loading, reload };
+  return { data, error, loading, needsQuery: isNoQueryError(error), reload };
 }

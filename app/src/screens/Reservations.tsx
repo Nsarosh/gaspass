@@ -13,7 +13,7 @@
  * reservation contract deployed, no indexer) rather than invented
  * rows. */
 import { useMemo, useState } from 'react';
-import { useLoad } from '../hooks';
+import { NoQueryError, useLoad } from '../hooks';
 import type { ReservationRecord, ReservationStatus } from '../adapter';
 import { formatTimestamp, formatWeiShort, shortAddress, shortBytes32 } from '../format';
 import { LIVE_OPS, explorerTxUrl, formatGwei, opAccounting } from '../data/liveEvidence';
@@ -222,7 +222,7 @@ export function Reservations({ adapter, query, refreshTick }: ScreenProps) {
     () =>
       query.policyId
         ? adapter.listReservations(query.policyId)
-        : Promise.reject(new Error('Enter a valid policy ID above to list reservations.')),
+        : Promise.reject(new NoQueryError('Enter a valid policy ID above to list reservations.')),
     [adapter, query.policyId, refreshTick],
   );
 

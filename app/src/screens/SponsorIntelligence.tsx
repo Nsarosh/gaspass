@@ -21,7 +21,7 @@
  *   read-only and a dashboard failure must never compromise on-chain
  *   security. */
 import { useMemo } from 'react';
-import { useLoad } from '../hooks';
+import { NoQueryError, useLoad } from '../hooks';
 import { formatTimestamp, formatWei, formatWeiShort } from '../format';
 import { Badge, Card, CardHead, EmptyState, ErrorCard, ProgressBar, SkeletonCard, Stat } from '../components/ui';
 import { BudgetDonut } from '../components/charts';
@@ -39,7 +39,7 @@ export function SponsorIntelligence({ adapter, query, refreshTick }: ScreenProps
     () =>
       query.policyId && query.user
         ? adapter.getSponsorIntelligence(query.policyId, query.user)
-        : Promise.reject(new Error('Enter a valid policy ID and user address above.')),
+        : Promise.reject(new NoQueryError('Enter a valid policy ID and user address above.')),
     [adapter, query.policyId, query.user, refreshTick],
   );
 

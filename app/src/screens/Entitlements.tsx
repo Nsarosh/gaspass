@@ -6,7 +6,7 @@
  * authoritative validity answer — the token balance alone never
  * authorizes sponsorship. */
 import { useMemo } from 'react';
-import { useLoad } from '../hooks';
+import { NoQueryError, useLoad } from '../hooks';
 import { formatCountdown, formatTimestamp, shortAddress } from '../format';
 import { Badge, Card, CardHead, CopyButton, ErrorCard, SkeletonCard } from '../components/ui';
 import type { ScreenProps } from './common';
@@ -16,11 +16,11 @@ export function Entitlements({ adapter, query, refreshTick }: ScreenProps) {
     () =>
       query.policyId && query.user
         ? adapter.getEntitlement(query.policyId, query.user)
-        : Promise.reject(new Error('Enter a valid policy ID and user address above.')),
+        : Promise.reject(new NoQueryError('Enter a valid policy ID and user address above.')),
     [adapter, query.policyId, query.user, refreshTick],
   );
   const policy = useLoad(
-    () => (query.policyId ? adapter.getPolicy(query.policyId) : Promise.reject(new Error('Enter a valid policy ID above.'))),
+    () => (query.policyId ? adapter.getPolicy(query.policyId) : Promise.reject(new NoQueryError('Enter a valid policy ID above.'))),
     [adapter, query.policyId, refreshTick],
   );
 

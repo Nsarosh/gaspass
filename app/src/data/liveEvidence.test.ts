@@ -125,6 +125,10 @@ eq('total unspent', t.unspentGwei, 241_184n + 256_574n);
 eq('total settled', t.settledGwei, 918_241n + 901_171n);
 eq('totals: realised + unspent == settled', t.realisedGwei + t.unspentGwei, t.settledGwei);
 eq('total residue', t.residueGwei, 2_517n + 807n);
+// N1 pin: +2,517 gwei is the UNIT residue (op2); +807 is the singleton's
+// (op3). UI copy once misattributed +2,517 to the singleton.
+eq('op2-unit residue is +2,517 gwei', LIVE_OPS.find((o) => o.tag === 'op2-unit')!.settlement!.residueGwei, 2_517n);
+eq('op3-singleton residue is +807 gwei', LIVE_OPS.find((o) => o.tag === 'op3-singleton')!.settlement!.residueGwei, 807n);
 
 // --- residues are healthy per the production I1 status function ---------
 for (const op of [op2, op3]) {

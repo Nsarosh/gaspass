@@ -100,7 +100,7 @@ export function Settings({
             ))}
           </div>
           <p className="secondary" style={{ fontSize: 13, marginTop: 12 }}>
-            Both themes use the same semantic tokens (indigo brand, green only for verified
+            Both themes use the same semantic tokens (teal brand, green only for verified
             success, amber for warnings, red for critical failures).
           </p>
         </Card>
@@ -192,7 +192,7 @@ export function Settings({
               {([
                 ['GasPassRegistry', LIVE_ADDRESSES.registry, 'VITE_REGISTRY_ADDRESS'],
                 ['GasPassPaymaster (singleton)', LIVE_ADDRESSES.singletonPaymaster, 'VITE_PAYMASTER_ADDRESS'],
-                ['GasPassNFT', '0xe87176463ce09285a129d05a7eacca053b15d739', 'VITE_NFT_ADDRESS'],
+                ['GasPassNFT', LIVE_ADDRESSES.nft, 'VITE_NFT_ADDRESS'],
                 ['EntryPoint v0.7.0', LIVE_ADDRESSES.entryPoint, 'VITE_ENTRYPOINT_ADDRESS'],
               ] as const).map(([label, addr, env]) => (
                 <tr key={env}>

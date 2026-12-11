@@ -22,7 +22,7 @@
  * the reason: this dashboard is read-only and has no wallet. Every
  * visible button either works or is clearly disabled. */
 import { useMemo } from 'react';
-import { useLoad } from '../hooks';
+import { NoQueryError, useLoad } from '../hooks';
 import { formatTimestamp, formatWei, formatWeiShort, shortAddress } from '../format';
 import {
   Badge, Card, CardHead, CopyButton, EmptyState, ErrorCard, MetricCard,
@@ -35,7 +35,7 @@ export function Sponsorship({ adapter, query, refreshTick }: ScreenProps) {
   const demo = adapter.source === 'demo';
   const src: SourceKind = demo ? 'demo' : 'onchain';
   const policy = useLoad(
-    () => (query.policyId ? adapter.getPolicy(query.policyId) : Promise.reject(new Error('Enter a valid policy ID above.'))),
+    () => (query.policyId ? adapter.getPolicy(query.policyId) : Promise.reject(new NoQueryError('Enter a valid policy ID above.'))),
     [adapter, query.policyId, refreshTick],
   );
   const paymaster = useLoad(() => adapter.getPaymasterInfo(), [adapter, refreshTick]);
@@ -43,22 +43,22 @@ export function Sponsorship({ adapter, query, refreshTick }: ScreenProps) {
     () =>
       query.policyId && query.user
         ? adapter.getBudget(query.policyId, query.user)
-        : Promise.reject(new Error('Enter a valid policy ID and user address above.')),
+        : Promise.reject(new NoQueryError('Enter a valid policy ID and user address above.')),
     [adapter, query.policyId, query.user, refreshTick],
   );
   const quota = useLoad(
     () =>
       query.policyId && query.user
         ? adapter.getQuota(query.policyId, query.user)
-        : Promise.reject(new Error('Enter a valid policy ID and user address above.')),
+        : Promise.reject(new NoQueryError('Enter a valid policy ID and user address above.')),
     [adapter, query.policyId, query.user, refreshTick],
   );
   const history = useLoad(
-    () => (query.policyId ? adapter.listPolicyHistory(query.policyId) : Promise.reject(new Error('Enter a valid policy ID above.'))),
+    () => (query.policyId ? adapter.listPolicyHistory(query.policyId) : Promise.reject(new NoQueryError('Enter a valid policy ID above.'))),
     [adapter, query.policyId, refreshTick],
   );
   const txs = useLoad(
-    () => (query.policyId ? adapter.listTransactions(query.policyId) : Promise.reject(new Error('Enter a valid policy ID above.'))),
+    () => (query.policyId ? adapter.listTransactions(query.policyId) : Promise.reject(new NoQueryError('Enter a valid policy ID above.'))),
     [adapter, query.policyId, refreshTick],
   );
 

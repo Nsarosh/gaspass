@@ -1,4 +1,4 @@
-/** Screen D — Stream Monitor (Phase 8.5.79 rework, Sergeant 2).
+/** Screen D — Gas Streams (Phase 8.5.79 rework, Sergeant 2).
  *
  * Stream lifecycle as a visual interface: Created → Active → Paused →
  * Cancelled/Revoked → Settled, with stream configuration, lifecycle
@@ -15,8 +15,8 @@
  * DEMO. A live deployment with a real controller configured renders
  * the full lifecycle UI.
  */
-import { useMemo } from 'react';
-import { useLoad } from '../hooks';
+import { useEffect, useMemo, useState } from 'react';
+import { NoQueryError, useLoad } from '../hooks';
 import { ZERO_ADDRESS } from '../config';
 import { formatCountdown, formatTimestamp, formatWei, shortAddress } from '../format';
 import { Badge, Card, CardHead, CopyButton, EmptyState, ErrorCard, SkeletonCard } from '../components/ui';
@@ -187,12 +187,15 @@ function StreamsOffPanel() {
           </table>
         </div>
         <p className="secondary" style={{ fontSize: 12.5, marginTop: 10, marginBottom: 0 }}>
-          Reserve transactions: {settled[0].tag}{' '}
-          <span className="mono">{shortAddress(settled[0].reserveTx.hash)}</span>{' '}
-          (block {settled[0].reserveTx.block}), {settled[1].tag}{' '}
-          <span className="mono">{shortAddress(settled[1].reserveTx.hash)}</span> (block{' '}
-          {settled[1].reserveTx.block}). Full hashes are in the Accounting screen and in
-          s1/results.json.
+          Reserve transactions:{' '}
+          {settled.map((op, i) => (
+            <span key={op.tag}>
+              {i > 0 ? ', ' : ''}{op.tag}{' '}
+              <span className="mono">{shortAddress(op.reserveTx.hash)}</span>{' '}
+              (block {op.reserveTx.block})
+            </span>
+          ))}
+          . Full hashes are in the Accounting screen and in s1/results.json.
         </p>
       </Card>
 
@@ -213,13 +216,13 @@ export function Streams({ adapter, query, refreshTick }: ScreenProps) {
     () =>
       query.policyId && query.user
         ? adapter.getQuota(query.policyId, query.user)
-        : Promise.reject(new Error('Enter a valid policy ID and user address above.')),
+        : Promise.reject(new NoQueryError('Enter a valid policy ID and user address above.')),
     [adapter, query.policyId, query.user, refreshTick],
   );
   const connection = useLoad(() => adapter.getConnection(), [adapter, refreshTick]);
   const paymaster = useLoad(() => adapter.getPaymasterInfo(), [adapter, refreshTick]);
   const events = useLoad(
-    () => (query.policyId ? adapter.listSecurityEvents(query.policyId) : Promise.reject(new Error('Enter a valid policy ID above.'))),
+    () => (query.policyId ? adapter.listSecurityEvents(query.policyId) : Promise.reject(new NoQueryError('Enter a valid policy ID above.'))),
     [adapter, query.policyId, refreshTick],
   );
 
@@ -234,7 +237,14 @@ export function Streams({ adapter, query, refreshTick }: ScreenProps) {
     [adapter, streamId, refreshTick],
   );
 
-  const now = useMemo(() => BigInt(Math.floor(Date.now() / 1000)), [refreshTick]);
+  // N18: countdown clock ticks every 30s (and on refresh) instead of
+  // going stale between manual refreshes.
+  const [now, setNow] = useState(() => BigInt(Math.floor(Date.now() / 1000)));
+  useEffect(() => {
+    setNow(BigInt(Math.floor(Date.now() / 1000)));
+    const id = window.setInterval(() => setNow(BigInt(Math.floor(Date.now() / 1000))), 30_000);
+    return () => window.clearInterval(id);
+  }, [refreshTick]);
   const streamEvents = useMemo(
     () => (events.data?.items ?? []).filter((e) => e.kind === 'stream' || e.rejectionCode === 'STREAM_CANCELLED' || e.rejectionCode === 'STREAM_ERROR'),
     [events.data],
@@ -250,7 +260,7 @@ export function Streams({ adapter, query, refreshTick }: ScreenProps) {
   return (
     <div>
       <div className="page-head">
-        <h1>Stream Monitor</h1>
+        <h1>Gas Streams</h1>
         <p>Time-based quota streams and their lifecycle.</p>
       </div>
 

@@ -24,7 +24,7 @@
  *   be wired in without changes.
  */
 import { useMemo } from 'react';
-import { useLoad } from '../hooks';
+import { NoQueryError, useLoad } from '../hooks';
 import { formatWei, shortAddress } from '../format';
 import { Badge, Card, CardHead, CopyButton, EmptyState, ErrorCard, SkeletonCard, Stat } from '../components/ui';
 import { DonutChart } from '../components/charts';
@@ -62,7 +62,7 @@ export function Accounting({ adapter, query, refreshTick }: ScreenProps) {
     () =>
       query.policyId && query.user
         ? adapter.getSponsorIntelligence(query.policyId, query.user)
-        : Promise.reject(new Error('Enter a valid policy ID and user address above to read the live I1 values.')),
+        : Promise.reject(new NoQueryError('Enter a valid policy ID and user address above to read the live I1 values.')),
     [adapter, query.policyId, query.user, refreshTick],
   );
 
@@ -167,7 +167,7 @@ export function Accounting({ adapter, query, refreshTick }: ScreenProps) {
         <dl className="kv" style={{ marginTop: 14 }}>
           <dt>Residue (ledger vs EntryPoint)</dt>
           <dd className="num">
-            {formatGwei(totals.residueGwei)} total (+2,517 gwei unit, +807 gwei singleton) —{' '}
+            {formatGwei(totals.residueGwei)} total ({LIVE_OPS.filter((o) => o.settlement !== null).map((o) => `+${formatGwei(o.settlement!.residueGwei)} ${o.paymasterKind}`).join(', ')}) —{' '}
             <Badge tone="success">inside FUNDING_DELTA</Badge>
             <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
               FUNDING_DELTA is {formatWei(FUNDING_DELTA_WEI)}; FUNDING_HALT_BOUND is{' '}
@@ -175,7 +175,7 @@ export function Accounting({ adapter, query, refreshTick }: ScreenProps) {
             </div>
           </dd>
           <dt>SettledSpent (ledger)</dt>
-          <dd className="num">674,540 gwei (op2) · 643,790 gwei (op3) — understates the EntryPoint charge by exactly the residue above, by design (gas-metered reconstruction, not the exact charge)</dd>
+          <dd className="num">{LIVE_OPS.filter((o) => o.settlement !== null).map((o) => `${formatGwei(o.settlement!.settledSpentGwei)} (${o.tag.split('-')[0]})`).join(' · ')} — understates the EntryPoint charge by exactly the residue above, by design (gas-metered reconstruction, not the exact charge)</dd>
         </dl>
       </Card>
 
@@ -264,8 +264,8 @@ export function Accounting({ adapter, query, refreshTick }: ScreenProps) {
             </dl>
             {demo ? (
               <p className="muted" style={{ fontSize: 12.5, marginBottom: 0 }}>
-                Demo I1 values are labelled DEMO sample data (the demo residue mirrors the live singleton
-                residue of +2,517 gwei). The verified live values are the per-operation records above.
+                Demo I1 values are labelled DEMO sample data (the demo residue mirrors the live unit
+                residue of +2,517 gwei; the singleton residue is +807 gwei). The verified live values are the per-operation records above.
               </p>
             ) : null}
           </>

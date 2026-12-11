@@ -63,7 +63,7 @@ Copy `.env.example` to `.env` and fill in locally. Never commit `.env`.
 | Overview | Budget availability (hero), streams, rejected requests, security status, utilization chart | Sergeant 1 |
 | Sponsorship | Sponsor account, activation status, paymaster deposit, limits, history | Sergeant 1 |
 | Policies | Policy Engine — caps, quotas, rate limits, allowlists, draft + summary (apply disabled: read-only build) | Sergeant 1 |
-| Streams | Stream Monitor — state, accrued/remaining quota, lifecycle | Sergeant 1 |
+| Streams | Gas Streams — state, accrued/remaining quota, lifecycle | Sergeant 1 |
 | Entitlements | Entitlement validity + eligibility | Sergeant 1 |
 | Transactions | **Transaction Explorer** — UserOp lifecycle (submitted → validated → included → settled), validation + postOp gas, sponsor cost, rejection reason | Sergeant 2 |
 | Reservations | Reservation Monitor — committed quota, settlement, races | Sergeant 2 (Feature 2) |

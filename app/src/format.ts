@@ -52,6 +52,12 @@ export function formatCount(value: bigint): string {
   return value.toString();
 }
 
+/** ISO date label "2026-12-11" -> "12-11" for chart axes; any non-ISO
+ *  label is returned unchanged instead of being silently truncated (N17). */
+export function shortDateLabel(label: string): string {
+  return /^\d{4}-\d{2}-\d{2}$/.test(label) ? label.slice(5) : label;
+}
+
 export function shortAddress(addr: string): string {
   if (addr.length <= 13) return addr;
   return `${addr.slice(0, 6)}…${addr.slice(-4)}`;

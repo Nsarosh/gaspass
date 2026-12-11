@@ -56,17 +56,17 @@ items remain (§5) — neither blocks AA.
 | Light success-text `#0A6B56` on bg `#F2F5F9` | 5.91:1 | PASS |
 | Light info-text `#0369A1` on bg `#F2F5F9` | 5.43:1 | PASS |
 | Light on-brand `#FFFFFF` on brand `#0B7D64` | 5.08:1 | PASS |
-| Amber badge text `#B45309` on `#FEF3C7` (light demo badge) | 4.51:1 | PASS (margin 0.01) |
+| Light demo badge (warning-text `#7A4E00` on warning-soft over white) | ~7.2:1 | PASS |
 | Amber badge text `#FDE68A` on `#451A03` (dark demo badge) | 12.03:1 | PASS |
 
 Notes:
-- The two tightest pairs are the light accent `#0B7D64` on the light
-  background (4.65:1, margin 0.15) and the light demo-badge amber
-  (4.51:1, margin 0.01). Both pass, but any future darkening of the
-  light background or lightening of those text colours would break
-  AA — treat them as floor values.
-- The demo badge in light mode is the only pair under 4.6:1. If the
-  badge background is ever lightened, the text must darken with it.
+- The tightest pair is the light accent `#0B7D64` on the light
+  background (4.65:1, margin 0.15). It passes, but any future darkening
+  of the light background or lightening of that text colour would break
+  AA — treat it as a floor value.
+- Correction (Phase 8.5.80): an earlier revision cited a light demo-badge
+  pair `#B45309` on `#FEF3C7` at 4.51:1; those hex values do not exist in
+  this codebase's tokens. The actual light demo badge measures ~7.2:1.
 
 ## 3. Fixed during this audit
 
@@ -82,7 +82,7 @@ Notes:
 2. **Mobile horizontal overflow (390px)** — the topnav's intrinsic
    width pushed the theme-toggle button 14px past the viewport
    (`scrollWidth` 404 vs 390). Fixed by hiding the mode pill below
-   480px (mode still shown in the breadcrumb and StatusStrip).
+   480px (mode still shown in the StatusStrip; the breadcrumb is hidden below 760px — accepted trade-off, N19).
 3. **Tablet horizontal overflow (1024px)** — same cause in the
    880–1180px band (search + net pill + status + full mode pill +
    refresh + theme = 61px too wide; theme button at 1085).
@@ -94,27 +94,29 @@ Notes:
 
 ## 4. Keyboard and interaction (probed, all PASS)
 
-- Tab reaches every nav item, tab, button, input, and table row;
+- Tab reaches every nav item, tab, button, and input, plus the
+  interactive table rows (Transaction Explorer and, since Phase 8.5.80,
+  Security Center activity rows — Enter/Space + a real Details button);
   `:focus-visible` shows a 2px ring (`--focus`) with 2px offset.
 - Transaction Explorer rows: `tabIndex 0`, Enter/Space toggles the
   lifecycle detail; each row also has a real Details View/Hide
   button.
 - Tabs (`role="tab"`) switch panels on click; the Developer Hub
   error-reference search filters live.
-- Settings reset dialog: `role="alertdialog"`, focus-trapped,
-  Escape closes, focus returns.
+- Dialogs (Settings reset, Policies lifecycle): `role="alertdialog"`,
+  Escape closes; since Phase 8.5.80 the shared ConfirmDialog traps Tab
+  and returns focus to the trigger on close.
 - Mobile drawer (390px): hamburger opens the nav, selecting a
   route navigates and closes the drawer.
 - Theme toggle switches `data-theme` and persists to localStorage.
-- No keyboard traps found. Skip-link: **not present** — the sidebar
-  nav is the first Tab stop and the app is a single-page dashboard;
-  noted as a possible future addition, not an AA failure (WCAG
-  2.4.1 is satisfied by the landmark/nav structure, but a skip link
-  would be better).
+- No keyboard traps found. Skip link: **present since Phase 8.5.80**
+  (first Tab stop, moves focus to `<main id="main-content">`).
 
 ## 5. Open items (not blocking AA)
 
-1. **Network-diagram label crowding** (S2's `GasPassNetworkDiagram`
+1. **Network-diagram label crowding — FIXED Phase 8.5.80** (680×280
+   viewBox, spread nodes, edge-label halo, shortened streams sub-label).
+   Original note: (S2's `GasPassNetworkDiagram`
    on the Proof screen, 1440px): node labels and their sub-labels
    ("LiveAccount / 0x715e…BDDa", "Registry / policies + quota") sit
    close to edge labels ("UserOp", "SpendSettled") and to the
@@ -123,7 +125,9 @@ Notes:
    adjacent contracts table. Suggested fix: more node spacing or
    smaller sub-labels — left to S2 / integration, not reworked
    here to avoid touching in-progress visualization code.
-2. **`SpendBars` `preserveAspectRatio="none"` distortion** — noted
+2. **`SpendBars`/`CountBars` `preserveAspectRatio="none"` distortion —
+   FIXED Phase 8.5.80** (attribute removed; aspect preserved). Original
+   note:
    in the 8.5.78 audit, still present. Bars stretch to fill; values
    are labelled, so it is a fidelity note, not an accessibility
    failure.

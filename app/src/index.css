@@ -146,6 +146,12 @@ p { margin: 0; }
 
 /* ---------- app shell ---------- */
 .app-shell { display: flex; min-height: 100vh; }
+/* Skip link (K4): first Tab stop, visible only on focus. */
+.skip-link { position: absolute; left: -9999px; top: 0; z-index: 200; background: var(--surface); color: var(--text); padding: 8px 14px; border-radius: 0 0 8px 0; border: 1px solid var(--border-strong); }
+.skip-link:focus-visible { left: 0; }
+/* Mobile global-search toggle (N15): only below 880px, where the inline
+ * search input is hidden; it opens the same search as an overlay row. */
+.mobile-search-btn { display: none; }
 .sidebar {
   position: fixed; inset: 0 auto 0 0;
   width: var(--sidebar-w);
@@ -669,12 +675,19 @@ table.data td, table.data th { overflow-wrap: anywhere; }
   .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 880px) {
+  .mobile-search-btn { display: inline-flex; }
   .global-search { display: none; }
+  .global-search.mobile-open {
+    display: block; position: absolute; top: calc(100% + 6px); left: 8px; right: 8px;
+    width: auto; max-width: none;
+  }
   .net-pill .net-name { display: none; }
 }
 @media (max-width: 760px) {
   .metric-grid { grid-template-columns: 1fr; }
   .alloc-row { grid-template-columns: 110px 1fr 90px; }
+  /* N19 (accepted trade-off, recorded): breadcrumbs hide below 760px;
+   * navigation survives via hamburger + topnav title + StatusStrip badge. */
   .crumbs { display: none; }
 }
 
@@ -728,15 +741,16 @@ table.data td, table.data th { overflow-wrap: anywhere; }
    * label plus the global search, net pill, status item, refresh and
    * theme buttons exceed the topnav width at 1024px (theme button pushed
    * 61px past the viewport — S3 probe, 2026-12-11). The dot keeps the
-   * mode unmistakable; the full label stays in the breadcrumb. */
+   * mode unmistakable; the full label stays in the StatusStrip badge
+   * (and in the breadcrumb above 760px). */
   .mode-pill .mode-pill-text { display: none; }
   .mode-pill { padding: 4px 8px; }
 }
 /* Very narrow screens: the topnav's intrinsic width (hamburger + title +
  * pill + refresh + theme) exceeds 390px, pushing the theme button 14px
  * past the viewport (S3 mobile-overflow probe, 2026-12-11). Hide the
- * pill here — the mode is still shown in the breadcrumb ("Demo data" /
- * "Live data") and in the StatusStrip badge on every screen. */
+ * pill here — the mode is still shown in the StatusStrip badge on
+ * every screen (the breadcrumb is hidden below 760px). */
 @media (max-width: 480px) {
   .mode-pill { display: none; }
   .topnav { padding: 0 8px; gap: 8px; }

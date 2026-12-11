@@ -8,32 +8,32 @@
  * Read-only by design: no wallet, no transactions, no deployment writes.
  * Demo data is labeled DEMO everywhere; live mode refuses to read
  * until contract addresses are configured. */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { config } from './config';
 import { DemoAdapter } from './adapters/demoAdapter';
 import { LiveAdapter } from './adapters/liveAdapter';
 import { parseQuery, DEMO_QUERY, EMPTY_QUERY, type Query } from './query';
 import { useLoad } from './hooks';
-import { useDashboardSettings, useTheme, ThemeProvider } from './theme';
+import { useDashboardSettings, ThemeProvider } from './theme';
 import { Layout, type RouteId } from './components/Layout';
 import { StatusStrip } from './components/StatusBar';
-import { ToastProvider, useToast, ErrorBoundary } from './components/ui';
+import { ToastProvider, useToast, ErrorBoundary, SkeletonCard } from './components/ui';
 import { Overview } from './screens/Overview';
-import { Sponsorship } from './screens/Sponsorship';
-import { Policies } from './screens/Policies';
-import { Streams } from './screens/Streams';
-import { Entitlements } from './screens/Entitlements';
-import { TransactionExplorer } from './screens/TransactionExplorer';
-import { Reservations } from './screens/Reservations';
-import { SecurityCenter } from './screens/SecurityCenter';
-import { Trust } from './screens/Trust';
-import { Analytics } from './screens/Analytics';
-import { SponsorIntelligence } from './screens/SponsorIntelligence';
-import { PolicyOptimizer } from './screens/PolicyOptimizer';
-import { Accounting } from './screens/Accounting';
-import { DeveloperHub } from './screens/DeveloperHub';
-import { ProofVerification } from './screens/ProofVerification';
-import { Settings } from './screens/Settings';
+const Sponsorship = lazy(() => import('./screens/Sponsorship').then((m) => ({ default: m.Sponsorship })));
+const Policies = lazy(() => import('./screens/Policies').then((m) => ({ default: m.Policies })));
+const Streams = lazy(() => import('./screens/Streams').then((m) => ({ default: m.Streams })));
+const Entitlements = lazy(() => import('./screens/Entitlements').then((m) => ({ default: m.Entitlements })));
+const TransactionExplorer = lazy(() => import('./screens/TransactionExplorer').then((m) => ({ default: m.TransactionExplorer })));
+const Reservations = lazy(() => import('./screens/Reservations').then((m) => ({ default: m.Reservations })));
+const SecurityCenter = lazy(() => import('./screens/SecurityCenter').then((m) => ({ default: m.SecurityCenter })));
+const Trust = lazy(() => import('./screens/Trust').then((m) => ({ default: m.Trust })));
+const Analytics = lazy(() => import('./screens/Analytics').then((m) => ({ default: m.Analytics })));
+const SponsorIntelligence = lazy(() => import('./screens/SponsorIntelligence').then((m) => ({ default: m.SponsorIntelligence })));
+const PolicyOptimizer = lazy(() => import('./screens/PolicyOptimizer').then((m) => ({ default: m.PolicyOptimizer })));
+const Accounting = lazy(() => import('./screens/Accounting').then((m) => ({ default: m.Accounting })));
+const DeveloperHub = lazy(() => import('./screens/DeveloperHub').then((m) => ({ default: m.DeveloperHub })));
+const ProofVerification = lazy(() => import('./screens/ProofVerification').then((m) => ({ default: m.ProofVerification })));
+const Settings = lazy(() => import('./screens/Settings').then((m) => ({ default: m.Settings })));
 
 const ROUTES: RouteId[] = [
   'overview', 'sponsorship', 'policies', 'streams', 'entitlements',
@@ -208,28 +208,30 @@ function Shell() {
 
       {/* Each screen is wrapped in its own ErrorBoundary (Phase 8.5.79, S3):
           a render failure blanks that screen only, never the dashboard. */}
-      {route === 'overview' ? <ErrorBoundary screenName="Overview"><Overview {...screenProps} /></ErrorBoundary> : null}
-      {route === 'sponsorship' ? <ErrorBoundary screenName="Sponsorship"><Sponsorship {...screenProps} /></ErrorBoundary> : null}
-      {route === 'policies' ? <ErrorBoundary screenName="Policy Engine"><Policies {...screenProps} /></ErrorBoundary> : null}
-      {route === 'streams' ? <ErrorBoundary screenName="Stream Monitor"><Streams {...screenProps} /></ErrorBoundary> : null}
-      {route === 'entitlements' ? <ErrorBoundary screenName="Entitlements"><Entitlements {...screenProps} /></ErrorBoundary> : null}
-      {route === 'transactions' ? <ErrorBoundary screenName="Transaction Explorer"><TransactionExplorer {...screenProps} /></ErrorBoundary> : null}
-      {route === 'reservations' ? <ErrorBoundary screenName="Reservation Monitor"><Reservations {...screenProps} /></ErrorBoundary> : null}
-      {route === 'security' ? <ErrorBoundary screenName="Security Center"><SecurityCenter {...screenProps} /></ErrorBoundary> : null}
-      {route === 'trust' ? <ErrorBoundary screenName="Trust & Reputation"><Trust {...screenProps} /></ErrorBoundary> : null}
-      {route === 'analytics' ? <ErrorBoundary screenName="Analytics"><Analytics {...screenProps} /></ErrorBoundary> : null}
-      {route === 'intelligence' ? <ErrorBoundary screenName="Sponsor Intelligence"><SponsorIntelligence {...screenProps} /></ErrorBoundary> : null}
-      {route === 'optimizer' ? <ErrorBoundary screenName="Policy Optimizer"><PolicyOptimizer {...screenProps} /></ErrorBoundary> : null}
-      {route === 'accounting' ? <ErrorBoundary screenName="Accounting Center"><Accounting {...screenProps} /></ErrorBoundary> : null}
-      {route === 'developer' ? <ErrorBoundary screenName="Developer Hub"><DeveloperHub /></ErrorBoundary> : null}
-      {route === 'proof' ? <ErrorBoundary screenName="Proof & Verification"><ProofVerification /></ErrorBoundary> : null}
+      {route === 'overview' ? <ErrorBoundary screenName="Overview"><Suspense fallback={<SkeletonCard />}><Overview {...screenProps} /></Suspense></ErrorBoundary> : null}
+      {route === 'sponsorship' ? <ErrorBoundary screenName="Sponsorship"><Suspense fallback={<SkeletonCard />}><Sponsorship {...screenProps} /></Suspense></ErrorBoundary> : null}
+      {route === 'policies' ? <ErrorBoundary screenName="Policy Engine"><Suspense fallback={<SkeletonCard />}><Policies {...screenProps} /></Suspense></ErrorBoundary> : null}
+      {route === 'streams' ? <ErrorBoundary screenName="Gas Streams"><Suspense fallback={<SkeletonCard />}><Streams {...screenProps} /></Suspense></ErrorBoundary> : null}
+      {route === 'entitlements' ? <ErrorBoundary screenName="Entitlements"><Suspense fallback={<SkeletonCard />}><Entitlements {...screenProps} /></Suspense></ErrorBoundary> : null}
+      {route === 'transactions' ? <ErrorBoundary screenName="Transaction Explorer"><Suspense fallback={<SkeletonCard />}><TransactionExplorer {...screenProps} /></Suspense></ErrorBoundary> : null}
+      {route === 'reservations' ? <ErrorBoundary screenName="Reservation Monitor"><Suspense fallback={<SkeletonCard />}><Reservations {...screenProps} /></Suspense></ErrorBoundary> : null}
+      {route === 'security' ? <ErrorBoundary screenName="Security Center"><Suspense fallback={<SkeletonCard />}><SecurityCenter {...screenProps} /></Suspense></ErrorBoundary> : null}
+      {route === 'trust' ? <ErrorBoundary screenName="Trust & Reputation"><Suspense fallback={<SkeletonCard />}><Trust {...screenProps} /></Suspense></ErrorBoundary> : null}
+      {route === 'analytics' ? <ErrorBoundary screenName="Analytics"><Suspense fallback={<SkeletonCard />}><Analytics {...screenProps} /></Suspense></ErrorBoundary> : null}
+      {route === 'intelligence' ? <ErrorBoundary screenName="Sponsor Intelligence"><Suspense fallback={<SkeletonCard />}><SponsorIntelligence {...screenProps} /></Suspense></ErrorBoundary> : null}
+      {route === 'optimizer' ? <ErrorBoundary screenName="Policy Optimizer"><Suspense fallback={<SkeletonCard />}><PolicyOptimizer {...screenProps} /></Suspense></ErrorBoundary> : null}
+      {route === 'accounting' ? <ErrorBoundary screenName="Accounting Center"><Suspense fallback={<SkeletonCard />}><Accounting {...screenProps} /></Suspense></ErrorBoundary> : null}
+      {route === 'developer' ? <ErrorBoundary screenName="Developer Hub"><Suspense fallback={<SkeletonCard />}><DeveloperHub /></Suspense></ErrorBoundary> : null}
+      {route === 'proof' ? <ErrorBoundary screenName="Proof & Verification"><Suspense fallback={<SkeletonCard />}><ProofVerification /></Suspense></ErrorBoundary> : null}
       {route === 'settings' ? (
+        <ErrorBoundary screenName="Settings"><Suspense fallback={<SkeletonCard />}>
         <Settings
           dataSource={dataSource}
           onDataSource={switchDataSource}
           rpcOverride={rpcOverride}
           onRpcOverride={saveRpcOverride}
         />
+        </Suspense></ErrorBoundary>
       ) : null}
 
       <footer className="footer-note">
@@ -247,7 +249,6 @@ function Shell() {
 }
 
 export default function App() {
-  useTheme(); // ensures theme context is consumed inside the provider tree
   return (
     <ThemeProvider>
       <ToastProvider>

@@ -30,10 +30,10 @@
 import { useMemo, useState } from 'react';
 import { formatEther, parseEther } from 'viem';
 import type { Policy } from '../adapter';
-import { useLoad } from '../hooks';
+import { NoQueryError, useLoad } from '../hooks';
 import { formatTimestamp, formatWei, shortAddress } from '../format';
 import {
-  Badge, Card, CardHead, CopyButton, EmptyState, ErrorCard, ProgressBar,
+  Badge, Card, CardHead, ConfirmDialog, CopyButton, EmptyState, ErrorCard, ProgressBar,
   SkeletonCard, Tooltip, useToast,
 } from '../components/ui';
 import type { ScreenProps } from './common';
@@ -80,21 +80,21 @@ export function Policies({ adapter, query, refreshTick }: ScreenProps) {
   const { push } = useToast();
   const demo = adapter.source === 'demo';
   const policy = useLoad(
-    () => (query.policyId ? adapter.getPolicy(query.policyId) : Promise.reject(new Error('Enter a valid policy ID above.'))),
+    () => (query.policyId ? adapter.getPolicy(query.policyId) : Promise.reject(new NoQueryError('Enter a valid policy ID above.'))),
     [adapter, query.policyId, refreshTick],
   );
   const quota = useLoad(
     () =>
       query.policyId && query.user
         ? adapter.getQuota(query.policyId, query.user)
-        : Promise.reject(new Error('Enter a valid policy ID and user address above.')),
+        : Promise.reject(new NoQueryError('Enter a valid policy ID and user address above.')),
     [adapter, query.policyId, query.user, refreshTick],
   );
   const budget = useLoad(
     () =>
       query.policyId && query.user
         ? adapter.getBudget(query.policyId, query.user)
-        : Promise.reject(new Error('Enter a valid policy ID and user address above.')),
+        : Promise.reject(new NoQueryError('Enter a valid policy ID and user address above.')),
     [adapter, query.policyId, query.user, refreshTick],
   );
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -119,8 +119,8 @@ export function Policies({ adapter, query, refreshTick }: ScreenProps) {
     if (!activeDraft) return null;
     try {
       if (BigInt(activeDraft.maxGasPerTx) <= 0n) return 'maxGasPerTx must be > 0 — a policy with no gas bound is meaningless on Pharos.';
-      parseEther(activeDraft.maxSpendPerTx);
-      parseEther(activeDraft.dailySpendLimit);
+      if (parseEther(activeDraft.maxSpendPerTx) < 0n) return 'maxSpendPerTx cannot be negative.';
+      if (parseEther(activeDraft.dailySpendLimit) < 0n) return 'dailySpendLimit cannot be negative.';
       if (BigInt(activeDraft.dailyTxLimit) < 0n) return 'dailyTxLimit cannot be negative.';
     } catch {
       return 'Draft contains an invalid number — check the PHRS and gas fields.';
@@ -451,42 +451,31 @@ export function Policies({ adapter, query, refreshTick }: ScreenProps) {
             </div>
           </Card>
 
-          {/* Lifecycle confirmation dialog — states the call + consequences; confirm stays disabled (read-only build). */}
+          {/* Lifecycle confirmation dialog — shared ConfirmDialog (Escape,
+              focus trap/return, N6/N20); confirm stays disabled with the
+              reason (read-only build). */}
           {pendingAction ? (
-            <div className="dialog-overlay" onClick={() => setPendingAction(null)} role="presentation">
-              <div
-                className="dialog"
-                role="alertdialog"
-                aria-modal="true"
-                aria-label={LIFECYCLE_META[pendingAction].title}
-                onClick={(e) => e.stopPropagation()}
-              >
-                <h3>{LIFECYCLE_META[pendingAction].title}</h3>
-                <p>
+            <ConfirmDialog
+              open
+              title={LIFECYCLE_META[pendingAction].title}
+              body={(
+                <>
                   On-chain call: <code className="mono">{LIFECYCLE_META[pendingAction].call}</code>
                   {' '}on the GasPassRegistry, for policy{' '}
-                  <code className="mono">{shortAddress(current.policyId)}</code>.
-                </p>
-                <p style={{ marginTop: 8 }}>{LIFECYCLE_META[pendingAction].body}</p>
-                <p style={{ marginTop: 8 }}>
+                  <code className="mono">{shortAddress(current.policyId)}</code>.{' '}
+                  {LIFECYCLE_META[pendingAction].body}{' '}
                   <strong>This build cannot execute it:</strong> the dashboard is read-only and
                   has no wallet. The sponsor must submit the call from their own wallet.
-                </p>
-                <div className="dialog-actions">
-                  <button type="button" className="btn" onClick={() => setPendingAction(null)}>
-                    Close
-                  </button>
-                  <button
-                    type="button"
-                    className={`btn ${pendingAction === 'revoke' ? 'danger' : 'primary'}`}
-                    disabled
-                    title="Requires the sponsor wallet — not available in this read-only build"
-                  >
-                    {pendingAction === 'activate' ? 'Activate policy' : pendingAction === 'pause' ? 'Pause policy' : 'Revoke policy'}
-                  </button>
-                </div>
-              </div>
-            </div>
+                </>
+              )}
+              confirmLabel={pendingAction === 'activate' ? 'Activate policy' : pendingAction === 'pause' ? 'Pause policy' : 'Revoke policy'}
+              cancelLabel="Close"
+              danger={pendingAction === 'revoke'}
+              confirmDisabled
+              confirmTitle="Requires the sponsor wallet — not available in this read-only build"
+              onConfirm={() => setPendingAction(null)}
+              onCancel={() => setPendingAction(null)}
+            />
           ) : null}
         </>
       ) : null}

@@ -28,7 +28,7 @@
  *   (demo / unverified / disconnected all render UNKNOWN).
  */
 import { useMemo, useState } from 'react';
-import { useLoad } from '../hooks';
+import { NoQueryError, useLoad } from '../hooks';
 import { formatWei, formatWeiShort } from '../format';
 import {
   Badge, Card, CardHead, ChartCard, EmptyState, ErrorCard, MetricCard,
@@ -53,14 +53,14 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
     () =>
       query.policyId && query.user
         ? adapter.getBudget(query.policyId, query.user)
-        : Promise.reject(new Error('Enter a valid policy ID and user address above.')),
+        : Promise.reject(new NoQueryError('Enter a valid policy ID and user address above.')),
     [adapter, query.policyId, query.user, refreshTick],
   );
   const policy = useLoad(
     () =>
       query.policyId
         ? adapter.getPolicy(query.policyId)
-        : Promise.reject(new Error('Enter a valid policy ID above.')),
+        : Promise.reject(new NoQueryError('Enter a valid policy ID above.')),
     [adapter, query.policyId, refreshTick],
   );
   const paymaster = useLoad(() => adapter.getPaymasterInfo(), [adapter, refreshTick]);
@@ -68,35 +68,35 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
     () =>
       query.policyId && query.user
         ? adapter.getQuota(query.policyId, query.user)
-        : Promise.reject(new Error('Enter a valid policy ID and user address above.')),
+        : Promise.reject(new NoQueryError('Enter a valid policy ID and user address above.')),
     [adapter, query.policyId, query.user, refreshTick],
   );
   const events = useLoad(
     () =>
       query.policyId
         ? adapter.listSecurityEvents(query.policyId)
-        : Promise.reject(new Error('Enter a valid policy ID above.')),
+        : Promise.reject(new NoQueryError('Enter a valid policy ID above.')),
     [adapter, query.policyId, refreshTick],
   );
   const series = useLoad(
     () =>
       query.policyId
         ? adapter.getUtilizationSeries(query.policyId)
-        : Promise.reject(new Error('Enter a valid policy ID above.')),
+        : Promise.reject(new NoQueryError('Enter a valid policy ID above.')),
     [adapter, query.policyId, refreshTick],
   );
   const txs = useLoad(
     () =>
       query.policyId
         ? adapter.listTransactions(query.policyId)
-        : Promise.reject(new Error('Enter a valid policy ID above.')),
+        : Promise.reject(new NoQueryError('Enter a valid policy ID above.')),
     [adapter, query.policyId, refreshTick],
   );
   const intel = useLoad(
     () =>
       query.policyId && query.user
         ? adapter.getSponsorIntelligence(query.policyId, query.user)
-        : Promise.reject(new Error('Enter a valid policy ID and user address above.')),
+        : Promise.reject(new NoQueryError('Enter a valid policy ID and user address above.')),
     [adapter, query.policyId, query.user, refreshTick],
   );
   const verification = useLoad(() => adapter.getVerification(), [adapter, refreshTick]);
@@ -115,6 +115,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
         failed: failed.length,
         rejectedPreflight: items.filter((t) => t.status === 'rejected-preflight').length,
         rejectedOnchain: items.filter((t) => t.status === 'rejected-onchain' || t.status === 'reverted').length,
+        failedBundle: 0,
         successRate: items.length > 0 ? (included.length / items.length) * 100 : null,
         totalGas: gasRows.length > 0 ? totalGas : null,
         avgGas: gasRows.length > 0 ? totalGas / BigInt(gasRows.length) : null,
@@ -131,7 +132,10 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
         included: settled.length,
         failed: LIVE_OPS.length - settled.length,
         rejectedPreflight: 0,
-        rejectedOnchain: LIVE_OPS.length - settled.length,
+        // N8: op1 was not rejected — its bundle tx reverted (AA95 out of
+        // gas) before validation completed; no UserOperationEvent exists.
+        rejectedOnchain: 0,
+        failedBundle: LIVE_OPS.length - settled.length,
         successRate: (settled.length / LIVE_OPS.length) * 100,
         totalGas: null,
         avgGas: null,
@@ -167,7 +171,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
       return { tone: 'danger' as const, label: 'AT RISK', note: `${criticalCount} critical security event(s) in the recent window.` };
     }
     if (paymaster.data?.isLive) {
-      return { tone: 'success' as const, label: 'PROTECTED', note: 'Live, verified, paymaster live, no critical events.' };
+      return { tone: 'success' as const, label: 'OPERATIONAL', note: 'Live, verified, no critical events in the recent window. R-23 is OPEN and monitoring is a snapshot, not a live feed — see Security Center.' };
     }
     return { tone: 'warning' as const, label: 'UNKNOWN', note: 'Paymaster does not report live.' };
   }, [demo, verification.data, paymaster.data, criticalCount]);
@@ -283,7 +287,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
               label="Successful / failed"
               icon="check"
               value={ops !== null ? `${ops.included} / ${ops.failed}` : '—'}
-              sub={ops !== null ? `${ops.rejectedPreflight} rejected preflight · ${ops.rejectedOnchain} failed on-chain` : 'No operation history available'}
+              sub={ops !== null ? `${ops.rejectedPreflight} rejected preflight · ${ops.rejectedOnchain} rejected/reverted on-chain · ${ops.failedBundle} failed (bundle reverted)` : 'No operation history available'}
               source={ops?.source ?? 'unavailable'}
             />
             <MetricCard
@@ -590,6 +594,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
                       { label: 'Included (success)', count: ops.included },
                       { label: 'Rejected preflight', count: ops.rejectedPreflight },
                       { label: 'Rejected / reverted on-chain', count: ops.rejectedOnchain },
+                      { label: 'Failed (bundle reverted)', count: ops.failedBundle },
                     ] as const).map((r) => (
                       <tr key={r.label}>
                         <td>{r.label}</td>
@@ -614,12 +619,14 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
                       { label: 'Included', count: ops.included, color: 'var(--success)' },
                       { label: 'Rejected preflight', count: ops.rejectedPreflight, color: 'var(--warning)' },
                       { label: 'Rejected / reverted on-chain', count: ops.rejectedOnchain, color: 'var(--danger)' },
+                      { label: 'Failed (bundle reverted)', count: ops.failedBundle, color: 'var(--warning)' },
                     ]}
                   />
                   <div className="chart-legend" style={{ marginTop: 12 }}>
                     <span><i style={{ background: 'var(--success)' }} />Included {ops.included}</span>
                     <span><i style={{ background: 'var(--warning)' }} />Rejected preflight {ops.rejectedPreflight}</span>
                     <span><i style={{ background: 'var(--danger)' }} />Rejected / reverted on-chain {ops.rejectedOnchain}</span>
+                    <span><i style={{ background: 'var(--warning)' }} />Failed (bundle reverted) {ops.failedBundle}</span>
                   </div>
                   <p className="secondary" style={{ fontSize: 12.5, marginTop: 10 }}>{ops.note}</p>
                 </>

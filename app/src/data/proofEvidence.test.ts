@@ -17,7 +17,8 @@
  * - Foundry battery sums to 1,488.
  * - Gas benchmark split sums: reserve + validate + postOp == full op.
  * - Contract sizes: every 8.5.78 build under the EIP-170 limit; the
- *   LIVE paymaster is 14 B under the limit (24,562 of 24,576).
+ *   LIVE paymaster is 1,056 B under the limit (23,520 of 24,576;
+ *   coordinator-verified by eth_getCode — the old 24,562 B figure is retired).
  * - Deployment table: every non-null address is well-formed; the
  *   not-deployed rows (stream controller, trust registry) are null.
  */
@@ -126,7 +127,8 @@ equal(
   c.livePaymaster + c.livePaymasterMargin,
   c.eip170Limit,
 );
-equal('live paymaster margin', c.livePaymasterMargin, 14);
+equal('live paymaster size', c.livePaymaster, 23_520);
+equal('live paymaster margin', c.livePaymasterMargin, 1_056);
 for (const [name, bytes] of Object.entries(c.phase178)) {
   check(`8.5.78 ${name} (${bytes} B) under the EIP-170 limit`, bytes < c.eip170Limit);
 }
@@ -163,5 +165,5 @@ if (failed > 0) {
 console.log(
   `proofEvidence.test.ts: all ${passed} checks passed — VerifyDeployment 24/0/0, B2 P3 PASS / P4 9/9 MATCH, ` +
     'D1–D10 complete (D-3 R, D-6 NP kept), Foundry 1,430/56/2, full-op gas split sums, ' +
-    'live paymaster 24,562 B (14 B margin).',
+    'live paymaster 23,520 B (1,056 B margin).',
 );

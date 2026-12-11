@@ -18,7 +18,7 @@
  * In demo mode all inputs are DEMO sample data and the projections are
  * estimates from that sample data, labelled as such. */
 import { useMemo, useState } from 'react';
-import { useLoad } from '../hooks';
+import { NoQueryError, useLoad } from '../hooks';
 import { formatWei } from '../format';
 import { analyzePolicy } from '../policyOptimizer/engine';
 import {
@@ -48,25 +48,25 @@ function loadDraft(): SavedDraft | null {
 export function PolicyOptimizer({ adapter, query, refreshTick }: ScreenProps) {
   const { push } = useToast();
   const policy = useLoad(
-    () => (query.policyId ? adapter.getPolicy(query.policyId) : Promise.reject(new Error('Enter a valid policy ID above.'))),
+    () => (query.policyId ? adapter.getPolicy(query.policyId) : Promise.reject(new NoQueryError('Enter a valid policy ID above.'))),
     [adapter, query.policyId, refreshTick],
   );
   const budget = useLoad(
     () =>
       query.policyId && query.user
         ? adapter.getBudget(query.policyId, query.user)
-        : Promise.reject(new Error('Enter a valid policy ID and user address above.')),
+        : Promise.reject(new NoQueryError('Enter a valid policy ID and user address above.')),
     [adapter, query.policyId, query.user, refreshTick],
   );
   const quota = useLoad(
     () =>
       query.policyId && query.user
         ? adapter.getQuota(query.policyId, query.user)
-        : Promise.reject(new Error('Enter a valid policy ID and user address above.')),
+        : Promise.reject(new NoQueryError('Enter a valid policy ID and user address above.')),
     [adapter, query.policyId, query.user, refreshTick],
   );
   const series = useLoad(
-    () => (query.policyId ? adapter.getUtilizationSeries(query.policyId) : Promise.reject(new Error('Enter a valid policy ID above.'))),
+    () => (query.policyId ? adapter.getUtilizationSeries(query.policyId) : Promise.reject(new NoQueryError('Enter a valid policy ID above.'))),
     [adapter, query.policyId, refreshTick],
   );
 

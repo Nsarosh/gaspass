@@ -8,9 +8,9 @@
  *   fallback events, R-23 protection evidence, F-S1-1 halt status,
  *   monitor heartbeat / last synchronization, system health, and a
  *   filterable activity table with a transaction detail drawer.
- *   Security posture is NEVER "Protected" while the state is unknown,
+ *   Security posture is NEVER "Operational" while the state is unknown,
  *   and a detected event is NEVER called malicious without evidence.
- * - Rejection reference: all 31 typed rejection reasons (sdk/src/errors.ts
+ * - Rejection reference: all 35 typed rejection reasons (sdk/src/errors.ts
  *   GasPassErrorCode) in the 7 brief categories, searchable + filterable,
  *   plus the UNKNOWN_ERROR fallback listed separately. Contract errors
  *   per code come from Sergeant 2's `rejections-reconciliation.ts`.
@@ -34,7 +34,7 @@
  *   pending and no live halt event. Both are shown as evidence, not
  *   as a clean bill of health. */
 import { useMemo, useState } from 'react';
-import { useLoad } from '../hooks';
+import { NoQueryError, useLoad } from '../hooks';
 import { formatWeiShort, shortAddress } from '../format';
 import { REJECTION_CATEGORIES, REJECTION_REASONS, REJECTION_REASON_COUNT, type RejectionCategory } from '../rejections';
 import { contractErrorsFor } from '../rejections-reconciliation';
@@ -86,19 +86,19 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
   const verification = useLoad(() => adapter.getVerification(), [adapter, refreshTick]);
   const defender = useLoad(() => adapter.getDefenderStatus(), [adapter, refreshTick]);
   const events = useLoad(
-    () => (query.policyId ? adapter.listSecurityEvents(query.policyId) : Promise.reject(new Error('Enter a valid policy ID above.'))),
+    () => (query.policyId ? adapter.listSecurityEvents(query.policyId) : Promise.reject(new NoQueryError('Enter a valid policy ID above.'))),
     [adapter, query.policyId, refreshTick],
   );
   const spendRate = useLoad(() => adapter.getSpendRate(3600n), [adapter, refreshTick]);
   const failureRate = useLoad(
-    () => (query.policyId ? adapter.getFailureRate(query.policyId, 3600n) : Promise.reject(new Error('Enter a valid policy ID above to read the failure rate.'))),
+    () => (query.policyId ? adapter.getFailureRate(query.policyId, 3600n) : Promise.reject(new NoQueryError('Enter a valid policy ID above to read the failure rate.'))),
     [adapter, query.policyId, refreshTick],
   );
   const intelligence = useLoad(
     () =>
       query.policyId && query.user
         ? adapter.getSponsorIntelligence(query.policyId, query.user)
-        : Promise.reject(new Error('Enter a valid policy ID and user address above to read detector alerts and fallback events.')),
+        : Promise.reject(new NoQueryError('Enter a valid policy ID and user address above to read detector alerts and fallback events.')),
     [adapter, query.policyId, query.user, refreshTick],
   );
 
@@ -117,7 +117,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
     if (!verification.data?.verified) return { tone: 'warning' as const, label: 'UNKNOWN', note: 'Deployment unverified — posture cannot be confirmed.' };
     if (defender.data?.halted || paymaster.data?.paused) return { tone: 'warning' as const, label: 'PAUSED', note: 'Paymaster paused or defender halted — sponsorship is refused.' };
     if (counts.critical > 0) return { tone: 'danger' as const, label: 'AT RISK', note: `${counts.critical} critical event(s) in the recent window.` };
-    if (paymaster.data?.isLive) return { tone: 'success' as const, label: 'PROTECTED', note: 'Live, verified, defender not halted, no critical events.' };
+    if (paymaster.data?.isLive) return { tone: 'success' as const, label: 'OPERATIONAL', note: 'Live, verified, no critical events in the recent window. R-23 is OPEN and monitoring is a snapshot, not a live feed — see below.' };
     return { tone: 'warning' as const, label: 'UNKNOWN', note: 'Paymaster does not report live.' };
   }, [adapter.source, verification.data, defender.data, paymaster.data, counts.critical]);
 
@@ -232,7 +232,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
 
           <div className="grid cols-2 section-gap">
             <Card>
-              <CardHead title="Security posture" sub="Never “Protected” while the state is unknown" />
+              <CardHead title="Security posture" sub="Never “Operational” while the state is unknown" />
               <div className="row-flex">
                 <Badge tone={posture.tone}>{posture.label}</Badge>
                 {paymaster.data ? <Badge tone={paymaster.data.isLive ? 'success' : 'warning'}>{paymaster.data.isLive ? 'Paymaster live' : 'Paymaster not live'}</Badge> : null}
@@ -297,7 +297,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
                   />
                   <dl className="kv" style={{ flex: 1, minWidth: 200 }}>
                     <dt>Named fallback events</dt><dd className="num">0 of 6 types fired</dd>
-                    <dt>Base-only settlements</dt><dd className="num">1 (op3, singleton — S2P4 signature)</dd>
+                    <dt>Base-only settlements</dt><dd className="num">{MONITOR_SNAPSHOT.storm.breakdown.spendSettledZeroStream} (op3, singleton — S2P4 signature)</dd>
                     <dt>Storm detected</dt><dd>{storm.detected ? <Badge tone="danger">Yes</Badge> : <Badge tone="success">No</Badge>}</dd>
                     <dt>Attention flag</dt>
                     <dd>
@@ -420,7 +420,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
           <Card className="section-gap">
             <CardHead
               title={adapter.source === 'demo' ? 'Activity — demo events' : 'Activity — the complete live record (3 UserOps)'}
-              sub="Filterable. Click a row for the transaction detail drawer. A detected event is never called malicious without evidence."
+              sub="Filterable. Click a row (or focus it and press Enter) for the transaction detail drawer. A detected event is never called malicious without evidence."
             />
             <div className="field-row" style={{ marginBottom: 12 }}>
               <div className="field" style={{ flex: 2 }}>
@@ -447,15 +447,23 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
               <div className="table-wrap">
                 <table className="data">
                   <thead>
-                    <tr><th>Severity</th><th>Event</th><th>{adapter.source === 'demo' ? 'Time' : 'Block'}</th><th>Detail</th></tr>
+                    <tr><th>Severity</th><th>Event</th><th>{adapter.source === 'demo' ? 'Time' : 'Block'}</th><th>Detail</th><th>Details</th></tr>
                   </thead>
                   <tbody>
                     {filteredActivity.map((r) => (
                       <tr
                         key={r.id}
                         onClick={() => setSelected(selected?.id === r.id ? null : r)}
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            setSelected(selected?.id === r.id ? null : r);
+                          }
+                        }}
+                        aria-label={`${r.title}. Press Enter for transaction detail.`}
                         style={{ cursor: 'pointer' }}
-                        title="Click for transaction detail"
+                        title="Click or press Enter for transaction detail"
                       >
                         <td><Badge tone={SEVERITY_TONE[r.severity]}>{r.severity.toUpperCase()}</Badge></td>
                         <td>
@@ -465,6 +473,16 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
                         </td>
                         <td className="num">{adapter.source === 'demo' ? new Date(Number(r.timestamp) * 1000).toLocaleString() : `Block ${r.block ?? r.timestamp.toString()}`}</td>
                         <td className="secondary" style={{ fontSize: 13 }}>{r.detail}</td>
+                        <td>
+                          <button
+                            type="button"
+                            className="btn sm"
+                            aria-expanded={selected?.id === r.id}
+                            onClick={(e) => { e.stopPropagation(); setSelected(selected?.id === r.id ? null : r); }}
+                          >
+                            {selected?.id === r.id ? 'Hide' : 'View'}
+                          </button>
+                        </td>
                       </tr>
                     ))}
                   </tbody>

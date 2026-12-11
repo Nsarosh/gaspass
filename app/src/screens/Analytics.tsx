@@ -14,7 +14,7 @@
  * more history — there is no indexer — and the totals follow the
  * selected range. */
 import { useMemo, useState } from 'react';
-import { useLoad } from '../hooks';
+import { NoQueryError, useLoad } from '../hooks';
 import { formatWei } from '../format';
 import { Card, CardHead, EmptyState, ErrorCard, SegmentedControl, SkeletonCard, Stat } from '../components/ui';
 import { DonutChart, SpendBars, Sparkline, phrs } from '../components/charts';
@@ -49,7 +49,7 @@ function scanWindowHeatCells(): { label: string; count: number; title: string; s
 
 export function Analytics({ adapter, query, refreshTick }: ScreenProps) {
   const series = useLoad(
-    () => (query.policyId ? adapter.getUtilizationSeries(query.policyId) : Promise.reject(new Error('Enter a valid policy ID above.'))),
+    () => (query.policyId ? adapter.getUtilizationSeries(query.policyId) : Promise.reject(new NoQueryError('Enter a valid policy ID above.'))),
     [adapter, query.policyId, refreshTick],
   );
 
