@@ -1,0 +1,45 @@
+#!/usr/bin/env node
+// Offline verifier for evidence/claims.json — recomputes wei identities,
+// cross-checks kata claims against evidence/challenge-sponsor/results.json.
+// No network, wallet, signing, or transaction. Exit 1 on any mismatch.
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const claims = JSON.parse(readFileSync(join(root, 'evidence/claims.json'), 'utf8'));
+const kata = JSON.parse(readFileSync(join(root, 'evidence/challenge-sponsor/results.json'), 'utf8'));
+let pass = 0, fail = 0;
+const check = (name, ok) => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'} ${name}`); };
+check('schema gaspass-claims/1', claims.schema === 'gaspass-claims/1');
+check('honest native boundary stated', /NOT claimed/.test(claims.note));
+const ids = new Set();
+for (const c of claims.claims) {
+  check(`${c.id}: unique id + source`, !ids.has(c.id) && !!c.source); ids.add(c.id);
+  if (c.receipt?.tx) check(`${c.id}: tx hash shape`, /^0x[0-9a-f]{64}$/.test(c.receipt.tx));
+  const w = c.wei ?? {};
+  if (w.realisedGwei) {
+    check(`${c.id}: I1 realised+unspent=settled (gwei)`,
+      BigInt(w.realisedGwei) + BigInt(w.unspentGwei) === BigInt(w.settledGwei));
+    check(`${c.id}: EP deposit delta = realised wei`,
+      BigInt(w.depositBeforeWei) - BigInt(w.depositAfterWei) === BigInt(w.realisedGwei) * 1_000_000_000n);
+  }
+  if (c.prediction?.gasLimit)
+    check(`${c.id}: reserve = gasLimit*maxFeePerGas`,
+      BigInt(c.prediction.gasLimit) * BigInt(c.prediction.maxFeePerGasWei) === BigInt(c.prediction.reserveWei));
+  if (w.feeWei) check(`${c.id}: sender delta 0, vault delta = -fee`,
+    w.senderDeltaWei === '0' && BigInt(w.vaultLockedDeltaWei) === -BigInt(w.feeWei));
+}
+// Cross-check kata receipts against the source evidence file (not self-asserted).
+for (const [id, label] of [['kata-boundary-A-run0','boundary1-A-run0'],['kata-control-B-run1','control-B-run1']]) {
+  const c = claims.claims.find(x => x.id === id);
+  const t = kata.txs.find(x => x.label === label);
+  check(`${id}: matches results.json tx/block/fee/quota`,
+    !!t && c.receipt.tx === t.tx_hash && c.receipt.block === t.block &&
+    c.wei.feeWei === t.fee_wei && c.wei.quotaDeltaWei === t.quota_delta_wei);
+}
+check('op1 failure disclosed, not success',
+  /FAILED/.test(claims.claims.find(c => c.id === 'op1-singleton-failed').outcome));
+check('willPay ledger holds 0 wei, no live native claim',
+  claims.claims.find(c => c.id === 'willpay-adapter-ledger').wei.fundsHeldWei === '0');
+console.log(`claims: ${pass} pass, ${fail} fail (${claims.claims.length} claims)`);
+process.exit(fail ? 1 : 0);

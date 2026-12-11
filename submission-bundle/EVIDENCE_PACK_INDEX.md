@@ -30,6 +30,9 @@ tree; they are listed so every claim can be traced to its source.
 | `docs/EVALUATOR_CHECKLIST.md` | Criterion-by-criterion evidence map + 5-minute judge path (Phase 8.5.97) |
 | `docs/LIMITATIONS.md` | One-page limitations: impact / mitigation / why the submitted configuration stands (incl. R-23 OPEN, QuotaEngine advisory-only, native adapter deployed parity-only, target call direct-handleOps only) |
 | `docs/FAQ.md` | Evaluator FAQ (demo v3 release, counts, limitations, deadline status) |
+| `evidence/claims.json` + `scripts/verify-claims.mjs` | Prediction→receipt→wei reframing of existing kata/op evidence (11 claims, offline verifier, honest native boundary) |
+| `docs/WILLPAY_PREVIEW_MATRIX.md` + `scripts/willpay-preview-matrix.mjs` | Exact-edge eth_call preview matrix for deployed willPay ledger (offline re-derivation; --rpc read-only) |
+| `docs/FAIRNESS_PARALLEL_SAFETY.md` | Per-policy isolation bound + storage-keying parallel-safety note (evidence-backed) |
 | `judge-repro.sh` + `sdk/PREFLIGHT_CLI.md` | One-command judge reproduction (quickstart + curated tests + Decision parity, PASS/FAIL verdict) and preflight-guard CLI reference (Phase 8.5.97) |
 | `evidence/challenge-sponsor/KATA_EVIDENCE.md` | Kata-format per-case pack: boundary → prediction → receipt → `remainingBudgetWei` before/after → verdict, all six cases |
 | `docs/NATIVE_WILLPAY_ADAPTER.md` + `contracts/native/` | Original native willPay policy adapter — deployed 2026-12-11 at `0x044636D5c9C8c1d8061FACBBa4722183f3242DfA` as an own-funded policy ledger (Decision parity only, holds no funds, pays no gas, organizer-gated funding not performed, ABI mismatch disclosed), 35 Foundry tests |
@@ -93,7 +96,7 @@ preserved as history, not rewritten.
 |---|---|
 | `UI_DESIGN_SYSTEM.md` | Design system, light + dark themes |
 | `ACCESSIBILITY_REPORT.md` | WCAG 2.2 AA assessment (contrast recomputation; no screen-reader session) |
-| `UI_TEST_REPORT.md` | UI test report (historical counts; current app battery is 735/735) |
+| `UI_TEST_REPORT.md` | UI test report (historical counts; current app battery is 747/747) |
 | `DASHBOARD_GUIDE.md`, `app/DASHBOARD_GUIDE.md` | Dashboard guide incl. live UserOps and verification figures |
 | `FRONTEND_ARCHITECTURE.md`, `COMPONENT_INVENTORY.md` | Frontend structure and component inventory |
 | `app/README.md` | App overview |
@@ -150,7 +153,7 @@ Phase 8.5.97 / 8.5.96 / 8.5.89 states)
   last re-evaluated 8.5.80: **5 PASS / 3 PARTIAL / 0 OPEN**; readiness
   then **6 PASS / 0 FAIL / 3 PARTIAL / 2 PASS-with-note** (not re-scored
   at HEAD).
-- App tests: **735/735** (399 baseline + aiIntelligence 89 + copilot
+- App tests: **747/747** (399 baseline + aiIntelligence 89 + copilot
   124 + detectorFeed 104 + judgePath 19), typecheck exit 0,
   build exit 0, WCAG 2.2 AA PASS; 23 overhaul + 6 final screenshots.
 - Contract runtime sizes at HEAD (EIP-170 limit 24,576 B, gated by

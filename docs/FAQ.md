@@ -193,7 +193,7 @@ deployment are unchanged. That does not mean the contracts are
 proven bug-free — only that this suite, as written, now passes in
 full; the open limitations below (R-23, QuotaEngine, MED-1 bound)
 stand exactly as before. The other suites are green as measured:
-SDK **351/351**, dashboard app **735/735**, detector **419/419**,
+SDK **351/351**, dashboard app **747/747**, detector **419/419**,
 intelligence **40/40**, monitor **59/59** (provenance and commands: `README.md` "Test
 evidence", `docs/QUICKSTART.md` §3). The submission bundle is 125
 files (`submission-bundle/MANIFEST.md`).
@@ -246,7 +246,7 @@ Disclosed, not hidden (full list: `README.md` "Limitations",
 ## Is there a demo video or hosted demo?
 
 Yes — demo video v4 (2:34, 1080p60, captioned, synthesized sound,
-no voiceover; recording counts Foundry 1,680/SDK 315/app 735,
+no voiceover; recording counts Foundry 1,680/SDK 315/app 747,
 current 1,762/351/735, see `docs/DEMO_SCRIPT.md`) is public as a
 GitHub Release:
 https://github.com/Nsarosh/gaspass/releases/tag/demo-v4 (direct asset

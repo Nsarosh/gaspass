@@ -37,20 +37,36 @@ Full status, deployment record,
 and limitations: `SUBMISSION_README.md`; evidence index:
 `EVIDENCE_PACK_INDEX.md`.
 
+## Judging criteria → verify in minutes (bare clone)
+
+```bash
+git clone https://github.com/Nsarosh/gaspass && cd gaspass
+./judge-repro.sh   # Node >= 20.19; one install may need network, then offline
+node scripts/verify-claims.mjs            # prediction→receipt→wei, 11 claims
+node scripts/willpay-preview-matrix.mjs   # willPay exact-edge previews (offline)
+```
+
+| Criterion | GasPass evidence | Verify |
+|---|---|---|
+| Practical usefulness | Preflight CLI + SDK simulate/explain/reconcile; hosted LIVE dashboard with water-level/runway panel; demo v4 | `npm --prefix sdk run preflight -- --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02`; https://nsarosh.github.io/gaspass/ |
+| Boundary verification | ChallengeSponsor A/B + exact/+1-wei edges; op2–op5 I1 wei-exact; willPay preview matrix | `evidence/claims.json` + `node scripts/verify-claims.mjs`; `docs/WILLPAY_PREVIEW_MATRIX.md` |
+| Independent reproducibility | One-command judge repro (incl. claims step), CI 6 jobs, Foundry 1,762 / SDK 351 / app 747 | `./judge-repro.sh`; CI badge above |
+| Honest limits | Native 0x53 own-sponsor NOT live-funded (ledger + undeployed registration-ready sponsor); R-23 OPEN, streams OFF, no public bundler | `docs/LIMITATIONS.md`; `docs/FAIRNESS_PARALLEL_SAFETY.md` |
+
 ## Evaluator paths — pick your time budget
 
 | Time | Do this | You will have verified |
 |---|---|---|
 | **5 min** | `docs/EVALUATOR_CHECKLIST.md` §"5-minute judge path": boundary table below → `./judge-repro.sh` → spot-check one tx hash → `docs/LIMITATIONS.md` | Exact-edge / +1-wei boundary behaviour, wei-exact reconciliation (and 1-wei tamper → `mismatch`), and the disclosed limits (R-23 OPEN, streams OFF, no public bundler) |
 | **15 min** | 5-min path + hosted demo https://nsarosh.github.io/gaspass/ (read-only, LIVE-default, UNKNOWN on RPC failure) + `docs/ARCHITECTURE_OVERVIEW.md` + "Deployment and live proof" and "AI Sponsorship Intelligence Suite" below | Live-read trust labelling, singleton/unit/proof/full-stack topologies, op1–op5 accounting, deterministic AI suite (no LLM) |
-| **60 min** | 15-min path + full suites (`docs/QUICKSTART.md` §3: Foundry 1,762/0/0, SDK 351/351, app 735/735, detector 419/419, intelligence 40/40, monitor 59/59) + `evidence/` packs + `docs/THREAT_MODEL.md` | Every headline number re-run locally; claim-to-source mapping in `EVIDENCE_PACK_INDEX.md` |
+| **60 min** | 15-min path + full suites (`docs/QUICKSTART.md` §3: Foundry 1,762/0/0, SDK 351/351, app 747/747, detector 419/419, intelligence 40/40, monitor 59/59) + `evidence/` packs + `docs/THREAT_MODEL.md` | Every headline number re-run locally; claim-to-source mapping in `EVIDENCE_PACK_INDEX.md` |
 
 **Demo video staleness, stated plainly:** the v3 recording predates
 op4, the native willPay adapter, the AI suite, the Frost Blue identity,
 and the ScopedAuthorization proof unit. Its proof beat shows the
 then-current counts (Foundry 1,527, SDK 301, app 307, commit `98a2450`)
 and its limitations beat says "no live detector feed" — both superseded
-(current: Foundry 1,762, SDK 351, app 735; detector feed is
+(current: Foundry 1,762, SDK 351, app 747; detector feed is
 browser-local over a 10,000-block singleton/unit/proof window). The boundary,
 quickstart, and reconciliation beats remain accurate. Current script:
 `docs/DEMO_SCRIPT.md` (includes the exact re-render plan); do not cite
@@ -508,7 +524,7 @@ the badge above reflects the latest `main` run.
 | Suite | Result |
 |---|---|
 | SDK (vitest) | **351/351** (21 files; 315 + 4 scoped-grant + 32 bundler-transport mock tests, 2026-12-12); typecheck, typecheck:examples, build exit 0 |
-| Dashboard app | **735/735** (399 baseline + AI suite: aiIntelligence 89, copilot 124, detectorFeed 104, judgePath 19); typecheck and production build exit 0; WCAG 2.2 AA on contrast recomputation (no screen-reader session run) |
+| Dashboard app | **747/747** (399 baseline + AI suite: aiIntelligence 89, copilot 124, detectorFeed 104, judgePath 19); typecheck and production build exit 0; WCAG 2.2 AA on contrast recomputation (no screen-reader session run) |
 | Foundry | **1,762 passed / 0 failed / 0 skipped** (1,762 total, 110 suites, exit 0 — fully green since Phase 8.5.96, +34 Gap 4 GasPassNativeSponsor tests and +48 Gap 2 R-23/streams hardening tests 2026-12-12, +35 native-adapter tests Phase 8.5.97, +29 Day 1 S1-02/03/04 security-fix tests 2026-12-11; the former 56 failures + 2 skips were test-rig setup and outdated expectations, zero contract bugs — see `docs/FAQ.md`) |
 | Detector (Python) | 419/419 (394 + 15 risk-predictor + 10 score-transparency), intelligence correlation 40/40 (34 + 6 score-transparency), monitor 59/59 (Candidate B cursor pipeline, 2026-12-11; +2 Day-1 hardening); adversarial 83/85 with 2 documented expected-fail findings (F3, F7) |
 | Quota proof / adversarial | 16/16 scenarios PASS (53 tests + Anvil real-transaction evidence for 8) |

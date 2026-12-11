@@ -172,6 +172,10 @@ run_evidence_parity() {
   return "$ok"
 }
 
+run_claims() {
+  node scripts/verify-claims.mjs && node scripts/willpay-preview-matrix.mjs
+}
+
 if [ "${1:-}" = '--help' ] || [ "${1:-}" = '-h' ]; then
   sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//'
   exit 0
@@ -189,6 +193,7 @@ step '2. SDK install (only if needed; may need network once)' install_sdk_if_nee
 step '3. Offline quickstart (simulation + receipt reconciliation)' run_quickstart
 step '4. Curated fast tests (simulate/explain/reconcile/quickstart/preflight)' run_curated_tests
 step '5. Evidence parity via preflight CLI (Decisions 0/8/9)' run_evidence_parity
+step '6. Claims + willPay preview matrix (offline re-derivation)' run_claims
 
 ELAPSED=$((SECONDS - START_SECONDS))
 echo

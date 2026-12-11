@@ -19,7 +19,7 @@ BORDER = (38, 84, 102)
 STATS = [
     ("1,762/0/0", "Foundry"),
     ("351/351", "SDK"),
-    ("735/735", "App"),
+    ("747/747", "App"),
     ("419/419", "Detector"),
 ]
 SUBLINE = "5 live UserOps (op1-op5) - full-stack grant + op5, I1 wei-exact"

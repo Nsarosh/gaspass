@@ -1,0 +1,214 @@
+{
+  "schema": "gaspass-claims/1",
+  "generated": "2026-12-12",
+  "chainId": 688689,
+  "note": "Prediction -> receipt -> wei reframing of EXISTING recorded evidence only. No new transaction. Native 0x53 own-sponsor live sponsorship is NOT claimed: deployed willPay adapter is a policy ledger (holds no funds); GasPassNativeSponsor is undeployed/unregistered/unfunded.",
+  "verify": "node scripts/verify-claims.mjs (offline; recomputes every wei identity and cross-checks evidence/challenge-sponsor/results.json)",
+  "claims": [
+    {
+      "id": "kata-boundary-A-run0",
+      "kind": "native-0x53-challenge-sponsor",
+      "prediction": {
+        "decision": 0,
+        "reserveWei": "150000000000000",
+        "expected": "quota reserved, inner run(0) reverts, sender pays 0"
+      },
+      "receipt": {
+        "tx": "0xda5df4e6106b9a6c85d1967aa5e2b004df27b5e017eff1efb4712a4d617d520d",
+        "block": 34405531,
+        "status": 0,
+        "gasUsed": "34233"
+      },
+      "wei": {
+        "feeWei": "34233000000000",
+        "quotaDeltaWei": "150000000000000",
+        "senderDeltaWei": "0",
+        "vaultLockedDeltaWei": "-34233000000000"
+      },
+      "source": "evidence/challenge-sponsor/results.json"
+    },
+    {
+      "id": "kata-control-B-run1",
+      "kind": "native-0x53-challenge-sponsor",
+      "prediction": {
+        "decision": 0,
+        "reserveWei": "150000000000000",
+        "expected": "approved, run(1) succeeds, sender pays 0"
+      },
+      "receipt": {
+        "tx": "0xd1b3209f3ca1c4677b61d6cc8f5b57f33e250890d46202783e05b4b39468bc61",
+        "block": 34405552,
+        "status": 1,
+        "gasUsed": "34266"
+      },
+      "wei": {
+        "feeWei": "34266000000000",
+        "quotaDeltaWei": "150000000000000",
+        "senderDeltaWei": "0",
+        "vaultLockedDeltaWei": "-34266000000000"
+      },
+      "source": "evidence/challenge-sponsor/results.json"
+    },
+    {
+      "id": "kata-exact-edge",
+      "kind": "checkPayment-prediction-only",
+      "prediction": {
+        "gasLimit": "100000",
+        "maxFeePerGasWei": "200000000000",
+        "reserveWei": "20000000000000000",
+        "decision": 0
+      },
+      "receipt": null,
+      "wei": {
+        "shortfallWei": "0"
+      },
+      "source": "evidence/challenge-sponsor/results.json check_payment[boundary-A-exact-edge]"
+    },
+    {
+      "id": "kata-over-edge-plus1wei",
+      "kind": "checkPayment-prediction-only",
+      "prediction": {
+        "gasLimit": "100000",
+        "maxFeePerGasWei": "200000000001",
+        "reserveWei": "20000000000100000",
+        "decision": 9
+      },
+      "receipt": null,
+      "wei": {
+        "shortfallWei": "100000"
+      },
+      "source": "evidence/challenge-sponsor/results.json check_payment[boundary-A-over-edge-plus1wei-fee]"
+    },
+    {
+      "id": "kata-gas-cap-300001",
+      "kind": "checkPayment-prediction-only",
+      "prediction": {
+        "gasLimit": "300001",
+        "maxFeePerGasWei": "1000000000",
+        "reserveWei": "300001000000000",
+        "decision": 8
+      },
+      "receipt": null,
+      "wei": {},
+      "source": "evidence/challenge-sponsor/results.json check_payment[boundary-gaslimit-300001-A]"
+    },
+    {
+      "id": "op2-unit",
+      "kind": "erc4337-userop",
+      "prediction": {
+        "worstCaseGwei": "1170000",
+        "expected": "sponsored, I1 realised+unspent=settled"
+      },
+      "receipt": {
+        "tx": "0xa2015281f008e049ee1ccb78c21a7925312465dfae743ef83cb088c3eae18084",
+        "block": 34356572,
+        "status": 1
+      },
+      "wei": {
+        "realisedGwei": "677057",
+        "unspentGwei": "241184",
+        "settledGwei": "918241",
+        "depositBeforeWei": "2000000000000000000",
+        "depositAfterWei": "1999322943000000000"
+      },
+      "source": "app/src/data/liveEvidence.ts"
+    },
+    {
+      "id": "op3-singleton",
+      "kind": "erc4337-userop",
+      "prediction": {
+        "worstCaseGwei": "1170000",
+        "expected": "sponsored, I1 realised+unspent=settled"
+      },
+      "receipt": {
+        "tx": "0xe929c8765f452cfeb6a022a1db619d6b4b2a020f2d21f0ba726739083dd4f195",
+        "block": 34356647,
+        "status": 1
+      },
+      "wei": {
+        "realisedGwei": "644597",
+        "unspentGwei": "256574",
+        "settledGwei": "901171",
+        "depositBeforeWei": "5000000000000000000",
+        "depositAfterWei": "4999355403000000000"
+      },
+      "source": "app/src/data/liveEvidence.ts"
+    },
+    {
+      "id": "op4-unit-real-target",
+      "kind": "erc4337-userop",
+      "prediction": {
+        "worstCaseGwei": "1170000",
+        "expected": "sponsored, I1 realised+unspent=settled"
+      },
+      "receipt": {
+        "tx": "0x78f75f252e4755a6522b76d886cc01cc607c78bb0ee3f842835767872e4dd168",
+        "block": 34421761,
+        "status": 1
+      },
+      "wei": {
+        "realisedGwei": "534051",
+        "unspentGwei": "378071",
+        "settledGwei": "912122",
+        "depositBeforeWei": "1999322943000000000",
+        "depositAfterWei": "1998788892000000000"
+      },
+      "source": "evidence/live-target-call/results.json"
+    },
+    {
+      "id": "op5-full-stack-real-target",
+      "kind": "erc4337-userop",
+      "prediction": {
+        "worstCaseGwei": "1170000",
+        "expected": "sponsored, I1 realised+unspent=settled"
+      },
+      "receipt": {
+        "tx": "0x1e3ae6335bba1d4551dab2b80c42454fd3c2691dfa3c39d0f70fb083c7a7a6d1",
+        "block": 34440348,
+        "status": 1
+      },
+      "wei": {
+        "realisedGwei": "680425",
+        "unspentGwei": "243420",
+        "settledGwei": "923845",
+        "depositBeforeWei": "100000000000000000",
+        "depositAfterWei": "99319575000000000"
+      },
+      "source": "evidence/full-stack-redeploy/HANDLEOPS_S2.md"
+    },
+    {
+      "id": "op1-singleton-failed",
+      "kind": "erc4337-userop",
+      "prediction": {
+        "worstCaseGwei": "1170000",
+        "expected": "sponsored"
+      },
+      "receipt": {
+        "tx": "0x512b8f821d881833f7abccd82bf2038a87c6fa027ed4b11c11ac5314cbe78cda",
+        "block": 34355831,
+        "status": 0
+      },
+      "wei": {},
+      "outcome": "FAILED FailedOp AA95 out of gas \u2014 prediction did NOT match; disclosed, diagnosed, not counted as success",
+      "source": "app/src/data/liveEvidence.ts"
+    },
+    {
+      "id": "willpay-adapter-ledger",
+      "kind": "native-adapter-honest-boundary",
+      "prediction": {
+        "expected": "checkPayment Decision 0/8/9 parity only"
+      },
+      "receipt": {
+        "tx": "0xec7dd2426b6024189063290e5fea39c63e149254ace9d0cb5289cb3557ebcb9c",
+        "block": 34422035,
+        "status": 1,
+        "contract": "0x044636D5c9C8c1d8061FACBBa4722183f3242DfA"
+      },
+      "wei": {
+        "fundsHeldWei": "0"
+      },
+      "outcome": "Deployed policy ledger; holds no funds, pays no gas, no live native 0x53 sponsorship claimed",
+      "source": "evidence/native-willpay-adapter/results.json"
+    }
+  ]
+}

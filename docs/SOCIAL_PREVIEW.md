@@ -14,7 +14,7 @@ to prepare it at the right size, and the exact steps.
   locally (~64 KB, under GitHub's 1 MB limit; verified 1280×640 PNG).
   It is a text/stat card, **not** a dashboard screenshot, so it makes
   no live-state claim; the counts on it (Foundry 1,762/0/0, SDK
-  351/351, app 735/735, detector 419/419) plus the "5 live UserOps
+  351/351, app 747/747, detector 419/419) plus the "5 live UserOps
   (op1-op5) — full-stack grant + op5, I1 wei-exact" line are current
   at regeneration. (The previous card still showed 1,628/672.)
   Regenerate before upload if counts change:

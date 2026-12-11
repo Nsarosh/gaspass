@@ -46,6 +46,7 @@ import { derivePosture, snapshotPosture, VERIFIED_DEPLOYMENT_RECORD } from '../t
 import { UNLIMITED } from '../adapter';
 import { PostureBlock, ProvenanceLine } from '../components/TrustStatus';
 import { FirstScreenProof } from '../components/FirstScreenProof';
+import { computeRunway, recordedBurnSamplesWei, recordedDeposits } from '../runway';
 import type { ScreenProps } from './common';
 
 type Range = '7' | '14';
@@ -253,6 +254,33 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
         connectionLoading={connection.loading}
         blockNumber={connection.data?.blockNumber}
       />
+
+      {/* Water-level / runway: recorded deposits + realised burn, honest UNKNOWN. */}
+      {!demo ? (
+        <Card className="section-gap">
+          <CardHead title="Sponsor water level / runway"
+            sub="Recorded EntryPoint deposits (dated evidence) ÷ mean realised burn of settled live ops — estimate only; live deposit above supersedes when read"
+            right={<Badge tone="info">Verified record</Badge>} />
+          <div className="table-wrap"><table className="data">
+            <thead><tr><th>Topology</th><th>Recorded deposit (wei)</th><th>As of block</th><th>Runway at mean burn</th></tr></thead>
+            <tbody>
+              {recordedDeposits().map((d) => {
+                const r = computeRunway(d.depositWei, recordedBurnSamplesWei());
+                return (<tr key={d.topology}><td>{d.topology}</td>
+                  <td className="num">{d.depositWei.toLocaleString('en-US')}</td>
+                  <td className="num">{d.asOfBlock.toLocaleString()}</td>
+                  <td className="num">{r.status === 'known' ? `~${r.opsRemaining?.toLocaleString('en-US')} ops` : 'UNKNOWN'}</td></tr>);
+              })}
+              <tr><td>live-read deposit</td>
+                <td className="num">{paymaster.data ? paymaster.data.deposit.toLocaleString('en-US') : 'UNKNOWN'}</td>
+                <td className="num">—</td>
+                <td className="num">{paymaster.data
+                  ? `~${computeRunway(paymaster.data.deposit, recordedBurnSamplesWei()).opsRemaining?.toLocaleString('en-US')} ops`
+                  : 'UNKNOWN'}</td></tr>
+            </tbody></table></div>
+          <p className="secondary text-125">{computeRunway(1n, recordedBurnSamplesWei()).basis} Native SponsorRegistry water level is not read here — no such claim is made.</p>
+        </Card>
+      ) : null}
 
       {loading ? (
         <div className="metric-grid section-gap">

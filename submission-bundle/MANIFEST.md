@@ -39,15 +39,17 @@ Demo v4 PUBLISHED (2026-12-12, owner-approved upload as-is): https://github.com/
 
 Gap 1–4 integration (2026-12-12): registration/track owner pack + final Dec 15 email draft (registration/track UNCONFIRMED, nothing submitted/emailed), registration-ready `ISponsor.willPay` native sponsor `GasPassNativeSponsor` (+34 tests, undeployed/unregistered/unfunded; deployed ledger parity-only, organizer-gated), R-23/streams hardening evidence (+48 tests, stream-settled I1 wei-exact locally; R-23 still OPEN, streams OFF), SDK bundler taxonomy/backoff (+32 mock-transport tests; local/mock proven, live unproven). Counts exact: Foundry 1,762/0/0 (110 suites), SDK 351/351 (21 files), app 735/735, detector 419/419, intelligence 40/40, monitor 59/59; demo v4 recording SDK 315, current 351. New bundle docs: `submission/REGISTRATION_TRACK_OWNER_PACK.md`, `submission/EMAIL_FINAL_DRAFT_DEC15.md`, `feature-ui/R23_STREAMS_HARDENING.md`; mirrors re-synced byte-identical; manifest regenerated exact (125 files total, 124 listed + MANIFEST). No deploy/spend/tx/submit/email.
 
+Competitor deep-analysis S3 (2026-12-12): claims.json prediction→receipt→wei + verifier (judge-repro step 6), README judging-criteria/bare-clone table, dashboard water-level/runway panel (app 747/747), fairness/parallel-safety note, willPay exact-edge preview matrix; mirrors re-synced. Bundle: 128 files total (127 listed + MANIFEST). No deploy/spend/tx/submit/email; native 0x53 not live-funded, R-23 OPEN, streams OFF.
+
 | File | Bytes | SHA-256 (first 16) |
 |---|---:|---|
-| `EVIDENCE_PACK_INDEX.md` | 17,092 | `e28851b4eafd48d0` |
+| `EVIDENCE_PACK_INDEX.md` | 17,577 | `a68446dd6adfd1b5` |
 | `FINAL_SUBMISSION_SUMMARY.md` | 8,663 | `7ca8941db755506e` |
-| `PROJECT_README.md` | 41,279 | `255dc38d446acc60` |
-| `README.md` | 5,912 | `232064e44a9c3f38` |
+| `PROJECT_README.md` | 42,552 | `fda14db0c842500f` |
+| `README.md` | 5,912 | `dd4c6a0c3ec78a8b` |
 | `SOURCE_REFERENCE.md` | 4,647 | `87ad57519335c053` |
 | `SUBMISSION_CHECKLIST.md` | 12,479 | `9f97cb6c28662581` |
-| `SUBMISSION_README.md` | 23,363 | `c0eb46e011e2a1fa` |
+| `SUBMISSION_README.md` | 23,363 | `f2da48455f004eff` |
 | `SUBMISSION_ROUTE_AND_READINESS.md` | 10,144 | `43858b8eb3cc2639` |
 | `audit/ARCHITECTURE_REVIEW.md` | 9,963 | `2303be8209283fc5` |
 | `audit/BUG_FIX_REPORT.md` | 11,773 | `4f713e05dbd4fb18` |
@@ -75,6 +77,7 @@ Gap 1–4 integration (2026-12-12): registration/track owner pack + final Dec 15
 | `evidence/challenge-sponsor/scripts/verify-receipts.mjs` | 3,764 | `a5114205616740f4` |
 | `evidence/challenge-sponsor/step0-results.json` | 17,428 | `c4da7c15a16e0155` |
 | `evidence/challenge-sponsor/verification.json` | 3,796 | `4e69993f9122c68f` |
+| `evidence/claims.json` | 6,934 | `704e88dd09634036` |
 | `evidence/full-stack-redeploy/GRANT_STEP19_S1.md` | 7,287 | `b2146f0610a2de79` |
 | `evidence/full-stack-redeploy/HANDLEOPS_S2.md` | 4,885 | `9866ac1f54a6a2fc` |
 | `evidence/full-stack-redeploy/PREFLIGHT.md` | 10,186 | `c6febb38d7333716` |
@@ -98,15 +101,16 @@ Gap 1–4 integration (2026-12-12): registration/track owner pack + final Dec 15
 | `feature-ui/CI.md` | 7,324 | `6915e58c24a231db` |
 | `feature-ui/COMPONENT_INVENTORY.md` | 6,755 | `fb7dbfea0dd65e82` |
 | `feature-ui/DASHBOARD_GUIDE.md` | 15,940 | `1b0f4c3815d25eb1` |
-| `feature-ui/DEMO_SCRIPT.md` | 8,375 | `c676723ed3712556` |
-| `feature-ui/EVALUATOR_CHECKLIST.md` | 15,864 | `5a135127f0a4b66d` |
+| `feature-ui/DEMO_SCRIPT.md` | 8,375 | `e457bc996f819ff0` |
+| `feature-ui/EVALUATOR_CHECKLIST.md` | 15,864 | `13a8632b34077a67` |
 | `feature-ui/EXPLAINABILITY.md` | 6,455 | `e010cfeeab3953bd` |
-| `feature-ui/FAQ.md` | 16,773 | `7a2fe202bef47494` |
+| `feature-ui/FAIRNESS_PARALLEL_SAFETY.md` | 3,124 | `e85259bc6958b1f1` |
+| `feature-ui/FAQ.md` | 16,773 | `80b892cc7505c0a4` |
 | `feature-ui/FEATURE_EXPANSION_REPORT.md` | 18,325 | `c5307c59cae192e5` |
 | `feature-ui/FRONTEND_ARCHITECTURE.md` | 8,445 | `27c4606ddab9fb45` |
 | `feature-ui/HOSTED_DEMO_PLAN.md` | 3,324 | `65de9e36a3f0340c` |
 | `feature-ui/INTEGRATION_GUIDE.md` | 14,755 | `9f7e7c443c25c44c` |
-| `feature-ui/LIMITATIONS.md` | 24,525 | `05fe6a740286751a` |
+| `feature-ui/LIMITATIONS.md` | 24,525 | `4877715c89b230fd` |
 | `feature-ui/NATIVE_WILLPAY_ADAPTER.md` | 19,875 | `6cabb6f88643f251` |
 | `feature-ui/PHASE_1_COMPLETION_REPORT.md` | 8,560 | `8c4ae17dc4ddeb08` |
 | `feature-ui/PREFLIGHT_CLI.md` | 8,430 | `df8243f38d830f43` |
@@ -119,6 +123,7 @@ Gap 1–4 integration (2026-12-12): registration/track owner pack + final Dec 15
 | `feature-ui/UIUX_TRUST_OVERHAUL_REPORT.md` | 5,345 | `3a255d3067c6e818` |
 | `feature-ui/UI_DESIGN_SYSTEM.md` | 8,370 | `3f90632674a2ae17` |
 | `feature-ui/UI_TEST_REPORT.md` | 8,350 | `2de6cdb57d5cedf1` |
+| `feature-ui/WILLPAY_PREVIEW_MATRIX.md` | 2,029 | `ef5521a13993939f` |
 | `screenshots/01-overview-dark.png` | 179,510 | `0bdfbbc7d29214df` |
 | `screenshots/02-sponsorship-dark.png` | 187,370 | `ad6940bba432102a` |
 | `screenshots/03-policy-engine-dark.png` | 185,598 | `83dbc9f689789060` |
@@ -154,14 +159,14 @@ Gap 1–4 integration (2026-12-12): registration/track owner pack + final Dec 15
 | `screenshots/frost-live-proof-dark.png` | 185,446 | `2e56385736622a27` |
 | `screenshots/frost-live-security-dark.png` | 187,984 | `d1019b4b11a2fd3c` |
 | `screenshots/screenshot-report.json` | 7,920 | `a0653673c9ac4e0c` |
-| `submission/DEADLINE_REGISTRATION_CHECKLIST.md` | 6,938 | `6e704e43adcebf70` |
+| `submission/DEADLINE_REGISTRATION_CHECKLIST.md` | 6,938 | `07d67af2d66020d7` |
 | `submission/EMAIL_DECISION_BRIEF_DEC15.md` | 7,070 | `9a7aa1afe46e9b15` |
 | `submission/EMAIL_FINAL_DRAFT_DEC15.md` | 5,227 | `7d8d58ad2d7677f1` |
-| `submission/FINAL_FORM_DRAFT.md` | 33,120 | `3681240a3ed5cd76` |
+| `submission/FINAL_FORM_DRAFT.md` | 33,120 | `68e9427d93971168` |
 | `submission/FULL_STACK_REDEPLOY_PLAN.md` | 19,995 | `894c2d5f2ec3f974` |
 | `submission/LIVE_PROOF_PLAN.md` | 19,431 | `1a3b6b8f96a8a046` |
-| `submission/README.md` | 1,946 | `b95909d905cb3bb1` |
+| `submission/README.md` | 1,946 | `5d0fe6826d9193ae` |
 | `submission/REGISTRATION_TRACK_OWNER_PACK.md` | 10,988 | `68d9d6232c478dfd` |
-| `submission/SUBMISSION_DAY_RUNBOOK.md` | 11,870 | `af78a2bedd61180a` |
+| `submission/SUBMISSION_DAY_RUNBOOK.md` | 11,870 | `d31852a4bb470a88` |
 | `submission/SUBMISSION_PREVIEW.png` | 524,093 | `4c7f2037ff0ae946` |
-| `submission/make_preview.py` | 10,013 | `458c1d39e5966517` |
+| `submission/make_preview.py` | 10,013 | `0c33a41ca17c77f9` |
