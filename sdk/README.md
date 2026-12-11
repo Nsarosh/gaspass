@@ -6,9 +6,10 @@ contracts in `../contracts/` (registry, paymaster, stream controller,
 NFT entitlement, self-defending controller, reservation, trust registry)
 against the canonical EntryPoint v0.7.0.
 
-> **Status (2026-12-12):** npm package `gaspass-sdk` v0.1.0 submitted
-> to the npm registry (staged release; public install opens after
-> maintainer 2FA approval of the staged version).
+> **Status (2026-12-12):** published on npm as
+> [`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk) v0.1.0
+> (`npm install gaspass-sdk`; preflight CLI via
+> `npx gaspass-preflight`).
 > SDK test suite **372/372**. Contracts are **live on Pharos Atlantic**
 > (singleton + per-policy unit + scoped-enforcement proof unit +
 > full-stack unit; 5 sponsored UserOps via direct `handleOps`, I1

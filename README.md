@@ -20,7 +20,10 @@ quickstart below, a curated simulation/explainability/reconcile/
 preflight test subset, and the recorded Decision-parity cases, with
 an honest PASS/FAIL verdict and non-zero exit on any failure; no
 wallet, signing, secrets, or transaction). Or just the quickstart:
-`npm --prefix sdk run example:quickstart`. Preflight-guard CLI demo:
+`npm --prefix sdk run example:quickstart`. SDK published on npm:
+[`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk) v0.1.0
+(`npm install gaspass-sdk`; preflight CLI `npx gaspass-preflight`).
+Preflight-guard CLI demo:
 `npm --prefix sdk run preflight -- --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02`
 (preflight only — no transaction sent; `sdk/PREFLIGHT_CLI.md`). See
 [Quickstart](#quickstart-offline-no-transaction) and
