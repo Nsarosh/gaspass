@@ -495,7 +495,8 @@ export interface TrustOverview {
  * (see `sponsorIntelligence.ts`): `fallbackEvents` (D2 fallback
  * episodes are inferred by the detector from SpendSettled
  * settlements — no dedicated on-chain event exists) and
- * `detectorAlerts` (no detector feed is wired into the adapter).
+ * `detectorAlerts` (the adapter does not scan logs; Sponsor/AI
+ * Intelligence call the browser-local detector feed directly).
  * The demo adapter returns labelled DEMO rows for both.
  */
 export interface SponsorIntelligence {
@@ -521,9 +522,9 @@ export interface SponsorIntelligence {
   securityEvents: PagedList<SecurityEvent>;
   /** Quota-violation events — the quota/budget-code subset of `securityEvents`. */
   quotaViolations: PagedList<SecurityEvent>;
-  /** D2 fallback episodes — unavailable in live mode (no detector feed). */
+  /** Detector-inferred D2 episodes — unavailable via the adapter in live mode (observed fallback-kind feed events are screen-level, Sponsor Intelligence). */
   fallbackEvents: PagedList<SecurityEvent>;
-  /** Detector/monitor alerts — unavailable in live mode (no detector feed). */
+  /** Detector/monitor alerts — unavailable via the adapter in live mode (observed warning/critical feed events are screen-level, Sponsor/AI Intelligence). */
   detectorAlerts: PagedList<DetectorAlert>;
 }
 
@@ -606,7 +607,9 @@ export interface GasPassAdapter {
    * budget, quota, stream, paymaster deposit, expectedDeposit and
    * defender on-chain; the history sections reuse the existing list
    * methods (unavailable without an indexer); D2 fallback events and
-   * detector alerts are unavailable (no detector feed). Demo mode
+   * detector alerts are unavailable through the adapter (it does not
+   * scan logs; the bounded browser-local feed is screen-level on
+   * Sponsor/AI Intelligence). Demo mode
    * returns labelled DEMO data for every section.
    */
   getSponsorIntelligence(policyId: Hex, user: Address): Promise<SponsorIntelligence>;

@@ -98,14 +98,16 @@ const NO_INDEXER =
 const NO_RESERVATION_SOURCE =
   'Reservation history is unavailable in live mode: no SponsorshipReservation contract is deployed and there is no indexer over its ReservationCreated / ReservationSettled events. Nothing is shown rather than invented rows.';
 
-/** Feature 4: D2 fallback episodes and detector alerts have no live
- *  source the dashboard can read. There is no dedicated fallback
+/** Feature 4: detector-inferred D2 episodes have no dedicated
+ *  on-chain source, and adapter detector alerts have no adapter
+ *  source. There is no dedicated fallback
  *  event in the contracts — the detector infers fallback episodes
- *  from SpendSettled settlements — and no detector feed is wired into
- *  the adapter. Both sections are therefore unavailable in live mode;
- *  run detector/monitor/gaspass_monitor.py for the live picture. */
+ *  from SpendSettled settlements — and the adapter does not scan logs.
+ *  Both adapter sections are therefore unavailable in live mode; the
+ *  bounded browser-local feed is wired at screen level on Sponsor/AI
+ *  Intelligence (src/detectorFeed.ts). */
 const NO_DETECTOR_FEED =
-  'Unavailable in this adapter section: the aggregated intelligence read does not scan logs. The AI Intelligence screen wires a live detector feed directly (src/detectorFeed.ts — bounded read-only eth_getLogs scan with labelled window); D2 fallback episodes here remain unavailable rather than invented rows.';
+  'Unavailable in this adapter section: the aggregated intelligence read does not scan logs. Sponsor/AI Intelligence wire the live detector feed directly (src/detectorFeed.ts — bounded browser-local read-only eth_getLogs scan, singleton plus unit/proof paymasters when configured, labelled window, UNKNOWN when unavailable); detector-inferred D2 episodes remain unavailable rather than invented rows.';
 
 /**
  * `expectedDeposit()` is NOT in the generated paymaster ABI
@@ -1072,7 +1074,8 @@ export class LiveAdapter implements GasPassAdapter {
    * lifecycle when a stream is linked. The history sections reuse
    * listTransactions / listSecurityEvents — unavailable without an
    * indexer. D2 fallback events and detector alerts are unavailable
-   * (NO_DETECTOR_FEED): the dashboard has no detector feed.
+   * (NO_DETECTOR_FEED): the adapter does not scan logs; the feed is
+   * screen-level on Sponsor/AI Intelligence.
    */
   getSponsorIntelligence(policyId: Hex, user: Address): Promise<SponsorIntelligence> {
     return this.inflight.run(`getSponsorIntelligence:${policyId.toLowerCase()}:${user.toLowerCase()}`, () => this.getSponsorIntelligenceImpl(policyId, user));

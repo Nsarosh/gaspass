@@ -447,7 +447,7 @@ export function deriveRiskSignals(ctx: IntelligenceContext): RiskSignal[] {
     signals.push(unknownSignal('detector-feed', 'Detector / monitor feed', 'detector section not loaded'));
   } else if (intel.detectorAlerts.unavailableReason) {
     signals.push(unknownSignal('detector-feed', 'Detector / monitor feed',
-      `no detector feed is wired into this dashboard: ${sanitizeEvidenceText(intel.detectorAlerts.unavailableReason, 200)}`));
+      `adapter detector section unavailable (no live feed result loaded): ${sanitizeEvidenceText(intel.detectorAlerts.unavailableReason, 200)}`));
   } else {
     const alerts = intel.detectorAlerts.items;
     const critical = alerts.filter((a) => a.severity === 'critical').length;

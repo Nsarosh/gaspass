@@ -122,7 +122,7 @@ function StreamsOffPanel() {
       <Card className="section-gap">
         <CardHead
           title="Why there is no stream to show"
-          sub="Live deployment state, verified in the Phase 8.5.76 live proof"
+          sub="Deployment state verified in the dated Phase 8.5.76 live proof (2026-12-11); current reads above/below are separate"
         />
         <dl className="kv">
           <dt>Stream controller</dt>
@@ -132,14 +132,14 @@ function StreamsOffPanel() {
           <dt>Streams linked</dt>
           <dd>0 — the quota read links no stream for any user</dd>
           <dt>Settlement mode</dt>
-          <dd>Base-only — all settled live UserOps (op2/op3/op4) settled with stream portion 0</dd>
+          <dd>Base-only — all settled verified live UserOps in the dated record (op2/op3/op4, 2026-12-11) settled with stream portion 0</dd>
           <dt>Stream-settled I1</dt>
           <dd>Unproven — needs a stream controller plus a stream-settled op</dd>
         </dl>
         <p className="secondary text-13 mb-0">
           {OPEN_LIMITATIONS.streamsOff.body}
         </p>
-        <ProvenanceLine provenance={{ kind: 'record', detail: 'Phase 8.5.76 live proof — zero-address controller' }} />
+        <ProvenanceLine provenance={{ kind: 'record', detail: 'Phase 8.5.76 live proof (2026-12-11, dated) — zero-address controller' }} />
       </Card>
 
       <Card className="section-gap">
@@ -413,7 +413,7 @@ export function Streams({ adapter, query, refreshTick }: ScreenProps) {
             <p className="muted text-125 mt-6 mb-0">
               Fallback status: {adapter.source === 'demo'
                 ? 'demo data — any fallback rows above are labelled DEMO sample events.'
-                : 'no D2 fallback events are available live (no detector feed wired, no dedicated fallback event in the contracts).'}
+                : 'detector-inferred D2 fallback episodes are unavailable live (no dedicated fallback event in the contracts); observed fallback-kind events from the bounded browser-local feed are on Sponsor Intelligence.'}
             </p>
           </Card>
         </>

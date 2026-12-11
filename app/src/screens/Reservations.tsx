@@ -305,12 +305,12 @@ export function Reservations({ adapter, query, refreshTick }: ScreenProps) {
         </p>
       </Card>
 
-      {/* Live evidence — the only real reserve() calls.
+      {/* Live evidence — dated verified reserve() calls (2026-12-11).
           Demo rows below are labelled DEMO; these four are measured. */}
       <Card className="section-gap">
         <CardHead
-          title="Live reservations — the only real ones"
-          sub="Each live UserOp was preceded by a mined reserve() for its exact hash. Worst case 1,170,000 gwei each."
+          title="Live reservations — dated verified record (2026-12-11)"
+          sub="Each of the four verified live UserOps was preceded by a mined reserve() for its exact hash. Worst case 1,170,000 gwei each. Historical record, not a live feed."
         />
         <div className="table-wrap">
           <table className="data">

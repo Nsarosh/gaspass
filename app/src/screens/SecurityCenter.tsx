@@ -22,12 +22,17 @@
  * HONESTY RULES for this screen:
  * - The monitor panel is a POINT-IN-TIME SNAPSHOT (Phase 8.5.76,
  *   pinned block 34,357,252, 2026-12-11 ~04:04 Dhaka), NOT a live
- *   feed: no detector feed is wired into the dashboard, there is no
- *   webhook endpoint, and the daemon run was bounded (~15 min). The
- *   snapshot is labelled with its age on every render.
- * - D2 fallback events + detector alerts are UNAVAILABLE live (no
- *   detector feed, no dedicated fallback event). The reason is shown,
- *   never invented rows. Demo mode shows labelled DEMO rows.
+ *   feed: this screen does not run the browser-local detector feed
+ *   (that bounded scan runs only on Sponsor/AI Intelligence), there
+ *   is no webhook endpoint, and the daemon run was bounded (~15 min).
+ *   The snapshot is labelled dated with its age on every render.
+ * - Detector alerts / D2 fallback sections here come from the adapter
+ *   intelligence seam, which does not scan logs, so they are
+ *   unavailable on THIS screen live; observed warning/critical and
+ *   fallback-kind events are on Sponsor/AI Intelligence. Detector-
+ *   inferred D2 episodes remain unavailable everywhere (no dedicated
+ *   fallback event). Reasons are shown, never invented rows. Demo
+ *   mode shows labelled DEMO rows.
  * - The live activity table contains ONLY the four live UserOps
  *   (op1–op4). No other "attacks" or "detections" are claimed.
  * - R-23 stays OPEN; F-S1-1 is PROVEN by test; fail-closed accepted by owner decision
@@ -151,7 +156,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
   const snap = useMemo(() => snapshotPosture(), []);
   const snapshotProv: Provenance = {
     kind: 'record',
-    detail: `monitor snapshot, block ${snap.block.toLocaleString('en-US')}`,
+    detail: `dated monitor snapshot 2026-12-11 ~04:04 Dhaka, block ${snap.block.toLocaleString('en-US')}`,
     age: snap.ageLabel,
   };
   const sessionProv: Provenance =
@@ -189,9 +194,9 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
     );
   }, [refSearch, refCategory, refSort]);
 
-  /** Filterable activity: live mode shows ONLY the four live UserOps
-   *  (the complete live activity record); demo mode shows the adapter's
-   *  labelled DEMO events. Nothing else is ever listed as activity. */
+  /** Filterable activity: live mode shows ONLY the four verified live
+   *  UserOps from the dated record (2026-12-11); demo mode shows the
+   *  adapter's labelled DEMO events. Feed events live on Sponsor/AI. */
   const activityRows: ActivityRow[] = useMemo(() => {
     if (adapter.source === 'demo') {
       return (events.data?.items ?? []).map((e) => ({
@@ -244,7 +249,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
     <div>
       <div className="page-head">
         <h1>Security Center</h1>
-        <p>Security operations: monitor snapshot, defender, detector alerts, fallback events, and attack replay.</p>
+        <p>Security operations: dated monitor snapshot (2026-12-11), defender reads, detector/fallback availability, and attack replay. The live browser-local detector feed runs on Sponsor/AI Intelligence, not here.</p>
       </div>
 
       <Tabs
@@ -282,15 +287,17 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
             <PostureBlock
               title="Historical monitor snapshot — not a live feed"
               posture={snap}
-              meta={`block ${snap.block.toLocaleString('en-US')} · snapshot ${snap.ageLabel} · storm ${storm.count}/${storm.threshold}${MONITOR_SNAPSHOT.attention ? ' · attention flag set' : ''}`}
+              meta={`2026-12-11 ~04:04 Dhaka · block ${snap.block.toLocaleString('en-US')} · snapshot ${snap.ageLabel} · storm ${storm.count}/${storm.threshold}${MONITOR_SNAPSHOT.attention ? ' · attention flag set' : ''}`}
             />
           </div>
           <p className="secondary" style={{ fontSize: 12.5, marginTop: 8 }}>
             The monitor verdict at snapshot time was {MONITOR_SNAPSHOT.verdict}
             {MONITOR_SNAPSHOT.attention ? ' with an attention flag (hence DEGRADED above)' : ''} — a
-            point-in-time record from Phase 8.5.76 (2026-12-11 ~04:04 Dhaka). No detector feed is
-            wired into this dashboard, so nothing here refreshes live and the snapshot must not be
-            read as current monitoring. R-23 remains OPEN (see below).
+            point-in-time record from Phase 8.5.76 (2026-12-11 ~04:04 Dhaka). This screen does
+            not run the live detector feed — that bounded browser-local scan (singleton plus
+            unit/proof paymasters when configured) runs only on Sponsor/AI Intelligence — so
+            these snapshot figures do not refresh here and must not be read as current
+            monitoring. R-23 remains OPEN (see below).
           </p>
 
           <div className="kv-grid section-gap" aria-label="Monitor snapshot figures">
@@ -427,7 +434,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
                 <CardHead title="Monitor heartbeat & last synchronization" sub="What is — and is not — being watched right now" />
                 <dl className="kv">
                   <dt>Last verified run</dt><dd className="num">2026-12-11 ~04:04 Dhaka · pinned block {MONITOR_SNAPSHOT.pinnedBlock.toLocaleString('en-US')} (latest seen {MONITOR_SNAPSHOT.latestBlock.toLocaleString('en-US')})</dd>
-                  <dt>Live feed</dt><dd><Badge tone="warning">Not wired</Badge><span className="secondary" style={{ fontSize: 12.5 }}> — no detector feed reaches this dashboard</span></dd>
+                  <dt>Live feed</dt><dd><Badge tone="warning">Not on this screen</Badge><span className="secondary" style={{ fontSize: 12.5 }}> — the bounded browser-local detector feed scans only while Sponsor/AI Intelligence are open; it does not refresh this dated snapshot and is not background monitoring</span></dd>
                   <dt>Daemon</dt><dd>{MONITOR_SNAPSHOT.daemon.note}</dd>
                   <dt>Webhook</dt><dd>{MONITOR_SNAPSHOT.webhook.configured ? 'Configured' : <Badge tone="neutral">No endpoint configured</Badge>}<span className="secondary" style={{ fontSize: 12.5 }}> — {MONITOR_SNAPSHOT.webhook.note}</span></dd>
                   <dt>Stream cancellations</dt><dd>{MONITOR_SNAPSHOT.streamCancellations.reason}</dd>
@@ -439,7 +446,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
 
           <div className="grid cols-2 section-gap">
             <Card>
-              <CardHead title="Detector alerts" sub="From the sponsor-intelligence seam — unavailable live (no detector feed)" />
+              <CardHead title="Detector alerts" sub="Adapter seam on this screen — unavailable live here; observed alerts are on Sponsor/AI Intelligence" />
               {intelligence.loading ? (
                 <SkeletonCard />
               ) : intelligence.error ? (
@@ -447,14 +454,14 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
               ) : intelligence.data?.detectorAlerts.unavailableReason ? (
                 <>
                   <EmptyState title="Detector alerts unavailable" body={intelligence.data.detectorAlerts.unavailableReason} />
-                  <ProvenanceLine provenance={{ kind: 'unavailable', reason: 'no detector feed is wired into this dashboard — alerts are never simulated as live' }} />
+                  <ProvenanceLine provenance={{ kind: 'unavailable', reason: 'adapter seam does not scan logs — live observed alerts are on Sponsor/AI Intelligence; never simulated as live here' }} />
                 </>
               ) : intelligence.data ? (
                 <>
                   {adapter.source === 'demo' ? <p className="muted" style={{ fontSize: 12.5 }}>DEMO rows — invented sample alerts for exercising the UI.</p> : null}
                   <ActivityTimeline
                     sortable
-                    provenance={adapter.source === 'demo' ? { kind: 'demo', detail: 'invented sample alerts' } : { kind: 'unavailable', reason: 'no detector feed is wired into this dashboard' }}
+                    provenance={adapter.source === 'demo' ? { kind: 'demo', detail: 'invented sample alerts' } : { kind: 'unavailable', reason: 'adapter seam does not scan logs — live feed is on Sponsor/AI Intelligence' }}
                     items={intelligence.data.detectorAlerts.items.map((a) => ({
                       id: a.id,
                       timestamp: a.timestamp,
@@ -468,7 +475,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
               ) : null}
             </Card>
             <Card>
-              <CardHead title="D2 fallback events" sub="Fallback episodes inferred from settlements — unavailable live" />
+              <CardHead title="D2 fallback events" sub="Detector-inferred episodes — unavailable live; observed fallback-kind events are on Sponsor Intelligence" />
               {intelligence.loading ? (
                 <SkeletonCard />
               ) : intelligence.error ? (
@@ -476,14 +483,14 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
               ) : intelligence.data?.fallbackEvents.unavailableReason ? (
                 <>
                   <EmptyState title="D2 fallback events unavailable" body={intelligence.data.fallbackEvents.unavailableReason} />
-                  <ProvenanceLine provenance={{ kind: 'unavailable', reason: 'no detector feed and no dedicated fallback event in the contracts' }} />
+                  <ProvenanceLine provenance={{ kind: 'unavailable', reason: 'detector-inferred D2 episodes unavailable — no dedicated fallback event in the contracts' }} />
                 </>
               ) : intelligence.data ? (
                 <>
                   {adapter.source === 'demo' ? <p className="muted" style={{ fontSize: 12.5 }}>DEMO rows — invented sample fallback episodes for exercising the UI.</p> : null}
                   <ActivityTimeline
                     sortable
-                    provenance={adapter.source === 'demo' ? { kind: 'demo', detail: 'invented sample fallback episodes' } : { kind: 'unavailable', reason: 'no detector feed; fallback episodes are inferred, not emitted' }}
+                    provenance={adapter.source === 'demo' ? { kind: 'demo', detail: 'invented sample fallback episodes' } : { kind: 'unavailable', reason: 'D2 episodes are inferred, not emitted — observed fallback-kind events only, on Sponsor Intelligence' }}
                     items={intelligence.data.fallbackEvents.items.map((e) => ({
                       id: e.id,
                       timestamp: e.timestamp,
@@ -495,8 +502,9 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
                 </>
               ) : null}
               <p className="muted" style={{ fontSize: 12.5, marginTop: 10, marginBottom: 0 }}>
-                Live truth: 0 named fallback events fired in the full monitor scan — the 1 storm signal
-                was a lone base-only SpendSettled (op3), not a fallback episode.
+                Dated snapshot truth (2026-12-11 ~04:04 Dhaka): 0 named fallback events fired in
+                that monitor scan — the 1 storm signal was a lone base-only SpendSettled (op3),
+                not a fallback episode.
               </p>
             </Card>
           </div>
@@ -508,7 +516,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
               <dl className="kv">
                 <dt>Trigger class 1</dt><dd>Not proven closed — no evidence in the live record closes it</dd>
                 <dt>Trigger class 2</dt><dd>Not proven closed — no evidence in the live record closes it</dd>
-                <dt>Live attacks observed</dt><dd>None — the live record contains 3 UserOps, 0 attacks, and no detected event is labelled malicious without evidence</dd>
+                <dt>Live attacks observed</dt><dd>None in the dated verified record (2026-12-11) — 4 UserOps (3 included, 1 failed bundle), 0 attacks, and no detected event is labelled malicious without evidence</dd>
                 <dt>Replay coverage</dt><dd>Attack Replay tab — local SIMULATIONS of the validation rules, not on-chain proof</dd>
               </dl>
             </Card>
@@ -516,7 +524,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
               <CardHead title="F-S1-1 halt events" sub={OPEN_LIMITATIONS.fs11.title} />
               <p style={{ marginTop: 0 }}>{OPEN_LIMITATIONS.fs11.body}</p>
               <dl className="kv">
-                <dt>Live halt events</dt><dd><Badge tone="success">0</Badge><span className="secondary" style={{ fontSize: 12.5 }}> — monitor HEALTHY, defender not tripped, both paymasters isLive</span></dd>
+                <dt>Live halt events</dt><dd><Badge tone="success">0</Badge><span className="secondary" style={{ fontSize: 12.5 }}> — in the dated snapshot (2026-12-11 ~04:04 Dhaka) the monitor was HEALTHY, defender not tripped, singleton + unit paymasters isLive</span></dd>
                 <dt>Sticky-halt test</dt><dd>Exists and passes (proven by test, not by a live event)</dd>
                 <dt>Funding bounds</dt><dd className="num">δ = {formatWeiShort(1_000_000_000_000_000n)} · halt bound = {formatWeiShort(60_000_000_000_000_000n)}</dd>
               </dl>
@@ -524,8 +532,8 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
           </div>
 
           <Card className="section-gap">
-            <CardHead title="System health & topology" sub="Live deployment wiring from the Phase 8.5.76 artifacts" />
-            <GasPassNetworkDiagram provenance={{ kind: 'record', detail: 'Phase 8.5.76 deployment wiring' }} />
+            <CardHead title="System health & topology" sub="Deployment wiring from the dated Phase 8.5.76 artifacts (2026-12-11) — historical record, not a current read" />
+            <GasPassNetworkDiagram provenance={{ kind: 'record', detail: 'Phase 8.5.76 deployment wiring (2026-12-11, dated record)' }} />
             <dl className="kv" style={{ marginTop: 12 }}>
               <dt>EntryPoint v0.7</dt><dd className="mono">{LIVE_ADDRESSES.entryPoint}</dd>
               <dt>Registry</dt><dd className="mono">{LIVE_ADDRESSES.registry}</dd>
@@ -539,7 +547,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
 
           <Card className="section-gap">
             <CardHead
-              title={adapter.source === 'demo' ? 'Activity — demo events' : 'Activity — the complete live record (4 UserOps)'}
+              title={adapter.source === 'demo' ? 'Activity — demo events' : 'Activity — dated verified live record (4 UserOps, 2026-12-11)'}
               sub="Filterable. Click a row (or focus it and press Enter) for the transaction detail drawer. A detected event is never called malicious without evidence."
             />
             <div className="field-row" style={{ marginBottom: 12 }}>
@@ -570,7 +578,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
               {filteredActivity.length} of {activityRows.length} row(s) shown.
             </p>
             {filteredActivity.length === 0 ? (
-              <EmptyState title="No activity matches" body="Adjust the search or severity filter. In live mode the complete record is 3 UserOps — nothing else exists to list." />
+              <EmptyState title="No activity matches" body="Adjust the search or severity filter. In live mode this table lists the dated verified record of 4 UserOps (2026-12-11); live feed events are on Sponsor/AI Intelligence." />
             ) : (
               <div className="table-wrap">
                 <table className="data">
@@ -618,7 +626,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
             provenance={
               adapter.source === 'demo'
                 ? { kind: 'demo', detail: 'invented sample events for exercising the UI' }
-                : { kind: 'record', detail: 'the 4 live UserOps (op4 direct handleOps, bundler unproven) — the complete live record' }
+                : { kind: 'record', detail: 'the 4 verified live UserOps (2026-12-11; op4 direct handleOps, bundler unproven) — dated record, not a feed' }
             }
           />
 
@@ -806,7 +814,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
             provenance={
               adapter.source === 'demo'
                 ? { kind: 'demo', detail: 'invented sample events' }
-                : { kind: 'unavailable', reason: 'no indexer / detector feed — live history resolves to the unavailable state below' }
+                : { kind: 'unavailable', reason: 'no indexer on this screen — live history unavailable here; bounded feed events are on Sponsor/AI Intelligence' }
             }
           />
           {events.loading ? (

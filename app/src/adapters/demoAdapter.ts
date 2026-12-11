@@ -805,7 +805,8 @@ export class DemoAdapter implements GasPassAdapter {
   // live EntryPoint deposit) — healthy, ~4 orders of magnitude inside
   // the 0.06-ether halt bound. Fallback episodes and detector alerts
   // are invented DEMO rows: the live adapter returns both sections as
-  // unavailable (no detector feed), so these rows exist only to
+  // unavailable through the adapter (it does not scan logs; the live
+  // feed is screen-level on Sponsor/AI Intelligence), so these rows exist only to
   // exercise the UI. The demo dataset has no quota-violation events,
   // so that section is honestly empty here.
   async getSponsorIntelligence(policyId: Hex, user: Address): Promise<SponsorIntelligence> {

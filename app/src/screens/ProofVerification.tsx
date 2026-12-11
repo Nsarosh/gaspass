@@ -17,8 +17,10 @@
  * - Uncomfortable rows are shown, not softened: D-3 REFUTED, D-6 NOT
  *   PROVEN, the open limitations. (Foundry suite fully green since
  *   Phase 8.5.96; current 1,665/0/0.)
- * - The monitor snapshot is POINT-IN-TIME (pinned block 34,357,252),
- *   not a live feed — its age is shown. */
+ * - The monitor snapshot is POINT-IN-TIME (pinned block 34,357,252,
+ *   2026-12-11 ~04:04 Dhaka), not a live feed — its date/age is shown.
+ *   The browser-local detector feed (Sponsor/AI Intelligence only)
+ *   does not refresh this evidence record. */
 import { useMemo, useState } from 'react';
 import {
   LIVE_ADDRESSES,
@@ -112,7 +114,9 @@ export function ProofVerification() {
           <strong>EVIDENCE RECORD — not demo data, not a live feed.</strong> The values below are the verified
           Atlantic deployment (Phases 8.5.74 / 8.5.76, commit <code className="mono">91998ce</code>), copied from
           the cited reports. They do not change with the demo/live toggle. The monitor snapshot is point-in-time
-          (pinned block 34,357,252, 2026-12-11 ~04:04 Dhaka) — the dashboard has no live detector feed.
+          (pinned block 34,357,252, 2026-12-11 ~04:04 Dhaka). The live detector feed is a
+          separate bounded browser-local scan on Sponsor/AI Intelligence only; it does not
+          refresh this record.
         </span>
       </div>
 
@@ -317,18 +321,19 @@ export function ProofVerification() {
           <Card className="section-gap">
             <CardHead
               title="Monitor snapshot — historical record"
-              sub="Phase 8.5.76, S3 final public run — POINT IN TIME, not a live feed"
+              sub="Phase 8.5.76, S3 final public run (2026-12-11 ~04:04 Dhaka) — POINT IN TIME, not a live feed"
             />
             <PostureBlock
               title="Historical monitor snapshot — not a live feed"
               posture={snap}
-              meta={`block ${snap.block.toLocaleString('en-US')} · snapshot ${snap.ageLabel} · storm ${MONITOR_SNAPSHOT.storm.count}/${MONITOR_SNAPSHOT.storm.threshold}${MONITOR_SNAPSHOT.attention ? ' · attention flag set' : ''}`}
+              meta={`2026-12-11 ~04:04 Dhaka · block ${snap.block.toLocaleString('en-US')} · snapshot ${snap.ageLabel} · storm ${MONITOR_SNAPSHOT.storm.count}/${MONITOR_SNAPSHOT.storm.threshold}${MONITOR_SNAPSHOT.attention ? ' · attention flag set' : ''}`}
             />
             <p className="secondary" style={{ fontSize: 12.5, marginTop: 8 }}>
               Monitor verdict at snapshot time: {MONITOR_SNAPSHOT.verdict}
               {MONITOR_SNAPSHOT.attention ? ' with an attention flag (hence DEGRADED above)' : ''}. This is a
-              point-in-time record, not current monitoring — the dashboard has no detector feed wired,
-              so do not read it as “currently healthy”.
+              point-in-time record, not current monitoring — the bounded browser-local detector
+              feed on Sponsor/AI Intelligence does not refresh it, so do not read it as
+              “currently healthy”.
             </p>
             <div className="divider" />
             <dl className="kv">
@@ -339,7 +344,7 @@ export function ProofVerification() {
               <dt>Scan window</dt><dd className="num">blocks {MONITOR_SNAPSHOT.window.fromBlock.toLocaleString('en-US')} → {MONITOR_SNAPSHOT.window.toBlock.toLocaleString('en-US')}</dd>
               <dt>Attention flag</dt><dd>{MONITOR_SNAPSHOT.attention ? MONITOR_SNAPSHOT.attentionReason : 'None.'}</dd>
               <dt>Webhook</dt><dd>Not configured anywhere; the POST mechanism was proven against a local listener only. Live delivery is unexercised.</dd>
-              <dt>Daemon</dt><dd>Bounded ~15-minute / 9-run long-run only — all HEALTHY, consecutive_errors 0, clean SIGTERM stop. Not a multi-hour stability proof.</dd>
+              <dt>Daemon</dt><dd>Dated run (2026-12-11): bounded ~15-minute / 9-run long-run only — all HEALTHY, consecutive_errors 0, clean SIGTERM stop. Not a multi-hour stability proof.</dd>
             </dl>
           </Card>
         </>
@@ -522,15 +527,19 @@ export function ProofVerification() {
             <p className="evidence-source">Source: owner decision B-1:1 (see dashboard footer disclosure)</p>
           </Card>
           <Card className="section-gap">
-            <CardHead title="No bundler, no indexer, no detector feed" sub="Infrastructure the dashboard does not have — and says so" right={<Badge tone="warning">Open</Badge>} />
+            <CardHead title="No bundler, no indexer; detector feed is browser-local only" sub="Infrastructure limits, stated plainly" right={<Badge tone="warning">Open</Badge>} />
             <p style={{ fontSize: 13.5 }}>
               No public ERC-4337 bundler exists for Pharos Atlantic; the dashboard performs reads only and never
               needs one. No indexer exists, so live history lists resolve to an explicit “unavailable — no indexer”
-              empty state (the one exception is getTransactionByHash, a bounded point lookup). No detector feed is
-              wired, so D2 fallback events and detector alerts are unavailable live. No bundler runs locally (direct
-              handleOps demo path).
+              empty state (the one exception is getTransactionByHash, a bounded point lookup). The
+              detector feed is a bounded read-only scan in this browser, only while Sponsor/AI
+              Intelligence are open (singleton plus unit/proof paymasters when configured,
+              registry, defender, EntryPoint; labelled window, UNKNOWN on failure/empty) — no
+              hosted backend, indexer, or background monitoring. Detector-inferred D2 fallback
+              episodes remain unavailable (no dedicated fallback event); observed fallback-kind
+              events are not inferred episodes. No bundler runs locally (direct handleOps demo path).
             </p>
-            <p className="evidence-source">Source: app/README.md; app/src/adapter.ts; FEATURE_EXPANSION_REPORT.md §7.8</p>
+            <p className="evidence-source">Source: app/src/detectorFeed.ts; app/src/adapter.ts; app/src/screens/SponsorIntelligence.tsx; app/src/screens/AiIntelligence.tsx</p>
           </Card>
         </>
         </div>

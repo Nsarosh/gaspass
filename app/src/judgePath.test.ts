@@ -77,9 +77,14 @@ check('judge path covers proof, transactions, judge-repro, limitations',
 /* Limitations: the uncomfortable rows are present, not softened. */
 check('limitations include R-23 OPEN',
   LIMITATIONS_SUMMARY.some((r) => r.title.includes('R-23')));
-check('limitations include streams OFF and QuotaEngine advisory-only',
+check('limitations include streams OFF, QuotaEngine advisory-only, and browser-local bounded detector feed (never unwired/no-feed)',
   LIMITATIONS_SUMMARY.some((r) => r.title.includes('Streams OFF')) &&
-    LIMITATIONS_SUMMARY.some((r) => r.title.includes('advisory-only')));
+    LIMITATIONS_SUMMARY.some((r) => r.title.includes('advisory-only')) &&
+    LIMITATIONS_SUMMARY.some((r) => /browser-local and bounded/.test(`${r.title} ${r.detail}`) &&
+      r.detail.includes('Sponsor/AI') && r.detail.includes('D2') &&
+      r.detail.includes('2026-12-11')) &&
+    LIMITATIONS_SUMMARY.every((r) => !/unwired|no detector feed/i.test(`${r.title} ${r.detail}`)) &&
+    JUDGE_STEPS.every((s) => !/unwired|no detector feed/i.test(`${s.detail} ${s.notProven}`)));
 check('no limitation row claims production readiness',
   LIMITATIONS_SUMMARY.every((r) => !/production-ready/i.test(`${r.title} ${r.detail}`)));
 

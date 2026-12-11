@@ -83,8 +83,8 @@ function makeIntel(overrides: Partial<SponsorIntelligence> = {}): SponsorIntelli
       }],
     },
     quotaViolations: { items: [] },
-    fallbackEvents: { items: [], unavailableReason: 'no detector feed' },
-    detectorAlerts: { items: [], unavailableReason: 'no detector feed wired' },
+    fallbackEvents: { items: [], unavailableReason: 'adapter section unavailable — D2 episodes inferred, not emitted' },
+    detectorAlerts: { items: [], unavailableReason: 'adapter section unavailable — feed is screen-level on Sponsor/AI Intelligence' },
   };
   return { ...base, ...overrides };
 }

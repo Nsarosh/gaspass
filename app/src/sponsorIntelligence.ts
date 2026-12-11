@@ -28,12 +28,13 @@
  *   violation categories (src/rejections.ts): QUOTA_EXCEEDED,
  *   DAILY_SPEND_EXCEEDED, RATE_LIMITED, MAX_SPEND_PER_TX_EXCEEDED,
  *   SPONSOR_BUDGET_EXHAUSTED, PAYMASTER_DEPOSIT_TOO_LOW.
- * - D2 fallback episodes and detector alerts have NO on-chain source
- *   the dashboard can read: there is no dedicated fallback event in
- *   the contracts (the detector infers fallback episodes from
- *   SpendSettled settlements) and no detector feed is wired into the
- *   adapter. The live adapter therefore returns those two sections as
- *   unavailable with the reason — the UI renders the reason as an
+ * - Detector-inferred D2 episodes have no dedicated on-chain event
+ *   (inferred from SpendSettled settlements) and remain unavailable.
+ *   Detector alerts / observed fallback-kind events come from the
+ *   bounded browser-local feed at screen level (Sponsor/AI
+ *   Intelligence, src/detectorFeed.ts), not through the adapter: the
+ *   live adapter returns those two sections as unavailable with the
+ *   reason, and screens without the feed render that reason as an
  *   explicit empty state, never invented rows.
  */
 
@@ -190,9 +191,11 @@ export function isRejectedAttempt(status: string): boolean {
   return status === 'rejected-preflight' || status === 'rejected-onchain' || status === 'reverted';
 }
 
-/** One detector/monitor alert, as surfaced by the dashboard.
- *  The live adapter has no detector feed, so live rows never exist —
- *  only the demo adapter returns rows, labelled DEMO. */
+/** One detector/monitor alert row from the adapter seam. The live
+ *  adapter does not scan logs, so live adapter rows never exist —
+ *  only the demo adapter returns rows, labelled DEMO. Live observed
+ *  warning/critical events are feed rows on Sponsor/AI Intelligence,
+ *  not this type. */
 export interface DetectorAlert {
   id: string;
   timestamp: bigint;

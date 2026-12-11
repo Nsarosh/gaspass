@@ -110,7 +110,7 @@ export const JUDGE_STEPS: readonly JudgeStep[] = [
     detail:
       'docs/LIMITATIONS.md and docs/EVALUATOR_CHECKLIST.md map every claim to its evidence file, hash, or command.',
     notProven:
-      'No production-ready claim: streams OFF, QuotaEngine advisory-only, detector feed unwired in the dashboard, agent audits only.',
+      'No production-ready claim: streams OFF, QuotaEngine advisory-only, detector feed browser-local/bounded on Sponsor/AI screens only (no hosted backend/indexer/background monitor; D2 episodes unavailable), agent audits only.',
     href: `${REPO}/docs/LIMITATIONS.md`,
     linkLabel: 'LIMITATIONS.md',
     external: true,
@@ -143,9 +143,9 @@ export const LIMITATIONS_SUMMARY: readonly LimitationRow[] = [
       'Only the four verified live UserOps are stated as history; op4 used direct handleOps.',
   },
   {
-    title: 'Detector feed unwired in dashboard',
+    title: 'Detector feed is browser-local and bounded',
     detail:
-      'Live monitor runs as detector/monitor/gaspass_monitor.py; the dashboard shows a labelled snapshot, never a live feed.',
+      'It scans live only while Sponsor/AI Intelligence are open (singleton plus unit/proof paymasters when configured, registry, defender, EntryPoint; labelled window, UNKNOWN on failure/empty) — no hosted backend, indexer, or background monitoring, and detector-inferred D2 episodes remain unavailable. The monitor snapshot elsewhere is a dated historical record (2026-12-11 ~04:04 Dhaka, pinned block 34,357,252), not refreshed by the feed; detector/monitor/gaspass_monitor.py is the separate daemon.',
   },
   {
     title: 'ScopedAuthorization live on proof unit only',

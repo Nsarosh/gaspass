@@ -30,9 +30,15 @@
  *   (~/workspace/pharos-gaspass/deployments/atlantic-testnet.json,
  *   commit 91998ce, verified true, streamsEnabled false).
  * - The monitor snapshot is a POINT-IN-TIME snapshot (pinned block
- *   34,357,252, 2026-12-11 ~04:04 Dhaka). It is NOT a live feed: the
- *   dashboard has no detector feed wired, so screens must label it as
- *   a snapshot and show its age, never as current monitoring.
+ *   34,357,252, 2026-12-11 ~04:04 Dhaka). It is NOT a live feed and
+ *   must be labelled dated with its age, never as current monitoring.
+ *   Separately, a browser-local live detector feed (src/detectorFeed.ts)
+ *   scans a bounded, labelled block window only while the Sponsor/AI
+ *   Intelligence screens are open — singleton paymaster plus the
+ *   per-policy unit and ScopedAuthorization proof paymasters when
+ *   configured, registry, defender, EntryPoint — and reports UNKNOWN
+ *   on failure/empty window. It is not a hosted backend, indexer, or
+ *   background monitor, and it does not refresh this snapshot.
  */
 
 export const GWEI_WEI = 1_000_000_000n;
@@ -474,12 +480,12 @@ export const OPEN_LIMITATIONS = {
     body: 'No live instance exists: 0 PostOpRevertReason events in the full scan (34,330,630 → 34,356,977), and the event does not exist in the GasPass contracts (it exists only in the EntryPoint v0.7 interface). Decoder self-test passed on synthetic vectors only.',
   },
   detectorFeed: {
-    title: 'D2 fallback events + detector alerts — unavailable live',
-    body: 'No detector feed is wired into the dashboard and there is no dedicated fallback event in the contracts (the detector infers fallback episodes from SpendSettled settlements). The UI shows the reason, never invented rows.',
+    title: 'Detector feed — browser-local and bounded; D2 episodes still unavailable',
+    body: 'The live detector feed (src/detectorFeed.ts) is a bounded read-only eth_getLogs scan in this browser, run only while the Sponsor/AI Intelligence screens are open: singleton paymaster plus per-policy unit and ScopedAuthorization proof paymasters when configured, registry, defender, and EntryPoint over a labelled block window, UNKNOWN on failure or an empty window. It is not a hosted backend, indexer, or background monitor, and screens that do not run it (including the adapter intelligence sections) show the reason rather than rows. Detector-inferred D2 fallback episodes remain unavailable: there is no dedicated fallback event in the contracts and episodes are inferred from SpendSettled settlements — observed fallback-kind events on Sponsor Intelligence are not inferred episodes. The dated monitor snapshot (2026-12-11 ~04:04 Dhaka, pinned block 34,357,252) is a historical record, not refreshed by the feed.',
   },
   liveAdapter: {
-    title: 'Dashboard live reads — read-only RPC, no indexer / detector feed / bundler',
-    body: 'The hosted dashboard defaults to live read-only RPC reads of the configured Atlantic contracts (LIVE only where actually read; RPC failure shows NOT CONNECTED / UNKNOWN). No detector feed, no indexer, no bundler. History lists resolve to an explicit "unavailable — no indexer" state in live mode, and stream/trust reads report UNCONFIGURED (none deployed).',
+    title: 'Dashboard live reads — read-only RPC; no indexer / bundler; detector feed is browser-local',
+    body: 'The hosted dashboard defaults to live read-only RPC reads of the configured Atlantic contracts (LIVE only where actually read; RPC failure shows NOT CONNECTED / UNKNOWN). No indexer and no bundler exist; the only detector feed is the bounded browser-local scan on the Sponsor/AI Intelligence screens (singleton/unit/proof paymasters when configured, labelled window, UNKNOWN when unavailable) — no hosted backend or background monitoring. History lists resolve to an explicit "unavailable — no indexer" state in live mode, and stream/trust reads report UNCONFIGURED (none deployed).',
   },
   residueDrift: {
     title: 'Residue drift — open question',
@@ -491,7 +497,7 @@ export const OPEN_LIMITATIONS = {
   },
   fs11: {
     title: 'F-S1-1 — PROVEN by test; fail-closed accepted by owner decision',
-    body: 'Any permissionless direct deposit above δ (0.001 ether) permanently bricks the paymaster for that policy (sticky halt). No live halt event occurred — the monitor stayed HEALTHY and both paymasters report isLive. Owner decision (2026-12-08): accept fail-closed, with monitoring and redeploy recovery as mandatory controls; locked surplus is never represented as recoverable, and this is not classified as fixed or discharged.',
+    body: 'Any permissionless direct deposit above δ (0.001 ether) permanently bricks the paymaster for that policy (sticky halt). No live halt event occurred in the dated record — the monitor snapshot (2026-12-11 ~04:04 Dhaka, pinned block 34,357,252) was HEALTHY and the singleton + unit paymasters then reported isLive (the later proof paymaster is a separate minimal unit). Owner decision (2026-12-08): accept fail-closed, with monitoring and redeploy recovery as mandatory controls; locked surplus is never represented as recoverable, and this is not classified as fixed or discharged.',
   },
 } as const;
 

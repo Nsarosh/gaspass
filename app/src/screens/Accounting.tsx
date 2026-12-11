@@ -9,9 +9,10 @@
  * HONESTY RULES:
  * - The verification status is COMPUTED from the evidence values
  *   (verifyLiveEvidence() + opAccounting()), never a hardcoded PASS.
- * - The only live UserOps are op1/op2/op3/op4. The history
- *   below is complete: there is no further live history, because
- *   there is no indexer — the screen says so instead of inventing rows.
+ * - The dated verified record (2026-12-11) is op1/op2/op3/op4.
+ *   With no indexer no fuller history is stated here — the screen
+ *   says so instead of inventing rows; the Sponsor/AI detector feed
+ *   does not refresh this ledger.
  * - The fully-configured QuotaEngine is never fed / never validated
  *   (advisory-only by owner decision) and is stated as a limitation, not
  *   presented as live.
@@ -100,7 +101,7 @@ export function Accounting({ adapter, query, refreshTick }: ScreenProps) {
       <SnapshotBanner title="Live evidence, not a live feed">
         Every record below is measured live data from {LIVE_EVIDENCE_SOURCE}. The verification
         statuses are computed from the values in each row (bigint, wei-exact) — none is a hardcoded
-        PASS. There are only four live UserOps in existence (op1–op4; op4 is the real ReferenceApp run(1) target call via direct handleOps, bundler unproven); no further history exists.
+        PASS. The dated verified record (2026-12-11) contains four live UserOps (op1–op4; op4 is the real ReferenceApp run(1) target call via direct handleOps, bundler unproven); with no indexer, no fuller history is stated here, and the browser-local detector feed on Sponsor/AI Intelligence does not refresh this ledger.
       </SnapshotBanner>
 
       <div className="section-head"><h2>I1 reconciliation ledger</h2><span className="section-sub">Computed in bigint, wei-exact — never a hardcoded PASS</span></div>
@@ -290,8 +291,8 @@ export function Accounting({ adapter, query, refreshTick }: ScreenProps) {
 
       <ProvenanceLine provenance={{ kind: 'record', detail: LIVE_EVIDENCE_SOURCE }} />
       <div className="footer-note">
-        Historical reconciliation: the four operations above are the complete live history — no
-        indexer exists, so no further history can be listed. The residue question (per-op noise vs
+        Historical reconciliation: the four operations above are the dated verified record
+        (2026-12-11) — no indexer exists, so no fuller history can be listed here. The residue question (per-op noise vs
         accumulating drift) is open with three mixed-sign samples (+2,517 / +807 / −826 gwei).
         Source: {LIVE_EVIDENCE_SOURCE}.
       </div>
