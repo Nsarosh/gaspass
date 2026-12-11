@@ -1,4 +1,4 @@
-# Native willPay Adapter — GasPassWillPayPolicy (Phase 8.5.97; deployed 2026-12-11)
+# Native willPay Adapter — GasPassWillPayPolicy (Phase 8.5.97; deployed 2026-12-11) + GasPassNativeSponsor (Gap 4; registration-ready, undeployed)
 
 > **Status: deployed as an own-funded, self-administered policy
 > ledger; Decision parity only.** `GasPassWillPayPolicy` is deployed on Pharos Atlantic (688689) at `0x044636D5c9C8c1d8061FACBBa4722183f3242DfA` (deploy tx `0xec7dd2426b6024189063290e5fea39c63e149254ace9d0cb5289cb3557ebcb9c`, block 34,422,035, code 6,438 B) as an **own-funded, self-administered policy ledger**: its budgets are accounting units granted by its owner; the contract holds no funds and pays no gas. Boundary checks against it demonstrate Decision 0/8/9 **parity of policy behaviour** only. This does **not** claim live native type-0x53 sponsorship through GasPass: payer registration and locked-balance funding in SponsorRegistry are organizer-gated (~200 PROS water level) and were not performed. ABI mismatch, stated plainly: our `checkPayment(address,address,bytes4,uint256,uint256) -> Decision` differs from ChallengeSponsor's `checkPayment(PaymentContext) -> (uint8,uint256,uint256)`; if the protocol calls the payer contract, this adapter as-is cannot answer. Full record: `evidence/native-willpay-adapter/`.
@@ -57,6 +57,9 @@ or consulted.
 | `contracts/native/IGasPassWillPayPolicy.sol` | Original interface + `Decision` struct + parity/local code documentation |
 | `contracts/native/GasPassWillPayPolicy.sol` | Implementation: roles, budgets, caps, allowlist, freeze, check/consume/settle |
 | `tests/unit/GasPassWillPayPolicy.t.sol` | Boundary-parity, isolation, caps, freeze, adversarial role/overflow tests, fuzz, gas measurement |
+| `contracts/native/ISponsor.sol` | Gap 4: `ISponsor.willPay(PaymentContext) returns (bool)` + evidenced `checkPayment` preview shape + evidenced SponsorRegistry views only |
+| `contracts/native/GasPassNativeSponsor.sol` | Gap 4: registration-ready ABI-compatible sponsor (per-sender-only writes, replay protection, caps/allowlist/freeze); **undeployed, unregistered, unfunded** |
+| `tests/unit/GasPassNativeSponsor.t.sol` | Gap 4 tests: selector pins, Decision parity, reserve-kept-on-revert, caps, freeze, roles, replay/caller model, multi-call/value/payerData, fuzz |
 
 ### Roles
 
@@ -202,3 +205,121 @@ forge test   # full suite
 - **R-23 remains OPEN** and is unaffected by this adapter.
 - Live evidence: `evidence/native-willpay-adapter/` (prediction,
   RESULT, results.json, execution script).
+
+## Registration-ready package — GasPassNativeSponsor (Gap 4, 2026-12-12)
+
+> **Status: implemented and tested locally; NOT deployed, NOT
+> registered, NOT funded. No live native type-0x53 sponsorship is
+> claimed.** This section supersedes the "ABI differs, so the protocol
+> cannot call this adapter as-is" limitation *for the new contract
+> only*: the deployed `GasPassWillPayPolicy` ledger above is unchanged
+> and still has the differing ABI. What remains blocked is everything
+> organizer-gated (registration, allowlist, locked-balance funding),
+> listed step-by-step below.
+
+### What was built
+
+- `contracts/native/ISponsor.sol` — `ISponsor` interface:
+  `willPay(PaymentContext) returns (bool)` (selector `0x1e0cf379`) and
+  the ChallengeSponsor-shaped preview
+  `checkPayment(PaymentContext) -> (uint8, uint256, uint256)`
+  (selector `0xba6e0dc6`), plus `ISponsorRegistryView` declaring only
+  the SponsorRegistry views evidenced in-repo
+  (`lockedBalanceOf`, `maxGasPriceOf`, `withdrawalOf`,
+  `getWithdrawDelayBlocks`).
+- `contracts/native/GasPassNativeSponsor.sol` — additive implementation.
+  Nothing existing imports it; the deployed ledger and all production
+  contracts are untouched.
+- `tests/unit/GasPassNativeSponsor.t.sol` — 34 tests (selector pins,
+  Decision 0/8/9 parity incl. exact-edge and +1-wei, reserve kept on
+  revert, per-tx/selector caps, target allowlist, multi-call, value
+  cap, payerData fail-closed, freeze global/per-sender, roles,
+  replay + caller model, registry-view helpers, fuzz). Reproduce:
+  `forge test --match-contract GasPassNativeSponsorTest -vv`.
+  Compiled runtime size 8,682 B (`forge build --sizes`, 2026-12-12),
+  well under the 24,576 B limit.
+
+### ABI provenance and assumptions (explicit, not invented)
+
+| Item | Basis | Confidence |
+|---|---|---|
+| `PaymentContext` 8-field tuple (`chainId, sender, nonce, gasLimit, maxFeePerGas, effectivePriorityFeePerGas, calls[], payerData`) | Called live read-only against ChallengeSponsor in `evidence/challenge-sponsor/scripts/step0-readonly.mjs`; Decision outcomes recorded | High for the tuple shape |
+| `checkPayment(PaymentContext) -> (uint8 decision, uint256 reserveWei, uint256 remainingWei)` | Same live evidence; codes 0/8/9 observed | High |
+| `willPay(PaymentContext) returns (bool)`, selector `0x1e0cf379` | Repo research report `reports/ORIGINAL_CAPABILITY_GAP_RESEARCH.md` Candidate D; selector re-derived locally from the tuple expansion and matching exactly. **No primary Pharos source is in this repo**; older repo docs calling "willPay" GasPass-only terminology predate that research | Medium — organizer confirmation required before registration |
+| `willPay` is state-changing and consumes the reserve upfront; rejection returns `false` rather than reverting | Inferred from observed native semantics (reserve deducted upfront, kept on target revert) + research note that the node calls as sender | Assumption — confirm with organizers |
+| Caller model: node calls `willPay` as the sender | Research report ("node calls as sender — no operator") | Assumption; contract also supports an owner-set `protocolCaller` if organizers state a different caller |
+| `payerData` semantics | Unverified in-repo | Fail-closed: non-empty `payerData` rejected until owner explicitly allows it |
+| SponsorRegistry registration/deposit ABI | **Not documented in this repo** | Not declared, not invented; organizer must supply it |
+
+### Design points that differ from the deployed ledger
+
+- **Per-sender-only writes** on the `willPay` path (sender ledger +
+  sender nonce record). No global-budget slot write, so sponsored
+  transactions do not serialize on a hot global counter under parallel
+  execution. The sponsor-wide bound is the sum of owner-issued
+  per-sender grants plus the protocol-side locked balance.
+- **Deterministic decision**: context + stored policy only; no block
+  timestamp/hash/number and no external calls inside
+  `willPay`/`checkPayment`. Registry views are separate read-only
+  helpers (`registryStatus()`), never consulted in the decision.
+- **Replay protection**: each `(sender, nonce)` consumes exactly once;
+  nonces may arrive out of order.
+- **Caller binding**: only the sender itself (or the owner-confirmed
+  `protocolCaller`) can consume; strangers, the operator, and even the
+  owner cannot drain another sender's budget by replaying a context.
+  Preview (`checkPayment`) is permissionless and view-only.
+- **Multi-call / value / payerData policy**: default single call
+  (evidenced ChallengeSponsor policy), owner may raise `maxCalls`;
+  every call's target/selector is checked; total call value is capped
+  (default 0 — sponsorship covers gas, not value); non-empty
+  `payerData` fails closed by default.
+- **Reserve kept on revert**: upfront deduction, no refund function;
+  operator-only `settle(sender, nonce, succeeded)` records accounting
+  only. Freeze (owner/guardian) blocks new consumption while
+  settlement still records.
+- Local Decision codes 1/2/3/4/6/7 are GasPass extensions (7 = nonce
+  already consumed); only 0/8/9 are parity. Code 5 remains reserved.
+
+### Organizer-gated registration / funding steps (NOT performed)
+
+No deployment, registration, funding, transaction, or signing was done
+for Gap 4. Before any live claim, in order, each needing explicit
+owner approval for the specific action:
+
+1. **Confirm the protocol ABI with Code Cao** (`code@pharos.xyz`, email
+   cutoff 16 Dec 21:59 Asia/Dhaka; draft in
+   `docs/submission/EMAIL_FINAL_DRAFT_DEC15.md` §4): `willPay`
+   signature/mutability/return semantics, who calls it (sender vs
+   protocol/registry address — set `protocolCaller` accordingly),
+   `payerData` semantics, and whether allowlisting is required.
+2. **Obtain the SponsorRegistry registration/deposit ABI** from the
+   organizers (not in this repo; do not guess function signatures).
+   Confirm the locked-balance water level (~200 PROS per repo
+   evidence; ChallengeSponsor's vault was ~410 PROS locked at a
+   20 gwei max-gas-price cap, withdraw delay 256 blocks — read-only
+   values from `evidence/challenge-sponsor/step0-results.json`) and
+   the max-gas-price cap that will apply to this payer.
+3. **Deploy** `GasPassNativeSponsor` (owner = sponsor, chainId 688689,
+   chosen per-tx reserve cap) — owner-approved transaction, recorded
+   with tx hash/block/code size like every prior deployment.
+4. **Configure policy**: grant per-sender budgets, set caps/allowlist,
+   appoint guardian + settlement operator, set `sponsorRegistry`
+   (Atlantic: `0x6971878d08a820dcd2ac83a879752788ade4f6c5`) and
+   `protocolCaller` if step 1 requires it. Verify read-only via
+   `checkPayment` boundary cases (exact-edge 0, +1 wei 9, 300,001 -> 8,
+   zero-budget 9) before funding.
+5. **Register + fund** through the organizer-supplied process:
+   allowlist if required, locked balance above the confirmed water
+   level. This is the step the team's own wallet cannot self-fund;
+   it needs organizer funding or an explicit owner funding decision.
+6. **Prove live** with a real type-0x53 sponsored transaction through
+   this payer (boundary + control, receipts, quota/locked-balance
+   deltas wei-exact), recorded as a new evidence pack. Only after this
+   step may any document claim live native sponsorship or a Track 1
+   (`Custom willPay Policy Contract`) entry in substance.
+
+Until step 6, the honest label everywhere is: **registration-ready
+adapter, Decision-parity tested locally, not live native
+sponsorship**; the recommended submission track remains
+`Preflight Guard / Monitor (SDK or CLI)`
+(`docs/submission/REGISTRATION_TRACK_OWNER_PACK.md` §3).

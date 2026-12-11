@@ -195,6 +195,9 @@ const ABI_EXEMPT_SOURCES = {
   'S3F1CodehashPin.sol': 'test/pin harness contracts, never deployed as product surface',
   'native/GasPassWillPayPolicy.sol': 'parity-only adapter, evidence scripts carry its ABI inline',
   'native/IGasPassWillPayPolicy.sol': 'interface only',
+  'native/ISponsor.sol': 'interface only (Gap 4 registration-ready willPay shape)',
+  'native/GasPassNativeSponsor.sol':
+    'registration-ready native sponsor, undeployed; no generated ABI yet',
 };
 for (const dir of ['contracts', 'contracts/native']) {
   for (const file of readdirSync(join(root, dir))) {

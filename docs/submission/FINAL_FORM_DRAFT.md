@@ -5,7 +5,7 @@ update of the Phase 8.5.98 draft. **Nothing in this file has been submitted
 or emailed.** (The demo video v3 release, the public repo, and the hosted demo
 https://nsarosh.github.io/gaspass/ are already live.) Owner final go + live-form screenshot
 remain hard gates (see `SUBMISSION_DAY_RUNBOOK.md`). Current evidence
-state: Foundry 1,680/0/0, SDK 319/319, app 735/735, detector 419/419,
+state: Foundry 1,714/0/0, SDK 319/319, app 735/735, detector 419/419,
 intelligence 40/40, monitor 59/59, submission bundle 122 files, kata evidence pack, `./judge-repro.sh`, preflight-guard CLI,
 deterministic AI Sponsorship Intelligence Suite (Risk Predictor +
 Attack Pattern Intelligence + Copilot, advisory-only, no LLM connected;
@@ -63,13 +63,15 @@ the ChallengeSponsor boundary evidence demonstrates exactly the guard
 behaviour (exact-edge approve / +1 wei reject / gas-limit reject). The
 Phase 8.5.97 preflight-guard CLI (`sdk/PREFLIGHT_CLI.md`) makes this
 literal: it is a runnable guard/monitor entry point, not just a library.
-The native willPay policy adapter does **not** change this
-recommendation: it is now deployed, but only as an own-funded,
-self-administered policy ledger demonstrating Decision 0/8/9 parity —
-it holds no funds, pays no gas, its ABI differs from
-ChallengeSponsor's, and no live native type-0x53 sponsorship is
-claimed (see §5), so it must not be presented as a live
-`Custom willPay Policy Contract` entry.
+The native willPay work does **not** change this recommendation: the
+deployed adapter is only an own-funded, self-administered policy
+ledger demonstrating Decision 0/8/9 parity (holds no funds, pays no
+gas, ABI differs from ChallengeSponsor's), and the Gap 4
+`GasPassNativeSponsor` ISponsor.willPay adapter is registration-ready
+only — undeployed, unregistered, unfunded, organizer-gated funding
+not performed — so neither may be presented as a live
+`Custom willPay Policy Contract` entry (see §5 and
+`REGISTRATION_TRACK_OWNER_PACK.md` §3 for the full 3-track mapping).
 **Owner to confirm** (ideally with Code Cao via the Dec 15 email brief):
 if the organisers prefer policy-contract entries regardless of mechanism,
 switch to track 1 and use the alternate one-liner in §3. Do not submit
@@ -277,14 +279,26 @@ registration and locked-balance funding in SponsorRegistry are
 organizer-gated (~200 PROS water level) and were not performed, and
 our checkPayment(address,address,bytes4,uint256,uint256) ABI differs
 from ChallengeSponsor's checkPayment(PaymentContext) ABI, so if the
-protocol calls the payer contract this adapter as-is cannot answer.
-Evidence also includes 35 local Foundry tests (boundary parity +
-adversarial roles/overflow/freeze + fuzz). Zero changes to the
-existing production contracts.
+protocol calls the payer contract this deployed ledger as-is cannot
+answer. Gap 4 therefore adds a separate, additive
+GasPassNativeSponsor (contracts/native/ISponsor.sol +
+GasPassNativeSponsor.sol): an ABI-compatible
+ISponsor.willPay(PaymentContext) returns (bool) adapter (selector
+0x1e0cf379) with the ChallengeSponsor-shaped checkPayment preview,
+per-sender-only writes, replay protection, caps/allowlist/freeze and
+reserve-kept-on-revert settlement, covered by 34 local Foundry tests.
+It is registration-ready only: undeployed, unregistered and unfunded,
+with organizer-gated SponsorRegistry registration/funding (~200 PROS
+water level) not performed and the willPay ABI provenance documented
+as repo research plus the evidenced PaymentContext tuple, not a
+primary Pharos source in the repo (docs/NATIVE_WILLPAY_ADAPTER.md).
+Evidence also includes 35 local Foundry tests for the deployed ledger
+(boundary parity + adversarial roles/overflow/freeze + fuzz). Zero
+changes to the existing production contracts.
 
 Tests: SDK 319/319 (incl. 14 preflight-CLI tests), dashboard app
-735/735, detector 419/419, intelligence 40/40, monitor 59/59; Foundry 1,680 passed /
-0 failed / 0 skipped (109 suites, exit 0 — fully green, incl. the 35
+735/735, detector 419/419, intelligence 40/40, monitor 59/59; Foundry 1,714 passed /
+0 failed / 0 skipped (110 suites, exit 0 — fully green, incl. the 35
 native willPay adapter tests; Phase 8.5.96 fixed the former 56
 failures + 2 skips, which were test-rig setup and outdated
 expectations, zero contract bugs). In-repo audits are agent/model
@@ -397,7 +411,7 @@ Full records: evidence/challenge-sponsor/RESULTS.md and JSON beside it in the re
 1. Clone https://github.com/Nsarosh/gaspass (public, main, MIT). Read README.md, then SUBMISSION_README.md and EVIDENCE_PACK_INDEX.md. Criterion-by-criterion evidence map + 5-minute judge path: docs/EVALUATOR_CHECKLIST.md.
 2. One-command reproduction (Node >= 20): ./judge-repro.sh from the repo root. It checks the environment, installs SDK dependencies once if needed (the one step that may need network; everything after runs offline), then runs the offline quickstart, a curated simulation/explainability/reconcile/preflight test subset, and the recorded Decision-parity cases, ending in an honest PASS/FAIL verdict with non-zero exit on any failure. No wallet, signing, secrets, or transaction. It does not run the full Foundry/app/SDK suites (step 4).
 3. Offline quickstart alone: npm --prefix sdk install (once, may need network), then npm --prefix sdk run example:quickstart. It simulates the exact quota edge (accept, Decision 0) and the +1 wei over-edge (reject, Decision 9 with remediation), reconciles boundary A and control B wei-exactly, then shows a 1-wei tamper flipping the verdict to mismatch. Expected output: docs/QUICKSTART.md. Preflight-guard CLI demo: npm --prefix sdk run preflight -- --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02 (preflight only, no transaction sent; sdk/PREFLIGHT_CLI.md lists the evidence-parity cases and exit codes).
-4. Test suites: npm --prefix sdk test (319/319; needs Anvil on PATH and forge build artifacts first — docs/QUICKSTART.md section 3 gives the exact order); dashboard app suite 735/735 (npm --prefix app test, Node >= 22.18); detector 419/419 + intelligence 40/40 + monitor 59/59 (python3 -m unittest discover -s detector/tests, detector/intelligence/tests, detector/monitor/tests; adversarial 83/85 with 2 documented expected-fail findings F3/F7). Foundry: 1,680 passed / 0 failed / 0 skipped (109 suites, fully green, exit 0).
+4. Test suites: npm --prefix sdk test (319/319; needs Anvil on PATH and forge build artifacts first — docs/QUICKSTART.md section 3 gives the exact order); dashboard app suite 735/735 (npm --prefix app test, Node >= 22.18); detector 419/419 + intelligence 40/40 + monitor 59/59 (python3 -m unittest discover -s detector/tests, detector/intelligence/tests, detector/monitor/tests; adversarial 83/85 with 2 documented expected-fail findings F3/F7). Foundry: 1,714 passed / 0 failed / 0 skipped (110 suites, fully green, exit 0).
 5. On-chain check: fetch the boundary/control tx hashes from any Atlantic RPC/explorer (eth_getTransactionReceipt); confirm receipt status, the QuotaReserved log, and quota/balance state at block-1 vs the receipt block; feed those values into reconcileReceipt (sdk/RECONCILE.md). Reconciliation proves supplied pieces agree; chain truth requires a receipt source you trust.
 6. Deployment verification script: scripts/VerifyDeployment.s.sol (historical result 24/0/0 at deployment commit 91998ce; record in deployments/atlantic-testnet.json).
 Kata evidence pack: evidence/challenge-sponsor/KATA_EVIDENCE.md. Native willPay adapter (deployed policy ledger, parity only): docs/NATIVE_WILLPAY_ADAPTER.md + evidence/native-willpay-adapter/. Live target call: evidence/live-target-call/. Demo video: https://github.com/Nsarosh/gaspass/releases/tag/demo-v4 (script docs/DEMO_SCRIPT.md). Architecture: docs/ARCHITECTURE_OVERVIEW.md. Limitations one-pager: docs/LIMITATIONS.md.

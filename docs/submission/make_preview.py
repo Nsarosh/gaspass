@@ -62,7 +62,8 @@ FIELDS = [
     ("Track  [OWNER / CODE CAO TO CONFIRM]",
      "Preflight Guard / Monitor (SDK or CLI)  — recommended; GasPass is "
      "ERC-4337, not native willPay (type 0x53), so the willPay track "
-     "would mislabel the mechanism.", False),
+     "would mislabel the mechanism (native willPay adapter is parity-only "
+     "ledger + registration-ready sponsor, not live). ", False),
     ("Short description",
      "GasPass is reusable gas-sponsorship infrastructure for the Pharos "
      "Atlantic testnet (chain ID 688689), built on the canonical "
@@ -99,7 +100,7 @@ FIELDS = [
      "Clone repo -> ./judge-repro.sh (one command: quickstart "
      "exact-edge accept / +1 wei reject / reconcile / 1-wei tamper, "
      "curated tests, preflight Decision-parity; honest PASS/FAIL). "
-     "Foundry 1,680/0/0, SDK 319/319, app 735/735, detector 419/419, "
+     "Foundry 1,714/0/0, SDK 319/319, app 735/735, detector 419/419, "
      "intelligence 40/40, monitor 59/59. "
      "[Full steps: draft section 10.]",
      False),
@@ -110,6 +111,9 @@ FIELDS = [
      "Decision 0/8/9, no transaction sent). Native willPay adapter: "
      "deployed parity-only policy ledger 0x044636D5c9C8c1d8061FACBBa4722183f3242DfA, "
      "35 tests, holds no funds/pays no gas, no live native sponsorship. "
+     "Gap 4 GasPassNativeSponsor: registration-ready ISponsor.willPay "
+     "adapter (34 tests), undeployed/unregistered/unfunded, "
+     "organizer-gated funding not performed. "
      "ScopedAuthorization proof unit + full-stack unit live (grant "
      "registered, live scope discrimination, op5 I1 wei-exact). "
      "Deterministic AI suite (no LLM, advisory-only); monitor 59/59 + "
@@ -128,8 +132,9 @@ FIELDS = [
      "[OWNER PLACEHOLDER — name/team, email, GitHub, Discord, Telegram "
      "as registered]", False),
     ("Demo video URL",
-     "https://github.com/Nsarosh/gaspass/releases/tag/demo-v3 "
-     "(direct asset gaspass-demo-v3.mp4; 2:30, captioned)", True),
+     "https://github.com/Nsarosh/gaspass/releases/tag/demo-v4 "
+     "(direct asset gaspass-demo-v4.mp4; 2:34, captioned; recording "
+     "shows SDK 315, current SDK 319)", True),
     ("Hosted demo URL",
      "https://nsarosh.github.io/gaspass/ (read-only, LIVE Atlantic default; DEMO toggle labelled)", True),
 ]
