@@ -11,6 +11,11 @@ import {
   type Provenance,
   type TrustState,
 } from '../trust';
+import {
+  ENVIRONMENT_DEFINITION,
+  ENVIRONMENT_LABEL,
+  type EnvironmentKind,
+} from '../judgePath';
 
 const STATE_CLASS: Record<TrustState, string> = {
   HEALTHY: 'healthy',
@@ -30,6 +35,27 @@ export function TrustStatePill({ state }: { state: TrustState }) {
     >
       <span className="trust-dot" aria-hidden="true" />
       {state}
+    </span>
+  );
+}
+
+/**
+ * Environment pill — the ONE visual language for LIVE / DEMO / UNKNOWN
+ * across routes (Day 2 UX). Same pill shape as TrustStatePill; the word
+ * is derived by judgePath.deriveEnvironmentKind, so LIVE appears only
+ * when this session's RPC check actually answered connected.
+ */
+export function EnvironmentPill({ kind }: { kind: EnvironmentKind }) {
+  const cls = kind === 'live' ? 'healthy' : kind === 'demo' ? 'degraded' : 'unknown';
+  return (
+    <span
+      className={`trust-pill env-pill ${cls}`}
+      role="img"
+      title={ENVIRONMENT_DEFINITION[kind]}
+      aria-label={`Environment ${ENVIRONMENT_LABEL[kind]}. ${ENVIRONMENT_DEFINITION[kind]}`}
+    >
+      <span className="trust-dot" aria-hidden="true" />
+      {ENVIRONMENT_LABEL[kind]}
     </span>
   );
 }

@@ -10,8 +10,11 @@
  * until contract addresses are configured. */
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { config } from './config';
-import { DemoAdapter } from './adapters/demoAdapter';
-import { LiveAdapter } from './adapters/liveAdapter';
+import type { GasPassAdapter } from './adapter';
+/* Adapters are lazy chunks (Day 2 UX bundle split): the live adapter
+ * carries the generated ABIs (~198 kB source) and the demo adapter its
+ * sample dataset — neither belongs in the index chunk, and only the
+ * selected environment's adapter is ever downloaded. */
 import {
   parseQuery,
   DEMO_QUERY,
@@ -20,7 +23,7 @@ import {
   isLiveDefaultQuery,
   type Query,
 } from './query';
-import { useDebouncedValue, useLoad } from './hooks';
+import { NoQueryError, useDebouncedValue, useLoad } from './hooks';
 import { useDashboardSettings, ThemeProvider } from './theme';
 import { Layout, ROUTE_TITLES, type RouteId } from './components/Layout';
 import { NotFound } from './screens/NotFound';
@@ -76,13 +79,36 @@ function Shell() {
     dataSource === 'demo' ? DEMO_QUERY : LIVE_DEFAULT_QUERY,
   );
 
-  const adapter = useMemo(
-    () =>
+  const [adapter, setAdapter] = useState<GasPassAdapter | null>(null);
+  const [adapterError, setAdapterError] = useState<string | null>(null);
+  const [adapterRetry, setAdapterRetry] = useState(0);
+  useEffect(() => {
+    let live = true;
+    // Clear immediately on environment switch: demo values must never
+    // render under a live label (or vice versa) while the chunk loads.
+    setAdapter(null);
+    setAdapterError(null);
+    const load =
       dataSource === 'demo'
-        ? new DemoAdapter()
-        : new LiveAdapter({ ...config, rpcUrl: rpcOverride ?? config.rpcUrl }),
-    [dataSource, rpcOverride],
-  );
+        ? import('./adapters/demoAdapter').then((m) => new m.DemoAdapter())
+        : import('./adapters/liveAdapter').then(
+            (m) => new m.LiveAdapter({ ...config, rpcUrl: rpcOverride ?? config.rpcUrl }),
+          );
+    load
+      .then((a) => {
+        if (live) setAdapter(a);
+      })
+      .catch((e: unknown) => {
+        if (live) {
+          setAdapterError(
+            `Could not load the ${dataSource} adapter chunk: ${e instanceof Error ? e.message : String(e)}`,
+          );
+        }
+      });
+    return () => {
+      live = false;
+    };
+  }, [dataSource, rpcOverride, adapterRetry]);
 
   const parsed = useMemo(() => parseQuery(query), [query]);
   // Screens read through the debounced parse (8.5.84, S3): typing in
@@ -90,8 +116,14 @@ function Shell() {
   // Data-source switches reset immediately (no demo/live leakage).
   const debouncedParsed = useDebouncedValue(parsed, 400, dataSource);
 
-  const connection = useLoad(() => adapter.getConnection(), [adapter, refreshTick]);
-  const verification = useLoad(() => adapter.getVerification(), [adapter, refreshTick]);
+  const connection = useLoad(
+    () => (adapter ? adapter.getConnection() : Promise.reject(new NoQueryError('Adapter loading…'))),
+    [adapter, refreshTick],
+  );
+  const verification = useLoad(
+    () => (adapter ? adapter.getVerification() : Promise.reject(new NoQueryError('Adapter loading…'))),
+    [adapter, refreshTick],
+  );
 
   useEffect(() => {
     const onHash = () => setRoute(routeFromHash());
@@ -142,7 +174,8 @@ function Shell() {
     [setRpcOverride],
   );
 
-  const screenProps = { adapter, query: debouncedParsed, refreshTick };
+  const readyProps = adapter ? { adapter, query: debouncedParsed, refreshTick } : null;
+  const needsAdapter = route !== 'developer' && route !== 'proof' && route !== 'settings' && route !== 'notfound';
   const refreshing = connection.loading || verification.loading;
 
   return (
@@ -156,7 +189,7 @@ function Shell() {
       onCloseMobile={() => setMobileOpen(false)}
       connection={connection.data}
       connectionLoading={connection.loading}
-      source={adapter.source}
+      source={dataSource}
       onRefresh={refresh}
       refreshing={refreshing}
     >
@@ -164,14 +197,14 @@ function Shell() {
           configured-address check / historical verified record as four
           separate axes (Phase 8.5.83) — never one merged verdict. */}
       <StatusStrip
-        source={adapter.source}
+        source={dataSource}
         connection={connection.data}
         verification={verification.data}
         lastRefresh={lastRefresh}
-        connectionLoading={connection.loading}
-        verificationLoading={verification.loading}
-        connectionError={connection.error?.message ?? null}
-        verificationError={verification.error?.message ?? null}
+        connectionLoading={connection.loading || !adapter}
+        verificationLoading={verification.loading || !adapter}
+        connectionError={adapter ? (connection.error?.message ?? null) : null}
+        verificationError={adapter ? (verification.error?.message ?? null) : null}
         onOpenProof={route === 'proof' ? undefined : () => navigate('proof')}
       />
       {/* Demo banner — NOT shown on Developer Hub / Proof & Verification:
@@ -179,7 +212,7 @@ function Shell() {
           carry their own banners saying so; the generic "every value on
           this screen is sample data" text would be false there. Also
           suppressed on the 404 screen, which loads no data at all. */}
-      {adapter.source === 'demo' && route !== 'developer' && route !== 'proof' && route !== 'notfound' ? (
+      {dataSource === 'demo' && route !== 'developer' && route !== 'proof' && route !== 'notfound' ? (
         <div className="banner demo" role="note">
           <span>
             <strong>DEMO ENVIRONMENT — sample data.</strong> The values on this screen are fixed
@@ -198,7 +231,7 @@ function Shell() {
       {/* Live RPC banner only once the check has actually answered (or
           failed): while it is pending the env-bar says UNKNOWN /
           checking, and this banner must not pre-claim a disconnection. */}
-      {adapter.source === 'live' &&
+      {dataSource === 'live' &&
       !connection.loading &&
       (connection.error !== null ||
         (connection.data !== null && connection.data.status !== 'connected')) ? (
@@ -267,7 +300,7 @@ function Shell() {
             />
             {parsed.streamIdError ? <div className="inline-error" id="q-stream-error" role="alert">{parsed.streamIdError}</div> : null}
           </div>
-          {adapter.source === 'live' && hasLiveDefaultQuery ? (
+          {dataSource === 'live' && hasLiveDefaultQuery ? (
             <>
               <p className="query-bar-note" role="note">
                 {isLiveDefaultQuery(query) ? (
@@ -290,7 +323,7 @@ function Shell() {
               ) : null}
             </>
           ) : null}
-          {adapter.source === 'demo' ? (
+          {dataSource === 'demo' ? (
             <button type="button" className="btn" onClick={() => setQuery(DEMO_QUERY)}>
               Load demo values
             </button>
@@ -298,22 +331,36 @@ function Shell() {
         </div>
       ) : null}
 
+      {needsAdapter && adapterError ? (
+        <div className="banner danger" role="alert">
+          <span>
+            <strong>Adapter failed to load.</strong> {adapterError} Current posture is
+            UNKNOWN — no values are shown rather than stale data.
+          </span>{' '}
+          <button type="button" className="btn" onClick={() => setAdapterRetry((t) => t + 1)}>
+            Retry
+          </button>
+        </div>
+      ) : needsAdapter && !adapter ? (
+        <SkeletonCard />
+      ) : null}
+
       {/* Each screen is wrapped in its own ErrorBoundary (Phase 8.5.79, S3):
           a render failure blanks that screen only, never the dashboard. */}
-      {route === 'overview' ? <ErrorBoundary screenName="Overview"><Suspense fallback={<SkeletonCard />}><Overview {...screenProps} /></Suspense></ErrorBoundary> : null}
-      {route === 'sponsorship' ? <ErrorBoundary screenName="Sponsorship"><Suspense fallback={<SkeletonCard />}><Sponsorship {...screenProps} /></Suspense></ErrorBoundary> : null}
-      {route === 'policies' ? <ErrorBoundary screenName="Policy Engine"><Suspense fallback={<SkeletonCard />}><Policies {...screenProps} /></Suspense></ErrorBoundary> : null}
-      {route === 'streams' ? <ErrorBoundary screenName="Gas Streams"><Suspense fallback={<SkeletonCard />}><Streams {...screenProps} /></Suspense></ErrorBoundary> : null}
-      {route === 'entitlements' ? <ErrorBoundary screenName="Entitlements"><Suspense fallback={<SkeletonCard />}><Entitlements {...screenProps} /></Suspense></ErrorBoundary> : null}
-      {route === 'transactions' ? <ErrorBoundary screenName="Transaction Explorer"><Suspense fallback={<SkeletonCard />}><TransactionExplorer {...screenProps} /></Suspense></ErrorBoundary> : null}
-      {route === 'reservations' ? <ErrorBoundary screenName="Reservation Monitor"><Suspense fallback={<SkeletonCard />}><Reservations {...screenProps} /></Suspense></ErrorBoundary> : null}
-      {route === 'security' ? <ErrorBoundary screenName="Security Center"><Suspense fallback={<SkeletonCard />}><SecurityCenter {...screenProps} /></Suspense></ErrorBoundary> : null}
-      {route === 'trust' ? <ErrorBoundary screenName="Trust & Reputation"><Suspense fallback={<SkeletonCard />}><Trust {...screenProps} /></Suspense></ErrorBoundary> : null}
-      {route === 'analytics' ? <ErrorBoundary screenName="Analytics"><Suspense fallback={<SkeletonCard />}><Analytics {...screenProps} /></Suspense></ErrorBoundary> : null}
-      {route === 'intelligence' ? <ErrorBoundary screenName="Sponsor Intelligence"><Suspense fallback={<SkeletonCard />}><SponsorIntelligence {...screenProps} /></Suspense></ErrorBoundary> : null}
-      {route === 'ai' ? <ErrorBoundary screenName="AI Intelligence"><Suspense fallback={<SkeletonCard />}><AiIntelligence {...screenProps} /></Suspense></ErrorBoundary> : null}
-      {route === 'optimizer' ? <ErrorBoundary screenName="Policy Optimizer"><Suspense fallback={<SkeletonCard />}><PolicyOptimizer {...screenProps} /></Suspense></ErrorBoundary> : null}
-      {route === 'accounting' ? <ErrorBoundary screenName="Accounting Center"><Suspense fallback={<SkeletonCard />}><Accounting {...screenProps} /></Suspense></ErrorBoundary> : null}
+      {readyProps && route === 'overview' ? <ErrorBoundary screenName="Overview"><Suspense fallback={<SkeletonCard />}><Overview {...readyProps} /></Suspense></ErrorBoundary> : null}
+      {readyProps && route === 'sponsorship' ? <ErrorBoundary screenName="Sponsorship"><Suspense fallback={<SkeletonCard />}><Sponsorship {...readyProps} /></Suspense></ErrorBoundary> : null}
+      {readyProps && route === 'policies' ? <ErrorBoundary screenName="Policy Engine"><Suspense fallback={<SkeletonCard />}><Policies {...readyProps} /></Suspense></ErrorBoundary> : null}
+      {readyProps && route === 'streams' ? <ErrorBoundary screenName="Gas Streams"><Suspense fallback={<SkeletonCard />}><Streams {...readyProps} /></Suspense></ErrorBoundary> : null}
+      {readyProps && route === 'entitlements' ? <ErrorBoundary screenName="Entitlements"><Suspense fallback={<SkeletonCard />}><Entitlements {...readyProps} /></Suspense></ErrorBoundary> : null}
+      {readyProps && route === 'transactions' ? <ErrorBoundary screenName="Transaction Explorer"><Suspense fallback={<SkeletonCard />}><TransactionExplorer {...readyProps} /></Suspense></ErrorBoundary> : null}
+      {readyProps && route === 'reservations' ? <ErrorBoundary screenName="Reservation Monitor"><Suspense fallback={<SkeletonCard />}><Reservations {...readyProps} /></Suspense></ErrorBoundary> : null}
+      {readyProps && route === 'security' ? <ErrorBoundary screenName="Security Center"><Suspense fallback={<SkeletonCard />}><SecurityCenter {...readyProps} /></Suspense></ErrorBoundary> : null}
+      {readyProps && route === 'trust' ? <ErrorBoundary screenName="Trust & Reputation"><Suspense fallback={<SkeletonCard />}><Trust {...readyProps} /></Suspense></ErrorBoundary> : null}
+      {readyProps && route === 'analytics' ? <ErrorBoundary screenName="Analytics"><Suspense fallback={<SkeletonCard />}><Analytics {...readyProps} /></Suspense></ErrorBoundary> : null}
+      {readyProps && route === 'intelligence' ? <ErrorBoundary screenName="Sponsor Intelligence"><Suspense fallback={<SkeletonCard />}><SponsorIntelligence {...readyProps} /></Suspense></ErrorBoundary> : null}
+      {readyProps && route === 'ai' ? <ErrorBoundary screenName="AI Intelligence"><Suspense fallback={<SkeletonCard />}><AiIntelligence {...readyProps} /></Suspense></ErrorBoundary> : null}
+      {readyProps && route === 'optimizer' ? <ErrorBoundary screenName="Policy Optimizer"><Suspense fallback={<SkeletonCard />}><PolicyOptimizer {...readyProps} /></Suspense></ErrorBoundary> : null}
+      {readyProps && route === 'accounting' ? <ErrorBoundary screenName="Accounting Center"><Suspense fallback={<SkeletonCard />}><Accounting {...readyProps} /></Suspense></ErrorBoundary> : null}
       {route === 'developer' ? <ErrorBoundary screenName="Developer Hub"><Suspense fallback={<SkeletonCard />}><DeveloperHub /></Suspense></ErrorBoundary> : null}
       {route === 'proof' ? <ErrorBoundary screenName="Proof & Verification"><Suspense fallback={<SkeletonCard />}><ProofVerification /></Suspense></ErrorBoundary> : null}
       {route === 'notfound' ? (
