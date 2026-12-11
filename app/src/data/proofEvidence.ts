@@ -140,11 +140,11 @@ export const PROOF_LEDGER_HEADLINE = {
 
 export const TEST_EVIDENCE = {
   foundry: {
-    passed: 1_762,
+    passed: 1_856,
     failed: 0,
     skipped: 0,
-    total: 1_762,
-    note: 'Current: 1,830/0/0 (113 suites, exit 0, fully green; +35 native willPay adapter tests Phase 8.5.97, +37 ScopedAuthorization scope-enforcement, +29 Day 1 S1-02/03/04 security-fix tests, +37 R-23 cumulative-loss/redeploy-readiness tests, +15 DeployFullStackUnit G-1 tests, +34 Gap 4 GasPassNativeSponsor tests, +48 Gap 2 R-23/streams hardening tests 2026-12-12). The former 56 failures + 2 skips were 21 test-rig setup + 35 outdated expectations, zero contract bugs.',
+    total: 1_856,
+    note: 'Current: 1,856/0/0 (117 suites, exit 0, fully green; +26 Round 4 contracts-deepening incl. 4 willPay/native invariants, +35 native willPay adapter tests Phase 8.5.97, +37 ScopedAuthorization scope-enforcement, +29 Day 1 S1-02/03/04 security-fix tests, +37 R-23 cumulative-loss/redeploy-readiness tests, +15 DeployFullStackUnit G-1 tests, +34 Gap 4 GasPassNativeSponsor tests, +48 Gap 2 R-23/streams hardening tests 2026-12-12). The former 56 failures + 2 skips were 21 test-rig setup + 35 outdated expectations, zero contract bugs.',
   },
   quotaProof: {
     scenarios: '16/16 PASS',
@@ -165,7 +165,7 @@ export const TEST_EVIDENCE = {
     proof: '77/77',
     hardening: '93/93',
     simulation: '19/19',
-    note: 'Current app battery: 832/832 checks (411 baseline: 21 optimizer + 7 rejections + 49 intelligence + 145 live-evidence + 77 proof-evidence + 93 hardening + 19 simulation; + aiIntelligence 89 + copilot 124 + detectorFeed 104 + judgePath 19 + runway 12 + uxFeatures 54 + uxAudit 19), typecheck exit 0, build exit 0.',
+    note: 'Current app battery: 920/920 checks (411 baseline: 21 optimizer + 7 rejections + 49 intelligence + 145 live-evidence + 77 proof-evidence + 93 hardening + 19 simulation; + aiIntelligence 89 + copilot 124 + detectorFeed 104 + judgePath 19 + runway 12 + uxFeatures 54 + uxAudit 19 + playground 88), typecheck exit 0, build exit 0.',
   },
   source: 'Current gate counts (2026-12-11 improve sprint; SDK/app current battery)',
 } as const;

@@ -1,5 +1,25 @@
 # CHANGELOG — GasPass
 
+## Round 4 integration (2026-12-12)
+
+- **Merged Round 4 sergeants:** contracts security deepening (S1:
+  willPay/native invariant suite + adversarial/fuzz pins, behaviour-
+  preserving gas opts — reserve −40,863 gas, native checkPayment
+  −12,669; 8 findings pinned, F-R4-1 cap non-retroactivity documented;
+  Slither delta +1 intentional unused-return, recorded count corrected
+  22→30 at base; `docs/ROUND4_CONTRACTS_SECURITY.md`), Developer
+  Playground (S2: ERC-7677 RPC simulator + forecast/optimizer in
+  Developer Hub, labelled simulation, no wallet/tx), judge-simulation
+  friction fixes + competitor delta zero movement + form rehearsal
+  refresh (S3; Gmail read-only check: organizer reply still none).
+- **Exact counts:** Foundry **1,856/0/0** (117 suites; 1,830 + 26),
+  SDK **445/445** (26 files), app **920/920** (15 suites; 832 + 88
+  playground), detector 420/420, intelligence 40/40, monitor 60/60.
+  CI Foundry gate raised to 1,856. Demo v5 recording counts
+  (1,830/426/832 at HEAD `5f22cb6`) disclosed as recording state.
+  Bundle 136 files (+ Round 4 security doc, static-analysis report,
+  playground screenshot). No form submit/email/spend.
+
 ## Round 3 integration + npm 0.1.2 (2026-12-12)
 
 - **Merged Round 3 sergeants:** demo v5 live (S1), npm 0.1.1 +

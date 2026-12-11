@@ -218,7 +218,7 @@ npm --prefix sdk run typecheck:examples
 npm --prefix sdk run build
 npm --prefix app test                  # dashboard battery
 npm --prefix app run typecheck && npm --prefix app run build
-forge test                             # 1,830 passed / 0 failed / 0 skipped —
+forge test                             # 1,856 passed / 0 failed / 0 skipped —
                                        # fully green since 8.5.96 (+35 native
                                        # adapter tests 8.5.97, +37 ScopedAuthorization
                                        # scope-enforcement tests), exits 0

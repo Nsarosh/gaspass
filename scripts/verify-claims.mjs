@@ -67,6 +67,8 @@ check('demo v5 uploaded, recording counts disclosed vs current',
   demoClaim.demo.renderedFoundry === '1830/0/0' &&
   demoClaim.demo.renderedSdk === '426/426' &&
   demoClaim.demo.renderedApp === '832/832' &&
-  demoClaim.demo.currentSdk === '445/445');
+  demoClaim.demo.currentFoundry === '1856/0/0' &&
+  demoClaim.demo.currentSdk === '445/445' &&
+  demoClaim.demo.currentApp === '920/920');
 console.log(`claims: ${pass} pass, ${fail} fail (${claims.claims.length} claims)`);
 process.exit(fail ? 1 : 0);

@@ -9,10 +9,10 @@ smoothed over. Full limitation list: `docs/LIMITATIONS.md`. Claim
 index with an offline verifier: `evidence/claims.json` +
 `node scripts/verify-claims.mjs`.
 
-Counts on this page were re-measured 2026-12-12 (Round 3 integration): SDK **445/445** (26 files, `npm --prefix sdk test`, exit 0),
-dashboard app **832/832** (sum of the 14 suites in
+Counts on this page were re-measured 2026-12-12 (Round 4 integration): SDK **445/445** (26 files, `npm --prefix sdk test`, exit 0),
+dashboard app **920/920** (sum of the 15 suites in
 `npm --prefix app test`, exit 0 — see the recount note in §6), Foundry
-**1,830/0/0** as recorded in `README.md` / `SUBMISSION_README.md`
+**1,856/0/0** as recorded in `README.md` / `SUBMISSION_README.md`
 (re-run: `forge test`, see §5).
 
 ## 1. Network
@@ -200,13 +200,13 @@ Full suites (prerequisites and exact order in `docs/QUICKSTART.md`
 export PATH="$HOME/.foundry/bin:$PATH"
 git submodule update --init --recursive
 forge build
-forge test                       # Foundry 1,830 passed / 0 failed / 0 skipped
+forge test                       # Foundry 1,856 passed / 0 failed / 0 skipped
 npm --prefix sdk test            # SDK 445/445 (26 files)
 npm --prefix sdk run typecheck && npm --prefix sdk run typecheck:examples
-npm --prefix app test            # app 832/832 (14 suites)
+npm --prefix app test            # app 920/920 (15 suites)
 python3 -m unittest discover -s detector/tests            # 420
 python3 -m unittest discover -s detector/intelligence/tests  # 40
-python3 -m unittest discover -s detector/monitor/tests       # 59
+python3 -m unittest discover -s detector/monitor/tests       # 60
 ```
 
 Cross-check any hash above on the explorer
@@ -215,16 +215,20 @@ from an RPC you trust — reconciliation proves the supplied evidence
 is mutually consistent, not that a supplied receipt is genuine
 (`sdk/RECONCILE.md`).
 
-## 6. Count recount note (app 832, not 811, 801 or 747)
+## 6. Count recount note (app 920 = 832 + 88 playground)
 
-The app battery total is the arithmetic sum of its 14 suites as run
+The app battery total is the arithmetic sum of its 15 suites as run
 (2026-12-12, exit 0): 21 + 7 + 49 + 145 + 77 + 93 + 19 (411
-baseline) + 89 + 124 + 104 + 19 + 12 + 54 + 19 (uxAudit) = **832**.
+baseline) + 89 + 124 + 104 + 19 + 12 + 54 + 19 (uxAudit) = 832,
++ 88 playground (Round 4 Developer Playground, labelled simulation)
+= **920**. Foundry 1,856 = 1,830 + 26 Round 4 contracts-deepening
+tests (25 adversarial/fuzz pins + 1 invariant suite of 4 invariants
+counted as forge counts them; 117 suites, `docs/ROUND4_CONTRACTS_SECURITY.md`).
 Earlier figures: 747 used a hardening count of 83 where the suite
 runs 93 checks (−10), and 811 predated the uxAudit suite (+19) and
 the optimizer recount 19 → 21 (+2). The suite outputs themselves
 were green throughout; only headline sums lagged. Current-facing
-docs now cite 832 with the breakdown; dated/historical reports and
+docs now cite 920 with the breakdown; dated/historical reports and
 the demo-v4 recording (app 747) are left as recorded, with
 staleness disclosed.
 SDK 445 = 426 (315 + 4 scoped-grant + 32 bundler-transport mock + 21
@@ -266,7 +270,8 @@ bundler-identity (26 files, exit 0, 2026-12-12).
   stream-settled I1 proven live on the closure unit only (direct
   `handleOps`; bundler unproven).
 - **Demo video v5 recording counts** (rendered Foundry 1,830 / SDK
-  426 / app 832 at HEAD `5f22cb6`; current SDK 445) — disclosed in
+  426 / app 832 at HEAD `5f22cb6`; current Foundry 1,856 / SDK 445 /
+  app 920) — disclosed in
   `docs/DEMO_SCRIPT.md`; v5 is public. The SDK is
   published on npm as `gaspass-sdk` v0.1.2 (latest, registry-verified
   2026-12-12, 138 exports, clean-install smoke pass incl.

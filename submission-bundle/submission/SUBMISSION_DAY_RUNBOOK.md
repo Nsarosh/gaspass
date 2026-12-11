@@ -4,8 +4,8 @@ Phase 8.5.98 (Sergeant 2), 2026-12-11 — rehearsal update of the Phase
 8.5.94 Session 9 runbook. Owner instruction: do not submit early
 (improve/polish mode). Current state at this update (Round 4 rehearsal, 2026-12-12):
 base HEAD `76c3da0` (= remote `main` at Round 3 integration),
-Foundry 1,830/0/0, SDK 445/445, app 832/832, detector 420/420,
-intelligence 40/40, monitor 60/60, submission bundle 133 files,
+Foundry 1,856/0/0, SDK 445/445, app 920/920, detector 420/420,
+intelligence 40/40, monitor 60/60, submission bundle 136 files,
 npm `gaspass-sdk` v0.1.2, demo
 v5 release live (https://github.com/Nsarosh/gaspass/releases/tag/demo-v5),
 kata evidence pack + `./judge-repro.sh` + preflight CLI + native
@@ -71,7 +71,7 @@ Run in order; stop and fix on any failure. Record results + timestamps
 3. **Bundle:** if `submission-bundle/` is referenced or attached anywhere,
    verify `MANIFEST.md` hashes match files on disk and the bundle copies
    match their sources (re-sync + regenerate manifest if anything
-   changed). Bundle file count at last verification: 133 files
+   changed). Bundle file count at last verification: 136 files
    (132 listed in `MANIFEST.md` + the manifest; Round 4 judge-friction
    fixes re-synced mirrors byte-identical — confirm no later
    `docs/submission/` or judge-path edit landed without a re-sync
@@ -87,7 +87,7 @@ Run in order; stop and fix on any failure. Record results + timestamps
    `evidence/challenge-sponsor/KATA_EVIDENCE.md` and
    `SUBMISSION_README.md` (boundary, control, op2, op3, op4), contract
    addresses against `deployments/atlantic-testnet.json` / README
-   table, and counts (Foundry 1,830/0/0, SDK 445/445, app 832/832)
+   table, and counts (Foundry 1,856/0/0, SDK 445/445, app 920/920)
    against README/SUBMISSION_README at the submitted HEAD.
 6. **Form recon (read-only):** open
    https://forms.gle/MZh3wVj4VYKg8qb36 ; list the actual fields, order,

@@ -96,7 +96,7 @@ preserved as history, not rewritten.
 |---|---|
 | `UI_DESIGN_SYSTEM.md` | Design system, light + dark themes |
 | `ACCESSIBILITY_REPORT.md` | WCAG 2.2 AA assessment (contrast recomputation; no screen-reader session) |
-| `UI_TEST_REPORT.md` | UI test report (historical counts; current app battery is 832/832) |
+| `UI_TEST_REPORT.md` | UI test report (historical counts; current app battery is 920/920) |
 | `DASHBOARD_GUIDE.md`, `app/DASHBOARD_GUIDE.md` | Dashboard guide incl. live UserOps and verification figures |
 | `FRONTEND_ARCHITECTURE.md`, `COMPONENT_INVENTORY.md` | Frontend structure and component inventory |
 | `app/README.md` | App overview |
@@ -129,8 +129,8 @@ preserved as history, not rewritten.
 ## Consistency state at HEAD (2026-12-11; supersedes the
 Phase 8.5.97 / 8.5.96 / 8.5.89 states)
 
-- Foundry `forge test`: **1,830 passed / 0 failed / 0 skipped (1,830)**,
-  113 suites, exit 0 — fully green (1,680 before the 2026-12-12 gap
+- Foundry `forge test`: **1,856 passed / 0 failed / 0 skipped (1,856)**,
+  117 suites, exit 0 — fully green (1,680 before the 2026-12-12 gap
   work; +34 Gap 4 GasPassNativeSponsor tests, +48 Gap 2 R-23/streams
   hardening tests). Phase 8.5.96 fixed all 56 former
   (1,527), Phase 8.5.97 added 35 native-adapter tests and the
@@ -153,8 +153,8 @@ Phase 8.5.97 / 8.5.96 / 8.5.89 states)
   last re-evaluated 8.5.80: **5 PASS / 3 PARTIAL / 0 OPEN**; readiness
   then **6 PASS / 0 FAIL / 3 PARTIAL / 2 PASS-with-note** (not re-scored
   at HEAD).
-- App tests: **832/832** (411 baseline + aiIntelligence 89 + copilot
-  124 + detectorFeed 104 + judgePath 19 + runway 12 + uxFeatures 54 + uxAudit 19),
+- App tests: **920/920** (411 baseline + aiIntelligence 89 + copilot
+  124 + detectorFeed 104 + judgePath 19 + runway 12 + uxFeatures 54 + uxAudit 19 + playground 88),
   typecheck exit 0,
   build exit 0, WCAG 2.2 AA PASS; 23 overhaul + 6 final screenshots.
 - Contract runtime sizes at HEAD (EIP-170 limit 24,576 B, gated by
@@ -175,7 +175,7 @@ Phase 8.5.97 / 8.5.96 / 8.5.89 states)
   `docs/submission/FULL_STACK_REDEPLOY_PLAN.md` §8; no 'clean' claim.
   CI workflow (`.github/workflows/ci.yml`, 6 jobs: SDK, judge repro,
   app, clone-smoke, detector+monitor+adversarial, Foundry exact green
-  gate ≥1,830/0/0; ABI-drift + coverage manifest, contract-size,
+  gate ≥1,856/0/0; ABI-drift + coverage manifest, contract-size,
   CSP exact-directive, evidence-index and adversarial-baseline
   gates; actions SHA-pinned) — badge in
   `README.md` reflects the latest `main` run; public repo live at

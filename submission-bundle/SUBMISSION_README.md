@@ -183,11 +183,11 @@ The paymaster contract changed **0 bytes** during the expansion
   unavailable reason — unavailable renders "—" plus reason, never 0;
   sample data visually distinct). Source:
   `app/docs/UIUX_TRUST_OVERHAUL_REPORT.md`, `app/src/trust.ts`.
-- App test battery **832/832** current (411 baseline: optimizer 21 +
+- App test battery **920/920** current (411 baseline: optimizer 21 +
   rejections 7 + intelligence 49 + evidence 145 + proof 77 +
   hardening 93 + simulation 19; plus aiIntelligence 89 +
   copilot 124 + detectorFeed 104 + judgePath 19 + runway 12 +
-  uxFeatures 54 + uxAudit 19; typecheck and production build exit 0).
+  uxFeatures 54 + uxAudit 19 + playground 88; typecheck and production build exit 0).
 - **WCAG 2.2 AA PASS** on contrast recomputation
   (`ACCESSIBILITY_REPORT.md`); no screen-reader session has been run
   (disclosed below).
@@ -276,7 +276,7 @@ provenance/settlement integrity, RPC dedupe). Demonstrably stronger,
 ## Test evidence (Session 4 integration, coordinator-verified 2026-12-11;
 Foundry/detector labelled by measurement commit)
 
-- **Foundry: 1,830 passed / 0 failed / 0 skipped (1,830 total, 113 suites; +35 native-adapter tests Phase 8.5.97, +29 Day 1 S1-02/03/04 security-fix tests, +34 Gap 4 GasPassNativeSponsor tests, +48 Gap 2 R-23/streams hardening tests, 2026-12-12)**,
+- **Foundry: 1,856 passed / 0 failed / 0 skipped (1,856 total, 117 suites; +35 native-adapter tests Phase 8.5.97, +29 Day 1 S1-02/03/04 security-fix tests, +34 Gap 4 GasPassNativeSponsor tests, +48 Gap 2 R-23/streams hardening tests, 2026-12-12)**,
   exit 0 — fully green since Phase 8.5.96, which fixed all
   56 former failures + 2 skips (21 test-rig setup, 35 outdated
   expectations, 0 contract bugs; changes only under `tests/`, no
@@ -292,8 +292,8 @@ Foundry/detector labelled by measurement commit)
   suite 83/85 with 2 expected-fail findings remaining (unshipped
   fallback events F3, mid-plan divergence F7 — see
   `detector/tests_adversarial/README.md`).
-- **App: 832/832** (411 baseline + aiIntelligence 89 + copilot 124 +
-  detectorFeed 104 + judgePath 19 + runway 12 + uxFeatures 54 + uxAudit 19),
+- **App: 920/920** (411 baseline + aiIntelligence 89 + copilot 124 +
+  detectorFeed 104 + judgePath 19 + runway 12 + uxFeatures 54 + uxAudit 19 + playground 88),
   typecheck exit 0, build exit 0;
   **WCAG 2.2 AA** on contrast recomputation.
 - Compiled sizes (`forge build --sizes`, 8.5.84): paymaster 23,520 B
@@ -361,7 +361,7 @@ Foundry/detector labelled by measurement commit)
 - **Key rotation is the user's action** and remains outstanding
   (recommended because a key was pasted in chat; no secret is
   reproduced here).
-- Foundry suite is fully green (1,830/0/0; green since Phase 8.5.96, native adapter added Phase 8.5.97); that
+- Foundry suite is fully green (1,856/0/0; green since Phase 8.5.96, native adapter added Phase 8.5.97); that
   is a statement about this suite passing, not a proof of absence of
   bugs — R-23 (scoped closure above) / QuotaEngine / MED-1 items stand as stated.
 - Phase 8.5.81 evaluated MED-1 hardening and a QuotaEngine deadlock

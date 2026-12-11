@@ -4,7 +4,7 @@ name: CI
 #
 # Jobs mirror docs/QUICKSTART.md §3 exactly (same commands, same order
 # constraints). Read docs/CI.md for how to interpret results. Since
-# Phase 8.5.96 the Foundry suite is fully green (now 1,830 passed /
+# Phase 8.5.96 the Foundry suite is fully green (now 1,856 passed /
 # 0 failed / 0 skipped) and the Foundry job gates on exactly that:
 # any failure, any skip, or any lost passing test fails CI. A green
 # workflow therefore means every suite, Foundry included, passes.
@@ -280,12 +280,12 @@ jobs:
         run: python3 scripts/check_adversarial_gate.py
 
   foundry:
-    # Exact green gate (Phase 8.5.96): the suite is 1,830 passed /
+    # Exact green gate (Phase 8.5.96): the suite is 1,856 passed /
     # 0 failed / 0 skipped. The parser below fails CI on any failure,
     # any skip, any drop in passing count, a non-zero forge exit, or
     # an unparseable log — no continue-on-error, nothing hidden. The
     # full log is printed, summarised, and uploaded as an artifact.
-    name: Foundry (exact green gate — 1,830 passed / 0 failed / 0 skipped)
+    name: Foundry (exact green gate — 1,856 passed / 0 failed / 0 skipped)
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -321,16 +321,16 @@ jobs:
           import os, re, sys
 
           # Exact green gate (README.md "Test evidence",
-          # docs/QUICKSTART.md §3, docs/CI.md): 1,830 passed /
+          # docs/QUICKSTART.md §3, docs/CI.md): 1,856 passed /
           # 0 failed / 0 skipped since Phase 8.5.96. Passing may
           # grow with new tests (then raise MIN_PASSED in the same
           # commit); failed/skipped must stay exactly 0.
-          MIN_PASSED = 1830
+          MIN_PASSED = 1856
           forge_exit = int(os.environ.get("FORGE_EXIT", "1"))
 
           log = open("forge-test.log", encoding="utf-8", errors="replace").read()
           # Final forge summary line, e.g.:
-          # "Ran 113 test suites ...: 1830 tests passed, 0 failed, 0 skipped"
+          # "Ran 117 test suites ...: 1856 tests passed, 0 failed, 0 skipped"
           matches = re.findall(
               r"(\d[\d,]*)\s+tests passed,\s*(\d[\d,]*)\s+failed,\s*(\d[\d,]*)\s+skipped",
               log,
