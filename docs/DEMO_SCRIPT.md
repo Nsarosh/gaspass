@@ -5,36 +5,35 @@ offline run — the demo never sends a transaction, signs, or spends.
 Total spoken time ≈ 2:30 at a normal pace; leave the remaining time
 for questions.
 
-**Recording status (2026-12-12):** demo video v4 — a 2:34, 1080p60,
+**Recording status (2026-12-12):** demo video v5 — a 2:44, 1080p60,
 captioned recording with synthesized sound (no voiceover) — is public
-as a GitHub Release (owner-approved upload 2026-12-12):
-https://github.com/Nsarosh/gaspass/releases/tag/demo-v4 (direct asset
-`gaspass-demo-v4.mp4`, 13,879,844 bytes, sha256
-`99b3a010471bf306206e80af02e84bb01122cafcd5388eef1956f36bdcf6626e`;
-captions sidecar `captions-v4.srt` on the same release). Logged-out
+as a GitHub Release (owner-approved render + upload 2026-12-12):
+https://github.com/Nsarosh/gaspass/releases/tag/demo-v5 (direct asset
+`gaspass-demo-v5.mp4`, 15,116,457 bytes, sha256
+`e606464d36fa925d34b01d403f1dd917b2876a3012749c3a1cc0c780077ac227`;
+captions sidecar `captions-v5.srt` on the same release). Logged-out
 release page HTTP 200 and asset range request HTTP 206 verified at
-upload. The earlier demo-v3 release remains valid as history; cite v4.
+upload. The earlier demo-v4/demo-v3 releases remain valid as history;
+cite v5.
 
-**Video staleness — read before citing the recording.** The v4 video
-covers Frost Blue (`#4BC4DE`) identity, the AI Sponsorship
-Intelligence Suite, the live sponsorship event monitor, four
-topologies (singleton/unit scope-blind, scoped proof unit, full-stack
-unit with registered grant + op5 `handleOps`, I1 wei-exact), five live
-UserOps, and honest limitations (R-23 OPEN, streams OFF, no external
+**What v5 shows (current at HEAD `5f22cb6`).** Frost Blue (`#4BC4DE`)
+identity, AI Sponsorship Intelligence Suite with runway forecast
+(observed spend only) and recommend-only policy optimizer, live
+sponsorship event monitor, deployed topologies (singleton/unit
+scope-blind, scoped proof unit, full-stack unit with registered grant
++ op5 `handleOps`, plus the latched R-23 closure unit with streams ON
+there only), five live UserOps, agent-scoped sponsorship, npm
+`gaspass-sdk` v0.1.0, and honest limitations (R-23 closed-scoped —
+closure unit only, legacy units OPEN-unarmed; maximal QuotaEngine
+advisory-only; no public bundler; Slither triaged; no external
 audit). Dashboard scene is an illustrative render, labelled on screen
 — no capture presented as live state. Counts as rendered: Foundry
-1,680/0/0 · SDK 315/315 · app 747/747 (detector 419, intelligence 40,
-monitor 59). **The counts in the recording are superseded by the
-current 1,830/0/0, 426/426, and 832/832, and its R-23 OPEN beat by
-the closed-scoped status (closure unit only; legacy residual)** (scoped-grant,
-bundler-transport mock, agent-sponsorship, native-sponsor, and R-23
-hardening tests landed after the render; do not cite the video's
-1,680/315 as current). Demo v5 (current counts + npm `gaspass-sdk` +
-agent-scoped sponsorship + Slither triage) is storyboarded
-render-ready in `docs/DEMO_V5_STORYBOARD.md` — not yet rendered or
-uploaded; v4 remains the cited recording until v5 passes QA. Burned-in captions + embedded
-mov_text track + SRT sidecar; synthesized sound only, no voiceover.
-QA: full decode clean, stale v3 numbers absent, secret scan clean.
+1,830/0/0 · SDK 426/426 · app 832/832 (detector 420, intelligence 40,
+monitor 60). Storyboard + exact captions: `docs/DEMO_V5_STORYBOARD.md`.
+Burned-in captions + embedded mov_text track + SRT sidecar;
+synthesized sound only, no voiceover. QA: full decode clean,
+subtitle track matches SRT sidecar, stale-number scan clean
+(1,680/315/735 absent), secret scan clean.
 
 **First screenshot (submission form / opening slide):**
 `app/docs/screenshots/frost-live-overview-dark.png` (Frost Blue
@@ -132,9 +131,10 @@ op3 tx
 
 ### 2:20–2:30 — Honest limitations (do not skip)
 
-> "Limitations, disclosed in the README: R-23 is open; the maximal
-> QuotaEngine configuration is advisory-only by owner decision;
-> streams are off; there is no public bundler; the detector
+> "Limitations, disclosed in the README: R-23 is closed-scoped on
+> the latched closure unit only (legacy units OPEN-unarmed); the
+> maximal QuotaEngine configuration is advisory-only by owner
+> decision; streams are ON only on the closure unit, OFF elsewhere; there is no public bundler; the detector
 > feed is browser-local over a 10,000-block window (singleton, unit
 > and proof paymasters) with no hosted service; audits in the repo
 > are agent audits, not an independent external audit. Test suites:

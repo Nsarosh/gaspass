@@ -1,9 +1,16 @@
-# GasPass demo v5 — storyboard + script (render-ready, NOT rendered)
+# GasPass demo v5 — storyboard + script (rendered + uploaded 2026-12-12)
 
-Status: **prepared 2026-12-12, not rendered, not uploaded.** Demo v4
-remains the public recording until v5 is rendered, QA'd, and uploaded
-by the coordinator after merge. Nothing in this document is a claim
-that v5 exists as a video yet.
+Status: **rendered, QA'd, and uploaded 2026-12-12** (owner-approved):
+https://github.com/Nsarosh/gaspass/releases/tag/demo-v5 — direct asset
+`gaspass-demo-v5.mp4`, 15,116,457 bytes, sha256 `e606464d36fa925d34b01d403f1dd917b2876a3012749c3a1cc0c780077ac227`,
+164 s, 1920×1080, 60 fps, burned-in captions + mov_text track +
+`captions-v5.srt` sidecar. Logged-out release page HTTP 200 and asset
+range HTTP 206 verified; full decode clean; subtitle track matches
+the SRT sidecar; stale-number and secret scans clean. Demo v4 remains
+as history. Two caption beats were corrected at render time against
+merged HEAD `5f22cb6` (scene 6 forecast/optimizer, scene 11 R-23
+closure unit, scene 16 R-23 closed-scoped) — the table below carries
+the rendered captions.
 
 Why v5: counts and surface changed after the v4 render — Foundry
 1,680 → **1,830**, SDK 315 → **426**, app **832**, `gaspass-sdk`
@@ -31,17 +38,17 @@ or the render waits — never render a number from this file blind.
 | 3 | 0:18–0:28 | Sponsor funds a policy. Contracts enforce the bounds. | Contracts enforce it: registry and quota engine hold the ledgers; the sponsor funds a bounded policy, and the UserOp travels to the paymaster. |
 | 4 | 0:28–0:37 | The last point an oversized charge can be refused. | Validation is the last point an oversized charge can be refused: declared gas, spend cap, quota and allowlists — then postOp settles reserve-inclusively. |
 | 5 | 0:37–0:47 | Live chain reads by default. UNKNOWN stays UNKNOWN. | The hosted dashboard opens with live read-only Atlantic chain reads. Unavailable data shows UNKNOWN — never fake live, never zero-as-healthy. |
-| 6 | 0:47–0:57 | Deterministic risk signals, evidence-linked. | The AI Intelligence Suite: deterministic risk signals, anomaly investigation and an evidence-linked Copilot — recommend-only, no LLM connected, nothing signs or transfers. |
+| 6 | 0:47–0:57 | Deterministic risk signals, evidence-linked. | The AI Intelligence Suite: deterministic risk signals, runway forecast from observed spend only, and a recommend-only policy optimizer — no LLM connected, nothing signs or transfers. |
 | 7 | 0:57–1:06 | Bounded log scan, labelled window. | Live sponsorship event monitoring scans paymaster, registry, defender and EntryPoint logs in-browser over a bounded 10,000-block window — no hosted backend or indexer. |
 | 8 | 1:06–1:17 | Verified against the official ChallengeSponsor. | Boundaries verified against the official ChallengeSponsor: boundary A reverted yet kept its reserve; control B succeeded. Sender paid zero in both. |
 | 9 | 1:17–1:27 | One command. No network, no wallet, no signing. | Verify it yourself, offline: exact edge Decision 0; one wei over, Decision 9, shortfall 100,000 wei; gasLimit 300,001, Decision 8. |
 | 10 | 1:27–1:36 | Wei-exact. No tolerances. | Simulation parity and wei-exact receipt reconciliation — and tamper with the quota by a single wei, and the verdict flips to mismatch. |
-| 11 | 1:36–1:47 | Four topologies live. Scope where it is proven. | Deployed on Atlantic: singleton, per-policy unit, scoped proof unit, and the full-stack unit — grant registered, streams OFF, isLive true. |
+| 11 | 1:36–1:47 | Four topologies live. Scope where it is proven. | Deployed on Atlantic: singleton, per-policy unit, scoped proof unit, and full-stack unit — plus the latched R-23 closure unit, streams ON there only. |
 | 12 | 1:47–1:58 | Five UserOps. Accounting identity I1 wei-exact. | Five live UserOps: op1 failed AA95 and was diagnosed; op2 to op5 succeeded, op4 and op5 real target calls — I1 wei-exact on every settled op. |
 | 13 | 1:58–2:08 | Scope discrimination live, then a sponsored run(1). | Op5: sponsor-signed grant registered, in-scope accepted and out-of-scope reverted live, then a sponsored run(1) via direct handleOps — settled 923,845 gwei, I1 wei-exact. Bundler transport unproven. |
 | 14 | 2:08–2:18 | Agent-scoped sponsorship. Bounded by signed scope. | Agent-scoped sponsorship: a sponsor-signed grant bounds an agent to named targets and selectors, with expiry — enforced live on the proof and full-stack units. Singleton and unit remain scope-blind. |
 | 15 | 2:18–2:27 | Every number checkable from a clean clone. | Proof, re-runnable: Foundry 1,830 passed, 0 failed, 0 skipped; SDK 426 of 426; app 832 of 832; detector 420, intelligence 40, monitor 60. |
-| 16 | 2:27–2:37 | What is not claimed. | Limitations, disclosed: R-23 open, streams OFF, maximal QuotaEngine advisory-only, no public bundler, Slither triaged with no external audit — agent audits only. |
+| 16 | 2:27–2:37 | What is not claimed. | Limitations, disclosed: R-23 closed-scoped on the latched closure unit only, legacy units OPEN-unarmed; maximal QuotaEngine advisory-only; no public bundler; Slither triaged, no external audit. |
 | 17 | 2:37–2:44 | Bounded sponsorship. Verifiable evidence. | Bounded sponsorship, verifiable evidence. Install gaspass-sdk from npm, clone the repo, run the quickstart, and check every number yourself. |
 
 ## On-screen payloads (per changed scene)
