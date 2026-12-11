@@ -318,3 +318,19 @@ export type {
   DedicatedAgentPolicyPlan,
   SponsorPermissionEnvelope,
 } from './agentSponsorship.js';
+
+export {
+  DEFAULT_ALERT_THRESHOLDS_BPS,
+  SECONDS_PER_DAY,
+  forecastSponsorshipRunway,
+  formatRunwayForecast,
+} from './forecast.js';
+export type {
+  ForecastSponsorshipRunwayInput,
+  RunwayAlert,
+  RunwayBurnBasis,
+  RunwayConfidence,
+  RunwayStatus,
+  SponsorshipRunwayForecast,
+  SponsorshipSpendSample,
+} from './forecast.js';
