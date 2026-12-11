@@ -321,14 +321,14 @@ export const SDK_ERROR_CODES: readonly { code: string; group: string }[] = [
 ] as const;
 
 /** Install + quick-start snippets (from `sdk/README.md` / `sdk/INTEGRATION_GUIDE.md`). */
-export const INSTALL_SNIPPET = `npm install @pharos-gaspass/sdk viem
+export const INSTALL_SNIPPET = `npm install gaspass-sdk viem
 # or, from this repo:
 cd sdk && npm install && npm run build`;
 
-export const QUICK_START_SNIPPET = `import { GasPass } from '@pharos-gaspass/sdk';
+export const QUICK_START_SNIPPET = `import { GasPass } from 'gaspass-sdk';
 
 // 1. Sponsor activates ONCE (sdk/src/activation.ts)
-import { activateSponsorshipOnce } from '@pharos-gaspass/sdk';
+import { activateSponsorshipOnce } from 'gaspass-sdk';
 const report = await activateSponsorshipOnce({
   publicClient, walletClient, chain: pharosAtlanticChain,
   registryAddress, paymasterAddress,
@@ -348,7 +348,7 @@ const gasPass = GasPass.init({ walletClient, policyId, accountAddress, sponsorsh
 const result = await gasPass.execute({ to: target, data: callData });
 // user paid 0 gas; sponsor charged at settlement`;
 
-export const ELIGIBILITY_SNIPPET = `import { discoverEligiblePolicies } from '@pharos-gaspass/sdk';
+export const ELIGIBILITY_SNIPPET = `import { discoverEligiblePolicies } from 'gaspass-sdk';
 
 const eligible = await discoverEligiblePolicies(inspector, {
   user, target, selector, maxGasLimit: 800_000n,

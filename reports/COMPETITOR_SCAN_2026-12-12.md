@@ -62,3 +62,23 @@ No contact, no code copied; descriptions/activity only. Baseline:
 Caveat: search-API visibility is not the participant list — private
 repos and differently-named public repos are invisible here. Counts
 are discovery signals, not standings.
+
+## Round 4 delta re-scan — 2026-12-12 ~05:24 Asia/Dhaka (23:24Z)
+
+Same six unauthenticated GitHub search queries, same method.
+**Delta: zero competitor movement.** Union still **38 repos**
+(37 excluding `Nsarosh/gaspass`); headline `pharos gasless` still
+**31**; per-query totals unchanged (`pharos willPay` 7,
+`pharos paymaster` 5, `Build Gasless on Pharos` 9,
+`pharos sponsored transaction` 2, `pharos sponsor guard` 11).
+No new entrants, no competitor push since the earlier scan: the most
+recent competitor push remains `hackid02/pharos-lanes` at
+2026-12-11T19:01:08Z, followed by `Zerox1001/pharos-sponsor-guard`
+18:46Z and `andiPangeranm142/pharos-quotaguard` 18:27Z. The only
+repo pushed since is ours (`Nsarosh/gaspass`, 2026-12-11T23:19:45Z,
+Round 3 integration) — we are now the most recently active repo in
+the visible field. Stars/forks unchanged (~0; max 1 star,
+`okxmajidcripto-dotcom/pharos-gasless-sponsor-module`). Field shape
+unchanged: modal Track 2 preflight-guard/monitor, smaller willPay
+policy set, very few ERC-4337 paymasters. Caveat unchanged:
+search-API visibility is not the participant list.

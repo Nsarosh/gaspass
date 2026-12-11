@@ -2,7 +2,7 @@
 
 Two paths: (1) an offline evaluator quickstart that runs in seconds
 with no wallet, network, signing, or secrets; (2) the integration path
-for sponsoring real calls. Prerequisites: Node ≥ 20 (the dashboard
+for sponsoring real calls. Prerequisites: Node ≥ 20.19 (the dashboard
 app in §3 declares Node ≥ 22.18). Installing
 dependencies once (`npm install`) may need network access; after that
 install, the quickstart run itself is offline. Foundry
@@ -27,7 +27,7 @@ wallet/signing/secrets, no transaction sent:
 ./judge-repro.sh
 ```
 
-It checks Node ≥ 20, installs the SDK dependencies if needed
+It checks Node ≥ 20.19, installs the SDK dependencies if needed
 (`npm --prefix sdk ci` — the one step that may need network access;
 everything after it runs offline), runs the offline quickstart
 below, a curated fast test subset (simulation / explainability /
@@ -125,7 +125,7 @@ example DApp in `sdk/examples/gasless-dapp/` (activate once, then
 repeated gasless calls).
 
 ```ts
-import { GasPass } from '@pharos-gaspass/sdk';
+import { GasPass } from 'gaspass-sdk';
 
 const gasPass = await GasPass.init({
   walletClient, // viem WalletClient — the SDK never takes a raw private key
@@ -278,5 +278,5 @@ policy preset.
 | Bundle reverts `FailedOp(0, "AA95 out of gas")` | `handleOps` transaction gas limit below the UserOp's declared total gas — this exact failure is live op1, diagnosed by replay (`SUBMISSION_PROOF.md` §4) | Raise the bundle gas limit above the declared total; do not trust a bare `eth_estimateGas` of the bundle |
 | `execute()` cannot reach a bundler on Atlantic | No public ERC-4337 bundler exists for Pharos Atlantic; the SDK has no default bundler/registry/paymaster addresses by design | Self-host a bundler (`docs/BUNDLER.md`) and pass addresses explicitly; never invent a bundler URL. Offline simulation/reconciliation (§1) needs no bundler |
 | `example:scoped-grant -- --live` fails loudly | A recorded grant has expired/been revoked, or the RPC is unreachable — the live mode asserts current chain state | Re-run without `--live` for the offline recorded-response check; treat a live failure as state information, not an SDK bug, until the grant/RPC is checked |
-| App tests/build fail on an old Node | Dashboard declares Node ≥ 22.18 (SDK needs Node ≥ 20) | Upgrade Node; check with `node --version` before installing |
+| App tests/build fail on an old Node | Dashboard declares Node ≥ 22.18 (SDK needs Node ≥ 20.19) | Upgrade Node; check with `node --version` before installing |
 | Simulation returns `limited` instead of `accept` | Snapshot is stale or partial; the simulator downgrades rather than silently passing | Refresh the snapshot values; `limited` is a deliberate fail-closed label, not a pass (`sdk/SIMULATION.md`) |

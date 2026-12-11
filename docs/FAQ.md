@@ -141,7 +141,7 @@ commit `91998ce`, VerifyDeployment 24/0/0):
 ## How do I run the quickstart offline?
 
 Fastest path — one command from a fresh clone at the repo root:
-`./judge-repro.sh` (Node ≥ 20; installs SDK dependencies once if
+`./judge-repro.sh` (Node ≥ 20.19; installs SDK dependencies once if
 needed, then runs offline: quickstart + curated
 simulation/explainability/reconcile/preflight tests + recorded
 Decision-parity cases, honest PASS/FAIL verdict, no transaction).
@@ -149,7 +149,7 @@ Preflight-guard CLI: `npm --prefix sdk run preflight -- --help`
 (`sdk/PREFLIGHT_CLI.md`). Or just the quickstart:
 
 ```bash
-npm --prefix sdk install            # once; Node >= 20; may need network
+npm --prefix sdk install            # once; Node >= 20.19; may need network
 npm --prefix sdk run example:quickstart   # runs offline
 ```
 

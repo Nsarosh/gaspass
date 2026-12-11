@@ -2,9 +2,11 @@
 
 Phase 8.5.98 (Sergeant 2), 2026-12-11 — rehearsal update of the Phase
 8.5.94 Session 9 runbook. Owner instruction: do not submit early
-(improve/polish mode). Current state at this update: HEAD `4e336a7`
-(= remote `main`, CI 6 jobs green at last verification), Foundry
-1,830/0/0, SDK 445/445, app 832/832, submission bundle 133 files, demo
+(improve/polish mode). Current state at this update (Round 4 rehearsal, 2026-12-12):
+base HEAD `76c3da0` (= remote `main` at Round 3 integration),
+Foundry 1,830/0/0, SDK 445/445, app 832/832, detector 420/420,
+intelligence 40/40, monitor 60/60, submission bundle 133 files,
+npm `gaspass-sdk` v0.1.2, demo
 v5 release live (https://github.com/Nsarosh/gaspass/releases/tag/demo-v5),
 kata evidence pack + `./judge-repro.sh` + preflight CLI + native
 willPay adapter (deployed parity-only policy ledger) + live target-call evidence all in repo (Option A+B, 2026-12-11).
@@ -23,10 +25,17 @@ final go, (6) submit once, (7) post-submit verification + record.
 ## Phase 0 — Before submission day (by Tue 15 Dec)
 
 - [ ] Owner answers: registration status, team/contact/social details,
-      track, hosted-demo decision. (Demo-video decision is DONE: v3 is
-      public at the release URL above; only re-verify it logged-out.)
-- [ ] Dec 15 email decision executed (send clarification or consciously
-      decline) — `EMAIL_DECISION_BRIEF_DEC15.md`; cutoff 16 Dec 21:59 Dhaka.
+      track. (Demo-video decision is DONE: v5 is public at the
+      release URL above; hosted demo live; only re-verify both
+      logged-out.)
+- [x] Organizer email SENT 2026-12-12 ~03:22 Asia/Dhaka to
+      code@pharos.xyz (willPay payer registration + Track 1 funding
+      ~200 PROS guidance; no wallet address included). Gmail
+      read-only re-check 2026-12-12 ~05:23 Asia/Dhaka: NO reply yet
+      (only the sent message + npm publish notices match). Do not
+      send PROS/PHRS or a follow-up without owner approval; re-check
+      inbox before submission day and record any reply verbatim in
+      the submission log.
 - [ ] `FINAL_FORM_DRAFT.md` placeholders replaced with final values;
       owner approves exact wording. Keep a frozen copy of the approved
       draft (commit it; record commit hash in the submission log).
@@ -53,7 +62,7 @@ Run in order; stop and fix on any failure. Record results + timestamps
    form text depends on). If HEAD moved since the draft was frozen,
    re-check every number/hash in the draft against the new HEAD.
 2. **Clean-clone spot check:** fresh clone in a temp dir; run
-   `./judge-repro.sh` (Node ≥ 20); expect final verdict PASS, exit 0
+   `./judge-repro.sh` (Node ≥ 20.19); expect final verdict PASS, exit 0
    (quickstart exact-edge accept / +1 wei reject / reconcile /
    tamper-mismatch, curated test subset, preflight Decision-parity
    cases). Also spot-check the preflight CLI once:
@@ -62,13 +71,11 @@ Run in order; stop and fix on any failure. Record results + timestamps
 3. **Bundle:** if `submission-bundle/` is referenced or attached anywhere,
    verify `MANIFEST.md` hashes match files on disk and the bundle copies
    match their sources (re-sync + regenerate manifest if anything
-   changed). Bundle file count at last verification: 105 files
-   (Phase 8.5.97 re-sync; 96 listed in `MANIFEST.md` + the manifest).
-   Note: any `docs/submission/` edit after that re-sync (including
-   Phase 8.5.98) makes the bundle copy of `FINAL_FORM_DRAFT.md` stale
-   until the coordinator re-syncs the bundle and regenerates the
-   manifest — confirm that re-sync happened before relying on the
-   bundle, or submit from the repo draft only.
+   changed). Bundle file count at last verification: 133 files
+   (132 listed in `MANIFEST.md` + the manifest; Round 4 judge-friction
+   fixes re-synced mirrors byte-identical — confirm no later
+   `docs/submission/` or judge-path edit landed without a re-sync
+   before relying on the bundle, or submit from the repo draft only).
 4. **Secret scan:** re-run the non-printing credential-pattern scan over
    any file changed since the last scan; expect 0 hits. Never print
    matched content; counts only.
