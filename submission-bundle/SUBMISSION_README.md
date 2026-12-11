@@ -145,7 +145,7 @@ Source: `FEATURE_EXPANSION_REPORT.md`, `PHASE_1_COMPLETION_REPORT.md`.
 
 - **Hierarchical QuotaEngine** — 15 quota dimensions, reservations,
   freeze, invariants 4/4.
-- **EIP-712 ScopedAuthorization** — scoped, signed authorizations; target/selector scope enforced per operation in repo contracts (2026-12-11 High fix, 29-test enforcement suite), redeploy pending — not deployed on Atlantic (`docs/LIMITATIONS.md` #13).
+- **EIP-712 ScopedAuthorization** — scoped, signed authorizations; target/selector scope enforced per operation (2026-12-11 High fix, 29-test enforcement suite), live on a minimal scoped-enforcement proof unit on Atlantic (registry `0x45fE53C26ded609f1F8d240270d303e99555096e`, paymaster `0x39786a85EB2A5f5199B6D8423Ca9f16e26C178E4`, EP deposit 0.045 PHRS; defender/stream/reservation absent by design, singleton/unit unchanged; `docs/LIMITATIONS.md` #13, `evidence/scoped-authorization-deploy/RESULT.md`).
 - **One-time activation / reusable integration SDK** with templates and an
   example DApp (activate once, then repeated gasless calls).
 - **Sponsor Intelligence Dashboard.**

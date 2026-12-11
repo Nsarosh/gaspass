@@ -385,12 +385,17 @@ daemon monitor figures elsewhere remain a dated snapshot. Timelock is undeployed
 an own-funded policy ledger (Decision parity only; holds no funds,
 pays no gas, ABI differs from ChallengeSponsor's): no live native
 type-0x53 sponsorship claimed, organizer-gated funding not performed. The ScopedAuthorization per-operation scope High found 2026-12-11 is
-fixed in repo contracts (every decoded call must match the grant's
-signed target+selector; 29-test enforcement suite) but not yet
-redeployed — ScopedAuthorization is not deployed on Atlantic (deploy
-costed 2026-12-11, stopped NO-GO under the authorized 0.008 PHRS cap:
-cheapest live stack 0.017412 PHRS gas + ≥0.0418 PHRS funding, owner
-decision pending), so the live deployment is unchanged. Dependency-audit status is unknown (npm audit was
+fixed (every decoded call must match the grant's signed
+target+selector; 29-test enforcement suite) and live on a minimal
+scoped-enforcement proof unit on Atlantic (registry
+0x45fE53C26ded609f1F8d240270d303e99555096e, ScopedAuthorization
+0x6BD64643d244386462bEcdbD4a90bF62C60e7e7f, paymaster
+0x39786a85EB2A5f5199B6D8423Ca9f16e26C178E4, EP deposit 0.045 PHRS;
+verified in/out-of-scope validation behaviour,
+evidence/scoped-authorization-deploy/RESULT.md). The proof unit omits
+defender/reservation/stream by design and is not claimed as a full
+production deployment; the singleton/unit deployment is unchanged and
+remains scope-blind. Dependency-audit status is unknown (npm audit was
 policy-blocked — unknown, not a pass). In-repo
 audits are agent/model audits, not an independent external audit; no
 production-ready or fully-secure claim is made.

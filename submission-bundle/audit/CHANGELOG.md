@@ -1,5 +1,22 @@
 # CHANGELOG — GasPass
 
+## ScopedAuthorization proof unit deployed live (2026-12-11 night)
+
+- Minimal scoped stack deployed on Atlantic under owner-raised cap
+  ~0.065 PHRS (12 txs, all status 1, total outlay 0.062411603 PHRS):
+  lib `0x387c14405fb61e42379abd7e9273cc50e78c9160`, registry
+  `0x45fE53C26ded609f1F8d240270d303e99555096e`, ScopedAuthorization
+  `0x6BD64643d244386462bEcdbD4a90bF62C60e7e7f`, paymaster
+  `0x39786a85EB2A5f5199B6D8423Ca9f16e26C178E4`, policy
+  `0x5a126bdc3441742b235637ed9d338699a308d51704e97af3802dfc3e1c93757f`,
+  EP deposit 0.045 PHRS, `isLive=true`. Defender/stream/reservation
+  absent by design — scoped-enforcement proof unit, not a full
+  production unit; singleton/unit unchanged. Independently verified
+  read-only (25/25 script checks + discriminating evaluate/validate
+  `eth_call`s): `evidence/scoped-authorization-deploy/RESULT.md`.
+  LIMITATIONS #13 updated. R-23 remains OPEN. Nothing submitted or
+  emailed.
+
 ## ScopedAuthorization per-operation scope enforcement (2026-12-11 night, High fix)
 
 - **Fixed in repo contracts, NOT redeployed:** the disclosed High
