@@ -47,6 +47,7 @@ export type RouteId =
   | 'trust'
   | 'analytics'
   | 'intelligence'
+  | 'ai'
   | 'optimizer'
   | 'accounting'
   | 'developer'
@@ -72,6 +73,7 @@ export const NAV_ITEMS: NavItem[] = [
   { id: 'trust', label: 'Trust & Reputation', icon: 'eye' },
   { id: 'analytics', label: 'Analytics', icon: 'chart', section: 'Insights' },
   { id: 'intelligence', label: 'Sponsor Intelligence', icon: 'eye' },
+  { id: 'ai', label: 'AI Intelligence', icon: 'gauge' },
   { id: 'optimizer', label: 'Policy Optimizer', icon: 'zap' },
   { id: 'accounting', label: 'Accounting', icon: 'doc' },
   { id: 'developer', label: 'Developer Hub', icon: 'layers', section: 'Build' },
@@ -93,6 +95,7 @@ export const ROUTE_TITLES: Record<RouteId, { title: string; sub: string }> = {
   trust: { title: 'Trust & Reputation', sub: 'Rule-based trust for target applications — no numeric score' },
   analytics: { title: 'Analytics', sub: 'Sponsorship utilization over time' },
   intelligence: { title: 'Sponsor Intelligence', sub: 'Budget, history, rejections, streams, and I1 accounting — read-only' },
+  ai: { title: 'AI Intelligence', sub: 'Deterministic risk signals, attack investigation, and evidence-linked Copilot — recommend-only, no LLM connected' },
   optimizer: { title: 'Policy Optimizer', sub: 'Safer quotas from measured usage — recommendations only' },
   accounting: { title: 'Accounting Center', sub: 'I1 reconciliation — realised, unspent reserve, settled cost' },
   developer: { title: 'Developer Hub', sub: 'SDK, templates, examples, and error reference — read-only documentation' },

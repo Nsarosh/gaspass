@@ -515,3 +515,25 @@ alerts, 0 duplicate event keys, 4–5 pipeline RPC requests/poll
 at public-RPC latency — poll cadence limitation noted). Dashboard
 feed remains unwired (`docs/LIMITATIONS.md` #7 updated to proven
 extent only). No deploy/publish/tx/signing/spending/submit/email.
+
+## 2026-12-11 — AI Sponsorship Intelligence Suite (supplied brief, 21:39 Dhaka)
+
+Phase 0 audit first (reports/AI_SUITE_PHASE0_AUDIT.md): existing features
+classified real/partial/advisory/simulation-only; nothing rebuilt under a
+new name. Built: (1) Risk Predictor detector/intelligence/risk_predictor.py
++ shared evidence contracts (schema ai-intelligence/1, fact/anomaly/
+hypothesis/inference, UNKNOWN overallScore null); (2) Attack Pattern
+Intelligence detector/intelligence/attack_patterns.py reusing Live Monitor
+pipeline + detector reports, facts/hypotheses counted separately;
+(3) deterministic Copilot app/src/copilot.ts + AI Intelligence UI route
+#/ai (risk overview, anomalies, forecast, investigation, exportable
+incident report), badge "DETERMINISTIC · NO LLM CONNECTED".
+Safety: docs/AI_SAFETY_BOUNDARIES.md — advisory-only, AI never signs/
+transfers/changes quota/freezes/overrides, prompt-injection sanitization,
+secret redaction (one Bearer-token redaction bug caught by tests, fixed).
+Tests: detector 409/409 (394+15), intelligence 34/34, monitor 57/57,
+adversarial 83/85 (2 documented expected-fails), app 459/459 (350+109),
+typecheck+build exit 0, CI detector job extended with intelligence suite.
+Limitations: dashboard detector feed still unwired (feed signals UNKNOWN
+live), scores are rule mappings not probabilities, no labelled corpus,
+Copilot keyword-intent based. No deploy/spend/tx/submit/email.

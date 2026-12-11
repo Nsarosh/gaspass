@@ -1001,3 +1001,8 @@ table.data tr:hover td{background:var(--bg-subtle)}
 .topnav-titles{flex:0 1 auto}
 .topnav-title{overflow:hidden;text-overflow:ellipsis}
 @media(max-width:1560px){.topnav-sub{display:none}}
+
+/* AI Intelligence + Copilot (S3): answer cards reuse surface/border
+   tokens; text carries meaning (badges), never colour alone. */
+.copilot-answer{border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--bg-subtle);padding:14px 16px;margin-top:14px;overflow-wrap:anywhere}
+@media(max-width:760px){.copilot-answer{padding:12px}}

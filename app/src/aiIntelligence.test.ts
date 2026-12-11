@@ -1,0 +1,274 @@
+/**
+ * aiIntelligence.test.ts — deterministic AI-intelligence derivations
+ * (Sergeant 3). Runnable: node src/aiIntelligence.test.ts
+ *
+ * Coverage: unknown-never-low overall risk, budget/quota proximity
+ * rules, I1/defender/rejection/detector signal states, anomaly
+ * partial coverage, trend/forecast availability gates + math,
+ * investigation facts vs hypotheses, incident-report honesty,
+ * evidence-text sanitisation, and static UI accessibility/state
+ * checks for the AI Intelligence screen + Copilot panel (the suite
+ * has no DOM renderer; these pin the rendered contract in source).
+ */
+import { readFileSync } from 'node:fs'; // typed by src/node-builtins.d.ts
+import {
+  buildIncidentReport,
+  buildInvestigation,
+  deriveAnomalies,
+  deriveExhaustionForecast,
+  deriveRiskSignals,
+  deriveRiskTrend,
+  overallRisk,
+  sanitizeEvidenceText,
+  type IntelligenceContext,
+} from './aiIntelligence.ts';
+import type { PolicyInspection, SponsorIntelligence } from './adapter.ts';
+
+let passed = 0;
+let failed = 0;
+function check(name: string, cond: boolean, detail = ''): void {
+  if (cond) passed += 1;
+  else {
+    failed += 1;
+    console.error(`FAIL: ${name}${detail ? ` — ${detail}` : ''}`);
+  }
+}
+function eq(name: string, actual: unknown, expected: unknown): void {
+  check(name, actual === expected, `expected ${String(expected)}, got ${String(actual)}`);
+}
+
+const PHRS = 10n ** 18n;
+const POLICY_ID = '0x' + 'ab'.repeat(32);
+const USER = '0x1111111111111111111111111111111111111111';
+const TX1 = '0x' + 'cd'.repeat(32);
+const TX2 = '0x' + 'ef'.repeat(32);
+
+function makeIntel(overrides: Partial<SponsorIntelligence> = {}): SponsorIntelligence {
+  const base: SponsorIntelligence = {
+    policyId: POLICY_ID as SponsorIntelligence['policyId'],
+    user: USER as SponsorIntelligence['user'],
+    budget: {
+      policyId: POLICY_ID as SponsorIntelligence['policyId'],
+      total: 100n * PHRS,
+      spent: 95n * PHRS,
+      reservedForQueriedUser: 1n * PHRS,
+      available: 4n * PHRS,
+      unlimited: false,
+      totalSpentAllPolicies: 95n * PHRS,
+    },
+    utilizationPct: 95,
+    quota: {
+      policyId: POLICY_ID as SponsorIntelligence['policyId'],
+      user: USER as SponsorIntelligence['user'],
+      baseRemaining: 2n * PHRS,
+      baseUnlimited: false,
+      streamId: null,
+      streamAccrued: 0n,
+      streamCancelled: false,
+      streamPaused: false,
+      combinedRemaining: 2n * PHRS,
+      sponsorBudgetRemaining: 5n * PHRS,
+      sponsorBudgetUnlimited: false,
+      dailySpendRemaining: PHRS / 20n, // 0.05 of a 5 PHRS daily limit = 1%
+      dailyTxRemaining: 40n,
+      windowTxRemaining: 9n,
+      userSpent: 48n * PHRS,
+      policySpent: 95n * PHRS,
+      userTxCount: 120n,
+      dailySpent: 4n * PHRS,
+      dailyTxCount: 10n,
+      windowTxCount: 1n,
+    },
+    stream: { mode: 'disabled', streamId: null, accruedQuota: 0n },
+    i1: {
+      expectedDeposit: 5n * PHRS,
+      actualDeposit: 5n * PHRS,
+      residueWei: 0n,
+      absResidueWei: 0n,
+      direction: 'exact',
+      status: 'healthy',
+    },
+    defender: null,
+    history: {
+      items: [
+        {
+          userOpHash: TX1 as never, sender: USER as never, paymaster: USER as never,
+          policyId: POLICY_ID as never, status: 'rejected-preflight',
+          validationGas: 0n, postOpGas: 0n, totalCostWei: 0n,
+          rejectionCode: 'QUOTA_EXCEEDED', rejectionReason: 'Quota exhausted.',
+          timestamp: 1_700_000_100n,
+        },
+        {
+          userOpHash: TX2 as never, sender: USER as never, paymaster: USER as never,
+          policyId: POLICY_ID as never, status: 'rejected-preflight',
+          validationGas: 0n, postOpGas: 0n, totalCostWei: 0n,
+          rejectionCode: 'QUOTA_EXCEEDED', rejectionReason: 'Quota exhausted again.',
+          timestamp: 1_700_000_200n,
+        },
+      ],
+    },
+    rejectedAttempts: { items: [] },
+    securityEvents: {
+      items: [{
+        id: 'e1', timestamp: 1_700_000_150n, kind: 'rejection', severity: 'warning',
+        title: 'Quota rejection', detail: 'detail with\ncontrol\u0001chars', rejectionCode: 'QUOTA_EXCEEDED',
+      }],
+    },
+    quotaViolations: { items: [] },
+    fallbackEvents: { items: [], unavailableReason: 'no detector feed' },
+    detectorAlerts: { items: [], unavailableReason: 'no detector feed wired' },
+  };
+  base.rejectedAttempts = { items: base.history.items };
+  return { ...base, ...overrides };
+}
+
+function makePolicy(): PolicyInspection {
+  return {
+    exists: true, active: true, expired: false, evaluatedAt: 1_700_000_000n,
+    effectiveMaxCallGasLimit: 1n, effectiveMaxVerificationGasLimit: 1n, effectiveMaxPreVerificationGas: 1n,
+    policy: {
+      policyId: POLICY_ID as never, sponsor: USER as never, paymaster: USER as never,
+      entitlementTokenId: 1n, maxGasPerTx: 2_000_000n, maxCallGasLimit: 1n,
+      maxVerificationGasLimit: 1n, maxPreVerificationGas: 1n,
+      maxSpendPerTx: PHRS / 2n, perUserCap: 50n * PHRS, sponsorBudget: 100n * PHRS,
+      txCountCap: 0n, dailyTxLimit: 50n, dailySpendLimit: 5n * PHRS,
+      windowSeconds: 3600n, maxTxPerWindow: 10n,
+      allowedTargets: [USER as never], allowedSelectors: ['0x12345678' as never],
+      expiry: 0n, status: 'ACTIVE',
+    },
+  };
+}
+
+const demoCtx: IntelligenceContext = {
+  source: 'demo', intel: makeIntel(), policy: makePolicy(),
+  utilization: {
+    items: [1, 2, 3, 4, 5, 6].map((i) => ({
+      date: `2026-12-0${i}`, spentWei: 2n * PHRS, txCount: 10, rejectedCount: i > 3 ? 3 : 0,
+    })),
+  },
+  nowSeconds: 1_700_000_000n,
+};
+const emptyCtx: IntelligenceContext = {
+  source: 'live', intel: null, policy: null, utilization: null, loadError: 'RPC down',
+};
+
+// --- sanitize ---
+eq('sanitize strips control chars', sanitizeEvidenceText('a\nb\u0001c'), 'a b c');
+check('sanitize caps length', sanitizeEvidenceText('x'.repeat(500)).length <= 280);
+eq('sanitize non-string', sanitizeEvidenceText(42), '');
+check('sanitize strips bidi override', !sanitizeEvidenceText('a\u202eb').includes('\u202e'));
+check('sanitize redacts url credentials', sanitizeEvidenceText('https://user:pass@rpc.example/?api_key=abc123').includes('[redacted]') && !sanitizeEvidenceText('https://user:pass@rpc.example/?api_key=abc123').includes('abc123'));
+check('sanitize redacts key assignment', !sanitizeEvidenceText('api_key = hunter2').includes('hunter2'));
+
+// --- signals: nothing loaded => all unknown, overall unknown ---
+{
+  const signals = deriveRiskSignals(emptyCtx);
+  check('empty ctx: every signal unknown', signals.every((s) => s.level === 'unknown'));
+  check('empty ctx: reasons present', signals.every((s) => (s.unavailableReason ?? '').length > 0));
+  eq('empty ctx overall unknown', overallRisk(signals).level, 'unknown');
+}
+
+// --- signals: demo fixture ---
+{
+  const signals = deriveRiskSignals(demoCtx);
+  const byId = new Map(signals.map((s) => [s.id, s]));
+  eq('budget 95% => high', byId.get('budget-proximity')?.level, 'high');
+  eq('quota 1% daily remaining => high', byId.get('quota-proximity')?.level, 'high');
+  eq('i1 healthy => low', byId.get('i1-accounting')?.level, 'low');
+  eq('defender null => unknown', byId.get('defender')?.level, 'unknown');
+  eq('detector unavailable => unknown', byId.get('detector-feed')?.level, 'unknown');
+  eq('policy active => low', byId.get('policy-state')?.level, 'low');
+  check('evidence labelled demo', signals.every((s) => s.evidence.every((e) => e.source === 'demo' || e.source === 'unavailable')));
+  eq('overall = worst known (high)', overallRisk(signals).level, 'high');
+  check('overall discloses unknowns', overallRisk(signals).unknownCount >= 2);
+}
+
+// --- overall never low with unknowns ---
+{
+  const calm = makeIntel({
+    utilizationPct: 10,
+    budget: { ...makeIntel().budget, spent: 10n * PHRS, available: 89n * PHRS },
+    quota: { ...makeIntel().quota, dailySpendRemaining: 4n * PHRS },
+    history: { items: [] }, rejectedAttempts: { items: [] },
+  });
+  const signals = deriveRiskSignals({ ...demoCtx, intel: calm });
+  check('calm known signals low/elevated-free', signals.filter((s) => s.level !== 'unknown').every((s) => s.level === 'low'));
+  eq('overall unknown (defender+detector unknown)', overallRisk(signals).level, 'unknown');
+}
+
+// --- live unavailable history ---
+{
+  const liveIntel = makeIntel({
+    history: { items: [], unavailableReason: 'no indexer' },
+    rejectedAttempts: { items: [], unavailableReason: 'no indexer' },
+    securityEvents: { items: [], unavailableReason: 'no indexer' },
+  });
+  const ctx: IntelligenceContext = { source: 'live', intel: liveIntel, policy: makePolicy(), utilization: { items: [], unavailableReason: 'no indexer' } };
+  const signals = deriveRiskSignals(ctx);
+  eq('live rejection-pressure unknown', signals.find((s) => s.id === 'rejection-pressure')?.level, 'unknown');
+  const anomalies = deriveAnomalies(ctx);
+  check('live anomalies unavailable', anomalies.unavailableReason !== undefined && anomalies.items.length === 0);
+  check('live trend unavailable', !deriveRiskTrend(ctx).available);
+  check('live forecast unavailable', !deriveExhaustionForecast(ctx).available);
+  const inv = buildInvestigation(ctx);
+  check('live investigation unavailable, no fabricated incident', !inv.available && inv.facts.length === 0);
+}
+
+// --- anomalies / trend / forecast on demo fixture ---
+{
+  const anomalies = deriveAnomalies(demoCtx);
+  eq('demo anomalies: 1 warning event', anomalies.items.length, 1);
+  check('anomaly detail sanitized', !anomalies.items[0].detail.includes('\n'));
+  check('partial coverage disclosed', anomalies.unavailableSources.some((u) => u.includes('detector')));
+  const trend = deriveRiskTrend(demoCtx);
+  check('trend available with 6 points', trend.available);
+  check('trend direction rising rejections', (trend.direction ?? '').includes('rejections rising'));
+  check('trend <4 points unavailable', !deriveRiskTrend({ ...demoCtx, utilization: { items: demoCtx.utilization!.items.slice(0, 3) } }).available);
+  const forecast = deriveExhaustionForecast(demoCtx);
+  check('forecast available', forecast.available);
+  eq('forecast 4 PHRS / 2 PHRS-per-day = 2 days', forecast.estimatedDays, 2);
+  check('forecast method + demo label', (forecast.method ?? '').includes('DEMO'));
+  const unlimited = deriveExhaustionForecast({
+    ...demoCtx,
+    intel: makeIntel({ budget: { ...makeIntel().budget, unlimited: true } }),
+  });
+  check('unlimited budget forecast unavailable', !unlimited.available);
+}
+
+// --- investigation facts vs hypotheses + report ---
+{
+  const inv = buildInvestigation(demoCtx);
+  check('investigation available', inv.available);
+  check('nodes include policy+tx+code', inv.nodes.some((n) => n.kind === 'policy') && inv.nodes.some((n) => n.kind === 'transaction') && inv.nodes.some((n) => n.kind === 'rejection-code'));
+  check('edges present', inv.edges.length >= 4);
+  check('timeline chronological', inv.timeline.every((t, i) => i === 0 || inv.timeline[i - 1].timestamp <= t.timestamp));
+  check('facts mention window', inv.facts.some((f) => f.includes('available history window')));
+  check('repeated code => labelled hypothesis', inv.hypotheses.some((h) => h.includes('HYPOTHESIS') && h.includes('QUOTA_EXCEEDED')));
+  const report = buildIncidentReport(demoCtx, inv, deriveRiskSignals(demoCtx), '2026-12-11T00:00:00Z');
+  check('report labels DEMO', report.includes('DEMO'));
+  check('report separates facts/hypotheses', report.includes('## Facts') && report.includes('## Hypotheses (NOT established)'));
+  check('report states no LLM / recommend-only', report.includes('No LLM was connected'));
+  check('report lists unavailable sources', report.includes('## Unavailable sources') && report.includes('detector'));
+}
+
+// --- static UI contract: loading/empty/error/a11y ---
+{
+  const screen = readFileSync(new URL('./screens/AiIntelligence.tsx', import.meta.url), 'utf8');
+  const panel = readFileSync(new URL('./components/CopilotPanel.tsx', import.meta.url), 'utf8');
+  check('screen loading skeletons', screen.includes('SkeletonCard'));
+  check('screen empty states', screen.includes('EmptyState'));
+  check('screen error/partial-failure banner', screen.includes('partialErrors') && screen.includes('role="alert"'));
+  check('screen UNKNOWN badges', screen.includes('UNKNOWN'));
+  check('screen export report button', screen.includes('Export incident report'));
+  check('panel aria-live answers', panel.includes('aria-live="polite"'));
+  check('panel labelled input', panel.includes('htmlFor={inputId}'));
+  check('panel suggested questions are buttons', panel.includes('SUGGESTED_QUESTIONS') && panel.includes('<button'));
+  check('panel loading disables ask', panel.includes('contextLoading'));
+  check('panel error state', panel.includes('askError'));
+  check('panel states no LLM connected', panel.includes('NO LLM CONNECTED'));
+  check('no wallet surface', !/connectWallet|window\.ethereum/i.test(screen + panel));
+}
+
+console.log(`aiIntelligence.test.ts: ${passed} passed, ${failed} failed`);
+// Throw (not process.exit): the app has no @types/node — suite convention.
+if (failed > 0) throw new Error(`${failed} ai-intelligence test(s) failed`);

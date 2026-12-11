@@ -40,6 +40,7 @@ const Trust = lazy(() => import('./screens/Trust').then((m) => ({ default: m.Tru
 const Analytics = lazy(() => import('./screens/Analytics').then((m) => ({ default: m.Analytics })));
 const SponsorIntelligence = lazy(() => import('./screens/SponsorIntelligence').then((m) => ({ default: m.SponsorIntelligence })));
 const PolicyOptimizer = lazy(() => import('./screens/PolicyOptimizer').then((m) => ({ default: m.PolicyOptimizer })));
+const AiIntelligence = lazy(() => import('./screens/AiIntelligence').then((m) => ({ default: m.AiIntelligence })));
 const Accounting = lazy(() => import('./screens/Accounting').then((m) => ({ default: m.Accounting })));
 const DeveloperHub = lazy(() => import('./screens/DeveloperHub').then((m) => ({ default: m.DeveloperHub })));
 const ProofVerification = lazy(() => import('./screens/ProofVerification').then((m) => ({ default: m.ProofVerification })));
@@ -47,7 +48,7 @@ const Settings = lazy(() => import('./screens/Settings').then((m) => ({ default:
 
 const ROUTES: RouteId[] = [
   'overview', 'sponsorship', 'policies', 'streams', 'entitlements',
-  'transactions', 'reservations', 'security', 'trust', 'analytics', 'intelligence', 'optimizer',
+  'transactions', 'reservations', 'security', 'trust', 'analytics', 'intelligence', 'ai', 'optimizer',
   'accounting', 'developer', 'proof', 'settings',
 ];
 
@@ -310,6 +311,7 @@ function Shell() {
       {route === 'trust' ? <ErrorBoundary screenName="Trust & Reputation"><Suspense fallback={<SkeletonCard />}><Trust {...screenProps} /></Suspense></ErrorBoundary> : null}
       {route === 'analytics' ? <ErrorBoundary screenName="Analytics"><Suspense fallback={<SkeletonCard />}><Analytics {...screenProps} /></Suspense></ErrorBoundary> : null}
       {route === 'intelligence' ? <ErrorBoundary screenName="Sponsor Intelligence"><Suspense fallback={<SkeletonCard />}><SponsorIntelligence {...screenProps} /></Suspense></ErrorBoundary> : null}
+      {route === 'ai' ? <ErrorBoundary screenName="AI Intelligence"><Suspense fallback={<SkeletonCard />}><AiIntelligence {...screenProps} /></Suspense></ErrorBoundary> : null}
       {route === 'optimizer' ? <ErrorBoundary screenName="Policy Optimizer"><Suspense fallback={<SkeletonCard />}><PolicyOptimizer {...screenProps} /></Suspense></ErrorBoundary> : null}
       {route === 'accounting' ? <ErrorBoundary screenName="Accounting Center"><Suspense fallback={<SkeletonCard />}><Accounting {...screenProps} /></Suspense></ErrorBoundary> : null}
       {route === 'developer' ? <ErrorBoundary screenName="Developer Hub"><Suspense fallback={<SkeletonCard />}><DeveloperHub /></Suspense></ErrorBoundary> : null}

@@ -155,8 +155,8 @@ jobs:
         uses: actions/checkout@v4
 
       # Stdlib-only suites (no requirements file in detector/);
-      # verified locally on Python 3.12: detector 394 tests,
-      # monitor 57 tests, both OK.
+      # verified locally on Python 3.12: detector 409 tests,
+      # intelligence 34 tests, monitor 57 tests, all OK.
       - name: Set up Python 3.12
         uses: actions/setup-python@v5
         with:
@@ -164,6 +164,9 @@ jobs:
 
       - name: Detector tests
         run: python3 -m unittest discover -s detector/tests
+
+      - name: Intelligence tests
+        run: python3 -m unittest discover -s detector/intelligence/tests
 
       - name: Monitor tests
         run: python3 -m unittest discover -s detector/monitor/tests

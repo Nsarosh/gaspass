@@ -381,15 +381,63 @@ the badge above reflects the latest `main` run.
 | Suite | Result |
 |---|---|
 | SDK (vitest) | **315/315** (19 files; 301 + 14 preflight-CLI, Phase 8.5.97); typecheck, typecheck:examples, build exit 0 |
-| Dashboard app | **350/350** (19+7+49+107+77+72+19); typecheck and production build exit 0; WCAG 2.2 AA on contrast recomputation (no screen-reader session run) |
+| Dashboard app | **459/459** (350 baseline + 109 AI suite: aiIntelligence 57, copilot 52); typecheck and production build exit 0; WCAG 2.2 AA on contrast recomputation (no screen-reader session run) |
 | Foundry | **1,562 passed / 0 failed / 0 skipped** (1,562 total, 105 suites, exit 0 — fully green since Phase 8.5.96, +35 native-adapter tests Phase 8.5.97; the former 56 failures + 2 skips were test-rig setup and outdated expectations, zero contract bugs — see `docs/FAQ.md`) |
-| Detector (Python) | 394/394, monitor 57/57 (Candidate B cursor pipeline, 2026-12-11); adversarial 83/85 with 2 documented expected-fail findings (F3, F7) |
+| Detector (Python) | 409/409 (394 + 15 risk-predictor), intelligence correlation 34/34, monitor 57/57 (Candidate B cursor pipeline, 2026-12-11); adversarial 83/85 with 2 documented expected-fail findings (F3, F7) |
 | Quota proof / adversarial | 16/16 scenarios PASS (53 tests + Anvil real-transaction evidence for 8) |
 
 Audits in this repo (Nemotron Phase 8.5.77; elite hardening 8.5.84:
 42 findings, 34 fixed, 0 CRITICAL) are **agent/model audits, not an
 independent external audit**. No external-audit, production-ready, or
 fully-secure claim is made.
+
+## AI Sponsorship Intelligence Suite (deterministic, advisory-only)
+
+Three integrated capabilities, built 2026-12-11 after a Phase 0 audit
+(`reports/AI_SUITE_PHASE0_AUDIT.md`) that classified existing features so
+nothing was rebuilt under a new name:
+
+1. **Risk Predictor** (`detector/intelligence/risk_predictor.py`) —
+   deterministic statistical/rule-based signals over observed sponsorship
+   events: frequency vs baseline, gas median/MAD outliers, repeated
+   failures, quota utilization + burn-rate exhaustion projection, spend
+   deviation, wallet-cluster hypothesis. Shared evidence contracts in
+   `detector/intelligence/contracts.py` (schema `ai-intelligence/1`):
+   every finding carries score 0–100, severity, category, claim type
+   (fact / anomaly / hypothesis / inference), confidence, evidence refs,
+   recommended action, and explanation. Missing data yields UNKNOWN with
+   `overallScore: null`, never a fabricated zero.
+2. **Attack Pattern Intelligence**
+   (`detector/intelligence/attack_patterns.py`,
+   `detector/intelligence/ATTACK_PATTERNS.md`) — cross-event correlation
+   reusing the Live Monitor pipeline and detector reports (no duplicate
+   ingestion): repeated attempts, quota-exhaustion patterns, policy-bypass
+   hypotheses, failure correlation, coordinated-wallet hypotheses,
+   linked-entity clusters, chronological investigation timeline. Facts and
+   hypotheses are counted separately; demo/simulated sources can never
+   become confirmed facts.
+3. **Sponsorship Copilot + AI Intelligence UI** (`app/src/copilot.ts`,
+   `app/src/aiIntelligence.ts`, route `#/ai`) — deterministic,
+   evidence-linked answers over actual dashboard/explainability data
+   (rejection reasons, policy cause, quota proximity, unusual activity,
+   incident summary, cost/config review), risk overview, anomalies,
+   quota-exhaustion forecast, attack investigation with exportable incident
+   report.
+
+Safety boundaries (`docs/AI_SAFETY_BOUNDARIES.md`): **no LLM is connected**
+(the UI badge says so); detection is deterministic, an optional future LLM
+may only rephrase server-side with deterministic fallback. AI never signs,
+transfers, changes quotas, freezes funds, or overrides policy — analyze,
+explain, recommend only. Untrusted chain/user text is sanitized
+(prompt-injection defence, secret/URL-credential redaction). No fake live
+data, accuracy metrics, or attack claims; scores are rule mappings, not
+probabilities. Live detector feed into the dashboard remains unwired, so
+feed-dependent signals show UNKNOWN live (disclosed, not simulated).
+
+Reproduce: `python3 -m unittest discover -s detector/tests`,
+`python3 -m unittest discover -s detector/intelligence/tests`,
+`python3 -m unittest discover -s detector/monitor/tests`,
+`npm --prefix app test`.
 
 ## Limitations (disclosed, not hidden)
 
