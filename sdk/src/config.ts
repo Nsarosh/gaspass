@@ -35,9 +35,10 @@ import {
 } from 'viem';
 import { ConfigurationError } from './errors.js';
 import {
-  assertAddress,
+  MAX_UINT128,
   assertBytes32,
   assertHttpUrl,
+  assertNonZeroAddress,
   assertPositiveBigint,
 } from './validation.js';
 
@@ -203,6 +204,8 @@ export interface GasPassInitConfig {
   userOpReceiptTimeoutMs?: number;
   /** Receipt poll interval. Default: 2_000 ms. */
   userOpReceiptPollMs?: number;
+  /** Per-request bundler JSON-RPC timeout. Default: 30_000 ms. A hung bundler must not hang execute() forever. */
+  bundlerRequestTimeoutMs?: number;
   /**
    * Verify at init() that the public client is on the configured chain
    * and that the registry/paymaster/entryPoint addresses hold code.
@@ -237,6 +240,7 @@ export interface ResolvedGasPassConfig {
   signUserOp: ((args: { userOpHash: Hex; account: Address }) => Promise<Hex>) | undefined;
   userOpReceiptTimeoutMs: number;
   userOpReceiptPollMs: number;
+  bundlerRequestTimeoutMs: number;
   verifyContracts: boolean;
 }
 
@@ -269,7 +273,11 @@ export function resolveConfig(config: GasPassInitConfig): ResolvedGasPassConfig 
     );
   }
   const validPolicyId = assertBytes32(policyId, 'policyId');
-  const validAccount = assertAddress(accountAddress, 'accountAddress');
+  // Phase 8.5.84 (S2): deployment/account addresses must be non-zero.
+  // verifyContracts catches a codeless registry/paymaster/EntryPoint,
+  // but the account is never code-checked and verification can be
+  // disabled — a zero address is always a config mistake.
+  const validAccount = assertNonZeroAddress(accountAddress, 'accountAddress');
 
   if (sponsorshipProvider === null || typeof sponsorshipProvider !== 'object') {
     throw new ConfigurationError('sponsorshipProvider is required: { bundlerUrl, registryAddress, paymasterAddress, ... }.');
@@ -278,7 +286,7 @@ export function resolveConfig(config: GasPassInitConfig): ResolvedGasPassConfig 
   const entryPointAddress =
     sponsorshipProvider.entryPointAddress === undefined
       ? ENTRYPOINT_V07_ADDRESS
-      : assertAddress(sponsorshipProvider.entryPointAddress, 'sponsorshipProvider.entryPointAddress');
+      : assertNonZeroAddress(sponsorshipProvider.entryPointAddress, 'sponsorshipProvider.entryPointAddress');
   // Registry / paymaster: REQUIRED, no defaults — no deployment exists yet.
   if (sponsorshipProvider.registryAddress === undefined) {
     throw new ConfigurationError(
@@ -290,15 +298,15 @@ export function resolveConfig(config: GasPassInitConfig): ResolvedGasPassConfig 
       'sponsorshipProvider.paymasterAddress is required: the GasPassPaymaster deployment address. There is no default — the contracts are not deployed yet.',
     );
   }
-  const registryAddress = assertAddress(sponsorshipProvider.registryAddress, 'sponsorshipProvider.registryAddress');
-  const paymasterAddress = assertAddress(sponsorshipProvider.paymasterAddress, 'sponsorshipProvider.paymasterAddress');
+  const registryAddress = assertNonZeroAddress(sponsorshipProvider.registryAddress, 'sponsorshipProvider.registryAddress');
+  const paymasterAddress = assertNonZeroAddress(sponsorshipProvider.paymasterAddress, 'sponsorshipProvider.paymasterAddress');
 
   const rpcUrl =
     sponsorshipProvider.rpcUrl === undefined
       ? PHAROS_ATLANTIC_RPC_URL
       : assertHttpUrl(sponsorshipProvider.rpcUrl, 'sponsorshipProvider.rpcUrl');
   const chainId = sponsorshipProvider.chainId ?? PHAROS_ATLANTIC_CHAIN_ID;
-  if (!Number.isInteger(chainId) || chainId <= 0) {
+  if (!Number.isSafeInteger(chainId) || chainId <= 0) {
     throw new ConfigurationError(`sponsorshipProvider.chainId must be a positive integer, got: ${String(chainId)}.`);
   }
 
@@ -308,6 +316,9 @@ export function resolveConfig(config: GasPassInitConfig): ResolvedGasPassConfig 
       throw new ConfigurationError(
         'initCode must be 0x-prefixed hex of at least 20 bytes (factory address ++ factoryData).',
       );
+    }
+    if (/^0x0{40}/.test(config.initCode)) {
+      throw new ConfigurationError('initCode factory address must not be the zero address.');
     }
     initCode = config.initCode;
   }
@@ -339,6 +350,18 @@ export function resolveConfig(config: GasPassInitConfig): ResolvedGasPassConfig 
     );
   }
 
+  // Phase 8.5.84 (S2): paymaster gas limits pack into uint128 fields;
+  // a larger value used to explode as a raw viem padding error at
+  // encode time instead of failing fast here.
+  for (const [name, value] of [
+    ['paymasterVerificationGasLimit', paymasterVerificationGasLimit],
+    ['paymasterPostOpGasLimit', paymasterPostOpGasLimit],
+  ] as const) {
+    if (value !== undefined && value > MAX_UINT128) {
+      throw new ConfigurationError(`${name} exceeds uint128 (the packed paymasterAndData field), got: ${value.toString()}.`);
+    }
+  }
+
   // Validity window (Phase 8.3, R1): the anchor `validUntil =
   // chainNow + validityWindowSeconds` must stay inside the
   // paymaster's own deploy bounds (60..3600 s,
@@ -360,49 +383,88 @@ export function resolveConfig(config: GasPassInitConfig): ResolvedGasPassConfig 
   // Pre-reservation (R8): enabled by default; TTL must fit the
   // contract's MAX_RESERVATION_TTL (3600 s) — the contract reverts
   // ReservationExpiryInvalid otherwise, so validate here, fail fast.
+  if (
+    config.reservation !== undefined &&
+    (config.reservation === null || typeof config.reservation !== 'object' || Array.isArray(config.reservation))
+  ) {
+    throw new ConfigurationError('reservation must be an object { enabled?, address?, ttlSeconds? }.');
+  }
+  if (config.reservation?.enabled !== undefined && typeof config.reservation.enabled !== 'boolean') {
+    throw new ConfigurationError('reservation.enabled must be a boolean.');
+  }
   const reservationTtlSeconds = config.reservation?.ttlSeconds ?? 900;
   if (!Number.isInteger(reservationTtlSeconds) || reservationTtlSeconds <= 0 || reservationTtlSeconds > 3600) {
     throw new ConfigurationError(
       `reservation.ttlSeconds must be an integer in 1..3600 (contract MAX_RESERVATION_TTL), got: ${String(reservationTtlSeconds)}.`,
     );
   }
-  const reservation = {
+  const reservation = Object.freeze({
     enabled: config.reservation?.enabled ?? true,
     address:
       config.reservation?.address === undefined
         ? undefined
-        : assertAddress(config.reservation.address, 'reservation.address'),
+        : // An explicitly configured zero address is a mistake, not
+          // "no layer" — use reservation.enabled: false to opt out.
+          assertNonZeroAddress(config.reservation.address, 'reservation.address'),
     ttlSeconds: reservationTtlSeconds,
-  };
+  });
 
   let gasLimits: ResolvedGasPassConfig['gasLimits'];
   if (config.gasLimits !== undefined) {
+    if (config.gasLimits === null || typeof config.gasLimits !== 'object' || Array.isArray(config.gasLimits)) {
+      throw new ConfigurationError('gasLimits must be an object { callGasLimit?, verificationGasLimit?, preVerificationGas? }.');
+    }
     gasLimits = {};
-    if (config.gasLimits.callGasLimit !== undefined) {
-      gasLimits.callGasLimit = assertPositiveBigint(config.gasLimits.callGasLimit, 'gasLimits.callGasLimit');
+    for (const field of ['callGasLimit', 'verificationGasLimit', 'preVerificationGas'] as const) {
+      const value = config.gasLimits[field];
+      if (value !== undefined) {
+        const checked = assertPositiveBigint(value, `gasLimits.${field}`);
+        if (checked > MAX_UINT128) {
+          throw new ConfigurationError(`gasLimits.${field} exceeds uint128 (the packed UserOp field), got: ${checked.toString()}.`);
+        }
+        gasLimits[field] = checked;
+      }
     }
-    if (config.gasLimits.verificationGasLimit !== undefined) {
-      gasLimits.verificationGasLimit = assertPositiveBigint(config.gasLimits.verificationGasLimit, 'gasLimits.verificationGasLimit');
-    }
-    if (config.gasLimits.preVerificationGas !== undefined) {
-      gasLimits.preVerificationGas = assertPositiveBigint(config.gasLimits.preVerificationGas, 'gasLimits.preVerificationGas');
-    }
+    Object.freeze(gasLimits);
   }
 
   const userOpReceiptTimeoutMs = config.userOpReceiptTimeoutMs ?? 120_000;
   const userOpReceiptPollMs = config.userOpReceiptPollMs ?? 2_000;
-  if (!Number.isInteger(userOpReceiptTimeoutMs) || userOpReceiptTimeoutMs <= 0) {
+  const bundlerRequestTimeoutMs = config.bundlerRequestTimeoutMs ?? 30_000;
+  if (!Number.isSafeInteger(userOpReceiptTimeoutMs) || userOpReceiptTimeoutMs <= 0) {
     throw new ConfigurationError(`userOpReceiptTimeoutMs must be a positive integer (ms), got: ${String(userOpReceiptTimeoutMs)}.`);
   }
-  if (!Number.isInteger(userOpReceiptPollMs) || userOpReceiptPollMs <= 0) {
+  if (!Number.isSafeInteger(userOpReceiptPollMs) || userOpReceiptPollMs <= 0) {
     throw new ConfigurationError(`userOpReceiptPollMs must be a positive integer (ms), got: ${String(userOpReceiptPollMs)}.`);
+  }
+  if (!Number.isSafeInteger(bundlerRequestTimeoutMs) || bundlerRequestTimeoutMs <= 0) {
+    throw new ConfigurationError(`bundlerRequestTimeoutMs must be a positive integer (ms), got: ${String(bundlerRequestTimeoutMs)}.`);
+  }
+  if (config.signUserOp !== undefined && typeof config.signUserOp !== 'function') {
+    throw new ConfigurationError('signUserOp must be a function ({ userOpHash, account }) => Promise<Hex>.');
+  }
+  if (config.verifyContracts !== undefined && typeof config.verifyContracts !== 'boolean') {
+    throw new ConfigurationError('verifyContracts must be a boolean.');
+  }
+  if (
+    config.publicClient !== undefined &&
+    (config.publicClient === null ||
+      typeof config.publicClient !== 'object' ||
+      typeof (config.publicClient as PublicClient).readContract !== 'function' ||
+      typeof (config.publicClient as PublicClient).getChainId !== 'function')
+  ) {
+    throw new ConfigurationError('publicClient must be a viem PublicClient (with readContract / getChainId).');
   }
 
   const chain = resolveChain(chainId, rpcUrl);
   const publicClient =
     config.publicClient ?? createPublicClient({ chain, transport: http(rpcUrl) });
 
-  return {
+  // Frozen (Phase 8.5.84, S2): the resolved config is the client's
+  // source of truth for addresses/policy; a caller mutating the
+  // object handed back by `gasPass.config` must not silently
+  // re-point a live client at different contracts.
+  return Object.freeze({
     walletClient,
     publicClient,
     policyId: validPolicyId,
@@ -423,6 +485,7 @@ export function resolveConfig(config: GasPassInitConfig): ResolvedGasPassConfig 
     signUserOp: config.signUserOp,
     userOpReceiptTimeoutMs,
     userOpReceiptPollMs,
+    bundlerRequestTimeoutMs,
     verifyContracts: config.verifyContracts ?? true,
-  };
+  });
 }

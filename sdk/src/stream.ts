@@ -63,7 +63,7 @@ import {
 import { gasPassPaymasterAbi, gasStreamControllerAbi } from './inspection-abis.generated.js';
 import { ConfigurationError, decodeSponsorshipError, StreamError } from './errors.js';
 import { readLinkedStreamId } from './reservation.js';
-import { assertAddress, assertBytes32 } from './validation.js';
+import { assertAddress, assertBytes32, assertNonZeroAddress } from './validation.js';
 
 /** The zero `bytes32` — "no stream linked" (paymaster `streamOf`). */
 export const ZERO_STREAM_ID = `0x${'00'.repeat(32)}` as Hex;
@@ -97,15 +97,17 @@ export async function readStreamControllerAddress(
   publicClient: PublicClient,
   paymasterAddress: Address,
 ): Promise<Address> {
+  let raw: unknown;
   try {
-    return (await publicClient.readContract({
-      address: assertAddress(paymasterAddress, 'paymasterAddress'),
+    raw = await publicClient.readContract({
+      address: assertNonZeroAddress(paymasterAddress, 'paymasterAddress'),
       abi: gasPassPaymasterAbi,
       functionName: 'streamController',
-    })) as Address;
+    });
   } catch (err) {
     throw decodeSponsorshipError(err);
   }
+  return assertAddress(raw, 'paymaster.streamController()');
 }
 
 /**
@@ -127,9 +129,19 @@ export async function checkpointLinkedStream(
     throw new ConfigurationError('checkpointLinkedStream expects a config object.');
   }
   const { publicClient, walletClient } = config;
-  const paymasterAddress = assertAddress(config.paymasterAddress, 'paymasterAddress');
+  if (
+    config.publicClient === null ||
+    typeof config.publicClient !== 'object' ||
+    typeof config.publicClient.readContract !== 'function' ||
+    config.walletClient === null ||
+    typeof config.walletClient !== 'object' ||
+    typeof config.walletClient.writeContract !== 'function'
+  ) {
+    throw new ConfigurationError('checkpointLinkedStream expects viem publicClient + walletClient.');
+  }
+  const paymasterAddress = assertNonZeroAddress(config.paymasterAddress, 'paymasterAddress');
   const policyId = assertBytes32(config.policyId, 'policyId');
-  const user = assertAddress(config.accountAddress, 'accountAddress');
+  const user = assertNonZeroAddress(config.accountAddress, 'accountAddress');
 
   // The paymaster is the authority on the link: read it fresh, every
   // call — a re-link / unlink between calls must be honoured.

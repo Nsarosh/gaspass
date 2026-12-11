@@ -21,7 +21,21 @@ import {
   UserOpTimeoutError,
   type GasPassError,
 } from './errors.js';
-import type { Address, Hex } from 'viem';
+import { getAddress, isAddress, type Address, type Hex } from 'viem';
+import { MAX_UINT128, assertBytes32, redactUrlForDisplay } from './validation.js';
+
+/** Default per-request bundler timeout (ms). A hung bundler must not hang execute() forever. */
+export const DEFAULT_BUNDLER_REQUEST_TIMEOUT_MS = 30_000;
+
+export interface BundlerClientOptions {
+  /**
+   * Per-request timeout in ms (default 30_000). Applies to every
+   * JSON-RPC call, including `eth_sendUserOperation` — a send that
+   * times out is reported as an ambiguous submission (the bundler
+   * may have accepted the op), never as a definite rejection.
+   */
+  requestTimeoutMs?: number;
+}
 
 /** A v0.7 UserOperation in the JSON form bundlers accept. */
 export interface BundlerUserOperation {
@@ -95,57 +109,170 @@ function isJsonRpcErrorObject(v: unknown): v is JsonRpcErrorObject {
   );
 }
 
-const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+// Chunked sleep (Phase 8.5.84, S2): setTimeout overflows above
+// 2^31-1 ms and fires immediately, turning a huge poll interval into
+// a busy loop that hammers the bundler. Sleep in bounded chunks.
+const sleep = async (ms: number): Promise<void> => {
+  let remaining = ms;
+  while (remaining > 0) {
+    const chunk = Math.min(remaining, 60_000);
+    await new Promise((r) => setTimeout(r, chunk));
+    remaining -= chunk;
+  }
+};
+
+/** Parse an ERC-4337 hex quantity strictly: `0x` + hex digits, nothing else. */
+function parseHexQuantity(value: unknown, what: string): bigint {
+  if (typeof value !== 'string' || !/^0x[0-9a-fA-F]+$/.test(value)) {
+    throw new BundlerError(
+      `Bundler returned a malformed ${what}: expected a hex quantity (0x...), got ${typeof value === 'string' ? JSON.stringify(value) : typeof value}.`,
+      { details: { field: what } },
+    );
+  }
+  return BigInt(value);
+}
+
+function parseUint128Quantity(value: unknown, what: string): bigint {
+  const v = parseHexQuantity(value, what);
+  if (v > MAX_UINT128) {
+    throw new BundlerError(`Bundler returned ${what} above uint128 (${v.toString()}), which cannot be packed into a v0.7 UserOp.`, {
+      details: { field: what, value: v.toString() },
+    });
+  }
+  return v;
+}
+
+function parseBundlerAddress(value: unknown, what: string): Address {
+  if (typeof value !== 'string' || !isAddress(value)) {
+    throw new BundlerError(`Bundler returned a malformed ${what} address.`, {
+      details: { field: what },
+    });
+  }
+  return getAddress(value);
+}
+
+function parseBundlerBytes32(value: unknown, what: string): Hex {
+  if (typeof value !== 'string' || !/^0x[0-9a-fA-F]{64}$/.test(value)) {
+    throw new BundlerError(`Bundler returned a malformed ${what}: expected bytes32 hex.`, {
+      details: { field: what },
+    });
+  }
+  return value as Hex;
+}
 
 export class BundlerClient {
   private readonly url: string;
+  private readonly requestTimeoutMs: number;
   private id = 0;
 
-  constructor(url: string) {
+  constructor(url: string, options?: BundlerClientOptions) {
     this.url = url;
+    const timeout = options?.requestTimeoutMs ?? DEFAULT_BUNDLER_REQUEST_TIMEOUT_MS;
+    if (!Number.isInteger(timeout) || timeout <= 0) {
+      throw new ConfigurationError(
+        `requestTimeoutMs must be a positive integer (ms), got: ${String(timeout)}.`,
+      );
+    }
+    this.requestTimeoutMs = timeout;
   }
 
   private async request<T>(method: string, params: unknown[]): Promise<T> {
     const id = ++this.id;
+    const displayUrl = redactUrlForDisplay(this.url);
+    // A transport failure on eth_sendUserOperation is AMBIGUOUS: the
+    // bundler may have accepted the op before the connection died.
+    // It must never be treated as a definite rejection (Phase
+    // 8.5.84, S2) — in particular the pre-reservation must not be
+    // marked failed, and the caller must check for a receipt before
+    // re-submitting. Read/estimate calls are idempotent, so their
+    // transport failures are definite.
+    const ambiguous = method === 'eth_sendUserOperation';
     let res: Response;
     try {
       res = await fetch(this.url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ jsonrpc: '2.0', id, method, params }),
+        signal: AbortSignal.timeout(this.requestTimeoutMs),
       });
     } catch (cause) {
+      const timedOut =
+        cause instanceof Error && (cause.name === 'TimeoutError' || cause.name === 'AbortError');
       throw new BundlerError(
-        `Could not reach the bundler at ${this.url} (${method}). Check that your self-hosted bundler (Rundler/Alto) is running and the URL is correct — there is no public bundler for Pharos Atlantic.`,
-        { cause },
+        timedOut
+          ? `Bundler at ${displayUrl} did not answer ${method} within ${this.requestTimeoutMs} ms.${ambiguous ? ' The UserOp may already have been accepted — check for its receipt before re-submitting; do not treat this as a rejection.' : ''}`
+          : `Could not reach the bundler at ${displayUrl} (${method}). Check that your self-hosted bundler (Rundler/Alto) is running and the URL is correct — there is no public bundler for Pharos Atlantic.${ambiguous ? ' The UserOp may already have been accepted — check for its receipt before re-submitting; do not treat this as a rejection.' : ''}`,
+        { cause, ambiguousSubmission: ambiguous, details: { method, timedOut } },
       );
-    }
-    if (!res.ok) {
-      throw new BundlerError(`Bundler at ${this.url} answered HTTP ${res.status} for ${method}.`, {
-        details: { status: res.status },
-      });
     }
     let body: unknown;
     try {
       body = (await res.json()) as unknown;
     } catch (cause) {
-      throw new BundlerError(`Bundler at ${this.url} returned non-JSON for ${method}.`, { cause });
+      if (!res.ok) {
+        throw new BundlerError(`Bundler at ${displayUrl} answered HTTP ${res.status} for ${method}.`, {
+          details: { status: res.status, method, retryable: res.status === 429 || res.status >= 500 },
+          ambiguousSubmission: ambiguous && res.status >= 500,
+        });
+      }
+      throw new BundlerError(`Bundler at ${displayUrl} returned non-JSON for ${method}.`, {
+        cause,
+        ambiguousSubmission: ambiguous,
+      });
     }
-    const rpc = body as { result?: T; error?: unknown };
+    // Envelope validation (Phase 8.5.84, S2): a malformed or
+    // mismatched response must fail typed here, never as a raw
+    // TypeError deep in a caller or — worse — as a misleading success.
+    if (body === null || typeof body !== 'object' || Array.isArray(body)) {
+      throw new BundlerError(`Bundler at ${displayUrl} returned a malformed JSON-RPC response for ${method}.`, {
+        details: { method },
+        ambiguousSubmission: ambiguous,
+      });
+    }
+    const rpc = body as { result?: T; error?: unknown; id?: unknown };
+    if (rpc.id !== undefined && rpc.id !== id) {
+      throw new BundlerError(
+        `Bundler at ${displayUrl} answered ${method} with mismatched JSON-RPC id (sent ${id}, got ${String(rpc.id)}); refusing to trust the response.`,
+        { details: { method, sentId: id }, ambiguousSubmission: ambiguous },
+      );
+    }
+    if (rpc.error !== undefined && rpc.result !== undefined) {
+      throw new BundlerError(`Bundler at ${displayUrl} returned both result and error for ${method}.`, {
+        details: { method },
+        ambiguousSubmission: ambiguous,
+      });
+    }
+    if (!res.ok && rpc.error === undefined) {
+      throw new BundlerError(`Bundler at ${displayUrl} answered HTTP ${res.status} for ${method}.`, {
+        details: { status: res.status, method, retryable: res.status === 429 || res.status >= 500 },
+        ambiguousSubmission: ambiguous && res.status >= 500,
+      });
+    }
     if (rpc.error !== undefined) {
       // A bundler rejection may embed the paymaster's revert (as `data`
       // or inside the message). Decode it into a typed error first.
+      // An explicit JSON-RPC error is a DEFINITE rejection even for
+      // eth_sendUserOperation (the bundler answered and refused).
       throw decodeBundlerError(rpc.error, method);
     }
     if (rpc.result === undefined) {
-      throw new BundlerError(`Bundler at ${this.url} returned no result for ${method}.`);
+      throw new BundlerError(`Bundler at ${displayUrl} returned no result for ${method}.`, {
+        details: { method },
+        ambiguousSubmission: ambiguous,
+      });
     }
     return rpc.result;
   }
 
   /** EntryPoints this bundler serves — used to fail fast on a wrong bundler. */
   async supportedEntryPoints(): Promise<Address[]> {
-    return this.request<Address[]>('eth_supportedEntryPoints', []);
+    const raw = await this.request<unknown>('eth_supportedEntryPoints', []);
+    if (!Array.isArray(raw)) {
+      throw new BundlerError('Bundler eth_supportedEntryPoints did not return an array.', {
+        details: { method: 'eth_supportedEntryPoints' },
+      });
+    }
+    return raw.map((ep, i) => parseBundlerAddress(ep, `supportedEntryPoints[${i}]`));
   }
 
   /** Ask the bundler to estimate gas for an (unsigned or dummy-signed) UserOp. */
@@ -153,68 +280,111 @@ export class BundlerClient {
     userOp: BundlerUserOperation,
     entryPoint: Address,
   ): Promise<EstimatedGas> {
-    const raw = await this.request<Record<string, Hex>>('eth_estimateUserOperationGas', [
+    const raw = await this.request<unknown>('eth_estimateUserOperationGas', [
       userOp,
       entryPoint,
     ]);
-    const need = [
-      'preVerificationGas',
-      'verificationGasLimit',
-      'callGasLimit',
-      'paymasterVerificationGasLimit',
-      'paymasterPostOpGasLimit',
-    ] as const;
-    const values: Record<string, bigint> = {};
-    for (const k of need) {
-      const v = raw[k];
-      if (typeof v !== 'string') {
-        throw new BundlerError(`Bundler estimation response is missing ${k}.`, { details: raw });
-      }
-      values[k] = BigInt(v);
+    if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
+      throw new BundlerError('Bundler estimation response is not an object.', {
+        details: { method: 'eth_estimateUserOperationGas' },
+      });
     }
-    return {
-      preVerificationGas: values.preVerificationGas as bigint,
-      verificationGasLimit: values.verificationGasLimit as bigint,
-      callGasLimit: values.callGasLimit as bigint,
-      paymasterVerificationGasLimit: values.paymasterVerificationGasLimit as bigint,
-      paymasterPostOpGasLimit: values.paymasterPostOpGasLimit as bigint,
+    const fields = raw as Record<string, unknown>;
+    // Strict hex-quantity parsing (Phase 8.5.84, S2): the old
+    // BigInt(v) silently accepted '' as 0, decimal strings, and
+    // values above uint128 that later exploded as raw viem errors
+    // during packing. call/verification gas of 0 can never execute,
+    // so it is rejected here instead of signed and reserved against.
+    const estimated: EstimatedGas = {
+      preVerificationGas: parseUint128Quantity(fields.preVerificationGas, 'preVerificationGas'),
+      verificationGasLimit: parseUint128Quantity(fields.verificationGasLimit, 'verificationGasLimit'),
+      callGasLimit: parseUint128Quantity(fields.callGasLimit, 'callGasLimit'),
+      paymasterVerificationGasLimit: parseUint128Quantity(
+        fields.paymasterVerificationGasLimit,
+        'paymasterVerificationGasLimit',
+      ),
+      paymasterPostOpGasLimit: parseUint128Quantity(
+        fields.paymasterPostOpGasLimit,
+        'paymasterPostOpGasLimit',
+      ),
     };
+    if (estimated.callGasLimit === 0n || estimated.verificationGasLimit === 0n) {
+      throw new BundlerError(
+        `Bundler estimated zero ${estimated.callGasLimit === 0n ? 'callGasLimit' : 'verificationGasLimit'}; such an op can never execute, refusing to sign it.`,
+        { details: { method: 'eth_estimateUserOperationGas' } },
+      );
+    }
+    return estimated;
   }
 
   /** Submit a signed UserOp; returns its hash. */
   async sendUserOperation(userOp: BundlerUserOperation, entryPoint: Address): Promise<Hex> {
-    return this.request<Hex>('eth_sendUserOperation', [userOp, entryPoint]);
+    const raw = await this.request<unknown>('eth_sendUserOperation', [userOp, entryPoint]);
+    return parseBundlerBytes32(raw, 'userOpHash');
   }
 
   /** `null` until the UserOp is included. */
   async getUserOperationReceipt(userOpHash: Hex): Promise<UserOperationReceipt | null> {
-    const raw = await this.request<Record<string, unknown> | null>('eth_getUserOperationReceipt', [
-      userOpHash,
-    ]);
+    const hash = assertBytes32(userOpHash, 'userOpHash');
+    const raw = await this.request<unknown>('eth_getUserOperationReceipt', [hash]);
     if (raw === null) return null;
-    try {
-      return {
-        userOpHash: raw.userOpHash as Hex,
-        entryPoint: raw.entryPoint as Address,
-        sender: raw.sender as Address,
-        nonce: BigInt(raw.nonce as string),
-        actualGasCost: BigInt(raw.actualGasCost as string),
-        actualGasUsed: BigInt(raw.actualGasUsed as string),
-        success: raw.success as boolean,
-        logs: (raw.logs as unknown[]) ?? [],
-        receipt: {
-          transactionHash: (raw.receipt as Record<string, unknown>).transactionHash as Hex,
-          blockNumber: BigInt((raw.receipt as Record<string, unknown>).blockNumber as string),
-          status: (raw.receipt as Record<string, unknown>).status === '0x1' ? 'success' : 'reverted',
-          gasUsed: BigInt((raw.receipt as Record<string, unknown>).gasUsed as string),
-        },
-      };
-    } catch (cause) {
-      throw new BundlerError('Bundler returned a malformed UserOp receipt.', {
-        details: raw,
-        cause,
+    // Strict field validation (Phase 8.5.84, S2): the old code cast
+    // every field unchecked, so a malformed/adversarial bundler
+    // response with success:"false" (a truthy string), a different
+    // userOpHash, negative costs, or status:"garbage" was reported
+    // to callers as a genuine included receipt — misleading success
+    // is the worst failure mode for a sponsorship SDK.
+    if (typeof raw !== 'object' || Array.isArray(raw)) {
+      throw new BundlerError('Bundler returned a malformed UserOp receipt (not an object).', {
+        details: { userOpHash: hash },
       });
     }
+    const r = raw as Record<string, unknown>;
+    const receiptHash = parseBundlerBytes32(r.userOpHash, 'receipt.userOpHash');
+    if (receiptHash.toLowerCase() !== hash.toLowerCase()) {
+      throw new BundlerError(
+        `Bundler returned a receipt for ${receiptHash}, not the requested ${hash}; refusing to report another op's outcome.`,
+        { details: { requested: hash, received: receiptHash } },
+      );
+    }
+    if (typeof r.success !== 'boolean') {
+      throw new BundlerError('Bundler returned a malformed UserOp receipt (success is not a boolean).', {
+        details: { userOpHash: hash },
+      });
+    }
+    if (!Array.isArray(r.logs)) {
+      throw new BundlerError('Bundler returned a malformed UserOp receipt (logs is not an array).', {
+        details: { userOpHash: hash },
+      });
+    }
+    const inner = r.receipt;
+    if (inner === null || typeof inner !== 'object' || Array.isArray(inner)) {
+      throw new BundlerError('Bundler returned a malformed UserOp receipt (missing inner receipt).', {
+        details: { userOpHash: hash },
+      });
+    }
+    const tx = inner as Record<string, unknown>;
+    if (tx.status !== '0x0' && tx.status !== '0x1') {
+      throw new BundlerError('Bundler returned a malformed UserOp receipt (status is not 0x0/0x1).', {
+        details: { userOpHash: hash },
+      });
+    }
+    return {
+      userOpHash: receiptHash,
+      entryPoint: parseBundlerAddress(r.entryPoint, 'receipt.entryPoint'),
+      sender: parseBundlerAddress(r.sender, 'receipt.sender'),
+      nonce: parseHexQuantity(r.nonce, 'receipt.nonce'),
+      actualGasCost: parseHexQuantity(r.actualGasCost, 'receipt.actualGasCost'),
+      actualGasUsed: parseHexQuantity(r.actualGasUsed, 'receipt.actualGasUsed'),
+      success: r.success,
+      logs: r.logs,
+      receipt: {
+        transactionHash: parseBundlerBytes32(tx.transactionHash, 'receipt.transactionHash'),
+        blockNumber: parseHexQuantity(tx.blockNumber, 'receipt.blockNumber'),
+        status: tx.status === '0x1' ? 'success' : 'reverted',
+        gasUsed: parseHexQuantity(tx.gasUsed, 'receipt.gasUsed'),
+      },
+    };
   }
 
   /**
@@ -240,9 +410,22 @@ export class BundlerClient {
         `pollMs must be a positive integer (ms), got: ${String(pollMs)}.`,
       );
     }
+    assertBytes32(userOpHash, 'userOpHash');
     const deadline = Date.now() + timeoutMs;
+    let lastPollError: unknown;
     for (;;) {
-      const receipt = await this.getUserOperationReceipt(userOpHash);
+      // Transient poll failures (bundler restart, rate limit, one
+      // malformed response) must not abort the wait (Phase 8.5.84,
+      // S2): the op may already be included, and surfacing a raw
+      // BundlerError invites a duplicate re-submission. Keep polling
+      // until the deadline; only then report the outcome as UNKNOWN
+      // via UserOpTimeoutError, carrying the last poll error.
+      let receipt: UserOperationReceipt | null = null;
+      try {
+        receipt = await this.getUserOperationReceipt(userOpHash);
+      } catch (err) {
+        lastPollError = err;
+      }
       if (receipt !== null) return receipt;
       if (Date.now() >= deadline) {
         // Phase 8.5 (8.5-LOW-1): a receipt timeout is NOT a bundler
@@ -256,7 +439,18 @@ export class BundlerClient {
         // so this code reaches the caller intact.
         throw new UserOpTimeoutError(
           `No UserOp receipt for ${userOpHash} within ${timeoutMs} ms. The UserOp may still be in the bundler mempool or the bundler may be down — check the bundler and the explorer before re-submitting (a re-submit with the same nonce is a replay).`,
-          { details: { userOpHash, timeoutMs } },
+          {
+            details: {
+              userOpHash,
+              timeoutMs,
+              ...(lastPollError !== undefined
+                ? {
+                    lastPollError:
+                      lastPollError instanceof Error ? lastPollError.message : String(lastPollError),
+                  }
+                : {}),
+            },
+          },
         );
       }
       await sleep(Math.min(pollMs, Math.max(0, deadline - Date.now())));

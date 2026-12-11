@@ -31,6 +31,8 @@ import {
   encodeAbiParameters,
   getAddress,
   http,
+  isAddress,
+  isHex,
   type Address,
   type Hex,
   type PublicClient,
@@ -144,9 +146,20 @@ export function inspectionConfigFromProvider(
 // Result mappers (contract returns -> shared types)
 // ---------------------------------------------------------------------------
 
+// Phase 8.5.84 (S2): shape failures are typed GasPassErrors (code
+// UNKNOWN_ERROR), not plain Errors, and address/hex/number checks are
+// strict — a 42-char non-hex "address" or a NaN status index used to
+// pass these helpers and explode (or mislead) downstream.
+function shapeError(what: string): GasPassError {
+  return new GasPassError(
+    GasPassErrorCode.UNKNOWN_ERROR,
+    `GasPass SDK: unexpected ${what} shape from contract read.`,
+  );
+}
+
 function reqRecord(value: unknown, what: string): Record<string, unknown> {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    throw new Error(`GasPass SDK: unexpected ${what} shape from contract read.`);
+    throw shapeError(what);
   }
   return value as Record<string, unknown>;
 }
@@ -156,52 +169,52 @@ function reqBigint(value: unknown, what: string): bigint {
   // as JS numbers and wider ints as bigint; the SDK's shared types
   // use bigint throughout, so normalize here.
   if (typeof value === 'bigint') return value;
-  if (typeof value === 'number' && Number.isInteger(value)) return BigInt(value);
-  throw new Error(`GasPass SDK: expected bigint for ${what}, got ${typeof value}.`);
+  if (typeof value === 'number' && Number.isSafeInteger(value)) return BigInt(value);
+  throw shapeError(`${what} (expected bigint, got ${typeof value})`);
 }
 
 function reqNumber(value: unknown, what: string): number {
-  if (typeof value === 'number') return value;
-  if (typeof value === 'bigint') return Number(value);
-  throw new Error(`GasPass SDK: expected number for ${what}, got ${typeof value}.`);
+  if (typeof value === 'number' && Number.isSafeInteger(value)) return value;
+  if (typeof value === 'bigint' && value >= -9007199254740991n && value <= 9007199254740991n) {
+    return Number(value);
+  }
+  throw shapeError(`${what} (expected integer, got ${typeof value})`);
 }
 
 function reqBoolean(value: unknown, what: string): boolean {
   if (typeof value === 'boolean') return value;
-  throw new Error(`GasPass SDK: expected boolean for ${what}, got ${typeof value}.`);
+  throw shapeError(`${what} (expected boolean, got ${typeof value})`);
 }
 
 function reqAddress(value: unknown, what: string): Address {
-  if (typeof value === 'string' && value.startsWith('0x') && value.length === 42) {
-    return value as Address;
-  }
-  throw new Error(`GasPass SDK: expected address for ${what}, got ${String(value)}.`);
+  if (typeof value === 'string' && isAddress(value)) return getAddress(value);
+  throw shapeError(`${what} (expected address, got ${String(value)})`);
 }
 
 function reqHex(value: unknown, what: string): Hex {
-  if (typeof value === 'string' && value.startsWith('0x')) return value as Hex;
-  throw new Error(`GasPass SDK: expected hex for ${what}, got ${String(value)}.`);
+  if (typeof value === 'string' && isHex(value) && value.length % 2 === 0) return value;
+  throw shapeError(`${what} (expected even-length hex, got ${String(value)})`);
 }
 
 function reqString(value: unknown, what: string): string {
   if (typeof value === 'string') return value;
-  throw new Error(`GasPass SDK: expected string for ${what}, got ${typeof value}.`);
+  throw shapeError(`${what} (expected string, got ${typeof value})`);
 }
 
 function reqAddressArray(value: unknown, what: string): readonly Address[] {
   if (Array.isArray(value)) return value.map((v) => reqAddress(v, what));
-  throw new Error(`GasPass SDK: expected address[] for ${what}.`);
+  throw shapeError(`${what} (expected address[])`);
 }
 
 function reqHexArray(value: unknown, what: string): readonly Hex[] {
   if (Array.isArray(value)) return value.map((v) => reqHex(v, what));
-  throw new Error(`GasPass SDK: expected bytes[] for ${what}.`);
+  throw shapeError(`${what} (expected bytes[])`);
 }
 
 function field(record: Record<string, unknown>, name: string, what: string): unknown {
   const value = record[name];
   if (value === undefined) {
-    throw new Error(`GasPass SDK: missing field ${name} in ${what}.`);
+    throw shapeError(`${what} (missing field ${name})`);
   }
   return value;
 }
@@ -212,7 +225,7 @@ function toPolicy(raw: unknown): Policy {
   const statusIndex = reqNumber(field(r, 'status', 'SponsorshipPolicy'), 'policy.status');
   const status: PolicyStatus | undefined = POLICY_STATUS_NAMES[statusIndex];
   if (status === undefined) {
-    throw new Error(`GasPass SDK: unknown PolicyStatus index ${statusIndex}.`);
+    throw shapeError(`policy.status (unknown PolicyStatus index ${statusIndex})`);
   }
   return {
     policyId: reqHex(field(r, 'policyId', 'SponsorshipPolicy'), 'policy.policyId'),
@@ -369,7 +382,7 @@ export class GasPassInspector {
         ? undefined
         : assertHttpUrl(config.bundlerUrl, 'bundlerUrl');
     const chainId = config.chainId ?? PHAROS_ATLANTIC_CHAIN_ID;
-    if (!Number.isInteger(chainId) || chainId <= 0) {
+    if (!Number.isSafeInteger(chainId) || chainId <= 0) {
       throw new ConfigurationError(`chainId must be a positive integer, got: ${String(chainId)}.`);
     }
     this.config = {
@@ -385,8 +398,17 @@ export class GasPassInspector {
       pollIntervalMs: config.polling?.intervalMs ?? 5000,
       pollTimeoutMs: config.polling?.timeoutMs ?? 300000,
     };
-    if (this.config.pollIntervalMs <= 0 || this.config.pollTimeoutMs <= 0) {
-      throw new ConfigurationError('polling interval and timeout must be positive (ms).');
+    // Integer validation (Phase 8.5.84, S2): NaN slipped past a
+    // `<= 0` check and produced an infinite busy-poll in
+    // waitForUserOperation (the same bug class fixed for the bundler
+    // receipt wait in Phase 8.5, missed here).
+    if (
+      !Number.isSafeInteger(this.config.pollIntervalMs) ||
+      this.config.pollIntervalMs <= 0 ||
+      !Number.isSafeInteger(this.config.pollTimeoutMs) ||
+      this.config.pollTimeoutMs <= 0
+    ) {
+      throw new ConfigurationError('polling interval and timeout must be positive integers (ms).');
     }
     this.client =
       client ??
@@ -815,7 +837,7 @@ export class GasPassInspector {
     if (this.config.streamControllerAddress === undefined) return 'controller-not-configured';
     const controller = this.config.streamControllerAddress;
     const code = await getCode(this.client, { address: controller });
-    if (code === undefined) return 'controller-not-configured';
+    if (code === undefined || code === '0x') return 'controller-not-configured';
     let cancelled: boolean;
     try {
       const cancelledRaw = await this.client.readContract({
@@ -890,6 +912,7 @@ export class GasPassInspector {
 
     let balance = 0n;
     let tokenExpiry = 0n;
+    let tokenReadFailed = false;
     if (required && tokenAddress !== ZERO_ADDRESS) {
       // A reverting / codeless token read fails closed here (balance 0,
       // expiry 0) — `valid` above already encodes the registry's verdict.
@@ -903,6 +926,7 @@ export class GasPassInspector {
         balance = reqBigint(rawBalance, 'balanceOf');
       } catch {
         balance = 0n;
+        tokenReadFailed = true;
       }
       try {
         const rawExpiry = await this.client.readContract({
@@ -914,6 +938,7 @@ export class GasPassInspector {
         tokenExpiry = reqBigint(rawExpiry, 'tokenExpiry');
       } catch {
         tokenExpiry = 0n;
+        tokenReadFailed = true;
       }
     }
     return {
@@ -929,6 +954,7 @@ export class GasPassInspector {
       authorizationExpiry: auth.expiry,
       authorizationExpired: auth.expired,
       valid,
+      tokenReadFailed,
     };
   }
 
@@ -1059,8 +1085,10 @@ export class GasPassInspector {
     entryPoint: boolean;
   }> {
     const chainId = await this.client.getChainId();
-    const hasCode = async (address: Address): Promise<boolean> =>
-      (await getCode(this.client, { address })) !== undefined;
+    const hasCode = async (address: Address): Promise<boolean> => {
+      const code = await getCode(this.client, { address });
+      return code !== undefined && code !== '0x';
+    };
     const [registry, entryPoint, paymaster, streamController, defender] = await Promise.all([
       hasCode(this.config.registryAddress),
       hasCode(this.config.entryPointAddress),
@@ -1300,11 +1328,22 @@ export class GasPassInspector {
    *   deducted in postOp).
    */
   async evaluateSponsorship(args: EvaluateSponsorshipArgs): Promise<SponsorshipEvaluation> {
+    if (args === null || typeof args !== 'object') {
+      throw new ValidationError('evaluateSponsorship expects an args object.');
+    }
     const policyId = assertBytes32(args.policyId, 'policyId');
     const user = assertAddress(args.user, 'user');
     const target = assertAddress(args.target, 'target');
     const selector = assertHexSelector(args.selector, 'selector');
     assertNonNegativeBigintLocal(args.maxGasLimit, 'maxGasLimit');
+    if (args.maxGasLimit === 0n) {
+      throw new ValidationError('maxGasLimit must be greater than 0.', {
+        details: { maxGasLimit: '0' },
+      });
+    }
+    // A negative gas price would price worst-case cost below zero
+    // and report almost anything eligible (Phase 8.5.84, S2).
+    if (args.gasPrice !== undefined) assertNonNegativeBigintLocal(args.gasPrice, 'gasPrice');
     const paymaster = this.requirePaymaster();
 
     const context = encodeAbiParameters([{ type: 'bytes32' }], [policyId]);
@@ -1627,7 +1666,9 @@ function assertNonNegativeBigintLocal(value: unknown, name: string): bigint {
 }
 
 function assertHexSelector(value: unknown, name: string): Hex {
-  if (typeof value !== 'string' || !value.startsWith('0x') || value.length !== 10) {
+  // isHex matters (Phase 8.5.84, S2): '0xZZZZZZZZ' has the right
+  // length and prefix but is not a selector.
+  if (typeof value !== 'string' || !isHex(value) || value.length !== 10) {
     throw new ValidationError(
       `${name} must be a 4-byte function selector (0x + 8 hex characters), got: ${typeof value === 'string' ? value : typeof value}.`,
       { details: { [name]: value } },

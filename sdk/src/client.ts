@@ -65,7 +65,7 @@ import {
 import { executeSponsoredCall, buildSignedUserOp, type ExecuteResult, type SignedUserOperation, type PreReservationHooks } from './userOp.js';
 import { GasPassReservationClient, resolveReservationAddress } from './reservation.js';
 import { checkpointLinkedStream, type LinkedStreamCheckpoint } from './stream.js';
-import { assertAddress, assertExpiry } from './validation.js';
+import { assertExpiry, assertNonZeroAddress, redactUrlForDisplay } from './validation.js';
 import { zeroAddress } from 'viem';
 
 export interface ExecuteOptions {
@@ -132,6 +132,18 @@ export class GasPass {
   private reservationClientCache:
     | { address: Address; client: GasPassReservationClient }
     | undefined;
+  /**
+   * Tail of the per-instance execute() queue (Phase 8.5.84, S2).
+   * Concurrent execute() calls on one instance used to fetch the
+   * same EntryPoint nonce (the first op is not yet included), so
+   * all but one were doomed to AA25 — after each had paid for a
+   * pre-reservation. Serializing per instance makes concurrent
+   * calls correct-by-default; parallelism across DIFFERENT accounts
+   * still works via separate instances. (A signUserOp callback must
+   * not call execute() on the same instance — it would queue behind
+   * itself.)
+   */
+  private executeQueue: Promise<unknown> = Promise.resolve();
 
   /**
    * Drop the cached reservation client, if any, forcing the next
@@ -151,7 +163,9 @@ export class GasPass {
     this.cfg = cfg;
     this.publicClient = cfg.publicClient;
     this.walletClient = cfg.walletClient;
-    this.bundler = new BundlerClient(cfg.bundlerUrl);
+    this.bundler = new BundlerClient(cfg.bundlerUrl, {
+      requestTimeoutMs: cfg.bundlerRequestTimeoutMs,
+    });
   }
 
   /**
@@ -214,7 +228,10 @@ export class GasPass {
    * next UserOp.
    */
   async activate(options?: ActivateOptions): Promise<ActivateResult> {
-    const user = options?.user === undefined ? this.cfg.accountAddress : assertAddress(options.user, 'user');
+    if (options !== undefined && (options === null || typeof options !== 'object' || Array.isArray(options))) {
+      throw new ConfigurationError('activate() expects an options object { user?, expiry? }.');
+    }
+    const user = options?.user === undefined ? this.cfg.accountAddress : assertNonZeroAddress(options.user, 'user');
     const expiry = options?.expiry === undefined ? 0n : assertExpiry(options.expiry, 'expiry');
 
     const walletAccount = this.walletClient.account;
@@ -333,7 +350,15 @@ export class GasPass {
         functionName: 'getPolicy',
         args: [this.cfg.policyId],
       })) as { requiresReservation?: unknown };
-      requiresReservation = policy.requiresReservation === true;
+      // Fail closed on a malformed policy read (Phase 8.5.84, S2):
+      // anything but a real boolean means the policy could not be
+      // verified, and an opt-out must never proceed unverified.
+      if (typeof policy.requiresReservation !== 'boolean') {
+        throw new ConfigurationError(
+          `Could not verify requiresReservation for policy ${this.cfg.policyId} (registry getPolicy returned ${typeof policy.requiresReservation}); refusing an unreserved execution against an unverified policy.`,
+        );
+      }
+      requiresReservation = policy.requiresReservation;
     } catch (err) {
       throw decodeSponsorshipError(err);
     }
@@ -400,6 +425,28 @@ export class GasPass {
    * error names the fix.
    */
   async execute(
+    call: { to: Address; data: Hex; value?: bigint },
+    options?: ExecuteOptions,
+  ): Promise<ExecuteResult> {
+    if (options !== undefined && (options === null || typeof options !== 'object' || Array.isArray(options))) {
+      throw new ConfigurationError('execute() options must be an object { reserve? }.');
+    }
+    if (options?.reserve !== undefined && typeof options.reserve !== 'boolean') {
+      throw new ConfigurationError('execute() options.reserve must be a boolean.');
+    }
+    // Serialize per instance (see executeQueue): nonce safety.
+    const run = this.executeQueue.then(
+      () => this.executeOnce(call, options),
+      () => this.executeOnce(call, options),
+    );
+    this.executeQueue = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    return run;
+  }
+
+  private async executeOnce(
     call: { to: Address; data: Hex; value?: bigint },
     options?: ExecuteOptions,
   ): Promise<ExecuteResult> {

@@ -143,8 +143,9 @@ export {
 } from './stream.js';
 export type { CheckpointLinkedStreamConfig, LinkedStreamCheckpoint } from './stream.js';
 export type { ExecuteCall } from './validation.js';
-export { BundlerClient, decodeBundlerError } from './bundler.js';
+export { BundlerClient, DEFAULT_BUNDLER_REQUEST_TIMEOUT_MS, decodeBundlerError } from './bundler.js';
 export type {
+  BundlerClientOptions,
   BundlerUserOperation,
   EstimatedGas,
   GasPassUserOperationReceipt,

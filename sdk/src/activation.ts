@@ -108,10 +108,14 @@ import { GasPassInspector } from './inspection.js';
 import type { SponsorshipEvaluation } from './types.js';
 import type { ExecuteResult } from './userOp.js';
 import {
+  MAX_UINT256,
   assertAddress,
   assertBytes32,
+  assertExecuteCall,
+  assertExpiry,
   assertHex,
   assertNonNegativeBigint,
+  assertNonZeroAddress,
   assertPositiveBigint,
 } from './validation.js';
 
@@ -284,6 +288,15 @@ export interface PolicyBindings {
   overrides?: Partial<PolicyTemplateCaps>;
 }
 
+// Frozen (Phase 8.5.84, S2): templates are shared global state; a
+// caller mutating POLICY_TEMPLATES.conservative.caps must not change
+// what later activations build.
+for (const template of Object.values(POLICY_TEMPLATES)) {
+  Object.freeze(template.caps);
+  Object.freeze(template);
+}
+Object.freeze(POLICY_TEMPLATES);
+
 /**
  * Build a complete `createPolicy` input from a named template plus the
  * caller-supplied bindings. Throws `ConfigurationError` on an unknown
@@ -294,18 +307,38 @@ export function buildPolicyFromTemplate(
   templateName: PolicyTemplateName,
   bindings: PolicyBindings,
 ): CreatePolicyInput {
-  const template = POLICY_TEMPLATES[templateName];
+  if (bindings === null || typeof bindings !== 'object') {
+    throw new ConfigurationError('buildPolicyFromTemplate expects a bindings object.');
+  }
+  if (!Array.isArray(bindings.allowedTargets) || !Array.isArray(bindings.allowedSelectors)) {
+    throw new ConfigurationError('bindings.allowedTargets / allowedSelectors must be arrays.');
+  }
+  if (
+    bindings.overrides !== undefined &&
+    (bindings.overrides === null || typeof bindings.overrides !== 'object' || Array.isArray(bindings.overrides))
+  ) {
+    throw new ConfigurationError('bindings.overrides must be an object of cap overrides.');
+  }
+  const template = Object.hasOwn(POLICY_TEMPLATES, templateName)
+    ? POLICY_TEMPLATES[templateName]
+    : undefined;
   if (template === undefined) {
     throw new ConfigurationError(
       `Unknown policy template ${JSON.stringify(templateName)}. Known templates: ${Object.keys(POLICY_TEMPLATES).join(', ')}.`,
     );
   }
   const caps: PolicyTemplateCaps = { ...template.caps, ...(bindings.overrides ?? {}) };
-  const sponsor = assertAddress(bindings.sponsor, 'bindings.sponsor');
-  const paymaster = assertAddress(bindings.paymaster, 'bindings.paymaster');
+  const sponsor = assertNonZeroAddress(bindings.sponsor, 'bindings.sponsor');
+  const paymaster = assertNonZeroAddress(bindings.paymaster, 'bindings.paymaster');
+  const seenTargets = new Set<string>();
   for (const [i, target] of bindings.allowedTargets.entries()) {
-    assertAddress(target, `bindings.allowedTargets[${i}]`);
+    const checked = assertNonZeroAddress(target, `bindings.allowedTargets[${i}]`);
+    if (seenTargets.has(checked.toLowerCase())) {
+      throw new ConfigurationError(`bindings.allowedTargets contains duplicate ${checked}.`);
+    }
+    seenTargets.add(checked.toLowerCase());
   }
+  const seenSelectors = new Set<string>();
   for (const [i, selector] of bindings.allowedSelectors.entries()) {
     assertHex(selector, `bindings.allowedSelectors[${i}]`);
     if (selector.length !== 10) {
@@ -313,6 +346,10 @@ export function buildPolicyFromTemplate(
         `bindings.allowedSelectors[${i}] ${selector} is not a 4-byte selector (expected 0x + 8 hex chars).`,
       );
     }
+    if (seenSelectors.has(selector.toLowerCase())) {
+      throw new ConfigurationError(`bindings.allowedSelectors contains duplicate ${selector}.`);
+    }
+    seenSelectors.add(selector.toLowerCase());
   }
   assertPositiveBigint(caps.maxGasPerTx, 'maxGasPerTx');
   for (const field of ['maxCallGasLimit', 'maxVerificationGasLimit', 'maxPreVerificationGas'] as const) {
@@ -335,7 +372,30 @@ export function buildPolicyFromTemplate(
   ] as const) {
     assertNonNegativeBigint(caps[field], field);
   }
-  assertNonNegativeBigint(caps.expiry, 'expiry');
+  // Expiry 0 (never) or a future timestamp — a past expiry creates a
+  // policy that is dead on arrival (Phase 8.5.84, S2).
+  assertExpiry(caps.expiry, 'expiry');
+  if (typeof caps.requiresReservation !== 'boolean') {
+    throw new ConfigurationError('requiresReservation must be a boolean.');
+  }
+  for (const field of [
+    'maxGasPerTx',
+    'maxCallGasLimit',
+    'maxVerificationGasLimit',
+    'maxPreVerificationGas',
+    'maxSpendPerTx',
+    'perUserCap',
+    'sponsorBudget',
+    'txCountCap',
+    'dailyTxLimit',
+    'dailySpendLimit',
+    'windowSeconds',
+    'maxTxPerWindow',
+  ] as const) {
+    if (caps[field] > MAX_UINT256) {
+      throw new ConfigurationError(`${field} exceeds uint256, got: ${caps[field].toString()}.`);
+    }
+  }
   const entitlementTokenId =
     bindings.entitlementTokenId === undefined
       ? 0n
@@ -387,10 +447,10 @@ export async function listPolicyIds(
   registryAddress: Address,
   opts?: { maxPolicies?: number },
 ): Promise<Hex[]> {
-  const registry = assertAddress(registryAddress, 'registryAddress');
+  const registry = assertNonZeroAddress(registryAddress, 'registryAddress');
   const maxPolicies = opts?.maxPolicies ?? DEFAULT_MAX_POLICIES;
-  if (!Number.isInteger(maxPolicies) || maxPolicies <= 0) {
-    throw new ConfigurationError(`maxPolicies must be a positive integer, got: ${String(maxPolicies)}.`);
+  if (!Number.isSafeInteger(maxPolicies) || maxPolicies <= 0 || maxPolicies > 10_000) {
+    throw new ConfigurationError(`maxPolicies must be an integer in 1..10000, got: ${String(maxPolicies)}.`);
   }
   const ids: Hex[] = [];
   for (let nonce = 1; nonce <= maxPolicies; nonce++) {
@@ -410,6 +470,9 @@ export async function listPolicyIds(
       });
     } catch (err) {
       throw decodeSponsorshipError(err);
+    }
+    if (typeof exists !== 'boolean') {
+      throw new ConfigurationError('Registry policyExists returned a non-boolean; refusing to enumerate against a malformed read.');
     }
     if (!exists) break;
     ids.push(id);
@@ -449,10 +512,17 @@ export async function discoverEligiblePolicies(
     maxPolicies?: number;
   },
 ): Promise<DiscoveredPolicy[]> {
+  if (args === null || typeof args !== 'object') {
+    throw new ConfigurationError('discoverEligiblePolicies expects an args object.');
+  }
   const user = assertAddress(args.user, 'user');
   const target = assertAddress(args.target, 'target');
   const selector = assertHex(args.selector, 'selector');
+  if (selector.length !== 10) {
+    throw new ConfigurationError(`selector ${selector} is not a 4-byte selector (expected 0x + 8 hex chars).`);
+  }
   assertPositiveBigint(args.maxGasLimit, 'maxGasLimit');
+  if (args.gasPrice !== undefined) assertNonNegativeBigint(args.gasPrice, 'gasPrice');
   const ids = await listPolicyIds(inspector.client, inspector.config.registryAddress, {
     ...(args.maxPolicies !== undefined ? { maxPolicies: args.maxPolicies } : {}),
   });
@@ -590,6 +660,21 @@ async function readPolicy(
       functionName: 'getPolicy',
       args: [policyId],
     })) as unknown as PolicyRead;
+    // Strict shape (Phase 8.5.84, S2): activation decisions (funding
+    // gate, cross-binding) must not rest on cast-trusted fields.
+    if (
+      policy === null ||
+      typeof policy !== 'object' ||
+      typeof policy.status !== 'number' ||
+      !Number.isInteger(policy.status) ||
+      typeof policy.requiresReservation !== 'boolean'
+    ) {
+      throw new ActivationError(`Registry getPolicy(${policyId}) returned a malformed policy record.`, {
+        details: { policyId },
+      });
+    }
+    assertAddress(policy.sponsor, 'policy.sponsor');
+    assertAddress(policy.paymaster, 'policy.paymaster');
     return policy;
   } catch (err) {
     throw decodeSponsorshipError(err);
@@ -631,9 +716,26 @@ export async function activateSponsorshipOnce(
   if (config === null || typeof config !== 'object') {
     throw new ConfigurationError('activateSponsorshipOnce() expects a config object.');
   }
-  const registryAddress = assertAddress(config.registryAddress, 'registryAddress');
-  const paymasterAddress = assertAddress(config.paymasterAddress, 'paymasterAddress');
+  const registryAddress = assertNonZeroAddress(config.registryAddress, 'registryAddress');
+  const paymasterAddress = assertNonZeroAddress(config.paymasterAddress, 'paymasterAddress');
   const { publicClient, walletClient, chain } = config;
+  if (
+    publicClient === null ||
+    typeof publicClient !== 'object' ||
+    typeof publicClient.readContract !== 'function' ||
+    walletClient === null ||
+    typeof walletClient !== 'object' ||
+    typeof walletClient.writeContract !== 'function' ||
+    chain === null ||
+    typeof chain !== 'object' ||
+    !Number.isSafeInteger(chain.id)
+  ) {
+    throw new ConfigurationError('activateSponsorshipOnce expects viem publicClient + walletClient and a chain object.');
+  }
+  if (config.users !== undefined && !Array.isArray(config.users)) {
+    throw new ConfigurationError('users must be an array of addresses.');
+  }
+  if (config.feeCeiling !== undefined) assertNonNegativeBigint(config.feeCeiling, 'feeCeiling');
   if (walletClient.account === undefined || walletClient.account === null) {
     throw new ConfigurationError(
       'walletClient has no account set. activateSponsorshipOnce() sends transactions, so the WalletClient needs an account (the sponsor/owner signer).',
@@ -754,7 +856,7 @@ export async function activateSponsorshipOnce(
   // Defender address: explicit config wins, else the paymaster's own view.
   let defenderAddress: Address;
   if (config.defenderAddress !== undefined) {
-    defenderAddress = assertAddress(config.defenderAddress, 'defenderAddress');
+    defenderAddress = assertNonZeroAddress(config.defenderAddress, 'defenderAddress');
   } else {
     try {
       defenderAddress = (await publicClient.readContract({
@@ -852,10 +954,15 @@ export async function activateSponsorshipOnce(
     // operator-chosen input, set BEFORE deriving (same order as
     // DeployPerPolicyUnit steps 6–7). Default 3600 s.
     const windowSeconds = config.defenderWindowSeconds ?? 3600;
-    if (!Number.isInteger(windowSeconds) || windowSeconds <= 0) {
+    if (!Number.isInteger(windowSeconds) || windowSeconds <= 0 || windowSeconds > 86_400) {
       throw new ConfigurationError(
-        `defenderWindowSeconds must be a positive integer (seconds), got: ${String(windowSeconds)}.`,
+        `defenderWindowSeconds must be an integer in 1..86400 (the funding derivation window bound), got: ${String(windowSeconds)}.`,
       );
+    }
+    if (defenderAddress === zeroAddress) {
+      throw new ActivationError('Cannot fund: no defender is wired on the paymaster (defender() is the zero address).', {
+        details: { policyId },
+      });
     }
     const readDefender = async (
       functionName: 'globalSpendCap' | 'spendRateThreshold' | 'spendRateWindow',
@@ -899,6 +1006,15 @@ export async function activateSponsorshipOnce(
         decodeSponsorshipError(err),
         `fundingDerivation for policy ${policyId} at ${fundingAmount.toString()} wei`,
       );
+    }
+    if (
+      !Array.isArray(derivation) ||
+      derivation.length < 6 ||
+      derivation.some((v) => typeof v !== 'bigint' || v < 0n)
+    ) {
+      throw new ActivationError('fundingDerivation returned a malformed tuple; refusing to configure the defender from it.', {
+        details: { policyId },
+      });
     }
     const [, , , cap, threshold, window] = derivation;
     const [curCap, curThreshold] = await Promise.all([
@@ -1004,8 +1120,11 @@ export async function activateSponsorshipOnce(
       note: 'No users given; nobody is authorized by this run (authorize later via GasPass.activate or the registry).',
     });
   } else {
+    const seenUsers = new Set<string>();
     for (const rawUser of users) {
-      const user = assertAddress(rawUser, 'users[]');
+      const user = assertNonZeroAddress(rawUser, 'users[]');
+      if (seenUsers.has(user.toLowerCase())) continue;
+      seenUsers.add(user.toLowerCase());
       let authorized: boolean;
       try {
         authorized = (await publicClient.readContract({
@@ -1090,6 +1209,11 @@ export async function activateSponsorshipOnce(
         decodeSponsorshipError(err),
         `checkFundingGate for policy ${policyId}`,
       );
+    }
+    if (!Array.isArray(gate) || typeof gate[0] !== 'boolean' || typeof gate[1] !== 'string') {
+      throw new ActivationError('checkFundingGate returned a malformed result; refusing to fund ungated.', {
+        details: { policyId },
+      });
     }
     if (!gate[0]) {
       throw new ActivationError(
@@ -1239,11 +1363,20 @@ export interface RegisterApplicationArgs {
 export async function registerApplication(
   args: RegisterApplicationArgs,
 ): Promise<ApplicationRegistration> {
-  if (typeof args.appName !== 'string' || args.appName.trim() === '') {
-    throw new ConfigurationError('appName must be a non-empty string.');
+  if (args === null || typeof args !== 'object') {
+    throw new ConfigurationError('registerApplication expects an args object.');
+  }
+  if (typeof args.appName !== 'string' || args.appName.trim() === '' || args.appName.length > 128) {
+    throw new ConfigurationError('appName must be a non-empty string of at most 128 characters.');
+  }
+  if (args.description !== undefined && (typeof args.description !== 'string' || args.description.length > 1024)) {
+    throw new ConfigurationError('description must be a string of at most 1024 characters.');
+  }
+  if (args.inspector === null || typeof args.inspector !== 'object' || typeof args.inspector.inspectPolicy !== 'function') {
+    throw new ConfigurationError('registerApplication expects a GasPassInspector.');
   }
   const policyId = assertBytes32(args.policyId, 'policyId');
-  const accountAddress = assertAddress(args.accountAddress, 'accountAddress');
+  const accountAddress = assertNonZeroAddress(args.accountAddress, 'accountAddress');
   const inspector = args.inspector;
   const inspected = await inspector.inspectPolicy(policyId);
   if (!inspected.exists) {
@@ -1283,7 +1416,18 @@ export async function registerApplication(
 export function applicationRegistrationToJson(
   registration: ApplicationRegistration,
 ): string {
-  return JSON.stringify(registration, null, 2);
+  let json: string;
+  try {
+    json = JSON.stringify(registration, null, 2);
+  } catch (err) {
+    throw new ConfigurationError(
+      `Application registration is not JSON-serializable: ${err instanceof Error ? err.message : String(err)}.`,
+    );
+  }
+  // Round-trip validation (Phase 8.5.84, S2): never emit a record
+  // parseApplicationRegistration would reject.
+  parseApplicationRegistration(json);
+  return json;
 }
 
 /**
@@ -1311,23 +1455,32 @@ export function parseApplicationRegistration(json: string): ApplicationRegistrat
     }
     return r[field] as string;
   };
-  const appName = requireString('appName');
+  const appName = requireString('appName').trim();
+  if (appName.length > 128) {
+    throw new ConfigurationError("Application registration field 'appName' exceeds 128 characters.");
+  }
+  if (r['description'] !== undefined && typeof r['description'] !== 'string') {
+    throw new ConfigurationError("Application registration field 'description' must be a string.");
+  }
   const description = typeof r['description'] === 'string' ? (r['description'] as string) : '';
-  if (typeof r['chainId'] !== 'number' || !Number.isInteger(r['chainId']) || r['chainId'] <= 0) {
+  if (typeof r['chainId'] !== 'number' || !Number.isSafeInteger(r['chainId']) || r['chainId'] <= 0) {
     throw new ConfigurationError("Application registration field 'chainId' must be a positive integer.");
   }
   const chainId = r['chainId'] as number;
-  const registryAddress = assertAddress(r['registryAddress'], 'registryAddress');
-  const paymasterAddress = assertAddress(r['paymasterAddress'], 'paymasterAddress');
+  const registryAddress = assertNonZeroAddress(r['registryAddress'], 'registryAddress');
+  const paymasterAddress = assertNonZeroAddress(r['paymasterAddress'], 'paymasterAddress');
   const policyId = assertBytes32(r['policyId'], 'policyId');
-  const sponsor = assertAddress(r['sponsor'], 'sponsor');
-  const accountAddress = assertAddress(r['accountAddress'], 'accountAddress');
+  const sponsor = assertNonZeroAddress(r['sponsor'], 'sponsor');
+  const accountAddress = assertNonZeroAddress(r['accountAddress'], 'accountAddress');
   if (!Array.isArray(r['allowedTargets']) || !Array.isArray(r['allowedSelectors'])) {
     throw new ConfigurationError("Application registration fields 'allowedTargets' / 'allowedSelectors' must be arrays.");
   }
   const allowedTargets = (r['allowedTargets'] as unknown[]).map((t, i) =>
-    assertAddress(t, `allowedTargets[${i}]`),
+    assertNonZeroAddress(t, `allowedTargets[${i}]`),
   );
+  if (new Set(allowedTargets.map((t) => t.toLowerCase())).size !== allowedTargets.length) {
+    throw new ConfigurationError("Application registration field 'allowedTargets' contains duplicates.");
+  }
   const allowedSelectors = (r['allowedSelectors'] as unknown[]).map((s, i) => {
     const sel = assertHex(s, `allowedSelectors[${i}]`);
     if (sel.length !== 10) {
@@ -1335,8 +1488,13 @@ export function parseApplicationRegistration(json: string): ApplicationRegistrat
     }
     return sel;
   });
+  if (
+    new Set(allowedSelectors.map((sel) => sel.toLowerCase())).size !== allowedSelectors.length
+  ) {
+    throw new ConfigurationError("Application registration field 'allowedSelectors' contains duplicates.");
+  }
   const registeredAt = requireString('registeredAt');
-  if (Number.isNaN(Date.parse(registeredAt))) {
+  if (Number.isNaN(Date.parse(registeredAt)) || Date.parse(registeredAt) > Date.now() + 300_000) {
     throw new ConfigurationError("Application registration field 'registeredAt' must be an ISO timestamp.");
   }
   return {
@@ -1404,9 +1562,36 @@ export interface SponsorshipRequestResult {
 export async function requestSponsorship(
   args: RequestSponsorshipArgs,
 ): Promise<SponsorshipRequestResult> {
+  if (args === null || typeof args !== 'object') {
+    throw new ConfigurationError('requestSponsorship expects an args object.');
+  }
+  if (args.submit !== undefined && typeof args.submit !== 'function') {
+    throw new ConfigurationError('submit must be a function.');
+  }
+  if (args.gasPrice !== undefined) assertNonNegativeBigint(args.gasPrice, 'gasPrice');
   const target = assertAddress(args.target, 'target');
   const selector = assertHex(args.selector, 'selector');
+  if (selector.length !== 10) {
+    throw new ConfigurationError(`selector ${selector} is not a 4-byte selector (expected 0x + 8 hex chars).`);
+  }
   assertPositiveBigint(args.maxGasLimit, 'maxGasLimit');
+  // Bind the evaluation to the actual call (Phase 8.5.84, S2): the
+  // old API evaluated caller-supplied target/selector but submitted
+  // args.call unchecked, so the quota gate could approve one call
+  // and submit another. The paymaster still enforces on-chain, but
+  // the SDK gate must evaluate what it submits.
+  const validCall = assertExecuteCall(args.call);
+  if (validCall.to.toLowerCase() !== target.toLowerCase()) {
+    throw new ConfigurationError(
+      `requestSponsorship target ${target} does not match call.to ${validCall.to}; refusing to evaluate one call and submit another.`,
+    );
+  }
+  const callSelector = validCall.data.slice(0, 10).toLowerCase();
+  if (callSelector !== selector.toLowerCase()) {
+    throw new ConfigurationError(
+      `requestSponsorship selector ${selector} does not match the call data selector ${callSelector}; refusing to evaluate one call and submit another.`,
+    );
+  }
   const evaluation = await args.inspector.evaluateSponsorship({
     policyId: args.gasPass.policyId,
     user: args.gasPass.accountAddress,

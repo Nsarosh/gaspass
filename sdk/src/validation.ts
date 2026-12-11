@@ -16,8 +16,13 @@
  * - `policyId` must be exactly 32 bytes (`bytes32`);
  * - `expiry` must be 0 (never expires) or a future unix timestamp.
  */
-import { getAddress, isAddress, isHex, size, type Address, type Hex } from 'viem';
+import { getAddress, isAddress, isHex, size, zeroAddress, type Address, type Hex } from 'viem';
 import { ValidationError } from './errors.js';
+
+/** Largest value that fits an EVM `uint128` (packed UserOp gas/fee fields). */
+export const MAX_UINT128 = (1n << 128n) - 1n;
+/** Largest value that fits an EVM `uint256`. */
+export const MAX_UINT256 = (1n << 256n) - 1n;
 
 /** Validate an Ethereum address; returns the EIP-55 checksummed form. */
 export function assertAddress(value: unknown, name: string): Address {
@@ -28,6 +33,25 @@ export function assertAddress(value: unknown, name: string): Address {
     );
   }
   return getAddress(value);
+}
+
+/**
+ * Validate an address that must name a real account/contract: a valid
+ * address AND not the zero address (Phase 8.5.84, S2). The zero
+ * address is never a deployed registry/paymaster/account/target —
+ * accepting it defers a guaranteed failure to a confusing on-chain
+ * revert (or, with contract verification disabled, to a transaction
+ * sent into the void). Read-only queries ABOUT the zero address keep
+ * using {@link assertAddress}.
+ */
+export function assertNonZeroAddress(value: unknown, name: string): Address {
+  const address = assertAddress(value, name);
+  if (address === zeroAddress) {
+    throw new ValidationError(`${name} must not be the zero address.`, {
+      details: { [name]: value },
+    });
+  }
+  return address;
 }
 
 /** Validate a `bytes32` value (policy ID, stream ID, ...). */
@@ -43,7 +67,10 @@ export function assertBytes32(value: unknown, name: string): Hex {
 
 /** Validate `0x`-prefixed hex (calldata, signatures, init code). */
 export function assertHex(value: unknown, name: string): Hex {
-  if (typeof value !== 'string' || !isHex(value)) {
+  // Even length is required (Phase 8.5.84, S2): viem's isHex accepts
+  // odd-length hex ('0x123'), which is not a byte string — encoders
+  // either throw a raw error or silently pad, altering the calldata.
+  if (typeof value !== 'string' || !isHex(value) || value.length % 2 !== 0) {
     throw new ValidationError(`${name} must be 0x-prefixed hex, got: ${typeof value === 'string' ? value : typeof value}.`, {
       details: { [name]: value },
     });
@@ -98,6 +125,23 @@ export function assertHttpUrl(value: unknown, name: string): string {
 }
 
 /**
+ * Redact a URL for display in error messages (Phase 8.5.84, S2):
+ * bundler/RPC URLs routinely carry credentials (userinfo, `?apiKey=`),
+ * and error messages end up in logs. Keep scheme/host/port/path —
+ * enough to identify the endpoint — and drop userinfo, query, and
+ * fragment. Non-URL input is returned as a fixed placeholder rather
+ * than echoed.
+ */
+export function redactUrlForDisplay(value: string): string {
+  try {
+    const url = new URL(value);
+    return `${url.protocol}//${url.host}${url.pathname}`;
+  } catch {
+    return '<invalid-url>';
+  }
+}
+
+/**
  * Validate an authorization expiry: `0n` (or omitted) means the
  * authorization never expires; any other value must be a unix timestamp
  * in the future. The registry reverts `AuthorizationExpiryInPast` for a
@@ -105,6 +149,11 @@ export function assertHttpUrl(value: unknown, name: string): string {
  */
 export function assertExpiry(value: unknown, name = 'expiry'): bigint {
   const expiry = assertNonNegativeBigint(value, name);
+  if (expiry > MAX_UINT256) {
+    throw new ValidationError(`${name} exceeds uint256 (the registry expiry field), got: ${expiry.toString()}.`, {
+      details: { [name]: expiry.toString() },
+    });
+  }
   if (expiry !== 0n) {
     const now = BigInt(Math.floor(Date.now() / 1000));
     if (expiry <= now) {
@@ -134,7 +183,7 @@ export function assertExecuteCall(call: unknown): ExecuteCall {
     });
   }
   const { to, data, value } = call as Record<string, unknown>;
-  const validTo = assertAddress(to, 'to');
+  const validTo = assertNonZeroAddress(to, 'to');
   const validData = assertHex(data, 'data');
   if (size(validData) < 4) {
     throw new ValidationError(
@@ -143,5 +192,10 @@ export function assertExecuteCall(call: unknown): ExecuteCall {
     );
   }
   const validValue = value === undefined ? 0n : assertNonNegativeBigint(value, 'value');
+  if (validValue > MAX_UINT256) {
+    throw new ValidationError(`value exceeds uint256 (the EVM word size), got: ${validValue.toString()}.`, {
+      details: { value: validValue.toString() },
+    });
+  }
   return { to: validTo, data: validData, value: validValue };
 }

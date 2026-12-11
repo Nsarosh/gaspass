@@ -28,9 +28,9 @@
 // result is still `included` — the inner call reverted, but the op was
 // included and the sponsor was charged.
 
-import { parseAbiItem, type Address, type Hex } from 'viem';
+import { getAddress, isAddress, isHex, parseAbiItem, type Address, type Hex } from 'viem';
 import { BundlerClient, type UserOperationReceipt } from './bundler.js';
-import { GasPassErrorCode } from './errors.js';
+import { ConfigurationError, GasPassError, GasPassErrorCode } from './errors.js';
 import type { GasPassInspector } from './inspection.js';
 import type { PostOpModeName, SponsoredTransactionStatus } from './types.js';
 import { assertBytes32, assertHttpUrl } from './validation.js';
@@ -88,7 +88,15 @@ export interface SpendSettlement {
 
 const POST_OP_MODES: readonly PostOpModeName[] = ['opSucceeded', 'opReverted', 'postOpReverted'];
 
-const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+// Chunked sleep: setTimeout overflows above 2^31-1 ms (Phase 8.5.84, S2).
+const sleep = async (ms: number): Promise<void> => {
+  let remaining = ms;
+  while (remaining > 0) {
+    const chunk = Math.min(remaining, 60_000);
+    await new Promise((resolve) => setTimeout(resolve, chunk));
+    remaining -= chunk;
+  }
+};
 
 function pendingStatus(userOpHash: Hex): SponsoredTransactionStatus {
   return {
@@ -110,42 +118,61 @@ function pendingStatus(userOpHash: Hex): SponsoredTransactionStatus {
   };
 }
 
+// Phase 8.5.84 (S2): typed shape errors + strict address/hex checks,
+// mirroring inspection.ts.
+function shapeError(what: string): GasPassError {
+  return new GasPassError(
+    GasPassErrorCode.UNKNOWN_ERROR,
+    `GasPass SDK: unexpected ${what} shape from log decode.`,
+  );
+}
+
 function reqRecord(value: unknown, what: string): Record<string, unknown> {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    throw new Error(`GasPass SDK: unexpected ${what} shape from log decode.`);
+    throw shapeError(what);
   }
   return value as Record<string, unknown>;
 }
 
 function reqBigint(value: unknown, what: string): bigint {
-  // viem decodes integers of <= 48 bits as JS numbers and wider ints as
-  // bigint; normalize to bigint (see inspection.ts reqBigint).
   if (typeof value === 'bigint') return value;
-  if (typeof value === 'number' && Number.isInteger(value)) return BigInt(value);
-  throw new Error(`GasPass SDK: expected bigint for ${what}, got ${typeof value}.`);
+  if (typeof value === 'number' && Number.isSafeInteger(value)) return BigInt(value);
+  throw shapeError(`${what} (expected bigint, got ${typeof value})`);
 }
 
 function reqNumber(value: unknown, what: string): number {
-  if (typeof value === 'number') return value;
-  if (typeof value === 'bigint') return Number(value);
-  throw new Error(`GasPass SDK: expected number for ${what}, got ${typeof value}.`);
+  if (typeof value === 'number' && Number.isSafeInteger(value)) return value;
+  if (typeof value === 'bigint' && value >= 0n && value <= 9007199254740991n) return Number(value);
+  throw shapeError(`${what} (expected integer, got ${typeof value})`);
 }
 
 function reqAddress(value: unknown, what: string): Address {
-  if (typeof value === 'string' && value.startsWith('0x') && value.length === 42) {
-    return value as Address;
-  }
-  throw new Error(`GasPass SDK: expected address for ${what}, got ${String(value)}.`);
+  if (typeof value === 'string' && isAddress(value)) return getAddress(value);
+  throw shapeError(`${what} (expected address, got ${String(value)})`);
 }
 
 function reqHex(value: unknown, what: string): Hex {
-  if (typeof value === 'string' && value.startsWith('0x')) return value as Hex;
-  throw new Error(`GasPass SDK: expected hex for ${what}, got ${String(value)}.`);
+  if (typeof value === 'string' && isHex(value) && value.length % 2 === 0) return value;
+  throw shapeError(`${what} (expected even-length hex, got ${String(value)})`);
 }
 
 function reqBoolean(value: unknown, what: string): boolean {
   if (typeof value === 'boolean') return value;
-  throw new Error(`GasPass SDK: expected boolean for ${what}, got ${typeof value}.`);
+  throw shapeError(`${what} (expected boolean, got ${typeof value})`);
+}
+
+function assertBlockRange(fromBlock: bigint | undefined, toBlock: bigint | undefined): void {
+  for (const [name, value] of [
+    ['fromBlock', fromBlock],
+    ['toBlock', toBlock],
+  ] as const) {
+    if (value !== undefined && (typeof value !== 'bigint' || value < 0n)) {
+      throw new ConfigurationError(`${name} must be a non-negative bigint block number.`);
+    }
+  }
+  if (fromBlock !== undefined && toBlock !== undefined && toBlock < fromBlock) {
+    throw new ConfigurationError(`toBlock (${toBlock.toString()}) is before fromBlock (${fromBlock.toString()}).`);
+  }
 }
 
 /**
@@ -159,14 +186,15 @@ export async function getSpendSettlement(
   fromBlock?: bigint,
   toBlock?: bigint,
 ): Promise<SpendSettlement | null> {
-  assertBytes32(userOpHash, 'userOpHash');
+  const hash = assertBytes32(userOpHash, 'userOpHash');
+  assertBlockRange(fromBlock, toBlock);
   const paymaster = inspector.config.paymasterAddress;
   if (paymaster === undefined) return null;
   const from = fromBlock ?? (await inspector.client.getBlockNumber());
   const logs = await inspector.client.getLogs({
     address: paymaster,
     event: SPEND_SETTLED_EVENT,
-    args: { userOpHash },
+    args: { userOpHash: hash },
     fromBlock: from,
     toBlock: toBlock ?? 'latest',
   });
@@ -176,12 +204,16 @@ export async function getSpendSettlement(
   const modeIndex = reqNumber(args['mode'], 'SpendSettled.mode');
   const mode = POST_OP_MODES[modeIndex];
   if (mode === undefined) {
-    throw new Error(`GasPass SDK: unknown PostOpMode ${modeIndex} in SpendSettled.`);
+    throw shapeError(`SpendSettled.mode (unknown PostOpMode ${modeIndex})`);
+  }
+  const settledHash = reqHex(args['userOpHash'], 'SpendSettled.userOpHash');
+  if (settledHash.toLowerCase() !== hash.toLowerCase()) {
+    throw shapeError('SpendSettled.userOpHash (log does not match the requested hash)');
   }
   return {
     policyId: reqHex(args['policyId'], 'SpendSettled.policyId'),
     user: reqAddress(args['user'], 'SpendSettled.user'),
-    userOpHash: reqHex(args['userOpHash'], 'SpendSettled.userOpHash'),
+    userOpHash: settledHash,
     mode,
     actualGasCost: reqBigint(args['actualGasCost'], 'SpendSettled.actualGasCost'),
     streamPortion: reqBigint(args['streamPortion'], 'SpendSettled.streamPortion'),
@@ -326,14 +358,20 @@ export async function waitForUserOperation(
   options?: WaitForUserOperationOptions,
 ): Promise<SponsoredTransactionStatus> {
   assertBytes32(userOpHash, 'userOpHash');
+  if (inspector === null || typeof inspector !== 'object' || inspector.config === undefined || inspector.client === undefined) {
+    throw new ConfigurationError('waitForUserOperation expects a GasPassInspector.');
+  }
+  assertBlockRange(options?.fromBlock, undefined);
   const bundlerUrl =
     options?.bundlerUrl === undefined
       ? inspector.config.bundlerUrl
       : assertHttpUrl(options.bundlerUrl, 'bundlerUrl');
   const timeoutMs = options?.timeoutMs ?? inspector.config.pollTimeoutMs;
   const pollMs = options?.pollIntervalMs ?? inspector.config.pollIntervalMs;
-  if (timeoutMs <= 0 || pollMs <= 0) {
-    throw new Error('GasPass SDK: timeoutMs and pollIntervalMs must be positive (ms).');
+  // Integer validation (Phase 8.5.84, S2): NaN passed a `<= 0` check
+  // and spun forever on a NaN deadline with a 1 ms busy-poll.
+  if (!Number.isSafeInteger(timeoutMs) || timeoutMs <= 0 || !Number.isSafeInteger(pollMs) || pollMs <= 0) {
+    throw new ConfigurationError('timeoutMs and pollIntervalMs must be positive integers (ms).');
   }
   if (bundlerUrl !== undefined) {
     return waitViaBundler(inspector, userOpHash, bundlerUrl, timeoutMs, pollMs);

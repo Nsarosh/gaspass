@@ -258,6 +258,12 @@ export interface Entitlement {
   authorizationExpired: boolean;
   /** Registry `checkEntitlement` — authoritative. False for expired entitlements. */
   valid: boolean;
+  /**
+   * True when a token balance/expiry read failed and balance /
+   * tokenExpiry fell back to 0 (Phase 8.5.84, S2) — those fields are
+   * then UNKNOWN, not genuinely zero. `valid` remains authoritative.
+   */
+  tokenReadFailed?: boolean;
 }
 
 /**

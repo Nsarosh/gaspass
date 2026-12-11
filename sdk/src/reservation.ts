@@ -86,7 +86,13 @@ import {
   decodeSponsorshipError,
   GasPassErrorCode,
 } from './errors.js';
-import { assertAddress, assertBytes32, assertPositiveBigint } from './validation.js';
+import {
+  MAX_UINT256,
+  assertAddress,
+  assertBytes32,
+  assertNonZeroAddress,
+  assertPositiveBigint,
+} from './validation.js';
 
 /** Contract maximum reservation lifetime (SponsorshipReservation.sol:190). */
 export const MAX_RESERVATION_TTL_SECONDS = 3600;
@@ -160,15 +166,19 @@ export async function resolveReservationAddress(
   publicClient: PublicClient,
   paymasterAddress: Address,
 ): Promise<Address> {
+  let raw: unknown;
   try {
-    return (await publicClient.readContract({
-      address: assertAddress(paymasterAddress, 'paymasterAddress'),
+    raw = await publicClient.readContract({
+      address: assertNonZeroAddress(paymasterAddress, 'paymasterAddress'),
       abi: gasPassPaymasterAbi,
       functionName: 'reservation',
-    })) as Address;
+    });
   } catch (err) {
     throw decodeSponsorshipError(err);
   }
+  // Validate the returned value (Phase 8.5.84, S2): a cast alone
+  // would let a malformed RPC answer flow into address comparisons.
+  return assertAddress(raw, 'paymaster.reservation()');
 }
 
 /** Read the stream linked to (policyId, user) on the paymaster (bytes32(0) = base only). */
@@ -178,39 +188,65 @@ export async function readLinkedStreamId(
   policyId: Hex,
   user: Address,
 ): Promise<Hex> {
+  let raw: unknown;
   try {
-    return (await publicClient.readContract({
-      address: assertAddress(paymasterAddress, 'paymasterAddress'),
+    raw = await publicClient.readContract({
+      address: assertNonZeroAddress(paymasterAddress, 'paymasterAddress'),
       abi: gasPassPaymasterAbi,
       functionName: 'streamOf',
       args: [assertBytes32(policyId, 'policyId'), assertAddress(user, 'user')],
-    })) as Hex;
+    });
   } catch (err) {
     throw decodeSponsorshipError(err);
   }
+  return assertBytes32(raw, 'paymaster.streamOf()');
 }
 
 function parseReservation(userOpHash: Hex, raw: unknown): Reservation {
+  // Strict shape validation (Phase 8.5.84, S2): the old parser let
+  // raw SyntaxErrors / viem errors escape and accepted negative
+  // amounts, boolean status, and malformed policy/stream IDs.
+  const malformed = (field: string): ReservationError =>
+    new ReservationError(
+      `Reservation ${userOpHash} returned a malformed ${field}.`,
+      GasPassErrorCode.RESERVATION_ERROR,
+      { details: { userOpHash, field } },
+    );
+  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) throw malformed('record');
   const r = raw as Record<string, unknown>;
-  const asBig = (v: unknown): bigint => (typeof v === 'bigint' ? v : BigInt(String(v)));
+  const asBig = (v: unknown, field: string): bigint => {
+    if (typeof v === 'bigint' && v >= 0n) return v;
+    if (typeof v === 'number' && Number.isSafeInteger(v) && v >= 0) return BigInt(v);
+    throw malformed(field);
+  };
+  const asBytes32 = (v: unknown, field: string): Hex => {
+    try {
+      return assertBytes32(v, field);
+    } catch {
+      throw malformed(field);
+    }
+  };
+  if (typeof r.status !== 'number' && typeof r.status !== 'bigint') throw malformed('status');
   const status = Number(r.status);
-  if (!Number.isInteger(status) || status < 0 || status > 5) {
-    throw new ReservationError(`Reservation ${userOpHash} returned an unknown status: ${String(r.status)}.`, GasPassErrorCode.RESERVATION_ERROR, {
-      details: { userOpHash, status: r.status },
-    });
+  if (!Number.isInteger(status) || status < 0 || status > 5) throw malformed('status');
+  let user: Address;
+  try {
+    user = getAddress(String(r.user));
+  } catch {
+    throw malformed('user');
   }
   return {
     userOpHash,
-    policyId: String(r.policyId) as Hex,
-    user: getAddress(String(r.user)),
-    reservedAmount: asBig(r.reservedAmount),
-    settledAmount: asBig(r.settledAmount),
-    releasedAmount: asBig(r.releasedAmount),
-    shortfall: asBig(r.shortfall),
-    createdAt: asBig(r.createdAt),
-    expiresAt: asBig(r.expiresAt),
-    expiresEpoch: asBig(r.expiresEpoch),
-    streamId: String(r.streamId) as Hex,
+    policyId: asBytes32(r.policyId, 'policyId'),
+    user,
+    reservedAmount: asBig(r.reservedAmount, 'reservedAmount'),
+    settledAmount: asBig(r.settledAmount, 'settledAmount'),
+    releasedAmount: asBig(r.releasedAmount, 'releasedAmount'),
+    shortfall: asBig(r.shortfall, 'shortfall'),
+    createdAt: asBig(r.createdAt, 'createdAt'),
+    expiresAt: asBig(r.expiresAt, 'expiresAt'),
+    expiresEpoch: asBig(r.expiresEpoch, 'expiresEpoch'),
+    streamId: asBytes32(r.streamId, 'streamId'),
     status: status as ReservationStatus,
   };
 }
@@ -231,13 +267,27 @@ export class GasPassReservationClient {
     if (config === null || typeof config !== 'object') {
       throw new ConfigurationError('GasPassReservationClient expects a config object.');
     }
+    if (
+      config.publicClient === null ||
+      typeof config.publicClient !== 'object' ||
+      typeof (config.publicClient as PublicClient).readContract !== 'function'
+    ) {
+      throw new ConfigurationError('publicClient must be a viem PublicClient (with readContract).');
+    }
+    if (
+      config.walletClient === null ||
+      typeof config.walletClient !== 'object' ||
+      typeof (config.walletClient as WalletClient).writeContract !== 'function'
+    ) {
+      throw new ConfigurationError('walletClient must be a viem WalletClient (with writeContract).');
+    }
     this.publicClient = config.publicClient;
     this.walletClient = config.walletClient;
     this.reservationAddress = assertAddress(config.reservationAddress, 'reservationAddress');
     this.policyId = assertBytes32(config.policyId, 'policyId');
-    this.accountAddress = assertAddress(config.accountAddress, 'accountAddress');
+    this.accountAddress = assertNonZeroAddress(config.accountAddress, 'accountAddress');
     this.paymasterAddress =
-      config.paymasterAddress === undefined ? undefined : assertAddress(config.paymasterAddress, 'paymasterAddress');
+      config.paymasterAddress === undefined ? undefined : assertNonZeroAddress(config.paymasterAddress, 'paymasterAddress');
     const ttl = config.defaultTtlSeconds ?? DEFAULT_RESERVATION_TTL_SECONDS;
     if (!Number.isInteger(ttl) || ttl <= 0 || ttl > MAX_RESERVATION_TTL_SECONDS) {
       throw new ConfigurationError(
@@ -264,13 +314,18 @@ export class GasPassReservationClient {
     const current = new Promise<void>((resolve) => {
       release = resolve;
     });
-    this.writeQueues.set(key, prev.then(() => current));
+    const tail = prev.then(() => current);
+    this.writeQueues.set(key, tail);
     // A previous write's rejection must not block the queue.
     await prev.catch(() => undefined);
     try {
       return await fn();
     } finally {
       release();
+      // Drop the queue entry when this write is the tail (Phase
+      // 8.5.84, S2): otherwise the map retains a promise chain that
+      // grows by one link per write for the client's lifetime.
+      if (this.writeQueues.get(key) === tail) this.writeQueues.delete(key);
     }
   }
 
@@ -348,6 +403,11 @@ export class GasPassReservationClient {
   async reserve(userOpHash: Hex, amount: bigint, options?: ReserveOptions): Promise<Reservation> {
     const hash = assertBytes32(userOpHash, 'userOpHash');
     const value = assertPositiveBigint(amount, 'amount');
+    if (value > MAX_UINT256) {
+      throw new ReservationAmountError(`Reservation amount ${value.toString()} exceeds uint256.`, GasPassErrorCode.RESERVATION_INVALID_AMOUNT, {
+        details: { amount: value.toString() },
+      });
+    }
     const ttlSeconds = options?.ttlSeconds ?? this.defaultTtlSeconds;
     if (!Number.isInteger(ttlSeconds) || ttlSeconds <= 0 || ttlSeconds > MAX_RESERVATION_TTL_SECONDS) {
       throw new ReservationExpiryError(
@@ -409,7 +469,7 @@ export class GasPassReservationClient {
         );
       }
       await this.writeReservation('markValidated', [hash]);
-      return (await this.getReservation(hash)) as Reservation;
+      return this.requireReservation(hash);
     });
   }
 
@@ -434,7 +494,7 @@ export class GasPassReservationClient {
         );
       }
       await this.writeReservation('release', [hash]);
-      return (await this.getReservation(hash)) as Reservation;
+      return this.requireReservation(hash);
     });
   }
 
@@ -468,7 +528,7 @@ export class GasPassReservationClient {
         );
       }
       await this.writeReservation('releaseExpired', [hash]);
-      return (await this.getReservation(hash)) as Reservation;
+      return this.requireReservation(hash);
     });
   }
 
@@ -480,8 +540,8 @@ export class GasPassReservationClient {
    */
   async markFailed(userOpHash: Hex, reason: string): Promise<Reservation> {
     const hash = assertBytes32(userOpHash, 'userOpHash');
-    if (typeof reason !== 'string' || reason.length === 0) {
-      throw new ConfigurationError('markFailed requires a non-empty reason string.');
+    if (typeof reason !== 'string' || reason.length === 0 || reason.length > 256) {
+      throw new ConfigurationError('markFailed requires a non-empty reason string of at most 256 characters (it is stored on-chain).');
     }
     return this.withWriteLock(async () => {
       const existing = await this.getReservation(hash);
@@ -497,8 +557,20 @@ export class GasPassReservationClient {
         );
       }
       await this.writeReservation('markFailed', [hash, reason]);
-      return (await this.getReservation(hash)) as Reservation;
+      return this.requireReservation(hash);
     });
+  }
+
+  /** Read back a reservation that must exist (post-write); null is an inconsistency, not a result. */
+  private async requireReservation(hash: Hex): Promise<Reservation> {
+    const found = await this.getReservation(hash);
+    if (found === null) {
+      throw new ReservationNotFoundError(
+        `Reservation ${hash} was mined but cannot be read back.`,
+        { details: { userOpHash: hash } },
+      );
+    }
+    return found;
   }
 
   /** Full reservation record, or null when no reservation exists for the hash. */
@@ -597,9 +669,36 @@ export class GasPassReservationClient {
    * rest. Returns one entry per input hash.
    */
   async sweepExpired(userOpHashes: Hex[]): Promise<SweepResult[]> {
+    if (!Array.isArray(userOpHashes)) {
+      throw new ConfigurationError('sweepExpired expects an array of userOpHashes.');
+    }
+    if (userOpHashes.length > 1000) {
+      throw new ConfigurationError(
+        `sweepExpired accepts at most 1000 hashes per call (got ${userOpHashes.length}); each sweep is a transaction — batch deliberately.`,
+      );
+    }
     const results: SweepResult[] = [];
+    const seen = new Set<string>();
     for (const rawHash of userOpHashes) {
-      const hash = assertBytes32(rawHash, 'userOpHash');
+      // Per-hash validation INSIDE the try (Phase 8.5.84, S2): one
+      // malformed hash used to abort the whole sweep, contradicting
+      // the never-throws-per-hash contract above.
+      let hash: Hex;
+      try {
+        hash = assertBytes32(rawHash, 'userOpHash');
+      } catch (err) {
+        results.push({
+          userOpHash: rawHash,
+          swept: false,
+          reason: err instanceof Error ? err.message : String(err),
+        });
+        continue;
+      }
+      if (seen.has(hash.toLowerCase())) {
+        results.push({ userOpHash: hash, swept: false, reason: 'duplicate-in-input' });
+        continue;
+      }
+      seen.add(hash.toLowerCase());
       try {
         const existing = await this.getReservation(hash);
         if (existing === null) {

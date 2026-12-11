@@ -102,17 +102,33 @@ export class GasPassError extends Error {
   readonly details: unknown;
   /** The contract error name that produced this error, if decoded. */
   readonly revertName: string | undefined;
+  /**
+   * True when a submission may already have been accepted by the
+   * bundler but the SDK could not confirm it (transport failure /
+   * timeout on `eth_sendUserOperation`, or a returned hash that does
+   * not match the computed one) — Phase 8.5.84, S2. The outcome is
+   * UNKNOWN: callers must check for a receipt before re-submitting,
+   * and the SDK must not mark the pre-reservation failed (the op may
+   * still settle against it).
+   */
+  readonly ambiguousSubmission: boolean;
 
   constructor(
     code: GasPassErrorCode,
     message: string,
-    options?: { details?: unknown; revertName?: string; cause?: unknown },
+    options?: {
+      details?: unknown;
+      revertName?: string;
+      cause?: unknown;
+      ambiguousSubmission?: boolean;
+    },
   ) {
     super(message, options?.cause !== undefined ? { cause: options.cause } : undefined);
     this.name = this.constructor.name;
     this.code = code;
     this.details = options?.details;
     this.revertName = options?.revertName;
+    this.ambiguousSubmission = options?.ambiguousSubmission ?? false;
   }
 }
 
@@ -136,7 +152,10 @@ export class ActivationError extends GasPassError {
 
 /** The SDK was misconfigured (bad addresses, missing bundler URL, ...). */
 export class ConfigurationError extends GasPassError {
-  constructor(message: string, options?: { details?: unknown; cause?: unknown }) {
+  constructor(
+    message: string,
+    options?: { details?: unknown; cause?: unknown; ambiguousSubmission?: boolean },
+  ) {
     super(GasPassErrorCode.CONFIGURATION_ERROR, message, options);
   }
 }
@@ -422,7 +441,10 @@ export class ReservationRequiredError extends ReservationError {
 
 /** The bundler rejected the request or could not be reached. */
 export class BundlerError extends GasPassError {
-  constructor(message: string, options?: { details?: unknown; cause?: unknown }) {
+  constructor(
+    message: string,
+    options?: { details?: unknown; cause?: unknown; ambiguousSubmission?: boolean },
+  ) {
     super(GasPassErrorCode.BUNDLER_ERROR, message, options);
   }
 }
@@ -887,16 +909,21 @@ const AA_REASONS: Record<string, (reason: string) => GasPassError> = {
 };
 
 function matchAaReason(text: string): GasPassError | undefined {
-  const m = /AA(\d{2})/.exec(text);
+  // Word-boundary match (Phase 8.5.84, S2): a bare /AA(\d{2})/ also
+  // fires inside hex strings ('0xdeadAA25beef'), misclassifying an
+  // unrelated failure as a replay.
+  const m = /\bAA(\d{2})\b/.exec(text);
   if (!m) return undefined;
-  const factory = AA_REASONS[`AA${m[1]}`];
+  const factory = Object.hasOwn(AA_REASONS, `AA${m[1]}`) ? AA_REASONS[`AA${m[1]}`] : undefined;
   return factory ? factory(text) : undefined;
 }
 
 function tryDecodeRevertData(data: Hex): GasPassError | undefined {
   try {
     const decoded = decodeErrorResult({ abi: sponsorshipErrorAbi, data });
-    const factory = ERROR_MAP[decoded.errorName];
+    const factory = Object.hasOwn(ERROR_MAP, decoded.errorName)
+      ? ERROR_MAP[decoded.errorName]
+      : undefined;
     if (factory) return factory(decoded.args as readonly unknown[], decoded.errorName);
     return new GasPassError(
       GasPassErrorCode.UNKNOWN_ERROR,
@@ -913,7 +940,17 @@ function* extractHexData(err: unknown, depth = 0): Generator<Hex> {
   if (depth > 6 || err === null || err === undefined) return;
   if (typeof err === 'string') {
     const m = err.match(/0x[0-9a-fA-F]{8,}/g);
-    if (m) for (const h of m) yield h as Hex;
+    if (m) {
+      for (const h of m) {
+        // Skip bare addresses (42 chars) and hashes (66 chars) found in
+        // free text (Phase 8.5.84, S2): they are identifiers, not
+        // revert data, and a coincidental selector prefix would
+        // misdecode them. Structured `data` fields are still yielded
+        // below regardless of length.
+        if (h.length === 42 || h.length === 66) continue;
+        yield h as Hex;
+      }
+    }
     return;
   }
   if (typeof err !== 'object') return;
@@ -939,22 +976,38 @@ export function decodeSponsorshipError(err: unknown): GasPassError {
     const cause = (err as { cause?: unknown }).cause as Record<string, unknown> | undefined;
     const errorName = (err as unknown as { errorName?: unknown }).errorName;
     const args = (err as unknown as { args?: unknown }).args;
-    if (typeof errorName === 'string' && Array.isArray(args)) {
+    if (typeof errorName === 'string' && Array.isArray(args) && Object.hasOwn(ERROR_MAP, errorName)) {
       const factory = ERROR_MAP[errorName];
       if (factory) return factory(args as readonly unknown[], errorName);
     }
     if (cause && typeof cause === 'object') {
       const cName = (cause as { errorName?: unknown }).errorName;
       const cArgs = (cause as { args?: unknown }).args;
-      if (typeof cName === 'string' && Array.isArray(cArgs)) {
+      if (typeof cName === 'string' && Array.isArray(cArgs) && Object.hasOwn(ERROR_MAP, cName)) {
         const factory = ERROR_MAP[cName];
         if (factory) return factory(cArgs as readonly unknown[], cName);
       }
     }
   }
 
-  const message =
-    err instanceof Error ? err.message : typeof err === 'string' ? err : JSON.stringify(err) ?? 'Unknown error';
+  // Safe stringify (Phase 8.5.84, S2): JSON.stringify throws on
+  // circular structures and bigint values, which would break this
+  // function's never-throws contract exactly when the failure is
+  // already unusual.
+  let message: string;
+  if (err instanceof Error) {
+    message = err.message;
+  } else if (typeof err === 'string') {
+    message = err;
+  } else {
+    try {
+      message =
+        JSON.stringify(err, (_k, v: unknown) => (typeof v === 'bigint' ? v.toString() : v)) ??
+        'Unknown error';
+    } catch {
+      message = 'Unknown error (unserializable failure value)';
+    }
+  }
 
   // Raw revert data anywhere in the error (bundler `data`, viem cause chain, message).
   for (const hex of extractHexData(err)) {

@@ -70,7 +70,16 @@ import {
   MaxSpendPerTxExceededError,
   UserOpRevertedError,
 } from './errors.js';
-import { assertBytes32, assertExecuteCall, type ExecuteCall } from './validation.js';
+import {
+  MAX_UINT128,
+  MAX_UINT256,
+  assertBytes32,
+  assertExecuteCall,
+  assertHex,
+  assertNonNegativeBigint,
+  assertNonZeroAddress,
+  type ExecuteCall,
+} from './validation.js';
 
 /**
  * Worst-case sponsorship cost (wei) for a UserOp — the exact figure the
@@ -95,6 +104,18 @@ export function computeWorstCaseCost(op: {
   paymasterPostOpGasLimit: bigint;
   maxFeePerGas: bigint;
 }): bigint {
+  // Phase 8.5.84 (S2): reject negative/non-bigint inputs instead of
+  // returning a negative "worst case" a reservation could commit.
+  for (const field of [
+    'callGasLimit',
+    'verificationGasLimit',
+    'preVerificationGas',
+    'paymasterVerificationGasLimit',
+    'paymasterPostOpGasLimit',
+    'maxFeePerGas',
+  ] as const) {
+    assertNonNegativeBigint(op?.[field], field);
+  }
   return (
     (op.callGasLimit +
       op.verificationGasLimit +
@@ -187,6 +208,16 @@ export function encodePaymasterAndData(
   policyId: Hex,
   validUntil: bigint,
 ): Hex {
+  assertNonZeroAddress(paymaster, 'paymaster');
+  for (const [name, value] of [
+    ['paymasterVerificationGasLimit', paymasterVerificationGasLimit],
+    ['paymasterPostOpGasLimit', paymasterPostOpGasLimit],
+  ] as const) {
+    assertNonNegativeBigint(value, name);
+    if (value > MAX_UINT128) {
+      throw new ConfigurationError(`${name} exceeds uint128 (the packed paymasterAndData field), got: ${value.toString()}.`);
+    }
+  }
   return concat([
     paymaster,
     pad(toHex(paymasterVerificationGasLimit), { size: 16 }),
@@ -209,6 +240,7 @@ export const MAX_VALID_UNTIL = (1n << 48n) - 1n;
  * `validUntil` that would not fit `uint48`.
  */
 export function computeValidUntil(nowSeconds: bigint, validityWindowSeconds: number): bigint {
+  assertNonNegativeBigint(nowSeconds, 'nowSeconds');
   if (
     !Number.isInteger(validityWindowSeconds) ||
     validityWindowSeconds < MIN_VALIDITY_WINDOW_SECONDS ||
@@ -256,14 +288,20 @@ export function encodePaymasterData(policyId: Hex, validUntil: bigint): Hex {
  * value is rejected here — it carries no anchor).
  */
 export function decodePaymasterData(paymasterData: Hex): { policyId: Hex; validUntil: bigint } {
-  if (!isHex(paymasterData) || paymasterData.length !== 2 + 64 * 2) {
+  if (typeof paymasterData !== 'string' || !isHex(paymasterData) || paymasterData.length !== 2 + 64 * 2) {
     throw new ConfigurationError(
-      `paymasterData must be exactly 64 bytes (abi.encode(policyId, validUntil)); got ${paymasterData.length / 2 - 1} bytes. A legacy 32-byte abi.encode(policyId) value carries no validUntil anchor and is not accepted.`,
+      `paymasterData must be exactly 64 bytes (abi.encode(policyId, validUntil)); got ${typeof paymasterData === 'string' ? `${Math.max(0, paymasterData.length / 2 - 1)} bytes` : typeof paymasterData}. A legacy 32-byte abi.encode(policyId) value carries no validUntil anchor and is not accepted.`,
+    );
+  }
+  const validUntil = BigInt(slice(paymasterData, 32, 64));
+  if (validUntil > MAX_VALID_UNTIL) {
+    throw new ConfigurationError(
+      `paymasterData validUntil ${validUntil.toString()} does not fit uint48 (contract field in abi.encode(policyId, validUntil)).`,
     );
   }
   return {
     policyId: slice(paymasterData, 0, 32),
-    validUntil: BigInt(slice(paymasterData, 32, 64)),
+    validUntil,
   };
 }
 
@@ -287,6 +325,46 @@ export function decodePaymasterData(paymasterData: Hex): { policyId: Hex; validU
  * development only (docs/BUNDLER.md §5.5), never the delivery path.
  */
 export function packUserOperation(op: BundlerUserOperation): PackedUserOperation {
+  // Phase 8.5.84 (S2): validate every field before packing. The old
+  // code silently dropped factoryData when factory was absent,
+  // accepted malformed addresses/signatures, and let >uint128 gas
+  // values explode as raw viem errors.
+  if (op === null || typeof op !== 'object') {
+    throw new ConfigurationError('packUserOperation expects a BundlerUserOperation object.');
+  }
+  assertNonZeroAddress(op.sender, 'sender');
+  assertNonZeroAddress(op.paymaster, 'paymaster');
+  assertHex(op.callData, 'callData');
+  assertHex(op.signature, 'signature');
+  if (op.factory === undefined && op.factoryData !== undefined) {
+    throw new ConfigurationError('factoryData was supplied without a factory address; refusing to silently drop it.');
+  }
+  if (op.factory !== undefined) {
+    assertNonZeroAddress(op.factory, 'factory');
+    if (op.factoryData !== undefined) assertHex(op.factoryData, 'factoryData');
+  }
+  const quantity = (value: Hex, name: string, max: bigint): bigint => {
+    if (typeof value !== 'string' || !/^0x[0-9a-fA-F]+$/.test(value)) {
+      throw new ConfigurationError(`${name} must be a hex quantity (0x...), got: ${typeof value === 'string' ? value : typeof value}.`);
+    }
+    const parsed = BigInt(value);
+    if (parsed > max) {
+      throw new ConfigurationError(`${name} exceeds its packed field width, got: ${parsed.toString()}.`);
+    }
+    return parsed;
+  };
+  quantity(op.nonce, 'nonce', MAX_UINT256);
+  for (const field of [
+    'callGasLimit',
+    'verificationGasLimit',
+    'preVerificationGas',
+    'maxFeePerGas',
+    'maxPriorityFeePerGas',
+    'paymasterVerificationGasLimit',
+    'paymasterPostOpGasLimit',
+  ] as const) {
+    quantity(op[field], field, MAX_UINT128);
+  }
   const { policyId, validUntil } = decodePaymasterData(op.paymasterData);
   return {
     sender: op.sender,
@@ -481,6 +559,25 @@ export async function buildUnsignedUserOp(
     throw decodeSponsorshipError(err);
   }
 
+  // Fee sanity (Phase 8.5.84, S2): a malformed/hostile RPC fee answer
+  // (priority above max, or above the uint128 packed field) must fail
+  // typed here, not as a bundler rejection after a reservation.
+  if (
+    typeof maxFeePerGas !== 'bigint' ||
+    typeof maxPriorityFeePerGas !== 'bigint' ||
+    maxFeePerGas < 0n ||
+    maxPriorityFeePerGas < 0n ||
+    maxPriorityFeePerGas > maxFeePerGas ||
+    maxFeePerGas > MAX_UINT128
+  ) {
+    throw new ConfigurationError(
+      `RPC returned implausible fees (maxFeePerGas ${String(maxFeePerGas)}, maxPriorityFeePerGas ${String(maxPriorityFeePerGas)}); refusing to build an op against them.`,
+    );
+  }
+  if (typeof nonce !== 'bigint' || nonce < 0n || nonce > MAX_UINT256) {
+    throw new ConfigurationError(`EntryPoint returned an implausible nonce (${String(nonce)}).`);
+  }
+
   // --- 3. Assemble the unsigned UserOp (estimation placeholders first). ---
   // If initCode is configured but the account is ALREADY deployed, drop
   // it: re-sending initCode makes the EntryPoint revert the whole
@@ -617,6 +714,25 @@ export async function buildUnsignedUserOp(
   // policy. This is defence-in-depth only — the CONTRACT remains the
   // enforcement point; a direct build + manual submission still fails
   // at validation.
+  // Final gas-limit sanity regardless of source (config, estimate, or
+  // a hand-built cfg bypassing resolveConfig) — Phase 8.5.84, S2.
+  if (op.callGasLimit === 0n || op.verificationGasLimit === 0n) {
+    throw new ConfigurationError(
+      `Refusing to sign an op with zero ${op.callGasLimit === 0n ? 'callGasLimit' : 'verificationGasLimit'}; it can never execute.`,
+    );
+  }
+  for (const field of [
+    'callGasLimit',
+    'verificationGasLimit',
+    'preVerificationGas',
+    'paymasterVerificationGasLimit',
+    'paymasterPostOpGasLimit',
+  ] as const) {
+    if (op[field] < 0n || op[field] > MAX_UINT128) {
+      throw new ConfigurationError(`${field} ${op[field].toString()} is outside the uint128 packed field.`);
+    }
+  }
+
   await assertWithinPolicyCaps(cfg, publicClient, op);
 
   // --- 5. Compute the userOpHash (v0.7: the signature is excluded from
@@ -680,8 +796,9 @@ export async function signUnsignedUserOp(
   } catch (err) {
     throw decodeSponsorshipError(err);
   }
-  if (!isHex(signature) || signature.length < 10) {
-    throw new ConfigurationError('signUserOp returned an invalid signature (expected 0x-prefixed hex).');
+  assertBytes32(userOpHash, 'userOpHash');
+  if (typeof signature !== 'string' || !isHex(signature) || signature.length < 10 || signature.length % 2 !== 0) {
+    throw new ConfigurationError('signUserOp returned an invalid signature (expected even-length 0x-prefixed hex, at least 4 bytes).');
   }
   op.signature = signature;
 
@@ -737,6 +854,22 @@ export async function executeSponsoredCall(
   call: unknown,
   preReservation?: PreReservationHooks,
 ): Promise<ExecuteResult> {
+  // Bundler sanity BEFORE building/reserving (Phase 8.5.84, S2): the
+  // old order reserved quota on-chain and only then discovered the
+  // bundler serves a different EntryPoint, wasting a reservation
+  // transaction (and a markFailed) on an op that could never submit.
+  try {
+    const entryPoints = await bundler.supportedEntryPoints();
+    if (!entryPoints.some((ep) => ep.toLowerCase() === cfg.entryPointAddress.toLowerCase())) {
+      throw new ConfigurationError(
+        `The bundler at ${cfg.bundlerUrl} does not list EntryPoint ${cfg.entryPointAddress} in eth_supportedEntryPoints (got: ${entryPoints.join(', ') || 'none'}). Check the bundler's chain config.`,
+      );
+    }
+  } catch (err) {
+    if (err instanceof ConfigurationError) throw err;
+    throw decodeSponsorshipError(err);
+  }
+
   // Build unsigned first: the hash is final before signing (v0.7), so
   // the reservation can commit against it before anything is signed.
   const { op, userOpHash } = await buildUnsignedUserOp(cfg, publicClient, walletClient, call, bundler);
@@ -754,19 +887,6 @@ export async function executeSponsoredCall(
   try {
     ({ userOp: bundlerOp } = await signUnsignedUserOp(cfg, walletClient, op, userOpHash));
 
-    // --- 6. Sanity: the bundler must serve our EntryPoint. ---
-    try {
-      const entryPoints = await bundler.supportedEntryPoints();
-      if (!entryPoints.some((ep) => ep.toLowerCase() === cfg.entryPointAddress.toLowerCase())) {
-        throw new ConfigurationError(
-          `The bundler at ${cfg.bundlerUrl} does not list EntryPoint ${cfg.entryPointAddress} in eth_supportedEntryPoints (got: ${entryPoints.join(', ') || 'none'}). Check the bundler's chain config.`,
-        );
-      }
-    } catch (err) {
-      if (err instanceof ConfigurationError) throw err;
-      throw decodeSponsorshipError(err);
-    }
-
     let submittedHash: Hex;
     try {
       submittedHash = await bundler.sendUserOperation(bundlerOp, cfg.entryPointAddress);
@@ -777,14 +897,24 @@ export async function executeSponsoredCall(
       // The bundler computed a different hash than the SDK — do not trust
       // the receipt poll against the wrong hash.
       throw new ConfigurationError(
-        `Bundler returned userOpHash ${submittedHash} but the SDK computed ${userOpHash}. Refusing to wait on a mismatched hash.`,
+        `Bundler returned userOpHash ${submittedHash} but the SDK computed ${userOpHash}. Refusing to wait on a mismatched hash. The op may have been accepted under the returned hash — check before re-submitting.`,
+        // The bundler accepted SOMETHING: outcome unknown, so the
+        // reservation must not be marked failed (Phase 8.5.84, S2).
+        { ambiguousSubmission: true, details: { submittedHash, userOpHash } },
       );
     }
   } catch (err) {
-    // Sign / sanity / submit failed: the op will never be included, so
-    // free the reservation now (best-effort — never mask the original
-    // error). Expiry + sweep is the backstop if this also fails.
-    if (reserved && preReservation !== undefined) {
+    // Sign / submit failed. Free the reservation ONLY on a definite
+    // failure (Phase 8.5.84, S2): an ambiguous submission (transport
+    // failure/timeout on eth_sendUserOperation, or a mismatched
+    // returned hash) may still be included and settle, so marking it
+    // failed would free quota the op is about to spend. Expiry +
+    // sweep is the backstop for the ambiguous case.
+    const ambiguous =
+      err !== null &&
+      typeof err === 'object' &&
+      (err as { ambiguousSubmission?: unknown }).ambiguousSubmission === true;
+    if (reserved && preReservation !== undefined && !ambiguous) {
       try {
         await preReservation.markFailed(userOpHash, 'submission failed before inclusion');
       } catch {
