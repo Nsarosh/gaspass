@@ -2,6 +2,10 @@
 <html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
+    <!-- Ask browsers not to serve a stale shell after a deploy; the
+         build-version check in vite.config.ts is the real guard,
+         hashed assets may cache freely. -->
+    <meta http-equiv="Cache-Control" content="no-cache" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"

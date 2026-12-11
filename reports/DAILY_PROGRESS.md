@@ -403,3 +403,29 @@ committed and pushed to `gaspass` `main` (SHA + CI run in git log).
 Deadline unchanged: ready Dec 15, submit Dec 18, final Dec 19 21:59
 Asia/Dhaka. No form submission, email, transaction, signing,
 spending, or wallet connect.
+
+## Hosted demo polish — default inspection values (2026-12-11 evening)
+
+Browser check confirmed the hosted demo LIVE default (block
+advancing, Security HEALTHY, paymaster live) but Overview/
+Sponsorship were gated by empty Policy ID + User address fields, so
+first load showed an empty state. Fix: hosted/live build prefills
+the query bar with labelled, editable default inspection values
+(singleton policy
+0xd84e87f8630199f4aed996a0f34f3a79804d9a0f9dddfe39283620e4bb544fc3
++ public operator address
+0xbFF6Ac7d106a8cE6c37F525DcA59A8F7f1A19E54 via
+VITE_DEFAULT_POLICY_ID / VITE_DEFAULT_USER_ADDRESS in
+app/.env.production; invalid/unset fails closed to the previous
+empty query; demo mode unchanged, defaults never carried into
+demo). Query bar states the defaults and offers reset after edits.
+Stale-cache mitigation: each build stamps a build id into
+index.html + emits version.json; an uncached check reloads at most
+once per build on mismatch (sessionStorage-guarded), plus a
+no-cache meta on the shell — builds predating the check cannot
+self-update, mitigation applies from this build onward. Gates: app
+326/326 (hardening 72), typecheck + Pages-base build exit 0,
+judge-repro PASS, secret scan clean, bundle mirrors re-synced +
+manifest regenerated, committed and pushed to `gaspass` `main`
+(SHA + CI/Pages runs in git log). No form submission, email,
+transaction, signing, spending, or wallet connect.

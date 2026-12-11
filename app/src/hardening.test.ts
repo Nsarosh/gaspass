@@ -32,6 +32,7 @@ import {
   missingLiveAddresses,
   unconfiguredOptionalLiveAddresses,
   parseEnvAddress,
+  parseEnvBytes32,
   parseEnvChainId,
   parseEnvRpcUrl,
   type DashboardConfig,
@@ -39,6 +40,13 @@ import {
 import { derivePosture } from './trust.ts';
 import { parseSavedDraft } from './policyOptimizer/draft.ts';
 import { InflightDeduper, LiveAdapter } from './adapters/liveAdapter.ts';
+import {
+  EMPTY_QUERY,
+  LIVE_DEFAULT_QUERY,
+  hasLiveDefaultQuery,
+  isLiveDefaultQuery,
+  parseQuery,
+} from './query.ts';
 
 let passed = 0;
 let failed = 0;
@@ -100,6 +108,16 @@ eq(
   parseEnvAddress('0x0000000071727De22E5E9d8BAf0edAc6f37da032'),
   '0x0000000071727De22E5E9d8BAf0edAc6f37da032',
 );
+eq('parseEnvBytes32 unset', parseEnvBytes32(undefined), null);
+eq('parseEnvBytes32 empty', parseEnvBytes32('  '), null);
+eq('parseEnvBytes32 short rejected', parseEnvBytes32('0x1234'), null);
+eq('parseEnvBytes32 non-hex rejected', parseEnvBytes32('0x' + 'g'.repeat(64)), null);
+eq('parseEnvBytes32 zero rejected', parseEnvBytes32('0x' + '0'.repeat(64)), null);
+eq(
+  'parseEnvBytes32 valid policy id',
+  parseEnvBytes32('0xd84e87f8630199f4aed996a0f34f3a79804d9a0f9dddfe39283620e4bb544fc3'),
+  '0xd84e87f8630199f4aed996a0f34f3a79804d9a0f9dddfe39283620e4bb544fc3',
+);
 eq('parseEnvChainId valid', parseEnvChainId('688689'), 688689);
 eq('parseEnvChainId NaN rejected', parseEnvChainId('abc'), null);
 eq('parseEnvChainId float rejected', parseEnvChainId('688689.5'), null);
@@ -108,6 +126,26 @@ eq('parseEnvChainId negative rejected', parseEnvChainId('-1'), null);
 eq('parseEnvRpcUrl https', parseEnvRpcUrl('https://example.com'), 'https://example.com');
 eq('parseEnvRpcUrl ws rejected', parseEnvRpcUrl('ws://example.com'), null);
 eq('parseEnvRpcUrl garbage rejected', parseEnvRpcUrl(':::'), null);
+
+// --- live default inspection query ---
+// Under plain Node no VITE_DEFAULT_* env is injected, so the live
+// default must fail closed to the empty query (previous behaviour);
+// the hosted production build sets both values in .env.production.
+eq('live default query unset env = empty query', LIVE_DEFAULT_QUERY, EMPTY_QUERY);
+eq('hasLiveDefaultQuery unset env', hasLiveDefaultQuery, false);
+eq('isLiveDefaultQuery empty query', isLiveDefaultQuery(EMPTY_QUERY), false);
+const parsedDefaults = parseQuery({
+  policyId: '0xd84e87f8630199f4aed996a0f34f3a79804d9a0f9dddfe39283620e4bb544fc3',
+  user: '0xbFF6Ac7d106a8cE6c37F525DcA59A8F7f1A19E54',
+  streamId: '',
+});
+check(
+  'hosted default identifiers parse clean (no gating errors)',
+  parsedDefaults.policyId !== null &&
+    parsedDefaults.user !== null &&
+    parsedDefaults.policyIdError === null &&
+    parsedDefaults.userError === null,
+);
 
 const baseCfg: DashboardConfig = {
   dataSource: 'live',
@@ -119,6 +157,8 @@ const baseCfg: DashboardConfig = {
   streamControllerAddress: '0x3333333333333333333333333333333333333333',
   nftAddress: '0x4444444444444444444444444444444444444444',
   trustRegistryAddress: null,
+  defaultPolicyId: null,
+  defaultUserAddress: null,
 };
 eq('missingLiveAddresses complete config', missingLiveAddresses(baseCfg).length, 0);
 // Streams OFF / no TrustRegistry: optional-unconfigured, never core-missing,

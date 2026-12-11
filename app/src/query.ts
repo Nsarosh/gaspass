@@ -1,6 +1,6 @@
 /** Shared query (what the dashboard is inspecting) + validation. */
 import { isAddress, isHex, type Address, type Hex } from 'viem';
-import { DEMO_POLICY_ID, DEMO_STREAM_ID, DEMO_USER } from './config';
+import { config, DEMO_POLICY_ID, DEMO_STREAM_ID, DEMO_USER } from './config.ts';
 
 export interface Query {
   policyId: string;
@@ -24,6 +24,33 @@ export const DEMO_QUERY: Query = {
 };
 
 export const EMPTY_QUERY: Query = { policyId: '', user: '', streamId: '' };
+
+/**
+ * Live default inspection query (hosted demo polish): when the build
+ * configures both default identifiers (app/.env.production sets the
+ * singleton policy + a public operator address), live mode starts
+ * prefilled so Overview/Sponsorship render live values on first load
+ * instead of an empty state. The values are public, labelled in the
+ * query bar as editable defaults, and never carried into demo mode.
+ * Without both values this is exactly EMPTY_QUERY (previous
+ * behaviour), so local live builds without the env vars are unchanged.
+ */
+export const LIVE_DEFAULT_QUERY: Query =
+  config.defaultPolicyId && config.defaultUserAddress
+    ? { policyId: config.defaultPolicyId, user: config.defaultUserAddress, streamId: '' }
+    : EMPTY_QUERY;
+
+export const hasLiveDefaultQuery = LIVE_DEFAULT_QUERY !== EMPTY_QUERY;
+
+/** True while the query still holds the untouched live defaults. */
+export function isLiveDefaultQuery(q: Query): boolean {
+  return (
+    hasLiveDefaultQuery &&
+    q.policyId === LIVE_DEFAULT_QUERY.policyId &&
+    q.user === LIVE_DEFAULT_QUERY.user &&
+    q.streamId === LIVE_DEFAULT_QUERY.streamId
+  );
+}
 
 function parseBytes32(raw: string): { value: Hex | null; error: string | null } {
   const v = raw.trim();

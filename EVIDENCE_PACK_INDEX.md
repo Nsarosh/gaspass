@@ -87,7 +87,7 @@ preserved as history, not rewritten.
 |---|---|
 | `UI_DESIGN_SYSTEM.md` | Design system, light + dark themes |
 | `ACCESSIBILITY_REPORT.md` | WCAG 2.2 AA assessment (contrast recomputation; no screen-reader session) |
-| `UI_TEST_REPORT.md` | UI test report (historical counts; current app battery is 316/316) |
+| `UI_TEST_REPORT.md` | UI test report (historical counts; current app battery is 326/326) |
 | `DASHBOARD_GUIDE.md`, `app/DASHBOARD_GUIDE.md` | Dashboard guide incl. live UserOps and verification figures |
 | `FRONTEND_ARCHITECTURE.md`, `COMPONENT_INVENTORY.md` | Frontend structure and component inventory |
 | `app/README.md` | App overview |
@@ -140,7 +140,7 @@ Phase 8.5.96 / 8.5.89 states)
   last re-evaluated 8.5.80: **5 PASS / 3 PARTIAL / 0 OPEN**; readiness
   then **6 PASS / 0 FAIL / 3 PARTIAL / 2 PASS-with-note** (not re-scored
   at HEAD).
-- App tests: **316/316** (19+7+49+84+76+62+19), typecheck exit 0,
+- App tests: **326/326** (19+7+49+84+76+72+19), typecheck exit 0,
   build exit 0, WCAG 2.2 AA PASS; 23 overhaul + 6 final screenshots.
 - `forge build --sizes`: paymaster 23,520 B (margin 1,056 B), library
   22,793 B (1,783 B), QuotaEngine 23,856 B (720 B) — compiled sizes;

@@ -1,18 +1,18 @@
 # GasPass Submission Bundle — Manifest
 
-Phase 8.5.99 LIVE-default upgrade (2026-12-11, owner-approved): hosted demo https://nsarosh.github.io/gaspass/ (GitHub Pages, read-only) now opens with LIVE read-only Atlantic RPC reads by default (chain 688689; LIVE only where actually read, RPC failure NOT CONNECTED/UNKNOWN, never fake live); demo/sample data via Settings toggle, DEMO-labelled; stream/trust UNCONFIGURED (streams OFF, no TrustRegistry), detector/D2 unavailable live (no detector feed); deployment record historical; not a live-health guarantee. No wallet/signing/transactions. Deadline: owner confirmed binding final submission **Sat 19 Dec 2026, 21:59 Asia/Dhaka**; plan ready Tue 15 Dec, submit Fri 18 Dec with Sat 19 Dec buffer, after owner final go + live-form screenshot. Email cutoff unchanged Wed 16 Dec 21:59 Asia/Dhaka; clarification-only draft ready and unsent. Registration/track unconfirmed. Bundle mirrors re-synced and manifest regenerated; secret scan run before commit/push. Gates this upgrade: app 316/316, typecheck + Pages-base build exit 0, judge-repro PASS; Foundry 1,562/0/0 and SDK 315/315 are the last exact full-suite results (not rerun locally for this app/docs-only change; CI re-verifies). Detector 377/377, monitor 38/38. Bundle: 97 files total (96 listed below + this MANIFEST.md). Demo v3 public https://github.com/Nsarosh/gaspass/releases/tag/demo-v3; honest limitations preserved (R-23 OPEN, QuotaEngine advisory-only, streams off, no bundler/live feed, agent audits not external). Public repository https://github.com/Nsarosh/gaspass (public, default branch `main`, MIT). Source tree: on top of `d1e2770` (hosted demo live); final submitted commit recorded at submission.
+Hosted demo polish (2026-12-11 evening): query bar prefilled with labelled, editable default inspection values (singleton policy + public operator address) so live values render on first load; build-version stamp + version.json stale-shell check. Phase 8.5.99 LIVE-default upgrade (2026-12-11, owner-approved): hosted demo https://nsarosh.github.io/gaspass/ (GitHub Pages, read-only) now opens with LIVE read-only Atlantic RPC reads by default (chain 688689; LIVE only where actually read, RPC failure NOT CONNECTED/UNKNOWN, never fake live); demo/sample data via Settings toggle, DEMO-labelled; stream/trust UNCONFIGURED (streams OFF, no TrustRegistry), detector/D2 unavailable live (no detector feed); deployment record historical; not a live-health guarantee. No wallet/signing/transactions. Deadline: owner confirmed binding final submission **Sat 19 Dec 2026, 21:59 Asia/Dhaka**; plan ready Tue 15 Dec, submit Fri 18 Dec with Sat 19 Dec buffer, after owner final go + live-form screenshot. Email cutoff unchanged Wed 16 Dec 21:59 Asia/Dhaka; clarification-only draft ready and unsent. Registration/track unconfirmed. Bundle mirrors re-synced and manifest regenerated; secret scan run before commit/push. Gates this upgrade: app 326/326, typecheck + Pages-base build exit 0, judge-repro PASS; Foundry 1,562/0/0 and SDK 315/315 are the last exact full-suite results (not rerun locally for this app/docs-only change; CI re-verifies). Detector 377/377, monitor 38/38. Bundle: 97 files total (96 listed below + this MANIFEST.md). Demo v3 public https://github.com/Nsarosh/gaspass/releases/tag/demo-v3; honest limitations preserved (R-23 OPEN, QuotaEngine advisory-only, streams off, no bundler/live feed, agent audits not external). Public repository https://github.com/Nsarosh/gaspass (public, default branch `main`, MIT). Source tree: on top of `d1e2770` (hosted demo live); final submitted commit recorded at submission.
 Copies verified byte-identical to sources (SHA-256) at integration time, except bundle-only README.md, SOURCE_REFERENCE.md, and this MANIFEST.md.
 This manifest lists every bundle file except itself; regenerate it if any bundle file changes.
 
 | File | Bytes | SHA-256 (first 16) |
 |---|---:|---|
-| `EVIDENCE_PACK_INDEX.md` | 12,755 | `1f903dc1609c9ae0` |
-| `FINAL_SUBMISSION_SUMMARY.md` | 8,275 | `38b9b8fb7287ec20` |
-| `PROJECT_README.md` | 24,398 | `a7b104642289ff2e` |
+| `EVIDENCE_PACK_INDEX.md` | 12,755 | `3155e1c17b4e1538` |
+| `FINAL_SUBMISSION_SUMMARY.md` | 8,275 | `722772bb423c7e36` |
+| `PROJECT_README.md` | 24,593 | `2e531b0d61d81276` |
 | `README.md` | 5,376 | `03ad6acc0320da04` |
 | `SOURCE_REFERENCE.md` | 4,286 | `b7f8ccc1f40c1314` |
-| `SUBMISSION_CHECKLIST.md` | 12,338 | `c61c5f2b22349258` |
-| `SUBMISSION_README.md` | 19,744 | `edbaf9145b19c460` |
+| `SUBMISSION_CHECKLIST.md` | 12,338 | `ce7003a30c61b213` |
+| `SUBMISSION_README.md` | 19,744 | `564ffecd03e7f2c7` |
 | `SUBMISSION_ROUTE_AND_READINESS.md` | 10,136 | `463b8823c061d7ce` |
 | `audit/ARCHITECTURE_REVIEW.md` | 9,963 | `2303be8209283fc5` |
 | `audit/BUG_FIX_REPORT.md` | 11,773 | `4f713e05dbd4fb18` |
@@ -48,12 +48,12 @@ This manifest lists every bundle file except itself; regenerate it if any bundle
 | `feature-ui/DEMO_SCRIPT.md` | 6,175 | `3b517f13df3afed7` |
 | `feature-ui/EVALUATOR_CHECKLIST.md` | 10,720 | `85372e420431d27b` |
 | `feature-ui/EXPLAINABILITY.md` | 6,455 | `e010cfeeab3953bd` |
-| `feature-ui/FAQ.md` | 14,040 | `3ac2b247eebe693f` |
+| `feature-ui/FAQ.md` | 14,040 | `d2f54324bd7f00ac` |
 | `feature-ui/FEATURE_EXPANSION_REPORT.md` | 18,325 | `c5307c59cae192e5` |
 | `feature-ui/FRONTEND_ARCHITECTURE.md` | 8,445 | `27c4606ddab9fb45` |
 | `feature-ui/HOSTED_DEMO_PLAN.md` | 3,324 | `65de9e36a3f0340c` |
 | `feature-ui/INTEGRATION_GUIDE.md` | 14,755 | `9f7e7c443c25c44c` |
-| `feature-ui/LIMITATIONS.md` | 8,704 | `11439038c53a7c60` |
+| `feature-ui/LIMITATIONS.md` | 8,704 | `f8f034d587b8a75a` |
 | `feature-ui/NATIVE_WILLPAY_ADAPTER.md` | 10,212 | `ce7183f0b6fc99f6` |
 | `feature-ui/PHASE_1_COMPLETION_REPORT.md` | 8,560 | `8c4ae17dc4ddeb08` |
 | `feature-ui/PREFLIGHT_CLI.md` | 8,430 | `df8243f38d830f43` |
@@ -95,9 +95,9 @@ This manifest lists every bundle file except itself; regenerate it if any bundle
 | `screenshots/final-proof-verification.png` | 165,059 | `35c99f5cc5537178` |
 | `screenshots/final-security-center.png` | 187,801 | `e22e293d9b244f0f` |
 | `screenshots/screenshot-report.json` | 7,920 | `a0653673c9ac4e0c` |
-| `submission/DEADLINE_REGISTRATION_CHECKLIST.md` | 6,844 | `bb8d03c3081f60cf` |
+| `submission/DEADLINE_REGISTRATION_CHECKLIST.md` | 6,844 | `4bf789638cfe0c59` |
 | `submission/EMAIL_DECISION_BRIEF_DEC15.md` | 7,070 | `9a7aa1afe46e9b15` |
-| `submission/FINAL_FORM_DRAFT.md` | 22,642 | `85af59f81a22b32b` |
+| `submission/FINAL_FORM_DRAFT.md` | 22,642 | `329e9c29089881eb` |
 | `submission/README.md` | 1,465 | `27905ad9adcfcea2` |
 | `submission/SUBMISSION_DAY_RUNBOOK.md` | 11,767 | `26ba0f5fe85b4d27` |
 | `submission/SUBMISSION_PREVIEW.png` | 416,718 | `86e43096e30910cc` |

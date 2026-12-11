@@ -31,7 +31,7 @@ wallet, signing, secrets, or transaction). Or just the quickstart:
 Demo video (2:30, 1080p60, captioned, synthesized sound, no
 voiceover): [https://github.com/Nsarosh/gaspass/releases/tag/demo-v3](https://github.com/Nsarosh/gaspass/releases/tag/demo-v3)
 (direct asset: `gaspass-demo-v3.mp4`). Script: `docs/DEMO_SCRIPT.md`.
-Hosted demo (read-only): [https://nsarosh.github.io/gaspass/](https://nsarosh.github.io/gaspass/) — GitHub Pages, deployed 2026-12-11 (owner-approved), LIVE-default upgrade same day. It opens with live read-only Atlantic RPC reads by default (chain 688689) — no wallet connect, no signing, no transactions exist in the app. LIVE labels appear only where a value was actually read; if the RPC is unreachable the posture is NOT CONNECTED / UNKNOWN, never fake live. Demo/sample data remains available via the Settings toggle and is labelled DEMO on every screen. Stream/trust reads report UNCONFIGURED (streams are OFF, no stream controller or TrustRegistry is deployed) without blocking core live reads; detector/D2 sections are unavailable live (no detector feed); the deployment record is labelled historical, separate from live reads. The hosted page is not a live-health guarantee.
+Hosted demo (read-only): [https://nsarosh.github.io/gaspass/](https://nsarosh.github.io/gaspass/) — GitHub Pages, deployed 2026-12-11 (owner-approved), LIVE-default upgrade same day. It opens with live read-only Atlantic RPC reads by default (chain 688689), with the query bar prefilled with labelled, editable default inspection values (the deployed singleton policy and a public operator address) so live paymaster/budget values render on first load — no wallet connect, no signing, no transactions exist in the app. LIVE labels appear only where a value was actually read; if the RPC is unreachable the posture is NOT CONNECTED / UNKNOWN, never fake live. Demo/sample data remains available via the Settings toggle and is labelled DEMO on every screen. Stream/trust reads report UNCONFIGURED (streams are OFF, no stream controller or TrustRegistry is deployed) without blocking core live reads; detector/D2 sections are unavailable live (no detector feed); the deployment record is labelled historical, separate from live reads. The hosted page is not a live-health guarantee.
 Full status, deployment record,
 and limitations: `SUBMISSION_README.md`; evidence index:
 `EVIDENCE_PACK_INDEX.md`.
@@ -351,7 +351,7 @@ the badge above reflects the latest `main` run.
 | Suite | Result |
 |---|---|
 | SDK (vitest) | **315/315** (19 files; 301 + 14 preflight-CLI, Phase 8.5.97); typecheck, typecheck:examples, build exit 0 |
-| Dashboard app | **316/316** (19+7+49+84+76+62+19); typecheck and production build exit 0; WCAG 2.2 AA on contrast recomputation (no screen-reader session run) |
+| Dashboard app | **326/326** (19+7+49+84+76+72+19); typecheck and production build exit 0; WCAG 2.2 AA on contrast recomputation (no screen-reader session run) |
 | Foundry | **1,562 passed / 0 failed / 0 skipped** (1,562 total, 105 suites, exit 0 — fully green since Phase 8.5.96, +35 native-adapter tests Phase 8.5.97; the former 56 failures + 2 skips were test-rig setup and outdated expectations, zero contract bugs — see `docs/FAQ.md`) |
 | Detector (Python) | 377/377, monitor 38/38 (measured at `f56148a`); adversarial 80/85 with 5 documented expected-fail findings |
 | Quota proof / adversarial | 16/16 scenarios PASS (53 tests + Anvil real-transaction evidence for 8) |

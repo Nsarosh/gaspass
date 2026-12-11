@@ -67,16 +67,22 @@ jobs:
         run: npm --prefix app run build
 
       # Fail the deploy rather than publish a broken page: asset
-      # URLs must carry the /gaspass/ prefix and the SPA fallback
-      # (dist/404.html) must exist.
+      # URLs must carry the /gaspass/ prefix, the SPA fallback
+      # (dist/404.html) must exist, the build-version stamp +
+      # version.json (stale-shell check) must be present, and the
+      # default inspection policy must be baked into the bundle so
+      # first load renders live values instead of an empty state.
       - name: Verify Pages build output
         shell: bash
         run: |
           set -euo pipefail
           test -f app/dist/index.html
           test -f app/dist/404.html
+          test -f app/dist/version.json
           grep -q '/gaspass/assets/' app/dist/index.html
-          echo "Pages build verified: /gaspass/ asset base + 404.html present"
+          grep -q 'name="gaspass-build"' app/dist/index.html
+          grep -rq 'd84e87f8630199f4aed996a0f34f3a79804d9a0f9dddfe39283620e4bb544fc3' app/dist/assets
+          echo "Pages build verified: /gaspass/ asset base + 404.html + version stamp + default policy present"
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

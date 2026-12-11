@@ -51,6 +51,15 @@ export interface DashboardConfig {
    * missingLiveAddresses: the other live reads must keep working
    * without a trust deployment. */
   trustRegistryAddress: Address | null;
+  /** Default inspection values for the hosted/live build: the query
+   *  bar is prefilled with these so a first-time visitor (a judge)
+   *  sees live paymaster/budget values immediately instead of an
+   *  empty state gated on two blank fields. Public identifiers only
+   *  (a policy ID and a public operator address), clearly labelled
+   *  in the UI as editable defaults. Null when unset/invalid — the
+   *  query then starts empty exactly as before. */
+  defaultPolicyId: Hex | null;
+  defaultUserAddress: Address | null;
 }
 
 /*
@@ -77,6 +86,17 @@ export function parseEnvAddress(raw: string | undefined): Address | null {
   if (!ADDRESS_RE.test(v)) return null;
   if (v.toLowerCase() === ZERO_ADDRESS_VALUE) return null;
   return v as Address;
+}
+
+/** Parse an env 32-byte hex value (e.g. a default policy ID). Null
+ *  when unset, malformed, or the zero value — fail closed like the
+ *  address parser, so a bad default never prefills the query bar. */
+export function parseEnvBytes32(raw: string | undefined): Hex | null {
+  const v = raw?.trim();
+  if (!v) return null;
+  if (!/^0x[0-9a-fA-F]{64}$/.test(v)) return null;
+  if (/^0x0{64}$/.test(v)) return null;
+  return v as Hex;
 }
 
 /** Parse an env chain id. Null when unset or not a positive integer. */
@@ -114,6 +134,13 @@ function envAddress(name: string): Address | null {
   return parsed;
 }
 
+function envBytes32(name: string): Hex | null {
+  const raw = ENV[name];
+  const parsed = parseEnvBytes32(raw);
+  if (raw?.trim() && parsed === null) configIssues.push(name);
+  return parsed;
+}
+
 function envDataSource(): DataSource {
   const raw = ENV.VITE_DATA_SOURCE?.trim().toLowerCase();
   if (raw && raw !== 'live' && raw !== 'demo') configIssues.push('VITE_DATA_SOURCE');
@@ -143,6 +170,8 @@ export const config: DashboardConfig = {
   streamControllerAddress: envAddress('VITE_STREAM_CONTROLLER_ADDRESS'),
   nftAddress: envAddress('VITE_NFT_ADDRESS'),
   trustRegistryAddress: envAddress('VITE_TRUST_REGISTRY_ADDRESS'),
+  defaultPolicyId: envBytes32('VITE_DEFAULT_POLICY_ID'),
+  defaultUserAddress: envAddress('VITE_DEFAULT_USER_ADDRESS'),
 };
 
 /**

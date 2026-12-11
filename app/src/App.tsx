@@ -12,7 +12,14 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } fro
 import { config } from './config';
 import { DemoAdapter } from './adapters/demoAdapter';
 import { LiveAdapter } from './adapters/liveAdapter';
-import { parseQuery, DEMO_QUERY, EMPTY_QUERY, type Query } from './query';
+import {
+  parseQuery,
+  DEMO_QUERY,
+  LIVE_DEFAULT_QUERY,
+  hasLiveDefaultQuery,
+  isLiveDefaultQuery,
+  type Query,
+} from './query';
 import { useDebouncedValue, useLoad } from './hooks';
 import { useDashboardSettings, ThemeProvider } from './theme';
 import { Layout, ROUTE_TITLES, type RouteId } from './components/Layout';
@@ -60,8 +67,12 @@ function Shell() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [refreshTick, setRefreshTick] = useState(0);
   const [lastRefresh, setLastRefresh] = useState<Date | null>(null);
+  // Live mode starts from the configured default inspection values
+  // (hosted build: singleton policy + public operator address) so
+  // first load renders live values, not an empty state. Without
+  // configured defaults LIVE_DEFAULT_QUERY is the empty query.
   const [query, setQuery] = useState<Query>(() =>
-    dataSource === 'demo' ? DEMO_QUERY : EMPTY_QUERY,
+    dataSource === 'demo' ? DEMO_QUERY : LIVE_DEFAULT_QUERY,
   );
 
   const adapter = useMemo(
@@ -112,8 +123,9 @@ function Shell() {
   const switchDataSource = useCallback(
     (s: 'live' | 'demo') => {
       setDataSource(s);
-      // Never carry demo identifiers into live mode (or vice versa).
-      setQuery(s === 'demo' ? DEMO_QUERY : EMPTY_QUERY);
+      // Never carry demo identifiers into live mode (or vice versa):
+      // live resets to the labelled default inspection values.
+      setQuery(s === 'demo' ? DEMO_QUERY : LIVE_DEFAULT_QUERY);
       setRefreshTick((t) => t + 1);
       setLastRefresh(new Date());
     },
@@ -254,6 +266,29 @@ function Shell() {
             />
             {parsed.streamIdError ? <div className="inline-error" id="q-stream-error" role="alert">{parsed.streamIdError}</div> : null}
           </div>
+          {adapter.source === 'live' && hasLiveDefaultQuery ? (
+            <>
+              <p className="query-bar-note" role="note">
+                {isLiveDefaultQuery(query) ? (
+                  <>
+                    Prefilled with <strong>default inspection values</strong> — the deployed
+                    singleton policy and a public operator address — so live values render
+                    immediately. Edit either field to inspect another policy or user.
+                  </>
+                ) : (
+                  <>
+                    Inspecting custom values. The defaults are the deployed singleton policy
+                    and a public operator address.
+                  </>
+                )}
+              </p>
+              {!isLiveDefaultQuery(query) ? (
+                <button type="button" className="btn" onClick={() => setQuery(LIVE_DEFAULT_QUERY)}>
+                  Reset to defaults
+                </button>
+              ) : null}
+            </>
+          ) : null}
           {adapter.source === 'demo' ? (
             <button type="button" className="btn" onClick={() => setQuery(DEMO_QUERY)}>
               Load demo values

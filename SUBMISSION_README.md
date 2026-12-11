@@ -246,7 +246,7 @@ Foundry/detector labelled by measurement commit)
   remaining (storm exit code, unshipped fallback events,
   revoke-settlement watch, foreign-policy counting, mid-plan
   divergence — see `detector/tests_adversarial/README.md`).
-- **App: 316/316** (19+7+49+84+76+62+19), typecheck exit 0, build exit 0;
+- **App: 326/326** (19+7+49+84+76+72+19), typecheck exit 0, build exit 0;
   **WCAG 2.2 AA** on contrast recomputation.
 - Compiled sizes (`forge build --sizes`, 8.5.84): paymaster 23,520 B
   (margin 1,056 B), library 22,793 B (margin 1,783 B), QuotaEngine

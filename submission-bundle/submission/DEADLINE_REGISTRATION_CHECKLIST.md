@@ -24,7 +24,7 @@ unconfirmed.
 | Registration status of this team | — | **UNKNOWN** (cohort_50 A/B/C pack was received, which suggests registration happened, but no confirmation record in repo) |
 | Judging: practical usefulness, boundary verification, independent reproducibility | Announcement/guide (in-repo record); guide: reviewers reproduce with fresh accounts, verify boundary evidence + Account B control | High |
 | Demo video v3 public: https://github.com/Nsarosh/gaspass/releases/tag/demo-v3 (direct asset `gaspass-demo-v3.mp4`) | GitHub release, owner-approved upload 2026-12-11 | High — demo decision DONE; re-verify logged-out on submission day |
-| Evidence state: Foundry 1,562/0/0, SDK 315/315, app 316/316, bundle 97 files, kata pack, `./judge-repro.sh`, preflight CLI, native willPay adapter local-only/not deployed | Repo HEAD `4e336a7` (Phase 8.5.97), CI 5 jobs green | High |
+| Evidence state: Foundry 1,562/0/0, SDK 315/315, app 326/326, bundle 97 files, kata pack, `./judge-repro.sh`, preflight CLI, native willPay adapter local-only/not deployed | Repo HEAD `4e336a7` (Phase 8.5.97), CI 5 jobs green | High |
 | Hosted demo live: https://nsarosh.github.io/gaspass/ (read-only, LIVE read-only Atlantic RPC default; demo toggle DEMO-labelled; stream/trust UNCONFIGURED, detector/D2 unavailable live) | GitHub Pages, owner-approved + deployed 2026-12-11, LIVE-default upgrade same day | High — hosted-demo decision DONE; re-verify logged-out on submission day |
 
 Weekdays verified: 15 Dec 2026 = Tuesday, 16 Dec = Wednesday,
