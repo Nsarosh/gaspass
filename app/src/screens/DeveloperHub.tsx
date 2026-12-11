@@ -34,11 +34,13 @@ import { Badge, Card, CardHead, CodeBlock, CopyButton, EmptyState, Tabs } from '
 import { ProvenanceLine } from '../components/TrustStatus';
 import { REJECTION_REASONS, REJECTION_CATEGORIES } from '../rejections';
 import { explorerAddress } from '../data/proofEvidence';
+import { DeveloperPlayground } from '../components/DeveloperPlayground';
 
-type TabId = 'quickstart' | 'api' | 'templates' | 'example' | 'errors' | 'network';
+type TabId = 'quickstart' | 'playground' | 'api' | 'templates' | 'example' | 'errors' | 'network';
 
 const TABS: { id: TabId; label: string }[] = [
   { id: 'quickstart', label: 'Quick start' },
+  { id: 'playground', label: 'Playground (simulation)' },
   { id: 'api', label: 'API reference' },
   { id: 'templates', label: 'Policy templates' },
   { id: 'example', label: 'Example DApp' },
@@ -77,7 +79,12 @@ function ApiTable({ title, sub, functions }: { title: string; sub: string; funct
 }
 
 export function DeveloperHub() {
-  const [tab, setTab] = useState<TabId>('quickstart');
+  // Deep link: #/developer?tab=playground opens the simulator directly.
+  const [tab, setTab] = useState<TabId>(() =>
+    typeof window !== 'undefined' && window.location.hash.includes('tab=playground')
+      ? 'playground'
+      : 'quickstart',
+  );
   const [apiSearch, setApiSearch] = useState('');
   const [errorSearch, setErrorSearch] = useState('');
   const [errorCategory, setErrorCategory] = useState<string>('all');
@@ -200,6 +207,12 @@ export function DeveloperHub() {
             </p>
           </Card>
         </>
+        </div>
+      ) : null}
+
+      {tab === 'playground' ? (
+        <div role="tabpanel" id="devhub-panel-playground" aria-labelledby="devhub-tab-playground" tabIndex={0}>
+          <DeveloperPlayground />
         </div>
       ) : null}
 
