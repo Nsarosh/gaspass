@@ -30,8 +30,9 @@ wallet, signing, secrets, or transaction). Or just the quickstart:
 `docs/ARCHITECTURE_OVERVIEW.md`.
 Demo video (2:30, 1080p60, captioned, synthesized sound, no
 voiceover): [https://github.com/Nsarosh/gaspass/releases/tag/demo-v3](https://github.com/Nsarosh/gaspass/releases/tag/demo-v3)
-(direct asset: `gaspass-demo-v3.mp4`). Script: `docs/DEMO_SCRIPT.md`. Full status,
-deployment record,
+(direct asset: `gaspass-demo-v3.mp4`). Script: `docs/DEMO_SCRIPT.md`.
+Hosted demo (read-only): [https://nsarosh.github.io/gaspass/](https://nsarosh.github.io/gaspass/) — GitHub Pages, deployed 2026-12-11 (owner-approved). It opens in demo-data mode by default: demo/sample data is labelled DEMO on every screen and never touches the network. Live mode can be toggled in Settings; it performs read-only Atlantic RPC calls only (chain 688689) — no wallet connect, no signing, no transactions exist in the app. Live contract reads may report UNCONFIGURED naming `VITE_STREAM_CONTROLLER_ADDRESS` (streams are OFF and no stream controller is deployed) and the configured-address axis may read UNKNOWN; the deployment record is labelled historical. The hosted page is not a live-health guarantee.
+Full status, deployment record,
 and limitations: `SUBMISSION_README.md`; evidence index:
 `EVIDENCE_PACK_INDEX.md`.
 

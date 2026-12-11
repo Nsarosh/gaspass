@@ -375,3 +375,31 @@ Registration and track remain unconfirmed — not invented. Bundle
 mirrors re-synced, manifest regenerated, secret scan run before
 commit/push. No form submission, email, hosting, transaction,
 signing, or spending.
+
+## 2026-12-11 — Phase 8.5.99 Hosted Demo Deploy (GitHub Pages)
+
+Owner approved hosted demo ~19:56 Asia/Dhaka. Deployed the read-only
+dashboard to GitHub Pages: **https://nsarosh.github.io/gaspass/**
+(build config + pages workflow in `1ead34b`; Pages enabled via API,
+build_type workflow, public, HTTPS enforced; deploy run 48797931096
+success). Demo-data default (DEMO-labelled, no network); live toggle
+in Settings does read-only Atlantic RPC only (chain 688689), no
+wallet connect/signing/transactions; live reads may show
+UNCONFIGURED (stream controller, streams OFF) / UNKNOWN
+configured-address; deployment record labelled historical; not a
+live-health guarantee. QA (curl/bundle level, no live browser):
+logged-out index + JS/vendor/CSS assets 200, hash deep-link shell
+200, `/gaspass/policies` 404 status with app-shell body (expected;
+hash routing primary, 404.html fallback), bundle contains
+DEMO/UNKNOWN/UNCONFIGURED/historical strings + Atlantic RPC, no
+wallet-connect/signing code in app source (WalletConnect/privateKey
+strings are viem/noble-curves vendor internals only), mobile
+viewport meta present. Console-error/mobile-render visual check
+still needs a browser pass. Docs updated with the URL (README,
+FINAL_FORM_DRAFT §6B, SUBMISSION_CHECKLIST, FINAL_SUBMISSION_SUMMARY,
+HOSTED_DEMO_PLAN marked deployed, bundle mirrors), gates re-run,
+bundle re-synced + manifest regenerated + secret scan clean,
+committed and pushed to `gaspass` `main` (SHA + CI run in git log).
+Deadline unchanged: ready Dec 15, submit Dec 18, final Dec 19 21:59
+Asia/Dhaka. No form submission, email, transaction, signing,
+spending, or wallet connect.

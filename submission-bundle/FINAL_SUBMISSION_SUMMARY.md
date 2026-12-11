@@ -130,11 +130,16 @@ tx hashes (`SUBMISSION_ROUTE_AND_READINESS.md`).
    verifier, quota explainability, judge-first README/architecture/
    quickstart/demo script. Repo (public) + LICENSE (MIT) are now
    owner-approved; demo video published as a GitHub Release asset
-   (demo-v3); remaining product work is owner-decision driven
-   (hosted demo), not a code blocker.
+   (demo-v3); hosted demo deployed 2026-12-11 (owner-approved) at
+   https://nsarosh.github.io/gaspass/ — read-only GitHub Pages
+   dashboard, demo-data default (DEMO-labelled), live toggle does
+   read-only Atlantic RPC only and may show UNCONFIGURED/UNKNOWN
+   (streams OFF); not a live-health guarantee.
 3. Approved push executed and verified 2026-12-11 (Session 8):
    https://github.com/Nsarosh/gaspass. Demo video published
    2026-12-11 (owner-approved): https://github.com/Nsarosh/gaspass/releases/tag/demo-v3.
-   Owner decisions remaining: hosted demo, form team/contact details.
+   Hosted demo live 2026-12-11 (owner-approved):
+   https://nsarosh.github.io/gaspass/ (read-only, demo-data default).
+   Owner decisions remaining: form team/contact details.
 4. **The owner's explicit final go + screenshot**, then submit via the
    submission form.

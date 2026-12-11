@@ -16,7 +16,9 @@ with Sat 19 Dec buffer**, after final go + live-form screenshot.
 Registration and track remain unconfirmed. Guide:
 https://daffy-helicona-72b.notion.site/Build-Gasless-on-Pharos-Developer-Challenge-42be6346f1e880538bc4d1da4389ca72?pvs=73.
 Nothing has been
-submitted, registered, emailed, uploaded, hosted, or spent; the
+submitted, registered, or emailed; the owner-approved hosted demo
+is live at https://nsarosh.github.io/gaspass/ (read-only, demo-data
+default — see Live demo URL row); the
 owner-approved public push was completed and verified in Session 8
 (see below).
 Repo/LICENSE update (Sessions 6–7): owner-approved (2026-12-11) public GitHub repository `gaspass` under Nsarosh (fallback `pharos-gaspass`), `main` branch, MIT license (root `LICENSE`, Copyright (c) 2026 Noman Siddik Arosh); clean-clone gate PASSED 2026-12-11 (Phase 8.5.92 Session 7); public repository live at https://github.com/Nsarosh/gaspass (`main`), initial push + logged-out verification completed 2026-12-11 (Phase 8.5.93 Session 8).
@@ -47,7 +49,7 @@ Status key: **ready** = done/in bundle · **needs-user** = owner decision/action
 | Verification scripts | ready | `scripts/VerifyDeployment.s.sol`, offline `npm --prefix sdk run example:quickstart`, simulation/explainability/reconcile test suites, and receipt checks per `evidence/challenge-sponsor/TX_PLAN.md` + `sdk/RECONCILE.md`. |
 | Repository link | **ready** | https://github.com/Nsarosh/gaspass — public, default branch `main`, MIT license (root `LICENSE`, Copyright (c) 2026 Noman Siddik Arosh), detected as MIT by GitHub. Initial push of integration commit `be75f5c` and logged-out verification (fresh unauthenticated clone, README rendered, offline quickstart exit 0) completed 2026-12-11 (Phase 8.5.93 Session 8); clean-clone gate PASSED Session 7. |
 | Demo video | **ready** | 2:30, 1080p60, captioned, synthesized sound (no voiceover), published 2026-12-11 as GitHub Release asset (owner-approved upload): https://github.com/Nsarosh/gaspass/releases/tag/demo-v3 — direct asset https://github.com/Nsarosh/gaspass/releases/download/demo-v3/gaspass-demo-v3.mp4 (22,338,900 bytes, logged-out download verified). Script: `docs/DEMO_SCRIPT.md`. |
-| Live demo URL (hosted dashboard) | **needs-user** | None exists; static-host options/risks in route doc §6.4. Owner decides; S2 hosted nothing. |
+| Live demo URL (hosted dashboard) | **ready** | https://nsarosh.github.io/gaspass/ — GitHub Pages, deployed 2026-12-11 (owner-approved). Read-only; demo-data default (DEMO-labelled, no network); live toggle in Settings does read-only Atlantic RPC only (chain 688689), no wallet/signing/transactions. Live reads may show UNCONFIGURED (stream controller; streams OFF) / UNKNOWN configured-address; deployment record labelled historical; not a live-health guarantee. Plan/record: `docs/HOSTED_DEMO_PLAN.md`. |
 | Submission / registration forms | ready (links) | Submission https://forms.gle/MZh3wVj4VYKg8qb36 · registration https://forms.gle/7hU3vY5B9r3NMEKi7. Not submitted/registered by S2; confirm registration status + exact field list from live guide. |
 | Deadline | **ready** | Owner-confirmed 19 Dec 2026, 21:59 Asia/Dhaka; ready 15 Dec, submit 18 Dec. Email cutoff 16 Dec 21:59 Asia/Dhaka (`code@pharos.xyz`), clarification-only draft ready/unsent, decide by Dec 15. |
 | Form fields (draft values below) | **needs-confirmation** + needs-user | Confirm exact fields from live guide/form; owner supplies team/contact details and approves wording. Judging: usefulness, boundary verification, reproducibility. |
@@ -86,8 +88,8 @@ route, deadline, or eligibility.
 - **ChallengeSponsor tx hashes:** boundary A `0xda5df4e6106b9a6c85d1967aa5e2b004df27b5e017eff1efb4712a4d617d520d` (status 0, block 34,405,531); control B `0xd1b3209f3ca1c4677b61d6cc8f5b57f33e250890d46202783e05b4b39468bc61` (status 1, block 34,405,552); zero-spend boundary decisions in `evidence/challenge-sponsor/RESULTS.md`.
 - **GasPass live-proof tx hashes:** op2/op3 in `SUBMISSION_README.md`.
 - **Demo video:** ready — https://github.com/Nsarosh/gaspass/releases/tag/demo-v3
-  (asset `gaspass-demo-v3.mp4`). **Live demo URL:** needs-user
-  (no hosted dashboard URL yet).
+  (asset `gaspass-demo-v3.mp4`). **Live demo URL:** ready —
+  https://nsarosh.github.io/gaspass/ (read-only, demo-data default).
 - **Team / contact / socials:** needs-user (owner supplies; not in the
   bundle).
 - **Tech stack / categories:** Solidity + ERC-4337 paymaster, TypeScript

@@ -1,17 +1,17 @@
 # GasPass Submission Bundle — Manifest
 
-Deadline update (2026-12-11): owner confirmed binding final submission **Sat 19 Dec 2026, 21:59 Asia/Dhaka**; plan ready Tue 15 Dec, submit Fri 18 Dec with Sat 19 Dec buffer, after owner final go + live-form screenshot. Email cutoff unchanged Wed 16 Dec 21:59 Asia/Dhaka; clarification-only draft ready and unsent. Registration/track unconfirmed. Bundle mirrors re-synced and manifest regenerated; secret scan run before commit/push. Prior Phase 8.5.98 state: Foundry 1,562/0/0 (105 suites), SDK 315/315, app 307/307, detector 377/377, monitor 38/38, bundle 97 files; demo v3 public https://github.com/Nsarosh/gaspass/releases/tag/demo-v3; honest limitations preserved (R-23 OPEN, QuotaEngine advisory-only, streams off, no bundler/live feed, agent audits not external). Bundle: 97 files total (96 listed below + this MANIFEST.md). Public repository https://github.com/Nsarosh/gaspass (public, default branch `main`, MIT). Source tree: branch `phase-8577-nemotron-audit` on top of `4755376`; final submitted commit recorded at submission.
+Phase 8.5.99 hosted demo update (2026-12-11): owner-approved hosted demo live at https://nsarosh.github.io/gaspass/ (GitHub Pages, read-only, demo-data default DEMO-labelled; live toggle read-only Atlantic RPC only, may show UNCONFIGURED/UNKNOWN, deployment record historical, not a live-health guarantee). Deadline: owner confirmed binding final submission **Sat 19 Dec 2026, 21:59 Asia/Dhaka**; plan ready Tue 15 Dec, submit Fri 18 Dec with Sat 19 Dec buffer, after owner final go + live-form screenshot. Email cutoff unchanged Wed 16 Dec 21:59 Asia/Dhaka; clarification-only draft ready and unsent. Registration/track unconfirmed. Bundle mirrors re-synced and manifest regenerated; secret scan run before commit/push. Prior state: Foundry 1,562/0/0 (105 suites), SDK 315/315, app 307/307, detector 377/377, monitor 38/38, bundle 97 files; demo v3 public https://github.com/Nsarosh/gaspass/releases/tag/demo-v3; honest limitations preserved (R-23 OPEN, QuotaEngine advisory-only, streams off, no bundler/live feed, agent audits not external). Bundle: 97 files total (96 listed below + this MANIFEST.md). Public repository https://github.com/Nsarosh/gaspass (public, default branch `main`, MIT). Source tree: on top of `1ead34b` (hosted demo Pages deploy); final submitted commit recorded at submission.
 Copies verified byte-identical to sources (SHA-256) at integration time, except bundle-only README.md, SOURCE_REFERENCE.md, and this MANIFEST.md.
 This manifest lists every bundle file except itself; regenerate it if any bundle file changes.
 
 | File | Bytes | SHA-256 (first 16) |
 |---|---:|---|
 | `EVIDENCE_PACK_INDEX.md` | 12,581 | `63a469db03f82f82` |
-| `FINAL_SUBMISSION_SUMMARY.md` | 7,834 | `e839efd57ae00f06` |
-| `PROJECT_README.md` | 23,509 | `d41f8156590cf0cd` |
+| `FINAL_SUBMISSION_SUMMARY.md` | 8,149 | `d29febe62558899b` |
+| `PROJECT_README.md` | 24,234 | `86c40f69cd6aa59b` |
 | `README.md` | 5,376 | `03ad6acc0320da04` |
 | `SOURCE_REFERENCE.md` | 4,286 | `b7f8ccc1f40c1314` |
-| `SUBMISSION_CHECKLIST.md` | 11,673 | `a9949f649045a619` |
+| `SUBMISSION_CHECKLIST.md` | 12,179 | `e289a59dddd59736` |
 | `SUBMISSION_README.md` | 19,589 | `7831f5e8a8cfbc00` |
 | `SUBMISSION_ROUTE_AND_READINESS.md` | 10,136 | `463b8823c061d7ce` |
 | `audit/ARCHITECTURE_REVIEW.md` | 9,963 | `2303be8209283fc5` |
@@ -51,7 +51,7 @@ This manifest lists every bundle file except itself; regenerate it if any bundle
 | `feature-ui/FAQ.md` | 13,815 | `b3ef03d2f47655a2` |
 | `feature-ui/FEATURE_EXPANSION_REPORT.md` | 18,325 | `c5307c59cae192e5` |
 | `feature-ui/FRONTEND_ARCHITECTURE.md` | 8,445 | `27c4606ddab9fb45` |
-| `feature-ui/HOSTED_DEMO_PLAN.md` | 2,385 | `0281053001ec59c0` |
+| `feature-ui/HOSTED_DEMO_PLAN.md` | 3,018 | `c2decbcefca42d6d` |
 | `feature-ui/INTEGRATION_GUIDE.md` | 14,755 | `9f7e7c443c25c44c` |
 | `feature-ui/LIMITATIONS.md` | 8,525 | `9d199ef1905f3355` |
 | `feature-ui/NATIVE_WILLPAY_ADAPTER.md` | 10,212 | `ce7183f0b6fc99f6` |
@@ -97,7 +97,7 @@ This manifest lists every bundle file except itself; regenerate it if any bundle
 | `screenshots/screenshot-report.json` | 7,920 | `a0653673c9ac4e0c` |
 | `submission/DEADLINE_REGISTRATION_CHECKLIST.md` | 6,561 | `551ac8fac650e3b3` |
 | `submission/EMAIL_DECISION_BRIEF_DEC15.md` | 7,070 | `9a7aa1afe46e9b15` |
-| `submission/FINAL_FORM_DRAFT.md` | 21,946 | `c7e6049b56f343e7` |
+| `submission/FINAL_FORM_DRAFT.md` | 22,569 | `6884cf0ceb9fc10f` |
 | `submission/README.md` | 1,465 | `27905ad9adcfcea2` |
 | `submission/SUBMISSION_DAY_RUNBOOK.md` | 11,659 | `63256ca521d916a6` |
 | `submission/SUBMISSION_PREVIEW.png` | 416,718 | `86e43096e30910cc` |

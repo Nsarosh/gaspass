@@ -1,7 +1,17 @@
-# Hosted Demo Plan (prepared, NOT deployed — owner decision)
+# Hosted Demo Plan — DEPLOYED 2026-12-11
 
-Status: plan only. Nothing is hosted. Deployment requires explicit
-owner approval; this document exists so approval can be one tap.
+Status: **deployed** (Phase 8.5.99, owner-approved 2026-12-11
+~19:56 Asia/Dhaka). Public URL: **https://nsarosh.github.io/gaspass/**
+(GitHub Pages, build_type workflow, public, HTTPS enforced; Pages
+deploy run 48797931096 success; logged-out index/assets verified
+200). Read-only only: demo-data default (DEMO-labelled, no network);
+live toggle in Settings performs read-only Atlantic RPC calls only
+(chain 688689), no wallet connect/signing/transactions. Live reads
+may report UNCONFIGURED for the stream controller (streams OFF, none
+deployed) and UNKNOWN for the configured-address axis; deployment
+record labelled historical. Not a live-health guarantee. The plan
+below is kept as the deployment record; steps 1–4 are done (step 3
+console-error/mobile-render visual check remains a browser check).
 
 ## Recommendation
 
@@ -9,7 +19,7 @@ GitHub Pages from the existing public repo
 (https://github.com/Nsarosh/gaspass), serving the dashboard app build
 (`app/`, Vite static output) read-only.
 
-## Exact steps (on owner approval, ~1 hour)
+## Exact steps (executed 2026-12-11)
 
 1. Add a Pages workflow (`.github/workflows/pages.yml`): Node 22,
    `npm --prefix app ci`, `npm --prefix app run build`, upload
@@ -47,9 +57,8 @@ GitHub Pages from the existing public repo
 - Maintenance: every `main` push redeploys if auto-trigger enabled;
   manual trigger avoids surprise changes near submission.
 
-## Decision needed from owner
+## Decision (resolved)
 
-Host (GitHub Pages, steps above) or submit with demo video +
-screenshots + local-run instructions only. Current submission is
-complete without a hosted demo; this is polish, not a gap in
-evidence.
+Owner approved GitHub Pages hosting 2026-12-11; deployed same day
+at https://nsarosh.github.io/gaspass/. The submission was already
+complete without it; this is polish, not a gap in evidence.

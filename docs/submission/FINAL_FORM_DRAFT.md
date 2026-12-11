@@ -2,8 +2,8 @@
 
 Phase 8.5.98 (Sergeant 2), 2026-12-11 — final paste-ready update of the
 Phase 8.5.94 Session 9 draft. **Nothing in this file has been submitted
-or emailed.** (The demo video v3 release and the public repo are already
-live; no hosted demo exists.) Owner final go + live-form screenshot
+or emailed.** (The demo video v3 release, the public repo, and the hosted demo
+https://nsarosh.github.io/gaspass/ are already live.) Owner final go + live-form screenshot
 remain hard gates (see `SUBMISSION_DAY_RUNBOOK.md`). Current evidence
 state: Foundry 1,562/0/0, SDK 315/315, app 307/307, submission bundle
 97 files, kata evidence pack, `./judge-repro.sh`, preflight-guard CLI,
@@ -248,6 +248,19 @@ Direct asset: https://github.com/Nsarosh/gaspass/releases/download/demo-v3/gaspa
 (2:30, 1080p60, captioned, synthesized sound, no voiceover; script: docs/DEMO_SCRIPT.md)
 ```
 
+## 6B. Hosted demo URL (filled — already public)
+
+```
+https://nsarosh.github.io/gaspass/
+(Read-only GitHub Pages dashboard, deployed 2026-12-11 owner-approved.
+Opens in demo-data mode by default — demo data labelled DEMO, no
+network. Live mode toggle in Settings performs read-only Atlantic RPC
+calls only, chain 688689; no wallet connect, signing, or transactions.
+Live reads may report UNCONFIGURED for the stream controller (streams
+OFF, none deployed) and UNKNOWN for the configured-address axis; the
+deployment record is labelled historical. Not a live-health guarantee.)
+```
+
 ## 7. Chain / network
 
 ```
@@ -331,7 +344,7 @@ GitHub profile URL:     [OWNER: confirm — repo owner is Nsarosh; profile URL h
 Discord username:       [OWNER]
 Telegram username:      [OWNER]
 Demo video URL:         FILLED (see section 6A) — https://github.com/Nsarosh/gaspass/releases/tag/demo-v3
-Hosted demo URL:        [OWNER DECISION: none exists; paste only after owner-approved hosting, or leave blank]
+Hosted demo URL:        FILLED (see section 6B) — https://nsarosh.github.io/gaspass/ (read-only, demo-data default)
 Track:                  [OWNER/CODE CAO CONFIRMATION — recommended: Preflight Guard / Monitor (SDK or CLI)]
 Registration status:    [OWNER CONFIRMATION: registered or not; if not, register first — see DEADLINE_REGISTRATION_CHECKLIST.md]
 ```
