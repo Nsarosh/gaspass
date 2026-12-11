@@ -187,9 +187,11 @@ runs both in one command.
   carries provenance (kind, snapshot age, last sync, unavailable
   reason). Demo data is visually distinct and never mixed with live.
 - **Detector** (`detector/`): read-only Python detector + monitor; it
-  never transacts. **No live detector feed is wired** — monitor figures
-  are a dated snapshot (pinned block 34,357,252), and D2 fallback
-  events/alerts are unavailable live.
+  never transacts. The AI/Sponsor Intelligence screens wire a
+  browser-local live detector feed (bounded 10,000-block window across
+  singleton/unit/proof paymasters, UNKNOWN on RPC failure/empty
+  window; no hosted service); other monitor figures remain a dated
+  snapshot (pinned block 34,357,252).
 
 ## Trust and provenance
 
@@ -197,12 +199,15 @@ runs both in one command.
   commit `91998ce`, bytecode provenance B2 P3 PASS / P4 9/9 MATCH,
   paymaster 23,520 B (1,056 B under EIP-170). It does not claim current
   RPC health or balances.
-- Live proof is four UserOps: op1 failed (AA95 out of gas,
+- Live proof is five UserOps: op1 failed (AA95 out of gas,
   diagnosed and fixed in the runbook), op2 (unit) and op3 (singleton)
   succeeded with I1 exact. op2/op3 were empty-batch no-ops under
   empty allowlists; op4 (2026-12-11) proved a real target call
   (ReferenceApp `run(1)`, unit paymaster, direct `handleOps`, I1
-  wei-exact; `evidence/live-target-call/`) — bundler transport remains
+  wei-exact; `evidence/live-target-call/`); op5 (2026-12-12) proved
+  the same call through the full-stack unit under a registered scoped
+  grant (direct `handleOps`, I1 wei-exact;
+  `evidence/full-stack-redeploy/`) — bundler transport remains
   unproven.
 - Audits in this repo (Nemotron Phase 8.5.77, elite hardening
   8.5.84) are **agent/model audits, not an independent external

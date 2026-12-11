@@ -41,7 +41,7 @@ and limitations: `SUBMISSION_README.md`; evidence index:
 | Time | Do this | You will have verified |
 |---|---|---|
 | **5 min** | `docs/EVALUATOR_CHECKLIST.md` §"5-minute judge path": boundary table below → `./judge-repro.sh` → spot-check one tx hash → `docs/LIMITATIONS.md` | Exact-edge / +1-wei boundary behaviour, wei-exact reconciliation (and 1-wei tamper → `mismatch`), and the disclosed limits (R-23 OPEN, streams OFF, no public bundler) |
-| **15 min** | 5-min path + hosted demo https://nsarosh.github.io/gaspass/ (read-only, LIVE-default, UNKNOWN on RPC failure) + `docs/ARCHITECTURE_OVERVIEW.md` + "Deployment and live proof" and "AI Sponsorship Intelligence Suite" below | Live-read trust labelling, singleton/unit/proof-unit topologies, op1–op4 accounting, deterministic AI suite (no LLM) |
+| **15 min** | 5-min path + hosted demo https://nsarosh.github.io/gaspass/ (read-only, LIVE-default, UNKNOWN on RPC failure) + `docs/ARCHITECTURE_OVERVIEW.md` + "Deployment and live proof" and "AI Sponsorship Intelligence Suite" below | Live-read trust labelling, singleton/unit/proof/full-stack topologies, op1–op5 accounting, deterministic AI suite (no LLM) |
 | **60 min** | 15-min path + full suites (`docs/QUICKSTART.md` §3: Foundry 1,680/0/0, SDK 319/319, app 735/735, detector 419/419, intelligence 40/40, monitor 59/59) + `evidence/` packs + `docs/THREAT_MODEL.md` | Every headline number re-run locally; claim-to-source mapping in `EVIDENCE_PACK_INDEX.md` |
 
 **Demo video staleness, stated plainly:** the v3 recording predates
@@ -62,16 +62,18 @@ points. Start from this README, `docs/EVALUATOR_CHECKLIST.md`,
 `EVIDENCE_PACK_INDEX.md`; `docs/README.md` indexes the `docs/` folder.
 Nothing needs to be moved or renamed for evaluation.
 
-![GasPass Proof & Verification dashboard](app/docs/screenshots/final-live-proof-verification.png)
+![GasPass Overview dashboard — Frost Blue, live chain reads](app/docs/screenshots/frost-live-overview-dark.png)
 
-*Capture, not current state (pre-Frost-Blue emerald identity; current
-UI is Frost Blue `#4BC4DE` — see `docs/SCREENSHOTS.md` for which
-captures match the current UI): Proof & Verification screen against live
-chain reads at block 34,403,936. The four trust axes (environment /
-RPC connection / configured-address check / historical verified
-deployment record) are kept separate — the configured-address axis
-reads UNKNOWN for that session, and the deployment record (commit
-`91998ce`, VerifyDeployment 24/0/0) is labelled historical.*
+*Capture, not current state (2026-12-12, Frost Blue `#4BC4DE` × Deep
+Graphite — see `docs/SCREENSHOTS.md` for the full inventory): Overview
+against live Atlantic chain reads at block 34,441,689 (local production
+build of this repo reading the public Atlantic RPC read-only; the hosted
+demo at https://nsarosh.github.io/gaspass/ is the same app). The four
+trust axes (environment / RPC connection / configured-address check /
+historical verified deployment record) are kept separate, the
+proof-first strip shows the five verified live UserOps (op1–op5) with
+the I1 identity recomputed in-browser, and honest limits (R-23 OPEN,
+streams OFF) are on the first screen.*
 
 ## Problem
 

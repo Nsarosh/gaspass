@@ -118,7 +118,7 @@ Three ways to check, weakest to strongest:
    agree; chain truth requires a receipt source you trust — that
    boundary is stated in `sdk/RECONCILE.md`, not papered over.
 
-Live GasPass proof is four UserOps: op1 (singleton) **FAILED**
+Live GasPass proof is five UserOps: op1 (singleton) **FAILED**
 on-chain (`FailedOp(0, "AA95 out of gas")`, block 34,355,831); op2
 (unit) and op3 (singleton) succeeded empty-batch with the I1 identity
 exact to the wei (op2: 677,057 + 241,184 = 918,241 gwei; op3:
@@ -127,7 +127,12 @@ target call — ReferenceApp `run(1)` through the unit paymaster via
 direct `handleOps` (tx
 `0x78f75f252e4755a6522b76d886cc01cc607c78bb0ee3f842835767872e4dd168`,
 block 34,421,761, `success=true`, actualGasCost 534,051 gwei, I1
-wei-exact; `evidence/live-target-call/`). No bundler claim.
+wei-exact; `evidence/live-target-call/`); op5 (2026-12-12) proved the
+same real target call through the full-stack unit under a registered
+scoped grant via direct `handleOps` (tx
+`0x1e3ae6335bba1d4551dab2b80c42454fd3c2691dfa3c39d0f70fb083c7a7a6d1`,
+block 34,440,348, `success=true`, actualGasCost 680,425 gwei, I1
+wei-exact; `evidence/full-stack-redeploy/`). No bundler claim.
 Deployment record (historical,
 commit `91998ce`, VerifyDeployment 24/0/0):
 `deployments/atlantic-testnet.json`.
@@ -186,9 +191,9 @@ deployment are unchanged. That does not mean the contracts are
 proven bug-free — only that this suite, as written, now passes in
 full; the open limitations below (R-23, QuotaEngine, MED-1 bound)
 stand exactly as before. The other suites are green as measured:
-SDK **315/315**, dashboard app **735/735**, detector **419/419**,
+SDK **319/319**, dashboard app **735/735**, detector **419/419**,
 intelligence **40/40**, monitor **59/59** (provenance and commands: `README.md` "Test
-evidence", `docs/QUICKSTART.md` §3). The submission bundle is 109
+evidence", `docs/QUICKSTART.md` §3). The submission bundle is 122
 files (`submission-bundle/MANIFEST.md`).
 
 ## What are the limitations?

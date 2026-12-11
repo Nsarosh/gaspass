@@ -201,7 +201,8 @@ const cfg = inspectionConfigFromProvider(sponsorshipProvider, {
 | `policyExists(policyId)` / `getPolicy(policyId)` | Registry policy struct, verbatim |
 | `inspectPolicy(policyId)` | Policy + derived `active` / `expired` / effective per-component caps |
 | `isPolicyActive(policyId)` | Registry liveness (exists + ACTIVE + not expired) |
-| `getAuthorization(policyId, user)` / `isAuthorized(policyId, user)` | Authorization + derived expiry flag — **scope-blind existence read**: a scoped grant's signed target/selector are enforced per operation on-chain (`getAuthorizationForCalls` in paymaster validation, repo contracts; redeploy pending); no SDK ScopedAuthorization helper yet, never gate sponsorship on this read alone |
+| `getAuthorization(policyId, user)` / `isAuthorized(policyId, user)` | Authorization + derived expiry flag — **scope-blind existence read**: never gate sponsorship on this read alone |
+| `getAuthorizationForCalls(policyId, user, calls)` | **Per-operation** authorization: a scoped-grant-only user is granted only when every `{target, selector}` call matches the grant's signed scope (empty/malformed call lists throw before any RPC). Live on the full-stack + proof units; runnable example `examples/scoped-grant.ts` (`npm run example:scoped-grant`, `-- --live` for read-only RPC) |
 | `getQuota(policyId, user)` | Base remaining + linked-stream accrued (R-1: cancelled = 0) + budget + daily/window counters |
 | `getLinkedStream(policyId, user)` / `getStream(streamId)` / `inspectStream(streamId)` | Linked stream + live accrued quota + cancelled flag |
 | `getStreamWiringStatus(policyId, user)` | `ok` / `cancelled` / `controller-not-configured` / `controller-invalid` / `spender-not-authorized` / `stream-not-found` |
@@ -434,10 +435,11 @@ artifacts in `out/` — see Install). One anvil instance for the whole run
 | `test/reconcile.test.ts` (25) | Receipt reconciliation (`reconcileReceipt`) wei-exact checks + tamper/mismatch cases |
 | `test/explain.test.ts` (52) | Quota explainability parity against the recorded ChallengeSponsor evidence cases |
 | `test/quickstart.test.ts` (1) | Pins the offline quickstart example's printed claims |
+| `test/scoped-grant.test.ts` (4) | Per-operation scoped authorization helper + example: discrimination for both live units, fail-closed validation before RPC, expiry boundary, in-flight `getBlock` dedupe |
 | `test/preflight-cli.test.ts` (14) | Preflight-guard CLI: evidence parity (Decisions 0/8/9), exact decimal parsing, human/JSON output, exit codes |
 | `test/phase8584-sergeant2.test.ts` (29) | SDK/API hardening regressions: adversarial bundler responses, validation gaps (stubbed clients, no chain) |
 
-315 tests, all passing (19 files; 301 clean-clone verified 2026-12-11,
+319 tests, all passing (20 files; 301 clean-clone verified 2026-12-11,
 Phase 8.5.92 Session 7 — after `forge build`, see Install).
 `npm run typecheck` and `npm run typecheck:examples` (which covers
 `src/`, `examples/`, `templates/`, and `test/`) both exit 0 — the 30

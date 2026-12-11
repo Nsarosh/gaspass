@@ -11,7 +11,7 @@
  * Sergeant 3), rendered in BOTH demo and live mode and labelled as such.
  *
  * Honesty rules for this screen:
- * - The ONLY live UserOps are op1/op2/op3/op4. Nothing else is listed.
+ * - The ONLY live UserOps are op1/op2/op3/op4/op5. Nothing else is listed.
  * - Reconciliation badges are COMPUTED from the values (S2's
  *   ReconciliationPanel), never hardcoded PASS.
  * - Uncomfortable rows are shown, not softened: D-3 REFUTED, D-6 NOT
@@ -124,7 +124,7 @@ export function ProofVerification() {
         <div className="kv-cell"><div className="kv-label">Network</div><div className="kv-value" style={{ fontSize: 15 }}>Pharos Atlantic Testnet</div><div className="kv-sub num">chain 688689</div><ProvenanceLine provenance={RECORD_PROV} /></div>
         <div className="kv-cell"><div className="kv-label">Deployed commit</div><div className="kv-value mono" style={{ fontSize: 15 }}>{REPO_FACTS.deployedCommitShort}</div><div className="kv-sub">verified deployment record</div><ProvenanceLine provenance={RECORD_PROV} /></div>
         <div className="kv-cell"><div className="kv-label">VerifyDeployment</div><div className="kv-value num" style={{ fontSize: 15 }}>{VERIFY_DEPLOYMENT.pass}/{VERIFY_DEPLOYMENT.failures}/{VERIFY_DEPLOYMENT.warnings}</div><div className="kv-sub">{VERIFY_DEPLOYMENT.result} · {VERIFY_DEPLOYMENT.phase}</div><ProvenanceLine provenance={RECORD_PROV} /></div>
-        <div className="kv-cell"><div className="kv-label">Live UserOps</div><div className="kv-value num" style={{ fontSize: 15 }}>4</div><div className="kv-sub">op2/op3/op4 succeeded · op1 failed (AA95)</div><ProvenanceLine provenance={RECORD_PROV} /></div>
+        <div className="kv-cell"><div className="kv-label">Live UserOps</div><div className="kv-value num" style={{ fontSize: 15 }}>5</div><div className="kv-sub">op2/op3/op4/op5 succeeded · op1 failed (AA95)</div><ProvenanceLine provenance={RECORD_PROV} /></div>
       </div>
 
       <Tabs ariaLabel="Proof and verification sections" idPrefix="proof" tabs={TABS} value={tab} onChange={setTab} />
@@ -214,7 +214,7 @@ export function ProofVerification() {
           <Card>
             <CardHead
               title="The five live UserOperations"
-              sub="The ONLY live UserOps that exist — op2/op3/op4 succeeded, op1 failed. op4 is the real ReferenceApp run(1) target call via direct handleOps (bundler unproven)."
+              sub="The ONLY live UserOps that exist — op2/op3/op4/op5 succeeded, op1 failed. op4/op5 are real ReferenceApp run(1) target calls via direct handleOps (bundler unproven); op5 is the full-stack unit with registered scoped grant."
               right={<Badge tone="info">Verified record</Badge>}
             />
             <div className="table-wrap">

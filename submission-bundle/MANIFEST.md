@@ -29,19 +29,21 @@ Full-stack redeploy EXECUTED steps 1–18 (2026-12-12, owner cap 0.13 PHRS): HEA
 
 Full-stack grant + op5 handleOps proof (2026-12-12): step 19 grant registered tx `0xbe2801a8ee58a11f2839f67a9c7784e718a9b0cc304927ad9a297de3cde7066f` block 34,439,906 (maxCost 0.005 PHRS, expiry 1799609177), live scope discrimination verified; op5 sponsored `run(1)` UserOp via direct `handleOps` (bundler unproven) tx `0x1e3ae6335bba1d4551dab2b80c42454fd3c2691dfa3c39d0f70fb083c7a7a6d1` block 34,440,348, success=true, actualGasCost 680,425 gwei, I1 wei-exact (923,845 = 273,845 + 650,000; 680,425 + 243,420 = 923,845), EP deposit 99,319,575,000,000,000 wei; additional net 583,251,001,263,676 wei ≤ 0.003 cap. Evidence `evidence/full-stack-redeploy/GRANT_STEP19_S1.md` + `HANDLEOPS_S2.md` added; README/LIMITATIONS/form-draft/evidence-index/redeploy-plan/changelog/deployment mirrors re-synced; app 735/735 (op5 evidence). R-23 OPEN, streams OFF, singleton/unit scope-blind. Bundle: 117 files total (116 listed below + this MANIFEST.md). Nothing submitted or emailed.
 
+Presentation pass S2 (2026-12-12): fresh Frost Blue live screenshots (overview/proof/security/AI/mobile, blocks 34,441,689-34,441,809, local build + read-only Atlantic RPC; AI cards loading labelled; Proof card stale "4 UserOps" copy flagged) added to `screenshots/` (5 files) and README hero; social preview regenerated current counts (repo-only, owner upload pending); form draft five-UserOps/AI/monitor/bundle-count polish + preview re-render; evaluator full-stack/op5 row; competitor scan report repo-only. Mirrors re-synced. Bundle: 122 files total (121 listed below + this MANIFEST.md). Nothing submitted or emailed; R-23 OPEN, streams OFF.
+
 | File | Bytes | SHA-256 (first 16) |
 |---|---:|---|
-| `EVIDENCE_PACK_INDEX.md` | 16,890 | `f4cab0a604596acd` |
+| `EVIDENCE_PACK_INDEX.md` | 17,026 | `3f9c95af7d3f02fe` |
 | `FINAL_SUBMISSION_SUMMARY.md` | 8,594 | `5658cb0aee114558` |
-| `PROJECT_README.md` | 40,850 | `d15d9ee923bfd32d` |
+| `PROJECT_README.md` | 41,000 | `01a45311175ec14e` |
 | `README.md` | 5,492 | `379b2083d3bf905b` |
 | `SOURCE_REFERENCE.md` | 4,647 | `87ad57519335c053` |
 | `SUBMISSION_CHECKLIST.md` | 12,388 | `465319d2039270ce` |
-| `SUBMISSION_README.md` | 22,502 | `4e3ea5104b57bbc2` |
+| `SUBMISSION_README.md` | 23,145 | `09dcd427dbfd2f09` |
 | `SUBMISSION_ROUTE_AND_READINESS.md` | 10,144 | `43858b8eb3cc2639` |
 | `audit/ARCHITECTURE_REVIEW.md` | 9,963 | `2303be8209283fc5` |
 | `audit/BUG_FIX_REPORT.md` | 11,773 | `4f713e05dbd4fb18` |
-| `audit/CHANGELOG.md` | 31,824 | `67363493c2256009` |
+| `audit/CHANGELOG.md` | 33,457 | `b0a9779e7987f336` |
 | `audit/FINAL_AUDIT_REPORT.md` | 17,433 | `5c4f6d56db15c971` |
 | `audit/GAS_BENCHMARK_REPORT.md` | 7,978 | `e97484f8f90776fc` |
 | `audit/PHASE_8_5_84_ELITE_HARDENING_AUDIT_REPORT.md` | 27,680 | `553c34e5b43781aa` |
@@ -83,27 +85,27 @@ Full-stack grant + op5 handleOps proof (2026-12-12): step 19 grant registered tx
 | `evidence/scoped-authorization-deploy/scripts/verify-scoped-stack.py` | 6,282 | `4fcd01e5c000a50e` |
 | `feature-ui/ACCESSIBILITY_REPORT.md` | 10,191 | `92b9e85fa2dbfc5d` |
 | `feature-ui/APP_DASHBOARD_GUIDE.md` | 17,319 | `c36cf763c686f562` |
-| `feature-ui/ARCHITECTURE_OVERVIEW.md` | 11,248 | `8f93086d1644c909` |
+| `feature-ui/ARCHITECTURE_OVERVIEW.md` | 11,545 | `edef0d7da20637bc` |
 | `feature-ui/AUTHORIZATION_SPEC.md` | 13,638 | `e6e7a553d7b3a7e6` |
 | `feature-ui/CI.md` | 7,356 | `1afa42e3854e744d` |
 | `feature-ui/COMPONENT_INVENTORY.md` | 6,755 | `fb7dbfea0dd65e82` |
 | `feature-ui/DASHBOARD_GUIDE.md` | 15,940 | `1b0f4c3815d25eb1` |
-| `feature-ui/DEMO_SCRIPT.md` | 9,224 | `cdfda255815a341f` |
-| `feature-ui/EVALUATOR_CHECKLIST.md` | 13,793 | `ccfcc9471f0b76f7` |
+| `feature-ui/DEMO_SCRIPT.md` | 9,216 | `da7c84062a845a6c` |
+| `feature-ui/EVALUATOR_CHECKLIST.md` | 14,851 | `56ce26149283f1e5` |
 | `feature-ui/EXPLAINABILITY.md` | 6,455 | `e010cfeeab3953bd` |
-| `feature-ui/FAQ.md` | 15,770 | `db705de12f255947` |
+| `feature-ui/FAQ.md` | 16,087 | `8ee1ec0fa3a176ff` |
 | `feature-ui/FEATURE_EXPANSION_REPORT.md` | 18,325 | `c5307c59cae192e5` |
 | `feature-ui/FRONTEND_ARCHITECTURE.md` | 8,445 | `27c4606ddab9fb45` |
 | `feature-ui/HOSTED_DEMO_PLAN.md` | 3,324 | `65de9e36a3f0340c` |
 | `feature-ui/INTEGRATION_GUIDE.md` | 14,755 | `9f7e7c443c25c44c` |
-| `feature-ui/LIMITATIONS.md` | 23,289 | `39ef097a83eba641` |
+| `feature-ui/LIMITATIONS.md` | 23,289 | `d69816c759628514` |
 | `feature-ui/NATIVE_WILLPAY_ADAPTER.md` | 11,527 | `07827eea1a1ddfcd` |
 | `feature-ui/PHASE_1_COMPLETION_REPORT.md` | 8,560 | `8c4ae17dc4ddeb08` |
 | `feature-ui/PREFLIGHT_CLI.md` | 8,430 | `df8243f38d830f43` |
-| `feature-ui/QUICKSTART.md` | 10,445 | `913622cbc7ea08d5` |
+| `feature-ui/QUICKSTART.md` | 12,042 | `a13ea07a7cac42a7` |
 | `feature-ui/QUOTA_ENGINE_SPEC.md` | 26,976 | `ed948b9d745dcaab` |
 | `feature-ui/RECONCILE.md` | 10,877 | `180a8ea95d9e226b` |
-| `feature-ui/SDK_README.md` | 32,255 | `1865cf2aa35bd27b` |
+| `feature-ui/SDK_README.md` | 32,656 | `ac7ff163756da66a` |
 | `feature-ui/SIMULATION.md` | 8,098 | `e94c2ae39a542e4a` |
 | `feature-ui/UIUX_TRUST_OVERHAUL_REPORT.md` | 5,345 | `3a255d3067c6e818` |
 | `feature-ui/UI_DESIGN_SYSTEM.md` | 8,370 | `3f90632674a2ae17` |
@@ -137,13 +139,18 @@ Full-stack grant + op5 handleOps proof (2026-12-12): step 19 grant registered tx
 | `screenshots/final-overview.png` | 151,229 | `493e87015ba90528` |
 | `screenshots/final-proof-verification.png` | 165,059 | `35c99f5cc5537178` |
 | `screenshots/final-security-center.png` | 187,801 | `e22e293d9b244f0f` |
+| `screenshots/frost-live-ai-dark.png` | 173,356 | `f37152f9fe88d0dd` |
+| `screenshots/frost-live-overview-dark.png` | 189,606 | `02f856e923b7792a` |
+| `screenshots/frost-live-overview-mobile.png` | 64,292 | `2fe0db9aef2990e6` |
+| `screenshots/frost-live-proof-dark.png` | 185,446 | `2e56385736622a27` |
+| `screenshots/frost-live-security-dark.png` | 187,984 | `d1019b4b11a2fd3c` |
 | `screenshots/screenshot-report.json` | 7,920 | `a0653673c9ac4e0c` |
-| `submission/DEADLINE_REGISTRATION_CHECKLIST.md` | 6,892 | `d7e9f8266048e671` |
+| `submission/DEADLINE_REGISTRATION_CHECKLIST.md` | 6,892 | `d031845ac4741211` |
 | `submission/EMAIL_DECISION_BRIEF_DEC15.md` | 7,070 | `9a7aa1afe46e9b15` |
-| `submission/FINAL_FORM_DRAFT.md` | 29,633 | `5c6f2f7b7258a91a` |
+| `submission/FINAL_FORM_DRAFT.md` | 32,121 | `5b2b7d0abf714580` |
 | `submission/FULL_STACK_REDEPLOY_PLAN.md` | 19,995 | `894c2d5f2ec3f974` |
 | `submission/LIVE_PROOF_PLAN.md` | 19,431 | `1a3b6b8f96a8a046` |
-| `submission/README.md` | 1,494 | `0831d5034706b5ea` |
-| `submission/SUBMISSION_DAY_RUNBOOK.md` | 11,870 | `6642590adc6eb591` |
-| `submission/SUBMISSION_PREVIEW.png` | 430,913 | `0a7743c0a971fc15` |
-| `submission/make_preview.py` | 8,870 | `7b148bfeb248e1b7` |
+| `submission/README.md` | 1,494 | `b3c446bff390e614` |
+| `submission/SUBMISSION_DAY_RUNBOOK.md` | 11,870 | `28c05e1c1fd07537` |
+| `submission/SUBMISSION_PREVIEW.png` | 495,431 | `b92f29fd0b694589` |
+| `submission/make_preview.py` | 9,615 | `f06f2368540cf245` |

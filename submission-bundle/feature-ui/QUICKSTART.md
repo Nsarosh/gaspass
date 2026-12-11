@@ -152,6 +152,30 @@ const { userOpHash, transactionHash } = await gasPass.execute({
 });
 ```
 
+Live Atlantic units with a registered scoped grant (read-only
+inspection targets; records in `deployments/`):
+
+| Unit | Registry | Paymaster | Policy |
+|---|---|---|---|
+| Full-stack (defender + reservation, streams OFF; grant + op5 direct-`handleOps` proof, bundler unproven) | `0x229470a14bb09BBc1f8830D8F1a1E5713fF47878` | `0xE99EBb90b55cCD63dE0C5e9942809C388f8d81B7` | `0x093b59ae669b6ea301cb6285d907a0677181937ae64ca68e5d763746ce5813f3` |
+| Minimal proof (no defender/reservation; no sponsored UserOp claimed) | `0x45fE53C26ded609f1F8d240270d303e99555096e` | `0x39786a85EB2A5f5199B6D8423Ca9f16e26C178E4` | `0x5a126bdc3441742b235637ed9d338699a308d51704e97af3802dfc3e1c93757f` |
+
+Scoped-grant reads, runnable offline (recorded live-verified
+responses) or read-only against Atlantic (`--live`, `eth_call` only —
+no wallet, signing, or transaction either way):
+
+```bash
+npm --prefix sdk run example:scoped-grant            # offline
+npm --prefix sdk run example:scoped-grant -- --live  # read-only RPC
+```
+
+It exercises `GasPassInspector.getAuthorizationForCalls` — the
+per-operation read that binds a scoped grant to the operation's actual
+target/selector pairs — for both units above: in-scope granted;
+out-of-scope target/selector, mixed batch, and empty call list denied
+(empty is rejected locally before any RPC). Never gate sponsorship on
+the scope-blind `getAuthorization`/`isAuthorized` existence reads.
+
 Honest constraints on this path:
 
 - **No public bundler exists for Pharos Atlantic.** `execute()` needs
@@ -200,6 +224,8 @@ forge test                             # 1,680 passed / 0 failed / 0 skipped —
                                        # scope-enforcement tests), exits 0
 node scripts/check-abi-drift.mjs       # committed SDK/app ABIs == out/ artifacts
 node scripts/check-csp.mjs             # CSP in the built app shell (after app build)
+node scripts/check-bundle-budget.mjs   # initial-load gzip budget (after app build)
+python3 scripts/check_evidence_index.py  # every path cited in EVIDENCE_PACK_INDEX.md exists
 python3 -m unittest discover -s detector/tests   # needs Python 3 (419 tests)
 python3 -m unittest discover -s detector/intelligence/tests  # 40 tests
 python3 -m unittest discover -s detector/monitor/tests       # 59 tests

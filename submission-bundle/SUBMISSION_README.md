@@ -87,7 +87,7 @@ measured by `eth_getCode` on both paymasters and matching the local build
 artifact (`TEST_EVIDENCE.md` §3–§4). The 24,562 B / 14 B-margin figure in
 older phase records was stale and is retired.
 
-## Live proof (four live UserOps; op4 = real target call)
+## Live proof (five live UserOps; op4/op5 = real target calls)
 
 Source: `app/src/data/liveEvidence.ts` (Phase 8.5.76 dossier artifacts).
 
@@ -139,8 +139,19 @@ the residue drifts is an open question (disclosed below).
   PHRS (cap 0.0070); wallet A final 0.021843886959771827 PHRS,
   nonce 62.
 
+- **op5 (full-stack unit) — SUCCESS, real target call under scoped
+  grant** (2026-12-12): ReferenceApp `run(1)` through paymaster
+  `0xE99EBb90b55cCD63dE0C5e9942809C388f8d81B7` via direct `handleOps` tx
+  `0x1e3ae6335bba1d4551dab2b80c42454fd3c2691dfa3c39d0f70fb083c7a7a6d1`,
+  block 34,440,348, `success=true`, actualGasCost 680,425 gwei, I1
+  wei-exact (settled 923,845 = 273,845 + 650,000; 680,425 + 243,420 =
+  923,845 gwei); grant registered tx
+  `0xbe2801a8ee58a11f2839f67a9c7784e718a9b0cc304927ad9a297de3cde7066f`
+  (block 34,439,906) with live in/out-of-scope discrimination;
+  `evidence/full-stack-redeploy/`. No bundler claim.
+
 Honest scope: op2/op3 were empty-batch no-ops under empty allowlists;
-op4 proves a real target call via direct `handleOps` only — bundler
+op4/op5 prove real target calls via direct `handleOps` only — bundler
 transport remains unproven.
 
 ## Phase 1 feature expansion
@@ -272,7 +283,7 @@ Foundry/detector labelled by measurement commit)
   production contract touched). (Historical: 1,469/56/2 before
   8.5.96; 1,430/56/2 pre-fix baseline; 1,437/56/2 at 8.5.80;
   1,443/56/2 at 8.5.81/8.5.83 baseline.)
-- **SDK (vitest): 315/315** (19 files; +14 preflight-CLI, Phase 8.5.97), exit 0; `npm run typecheck`,
+- **SDK (vitest): 319/319** (20 files; +4 scoped-grant, 2026-12-12), exit 0; `npm run typecheck`,
   `npm run typecheck:examples`, `npm run example:quickstart`, and build
   all exit 0.
 - **Detector (Python):** detector suite **419/419**, intelligence

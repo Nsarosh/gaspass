@@ -1,43 +1,59 @@
 # Screenshot Inventory — what matches the current UI, what is stale
 
-Honesty inventory (2026-12-11). Current dashboard identity is
+Honesty inventory (updated 2026-12-12). Current dashboard identity is
 **Frost Blue `#4BC4DE` × Deep Graphite** (`app/docs/DESIGN_SYSTEM.md`),
 with a first-screen proof/judge-path header and LIVE/DEMO/UNKNOWN
-labelling. No capture in the repo shows all of: Frost Blue + current
-first screen + op4/proof-unit evidence + live detector feed. Treat
-every PNG below as a dated capture, never as current state; the live
-read-only dashboard is https://nsarosh.github.io/gaspass/.
+labelling. Treat every PNG below as a dated capture, never as current
+state; the live read-only dashboard is https://nsarosh.github.io/gaspass/.
 
-## Closest to current (Frost Blue, but not first-screen-current)
+## Current (Frost Blue, live chain reads, 2026-12-12)
+
+Captured 2026-12-12 from a local production build of this repo
+(`VITE_RPC_URL` pointed at a local read-only forwarder to the public
+Atlantic RPC, because the sandbox egress proxy CA is not in headless
+Chrome's NSS store — the hosted site itself returned 200 and its RPC
+answered `eth_chainId` 688689 directly; data in frame is genuine live
+Atlantic reads, blocks below). Same app as the hosted demo; no values
+retouched, UNKNOWN/loading states left visible where present.
 
 | File | State |
 |---|---|
-| `app/docs/screenshots/identity-overview-dark.png` (1440×900) | Frost Blue identity, **but** captured with RPC unreachable — the frame is dominated by NOT CONNECTED / UNKNOWN error panels. Honest, but do **not** use as a hero/social image. |
+| `app/docs/screenshots/frost-live-overview-dark.png` (1440×900) | **README hero.** LIVE, RPC connected block 34,441,689, configured-address verified, proof-first strip: 5 ops (op1–op5), I1 wei-exact, R-23/streams-OFF limits on first screen. |
+| `app/docs/screenshots/frost-live-proof-dark.png` (1440×900) | Proof & Verification, LIVE block 34,441,706, configured-address axis UNKNOWN (check pending at capture — honest). Known defect in frame: evidence card reads "LIVE USEROPS 4 / op2/op3/op4 succeeded" — stale copy, current record is 5 (Overview strip + `liveEvidence.ts`); flagged for fix, not retouched. |
+| `app/docs/screenshots/frost-live-security-dark.png` (1440×900) | Security Center, LIVE block 34,441,747, current posture HEALTHY vs historical monitor snapshot DEGRADED kept as separate axes. |
+| `app/docs/screenshots/frost-live-ai-dark.png` (1440×900) | AI Intelligence, LIVE block 34,441,809; signal cards still in skeleton/loading state at capture (browser-local feed scan in flight) — use only with that caveat, not as a hero. |
+| `app/docs/screenshots/frost-live-overview-mobile.png` (390×844) | Mobile Overview, LIVE block 34,441,779. |
+
+## Earlier Frost Blue identity captures (superseded by the set above)
+
+| File | State |
+|---|---|
+| `app/docs/screenshots/identity-overview-dark.png` (1440×900) | Frost Blue identity, **but** captured with RPC unreachable — dominated by NOT CONNECTED / UNKNOWN error panels. Honest, but do **not** use as a hero/social image. |
 | `app/docs/screenshots/identity-security-dark.png` | Frost Blue identity capture; predates the first-screen judge-path header. |
-| `app/docs/screenshots/identity-ai-dark.png` | Frost Blue AI Intelligence capture; predates later AI/detector-feed polish — check labels before citing. |
+| `app/docs/screenshots/identity-ai-dark.png` | Frost Blue AI Intelligence capture; predates later AI/detector-feed polish. |
 | `app/docs/screenshots/identity-overview-mobile.png` (390×844) | Frost Blue mobile capture; same dating caveat. |
 
 ## Stale identity (pre-Frost emerald) — labelled captures only
 
 | Files | Why stale |
 |---|---|
-| `app/docs/screenshots/final-live-proof-verification.png`, `final-live-overview.png`, `final-live-security-center.png` (Phase 8.5.85) | Emerald identity; proof capture shows block 34,403,936, 3 live UserOps (pre-op4), and "dashboard has no live detector feed" — all superseded. Still the README hero because it is a real live-read capture with the four trust axes separate; its caption says so. |
+| `app/docs/screenshots/final-live-proof-verification.png`, `final-live-overview.png`, `final-live-security-center.png` (Phase 8.5.85) | Emerald identity; proof capture shows block 34,403,936, 3 live UserOps (pre-op4), and "dashboard has no live detector feed" — all superseded. Former README hero (replaced 2026-12-12 by `frost-live-overview-dark.png`). |
 | `app/docs/screenshots/final-overview.png`, `final-proof-verification.png`, `final-security-center.png` | Demo-labelled variants of the same era. |
 | `app/docs/screenshots/01-…` to `23-…` (Phase 8.5.83 overhaul set) + `screenshot-report.json` (8.5.81) | Emerald overhaul captures; useful for layout/coverage history, not current colours or counts. The report also records known horizontal-overflow on 04/09/10 at capture time. |
 | `dashboard-overview.png`, `dashboard-optimizer.png`, `dashboard-reservations.png`, `dashboard-trust.png` (repo root, initial commit) | Oldest UI generation. Historical only; do not use in submission material. |
-| `docs/submission/SUBMISSION_PREVIEW.png` (1400×3255) | Long-form submission preview render, not a dashboard capture; regenerate at submission time from the final form draft. |
+| `docs/submission/SUBMISSION_PREVIEW.png` (1400×3477) | Long-form submission preview render (regenerated 2026-12-12 from the current form draft via `docs/submission/make_preview.py`), not a dashboard capture; regenerate again at submission time if the draft changes. |
 
-## What a refresh needs (owner-gated, not done here)
+## What a refresh still needs
 
-1. Serve the current app build; capture Proof & Verification and
-   Overview against live Atlantic reads (LIVE labels only where read;
-   keep UNKNOWN axes visible if present — do not retouch).
-2. Capture AI Intelligence with the browser-local detector feed window
-   labelled; capture Security Center and one mobile viewport.
-3. Replace the README hero + `docs/DEMO_SCRIPT.md` first-screenshot
-   pointer, re-sync `submission-bundle/screenshots/` mirrors and the
-   bundle manifest, and only then re-render the demo video (plan in
-   `docs/DEMO_SCRIPT.md`).
+1. Fix the Proof screen evidence-card stale copy ("LIVE USEROPS 4 /
+   op2/op3/op4") to the current 5-op record, then re-capture
+   `frost-live-proof-dark.png`.
+2. Re-capture AI Intelligence after the browser-local feed scan
+   completes (cards rendered, window labelled) if it is to be used
+   beyond a loading-state illustration.
+3. Only then re-render the demo video (plan in `docs/DEMO_SCRIPT.md`;
+   owner release approval required) — the v3 recording predates
+   op4/op5, the AI suite, Frost Blue, and both scoped units.
 
 Until then, cite screenshots with their capture context, exactly as
 the README caption does.
