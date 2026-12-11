@@ -32,7 +32,6 @@ import { TrustStateLegend } from './components/TrustStatus';
 import { VERIFIED_DEPLOYMENT_RECORD } from './trust';
 import { ToastProvider, useToast, ErrorBoundary, SkeletonCard } from './components/ui';
 import { Overview } from './screens/Overview';
-import { JudgeChecklist } from './components/JudgeChecklist';
 import { GUIDE_SHOW_EVENT } from './onboarding';
 const Sponsorship = lazy(() => import('./screens/Sponsorship').then((m) => ({ default: m.Sponsorship })));
 const Policies = lazy(() => import('./screens/Policies').then((m) => ({ default: m.Policies })));
@@ -219,16 +218,15 @@ function Shell() {
       {dataSource === 'demo' && route !== 'developer' && route !== 'proof' && route !== 'notfound' ? (
         <div className="banner demo" role="note">
           <span>
-            <strong>DEMO ENVIRONMENT — sample data.</strong> The values on this screen are fixed
-            samples for local UI development, not chain reads, and no RPC connection is attempted
-            (see the axes above). Separately, a <em>historical</em> verified deployment record
-            exists on {VERIFIED_DEPLOYMENT_RECORD.network} (chain{' '}
-            {VERIFIED_DEPLOYMENT_RECORD.chainId}, commit {VERIFIED_DEPLOYMENT_RECORD.commitShort},
-            VerifyDeployment {VERIFIED_DEPLOYMENT_RECORD.result} — see Proof &amp; Verification);
-            that record is evidence about a past deployment and does not verify these sample
-            values. Switch to the live environment in Settings (with configured contract
-            addresses) to read the chain. The Developer Hub and Proof &amp; Verification screens
-            show the verified record in both environments and are labelled as such.
+            <strong>DEMO ENVIRONMENT — sample data.</strong> Values here are fixed
+            samples, not chain reads; no RPC connection is attempted (see the axes
+            above). A separate <em>historical</em> verified deployment record exists on{' '}
+            {VERIFIED_DEPLOYMENT_RECORD.network} (chain {VERIFIED_DEPLOYMENT_RECORD.chainId},
+            commit {VERIFIED_DEPLOYMENT_RECORD.commitShort}, VerifyDeployment{' '}
+            {VERIFIED_DEPLOYMENT_RECORD.result} — see Proof &amp; Verification); it does not
+            verify these sample values. Switch to live in Settings to read the chain.
+            Developer Hub and Proof &amp; Verification show the verified record in both
+            environments and are labelled as such.
           </span>
         </div>
       ) : null}
@@ -351,7 +349,6 @@ function Shell() {
 
       {/* Each screen is wrapped in its own ErrorBoundary (Phase 8.5.79, S3):
           a render failure blanks that screen only, never the dashboard. */}
-      {route === 'overview' ? <JudgeChecklist /> : null}
       {readyProps && route === 'overview' ? <ErrorBoundary screenName="Overview"><Suspense fallback={<SkeletonCard />}><Overview {...readyProps} /></Suspense></ErrorBoundary> : null}
       {readyProps && route === 'sponsorship' ? <ErrorBoundary screenName="Sponsorship"><Suspense fallback={<SkeletonCard />}><Sponsorship {...readyProps} /></Suspense></ErrorBoundary> : null}
       {readyProps && route === 'policies' ? <ErrorBoundary screenName="Policy Engine"><Suspense fallback={<SkeletonCard />}><Policies {...readyProps} /></Suspense></ErrorBoundary> : null}

@@ -1,0 +1,87 @@
+/**
+ * uxAudit.test.ts — 10h R2 S2 full-route UI/UX audit regressions.
+ * Source-level invariants for the defects the headless audit found
+ * (docs/UI_UX_AUDIT_R2.md); layout itself is verified by the audit
+ * script screenshots/DOM checks, not by these assertions.
+ *   node src/uxAudit.test.ts
+ */
+import { readFileSync } from 'node:fs';
+
+const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
+const css = read('./index.css');
+const layout = read('./components/Layout.tsx');
+const app = read('./App.tsx');
+const overview = read('./screens/Overview.tsx');
+const statusBar = read('./components/StatusBar.tsx');
+const ui = read('./components/ui.tsx');
+const simulator = read('./components/PolicySimulator.tsx');
+
+let passed = 0;
+let failed = 0;
+const failures: string[] = [];
+function check(name: string, cond: boolean): void {
+  if (cond) passed += 1;
+  else {
+    failed += 1;
+    failures.push(`FAIL: ${name}`);
+  }
+}
+
+/* Overflow: compact tables must beat table.data's 640px floor, and the
+   simulator boundary table scrolls inside a labelled region. */
+check('table-compact overrides the 640px table floor',
+  /table\.data\.table-compact\{min-width:0\}/.test(css));
+check('simulator table is in a labelled scroll region',
+  simulator.includes('className="table-scroll mt-7"') &&
+  simulator.includes('aria-label="Boundary checks (scrollable table)"'));
+
+/* Shell: mobile-only search toggle must not render on desktop
+   (.btn.icon specificity bug), net pill meets the 24px target floor
+   and yields to the title at <=480px. */
+check('mobile search toggle hidden by default at btn specificity',
+  css.includes('.btn.mobile-search-btn{display:none}'));
+check('net pill target >= 38px tall', css.includes('.net-pill{min-height:38px}'));
+check('net pill yields to the title at <=480px',
+  css.includes('@media(max-width:480px){.topnav-cluster:has(.net-pill){display:none}}'));
+
+/* Mobile hierarchy: env-bar keeps all four axes in two compact
+   columns instead of a ~600px single column. */
+check('env-bar is two compact columns at <=620px',
+  /@media\(max-width:620px\)\{\s*\.env-bar\{grid-template-columns:repeat\(2/.test(css));
+check('micro-label floor is 11px', css.includes('.env-label,.first-proof-grid dt{font-size:11px}'));
+
+/* Heading outline: judge checklist (h2) renders after the h1. */
+check('checklist not rendered by App before the screen h1', !app.includes('<JudgeChecklist'));
+check('checklist renders inside Overview after page-head',
+  overview.indexOf('<h1>Overview</h1>') < overview.indexOf('<JudgeChecklist') &&
+  overview.indexOf('<JudgeChecklist') < overview.indexOf('<FirstScreenProof'));
+
+/* Palette combobox semantics + Escape keeps focus in the field. */
+check('search is a combobox with activedescendant',
+  layout.includes('role="combobox"') && layout.includes('aria-activedescendant'));
+check('search results are listbox options',
+  layout.includes('role="listbox"') && layout.includes('role="option"'));
+check('palette Escape does not blur to body', !layout.includes('searchRef.current?.blur()'));
+
+/* Drawer: focus moves in, Tab traps, labelled close, no desktop
+   Collapse affordance on mobile; collapsed nav stays named. */
+check('drawer focuses its close button on open',
+  layout.includes('sidebarCloseRef.current?.focus()'));
+check('drawer traps Tab while open', layout.includes("e.key !== 'Tab'"));
+check('nav items keep an accessible name when collapsed',
+  layout.includes('aria-label={item.label}'));
+check('collapse hidden in the mobile drawer', css.includes('.sidebar-foot{display:none}'));
+
+/* States + stale copy. */
+check('skeleton loading is announced',
+  ui.includes('role="status">Loading…</span>'));
+check('no stale "local UI development" copy',
+  !app.includes('local UI development') && !statusBar.includes('local UI development'));
+check('checkbox targets are 24px',
+  css.includes('.judge-guide-check input{width:24px;height:24px}') &&
+  simulator.includes('className="checkbox-lg"'));
+
+console.log(`uxAudit: ${passed} passed, ${failed} failed`);
+for (const f of failures) console.log(f);
+// Throw (not process.exit): the app has no @types/node — suite convention.
+if (failed > 0) throw new Error(`${failed} ux-audit test(s) failed`);

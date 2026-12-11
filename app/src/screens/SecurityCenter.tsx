@@ -583,7 +583,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
               <div className="table-wrap">
                 <table className="data">
                   <thead>
-                    <tr><th>Severity</th><th>Event</th><th>{adapter.source === 'demo' ? 'Time' : 'Block'}</th><th>Detail</th><th>Details</th></tr>
+                    <tr><th scope="col">Severity</th><th scope="col">Event</th><th scope="col">{adapter.source === 'demo' ? 'Time' : 'Block'}</th><th scope="col">Detail</th><th scope="col">Details</th></tr>
                   </thead>
                   <tbody>
                     {filteredActivity.map((r) => (
@@ -717,7 +717,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
             </div>
             <div className="table-scroll">
               <table>
-                <thead><tr><th>Category</th><th className="num">Reasons</th><th className="num">Share</th></tr></thead>
+                <thead><tr><th scope="col">Category</th><th scope="col" className="num">Reasons</th><th scope="col" className="num">Share</th></tr></thead>
                 <tbody>
                   {refCategoryCounts.map((r) => (
                     <tr key={r.category}>
@@ -765,7 +765,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
             <div className="table-wrap">
               <table className="data">
                 <thead>
-                  <tr><th>Code</th><th>Category</th><th>What it means</th><th>Contract errors</th><th>Source</th><th>Step</th></tr>
+                  <tr><th scope="col">Code</th><th scope="col">Category</th><th scope="col">What it means</th><th scope="col">Contract errors</th><th scope="col">Source</th><th scope="col">Step</th></tr>
                 </thead>
                 <tbody>
                   {refFiltered.map((r) => {

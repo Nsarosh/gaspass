@@ -158,7 +158,7 @@ function StreamsOffPanel() {
         <div className="table-wrap">
           <table className="data">
             <thead>
-              <tr><th>Operation</th><th>Block</th><th>Transaction</th><th>Settled (base)</th><th>Stream portion</th><th>Fallback status</th></tr>
+              <tr><th scope="col">Operation</th><th scope="col">Block</th><th scope="col">Transaction</th><th scope="col">Settled (base)</th><th scope="col">Stream portion</th><th scope="col">Fallback status</th></tr>
             </thead>
             <tbody>
               {settled.map((op) => {

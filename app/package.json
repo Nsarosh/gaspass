@@ -5,7 +5,7 @@
     "react-dom": "^19.0.0",
     "viem": "^2.37.0"
   },
-  "description": "GasPass dashboard (Phase 7) — read-only inspection of sponsor budgets, policies, quotas, streams and entitlements on Pharos Atlantic Testnet. Local development only: no deployment, no wallet, no private keys.",
+  "description": "GasPass dashboard — read-only inspection of sponsor budgets, policies, quotas, streams and entitlements on Pharos Atlantic Testnet (live chain reads by default, labelled demo sample data on request). No wallet, no signing, no transactions.",
   "devDependencies": {
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
@@ -25,7 +25,7 @@
     "generate:abis": "node scripts/generate-abis.mjs",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "npm run test:optimizer && npm run test:rejections && npm run test:intelligence && npm run test:evidence && npm run test:proof && npm run test:hardening && npm run test:simulation && npm run test:ai-intelligence && npm run test:copilot && npm run test:detector-feed && npm run test:judge-path && npm run test:runway && npm run test:ux-features",
+    "test": "npm run test:optimizer && npm run test:rejections && npm run test:intelligence && npm run test:evidence && npm run test:proof && npm run test:hardening && npm run test:simulation && npm run test:ai-intelligence && npm run test:copilot && npm run test:detector-feed && npm run test:judge-path && npm run test:runway && npm run test:ux-features && npm run test:ux-audit",
     "test:optimizer": "node src/policyOptimizer/engine.test.ts",
     "test:rejections": "node src/rejections.test.ts",
     "test:intelligence": "node src/sponsorIntelligence.test.ts",
@@ -38,7 +38,8 @@
     "test:detector-feed": "node src/detectorFeed.test.ts",
     "test:judge-path": "node src/judgePath.test.ts",
     "test:runway": "node src/runway.test.ts",
-    "test:ux-features": "node src/uxFeatures.test.ts"
+    "test:ux-features": "node src/uxFeatures.test.ts",
+    "test:ux-audit": "node src/uxAudit.test.ts"
   },
   "type": "module",
   "version": "0.1.0"

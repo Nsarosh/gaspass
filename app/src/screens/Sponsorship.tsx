@@ -287,7 +287,7 @@ export function Sponsorship({ adapter, query, refreshTick }: ScreenProps) {
                   <>
                     <div className="table-wrap">
                       <table className="data table-compact">
-                        <thead><tr><th>Op</th><th>Outcome</th><th>Settled cost</th></tr></thead>
+                        <thead><tr><th scope="col">Op</th><th scope="col">Outcome</th><th scope="col">Settled cost</th></tr></thead>
                         <tbody>
                           {LIVE_OPS.map((op) => {
                             const acct = opAccounting(op);

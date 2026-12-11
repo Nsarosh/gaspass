@@ -148,7 +148,7 @@ export function EventHeatmap({
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                fontSize: 10,
+                fontSize: 11,
                 color: c.count === 0 ? 'var(--text-muted)' : 'var(--text)',
                 overflow: 'hidden',
               }}
@@ -207,12 +207,12 @@ export function ReconciliationPanel({
         <table className="data">
           <thead>
             <tr>
-              <th>Operation</th>
-              <th style={{ textAlign: 'right' }}>Realised</th>
-              <th style={{ textAlign: 'right' }}>Unspent reserve</th>
-              <th style={{ textAlign: 'right' }}>Settled cost</th>
-              <th style={{ textAlign: 'right' }}>Difference</th>
-              <th>Verification</th>
+              <th scope="col">Operation</th>
+              <th scope="col" style={{ textAlign: 'right' }}>Realised</th>
+              <th scope="col" style={{ textAlign: 'right' }}>Unspent reserve</th>
+              <th scope="col" style={{ textAlign: 'right' }}>Settled cost</th>
+              <th scope="col" style={{ textAlign: 'right' }}>Difference</th>
+              <th scope="col">Verification</th>
             </tr>
           </thead>
           <tbody>
@@ -302,7 +302,7 @@ export function NetworkDiagram({ nodes, edges, provenance }: { nodes: NetworkNod
         return (
           <g key={`${e.from}-${e.to}`}>
             <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="var(--border-strong)" strokeWidth="1.5" />
-            <text x={mx} y={(a.y + b.y) / 2 - 8} textAnchor="middle" fill="var(--text-muted)" fontSize="10.5" style={{ paintOrder: 'stroke', stroke: 'var(--surface)', strokeWidth: 3, strokeLinejoin: 'round' }}>
+            <text x={mx} y={(a.y + b.y) / 2 - 8} textAnchor="middle" fill="var(--text-muted)" fontSize="11" style={{ paintOrder: 'stroke', stroke: 'var(--surface)', strokeWidth: 3, strokeLinejoin: 'round' }}>
               {e.label}
             </text>
           </g>
@@ -316,7 +316,7 @@ export function NetworkDiagram({ nodes, edges, provenance }: { nodes: NetworkNod
           <text x={n.x} y={n.y - 2} textAnchor="middle" fill="var(--text)" fontSize="12.5" fontWeight="650" fontFamily="inherit">
             {n.label}
           </text>
-          <text x={n.x} y={n.y + 14} textAnchor="middle" fill="var(--text-muted)" fontSize="10" fontFamily="inherit">
+          <text x={n.x} y={n.y + 14} textAnchor="middle" fill="var(--text-muted)" fontSize="11" fontFamily="inherit">
             {n.sub}
           </text>
         </g>
@@ -407,8 +407,8 @@ export function CostComparisonChart({ ops, provenance }: { ops: CostComparisonOp
                 if (s.v === null) {
                   return (
                     <g key={s.key}>
-                      <text x={x + barW / 2} y={h - padB - 4} textAnchor="middle" fill="var(--text-muted)" fontSize="10">n/a</text>
-                      <text x={x + barW / 2} y={h - 7} textAnchor="middle" fill="var(--text-muted)" fontSize="10.5">{o.label}</text>
+                      <text x={x + barW / 2} y={h - padB - 4} textAnchor="middle" fill="var(--text-muted)" fontSize="11">n/a</text>
+                      <text x={x + barW / 2} y={h - 7} textAnchor="middle" fill="var(--text-muted)" fontSize="11">{o.label}</text>
                     </g>
                   );
                 }
@@ -416,13 +416,13 @@ export function CostComparisonChart({ ops, provenance }: { ops: CostComparisonOp
                 return (
                   <g key={s.key} aria-label={`${o.label} — ${series[si].label}: ${s.v.toLocaleString('en-US')} gwei`}>
                     <rect x={x} y={h - padB - bh} width={barW} height={bh} rx={3} fill={series[si].color} opacity={0.9} />
-                    <text x={x + barW / 2} y={h - padB - bh - 5} textAnchor="middle" fill="var(--text)" fontSize="10" fontWeight="600">
+                    <text x={x + barW / 2} y={h - padB - bh - 5} textAnchor="middle" fill="var(--text)" fontSize="11" fontWeight="600">
                       {s.v.toLocaleString('en-US')}
                     </text>
                   </g>
                 );
               })}
-              <text x={gx + (barW * 3 + 16) / 2} y={h - 7} textAnchor="middle" fill="var(--text-muted)" fontSize="10.5">
+              <text x={gx + (barW * 3 + 16) / 2} y={h - 7} textAnchor="middle" fill="var(--text-muted)" fontSize="11">
                 {o.label}
               </text>
             </g>

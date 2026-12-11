@@ -326,7 +326,7 @@ export function Policies({ adapter, query, refreshTick }: ScreenProps) {
                 </p>
               ) : (
                 <table className="data table-compact">
-                  <thead><tr><th>Field</th><th>{createMode ? 'Template' : 'Current'}</th><th>Draft</th></tr></thead>
+                  <thead><tr><th scope="col">Field</th><th scope="col">{createMode ? 'Template' : 'Current'}</th><th scope="col">Draft</th></tr></thead>
                   <tbody>
                     {changes.map((c) => (
                       <tr key={c.field}>

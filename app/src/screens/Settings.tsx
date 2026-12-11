@@ -239,7 +239,7 @@ export function Settings({
         <CardHead title="Contract addresses" sub="From .env config — read-only here; changing them requires .env + rebuild" />
         <div className="table-wrap">
           <table className="data table-compact">
-            <thead><tr><th>Contract</th><th>Address</th><th>Status</th></tr></thead>
+            <thead><tr><th scope="col">Contract</th><th scope="col">Address</th><th scope="col">Status</th></tr></thead>
             <tbody>
               {addresses.map((a) => (
                 <tr key={a.env}>
@@ -253,7 +253,7 @@ export function Settings({
         </div>
         <p className="muted text-12 mt-5">
           A verified deployment exists on Atlantic (commit 91998ce) — see the Proof &amp;
-          Verification Center for the addresses and the VerifyDeployment 24/0/0 result. Never
+          Verification screen for the addresses and the VerifyDeployment 24/0/0 result. Never
           hardcode an address: fill in <code>.env</code> only from the verified deployment record.
         </p>
       </Card>
@@ -261,11 +261,11 @@ export function Settings({
       <Card className="section-gap">
         <CardHead
           title="Live deployment (verified record)"
-          sub="The Atlantic deployment this dashboard can read — copy these into .env to enable live mode"
+          sub="The Atlantic deployment this dashboard reads in live mode; the same addresses can be set in .env for a local build"
         />
         <div className="table-wrap">
           <table className="data table-compact">
-            <thead><tr><th>Contract</th><th>Address</th><th /></tr></thead>
+            <thead><tr><th scope="col">Contract</th><th scope="col">Address</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>
               {([
                 ['GasPassRegistry', LIVE_ADDRESSES.registry, 'VITE_REGISTRY_ADDRESS'],

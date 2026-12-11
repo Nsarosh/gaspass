@@ -224,7 +224,7 @@ export function ProofVerification() {
             <CardHead title="Contract addresses" sub="From the filled deployment record — every address links to the explorer" />
             <div className="table-wrap">
               <table className="data">
-                <thead><tr><th>Contract</th><th>Address</th><th>Note</th><th /></tr></thead>
+                <thead><tr><th scope="col">Contract</th><th scope="col">Address</th><th scope="col">Note</th><th scope="col" /></tr></thead>
                 <tbody>
                   {DEPLOYMENT_CONTRACTS.map((row) => (
                     <tr key={row.contract}>
@@ -280,7 +280,7 @@ export function ProofVerification() {
             />
             <div className="table-wrap">
               <table className="data">
-                <thead><tr><th>Op</th><th>Bundle tx</th><th>Block</th><th>Status</th><th>Realised</th><th>Settled</th><th /></tr></thead>
+                <thead><tr><th scope="col">Op</th><th scope="col">Bundle tx</th><th scope="col">Block</th><th scope="col">Status</th><th scope="col">Realised</th><th scope="col">Settled</th><th scope="col" /></tr></thead>
                 <tbody>
                   {LIVE_OPS.map((op) => (
                     <tr key={op.tag}>
@@ -458,7 +458,7 @@ export function ProofVerification() {
             ) : (
             <div className="table-wrap">
               <table className="data">
-                <thead><tr><th>Decision</th><th>Status</th><th>Evidence note</th></tr></thead>
+                <thead><tr><th scope="col">Decision</th><th scope="col">Status</th><th scope="col">Evidence note</th></tr></thead>
                 <tbody>
                   {visibleDecisions.map((d) => (
                     <tr key={d.id}>
@@ -488,7 +488,7 @@ export function ProofVerification() {
             <CardHead title="Test reports" sub="Current counts (Foundry 8.5.97; SDK/app current battery)" />
             <div className="table-wrap">
               <table className="data">
-                <thead><tr><th>Suite</th><th>Result</th><th>Note</th></tr></thead>
+                <thead><tr><th scope="col">Suite</th><th scope="col">Result</th><th scope="col">Note</th></tr></thead>
                 <tbody>
                   <tr>
                     <td><strong>Foundry (full contract suite)</strong></td>
@@ -523,7 +523,7 @@ export function ProofVerification() {
             <CardHead title="Gas benchmarks" sub={`Measured — ${GAS_BENCHMARKS.source}`} />
             <div className="table-wrap">
               <table className="data" style={{ minWidth: 0 }}>
-                <thead><tr><th>Operation</th><th style={{ textAlign: 'right' }}>Gas</th><th>Note</th></tr></thead>
+                <thead><tr><th scope="col">Operation</th><th scope="col" style={{ textAlign: 'right' }}>Gas</th><th scope="col">Note</th></tr></thead>
                 <tbody>
                   <tr><td><strong>Full op (reserve + validate + postOp)</strong></td><td className="num" style={{ textAlign: 'right' }}>{GAS_BENCHMARKS.fullOp.total.toLocaleString('en-US')}</td><td>reserve {GAS_BENCHMARKS.fullOp.reserve.toLocaleString('en-US')} / validate {GAS_BENCHMARKS.fullOp.validate.toLocaleString('en-US')} / postOp {GAS_BENCHMARKS.fullOp.postOp.toLocaleString('en-US')}</td></tr>
                   <tr><td>release</td><td className="num" style={{ textAlign: 'right' }}>{GAS_BENCHMARKS.release.toLocaleString('en-US')}</td><td /></tr>
@@ -546,7 +546,7 @@ export function ProofVerification() {
             <CardHead title="Contract sizes" sub={`forge build --sizes, solc 0.8.24, optimizer 200 — ${CONTRACT_SIZES.source}`} />
             <div className="table-wrap">
               <table className="data" style={{ minWidth: 0 }}>
-                <thead><tr><th>Contract</th><th style={{ textAlign: 'right' }}>Size</th><th>Note</th></tr></thead>
+                <thead><tr><th scope="col">Contract</th><th scope="col" style={{ textAlign: 'right' }}>Size</th><th scope="col">Note</th></tr></thead>
                 <tbody>
                   <tr><td><strong>GasPassPaymaster (LIVE, HEAD 91998ce)</strong></td><td className="num" style={{ textAlign: 'right' }}>{CONTRACT_SIZES.livePaymaster.toLocaleString('en-US')} B</td><td><Badge tone="success">{CONTRACT_SIZES.livePaymasterMargin.toLocaleString('en-US')} B margin</Badge> (EIP-170 limit {CONTRACT_SIZES.eip170Limit.toLocaleString('en-US')} B; verified by eth_getCode — the earlier 24,562 B figure was stale and is retired); nothing redeployed</td></tr>
                   <tr><td>GasPassPaymaster (8.5.78 local build)</td><td className="num" style={{ textAlign: 'right' }}>{CONTRACT_SIZES.phase178.paymaster.toLocaleString('en-US')} B</td><td>Lib stipend constants changed; local build only</td></tr>
@@ -632,7 +632,7 @@ export function ProofVerification() {
       <h2>Live UserOps &amp; I1 identity — realised + unspent reserve = settled (gwei)</h2>
       <table>
         <thead>
-          <tr><th>Op</th><th>Bundle tx</th><th>Block</th><th>Status</th><th>Realised</th><th>Unspent</th><th>Settled</th><th>Diff</th></tr>
+          <tr><th scope="col">Op</th><th scope="col">Bundle tx</th><th scope="col">Block</th><th scope="col">Status</th><th scope="col">Realised</th><th scope="col">Unspent</th><th scope="col">Settled</th><th scope="col">Diff</th></tr>
         </thead>
         <tbody>
           {report.liveUserOps.map((op) => (
@@ -659,7 +659,7 @@ export function ProofVerification() {
       </table>
       <h2>Contracts</h2>
       <table>
-        <thead><tr><th>Contract</th><th>Address</th><th>Note</th></tr></thead>
+        <thead><tr><th scope="col">Contract</th><th scope="col">Address</th><th scope="col">Note</th></tr></thead>
         <tbody>
           {report.contracts.map((c) => (
             <tr key={c.contract}>
