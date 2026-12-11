@@ -1,4 +1,4 @@
-# Full-stack redeploy readiness plan (EXECUTED steps 1–18 on 2026-12-12; step 19 grant pending)
+# Full-stack redeploy readiness plan (EXECUTED steps 1–19 on 2026-12-12; grant registered + op5 handleOps proof)
 
 Date: 2026-12-12 (Asia/Dhaka). Baseline: HEAD `965bdc4`, CI 6/6.
 Status update (2026-12-12): **executed under owner cap 0.13 PHRS —
@@ -9,11 +9,16 @@ registry `0x229470a14bb09BBc1f8830D8F1a1E5713fF47878`, ScopedAuthorization
 `0x61FAa2e4716D2D1270f360Ad1BdcD62066f49bA6`, policy
 `0x093b59ae669b6ea301cb6285d907a0677181937ae64ca68e5d763746ce5813f3`, EP deposit 0.1 PHRS,
 `isLive=true`, streams OFF; 18/18 txs status 1, outlay
-0.122674281 PHRS, verification 67/67). **Step 19 (sponsor-signed
-grant registration) NOT executed** — pending separate signing
-approval; `grantRegistered=false`, the unit sponsors nothing yet
-(fail-closed verified). Evidence: `evidence/full-stack-redeploy/`
-(PREFLIGHT/RESULT/results.json/verify script); record
+0.122674281 PHRS, verification 67/67, fail-closed before the grant).
+**Step 19 executed 2026-12-12 under owner authorization** (shared
+additional cap 0.003 PHRS): grant registered (grant tx `0xbe2801a8ee58a11f2839f67a9c7784e718a9b0cc304927ad9a297de3cde7066f` block 34,439,906,
+maxCost 0.005 PHRS, expiry 1799609177), live scope discrimination
+verified, and op5 sponsored `run(1)` UserOp proven via direct
+`handleOps` (op5 handleOps tx `0x1e3ae6335bba1d4551dab2b80c42454fd3c2691dfa3c39d0f70fb083c7a7a6d1` block 34,440,348, `success=true`, actualGasCost 680,425 gwei,
+I1 wei-exact, bundler unproven); total additional net
+583,251,001,263,676 wei ≤ cap. Evidence:
+`evidence/full-stack-redeploy/` (PREFLIGHT/RESULT/results.json/verify
+script/GRANT_STEP19_S1/HANDLEOPS_S2); record
 `deployments/atlantic-full-stack-unit.json`. The plan text below is
 the pre-execution record, kept as written.
 

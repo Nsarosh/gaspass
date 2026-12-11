@@ -42,14 +42,14 @@ and limitations: `SUBMISSION_README.md`; evidence index:
 |---|---|---|
 | **5 min** | `docs/EVALUATOR_CHECKLIST.md` §"5-minute judge path": boundary table below → `./judge-repro.sh` → spot-check one tx hash → `docs/LIMITATIONS.md` | Exact-edge / +1-wei boundary behaviour, wei-exact reconciliation (and 1-wei tamper → `mismatch`), and the disclosed limits (R-23 OPEN, streams OFF, no public bundler) |
 | **15 min** | 5-min path + hosted demo https://nsarosh.github.io/gaspass/ (read-only, LIVE-default, UNKNOWN on RPC failure) + `docs/ARCHITECTURE_OVERVIEW.md` + "Deployment and live proof" and "AI Sponsorship Intelligence Suite" below | Live-read trust labelling, singleton/unit/proof-unit topologies, op1–op4 accounting, deterministic AI suite (no LLM) |
-| **60 min** | 15-min path + full suites (`docs/QUICKSTART.md` §3: Foundry 1,680/0/0, SDK 315/315, app 712/712, detector 419/419, intelligence 40/40, monitor 59/59) + `evidence/` packs + `docs/THREAT_MODEL.md` | Every headline number re-run locally; claim-to-source mapping in `EVIDENCE_PACK_INDEX.md` |
+| **60 min** | 15-min path + full suites (`docs/QUICKSTART.md` §3: Foundry 1,680/0/0, SDK 315/315, app 735/735, detector 419/419, intelligence 40/40, monitor 59/59) + `evidence/` packs + `docs/THREAT_MODEL.md` | Every headline number re-run locally; claim-to-source mapping in `EVIDENCE_PACK_INDEX.md` |
 
 **Demo video staleness, stated plainly:** the v3 recording predates
 op4, the native willPay adapter, the AI suite, the Frost Blue identity,
 and the ScopedAuthorization proof unit. Its proof beat shows the
 then-current counts (Foundry 1,527, SDK 301, app 307, commit `98a2450`)
 and its limitations beat says "no live detector feed" — both superseded
-(current: Foundry 1,680, SDK 315, app 712; detector feed is
+(current: Foundry 1,680, SDK 315, app 735; detector feed is
 browser-local over a 10,000-block singleton/unit/proof window). The boundary,
 quickstart, and reconciliation beats remain accurate. Current script:
 `docs/DEMO_SCRIPT.md` (includes the exact re-render plan); do not cite
@@ -132,13 +132,14 @@ reservation absent by design, no sponsored UserOp claimed) carries
 the live ScopedAuthorization scope enforcement with a registered
 grant. A fourth, **full-stack unit** (2026-12-12: HEAD contracts —
 per-op scope + S1-02/03/04 — with defender + reservation, streams
-OFF; paymaster `0xE99EBb90b55cCD63dE0C5e9942809C388f8d81B7`, EP deposit 0.1 PHRS, `isLive=true`) is
-deployed and verified fail-closed, but its sponsor-signed grant
-registration (step 19) is pending separate approval, so it
-**sponsors nothing yet** and no live grant discrimination or
-sponsored UserOp through it is claimed — see "How sponsor funds are
+OFF; paymaster `0xE99EBb90b55cCD63dE0C5e9942809C388f8d81B7`, EP deposit
+0.1 PHRS initially, `isLive=true`) carries a registered sponsor-signed
+grant (step 19, 2026-12-12) with live in-scope/out-of-scope
+discrimination, and one sponsored UserOp (op5, real ReferenceApp
+`run(1)` target call) proven through it via direct `handleOps` —
+**bundler transport remains unproven** — see "How sponsor funds are
 protected", Limitations #13/#14, and
-`evidence/full-stack-redeploy/RESULT.md`.
+`evidence/full-stack-redeploy/`.
 
 ## How sponsorship works
 
@@ -189,8 +190,8 @@ design/threat model: `docs/ARCHITECTURE.md`.
   (documented limitation); realistic configurations work
   (`check()` 57,109 / 60,000 gas).
 - **Scoped authorization (scope enforced per operation; live with a
-  registered grant on the minimal proof unit, deployed in the
-  full-stack unit with grant pending — Limitations #13/#14):** EIP-712 grants whose
+  registered grants on the minimal proof unit and the full-stack
+  unit — Limitations #13/#14):** EIP-712 grants whose
   target/selector/maxCost are subset-checked against the policy at
   registration **and** bound per operation: the paymaster decodes the
   UserOp's calls and a scoped-grant-only user validates only when
@@ -213,13 +214,19 @@ design/threat model: `docs/ARCHITECTURE.md`.
   `0x093b59ae669b6ea301cb6285d907a0677181937ae64ca68e5d763746ce5813f3`,
   EP deposit 0.1 PHRS, `isLive=true`, streams OFF, 18/18 txs status 1,
   outlay 0.122674281 PHRS ≤ 0.13 cap, verification 67/67) carries the
-  same enforcement plus S1-02/03/04 in its deployed bytecode, but
-  **no grant is registered yet** (`grantRegistered=false`, step 19
-  pending sponsor signature), so it sponsors nothing and live grant
-  discrimination on it is not claimed; verified fail-closed without a
-  grant (`evidence/full-stack-redeploy/RESULT.md`,
-  `deployments/atlantic-full-stack-unit.json`) — and a user who
-  also holds a registry grant keeps that independent broader grant.
+  same enforcement plus S1-02/03/04, and its sponsor-signed grant
+  **is registered** (step 19, 2026-12-12, grant tx `0xbe2801a8ee58a11f2839f67a9c7784e718a9b0cc304927ad9a297de3cde7066f` block 34,439,906,
+  maxCost 0.005 PHRS, expiry 1799609177): live discrimination verified
+  read-only (in-scope `(true, expiry)`; out-target/out-selector/mixed/
+  empty `(false, 0)`; out-of-scope `validatePaymasterUserOp` reverts
+  `UserNotAuthorized`), and op5 — a sponsored `run(1)` UserOp via
+  direct `handleOps` (bundler unproven), `success=true`,
+  actualGasCost 680,425 gwei, I1 wei-exact (settled 923,845 =
+  273,845 + 650,000; 680,425 + 243,420 = 923,845 gwei) — is proven
+  through it (`evidence/full-stack-redeploy/GRANT_STEP19_S1.md`,
+  `HANDLEOPS_S2.md`, `deployments/atlantic-full-stack-unit.json`) —
+  and a user who also holds a registry grant keeps that independent
+  broader grant.
 - **Topology bound:** unit topology confines a compromised sponsor to
   its own policy's deposit (MED-1 B-1:1, owner-accepted).
 - **Fail-closed defaults:** empty allowlist denies; unavailable data
@@ -230,8 +237,9 @@ Residual risk is disclosed, not hidden: **R-23 is OPEN**
 (cancel/revoke halves mechanism-safe only, cumulative loss unbounded).
 The ScopedAuthorization per-operation scope High is **fixed, live
 with a registered grant on the minimal proof unit, and deployed in
-the full-stack unit** (grant registration pending, so that unit
-sponsors nothing yet; singleton/unit unchanged) — see
+the full-stack unit** (grant registered, op5 sponsored UserOp proven
+via direct `handleOps`, bundler unproven; singleton/unit unchanged
+and scope-blind) — see
 [Limitations](#limitations-disclosed-not-hidden).
 
 ## Quota boundaries — proven on-chain (ChallengeSponsor)
@@ -415,8 +423,8 @@ remain scope-blind. S1-02/03/04 fixes are **not** live on the proof
 unit (pre-fix pinned deploy) — Limitations #13/#14,
 `evidence/scoped-authorization-deploy/RESULT.md`.
 
-Plus the full-stack unit (2026-12-12, steps 1–18 of
-`docs/submission/FULL_STACK_REDEPLOY_PLAN.md`; step 19 grant pending):
+Plus the full-stack unit (2026-12-12, steps 1–19 of
+`docs/submission/FULL_STACK_REDEPLOY_PLAN.md` executed):
 paymaster `0xE99EBb90b55cCD63dE0C5e9942809C388f8d81B7`, registry
 `0x229470a14bb09BBc1f8830D8F1a1E5713fF47878`, ScopedAuthorization
 `0xA6b9fe4383Bd81339371ba15F41839c2fF1D38C1`, defender
@@ -428,15 +436,18 @@ paymaster `0xE99EBb90b55cCD63dE0C5e9942809C388f8d81B7`, registry
 `requiresReservation=true`), EP deposit 0.1 PHRS, `isLive=true`,
 streams OFF, fee ceiling 5 gwei; 18/18 txs status 1 (blocks
 34,438,429–34,438,529), outlay 0.122674281 PHRS ≤ 0.13 owner cap,
-read-only verification 67/67. **No grant registered yet**
-(`grantRegistered=false`): the unit sponsors nothing, verified
-fail-closed; no sponsored UserOp/`handleOps` through it claimed;
-singleton/unit/proof unchanged. Record
+read-only verification 67/67 (fail-closed before the grant). **Grant
+registered** (step 19, grant tx `0xbe2801a8ee58a11f2839f67a9c7784e718a9b0cc304927ad9a297de3cde7066f` block 34,439,906, gasUsed 256,873) with live
+scope discrimination; op5 sponsored UserOp proven via direct
+`handleOps` (op5 handleOps tx `0x1e3ae6335bba1d4551dab2b80c42454fd3c2691dfa3c39d0f70fb083c7a7a6d1` block 34,440,348, `success=true`, actualGasCost 680,425 gwei,
+EP deposit 0.1 → 99,319,575,000,000,000 wei, I1 wei-exact; bundler
+unproven); singleton/unit/proof unchanged. Record
 `deployments/atlantic-full-stack-unit.json`, evidence
 `evidence/full-stack-redeploy/`.
 
-Live proof is four UserOps (op1–op4 in `app/src/data/liveEvidence.ts`;
-op4 record also in `evidence/live-target-call/`):
+Live proof is five UserOps (op1–op5 in `app/src/data/liveEvidence.ts`;
+op4 record also in `evidence/live-target-call/`, op5 in
+`evidence/full-stack-redeploy/HANDLEOPS_S2.md`):
 
 - **op1 (singleton) — FAILED** on-chain, `FailedOp(0, "AA95 out of
   gas")`, block 34,355,831; diagnosed by `eth_call` replay, fix
@@ -474,10 +485,13 @@ op2: 677,057 + 241,184 = **918,241 gwei**;
 op3: 644,597 + 256,574 = **901,171 gwei**;
 op4: settled 912,122 = 262,122 + 650,000 and
 534,051 + 378,071 = **912,122 gwei** (EP deposit delta 534,051,
-userSpent delta 912,122, settledSpent residue -826 gwei observed).
+userSpent delta 912,122, settledSpent residue -826 gwei observed);
+op5 (full-stack unit): settled 923,845 = 273,845 + 650,000 and
+680,425 + 243,420 = **923,845 gwei** (EP deposit delta 680,425,
+userSpent delta 923,845, settledSpent residue -878 gwei observed).
 Honest scope: op2/op3 were empty-batch no-ops under empty allowlists;
-op4 proves a real target call through the unit paymaster via direct
-`handleOps` only — bundler transport remains unproven.
+op4/op5 prove real target calls through the unit/full-stack paymasters
+via direct `handleOps` only — bundler transport remains unproven.
 
 ## Test evidence
 
@@ -491,7 +505,7 @@ the badge above reflects the latest `main` run.
 | Suite | Result |
 |---|---|
 | SDK (vitest) | **315/315** (19 files; 301 + 14 preflight-CLI, Phase 8.5.97); typecheck, typecheck:examples, build exit 0 |
-| Dashboard app | **712/712** (376 baseline + AI suite: aiIntelligence 89, copilot 124, detectorFeed 104, judgePath 19); typecheck and production build exit 0; WCAG 2.2 AA on contrast recomputation (no screen-reader session run) |
+| Dashboard app | **735/735** (399 baseline + AI suite: aiIntelligence 89, copilot 124, detectorFeed 104, judgePath 19); typecheck and production build exit 0; WCAG 2.2 AA on contrast recomputation (no screen-reader session run) |
 | Foundry | **1,680 passed / 0 failed / 0 skipped** (1,680 total, 109 suites, exit 0 — fully green since Phase 8.5.96, +35 native-adapter tests Phase 8.5.97, +29 Day 1 S1-02/03/04 security-fix tests 2026-12-11; the former 56 failures + 2 skips were test-rig setup and outdated expectations, zero contract bugs — see `docs/FAQ.md`) |
 | Detector (Python) | 419/419 (394 + 15 risk-predictor + 10 score-transparency), intelligence correlation 40/40 (34 + 6 score-transparency), monitor 59/59 (Candidate B cursor pipeline, 2026-12-11; +2 Day-1 hardening); adversarial 83/85 with 2 documented expected-fail findings (F3, F7) |
 | Quota proof / adversarial | 16/16 scenarios PASS (53 tests + Anvil real-transaction evidence for 8) |

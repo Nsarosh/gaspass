@@ -64,7 +64,7 @@ export const JUDGE_STEPS: readonly JudgeStep[] = [
     title: 'Read the first-screen proof',
     budget: '30 s',
     detail:
-      'Overview top card: environment word (LIVE / DEMO / UNKNOWN), the four verified live UserOps, the computed I1 identity, and the live paymaster size margin — each value names its source.',
+      'Overview top card: environment word (LIVE / DEMO / UNKNOWN), the five verified live UserOps, the computed I1 identity, and the live paymaster size margin — each value names its source.',
     notProven:
       'The four ops are a bounded verified record, not full history (no indexer); LIVE describes this session\u2019s RPC, not the historical record.',
     href: '#/overview',
@@ -140,7 +140,7 @@ export const LIMITATIONS_SUMMARY: readonly LimitationRow[] = [
   {
     title: 'No indexer, no bundler claim',
     detail:
-      'Only the four verified live UserOps are stated as history; op4 used direct handleOps.',
+      'Only the five verified live UserOps are stated as history; op4/op5 used direct handleOps (bundler unproven).',
   },
   {
     title: 'Detector feed is browser-local and bounded',
@@ -148,8 +148,8 @@ export const LIMITATIONS_SUMMARY: readonly LimitationRow[] = [
       'It scans live only while Sponsor/AI Intelligence are open (singleton plus unit/proof paymasters when configured, registry, defender, EntryPoint; labelled window, UNKNOWN on failure/empty) — no hosted backend, indexer, or background monitoring, and detector-inferred D2 episodes remain unavailable. The monitor snapshot elsewhere is a dated historical record (2026-12-11 ~04:04 Dhaka, pinned block 34,357,252), not refreshed by the feed; detector/monitor/gaspass_monitor.py is the separate daemon.',
   },
   {
-    title: 'Full-stack unit deployed, grant pending',
+    title: 'Full-stack unit: grant registered, op5 proven',
     detail:
-      'Per-operation target/selector enforcement is live with a registered grant on the minimal proof unit (paymaster 0x39786a85EB2A5f5199B6D8423Ca9f16e26C178E4, defender/stream/reservation absent). The full-stack unit (paymaster 0xE99EBb90b55cCD63dE0C5e9942809C388f8d81B7, defender + reservation, streams OFF, EP deposit 0.1 PHRS) was deployed 2026-12-12 and verified fail-closed, but no grant is registered yet, so it sponsors nothing and no sponsored UserOp through it is claimed; singleton/unit remain scope-blind. See docs/LIMITATIONS.md #13/#14.',
+      'Per-operation target/selector enforcement is live with registered grants on the minimal proof unit (paymaster 0x39786a85EB2A5f5199B6D8423Ca9f16e26C178E4, defender/stream/reservation absent) and the full-stack unit (paymaster 0xE99EBb90b55cCD63dE0C5e9942809C388f8d81B7, defender + reservation, streams OFF), deployed 2026-12-12 with grant registered (tx 0xbe2801a8ee58a11f2839f67a9c7784e718a9b0cc304927ad9a297de3cde7066f, block 34,439,906) and op5 sponsored run(1) UserOp proven via direct handleOps (tx 0x1e3ae6335bba1d4551dab2b80c42454fd3c2691dfa3c39d0f70fb083c7a7a6d1, block 34,440,348, success=true, actualGasCost 680,425 gwei, I1 wei-exact; bundler unproven); singleton/unit remain scope-blind. See docs/LIMITATIONS.md #13/#14.',
   },
 ] as const;

@@ -33,8 +33,8 @@
  *   inferred D2 episodes remain unavailable everywhere (no dedicated
  *   fallback event). Reasons are shown, never invented rows. Demo
  *   mode shows labelled DEMO rows.
- * - The live activity table contains ONLY the four live UserOps
- *   (op1–op4). No other "attacks" or "detections" are claimed.
+ * - The live activity table contains ONLY the five live UserOps
+ *   (op1–op5). No other "attacks" or "detections" are claimed.
  * - R-23 stays OPEN; F-S1-1 is PROVEN by test; fail-closed accepted by owner decision
  *   pending and no live halt event. Both are shown as evidence, not
  *   as a clean bill of health. */
@@ -194,7 +194,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
     );
   }, [refSearch, refCategory, refSort]);
 
-  /** Filterable activity: live mode shows ONLY the four verified live
+  /** Filterable activity: live mode shows ONLY the five verified live
    *  UserOps from the dated record (2026-12-11); demo mode shows the
    *  adapter's labelled DEMO events. Feed events live on Sponsor/AI. */
   const activityRows: ActivityRow[] = useMemo(() => {
@@ -516,7 +516,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
               <dl className="kv">
                 <dt>Trigger class 1</dt><dd>Not proven closed — no evidence in the live record closes it</dd>
                 <dt>Trigger class 2</dt><dd>Not proven closed — no evidence in the live record closes it</dd>
-                <dt>Live attacks observed</dt><dd>None in the dated verified record (2026-12-11) — 4 UserOps (3 included, 1 failed bundle), 0 attacks, and no detected event is labelled malicious without evidence</dd>
+                <dt>Live attacks observed</dt><dd>None in the dated verified record (2026-12-11/12) — 5 UserOps (4 included, 1 failed bundle), 0 attacks, and no detected event is labelled malicious without evidence</dd>
                 <dt>Replay coverage</dt><dd>Attack Replay tab — local SIMULATIONS of the validation rules, not on-chain proof</dd>
               </dl>
             </Card>

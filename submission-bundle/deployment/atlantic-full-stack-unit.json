@@ -2,7 +2,7 @@
   "network": "pharos-atlantic-testnet",
   "chainId": 688689,
   "kind": "full-stack-unit",
-  "label": "Full-stack unit: HEAD contracts (per-operation scope enforcement + S1-02/03/04) with defender + reservation, streams OFF. Steps 1-18 of docs/submission/FULL_STACK_REDEPLOY_PLAN.md executed 2026-12-12 under owner cap 0.13 PHRS. Step 19 sponsor-signed grant registration PENDING (grantRegistered=false): unit sponsors nothing yet, verified fail-closed; no sponsored UserOp/handleOps claimed. Singleton/unit/proof units unchanged.",
+  "label": "Full-stack unit: HEAD contracts (per-operation scope enforcement + S1-02/03/04) with defender + reservation, streams OFF. Steps 1-19 of docs/submission/FULL_STACK_REDEPLOY_PLAN.md executed 2026-12-12 (deploy cap 0.13 PHRS; grant+op5 additional cap 0.003 PHRS). Grant registered (grantRegistered=true) with live scope discrimination; op5 sponsored run(1) UserOp proven via direct handleOps (bundler unproven), success=true, actualGasCost 680425 gwei, I1 wei-exact. Singleton/unit/proof units unchanged and scope-blind.",
   "commit": "c377a5995aef8f5d53e52ec97ef2ef4f389db1f6",
   "entryPoint": "0x0000000071727De22E5E9d8BAf0edAc6f37da032",
   "deployer": "0xbFF6Ac7d106a8cE6c37F525DcA59A8F7f1A19E54",
@@ -20,7 +20,7 @@
   "grantUser": "0x715e18f252CBC78b4855a0b01e6E7AEC648fBDDa",
   "grantTarget": "0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983",
   "grantSelector": "0xa444f5e9",
-  "grantRegistered": false,
+  "grantRegistered": true,
   "feeCeilingWei": "5000000000",
   "entryPointDepositWei": "100000000000000000",
   "lockedResidualWei": "40628600000000000",
@@ -84,5 +84,22 @@
   "totalOutlayWei": "122674281022674281",
   "outlayCapWei": "130000000000000000",
   "verified": true,
-  "verification": "Read-only verify-fullstack.py 67/67 PASS (evidence/full-stack-redeploy/RESULT.md). Historical records deployments/atlantic-testnet.json and deployments/atlantic-scoped-proof-unit.json untouched."
+  "verification": "Read-only verify-fullstack.py 67/67 PASS pre-grant (fail-closed); grant discrimination + op5 I1 in evidence/full-stack-redeploy/GRANT_STEP19_S1.md + HANDLEOPS_S2.md, receipts/deposit re-verified read-only. Historical records deployments/atlantic-testnet.json and deployments/atlantic-scoped-proof-unit.json untouched.",
+  "grantTx": "0xbe2801a8ee58a11f2839f67a9c7784e718a9b0cc304927ad9a297de3cde7066f",
+  "grantBlock": 34439906,
+  "grantMaxCostWei": "5000000000000000",
+  "grantExpiry": 1799609177,
+  "entryPointDepositWeiAfterOp5": "99319575000000000",
+  "op5": {
+    "reserveTx": "0xe245eea08b2611b7aab40d0489f191479270f994749ce42fb88c91a85c33604f",
+    "reserveBlock": 34440315,
+    "handleOpsTx": "0x1e3ae6335bba1d4551dab2b80c42454fd3c2691dfa3c39d0f70fb083c7a7a6d1",
+    "handleOpsBlock": 34440348,
+    "userOpHash": "0xea3feca5449914527d8d3979d90153a56d5059939c8427996cf5232a15d0f3e8",
+    "nonce": 3,
+    "success": true,
+    "actualGasCostGwei": 680425,
+    "settledGwei": 923845,
+    "transport": "direct EntryPoint.handleOps; bundler unproven"
+  }
 }

@@ -5,7 +5,7 @@
  * this screen renders an explicit empty state — never invented history.
  *
  * Phase 8.5.79 (Sergeant 2) addition: a "Live evidence" section built
- * ONLY from the four measured live UserOps (op1–op4) and
+ * ONLY from the five measured live UserOps (op1–op5) and
  * the monitor scan window. It renders in both modes, labelled as
  * evidence, because it is measured data — not adapter data.
  *

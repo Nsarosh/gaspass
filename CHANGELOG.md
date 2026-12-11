@@ -1,5 +1,32 @@
 # CHANGELOG — GasPass
 
+## Full-stack grant (step 19) + op5 handleOps proof (2026-12-12)
+
+- **Grant registered live** (owner authorization ~01:24 Dhaka, shared
+  additional cap 0.003 PHRS): tx
+  `0xbe2801a8ee58a11f2839f67a9c7784e718a9b0cc304927ad9a297de3cde7066f`
+  block 34,439,906, status 1, gasUsed 256,873; LiveAccount →
+  ReferenceApp/`run(uint256)` only, maxCost 0.005 PHRS, expiry
+  1799609177. Live discrimination verified read-only (in-scope true;
+  out-target/out-selector/mixed/empty false; out-of-scope validation
+  reverts `UserNotAuthorized`).
+- **op5 sponsored UserOp proven** via direct `EntryPoint.handleOps`
+  (**bundler unproven**): reserve tx
+  `0xe245eea08b2611b7aab40d0489f191479270f994749ce42fb88c91a85c33604f`
+  block 34,440,315; handleOps tx
+  `0x1e3ae6335bba1d4551dab2b80c42454fd3c2691dfa3c39d0f70fb083c7a7a6d1`
+  block 34,440,348, `success=true`, actualGasCost 680,425 gwei,
+  settled 923,845 = 273,845 + 650,000, realised + unspent
+  680,425 + 243,420 = 923,845 gwei (I1 wei-exact), EP deposit
+  100,000,000,000,000,000 → 99,319,575,000,000,000 wei, residue
+  −878 gwei observed. Total additional net incl. grant
+  583,251,001,263,676 wei ≤ 0.003 cap; wallet A final
+  0.016174752 PHRS nonce 95. Singleton/unit/proof unchanged,
+  streams OFF, R-23 OPEN. Evidence
+  `evidence/full-stack-redeploy/GRANT_STEP19_S1.md` +
+  `HANDLEOPS_S2.md`; docs/app evidence (op5) swept; bundle mirrors
+  re-synced. No form/email/submission.
+
 ## Full-stack redeploy EXECUTED steps 1–18 — grant pending (2026-12-12)
 
 - **Deployed live on Atlantic (owner cap 0.13 PHRS):** HEAD contracts

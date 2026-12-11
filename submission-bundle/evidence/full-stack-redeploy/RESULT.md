@@ -2,9 +2,11 @@
 
 Date: 2026-12-12 ~01:02–01:10 Asia/Dhaka. HEAD `c377a59`, worktree
 `~/workspace/8577-nemotron-audit/worktree`. Owner cap **0.13 PHRS**.
-S1 preflight: `PREFLIGHT.md` (same directory). **Step 19 grant NOT
-registered** (sponsor signature = separate approval; `grantRegistered=false`).
-No form/email, no `handleOps`.
+S1 preflight: `PREFLIGHT.md` (same directory). **Step 19 grant was NOT registered in this steps 1–18 record**
+(`grantRegistered=false` at that time). **Update 2026-12-12: step 19
++ op5 handleOps proof EXECUTED under separate owner authorization —
+see the final section of this file, `GRANT_STEP19_S1.md`, and
+`HANDLEOPS_S2.md`.** No form/email.
 
 ## Method
 
@@ -213,3 +215,44 @@ code sizes unchanged.
 - Deployment record / docs sweep (plan G-4: `deployments/…json`,
   LIMITATIONS, README, bundle mirrors) not done in S2 — follow-up change.
 - Machine record: `results.json` (this directory).
+
+
+## Update 2026-12-12 — step 19 grant + op5 handleOps proof (owner-authorized)
+
+Owner authorization 2026-12-12 ~01:24 Dhaka, shared additional-cost
+cap ≤ 0.003 PHRS. Full records: `GRANT_STEP19_S1.md` (S1 grant +
+enforcement) and `HANDLEOPS_S2.md` (S2 reserve + handleOps + I1);
+receipts/deposit independently re-verified read-only by S3.
+
+- **Grant registered:** tx
+  `0xbe2801a8ee58a11f2839f67a9c7784e718a9b0cc304927ad9a297de3cde7066f`,
+  block 34,439,906, status 1, wallet A nonce 92, gasUsed 256,873,
+  cost 256,873,000,256,873 wei. Grant: LiveAccount →
+  ReferenceApp/`run(uint256)` only, maxCost 0.005 PHRS, nonce 1,
+  expiry 1799609177. Live discrimination: in-scope
+  `getAuthorizationForCalls` `(true, 1799609177)`; out-target,
+  out-selector, mixed and empty `(false, 0)`;
+  `evaluateSponsorship` eligible in-scope only; out-of-scope
+  `validatePaymasterUserOp` reverts `UserNotAuthorized`; in-scope
+  validation proceeds to the mandatory-reservation gate
+  (`ReservationRequired`, `requiresReservation=true`).
+- **op5 sponsored UserOp (direct `handleOps`, bundler unproven):**
+  reserve tx
+  `0xe245eea08b2611b7aab40d0489f191479270f994749ce42fb88c91a85c33604f`
+  block 34,440,315 (gasUsed 359,159); handleOps tx
+  `0x1e3ae6335bba1d4551dab2b80c42454fd3c2691dfa3c39d0f70fb083c7a7a6d1`
+  block 34,440,348 (gasUsed 647,644), userOpHash
+  `0xea3feca5449914527d8d3979d90153a56d5059939c8427996cf5232a15d0f3e8`,
+  EP nonce 3 → 4, `success=true`, actualGasCost 680,425 gwei.
+  I1 wei-exact: settled 923,845 = 273,845 + 650,000 gwei;
+  realised + unspent reserve 680,425 + 243,420 = 923,845 gwei;
+  EP deposit 100,000,000,000,000,000 → 99,319,575,000,000,000 wei
+  (delta = realised); userSpent delta 923,845 gwei; settledSpent
+  679,547 gwei, residue −878 gwei observed. No
+  SpendRecordFailed/ReservationSettleFailed/PostOpRevertReason.
+- **Cost:** total additional net incl. grant
+  583,251,001,263,676 wei (0.000583251 PHRS) ≤ 0.003 cap; wallet A
+  final 16,174,751,918,422,267 wei (0.016174752 PHRS), nonce 95.
+  Singleton/unit/proof deposits unchanged; policy ACTIVE,
+  `isLive=true`, streams OFF, R-23 OPEN. Transport was direct
+  `handleOps` by wallet A — **no bundler claim**.

@@ -24,7 +24,7 @@ off-chain detector/monitor with a deterministic (non-LLM) intelligence layer.
 | `GasPassPaymaster` (23,520 B, EIP-170 margin 1,056 B) | Owner key honest; guardian pause-only | Owner can rewire registry/defender/stream/reservation pointers, withdraw deposit/stake/native balance, pause. Owner compromise ≈ total loss of that paymaster's funds |
 | `GasPassRegistry` (17,213 B) | `DEFAULT_ADMIN_ROLE` + sponsor roles honest per policy | Admin can rewire scoped-auth/quota-engine pointers; a sponsor controls only its own policies (MED-1 accepted bound B-1:1: a compromised sponsor can drain only its own policy's deposit) |
 | `QuotaEngine` (23,856 B, margin 720 B) | Admin + consumer/reserver roles | Fully-configured case is **advisory-only** (owner decision, documented limitation); do not treat it as a hard cap in that configuration |
-| `ScopedAuthorization` | Sponsor signing key; admin can revoke any grant | See §4 T-04: target/selector scope enforced at registration **and per operation** (2026-12-11 fix), live with registered grant on the minimal proof unit (registry `0x45fE53C26ded609f1F8d240270d303e99555096e`) and deployed in the full-stack unit (registry `0x229470a14bb09BBc1f8830D8F1a1E5713fF47878`, grant pending — sponsors nothing yet); singleton/unit unchanged |
+| `ScopedAuthorization` | Sponsor signing key; admin can revoke any grant | See §4 T-04: target/selector scope enforced at registration **and per operation** (2026-12-11 fix), live with registered grant on the minimal proof unit (registry `0x45fE53C26ded609f1F8d240270d303e99555096e`) and in the full-stack unit (registry `0x229470a14bb09BBc1f8830D8F1a1E5713fF47878`, grant registered 2026-12-12, op5 direct-`handleOps` proof, bundler unproven); singleton/unit unchanged and scope-blind |
 | `GasStreamController` / streams | Owner-only stream lifecycle | **Streams OFF live because R-23 is OPEN.** Enabling streams before R-23 closes arms an unbounded-loss path |
 | `SponsorshipReservation` | Owner-set reservers; settle only via paymaster path | Reservation griefing can lock quota until expiry/release |
 | `SelfDefendingController` (defender) | Paymaster-caller role for record paths; admin for thresholds | A burning/reverting defender fails closed (`DefenderHalted`) — availability loss, not fund loss |
@@ -56,7 +56,7 @@ see T-07), Phishing of users outside this app.
 | Repudiation | Sponsor grants, settlements, admin rewires | Events on state changes (grant registered/replaced/revoked, pointer updates, `SpendSettled` last), detector alert provenance | `SECURITY.md` discloses that no private disclosure channel exists yet; audit trail is on-chain events + git history only |
 | Information disclosure | Secrets in env/bundle/source maps/logs, API keys in RPC/bundler URLs | `.gitignore` secret patterns, public-only `app/.env.production`, SDK URL redaction, no secrets found in tracked tree or `app/dist`/`sdk/dist` scan 2026-12-11 | SDK ships source maps (`sourceMap`/`declarationMap` in `sdk/tsconfig.json`) — safe only while no secret ever enters SDK source; RPC URLs with embedded keys persist in localStorage if user pastes one |
 | Denial of service | Validation gas griefing, burning defender/registry pointers, reservation squatting, quota exhaustion, RPC rate limits | Gas-capped stipend calls with fail-closed try/catch, per-tx/rate/quota caps, reservation TTL + release paths, defender circuit breaker, monitor backoff/adaptive log span | Admin-wired malicious pointer can halt sponsorship (availability); R-23 path is a fund-loss DoS on streams if enabled |
-| Elevation of privilege | Owner/admin/operator/guardian roles, pointer rewiring, scoped grants | Ownable2Step, AccessControl, guardian pause-only, subset-at-registration grant checks, deny-by-default empty allowlists | Single-key owner/admin (no multisig/timelock deployed); willPay operator fully trusted; scoped grant bound to signed scope per-op on proof unit (full-stack unit deployed, grant pending, fail-closed), singleton/unit scope-blind (T-04); dual-authorized users keep broader registry grant by design |
+| Elevation of privilege | Owner/admin/operator/guardian roles, pointer rewiring, scoped grants | Ownable2Step, AccessControl, guardian pause-only, subset-at-registration grant checks, deny-by-default empty allowlists | Single-key owner/admin (no multisig/timelock deployed); willPay operator fully trusted; scoped grant bound to signed scope per-op on proof + full-stack units (grant registered, op5 proven), singleton/unit scope-blind (T-04); dual-authorized users keep broader registry grant by design |
 
 ## 3. Attack trees (abridged)
 
@@ -137,7 +137,7 @@ mainnet or streams-on deployment.
 - Verification test: existing `ScopedAuthorization` unit/integration suites;
   add SDK validation test rejecting/warning on unbounded grants.
 
-### T-04 Scoped-grant scope not enforced per operation (FIXED 2026-12-11; live with grant on proof unit; full-stack unit deployed 2026-12-12, grant pending)
+### T-04 Scoped-grant scope not enforced per operation (FIXED 2026-12-11; live with grants on proof + full-stack units; op5 direct-`handleOps` proof 2026-12-12, bundler unproven)
 - Scenario (original finding): policy allowlists targets A and B.
   Sponsor signs a grant scoped to A only. The authorized user submits
   an op calling B. Registry authorization ORed the grant in by
@@ -173,9 +173,15 @@ mainnet or streams-on deployment.
   `0x61FAa2e4716D2D1270f360Ad1BdcD62066f49bA6`; HEAD bytecode incl.
   S1-02/03/04, streams OFF, verification 67/67,
   `evidence/full-stack-redeploy/RESULT.md`) carries all of it
-  together, but **no grant is registered yet** (step 19 pending
-  sponsor signature), so it sponsors nothing — verified fail-closed
-  without a grant, live grant discrimination on it not yet claimed.
+  together, and its sponsor-signed grant **is registered**
+  (2026-12-12, tx `0xbe2801a8ee58a11f2839f67a9c7784e718a9b0cc304927ad9a297de3cde7066f`
+  block 34,439,906): live discrimination verified (in-scope true;
+  out-target/out-selector/mixed/empty false; out-of-scope validation
+  reverts `UserNotAuthorized`), and op5 sponsored `run(1)` UserOp
+  proven via direct `handleOps` (tx
+  `0x1e3ae6335bba1d4551dab2b80c42454fd3c2691dfa3c39d0f70fb083c7a7a6d1`
+  block 34,440,348, `success=true`, I1 wei-exact; bundler unproven).
+  Before the grant it was verified fail-closed.
   The singleton/unit registry/paymasters remain previous scope-blind
   bytecode with pointers frozen while funded; (2) a user who
   ALSO holds a registry grant is authorized by that independent

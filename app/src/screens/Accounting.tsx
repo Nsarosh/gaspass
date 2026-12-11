@@ -101,7 +101,7 @@ export function Accounting({ adapter, query, refreshTick }: ScreenProps) {
       <SnapshotBanner title="Live evidence, not a live feed">
         Every record below is measured live data from {LIVE_EVIDENCE_SOURCE}. The verification
         statuses are computed from the values in each row (bigint, wei-exact) — none is a hardcoded
-        PASS. The dated verified record (2026-12-11) contains four live UserOps (op1–op4; op4 is the real ReferenceApp run(1) target call via direct handleOps, bundler unproven); with no indexer, no fuller history is stated here, and the browser-local detector feed on Sponsor/AI Intelligence does not refresh this ledger.
+        PASS. The dated verified record (2026-12-11/12) contains five live UserOps (op1–op5; op4/op5 are real ReferenceApp run(1) target calls via direct handleOps, bundler unproven); with no indexer, no fuller history is stated here, and the browser-local detector feed on Sponsor/AI Intelligence does not refresh this ledger.
       </SnapshotBanner>
 
       <div className="section-head"><h2>I1 reconciliation ledger</h2><span className="section-sub">Computed in bigint, wei-exact — never a hardcoded PASS</span></div>

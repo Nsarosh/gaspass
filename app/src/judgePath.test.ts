@@ -43,9 +43,9 @@ check('every kind has a label and a definition',
   ));
 
 /* First-screen numbers are computed from the evidence bases. */
-check('exactly four verified live UserOps', LIVE_OPS.length === 4);
-check('three included, one failed bundle',
-  LIVE_OPS.filter((o) => o.uoe !== null && o.uoe.success).length === 3);
+check('exactly five verified live UserOps', LIVE_OPS.length === 5);
+check('four included, one failed bundle',
+  LIVE_OPS.filter((o) => o.uoe !== null && o.uoe.success).length === 4);
 check('I1 identity holds on the live record (computed)',
   verifyLiveEvidence().length === 0);
 const totals = accountingTotals();
@@ -95,6 +95,6 @@ if (failed > 0) {
 }
 console.log(
   `judgePath.test.ts: all ${passed} checks passed — LIVE only on answered connected RPC, ` +
-    '4 live UserOps (3 included), I1 computed wei-exact, paymaster margin arithmetic, ' +
+    '5 live UserOps (4 included), I1 computed wei-exact, paymaster margin arithmetic, ' +
     '5-step judge path with not-proven boundaries.',
 );

@@ -581,3 +581,22 @@ registration/track confirmation, Dec 15 email decision (cutoff
 Dec 16 21:59 Dhaka), Dec 18 final go + screenshot before Dec 19
 21:59 submission. R-23 OPEN, streams OFF; nothing submitted or
 emailed.
+
+
+## 2026-12-12 — full-stack grant + op5 handleOps proof
+
+Owner-authorized ~01:24 Dhaka (shared additional cap 0.003 PHRS).
+S1 grant registered tx
+`0xbe2801a8ee58a11f2839f67a9c7784e718a9b0cc304927ad9a297de3cde7066f`
+block 34,439,906 (maxCost 0.005 PHRS, expiry 1799609177), live
+in/out-of-scope discrimination verified. S2 op5 sponsored `run(1)`
+UserOp via direct `handleOps` (bundler unproven): reserve
+`0xe245eea08b2611b7aab40d0489f191479270f994749ce42fb88c91a85c33604f`
+block 34,440,315, handleOps
+`0x1e3ae6335bba1d4551dab2b80c42454fd3c2691dfa3c39d0f70fb083c7a7a6d1`
+block 34,440,348, success=true, actualGasCost 680,425 gwei, I1
+wei-exact (923,845 = 273,845 + 650,000; 680,425 + 243,420 =
+923,845), EP deposit → 99,319,575,000,000,000 wei. Additional net
+583,251,001,263,676 wei ≤ cap; wallet A 0.016174752 PHRS nonce 95.
+S3 docs/app/bundle sweep + gates. R-23 OPEN, streams OFF,
+singleton/unit scope-blind; nothing submitted or emailed.

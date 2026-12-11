@@ -306,11 +306,11 @@ export function Reservations({ adapter, query, refreshTick }: ScreenProps) {
       </Card>
 
       {/* Live evidence — dated verified reserve() calls (2026-12-11).
-          Demo rows below are labelled DEMO; these four are measured. */}
+          Demo rows below are labelled DEMO; these five are measured. */}
       <Card className="section-gap">
         <CardHead
           title="Live reservations — dated verified record (2026-12-11)"
-          sub="Each of the four verified live UserOps was preceded by a mined reserve() for its exact hash. Worst case 1,170,000 gwei each. Historical record, not a live feed."
+          sub="Each of the five verified live UserOps was preceded by a mined reserve() for its exact hash. Worst case 1,170,000 gwei each. Historical record, not a live feed."
         />
         <div className="table-wrap">
           <table className="data">

@@ -1,5 +1,5 @@
 /**
- * liveEvidence.test.ts — tests for the live-evidence base (op1–op4)
+ * liveEvidence.test.ts — tests for the live-evidence base (op1–op5)
  * (Phase 8.5.79, Sergeant 2).
  *
  * Runnable WITHOUT any test framework or new dependency:
@@ -68,19 +68,24 @@ const op2 = LIVE_OPS.find((o) => o.tag === 'op2-unit')!;
 const op3 = LIVE_OPS.find((o) => o.tag === 'op3-singleton')!;
 const op1 = LIVE_OPS.find((o) => o.tag === 'op1-singleton')!;
 const op4 = LIVE_OPS.find((o) => o.tag === 'op4-unit')!;
+const op5 = LIVE_OPS.find((o) => o.tag === 'op5-full-stack')!;
 
-// --- inventory: exactly the four live UserOps, nothing else ------------
-eq('only op1/op2/op3/op4 exist', LIVE_OPS.length, 4);
+// --- inventory: exactly the five live UserOps, nothing else ------------
+eq('only op1/op2/op3/op4/op5 exist', LIVE_OPS.length, 5);
 eq('op1 failed on-chain', op1.handleOpsTx.status, 0);
 eq('op2 succeeded', op2.handleOpsTx.status, 1);
 eq('op3 succeeded', op3.handleOpsTx.status, 1);
 eq('op4 succeeded', op4.handleOpsTx.status, 1);
+eq('op5 succeeded', op5.handleOpsTx.status, 1);
 eq('op1 block', op1.handleOpsTx.block, 34_355_831);
 eq('op2 block', op2.handleOpsTx.block, 34_356_572);
 eq('op3 block', op3.handleOpsTx.block, 34_356_647);
 eq('op4 block', op4.handleOpsTx.block, 34_421_761);
+eq('op5 block', op5.handleOpsTx.block, 34_440_348);
 eq('op4 handleOps hash', op4.handleOpsTx.hash, '0x78f75f252e4755a6522b76d886cc01cc607c78bb0ee3f842835767872e4dd168');
 check('op4 outcome labels direct handleOps / bundler unproven', op4.outcome.includes('direct EntryPoint.handleOps') && op4.outcome.includes('bundler transport remains unproven'));
+eq('op5 handleOps hash', op5.handleOpsTx.hash, '0x1e3ae6335bba1d4551dab2b80c42454fd3c2691dfa3c39d0f70fb083c7a7a6d1');
+check('op5 outcome labels direct handleOps / bundler unproven', op5.outcome.includes('direct EntryPoint.handleOps') && op5.outcome.includes('bundler transport remains unproven'));
 
 // --- deployment addresses cross-check (main repo filled record) --------
 match('NFT address shape', LIVE_ADDRESSES.nft, ADDR);
@@ -118,12 +123,22 @@ check('op4 pre + reserve == base', a4.settlementConsistent);
 check('op4 reserve splits into EP share + unspent', a4.reserveSplitHolds);
 eq('op4 released = worst-case minus settled', a4.releasedGwei, 1_170_000n - 912_122n);
 
+const a5 = opAccounting(op5)!;
+eq('op5 realised', a5.realisedGwei, 680_425n);
+eq('op5 unspent', a5.unspentGwei, 243_420n);
+eq('op5 settled', a5.settledGwei, 923_845n);
+eq('op5 identity difference is 0', a5.differenceGwei, 0n);
+check('op5 identity holds', a5.identityHolds);
+check('op5 pre + reserve == base', a5.settlementConsistent);
+check('op5 reserve splits into EP share + unspent', a5.reserveSplitHolds);
+eq('op5 released = worst-case minus settled', a5.releasedGwei, 1_170_000n - 923_845n);
+
 eq('op1 has no accounting (no settlement)', opAccounting(op1), null);
 eq('op1 has no UserOperationEvent (0 logs)', op1.uoe, null);
 eq('op1 has no settlement', op1.settlement, null);
 
 // --- EP deposit delta == realised cost (wei-exact) -----------------------
-for (const op of [op2, op3, op4]) {
+for (const op of [op2, op3, op4, op5]) {
   const s = op.settlement!;
   const a = opAccounting(op)!;
   eq(
@@ -136,20 +151,21 @@ for (const op of [op2, op3, op4]) {
 
 // --- totals, computed ----------------------------------------------------
 const t = accountingTotals();
-eq('3 settled ops', t.settledOps, 3);
-eq('total realised', t.realisedGwei, 677_057n + 644_597n + 534_051n);
-eq('total unspent', t.unspentGwei, 241_184n + 256_574n + 378_071n);
-eq('total settled', t.settledGwei, 918_241n + 901_171n + 912_122n);
+eq('4 settled ops', t.settledOps, 4);
+eq('total realised', t.realisedGwei, 677_057n + 644_597n + 534_051n + 680_425n);
+eq('total unspent', t.unspentGwei, 241_184n + 256_574n + 378_071n + 243_420n);
+eq('total settled', t.settledGwei, 918_241n + 901_171n + 912_122n + 923_845n);
 eq('totals: realised + unspent == settled', t.realisedGwei + t.unspentGwei, t.settledGwei);
-eq('total residue', t.residueGwei, 2_517n + 807n - 826n);
+eq('total residue', t.residueGwei, 2_517n + 807n - 826n - 878n);
 // N1 pin: +2,517 gwei is the UNIT residue (op2); +807 is the singleton's
 // (op3). UI copy once misattributed +2,517 to the singleton.
 eq('op2-unit residue is +2,517 gwei', LIVE_OPS.find((o) => o.tag === 'op2-unit')!.settlement!.residueGwei, 2_517n);
 eq('op3-singleton residue is +807 gwei', LIVE_OPS.find((o) => o.tag === 'op3-singleton')!.settlement!.residueGwei, 807n);
 eq('op4-unit residue is -826 gwei', op4.settlement!.residueGwei, -826n);
+eq('op5-full-stack residue is -878 gwei', op5.settlement!.residueGwei, -878n);
 
 // --- residues are healthy per the production I1 status function ---------
-for (const op of [op2, op3, op4]) {
+for (const op of [op2, op3, op4, op5]) {
   const residueWei = gweiToWei(op.settlement!.residueGwei);
   const i1 = computeI1Status(residueWei, 0n);
   eq(`${op.tag}: I1 residue`, i1.residueWei, residueWei);
@@ -213,7 +229,7 @@ eq('formatWeiExact', formatWeiExact(677_057_000_000_000n), '677,057,000,000,000 
 eq('formatGweiAsPhrs', formatGweiAsPhrs(677_057n), '0.000677057 PHRS');
 eq('formatGweiAsPhrs worst case', formatGweiAsPhrs(1_170_000n), '0.00117 PHRS');
 
-// --- full-stack unit (2026-12-12, grant pending) -------------------------
+// --- full-stack unit (2026-12-12, grant + op5 proven) ---------------------
 for (const [name, addr] of Object.entries({
   lib: FULL_STACK_UNIT.lib,
   registry: FULL_STACK_UNIT.registry,
@@ -225,11 +241,11 @@ for (const [name, addr] of Object.entries({
   match(`full-stack ${name} address shape`, addr, ADDR);
 }
 match('full-stack policyId full length', FULL_STACK_UNIT.policyId, HEX64);
-eq('full-stack grant NOT registered (sponsors nothing yet)', FULL_STACK_UNIT.grantRegistered, false);
-eq('full-stack no sponsored UserOps claimed', FULL_STACK_UNIT.sponsoredUserOpsClaimed, 0);
+eq('full-stack grant registered', FULL_STACK_UNIT.grantRegistered, true);
+eq('full-stack one sponsored UserOp claimed (op5)', FULL_STACK_UNIT.sponsoredUserOpsClaimed, 1);
 eq('full-stack streams OFF', FULL_STACK_UNIT.streamsEnabled, false);
 eq('full-stack isLive', FULL_STACK_UNIT.isLive, true);
-eq('full-stack EP deposit 0.1 PHRS', FULL_STACK_UNIT.entryPointDepositWei, 100_000_000_000_000_000n);
+eq('full-stack EP deposit after op5', FULL_STACK_UNIT.entryPointDepositWei, 99_319_575_000_000_000n);
 check('full-stack outlay within 0.13 cap', FULL_STACK_UNIT.totalOutlayWei <= FULL_STACK_UNIT.outlayCapWei);
 eq('full-stack verification 67/67', FULL_STACK_UNIT.verificationChecksPassed, FULL_STACK_UNIT.verificationChecksTotal);
 eq('full-stack deploy tx count', FULL_STACK_UNIT.deployTxCount, 18);
@@ -238,7 +254,7 @@ if (failed > 0) {
   throw new Error(`liveEvidence.test.ts: ${failed} check(s) failed, ${passed} passed:\n${failures.join('\n')}`);
 }
 console.log(
-  `liveEvidence.test.ts: all ${passed} checks passed — I1 identity holds for op2/op3/op4 ` +
+  `liveEvidence.test.ts: all ${passed} checks passed — I1 identity holds for op2/op3/op4/op5 ` +
     `(realised ${formatGwei(t.realisedGwei)} + unspent ${formatGwei(t.unspentGwei)} = ` +
     `settled ${formatGwei(t.settledGwei)}), monitor HEALTHY storm ${storm.count}/${storm.threshold}.`,
 );

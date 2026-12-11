@@ -154,7 +154,7 @@ export function ProofVerification() {
               <GasPassNetworkDiagram provenance={RECORD_PROV} />
               <p className="secondary" style={{ fontSize: 12.5, marginTop: 8 }}>
                 Live account <code className="mono">{LIVE_ADDRESSES.liveAccount.slice(0, 8)}…{LIVE_ADDRESSES.liveAccount.slice(-4)}</code>{' '}
-                submitted the four live UserOps through EntryPoint v0.7 (direct handleOps; bundler unproven).
+                submitted the five live UserOps through EntryPoint v0.7 (direct handleOps; bundler unproven).
               </p>
             </Card>
           </div>
@@ -213,7 +213,7 @@ export function ProofVerification() {
         <>
           <Card>
             <CardHead
-              title="The four live UserOperations"
+              title="The five live UserOperations"
               sub="The ONLY live UserOps that exist — op2/op3/op4 succeeded, op1 failed. op4 is the real ReferenceApp run(1) target call via direct handleOps (bundler unproven)."
               right={<Badge tone="info">Verified record</Badge>}
             />

@@ -18,7 +18,9 @@
  *   2026-12-11 evening Dhaka; no bundler claim)
  *
  * HONESTY RULES for this module:
- * - The ONLY live UserOps are op1/op2/op3/op4. Nothing else is listed here.
+ * - The ONLY live UserOps are op1/op2/op3/op4/op5. Nothing else is listed here.
+ *   op5 (2026-12-12): full-stack unit, registered scoped grant, direct
+ *   handleOps (bundler unproven) — evidence/full-stack-redeploy/HANDLEOPS_S2.md.
  * - Amounts are bigint gwei (exact). The I1 identity
  *   realised + unspentReserve == settledCost is COMPUTED here, never
  *   asserted by a hardcoded boolean — see `opAccounting()` and
@@ -115,8 +117,8 @@ export interface LiveOpSettlement {
 }
 
 export interface LiveOp {
-  tag: 'op1-singleton' | 'op2-unit' | 'op3-singleton' | 'op4-unit';
-  paymasterKind: 'singleton' | 'unit';
+  tag: 'op1-singleton' | 'op2-unit' | 'op3-singleton' | 'op4-unit' | 'op5-full-stack';
+  paymasterKind: 'singleton' | 'unit' | 'full-stack';
   paymaster: string;
   policyId: string;
   reservation: string;
@@ -134,7 +136,7 @@ export interface LiveOp {
   settlement: LiveOpSettlement | null;
 }
 
-/** The four live UserOps. The ONLY live UserOps that exist. */
+/** The five live UserOps. The ONLY live UserOps that exist. */
 export const LIVE_OPS: readonly LiveOp[] = [
   {
     tag: 'op1-singleton',
@@ -275,6 +277,44 @@ export const LIVE_OPS: readonly LiveOp[] = [
       residueGwei: -826n,
     },
   },
+  {
+    tag: 'op5-full-stack',
+    paymasterKind: 'full-stack',
+    paymaster: '0xE99EBb90b55cCD63dE0C5e9942809C388f8d81B7',
+    policyId: '0x093b59ae669b6ea301cb6285d907a0677181937ae64ca68e5d763746ce5813f3',
+    reservation: '0x61FAa2e4716D2D1270f360Ad1BdcD62066f49bA6',
+    account: LIVE_ADDRESSES.liveAccount,
+    userOpHash: '0xea3feca5449914527d8d3979d90153a56d5059939c8427996cf5232a15d0f3e8',
+    nonce: 3,
+    worstCaseGwei: 1_170_000n,
+    reserveTx: {
+      hash: '0xe245eea08b2611b7aab40d0489f191479270f994749ce42fb88c91a85c33604f',
+      block: 34_440_315,
+      gasUsed: 359_159,
+    },
+    handleOpsTx: {
+      hash: '0x1e3ae6335bba1d4551dab2b80c42454fd3c2691dfa3c39d0f70fb083c7a7a6d1',
+      block: 34_440_348,
+      gasUsed: 647_644,
+      status: 1,
+    },
+    outcome:
+      'SUCCESS — full-stack sponsored UserOp execute(ReferenceApp, 0, run(1)) under the registered scoped grant, via direct EntryPoint.handleOps (no bundler; bundler transport remains unproven).',
+    failureReason: null,
+    uoe: { actualGasCostGwei: 680_425n, actualGasUsed: 680_425n, success: true },
+    settlement: {
+      preGwei: 273_845n,
+      streamPortionGwei: 0n,
+      baseGwei: 923_845n,
+      reserveGwei: 650_000n,
+      epPostOpShareGwei: 406_580n,
+      unspentGwei: 243_420n,
+      settledSpentGwei: 679_547n,
+      depositBeforeWei: 100_000_000_000_000_000n,
+      depositAfterWei: 99_319_575_000_000_000n,
+      residueGwei: -878n,
+    },
+  },
 ] as const;
 
 export interface OpAccounting {
@@ -317,7 +357,7 @@ export function opAccounting(op: LiveOp): OpAccounting | null {
   };
 }
 
-/** Totals across the settled ops (op2 + op3 + op4), computed — not hardcoded. */
+/** Totals across the settled ops (op2 + op3 + op4 + op5), computed — not hardcoded. */
 export function accountingTotals(): {
   realisedGwei: bigint;
   unspentGwei: bigint;
@@ -379,7 +419,7 @@ export function verifyLiveEvidence(): string[] {
     }
   }
   const t = accountingTotals();
-  if (t.settledOps !== 3) failures.push(`expected 3 settled ops, got ${t.settledOps}`);
+  if (t.settledOps !== 4) failures.push(`expected 4 settled ops, got ${t.settledOps}`);
   if (t.realisedGwei + t.unspentGwei !== t.settledGwei)
     failures.push('totals: realised + unspent != settled');
   return failures;
@@ -463,13 +503,14 @@ export const MONITOR_SNAPSHOT = {
 } as const;
 
 /* ------------------------------------------------------------------ */
-/* Full-stack unit (2026-12-12, steps 1-18; grant pending).          */
+/* Full-stack unit (2026-12-12, steps 1-19; grant + op5 proven).    */
 /* Source: evidence/full-stack-redeploy/RESULT.md + results.json;     */
 /* record deployments/atlantic-full-stack-unit.json. HEAD contracts   */
 /* (per-op scope + S1-02/03/04) with defender + reservation, streams  */
-/* OFF. NO grant registered yet (step 19 pending sponsor signature):  */
-/* sponsors nothing, verified fail-closed; no sponsored UserOp or     */
-/* handleOps through it is claimed. Singleton/unit/proof unchanged.   */
+/* OFF. Grant registered step 19 (tx 0xbe2801a8…, block 34,439,906,  */
+/* maxCost 0.005 PHRS, expiry 1799609177) with live discrimination;   */
+/* op5 sponsored run(1) UserOp proven via direct handleOps (bundler   */
+/* unproven). Singleton/unit/proof unchanged and scope-blind.         */
 /* ------------------------------------------------------------------ */
 
 export const FULL_STACK_UNIT = {
@@ -481,11 +522,14 @@ export const FULL_STACK_UNIT = {
   paymaster: '0xE99EBb90b55cCD63dE0C5e9942809C388f8d81B7',
   reservation: '0x61FAa2e4716D2D1270f360Ad1BdcD62066f49bA6',
   policyId: '0x093b59ae669b6ea301cb6285d907a0677181937ae64ca68e5d763746ce5813f3',
-  entryPointDepositWei: 100_000_000_000_000_000n,
+  entryPointDepositWei: 99_319_575_000_000_000n,
+  entryPointDepositBeforeOp5Wei: 100_000_000_000_000_000n,
   isLive: true,
   streamsEnabled: false,
-  grantRegistered: false,
-  sponsoredUserOpsClaimed: 0,
+  grantRegistered: true,
+  grantTx: '0xbe2801a8ee58a11f2839f67a9c7784e718a9b0cc304927ad9a297de3cde7066f',
+  grantBlock: 34_439_906,
+  sponsoredUserOpsClaimed: 1,
   deployTxCount: 18,
   firstBlock: 34_438_429,
   lastBlock: 34_438_529,
@@ -503,7 +547,7 @@ export const FULL_STACK_UNIT = {
 export const OPEN_LIMITATIONS = {
   streamsOff: {
     title: 'Streams OFF',
-    body: 'No stream controller is configured on the live deployment (zero address, no pin). All three settled live ops (op2/op3/op4) settled base-only (stream portion 0). The stream-settled I1 variant is unproven, and no stream lifecycle exists to display.',
+    body: 'No stream controller is configured on the live deployment (zero address, no pin). All four settled live ops (op2/op3/op4/op5) settled base-only (stream portion 0). The stream-settled I1 variant is unproven, and no stream lifecycle exists to display.',
   },
   quotaEngine: {
     title: 'QuotaEngine — advisory-only (owner decision)',
@@ -523,7 +567,7 @@ export const OPEN_LIMITATIONS = {
   },
   residueDrift: {
     title: 'Residue drift — open question',
-    body: 'The reconstruction residues are +2,517 gwei (op2), +807 gwei (op3) and −826 gwei (op4): three samples with mixed sign. Whether this is per-op noise or accumulating drift is unknown; the samples do not support a linear-drift claim.',
+    body: 'The reconstruction residues are +2,517 gwei (op2), +807 gwei (op3), −826 gwei (op4) and −878 gwei (op5): four samples with mixed sign. Whether this is per-op noise or accumulating drift is unknown; the samples do not support a linear-drift claim.',
   },
   r23: {
     title: 'R-23 — OPEN',

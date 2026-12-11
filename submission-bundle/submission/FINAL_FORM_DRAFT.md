@@ -5,7 +5,7 @@ Phase 8.5.94 Session 9 draft. **Nothing in this file has been submitted
 or emailed.** (The demo video v3 release, the public repo, and the hosted demo
 https://nsarosh.github.io/gaspass/ are already live.) Owner final go + live-form screenshot
 remain hard gates (see `SUBMISSION_DAY_RUNBOOK.md`). Current evidence
-state: Foundry 1,680/0/0, SDK 315/315, app 712/712, submission bundle
+state: Foundry 1,680/0/0, SDK 315/315, app 735/735, submission bundle
 109 files, kata evidence pack, `./judge-repro.sh`, preflight-guard CLI,
 deterministic AI Sponsorship Intelligence Suite (Risk Predictor +
 Attack Pattern Intelligence + Copilot, advisory-only, no LLM connected;
@@ -259,7 +259,7 @@ adversarial roles/overflow/freeze + fuzz). Zero changes to the
 existing production contracts.
 
 Tests: SDK 315/315 (incl. 14 preflight-CLI tests), dashboard app
-712/712, detector 419/419, intelligence 40/40, monitor 59/59; Foundry 1,680 passed /
+735/735, detector 419/419, intelligence 40/40, monitor 59/59; Foundry 1,680 passed /
 0 failed / 0 skipped (109 suites, exit 0 — fully green, incl. the 35
 native willPay adapter tests; Phase 8.5.96 fixed the former 56
 failures + 2 skips, which were test-rig setup and outdated
@@ -333,9 +333,13 @@ Full-stack unit paymaster: 0xE99EBb90b55cCD63dE0C5e9942809C388f8d81B7
 0xA6b9fe4383Bd81339371ba15F41839c2fF1D38C1, defender 0x56DE1710Bdd9f186f3355307617E333ae3F80F7E,
 reservation 0x61FAa2e4716D2D1270f360Ad1BdcD62066f49bA6, policy
 0x093b59ae669b6ea301cb6285d907a0677181937ae64ca68e5d763746ce5813f3, EP deposit 0.1 PHRS, isLive=true,
-streams OFF, deployed 2026-12-12 steps 1-18, verification 67/67;
-grant registration pending sponsor signature — sponsors nothing yet,
-fail-closed verified, no sponsored UserOp claimed)
+streams OFF, deployed 2026-12-12 steps 1-19, verification 67/67;
+grant registered tx 0xbe2801a8ee58a11f2839f67a9c7784e718a9b0cc304927ad9a297de3cde7066f
+block 34,439,906, live scope discrimination verified; op5 sponsored
+run(1) UserOp via direct handleOps tx
+0x1e3ae6335bba1d4551dab2b80c42454fd3c2691dfa3c39d0f70fb083c7a7a6d1
+block 34,440,348, success=true, actualGasCost 680,425 gwei, I1
+wei-exact, EP deposit now 99,319,575,000,000,000 wei; bundler unproven)
 Native willPay policy ledger: 0x044636D5c9C8c1d8061FACBBa4722183f3242DfA (parity only)
 Deployment record: deployments/atlantic-testnet.json (verified: true, historical commit 91998ce); streams OFF.
 Challenge contracts (not GasPass contracts): ChallengeSponsor 0xfa219F1493D5ee63cEbC266327E40F0A299D431B, ReferenceApp 0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983, SponsorRegistry 0x6971878d08a820dcd2ac83a879752788ade4f6c5.
@@ -360,7 +364,7 @@ GasPassWillPayPolicy (Option B): deployed
 block 34,422,035 — own-funded self-administered policy ledger,
 Decision 0/8/9 parity only, NOT live native 0x53 sponsorship
 (evidence/native-willpay-adapter/RESULT.md).
-GasPass live UserOps: op2 (unit, success) tx 0xa2015281f008e049ee1ccb78c21a7925312465dfae743ef83cb088c3eae18084, block 34,356,572; op3 (singleton, success) tx 0xe929c8765f452cfeb6a022a1db619d6b4b2a020f2d21f0ba726739083dd4f195, block 34,356,647; op4 (unit, real target call run(1), success, direct handleOps, bundler unproven) tx 0x78f75f252e4755a6522b76d886cc01cc607c78bb0ee3f842835767872e4dd168, block 34,421,761. op2/op3 empty-batch no-ops; accounting identity exact to the wei on all three successes (see long description). op1 failed on-chain (AA95 out of gas, block 34,355,831), diagnosed and disclosed.
+GasPass live UserOps: op2 (unit, success) tx 0xa2015281f008e049ee1ccb78c21a7925312465dfae743ef83cb088c3eae18084, block 34,356,572; op3 (singleton, success) tx 0xe929c8765f452cfeb6a022a1db619d6b4b2a020f2d21f0ba726739083dd4f195, block 34,356,647; op4 (unit, real target call run(1), success, direct handleOps, bundler unproven) tx 0x78f75f252e4755a6522b76d886cc01cc607c78bb0ee3f842835767872e4dd168, block 34,421,761; op5 (full-stack unit, real target call run(1), success, direct handleOps, bundler unproven) tx 0x1e3ae6335bba1d4551dab2b80c42454fd3c2691dfa3c39d0f70fb083c7a7a6d1, block 34,440,348, actualGasCost 680,425 gwei, settled 923,845 = 273,845 + 650,000, 680,425 + 243,420 = 923,845 gwei. op2/op3 empty-batch no-ops; accounting identity exact to the wei on all four successes (see long description). op1 failed on-chain (AA95 out of gas, block 34,355,831), diagnosed and disclosed.
 Full records: evidence/challenge-sponsor/RESULTS.md and JSON beside it in the repo. Per-case kata-format pack: evidence/challenge-sponsor/KATA_EVIDENCE.md (Cases 1-2 broadcast: boundary A, control B; Cases 3-6 zero-spend checkPayment: exact edge Decision 0, +1 wei Decision 9, gasLimit 300,001 Decision 8, zero-quota Decision 9 — each with prediction, receipt/call outcome, remainingBudgetWei before/after + block height, and verdict).
 ```
 
@@ -370,7 +374,7 @@ Full records: evidence/challenge-sponsor/RESULTS.md and JSON beside it in the re
 1. Clone https://github.com/Nsarosh/gaspass (public, main, MIT). Read README.md, then SUBMISSION_README.md and EVIDENCE_PACK_INDEX.md. Criterion-by-criterion evidence map + 5-minute judge path: docs/EVALUATOR_CHECKLIST.md.
 2. One-command reproduction (Node >= 20): ./judge-repro.sh from the repo root. It checks the environment, installs SDK dependencies once if needed (the one step that may need network; everything after runs offline), then runs the offline quickstart, a curated simulation/explainability/reconcile/preflight test subset, and the recorded Decision-parity cases, ending in an honest PASS/FAIL verdict with non-zero exit on any failure. No wallet, signing, secrets, or transaction. It does not run the full Foundry/app/SDK suites (step 4).
 3. Offline quickstart alone: npm --prefix sdk install (once, may need network), then npm --prefix sdk run example:quickstart. It simulates the exact quota edge (accept, Decision 0) and the +1 wei over-edge (reject, Decision 9 with remediation), reconciles boundary A and control B wei-exactly, then shows a 1-wei tamper flipping the verdict to mismatch. Expected output: docs/QUICKSTART.md. Preflight-guard CLI demo: npm --prefix sdk run preflight -- --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02 (preflight only, no transaction sent; sdk/PREFLIGHT_CLI.md lists the evidence-parity cases and exit codes).
-4. Test suites: npm --prefix sdk test (315/315; needs Anvil on PATH and forge build artifacts first — docs/QUICKSTART.md section 3 gives the exact order); dashboard app suite 712/712. Foundry: 1,680 passed / 0 failed / 0 skipped (109 suites, fully green, exit 0).
+4. Test suites: npm --prefix sdk test (315/315; needs Anvil on PATH and forge build artifacts first — docs/QUICKSTART.md section 3 gives the exact order); dashboard app suite 735/735. Foundry: 1,680 passed / 0 failed / 0 skipped (109 suites, fully green, exit 0).
 5. On-chain check: fetch the boundary/control tx hashes from any Atlantic RPC/explorer (eth_getTransactionReceipt); confirm receipt status, the QuotaReserved log, and quota/balance state at block-1 vs the receipt block; feed those values into reconcileReceipt (sdk/RECONCILE.md). Reconciliation proves supplied pieces agree; chain truth requires a receipt source you trust.
 6. Deployment verification script: scripts/VerifyDeployment.s.sol (historical result 24/0/0 at deployment commit 91998ce; record in deployments/atlantic-testnet.json).
 Kata evidence pack: evidence/challenge-sponsor/KATA_EVIDENCE.md. Native willPay adapter (deployed policy ledger, parity only): docs/NATIVE_WILLPAY_ADAPTER.md + evidence/native-willpay-adapter/. Live target call: evidence/live-target-call/. Demo video: https://github.com/Nsarosh/gaspass/releases/tag/demo-v3 (script docs/DEMO_SCRIPT.md). Architecture: docs/ARCHITECTURE_OVERVIEW.md. Limitations one-pager: docs/LIMITATIONS.md.
@@ -415,10 +419,15 @@ the same enforcement plus S1-02/03/04 with defender + reservation
 (streams OFF) was deployed 2026-12-12 (paymaster
 0xE99EBb90b55cCD63dE0C5e9942809C388f8d81B7, EP deposit 0.1 PHRS,
 isLive=true, 18/18 txs status 1, outlay 0.122674281 PHRS,
-verification 67/67, evidence/full-stack-redeploy/RESULT.md); its
-sponsor-signed grant registration is pending, so it sponsors
-nothing yet (fail-closed verified) and no live grant discrimination
-or sponsored UserOp through it is claimed. The singleton/unit
+verification 67/67, evidence/full-stack-redeploy/); its
+sponsor-signed grant is registered (tx
+0xbe2801a8ee58a11f2839f67a9c7784e718a9b0cc304927ad9a297de3cde7066f,
+block 34,439,906) with live in/out-of-scope discrimination, and op5
+(a sponsored run(1) UserOp, direct handleOps tx
+0x1e3ae6335bba1d4551dab2b80c42454fd3c2691dfa3c39d0f70fb083c7a7a6d1,
+block 34,440,348, success=true, actualGasCost 680,425 gwei, I1
+wei-exact) is proven through it — bundler transport remains
+unproven. The singleton/unit
 deployment is unchanged and remains scope-blind. Dependency-audit status is unknown (npm audit was
 policy-blocked — unknown, not a pass). In-repo
 audits are agent/model audits, not an independent external audit; no
@@ -458,8 +467,7 @@ Registration status:    [OWNER CONFIRMATION: registered or not; if not, register
   self-defending controller.
 - "Future work": close R-23, bundler
   transport verification, hosted detector service (today's feed is
-  browser-local), full-stack unit grant registration + sponsored
-  UserOp proof through it, timelock deployment, independent
+  browser-local), timelock deployment, independent
   external audit. (Do not promise dates.)
 - Any field asking for a private key / seed / password: **never fill**
   (Google Forms itself warns never to submit passwords).

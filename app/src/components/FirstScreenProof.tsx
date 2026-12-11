@@ -69,8 +69,8 @@ export function FirstScreenProof({
               bundle
             </strong>
             <span>
-              Bounded verified record (op1–op4, op4 real target call via direct handleOps) —
-              no indexer, so nothing beyond these four is claimed.{' '}
+              Bounded verified record (op1–op5, op4/op5 real target calls via direct handleOps, bundler unproven) —
+              no indexer, so nothing beyond these five is claimed.{' '}
               <a href="#/transactions">Look up by hash</a>
             </span>
           </dd>
