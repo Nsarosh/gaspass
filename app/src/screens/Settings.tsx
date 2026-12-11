@@ -7,7 +7,7 @@
  * addresses are config (env) — displayed read-only with their status,
  * because changing them requires .env + rebuild, which the UI says. */
 import { useState } from 'react';
-import { config, missingLiveAddresses } from '../config';
+import { config, configIssues, missingLiveAddresses } from '../config';
 import { clearSavedSettings, useTheme, type Theme } from '../theme';
 import { LIVE_ADDRESSES, explorerAddressUrl } from '../data/liveEvidence';
 import { Badge, Card, CardHead, ConfirmDialog, CopyButton, useToast } from '../components/ui';
@@ -53,6 +53,17 @@ export function Settings({
         <div className="kv-cell"><div className="kv-label">Historical record</div><div className="kv-value">Verified</div><div className="kv-sub">commit {VERIFIED_DEPLOYMENT_RECORD.commitShort} · VerifyDeployment {VERIFIED_DEPLOYMENT_RECORD.result} — a record, not current health</div></div>
         <div className="kv-cell"><div className="kv-label">Live config</div><div className="kv-value">{missing.length === 0 ? 'Complete' : `${missing.length} missing`}</div><div className="kv-sub">{missing.length === 0 ? 'All contract addresses configured in this build' : `Missing: ${missing.join(', ')}`}</div></div>
       </div>
+      {configIssues.length > 0 ? (
+        <div className="banner danger" role="alert">
+          <span>
+            <strong>Invalid build configuration ignored.</strong> These environment
+            variables were set but rejected as invalid and treated as unset/default:{' '}
+            <span className="mono">{configIssues.join(', ')}</span>. Fix them in{' '}
+            <code>.env</code> and rebuild — the dashboard fails closed rather than
+            reading a malformed address, chain, or RPC URL.
+          </span>
+        </div>
+      ) : null}
       <div className="grid cols-2">
         <Card>
           <CardHead title="Data source" sub="Demo never touches the network; live reads the configured contracts" />

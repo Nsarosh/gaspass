@@ -51,23 +51,89 @@ export interface DashboardConfig {
   trustRegistryAddress: Address | null;
 }
 
+/*
+ * Env validation (Phase 8.5.84, S3). Previously every VITE_* value was
+ * trusted blindly: a malformed address was cast to `Address` and
+ * counted as "configured", the zero address (streams OFF) also counted
+ * as configured, a non-numeric VITE_CHAIN_ID became NaN and crashed
+ * chain construction at render time, and any string was accepted as
+ * the RPC URL. Invalid values now fail closed: contract addresses
+ * become null (live mode reports UNCONFIGURED), chain/RPC fall back to
+ * the verified Atlantic defaults, and every rejected variable is named
+ * in `configIssues` so Settings can show it instead of hiding it.
+ * Values are never echoed into issues (names only).
+ */
+const ADDRESS_RE = /^0x[0-9a-fA-F]{40}$/;
+export const ZERO_ADDRESS_VALUE = '0x0000000000000000000000000000000000000000';
+
+/** Parse an env contract address. Null when unset, malformed, or the
+ *  zero address (zero = "not deployed", e.g. streams OFF — it must
+ *  never count as a configured live address). */
+export function parseEnvAddress(raw: string | undefined): Address | null {
+  const v = raw?.trim();
+  if (!v) return null;
+  if (!ADDRESS_RE.test(v)) return null;
+  if (v.toLowerCase() === ZERO_ADDRESS_VALUE) return null;
+  return v as Address;
+}
+
+/** Parse an env chain id. Null when unset or not a positive integer. */
+export function parseEnvChainId(raw: string | undefined): number | null {
+  const v = raw?.trim();
+  if (!v || !/^\d+$/.test(v)) return null;
+  const n = Number(v);
+  return Number.isSafeInteger(n) && n > 0 ? n : null;
+}
+
+/** Parse an env RPC URL. Null when unset or not http(s). */
+export function parseEnvRpcUrl(raw: string | undefined): string | null {
+  const v = raw?.trim();
+  if (!v) return null;
+  try {
+    const u = new URL(v);
+    return u.protocol === 'http:' || u.protocol === 'https:' ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+/** import.meta.env is injected by Vite; guard so this module also
+ *  loads under plain Node (unit tests) instead of throwing. */
+const ENV: Record<string, string | undefined> =
+  (import.meta as { env?: Record<string, string | undefined> }).env ?? {};
+
+/** Names of VITE_* variables that were set but rejected as invalid. */
+export const configIssues: string[] = [];
+
 function envAddress(name: string): Address | null {
-  const raw = (import.meta.env[name] as string | undefined)?.trim();
-  if (!raw) return null;
-  return raw as Address;
+  const raw = ENV[name];
+  const parsed = parseEnvAddress(raw);
+  if (raw?.trim() && parsed === null) configIssues.push(name);
+  return parsed;
 }
 
 function envDataSource(): DataSource {
-  const raw = (import.meta.env.VITE_DATA_SOURCE as string | undefined)?.trim().toLowerCase();
+  const raw = ENV.VITE_DATA_SOURCE?.trim().toLowerCase();
+  if (raw && raw !== 'live' && raw !== 'demo') configIssues.push('VITE_DATA_SOURCE');
   return raw === 'live' ? 'live' : 'demo';
+}
+
+function envRpcUrl(): string {
+  const parsed = parseEnvRpcUrl(ENV.VITE_RPC_URL);
+  if (ENV.VITE_RPC_URL?.trim() && parsed === null) configIssues.push('VITE_RPC_URL');
+  return parsed ?? PHAROS_ATLANTIC_RPC_URL;
+}
+
+function envChainId(): number {
+  const parsed = parseEnvChainId(ENV.VITE_CHAIN_ID);
+  if (ENV.VITE_CHAIN_ID?.trim() && parsed === null) configIssues.push('VITE_CHAIN_ID');
+  return parsed ?? PHAROS_ATLANTIC_CHAIN_ID;
 }
 
 export const config: DashboardConfig = {
   dataSource: envDataSource(),
-  rpcUrl:
-    (import.meta.env.VITE_RPC_URL as string | undefined)?.trim() ||
-    PHAROS_ATLANTIC_RPC_URL,
-  chainId: Number(import.meta.env.VITE_CHAIN_ID ?? PHAROS_ATLANTIC_CHAIN_ID),
+  rpcUrl: envRpcUrl(),
+  chainId: envChainId(),
   entryPointAddress:
     envAddress('VITE_ENTRYPOINT_ADDRESS') ?? ENTRYPOINT_V07_ADDRESS,
   registryAddress: envAddress('VITE_REGISTRY_ADDRESS'),
@@ -80,14 +146,16 @@ export const config: DashboardConfig = {
 /** Addresses that must be configured before any live read is attempted. */
 export function missingLiveAddresses(cfg: DashboardConfig): string[] {
   const missing: string[] = [];
-  if (!cfg.registryAddress) missing.push('VITE_REGISTRY_ADDRESS');
-  if (!cfg.paymasterAddress) missing.push('VITE_PAYMASTER_ADDRESS');
-  if (!cfg.streamControllerAddress) missing.push('VITE_STREAM_CONTROLLER_ADDRESS');
-  if (!cfg.nftAddress) missing.push('VITE_NFT_ADDRESS');
+  // Zero/malformed addresses count as missing even when a caller built
+  // the config by hand (8.5.84, S3) — "configured" must mean usable.
+  if (!parseEnvAddress(cfg.registryAddress ?? undefined)) missing.push('VITE_REGISTRY_ADDRESS');
+  if (!parseEnvAddress(cfg.paymasterAddress ?? undefined)) missing.push('VITE_PAYMASTER_ADDRESS');
+  if (!parseEnvAddress(cfg.streamControllerAddress ?? undefined)) missing.push('VITE_STREAM_CONTROLLER_ADDRESS');
+  if (!parseEnvAddress(cfg.nftAddress ?? undefined)) missing.push('VITE_NFT_ADDRESS');
   return missing;
 }
 
-export const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000' as Address;
+export const ZERO_ADDRESS = ZERO_ADDRESS_VALUE as Address;
 export const ZERO_BYTES32 =
   '0x0000000000000000000000000000000000000000000000000000000000000000' as Hex;
 

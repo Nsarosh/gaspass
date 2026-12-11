@@ -94,3 +94,31 @@ export function useLoad<T>(loader: () => Promise<T>, deps: unknown[]): LoadState
   const reload = useCallback(() => setTick((t) => t + 1), []);
   return { data, error, loading, needsQuery: isNoQueryError(error), reload };
 }
+
+/**
+ * Debounce a value (Phase 8.5.84, S3 — RPC volume). The shared query
+ * bar feeds every screen's adapter reads; editing a valid policy ID
+ * character-by-character previously fired a full screen reload
+ * (dozens of RPC calls in live mode) per keystroke. Screens now
+ * receive the parsed query debounced by `delayMs`; validation errors
+ * still render instantly from the undebounced parse.
+ *
+ * `resetKey` bypasses the debounce when it changes: switching
+ * demo<->live must apply the new query immediately, otherwise screens
+ * would briefly read the live adapter with demo identifiers (or vice
+ * versa) — a demo/live leakage window.
+ */
+export function useDebouncedValue<T>(value: T, delayMs: number, resetKey: unknown): T {
+  const [debounced, setDebounced] = useState(value);
+  const [seenResetKey, setSeenResetKey] = useState(resetKey);
+  useEffect(() => {
+    if (resetKey !== seenResetKey) {
+      setSeenResetKey(resetKey);
+      setDebounced(value);
+      return;
+    }
+    const id = window.setTimeout(() => setDebounced(value), delayMs);
+    return () => window.clearTimeout(id);
+  }, [value, delayMs, resetKey, seenResetKey]);
+  return resetKey !== seenResetKey ? value : debounced;
+}

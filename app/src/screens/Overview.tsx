@@ -41,6 +41,7 @@ import {
   opAccounting, verifyLiveEvidence,
 } from '../data/liveEvidence';
 import { derivePosture, snapshotPosture, VERIFIED_DEPLOYMENT_RECORD } from '../trust';
+import { UNLIMITED } from '../adapter';
 import { PostureBlock, ProvenanceLine } from '../components/TrustStatus';
 import type { ScreenProps } from './common';
 
@@ -151,12 +152,16 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
     return null;
   }, [txs.data, demo]);
 
+  // 8.5.84 (S3): unavailable history (live, no indexer) is UNKNOWN,
+  // never 0 — the operational-posture card previously rendered
+  // "0 request(s)" rejected in live mode from the empty unavailable
+  // list, while the stat card above it correctly showed unavailable.
   const rejectedCount = useMemo(() => {
-    if (!events.data) return null;
+    if (!events.data || events.data.unavailableReason) return null;
     return events.data.items.filter((e) => e.kind === 'rejection').length;
   }, [events.data]);
   const criticalCount = useMemo(() => {
-    if (!events.data) return null;
+    if (!events.data || events.data.unavailableReason) return null;
     return events.data.items.filter((e) => e.severity === 'critical').length;
   }, [events.data]);
 
@@ -173,8 +178,12 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
         defenderTripped: defender.data
           ? defender.data.circuitBreakerTripped || defender.data.halted
           : null,
+        // Read completed with null data = no defender configured
+        // (known-absent), distinct from unread (8.5.84, S3).
+        defenderAbsent:
+          !demo && !defender.loading && !defender.error && defender.data === null,
       }),
-    [demo, connection.data, verification.data, paymaster.data, defender.data],
+    [demo, connection.data, verification.data, paymaster.data, defender.data, defender.loading, defender.error],
   );
   const snapshot = useMemo(() => snapshotPosture(), [refreshTick]);
 
@@ -209,7 +218,13 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
     ] as const;
     return rows.map((row) => ({
       ...row,
-      pct: Number((row.value * 10000n) / b.total) / 100,
+      // Reserved can be UNLIMITED against a finite budget (unlimited
+      // base quota): a percentage is then meaningless and the raw
+      // computation yields Infinity% (8.5.84, S3). Null renders as —.
+      pct:
+        row.value === UNLIMITED
+          ? null
+          : Number((row.value * 10000n) / b.total) / 100,
     }));
   }, [budget.data]);
 
@@ -484,8 +499,8 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
                   {allocRows.map((row) => (
                     <div className="alloc-row" key={row.label}>
                       <span className="alloc-label">{row.label}</span>
-                      <span className="alloc-track"><span style={{ width: `${Math.min(100, row.pct)}%`, background: row.color }} /></span>
-                      <span className="alloc-value">{formatWeiShort(row.value)} · {row.pct.toFixed(1)}%</span>
+                      <span className="alloc-track"><span style={{ width: `${row.pct === null ? 100 : Math.min(100, row.pct)}%`, background: row.color }} /></span>
+                      <span className="alloc-value">{formatWeiShort(row.value)} · {row.pct === null ? '—' : `${row.pct.toFixed(1)}%`}</span>
                     </div>
                   ))}
                   <p className="secondary text-125 mt-5">

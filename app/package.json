@@ -15,7 +15,7 @@
     "vite": "^6.0.0"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22.18"
   },
   "name": "@pharos-gaspass/dashboard",
   "private": true,
@@ -25,11 +25,13 @@
     "generate:abis": "node scripts/generate-abis.mjs",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run test:optimizer && npm run test:rejections && npm run test:intelligence && npm run test:evidence && npm run test:proof && npm run test:hardening",
     "test:optimizer": "node src/policyOptimizer/engine.test.ts",
     "test:rejections": "node src/rejections.test.ts",
     "test:intelligence": "node src/sponsorIntelligence.test.ts",
     "test:evidence": "node src/data/liveEvidence.test.ts",
-    "test:proof": "node src/data/proofEvidence.test.ts"
+    "test:proof": "node src/data/proofEvidence.test.ts",
+    "test:hardening": "node src/hardening.test.ts"
   },
   "type": "module",
   "version": "0.1.0"

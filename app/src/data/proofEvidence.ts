@@ -134,16 +134,16 @@ export const PROOF_LEDGER_HEADLINE = {
 } as const;
 
 /* ------------------------------------------------------------------ */
-/* Test evidence — final Phase 8.5.81 battery                                */
+/* Test evidence — final Phase 8.5.84 battery                                */
 /* ------------------------------------------------------------------ */
 
 export const TEST_EVIDENCE = {
   foundry: {
-    passed: 1_443,
+    passed: 1_469,
     failed: 56,
     skipped: 2,
-    total: 1_501,
-    note: 'Phase 8.5.81 final A-Z: 1,443/56/2 (103 suites). Baseline at 8.5.80 was 1,437/56/2; +6 regression tests, failing set byte-identical to baseline, 0 new failures, no test weakened.',
+    total: 1_527,
+    note: 'Phase 8.5.84 hardening: 1,469/56/2 (104 suites). Baseline c5ca41e was 1,443/56/2; +26 reported tests from the new regression file (5 new + 21 inherited), failing count unchanged at the known baseline, no test weakened.',
   },
   quotaProof: {
     scenarios: '16/16 PASS',
@@ -151,8 +151,8 @@ export const TEST_EVIDENCE = {
     note: '26 scenarios + 13 adversarial + 13 gas + 1 fully-configured deadlock pin. Anvil real-tx evidence for scenarios 1, 2, 4, 5, 6, 11, 14, 16 (scripts/QuotaProofSim.s.sol).',
   },
   sdk: {
-    vitest: '156/156 (13 files)',
-    note: 'Phase 8.5.81: 156/156; build, typecheck and typecheck:examples all exit 0 (30 pre-existing example/test type errors fixed).',
+    vitest: '185/185 (14 files)',
+    note: 'Phase 8.5.84: 185/185; build, typecheck and typecheck:examples all exit 0.',
   },
   app: {
     typecheck: 'exit 0',
@@ -162,13 +162,14 @@ export const TEST_EVIDENCE = {
     intelligence: '49/49',
     evidence: '84/84',
     proof: '76/76',
-    note: 'App battery re-run at Phase 8.5.81 (S2 final A-Z): 235/235 checks (19 optimizer + 7 rejections + 49 intelligence + 84 live-evidence + 76 proof-evidence), typecheck exit 0, build exit 0.',
+    hardening: '53/53',
+    note: 'App battery re-run at Phase 8.5.84: 288/288 checks (19 optimizer + 7 rejections + 49 intelligence + 84 live-evidence + 76 proof-evidence + 53 hardening), typecheck exit 0, build exit 0.',
   },
-  source: 'Phase 8.5.81 coordinator-verified battery',
+  source: 'Phase 8.5.84 coordinator-verified battery',
 } as const;
 
 /* ------------------------------------------------------------------ */
-/* Gas benchmarks — Phase 8.5.78 base, QuotaEngine re-measured 8.5.81                            */
+/* Gas benchmarks — Phase 8.5.78 base, QuotaEngine re-measured 8.5.84                            */
 /* ------------------------------------------------------------------ */
 
 export const GAS_BENCHMARKS = {
@@ -181,10 +182,10 @@ export const GAS_BENCHMARKS = {
   markValidated: 30_949,
   settleDirect: 112_613,
   engineCheckFullyConfigured: 105_686,
-  engineCheckRealistic: 57_087,
+  engineCheckRealistic: 57_109,
   engineConsumeFullyConfiguredFirstWrite: 243_636,
   engineConsumeRealistic: 88_010,
-  source: 'reports/GAS_BENCHMARK_REPORT.md; contracts/QUOTA_ENGINE_SPEC.md §8.5.81 re-measurement',
+  source: 'reports/GAS_BENCHMARK_REPORT.md; Phase 8.5.84 realistic check re-measurement',
 } as const;
 
 /* ------------------------------------------------------------------ */

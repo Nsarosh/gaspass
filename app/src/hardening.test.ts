@@ -1,0 +1,295 @@
+/**
+ * hardening.test.ts — Phase 8.5.84 Sergeant 3 regression tests
+ * (frontend/data integrity, performance, DevSecOps).
+ *
+ * Runnable without any test framework:
+ *   node src/hardening.test.ts
+ * (Node >= 22.18 strips types natively.)
+ *
+ * Coverage:
+ * - formatWei/formatWeiShort: dust never renders as zero, negative
+ *   values keep sign and magnitude (I1 residue display).
+ * - formatTimestamp/formatCountdown: out-of-range chain values render
+ *   as explicit unknowns instead of throwing / Infinity.
+ * - config env parsers: malformed/zero addresses, non-numeric chain
+ *   id, non-http(s) RPC all fail closed; missingLiveAddresses treats
+ *   zero/malformed as missing.
+ * - derivePosture: known-absent defender is DEGRADED (not forever
+ *   UNKNOWN/pending); HEALTHY still requires every input known-good.
+ * - parseSavedDraft: malformed localStorage drafts are discarded,
+ *   legacy drafts parse with source 'unknown'.
+ * - InflightDeduper: concurrent identical reads share one loader
+ *   invocation; entries evict on settle (resolve AND reject) so a
+ *   later refresh always re-reads — no stale cache.
+ */
+import {
+  formatCountdown,
+  formatTimestamp,
+  formatWei,
+  formatWeiShort,
+} from './format.ts';
+import {
+  missingLiveAddresses,
+  parseEnvAddress,
+  parseEnvChainId,
+  parseEnvRpcUrl,
+  type DashboardConfig,
+} from './config.ts';
+import { derivePosture } from './trust.ts';
+import { parseSavedDraft } from './policyOptimizer/draft.ts';
+import { InflightDeduper } from './adapters/liveAdapter.ts';
+
+let passed = 0;
+let failed = 0;
+function check(name: string, cond: boolean, detail = ''): void {
+  if (cond) {
+    passed += 1;
+    console.log(`  ok - ${name}`);
+  } else {
+    failed += 1;
+    console.log(`  FAIL - ${name}${detail ? ` (${detail})` : ''}`);
+  }
+}
+function eq(name: string, actual: unknown, expected: unknown): void {
+  check(name, actual === expected, `got ${String(actual)}, want ${String(expected)}`);
+}
+
+const PHRS = 10n ** 18n;
+
+// --- formatWei / formatWeiShort ---
+eq('formatWei zero', formatWei(0n), '0 PHRS');
+eq('formatWei dust is not zero', formatWei(1n), '<0.0001 PHRS');
+eq('formatWei negative residue keeps sign', formatWei(-807_000_000_000n), '>-0.0001 PHRS');
+eq('formatWei -1.5 PHRS exact', formatWei(-3n * PHRS / 2n), '-1.5 PHRS');
+eq('formatWei 1.23456 rounds half-up', formatWei(1234560000000000000n), '1.2346 PHRS');
+eq('formatWei -1.23456 rounds on magnitude', formatWei(-1234560000000000000n), '-1.2346 PHRS');
+eq('formatWeiShort -5 PHRS', formatWeiShort(-5n * PHRS), '-5.0000 PHRS');
+eq('formatWeiShort negative dust', formatWeiShort(-1n), '>-0.0001 PHRS');
+eq('formatWeiShort zero', formatWeiShort(0n), '0 PHRS');
+
+// --- formatTimestamp / formatCountdown ---
+eq('formatTimestamp 0 = No expiry', formatTimestamp(0n), 'No expiry');
+check(
+  'formatTimestamp huge does not throw',
+  formatTimestamp(999999999999999n).startsWith('Unknown date'),
+);
+check(
+  'formatTimestamp negative is unknown',
+  formatTimestamp(-5n).startsWith('Unknown date'),
+);
+eq('formatCountdown expired', formatCountdown(100n, 200n), 'expired');
+eq('formatCountdown 1d2h3m', formatCountdown(86400n + 7200n + 180n, 0n), '1d 2h 3m');
+check(
+  'formatCountdown far-future stays exact (no Infinity)',
+  !formatCountdown(2n ** 200n, 0n).includes('Infinity'),
+);
+
+// --- config parsers ---
+eq('parseEnvAddress unset', parseEnvAddress(undefined), null);
+eq('parseEnvAddress empty', parseEnvAddress('  '), null);
+eq('parseEnvAddress malformed', parseEnvAddress('0x1234'), null);
+eq('parseEnvAddress non-hex', parseEnvAddress('not-an-address'), null);
+eq(
+  'parseEnvAddress zero = not deployed',
+  parseEnvAddress('0x0000000000000000000000000000000000000000'),
+  null,
+);
+eq(
+  'parseEnvAddress valid',
+  parseEnvAddress('0x0000000071727De22E5E9d8BAf0edAc6f37da032'),
+  '0x0000000071727De22E5E9d8BAf0edAc6f37da032',
+);
+eq('parseEnvChainId valid', parseEnvChainId('688689'), 688689);
+eq('parseEnvChainId NaN rejected', parseEnvChainId('abc'), null);
+eq('parseEnvChainId float rejected', parseEnvChainId('688689.5'), null);
+eq('parseEnvChainId zero rejected', parseEnvChainId('0'), null);
+eq('parseEnvChainId negative rejected', parseEnvChainId('-1'), null);
+eq('parseEnvRpcUrl https', parseEnvRpcUrl('https://example.com'), 'https://example.com');
+eq('parseEnvRpcUrl ws rejected', parseEnvRpcUrl('ws://example.com'), null);
+eq('parseEnvRpcUrl garbage rejected', parseEnvRpcUrl(':::'), null);
+
+const baseCfg: DashboardConfig = {
+  dataSource: 'live',
+  rpcUrl: 'https://example.com',
+  chainId: 688689,
+  entryPointAddress: '0x0000000071727De22E5E9d8BAf0edAc6f37da032',
+  registryAddress: '0x1111111111111111111111111111111111111111',
+  paymasterAddress: '0x2222222222222222222222222222222222222222',
+  streamControllerAddress: '0x3333333333333333333333333333333333333333',
+  nftAddress: '0x4444444444444444444444444444444444444444',
+  trustRegistryAddress: null,
+};
+eq('missingLiveAddresses complete config', missingLiveAddresses(baseCfg).length, 0);
+eq(
+  'missingLiveAddresses zero stream = missing',
+  missingLiveAddresses({
+    ...baseCfg,
+    streamControllerAddress:
+      '0x0000000000000000000000000000000000000000' as DashboardConfig['streamControllerAddress'],
+  }).join(','),
+  'VITE_STREAM_CONTROLLER_ADDRESS',
+);
+eq(
+  'missingLiveAddresses malformed = missing',
+  missingLiveAddresses({
+    ...baseCfg,
+    registryAddress: 'bogus' as DashboardConfig['registryAddress'],
+  }).join(','),
+  'VITE_REGISTRY_ADDRESS',
+);
+
+// --- derivePosture defender-absent ---
+const connected = {
+  status: 'connected' as const,
+  chainId: 688689,
+  blockNumber: 1n,
+  rpcUrl: 'https://example.com',
+  checkedAt: new Date(),
+};
+const verified = { verified: true, checks: [] };
+eq(
+  'posture healthy when all known-good',
+  derivePosture({
+    source: 'live',
+    connection: connected,
+    verification: verified,
+    paymasterLive: true,
+    defenderTripped: false,
+  }).state,
+  'HEALTHY',
+);
+eq(
+  'posture known-absent defender is DEGRADED, not pending',
+  derivePosture({
+    source: 'live',
+    connection: connected,
+    verification: verified,
+    paymasterLive: true,
+    defenderTripped: null,
+    defenderAbsent: true,
+  }).state,
+  'DEGRADED',
+);
+eq(
+  'posture unread defender stays UNKNOWN',
+  derivePosture({
+    source: 'live',
+    connection: connected,
+    verification: verified,
+    paymasterLive: true,
+    defenderTripped: null,
+  }).state,
+  'UNKNOWN',
+);
+eq(
+  'posture absent defender + unread paymaster stays UNKNOWN',
+  derivePosture({
+    source: 'live',
+    connection: connected,
+    verification: verified,
+    paymasterLive: null,
+    defenderTripped: null,
+    defenderAbsent: true,
+  }).state,
+  'UNKNOWN',
+);
+eq(
+  'posture demo never HEALTHY',
+  derivePosture({
+    source: 'demo',
+    connection: null,
+    verification: null,
+    paymasterLive: true,
+    defenderTripped: false,
+  }).state,
+  'NOT CONNECTED',
+);
+
+// --- parseSavedDraft ---
+eq('draft null', parseSavedDraft(null), null);
+eq('draft garbage JSON', parseSavedDraft('{nope'), null);
+eq('draft missing fields discarded', parseSavedDraft('{"savedAt":"x"}'), null);
+eq(
+  'draft bad policy id discarded',
+  parseSavedDraft(
+    JSON.stringify({ savedAt: new Date().toISOString(), policyId: '0x12', recommendations: [] }),
+  ),
+  null,
+);
+eq(
+  'draft bad recommendation discarded',
+  parseSavedDraft(
+    JSON.stringify({
+      savedAt: new Date().toISOString(),
+      policyId: `0x${'1'.repeat(64)}`,
+      recommendations: [{ field: 'x' }],
+    }),
+  ),
+  null,
+);
+const legacy = parseSavedDraft(
+  JSON.stringify({
+    savedAt: new Date().toISOString(),
+    policyId: `0x${'1'.repeat(64)}`,
+    recommendations: [{ field: 'perUserCap', from: '1', to: '2' }],
+  }),
+);
+eq('legacy draft source unknown', legacy?.source, 'unknown');
+const demoDraft = parseSavedDraft(
+  JSON.stringify({
+    savedAt: new Date().toISOString(),
+    policyId: `0x${'1'.repeat(64)}`,
+    source: 'demo',
+    recommendations: [],
+  }),
+);
+eq('demo draft source preserved', demoDraft?.source, 'demo');
+
+// --- InflightDeduper ---
+async function deduperTests(): Promise<void> {
+  const d = new InflightDeduper();
+  let calls = 0;
+  const loader = async () => {
+    calls += 1;
+    await new Promise((r) => setTimeout(r, 10));
+    return calls;
+  };
+  const [a, b, c] = await Promise.all([
+    d.run('k', loader),
+    d.run('k', loader),
+    d.run('k', loader),
+  ]);
+  eq('dedupe: 3 concurrent same-key reads = 1 loader call', calls, 1);
+  check('dedupe: all awaiters share the result', a === 1 && b === 1 && c === 1);
+  eq('dedupe: entry evicted after settle', d.size, 0);
+  const again = await d.run('k', loader);
+  eq('dedupe: post-settle call re-reads (no stale cache)', again, 2);
+
+  let failCalls = 0;
+  const failing = async () => {
+    failCalls += 1;
+    throw new Error('boom');
+  };
+  const results = await Promise.allSettled([d.run('f', failing), d.run('f', failing)]);
+  eq('dedupe: concurrent failures share 1 call', failCalls, 1);
+  check(
+    'dedupe: both awaiters see the rejection',
+    results.every((r) => r.status === 'rejected'),
+  );
+  eq('dedupe: failed entry evicted', d.size, 0);
+  await d.run('f', failing).catch(() => undefined);
+  eq('dedupe: retry after failure re-invokes loader', failCalls, 2);
+
+  const [x, y] = await Promise.all([
+    d.run('a', async () => 'a'),
+    d.run('b', async () => 'b'),
+  ]);
+  check('dedupe: distinct keys do not collide', x === 'a' && y === 'b');
+}
+
+await deduperTests();
+
+console.log(`\nhardening.test.ts: ${passed} passed, ${failed} failed`);
+// Throw (not process.exit): the app has no @types/node (see
+// rejections.test.ts); an uncaught throw exits Node non-zero.
+if (failed > 0) throw new Error(`${failed} hardening check(s) failed`);

@@ -433,7 +433,7 @@ export function ProofVerification() {
                   </tr>
                   <tr>
                     <td><strong>App (Phase 8.5.81)</strong></td>
-                    <td className="num">typecheck {TEST_EVIDENCE.app.typecheck} · build {TEST_EVIDENCE.app.build} · optimizer {TEST_EVIDENCE.app.optimizer} · rejections {TEST_EVIDENCE.app.rejections} · intelligence {TEST_EVIDENCE.app.intelligence} · evidence {TEST_EVIDENCE.app.evidence} · proof {TEST_EVIDENCE.app.proof} (235/235)</td>
+                    <td className="num">typecheck {TEST_EVIDENCE.app.typecheck} · build {TEST_EVIDENCE.app.build} · optimizer {TEST_EVIDENCE.app.optimizer} · rejections {TEST_EVIDENCE.app.rejections} · intelligence {TEST_EVIDENCE.app.intelligence} · evidence {TEST_EVIDENCE.app.evidence} · proof {TEST_EVIDENCE.app.proof} · hardening {TEST_EVIDENCE.app.hardening} (288/288)</td>
                     <td>{TEST_EVIDENCE.app.note}</td>
                   </tr>
                 </tbody>
@@ -460,7 +460,7 @@ export function ProofVerification() {
                   <tr><td>markValidated</td><td className="num" style={{ textAlign: 'right' }}>{GAS_BENCHMARKS.markValidated.toLocaleString('en-US')}</td><td /></tr>
                   <tr><td>settle (direct)</td><td className="num" style={{ textAlign: 'right' }}>{GAS_BENCHMARKS.settleDirect.toLocaleString('en-US')}</td><td /></tr>
                   <tr><td>QuotaEngine check() — fully configured</td><td className="num" style={{ textAlign: 'right' }}>{GAS_BENCHMARKS.engineCheckFullyConfigured.toLocaleString('en-US')}</td><td>Does NOT fit the 60k stipend — see Open limitations</td></tr>
-                  <tr><td>QuotaEngine check() — realistic</td><td className="num" style={{ textAlign: 'right' }}>{GAS_BENCHMARKS.engineCheckRealistic.toLocaleString('en-US')}</td><td>Fits (2,913 margin)</td></tr>
+                  <tr><td>QuotaEngine check() — realistic</td><td className="num" style={{ textAlign: 'right' }}>{GAS_BENCHMARKS.engineCheckRealistic.toLocaleString('en-US')}</td><td>Fits (2,891 margin)</td></tr>
                   <tr><td>QuotaEngine consume() — fully configured, first write</td><td className="num" style={{ textAlign: 'right' }}>{GAS_BENCHMARKS.engineConsumeFullyConfiguredFirstWrite.toLocaleString('en-US')}</td><td>Exceeds the 150k forward stipend — see Open limitations</td></tr>
                   <tr><td>QuotaEngine consume() — realistic</td><td className="num" style={{ textAlign: 'right' }}>{GAS_BENCHMARKS.engineConsumeRealistic.toLocaleString('en-US')}</td><td>Fits the 150k forward stipend</td></tr>
                 </tbody>

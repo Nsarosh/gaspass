@@ -13,7 +13,7 @@ import { config } from './config';
 import { DemoAdapter } from './adapters/demoAdapter';
 import { LiveAdapter } from './adapters/liveAdapter';
 import { parseQuery, DEMO_QUERY, EMPTY_QUERY, type Query } from './query';
-import { useLoad } from './hooks';
+import { useDebouncedValue, useLoad } from './hooks';
 import { useDashboardSettings, ThemeProvider } from './theme';
 import { Layout, ROUTE_TITLES, type RouteId } from './components/Layout';
 import { NotFound } from './screens/NotFound';
@@ -73,6 +73,10 @@ function Shell() {
   );
 
   const parsed = useMemo(() => parseQuery(query), [query]);
+  // Screens read through the debounced parse (8.5.84, S3): typing in
+  // the query bar must not fire a full adapter reload per keystroke.
+  // Data-source switches reset immediately (no demo/live leakage).
+  const debouncedParsed = useDebouncedValue(parsed, 400, dataSource);
 
   const connection = useLoad(() => adapter.getConnection(), [adapter, refreshTick]);
   const verification = useLoad(() => adapter.getVerification(), [adapter, refreshTick]);
@@ -125,7 +129,7 @@ function Shell() {
     [setRpcOverride],
   );
 
-  const screenProps = { adapter, query: parsed, refreshTick };
+  const screenProps = { adapter, query: debouncedParsed, refreshTick };
   const refreshing = connection.loading || verification.loading;
 
   return (

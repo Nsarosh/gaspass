@@ -17,8 +17,8 @@
  * NOT CONNECTED — never HEALTHY.
  */
 import type { ConnectionState, VerificationState } from './adapter';
-import { MONITOR_SNAPSHOT } from './data/liveEvidence';
-import { REPO_FACTS, VERIFY_DEPLOYMENT } from './data/proofEvidence';
+import { MONITOR_SNAPSHOT } from './data/liveEvidence.ts';
+import { REPO_FACTS, VERIFY_DEPLOYMENT } from './data/proofEvidence.ts';
 
 export type TrustState =
   | 'HEALTHY'
@@ -61,8 +61,16 @@ export interface PostureInput {
   verification: VerificationState | null;
   /** null = not read yet / unavailable. */
   paymasterLive: boolean | null;
-  /** null = not read yet / unavailable / not configured. */
+  /** null = not read yet / unavailable. */
   defenderTripped: boolean | null;
+  /**
+   * True when the defender read COMPLETED and no defender is
+   * configured on the paymaster (8.5.84, S3). Distinct from
+   * defenderTripped === null (unread): previously a known-absent
+   * defender was reported forever as "not read yet" (UNKNOWN/pending),
+   * which is a false state. Known-absent protection is DEGRADED.
+   */
+  defenderAbsent?: boolean;
 }
 
 export interface Posture {
@@ -125,11 +133,22 @@ export function derivePosture(input: PostureInput): Posture {
       evidence: 'On-chain paymaster read',
     };
   }
-  if (input.paymasterLive === null || input.defenderTripped === null) {
+  if (
+    input.paymasterLive === null ||
+    (input.defenderTripped === null && input.defenderAbsent !== true)
+  ) {
     return {
       state: 'UNKNOWN',
       reason: 'Paymaster/defender state has not been read yet.',
       evidence: 'On-chain reads (pending)',
+    };
+  }
+  if (input.defenderAbsent === true) {
+    return {
+      state: 'DEGRADED',
+      reason:
+        'Verified deployment and paymaster live, but no defender is configured on the paymaster — circuit-breaker protection is absent.',
+      evidence: 'On-chain defender read (none configured)',
     };
   }
   return {

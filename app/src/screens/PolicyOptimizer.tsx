@@ -21,6 +21,7 @@ import { useMemo, useState } from 'react';
 import { NoQueryError, useLoad } from '../hooks';
 import { formatWei } from '../format';
 import { analyzePolicy } from '../policyOptimizer/engine';
+import { parseSavedDraft, type SavedDraft } from '../policyOptimizer/draft';
 import {
   Badge, Card, CardHead, ConfirmDialog, CopyButton, EmptyState, ErrorCard,
   ProgressBar, SkeletonCard, Tooltip, useToast,
@@ -32,16 +33,11 @@ import type { ScreenProps } from './common';
 
 const DRAFT_KEY = 'gaspass.optimizerDraft.v1';
 
-interface SavedDraft {
-  savedAt: string;
-  policyId: string;
-  recommendations: { field: string; from: string; to: string }[];
-}
-
 function loadDraft(): SavedDraft | null {
   try {
-    const raw = localStorage.getItem(DRAFT_KEY);
-    return raw ? (JSON.parse(raw) as SavedDraft) : null;
+    // Shape-validated parse (8.5.84, S3): malformed stored drafts are
+    // discarded instead of crashing the screen.
+    return parseSavedDraft(localStorage.getItem(DRAFT_KEY));
   } catch {
     return null;
   }
@@ -111,6 +107,7 @@ export function PolicyOptimizer({ adapter, query, refreshTick }: ScreenProps) {
     const draft: SavedDraft = {
       savedAt: new Date().toISOString(),
       policyId: query.policyId,
+      source: adapter.source,
       recommendations: tightening.map((r) => ({ field: r.field, from: r.currentLabel, to: r.recommendedLabel })),
     };
     try {
@@ -399,7 +396,8 @@ export function PolicyOptimizer({ adapter, query, refreshTick }: ScreenProps) {
                 </h2>
                 <p className="secondary" style={{ fontSize: 13 }}>
                   Saved {new Date(savedDraft.savedAt).toISOString().replace('T', ' ').replace(/\.\d+Z$/, ' UTC')} for
-                  policy <span className="mono">{savedDraft.policyId.slice(0, 10)}…{savedDraft.policyId.slice(-6)}</span>.
+                  policy <span className="mono">{savedDraft.policyId.slice(0, 10)}…{savedDraft.policyId.slice(-6)}</span>{' '}
+                  from {savedDraft.source === 'demo' ? 'DEMO sample data' : savedDraft.source === 'live' ? 'live reads' : 'an unrecorded source (older draft)'}.
                   The on-chain policy is unchanged.
                 </p>
                 <div className="table-wrap" style={{ marginTop: 8 }}>

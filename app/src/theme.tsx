@@ -16,7 +16,7 @@
  * animation anywhere in the system — one flat accent, one focus ring,
  * restrained motion (reduced-motion respected). */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { config, type DataSource } from './config';
+import { config, parseEnvRpcUrl, type DataSource } from './config';
 
 export type Theme = 'dark' | 'light';
 
@@ -76,7 +76,10 @@ export function loadDataSource(): DataSource {
 
 export function loadRpcOverride(): string | null {
   try {
-    return localStorage.getItem(RPC_KEY);
+    // Validate on load too (8.5.84, S3): Settings validates on save,
+    // but a hand-edited/corrupted stored value previously flowed
+    // straight into the live adapter as the RPC endpoint.
+    return parseEnvRpcUrl(localStorage.getItem(RPC_KEY) ?? undefined);
   } catch {
     return null;
   }

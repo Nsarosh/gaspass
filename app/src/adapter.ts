@@ -274,7 +274,12 @@ export interface TransactionRecord {
   gasNote?: string;
   /** postOp mode from the paymaster's SpendSettled event (null when no settlement found). */
   settlementMode?: 'opSucceeded' | 'opReverted' | 'postOpReverted';
-  /** True when a SpendSettled event was found for this UserOp hash. */
+  /**
+   * Tri-state (8.5.84, S3): true = SpendSettled found; false = lookup
+   * completed and none exists; undefined = not recorded for this row
+   * OR the settlement lookup itself failed (unknown — never render
+   * undefined as "no settlement").
+   */
   settlementFound?: boolean;
   /** Conservative postOp gas reserve (wei) charged with this settlement (Finding 1). Present only when a SpendSettled event was found. */
   postOpGasReserveCost?: bigint;

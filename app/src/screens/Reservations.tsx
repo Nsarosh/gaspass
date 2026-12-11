@@ -250,10 +250,10 @@ export function Reservations({ adapter, query, refreshTick }: ScreenProps) {
     });
     return [...filtered].sort((a, b) =>
       sortKey === 'reserved-desc'
-        ? Number(b.reservedAmount - a.reservedAmount)
+        ? (b.reservedAmount < a.reservedAmount ? -1 : b.reservedAmount > a.reservedAmount ? 1 : 0)
         : sortKey === 'settled-desc'
-          ? Number(b.settledAmount - a.settledAmount)
-          : Number(a.expiresAt - b.expiresAt),
+          ? (b.settledAmount < a.settledAmount ? -1 : b.settledAmount > a.settledAmount ? 1 : 0)
+          : (a.expiresAt < b.expiresAt ? -1 : a.expiresAt > b.expiresAt ? 1 : 0),
     );
   }, [list.data, search, statusFilter, sortKey]);
 

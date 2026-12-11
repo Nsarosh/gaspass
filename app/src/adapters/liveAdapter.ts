@@ -57,21 +57,21 @@ import {
   type TrustTarget,
   type UtilizationPoint,
   type VerificationState,
-} from '../adapter';
+} from '../adapter.ts';
 import {
   computeBudgetUtilization,
   computeI1Status,
   isQuotaViolationCode,
   isRejectedAttempt,
   summarizeStreamStatus,
-} from '../sponsorIntelligence';
+} from '../sponsorIntelligence.ts';
 import {
   gasPassNftAbi,
   gasPassPaymasterAbi,
   gasPassRegistryAbi,
   gasStreamControllerAbi,
   selfDefendingControllerAbi,
-} from '../abis.generated';
+} from '../abis.generated.ts';
 import {
   config as defaultConfig,
   missingLiveAddresses,
@@ -79,7 +79,7 @@ import {
   PHAROS_ATLANTIC_EXPLORER_URL,
   ZERO_BYTES32,
   type DashboardConfig,
-} from '../config';
+} from '../config.ts';
 
 const NO_INDEXER =
   'No UserOperation indexer is configured. Transaction and event history cannot be read from the contracts alone — it needs an indexer over EntryPoint UserOperationEvent logs. Nothing is shown rather than invented.';
@@ -132,10 +132,48 @@ function isExpired(expiry: bigint, now: bigint): boolean {
   return expiry !== 0n && now > expiry;
 }
 
+
+/**
+ * In-flight request deduplication (Phase 8.5.84, S3 — performance).
+ *
+ * Screens and the shell mount in the same commit and independently ask
+ * for the same reads (connection, verification, policy, quota, budget,
+ * paymaster, defender, and the aggregated intelligence read re-asks
+ * for most of them). Measured on the Overview load path, one refresh
+ * issued ~109 JSON-RPC calls for ~39 unique reads. Sharing the
+ * in-flight promise per (method, args) collapses the duplicates.
+ *
+ * Correctness boundary: ONLY in-flight sharing — the entry is evicted
+ * the moment the promise settles (success or failure), so a later
+ * refresh always re-reads the chain. No TTL cache, no stale data.
+ */
+export class InflightDeduper {
+  private readonly pending = new Map<string, Promise<unknown>>();
+
+  run<T>(key: string, loader: () => Promise<T>): Promise<T> {
+    const existing = this.pending.get(key);
+    if (existing) return existing as Promise<T>;
+    const promise = loader();
+    this.pending.set(key, promise);
+    const evict = () => {
+      if (this.pending.get(key) === promise) this.pending.delete(key);
+    };
+    // Derived promise always resolves; callers await the original.
+    promise.then(evict, evict);
+    return promise;
+  }
+
+  /** Number of distinct reads currently in flight (tests/diagnostics). */
+  get size(): number {
+    return this.pending.size;
+  }
+}
+
 export class LiveAdapter implements GasPassAdapter {
   readonly source = 'live' as const;
   private readonly cfg: DashboardConfig;
   private readonly client: PublicClient;
+  private readonly inflight = new InflightDeduper();
 
   constructor(cfg: DashboardConfig = defaultConfig) {
     this.cfg = cfg;
@@ -148,7 +186,15 @@ export class LiveAdapter implements GasPassAdapter {
         default: { name: 'PharosScan', url: PHAROS_ATLANTIC_EXPLORER_URL },
       },
     });
-    this.client = createPublicClient({ chain, transport: http(cfg.rpcUrl) });
+    // Bounded transport (8.5.84, S3): viem's defaults retry a failing
+    // endpoint 3 times, multiplying RPC volume exactly when the RPC is
+    // already struggling (and tripling genesis log-scan failures).
+    // One retry, 20s ceiling; failures surface as READ_FAILED /
+    // RPC_UNREACHABLE for the UI to render, never silent loops.
+    this.client = createPublicClient({
+      chain,
+      transport: http(cfg.rpcUrl, { timeout: 20_000, retryCount: 1 }),
+    });
   }
 
   /** Throws UNCONFIGURED unless all four contract addresses are set. */
@@ -194,7 +240,11 @@ export class LiveAdapter implements GasPassAdapter {
     }
   }
 
-  private async chainNow(): Promise<bigint> {
+  private chainNow(): Promise<bigint> {
+    return this.inflight.run('chainNow', () => this.chainNowImpl());
+  }
+
+  private async chainNowImpl(): Promise<bigint> {
     try {
       const block = await this.client.getBlock();
       return block.timestamp;
@@ -208,7 +258,11 @@ export class LiveAdapter implements GasPassAdapter {
     }
   }
 
-  async getConnection(): Promise<ConnectionState> {
+  getConnection(): Promise<ConnectionState> {
+    return this.inflight.run('getConnection', () => this.getConnectionImpl());
+  }
+
+  private async getConnectionImpl(): Promise<ConnectionState> {
     try {
       const [chainId, blockNumber] = await Promise.all([
         this.client.getChainId(),
@@ -235,7 +289,11 @@ export class LiveAdapter implements GasPassAdapter {
     }
   }
 
-  async getVerification(): Promise<VerificationState> {
+  getVerification(): Promise<VerificationState> {
+    return this.inflight.run('getVerification', () => this.getVerificationImpl());
+  }
+
+  private async getVerificationImpl(): Promise<VerificationState> {
     const checks: string[] = [];
     const conn = await this.getConnection();
     if (conn.status !== 'connected') {
@@ -254,12 +312,30 @@ export class LiveAdapter implements GasPassAdapter {
     }
     const { registry, paymaster, stream, nft } = this.requireConfigured();
     let verified = true;
-    for (const [label, addr] of [
+    // 8.5.84 (S3): the EntryPoint is part of what "verified for this
+    // session" must mean — the deposit and UserOp lookups read through
+    // it — and the four GasPass addresses must be distinct contracts.
+    // Previously any code at four (possibly identical, possibly
+    // unrelated) addresses verified the session.
+    const configured: [string, Address][] = [
       ['GasPassRegistry', registry],
       ['GasPassPaymaster', paymaster],
       ['GasStreamController', stream],
       ['GasPassNFT', nft],
-    ] as const) {
+      ['EntryPoint', this.cfg.entryPointAddress],
+    ];
+    const seen = new Map<string, string>();
+    for (const [label, addr] of configured) {
+      const key = addr.toLowerCase();
+      const prior = seen.get(key);
+      if (prior) {
+        checks.push(`${label} and ${prior} are configured as the same address (${addr}) — distinct contracts expected.`);
+        verified = false;
+      } else {
+        seen.set(key, label);
+      }
+    }
+    for (const [label, addr] of configured) {
       try {
         const code = await this.client.getCode({ address: addr });
         if (code && code !== '0x') {
@@ -276,7 +352,11 @@ export class LiveAdapter implements GasPassAdapter {
     return { verified, checks };
   }
 
-  async getPolicy(policyId: Hex): Promise<PolicyInspection> {
+  getPolicy(policyId: Hex): Promise<PolicyInspection> {
+    return this.inflight.run(`getPolicy:${policyId.toLowerCase()}`, () => this.getPolicyImpl(policyId));
+  }
+
+  private async getPolicyImpl(policyId: Hex): Promise<PolicyInspection> {
     this.assertPolicyId(policyId);
     const { registry } = this.requireConfigured();
     const now = await this.chainNow();
@@ -310,8 +390,22 @@ export class LiveAdapter implements GasPassAdapter {
         `getPolicy(${policyId}) failed: ${err instanceof Error ? err.message : String(err)}`,
       );
     }
+    if (!exists) {
+      throw new AdapterError('NOT_FOUND', `Policy ${policyId} does not exist in the registry.`);
+    }
     const p = raw as Record<string, unknown>;
-    const status = POLICY_STATUS_NAMES[Number(p['status'])] as PolicyStatus;
+    // 8.5.84 (S3): an out-of-range status enum previously became
+    // `undefined` cast to PolicyStatus and rendered as a blank/unknown
+    // status downstream. Fail closed with a typed read error.
+    const status = POLICY_STATUS_NAMES[Number(p['status'])] as
+      | PolicyStatus
+      | undefined;
+    if (status === undefined) {
+      throw new AdapterError(
+        'READ_FAILED',
+        `Policy ${policyId} returned unknown status value ${String(p['status'])} — registry ABI drift or wrong contract.`,
+      );
+    }
     const policy: Policy = {
       policyId: p['policyId'] as Hex,
       sponsor: getAddress(p['sponsor'] as string),
@@ -334,9 +428,6 @@ export class LiveAdapter implements GasPassAdapter {
       expiry: p['expiry'] as bigint,
       status,
     };
-    if (!exists) {
-      throw new AdapterError('NOT_FOUND', `Policy ${policyId} does not exist in the registry.`);
-    }
     const maxGas = policy.maxGasPerTx;
     return {
       policy,
@@ -352,7 +443,11 @@ export class LiveAdapter implements GasPassAdapter {
     };
   }
 
-  async getQuota(policyId: Hex, user: Address): Promise<Quota> {
+  getQuota(policyId: Hex, user: Address): Promise<Quota> {
+    return this.inflight.run(`getQuota:${policyId.toLowerCase()}:${user.toLowerCase()}`, () => this.getQuotaImpl(policyId, user));
+  }
+
+  private async getQuotaImpl(policyId: Hex, user: Address): Promise<Quota> {
     this.assertPolicyId(policyId);
     this.assertAddress(user);
     const { registry, paymaster, stream } = this.requireConfigured();
@@ -438,7 +533,11 @@ export class LiveAdapter implements GasPassAdapter {
     }
   }
 
-  async getBudget(policyId: Hex, user: Address): Promise<Budget> {
+  getBudget(policyId: Hex, user: Address): Promise<Budget> {
+    return this.inflight.run(`getBudget:${policyId.toLowerCase()}:${user.toLowerCase()}`, () => this.getBudgetImpl(policyId, user));
+  }
+
+  private async getBudgetImpl(policyId: Hex, user: Address): Promise<Budget> {
     this.assertPolicyId(policyId);
     this.assertAddress(user);
     const { registry } = this.requireConfigured();
@@ -477,7 +576,11 @@ export class LiveAdapter implements GasPassAdapter {
     };
   }
 
-  async getStream(streamId: Hex): Promise<StreamInspection> {
+  getStream(streamId: Hex): Promise<StreamInspection> {
+    return this.inflight.run(`getStream:${streamId.toLowerCase()}`, () => this.getStreamImpl(streamId));
+  }
+
+  private async getStreamImpl(streamId: Hex): Promise<StreamInspection> {
     this.assertPolicyId(streamId);
     const { stream } = this.requireConfigured();
     const now = await this.chainNow();
@@ -522,7 +625,11 @@ export class LiveAdapter implements GasPassAdapter {
     return { stream: streamObj, available, cancelled, paused: streamObj.paused, lifecycle };
   }
 
-  async getEntitlement(policyId: Hex, user: Address): Promise<Entitlement> {
+  getEntitlement(policyId: Hex, user: Address): Promise<Entitlement> {
+    return this.inflight.run(`getEntitlement:${policyId.toLowerCase()}:${user.toLowerCase()}`, () => this.getEntitlementImpl(policyId, user));
+  }
+
+  private async getEntitlementImpl(policyId: Hex, user: Address): Promise<Entitlement> {
     this.assertPolicyId(policyId);
     this.assertAddress(user);
     const { registry, nft } = this.requireConfigured();
@@ -572,7 +679,11 @@ export class LiveAdapter implements GasPassAdapter {
     }
   }
 
-  async getPaymasterInfo(): Promise<PaymasterInfo> {
+  getPaymasterInfo(): Promise<PaymasterInfo> {
+    return this.inflight.run('getPaymasterInfo', () => this.getPaymasterInfoImpl());
+  }
+
+  private async getPaymasterInfoImpl(): Promise<PaymasterInfo> {
     const { paymaster } = this.requireConfigured();
     try {
       const [mechanismId, isLive, paused, deposit] = await Promise.all([
@@ -625,7 +736,11 @@ export class LiveAdapter implements GasPassAdapter {
   // ---- Sergeant 2 additions: defender / security reads ----
 
   /** Reads the defender address from the paymaster; null when none is configured. */
-  private async getDefenderAddress(): Promise<Address | null> {
+  private getDefenderAddress(): Promise<Address | null> {
+    return this.inflight.run('getDefenderAddress', () => this.getDefenderAddressImpl());
+  }
+
+  private async getDefenderAddressImpl(): Promise<Address | null> {
     const { paymaster } = this.requireConfigured();
     const defender = (await this.client.readContract({
       address: paymaster,
@@ -635,7 +750,11 @@ export class LiveAdapter implements GasPassAdapter {
     return defender === '0x0000000000000000000000000000000000000000' ? null : defender;
   }
 
-  async getDefenderStatus(): Promise<DefenderStatus | null> {
+  getDefenderStatus(): Promise<DefenderStatus | null> {
+    return this.inflight.run('getDefenderStatus', () => this.getDefenderStatusImpl());
+  }
+
+  private async getDefenderStatusImpl(): Promise<DefenderStatus | null> {
     const defender = await this.getDefenderAddress();
     if (!defender) return null;
     try {
@@ -683,7 +802,11 @@ export class LiveAdapter implements GasPassAdapter {
     }
   }
 
-  async getSpendRate(windowSeconds: bigint): Promise<bigint> {
+  getSpendRate(windowSeconds: bigint): Promise<bigint> {
+    return this.inflight.run(`getSpendRate:${windowSeconds.toString()}`, () => this.getSpendRateImpl(windowSeconds));
+  }
+
+  private async getSpendRateImpl(windowSeconds: bigint): Promise<bigint> {
     const defender = await this.getDefenderAddress();
     if (!defender) {
       throw new AdapterError('UNCONFIGURED', 'No defender is configured on the paymaster, so no spend rate exists.');
@@ -703,7 +826,11 @@ export class LiveAdapter implements GasPassAdapter {
     }
   }
 
-  async getFailureRate(policyId: Hex, windowSeconds: bigint): Promise<bigint> {
+  getFailureRate(policyId: Hex, windowSeconds: bigint): Promise<bigint> {
+    return this.inflight.run(`getFailureRate:${policyId.toLowerCase()}:${windowSeconds.toString()}`, () => this.getFailureRateImpl(policyId, windowSeconds));
+  }
+
+  private async getFailureRateImpl(policyId: Hex, windowSeconds: bigint): Promise<bigint> {
     this.assertPolicyId(policyId);
     const defender = await this.getDefenderAddress();
     if (!defender) {
@@ -740,7 +867,11 @@ export class LiveAdapter implements GasPassAdapter {
    * actualGasCost is postOp gas + trailing EntryPoint overhead (the
    * settlement-gap measured on the local anvil run, sdk/README.md).
    */
-  async getTransactionByHash(userOpHash: Hex): Promise<TransactionRecord | null> {
+  getTransactionByHash(userOpHash: Hex): Promise<TransactionRecord | null> {
+    return this.inflight.run(`getTransactionByHash:${userOpHash.toLowerCase()}`, () => this.getTransactionByHashImpl(userOpHash));
+  }
+
+  private async getTransactionByHashImpl(userOpHash: Hex): Promise<TransactionRecord | null> {
     if (!isHex(userOpHash) || userOpHash.length !== 66) {
       throw new AdapterError(
         'INVALID_INPUT',
@@ -767,11 +898,21 @@ export class LiveAdapter implements GasPassAdapter {
     const log = logs[0];
     if (!log) return null;
     const args = log.args as unknown as Record<string, unknown>;
-    // getLogs types blockNumber as bigint | null; fall back to latest when absent.
-    const blockNumber = log.blockNumber ?? (await this.client.getBlockNumber());
+    // 8.5.84 (S3): a log without a block number is pending/unmined.
+    // Previously this fell back to the LATEST block, scanning for the
+    // settlement in the wrong block and stamping the record with the
+    // wrong timestamp — unknown presented as fact. Fail closed.
+    if (log.blockNumber === null || log.blockNumber === undefined) {
+      throw new AdapterError(
+        'READ_FAILED',
+        `UserOperationEvent for ${userOpHash} has no block number yet (pending) — retry once it is mined.`,
+      );
+    }
+    const blockNumber = log.blockNumber;
+    let settlementLookupFailed = false;
     let settlement: {
       policyId: Hex;
-      mode: (typeof POST_OP_MODES)[number];
+      mode: (typeof POST_OP_MODES)[number] | undefined;
       streamPortion: bigint;
       basePortion: bigint;
       actualGasCost: bigint;
@@ -792,7 +933,9 @@ export class LiveAdapter implements GasPassAdapter {
         const modeIndex = Number(sArgs['mode']);
         settlement = {
           policyId: sArgs['policyId'] as Hex,
-          mode: POST_OP_MODES[modeIndex] ?? 'opSucceeded',
+          // 8.5.84 (S3): an unknown mode index is UNKNOWN, never
+          // defaulted to opSucceeded.
+          mode: POST_OP_MODES[modeIndex],
           streamPortion: sArgs['streamPortion'] as bigint,
           basePortion: sArgs['basePortion'] as bigint,
           actualGasCost: sArgs['actualGasCost'] as bigint,
@@ -800,9 +943,11 @@ export class LiveAdapter implements GasPassAdapter {
         };
       }
     } catch {
-      // Settlement lookup is best-effort: the UserOp itself was found;
-      // a missing settlement is reported as settlementFound: false.
+      // 8.5.84 (S3): a FAILED settlement lookup is unknown, not
+      // "no settlement". settlementFound stays undefined (tri-state)
+      // so the UI renders UNKNOWN instead of a false negative.
       settlement = null;
+      settlementLookupFailed = true;
     }
     let timestamp = 0n;
     try {
@@ -833,7 +978,7 @@ export class LiveAdapter implements GasPassAdapter {
       postOpGas: null,
       gasNote: GAS_NOT_OBSERVABLE,
       settlementMode: settlement?.mode,
-      settlementFound: settlement !== null,
+      settlementFound: settlementLookupFailed ? undefined : settlement !== null,
       postOpGasReserveCost: settlement?.postOpGasReserveCost,
       totalCostWei,
       rejectionCode: success ? undefined : 'USEROP_REVERTED',
@@ -878,7 +1023,11 @@ export class LiveAdapter implements GasPassAdapter {
    * indexer. D2 fallback events and detector alerts are unavailable
    * (NO_DETECTOR_FEED): the dashboard has no detector feed.
    */
-  async getSponsorIntelligence(policyId: Hex, user: Address): Promise<SponsorIntelligence> {
+  getSponsorIntelligence(policyId: Hex, user: Address): Promise<SponsorIntelligence> {
+    return this.inflight.run(`getSponsorIntelligence:${policyId.toLowerCase()}:${user.toLowerCase()}`, () => this.getSponsorIntelligenceImpl(policyId, user));
+  }
+
+  private async getSponsorIntelligenceImpl(policyId: Hex, user: Address): Promise<SponsorIntelligence> {
     this.assertPolicyId(policyId);
     this.assertAddress(user);
     const { paymaster } = this.requireConfigured();

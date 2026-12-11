@@ -135,8 +135,13 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
           adapter.source === 'demo' || !defender.data
             ? null
             : defender.data.circuitBreakerTripped || defender.data.halted,
+        defenderAbsent:
+          adapter.source !== 'demo' &&
+          !defender.loading &&
+          !defender.error &&
+          defender.data === null,
       }),
-    [adapter.source, connection.data, verification.data, paymaster.data, defender.data],
+    [adapter.source, connection.data, verification.data, paymaster.data, defender.data, defender.loading, defender.error],
   );
 
   /** Historical monitor snapshot posture — a separate record, never

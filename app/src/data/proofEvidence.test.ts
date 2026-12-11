@@ -98,8 +98,8 @@ equal('ledger total', h.totalIds, 169);
 
 // --- Foundry battery -------------------------------------------------------
 const f = TEST_EVIDENCE.foundry;
-equal('Foundry battery sums to 1,501', f.passed + f.failed + f.skipped, f.total);
-equal('Foundry total', f.total, 1_501);
+equal('Foundry battery sums to 1,527', f.passed + f.failed + f.skipped, f.total);
+equal('Foundry total', f.total, 1_527);
 
 // --- gas benchmarks ---------------------------------------------------------
 const g = GAS_BENCHMARKS;
@@ -164,6 +164,6 @@ if (failed > 0) {
 }
 console.log(
   `proofEvidence.test.ts: all ${passed} checks passed — VerifyDeployment 24/0/0, B2 P3 PASS / P4 9/9 MATCH, ` +
-    'D1–D10 complete (D-3 R, D-6 NP kept), Foundry 1,443/56/2, full-op gas split sums, ' +
+    'D1–D10 complete (D-3 R, D-6 NP kept), Foundry 1,469/56/2, full-op gas split sums, ' +
     'live paymaster 23,520 B (1,056 B margin).',
 );

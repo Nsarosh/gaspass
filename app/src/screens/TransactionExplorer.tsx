@@ -44,13 +44,17 @@ const STATUS_META: Record<TransactionStatus, { tone: 'success' | 'warning' | 'da
 /** Lifecycle stage states derived from a record's status. */
 function lifecycleStages(record: TransactionRecord): {
   label: string;
-  state: 'done' | 'failed' | 'not-reached';
+  state: 'done' | 'failed' | 'not-reached' | 'unknown';
   note: string;
 }[] {
   const preflight = record.status === 'rejected-preflight';
   const onchainReverted = record.status === 'rejected-onchain' || record.status === 'reverted';
-  const included = record.status === 'included';
-  const settledMode = record.settlementMode ?? (included ? 'opSucceeded' : onchainReverted ? 'opReverted' : undefined);
+  // 8.5.84 (S3): settlement mode is only ever the recorded
+  // SpendSettled mode. Previously it was inferred from the UserOp
+  // outcome (included -> opSucceeded), presenting an unobserved
+  // postOp mode as fact; and a missing/failed settlement lookup
+  // rendered the Settled stage "Done".
+  const settledMode = record.settlementMode;
   return [
     {
       label: 'Submitted',
@@ -77,12 +81,20 @@ function lifecycleStages(record: TransactionRecord): {
     },
     {
       label: 'Settled',
-      state: preflight ? 'not-reached' : record.settlementFound === false ? 'failed' : 'done',
+      state: preflight
+        ? 'not-reached'
+        : record.settlementFound === true
+          ? 'done'
+          : record.settlementFound === false
+            ? 'failed'
+            : 'unknown',
       note: preflight
         ? 'No settlement — postOp never ran.'
-        : record.settlementFound === false
-          ? 'No SpendSettled event found for this hash — settlement unconfirmed.'
-          : `postOp settled (mode: ${settledMode ?? 'unknown'}). Stream/base split comes from the SpendSettled event.`,
+        : record.settlementFound === true
+          ? `postOp settled (mode: ${settledMode ?? 'unknown'}). Stream/base split comes from the SpendSettled event.`
+          : record.settlementFound === false
+            ? 'No SpendSettled event found for this hash — settlement unconfirmed.'
+            : 'Settlement not recorded for this row (or the settlement lookup failed) — unknown, not assumed settled.',
     },
   ];
 }
@@ -165,13 +177,15 @@ function TransactionDetail({ record, demo }: { record: TransactionRecord; demo: 
         <dd className="num">{formatWeiShort(record.totalCostWei)}</dd>
         <dt>Settlement</dt>
         <dd>
-          {record.settlementFound === false
-            ? 'No SpendSettled event found'
-            : record.settlementMode
+          {record.settlementFound === true
+            ? record.settlementMode
               ? `SpendSettled · mode ${record.settlementMode}`
+              : 'SpendSettled found · mode unknown'
+            : record.settlementFound === false
+              ? 'No SpendSettled event found'
               : record.status === 'rejected-preflight'
                 ? 'No settlement — rejected preflight'
-                : 'Settlement mode not recorded for this row'}
+                : 'Settlement unknown — not recorded for this row or lookup failed'}
         </dd>
       </dl>
       {record.gasNote ? (
@@ -258,11 +272,14 @@ export function TransactionExplorer({ adapter, query, refreshTick }: ScreenProps
         (t.rejectionCode ?? '').toLowerCase().includes(q)
       );
     });
+    // Exact BigInt comparison (8.5.84, S3): Number(bigint difference)
+    // loses ordering precision once costs differ by more than 2^53 wei.
+    const cmp = (x: bigint, y: bigint) => (x < y ? -1 : x > y ? 1 : 0);
     const sorted = [...filtered].sort((a, b) => {
-      if (sortKey === 'newest') return Number(b.timestamp - a.timestamp);
-      if (sortKey === 'oldest') return Number(a.timestamp - b.timestamp);
-      if (sortKey === 'cost-desc') return Number(b.totalCostWei - a.totalCostWei);
-      return Number(a.totalCostWei - b.totalCostWei);
+      if (sortKey === 'newest') return cmp(b.timestamp, a.timestamp);
+      if (sortKey === 'oldest') return cmp(a.timestamp, b.timestamp);
+      if (sortKey === 'cost-desc') return cmp(b.totalCostWei, a.totalCostWei);
+      return cmp(a.totalCostWei, b.totalCostWei);
     });
     return sorted;
   }, [list.data, search, statusFilter, sortKey]);
