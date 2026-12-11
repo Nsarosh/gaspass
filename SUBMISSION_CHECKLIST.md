@@ -14,8 +14,10 @@ conservatively for 17 Dec**; user/Code Cao to confirm binding date +
 registration status. Guide:
 https://daffy-helicona-72b.notion.site/Build-Gasless-on-Pharos-Developer-Challenge-42be6346f1e880538bc4d1da4389ca72?pvs=73.
 Nothing has been
-submitted, registered, emailed, uploaded, pushed, hosted, or spent by S2.
-Repo/LICENSE update (Sessions 6–7): owner-approved (2026-12-11) public GitHub repository `gaspass` under Nsarosh (fallback `pharos-gaspass`), `main` branch, MIT license (root `LICENSE`, Copyright (c) 2026 Noman Siddik Arosh); clean-clone gate PASSED 2026-12-11 (Phase 8.5.92 Session 7); the owner-approved initial push is next, so no repository URL is recorded yet.
+submitted, registered, emailed, uploaded, hosted, or spent; the
+owner-approved public push was completed and verified in Session 8
+(see below).
+Repo/LICENSE update (Sessions 6–7): owner-approved (2026-12-11) public GitHub repository `gaspass` under Nsarosh (fallback `pharos-gaspass`), `main` branch, MIT license (root `LICENSE`, Copyright (c) 2026 Noman Siddik Arosh); clean-clone gate PASSED 2026-12-11 (Phase 8.5.92 Session 7); public repository live at https://github.com/Nsarosh/gaspass (`main`), initial push + logged-out verification completed 2026-12-11 (Phase 8.5.93 Session 8).
 
 Status key: **ready** = done/in bundle · **needs-user** = owner decision/action ·
 **needs-confirmation** = user/Code Cao fact.
@@ -41,7 +43,7 @@ Status key: **ready** = done/in bundle · **needs-user** = owner decision/action
 | Source snapshot reference | ready | `submission-bundle/SOURCE_REFERENCE.md` — branch `phase-8577-nemotron-audit`, HEAD `1aec6a3` (Session 4 integration) + Session 6/7 license/doc integration in the Phase 8.5.92 Session 7 integration commit (final submitted commit recorded at submission; Foundry counts measured at `f56148a`). |
 | ChallengeSponsor boundary/control evidence | **ready** | ChallengeSponsor `0xfa219F1493D5ee63cEbC266327E40F0A299D431B`, ReferenceApp `0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983`, SponsorRegistry `0x6971878d08a820dcd2ac83a879752788ade4f6c5`; A boundary + zero-spend boundaries + B control executed, receipts independently verified; bundle copy under `evidence/challenge-sponsor/`. |
 | Verification scripts | ready | `scripts/VerifyDeployment.s.sol`, offline `npm --prefix sdk run example:quickstart`, simulation/explainability/reconcile test suites, and receipt checks per `evidence/challenge-sponsor/TX_PLAN.md` + `sdk/RECONCILE.md`. |
-| Repository link | **approved, gate passed, push next** | Owner-approved (2026-12-11) public GitHub repository `gaspass` under Nsarosh (fallback `pharos-gaspass`), `main` branch, MIT license (root `LICENSE`, Copyright (c) 2026 Noman Siddik Arosh); clean-clone gate PASSED 2026-12-11 (Phase 8.5.92 Session 7); the owner-approved initial push is next, so no repository URL is recorded yet. Record the verified URL here after push; do not cite a URL before then. |
+| Repository link | **ready** | https://github.com/Nsarosh/gaspass — public, default branch `main`, MIT license (root `LICENSE`, Copyright (c) 2026 Noman Siddik Arosh), detected as MIT by GitHub. Initial push of integration commit `be75f5c` and logged-out verification (fresh unauthenticated clone, README rendered, offline quickstart exit 0) completed 2026-12-11 (Phase 8.5.93 Session 8); clean-clone gate PASSED Session 7. |
 | Demo video | **needs-user** | None exists (no .mp4/.mov/.webm). Assets + 2–3 min script ready in route doc §6.3; owner decides record or submit without. |
 | Live demo URL (hosted dashboard) | **needs-user** | None exists; static-host options/risks in route doc §6.4. Owner decides; S2 hosted nothing. |
 | Submission / registration forms | ready (links) | Submission https://forms.gle/MZh3wVj4VYKg8qb36 · registration https://forms.gle/7hU3vY5B9r3NMEKi7. Not submitted/registered by S2; confirm registration status + exact field list from live guide. |
@@ -78,7 +80,7 @@ route, deadline, or eligibility.
 - **Full address table:** `SUBMISSION_README.md` (registry, defender,
   NFT, reservation, policy IDs for both topologies) and
   `deployment/atlantic-testnet.json`.
-- **Repository link:** approved public repo, clean-clone gate PASSED Session 7, approved push next; URL to be recorded after verified push (none recorded yet).
+- **Repository link:** https://github.com/Nsarosh/gaspass
 - **ChallengeSponsor tx hashes:** boundary A `0xda5df4e6106b9a6c85d1967aa5e2b004df27b5e017eff1efb4712a4d617d520d` (status 0, block 34,405,531); control B `0xd1b3209f3ca1c4677b61d6cc8f5b57f33e250890d46202783e05b4b39468bc61` (status 1, block 34,405,552); zero-spend boundary decisions in `evidence/challenge-sponsor/RESULTS.md`.
 - **GasPass live-proof tx hashes:** op2/op3 in `SUBMISSION_README.md`.
 - **Demo video / live demo URL:** needs-user (none exists yet).

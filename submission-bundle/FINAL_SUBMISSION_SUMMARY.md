@@ -79,8 +79,10 @@ wallet, no signing, no transactions.
 - **D-9 stranded residual** accepted per unit, no rescue path.
 - **No public bundler**; live ops went via `handleOps` directly.
 - **Dependency audit unknown** (npm audit unavailable in this environment).
-- **Public repo + MIT approved; clean-clone gate PASSED (2026-12-11, Phase 8.5.92 Session 7), approved push next:**
-  owner-approved (2026-12-11) public GitHub repository `gaspass` under Nsarosh (fallback `pharos-gaspass`), `main` branch, MIT license (root `LICENSE`, Copyright (c) 2026 Noman Siddik Arosh); clean-clone gate PASSED 2026-12-11 (Phase 8.5.92 Session 7); the owner-approved initial push is next, so no repository URL is recorded yet.
+- **Public repo live: https://github.com/Nsarosh/gaspass** (`main`, MIT license, root `LICENSE`,
+  Copyright (c) 2026 Noman Siddik Arosh; clean-clone gate PASSED
+  2026-12-11, Phase 8.5.92 Session 7; initial push of `be75f5c` +
+  logged-out public verification 2026-12-11, Phase 8.5.93 Session 8).
 - `PostOpRevertReason` live decoding unproven (no live instance);
   timelock undeployed, single-operator interim.
 
@@ -124,8 +126,8 @@ tx hashes (`SUBMISSION_ROUTE_AND_READINESS.md`).
    quickstart/demo script. Repo (public) + LICENSE (MIT) are now
    owner-approved; remaining product work is owner-decision driven
    (demo/hosted), not a code blocker.
-3. Execute the approved push (clean-clone gate PASSED Session 7) and record the
-   verified repo URL; owner decisions remaining: demo video, hosted
-   demo, form team/contact details.
+3. Approved push executed and verified 2026-12-11 (Session 8):
+   https://github.com/Nsarosh/gaspass. Owner decisions remaining: demo video, hosted demo, form
+   team/contact details.
 4. **The owner's explicit final go + screenshot**, then submit via the
    submission form.

@@ -3,12 +3,12 @@
 Phase 8.5.87 Session 2 (S2 reconcile, 2026-12-11); repo/LICENSE
 decisions updated Phase 8.5.91 Session 6. **Preparation only:** nothing
 here was pushed, published, submitted, emailed, hosted, or signed by
-S2. Owner has since approved (2026-12-11) a public GitHub repository
-`gaspass` under Nsarosh (fallback `pharos-gaspass`), `main` branch, MIT
+S2. Owner approved (2026-12-11) a public GitHub repository, MIT
 license (root `LICENSE`, Copyright (c) 2026 Noman Siddik Arosh);
 clean-clone gate PASSED 2026-12-11 (Phase 8.5.92 Session 7); the
-owner-approved initial push is next, so no repository URL is
-recorded yet.
+public repository is live at https://github.com/Nsarosh/gaspass (default branch `main`) — initial
+push and logged-out verification completed 2026-12-11 (Phase 8.5.93
+Session 8).
 Coordinator integrates/commits; the owner's explicit final go (with
 screenshot) is still required before any submission.
 
@@ -50,8 +50,7 @@ confirmation item (§7).
 
 ## 3. Required artifacts (per announcement/guide as supplied)
 
-- Git repository link (see §6 — public repo + MIT owner-approved;
-  clean-clone gate PASSED Session 7, approved push next, URL not yet recorded).
+- Git repository link: https://github.com/Nsarosh/gaspass (public, `main`, MIT; see §6).
 - README (repo `README.md` + `SUBMISSION_README.md`).
 - Verification scripts (in-repo: `scripts/VerifyDeployment.s.sol` and the
   test/evidence commands in `README.md`; ChallengeSponsor receipt
@@ -99,15 +98,19 @@ full expected-vs-actual in `evidence/challenge-sponsor/RESULTS.md`.
 
 ## 6. Repo link / LICENSE / demo / hosted readiness
 
-### 6.1 GitHub public repo (owner-approved; clean-clone gate PASSED Session 7, push next)
+### 6.1 GitHub public repo (live: https://github.com/Nsarosh/gaspass)
 
 Decision (2026-12-11): public GitHub repository `gaspass` under
 Nsarosh (fallback `pharos-gaspass`), `main` branch. Full-history
 secret scan reported clean in Session 5; root MIT `LICENSE` added in
 Session 6. No CI. Clean-clone gate PASSED 2026-12-11 (Phase 8.5.92
-Session 7); the owner-approved push is next — record the verified URL
-in `SUBMISSION_CHECKLIST.md` afterwards; do not cite a URL before then. The options table below is retained as the decision
-record.
+Session 7). The repository is live at https://github.com/Nsarosh/gaspass (public, default branch
+`main`, MIT detected by GitHub); the initial push of integration
+commit `be75f5c` and logged-out verification (fresh unauthenticated
+clone, README rendered, offline quickstart exit 0) were completed
+2026-12-11 (Phase 8.5.93 Session 8), and the verified URL is recorded
+in `SUBMISSION_CHECKLIST.md`. The options table below is retained as
+the decision record.
 
 | Option | Pros | Cons / risks |
 |---|---|---|
@@ -122,10 +125,13 @@ Approved execution steps (Sessions 6–7):
 2. Secret scan: full-history scan reported clean (Session 5); re-scan
    the bundle/working tree after doc integration (counts only).
 3. Root MIT `LICENSE` added (§6.2); confirm it is in the pushed tree.
-4. Create the public repo (`gaspass`, fallback `pharos-gaspass`),
-   push `main`, tag the submitted commit, record the verified repo
-   URL + commit hash in `SUBMISSION_CHECKLIST.md` draft fields.
-5. Open the repo link logged-out to verify judges can read it.
+4. Create the public repo and push `main`: DONE 2026-12-11
+   (Session 8) — https://github.com/Nsarosh/gaspass; verified URL recorded in
+   `SUBMISSION_CHECKLIST.md` draft fields. Tagging the submitted
+   commit remains open until the final submitted commit is fixed.
+5. Open the repo link logged-out to verify judges can read it: DONE
+   2026-12-11 (Session 8; unauthenticated clone + public page fetch,
+   README rendered, MIT detected).
 
 ### 6.2 LICENSE (owner decision: MIT)
 
@@ -176,9 +182,10 @@ a public surface needing owner approval. S2 hosted nothing.
    receipts in `evidence/challenge-sponsor/RESULTS.md`).
 3. Dec 15: decide whether any `code@pharos.xyz` email is needed before
    16 Dec 21:59 Dhaka (assessment: not required for compliance).
-4. Repo: public `gaspass` under Nsarosh (fallback `pharos-gaspass`)
-   approved; clean-clone gate PASSED Session 7 — execute the approved
-   push next, record verified URL.
+4. Repo: DONE — public repository live at
+   https://github.com/Nsarosh/gaspass (`main`, MIT); approved push
+   executed and verified 2026-12-11 (Session 8). No further decision
+   needed.
 5. LICENSE: MIT decided and added; no further decision needed.
 6. Demo video: record or submit without; hosted demo: host or not.
 7. Team/contact/social details for form fields; final wording approval.

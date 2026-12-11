@@ -35,10 +35,13 @@ confirmation (see `SUBMISSION_ROUTE_AND_READINESS.md`).
 
 ## Git remote / license — plainly stated
 
-Owner-approved (2026-12-11) public GitHub repository `gaspass` under Nsarosh (fallback `pharos-gaspass`), `main` branch, MIT license (root `LICENSE`, Copyright (c) 2026 Noman Siddik Arosh); clean-clone gate PASSED 2026-12-11 (Phase 8.5.92 Session 7); the owner-approved initial push is next, so no repository URL is recorded yet. A Git repo is a required
-artifact; record the verified URL here and in
-`SUBMISSION_CHECKLIST.md` after the push, and do not cite a URL before
-then. Third-party components retain their own licenses. Demo/hosted
+Public GitHub repository (owner-approved 2026-12-11): https://github.com/Nsarosh/gaspass —
+public, default branch `main`, MIT license (root `LICENSE`, Copyright
+(c) 2026 Noman Siddik Arosh), detected as MIT by GitHub. Clean-clone
+gate PASSED 2026-12-11 (Phase 8.5.92 Session 7); initial push of
+integration commit `be75f5c` and logged-out verification (fresh
+unauthenticated clone, README rendered, offline quickstart exit 0)
+completed 2026-12-11 (Phase 8.5.93 Session 8). Third-party components retain their own licenses. Demo/hosted
 decisions remain in `SUBMISSION_ROUTE_AND_READINESS.md` §6.3–6.4.
 
 ## Live deployment and current verified numbers (summary)

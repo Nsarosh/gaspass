@@ -1,19 +1,19 @@
 # GasPass Submission Bundle — Manifest
 
-Phase 8.5.92 Session 7: clean-clone gate PASSED 2026-12-11 (fresh-clone quickstart + SDK 301/301, app 307/307, detector 377/377, monitor 38/38; Foundry 1,469/56/2 with the 56 known disclosed baseline failures) plus Session 6 MIT license/doc integration. Source tree: branch `phase-8577-nemotron-audit`, HEAD `1aec6a3` plus the Session 7 integration commit (final submitted commit recorded at submission). Owner-approved public push (`gaspass` under Nsarosh, fallback `pharos-gaspass`, `main`) is next; no repository URL recorded until the push is verified.
+Phase 8.5.93 Session 8: public repository live at https://github.com/Nsarosh/gaspass (public, default branch `main`, MIT detected by GitHub); initial push of integration commit `be75f5cc1042716c51b76eb5873bf16fda8742c5` plus logged-out verification (fresh unauthenticated clone, README rendered, offline quickstart exit 0) completed 2026-12-11, and the verified URL integrated into the submission docs in this bundle. Clean-clone gate PASSED 2026-12-11 (Phase 8.5.92 Session 7: fresh-clone quickstart + SDK 301/301, app 307/307, detector 377/377, monitor 38/38; Foundry 1,469/56/2 with the 56 known disclosed baseline failures). Source tree: branch `phase-8577-nemotron-audit`; final submitted commit recorded at submission.
 Copies verified byte-identical to sources (SHA-256) at integration time, except bundle-only README.md, SOURCE_REFERENCE.md, and this MANIFEST.md.
 This manifest lists every bundle file except itself; regenerate it if any bundle file changes.
 
 | File | Bytes | SHA-256 (first 16) |
 |---|---:|---|
 | `EVIDENCE_PACK_INDEX.md` | 11,175 | `7f671c7f7daed26c` |
-| `FINAL_SUBMISSION_SUMMARY.md` | 7,512 | `51323076ea8c4717` |
-| `PROJECT_README.md` | 18,648 | `bf81e48fcf9fccd9` |
+| `FINAL_SUBMISSION_SUMMARY.md` | 7,362 | `45cb38f5fafd212f` |
+| `PROJECT_README.md` | 18,938 | `f28d2a13aa0012f8` |
 | `README.md` | 4,637 | `ebca0bd44c8fd0b8` |
-| `SOURCE_REFERENCE.md` | 3,532 | `5e58c0ffca03829c` |
-| `SUBMISSION_CHECKLIST.md` | 11,016 | `7fdb7736e45f3f8c` |
+| `SOURCE_REFERENCE.md` | 3,529 | `7b79d038eaab6c31` |
+| `SUBMISSION_CHECKLIST.md` | 11,028 | `2fd9fbb6537b6a41` |
 | `SUBMISSION_README.md` | 18,717 | `541393c8b0fec83e` |
-| `SUBMISSION_ROUTE_AND_READINESS.md` | 9,802 | `1001471d277e8b8f` |
+| `SUBMISSION_ROUTE_AND_READINESS.md` | 10,201 | `fb01a23f04845503` |
 | `audit/ARCHITECTURE_REVIEW.md` | 9,963 | `2303be8209283fc5` |
 | `audit/BUG_FIX_REPORT.md` | 11,773 | `4f713e05dbd4fb18` |
 | `audit/CHANGELOG.md` | 13,560 | `8138c71acae62105` |

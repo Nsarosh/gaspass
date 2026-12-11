@@ -148,3 +148,42 @@ wallet use in Session 7. Remaining: approved push + URL recording,
 deadline 17 vs 19 Dec + registration confirmation, demo/hosted
 decisions, Dec 15 email decision, form details, owner's final go +
 screenshot.
+
+## 2026-12-11 — Phase 8.5.93 Session 8 (public repo live + URL integration)
+
+Owner plain-words approval 2026-12-11 ~17:17 Dhaka ("Fix kor thanks
+kaj ta kor"), knowing the execution-risk notice. Session 7 integration
+commit `be75f5cc1042716c51b76eb5873bf16fda8742c5` (`be75f5c`, parent
+`1aec6a3`) was pushed to the new public GitHub repository
+https://github.com/Nsarosh/gaspass (default branch `main`; only
+`phase-8577-nemotron-audit:main` pushed, no force/other refs).
+Public verification (Session 8, logged-out): fresh unauthenticated
+HTTPS clone (credential prompting disabled, credential helper
+neutralized) exit 0 at `be75f5c`, matching local HEAD and remote
+HEAD/`refs/heads/main`; public repo page fetch showed Visibility:
+Public, default branch `main`, current commit `be75f5c`, topics
+account-abstraction/erc-4337/gas-sponsorship/paymaster/pharos, and the
+README rendered (outline + body present); GitHub API reported
+`private: false`, `visibility: public`, license MIT (spdx `MIT`), and
+the clone's root `LICENSE` is the MIT text (Copyright (c) 2026 Noman
+Siddik Arosh). Tracked-tree forbidden-path scan (793 tracked files):
+no `.env` (only `.env.example` and `app/.env.example`, whose only
+non-empty values are public EntryPoint/RPC/chain-id/data-source
+placeholders), no private keys/credentials, no `node_modules`/`dist`/
+`out`. Fresh public clone (disk-backed, outside the worktree):
+`npm --prefix sdk install` exit 0; `npm --prefix sdk run
+example:quickstart` exit 0 — exact-edge accept Decision 0
+(quotaAfter 0), over-edge reject Decision 9 (100,000 wei shortfall),
+boundary A reconciled 23 pass/0 fail/0 unknown, control B reconciled
+21/0/0, 1-wei tamper flipped to mismatch. The verified URL was then
+integrated into `README.md`, `SUBMISSION_CHECKLIST.md`,
+`SUBMISSION_ROUTE_AND_READINESS.md`, `FINAL_SUBMISSION_SUMMARY.md`
+and `submission-bundle/SOURCE_REFERENCE.md` (stale "push next / no URL
+yet" wording updated), bundle mirrors re-synced, `MANIFEST.md`
+regenerated and verified, secret scan counts only (see Session 8
+report), and the URL-integration commit pushed to remote `main`
+(final HEAD recorded in git log / Session 8 report). No form
+submission, email, transaction, signing, spending, demo hosting or
+wallet use in Session 8. Remaining: deadline 17 vs 19 Dec +
+registration confirmation, demo/hosted decisions, Dec 15 email
+decision, form details, owner's final go + screenshot.

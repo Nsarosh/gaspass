@@ -3,6 +3,7 @@
 Reusable gas-sponsorship infrastructure for the Pharos Atlantic
 testnet (chain ID **688689**), built on the canonical ERC-4337
 EntryPoint v0.7.0 at `0x0000000071727De22E5E9d8BAf0edAc6f37da032`.
+Public repository: https://github.com/Nsarosh/gaspass (default branch `main`, MIT license).
 A sponsor funds a paymaster policy; user operations are sponsored
 under per-policy caps, quota dimensions, reservations, and a
 self-defending controller, with reserve-inclusive postOp accounting
@@ -309,8 +310,9 @@ fully-secure claim is made.
 - **Timelock undeployed**, no signers; single-operator interim.
   Rig pin is rehearsal-only, not live evidence.
 - **56 Foundry baseline failures** remain (suite exits 1).
-- **Public repo + MIT approved; clean-clone gate PASSED (2026-12-11, Phase 8.5.92 Session 7), approved push next**
-  (see License; no repository URL recorded yet); dependency audit
+- **Public repo live: https://github.com/Nsarosh/gaspass** (`main`, MIT; clean-clone gate
+  PASSED 2026-12-11, Phase 8.5.92 Session 7; initial push and public
+  verification 2026-12-11, Phase 8.5.93 Session 8); dependency audit
   status unknown (`npm audit` policy-blocked — unknown, not a pass);
   no CI.
   Key rotation remains the owner's outstanding action.
@@ -345,7 +347,7 @@ No private key or seed appears anywhere in this repo.
 ## License
 
 MIT — see `LICENSE` (Copyright (c) 2026 Noman Siddik Arosh).
-Owner-approved (2026-12-11): public GitHub repository `gaspass` under Nsarosh (fallback `pharos-gaspass`), `main` branch, MIT license (root `LICENSE`, holder Noman Siddik Arosh). Clean-clone gate PASSED 2026-12-11 (Phase 8.5.92 Session 7); the owner-approved initial push is next, so no repository URL is recorded yet — do not cite a URL until the push is verified.
+Owner-approved (2026-12-11): public GitHub repository `gaspass` under Nsarosh (fallback `pharos-gaspass`), `main` branch, MIT license (root `LICENSE`, holder Noman Siddik Arosh). Clean-clone gate PASSED 2026-12-11 (Phase 8.5.92 Session 7). The public repository is live at https://github.com/Nsarosh/gaspass (default branch `main`); the initial push (integration commit `be75f5c`) and logged-out public verification (fresh unauthenticated clone + offline quickstart) were completed 2026-12-11 (Phase 8.5.93 Session 8).
 Third-party components retain their own licenses: vendored libraries
 under `lib/` (forge-std, OpenZeppelin Contracts), npm dependencies in
 `sdk/` and `app/`, and any file carrying its own
