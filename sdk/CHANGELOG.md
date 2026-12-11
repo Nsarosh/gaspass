@@ -1,9 +1,21 @@
 # Changelog — `gaspass-sdk`
 
-## 0.1.1 — prepared, not yet published
+## Unreleased
 
-Not yet published or verified on the registry; entries below describe
-the prepared tree only.
+- Fix `gaspass-preflight` bin silently doing nothing when invoked via
+  the `node_modules/.bin` symlink (`npx gaspass-preflight`): the
+  invoked-as-script check now resolves symlinks (`realpathSync`).
+  Affects published 0.1.0/0.1.1; workaround until the next release:
+  `node node_modules/gaspass-sdk/bin/preflight.js ...`.
+
+## 0.1.1 — 2026-12-12
+
+- Sponsorship runway forecast (`forecastSponsorshipRunway`,
+  `formatRunwayForecast`, `FORECAST.md`): burn rate, runway alerts and
+  top-up sizing from observed spend — pure/offline.
+- Agent-scoped sponsorship workflow (`agentSponsorship` exports:
+  dedicated policy per agent, grant binding/subset checks, audit
+  records) carried forward and re-verified in this release.
 
 - Smart Sponsorship Policy Optimizer (`optimizeSponsorshipPolicy`,
   `POLICY_OPTIMIZER.md`): recommendation-only quota/cap tuning from
@@ -21,10 +33,11 @@ the prepared tree only.
   `RECONCILE.md`, `SIMULATION.md`, `EXPLAINABILITY.md`,
   `INTEGRATION_GUIDE.md`) and this changelog, so the offline
   preflight / reconcile / simulation documentation travels with the
-  package instead of living only in the repository.
+  package instead of living only in the repository; `FORECAST.md` and
+  `POLICY_OPTIMIZER.md` ship too.
 - README: npm / license / Node badges; stale live-proof and test-count
   copy corrected (5 live UserOps via direct `handleOps`, SDK suite
-  372/372 as measured 2026-12-12).
+  426/426 as measured 2026-12-12).
 
 ## 0.1.0 — 2026-12-12
 

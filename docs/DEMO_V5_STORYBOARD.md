@@ -7,7 +7,7 @@ that v5 exists as a video yet.
 
 Why v5: counts and surface changed after the v4 render — Foundry
 1,680 → **1,830**, SDK 315 → **426**, app **832**, `gaspass-sdk`
-**published on npm (v0.1.0)**, agent-scoped sponsorship live on the
+**published on npm (v0.1.1)**, agent-scoped sponsorship live on the
 proof/full-stack units, and a real Slither run triaged
 (`docs/STATIC_ANALYSIS_REPORT.md`). v5 exists to stop citing stale
 numbers, not to upgrade any limitation into a feature.

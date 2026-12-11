@@ -11,7 +11,7 @@ NFT entitlement, self-defending controller, reservation, trust registry)
 against the canonical EntryPoint v0.7.0.
 
 > **Status (2026-12-12):** published on npm as
-> [`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk) v0.1.0
+> [`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk) v0.1.1
 > (`npm install gaspass-sdk`; preflight CLI via
 > `npx gaspass-preflight`).
 > SDK test suite **426/426**. Contracts are **live on Pharos Atlantic**
