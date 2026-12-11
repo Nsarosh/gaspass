@@ -45,6 +45,7 @@ export {
 export type { GasPassInitConfig, ResolvedGasPassConfig, SponsorshipProviderConfig } from './config.js';
 export {
   AccountFundingError,
+  ActivationError,
   BundlerError,
   CircuitBreakerTrippedError,
   ConfigurationError,
@@ -106,6 +107,34 @@ export {
   readLinkedStreamId,
   resolveReservationAddress,
 } from './reservation.js';
+export {
+  DEFAULT_MAX_POLICIES,
+  POLICY_TEMPLATES,
+  activateSponsorshipOnce,
+  applicationRegistrationToJson,
+  buildPolicyFromTemplate,
+  discoverEligiblePolicies,
+  listPolicyIds,
+  parseApplicationRegistration,
+  registerApplication,
+  requestSponsorship,
+} from './activation.js';
+export type {
+  ActivationReport,
+  ActivationStep,
+  ActivationStepStatus,
+  ApplicationRegistration,
+  CreatePolicyInput,
+  DiscoveredPolicy,
+  PolicyBindings,
+  PolicyTemplate,
+  PolicyTemplateCaps,
+  PolicyTemplateName,
+  RegisterApplicationArgs,
+  RequestSponsorshipArgs,
+  SponsorActivationConfig,
+  SponsorshipRequestResult,
+} from './activation.js';
 export type { Reservation, ReservationClientConfig, ReserveOptions, SweepResult } from './reservation.js';
 export {
   ZERO_STREAM_ID,

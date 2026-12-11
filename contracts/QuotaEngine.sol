@@ -1,0 +1,1336 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
+import {AccessControl} from "@openzeppelin/contracts/access/AccessControl.sol";
+import {IGasPassRegistry} from "./GasPassRegistry.sol";
+
+/// @title IQuotaEngine
+/// @notice Minimal view of the hierarchical quota engine, consumed by the
+///         SelfDefendingController (validation path) and by off-chain
+///         pre-checks (SDK / monitor).
+interface IQuotaEngine {
+    function check(bytes32 policyId, address user, uint256 worstCaseCost)
+        external
+        view
+        returns (bool allowed, bytes32 reason);
+    function checkScoped(bytes32 policyId, address user, uint256 worstCaseCost, address target, bytes4 selector)
+        external
+        view
+        returns (bool allowed, bytes32 reason);
+    function consume(bytes32 policyId, address user, uint256 amount, address target, bytes4 selector) external;
+}
+
+/// @title QuotaEngine
+/// @notice Hierarchical Sponsorship Quota Engine (Phase 8.5.78, Feature 1).
+/// @dev Standalone contract — the GasPassPaymaster is at the EIP-170 size
+///      limit (24,562 B deployed on Atlantic, 14 B margin), so NO quota
+///      logic is inlined into the paymaster. The engine is consulted by the
+///      SelfDefendingController (`checkQuota`, validation path) and fed by
+///      it (`recordSpend` -> `consume`, settlement path). Zero paymaster
+///      bytes, zero library bytes.
+///
+///      HIERARCHY (narrowest binding wins; every level is independently
+///      sufficient to deny):
+///        sponsor-global budget -> application budget -> per-policy budget
+///        -> per-user cap -> max spend per op
+///        + daily / weekly / monthly SPEND windows (per policy-user and
+///          per sponsor) + concurrent-reservation limits + per-target and
+///          per-selector spend caps + emergency freeze (global / sponsor /
+///          policy).
+///
+///      ACCOUNTING SEMANTICS (see contracts/QUOTA_ENGINE_SPEC.md for the
+///      full spec; the rules below are normative):
+///      - Policy spent, user spent and daily user spent are DERIVED from
+///        the registry's authoritative ledgers (`getPolicySpent`,
+///        `getUserSpent`, `getDailySpent`) — the registry's `recordSpend`
+///        (called by the paymaster's postOp) is the single writer, so
+///        there is exactly one source of truth per ledger and no
+///        double counting. The engine NEVER writes those three.
+///      - Sponsor spent, application spent, weekly/monthly window buckets,
+///        per-target / per-selector spent, and committed-reservation
+///        counters are ENGINE-OWNED and updated ONLY by `consume()` /
+///        `reserve()` / `release()` / `consumeReservation()`.
+///      - A cap of 0 means UNSET (that level does not bind), matching the
+///        policy struct's zero semantics. A policy with NO engine
+///        registration at all is NOT governed by the engine (`check`
+///        returns true) — the engine is opt-in per policy.
+///      - Validation (`check`) counts COMMITTED reservations as spent:
+///        `spent + committed + worstCaseCost <= cap` must hold at every
+///        configured level. A reservation commits the WORST-CASE amount
+///        at reserve time, so concurrent validations cannot overspend
+///        beyond committed totals; the residual race is exactly the
+///        documented (N-1) x maxSpendPerTx bound for opt-in policies,
+///        and exact for mandatory-reservation policies (same bound model
+///        as the existing quota system).
+///      - Settlement (`consume`) is BOOKKEEPING, not enforcement: it
+///        never reverts for an in-range amount (checks happen at
+///        validation). It auto-releases committed reservations for the
+///        (policy, user) up to the settled amount, so a reserved op's
+///        settlement converts committed -> spent instead of double
+///        counting. Any leftover committed amount (settled < reserved,
+///        i.e. the op cost less than its worst case) stays committed
+///        in the AGGREGATE counters until the reservation expires or
+///        is released — the fail-closed direction (it can only deny
+///        later ops, never over-admit). The EXACT path,
+///        `consumeReservation(reservationId, settledAmount)`, removes
+///        the reservation's FULL commitment and adds the settled
+///        spend: the unspent reservation headroom was never spent, so
+///        releasing it is exact accounting, not a leak.
+///      - Windows use STORED epochs (one global day/week/month epoch,
+///        advanced only by the permissionless monotone `rollover*`
+///        functions), exactly like `GasPassRegistry.currentDay`
+///        (Phase 8.3 R5): validation reads stored buckets only, so a
+///        validation and its settlement always agree on the bucket even
+///        across a wall-clock boundary. A stale bucket fails closed
+///        (spend accumulates in the old bucket; ops are eventually
+///        denied, never over-admitted). A monitor/SDK must call the
+///        rollovers — an ops dependency, documented, not hidden.
+///      - "Monthly" is a CALENDAR month (UTC, civil-date conversion of
+///        `block.timestamp`); "weekly" is a rolling 7-day epoch
+///        (`timestamp / 7 days`); "daily" is a UTC day (`timestamp /
+///        1 days`), aligned with the registry's `currentDay`.
+///      - Freeze is a DENY, never a bypass: global, per-sponsor and
+///        per-policy freezes all make `check` return false.
+///      - Strict isolation: every ledger is keyed by its own scope
+///        (sponsor / app / policy / user / target / selector). Spend
+///        under policy A never changes policy B's remaining EXCEPT
+///        through a SHARED ancestor (same sponsor, same app) — which is
+///        the hierarchy working as designed, never a leak.
+///      - No unbounded loops anywhere: `check` is a fixed number of
+///        reads; `reserve` / `consume` / `release` are O(1).
+contract QuotaEngine is IQuotaEngine, AccessControl {
+    // ---- Roles ----
+    /// @notice Sponsor-admin role: manages engine configuration. The
+    ///      deployer holds DEFAULT_ADMIN_ROLE; sponsors manage ONLY
+    ///      their own policies (enforced per-call against the
+    ///      registry's stored sponsor, not by a global role).
+    bytes32 public constant ENGINE_ADMIN_ROLE = keccak256("ENGINE_ADMIN_ROLE");
+
+    // ---- Errors ----
+    error ZeroRegistry();
+    error PolicyNotFound(bytes32 policyId);
+    error NotSponsorOrAdmin(address caller, bytes32 policyId);
+    error NotReserver(address caller);
+    error NotConsumer(address caller);
+    error PolicyNotRegistered(bytes32 policyId);
+    error PolicyAlreadyRegistered(bytes32 policyId);
+    error ReservationAlreadyExists(bytes32 reservationId);
+    error ReservationNotFound(bytes32 reservationId);
+    error ReservationNotActive(bytes32 reservationId);
+    error ReservationExpiryInPast(bytes32 reservationId);
+    error ReservationWrongOwner(bytes32 reservationId);
+    error ConcurrentReservationsExceeded(bytes32 policyId, address user);
+    error SponsorConcurrentReservationsExceeded(address sponsor);
+    error AmountExceedsMaxSpendPerOp(uint256 amount, uint256 maxSpendPerOp);
+    error TargetCapExceeded(address target, uint256 amount, uint256 remaining);
+    error SelectorCapExceeded(bytes4 selector, uint256 amount, uint256 remaining);
+    error ZeroAddress();
+    error QuotaExceeded(bytes32 reason);
+
+    // ---- Events (every state change) ----
+    event PolicyRegistered(bytes32 indexed policyId, address indexed sponsor, bytes32 indexed appId);
+    event SponsorBudgetSet(address indexed sponsor, uint256 oldCap, uint256 newCap);
+    event AppBudgetSet(bytes32 indexed appId, uint256 oldCap, uint256 newCap);
+    event PolicyCapsSet(
+        bytes32 indexed policyId, uint256 oldCap, uint256 newCap, uint256 oldMaxSpendPerOp, uint256 newMaxSpendPerOp
+    );
+    event UserCapSet(bytes32 indexed policyId, address indexed user, uint256 oldCap, uint256 newCap);
+    event WindowCapsSet(
+        bytes32 indexed policyId,
+        address indexed user,
+        uint256 daily,
+        uint256 weekly,
+        uint256 monthly,
+        uint256 sponsorDaily,
+        uint256 sponsorWeekly,
+        uint256 sponsorMonthly
+    );
+    event MaxConcurrentSet(bytes32 indexed policyId, uint256 oldMax, uint256 newMax);
+    event SponsorMaxConcurrentSet(address indexed sponsor, uint256 oldMax, uint256 newMax);
+    event TargetCapSet(bytes32 indexed policyId, address indexed target, uint256 oldCap, uint256 newCap);
+    event SelectorCapSet(bytes32 indexed policyId, bytes4 indexed selector, uint256 oldCap, uint256 newCap);
+    event Reserved(
+        bytes32 indexed reservationId,
+        bytes32 indexed policyId,
+        address indexed user,
+        uint256 amount,
+        address target,
+        bytes4 selector,
+        uint256 expiresAt
+    );
+    event ReservationReleased(bytes32 indexed reservationId, bytes32 indexed policyId, address indexed user);
+    event ReservationExpired(bytes32 indexed reservationId, bytes32 indexed policyId, address indexed user);
+    event ReservationConsumed(bytes32 indexed reservationId, bytes32 indexed policyId, address indexed user, uint256 settledAmount);
+    event Consumed(bytes32 indexed policyId, address indexed user, uint256 amount);
+    event FrozenGlobal(address indexed by);
+    event UnfrozenGlobal(address indexed by);
+    event FrozenSponsor(address indexed sponsor, address indexed by);
+    event UnfrozenSponsor(address indexed sponsor, address indexed by);
+    event FrozenPolicy(bytes32 indexed policyId, address indexed by);
+    event UnfrozenPolicy(bytes32 indexed policyId, address indexed by);
+    event DayRolledOver(uint256 indexed newCurrentDay);
+    event WeekRolledOver(uint256 indexed newCurrentWeek);
+    event MonthRolledOver(uint256 indexed newCurrentMonth);
+    event ReserverUpdated(address indexed reserver, bool allowed);
+    event ConsumerUpdated(address indexed consumer, bool allowed);
+
+    // ---- Check-failure reason codes (returned by check, never reverted) ----
+    bytes32 public constant REASON_OK = bytes32("OK");
+    bytes32 public constant REASON_FROZEN_GLOBAL = bytes32("FROZEN_GLOBAL");
+    bytes32 public constant REASON_FROZEN_SPONSOR = bytes32("FROZEN_SPONSOR");
+    bytes32 public constant REASON_FROZEN_POLICY = bytes32("FROZEN_POLICY");
+    bytes32 public constant REASON_MAX_SPEND_PER_OP = bytes32("MAX_SPEND_PER_OP");
+    bytes32 public constant REASON_SPONSOR_BUDGET = bytes32("SPONSOR_BUDGET");
+    bytes32 public constant REASON_APP_BUDGET = bytes32("APP_BUDGET");
+    bytes32 public constant REASON_POLICY_BUDGET = bytes32("POLICY_BUDGET");
+    bytes32 public constant REASON_USER_CAP = bytes32("USER_CAP");
+    bytes32 public constant REASON_DAILY_WINDOW = bytes32("DAILY_WINDOW");
+    bytes32 public constant REASON_WEEKLY_WINDOW = bytes32("WEEKLY_WINDOW");
+    bytes32 public constant REASON_MONTHLY_WINDOW = bytes32("MONTHLY_WINDOW");
+    bytes32 public constant REASON_SPONSOR_DAILY_WINDOW = bytes32("SPONSOR_DAILY_WINDOW");
+    bytes32 public constant REASON_SPONSOR_WEEKLY_WINDOW = bytes32("SPONSOR_WEEKLY_WINDOW");
+    bytes32 public constant REASON_SPONSOR_MONTHLY_WINDOW = bytes32("SPONSOR_MONTHLY_WINDOW");
+    bytes32 public constant REASON_CONCURRENT_RESERVATIONS = bytes32("CONCURRENT_RESERVATIONS");
+    bytes32 public constant REASON_SPONSOR_CONCURRENT_RESERVATIONS = bytes32("SPONSOR_CONCURRENT_RESERVATIONS");
+    bytes32 public constant REASON_TARGET_CAP = bytes32("TARGET_CAP");
+    bytes32 public constant REASON_SELECTOR_CAP = bytes32("SELECTOR_CAP");
+
+    // ---- Window kinds ----
+    uint8 internal constant WINDOW_DAILY = 0;
+    uint8 internal constant WINDOW_WEEKLY = 1;
+    uint8 internal constant WINDOW_MONTHLY = 2;
+
+    // ---- State ----
+    /// @notice Registry the engine derives policy/user/daily spend from.
+    ///      Constructor-fixed (same pattern as SelfDefendingController).
+    IGasPassRegistry public immutable registry;
+
+    /// @notice True while the global emergency freeze is active.
+    bool public frozenGlobal;
+    /// @notice Per-sponsor emergency freeze.
+    mapping(address => bool) public frozenSponsor;
+    /// @notice Per-policy emergency freeze.
+    mapping(bytes32 => bool) public frozenPolicy;
+
+    /// @notice Stored epochs (registry `currentDay` pattern, Phase 8.3 R5).
+    uint256 public currentDay;
+    uint256 public currentWeek;
+    uint256 public currentMonth;
+
+    /// @notice Engine registration for one policy: sponsor + app binding.
+    struct PolicyRegistration {
+        address sponsor;
+        bytes32 appId;
+        bool registered;
+    }
+    mapping(bytes32 => PolicyRegistration) private _registrations;
+
+    /// @notice Sponsor-global budget cap (wei). 0 = unset (no engine cap).
+    mapping(address => uint256) public sponsorBudgetCap;
+    /// @notice Sponsor-global spent (wei), engine-owned (registry has no
+    ///      per-sponsor counter). Updated only by `consume` /
+    ///      `consumeReservation`.
+    mapping(address => uint256) public sponsorSpent;
+    /// @notice Application budget cap (wei). 0 = unset.
+    mapping(bytes32 => uint256) public appBudgetCap;
+    /// @notice Application spent (wei), engine-owned.
+    mapping(bytes32 => uint256) public appSpent;
+
+    /// @notice Engine-level per-policy budget cap (wei). 0 = unset (the
+    ///      policy's own `sponsorBudget` still binds via the registry).
+    mapping(bytes32 => uint256) public policyBudgetCap;
+    /// @notice Engine-level per-policy max spend per op (wei). 0 = unset.
+    mapping(bytes32 => uint256) public policyMaxSpendPerOp;
+    /// @notice Engine-level per-user total cap (wei). 0 = unset (the
+    ///      policy's own `perUserCap` still binds via the registry).
+    mapping(bytes32 => mapping(address => uint256)) public userCap;
+
+    /// @notice Window spend caps per (policy, user): [daily, weekly, monthly].
+    ///      0 = unset.
+    mapping(bytes32 => mapping(address => uint256[3])) public userWindowCaps;
+    /// @notice Window spend caps per sponsor: [daily, weekly, monthly].
+    mapping(address => uint256[3]) public sponsorWindowCaps;
+
+    /// @notice Window spent per (policy, user): [kind] => [epoch] => wei.
+    mapping(bytes32 => mapping(address => mapping(uint8 => mapping(uint256 => uint256)))) private _userWindowSpent;
+    /// @notice Window spent per sponsor: [kind] => [epoch] => wei.
+    mapping(address => mapping(uint8 => mapping(uint256 => uint256))) private _sponsorWindowSpent;
+
+    /// @notice Max LIVE (active, unexpired) reservations per (policy, user).
+    ///      0 = unset (unlimited).
+    mapping(bytes32 => uint256) public maxConcurrentReservations;
+    /// @notice Max LIVE reservations per sponsor. 0 = unset.
+    mapping(address => uint256) public sponsorMaxConcurrentReservations;
+    /// @notice Live reservation counts.
+    mapping(bytes32 => mapping(address => uint256)) public liveReservations;
+    mapping(address => uint256) public sponsorLiveReservations;
+
+    /// @notice Per-target spend cap per policy (wei). 0 = unset.
+    mapping(bytes32 => mapping(address => uint256)) public targetCap;
+    /// @notice Per-target spent per policy (wei), engine-owned.
+    mapping(bytes32 => mapping(address => uint256)) public targetSpent;
+    /// @notice Per-selector spend cap per policy (wei). 0 = unset.
+    mapping(bytes32 => mapping(bytes4 => uint256)) public selectorCap;
+    /// @notice Per-selector spent per policy (wei), engine-owned.
+    mapping(bytes32 => mapping(bytes4 => uint256)) public selectorSpent;
+
+    /// @notice Committed (reserved, not yet settled) amounts. Every
+    ///      `check` adds the applicable committed total to spent before
+    ///      comparing against the cap.
+    mapping(address => uint256) private _committedSponsor;
+    mapping(bytes32 => uint256) private _committedApp;
+    mapping(bytes32 => uint256) private _committedPolicy;
+    mapping(bytes32 => mapping(address => uint256)) private _committedUser;
+    mapping(bytes32 => mapping(address => mapping(uint8 => uint256))) private _committedUserWindow;
+    mapping(address => mapping(uint8 => uint256)) private _committedSponsorWindow;
+    mapping(bytes32 => mapping(address => uint256)) private _committedTarget;
+    mapping(bytes32 => mapping(bytes4 => uint256)) private _committedSelector;
+
+    enum ReservationStatus {
+        None,
+        Active,
+        Consumed,
+        Released,
+        Expired
+    }
+
+    struct Reservation {
+        bytes32 policyId;
+        address user;
+        address reserver;
+        uint256 amount;
+        address target;
+        bytes4 selector;
+        uint256 expiresAt;
+        ReservationStatus status;
+    }
+    mapping(bytes32 => Reservation) private _reservations;
+
+    /// @notice Addresses allowed to call `reserve` (besides sponsors /
+    ///      admin). The policy's paymaster is the natural reserver for
+    ///      SDK-driven flows; admin-managed.
+    mapping(address => bool) public isReserver;
+    /// @notice Addresses allowed to call `consume` (settlement feed).
+    ///      The defender is the natural consumer; admin-managed.
+    mapping(address => bool) public isConsumer;
+
+    constructor(address registry_) {
+        if (registry_ == address(0)) revert ZeroRegistry();
+        registry = IGasPassRegistry(registry_);
+        _grantRole(DEFAULT_ADMIN_ROLE, msg.sender);
+        _grantRole(ENGINE_ADMIN_ROLE, msg.sender);
+        // forge-lint: disable-next-line(block-timestamp)
+        currentDay = block.timestamp / 1 days;
+        // forge-lint: disable-next-line(block-timestamp)
+        currentWeek = block.timestamp / 7 days;
+        // forge-lint: disable-next-line(block-timestamp)
+        currentMonth = _monthIndex(block.timestamp);
+    }
+
+    // ============ Registration & configuration ============
+
+    /// @notice Register a policy with the engine (opt-in) and bind it to
+    ///         an application. Caller must be the policy's sponsor (read
+    ///         from the registry) or an admin. One-time: re-registration
+    ///         reverts (unregistering is not offered — a registered policy
+    ///         is governed until its caps are all unset / frozen; removing
+    ///         governance silently would be a loosening).
+    /// @param policyId The registry policy id.
+    /// @param appId Application id (bytes32(0) = no application grouping).
+    function registerPolicy(bytes32 policyId, bytes32 appId) external {
+        if (_registrations[policyId].registered) revert PolicyAlreadyRegistered(policyId);
+        // One-time registry read (NOT on the hot path): verify the policy
+        // exists and learn its sponsor. `getPolicy` reverts for unknown
+        // policies (fail-closed).
+        address sponsor = registry.getPolicy(policyId).sponsor;
+        if (msg.sender != sponsor && !hasRole(DEFAULT_ADMIN_ROLE, msg.sender)) {
+            revert NotSponsorOrAdmin(msg.sender, policyId);
+        }
+        _registrations[policyId] = PolicyRegistration({sponsor: sponsor, appId: appId, registered: true});
+        emit PolicyRegistered(policyId, sponsor, appId);
+    }
+
+    /// @notice Sponsor / app binding of a registered policy (view).
+    function registration(bytes32 policyId) external view returns (address sponsor, bytes32 appId, bool registered) {
+        PolicyRegistration memory r = _registrations[policyId];
+        return (r.sponsor, r.appId, r.registered);
+    }
+
+    function _requireRegistered(bytes32 policyId) private view returns (PolicyRegistration memory r) {
+        r = _registrations[policyId];
+        if (!r.registered) revert PolicyNotRegistered(policyId);
+    }
+
+    function _requireSponsorOrAdmin(bytes32 policyId) private view returns (PolicyRegistration memory r) {
+        r = _requireRegistered(policyId);
+        if (msg.sender != r.sponsor && !hasRole(DEFAULT_ADMIN_ROLE, msg.sender)) {
+            revert NotSponsorOrAdmin(msg.sender, policyId);
+        }
+    }
+
+    /// @notice Set the sponsor-global budget cap (wei). 0 = unset.
+    /// @dev Lowering a cap is tightening (immediate); RAISING it or
+    ///      unsetting it (nonzero -> 0) while the sponsor has live
+    ///      policies is a loosening — allowed here only for the sponsor
+    ///      themself or an admin, and always evented. The registry's
+    ///      FG-7 analogue (cap removal while funded) is NOT replicated:
+    ///      the engine holds no funds; the binding constraint is the
+    ///      EntryPoint deposit + the policy's own `sponsorBudget`.
+    function setSponsorBudget(address sponsor, uint256 cap) external {
+        if (sponsor == address(0)) revert ZeroAddress();
+        if (msg.sender != sponsor && !hasRole(DEFAULT_ADMIN_ROLE, msg.sender)) {
+            revert NotSponsorOrAdmin(msg.sender, bytes32(0));
+        }
+        uint256 old = sponsorBudgetCap[sponsor];
+        sponsorBudgetCap[sponsor] = cap;
+        emit SponsorBudgetSet(sponsor, old, cap);
+    }
+
+    /// @notice Set an application's budget cap (wei). 0 = unset.
+    /// @dev Caller must be an admin (applications span sponsors; no
+    ///      single sponsor owns an app id).
+    function setAppBudget(bytes32 appId, uint256 cap) external {
+        if (!hasRole(DEFAULT_ADMIN_ROLE, msg.sender)) revert NotSponsorOrAdmin(msg.sender, bytes32(0));
+        uint256 old = appBudgetCap[appId];
+        appBudgetCap[appId] = cap;
+        emit AppBudgetSet(appId, old, cap);
+    }
+
+    /// @notice Set a policy's engine-level budget cap and max spend per
+    ///         op (wei). 0 = unset for each.
+    function setPolicyCaps(bytes32 policyId, uint256 budgetCap, uint256 maxSpendPerOp_) external {
+        _requireSponsorOrAdmin(policyId);
+        uint256 oldCap = policyBudgetCap[policyId];
+        uint256 oldMax = policyMaxSpendPerOp[policyId];
+        policyBudgetCap[policyId] = budgetCap;
+        policyMaxSpendPerOp[policyId] = maxSpendPerOp_;
+        emit PolicyCapsSet(policyId, oldCap, budgetCap, oldMax, maxSpendPerOp_);
+    }
+
+    /// @notice Set a per-user total cap under a policy (wei). 0 = unset.
+    function setUserCap(bytes32 policyId, address user, uint256 cap) external {
+        _requireSponsorOrAdmin(policyId);
+        if (user == address(0)) revert ZeroAddress();
+        uint256 old = userCap[policyId][user];
+        userCap[policyId][user] = cap;
+        emit UserCapSet(policyId, user, old, cap);
+    }
+
+    /// @notice Set daily / weekly / monthly spend caps (wei) for one
+    ///         (policy, user) AND for the policy's sponsor. 0 = unset
+    ///         per window. All six are set atomically so a window can
+    ///         never be half-configured.
+    function setWindowCaps(
+        bytes32 policyId,
+        address user,
+        uint256 daily,
+        uint256 weekly,
+        uint256 monthly,
+        uint256 sponsorDaily,
+        uint256 sponsorWeekly,
+        uint256 sponsorMonthly
+    ) external {
+        PolicyRegistration memory r = _requireSponsorOrAdmin(policyId);
+        if (user == address(0)) revert ZeroAddress();
+        userWindowCaps[policyId][user] = [daily, weekly, monthly];
+        sponsorWindowCaps[r.sponsor] = [sponsorDaily, sponsorWeekly, sponsorMonthly];
+        emit WindowCapsSet(policyId, user, daily, weekly, monthly, sponsorDaily, sponsorWeekly, sponsorMonthly);
+    }
+
+    /// @notice Max live reservations per (policy, user). 0 = unlimited.
+    function setMaxConcurrent(bytes32 policyId, uint256 max) external {
+        _requireSponsorOrAdmin(policyId);
+        uint256 old = maxConcurrentReservations[policyId];
+        maxConcurrentReservations[policyId] = max;
+        emit MaxConcurrentSet(policyId, old, max);
+    }
+
+    /// @notice Max live reservations per sponsor. 0 = unlimited.
+    function setSponsorMaxConcurrent(address sponsor, uint256 max) external {
+        if (msg.sender != sponsor && !hasRole(DEFAULT_ADMIN_ROLE, msg.sender)) {
+            revert NotSponsorOrAdmin(msg.sender, bytes32(0));
+        }
+        uint256 old = sponsorMaxConcurrentReservations[sponsor];
+        sponsorMaxConcurrentReservations[sponsor] = max;
+        emit SponsorMaxConcurrentSet(sponsor, old, max);
+    }
+
+    /// @notice Per-target spend cap under a policy (wei). 0 = unset.
+    /// @dev Enforced at `reserve()` / `checkScoped()` time (the caller
+    ///      supplies the target) and accounted at `consume()` time.
+    ///      The defender's `checkQuota` carries no target, so the
+    ///      aggregate caps are the validation-path enforcement for it;
+    ///      see QUOTA_ENGINE_SPEC.md §7.
+    function setTargetCap(bytes32 policyId, address target, uint256 cap) external {
+        _requireSponsorOrAdmin(policyId);
+        if (target == address(0)) revert ZeroAddress();
+        uint256 old = targetCap[policyId][target];
+        targetCap[policyId][target] = cap;
+        emit TargetCapSet(policyId, target, old, cap);
+    }
+
+    /// @notice Per-selector spend cap under a policy (wei). 0 = unset.
+    function setSelectorCap(bytes32 policyId, bytes4 selector, uint256 cap) external {
+        _requireSponsorOrAdmin(policyId);
+        uint256 old = selectorCap[policyId][selector];
+        selectorCap[policyId][selector] = cap;
+        emit SelectorCapSet(policyId, selector, old, cap);
+    }
+
+    // ============ Emergency freeze ============
+
+    /// @notice Freeze ALL engine-governed sponsorship (admin only).
+    function freezeGlobal() external {
+        if (!hasRole(DEFAULT_ADMIN_ROLE, msg.sender)) revert NotSponsorOrAdmin(msg.sender, bytes32(0));
+        frozenGlobal = true;
+        emit FrozenGlobal(msg.sender);
+    }
+
+    function unfreezeGlobal() external {
+        if (!hasRole(DEFAULT_ADMIN_ROLE, msg.sender)) revert NotSponsorOrAdmin(msg.sender, bytes32(0));
+        frozenGlobal = false;
+        emit UnfrozenGlobal(msg.sender);
+    }
+
+    /// @notice Freeze one sponsor's engine-governed policies (sponsor or admin).
+    function freezeSponsor(address sponsor) external {
+        if (msg.sender != sponsor && !hasRole(DEFAULT_ADMIN_ROLE, msg.sender)) {
+            revert NotSponsorOrAdmin(msg.sender, bytes32(0));
+        }
+        frozenSponsor[sponsor] = true;
+        emit FrozenSponsor(sponsor, msg.sender);
+    }
+
+    function unfreezeSponsor(address sponsor) external {
+        if (msg.sender != sponsor && !hasRole(DEFAULT_ADMIN_ROLE, msg.sender)) {
+            revert NotSponsorOrAdmin(msg.sender, bytes32(0));
+        }
+        frozenSponsor[sponsor] = false;
+        emit UnfrozenSponsor(sponsor, msg.sender);
+    }
+
+    /// @notice Freeze one policy (its sponsor or admin).
+    function freezePolicy(bytes32 policyId) external {
+        _requireSponsorOrAdmin(policyId);
+        frozenPolicy[policyId] = true;
+        emit FrozenPolicy(policyId, msg.sender);
+    }
+
+    function unfreezePolicy(bytes32 policyId) external {
+        _requireSponsorOrAdmin(policyId);
+        frozenPolicy[policyId] = false;
+        emit UnfrozenPolicy(policyId, msg.sender);
+    }
+
+    // ============ Rollovers (permissionless, monotone) ============
+
+    /// @notice Advance the stored day epoch to the true current day.
+    ///      Same pattern as `GasPassRegistry.rollover()`: monotone,
+    ///      permissionless, no-ops when already current.
+    function rolloverDay() external {
+        // forge-lint: disable-next-line(block-timestamp)
+        uint256 today = block.timestamp / 1 days;
+        if (today > currentDay) {
+            currentDay = today;
+            emit DayRolledOver(today);
+        }
+    }
+
+    function rolloverWeek() external {
+        // forge-lint: disable-next-line(block-timestamp)
+        uint256 week = block.timestamp / 7 days;
+        if (week > currentWeek) {
+            currentWeek = week;
+            emit WeekRolledOver(week);
+        }
+    }
+
+    function rolloverMonth() external {
+        // forge-lint: disable-next-line(block-timestamp)
+        uint256 month = _monthIndex(block.timestamp);
+        if (month > currentMonth) {
+            currentMonth = month;
+            emit MonthRolledOver(month);
+        }
+    }
+
+    function rolloverAll() external {
+        // forge-lint: disable-next-line(block-timestamp)
+        uint256 today = block.timestamp / 1 days;
+        if (today > currentDay) {
+            currentDay = today;
+            emit DayRolledOver(today);
+        }
+        // forge-lint: disable-next-line(block-timestamp)
+        uint256 week = block.timestamp / 7 days;
+        if (week > currentWeek) {
+            currentWeek = week;
+            emit WeekRolledOver(week);
+        }
+        // forge-lint: disable-next-line(block-timestamp)
+        uint256 month = _monthIndex(block.timestamp);
+        if (month > currentMonth) {
+            currentMonth = month;
+            emit MonthRolledOver(month);
+        }
+    }
+
+    /// @notice Calendar-month index (year * 12 + month - 1, UTC) for a
+    ///         unix timestamp. Howard Hinnant's civil-from-days
+    ///         algorithm; pure, deterministic, no `block.timestamp`
+    ///         dependence beyond the input.
+    function monthIndex(uint256 timestamp) external pure returns (uint256) {
+        return _monthIndex(timestamp);
+    }
+
+    function _monthIndex(uint256 timestamp) internal pure returns (uint256) {
+        uint256 dayCount = timestamp / 1 days;
+        // civil-from-days (Hinnant): days since 1970-01-01 -> (y, m, d).
+        uint256 z = dayCount + 719468;
+        uint256 era = z / 146097;
+        uint256 doe = z - era * 146097;
+        uint256 yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+        uint256 y = yoe + era * 400;
+        uint256 doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+        uint256 mp = (5 * doy + 2) / 153;
+        uint256 m = mp < 10 ? mp + 3 : mp - 9;
+        uint256 year = m <= 2 ? y + 1 : y;
+        return year * 12 + (m - 1);
+    }
+
+    // ============ Reserver / consumer management ============
+
+    function setReserver(address reserver, bool allowed) external {
+        if (!hasRole(DEFAULT_ADMIN_ROLE, msg.sender)) revert NotSponsorOrAdmin(msg.sender, bytes32(0));
+        isReserver[reserver] = allowed;
+        emit ReserverUpdated(reserver, allowed);
+    }
+
+    function setConsumer(address consumer, bool allowed) external {
+        if (!hasRole(DEFAULT_ADMIN_ROLE, msg.sender)) revert NotSponsorOrAdmin(msg.sender, bytes32(0));
+        isConsumer[consumer] = allowed;
+        emit ConsumerUpdated(consumer, allowed);
+    }
+
+    // ============ Validation-time check (view) ============
+
+    /// @notice Hierarchical check WITHOUT target/selector context (the
+    ///         defender's `checkQuota` shape). Enforces every aggregate
+    ///         cap (freeze, max-per-op, sponsor/app/policy/user budgets,
+    ///         all windows, concurrency). Per-target/selector caps need
+    ///         the scoped variant below.
+    function check(bytes32 policyId, address user, uint256 worstCaseCost)
+        external
+        view
+        returns (bool allowed, bytes32 reason)
+    {
+        return _check(policyId, user, worstCaseCost, address(0), bytes4(0), false);
+    }
+
+    /// @notice Hierarchical check WITH target/selector context (used by
+    ///         `reserve()` and by off-chain / SDK pre-checks). When
+    ///         `scoped` is true the per-target / per-selector caps bind;
+    ///         the unscoped `check` never applies them (no target known).
+    function checkScoped(bytes32 policyId, address user, uint256 worstCaseCost, address target, bytes4 selector)
+        external
+        view
+        returns (bool allowed, bytes32 reason)
+    {
+        return _check(policyId, user, worstCaseCost, target, selector, true);
+    }
+
+    /// @dev Split into `_checkBudgets` / `_checkWindows` /
+    ///      `_checkScopedCaps`: a single function body holding the
+    ///      registration struct, all six parameters, and the nested
+    ///      mapping reads overflowed solc's stack ("stack too deep",
+    ///      LValue.cpp:51). Same checks in the same order, flatter stack.
+    function _check(
+        bytes32 policyId,
+        address user,
+        uint256 worstCaseCost,
+        address target,
+        bytes4 selector,
+        bool scoped
+    ) internal view returns (bool allowed, bytes32 reason) {
+        PolicyRegistration memory reg = _registrations[policyId];
+        // Not registered => the engine does not govern this policy.
+        if (!reg.registered) return (true, REASON_OK);
+        if (frozenGlobal) return (false, REASON_FROZEN_GLOBAL);
+        if (frozenSponsor[reg.sponsor]) return (false, REASON_FROZEN_SPONSOR);
+        if (frozenPolicy[policyId]) return (false, REASON_FROZEN_POLICY);
+
+        // Max spend per op (engine-level; the policy's own
+        // maxSpendPerTx still binds via the paymaster).
+        if (_exceeds(policyMaxSpendPerOp[policyId], 0, 0, worstCaseCost)) {
+            return (false, REASON_MAX_SPEND_PER_OP);
+        }
+        (bool ok, bytes32 why) = _checkBudgets(policyId, user, worstCaseCost, reg.sponsor, reg.appId);
+        if (!ok) return (false, why);
+        // Windows (per user, then per sponsor).
+        (ok, why) = _checkWindows(policyId, user, worstCaseCost, reg.sponsor);
+        if (!ok) return (false, why);
+        // Concurrency.
+        uint256 maxConc = maxConcurrentReservations[policyId];
+        if (maxConc != 0 && liveReservations[policyId][user] >= maxConc) {
+            return (false, REASON_CONCURRENT_RESERVATIONS);
+        }
+        if (
+            sponsorMaxConcurrentReservations[reg.sponsor] != 0
+                && sponsorLiveReservations[reg.sponsor] >= sponsorMaxConcurrentReservations[reg.sponsor]
+        ) {
+            return (false, REASON_SPONSOR_CONCURRENT_RESERVATIONS);
+        }
+        // Per-target / per-selector caps (scoped checks only).
+        if (scoped) {
+            (ok, why) = _checkScopedCaps(policyId, target, selector, worstCaseCost);
+            if (!ok) return (false, why);
+        }
+        return (true, REASON_OK);
+    }
+
+    /// @notice Sponsor / app / policy / user budget levels (§2, 2–5).
+    /// @dev Skip-if-unset guards: the registry reads (`getPolicySpent`,
+    ///      `getUserSpent`) are external calls and are only made when
+    ///      the level's cap is actually configured. An unconfigured
+    ///      level costs (almost) nothing on the hot path.
+    function _checkBudgets(bytes32 policyId, address user, uint256 worstCaseCost, address sponsor, bytes32 appId)
+        internal
+        view
+        returns (bool allowed, bytes32 reason)
+    {
+        // Sponsor-global budget: engine-owned spent + committed.
+        uint256 cap = sponsorBudgetCap[sponsor];
+        if (cap != 0) {
+            uint256 spent = sponsorSpent[sponsor];
+            uint256 committed = _committedSponsor[sponsor];
+            uint256 total = _addCapped(_addCapped(spent, committed), worstCaseCost);
+            if (total > cap) return (false, REASON_SPONSOR_BUDGET);
+        }
+        // Application budget.
+        if (appId != bytes32(0)) {
+            cap = appBudgetCap[appId];
+            if (cap != 0) {
+                uint256 spent = appSpent[appId];
+                uint256 committed = _committedApp[appId];
+                uint256 total = _addCapped(_addCapped(spent, committed), worstCaseCost);
+                if (total > cap) return (false, REASON_APP_BUDGET);
+            }
+        }
+        // Per-policy budget: registry authoritative spent + committed.
+        cap = policyBudgetCap[policyId];
+        if (cap != 0) {
+            uint256 spent = _registryPolicySpent(policyId);
+            uint256 committed = _committedPolicy[policyId];
+            uint256 total = _addCapped(_addCapped(spent, committed), worstCaseCost);
+            if (total > cap) return (false, REASON_POLICY_BUDGET);
+        }
+        // Per-user total cap: registry authoritative spent + committed.
+        cap = userCap[policyId][user];
+        if (cap != 0) {
+            uint256 spent = _registryUserSpent(policyId, user);
+            uint256 committed = _committedUser[policyId][user];
+            uint256 total = _addCapped(_addCapped(spent, committed), worstCaseCost);
+            if (total > cap) return (false, REASON_USER_CAP);
+        }
+        return (true, REASON_OK);
+    }
+
+    /// @notice Per-target / per-selector spend caps (§2, 14–15).
+    function _checkScopedCaps(bytes32 policyId, address target, bytes4 selector, uint256 worstCaseCost)
+        internal
+        view
+        returns (bool allowed, bytes32 reason)
+    {
+        if (target != address(0)) {
+            uint256 cap = targetCap[policyId][target];
+            if (cap != 0) {
+                uint256 spent = targetSpent[policyId][target];
+                uint256 committed = _committedTarget[policyId][target];
+                uint256 total = _addCapped(_addCapped(spent, committed), worstCaseCost);
+                if (total > cap) return (false, REASON_TARGET_CAP);
+            }
+        }
+        if (selector != bytes4(0)) {
+            uint256 cap = selectorCap[policyId][selector];
+            if (cap != 0) {
+                uint256 spent = selectorSpent[policyId][selector];
+                uint256 committed = _committedSelector[policyId][selector];
+                uint256 total = _addCapped(_addCapped(spent, committed), worstCaseCost);
+                if (total > cap) return (false, REASON_SELECTOR_CAP);
+            }
+        }
+        return (true, REASON_OK);
+    }
+
+    /// @notice Daily / weekly / monthly windows, per user then per
+    ///         sponsor. Daily USER spend is registry-derived; weekly /
+    ///         monthly user buckets and all sponsor buckets are
+    ///         engine-owned (stored epochs — see the header note).
+    /// @dev Written with one window per guarded block and locals
+    ///         reassigned per window: the pre-refactor version (six
+    ///         nested `_exceeds` calls in one function) hit solc's
+    ///         "stack too deep" (LValue.cpp:51). Same checks, same
+    ///         reason codes, flatter stack.
+    function _checkWindows(bytes32 policyId, address user, uint256 worstCaseCost, address sponsor)
+        internal
+        view
+        returns (bool allowed, bytes32 reason)
+    {
+        (bool ok, bytes32 why) = _checkUserWindows(policyId, user, worstCaseCost);
+        if (!ok) return (false, why);
+        return _checkSponsorWindows(sponsor, worstCaseCost);
+    }
+
+    function _checkUserWindows(bytes32 policyId, address user, uint256 worstCaseCost)
+        internal
+        view
+        returns (bool allowed, bytes32 reason)
+    {
+        uint256 cap = userWindowCaps[policyId][user][WINDOW_DAILY];
+        if (cap != 0) {
+            uint256 spent = _registryDailySpent(policyId, user);
+            uint256 committed = _committedUserWindow[policyId][user][WINDOW_DAILY];
+            uint256 total = _addCapped(_addCapped(spent, committed), worstCaseCost);
+            if (total > cap) return (false, REASON_DAILY_WINDOW);
+        }
+        cap = userWindowCaps[policyId][user][WINDOW_WEEKLY];
+        if (cap != 0) {
+            uint256 spent = _userWindowSpent[policyId][user][WINDOW_WEEKLY][currentWeek];
+            uint256 committed = _committedUserWindow[policyId][user][WINDOW_WEEKLY];
+            uint256 total = _addCapped(_addCapped(spent, committed), worstCaseCost);
+            if (total > cap) return (false, REASON_WEEKLY_WINDOW);
+        }
+        cap = userWindowCaps[policyId][user][WINDOW_MONTHLY];
+        if (cap != 0) {
+            uint256 spent = _userWindowSpent[policyId][user][WINDOW_MONTHLY][currentMonth];
+            uint256 committed = _committedUserWindow[policyId][user][WINDOW_MONTHLY];
+            uint256 total = _addCapped(_addCapped(spent, committed), worstCaseCost);
+            if (total > cap) return (false, REASON_MONTHLY_WINDOW);
+        }
+        return (true, REASON_OK);
+    }
+
+    function _checkSponsorWindows(address sponsor, uint256 worstCaseCost)
+        internal
+        view
+        returns (bool allowed, bytes32 reason)
+    {
+        uint256 cap = sponsorWindowCaps[sponsor][WINDOW_DAILY];
+        if (cap != 0) {
+            uint256 spent = _sponsorWindowSpent[sponsor][WINDOW_DAILY][currentDay];
+            uint256 committed = _committedSponsorWindow[sponsor][WINDOW_DAILY];
+            uint256 total = _addCapped(_addCapped(spent, committed), worstCaseCost);
+            if (total > cap) return (false, REASON_SPONSOR_DAILY_WINDOW);
+        }
+        cap = sponsorWindowCaps[sponsor][WINDOW_WEEKLY];
+        if (cap != 0) {
+            uint256 spent = _sponsorWindowSpent[sponsor][WINDOW_WEEKLY][currentWeek];
+            uint256 committed = _committedSponsorWindow[sponsor][WINDOW_WEEKLY];
+            uint256 total = _addCapped(_addCapped(spent, committed), worstCaseCost);
+            if (total > cap) return (false, REASON_SPONSOR_WEEKLY_WINDOW);
+        }
+        cap = sponsorWindowCaps[sponsor][WINDOW_MONTHLY];
+        if (cap != 0) {
+            uint256 spent = _sponsorWindowSpent[sponsor][WINDOW_MONTHLY][currentMonth];
+            uint256 committed = _committedSponsorWindow[sponsor][WINDOW_MONTHLY];
+            uint256 total = _addCapped(_addCapped(spent, committed), worstCaseCost);
+            if (total > cap) return (false, REASON_SPONSOR_MONTHLY_WINDOW);
+        }
+        return (true, REASON_OK);
+    }
+
+    /// @notice True if `spent + committed + worstCaseCost` exceeds a
+    ///         configured cap. `cap == 0` means unset (never exceeds).
+    function _exceeds(uint256 cap, uint256 spent, uint256 committed, uint256 worstCaseCost)
+        internal
+        pure
+        returns (bool)
+    {
+        if (cap == 0) return false;
+        return _addCapped(_addCapped(spent, committed), worstCaseCost) > cap;
+    }
+
+    // ---- Registry-derived reads (fail-closed on unreadable registry) ----
+    // The registry is immutable and trusted (same trust model as the
+    // defender's registry reads). A reverting read reverts the check —
+    // the defender wraps `check` in try/catch and fails closed, so a
+    // revert here can only deny, never admit.
+
+    function _registryPolicySpent(bytes32 policyId) internal view returns (uint256) {
+        return registry.getPolicySpent(policyId);
+    }
+
+    function _registryUserSpent(bytes32 policyId, address user) internal view returns (uint256) {
+        return registry.getUserSpent(policyId, user);
+    }
+
+    function _registryDailySpent(bytes32 policyId, address user) internal view returns (uint256) {
+        return registry.getDailySpent(policyId, user);
+    }
+
+    /// @notice Saturating add (caps at type(uint256).max instead of
+    ///         reverting). Spent counters only grow by real settled
+    ///         amounts, so saturation is unreachable in practice; it
+    ///         exists so a pathological cap (type(uint256).max) can
+    ///         never turn a comparison into a revert.
+    function _addCapped(uint256 a, uint256 b) internal pure returns (uint256) {
+        unchecked {
+            uint256 c = a + b;
+            return c < a ? type(uint256).max : c;
+        }
+    }
+
+    // ============ Reservations ============
+
+    /// @notice Commit `amount` (worst-case) against every configured
+    ///         level for (policyId, user). The reservation id is
+    ///         caller-chosen (conventionally the UserOp hash, matching
+    ///         `SponsorshipReservation`, so the two ledgers can be
+    ///         correlated off-chain). Caller must be an authorized
+    ///         reserver, the policy's sponsor, or an admin. The scoped
+    ///         check runs first: a reservation that would breach any
+    ///         cap (including per-target/selector and concurrency) is
+    ///         refused, so committed totals can never exceed the caps
+    ///         by construction.
+    function reserve(
+        bytes32 reservationId,
+        bytes32 policyId,
+        address user,
+        uint256 amount,
+        address target,
+        bytes4 selector,
+        uint256 expiresAt
+    ) external returns (bool) {
+        PolicyRegistration memory reg = _requireRegistered(policyId);
+        if (!isReserver[msg.sender] && msg.sender != reg.sponsor && !hasRole(DEFAULT_ADMIN_ROLE, msg.sender)) {
+            revert NotReserver(msg.sender);
+        }
+        if (_reservations[reservationId].status != ReservationStatus.None) {
+            revert ReservationAlreadyExists(reservationId);
+        }
+        // forge-lint: disable-next-line(block-timestamp)
+        if (expiresAt <= block.timestamp) revert ReservationExpiryInPast(reservationId);
+        // Scoped check: amount is the worst case this reservation commits.
+        (bool ok, bytes32 reason) = _check(policyId, user, amount, target, selector, true);
+        if (!ok) {
+            if (reason == REASON_CONCURRENT_RESERVATIONS) {
+                revert ConcurrentReservationsExceeded(policyId, user);
+            }
+            if (reason == REASON_SPONSOR_CONCURRENT_RESERVATIONS) {
+                revert SponsorConcurrentReservationsExceeded(reg.sponsor);
+            }
+            if (reason == REASON_MAX_SPEND_PER_OP) revert AmountExceedsMaxSpendPerOp(amount, policyMaxSpendPerOp[policyId]);
+            if (reason == REASON_TARGET_CAP) revert TargetCapExceeded(target, amount, targetCap[policyId][target]);
+            if (reason == REASON_SELECTOR_CAP) {
+                revert SelectorCapExceeded(selector, amount, selectorCap[policyId][selector]);
+            }
+            // Any other cap breach refuses the reservation. The exact
+            // failing level is carried in the error (and is visible
+            // via `checkScoped` off-chain before reserving).
+            revert QuotaExceeded(reason);
+        }
+        _reservations[reservationId] = Reservation({
+            policyId: policyId,
+            user: user,
+            reserver: msg.sender,
+            amount: amount,
+            target: target,
+            selector: selector,
+            expiresAt: expiresAt,
+            status: ReservationStatus.Active
+        });
+        _commit(policyId, user, reg, amount, target, selector);
+        liveReservations[policyId][user] += 1;
+        sponsorLiveReservations[reg.sponsor] += 1;
+        emit Reserved(reservationId, policyId, user, amount, target, selector, expiresAt);
+        return true;
+    }
+
+    /// @notice Release an active reservation without settling it (frees
+    ///         the committed amounts). Caller must be the reserver, the
+    ///         user, the policy's sponsor, or an admin.
+    function release(bytes32 reservationId) external {
+        Reservation storage r = _reservations[reservationId];
+        if (r.status == ReservationStatus.None) revert ReservationNotFound(reservationId);
+        if (r.status != ReservationStatus.Active) revert ReservationNotActive(reservationId);
+        PolicyRegistration memory reg = _registrations[r.policyId];
+        if (
+            msg.sender != r.reserver && msg.sender != r.user && msg.sender != reg.sponsor
+                && !hasRole(DEFAULT_ADMIN_ROLE, msg.sender)
+        ) revert ReservationWrongOwner(reservationId);
+        _uncommit(r, reg);
+        r.status = ReservationStatus.Released;
+        liveReservations[r.policyId][r.user] -= 1;
+        sponsorLiveReservations[reg.sponsor] -= 1;
+        emit ReservationReleased(reservationId, r.policyId, r.user);
+    }
+
+    /// @notice Release an EXPIRED reservation (permissionless — anyone
+    ///         may sweep expired reservations, same pattern as
+    ///         `SponsorshipReservation.releaseExpired`). A live
+    ///         reservation cannot be expired by this call.
+    function releaseExpired(bytes32 reservationId) external {
+        Reservation storage r = _reservations[reservationId];
+        if (r.status == ReservationStatus.None) revert ReservationNotFound(reservationId);
+        if (r.status != ReservationStatus.Active) revert ReservationNotActive(reservationId);
+        // forge-lint: disable-next-line(block-timestamp)
+        if (block.timestamp <= r.expiresAt) revert ReservationNotActive(reservationId);
+        PolicyRegistration memory reg = _registrations[r.policyId];
+        _uncommit(r, reg);
+        r.status = ReservationStatus.Expired;
+        liveReservations[r.policyId][r.user] -= 1;
+        sponsorLiveReservations[reg.sponsor] -= 1;
+        emit ReservationExpired(reservationId, r.policyId, r.user);
+    }
+
+    /// @notice Settle a reservation: convert its committed amount to
+    ///         spent at the SETTLED amount (<= reserved worst case).
+    ///         Caller must be an authorized consumer (the settlement
+    ///         feed) or an admin. Any leftover committed amount
+    ///         (reserved - settled) stays committed until the
+    ///         reservation expires or is released — fail-closed.
+    function consumeReservation(bytes32 reservationId, uint256 settledAmount) external {
+        Reservation storage r = _reservations[reservationId];
+        if (r.status == ReservationStatus.None) revert ReservationNotFound(reservationId);
+        if (r.status != ReservationStatus.Active) revert ReservationNotActive(reservationId);
+        if (!isConsumer[msg.sender] && !hasRole(DEFAULT_ADMIN_ROLE, msg.sender)) {
+            revert NotConsumer(msg.sender);
+        }
+        PolicyRegistration memory reg = _registrations[r.policyId];
+        // Convert: committed -= reserved, spent += settled (both for
+        // the full hierarchy; the leftover committed stays).
+        _uncommit(r, reg);
+        _spend(r.policyId, r.user, reg, settledAmount, r.target, r.selector);
+        r.status = ReservationStatus.Consumed;
+        liveReservations[r.policyId][r.user] -= 1;
+        sponsorLiveReservations[reg.sponsor] -= 1;
+        emit ReservationConsumed(reservationId, r.policyId, r.user, settledAmount);
+    }
+
+    // ============ Settlement feed ============
+
+    /// @notice Record settled spend (called by the authorized consumer —
+    ///         the defender's `recordSpend` — once per executed op).
+    ///         BOOKKEEPING ONLY: never reverts for an in-range amount
+    ///         (cap checks happen at validation). Auto-releases
+    ///         committed reservations for (policy, user) up to `amount`
+    ///         (aggregate level only — individual reservation records
+    ///         are NOT touched here; their own expiry/release still
+    ///         applies, and `consumeReservation` is the exact path).
+    ///         Updates ONLY ledgers whose caps are configured, so an
+    ///         unconfigured engine costs ~0 extra gas.
+    function consume(bytes32 policyId, address user, uint256 amount, address target, bytes4 selector) external {
+        if (!isConsumer[msg.sender] && !hasRole(DEFAULT_ADMIN_ROLE, msg.sender)) {
+            revert NotConsumer(msg.sender);
+        }
+        PolicyRegistration memory reg = _registrations[policyId];
+        if (!reg.registered) return; // nothing configured: no-op, not an error
+        _spend(policyId, user, reg, amount, target, selector);
+        // Auto-release committed amounts up to the settled amount
+        // (aggregate counters; see the header semantics note).
+        _autoRelease(policyId, user, reg, amount, target, selector);
+        emit Consumed(policyId, user, amount);
+    }
+
+    // ============ Reads ============
+
+    /// @notice Committed (reserved, unsettled) amount at the sponsor level.
+    function committedSponsor(address sponsor) external view returns (uint256) {
+        return _committedSponsor[sponsor];
+    }
+
+    function committedApp(bytes32 appId) external view returns (uint256) {
+        return _committedApp[appId];
+    }
+
+    function committedPolicy(bytes32 policyId) external view returns (uint256) {
+        return _committedPolicy[policyId];
+    }
+
+    function committedUser(bytes32 policyId, address user) external view returns (uint256) {
+        return _committedUser[policyId][user];
+    }
+
+    function committedUserWindow(bytes32 policyId, address user, uint8 windowKind) external view returns (uint256) {
+        return _committedUserWindow[policyId][user][windowKind];
+    }
+
+    function committedSponsorWindow(address sponsor, uint8 windowKind) external view returns (uint256) {
+        return _committedSponsorWindow[sponsor][windowKind];
+    }
+
+    function userWindowSpent(bytes32 policyId, address user, uint8 windowKind, uint256 epoch)
+        external
+        view
+        returns (uint256)
+    {
+        return _userWindowSpent[policyId][user][windowKind][epoch];
+    }
+
+    function sponsorWindowSpent(address sponsor, uint8 windowKind, uint256 epoch) external view returns (uint256) {
+        return _sponsorWindowSpent[sponsor][windowKind][epoch];
+    }
+
+    /// @notice Remaining headroom at every level for (policyId, user)
+    ///         against a hypothetical worst-case cost of 0 — i.e. the
+    ///         currently unspent, uncommitted headroom. `type(uint256).max`
+    ///         means "unbounded at this level". For the validation
+    ///         decision use `check` (it also applies concurrency and
+    ///         freeze); this is a monitoring / SDK read.
+    /// @dev Delegates to two internal helpers: the seven return slots
+    ///         plus the registration struct plus the window-cap arrays
+    ///         overflowed solc's stack in a single function body
+    ///         ("stack too deep", LValue.cpp:51). Same values, flatter stack.
+    function remaining(bytes32 policyId, address user)
+        external
+        view
+        returns (
+            uint256 sponsorRemaining,
+            uint256 appRemaining,
+            uint256 policyRemaining,
+            uint256 userRemaining,
+            uint256 dailyRemaining,
+            uint256 weeklyRemaining,
+            uint256 monthlyRemaining
+        )
+    {
+        PolicyRegistration memory reg = _registrations[policyId];
+        if (!reg.registered) {
+            return (
+                type(uint256).max,
+                type(uint256).max,
+                type(uint256).max,
+                type(uint256).max,
+                type(uint256).max,
+                type(uint256).max,
+                type(uint256).max
+            );
+        }
+        (sponsorRemaining, appRemaining, policyRemaining, userRemaining) =
+            _remainingBudgets(policyId, user, reg);
+        (dailyRemaining, weeklyRemaining, monthlyRemaining) = _remainingUserWindows(policyId, user);
+    }
+
+    function _remainingBudgets(bytes32 policyId, address user, PolicyRegistration memory reg)
+        internal
+        view
+        returns (
+            uint256 sponsorRemaining,
+            uint256 appRemaining,
+            uint256 policyRemaining,
+            uint256 userRemaining
+        )
+    {
+        sponsorRemaining = _remainingCap(
+            sponsorBudgetCap[reg.sponsor],
+            _addCapped(sponsorSpent[reg.sponsor], _committedSponsor[reg.sponsor])
+        );
+        if (reg.appId == bytes32(0)) {
+            appRemaining = type(uint256).max;
+        } else {
+            appRemaining = _remainingCap(
+                appBudgetCap[reg.appId], _addCapped(appSpent[reg.appId], _committedApp[reg.appId])
+            );
+        }
+        policyRemaining = _remainingCap(
+            policyBudgetCap[policyId],
+            _addCapped(_registryPolicySpent(policyId), _committedPolicy[policyId])
+        );
+        userRemaining = _remainingCap(
+            userCap[policyId][user],
+            _addCapped(_registryUserSpent(policyId, user), _committedUser[policyId][user])
+        );
+    }
+
+    function _remainingUserWindows(bytes32 policyId, address user)
+        internal
+        view
+        returns (uint256 dailyRemaining, uint256 weeklyRemaining, uint256 monthlyRemaining)
+    {
+        dailyRemaining = _remainingCap(
+            userWindowCaps[policyId][user][WINDOW_DAILY],
+            _addCapped(_registryDailySpent(policyId, user), _committedUserWindow[policyId][user][WINDOW_DAILY])
+        );
+        weeklyRemaining = _remainingCap(
+            userWindowCaps[policyId][user][WINDOW_WEEKLY],
+            _addCapped(
+                _userWindowSpent[policyId][user][WINDOW_WEEKLY][currentWeek],
+                _committedUserWindow[policyId][user][WINDOW_WEEKLY]
+            )
+        );
+        monthlyRemaining = _remainingCap(
+            userWindowCaps[policyId][user][WINDOW_MONTHLY],
+            _addCapped(
+                _userWindowSpent[policyId][user][WINDOW_MONTHLY][currentMonth],
+                _committedUserWindow[policyId][user][WINDOW_MONTHLY]
+            )
+        );
+    }
+
+    function _remainingCap(uint256 cap, uint256 used) internal pure returns (uint256) {
+        if (cap == 0) return type(uint256).max;
+        return used >= cap ? 0 : cap - used;
+    }
+
+    function reservation(bytes32 reservationId) external view returns (Reservation memory) {
+        return _reservations[reservationId];
+    }
+
+    // ============ Internal accounting ============
+
+    /// @notice Add `amount` to every committed counter whose level is
+    ///         configured for this policy (called by `reserve`).
+    function _commit(
+        bytes32 policyId,
+        address user,
+        PolicyRegistration memory reg,
+        uint256 amount,
+        address target,
+        bytes4 selector
+    ) internal {
+        if (sponsorBudgetCap[reg.sponsor] != 0) _committedSponsor[reg.sponsor] += amount;
+        if (reg.appId != bytes32(0) && appBudgetCap[reg.appId] != 0) _committedApp[reg.appId] += amount;
+        if (policyBudgetCap[policyId] != 0) _committedPolicy[policyId] += amount;
+        if (userCap[policyId][user] != 0) _committedUser[policyId][user] += amount;
+        uint256[3] memory uwCaps = userWindowCaps[policyId][user];
+        if (uwCaps[WINDOW_DAILY] != 0) _committedUserWindow[policyId][user][WINDOW_DAILY] += amount;
+        if (uwCaps[WINDOW_WEEKLY] != 0) _committedUserWindow[policyId][user][WINDOW_WEEKLY] += amount;
+        if (uwCaps[WINDOW_MONTHLY] != 0) _committedUserWindow[policyId][user][WINDOW_MONTHLY] += amount;
+        uint256[3] memory swCaps = sponsorWindowCaps[reg.sponsor];
+        if (swCaps[WINDOW_DAILY] != 0) _committedSponsorWindow[reg.sponsor][WINDOW_DAILY] += amount;
+        if (swCaps[WINDOW_WEEKLY] != 0) _committedSponsorWindow[reg.sponsor][WINDOW_WEEKLY] += amount;
+        if (swCaps[WINDOW_MONTHLY] != 0) _committedSponsorWindow[reg.sponsor][WINDOW_MONTHLY] += amount;
+        if (target != address(0) && targetCap[policyId][target] != 0) {
+            _committedTarget[policyId][target] += amount;
+        }
+        if (selector != bytes4(0) && selectorCap[policyId][selector] != 0) {
+            _committedSelector[policyId][selector] += amount;
+        }
+    }
+
+    /// @notice Remove a reservation's FULL committed amount (called by
+    ///         `release` / `releaseExpired` / `consumeReservation`).
+    function _uncommit(Reservation storage r, PolicyRegistration memory reg) internal {
+        uint256 amount = r.amount;
+        if (sponsorBudgetCap[reg.sponsor] != 0) _committedSponsor[reg.sponsor] -= amount;
+        if (reg.appId != bytes32(0) && appBudgetCap[reg.appId] != 0) _committedApp[reg.appId] -= amount;
+        if (policyBudgetCap[r.policyId] != 0) _committedPolicy[r.policyId] -= amount;
+        if (userCap[r.policyId][r.user] != 0) _committedUser[r.policyId][r.user] -= amount;
+        uint256[3] memory uwCaps = userWindowCaps[r.policyId][r.user];
+        if (uwCaps[WINDOW_DAILY] != 0) _committedUserWindow[r.policyId][r.user][WINDOW_DAILY] -= amount;
+        if (uwCaps[WINDOW_WEEKLY] != 0) _committedUserWindow[r.policyId][r.user][WINDOW_WEEKLY] -= amount;
+        if (uwCaps[WINDOW_MONTHLY] != 0) _committedUserWindow[r.policyId][r.user][WINDOW_MONTHLY] -= amount;
+        uint256[3] memory swCaps = sponsorWindowCaps[reg.sponsor];
+        if (swCaps[WINDOW_DAILY] != 0) _committedSponsorWindow[reg.sponsor][WINDOW_DAILY] -= amount;
+        if (swCaps[WINDOW_WEEKLY] != 0) _committedSponsorWindow[reg.sponsor][WINDOW_WEEKLY] -= amount;
+        if (swCaps[WINDOW_MONTHLY] != 0) _committedSponsorWindow[reg.sponsor][WINDOW_MONTHLY] -= amount;
+        if (r.target != address(0) && targetCap[r.policyId][r.target] != 0) {
+            _committedTarget[r.policyId][r.target] -= amount;
+        }
+        if (r.selector != bytes4(0) && selectorCap[r.policyId][r.selector] != 0) {
+            _committedSelector[r.policyId][r.selector] -= amount;
+        }
+    }
+
+    /// @notice Add `amount` to every SPENT counter whose level is
+    ///         configured (called by `consume` / `consumeReservation`).
+    ///         Policy / user / daily-user spent are registry-derived
+    ///         and deliberately NOT written here.
+    function _spend(
+        bytes32 policyId,
+        address user,
+        PolicyRegistration memory reg,
+        uint256 amount,
+        address target,
+        bytes4 selector
+    ) internal {
+        if (sponsorBudgetCap[reg.sponsor] != 0) sponsorSpent[reg.sponsor] += amount;
+        if (reg.appId != bytes32(0) && appBudgetCap[reg.appId] != 0) appSpent[reg.appId] += amount;
+        uint256[3] memory uwCaps = userWindowCaps[policyId][user];
+        if (uwCaps[WINDOW_WEEKLY] != 0) {
+            _userWindowSpent[policyId][user][WINDOW_WEEKLY][currentWeek] += amount;
+        }
+        if (uwCaps[WINDOW_MONTHLY] != 0) {
+            _userWindowSpent[policyId][user][WINDOW_MONTHLY][currentMonth] += amount;
+        }
+        uint256[3] memory swCaps = sponsorWindowCaps[reg.sponsor];
+        if (swCaps[WINDOW_DAILY] != 0) {
+            _sponsorWindowSpent[reg.sponsor][WINDOW_DAILY][currentDay] += amount;
+        }
+        if (swCaps[WINDOW_WEEKLY] != 0) {
+            _sponsorWindowSpent[reg.sponsor][WINDOW_WEEKLY][currentWeek] += amount;
+        }
+        if (swCaps[WINDOW_MONTHLY] != 0) {
+            _sponsorWindowSpent[reg.sponsor][WINDOW_MONTHLY][currentMonth] += amount;
+        }
+        if (target != address(0) && targetCap[policyId][target] != 0) {
+            targetSpent[policyId][target] += amount;
+        }
+        if (selector != bytes4(0) && selectorCap[policyId][selector] != 0) {
+            selectorSpent[policyId][selector] += amount;
+        }
+    }
+
+    /// @notice Auto-release committed amounts up to `amount` (aggregate
+    ///         counters only). Each counter releases
+    ///         min(committed, amount) — never below zero.
+    function _autoRelease(
+        bytes32 policyId,
+        address user,
+        PolicyRegistration memory reg,
+        uint256 amount,
+        address target,
+        bytes4 selector
+    ) internal {
+        if (sponsorBudgetCap[reg.sponsor] != 0) {
+            uint256 c = _committedSponsor[reg.sponsor];
+            _committedSponsor[reg.sponsor] = c > amount ? c - amount : 0;
+        }
+        if (reg.appId != bytes32(0) && appBudgetCap[reg.appId] != 0) {
+            uint256 c = _committedApp[reg.appId];
+            _committedApp[reg.appId] = c > amount ? c - amount : 0;
+        }
+        if (policyBudgetCap[policyId] != 0) {
+            uint256 c = _committedPolicy[policyId];
+            _committedPolicy[policyId] = c > amount ? c - amount : 0;
+        }
+        if (userCap[policyId][user] != 0) {
+            uint256 c = _committedUser[policyId][user];
+            _committedUser[policyId][user] = c > amount ? c - amount : 0;
+        }
+        uint256[3] memory uwCaps = userWindowCaps[policyId][user];
+        if (uwCaps[WINDOW_DAILY] != 0) {
+            uint256 c = _committedUserWindow[policyId][user][WINDOW_DAILY];
+            _committedUserWindow[policyId][user][WINDOW_DAILY] = c > amount ? c - amount : 0;
+        }
+        if (uwCaps[WINDOW_WEEKLY] != 0) {
+            uint256 c = _committedUserWindow[policyId][user][WINDOW_WEEKLY];
+            _committedUserWindow[policyId][user][WINDOW_WEEKLY] = c > amount ? c - amount : 0;
+        }
+        if (uwCaps[WINDOW_MONTHLY] != 0) {
+            uint256 c = _committedUserWindow[policyId][user][WINDOW_MONTHLY];
+            _committedUserWindow[policyId][user][WINDOW_MONTHLY] = c > amount ? c - amount : 0;
+        }
+        uint256[3] memory swCaps = sponsorWindowCaps[reg.sponsor];
+        if (swCaps[WINDOW_DAILY] != 0) {
+            uint256 c = _committedSponsorWindow[reg.sponsor][WINDOW_DAILY];
+            _committedSponsorWindow[reg.sponsor][WINDOW_DAILY] = c > amount ? c - amount : 0;
+        }
+        if (swCaps[WINDOW_WEEKLY] != 0) {
+            uint256 c = _committedSponsorWindow[reg.sponsor][WINDOW_WEEKLY];
+            _committedSponsorWindow[reg.sponsor][WINDOW_WEEKLY] = c > amount ? c - amount : 0;
+        }
+        if (swCaps[WINDOW_MONTHLY] != 0) {
+            uint256 c = _committedSponsorWindow[reg.sponsor][WINDOW_MONTHLY];
+            _committedSponsorWindow[reg.sponsor][WINDOW_MONTHLY] = c > amount ? c - amount : 0;
+        }
+        if (target != address(0) && targetCap[policyId][target] != 0) {
+            uint256 c = _committedTarget[policyId][target];
+            _committedTarget[policyId][target] = c > amount ? c - amount : 0;
+        }
+        if (selector != bytes4(0) && selectorCap[policyId][selector] != 0) {
+            uint256 c = _committedSelector[policyId][selector];
+            _committedSelector[policyId][selector] = c > amount ? c - amount : 0;
+        }
+    }
+}

@@ -50,6 +50,7 @@ import {
   type Quota,
   type ReservationRecord,
   type SecurityEvent,
+  type SponsorIntelligence,
   type StreamInspection,
   type TransactionRecord,
   type TrustOverview,
@@ -57,6 +58,13 @@ import {
   type UtilizationPoint,
   type VerificationState,
 } from '../adapter';
+import {
+  computeBudgetUtilization,
+  computeI1Status,
+  isQuotaViolationCode,
+  isRejectedAttempt,
+  summarizeStreamStatus,
+} from '../sponsorIntelligence';
 import {
   gasPassNftAbi,
   gasPassPaymasterAbi,
@@ -82,6 +90,24 @@ const NO_INDEXER =
  *  UNKNOWN rather than invented rows. */
 const NO_RESERVATION_SOURCE =
   'Reservation history is unavailable in live mode: no SponsorshipReservation contract is deployed and there is no indexer over its ReservationCreated / ReservationSettled events. Nothing is shown rather than invented rows.';
+
+/** Feature 4: D2 fallback episodes and detector alerts have no live
+ *  source the dashboard can read. There is no dedicated fallback
+ *  event in the contracts — the detector infers fallback episodes
+ *  from SpendSettled settlements — and no detector feed is wired into
+ *  the adapter. Both sections are therefore unavailable in live mode;
+ *  run detector/monitor/gaspass_monitor.py for the live picture. */
+const NO_DETECTOR_FEED =
+  'Unavailable in live mode: no detector feed is wired into the dashboard. D2 fallback episodes and detector alerts are only visible in the detector/monitor output (detector/monitor/gaspass_monitor.py). Nothing is shown rather than invented rows.';
+
+/**
+ * `expectedDeposit()` is NOT in the generated paymaster ABI
+ * (src/abis.generated.ts) — the same explicit-fragment pattern as the
+ * events above. Signature verified against
+ * contracts/GasPassPaymaster.sol:2012
+ * (`function expectedDeposit() public view returns (int256)`).
+ */
+const EXPECTED_DEPOSIT_FN = parseAbiItem('function expectedDeposit() view returns (int256)');
 
 /**
  * Canonical ERC-4337 v0.7 `UserOperationEvent` (EntryPoint) and the
@@ -837,6 +863,88 @@ export class LiveAdapter implements GasPassAdapter {
       'No TrustRegistry is configured (VITE_TRUST_REGISTRY_ADDRESS is unset and no deployment exists). ' +
         'Trust decisions are unavailable in live mode — switch to demo mode to see labelled DEMO data.',
     );
+  }
+
+  /**
+   * Feature 4 — aggregated sponsor intelligence for one policy + user.
+   *
+   * On-chain reads (all via the existing methods, so their fail-closed
+   * behaviour carries over): budget, quota, paymaster deposit,
+   * `expectedDeposit()` (I1), defender status, and the linked stream's
+   * lifecycle when a stream is linked. The history sections reuse
+   * listTransactions / listSecurityEvents — unavailable without an
+   * indexer. D2 fallback events and detector alerts are unavailable
+   * (NO_DETECTOR_FEED): the dashboard has no detector feed.
+   */
+  async getSponsorIntelligence(policyId: Hex, user: Address): Promise<SponsorIntelligence> {
+    this.assertPolicyId(policyId);
+    this.assertAddress(user);
+    const { paymaster } = this.requireConfigured();
+    const [budget, quota, paymasterInfo, defender, history, securityEvents] = await Promise.all([
+      this.getBudget(policyId, user),
+      this.getQuota(policyId, user),
+      this.getPaymasterInfo(),
+      this.getDefenderStatus(),
+      this.listTransactions(policyId),
+      this.listSecurityEvents(policyId),
+    ]);
+
+    // I1: the mediated ledger's expectation vs the live EntryPoint
+    // deposit. expectedDeposit() is read via the explicit fragment
+    // above (it is not in the generated ABI).
+    let expectedDeposit: bigint;
+    try {
+      expectedDeposit = (await this.client.readContract({
+        address: paymaster,
+        abi: [EXPECTED_DEPOSIT_FN],
+        functionName: 'expectedDeposit',
+      })) as bigint;
+    } catch (err) {
+      throw new AdapterError(
+        'READ_FAILED',
+        `expectedDeposit read failed: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
+    const i1 = computeI1Status(expectedDeposit, paymasterInfo.deposit);
+
+    // Stream: the quota tells us whether a stream is linked; the
+    // controller gives the lifecycle. A failed stream read falls back
+    // to the quota flags (summarizeStreamStatus handles lifecycle null).
+    let lifecycle: 'NOT_STARTED' | 'ACCRUING' | 'ENDED' | 'PAUSED' | 'CANCELLED' | null = null;
+    if (quota.streamId !== null) {
+      try {
+        lifecycle = (await this.getStream(quota.streamId)).lifecycle;
+      } catch {
+        lifecycle = null;
+      }
+    }
+    const stream = summarizeStreamStatus(quota, lifecycle);
+    const { utilizationPct } = computeBudgetUtilization(budget);
+
+    return {
+      policyId,
+      user,
+      budget,
+      utilizationPct,
+      quota,
+      stream,
+      i1,
+      defender,
+      history,
+      rejectedAttempts: history.unavailableReason
+        ? { items: [], unavailableReason: history.unavailableReason }
+        : { items: history.items.filter((t) => isRejectedAttempt(t.status)) },
+      securityEvents,
+      quotaViolations: securityEvents.unavailableReason
+        ? { items: [], unavailableReason: securityEvents.unavailableReason }
+        : {
+            items: securityEvents.items.filter(
+              (e) => e.rejectionCode !== undefined && isQuotaViolationCode(e.rejectionCode),
+            ),
+          },
+      fallbackEvents: { items: [], unavailableReason: NO_DETECTOR_FEED },
+      detectorAlerts: { items: [], unavailableReason: NO_DETECTOR_FEED },
+    };
   }
 }
 

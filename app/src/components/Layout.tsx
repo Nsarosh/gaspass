@@ -1,4 +1,4 @@
-/** App shell: fixed/collapsible sidebar (11 items), top nav, main content.
+/** App shell: fixed/collapsible sidebar (13 items), top nav, main content.
  * Mobile: sidebar becomes a drawer; no horizontal page overflow. */
 import type { ReactNode } from 'react';
 import type { ConnectionState } from '../adapter';
@@ -16,6 +16,7 @@ export type RouteId =
   | 'security'
   | 'trust'
   | 'analytics'
+  | 'intelligence'
   | 'optimizer'
   | 'settings';
 
@@ -37,6 +38,7 @@ export const NAV_ITEMS: NavItem[] = [
   { id: 'security', label: 'Security Center', icon: 'lock', section: 'Security' },
   { id: 'trust', label: 'Trust & Reputation', icon: 'eye' },
   { id: 'analytics', label: 'Analytics', icon: 'chart', section: 'Insights' },
+  { id: 'intelligence', label: 'Sponsor Intelligence', icon: 'eye' },
   { id: 'optimizer', label: 'Policy Optimizer', icon: 'zap' },
   { id: 'settings', label: 'Settings', icon: 'gear' },
 ];
@@ -52,6 +54,7 @@ export const ROUTE_TITLES: Record<RouteId, { title: string; sub: string }> = {
   security: { title: 'Security Center', sub: 'Rejection reference, events, and attack replay' },
   trust: { title: 'Trust & Reputation', sub: 'Rule-based trust for target applications — no numeric score' },
   analytics: { title: 'Analytics', sub: 'Sponsorship utilization over time' },
+  intelligence: { title: 'Sponsor Intelligence', sub: 'Budget, history, rejections, streams, and I1 accounting — read-only' },
   optimizer: { title: 'Policy Optimizer', sub: 'Safer quotas from measured usage — recommendations only' },
   settings: { title: 'Settings', sub: 'Data source, network, and appearance' },
 };

@@ -26,6 +26,20 @@ interface IStreamAccruedQuota {
     function accruedQuota(bytes32 streamId) external view returns (uint256 available);
 }
 
+/// @notice Minimal view of the hierarchical quota engine (Phase 8.5.78,
+///         Feature 1). The defender consults it on the validation path
+///         (`checkQuota`) ONLY. The settlement feed lives in the
+///         registry's `recordSpend`, not here (see `recordSpend`): the
+///         engine's `consume` cannot fit the lib's 60k recordSpend
+///         stipend. Only `check` is needed here; the engine's full
+///         surface lives in `contracts/QuotaEngine.sol`.
+interface IQuotaEngineMinimal {
+    function check(bytes32 policyId, address user, uint256 worstCaseCost)
+        external
+        view
+        returns (bool allowed, bytes32 reason);
+}
+
 /// @title ISelfDefendingController
 /// @notice Interface of the GasPass defensive layer (ARCHITECTURE.md §3.5).
 /// @dev The controller holds no funds and no policy logic. It enforces
@@ -58,6 +72,10 @@ interface ISelfDefendingController {
     function tripCircuitBreaker(string calldata reason) external;
     function isPaused() external view returns (bool);
     function isCircuitBreakerTripped() external view returns (bool);
+
+    // --- Hierarchical quota engine (Phase 8.5.78, Feature 1) ---
+    function quotaEngine() external view returns (address);
+    function setQuotaEngine(address engine) external;
 
     // --- Monitoring hooks ---
     function getSpendRate(uint256 windowSeconds) external view returns (uint256 spentPerSecond);
@@ -201,13 +219,34 @@ contract SelfDefendingController is ISelfDefendingController, AccessControl, Pau
     event SpendRateThresholdUpdated(uint256 oldThresholdWeiPerSecond, uint256 newThresholdWeiPerSecond);
     event SpendRateWindowUpdated(uint256 oldWindowSeconds, uint256 newWindowSeconds);
     event MaxAttemptsPerWindowUpdated(uint256 oldMax, uint256 newMax);
-
+    /// @notice Phase 8.5.78 (Feature 1): the hierarchical quota engine
+    ///         pointer changed (address(0) = engine not wired).
+    event QuotaEngineUpdated(address indexed oldEngine, address indexed newEngine);
     // ---- Constants ----
     /// @notice Maximum query window for spend/failure rates (1 day).
     ///      Bounds the bucket-summation loop in the view functions.
     uint256 public constant MAX_RATE_WINDOW = 1 days;
     /// @notice Bucket width for spend/failure rates (1 minute).
     uint256 public constant RATE_BUCKET = 60;
+    /// @notice Phase 8.5.78 (Feature 1): gas stipend for the quota
+    ///         engine's validation-time `check` call (inside
+    ///         `checkQuota`, itself called with the lib's 100k
+    ///         `VALIDATION_DEFENDER_CALL_GAS` stipend). MEASURED
+    ///         2026-12-11: a FULLY configured engine check costs
+    ///         107,855 gas cold and does NOT fit this 60k stipend —
+    ///         a fully configured engine denies every validation
+    ///         (fail-closed). REALISTIC configurations (sponsor
+    ///         budget + a window or two) cost ~46-59k and fit. The
+    ///         stipend CANNOT be raised without raising the lib's
+    ///         100k defender stipend, and raising the lib's postOp
+    ///         stipend breaks the CH-48 burning-defender bound
+    ///         (measured: postOp 730,821 > 650,000 with a 350k
+    ///         recordSpend stipend) — so the stipends stay at their
+    ///         8.5.76 values and the fully-configured extreme is a
+    ///         documented limitation (QUOTA_ENGINE_SPEC.md §9/§10).
+    ///         Exhaustion fails closed (`checkQuota` returns false)
+    ///         — a slow/burning engine can only deny.
+    uint256 internal constant QUOTA_ENGINE_CHECK_CALL_GAS = 60_000;
 
     // ---- State ----
     /// @notice The registry this controller reads. Constructor-fixed
@@ -244,6 +283,15 @@ contract SelfDefendingController is ISelfDefendingController, AccessControl, Pau
     uint256 public spendRateThreshold;
     /// @notice Window over which the spend rate is measured (seconds).
     uint256 public spendRateWindow;
+
+    /// @notice Phase 8.5.78 (Feature 1): the hierarchical quota engine
+    ///         this defender consults (validation) and feeds
+    ///         (settlement). address(0) = not wired (the defender's
+    ///         own checks are the only hierarchical layer, as before).
+    ///         Admin-settable; the engine holds no funds and can only
+    ///         DENY (check) or record (consume) — it can never admit
+    ///         an op the defender's own checks reject.
+    address public quotaEngine;
 
     /// @notice Phase 8.5.10 (CH-29, Sergeant 2): latched true the first
     ///      time ALL THREE funding-gate defender params (cap /
@@ -467,6 +515,23 @@ contract SelfDefendingController is ISelfDefendingController, AccessControl, Pau
         if (address(registry) == address(0)) return false;
         address paymaster = registry.getPolicyPaymaster(policyId);
         if (paymaster == address(0)) return false;
+        // Phase 8.5.78 (Feature 1): hierarchical quota engine (fail-
+        // closed). Runs FIRST, before the base/stream reads below, so
+        // a frozen sponsor / exhausted sponsor budget / blown window
+        // denies even when the per-user quota is unlimited (the old
+        // `base == type(uint256).max` early-return below must not skip
+        // it). A codeless engine, a reverted read, or a stipend
+        // exhaustion denies — the engine can only deny, never admit.
+        if (quotaEngine != address(0)) {
+            if (quotaEngine.code.length == 0) return false;
+            try IQuotaEngineMinimal(quotaEngine).check{gas: QUOTA_ENGINE_CHECK_CALL_GAS}(
+                policyId, user, worstCaseCost
+            ) returns (bool ok, bytes32) {
+                if (!ok) return false;
+            } catch {
+                return false;
+            }
+        }
         uint256 base = registry.getRemainingQuota(policyId, user);
         if (base == type(uint256).max) return true;
         uint256 streamAvailable = _streamAvailableFor(paymaster, policyId, user);
@@ -570,6 +635,16 @@ contract SelfDefendingController is ISelfDefendingController, AccessControl, Pau
         _totalSpent += amount;
         _spendPerMinute[block.timestamp / RATE_BUCKET] += amount;
         emit SpendRecorded(policyId, user, amount, _totalSpent);
+        // NOTE (Phase 8.5.78, Feature 1): this function does NOT forward
+        // settled spend to the quota engine. The engine's `consume`
+        // costs 64.5k gas sponsor-only steady-state (243k fully-
+        // configured first-write) and cannot fit inside the lib's 60k
+        // `POSTOP_DEFENDER_RECORD_SPEND_CALL_GAS` stipend for this
+        // call — the forward OOG'd on every postOp when it lived here.
+        // The settlement feed lives in the REGISTRY's `recordSpend`
+        // instead (lib stipend 250k), which the lib calls before this
+        // function; see QUOTA_ENGINE_SPEC.md §8. The engine's consumer
+        // is therefore the REGISTRY, not the defender.
     }
 
     // ============ Emergency pause / circuit breaker ============
@@ -717,6 +792,19 @@ contract SelfDefendingController is ISelfDefendingController, AccessControl, Pau
         if (!hasRole(DEFAULT_ADMIN_ROLE, msg.sender)) revert NotAdmin(msg.sender);
         _authorizedPaymasterCallers[paymaster] = allowed;
         emit AuthorizedPaymasterCallerUpdated(paymaster, allowed);
+    }
+
+    /// @notice Phase 8.5.78 (Feature 1): wire (or unwire, with
+    ///         address(0)) the hierarchical quota engine. ADMIN-ONLY.
+    ///         Unwiring disables hierarchical enforcement (the
+    ///         defender's own checks keep working); wiring an engine
+    ///         that later becomes codeless fails CLOSED in `checkQuota`
+    ///         (every op denied) rather than failing open.
+    function setQuotaEngine(address engine) external {
+        if (!hasRole(DEFAULT_ADMIN_ROLE, msg.sender)) revert NotAdmin(msg.sender);
+        address oldEngine = quotaEngine;
+        quotaEngine = engine;
+        emit QuotaEngineUpdated(oldEngine, engine);
     }
 
     /// @notice Set the system-wide spend cap (wei). 0 = unlimited.

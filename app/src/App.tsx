@@ -28,12 +28,13 @@ import { Reservations } from './screens/Reservations';
 import { SecurityCenter } from './screens/SecurityCenter';
 import { Trust } from './screens/Trust';
 import { Analytics } from './screens/Analytics';
+import { SponsorIntelligence } from './screens/SponsorIntelligence';
 import { PolicyOptimizer } from './screens/PolicyOptimizer';
 import { Settings } from './screens/Settings';
 
 const ROUTES: RouteId[] = [
   'overview', 'sponsorship', 'policies', 'streams', 'entitlements',
-  'transactions', 'reservations', 'security', 'trust', 'analytics', 'optimizer', 'settings',
+  'transactions', 'reservations', 'security', 'trust', 'analytics', 'intelligence', 'optimizer', 'settings',
 ];
 
 function routeFromHash(): RouteId {
@@ -202,6 +203,7 @@ function Shell() {
       {route === 'security' ? <SecurityCenter {...screenProps} /> : null}
       {route === 'trust' ? <Trust {...screenProps} /> : null}
       {route === 'analytics' ? <Analytics {...screenProps} /> : null}
+      {route === 'intelligence' ? <SponsorIntelligence {...screenProps} /> : null}
       {route === 'optimizer' ? <PolicyOptimizer {...screenProps} /> : null}
       {route === 'settings' ? (
         <Settings

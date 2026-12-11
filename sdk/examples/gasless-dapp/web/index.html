@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Gasless Demo DApp — live status (local anvil)</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; color: #1a1a1a; }
+  h1 { font-size: 1.4rem; } h2 { font-size: 1.1rem; margin-top: 2rem; }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { border: 1px solid #ccc; padding: 0.4rem 0.6rem; text-align: left; font-size: 0.9rem; }
+  td.mono, code { font-family: ui-monospace, monospace; font-size: 0.82rem; word-break: break-all; }
+  .ok { color: #067647; font-weight: 600; } .bad { color: #b42318; font-weight: 600; }
+  .note { background: #fffaeb; border: 1px solid #fedf89; padding: 0.75rem 1rem; border-radius: 8px; font-size: 0.9rem; }
+  .warn { background: #fef3f2; border: 1px solid #fecdca; padding: 0.75rem 1rem; border-radius: 8px; font-size: 0.9rem; }
+  pre { background: #f4f4f4; padding: 0.75rem; border-radius: 8px; overflow-x: auto; font-size: 0.85rem; }
+  #status { font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>Gasless Demo DApp — live status</h1>
+<p id="status">Loading…</p>
+<div class="warn"><strong>Local demo only.</strong> This page reads a local anvil chain
+(chain 31337) started by <code>demo.ts</code>. It never touches Pharos Atlantic, holds no
+keys, and sends no transactions. Sponsored sends happen in the CLI demo
+(<code>npm run example:gasless-dapp</code>) because submission needs the SDK plus a
+bundler — there is no bundler on this local chain (direct <code>handleOps</code> is the
+documented local stopgap).</div>
+
+<h2>Sponsorship</h2>
+<table>
+  <tr><th>App</th><td id="app">—</td></tr>
+  <tr><th>Policy</th><td class="mono" id="policy">—</td></tr>
+  <tr><th>Policy active</th><td id="active">—</td></tr>
+  <tr><th>Paymaster</th><td class="mono" id="paymaster">—</td></tr>
+  <tr><th>Paymaster live</th><td id="live">—</td></tr>
+  <tr><th>EntryPoint deposit</th><td id="deposit">—</td></tr>
+  <tr><th>Account (user)</th><td class="mono" id="account">—</td></tr>
+  <tr><th>Authorized</th><td id="authorized">—</td></tr>
+</table>
+
+<h2>Quota (this user, this policy)</h2>
+<table>
+  <tr><th>Base remaining</th><td id="baseRemaining">—</td></tr>
+  <tr><th>Spent (lifetime)</th><td id="userSpent">—</td></tr>
+  <tr><th>Sponsor budget remaining</th><td id="budgetRemaining">—</td></tr>
+  <tr><th>Max spend / tx</th><td id="maxSpend">—</td></tr>
+</table>
+
+<h2>Eligibility for <code>foo()</code> (800,000 gas, live gas price)</h2>
+<table>
+  <tr><th>Eligible</th><td id="eligible">—</td></tr>
+  <tr><th>Worst-case cost</th><td id="worstCase">—</td></tr>
+  <tr><th>First failing check</th><td id="failing">—</td></tr>
+</table>
+
+<h2>Send a sponsored call</h2>
+<div class="note">This page is <strong>read-only by design</strong>. To perform the repeated
+gasless calls, run the CLI demo (it builds, signs, pre-reserves, submits via direct
+<code>handleOps</code>, and prints the settlement for each call):</div>
+<pre>cd sdk &amp;&amp; npm run example:gasless-dapp</pre>
+<p>Production apps submit through <code>GasPass.execute()</code> and a self-hosted
+bundler (Rundler/Alto) — see <code>sdk/templates/user-sponsored-call.ts</code>.</p>
+
+<script type="importmap">
+{ "imports": { "viem": "https://esm.sh/viem@2.37.0" } }
+</script>
+<script type="module">
+import { createPublicClient, http, parseAbi } from 'viem';
+
+const registryAbi = parseAbi([
+  'function getPolicy(bytes32 policyId) view returns (bytes32 policyId, address sponsor, address paymaster, uint256 entitlementTokenId, address entitlementToken, uint256 maxGasPerTx, uint256 maxCallGasLimit, uint256 maxVerificationGasLimit, uint256 maxPreVerificationGas, uint256 maxSpendPerTx, uint256 perUserCap, uint256 sponsorBudget, uint256 txCountCap, uint256 dailyTxLimit, uint256 dailySpendLimit, uint256 windowSeconds, uint256 maxTxPerWindow, address[] allowedTargets, bytes4[] allowedSelectors, uint256 expiry, uint8 status, bool requiresReservation)',
+  'function isPolicyActive(bytes32 policyId) view returns (bool)',
+  'function isAuthorized(bytes32 policyId, address user) view returns (bool)',
+  'function getRemainingQuota(bytes32 policyId, address user) view returns (uint256)',
+  'function getRemainingBudget(bytes32 policyId) view returns (uint256)',
+  'function getUserSpent(bytes32 policyId, address user) view returns (uint256)',
+]);
+const paymasterAbi = parseAbi([
+  'function getDeposit() view returns (uint256)',
+  'function isLive() view returns (bool)',
+]);
+
+const $ = (id) => document.getElementById(id);
+const fmtEth = (wei) => `${(Number(wei) / 1e18).toFixed(6)} PHRS (${wei.toString()} wei)`;
+const set = (id, text, cls) => { const el = $(id); el.textContent = text; if (cls) el.className = cls; };
+
+try {
+  const cfg = await (await fetch('./config.json')).json();
+  const client = createPublicClient({ transport: http(cfg.rpcUrl) });
+  $('app').textContent = `${cfg.appName} (chain ${cfg.chainId})`;
+  $('policy').textContent = cfg.policyId;
+  $('paymaster').textContent = cfg.paymasterAddress;
+  $('account').textContent = cfg.accountAddress;
+
+  const [policy, active, authorized, baseRemaining, userSpent, budgetRemaining, deposit, live, gasPrice] =
+    await Promise.all([
+      client.readContract({ address: cfg.registryAddress, abi: registryAbi, functionName: 'getPolicy', args: [cfg.policyId] }),
+      client.readContract({ address: cfg.registryAddress, abi: registryAbi, functionName: 'isPolicyActive', args: [cfg.policyId] }),
+      client.readContract({ address: cfg.registryAddress, abi: registryAbi, functionName: 'isAuthorized', args: [cfg.policyId, cfg.accountAddress] }),
+      client.readContract({ address: cfg.registryAddress, abi: registryAbi, functionName: 'getRemainingQuota', args: [cfg.policyId, cfg.accountAddress] }),
+      client.readContract({ address: cfg.registryAddress, abi: registryAbi, functionName: 'getUserSpent', args: [cfg.policyId, cfg.accountAddress] }),
+      client.readContract({ address: cfg.registryAddress, abi: registryAbi, functionName: 'getRemainingBudget', args: [cfg.policyId] }),
+      client.readContract({ address: cfg.paymasterAddress, abi: paymasterAbi, functionName: 'getDeposit', args: [] }),
+      client.readContract({ address: cfg.paymasterAddress, abi: paymasterAbi, functionName: 'isLive', args: [] }),
+      client.getGasPrice(),
+    ]);
+
+  set('active', active ? 'YES' : 'NO', active ? 'ok' : 'bad');
+  set('live', live ? 'YES' : 'NO', live ? 'ok' : 'bad');
+  set('deposit', fmtEth(deposit));
+  set('authorized', authorized ? 'YES' : 'NO', authorized ? 'ok' : 'bad');
+  set('baseRemaining', fmtEth(baseRemaining));
+  set('userSpent', fmtEth(userSpent));
+  set('budgetRemaining', fmtEth(budgetRemaining));
+  set('maxSpend', fmtEth(policy.maxSpendPerTx));
+
+  // Simplified eligibility check for foo() at 800,000 gas (the full
+  // per-check evaluation lives in the SDK inspector — see
+  // GasPassInspector.evaluateSponsorship; this page shows the same
+  // inputs it prices from).
+  const maxGasLimit = 800_000n;
+  const worstCase = maxGasLimit * gasPrice;
+  const targetAllowed = policy.allowedTargets.some((t) => t.toLowerCase() === cfg.targetAddress.toLowerCase());
+  const checks = [
+    ['paymaster live', live],
+    ['policy active', active],
+    ['user authorized', authorized],
+    ['target allowlisted', targetAllowed],
+    ['within gas bound', maxGasLimit <= policy.maxGasPerTx],
+    ['within per-tx spend bound', policy.maxSpendPerTx === 0n || worstCase <= policy.maxSpendPerTx],
+    ['quota sufficient', worstCase <= baseRemaining],
+    ['budget sufficient', worstCase <= budgetRemaining],
+    ['deposit non-zero', deposit > 0n],
+  ];
+  const failing = checks.find(([, ok]) => !ok);
+  set('eligible', failing ? 'NO' : 'YES', failing ? 'bad' : 'ok');
+  set('worstCase', fmtEth(worstCase));
+  set('failing', failing ? failing[0] : 'none — all checks pass');
+  set('status', 'Live local state loaded from anvil.', 'ok');
+} catch (err) {
+  set('status', `Could not load local state: ${err instanceof Error ? err.message : String(err)} — run the demo first (npm run example:gasless-dapp) and keep anvil running with --keep-anvil.`, 'bad');
+}
+</script>
+</body>
+</html>

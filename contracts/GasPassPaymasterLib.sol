@@ -315,7 +315,26 @@ library GasPassPaymasterLib {
     uint256 internal constant POSTOP_STREAM_IS_CANCELLED_CALL_GAS = 28_000;
     uint256 internal constant POSTOP_STREAM_ACCRUED_QUOTA_CALL_GAS = 6_000;
     uint256 internal constant POSTOP_STREAM_SPEND_CALL_GAS = 48_000;
-    uint256 internal constant POSTOP_REGISTRY_RECORD_SPEND_CALL_GAS = 196_000;
+    /// @notice Phase 8.5.78 (Feature 1): raised 196k -> 400k. The registry's
+    ///         `recordSpend` now forwards settled spend to the quota
+    ///         engine (150k stipend; sponsor-only first-write 88k,
+    ///         fully-configured steady-state 123k) on top of its own
+    ///         ledger writes. MEASURED 2026-12-11 (direct calls):
+    ///         sponsor-only recordSpend totals 288,941 gas first-write
+    ///         / 169,244 steady-state; fully configured 376,729 /
+    ///         278,129. The stipend must cover the TOTAL (own work +
+    ///         forward), because the forward lives INSIDE recordSpend:
+    ///         if the total exceeded the stipend, the WHOLE call would
+    ///         revert and the registry would lose the spend recording
+    ///         (that is what happened at 250k in testing). 400k covers
+    ///         the measured fully-configured first-write (376,729).
+    ///         Worst-case postOp with an engine wired is ~570k, inside
+    ///         the 650k postOp allocation. The stipend is a CAP, not
+    ///         spend: with no engine wired the registry uses exactly
+    ///         what it used before (the forward is skipped), so the
+    ///         CH-48 burning-defender postOp (649,123 vs the 650k
+    ///         allocation) is unchanged.
+    uint256 internal constant POSTOP_REGISTRY_RECORD_SPEND_CALL_GAS = 400_000;
     uint256 internal constant POSTOP_REGISTRY_RECORD_STREAM_DAILY_CALL_GAS = 30_000;
     uint256 internal constant POSTOP_RESERVATION_HAS_CALL_GAS = 3_500;
     uint256 internal constant POSTOP_RESERVATION_SETTLE_CALL_GAS = 85_000;
@@ -323,7 +342,15 @@ library GasPassPaymasterLib {
     uint256 internal constant POSTOP_DEFENDER_RECORD_ATTEMPT_CALL_GAS = 47_000;
     uint256 internal constant POSTOP_DEFENDER_RECORD_FAILURE_CALL_GAS = 35_000;
     uint256 internal constant POSTOP_REGISTRY_IS_ACTIVE_CALL_GAS = 3_000;
-    uint256 internal constant POSTOP_REGISTRY_GET_AUTH_CALL_GAS = 6_000;
+    /// @notice Phase 8.5.78 (Feature 3): raised 6k -> 10k. The registry's
+    ///         `getAuthorization` now also consults the optional scoped-
+    ///         authorization pointer when no registry grant exists (one
+    ///         extra storage read on the revoked / never-authorized path);
+    ///         at 6k the revocation-detection call OOG'd and the R9
+    ///         tripwire event was silently skipped. The granted path is
+    ///         unchanged (it returns before touching the pointer). The
+    ///         extra actual gas (~2k) is paid ONLY on the revoked path.
+    uint256 internal constant POSTOP_REGISTRY_GET_AUTH_CALL_GAS = 10_000;
     uint256 internal constant POSTOP_REGISTRY_CHECK_ENTITLEMENT_CALL_GAS = 18_000;
 
     // ------------------------------------------------------------------------

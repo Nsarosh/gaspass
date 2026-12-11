@@ -30,6 +30,7 @@
     "generate:reservation-abi": "node scripts/generate-reservation-abi.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "example": "tsx examples/sponsored-call.ts",
+    "example:gasless-dapp": "tsx examples/gasless-dapp/demo.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck:examples": "tsc -p tsconfig.examples.json --noEmit"

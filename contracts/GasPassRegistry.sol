@@ -170,6 +170,51 @@ interface IGasPassRegistry {
         external
         view
         returns (bool granted, uint256 expiry);
+
+    /// @notice Phase 8.5.78 (Feature 3): the EIP-712 scoped
+    ///         authorization contract (address(0) = disabled).
+    function scopedAuthorization() external view returns (address);
+    /// @notice Phase 8.5.78 (Feature 3): wire/unwire the scoped
+    ///         authorization contract (admin-only).
+    function setScopedAuthorization(address newAuth) external;
+    /// @notice Phase 8.5.78 (Feature 1): the hierarchical quota engine
+    ///         (address(0) = disabled). The registry forwards settled
+    ///         spend to it from `recordSpend` (best-effort).
+    function quotaEngine() external view returns (address);
+    /// @notice Phase 8.5.78 (Feature 1): wire/unwire the quota engine
+    ///         (admin-only).
+    function setQuotaEngine(address newEngine) external;
+}
+
+/// @notice Minimal EIP-712 scoped-authorization surface the registry
+///         needs (Phase 8.5.78, Feature 3). The full contract is
+///         `contracts/ScopedAuthorization.sol`; the registry only ever
+///         calls these two views. A codeless / reverting pointer is
+///         treated as "no scoped grant" (fail-closed per call site —
+///         see `getAuthorization` / `getRemainingQuota`).
+interface IScopedAuthorizationRegistry {
+    function isAuthorizedScoped(bytes32 policyId, address user)
+        external
+        view
+        returns (bool granted, uint256 expiry);
+    function grantMaxCost(bytes32 policyId, address user)
+        external
+        view
+        returns (bool active, uint256 maxCost, uint256 expiry);
+}
+
+/// @notice Minimal hierarchical-quota-engine surface the registry
+///         needs (Phase 8.5.78, Feature 1). The full contract is
+///         `contracts/QuotaEngine.sol`; the registry only ever calls
+///         `consume` (best-effort, from `recordSpend`). The engine
+///         must authorize the REGISTRY as a consumer
+///         (`setConsumer(address(registry), true)`); a call from an
+///         unauthorized registry reverts inside the try/catch and is
+///         surfaced as `QuotaEngineConsumeFailed`, never as a
+///         settlement revert.
+interface IQuotaEngineConsume {
+    function consume(bytes32 policyId, address user, uint256 amount, address target, bytes4 selector)
+        external;
 }
 
 /// @notice Minimal entitlement-token surface the registry needs beyond
@@ -285,6 +330,12 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
     error AuthorizationExpiryInPast();
     error SponsorChangeRequiresAdmin(address caller);
     error ZeroEntitlementToken();
+    /// @notice Phase 8.5.78 (Feature 3): `setScopedAuthorization`
+    ///         named an address with no code (an EOA or an
+    ///         undeployed contract). A scoped-auth pointer must name
+    ///         a contract; address(0) disables scoped grants instead.
+    error ScopedAuthorizationNotContract(address attempted);
+    error QuotaEngineNotContract(address attempted);
     /// @notice Phase 8.5.8 (B-CONFIGURE FG-7, S3-N6 generalised): a
     ///         spending/count cap was lowered to 0 (unlimited) on a
     ///         non-DRAFT policy whose paymaster still holds a deposit.
@@ -357,6 +408,15 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
     ///         `recordStreamDailySpend`).
     event StreamDailySpendRecorded(bytes32 indexed policyId, address indexed user, uint256 amount);
     event EntitlementTokenUpdated(address indexed oldToken, address indexed newToken);
+    /// @notice Phase 8.5.78 (Feature 3): the scoped-authorization
+    ///         pointer changed (address(0) = scoped grants disabled).
+    event ScopedAuthorizationUpdated(address indexed oldAuth, address indexed newAuth);
+    event QuotaEngineUpdated(address indexed oldEngine, address indexed newEngine);
+    /// @notice Phase 8.5.78 (Feature 1): the quota-engine settlement
+    ///         feed failed (best-effort — the registry's own spend
+    ///         recording above already succeeded). The engine's spent
+    ///         ledgers lag until the next successful forward.
+    event QuotaEngineConsumeFailed(bytes32 indexed policyId, address indexed user, uint256 amount, bytes reason);
     /// @notice The stored day epoch advanced (Phase 8.3, R5). Emitted
     ///         by `rollover()` when `currentDay` actually moves.
     event DayRolledOver(uint256 indexed newCurrentDay);
@@ -433,6 +493,60 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
     /// @dev Address(0) until an admin wires it. Policies with a nonzero
     ///      `entitlementTokenId` fail closed while this is unset.
     IERC1155 public entitlementToken;
+
+    /// @notice Phase 8.5.78 (Feature 3): the EIP-712 scoped
+    ///         authorization contract, if deployed. Address(0) until an
+    ///         admin wires it; address(0) disables scoped grants
+    ///         (registry-only authorization, as before). The pointer is
+    ///         trusted (admin-set): a scoped-auth contract can only
+    ///         GRANT authorization, never revoke a registry grant, and
+    ///         its grants are verified against the registry's own
+    ///         policy data at registration time.
+    address public scopedAuthorization;
+
+    /// @notice Phase 8.5.78 (Feature 1): the hierarchical quota engine,
+    ///         if deployed. Address(0) until an admin wires it;
+    ///         address(0) disables the engine settlement feed (the
+    ///         registry's own spend recording is unaffected). The
+    ///         pointer is trusted (admin-set). The engine must
+    ///         authorize the REGISTRY as a consumer
+    ///         (`setConsumer(address(registry), true)`); the forward
+    ///         in `recordSpend` is best-effort and a missing consumer
+    ///         authorization surfaces as `QuotaEngineConsumeFailed`,
+    ///         never as a settlement revert.
+    address public quotaEngine;
+
+    /// @notice Phase 8.5.78 (Feature 3): gas stipend for the scoped-
+    ///         authorization view calls inside `getAuthorization` /
+    ///         `getRemainingQuota` (themselves called with the
+    ///         paymaster/lib 100k registry stipend). The scoped reads
+    ///         are 2-3 cold SLOADs plus call overhead (~10k honest);
+    ///         30k bounds a slow/burning pointer. Exhaustion fails
+    ///         closed at the call site (see those functions).
+    uint256 internal constant SCOPED_AUTH_CALL_GAS = 30_000;
+    /// @notice Phase 8.5.78 (Feature 1): gas stipend for the quota
+    ///         engine's settlement-time `consume` call, forwarded
+    ///         from `recordSpend` (itself called with the lib's 400k
+    ///         `POSTOP_REGISTRY_RECORD_SPEND_CALL_GAS` stipend).
+    ///         MEASURED 2026-12-11: sponsor-only consume costs
+    ///         88,010 gas first-write / 64,514 steady-state;
+    ///         fully configured costs 243,164 / 123,464. 150k covers
+    ///         the fully-configured STEADY state and every realistic
+    ///         first-write. A fully-configured FIRST-write forward
+    ///         needs 243k and can NEVER succeed through this stipend:
+    ///         every forward OOGs and rolls back, so a fully
+    ///         configured engine's spent ledgers are never fed (the
+    ///         check still works via the registry-derived levels and
+    ///         via reservations — see QUOTA_ENGINE_SPEC.md §9/§10).
+    ///         Raising the stipend to cover it would need a lib
+    ///         stipend above ~470k, pushing worst-case postOp over
+    ///         the 650k allocation — not done. The forward is
+    ///         best-effort (try/catch + `QuotaEngineConsumeFailed`):
+    ///         a failed forward never breaks settlement, and the
+    ///         registry's own recording is protected because the
+    ///         forward's OOG is contained by this stipend (the total
+    ///         recordSpend call stays under the lib's 400k stipend).
+    uint256 internal constant QUOTA_ENGINE_CONSUME_CALL_GAS = 150_000;
 
     constructor() {
         _grantRole(DEFAULT_ADMIN_ROLE, msg.sender);
@@ -721,14 +835,45 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
     /// @notice True if the user is currently authorized under the policy.
     /// @dev Granted, not revoked, and (if set) not expired. Wall-clock
     ///      expiry is derived from `block.timestamp`, never stored state.
+    ///      Phase 8.5.78 (Feature 3): a live EIP-712 scoped grant ALSO
+    ///      authorizes (the registry ORs the two sources); the expiry
+    ///      comparison below applies to whichever source granted.
     function isAuthorized(bytes32 policyId, address user) public view returns (bool) {
-        Authorization memory auth = _authorizations[policyId][user];
-        if (!auth.granted) return false;
+        (bool granted, uint256 expiry) = _authorization(policyId, user);
+        if (!granted) return false;
         // Wall-clock expiry is the design (ARCHITECTURE.md §3.1); see the
         // note on `authorizeUser` above.
         // forge-lint: disable-next-line(block-timestamp)
-        if (auth.expiry != 0 && block.timestamp > auth.expiry) return false;
+        if (expiry != 0 && block.timestamp > expiry) return false;
         return true;
+    }
+
+    /// @notice The authorization decision + expiry for (policyId, user),
+    ///         from EITHER source: the registry grant (first) or a live
+    ///         EIP-712 scoped grant (Phase 8.5.78, Feature 3).
+    /// @dev Stored-state ONLY (Phase 8.3 R2/R3 pattern): the wall-clock
+    ///      expiry is NOT compared here — it is RETURNED so the
+    ///      paymaster clamps `validUntil` to it and the EntryPoint
+    ///      enforces it at inclusion (AA32). A codeless / reverting /
+    ///      gas-exhausted scoped-auth pointer reads as "no scoped
+    ///      grant" (fail-closed for grant-dependent users: they get
+    ///      `(false, 0)` and the paymaster reverts `UserNotAuthorized`).
+    function _authorization(bytes32 policyId, address user)
+        internal
+        view
+        returns (bool granted, uint256 expiry)
+    {
+        Authorization memory auth = _authorizations[policyId][user];
+        if (auth.granted) return (true, auth.expiry);
+        address sa = scopedAuthorization;
+        if (sa == address(0) || sa.code.length == 0) return (false, 0);
+        try IScopedAuthorizationRegistry(sa).isAuthorizedScoped{gas: SCOPED_AUTH_CALL_GAS}(policyId, user) returns (
+            bool g, uint256 e
+        ) {
+            return (g, e);
+        } catch {
+            return (false, 0);
+        }
     }
 
     // ============ Reads used by the paymaster (hot path) ============
@@ -821,15 +966,47 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
     ///      at zero. `perUserCap == 0` means unlimited.
     /// @dev This is the BASE cap only — see the contract header note on
     ///      GasStreamController accrual (to be added by the paymaster).
+    ///      Phase 8.5.78 (Feature 3): when a live EIP-712 scoped grant
+    ///      exists for (policyId, user) with a nonzero `maxCost`, the
+    ///      return is min'd with the grant's remaining allowance
+    ///      (`maxCost - userSpent`, where `userSpent` is this
+    ///      registry's authoritative total settled spend for the user
+    ///      under the policy — see AUTHORIZATION_SPEC.md §5). A grant
+    ///      therefore bounds the user's TOTAL settled spend under the
+    ///      policy, never more than the policy quota allows. A failed
+    ///      grant read fails closed ONLY for users who depend on the
+    ///      grant (no registry grant): they get 0. Registry-authorized
+    ///      users keep the policy remaining (the grant is an additional
+    ///      constraint that cannot be evaluated; the policy caps still
+    ///      bind).
     function getRemainingQuota(bytes32 policyId, address user) public view returns (uint256) {
         // Phase 8.5.15 (CH-51): single-slot `perUserCap` read — the
         // full-struct copy cost ~4k gas on the validation hot path
         // and this getter needs nothing else. Behaviour identical: a
         // missing policy reads `perUserCap == 0` (unlimited).
         uint256 perUserCap = _policies[policyId].perUserCap;
-        if (perUserCap == 0) return type(uint256).max;
-        uint256 spent = _userSpent[policyId][user];
-        return spent >= perUserCap ? 0 : perUserCap - spent;
+        uint256 remaining;
+        if (perUserCap == 0) {
+            remaining = type(uint256).max;
+        } else {
+            uint256 spent = _userSpent[policyId][user];
+            remaining = spent >= perUserCap ? 0 : perUserCap - spent;
+        }
+        address sa = scopedAuthorization;
+        if (sa != address(0) && sa.code.length != 0) {
+            try IScopedAuthorizationRegistry(sa).grantMaxCost{gas: SCOPED_AUTH_CALL_GAS}(policyId, user) returns (
+                bool active, uint256 maxCost, uint256
+            ) {
+                if (active && maxCost != 0) {
+                    uint256 spent = _userSpent[policyId][user];
+                    uint256 grantRemaining = spent >= maxCost ? 0 : maxCost - spent;
+                    if (grantRemaining < remaining) remaining = grantRemaining;
+                }
+            } catch {
+                if (!_authorizations[policyId][user].granted) return 0;
+            }
+        }
+        return remaining;
     }
 
     /// @notice Remaining sponsor global budget: `sponsorBudget - spent`,
@@ -1039,6 +1216,34 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
         }
 
         emit SpendRecorded(policyId, user, amount);
+
+        // Phase 8.5.78 (Feature 1): forward the BASE portion of the
+        // settled spend to the hierarchical quota engine (best-effort,
+        // never breaks settlement — the registry's own recording above
+        // is authoritative and already succeeded). WHY HERE and not
+        // the defender: the defender's `recordSpend` is called with
+        // the lib's 60k stipend and the engine's consume costs 64.5k
+        // sponsor-only steady-state (243k fully-configured first-write)
+        // — the forward OOG'd on EVERY postOp there (caught + loud
+        // event, but the engine never learned about settled spend).
+        // Raising the lib's defender stipend breaks the CH-48
+        // burning-defender bound (measured postOp 730,821 > 650,000),
+        // so the feed lives here, inside the lib's 250k registry
+        // stipend, where it fits. The stream portion is NOT forwarded
+        // (it is debited from the stream, not recorded here — the
+        // engine's spent stays consistent with the registry's own
+        // base-only ledgers). Target/selector are NOT available on
+        // this path (`recordSpend` carries no callData), so
+        // per-target/selector spent is NOT updated here — those caps
+        // bind at reservation time (see QUOTA_ENGINE_SPEC.md §2/§10).
+        address qe = quotaEngine;
+        if (qe != address(0) && qe.code.length != 0) {
+            try IQuotaEngineConsume(qe).consume{gas: QUOTA_ENGINE_CONSUME_CALL_GAS}(
+                policyId, user, amount, address(0), bytes4(0)
+            ) {} catch (bytes memory reason) {
+                emit QuotaEngineConsumeFailed(policyId, user, amount, reason);
+            }
+        }
     }
 
     /// @notice Record the STREAM portion of a settled spend against
@@ -1117,6 +1322,37 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
         emit EntitlementTokenUpdated(oldToken, newToken);
     }
 
+    /// @notice Phase 8.5.78 (Feature 3): wire (or unwire, with
+    ///         address(0)) the EIP-712 scoped authorization contract.
+    ///         ADMIN-ONLY. A codeless address reverts (a scoped-auth
+    ///         pointer must name a contract); address(0) disables
+    ///         scoped grants. Emitted for audit; the pointer is read
+    ///         live by `getAuthorization` / `isAuthorized` /
+    ///         `getRemainingQuota`.
+    function setScopedAuthorization(address newAuth) external {
+        if (!hasRole(DEFAULT_ADMIN_ROLE, msg.sender)) revert NotAdmin(msg.sender);
+        if (newAuth != address(0) && newAuth.code.length == 0) revert ScopedAuthorizationNotContract(newAuth);
+        address oldAuth = scopedAuthorization;
+        scopedAuthorization = newAuth;
+        emit ScopedAuthorizationUpdated(oldAuth, newAuth);
+    }
+
+    /// @notice Phase 8.5.78 (Feature 1): wire (or unwire, with
+    ///         address(0)) the hierarchical quota engine. ADMIN-ONLY.
+    ///         A codeless address reverts (the engine pointer must name
+    ///         a contract); address(0) disables the settlement feed.
+    ///         Emitted for audit; the pointer is read live by
+    ///         `recordSpend`.
+    function setQuotaEngine(address newEngine) external {
+        if (!hasRole(DEFAULT_ADMIN_ROLE, msg.sender)) revert NotAdmin(msg.sender);
+        if (newEngine != address(0) && newEngine.code.length == 0) {
+            revert QuotaEngineNotContract(newEngine);
+        }
+        address oldEngine = quotaEngine;
+        quotaEngine = newEngine;
+        emit QuotaEngineUpdated(oldEngine, newEngine);
+    }
+
     // ============ Extra reads (dashboard / SDK / controller) ============
 
     function policyExists(bytes32 policyId) external view returns (bool) {
@@ -1187,8 +1423,7 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
         view
         returns (bool granted, uint256 expiry)
     {
-        Authorization memory auth = _authorizations[policyId][user];
-        return (auth.granted, auth.expiry);
+        return _authorization(policyId, user);
     }
 
     // ============ Internal helpers ============

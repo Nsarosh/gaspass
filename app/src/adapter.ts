@@ -34,6 +34,11 @@
  */
 import type { Address, Hex } from 'viem';
 import type { DataSource } from './config';
+import type {
+  DetectorAlert,
+  I1Accounting,
+  StreamStatusSummary,
+} from './sponsorIntelligence';
 
 export const UNLIMITED = 2n ** 256n - 1n;
 export const POLICY_STATUS_NAMES = ['DRAFT', 'ACTIVE', 'PAUSED', 'REVOKED'] as const;
@@ -473,6 +478,51 @@ export interface TrustOverview {
 }
 
 /**
+ * Sponsor Intelligence (Feature 4, Phase 8.5.78) — the aggregated
+ * read-only view of one policy + one user for a sponsor. Every field
+ * is derived from on-chain reads via the existing adapter methods
+ * (budget, quota, stream, paymaster, defender) plus the pure
+ * derivations in `sponsorIntelligence.ts`; the history sections reuse
+ * the existing list methods, so their unavailableReason semantics
+ * (no indexer → explicit empty state) carry over unchanged.
+ *
+ * Two sections have NO live source and are unavailable in live mode
+ * (see `sponsorIntelligence.ts`): `fallbackEvents` (D2 fallback
+ * episodes are inferred by the detector from SpendSettled
+ * settlements — no dedicated on-chain event exists) and
+ * `detectorAlerts` (no detector feed is wired into the adapter).
+ * The demo adapter returns labelled DEMO rows for both.
+ */
+export interface SponsorIntelligence {
+  policyId: Hex;
+  user: Address;
+  /** Sponsor budget for this policy (from getBudget). */
+  budget: Budget;
+  /** spent / total as a percentage (null when unlimited). */
+  utilizationPct: number | null;
+  /** The queried user's quota (from getQuota). */
+  quota: Quota;
+  /** Stream status for the queried user (disabled when streams are OFF). */
+  stream: StreamStatusSummary;
+  /** I1 accounting: expectedDeposit vs EntryPoint deposit. */
+  i1: I1Accounting;
+  /** Defender status (null when no defender is configured). */
+  defender: DefenderStatus | null;
+  /** Sponsorship history (reuses listTransactions). */
+  history: PagedList<TransactionRecord>;
+  /** Rejected attempts — the rejected subset of `history`. */
+  rejectedAttempts: PagedList<TransactionRecord>;
+  /** Security events (reuses listSecurityEvents). */
+  securityEvents: PagedList<SecurityEvent>;
+  /** Quota-violation events — the quota/budget-code subset of `securityEvents`. */
+  quotaViolations: PagedList<SecurityEvent>;
+  /** D2 fallback episodes — unavailable in live mode (no detector feed). */
+  fallbackEvents: PagedList<SecurityEvent>;
+  /** Detector/monitor alerts — unavailable in live mode (no detector feed). */
+  detectorAlerts: PagedList<DetectorAlert>;
+}
+
+/**
  * A history list result. `unavailableReason` is set when the data has
  * NO source (live mode without an indexer): the UI renders the reason
  * as an explicit empty state instead of inventing rows.
@@ -541,4 +591,14 @@ export interface GasPassAdapter {
    * an explicit empty state, never invented rows).
    */
   listReservations(policyId: Hex): Promise<PagedList<ReservationRecord>>;
+  /**
+   * Feature 4 addition — aggregated sponsor intelligence for one
+   * policy + one user (Sponsor Intelligence screen). Live mode reads
+   * budget, quota, stream, paymaster deposit, expectedDeposit and
+   * defender on-chain; the history sections reuse the existing list
+   * methods (unavailable without an indexer); D2 fallback events and
+   * detector alerts are unavailable (no detector feed). Demo mode
+   * returns labelled DEMO data for every section.
+   */
+  getSponsorIntelligence(policyId: Hex, user: Address): Promise<SponsorIntelligence>;
 }

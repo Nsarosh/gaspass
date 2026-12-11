@@ -34,6 +34,8 @@ export const GasPassErrorCode = {
   POLICY_EXPIRED: 'POLICY_EXPIRED',
   NOT_SPONSOR_OR_ADMIN: 'NOT_SPONSOR_OR_ADMIN',
   AUTHORIZATION_EXPIRY_IN_PAST: 'AUTHORIZATION_EXPIRY_IN_PAST',
+  /** One-time sponsor activation (`sdk/src/activation.ts`) failed fail-closed. */
+  ACTIVATION_ERROR: 'ACTIVATION_ERROR',
   // Paymaster validation failures (ARCHITECTURE.md §2.2, checks 1–11).
   PAYMASTER_PAUSED: 'PAYMASTER_PAUSED',
   CIRCUIT_BREAKER_TRIPPED: 'CIRCUIT_BREAKER_TRIPPED',
@@ -118,6 +120,17 @@ export class GasPassError extends Error {
 export class ValidationError extends GasPassError {
   constructor(message: string, options?: { details?: unknown }) {
     super(GasPassErrorCode.VALIDATION_ERROR, message, options);
+  }
+}
+
+/**
+ * One-time sponsor activation failed fail-closed (`sdk/src/activation.ts`:
+ * funding-gate rejection, mis-bound unit, non-activatable policy, ...).
+ * Nothing after the failing step ran.
+ */
+export class ActivationError extends GasPassError {
+  constructor(message: string, options?: { details?: unknown }) {
+    super(GasPassErrorCode.ACTIVATION_ERROR, message, options);
   }
 }
 

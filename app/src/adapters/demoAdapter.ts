@@ -26,6 +26,7 @@ import {
   type Quota,
   type ReservationRecord,
   type SecurityEvent,
+  type SponsorIntelligence,
   type StreamInspection,
   type TransactionRecord,
   type TrustAlert,
@@ -34,6 +35,13 @@ import {
   type UtilizationPoint,
   type VerificationState,
 } from '../adapter';
+import {
+  computeBudgetUtilization,
+  computeI1Status,
+  isQuotaViolationCode,
+  isRejectedAttempt,
+  summarizeStreamStatus,
+} from '../sponsorIntelligence';
 import {
   DEMO_POLICY_ID,
   DEMO_STREAM_ID,
@@ -772,6 +780,92 @@ export class DemoAdapter implements GasPassAdapter {
       spendThisHour: 0n,
       failuresThisHour: 0n,
       quotaExhaustionsToday: 0n,
+    };
+  }
+
+  // Feature 4 — sponsor intelligence (DEMO rows). Budget, quota,
+  // stream and defender reuse the demo values above, so the panels
+  // agree with the other screens. The I1 residue mirrors the live
+  // proof's singleton residue (+2,517 gwei: expectedDeposit above the
+  // live EntryPoint deposit) — healthy, ~4 orders of magnitude inside
+  // the 0.06-ether halt bound. Fallback episodes and detector alerts
+  // are invented DEMO rows: the live adapter returns both sections as
+  // unavailable (no detector feed), so these rows exist only to
+  // exercise the UI. The demo dataset has no quota-violation events,
+  // so that section is honestly empty here.
+  async getSponsorIntelligence(policyId: Hex, user: Address): Promise<SponsorIntelligence> {
+    assertDemoId(policyId, 'Policy');
+    assertDemoUser(user);
+    const now = NOW();
+    const [budget, quota, paymasterInfo, defender, history, securityEvents] = await Promise.all([
+      this.getBudget(policyId, user),
+      this.getQuota(policyId, user),
+      this.getPaymasterInfo(),
+      this.getDefenderStatus(),
+      this.listTransactions(policyId),
+      this.listSecurityEvents(policyId),
+    ]);
+    const streamInspection = quota.streamId !== null ? await this.getStream(quota.streamId) : null;
+    const stream = summarizeStreamStatus(quota, streamInspection?.lifecycle ?? null);
+    const { utilizationPct } = computeBudgetUtilization(budget);
+    const i1 = computeI1Status(paymasterInfo.deposit + 2_517_000_000_000n, paymasterInfo.deposit);
+    return {
+      policyId,
+      user,
+      budget,
+      utilizationPct,
+      quota,
+      stream,
+      i1,
+      defender,
+      history,
+      rejectedAttempts: { items: history.items.filter((t) => isRejectedAttempt(t.status)) },
+      securityEvents,
+      quotaViolations: {
+        items: securityEvents.items.filter(
+          (e) => e.rejectionCode !== undefined && isQuotaViolationCode(e.rejectionCode),
+        ),
+      },
+      fallbackEvents: {
+        items: [
+          {
+            id: 'fb-1',
+            timestamp: now - 5400n,
+            kind: 'stream',
+            severity: 'warning',
+            title: 'D2 fallback — stream paused, base quota used',
+            detail: 'The linked stream was paused, so the UserOp settled from base quota only (stream portion 0). One fallback signal for the detector storm count.',
+          },
+          {
+            id: 'fb-2',
+            timestamp: now - 2n * DAY,
+            kind: 'stream',
+            severity: 'info',
+            title: 'D2 fallback — stream ended, base quota used',
+            detail: 'The previous stream reached its end time; the UserOp settled from base quota only until a new stream was linked.',
+          },
+        ],
+      },
+      detectorAlerts: {
+        items: [
+          {
+            id: 'da-1',
+            timestamp: now - 300n,
+            severity: 'info',
+            type: 'HEALTHY',
+            title: 'Monitor verdict HEALTHY',
+            detail: 'Last detector run: HEALTHY, storm 0/10, no unaccounted outflow, no PostOpRevertReason events.',
+          },
+          {
+            id: 'da-2',
+            timestamp: now - 5400n,
+            severity: 'warning',
+            type: 'FALLBACK_STORM',
+            title: 'Fallback storm threshold reached',
+            detail: '10 fallback signals in the scan window (threshold 10). Storm alerting only — a storm never changes on-chain behaviour.',
+          },
+        ],
+      },
     };
   }
 }

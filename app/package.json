@@ -26,7 +26,8 @@
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test:optimizer": "node src/policyOptimizer/engine.test.ts",
-    "test:rejections": "node src/rejections.test.ts"
+    "test:rejections": "node src/rejections.test.ts",
+    "test:intelligence": "node src/sponsorIntelligence.test.ts"
   },
   "type": "module",
   "version": "0.1.0"

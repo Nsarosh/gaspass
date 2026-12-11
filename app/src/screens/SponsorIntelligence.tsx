@@ -1,0 +1,342 @@
+/** Screen — Sponsor Intelligence (Feature 4, Phase 8.5.78).
+ *
+ * Aggregated read-only sponsor view for one policy + one user: total
+ * budget (used / reserved / remaining, per-policy and per-user
+ * utilization), sponsorship history, rejected attempts, quota
+ * violations, D2 fallback events, detector alerts, stream status, and
+ * I1 accounting status (expectedDeposit vs EntryPoint deposit).
+ *
+ * Honesty rules, same as every other screen:
+ * - History sections reuse the adapter's list methods, so without an
+ *   indexer they render the unavailableReason as an explicit empty
+ *   state — never invented rows.
+ * - D2 fallback events and detector alerts have no live source (no
+ *   detector feed is wired into the adapter): live mode renders the
+ *   reason; demo mode shows labelled DEMO rows.
+ * - Streams are OFF on the live deployment, so the stream panel
+ *   honestly reports "disabled" when no stream is linked.
+ * - I1 status is derived from the two deposit reads
+ *   (FUNDING_DELTA 0.001 ether, FUNDING_HALT_BOUND 0.06 ether);
+ *   a halt status never blocks anything on-chain — this dashboard is
+ *   read-only and a dashboard failure must never compromise on-chain
+ *   security. */
+import { useMemo } from 'react';
+import { useLoad } from '../hooks';
+import { formatTimestamp, formatWei, formatWeiShort } from '../format';
+import { Badge, Card, CardHead, EmptyState, ErrorCard, ProgressBar, SkeletonCard, Stat } from '../components/ui';
+import { BudgetDonut } from '../components/charts';
+import type { ScreenProps } from './common';
+
+function formatResidueGwei(residueWei: bigint): string {
+  const gwei = residueWei / 1_000_000_000n;
+  const sign = gwei > 0n ? '+' : gwei < 0n ? '−' : '';
+  const abs = gwei < 0n ? -gwei : gwei;
+  return `${sign}${abs.toString()} gwei`;
+}
+
+export function SponsorIntelligence({ adapter, query, refreshTick }: ScreenProps) {
+  const intel = useLoad(
+    () =>
+      query.policyId && query.user
+        ? adapter.getSponsorIntelligence(query.policyId, query.user)
+        : Promise.reject(new Error('Enter a valid policy ID and user address above.')),
+    [adapter, query.policyId, query.user, refreshTick],
+  );
+
+  const i1Tone = useMemo(() => {
+    if (!intel.data) return 'neutral' as const;
+    return intel.data.i1.status === 'healthy'
+      ? 'success' as const
+      : intel.data.i1.status === 'attention'
+        ? 'warning' as const
+        : 'danger' as const;
+  }, [intel.data]);
+
+  const i1Note = useMemo(() => {
+    if (!intel.data) return '';
+    const { direction, status } = intel.data.i1;
+    const dir =
+      direction === 'exact'
+        ? 'Ledger and deposit agree exactly.'
+        : direction === 'unaccounted-outflow'
+          ? 'The ledger expects more than the deposit holds — unaccounted outflow.'
+          : 'The deposit holds more than the ledger expects — unattributed surplus (e.g. a direct deposit bypassed the mediated ledger).';
+    const bound =
+      status === 'healthy'
+        ? 'Inside the 0.001-ether tolerance (FUNDING_DELTA).'
+        : status === 'attention'
+          ? 'Outside tolerance but inside the 0.06-ether halt bound (FUNDING_HALT_BOUND) — the ledger is drifting; investigate before topping up.'
+          : 'Beyond the 0.06-ether halt bound (FUNDING_HALT_BOUND) — the paymaster halts funding at this magnitude; reconcile the ledger before trusting sponsorship.';
+    return `${dir} ${bound}`;
+  }, [intel.data]);
+
+  const streamNote = useMemo(() => {
+    if (!intel.data) return '';
+    switch (intel.data.stream.mode) {
+      case 'disabled':
+        return 'No stream is linked to the queried user — streams are OFF on the live deployment, so sponsorship settles from base quota only.';
+      case 'not-started':
+        return 'Stream linked but not yet started.';
+      case 'accruing':
+        return 'Stream is accruing quota for the queried user.';
+      case 'paused':
+        return 'Stream is paused — sponsored ops fall back to base quota (D2 fallback) while paused.';
+      case 'ended':
+        return 'Stream ended — sponsored ops fall back to base quota (D2 fallback).';
+      case 'cancelled':
+        return 'Stream cancelled — sponsored ops fall back to base quota (D2 fallback).';
+    }
+  }, [intel.data]);
+
+  return (
+    <div>
+      <div className="page-head">
+        <h1>Sponsor Intelligence</h1>
+        <p>Budget, utilization, history, rejections, streams, and I1 accounting — read-only.</p>
+      </div>
+
+      {intel.loading ? (
+        <div className="grid cols-4">
+          <SkeletonCard /><SkeletonCard /><SkeletonCard /><SkeletonCard />
+        </div>
+      ) : intel.error ? (
+        <ErrorCard error={intel.error} onRetry={intel.reload} />
+      ) : intel.data ? (
+        <>
+          {/* Hero — budget utilization */}
+          <Card hero>
+            <div className="grid cols-2" style={{ alignItems: 'center' }}>
+              <div>
+                <div className="stat-label">Sponsor budget — available to queried user</div>
+                <div className="stat-value hero num">
+                  {intel.data.budget.unlimited ? 'Unlimited' : formatWei(intel.data.budget.available)}
+                </div>
+                <div className="stat-sub">
+                  {intel.data.budget.unlimited
+                    ? 'This policy sets no global budget cap (sponsorBudget = 0).'
+                    : `of ${formatWei(intel.data.budget.total)} total · ${formatWei(intel.data.budget.spent)} spent · ${formatWei(intel.data.budget.reservedForQueriedUser)} reserved for the queried user`}
+                </div>
+                {intel.data.utilizationPct !== null ? (
+                  <div style={{ marginTop: 14 }}>
+                    <ProgressBar
+                      value={intel.data.utilizationPct}
+                      tone={intel.data.utilizationPct > 90 ? 'danger' : intel.data.utilizationPct > 70 ? 'warning' : 'success'}
+                    />
+                    <div className="stat-sub" style={{ marginTop: 6 }}>
+                      {intel.data.utilizationPct.toFixed(1)}% of the sponsor budget spent
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'center' }}>
+                <BudgetDonut total={intel.data.budget.total} spent={intel.data.budget.spent} />
+              </div>
+            </div>
+          </Card>
+
+          <div className="grid cols-4 section-gap">
+            <Card><Stat label="Total budget" value={intel.data.budget.unlimited ? 'Unlimited' : formatWeiShort(intel.data.budget.total)} sub="Policy sponsorBudget" /></Card>
+            <Card><Stat label="Spent (this policy)" value={formatWeiShort(intel.data.budget.spent)} sub={`All policies: ${formatWeiShort(intel.data.budget.totalSpentAllPolicies)}`} /></Card>
+            <Card><Stat label="Spent (queried user)" value={formatWeiShort(intel.data.quota.userSpent)} sub={`${intel.data.quota.userTxCount.toString()} sponsored tx(s) by this user`} /></Card>
+            <Card><Stat label="Rejected attempts" value={intel.data.rejectedAttempts.unavailableReason ? '—' : String(intel.data.rejectedAttempts.items.length)} sub={intel.data.rejectedAttempts.unavailableReason ? 'History unavailable — no indexer' : 'In the available history window'} /></Card>
+          </div>
+
+          <div className="grid cols-2 section-gap">
+            {/* I1 accounting */}
+            <Card>
+              <CardHead
+                title="I1 accounting status"
+                sub="expectedDeposit() vs EntryPoint deposit (wei-exact)"
+                right={<Badge tone={i1Tone}>{intel.data.i1.status.toUpperCase()}</Badge>}
+              />
+              <p className="secondary" style={{ marginTop: 10, fontSize: 13.5 }}>{i1Note}</p>
+              <div className="divider" />
+              <dl className="kv">
+                <dt>Expected deposit</dt><dd className="num">{formatWei(intel.data.i1.expectedDeposit)}</dd>
+                <dt>Actual deposit</dt><dd className="num">{formatWei(intel.data.i1.actualDeposit)}</dd>
+                <dt>Residue (E_p − D_live)</dt><dd className="num">{formatResidueGwei(intel.data.i1.residueWei)} · {formatWei(intel.data.i1.absResidueWei)}</dd>
+                <dt>Direction</dt><dd>{intel.data.i1.direction}</dd>
+                <dt>Tolerance / halt bound</dt><dd className="num">0.001 / 0.06 PHRS</dd>
+              </dl>
+            </Card>
+
+            {/* Stream status */}
+            <Card>
+              <CardHead
+                title="Stream status"
+                sub="Time-based quota stream for the queried user"
+                right={<Badge tone={intel.data.stream.mode === 'accruing' ? 'success' : intel.data.stream.mode === 'disabled' ? 'neutral' : 'warning'}>{intel.data.stream.mode.toUpperCase()}</Badge>}
+              />
+              <p className="secondary" style={{ marginTop: 10, fontSize: 13.5 }}>{streamNote}</p>
+              <div className="divider" />
+              <dl className="kv">
+                <dt>Stream ID</dt><dd className="num">{intel.data.stream.streamId ?? '— (none linked)'}</dd>
+                <dt>Accrued quota</dt><dd className="num">{formatWei(intel.data.stream.accruedQuota)}</dd>
+                <dt>Daily spent (user)</dt><dd className="num">{formatWei(intel.data.quota.dailySpent)} · {intel.data.quota.dailyTxCount.toString()} tx(s)</dd>
+                <dt>Remaining quota (user)</dt><dd className="num">{intel.data.quota.baseUnlimited ? 'Unlimited' : formatWei(intel.data.quota.combinedRemaining)}</dd>
+              </dl>
+            </Card>
+          </div>
+
+          {/* Defender */}
+          <Card className="section-gap">
+            <CardHead title="Defender" sub="SelfDefendingController — spend protection for this paymaster" />
+            {intel.data.defender === null ? (
+              <EmptyState title="No defender configured" body="This paymaster has no defender contract, so no spend-rate, circuit-breaker, or halt status exists. Sponsorship runs without defender protection." />
+            ) : (
+              <div className="grid cols-4">
+                <Stat label="Halted" value={intel.data.defender.halted ? 'Yes' : 'No'} sub={intel.data.defender.halted ? 'Global pause or circuit breaker tripped' : 'Not halted'} />
+                <Stat label="Circuit breaker" value={intel.data.defender.circuitBreakerTripped ? 'Tripped' : 'OK'} sub={intel.data.defender.circuitBreakerReason || 'Never tripped'} />
+                <Stat label="Spend rate threshold" value={formatWeiShort(intel.data.defender.spendRateThreshold)} sub={`per second · window ${intel.data.defender.spendRateWindow.toString()}s`} />
+                <Stat label="Total spent (defender)" value={formatWeiShort(intel.data.defender.totalSpent)} sub={`Global cap: ${intel.data.defender.globalSpendCap === 0n ? 'unlimited' : formatWeiShort(intel.data.defender.globalSpendCap)}`} />
+              </div>
+            )}
+          </Card>
+
+          {/* Sponsorship history */}
+          <Card className="section-gap">
+            <CardHead title="Sponsorship history" sub="UserOperations sponsored under this policy" />
+            {intel.data.history.unavailableReason ? (
+              <EmptyState title="No sponsorship history available" body={intel.data.history.unavailableReason} />
+            ) : intel.data.history.items.length === 0 ? (
+              <EmptyState title="No sponsored UserOperations" body="No UserOperations are recorded for this policy in the available window." />
+            ) : (
+              <ul className="list-plain">
+                {intel.data.history.items.slice(0, 5).map((t) => (
+                  <li key={t.userOpHash}>
+                    <div className="row-flex">
+                      <Badge tone={t.status === 'included' ? 'success' : t.status === 'rejected-preflight' ? 'warning' : 'danger'}>
+                        {t.status.toUpperCase()}
+                      </Badge>
+                      <strong className="num" style={{ fontSize: 13 }}>{t.userOpHash.slice(0, 18)}…</strong>
+                      <span className="spacer" />
+                      <span className="muted num" style={{ fontSize: 12 }}>{formatTimestamp(t.timestamp)}</span>
+                    </div>
+                    <div className="secondary" style={{ marginTop: 3, fontSize: 13 }}>
+                      Sponsor cost {formatWei(t.totalCostWei)}
+                      {t.rejectionCode ? ` · ${t.rejectionCode}` : ''}
+                      {t.rejectionReason ? ` — ${t.rejectionReason}` : ''}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+
+          <div className="grid cols-2 section-gap">
+            {/* Rejected attempts */}
+            <Card>
+              <CardHead title="Rejected sponsorship attempts" sub="Refused preflight or reverted on-chain" />
+              {intel.data.rejectedAttempts.unavailableReason ? (
+                <EmptyState title="No rejection history available" body={intel.data.rejectedAttempts.unavailableReason} />
+              ) : intel.data.rejectedAttempts.items.length === 0 ? (
+                <EmptyState title="No rejected attempts" body="No rejected sponsorship attempts in the available history window." />
+              ) : (
+                <ul className="list-plain">
+                  {intel.data.rejectedAttempts.items.slice(0, 5).map((t) => (
+                    <li key={t.userOpHash}>
+                      <div className="row-flex">
+                        <Badge tone={t.status === 'rejected-preflight' ? 'warning' : 'danger'}>{t.status.toUpperCase()}</Badge>
+                        <strong className="num" style={{ fontSize: 13 }}>{t.userOpHash.slice(0, 18)}…</strong>
+                        <span className="spacer" />
+                        <span className="muted num" style={{ fontSize: 12 }}>{formatTimestamp(t.timestamp)}</span>
+                      </div>
+                      <div className="secondary" style={{ marginTop: 3, fontSize: 13 }}>
+                        {t.rejectionCode ? <><Badge tone="neutral">{t.rejectionCode}</Badge> </> : null}
+                        {t.rejectionReason ?? 'No reason recorded.'}
+                        {t.status === 'rejected-onchain' ? ` Sponsor charged ${formatWei(t.totalCostWei)}.` : ' Sponsor charged 0.'}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+
+            {/* Quota violations */}
+            <Card>
+              <CardHead title="Quota violation events" sub="Quota / budget rejections (QUOTA_EXCEEDED, DAILY_SPEND_EXCEEDED, …)" />
+              {intel.data.quotaViolations.unavailableReason ? (
+                <EmptyState title="No quota-violation history available" body={intel.data.quotaViolations.unavailableReason} />
+              ) : intel.data.quotaViolations.items.length === 0 ? (
+                <EmptyState title="No quota violations" body="No quota- or budget-violation events in the available window." />
+              ) : (
+                <ul className="list-plain">
+                  {intel.data.quotaViolations.items.slice(0, 5).map((e) => (
+                    <li key={e.id}>
+                      <div className="row-flex">
+                        <Badge tone={e.severity === 'critical' ? 'danger' : e.severity === 'warning' ? 'warning' : 'info'}>{e.severity.toUpperCase()}</Badge>
+                        <strong style={{ fontSize: 13 }}>{e.title}</strong>
+                        <span className="spacer" />
+                        <span className="muted num" style={{ fontSize: 12 }}>{formatTimestamp(e.timestamp)}</span>
+                      </div>
+                      <div className="secondary" style={{ marginTop: 3, fontSize: 13 }}>{e.detail}</div>
+                      {e.rejectionCode ? <div style={{ marginTop: 5 }}><Badge tone="neutral">{e.rejectionCode}</Badge></div> : null}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+          </div>
+
+          <div className="grid cols-2 section-gap">
+            {/* D2 fallback events */}
+            <Card>
+              <CardHead title="D2 fallback events" sub="Stream fell back to base quota (detector-inferred)" />
+              {intel.data.fallbackEvents.unavailableReason ? (
+                <EmptyState title="No fallback history available" body={intel.data.fallbackEvents.unavailableReason} />
+              ) : intel.data.fallbackEvents.items.length === 0 ? (
+                <EmptyState title="No fallback episodes" body="No D2 fallback episodes in the available window." />
+              ) : (
+                <ul className="list-plain">
+                  {intel.data.fallbackEvents.items.slice(0, 5).map((e) => (
+                    <li key={e.id}>
+                      <div className="row-flex">
+                        <Badge tone={e.severity === 'critical' ? 'danger' : e.severity === 'warning' ? 'warning' : 'info'}>{e.severity.toUpperCase()}</Badge>
+                        <strong style={{ fontSize: 13 }}>{e.title}</strong>
+                        <span className="spacer" />
+                        <span className="muted num" style={{ fontSize: 12 }}>{formatTimestamp(e.timestamp)}</span>
+                      </div>
+                      <div className="secondary" style={{ marginTop: 3, fontSize: 13 }}>{e.detail}</div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+
+            {/* Detector alerts */}
+            <Card>
+              <CardHead title="Detector alerts" sub="gaspass_monitor verdicts and storm alerts" />
+              {intel.data.detectorAlerts.unavailableReason ? (
+                <EmptyState title="No detector feed connected" body={intel.data.detectorAlerts.unavailableReason} />
+              ) : intel.data.detectorAlerts.items.length === 0 ? (
+                <EmptyState title="No detector alerts" body="The detector reported no alerts in the available window." />
+              ) : (
+                <ul className="list-plain">
+                  {intel.data.detectorAlerts.items.slice(0, 5).map((a) => (
+                    <li key={a.id}>
+                      <div className="row-flex">
+                        <Badge tone={a.severity === 'critical' ? 'danger' : a.severity === 'warning' ? 'warning' : 'info'}>{a.severity.toUpperCase()}</Badge>
+                        <strong style={{ fontSize: 13 }}>{a.title}</strong>
+                        <span className="spacer" />
+                        <span className="muted num" style={{ fontSize: 12 }}>{formatTimestamp(a.timestamp)}</span>
+                      </div>
+                      <div className="secondary" style={{ marginTop: 3, fontSize: 13 }}>{a.detail}</div>
+                      <div style={{ marginTop: 5 }}><Badge tone="neutral">{a.type}</Badge></div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+          </div>
+
+          <p className="secondary" style={{ fontSize: 12.5 }}>
+            Transaction evidence: every history row above is a UserOperation the dashboard can
+            look up by hash in the Transaction Explorer (EntryPoint UserOperationEvent +
+            paymaster SpendSettled logs). This screen is read-only — it never submits,
+            signs, or spends anything, and a failure here never affects on-chain security.
+          </p>
+        </>
+      ) : null}
+    </div>
+  );
+}
