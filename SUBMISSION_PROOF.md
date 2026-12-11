@@ -268,8 +268,11 @@ stream-checkpoint (24 files, exit 0, 2026-12-12).
 - **Demo video v4 counts are stale** (rendered Foundry 1,680 / SDK
   315 / app 747; current 1,830 / 426 / 832) — disclosed in
   `docs/DEMO_SCRIPT.md`; v5 is planned, not uploaded. The SDK is
-  published on npm as `gaspass-sdk` v0.1.0 (repo `sdk/package.json`
-  0.1.1 is unpublished prep); publication is a distribution channel,
+  published on npm as `gaspass-sdk` v0.1.1 (registry-verified
+  2026-12-12, clean-install smoke pass; known issue: the
+  `npx gaspass-preflight` bin is a silent no-op via the `.bin`
+  symlink in 0.1.0/0.1.1, fixed in-repo for the next release);
+  publication is a distribution channel,
   not an audit or endorsement.
 - **Nothing has been submitted yet.** Owner final go plus a live-form
   screenshot remain hard gates; track/deadline confirmation with the

@@ -29,6 +29,7 @@
  * Decision codes are the recorded `checkPayment` parity values:
  * 0 Approved, 8 GasLimitTooHigh, 9 InsufficientBudget.
  */
+import { realpathSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { explainSimulation, formatQuotaExplanation, simulatePolicy, } from '../dist/index.js';
 export const PREFLIGHT_EXIT = { accept: 0, usage: 1, reject: 2, limited: 3 };
@@ -372,8 +373,10 @@ export function main(argv, io = {
         return PREFLIGHT_EXIT.usage;
     }
 }
+// Resolve symlinks: npm installs bins as node_modules/.bin symlinks, so
+// argv[1] is the link path while import.meta.url is the real path.
 const invokedAsScript = process.argv[1] !== undefined &&
-    import.meta.url === pathToFileURL(process.argv[1]).href;
+    import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href;
 if (invokedAsScript) {
     process.exitCode = main(process.argv.slice(2));
 }
