@@ -152,8 +152,8 @@ export const TEST_EVIDENCE = {
     note: '26 scenarios + 13 adversarial + 13 gas + 1 fully-configured deadlock pin. Anvil real-tx evidence for scenarios 1, 2, 4, 5, 6, 11, 14, 16 (scripts/QuotaProofSim.s.sol).',
   },
   sdk: {
-    vitest: '351/351',
-    note: 'Current SDK suite: 351/351 (21 files; bundler transport local/mock-proven, live unproven); build, typecheck and typecheck:examples all exit 0.',
+    vitest: '394/394',
+    note: 'Current SDK suite: 394/394 (23 files; bundler transport local/mock-proven, live unproven); build, typecheck and typecheck:examples all exit 0.',
   },
   app: {
     typecheck: 'exit 0',
@@ -161,11 +161,11 @@ export const TEST_EVIDENCE = {
     optimizer: '19/19',
     rejections: '7/7',
     intelligence: '49/49',
-    evidence: '107/107',
+    evidence: '145/145',
     proof: '77/77',
-    hardening: '83/83',
+    hardening: '93/93',
     simulation: '19/19',
-    note: 'Current app battery: 747/747 checks (399 baseline: 19 optimizer + 7 rejections + 49 intelligence + 145 live-evidence + 77 proof-evidence + 83 hardening + 19 simulation; + AI suite aiIntelligence 89 + copilot 124 + detectorFeed 104 + judgePath 19 + runway 12), typecheck exit 0, build exit 0.',
+    note: 'Current app battery: 811/811 checks (409 baseline: 19 optimizer + 7 rejections + 49 intelligence + 145 live-evidence + 77 proof-evidence + 93 hardening + 19 simulation; + aiIntelligence 89 + copilot 124 + detectorFeed 104 + judgePath 19 + runway 12 + uxFeatures 54), typecheck exit 0, build exit 0.',
   },
   source: 'Current gate counts (2026-12-11 improve sprint; SDK/app current battery)',
 } as const;

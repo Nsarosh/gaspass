@@ -507,7 +507,7 @@ export function ProofVerification() {
                   </tr>
                   <tr>
                     <td><strong>App (current)</strong></td>
-                    <td className="num">typecheck {TEST_EVIDENCE.app.typecheck} · build {TEST_EVIDENCE.app.build} · optimizer {TEST_EVIDENCE.app.optimizer} · rejections {TEST_EVIDENCE.app.rejections} · intelligence {TEST_EVIDENCE.app.intelligence} · evidence {TEST_EVIDENCE.app.evidence} · proof {TEST_EVIDENCE.app.proof} · hardening {TEST_EVIDENCE.app.hardening} · simulation {TEST_EVIDENCE.app.simulation} (350/350)</td>
+                    <td className="num">typecheck {TEST_EVIDENCE.app.typecheck} · build {TEST_EVIDENCE.app.build} · optimizer {TEST_EVIDENCE.app.optimizer} · rejections {TEST_EVIDENCE.app.rejections} · intelligence {TEST_EVIDENCE.app.intelligence} · evidence {TEST_EVIDENCE.app.evidence} · proof {TEST_EVIDENCE.app.proof} · hardening {TEST_EVIDENCE.app.hardening} · simulation {TEST_EVIDENCE.app.simulation} (409/409 baseline)</td>
                     <td>{TEST_EVIDENCE.app.note}</td>
                   </tr>
                 </tbody>

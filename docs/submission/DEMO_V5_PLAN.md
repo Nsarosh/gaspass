@@ -10,8 +10,8 @@ staleness note. No upload was performed for this plan.
 | Item | v4 recording | Current | Delta |
 |---|---|---|---|
 | Foundry | 1,680/0/0 | 1,762/0/0 | +82 |
-| SDK | 315/315 | 372/372 | +57 (+4 scoped-grant, +32 bundler-mock, +21 agent-scoped) |
-| App | 747/747 | 747/747 | — |
+| SDK | 315/315 | 394/394 | +79 (+4 scoped-grant, +32 bundler-mock, +21 agent-scoped, +22 runway-forecast) |
+| App | 747/747 | 811/811 | +64 (+54 uxFeatures; +10 hardening recount 83→93 — the rendered 747 understated the suite sum by 10) |
 | Detector/intelligence/monitor | 419/40/59 | 419/40/59 | — |
 | npm | not published | `gaspass-sdk` v0.1.0 published, `npx gaspass-preflight` | new beat |
 | Organizer email | not sent | sent 2026-12-12 to code@pharos.xyz, reply pending | status line only; do not present as approval |
@@ -41,7 +41,7 @@ staleness disclosure in `docs/DEMO_SCRIPT.md` / form draft §6A.
    UNKNOWN never rendered healthy; AI suite rule-based score label.
 6. **2:20–2:45 Verify + limits:** `./judge-repro.sh`,
    `node scripts/verify-claims.mjs` 45/45, current counts
-   (Foundry 1,762/0/0 · SDK 372/372 · app 747/747 · detector 419 ·
+   (Foundry 1,762/0/0 · SDK 394/394 · app 811/811 · detector 419 ·
    intelligence 40 · monitor 59), honest limits card (R-23 OPEN,
    streams OFF, no external audit, native willPay parity-only,
    organizer reply pending).

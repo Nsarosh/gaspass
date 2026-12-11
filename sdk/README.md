@@ -14,7 +14,7 @@ against the canonical EntryPoint v0.7.0.
 > [`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk) v0.1.0
 > (`npm install gaspass-sdk`; preflight CLI via
 > `npx gaspass-preflight`).
-> SDK test suite **372/372**. Contracts are **live on Pharos Atlantic**
+> SDK test suite **394/394**. Contracts are **live on Pharos Atlantic**
 > (singleton + per-policy unit + scoped-enforcement proof unit +
 > full-stack unit; 5 sponsored UserOps via direct `handleOps`, I1
 > accounting wei-exact). Hosted read-only dashboard:
@@ -454,9 +454,9 @@ artifacts in `out/` — see Install). One anvil instance for the whole run
 | `test/preflight-cli.test.ts` (14) | Preflight-guard CLI: evidence parity (Decisions 0/8/9), exact decimal parsing, human/JSON output, exit codes |
 | `test/phase8584-sergeant2.test.ts` (29) | SDK/API hardening regressions: adversarial bundler responses, validation gaps (stubbed clients, no chain) |
 
-372 tests, all passing as measured 2026-12-12 (the per-file table
-above predates the scoped-grant, bundler-transport, and
-agent-sponsorship suites and is not a complete inventory — run
+394 tests, all passing as measured 2026-12-12 (the per-file table
+above predates the scoped-grant, bundler-transport,
+agent-sponsorship, and runway-forecast suites and is not a complete inventory — run
 `npm test` for the current count; clean-clone verification requires
 `forge build` first, see Install).
 `npm run typecheck` and `npm run typecheck:examples` (which covers

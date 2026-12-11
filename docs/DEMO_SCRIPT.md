@@ -25,7 +25,7 @@ audit). Dashboard scene is an illustrative render, labelled on screen
 — no capture presented as live state. Counts as rendered: Foundry
 1,680/0/0 · SDK 315/315 · app 747/747 (detector 419, intelligence 40,
 monitor 59). **The Foundry and SDK counts in the recording are
-superseded by the current 1,762/0/0 and 372/372** (scoped-grant,
+superseded by the current 1,762/0/0 and 394/394** (scoped-grant,
 bundler-transport mock, agent-sponsorship, native-sponsor, and R-23
 hardening tests landed after the render; do not cite the video's
 1,680/315 as current). Demo v5 (current counts + npm `gaspass-sdk` +
@@ -137,8 +137,8 @@ op3 tx
 > feed is browser-local over a 10,000-block window (singleton, unit
 > and proof paymasters) with no hosted service; audits in the repo
 > are agent audits, not an independent external audit. Test suites:
-> Foundry 1,762 passed / 0 failed / 0 skipped; SDK 372/372,
-> app 747/747, detector 419/419, intelligence 40/40, monitor 59/59.
+> Foundry 1,762 passed / 0 failed / 0 skipped; SDK 394/394,
+> app 811/811, detector 419/419, intelligence 40/40, monitor 59/59.
 > The native willPay adapter is a parity-only policy ledger (holds
 > no funds, pays no gas), and ScopedAuthorization scope enforcement
 > is live on the proof and full-stack units — singleton and unit

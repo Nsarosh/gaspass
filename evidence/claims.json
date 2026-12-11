@@ -263,10 +263,10 @@
         "renderedFoundry": "1680/0/0",
         "renderedSdk": "315/315",
         "currentFoundry": "1762/0/0",
-        "currentSdk": "372/372",
+        "currentSdk": "394/394",
         "v5Uploaded": false
       },
-      "outcome": "v4 counts superseded (Foundry +82, SDK +57, npm postdates render); v5 plan prepared only, not uploaded",
+      "outcome": "v4 counts superseded (Foundry +82, SDK +79, app +64 incl. +10 hardening recount, npm postdates render); v5 plan prepared only, not uploaded",
       "source": "docs/DEMO_SCRIPT.md + docs/submission/DEMO_V5_PLAN.md"
     }
   ]

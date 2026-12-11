@@ -183,11 +183,11 @@ The paymaster contract changed **0 bytes** during the expansion
   unavailable reason — unavailable renders "—" plus reason, never 0;
   sample data visually distinct). Source:
   `app/docs/UIUX_TRUST_OVERHAUL_REPORT.md`, `app/src/trust.ts`.
-- App test battery **747/747** current (399 baseline: optimizer 19 +
-  rejections 7 + intelligence 49 + evidence 107 + proof 77 +
-  hardening 83 + simulation 19; plus AI suite: aiIntelligence 89 +
-  copilot 124 + detectorFeed 104 + judgePath 19; typecheck and production build
-  exit 0).
+- App test battery **811/811** current (409 baseline: optimizer 19 +
+  rejections 7 + intelligence 49 + evidence 145 + proof 77 +
+  hardening 93 + simulation 19; plus aiIntelligence 89 +
+  copilot 124 + detectorFeed 104 + judgePath 19 + runway 12 +
+  uxFeatures 54; typecheck and production build exit 0).
 - **WCAG 2.2 AA PASS** on contrast recomputation
   (`ACCESSIBILITY_REPORT.md`); no screen-reader session has been run
   (disclosed below).
@@ -283,7 +283,7 @@ Foundry/detector labelled by measurement commit)
   production contract touched). (Historical: 1,469/56/2 before
   8.5.96; 1,430/56/2 pre-fix baseline; 1,437/56/2 at 8.5.80;
   1,443/56/2 at 8.5.81/8.5.83 baseline.)
-- **SDK (vitest): 372/372** (21 files; +4 scoped-grant, +32 bundler-transport mock tests, 2026-12-12; bundler live transport unproven), exit 0; `npm run typecheck`,
+- **SDK (vitest): 394/394** (23 files; +4 scoped-grant, +32 bundler-transport mock, +21 agent-scoped, +22 runway-forecast tests, 2026-12-12; bundler live transport unproven), exit 0; `npm run typecheck`,
   `npm run typecheck:examples`, `npm run example:quickstart`, and build
   all exit 0.
 - **Detector (Python):** detector suite **419/419**, intelligence
@@ -292,8 +292,9 @@ Foundry/detector labelled by measurement commit)
   suite 83/85 with 2 expected-fail findings remaining (unshipped
   fallback events F3, mid-plan divergence F7 — see
   `detector/tests_adversarial/README.md`).
-- **App: 747/747** (399 baseline + aiIntelligence 89 + copilot 124 +
-  detectorFeed 104 + judgePath 19), typecheck exit 0, build exit 0;
+- **App: 811/811** (409 baseline + aiIntelligence 89 + copilot 124 +
+  detectorFeed 104 + judgePath 19 + runway 12 + uxFeatures 54),
+  typecheck exit 0, build exit 0;
   **WCAG 2.2 AA** on contrast recomputation.
 - Compiled sizes (`forge build --sizes`, 8.5.84): paymaster 23,520 B
   (margin 1,056 B), library 22,793 B (margin 1,783 B), QuotaEngine
@@ -407,7 +408,7 @@ required artifacts (Git repo, README, verification scripts, tx hashes):
    Atlantic RPC default, demo toggle DEMO-labelled, stream/trust
    UNCONFIGURED, detector/D2 unavailable live, RPC failure
    NOT CONNECTED/UNKNOWN; record in `docs/HOSTED_DEMO_PLAN.md`).
-   Public repo + MIT are live and demo video v4 is public (2026-12-12, owner-approved; recording SDK 315, current 351)
+   Public repo + MIT are live and demo video v4 is public (2026-12-12, owner-approved; recording SDK 315, current 394)
    (https://github.com/Nsarosh/gaspass/releases/tag/demo-v4).
 4. **Owner's final go + screenshot**, then submit via
    https://forms.gle/MZh3wVj4VYKg8qb36.

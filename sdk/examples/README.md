@@ -54,3 +54,13 @@ deployment records in `../../deployments/`, with limits stated in
 [`../../docs/LIMITATIONS.md`](../../docs/LIMITATIONS.md).
 Copy-paste integration starting points (as opposed to runnable
 examples) live in [`../templates/`](../templates/).
+
+## Troubleshooting
+
+Compile-check all examples + templates without running them:
+`npm --prefix sdk run typecheck:examples` (exit 0 verified
+2026-12-12, together with the offline `example:quickstart` run).
+Common failures — missing `out/` artifacts (`ENOENT`), anvil not
+found, preflight exit codes 2/3, FG-8/`AA31` funding, `AA95` bundle
+gas, no public Atlantic bundler, Node version — are tabulated with
+fixes in [`../../docs/QUICKSTART.md`](../../docs/QUICKSTART.md) §5.
