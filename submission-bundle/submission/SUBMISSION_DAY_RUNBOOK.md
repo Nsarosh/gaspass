@@ -4,8 +4,8 @@ Phase 8.5.98 (Sergeant 2), 2026-12-11 — rehearsal update of the Phase
 8.5.94 Session 9 runbook. Owner instruction: do not submit early
 (improve/polish mode). Current state at this update: HEAD `4e336a7`
 (= remote `main`, CI 6 jobs green at last verification), Foundry
-1,830/0/0, SDK 426/426, app 832/832, submission bundle 132 files, demo
-v4 release live (https://github.com/Nsarosh/gaspass/releases/tag/demo-v4),
+1,830/0/0, SDK 445/445, app 832/832, submission bundle 133 files, demo
+v5 release live (https://github.com/Nsarosh/gaspass/releases/tag/demo-v5),
 kata evidence pack + `./judge-repro.sh` + preflight CLI + native
 willPay adapter (deployed parity-only policy ledger) + live target-call evidence all in repo (Option A+B, 2026-12-11).
 Binding deadline confirmed by owner 2026-12-11 ~19:55 Asia/Dhaka:
@@ -30,7 +30,7 @@ final go, (6) submit once, (7) post-submit verification + record.
 - [ ] `FINAL_FORM_DRAFT.md` placeholders replaced with final values;
       owner approves exact wording. Keep a frozen copy of the approved
       draft (commit it; record commit hash in the submission log).
-- [ ] Demo video: verify the demo-v4 release page + direct asset URL
+- [ ] Demo video: verify the demo-v5 release page + direct asset URL
       logged-out (incognito) play/load; confirm no secrets visible in
       any frame. Hosted demo (live, owner-approved 2026-12-11,
       https://nsarosh.github.io/gaspass/): same logged-out +
@@ -72,7 +72,7 @@ Run in order; stop and fix on any failure. Record results + timestamps
 4. **Secret scan:** re-run the non-printing credential-pattern scan over
    any file changed since the last scan; expect 0 hits. Never print
    matched content; counts only.
-5. **Links:** open every URL that will be pasted (repo, demo-v4
+5. **Links:** open every URL that will be pasted (repo, demo-v5
    release + direct asset, hosted demo if any, guide) logged-out;
    confirm each resolves to the intended page. Check tx hashes
    character-for-character against
@@ -80,7 +80,7 @@ Run in order; stop and fix on any failure. Record results + timestamps
    `evidence/challenge-sponsor/KATA_EVIDENCE.md` and
    `SUBMISSION_README.md` (boundary, control, op2, op3, op4), contract
    addresses against `deployments/atlantic-testnet.json` / README
-   table, and counts (Foundry 1,830/0/0, SDK 426/426, app 832/832)
+   table, and counts (Foundry 1,830/0/0, SDK 445/445, app 832/832)
    against README/SUBMISSION_README at the submitted HEAD.
 6. **Form recon (read-only):** open
    https://forms.gle/MZh3wVj4VYKg8qb36 ; list the actual fields, order,

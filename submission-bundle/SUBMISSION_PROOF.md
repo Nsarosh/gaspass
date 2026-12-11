@@ -9,8 +9,7 @@ smoothed over. Full limitation list: `docs/LIMITATIONS.md`. Claim
 index with an offline verifier: `evidence/claims.json` +
 `node scripts/verify-claims.mjs`.
 
-Counts on this page were re-measured 2026-12-12 at base commit
-`1384418`: SDK **426/426** (24 files, `npm --prefix sdk test`, exit 0),
+Counts on this page were re-measured 2026-12-12 (Round 3 integration): SDK **445/445** (26 files, `npm --prefix sdk test`, exit 0),
 dashboard app **832/832** (sum of the 14 suites in
 `npm --prefix app test`, exit 0 — see the recount note in §6), Foundry
 **1,830/0/0** as recorded in `README.md` / `SUBMISSION_README.md`
@@ -202,7 +201,7 @@ export PATH="$HOME/.foundry/bin:$PATH"
 git submodule update --init --recursive
 forge build
 forge test                       # Foundry 1,830 passed / 0 failed / 0 skipped
-npm --prefix sdk test            # SDK 426/426 (24 files)
+npm --prefix sdk test            # SDK 445/445 (26 files)
 npm --prefix sdk run typecheck && npm --prefix sdk run typecheck:examples
 npm --prefix app test            # app 832/832 (14 suites)
 python3 -m unittest discover -s detector/tests            # 420
@@ -228,9 +227,10 @@ were green throughout; only headline sums lagged. Current-facing
 docs now cite 832 with the breakdown; dated/historical reports and
 the demo-v4 recording (app 747) are left as recorded, with
 staleness disclosed.
-SDK 426 = 315 + 4 scoped-grant + 32 bundler-transport mock + 21
+SDK 445 = 426 (315 + 4 scoped-grant + 32 bundler-transport mock + 21
 agent-scoped + 23 runway-forecast + 28 policy-optimizer + 3
-stream-checkpoint (24 files, exit 0, 2026-12-12).
+stream-checkpoint) + 9 ERC-7677 paymaster-RPC + 10 ERC-7769
+bundler-identity (26 files, exit 0, 2026-12-12).
 
 ## 7. Limitations (summary — full list in `docs/LIMITATIONS.md`)
 
@@ -265,11 +265,14 @@ stream-checkpoint (24 files, exit 0, 2026-12-12).
   `PostOpRevertReason` live decoding unproven (no live instance);
   stream-settled I1 proven live on the closure unit only (direct
   `handleOps`; bundler unproven).
-- **Demo video v4 counts are stale** (rendered Foundry 1,680 / SDK
-  315 / app 747; current 1,830 / 426 / 832) — disclosed in
-  `docs/DEMO_SCRIPT.md`; v5 is planned, not uploaded. The SDK is
-  published on npm as `gaspass-sdk` v0.1.0 (repo `sdk/package.json`
-  0.1.1 is unpublished prep); publication is a distribution channel,
+- **Demo video v5 recording counts** (rendered Foundry 1,830 / SDK
+  426 / app 832 at HEAD `5f22cb6`; current SDK 445) — disclosed in
+  `docs/DEMO_SCRIPT.md`; v5 is public. The SDK is
+  published on npm as `gaspass-sdk` v0.1.2 (latest, registry-verified
+  2026-12-12, 138 exports, clean-install smoke pass incl.
+  `npx gaspass-preflight` Decision 0 exit 0 — the `.bin` symlink
+  no-op in 0.1.0/0.1.1 is fixed in 0.1.2);
+  publication is a distribution channel,
   not an audit or endorsement.
 - **Nothing has been submitted yet.** Owner final go plus a live-form
   screenshot remain hard gates; track/deadline confirmation with the

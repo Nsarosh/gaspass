@@ -194,7 +194,7 @@ deployment are unchanged. That does not mean the contracts are
 proven bug-free — only that this suite, as written, now passes in
 full; the open limitations below (R-23, QuotaEngine, MED-1 bound)
 stand exactly as before. The other suites are green as measured:
-SDK **426/426**, dashboard app **832/832**, detector **420/420**,
+SDK **445/445**, dashboard app **832/832**, detector **420/420**,
 intelligence **40/40**, monitor **60/60** (provenance and commands: `README.md` "Test
 evidence", `docs/QUICKSTART.md` §3). The submission bundle is 125
 files (`submission-bundle/MANIFEST.md`).
@@ -333,12 +333,13 @@ endpoint policy-blocked in this environment), not clean.
 The compiled SDK (`dist/`), the `gaspass-preflight` CLI
 (`npx gaspass-preflight --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02`;
 exit 0 accept / 2 reject / 3 limited / 1 usage error; offline, sends
-no transaction), and — from the prepared 0.1.1 — the SDK guides
-(preflight, reconcile, simulation, explainability, integration).
+no transaction), and the SDK guides (preflight, reconcile, simulation,
+explainability, integration, forecast, policy optimizer, and
+ERC-7677 paymaster RPC — `PAYMASTER_RPC.md`).
 Registry/paymaster addresses are config, never hardcoded defaults;
-the SDK never takes a raw private key. v0.1.0 is the published
-version; 0.1.1 is packaging/docs prep and is not claimed live until
-published and verified on the registry.
+the SDK never takes a raw private key. v0.1.2 is the published
+version (latest on the registry, clean-install + `npx
+gaspass-preflight` Decision 0 verified 2026-12-12).
 
 ## Is this mainnet / production ready?
 

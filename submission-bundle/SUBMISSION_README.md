@@ -283,7 +283,7 @@ Foundry/detector labelled by measurement commit)
   production contract touched). (Historical: 1,469/56/2 before
   8.5.96; 1,430/56/2 pre-fix baseline; 1,437/56/2 at 8.5.80;
   1,443/56/2 at 8.5.81/8.5.83 baseline.)
-- **SDK (vitest): 426/426** (24 files; +4 scoped-grant, +32 bundler-transport mock, +21 agent-scoped, +23 runway-forecast tests, 2026-12-12; bundler live transport unproven), exit 0; `npm run typecheck`,
+- **SDK (vitest): 445/445** (26 files; +9 ERC-7677 paymaster-RPC, +10 ERC-7769 bundler-identity tests, 2026-12-12; bundler live transport unproven), exit 0; `npm run typecheck`,
   `npm run typecheck:examples`, `npm run example:quickstart`, and build
   all exit 0.
 - **Detector (Python):** detector suite **420/420**, intelligence
@@ -408,8 +408,8 @@ required artifacts (Git repo, README, verification scripts, tx hashes):
    Atlantic RPC default, demo toggle DEMO-labelled, stream/trust
    UNCONFIGURED, detector/D2 unavailable live, RPC failure
    NOT CONNECTED/UNKNOWN; record in `docs/HOSTED_DEMO_PLAN.md`).
-   Public repo + MIT are live and demo video v4 is public (2026-12-12, owner-approved; recording SDK 315, current 426)
-   (https://github.com/Nsarosh/gaspass/releases/tag/demo-v4).
+   Public repo + MIT are live and demo video v5 is public (2026-12-12, owner-approved; recording counts current — Foundry 1,830/0/0, SDK 426/426, app 832/832)
+   (https://github.com/Nsarosh/gaspass/releases/tag/demo-v5).
 4. **Owner's final go + screenshot**, then submit via
    https://forms.gle/MZh3wVj4VYKg8qb36.
 

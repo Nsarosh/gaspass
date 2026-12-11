@@ -1,5 +1,20 @@
 # CHANGELOG — GasPass
 
+## Round 3 integration + npm 0.1.2 (2026-12-12)
+
+- **Merged Round 3 sergeants:** demo v5 live (S1), npm 0.1.1 +
+  preflight bin symlink fix (S2), ERC-7677 paymaster RPC adapter +
+  ERC-7769 bundler identity/byHash (S3, `sdk/PAYMASTER_RPC.md`).
+- **`gaspass-sdk` v0.1.2 published on npm** (latest, owner-approved;
+  ERC-7677 + bin fix): registry-verified, 138 exports, clean-install
+  smoke + `npx gaspass-preflight` accept run Decision 0 exit 0.
+  https://www.npmjs.com/package/gaspass-sdk
+- **Exact counts:** Foundry 1,830/0/0, SDK **445/445** (26 files;
+  426 + 9 paymaster-RPC + 10 bundler-identity), app 832/832,
+  detector 420/420, intelligence 40/40, monitor 60/60. Demo v5
+  recording counts (SDK 426/426 at HEAD `5f22cb6`) disclosed as
+  recording state, not current. No form submit/email/spend.
+
 ## Demo v5 published (2026-12-12)
 
 - **Demo video v5 rendered + uploaded** (owner-approved 2026-12-12,

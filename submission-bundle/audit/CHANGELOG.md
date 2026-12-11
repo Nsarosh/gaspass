@@ -1,5 +1,35 @@
 # CHANGELOG — GasPass
 
+## Round 3 integration + npm 0.1.2 (2026-12-12)
+
+- **Merged Round 3 sergeants:** demo v5 live (S1), npm 0.1.1 +
+  preflight bin symlink fix (S2), ERC-7677 paymaster RPC adapter +
+  ERC-7769 bundler identity/byHash (S3, `sdk/PAYMASTER_RPC.md`).
+- **`gaspass-sdk` v0.1.2 published on npm** (latest, owner-approved;
+  ERC-7677 + bin fix): registry-verified, 138 exports, clean-install
+  smoke + `npx gaspass-preflight` accept run Decision 0 exit 0.
+  https://www.npmjs.com/package/gaspass-sdk
+- **Exact counts:** Foundry 1,830/0/0, SDK **445/445** (26 files;
+  426 + 9 paymaster-RPC + 10 bundler-identity), app 832/832,
+  detector 420/420, intelligence 40/40, monitor 60/60. Demo v5
+  recording counts (SDK 426/426 at HEAD `5f22cb6`) disclosed as
+  recording state, not current. No form submit/email/spend.
+
+## Demo v5 published (2026-12-12)
+
+- **Demo video v5 rendered + uploaded** (owner-approved 2026-12-12,
+  Round 3 Sergeant 1): https://github.com/Nsarosh/gaspass/releases/tag/demo-v5
+  — `gaspass-demo-v5.mp4` (164 s, 1920×1080, 60 fps, 15,116,457
+  bytes, sha256 `e606464d36fa925d34b01d403f1dd917b2876a3012749c3a1cc0c780077ac227`) + `captions-v5.srt` sidecar; burned-in
+  captions + mov_text track; synthesized sound only. Current at HEAD
+  `5f22cb6`: Foundry 1,830/0/0, SDK 426/426, app 832/832, detector
+  420, intelligence 40, monitor 60; npm `gaspass-sdk` v0.1.0;
+  runway forecast + recommend-only policy optimizer; agent-scoped
+  sponsorship; R-23 closed-scoped (closure unit only). QA: full
+  decode clean, subtitle track = SRT sidecar, stale-number and
+  secret scans clean, logged-out page 200 / asset range 206.
+  Demo links updated v4 → v5 in current docs; demo-v4 stays history.
+
 ## Round 2 integration + R-23 closure sync (2026-12-12)
 
 - **R-23 CLOSED on the R-23 closure unit** (F-A latch on, F-B

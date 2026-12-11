@@ -2,7 +2,7 @@
   "schema": "gaspass-claims/1",
   "generated": "2026-12-12",
   "chainId": 688689,
-  "note": "Prediction -> receipt -> wei reframing of EXISTING recorded evidence only. No new transaction. Native 0x53 own-sponsor live sponsorship is NOT claimed: deployed willPay adapter is a policy ledger (holds no funds); GasPassNativeSponsor is undeployed/unregistered/unfunded. npm gaspass-sdk v0.1.1 published claim is cross-checked offline against sdk/package.json only (registry page not re-fetched by verifier). Organizer email sent 2026-12-12 to code@pharos.xyz; reply/registration/funding NOT claimed.",
+  "note": "Prediction -> receipt -> wei reframing of EXISTING recorded evidence only. No new transaction. Native 0x53 own-sponsor live sponsorship is NOT claimed: deployed willPay adapter is a policy ledger (holds no funds); GasPassNativeSponsor is undeployed/unregistered/unfunded. npm gaspass-sdk v0.1.2 published claim is cross-checked offline against sdk/package.json only (registry page not re-fetched by verifier). Organizer email sent 2026-12-12 to code@pharos.xyz; reply/registration/funding NOT claimed.",
   "verify": "node scripts/verify-claims.mjs (offline; recomputes every wei identity and cross-checks evidence/challenge-sponsor/results.json)",
   "claims": [
     {
@@ -220,15 +220,15 @@
       "wei": {},
       "package": {
         "name": "gaspass-sdk",
-        "version": "0.1.1",
+        "version": "0.1.2",
         "bin": "gaspass-preflight",
         "url": "https://www.npmjs.com/package/gaspass-sdk",
         "install": "npm install gaspass-sdk",
-        "publishedVersion": "0.1.1",
-        "repoPrepVersion": "0.1.1",
+        "publishedVersion": "0.1.2",
+        "repoPrepVersion": "0.1.2",
         "repoPrepPublished": true
       },
-      "outcome": "Published on npm 2026-12-12 as 0.1.1 (latest; registry-verified + clean-install smoke, 136 exports); repo package.json 0.1.1 is the published version; verifier checks name/bin/version against sdk/package.json offline, does not fetch registry",
+      "outcome": "Published on npm 2026-12-12 as 0.1.2 (latest; registry-verified + clean-install smoke, 138 exports, npx gaspass-preflight Decision 0 exit 0; ERC-7677 paymaster RPC + bin symlink fix); repo package.json 0.1.2 is the published version; verifier checks name/bin/version against sdk/package.json offline, does not fetch registry",
       "source": "sdk/package.json + README.md"
     },
     {
@@ -254,7 +254,7 @@
       "id": "demo-v5-current",
       "kind": "disclosure",
       "prediction": {
-        "expected": "v5 recording counts current at HEAD 5f22cb6, matching form draft section 5"
+        "expected": "v5 recording counts at HEAD 5f22cb6 (SDK 426/426 rendered; current SDK 445/445 disclosed)"
       },
       "receipt": null,
       "wei": {},
@@ -267,10 +267,10 @@
         "renderedSdk": "426/426",
         "renderedApp": "832/832",
         "currentFoundry": "1830/0/0",
-        "currentSdk": "426/426",
+        "currentSdk": "445/445",
         "v5Uploaded": true
       },
-      "outcome": "v5 rendered+uploaded 2026-12-12 (owner-approved), counts current at HEAD 5f22cb6, npm gaspass-sdk v0.1.0, forecast/optimizer, agent-scoped, R-23 closed-scoped; v4 kept as history",
+      "outcome": "v5 rendered+uploaded 2026-12-12 (owner-approved), recording counts at HEAD 5f22cb6, npm gaspass-sdk v0.1.0 in recording (current v0.1.2), forecast/optimizer, agent-scoped, R-23 closed-scoped; v4 kept as history",
       "source": "docs/DEMO_SCRIPT.md + docs/DEMO_V5_STORYBOARD.md"
     }
   ]

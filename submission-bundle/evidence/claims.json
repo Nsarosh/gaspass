@@ -2,7 +2,7 @@
   "schema": "gaspass-claims/1",
   "generated": "2026-12-12",
   "chainId": 688689,
-  "note": "Prediction -> receipt -> wei reframing of EXISTING recorded evidence only. No new transaction. Native 0x53 own-sponsor live sponsorship is NOT claimed: deployed willPay adapter is a policy ledger (holds no funds); GasPassNativeSponsor is undeployed/unregistered/unfunded. npm gaspass-sdk v0.1.0 published claim is cross-checked offline against sdk/package.json only (registry page not re-fetched by verifier). Organizer email sent 2026-12-12 to code@pharos.xyz; reply/registration/funding NOT claimed.",
+  "note": "Prediction -> receipt -> wei reframing of EXISTING recorded evidence only. No new transaction. Native 0x53 own-sponsor live sponsorship is NOT claimed: deployed willPay adapter is a policy ledger (holds no funds); GasPassNativeSponsor is undeployed/unregistered/unfunded. npm gaspass-sdk v0.1.2 published claim is cross-checked offline against sdk/package.json only (registry page not re-fetched by verifier). Organizer email sent 2026-12-12 to code@pharos.xyz; reply/registration/funding NOT claimed.",
   "verify": "node scripts/verify-claims.mjs (offline; recomputes every wei identity and cross-checks evidence/challenge-sponsor/results.json)",
   "claims": [
     {
@@ -220,15 +220,15 @@
       "wei": {},
       "package": {
         "name": "gaspass-sdk",
-        "version": "0.1.0",
+        "version": "0.1.2",
         "bin": "gaspass-preflight",
         "url": "https://www.npmjs.com/package/gaspass-sdk",
         "install": "npm install gaspass-sdk",
-        "publishedVersion": "0.1.0",
-        "repoPrepVersion": "0.1.1",
-        "repoPrepPublished": false
+        "publishedVersion": "0.1.2",
+        "repoPrepVersion": "0.1.2",
+        "repoPrepPublished": true
       },
-      "outcome": "Published on npm 2026-12-12 as 0.1.0 (repo commit 829901c docs sync); repo package.json is 0.1.1 prep only, not published; verifier checks name/bin/prep-version against sdk/package.json offline, does not fetch registry",
+      "outcome": "Published on npm 2026-12-12 as 0.1.2 (latest; registry-verified + clean-install smoke, 138 exports, npx gaspass-preflight Decision 0 exit 0; ERC-7677 paymaster RPC + bin symlink fix); repo package.json 0.1.2 is the published version; verifier checks name/bin/version against sdk/package.json offline, does not fetch registry",
       "source": "sdk/package.json + README.md"
     },
     {
@@ -251,23 +251,27 @@
       "source": "docs/submission/FINAL_FORM_DRAFT.md header"
     },
     {
-      "id": "demo-v4-staleness",
+      "id": "demo-v5-current",
       "kind": "disclosure",
       "prediction": {
-        "expected": "video counts labelled stale, current counts in form draft section 5"
+        "expected": "v5 recording counts at HEAD 5f22cb6 (SDK 426/426 rendered; current SDK 445/445 disclosed)"
       },
       "receipt": null,
       "wei": {},
       "demo": {
-        "release": "https://github.com/Nsarosh/gaspass/releases/tag/demo-v4",
-        "renderedFoundry": "1680/0/0",
-        "renderedSdk": "315/315",
+        "release": "https://github.com/Nsarosh/gaspass/releases/tag/demo-v5",
+        "asset": "gaspass-demo-v5.mp4",
+        "bytes": 15116457,
+        "sha256": "e606464d36fa925d34b01d403f1dd917b2876a3012749c3a1cc0c780077ac227",
+        "renderedFoundry": "1830/0/0",
+        "renderedSdk": "426/426",
+        "renderedApp": "832/832",
         "currentFoundry": "1830/0/0",
-        "currentSdk": "426/426",
-        "v5Uploaded": false
+        "currentSdk": "445/445",
+        "v5Uploaded": true
       },
-      "outcome": "v4 counts superseded (Foundry +82, SDK +79, app +64 incl. +10 hardening recount, npm postdates render); v5 plan prepared only, not uploaded",
-      "source": "docs/DEMO_SCRIPT.md + docs/submission/DEMO_V5_PLAN.md"
+      "outcome": "v5 rendered+uploaded 2026-12-12 (owner-approved), recording counts at HEAD 5f22cb6, npm gaspass-sdk v0.1.0 in recording (current v0.1.2), forecast/optimizer, agent-scoped, R-23 closed-scoped; v4 kept as history",
+      "source": "docs/DEMO_SCRIPT.md + docs/DEMO_V5_STORYBOARD.md"
     }
   ]
 }

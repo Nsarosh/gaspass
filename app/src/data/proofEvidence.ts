@@ -152,8 +152,8 @@ export const TEST_EVIDENCE = {
     note: '26 scenarios + 13 adversarial + 13 gas + 1 fully-configured deadlock pin. Anvil real-tx evidence for scenarios 1, 2, 4, 5, 6, 11, 14, 16 (scripts/QuotaProofSim.s.sol).',
   },
   sdk: {
-    vitest: '426/426',
-    note: 'Current SDK suite: 426/426 (24 files; bundler transport local/mock-proven, live unproven); build, typecheck and typecheck:examples all exit 0.',
+    vitest: '445/445',
+    note: 'Current SDK suite: 445/445 (26 files; ERC-7677 paymaster RPC + ERC-7769 bundler identity; bundler transport local/mock-proven, live unproven); build, typecheck and typecheck:examples all exit 0.',
   },
   app: {
     typecheck: 'exit 0',

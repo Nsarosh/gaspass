@@ -194,7 +194,7 @@ deployment are unchanged. That does not mean the contracts are
 proven bug-free — only that this suite, as written, now passes in
 full; the open limitations below (R-23, QuotaEngine, MED-1 bound)
 stand exactly as before. The other suites are green as measured:
-SDK **426/426**, dashboard app **832/832**, detector **420/420**,
+SDK **445/445**, dashboard app **832/832**, detector **420/420**,
 intelligence **40/40**, monitor **60/60** (provenance and commands: `README.md` "Test
 evidence", `docs/QUICKSTART.md` §3). The submission bundle is 125
 files (`submission-bundle/MANIFEST.md`).
@@ -242,15 +242,14 @@ Disclosed, not hidden (full list: `README.md` "Limitations",
 
 ## Is there a demo video or hosted demo?
 
-Yes — demo video v4 (2:34, 1080p60, captioned, synthesized sound,
-no voiceover; recording counts Foundry 1,680/SDK 315/app 747,
-current 1,830/426/832 — a v5 re-render with current counts, npm, and
-agent-scoped sponsorship is storyboarded in
-`docs/DEMO_V5_STORYBOARD.md`, not yet rendered or uploaded; see
-`docs/DEMO_SCRIPT.md`) is public as a
+Yes — demo video v5 (2:44, 1080p60, captioned, synthesized sound,
+no voiceover; recording counts Foundry 1,830/0/0, SDK 426/426, app
+832/832 at HEAD `5f22cb6`, with npm `gaspass-sdk` v0.1.0,
+forecast/optimizer, agent-scoped sponsorship, and R-23
+closed-scoped; see `docs/DEMO_SCRIPT.md`) is public as a
 GitHub Release:
-https://github.com/Nsarosh/gaspass/releases/tag/demo-v4 (direct asset
-`gaspass-demo-v4.mp4`). Script: `docs/DEMO_SCRIPT.md`. Hosted demo
+https://github.com/Nsarosh/gaspass/releases/tag/demo-v5 (direct asset
+`gaspass-demo-v5.mp4`). Demo v4 remains as history. Script: `docs/DEMO_SCRIPT.md`. Hosted demo
 (read-only): https://nsarosh.github.io/gaspass/ — GitHub Pages,
 deployed 2026-12-11 (owner-approved), LIVE read-only Atlantic RPC
 default (LIVE only where actually read; RPC failure NOT CONNECTED /
@@ -334,12 +333,13 @@ endpoint policy-blocked in this environment), not clean.
 The compiled SDK (`dist/`), the `gaspass-preflight` CLI
 (`npx gaspass-preflight --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02`;
 exit 0 accept / 2 reject / 3 limited / 1 usage error; offline, sends
-no transaction), and — from the prepared 0.1.1 — the SDK guides
-(preflight, reconcile, simulation, explainability, integration).
+no transaction), and the SDK guides (preflight, reconcile, simulation,
+explainability, integration, forecast, policy optimizer, and
+ERC-7677 paymaster RPC — `PAYMASTER_RPC.md`).
 Registry/paymaster addresses are config, never hardcoded defaults;
-the SDK never takes a raw private key. v0.1.0 is the published
-version; 0.1.1 is packaging/docs prep and is not claimed live until
-published and verified on the registry.
+the SDK never takes a raw private key. v0.1.2 is the published
+version (latest on the registry, clean-install + `npx
+gaspass-preflight` Decision 0 verified 2026-12-12).
 
 ## Is this mainnet / production ready?
 
