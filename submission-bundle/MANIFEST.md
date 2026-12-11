@@ -14,10 +14,11 @@ Improve sprint S2 merged (2026-12-11 night): S1-02 reservation authorization gat
 Improve sprint S3 merged (2026-12-11 night): ABI drift gate, adversarial CI gate, CSP meta + gate, Actions SHA pinning, honest SECURITY.md; counts exact Foundry 1,628/0/0, app 653/653; mirrors re-synced.
 Improve sprint S1 merged (2026-12-11 night): first-screen proof, LIVE/DEMO/UNKNOWN pill, Verify-in-2-minutes judge path, lazy adapters index 452.89->338.81 kB, app 672/672 (judgePath +19), proofEvidence counts current 1,628; mirrors re-synced.
 ScopedAuthorization proof unit LIVE (2026-12-11 night): owner cap raised to ~0.065 PHRS; S1 D->A 0.055 PHRS (tx 0x854c2d7fdd592a38e7bb1a58670fcbd0eae49485002a1ce915dbe5c60854582e); S2 12-tx minimal scoped stack all status 1, total gas 17,411,603, outlay 0.062411603 PHRS, wallet A final 0.014432284 nonce 74 (floor 0.012 respected). Lib 0x387c14405fb61e42379abd7e9273cc50e78c9160, registry 0x45fE53C26ded609f1F8d240270d303e99555096e, ScopedAuthorization 0x6BD64643d244386462bEcdbD4a90bF62C60e7e7f, paymaster 0x39786a85EB2A5f5199B6D8423Ca9f16e26C178E4, policy 0x5a126bdc3441742b235637ed9d338699a308d51704e97af3802dfc3e1c93757f, EP deposit 0.045 PHRS, isLive=true; defender/stream/reservation absent by design (proof unit, not full production; singleton/unit unchanged, deposits 4.999355403/1.998788892). S3 independent read-only verification 25/25 + discriminating evaluate/validate eth_calls (out-of-scope reverts UserNotAuthorized). Evidence RESULT.md + verify script + deployment/atlantic-scoped-proof-unit.json added; LIMITATIONS #13/README/form-draft/CHANGELOG mirrors re-synced. R-23 remains OPEN; nothing submitted or emailed.
+S3 security/evidence A-Z (2026-12-12, branch improve-az/s3-security): full-stack redeploy readiness plan added (`submission/FULL_STACK_REDEPLOY_PLAN.md`, owner-gated, not executed; 19 txs measured 23,380,885 gas ex-intrinsic, ~0.124 PHRS outlay incl. 0.1 funding); R-23 cumulative-loss characterisation + dependency audit status (OSV: 4 dev-only vulnerable packages in sdk, app clean by that check; npm audit 403) in LIMITATIONS/evidence index mirrors; gates strengthened (CSP exact directives, ABI coverage manifest, contract-size + evidence-index gates in CI); Foundry 1,665/0/0, judge-repro PASS. Bundle: 110 files total (109 listed below + this MANIFEST.md).
 
 | File | Bytes | SHA-256 (first 16) |
 |---|---:|---|
-| `EVIDENCE_PACK_INDEX.md` | 14,348 | `b7ab08a65226bb13` |
+| `EVIDENCE_PACK_INDEX.md` | 15,649 | `b77e638218c8c342` |
 | `FINAL_SUBMISSION_SUMMARY.md` | 8,594 | `5658cb0aee114558` |
 | `PROJECT_README.md` | 33,689 | `e85a53e06dbd9dd3` |
 | `README.md` | 5,492 | `379b2083d3bf905b` |
@@ -27,7 +28,7 @@ ScopedAuthorization proof unit LIVE (2026-12-11 night): owner cap raised to ~0.0
 | `SUBMISSION_ROUTE_AND_READINESS.md` | 10,144 | `43858b8eb3cc2639` |
 | `audit/ARCHITECTURE_REVIEW.md` | 9,963 | `2303be8209283fc5` |
 | `audit/BUG_FIX_REPORT.md` | 11,773 | `4f713e05dbd4fb18` |
-| `audit/CHANGELOG.md` | 24,779 | `86fc06b5d6869283` |
+| `audit/CHANGELOG.md` | 26,604 | `d3b5fc8bf89caad5` |
 | `audit/FINAL_AUDIT_REPORT.md` | 17,433 | `5c4f6d56db15c971` |
 | `audit/GAS_BENCHMARK_REPORT.md` | 7,978 | `e97484f8f90776fc` |
 | `audit/PHASE_8_5_84_ELITE_HARDENING_AUDIT_REPORT.md` | 27,680 | `553c34e5b43781aa` |
@@ -75,7 +76,7 @@ ScopedAuthorization proof unit LIVE (2026-12-11 night): owner cap raised to ~0.0
 | `feature-ui/FRONTEND_ARCHITECTURE.md` | 8,445 | `27c4606ddab9fb45` |
 | `feature-ui/HOSTED_DEMO_PLAN.md` | 3,324 | `65de9e36a3f0340c` |
 | `feature-ui/INTEGRATION_GUIDE.md` | 14,755 | `9f7e7c443c25c44c` |
-| `feature-ui/LIMITATIONS.md` | 17,848 | `aebea970c8f98d1d` |
+| `feature-ui/LIMITATIONS.md` | 19,487 | `9c9cdb2064dc097b` |
 | `feature-ui/NATIVE_WILLPAY_ADAPTER.md` | 11,527 | `07827eea1a1ddfcd` |
 | `feature-ui/PHASE_1_COMPLETION_REPORT.md` | 8,560 | `8c4ae17dc4ddeb08` |
 | `feature-ui/PREFLIGHT_CLI.md` | 8,430 | `df8243f38d830f43` |
@@ -120,6 +121,7 @@ ScopedAuthorization proof unit LIVE (2026-12-11 night): owner cap raised to ~0.0
 | `submission/DEADLINE_REGISTRATION_CHECKLIST.md` | 6,892 | `cc4570a38320c80f` |
 | `submission/EMAIL_DECISION_BRIEF_DEC15.md` | 7,070 | `9a7aa1afe46e9b15` |
 | `submission/FINAL_FORM_DRAFT.md` | 27,067 | `516c71d1f7eabc8e` |
+| `submission/FULL_STACK_REDEPLOY_PLAN.md` | 16,661 | `92d09cf84361078c` |
 | `submission/LIVE_PROOF_PLAN.md` | 19,431 | `1a3b6b8f96a8a046` |
 | `submission/README.md` | 1,494 | `06360060b28fd74d` |
 | `submission/SUBMISSION_DAY_RUNBOOK.md` | 11,870 | `0234b249bb447048` |

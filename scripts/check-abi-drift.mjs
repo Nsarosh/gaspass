@@ -20,7 +20,7 @@
  * Prerequisite: `forge build` in the repo root (fresh `out/`).
  * Usage: node scripts/check-abi-drift.mjs
  */
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
@@ -169,6 +169,45 @@ function fragmentLabel(f) {
 
 let checked = 0;
 const failures = [];
+
+// Coverage manifest: every deployable contract source must be either
+// ABI-covered above or explicitly exempted here with a reason. A new
+// contract file fails this gate until classified, so an ABI can never
+// silently exist outside the drift check. Exempt != unchecked forever:
+// each exemption names why no generated ABI exists today.
+const ABI_COVERED_SOURCES = new Set([
+  'GasPassRegistry.sol',
+  'GasPassPaymaster.sol',
+  'GasPassPaymasterLib.sol', // events merged into SDK paymaster events
+  'GasStreamController.sol',
+  'GasPassNFT.sol',
+  'SelfDefendingController.sol',
+  'TrustRegistry.sol',
+  'SponsorshipReservation.sol',
+  'IEntryPointV07.sol',
+]);
+const ABI_EXEMPT_SOURCES = {
+  'ScopedAuthorization.sol':
+    'no generated ABI yet (sdk/src/types.ts: no SDK SA helper); registry ABI carries setScopedAuthorization',
+  'QuotaEngine.sol': 'advisory-only, no app/SDK generated ABI',
+  'SponsorshipPolicy.sol': 'types/errors only, carried via registry ABI',
+  'ISponsorshipAdapter.sol': 'interface only, implemented by paymaster',
+  'S3F1CodehashPin.sol': 'test/pin harness contracts, never deployed as product surface',
+  'native/GasPassWillPayPolicy.sol': 'parity-only adapter, evidence scripts carry its ABI inline',
+  'native/IGasPassWillPayPolicy.sol': 'interface only',
+};
+for (const dir of ['contracts', 'contracts/native']) {
+  for (const file of readdirSync(join(root, dir))) {
+    if (!file.endsWith('.sol')) continue;
+    const rel = dir === 'contracts' ? file : `native/${file}`;
+    if (!ABI_COVERED_SOURCES.has(rel) && !(rel in ABI_EXEMPT_SOURCES)) {
+      failures.push(
+        `contracts/${rel}: not classified in the ABI coverage manifest — ` +
+          'generate an ABI and add it to EXPECTED, or exempt it with a reason in scripts/check-abi-drift.mjs.',
+      );
+    }
+  }
+}
 
 for (const [relPath, expectedExports] of Object.entries(EXPECTED)) {
   const actualExports = parseGeneratedExports(relPath);

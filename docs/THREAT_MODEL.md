@@ -165,7 +165,14 @@ mainnet or streams-on deployment.
   `evidence/scoped-authorization-deploy/RESULT.md`) — the
   singleton/unit registry/paymasters are previous scope-blind
   bytecode with pointers frozen while funded, and the proof unit has
-  no defender/reservation/stream; (2) a user who
+  no defender/reservation/stream — so that unit has no circuit
+  breaker and no reservation race protection, and the S1-02/03/04
+  fixes (reservation authorization gate, expired-grant merge,
+  pre-signed-grant revocation) are **not live anywhere** (proof unit
+  deployed from pre-fix `4b6de87`; singleton/unit older still). A
+  costed full-stack redeploy carrying all of it together is planned
+  but owner-gated and not executed
+  (`docs/submission/FULL_STACK_REDEPLOY_PLAN.md`); (2) a user who
   ALSO holds a registry grant is authorized by that independent
   broader grant (OR semantics unchanged, by design; grant `maxCost`
   still mins their quota); (3) the scope-blind reads
@@ -274,9 +281,20 @@ mainnet or streams-on deployment.
 - Existing mitigation: detector/monitor filter by configured contract
   addresses + topic signatures, persistent cursor, dedupe, per-alert
   provenance; dashboard detector feed is labelled with its block window.
+  The browser feed (AI screen) scans only the singleton paymaster over
+  the last 10,000 blocks (tiles ≤999, range-error halving to a
+  10-block floor), pins its localStorage cursor to
+  chain/paymaster/registry, dedupes by `(blockHash, logIndex)`, and
+  renders UNKNOWN — never zero-as-live — on RPC failure or an empty
+  window (LIMITATIONS #7).
 - Remaining risk: any consumer that trusts event *contents* without
   re-reading state can be misled by a genuinely-emitted but
-  attacker-triggered event (e.g. dust deposits).
+  attacker-triggered event (e.g. dust deposits). The browser feed is
+  singleton-only and window-bounded, so unit/proof-unit events and
+  anything older than ~2.7 h are invisible to it; its localStorage
+  cursor is same-origin-writable, so a compromised page could poison
+  the checkpoint (mitigated by pin validation + discard-on-corrupt,
+  not eliminated).
 - Recommended mitigation: alerts must link to re-read state, not event
   payload alone; keep provenance fields mandatory in alert schema.
 - Verification test: existing detector adversarial suites (spoofed/malformed
@@ -338,7 +356,10 @@ mainnet or streams-on deployment.
   `'none'`; style attributes keep `'unsafe-inline'`
   (`style-src-attr`, React inline styles) while style elements stay
   same-origin. `scripts/check-csp.mjs` gates the shipped policy in CI
-  and in the Pages workflow before publishing.
+  and in the Pages workflow before publishing — since 2026-12-12 it
+  exact-matches every directive (style-src/elem/attr, img/font/
+  manifest-src, and the full connect-src set), so any widening must
+  change the vite config and the gate together, in review.
 - Remaining risk: meta-delivered CSP cannot express `frame-ancestors`,
   `report-uri`/`report-to`, or `sandbox` (ignored in `<meta>`), so
   clickjacking defence still rests on the app having no
@@ -393,14 +414,22 @@ mainnet or streams-on deployment.
   and github-actions (weekly, reviewed PRs, never auto-merged), and
   an ABI drift gate so committed SDK/app ABIs cannot silently diverge
   from the compiled contracts.
-- Remaining risk: `npm audit` could not be run from the audit
-  environment (registry policy 403 — see audit report), so dependency
-  vulnerability status is **unverified**, not clean. SHA pins freeze
-  action versions until a Dependabot PR is merged — deliberate, but
-  stale pins are their own risk if PRs are ignored.
-- Recommended mitigation: run `npm audit` in CI where the registry
-  allows it and gate on criticals; review Dependabot pin-update PRs
-  promptly.
+- Remaining risk: `npm audit` cannot run from the audit environment
+  (registry proxy 403 policy_denied, reproduced 2026-12-12). An OSV
+  batch query over both lockfiles (206 unique packages) found 4
+  vulnerable packages, all dev-only in `sdk/`: vitest/@vitest/mocker
+  3.2.7 (2 MODERATE; fixed only in 4.1.12/5.0.3, no 3.x backport),
+  tinypool 1.1.1 transitive (2 CRITICAL), and a transitive OZ
+  3.4.2-solc-0.7 copy that is never compiled against or deployed.
+  App lockfile was clean by that check; no 'dependencies clean'
+  claim is made (detail: `docs/submission/FULL_STACK_REDEPLOY_PLAN.md`
+  §8). SHA pins freeze action versions until a Dependabot PR is
+  merged — deliberate, but stale pins are their own risk if PRs are
+  ignored.
+- Recommended mitigation: upgrade vitest to ^4.1.12 (clears the
+  vitest + tinypool advisories) as its own gated change; run
+  `npm audit` in CI where the registry allows it and gate on
+  criticals; review Dependabot pin-update PRs promptly.
 - Verification test: CI job runs audit + lockfile integrity; Dependabot
   opens update PRs.
 

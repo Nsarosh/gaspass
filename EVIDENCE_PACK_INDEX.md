@@ -1,7 +1,7 @@
 # GasPass — Evidence Pack Index
 
 Index of the evidence behind `SUBMISSION_README.md`, current at
-**2026-12-11 evening (after Option A+B live proof)**; final submitted commit recorded at
+**2026-12-12 (after S3 security/evidence A-Z increment; Option A+B live proof + scoped proof unit included)**; final submitted commit recorded at
 submission. Paths are relative to the repository root
 (https://github.com/Nsarosh/gaspass, `main`) unless marked
 **external**. Deployment /
@@ -37,6 +37,7 @@ tree; they are listed so every claim can be traced to its source.
 | `evidence/native-willpay-adapter/` | Option B kata record: prediction + RESULT + results.json + execution script — deploy/config/consume/settle receipts, 6/6 boundary checks, honest labelling, deviation disclosed |
 | `evidence/scoped-authorization-deploy/` | ScopedAuthorization minimal proof-unit deploy: PLAN_AND_BLOCKER (NO-GO under 0.008 cap, fork dry-run) + RESULT (12 txs live under ~0.065 cap, outlay 0.062411603 PHRS, registry `0x45fE53C26ded609f1F8d240270d303e99555096e`, paymaster `0x39786a85EB2A5f5199B6D8423Ca9f16e26C178E4`, verified in/out-of-scope validation) + read-only verify script (25/25) |
 | `docs/submission/LIVE_PROOF_PLAN.md` | Option A+B plan, caps/floor, approvals, filled decision log with actual spend |
+| `docs/submission/FULL_STACK_REDEPLOY_PLAN.md` | Owner-gated full-stack redeploy readiness plan (NOT executed): 19-tx sequence measured offline 23,380,885 gas ex-intrinsic (`tests/security/RedeployReadinessGas.t.sol`), ~0.124 PHRS outlay incl. 0.1 PHRS funding + H residual, wallet arithmetic, verification checklist, handleOps proof plan, R-23 cumulative-loss characterisation, dependency audit status (OSV: 4 dev-only vulnerable packages in sdk, app clean by that check; npm audit 403) |
 | Demo video v3 + hosted demo (**external**) | https://github.com/Nsarosh/gaspass/releases/tag/demo-v3 — 2:30, 1080p60, captioned, synthesized sound; script `docs/DEMO_SCRIPT.md`. Hosted demo https://nsarosh.github.io/gaspass/ — read-only, LIVE read-only Atlantic RPC default, demo toggle DEMO-labelled, stream/trust UNCONFIGURED, detector/D2 unavailable live |
 
 ## Audit deliverables (worktree root, Phase 8.5.77 Nemotron audit)
@@ -124,8 +125,10 @@ preserved as history, not rewritten.
 ## Consistency state at HEAD (2026-12-11; supersedes the
 Phase 8.5.97 / 8.5.96 / 8.5.89 states)
 
-- Foundry `forge test`: **1,628 passed / 0 failed / 0 skipped (1,628)**,
-  106 suites, exit 0 — fully green. Phase 8.5.96 fixed all 56 former
+- Foundry `forge test`: **1,665 passed / 0 failed / 0 skipped (1,665)**,
+  108 suites, exit 0 — fully green (1,628 at HEAD `965bdc4`; +37 on
+  the S3 security/evidence branch: R-23 cumulative-loss tests ×12
+  inheriting suites + redeploy-readiness gas rehearsal). Phase 8.5.96 fixed all 56 former
   (1,527), Phase 8.5.97 added 35 native-adapter tests and the
   ScopedAuthorization fix added 37 scope-enforcement tests; 8.5.96 fixed the
   failures + 2 skips (21 test-rig setup, 35 outdated expectations,
@@ -149,14 +152,24 @@ Phase 8.5.97 / 8.5.96 / 8.5.89 states)
 - App tests: **672/672** (354 baseline + aiIntelligence 89 + copilot
   124 + detectorFeed 86 + judgePath 19, judgePath 19), typecheck exit 0,
   build exit 0, WCAG 2.2 AA PASS; 23 overhaul + 6 final screenshots.
-- `forge build --sizes`: paymaster 23,520 B (margin 1,056 B), library
-  22,793 B (1,783 B), QuotaEngine 23,856 B (720 B) — compiled sizes;
-  paymaster agrees with the historical live `eth_getCode` measurement
-  in `TEST_EVIDENCE.md` §4.
-- Dependency audit **unknown** (`npm audit` 403 policy-blocked); CI
-  workflow (`.github/workflows/ci.yml`, 5 jobs: SDK, judge repro, app,
-  detector+monitor+adversarial, Foundry exact green gate ≥1,628/0/0;
-  ABI-drift, CSP and adversarial-baseline gates; actions SHA-pinned) — badge in
+- Contract runtime sizes at HEAD (EIP-170 limit 24,576 B, gated by
+  `scripts/check-contract-sizes.mjs`): paymaster 23,719 B (margin
+  857 B), library 23,247 B (1,329 B), registry 18,078 B,
+  ScopedAuthorization 9,503 B, defender 11,365 B, reservation
+  10,358 B, QuotaEngine 23,856 B (720 B). The 23,520 B paymaster /
+  22,793 B library figures in older reports are the pre-scope-fix
+  singleton build, preserved as history.
+- Dependency audit: `npm audit` 403 policy-blocked in the audit
+  environment (reproduced 2026-12-12); OSV batch query over both
+  lockfiles found 4 vulnerable packages, all dev-only in `sdk/`
+  (vitest/@vitest/mocker 3.2.7, tinypool 1.1.1, transitive OZ
+  3.4.2-solc-0.7), app lockfile clean by that check — detail in
+  `docs/submission/FULL_STACK_REDEPLOY_PLAN.md` §8; no 'clean' claim.
+  CI workflow (`.github/workflows/ci.yml`, 6 jobs: SDK, judge repro,
+  app, clone-smoke, detector+monitor+adversarial, Foundry exact green
+  gate ≥1,665/0/0; ABI-drift + coverage manifest, contract-size,
+  CSP exact-directive, evidence-index and adversarial-baseline
+  gates; actions SHA-pinned) — badge in
   `README.md` reflects the latest `main` run; public repo live at
   https://github.com/Nsarosh/gaspass (`main`, MIT), clean-clone gate
   PASSED Session 7, initial push + logged-out verification Session 8;

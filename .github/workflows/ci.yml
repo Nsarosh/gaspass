@@ -83,6 +83,14 @@ jobs:
       - name: ABI drift gate (committed ABIs vs compiled artifacts)
         run: node scripts/check-abi-drift.mjs
 
+      # EIP-170 size gate: every deployable contract's runtime size +
+      # margin printed; over-limit fails. Paymaster/QuotaEngine
+      # margins are under 1,000 B (WARN, disclosed in the redeploy
+      # plan) — growth toward the limit must be visible here, not
+      # discovered at deploy time (scripts/check-contract-sizes.mjs).
+      - name: Contract size gate (EIP-170 margins)
+        run: node scripts/check-contract-sizes.mjs
+
       # `npm ci` is the CI equivalent of QUICKSTART's `npm install`:
       # it installs exactly the committed lockfile.
       - name: Install SDK dependencies
@@ -241,6 +249,13 @@ jobs:
         with:
           version: v1.10.1
 
+      # Evidence-index gate: every repo path cited in
+      # EVIDENCE_PACK_INDEX.md must exist (external operator paths
+      # are counted, not checked) — a moved evidence file fails CI
+      # instead of rotting the judge's index.
+      - name: Evidence index gate (cited paths exist)
+        run: python3 scripts/check_evidence_index.py
+
       - name: Detector tests
         run: python3 -m unittest discover -s detector/tests
 
@@ -264,7 +279,7 @@ jobs:
     # any skip, any drop in passing count, a non-zero forge exit, or
     # an unparseable log — no continue-on-error, nothing hidden. The
     # full log is printed, summarised, and uploaded as an artifact.
-    name: Foundry (exact green gate — 1,628 passed / 0 failed / 0 skipped)
+    name: Foundry (exact green gate — 1,665 passed / 0 failed / 0 skipped)
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -304,7 +319,7 @@ jobs:
           # 0 failed / 0 skipped since Phase 8.5.96. Passing may
           # grow with new tests (then raise MIN_PASSED in the same
           # commit); failed/skipped must stay exactly 0.
-          MIN_PASSED = 1628
+          MIN_PASSED = 1665
           forge_exit = int(os.environ.get("FORGE_EXIT", "1"))
 
           log = open("forge-test.log", encoding="utf-8", errors="replace").read()
