@@ -73,7 +73,10 @@ contract GasPassWillPayPolicy is IGasPassWillPayPolicy {
     // ------------------------------------------------------------------
     // Roles. Owner = sponsor/admin. Operators record consumption and
     // settlement (e.g. the sponsor's relayer). Guardians can only
-    // freeze/unfreeze — a kill-switch role that cannot move budgets.
+    // FREEZE — a kill-switch role that cannot move budgets and cannot
+    // lift a freeze (mirrors GasPassPaymaster F-GUARD-1 /
+    // SelfDefendingController: guardian trips, owner resets; a
+    // compromised guardian must not undo an owner-placed freeze).
     // ------------------------------------------------------------------
     // Packing: owner + both policy bools share one storage slot, so the
     // check path pays one cold SLOAD for all three.
@@ -232,16 +235,19 @@ contract GasPassWillPayPolicy is IGasPassWillPayPolicy {
     }
 
     // ------------------------------------------------------------------
-    // Freeze (owner or guardian). Freeze blocks new consumption;
-    // already-consumed reservations can still settle (accounting only).
+    // Freeze: guardian or owner may freeze; only the owner may
+    // unfreeze. Freeze blocks new consumption; already-consumed
+    // reservations can still settle (accounting only).
     // ------------------------------------------------------------------
     function setFrozen(bool frozen_) external {
+        if (!frozen_ && msg.sender != owner) revert NotOwner();
         if (msg.sender != owner && !isGuardian[msg.sender]) revert NotGuardianOrOwner();
         frozen = frozen_;
         emit FrozenSet(frozen_, msg.sender);
     }
 
     function setUserFrozen(address user, bool frozen_) external {
+        if (!frozen_ && msg.sender != owner) revert NotOwner();
         if (msg.sender != owner && !isGuardian[msg.sender]) revert NotGuardianOrOwner();
         if (user == address(0)) revert ZeroAddress();
         userFrozen[user] = frozen_;

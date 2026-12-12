@@ -1192,7 +1192,7 @@ library GasPassPaymasterLib {
     ///         per-exact-build: ANY rebuild or redeployment against
     ///         a different registry changes it.
     bytes32 internal constant S3F1_PINNED_CONTROLLER_CODEHASH =
-        0x18bd9082d3c5719eb5677f1be48dc3923d20be8d850f2213002e3d477bb1e0eb;
+        0xd473a3f258c89d8071e6eaba4ab2d219861259aa66e699de16421c7cb92cc935;
 
     /// @notice Phase 8.5.30 Task 1 (S3F1 Architecture B, P-B1 ONLY): emitted when `debitStream` refuses to call
     ///         an unpinned controller and falls back to base. The

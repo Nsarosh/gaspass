@@ -645,21 +645,22 @@ contract StreamCheckpointTest is GasPassHarness {
         }
     }
 
-    /// @notice FUZZ / INVARIANT: a checkpoint that would overflow checked
-    ///         arithmetic REVERTS (Panic 0x11) and leaves the stored
-    ///         checkpoint untouched — overflow never credits quota, and a
-    ///         failed checkpoint never corrupts the previous value.
-    function testFuzz_checkpointOverflowRevertsAndPreserves(uint256 rate, uint256 elapsed) public {
+    /// @notice FUZZ / INVARIANT: a checkpoint whose rate * elapsed
+    ///         would overflow SATURATES at the cap (A-Z audit S1 F2 —
+    ///         exactly min(cap, rate*elapsed), never wrapping past the
+    ///         cap and never panicking, which previously bricked both
+    ///         checkpoint and cancel).
+    function testFuzz_checkpointOverflowSaturatesAtCap(uint256 rate, uint256 elapsed) public {
         rate = bound(rate, 2 ** 255, type(uint256).max);
         elapsed = bound(elapsed, 2, 1000);
         bytes32 streamId = stream.createStream(
             bytes32(uint256(0xF)), user2, rate, type(uint256).max, block.timestamp, block.timestamp + 365 days
         );
         vm.warp(block.timestamp + elapsed);
-        vm.expectRevert(); // Panic(0x11) arithmetic overflow
         stream.checkpointStream(streamId);
-        assertEq(stream.getStream(streamId).checkpointAt, 0, "failed checkpoint preserves state");
-        assertEq(stream.accruedQuota(streamId), 0, "no quota credited by overflow");
+        assertEq(stream.accruedQuota(streamId), type(uint256).max, "overflow saturates at cap");
+        stream.cancelStream(streamId);
+        assertTrue(stream.isStreamCancelled(streamId), "cancel not bricked");
     }
 
     /// @notice FUZZ / INVARIANT: checkpoint values never decrease across

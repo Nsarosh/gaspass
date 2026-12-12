@@ -632,7 +632,14 @@ contract GasStreamController is Ownable2Step, ReentrancyGuard {
         // forge-lint: disable-next-line(block-timestamp)
         uint256 elapsed = rawElapsed > paused ? rawElapsed - paused : 0;
 
-        // Checked multiplication (reverts on overflow); floor rounding.
+        // Saturating multiplication, floor rounding: the result is
+        // capped at `cap` below, so an overflowing rate * elapsed
+        // (owner-set pathological rate) must saturate to the cap —
+        // a checked multiply panicked here, bricking BOTH
+        // checkpointStream and cancelStream (both materialise the
+        // checkpoint), leaving the stream uncancellable.
+        if (elapsed == 0) return 0;
+        if (stream.accrualRatePerSecond > stream.cap / elapsed) return stream.cap;
         uint256 accrued = stream.accrualRatePerSecond * elapsed;
         // accrued derives from block.timestamp (see above).
         // forge-lint: disable-next-line(block-timestamp)

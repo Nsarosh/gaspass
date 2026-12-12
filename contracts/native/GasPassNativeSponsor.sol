@@ -256,16 +256,20 @@ contract GasPassNativeSponsor is ISponsor {
     }
 
     // ------------------------------------------------------------------
-    // Freeze (owner or guardian). Blocks new consumption; settlement of
-    // already-consumed nonces still records (accounting only).
+    // Freeze: guardian or owner may freeze; only the owner may
+    // unfreeze (guardian only freezes — see role note above; mirrors
+    // GasPassPaymaster F-GUARD-1). Blocks new consumption; settlement
+    // of already-consumed nonces still records (accounting only).
     // ------------------------------------------------------------------
     function setFrozen(bool frozen_) external {
+        if (!frozen_ && msg.sender != owner) revert NotOwner();
         if (msg.sender != owner && !isGuardian[msg.sender]) revert NotGuardianOrOwner();
         frozen = frozen_;
         emit FrozenSet(frozen_, msg.sender);
     }
 
     function setSenderFrozen(address sender, bool frozen_) external {
+        if (!frozen_ && msg.sender != owner) revert NotOwner();
         if (msg.sender != owner && !isGuardian[msg.sender]) revert NotGuardianOrOwner();
         if (sender == address(0)) revert ZeroAddress();
         senderFrozen[sender] = frozen_;

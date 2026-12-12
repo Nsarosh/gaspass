@@ -35,7 +35,7 @@ contract Phase8530BSetterTest is Test {
     bytes32 internal constant ENTRYPOINT_CODEHASH =
         0x8db5ff695839d655407cc8490bb7a5d82337a86a6b39c3f0258aa6c3b582fc58;
     bytes32 internal constant PIN =
-        0x18bd9082d3c5719eb5677f1be48dc3923d20be8d850f2213002e3d477bb1e0eb;
+        0xd473a3f258c89d8071e6eaba4ab2d219861259aa66e699de16421c7cb92cc935;
 
     GasPassRegistry internal registry;
     SelfDefendingController internal defender;
