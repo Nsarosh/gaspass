@@ -381,6 +381,11 @@ export function Layout({
       } else if (action === 'help') {
         e.preventDefault();
         helpReturnFocusRef.current = document.activeElement as HTMLElement | null;
+        // One overlay at a time: a menu/search popover left open
+        // under the modal would resurface (stale) when it closes.
+        setMenu('none');
+        setSearchOpen(false);
+        setMobileSearchOpen(false);
         setHelpOpen(true);
       } else {
         e.preventDefault();
@@ -518,9 +523,18 @@ export function Layout({
             aria-label="Open global search"
             aria-expanded={mobileSearchOpen}
             onClick={() => {
-              setMobileSearchOpen((o) => !o);
-              setSearchOpen(true);
-              window.setTimeout(() => searchRef.current?.focus(), 0);
+              // Toggling closed must close the popup too — reopening
+              // it and focusing the now-hidden field stranded keyboard
+              // focus off-screen with aria-expanded still true.
+              if (mobileSearchOpen) {
+                setMobileSearchOpen(false);
+                setSearchOpen(false);
+              } else {
+                setMobileSearchOpen(true);
+                setSearchOpen(true);
+                setMenu('none');
+                window.setTimeout(() => searchRef.current?.focus(), 0);
+              }
             }}
           >
             <Icon name="search" />
@@ -550,10 +564,10 @@ export function Layout({
               aria-label="Global search screens, actions, FAQ, and transaction hashes"
               aria-expanded={searchOpen}
               aria-controls="global-search-results"
-              aria-activedescendant={searchOpen && flatResults.length > 0 ? `global-search-option-${searchActive}` : undefined}
+              aria-activedescendant={searchOpen && flatResults.length > 0 ? `global-search-option-${Math.min(searchActive, flatResults.length - 1)}` : undefined}
               aria-autocomplete="list"
               autoComplete="off"
-              onFocus={() => setSearchOpen(true)}
+              onFocus={() => { setSearchOpen(true); setMenu('none'); }}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
                 setSearchOpen(true);
@@ -562,13 +576,18 @@ export function Layout({
               onKeyDown={(e) => {
                 if (e.key === 'ArrowDown') {
                   e.preventDefault();
-                  setSearchActive((a) => Math.min(flatResults.length - 1, a + 1));
+                  setSearchOpen(true);
+                  // Empty list: stay at 0, never -1 (a negative active
+                  // index names no option for aria-activedescendant).
+                  setSearchActive((a) => (flatResults.length === 0 ? 0 : Math.min(flatResults.length - 1, a + 1)));
                 } else if (e.key === 'ArrowUp') {
                   e.preventDefault();
-                  setSearchActive((a) => Math.max(0, a - 1));
+                  setSearchActive((a) => Math.max(0, Math.min(a, flatResults.length - 1) - 1));
                 } else if (e.key === 'Enter') {
                   e.preventDefault();
-                  runSearchIndex(searchActive);
+                  // Closed popup (after Escape): Enter must not run a
+                  // stale highlighted result the user dismissed.
+                  if (searchOpen) runSearchIndex(Math.min(searchActive, flatResults.length - 1));
                 } else if (e.key === 'Escape') {
                   // Close the popup, keep focus in the field (never
                   // drop keyboard focus to <body>).
@@ -647,7 +666,7 @@ export function Layout({
               className="net-pill"
               aria-expanded={menu === 'network'}
               aria-haspopup="true"
-              onClick={() => setMenu(menu === 'network' ? 'none' : 'network')}
+              onClick={() => { setMenu(menu === 'network' ? 'none' : 'network'); setSearchOpen(false); setMobileSearchOpen(false); }}
               title={
                 source === 'demo'
                   ? 'Configured network — Pharos Atlantic testnet (chain 688689). Demo environment: this network is not being read.'
@@ -718,7 +737,7 @@ export function Layout({
               className="wallet-pill"
               aria-expanded={menu === 'account'}
               aria-haspopup="true"
-              onClick={() => setMenu(menu === 'account' ? 'none' : 'account')}
+              onClick={() => { setMenu(menu === 'account' ? 'none' : 'account'); setSearchOpen(false); setMobileSearchOpen(false); }}
               title="No wallet is connected — this dashboard is read-only"
             >
               <Icon name="wallet" size={15} />
@@ -809,7 +828,7 @@ export function Layout({
               }
               aria-expanded={menu === 'bell'}
               aria-haspopup="true"
-              onClick={() => setMenu(menu === 'bell' ? 'none' : 'bell')}
+              onClick={() => { setMenu(menu === 'bell' ? 'none' : 'bell'); setSearchOpen(false); setMobileSearchOpen(false); }}
             >
               <Icon name="bell" />
               {/* Dot, not a "1" glyph: visible text must be part of the
@@ -918,6 +937,9 @@ export function Layout({
             className="btn icon ghost help-btn"
             onClick={(e) => {
               helpReturnFocusRef.current = e.currentTarget;
+              setMenu('none');
+              setSearchOpen(false);
+              setMobileSearchOpen(false);
               setHelpOpen(true);
             }}
             title="Keyboard shortcuts (?)"

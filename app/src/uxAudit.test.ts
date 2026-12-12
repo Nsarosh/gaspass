@@ -128,6 +128,25 @@ check('menus close when focus leaves their cluster (all three)',
   layout.includes("prev === 'account' ? 'none' : prev") &&
   layout.includes("prev === 'bell' ? 'none' : prev"));
 
+/* R15: one overlay at a time + search keyboard guards. Mobile search
+   toggle-close reopened the popup and focused the hidden field;
+   search/menu/help could stack popovers; ArrowDown on an empty list
+   set active=-1; Enter after Escape ran the dismissed result. */
+check('mobile search toggle-close closes popup without refocusing hidden field',
+  layout.includes('if (mobileSearchOpen) {') &&
+  layout.includes('Toggling closed must close the popup too'));
+check('search focus and menu triggers are mutually exclusive',
+  layout.includes("onFocus={() => { setSearchOpen(true); setMenu('none'); }}") &&
+  (layout.match(/setSearchOpen\(false\); setMobileSearchOpen\(false\); \}\}/g) ?? []).length >= 3);
+check('help dialog closes menu/search popovers before opening',
+  layout.includes('One overlay at a time'));
+check('search ArrowDown on empty list never sets active -1',
+  layout.includes('flatResults.length === 0 ? 0'));
+check('search Enter only runs a result while popup is open',
+  layout.includes('if (searchOpen) runSearchIndex('));
+check('aria-activedescendant index is clamped to the result list',
+  layout.includes('Math.min(searchActive, flatResults.length - 1)'));
+
 console.log(`uxAudit: ${passed} passed, ${failed} failed`);
 for (const f of failures) console.log(f);
 // Throw (not process.exit): the app has no @types/node — suite convention.

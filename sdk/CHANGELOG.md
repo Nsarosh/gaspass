@@ -1,5 +1,17 @@
 # Changelog — `gaspass-sdk`
 
+## 0.1.13 — 2026-12-12
+
+- EIP-5792 chain-identity integrity + typo guard:
+  `getSponsoredCallsStatus` / `waitForSponsoredCalls` accept
+  `expectedChainId` — a status reporting a different chain throws
+  instead of classifying. An atomic batch claiming a partial 6xx
+  revert throws as self-contradictory. Unknown option keys
+  (send/call/wait/status) are rejected instead of silently
+  falling back to defaults. A present-but-malformed `atomic`
+  capability assesses as `unknown`. +3 tests (549/549);
+  exports 152 value / 325 total (+1 type).
+
 ## 0.1.12 — 2026-12-12
 
 - EIP-5792 receipt-verdict integrity + plain-JSON strictness:

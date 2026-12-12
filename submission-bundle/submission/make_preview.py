@@ -100,7 +100,7 @@ FIELDS = [
      "Clone repo -> ./judge-repro.sh (one command: quickstart "
      "exact-edge accept / +1 wei reject / reconcile / 1-wei tamper, "
      "curated tests, preflight Decision-parity; honest PASS/FAIL). "
-     "Foundry 1,891/0/0, SDK 546/546, app 1,113/1,113, detector 420/420, "
+     "Foundry 1,891/0/0, SDK 549/549, app 1,119/1,119, detector 420/420, "
      "intelligence 59/59, monitor 72/72. "
      "[Full steps: draft section 10.]",
      False),

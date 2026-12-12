@@ -128,6 +128,23 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /**
+ * Reject unknown option keys. A typo (`atomicRequire`,
+ * `paymasterContextt`, `timoutMs`) was silently ignored, so the app
+ * sent/polled with defaults while believing its setting applied —
+ * for `atomicRequired` that is the difference between all-or-nothing
+ * and partial execution. Fail before any wallet prompt instead.
+ */
+function assertKnownKeys(value: Record<string, unknown>, allowed: readonly string[], label: string): void {
+  for (const key of Object.keys(value)) {
+    if (!allowed.includes(key)) {
+      throw new ValidationError(
+        `${label} has unknown option "${key}" (allowed: ${allowed.join(', ')}); refusing to silently ignore it — check for a typo.`,
+      );
+    }
+  }
+}
+
+/**
  * Deep-clone a capabilities/context object as strict JSON. EIP-5792
  * capabilities cross to the wallet as JSON, so a bigint, function,
  * `undefined`, non-finite number or cycle would either throw opaquely
@@ -238,6 +255,11 @@ export function buildSponsoredSendCallsParams(
   if (!isRecord(options)) {
     throw new ValidationError('sendSponsoredCalls options must be an object.');
   }
+  assertKnownKeys(
+    options,
+    ['from', 'calls', 'paymasterServiceUrl', 'policyId', 'paymasterContext', 'extraCapabilities', 'chainId', 'atomicRequired', 'id', 'maxCalls'],
+    'sendSponsoredCalls options',
+  );
   const from = assertNonZeroAddress(options.from, 'from');
   const chainId = assertChainId(options.chainId ?? PHAROS_ATLANTIC_CHAIN_ID);
 
@@ -258,6 +280,7 @@ export function buildSponsoredSendCallsParams(
     if (!isRecord(call)) {
       throw new ValidationError(`calls[${index}] must be an object { to, data, value? }.`);
     }
+    assertKnownKeys(call, ['to', 'data', 'value', 'capabilities'], `calls[${index}]`);
     // Reuses the execute() validation: non-zero target, >=4-byte
     // calldata, non-negative bigint value. A batch call the paymaster
     // would reject must fail here, before the wallet prompts the user.
@@ -457,12 +480,30 @@ function classifyStatusCode(statusCode: number): SponsoredCallsState {
  * responses throw rather than classify: an app must never render
  * "success" from a shape it did not understand.
  */
+export interface GetSponsoredCallsStatusOptions {
+  /**
+   * Chain the batch was sent on. When set, a status reporting a
+   * different chainId throws instead of classifying: a "success" on
+   * another chain must never render as this batch landing on the
+   * chain the app sponsored. A status omitting chainId is still
+   * tolerated (wallet shorthand) — only a contradicting one throws.
+   */
+  expectedChainId?: number | undefined;
+}
+
 export async function getSponsoredCallsStatus(
   provider: Eip1193Provider,
   id: string,
+  options: GetSponsoredCallsStatusOptions = {},
 ): Promise<SponsoredCallsStatus> {
   const checkedProvider = assertProvider(provider);
   assertBatchId(id);
+  if (options === null || typeof options !== 'object' || Array.isArray(options)) {
+    throw new ValidationError('getSponsoredCallsStatus options must be an object when present.');
+  }
+  assertKnownKeys(options as Record<string, unknown>, ['expectedChainId'], 'getSponsoredCallsStatus options');
+  const expectedChainId =
+    options.expectedChainId === undefined ? undefined : assertChainId(options.expectedChainId);
   let result: unknown;
   try {
     result = await checkedProvider.request({ method: 'wallet_getCallsStatus', params: [id] });
@@ -525,7 +566,25 @@ export async function getSponsoredCallsStatus(
     }
     chainId = parsed;
   }
+  if (expectedChainId !== undefined && chainId !== undefined && chainId !== expectedChainId) {
+    throw new GasPassError(
+      GasPassErrorCode.WALLET_PROVIDER_ERROR,
+      `wallet_getCallsStatus answered for chain ${chainId} instead of the expected chain ${expectedChainId}; treating the batch outcome as unknown, not as success on the sponsored chain.`,
+      { details: { method: 'wallet_getCallsStatus', id, chainId, expectedChainId } },
+    );
+  }
   const state = classifyStatusCode(result.status);
+  if (state === 'partial' && result.atomic === true) {
+    // Atomic execution is all-or-nothing: a partially-reverted batch
+    // (6xx) cannot also be atomic. One of the two fields is lying,
+    // and which one decides whether re-sending duplicates landed
+    // calls — so neither verdict may be acted on.
+    throw new GasPassError(
+      GasPassErrorCode.WALLET_PROVIDER_ERROR,
+      `wallet_getCallsStatus claimed atomic execution with a partial-revert status (${result.status}); the verdict contradicts itself — reconcile the receipts on-chain before any re-send.`,
+      { details: { method: 'wallet_getCallsStatus', id, statusCode: result.status, atomic: true } },
+    );
+  }
   const transactionHashes: Hex[] = [];
   const seenHashes = new Set<string>();
   if (result.receipts !== undefined) {
@@ -638,6 +697,8 @@ export interface WaitForSponsoredCallsOptions {
   nowMs?: () => number;
   /** Called with every observed status, including the terminal one. */
   onStatus?: (status: SponsoredCallsStatus) => void;
+  /** Chain the batch was sent on; a status reporting another chain throws (see getSponsoredCallsStatus). */
+  expectedChainId?: number | undefined;
 }
 
 /**
@@ -656,6 +717,14 @@ export async function waitForSponsoredCalls(
   id: string,
   options: WaitForSponsoredCallsOptions = {},
 ): Promise<SponsoredCallsStatus> {
+  if (options === null || typeof options !== 'object' || Array.isArray(options)) {
+    throw new ValidationError('waitForSponsoredCalls options must be an object when present.');
+  }
+  assertKnownKeys(
+    options as Record<string, unknown>,
+    ['timeoutMs', 'pollMs', 'sleep', 'nowMs', 'onStatus', 'expectedChainId'],
+    'waitForSponsoredCalls options',
+  );
   const timeoutMs = options.timeoutMs ?? 120_000;
   const pollMs = options.pollMs ?? 2_000;
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs <= 0) {
@@ -714,7 +783,7 @@ export async function waitForSponsoredCalls(
     let status: SponsoredCallsStatus;
     try {
       status = await Promise.race([
-        getSponsoredCallsStatus(provider, id),
+        getSponsoredCallsStatus(provider, id, { expectedChainId: options.expectedChainId }),
         new Promise<never>((_resolve, reject) => {
           timer = setTimeout(() => reject(timeoutError()), remainingBeforePoll);
         }),
@@ -829,6 +898,18 @@ export function assessPaymasterServiceSupport(
     return {
       support: 'unknown',
       reason: `Wallet reported no capabilities for chain ${chainId} (${toHex(chainId)}); sponsorship support is unconfirmed, not absent.`,
+    };
+  }
+  if (
+    chainEntry.atomic !== undefined &&
+    (!isRecord(chainEntry.atomic) || typeof chainEntry.atomic.status !== 'string')
+  ) {
+    // Present-but-malformed atomic was silently dropped, so the
+    // verdict carried no atomic warning at all — the app rendered
+    // plain "gasless available" over a shape nobody understood.
+    return {
+      support: 'unknown',
+      reason: `Wallet reported a malformed atomic capability for chain ${chainId} (expected { status: string }); whether the default atomicRequired: true batch is accepted cannot be confirmed.`,
     };
   }
   const atomic = isRecord(chainEntry.atomic) ? chainEntry.atomic : undefined;

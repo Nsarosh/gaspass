@@ -152,8 +152,8 @@ export const TEST_EVIDENCE = {
     note: '26 scenarios + 13 adversarial + 13 gas + 1 fully-configured deadlock pin. Anvil real-tx evidence for scenarios 1, 2, 4, 5, 6, 11, 14, 16 (scripts/QuotaProofSim.s.sol).',
   },
   sdk: {
-    vitest: '546/546',
-    note: 'Current SDK suite: 546/546 (31 files; wallet-send-calls + paymaster-rpc-server + property-invariants + sponsor-risk + quota-cap-guard + ERC-7677 paymaster RPC + ERC-7769 bundler identity; bundler transport local/mock-proven, live unproven); build, typecheck and typecheck:examples all exit 0.',
+    vitest: '549/549',
+    note: 'Current SDK suite: 549/549 (31 files; wallet-send-calls + paymaster-rpc-server + property-invariants + sponsor-risk + quota-cap-guard + ERC-7677 paymaster RPC + ERC-7769 bundler identity; bundler transport local/mock-proven, live unproven); build, typecheck and typecheck:examples all exit 0.',
   },
   app: {
     typecheck: 'exit 0',
@@ -165,7 +165,7 @@ export const TEST_EVIDENCE = {
     proof: '77/77',
     hardening: '93/93',
     simulation: '19/19',
-    note: 'Current app battery: 1,113/1,113 checks (411 baseline: 21 optimizer + 7 rejections + 49 intelligence + 145 live-evidence + 77 proof-evidence + 93 hardening + 19 simulation; + aiIntelligence 89 + copilot 124 + detectorFeed 104 + judgePath 19 + runway 12 + uxFeatures 54 + uxAudit 29 + playground 106 + hex 45 + liveFreshness 21 + uxRound5 21 + sponsorRisk 40 + judgeGuide 38), typecheck exit 0, build exit 0.',
+    note: 'Current app battery: 1,119/1,119 checks (411 baseline: 21 optimizer + 7 rejections + 49 intelligence + 145 live-evidence + 77 proof-evidence + 93 hardening + 19 simulation; + aiIntelligence 89 + copilot 124 + detectorFeed 104 + judgePath 19 + runway 12 + uxFeatures 54 + uxAudit 35 + playground 106 + hex 45 + liveFreshness 21 + uxRound5 21 + sponsorRisk 40 + judgeGuide 38), typecheck exit 0, build exit 0.',
   },
   source: 'Current gate counts (2026-12-11 improve sprint; SDK/app current battery)',
 } as const;

@@ -670,3 +670,20 @@ promised.*
 - Foundry 1,891/0/0 and demo v6 unchanged. No form submission,
   email, spend or deployment; submission still awaits the owner's
   explicit go + screenshot.
+
+## Round 15 addendum (2026-12-12, proactive improvement)
+
+- S1 SDK: EIP-5792 chain-identity integrity — `expectedChainId`
+  mismatch rejected, atomic+partial contradiction rejected,
+  unknown option keys (typos) rejected, malformed `atomic`
+  capability assesses `unknown`. +3 regressions (SDK 546 ->
+  549/549, exports 152 value / 325 total); `gaspass-sdk` v0.1.13
+  on npm as latest (registry-verified + clean-install smoke).
+- S2 UI: one overlay at a time (search/menu/help mutual
+  exclusion), mobile search toggle-close fixed, search
+  ArrowDown-empty / Enter-after-Escape / activedescendant clamp.
+  +6 uxAudit checks (app 1113 -> 1119).
+- S3: Gmail re-check ~10:36 Asia/Dhaka — still no organizer reply
+  (only npm publish notices).
+- Foundry 1,891/0/0 and demo v6 unchanged. No form submission,
+  email, spend or deployment.

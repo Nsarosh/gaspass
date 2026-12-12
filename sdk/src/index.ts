@@ -216,6 +216,7 @@ export {
 } from './walletSendCalls.js';
 export type {
   Eip1193Provider,
+  GetSponsoredCallsStatusOptions,
   PaymasterServiceAssessment,
   PaymasterServiceSupport,
   SponsoredCall,

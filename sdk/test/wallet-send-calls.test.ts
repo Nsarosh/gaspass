@@ -188,7 +188,8 @@ describe('getSponsoredCallsStatus / waitForSponsoredCalls', () => {
         providerReturning({
           id: 'b1',
           status: code,
-          atomic: true,
+          // 6xx partial cannot be atomic (R15 contradiction guard).
+          atomic: state !== 'partial',
           chainId: toHex(688689),
           receipts: [{ transactionHash: hash }, { transactionHash: '0x1234' }, { nope: true }],
         }),
@@ -724,5 +725,59 @@ describe('Round 14: receipt-verdict integrity + plain-JSON strictness', () => {
         sleep: () => new Promise<void>(() => undefined),
       }),
     ).rejects.toMatchObject({ code: GasPassErrorCode.WALLET_CALLS_TIMEOUT });
+  });
+
+  it('R15: unknown option keys are rejected, never silently ignored (typo guard)', async () => {
+    expect(() =>
+      buildSponsoredSendCallsParams({ ...baseOptions(), atomicRequire: false } as unknown as SponsoredSendCallsOptions),
+    ).toThrow(/unknown option "atomicRequire"/);
+    expect(() =>
+      buildSponsoredSendCallsParams({
+        ...baseOptions(),
+        calls: [{ to: TARGET, data: '0xdeadbeef', valeu: 5n }],
+      } as unknown as SponsoredSendCallsOptions),
+    ).toThrow(/unknown option "valeu"/);
+    await expect(
+      waitForSponsoredCalls(providerReturning({ id: 'b1', status: 200 }), 'b1', {
+        timoutMs: 5,
+      } as unknown as Parameters<typeof waitForSponsoredCalls>[2]),
+    ).rejects.toBeInstanceOf(ValidationError);
+  });
+
+  it('R15: expectedChainId mismatch and atomic+partial contradiction throw', async () => {
+    const wrongChain = providerReturning({ id: 'b1', status: 200, chainId: '0x1', receipts: [] });
+    await expect(getSponsoredCallsStatus(wrongChain, 'b1', { expectedChainId: 688689 })).rejects.toMatchObject({
+      code: GasPassErrorCode.WALLET_PROVIDER_ERROR,
+    });
+    const rightChain = providerReturning({ id: 'b1', status: 200, chainId: '0xa8231', receipts: [] });
+    await expect(getSponsoredCallsStatus(rightChain, 'b1', { expectedChainId: 688689 })).resolves.toMatchObject({
+      state: 'success',
+      chainId: 688689,
+    });
+    // Omitted chainId stays tolerated shorthand.
+    await expect(
+      getSponsoredCallsStatus(providerReturning({ id: 'b1', status: 200, receipts: [] }), 'b1', {
+        expectedChainId: 688689,
+      }),
+    ).resolves.toMatchObject({ state: 'success' });
+    await expect(
+      waitForSponsoredCalls(wrongChain, 'b1', { expectedChainId: 688689, timeoutMs: 1000 }),
+    ).rejects.toMatchObject({ code: GasPassErrorCode.WALLET_PROVIDER_ERROR });
+    const contradiction = providerReturning({ id: 'b1', status: 600, atomic: true, receipts: [] });
+    await expect(getSponsoredCallsStatus(contradiction, 'b1')).rejects.toMatchObject({
+      code: GasPassErrorCode.WALLET_PROVIDER_ERROR,
+    });
+    const honestPartial = providerReturning({ id: 'b1', status: 600, atomic: false, receipts: [] });
+    await expect(getSponsoredCallsStatus(honestPartial, 'b1')).resolves.toMatchObject({ state: 'partial' });
+  });
+
+  it('R15: malformed atomic capability is unknown, not silently dropped', () => {
+    for (const atomic of ['supported', { status: 1 }, null, {}]) {
+      const verdict = assessPaymasterServiceSupport({
+        '0xa8231': { paymasterService: { supported: true }, atomic },
+      });
+      expect(verdict.support).toBe('unknown');
+      expect(verdict.reason).toMatch(/malformed atomic/);
+    }
   });
 });

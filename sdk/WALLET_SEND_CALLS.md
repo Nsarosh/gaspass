@@ -59,7 +59,7 @@ const { id } = await sendSponsoredCalls(provider, {
 // 3. Poll by batch id (1xx pending / 2xx success / 4xx-5xx failure /
 //    6xx partial). `partial` means some call effects may already be
 //    on-chain — reconcile receipts before any re-send.
-const status = await waitForSponsoredCalls(provider, id);
+const status = await waitForSponsoredCalls(provider, id, { expectedChainId: 688689 });
 if (status.state === 'success') {
   console.log(status.transactionHashes);
 }
@@ -94,6 +94,15 @@ or transaction; it proves message shapes, not interoperability).
   `state: 'partial'`: the batch reverted partially and some call
   effects may be on-chain. Check the receipts and reconcile which
   calls landed before constructing any follow-up batch.
+- **Chain identity is checked when you name it.** Pass
+  `expectedChainId` to `waitForSponsoredCalls` /
+  `getSponsoredCallsStatus`: a status reporting a different chain
+  throws instead of classifying (a success on another chain is not
+  your batch landing). An atomic batch claiming a partial (6xx)
+  revert contradicts itself and also throws. Unknown option keys
+  (typos like `atomicRequire`) are rejected everywhere instead of
+  silently falling back to defaults, and a malformed `atomic`
+  capability assesses as `unknown`, never silently dropped.
 - **Batch identity is checked, not assumed.** A status answer
   naming a different batch id is rejected, never classified for
   yours; a wallet-returned id that differs from the id you pinned

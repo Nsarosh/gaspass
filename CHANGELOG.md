@@ -1,5 +1,35 @@
 # CHANGELOG — GasPass
 
+## Round 15 proactive improvement + npm 0.1.13 (2026-12-12)
+
+- **S1 gap hunt (SDK):** EIP-5792 chain-identity integrity +
+  typo guard. `getSponsoredCallsStatus`/`waitForSponsoredCalls`
+  accept `expectedChainId`: a status reporting a different chain
+  throws instead of classifying (success on another chain is not
+  this batch landing on the sponsored chain). An atomic batch
+  claiming a partial 6xx revert contradicts itself and throws.
+  Unknown option keys are rejected in send/call/wait/status
+  options — a typo like `atomicRequire` previously fell back to
+  defaults silently. A present-but-malformed `atomic` capability
+  assesses as `unknown` instead of being silently dropped.
+  +3 SDK regressions (546 -> 549; exports 152 value / 325 total,
+  +1 type `GetSponsoredCallsStatusOptions`).
+- **S2 UI/a11y:** one overlay at a time — search focus closes
+  menus, menu triggers close search, help dialog closes both
+  popovers before opening. Mobile search toggle-close no longer
+  reopens the popup and focuses the hidden field. Search
+  ArrowDown on an empty list no longer sets active index -1,
+  Enter after Escape no longer runs the dismissed result, and
+  `aria-activedescendant` is clamped to the result list.
+  +6 uxAudit checks (app 1113 -> 1119).
+- **S3 final check:** Gmail organizer-reply re-check ~10:36
+  Asia/Dhaka still NO reply (only npm publish notices).
+- **`gaspass-sdk` v0.1.13** published on npm as latest
+  (owner-approved patch; SDK changed), registry-verified +
+  clean-install smoke. Counts: Foundry **1,891/0/0**, SDK
+  **549/549**, app **1,119/1,119**, demo v6. No form
+  submission, email, spend or deployment.
+
 ## Round 14 proactive improvement + npm 0.1.12 (2026-12-12)
 
 - **S1 gap hunt (SDK):** EIP-5792 receipt-verdict integrity. A
