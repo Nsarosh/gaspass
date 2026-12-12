@@ -1,5 +1,30 @@
 # CHANGELOG — GasPass
 
+## S2 integrity-hunt integration (2026-12-12)
+
+- **SDK integrity:** odd-length hex refused for
+  bytes32/selector/initCode/code; credential leakage closed
+  (query/fragment paymaster URL, path-carried RPC keys in
+  errors); typo guards extended (templates/agent/activate/
+  execute); forged agent identity revalidated; bundler receipt
+  contradiction refuses; template allowlist aliasing closed.
+  SDK 766 -> **780/780** (+14 tests). `gaspass-sdk` repo prep
+  v0.1.28 staged unpublished; npm latest remains v0.1.27.
+- **App integrity:** sanitizer credential leak closed
+  (userinfo/path keys, wss URLs, token assignments); detector
+  cache fabrication refused (emitter bound to scanned plan,
+  id/success re-derived); RPC provenance validation
+  (malformed hashes, negative/fractional log fields unknown);
+  Settings RPC URL redacted origin-only. App 1,450 ->
+  **1,470/1,470** (+20 checks: detectorFeed +12,
+  aiIntelligence +5, hardening +3).
+- **Counts:** Foundry **1,908/0/0** (unchanged), SDK
+  **780/780**, app **1,470/1,470** (25 suites), detector
+  420/420, intelligence 59/59, monitor 72/72. Counts swept
+  across judge docs/form/claims/bundle mirrors; historical
+  entries below unchanged. No form submission, email, spend,
+  deploy or npm publish.
+
 ## Daily improve round — count recount + competitor early re-check (2026-12-12)
 
 - **App count corrected:** re-measured `npm --prefix app test`

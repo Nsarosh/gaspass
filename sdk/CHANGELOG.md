@@ -1,5 +1,19 @@
 # Changelog — `gaspass-sdk`
 
+## 0.1.28 — 2026-12-12 (staged, unpublished)
+
+- Repo prep only: npm latest remains 0.1.27 until the owner
+  approves publishing this patch.
+- Odd-length hex is now refused for bytes32/selector/initCode/code
+  inputs instead of being silently padded/truncated.
+- Credential leakage closed: query/fragment credentials in
+  paymaster URLs and path-carried RPC keys in error messages are
+  redacted.
+- Typo guards extended (templates/agent/activate/execute);
+  forged agent identity is revalidated; bundler receipt
+  contradictions refuse; template allowlist aliasing closed.
+  +14 tests (SDK 780/780, S2 integrity hunt).
+
 ## 0.1.27 — 2026-12-12
 
 - `GasPass.init()` config now refuses unknown/typo keys at every
