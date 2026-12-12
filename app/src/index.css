@@ -2527,3 +2527,12 @@ td.num .dv-share{margin-left:auto;max-width:120px}
   .route-screen{animation:none}
   .route-screen .btn:active:not(:disabled),.route-screen .tab:active,.route-screen .segmented button:active,.route-screen .theme-segmented button:active{transform:none}
 }
+
+/* A-Z S2 polish: balanced headings (no orphan word on its own line),
+   pretty paragraph wrapping, contained table overscroll so a
+   horizontal table swipe never chains to page navigation, and
+   numeric cells that never wrap mid-number. */
+.page-head h1,.section-head h2,.card-head h2,.card-head h3{text-wrap:balance}
+.page-head p,.banner p{text-wrap:pretty}
+.table-scroll,.table-wrap{overscroll-behavior:contain}
+td.num,th.num{white-space:nowrap}

@@ -30,15 +30,21 @@ export function formatWei(value: bigint): string {
   return `${formatEtherExact(rounded)} PHRS`;
 }
 
-/** wei -> short "1.23 PHRS" for table cells. Sign-safe (8.5.84, S3):
- *  the dust bound applies to the magnitude, so -5 PHRS no longer
- *  renders as "<0.0001 PHRS". */
+/** wei -> short "1.2300 PHRS" (exactly 4 decimals) for table cells.
+ *  Sign-safe (8.5.84, S3): the dust bound applies to the magnitude,
+ *  so -5 PHRS no longer renders as "<0.0001 PHRS". Exact BigInt
+ *  (A-Z S2): the previous float path rendered huge balances in
+ *  exponential notation ("1e+22 PHRS") and rounded through a double. */
 export function formatWeiShort(value: bigint): string {
   if (value === UNLIMITED) return '∞';
-  const n = Number(formatEtherExact(value));
-  if (n === 0) return value === 0n ? '0 PHRS' : value > 0n ? '<0.0001 PHRS' : '>-0.0001 PHRS';
-  if (Math.abs(n) < 0.0001) return n > 0 ? '<0.0001 PHRS' : '>-0.0001 PHRS';
-  return `${n.toFixed(4)} PHRS`;
+  if (value === 0n) return '0 PHRS';
+  const step = 10n ** 14n; // 0.0001 PHRS in wei
+  const magnitude = value < 0n ? -value : value;
+  const roundedMagnitude = ((magnitude + step / 2n) / step) * step;
+  if (roundedMagnitude === 0n) return value > 0n ? '<0.0001 PHRS' : '>-0.0001 PHRS';
+  const whole = roundedMagnitude / 10n ** 18n;
+  const fraction = ((roundedMagnitude % 10n ** 18n) / step).toString().padStart(4, '0');
+  return `${value < 0n ? '-' : ''}${whole.toString()}.${fraction} PHRS`;
 }
 
 /** Largest Unix-seconds value JS Date can represent (9999-12-31 UTC). */

@@ -81,6 +81,12 @@ eq('formatWei -1.23456 rounds on magnitude', formatWei(-1234560000000000000n), '
 eq('formatWeiShort -5 PHRS', formatWeiShort(-5n * PHRS), '-5.0000 PHRS');
 eq('formatWeiShort negative dust', formatWeiShort(-1n), '>-0.0001 PHRS');
 eq('formatWeiShort zero', formatWeiShort(0n), '0 PHRS');
+// A-Z S2: exact BigInt, never float — huge values must not render in
+// exponential notation and 4-decimal rounding is half-up on magnitude.
+eq('formatWeiShort huge exact (no 1e+22)', formatWeiShort(10n ** 40n), '10000000000000000000000.0000 PHRS');
+eq('formatWeiShort 1.23456 rounds half-up', formatWeiShort(1234560000000000000n), '1.2346 PHRS');
+eq('formatWeiShort -1.23456 rounds on magnitude', formatWeiShort(-1234560000000000000n), '-1.2346 PHRS');
+eq('formatWeiShort dust rounds to bound, not 0.0000', formatWeiShort(49999999999999n), '<0.0001 PHRS');
 
 // --- formatTimestamp / formatCountdown ---
 eq('formatTimestamp 0 = No expiry', formatTimestamp(0n), 'No expiry');

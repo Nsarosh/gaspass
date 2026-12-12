@@ -284,7 +284,9 @@ export function buildSponsoredSendCallsParams(
     // Reuses the execute() validation: non-zero target, >=4-byte
     // calldata, non-negative bigint value. A batch call the paymaster
     // would reject must fail here, before the wallet prompts the user.
-    const checked = assertExecuteCall(call);
+    // capabilities is a legitimate per-call key here (guarded above
+    // and below), so hand assertExecuteCall only the execute subset.
+    const checked = assertExecuteCall({ to: call.to, data: call.data, value: call.value });
     if (call.capabilities !== undefined && !isRecord(call.capabilities)) {
       throw new ValidationError(`calls[${index}].capabilities must be an object when present.`);
     }

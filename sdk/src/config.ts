@@ -9,7 +9,7 @@
  *   `0x0000000071727De22E5E9d8BAf0edAc6f37da032` (Canonical Contracts page
  *   + live `eth_getCode`). Every one of them is overridable.
  * - The GasPassRegistry and GasPassPaymaster addresses have NO default:
- *   they are project-deployed contracts and no deployment exists yet.
+ *   they are project-deployed contracts; no address is baked in as a default.
  *   They are REQUIRED config — the SDK refuses to start without them
  *   rather than guessing an address. Never hardcode a deployment address.
  * - No mainnet address appears anywhere in this file.
@@ -118,9 +118,9 @@ export interface SponsorshipProviderConfig {
   bundlerUrl: string;
   /** EntryPoint v0.7.0 address. Default: the canonical Atlantic address. */
   entryPointAddress?: Address;
-  /** GasPassRegistry deployment address — REQUIRED, no default (not yet deployed). */
+  /** GasPassRegistry deployment address — REQUIRED, no baked-in default. */
   registryAddress: Address;
-  /** GasPassPaymaster deployment address — REQUIRED, no default (not yet deployed). */
+  /** GasPassPaymaster deployment address — REQUIRED, no baked-in default. */
   paymasterAddress: Address;
   /** JSON-RPC URL for chain reads. Default: the Atlantic public RPC. */
   rpcUrl?: string;
@@ -256,15 +256,38 @@ function resolveChain(chainId: number, rpcUrl: string): Chain {
   });
 }
 
+/** Reject unknown config keys (typo guard) as ConfigurationError. */
+function assertKnownConfigKeys(value: object, label: string, allowed: readonly string[]): void {
+  for (const key of Object.keys(value)) {
+    if (!allowed.includes(key)) {
+      throw new ConfigurationError(
+        `${label} has unknown option "${key}" (allowed: ${allowed.join(', ')}); refusing to silently ignore it — check for a typo.`,
+      );
+    }
+  }
+}
+
 /**
  * Validate and resolve init config. Throws {@link ConfigurationError} /
  * {@link ValidationError} on anything missing or malformed — before any
  * network call is made.
  */
 export function resolveConfig(config: GasPassInitConfig): ResolvedGasPassConfig {
-  if (config === null || typeof config !== 'object') {
+  if (config === null || typeof config !== 'object' || Array.isArray(config)) {
     throw new ConfigurationError(`GasPass.init() expects a config object, got ${typeof config}.`);
   }
+  // Typo guard (A-Z S2; same rule the inspector and the ERC-7677
+  // handler already enforce): this was the one config surface
+  // without it, so `verifyContract: false`, a `chainid` typo
+  // (silently defaulting to Atlantic), `gasLimits.callGaslimit` or
+  // `reservation.enable` were dropped and the default used instead.
+  assertKnownConfigKeys(config, 'GasPass.init() config', [
+    'walletClient', 'policyId', 'accountAddress', 'sponsorshipProvider',
+    'publicClient', 'initCode', 'paymasterVerificationGasLimit',
+    'paymasterPostOpGasLimit', 'validityWindowSeconds', 'gasLimits',
+    'reservation', 'signUserOp', 'userOpReceiptTimeoutMs',
+    'userOpReceiptPollMs', 'bundlerRequestTimeoutMs', 'verifyContracts',
+  ]);
   const { walletClient, policyId, accountAddress, sponsorshipProvider } = config;
 
   if (!walletClient || typeof walletClient !== 'object' || typeof (walletClient as WalletClient).signMessage !== 'function') {
@@ -279,23 +302,27 @@ export function resolveConfig(config: GasPassInitConfig): ResolvedGasPassConfig 
   // disabled — a zero address is always a config mistake.
   const validAccount = assertNonZeroAddress(accountAddress, 'accountAddress');
 
-  if (sponsorshipProvider === null || typeof sponsorshipProvider !== 'object') {
+  if (sponsorshipProvider === null || typeof sponsorshipProvider !== 'object' || Array.isArray(sponsorshipProvider)) {
     throw new ConfigurationError('sponsorshipProvider is required: { bundlerUrl, registryAddress, paymasterAddress, ... }.');
   }
+  assertKnownConfigKeys(sponsorshipProvider, 'sponsorshipProvider', [
+    'bundlerUrl', 'entryPointAddress', 'registryAddress',
+    'paymasterAddress', 'rpcUrl', 'chainId',
+  ]);
   const bundlerUrl = assertHttpUrl(sponsorshipProvider.bundlerUrl, 'sponsorshipProvider.bundlerUrl');
   const entryPointAddress =
     sponsorshipProvider.entryPointAddress === undefined
       ? ENTRYPOINT_V07_ADDRESS
       : assertNonZeroAddress(sponsorshipProvider.entryPointAddress, 'sponsorshipProvider.entryPointAddress');
-  // Registry / paymaster: REQUIRED, no defaults — no deployment exists yet.
+  // Registry / paymaster: REQUIRED, no baked-in defaults.
   if (sponsorshipProvider.registryAddress === undefined) {
     throw new ConfigurationError(
-      'sponsorshipProvider.registryAddress is required: the GasPassRegistry deployment address. There is no default — the contracts are not deployed yet.',
+      'sponsorshipProvider.registryAddress is required: the GasPassRegistry deployment address. There is no baked-in default — pass your deployment address.',
     );
   }
   if (sponsorshipProvider.paymasterAddress === undefined) {
     throw new ConfigurationError(
-      'sponsorshipProvider.paymasterAddress is required: the GasPassPaymaster deployment address. There is no default — the contracts are not deployed yet.',
+      'sponsorshipProvider.paymasterAddress is required: the GasPassPaymaster deployment address. There is no baked-in default — pass your deployment address.',
     );
   }
   const registryAddress = assertNonZeroAddress(sponsorshipProvider.registryAddress, 'sponsorshipProvider.registryAddress');
@@ -389,6 +416,9 @@ export function resolveConfig(config: GasPassInitConfig): ResolvedGasPassConfig 
   ) {
     throw new ConfigurationError('reservation must be an object { enabled?, address?, ttlSeconds? }.');
   }
+  if (config.reservation !== undefined) {
+    assertKnownConfigKeys(config.reservation, 'reservation', ['enabled', 'address', 'ttlSeconds']);
+  }
   if (config.reservation?.enabled !== undefined && typeof config.reservation.enabled !== 'boolean') {
     throw new ConfigurationError('reservation.enabled must be a boolean.');
   }
@@ -414,6 +444,9 @@ export function resolveConfig(config: GasPassInitConfig): ResolvedGasPassConfig 
     if (config.gasLimits === null || typeof config.gasLimits !== 'object' || Array.isArray(config.gasLimits)) {
       throw new ConfigurationError('gasLimits must be an object { callGasLimit?, verificationGasLimit?, preVerificationGas? }.');
     }
+    assertKnownConfigKeys(config.gasLimits, 'gasLimits', [
+      'callGasLimit', 'verificationGasLimit', 'preVerificationGas',
+    ]);
     gasLimits = {};
     for (const field of ['callGasLimit', 'verificationGasLimit', 'preVerificationGas'] as const) {
       const value = config.gasLimits[field];
