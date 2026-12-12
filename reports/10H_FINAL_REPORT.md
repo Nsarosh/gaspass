@@ -293,7 +293,7 @@ mission start, and its HEAD `2c927f3` was already superseded);
 |---|---|---|---|
 | Foundry | 1,469 | **1,891 passed / 0 failed / 0 skipped** (119 suites) | `forge test` |
 | SDK (vitest) | 185 | **523/523** (31 files) | `npm --prefix sdk test` (needs Anvil + forge artifacts; `docs/QUICKSTART.md` §3) |
-| Dashboard app | 288 | **1,103/1,103** (20 suites) | `npm --prefix app test` (Node ≥ 22.18) |
+| Dashboard app | 288 | **1,107/1,107** (20 suites) | `npm --prefix app test` (Node ≥ 22.18) |
 | Detector | — | **420/420** | `python3 -m unittest discover -s detector/tests` |
 | Intelligence | — | **59/59** | `python3 -m unittest discover -s detector/intelligence/tests` |
 | Monitor | — | **72/72** | `python3 -m unittest discover -s detector/monitor/tests` |
@@ -596,6 +596,29 @@ promised.*
   app 1105 checks.
 - S3: Gmail re-check ~09:33 Asia/Dhaka — still no organizer reply;
   competitor re-scan — no new Build Gasless submission found.
+- Foundry 1,891/0/0 and demo v6 unchanged. No form submission,
+  email, spend or deployment; submission still awaits the owner's
+  explicit go + screenshot.
+
+## Round 12 addendum (2026-12-12, proactive improvement)
+
+- S1 SDK: EIP-5792 completeness — new `showSponsoredCallsStatus`
+  (`wallet_showCallsStatus`, read-only recovery path when the app
+  lost local tracking; unknown-id rejection surfaced with provider
+  code), batch-id bound enforced at the spec maximum (8194 chars /
+  4096 bytes) in build/status/show paths, and
+  `assessPaymasterServiceSupport` now warns when paymaster support
+  exists but atomic batching is `unsupported` (default
+  `atomicRequired: true` would be rejected). +5 regressions
+  (SDK 525 -> 530/530, 152 value / 324 total exports);
+  `gaspass-sdk` v0.1.10 on npm as latest.
+- S2 UI: global search `aria-expanded` now tracks popup visibility
+  (it read `false` while the no-matches popup was shown), and
+  Escape closes the search popup + refocuses the field even when
+  focus sits outside the input. +2 uxAudit checks (app 1105 -> 1107).
+- S3: Gmail re-check ~09:54 Asia/Dhaka — still no organizer reply
+  (only npm publish notices); competitor re-scan — no new Build
+  Gasless submission found (Pharos programmable-gas PR only).
 - Foundry 1,891/0/0 and demo v6 unchanged. No form submission,
   email, spend or deployment; submission still awaits the owner's
   explicit go + screenshot.

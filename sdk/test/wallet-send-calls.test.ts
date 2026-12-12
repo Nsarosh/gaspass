@@ -13,7 +13,9 @@ import {
   buildSponsoredSendCallsParams,
   checkPaymasterServiceSupport,
   getSponsoredCallsStatus,
+  MAX_SPONSORED_CALLS_ID_LENGTH,
   sendSponsoredCalls,
+  showSponsoredCallsStatus,
   waitForSponsoredCalls,
   type Eip1193Provider,
   type SponsoredSendCallsOptions,
@@ -403,5 +405,57 @@ describe('integration templates + offline demo', () => {
       }),
     );
     expect(wrongType.status).toBe(415);
+  });
+});
+
+describe('Round 12: wallet_showCallsStatus + batch-id bound + atomic warning', () => {
+  it('showSponsoredCallsStatus asks the wallet to show the batch (read-only recovery path)', async () => {
+    const provider = providerReturning(null);
+    await expect(showSponsoredCallsStatus(provider, '0xbatch1')).resolves.toBeUndefined();
+    expect(provider.seen).toEqual([{ method: 'wallet_showCallsStatus', params: ['0xbatch1'] }]);
+  });
+
+  it('showSponsoredCallsStatus surfaces an unknown-id rejection with its provider code', async () => {
+    const provider: Eip1193Provider = {
+      async request() {
+        throw Object.assign(new Error('unknown batch id'), { code: 5730 });
+      },
+    };
+    const err = await showSponsoredCallsStatus(provider, '0xnope').catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(GasPassError);
+    expect((err as GasPassError).code).toBe(GasPassErrorCode.WALLET_PROVIDER_ERROR);
+    expect((err as GasPassError).details).toMatchObject({ providerCode: 5730 });
+  });
+
+  it('rejects an over-long caller id before any wallet prompt; exactly-at-bound passes', () => {
+    const atBound = `0x${'a'.repeat(MAX_SPONSORED_CALLS_ID_LENGTH - 2)}`;
+    expect(buildSponsoredSendCallsParams({ ...baseOptions(), id: atBound }).id).toBe(atBound);
+    expect(() =>
+      buildSponsoredSendCallsParams({ ...baseOptions(), id: `${atBound}a` }),
+    ).toThrow(ValidationError);
+  });
+
+  it('rejects an over-long id in status queries without contacting the wallet', async () => {
+    const provider = providerReturning({ status: 200 });
+    const tooLong = 'x'.repeat(MAX_SPONSORED_CALLS_ID_LENGTH + 1);
+    await expect(getSponsoredCallsStatus(provider, tooLong)).rejects.toBeInstanceOf(ValidationError);
+    await expect(showSponsoredCallsStatus(provider, tooLong)).rejects.toBeInstanceOf(ValidationError);
+    expect(provider.seen).toEqual([]);
+  });
+
+  it('warns when paymaster support exists but atomic batching is unsupported', () => {
+    const verdict = assessPaymasterServiceSupport({
+      '0xa8231': {
+        paymasterService: { supported: true },
+        atomic: { status: 'unsupported' },
+      },
+    });
+    expect(verdict.support).toBe('supported');
+    expect(verdict.atomicStatus).toBe('unsupported');
+    expect(verdict.reason).toContain('atomicRequired: false');
+    const clean = assessPaymasterServiceSupport({
+      '0xa8231': { paymasterService: { supported: true }, atomic: { status: 'supported' } },
+    });
+    expect(clean.reason).not.toContain('atomicRequired: false');
   });
 });

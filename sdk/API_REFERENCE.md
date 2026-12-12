@@ -5,10 +5,10 @@
      Verify freshness:          npm run docs:api:check (CI gate) -->
 
 Every symbol exported from `src/index.ts` (the package entry point),
-grouped by declaring module, in entry-point order. **322 exports**
-(150 values, 172 types). Summaries are the first
+grouped by declaring module, in entry-point order. **324 exports**
+(152 values, 172 types). Summaries are the first
 sentence of each declaration's JSDoc; `—` means the declaration carries
-no JSDoc summary yet (105 of 322). For behaviour,
+no JSDoc summary yet (105 of 324). For behaviour,
 limits, and worked examples see the guides shipped with the package
 (`INTEGRATION_GUIDE.md`, `SIMULATION.md`, `EXPLAINABILITY.md`,
 `RECONCILE.md`, `PREFLIGHT_CLI.md`, `FORECAST.md`,
@@ -208,7 +208,9 @@ reference describes the repository source it was generated from.
 | `buildSponsoredSendCallsParams` | function | Build (and fully validate) the `wallet_sendCalls` params for a GasPass-sponsored batch, without contacting the wallet. |
 | `checkPaymasterServiceSupport` | function | Ask the wallet for its capabilities (`wallet_getCapabilities`) and assess GasPass sponsorship support for the chain in one call. |
 | `getSponsoredCallsStatus` | function | Read one batch status (`wallet_getCallsStatus`). |
+| `MAX_SPONSORED_CALLS_ID_LENGTH` | const | EIP-5792 batch-id bound: identifiers (app- or wallet-generated) MUST be a unique string of at most 4096 bytes — 8194 characters including a leading `0x`. |
 | `sendSponsoredCalls` | function | Send a GasPass-sponsored batch through the user's wallet (`wallet_sendCalls` + ERC-7677 `paymasterService` capability). |
+| `showSponsoredCallsStatus` | function | Ask the wallet to show a batch's status in its own UI (`wallet_showCallsStatus`, EIP-5792). |
 | `waitForSponsoredCalls` | function | Poll `wallet_getCallsStatus` until the batch reaches a terminal state. |
 | `Eip1193Provider` | type | Minimal EIP-1193 provider shape this helper needs. |
 | `PaymasterServiceAssessment` | type | Fail-closed verdict on wallet ERC-7677 paymaster support. |

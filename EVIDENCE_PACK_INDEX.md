@@ -96,7 +96,7 @@ preserved as history, not rewritten.
 |---|---|
 | `UI_DESIGN_SYSTEM.md` | Design system, light + dark themes |
 | `ACCESSIBILITY_REPORT.md` | WCAG 2.2 AA assessment (contrast recomputation; no screen-reader session) |
-| `UI_TEST_REPORT.md` | UI test report (historical counts; current app battery is 1,103/1,103) |
+| `UI_TEST_REPORT.md` | UI test report (historical counts; current app battery is 1,107/1,107) |
 | `DASHBOARD_GUIDE.md`, `app/DASHBOARD_GUIDE.md` | Dashboard guide incl. live UserOps and verification figures |
 | `FRONTEND_ARCHITECTURE.md`, `COMPONENT_INVENTORY.md` | Frontend structure and component inventory |
 | `app/README.md` | App overview |
@@ -137,7 +137,7 @@ Phase 8.5.97 / 8.5.96 / 8.5.89 states)
   ScopedAuthorization fix added 37 scope-enforcement tests; 8.5.96 fixed the
   failures + 2 skips (21 test-rig setup, 35 outdated expectations,
   0 contract bugs; changes only under `tests/`).
-- SDK `npm test` (vitest): **525/525** (31 files; +9 ERC-7677 paymaster-RPC, +10 ERC-7769 bundler-identity, +18 sponsor-risk, +9 quota-cap-guard, +16 property-invariants, +22 wallet-send-calls, +9 paymaster-rpc-server tests, 2026-12-12; bundler live transport unproven), exit 0;
+- SDK `npm test` (vitest): **530/530** (31 files; +9 ERC-7677 paymaster-RPC, +10 ERC-7769 bundler-identity, +18 sponsor-risk, +9 quota-cap-guard, +16 property-invariants, +22 wallet-send-calls, +9 paymaster-rpc-server tests, 2026-12-12; bundler live transport unproven), exit 0;
   `typecheck`, `typecheck:examples`, `example:quickstart`, and build
   exit 0.
 - Detector Python: **420/420** (`detector/tests`), intelligence
@@ -153,7 +153,7 @@ Phase 8.5.97 / 8.5.96 / 8.5.89 states)
   last re-evaluated 8.5.80: **5 PASS / 3 PARTIAL / 0 OPEN**; readiness
   then **6 PASS / 0 FAIL / 3 PARTIAL / 2 PASS-with-note** (not re-scored
   at HEAD).
-- App tests: **1,103/1,103** (411 baseline + aiIntelligence 89 + copilot
+- App tests: **1,107/1,107** (411 baseline + aiIntelligence 89 + copilot
   124 + detectorFeed 104 + judgePath 19 + runway 12 + uxFeatures 54 + uxAudit 19 + playground 106 + hex 45 + liveFreshness 21 + uxRound5 21 + sponsorRisk 40 + judgeGuide 38),
   typecheck exit 0,
   build exit 0, WCAG 2.2 AA PASS; 23 overhaul + 6 final screenshots.

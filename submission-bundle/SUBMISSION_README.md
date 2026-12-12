@@ -183,7 +183,7 @@ The paymaster contract changed **0 bytes** during the expansion
   unavailable reason — unavailable renders "—" plus reason, never 0;
   sample data visually distinct). Source:
   `app/docs/UIUX_TRUST_OVERHAUL_REPORT.md`, `app/src/trust.ts`.
-- App test battery **1,103/1,103** current (411 baseline: optimizer 21 +
+- App test battery **1,107/1,107** current (411 baseline: optimizer 21 +
   rejections 7 + intelligence 49 + evidence 145 + proof 77 +
   hardening 93 + simulation 19; plus aiIntelligence 89 +
   copilot 124 + detectorFeed 104 + judgePath 19 + runway 12 +
@@ -283,7 +283,7 @@ Foundry/detector labelled by measurement commit)
   production contract touched). (Historical: 1,469/56/2 before
   8.5.96; 1,430/56/2 pre-fix baseline; 1,437/56/2 at 8.5.80;
   1,443/56/2 at 8.5.81/8.5.83 baseline.)
-- **SDK (vitest): 525/525** (31 files; +9 ERC-7677 paymaster-RPC, +10 ERC-7769 bundler-identity, +18 sponsor-risk, +9 quota-cap-guard, +16 property-invariants, +22 wallet-send-calls, +9 paymaster-rpc-server tests, 2026-12-12; bundler live transport unproven), exit 0; `npm run typecheck`,
+- **SDK (vitest): 530/530** (31 files; +9 ERC-7677 paymaster-RPC, +10 ERC-7769 bundler-identity, +18 sponsor-risk, +9 quota-cap-guard, +16 property-invariants, +22 wallet-send-calls, +9 paymaster-rpc-server tests, 2026-12-12; bundler live transport unproven), exit 0; `npm run typecheck`,
   `npm run typecheck:examples`, `npm run example:quickstart`, and build
   all exit 0.
 - **Detector (Python):** detector suite **420/420**, intelligence
@@ -292,7 +292,7 @@ Foundry/detector labelled by measurement commit)
   suite 83/85 with 2 expected-fail findings remaining (unshipped
   fallback events F3, mid-plan divergence F7 — see
   `detector/tests_adversarial/README.md`).
-- **App: 1,103/1,103** (411 baseline + aiIntelligence 89 + copilot 124 +
+- **App: 1,107/1,107** (411 baseline + aiIntelligence 89 + copilot 124 +
   detectorFeed 104 + judgePath 19 + runway 12 + uxFeatures 54 + uxAudit 19 + playground 106 + hex 45 + liveFreshness 21 + uxRound5 21 + sponsorRisk 40 + judgeGuide 38),
   typecheck exit 0, build exit 0;
   **WCAG 2.2 AA** on contrast recomputation.

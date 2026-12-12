@@ -15,7 +15,9 @@
  *      the GasPass policy authorizes (or rejects) on-chain.
  *   4. The app polls `wallet_getCallsStatus`
  *      ({@link waitForSponsoredCalls}) instead of guessing from a
- *      transaction hash it does not have yet.
+ *      transaction hash it does not have yet, or asks the wallet to
+ *      show the batch itself (`wallet_showCallsStatus`,
+ *      {@link showSponsoredCallsStatus}) after losing local tracking.
  *
  * Boundaries, stated plainly:
  * - This helper talks to an EIP-1193 provider (`window.ethereum`, a
@@ -126,6 +128,28 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /**
+ * EIP-5792 batch-id bound: identifiers (app- or wallet-generated)
+ * MUST be a unique string of at most 4096 bytes — 8194 characters
+ * including a leading `0x`. An over-long id is not a cosmetic issue:
+ * a conforming wallet rejects the batch (or the status query) for a
+ * reason the app cannot see from its own code, so the bound is
+ * enforced here, before any wallet prompt.
+ */
+export const MAX_SPONSORED_CALLS_ID_LENGTH = 8194;
+
+function assertBatchId(id: unknown, label = 'id'): string {
+  if (typeof id !== 'string' || id.length === 0) {
+    throw new ValidationError(`${label} must be the non-empty batch id returned by sendSponsoredCalls.`);
+  }
+  if (id.length > MAX_SPONSORED_CALLS_ID_LENGTH) {
+    throw new ValidationError(
+      `${label} is ${id.length} characters, above the EIP-5792 maximum of ${MAX_SPONSORED_CALLS_ID_LENGTH} (4096 bytes including a leading 0x); a conforming wallet would reject it.`,
+    );
+  }
+  return id;
+}
+
+/**
  * Build (and fully validate) the `wallet_sendCalls` params for a
  * GasPass-sponsored batch, without contacting the wallet. Pure: the
  * same options always produce the same params, so an app can show the
@@ -203,9 +227,7 @@ export function buildSponsoredSendCallsParams(
   if (options.atomicRequired !== undefined && typeof options.atomicRequired !== 'boolean') {
     throw new ValidationError('atomicRequired must be a boolean when present.');
   }
-  if (options.id !== undefined && (typeof options.id !== 'string' || options.id.length === 0)) {
-    throw new ValidationError('id must be a non-empty string when present.');
-  }
+  if (options.id !== undefined) assertBatchId(options.id);
 
   return {
     version: '2.0.0',
@@ -325,9 +347,7 @@ export async function getSponsoredCallsStatus(
   id: string,
 ): Promise<SponsoredCallsStatus> {
   const checkedProvider = assertProvider(provider);
-  if (typeof id !== 'string' || id.length === 0) {
-    throw new ValidationError('id must be the non-empty batch id returned by sendSponsoredCalls.');
-  }
+  assertBatchId(id);
   let result: unknown;
   try {
     result = await checkedProvider.request({ method: 'wallet_getCallsStatus', params: [id] });
@@ -375,6 +395,30 @@ export async function getSponsoredCallsStatus(
     transactionHashes,
     raw: result,
   };
+}
+
+/**
+ * Ask the wallet to show a batch's status in its own UI
+ * (`wallet_showCallsStatus`, EIP-5792). This is the recovery path
+ * when the app lost its own tracking (reload, crashed tab): the
+ * wallet still knows the batch. It returns nothing for a known id
+ * and rejects for an unknown one — that rejection is surfaced as a
+ * typed {@link GasPassError} with the provider code, never swallowed,
+ * because "wallet does not know this batch" is exactly what the user
+ * needs to hear before anyone considers re-sending. Showing status
+ * is read-only: it cannot submit, retry, or alter the batch.
+ */
+export async function showSponsoredCallsStatus(
+  provider: Eip1193Provider,
+  id: string,
+): Promise<void> {
+  const checkedProvider = assertProvider(provider);
+  assertBatchId(id);
+  try {
+    await checkedProvider.request({ method: 'wallet_showCallsStatus', params: [id] });
+  } catch (err) {
+    throw providerError('wallet_showCallsStatus', err);
+  }
 }
 
 /** Polling budget and hooks for `waitForSponsoredCalls`. */
@@ -525,10 +569,19 @@ export function assessPaymasterServiceSupport(
     atomic !== undefined && typeof atomic.status === 'string' ? atomic.status : undefined;
   const paymasterService = chainEntry.paymasterService;
   if (isRecord(paymasterService) && paymasterService.supported === true) {
+    // Sponsorship support alone does not make the default send path
+    // viable: sendSponsoredCalls defaults atomicRequired to true, and
+    // a wallet reporting atomic `unsupported` must reject such a
+    // batch. Say so in the verdict instead of letting the app render
+    // "gasless available" and fail at the wallet prompt.
+    const atomicWarning =
+      atomicStatus === 'unsupported'
+        ? ' However, the wallet reports atomic batching as unsupported, so the default atomicRequired: true batch would be rejected — send a single call or pass atomicRequired: false explicitly (accepting partial-execution risk).'
+        : '';
     return {
       support: 'supported',
       ...(atomicStatus !== undefined ? { atomicStatus } : {}),
-      reason: `Wallet reports paymasterService support on chain ${chainId}; it can request GasPass sponsorship via ERC-7677.`,
+      reason: `Wallet reports paymasterService support on chain ${chainId}; it can request GasPass sponsorship via ERC-7677.${atomicWarning}`,
     };
   }
   return {

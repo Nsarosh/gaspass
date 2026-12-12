@@ -1,5 +1,20 @@
 # Changelog — `gaspass-sdk`
 
+## 0.1.10 — 2026-12-12
+
+- EIP-5792 completeness: new `showSponsoredCallsStatus(provider, id)`
+  (`wallet_showCallsStatus`) — ask the wallet to show a sponsored
+  batch in its own UI after the app lost local tracking; unknown-id
+  rejections throw a typed `GasPassError` with the provider code.
+  New `MAX_SPONSORED_CALLS_ID_LENGTH` (8194): caller/status batch ids
+  above the EIP-5792 maximum (4096 bytes incl. `0x`) are rejected
+  client-side before any wallet prompt.
+  `assessPaymasterServiceSupport` reason now warns when
+  `paymasterService` is supported but atomic batching is
+  `unsupported` (the default `atomicRequired: true` would be
+  rejected; send one call or pass `atomicRequired: false`
+  explicitly). +5 tests (530/530); 152 value / 324 total exports.
+
 ## 0.1.9 — 2026-12-12
 
 - Identical code to 0.1.8, republished as latest: the registry's

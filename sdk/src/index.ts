@@ -209,7 +209,9 @@ export {
   buildSponsoredSendCallsParams,
   checkPaymasterServiceSupport,
   getSponsoredCallsStatus,
+  MAX_SPONSORED_CALLS_ID_LENGTH,
   sendSponsoredCalls,
+  showSponsoredCallsStatus,
   waitForSponsoredCalls,
 } from './walletSendCalls.js';
 export type {

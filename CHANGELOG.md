@@ -1,5 +1,31 @@
 # CHANGELOG — GasPass
 
+## Round 12 proactive improvement + npm 0.1.10 (2026-12-12)
+
+- **S1 gap hunt (SDK):** EIP-5792 completeness. New
+  `showSponsoredCallsStatus` (`wallet_showCallsStatus`) — the
+  read-only recovery path when an app lost local batch tracking;
+  unknown-id rejections surface as typed errors with the provider
+  code. Batch ids are now bound-checked at the EIP-5792 maximum
+  (8194 characters / 4096 bytes) in build/status/show paths, before
+  any wallet prompt. `assessPaymasterServiceSupport` warns when
+  paymaster support exists but atomic batching is `unsupported`,
+  since the default `atomicRequired: true` batch would be rejected.
+  +5 SDK regressions (525 -> 530; 152 value / 324 total exports).
+- **S2 UI/axe:** global search `aria-expanded` tracked result count,
+  so it read `false` while the no-matches popup was visible; it now
+  tracks popup visibility. Escape also closes the search popup and
+  refocuses the field when focus sits outside the input.
+  +2 uxAudit checks (app 1105 -> 1107).
+- **S3 final check:** Gmail organizer-reply re-check ~09:54
+  Asia/Dhaka still NO reply (only npm publish notices); competitor
+  re-scan found no new Build Gasless submission (Pharos
+  programmable-gas PR only), delta zero again.
+- **`gaspass-sdk` v0.1.10** published on npm as latest (owner-approved
+  patch; SDK changed). Counts: Foundry **1,891/0/0**, SDK **530/530**,
+  app **1107**, demo v6. No form submission, email, spend or
+  deployment in this round.
+
 ## Round 11 proactive improvement + npm 0.1.9 (2026-12-12)
 
 - **S1 gap hunt (SDK):** `assessPaymasterServiceSupport` matched the

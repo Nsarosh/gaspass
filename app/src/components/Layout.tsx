@@ -329,6 +329,14 @@ export function Layout({
           const trigger = menuTriggerRefs.current[menu];
           setMenu('none');
           trigger?.focus();
+        } else if (searchOpen) {
+          // Focus may sit outside the input (e.g. after clicking the
+          // results panel), where the input's own Escape handler
+          // never fires — close the popup globally and return focus
+          // to the search field instead of leaving it stranded.
+          setSearchOpen(false);
+          setMobileSearchOpen(false);
+          searchRef.current?.focus();
         } else if (mobileOpen) {
           onCloseMobile();
           hamburgerRef.current?.focus();
@@ -368,7 +376,7 @@ export function Layout({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [menu, mobileOpen, onCloseMobile, helpOpen, onNavigate]);
+  }, [menu, mobileOpen, onCloseMobile, helpOpen, onNavigate, searchOpen]);
 
   // Mobile drawer: move focus inside on open (Escape already returns
   // it to the hamburger); Tab is trapped in the drawer while open.
@@ -512,7 +520,7 @@ export function Layout({
               placeholder="Search…  Ctrl/⌘+K"
               role="combobox"
               aria-label="Global search screens, actions, FAQ, and transaction hashes"
-              aria-expanded={searchOpen && flatResults.length > 0}
+              aria-expanded={searchOpen}
               aria-controls="global-search-results"
               aria-activedescendant={searchOpen && flatResults.length > 0 ? `global-search-option-${searchActive}` : undefined}
               aria-autocomplete="list"

@@ -91,6 +91,16 @@ check('shortcuts dialog keeps modal semantics + labelled title',
   shortcutsDialog.includes('aria-modal="true"') &&
   shortcutsDialog.includes('aria-labelledby="shortcuts-title"'));
 
+/* R12: the search popup is visible in the no-matches state too, so
+   aria-expanded must track popup visibility, not result count; and
+   Escape must close it even when focus is outside the input. */
+check('search aria-expanded tracks popup visibility (incl. no-matches)',
+  layout.includes('aria-expanded={searchOpen}') &&
+  !layout.includes('aria-expanded={searchOpen && flatResults.length > 0}'));
+check('global Escape closes search popup and refocuses the field',
+  layout.includes('} else if (searchOpen) {') &&
+  layout.includes('searchRef.current?.focus();'));
+
 console.log(`uxAudit: ${passed} passed, ${failed} failed`);
 for (const f of failures) console.log(f);
 // Throw (not process.exit): the app has no @types/node — suite convention.
