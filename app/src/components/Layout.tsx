@@ -624,7 +624,7 @@ export function Layout({
           <span className="brand-text">
             <span className="brand-name">GasPass</span>
             <br />
-            <span className="brand-tag">Bounded gas sponsorship · Pharos Atlantic</span>
+            <span className="brand-tag">Pharos Atlantic · read-only</span>
           </span>
           <button
             type="button"
@@ -1106,10 +1106,6 @@ export function Layout({
             <span className="mode-pill-text">
               {source === 'demo' ? 'DEMO · SAMPLE DATA' : 'LIVE · CHAIN READS'}
             </span>
-          </span>
-          <span className="status-item" title={connection?.lastError ?? ''}>
-            <span className={`dot ${connDot}`} aria-hidden="true" />
-            {connLabel}
           </span>
           <button
             type="button"

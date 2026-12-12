@@ -274,7 +274,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
     <div>
       <div className="page-head">
         <h1>Overview</h1>
-        <p>Gas sponsorship with a hard ceiling. Caps and reservations bound the worst case before a transaction runs; settlement reconciles to the wei after it. What follows is the current state first, then the ledgers and the evidence behind them.</p>
+        <p>Gas sponsorship with a hard ceiling — caps and reservations bound the worst case before a transaction runs; settlement reconciles to the wei after it. Current state first; detail on its own route.</p>
       </div>
 
       {/* First-30-seconds jump nav: the three things a judge or
@@ -303,6 +303,9 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
       {/* Interactive sponsor decision panel, fed by the same budget +
           deposit reads as the ledgers below; unread ceilings render
           UNKNOWN inside the panel, so it is safe to show pre-load. */}
+      <details className="detail-block">
+        <summary><span>Runway planner <span className="detail-sub">— sponsor decision panel, from the same budget + deposit reads</span></span></summary>
+        <div className="detail-body">
       <Suspense fallback={<div className="section-gap"><SkeletonCard /></div>}>
         <RunwayPlanner
           source={adapter.source}
@@ -312,11 +315,18 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
           readsLoading={budget.loading || paymaster.loading}
         />
       </Suspense>
+        </div>
+      </details>
 
+      <details className="detail-block">
+        <summary><span>How it works <span className="detail-sub">— 60-second narrative and architecture diagram</span></span></summary>
+        <div className="detail-body">
       <Suspense fallback={<div className="metric-grid section-gap"><SkeletonCard /></div>}>
         <JudgeNarrative />
         <ArchitectureDiagram />
       </Suspense>
+        </div>
+      </details>
 
       {/* Water-level / runway: recorded deposits + realised burn, honest UNKNOWN. */}
       {!demo ? (
@@ -485,9 +495,9 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
                 right={<Badge tone="info">Verified record</Badge>}
               />
               <div className="table-wrap">
-                <table className="data">
+                <table className="data proof-ops">
                   <thead>
-                    <tr><th scope="col">Op</th><th scope="col">Paymaster</th><th scope="col">Block</th><th scope="col">Outcome</th><th scope="col">actualGasCost</th><th scope="col">Settled cost</th><th scope="col">I1 (computed)</th><th scope="col">Verify</th></tr>
+                    <tr><th scope="col">Op</th><th scope="col">Paymaster</th><th scope="col" className="num">Block</th><th scope="col">Outcome</th><th scope="col" className="num">actualGasCost</th><th scope="col" className="num">Settled cost</th><th scope="col">I1 (computed)</th><th scope="col">Verify</th></tr>
                   </thead>
                   <tbody>
                     {LIVE_OPS.map((op) => {
@@ -618,6 +628,9 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
             </Card>
           </div>
 
+          <details className="detail-block">
+            <summary><span>Charts, events and honest limits <span className="detail-sub">— detail; full views on Analytics and Security Center</span></span></summary>
+            <div className="detail-body">
           <div className="grid cols-2 section-gap">
             <ChartCard
               title="Sponsorship spending over time"
@@ -862,14 +875,21 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
               <li><strong>QuotaEngine:</strong> advisory-only by owner decision; the fully-configured engine is never fed / never passes validation (first-write consume ~243k gas exceeds the 150k forward stipend; <code className="mono">check()</code> 107,855 exceeds the 60k stipend). Quota figures on this screen come from the registry/paymaster reads, not the fully-configured QuotaEngine.</li>
             </ul>
           </Card>
+            </div>
+          </details>
         </>
       ) : null}
 
       {/* FAQ search renders even when chain reads fail — a judge with a
           dead RPC still gets the answers and their limits. */}
+      <details className="detail-block">
+        <summary><span>Evaluator FAQ <span className="detail-sub">— searchable answers, with their limits</span></span></summary>
+        <div className="detail-body">
       <Suspense fallback={<div className="metric-grid section-gap"><SkeletonCard /></div>}>
         <FaqSearch />
       </Suspense>
+        </div>
+      </details>
     </div>
   );
 }
