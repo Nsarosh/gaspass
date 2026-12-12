@@ -11,15 +11,15 @@ NFT entitlement, self-defending controller, reservation, trust registry)
 against the canonical EntryPoint v0.7.0.
 
 > **Status (2026-12-12):** published on npm as
-> [`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk) v0.1.13
+> [`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk) v0.1.14
 > (`npm install gaspass-sdk`; preflight CLI via
-> `npx gaspass-preflight`). 0.1.13 classifies EIP-5792 6xx status as `partial` (terminal, never plain failure) and bounds hung status polls by the wait deadline; 0.1.6 hardened the paymaster-service URL (https-only remote, no userinfo), bounded bundler responses (8 MiB) and redacted paymaster-RPC hook errors; 0.1.5 added the EIP-5792
+> `npx gaspass-sdk`). 0.1.14 adds the package-named `gaspass-sdk` bin so bare `npx gaspass-sdk` resolves explicitly (the previously documented preflight npx name refers to a package that does not exist on npm — registry 404; `gaspass-preflight` remains as an installed alias). 0.1.13 classifies EIP-5792 6xx status as `partial` (terminal, never plain failure) and bounds hung status polls by the wait deadline; 0.1.6 hardened the paymaster-service URL (https-only remote, no userinfo), bounded bundler responses (8 MiB) and redacted paymaster-RPC hook errors; 0.1.5 added the EIP-5792
 > `wallet_sendCalls` helper (`WALLET_SEND_CALLS.md`), a runnable
 > ERC-7677 paymaster RPC server example and integration templates
 > — see `CHANGELOG.md`.
 > Full export index: [`API_REFERENCE.md`](API_REFERENCE.md)
 > (generated from `src/index.ts`; 325 exports).
-> SDK test suite **549/549** (incl. ERC-7677 paymaster RPC adapter + ERC-7769 bundler identity, `PAYMASTER_RPC.md`; EIP-5792 `wallet_sendCalls` helper + runnable paymaster RPC server example, `WALLET_SEND_CALLS.md`). Contracts are **live on Pharos Atlantic**
+> SDK test suite **554/554** (incl. ERC-7677 paymaster RPC adapter + ERC-7769 bundler identity, `PAYMASTER_RPC.md`; EIP-5792 `wallet_sendCalls` helper + runnable paymaster RPC server example, `WALLET_SEND_CALLS.md`). Contracts are **live on Pharos Atlantic**
 > (singleton + per-policy unit + scoped-enforcement proof unit +
 > full-stack unit; 5 sponsored UserOps via direct `handleOps`, I1
 > accounting wei-exact). Hosted read-only dashboard:
@@ -30,6 +30,15 @@ against the canonical EntryPoint v0.7.0.
 > (registration-ready adapter in repo, organizer-gated). See
 > [Limitations](#limitations--what-is-unverified).
 
+## Try it — no install, no keys, no transaction
+
+```bash
+npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02
+# Decision 0 (accept), exit 0 — offline preflight guard, sends nothing.
+npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0
+# Decision 9 (reject), exit 2 — the guard doing its job.
+```
+
 ## Install
 
 ```bash
@@ -39,7 +48,7 @@ npm install gaspass-sdk
 Preflight-guard CLI (offline, sends no transaction):
 
 ```bash
-npx gaspass-preflight --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02
+npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02
 # exit 0 = accept, 2 = reject, 3 = limited, 1 = usage error
 ```
 

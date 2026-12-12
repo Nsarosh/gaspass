@@ -23,7 +23,7 @@ moved: bundle paths and existing links keep working.
    [`SCREENSHOTS.md`](SCREENSHOTS.md) (which captures match the
    Frost Blue UI).
 6. SDK from npm: [`../sdk/README.md`](../sdk/README.md)
-   (`npm install gaspass-sdk`, `npx gaspass-preflight`) ·
+   (`npm install gaspass-sdk`, `npx gaspass-sdk`) ·
    [`../sdk/PREFLIGHT_CLI.md`](../sdk/PREFLIGHT_CLI.md) ·
    [`../sdk/RECONCILE.md`](../sdk/RECONCILE.md) ·
    [`../sdk/SIMULATION.md`](../sdk/SIMULATION.md) ·

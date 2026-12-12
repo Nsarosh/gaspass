@@ -1,5 +1,18 @@
 # Changelog — `gaspass-sdk`
 
+## 0.1.14 — 2026-12-12
+
+- npx try-it fix: ship a package-named `gaspass-sdk` bin (same
+  `bin/preflight.js`) so bare `npx gaspass-sdk --gas-limit 150000
+  --fee-gwei 1 --quota-pros 0.02` resolves explicitly with no clone
+  and no install. The previously documented `npx gaspass-preflight`
+  names a package that does not exist on npm (registry 404,
+  verified 2026-12-12) — it only ever worked after a local install
+  put the bin on `node_modules/.bin`. `gaspass-preflight` remains
+  as an installed alias. +5 package-bin tests pinning the bin
+  contract and the documented command (554/554); no API/export
+  change (152 value / 325 total).
+
 ## 0.1.13 — 2026-12-12
 
 - EIP-5792 chain-identity integrity + typo guard:

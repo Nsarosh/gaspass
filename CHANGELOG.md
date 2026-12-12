@@ -1,5 +1,30 @@
 # CHANGELOG — GasPass
 
+## Round 16 competitor-gap closure + npm 0.1.14 (2026-12-12)
+
+- **Competitor delta:** new Track 1 entry
+  `onlyjepe/pharos-gasless-track1` (custom willPay TargetedSponsor,
+  22 Foundry tests, boundary evidence B1-B5 done, B6 pending
+  funding, vault below water level) and `hackid02/pharos-lanes`
+  (Track 2 diagnostics: README opens with a bare `npx pharos-lanes`
+  one-liner plus Inspector screenshots, no-clone/no-keys Try-it).
+- **Highest gap closed (npx try-it + README visual):** our
+  documented `npx gaspass-preflight` was broken for anyone without
+  a local install — bare npx resolves a package name and no
+  `gaspass-preflight` package exists (registry 404, verified).
+  `gaspass-sdk` 0.1.14 ships a package-named bin so
+  `npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros
+  0.02` works cold (Decision 0, exit 0; zero quota Decision 9,
+  exit 2); `gaspass-preflight` kept as installed alias. Root and
+  SDK READMEs now open with the Try-it block and the dashboard
+  visual linked to the hosted demo, matching the lanes first
+  screen. +5 SDK package-bin tests (549 -> 554).
+- **`gaspass-sdk` v0.1.14** published on npm as latest
+  (owner-approved patch; SDK changed), registry-verified +
+  clean-install + bare-npx smoke. Counts: Foundry **1,891/0/0**,
+  SDK **554/554**, app **1,119/1,119**, demo v6. No form
+  submission, email, spend or deployment.
+
 ## Round 15 proactive improvement + npm 0.1.13 (2026-12-12)
 
 - **S1 gap hunt (SDK):** EIP-5792 chain-identity integrity +
