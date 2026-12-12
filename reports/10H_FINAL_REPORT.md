@@ -622,3 +622,26 @@ promised.*
 - Foundry 1,891/0/0 and demo v6 unchanged. No form submission,
   email, spend or deployment; submission still awaits the owner's
   explicit go + screenshot.
+
+## Round 13 addendum (2026-12-12, proactive improvement)
+
+- S1 SDK: EIP-5792 wallet-response identity integrity — status
+  answers naming a different batch are rejected (never classified
+  for the requested batch), duplicate receipt hashes deduped,
+  wallet-returned ids differing from the caller-pinned id (or over
+  the spec bound) throw with the returned id in `details`,
+  capabilities/context are strict-JSON validated + deep-cloned at
+  build time, conflicting duplicate chain-key spellings assess as
+  `unknown`, atomic `ready` warns of a possible account upgrade.
+  +8 regressions (SDK 530 -> 538/538, exports unchanged 152 value /
+  324 total); `gaspass-sdk` v0.1.11 on npm as latest
+  (registry-verified + clean-install smoke).
+- S2 UI: both modal dialogs pull stray focus back inside on Tab;
+  ConfirmDialog effect no longer depends on inline `onCancel`
+  identity (re-renders stole the trigger-focus record). +3 uxAudit
+  checks (app 1107 -> 1110).
+- S3: Gmail re-check ~10:10 Asia/Dhaka — still no organizer reply;
+  competitor re-scan — no new Build Gasless submission found.
+- Foundry 1,891/0/0 and demo v6 unchanged. No form submission,
+  email, spend or deployment; submission still awaits the owner's
+  explicit go + screenshot.

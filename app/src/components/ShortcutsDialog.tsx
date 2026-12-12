@@ -22,7 +22,12 @@ export function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () 
       if (focusable.length === 0) return;
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
-      if (e.shiftKey && document.activeElement === first) {
+      // Pull stray focus (overlay click, browser-chrome round-trip)
+      // back inside: aria-modal promises the background is inert.
+      if (!dialogRef.current.contains(document.activeElement)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      } else if (e.shiftKey && document.activeElement === first) {
         e.preventDefault();
         last.focus();
       } else if (!e.shiftKey && document.activeElement === last) {

@@ -128,6 +128,48 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /**
+ * Deep-clone a capabilities/context object as strict JSON. EIP-5792
+ * capabilities cross to the wallet as JSON, so a bigint, function,
+ * `undefined`, non-finite number or cycle would either throw opaquely
+ * inside the provider or — worse — be silently dropped by
+ * JSON.stringify, sending a different request than the app built and
+ * showed the user. Cloning also breaks aliasing: mutating the caller's
+ * object after building params must not mutate the params (the exact
+ * request snapshot `sendSponsoredCalls` returns).
+ */
+function cloneJsonRecord(value: Record<string, unknown>, label: string): Record<string, unknown> {
+  const seen = new Set<object>();
+  const clone = (v: unknown, path: string): unknown => {
+    if (v === null || typeof v === 'string' || typeof v === 'boolean') return v;
+    if (typeof v === 'number') {
+      if (!Number.isFinite(v)) {
+        throw new ValidationError(`${path} must be a finite JSON number, got: ${String(v)}.`);
+      }
+      return v;
+    }
+    if (Array.isArray(v) || isRecord(v)) {
+      if (seen.has(v)) {
+        throw new ValidationError(`${path} is circular; EIP-5792 capabilities must be plain JSON.`);
+      }
+      seen.add(v);
+      try {
+        return Array.isArray(v)
+          ? v.map((item, i) => clone(item, `${path}[${i}]`))
+          : Object.fromEntries(
+              Object.entries(v).map(([k, item]) => [k, clone(item, `${path}.${k}`)]),
+            );
+      } finally {
+        seen.delete(v);
+      }
+    }
+    throw new ValidationError(
+      `${path} must be a JSON value (string, finite number, boolean, null, array or object), got: ${typeof v}. Capabilities are sent to the wallet as JSON; a non-JSON value would be dropped or fail inside the provider.`,
+    );
+  };
+  return clone(value, label) as Record<string, unknown>;
+}
+
+/**
  * EIP-5792 batch-id bound: identifiers (app- or wallet-generated)
  * MUST be a unique string of at most 4096 bytes — 8194 characters
  * including a leading `0x`. An over-long id is not a cosmetic issue:
@@ -192,14 +234,16 @@ export function buildSponsoredSendCallsParams(
       to: checked.to,
       data: checked.data,
       value: toHex(checked.value),
-      ...(call.capabilities !== undefined ? { capabilities: call.capabilities } : {}),
+      ...(call.capabilities !== undefined
+        ? { capabilities: cloneJsonRecord(call.capabilities, `calls[${index}].capabilities`) }
+        : {}),
     };
   });
 
   if (options.paymasterContext !== undefined && !isRecord(options.paymasterContext)) {
     throw new ValidationError('paymasterContext must be an object when present.');
   }
-  const context: Record<string, unknown> = { ...(options.paymasterContext ?? {}) };
+  const context: Record<string, unknown> = cloneJsonRecord(options.paymasterContext ?? {}, 'paymasterContext');
   if (options.policyId !== undefined) {
     const policyId = assertBytes32(options.policyId, 'policyId');
     if (
@@ -237,7 +281,7 @@ export function buildSponsoredSendCallsParams(
     atomicRequired: options.atomicRequired ?? true,
     calls,
     capabilities: {
-      ...(options.extraCapabilities ?? {}),
+      ...cloneJsonRecord(options.extraCapabilities ?? {}, 'extraCapabilities'),
       ...buildPaymasterServiceCapability(options.paymasterServiceUrl, context),
     },
   };
@@ -290,6 +334,28 @@ export async function sendSponsoredCalls(
       GasPassErrorCode.WALLET_PROVIDER_ERROR,
       'wallet_sendCalls returned no batch id; the outcome is unknown — check the wallet before re-sending, the batch may already be submitted.',
       { details: { method: 'wallet_sendCalls', result } },
+    );
+  }
+  if (id.length > MAX_SPONSORED_CALLS_ID_LENGTH) {
+    // The batch may already be submitted under this id, but no
+    // conforming status query can name it. Surface it (in details)
+    // instead of returning an id every later call would reject.
+    throw new GasPassError(
+      GasPassErrorCode.WALLET_PROVIDER_ERROR,
+      `wallet_sendCalls returned a batch id of ${id.length} characters, above the EIP-5792 maximum of ${MAX_SPONSORED_CALLS_ID_LENGTH}; the batch may already be submitted — check the wallet, do not re-send.`,
+      { details: { method: 'wallet_sendCalls', returnedId: id } },
+    );
+  }
+  if (params.id !== undefined && id !== params.id) {
+    // The caller pinned the batch id (e.g. persisted it before sending
+    // for crash recovery). A wallet answering with a different id
+    // breaks that recovery record: polling the persisted id would
+    // track nothing, and silently adopting the new id hides the
+    // mismatch. The batch may be live under the returned id.
+    throw new GasPassError(
+      GasPassErrorCode.WALLET_PROVIDER_ERROR,
+      `wallet_sendCalls returned batch id "${id}" instead of the caller-supplied id "${params.id}"; the batch may already be submitted under the returned id — record it and poll that id, do not re-send.`,
+      { details: { method: 'wallet_sendCalls', requestedId: params.id, returnedId: id } },
     );
   }
   return { id, params };
@@ -361,6 +427,16 @@ export async function getSponsoredCallsStatus(
       { details: { method: 'wallet_getCallsStatus', id, result } },
     );
   }
+  if (result.id !== undefined && result.id !== id) {
+    // A status naming a different batch must never be classified for
+    // this one: a stray "success" for another batch would tell the
+    // app its sponsored calls landed when they may not have.
+    throw new GasPassError(
+      GasPassErrorCode.WALLET_PROVIDER_ERROR,
+      `wallet_getCallsStatus answered for batch "${String(result.id)}" instead of the requested "${id}"; treating this batch's outcome as unknown, not as the other batch's status.`,
+      { details: { method: 'wallet_getCallsStatus', id, returnedId: result.id } },
+    );
+  }
   const transactionHashes: Hex[] = [];
   if (result.receipts !== undefined) {
     if (!Array.isArray(result.receipts)) {
@@ -377,7 +453,11 @@ export async function getSponsoredCallsStatus(
         isHex(receipt.transactionHash) &&
         size(receipt.transactionHash) === 32
       ) {
-        transactionHashes.push(receipt.transactionHash);
+        // One hash per transaction: a wallet repeating a receipt must
+        // not make the app count one execution as several.
+        if (!transactionHashes.includes(receipt.transactionHash)) {
+          transactionHashes.push(receipt.transactionHash);
+        }
       }
     }
   }
@@ -550,14 +630,36 @@ export function assessPaymasterServiceSupport(
   // casing, which reads to users as "gasless unavailable". Match the
   // numeric chain id instead; a key that does not parse as that exact
   // chain never counts (fail-closed is unchanged).
-  const chainEntry = Object.entries(capabilities).find(([key]) => {
-    if (!/^0x[0-9a-fA-F]+$/.test(key)) return false;
-    try {
-      return BigInt(key) === BigInt(chainId);
-    } catch {
-      return false;
+  const chainEntries = Object.entries(capabilities)
+    .filter(([key]) => {
+      if (!/^0x[0-9a-fA-F]+$/.test(key)) return false;
+      try {
+        return BigInt(key) === BigInt(chainId);
+      } catch {
+        return false;
+      }
+    })
+    .map(([, value]) => value);
+  if (chainEntries.length > 1) {
+    // e.g. both `0xa8231` and `0x0A8231` present. If they disagree on
+    // paymaster support, picking the first is arbitrary — and picking
+    // the supporting one renders "gasless available" on a coin flip.
+    const verdicts = new Set(
+      chainEntries.map(
+        (entry) =>
+          isRecord(entry) &&
+          isRecord(entry.paymasterService) &&
+          entry.paymasterService.supported === true,
+      ),
+    );
+    if (verdicts.size > 1) {
+      return {
+        support: 'unknown',
+        reason: `Wallet reported conflicting capabilities for chain ${chainId} under multiple key spellings; sponsorship support is ambiguous and cannot be confirmed.`,
+      };
     }
-  })?.[1];
+  }
+  const chainEntry = chainEntries[0];
   if (!isRecord(chainEntry)) {
     return {
       support: 'unknown',
@@ -577,7 +679,9 @@ export function assessPaymasterServiceSupport(
     const atomicWarning =
       atomicStatus === 'unsupported'
         ? ' However, the wallet reports atomic batching as unsupported, so the default atomicRequired: true batch would be rejected — send a single call or pass atomicRequired: false explicitly (accepting partial-execution risk).'
-        : '';
+        : atomicStatus === 'ready'
+          ? ' Note: atomic batching is only "ready" — the account may need an upgrade before the default atomicRequired: true batch can execute, so expect an upgrade prompt or send a single call.'
+          : '';
     return {
       support: 'supported',
       ...(atomicStatus !== undefined ? { atomicStatus } : {}),

@@ -101,6 +101,19 @@ check('global Escape closes search popup and refocuses the field',
   layout.includes('} else if (searchOpen) {') &&
   layout.includes('searchRef.current?.focus();'));
 
+/* R13: modal traps must pull stray focus back in (overlay click /
+   browser-chrome round-trip leaves focus on body, where first/last
+   wrapping never fires), and ConfirmDialog's effect must not depend
+   on the inline onCancel identity (re-runs stole the trigger focus
+   record, so close restored focus to an unmounted button). */
+check('confirm dialog pulls stray focus back inside on Tab',
+  ui.includes('!dialogRef.current.contains(document.activeElement)'));
+check('shortcuts dialog pulls stray focus back inside on Tab',
+  shortcutsDialog.includes('!dialogRef.current.contains(document.activeElement)'));
+check('confirm dialog effect runs on open/close only (latest onCancel via ref)',
+  ui.includes('onCancelRef.current = onCancel') && ui.includes('}, [open]);') &&
+  !ui.includes('}, [open, onCancel, confirmDisabled]);'));
+
 console.log(`uxAudit: ${passed} passed, ${failed} failed`);
 for (const f of failures) console.log(f);
 // Throw (not process.exit): the app has no @types/node — suite convention.

@@ -52,7 +52,7 @@ session run).
 
 - Foundry **1,891 passed / 0 failed / 0 skipped** (119 suites, exit 0,
   fully green since Phase 8.5.96).
-- SDK **530/530**, app **1,107/1,107** (typecheck + build exit 0; SDK
+- SDK **538/538**, app **1,110/1,110** (typecheck + build exit 0; SDK
   typecheck:examples + offline quickstart also exit 0), detector
   **420/420**, intelligence **59/59**, monitor **72/72**.
 - Elite hardening: **42 findings, 34 fixed, 0 CRITICAL / 5 HIGH** remaining

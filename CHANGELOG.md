@@ -1,5 +1,35 @@
 # CHANGELOG — GasPass
 
+## Round 13 proactive improvement + npm 0.1.11 (2026-12-12)
+
+- **S1 gap hunt (SDK):** EIP-5792 wallet-response identity
+  integrity. A status answer naming a different batch is rejected,
+  never classified for the requested batch; duplicate receipt
+  hashes deduped. A wallet-returned batch id that differs from the
+  caller-pinned id (or exceeds the spec bound) throws with the
+  returned id in `details` and a do-not-re-send warning.
+  Capabilities/context are strict-JSON validated and deep-cloned at
+  build time. Conflicting duplicate chain-key spellings assess as
+  `unknown`; atomic `ready` now warns an account upgrade may
+  precede an atomic batch. +8 SDK regressions (530 -> 538; exports
+  unchanged 152 value / 324 total).
+- **S2 UI/a11y:** both modal dialogs (ConfirmDialog,
+  ShortcutsDialog) now pull stray focus back inside on Tab (overlay
+  click / browser-chrome round-trip left focus on body, where
+  first/last wrapping never fired). ConfirmDialog's effect no
+  longer depends on the inline `onCancel` identity — parent
+  re-renders re-ran it, stealing the trigger-focus record so close
+  restored focus to an unmounted button. +3 uxAudit checks
+  (app 1107 -> 1110).
+- **S3 final check:** Gmail organizer-reply re-check ~10:10
+  Asia/Dhaka still NO reply (only the sent organizer email);
+  competitor re-scan found no new Build Gasless submission,
+  delta zero again.
+- **`gaspass-sdk` v0.1.11** published on npm as latest
+  (owner-approved patch; SDK changed). Counts: Foundry
+  **1,891/0/0**, SDK **538/538**, app **1110**, demo v6. No form
+  submission, email, spend or deployment in this round.
+
 ## Round 12 proactive improvement + npm 0.1.10 (2026-12-12)
 
 - **S1 gap hunt (SDK):** EIP-5792 completeness. New

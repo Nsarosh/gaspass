@@ -1,5 +1,25 @@
 # Changelog — `gaspass-sdk`
 
+## 0.1.11 — 2026-12-12
+
+- EIP-5792 wallet-response identity integrity: a
+  `wallet_getCallsStatus` answer naming a different batch id is now
+  rejected instead of classified for the requested batch (another
+  batch's "success" can no longer be misattributed); duplicate
+  receipt hashes are reported once. `sendSponsoredCalls` rejects a
+  wallet-returned id that differs from the caller-pinned id or
+  exceeds the 8194-char bound, surfacing the returned id in
+  `details` with a do-not-re-send warning. Capability/context
+  objects are validated as strict JSON and deep-cloned at build
+  time (bigint/function/undefined/non-finite/circular values fail
+  naming the path instead of being silently dropped by the wallet
+  transport; later caller mutation cannot leak into built params).
+  `assessPaymasterServiceSupport` reports `unknown` when duplicate
+  chain-key spellings conflict on paymaster support, and warns when
+  atomic batching is only `ready` (account upgrade may precede an
+  atomic batch). +8 tests (538/538); no new exports (152 value /
+  324 total).
+
 ## 0.1.10 — 2026-12-12
 
 - EIP-5792 completeness: new `showSponsoredCallsStatus(provider, id)`

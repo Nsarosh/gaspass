@@ -94,6 +94,20 @@ or transaction; it proves message shapes, not interoperability).
   `state: 'partial'`: the batch reverted partially and some call
   effects may be on-chain. Check the receipts and reconcile which
   calls landed before constructing any follow-up batch.
+- **Batch identity is checked, not assumed.** A status answer
+  naming a different batch id is rejected, never classified for
+  yours; a wallet-returned id that differs from the id you pinned
+  (or exceeds the EIP-5792 8194-char bound) throws with the
+  returned id in `details` — record it and poll that id, do not
+  re-send. `showSponsoredCallsStatus(provider, id)`
+  (`wallet_showCallsStatus`) asks the wallet to display a batch in
+  its own UI after your app lost local tracking.
+- **Capabilities are strict JSON.** Context/extra/per-call
+  capability objects are validated and deep-cloned when params are
+  built: bigint, function, `undefined`, non-finite or circular
+  values fail naming the path instead of being silently dropped by
+  the wallet transport, and mutating your objects afterwards cannot
+  change the built request.
 - **Unknown stays unknown.** Capability assessment is fail-closed:
   only explicit `paymasterService: { supported: true }` for the
   exact chain is `supported`; a missing chain entry or a failed

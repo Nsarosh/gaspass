@@ -459,3 +459,120 @@ describe('Round 12: wallet_showCallsStatus + batch-id bound + atomic warning', (
     expect(clean.reason).not.toContain('atomicRequired: false');
   });
 });
+
+describe('Round 13: wallet response identity integrity + JSON capabilities', () => {
+  it('status naming a different batch is never classified for this batch', async () => {
+    await expect(
+      getSponsoredCallsStatus(providerReturning({ id: 'other-batch', status: 200 }), 'b1'),
+    ).rejects.toMatchObject({ code: GasPassErrorCode.WALLET_PROVIDER_ERROR });
+    // Omitted id still echoes the requested one (wallet shorthand).
+    const status = await getSponsoredCallsStatus(providerReturning({ status: 200 }), 'b1');
+    expect(status.id).toBe('b1');
+    expect(status.state).toBe('success');
+  });
+
+  it('duplicate receipt hashes are reported once, in order', async () => {
+    const h1 = `0x${'11'.repeat(32)}`;
+    const h2 = `0x${'22'.repeat(32)}`;
+    const status = await getSponsoredCallsStatus(
+      providerReturning({
+        id: 'b1',
+        status: 200,
+        receipts: [{ transactionHash: h1 }, { transactionHash: h1 }, { transactionHash: h2 }],
+      }),
+      'b1',
+    );
+    expect(status.transactionHashes).toEqual([h1, h2]);
+  });
+
+  it('wallet returning a different id than the caller pinned is an unknown-outcome error', async () => {
+    const err = await sendSponsoredCalls(providerReturning({ id: 'wallet-id' }), {
+      ...baseOptions(),
+      id: 'persisted-id',
+    }).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(GasPassError);
+    expect((err as GasPassError).details).toMatchObject({
+      requestedId: 'persisted-id',
+      returnedId: 'wallet-id',
+    });
+    expect((err as Error).message).toMatch(/do not re-send/);
+    // Same id back is the normal path.
+    const ok = await sendSponsoredCalls(providerReturning({ id: 'persisted-id' }), {
+      ...baseOptions(),
+      id: 'persisted-id',
+    });
+    expect(ok.id).toBe('persisted-id');
+  });
+
+  it('over-long wallet-returned id is surfaced, not handed back as pollable', async () => {
+    const tooLong = 'x'.repeat(MAX_SPONSORED_CALLS_ID_LENGTH + 1);
+    const err = await sendSponsoredCalls(providerReturning({ id: tooLong }), baseOptions()).catch(
+      (e: unknown) => e,
+    );
+    expect(err).toBeInstanceOf(GasPassError);
+    expect((err as GasPassError).details).toMatchObject({ returnedId: tooLong });
+  });
+
+  it('non-JSON capability values fail at build time, naming the path', () => {
+    expect(() =>
+      buildSponsoredSendCallsParams({
+        ...baseOptions(),
+        extraCapabilities: { sessionKeys: { expiry: 10n } },
+      }),
+    ).toThrow(/extraCapabilities\.sessionKeys\.expiry must be a JSON value/);
+    expect(() =>
+      buildSponsoredSendCallsParams({ ...baseOptions(), paymasterContext: { tier: undefined } }),
+    ).toThrow(/paymasterContext\.tier/);
+    expect(() =>
+      buildSponsoredSendCallsParams({
+        ...baseOptions(),
+        calls: [{ to: TARGET, data: '0xdeadbeef', capabilities: { limit: Number.NaN } }],
+      }),
+    ).toThrow(/finite JSON number/);
+    const circular: Record<string, unknown> = {};
+    circular.self = circular;
+    expect(() =>
+      buildSponsoredSendCallsParams({ ...baseOptions(), extraCapabilities: circular }),
+    ).toThrow(/circular/);
+  });
+
+  it('built params are a snapshot: later caller mutation does not leak in', () => {
+    const context: Record<string, unknown> = { tier: 'pro', nested: { cap: 5 } };
+    const extra: Record<string, unknown> = { sessionKeys: { supported: true } };
+    const params = buildSponsoredSendCallsParams({
+      ...baseOptions(),
+      paymasterContext: context,
+      extraCapabilities: extra,
+    });
+    (context.nested as Record<string, unknown>).cap = 999;
+    (extra.sessionKeys as Record<string, unknown>).supported = false;
+    expect(params.capabilities.paymasterService.context).toEqual({
+      tier: 'pro',
+      nested: { cap: 5 },
+      policyId: POLICY,
+    });
+    expect(params.capabilities.sessionKeys).toEqual({ supported: true });
+  });
+
+  it('conflicting duplicate chain-key spellings are ambiguous (unknown), agreeing ones pass', () => {
+    const conflict = assessPaymasterServiceSupport({
+      '0xa8231': { paymasterService: { supported: true } },
+      '0x0A8231': { paymasterService: { supported: false } },
+    });
+    expect(conflict.support).toBe('unknown');
+    expect(conflict.reason).toMatch(/conflicting/);
+    const agree = assessPaymasterServiceSupport({
+      '0xa8231': { paymasterService: { supported: true } },
+      '0x0A8231': { paymasterService: { supported: true } },
+    });
+    expect(agree.support).toBe('supported');
+  });
+
+  it('atomic "ready" warns an account upgrade may precede an atomic batch', () => {
+    const verdict = assessPaymasterServiceSupport({
+      '0xa8231': { paymasterService: { supported: true }, atomic: { status: 'ready' } },
+    });
+    expect(verdict.support).toBe('supported');
+    expect(verdict.reason).toMatch(/upgrade/);
+  });
+});

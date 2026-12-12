@@ -252,14 +252,25 @@ export function ConfirmDialog({
   const confirmRef = useRef<HTMLButtonElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
+  // Callers pass inline onCancel arrows, so its identity changes on
+  // every parent render. Depending on it re-ran this effect while the
+  // dialog stayed open: cleanup restored focus to the trigger, the
+  // effect re-captured the dialog's own button as "previouslyFocused"
+  // and refocused confirm — so closing later restored focus to an
+  // unmounted button (body) instead of the trigger. Read the latest
+  // callback through a ref; run the effect only on open/close.
+  const onCancelRef = useRef(onCancel);
+  onCancelRef.current = onCancel;
+  const confirmDisabledRef = useRef(confirmDisabled);
+  confirmDisabledRef.current = confirmDisabled;
   useEffect(() => {
     if (!open) return;
     // N20: remember the trigger and return focus to it on close; trap Tab
     // inside the dialog while it is open.
     const previouslyFocused = document.activeElement as HTMLElement | null;
-    (confirmDisabled ? cancelRef.current : confirmRef.current)?.focus();
+    (confirmDisabledRef.current ? cancelRef.current : confirmRef.current)?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onCancel();
+      if (e.key === 'Escape') onCancelRef.current();
       if (e.key === 'Tab' && dialogRef.current) {
         const focusable = Array.from(
           dialogRef.current.querySelectorAll<HTMLElement>('button:not([disabled]), [href], input, select, textarea, [tabIndex]:not([tabIndex="-1"])'),
@@ -267,7 +278,14 @@ export function ConfirmDialog({
         if (focusable.length === 0) return;
         const first = focusable[0];
         const last = focusable[focusable.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
+        // Focus can leave the dialog without Tab (click on the overlay
+        // padding, browser chrome round-trip): aria-modal promises the
+        // background is inert, so pull stray focus back in instead of
+        // only wrapping at the first/last control.
+        if (!dialogRef.current.contains(document.activeElement)) {
+          e.preventDefault();
+          (e.shiftKey ? last : first).focus();
+        } else if (e.shiftKey && document.activeElement === first) {
           e.preventDefault();
           last.focus();
         } else if (!e.shiftKey && document.activeElement === last) {
@@ -281,7 +299,7 @@ export function ConfirmDialog({
       window.removeEventListener('keydown', onKey);
       previouslyFocused?.focus?.();
     };
-  }, [open, onCancel, confirmDisabled]);
+  }, [open]);
   if (!open) return null;
   return (
     <div className="dialog-overlay" onClick={onCancel} role="presentation">

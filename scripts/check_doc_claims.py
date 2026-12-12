@@ -44,15 +44,15 @@ STALE = [
     "Bundle is 105 files",            # bundle is 136 files
     "Foundry 1,562/0/0",              # Session-4 count, not current
     "Foundry **1,562",                # ditto, FINAL_SUBMISSION_SUMMARY
-    "920/920",                        # app suite is 1,107/1,107 (Round 9)
+    "920/920",                        # app suite is 1,110/1,110 (Round 9)
     "1,856/0/0",                      # Foundry is 1,891/0/0 (Round 8)
-    "445/445",                        # SDK is 530/530 (Round 10)
-    "472/472",                        # SDK is 530/530 (Round 10)
-    "488/488",                        # SDK is 530/530 (Round 10)
-    "521/521",                        # SDK is 530/530 (Round 10)
-    "1,038/1,038",                    # app is 1,107/1,107 (Round 8)
-    "1,007/1,007",                    # app is 1,107/1,107 (Round 8)
-    "1,065/1,065",                    # app is 1,107/1,107 (Round 8)
+    "445/445",                        # SDK is 538/538 (Round 10)
+    "472/472",                        # SDK is 538/538 (Round 10)
+    "488/488",                        # SDK is 538/538 (Round 10)
+    "521/521",                        # SDK is 538/538 (Round 10)
+    "1,038/1,038",                    # app is 1,110/1,110 (Round 8)
+    "1,007/1,007",                    # app is 1,110/1,110 (Round 8)
+    "1,065/1,065",                    # app is 1,110/1,110 (Round 8)
     "1,869/0/0",                      # Foundry is 1,891/0/0 (Round 8)
     "1,869 passed",                   # Foundry is 1,891 passed (Round 8)
     "307 exports",                    # API reference is 324 exports (Round 8)
