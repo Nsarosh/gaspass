@@ -590,7 +590,8 @@ promised.*
 
 - S1: EIP-5792 capability chain-key normalization (casing /
   zero-padding) in `assessPaymasterServiceSupport`; fail-closed
-  unchanged. SDK 525/525, `gaspass-sdk` v0.1.8 on npm.
+  unchanged. SDK 525/525, `gaspass-sdk` v0.1.9 on npm as latest (identical-code
+  v0.1.8 also published; both install-smoke verified).
 - S2: `ShortcutsDialog` Tab trap (aria-modal focus containment);
   app 1105 checks.
 - S3: Gmail re-check ~09:33 Asia/Dhaka — still no organizer reply;

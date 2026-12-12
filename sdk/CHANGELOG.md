@@ -1,5 +1,14 @@
 # Changelog — `gaspass-sdk`
 
+## 0.1.9 — 2026-12-12
+
+- Identical code to 0.1.8, republished as latest: the registry's
+  async publish queue (202) initially looked like a staged hold, so
+  a fixed-tarball 0.1.9 was published; both 0.1.8 and 0.1.9 then
+  landed and clean-install smoke passes on each (150 value
+  exports, chain-key normalization verified live from the registry
+  tarball). Use 0.1.9.
+
 ## 0.1.8 — 2026-12-12
 
 - EIP-5792 capability assessment fix (`assessPaymasterServiceSupport`):

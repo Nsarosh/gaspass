@@ -22,9 +22,9 @@ preflight test subset, and the recorded Decision-parity cases, with
 an honest PASS/FAIL verdict and non-zero exit on any failure; no
 wallet, signing, secrets, or transaction). Or just the quickstart:
 `npm --prefix sdk run example:quickstart`. SDK published on npm:
-[`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk) v0.1.8
+[`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk) v0.1.9
 (`npm install gaspass-sdk`; preflight CLI `npx gaspass-preflight`;
-0.1.8 classifies EIP-5792 6xx status as `partial` (terminal, never plain failure) and bounds hung status polls by the wait deadline; 0.1.6 hardened the paymaster-service URL (https-only remote, no userinfo), bounded bundler responses (8 MiB) and redacted paymaster-RPC hook errors; 0.1.5 added the EIP-5792 `wallet_sendCalls` helper, a runnable
+0.1.7 classifies EIP-5792 6xx status as `partial` (terminal, never plain failure) and bounds hung status polls by the wait deadline; 0.1.6 hardened the paymaster-service URL (https-only remote, no userinfo), bounded bundler responses (8 MiB) and redacted paymaster-RPC hook errors; 0.1.5 added the EIP-5792 `wallet_sendCalls` helper, a runnable
 ERC-7677 paymaster RPC server example and integration templates, `sdk/CHANGELOG.md`). SDK export index:
 `sdk/API_REFERENCE.md` (generated, 322 exports).
 Preflight-guard CLI demo:

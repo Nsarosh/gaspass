@@ -17,7 +17,7 @@ testnet (chain ID **688689**), built on the canonical ERC-4337
 EntryPoint v0.7.0 at `0x0000000071727De22E5E9d8BAf0edAc6f37da032`.
 It is contracts (`contracts/`) + a TypeScript SDK (`sdk/`, published
 on npm as [`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk)
-v0.1.8) + a read-only dashboard (`app/`) + a read-only
+v0.1.9) + a read-only dashboard (`app/`) + a read-only
 Python detector/monitor (`detector/`). A sponsor funds a paymaster
 policy; user operations are sponsored under per-policy caps, quota
 dimensions, reservations, and a self-defending controller, with
@@ -346,7 +346,7 @@ no transaction), and the SDK guides (preflight, reconcile, simulation,
 explainability, integration, forecast, policy optimizer, and
 ERC-7677 paymaster RPC — `PAYMASTER_RPC.md`).
 Registry/paymaster addresses are config, never hardcoded defaults;
-the SDK never takes a raw private key. v0.1.8 is the published
+the SDK never takes a raw private key. v0.1.9 is the published
 version (latest on the registry, clean-install + `npx
 gaspass-preflight` Decision 0 verified 2026-12-12).
 

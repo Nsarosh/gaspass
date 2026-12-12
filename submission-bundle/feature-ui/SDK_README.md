@@ -11,9 +11,9 @@ NFT entitlement, self-defending controller, reservation, trust registry)
 against the canonical EntryPoint v0.7.0.
 
 > **Status (2026-12-12):** published on npm as
-> [`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk) v0.1.8
+> [`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk) v0.1.9
 > (`npm install gaspass-sdk`; preflight CLI via
-> `npx gaspass-preflight`). 0.1.8 classifies EIP-5792 6xx status as `partial` (terminal, never plain failure) and bounds hung status polls by the wait deadline; 0.1.6 hardened the paymaster-service URL (https-only remote, no userinfo), bounded bundler responses (8 MiB) and redacted paymaster-RPC hook errors; 0.1.5 added the EIP-5792
+> `npx gaspass-preflight`). 0.1.9 classifies EIP-5792 6xx status as `partial` (terminal, never plain failure) and bounds hung status polls by the wait deadline; 0.1.6 hardened the paymaster-service URL (https-only remote, no userinfo), bounded bundler responses (8 MiB) and redacted paymaster-RPC hook errors; 0.1.5 added the EIP-5792
 > `wallet_sendCalls` helper (`WALLET_SEND_CALLS.md`), a runnable
 > ERC-7677 paymaster RPC server example and integration templates
 > — see `CHANGELOG.md`.

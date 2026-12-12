@@ -1,6 +1,6 @@
 # CHANGELOG — GasPass
 
-## Round 11 proactive improvement + npm 0.1.8 (2026-12-12)
+## Round 11 proactive improvement + npm 0.1.9 (2026-12-12)
 
 - **S1 gap hunt (SDK):** `assessPaymasterServiceSupport` matched the
   `wallet_getCapabilities` chain key by exact string, so a wallet
@@ -15,7 +15,9 @@
   Asia/Dhaka still NO reply (only the Dec-12 sent mail + npm
   publish notices); competitor re-scan found no new Build Gasless
   submission (Pharos programmable-gas PR only), delta zero again.
-- **`gaspass-sdk` v0.1.8** published on npm (owner-approved patch;
+- **`gaspass-sdk` v0.1.9** published on npm as latest (owner-approved
+  patch; identical-code v0.1.8 also landed via the registry async
+  queue — both clean-install smoke verified, use 0.1.9;
   SDK changed). Counts: Foundry **1,891/0/0**, SDK **525/525**,
   app **1105**, demo v6. No form submission, email, spend or
   deployment in this round.
