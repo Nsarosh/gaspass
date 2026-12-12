@@ -310,7 +310,7 @@ export function ProofVerification() {
         <h2 className="proof-finder-title">How to read this record — five evidence states</h2>
         <div className="proof-finder-grid">
           {EVIDENCE_STATES.map((e) => (
-            <button key={e.state} type="button" className="proof-state" onClick={() => selectTab(e.tab)} aria-label={`${e.state} — open the ${TABS.find((t) => t.id === e.tab)?.label} tab`}>
+            <button key={e.state} type="button" className="proof-state" onClick={() => selectTab(e.tab)}>
               <Badge tone={e.tone}>{e.state}</Badge>
               <span className="proof-state-meaning">{e.meaning}</span>
               <span className="proof-state-where">Find it: {e.where} →</span>
