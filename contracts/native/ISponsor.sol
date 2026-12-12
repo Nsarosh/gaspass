@@ -13,20 +13,15 @@ pragma solidity ^0.8.24;
 ///         ChallengeSponsor `checkPayment` read-only at a stated block
 ///         and recorded Decision 0/8/9 boundary outcomes
 ///         (`evidence/challenge-sponsor/`, `evidence/native-willpay-adapter/`).
-///      2. `willPay(PaymentContext) returns (bool)` itself is documented
-///         ONLY in this repo's research report
-///         (`reports/ORIGINAL_CAPABILITY_GAP_RESEARCH.md`, Candidate D),
-///         which names it the protocol interface with selector
-///         `0x1e0cf379`. That selector was re-derived locally from the
-///         tuple expansion below and matches exactly:
-///         `cast sig "willPay((uint256,address,uint64,uint64,uint256,
-///         uint256,(address,uint256,bytes)[],bytes))"` -> `0x1e0cf379`.
-///         No primary Pharos source for `willPay` is in this repo, and
-///         older repo docs that call "willPay" GasPass-only terminology
-///         predate that research. This interface is therefore
-///         ABI-compatible *with the documented-in-repo shape*; it is NOT
-///         a claim that Pharos has published or endorsed this interface,
-///         and registration/funding remain organizer-gated (see
+///      2. `willPay(PaymentContext) returns (bool)` (selector
+///         `0x1e0cf379`, re-derived locally from the tuple expansion)
+///         is now confirmed by a primary organizer source: the
+///         starter kit (code-tsao/pharos-sponsored-tx-challenge-
+///         starter-kit v0.20.0) `ISponsor.sol` declares exactly this
+///         8-field context and selector for Atlantic v0.19.0, and the
+///         organizer's 2026-12-12 email directed GasPass to wire the
+///         SponsorRegistry lifecycle per that kit. Funding/allowlist
+///         decisions remain organizer-gated (see
 ///         `docs/NATIVE_WILLPAY_ADAPTER.md`).
 ///      3. `checkPayment` is the ChallengeSponsor preview shape:
 ///         `checkPayment(PaymentContext) -> (uint8 decision,
@@ -34,13 +29,13 @@ pragma solidity ^0.8.24;
 ///         0 Approved / 8 GasLimitTooHigh / 9 InsufficientBudget are the
 ///         only codes observed live; every other code an implementation
 ///         returns is a local extension and must be labelled as such.
-///      4. Mutability assumption: `willPay` is state-changing (it
-///         consumes the reserve upfront, mirroring the observed native
-///         semantics where the reserve is kept even if the target call
-///         reverts), while `checkPayment` is a pure preview (`view`).
-///         If the protocol instead expects a view-only `willPay`, this
-///         assumption must be corrected with the organizers before any
-///         registration — it is not verified live.
+///      4. Mutability: `willPay` is state-changing (starter-kit
+///         ISponsor declares it non-view; writes persist only on a
+///         canonical `true` return, and survive a target revert),
+///         while `checkPayment` is a GasPass/ChallengeSponsor preview
+///         (`view`), not part of the starter-kit interface. The node
+///         calls `willPay` as the recovered sender
+///         (`ctx.sender == msg.sender` is the trust anchor).
 interface ISponsor {
     /// @notice One call inside a sponsored transaction.
     /// @param to Target address.
@@ -97,17 +92,48 @@ interface ISponsor {
 }
 
 /// @title ISponsorRegistryView
-/// @notice Read-only SponsorRegistry views evidenced in-repo.
-/// @dev Only the views actually called by
+/// @notice Read-only SponsorRegistry views.
+/// @dev Views were first evidenced in-repo by
 ///      `evidence/challenge-sponsor/scripts/step0-readonly.mjs` against
-///      SponsorRegistry `0x6971878d08a820dcd2ac83a879752788ade4f6c5` are
-///      declared here. No registration, deposit, or withdrawal function
-///      is declared, because none is documented in this repo — inventing
-///      one would fabricate a protocol ABI. Organizer confirmation of
-///      the registration/funding ABI is a hard gate before any live use.
+///      SponsorRegistry `0x6971878d08a820dcd2ac83a879752788ade4f6c5`,
+///      and match the organizer starter kit
+///      (code-tsao/pharos-sponsored-tx-challenge-starter-kit v0.20.0,
+///      `tracks/01-policy-contract/contracts/ISponsor.sol`).
 interface ISponsorRegistryView {
     function lockedBalanceOf(address payer) external view returns (uint256);
     function maxGasPriceOf(address payer) external view returns (uint256);
-    function withdrawalOf(address payer) external view returns (uint256, uint256);
+    function withdrawalOf(address payer) external view returns (uint256 amount, uint256 readyBlock);
     function getWithdrawDelayBlocks() external view returns (uint256);
+}
+
+/// @title ISponsorRegistry
+/// @notice SponsorRegistry lifecycle ABI (organizer starter kit
+///         v0.20.0 + `docs/SPONSOR_POLICY_NOTES.md`, confirmed by
+///         organizer email 2026-12-12 asking GasPass to wire
+///         setMaxGasPrice / withdraw / claim / receive).
+/// @dev KEY SEMANTIC: every mutating call is keyed by `msg.sender` —
+///      the payer itself. A contract payer must therefore call these
+///      from its own address (owner-gated wrappers on the sponsor);
+///      an owner EOA calling the registry directly would configure
+///      the EOA as payer, not the sponsor contract. Only `lockFor`
+///      can fund another payer (the Track 1 organizer-funding path).
+///      Semantics per starter kit:
+///      - `setMaxGasPrice`: set this payer's gas-price cap BEFORE
+///        locking; raising it also raises the water level (locked
+///        balance must cover max-tx-per-block x max-gas-limit x cap;
+///        ~200 PROS at 10 gwei, ~400 PROS at 20 gwei on Atlantic).
+///        A sponsored tx whose maxFeePerGas exceeds the cap is
+///        rejected before inclusion.
+///      - `lock` / `lockFor`: lock native funds for self / a payer.
+///      - `withdraw(amount)`: FULL exit only — amount must equal the
+///        whole locked balance; sponsorship stops while pending.
+///      - `claim`: after `getWithdrawDelayBlocks()` blocks (256 on
+///        Atlantic) the registry pays the pending amount to the payer
+///        contract, which therefore needs a payable `receive()`.
+interface ISponsorRegistry is ISponsorRegistryView {
+    function lock() external payable;
+    function lockFor(address payer) external payable;
+    function setMaxGasPrice(uint256 maxGasPrice) external;
+    function withdraw(uint256 amount) external;
+    function claim() external;
 }

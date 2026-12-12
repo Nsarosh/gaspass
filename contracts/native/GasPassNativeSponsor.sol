@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
-import {ISponsor, ISponsorRegistryView} from "./ISponsor.sol";
+import {ISponsor, ISponsorRegistry, ISponsorRegistryView} from "./ISponsor.sol";
 
 /// @title GasPassNativeSponsor
 /// @notice Registration-ready, ABI-compatible native sponsor (Gap 4,
@@ -17,14 +17,18 @@ import {ISponsor, ISponsorRegistryView} from "./ISponsor.sol";
 ///         is untouched and no existing contract imports this one.
 ///
 /// @dev DESIGN / HONESTY BOUNDARIES (read first):
-///      1. NOT DEPLOYED, NOT REGISTERED, NOT FUNDED. This contract holds
-///         no funds and pays no gas. Live native sponsorship additionally
-///         requires organizer-gated payer registration and locked-balance
-///         funding in SponsorRegistry (~200 PROS water level per repo
-///         evidence; ChallengeSponsor's vault was ~410 PROS locked at a
-///         20 gwei cap). No live type-0x53 sponsorship is claimed. The
-///         exact organizer-gated steps are documented in
-///         `docs/NATIVE_WILLPAY_ADAPTER.md` ("Registration-ready package").
+///      1. NOT DEPLOYED, NOT FUNDED (as of this writing). The
+///         SponsorRegistry lifecycle IS wired (organizer email
+///         2026-12-12; starter kit v0.20.0): owner-only
+///         `setVaultMaxGasPrice` / `fundAndLock` / `requestVaultExit`
+///         / `claimVaultExit` / `sweepNative` plus payable `receive()`,
+///         because the registry keys every lifecycle call by
+///         msg.sender = this contract. Live native sponsorship still
+///         requires deployment, a registry cap, and locked balance
+///         above the water level (~200 PROS at a 10 gwei cap, ~400
+///         PROS at 20 gwei; Track 1 funding is organizer-decided).
+///         No live type-0x53 sponsorship is claimed until then. See
+///         `docs/NATIVE_WILLPAY_ADAPTER.md`.
 ///      2. ABI provenance is documented in `ISponsor.sol`: the
 ///         PaymentContext tuple is evidenced live via ChallengeSponsor
 ///         `checkPayment`; `willPay(...) returns (bool)` comes from the
@@ -44,13 +48,15 @@ import {ISponsor, ISponsorRegistryView} from "./ISponsor.sol";
 ///         calls on the `willPay`/`checkPayment` path. The registry
 ///         views are exposed as separate read-only helpers and are never
 ///         consulted inside the decision.
-///      5. CALLER MODEL (assumption, organizer to confirm): research
-///         records that the node calls `willPay` as the sender, so by
+///      5. CALLER MODEL (starter kit v0.20.0): the node calls
+///         `willPay` as the recovered sender, so by
 ///         default only `msg.sender == ctx.sender` may consume. The
-///         owner may instead set `protocolCaller` to the confirmed
-///         protocol/registry caller address. Once that model is
-///         confirmed the owner should also set
-///         `senderCallerAllowed = false` (protocol-only mode):
+///         owner may instead set `protocolCaller` if a different
+///         caller is ever confirmed. In that case the owner should
+///         also set `senderCallerAllowed = false` (protocol-only
+///         mode). NOTE: with the confirmed node-calls-as-sender
+///         model, sender-calling must stay enabled or no real
+///         sponsored transaction can consume:
 ///         otherwise the sender could call `willPay` directly and
 ///         pre-burn a (nonce, budget) pair outside any real sponsored
 ///         transaction, desyncing this ledger from the protocol-side
@@ -131,9 +137,16 @@ contract GasPassNativeSponsor is ISponsor {
     ///         only happen through the protocol path.
     bool public senderCallerAllowed = true;
 
-    /// @notice SponsorRegistry for read-only status helpers. Never read
-    ///         inside the willPay/checkPayment decision (determinism).
+    /// @notice SponsorRegistry for lifecycle calls and read-only
+    ///         status helpers. Never read inside the
+    ///         willPay/checkPayment decision (determinism). Repointing
+    ///         is blocked while funds are locked / an exit is pending
+    ///         in the current registry (see setSponsorRegistry).
     address public sponsorRegistry;
+
+    /// @dev Reentrancy latch for native-value exits (claim/sweep).
+    ///      Never touched on the willPay path.
+    bool private _nativeExitLocked;
 
     mapping(address => bool) public senderFrozen;
 
@@ -195,6 +208,11 @@ contract GasPassNativeSponsor is ISponsor {
     event ProtocolCallerSet(address indexed protocolCaller);
     event SenderCallerAllowedSet(bool allowed);
     event SponsorRegistrySet(address indexed sponsorRegistry);
+    event VaultMaxGasPriceSet(uint256 maxGasPrice);
+    event VaultFunded(uint256 amount);
+    event VaultExitRequested(uint256 amount);
+    event VaultExitClaimed(uint256 claimedAmount, uint256 sweptAmount);
+    event NativeSwept(address indexed to, uint256 amount);
     event WillPayApproved(
         address indexed sender, uint64 indexed nonce, uint256 gasLimit, uint256 maxFeePerGas, uint256 reserve
     );
@@ -211,6 +229,9 @@ contract GasPassNativeSponsor is ISponsor {
     error UnknownConsumption(address sender, uint64 nonce);
     error ConsumptionAlreadySettled(address sender, uint64 nonce);
     error RegistryNotSet();
+    error RegistryHasLockedFunds();
+    error TransferFailed();
+    error ReentrantNativeExit();
     error NoAuthorizedCaller();
     error BatchLengthMismatch();
 
@@ -285,10 +306,124 @@ contract GasPassNativeSponsor is ISponsor {
         return interfaceId == 0x01ffc9a7 || interfaceId == type(ISponsor).interfaceId;
     }
 
+    /// @notice Point lifecycle calls at a SponsorRegistry. Repointing
+    ///         away from a registry that still holds this sponsor's
+    ///         locked balance or a pending exit reverts: the funds
+    ///         are keyed to this contract in THAT registry, and
+    ///         repointing would orphan them (claim/withdraw would hit
+    ///         the new registry). If the current registry's views
+    ///         revert (e.g. a fat-fingered EOA before any funding),
+    ///         repointing stays possible so the owner can recover.
     function setSponsorRegistry(address sponsorRegistry_) external onlyOwner {
+        address current = sponsorRegistry;
+        if (current != address(0) && sponsorRegistry_ != current && current.code.length != 0) {
+            // Low-level staticcalls: a registry that does not answer
+            // its views (wrong address, pre-funding) must not brick
+            // repointing; only a verifiably non-zero locked/pending
+            // balance blocks it.
+            (bool okLocked, bytes memory lockedData) =
+                current.staticcall(abi.encodeCall(ISponsorRegistryView.lockedBalanceOf, (address(this))));
+            (bool okPending, bytes memory pendingData) =
+                current.staticcall(abi.encodeCall(ISponsorRegistryView.withdrawalOf, (address(this))));
+            uint256 lockedWei = okLocked && lockedData.length >= 32 ? abi.decode(lockedData, (uint256)) : 0;
+            uint256 pendingWei = okPending && pendingData.length >= 64 ? abi.decode(pendingData, (uint256)) : 0;
+            if (lockedWei != 0 || pendingWei != 0) revert RegistryHasLockedFunds();
+        }
         sponsorRegistry = sponsorRegistry_;
         emit SponsorRegistrySet(sponsorRegistry_);
     }
+
+    // ------------------------------------------------------------------
+    // SponsorRegistry lifecycle (owner only). The registry keys every
+    // mutating call by msg.sender, so these wrappers make THIS
+    // contract the payer of record; the owner EOA calling the
+    // registry directly would configure itself instead. Registry
+    // reverts bubble unchanged. None of this is read inside
+    // willPay/checkPayment (determinism note 4).
+    // ------------------------------------------------------------------
+    function _registry() internal view returns (ISponsorRegistry) {
+        address registry = sponsorRegistry;
+        if (registry == address(0)) revert RegistryNotSet();
+        return ISponsorRegistry(registry);
+    }
+
+    /// @notice Set this sponsor's registry gas-price cap. Call BEFORE
+    ///         locking funds: raising the cap also raises the water
+    ///         level the locked balance must stay above (~200 PROS at
+    ///         10 gwei, ~400 PROS at 20 gwei on Atlantic), and a
+    ///         sponsored tx whose maxFeePerGas exceeds the cap is
+    ///         rejected before inclusion. Zero passes through (it
+    ///         effectively disables sponsorship at the registry;
+    ///         `setFrozen` is the local equivalent).
+    function setVaultMaxGasPrice(uint256 maxGasPrice) external onlyOwner {
+        _registry().setMaxGasPrice(maxGasPrice);
+        emit VaultMaxGasPriceSet(maxGasPrice);
+    }
+
+    /// @notice Lock `msg.value` in the registry for this sponsor
+    ///         (self-funded path; organizers may instead `lockFor`
+    ///         this contract directly for Track 1 funding).
+    function fundAndLock() external payable onlyOwner {
+        if (msg.value == 0) revert ZeroAmount();
+        _registry().lockFor{value: msg.value}(address(this));
+        emit VaultFunded(msg.value);
+    }
+
+    /// @notice Start a FULL exit: withdraws the entire locked balance
+    ///         (the registry accepts nothing less). Sponsorship stops
+    ///         protocol-side while the exit is pending, so the local
+    ///         ledger freezes too — no willPay approval can burn
+    ///         sender budget for a tx the registry will reject. The
+    ///         owner unfreezes explicitly after claiming/re-funding.
+    function requestVaultExit() external onlyOwner {
+        ISponsorRegistry registry = _registry();
+        uint256 amount = registry.lockedBalanceOf(address(this));
+        if (amount == 0) revert ZeroAmount();
+        registry.withdraw(amount);
+        frozen = true;
+        emit FrozenSet(true, msg.sender);
+        emit VaultExitRequested(amount);
+    }
+
+    /// @notice Claim a matured exit (after the registry delay, 256
+    ///         blocks on Atlantic) and sweep the proceeds — plus any
+    ///         stray native balance — to the owner. If the owner
+    ///         cannot receive native value the whole call reverts and
+    ///         the exit stays claimable (transfer ownership first).
+    function claimVaultExit() external onlyOwner {
+        if (_nativeExitLocked) revert ReentrantNativeExit();
+        _nativeExitLocked = true;
+        uint256 balanceBefore = address(this).balance;
+        _registry().claim(); // pays this contract via receive()
+        uint256 claimed = address(this).balance - balanceBefore;
+        uint256 swept = address(this).balance;
+        if (swept != 0) {
+            (bool ok,) = payable(owner).call{value: swept}("");
+            if (!ok) revert TransferFailed();
+        }
+        _nativeExitLocked = false;
+        emit VaultExitClaimed(claimed, swept);
+    }
+
+    /// @notice Sweep any native balance held by this contract (stray
+    ///         transfers, post-claim residue) to `to`.
+    function sweepNative(address payable to) external onlyOwner {
+        if (to == address(0)) revert ZeroAddress();
+        if (_nativeExitLocked) revert ReentrantNativeExit();
+        uint256 amount = address(this).balance;
+        if (amount == 0) revert ZeroAmount();
+        _nativeExitLocked = true;
+        (bool ok,) = to.call{value: amount}("");
+        if (!ok) revert TransferFailed();
+        _nativeExitLocked = false;
+        emit NativeSwept(to, amount);
+    }
+
+    /// @notice Receives registry claim proceeds (and any plain native
+    ///         transfer; sweep with `sweepNative`). Deliberately
+    ///         empty: no state write, no event, nothing that can fail
+    ///         or serialize sponsored transactions.
+    receive() external payable {}
 
     // ------------------------------------------------------------------
     // Freeze: guardian or owner may freeze; only the owner may
@@ -450,6 +585,32 @@ contract GasPassNativeSponsor is ISponsor {
         return (
             registry.lockedBalanceOf(address(this)),
             registry.maxGasPriceOf(address(this)),
+            registry.getWithdrawDelayBlocks()
+        );
+    }
+
+    /// @notice Full registry vault status incl. pending-exit state:
+    ///         a non-zero `pendingExitWei` means this payer is exiting
+    ///         and sponsors nothing new until claimed.
+    function vaultStatus()
+        external
+        view
+        returns (
+            uint256 lockedWei,
+            uint256 maxGasPriceWei,
+            uint256 pendingExitWei,
+            uint256 exitReadyBlock,
+            uint256 withdrawDelayBlocks
+        )
+    {
+        if (sponsorRegistry == address(0)) revert RegistryNotSet();
+        ISponsorRegistryView registry = ISponsorRegistryView(sponsorRegistry);
+        (pendingExitWei, exitReadyBlock) = registry.withdrawalOf(address(this));
+        return (
+            registry.lockedBalanceOf(address(this)),
+            registry.maxGasPriceOf(address(this)),
+            pendingExitWei,
+            exitReadyBlock,
             registry.getWithdrawDelayBlocks()
         );
     }
