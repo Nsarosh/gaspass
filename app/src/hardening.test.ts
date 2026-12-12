@@ -484,6 +484,12 @@ eq('csp blocks garbage', rpcOriginAllowedByCsp('not a url'), false);
     'fetch https://user:pass@rpc.example/v2/KEY123?apiKey=ABC failed {"token":"tok-9"}',
   );
   check('adapter error text redacts credentials', !s.includes('pass@') && !s.includes('KEY123') && !s.includes('ABC') && !s.includes('tok-9'), s);
+  // top1-s3 QA: live UNKNOWN banner dumped raw viem boilerplate
+  // (URL/Request body/Details/Version) twice on the first screen.
+  const v = sanitizeAdapterErrorText(
+    'HTTP request failed. URL: https://rpc.example Request body: {"method":"eth_chainId"} Details: Failed to fetch Version: viem@2.58.10',
+  );
+  check('adapter error text strips viem boilerplate', v === 'HTTP request failed.', v);
 
   const a1 = { source: 'live' };
   const a2 = { source: 'live' };

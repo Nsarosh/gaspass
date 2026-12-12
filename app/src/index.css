@@ -3858,7 +3858,7 @@ table.data tbody tr:hover td{background:var(--elevated)}
 /* Brand block is the white panel in dark theme (black rail in
    light); expanded status axes join the summary panel seamlessly. */
 html[data-theme='dark'] .brand{background:#ffffff;border-bottom:0}
-htmlhtml[data-theme='dark'] .brand-tag{color:#a9bdd6}
+html[data-theme='dark'] .brand-tag{color:#a9bdd6}
 html[data-theme='dark'] .brand-mark{background:#000000;color:#ffffff}
 html[data-theme='dark'] .sidebar-close{color:#000000}
 .env-bar.env-expanded .env-summary{
@@ -4018,3 +4018,18 @@ html[data-theme='dark'] .brand{background:#0a1c34}
 .gauge-readout{margin-top:-34px;font-size:24px;font-weight:700}
 [data-theme='light'] :is(.premium-exec,.premium-proof) :is(.editorial-eyebrow,.secondary,.premium-label,.premium-sub,.premium-src,.premium-unit,.dv-legend-label,.dv-limit-caption,.warn){color:#374151}
 [data-theme='light'] .premium-cell :is(.premium-value,.premium-hero-value),[data-theme='light'] :is(.premium-exec .trust-pill,.premium-src){color:#111827;background:#fff}
+
+/* ---- top1-s3 QA fixes (2026-12-13) ---- */
+/* Sidebar pill labels wrapped to two lines (Trust & Reputation,
+   Sponsor Intelligence), making uneven pill heights. */
+.nav-item{font-size:13.5px;gap:10px;padding-inline:12px}
+/* Hero stat (52px) wrapped "25.0000 / PHRS" to two lines while
+   sibling stats stayed one line — unbalanced ledger row. */
+.metric-card.hero-figure .metric-value{font-size:clamp(32px,3.4vw,46px);white-space:nowrap}
+.premium-cell{min-width:0}
+/* 320px topnav: title truncated to 3-4 chars (59px for a 126px
+   title) by five icon buttons. Shortcuts help is reachable via
+   "?" key + sidebar checklist; the sub-line repeats the h1. */
+@media(max-width:760px){.topnav [aria-label='Keyboard shortcuts'],.topnav [aria-label='Switch to light mode'],.topnav [aria-label='Switch to dark mode']{display:none}
+.topnav-sub{display:none}.topnav{gap:6px;padding:0 10px}
+.topnav-title{font-size:14px;white-space:normal;text-overflow:clip;line-height:1.15}}
