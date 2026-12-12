@@ -41,8 +41,10 @@ import { CountBars, DistributionBar } from '../components/overviewCharts';
 import { CompositionLegend, CompositionStrip, OutcomeTicks, ShareBar } from '../components/dataviz';
 import {
   LIVE_EVIDENCE_SOURCE, LIVE_OPS, accountingTotals, formatGwei, formatGweiAsPhrs,
-  opAccounting, verifyLiveEvidence,
+  formatWeiExact, gweiToWei, opAccounting, verifyLiveEvidence,
 } from '../data/liveEvidence';
+import { CONTRACT_SIZES } from '../data/proofEvidence';
+import { JUDGE_STEPS } from '../judgePath';
 import { derivePosture, snapshotPosture, VERIFIED_DEPLOYMENT_RECORD } from '../trust';
 import { UNLIMITED } from '../adapter';
 import { PostureBlock, ProvenanceLine, TrustStatePill } from '../components/TrustStatus';
@@ -317,25 +319,26 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
           below still names its own source. The verdict word is the
           shared posture model — UNKNOWN while unread/demo, never a
           decorative HEALTHY. */}
-      <div className="page-head premium-page-head editorial-section inverse-panel">
+      <div className="page-head premium-page-head editorial-section inverse-panel top1-hero">
         <div className="editorial-grid">
           <div>
             <p className="editorial-eyebrow"> GasPass · Pharos Atlantic · Read only inspection</p>
             <p
               className="display-title"
               aria-hidden="true"
-              style={{ fontSize: 'clamp(3rem, 7.2vw, 6.25rem)', lineHeight: 0.95, letterSpacing: '-0.035em', textTransform: 'uppercase', margin: '0.18em 0 0.12em', whiteSpace: 'nowrap' }}
+              style={{ fontSize: 'clamp(2.1rem, 4vw, 3.4rem)', lineHeight: 0.95, letterSpacing: '-0.035em', textTransform: 'uppercase', margin: '0.12em 0 0.08em', whiteSpace: 'nowrap' }}
             >
               GasPass
             </p>
             <h1>Overview</h1>
-            <p>Gas sponsorship with a hard ceiling — caps and reservations bound the worst case before a transaction runs; settlement reconciles to the wei after it.</p>
+            <p><strong>What:</strong> ERC-4337 gas-sponsorship infrastructure — a paymaster sponsors UserOperation gas under per-policy budgets, quotas and reservations, so users transact without holding gas money.</p>
+            <p><strong>Why the model matters:</strong> the sponsor&rsquo;s worst case is bounded <em>before</em> execution by caps and reservations, not discovered after; settlement then reconciles to the wei (I1 below) — without that ceiling, sponsorship is an open-ended drain.</p>
           </div>
           <div>
             <p className="editorial-eyebrow"> Current verdict</p>
             <p
               className="hero-figure"
-              style={{ fontSize: 'clamp(2rem, 4.2vw, 3.5rem)', lineHeight: 1.02, letterSpacing: '-0.03em', textTransform: 'uppercase', margin: '0.25em 0', textWrap: 'balance' }}
+              style={{ fontSize: 'clamp(1.5rem, 3vw, 2.4rem)', lineHeight: 1.02, letterSpacing: '-0.03em', textTransform: 'uppercase', margin: '0.18em 0', textWrap: 'balance' }}
             >
               {posture.state}
             </p>
@@ -345,13 +348,44 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
                 ? 'DEMO — sample data on this screen; the verified record below is historical evidence, not a live value.'
                 : 'Live chain reads by default; anything unread stays UNKNOWN below, never estimated.'}
             </p>
+            <p className="top1-network" aria-label="Network and RPC status">
+              <strong>Network:</strong> Pharos Atlantic · chain {VERIFIED_DEPLOYMENT_RECORD.chainId}
+              {' · '}
+              {demo
+                ? <>RPC <strong>NOT CONNECTED</strong> — demo mode attempts no connection</>
+                : connection.loading
+                  ? <>RPC <strong>UNKNOWN</strong> — check in flight</>
+                  : connection.data?.status === 'connected'
+                    ? <>RPC <strong>connected</strong>{connection.data.chainId !== undefined ? ` · reported chain ${connection.data.chainId}` : ''}{connection.data.blockNumber !== undefined ? ` · block ${connection.data.blockNumber.toLocaleString('en-US')}` : ''}</>
+                    : <>RPC <strong>UNKNOWN / NOT CONNECTED</strong> — current values below stay UNKNOWN, never stale</>}
+              {!demo && connection.data?.rpcUrl ? <><br /><code className="mono top1-rpc">{connection.data.rpcUrl}</code></> : null}
+            </p>
             <nav className="overview-jump no-print" aria-label="On this screen">
               <button type="button" className="premium-jump" onClick={() => jumpTo('verified-ops')}> Verified ops</button>
               <button type="button" className="premium-jump" onClick={() => jumpTo('key-ledgers')}> Key ledgers</button>
               <button type="button" className="premium-jump" onClick={() => { if (checklistRef.current) checklistRef.current.open = true; jumpTo('judge-checklist'); }}> Judge checklist</button>
+              <a className="premium-jump" href="#/proof"> Proof &amp; Verification</a>
+              <a className="premium-jump" href="#/proof?tab=limitations"> Limitations</a>
             </nav>
           </div>
         </div>
+        {/* 2-minute judge journey, discoverable in the first viewport:
+            the same five steps as the checklist below, each linking to
+            its evidence; the checklist states what each does not prove. */}
+        <nav className="top1-journey" aria-label="Verify in 2 minutes — judge journey">
+          <p className="top1-journey-head"><strong>Verify in ~2 minutes</strong> <span>— five checks; each states what it does <em>not</em> prove in the checklist below.</span></p>
+          <ol className="top1-journey-steps">
+            {JUDGE_STEPS.map((step, i) => (
+              <li key={step.title}>
+                <a href={step.href} {...(step.external ? { target: '_blank', rel: 'noreferrer' } : {})}>
+                  <span className="top1-step-n num" aria-hidden="true">{i + 1}</span>
+                  <span className="top1-step-title">{step.title}</span>
+                  <span className="top1-step-budget num">{step.budget}</span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
       </div>
 
       {/* Executive first screen: status + tabular metric ledger.
@@ -366,8 +400,8 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
           <a href="#/proof">Proof &amp; Verification →</a>
           <a href="#/security">Security Center →</a>
         </div>
-        <div className="premium-ledger">
-          <div className="premium-cell premium-hero">
+        <div className="premium-ledger top1-ledger">
+          <div className="premium-cell premium-hero top1-tier-primary">
             <div className="premium-label">Available to queried user <span className="premium-src">{demo ? 'Demo sample' : 'On-chain read'}</span></div>
             <div className={`premium-hero-value hero-figure num${!budget.data && !budget.loading ? ' is-unknown' : ''}`} aria-busy={budget.loading || undefined}>
               {budget.data
@@ -378,9 +412,16 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
               {budget.data
                 ? budget.data.unlimited
                   ? 'No global budget cap on this policy (sponsorBudget = 0).'
-                  : `of ${formatWei(budget.data.total)} total · ${formatWei(budget.data.spent)} spent · ${formatWei(budget.data.reservedForQueriedUser)} reserved (per-user availability; other users’ reservations not subtracted)`
+                  : 'Per-user availability — other users’ reservations are not subtracted.'
                 : budget.loading ? 'Reading budget…' : 'Budget unread — see the error below; nothing is estimated.'}
             </div>
+            {budget.data && !budget.data.unlimited ? (
+              <dl className="top1-trio num" aria-label="Sponsor budget: total, spent, reserved">
+                <div><dt>Total budget</dt><dd>{formatWei(budget.data.total)}</dd></div>
+                <div><dt>Spent</dt><dd>{formatWei(budget.data.spent)}</dd></div>
+                <div><dt>Reserved (queried user)</dt><dd>{formatWei(budget.data.reservedForQueriedUser)}</dd></div>
+              </dl>
+            ) : null}
             <div className="budget-gauge" role="img" aria-label={utilizationPct === null ? 'Budget utilisation unknown' : `Budget utilisation ${utilizationPct.toFixed(1)} percent spent`}>
               <svg viewBox="0 0 120 68" aria-hidden="true">
                 <path d="M10 62 A50 50 0 0 1 110 62" className="gauge-track" />
@@ -401,8 +442,8 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
               </div>
             ) : null}
           </div>
-          <div className="premium-cell">
-            <div className="premium-label">Deposit <span className="premium-src">{demo ? 'Demo sample' : 'On-chain read'}</span></div>
+          <div className="premium-cell top1-tier-primary">
+            <div className="premium-label">EntryPoint deposit <span className="premium-src">{demo ? 'Demo sample' : 'On-chain read'}</span></div>
             <div className={`premium-value num${!paymaster.data && !paymaster.loading ? ' is-unknown' : ''}`} aria-busy={paymaster.loading || undefined}>{paymaster.data ? formatWeiShort(paymaster.data.deposit) : paymaster.loading ? <span className="premium-reading">Reading…</span> : 'UNKNOWN'}</div>
             <div className="premium-sub">
               {paymaster.data ? (
@@ -410,13 +451,13 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
                   <span className={`dv-status ${paymaster.data.isLive && !paymaster.data.paused ? 'ok' : 'warn'}`}>
                     {paymaster.data.isLive && !paymaster.data.paused ? 'Paymaster live' : 'Paymaster not live'}
                   </span>
-                  {' '}· EntryPoint deposit · {paymaster.data.mechanismId}
+                  {' '}· {paymaster.data.mechanismId}{paymaster.data.paused ? ' · paused' : ''} · physical backstop behind the registry budget
                 </>
               ) : paymaster.loading ? 'Reading EntryPoint deposit…' : 'Deposit unread — not estimated.'}
             </div>
           </div>
-          <div className="premium-cell">
-            <div className="premium-label">Verified ops <span className="premium-src">Verified record</span></div>
+          <div className="premium-cell top1-tier-secondary">
+            <div className="premium-label">Verified UserOps <span className="premium-src">Verified record</span></div>
             <div className="premium-value num">{includedLive} / {LIVE_OPS.length} <span className="premium-unit">included</span></div>
             <OutcomeTicks
               ariaLabel="Verified live operations by outcome"
@@ -428,7 +469,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
             />
             <div className="premium-sub">op1 failed (AA95 out of gas); op4/op5 real target calls via direct handleOps, bundler unproven. No indexer — nothing beyond these five is claimed.</div>
           </div>
-          <div className="premium-cell">
+          <div className="premium-cell top1-tier-secondary">
             <div className="premium-label">I1 identity <span className="premium-src">Computed</span></div>
             <div className="premium-value num">{formatGwei(liveTotals.settledGwei).replace(' gwei', '')} <span className="premium-unit">gwei</span></div>
             <div className="premium-composition compact">
@@ -446,16 +487,26 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
                 ]}
               />
             </div>
-            <div className="premium-sub">{liveFailures.length === 0 ? 'Settled total — realised + unspent = settled, holds wei-exact.' : `FAILS: ${liveFailures.join('; ')}`}</div>
+            <div className="premium-sub num top1-i1-eq">
+              Realised {formatGwei(liveTotals.realisedGwei)} + Unspent {formatGwei(liveTotals.unspentGwei)} = Settled {formatGwei(liveTotals.settledGwei)} ({formatWeiExact(gweiToWei(liveTotals.settledGwei))})
+            </div>
+            <div className="premium-sub">{liveFailures.length === 0 ? 'Holds wei-exact, recomputed in-app — not a hardcoded PASS.' : `FAILS: ${liveFailures.join('; ')}`}</div>
           </div>
-          <div className="premium-cell">
-            <div className="premium-label">Runway <span className="premium-src">{demo ? 'Verified record' : 'Estimate'}</span></div>
+          <div className="premium-cell top1-tier-tertiary">
+            <div className="premium-label">Runway (estimate) <span className="premium-src">{demo ? 'Verified record' : 'Estimate'}</span></div>
             <div className={`premium-value num${runway.status !== 'known' ? ' is-unknown' : ''}`}>{runway.status === 'known' ? `~${runway.opsRemaining?.toLocaleString('en-US')}` : 'UNKNOWN'} {runway.status === 'known' ? <span className="premium-unit">ops</span> : null}</div>
             <div className="premium-sub">
               {runway.status === 'known' && runway.meanBurnWei !== null
                 ? <>Mean realised burn <span className="num">{formatWeiShort(runway.meanBurnWei)}</span> / op over {runway.sampleOps} settled live ops. </>
                 : null}
               {demo ? 'Recorded unit deposit ÷ mean realised burn of settled live ops. Estimate only.' : 'Live-read deposit ÷ mean realised burn of settled live ops. Estimate only.'}
+            </div>
+          </div>
+          <div className="premium-cell top1-tier-tertiary">
+            <div className="premium-label">Paymaster bytecode <span className="premium-src">Verified record</span></div>
+            <div className="premium-value num">{CONTRACT_SIZES.livePaymaster.toLocaleString('en-US')} <span className="premium-unit">B</span></div>
+            <div className="premium-sub num">
+              {CONTRACT_SIZES.livePaymasterMargin.toLocaleString('en-US')} B margin under the EIP-170 limit of {CONTRACT_SIZES.eip170Limit.toLocaleString('en-US')} B, verified by <code className="mono">eth_getCode</code> — a dated record, not a live read in this session.
             </div>
           </div>
         </div>
@@ -468,6 +519,80 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
           commit <code className="mono">{VERIFIED_DEPLOYMENT_RECORD.commitShort}</code> · VerifyDeployment {VERIFIED_DEPLOYMENT_RECORD.result}
         </p>
       </section>
+
+
+      {/* Evidence taxonomy: implemented / verified / historical /
+          unavailable / limited are different claims and are never
+          merged into one verdict. */}
+      <section className="editorial-section top1-taxonomy" aria-label="What is implemented, verified, historical, unavailable, and limited">
+        <div className="section-head">
+          <h2>Claims, separated by kind</h2>
+          <span className="section-sub">Implemented ≠ verified ≠ historical; unavailable and limited are stated, not hidden</span>
+        </div>
+        <div className="top1-taxonomy-grid">
+          <div className="top1-taxonomy-cell">
+            <h3><span className="top1-kind">Implemented</span></h3>
+            <ul>
+              <li>Policy caps, quotas and reservations bound sponsor spend before execution.</li>
+              <li>Settlement accounting with the I1 identity (realised + unspent = settled).</li>
+              <li>Per-operation target/selector grants on the proof and full-stack units.</li>
+            </ul>
+            <a href="#/proof">Proof &amp; Verification →</a>
+          </div>
+          <div className="top1-taxonomy-cell">
+            <h3><span className="top1-kind">Verified</span></h3>
+            <ul>
+              <li>{LIVE_OPS.length} live UserOps on record (op1–op5), {includedLive} included; I1 holds wei-exact.</li>
+              <li>VerifyDeployment {VERIFIED_DEPLOYMENT_RECORD.result} for the deployment record.</li>
+              <li>Paymaster bytecode {CONTRACT_SIZES.livePaymaster.toLocaleString('en-US')} B via <code className="mono">eth_getCode</code>.</li>
+            </ul>
+            <a href="#/proof?tab=userops">Verified ops evidence →</a>
+          </div>
+          <div className="top1-taxonomy-cell">
+            <h3><span className="top1-kind">Historical</span></h3>
+            <ul>
+              <li>Deployment record: {VERIFIED_DEPLOYMENT_RECORD.network}, chain {VERIFIED_DEPLOYMENT_RECORD.chainId}, commit <code className="mono">{VERIFIED_DEPLOYMENT_RECORD.commitShort}</code>.</li>
+              <li>Monitor snapshot and recorded deposits are dated evidence, not current health.</li>
+              <li>{demo ? 'DEMO values on this screen are samples, never chain reads.' : 'Anything unread in this session stays UNKNOWN, never backfilled from history.'}</li>
+            </ul>
+            <a href="#/proof">Deployment record →</a>
+          </div>
+          <div className="top1-taxonomy-cell">
+            <h3><span className="top1-kind">Unavailable</span></h3>
+            <ul>
+              <li>Full transaction history — no indexer; only the five verified ops are stated.</li>
+              <li>No public ERC-4337 bundler claim (op4/op5 used direct <code className="mono">handleOps</code>).</li>
+              <li>Daily gas consumption and gas savings are not measured — no series is invented.</li>
+            </ul>
+            <a href="#/transactions">Look up a hash instead →</a>
+          </div>
+          <div className="top1-taxonomy-cell">
+            <h3><span className="top1-kind">Limited</span></h3>
+            <ul>
+              <li>R-23 closed on the closure unit only; streams OFF on dashboard-read units.</li>
+              <li>QuotaEngine advisory-only; PostOpRevertReason live decoding not proven.</li>
+              <li>Singleton/unit remain scope-blind; no production-ready claim.</li>
+            </ul>
+            <a href="#/proof?tab=limitations">Full limitations →</a>
+          </div>
+        </div>
+      </section>
+
+      <FirstScreenProof
+        source={adapter.source}
+        connectionStatus={connection.data?.status ?? null}
+        connectionLoading={connection.loading}
+        blockNumber={connection.data?.blockNumber}
+      />
+
+        {/* Judge checklist immediately after the proof strip —
+            discoverable without hunting; summary stays visible. */}
+        <details className="detail-block premium-checklist editorial-section" id="judge-checklist" ref={checklistRef}>
+          <summary><span> Judge checklist <span className="detail-sub">— five checks, about two minutes; each states what it does not prove</span></span></summary>
+          <div className="detail-body">
+            <JudgeChecklist />
+          </div>
+        </details>
 
       {/* Verified ops, compact: the bounded record in both modes,
           labelled historical; full evidence on Proof. */}
@@ -534,12 +659,6 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
         </p>
       </section>
 
-      <FirstScreenProof
-        source={adapter.source}
-        connectionStatus={connection.data?.status ?? null}
-        connectionLoading={connection.loading}
-        blockNumber={connection.data?.blockNumber}
-      />
 
       {loading ? (
         <div className="metric-grid section-gap" aria-busy="true" aria-label="Loading key ledgers">
@@ -552,6 +671,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
           <div className="section-head editorial-section" id="key-ledgers" tabIndex={-1}><h2>Key ledgers</h2><span className="section-sub">Every value names its source; unavailable is stated, never zero-filled</span></div>
           {/* Metric cards — every value names its source */}
           <div className="metric-grid premium-metrics">
+            <h3 className="top1-metric-group">Operations — {demo ? 'demo sample rows' : 'verified record (no indexer)'} <span>secondary to the budget/deposit ledgers above</span></h3>
             <MetricCard
               label="Total sponsored gas"
               icon="gauge"
@@ -598,8 +718,9 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
               }
               source={ops?.avgGas !== null && ops?.avgGas !== undefined ? ops.source : 'unavailable'}
             />
+            <h3 className="top1-metric-group">Balances, quota &amp; policy — {demo ? 'demo sample' : 'current on-chain read'} <span>unavailable stays unavailable, never zero</span></h3>
             <MetricCard
-              label="Sponsor balance"
+              label="Sponsor balance (EntryPoint deposit)"
               icon="wallet"
               value={paymaster.data ? formatWeiShort(paymaster.data.deposit) : '—'}
               sub="EntryPoint deposit — the physical backstop behind the registry budget"
@@ -965,14 +1086,6 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
         </>
       ) : null}
 
-        {/* Secondary, below the fold: judge checklist collapsed,
-            planner and narrative on demand. */}
-        <details className="detail-block premium-checklist editorial-section" id="judge-checklist" ref={checklistRef}>
-          <summary><span> Judge checklist <span className="detail-sub">— five checks, about two minutes; each states what it does not prove</span></span></summary>
-          <div className="detail-body">
-            <JudgeChecklist />
-          </div>
-        </details>
 
         <details className="detail-block editorial-section cinematic-panel">
           <summary><span> Runway planner <span className="detail-sub">— sponsor decision panel, from the same budget + deposit reads</span></span></summary>

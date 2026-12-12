@@ -4131,3 +4131,43 @@ html[data-theme='light'] .cinematic-panel .premium-cell .dv-legend,
 html[data-theme='light'] .inverse-panel .premium-cell .dv-legend{color:#2c565a}
 body{background-color:var(--bg)}
 [data-theme='dark'] body{background-color:var(--bg)}
+/* top1-s1 Overview judge journey + hierarchy (scoped; palette/fonts
+   untouched — existing variables and currentColor only). */
+.top1-network{font-size:13px;line-height:1.55;margin-top:10px;overflow-wrap:anywhere}
+.top1-rpc{font-size:12px;overflow-wrap:anywhere}
+.top1-journey{margin-top:18px;padding-top:14px;border-top:1px solid color-mix(in srgb,currentColor 30%,transparent)}
+.top1-journey-head{margin:0 0 10px;font-size:13.5px}
+.top1-journey-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.top1-journey-steps a{display:flex;flex-direction:column;gap:3px;min-height:44px;padding:10px 12px;border:1px solid color-mix(in srgb,currentColor 30%,transparent);border-radius:var(--radius-md);color:inherit;text-decoration:none}
+.top1-journey-steps a:hover{text-decoration:underline;text-underline-offset:3px}
+.top1-journey-steps a:focus-visible,.top1-taxonomy-cell a:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.top1-step-n{font-size:12px;font-weight:700;opacity:.75}
+.top1-step-title{font-size:13.5px;font-weight:600;line-height:1.35}
+.top1-step-budget{font-size:12px;opacity:.75}
+.top1-hero{padding:clamp(20px,3vw,36px)}
+.top1-hero p{margin-top:8px;margin-bottom:0}
+.premium-ledger.top1-ledger{grid-template-columns:repeat(4,minmax(0,1fr))}
+.premium-ledger.top1-ledger .premium-cell{grid-column:auto}
+.premium-ledger.top1-ledger .premium-hero,.premium-ledger.top1-ledger .premium-cell:nth-child(4){grid-column:span 2}
+.top1-tier-primary .premium-value{font-size:30px}
+.top1-tier-tertiary .premium-value{font-size:18px}
+.top1-tier-tertiary .premium-label{opacity:.85}
+.top1-trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 14px;margin:12px 0 4px}
+.top1-trio dt{font-size:11.5px;color:var(--text-muted)}
+.top1-trio dd{margin:2px 0 0;font-size:13.5px;font-weight:600;overflow-wrap:anywhere}
+.top1-i1-eq{font-weight:600;color:var(--text)}
+.top1-taxonomy{margin-bottom:14px}
+.top1-taxonomy-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--surface);overflow:hidden}
+.top1-taxonomy-cell{padding:16px;min-width:0;border-left:1px solid var(--border)}
+.top1-taxonomy-cell:first-child{border-left:0}
+.top1-taxonomy-cell h3{margin:0 0 10px;font-size:13px}
+.top1-kind{display:inline-block;padding:3px 9px;border:1px solid var(--border-strong);border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.top1-taxonomy-cell ul{margin:0 0 12px;padding-left:17px;font-size:13px;line-height:1.55;color:var(--text-secondary)}
+.top1-taxonomy-cell li{margin-bottom:7px;overflow-wrap:anywhere}
+.top1-taxonomy-cell a{font-size:13px;font-weight:500}
+.top1-metric-group{grid-column:1/-1;margin:14px 0 2px;font-size:13px;font-weight:700}
+.top1-metric-group span{font-weight:400;color:var(--text-muted);font-size:12.5px}
+@media(max-width:1100px){.top1-taxonomy-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.top1-taxonomy-cell{border-top:1px solid var(--border)}.top1-taxonomy-cell:nth-child(-n+2){border-top:0}.top1-taxonomy-cell:nth-child(odd){border-left:0}.top1-journey-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.premium-ledger.top1-ledger{grid-template-columns:1fr 1fr}.premium-ledger.top1-ledger .premium-hero{grid-column:1/-1}.premium-ledger.top1-ledger .premium-cell:nth-child(4){grid-column:1/-1}.top1-tier-primary .premium-value{font-size:24px}.top1-trio{grid-template-columns:1fr}}
+@media(max-width:620px){.top1-taxonomy-grid,.top1-journey-steps{grid-template-columns:1fr}.top1-taxonomy-cell{border-left:0;border-top:1px solid var(--border)}.top1-taxonomy-cell:first-child{border-top:0}.top1-journey-steps a{min-height:48px}}
+@media print{.top1-journey{display:none}}
