@@ -43,8 +43,12 @@ export function CountBars({
   const padT = 18;
   const gap = 6;
   const bw = (w - gap * (points.length - 1)) / points.length;
+  const totalCount = points.reduce((s, p) => s + Math.max(0, p.value), 0);
   return (
-    <div>
+    <figure className="cinematic-panel" style={{ margin: 0 }}>
+    <figcaption className="editorial-eyebrow">
+      <span className="section-index">FIG.</span> {ariaLabel} · max {formatChartNumber(max)} · total {formatChartNumber(totalCount)} over {points.length} day{points.length === 1 ? '' : 's'}
+    </figcaption>
     <svg
       width="100%"
       viewBox={`0 0 ${w} ${h}`}
@@ -52,7 +56,7 @@ export function CountBars({
       aria-label={`${ariaLabel} (${yLabel}, max ${formatChartNumber(max)})`}
       style={{ display: 'block', height: 'auto' }}
     >
-      <text x="0" y="11" fill="var(--text-muted)" fontSize="11">{yLabel}</text>
+      <text x="0" y="11" fill="var(--text-muted)" fontSize="11" fontWeight="600" letterSpacing="0.08em" style={{ textTransform: 'uppercase' }}>{yLabel}</text>
       {[1, 0.5].map((f) => {
         const gy = h - padB - (h - padB - padT) * f;
         return (
@@ -75,7 +79,7 @@ export function CountBars({
           <g key={p.label}>
             <title>{`${p.label}: ${formatChartNumber(v)}${p.detail ? ` · ${p.detail}` : ''}`}</title>
             {v > 0 ? (
-              <rect x={x} y={y} width={bw} height={barH} rx={2} fill={color} opacity={isMax ? 1 : 0.72} />
+              <rect x={x} y={y} width={bw} height={barH} rx={0} fill={color} opacity={isMax ? 1 : 0.45} />
             ) : (
               <rect x={x} y={h - padB - 2} width={bw} height={2} fill="var(--border-strong)" />
             )}
@@ -92,7 +96,7 @@ export function CountBars({
       })}
     </svg>
     <ChartProvenance provenance={provenance} />
-    </div>
+    </figure>
   );
 }
 
@@ -111,9 +115,13 @@ export function DistributionBar({
   const total = segments.reduce((s, x) => s + x.count, 0);
   if (total === 0) return <ChartEmpty title="No distribution to chart" body="All segment counts are zero, so no distribution bar is drawn." />;
   return (
-    <div>
+    <figure className="cinematic-panel" style={{ margin: 0 }}>
+    <figcaption className="editorial-eyebrow">
+      <span className="section-index">FIG.</span> {ariaLabel} · {formatChartNumber(total)} total
+    </figcaption>
     <div
       className="dist-bar"
+      style={{ height: 20, borderRadius: 0 }}
       role="img"
       aria-label={`${ariaLabel}: ${segments.map((s) => `${s.label} ${s.count}`).join(', ')} of ${total}`}
     >
@@ -121,7 +129,7 @@ export function DistributionBar({
         <span
           key={s.label}
           title={`${s.label}: ${s.count} of ${total} (${(((s.count / total) * 100).toFixed(1))}%)`}
-          style={{ width: `${(s.count / total) * 100}%`, background: s.color, minWidth: s.count > 0 ? 3 : 0 }}
+          style={{ width: `${(s.count / total) * 100}%`, background: s.color, minWidth: s.count > 0 ? 3 : 0, height: '100%' }}
         />
       ))}
     </div>
@@ -131,7 +139,7 @@ export function DistributionBar({
       ))}
     </div>
     <ChartProvenance provenance={provenance} />
-    </div>
+    </figure>
   );
 }
 

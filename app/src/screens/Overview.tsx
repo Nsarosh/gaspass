@@ -311,25 +311,56 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
   const src: SourceKind = demo ? 'demo' : 'onchain';
 
   return (
-    <div className="premium-overview">
-      <div className="page-head premium-page-head">
-        <div>
-          <h1>Overview</h1>
-          <p>Gas sponsorship with a hard ceiling — caps and reservations bound the worst case before a transaction runs; settlement reconciles to the wei after it.</p>
+    <div className="premium-overview cinematic-overview">
+      {/* Cinematic editorial hero: the wordmark-scale headline and the
+          computed current verdict carry the first screen; every figure
+          below still names its own source. The verdict word is the
+          shared posture model — UNKNOWN while unread/demo, never a
+          decorative HEALTHY. */}
+      <div className="page-head premium-page-head editorial-section inverse-panel">
+        <div className="editorial-grid">
+          <div>
+            <p className="editorial-eyebrow"><span className="section-index">00</span> GasPass · Pharos Atlantic · Read-only inspection</p>
+            <p
+              className="display-title"
+              aria-hidden="true"
+              style={{ fontSize: 'clamp(3.25rem, 11vw, 7.5rem)', lineHeight: 0.9, letterSpacing: '-0.04em', textTransform: 'uppercase', margin: '0.15em 0', overflowWrap: 'anywhere' }}
+            >
+              GasPass
+            </p>
+            <h1>Overview</h1>
+            <p>Gas sponsorship with a hard ceiling — caps and reservations bound the worst case before a transaction runs; settlement reconciles to the wei after it.</p>
+          </div>
+          <div>
+            <p className="editorial-eyebrow"><span className="section-index">00</span> Current verdict</p>
+            <p
+              className="hero-figure"
+              style={{ fontSize: 'clamp(2rem, 6vw, 4rem)', lineHeight: 1, letterSpacing: '-0.03em', textTransform: 'uppercase', margin: '0.2em 0', overflowWrap: 'anywhere' }}
+            >
+              {posture.state}
+            </p>
+            <p>{posture.reason}</p>
+            <p className="secondary text-125">
+              {demo
+                ? 'DEMO — sample data on this screen; the verified record below is historical evidence, not a live value.'
+                : 'Live chain reads by default; anything unread stays UNKNOWN below, never estimated.'}
+            </p>
+            <nav className="overview-jump no-print" aria-label="On this screen">
+              <button type="button" className="premium-jump" onClick={() => jumpTo('verified-ops')}><span className="section-index">02</span> Verified ops</button>
+              <button type="button" className="premium-jump" onClick={() => jumpTo('key-ledgers')}><span className="section-index">04</span> Key ledgers</button>
+              <button type="button" className="premium-jump" onClick={() => { if (checklistRef.current) checklistRef.current.open = true; jumpTo('judge-checklist'); }}><span className="section-index">06</span> Judge checklist</button>
+            </nav>
+          </div>
         </div>
-        <nav className="overview-jump no-print" aria-label="On this screen">
-          <button type="button" className="premium-jump" onClick={() => jumpTo('verified-ops')}>Verified ops</button>
-          <button type="button" className="premium-jump" onClick={() => jumpTo('key-ledgers')}>Key ledgers</button>
-          <button type="button" className="premium-jump" onClick={() => { if (checklistRef.current) checklistRef.current.open = true; jumpTo('judge-checklist'); }}>Judge checklist</button>
-        </nav>
       </div>
 
       {/* Executive first screen: status + tabular metric ledger.
           Renders before/independent of the budget load; unread cells
           say UNKNOWN. The judge checklist is secondary, below. */}
-      <section className="premium-exec" aria-label="Executive summary">
+      <section className="premium-exec editorial-section cinematic-panel" aria-label="Executive summary">
         <div className="premium-exec-head">
-          <strong>Current state</strong>
+          <span className="section-index">01</span>
+          <strong className="editorial-eyebrow">Current state</strong>
           <TrustStatePill state={posture.state} />
           <span className="secondary">{posture.reason}</span>
           <span className="spacer" />
@@ -339,7 +370,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
         <div className="premium-ledger">
           <div className="premium-cell premium-hero">
             <div className="premium-label">Available to queried user <span className="premium-src">{demo ? 'Demo sample' : 'On-chain read'}</span></div>
-            <div className={`premium-hero-value num${!budget.data && !budget.loading ? ' is-unknown' : ''}`} aria-busy={budget.loading || undefined}>
+            <div className={`premium-hero-value hero-figure num${!budget.data && !budget.loading ? ' is-unknown' : ''}`} aria-busy={budget.loading || undefined}>
               {budget.data
                 ? budget.data.unlimited ? 'Unlimited' : formatWei(budget.data.available)
                 : budget.loading ? <span className="premium-reading">Reading…</span> : 'UNKNOWN'}
@@ -433,14 +464,15 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
 
       {/* Verified ops, compact: the bounded record in both modes,
           labelled historical; full evidence on Proof. */}
-      <section id="verified-ops" style={{ marginBottom: 14 }} tabIndex={-1} aria-label="Verified live UserOperations">
+      <section id="verified-ops" className="editorial-section" style={{ marginBottom: 14 }} tabIndex={-1} aria-label="Verified live UserOperations">
         <div className="section-head">
+          <span className="section-index">02</span>
           <h2>Verified live UserOperations</h2>
           <span className="section-sub">Dated record 2026-12-11/12 · no indexer, so no fuller history is stated</span>
           <span className="spacer" />
           <a href="#/proof?tab=userops">Full evidence →</a>
         </div>
-        <div className="table-wrap">
+        <div className="table-wrap cinematic-panel">
           <table className="data proof-ops premium-table">
             <thead>
               <tr><th scope="col">Op</th><th scope="col">Paymaster</th><th scope="col" className="num">Block</th><th scope="col">Outcome</th><th scope="col" className="num">actualGasCost</th><th scope="col" className="num">Settled</th><th scope="col">I1</th><th scope="col"><span className="sr-only">Verify</span></th></tr>
@@ -511,7 +543,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
         <ErrorCard error={loadError} onRetry={() => { budget.reload(); policy.reload(); paymaster.reload(); }} />
       ) : budget.data ? (
         <>
-          <div className="section-head" id="key-ledgers" tabIndex={-1}><h2>Key ledgers</h2><span className="section-sub">Every value names its source; unavailable is stated, never zero-filled</span></div>
+          <div className="section-head editorial-section" id="key-ledgers" tabIndex={-1}><span className="section-index">04</span><h2>Key ledgers</h2><span className="section-sub">Every value names its source; unavailable is stated, never zero-filled</span></div>
           {/* Metric cards — every value names its source */}
           <div className="metric-grid premium-metrics">
             <MetricCard
@@ -597,7 +629,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
             />
           </div>
 
-          <div className="grid cols-2 section-gap">
+          <div className="grid cols-2 section-gap editorial-grid">
             <Card>
               <CardHead title="Operational posture" sub="Current state and historical snapshot — separate axes, one shared model" />
               <div className="posture-grid">
@@ -681,8 +713,8 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
             </Card>
           </div>
 
-          <details className="detail-block">
-            <summary><span>Charts, events and honest limits <span className="detail-sub">— detail; full views on Analytics and Security Center</span></span></summary>
+          <details className="detail-block editorial-section cinematic-panel">
+            <summary><span><span className="section-index">05</span> Charts, events and honest limits <span className="detail-sub">— detail; full views on Analytics and Security Center</span></span></summary>
             <div className="detail-body">
           <div className="grid cols-2 section-gap">
             <ChartCard
@@ -929,15 +961,15 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
 
         {/* Secondary, below the fold: judge checklist collapsed,
             planner and narrative on demand. */}
-        <details className="detail-block premium-checklist" id="judge-checklist" ref={checklistRef}>
-          <summary><span>Judge checklist <span className="detail-sub">— five checks, about two minutes; each states what it does not prove</span></span></summary>
+        <details className="detail-block premium-checklist editorial-section" id="judge-checklist" ref={checklistRef}>
+          <summary><span><span className="section-index">06</span> Judge checklist <span className="detail-sub">— five checks, about two minutes; each states what it does not prove</span></span></summary>
           <div className="detail-body">
             <JudgeChecklist />
           </div>
         </details>
 
-        <details className="detail-block">
-          <summary><span>Runway planner <span className="detail-sub">— sponsor decision panel, from the same budget + deposit reads</span></span></summary>
+        <details className="detail-block editorial-section cinematic-panel">
+          <summary><span><span className="section-index">07</span> Runway planner <span className="detail-sub">— sponsor decision panel, from the same budget + deposit reads</span></span></summary>
           <div className="detail-body">
             <Suspense fallback={<div className="section-gap"><SkeletonCard /></div>}>
               <RunwayPlanner
@@ -976,8 +1008,8 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
           </div>
         </details>
 
-        <details className="detail-block">
-          <summary><span>How it works <span className="detail-sub">— 60-second narrative and architecture diagram</span></span></summary>
+        <details className="detail-block editorial-section">
+          <summary><span><span className="section-index">08</span> How it works <span className="detail-sub">— 60-second narrative and architecture diagram</span></span></summary>
           <div className="detail-body">
             <Suspense fallback={<div className="metric-grid section-gap"><SkeletonCard /></div>}>
               <JudgeNarrative />
@@ -988,8 +1020,8 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
 
       {/* FAQ search renders even when chain reads fail — a judge with a
           dead RPC still gets the answers and their limits. */}
-      <details className="detail-block">
-        <summary><span>Evaluator FAQ <span className="detail-sub">— searchable answers, with their limits</span></span></summary>
+      <details className="detail-block editorial-section">
+        <summary><span><span className="section-index">09</span> Evaluator FAQ <span className="detail-sub">— searchable answers, with their limits</span></span></summary>
         <div className="detail-body">
       <Suspense fallback={<div className="metric-grid section-gap"><SkeletonCard /></div>}>
         <FaqSearch />

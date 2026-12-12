@@ -45,9 +45,10 @@ export function FirstScreenProof({
   const i1Holds = failures.length === 0;
 
   return (
-    <section id="proof-first" tabIndex={-1} className="card first-proof premium-proof-strip" aria-label="First-screen proof and guided verification">
+    <section id="proof-first" tabIndex={-1} className="card first-proof premium-proof-strip editorial-section cinematic-panel inverse-panel" aria-label="First-screen proof and guided verification">
       <div className="first-proof-head">
-        <h2>Proof first</h2>
+        <span className="section-index">03</span>
+        <h2 className="display-title" style={{ fontSize: 'clamp(2rem, 6vw, 4rem)', lineHeight: 1, textTransform: 'uppercase', letterSpacing: '-0.02em', overflowWrap: 'anywhere' }}>Proof first</h2>
         <EnvironmentPill kind={kind} />
         <span className="secondary text-125">
           {kind === 'live'
@@ -62,7 +63,7 @@ export function FirstScreenProof({
 
       <dl className="first-proof-grid">
         <div>
-          <dt>Verified live UserOps</dt>
+          <dt className="editorial-eyebrow"><span className="section-index">03.1</span> Verified live UserOps</dt>
           <dd>
             <strong>
               {LIVE_OPS.length} ops · {included} included · {LIVE_OPS.length - included} failed
@@ -75,7 +76,7 @@ export function FirstScreenProof({
           </dd>
         </div>
         <div>
-          <dt>I1 accounting identity (computed)</dt>
+          <dt className="editorial-eyebrow"><span className="section-index">03.2</span> I1 accounting identity (computed)</dt>
           <dd>
             <strong>{i1Holds ? 'Holds wei-exact' : 'FAILS — see Proof'}</strong>
             <span>
@@ -87,7 +88,7 @@ export function FirstScreenProof({
           </dd>
         </div>
         <div>
-          <dt>Live paymaster size</dt>
+          <dt className="editorial-eyebrow"><span className="section-index">03.3</span> Live paymaster size</dt>
           <dd>
             <strong>
               {CONTRACT_SIZES.livePaymaster.toLocaleString('en-US')} B ·{' '}
@@ -100,7 +101,7 @@ export function FirstScreenProof({
           </dd>
         </div>
         <div>
-          <dt>Honest limits</dt>
+          <dt className="editorial-eyebrow"><span className="section-index">03.4</span> Honest limits</dt>
           <dd>
             <strong>R-23 closed on closure unit only · streams OFF on dashboard-read units · QuotaEngine advisory-only</strong>
             <span>
@@ -113,9 +114,10 @@ export function FirstScreenProof({
       <details className="judge-path">
         <summary>Verify in 2 minutes — guided judge path</summary>
         <ol className="judge-steps">
-          {JUDGE_STEPS.map((step) => (
+          {JUDGE_STEPS.map((step, i) => (
             <li key={step.title}>
               <div className="row-flex">
+                <span className="section-index">{String(i + 1).padStart(2, '0')}</span>
                 <strong>{step.title}</strong>
                 <span className="muted text-12">{step.budget}</span>
                 <span className="spacer" />
