@@ -1,5 +1,569 @@
 # CHANGELOG — GasPass
 
+## S2 integrity-hunt integration (2026-12-12)
+
+- **SDK integrity:** odd-length hex refused for
+  bytes32/selector/initCode/code; credential leakage closed
+  (query/fragment paymaster URL, path-carried RPC keys in
+  errors); typo guards extended (templates/agent/activate/
+  execute); forged agent identity revalidated; bundler receipt
+  contradiction refuses; template allowlist aliasing closed.
+  SDK 766 -> **780/780** (+14 tests). `gaspass-sdk` repo prep
+  v0.1.28 published; npm latest v0.1.28.
+- **App integrity:** sanitizer credential leak closed
+  (userinfo/path keys, wss URLs, token assignments); detector
+  cache fabrication refused (emitter bound to scanned plan,
+  id/success re-derived); RPC provenance validation
+  (malformed hashes, negative/fractional log fields unknown);
+  Settings RPC URL redacted origin-only. App 1,450 ->
+  **1,470/1,470** (+20 checks: detectorFeed +12,
+  aiIntelligence +5, hardening +3).
+- **Counts:** Foundry **1,908/0/0** (unchanged), SDK
+  **780/780**, app **1,470/1,470** (25 suites), detector
+  420/420, intelligence 59/59, monitor 72/72. Counts swept
+  across judge docs/form/claims/bundle mirrors; historical
+  entries below unchanged. npm v0.1.28 publish recorded above
+  (owner-approved); no form submission, email, spend or deploy
+  in this integration.
+
+## Daily improve round — count recount + competitor early re-check (2026-12-12)
+
+- **App count corrected:** re-measured `npm --prefix app test`
+  (exit 0): **1,445/1,445** across **25** `test:*` suites. The
+  1,401 headline lagged the Premium/Exchange rounds
+  (designSystem 93 -> 137, +44) and its "24 suites" label
+  undercounted the 25 scripts already present then. Current-facing
+  docs, `evidence/claims.json` + `scripts/verify-claims.mjs` pin,
+  doc-claims stale list, form draft and submission-bundle mirrors
+  synced; historical entries below unchanged.
+- **Competitor early re-check:** two new same-day entrants
+  (`Bigmanmarsh/pharaday`, `CodeMogul001/pharossponsor`); known
+  leaders (pharos-lanes, onlyjepe, TriplePlayLabs) unmoved since
+  the ~15:58 Asia/Dhaka check. Detail:
+  `reports/COMPETITOR_SCAN_2026-12-12.md`.
+- **Counts:** Foundry **1,891/0/0**, SDK **748/748**, app
+  **1,445/1,445** (25 suites). No form submission, email, spend,
+  upload or npm publish.
+
+## UI/UX overhaul integration (2026-12-12)
+
+- **S1 design system:** editorial ledger language over the Frost Blue
+  graphite palette; gradients, glass and glow removed; contrast
+  fixes pinned by `designSystem` tests (93).
+- **S2 routes/IA:** navigation regrouped, judge checklist pinned in
+  the sidebar, per-route onward paths, tablet icon rail (`uxRoutes`
+  34).
+- **S3 a11y/perf:** WCAG 2.2 AA fixes (placeholder contrast, target
+  sizes, focus visibility), woff2-only fonts, bundle trimmed
+  (`uxA11yPerf` 45); before/after screenshots in
+  `docs/screenshots/uiux-overhaul/`.
+- **Copy:** generic shell framing rewritten in plain, specific
+  language (brand tag, Overview intro, checklist heading); evidence
+  copy and historical records unchanged.
+- **Counts:** Foundry **1,891/0/0**, SDK **748/748**, app
+  **1,401/1,401** (24 suites). No form submission, email or spend.
+
+## Improve2 integration + npm 0.1.25 (2026-12-12)
+
+- **S1 SDK integrity:** standalone reservation/stream write chain
+  identity is verified live (eth_chainId on both clients, code at
+  unit addresses, coherent bindings, post-mining re-checks);
+  caller-supplied chain identity refused. SDK 706 -> **748/748**
+  (39 files).
+- **S3 docs/competitor:** competitor delta re-check (no movement),
+  judge-path docs currency sweep, doc-claims gate extended.
+- **Counts:** Foundry **1,891/0/0**, SDK **748/748**, app
+  **1,229/1,229** (21 suites). `gaspass-sdk` v0.1.25 published on npm
+  (registry-verified latest, clean-install smoke, 152 exports,
+  npx Decision 0). No form
+  submission, email or spend.
+- **S2 UI/UX polish:**
+
+- **Mobile first screen:** env-bar qualifiers, demo-banner qualifier
+  and query fields become disclosures at <=760px (text preserved,
+  axis values + DEMO headline always visible); Overview `<h1>`
+  1114px -> 552px at 360px. App 1,168 -> **1,229/1,229**.
+- **A11y:** light-theme badge contrast fixed (solid soft tints;
+  was axe serious x8 on Overview), muted text >=4.5:1 on all
+  surfaces both themes, 44px mobile touch targets, 16px input
+  floor everywhere. Axe 0 violations / 0 overflow at
+  1440/390/360px, dark + light, 18 routes incl. honest 404
+  (`audit:a11y` + `--light`).
+- **Live error state:** Security Center no longer crashes into its
+  ErrorBoundary when RPC reads land after the risk panel's mount
+  clock (slow/unreachable RPC); error fallback keeps the screen
+  `<h1>`. Evidence: `app/docs/UI_UX_IMPROVE2.md`.
+
+## Aro-improve round + npm 0.1.24 (2026-12-12)
+
+- **S1 security/SDK:** reservation + stream-checkpoint read/write
+  integrity — cast-trusted reads refused, record invariants,
+  `reserve()` read-back identity, wrong-controller stream refusal.
+  SDK 649 -> **706/706**.
+- **S2 UI/UX:** Sponsor Runway Planner on Overview (budget +
+  EntryPoint deposit ceilings, binding constraint named, honest
+  UNKNOWN, exact bigint top-up), judge jump nav, mobile/a11y
+  polish. App 1,130 -> **1,168/1,168**, axe 0 violations.
+- **S3 docs/competitor:** pharos-lanes demo/headline delta,
+  onlyjepe Track 1 willPay noted, organizer reply still none
+  (Gmail read-only 2026-12-12 ~14:47 Dhaka), README first-screen
+  counts/demo-v6 sync, claims verifier 45/45.
+- **`gaspass-sdk` v0.1.24** published on npm (owner-approved
+  patch; registry 202 staged, then live), registry-verified +
+  clean-install smoke (152 exports, preflight Decision 0). Counts:
+  Foundry **1,891/0/0**, SDK **706/706**, app **1,168/1,168**.
+  No form submission, email or spend.
+
+## Round 25 FINAL improvement + npm 0.1.23 (2026-12-12)
+
+- **Gap hunt:** Gmail — still no organizer reply (only the sent
+  cohort_50 email; checked 2026-12-12 ~13:16 Asia/Dhaka).
+  Competitor web check: Pharos agent/RWA gas-sponsorship framing
+  unchanged, no public Track 1 submission delta found.
+  Highest-value gap was decision-input integrity in our own pure
+  sponsor-decision trio: a typo'd optional key (`reservdWei`) in
+  `forecastSponsorshipRunway` / `optimizeSponsorshipPolicy` /
+  `assessSponsorRisk` was silently dropped — effective balance and
+  runway overstated, budget floor ignored, critical deposit
+  coverage downgraded to UNKNOWN. Above-uint256 evidence amounts
+  fabricated arithmetic, a balance above the stated initial
+  budget claimed 0% utilization + healthy, and the `format*`
+  renderers rendered tampered objects as fact.
+- **Fix (SDK + app mirror):** unknown keys refuse in all three
+  inputs (incl. samples/current/attempts/provenance), evidence
+  amounts must fit uint256, balance-above-budget utilization and
+  alerts stay unknown with a top-up note, spent-above-budget is
+  disclosed, contradictory risk evidence stays critical and is
+  disclosed, and format renderers validate their object.
+  +13 SDK tests (636 -> 649, 37 files), +4 app sponsor-risk
+  mirror checks (app 1,126 -> 1,130).
+- **`gaspass-sdk` v0.1.23** published on npm as latest
+  (owner-approved patch; SDK changed), registry-verified +
+  clean-install smoke. Counts: Foundry **1,891/0/0**,
+  SDK **649/649**, app **1,130/1,130**, demo v6. Final report
+  `reports/10H_FINAL_REPORT.md` brought current A–N through
+  Round 25. No form submission, email, spend or deployment.
+
+## Round 24 proactive improvement + npm 0.1.22 (2026-12-12)
+
+- **Gap hunt:** Gmail — still no organizer reply (only the sent
+  cohort_50 email and npm publish notices). Competitor web check:
+  Pharos agent/RWA gas-sponsorship framing unchanged, no public
+  Track 1 submission delta found. Highest-value gap was in our
+  own read paths: a PAUSED stream's checkpointed `accruedQuota`
+  was counted as spendable in SDK `getQuota` combined quota and
+  the dashboard live adapter, while on-chain `_availableQuota`
+  (R-23 D1) admits base-only for a paused stream — the SDK/app
+  could mark an op quota-sufficient that validation would reject.
+  The inspector also cast-trusted scalar reads (truthy non-boolean
+  `policyExists`/`isAuthorized`, negative remaining-quota/gas-price
+  figures), never identity-checked the policy struct, paymaster
+  wiring or adapter `paymasterData`, and reported contradictory
+  read pairs (active-but-expired, cancelled-but-funded,
+  live-but-paused, halted-but-neither) as fact.
+- **Fix (SDK + app):** paused/cancelled streams contribute 0
+  spendable quota in both quota paths (dashboard label discloses
+  paused-contributes-0; wiring status gains an honest `paused`
+  state); every inspector scalar read is shape-checked
+  (boolean/uint256/address/bytes32), policy/stream structs must
+  satisfy the contracts' creation invariants, identity reads must
+  match what was asked for, and contradictory pairs refuse as
+  unknown. Config typo/zero-address guards added.
+  +20 SDK tests (616 -> 636, 36 files), +6 app hardening checks
+  (app suite-sum measured 1,126/1,126).
+- **`gaspass-sdk` v0.1.22** published on npm as latest
+  (owner-approved patch; SDK changed), registry-verified +
+  clean-install smoke. Counts: Foundry **1,891/0/0**,
+  SDK **636/636**, app **1,126/1,126**, demo v6. No form
+  submission, email, spend or deployment.
+
+## Round 23 proactive improvement + npm 0.1.21 (2026-12-12)
+
+- **Gap hunt:** Gmail — still no organizer reply (only npm publish
+  notices). Competitor web check: Pharos agent-authorization /
+  gas-substitution framing unchanged, no new Track 1 delta.
+  Highest-value gap was activation read integrity in our own SDK:
+  every read driving `activateSponsorshipOnce` was cast-trusted, so
+  a truthy non-boolean `isAuthorized`/`allowedPolicies`/
+  `isPolicyActive` skipped authorization/allowlisting and still
+  reported complete, a garbage `defender()` address became the
+  target of defender-configuration transactions, string/negative
+  fee-ceiling/deposit/balance reads fed funding arithmetic, a
+  PAUSED/REVOKED policy was refused only at the final step (after
+  writes and gated funding), and a foreign-emitter or
+  wrong-paymaster `PolicyCreated` log could bind activation to
+  another policy.
+- **Fix (SDK):** all decision reads fail closed (exact booleans,
+  uint256 amounts, validated defender/bound-policy identity,
+  out-of-range status malformed); PAUSED/REVOKED refused before
+  any write or funding; created-policy ID taken only from this
+  registry's `PolicyCreated` for this paymaster (non-zero,
+  non-conflicting); above-uint256 fee-ceiling/funding config and
+  a deposit read-back below the funding target refuse.
+  +20 SDK tests (596 -> 616, 35 files).
+- **`gaspass-sdk` v0.1.21** published on npm as latest
+  (owner-approved patch; SDK changed), registry-verified +
+  clean-install smoke. Counts: Foundry **1,891/0/0**,
+  SDK **616/616**, app **1,119/1,119**, demo v6. No form
+  submission, email, spend or deployment.
+
+## Round 22 proactive improvement + npm 0.1.20 (2026-12-12)
+
+- **Gap hunt:** Gmail — still no organizer reply (only npm publish
+  notices). Highest-value gap was mined-receipt integrity in our
+  own SDK: all five write paths (`activate()`, reservation writes,
+  stream checkpoint, activation steps, funding transfer) treated
+  any receipt whose status was not exactly `'reverted'` as success,
+  so a garbage/pending/missing-status, foreign-hash,
+  foreign-target or contract-creation receipt counted as a landed
+  activation/reservation/checkpoint and the caller proceeded
+  against state that may never have changed; wallet-write hashes
+  were never validated, and the funding-transfer receipt wait
+  leaked raw errors.
+- **Fix (SDK):** shared fail-closed `assertMinedReceipt` (exact
+  `'success'|'reverted'` status, hash/target identity when present,
+  non-negative bigint gas fields) + `assertTransactionHash` wired
+  into all five write sites; each caller keeps its own typed
+  revert error. +17 SDK tests (579 -> 596, 34 files).
+- **`gaspass-sdk` v0.1.20** published on npm as latest
+  (owner-approved patch; SDK changed), registry-verified +
+  clean-install smoke. Counts: Foundry **1,891/0/0**,
+  SDK **596/596**, app **1,119/1,119**, demo v6. No form
+  submission, email, spend or deployment.
+
+## Round 21 proactive improvement + npm 0.1.19 (2026-12-12)
+
+- **Gap hunt:** Gmail — still no organizer reply (only npm publish
+  notices; the sent willPay/Track 1 request remains unanswered).
+  Competitor web check: Pharos-native gas substitution / agent
+  authorization framing unchanged, no new Track 1 delta. Highest-
+  value gap was settlement/inclusion record integrity in our own
+  SDK: `getSpendSettlement` returned a removed (reorged),
+  foreign-emitter, pending, negative-amount, short-policyId or
+  non-reconciling `SpendSettled` log as fact (first duplicate wins),
+  and `waitForUserOperation` reported `included` for a log naming a
+  different userOpHash with negative nonce/cost and a null tx hash,
+  fabricating the block number from the scan range — a sponsor
+  reconciling from these answers could be told an op settled that
+  never did, with portions that do not sum to the charge.
+- **Fix (SDK):** log envelope + args validated (mined, queried
+  emitter, in-range, bytes32 ids, uint256 fields); the Finding 1
+  invariant `stream + base == actual + reserve` is enforced in
+  `getSpendSettlement`; distinct duplicate settlements/inclusions
+  refuse while identical RPC duplicates dedupe; a settlement
+  attaches only when the EntryPoint names the configured paymaster
+  and the settlement user is the op sender; unknown wait-option
+  keys throw. +7 SDK tests (572 -> 579, 33 files); the Phase 7.2
+  tampered-reserve test now expects refusal instead of faithful
+  surfacing.
+- **`gaspass-sdk` v0.1.19** published on npm as latest
+  (owner-approved patch; SDK changed), registry-verified +
+  clean-install smoke (152 value exports; non-reconciling and
+  removed settlement logs refused from the registry tarball;
+  installed bin --help exit 0). Counts:
+  Foundry **1,891/0/0**, SDK **579/579**, app **1,119/1,119**, demo v6. No form submission,
+  email, spend or deployment.
+
+## Round 20 proactive improvement + npm 0.1.18 (2026-12-12)
+
+- **Gap hunt:** Gmail — still no organizer reply (only the sent
+  willPay/Track 1 request and npm publish notices). Competitor web
+  check: hosted AA providers (Alchemy/Pimlico/ZeroDev/Openfort)
+  compete on session keys + scoped agent authorization + audit —
+  GasPass's agent-scoped grant is the matching surface, and its
+  record-integrity was the highest-value gap in our own SDK:
+  `buildAgentBudgetView` treated negative policy caps as unlimited
+  (dropping the bound and overstating the effective next-operation
+  ceiling), derived bounds from a policy the grant does not bind,
+  ignored paused/expired/out-of-allowlist policy state, accepted
+  truthy non-booleans for registration/reservation state, and every
+  view/plan/audit helper trusted a grant object whose message no
+  longer matched its EIP-712 digest. `planAgentGrantRevocation`
+  silently mapped an unknown caller to sponsor.
+- **Fix (SDK):** all grant consumers re-validate the grant record
+  and recompute the EIP-712 digest (tampered records refused);
+  negative/non-bigint caps, mismatched policy id/sponsor/paymaster,
+  non-boolean state and unknown revocation callers throw
+  `ValidationError`; a paused, expired or out-of-allowlist policy
+  zeroes the effective ceiling with an explicit warning. +6 SDK
+  tests (566 -> 572).
+- **`gaspass-sdk` v0.1.18** published on npm as latest
+  (owner-approved patch; SDK changed), registry-verified +
+  clean-install smoke (152 value exports; digest-tampered grant
+  and negative policy cap both refused from the registry
+  tarball; installed bin --help exit 0; tarball CDN lagged
+  metadata by ~5 min after the 202 publish accept). Counts:
+  Foundry **1,891/0/0**, SDK **572/572**, app **1,119/1,119**, demo v6. No form submission,
+  email, spend or deployment.
+
+## Round 19 proactive improvement + npm 0.1.17 (2026-12-12)
+
+- **Gap hunt:** Gmail — no organizer reply yet (`from:pharos.xyz`
+  empty; only npm publish notices). Competitor web check found no
+  new Track 1 delta beyond Round 16's entries. Highest-value gap
+  was quota-cap guard integrity in our own SDK:
+  `assessQuotaCapChange` returned `safe` when
+  `liveReservations > 0` but `committedWei == 0` — figures that
+  cannot coexist for one level at one block (every live reservation
+  commits a positive amount; `reserve()` rejects zero amounts), so
+  a scope/block mismatch in the operator's reads was blessed as a
+  safe cap. Re-setting the already-configured cap read as
+  binds-live-reservations / exhausted-on-set (0 -> 0 as a loosening
+  unset), unknown option keys and a non-boolean
+  `unreservedSpendVerified` attestation were silently absorbed,
+  and above-uint256 caps assessed as settable.
+- **Fix (SDK):** contradictory live/committed figures assess as
+  `unknown` with a re-read-at-the-same-block action (loosening
+  keeps its verdict plus the contradiction warning); equal
+  current/proposed caps are a `no-change` verdict; unknown keys,
+  non-boolean attestation, empty `level`, null input and
+  above-uint256 figures throw `ValidationError`. +4 SDK tests
+  (562 -> 566).
+- **`gaspass-sdk` v0.1.17** published on npm as latest
+  (owner-approved patch; SDK changed), registry-verified +
+  clean-install smoke (152 value exports; contradictory
+  live/committed figures assess `unknown` and 0 -> 0 assesses
+  `no-change` from the registry tarball; installed bin accept
+  Decision 0/exit 0). Counts: Foundry **1,891/0/0**, SDK
+  **566/566**, app **1,119/1,119**, demo v6. No form submission,
+  email, spend or deployment.
+
+## Round 18 proactive improvement + npm 0.1.16 (2026-12-12)
+
+- **Gap hunt:** Gmail — no organizer reply yet (`from:pharos.xyz`
+  empty). Competitor web check found no new Track 1 delta beyond
+  Round 16's entries. Highest-value gap was ERC-7677/zero-policy
+  integrity in our own SDK: a zero `policyId` (never assigned by
+  the registry) was accepted by the client config, the ERC-7677
+  handler pinned and resolved, capability context and
+  `encodePaymasterData` — the handler would answer `isFinal: true`
+  sponsoring a policy that cannot exist on-chain. Paymaster gas
+  limits had no type/uint128 bound (packed v0.7 fields), odd-length
+  `callData` and oversized nonce/chainId quantities were accepted,
+  any `data:` sponsor icon (incl. `data:text/html`) passed,
+  `authorize` truthiness approved on `'false'`, and unknown config
+  keys (a misspelled `authorize` drops the sponsor gate) were
+  silently ignored.
+- **Fix (SDK):** `assertNonZeroBytes32` applied uniformly (agent
+  path already rejected zero); gas limits must be bigint fitting
+  uint128; even-length callData, uint256-bounded quantities;
+  image-data-URI icons only; strict-boolean authorize (fail
+  closed); unknown config keys / non-function hooks / null config
+  throw `ConfigurationError` eagerly. +4 SDK tests (558 -> 562);
+  stale ERC-7677 test count corrected 9 -> 15 in the form draft.
+- **`gaspass-sdk` v0.1.16** published on npm as latest
+  (owner-approved patch; SDK changed), registry-verified +
+  clean-install smoke (152 value exports; zero policy refused from
+  the registry tarball; installed bin accept Decision 0/exit 0).
+  Counts: Foundry **1,891/0/0**, SDK **562/562**, app
+  **1,119/1,119**, demo v6. No form submission, email, spend or
+  deployment.
+
+## Round 17 proactive improvement + npm 0.1.15 (2026-12-12)
+
+- **Gap hunt:** Gmail — no organizer reply yet (only npm publish
+  notices; `from:pharos.xyz` empty). Competitor web check found no
+  new Track 1 delta beyond Round 16's entries. Highest-value gap
+  was in our own headline try-it path: the preflight CLI stripped
+  every `,`/`_` from numeric flags, so a decimal comma silently
+  inflated the guard's inputs — `--quota-pros 0,02` read as 2 PROS
+  (100x quota, reject flipped to accept), `--fee-gwei 1,5` as
+  15 gwei.
+- **Fix (SDK):** thousands separators must be correctly grouped
+  (`150,000`); misplaced separators are a usage error with a hint.
+  `--flag=value` accepted for value flags (booleans reject values,
+  cross-form duplicates rejected), numeric length bounded,
+  `--help` wins over malformed args. The shipped
+  `bin/preflight.js` is now generated from the tested TS source
+  (`sdk/scripts/build-preflight-bin.mjs`, `npm run build:bin`) and
+  pinned by a drift-check test — previously nothing tied the npx
+  bin to the source the suite imports. +4 SDK tests (554 -> 558);
+  stale "31 files" corrected to 32.
+- **`gaspass-sdk` v0.1.15** published on npm as latest
+  (owner-approved patch; SDK changed), registry-verified +
+  clean-install smoke (152 value exports; installed bin accept
+  Decision 0/exit 0, decimal-comma exit 1) + bare
+  `npx gaspass-sdk@0.1.15` zero-quota Decision 9/exit 2. Counts:
+  Foundry **1,891/0/0**, SDK **558/558**, app **1,119/1,119**,
+  demo v6. No form submission, email, spend or deployment.
+
+## Round 16 competitor-gap closure + npm 0.1.14 (2026-12-12)
+
+- **Competitor delta:** new Track 1 entry
+  `onlyjepe/pharos-gasless-track1` (custom willPay TargetedSponsor,
+  22 Foundry tests, boundary evidence B1-B5 done, B6 pending
+  funding, vault below water level) and `hackid02/pharos-lanes`
+  (Track 2 diagnostics: README opens with a bare `npx pharos-lanes`
+  one-liner plus Inspector screenshots, no-clone/no-keys Try-it).
+- **Highest gap closed (npx try-it + README visual):** our
+  documented `npx gaspass-preflight` was broken for anyone without
+  a local install — bare npx resolves a package name and no
+  `gaspass-preflight` package exists (registry 404, verified).
+  `gaspass-sdk` 0.1.14 ships a package-named bin so
+  `npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros
+  0.02` works cold (Decision 0, exit 0; zero quota Decision 9,
+  exit 2); `gaspass-preflight` kept as installed alias. Root and
+  SDK READMEs now open with the Try-it block and the dashboard
+  visual linked to the hosted demo, matching the lanes first
+  screen. +5 SDK package-bin tests (549 -> 554).
+- **`gaspass-sdk` v0.1.14** published on npm as latest
+  (owner-approved patch; SDK changed), registry-verified +
+  clean-install + bare-npx smoke. Counts: Foundry **1,891/0/0**,
+  SDK **554/554**, app **1,119/1,119**, demo v6. No form
+  submission, email, spend or deployment.
+
+## Round 15 proactive improvement + npm 0.1.13 (2026-12-12)
+
+- **S1 gap hunt (SDK):** EIP-5792 chain-identity integrity +
+  typo guard. `getSponsoredCallsStatus`/`waitForSponsoredCalls`
+  accept `expectedChainId`: a status reporting a different chain
+  throws instead of classifying (success on another chain is not
+  this batch landing on the sponsored chain). An atomic batch
+  claiming a partial 6xx revert contradicts itself and throws.
+  Unknown option keys are rejected in send/call/wait/status
+  options — a typo like `atomicRequire` previously fell back to
+  defaults silently. A present-but-malformed `atomic` capability
+  assesses as `unknown` instead of being silently dropped.
+  +3 SDK regressions (546 -> 549; exports 152 value / 325 total,
+  +1 type `GetSponsoredCallsStatusOptions`).
+- **S2 UI/a11y:** one overlay at a time — search focus closes
+  menus, menu triggers close search, help dialog closes both
+  popovers before opening. Mobile search toggle-close no longer
+  reopens the popup and focuses the hidden field. Search
+  ArrowDown on an empty list no longer sets active index -1,
+  Enter after Escape no longer runs the dismissed result, and
+  `aria-activedescendant` is clamped to the result list.
+  +6 uxAudit checks (app 1113 -> 1119).
+- **S3 final check:** Gmail organizer-reply re-check ~10:36
+  Asia/Dhaka still NO reply (only npm publish notices).
+- **`gaspass-sdk` v0.1.13** published on npm as latest
+  (owner-approved patch; SDK changed), registry-verified +
+  clean-install smoke (152 value exports; contradictory
+  live/committed figures assess `unknown` and 0 -> 0 assesses
+  `no-change` from the registry tarball; installed bin accept
+  Decision 0/exit 0). Counts: Foundry **1,891/0/0**, SDK
+  **549/549**, app **1,119/1,119**, demo v6. No form
+  submission, email, spend or deployment.
+
+## Round 14 proactive improvement + npm 0.1.12 (2026-12-12)
+
+- **S1 gap hunt (SDK):** EIP-5792 receipt-verdict integrity. A
+  `wallet_getCallsStatus` verdict that contradicts its receipts
+  (success over a reverted `0x0` receipt, plain failure over a
+  landed `0x1` receipt — that case is 6xx partial) is rejected as
+  unknown instead of classified, as are success-with-receipts but
+  no usable hash, and present-but-malformed `version`/`atomic`/
+  `chainId` fields. Receipt-hash dedupe is case-insensitive.
+  Capabilities must be plain JSON objects (Date/Map/Set/class
+  instances, sparse arrays, symbol keys, getters and
+  non-enumerable properties fail at build time instead of being
+  silently dropped/transformed by JSON transport); per-call
+  `paymasterService` is rejected (top-level capability only); the
+  provider receives a deep copy so mutating it cannot rewrite the
+  returned params snapshot. Duplicate chain-key spellings
+  disagreeing on atomic status assess as `unknown`; an
+  unrecognized atomic status warns. `waitForSponsoredCalls`
+  validates its hooks/clock and bounds a hung injected sleep by
+  the same deadline. +8 SDK regressions (538 -> 546; exports
+  unchanged 152 value / 324 total).
+- **S2 UI/a11y:** the mobile drawer now pulls stray focus back
+  inside on Tab (same fix the modals got in Round 13 — its own
+  trap never fired when focus sat on body/behind the scrim), and
+  the global-search popup plus all three topnav menus close when
+  focus leaves them instead of staying open over the page with
+  `aria-expanded` still true. +3 uxAudit checks (app 1110 ->
+  1113). Also fixed a stale `uxAudit 19` count in the README app
+  battery breakdown (now 29, summing to 1,113).
+- **S3 final check:** Gmail organizer-reply re-check ~10:21
+  Asia/Dhaka still NO reply (only npm publish notices);
+  competitor re-scan found no new Build Gasless submission.
+- **`gaspass-sdk` v0.1.12** published on npm as latest
+  (owner-approved patch; SDK changed), registry-verified +
+  clean-install smoke (152 value exports; contradictory
+  live/committed figures assess `unknown` and 0 -> 0 assesses
+  `no-change` from the registry tarball; installed bin accept
+  Decision 0/exit 0). Counts: Foundry **1,891/0/0**, SDK
+  **546/546**, app **1,113/1,113**, demo v6. No form
+  submission, email, spend or deployment.
+
+## Round 13 proactive improvement + npm 0.1.11 (2026-12-12)
+
+- **S1 gap hunt (SDK):** EIP-5792 wallet-response identity
+  integrity. A status answer naming a different batch is rejected,
+  never classified for the requested batch; duplicate receipt
+  hashes deduped. A wallet-returned batch id that differs from the
+  caller-pinned id (or exceeds the spec bound) throws with the
+  returned id in `details` and a do-not-re-send warning.
+  Capabilities/context are strict-JSON validated and deep-cloned at
+  build time. Conflicting duplicate chain-key spellings assess as
+  `unknown`; atomic `ready` now warns an account upgrade may
+  precede an atomic batch. +8 SDK regressions (530 -> 538; exports
+  unchanged 152 value / 324 total).
+- **S2 UI/a11y:** both modal dialogs (ConfirmDialog,
+  ShortcutsDialog) now pull stray focus back inside on Tab (overlay
+  click / browser-chrome round-trip left focus on body, where
+  first/last wrapping never fired). ConfirmDialog's effect no
+  longer depends on the inline `onCancel` identity — parent
+  re-renders re-ran it, stealing the trigger-focus record so close
+  restored focus to an unmounted button. +3 uxAudit checks
+  (app 1107 -> 1110).
+- **S3 final check:** Gmail organizer-reply re-check ~10:10
+  Asia/Dhaka still NO reply (only the sent organizer email);
+  competitor re-scan found no new Build Gasless submission,
+  delta zero again.
+- **`gaspass-sdk` v0.1.11** published on npm as latest
+  (owner-approved patch; SDK changed). Counts: Foundry
+  **1,891/0/0**, SDK **538/538**, app **1110**, demo v6. No form
+  submission, email, spend or deployment in this round.
+
+## Round 12 proactive improvement + npm 0.1.10 (2026-12-12)
+
+- **S1 gap hunt (SDK):** EIP-5792 completeness. New
+  `showSponsoredCallsStatus` (`wallet_showCallsStatus`) — the
+  read-only recovery path when an app lost local batch tracking;
+  unknown-id rejections surface as typed errors with the provider
+  code. Batch ids are now bound-checked at the EIP-5792 maximum
+  (8194 characters / 4096 bytes) in build/status/show paths, before
+  any wallet prompt. `assessPaymasterServiceSupport` warns when
+  paymaster support exists but atomic batching is `unsupported`,
+  since the default `atomicRequired: true` batch would be rejected.
+  +5 SDK regressions (525 -> 530; 152 value / 324 total exports).
+- **S2 UI/axe:** global search `aria-expanded` tracked result count,
+  so it read `false` while the no-matches popup was visible; it now
+  tracks popup visibility. Escape also closes the search popup and
+  refocuses the field when focus sits outside the input.
+  +2 uxAudit checks (app 1105 -> 1107).
+- **S3 final check:** Gmail organizer-reply re-check ~09:54
+  Asia/Dhaka still NO reply (only npm publish notices); competitor
+  re-scan found no new Build Gasless submission (Pharos
+  programmable-gas PR only), delta zero again.
+- **`gaspass-sdk` v0.1.10** published on npm as latest (owner-approved
+  patch; SDK changed). Counts: Foundry **1,891/0/0**, SDK **530/530**,
+  app **1107**, demo v6. No form submission, email, spend or
+  deployment in this round.
+
+## Round 11 proactive improvement + npm 0.1.9 (2026-12-12)
+
+- **S1 gap hunt (SDK):** `assessPaymasterServiceSupport` matched the
+  `wallet_getCapabilities` chain key by exact string, so a wallet
+  emitting `0xA8231` / `0x0a8231` (Atlantic 688689) was reported
+  `unknown` despite explicit `paymasterService` support. Keys are
+  now matched by numeric chain id; fail-closed unchanged (different
+  chain / non-hex key never counts). +2 SDK regressions (523 -> 525).
+- **S2 UI/axe:** `ShortcutsDialog` is `aria-modal` but Tab escaped
+  into the inert background; it now traps Tab like `ConfirmDialog`.
+  +2 uxAudit checks (app 1103 -> 1105).
+- **S3 final check:** Gmail organizer-reply re-check ~09:33
+  Asia/Dhaka still NO reply (only the Dec-12 sent mail + npm
+  publish notices); competitor re-scan found no new Build Gasless
+  submission (Pharos programmable-gas PR only), delta zero again.
+- **`gaspass-sdk` v0.1.9** published on npm as latest (owner-approved
+  patch; identical-code v0.1.8 also landed via the registry async
+  queue — both clean-install smoke verified, use 0.1.9;
+  SDK changed). Counts: Foundry **1,891/0/0**, SDK **525/525**,
+  app **1105**, demo v6. No form submission, email, spend or
+  deployment in this round.
+
 ## Round 10 integration + npm 0.1.7 (2026-12-12)
 
 - **Merged Round 10 sergeants** on base `5f1566d` (Round 9

@@ -64,8 +64,9 @@ in this email; add such a request only if a verified need appears before
 the cutoff, as a separate owner-approved decision.
 
 If no reply arrives by 16 Dec evening: proceed on the conservative plan
-(ready 15 Dec, submit by 17 Dec 12:00 Dhaka, recommended track) — the
-email must not become a reason to wait past 17 Dec. If the owner is
+(ready 15 Dec, submit 18 Dec, binding deadline 19 Dec 21:59
+Dhaka, recommended Track 2) — the email must not become a reason
+to wait past 18 Dec. If the owner is
 unreachable on Dec 15, do not send on assumption: the send decision is
 the owner's; missing the clarification window only means proceeding on
 the conservative plan, which is already the fallback.

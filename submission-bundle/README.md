@@ -11,11 +11,12 @@ UTC+8 (21:59 Asia/Dhaka) via https://forms.gle/MZh3wVj4VYKg8qb36;
 plan ready Tue 15 Dec, submit Fri 18 Dec with Sat 19 Dec buffer.
 Registration/track unconfirmed. See
 `SUBMISSION_ROUTE_AND_READINESS.md` and `SUBMISSION_CHECKLIST.md`.
-Nothing here has been submitted, emailed, uploaded, or hosted; the
-public repo is live (Session 8) and Session 10 CI/polish is pushed to
-`main` after gates + secret scan (first CI run 48775449129: SDK/app/
-detector+monitor passed; Foundry exact baseline but step aborted on
-expected exit 1 under `bash -e`, fixed in follow-up commit).
+Nothing here has been submitted or emailed. The public repo
+(https://github.com/Nsarosh/gaspass, `main`, MIT), hosted read-only
+demo (https://nsarosh.github.io/gaspass/), demo video v7 (2:47/167 s)
+and npm `gaspass-sdk` v0.1.28 are live (owner-approved). Current
+counts: Foundry 1,908/0/0, SDK 780/780, app 1,470/1,470, detector
+420/420, intelligence 59/59, monitor 72/72, claims 45/45.
 
 ## Start here
 

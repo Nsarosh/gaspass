@@ -36,10 +36,11 @@ testnet (chain ID **688689**), built on the canonical ERC-4337 EntryPoint
 v0.7.0 at `0x0000000071727De22E5E9d8BAf0edAc6f37da032`. A sponsor funds a
 paymaster policy; user operations are sponsored under per-policy caps,
 reservations, and a self-defending controller, with exact postOp
-accounting (the I1 identity below). Two production topologies are live: a singleton
-paymaster and a per-policy unit paymaster (the B-1:1 topology, in which a
-compromised sponsor is bounded to its own policy's deposit), plus a
-minimal ScopedAuthorization proof unit (paymaster
+accounting (the I1 identity below). Five topologies are deployed on Atlantic testnet: singleton,
+per-policy unit, scoped-enforcement proof, full-stack, and R-23
+closure units. The original pair (singleton + per-policy unit)
+carries the B-1:1 bound: a compromised sponsor is bounded to its
+own policy's deposit. A minimal ScopedAuthorization proof unit (paymaster
 `0x39786a85EB2A5f5199B6D8423Ca9f16e26C178E4`; defender/stream/
 reservation absent, no sponsored UserOp claimed; singleton/unit
 scope-blind — Limitations #13).

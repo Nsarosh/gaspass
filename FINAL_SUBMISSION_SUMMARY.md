@@ -19,9 +19,9 @@ testnet (chain ID **688689**), on the canonical EntryPoint v0.7.0
 (`0x0000000071727De22E5E9d8BAf0edAc6f37da032`). A sponsor funds a paymaster
 policy; UserOperations are sponsored under per-policy caps, reservations,
 quota dimensions, and a self-defending controller, with exact postOp
-accounting. Two topologies are live: a singleton paymaster and a per-policy
-unit paymaster (B-1:1 — a compromised sponsor is bounded to its own
-policy's deposit; owner-accepted bound for MED-1). Ships with a TypeScript
+accounting. Five topologies are deployed: singleton, per-policy unit,
+scoped-enforcement proof, full-stack, and R-23 closure units (MED-1 bound: a compromised sponsor is bounded to its own
+policy's deposit, owner-accepted). Ships with a TypeScript
 SDK, an off-chain detector/monitor, and a 16-screen dashboard
 (light/dark, WCAG 2.2 AA on contrast + keyboard checks; no screen-reader
 session run).
@@ -30,7 +30,8 @@ session run).
 
 - Singleton paymaster `0x1CD0503bacfa3De01239C38987308c718A67e50E` and unit
   paymaster `0x0430bd041cFdc7b151b306644afcC7a9AF0af5Fc`, funded and live on
-  Atlantic; **streams OFF**. Filled deployment record is now on this
+  Atlantic; **streams OFF on those two units** (ON only on the
+  R-23 closure unit). Filled deployment record is now on this
   branch (`deployments/atlantic-testnet.json`, `verified: true`,
   historical commit `91998ce`) — historical evidence, not current RPC
   health.
@@ -79,7 +80,8 @@ wallet, no signing, no transactions.
   maximal configuration deadlocks against the gas stipends — documented,
   pinned by test; realistic configurations work.
 - **Detector feed scope**: the AI Intelligence screen scans live
-  Atlantic events in-browser (bounded 10,000-block singleton window,
+  Atlantic events in-browser (bounded 10,000-block window (singleton plus unit/proof
+  paymasters when configured),
   UNKNOWN on RPC failure/empty window); D2/Sponsor-Intelligence detector
   sections and monitor figures remain a dated snapshot, and the Python
   monitor daemon is operator-run — no hosted monitoring is claimed.
@@ -140,13 +142,14 @@ tx hashes (`SUBMISSION_ROUTE_AND_READINESS.md`).
    owner-approved; demo video v7 published as a GitHub Release asset
    (demo-v7, 2:47/167 s, owner-approved upload 2026-12-12; recording counts at
    `197068b`: Foundry 1,891, SDK 517, app 1,099, npm v0.1.5 — current
-   SDK 780, app 1,470, npm published v0.1.28); hosted demo deployed 2026-12-11 (owner-approved) at
+   Foundry 1,908, SDK 780, app 1,470, npm published v0.1.28); hosted demo deployed 2026-12-11 (owner-approved) at
    https://nsarosh.github.io/gaspass/ — read-only GitHub Pages
    dashboard, LIVE read-only Atlantic RPC default (LIVE only where
    actually read; RPC failure NOT CONNECTED/UNKNOWN, never fake
    live); demo/sample toggle DEMO-labelled; stream/trust
-   UNCONFIGURED (streams OFF, no TrustRegistry), detector/D2
-   unavailable live; not a live-health guarantee.
+   UNCONFIGURED (streams OFF on old units, ON only on the
+   closure unit; no TrustRegistry); AI screen scans live Atlantic
+   events in-browser (bounded window; D2 snapshot figures dated); not a live-health guarantee.
 3. Approved push executed and verified 2026-12-11 (Session 8):
    https://github.com/Nsarosh/gaspass. Demo video v7 published
    2026-12-12 (owner-approved): https://github.com/Nsarosh/gaspass/releases/tag/demo-v7

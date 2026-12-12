@@ -24,8 +24,10 @@ registration https://forms.gle/7hU3vY5B9r3NMEKi7, email by 16 Dec
   re-sync); final submitted commit recorded at submission. Foundry
   counts measured at `f56148a`, re-verified Session 10 by Sergeant 1
   (full forge test 1,469/56/2, exit 1 expected).
-- Bundle documents are byte-for-byte copies of files in that tree (see
-  `MANIFEST.md`), except bundle-only README/SOURCE_REFERENCE/MANIFEST.
+- Bundle documents are copies of files in that tree (see
+  `MANIFEST.md`), byte-identical except bundle-only
+  README/SOURCE_REFERENCE/MANIFEST/ROUTE and link-adjusted mirrors
+  (e.g. PROJECT_README, feature-ui/SDK_README).
   If any source changes, re-sync copies and regenerate `MANIFEST.md`
   before sending.
 
@@ -49,7 +51,7 @@ integration commit `be75f5c` and logged-out verification (fresh
 unauthenticated clone, README rendered, offline quickstart exit 0)
 completed 2026-12-11 (Phase 8.5.93 Session 8). Third-party components retain their own licenses. Demo/hosted
 decisions remain in `SUBMISSION_ROUTE_AND_READINESS.md` §6.3–6.4.
-CI workflow (`.github/workflows/ci.yml`, 4 jobs; Foundry exact-green
+CI workflow (`.github/workflows/ci.yml`, 6 jobs; Foundry exact-green
 gated since Phase 8.5.96) added Session 10; first run 48775449129
 (commit `bb916fb`):
 SDK/app/detector+monitor passed, Foundry reproduced exact baseline
@@ -68,7 +70,8 @@ Detail and sourcing are in `SUBMISSION_README.md` and
   `0x810E992D7ED36b8F39C9e1896259A7fBe792454b`, latch on).
 - Historical deployment verification at commit `91998ce`:
   VerifyDeployment 24 passed / 0 failed / 0 warnings.
-- Live proof: op2/op3 succeeded empty-batch and op4 proved a real
+- Live proof: five UserOps op1-op5 (op5 full-stack unit, direct
+  `handleOps`, I1 wei-exact); op2/op3 succeeded empty-batch and op4 proved a real
   target call (ReferenceApp `run(1)`, unit paymaster, direct
   `handleOps`, tx `0x78f75f252e4755a6522b76d886cc01cc607c78bb0ee3f842835767872e4dd168`)
   with the I1 identity exact to the wei (op1 AA95 disclosed);
