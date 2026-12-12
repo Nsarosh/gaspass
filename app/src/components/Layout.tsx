@@ -93,19 +93,6 @@ export const NAV_ITEMS: NavItem[] = [
   { id: 'settings', label: 'Settings', icon: 'gear', section: 'System' },
 ];
 
-/* Cinematic editorial shell (S1): the sidebar reads as a numbered
- * contents page — section chapters (01–05) and item folios (01–17),
- * both aria-hidden decoration; accessible names are unchanged. */
-const NAV_SECTION_INDEX = new Map<string, string>();
-for (const item of NAV_ITEMS) {
-  if (item.section && !NAV_SECTION_INDEX.has(item.section)) {
-    NAV_SECTION_INDEX.set(
-      item.section,
-      String(NAV_SECTION_INDEX.size + 1).padStart(2, '0'),
-    );
-  }
-}
-
 /** Curated onward path per route (UIUX S2): every screen ends with
  * where to go next and why, so no route is a dead end and the judge
  * path (Overview -> Proof -> Security -> Developer) is reachable
@@ -637,7 +624,7 @@ export function Layout({
           <span className="brand-text">
             <span className="brand-name">GasPass</span>
             <br />
-            <span className="brand-tag">Pharos Atlantic · read-only</span>
+            <span className="brand-tag">Pharos Atlantic<br />Read-only</span>
           </span>
           <button
             type="button"
@@ -650,13 +637,10 @@ export function Layout({
           </button>
         </div>
         <nav className="nav" aria-label="Sections">
-          {NAV_ITEMS.map((item, itemIndex) => (
+          {NAV_ITEMS.map((item) => (
             <div key={item.id}>
               {item.section ? (
                 <div className="nav-section">
-                  <span className="nav-section-index" aria-hidden="true">
-                    {NAV_SECTION_INDEX.get(item.section)}
-                  </span>
                   <span>{item.section}</span>
                 </div>
               ) : null}
@@ -673,9 +657,6 @@ export function Layout({
               >
                 <span className="nav-icon"><Icon name={item.icon} /></span>
                 <span className="nav-label">{item.label}</span>
-                <span className="nav-index" aria-hidden="true">
-                  {String(itemIndex + 1).padStart(2, '0')}
-                </span>
               </button>
             </div>
           ))}
@@ -725,12 +706,7 @@ export function Layout({
           </button>
           <div className="topnav-titles">
             <div className="topnav-eyebrow" aria-hidden="true">
-              <span className="topnav-index">
-                {currentNav
-                  ? String(NAV_ITEMS.indexOf(currentNav) + 1).padStart(2, '0')
-                  : '—'}
-              </span>
-              {' / GasPass'}
+              {'GasPass'}
               {currentNav?.section ? ` — ${currentNav.section}` : ''}
             </div>
             <div className="topnav-title">{meta.title}</div>

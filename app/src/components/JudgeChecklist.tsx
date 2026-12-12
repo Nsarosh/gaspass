@@ -53,7 +53,7 @@ export function JudgeChecklist() {
     <section className="card judge-guide editorial-section cinematic-panel" aria-labelledby="judge-guide-title">
       <div className="judge-guide-head">
         <div>
-          <p className="editorial-eyebrow"><span className="section-index">06</span> Judge path</p>
+          <p className="editorial-eyebrow"> Judge path</p>
           <h2 id="judge-guide-title" className="display-title" style={{ fontSize: 'clamp(1.75rem, 5vw, 3rem)', lineHeight: 1.05, textTransform: 'uppercase', letterSpacing: '-0.02em', overflowWrap: 'anywhere' }}>Start here: five checks, about two minutes</h2>
           <p className="card-sub">
             Five steps, each linked to its evidence and each stating what it does{' '}
@@ -80,11 +80,10 @@ export function JudgeChecklist() {
         <span style={{ width: `${(progress.done / progress.total) * 100}%` }} />
       </div>
       <ol className="judge-guide-steps">
-        {GUIDE_STEPS.map((step, i) => {
+        {GUIDE_STEPS.map((step) => {
           const done = state.done.includes(step.id);
           return (
             <li key={step.id} className={done ? 'done' : undefined}>
-              <span className="section-index" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
               <label className="judge-guide-check">
                 <input
                   type="checkbox"

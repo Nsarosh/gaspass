@@ -46,8 +46,7 @@ export function CountBars({
   const totalCount = points.reduce((s, p) => s + Math.max(0, p.value), 0);
   return (
     <figure className="cinematic-panel" style={{ margin: 0 }}>
-    <figcaption className="editorial-eyebrow">
-      <span className="section-index">FIG.</span> {ariaLabel} · max {formatChartNumber(max)} · total {formatChartNumber(totalCount)} over {points.length} day{points.length === 1 ? '' : 's'}
+    <figcaption className="editorial-eyebrow"> {ariaLabel} · max {formatChartNumber(max)} · total {formatChartNumber(totalCount)} over {points.length} day{points.length === 1 ? '' : 's'}
     </figcaption>
     <svg
       width="100%"
@@ -116,8 +115,7 @@ export function DistributionBar({
   if (total === 0) return <ChartEmpty title="No distribution to chart" body="All segment counts are zero, so no distribution bar is drawn." />;
   return (
     <figure className="cinematic-panel" style={{ margin: 0 }}>
-    <figcaption className="editorial-eyebrow">
-      <span className="section-index">FIG.</span> {ariaLabel} · {formatChartNumber(total)} total
+    <figcaption className="editorial-eyebrow"> {ariaLabel} · {formatChartNumber(total)} total
     </figcaption>
     <div
       className="dist-bar"

@@ -85,13 +85,12 @@ export function Card({ children, className = '', hero = false, variant }: { chil
   return <div className={`card${hero ? ' card-hero' : ''}${variantClass} ${className}`.trim()}>{children}</div>;
 }
 
-export function CardHead({ title, sub, right, index, eyebrow }: { title: string; sub?: string; right?: ReactNode; index?: string; eyebrow?: string }) {
+export function CardHead({ title, sub, right, eyebrow }: { title: string; sub?: string; right?: ReactNode; index?: string; eyebrow?: string }) {
   return (
     <div className="card-head">
       <div>
-        {index || eyebrow ? (
+        {eyebrow ? (
           <div className="editorial-eyebrow">
-            {index ? <span className="section-index" aria-hidden="true">{index}</span> : null}
             {eyebrow ? <span>{eyebrow}</span> : null}
           </div>
         ) : null}
@@ -104,13 +103,13 @@ export function CardHead({ title, sub, right, index, eyebrow }: { title: string;
 }
 
 /**
- * EditorialHead — cinematic route intro: numbered eyebrow, oversized
+ * EditorialHead — cinematic route intro: eyebrow, oversized
  * display title (uppercased by CSS only, so the accessible name and
  * document outline keep the authored casing), lede, and an asymmetric
  * meta rail. Falls back to the plain page-head layout when the shared
  * editorial classes are absent; content and heading order are unchanged.
  */
-export function EditorialHead({ index, eyebrow, title, lede, meta }: {
+export function EditorialHead({ eyebrow, title, lede, meta }: {
   index?: string;
   eyebrow?: string;
   title: ReactNode;
@@ -120,9 +119,8 @@ export function EditorialHead({ index, eyebrow, title, lede, meta }: {
   return (
     <div className="page-head editorial-section editorial-grid">
       <div>
-        {index || eyebrow ? (
+        {eyebrow ? (
           <div className="editorial-eyebrow">
-            {index ? <span className="section-index" aria-hidden="true">{index}</span> : null}
             {eyebrow ? <span>{eyebrow}</span> : null}
           </div>
         ) : null}
@@ -134,8 +132,8 @@ export function EditorialHead({ index, eyebrow, title, lede, meta }: {
   );
 }
 
-/** EditorialSectionHead — numbered section divider in the same language. */
-export function EditorialSectionHead({ index, title, sub, right }: {
+/** EditorialSectionHead — section divider in the same language. */
+export function EditorialSectionHead({ title, sub, right }: {
   index?: string;
   title: ReactNode;
   sub?: ReactNode;
@@ -144,7 +142,6 @@ export function EditorialSectionHead({ index, title, sub, right }: {
   return (
     <div className="section-head editorial-section">
       <h2>
-        {index ? <span className="section-index" aria-hidden="true">{index} </span> : null}
         {title}
       </h2>
       {sub ? <span className="section-sub">{sub}</span> : null}

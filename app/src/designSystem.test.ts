@@ -10,7 +10,7 @@
  *    soft tint, 4.30:1; white on the danger fill, 3.06:1);
  *  - no gradients, backdrop blur or glow shadows creep back in;
  *  - data labels stay sentence case (uppercase is reserved for
- *    display titles, eyebrows/index labels, the sidebar contents
+ *    display titles, eyebrows, the sidebar contents
  *    list, table heads and the mode stamp);
  *  - metric figures sit in flat panels, not tinted icon tiles;
  *  - cinematic editorial tokens: true-black / paper-white grounds,
@@ -238,9 +238,9 @@ check('skeleton pulses flat instead of shimmering',
   css.includes('@keyframes skeleton-pulse') && !css.includes('@keyframes shimmer'));
 
 /* Cinematic editorial layer (S1): reusable primitives for S2/S3,
- * poster page heads, numbered contents rail, inverse status. */
+ * poster page heads, contents rail, inverse status. */
 for (const cls of ['.display-title', '.editorial-eyebrow',
-  '.editorial-section', '.section-index', '.cinematic-panel',
+  '.editorial-section', '.cinematic-panel',
   '.inverse-panel', '.editorial-grid', '.hero-figure']) {
   check(`cinematic primitive ${cls} is defined`, css.includes(`${cls}{`));
 }
@@ -263,8 +263,8 @@ check('light theme keeps the black contents rail readable',
 check('editorial grid is asymmetric 12-col and collapses on mobile',
   css.includes('grid-template-columns:repeat(12,minmax(0,1fr))') &&
   css.includes('.editorial-col-wide{grid-column:1/8}'));
-check('cinematic layer keeps 44px touch targets on mobile',
-  css.includes('.env-summary .env-details-toggle{min-height:44px}'));
+check('cinematic layer keeps 44px touch targets, no decorative index numbers',
+  css.includes('.env-summary .env-details-toggle{min-height:44px}') && !/\.(section|nav|topnav|env)-index/.test(css));
 
 console.log(`designSystem: ${passed} passed, ${failed} failed`);
 for (const f of failures) console.log(f);
