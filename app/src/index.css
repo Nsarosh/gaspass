@@ -2791,3 +2791,734 @@ html[data-theme='light'] .dot.amber,html[data-theme='light'] .badge.demo::before
 html[data-theme='light'] .badge.estimate::before,
 html[data-theme='light'] .trust-pill.not-connected .trust-dot,
 html[data-theme='light'] .trust-pill.degraded .trust-dot{background:#d97706}
+/* Modern S3 — inner routes, tables, data-viz, mobile.
+   Applies S1 research (gaspass-modern-research/S1_RESEARCH.md):
+   subtraction + hierarchy, not a new theme. Scoped to
+   .route-screen + .premium-proof so shell/Overview (S2) and
+   global tokens (S1) are untouched; every colour below is an
+   existing token, so light/dark stay in parity.
+   - Dashed ban: demo is a neutral tag with an amber DOT only;
+     the words (Sample data / Demo / Estimate) carry honesty.
+   - Amber = state dot/tag only. Banners are neutral rules;
+     red stays for real danger.
+   - Surface ladder in use: canvas < panel < inset/header <
+     hover; radius 12 panels / 8 controls.
+   - Links de-cyaned: text colour + quiet underline; frost is
+     rationed to primary action, focus, active tab ledger rule,
+     chart primary series.
+   - Tables: 40px rows, sticky inset header, sentence-case
+     12px muted heads, right tabular numerics, nowrap mono
+     identifiers, status dot+word, ledger totals rule.
+   No gradients, glass or glow (designSystem tests enforce). */
+:is(.route-screen,.premium-proof){
+  --m-panel:var(--surface);--m-inset:var(--elevated);
+  --m-hover:var(--elevated-hover);--m-line:var(--border);
+  --m-line-strong:var(--border-strong);
+  --m-shadow:0 1px 2px rgba(0,0,0,.18),0 12px 32px -16px rgba(0,0,0,.35);
+  font-size:14px;line-height:1.55;letter-spacing:-.006em}
+main:has(.route-screen),main:has(.premium-proof){
+  max-width:1280px;padding-inline:clamp(16px,2.4vw,32px)}
+
+/* ---- page head + section rhythm: space separates chapters ---- */
+:is(.route-screen,.premium-proof) .page-head{
+  margin:4px 0 24px;padding-bottom:0;border-bottom:0}
+:is(.route-screen,.premium-proof) .page-head h1{
+  font-size:28px;font-weight:600;letter-spacing:-.03em;line-height:1.12}
+:is(.route-screen,.premium-proof) .page-head p{
+  font-size:14.5px;line-height:1.6;color:var(--text-secondary);
+  margin-top:8px;max-width:68ch;text-wrap:pretty}
+:is(.route-screen,.premium-proof) .section-head{
+  margin:40px 0 16px;padding-bottom:0;border-bottom:0;
+  align-items:baseline}
+:is(.route-screen,.premium-proof) .section-head h2{
+  font-size:19px;font-weight:600;letter-spacing:-.02em}
+:is(.route-screen,.premium-proof) .section-head .section-sub{
+  font-size:13px;color:var(--text-muted)}
+:is(.route-screen,.premium-proof) .section-gap{margin-top:20px}
+:is(.route-screen,.premium-proof) .grid{gap:20px}
+:is(.route-screen,.premium-proof) .divider{
+  background:var(--m-line);margin:24px 0}
+:is(.route-screen,.premium-proof) .footer-note{
+  margin-top:44px;padding-top:16px;font-size:12.5px;line-height:1.6}
+
+/* ---- panels: one surface, 12px radius, quiet depth ---- */
+:is(.route-screen,.premium-proof) .card{
+  background:var(--m-panel);border:1px solid var(--m-line);
+  border-radius:12px;padding:22px 24px;box-shadow:var(--m-shadow)}
+:is(.route-screen,.premium-proof) .card-hero{
+  border-top:1px solid var(--m-line);padding:24px}
+:is(.route-screen,.premium-proof) .card .card{
+  background:transparent;border:0;border-radius:0;
+  padding:0;box-shadow:none}
+:is(.route-screen,.premium-proof) .card-head{
+  margin-bottom:16px;padding-bottom:0;border-bottom:0;
+  align-items:flex-start;gap:16px}
+:is(.route-screen,.premium-proof) .card-head h2,
+:is(.route-screen,.premium-proof) .card-head h3,
+:is(.route-screen,.premium-proof) .card>h2,
+:is(.route-screen,.premium-proof) .card>h3{
+  font-size:16px;font-weight:600;letter-spacing:-.015em;line-height:1.3}
+:is(.route-screen,.premium-proof) .card-sub,
+:is(.route-screen,.premium-proof) .note{
+  font-size:13px;line-height:1.6;color:var(--text-muted);
+  margin-top:4px;max-width:68ch;text-wrap:pretty}
+:is(.route-screen,.premium-proof) .ledger{
+  background:var(--m-panel);border:1px solid var(--m-line);
+  border-radius:12px;box-shadow:var(--m-shadow);overflow:hidden}
+:is(.route-screen,.premium-proof) .ledger-head{
+  padding:16px 20px;border-bottom:1px solid var(--m-line)}
+:is(.route-screen,.premium-proof) .ledger-title{
+  font-size:16px;font-weight:600;letter-spacing:-.015em}
+:is(.route-screen,.premium-proof) .ledger-sub{
+  font-size:13px;color:var(--text-muted)}
+:is(.route-screen,.premium-proof) .posture-block{
+  background:var(--m-panel);border:1px solid var(--m-line);
+  border-left:2px solid var(--m-line-strong);border-radius:12px;
+  padding:16px 18px;box-shadow:var(--m-shadow)}
+:is(.route-screen,.premium-proof) .evidence-strip{
+  background:var(--m-inset);border:1px solid var(--m-line);
+  border-radius:8px;padding:10px 14px;font-size:13px}
+:is(.route-screen,.premium-proof) .detail-block{
+  background:var(--m-panel);border:1px solid var(--m-line);
+  border-radius:12px;box-shadow:var(--m-shadow)}
+:is(.route-screen,.premium-proof) .detail-block>summary{
+  padding:14px 20px;font-size:14px}
+:is(.route-screen,.premium-proof) .detail-body{padding:0 20px 20px}
+:is(.route-screen,.premium-proof) .copilot-answer{
+  background:var(--m-panel);border:1px solid var(--m-line);
+  border-left:2px solid var(--ai);border-radius:12px;padding:16px 18px}
+:is(.route-screen,.premium-proof) .state-panel{
+  background:var(--m-panel);border:1px solid var(--m-line);
+  border-radius:12px;padding:16px 18px}
+:is(.route-screen,.premium-proof) .next-steps{margin-top:44px}
+:is(.route-screen,.premium-proof) .next-steps-grid{
+  background:transparent;border:0;border-top:1px solid var(--m-line);
+  border-radius:0}
+:is(.route-screen,.premium-proof) .next-step{padding:14px 4px}
+
+/* ---- metrics: one contained ledger strip, figures lead ---- */
+:is(.route-screen,.premium-proof) .metric-grid{
+  background:var(--m-panel);border:1px solid var(--m-line);
+  border-radius:12px;box-shadow:var(--m-shadow);
+  gap:0;overflow:hidden}
+:is(.route-screen,.premium-proof) .metric-card{
+  background:transparent;border-top:0;
+  border-bottom:1px solid var(--m-line);
+  padding:18px 20px 16px;gap:5px;min-width:0}
+:is(.route-screen,.premium-proof) .metric-card.prov-demo{
+  border-top:0;border-bottom:1px solid var(--m-line)}
+:is(.route-screen,.premium-proof) .metric-label,
+:is(.route-screen,.premium-proof) .stat-label,
+:is(.route-screen,.premium-proof) .kv-label{
+  font-size:12px;font-weight:500;letter-spacing:.01em;
+  color:var(--text-muted);line-height:1.4}
+:is(.route-screen,.premium-proof) .metric-value{
+  font-size:25px;font-weight:600;letter-spacing:-.025em;
+  line-height:1.12;font-variant-numeric:tabular-nums lining-nums;
+  overflow-wrap:anywhere}
+:is(.route-screen,.premium-proof) .stat-value{
+  font-size:24px;letter-spacing:-.025em}
+:is(.route-screen,.premium-proof) .stat-value.hero{font-size:36px}
+:is(.route-screen,.premium-proof) .metric-sub,
+:is(.route-screen,.premium-proof) .stat-sub{
+  font-size:12.5px;line-height:1.55;color:var(--text-secondary);
+  max-width:42ch}
+:is(.route-screen,.premium-proof) .metric-card .badge{
+  margin-top:6px;align-self:flex-start}
+:is(.route-screen,.premium-proof) .kv-grid{
+  background:var(--m-panel);border:1px solid var(--m-line);
+  border-radius:12px;box-shadow:var(--m-shadow);overflow:hidden}
+:is(.route-screen,.premium-proof) .kv-cell{
+  border-right:1px solid var(--m-line);
+  border-bottom:1px solid var(--m-line);padding:16px 20px}
+:is(.route-screen,.premium-proof) .kv-value{
+  font-size:19px;font-weight:600;letter-spacing:-.02em;margin-top:5px}
+:is(.route-screen,.premium-proof) .kv-sub{
+  font-size:12.5px;line-height:1.55;margin-top:4px}
+:is(.route-screen,.premium-proof) .kv{font-size:13.5px}
+:is(.route-screen,.premium-proof) .kv dt,
+:is(.route-screen,.premium-proof) .kv dd{
+  padding:9px 0;border-bottom:1px solid var(--m-line)}
+:is(.route-screen,.premium-proof) .kv dt{color:var(--text-muted)}
+:is(.route-screen,.premium-proof) .kv dd{
+  font-weight:500;text-align:right;
+  font-variant-numeric:tabular-nums lining-nums}
+
+/* ---- provenance + status: neutral tag, coloured dot only ---- */
+:is(.route-screen,.premium-proof) .badge{
+  display:inline-flex;align-items:center;gap:6px;
+  min-height:22px;padding:2px 9px;border-radius:999px;
+  background:var(--m-inset);border:1px solid var(--m-line);
+  color:var(--text-secondary);font-size:11.5px;font-weight:500;
+  letter-spacing:.01em;line-height:1.4;white-space:nowrap}
+:is(.route-screen,.premium-proof) .badge::before{
+  content:'';width:6px;height:6px;border-radius:50%;
+  background:var(--text-muted);flex:none}
+:is(.route-screen,.premium-proof) .badge.success::before,
+:is(.route-screen,.premium-proof) .badge.onchain::before{
+  background:var(--success)}
+:is(.route-screen,.premium-proof) .badge.info::before,
+:is(.route-screen,.premium-proof) .badge.record::before,
+:is(.route-screen,.premium-proof) .badge.brand::before{
+  background:var(--brand)}
+:is(.route-screen,.premium-proof) .badge.warning::before,
+:is(.route-screen,.premium-proof) .badge.estimate::before{
+  background:var(--warning)}
+:is(.route-screen,.premium-proof) .badge.danger::before{
+  background:var(--danger)}
+:is(.route-screen,.premium-proof) .badge.ai::before{background:var(--ai)}
+:is(.route-screen,.premium-proof) .badge.demo{
+  background:var(--m-inset);border:1px solid var(--m-line);
+  color:var(--text-secondary);border-radius:999px;padding:2px 9px}
+:is(.route-screen,.premium-proof) .badge.demo::before{
+  background:var(--warning)}
+:is(.route-screen,.premium-proof) .badge.danger{
+  background:var(--danger-soft);color:var(--danger-text);
+  border-color:transparent;font-weight:600}
+:is(.route-screen,.premium-proof) .trust-pill{
+  background:var(--m-inset);border:1px solid var(--m-line);
+  border-radius:999px;padding:3px 10px;
+  font-family:var(--font-sans);font-size:12px;font-weight:500;
+  letter-spacing:0;color:var(--text-secondary)}
+:is(.route-screen,.premium-proof) .trust-pill.healthy{
+  color:var(--success-text)}
+:is(.route-screen,.premium-proof) .trust-pill.degraded,
+:is(.route-screen,.premium-proof) .trust-pill.not-connected{
+  color:var(--text-secondary);border-bottom:1px solid var(--m-line)}
+:is(.route-screen,.premium-proof) .trust-pill.critical{
+  color:var(--danger-text);background:var(--danger-soft);
+  border-color:transparent}
+:is(.route-screen,.premium-proof) .provenance-line{
+  margin-top:6px;font-size:11.5px;line-height:1.5;
+  color:var(--text-muted)}
+:is(.route-screen,.premium-proof) .provenance-line.prov-demo{
+  color:var(--text-muted)}
+:is(.route-screen,.premium-proof) .dv-status{
+  font-size:13px;font-weight:500;white-space:nowrap}
+
+/* ---- banners: neutral rule + text; amber is the icon dot ---- */
+:is(.route-screen,.premium-proof) .banner,
+:is(.route-screen,.premium-proof) .banner.demo,
+:is(.route-screen,.premium-proof) .banner.info{
+  background:transparent;border:0;
+  border-left:2px solid var(--m-line-strong);border-radius:0;
+  padding:6px 0 6px 16px;margin-bottom:20px;
+  font-size:13.5px;line-height:1.6;color:var(--text-secondary)}
+:is(.route-screen,.premium-proof) .banner strong{color:var(--text)}
+:is(.route-screen,.premium-proof) .banner.demo .banner-icon{
+  color:var(--warning)}
+:is(.route-screen,.premium-proof) .banner.danger{
+  background:transparent;border:0;
+  border-left:2px solid var(--danger);border-radius:0;
+  padding:6px 0 6px 16px;color:var(--text-secondary)}
+:is(.route-screen,.premium-proof) .banner .banner-more summary{
+  color:var(--text-secondary);font-weight:500}
+:is(.route-screen,.premium-proof) .banner .banner-more summary:hover{
+  color:var(--text)}
+
+/* ---- links de-cyaned; frost rationed ---- */
+:is(.route-screen,.premium-proof) a{color:var(--text)}
+:is(.route-screen,.premium-proof) p a,
+:is(.route-screen,.premium-proof) li a,
+:is(.route-screen,.premium-proof) td a,
+:is(.route-screen,.premium-proof) .banner a,
+:is(.route-screen,.premium-proof) .footer-note a{
+  text-decoration:underline;text-underline-offset:3px;
+  text-decoration-color:var(--m-line-strong);
+  text-decoration-thickness:1px}
+:is(.route-screen,.premium-proof) a:hover{
+  color:var(--text);text-decoration-color:var(--brand)}
+:is(.route-screen,.premium-proof) a:focus-visible,
+:is(.route-screen,.premium-proof) button:focus-visible,
+:is(.route-screen,.premium-proof) summary:focus-visible{
+  outline:2px solid var(--focus);outline-offset:2px;border-radius:4px}
+
+/* ---- controls: radius 8, one height, frost primary ---- */
+:is(.route-screen,.premium-proof) .btn{
+  min-height:38px;padding:8px 16px;border-radius:8px;
+  background:var(--m-inset);border:1px solid var(--m-line-strong);
+  color:var(--text);font-size:13.5px;font-weight:600;
+  letter-spacing:-.005em;
+  transition:background-color 120ms ease,border-color 120ms ease,
+    color 120ms ease,transform 120ms ease}
+:is(.route-screen,.premium-proof) .btn:hover:not(:disabled){
+  background:var(--m-hover);border-color:var(--text-muted)}
+:is(.route-screen,.premium-proof) .btn:active:not(:disabled){
+  transform:translateY(1px)}
+:is(.route-screen,.premium-proof) .btn.primary{
+  min-height:38px;background:var(--brand);
+  border-color:var(--brand);color:var(--on-brand);font-weight:600}
+:is(.route-screen,.premium-proof) .btn.primary:hover:not(:disabled){
+  background:var(--brand-hover);border-color:var(--brand-hover)}
+:is(.route-screen,.premium-proof) .btn.ghost{
+  background:transparent;border-color:transparent;
+  color:var(--text-secondary)}
+:is(.route-screen,.premium-proof) .btn.ghost:hover:not(:disabled){
+  background:var(--m-inset);color:var(--text)}
+:is(.route-screen,.premium-proof) .btn.sm{
+  min-height:32px;padding:5px 12px;font-size:12.5px}
+:is(.route-screen,.premium-proof) .input,
+main:has(.route-screen) .query-bar .input,
+main:has(.premium-proof) .query-bar .input{
+  min-height:38px;padding:8px 12px;border-radius:8px;
+  background:var(--m-inset,var(--elevated));
+  border:1px solid var(--m-line-strong,var(--border-strong));
+  font-size:13.5px;color:var(--text);
+  transition:border-color 120ms ease,box-shadow 120ms ease}
+:is(.route-screen,.premium-proof) .input:focus,
+main:has(.route-screen) .query-bar .input:focus{
+  border-color:var(--focus);box-shadow:0 0 0 3px var(--focus-ring);
+  outline:none}
+:is(.route-screen,.premium-proof) label.field-label{
+  font-size:12px;font-weight:500;color:var(--text-muted);
+  margin-bottom:6px}
+:is(.route-screen,.premium-proof) .segmented,
+:is(.route-screen,.premium-proof) .theme-segmented{
+  background:var(--m-inset);border:1px solid var(--m-line);
+  border-radius:9px;padding:3px;gap:2px}
+:is(.route-screen,.premium-proof) .segmented button,
+:is(.route-screen,.premium-proof) .theme-segmented button{
+  min-height:30px;padding:5px 12px;border-radius:6px;
+  font-size:12.5px;font-weight:500;color:var(--text-secondary);
+  transition:background-color 120ms ease,color 120ms ease}
+:is(.route-screen,.premium-proof) .segmented button[aria-pressed="true"],
+:is(.route-screen,.premium-proof) .theme-segmented button[aria-pressed="true"]{
+  background:var(--m-panel);color:var(--text);font-weight:600;
+  box-shadow:0 1px 2px rgba(0,0,0,.22),inset 0 0 0 1px var(--m-line)}
+:is(.route-screen,.premium-proof) .tabs{
+  gap:4px 24px;border-bottom:1px solid var(--m-line);
+  margin-bottom:20px;scrollbar-width:none;
+  overscroll-behavior-x:contain;scroll-padding-inline:12px}
+:is(.route-screen,.premium-proof) .tabs::-webkit-scrollbar{display:none}
+:is(.route-screen,.premium-proof) .tab{
+  flex:none;min-height:40px;padding:9px 2px;font-size:14px;
+  font-weight:500;color:var(--text-muted);
+  border-bottom:2px solid transparent;margin-bottom:-1px;
+  transition:color 120ms ease,border-color 120ms ease}
+:is(.route-screen,.premium-proof) .tab:hover{color:var(--text)}
+:is(.route-screen,.premium-proof) .tab.active,
+:is(.route-screen,.premium-proof) .tab[aria-selected="true"]{
+  color:var(--text);font-weight:600;border-bottom-color:var(--brand)}
+:is(.route-screen,.premium-proof) .filter-bar{gap:12px;margin-bottom:16px}
+:is(.route-screen,.premium-proof) .toolbar{gap:10px}
+:is(.route-screen,.premium-proof) .code-block{
+  background:var(--m-inset);border:1px solid var(--m-line);
+  border-radius:12px}
+:is(.route-screen,.premium-proof) .code-block-head{
+  border-bottom:1px solid var(--m-line);padding:8px 14px}
+:is(.route-screen,.premium-proof) .code-block pre{
+  padding:16px 18px;line-height:1.65;font-size:12.5px}
+
+/* ---- tables: the product. 40px rows, sticky inset head ---- */
+:is(.route-screen,.premium-proof) .table-wrap,
+:is(.route-screen,.premium-proof) .table-scroll{
+  overflow-x:auto;overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;scrollbar-width:thin}
+:is(.route-screen,.premium-proof) .card .table-wrap{
+  margin:0 -24px;padding:0}
+:is(.route-screen,.premium-proof) .card .table-wrap table.data th:first-child,
+:is(.route-screen,.premium-proof) .card .table-wrap table.data td:first-child{
+  padding-left:24px}
+:is(.route-screen,.premium-proof) .card .table-wrap table.data th:last-child,
+:is(.route-screen,.premium-proof) .card .table-wrap table.data td:last-child{
+  padding-right:24px}
+:is(.route-screen,.premium-proof) .card .card .table-wrap{margin:0}
+:is(.route-screen,.premium-proof) .card .card .table-wrap table.data th:first-child,
+:is(.route-screen,.premium-proof) .card .card .table-wrap table.data td:first-child{
+  padding-left:0}
+:is(.route-screen,.premium-proof) .card .card .table-wrap table.data th:last-child,
+:is(.route-screen,.premium-proof) .card .card .table-wrap table.data td:last-child{
+  padding-right:0}
+:is(.route-screen,.premium-proof) table.data,
+:is(.route-screen,.premium-proof) .ledger table{
+  font-size:13.5px;border-collapse:separate;border-spacing:0}
+:is(.route-screen,.premium-proof) table.data th,
+:is(.route-screen,.premium-proof) .ledger th{
+  position:sticky;top:0;z-index:2;background:var(--m-inset);
+  font-size:12px;font-weight:500;letter-spacing:0;
+  text-transform:none;color:var(--text-muted);
+  padding:10px 14px;border-bottom:1px solid var(--m-line-strong);
+  white-space:nowrap;vertical-align:middle;text-align:left}
+:is(.route-screen,.premium-proof) table.data td,
+:is(.route-screen,.premium-proof) .ledger td{
+  height:40px;padding:10px 14px;
+  border-bottom:1px solid var(--m-line);
+  color:var(--text-secondary);vertical-align:middle;
+  white-space:nowrap;overflow-wrap:normal;
+  font-variant-numeric:tabular-nums lining-nums;
+  transition:background-color 120ms ease}
+:is(.route-screen,.premium-proof) table.data td:first-child,
+:is(.route-screen,.premium-proof) .ledger td:first-child{
+  color:var(--text);font-weight:500}
+:is(.route-screen,.premium-proof) table.data td.num,
+:is(.route-screen,.premium-proof) table.data th.num,
+:is(.route-screen,.premium-proof) .ledger td.num,
+:is(.route-screen,.premium-proof) .ledger th.num,
+:is(.route-screen,.premium-proof) .num-right{
+  text-align:right;font-variant-numeric:tabular-nums lining-nums}
+:is(.route-screen,.premium-proof) td.num{color:var(--text)}
+:is(.route-screen,.premium-proof) table.data td .mono,
+:is(.route-screen,.premium-proof) .ledger td .mono{
+  display:inline-block;max-width:230px;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom;
+  font-size:12.5px;color:var(--text-secondary)}
+:is(.route-screen,.premium-proof) table.data td.cell-wrap,
+:is(.route-screen,.premium-proof) .ledger td.cell-wrap{
+  white-space:normal;overflow-wrap:break-word;min-width:220px;
+  line-height:1.55}
+:is(.route-screen,.premium-proof) table.data tbody tr:hover td,
+:is(.route-screen,.premium-proof) .ledger tbody tr:hover td,
+:is(.route-screen,.premium-proof) table.data tbody tr:focus-within td{
+  background:var(--m-hover)}
+:is(.route-screen,.premium-proof) table.data tbody tr:hover td:first-child,
+:is(.route-screen,.premium-proof) .ledger tbody tr:hover td:first-child{
+  box-shadow:inset 2px 0 0 var(--brand)}
+:is(.route-screen,.premium-proof) table.data tr.is-failed td:first-child{
+  box-shadow:inset 2px 0 0 var(--danger)}
+:is(.route-screen,.premium-proof) table.data tr.is-absent td{
+  color:var(--text-muted)}
+:is(.route-screen,.premium-proof) table.data caption,
+:is(.route-screen,.premium-proof) .ledger caption{
+  text-align:left;font-size:12.5px;color:var(--text-muted);
+  padding:0 0 10px}
+:is(.route-screen,.premium-proof) table.data tfoot td,
+:is(.route-screen,.premium-proof) .ledger tfoot td{
+  border-top:2px solid var(--m-line-strong);border-bottom:0;
+  color:var(--text);font-weight:600;padding-top:12px}
+:is(.route-screen,.premium-proof) .sort-btn{
+  min-height:28px;gap:5px;color:inherit;font:inherit}
+:is(.route-screen,.premium-proof) .sort-btn:hover{color:var(--text)}
+:is(.route-screen,.premium-proof) .list-plain li,
+:is(.route-screen,.premium-proof) .check-list li{
+  padding:11px 0;border-bottom:1px solid var(--m-line);
+  font-size:13.5px;line-height:1.55}
+:is(.route-screen,.premium-proof) .list-plain li:last-child,
+:is(.route-screen,.premium-proof) .check-list li:last-child{
+  border-bottom:0}
+:is(.route-screen,.premium-proof) .timeline-item{padding-bottom:20px}
+
+/* ---- data-viz: honest marks, pill geometry, quiet legend ---- */
+:is(.route-screen,.premium-proof) .progress,
+:is(.route-screen,.premium-proof) .alloc-track,
+:is(.route-screen,.premium-proof) .dv-limit,
+:is(.route-screen,.premium-proof) .dv-strip{
+  height:6px;border:0;border-radius:999px;
+  background:var(--m-inset);overflow:hidden}
+:is(.route-screen,.premium-proof) .progress>span,
+:is(.route-screen,.premium-proof) .alloc-track>span,
+:is(.route-screen,.premium-proof) .dv-limit>span{
+  border-radius:999px}
+:is(.route-screen,.premium-proof) .dv-strip-lg{height:10px}
+:is(.route-screen,.premium-proof) .dv-strip-seg{min-width:2px}
+:is(.route-screen,.premium-proof) .dv-strip-seg+.dv-strip-seg{
+  box-shadow:inset 1px 0 0 var(--m-panel)}
+:is(.route-screen,.premium-proof) .dv-share{
+  height:3px;border-radius:999px;background:var(--m-inset)}
+:is(.route-screen,.premium-proof) .dv-share>span{border-radius:999px}
+:is(.route-screen,.premium-proof) .dv-tick{
+  width:18px;height:4px;border-radius:999px}
+:is(.route-screen,.premium-proof) .dv-tick.na{
+  background:var(--m-line-strong);border:0;height:4px;opacity:.55}
+:is(.route-screen,.premium-proof) .dv-swatch-dashed{
+  background:var(--text-muted)!important;border:0;opacity:.55}
+:is(.route-screen,.premium-proof) .dist-bar{
+  height:10px;border:0;border-radius:999px;background:var(--m-inset)}
+:is(.route-screen,.premium-proof) .chart-legend,
+:is(.route-screen,.premium-proof) .dv-legend{
+  gap:6px 18px;font-size:12.5px;color:var(--text-secondary)}
+:is(.route-screen,.premium-proof) .chart-legend i,
+:is(.route-screen,.premium-proof) .dv-legend i{
+  width:8px;height:8px;border-radius:2px}
+:is(.route-screen,.premium-proof) .alloc-row{
+  padding:8px 0;font-size:13.5px}
+:is(.route-screen,.premium-proof) .alloc-row .alloc-value{
+  color:var(--text);font-weight:600;
+  font-variant-numeric:tabular-nums lining-nums}
+:is(.route-screen,.premium-proof) .dv-ledger-rows li{
+  padding:9px 0;border-bottom:1px solid var(--m-line);font-size:13.5px}
+:is(.route-screen,.premium-proof) .dv-limit-caption{
+  font-size:12px;color:var(--text-muted);margin-top:6px}
+
+/* ---- flow / narrative / arch / faq: panels, no dashed ---- */
+:is(.route-screen,.premium-proof) .flow{gap:12px}
+:is(.route-screen,.premium-proof) .flow-step{
+  background:var(--m-inset);border:1px solid var(--m-line);
+  border-radius:12px;padding:16px;text-align:left}
+:is(.route-screen,.premium-proof) .flow-step+.flow-step{margin-left:14px}
+:is(.route-screen,.premium-proof) .flow-step .flow-label{
+  font-size:11px;font-weight:600;letter-spacing:.06em;
+  text-transform:uppercase;color:var(--text-muted)}
+:is(.route-screen,.premium-proof) .flow-step .flow-value{
+  font-size:14px;font-weight:600;margin-top:6px;line-height:1.45}
+:is(.route-screen,.premium-proof) .narrative-act{
+  background:var(--m-panel);border:1px solid var(--m-line);
+  border-radius:12px;padding:20px;box-shadow:var(--m-shadow)}
+:is(.route-screen,.premium-proof) .arch-node{
+  background:var(--m-inset);border:1px solid var(--m-line);
+  border-radius:8px;padding:14px;min-height:44px}
+:is(.route-screen,.premium-proof) .arch-node:hover{
+  background:var(--m-hover)}
+:is(.route-screen,.premium-proof) .arch-node.selected{
+  border-color:var(--brand);box-shadow:0 0 0 3px var(--focus-ring)}
+:is(.route-screen,.premium-proof) .arch-detail{
+  background:var(--m-panel);border:1px solid var(--m-line);
+  border-radius:12px;padding:18px 20px}
+:is(.route-screen,.premium-proof) .faq-item{
+  background:transparent;border:0;
+  border-bottom:1px solid var(--m-line);border-radius:0}
+:is(.route-screen,.premium-proof) .faq-question{
+  padding:16px 2px;min-height:52px;font-size:14.5px}
+:is(.route-screen,.premium-proof) .faq-answer{padding:0 2px 16px}
+:is(.route-screen,.premium-proof) .faq-chip{
+  border-radius:999px;border:1px solid var(--m-line-strong);
+  min-height:34px;padding:6px 14px;color:var(--text-secondary)}
+:is(.route-screen,.premium-proof) .faq-chip.active{
+  background:var(--m-inset);border-color:var(--m-line-strong);
+  color:var(--text);font-weight:600}
+
+/* ---- empty / loading / error: calm inset panel ---- */
+:is(.route-screen,.premium-proof) .empty{
+  background:var(--m-inset);border:1px solid var(--m-line);
+  border-radius:12px;padding:28px 24px;text-align:left}
+:is(.route-screen,.premium-proof) .empty::before{
+  content:'';display:block;width:24px;height:2px;
+  background:var(--brand);margin-bottom:14px;border-radius:999px}
+:is(.route-screen,.premium-proof) .empty h3{
+  font-size:15px;font-weight:600;letter-spacing:-.01em}
+:is(.route-screen,.premium-proof) .empty p{
+  margin:6px 0 0;font-size:13.5px;line-height:1.65;
+  color:var(--text-secondary);max-width:60ch}
+:is(.route-screen,.premium-proof) .empty .btn{margin-top:16px}
+:is(.route-screen,.premium-proof) .error-card{
+  background:var(--m-panel);border:1px solid var(--m-line);
+  border-left:2px solid var(--danger);border-radius:12px;
+  padding:16px 18px;font-size:13.5px;line-height:1.6}
+:is(.route-screen,.premium-proof) .skeleton{border-radius:8px}
+:is(.route-screen,.premium-proof) .inline-error{
+  font-size:12.5px;margin-top:6px}
+
+/* ---- Proof: evidence ledger as the verdict panel ---- */
+.premium-proof .premium-proof-ledger{
+  background:var(--m-panel);border:1px solid var(--m-line);
+  border-radius:12px;box-shadow:var(--m-shadow);
+  overflow:hidden;margin-bottom:20px}
+.premium-proof .premium-cell{
+  padding:20px;border-left:1px solid var(--m-line)}
+.premium-proof .premium-cell:first-child{border-left:0}
+.premium-proof .premium-label{
+  font-size:12px;font-weight:500;color:var(--text-muted)}
+.premium-proof .premium-src{
+  font-size:11px;color:var(--text-muted);letter-spacing:.01em}
+.premium-proof .premium-value{
+  font-size:27px;font-weight:600;letter-spacing:-.025em;margin-top:8px}
+.premium-proof .premium-unit{
+  font-size:13px;font-weight:500;color:var(--text-muted)}
+.premium-proof .premium-sub{
+  font-size:12.5px;line-height:1.55;color:var(--text-secondary);
+  margin-top:8px}
+.premium-proof .premium-evidence-note{
+  border-left:2px solid var(--m-line-strong);padding-left:16px;
+  margin:0 0 20px;font-size:13px;line-height:1.65;
+  color:var(--text-secondary);max-width:88ch}
+.premium-proof .proof-toolbar{gap:10px;margin-bottom:16px}
+.premium-proof .premium-limitations .card{
+  border:1px solid var(--m-line);border-radius:12px;
+  background:var(--m-panel);padding:20px 22px;margin-top:0;
+  box-shadow:var(--m-shadow)}
+.premium-proof .evidence-source{
+  font-size:11.5px;color:var(--text-muted);margin-top:10px}
+
+/* ---- responsive: 1440 / 1024 / 768 / 375 / 320 ---- */
+@media(max-width:1024px){
+  :is(.route-screen,.premium-proof) .metric-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr))}
+  :is(.route-screen,.premium-proof) .grid.cols-3,
+  :is(.route-screen,.premium-proof) .grid.cols-4{
+    grid-template-columns:repeat(2,minmax(0,1fr))}
+  :is(.route-screen,.premium-proof) .card{padding:20px}
+  :is(.route-screen,.premium-proof) .card .table-wrap{margin:0 -20px}
+  :is(.route-screen,.premium-proof) .card .table-wrap table.data th:first-child,
+  :is(.route-screen,.premium-proof) .card .table-wrap table.data td:first-child{
+    padding-left:20px}
+  :is(.route-screen,.premium-proof) .card .table-wrap table.data th:last-child,
+  :is(.route-screen,.premium-proof) .card .table-wrap table.data td:last-child{
+    padding-right:20px}
+}
+@media(max-width:880px){
+  :is(.route-screen,.premium-proof) .grid.cols-2{
+    grid-template-columns:minmax(0,1fr)}
+  /* Touch tier through tablet portrait: 44px targets, 16px inputs. */
+  :is(.route-screen,.premium-proof) .btn,
+  :is(.route-screen,.premium-proof) .btn.primary,
+  :is(.route-screen,.premium-proof) .btn.sm,
+  :is(.route-screen,.premium-proof) .tab,
+  :is(.route-screen,.premium-proof) .segmented button,
+  :is(.route-screen,.premium-proof) .theme-segmented button,
+  :is(.route-screen,.premium-proof) .faq-chip,
+  :is(.route-screen,.premium-proof) .btn.copilot-suggested{
+    min-height:44px}
+  :is(.route-screen,.premium-proof) .input,
+  :is(.route-screen,.premium-proof) select.input,
+  :is(.route-screen,.premium-proof) textarea.input{
+    min-height:44px;font-size:16px}
+  :is(.route-screen,.premium-proof) summary{
+    min-height:44px;padding-block:10px}
+  :is(.route-screen,.premium-proof) td a{
+    display:inline-flex;align-items:center;min-height:44px}
+  :is(.route-screen,.premium-proof) .sort-btn{min-height:44px}
+  :is(.route-screen,.premium-proof) input.checkbox-lg{
+    width:36px;height:36px}
+}
+@media(max-width:768px){
+  main:has(.route-screen),main:has(.premium-proof){
+    padding:16px 16px 44px}
+  :is(.route-screen,.premium-proof) .page-head{margin-bottom:18px}
+  :is(.route-screen,.premium-proof) .page-head h1{font-size:24px}
+  :is(.route-screen,.premium-proof) .page-head p{font-size:14px}
+  :is(.route-screen,.premium-proof) .section-head{margin:32px 0 14px}
+  :is(.route-screen,.premium-proof) .section-head h2{font-size:17px}
+  :is(.route-screen,.premium-proof) .card{padding:18px}
+  :is(.route-screen,.premium-proof) .card .table-wrap{margin:0 -18px}
+  :is(.route-screen,.premium-proof) .card .table-wrap table.data th:first-child,
+  :is(.route-screen,.premium-proof) .card .table-wrap table.data td:first-child{
+    padding-left:18px}
+  :is(.route-screen,.premium-proof) .card .table-wrap table.data th:last-child,
+  :is(.route-screen,.premium-proof) .card .table-wrap table.data td:last-child{
+    padding-right:18px}
+  :is(.route-screen,.premium-proof) .grid{gap:14px}
+  :is(.route-screen,.premium-proof) .grid.cols-3,
+  :is(.route-screen,.premium-proof) .grid.cols-4{
+    grid-template-columns:minmax(0,1fr)}
+  :is(.route-screen,.premium-proof) .metric-card{padding:16px}
+  :is(.route-screen,.premium-proof) .metric-value{font-size:22px}
+  :is(.route-screen,.premium-proof) .empty{padding:22px 18px}
+  /* Sticky first column: row identity survives horizontal scroll. */
+  :is(.route-screen,.premium-proof) table.data th:first-child,
+  :is(.route-screen,.premium-proof) table.data td:first-child,
+  :is(.route-screen,.premium-proof) .ledger th:first-child,
+  :is(.route-screen,.premium-proof) .ledger td:first-child{
+    position:sticky;left:0;z-index:1;background:var(--m-panel);
+    box-shadow:1px 0 0 var(--m-line)}
+  :is(.route-screen,.premium-proof) table.data th:first-child,
+  :is(.route-screen,.premium-proof) .ledger th:first-child{
+    z-index:3;background:var(--m-inset)}
+  :is(.route-screen,.premium-proof) table.data tbody tr:hover td:first-child{
+    background:var(--m-hover)}
+  :is(.route-screen,.premium-proof) table.data th,
+  :is(.route-screen,.premium-proof) table.data td,
+  :is(.route-screen,.premium-proof) .ledger th,
+  :is(.route-screen,.premium-proof) .ledger td{padding-inline:12px}
+  :is(.route-screen,.premium-proof) .flow{flex-direction:column}
+  :is(.route-screen,.premium-proof) .flow-step+.flow-step{
+    margin-left:0;margin-top:0}
+  .premium-proof .premium-proof-ledger{
+    grid-template-columns:1fr 1fr}
+  .premium-proof .premium-cell{
+    padding:16px;border-top:1px solid var(--m-line)}
+  .premium-proof .premium-cell:nth-child(-n+2){border-top:0}
+  .premium-proof .premium-cell:nth-child(odd){border-left:0}
+  .premium-proof .premium-value{font-size:23px}
+}
+@media(max-width:480px){
+  :is(.route-screen,.premium-proof) .kv-grid{
+    grid-template-columns:minmax(0,1fr)}
+  :is(.route-screen,.premium-proof) .kv{
+    grid-template-columns:minmax(0,1fr);gap:0}
+  :is(.route-screen,.premium-proof) .kv dt{
+    border-bottom:0;padding-bottom:0}
+  :is(.route-screen,.premium-proof) .kv dd{
+    text-align:left;padding-top:2px}
+  :is(.route-screen,.premium-proof) .alloc-row{
+    grid-template-columns:92px minmax(0,1fr) 80px;gap:10px}
+  :is(.route-screen,.premium-proof) .badge{white-space:normal}
+}
+@media(max-width:380px){
+  main:has(.route-screen),main:has(.premium-proof){
+    padding-inline:14px}
+  :is(.route-screen,.premium-proof) .page-head h1{font-size:22px}
+  :is(.route-screen,.premium-proof) .card{padding:16px}
+  :is(.route-screen,.premium-proof) .card .table-wrap{margin:0 -16px}
+  :is(.route-screen,.premium-proof) .card .table-wrap table.data th:first-child,
+  :is(.route-screen,.premium-proof) .card .table-wrap table.data td:first-child{
+    padding-left:16px}
+  :is(.route-screen,.premium-proof) .card .table-wrap table.data th:last-child,
+  :is(.route-screen,.premium-proof) .card .table-wrap table.data td:last-child{
+    padding-right:16px}
+  :is(.route-screen,.premium-proof) .metric-card{padding:14px}
+  :is(.route-screen,.premium-proof) .metric-value{font-size:20px}
+  :is(.route-screen,.premium-proof) .metric-sub{font-size:12px}
+  :is(.route-screen,.premium-proof) .btn{padding-inline:12px}
+  :is(.route-screen,.premium-proof) .segmented,
+  :is(.route-screen,.premium-proof) .theme-segmented{
+    max-width:100%;overflow-x:auto;scrollbar-width:none}
+  :is(.route-screen,.premium-proof) .tabs{gap:4px 18px}
+}
+@media(max-width:340px){
+  /* 320px reflow: verdict figures stack, nothing shrinks to fit. */
+  :is(.route-screen,.premium-proof) .metric-grid{
+    grid-template-columns:minmax(0,1fr)}
+  .premium-proof .premium-proof-ledger{
+    grid-template-columns:minmax(0,1fr)}
+  .premium-proof .premium-cell{border-left:0}
+  .premium-proof .premium-cell:nth-child(2){
+    border-top:1px solid var(--m-line)}
+  :is(.route-screen,.premium-proof) .alloc-row{
+    grid-template-columns:minmax(0,1fr) 76px}
+  :is(.route-screen,.premium-proof) .alloc-track{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  :is(.route-screen,.premium-proof) .btn,
+  :is(.route-screen,.premium-proof) .tab,
+  :is(.route-screen,.premium-proof) .segmented button,
+  :is(.route-screen,.premium-proof) table.data td{
+    transition:none}
+  :is(.route-screen,.premium-proof) .btn:active:not(:disabled){
+    transform:none}
+}
+@media(forced-colors:active){
+  :is(.route-screen,.premium-proof) .card,
+  :is(.route-screen,.premium-proof) .metric-grid,
+  :is(.route-screen,.premium-proof) .kv-grid,
+  :is(.route-screen,.premium-proof) .ledger,
+  :is(.route-screen,.premium-proof) .empty,
+  :is(.route-screen,.premium-proof) .badge,
+  :is(.route-screen,.premium-proof) .trust-pill{
+    border:1px solid CanvasText;box-shadow:none}
+  :is(.route-screen,.premium-proof) .badge::before,
+  :is(.route-screen,.premium-proof) .empty::before{
+    background:CanvasText}
+  :is(.route-screen,.premium-proof) .tab.active{
+    border-bottom-color:Highlight}
+}
+@media print{
+  :is(.route-screen,.premium-proof) .card,
+  :is(.route-screen,.premium-proof) .metric-grid,
+  :is(.route-screen,.premium-proof) .empty{
+    box-shadow:none;break-inside:avoid}
+  :is(.route-screen,.premium-proof) table.data th{
+    position:static}
+}
+
+/* Modern S3 finish: posture state lives in the dot+word pill, not
+   a full-height amber rule (critical keeps its red edge — that is
+   a real alarm); metric/kv dividers via 1px gap on the line tone
+   so no doubled rule sits on the panel edge. */
+:is(.route-screen,.premium-proof) .posture-block.healthy,
+:is(.route-screen,.premium-proof) .posture-block.degraded,
+:is(.route-screen,.premium-proof) .posture-block.not-connected,
+:is(.route-screen,.premium-proof) .posture-block:has(.trust-pill.healthy),
+:is(.route-screen,.premium-proof) .posture-block:has(.trust-pill.degraded),
+:is(.route-screen,.premium-proof) .posture-block:has(.trust-pill.not-connected){
+  border-left-color:var(--m-line-strong)}
+:is(.route-screen,.premium-proof) .posture-block.critical,
+:is(.route-screen,.premium-proof) .posture-block:has(.trust-pill.critical){
+  border-left-color:var(--danger)}
+:is(.route-screen,.premium-proof) .metric-grid,
+:is(.route-screen,.premium-proof) .kv-grid{
+  background:var(--m-line);gap:1px}
+:is(.route-screen,.premium-proof) .metric-card,
+:is(.route-screen,.premium-proof) .metric-card.prov-demo,
+:is(.route-screen,.premium-proof) .kv-cell{
+  background:var(--m-panel);border:0}
+:is(.route-screen,.premium-proof) .metric-grid,
+:is(.route-screen,.premium-proof) .kv-grid{padding:0}

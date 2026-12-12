@@ -45,6 +45,11 @@
  * route/mobile layer. Index 52,000 -> 54,500, stylesheet
  * 18,200 -> 21,000, initial 138,000 -> 144,000.
  *
+ * Budgets raised 2026-12-13 (modern redesign, measured stylesheet
+ * 26,387 B, initial 148,762 B gzip): S2 shell/Overview verdict layer
+ * + S3 scoped inner-route/table/mobile layer, each additive on merge.
+ * Stylesheet 21,000 -> 27,000, initial 144,000 -> 150,000.
+ *
  * The gate also fails if index.html modulepreloads a lazy chain
  * chunk (viem/http/abis/liveAdapter): that is exactly the regression
  * where a manual-chunk change silently put all of viem back into
@@ -63,9 +68,9 @@ const assetsDir = join(distDir, 'assets');
 const BUDGETS = [
   { label: 'index chunk', pattern: /^index-.*\.js$/, gzipMax: 54_500 },
   { label: 'vendor chunk', pattern: /^vendor-.*\.js$/, gzipMax: 76_000 },
-  { label: 'stylesheet', pattern: /^index-.*\.css$/, gzipMax: 21_000 },
+  { label: 'stylesheet', pattern: /^index-.*\.css$/, gzipMax: 27_000 },
 ];
-const INITIAL_GZIP_MAX = 144_000;
+const INITIAL_GZIP_MAX = 150_000;
 
 let files;
 try {

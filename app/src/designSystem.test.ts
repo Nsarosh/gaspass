@@ -136,6 +136,11 @@ check('route rows are 38px hairlines with tabular right numerics',
 check('route status is dot + text, demo tag is solid (dashed ban)',
   css.includes('.route-screen .badge::before{content:') &&
   css.includes('.route-screen .badge.demo{border:1px solid'));
+check('route status is dot + text; modern layer bans dashed demo chrome (amber dot only)',
+  css.includes('.route-screen .badge::before{content:') &&
+  css.includes(':is(.route-screen,.premium-proof) .badge.demo{') &&
+  css.includes('border:1px solid var(--m-line)') &&
+  css.includes(':is(.route-screen,.premium-proof) .badge.demo::before{'));
 check('route empty state is a left-aligned rule note, not a box',
   css.includes('.route-screen .empty{background:transparent;border:0') &&
   css.includes('text-align:left'));
@@ -156,6 +161,11 @@ check('demo metric provenance is a solid tag, not a dashed rule (dashed ban)',
   css.includes('.metric-card.prov-demo{border-top:1px solid var(--border)}'));
 check('badges are quiet provenance pills (modern layer)',
   css.includes('.badge{border-radius:999px'));
+check('demo metric honesty is the tag + provenance words, not a dashed rule (modern S3)',
+  css.includes(':is(.route-screen,.premium-proof) .metric-card.prov-demo{') &&
+  css.includes('border-top:0'));
+check('badges are squared tags, not pills',
+  /\.badge \{[^}]*border-radius: var\(--radius-xs\)/.test(css));
 
 /* Type: one sans (Geist/Inter stack) + mono only, no serif anywhere
  * (exchange surfaces never use a serif display face). */
@@ -215,3 +225,17 @@ console.log(`designSystem: ${passed} passed, ${failed} failed`);
 for (const f of failures) console.log(f);
 // Throw (not process.exit): the app has no @types/node — suite convention.
 if (failed > 0) throw new Error(`${failed} designSystem check(s) failed`);
+
+/* Modern S3 (inner routes/tables/mobile): surface ladder, radius
+ * 12/8, 40px sticky-head tables, de-cyaned links, amber dot only. */
+check('modern route panels are radius-12 on the surface ladder',
+  css.includes(':is(.route-screen,.premium-proof) .card{') &&
+  css.includes('border-radius:12px;padding:22px 24px'));
+check('modern tables: 40px rows, sticky inset sentence-case head',
+  css.includes('height:40px;padding:10px 14px') &&
+  css.includes('position:sticky;top:0;z-index:2;background:var(--m-inset)'));
+check('modern links are de-cyaned (text colour, quiet underline)',
+  css.includes(':is(.route-screen,.premium-proof) a{color:var(--text)}'));
+check('modern mobile keeps sticky first column + 44px touch tier',
+  css.includes('position:sticky;left:0;z-index:1;background:var(--m-panel)') &&
+  css.includes('@media(max-width:340px)'));
