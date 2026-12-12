@@ -36,11 +36,13 @@
     "example:quickstart": "tsx examples/quickstart.ts",
     "preflight": "tsx examples/preflight-cli.ts",
     "example:scoped-grant": "tsx examples/scoped-grant.ts",
-    "example:ai-agent": "tsx examples/ai-agent-dapp.ts"
+    "example:ai-agent": "tsx examples/ai-agent-dapp.ts",
+    "docs:api": "node scripts/generate-api-reference.mjs",
+    "docs:api:check": "node scripts/generate-api-reference.mjs --check"
   },
   "type": "module",
   "types": "./dist/index.d.ts",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "bin": {
     "gaspass-preflight": "bin/preflight.js"
   },
@@ -48,6 +50,7 @@
     "dist",
     "bin/preflight.js",
     "README.md",
+    "API_REFERENCE.md",
     "CHANGELOG.md",
     "PREFLIGHT_CLI.md",
     "RECONCILE.md",

@@ -68,6 +68,7 @@ import { checkpointLinkedStream, type LinkedStreamCheckpoint } from './stream.js
 import { assertExpiry, assertNonZeroAddress, redactUrlForDisplay } from './validation.js';
 import { zeroAddress } from 'viem';
 
+/** Options for `GasPass.execute()`. */
 export interface ExecuteOptions {
   /**
    * Pre-reserve worst-case quota before submitting (ERC-7562 R8, the
@@ -78,6 +79,7 @@ export interface ExecuteOptions {
   reserve?: boolean;
 }
 
+/** Options for `GasPass.activate()` — who to authorize, and until when. */
 export interface ActivateOptions {
   /**
    * Who to authorize under the policy. Defaults to the smart account
@@ -94,6 +96,7 @@ export interface ActivateOptions {
   expiry?: bigint;
 }
 
+/** Result of a mined `GasPass.activate()` authorization. */
 export interface ActivateResult {
   /** The activation transaction hash. */
   hash: Hash;
@@ -107,6 +110,11 @@ export interface ActivateResult {
   policyId: Hex;
 }
 
+/**
+ * GasPass client: `GasPass.init(...)` once, `activate()` to authorize a
+ * user under a sponsor policy, then `execute()` for sponsored calls.
+ * Never takes a raw private key; signing stays with the caller's wallet.
+ */
 export class GasPass {
   private readonly cfg: ResolvedGasPassConfig;
   private readonly publicClient: PublicClient;

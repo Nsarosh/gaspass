@@ -1,5 +1,20 @@
 # Changelog — `gaspass-sdk`
 
+## 0.1.3 — unreleased (repository prep, NOT published)
+
+Prepared 2026-12-12; the published npm `latest` remains **0.1.2**
+until the owner publishes. Do not cite 0.1.3 as installable.
+
+- Generated API reference (`API_REFERENCE.md`, now shipped in the
+  tarball): every `src/index.ts` export (292 = 138 values + 154
+  types) grouped by module with kind and JSDoc summary, derived by
+  `scripts/generate-api-reference.mjs`; `npm run docs:api:check`
+  is the CI freshness gate. 97 exports still lack a JSDoc summary
+  and are marked `—` rather than described by guesswork.
+- JSDoc summaries for the entry-point symbols (`GasPass`,
+  `ActivateOptions`, `ActivateResult`, `ExecuteOptions`) — comments
+  only, no runtime or API change.
+
 ## 0.1.2 — 2026-12-12
 
 - ERC-7677 paymaster web-service adapter (`createPaymasterRpcHandler`,

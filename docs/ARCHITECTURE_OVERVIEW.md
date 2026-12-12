@@ -29,7 +29,7 @@ flowchart TB
     subgraph sdkapp["Client side (this repo)"]
         SDK["TypeScript SDK<br/>init / activate / execute<br/>simulatePolicy · reconcileReceipt"]
         APP["Dashboard (read-only)<br/>Sponsor Intelligence · policy simulator<br/>trust / provenance UI"]
-        DET["Detector + monitor (Python, read-only)<br/>never transacts · live feed NOT wired"]
+        DET["Detector + monitor (Python, read-only)<br/>never transacts · operator-run daemon"]
     end
 
     subgraph chain["Pharos Atlantic 688689 — GasPass contracts"]
@@ -67,7 +67,7 @@ flowchart TB
     PM --> RES
     APP -->|"read-only inspection,<br/>provenance-labelled"| REG
     APP --> PM
-    DET -.->|"snapshot only,<br/>no live feed"| PM
+    DET -.->|"read-only observation;<br/>app wires live eth_getLogs feed"| PM
     SDK -->|"offline: simulate before sending,<br/>reconcile receipt after"| SDK
 ```
 

@@ -23,7 +23,10 @@ an honest PASS/FAIL verdict and non-zero exit on any failure; no
 wallet, signing, secrets, or transaction). Or just the quickstart:
 `npm --prefix sdk run example:quickstart`. SDK published on npm:
 [`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk) v0.1.2
-(`npm install gaspass-sdk`; preflight CLI `npx gaspass-preflight`).
+(`npm install gaspass-sdk`; preflight CLI `npx gaspass-preflight`;
+repository `sdk/package.json` is at 0.1.3 prep, unpublished —
+API-reference packaging only, `sdk/CHANGELOG.md`). SDK export index:
+`sdk/API_REFERENCE.md` (generated, 292 exports).
 Preflight-guard CLI demo:
 `npm --prefix sdk run preflight -- --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02`
 (preflight only — no transaction sent; `sdk/PREFLIGHT_CLI.md`). See
@@ -141,6 +144,26 @@ GasPass is that layer, as contracts + SDK + read-only dashboard:
   feed (browser read-only `eth_getLogs` scan over a labelled block
   window; UNKNOWN on RPC failure/empty window — see Limitations #7);
   the Python monitor daemon remains operator-run, no hosted service.
+
+```mermaid
+flowchart LR
+    SP["Sponsor<br/>funds EntryPoint deposit,<br/>owns policy"] --> REG["GasPassRegistry<br/>policies · authorization<br/>quota/budget ledgers"]
+    SDK["SDK (gaspass-sdk)<br/>init / activate / execute<br/>simulate · explain · reconcile"] -->|"activate user"| REG
+    SDK -->|"build + sign UserOp,<br/>pre-reserve worst case"| RES["SponsorshipReservation"]
+    USER["User smart account"] -->|"UserOp + paymasterAndData"| EP["EntryPoint v0.7.0<br/>canonical, chain 688689"]
+    EP -->|"validatePaymasterUserOp:<br/>gas bound · quota · allowlists"| PM["GasPassPaymaster<br/>+ QuotaEngine · defender<br/>scoped auth · NFT · streams"]
+    PM --> REG
+    EP -->|"execute"| TGT["Allowlisted target<br/>contract + selector"]
+    EP -->|"postOp settle (I1 identity)"| PM
+    APP["Dashboard (read-only)<br/>LIVE reads, UNKNOWN on failure"] -.->|"eth_call / eth_getLogs"| REG
+    DET["Detector + monitor<br/>read-only, never transacts"] -.-> PM
+```
+
+*Reading the diagram: solid arrows move value or authorization; dotted
+arrows are read-only observation. There is no public ERC-4337 bundler
+for Pharos Atlantic — live proof used direct `handleOps`, and the SDK
+expects a self-hosted bundler URL (see Limitations). Full component
+detail: `docs/ARCHITECTURE_OVERVIEW.md`.*
 
 Two production topologies are deployed (historical record below): a
 singleton paymaster, and a per-policy unit paymaster (B-1:1 — a
@@ -661,6 +684,13 @@ lib/         forge-std, openzeppelin-contracts
 Never commit secrets. `.env`, `*.pem`, `*.key`, seed phrases and
 wallet exports are git-ignored; copy `.env.example` to `.env` locally.
 No private key or seed appears anywhere in this repo.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) (setup, test suites, honesty
+labels, what not to do) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+Security reports: [SECURITY.md](SECURITY.md) — read it before posting
+anything public.
 
 ## License
 
