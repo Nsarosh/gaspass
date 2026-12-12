@@ -240,7 +240,12 @@ export function resolveStreamQuota(input: {
  * aiIntelligence.sanitizeEvidenceText; hosts stay, secrets do not.
  */
 export function sanitizeAdapterErrorText(text: string): string {
-  const cleaned = text
+  // viem appends transport boilerplate ("URL: … Request body: …
+  // Details: … Version: viem@x") that tells a judge nothing and was
+  // dumped verbatim into the UNKNOWN banner + hero verdict. Keep
+  // only the human first sentence; redaction below still applies.
+  const head = text.split(/\s+(?:URL:|Request body:|Details:|Version:\s*viem@)/)[0];
+  const cleaned = head
     .replace(/[\u200b-\u200f\ufeff]/g, '')
     .replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, ' ')
     .replace(/\b(https?|wss?|ftp):\/\/(?:[^\s/@]+@)?(\[[0-9a-fA-F:]+\](?::\d+)?|[^\s/:?#@]+(?::\d+)?)([/?#][^\s'")\]]*)?/gi,

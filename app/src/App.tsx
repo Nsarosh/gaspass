@@ -301,6 +301,15 @@ function Shell() {
   );
 
   const readyProps = adapter ? { adapter, query: debouncedParsed, refreshTick } : null;
+  // Loading state carries the route's h1 (sr-only): a cold first
+  // paint otherwise has no heading at all until the lazy screen
+  // lands (top1-s3 QA: desktop Overview h1=null at audit time).
+  const skeleton = (
+    <>
+      <h1 className="sr-only">{ROUTE_TITLES[route].title}</h1>
+      <SkeletonCard />
+    </>
+  );
   const needsAdapter = route !== 'developer' && route !== 'proof' && route !== 'settings' && route !== 'notfound';
   const refreshing = connection.loading || verification.loading;
 
@@ -525,32 +534,32 @@ function Shell() {
           </button>
         </div>
       ) : needsAdapter && !adapter ? (
-        <SkeletonCard />
+        <>{skeleton}</>
       ) : null}
 
       {/* Each screen is wrapped in its own ErrorBoundary (Phase 8.5.79, S3):
           a render failure blanks that screen only, never the dashboard. */}
-      {readyProps && route === 'overview' ? <ErrorBoundary screenName="Overview"><Suspense fallback={<SkeletonCard />}><Overview {...readyProps} /></Suspense></ErrorBoundary> : null}
-      {readyProps && route === 'sponsorship' ? <ErrorBoundary screenName="Sponsorship"><Suspense fallback={<SkeletonCard />}><Sponsorship {...readyProps} /></Suspense></ErrorBoundary> : null}
-      {readyProps && route === 'policies' ? <ErrorBoundary screenName="Policy Engine"><Suspense fallback={<SkeletonCard />}><Policies {...readyProps} /></Suspense></ErrorBoundary> : null}
-      {readyProps && route === 'streams' ? <ErrorBoundary screenName="Gas Streams"><Suspense fallback={<SkeletonCard />}><Streams {...readyProps} /></Suspense></ErrorBoundary> : null}
-      {readyProps && route === 'entitlements' ? <ErrorBoundary screenName="Entitlements"><Suspense fallback={<SkeletonCard />}><Entitlements {...readyProps} /></Suspense></ErrorBoundary> : null}
-      {readyProps && route === 'transactions' ? <ErrorBoundary screenName="Transaction Explorer"><Suspense fallback={<SkeletonCard />}><TransactionExplorer {...readyProps} /></Suspense></ErrorBoundary> : null}
-      {readyProps && route === 'reservations' ? <ErrorBoundary screenName="Reservation Monitor"><Suspense fallback={<SkeletonCard />}><Reservations {...readyProps} /></Suspense></ErrorBoundary> : null}
-      {readyProps && route === 'security' ? <ErrorBoundary screenName="Security Center"><Suspense fallback={<SkeletonCard />}><SecurityCenter {...readyProps} /></Suspense></ErrorBoundary> : null}
-      {readyProps && route === 'trust' ? <ErrorBoundary screenName="Trust & Reputation"><Suspense fallback={<SkeletonCard />}><Trust {...readyProps} /></Suspense></ErrorBoundary> : null}
-      {readyProps && route === 'analytics' ? <ErrorBoundary screenName="Analytics"><Suspense fallback={<SkeletonCard />}><Analytics {...readyProps} /></Suspense></ErrorBoundary> : null}
-      {readyProps && route === 'intelligence' ? <ErrorBoundary screenName="Sponsor Intelligence"><Suspense fallback={<SkeletonCard />}><SponsorIntelligence {...readyProps} /></Suspense></ErrorBoundary> : null}
-      {readyProps && route === 'ai' ? <ErrorBoundary screenName="AI Intelligence"><Suspense fallback={<SkeletonCard />}><AiIntelligence {...readyProps} /></Suspense></ErrorBoundary> : null}
-      {readyProps && route === 'optimizer' ? <ErrorBoundary screenName="Policy Optimizer"><Suspense fallback={<SkeletonCard />}><PolicyOptimizer {...readyProps} /></Suspense></ErrorBoundary> : null}
-      {readyProps && route === 'accounting' ? <ErrorBoundary screenName="Accounting Center"><Suspense fallback={<SkeletonCard />}><Accounting {...readyProps} /></Suspense></ErrorBoundary> : null}
-      {route === 'developer' ? <ErrorBoundary screenName="Developer Hub"><Suspense fallback={<SkeletonCard />}><DeveloperHub /></Suspense></ErrorBoundary> : null}
-      {route === 'proof' ? <ErrorBoundary screenName="Proof & Verification"><Suspense fallback={<SkeletonCard />}><ProofVerification /></Suspense></ErrorBoundary> : null}
+      {readyProps && route === 'overview' ? <ErrorBoundary screenName="Overview"><Suspense fallback={skeleton}><Overview {...readyProps} /></Suspense></ErrorBoundary> : null}
+      {readyProps && route === 'sponsorship' ? <ErrorBoundary screenName="Sponsorship"><Suspense fallback={skeleton}><Sponsorship {...readyProps} /></Suspense></ErrorBoundary> : null}
+      {readyProps && route === 'policies' ? <ErrorBoundary screenName="Policy Engine"><Suspense fallback={skeleton}><Policies {...readyProps} /></Suspense></ErrorBoundary> : null}
+      {readyProps && route === 'streams' ? <ErrorBoundary screenName="Gas Streams"><Suspense fallback={skeleton}><Streams {...readyProps} /></Suspense></ErrorBoundary> : null}
+      {readyProps && route === 'entitlements' ? <ErrorBoundary screenName="Entitlements"><Suspense fallback={skeleton}><Entitlements {...readyProps} /></Suspense></ErrorBoundary> : null}
+      {readyProps && route === 'transactions' ? <ErrorBoundary screenName="Transaction Explorer"><Suspense fallback={skeleton}><TransactionExplorer {...readyProps} /></Suspense></ErrorBoundary> : null}
+      {readyProps && route === 'reservations' ? <ErrorBoundary screenName="Reservation Monitor"><Suspense fallback={skeleton}><Reservations {...readyProps} /></Suspense></ErrorBoundary> : null}
+      {readyProps && route === 'security' ? <ErrorBoundary screenName="Security Center"><Suspense fallback={skeleton}><SecurityCenter {...readyProps} /></Suspense></ErrorBoundary> : null}
+      {readyProps && route === 'trust' ? <ErrorBoundary screenName="Trust & Reputation"><Suspense fallback={skeleton}><Trust {...readyProps} /></Suspense></ErrorBoundary> : null}
+      {readyProps && route === 'analytics' ? <ErrorBoundary screenName="Analytics"><Suspense fallback={skeleton}><Analytics {...readyProps} /></Suspense></ErrorBoundary> : null}
+      {readyProps && route === 'intelligence' ? <ErrorBoundary screenName="Sponsor Intelligence"><Suspense fallback={skeleton}><SponsorIntelligence {...readyProps} /></Suspense></ErrorBoundary> : null}
+      {readyProps && route === 'ai' ? <ErrorBoundary screenName="AI Intelligence"><Suspense fallback={skeleton}><AiIntelligence {...readyProps} /></Suspense></ErrorBoundary> : null}
+      {readyProps && route === 'optimizer' ? <ErrorBoundary screenName="Policy Optimizer"><Suspense fallback={skeleton}><PolicyOptimizer {...readyProps} /></Suspense></ErrorBoundary> : null}
+      {readyProps && route === 'accounting' ? <ErrorBoundary screenName="Accounting Center"><Suspense fallback={skeleton}><Accounting {...readyProps} /></Suspense></ErrorBoundary> : null}
+      {route === 'developer' ? <ErrorBoundary screenName="Developer Hub"><Suspense fallback={skeleton}><DeveloperHub /></Suspense></ErrorBoundary> : null}
+      {route === 'proof' ? <ErrorBoundary screenName="Proof & Verification"><Suspense fallback={skeleton}><ProofVerification /></Suspense></ErrorBoundary> : null}
       {route === 'notfound' ? (
         <NotFound hash={window.location.hash} onNavigate={navigate} />
       ) : null}
       {route === 'settings' ? (
-        <ErrorBoundary screenName="Settings"><Suspense fallback={<SkeletonCard />}>
+        <ErrorBoundary screenName="Settings"><Suspense fallback={skeleton}>
         <Settings
           dataSource={dataSource}
           onDataSource={switchDataSource}

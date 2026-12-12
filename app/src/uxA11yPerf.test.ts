@@ -187,6 +187,18 @@ check('a11y audit reports incomplete as undecided, not passes',
 check('screenshot filenames carry the theme',
   audit.includes('${route}-${viewport.name}-${theme}'));
 
+/* ---- top1-s3 QA regressions (2026-12-13) ---- */
+const app = read('./App.tsx');
+check('no dead htmlhtml selector', !css.includes('htmlhtml'));
+check('mobile topnav gives the title room (shortcuts btn hidden, sub hidden)',
+  css.includes("@media(max-width:760px){.topnav [aria-label='Keyboard shortcuts'],"));
+check('hero metric value cannot wrap its unit onto a second line',
+  css.includes('.metric-card.hero-figure .metric-value{font-size:clamp(32px,3.4vw,46px);white-space:nowrap}'));
+check('nav pill metrics leave room for long labels',
+  css.includes('.nav-item{font-size:13.5px;gap:10px;padding-inline:12px}'));
+check('loading skeleton carries the route h1 (no heading-less first paint)',
+  app.includes('className="sr-only">{ROUTE_TITLES[route].title}</h1>'));
+
 console.log(`uxA11yPerf: ${passed} passed, ${failed} failed`);
 for (const f of failures) console.log(f);
 // Throw (not process.exit): the app has no @types/node — suite convention.
