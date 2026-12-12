@@ -22,6 +22,7 @@
  *   invocation; entries evict on settle (resolve AND reject) so a
  *   later refresh always re-reads — no stale cache.
  */
+import { readFileSync } from 'node:fs';
 import {
   exactValueTitle,
   formatCount,
@@ -464,6 +465,16 @@ eq('csp allows 127.0.0.1 http', rpcOriginAllowedByCsp('http://127.0.0.1:8545'), 
 eq('csp blocks lookalike subdomain', rpcOriginAllowedByCsp('https://atlantic.dplabs-internal.com.evil.example'), false);
 eq('csp blocks garbage', rpcOriginAllowedByCsp('not a url'), false);
 
+
+
+// --- S2b integrity: Settings never renders the raw configured RPC URL
+// (a path/query API key in VITE_RPC_URL must not reach screen/screenshot) ---
+{
+  const settings = readFileSync(new URL('./screens/Settings.tsx', import.meta.url), 'utf8');
+  check('Settings placeholder redacts rpc url', !settings.includes('placeholder={config.rpcUrl}'));
+  check('Settings default line redacts rpc url', !settings.includes('Default: {config.rpcUrl}'));
+  check('Settings uses redactRpcUrl', settings.includes('redactRpcUrl(config.rpcUrl)'));
+}
 
 console.log(`\nhardening.test.ts: ${passed} passed, ${failed} failed`);
 // Throw (not process.exit): the app has no @types/node (see

@@ -276,9 +276,12 @@ function sanitizeDetail(value: unknown): string | null {
   if (typeof value !== 'string' || value.length === 0) return null;
   const cleaned = value
     .replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, ' ')
-    .replace(/(https?:\/\/[^\s/@]+)(?:\/[^\s]*)?/gi, '$1/[redacted]')
-    .replace(/\b(api[_-]?key|secret|password|token|authorization)\s*[:=]\s*\S+/gi, '$1=[redacted]')
+    .replace(/\b(https?|wss?):\/\/(?:[^\s/@]+@)?(\[[0-9a-fA-F:]+\](?::\d+)?|[^\s/:?#@]+(?::\d+)?)([/?#][^\s'")\]]*)?/gi,
+      (m: string, scheme: string, host: string, rest?: string) =>
+        rest || m.includes('@') ? `${scheme}://${host}/[redacted]` : m)
     .replace(/\bbearer\s+\S+/gi, 'bearer [redacted]')
+    .replace(/\b(api[_-]?key|secret|password|token|authorization)\s*[:=]\s*\S+/gi, '$1=[redacted]')
+
     .replace(/\s+/g, ' ')
     .trim();
   if (!cleaned) return null;
@@ -326,12 +329,24 @@ export function normalizeFeedLog(raw: RawFeedLog, role: FeedContractRole, label:
   }
   if (raw.eventName === 'SpendSettled') success = true;
   const gas = raw.args['actualGasCost'];
+  // S2b: provenance fields from an untrusted RPC are shape-validated
+  // like identifier args — a malformed hash/logIndex must not be
+  // rendered as provenance, and a negative gas cost must not enter
+  // trend/forecast sums as negative spend. Invalid = UNKNOWN (null).
+  const hashOrNull = (v: string | null): string | null =>
+    v !== null && /^0x[0-9a-fA-F]{64}$/.test(v) ? v : null;
+  const blockHash = hashOrNull(raw.blockHash);
+  const txHash = hashOrNull(raw.transactionHash);
+  const logIndex =
+    raw.logIndex !== null && Number.isSafeInteger(raw.logIndex) && raw.logIndex >= 0
+      ? raw.logIndex
+      : null;
   const id =
-    raw.blockHash && raw.logIndex !== null
-      ? `${raw.blockHash.toLowerCase()}|${raw.logIndex}`
-      : raw.transactionHash && raw.logIndex !== null
-        ? `${raw.transactionHash.toLowerCase()}|${raw.logIndex}`
-        : `${raw.address.toLowerCase()}|${raw.blockNumber.toString()}|${raw.eventName}|${String(raw.logIndex)}`;
+    blockHash && logIndex !== null
+      ? `${blockHash.toLowerCase()}|${logIndex}`
+      : txHash && logIndex !== null
+        ? `${txHash.toLowerCase()}|${logIndex}`
+        : `${raw.address.toLowerCase()}|${raw.blockNumber.toString()}|${raw.eventName}|${String(logIndex)}`;
   return {
     id,
     name: raw.eventName,
@@ -341,14 +356,14 @@ export function normalizeFeedLog(raw: RawFeedLog, role: FeedContractRole, label:
     contractLabel: label,
     emitter: raw.address,
     blockNumber: raw.blockNumber,
-    blockHash: raw.blockHash,
-    txHash: raw.transactionHash,
-    logIndex: raw.logIndex,
+    blockHash,
+    txHash,
+    logIndex,
     timestamp: null,
     policyId: hexArg(raw.args, 'policyId', 64),
     user: hexArg(raw.args, 'user', 40) ?? hexArg(raw.args, 'sender', 40),
     userOpHash: hexArg(raw.args, 'userOpHash', 64),
-    gasCostWei: typeof gas === 'bigint' ? gas : null,
+    gasCostWei: typeof gas === 'bigint' && gas >= 0n ? gas : null,
     success,
     detail: sanitizeDetail(raw.args['reason'] ?? raw.args['what']),
   };
@@ -403,7 +418,10 @@ function serializeEvent(e: FeedEvent): Record<string, unknown> {
   };
 }
 
-function deserializeEvent(raw: Record<string, unknown>): FeedEvent | null {
+function deserializeEvent(
+  raw: Record<string, unknown>,
+  allowedEmitters?: ReadonlyMap<FeedContractRole, ReadonlySet<string>>,
+): FeedEvent | null {
   // DAY1-S2: the localStorage cache is untrusted input (any script or
   // user on this origin can write it). Every field is re-validated and
   // kind/severity are re-derived from the event name — a tampered
@@ -417,8 +435,14 @@ function deserializeEvent(raw: Record<string, unknown>): FeedEvent | null {
     if (!FEED_EVENT_NAMES[raw['role'] as FeedContractRole].includes(raw['name'] as string)) return null;
     const emitter = raw['emitter'];
     if (typeof emitter !== 'string' || !/^0x[0-9a-fA-F]{40}$/.test(emitter)) return null;
-    const blockNumber = BigInt(raw['blockNumber'] as string);
-    if (blockNumber < 0n) return null;
+    // S2b: the emitter must be one of the contracts this scan actually
+    // covers for that role — shape-valid alone let a tampered cache
+    // fabricate a critical event from an address never scanned.
+    if (allowedEmitters && !allowedEmitters.get(raw['role'] as FeedContractRole)?.has(emitter.toLowerCase())) return null;
+    const decimalBigint = (v: unknown): bigint | null =>
+      typeof v === 'string' && /^\d+$/.test(v) ? BigInt(v) : null;
+    const blockNumber = decimalBigint(raw['blockNumber']);
+    if (blockNumber === null) return null;
     const hashOrNull = (v: unknown): string | null | undefined =>
       v === null ? null : typeof v === 'string' && /^0x[0-9a-fA-F]{64}$/.test(v) ? v : undefined;
     const blockHash = hashOrNull(raw['blockHash']);
@@ -439,10 +463,13 @@ function deserializeEvent(raw: Record<string, unknown>): FeedEvent | null {
       if (success === false) { kind = 'failed'; severity = 'critical'; }
       else if (success === null) { kind = 'info'; severity = 'warning'; }
     }
-    const gasCostWei = raw['gasCostWei'] ? BigInt(raw['gasCostWei'] as string) : null;
-    if (gasCostWei !== null && gasCostWei < 0n) return null;
-    const timestamp = raw['timestamp'] ? BigInt(raw['timestamp'] as string) : null;
-    if (timestamp !== null && timestamp < 0n) return null;
+    // S2b: success is re-derived, never trusted from cache (a cached
+    // SpendSettled with success=false contradicted normalizeFeedLog).
+    const derivedSuccess = raw['name'] === 'SpendSettled' ? true : success;
+    const gasCostWei = raw['gasCostWei'] === null ? null : decimalBigint(raw['gasCostWei']);
+    if (raw['gasCostWei'] !== null && gasCostWei === null) return null;
+    const timestamp = raw['timestamp'] === null ? null : decimalBigint(raw['timestamp']);
+    if (raw['timestamp'] !== null && timestamp === null) return null;
     // contractLabel is display provenance from an untrusted cache:
     // only exact allowlisted labels survive, anything else falls
     // back to the role label (never arbitrary cached text).
@@ -452,15 +479,24 @@ function deserializeEvent(raw: Record<string, unknown>): FeedEvent | null {
         .map((r) => `EntryPoint · ${FEED_ROLE_LABELS[r]}`),
     ]);
     const role = raw['role'] as FeedContractRole;
+    // S2b: id is re-derived from validated fields, never trusted — a
+    // forged cache id colliding with a fresh event's id would suppress
+    // the real event in dedupe (cached events come first).
+    const id =
+      blockHash && logIndex !== null
+        ? `${blockHash.toLowerCase()}|${logIndex}`
+        : txHash && logIndex !== null
+          ? `${txHash.toLowerCase()}|${logIndex}`
+          : `${emitter.toLowerCase()}|${blockNumber.toString()}|${raw['name'] as string}|${String(logIndex)}`;
     return {
-      id: raw['id'] as string,
+      id,
       name: raw['name'] as string,
       kind, severity,
       role,
       contractLabel: typeof raw['contractLabel'] === 'string' && allowedLabels.has(raw['contractLabel'])
         ? raw['contractLabel'] : FEED_ROLE_LABELS[role],
       emitter, blockNumber, blockHash, txHash, logIndex, timestamp,
-      policyId, user, userOpHash, gasCostWei, success,
+      policyId, user, userOpHash, gasCostWei, success: derivedSuccess,
       detail: sanitizeDetail(raw['detail']),
     };
   } catch {
@@ -723,9 +759,18 @@ export async function loadDetectorFeed(
         }
       }
       if (hashOk) {
+        const allowedEmitters = new Map<FeedContractRole, Set<string>>();
+        for (const c of contracts) {
+          const set = allowedEmitters.get(c.role) ?? new Set<string>();
+          set.add(c.address.toLowerCase());
+          allowedEmitters.set(c.role, set);
+        }
         cachedEvents = stored.events
-          .map(deserializeEvent)
-          .filter((e): e is FeedEvent => e !== null && e.blockNumber >= windowFrom && e.blockNumber <= cursorBlock);
+          .map((e) => deserializeEvent(e, allowedEmitters))
+          .filter((e): e is FeedEvent => e !== null && e.blockNumber >= windowFrom && e.blockNumber <= cursorBlock)
+          // A cached timestamp implausibly after the verified head is
+          // UNKNOWN, not a displayed fact.
+          .map((e) => (e.timestamp !== null && e.timestamp > head.timestamp + 300n ? { ...e, timestamp: null } : e));
         scanFrom = cursorBlock + 1n;
       } else {
         partialErrors.push('cursor checkpoint hash mismatch (possible reorg or stale cache) — cache discarded, full window rescanned');

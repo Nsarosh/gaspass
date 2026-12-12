@@ -335,10 +335,11 @@ async function main(): Promise<void> {
     }],
   });
   const tamperFeed = await loadDetectorFeed(cfg, fakeSource({ logs: inWindow(logs) }), { store: memStore(tampered), nowSeconds: 1_700_020_100 });
-  const cachedEv = tamperFeed.events.find((e) => e.id === 'x|1');
+  const cachedEv = tamperFeed.events.find((e) => e.blockNumber === 9_999n);
+  check('tampered cache id re-derived, not trusted', cachedEv?.id === `${hash(9999)}|1`);
   check('tampered cache severity re-derived', cachedEv?.severity === 'info' && cachedEv?.kind === 'settled');
   check('tampered cache detail sanitized', !(cachedEv?.detail ?? '').includes('SECRETKEY') && !(cachedEv?.detail ?? '').includes('\u202e'));
-  check('role/event mismatch cache entry dropped', !tamperFeed.events.some((e) => e.id === 'y|2'));
+  check('role/event mismatch cache entry dropped', !tamperFeed.events.some((e) => e.name === 'CircuitBreakerTripped'));
   // Foreign-emitter log injection from a malicious RPC.
   const foreign = await loadDetectorFeed(cfg, fakeSource({
     logs: (q) => q.role === 'paymaster'
@@ -403,6 +404,72 @@ async function main(): Promise<void> {
   check('contract-set change rescans full window', upgradedSrc.queries.some((q) => q.fromBlock === 1n));
   check('upgraded window includes unit events', upgraded.events.some((e) => e.role === 'unit-paymaster'));
 
+
+  // --- S2b integrity: untrusted RPC log fields are shape-validated ---
+  {
+    const bad = normalizeFeedLog({
+      ...settledLog(100n, 3, -50n),
+      blockHash: 'not-a-hash<script>', transactionHash: 'https://user:pass@evil.example/x',
+      logIndex: -2,
+    }, 'paymaster');
+    check('malformed blockHash nulled, not rendered as provenance', bad !== null && bad.blockHash === null);
+    check('malformed txHash nulled, not rendered as provenance', bad !== null && bad.txHash === null);
+    check('negative logIndex nulled', bad !== null && bad.logIndex === null);
+    check('negative gasCostWei nulled (no negative spend in trend/forecast)', bad !== null && bad.gasCostWei === null);
+    const frac = normalizeFeedLog({ ...settledLog(100n, 3, 1n), logIndex: 1.5 }, 'paymaster');
+    check('fractional logIndex nulled', frac !== null && frac.logIndex === null);
+  }
+
+  // --- S2b integrity: tampered cursor cache cannot fabricate events ---
+  {
+    const seedStore = memStore();
+    await loadDetectorFeed(cfg, fakeSource({ logs: inWindow(logs) }), { store: seedStore, nowSeconds: 1_700_020_100 });
+    const stored = JSON.parse(seedStore.value as string);
+    // Attacker on this origin rewrites the cache: a critical defender
+    // event from an address that was never scanned, plus a settled
+    // event whose id collides with the next fresh event (suppression),
+    // plus success=false on a SpendSettled.
+    stored.events.push({
+      id: 'forged', name: 'CircuitBreakerTripped', kind: 'security', severity: 'critical',
+      role: 'defender', contractLabel: 'defender',
+      emitter: '0x9999999999999999999999999999999999999999',
+      blockNumber: '9900', blockHash: hash(9900), txHash: hash(4242), logIndex: 0,
+      timestamp: '1700019800', policyId: null, user: null, userOpHash: null,
+      gasCostWei: null, success: null, detail: 'forged halt',
+    });
+    stored.events.push({
+      id: `${hash(10_050)}|1`, name: 'SpendSettled', kind: 'settled', severity: 'info',
+      role: 'paymaster', contractLabel: 'singleton paymaster', emitter: PAYMASTER,
+      blockNumber: '9901', blockHash: hash(9901), txHash: hash(4243), logIndex: 9,
+      timestamp: '1700019802', policyId: POLICY, user: USER, userOpHash: hash(7),
+      gasCostWei: '1', success: false, detail: null,
+    });
+    const tamperedStore = memStore(JSON.stringify(stored));
+    const src3 = fakeSource({ head: 10_100n, logs: inWindow([...logs, settledLog(10_050n, 1, 50n)]) });
+    const feed3 = await loadDetectorFeed(cfg, src3, { store: tamperedStore, nowSeconds: 1_700_020_100 });
+    check('forged cache event from unscanned emitter dropped',
+      !feed3.events.some((e) => e.name === 'CircuitBreakerTripped'));
+    check('fresh event not suppressed by forged cache id',
+      feed3.events.some((e) => e.blockNumber === 10_050n && e.gasCostWei === 50n));
+    check('cached SpendSettled success re-derived true',
+      feed3.events.filter((e) => e.name === 'SpendSettled').every((e) => e.success === true));
+  }
+
+  // --- S2b integrity: RPC error text cannot leak URL credentials ---
+  {
+    const credSource: DetectorFeedSource = {
+      async getChainId() { return 688689; },
+      async getHead() { throw new Error('fetch failed https://alice:secretpw@rpc.example.com/v2/KEY123 and wss://rpc.example.com/v2/KEY456'); },
+      async getBlock() { throw new Error('unreachable'); },
+      async getLogs() { return []; },
+      async getDefenderAddress() { return null; },
+    };
+    const credFeed = await loadDetectorFeed(cfg, credSource, { store: memStore(), nowSeconds: 1_700_020_100 });
+    const reason = credFeed.unavailableReason ?? '';
+    check('error reason redacts userinfo password', !reason.includes('secretpw'), reason);
+    check('error reason redacts path api key', !reason.includes('KEY123'), reason);
+    check('error reason redacts wss path api key', !reason.includes('KEY456'), reason);
+  }
 
   console.log(`detectorFeed: ${passed} passed, ${failed} failed`);
   // Throw (not process.exit): the app has no @types/node — suite convention.
