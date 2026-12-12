@@ -2455,4 +2455,73 @@ td.num .dv-share{margin-left:auto;max-width:120px}
 @media(forced-colors:active){
   .dv-strip-seg,.dv-tick,.dv-limit>span,.dv-share>span,.dv-status::before,.premium-proof .badge::before{background:CanvasText}
   .dv-strip,.dv-limit,.dv-share{border:1px solid CanvasText}
+/* Premium routes + mobile (S3): one control height, honest touch
+   targets through tablet widths, quiet motion. Scoped to
+   .route-screen so shell / Overview / Proof keep their own layers.
+   Measured before (demo, headless Chrome): primary buttons rendered
+   40px on mobile (a route layer outranked the 44px mobile rule) and
+   40px vs 38px for sibling buttons on desktop, so toggle pairs sat
+   uneven; at 768px every route control fell back to 30-38px because
+   the touch rules stopped at 760px; inline route links were 21-27px;
+   tab bars scrolled (546-917px of tabs in a 292px viewport) with no
+   affordance and the active tab could start off-screen. */
+/* Controls: one height per tier, primary differs by fill not size. */
+.route-screen .btn,.route-screen .btn.primary,.route-screen .input,.route-screen .tab{min-height:40px}
+.route-screen .btn.sm,.route-screen .segmented button,.route-screen .theme-segmented button{min-height:34px}
+.route-screen .card-hero{border-top:2px solid var(--x-line-strong)}
+/* Banners join the de-boxed voice: a rule and text, no filled box.
+   Wording and state colours are unchanged. */
+.route-screen .banner,.route-screen .banner.demo,.route-screen .banner.info,.route-screen .banner.danger{background:transparent;border:0;border-left:2px solid var(--warning);border-radius:0;padding:6px 0 6px 14px}
+.route-screen .banner.info{border-left-color:var(--info)}
+.route-screen .banner.danger{border-left-color:var(--danger)}
+/* Headings wrap evenly; prose avoids orphans. */
+.route-screen h1,.route-screen h2,.route-screen h3{text-wrap:balance}
+.route-screen .page-head p,.route-screen .card-sub,.route-screen .note{text-wrap:pretty}
+/* Micro-interactions: colour/border only, 110-170ms, press settles
+   1px. No hover lift on non-interactive panels. */
+.route-screen .btn,.route-screen .tab,.route-screen .segmented button,.route-screen .theme-segmented button,.route-screen .faq-chip,.route-screen summary{transition:background-color var(--motion-fast) var(--ease-out),border-color var(--motion-fast) var(--ease-out),color var(--motion-fast) var(--ease-out),transform var(--motion-fast) var(--ease-out)}
+.route-screen .btn:active:not(:disabled),.route-screen .tab:active,.route-screen .segmented button:active,.route-screen .theme-segmented button:active{transform:translateY(1px)}
+.route-screen a:not(.btn){text-underline-offset:3px;transition:color var(--motion-fast) var(--ease-out)}
+.route-screen .next-step{transition:background-color var(--motion-fast) var(--ease-out)}
+@media(hover:hover){
+  .route-screen .next-step:hover{background:var(--x-hover)}
+  .route-screen summary:hover{color:var(--text)}
+}
+/* Route entry: a short settle, once per mount. */
+@keyframes route-settle{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.route-screen{animation:route-settle var(--motion-slow) var(--ease-out)}
+/* Tab bars: hidden scrollbar, momentum + contained overscroll on
+   touch; the clipped next tab is the scroll affordance (the design
+   system bans gradients, so no edge fade). */
+.route-screen .tabs{scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scroll-padding-inline:12px}
+.route-screen .tabs::-webkit-scrollbar{display:none}
+.route-screen .tab{flex:none}
+/* Touch tier through tablet portrait (768px included): every route
+   control reaches 44px, inputs keep the 16px iOS zoom floor. */
+@media(max-width:880px){
+  .route-screen .btn,.route-screen .btn.primary,.route-screen .btn.sm,.route-screen .tab,.route-screen .segmented button,.route-screen .theme-segmented button,.route-screen .faq-chip,.route-screen .btn.copilot-suggested{min-height:44px}
+  .route-screen .input,.route-screen select.input,.route-screen textarea.input{min-height:44px;font-size:16px}
+  .route-screen input.checkbox-lg{width:40px;height:40px}
+  .route-screen summary{min-height:44px;padding-block:10px}
+  .route-screen a:not(.btn){padding-block:9px}
+  .route-screen td a{display:inline-flex;align-items:center;min-height:44px}
+  .route-screen .sort-btn{min-height:44px}
+}
+/* Mobile rhythm: sections step down together, not one by one. */
+@media(max-width:760px){
+  .route-screen .page-head{margin-bottom:14px;padding-bottom:12px}
+  .route-screen .section-gap{margin-top:14px}
+  .route-screen .tabs{margin-bottom:14px}
+  .route-screen .card-head{margin-bottom:12px;padding-bottom:10px}
+  .route-screen .banner{padding-left:12px}
+}
+@media(max-width:380px){
+  .route-screen .btn{padding-inline:11px}
+  .route-screen .metric-value{font-size:19px}
+  .route-screen .kv-value{font-size:16px}
+  .route-screen .segmented,.route-screen .theme-segmented{max-width:100%;overflow-x:auto;scrollbar-width:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .route-screen{animation:none}
+  .route-screen .btn:active:not(:disabled),.route-screen .tab:active,.route-screen .segmented button:active,.route-screen .theme-segmented button:active{transform:none}
 }

@@ -686,6 +686,21 @@ export function Tabs<T extends string>({
   idPrefix: string;
 }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const listRef = useRef<HTMLDivElement>(null);
+  // On narrow screens the tab bar scrolls sideways; keep the active
+  // tab in view when selection changes (deep link, keyboard, tap)
+  // instead of leaving it clipped off the edge. Scrolls only the
+  // tablist itself, never the page; instant under
+  // prefers-reduced-motion.
+  useEffect(() => {
+    const i = tabs.findIndex((t) => t.id === value);
+    const el = i >= 0 ? refs.current[i] : null;
+    const list = listRef.current;
+    if (!el || !list || list.scrollWidth <= list.clientWidth) return;
+    const left = el.offsetLeft - list.clientWidth / 2 + el.clientWidth / 2;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    list.scrollTo({ left, behavior: reduced ? 'auto' : 'smooth' });
+  }, [tabs, value]);
   const onKeyDown = (e: React.KeyboardEvent, index: number) => {
     let next: number | null = null;
     if (e.key === 'ArrowRight') next = (index + 1) % tabs.length;
@@ -698,7 +713,7 @@ export function Tabs<T extends string>({
     refs.current[next]?.focus();
   };
   return (
-    <div className="tabs" role="tablist" aria-label={ariaLabel}>
+    <div className="tabs" role="tablist" aria-label={ariaLabel} ref={listRef}>
       {tabs.map((t, i) => (
         <button
           key={t.id}
