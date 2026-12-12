@@ -25,7 +25,7 @@ import { useMemo } from 'react';
 import { NoQueryError, useLoad } from '../hooks';
 import { formatTimestamp, formatWei, formatWeiShort, shortAddress } from '../format';
 import {
-  Badge, Card, CardHead, CopyButton, EmptyState, ErrorCard, MetricCard,
+  Badge, Card, CardHead, CopyButton, EditorialHead, EditorialSectionHead, EmptyState, ErrorCard, MetricCard,
   ProgressBar, SkeletonCard, Stat, Tooltip, type SourceKind,
 } from '../components/ui';
 import { accountingTotals, formatGweiAsPhrs, LIVE_OPS, opAccounting } from '../data/liveEvidence';
@@ -96,10 +96,12 @@ export function Sponsorship({ adapter, query, refreshTick }: ScreenProps) {
 
   return (
     <div className="route-screen">
-      <div className="page-head">
-        <h1>Sponsorship</h1>
-        <p>Budget ledger — actual, derived, and settled figures kept apart, each with provenance.</p>
-      </div>
+      <EditorialHead
+        index="01"
+        eyebrow="Budget ledger"
+        title="Sponsorship"
+        lede="Budget ledger — actual, derived, and settled figures kept apart, each with provenance."
+      />
 
       {loading ? (
         <div className="metric-grid"><SkeletonCard /><SkeletonCard /><SkeletonCard /><SkeletonCard /></div>
@@ -107,10 +109,11 @@ export function Sponsorship({ adapter, query, refreshTick }: ScreenProps) {
         <ErrorCard error={loadError} onRetry={() => { policy.reload(); paymaster.reload(); }} />
       ) : policy.data && paymaster.data ? (
         <>
-          <div className="section-head"><h2>Budget ledger</h2><span className="section-sub">Actual on-chain reads vs derived estimates vs settled record</span></div>
+          <EditorialSectionHead index="01" title="Budget ledger" sub="Actual on-chain reads vs derived estimates vs settled record" />
           {/* Balance overview — actual, derived, and settled, each labelled */}
           <div className="metric-grid">
             <MetricCard
+              hero
               label="Sponsor balance"
               icon="wallet"
               value={formatWeiShort(paymaster.data.deposit)}
@@ -171,8 +174,10 @@ export function Sponsorship({ adapter, query, refreshTick }: ScreenProps) {
 
           <ProvenanceLine provenance={{ kind: demo ? 'demo' : 'onchain', detail: demo ? 'all figures are sample data' : 'deposit/caps are reads; reserved & available are derived estimates' }} />
           {/* Budget utilization meter */}
-          <Card className="section-gap">
+          <Card className="section-gap" variant="cinematic">
             <CardHead
+              index="02"
+              eyebrow="Utilization"
               title="Budget utilization"
               sub="Spent vs total sponsor budget for this policy"
               right={utilizationPct !== null ? <Badge tone={utilizationPct > 90 ? 'danger' : utilizationPct > 70 ? 'warning' : 'success'}>{utilizationPct.toFixed(1)}% used</Badge> : <Badge tone="neutral">Unlimited</Badge>}
@@ -234,7 +239,7 @@ export function Sponsorship({ adapter, query, refreshTick }: ScreenProps) {
             </Card>
 
             <Card>
-              <CardHead title="Spending limits" sub="Per-transaction, per-user, and global bounds for this policy" />
+              <CardHead index="03" eyebrow="Limits" title="Spending limits" sub="Per-transaction, per-user, and global bounds for this policy" />
               <div className="grid cols-2">
                 <Stat label="Max spend / tx" value={formatWei(policy.data.policy.maxSpendPerTx)} sub="0 = unlimited" />
                 <Stat label="Per-user cap" value={formatWei(policy.data.policy.perUserCap)} sub="Lifetime per user" />
@@ -253,7 +258,7 @@ export function Sponsorship({ adapter, query, refreshTick }: ScreenProps) {
 
           <div className="grid cols-2 section-gap">
             <Card>
-              <CardHead title="Deposit history" sub="Top-ups and lifecycle events — history needs an indexer" />
+              <CardHead index="04" eyebrow="History" title="Deposit history" sub="Top-ups and lifecycle events — history needs an indexer" />
               {history.loading ? <SkeletonCard /> : history.error ? <ErrorCard error={history.error} onRetry={history.reload} /> : history.data?.unavailableReason ? (
                 <EmptyState title="No deposit history available" body={history.data.unavailableReason} />
               ) : history.data && history.data.items.length === 0 ? (
@@ -340,7 +345,7 @@ export function Sponsorship({ adapter, query, refreshTick }: ScreenProps) {
           </div>
 
           <Card className="section-gap">
-            <CardHead title="Sensitive actions" sub="On-chain writes — disabled in this read-only build" />
+            <CardHead index="05" eyebrow="Read-only" title="Sensitive actions" sub="On-chain writes — disabled in this read-only build" />
             <p className="secondary text-135 mb-5">
               This dashboard has no wallet and performs reads only. The actions below are shown
               so their availability is explicit — they cannot be executed from here.

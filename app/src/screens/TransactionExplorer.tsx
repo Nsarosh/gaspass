@@ -18,6 +18,7 @@ import {
   Card,
   CardHead,
   CopyButton,
+  EditorialHead,
   EmptyState,
   ErrorCard,
   Icon,
@@ -124,8 +125,9 @@ function TransactionDetail({ record, demo }: { record: TransactionRecord; demo: 
     ? REJECTION_REASONS.find((r) => r.code === record.rejectionCode)
     : undefined;
   return (
-    <Card>
+    <Card variant="cinematic">
       <CardHead
+        eyebrow="UserOperation detail"
         title={`UserOp ${shortBytes32(record.userOpHash)}`}
         sub={`Sender ${shortAddress(record.sender)} · ${formatTimestamp(record.timestamp)}`}
         right={<CopyButton value={record.userOpHash} label="Copy hash" />}
@@ -322,10 +324,12 @@ export function TransactionExplorer({ adapter, query, refreshTick }: ScreenProps
 
   return (
     <div className="route-screen">
-      <div className="page-head">
-        <h1>Transaction Explorer</h1>
-        <p>UserOperations, sponsor cost, and rejection reasons — preflight and on-chain rejections kept apart.</p>
-      </div>
+      <EditorialHead
+        index="01"
+        eyebrow="UserOperations"
+        title="Transaction Explorer"
+        lede="UserOperations, sponsor cost, and rejection reasons — preflight and on-chain rejections kept apart."
+      />
 
       {demo ? (
         <div className="banner demo" role="note">
@@ -338,7 +342,7 @@ export function TransactionExplorer({ adapter, query, refreshTick }: ScreenProps
       ) : null}
 
       <Card>
-        <CardHead title="Look up one UserOperation" sub="Point lookup by hash — EntryPoint UserOperationEvent + paymaster SpendSettled logs." />
+        <CardHead index="01" eyebrow="Point lookup" title="Look up one UserOperation" sub="Point lookup by hash — EntryPoint UserOperationEvent + paymaster SpendSettled logs." />
         <div className="field-row">
           <div className="field">
             <label className="field-label" htmlFor="tx-hash">UserOp hash</label>
@@ -384,6 +388,8 @@ export function TransactionExplorer({ adapter, query, refreshTick }: ScreenProps
       <div className="section-gap">
         <Card>
           <CardHead
+            index="02"
+            eyebrow="History"
             title="Transactions for this policy"
             sub={
               list.data?.unavailableReason
