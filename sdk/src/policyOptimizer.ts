@@ -110,7 +110,12 @@ export interface PolicyRecommendation {
   /** Current value; null when unlimited or unknown (see currentUnlimited). */
   current: bigint | null;
   currentUnlimited: boolean;
-  /** Recommended value; null when action is keep/unknown. */
+  /**
+   * Recommended value; null when action is keep, or unknown with no
+   * evidence. When the current value is unknown but evidence exists,
+   * action is 'unknown' (no direction claimed) yet the evidence-based
+   * value is still stated here.
+   */
   recommended: bigint | null;
   /** recommended - current when both are finite, else null. */
   delta: bigint | null;
@@ -280,7 +285,14 @@ export function optimizeSponsorshipPolicy(
     opts: { allowRaise?: boolean; confidence?: RunwayConfidence } = {},
   ): void => {
     const cur = current[field];
-    const confidence = opts.confidence ?? forecast.confidence;
+    // An evidence-backed value must not carry 'unknown' confidence:
+    // the forecast basis can be unknown (e.g. per-user distribution
+    // only, or samples all at nowSeconds) while this field's own
+    // evidence is real. Floor it at 'low'; callers with stronger
+    // field-local evidence pass an explicit confidence.
+    const rawConfidence = opts.confidence ?? forecast.confidence;
+    const confidence: RunwayConfidence =
+      rawConfidence === 'unknown' ? 'low' : rawConfidence;
     if (evidenceValue === null || evidenceValue <= 0n) {
       recommendations.push({
         field, unit, action: 'unknown',
@@ -347,7 +359,10 @@ export function optimizeSponsorshipPolicy(
           (capped ? ' Capped at the finite sponsor budget.' : ''),
         {
           allowRaise: capsBinding,
-          confidence: perUserSpend.length >= 30 ? forecast.confidence
+          confidence: perUserSpend.length >= 30
+            ? forecast.confidence === 'unknown'
+              ? 'medium'
+              : forecast.confidence
             : perUserSpend.length >= 7 ? 'medium' : 'low',
         });
     } else {

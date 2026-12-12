@@ -245,6 +245,11 @@ export function forecastSponsorshipRunway(
     costPerOpForOps !== null && costPerOpForOps > 0n
       ? effectiveAvailableWei / costPerOpForOps
       : null;
+  if (costPerOpForOps === 0n) {
+    // Zero observed mean cost: ops-remaining would be unbounded, so it
+    // stays unknown (null) rather than a fabricated huge number.
+    notes.push('Mean observed cost is zero: ops remaining is unbounded at that rate, so no ops count is claimed.');
+  }
 
   let runwaySeconds: bigint | null = null;
   let projectedExhaustionAtSeconds: bigint | null = null;
