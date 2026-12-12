@@ -117,6 +117,7 @@ import {
   assertMinedReceipt,
   assertNonNegativeBigint,
   assertNonZeroAddress,
+  assertNonZeroBytes32,
   assertPositiveBigint,
   assertTransactionHash,
 } from './validation.js';
@@ -642,6 +643,34 @@ export interface SponsorActivationConfig {
 
 const POLICY_STATUS_NAMES = ['DRAFT', 'ACTIVE', 'PAUSED', 'REVOKED'] as const;
 
+// Round 23: every read that drives an activation decision (skip a
+// step, send a transaction, move funding, report complete) is
+// validated fail-closed. Previously these were cast-trusted: a
+// truthy non-boolean `isAuthorized`/`allowedPolicies`/
+// `isPolicyActive` skipped authorization/allowlisting and still
+// reported complete, a garbage `defender()` address became the
+// target of defender-configuration transactions, and string/
+// negative fee-ceiling/deposit/balance reads fed funding
+// arithmetic. A lying or malformed RPC must stop activation,
+// never steer it.
+function assertBooleanRead(value: unknown, what: string): boolean {
+  if (typeof value !== 'boolean') {
+    throw new ActivationError(
+      `${what} returned a non-boolean (${typeof value}); refusing to drive activation from a malformed read.`,
+    );
+  }
+  return value;
+}
+
+function assertUint256Read(value: unknown, what: string): bigint {
+  if (typeof value !== 'bigint' || value < 0n || value > MAX_UINT256) {
+    throw new ActivationError(
+      `${what} returned ${typeof value === 'bigint' ? value.toString() : `a ${typeof value}`}, not a uint256; refusing to drive activation from a malformed read.`,
+    );
+  }
+  return value;
+}
+
 interface PolicyRead {
   status: number;
   sponsor: Address;
@@ -669,15 +698,20 @@ async function readPolicy(
       typeof policy !== 'object' ||
       typeof policy.status !== 'number' ||
       !Number.isInteger(policy.status) ||
+      policy.status < 0 ||
+      policy.status >= POLICY_STATUS_NAMES.length ||
       typeof policy.requiresReservation !== 'boolean'
     ) {
       throw new ActivationError(`Registry getPolicy(${policyId}) returned a malformed policy record.`, {
         details: { policyId },
       });
     }
-    assertAddress(policy.sponsor, 'policy.sponsor');
-    assertAddress(policy.paymaster, 'policy.paymaster');
-    return policy;
+    return {
+      status: policy.status,
+      sponsor: assertAddress(policy.sponsor, 'policy.sponsor'),
+      paymaster: assertAddress(policy.paymaster, 'policy.paymaster'),
+      requiresReservation: policy.requiresReservation,
+    };
   } catch (err) {
     throw decodeSponsorshipError(err);
   }
@@ -730,20 +764,36 @@ export async function activateSponsorshipOnce(
     typeof walletClient.writeContract !== 'function' ||
     chain === null ||
     typeof chain !== 'object' ||
-    !Number.isSafeInteger(chain.id)
+    !Number.isSafeInteger(chain.id) ||
+    chain.id <= 0
   ) {
     throw new ConfigurationError('activateSponsorshipOnce expects viem publicClient + walletClient and a chain object.');
   }
   if (config.users !== undefined && !Array.isArray(config.users)) {
     throw new ConfigurationError('users must be an array of addresses.');
   }
-  if (config.feeCeiling !== undefined) assertNonNegativeBigint(config.feeCeiling, 'feeCeiling');
+  if (config.feeCeiling !== undefined) {
+    assertNonNegativeBigint(config.feeCeiling, 'feeCeiling');
+    if (config.feeCeiling > MAX_UINT256) {
+      throw new ConfigurationError('feeCeiling exceeds uint256 (the paymaster fee-ceiling field).');
+    }
+  }
+  if (config.fundingAmount !== undefined) {
+    assertNonNegativeBigint(config.fundingAmount, 'fundingAmount');
+    if (config.fundingAmount > MAX_UINT256) {
+      throw new ConfigurationError('fundingAmount exceeds uint256 (the EntryPoint deposit field).');
+    }
+  }
   if (walletClient.account === undefined || walletClient.account === null) {
     throw new ConfigurationError(
       'walletClient has no account set. activateSponsorshipOnce() sends transactions, so the WalletClient needs an account (the sponsor/owner signer).',
     );
   }
   const account = walletClient.account;
+  assertNonZeroAddress(
+    (account as { address?: unknown }).address,
+    'walletClient.account.address',
+  );
 
   const steps: ActivationStep[] = [];
   let activationGasFeesWei = 0n;
@@ -784,7 +834,9 @@ export async function activateSponsorshipOnce(
         { details: { functionName, hash } },
       );
     }
-    activationGasFeesWei += receipt.gasUsed * (receipt.effectiveGasPrice ?? 0n);
+    activationGasFeesWei +=
+      assertUint256Read(receipt.gasUsed, `${functionName} receipt.gasUsed`) *
+      (receipt.effectiveGasPrice ?? 0n);
     return { hash, receipt };
   };
 
@@ -803,6 +855,7 @@ export async function activateSponsorshipOnce(
     } catch (err) {
       throw decodeSponsorshipError(err);
     }
+    exists = assertBooleanRead(exists, 'Registry policyExists');
     if (!exists) {
       throw new ActivationError(
         `Policy ${policyId} does not exist in the registry. Pass policyBindings (+ template) to create it, or fix the ID.`,
@@ -832,14 +885,39 @@ export async function activateSponsorshipOnce(
       eventName: 'PolicyCreated',
       logs: receipt.logs,
     });
-    const createdId = created[0]?.args.policyId as Hex | undefined;
-    if (createdId === undefined) {
+    // Round 23: the created ID is taken only from a PolicyCreated
+    // log emitted by THIS registry, naming THIS paymaster, with a
+    // non-zero bytes32 ID; conflicting distinct IDs refuse rather
+    // than first-wins. A foreign-emitter log in a lying receipt
+    // must not bind activation (and its funding) to another policy.
+    const createdIds = new Set<string>();
+    for (const log of created) {
+      const emitter = (log as { address?: unknown }).address;
+      if (
+        typeof emitter !== 'string' ||
+        emitter.toLowerCase() !== registryAddress.toLowerCase()
+      ) {
+        continue;
+      }
+      const args = log.args as { policyId?: unknown; paymaster?: unknown };
+      if (
+        typeof args.paymaster !== 'string' ||
+        args.paymaster.toLowerCase() !== paymasterAddress.toLowerCase()
+      ) {
+        throw new ActivationError(
+          `createPolicy transaction ${hash} emitted PolicyCreated for paymaster ${String(args.paymaster)}, not the configured paymaster ${paymasterAddress}; refusing to bind activation to it.`,
+          { details: { hash } },
+        );
+      }
+      createdIds.add(assertNonZeroBytes32(args.policyId, 'PolicyCreated.policyId').toLowerCase());
+    }
+    if (createdIds.size !== 1) {
       throw new ActivationError(
-        `createPolicy transaction ${hash} mined but no PolicyCreated event was found; refusing to guess the policy ID.`,
+        `createPolicy transaction ${hash} mined but ${createdIds.size === 0 ? 'no PolicyCreated event from this registry' : 'conflicting PolicyCreated policy IDs'} was found; refusing to guess the policy ID.`,
         { details: { hash } },
       );
     }
-    policyId = createdId;
+    policyId = [...createdIds][0] as Hex;
     steps.push({
       name: 'create-policy',
       status: 'executed',
@@ -856,18 +934,34 @@ export async function activateSponsorshipOnce(
     );
   }
 
+  // Round 23: a PAUSED/REVOKED policy can never be activated by
+  // this flow, so refuse BEFORE any write or funding. Previously
+  // the status was only checked at the final step — after the
+  // fee ceiling, defender, allowlist, authorization and gated
+  // funding had already been sent against a dead policy.
+  if (policy.status !== 0 && policy.status !== 1) {
+    const name = POLICY_STATUS_NAMES[policy.status] ?? `UNKNOWN(${policy.status})`;
+    throw new ActivationError(
+      `Policy ${policyId} is ${name} and cannot be activated (${name === 'REVOKED' ? 'revocation is terminal' : 'unpause it via the registry first'}); refusing before any activation write or funding.`,
+      { details: { policyId, status: name } },
+    );
+  }
+
   // Defender address: explicit config wins, else the paymaster's own view.
   let defenderAddress: Address;
   if (config.defenderAddress !== undefined) {
     defenderAddress = assertNonZeroAddress(config.defenderAddress, 'defenderAddress');
   } else {
     try {
-      defenderAddress = (await publicClient.readContract({
-        address: paymasterAddress,
-        abi: gasPassPaymasterAbi,
-        functionName: 'defender',
-        args: [],
-      })) as Address;
+      defenderAddress = assertAddress(
+        await publicClient.readContract({
+          address: paymasterAddress,
+          abi: gasPassPaymasterAbi,
+          functionName: 'defender',
+          args: [],
+        }),
+        'paymaster.defender()',
+      );
     } catch (err) {
       throw decodeSponsorshipError(err);
     }
@@ -877,12 +971,15 @@ export async function activateSponsorshipOnce(
   //      is frozen once the unit is bound+funded — so set it now). ---
   let feeCeiling: bigint;
   try {
-    feeCeiling = (await publicClient.readContract({
-      address: paymasterAddress,
-      abi: gasPassPaymasterAbi,
-      functionName: 'feeCeiling',
-      args: [],
-    })) as bigint;
+    feeCeiling = assertUint256Read(
+      await publicClient.readContract({
+        address: paymasterAddress,
+        abi: gasPassPaymasterAbi,
+        functionName: 'feeCeiling',
+        args: [],
+      }),
+      'paymaster.feeCeiling()',
+    );
   } catch (err) {
     throw decodeSponsorshipError(err);
   }
@@ -925,12 +1022,15 @@ export async function activateSponsorshipOnce(
       : assertNonNegativeBigint(config.fundingAmount, 'fundingAmount');
   let depositBefore = 0n;
   try {
-    depositBefore = (await publicClient.readContract({
-      address: paymasterAddress,
-      abi: gasPassPaymasterAbi,
-      functionName: 'getDeposit',
-      args: [],
-    })) as bigint;
+    depositBefore = assertUint256Read(
+      await publicClient.readContract({
+        address: paymasterAddress,
+        abi: gasPassPaymasterAbi,
+        functionName: 'getDeposit',
+        args: [],
+      }),
+      'paymaster.getDeposit()',
+    );
   } catch (err) {
     throw decodeSponsorshipError(err);
   }
@@ -971,12 +1071,15 @@ export async function activateSponsorshipOnce(
       functionName: 'globalSpendCap' | 'spendRateThreshold' | 'spendRateWindow',
     ): Promise<bigint> => {
       try {
-        return (await publicClient.readContract({
-          address: defenderAddress,
-          abi: selfDefendingControllerAbi,
-          functionName,
-          args: [],
-        })) as bigint;
+        return assertUint256Read(
+          await publicClient.readContract({
+            address: defenderAddress,
+            abi: selfDefendingControllerAbi,
+            functionName,
+            args: [],
+          }),
+          `defender.${functionName}()`,
+        );
       } catch (err) {
         throw decodeSponsorshipError(err);
       }
@@ -1013,7 +1116,7 @@ export async function activateSponsorshipOnce(
     if (
       !Array.isArray(derivation) ||
       derivation.length < 6 ||
-      derivation.some((v) => typeof v !== 'bigint' || v < 0n)
+      derivation.some((v) => typeof v !== 'bigint' || v < 0n || v > MAX_UINT256)
     ) {
       throw new ActivationError('fundingDerivation returned a malformed tuple; refusing to configure the defender from it.', {
         details: { policyId },
@@ -1068,12 +1171,15 @@ export async function activateSponsorshipOnce(
   // --- Step 4: allowlist (binds the policy to this paymaster unit). ---
   let allowed: boolean;
   try {
-    allowed = (await publicClient.readContract({
-      address: paymasterAddress,
-      abi: gasPassPaymasterAbi,
-      functionName: 'allowedPolicies',
-      args: [policyId],
-    })) as boolean;
+    allowed = assertBooleanRead(
+      await publicClient.readContract({
+        address: paymasterAddress,
+        abi: gasPassPaymasterAbi,
+        functionName: 'allowedPolicies',
+        args: [policyId],
+      }),
+      'paymaster.allowedPolicies()',
+    );
   } catch (err) {
     throw decodeSponsorshipError(err);
   }
@@ -1098,12 +1204,15 @@ export async function activateSponsorshipOnce(
   // Verify the binding landed (fail-closed: a mis-bound unit must never be funded).
   let boundPolicyId: Hex;
   try {
-    boundPolicyId = (await publicClient.readContract({
-      address: paymasterAddress,
-      abi: gasPassPaymasterAbi,
-      functionName: 'boundPolicyId',
-      args: [],
-    })) as Hex;
+    boundPolicyId = assertBytes32(
+      await publicClient.readContract({
+        address: paymasterAddress,
+        abi: gasPassPaymasterAbi,
+        functionName: 'boundPolicyId',
+        args: [],
+      }),
+      'paymaster.boundPolicyId()',
+    );
   } catch (err) {
     throw decodeSponsorshipError(err);
   }
@@ -1130,12 +1239,15 @@ export async function activateSponsorshipOnce(
       seenUsers.add(user.toLowerCase());
       let authorized: boolean;
       try {
-        authorized = (await publicClient.readContract({
-          address: registryAddress,
-          abi: gasPassRegistryAbi,
-          functionName: 'isAuthorized',
-          args: [policyId, user],
-        })) as boolean;
+        authorized = assertBooleanRead(
+          await publicClient.readContract({
+            address: registryAddress,
+            abi: gasPassRegistryAbi,
+            functionName: 'isAuthorized',
+            args: [policyId, user],
+          }),
+          'registry.isAuthorized()',
+        );
       } catch (err) {
         throw decodeSponsorshipError(err);
       }
@@ -1169,7 +1281,15 @@ export async function activateSponsorshipOnce(
   //      trip UnaccountedSurplus on every validation (Phase 8.5.8).
   if (needsFunding && fundingAmount !== undefined) {
     const shortfall = fundingAmount - depositBefore;
-    const paymasterBalance = await publicClient.getBalance({ address: paymasterAddress });
+    let paymasterBalance: bigint;
+    try {
+      paymasterBalance = assertUint256Read(
+        await publicClient.getBalance({ address: paymasterAddress }),
+        'paymaster balance',
+      );
+    } catch (err) {
+      throw decodeSponsorshipError(err);
+    }
     if (paymasterBalance < shortfall) {
       let transferHash: Hash;
       try {
@@ -1202,7 +1322,8 @@ export async function activateSponsorshipOnce(
         );
       }
       activationGasFeesWei +=
-        transferReceipt.gasUsed * (transferReceipt.effectiveGasPrice ?? 0n);
+        assertUint256Read(transferReceipt.gasUsed, 'funding transfer receipt.gasUsed') *
+        (transferReceipt.effectiveGasPrice ?? 0n);
       steps.push({
         name: 'fund-deposit',
         status: 'executed',
@@ -1225,7 +1346,7 @@ export async function activateSponsorshipOnce(
         `checkFundingGate for policy ${policyId}`,
       );
     }
-    if (!Array.isArray(gate) || typeof gate[0] !== 'boolean' || typeof gate[1] !== 'string') {
+    if (!Array.isArray(gate) || gate.length < 2 || typeof gate[0] !== 'boolean' || typeof gate[1] !== 'string') {
       throw new ActivationError('checkFundingGate returned a malformed result; refusing to fund ungated.', {
         details: { policyId },
       });
@@ -1294,12 +1415,15 @@ export async function activateSponsorshipOnce(
   // Final verification: the policy must be ACTIVE and the deposit read back.
   let active: boolean;
   try {
-    active = (await publicClient.readContract({
-      address: registryAddress,
-      abi: gasPassRegistryAbi,
-      functionName: 'isPolicyActive',
-      args: [policyId],
-    })) as boolean;
+    active = assertBooleanRead(
+      await publicClient.readContract({
+        address: registryAddress,
+        abi: gasPassRegistryAbi,
+        functionName: 'isPolicyActive',
+        args: [policyId],
+      }),
+      'registry.isPolicyActive()',
+    );
   } catch (err) {
     throw decodeSponsorshipError(err);
   }
@@ -1311,14 +1435,24 @@ export async function activateSponsorshipOnce(
   }
   let depositAfter: bigint;
   try {
-    depositAfter = (await publicClient.readContract({
-      address: paymasterAddress,
-      abi: gasPassPaymasterAbi,
-      functionName: 'getDeposit',
-      args: [],
-    })) as bigint;
+    depositAfter = assertUint256Read(
+      await publicClient.readContract({
+        address: paymasterAddress,
+        abi: gasPassPaymasterAbi,
+        functionName: 'getDeposit',
+        args: [],
+      }),
+      'paymaster.getDeposit()',
+    );
   } catch (err) {
     throw decodeSponsorshipError(err);
+  }
+
+  if (fundingAmount !== undefined && fundingAmount > 0n && depositAfter < fundingAmount) {
+    throw new ActivationError(
+      `Activation finished but the paymaster deposit read back as ${depositAfter.toString()} wei, below the ${fundingAmount.toString()}-wei funding target; refusing to report complete.`,
+      { details: { policyId, depositAfter: depositAfter.toString(), fundingAmount: fundingAmount.toString() } },
+    );
   }
 
   return {

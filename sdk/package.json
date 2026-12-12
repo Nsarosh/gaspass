@@ -46,7 +46,7 @@
   },
   "type": "module",
   "types": "./dist/index.d.ts",
-  "version": "0.1.20",
+  "version": "0.1.21",
   "bin": {
     "gaspass-sdk": "bin/preflight.js",
     "gaspass-preflight": "bin/preflight.js"

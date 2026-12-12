@@ -1,5 +1,22 @@
 # Changelog — `gaspass-sdk`
 
+## 0.1.21 — 2026-12-12
+
+- Activation read integrity: `activateSponsorshipOnce` no longer
+  cast-trusts the reads that drive its decisions. Truthy
+  non-boolean `policyExists`/`allowedPolicies`/`isAuthorized`/
+  `isPolicyActive`, a garbage `defender()` address, string/
+  negative/above-uint256 fee-ceiling/deposit/balance/defender
+  reads, a malformed `boundPolicyId`, and an out-of-range policy
+  status all refuse before any write. A PAUSED/REVOKED policy is
+  refused up front instead of after writes and gated funding.
+  The created-policy ID is taken only from this registry's
+  `PolicyCreated` log naming this paymaster (non-zero bytes32,
+  conflicting IDs refuse). Above-uint256 `feeCeiling`/
+  `fundingAmount` config and a final deposit read-back below the
+  funding target refuse instead of reporting complete.
+  +20 tests (SDK 596 -> 616).
+
 ## 0.1.20 — 2026-12-12
 
 - Mined-receipt integrity: every SDK write path (`activate()`,

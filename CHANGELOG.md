@@ -1,5 +1,35 @@
 # CHANGELOG — GasPass
 
+## Round 23 proactive improvement + npm 0.1.21 (2026-12-12)
+
+- **Gap hunt:** Gmail — still no organizer reply (only npm publish
+  notices). Competitor web check: Pharos agent-authorization /
+  gas-substitution framing unchanged, no new Track 1 delta.
+  Highest-value gap was activation read integrity in our own SDK:
+  every read driving `activateSponsorshipOnce` was cast-trusted, so
+  a truthy non-boolean `isAuthorized`/`allowedPolicies`/
+  `isPolicyActive` skipped authorization/allowlisting and still
+  reported complete, a garbage `defender()` address became the
+  target of defender-configuration transactions, string/negative
+  fee-ceiling/deposit/balance reads fed funding arithmetic, a
+  PAUSED/REVOKED policy was refused only at the final step (after
+  writes and gated funding), and a foreign-emitter or
+  wrong-paymaster `PolicyCreated` log could bind activation to
+  another policy.
+- **Fix (SDK):** all decision reads fail closed (exact booleans,
+  uint256 amounts, validated defender/bound-policy identity,
+  out-of-range status malformed); PAUSED/REVOKED refused before
+  any write or funding; created-policy ID taken only from this
+  registry's `PolicyCreated` for this paymaster (non-zero,
+  non-conflicting); above-uint256 fee-ceiling/funding config and
+  a deposit read-back below the funding target refuse.
+  +20 SDK tests (596 -> 616, 35 files).
+- **`gaspass-sdk` v0.1.21** published on npm as latest
+  (owner-approved patch; SDK changed), registry-verified +
+  clean-install smoke. Counts: Foundry **1,891/0/0**,
+  SDK **616/616**, app **1,119/1,119**, demo v6. No form
+  submission, email, spend or deployment.
+
 ## Round 22 proactive improvement + npm 0.1.20 (2026-12-12)
 
 - **Gap hunt:** Gmail — still no organizer reply (only npm publish
