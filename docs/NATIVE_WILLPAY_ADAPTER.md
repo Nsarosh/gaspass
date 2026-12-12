@@ -269,7 +269,18 @@ forge test   # full suite
 - **Caller binding**: only the sender itself (or the owner-confirmed
   `protocolCaller`) can consume; strangers, the operator, and even the
   owner cannot drain another sender's budget by replaying a context.
-  Preview (`checkPayment`) is permissionless and view-only.
+  Preview (`checkPayment`) is permissionless and view-only. Once a
+  protocol caller is confirmed, the owner sets
+  `senderCallerAllowed = false` (protocol-only mode, Improve2 S1
+  2026-12-12): the sender can then no longer call `willPay` directly
+  to pre-burn a (nonce, budget) pair outside a real sponsored
+  transaction and desync the ledger from the protocol-side locked
+  balance. Disabling sender-calling without a `protocolCaller`, or
+  clearing the `protocolCaller` while sender-calling is disabled,
+  reverts (`NoAuthorizedCaller`) — no configuration bricks `willPay`.
+  The contract also advertises ERC-165 `supportsInterface(ISponsor)`
+  and supports atomic batch budget grants
+  (`grantSenderBudgets`) for registration-day configuration.
 - **Multi-call / value / payerData policy**: default single call
   (evidenced ChallengeSponsor policy), owner may raise `maxCalls`;
   every call's target/selector is checked; total call value is capped
@@ -301,15 +312,24 @@ owner approval for the specific action:
    20 gwei max-gas-price cap, withdraw delay 256 blocks — read-only
    values from `evidence/challenge-sponsor/step0-results.json`) and
    the max-gas-price cap that will apply to this payer.
-3. **Deploy** `GasPassNativeSponsor` (owner = sponsor, chainId 688689,
-   chosen per-tx reserve cap) — owner-approved transaction, recorded
-   with tx hash/block/code size like every prior deployment.
-4. **Configure policy**: grant per-sender budgets, set caps/allowlist,
-   appoint guardian + settlement operator, set `sponsorRegistry`
-   (Atlantic: `0x6971878d08a820dcd2ac83a879752788ade4f6c5`) and
-   `protocolCaller` if step 1 requires it. Verify read-only via
-   `checkPayment` boundary cases (exact-edge 0, +1 wei 9, 300,001 -> 8,
-   zero-budget 9) before funding.
+3. **Deploy + configure** with the rehearsed script
+   `scripts/DeployNativeSponsor.s.sol` (Improve2 S1, 2026-12-12;
+   owner-approved transaction): chain gate 688689/31337 only, owner
+   must be the deployer, env-driven caps/roles/`protocolCaller`/
+   `senderCallerAllowed`/`sponsorRegistry` (defaults to the Atlantic
+   SponsorRegistry `0x6971878d08a820dcd2ac83a879752788ade4f6c5` on
+   688689), full config read-back plus fail-closed boundary previews
+   (zero-budget 9, 300,001 -> 8, wrong-chain 6) in the same run, and
+   a broadcast-only deployment record
+   (`deployments/native-sponsor.json`, never overwriting a different
+   address). Rehearse first with `NATIVE_SPONSOR_MODE=dry-run`
+   (local simulation, nothing sent); audit later with
+   `NATIVE_SPONSOR_MODE=verify`. The script never grants budgets,
+   registers, or funds — those stay separate owner/organizer steps.
+4. **Grant per-sender budgets** (atomic `grantSenderBudgets`), set any
+   target allowlist entries, and verify read-only via `checkPayment`
+   boundary cases (exact-edge 0, +1 wei 9, 300,001 -> 8, zero-budget
+   9) before funding.
 5. **Register + fund** through the organizer-supplied process:
    allowlist if required, locked balance above the confirmed water
    level. This is the step the team's own wallet cannot self-fund;
