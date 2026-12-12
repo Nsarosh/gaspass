@@ -44,9 +44,9 @@ check('willPay ledger holds 0 wei, no live native claim',
 // S3b expansion: npm package claim vs sdk/package.json (offline; no registry fetch).
 const pkg = JSON.parse(readFileSync(join(root, 'sdk/package.json'), 'utf8'));
 const npmClaim = claims.claims.find(c => c.id === 'npm-gaspass-sdk');
-check('npm claim matches sdk/package.json name/bin; published 0.1.2, repo prep = package.json, prep-published flag consistent',
+check('npm claim matches sdk/package.json name/bin; published 0.1.3, repo prep = package.json, prep-published flag consistent',
   !!npmClaim && npmClaim.package.name === pkg.name &&
-  npmClaim.package.publishedVersion === '0.1.2' &&
+  npmClaim.package.publishedVersion === '0.1.3' &&
   npmClaim.package.repoPrepVersion === pkg.version &&
   npmClaim.package.repoPrepPublished ===
     (npmClaim.package.repoPrepVersion === npmClaim.package.publishedVersion) &&
@@ -68,8 +68,8 @@ check('demo v5 uploaded, recording counts disclosed vs current',
   demoClaim.demo.renderedFoundry === '1830/0/0' &&
   demoClaim.demo.renderedSdk === '426/426' &&
   demoClaim.demo.renderedApp === '832/832' &&
-  demoClaim.demo.currentFoundry === '1856/0/0' &&
-  demoClaim.demo.currentSdk === '445/445' &&
-  demoClaim.demo.currentApp === '1007/1007');
+  demoClaim.demo.currentFoundry === '1869/0/0' &&
+  demoClaim.demo.currentSdk === '472/472' &&
+  demoClaim.demo.currentApp === '1038/1038');
 console.log(`claims: ${pass} pass, ${fail} fail (${claims.claims.length} claims)`);
 process.exit(fail ? 1 : 0);

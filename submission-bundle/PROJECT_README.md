@@ -22,8 +22,11 @@ preflight test subset, and the recorded Decision-parity cases, with
 an honest PASS/FAIL verdict and non-zero exit on any failure; no
 wallet, signing, secrets, or transaction). Or just the quickstart:
 `npm --prefix sdk run example:quickstart`. SDK published on npm:
-[`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk) v0.1.2
-(`npm install gaspass-sdk`; preflight CLI `npx gaspass-preflight`).
+[`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk) v0.1.3
+(`npm install gaspass-sdk`; preflight CLI `npx gaspass-preflight`;
+0.1.3 adds sponsor risk indicators, the quota cap-change guard, and
+the generated API reference, `sdk/CHANGELOG.md`). SDK export index:
+`sdk/API_REFERENCE.md` (generated, 307 exports).
 Preflight-guard CLI demo:
 `npm --prefix sdk run preflight -- --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02`
 (preflight only — no transaction sent; `sdk/PREFLIGHT_CLI.md`). See
@@ -34,7 +37,7 @@ Preflight-guard CLI demo:
 `docs/ARCHITECTURE_OVERVIEW.md`.
 Demo video v5 (2:44, 1080p60, captioned, synthesized sound, no
 voiceover; recording counts Foundry 1,830/0/0, SDK 426/426, app
-832/832, npm `gaspass-sdk` v0.1.0 (current Foundry 1,856/0/0, SDK 445/445, app 1,007/1,007, npm v0.1.2), forecast/optimizer, agent-scoped
+832/832, npm `gaspass-sdk` v0.1.0 (current Foundry 1,869/0/0, SDK 472/472, app 1,038/1,038, npm v0.1.3), forecast/optimizer, agent-scoped
 sponsorship, R-23 closed-scoped): [https://github.com/Nsarosh/gaspass/releases/tag/demo-v5](https://github.com/Nsarosh/gaspass/releases/tag/demo-v5)
 (direct asset: `gaspass-demo-v5.mp4`). Script: `docs/DEMO_SCRIPT.md`.
 Demo v4 remains as history.
@@ -56,7 +59,7 @@ node scripts/willpay-preview-matrix.mjs   # willPay exact-edge previews (offline
 |---|---|---|
 | Practical usefulness | Preflight CLI + SDK simulate/explain/reconcile; hosted LIVE dashboard with water-level/runway panel; demo v5 | `npm --prefix sdk run preflight -- --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02`; https://nsarosh.github.io/gaspass/ |
 | Boundary verification | ChallengeSponsor A/B + exact/+1-wei edges; op2–op5 I1 wei-exact; willPay preview matrix | `SUBMISSION_PROOF.md` (claim → evidence map); `evidence/claims.json` + `node scripts/verify-claims.mjs`; `docs/WILLPAY_PREVIEW_MATRIX.md` |
-| Independent reproducibility | One-command judge repro (incl. claims step), CI 6 jobs, Foundry 1,856 / SDK 445 / app 1,007 | `./judge-repro.sh`; CI badge above |
+| Independent reproducibility | One-command judge repro (incl. claims step), CI 6 jobs, Foundry 1,869 / SDK 472 / app 1,038 | `./judge-repro.sh`; CI badge above |
 | Honest limits | Native 0x53 own-sponsor NOT live-funded (ledger + undeployed registration-ready sponsor); R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`; no public bundler | `docs/LIMITATIONS.md`; `docs/FAIRNESS_PARALLEL_SAFETY.md` |
 
 ## Evaluator paths — pick your time budget
@@ -65,11 +68,11 @@ node scripts/willpay-preview-matrix.mjs   # willPay exact-edge previews (offline
 |---|---|---|
 | **5 min** | `docs/EVALUATOR_CHECKLIST.md` §"5-minute judge path": boundary table below → `./judge-repro.sh` → spot-check one tx hash → `docs/LIMITATIONS.md` | Exact-edge / +1-wei boundary behaviour, wei-exact reconciliation (and 1-wei tamper → `mismatch`), and the disclosed limits (R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`; no public bundler) |
 | **15 min** | 5-min path + hosted demo https://nsarosh.github.io/gaspass/ (read-only, LIVE-default, UNKNOWN on RPC failure) + `docs/ARCHITECTURE_OVERVIEW.md` + "Deployment and live proof" and "AI Sponsorship Intelligence Suite" below | Live-read trust labelling, singleton/unit/proof/full-stack topologies, op1–op5 accounting, deterministic AI suite (no LLM) |
-| **60 min** | 15-min path + full suites (`docs/QUICKSTART.md` §3: Foundry 1,856/0/0, SDK 445/445, app 1,007/1,007, detector 420/420, intelligence 40/40, monitor 60/60) + `evidence/` packs + `docs/THREAT_MODEL.md` | Every headline number re-run locally; claim-to-source mapping in `EVIDENCE_PACK_INDEX.md` |
+| **60 min** | 15-min path + full suites (`docs/QUICKSTART.md` §3: Foundry 1,869/0/0, SDK 472/472, app 1,038/1,038, detector 420/420, intelligence 40/40, monitor 60/60) + `evidence/` packs + `docs/THREAT_MODEL.md` | Every headline number re-run locally; claim-to-source mapping in `EVIDENCE_PACK_INDEX.md` |
 
 **Demo video staleness, stated plainly:** the current demo is v5
 (2:44, linked above). Its recording shows Foundry 1,830/0/0, SDK 426/426, app 832/832 and npm
-`gaspass-sdk` v0.1.0; current is Foundry 1,856/0/0, SDK 445/445, app 1,007/1,007, npm v0.1.2 — the
+`gaspass-sdk` v0.1.0; current is Foundry 1,869/0/0, SDK 472/472, app 1,038/1,038, npm v0.1.3 — the
 recording counts are disclosed in the demo line above and in
 `docs/DEMO_SCRIPT.md`; do not cite the video's counts as current.
 Demo v4 and earlier remain as history only.
@@ -141,6 +144,26 @@ GasPass is that layer, as contracts + SDK + read-only dashboard:
   feed (browser read-only `eth_getLogs` scan over a labelled block
   window; UNKNOWN on RPC failure/empty window — see Limitations #7);
   the Python monitor daemon remains operator-run, no hosted service.
+
+```mermaid
+flowchart LR
+    SP["Sponsor<br/>funds EntryPoint deposit,<br/>owns policy"] --> REG["GasPassRegistry<br/>policies · authorization<br/>quota/budget ledgers"]
+    SDK["SDK (gaspass-sdk)<br/>init / activate / execute<br/>simulate · explain · reconcile"] -->|"activate user"| REG
+    SDK -->|"build + sign UserOp,<br/>pre-reserve worst case"| RES["SponsorshipReservation"]
+    USER["User smart account"] -->|"UserOp + paymasterAndData"| EP["EntryPoint v0.7.0<br/>canonical, chain 688689"]
+    EP -->|"validatePaymasterUserOp:<br/>gas bound · quota · allowlists"| PM["GasPassPaymaster<br/>+ QuotaEngine · defender<br/>scoped auth · NFT · streams"]
+    PM --> REG
+    EP -->|"execute"| TGT["Allowlisted target<br/>contract + selector"]
+    EP -->|"postOp settle (I1 identity)"| PM
+    APP["Dashboard (read-only)<br/>LIVE reads, UNKNOWN on failure"] -.->|"eth_call / eth_getLogs"| REG
+    DET["Detector + monitor<br/>read-only, never transacts"] -.-> PM
+```
+
+*Reading the diagram: solid arrows move value or authorization; dotted
+arrows are read-only observation. There is no public ERC-4337 bundler
+for Pharos Atlantic — live proof used direct `handleOps`, and the SDK
+expects a self-hosted bundler URL (see Limitations). Full component
+detail: `docs/ARCHITECTURE_OVERVIEW.md`.*
 
 Two production topologies are deployed (historical record below): a
 singleton paymaster, and a per-policy unit paymaster (B-1:1 — a
@@ -328,7 +351,7 @@ cap) and resumed once with an adjusted limit; no tx failed or was
 resent. Zero changes to existing production contracts. Evidence:
 35 new Foundry tests (`tests/unit/GasPassWillPayPolicy.t.sol`, boundary
 parity + adversarial roles/overflow/freeze + fuzz), full suite
-**1,680 passed / 0 failed / 0 skipped (109 suites, at that measurement; current 1,856/0/0, 117 suites)**; contract runtime
+**1,680 passed / 0 failed / 0 skipped (109 suites, at that measurement; current 1,869/0/0, 118 suites)**; contract runtime
 6,438 B (initcode 6,698 B); measured `checkPayment` 25,229 gas cold,
 `consumeReserve` 154,885 gas (local Foundry measurement).
 
@@ -523,9 +546,9 @@ the badge above reflects the latest `main` run.
 
 | Suite | Result |
 |---|---|
-| SDK (vitest) | **445/445** (26 files; 426 + 9 ERC-7677 paymaster-RPC + 10 ERC-7769 bundler-identity tests, 2026-12-12); typecheck, typecheck:examples, build exit 0 |
-| Dashboard app | **1,007/1,007** (18 suites; 411 baseline + aiIntelligence 89, copilot 124, detectorFeed 104, judgePath 19, runway 12, uxFeatures 54, uxAudit 19, playground 88 — labelled simulation, hex 45, liveFreshness 21, uxRound5 21); typecheck and production build exit 0; WCAG 2.2 AA on contrast recomputation (no screen-reader session run) |
-| Foundry | **1,856 passed / 0 failed / 0 skipped** (1,856 total, 117 suites, exit 0 — fully green since Phase 8.5.96, +34 Gap 4 GasPassNativeSponsor tests and +48 Gap 2 R-23/streams hardening tests 2026-12-12, +35 native-adapter tests Phase 8.5.97, +29 Day 1 S1-02/03/04 security-fix tests 2026-12-11, +26 Round 4 contracts-deepening tests incl. 4 willPay/native invariants 2026-12-12 (`docs/ROUND4_CONTRACTS_SECURITY.md`); the former 56 failures + 2 skips were test-rig setup and outdated expectations, zero contract bugs — see `docs/FAQ.md`) |
+| SDK (vitest) | **472/472** (28 files; 445 + 18 sponsor-risk + 9 quota-cap-guard tests, 2026-12-12); typecheck, typecheck:examples, build exit 0 |
+| Dashboard app | **1,038/1,038** (19 suites; 411 baseline + aiIntelligence 89, copilot 124, detectorFeed 104, judgePath 19, runway 12, uxFeatures 54, uxAudit 19, playground 88 — labelled simulation, hex 45, liveFreshness 21, uxRound5 21, sponsorRisk 31); typecheck and production build exit 0; WCAG 2.2 AA on contrast recomputation (no screen-reader session run) |
+| Foundry | **1,869 passed / 0 failed / 0 skipped** (1,869 total, 118 suites, exit 0 — fully green since Phase 8.5.96, +34 Gap 4 GasPassNativeSponsor tests and +48 Gap 2 R-23/streams hardening tests 2026-12-12, +35 native-adapter tests Phase 8.5.97, +29 Day 1 S1-02/03/04 security-fix tests 2026-12-11, +26 Round 4 contracts-deepening tests incl. 4 willPay/native invariants 2026-12-12 (`docs/ROUND4_CONTRACTS_SECURITY.md`); the former 56 failures + 2 skips were test-rig setup and outdated expectations, zero contract bugs — see `docs/FAQ.md`) |
 | Detector (Python) | 420/420 (395 + 15 risk-predictor + 10 score-transparency), intelligence correlation 40/40 (34 + 6 score-transparency), monitor 60/60 (Candidate B cursor pipeline, 2026-12-11; +2 Day-1 hardening); adversarial 83/85 with 2 documented expected-fail findings (F3, F7) |
 | Quota proof / adversarial | 16/16 scenarios PASS (53 tests + Anvil real-transaction evidence for 8) |
 
@@ -628,7 +651,7 @@ Reproduce: `python3 -m unittest discover -s detector/tests`,
   status unknown (`npm audit` policy-blocked — unknown, not a pass).
   CI workflow (`.github/workflows/ci.yml`, 6 jobs incl. clone smoke) added 2026-12-11;
   the badge above reflects the latest `main` run (exact green gate:
-  Foundry passed ≥ 1,856, failed = 0, skipped = 0; `docs/CI.md`).
+  Foundry passed ≥ 1,869, failed = 0, skipped = 0; `docs/CI.md`).
   Key rotation remains the owner's outstanding action.
 - Submission route/deadline: owner-confirmed binding deadline
   **19 Dec 2026 21:59 Asia/Dhaka** (guide campaign window ends 17 Dec;
@@ -661,6 +684,13 @@ lib/         forge-std, openzeppelin-contracts
 Never commit secrets. `.env`, `*.pem`, `*.key`, seed phrases and
 wallet exports are git-ignored; copy `.env.example` to `.env` locally.
 No private key or seed appears anywhere in this repo.
+
+## Contributing
+
+See [CONTRIBUTING.md](../CONTRIBUTING.md) (setup, test suites, honesty
+labels, what not to do) and [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md).
+Security reports: [SECURITY.md](../SECURITY.md) — read it before posting
+anything public.
 
 ## License
 

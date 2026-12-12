@@ -170,8 +170,8 @@ Node ≥ 22.18 for the dashboard app, Python 3 for the detector.
 
 ## What were the 56 Foundry failures? (fixed in Phase 8.5.96)
 
-They are gone. The Foundry suite is now **fully green: 1,856 passed /
-0 failed / 0 skipped** (117 suites; 1,527 after Phase 8.5.96, +35
+They are gone. The Foundry suite is now **fully green: 1,869 passed /
+0 failed / 0 skipped** (118 suites; 1,527 after Phase 8.5.96, +35
 native-adapter tests Phase 8.5.97, +37 ScopedAuthorization
 scope-enforcement tests, +29 Day 1 S1-02/03/04 security-fix tests,
 +34 Gap 4 GasPassNativeSponsor tests, +48 Gap 2 R-23/streams
@@ -196,7 +196,7 @@ deployment are unchanged. That does not mean the contracts are
 proven bug-free — only that this suite, as written, now passes in
 full; the open limitations below (R-23, QuotaEngine, MED-1 bound)
 stand exactly as before. The other suites are green as measured:
-SDK **445/445**, dashboard app **1,007/1,007**, detector **420/420**,
+SDK **472/472**, dashboard app **1,038/1,038**, detector **420/420**,
 intelligence **40/40**, monitor **60/60** (provenance and commands: `README.md` "Test
 evidence", `docs/QUICKSTART.md` §3). The submission bundle is 136
 files (`submission-bundle/MANIFEST.md`).
@@ -339,7 +339,7 @@ no transaction), and the SDK guides (preflight, reconcile, simulation,
 explainability, integration, forecast, policy optimizer, and
 ERC-7677 paymaster RPC — `PAYMASTER_RPC.md`).
 Registry/paymaster addresses are config, never hardcoded defaults;
-the SDK never takes a raw private key. v0.1.2 is the published
+the SDK never takes a raw private key. v0.1.3 is the published
 version (latest on the registry, clean-install + `npx
 gaspass-preflight` Decision 0 verified 2026-12-12).
 

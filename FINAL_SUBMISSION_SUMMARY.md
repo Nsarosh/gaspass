@@ -50,9 +50,9 @@ session run).
 
 ## Headline numbers (current at Round 4 integration, 2026-12-12; supersedes Session 4 counts)
 
-- Foundry **1,856 passed / 0 failed / 0 skipped** (117 suites, exit 0,
+- Foundry **1,869 passed / 0 failed / 0 skipped** (118 suites, exit 0,
   fully green since Phase 8.5.96).
-- SDK **445/445**, app **1,007/1,007** (typecheck + build exit 0; SDK
+- SDK **472/472**, app **1,038/1,038** (typecheck + build exit 0; SDK
   typecheck:examples + offline quickstart also exit 0), detector
   **420/420**, intelligence **40/40**, monitor **60/60**.
 - Elite hardening: **42 findings, 34 fixed, 0 CRITICAL / 5 HIGH** remaining

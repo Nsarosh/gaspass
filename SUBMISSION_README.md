@@ -183,7 +183,7 @@ The paymaster contract changed **0 bytes** during the expansion
   unavailable reason — unavailable renders "—" plus reason, never 0;
   sample data visually distinct). Source:
   `app/docs/UIUX_TRUST_OVERHAUL_REPORT.md`, `app/src/trust.ts`.
-- App test battery **1,007/1,007** current (411 baseline: optimizer 21 +
+- App test battery **1,038/1,038** current (411 baseline: optimizer 21 +
   rejections 7 + intelligence 49 + evidence 145 + proof 77 +
   hardening 93 + simulation 19; plus aiIntelligence 89 +
   copilot 124 + detectorFeed 104 + judgePath 19 + runway 12 +
@@ -276,14 +276,14 @@ provenance/settlement integrity, RPC dedupe). Demonstrably stronger,
 ## Test evidence (Session 4 integration, coordinator-verified 2026-12-11;
 Foundry/detector labelled by measurement commit)
 
-- **Foundry: 1,856 passed / 0 failed / 0 skipped (1,856 total, 117 suites; +35 native-adapter tests Phase 8.5.97, +29 Day 1 S1-02/03/04 security-fix tests, +34 Gap 4 GasPassNativeSponsor tests, +48 Gap 2 R-23/streams hardening tests, 2026-12-12)**,
+- **Foundry: 1,869 passed / 0 failed / 0 skipped (1,869 total, 118 suites; +35 native-adapter tests Phase 8.5.97, +29 Day 1 S1-02/03/04 security-fix tests, +34 Gap 4 GasPassNativeSponsor tests, +48 Gap 2 R-23/streams hardening tests, 2026-12-12)**,
   exit 0 — fully green since Phase 8.5.96, which fixed all
   56 former failures + 2 skips (21 test-rig setup, 35 outdated
   expectations, 0 contract bugs; changes only under `tests/`, no
   production contract touched). (Historical: 1,469/56/2 before
   8.5.96; 1,430/56/2 pre-fix baseline; 1,437/56/2 at 8.5.80;
   1,443/56/2 at 8.5.81/8.5.83 baseline.)
-- **SDK (vitest): 445/445** (26 files; +9 ERC-7677 paymaster-RPC, +10 ERC-7769 bundler-identity tests, 2026-12-12; bundler live transport unproven), exit 0; `npm run typecheck`,
+- **SDK (vitest): 472/472** (26 files; +9 ERC-7677 paymaster-RPC, +10 ERC-7769 bundler-identity tests, 2026-12-12; bundler live transport unproven), exit 0; `npm run typecheck`,
   `npm run typecheck:examples`, `npm run example:quickstart`, and build
   all exit 0.
 - **Detector (Python):** detector suite **420/420**, intelligence
@@ -292,7 +292,7 @@ Foundry/detector labelled by measurement commit)
   suite 83/85 with 2 expected-fail findings remaining (unshipped
   fallback events F3, mid-plan divergence F7 — see
   `detector/tests_adversarial/README.md`).
-- **App: 1,007/1,007** (411 baseline + aiIntelligence 89 + copilot 124 +
+- **App: 1,038/1,038** (411 baseline + aiIntelligence 89 + copilot 124 +
   detectorFeed 104 + judgePath 19 + runway 12 + uxFeatures 54 + uxAudit 19 + playground 88 + hex 45 + liveFreshness 21 + uxRound5 21),
   typecheck exit 0, build exit 0;
   **WCAG 2.2 AA** on contrast recomputation.
@@ -361,7 +361,7 @@ Foundry/detector labelled by measurement commit)
 - **Key rotation is the user's action** and remains outstanding
   (recommended because a key was pasted in chat; no secret is
   reproduced here).
-- Foundry suite is fully green (1,856/0/0; green since Phase 8.5.96, native adapter added Phase 8.5.97); that
+- Foundry suite is fully green (1,869/0/0; green since Phase 8.5.96, native adapter added Phase 8.5.97); that
   is a statement about this suite passing, not a proof of absence of
   bugs — R-23 (scoped closure above) / QuotaEngine / MED-1 items stand as stated.
 - Phase 8.5.81 evaluated MED-1 hardening and a QuotaEngine deadlock
@@ -408,7 +408,7 @@ required artifacts (Git repo, README, verification scripts, tx hashes):
    Atlantic RPC default, demo toggle DEMO-labelled, stream/trust
    UNCONFIGURED, AI-screen live detector feed wired (browser read-only log scan; D2 snapshot figures remain dated), RPC failure
    NOT CONNECTED/UNKNOWN; record in `docs/HOSTED_DEMO_PLAN.md`).
-   Public repo + MIT are live and demo video v5 is public (2026-12-12, owner-approved; recording counts Foundry 1,830/0/0, SDK 426/426, app 832/832, disclosed vs current Foundry 1,856/0/0, SDK 445/445, app 1,007/1,007)
+   Public repo + MIT are live and demo video v5 is public (2026-12-12, owner-approved; recording counts Foundry 1,830/0/0, SDK 426/426, app 832/832, disclosed vs current Foundry 1,869/0/0, SDK 472/472, app 1,038/1,038)
    (https://github.com/Nsarosh/gaspass/releases/tag/demo-v5).
 4. **Owner's final go + screenshot**, then submit via
    https://forms.gle/MZh3wVj4VYKg8qb36.

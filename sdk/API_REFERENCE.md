@@ -5,10 +5,10 @@
      Verify freshness:          npm run docs:api:check (CI gate) -->
 
 Every symbol exported from `src/index.ts` (the package entry point),
-grouped by declaring module, in entry-point order. **292 exports**
-(138 values, 154 types). Summaries are the first
+grouped by declaring module, in entry-point order. **307 exports**
+(144 values, 163 types). Summaries are the first
 sentence of each declaration's JSDoc; `—` means the declaration carries
-no JSDoc summary yet (97 of 292). For behaviour,
+no JSDoc summary yet (105 of 307). For behaviour,
 limits, and worked examples see the guides shipped with the package
 (`INTEGRATION_GUIDE.md`, `SIMULATION.md`, `EXPLAINABILITY.md`,
 `RECONCILE.md`, `PREFLIGHT_CLI.md`, `FORECAST.md`,
@@ -386,6 +386,16 @@ reference describes the repository source it was generated from.
 | `SponsorshipRunwayForecast` | type | — |
 | `SponsorshipSpendSample` | type | — |
 
+## `src/quotaCapGuard.ts`
+
+| Symbol | Kind | Summary |
+|---|---|---|
+| `assessQuotaCapChange` | function | — |
+| `formatQuotaCapChange` | function | One-line human summary, for logs / operator checklists. |
+| `QuotaCapChangeAssessment` | type | — |
+| `QuotaCapChangeInput` | type | — |
+| `QuotaCapChangeVerdict` | type | — |
+
 ## `src/policyOptimizer.ts`
 
 | Symbol | Kind | Summary |
@@ -402,3 +412,18 @@ reference describes the repository source it was generated from.
 | `PolicyRecommendation` | type | — |
 | `RecommendationAction` | type | — |
 | `SponsorshipPolicyOptimization` | type | — |
+
+## `src/sponsorRisk.ts`
+
+| Symbol | Kind | Summary |
+|---|---|---|
+| `SPONSOR_RISK_INDICATOR_IDS` | const | — |
+| `SPONSOR_RISK_THRESHOLDS` | const | Thresholds, in basis points unless noted. |
+| `assessSponsorRisk` | function | Assess sponsor risk from supplied evidence only. |
+| `formatSponsorRiskAssessment` | function | One-line summary; unknown stays "UNKNOWN", never a score. |
+| `AssessSponsorRiskInput` | type | Evidence for one sponsor/policy. |
+| `SponsorRiskAssessment` | type | — |
+| `SponsorRiskIndicator` | type | — |
+| `SponsorRiskIndicatorId` | type | — |
+| `SponsorRiskLevel` | type | Risk level of one indicator, or of the whole assessment. |
+| `SponsorRiskProvenance` | type | Where the evidence came from. |

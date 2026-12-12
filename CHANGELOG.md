@@ -1,5 +1,23 @@
 # CHANGELOG — GasPass
 
+## Round 6 integration + npm 0.1.3 (2026-12-12)
+
+- **Merged Round 6 sergeants:** S1 F-R4-1 QuotaEngine retroactive-cap
+  fix + SDK quota cap-change guard, S2 explainable sponsor risk
+  indicators (SDK + Security Center, no score, UNKNOWN honest), S3
+  generated SDK API reference + CI freshness gate. Changelog union
+  resolved as 0.1.3 (sponsor risk + quota guard + API reference).
+- **`gaspass-sdk` v0.1.3 published on npm** (latest, owner-approved;
+  registry-verified, 144 value exports / 307 total, clean-install
+  smoke + `npx gaspass-preflight` accept run Decision 0 exit 0).
+  https://www.npmjs.com/package/gaspass-sdk
+- **Exact counts:** Foundry **1,869/0/0** (118 suites), SDK
+  **472/472** (28 files), app **1,038/1,038** (19 suites), detector
+  420/420, intelligence 40/40, monitor 60/60, bundle 136 files.
+  CI Foundry gate raised to 1,869. Demo v5 recording counts
+  (1,830/426/832, npm v0.1.0) disclosed vs current. No form
+  submit/email/spend/deploy.
+
 ## Round 6 S1 — QuotaEngine retroactive caps (2026-12-12)
 
 - **F-R4-1 FIXED (source-only, no deploy):** `reserve()` now commits

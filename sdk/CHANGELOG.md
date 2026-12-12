@@ -20,6 +20,7 @@
   and JSDoc summary, derived by `scripts/generate-api-reference.mjs`;
   `npm run docs:api:check` is the CI freshness gate. Exports without
   a JSDoc summary are marked `—` rather than described by guesswork.
+- SDK test suite 472/472 as measured 2026-12-12.
 - JSDoc summaries for the entry-point symbols (`GasPass`,
   `ActivateOptions`, `ActivateResult`, `ExecuteOptions`) — comments
   only, no runtime or API change.

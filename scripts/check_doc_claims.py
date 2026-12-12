@@ -44,7 +44,11 @@ STALE = [
     "Bundle is 105 files",            # bundle is 136 files
     "Foundry 1,562/0/0",              # Session-4 count, not current
     "Foundry **1,562",                # ditto, FINAL_SUBMISSION_SUMMARY
-    "920/920",                        # app suite is 1,007/1,007 (Round 5)
+    "920/920",                        # app suite is 1,038/1,038 (Round 6)
+    "1,856",                          # Foundry is 1,869/0/0 (Round 6)
+    "445/445",                        # SDK is 472/472 (Round 6)
+    "1,007/1,007",                    # app is 1,038/1,038 (Round 6)
+    "0.1.3 prep, unpublished",         # 0.1.3 published 2026-12-12
 ]
 
 COUNT_STALE = [t for t in STALE if any(c.isdigit() for c in t)]

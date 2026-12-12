@@ -2,7 +2,7 @@
   "schema": "gaspass-claims/1",
   "generated": "2026-12-12",
   "chainId": 688689,
-  "note": "Prediction -> receipt -> wei reframing of EXISTING recorded evidence only. No new transaction. Native 0x53 own-sponsor live sponsorship is NOT claimed: deployed willPay adapter is a policy ledger (holds no funds); GasPassNativeSponsor is undeployed/unregistered/unfunded. npm gaspass-sdk v0.1.2 published claim is cross-checked offline against sdk/package.json only (registry page not re-fetched by verifier). Organizer email sent 2026-12-12 to code@pharos.xyz; reply/registration/funding NOT claimed.",
+  "note": "Prediction -> receipt -> wei reframing of EXISTING recorded evidence only. No new transaction. Native 0x53 own-sponsor live sponsorship is NOT claimed: deployed willPay adapter is a policy ledger (holds no funds); GasPassNativeSponsor is undeployed/unregistered/unfunded. npm gaspass-sdk v0.1.3 published claim is cross-checked offline against sdk/package.json only (registry page not re-fetched by verifier). Organizer email sent 2026-12-12 to code@pharos.xyz; reply/registration/funding NOT claimed.",
   "verify": "node scripts/verify-claims.mjs (offline; recomputes every wei identity and cross-checks evidence/challenge-sponsor/results.json)",
   "claims": [
     {
@@ -189,7 +189,7 @@
         "status": 0
       },
       "wei": {},
-      "outcome": "FAILED FailedOp AA95 out of gas \u2014 prediction did NOT match; disclosed, diagnosed, not counted as success",
+      "outcome": "FAILED FailedOp AA95 out of gas — prediction did NOT match; disclosed, diagnosed, not counted as success",
       "source": "app/src/data/liveEvidence.ts"
     },
     {
@@ -220,15 +220,15 @@
       "wei": {},
       "package": {
         "name": "gaspass-sdk",
-        "version": "0.1.2",
+        "version": "0.1.3",
         "bin": "gaspass-preflight",
         "url": "https://www.npmjs.com/package/gaspass-sdk",
         "install": "npm install gaspass-sdk",
-        "publishedVersion": "0.1.2",
+        "publishedVersion": "0.1.3",
         "repoPrepVersion": "0.1.3",
-        "repoPrepPublished": false
+        "repoPrepPublished": true
       },
-      "outcome": "Published on npm 2026-12-12 as 0.1.2 (latest; registry-verified + clean-install smoke, 138 exports, npx gaspass-preflight Decision 0 exit 0; ERC-7677 paymaster RPC + bin symlink fix); repo package.json is 0.1.3 prep (unpublished, API-reference packaging only; installable latest remains 0.1.2); verifier checks name/bin/version against sdk/package.json offline, does not fetch registry",
+      "outcome": "Published on npm 2026-12-12 as 0.1.3 (latest; registry-verified + clean-install smoke, 144 value exports / 307 total in API_REFERENCE.md, npx gaspass-preflight Decision 0 exit 0; sponsor risk indicators + quota cap-change guard + generated API reference); verifier checks name/bin/version against sdk/package.json offline, does not fetch registry",
       "source": "sdk/package.json + README.md"
     },
     {
@@ -254,7 +254,7 @@
       "id": "demo-v5-current",
       "kind": "disclosure",
       "prediction": {
-        "expected": "v5 recording counts at HEAD 5f22cb6 (Foundry 1830/0/0, SDK 426/426, app 832/832 rendered; current Foundry 1856/0/0, SDK 445/445, app 1007/1007 disclosed)"
+        "expected": "v5 recording counts at HEAD 5f22cb6 (Foundry 1830/0/0, SDK 426/426, app 832/832 rendered; current Foundry 1869/0/0, SDK 472/472, app 1038/1038 disclosed)"
       },
       "receipt": null,
       "wei": {},
@@ -266,12 +266,12 @@
         "renderedFoundry": "1830/0/0",
         "renderedSdk": "426/426",
         "renderedApp": "832/832",
-        "currentFoundry": "1856/0/0",
-        "currentApp": "1007/1007",
-        "currentSdk": "445/445",
+        "currentFoundry": "1869/0/0",
+        "currentApp": "1038/1038",
+        "currentSdk": "472/472",
         "v5Uploaded": true
       },
-      "outcome": "v5 rendered+uploaded 2026-12-12 (owner-approved), recording counts at HEAD 5f22cb6, npm gaspass-sdk v0.1.0 in recording (current v0.1.2), forecast/optimizer, agent-scoped, R-23 closed-scoped; v4 kept as history",
+      "outcome": "v5 rendered+uploaded 2026-12-12 (owner-approved), recording counts at HEAD 5f22cb6, npm gaspass-sdk v0.1.0 in recording (current v0.1.3), forecast/optimizer, agent-scoped, R-23 closed-scoped; v4 kept as history",
       "source": "docs/DEMO_SCRIPT.md + docs/DEMO_V5_STORYBOARD.md"
     }
   ]
