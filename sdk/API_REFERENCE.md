@@ -5,10 +5,10 @@
      Verify freshness:          npm run docs:api:check (CI gate) -->
 
 Every symbol exported from `src/index.ts` (the package entry point),
-grouped by declaring module, in entry-point order. **307 exports**
-(144 values, 163 types). Summaries are the first
+grouped by declaring module, in entry-point order. **322 exports**
+(150 values, 172 types). Summaries are the first
 sentence of each declaration's JSDoc; `—` means the declaration carries
-no JSDoc summary yet (105 of 307). For behaviour,
+no JSDoc summary yet (105 of 322). For behaviour,
 limits, and worked examples see the guides shipped with the package
 (`INTEGRATION_GUIDE.md`, `SIMULATION.md`, `EXPLAINABILITY.md`,
 `RECONCILE.md`, `PREFLIGHT_CLI.md`, `FORECAST.md`,
@@ -199,6 +199,26 @@ reference describes the repository source it was generated from.
 | `PaymasterRpcResponse` | type | — |
 | `PaymasterRpcResult` | type | — |
 | `PaymasterRpcUserOperation` | type | The unsigned UserOperation shape ERC-7677 wallets send (v0.7 fields). |
+
+## `src/walletSendCalls.ts`
+
+| Symbol | Kind | Summary |
+|---|---|---|
+| `assessPaymasterServiceSupport` | function | Assess a `wallet_getCapabilities` response for GasPass sponsorship on one chain. |
+| `buildSponsoredSendCallsParams` | function | Build (and fully validate) the `wallet_sendCalls` params for a GasPass-sponsored batch, without contacting the wallet. |
+| `checkPaymasterServiceSupport` | function | Ask the wallet for its capabilities (`wallet_getCapabilities`) and assess GasPass sponsorship support for the chain in one call. |
+| `getSponsoredCallsStatus` | function | Read one batch status (`wallet_getCallsStatus`). |
+| `sendSponsoredCalls` | function | Send a GasPass-sponsored batch through the user's wallet (`wallet_sendCalls` + ERC-7677 `paymasterService` capability). |
+| `waitForSponsoredCalls` | function | Poll `wallet_getCallsStatus` until the batch succeeds or fails. |
+| `Eip1193Provider` | type | Minimal EIP-1193 provider shape this helper needs. |
+| `PaymasterServiceAssessment` | type | Fail-closed verdict on wallet ERC-7677 paymaster support. |
+| `PaymasterServiceSupport` | type | Whether a wallet reports ERC-7677 paymaster support for a chain. |
+| `SponsoredCall` | type | One call in a sponsored batch: target, calldata, optional value. |
+| `SponsoredCallsState` | type | Classified `wallet_getCallsStatus` state. |
+| `SponsoredCallsStatus` | type | Parsed `wallet_getCallsStatus` result with classified state. |
+| `SponsoredSendCallsOptions` | type | Options for a GasPass-sponsored EIP-5792 batch. |
+| `WaitForSponsoredCallsOptions` | type | Polling budget and hooks for `waitForSponsoredCalls`. |
+| `WalletSendCallsParams` | type | The exact `wallet_sendCalls` params object (EIP-5792 v2.0.0). |
 
 ## `src/inspection.ts`
 

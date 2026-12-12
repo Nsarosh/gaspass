@@ -33,6 +33,16 @@ capabilities: {
 }
 ```
 
+Prefer the typed helper over hand-building the envelope:
+`sendSponsoredCalls(provider, { from, calls, paymasterServiceUrl,
+policyId })` validates the batch, checks nothing silently, and
+returns the batch id for `waitForSponsoredCalls` polling — see
+[`WALLET_SEND_CALLS.md`](WALLET_SEND_CALLS.md). Runnable hosting:
+`examples/paymaster-rpc-server.ts` (standalone Node server with rate
+limiting / CORS allowlist / sender allowlist) or
+`templates/paymaster-rpc-route.ts` (Next.js / Workers route
+handler).
+
 ## Why the stub is final (`isFinal: true`)
 
 ERC-7677 lets a service skip the second call "when the paymasterData

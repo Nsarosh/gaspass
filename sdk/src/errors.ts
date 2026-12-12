@@ -84,6 +84,11 @@ export const GasPassErrorCode = {
   BUNDLER_ERROR: 'BUNDLER_ERROR',
   USEROP_RECEIPT_TIMEOUT: 'USEROP_RECEIPT_TIMEOUT',
   USEROP_REVERTED: 'USEROP_REVERTED',
+  // EIP-5792 wallet path (walletSendCalls.ts).
+  /** The wallet provider rejected or malformed an EIP-5792 request; provider code in details. */
+  WALLET_PROVIDER_ERROR: 'WALLET_PROVIDER_ERROR',
+  /** wallet_getCallsStatus stayed pending past the wait budget — not a failure verdict. */
+  WALLET_CALLS_TIMEOUT: 'WALLET_CALLS_TIMEOUT',
   // Fallback.
   UNKNOWN_ERROR: 'UNKNOWN_ERROR',
 } as const;

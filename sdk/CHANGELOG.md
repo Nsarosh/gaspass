@@ -1,5 +1,27 @@
 # Changelog — `gaspass-sdk`
 
+## Unreleased
+
+- EIP-5792 wallet path (`sendSponsoredCalls`,
+  `buildSponsoredSendCallsParams`, `getSponsoredCallsStatus`,
+  `waitForSponsoredCalls`, `checkPaymasterServiceSupport` /
+  `assessPaymasterServiceSupport`, `WALLET_SEND_CALLS.md`): app-side
+  `wallet_sendCalls` helper pointing the user's ERC-4337 wallet at a
+  hosted ERC-7677 paymaster service. Capability check is fail-closed
+  (unknown never renders as supported), provider rejections keep
+  their numeric code, timeout is distinct from failure, and there is
+  no silent unsponsored fallback. New typed codes
+  `WALLET_PROVIDER_ERROR` / `WALLET_CALLS_TIMEOUT` with explainability
+  rules.
+- Runnable ERC-7677 paymaster RPC server example
+  (`examples/paymaster-rpc-server.ts`, `npm run
+  example:paymaster-server`): Node HTTP, loopback default, body cap,
+  per-IP rate limit, exact-origin CORS, optional sender allowlist,
+  env-validated config with no invented defaults. Offline EIP-5792
+  simulation example (`example:wallet-send-calls`) and integration
+  templates (`templates/eip5792-sponsored-batch.ts`,
+  `templates/paymaster-rpc-route.ts`).
+
 ## 0.1.4 — 2026-12-12
 
 - Property/fuzz invariant hardening (deterministic seeded tests for
