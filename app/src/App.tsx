@@ -25,7 +25,7 @@ import {
 } from './query';
 import { NoQueryError, useDebouncedValue, useLoad } from './hooks';
 import { useDashboardSettings, ThemeProvider } from './theme';
-import { Layout, ROUTE_TITLES, type RouteId } from './components/Layout';
+import { Layout, NextSteps, ROUTE_TITLES, type RouteId } from './components/Layout';
 import { NotFound } from './screens/NotFound';
 import { StatusStrip } from './components/StatusBar';
 import { TrustStateLegend } from './components/TrustStatus';
@@ -559,6 +559,9 @@ function Shell() {
         />
         </Suspense></ErrorBoundary>
       ) : null}
+
+      {/* Onward path (UIUX S2): no route is a dead end. */}
+      <NextSteps route={route} onNavigate={navigate} />
 
       <footer className="footer-note">
         GasPass Dashboard. Read-only: no wallet, no
