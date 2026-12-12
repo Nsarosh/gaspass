@@ -96,7 +96,7 @@ preserved as history, not rewritten.
 |---|---|
 | `UI_DESIGN_SYSTEM.md` | Design system, light + dark themes |
 | `ACCESSIBILITY_REPORT.md` | WCAG 2.2 AA assessment (contrast recomputation; no screen-reader session) |
-| `UI_TEST_REPORT.md` | UI test report (historical counts; current app battery is 1,470/1,470) |
+| `UI_TEST_REPORT.md` | UI test report (historical counts; current app battery is 1,492/1,492) |
 | `DASHBOARD_GUIDE.md`, `app/DASHBOARD_GUIDE.md` | Dashboard guide incl. live UserOps and verification figures |
 | `FRONTEND_ARCHITECTURE.md`, `COMPONENT_INVENTORY.md` | Frontend structure and component inventory |
 | `app/README.md` | App overview |
@@ -129,7 +129,7 @@ preserved as history, not rewritten.
 ## Consistency state at HEAD (2026-12-11; supersedes the
 Phase 8.5.97 / 8.5.96 / 8.5.89 states)
 
-- Foundry `forge test`: **1,908 passed / 0 failed / 0 skipped (1,908)**,
+- Foundry `forge test`: **1,912 passed / 0 failed / 0 skipped (1,912)**,
   121 suites, exit 0 — fully green (1,680 before the 2026-12-12 gap
   work; +34 Gap 4 GasPassNativeSponsor tests, +48 Gap 2 R-23/streams
   hardening tests). Phase 8.5.96 fixed all 56 former
@@ -137,7 +137,7 @@ Phase 8.5.97 / 8.5.96 / 8.5.89 states)
   ScopedAuthorization fix added 37 scope-enforcement tests; 8.5.96 fixed the
   failures + 2 skips (21 test-rig setup, 35 outdated expectations,
   0 contract bugs; changes only under `tests/`).
-- SDK `npm test` (vitest): **780/780** (2026-12-12; recount in
+- SDK `npm test` (vitest): **808/808** (2026-12-12; recount in
   `SUBMISSION_PROOF.md` §6; bundler live transport unproven), exit 0;
   `typecheck`, `typecheck:examples`, `example:quickstart`, and build
   exit 0.
@@ -154,7 +154,7 @@ Phase 8.5.97 / 8.5.96 / 8.5.89 states)
   last re-evaluated 8.5.80: **5 PASS / 3 PARTIAL / 0 OPEN**; readiness
   then **6 PASS / 0 FAIL / 3 PARTIAL / 2 PASS-with-note** (not re-scored
   at HEAD).
-- App tests: **1,470/1,470** (25 suites; recount in
+- App tests: **1,492/1,492** (25 suites; recount in
   `SUBMISSION_PROOF.md` §6),
   typecheck exit 0,
   build exit 0, WCAG 2.2 AA PASS; 23 overhaul + 6 final screenshots.
@@ -176,7 +176,7 @@ Phase 8.5.97 / 8.5.96 / 8.5.89 states)
   `docs/submission/FULL_STACK_REDEPLOY_PLAN.md` §8; no 'clean' claim.
   CI workflow (`.github/workflows/ci.yml`, 6 jobs: SDK, judge repro,
   app, clone-smoke, detector+monitor+adversarial, Foundry exact green
-  gate ≥1,908/0/0; ABI-drift + coverage manifest, contract-size,
+  gate ≥1,912/0/0; ABI-drift + coverage manifest, contract-size,
   CSP exact-directive, evidence-index and adversarial-baseline
   gates; actions SHA-pinned) — badge in
   `README.md` reflects the latest `main` run; public repo live at

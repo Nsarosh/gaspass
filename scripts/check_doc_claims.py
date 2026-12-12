@@ -104,6 +104,11 @@ STALE = [
     "Two production topologies",      # five testnet topologies deployed
     "Two topologies are live",        # five topologies deployed
     "Nothing here has been submitted, emailed, uploaded, or hosted",  # hosted demo/demo v7/npm are live
+    "780/780",                         # SDK is 808/808 (bug hunt 2026-12-12)
+    "1,470/1,470",                     # app is 1,492/1,492 (bug hunt)
+    "docs now cite 1,470",             # docs cite 1,492 (bug hunt)
+    "current Foundry 1,908",           # Foundry is 1,912/0/0 (bug hunt)
+    "published v0.1.28; previous v0.1.27 suite was 766",  # v0.1.29 staged; v0.1.28 suite was 780
 ]
 
 COUNT_STALE = [t for t in STALE if any(c.isdigit() for c in t)]
