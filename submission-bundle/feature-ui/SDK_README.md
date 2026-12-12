@@ -11,15 +11,15 @@ NFT entitlement, self-defending controller, reservation, trust registry)
 against the canonical EntryPoint v0.7.0.
 
 > **Status (2026-12-12):** published on npm as
-> [`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk) v0.1.13
+> [`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk) v0.1.24
 > (`npm install gaspass-sdk`; preflight CLI via
-> `npx gaspass-preflight`). 0.1.13 classifies EIP-5792 6xx status as `partial` (terminal, never plain failure) and bounds hung status polls by the wait deadline; 0.1.6 hardened the paymaster-service URL (https-only remote, no userinfo), bounded bundler responses (8 MiB) and redacted paymaster-RPC hook errors; 0.1.5 added the EIP-5792
+> `npx gaspass-sdk`). 0.1.24 closes decision-input integrity: typo'd optional keys in forecast/optimizer/sponsor-risk inputs refuse instead of silently flattering runway, recommendations or risk; above-uint256 evidence amounts refuse; a balance above the stated initial budget leaves utilization/alerts unknown (never clamped 0% healthy); contradictory risk evidence is disclosed while staying critical; format renderers refuse tampered objects. 0.1.22 closes inspection read integrity: a paused stream contributes 0 spendable quota (mirroring on-chain `_availableQuota`), struct/scalar reads are shape- and identity-checked, and contradictory read pairs (active-but-expired, cancelled-but-funded, live-but-paused, foreign adapter paymasterData) are refused as unknown. 0.1.21 closes activation read integrity. 0.1.20 closes mined-receipt integrity: every SDK write path (activate, reservation writes, stream checkpoint, activation steps + funding transfer) refuses a garbage/pending/missing-status, foreign-hash, foreign-target or contract-creation receipt and a malformed wallet-write hash, instead of counting any non-'reverted' receipt as landed. 0.1.19 closes settlement/inclusion record integrity: removed/foreign/pending/non-reconciling `SpendSettled` logs and mismatched-hash inclusion logs are refused, never reported as settled/included, and a settlement attaches only for the configured paymaster + op sender. 0.1.18 closes agent-grant record integrity: budget/revoke/expiry/audit helpers re-validate the grant (EIP-712 digest recomputed; tampered records refused), negative policy caps are malformed evidence (never unlimited), bounds from a mismatched policy are refused, and a paused/expired/out-of-allowlist policy zeroes the effective next-operation ceiling with a warning. 0.1.17 closes quota-cap guard integrity: contradictory live/committed figures assess as `unknown` (never `safe`), re-setting the current cap is a `no-change` verdict, and unknown keys / non-boolean attestation / above-uint256 figures throw. 0.1.16 closes ERC-7677/zero-policy integrity: a zero policyId is refused (pinned, resolved, capability context, client config, `encodePaymasterData`), paymaster gas limits must be bigint fitting uint128, odd-length callData and oversized nonce/chainId are invalid params, sponsor icons must be image data URIs, `authorize` must return a boolean, and unknown handler config keys are rejected. 0.1.15 fixes preflight CLI number parsing: a decimal comma (`--quota-pros 0,02`) was silently read as 2 PROS — thousands separators must now be correctly grouped (`150,000`), `--flag=value` is accepted, and the shipped bin is pinned to the tested TS source by a drift-check test. 0.1.14 adds the package-named `gaspass-sdk` bin so bare `npx gaspass-sdk` resolves explicitly (the previously documented preflight npx name refers to a package that does not exist on npm — registry 404; `gaspass-preflight` remains as an installed alias). 0.1.13 classifies EIP-5792 6xx status as `partial` (terminal, never plain failure) and bounds hung status polls by the wait deadline; 0.1.6 hardened the paymaster-service URL (https-only remote, no userinfo), bounded bundler responses (8 MiB) and redacted paymaster-RPC hook errors; 0.1.5 added the EIP-5792
 > `wallet_sendCalls` helper (`WALLET_SEND_CALLS.md`), a runnable
 > ERC-7677 paymaster RPC server example and integration templates
 > — see `CHANGELOG.md`.
 > Full export index: [`API_REFERENCE.md`](../../sdk/API_REFERENCE.md)
 > (generated from `src/index.ts`; 325 exports).
-> SDK test suite **549/549** (incl. ERC-7677 paymaster RPC adapter + ERC-7769 bundler identity, `PAYMASTER_RPC.md`; EIP-5792 `wallet_sendCalls` helper + runnable paymaster RPC server example, `WALLET_SEND_CALLS.md`). Contracts are **live on Pharos Atlantic**
+> SDK test suite **706/706** (incl. ERC-7677 paymaster RPC adapter + ERC-7769 bundler identity, `PAYMASTER_RPC.md`; EIP-5792 `wallet_sendCalls` helper + runnable paymaster RPC server example, `WALLET_SEND_CALLS.md`). Contracts are **live on Pharos Atlantic**
 > (singleton + per-policy unit + scoped-enforcement proof unit +
 > full-stack unit; 5 sponsored UserOps via direct `handleOps`, I1
 > accounting wei-exact). Hosted read-only dashboard:
@@ -30,6 +30,15 @@ against the canonical EntryPoint v0.7.0.
 > (registration-ready adapter in repo, organizer-gated). See
 > [Limitations](#limitations--what-is-unverified).
 
+## Try it — no install, no keys, no transaction
+
+```bash
+npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02
+# Decision 0 (accept), exit 0 — offline preflight guard, sends nothing.
+npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0
+# Decision 9 (reject), exit 2 — the guard doing its job.
+```
+
 ## Install
 
 ```bash
@@ -39,7 +48,7 @@ npm install gaspass-sdk
 Preflight-guard CLI (offline, sends no transaction):
 
 ```bash
-npx gaspass-preflight --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02
+npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02
 # exit 0 = accept, 2 = reject, 3 = limited, 1 = usage error
 ```
 
@@ -225,7 +234,7 @@ const cfg = inspectionConfigFromProvider(sponsorshipProvider, {
 | `getAuthorizationForCalls(policyId, user, calls)` | **Per-operation** authorization: a scoped-grant-only user is granted only when every `{target, selector}` call matches the grant's signed scope (empty/malformed call lists throw before any RPC). Live on the full-stack + proof units; runnable example `examples/scoped-grant.ts` (`npm run example:scoped-grant`, `-- --live` for read-only RPC) |
 | `getQuota(policyId, user)` | Base remaining + linked-stream accrued (R-1: cancelled = 0) + budget + daily/window counters |
 | `getLinkedStream(policyId, user)` / `getStream(streamId)` / `inspectStream(streamId)` | Linked stream + live accrued quota + cancelled flag |
-| `getStreamWiringStatus(policyId, user)` | `ok` / `cancelled` / `controller-not-configured` / `controller-invalid` / `spender-not-authorized` / `stream-not-found` |
+| `getStreamWiringStatus(policyId, user)` | `ok` / `cancelled` / `paused` / `controller-not-configured` / `controller-invalid` / `spender-not-authorized` / `stream-not-found` |
 | `getEntitlement(policyId, user)` | Registry `checkEntitlement` (authoritative) + balance + token expiry |
 | `getPaymasterInfo()` / `isSponsorshipLive()` / `getPaymasterDeposit()` | Liveness, mechanism, EntryPoint deposit, validity window |
 | `getDefenderStatus()` / `getSpendRate(w)` / `getFailureRate(p, w)` / `checkRateLimit(p, u)` | SelfDefendingController snapshot + rates |

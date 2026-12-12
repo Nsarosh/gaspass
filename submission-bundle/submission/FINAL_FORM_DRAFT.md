@@ -1,7 +1,7 @@
 # GasPass — Final Submission Form Draft (paste-ready, NOT submitted)
 
-Updated 2026-12-12 (post-Round-25 Sergeant 3 re-check on base
-`13a85b5`; Round 10 final check / Round 4 rehearsal pack before) —
+Updated 2026-12-12 (improve2 Sergeant 3 re-check on base `main`
+`f2c8f87`; post-Round-25 / Round 10 checks before) —
 paste-ready update of the Phase 8.5.98 draft. **The submission form
 has NOT been submitted.** Organizer email status (honest): an email
 was sent 2026-12-12 ~03:22 Asia/Dhaka to code@pharos.xyz requesting
@@ -16,8 +16,15 @@ confirm the address/process). Competitor delta re-scan 2026-12-12
 `hackid02/pharos-lanes` shipped demo-v1 + README counts/reproduce
 up front (pushed 06:55Z) and `onlyjepe/pharos-gasless-track1`
 landed its Track 1 TargetedSponsor commit (03:31Z); ours remains
-most recently pushed (07:35Z). See
-`reports/COMPETITOR_SCAN_2026-12-12.md` (post-Round-25 section).
+most recently pushed (07:35Z). Improve2 re-check 2026-12-12 ~15:23
+Asia/Dhaka (public repo pages + web search; no full search-API union
+recount this pass): `hackid02/pharos-lanes` headline unchanged (72
+tests, reproduce 16/16, one release, demo 1:56 — no new demo/npm/video
+visible), `TriplePlayLabs/pharos-gasless` and
+`spark007-art/pharos-gasless-guard` headlines unchanged, no new
+competitor surfaced in web search. See
+`reports/COMPETITOR_SCAN_2026-12-12.md` (post-Round-25 + improve2
+sections).
 Node floor is stated uniformly as ≥ 20.19 (the judge-repro/engines
 floor) and the SDK import/install name is the published
 `gaspass-sdk` everywhere on the judge path.
