@@ -1,5 +1,18 @@
 # Changelog — `gaspass-sdk`
 
+## 0.1.16 — 2026-12-12
+
+- ERC-7677/zero-policy integrity: zero `policyId` refused pinned,
+  resolved, in capability context, in client config and in
+  `encodePaymasterData` (registry never assigns it; previously the
+  handler answered `isFinal: true` for a nonexistent policy).
+  Paymaster gas limits must be bigint fitting uint128; odd-length
+  `callData` and oversized nonce/chainId are `-32602`; sponsor
+  icons must be image data URIs; `authorize` must return a boolean
+  (truthy non-booleans fail closed); unknown handler config keys,
+  non-function hooks and null config throw eagerly. +4 tests
+  (562 total, 152 value exports unchanged).
+
 ## 0.1.15 — 2026-12-12
 
 - Preflight CLI input integrity: thousands separators must now be

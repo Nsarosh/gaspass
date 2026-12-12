@@ -65,6 +65,30 @@ export function assertBytes32(value: unknown, name: string): Hex {
   return value;
 }
 
+/** Zero bytes32 — never a registry-assigned policy ID. */
+export const ZERO_BYTES32 = `0x${'00'.repeat(32)}` as Hex;
+
+/**
+ * Validate a policy ID: bytes32 AND non-zero (Round 18). The registry
+ * assigns real policy IDs at creation, so zero is always a config
+ * mistake — yet it was accepted by the client config, the ERC-7677
+ * handler (pinned and resolved) and `encodePaymasterData`, producing
+ * sponsorship answers (`isFinal: true`) for a policy that cannot
+ * exist on-chain; every such op would fail at validation. The
+ * agent-scoped path already rejected zero; this makes it uniform.
+ * Read-only queries ABOUT a policy keep {@link assertBytes32}.
+ */
+export function assertNonZeroBytes32(value: unknown, name: string): Hex {
+  const bytes32 = assertBytes32(value, name);
+  if (bytes32.toLowerCase() === ZERO_BYTES32) {
+    throw new ValidationError(
+      `${name} must not be zero; the registry assigns real policy IDs at creation.`,
+      { details: { [name]: value } },
+    );
+  }
+  return bytes32;
+}
+
 /** Validate `0x`-prefixed hex (calldata, signatures, init code). */
 export function assertHex(value: unknown, name: string): Hex {
   // Even length is required (Phase 8.5.84, S2): viem's isHex accepts

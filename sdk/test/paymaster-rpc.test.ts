@@ -203,4 +203,96 @@ describe('ERC-7677 paymaster RPC handler', () => {
     expect(err.message).toBe('Internal error.');
     expect(JSON.stringify(err)).not.toContain('hunter2');
   });
+
+  it('R18: zero policyId is refused pinned, resolved, and in capability context', async () => {
+    const ZERO = `0x${'00'.repeat(32)}` as Hex;
+    expect(() =>
+      createPaymasterRpcHandler({ paymasterAddress: PAYMASTER, policyId: ZERO }),
+    ).toThrowError(/must not be zero/);
+    const resolved = createPaymasterRpcHandler({
+      paymasterAddress: PAYMASTER,
+      resolvePolicyId: () => ZERO,
+      nowSeconds: () => NOW,
+    });
+    // Sponsor-side bug: generic internal error, never an isFinal
+    // answer sponsoring a policy that cannot exist on-chain.
+    expect(errorOf(await resolved(request('pm_getPaymasterStubData'))).code).toBe(-32603);
+    expect(() =>
+      buildPaymasterServiceCapability('https://sponsor.example/rpc', { policyId: ZERO }),
+    ).toThrowError(/must not be zero/);
+  });
+
+  it('R18: gas limits must be bigint fitting uint128; config typos/hooks fail eagerly', () => {
+    expect(() =>
+      createPaymasterRpcHandler({
+        paymasterAddress: PAYMASTER,
+        policyId: POLICY,
+        paymasterVerificationGasLimit: 2n ** 200n,
+      }),
+    ).toThrowError(/uint128/);
+    expect(() =>
+      createPaymasterRpcHandler({
+        paymasterAddress: PAYMASTER,
+        policyId: POLICY,
+        paymasterPostOpGasLimit: 650_000 as never,
+      }),
+    ).toThrowError(/uint128/);
+    expect(() =>
+      createPaymasterRpcHandler({
+        paymasterAddress: PAYMASTER,
+        policyId: POLICY,
+        validtyWindowSeconds: 60,
+      } as never),
+    ).toThrowError(/Unknown createPaymasterRpcHandler config key/);
+    expect(() => createPaymasterRpcHandler(null as never)).toThrowError(ConfigurationError);
+    expect(() =>
+      createPaymasterRpcHandler({
+        paymasterAddress: PAYMASTER,
+        policyId: POLICY,
+        authorize: 'yes' as never,
+      }),
+    ).toThrowError(/authorize must be a function/);
+  });
+
+  it('R18: odd-length callData and oversized nonce/chainId are invalid params', async () => {
+    const h = handler();
+    const odd = request('pm_getPaymasterStubData') as { params: Record<string, unknown>[] };
+    (odd.params[0] as Record<string, unknown>).callData = '0x123';
+    expect(errorOf(await h(odd)).code).toBe(-32602);
+    const bigNonce = request('pm_getPaymasterStubData') as { params: Record<string, unknown>[] };
+    (bigNonce.params[0] as Record<string, unknown>).nonce = `0x${'f'.repeat(65)}`;
+    expect(errorOf(await h(bigNonce)).code).toBe(-32602);
+    const bigChain = request('pm_getPaymasterStubData') as { params: unknown[] };
+    bigChain.params[2] = `0x${'f'.repeat(65)}`;
+    expect(errorOf(await h(bigChain)).code).toBe(-32602);
+    // Empty stub calldata during estimation stays allowed.
+    const empty = request('pm_getPaymasterStubData') as { params: Record<string, unknown>[] };
+    (empty.params[0] as Record<string, unknown>).callData = '0x';
+    expect(resultOf(await h(empty)).isFinal).toBe(true);
+  });
+
+  it('R18: sponsor icon must be an image data URI; authorize must return boolean', async () => {
+    expect(() =>
+      createPaymasterRpcHandler({
+        paymasterAddress: PAYMASTER,
+        policyId: POLICY,
+        sponsor: { name: 'GasPass', icon: 'data:text/html,<script>1</script>' },
+      }),
+    ).toThrowError(/image data URI/);
+    expect(
+      createPaymasterRpcHandler({
+        paymasterAddress: PAYMASTER,
+        policyId: POLICY,
+        sponsor: { name: 'GasPass', icon: 'data:image/png;base64,iVBORw0KGgo=' },
+        nowSeconds: () => NOW,
+      }),
+    ).toBeTypeOf('function');
+    const lying = createPaymasterRpcHandler({
+      paymasterAddress: PAYMASTER,
+      policyId: POLICY,
+      nowSeconds: () => NOW,
+      authorize: () => 'false' as never,
+    });
+    expect(errorOf(await lying(request('pm_getPaymasterStubData'))).code).toBe(-32603);
+  });
 });

@@ -74,6 +74,7 @@ import {
   MAX_UINT128,
   MAX_UINT256,
   assertBytes32,
+  assertNonZeroBytes32,
   assertExecuteCall,
   assertHex,
   assertNonNegativeBigint,
@@ -270,7 +271,7 @@ export function computeValidUntil(nowSeconds: bigint, validityWindowSeconds: num
  * `abi.encode` produces it).
  */
 export function encodePaymasterData(policyId: Hex, validUntil: bigint): Hex {
-  const validPolicyId = assertBytes32(policyId, 'policyId');
+  const validPolicyId = assertNonZeroBytes32(policyId, 'policyId');
   if (validUntil < 0n || validUntil > MAX_VALID_UNTIL) {
     throw new ConfigurationError(
       `validUntil ${validUntil} does not fit uint48 (contract field in abi.encode(policyId, validUntil)).`,

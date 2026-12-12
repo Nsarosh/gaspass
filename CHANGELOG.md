@@ -1,5 +1,36 @@
 # CHANGELOG — GasPass
 
+## Round 18 proactive improvement + npm 0.1.16 (2026-12-12)
+
+- **Gap hunt:** Gmail — no organizer reply yet (`from:pharos.xyz`
+  empty). Competitor web check found no new Track 1 delta beyond
+  Round 16's entries. Highest-value gap was ERC-7677/zero-policy
+  integrity in our own SDK: a zero `policyId` (never assigned by
+  the registry) was accepted by the client config, the ERC-7677
+  handler pinned and resolved, capability context and
+  `encodePaymasterData` — the handler would answer `isFinal: true`
+  sponsoring a policy that cannot exist on-chain. Paymaster gas
+  limits had no type/uint128 bound (packed v0.7 fields), odd-length
+  `callData` and oversized nonce/chainId quantities were accepted,
+  any `data:` sponsor icon (incl. `data:text/html`) passed,
+  `authorize` truthiness approved on `'false'`, and unknown config
+  keys (a misspelled `authorize` drops the sponsor gate) were
+  silently ignored.
+- **Fix (SDK):** `assertNonZeroBytes32` applied uniformly (agent
+  path already rejected zero); gas limits must be bigint fitting
+  uint128; even-length callData, uint256-bounded quantities;
+  image-data-URI icons only; strict-boolean authorize (fail
+  closed); unknown config keys / non-function hooks / null config
+  throw `ConfigurationError` eagerly. +4 SDK tests (558 -> 562);
+  stale ERC-7677 test count corrected 9 -> 15 in the form draft.
+- **`gaspass-sdk` v0.1.16** published on npm as latest
+  (owner-approved patch; SDK changed), registry-verified +
+  clean-install smoke (152 value exports; zero policy refused from
+  the registry tarball; installed bin accept Decision 0/exit 0).
+  Counts: Foundry **1,891/0/0**, SDK **562/562**, app
+  **1,119/1,119**, demo v6. No form submission, email, spend or
+  deployment.
+
 ## Round 17 proactive improvement + npm 0.1.15 (2026-12-12)
 
 - **Gap hunt:** Gmail — no organizer reply yet (only npm publish

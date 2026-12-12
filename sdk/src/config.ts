@@ -36,7 +36,7 @@ import {
 import { ConfigurationError } from './errors.js';
 import {
   MAX_UINT128,
-  assertBytes32,
+  assertNonZeroBytes32,
   assertHttpUrl,
   assertNonZeroAddress,
   assertPositiveBigint,
@@ -272,7 +272,7 @@ export function resolveConfig(config: GasPassInitConfig): ResolvedGasPassConfig 
       'walletClient is required and must be a viem WalletClient (with signMessage). The SDK never accepts a raw private key.',
     );
   }
-  const validPolicyId = assertBytes32(policyId, 'policyId');
+  const validPolicyId = assertNonZeroBytes32(policyId, 'policyId');
   // Phase 8.5.84 (S2): deployment/account addresses must be non-zero.
   // verifyContracts catches a codeless registry/paymaster/EntryPoint,
   // but the account is never code-checked and verification can be

@@ -46,7 +46,12 @@ import {
 } from './config.js';
 import { ConfigurationError } from './errors.js';
 import { computeValidUntil, encodePaymasterData } from './userOp.js';
-import { assertBytes32, assertNonZeroAddress, assertSecureHttpUrl } from './validation.js';
+import {
+  MAX_UINT128,
+  assertNonZeroAddress,
+  assertNonZeroBytes32,
+  assertSecureHttpUrl,
+} from './validation.js';
 
 /** The unsigned UserOperation shape ERC-7677 wallets send (v0.7 fields). */
 export interface PaymasterRpcUserOperation {
@@ -127,14 +132,25 @@ function parseUserOperation(value: unknown): PaymasterRpcUserOperation {
   if (getAddress(op.sender) === '0x0000000000000000000000000000000000000000') {
     throw invalidParams('userOperation.sender must not be the zero address.');
   }
-  if (op.callData !== undefined && (typeof op.callData !== 'string' || !isHex(op.callData))) {
-    throw invalidParams('userOperation.callData must be hex bytes.');
+  // Even length required (Round 18, same rule assertHex enforces):
+  // viem's isHex accepts odd-length '0x123', which is not a byte
+  // string — answering isFinal for calldata no encoder can emit
+  // verbatim would sponsor a different op than the wallet showed.
+  // Empty '0x' stays allowed: ERC-7677 stub calls may carry dummy
+  // calldata during gas estimation.
+  if (
+    op.callData !== undefined &&
+    (typeof op.callData !== 'string' || !isHex(op.callData) || op.callData.length % 2 !== 0)
+  ) {
+    throw invalidParams('userOperation.callData must be even-length hex bytes.');
   }
   if (
     op.nonce !== undefined &&
-    (typeof op.nonce !== 'string' || !/^0x[0-9a-fA-F]+$/.test(op.nonce))
+    (typeof op.nonce !== 'string' ||
+      !/^0x[0-9a-fA-F]+$/.test(op.nonce) ||
+      op.nonce.length > 2 + 64)
   ) {
-    throw invalidParams('userOperation.nonce must be a hex quantity.');
+    throw invalidParams('userOperation.nonce must be a hex quantity fitting uint256.');
   }
   return { ...op, sender: getAddress(op.sender) } as PaymasterRpcUserOperation;
 }
@@ -148,6 +164,32 @@ function parseUserOperation(value: unknown): PaymasterRpcUserOperation {
 export function createPaymasterRpcHandler(
   config: PaymasterRpcConfig,
 ): (request: unknown) => Promise<PaymasterRpcResponse> {
+  if (config === null || typeof config !== 'object' || Array.isArray(config)) {
+    throw new ConfigurationError(
+      `createPaymasterRpcHandler expects a config object, got ${config === null ? 'null' : typeof config}.`,
+    );
+  }
+  // Unknown keys are a typo, not a feature (Round 18; same rule the
+  // EIP-5792 options got in Round 15): `validtyWindowSeconds` would
+  // otherwise fall back to the default window silently, and a
+  // misspelled `authorize` would drop the sponsor's gate entirely.
+  const CONFIG_KEYS = new Set([
+    'paymasterAddress', 'policyId', 'resolvePolicyId', 'entryPointAddress',
+    'chainId', 'validityWindowSeconds', 'paymasterVerificationGasLimit',
+    'paymasterPostOpGasLimit', 'sponsor', 'authorize', 'nowSeconds',
+  ]);
+  for (const key of Object.keys(config)) {
+    if (!CONFIG_KEYS.has(key)) {
+      throw new ConfigurationError(
+        `Unknown createPaymasterRpcHandler config key: ${key} (typo? it would otherwise be ignored silently).`,
+      );
+    }
+  }
+  for (const hook of ['resolvePolicyId', 'authorize', 'nowSeconds'] as const) {
+    if (config[hook] !== undefined && typeof config[hook] !== 'function') {
+      throw new ConfigurationError(`${hook} must be a function when given.`);
+    }
+  }
   const paymaster = assertNonZeroAddress(config.paymasterAddress, 'paymasterAddress');
   if ((config.policyId === undefined) === (config.resolvePolicyId === undefined)) {
     throw new ConfigurationError(
@@ -155,7 +197,7 @@ export function createPaymasterRpcHandler(
     );
   }
   const pinnedPolicyId =
-    config.policyId === undefined ? undefined : assertBytes32(config.policyId, 'policyId');
+    config.policyId === undefined ? undefined : assertNonZeroBytes32(config.policyId, 'policyId');
   const entryPoint = assertNonZeroAddress(
     config.entryPointAddress ?? ENTRYPOINT_V07_ADDRESS,
     'entryPointAddress',
@@ -176,6 +218,20 @@ export function createPaymasterRpcHandler(
   }
   const verificationGas = config.paymasterVerificationGasLimit ?? PAYMASTER_VERIFICATION_GAS_FLOOR;
   const postOpGas = config.paymasterPostOpGasLimit ?? PAYMASTER_POST_OP_GAS_FLOOR;
+  // Packed v0.7 paymaster gas fields are uint128 (Round 18): a JS
+  // number, or a bigint past uint128, was returned verbatim as hex
+  // for the wallet/bundler to reject — or worse, truncate. Fail at
+  // config time, where the sponsor can fix it.
+  for (const [name, gas] of [
+    ['paymasterVerificationGasLimit', verificationGas],
+    ['paymasterPostOpGasLimit', postOpGas],
+  ] as const) {
+    if (typeof gas !== 'bigint' || gas > MAX_UINT128) {
+      throw new ConfigurationError(
+        `${name} must be a bigint fitting uint128 (packed v0.7 field), got: ${typeof gas === 'bigint' ? gas.toString() : typeof gas}.`,
+      );
+    }
+  }
   if (verificationGas < PAYMASTER_VERIFICATION_GAS_FLOOR) {
     throw new ConfigurationError(
       `paymasterVerificationGasLimit ${verificationGas} is below the paymaster's enforced floor ${PAYMASTER_VERIFICATION_GAS_FLOOR}; every sponsored op would revert.`,
@@ -187,12 +243,27 @@ export function createPaymasterRpcHandler(
     );
   }
   if (config.sponsor !== undefined) {
-    if (typeof config.sponsor.name !== 'string' || config.sponsor.name.length === 0) {
-      throw new ConfigurationError('sponsor.name must be a non-empty string.');
+    if (
+      config.sponsor === null ||
+      typeof config.sponsor !== 'object' ||
+      typeof config.sponsor.name !== 'string' ||
+      config.sponsor.name.length === 0 ||
+      config.sponsor.name.length > 128
+    ) {
+      throw new ConfigurationError('sponsor.name must be a non-empty string of at most 128 characters.');
     }
-    if (config.sponsor.icon !== undefined && !config.sponsor.icon.startsWith('data:')) {
+    // Image data URI only (Round 18): any `data:` was accepted, so
+    // `data:text/html,...` would be handed to wallets as the sponsor
+    // icon. ERC-7677 icons are images; bound the size too, since the
+    // value rides in every response.
+    if (
+      config.sponsor.icon !== undefined &&
+      (typeof config.sponsor.icon !== 'string' ||
+        config.sponsor.icon.length > 512 * 1024 ||
+        !/^data:image\/(?:png|jpeg|gif|webp|svg\+xml)[;,]/.test(config.sponsor.icon))
+    ) {
       throw new ConfigurationError(
-        'sponsor.icon must be a data URI (ERC-7677 MUST); remote icon URLs are not accepted.',
+        'sponsor.icon must be an image data URI (data:image/png|jpeg|gif|webp|svg+xml, ERC-7677 MUST); remote URLs and non-image data URIs are not accepted.',
       );
     }
   }
@@ -233,7 +304,11 @@ export function createPaymasterRpcHandler(
           `Unsupported EntryPoint ${rawEntryPoint}; this service sponsors through ${entryPoint} (v0.7) only.`,
         );
       }
-      if (typeof rawChainId !== 'string' || !/^0x[0-9a-fA-F]+$/.test(rawChainId)) {
+      if (
+        typeof rawChainId !== 'string' ||
+        !/^0x[0-9a-fA-F]+$/.test(rawChainId) ||
+        rawChainId.length > 2 + 64
+      ) {
         throw invalidParams('params[2] (chainId) must be a hex quantity.');
       }
       if (BigInt(rawChainId) !== BigInt(chainId)) {
@@ -267,14 +342,23 @@ export function createPaymasterRpcHandler(
         }
         policyId = pinnedPolicyId;
       } else {
-        policyId = assertBytes32(
+        policyId = assertNonZeroBytes32(
           await config.resolvePolicyId!(context, userOperation),
           'resolvePolicyId result',
         );
       }
 
-      if (config.authorize !== undefined && !(await config.authorize(userOperation, context))) {
-        return fail(-32000, 'Sponsorship refused for this UserOperation by the sponsor policy gate.');
+      if (config.authorize !== undefined) {
+        const authorized: unknown = await config.authorize(userOperation, context);
+        // Strict boolean (Round 18): a hook returning 'false'/1/{}
+        // is a sponsor bug — truthiness would approve sponsorship
+        // the gate meant to refuse. Fail closed as internal error.
+        if (typeof authorized !== 'boolean') {
+          return fail(-32603, 'Internal error.');
+        }
+        if (!authorized) {
+          return fail(-32000, 'Sponsorship refused for this UserOperation by the sponsor policy gate.');
+        }
       }
 
       const validUntil = computeValidUntil(nowSeconds(), validityWindowSeconds);
@@ -310,5 +394,11 @@ export function buildPaymasterServiceCapability(
   url: string,
   context: Record<string, unknown> = {},
 ): { paymasterService: { url: string; context: Record<string, unknown> } } {
+  if (context === null || typeof context !== 'object' || Array.isArray(context)) {
+    throw new ConfigurationError('paymasterService context must be an object when given.');
+  }
+  if (context.policyId !== undefined) {
+    assertNonZeroBytes32(context.policyId, 'paymasterService context.policyId');
+  }
   return { paymasterService: { url: assertSecureHttpUrl(url, 'paymasterService url'), context } };
 }

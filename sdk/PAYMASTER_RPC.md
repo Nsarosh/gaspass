@@ -79,8 +79,18 @@ with identical fields.
   The default clock is wall time and the validity window (default
   900 s, allowed 60–3600 s) absorbs normal skew; inject
   `nowSeconds` from the latest block timestamp for an exact anchor.
-- **Sponsor icon** must be a `data:` URI (ERC-7677 MUST); remote
-  icon URLs are rejected at construction.
+- **Sponsor icon** must be an image `data:` URI
+  (`data:image/png|jpeg|gif|webp|svg+xml`, ERC-7677 MUST); remote
+  icon URLs and non-image data URIs are rejected at construction.
+- **Config/request integrity (0.1.16).** A zero `policyId` is
+  refused pinned, resolved, in capability context, in client config
+  and in `encodePaymasterData` — the registry never assigns it, so
+  answering `isFinal` for it would sponsor nothing. Paymaster gas
+  limits must be bigint fitting uint128 (packed v0.7 fields);
+  unknown config keys (typos) and non-function hooks throw at
+  construction; `authorize` must return a boolean (truthy strings
+  fail closed); odd-length `callData` and oversized
+  nonce/chainId quantities are `-32602` invalid params.
 
 Errors are JSON-RPC shaped and never thrown per-request:
 `-32600` invalid request, `-32601` unknown method, `-32602` invalid

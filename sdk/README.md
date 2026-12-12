@@ -11,15 +11,15 @@ NFT entitlement, self-defending controller, reservation, trust registry)
 against the canonical EntryPoint v0.7.0.
 
 > **Status (2026-12-12):** published on npm as
-> [`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk) v0.1.15
+> [`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk) v0.1.16
 > (`npm install gaspass-sdk`; preflight CLI via
-> `npx gaspass-sdk`). 0.1.15 fixes preflight CLI number parsing: a decimal comma (`--quota-pros 0,02`) was silently read as 2 PROS — thousands separators must now be correctly grouped (`150,000`), `--flag=value` is accepted, and the shipped bin is pinned to the tested TS source by a drift-check test. 0.1.14 adds the package-named `gaspass-sdk` bin so bare `npx gaspass-sdk` resolves explicitly (the previously documented preflight npx name refers to a package that does not exist on npm — registry 404; `gaspass-preflight` remains as an installed alias). 0.1.13 classifies EIP-5792 6xx status as `partial` (terminal, never plain failure) and bounds hung status polls by the wait deadline; 0.1.6 hardened the paymaster-service URL (https-only remote, no userinfo), bounded bundler responses (8 MiB) and redacted paymaster-RPC hook errors; 0.1.5 added the EIP-5792
+> `npx gaspass-sdk`). 0.1.16 closes ERC-7677/zero-policy integrity: a zero policyId is refused (pinned, resolved, capability context, client config, `encodePaymasterData`), paymaster gas limits must be bigint fitting uint128, odd-length callData and oversized nonce/chainId are invalid params, sponsor icons must be image data URIs, `authorize` must return a boolean, and unknown handler config keys are rejected. 0.1.15 fixes preflight CLI number parsing: a decimal comma (`--quota-pros 0,02`) was silently read as 2 PROS — thousands separators must now be correctly grouped (`150,000`), `--flag=value` is accepted, and the shipped bin is pinned to the tested TS source by a drift-check test. 0.1.14 adds the package-named `gaspass-sdk` bin so bare `npx gaspass-sdk` resolves explicitly (the previously documented preflight npx name refers to a package that does not exist on npm — registry 404; `gaspass-preflight` remains as an installed alias). 0.1.13 classifies EIP-5792 6xx status as `partial` (terminal, never plain failure) and bounds hung status polls by the wait deadline; 0.1.6 hardened the paymaster-service URL (https-only remote, no userinfo), bounded bundler responses (8 MiB) and redacted paymaster-RPC hook errors; 0.1.5 added the EIP-5792
 > `wallet_sendCalls` helper (`WALLET_SEND_CALLS.md`), a runnable
 > ERC-7677 paymaster RPC server example and integration templates
 > — see `CHANGELOG.md`.
 > Full export index: [`API_REFERENCE.md`](API_REFERENCE.md)
 > (generated from `src/index.ts`; 325 exports).
-> SDK test suite **558/558** (incl. ERC-7677 paymaster RPC adapter + ERC-7769 bundler identity, `PAYMASTER_RPC.md`; EIP-5792 `wallet_sendCalls` helper + runnable paymaster RPC server example, `WALLET_SEND_CALLS.md`). Contracts are **live on Pharos Atlantic**
+> SDK test suite **562/562** (incl. ERC-7677 paymaster RPC adapter + ERC-7769 bundler identity, `PAYMASTER_RPC.md`; EIP-5792 `wallet_sendCalls` helper + runnable paymaster RPC server example, `WALLET_SEND_CALLS.md`). Contracts are **live on Pharos Atlantic**
 > (singleton + per-policy unit + scoped-enforcement proof unit +
 > full-stack unit; 5 sponsored UserOps via direct `handleOps`, I1
 > accounting wei-exact). Hosted read-only dashboard:
