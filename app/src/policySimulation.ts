@@ -45,6 +45,13 @@ function assertNonZeroAddress(value: unknown, name: string): Address {
   if (/^0x0{40}$/.test(value)) throw new ValidationError(`${name} must not be the zero address.`);
   return value;
 }
+function assertNoUnknownKeys(value: object, label: string, allowed: readonly string[]): void {
+  for (const key of Object.keys(value)) {
+    if (!allowed.includes(key)) {
+      throw new ValidationError(`${label} has unknown option "${key}" (allowed: ${allowed.join(', ')}); refusing to silently ignore it — check for a typo.`);
+    }
+  }
+}
 
 /** Default snapshot freshness bound: older than this is labelled stale. */
 export const DEFAULT_STALE_AFTER_SECONDS = 60n;
@@ -251,9 +258,17 @@ const STATUSES: readonly string[] = ['DRAFT', 'ACTIVE', 'PAUSED', 'REVOKED'];
  * Throws SimulationInputError on malformed input.
  */
 export function simulatePolicy(input: SimulatePolicyInput): SimulationResult {
-  if (input === null || typeof input !== 'object') {
+  if (input === null || typeof input !== 'object' || Array.isArray(input)) {
     throw new ValidationError(`simulatePolicy expects an input object, got ${typeof input}.`);
   }
+  // Typo guard (mirrors sdk/src/simulate.ts, S2 integrity): a
+  // misspelled optional field must never be silently dropped —
+  // `amountWeii` read as amount 0 and `maxValuePerTxWeii` as no cap,
+  // so the value check PASSED and the verdict could be `accept`.
+  assertNoUnknownKeys(input, 'simulatePolicy input', [
+    'wallet', 'snapshot', 'gasLimit', 'maxFeePerGas', 'target', 'selector',
+    'amountWei', 'maxValuePerTxWei', 'nowSeconds', 'staleAfterSeconds',
+  ]);
   const wallet = assertNonZeroAddress(input.wallet, 'wallet');
   const target = assertNonZeroAddress(input.target, 'target');
   const selector = assertSelector(input.selector);
@@ -280,6 +295,15 @@ export function simulatePolicy(input: SimulatePolicyInput): SimulationResult {
   }
 
   const snap = input.snapshot;
+  if (snap !== null && typeof snap === 'object' && !Array.isArray(snap)) {
+    assertNoUnknownKeys(snap, 'simulatePolicy snapshot', [
+      'kind', 'maxGasLimit', 'quotaRemainingWei', 'capturedAt', 'source',
+      'blockNumber', 'maxSpendPerTxWei', 'sponsorBudgetRemainingWei',
+      'dailySpendRemainingWei', 'dailyTxRemaining', 'windowTxRemaining',
+      'allowedTargets', 'allowedSelectors', 'authorized', 'policyStatus',
+      'policyExpiry', 'paused',
+    ]);
+  }
   if (snap === null || typeof snap !== 'object') {
     throw new ValidationError('snapshot is required: simulation evaluates against supplied state, it never fetches it.');
   }

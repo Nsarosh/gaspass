@@ -206,5 +206,18 @@ test('explainRejectionCode: daily/window reset timing, unknown without context',
   eq(explainRejectionCode('RATE_LIMITED').boundaries[0]?.window?.resetsAt, null, 'reset unknown, not guessed');
 });
 
+test('S2 typo guard: unknown input/snapshot keys throw, never silently drop', () => {
+  const base = { wallet: A, snapshot: snap(PROS / 50n, true), gasLimit: 150_000n, maxFeePerGas: GWEI, target: REFERENCE_APP, selector: RUN, nowSeconds: NOW };
+  for (const bad of [
+    { ...base, amountWeii: PROS, maxValuePerTxWei: 1n },
+    { ...base, amountWei: PROS, maxValuePerTxWeii: 1n },
+    { ...base, snapshot: { ...snap(PROS / 50n, true), dailySpendRemainingWeii: 0n } },
+  ]) {
+    let threw = false;
+    try { simulatePolicy(bad as never); } catch (e) { threw = e instanceof SimulationInputError; }
+    assert(threw, 'typo key must throw SimulationInputError');
+  }
+});
+
 console.log(`\npolicySimulation: ${passed} passed, ${failed} failed`);
 if (failed > 0) throw new Error(`${failed} policySimulation test(s) failed`);
