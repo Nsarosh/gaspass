@@ -1,9 +1,9 @@
-/** Theme (light Medusa instrument default + deep-teal dark) and dashboard settings, persisted in
+/** Theme (Midnight Navy + Electric Cyan dark default + navy-tinted light) and dashboard settings, persisted in
  * localStorage.
  *
  * Colour tokens live in `src/index.css`; this file owns theme state
  * only. Cinematic editorial: true black / paper white, inverse
- * panels, huge uppercase display type. Frost (#2EBAC6) is the single
+ * panels, huge uppercase display type. Electric Cyan (#22D3EE) is the single
  * accent, rationed to the primary
  * action, active nav, focus ring and the verdict rule; links inherit
  * ink. Amber/red/green mean state only (dot + word, never dashed
@@ -22,38 +22,38 @@ export type Theme = 'dark' | 'light';
  * token changes there, change it here too. */
 export const DESIGN_TOKENS = {
   dark: {
-    background: '#06272B',
-    sidebar: '#F7FCFB',
-    surface: '#0A353B',
-    elevated: '#0E4046',
-    primaryAccent: '#FF7A5C',
-    secondaryAccent: '#46C9BF',
-    mutedTeal: '#46C9BF',
+    background: '#0B1220',
+    sidebar: '#0D1626',
+    surface: '#121E33',
+    elevated: '#182842',
+    primaryAccent: '#22D3EE',
+    secondaryAccent: '#818CF8',
+    mutedTeal: '#22D3EE',
     warning: '#E8B45C',
-    critical: '#FF6B57',
-    aiAccent: '#A78BFA',
-    aiText: '#C4B5FD',
-    onDanger: '#2B0D08',
-    primaryText: '#EEFAF8',
-    secondaryText: '#C4E3E0',
-    border: '#1D565E',
+    critical: '#FB7185',
+    aiAccent: '#818CF8',
+    aiText: '#A5B4FC',
+    onDanger: '#2B0D14',
+    primaryText: '#E8EEF7',
+    secondaryText: '#C3D0E4',
+    border: '#22365A',
   },
   light: {
-    background: '#EEF8F7',
-    sidebar: '#000000',
-    surface: '#FBFEFE',
+    background: '#EEF2F9',
+    sidebar: '#F7F9FD',
+    surface: '#FFFFFF',
     elevated: '#FFFFFF',
-    primaryAccent: '#C22E1F',
-    secondaryAccent: '#0B7A6E',
-    mutedTeal: '#0F9D8A',
+    primaryAccent: '#0E7490',
+    secondaryAccent: '#4F46E5',
+    mutedTeal: '#0F766E',
     warning: '#92400E',
-    critical: '#C22E1F',
-    aiAccent: '#6D28D9',
-    aiText: '#6D28D9',
+    critical: '#BE123C',
+    aiAccent: '#4F46E5',
+    aiText: '#4F46E5',
     onDanger: '#FFFFFF',
-    primaryText: '#0E3A3D',
-    secondaryText: '#2C565A',
-    border: '#D3E8E7',
+    primaryText: '#0B1220',
+    secondaryText: '#2C3D5C',
+    border: '#D3DDEF',
   },
 } as const;
 
@@ -68,7 +68,7 @@ export function loadTheme(): Theme {
   } catch {
     /* storage unavailable — fall through to default */
   }
-  return 'light';
+  return 'dark';
 }
 
 export function loadDataSource(): DataSource {
@@ -108,7 +108,7 @@ interface ThemeCtx {
   setTheme: (t: Theme) => void;
 }
 
-const Ctx = createContext<ThemeCtx>({ theme: 'light', toggleTheme: () => undefined, setTheme: () => undefined });
+const Ctx = createContext<ThemeCtx>({ theme: 'dark', toggleTheme: () => undefined, setTheme: () => undefined });
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<Theme>(loadTheme);

@@ -115,7 +115,7 @@ for (const [name, t] of [['dark', dark], ['light', light]] as const) {
 }
 
 /* Flat surfaces only. */
-check('only the pale instrument ground gradient, no linear/conic', !/(linear|conic)-gradient\(/.test(css) && (css.match(/radial-gradient\(/g) ?? []).length <= 2);
+check('only the instrument ground gradient, no linear/conic', !/(linear|conic)-gradient\(/.test(css) && (css.match(/radial-gradient\(/g) ?? []).length <= 2);
 check('backdrop blur only on translucent instrument cards', (css.match(/backdrop-filter:blur\(10px\)/g) ?? []).length >= 1 && !/backdrop-filter:blur\((1[1-9]|[2-9]\d)px\)/.test(css));
 check('no glow shadows (zero-offset coloured blur)',
   !/box-shadow:[^;]*\b0 0 (1[0-9]|[2-9]\d)px/.test(css));
@@ -176,11 +176,13 @@ check('no serif face in the stylesheet',
   !/--font-(sans|display):[^;]*[\s,]serif[;,]/.test(css));
 check('page title uses the sans display token',
   css.includes('.page-head h1{font-family:var(--font-sans)'));
-check('Medusa instrument grounds: deep teal dark, pale aqua light',
-  dark['--bg'] === '#06272b' && light['--bg'] === '#eef8f7');
-check('inverse panels flip with theme (pale on deep teal, teal on pale)',
-  dark['--inverse-bg'] === '#0e4046' && dark['--inverse-text'] === '#eefaf8' &&
-  light['--inverse-bg'] === '#0e3a3d' && light['--inverse-text'] === '#f1fbfa');
+check('Palette 2 grounds: midnight navy dark, navy-tinted light',
+  dark['--bg'] === '#0b1220' && dark['--surface'] === '#121e33' &&
+  dark['--text'] === '#e8eef7' && dark['--brand'] === '#22d3ee' &&
+  dark['--accent-blue'] === '#818cf8' && light['--bg'] === '#eef2f9');
+check('inverse panels flip with theme (elevated navy on midnight, midnight on pale)',
+  dark['--inverse-bg'] === '#182842' && dark['--inverse-text'] === '#e8eef7' &&
+  light['--inverse-bg'] === '#0b1220' && light['--inverse-text'] === '#e8eef7');
 for (const [name, t] of [['dark', dark], ['light', light]] as const) {
   check(`${name} inverse text on inverse bg >= 4.5:1`,
     ratio(t['--inverse-text'], t['--inverse-bg']) >= 4.5);
@@ -257,7 +259,7 @@ check('status summary is an inverse panel (honesty first)',
 check('active nav is an inverse block with the frost rule',
   css.includes('.nav-item.active{\n  background:var(--inverse-bg)') &&
   css.includes('box-shadow:inset 4px 0 0 var(--brand)'));
-check('light theme keeps the pale instrument rail readable',
+check('light theme keeps the navy-tinted rail readable',
   css.includes("html[data-theme='light'] .nav-item{color:var(--text-secondary)}") &&
   css.includes("html[data-theme='light'] .sidebar :focus-visible{outline-color:var(--focus)}"));
 check('editorial grid is asymmetric 12-col and collapses on mobile',
