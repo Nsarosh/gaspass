@@ -843,7 +843,10 @@ export async function activateSponsorshipOnce(
   // --- Step 1: policy — create from template, or reuse the given one. ---
   let policyId: Hex;
   if (config.policyId !== undefined) {
-    policyId = assertBytes32(config.policyId, 'policyId');
+    // S2 integrity: zero policyId refused locally, before any RPC
+    // read — a lying RPC answering policyExists(zero)=true must not
+    // bind activation/funding to a policy that cannot exist (R18 class).
+    policyId = assertNonZeroBytes32(config.policyId, 'policyId');
     let exists: boolean;
     try {
       exists = await publicClient.readContract({
@@ -1524,7 +1527,7 @@ export async function registerApplication(
   if (args.inspector === null || typeof args.inspector !== 'object' || typeof args.inspector.inspectPolicy !== 'function') {
     throw new ConfigurationError('registerApplication expects a GasPassInspector.');
   }
-  const policyId = assertBytes32(args.policyId, 'policyId');
+  const policyId = assertNonZeroBytes32(args.policyId, 'policyId');
   const accountAddress = assertNonZeroAddress(args.accountAddress, 'accountAddress');
   const inspector = args.inspector;
   const inspected = await inspector.inspectPolicy(policyId);
@@ -1618,7 +1621,7 @@ export function parseApplicationRegistration(json: string): ApplicationRegistrat
   const chainId = r['chainId'] as number;
   const registryAddress = assertNonZeroAddress(r['registryAddress'], 'registryAddress');
   const paymasterAddress = assertNonZeroAddress(r['paymasterAddress'], 'paymasterAddress');
-  const policyId = assertBytes32(r['policyId'], 'policyId');
+  const policyId = assertNonZeroBytes32(r['policyId'], 'policyId');
   const sponsor = assertNonZeroAddress(r['sponsor'], 'sponsor');
   const accountAddress = assertNonZeroAddress(r['accountAddress'], 'accountAddress');
   if (!Array.isArray(r['allowedTargets']) || !Array.isArray(r['allowedSelectors'])) {

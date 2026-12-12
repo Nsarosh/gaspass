@@ -35,6 +35,7 @@ import { ValidationError } from './errors.js';
 import { UNLIMITED } from './types.js';
 import {
   MAX_UINT256,
+  assertNoUnknownKeys,
   assertNonNegativeBigint,
   assertNonZeroAddress,
   assertPositiveBigint,
@@ -245,9 +246,27 @@ const STATUSES: readonly string[] = ['DRAFT', 'ACTIVE', 'PAUSED', 'REVOKED'];
  * Throws {@link ValidationError} on malformed input.
  */
 export function simulatePolicy(input: SimulatePolicyInput): SimulationResult {
-  if (input === null || typeof input !== 'object') {
+  if (input === null || typeof input !== 'object' || Array.isArray(input)) {
     throw new ValidationError(`simulatePolicy expects an input object, got ${typeof input}.`);
   }
+  // Typo guard (R25 pattern, S2 integrity): a misspelled optional
+  // field must never be silently dropped — `amountWeii` read as
+  // amount 0 and `maxValuePerTxWeii` as no cap, so the value check
+  // PASSED and the verdict could be `accept` for a call whose real
+  // value exceeds the intended cap. Snapshot keys are guarded below
+  // for the same reason (a typo there flatters by omission).
+  assertNoUnknownKeys(input, 'simulatePolicy input', [
+    'wallet',
+    'snapshot',
+    'gasLimit',
+    'maxFeePerGas',
+    'target',
+    'selector',
+    'amountWei',
+    'maxValuePerTxWei',
+    'nowSeconds',
+    'staleAfterSeconds',
+  ]);
   const wallet = assertNonZeroAddress(input.wallet, 'wallet');
   const target = assertNonZeroAddress(input.target, 'target');
   const selector = assertSelector(input.selector);
@@ -274,6 +293,27 @@ export function simulatePolicy(input: SimulatePolicyInput): SimulationResult {
   }
 
   const snap = input.snapshot;
+  if (snap !== null && typeof snap === 'object' && !Array.isArray(snap)) {
+    assertNoUnknownKeys(snap, 'simulatePolicy snapshot', [
+      'kind',
+      'maxGasLimit',
+      'quotaRemainingWei',
+      'capturedAt',
+      'source',
+      'blockNumber',
+      'maxSpendPerTxWei',
+      'sponsorBudgetRemainingWei',
+      'dailySpendRemainingWei',
+      'dailyTxRemaining',
+      'windowTxRemaining',
+      'allowedTargets',
+      'allowedSelectors',
+      'authorized',
+      'policyStatus',
+      'policyExpiry',
+      'paused',
+    ]);
+  }
   if (snap === null || typeof snap !== 'object') {
     throw new ValidationError('snapshot is required: simulation evaluates against supplied state, it never fetches it.');
   }
