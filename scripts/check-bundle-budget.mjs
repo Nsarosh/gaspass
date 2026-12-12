@@ -34,6 +34,10 @@
  * but additive when merged. Initial-load total stays under its
  * unchanged budget (135,456 / 138,000 B).
  *
+ * Stylesheet budget raised 15,800 -> 18,200 B gzip 2026-12-12
+ * (premium visual craft round, measured 17,613 B): shell de-box,
+ * executive Overview/Proof ledger and route table/panel layers.
+ *
  * The gate also fails if index.html modulepreloads a lazy chain
  * chunk (viem/http/abis/liveAdapter): that is exactly the regression
  * where a manual-chunk change silently put all of viem back into
@@ -52,7 +56,7 @@ const assetsDir = join(distDir, 'assets');
 const BUDGETS = [
   { label: 'index chunk', pattern: /^index-.*\.js$/, gzipMax: 52_000 },
   { label: 'vendor chunk', pattern: /^vendor-.*\.js$/, gzipMax: 76_000 },
-  { label: 'stylesheet', pattern: /^index-.*\.css$/, gzipMax: 15_800 },
+  { label: 'stylesheet', pattern: /^index-.*\.css$/, gzipMax: 18_200 },
 ];
 const INITIAL_GZIP_MAX = 138_000;
 

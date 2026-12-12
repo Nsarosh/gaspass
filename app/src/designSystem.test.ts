@@ -123,8 +123,25 @@ for (const sel of ['.stat-label', '.metric-label', '.kv-label', '.env-label']) {
   const rule = css.match(new RegExp(`\\${sel}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
   check(`${sel} is sentence case`, rule !== '' && !rule.includes('text-transform: uppercase'));
 }
-check('table headers are sentence case',
+/* Premium craft (S3): route tables use 11px uppercase muted headers;
+ * the base table (Overview/Proof) keeps sentence case. */
+check('base table headers stay sentence case',
   !/table\.data th \{[^}]*text-transform: uppercase/.test(css));
+check('route table headers are 11px uppercase muted',
+  css.includes('.route-screen table.data th,.route-screen .ledger th{background:var(--x-panel);font-size:11px') &&
+  css.includes('letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted)'));
+check('route rows are 38px hairlines with tabular right numerics',
+  css.includes('.route-screen table.data td,.route-screen .ledger td{height:38px') &&
+  css.includes('.route-screen td.num,.route-screen th.num,.route-screen .num-right{text-align:right;font-variant-numeric:tabular-nums'));
+check('route status is dot + text, demo keeps dashed honesty border',
+  css.includes('.route-screen .badge::before{content:') &&
+  css.includes('.route-screen .badge.demo{border:1px dashed'));
+check('route empty state is a left-aligned rule note, not a box',
+  css.includes('.route-screen .empty{background:transparent;border:0') &&
+  css.includes('text-align:left'));
+check('route metrics are rule-topped figures, not tiles',
+  css.includes('.route-screen .metric-grid{background:transparent;border:0') &&
+  css.includes('.route-screen .metric-card{background:transparent;border-top:2px solid var(--x-line-strong)'));
 check('sidebar contents marker keeps its uppercase mono label',
   /\.nav-section \{[^}]*text-transform: uppercase/.test(css) &&
   /\.nav-section \{[^}]*--font-mono/.test(css));

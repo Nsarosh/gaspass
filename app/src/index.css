@@ -1985,3 +1985,186 @@ main:has(.route-screen) .query-bar{background:var(--x-panel);border:1px solid va
 .overview-jump{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
 .premium-jump{min-height:44px}.premium-proof .proof-toolbar .btn{min-height:44px}
 }
+/* ---------- premium visual craft (S3 tables/components/routes) ----------
+   De-boxing pass over every route except Overview/Proof/shell (all
+   rules scoped to .route-screen; new JSX hooks are premium-*).
+   Cheap tells removed: uniform boxed panels, flat table headers,
+   pill-border badges, centred generic empty states, uniform spacing.
+   Premium grammar instead: panels only where a surface truly groups,
+   hairlines and white space elsewhere; 11px uppercase muted table
+   headers over 38px rows with right-aligned tabular numerics;
+   status as dot + text (never a bordered pill, demo keeps its dashed
+   honesty border); metric figures under a rule, not in tiles;
+   left-aligned empty/error notes with a short rule mark. Colour
+   comes only from the existing theme/x- tokens, so light and dark
+   stay in parity; amber/red remain state, never decoration. */
+/* Rhythm: page head, then sections breathe more than rows do. */
+.route-screen .page-head{margin-bottom:18px;padding-bottom:14px}
+.route-screen .page-head p{max-width:68ch}
+.route-screen .section-head{margin:34px 0 14px;padding-bottom:0;border-bottom:0}
+.route-screen .section-head h2{font-size:16px;letter-spacing:-.01em}
+.route-screen .section-head .section-sub{font-size:12.5px;color:var(--text-muted)}
+.route-screen .section-gap{margin-top:18px}
+.route-screen .divider{margin:20px 0}
+.route-screen .grid{gap:16px}
+.route-screen .footer-note{margin-top:36px;padding-top:14px}
+.route-screen .note,.route-screen .card-sub{line-height:1.55;max-width:68ch}
+/* Panels: one restrained surface; nested panels dissolve into rules. */
+.route-screen .card{border-radius:8px;padding:18px 20px}
+.route-screen .card-hero{padding:20px}
+.route-screen .card .card{background:transparent;border:0;border-radius:0;padding:0}
+.route-screen .card-head{margin-bottom:14px;padding-bottom:12px}
+.route-screen .card-head h2,.route-screen .card-head h3,.route-screen .card>h2,.route-screen .card>h3{font-size:15px;letter-spacing:-.005em}
+.route-screen .ledger{border-radius:8px}
+.route-screen .ledger-head{padding:14px 16px}
+.route-screen .ledger-title{font-size:14px}
+.route-screen .ledger-sub{font-size:12px;color:var(--text-muted)}
+.route-screen .posture-block{background:transparent;border-top:0;border-right:0;border-bottom:0;border-left-width:2px;border-radius:0;padding:2px 0 2px 14px}
+.route-screen .evidence-strip{background:transparent;border-radius:6px;padding:10px 14px}
+.route-screen .detail-block{background:transparent;border-radius:6px}
+.route-screen .state-panel{background:transparent;border:0;border-left:2px solid var(--x-line-strong);border-radius:0;padding:4px 0 4px 14px}
+.route-screen .copilot-answer{background:transparent;border:0;border-left:2px solid var(--ai);border-radius:0;padding:4px 0 4px 16px}
+.route-screen .narrative-act{background:transparent;border:0;border-top:2px solid var(--x-line-strong);border-radius:0;padding:16px 2px 2px}
+.route-screen .arch-detail{background:transparent;border:0;border-left:2px solid var(--x-line-strong);border-radius:0;padding:4px 0 4px 16px}
+.route-screen .faq-item{background:transparent;border:0;border-bottom:1px solid var(--x-line);border-radius:0}
+.route-screen .faq-question{padding:14px 2px}
+.route-screen .faq-answer{padding:0 2px 14px}
+.route-screen .flow-step{background:transparent;border:0;border-top:2px solid var(--x-line-strong);border-radius:0;padding:12px 2px 2px;text-align:left}
+.route-screen .flow-step .flow-label{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted)}
+.route-screen .next-steps{margin-top:36px}
+.route-screen .next-steps-grid{background:transparent;border:0;border-top:1px solid var(--x-line);border-radius:0}
+.route-screen .next-step{padding:12px 2px}
+.route-screen .next-step-head svg{width:16px;height:16px}
+/* Metrics: figures under a rule in open space, label quiet, value
+   tabular and tight, provenance smallest. Loading skeletons match. */
+.route-screen .metric-grid{background:transparent;border:0;border-radius:0;gap:0 28px;overflow:visible}
+.route-screen .metric-card{background:transparent;border-top:2px solid var(--x-line-strong);padding:14px 0 10px;gap:4px}
+.route-screen .metric-card.prov-demo{border-top:2px dashed var(--warning)}
+.route-screen .metric-grid .card{background:transparent;border:0;border-top:2px solid var(--x-line);border-radius:0;padding:14px 0 10px}
+.route-screen .metric-label,.route-screen .stat-label{font-size:12px;font-weight:500;letter-spacing:.01em;color:var(--text-muted)}
+.route-screen .metric-value{font-size:22px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.route-screen .stat-value{font-size:21px;letter-spacing:-.02em}
+.route-screen .metric-sub,.route-screen .stat-sub{font-size:12px;line-height:1.45;color:var(--text-secondary)}
+.route-screen .provenance-line{margin-top:4px;font-size:11.5px}
+.route-screen .kv-grid{background:transparent;border:0;border-top:1px solid var(--x-line);border-radius:0;overflow:visible}
+.route-screen .kv-cell{border-right:0;border-bottom:1px solid var(--x-line);padding:12px 20px 12px 0}
+.route-screen .kv-label{font-size:12px;font-weight:500;color:var(--text-muted)}
+.route-screen .kv-value{font-size:17px;letter-spacing:-.01em}
+.route-screen .kv dt,.route-screen .kv dd{padding:8px 0}
+.route-screen .kv dd{font-weight:500}
+/* Tables: 11px uppercase muted headers on the panel tone (sticky
+   headers need an opaque ground), hairline rows, first column and
+   numerics carry the ink, prose sits one step quieter. */
+.route-screen table.data th,.route-screen .ledger th{background:var(--x-panel);font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted);padding:9px 12px;border-bottom:1px solid var(--x-line-strong)}
+.route-screen table.data td,.route-screen .ledger td{height:38px;padding:9px 12px;border-bottom:1px solid var(--x-line);color:var(--text-secondary);transition:background-color 100ms ease}
+.route-screen table.data td:first-child,.route-screen .ledger td:first-child{color:var(--text);font-weight:500}
+.route-screen td.num,.route-screen th.num,.route-screen .num-right{text-align:right;font-variant-numeric:tabular-nums lining-nums}
+.route-screen td.num{color:var(--text)}
+.route-screen table.data tbody tr:hover td,.route-screen .ledger tbody tr:hover td,.route-screen table.data tbody tr:focus-within td{background:var(--x-hover)}
+.route-screen table.data tbody tr:hover td:first-child,.route-screen .ledger tbody tr:hover td:first-child{box-shadow:inset 2px 0 0 var(--brand)}
+.route-screen table.data caption,.route-screen .ledger caption{text-align:left;font-size:12px;color:var(--text-muted);padding:0 0 8px}
+.route-screen table.data tfoot td,.route-screen .ledger tfoot td{border-top:1px solid var(--x-line-strong);border-bottom:0;color:var(--text);font-weight:600}
+.route-screen .table-wrap,.route-screen .table-scroll{overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.route-screen .card .table-wrap{margin:0 -20px}
+.route-screen .card .table-wrap table.data th:first-child,.route-screen .card .table-wrap table.data td:first-child{padding-left:20px}
+.route-screen .card .table-wrap table.data th:last-child,.route-screen .card .table-wrap table.data td:last-child{padding-right:20px}
+.route-screen .card .card .table-wrap{margin:0}
+.route-screen .card .card .table-wrap table.data th:first-child,.route-screen .card .card .table-wrap table.data td:first-child{padding-left:0}
+.route-screen .card .card .table-wrap table.data th:last-child,.route-screen .card .card .table-wrap table.data td:last-child{padding-right:0}
+.route-screen .list-plain li,.route-screen .check-list li{padding:9px 0}
+.route-screen .list-plain li:last-child,.route-screen .check-list li:last-child{border-bottom:0}
+.route-screen .check-list li>:last-child{font-variant-numeric:tabular-nums;text-align:right}
+.route-screen .alloc-row{padding:7px 0}
+.route-screen .alloc-row .alloc-value{color:var(--text);font-weight:500}
+.route-screen .progress,.route-screen .alloc-track{border-radius:3px}
+.route-screen .chart-legend{gap:8px 16px;font-size:12px}
+.route-screen .chart-legend i{width:8px;height:8px;border-radius:2px}
+.route-screen .timeline-item{padding-bottom:18px}
+/* Status: dot + text. The dot repeats the tone in shape, so state
+   never rests on colour alone; demo keeps its dashed border. */
+.route-screen .badge{background:transparent;border-color:transparent;border-radius:0;padding:1px 0;gap:6px;font-size:12px;font-weight:500;min-height:20px}
+.route-screen .badge::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+.route-screen .badge.demo{border:1px dashed color-mix(in srgb,var(--warning) 60%,transparent);border-radius:4px;padding:1px 7px}
+.route-screen .trust-pill{background:transparent;border-color:transparent;padding:2px 0}
+.route-screen .trust-pill.not-connected{border-bottom:1px dashed currentColor;border-radius:0}
+/* Empty / loading / error / banner: stated plainly against a rule,
+   never a centred placeholder box. */
+.route-screen .empty{background:transparent;border:0;border-radius:0;padding:20px 2px;text-align:left}
+.route-screen .empty::before{content:'';display:block;width:24px;height:2px;background:var(--x-line-strong);margin-bottom:12px}
+.route-screen .empty h3{font-size:14px;font-weight:600}
+.route-screen .empty p{margin:4px 0 0;font-size:13px;line-height:1.6;color:var(--text-secondary)}
+.route-screen .error-card{background:transparent;border:0;border-left:2px solid var(--danger);border-radius:0;padding:4px 0 4px 14px}
+.route-screen .error-card code{color:var(--text-muted)}
+.route-screen .skeleton{border-radius:4px}
+.route-screen .skeleton-stack{gap:12px}
+.route-screen .banner{border-left-width:2px;border-radius:6px;padding:12px 14px}
+.route-screen .banner.demo{background:var(--warning-soft)}
+.route-screen .banner.info{background:var(--info-soft)}
+.route-screen .banner.danger{background:var(--danger-soft)}
+.route-screen .banner-icon svg{width:16px;height:16px;display:block}
+/* Controls and icons: one radius, one icon size per context. */
+.route-screen .btn{border-radius:6px;min-height:38px;padding:7px 14px}
+.route-screen .btn.sm{min-height:32px;padding:4px 10px}
+.route-screen .btn svg{width:15px;height:15px;flex:none}
+.route-screen .input{border-radius:6px;min-height:38px}
+.route-screen .segmented,.route-screen .theme-segmented{border-radius:6px}
+.route-screen .segmented button{min-height:32px}
+.route-screen .tabs{margin-bottom:18px}
+.route-screen .tab.active{font-weight:600}
+.route-screen .code-block{border-radius:6px}
+.route-screen .code-block pre{padding:14px 16px;line-height:1.65}
+.route-screen .tooltip:hover{color:var(--text)}
+@media(max-width:760px){
+  .route-screen .card{padding:16px}
+  .route-screen .card .table-wrap{margin:0 -16px}
+  .route-screen .card .table-wrap table.data th:first-child,.route-screen .card .table-wrap table.data td:first-child{padding-left:16px}
+  .route-screen .card .table-wrap table.data th:last-child,.route-screen .card .table-wrap table.data td:last-child{padding-right:16px}
+  .route-screen .grid{gap:12px}
+  .route-screen .section-head{margin:26px 0 12px}
+  .route-screen .metric-value{font-size:20px}
+  .route-screen .empty{padding:16px 2px}
+  .route-screen table.data th,.route-screen table.data td,.route-screen .ledger th,.route-screen .ledger td{padding-inline:10px}
+  .route-screen .btn,.route-screen .btn.sm,.route-screen .tab,.route-screen .segmented button{min-height:44px}
+  .route-screen .input{font-size:16px;min-height:44px}
+}
+@media(max-width:480px){
+  .route-screen .card{padding:14px}
+  .route-screen .card .table-wrap{margin:0 -14px}
+  .route-screen .card .table-wrap table.data th:first-child,.route-screen .card .table-wrap table.data td:first-child{padding-left:14px}
+  .route-screen .card .table-wrap table.data th:last-child,.route-screen .card .table-wrap table.data td:last-child{padding-right:14px}
+  .route-screen .kv-cell{padding-right:0}
+}
+@media(forced-colors:active){
+  .route-screen .badge::before,.route-screen .empty::before{background:CanvasText}
+  .route-screen .metric-card,.route-screen .kv-grid{border-top:1px solid CanvasText}
+}
+@media print{
+  .route-screen .empty,.route-screen .error-card,.route-screen .metric-card{break-inside:avoid}
+}
+
+/* Premium shell (S1): quieter chrome, status as a line not boxes. */
+:root{--sidebar-w:208px;--nav-item-h:32px}
+.sidebar{border-right:1px solid var(--border)}
+.brand{padding:14px 16px 10px}
+.brand-mark{width:26px;height:26px;border-radius:6px;font-size:13px}
+.brand-name{font-size:15px;letter-spacing:-.01em}
+.nav-section{font-size:10.5px;letter-spacing:.09em;color:var(--text-muted);padding:16px 16px 5px}
+.nav-item{margin:0 8px;padding:5px 8px;font-size:13px;color:var(--text-secondary);border-radius:6px;gap:9px}
+.nav-item svg,.nav-icon{width:15px;height:15px;opacity:.75}
+.nav-item:hover{background:var(--surface);color:var(--text)}
+.nav-item.active{background:var(--elevated);box-shadow:none;font-weight:600}
+.nav-item.active .nav-icon{color:var(--text);opacity:1}
+.topnav{height:52px;padding:0 20px;border-bottom:1px solid var(--border);background:var(--bg)}
+.topnav-title{font-size:14px;font-weight:600;letter-spacing:-.01em}
+.main{padding:18px 24px 44px}
+.env-bar{border:0;border-bottom:1px solid var(--border);border-radius:0;background:transparent;margin-bottom:16px}
+.env-cell{padding:8px 16px 10px 0;border-right:0}
+.env-value{font-size:13px;font-weight:600}
+.banner,.banner.demo{border:0;border-left:2px solid var(--warning);border-radius:0;background:transparent;padding:8px 0 8px 14px;margin-bottom:14px;font-size:13px}
+.banner.danger{border-left-color:var(--danger)}
+.banner.info{border-left-color:var(--border-strong)}
+.query-bar{border:0;border-bottom:1px solid var(--border);border-radius:0;background:transparent;padding:8px 0;margin-bottom:18px}
+h1{font-size:22px;letter-spacing:-.02em;font-weight:600}
+.btn.primary{background:var(--text);border-color:var(--text);color:var(--bg)}
+.btn.primary:hover{background:var(--text-secondary);border-color:var(--text-secondary)}
+@media(max-width:760px){.main{padding:14px 16px 40px}.topnav{padding:0 14px}.env-cell{padding:7px 10px 8px 0}}

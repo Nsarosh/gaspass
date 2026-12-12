@@ -98,7 +98,7 @@ export function CardHead({ title, sub, right }: { title: string; sub?: string; r
 
 export type BadgeTone = 'success' | 'warning' | 'danger' | 'info' | 'neutral' | 'brand' | 'demo';
 export function Badge({ tone, children }: { tone: BadgeTone; children: ReactNode }) {
-  return <span className={`badge ${tone}`}>{children}</span>;
+  return <span className={`badge premium-status ${tone}`}>{children}</span>;
 }
 
 export function Stat({
@@ -157,7 +157,7 @@ export function SkeletonCard() {
 
 export function EmptyState({ title, body, action }: { title: string; body: string; action?: ReactNode }) {
   return (
-    <div className="empty">
+    <div className="empty premium-empty">
       <h3>{title}</h3>
       <p>{body}</p>
       {action ? <div className="mt-6">{action}</div> : null}
@@ -173,7 +173,7 @@ export function ErrorCard({ error, onRetry }: { error: Error; onRetry?: () => vo
     return <EmptyState title="Enter a policy / user to inspect" body={error.message} />;
   }
   return (
-    <div className="error-card" role="alert">
+    <div className="error-card premium-error" role="alert">
       <strong>Could not load this panel.</strong>{' '}
       {code ? <code>[{code}]</code> : null} {error.message}
       {onRetry ? (
@@ -552,7 +552,7 @@ export function MetricCard({
   );
   return (
     <div
-      className={`metric-card${effective ? ` prov-${effective.kind}` : ''}`}
+      className={`metric-card premium-metric${effective ? ` prov-${effective.kind}` : ''}`}
       data-provenance={effective?.kind}
     >
       <div className="metric-top">
@@ -789,7 +789,7 @@ export class ErrorBoundary extends Component<
           <div className="page-head">
             <h1>{this.props.screenName}</h1>
           </div>
-          <div className="error-card" role="alert">
+          <div className="error-card premium-error" role="alert">
           <strong>This screen failed to render ({this.props.screenName}).</strong>{' '}
           {this.state.error.message} The rest of the dashboard is unaffected.
           <div className="mt-5">
