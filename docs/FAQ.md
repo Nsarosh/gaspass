@@ -17,7 +17,7 @@ testnet (chain ID **688689**), built on the canonical ERC-4337
 EntryPoint v0.7.0 at `0x0000000071727De22E5E9d8BAf0edAc6f37da032`.
 It is contracts (`contracts/`) + a TypeScript SDK (`sdk/`, published
 on npm as [`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk)
-v0.1.26) + a read-only dashboard (`app/`) + a read-only
+v0.1.27) + a read-only dashboard (`app/`) + a read-only
 Python detector/monitor (`detector/`). A sponsor funds a paymaster
 policy; user operations are sponsored under per-policy caps, quota
 dimensions, reservations, and a self-defending controller, with
@@ -175,8 +175,8 @@ Node ≥ 22.18 for the dashboard app, Python 3 for the detector.
 
 ## What were the 56 Foundry failures? (fixed in Phase 8.5.96)
 
-They are gone. The Foundry suite is now **fully green: 1,891 passed /
-0 failed / 0 skipped** (119 suites; 1,527 after Phase 8.5.96, +35
+They are gone. The Foundry suite is now **fully green: 1,896 passed /
+0 failed / 0 skipped** (120 suites; 1,527 after Phase 8.5.96, +35
 native-adapter tests Phase 8.5.97, +37 ScopedAuthorization
 scope-enforcement tests, +29 Day 1 S1-02/03/04 security-fix tests,
 +34 Gap 4 GasPassNativeSponsor tests, +48 Gap 2 R-23/streams
@@ -202,7 +202,7 @@ deployment are unchanged. That does not mean the contracts are
 proven bug-free — only that this suite, as written, now passes in
 full; the open limitations below (R-23, QuotaEngine, MED-1 bound)
 stand exactly as before. The other suites are green as measured:
-SDK **757/757**, dashboard app **1,446/1,446**, detector **420/420**,
+SDK **766/766**, dashboard app **1,450/1,450**, detector **420/420**,
 intelligence **59/59**, monitor **72/72** (provenance and commands: `README.md` "Test
 evidence", `docs/QUICKSTART.md` §3). The submission bundle is 136
 files (`submission-bundle/MANIFEST.md`).
@@ -224,7 +224,8 @@ Disclosed, not hidden (full list: `README.md` "Limitations",
   I1 wei-exact; `evidence/live-target-call/`); earlier live ops were
   empty-batch no-ops and bundler live transport remains unproven
   (local/mock proven, Gap 3). **Streams OFF on old units**; stream-settled I1 is proven live on the closure unit only, and is
-  proven locally (wei-exact, Gap 2) but unproven live.
+  proven locally (wei-exact, Gap 2); that live proof is scoped to the
+  closure unit only and does not extend to unlatched units.
   `PostOpRevertReason` live decoding unproven (no live instance
   exists).
 - **No public bundler** for Atlantic; bundler transport is
@@ -233,7 +234,8 @@ Disclosed, not hidden (full list: `README.md` "Limitations",
   unverified live end-to-end (live UserOps used direct `handleOps`);
   safe-mode bundling needs a Debug-API RPC the public endpoint lacks.
 - **Detector feed browser-local, monitor snapshot dated**: the AI
-  screen scans a bounded 10,000-block singleton window in-browser
+  screen scans a bounded 10,000-block window in-browser (singleton, plus
+  unit/proof paymasters when configured)
   (UNKNOWN on RPC failure/empty window; no hosted service); daemon
   monitor figures elsewhere are a dated snapshot (pinned block
   34,357,252, singleton-only), not a live feed.
@@ -246,7 +248,10 @@ Disclosed, not hidden (full list: `README.md` "Limitations",
 - Audits in this repo are **agent/model audits only** — there is
   **no independent external audit**, and no production-ready or
   fully-secure claim is made. Dependency audit status is unknown
-  (`npm audit` policy-blocked — unknown, not a pass).
+  (`npm audit` policy-blocked — unknown, not a pass; OSV lockfile query
+  2026-12-12: 1 remaining vulnerable package, a transitive dev-only
+  `@openzeppelin/contracts` 3.4.2-solc-0.7 copy under account-abstraction
+  dev deps, never compiled against or deployed — `docs/LIMITATIONS.md` #8).
 
 ## Is there a demo video or hosted demo?
 
@@ -263,8 +268,10 @@ https://github.com/Nsarosh/gaspass/releases/tag/demo-v7 (direct asset
 deployed 2026-12-11 (owner-approved), LIVE read-only Atlantic RPC
 default (LIVE only where actually read; RPC failure NOT CONNECTED /
 UNKNOWN); demo/sample toggle DEMO-labelled; stream/trust
-UNCONFIGURED; AI-screen detector feed browser-local (10,000-block
-singleton window), D2 sections a dated snapshot. The offline quickstart /
+UNCONFIGURED on the hosted singleton view (streams OFF on old units, ON
+only on the latched R-23 closure unit); AI-screen detector feed
+browser-local (10,000-block window, singleton plus unit/proof when
+configured), daemon-monitor figures a dated snapshot. The offline quickstart /
 `./judge-repro.sh` above is the reproducible demo path; labelled
 screenshots are in `app/docs/screenshots/`.
 
@@ -335,7 +342,10 @@ agent/model audits, labelled as such. A real Slither 0.11.6 run
 depositing into its own EntryPoint deposit) and 21 Medium, each
 triaged in `docs/STATIC_ANALYSIS_REPORT.md`; no finding required a
 contract change. `npm audit` status is unverified (registry audit
-endpoint policy-blocked in this environment), not clean.
+endpoint policy-blocked in this environment), not clean; the OSV
+lockfile query found 1 remaining transitive dev-only vulnerable
+package (`@openzeppelin/contracts` 3.4.2-solc-0.7, never compiled
+against or deployed — `docs/LIMITATIONS.md` #8).
 
 ## What do I get from `npm install gaspass-sdk`?
 
@@ -346,7 +356,7 @@ no transaction), and the SDK guides (preflight, reconcile, simulation,
 explainability, integration, forecast, policy optimizer, and
 ERC-7677 paymaster RPC — `PAYMASTER_RPC.md`).
 Registry/paymaster addresses are config, never hardcoded defaults;
-the SDK never takes a raw private key. v0.1.26 is the published
+the SDK never takes a raw private key. v0.1.27 is the published
 version (latest on the registry, clean-install + `npx
 gaspass-sdk` Decision 0 verified 2026-12-12).
 

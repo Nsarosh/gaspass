@@ -1,5 +1,21 @@
 # Changelog — `gaspass-sdk`
 
+## 0.1.27 — 2026-12-12
+
+- `GasPass.init()` config now refuses unknown/typo keys at every
+  level (top-level, `sponsorshipProvider`, `gasLimits`,
+  `reservation`): `verifyContract`, a `chainid` typo,
+  `gasLimits.callGaslimit` or `reservation.enable` were previously
+  dropped silently and the default used instead. Stale "contracts
+  not deployed yet" error copy corrected — no baked-in default is
+  the rule.
+- `execute()` call objects refuse unknown keys (`{valu: 5n}`
+  previously executed with value 0); the EIP-5792 per-call
+  capabilities subset is preserved.
+- URL validation errors redact credential-bearing URLs instead of
+  echoing them into the error message/details. +9 tests
+  (SDK 766/766, A-Z audit S2).
+
 ## 0.1.26 — 2026-12-12
 
 - Zero policyId is now refused on the activation/registration paths

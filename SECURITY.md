@@ -35,7 +35,9 @@ before.
   no transactions. There is no mainnet deployment.
 - Known open findings and accepted bounds are disclosed, not hidden:
   see `docs/LIMITATIONS.md` and `docs/THREAT_MODEL.md` (including
-  R-23 OPEN, the MED-1 B-1:1 bound, and the detector adversarial
+  R-23 CLOSED on the latched R-23 closure unit (streams ON there only;
+  OPEN-but-unarmed on old units, residual on legacy/unlatched units),
+  the MED-1 B-1:1 bound, and the detector adversarial
   expected-fail findings F3/F7).
 - Agent/model audits in this repo are labelled as such; no
   independent external audit is claimed.

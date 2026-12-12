@@ -74,10 +74,10 @@ Detail and sourcing are in `SUBMISSION_README.md` and
   with the I1 identity exact to the wei (op1 AA95 disclosed);
   `GasPassWillPayPolicy` deployed `0x044636D5c9C8c1d8061FACBBa4722183f3242DfA`
   as a parity-only policy ledger, no live native sponsorship claimed.
-- Foundry 1,891 passed / 0 failed / 0 skipped (119 suites); SDK
-  757/757; app 1,446/1,446 (25 suites); detector 420/420,
+- Foundry 1,896 passed / 0 failed / 0 skipped (120 suites); SDK
+  766/766; app 1,450/1,450 (25 suites); detector 420/420,
   intelligence 59/59, monitor 72/72; WCAG 2.2 AA (contrast
-  recomputation; no screen-reader session). Bundle: 136 files. npm `gaspass-sdk` v0.1.26 latest (registry-verified, clean-install smoke; preflight CLI `npx gaspass-sdk`); demo v7 public (2:47/167 s; recording counts current at HEAD `197068b`: Foundry 1,891/0/0, SDK 517/517, app 1,099/1,099).
+  recomputation; no screen-reader session). Bundle: 136 files. npm `gaspass-sdk` v0.1.27 latest (registry-verified, clean-install smoke; preflight CLI `npx gaspass-sdk`); demo v7 public (2:47/167 s; recording counts current at HEAD `197068b`: Foundry 1,891/0/0, SDK 517/517, app 1,099/1,099).
 - Realistic QuotaEngine `check()`: 57,109 gas (2,891 margin under the
   60,000 stipend). Paymaster size 23,520 B (1,056 B EIP-170 margin).
 - Elite hardening (Phase 8.5.84): 42 findings, 34 fixed,

@@ -89,10 +89,10 @@ expected exit 1 under `bash -e`, fixed in follow-up commit).
 
 ## Current verified numbers
 
-Foundry 1,891 passed / 0 failed / 0 skipped (119 suites, 2026-12-12);
-SDK 757/757 (bundler transport local/mock-proven, live unproven);
-app 1,446/1,446; detector 420/420; intelligence 59/59; monitor 72/72;
-WCAG 2.2 AA. npm `gaspass-sdk@0.1.26` published (latest).
+Foundry 1,896 passed / 0 failed / 0 skipped (120 suites, 2026-12-12);
+SDK 766/766 (bundler transport local/mock-proven, live unproven);
+app 1,450/1,450; detector 420/420; intelligence 59/59; monitor 72/72;
+WCAG 2.2 AA. npm `gaspass-sdk@0.1.27` published (latest).
 Realistic QuotaEngine `check()` 57,109 gas (2,891 margin); paymaster
 23,520 B (1,056 B margin) as deployed. Elite hardening: 42 findings,
 34 fixed, 0 CRITICAL / 5 HIGH. Deployment live on Pharos Atlantic
