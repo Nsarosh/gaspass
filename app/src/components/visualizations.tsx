@@ -301,7 +301,7 @@ export function NetworkDiagram({ nodes, edges, provenance }: { nodes: NetworkNod
         const mx = (a.x + b.x) / 2;
         return (
           <g key={`${e.from}-${e.to}`}>
-            <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="var(--border-strong)" strokeWidth="1.5" />
+            <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="var(--border)" strokeWidth="1" />
             <text x={mx} y={(a.y + b.y) / 2 - 8} textAnchor="middle" fill="var(--text-muted)" fontSize="11" style={{ paintOrder: 'stroke', stroke: 'var(--surface)', strokeWidth: 3, strokeLinejoin: 'round' }}>
               {e.label}
             </text>
@@ -312,7 +312,7 @@ export function NetworkDiagram({ nodes, edges, provenance }: { nodes: NetworkNod
         <g key={n.id} opacity={n.disabled ? 0.5 : 1}>
           {/* Rounded-rect nodes sized to their labels — the previous
               r=26 circles clipped every label (8.5.81 visual audit). */}
-          <rect x={n.x - 68} y={n.y - 24} width="136" height="48" rx="10" fill="var(--elevated)" stroke={n.disabled ? 'var(--border-strong)' : 'var(--brand)'} strokeWidth="1.5" strokeDasharray={n.disabled ? '5 4' : undefined} />
+          <rect x={n.x - 68} y={n.y - 24} width="136" height="48" rx="6" fill="var(--bg-subtle)" stroke="var(--border-strong)" strokeWidth="1" strokeDasharray={n.disabled ? '5 4' : undefined} />
           <text x={n.x} y={n.y - 2} textAnchor="middle" fill="var(--text)" fontSize="12.5" fontWeight="650" fontFamily="inherit">
             {n.label}
           </text>
@@ -324,7 +324,7 @@ export function NetworkDiagram({ nodes, edges, provenance }: { nodes: NetworkNod
     </svg>
     </div>
     <div className="chart-legend" style={{ marginTop: 8 }}>
-      <span><i style={{ background: 'var(--brand)' }} />Configured / live wiring</span>
+      <span><i style={{ background: 'var(--border-strong)' }} />Configured / live wiring</span>
       <span><i style={{ background: 'var(--bg-subtle)' }} />Dashed = disabled (zero address / OFF)</span>
     </div>
     <ChartProvenance provenance={provenance} />

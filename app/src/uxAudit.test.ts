@@ -51,11 +51,15 @@ check('env-bar is two compact columns at <=620px',
   /@media\(max-width:620px\)\{\s*\.env-bar\{grid-template-columns:repeat\(2/.test(css));
 check('micro-label floor is 11px', css.includes('.env-label,.first-proof-grid dt{font-size:11px}'));
 
-/* Heading outline: judge checklist (h2) renders after the h1. */
+/* Heading outline: judge checklist (h2) renders after the h1.
+   Premium craft round: the checklist is secondary — collapsed in a
+   details block below the executive ledger / verified ops / proof
+   strip, never dominating the first screen. */
 check('checklist not rendered by App before the screen h1', !app.includes('<JudgeChecklist'));
-check('checklist renders inside Overview after page-head',
-  overview.indexOf('<h1>Overview</h1>') < overview.indexOf('<JudgeChecklist') &&
-  overview.indexOf('<JudgeChecklist') < overview.indexOf('<FirstScreenProof'));
+check('checklist collapsed below the proof strip, after the h1',
+  overview.indexOf('<h1>Overview</h1>') < overview.indexOf('<FirstScreenProof') &&
+  overview.indexOf('<FirstScreenProof') < overview.indexOf('<JudgeChecklist') &&
+  overview.includes('premium-checklist'));
 
 /* Palette combobox semantics + Escape keeps focus in the field. */
 check('search is a combobox with activedescendant',

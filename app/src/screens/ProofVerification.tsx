@@ -54,7 +54,7 @@ import {
   serializeProofReport,
   type ProofTabId,
 } from '../proofReport';
-import { PostureBlock, ProvenanceLine } from '../components/TrustStatus';
+import { PostureBlock } from '../components/TrustStatus';
 import { snapshotPosture, type Provenance } from '../trust';
 import {
   CostComparisonChart,
@@ -148,43 +148,57 @@ export function ProofVerification() {
 
   return (
     <div>
-    <div className="proof-screen">
-      <div className="page-head">
-        <h1>Proof &amp; Verification</h1>
-        <p>Every technical claim, linked to its evidence. Nothing here is demo data — this is the verified live record.</p>
+    <div className="proof-screen premium-proof">
+      <div className="page-head premium-page-head">
+        <div>
+          <h1>Proof &amp; Verification</h1>
+          <p>Every technical claim, linked to its evidence. Nothing here is demo data — this is the verified live record.</p>
+        </div>
+        <div className="muted text-125 num">Pharos Atlantic Testnet · chain 688689 · commit <code className="mono">{REPO_FACTS.deployedCommitShort}</code></div>
       </div>
 
-      <div className="banner info" role="note">
-        <span>
-          <strong>EVIDENCE RECORD — not demo data, not a live feed.</strong> The values below are the verified
-          Atlantic deployment (Phases 8.5.74 / 8.5.76, commit <code className="mono">91998ce</code>), copied from
-          the cited reports. They do not change with the demo/live toggle. The monitor snapshot is point-in-time
-          (pinned block 34,357,252, 2026-12-11 ~04:04 Dhaka). The live detector feed is a
-          separate bounded browser-local scan on Sponsor/AI Intelligence only; it does not
-          refresh this record.
-        </span>
-      </div>
+      <p className="premium-evidence-note" role="note">
+        <strong>Evidence record — not demo data, not a live feed.</strong> Verified Atlantic deployment
+        (Phases 8.5.74 / 8.5.76, commit <code className="mono">91998ce</code>); unchanged by the demo/live
+        toggle. Monitor snapshot is point-in-time (pinned block 34,357,252, 2026-12-11 ~04:04 Dhaka);
+        the browser-local detector feed on Sponsor/AI Intelligence does not refresh this record.
+      </p>
 
-      <div className="kv-grid" role="group" aria-label="Evidence headline" style={{ marginBottom: 14 }}>
-        <div className="kv-cell"><div className="kv-label">Network</div><div className="kv-value" style={{ fontSize: 15 }}>Pharos Atlantic Testnet</div><div className="kv-sub num">chain 688689</div><ProvenanceLine provenance={RECORD_PROV} /></div>
-        <div className="kv-cell"><div className="kv-label">Deployed commit</div><div className="kv-value mono" style={{ fontSize: 15 }}>{REPO_FACTS.deployedCommitShort}</div><div className="kv-sub">verified deployment record</div><ProvenanceLine provenance={RECORD_PROV} /></div>
-        <div className="kv-cell"><div className="kv-label">VerifyDeployment</div><div className="kv-value num" style={{ fontSize: 15 }}>{VERIFY_DEPLOYMENT.pass}/{VERIFY_DEPLOYMENT.failures}/{VERIFY_DEPLOYMENT.warnings}</div><div className="kv-sub">{VERIFY_DEPLOYMENT.result} · {VERIFY_DEPLOYMENT.phase}</div><ProvenanceLine provenance={RECORD_PROV} /></div>
-        <div className="kv-cell"><div className="kv-label">Live UserOps</div><div className="kv-value num" style={{ fontSize: 15 }}>5</div><div className="kv-sub">op2/op3/op4/op5 succeeded · op1 failed (AA95)</div><ProvenanceLine provenance={RECORD_PROV} /></div>
+      <div className="premium-ledger premium-proof-ledger" role="group" aria-label="Evidence headline">
+        <div className="premium-cell">
+          <div className="premium-label">VerifyDeployment <span className="premium-src">Verified record</span></div>
+          <div className="premium-value num">{VERIFY_DEPLOYMENT.pass}/{VERIFY_DEPLOYMENT.failures}/{VERIFY_DEPLOYMENT.warnings}</div>
+          <div className="premium-sub">{VERIFY_DEPLOYMENT.result} · {VERIFY_DEPLOYMENT.phase}</div>
+        </div>
+        <div className="premium-cell">
+          <div className="premium-label">Live UserOps <span className="premium-src">Verified record</span></div>
+          <div className="premium-value num">4 / 5 <span className="premium-unit">included</span></div>
+          <div className="premium-sub">op2/op3/op4/op5 succeeded · op1 failed (AA95)</div>
+        </div>
+        <div className="premium-cell">
+          <div className="premium-label">I1 identity <span className="premium-src">Computed</span></div>
+          <div className="premium-value num">{formatGwei(totals.settledGwei).replace(' gwei', '')} <span className="premium-unit">gwei</span></div>
+          <div className="premium-sub">Settled total — realised + unspent = settled, wei-exact</div>
+        </div>
+        <div className="premium-cell">
+          <div className="premium-label">Paymaster size <span className="premium-src">Verified record</span></div>
+          <div className="premium-value num">{CONTRACT_SIZES.livePaymaster.toLocaleString('en-US')} B</div>
+          <div className="premium-sub">{CONTRACT_SIZES.livePaymasterMargin.toLocaleString('en-US')} B under the EIP-170 limit</div>
+        </div>
       </div>
 
       <div className="proof-toolbar no-print" role="group" aria-label="Proof report actions">
-        <button type="button" className="btn primary" onClick={exportJson}>
+        <button type="button" className="btn premium-cta" onClick={exportJson}>
           <Icon name="download" size={14} /> Export proof report (JSON)
         </button>
-        <button type="button" className="btn" onClick={() => window.print()}>
+        <button type="button" className="btn sm" onClick={() => window.print()}>
           Print proof report
         </button>
-        <button type="button" className="btn" onClick={copyTabLink}>
+        <button type="button" className="btn sm" onClick={copyTabLink}>
           <Icon name="copy" size={14} /> Copy link to this tab
         </button>
-        <span className="muted" style={{ fontSize: 12.5 }}>
-          Export/print carry the computed I1 identity and the open limitations. Evidence
-          record only — no chain read is performed.
+        <span className="muted text-12">
+          Export/print carry the computed I1 identity and open limitations; no chain read is performed.
         </span>
       </div>
 
@@ -193,7 +207,7 @@ export function ProofVerification() {
       {tab === 'deployment' ? (
         <div role="tabpanel" id="proof-panel-deployment" aria-labelledby="proof-tab-deployment" tabIndex={0}>
         <>
-          <div className="grid cols-2">
+          <div className="grid cols-2 premium-deploy">
             <Card>
               <CardHead title="Deployment" sub="Pharos Atlantic Testnet — chain 688689" />
               <dl className="kv">
@@ -223,7 +237,7 @@ export function ProofVerification() {
           <Card className="section-gap">
             <CardHead title="Contract addresses" sub="From the filled deployment record — every address links to the explorer" />
             <div className="table-wrap">
-              <table className="data proof-ops">
+              <table className="data proof-ops premium-table">
                 <thead><tr><th scope="col">Contract</th><th scope="col">Address</th><th scope="col">Note</th><th scope="col"><span className="sr-only">Explorer link</span></th></tr></thead>
                 <tbody>
                   {DEPLOYMENT_CONTRACTS.map((row) => (
@@ -246,7 +260,7 @@ export function ProofVerification() {
                 </tbody>
               </table>
             </div>
-            <p className="secondary" style={{ fontSize: 12.5, marginTop: 10 }}>
+            <p className="secondary text-125 mt-5">
               Source: the main repo’s filled <code>deployments/atlantic-testnet.json</code> (commit 91998ce,{' '}
               <code>verified: true</code>) + Phase 8.5.74 S3 live snapshots for the unit paymaster. Honest gap:{' '}
               <strong>this worktree’s</strong> <code>deployments/atlantic-testnet.json</code> is still the
@@ -279,7 +293,7 @@ export function ProofVerification() {
               right={<Badge tone="info">Verified record</Badge>}
             />
             <div className="table-wrap">
-              <table className="data proof-ops">
+              <table className="data proof-ops premium-table">
                 <thead><tr><th scope="col">Op</th><th scope="col">Bundle tx</th><th scope="col" className="num">Block</th><th scope="col">Status</th><th scope="col" className="num">Realised</th><th scope="col" className="num">Settled</th><th scope="col"><span className="sr-only">Explorer link</span></th></tr></thead>
                 <tbody>
                   {LIVE_OPS.map((op) => (
@@ -564,7 +578,7 @@ export function ProofVerification() {
       ) : null}
 
       {tab === 'limitations' ? (
-        <div role="tabpanel" id="proof-panel-limitations" aria-labelledby="proof-tab-limitations" tabIndex={0}>
+        <div className="premium-limitations" role="tabpanel" id="proof-panel-limitations" aria-labelledby="proof-tab-limitations" tabIndex={0}>
         <>
           <div className="banner danger" role="note">
             <span>

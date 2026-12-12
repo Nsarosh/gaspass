@@ -45,7 +45,7 @@ export function FirstScreenProof({
   const i1Holds = failures.length === 0;
 
   return (
-    <section id="proof-first" tabIndex={-1} className="card first-proof" aria-label="First-screen proof and guided verification">
+    <section id="proof-first" tabIndex={-1} className="card first-proof premium-proof-strip" aria-label="First-screen proof and guided verification">
       <div className="first-proof-head">
         <h2>Proof first</h2>
         <EnvironmentPill kind={kind} />
@@ -69,8 +69,7 @@ export function FirstScreenProof({
               bundle
             </strong>
             <span>
-              Bounded verified record (op1–op5, op4/op5 real target calls via direct handleOps, bundler unproven) —
-              no indexer, so nothing beyond these five is claimed.{' '}
+              Bounded record, op1–op5; no indexer, nothing beyond these five claimed.{' '}
               <a href="#/transactions">Look up by hash</a>
             </span>
           </dd>
@@ -80,10 +79,9 @@ export function FirstScreenProof({
           <dd>
             <strong>{i1Holds ? 'Holds wei-exact' : 'FAILS — see Proof'}</strong>
             <span>
-              {formatGwei(totals.realisedGwei)} realised + {formatGwei(totals.unspentGwei)}{' '}
-              unspent = {formatGwei(totals.settledGwei)} settled (
-              {formatWeiExact(gweiToWei(totals.settledGwei))}), recomputed in your browser by{' '}
-              <code className="mono">verifyLiveEvidence()</code>
+              {formatGwei(totals.realisedGwei)} + {formatGwei(totals.unspentGwei)} ={' '}
+              {formatGwei(totals.settledGwei)} settled ({formatWeiExact(gweiToWei(totals.settledGwei))}),
+              recomputed here by <code className="mono">verifyLiveEvidence()</code>
               {i1Holds ? '' : `: ${failures.join('; ')}`}.
             </span>
           </dd>
@@ -96,9 +94,8 @@ export function FirstScreenProof({
               {CONTRACT_SIZES.livePaymasterMargin.toLocaleString('en-US')} B margin
             </strong>
             <span>
-              EIP-170 limit {CONTRACT_SIZES.eip170Limit.toLocaleString('en-US')} B; verified by{' '}
-              <code className="mono">eth_getCode</code> on both paymasters. The earlier
-              24,562 B figure was stale and is retired.
+              EIP-170 limit {CONTRACT_SIZES.eip170Limit.toLocaleString('en-US')} B, verified by{' '}
+              <code className="mono">eth_getCode</code>; the stale 24,562 B figure is retired.
             </span>
           </dd>
         </div>
@@ -107,8 +104,7 @@ export function FirstScreenProof({
           <dd>
             <strong>R-23 closed on closure unit only · streams OFF on dashboard-read units · QuotaEngine advisory-only</strong>
             <span>
-              No production-ready claim. Full list in the judge path below and{' '}
-              <a href="#/proof">Proof → Limitations</a>.
+              No production-ready claim. <a href="#/proof?tab=limitations">Full list →</a>
             </span>
           </dd>
         </div>

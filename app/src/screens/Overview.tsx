@@ -29,7 +29,7 @@
  * - Security status is NEVER "Protected" while the state is unknown
  *   (demo / unverified / disconnected all render UNKNOWN).
  */
-import { Suspense, lazy, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { NoQueryError, useLoad } from '../hooks';
 import { exactValueTitle, formatCount, formatWei, formatWeiShort } from '../format';
 import {
@@ -44,7 +44,8 @@ import {
 } from '../data/liveEvidence';
 import { derivePosture, snapshotPosture, VERIFIED_DEPLOYMENT_RECORD } from '../trust';
 import { UNLIMITED } from '../adapter';
-import { PostureBlock, ProvenanceLine } from '../components/TrustStatus';
+import { PostureBlock, ProvenanceLine, TrustStatePill } from '../components/TrustStatus';
+import { GUIDE_SHOW_EVENT } from '../onboarding';
 import { FirstScreenProof } from '../components/FirstScreenProof';
 import { JudgeChecklist } from '../components/JudgeChecklist';
 import { computeRunway, recordedBurnSamplesWei, recordedDeposits } from '../runway';
@@ -266,94 +267,156 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
   const liveTotals = useMemo(() => accountingTotals(), []);
   const liveFailures = useMemo(() => verifyLiveEvidence(), []);
 
+  /* Premium executive ledger derivations: every cell names its source
+     in its sub-line; unread values render UNKNOWN, never zero. */
+  const includedLive = LIVE_OPS.filter((o) => o.uoe !== null && o.uoe.success).length;
+  const runwayDeposit = !demo
+    ? paymaster.data?.deposit ?? null
+    : recordedDeposits().find((d) => d.topology === 'unit')?.depositWei ?? null;
+  const runway = computeRunway(runwayDeposit, recordedBurnSamplesWei());
+  const checklistRef = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const open = () => { if (checklistRef.current) checklistRef.current.open = true; };
+    window.addEventListener(GUIDE_SHOW_EVENT, open);
+    return () => window.removeEventListener(GUIDE_SHOW_EVENT, open);
+  }, []);
+
   const loading = budget.loading || policy.loading || paymaster.loading;
   const loadError = budget.error ?? policy.error ?? paymaster.error;
   const src: SourceKind = demo ? 'demo' : 'onchain';
 
   return (
-    <div>
-      <div className="page-head">
-        <h1>Overview</h1>
-        <p>Gas sponsorship with a hard ceiling — caps and reservations bound the worst case before a transaction runs; settlement reconciles to the wei after it. Current state first; detail on its own route.</p>
+    <div className="premium-overview">
+      <div className="page-head premium-page-head">
+        <div>
+          <h1>Overview</h1>
+          <p>Gas sponsorship with a hard ceiling — caps and reservations bound the worst case before a transaction runs; settlement reconciles to the wei after it.</p>
+        </div>
+        <nav className="overview-jump no-print" aria-label="On this screen">
+          <button type="button" className="premium-jump" onClick={() => jumpTo('verified-ops')}>Verified ops</button>
+          <button type="button" className="premium-jump" onClick={() => jumpTo('key-ledgers')}>Key ledgers</button>
+          <button type="button" className="premium-jump" onClick={() => { if (checklistRef.current) checklistRef.current.open = true; jumpTo('judge-checklist'); }}>Judge checklist</button>
+        </nav>
       </div>
 
-      {/* First-30-seconds jump nav: the three things a judge or
-          sponsor most likely wants, one tap away instead of a long
-          scroll. Buttons, not anchors — the hash is the router. */}
-      <nav className="overview-jump no-print" aria-label="On this screen">
-        <span className="overview-jump-label">Jump to</span>
-        <button type="button" className="btn sm" onClick={() => jumpTo('proof-first')}>Proof first</button>
-        <button type="button" className="btn sm" onClick={() => jumpTo('runway-planner')}>Runway planner</button>
-        <button type="button" className="btn sm" onClick={() => jumpTo('key-ledgers')}>Key ledgers</button>
-      </nav>
+      {/* Executive first screen: status + tabular metric ledger.
+          Renders before/independent of the budget load; unread cells
+          say UNKNOWN. The judge checklist is secondary, below. */}
+      <section className="premium-exec" aria-label="Executive summary">
+        <div className="premium-exec-head">
+          <strong>Current state</strong>
+          <TrustStatePill state={posture.state} />
+          <span className="secondary">{posture.reason}</span>
+          <span className="spacer" />
+          <a href="#/proof">Proof &amp; Verification →</a>
+          <a href="#/security">Security Center →</a>
+        </div>
+        <div className="premium-ledger">
+          <div className="premium-cell premium-hero">
+            <div className="premium-label">Available to queried user <span className="premium-src">{demo ? 'Demo sample' : 'On-chain read'}</span></div>
+            <div className="premium-hero-value num">
+              {budget.data
+                ? budget.data.unlimited ? 'Unlimited' : formatWei(budget.data.available)
+                : budget.loading ? '—' : 'UNKNOWN'}
+            </div>
+            <div className="premium-sub">
+              {budget.data
+                ? budget.data.unlimited
+                  ? 'No global budget cap on this policy (sponsorBudget = 0).'
+                  : `of ${formatWei(budget.data.total)} total · ${formatWei(budget.data.spent)} spent · ${formatWei(budget.data.reservedForQueriedUser)} reserved (per-user availability; other users’ reservations not subtracted)`
+                : budget.loading ? 'Reading budget…' : 'Budget unread — see the error below; nothing is estimated.'}
+            </div>
+            {utilizationPct !== null ? (
+              <div className="premium-util">
+                <ProgressBar value={utilizationPct} tone={utilizationPct > 90 ? 'danger' : utilizationPct > 70 ? 'warning' : 'success'} />
+                <span className="num">{utilizationPct.toFixed(1)}% of sponsor budget spent</span>
+              </div>
+            ) : null}
+          </div>
+          <div className="premium-cell">
+            <div className="premium-label">Deposit <span className="premium-src">{demo ? 'Demo sample' : 'On-chain read'}</span></div>
+            <div className="premium-value num">{paymaster.data ? formatWeiShort(paymaster.data.deposit) : paymaster.loading ? '—' : 'UNKNOWN'}</div>
+            <div className="premium-sub">{paymaster.data ? `EntryPoint deposit · ${paymaster.data.isLive && !paymaster.data.paused ? 'paymaster live' : 'paymaster not live'} · ${paymaster.data.mechanismId}` : 'Deposit unread.'}</div>
+          </div>
+          <div className="premium-cell">
+            <div className="premium-label">Verified ops <span className="premium-src">Verified record</span></div>
+            <div className="premium-value num">{includedLive} / {LIVE_OPS.length} <span className="premium-unit">included</span></div>
+            <div className="premium-sub">op1 failed (AA95 out of gas); op4/op5 real target calls via direct handleOps, bundler unproven. No indexer — nothing beyond these five is claimed.</div>
+          </div>
+          <div className="premium-cell">
+            <div className="premium-label">I1 identity <span className="premium-src">Computed</span></div>
+            <div className="premium-value num">{formatGwei(liveTotals.settledGwei).replace(' gwei', '')} <span className="premium-unit">gwei</span></div>
+            <div className="premium-sub">{liveFailures.length === 0 ? 'Settled total — realised + unspent = settled, holds wei-exact.' : `FAILS: ${liveFailures.join('; ')}`}</div>
+          </div>
+          <div className="premium-cell">
+            <div className="premium-label">Runway <span className="premium-src">{demo ? 'Verified record' : 'Estimate'}</span></div>
+            <div className="premium-value num">{runway.status === 'known' ? `~${runway.opsRemaining?.toLocaleString('en-US')}` : 'UNKNOWN'} {runway.status === 'known' ? <span className="premium-unit">ops</span> : null}</div>
+            <div className="premium-sub">{demo ? 'Recorded unit deposit ÷ mean realised burn of settled live ops. Estimate only.' : 'Live-read deposit ÷ mean realised burn of settled live ops. Estimate only.'}</div>
+          </div>
+        </div>
+        <p className="premium-warnings" role="note">
+          <strong>Limits:</strong> R-23 closed on closure unit only · streams OFF on dashboard-read units ·
+          QuotaEngine advisory-only · PostOpRevertReason live decoding not proven.{' '}
+          <a href="#/proof?tab=limitations">Open limitations →</a>
+          <span aria-hidden="true"> · </span>
+          Verified deployment record (historical): {VERIFIED_DEPLOYMENT_RECORD.network} · chain {VERIFIED_DEPLOYMENT_RECORD.chainId} ·
+          commit <code className="mono">{VERIFIED_DEPLOYMENT_RECORD.commitShort}</code> · VerifyDeployment {VERIFIED_DEPLOYMENT_RECORD.result}
+        </p>
+      </section>
 
-      {/* First-visit judge checklist: after the h1 so the heading
-          outline starts at h1 (R2 audit), before the proof card. */}
-      <JudgeChecklist />
+      {/* Verified ops, compact: the bounded record in both modes,
+          labelled historical; full evidence on Proof. */}
+      <section id="verified-ops" style={{ marginBottom: 14 }} tabIndex={-1} aria-label="Verified live UserOperations">
+        <div className="section-head">
+          <h2>Verified live UserOperations</h2>
+          <span className="section-sub">Dated record 2026-12-11/12 · no indexer, so no fuller history is stated</span>
+          <span className="spacer" />
+          <a href="#/proof?tab=userops">Full evidence →</a>
+        </div>
+        <div className="table-wrap">
+          <table className="data proof-ops premium-table">
+            <thead>
+              <tr><th scope="col">Op</th><th scope="col">Paymaster</th><th scope="col" className="num">Block</th><th scope="col">Outcome</th><th scope="col" className="num">actualGasCost</th><th scope="col" className="num">Settled</th><th scope="col">I1</th><th scope="col"><span className="sr-only">Verify</span></th></tr>
+            </thead>
+            <tbody>
+              {LIVE_OPS.map((op) => {
+                const acct = opAccounting(op);
+                return (
+                  <tr key={op.tag}>
+                    <td><strong>{op.tag.split('-')[0]}</strong></td>
+                    <td className="secondary">{op.paymasterKind}</td>
+                    <td className="num">{op.handleOpsTx.block.toLocaleString()}</td>
+                    <td>{op.handleOpsTx.status === 1
+                      ? <span className="premium-outcome ok">Included</span>
+                      : <span className="premium-outcome bad">Failed · status 0</span>}</td>
+                    <td className="num">{op.uoe ? formatGwei(op.uoe.actualGasCostGwei) : '—'}</td>
+                    <td className="num">{acct ? formatGwei(acct.settledGwei) : '—'}</td>
+                    <td className="secondary">{acct === null ? 'No settlement' : acct.identityHolds ? 'Holds' : `Fails · Δ ${formatGwei(acct.differenceGwei)}`}</td>
+                    <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}><a href="#/transactions" onClick={() => { try { sessionStorage.setItem('gaspass-tx-hash-prefill', op.userOpHash); } catch { /* ignore */ } }}>Look up</a></td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <p className="secondary text-125 mt-5">
+          Totals, computed not hardcoded: {formatGwei(liveTotals.realisedGwei)} realised + {formatGwei(liveTotals.unspentGwei)} unspent
+          = {formatGwei(liveTotals.settledGwei)} settled ({formatGweiAsPhrs(liveTotals.settledGwei)}); {formatGwei(liveTotals.releasedGwei)} released
+          from reservations. Per-op I1 by <code className="mono">opAccounting()</code>.{' '}
+          {liveFailures.length === 0
+            ? 'Every live invariant holds (I1 identity, SpendSettled consistency, reserve split, deposit delta, base-only settlement).'
+            : `Computed check FAILS: ${liveFailures.join('; ')}`}{' '}
+          Source: {LIVE_EVIDENCE_SOURCE}. op1: <code className="mono">FailedOp(0, &quot;AA95 out of gas&quot;)</code> — no
+          UserOperationEvent, no settlement.
+        </p>
+      </section>
 
-      {/* Day 2 UX: proof above the fold, rendered before/independent of
-          the budget load so a judge sees environment + evidence first. */}
       <FirstScreenProof
         source={adapter.source}
         connectionStatus={connection.data?.status ?? null}
         connectionLoading={connection.loading}
         blockNumber={connection.data?.blockNumber}
       />
-
-      {/* Interactive sponsor decision panel, fed by the same budget +
-          deposit reads as the ledgers below; unread ceilings render
-          UNKNOWN inside the panel, so it is safe to show pre-load. */}
-      <details className="detail-block">
-        <summary><span>Runway planner <span className="detail-sub">— sponsor decision panel, from the same budget + deposit reads</span></span></summary>
-        <div className="detail-body">
-      <Suspense fallback={<div className="section-gap"><SkeletonCard /></div>}>
-        <RunwayPlanner
-          source={adapter.source}
-          availableWei={budget.data && !budget.data.unlimited ? budget.data.available : null}
-          budgetUnlimited={budget.data?.unlimited ?? false}
-          depositWei={paymaster.data?.deposit ?? null}
-          readsLoading={budget.loading || paymaster.loading}
-        />
-      </Suspense>
-        </div>
-      </details>
-
-      <details className="detail-block">
-        <summary><span>How it works <span className="detail-sub">— 60-second narrative and architecture diagram</span></span></summary>
-        <div className="detail-body">
-      <Suspense fallback={<div className="metric-grid section-gap"><SkeletonCard /></div>}>
-        <JudgeNarrative />
-        <ArchitectureDiagram />
-      </Suspense>
-        </div>
-      </details>
-
-      {/* Water-level / runway: recorded deposits + realised burn, honest UNKNOWN. */}
-      {!demo ? (
-        <Card className="section-gap">
-          <CardHead title="Sponsor water level / runway"
-            sub="Recorded EntryPoint deposits (dated evidence) ÷ mean realised burn of settled live ops — estimate only; live deposit above supersedes when read"
-            right={<Badge tone="info">Verified record</Badge>} />
-          <div className="table-wrap"><table className="data">
-            <thead><tr><th scope="col">Topology</th><th scope="col">Recorded deposit (wei)</th><th scope="col">As of block</th><th scope="col">Runway at mean burn</th></tr></thead>
-            <tbody>
-              {recordedDeposits().map((d) => {
-                const r = computeRunway(d.depositWei, recordedBurnSamplesWei());
-                return (<tr key={d.topology}><td>{d.topology}</td>
-                  <td className="num">{d.depositWei.toLocaleString('en-US')}</td>
-                  <td className="num">{d.asOfBlock.toLocaleString()}</td>
-                  <td className="num">{r.status === 'known' ? `~${r.opsRemaining?.toLocaleString('en-US')} ops` : 'UNKNOWN'}</td></tr>);
-              })}
-              <tr><td>live-read deposit</td>
-                <td className="num">{paymaster.data ? paymaster.data.deposit.toLocaleString('en-US') : 'UNKNOWN'}</td>
-                <td className="num">—</td>
-                <td className="num">{paymaster.data
-                  ? `~${computeRunway(paymaster.data.deposit, recordedBurnSamplesWei()).opsRemaining?.toLocaleString('en-US')} ops`
-                  : 'UNKNOWN'}</td></tr>
-            </tbody></table></div>
-          <p className="secondary text-125">{computeRunway(1n, recordedBurnSamplesWei()).basis} Native SponsorRegistry water level is not read here — no such claim is made.</p>
-        </Card>
-      ) : null}
 
       {loading ? (
         <div className="metric-grid section-gap">
@@ -363,46 +426,9 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
         <ErrorCard error={loadError} onRetry={() => { budget.reload(); policy.reload(); paymaster.reload(); }} />
       ) : budget.data ? (
         <>
-          {/* Hero — budget availability is the most prominent metric */}
-          <Card hero className="section-gap">
-            <div className="grid cols-2 align-center">
-              <div>
-                <div className="stat-label">Available to queried user</div>
-                <div className="stat-value hero num">
-                  {budget.data.unlimited ? 'Unlimited' : formatWei(budget.data.available)}
-                </div>
-                <div className="stat-sub">
-                  {budget.data.unlimited
-                    ? 'This policy sets no global budget cap (sponsorBudget = 0).'
-                    : `of ${formatWei(budget.data.total)} total · ${formatWei(budget.data.spent)} spent · ${formatWei(budget.data.reservedForQueriedUser)} reserved for the queried user (available = total − spent − reserved for the queried user; other users' reservations are NOT subtracted, so this is per-user availability, not the policy-wide free budget)`}
-                </div>
-                {utilizationPct !== null ? (
-                  <div className="mt-7">
-                    <ProgressBar value={utilizationPct} tone={utilizationPct > 90 ? 'danger' : utilizationPct > 70 ? 'warning' : 'success'} />
-                    <div className="stat-sub mt-3">
-                      {utilizationPct.toFixed(1)}% of the sponsor budget spent
-                    </div>
-                  </div>
-                ) : null}
-              </div>
-              <div className="center-flex">
-                <BudgetDonut total={budget.data.total} spent={budget.data.spent} />
-              </div>
-            </div>
-          </Card>
-
-          <ProvenanceLine provenance={{ kind: demo ? 'demo' : 'onchain', detail: demo ? 'budget read is sample data' : 'budget read via adapter' }} />
-          <div className="evidence-strip section-gap" role="note" aria-label="Verified deployment record">
-            <span><strong>Verified deployment record</strong> (historical, not current health)</span>
-            <span>{VERIFIED_DEPLOYMENT_RECORD.network} · chain {VERIFIED_DEPLOYMENT_RECORD.chainId}</span>
-            <span>commit <code className="mono">{VERIFIED_DEPLOYMENT_RECORD.commitShort}</code></span>
-            <span>VerifyDeployment {VERIFIED_DEPLOYMENT_RECORD.result}</span>
-            <span>R-23 closed on closure unit only · streams OFF on dashboard-read units · QuotaEngine advisory-only</span>
-          </div>
-
           <div className="section-head" id="key-ledgers" tabIndex={-1}><h2>Key ledgers</h2><span className="section-sub">Every value names its source; unavailable is stated, never zero-filled</span></div>
           {/* Metric cards — every value names its source */}
-          <div className="metric-grid">
+          <div className="metric-grid premium-metrics">
             <MetricCard
               label="Total sponsored gas"
               icon="gauge"
@@ -485,70 +511,6 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
               source={events.data ? (events.data.unavailableReason ? 'unavailable' : src) : 'unavailable'}
             />
           </div>
-
-          {/* Verified live UserOps — live mode only, bounded record */}
-          {!demo ? (
-            <Card className="section-gap">
-              <CardHead
-                title="Verified live UserOperations"
-                sub="Dated verified record (2026-12-11/12) — Phase 8.5.76 live proof + op4/op5; no indexer, so no fuller history is stated here"
-                right={<Badge tone="info">Verified record</Badge>}
-              />
-              <div className="table-wrap">
-                <table className="data proof-ops">
-                  <thead>
-                    <tr><th scope="col">Op</th><th scope="col">Paymaster</th><th scope="col" className="num">Block</th><th scope="col">Outcome</th><th scope="col" className="num">actualGasCost</th><th scope="col" className="num">Settled cost</th><th scope="col">I1 (computed)</th><th scope="col">Verify</th></tr>
-                  </thead>
-                  <tbody>
-                    {LIVE_OPS.map((op) => {
-                      const acct = opAccounting(op);
-                      const short = op.tag.split('-')[0];
-                      return (
-                        <tr key={op.tag}>
-                          <td><strong>{short}</strong></td>
-                          <td>{op.paymasterKind}</td>
-                          <td className="num">{op.handleOpsTx.block.toLocaleString()}</td>
-                          <td>
-                            <Badge tone={op.handleOpsTx.status === 1 ? 'success' : 'danger'}>
-                              {op.handleOpsTx.status === 1 ? 'Included' : 'Failed (status 0)'}
-                            </Badge>
-                          </td>
-                          <td className="num">{op.uoe ? formatGwei(op.uoe.actualGasCostGwei) : '—'}</td>
-                          <td className="num">{acct ? formatGwei(acct.settledGwei) : '—'}</td>
-                          <td className="secondary text-125">
-                            {acct === null
-                              ? 'No settlement — nothing to reconcile (bundle tx reverted, 0 logs).'
-                              : acct.identityHolds
-                                ? `Holds: ${formatGwei(acct.realisedGwei)} realised + ${formatGwei(acct.unspentGwei)} unspent = ${formatGwei(acct.settledGwei)} settled`
-                                : `FAILS: difference ${formatGwei(acct.differenceGwei)}`}
-                          </td>
-                          <td>
-                            <a href="#/transactions" onClick={() => { try { sessionStorage.setItem('gaspass-tx-hash-prefill', op.userOpHash); } catch { /* ignore */ } }}>
-                              Look up by hash
-                            </a>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-              <p className="secondary text-125 mt-5">
-                Totals across the four successful ops (computed, not hardcoded):{' '}
-                {formatGwei(liveTotals.realisedGwei)} realised + {formatGwei(liveTotals.unspentGwei)} unspent ={' '}
-                {formatGwei(liveTotals.settledGwei)} settled ({formatGweiAsPhrs(liveTotals.settledGwei)});{' '}
-                {formatGwei(liveTotals.releasedGwei)} released from reservations. I1 status above is
-                computed per op by <code className="mono">opAccounting()</code> — never a hardcoded
-                PASS. {liveFailures.length === 0
-                  ? 'Computed check: every live invariant holds (I1 identity, SpendSettled consistency, reserve split, deposit delta, base-only settlement).'
-                  : `Computed check FAILS: ${liveFailures.join('; ')}`}
-                {' '}Source: {LIVE_EVIDENCE_SOURCE}. op1 failed with{' '}
-                <code className="mono">FailedOp(0, &quot;AA95 out of gas&quot;)</code> — no
-                UserOperationEvent, no settlement. PostOpRevertReason live decoding is NOT proven
-                (no live instance) and is not claimed here.
-              </p>
-            </Card>
-          ) : null}
 
           <div className="grid cols-2 section-gap">
             <Card>
@@ -879,6 +841,65 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
           </details>
         </>
       ) : null}
+
+        {/* Secondary, below the fold: judge checklist collapsed,
+            planner and narrative on demand. */}
+        <details className="detail-block premium-checklist" id="judge-checklist" ref={checklistRef}>
+          <summary><span>Judge checklist <span className="detail-sub">— five checks, about two minutes; each states what it does not prove</span></span></summary>
+          <div className="detail-body">
+            <JudgeChecklist />
+          </div>
+        </details>
+
+        <details className="detail-block">
+          <summary><span>Runway planner <span className="detail-sub">— sponsor decision panel, from the same budget + deposit reads</span></span></summary>
+          <div className="detail-body">
+            <Suspense fallback={<div className="section-gap"><SkeletonCard /></div>}>
+              <RunwayPlanner
+                source={adapter.source}
+                availableWei={budget.data && !budget.data.unlimited ? budget.data.available : null}
+                budgetUnlimited={budget.data?.unlimited ?? false}
+                depositWei={paymaster.data?.deposit ?? null}
+                readsLoading={budget.loading || paymaster.loading}
+              />
+            </Suspense>
+            {!demo ? (
+              <Card className="section-gap">
+                <CardHead title="Sponsor water level / runway"
+                  sub="Recorded EntryPoint deposits (dated evidence) ÷ mean realised burn of settled live ops — estimate only; live deposit supersedes when read"
+                  right={<Badge tone="info">Verified record</Badge>} />
+                <div className="table-wrap"><table className="data premium-table">
+                  <thead><tr><th scope="col">Topology</th><th scope="col" className="num">Recorded deposit (wei)</th><th scope="col" className="num">As of block</th><th scope="col" className="num">Runway at mean burn</th></tr></thead>
+                  <tbody>
+                    {recordedDeposits().map((d) => {
+                      const r = computeRunway(d.depositWei, recordedBurnSamplesWei());
+                      return (<tr key={d.topology}><td>{d.topology}</td>
+                        <td className="num">{d.depositWei.toLocaleString('en-US')}</td>
+                        <td className="num">{d.asOfBlock.toLocaleString()}</td>
+                        <td className="num">{r.status === 'known' ? `~${r.opsRemaining?.toLocaleString('en-US')} ops` : 'UNKNOWN'}</td></tr>);
+                    })}
+                    <tr><td>live-read deposit</td>
+                      <td className="num">{paymaster.data ? paymaster.data.deposit.toLocaleString('en-US') : 'UNKNOWN'}</td>
+                      <td className="num">—</td>
+                      <td className="num">{paymaster.data
+                        ? `~${computeRunway(paymaster.data.deposit, recordedBurnSamplesWei()).opsRemaining?.toLocaleString('en-US')} ops`
+                        : 'UNKNOWN'}</td></tr>
+                  </tbody></table></div>
+                <p className="secondary text-125 mt-5">{computeRunway(1n, recordedBurnSamplesWei()).basis} Native SponsorRegistry water level is not read here — no such claim is made.</p>
+              </Card>
+            ) : null}
+          </div>
+        </details>
+
+        <details className="detail-block">
+          <summary><span>How it works <span className="detail-sub">— 60-second narrative and architecture diagram</span></span></summary>
+          <div className="detail-body">
+            <Suspense fallback={<div className="metric-grid section-gap"><SkeletonCard /></div>}>
+              <JudgeNarrative />
+              <ArchitectureDiagram />
+            </Suspense>
+          </div>
+        </details>
 
       {/* FAQ search renders even when chain reads fail — a judge with a
           dead RPC still gets the answers and their limits. */}
