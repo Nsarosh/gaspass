@@ -17,6 +17,12 @@
 
 All calls are read-only JSON-RPC `POST`s to `https://atlantic.dplabs-internal.com`. No transaction was sent, no key was used.
 
+> **Re-verification note (2026-12-12):** a read-only probe on chain
+> 688689 at block 34,494,866 again measured `eth_gasPrice` 10 gwei
+> against a 1 gwei base fee — the same 10× divergence recorded in
+> M3/M5 below. No transaction was sent and no key was used; the
+> 2026-12-07 measurements below remain the dated record.
+
 | # | Probe | Result |
 |---|---|---|
 | M1 | `eth_chainId` | `"0xa8231"` = **688689** ✅ (re-confirms Phase 8 audit C1) |

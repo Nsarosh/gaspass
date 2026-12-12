@@ -5,19 +5,19 @@ offline run — the demo never sends a transaction, signs, or spends.
 Total spoken time ≈ 2:30 at a normal pace; leave the remaining time
 for questions.
 
-**Recording status (2026-12-12):** demo video v6 — a 2:49, 1080p60,
+**Recording status (2026-12-12):** demo video v7 — a 2:47 (167 s), 1080p60,
 captioned recording with synthesized sound (no voiceover) — is public
 as a GitHub Release (owner-approved render + upload 2026-12-12,
 Round 9 Sergeant 2):
 https://github.com/Nsarosh/gaspass/releases/tag/demo-v7 (direct asset
-`gaspass-demo-v7.mp4`, 16,187,916 bytes, sha256
-`ae668ce39fbec2f4c62a444c7a030579d903825623b4eba9f556f1b1e811b134`;
+`gaspass-demo-v7.mp4`, 25,074,261 bytes, sha256
+`d118cd4eeb7a478ff4061b6f7f26dba51c56425cd8aad8c9212f8457a2a1e8a5`;
 captions sidecar `captions-v7.srt` on the same release). Logged-out
 release page HTTP 200 and asset range request HTTP 206 verified at
 upload. The earlier demo-v5/demo-v4/demo-v3 releases remain valid as
-history; cite v6.
+history; cite v7. Demo v6 is superseded history.
 
-**What v6 shows (current at HEAD `197068b`, Round 8 integration).**
+**What v7 shows (recording counts current at HEAD `197068b`, Round 8 integration).**
 Frost Blue (`#4BC4DE`) identity, explainable sponsor-risk indicators
 (no numeric score; missing evidence stays UNKNOWN), Developer
 Playground (labelled simulation — ERC-7677 handler/forecast/optimizer
@@ -36,7 +36,7 @@ live state. Counts as rendered, current at `197068b`: Foundry
 1,891/0/0 · SDK 517/517 · app 1,099/1,099 (detector 420,
 intelligence 59, monitor 71). If counts move after `197068b`,
 disclose recording-vs-current. Storyboard + exact captions:
-`docs/DEMO_V6_STORYBOARD.md`. Burned-in captions + embedded mov_text
+`docs/DEMO_V6_STORYBOARD.md` (v6 storyboard, historical). Burned-in captions + embedded mov_text
 track + SRT sidecar; synthesized sound only, no voiceover. QA: full
 decode clean, subtitle track matches SRT sidecar, contact sheet
 reviewed, stale-number scan clean (v5 counts absent), secret scan

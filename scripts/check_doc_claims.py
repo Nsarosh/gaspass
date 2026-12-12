@@ -76,6 +76,15 @@ STALE = [
     "docs now cite 1,229",            # docs cite 1,445 (daily improve)
     "1,401/1,401",                    # app is 1,445/1,445 (daily improve recount)
     "docs now cite 1,401",            # docs cite 1,445 (daily improve recount)
+    "releases/tag/demo-v6",           # current demo is demo-v7 (2026-12-12)
+    "download/demo-v6",               # ditto, direct asset
+    "Demo video v6",                  # ditto, label must say v7
+    "demo video v6",                  # ditto
+    "2:49",                           # demo v7 is 2:47 (167 s); 2:49 was v6
+    "16,187,916",                     # v6 asset bytes; v7 is 25,074,261
+    "Foundry 1,762",                  # Foundry is 1,891/0/0
+    "SDK 351/351",                    # SDK is 748/748
+    "app 747/747",                    # app is 1,445/1,445
 ]
 
 COUNT_STALE = [t for t in STALE if any(c.isdigit() for c in t)]

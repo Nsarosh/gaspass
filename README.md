@@ -17,7 +17,7 @@ that an evaluator can verify wei-exactly, offline.
 **Foundry 1,891 · SDK 748 · app 1,445 · detector 420 · intelligence 59 ·
 monitor 72** (all green 2026-12-12, daily improve round recount;
 later docs-only commits do not move these counts) · **`./judge-repro.sh`**
-re-derives the headline claims offline, no keys · **▶ [Demo video v6
+re-derives the headline claims offline, no keys · **▶ [Demo video v7
 (2:47, captioned)](https://github.com/Nsarosh/gaspass/releases/tag/demo-v7)**
 (recording counts at `197068b` disclosed below; current counts are the
 ones in this line) · **npm `gaspass-sdk` v0.1.25**.
@@ -71,14 +71,15 @@ Preflight-guard CLI demo:
 `docs/EVALUATOR_CHECKLIST.md`. Limitations one-pager:
 `docs/LIMITATIONS.md`. Evaluator FAQ: `docs/FAQ.md`. Architecture:
 `docs/ARCHITECTURE_OVERVIEW.md`.
-Demo video v6 (2:49, 1080p60, captioned, synthesized sound, no
+Demo video v7 (2:47, 1080p60, captioned, synthesized sound, no
 voiceover; recording counts current at HEAD `197068b` — Foundry
 1,891/0/0, SDK 517/517, app 1,099/1,099, npm `gaspass-sdk` v0.1.5;
 EIP-5792 `wallet_sendCalls` helper, explainable sponsor-risk
 indicators, Developer Playground (labelled simulation), agent-scoped
 sponsorship, R-23 closed-scoped): [https://github.com/Nsarosh/gaspass/releases/tag/demo-v7](https://github.com/Nsarosh/gaspass/releases/tag/demo-v7)
 (direct asset: `gaspass-demo-v7.mp4`). Script: `docs/DEMO_SCRIPT.md`;
-storyboard: `docs/DEMO_V6_STORYBOARD.md`. Demo v5 remains as history.
+storyboard: `docs/DEMO_V6_STORYBOARD.md` (v6 storyboard, historical).
+Demo v6 and earlier remain as history.
 Hosted demo (read-only): [https://nsarosh.github.io/gaspass/](https://nsarosh.github.io/gaspass/) — GitHub Pages, deployed 2026-12-11 (owner-approved), LIVE-default upgrade same day. It opens with live read-only Atlantic RPC reads by default (chain 688689), with the query bar prefilled with labelled, editable default inspection values (the deployed singleton policy and a public operator address) so live paymaster/budget values render on first load — no wallet connect, no signing, no transactions exist in the app. LIVE labels appear only where a value was actually read; if the RPC is unreachable the posture is NOT CONNECTED / UNKNOWN, never fake live. Demo/sample data remains available via the Settings toggle and is labelled DEMO on every screen. Stream/trust reads report UNCONFIGURED (streams are OFF, no stream controller or TrustRegistry is deployed) without blocking core live reads; the AI Intelligence screen scans live Atlantic events in-browser (bounded 10,000-block window, singleton paymaster; UNKNOWN when RPC fails or no events observed), while D2/Sponsor-Intelligence detector sections remain a dated snapshot; the deployment record is labelled historical, separate from live reads. The hosted page is not a live-health guarantee.
 Full status, deployment record,
 and limitations: `SUBMISSION_README.md`; evidence index:
@@ -95,7 +96,7 @@ node scripts/willpay-preview-matrix.mjs   # willPay exact-edge previews (offline
 
 | Criterion | GasPass evidence | Verify |
 |---|---|---|
-| Practical usefulness | Preflight CLI + SDK simulate/explain/reconcile; hosted LIVE dashboard with water-level/runway panel; demo v6 | `npm --prefix sdk run preflight -- --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02`; https://nsarosh.github.io/gaspass/ |
+| Practical usefulness | Preflight CLI + SDK simulate/explain/reconcile; hosted LIVE dashboard with water-level/runway panel; demo v7 | `npm --prefix sdk run preflight -- --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02`; https://nsarosh.github.io/gaspass/ |
 | Boundary verification | ChallengeSponsor A/B + exact/+1-wei edges; op2–op5 I1 wei-exact; willPay preview matrix | `SUBMISSION_PROOF.md` (claim → evidence map); `evidence/claims.json` + `node scripts/verify-claims.mjs`; `docs/WILLPAY_PREVIEW_MATRIX.md` |
 | Independent reproducibility | One-command judge repro (incl. claims step), CI 6 jobs, Foundry 1,891 / SDK 748 / app 1,445 | `./judge-repro.sh`; CI badge above |
 | Honest limits | Native 0x53 own-sponsor NOT live-funded (ledger + undeployed registration-ready sponsor); R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`; no public bundler | `docs/LIMITATIONS.md`; `docs/FAIRNESS_PARALLEL_SAFETY.md` |
@@ -108,12 +109,12 @@ node scripts/willpay-preview-matrix.mjs   # willPay exact-edge previews (offline
 | **15 min** | 5-min path + hosted demo https://nsarosh.github.io/gaspass/ (read-only, LIVE-default, UNKNOWN on RPC failure) + `docs/ARCHITECTURE_OVERVIEW.md` + "Deployment and live proof" and "AI Sponsorship Intelligence Suite" below | Live-read trust labelling, singleton/unit/proof/full-stack topologies, op1–op5 accounting, deterministic AI suite (no LLM) |
 | **60 min** | 15-min path + full suites (`docs/QUICKSTART.md` §3: Foundry 1,891/0/0, SDK 748/748, app 1,445/1,445, detector 420/420, intelligence 59/59, monitor 72/72) + `evidence/` packs + `docs/THREAT_MODEL.md` | Every headline number re-run locally; claim-to-source mapping in `EVIDENCE_PACK_INDEX.md` |
 
-**Demo video currency, stated plainly:** the current demo is v6
-(2:49, linked above), recorded at HEAD `197068b` with Foundry
+**Demo video currency, stated plainly:** the current demo is v7
+(2:47, 167 s, linked above), recorded at HEAD `197068b` with Foundry
 1,891/0/0, SDK 517/517, app 1,099/1,099 and npm `gaspass-sdk`
 v0.1.5. Counts have since moved (current: SDK 748, app 1,445,
 npm v0.1.25), so cite the video's counts only as
-recording-time counts, never as current. Demo v5 and earlier remain as
+recording-time counts, never as current. Demo v6 and earlier remain as
 history only.
 
 **Finding your way around:** this repo carries 222 root-level Markdown

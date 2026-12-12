@@ -193,7 +193,7 @@ The paymaster contract changed **0 bytes** during the expansion
   Phase 8.5.83, plus 6 final live/demo PNGs, 4 Frost Blue identity
   PNGs, and screenshot report). Currency inventory — which captures
   match the current Frost Blue UI and which are stale:
-  `docs/SCREENSHOTS.md`. Demo video v6 recording counts
+  `docs/SCREENSHOTS.md`. Demo video v7 recording counts
   (1,891/517/1,099 at `197068b`) are disclosed as recording-time counts,
   not current; see `docs/DEMO_SCRIPT.md`.
 
@@ -408,8 +408,8 @@ required artifacts (Git repo, README, verification scripts, tx hashes):
    Atlantic RPC default, demo toggle DEMO-labelled, stream/trust
    UNCONFIGURED, AI-screen live detector feed wired (browser read-only log scan; D2 snapshot figures remain dated), RPC failure
    NOT CONNECTED/UNKNOWN; record in `docs/HOSTED_DEMO_PLAN.md`).
-   Public repo + MIT are live and demo video v6 is public (2026-12-12, owner-approved; recording counts current at HEAD `197068b` — Foundry 1,891/0/0, SDK 517/517, app 1,099/1,099, npm v0.1.5)
-   (https://github.com/Nsarosh/gaspass/releases/tag/demo-v7).
+   Public repo + MIT are live and demo video v7 is public (2:47/167 s, 2026-12-12, owner-approved; recording counts current at HEAD `197068b` — Foundry 1,891/0/0, SDK 517/517, app 1,099/1,099, npm v0.1.5)
+   (https://github.com/Nsarosh/gaspass/releases/tag/demo-v7 — direct asset https://github.com/Nsarosh/gaspass/releases/download/demo-v7/gaspass-demo-v7.mp4). Demo v6 and earlier are history.
 4. **Owner's final go + screenshot**, then submit via
    https://forms.gle/MZh3wVj4VYKg8qb36.
 

@@ -1,6 +1,6 @@
 # GasPass Docs Index
 
-Start here instead of browsing the 219 root-level Markdown files
+Start here instead of browsing the 222 root-level Markdown files
 (mostly dated phase/audit reports kept as evidence). Nothing was
 moved: bundle paths and existing links keep working.
 
@@ -17,9 +17,9 @@ moved: bundle paths and existing links keep working.
    (R-23 closed-scoped — closure unit only, legacy OPEN-unarmed; QuotaEngine advisory-only, proof-unit
    scope, S1-02/03/04 not live).
 5. [`FAQ.md`](FAQ.md) · [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md)
-   (demo v6 status) ·
+   (demo v7 status, 2:47) ·
    [`DEMO_V6_STORYBOARD.md`](DEMO_V6_STORYBOARD.md) (v6 storyboard/
-   script, rendered + uploaded as release demo-v7) ·
+   script, historical; current demo is release demo-v7) ·
    [`SCREENSHOTS.md`](SCREENSHOTS.md) (which captures match the
    Frost Blue UI).
 6. SDK from npm: [`../sdk/README.md`](../sdk/README.md)

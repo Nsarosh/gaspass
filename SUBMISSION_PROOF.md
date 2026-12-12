@@ -289,10 +289,10 @@ Intelligence 59 = 40 + 19 Round 7 adversarial; monitor 72 = 60
   `PostOpRevertReason` live decoding unproven (no live instance);
   stream-settled I1 proven live on the closure unit only (direct
   `handleOps`; bundler unproven).
-- **Demo video v6 recording counts** (rendered Foundry 1,891 / SDK
+- **Demo video v7 recording counts** (rendered Foundry 1,891 / SDK
   517 / app 1,099 at HEAD `197068b`; current Foundry 1,891 / SDK 748 /
   app 1,445, monitor 72) — disclosed in
-  `docs/DEMO_SCRIPT.md`; v6 is public, v5 is history. The SDK is
+  `docs/DEMO_SCRIPT.md`; v7 (2:47) is public, v6 and earlier are history. The SDK is
   published on npm as `gaspass-sdk` v0.1.25 (latest, registry-verified
   2026-12-12, 152 value exports, clean-install smoke pass incl.
   `npx gaspass-sdk` Decision 0 exit 0 — the `.bin` symlink

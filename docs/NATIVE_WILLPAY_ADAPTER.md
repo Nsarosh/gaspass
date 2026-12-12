@@ -202,7 +202,9 @@ forge test   # full suite
   15 dimensions remain the ERC-4337-side depth; the fully-configured
   QuotaEngine case stays advisory-only by owner decision). Per-user
   budgets here are simple remaining balances.
-- **R-23 remains OPEN** and is unaffected by this adapter.
+- **R-23 is CLOSED on the closure unit only** (legacy/unlatched
+  residual stands; see `docs/LIMITATIONS.md` item 1) and is
+  unaffected by this adapter.
 - Live evidence: `evidence/native-willpay-adapter/` (prediction,
   RESULT, results.json, execution script).
 

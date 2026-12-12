@@ -1,5 +1,7 @@
 # GasPass Submission Bundle — Manifest
 
+S1 stale-docs fix (2026-12-12, base `886fef9`): bundle README counts brought current (Foundry 1,891/0/0, SDK 748/748, app 1,445/1,445, detector 420/420, monitor 72/72, npm gaspass-sdk@0.1.25, R-23 CLOSED on closure unit / legacy OPEN-but-unarmed, bundle 136 files); demo v7 (2:47/167 s) is the current demo everywhere judge-facing (root + bundle links/labels/duration/bytes/sha256 reconciled, v6 and earlier labelled history); claims.json demo-v7-current + verifier pin release/asset/167 s/bytes/sha256 (45/45); bundle claims mirror re-synced byte-identical (was npm 0.1.13 / SDK 549 / app 1,119); doc-claims gate extended with demo-v6/2:49/stale-count tokens. Mirrors re-synced (PROJECT_README link-adjusted), manifest rows regenerated. Bundle file set unchanged: 136 files total (135 listed below + this MANIFEST.md). No form submit/email/spend/deploy.
+
 Improve2 integration (2026-12-12, base `main` `f2c8f87`): merged S1 standalone reservation/stream write chain identity (SDK 706 -> 748/748, 39 files), S2 mobile/a11y UI polish + live Security crash fix (app 1,168 -> 1,229/1,229, 21 suites, axe 0 dark+light 1440/390/360), S3 competitor delta (no movement) + judge-path docs currency. Counts swept across judge docs, form draft, claims and mirrors; doc-claims gate extended (706/706, 1,168/1,168 stale). Exact counts: Foundry 1,891/0/0, SDK 748/748, app 1,229/1,229, detector 420/420, intelligence 59/59, monitor 72/72, claims 45/45. `gaspass-sdk` v0.1.25 published on npm (registry-verified latest, clean-install smoke). Mirrors re-synced (PROJECT_README/SDK_README link-adjusted), manifest rows regenerated. Bundle file set unchanged: 136 files total (135 listed below + this MANIFEST.md). No form submit/email/spend.
 Improve2 S3 docs/competitor (2026-12-12 ~15:23 Asia/Dhaka, base `main` `f2c8f87`): competitor re-check (lanes headline unchanged 72 tests/reproduce 16/16/1 release/demo 1:56; TriplePlayLabs + spark007 headlines unchanged; no new web-visible demo/npm/video; no full search-API union recount this pass, organizer reply not re-checked — last no-reply ~14:47); stale-count sweep across judge docs + mirrors (SDK 549->706, app 1,119->1,168, README/summary HEAD 13a85b5->f2c8f87, detector-feed wording, recount arithmetic in SUBMISSION_PROOF §6, form-draft/preview/submission-README currency); README first-screen proved-on-Atlantic list + evaluator commands/exit-codes table; doc-claims gate extended (549/549, 1,119/1,119, stale HEAD, detector-feed, gaspass-preflight bin; form draft + submission README added to judge set). Counts unchanged: Foundry 1,891/0/0, SDK 706/706, app 1,168/1,168, detector 420/420, intelligence 59/59, monitor 72/72, claims 45/45, npm gaspass-sdk v0.1.24, demo v6. Mirrors re-synced (PROJECT_README link-adjusted), manifest rows regenerated. Bundle file set unchanged: 136 files total (135 listed below + this MANIFEST.md). No form submit/email/spend.
 Aro-improve integration + npm 0.1.24 (2026-12-12): merged S1 reservation/stream-checkpoint integrity (SDK 649 -> 706/706), S2 Sponsor Runway Planner + jump nav (app 1,130 -> 1,168/1,168, axe 0), S3 competitor delta (lanes demo, onlyjepe Track1) + organizer no-reply ~14:47 Dhaka; `gaspass-sdk` v0.1.24 published on npm (owner-approved, registry-verified, clean-install smoke). Exact counts: Foundry 1,891/0/0, SDK 706/706, app 1,168/1,168, detector 420/420, intelligence 59/59, monitor 72/72, claims 45/45. Mirrors re-synced (PROJECT_README link-adjusted), manifest rows regenerated. Bundle file set unchanged: 136 files total (135 listed below + this MANIFEST.md). No form submit/email/spend.
@@ -64,14 +66,14 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 
 | File | Bytes | SHA-256 (first 16) |
 |---|---:|---|
-| `EVIDENCE_PACK_INDEX.md` | 17,756 | `24360f0c2da2ce59` |
-| `FINAL_SUBMISSION_SUMMARY.md` | 9,160 | `c9d8501de2f0a980` |
-| `PROJECT_README.md` | 47,828 | `e4363e3471544194` |
-| `README.md` | 6,018 | `487dc19cb4f97deb` |
-| `SOURCE_REFERENCE.md` | 5,104 | `232a0344448eb5c8` |
-| `SUBMISSION_CHECKLIST.md` | 12,844 | `01fc8ebad8851926` |
-| `SUBMISSION_PROOF.md` | 20,758 | `e48ed7f7d72c7999` |
-| `SUBMISSION_README.md` | 23,956 | `1a05798921792533` |
+| `EVIDENCE_PACK_INDEX.md` | 17,879 | `469c47587cfe4de3` |
+| `FINAL_SUBMISSION_SUMMARY.md` | 9,279 | `9ddbbff2f7b646b2` |
+| `PROJECT_README.md` | 47,881 | `1c5f88ef0e715762` |
+| `README.md` | 6,305 | `0e794aa5cba780d2` |
+| `SOURCE_REFERENCE.md` | 5,116 | `a2c81e72b0b90020` |
+| `SUBMISSION_CHECKLIST.md` | 12,975 | `ed0c61e3bd435f0d` |
+| `SUBMISSION_PROOF.md` | 21,212 | `cdeecf91185f6540` |
+| `SUBMISSION_README.md` | 24,099 | `c01f3ee97386bf91` |
 | `SUBMISSION_ROUTE_AND_READINESS.md` | 10,144 | `43858b8eb3cc2639` |
 | `audit/ARCHITECTURE_REVIEW.md` | 9,963 | `2303be8209283fc5` |
 | `audit/BUG_FIX_REPORT.md` | 11,773 | `4f713e05dbd4fb18` |
@@ -82,7 +84,7 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 | `audit/ROUND4_CONTRACTS_SECURITY.md` | 8,201 | `ea5c5c81995b6f6d` |
 | `audit/SECURITY_REPORT.md` | 16,943 | `2f523b516d1c731c` |
 | `audit/STATIC_ANALYSIS_REPORT.md` | 3,358 | `5d7f95fd573ecf2d` |
-| `audit/SUBMISSION_READINESS.md` | 22,555 | `4b6bef91d99b3518` |
+| `audit/SUBMISSION_READINESS.md` | 22,650 | `cdc53716b140c2a3` |
 | `audit/TEST_EVIDENCE.md` | 11,772 | `853f4dc75d9179e8` |
 | `deployment/DEPLOYMENT_RECORD_NOTE.md` | 1,790 | `d667f686a4c6024e` |
 | `deployment/atlantic-full-stack-unit.json` | 5,301 | `91617c646e87c8d0` |
@@ -102,7 +104,7 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 | `evidence/challenge-sponsor/scripts/verify-receipts.mjs` | 3,764 | `a5114205616740f4` |
 | `evidence/challenge-sponsor/step0-results.json` | 17,428 | `c4da7c15a16e0155` |
 | `evidence/challenge-sponsor/verification.json` | 3,796 | `4e69993f9122c68f` |
-| `evidence/claims.json` | 10,720 | `7f85ba824b1d0f35` |
+| `evidence/claims.json` | 13,371 | `b0b3d3c2541be077` |
 | `evidence/full-stack-redeploy/GRANT_STEP19_S1.md` | 7,287 | `b2146f0610a2de79` |
 | `evidence/full-stack-redeploy/HANDLEOPS_S2.md` | 4,885 | `9866ac1f54a6a2fc` |
 | `evidence/full-stack-redeploy/PREFLIGHT.md` | 10,186 | `c6febb38d7333716` |
@@ -123,28 +125,28 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 | `evidence/scoped-authorization-deploy/scripts/verify-scoped-stack.py` | 6,282 | `4fcd01e5c000a50e` |
 | `feature-ui/ACCESSIBILITY_REPORT.md` | 10,191 | `92b9e85fa2dbfc5d` |
 | `feature-ui/APP_DASHBOARD_GUIDE.md` | 17,403 | `4a73638c13659f57` |
-| `feature-ui/ARCHITECTURE_OVERVIEW.md` | 11,545 | `edef0d7da20637bc` |
+| `feature-ui/ARCHITECTURE_OVERVIEW.md` | 11,640 | `48b5d9fc2cafab53` |
 | `feature-ui/AUTHORIZATION_SPEC.md` | 13,638 | `e6e7a553d7b3a7e6` |
 | `feature-ui/CI.md` | 7,704 | `68c94c43158d3f8b` |
 | `feature-ui/COMPONENT_INVENTORY.md` | 6,755 | `fb7dbfea0dd65e82` |
 | `feature-ui/DASHBOARD_GUIDE.md` | 17,403 | `4a73638c13659f57` |
-| `feature-ui/DEMO_SCRIPT.md` | 9,073 | `2f79d475ead7735e` |
-| `feature-ui/EVALUATOR_CHECKLIST.md` | 17,979 | `d692f3eeaec84b3e` |
+| `feature-ui/DEMO_SCRIPT.md` | 9,157 | `c2abddbd19f60841` |
+| `feature-ui/EVALUATOR_CHECKLIST.md` | 18,000 | `11d0635c7e74c34e` |
 | `feature-ui/EXPLAINABILITY.md` | 6,455 | `e010cfeeab3953bd` |
 | `feature-ui/FAIRNESS_PARALLEL_SAFETY.md` | 3,124 | `e85259bc6958b1f1` |
-| `feature-ui/FAQ.md` | 22,710 | `f83b09e78ca8d022` |
+| `feature-ui/FAQ.md` | 22,728 | `9b73e72267cc746d` |
 | `feature-ui/FEATURE_EXPANSION_REPORT.md` | 18,325 | `c5307c59cae192e5` |
 | `feature-ui/FRONTEND_ARCHITECTURE.md` | 8,445 | `27c4606ddab9fb45` |
 | `feature-ui/HOSTED_DEMO_PLAN.md` | 3,324 | `65de9e36a3f0340c` |
 | `feature-ui/INTEGRATION_GUIDE.md` | 14,755 | `9f7e7c443c25c44c` |
-| `feature-ui/LIMITATIONS.md` | 25,959 | `5954654174accaa9` |
-| `feature-ui/NATIVE_WILLPAY_ADAPTER.md` | 19,875 | `6cabb6f88643f251` |
+| `feature-ui/LIMITATIONS.md` | 25,959 | `9659dce68b773b89` |
+| `feature-ui/NATIVE_WILLPAY_ADAPTER.md` | 19,970 | `f2b8db4e8c2c9bd2` |
 | `feature-ui/PAYMASTER_RPC.md` | 4,106 | `f53c9be7d458b81e` |
 | `feature-ui/PHASE_1_COMPLETION_REPORT.md` | 8,560 | `8c4ae17dc4ddeb08` |
 | `feature-ui/PREFLIGHT_CLI.md` | 8,430 | `df8243f38d830f43` |
 | `feature-ui/QUICKSTART.md` | 16,436 | `08b7b2b95e1756b3` |
 | `feature-ui/QUOTA_ENGINE_SPEC.md` | 26,976 | `ed948b9d745dcaab` |
-| `feature-ui/R23_STREAMS_HARDENING.md` | 11,404 | `24793a1e8a1e30fe` |
+| `feature-ui/R23_STREAMS_HARDENING.md` | 11,656 | `2f1e77010de3189e` |
 | `feature-ui/RECONCILE.md` | 10,877 | `180a8ea95d9e226b` |
 | `feature-ui/SDK_README.md` | 37,582 | `4f3cd73b531e79cf` |
 | `feature-ui/SIMULATION.md` | 8,098 | `e94c2ae39a542e4a` |
@@ -188,14 +190,14 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 | `screenshots/frost-live-security-dark.png` | 187,984 | `d1019b4b11a2fd3c` |
 | `screenshots/playground-full.png` | 618,097 | `d65aa07ac758c010` |
 | `screenshots/screenshot-report.json` | 7,920 | `a0653673c9ac4e0c` |
-| `submission/DEADLINE_REGISTRATION_CHECKLIST.md` | 6,968 | `bc86cc25b147e44f` |
+| `submission/DEADLINE_REGISTRATION_CHECKLIST.md` | 6,975 | `65dfc2b04f8b0d20` |
 | `submission/EMAIL_DECISION_BRIEF_DEC15.md` | 7,070 | `9a7aa1afe46e9b15` |
-| `submission/EMAIL_FINAL_DRAFT_DEC15.md` | 5,227 | `cdcb10074e39ff43` |
-| `submission/FINAL_FORM_DRAFT.md` | 37,256 | `ad77ba2bf19c02ad` |
+| `submission/EMAIL_FINAL_DRAFT_DEC15.md` | 5,227 | `406c44275f312174` |
+| `submission/FINAL_FORM_DRAFT.md` | 37,281 | `db8bbbced56ad122` |
 | `submission/FULL_STACK_REDEPLOY_PLAN.md` | 19,995 | `894c2d5f2ec3f974` |
 | `submission/LIVE_PROOF_PLAN.md` | 19,431 | `1a3b6b8f96a8a046` |
-| `submission/README.md` | 1,950 | `25a7023ed9f6bf8f` |
-| `submission/REGISTRATION_TRACK_OWNER_PACK.md` | 10,993 | `5c2c5d13327e69ff` |
-| `submission/SUBMISSION_DAY_RUNBOOK.md` | 12,203 | `8f6d79e9eb06b85e` |
+| `submission/README.md` | 1,950 | `09e4513da0cc3f6c` |
+| `submission/REGISTRATION_TRACK_OWNER_PACK.md` | 10,999 | `5e76fc850fb4e956` |
+| `submission/SUBMISSION_DAY_RUNBOOK.md` | 12,209 | `53067f02d95b07f4` |
 | `submission/SUBMISSION_PREVIEW.png` | 534,662 | `3bdde4a9e3abfa85` |
-| `submission/make_preview.py` | 10,170 | `adca16497a8ceeae` |
+| `submission/make_preview.py` | 10,170 | `9176e40e0e7f74d2` |

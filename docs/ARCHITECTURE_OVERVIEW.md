@@ -142,9 +142,11 @@ decision for MED-1, see `SUBMISSION_README.md`).
   renders as unavailable, never as zero or healthy; validation read
   failures revert rather than overstate quota.
 
-Known residual: **R-23 is OPEN** — cancel/revoke halves are
-mechanism-safe only and cumulative loss is unbounded. It is disclosed,
-not hidden (`SECURITY_REPORT.md`, `SUBMISSION_README.md`).
+Known residual: **R-23 is CLOSED on the R-23 closure unit only**
+(2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on
+old units (streams OFF), residual on legacy/unlatched units. It is
+disclosed, not hidden (`docs/LIMITATIONS.md` item 1,
+`evidence/r23-closure/RESULT.md`).
 
 ## ChallengeSponsor evidence path (separate from GasPass contracts)
 

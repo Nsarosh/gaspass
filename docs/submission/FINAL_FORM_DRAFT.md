@@ -30,7 +30,7 @@ floor) and the SDK import/install name is the published
 `gaspass-sdk` everywhere on the judge path.
 SDK published on npm as `gaspass-sdk` v0.1.25
 (https://www.npmjs.com/package/gaspass-sdk; `npm install gaspass-sdk`;
-preflight CLI `npx gaspass-sdk`). (The demo video v6 release, the public repo, and the hosted demo
+preflight CLI `npx gaspass-sdk`). (The demo video v7 release (2:47), the public repo, and the hosted demo
 https://nsarosh.github.io/gaspass/ are already live.) Owner final go + live-form screenshot
 remain hard gates (see `SUBMISSION_DAY_RUNBOOK.md`). Current evidence
 state: Foundry 1,891/0/0, SDK 748/748, app 1,445/1,445, detector 420/420,
@@ -364,12 +364,12 @@ hash into the form unless the form asks for a commit.)
 ```
 https://github.com/Nsarosh/gaspass/releases/tag/demo-v7
 Direct asset: https://github.com/Nsarosh/gaspass/releases/download/demo-v7/gaspass-demo-v7.mp4
-(2:49, 1080p60, captioned, synthesized sound, no voiceover; script: docs/DEMO_SCRIPT.md.
+(2:47, 167 s, 1080p60, captioned, synthesized sound, no voiceover; script: docs/DEMO_SCRIPT.md.
 Recording counts current at HEAD 197068b: Foundry 1,891/0/0, SDK 517/517,
 app 1,099/1,099, with npm gaspass-sdk v0.1.5, EIP-5792 wallet_sendCalls
 helper, explainable sponsor-risk indicators, Developer Playground
 (labelled simulation), agent-scoped sponsorship, and R-23 closed-scoped
-(closure unit only). Demo v5 remains as history.)
+(closure unit only). Demo v6 and earlier remain as history.)
 ```
 
 ## 6B. Hosted demo URL (filled — already public)

@@ -1,7 +1,11 @@
 # R-23 / Streams Hardening — Gap 2 (2026-12-12)
 
-> **R-23 remains OPEN (High). Streams remain OFF on the live Atlantic
-> deployment.** This document records local hardening evidence only.
+> **Update (2026-12-12): R-23 is CLOSED on the R-23 closure unit
+> only** (latch on, streams ON there only; OPEN-but-unarmed on old
+> units, residual on legacy/unlatched units — see §7 and
+> `evidence/r23-closure/RESULT.md`). The pre-closure record below is
+> kept as historical evidence: at that time R-23 remained OPEN
+> (High) and streams remained OFF on the live Atlantic deployment.
 > Nothing here enables streams, deploys anything, or changes the live
 > configuration. Code-fixed ≠ live-deployed: even a future code fix
 > closes R-23 only after an owner-approved redeploy, re-enumeration,

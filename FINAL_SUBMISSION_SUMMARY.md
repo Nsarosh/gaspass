@@ -137,8 +137,8 @@ tx hashes (`SUBMISSION_ROUTE_AND_READINESS.md`).
 2. Differentiation delivered: policy simulation, receipt-reconciliation
    verifier, quota explainability, judge-first README/architecture/
    quickstart/demo script. Repo (public) + LICENSE (MIT) are now
-   owner-approved; demo video v6 published as a GitHub Release asset
-   (demo-v6, owner-approved upload 2026-12-12; recording counts at
+   owner-approved; demo video v7 published as a GitHub Release asset
+   (demo-v7, 2:47/167 s, owner-approved upload 2026-12-12; recording counts at
    `197068b`: Foundry 1,891, SDK 517, app 1,099, npm v0.1.5 — current
    SDK 748, app 1,445, npm v0.1.25); hosted demo deployed 2026-12-11 (owner-approved) at
    https://nsarosh.github.io/gaspass/ — read-only GitHub Pages
@@ -148,9 +148,10 @@ tx hashes (`SUBMISSION_ROUTE_AND_READINESS.md`).
    UNCONFIGURED (streams OFF, no TrustRegistry), detector/D2
    unavailable live; not a live-health guarantee.
 3. Approved push executed and verified 2026-12-11 (Session 8):
-   https://github.com/Nsarosh/gaspass. Demo video v6 published
-   2026-12-12 (owner-approved): https://github.com/Nsarosh/gaspass/releases/tag/demo-v6
-   (v5/v4 remain as history).
+   https://github.com/Nsarosh/gaspass. Demo video v7 published
+   2026-12-12 (owner-approved): https://github.com/Nsarosh/gaspass/releases/tag/demo-v7
+   (direct asset https://github.com/Nsarosh/gaspass/releases/download/demo-v7/gaspass-demo-v7.mp4;
+   v6 and earlier remain as history).
    Hosted demo live 2026-12-11 (owner-approved):
    https://nsarosh.github.io/gaspass/ (read-only, LIVE read-only default).
    Owner decisions remaining: form team/contact details.

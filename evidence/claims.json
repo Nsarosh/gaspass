@@ -251,27 +251,28 @@
       "source": "docs/submission/FINAL_FORM_DRAFT.md header"
     },
     {
-      "id": "demo-v6-current",
+      "id": "demo-v7-current",
       "kind": "disclosure",
       "prediction": {
-        "expected": "v6 recording counts at HEAD 197068b (Foundry 1891/0/0, SDK 517/517, app 1099/1099 rendered); current SDK 748/748, app 1445/1445 disclosed"
+        "expected": "v7 recording counts at HEAD 197068b (Foundry 1891/0/0, SDK 517/517, app 1099/1099 rendered); current SDK 748/748, app 1445/1445 disclosed"
       },
       "receipt": null,
       "wei": {},
       "demo": {
-        "release": "https://github.com/Nsarosh/gaspass/releases/tag/demo-v6",
-        "asset": "gaspass-demo-v6.mp4",
-        "bytes": 16187916,
-        "sha256": "ae668ce39fbec2f4c62a444c7a030579d903825623b4eba9f556f1b1e811b134",
+        "release": "https://github.com/Nsarosh/gaspass/releases/tag/demo-v7",
+        "asset": "gaspass-demo-v7.mp4",
+        "bytes": 25074261,
+        "sha256": "d118cd4eeb7a478ff4061b6f7f26dba51c56425cd8aad8c9212f8457a2a1e8a5",
+        "durationSeconds": 167,
         "renderedFoundry": "1891/0/0",
         "renderedSdk": "517/517",
         "renderedApp": "1099/1099",
         "currentFoundry": "1891/0/0",
         "currentApp": "1445/1445",
         "currentSdk": "748/748",
-        "v6Uploaded": true
+        "v7Uploaded": true
       },
-      "outcome": "v6 rendered+uploaded 2026-12-12 (owner-approved), recording counts current at HEAD 197068b, npm gaspass-sdk v0.1.5, EIP-5792/sponsor-risk/playground scenes, agent-scoped, R-23 closed-scoped; v5 kept as history",
+      "outcome": "v7 rendered+uploaded 2026-12-12 (owner-approved), 167s/2:47, recording counts current at HEAD 197068b, npm gaspass-sdk v0.1.5, EIP-5792/sponsor-risk/playground scenes, agent-scoped, R-23 closed-scoped; v6 and earlier kept as history",
       "source": "docs/DEMO_SCRIPT.md + docs/DEMO_V6_STORYBOARD.md"
     }
   ]

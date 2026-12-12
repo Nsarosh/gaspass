@@ -61,10 +61,15 @@ check('organizer email: sent 2026-12-12, reply/registration/funding not claimed'
   emailClaim.email.replyReceived === false &&
   emailClaim.email.registrationDone === false &&
   emailClaim.email.fundingDone === false);
-// Demo v6 recording counts at HEAD 197068b; current counts moved in Round 10.
-const demoClaim = claims.claims.find(c => c.id === 'demo-v6-current');
-check('demo v6 uploaded, recording counts at HEAD 197068b, current counts disclosed',
-  !!demoClaim && demoClaim.demo.v6Uploaded === true &&
+// Demo v7 (167s) recording counts at HEAD 197068b; current counts moved since.
+const demoClaim = claims.claims.find(c => c.id === 'demo-v7-current');
+check('demo v7 uploaded (167s, release/asset/bytes/sha256), recording counts at HEAD 197068b, current counts disclosed',
+  !!demoClaim && demoClaim.demo.v7Uploaded === true &&
+  demoClaim.demo.release === 'https://github.com/Nsarosh/gaspass/releases/tag/demo-v7' &&
+  demoClaim.demo.asset === 'gaspass-demo-v7.mp4' &&
+  demoClaim.demo.durationSeconds === 167 &&
+  demoClaim.demo.bytes === 25074261 &&
+  demoClaim.demo.sha256 === 'd118cd4eeb7a478ff4061b6f7f26dba51c56425cd8aad8c9212f8457a2a1e8a5' &&
   demoClaim.demo.renderedFoundry === '1891/0/0' &&
   demoClaim.demo.renderedSdk === '517/517' &&
   demoClaim.demo.renderedApp === '1099/1099' &&

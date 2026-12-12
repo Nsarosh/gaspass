@@ -89,11 +89,10 @@ expected exit 1 under `bash -e`, fixed in follow-up commit).
 
 ## Current verified numbers
 
-Foundry 1,762 passed / 0 failed / 0 skipped (110 suites; fully green since
-Phase 8.5.96, incl. +34 Gap 4 GasPassNativeSponsor and +48 Gap 2
-R-23/streams hardening tests 2026-12-12); SDK 351/351 (21 files;
-bundler transport local/mock-proven, live unproven); app 747/747;
-detector 419/419; intelligence 59/59; monitor 59/59; WCAG 2.2 AA.
+Foundry 1,891 passed / 0 failed / 0 skipped (119 suites, 2026-12-12);
+SDK 748/748 (bundler transport local/mock-proven, live unproven);
+app 1,445/1,445; detector 420/420; intelligence 59/59; monitor 72/72;
+WCAG 2.2 AA. npm `gaspass-sdk@0.1.25` published (latest).
 Realistic QuotaEngine `check()` 57,109 gas (2,891 margin); paymaster
 23,520 B (1,056 B margin) as deployed. Elite hardening: 42 findings,
 34 fixed, 0 CRITICAL / 5 HIGH. Deployment live on Pharos Atlantic
@@ -101,6 +100,12 @@ Realistic QuotaEngine `check()` 57,109 gas (2,891 margin); paymaster
 (grant registered, op5 sponsored UserOp via direct handleOps, I1
 wei-exact; five live UserOps op1–op5). GasPassWillPayPolicy deployed
 as a parity-only policy ledger; Gap 4 registration-ready native
-sponsor undeployed/organizer-gated. R-23 remains OPEN (hardening
-evidence local), streams OFF. Bundle: 128 files (see MANIFEST.md).
-Demo v4 recording shows SDK 315, current 351.
+sponsor undeployed/organizer-gated. R-23 CLOSED on the R-23 closure
+unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed
+on old units (streams OFF), residual on legacy/unlatched units.
+Bundle: 136 files (see MANIFEST.md). Demo v7 (2:47, 167 s) is the
+current demo: https://github.com/Nsarosh/gaspass/releases/tag/demo-v7
+(direct asset
+https://github.com/Nsarosh/gaspass/releases/download/demo-v7/gaspass-demo-v7.mp4);
+its recording counts are disclosed as recording-time counts in
+`docs/DEMO_SCRIPT.md`, never as current.
