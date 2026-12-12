@@ -104,11 +104,16 @@ describe('checkpointLinkedStream receipt integrity (end to end, fake clients)', 
   const PAYMASTER = '0x3333333333333333333333333333333333333333' as Address;
   const CONTROLLER = '0x4444444444444444444444444444444444444444' as Address;
   const ACCOUNT = '0x5555555555555555555555555555555555555555' as Address;
+  const REGISTRY = '0x7777777777777777777777777777777777777777' as Address;
 
   function clients(receipt: unknown, hash: unknown = HASH) {
     const publicClient = {
+      getChainId: async () => 688689,
+      getCode: async () => '0x6000',
       readContract: async ({ functionName }: { functionName: string }) =>
-        functionName === 'streamOf'
+        functionName === 'registry'
+          ? REGISTRY
+          : functionName === 'streamOf'
           ? STREAM_ID
           : functionName === 'getStream'
             ? {
@@ -135,6 +140,7 @@ describe('checkpointLinkedStream receipt integrity (end to end, fake clients)', 
     const walletClient = {
       account: { address: ACCOUNT },
       chain: undefined,
+      getChainId: async () => 688689,
       writeContract: async () => hash,
     } as unknown as WalletClient;
     return { publicClient, walletClient, paymasterAddress: PAYMASTER, policyId: POLICY_ID, accountAddress: ACCOUNT };

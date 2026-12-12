@@ -421,6 +421,8 @@ beforeAll(async () => {
     accountAddress: d.accountAddress,
     paymasterAddress: u2.paymasterAddress,
     chain: d.publicClient.chain,
+    // Standalone writes default to Atlantic; anvil opts in explicitly (improve2 S1).
+    expectedChainId: 31337,
   });
 }, 180_000);
 

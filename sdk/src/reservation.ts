@@ -58,6 +58,19 @@
  * and `releaseExpired` still uses the absolute `expiresAt` — both are
  * execution-phase / off-chain-monitor concerns, not validation.
  *
+ * Chain/contract identity (improve2 S1): every write first verifies
+ * — against the LIVE endpoints, not caller-supplied objects — that
+ * both clients are on the expected chain (default Pharos Atlantic
+ * 688689; other deployments opt in via `expectedChainId`), that the
+ * ledger and its immutable registry/paymaster bindings hold code,
+ * and, for `reserve()`, that the configured paymaster is actually
+ * wired to this ledger (`paymaster.reservation() == address`) on
+ * the same registry/stream-controller unit. Reserving into a ledger
+ * validation never reads would report quota committed when it is
+ * not. Lifecycle writes deliberately do NOT require the paymaster
+ * binding, so cleanup stays possible after an unwire/rewire. See
+ * chainIdentity.ts for the policy and its honest limits.
+ *
  * The reservation amount for a UserOp is its worst-case cost — see
  * `computeWorstCaseCost` in userOp.ts (the paymaster's
  * `_checkGasBoundAndCost` figure, exactly replicable off-chain).
@@ -86,6 +99,16 @@ import {
   decodeSponsorshipError,
   GasPassErrorCode,
 } from './errors.js';
+import {
+  assertContractCode,
+  assertExpectedChainId,
+  assertSameAddress,
+  readIdentityAddress,
+  resolveExpectedChainId,
+  resolveWriteChain,
+  verifyChainIdentity,
+} from './chainIdentity.js';
+import { PHAROS_ATLANTIC_CHAIN_ID } from './config.js';
 import {
   MAX_UINT256,
   assertAddress,
@@ -155,6 +178,16 @@ export interface ReservationClientConfig {
   defaultTtlSeconds?: number;
   /** Chain for `writeContract` (defaults to the wallet client's chain). Explicit `undefined` is accepted (e.g. `publicClient.chain` on a chain-less client). */
   chain?: Chain | undefined;
+  /**
+   * Chain ID writes must land on, verified live (`eth_chainId` on
+   * both clients) before every write. Default: Pharos Atlantic
+   * (688689). A deployment on any other chain (local anvil, a
+   * future Pharos network) MUST set this explicitly — passing a
+   * `chain` object for another chain without it refuses, so chain
+   * identity is never silently caller-supplied. The main `GasPass`
+   * client passes its configured chainId through automatically.
+   */
+  expectedChainId?: number | undefined;
 }
 
 export interface SweepResult {
@@ -350,6 +383,19 @@ export class GasPassReservationClient {
   private readonly paymasterAddress: Address | undefined;
   private readonly defaultTtlSeconds: number;
   private readonly chain: Chain | undefined;
+  private readonly expectedChainIdConfig: number | undefined;
+  /** Chain object from the last successful identity verification. */
+  private verifiedWriteChain: Chain | undefined;
+  /**
+   * Cached contract-identity verification per strictness mode. The
+   * ledger's registry/paymaster/streamController bindings are
+   * immutable, so they are verified once per client; the LIVE chain
+   * ids and (for reserve) the mutable paymaster wiring are
+   * re-verified on every write regardless of this cache.
+   */
+  private identityCache: Partial<
+    Record<'reserve' | 'lifecycle', Promise<{ streamController: Address }>>
+  > = {};
   /** Per-user write mutex: chains concurrent writes so same-hash reserves serialize. */
   private readonly writeQueues = new Map<string, Promise<unknown>>();
 
@@ -365,6 +411,7 @@ export class GasPassReservationClient {
     assertNoUnknownKeys(config, 'GasPassReservationClient config', [
       'publicClient', 'walletClient', 'reservationAddress', 'policyId',
       'accountAddress', 'paymasterAddress', 'defaultTtlSeconds', 'chain',
+      'expectedChainId',
     ]);
     if (
       config.publicClient === null ||
@@ -395,6 +442,136 @@ export class GasPassReservationClient {
     }
     this.defaultTtlSeconds = ttl;
     this.chain = config.chain ?? (config.walletClient.chain as Chain | undefined);
+    this.expectedChainIdConfig =
+      config.expectedChainId === undefined
+        ? undefined
+        : assertExpectedChainId(config.expectedChainId, 'GasPassReservationClient');
+    if (this.expectedChainIdConfig !== undefined) {
+      // An explicitly configured expectation must already agree with
+      // every declared chain object — that inconsistency is a wiring
+      // bug, refused at construction. (With no explicit expectation
+      // the Atlantic default is enforced at write time instead, so
+      // read-only use of the client is unaffected.)
+      resolveExpectedChainId(this.chainIdentityConfig());
+    }
+  }
+
+  private chainIdentityConfig() {
+    return {
+      publicClient: this.publicClient,
+      walletClient: this.walletClient,
+      chain: this.chain,
+      expectedChainId: this.expectedChainIdConfig,
+      what: 'GasPassReservationClient',
+    };
+  }
+
+  /** Chain ID writes must land on (default Pharos Atlantic 688689). */
+  get expectedChainId(): number {
+    return this.expectedChainIdConfig ?? PHAROS_ATLANTIC_CHAIN_ID;
+  }
+
+  /**
+   * Fail-closed identity verification before a write (improve2 S1).
+   * Live chain ids are checked on EVERY call; contract identity
+   * (code existence + immutable bindings, plus the paymaster unit
+   * binding for `reserve`) is verified once per client and cached.
+   * `reserve` additionally re-reads the mutable
+   * `paymaster.reservation()` wiring on every call: creating a
+   * commitment in a ledger the paymaster no longer reads must
+   * refuse, while lifecycle cleanup after an unwire must not.
+   */
+  private async verifyWriteIdentity(
+    mode: 'reserve' | 'lifecycle',
+  ): Promise<{ streamController: Address }> {
+    this.requireConfigured();
+    const { writeChain } = await verifyChainIdentity(this.chainIdentityConfig());
+    this.verifiedWriteChain = writeChain;
+    const cached = this.identityCache[mode] ?? (mode === 'lifecycle' ? this.identityCache.reserve : undefined);
+    let identity: { streamController: Address };
+    if (cached !== undefined) {
+      identity = await cached;
+    } else {
+      const pending = this.verifyContractIdentity(mode);
+      this.identityCache[mode] = pending;
+      try {
+        identity = await pending;
+      } catch (err) {
+        // Do not cache failures: fixing the wiring and retrying on
+        // the same client must be possible.
+        if (this.identityCache[mode] === pending) delete this.identityCache[mode];
+        throw err;
+      }
+    }
+    if (mode === 'reserve' && this.paymasterAddress !== undefined) {
+      const wired = await readIdentityAddress(
+        this.publicClient,
+        this.paymasterAddress,
+        gasPassPaymasterAbi,
+        'reservation',
+        'paymaster.reservation()',
+        { allowZero: true },
+      );
+      assertSameAddress(
+        wired,
+        this.reservationAddress,
+        `Paymaster ${this.paymasterAddress} is wired to reservation ledger ${wired}, not ${this.reservationAddress}. Reserving here would commit quota in a ledger paymaster validation never reads; refusing to reserve. Wire the paymaster to this ledger (paymaster.setReservation) or pass the ledger it is wired to.`,
+        { paymasterAddress: this.paymasterAddress },
+      );
+    }
+    return identity;
+  }
+
+  /** One-time contract identity: code + immutable bindings (+ unit binding for reserve). */
+  private async verifyContractIdentity(
+    mode: 'reserve' | 'lifecycle',
+  ): Promise<{ streamController: Address }> {
+    const what = 'GasPassReservationClient';
+    await assertContractCode(this.publicClient, this.reservationAddress, 'SponsorshipReservation', what);
+    const registry = await readIdentityAddress(
+      this.publicClient, this.reservationAddress, gasPassReservationAbi, 'registry', 'reservation.registry()',
+    );
+    await assertContractCode(this.publicClient, registry, 'GasPassRegistry (reservation.registry())', what);
+    const storedPaymaster = await readIdentityAddress(
+      this.publicClient, this.reservationAddress, gasPassReservationAbi, 'paymaster', 'reservation.paymaster()',
+    );
+    await assertContractCode(this.publicClient, storedPaymaster, 'GasPassPaymaster (reservation.paymaster())', what);
+    const streamController = await readIdentityAddress(
+      this.publicClient, this.reservationAddress, gasPassReservationAbi, 'streamController',
+      'reservation.streamController()', { allowZero: true },
+    );
+    if (streamController !== zeroAddress) {
+      await assertContractCode(this.publicClient, streamController, 'GasStreamController (reservation.streamController())', what);
+    }
+    if (this.paymasterAddress !== undefined) {
+      await assertContractCode(this.publicClient, this.paymasterAddress, 'GasPassPaymaster', what);
+      if (mode === 'reserve') {
+        // Same-unit binding: the paymaster that will validate/settle
+        // must share this ledger's registry and stream controller.
+        // (reservation.paymaster() is the deploy-time settle leg and
+        // is deliberately NOT required to equal paymasterAddress: a
+        // paymaster wired to this ledger settles via the policy leg.
+        // The live wiring itself is re-read on every reserve above.)
+        const paymasterRegistry = await readIdentityAddress(
+          this.publicClient, this.paymasterAddress, gasPassPaymasterAbi, 'registry', 'paymaster.registry()',
+        );
+        assertSameAddress(
+          paymasterRegistry, registry,
+          `Paymaster ${this.paymasterAddress} is on registry ${paymasterRegistry}, but reservation ledger ${this.reservationAddress} is bound to registry ${registry}. They are not the same GasPass unit; refusing to reserve.`,
+          { paymasterAddress: this.paymasterAddress, reservationAddress: this.reservationAddress },
+        );
+        const paymasterController = await readIdentityAddress(
+          this.publicClient, this.paymasterAddress, gasPassPaymasterAbi, 'streamController',
+          'paymaster.streamController()', { allowZero: true },
+        );
+        assertSameAddress(
+          paymasterController, streamController,
+          `Paymaster ${this.paymasterAddress} uses stream controller ${paymasterController}, but reservation ledger ${this.reservationAddress} is bound to ${streamController}. Stream quota would be read from a different controller than the reservation checks; refusing to reserve.`,
+          { paymasterAddress: this.paymasterAddress, reservationAddress: this.reservationAddress },
+        );
+      }
+    }
+    return { streamController };
   }
 
   get address(): Address {
@@ -486,8 +663,13 @@ export class GasPassReservationClient {
         functionName,
         args: args as never,
         account,
-        // viem requires an explicit chain (or null = use the wallet client's chain).
-        chain: this.chain ?? (this.walletClient.chain as Chain | undefined) ?? null,
+        // Bind the transaction to the identity-verified chain object.
+        // `null` (wallet-chosen chain) is never used: the wallet
+        // switching chains between verification and signing must
+        // surface as a viem chain-mismatch, not a wrong-chain write.
+        chain:
+          this.verifiedWriteChain ??
+          resolveWriteChain(this.chainIdentityConfig(), resolveExpectedChainId(this.chainIdentityConfig())),
       });
     } catch (err) {
       throw decodeSponsorshipError(err);
@@ -548,15 +730,26 @@ export class GasPassReservationClient {
         `ttlSeconds must be an integer in 1..${MAX_RESERVATION_TTL_SECONDS} (contract MAX_RESERVATION_TTL), got: ${String(ttlSeconds)}.`,
       );
     }
+    // Identity before any read that drives the write (improve2 S1):
+    // configured, live chain ids, contract code/bindings, and the
+    // paymaster's live wiring to this ledger.
+    this.requireConfigured();
+    const identity = await this.verifyWriteIdentity('reserve');
     const streamId =
       options?.streamId === undefined
         ? this.paymasterAddress === undefined
           ? (`0x${'00'.repeat(32)}` as Hex)
           : await readLinkedStreamId(this.publicClient, this.paymasterAddress, this.policyId, this.accountAddress)
         : assertBytes32(options.streamId, 'streamId');
+    if (streamId !== (`0x${'00'.repeat(32)}` as Hex) && identity.streamController === zeroAddress) {
+      throw new ReservationError(
+        `Reservation names stream ${streamId}, but ledger ${this.reservationAddress} has no stream controller wired (reservation.streamController() is address(0)); the contract would revert ReservationStreamNotConfigured. Refusing before sending.`,
+        GasPassErrorCode.RESERVATION_ERROR,
+        { details: { streamId, reservationAddress: this.reservationAddress } },
+      );
+    }
 
     return this.withWriteLock(async () => {
-      this.requireConfigured();
       // Duplicate / replay protection (client-side): re-checked inside
       // the lock so two concurrent reserves for the same hash cannot
       // both pass. The contract enforces the same rule on-chain.
@@ -599,6 +792,21 @@ export class GasPassReservationClient {
           { details: { userOpHash: hash, status: created.status } },
         );
       }
+      // Wiring continuity (improve2 S1): if the paymaster was
+      // unwired/rewired while the reserve mined, the commitment now
+      // sits in a ledger validation does not read — report failure,
+      // never a committed reservation.
+      if (this.paymasterAddress !== undefined) {
+        const wired = await readIdentityAddress(
+          this.publicClient, this.paymasterAddress, gasPassPaymasterAbi, 'reservation',
+          'paymaster.reservation()', { allowZero: true },
+        );
+        assertSameAddress(
+          wired, this.reservationAddress,
+          `Reservation ${hash} mined, but paymaster ${this.paymasterAddress} is now wired to ledger ${wired}, not ${this.reservationAddress}; the commitment is invisible to validation. Refusing to report quota as committed.`,
+          { userOpHash: hash, paymasterAddress: this.paymasterAddress },
+        );
+      }
       return created;
     });
   }
@@ -613,6 +821,10 @@ export class GasPassReservationClient {
   async markValidated(userOpHash: Hex): Promise<Reservation> {
     const hash = assertBytes32(userOpHash, 'userOpHash');
     return this.withWriteLock(async () => {
+      // Chain/contract identity before the read that drives this
+      // write; skipped when unconfigured so the existing
+      // not-found semantics for address(0) are preserved.
+      if (this.configured) await this.verifyWriteIdentity('lifecycle');
       const existing = await this.getReservation(hash);
       if (existing === null) {
         throw new ReservationNotFoundError(`No reservation exists for userOpHash ${hash}.`, {
@@ -643,6 +855,10 @@ export class GasPassReservationClient {
   async release(userOpHash: Hex): Promise<Reservation> {
     const hash = assertBytes32(userOpHash, 'userOpHash');
     return this.withWriteLock(async () => {
+      // Chain/contract identity before the read that drives this
+      // write; skipped when unconfigured so the existing
+      // not-found semantics for address(0) are preserved.
+      if (this.configured) await this.verifyWriteIdentity('lifecycle');
       const existing = await this.getReservation(hash);
       if (existing === null) {
         throw new ReservationNotFoundError(`No reservation exists for userOpHash ${hash}.`, {
@@ -669,6 +885,10 @@ export class GasPassReservationClient {
   async releaseExpired(userOpHash: Hex): Promise<Reservation> {
     const hash = assertBytes32(userOpHash, 'userOpHash');
     return this.withWriteLock(async () => {
+      // Chain/contract identity before the read that drives this
+      // write; skipped when unconfigured so the existing
+      // not-found semantics for address(0) are preserved.
+      if (this.configured) await this.verifyWriteIdentity('lifecycle');
       const existing = await this.getReservation(hash);
       if (existing === null) {
         throw new ReservationNotFoundError(`No reservation exists for userOpHash ${hash}.`, {
@@ -706,6 +926,10 @@ export class GasPassReservationClient {
       throw new ConfigurationError('markFailed requires a non-empty reason string of at most 256 characters (it is stored on-chain).');
     }
     return this.withWriteLock(async () => {
+      // Chain/contract identity before the read that drives this
+      // write; skipped when unconfigured so the existing
+      // not-found semantics for address(0) are preserved.
+      if (this.configured) await this.verifyWriteIdentity('lifecycle');
       const existing = await this.getReservation(hash);
       if (existing === null) {
         throw new ReservationNotFoundError(`No reservation exists for userOpHash ${hash}.`, {
@@ -879,6 +1103,12 @@ export class GasPassReservationClient {
       throw new ConfigurationError(
         `sweepExpired accepts at most 1000 hashes per call (got ${userOpHashes.length}); each sweep is a transaction — batch deliberately.`,
       );
+    }
+    if (this.configured) {
+      // A wrong-chain/wrong-contract sweep must refuse outright, not
+      // report every hash as an individual failure (improve2 S1).
+      // Each releaseExpired below re-verifies the live chain ids.
+      await this.verifyWriteIdentity('lifecycle');
     }
     const results: SweepResult[] = [];
     const seen = new Set<string>();

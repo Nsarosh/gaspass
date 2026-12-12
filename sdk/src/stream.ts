@@ -49,6 +49,19 @@
  * This module only READS the link (`paymaster.streamOf`) and the
  * controller address (`paymaster.streamController()`); the paymaster
  * remains the authority on which stream a (policy, user) is bound to.
+ *
+ * Chain/contract identity (improve2 S1): before the link is even
+ * read, both clients' LIVE chain ids must equal the expected chain
+ * (default Pharos Atlantic 688689; other deployments opt in via
+ * `expectedChainId`), the paymaster must hold code and report a
+ * non-zero registry with code, and a wired controller must hold
+ * code and share the paymaster's registry (same GasPass unit).
+ * Without this, a wrong-chain endpoint reporting "no stream linked"
+ * would silently turn a stream-backed op base-only, and a
+ * wrong-unit controller could materialise a foreign stream. After
+ * mining, the link and controller wiring are re-read: a re-link
+ * mid-flight must not be reported as checkpointing the new stream.
+ * See chainIdentity.ts.
  */
 import {
   zeroAddress,
@@ -61,6 +74,14 @@ import {
   type WalletClient,
 } from 'viem';
 import { gasPassPaymasterAbi, gasStreamControllerAbi } from './inspection-abis.generated.js';
+import {
+  assertContractCode,
+  assertExpectedChainId,
+  assertSameAddress,
+  readIdentityAddress,
+  resolveExpectedChainId,
+  verifyChainIdentity,
+} from './chainIdentity.js';
 import { ConfigurationError, decodeSponsorshipError, StreamError } from './errors.js';
 import { readLinkedStreamId } from './reservation.js';
 import {
@@ -87,6 +108,15 @@ export interface CheckpointLinkedStreamConfig {
   accountAddress: Address;
   /** Chain for `writeContract` (defaults to the wallet client's chain). */
   chain?: Chain;
+  /**
+   * Chain ID the checkpoint must land on, verified live
+   * (`eth_chainId` on both clients) before any read. Default:
+   * Pharos Atlantic (688689). A deployment on any other chain
+   * MUST set this explicitly — a `chain` object alone does not
+   * opt in. The main `GasPass` client passes its configured
+   * chainId through automatically.
+   */
+  expectedChainId?: number | undefined;
 }
 
 /** Outcome of one `checkpointLinkedStream` call. */
@@ -142,7 +172,7 @@ export async function checkpointLinkedStream(
   // checkpoint (or skip) some other link.
   assertNoUnknownKeys(config, 'checkpointLinkedStream config', [
     'publicClient', 'walletClient', 'paymasterAddress', 'policyId',
-    'accountAddress', 'chain',
+    'accountAddress', 'chain', 'expectedChainId',
   ]);
   const { publicClient, walletClient } = config;
   if (
@@ -158,6 +188,25 @@ export async function checkpointLinkedStream(
   const paymasterAddress = assertNonZeroAddress(config.paymasterAddress, 'paymasterAddress');
   const policyId = assertNonZeroBytes32(config.policyId, 'policyId');
   const user = assertNonZeroAddress(config.accountAddress, 'accountAddress');
+  if (config.expectedChainId !== undefined) {
+    assertExpectedChainId(config.expectedChainId, 'checkpointLinkedStream');
+    resolveExpectedChainId({
+      publicClient, walletClient, chain: config.chain,
+      expectedChainId: config.expectedChainId, what: 'checkpointLinkedStream',
+    });
+  }
+
+  // Chain/contract identity BEFORE the link read (improve2 S1): a
+  // wrong-chain "no stream linked" answer must refuse, not no-op.
+  const { writeChain } = await verifyChainIdentity({
+    publicClient, walletClient, chain: config.chain,
+    expectedChainId: config.expectedChainId, what: 'checkpointLinkedStream',
+  });
+  await assertContractCode(publicClient, paymasterAddress, 'GasPassPaymaster', 'checkpointLinkedStream');
+  const registry = await readIdentityAddress(
+    publicClient, paymasterAddress, gasPassPaymasterAbi, 'registry', 'paymaster.registry()',
+  );
+  await assertContractCode(publicClient, registry, 'GasPassRegistry (paymaster.registry())', 'checkpointLinkedStream');
 
   // The paymaster is the authority on the link: read it fresh, every
   // call — a re-link / unlink between calls must be honoured.
@@ -174,6 +223,16 @@ export async function checkpointLinkedStream(
     return { streamId, checkpointed: false };
   }
 
+  await assertContractCode(publicClient, controllerAddress, 'GasStreamController', 'checkpointLinkedStream');
+  const controllerRegistry = await readIdentityAddress(
+    publicClient, controllerAddress, gasStreamControllerAbi, 'registry', 'streamController.registry()',
+  );
+  assertSameAddress(
+    controllerRegistry, registry,
+    `Stream controller ${controllerAddress} is bound to registry ${controllerRegistry}, but paymaster ${paymasterAddress} is on registry ${registry}. They are not the same GasPass unit; refusing to checkpoint a foreign unit's stream.`,
+    { controllerAddress, paymasterAddress },
+  );
+
   const account = walletClient.account;
   if (!account) {
     throw new ConfigurationError(
@@ -189,7 +248,8 @@ export async function checkpointLinkedStream(
       functionName: 'checkpointStream',
       args: [streamId],
       account,
-      chain: config.chain ?? (walletClient.chain as Chain | undefined) ?? null,
+      // Identity-verified chain object; never wallet-chosen (`null`).
+      chain: writeChain,
     });
   } catch (err) {
     throw decodeSponsorshipError(err);
@@ -292,6 +352,23 @@ export async function checkpointLinkedStream(
     checkpointAt === 0n
   ) {
     throw malformed('cap/rate/window/checkpoint accounting');
+  }
+  // Link/wiring continuity (improve2 S1): the stream materialised
+  // must still be the stream this (policy, user) is linked to, on
+  // the same controller, at reporting time.
+  const linkedNow = await readLinkedStreamId(publicClient, paymasterAddress, policyId, user);
+  if (linkedNow.toLowerCase() !== streamId.toLowerCase()) {
+    throw new StreamError(
+      `checkpointStream(${streamId}) mined, but (policy, user) is now linked to stream ${linkedNow}; refusing to report the checkpoint as materialising the currently linked stream.`,
+      { details: { hash, streamId, linkedNow } },
+    );
+  }
+  const controllerNow = await readStreamControllerAddress(publicClient, paymasterAddress);
+  if (controllerNow.toLowerCase() !== controllerAddress.toLowerCase()) {
+    throw new StreamError(
+      `checkpointStream(${streamId}) mined on controller ${controllerAddress}, but the paymaster is now wired to controller ${controllerNow}; refusing to report the checkpoint against the current wiring.`,
+      { details: { hash, streamId, controllerAddress, controllerNow } },
+    );
   }
   return { streamId, checkpointed: true, hash, receipt };
 }

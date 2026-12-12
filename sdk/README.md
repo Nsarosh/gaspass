@@ -192,6 +192,20 @@ await client.sweepExpired([userOpHash]);      // permissionless, per-hash outcom
   protection is enforced both client-side (a per-(policy, user) mutex
   + `hasReservation` check) and on-chain (a hash can never be reserved
   twice, any non-`None` status reverts).
+- **Chain/contract identity (standalone clients):** every reservation
+  or stream-checkpoint write first verifies the LIVE chain id
+  (`eth_chainId` on both clients) against the expected chain —
+  Pharos Atlantic (688689) by default — plus code existence and
+  unit bindings (`paymaster.reservation()` must be this ledger to
+  reserve; lifecycle cleanup still works after an unwire). The main
+  `GasPass` client passes its configured `chainId` through, so its
+  consumers are unaffected. **Migration:** a standalone
+  `GasPassReservationClient` / `checkpointLinkedStream` deployment
+  on another chain (e.g. local anvil) must now pass
+  `expectedChainId: <id>` explicitly (a `chain` object alone no
+  longer opts in), and clients must be real viem clients
+  (`getChainId`/`getCode` are required for writes; reads are
+  unaffected).
 - Typed errors: `RESERVATION_ALREADY_EXISTS`,
   `RESERVATION_NOT_FOUND`, `RESERVATION_INVALID_STATUS`,
   `RESERVATION_INVALID_AMOUNT`, `RESERVATION_EXPIRY_INVALID`,
