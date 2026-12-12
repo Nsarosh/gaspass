@@ -1,5 +1,17 @@
 # CHANGELOG — GasPass
 
+## Native sponsor lifecycle + Atlantic deploy (2026-12-12)
+
+- **SponsorRegistry lifecycle wired** into `GasPassNativeSponsor`
+  (owner-only `setVaultMaxGasPrice`, `fundAndLock`, `requestVaultExit`,
+  `claimVaultExit`, `sweepNative`, `vaultStatus`, payable `receive()`;
+  +30 lifecycle tests, Foundry **1,942/0/0**, 123 suites).
+- **Deployed on Atlantic** at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` (owner wallet A), registry cap
+  **10 gwei** set before funding, source verified on pharosscan;
+  total cost 0.003111988 PROS. Locked balance 0 — organizer funding
+  pending, live native sponsorship NOT proven
+  (`evidence/native-sponsor-deploy/RESULT.md`).
+
 ## Bug-hunt integration + npm 0.1.29 (2026-12-12)
 
 - **Bug hunt:** signUnsignedUserOp hash binding (High), app

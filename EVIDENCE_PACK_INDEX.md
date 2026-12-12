@@ -129,8 +129,8 @@ preserved as history, not rewritten.
 ## Consistency state at HEAD (2026-12-11; supersedes the
 Phase 8.5.97 / 8.5.96 / 8.5.89 states)
 
-- Foundry `forge test`: **1,912 passed / 0 failed / 0 skipped (1,912)**,
-  121 suites, exit 0 — fully green (1,680 before the 2026-12-12 gap
+- Foundry `forge test`: **1,942 passed / 0 failed / 0 skipped (1,942)**,
+  123 suites, exit 0 — fully green (1,680 before the 2026-12-12 gap
   work; +34 Gap 4 GasPassNativeSponsor tests, +48 Gap 2 R-23/streams
   hardening tests). Phase 8.5.96 fixed all 56 former
   (1,527), Phase 8.5.97 added 35 native-adapter tests and the
@@ -176,7 +176,7 @@ Phase 8.5.97 / 8.5.96 / 8.5.89 states)
   `docs/submission/FULL_STACK_REDEPLOY_PLAN.md` §8; no 'clean' claim.
   CI workflow (`.github/workflows/ci.yml`, 6 jobs: SDK, judge repro,
   app, clone-smoke, detector+monitor+adversarial, Foundry exact green
-  gate ≥1,912/0/0; ABI-drift + coverage manifest, contract-size,
+  gate ≥1,942/0/0; ABI-drift + coverage manifest, contract-size,
   CSP exact-directive, evidence-index and adversarial-baseline
   gates; actions SHA-pinned) — badge in
   `README.md` reflects the latest `main` run; public repo live at

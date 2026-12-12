@@ -1,0 +1,19 @@
+{
+  "chainId": 688689,
+  "expectedChainId": 688689,
+  "gasPassNativeSponsor": "0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3",
+  "owner": "0xbFF6Ac7d106a8cE6c37F525DcA59A8F7f1A19E54",
+  "protocolCaller": "0x0000000000000000000000000000000000000000",
+  "senderCallerAllowed": true,
+  "sponsorRegistry": "0x6971878D08a820dCd2ac83a879752788aDE4F6C5",
+  "vaultMaxGasPriceWei": 10000000000,
+  "deployTx": "0x8cb450ea7f78129fb3f708d4d6d93925bdaf4988cdc94abd505700e52ae79b58",
+  "deployBlock": 34505209,
+  "setSponsorRegistryTx": "0xfe1fb4a63bded409c8e76b4550510dd9fe0031c8f6462865073c3138874984ef",
+  "setVaultMaxGasPriceTx": "0x68d7ed09c33defe5c0d82e7906f86bbc54791c7d001e58670de7d49092c9585b",
+  "totalCostWei": "3111988003111988",
+  "lockedBalanceWei": "0",
+  "explorerVerified": true,
+  "evidence": "evidence/native-sponsor-deploy/RESULT.md",
+  "note": "Deployed + registry cap 10 gwei set 2026-12-12; locked balance 0, organizer funding pending; live native sponsorship NOT proven."
+}

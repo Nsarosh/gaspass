@@ -281,7 +281,7 @@ export const FAQ_ENTRIES: readonly FaqEntry[] = [
     id: 'native-willpay',
     category: 'Why',
     question: 'Why not just use Pharos native sponsorship (type 0x53 / willPay)?',
-    answer: 'Today there is nothing public to integrate against: official sources publish no willPay interface, and payer registration plus locked-balance funding in the SponsorRegistry are organizer-gated (~200 PROS water level) — requested by email 2026-12-12, no reply as of the last check, nothing funded. The native adapter is therefore honestly scoped: a deployed parity-only policy ledger (holds no funds, pays no gas) plus a registration-ready ISponsor.willPay sponsor that is undeployed/unregistered/unfunded. The ERC-4337 path is the one proven live.',
+    answer: 'Today there is nothing public to integrate against: official sources publish no willPay interface, and payer registration plus locked-balance funding in the SponsorRegistry are organizer-gated (~200 PROS water level) — requested by email 2026-12-12; organizer replied with the Track 1 path (deploy + set cap + reply with address), funding still pending, nothing funded yet. The native adapter is therefore honestly scoped: a deployed parity-only policy ledger (holds no funds, pays no gas) plus an ISponsor.willPay sponsor deployed 2026-12-12 at 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3 with registry cap 10 gwei set, locked balance 0 and organizer funding pending. The ERC-4337 path is the one proven live.',
     keywords: 'native willpay 0x53 sponsorregistry pros registration',
     source: 'docs/NATIVE_WILLPAY_ADAPTER.md',
   },

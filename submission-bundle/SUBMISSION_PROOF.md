@@ -12,7 +12,7 @@ index with an offline verifier: `evidence/claims.json` +
 Counts on this page were re-measured 2026-12-12 (bug-hunt integration recount): SDK **808/808** (42 files, `npm --prefix sdk test`, exit 0),
 dashboard app **1,492/1,492** (sum of the 25 suites in
 `npm --prefix app test`, exit 0 — see the recount note in §6), Foundry
-**1,912/0/0** as recorded in `README.md` / `SUBMISSION_README.md`
+**1,942/0/0** as recorded in `README.md` / `SUBMISSION_README.md`
 (re-run: `forge test`, see §5).
 
 ## 1. Network
@@ -104,10 +104,11 @@ deploy tx
 It is an own-funded policy **ledger**: it holds no funds and pays no
 gas. It demonstrates Decision 0/8/9 parity of policy behaviour only.
 **No live native type-`0x53` sponsorship through GasPass is claimed**;
-payer registration and locked-balance funding are organizer-gated and
-were not performed. The registration-ready `GasPassNativeSponsor` is
-undeployed, unregistered, and unfunded (`docs/LIMITATIONS.md` item
-11).
+locked-balance funding is organizer-gated and still pending. The
+`GasPassNativeSponsor` was deployed 2026-12-12 at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` with the
+SponsorRegistry cap set to 10 gwei and source verified on pharosscan
+(locked balance 0; `evidence/native-sponsor-deploy/RESULT.md`,
+`docs/LIMITATIONS.md` item 11).
 
 ## 3. ChallengeSponsor boundary + control (native type `0x53`)
 
@@ -200,7 +201,7 @@ Full suites (prerequisites and exact order in `docs/QUICKSTART.md`
 export PATH="$HOME/.foundry/bin:$PATH"
 git submodule update --init --recursive
 forge build
-forge test                       # Foundry 1,912 passed / 0 failed / 0 skipped
+forge test                       # Foundry 1,942 passed / 0 failed / 0 skipped
 npm --prefix sdk test            # SDK 808/808 (42 files)
 npm --prefix sdk run typecheck && npm --prefix sdk run typecheck:examples
 npm --prefix app test            # app 1,492/1,492 (25 suites)
@@ -235,7 +236,7 @@ uxRoutes 34 + uxA11yPerf 45) = **1,401**, + 44 Premium/Exchange
 design-system checks (designSystem 93 -> 137) = 1,445, + 1 S2 integrity typo-guard check (policySimulation 19 -> 20) = **1,446** (25 suites,
 exit 0, re-measured 2026-12-12 daily improve round; the earlier
 "24 suites" label undercounted the 25 `test:*` scripts already
-present at the 1,401 headline); + 4 A-Z audit S2 formatWeiShort checks = **1,450** (25 suites, exit 0, re-measured 2026-12-12 A-Z audit integration); + 20 S2 app integrity checks (detectorFeed +12, aiIntelligence +5, hardening +3) = **1,470** (25 suites, exit 0, 2026-12-12 S2 integrity-hunt integration); + 22 bug-hunt app checks (aiIntelligence +6, detectorFeed +5, playground +3, hardening +8) = **1,492** (25 suites, exit 0, 2026-12-12 bug hunt). Foundry 1,912 = 1,908 + 4 bug-hunt contract tests (paused-stream quota readers, unlimited-policy scoped grant, local-script chain guard); Foundry 1,908 = 1,896 + 12 improve2 native-prep tests (willPay caller-binding, deploy script, ERC-165/batch grants); 1,896 = 1,891 + 5 net A-Z audit S1 tests (guardian freeze-only, stream accrual saturation, local-script chain guards, size gate; 121 suites, `docs/AZ_AUDIT_S1_CONTRACTS.md`); 1,891 = 1,830 + 26 Round 4
+present at the 1,401 headline); + 4 A-Z audit S2 formatWeiShort checks = **1,450** (25 suites, exit 0, re-measured 2026-12-12 A-Z audit integration); + 20 S2 app integrity checks (detectorFeed +12, aiIntelligence +5, hardening +3) = **1,470** (25 suites, exit 0, 2026-12-12 S2 integrity-hunt integration); + 22 bug-hunt app checks (aiIntelligence +6, detectorFeed +5, playground +3, hardening +8) = **1,492** (25 suites, exit 0, 2026-12-12 bug hunt). Foundry 1,942 = 1,912 + 30 native-sponsor lifecycle tests (SponsorRegistry setMaxGasPrice/withdraw/claim/receive wiring, 2026-12-12); 1,912 = 1,908 + 4 bug-hunt contract tests (paused-stream quota readers, unlimited-policy scoped grant, local-script chain guard); Foundry 1,908 = 1,896 + 12 improve2 native-prep tests (willPay caller-binding, deploy script, ERC-165/batch grants); 1,896 = 1,891 + 5 net A-Z audit S1 tests (guardian freeze-only, stream accrual saturation, local-script chain guards, size gate; 123 suites, `docs/AZ_AUDIT_S1_CONTRACTS.md`); 1,891 = 1,830 + 26 Round 4
 contracts-deepening tests (25 adversarial/fuzz pins + 1 invariant suite
 of 4 invariants counted as forge counts them; `docs/ROUND4_CONTRACTS_SECURITY.md`)
 + 13 Round 6 quota-retroactive + 22 Round 8 defender/allowlist/
@@ -290,7 +291,7 @@ Intelligence 59 = 40 + 19 Round 7 adversarial; monitor 72 = 60
   stream-settled I1 proven live on the closure unit only (direct
   `handleOps`; bundler unproven).
 - **Demo video v7 recording counts** (rendered Foundry 1,891 / SDK
-  517 / app 1,099 at HEAD `197068b`; current Foundry 1,912 / SDK 808 /
+  517 / app 1,099 at HEAD `197068b`; current Foundry 1,942 / SDK 808 /
   app 1,492, monitor 72) — disclosed in
   `docs/DEMO_SCRIPT.md`; v7 (2:47) is public, v6 and earlier are history. The SDK is
   published on npm as `gaspass-sdk` v0.1.29 (latest, registry-verified

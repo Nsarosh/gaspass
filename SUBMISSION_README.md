@@ -276,7 +276,7 @@ provenance/settlement integrity, RPC dedupe). Demonstrably stronger,
 ## Test evidence (Session 4 integration, coordinator-verified 2026-12-11;
 Foundry/detector labelled by measurement commit)
 
-- **Foundry: 1,912 passed / 0 failed / 0 skipped (1,912 total, 121 suites; +35 native-adapter tests Phase 8.5.97, +29 Day 1 S1-02/03/04 security-fix tests, +34 Gap 4 GasPassNativeSponsor tests, +48 Gap 2 R-23/streams hardening tests, +26 Round 4, +13 Round 6, +22 Round 8 tests, 2026-12-12)**,
+- **Foundry: 1,942 passed / 0 failed / 0 skipped (1,942 total, 123 suites; +35 native-adapter tests Phase 8.5.97, +29 Day 1 S1-02/03/04 security-fix tests, +34 Gap 4 GasPassNativeSponsor tests, +48 Gap 2 R-23/streams hardening tests, +26 Round 4, +13 Round 6, +22 Round 8 tests, 2026-12-12)**,
   exit 0 — fully green since Phase 8.5.96, which fixed all
   56 former failures + 2 skips (21 test-rig setup, 35 outdated
   expectations, 0 contract bugs; changes only under `tests/`, no
@@ -362,7 +362,7 @@ Foundry/detector labelled by measurement commit)
 - **Key rotation is the user's action** and remains outstanding
   (recommended because a key was pasted in chat; no secret is
   reproduced here).
-- Foundry suite is fully green (1,912/0/0; green since Phase 8.5.96, native adapter added Phase 8.5.97); that
+- Foundry suite is fully green (1,942/0/0; green since Phase 8.5.96, native adapter added Phase 8.5.97); that
   is a statement about this suite passing, not a proof of absence of
   bugs — R-23 (scoped closure above) / QuotaEngine / MED-1 items stand as stated.
 - Phase 8.5.81 evaluated MED-1 hardening and a QuotaEngine deadlock

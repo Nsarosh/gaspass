@@ -77,7 +77,7 @@ Detail and sourcing are in `SUBMISSION_README.md` and
   with the I1 identity exact to the wei (op1 AA95 disclosed);
   `GasPassWillPayPolicy` deployed `0x044636D5c9C8c1d8061FACBBa4722183f3242DfA`
   as a parity-only policy ledger, no live native sponsorship claimed.
-- Foundry 1,912 passed / 0 failed / 0 skipped (121 suites); SDK
+- Foundry 1,942 passed / 0 failed / 0 skipped (123 suites); SDK
   808/808; app 1,492/1,492 (25 suites); detector 420/420,
   intelligence 59/59, monitor 72/72; WCAG 2.2 AA (contrast
   recomputation; no screen-reader session). Bundle: 136 files. npm `gaspass-sdk` v0.1.29 latest (registry-verified, clean-install smoke; preflight CLI `npx gaspass-sdk`); demo v7 public (2:47/167 s; recording counts current at HEAD `197068b`: Foundry 1,891/0/0, SDK 517/517, app 1,099/1,099).

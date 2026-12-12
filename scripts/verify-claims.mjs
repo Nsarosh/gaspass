@@ -53,12 +53,15 @@ check('npm claim matches sdk/package.json name/bin; published 0.1.29, repo prep 
   !!pkg.bin?.[npmClaim.package.bin]);
 check('npm claim states offline-only verification',
   /does not fetch registry/.test(npmClaim.outcome));
-// Organizer-email status must stay honest: sent, but no reply/registration/funding.
+// Organizer-email status must stay honest: reply received, sponsor deployed
+// + cap set, but funding/registration completion NOT claimed.
 const emailClaim = claims.claims.find(c => c.id === 'organizer-email-willpay');
-check('organizer email: sent 2026-12-12, reply/registration/funding not claimed',
+check('organizer email: sent 2026-12-12, reply received, sponsor deployed+cap set, funding not claimed',
   !!emailClaim && emailClaim.email.to === 'code@pharos.xyz' &&
   emailClaim.email.sent === '2026-12-12' &&
-  emailClaim.email.replyReceived === false &&
+  emailClaim.email.replyReceived === true &&
+  emailClaim.email.sponsorDeployed === '0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3' &&
+  emailClaim.email.registryCapGwei === 10 &&
   emailClaim.email.registrationDone === false &&
   emailClaim.email.fundingDone === false);
 // Demo v7 (167s) recording counts at HEAD 197068b; current counts moved since.
@@ -73,7 +76,7 @@ check('demo v7 uploaded (167s, release/asset/bytes/sha256), recording counts at 
   demoClaim.demo.renderedFoundry === '1891/0/0' &&
   demoClaim.demo.renderedSdk === '517/517' &&
   demoClaim.demo.renderedApp === '1099/1099' &&
-  demoClaim.demo.currentFoundry === '1912/0/0' &&
+  demoClaim.demo.currentFoundry === '1942/0/0' &&
   demoClaim.demo.currentSdk === '808/808' &&
   demoClaim.demo.currentApp === '1492/1492');
 console.log(`claims: ${pass} pass, ${fail} fail (${claims.claims.length} claims)`);

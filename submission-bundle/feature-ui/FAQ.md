@@ -175,8 +175,8 @@ Node ≥ 22.18 for the dashboard app, Python 3 for the detector.
 
 ## What were the 56 Foundry failures? (fixed in Phase 8.5.96)
 
-They are gone. The Foundry suite is now **fully green: 1,912 passed /
-0 failed / 0 skipped** (121 suites; 1,527 after Phase 8.5.96, +35
+They are gone. The Foundry suite is now **fully green: 1,942 passed /
+0 failed / 0 skipped** (123 suites; 1,527 after Phase 8.5.96, +35
 native-adapter tests Phase 8.5.97, +37 ScopedAuthorization
 scope-enforcement tests, +29 Day 1 S1-02/03/04 security-fix tests,
 +34 Gap 4 GasPassNativeSponsor tests, +48 Gap 2 R-23/streams
@@ -242,7 +242,7 @@ Disclosed, not hidden (full list: `README.md` "Limitations",
 - **Native willPay adapter deployed, parity only**: `GasPassWillPayPolicy` is deployed on Pharos Atlantic (688689) at `0x044636D5c9C8c1d8061FACBBa4722183f3242DfA` (deploy tx `0xec7dd2426b6024189063290e5fea39c63e149254ace9d0cb5289cb3557ebcb9c`, block 34,422,035, code 6,438 B) as an **own-funded, self-administered policy ledger**: its budgets are accounting units granted by its owner; the contract holds no funds and pays no gas. Boundary checks against it demonstrate Decision 0/8/9 **parity of policy behaviour** only. This does **not** claim live native type-0x53 sponsorship through GasPass: payer registration and locked-balance funding in SponsorRegistry are organizer-gated (~200 PROS water level) and were not performed. ABI mismatch, stated plainly: our `checkPayment(address,address,bytes4,uint256,uint256) -> Decision` differs from ChallengeSponsor's `checkPayment(PaymentContext) -> (uint8,uint256,uint256)`; if the protocol calls the payer contract, this adapter as-is cannot answer. Full record: `evidence/native-willpay-adapter/`
   (`docs/NATIVE_WILLPAY_ADAPTER.md`). Gap 4 adds a registration-ready
   `ISponsor.willPay(PaymentContext)` sponsor (`GasPassNativeSponsor`,
-  +34 tests) — undeployed, unregistered, unfunded; registration/
+  +34 tests) — deployed 2026-12-12 at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` with registry cap 10 gwei set, locked balance 0; funding/
   funding organizer-gated, not performed.
 - **Timelock undeployed**, no signers; single-operator interim.
 - Audits in this repo are **agent/model audits only** — there is
@@ -284,7 +284,7 @@ locked-balance funding in the SponsorRegistry are organizer-gated
 of the 2026-12-12 04:02 Dhaka check, nothing funded. GasPass's native
 adapter is therefore honestly scoped: a deployed parity-only policy
 ledger (holds no funds, pays no gas) plus a registration-ready
-`ISponsor.willPay` sponsor that is undeployed/unregistered/unfunded.
+`ISponsor.willPay` sponsor deployed at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` (registry cap 10 gwei set, locked balance 0, organizer funding pending, live native sponsorship not proven).
 The ERC-4337 path is the one proven live (5 UserOps, I1 wei-exact).
 If the organizers register and fund the payer, the native path can be
 exercised for real; until then claiming live native sponsorship

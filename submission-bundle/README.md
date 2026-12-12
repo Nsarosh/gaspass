@@ -15,7 +15,7 @@ Nothing here has been submitted or emailed. The public repo
 (https://github.com/Nsarosh/gaspass, `main`, MIT), hosted read-only
 demo (https://nsarosh.github.io/gaspass/), demo video v7 (2:47/167 s)
 and npm `gaspass-sdk` v0.1.29 are live (owner-approved). Current
-counts: Foundry 1,912/0/0, SDK 808/808, app 1,492/1,492, detector
+counts: Foundry 1,942/0/0, SDK 808/808, app 1,492/1,492, detector
 420/420, intelligence 59/59, monitor 72/72, claims 45/45.
 
 ## Start here
@@ -90,7 +90,7 @@ counts: Foundry 1,912/0/0, SDK 808/808, app 1,492/1,492, detector
 
 ## Current verified numbers
 
-Foundry 1,912 passed / 0 failed / 0 skipped (121 suites, 2026-12-12);
+Foundry 1,942 passed / 0 failed / 0 skipped (123 suites, 2026-12-12);
 SDK 808/808 (bundler transport local/mock-proven, live unproven);
 app 1,492/1,492; detector 420/420; intelligence 59/59; monitor 72/72;
 WCAG 2.2 AA. npm `gaspass-sdk@0.1.29` published (latest).

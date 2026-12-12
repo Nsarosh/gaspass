@@ -51,7 +51,7 @@ session run).
 
 ## Headline numbers (current at `main`, 2026-12-12 evening S2 integrity-hunt integration; supersedes Session 4 / Round 4 counts)
 
-- Foundry **1,912 passed / 0 failed / 0 skipped** (121 suites, exit 0,
+- Foundry **1,942 passed / 0 failed / 0 skipped** (123 suites, exit 0,
   fully green since Phase 8.5.96).
 - SDK **808/808** (repo, published v0.1.29 on npm), app **1,492/1,492** (typecheck + build exit 0; SDK
   typecheck:examples + offline quickstart also exit 0), detector
@@ -142,7 +142,7 @@ tx hashes (`SUBMISSION_ROUTE_AND_READINESS.md`).
    owner-approved; demo video v7 published as a GitHub Release asset
    (demo-v7, 2:47/167 s, owner-approved upload 2026-12-12; recording counts at
    `197068b`: Foundry 1,891, SDK 517, app 1,099, npm v0.1.5 — current
-   Foundry 1,912, SDK 808, app 1,492, npm published v0.1.29); hosted demo deployed 2026-12-11 (owner-approved) at
+   Foundry 1,942, SDK 808, app 1,492, npm published v0.1.29); hosted demo deployed 2026-12-11 (owner-approved) at
    https://nsarosh.github.io/gaspass/ — read-only GitHub Pages
    dashboard, LIVE read-only Atlantic RPC default (LIVE only where
    actually read; RPC failure NOT CONNECTED/UNKNOWN, never fake
