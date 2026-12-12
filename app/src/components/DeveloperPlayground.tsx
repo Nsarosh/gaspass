@@ -8,13 +8,15 @@
  * copyable code is realistic; the simulated response is still just
  * the SDK handler's logic replayed locally. */
 import { useMemo, useState } from 'react';
-import { Badge, Card, CardHead, CodeBlock, Stat } from './ui';
+import { Badge, Card, CardHead, CodeBlock, EmptyState, Stat } from './ui';
 import { LIVE_ADDRESSES } from '../data/liveEvidence';
 import {
   PG_CHAIN_ID,
   PG_ENTRYPOINT,
   PG_ERROR_CATALOGUE,
+  PG_FORECAST_PRESETS,
   PG_PRESETS,
+  parseCapField,
   buildCapabilitySnippet,
   buildCurlSnippet,
   buildFetchSnippet,
@@ -92,6 +94,7 @@ export function DeveloperPlayground() {
   const [curDaily, setCurDaily] = useState('0.5');
   const [curPerUser, setCurPerUser] = useState('');
   const [curBudget, setCurBudget] = useState('2');
+  const [forecastPresetId, setForecastPresetId] = useState<string | null>(null);
 
   const requestObj = useMemo(() => {
     const base = buildRpcRequest(req);
@@ -116,33 +119,67 @@ export function DeveloperPlayground() {
 
   const depositWei = parsePhrsToWei(deposit);
   const costWei = parsePhrsToWei(costPerOp);
-  const forecast =
-    depositWei !== null && costWei !== null
-      ? forecastSim({
-          depositWei,
-          opsPerDay: Number(opsPerDay) || 0,
-          meanCostPerOpWei: costWei,
-          growthBpsPerDay: Math.round((Number(growthPct) || 0) * 100),
-          horizonDays: Number(horizon) || 30,
-        })
-      : null;
-  const capOrNull = (s: string) => (s.trim() === '' ? null : parsePhrsToWei(s));
-  const optimizer =
-    costWei !== null
-      ? optimizerSim({
-          meanCostPerOpWei: costWei,
-          opsPerDay: Number(opsPerDay) || 0,
-          users: Number(users) || 1,
-          horizonDays: Number(horizon) || 30,
-          spentWei: parsePhrsToWei(spent) ?? 0n,
-          current: {
-            maxSpendPerTxWei: capOrNull(curPerTx),
-            dailySpendLimitWei: capOrNull(curDaily),
-            perUserCapWei: capOrNull(curPerUser),
-            sponsorBudgetWei: capOrNull(curBudget),
-          },
-        })
-      : null;
+  const spentWei = parsePhrsToWei(spent);
+  const capFields = [
+    ['maxSpendPerTx', curPerTx], ['dailySpendLimit', curDaily],
+    ['perUserCap', curPerUser], ['sponsorBudget', curBudget],
+  ] as const;
+  const parsedCaps = capFields.map(([name, raw]) => ({ name, parse: parseCapField(raw) }));
+  const invalidCaps = parsedCaps.filter((c) => c.parse.kind === 'invalid').map((c) => c.name);
+  const forecast = useMemo(
+    () =>
+      depositWei !== null && costWei !== null
+        ? forecastSim({
+            depositWei,
+            opsPerDay: Number(opsPerDay) || 0,
+            meanCostPerOpWei: costWei,
+            growthBpsPerDay: Math.round((Number(growthPct) || 0) * 100),
+            horizonDays: Number(horizon) || 30,
+          })
+        : null,
+    [depositWei, costWei, opsPerDay, growthPct, horizon],
+  );
+  const optimizer = useMemo(() => {
+    if (costWei === null || spentWei === null || invalidCaps.length > 0) return null;
+    const cap = (name: string) => {
+      const c = parsedCaps.find((x) => x.name === name)!.parse;
+      return c.kind === 'capped' ? c.wei : null;
+    };
+    return optimizerSim({
+      meanCostPerOpWei: costWei,
+      opsPerDay: Number(opsPerDay) || 0,
+      users: Number(users) || 1,
+      horizonDays: Number(horizon) || 30,
+      spentWei,
+      current: {
+        maxSpendPerTxWei: cap('maxSpendPerTx'),
+        dailySpendLimitWei: cap('dailySpendLimit'),
+        perUserCapWei: cap('perUserCap'),
+        sponsorBudgetWei: cap('sponsorBudget'),
+      },
+    });
+    // parsedCaps/invalidCaps derive from the four cap strings below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [costWei, spentWei, opsPerDay, users, horizon, curPerTx, curDaily, curPerUser, curBudget]);
+
+  /** Any manual edit after a preset means the highlighted preset no
+   *  longer describes the fields — say Custom instead of lying. */
+  const editReq = (r: PgRequestInput) => { setPresetId('custom'); setReq(r); };
+  const editCfg = (c: PgServiceConfig) => { setPresetId('custom'); setCfg(c); };
+  const applyForecastPreset = (id: string) => {
+    const preset = PG_FORECAST_PRESETS.find((x) => x.id === id);
+    if (!preset) return;
+    const f = preset.fields;
+    setForecastPresetId(id);
+    setDeposit(f.deposit); setOpsPerDay(f.opsPerDay); setCostPerOp(f.costPerOp);
+    setGrowthPct(f.growthPct); setHorizon(f.horizon); setUsers(f.users);
+    setSpent(f.spent); setCurPerTx(f.curPerTx); setCurDaily(f.curDaily);
+    setCurPerUser(f.curPerUser); setCurBudget(f.curBudget);
+  };
+  const editForecast = (setter: (v: string) => void) => (v: string) => {
+    setForecastPresetId('custom');
+    setter(v);
+  };
 
   const snippet =
     snippetKind === 'curl' ? buildCurlSnippet(serviceUrl, requestObj)
@@ -214,8 +251,10 @@ export function DeveloperPlayground() {
             ))}
           </div>
           <p className="secondary" style={{ fontSize: 12.5, marginTop: 6 }}>
-            {PG_PRESETS.find((p) => p.id === presetId)?.description} Edit any field below — the
-            request, response, explanation, and code update together.
+            {presetId === 'custom'
+              ? 'Custom — edited from a preset; the fields below are exactly what is simulated.'
+              : PG_PRESETS.find((p) => p.id === presetId)?.description}{' '}
+            Edit any field below — the request, response, explanation, and code update together.
           </p>
         </div>
 
@@ -226,20 +265,20 @@ export function DeveloperPlayground() {
               id="pg-method"
               className="input mono"
               value={rawMethod ?? req.method}
-              onChange={(e) => { setRawMethod(null); setReq({ ...req, method: e.target.value as PgMethod }); }}
+              onChange={(e) => { setRawMethod(null); editReq({ ...req, method: e.target.value as PgMethod }); }}
             >
               <option value="pm_getPaymasterStubData">pm_getPaymasterStubData</option>
               <option value="pm_getPaymasterData">pm_getPaymasterData</option>
               {rawMethod ? <option value={rawMethod}>{rawMethod} (preset)</option> : null}
             </select>
           </div>
-          <Field id="pg-sender" label="userOperation.sender" value={req.sender} onChange={(v) => setReq({ ...req, sender: v })} />
-          <Field id="pg-entrypoint" label="params[1] entryPoint" value={req.entryPoint} onChange={(v) => setReq({ ...req, entryPoint: v })} />
-          <Field id="pg-chain" label="params[2] chainId (hex)" value={req.chainIdHex} onChange={(v) => setReq({ ...req, chainIdHex: v })} hint={`${PG_CHAIN_ID} = ${chainIdToHex(PG_CHAIN_ID)} (Pharos Atlantic)`} />
-          <Field id="pg-ctx-policy" label="context.policyId (optional)" value={req.contextPolicyId ?? ''} onChange={(v) => setReq({ ...req, contextPolicyId: v })} hint="Blank = let the service pin its policy" />
-          <Field id="pg-nonce" label="userOperation.nonce (hex)" value={req.nonceHex ?? ''} onChange={(v) => setReq({ ...req, nonceHex: v })} />
-          <Field id="pg-paymaster" label="Service paymasterAddress" value={cfg.paymasterAddress} onChange={(v) => setCfg({ ...cfg, paymasterAddress: v })} hint="Default: verified Atlantic per-policy unit (editable)" />
-          <Field id="pg-policy" label="Service pinned policyId" value={cfg.policyId} onChange={(v) => setCfg({ ...cfg, policyId: v })} hint="Default: the unit's policy (editable)" />
+          <Field id="pg-sender" label="userOperation.sender" value={req.sender} onChange={(v) => editReq({ ...req, sender: v })} />
+          <Field id="pg-entrypoint" label="params[1] entryPoint" value={req.entryPoint} onChange={(v) => editReq({ ...req, entryPoint: v })} />
+          <Field id="pg-chain" label="params[2] chainId (hex)" value={req.chainIdHex} onChange={(v) => editReq({ ...req, chainIdHex: v })} hint={`${PG_CHAIN_ID} = ${chainIdToHex(PG_CHAIN_ID)} (Pharos Atlantic)`} />
+          <Field id="pg-ctx-policy" label="context.policyId (optional)" value={req.contextPolicyId ?? ''} onChange={(v) => editReq({ ...req, contextPolicyId: v })} hint="Blank = let the service pin its policy" />
+          <Field id="pg-nonce" label="userOperation.nonce (hex)" value={req.nonceHex ?? ''} onChange={(v) => editReq({ ...req, nonceHex: v })} />
+          <Field id="pg-paymaster" label="Service paymasterAddress" value={cfg.paymasterAddress} onChange={(v) => editCfg({ ...cfg, paymasterAddress: v })} hint="Default: verified Atlantic per-policy unit (editable)" />
+          <Field id="pg-policy" label="Service pinned policyId" value={cfg.policyId} onChange={(v) => editCfg({ ...cfg, policyId: v })} hint="Default: the unit's policy (editable)" />
           <div className="field">
             <label className="field-label" htmlFor="pg-validity">
               validityWindowSeconds: {cfg.validityWindowSeconds}s
@@ -251,7 +290,7 @@ export function DeveloperPlayground() {
               max={3600}
               step={60}
               value={cfg.validityWindowSeconds}
-              onChange={(e) => setCfg({ ...cfg, validityWindowSeconds: Number(e.target.value) })}
+              onChange={(e) => editCfg({ ...cfg, validityWindowSeconds: Number(e.target.value) })}
               style={{ width: '100%' }}
             />
             <p className="secondary" style={{ fontSize: 12, marginTop: 4 }}>
@@ -264,7 +303,7 @@ export function DeveloperPlayground() {
           <input
             type="checkbox"
             checked={cfg.authorize}
-            onChange={(e) => setCfg({ ...cfg, authorize: e.target.checked })}
+            onChange={(e) => editCfg({ ...cfg, authorize: e.target.checked })}
           />
           <span>Sponsor <code className="mono">authorize()</code> gate approves this op</span>
         </label>
@@ -346,13 +385,37 @@ export function DeveloperPlayground() {
           sub="How long a deposit lasts at your assumed run-rate — exact BigInt wei math over typed assumptions"
           right={<Badge tone="demo">Simulation</Badge>}
         />
+        <div className="field" style={{ marginBottom: 12 }}>
+          <span className="field-label" id="pg-forecast-presets-label">Try a scenario (typed assumptions)</span>
+          <div className="row-flex" role="group" aria-labelledby="pg-forecast-presets-label" style={{ flexWrap: 'wrap', gap: 8 }}>
+            {PG_FORECAST_PRESETS.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                className={`btn sm${forecastPresetId === p.id ? ' primary' : ''}`}
+                aria-pressed={forecastPresetId === p.id}
+                title={p.description}
+                onClick={() => applyForecastPreset(p.id)}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+          <p className="secondary" style={{ fontSize: 12.5, marginTop: 6 }}>
+            {forecastPresetId === 'custom'
+              ? 'Custom — edited from a scenario; sections 2 and 3 simulate exactly the fields below.'
+              : forecastPresetId
+                ? PG_FORECAST_PRESETS.find((p) => p.id === forecastPresetId)?.description
+                : 'Presets fill every field in sections 2 and 3; nothing is read from chain.'}
+          </p>
+        </div>
         <div className="grid cols-3">
-          <Field id="pg-deposit" label="Deposit (PHRS)" value={deposit} onChange={setDeposit} />
-          <Field id="pg-ops" label="Sponsored ops / day" value={opsPerDay} onChange={setOpsPerDay} type="number" />
-          <Field id="pg-cost" label="Mean settled cost / op (PHRS)" value={costPerOp} onChange={setCostPerOp} hint="Realised live ops settled ≈0.00068–0.00117 PHRS" />
-          <Field id="pg-growth" label="Growth (%/day)" value={growthPct} onChange={setGrowthPct} type="number" />
-          <Field id="pg-horizon" label="Horizon (days)" value={horizon} onChange={setHorizon} type="number" />
-          <Field id="pg-users" label="Users (for optimizer)" value={users} onChange={setUsers} type="number" />
+          <Field id="pg-deposit" label="Deposit (PHRS)" value={deposit} onChange={editForecast(setDeposit)} />
+          <Field id="pg-ops" label="Sponsored ops / day" value={opsPerDay} onChange={editForecast(setOpsPerDay)} type="number" />
+          <Field id="pg-cost" label="Mean settled cost / op (PHRS)" value={costPerOp} onChange={editForecast(setCostPerOp)} hint="Realised live ops settled ≈0.00068–0.00117 PHRS" />
+          <Field id="pg-growth" label="Growth (%/day)" value={growthPct} onChange={editForecast(setGrowthPct)} type="number" />
+          <Field id="pg-horizon" label="Horizon (days)" value={horizon} onChange={editForecast(setHorizon)} type="number" />
+          <Field id="pg-users" label="Users (for optimizer)" value={users} onChange={editForecast(setUsers)} type="number" />
         </div>
         {depositWei === null || costWei === null ? (
           <p className="inline-error" role="alert">
@@ -425,11 +488,11 @@ export function DeveloperPlayground() {
           right={<Badge tone="demo">Simulation</Badge>}
         />
         <div className="grid cols-3">
-          <Field id="pg-spent" label="Already spent (PHRS)" value={spent} onChange={setSpent} />
-          <Field id="pg-cur-pertx" label="Current maxSpendPerTx (blank = unlimited)" value={curPerTx} onChange={setCurPerTx} />
-          <Field id="pg-cur-daily" label="Current dailySpendLimit (blank = unlimited)" value={curDaily} onChange={setCurDaily} />
-          <Field id="pg-cur-peruser" label="Current perUserCap (blank = unlimited)" value={curPerUser} onChange={setCurPerUser} />
-          <Field id="pg-cur-budget" label="Current sponsorBudget (blank = unlimited)" value={curBudget} onChange={setCurBudget} />
+          <Field id="pg-spent" label="Already spent (PHRS)" value={spent} onChange={editForecast(setSpent)} />
+          <Field id="pg-cur-pertx" label="Current maxSpendPerTx (blank = unlimited)" value={curPerTx} onChange={editForecast(setCurPerTx)} />
+          <Field id="pg-cur-daily" label="Current dailySpendLimit (blank = unlimited)" value={curDaily} onChange={editForecast(setCurDaily)} />
+          <Field id="pg-cur-peruser" label="Current perUserCap (blank = unlimited)" value={curPerUser} onChange={editForecast(setCurPerUser)} />
+          <Field id="pg-cur-budget" label="Current sponsorBudget (blank = unlimited)" value={curBudget} onChange={editForecast(setCurBudget)} />
         </div>
         {optimizer ? (
           <>
@@ -479,7 +542,16 @@ export function DeveloperPlayground() {
             />
           </>
         ) : (
-          <p className="inline-error" role="alert">Enter a valid mean cost per op above to run the optimizer.</p>
+          <EmptyState
+            title="Optimizer not run — check the fields above"
+            body={
+              invalidCaps.length > 0
+                ? `Invalid cap value for ${invalidCaps.join(', ')}: use a plain decimal PHRS amount, or leave blank for unlimited. A typo is never treated as unlimited.`
+                : spentWei === null
+                  ? 'Already-spent must be a plain decimal PHRS amount (max 18 decimal places) — it is never silently treated as zero.'
+                  : 'Enter a valid mean cost per op above to run the optimizer.'
+            }
+          />
         )}
       </Card>
     </div>

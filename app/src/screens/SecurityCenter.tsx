@@ -38,7 +38,7 @@
  * - R-23 stays OPEN; F-S1-1 is PROVEN by test; fail-closed accepted by owner decision
  *   pending and no live halt event. Both are shown as evidence, not
  *   as a clean bill of health. */
-import { useMemo, useState } from 'react';
+import { Suspense, lazy, useMemo, useState } from 'react';
 import { NoQueryError, useLoad } from '../hooks';
 import { formatWeiShort, shortAddress } from '../format';
 import { REJECTION_CATEGORIES, REJECTION_REASONS, REJECTION_REASON_COUNT, type RejectionCategory } from '../rejections';
@@ -59,9 +59,13 @@ import {
   formatGwei,
   opAccounting,
 } from '../data/liveEvidence';
-import { AttackReplay } from './AttackReplay';
 import { SponsorRiskPanel } from '../components/SponsorRiskPanel';
-import { sponsorRiskFromReads } from '../sponsorRisk';
+import type { SponsorRiskReads } from '../sponsorRisk';
+/* Attack Replay is tab-only (animated simulations): lazy chunk so the
+ * Security Center overview does not download it (Round 7 S3 perf). */
+const AttackReplay = lazy(() =>
+  import('./AttackReplay').then((m) => ({ default: m.AttackReplay })),
+);
 import type { ScreenProps } from './common';
 
 type Tab = 'overview' | 'reference' | 'events' | 'replay';
@@ -114,6 +118,11 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
         ? adapter.getSponsorIntelligence(query.policyId, query.user)
         : Promise.reject(new NoQueryError('Enter a valid policy ID and user address above to read detector alerts and fallback events.')),
     [adapter, query.policyId, query.user, refreshTick],
+  );
+
+  const reservations = useLoad(
+    () => (query.policyId ? adapter.listReservations(query.policyId) : Promise.reject(new NoQueryError('Enter a valid policy ID above to read reservations.'))),
+    [adapter, query.policyId, refreshTick],
   );
 
   const counts = useMemo(() => {
@@ -247,47 +256,59 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
 
   const storm = MONITOR_SNAPSHOT.storm;
 
-  /** Sponsor risk indicators (Round 6 S2): judged ONLY from the reads
-   *  above. Unread/unavailable inputs stay UNKNOWN — e.g. live failure
-   *  rate (no indexer history) and settlement integrity (no per-op
-   *  reconciliation source on this screen) are UNKNOWN, not healthy. */
-  const sponsorRisk = useMemo(
-    () =>
-      sponsorRiskFromReads({
-        source: adapter.source,
-        paymaster: paymaster.data
-          ? { isLive: paymaster.data.isLive, paused: paymaster.data.paused, deposit: paymaster.data.deposit }
+  /** Sponsor risk indicators (Round 6 S2, wiring completed Round 7
+   *  S3): judged ONLY from the reads above, and every attempted read
+   *  is accounted for — reservations judge settlement integrity when
+   *  a source exists (demo; live unavailable), the aggregate I1
+   *  residue and the defender failure-rate read corroborate verbatim
+   *  without being converted into counts/percentages they cannot
+   *  support. The panel owns the freshness clock (30s tick). */
+  const sponsorRiskReads: Omit<SponsorRiskReads, 'nowSeconds'> = useMemo(
+    () => ({
+      source: adapter.source,
+      paymaster: paymaster.data
+        ? { isLive: paymaster.data.isLive, paused: paymaster.data.paused, deposit: paymaster.data.deposit }
+        : null,
+      budget: intelligence.data
+        ? {
+            total: intelligence.data.budget.total,
+            spent: intelligence.data.budget.spent,
+            reservedForQueriedUser: intelligence.data.budget.reservedForQueriedUser,
+            unlimited: intelligence.data.budget.unlimited,
+          }
+        : null,
+      defender:
+        defender.loading || defender.error
+          ? { state: 'unread' as const }
+          : defender.data === null
+            ? { state: 'absent' as const }
+            : {
+                state: 'present' as const,
+                halted: defender.data.halted,
+                circuitBreakerTripped: defender.data.circuitBreakerTripped,
+                spendRateThreshold: defender.data.spendRateThreshold,
+              },
+      spendRateWeiPerSecond: spendRate.data ?? null,
+      historyStatuses:
+        intelligence.data && !intelligence.data.history.unavailableReason
+          ? intelligence.data.history.items.map((t) => t.status)
           : null,
-        budget: intelligence.data
-          ? {
-              total: intelligence.data.budget.total,
-              spent: intelligence.data.budget.spent,
-              reservedForQueriedUser: intelligence.data.budget.reservedForQueriedUser,
-              unlimited: intelligence.data.budget.unlimited,
-            }
+      reservations:
+        reservations.data && !reservations.data.unavailableReason
+          ? reservations.data.items
           : null,
-        defender:
-          defender.loading || defender.error
-            ? { state: 'unread' as const }
-            : defender.data === null
-              ? { state: 'absent' as const }
-              : {
-                  state: 'present' as const,
-                  halted: defender.data.halted,
-                  circuitBreakerTripped: defender.data.circuitBreakerTripped,
-                  spendRateThreshold: defender.data.spendRateThreshold,
-                },
-        spendRateWeiPerSecond: spendRate.data ?? null,
-        historyStatuses:
-          intelligence.data && !intelligence.data.history.unavailableReason
-            ? intelligence.data.history.items.map((t) => t.status)
-            : null,
-        observedAtSeconds: connection.data
-          ? BigInt(Math.floor(connection.data.checkedAt.getTime() / 1000))
+      i1: intelligence.data
+        ? { status: intelligence.data.i1.status, residueWei: intelligence.data.i1.residueWei }
+        : null,
+      failureRate:
+        failureRate.data !== null && failureRate.data !== undefined
+          ? { perSecond: failureRate.data, windowSeconds: 3600n }
           : null,
-        nowSeconds: BigInt(Math.floor(Date.now() / 1000)),
-      }),
-    [adapter.source, paymaster.data, intelligence.data, defender.loading, defender.error, defender.data, spendRate.data, connection.data],
+      observedAtSeconds: connection.data
+        ? BigInt(Math.floor(connection.data.checkedAt.getTime() / 1000))
+        : null,
+    }),
+    [adapter.source, paymaster.data, intelligence.data, defender.loading, defender.error, defender.data, spendRate.data, connection.data, reservations.data, failureRate.data],
   );
 
   return (
@@ -345,7 +366,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
             monitoring. R-23 remains OPEN (see below).
           </p>
 
-          <SponsorRiskPanel assessment={sponsorRisk} demo={adapter.source === 'demo'} />
+          <SponsorRiskPanel reads={sponsorRiskReads} demo={adapter.source === 'demo'} />
 
           <div className="kv-grid section-gap" aria-label="Monitor snapshot figures">
             <div className="kv-cell">
@@ -893,7 +914,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
 
       {tab === 'replay' ? (
         <div role="tabpanel" id="security-panel-replay" aria-labelledby="security-tab-replay" tabIndex={0}>
-        <AttackReplay demo={adapter.source === 'demo'} />
+        <Suspense fallback={<SkeletonCard />}><AttackReplay demo={adapter.source === 'demo'} /></Suspense>
         </div>
       ) : null}
     </div>

@@ -13,7 +13,7 @@
  *
  * This screen needs no adapter data (it documents the SDK), so it
  * takes no ScreenProps — App.tsx renders it without them. */
-import { useMemo, useState } from 'react';
+import { Suspense, lazy, useMemo, useState } from 'react';
 import {
   ELIGIBILITY_SNIPPET,
   GASLESS_DAPP_DOES_NOT_PROVE,
@@ -30,11 +30,15 @@ import {
   type SdkFunction,
 } from '../data/sdkReference';
 import { LIVE_ADDRESSES } from '../data/liveEvidence';
-import { Badge, Card, CardHead, CodeBlock, CopyButton, EmptyState, Tabs } from '../components/ui';
+import { Badge, Card, CardHead, CodeBlock, CopyButton, EmptyState, SkeletonCard, Tabs } from '../components/ui';
 import { ProvenanceLine } from '../components/TrustStatus';
 import { REJECTION_REASONS, REJECTION_CATEGORIES } from '../rejections';
 import { explorerAddress } from '../data/proofEvidence';
-import { DeveloperPlayground } from '../components/DeveloperPlayground';
+/* Playground is tab-only: lazy chunk so Quickstart/API visitors do
+ * not download the simulator (Round 7 S3 perf). */
+const DeveloperPlayground = lazy(() =>
+  import('../components/DeveloperPlayground').then((m) => ({ default: m.DeveloperPlayground })),
+);
 
 type TabId = 'quickstart' | 'playground' | 'api' | 'templates' | 'example' | 'errors' | 'network';
 
@@ -212,7 +216,7 @@ export function DeveloperHub() {
 
       {tab === 'playground' ? (
         <div role="tabpanel" id="devhub-panel-playground" aria-labelledby="devhub-tab-playground" tabIndex={0}>
-          <DeveloperPlayground />
+          <Suspense fallback={<SkeletonCard />}><DeveloperPlayground /></Suspense>
         </div>
       ) : null}
 

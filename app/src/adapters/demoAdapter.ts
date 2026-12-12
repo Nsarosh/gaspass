@@ -558,7 +558,7 @@ export class DemoAdapter implements GasPassAdapter {
           reservedAmount: PHRS('0.0005'),
           settledAmount: PHRS('0.00092'),
           releasedAmount: 0n,
-          shortfall: PHRS('0.00032'),
+          shortfall: PHRS('0.00042'),
           streamId: null,
           streamCancelled: false,
           createdAt: now - 3600n,

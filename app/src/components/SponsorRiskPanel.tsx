@@ -6,8 +6,14 @@
  * There is no numeric score to render — by design. UNKNOWN indicators
  * are shown as UNKNOWN with what to read next, never as healthy.
  */
-import type { SponsorRiskAssessment, SponsorRiskLevel } from '../sponsorRisk';
-import { Badge, Card, CardHead, type BadgeTone } from './ui';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  sponsorRiskFromReads,
+  type SponsorRiskLevel,
+  type SponsorRiskReads,
+} from '../sponsorRisk';
+import { Badge, Card, CardHead, CopyButton, EmptyState, ProgressBar, type BadgeTone } from './ui';
+import { formatSponsorRiskAssessment } from '../sponsorRisk';
 import { ProvenanceLine } from './TrustStatus';
 import type { Provenance } from '../trust';
 
@@ -20,13 +26,28 @@ const LEVEL_TONE: Record<SponsorRiskLevel, BadgeTone> = {
 };
 
 export function SponsorRiskPanel({
-  assessment,
+  reads,
   demo,
 }: {
-  assessment: SponsorRiskAssessment;
+  /** Adapter reads minus the clock: the panel owns a 30s tick so the
+   *  evidence-freshness indicator degrades honestly while the page
+   *  sits open, without re-rendering the whole Security Center. */
+  reads: Omit<SponsorRiskReads, 'nowSeconds'>;
   demo: boolean;
 }) {
-  const a = assessment;
+  const [nowSeconds, setNowSeconds] = useState(() => BigInt(Math.floor(Date.now() / 1000)));
+  useEffect(() => {
+    if (demo) return; // demo has no observation time to age
+    const id = window.setInterval(
+      () => setNowSeconds(BigInt(Math.floor(Date.now() / 1000))),
+      30_000,
+    );
+    return () => window.clearInterval(id);
+  }, [demo]);
+  const a = useMemo(
+    () => sponsorRiskFromReads({ ...reads, nowSeconds }),
+    [reads, nowSeconds],
+  );
   const provenance: Provenance = demo
     ? { kind: 'demo', detail: 'invented sample reads — not observed on any chain' }
     : { kind: 'onchain', detail: 'adapter reads this refresh; unread inputs stay UNKNOWN' };
@@ -45,6 +66,19 @@ export function SponsorRiskPanel({
         }
       />
       <p style={{ marginTop: 0 }}>{a.summary}</p>
+      {a.completeness.known === 0 ? (
+        <EmptyState
+          title="No sponsor-risk evidence read yet"
+          body="Every indicator below is UNKNOWN because no paymaster, budget, defender, spend-rate, history, or reservation read has landed for this query. Enter a valid policy ID and user address above (live), check the RPC connection, then Refresh — UNKNOWN here means unjudged, never safe."
+        />
+      ) : null}
+      <div style={{ margin: '10px 0' }}>
+        <ProgressBar
+          value={(a.completeness.known / a.completeness.total) * 100}
+          tone={a.completeness.known === a.completeness.total ? 'success' : 'warning'}
+          label={`Evidence completeness ${a.completeness.known} of ${a.completeness.total} indicators judged`}
+        />
+      </div>
       <dl className="kv">
         <dt>Evidence completeness</dt>
         <dd className="num">
@@ -58,7 +92,10 @@ export function SponsorRiskPanel({
         <dt>Drivers</dt>
         <dd>{a.drivers.length > 0 ? a.drivers.join(', ') : 'none judged'}</dd>
       </dl>
-      <ProvenanceLine provenance={provenance} />
+      <div className="row-flex" style={{ gap: 8, alignItems: 'center' }}>
+        <ProvenanceLine provenance={provenance} />
+        <CopyButton value={formatSponsorRiskAssessment(a)} label="Copy one-line summary" />
+      </div>
       <div className="table-wrap" style={{ marginTop: 12 }}>
         <table className="data">
           <thead>
