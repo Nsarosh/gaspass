@@ -44,10 +44,19 @@ export function SponsorRiskPanel({
     );
     return () => window.clearInterval(id);
   }, [demo]);
-  const a = useMemo(
-    () => sponsorRiskFromReads({ ...reads, nowSeconds }),
-    [reads, nowSeconds],
-  );
+  const a = useMemo(() => {
+    // The tick clock starts at mount, but adapter reads land seconds
+    // later with observedAtSeconds = their (local) check time — after
+    // the frozen mount clock, which sponsorRiskFromReads rightly
+    // refuses as "future evidence", crashing the whole Security
+    // Center into its ErrorBoundary on slow/unreachable RPC
+    // (improve2 S2 live audit). Assess against the real clock at
+    // assessment time, never behind the tick: genuinely future
+    // evidence (observedAt ahead of the wall clock) still throws.
+    const wallNow = BigInt(Math.floor(Date.now() / 1000));
+    const effectiveNow = wallNow > nowSeconds ? wallNow : nowSeconds;
+    return sponsorRiskFromReads({ ...reads, nowSeconds: effectiveNow });
+  }, [reads, nowSeconds]);
   const provenance: Provenance = demo
     ? { kind: 'demo', detail: 'invented sample reads — not observed on any chain' }
     : { kind: 'onchain', detail: 'adapter reads this refresh; unread inputs stay UNKNOWN' };

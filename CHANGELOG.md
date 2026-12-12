@@ -1,5 +1,22 @@
 # CHANGELOG — GasPass
 
+## Improve2 S2 UI/UX polish (branch `improve2-s2-ui`, not yet merged)
+
+- **Mobile first screen:** env-bar qualifiers, demo-banner qualifier
+  and query fields become disclosures at <=760px (text preserved,
+  axis values + DEMO headline always visible); Overview `<h1>`
+  1114px -> 552px at 360px. App 1,168 -> **1,229/1,229**.
+- **A11y:** light-theme badge contrast fixed (solid soft tints;
+  was axe serious x8 on Overview), muted text >=4.5:1 on all
+  surfaces both themes, 44px mobile touch targets, 16px input
+  floor everywhere. Axe 0 violations / 0 overflow at
+  1440/390/360px, dark + light, 18 routes incl. honest 404
+  (`audit:a11y` + `--light`).
+- **Live error state:** Security Center no longer crashes into its
+  ErrorBoundary when RPC reads land after the risk panel's mount
+  clock (slow/unreachable RPC); error fallback keeps the screen
+  `<h1>`. Evidence: `app/docs/UI_UX_IMPROVE2.md`.
+
 ## Aro-improve round + npm 0.1.24 (2026-12-12)
 
 - **S1 security/SDK:** reservation + stream-checkpoint read/write
