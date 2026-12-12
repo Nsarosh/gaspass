@@ -161,8 +161,7 @@ export function AiIntelligence({ adapter, query, refreshTick }: ScreenProps) {
 
       <div className="banner" role="note">
         <span>
-          <strong>How to read this screen.</strong> Every signal is a transparent rule over data
-          already loaded through the adapter, with its evidence and confidence shown.{' '}
+          <strong>How to read this screen.</strong> Every signal is a transparent rule over adapter data, with evidence and confidence shown.{' '}
           {adapter.source === 'demo'
             ? 'You are in the DEMO environment: values are labelled samples, not chain reads.'
             : 'You are in the LIVE environment: values are adapter chain reads from this refresh, and the detector feed below is a bounded browser-local read-only log scan (singleton plus unit/proof paymasters when configured, registry, defender, EntryPoint) over a labelled block window — no hosted backend or indexer.'}{' '}

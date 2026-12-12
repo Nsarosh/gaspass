@@ -350,7 +350,7 @@ export function DeveloperHub() {
           <Card>
             <CardHead
               title="Error reference"
-              sub="Every failure the SDK can report — typed errors (sdk/src/errors.ts) and the dashboard's 35 rejection reasons + 1 fallback (src/rejections.ts). Search or filter; nothing here is invented."
+              sub="Every SDK failure — typed errors (sdk/src/errors.ts) plus 35 rejection reasons + 1 fallback (src/rejections.ts). Search or filter; nothing here is invented."
             />
             <div className="field-row" style={{ marginBottom: 4 }}>
               <div className="field">
