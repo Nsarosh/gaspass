@@ -1,0 +1,476 @@
+# GasPass — 10-Hour Mission Final Report (DRAFT, Round 5 Sergeant 3)
+
+> **Status: DRAFT for integration.** Prepared 2026-12-12 by Round 5
+> Sergeant 3 on branch `10h-r5-s3`, base HEAD `301cf7e` (Round 4
+> integration). Round 5 Sergeant 1/2 work is **not** included; counts
+> and HEAD below must be re-measured and updated at final integration
+> before this report is presented as final. Structure follows §18
+> (A–N) of the supplied master prompt
+> (`GasPass_10_Hour_Autonomous_Master_Prompt__1__0_ypq0.pdf`).
+> No form submission, email, spend, deploy, or push was performed for
+> this report. Nothing here claims first place, production readiness,
+> or an independent external audit.
+
+## A. Executive Summary
+
+GasPass is reusable gas-sponsorship infrastructure for Pharos Atlantic
+testnet (chain ID 688689): ERC-4337 paymaster contracts with
+per-policy caps, hierarchical quotas, reservations and a
+self-defending controller; a TypeScript SDK (published on npm as
+`gaspass-sdk` v0.1.2) with offline policy simulation, quota
+explainability, a preflight-guard CLI and wei-exact receipt
+reconciliation; a read-only dashboard whose trust model never renders
+unverified state as healthy; and a read-only Python detector/monitor.
+
+During the 10-hour mission window (Rounds 1–4 integrated at base
+`301cf7e`, plus owner-approved gap/R-23 work the same day) the project
+gained: R-23 closed on a dedicated closure unit (live, latch on,
+streams ON there only); a full-stack unit with per-operation scoped
+authorization, registered grant and a live sponsored real target call
+(op5); ERC-7677 paymaster-RPC and ERC-7769 bundler-identity SDK
+surfaces; sponsorship runway forecast and a recommend-only policy
+optimizer; a Developer Playground (labelled simulation); demo video
+v5; npm releases 0.1.0 → 0.1.2; a one-command judge reproduction path
+with a claims verifier; and repeated judge-simulation friction fixes.
+Headline test counts at base: **Foundry 1,856/0/0, SDK 445/445,
+app 920/920, detector 420/420, intelligence 40/40, monitor 60/60,
+submission bundle 136 files** (recorded at Round 4 integration; see
+§G for what was and was not re-run for this draft).
+
+Honest bottom line: the submission package is paste-ready except
+owner-only placeholders, track/registration confirmation, and the
+owner's final go after a live-form screenshot. It is **not yet
+submitted**. Known limits (bundler transport unproven, native
+type-`0x53` sponsorship not live-funded, legacy units scope-blind /
+R-23 residual, agent/model audits only) are disclosed in
+`docs/LIMITATIONS.md`, not hidden.
+
+## B. Engineering Changes
+
+Significant changes integrated up to base `301cf7e` (see `CHANGELOG.md`
+for the full dated record; file lists are in the merge commits):
+
+- **Contracts:** ScopedAuthorization per-operation scope enforcement
+  (every decoded call must match the grant's signed target+selector,
+  fail-closed; 29-test suite); S1-02/03/04 fixes (reservation
+  authorization gate, expired-grant merge, pre-signed revocation);
+  R-23 F-A/F-B/F-C (stream-bounds latch, bundle-proof defender cap,
+  fallback quota debit) deployed live on the closure unit;
+  `GasPassWillPayPolicy` native policy ledger (Decision 0/8/9 parity,
+  deployed, holds no funds); registration-ready
+  `GasPassNativeSponsor` `ISponsor.willPay(PaymentContext)` adapter
+  (+34 tests, undeployed/unregistered/unfunded); Round 4
+  willPay/native invariant suite, adversarial/fuzz pins and
+  behaviour-preserving gas optimizations (reserve −40,863 gas,
+  native `checkPayment` −12,669; `docs/ROUND4_CONTRACTS_SECURITY.md`).
+- **SDK (`sdk/`):** policy simulation + quota explainability,
+  receipt reconciliation, preflight-guard CLI (`npx
+  gaspass-preflight`), scoped-grant helper, agent-scoped sponsorship
+  workflow, runway forecast, recommend-only policy optimizer,
+  ERC-7677 paymaster-RPC handler (`sdk/src/paymasterRpc.ts`,
+  `sdk/PAYMASTER_RPC.md`), ERC-7769 bundler identity
+  (`eth_chainId` + `eth_supportedEntryPoints` checked before
+  reserving) and `eth_getUserOperationByHash`, bundler error taxonomy
+  with receipt-poll backoff (mock-proven only). Published:
+  `gaspass-sdk` 0.1.0 → 0.1.1 → **0.1.2** (registry-verified,
+  clean-install smoke, preflight accept run Decision 0 exit 0).
+- **App (`app/`):** Frost Blue identity, LIVE/DEMO/UNKNOWN trust
+  labelling, first-screen proof + Verify-in-2-minutes judge path,
+  proof-report export/print/share, keyboard shortcuts + command
+  palette, judge checklist, Developer Playground (ERC-7677 RPC
+  simulator + forecast/optimizer, labelled simulation, no
+  wallet/tx), full-route UI/UX audit fixes (overflow, mobile
+  hierarchy, palette/drawer accessibility).
+- **Detector/monitor (`detector/`):** read-only detector 420/420,
+  intelligence suite 40/40 (deterministic, advisory-only, no LLM),
+  monitor daemon 60/60 (cursor pipeline, fail-closed, never
+  transacts), browser-local live detector feed (bounded
+  10,000-block window, UNKNOWN on RPC failure/empty window).
+- **Tooling/CI:** `./judge-repro.sh` one-command reproduction;
+  `scripts/verify-claims.mjs` claims verifier; ABI-drift gate,
+  adversarial gate, CSP gate, contract-size gate, evidence-index
+  gate; GitHub Actions pinned to full commit SHAs; honest
+  `SECURITY.md` (no private disclosure channel claimed).
+
+## C. Security Improvements
+
+- **Fixed:** ScopedAuthorization High (scope subset-checked at
+  registration only) — now enforced per operation in repo contracts
+  and live on the proof unit and full-stack unit; singleton/unit
+  remain scope-blind and are labelled so. S1-02/03/04 fixed in repo
+  and live on the full-stack unit. R-23 closed **on the closure
+  unit only** (latch on, streams ON there); OPEN-but-unarmed on old
+  units (streams OFF), residual cumulative loss on legacy/unlatched
+  units — all disclosed in `docs/LIMITATIONS.md` #1.
+- **Pinned, not silently changed:** Round 4 recorded 8 findings
+  pinned by tests, incl. F-R4-1 cap non-retroactivity documented;
+  Slither delta +1 intentional unused-return (recorded count
+  corrected 22→30 at base). Slither triage overall: 1 High false
+  positive in context + 21 Medium triaged — agent/model triage, not
+  an external audit.
+- **Dependencies:** vitest 4.1.12 upgrade cleared vitest/tinypool
+  advisories; OSV batch query (2026-12-12) leaves exactly 1
+  vulnerable package — transitive dev-only
+  `@openzeppelin/contracts` 3.4.2-solc-0.7 under account-abstraction
+  dev deps, never compiled against or deployed. `npm audit` is
+  policy-blocked in the audit environment (unknown, not a pass). No
+  "dependencies clean" claim.
+- **Residual risks:** see §L. In-repo audits are agent/model audits,
+  not an independent external audit; no production-ready or
+  fully-secure claim is made anywhere in the package.
+
+## D. UI/UX Improvements
+
+- Frost Blue/graphite identity; responsive light/dark; hosted demo
+  https://nsarosh.github.io/gaspass/ is read-only, LIVE-default
+  (real Atlantic RPC reads), DEMO only via labelled toggle, UNKNOWN
+  on failure — demo/disconnected/unverified states can never render
+  HEALTHY, and every metric carries provenance.
+- Judge path: first-screen proof, LIVE/DEMO/UNKNOWN pill,
+  Verify-in-2-minutes, evaluator 5/15/60-minute paths in README,
+  proof-report export/print/share, keyboard shortcuts + palette,
+  judge checklist screen, Developer Playground (labelled
+  simulation).
+- Accessibility: WCAG 2.2 AA on contrast recomputation, 44px
+  targets, skip-link, latest-only aria-live, loading `role=status`;
+  **no screen-reader session has been run** (disclosed in
+  `docs/ACCESSIBILITY_SR_CHECK.md`). Full-route audit fixed
+  overflow, mobile hierarchy and palette/drawer a11y (Round 2 S2).
+- Screenshots are genuine captures of the actual app
+  (`docs/SCREENSHOTS.md` inventory/method); social preview card
+  regenerated (`docs/social-preview.png`) — upload is an owner-only
+  web-UI action, still pending.
+
+## E. Functional Improvements
+
+New or repaired, all labelled at their proven level: preflight-guard
+CLI (predicts Decision 0/8/9 with boundary, shortfall, remediation;
+exit codes 0/2/3/1; no network/wallet/signing); offline policy
+simulation + quota explainability; wei-exact receipt reconciliation
+(1-wei tamper flips verdict to mismatch); kata-format
+ChallengeSponsor evidence pack (6 cases); runway forecast +
+recommend-only optimizer; agent-scoped sponsorship SDK workflow;
+ERC-7677 `pm_getPaymasterStubData`/`pm_getPaymasterData` handler
+(pure, mountable, `isFinal: true` legitimate because paymasterData
+is unsigned — hosting it does not authorize sponsorship; on-chain
+policy does); ERC-7769 bundler identity + byHash; deterministic AI
+Sponsorship Intelligence Suite (Risk Predictor + Attack Pattern
+Intelligence + Copilot; rule-based scores with per-signal breakdowns
+summing to the score, explicitly not probabilities, accuracy
+unmeasured); monitor daemon + browser-local detector feed; demo
+video v5 (2:44, 1080p60, captioned, recording counts disclosed vs
+current).
+
+## F. Research
+
+Official/primary sources consulted (recorded in
+`reports/10H_R3_RESEARCH.md`, competitor scans in
+`reports/COMPETITOR_SCAN_2026-12-12.md` and
+`reports/COMPETITOR_DEEP_ANALYSIS.md`, judge simulation in
+`reports/JUDGE_SIMULATION_R4_2026-12-12.md`):
+
+- ERC-7769, JSON-RPC API for ERC-4337 —
+  https://ercs.ethereum.org/ERCS/erc-7769
+- ERC-7677, Paymaster Web Service Capability —
+  https://eips-wg.github.io/EIPs/7677/
+- Candide bundler RPC reference —
+  https://docs.candide.dev/wallet/bundler/rpc-methods/
+- Candide paymaster RPC reference (v0.7) —
+  https://docs.candide.dev/wallet/paymaster/rpc-methods-v07/
+- Pharos official presence — https://github.com/PharosNetwork ,
+  https://www.pharos.xyz/ (network facts cross-checked against the
+  repo's verified records: Atlantic 688689 / PHRS, Pacific 1672 /
+  PROS, same canonical EntryPoint v0.7 — the reason bundler
+  chain-identity checking matters; no public ERC-4337 bundler for
+  Atlantic, repo-verified)
+- Challenge guide (fetched publicly 2026-12-11, no sign-in) —
+  https://daffy-helicona-72b.notion.site/Build-Gasless-on-Pharos-Developer-Challenge-42be6346f1e880538bc4d1da4389ca72?pvs=73
+  (fetched text ends at guide §2; exact required fields beyond that
+  were not captured — see §K)
+- Submission form (fetched publicly 2026-12-11, nothing filled) —
+  https://forms.gle/MZh3wVj4VYKg8qb36 (title + three track options
+  visible; all other fields TO-CONFIRM)
+- Registration form (fetched publicly 2026-12-11, nothing filled) —
+  https://forms.gle/7hU3vY5B9r3NMEKi7
+
+Deliberately not done, with reasons recorded: EIP-7702
+`eip7702Auth` (Atlantic support unverified), hosted paymaster
+service (deploy/spend out of scope), debug-namespace bundler
+methods (testing only).
+
+## G. Testing
+
+Before/after. "Before" is the master prompt's historical snapshot
+(§2 of the supplied prompt — **not** re-measured by this sergeant at
+mission start, and its HEAD `2c927f3` was already superseded);
+"after" is base `301cf7e` as recorded at Round 4 integration.
+
+| Suite | Before (prompt snapshot) | After (base `301cf7e`) | Command |
+|---|---|---|---|
+| Foundry | 1,469 | **1,856 passed / 0 failed / 0 skipped** (117 suites) | `forge test` |
+| SDK (vitest) | 185 | **445/445** (26 files) | `npm --prefix sdk test` (needs Anvil + forge artifacts; `docs/QUICKSTART.md` §3) |
+| Dashboard app | 288 | **920/920** (15 suites; 832 + 88 playground) | `npm --prefix app test` (Node ≥ 22.18) |
+| Detector | — | **420/420** | `python3 -m unittest discover -s detector/tests` |
+| Intelligence | — | **40/40** | `python3 -m unittest discover -s detector/intelligence/tests` |
+| Monitor | — | **60/60** | `python3 -m unittest discover -s detector/monitor/tests` |
+| Adversarial | 16/16 (prompt) | **83/85**, 2 documented expected-fail findings F3/F7, gate PASS | `scripts/check_adversarial_gate.py` |
+| Claims verifier | — | **45 pass / 0 fail** (14 claims) | `node scripts/verify-claims.mjs` |
+| Judge repro | — | PASS (cold clone ~29s, cold repro PASS 24s, Round 4 judge-sim) | `./judge-repro.sh` (Node ≥ 20.19) |
+| Submission bundle | — | **136 files** (135 listed + `MANIFEST.md`) | `submission-bundle/MANIFEST.md` |
+
+Verification honesty for this draft: Round 5 Sergeant 3 re-ran only
+`node scripts/verify-claims.mjs` (**45 pass / 0 fail**) and read the
+form draft, changelog, manifest and research reports at base. All
+other counts above are as recorded at Round 4 integration
+(`301cf7e`) and in `README.md` / `SUBMISSION_PROOF.md`; they must be
+re-run at final integration after Round 5 S1/S2 merge. Unverified
+areas: live bundler transport (mock only), PostOpRevertReason live
+decoding (no live instance), screen-reader session, `npm audit`
+(policy-blocked), native type-`0x53` live sponsorship
+(organizer-gated, not performed).
+
+## H. Pharos Evidence
+
+Atlantic testnet, chain ID 688689. Full records:
+`SUBMISSION_PROOF.md`, `evidence/` packs, kata pack
+`evidence/challenge-sponsor/KATA_EVIDENCE.md`. Key items (copied
+from `docs/submission/FINAL_FORM_DRAFT.md` §§8–9 at base):
+
+- **ChallengeSponsor boundary A** `run(0)` — approved, target
+  reverted: tx
+  `0xda5df4e6106b9a6c85d1967aa5e2b004df27b5e017eff1efb4712a4d617d520d`,
+  block 34,405,531, receipt status 0, QuotaReserved present, quota
+  0.02 → 0.01985 PROS (reserve kept despite revert), sender delta 0.
+- **ChallengeSponsor control B** `run(1)` — clean success: tx
+  `0xd1b3209f3ca1c4677b61d6cc8f5b57f33e250890d46202783e05b4b39468bc61`,
+  block 34,405,552, receipt status 1, quota 0.01 → 0.00985 PROS,
+  sender delta 0.
+- **Zero-spend boundary checks** (read-only `checkPayment`, block
+  34,405,378): reserve == remaining quota → Decision 0 Approved;
+  +1 wei fee → Decision 9 InsufficientBudget; gasLimit 300,001 →
+  Decision 8 GasLimitTooHigh; zero quota → Decision 9.
+- **Live UserOps (5 total, direct `EntryPoint.handleOps`, bundler
+  unproven):** op1 failed on-chain (AA95 out of gas, block
+  34,355,831, diagnosed and disclosed); op2 unit success tx
+  `0xa2015281f008e049ee1ccb78c21a7925312465dfae743ef83cb088c3eae18084`
+  (block 34,356,572, empty-batch no-op); op3 singleton success tx
+  `0xe929c8765f452cfeb6a022a1db619d6b4b2a020f2d21f0ba726739083dd4f195`
+  (block 34,356,647, empty-batch no-op); op4 unit real target call
+  `ReferenceApp run(1)` tx
+  `0x78f75f252e4755a6522b76d886cc01cc607c78bb0ee3f842835767872e4dd168`
+  (block 34,421,761, success=true, actualGasCost 534,051 gwei, I1
+  wei-exact: settled 912,122 = 262,122 + 650,000; realised 534,051 +
+  unspent 378,071 = 912,122 gwei; disclosed deviation: handleOps
+  gasLimit 1,104,170 below the declared 1,170,000 plan check);
+  op5 full-stack unit real target call under registered scoped
+  grant tx
+  `0x1e3ae6335bba1d4551dab2b80c42454fd3c2691dfa3c39d0f70fb083c7a7a6d1`
+  (block 34,440,348, success=true, actualGasCost 680,425 gwei,
+  settled 923,845 = 273,845 + 650,000; 680,425 + 243,420 = 923,845
+  gwei, I1 wei-exact). Grant registered tx
+  `0xbe2801a8ee58a11f2839f67a9c7784e718a9b0cc304927ad9a297de3cde7066f`
+  (block 34,439,906), live in/out-of-scope discrimination verified.
+- **Native willPay ledger (parity only):** `GasPassWillPayPolicy`
+  `0x044636D5c9C8c1d8061FACBBa4722183f3242DfA`, deploy tx
+  `0xec7dd2426b6024189063290e5fea39c63e149254ace9d0cb5289cb3557ebcb9c`
+  (block 34,422,035) — own-funded policy ledger, holds no funds,
+  pays no gas, ABI differs from ChallengeSponsor's; **not** live
+  native type-`0x53` sponsorship. Organizer-gated SponsorRegistry
+  registration/funding (~200 PROS water level) not performed.
+- **R-23 closure unit:** live paymaster
+  `0x810E992D7ED36b8F39C9e1896259A7fBe792454b`, latch on, streams ON
+  there only, net outlay 0.126337 PHRS ≤ 0.15 cap;
+  `evidence/r23-closure/`.
+- **Deployments:** singleton paymaster
+  `0x1CD0503bacfa3De01239C38987308c718A67e50E`, unit paymaster
+  `0x0430bd041cFdc7b151b306644afcC7a9AF0af5Fc`, scoped proof unit
+  paymaster `0x39786a85EB2A5f5199B6D8423Ca9f16e26C178E4`, full-stack
+  unit paymaster `0xE99EBb90b55cCD63dE0C5e9942809C388f8d81B7`
+  (EP deposit 0.1 PHRS, isLive=true, streams OFF, verification
+  67/67), EntryPoint v0.7.0
+  `0x0000000071727De22E5E9d8BAf0edAc6f37da032`. VerifyDeployment
+  24/0/0 is a historical deployment record (commit `91998ce`).
+  Challenge contracts (not GasPass): ChallengeSponsor
+  `0xfa219F1493D5ee63cEbC266327E40F0A299D431B`, ReferenceApp
+  `0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983`, SponsorRegistry
+  `0x6971878d08a820dcd2ac83a879752788ade4f6c5`.
+
+## I. Documentation
+
+Judge-facing set at base: `README.md` (5/15/60-minute evaluator
+paths, judging table), `SUBMISSION_README.md`, `SUBMISSION_PROOF.md`
+(claim→evidence map), `EVIDENCE_PACK_INDEX.md`,
+`docs/EVALUATOR_CHECKLIST.md`, `docs/QUICKSTART.md`,
+`docs/ARCHITECTURE_OVERVIEW.md`, `docs/THREAT_MODEL.md`,
+`docs/LIMITATIONS.md`, `docs/FAQ.md`, `docs/DEMO_SCRIPT.md`,
+`docs/NATIVE_WILLPAY_ADAPTER.md`, `docs/AGENT_SCOPED_SPONSORSHIP.md`,
+`docs/ROUND4_CONTRACTS_SECURITY.md`, `docs/STATIC_ANALYSIS_REPORT.md`,
+`sdk/PREFLIGHT_CLI.md`, `sdk/PAYMASTER_RPC.md`, `sdk/RECONCILE.md`,
+`docs/submission/` (final form draft, submission-day runbook,
+deadline/registration checklist, registration/track owner pack,
+Dec 15 email drafts — drafts only, see §K), `CHANGELOG.md`,
+`reports/` (competitor, judge-simulation, research, security and
+benchmark reports). Submission bundle: 136 files, mirrors
+byte-identical except bundle-only files named in
+`submission-bundle/MANIFEST.md`. Demo v5:
+https://github.com/Nsarosh/gaspass/releases/tag/demo-v5 (recording
+counts 1,830/426/832 at HEAD `5f22cb6`, disclosed vs current
+1,856/445/920). Hosted demo: https://nsarosh.github.io/gaspass/
+(read-only). npm: https://www.npmjs.com/package/gaspass-sdk
+(v0.1.2).
+
+## J. Git
+
+- Public repo: https://github.com/Nsarosh/gaspass (public, default
+  branch `main`, MIT).
+- Mission integration branch: `phase-8577-nemotron-audit`; base for
+  this draft: **`301cf7e`** "Round 4 integration: contracts
+  deepening (Foundry 1,856), Developer Playground (app 920),
+  judge-sim fixes, bundle 136".
+- This draft: branch `10h-r5-s3`, worktree
+  `../worktree-10h-r5-s3`, commit containing only this report —
+  **record the exact hash at integration** (a report cannot contain
+  its own commit hash). Working tree clean after that commit
+  (verified by the committing sergeant; re-verify at integration).
+- Round branches integrated so far: `10h-r1-s1/s2/s3`,
+  `10h-r2-s1/s2/s3`, `10h-r3-s1/s2/s3`, `10h-r4-s1/s2/s3`.
+  No force-push, no history rewrite, no secrets committed
+  (secret-value scans recorded clean in the changelog).
+
+## K. Submission Readiness
+
+**Ready (evidence-backed):** public repo + README; paste-ready form
+draft (`docs/submission/FINAL_FORM_DRAFT.md`, Round 4 rehearsal
+refresh); kata evidence pack + `SUBMISSION_PROOF.md`; demo v5 and
+hosted demo live; npm `gaspass-sdk` v0.1.2 published;
+`./judge-repro.sh` + claims verifier; submission bundle 136 files;
+submission-day runbook (`docs/submission/SUBMISSION_DAY_RUNBOOK.md`).
+Plan on record: ready Tue 15 Dec, submit Fri 18 Dec, buffer Sat
+19 Dec 2026 21:59 Asia/Dhaka (owner-confirmed binding deadline;
+guide campaign dates 07/12/26–17/12/26 noted as guide text).
+
+**Form draft final check (this sergeant, at base `301cf7e`):**
+
+| Check | Result |
+|---|---|
+| Counts in draft (1,856 / 445 / 920 / 420 / 40 / 60, bundle 136, npm v0.1.2) vs README/SUBMISSION_PROOF/manifest | ✅ consistent |
+| Demo v5 / hosted demo URLs filled, recording-vs-current counts disclosed | ✅ |
+| Tx hashes / addresses / I1 identities (§§8–9) vs evidence packs | ✅ spot-checked; `verify-claims.mjs` re-run 45/45 |
+| Limitations paste block (§12) vs `docs/LIMITATIONS.md` | ✅ consistent in substance |
+| Track label | ⚠️ placeholder — recommended `Preflight Guard / Monitor (SDK or CLI)`; owner/Code Cao confirmation pending (selecting `Custom willPay Policy Contract` would mislabel the ERC-4337 mechanism) |
+| Owner placeholders (§13) | ⚠️ 7 open: team/name, contact email, GitHub profile confirmation, Discord, Telegram, track, registration status |
+| Form field names/order/required-ness beyond title + 3 tracks | ⚠️ TO-CONFIRM at fill time (only publicly fetched text available) |
+| **F-1 (finding): R-23 closure unit missing from form draft §8 address list, and §5 says "four topologies" without naming the closure unit** (closure paymaster `0x810E992D7ED36b8F39C9e1896259A7fBe792454b` appears only via §12's R-23 sentence, no address) | ⚠️ fix at integration: add closure-unit address to §8 and reconcile the topology count in §5; re-sync bundle mirror + manifest in the same commit |
+| Organizer email status line | ⚠️ accurate as of the 2026-12-12 ~05:23 Asia/Dhaka Gmail re-check (sent ~03:22, no reply); must be re-checked before submission and the line updated either way |
+| Submitted commit hash | ⚠️ record exact HEAD at submission time in the runbook log; do not paste a stale hash |
+
+**Outstanding / blockers:** owner placeholders above; registration
+status unconfirmed (if unregistered, register first — form answers
+should match registration); track confirmation; organizer reply on
+willPay payer registration + Track 1 funding (no PROS/PHRS to be
+sent until organizers confirm address/process); live form filled +
+screenshot + **owner final go** (hard gate); social preview upload
+(owner web-UI only). **The form has NOT been submitted.**
+
+## L. Remaining Risks
+
+- **Route risk:** registration/track unconfirmed and exact form
+  fields TO-CONFIRM; a wrong track label or mismatched registration
+  identity could hurt more than any code gap.
+- **Organizer dependency:** native type-`0x53` live sponsorship and
+  Track 1 funding are organizer-gated (~200 PROS water level) and
+  not performed; if organizers require a live native willPay entry,
+  GasPass cannot claim one today — the adapter is parity-only /
+  registration-ready.
+- **Bundler:** no public ERC-4337 bundler for Atlantic; live UserOps
+  used direct `handleOps`; bundler transport is mock-proven only.
+- **Legacy units:** singleton/unit are scope-blind; R-23 residual on
+  legacy/unlatched units (cancel/revoke cumulative loss unbounded
+  there); maximal fully-configured QuotaEngine is advisory-only by
+  owner decision (realistic configs work, `check()` 57,109/60,000
+  gas); timelock undeployed (single-operator interim);
+  PostOpRevertReason live decoding unproven.
+- **Assurance limits:** agent/model audits only, no independent
+  external audit; `npm audit` unknown (policy-blocked); 1 dev-only
+  transitive vulnerable package remains (never compiled/deployed);
+  AI scores are rule-based, accuracy unmeasured; no screen-reader
+  session run.
+- **Presentation drift:** demo v5 recording counts lag current
+  counts (disclosed); any post-integration count change without a
+  docs/bundle sweep reintroduces stale-claim risk — the claims
+  verifier and manifest must be re-run on the final HEAD.
+- **Deadline:** binding deadline Sat 19 Dec 2026 21:59 Asia/Dhaka
+  (owner-confirmed); guide text shows campaign to 17/12/26 — plan
+  (ready 15th, submit 18th) already buffers this, but the Dec 16
+  competitor/organizer re-check and Dec 18 rehearsal must happen.
+
+## M. Next Actions
+
+1. **Integration (Round 5):** merge S1/S2, fix finding F-1 in the
+   form draft (§5 topology count + §8 closure-unit address), re-run
+   all suites + `./judge-repro.sh` + `verify-claims.mjs`, sweep
+   counts, re-sync bundle mirrors/manifest, update this report's
+   counts/HEAD and remove the DRAFT banner.
+2. **Owner items (see list below):** fill §13 placeholders, confirm
+   registration status and track, upload social preview.
+3. **Dec 15:** form draft final + wording approval; Dec 15 email
+   decision (`docs/submission/EMAIL_DECISION_BRIEF_DEC15.md`) —
+   send only with explicit owner approval.
+4. **Dec 16:** competitor re-check + organizer-reply re-check;
+   update the form draft email-status line either way.
+5. **Dec 18:** final rehearsal — fill the live form, screenshot,
+   owner final go, then submit; record exact submitted HEAD in the
+   runbook log. Never submit without that go.
+6. **Post-submission / future work (no dates promised):** migrate
+   legacy units to the latched closure design, bundler transport
+   verification if a public Atlantic bundler appears, hosted
+   detector service, timelock deployment, independent external
+   audit.
+
+### Owner items list (consolidated)
+
+1. Team / solo name as registered; contact email (must match
+   registration if registered).
+2. GitHub profile confirmation (repo owner `Nsarosh`;
+   https://github.com/Nsarosh if that is the submitting identity).
+3. Discord username; Telegram username.
+4. Registration status: registered or not; if not, register first
+   (https://forms.gle/7hU3vY5B9r3NMEKi7) and keep form answers
+   consistent with it.
+5. Track confirmation (recommended: `Preflight Guard / Monitor
+   (SDK or CLI)`), ideally with Code Cao / organizer confirmation.
+6. Social preview upload (GitHub web UI only; asset + steps in
+   `docs/SOCIAL_PREVIEW.md`).
+7. Dec 15 email decision and any organizer-email follow-up approval.
+8. Final go after seeing the filled live-form screenshot (Dec 18
+   plan) — submission does not happen without it.
+9. Any future spend/deploy/wallet action (e.g. organizer-confirmed
+   willPay funding) — each needs its own explicit approval; none is
+   authorized by this report.
+
+## N. Publication Status
+
+Master prompt §15 conditional publication: **NOT VERIFIED and NOT
+triggered.** No official competition result or authoritative judge
+announcement verifying first place / rank #1 exists or was checked
+for this report; internal confidence, test success and self-scores
+are explicitly not proof. Therefore no §15 publication was
+authorized or performed, and no production deployment was made
+under §15. The pre-existing public surfaces — GitHub repo
+https://github.com/Nsarosh/gaspass, hosted read-only demo
+https://nsarosh.github.io/gaspass/, demo-v5 release and npm
+`gaspass-sdk` v0.1.2 — were owner-approved and published earlier in
+the project (Dec 11–12) and are not §15 publications. If an official
+first-place result is ever verified, §15's checklist (verify result,
+production build, repo, secret scan, env/network config, no
+misleading demo data, no private information, deploy, verify live
+URL, record URL + commit) must be executed in full before any
+publication.
+
+---
+
+*Honest overall assessment: GasPass is a technically deep,
+evidence-heavy, judge-reproducible submission whose remaining risks
+are mostly route/owner/organizer items (§K–§L), not code correctness.
+It is ready to finalize, not yet submitted, and no outcome is
+promised.*
