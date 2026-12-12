@@ -367,7 +367,13 @@ function remediation(
 
 function boundary(partial: Partial<BoundaryExplanation> & Pick<BoundaryExplanation, 'rule' | 'label' | 'status' | 'message'>): BoundaryExplanation {
   const remainingAfter = partial.remainingAfter ?? null;
-  const over = remainingAfter !== null && remainingAfter < 0n ? -remainingAfter : null;
+  // Shortfall/excess are fail-only magnitudes: a passing (or unknown)
+  // boundary never carries one, even if a hand-built remainingAfter
+  // is negative — that contradiction is surfaced by the caller.
+  const over =
+    partial.status === 'fail' && remainingAfter !== null && remainingAfter < 0n
+      ? -remainingAfter
+      : null;
   return {
     current: null,
     limit: null,
@@ -844,12 +850,13 @@ export function explainGasPassRejection(input: ExplainGasPassRejectionInput): Qu
     revertName,
     reason,
   };
+  const quotaAfterWei =
+    quotaBefore !== null && reserveWei !== null ? quotaBefore - reserveWei : null;
   const baseQuota: QuotaPosition = {
     remainingBeforeWei: quotaBefore,
-    remainingAfterWei:
-      quotaBefore !== null && reserveWei !== null ? quotaBefore - reserveWei : null,
+    remainingAfterWei: quotaAfterWei,
     unlimited,
-    shortfallWei: null,
+    shortfallWei: quotaAfterWei !== null && quotaAfterWei < 0n ? -quotaAfterWei : null,
   };
 
   const known =
@@ -941,7 +948,9 @@ export function explainGasPassRejection(input: ExplainGasPassRejectionInput): Qu
     maxGasLimit: known.rule === 'gas-limit' ? limit : maxAffordableGas,
     maxFeePerGasWei: maxAffordableFee,
     additionalQuotaWei: known.unit === 'wei' ? shortfall : null,
-    waitUntil: window?.resetsAt ?? null,
+    // A reset time that is not in the future is not a wait target.
+    waitUntil:
+      window !== null && window.secondsUntilReset !== null ? window.resetsAt : null,
   });
 
   const numericMessage =
@@ -962,7 +971,8 @@ export function explainGasPassRejection(input: ExplainGasPassRejectionInput): Qu
   const quota: QuotaPosition = {
     ...baseQuota,
     remainingBeforeWei: baseQuota.remainingBeforeWei ?? (known.rule === 'quota' ? limit : null),
-    shortfallWei: known.unit === 'wei' ? shortfall : baseQuota.shortfallWei,
+    shortfallWei:
+      (known.unit === 'wei' ? shortfall : null) ?? baseQuota.shortfallWei,
   };
 
   return {
@@ -1074,6 +1084,8 @@ export function explainSimulation(
   const windowResetsAt = cleanBigint(options?.window?.windowResetsAt, 'window.windowResetsAt', warnings).value;
 
   const boundaries: BoundaryExplanation[] = [];
+  let malformedChecks = 0;
+  let quotaLimitExplicitNull = false;
   for (const check of r.checks as unknown[]) {
     const c = check as Partial<SimulationCheck> | null;
     if (
@@ -1083,8 +1095,10 @@ export function explainSimulation(
       (c.status !== 'pass' && c.status !== 'fail' && c.status !== 'unknown')
     ) {
       warnings.push('A malformed simulation check was skipped — its boundary is unknown, not passed.');
+      malformedChecks += 1;
       continue;
     }
+    if (c.id === 'quota' && c.limit === null) quotaLimitExplicitNull = true;
     const windowKind = SIM_RULE_WINDOW[c.id as SimulationCheck['id']];
     const window =
       windowKind === 'daily'
@@ -1117,7 +1131,12 @@ export function explainSimulation(
             ? remediation(
                 c.status === 'unknown' ? 'Supply the missing snapshot field' : 'Fix this boundary',
                 c.remediation,
-                { waitUntil: window?.resetsAt ?? null },
+                {
+                  waitUntil:
+                    window !== null && window.secondsUntilReset !== null
+                      ? window.resetsAt
+                      : null,
+                },
               )
             : null,
       }),
@@ -1137,12 +1156,18 @@ export function explainSimulation(
   const quotaCheck = boundaries.find((b) => b.rule === 'quota');
   const quotaAfterRaw: unknown = r.quotaRemainingAfterWei;
   const quotaAfter = typeof quotaAfterRaw === 'bigint' ? quotaAfterRaw : null;
+  // Unlimited is claimed only for the explicit shape simulatePolicy
+  // emits (passing quota check with limit === null). A missing or
+  // malformed limit cleans to null too, but that is unknown — it
+  // must never be upgraded to "unlimited".
   const unlimited =
     quotaCheck === undefined || quotaCheck.status === 'unknown'
       ? null
-      : quotaCheck.limit === null && quotaCheck.status === 'pass'
+      : quotaLimitExplicitNull && quotaCheck.status === 'pass'
         ? true
-        : false;
+        : quotaCheck.limit !== null
+          ? false
+          : null;
   const quota: QuotaPosition = {
     remainingBeforeWei: quotaCheck?.limit ?? null,
     remainingAfterWei: quotaAfter,
@@ -1153,8 +1178,39 @@ export function explainSimulation(
   const firstFail = boundaries.find((b) => b.status === 'fail');
   const firstUnknown = boundaries.find((b) => b.status === 'unknown');
   const triggered = firstFail ?? firstUnknown ?? null;
+  // simulatePolicy derives its verdict from these checks (accept =
+  // no fail/unknown, fresh, non-zero fee; reject = a failing check;
+  // limited = no fail but unknown/stale/zero-fee). A hand-built or
+  // corrupted result whose verdict contradicts its own checks is
+  // inconclusive — the module does not pick a winner.
+  let contradiction: string | null = null;
+  if (
+    r.verdict === 'accept' &&
+    (firstFail !== undefined ||
+      firstUnknown !== undefined ||
+      malformedChecks > 0 ||
+      boundaries.length === 0 ||
+      stale === true ||
+      fee === 0n)
+  ) {
+    contradiction =
+      'Simulation verdict is accept, but its checks/provenance do not support an accept (failing, unknown, malformed, missing, stale, or zero-fee) — outcome inconclusive.';
+  } else if (r.verdict === 'reject' && firstFail === undefined) {
+    contradiction =
+      'Simulation verdict is reject, but no check fails — outcome inconclusive.';
+  } else if (r.verdict === 'limited' && firstFail !== undefined) {
+    contradiction =
+      'Simulation verdict is limited, but a check fails (that is a reject in simulatePolicy) — outcome inconclusive.';
+  }
+  if (contradiction !== null) warnings.push(contradiction);
   const outcome: QuotaOutcome =
-    r.verdict === 'accept' ? 'accepted' : r.verdict === 'reject' ? 'rejected' : 'limited';
+    contradiction !== null
+      ? 'inconclusive'
+      : r.verdict === 'accept'
+        ? 'accepted'
+        : r.verdict === 'reject'
+          ? 'rejected'
+          : 'limited';
   const summary =
     typeof r.explanation?.summary === 'string'
       ? r.explanation.summary
@@ -1167,7 +1223,9 @@ export function explainSimulation(
         ? 'Simulation: would be accepted — no transaction sent'
         : outcome === 'rejected'
           ? `Simulation: would be rejected at "${triggered?.label ?? 'unknown boundary'}" — no transaction sent`
-          : 'Simulation: limited — not a proven accept, no transaction sent',
+          : outcome === 'inconclusive'
+            ? 'Simulation verdict contradicts its checks — outcome unknown, no transaction sent'
+            : 'Simulation: limited — not a proven accept, no transaction sent',
     summary,
     triggeredRule: triggered?.rule ?? null,
     bindingRule: triggered?.rule ?? quotaCheck?.rule ?? boundaries[0]?.rule ?? null,
@@ -1184,7 +1242,7 @@ export function explainSimulation(
       reason: null,
     },
     provenance,
-    confidence: 'derived',
+    confidence: contradiction !== null ? 'inconclusive' : 'derived',
     warnings,
   };
 }

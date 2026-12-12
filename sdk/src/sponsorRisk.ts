@@ -189,10 +189,24 @@ function pct(bps: number): string {
   return `${(bps / 100).toFixed(2)}%`;
 }
 
-/** numerator/denominator in bps, bigint-exact, capped for display sanity. */
-function ratioBps(numerator: bigint, denominator: bigint): number {
+/** Display cap for ratioBps (100,000%); levels are judged well below it. */
+const RATIO_BPS_CAP = 10_000_000;
+
+/**
+ * numerator/denominator in bps, bigint-exact, capped for display
+ * sanity. `capped` says the true ratio exceeds the cap, so value
+ * strings can render "≥" instead of a precise-looking percentage
+ * that understates the real ratio.
+ */
+function ratioBps(numerator: bigint, denominator: bigint): { bps: number; capped: boolean } {
   const bps = (numerator * 10_000n) / denominator;
-  return bps > 10_000_000n ? 10_000_000 : Number(bps);
+  return bps > BigInt(RATIO_BPS_CAP)
+    ? { bps: RATIO_BPS_CAP, capped: true }
+    : { bps: Number(bps), capped: false };
+}
+
+function pctRatio(r: { bps: number; capped: boolean }): string {
+  return `${r.capped ? '≥' : ''}${pct(r.bps)}`;
 }
 
 type Opt = bigint | null | undefined;
@@ -256,8 +270,14 @@ export function assessSponsorRisk(input: AssessSponsorRiskInput): SponsorRiskAss
     source: 'caller-supplied evidence',
     detail: 'provenance not stated by caller',
   };
-  if (typeof provenance.source !== 'string' || provenance.source.length === 0) {
+  if (typeof provenance.source !== 'string' || provenance.source.trim().length === 0) {
     throw new ValidationError('provenance.source must be a non-empty string.');
+  }
+  if (provenance.detail !== undefined && typeof provenance.detail !== 'string') {
+    throw new ValidationError('provenance.detail must be a string when supplied.');
+  }
+  if (input.reservedScope !== undefined && typeof input.reservedScope !== 'string') {
+    throw new ValidationError('reservedScope must be a string when supplied.');
   }
 
   const paymasterLive = optBool(input.paymasterLive, 'paymasterLive');
@@ -284,6 +304,11 @@ export function assessSponsorRisk(input: AssessSponsorRiskInput): SponsorRiskAss
       ? T.defaultStaleAfterSeconds
       : assertPositiveBigint(input.staleAfterSeconds, 'staleAfterSeconds');
   let nowSeconds: bigint | null = null;
+  if (input.nowSeconds !== undefined) {
+    // Validate even when freshness cannot be judged: a malformed
+    // clock is malformed input, not something to silently ignore.
+    assertNonNegativeBigint(input.nowSeconds, 'nowSeconds');
+  }
   if (observedAt !== null) {
     if (input.nowSeconds === undefined) {
       throw new ValidationError(
@@ -365,14 +390,15 @@ export function assessSponsorRisk(input: AssessSponsorRiskInput): SponsorRiskAss
         remediation: depositWei === 0n ? 'Top up the EntryPoint deposit before accepting sponsored ops.' : null,
       });
     } else {
-      const bps = ratioBps(depositWei, reservedWei);
+      const ratio = ratioBps(depositWei, reservedWei);
+      const bps = ratio.bps;
       const level: SponsorRiskLevel =
         bps < T.depositCoverageCriticalBps ? 'critical'
         : bps < T.depositCoverageElevatedBps ? 'elevated'
         : bps < T.depositCoverageModerateBps ? 'moderate' : 'low';
       drafts.push({
         id: 'deposit-coverage', label: 'Deposit coverage', level,
-        value: `${pct(bps)} of reserved exposure (${depositWei} / ${reservedWei} wei)`,
+        value: `${pctRatio(ratio)} of reserved exposure (${depositWei} / ${reservedWei} wei)`,
         ratioBps: bps, threshold,
         explanation:
           (level === 'critical'
@@ -401,14 +427,15 @@ export function assessSponsorRisk(input: AssessSponsorRiskInput): SponsorRiskAss
             : 'utilization needs both the budget total and cumulative spend.'),
       );
     } else {
-      const bps = ratioBps(budgetSpentWei, budgetTotalWei);
+      const ratio = ratioBps(budgetSpentWei, budgetTotalWei);
+      const bps = ratio.bps;
       const level: SponsorRiskLevel =
         bps >= T.budgetUtilizationCriticalBps ? 'critical'
         : bps >= T.budgetUtilizationElevatedBps ? 'elevated'
         : bps >= T.budgetUtilizationModerateBps ? 'moderate' : 'low';
       drafts.push({
         id: 'budget-utilization', label: 'Budget utilization', level,
-        value: `${pct(bps)} spent (${budgetSpentWei} / ${budgetTotalWei} wei)`,
+        value: `${pctRatio(ratio)} spent (${budgetSpentWei} / ${budgetTotalWei} wei)`,
         ratioBps: bps, threshold,
         explanation:
           level === 'critical'
@@ -478,14 +505,15 @@ export function assessSponsorRisk(input: AssessSponsorRiskInput): SponsorRiskAss
         missingInputs: [], remediation: 'Set a spend-rate threshold, or record why unbounded velocity is acceptable.',
       });
     } else {
-      const bps = ratioBps(spendRate, spendThreshold);
+      const ratio = ratioBps(spendRate, spendThreshold);
+      const bps = ratio.bps;
       const level: SponsorRiskLevel =
         bps >= T.spendVelocityCriticalBps ? 'critical'
         : bps >= T.spendVelocityElevatedBps ? 'elevated'
         : bps >= T.spendVelocityModerateBps ? 'moderate' : 'low';
       drafts.push({
         id: 'spend-velocity', label: 'Spend velocity', level,
-        value: `${pct(bps)} of threshold (${spendRate} / ${spendThreshold} wei/s)`,
+        value: `${pctRatio(ratio)} of threshold (${spendRate} / ${spendThreshold} wei/s)`,
         ratioBps: bps, threshold,
         explanation:
           level === 'critical'
@@ -514,7 +542,8 @@ export function assessSponsorRisk(input: AssessSponsorRiskInput): SponsorRiskAss
             : 'failure rate needs failed and total attempts from the same window.'),
       );
     } else {
-      const bps = ratioBps(failedAttempts, totalAttempts);
+      const ratio = ratioBps(failedAttempts, totalAttempts);
+      const bps = ratio.bps;
       const level: SponsorRiskLevel =
         bps >= T.failureRateCriticalBps ? 'critical'
         : bps >= T.failureRateElevatedBps ? 'elevated'
@@ -524,7 +553,7 @@ export function assessSponsorRisk(input: AssessSponsorRiskInput): SponsorRiskAss
         : '';
       drafts.push({
         id: 'failure-rate', label: 'Failure rate', level,
-        value: `${pct(bps)} failed (${failedAttempts} / ${totalAttempts} attempts)`,
+        value: `${pctRatio(ratio)} failed (${failedAttempts} / ${totalAttempts} attempts)`,
         ratioBps: bps, threshold,
         explanation:
           (level === 'low'
@@ -552,12 +581,13 @@ export function assessSponsorRisk(input: AssessSponsorRiskInput): SponsorRiskAss
       );
     } else {
       const total = reconciledOps + mismatchedOps;
-      const bps = ratioBps(mismatchedOps, total);
+      const ratio = ratioBps(mismatchedOps, total);
+      const bps = ratio.bps;
       const level: SponsorRiskLevel =
         mismatchedOps === 0n ? 'low' : bps >= T.settlementMismatchCriticalBps ? 'critical' : 'elevated';
       drafts.push({
         id: 'settlement-integrity', label: 'Settlement integrity', level,
-        value: `${mismatchedOps} mismatched / ${total} settled (${pct(bps)})`,
+        value: `${mismatchedOps} mismatched / ${total} settled (${pctRatio(ratio)})`,
         ratioBps: bps, threshold,
         explanation:
           mismatchedOps === 0n
@@ -667,7 +697,8 @@ export function assessSponsorRisk(input: AssessSponsorRiskInput): SponsorRiskAss
 
 /** One-line summary; unknown stays "UNKNOWN", never a score. */
 export function formatSponsorRiskAssessment(a: SponsorRiskAssessment): string {
-  const drivers = a.drivers.length > 0 ? a.drivers.join(',') : 'none';
+  const drivers =
+    a.overallLevel !== 'unknown' && a.drivers.length > 0 ? a.drivers.join(',') : 'none';
   const unknown = a.unknownIndicators.length > 0 ? a.unknownIndicators.join(',') : 'none';
   return (
     `sponsorRisk=${a.overallLevel.toUpperCase()} confidence=${a.confidence} ` +
