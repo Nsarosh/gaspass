@@ -60,6 +60,8 @@ import {
   opAccounting,
 } from '../data/liveEvidence';
 import { AttackReplay } from './AttackReplay';
+import { SponsorRiskPanel } from '../components/SponsorRiskPanel';
+import { sponsorRiskFromReads } from '../sponsorRisk';
 import type { ScreenProps } from './common';
 
 type Tab = 'overview' | 'reference' | 'events' | 'replay';
@@ -245,6 +247,49 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
 
   const storm = MONITOR_SNAPSHOT.storm;
 
+  /** Sponsor risk indicators (Round 6 S2): judged ONLY from the reads
+   *  above. Unread/unavailable inputs stay UNKNOWN — e.g. live failure
+   *  rate (no indexer history) and settlement integrity (no per-op
+   *  reconciliation source on this screen) are UNKNOWN, not healthy. */
+  const sponsorRisk = useMemo(
+    () =>
+      sponsorRiskFromReads({
+        source: adapter.source,
+        paymaster: paymaster.data
+          ? { isLive: paymaster.data.isLive, paused: paymaster.data.paused, deposit: paymaster.data.deposit }
+          : null,
+        budget: intelligence.data
+          ? {
+              total: intelligence.data.budget.total,
+              spent: intelligence.data.budget.spent,
+              reservedForQueriedUser: intelligence.data.budget.reservedForQueriedUser,
+              unlimited: intelligence.data.budget.unlimited,
+            }
+          : null,
+        defender:
+          defender.loading || defender.error
+            ? { state: 'unread' as const }
+            : defender.data === null
+              ? { state: 'absent' as const }
+              : {
+                  state: 'present' as const,
+                  halted: defender.data.halted,
+                  circuitBreakerTripped: defender.data.circuitBreakerTripped,
+                  spendRateThreshold: defender.data.spendRateThreshold,
+                },
+        spendRateWeiPerSecond: spendRate.data ?? null,
+        historyStatuses:
+          intelligence.data && !intelligence.data.history.unavailableReason
+            ? intelligence.data.history.items.map((t) => t.status)
+            : null,
+        observedAtSeconds: connection.data
+          ? BigInt(Math.floor(connection.data.checkedAt.getTime() / 1000))
+          : null,
+        nowSeconds: BigInt(Math.floor(Date.now() / 1000)),
+      }),
+    [adapter.source, paymaster.data, intelligence.data, defender.loading, defender.error, defender.data, spendRate.data, connection.data],
+  );
+
   return (
     <div>
       <div className="page-head">
@@ -299,6 +344,8 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
             these snapshot figures do not refresh here and must not be read as current
             monitoring. R-23 remains OPEN (see below).
           </p>
+
+          <SponsorRiskPanel assessment={sponsorRisk} demo={adapter.source === 'demo'} />
 
           <div className="kv-grid section-gap" aria-label="Monitor snapshot figures">
             <div className="kv-cell">
