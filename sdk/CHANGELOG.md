@@ -1,5 +1,25 @@
 # Changelog — `gaspass-sdk`
 
+## 0.1.19 — 2026-12-12
+
+- Settlement/inclusion record integrity: `getSpendSettlement` now
+  refuses a `SpendSettled` log that is removed (reorged), emitted by
+  a foreign contract, pending (null block/tx), outside the scanned
+  range, carrying negative/above-uint256 amounts or a short
+  policyId, or whose split does not reconcile
+  (`streamPortion + basePortion == actualGasCost +
+  postOpGasReserveCost`, the Finding 1 invariant — previously
+  surfaced faithfully for callers to catch, and attached by
+  `waitForUserOperation` with `settlementFound=true`). Distinct
+  duplicate settlements for one hash refuse; identical RPC
+  duplicates dedupe. `waitForUserOperation`'s log path refuses an
+  inclusion log naming a different userOpHash, a removed/pending/
+  foreign-emitter log, negative fields and distinct duplicate
+  inclusions (previously: `included` with a fabricated block
+  number); a settlement attaches only when the EntryPoint names the
+  configured paymaster and the settlement user is the op sender.
+  Unknown wait-option keys throw instead of silently defaulting.
+
 ## 0.1.18 — 2026-12-12
 
 - Agent-grant record integrity: `buildAgentBudgetView`,

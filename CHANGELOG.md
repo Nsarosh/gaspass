@@ -1,5 +1,38 @@
 # CHANGELOG — GasPass
 
+## Round 21 proactive improvement + npm 0.1.19 (2026-12-12)
+
+- **Gap hunt:** Gmail — still no organizer reply (only npm publish
+  notices; the sent willPay/Track 1 request remains unanswered).
+  Competitor web check: Pharos-native gas substitution / agent
+  authorization framing unchanged, no new Track 1 delta. Highest-
+  value gap was settlement/inclusion record integrity in our own
+  SDK: `getSpendSettlement` returned a removed (reorged),
+  foreign-emitter, pending, negative-amount, short-policyId or
+  non-reconciling `SpendSettled` log as fact (first duplicate wins),
+  and `waitForUserOperation` reported `included` for a log naming a
+  different userOpHash with negative nonce/cost and a null tx hash,
+  fabricating the block number from the scan range — a sponsor
+  reconciling from these answers could be told an op settled that
+  never did, with portions that do not sum to the charge.
+- **Fix (SDK):** log envelope + args validated (mined, queried
+  emitter, in-range, bytes32 ids, uint256 fields); the Finding 1
+  invariant `stream + base == actual + reserve` is enforced in
+  `getSpendSettlement`; distinct duplicate settlements/inclusions
+  refuse while identical RPC duplicates dedupe; a settlement
+  attaches only when the EntryPoint names the configured paymaster
+  and the settlement user is the op sender; unknown wait-option
+  keys throw. +7 SDK tests (572 -> 579, 33 files); the Phase 7.2
+  tampered-reserve test now expects refusal instead of faithful
+  surfacing.
+- **`gaspass-sdk` v0.1.19** published on npm as latest
+  (owner-approved patch; SDK changed), registry-verified +
+  clean-install smoke (152 value exports; non-reconciling and
+  removed settlement logs refused from the registry tarball;
+  installed bin --help exit 0). Counts:
+  Foundry **1,891/0/0**, SDK **579/579**, app **1,119/1,119**, demo v6. No form submission,
+  email, spend or deployment.
+
 ## Round 20 proactive improvement + npm 0.1.18 (2026-12-12)
 
 - **Gap hunt:** Gmail — still no organizer reply (only the sent

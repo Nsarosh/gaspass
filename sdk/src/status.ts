@@ -33,7 +33,7 @@ import { BundlerClient, type UserOperationReceipt } from './bundler.js';
 import { ConfigurationError, GasPassError, GasPassErrorCode } from './errors.js';
 import type { GasPassInspector } from './inspection.js';
 import type { PostOpModeName, SponsoredTransactionStatus } from './types.js';
-import { assertBytes32, assertHttpUrl } from './validation.js';
+import { assertAddress, assertBytes32, assertHttpUrl, MAX_UINT256 } from './validation.js';
 
 /**
  * Canonical ERC-4337 v0.7 `UserOperationEvent` (EntryPoint).
@@ -135,9 +135,19 @@ function reqRecord(value: unknown, what: string): Record<string, unknown> {
 }
 
 function reqBigint(value: unknown, what: string): bigint {
-  if (typeof value === 'bigint') return value;
-  if (typeof value === 'number' && Number.isSafeInteger(value)) return BigInt(value);
-  throw shapeError(`${what} (expected bigint, got ${typeof value})`);
+  // Round 21: every bigint read from a log is an EVM uint256 (nonce,
+  // costs, portions). A negative or above-uint256 value cannot come
+  // from the EntryPoint/paymaster — it is a foreign/tampered RPC
+  // record, and presenting it as settled/included would misstate
+  // what the sponsor was charged. Refuse, never surface.
+  let v: bigint;
+  if (typeof value === 'bigint') v = value;
+  else if (typeof value === 'number' && Number.isSafeInteger(value)) v = BigInt(value);
+  else throw shapeError(`${what} (expected bigint, got ${typeof value})`);
+  if (v < 0n || v > MAX_UINT256) {
+    throw shapeError(`${what} (uint256 out of range: ${v.toString()})`);
+  }
+  return v;
 }
 
 function reqNumber(value: unknown, what: string): number {
@@ -151,14 +161,51 @@ function reqAddress(value: unknown, what: string): Address {
   throw shapeError(`${what} (expected address, got ${String(value)})`);
 }
 
-function reqHex(value: unknown, what: string): Hex {
-  if (typeof value === 'string' && isHex(value) && value.length % 2 === 0) return value;
-  throw shapeError(`${what} (expected even-length hex, got ${String(value)})`);
+function reqBytes32(value: unknown, what: string): Hex {
+  if (typeof value === 'string' && isHex(value) && value.length === 66) return value;
+  throw shapeError(`${what} (expected bytes32, got ${String(value)})`);
 }
 
 function reqBoolean(value: unknown, what: string): boolean {
   if (typeof value === 'boolean') return value;
   throw shapeError(`${what} (expected boolean, got ${typeof value})`);
+}
+
+/**
+ * Round 21: validate the log envelope itself, not just decoded args.
+ * A `removed: true` log was reorged out — it is not inclusion or
+ * settlement evidence (reconcile.ts already refuses it; status.ts
+ * accepted it). A pending log (null block/tx) is not included. A log
+ * emitted by a different contract than the one queried is foreign
+ * evidence even if its topics decode. Returns the mined block number
+ * and tx hash — never fabricated from the scan range.
+ */
+function reqMinedLog(
+  log: unknown,
+  what: string,
+  expectedAddress: Address,
+): { blockNumber: bigint; transactionHash: Hex } {
+  const rec = reqRecord(log, what);
+  if (rec['removed'] !== undefined && typeof rec['removed'] !== 'boolean') {
+    throw shapeError(`${what}.removed (expected boolean, got ${typeof rec['removed']})`);
+  }
+  if (rec['removed'] === true) {
+    throw shapeError(`${what} (log marked removed/reorged; not settled evidence)`);
+  }
+  if (rec['address'] !== undefined) {
+    const emitter = reqAddress(rec['address'], `${what}.address`);
+    if (emitter.toLowerCase() !== expectedAddress.toLowerCase()) {
+      throw shapeError(`${what}.address (log emitted by ${emitter}, expected ${expectedAddress})`);
+    }
+  }
+  const blockNumber = reqBigint(rec['blockNumber'], `${what}.blockNumber`);
+  const transactionHash = reqBytes32(rec['transactionHash'], `${what}.transactionHash`);
+  return { blockNumber, transactionHash };
+}
+
+function reqLogArray(value: unknown, what: string): unknown[] {
+  if (!Array.isArray(value)) throw shapeError(`${what} (expected log array)`);
+  return value;
 }
 
 function assertBlockRange(fromBlock: bigint | undefined, toBlock: bigint | undefined): void {
@@ -188,42 +235,102 @@ export async function getSpendSettlement(
 ): Promise<SpendSettlement | null> {
   const hash = assertBytes32(userOpHash, 'userOpHash');
   assertBlockRange(fromBlock, toBlock);
-  const paymaster = inspector.config.paymasterAddress;
-  if (paymaster === undefined) return null;
-  const from = fromBlock ?? (await inspector.client.getBlockNumber());
-  const logs = await inspector.client.getLogs({
-    address: paymaster,
-    event: SPEND_SETTLED_EVENT,
-    args: { userOpHash: hash },
-    fromBlock: from,
-    toBlock: toBlock ?? 'latest',
-  });
-  const log = logs[0];
-  if (log === undefined) return null;
-  const args = reqRecord(log.args, 'SpendSettled');
-  const modeIndex = reqNumber(args['mode'], 'SpendSettled.mode');
-  const mode = POST_OP_MODES[modeIndex];
-  if (mode === undefined) {
-    throw shapeError(`SpendSettled.mode (unknown PostOpMode ${modeIndex})`);
+  if (
+    inspector === null ||
+    typeof inspector !== 'object' ||
+    inspector.config === undefined ||
+    inspector.client === undefined ||
+    typeof inspector.client.getLogs !== 'function' ||
+    typeof inspector.client.getBlockNumber !== 'function'
+  ) {
+    throw new ConfigurationError('getSpendSettlement expects a GasPassInspector.');
   }
-  const settledHash = reqHex(args['userOpHash'], 'SpendSettled.userOpHash');
-  if (settledHash.toLowerCase() !== hash.toLowerCase()) {
-    throw shapeError('SpendSettled.userOpHash (log does not match the requested hash)');
+  const rawPaymaster = inspector.config.paymasterAddress;
+  if (rawPaymaster === undefined) return null;
+  const paymaster = assertAddress(rawPaymaster, 'paymasterAddress');
+  const from = fromBlock ?? reqBigint(await inspector.client.getBlockNumber(), 'currentBlock');
+  const logs = reqLogArray(
+    await inspector.client.getLogs({
+      address: paymaster,
+      event: SPEND_SETTLED_EVENT,
+      args: { userOpHash: hash },
+      fromBlock: from,
+      toBlock: toBlock ?? 'latest',
+    }),
+    'SpendSettled logs',
+  );
+  if (logs.length === 0) return null;
+  // Round 21: parse EVERY matching log. The real paymaster settles a
+  // UserOp exactly once (settled guard), so two distinct settlements
+  // for one hash are contradictory evidence (reorg/foreign emitter) —
+  // silently returning the first hid the contradiction. Byte-identical
+  // RPC duplicates dedupe; anything else refuses.
+  let found: SpendSettlement | null = null;
+  let foundKey = '';
+  for (const log of logs) {
+    const { blockNumber, transactionHash } = reqMinedLog(log, 'SpendSettled log', paymaster);
+    if (blockNumber < from || (toBlock !== undefined && blockNumber > toBlock)) {
+      throw shapeError(
+        `SpendSettled.blockNumber (${blockNumber.toString()} outside scanned range)`,
+      );
+    }
+    const args = reqRecord((log as Record<string, unknown>)['args'], 'SpendSettled');
+    const modeIndex = reqNumber(args['mode'], 'SpendSettled.mode');
+    const mode = POST_OP_MODES[modeIndex];
+    if (mode === undefined) {
+      throw shapeError(`SpendSettled.mode (unknown PostOpMode ${modeIndex})`);
+    }
+    const settledHash = reqBytes32(args['userOpHash'], 'SpendSettled.userOpHash');
+    if (settledHash.toLowerCase() !== hash.toLowerCase()) {
+      throw shapeError('SpendSettled.userOpHash (log does not match the requested hash)');
+    }
+    const settlement: SpendSettlement = {
+      policyId: reqBytes32(args['policyId'], 'SpendSettled.policyId'),
+      user: reqAddress(args['user'], 'SpendSettled.user'),
+      userOpHash: settledHash,
+      mode,
+      actualGasCost: reqBigint(args['actualGasCost'], 'SpendSettled.actualGasCost'),
+      streamPortion: reqBigint(args['streamPortion'], 'SpendSettled.streamPortion'),
+      basePortion: reqBigint(args['basePortion'], 'SpendSettled.basePortion'),
+      postOpGasReserveCost: reqBigint(
+        args['postOpGasReserveCost'],
+        'SpendSettled.postOpGasReserveCost',
+      ),
+      blockNumber,
+    };
+    // Finding 1 invariant, now enforced (Round 21): a split that does
+    // not sum to actual + reserve cannot be a GasPass settlement.
+    // Surfacing it with settlementFound=true let waitForUserOperation
+    // attach unreconciled portions as fact.
+    if (
+      settlement.streamPortion + settlement.basePortion !==
+      settlement.actualGasCost + settlement.postOpGasReserveCost
+    ) {
+      throw shapeError(
+        'SpendSettled split (streamPortion + basePortion != actualGasCost + postOpGasReserveCost; not a reconciled GasPass settlement)',
+      );
+    }
+    const key = [
+      settlement.policyId.toLowerCase(),
+      settlement.user.toLowerCase(),
+      mode,
+      settlement.actualGasCost.toString(),
+      settlement.streamPortion.toString(),
+      settlement.basePortion.toString(),
+      settlement.postOpGasReserveCost.toString(),
+      blockNumber.toString(),
+      transactionHash.toLowerCase(),
+    ].join('|');
+    if (found === null) {
+      found = settlement;
+      foundKey = key;
+    } else if (key !== foundKey) {
+      throw shapeError(
+        'SpendSettled (multiple distinct settlements for one userOpHash; contradictory evidence refused)',
+      );
+    }
   }
-  return {
-    policyId: reqHex(args['policyId'], 'SpendSettled.policyId'),
-    user: reqAddress(args['user'], 'SpendSettled.user'),
-    userOpHash: settledHash,
-    mode,
-    actualGasCost: reqBigint(args['actualGasCost'], 'SpendSettled.actualGasCost'),
-    streamPortion: reqBigint(args['streamPortion'], 'SpendSettled.streamPortion'),
-    basePortion: reqBigint(args['basePortion'], 'SpendSettled.basePortion'),
-    postOpGasReserveCost: reqBigint(
-      args['postOpGasReserveCost'],
-      'SpendSettled.postOpGasReserveCost',
-    ),
-    blockNumber: log.blockNumber ?? from,
-  };
+  return found;
 }
 
 function withSettlement(
@@ -231,6 +338,17 @@ function withSettlement(
   settlement: SpendSettlement | null,
 ): SponsoredTransactionStatus {
   if (settlement === null) return { ...base, settlementFound: false };
+  // Round 21: a settlement for a different user than the included
+  // op's sender is contradictory evidence, not this op's split.
+  if (
+    base.sender !== null &&
+    settlement.user.toLowerCase() !== base.sender.toLowerCase()
+  ) {
+    throw shapeError('SpendSettled.user (settlement user does not match UserOperationEvent sender)');
+  }
+  if (settlement.userOpHash.toLowerCase() !== base.userOpHash.toLowerCase()) {
+    throw shapeError('SpendSettled.userOpHash (settlement does not match included op)');
+  }
   return {
     ...base,
     settlementMode: settlement.mode,
@@ -296,42 +414,116 @@ async function waitViaLogs(
   timeoutMs: number,
   pollMs: number,
 ): Promise<SponsoredTransactionStatus> {
-  const entryPoint = inspector.config.entryPointAddress;
-  const fromBlock = fromBlockOption ?? (await inspector.client.getBlockNumber());
+  const entryPoint = assertAddress(inspector.config.entryPointAddress, 'entryPointAddress');
+  const fromBlock =
+    fromBlockOption ?? reqBigint(await inspector.client.getBlockNumber(), 'currentBlock');
   const deadline = Date.now() + timeoutMs;
   for (;;) {
-    const logs = await inspector.client.getLogs({
-      address: entryPoint,
-      event: USER_OPERATION_EVENT,
-      args: { userOpHash },
-      fromBlock,
-      toBlock: 'latest',
-    });
-    const log = logs[0];
-    if (log !== undefined) {
-      const args = reqRecord(log.args, 'UserOperationEvent');
-      const blockNumber = log.blockNumber ?? (await inspector.client.getBlockNumber());
-      const settlement = await getSpendSettlement(inspector, userOpHash, blockNumber, blockNumber);
-      return withSettlement(
-        {
-          status: 'included',
-          userOpHash,
-          sender: reqAddress(args['sender'], 'UserOperationEvent.sender'),
-          nonce: reqBigint(args['nonce'], 'UserOperationEvent.nonce'),
-          success: reqBoolean(args['success'], 'UserOperationEvent.success'),
-          actualGasCost: reqBigint(args['actualGasCost'], 'UserOperationEvent.actualGasCost'),
-          actualGasUsed: reqBigint(args['actualGasUsed'], 'UserOperationEvent.actualGasUsed'),
-          transactionHash: log.transactionHash,
-          blockNumber,
-          settlementMode: null,
-          streamPortion: null,
-          basePortion: null,
-          postOpGasReserveCost: null,
-          settlementFound: false,
-          receipt: null,
-        },
-        settlement,
-      );
+    const logs = reqLogArray(
+      await inspector.client.getLogs({
+        address: entryPoint,
+        event: USER_OPERATION_EVENT,
+        args: { userOpHash },
+        fromBlock,
+        toBlock: 'latest',
+      }),
+      'UserOperationEvent logs',
+    );
+    if (logs.length > 0) {
+      // Round 21: parse every matching log. Inclusion evidence must
+      // name THIS hash, come from the EntryPoint, be mined (not
+      // pending/removed), and carry uint256 fields. Two distinct
+      // inclusions for one hash are contradictory (reorg/foreign
+      // emitter); identical RPC duplicates dedupe.
+      let included: SponsoredTransactionStatus | null = null;
+      let includedKey = '';
+      let eventPaymaster: Address | null = null;
+      for (const log of logs) {
+        const { blockNumber, transactionHash } = reqMinedLog(
+          log,
+          'UserOperationEvent log',
+          entryPoint,
+        );
+        if (blockNumber < fromBlock) {
+          throw shapeError(
+            `UserOperationEvent.blockNumber (${blockNumber.toString()} before scanned fromBlock)`,
+          );
+        }
+        const args = reqRecord(
+          (log as Record<string, unknown>)['args'],
+          'UserOperationEvent',
+        );
+        const eventHash = reqBytes32(args['userOpHash'], 'UserOperationEvent.userOpHash');
+        if (eventHash.toLowerCase() !== userOpHash.toLowerCase()) {
+          throw shapeError(
+            'UserOperationEvent.userOpHash (log does not match the requested hash)',
+          );
+        }
+        const sender = reqAddress(args['sender'], 'UserOperationEvent.sender');
+        const paymaster = reqAddress(args['paymaster'], 'UserOperationEvent.paymaster');
+        const nonce = reqBigint(args['nonce'], 'UserOperationEvent.nonce');
+        const success = reqBoolean(args['success'], 'UserOperationEvent.success');
+        const actualGasCost = reqBigint(
+          args['actualGasCost'],
+          'UserOperationEvent.actualGasCost',
+        );
+        const actualGasUsed = reqBigint(
+          args['actualGasUsed'],
+          'UserOperationEvent.actualGasUsed',
+        );
+        const key = [
+          sender.toLowerCase(),
+          paymaster.toLowerCase(),
+          nonce.toString(),
+          String(success),
+          actualGasCost.toString(),
+          actualGasUsed.toString(),
+          blockNumber.toString(),
+          transactionHash.toLowerCase(),
+        ].join('|');
+        if (included === null) {
+          eventPaymaster = paymaster;
+          includedKey = key;
+          included = {
+            status: 'included',
+            userOpHash,
+            sender,
+            nonce,
+            success,
+            actualGasCost,
+            actualGasUsed,
+            transactionHash,
+            blockNumber,
+            settlementMode: null,
+            streamPortion: null,
+            basePortion: null,
+            postOpGasReserveCost: null,
+            settlementFound: false,
+            receipt: null,
+          };
+        } else if (key !== includedKey) {
+          throw shapeError(
+            'UserOperationEvent (multiple distinct inclusions for one userOpHash; contradictory evidence refused)',
+          );
+        }
+      }
+      const base = included as SponsoredTransactionStatus;
+      // Only attach a GasPass settlement when the EntryPoint says
+      // THIS paymaster sponsored the op; otherwise a same-hash
+      // settlement record would be foreign evidence.
+      const configured = inspector.config.paymasterAddress;
+      const settlement =
+        configured !== undefined &&
+        eventPaymaster !== null &&
+        eventPaymaster.toLowerCase() === configured.toLowerCase()
+          ? await getSpendSettlement(
+              inspector,
+              userOpHash,
+              base.blockNumber as bigint,
+              base.blockNumber as bigint,
+            )
+          : null;
+      return withSettlement(base, settlement);
     }
     if (Date.now() >= deadline) {
       return { ...pendingStatus(userOpHash), status: 'timeout' };
@@ -360,6 +552,18 @@ export async function waitForUserOperation(
   assertBytes32(userOpHash, 'userOpHash');
   if (inspector === null || typeof inspector !== 'object' || inspector.config === undefined || inspector.client === undefined) {
     throw new ConfigurationError('waitForUserOperation expects a GasPassInspector.');
+  }
+  // Round 21: unknown option keys (a typo'd timeoutMs) were silently
+  // absorbed and the wait ran on defaults the caller never chose.
+  if (options !== undefined) {
+    if (options === null || typeof options !== 'object' || Array.isArray(options)) {
+      throw new ConfigurationError('waitForUserOperation options must be an object.');
+    }
+    for (const key of Object.keys(options)) {
+      if (!['bundlerUrl', 'fromBlock', 'timeoutMs', 'pollIntervalMs'].includes(key)) {
+        throw new ConfigurationError(`waitForUserOperation: unknown option "${key}".`);
+      }
+    }
   }
   assertBlockRange(options?.fromBlock, undefined);
   const bundlerUrl =

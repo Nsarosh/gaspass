@@ -16,8 +16,8 @@
  *    `getLogs`. Logs are built ONLY from the generated paymaster ABI
  *    (Foundry build output) — no hand-written encoding. A stale
  *    fragment therefore matches nothing, a wrong topic matches
- *    nothing, and a tampered reserve decodes faithfully (so the
- *    caller-side reconciliation check is what catches it).
+ *    nothing, and a tampered reserve is refused (Round 21: the
+ *    Finding 1 invariant is enforced in getSpendSettlement itself).
  * 2. Anvil test — one real sponsored op on the local chain pins the
  *    invariant against genuine values (whatever the local gas price
  *    makes the reserve: the invariant holds for reserve == 0 and for
@@ -218,23 +218,18 @@ describe('getSpendSettlement — postOp accounting regression (Phase 7.2)', () =
     expect(await getSpendSettlement(inspector, USER_OP_HASH, 900n)).toBeNull();
   });
 
-  it('incorrect decoded reserve → the mismatch is detectable from the returned settlement', async () => {
+  it('incorrect decoded reserve → refused, never surfaced as a settlement (Round 21)', async () => {
     // Tampered log: the split (250,000 + 800,000 = 1,050,000) does NOT
-    // equal actual + reserve (1,000,000 + 999,000 = 1,999,000). The SDK
-    // surfaces the decoded values faithfully (it does not silently
-    // "correct" them); the reconciliation check below is what catches
-    // the tamper — and it can only run because SpendSettlement carries
-    // postOpGasReserveCost (Sergeant 1, Phase 7.2).
+    // equal actual + reserve (1,000,000 + 999,000 = 1,999,000). Before
+    // Round 21 the SDK surfaced it faithfully and relied on every
+    // caller reconciling; waitForUserOperation attached such portions
+    // with settlementFound=true. A non-reconciling SpendSettled cannot
+    // come from the real paymaster, so it is now refused outright.
     const { inspector } = makeMockInspector([
       makeSettlementLog({ postOpGasReserveCost: 999_000n }),
     ]);
-    const s = await getSpendSettlement(inspector, USER_OP_HASH, 900n);
-    expect(s).not.toBeNull();
-    expect(s?.postOpGasReserveCost).toBe(999_000n);
-    expect(reconciles(s as SpendSettlement)).toBe(false);
-    expect((s as SpendSettlement).streamPortion + (s as SpendSettlement).basePortion).toBe(1_050_000n);
-    expect((s as SpendSettlement).actualGasCost + (s as SpendSettlement).postOpGasReserveCost).toBe(
-      1_999_000n,
+    await expect(getSpendSettlement(inspector, USER_OP_HASH, 900n)).rejects.toThrow(
+      /not a reconciled GasPass settlement/,
     );
   });
 
