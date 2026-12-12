@@ -463,7 +463,7 @@ export function DeveloperPlayground() {
             ) : null}
             <div className="table-wrap section-gap">
               <table className="data" style={{ minWidth: 0 }}>
-                <thead><tr><th scope="col">Deposit consumed</th><th scope="col">Reached on</th></tr></thead>
+                <thead><tr><th scope="col" className="num-right">Deposit consumed</th><th scope="col">Reached on</th></tr></thead>
                 <tbody>
                   {forecast.alerts.map((a) => (
                     <tr key={a.pct}>
@@ -508,7 +508,7 @@ export function DeveloperPlayground() {
             <div className="table-wrap section-gap">
               <table className="data" style={{ minWidth: 780 }}>
                 <thead>
-                  <tr><th scope="col">Field</th><th scope="col">Current</th><th scope="col">Recommended</th><th scope="col">Action</th><th scope="col">Why</th></tr>
+                  <tr><th scope="col">Field</th><th scope="col" className="num-right">Current</th><th scope="col" className="num-right">Recommended</th><th scope="col">Action</th><th scope="col">Why</th></tr>
                 </thead>
                 <tbody>
                   {optimizer.rows.map((r) => (

@@ -321,7 +321,7 @@ export function TransactionExplorer({ adapter, query, refreshTick }: ScreenProps
   }
 
   return (
-    <div>
+    <div className="route-screen">
       <div className="page-head">
         <h1>Transaction Explorer</h1>
         <p>UserOperations, sponsor cost, and rejection reasons — preflight and on-chain rejections kept apart.</p>
@@ -470,9 +470,9 @@ export function TransactionExplorer({ adapter, query, refreshTick }: ScreenProps
                       <th scope="col">UserOp hash</th>
                       <th scope="col">Sender</th>
                       <th scope="col">Status</th>
-                      <th scope="col">Validation gas</th>
-                      <th scope="col">postOp gas</th>
-                      <th scope="col">Sponsor cost</th>
+                      <th scope="col" className="num-right">Validation gas</th>
+                      <th scope="col" className="num-right">postOp gas</th>
+                      <th scope="col" className="num-right">Sponsor cost</th>
                       <th scope="col">Rejection</th>
                       <th scope="col">Time</th>
                       <th scope="col">Details</th>

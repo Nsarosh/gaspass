@@ -95,7 +95,7 @@ export function Sponsorship({ adapter, query, refreshTick }: ScreenProps) {
   const loadError = policy.error ?? paymaster.error;
 
   return (
-    <div>
+    <div className="route-screen">
       <div className="page-head">
         <h1>Sponsorship</h1>
         <p>Budget ledger — actual, derived, and settled figures kept apart, each with provenance.</p>
@@ -287,7 +287,7 @@ export function Sponsorship({ adapter, query, refreshTick }: ScreenProps) {
                   <>
                     <div className="table-wrap">
                       <table className="data table-compact">
-                        <thead><tr><th scope="col">Op</th><th scope="col">Outcome</th><th scope="col">Settled cost</th></tr></thead>
+                        <thead><tr><th scope="col">Op</th><th scope="col">Outcome</th><th scope="col" className="num-right">Settled cost</th></tr></thead>
                         <tbody>
                           {LIVE_OPS.map((op) => {
                             const acct = opAccounting(op);

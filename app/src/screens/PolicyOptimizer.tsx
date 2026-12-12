@@ -136,7 +136,7 @@ export function PolicyOptimizer({ adapter, query, refreshTick }: ScreenProps) {
   const utilPct = utilBp === null ? null : utilBp / 100;
 
   return (
-    <div>
+    <div className="route-screen">
       <div className="page-head">
         <h1>Policy Optimizer</h1>
         <p>Safer quotas from measured usage — recommendations only, never automatic changes.</p>
@@ -402,7 +402,7 @@ export function PolicyOptimizer({ adapter, query, refreshTick }: ScreenProps) {
                 </p>
                 <div className="table-wrap" style={{ marginTop: 8 }}>
                   <table className="data" style={{ minWidth: 0 }}>
-                    <thead><tr><th scope="col">Field</th><th scope="col">Current</th><th scope="col">Draft</th></tr></thead>
+                    <thead><tr><th scope="col">Field</th><th scope="col" className="num-right">Current</th><th scope="col" className="num-right">Draft</th></tr></thead>
                     <tbody>
                       {savedDraft.recommendations.map((d) => (
                         <tr key={d.field}>

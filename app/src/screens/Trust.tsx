@@ -148,7 +148,7 @@ export function Trust({ adapter, query, refreshTick }: ScreenProps) {
   }, [overview]);
 
   return (
-    <div>
+    <div className="route-screen">
       <div className="page-head">
         <h1>Trust &amp; Reputation</h1>
         <p>Rule-based trust for target applications — no numeric reputation score. Each decision cites its rules, observed events, and labelled evidence.</p>

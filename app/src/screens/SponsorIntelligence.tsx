@@ -157,7 +157,7 @@ export function SponsorIntelligence({ adapter, query, refreshTick }: ScreenProps
   }, [intel.data]);
 
   return (
-    <div>
+    <div className="route-screen">
       <div className="page-head">
         <h1>Sponsor Intelligence</h1>
         <p>Budget, utilization, history, rejections, streams, and I1 accounting — read-only.</p>

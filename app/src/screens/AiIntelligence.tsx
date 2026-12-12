@@ -150,7 +150,7 @@ export function AiIntelligence({ adapter, query, refreshTick }: ScreenProps) {
   };
 
   return (
-    <div>
+    <div className="route-screen">
       <div className="page-head">
         <h1>AI Intelligence <span className="badge ai">AI · deterministic</span></h1>
         <p>
@@ -403,9 +403,9 @@ export function AiIntelligence({ adapter, query, refreshTick }: ScreenProps) {
                     <thead>
                       <tr>
                         <th scope="col">{adapter.source === 'demo' ? 'Date' : 'Block bucket'}</th>
-                        <th scope="col">Sponsor spend</th>
-                        <th scope="col">{adapter.source === 'demo' ? 'Tx' : 'Settled'}</th>
-                        <th scope="col">{adapter.source === 'demo' ? 'Rejected' : 'Failed+fallback'}</th>
+                        <th scope="col" className="num-right">Sponsor spend</th>
+                        <th scope="col" className="num-right">{adapter.source === 'demo' ? 'Tx' : 'Settled'}</th>
+                        <th scope="col" className="num-right">{adapter.source === 'demo' ? 'Rejected' : 'Failed+fallback'}</th>
                       </tr>
                     </thead>
                     <tbody>

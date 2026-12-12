@@ -133,7 +133,7 @@ export function DeveloperHub() {
   }, []);
 
   return (
-    <div>
+    <div className="route-screen">
       <div className="page-head">
         <h1>Developer Hub</h1>
         <p>Install the SDK, activate a sponsorship once, and let eligible users transact gasless — repeatedly.</p>
@@ -415,7 +415,7 @@ export function DeveloperHub() {
             <CardHead title="SDK error codes by group" sub="GasPassErrorCode (sdk/src/errors.ts) — the typed errors decodeSponsorshipError maps any failure to" />
             <div className="table-wrap">
               <table className="data" style={{ minWidth: 0 }}>
-                <thead><tr><th scope="col">Group</th><th scope="col">Codes</th></tr></thead>
+                <thead><tr><th scope="col">Group</th><th scope="col" className="num-right">Codes</th></tr></thead>
                 <tbody>
                   {sdkCodeGroups.map(([group, codes]) => (
                     <tr key={group}>

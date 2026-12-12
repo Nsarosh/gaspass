@@ -1721,3 +1721,166 @@ body { font-variant-numeric: tabular-nums; }
 a, .btn, .nav-item { transition: color 120ms ease, background-color 120ms ease, border-color 120ms ease; }
 table.data tbody tr { transition: background-color 100ms ease; }
 @media (prefers-reduced-motion: reduce) { a, .btn, .nav-item, table.data tbody tr { transition: none; } }
+
+/* ---------- exchange-grade routes (S3) ----------
+   Binance/OKX/Coinbase/Kraken discipline for every route except
+   Overview/Proof (S2) and the shell: flat panels on the #0B0E11
+   ground, 1px hairlines, dense rows, right-aligned tabular
+   numerics, one restrained cyan accent, no gradients/glass/glow.
+   Scoped to .route-screen (added to each in-scope screen root) so
+   Overview/Proof rendering is byte-identical; the query bar is
+   reached via main:has(.route-screen) for the same reason. */
+html[data-theme='dark'] .route-screen,html[data-theme='dark'] main:has(.route-screen){
+  --x-panel:#12161a;--x-head:#171c21;--x-hover:#1a2129;--x-line:#21282f;--x-line-strong:#333d46}
+html[data-theme='light'] .route-screen,html[data-theme='light'] main:has(.route-screen){
+  --x-panel:#ffffff;--x-head:#f5f6f7;--x-hover:#f5f6f7;--x-line:#e6e8ea;--x-line-strong:#c9ced3}
+main:has(.route-screen){max-width:1280px;padding-top:20px;padding-bottom:48px;padding-inline:clamp(16px,2vw,28px)}
+.route-screen{min-width:0;font-size:13.5px}
+.route-screen img,.route-screen svg{max-width:100%}
+.route-screen .page-head{margin:2px 0 16px;padding-bottom:12px;border-bottom:1px solid var(--x-line);max-width:none}
+.route-screen .page-head h1{font-family:var(--font-sans);font-size:22px;font-weight:600;letter-spacing:-.01em;line-height:1.25}
+.route-screen .page-head p{font-size:13.5px;line-height:1.55;color:var(--text-secondary);margin-top:4px;max-width:78ch}
+.route-screen .section-head{margin:24px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--x-line)}
+.route-screen .section-head h2{font-family:var(--font-sans);font-size:16px;font-weight:600}
+.route-screen .section-gap{margin-top:16px}
+.route-screen .divider{background:var(--x-line);margin:12px 0}
+/* Panels: one flat surface, hairline edge, 6px radius. No card
+   proliferation — grids share the ground, panels separate by rule. */
+.route-screen .card{background:var(--x-panel);border:1px solid var(--x-line);border-radius:6px;padding:16px}
+.route-screen .card-hero{border-top:2px solid var(--brand);padding:16px}
+.route-screen .card-head{margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--x-line);align-items:flex-start}
+.route-screen .card-head h2,.route-screen .card-head h3,.route-screen .card>h2,.route-screen .card>h3{font-family:var(--font-sans);font-size:15px;font-weight:600;letter-spacing:0}
+.route-screen .card-sub{font-size:12.5px;color:var(--text-muted);margin-top:2px}
+.route-screen .grid{gap:16px}
+.route-screen .grid.cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.route-screen .posture-block,.route-screen .ledger,.route-screen .evidence-strip{background:var(--x-panel);border:1px solid var(--x-line);border-radius:6px}
+.route-screen .posture-block{border-left:3px solid var(--x-line-strong);padding:12px 14px}
+.route-screen .evidence-strip{padding:10px 14px}
+.route-screen .ledger-head{padding:12px 14px;border-bottom:1px solid var(--x-line)}
+.route-screen .ledger-title{font-size:15px}
+/* Metrics: a divided strip, not tiles. Hairline cells, label above
+   a tabular figure, provenance below — the exchange account header. */
+.route-screen .metric-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--x-line);border:1px solid var(--x-line);border-radius:6px;overflow:hidden}
+.route-screen .metric-card{background:var(--x-panel);border-top:0;padding:14px 16px;gap:3px}
+/* Demo provenance is carried by the badge + provenance line; an
+   amber rule on every demo figure is decoration, not state. */
+.route-screen .metric-card.prov-demo{border-top:0}
+.route-screen .metric-label,.route-screen .stat-label,.route-screen .kv-label{font-size:12px;font-weight:500;color:var(--text-muted)}
+.route-screen .metric-value{font-family:var(--font-sans);font-size:20px;font-weight:600;letter-spacing:-.01em}
+.route-screen .metric-sub,.route-screen .stat-sub{font-size:12px;color:var(--text-secondary)}
+.route-screen .stat-value{font-size:20px}
+.route-screen .stat-value.hero{font-family:var(--font-sans);font-size:28px}
+.route-screen .kv-grid{background:var(--x-panel);border:1px solid var(--x-line);border-radius:6px;overflow:hidden}
+.route-screen .kv-cell{padding:12px 16px;border-right:1px solid var(--x-line);border-bottom:1px solid var(--x-line)}
+.route-screen .kv-value{font-size:18px;font-weight:600;letter-spacing:-.01em}
+.route-screen .kv-sub{font-size:12px}
+/* Detail rows: label left, value right, hairline between — order
+   detail, not a form. Long prose values still wrap in place. */
+.route-screen .kv{grid-template-columns:minmax(120px,44%) minmax(0,1fr);gap:0;font-size:13px}
+.route-screen .kv dt,.route-screen .kv dd{padding:7px 0;border-bottom:1px solid var(--x-line)}
+.route-screen .kv dt{color:var(--text-muted);padding-right:12px}
+.route-screen .kv dd{text-align:right;font-variant-numeric:tabular-nums}
+.route-screen .kv dt:last-of-type,.route-screen .kv dd:last-of-type{border-bottom:0}
+/* Tables: header band, 36px rows, hairlines, hover, numerics right. */
+.route-screen table.data{font-size:13px}
+.route-screen table.data th{background:var(--x-head);color:var(--text-muted);font-size:12px;font-weight:500;letter-spacing:0;padding:8px 12px;border-bottom:1px solid var(--x-line);vertical-align:middle}
+.route-screen table.data th:first-child{padding-left:14px}
+.route-screen table.data th:last-child{padding-right:14px}
+.route-screen table.data td{padding:9px 12px;border-bottom:1px solid var(--x-line);vertical-align:middle}
+.route-screen table.data td:first-child{padding-left:14px}
+.route-screen table.data td:last-child{padding-right:14px}
+.route-screen table.data tbody tr:hover td,.route-screen .ledger tbody tr:hover td{background:var(--x-hover)}
+.route-screen td.num,.route-screen th.num,.route-screen .num-right{text-align:right;font-variant-numeric:tabular-nums}
+.route-screen .ledger th{background:var(--x-head);font-weight:500;padding:8px 14px;border-bottom:1px solid var(--x-line)}
+.route-screen .ledger td{padding:9px 14px;border-bottom:1px solid var(--x-line);vertical-align:middle}
+.route-screen .table-wrap{margin:0;padding:0}
+.route-screen .card .table-wrap{margin:0 -16px}
+.route-screen .card .table-wrap table.data th:first-child,.route-screen .card .table-wrap table.data td:first-child{padding-left:16px}
+.route-screen .card .table-wrap table.data th:last-child,.route-screen .card .table-wrap table.data td:last-child{padding-right:16px}
+.route-screen .sort-btn{min-height:24px}
+.route-screen .list-plain li,.route-screen .check-list li{padding:8px 0;border-bottom:1px solid var(--x-line);font-size:13px}
+.route-screen .alloc-row{padding:6px 0;font-size:13px}
+.route-screen .progress,.route-screen .alloc-track{height:6px;border:0;background:var(--x-head)}
+/* Forms: filled fields on the head tone, 4px radius, quiet labels. */
+.route-screen .input,main:has(.route-screen) .query-bar .input{background:var(--x-head);border:1px solid var(--x-line-strong);border-radius:4px;min-height:36px;padding:7px 10px;font-size:13.5px}
+.route-screen .input:hover:not(:disabled),main:has(.route-screen) .query-bar .input:hover{border-color:var(--text-muted)}
+.route-screen .input:focus,main:has(.route-screen) .query-bar .input:focus{border-color:var(--focus);box-shadow:0 0 0 2px var(--focus-ring)}
+.route-screen label.field-label,main:has(.route-screen) .query-bar label.field-label{font-size:12px;font-weight:500;color:var(--text-muted);margin-bottom:4px}
+.route-screen .field{margin-bottom:10px}
+main:has(.route-screen) .query-bar{background:var(--x-panel);border:1px solid var(--x-line);border-radius:6px;padding:12px 14px;margin-bottom:16px}
+.route-screen .filter-bar{margin-bottom:12px}
+.route-screen .btn{border-radius:4px;min-height:36px;padding:7px 14px;font-size:13.5px;border-color:var(--x-line-strong);background:var(--x-panel)}
+.route-screen .btn:hover:not(:disabled){background:var(--x-hover)}
+.route-screen .btn.primary{background:var(--brand);border-color:var(--brand);min-height:40px}
+.route-screen .btn.ghost{background:transparent;border-color:transparent}
+.route-screen .btn.sm{min-height:30px;padding:4px 10px}
+.route-screen .tabs{border-bottom:1px solid var(--x-line);margin-bottom:14px;gap:2px}
+.route-screen .tab{min-height:38px;padding:8px 12px;font-size:13.5px}
+.route-screen .segmented,.route-screen .theme-segmented{border:1px solid var(--x-line-strong);border-radius:4px;background:var(--x-head)}
+.route-screen .segmented button,.route-screen .theme-segmented button{min-height:30px}
+.route-screen .badge{border-radius:2px}
+/* Banners / empty / loading / error: state by edge + text, flat. */
+.route-screen .banner{background:var(--x-panel);border:1px solid var(--x-line);border-left:3px solid var(--warning);border-radius:4px;padding:10px 14px;margin-bottom:14px;font-size:13.5px}
+.route-screen .banner.info{border-left-color:var(--info)}
+.route-screen .banner.danger{border-left-color:var(--danger)}
+.route-screen .empty{background:var(--x-panel);border:1px solid var(--x-line);border-radius:6px;padding:28px 20px;text-align:center}
+.route-screen .empty h3{font-size:14px}
+.route-screen .empty p{margin:4px auto 0;max-width:56ch;font-size:13px}
+.route-screen .empty .btn{margin-top:12px}
+.route-screen .error-card{border-radius:4px;border-left:3px solid var(--danger);padding:12px 14px}
+.route-screen .state-panel{background:var(--x-panel);border:1px solid var(--x-line);border-radius:6px;padding:16px}
+.route-screen .skeleton{border-radius:2px}
+.route-screen .code-block{background:var(--x-head);border:1px solid var(--x-line);border-radius:4px}
+.route-screen .code-block-head{border-bottom:1px solid var(--x-line)}
+.route-screen .flow-step{background:var(--x-head);border:1px solid var(--x-line);border-radius:4px;padding:10px}
+.route-screen .narrative-act,.route-screen .arch-node,.route-screen .arch-detail,.route-screen .faq-item{background:var(--x-panel);border:1px solid var(--x-line);border-radius:6px}
+.route-screen .copilot-answer{background:var(--x-panel);border:1px solid var(--x-line);border-left:3px solid var(--ai);border-radius:4px}
+.route-screen .notfound h1,.route-screen.notfound h1{font-family:var(--font-sans);font-size:24px}
+@media(max-width:1024px){
+  .route-screen .metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .route-screen .grid.cols-3,.route-screen .grid.cols-4{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:880px){.route-screen .grid.cols-2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){
+  main:has(.route-screen){padding:14px 14px 40px}
+  .route-screen .card{padding:14px}
+  .route-screen .card .table-wrap{margin:0 -14px}
+  .route-screen .card .table-wrap table.data th:first-child,.route-screen .card .table-wrap table.data td:first-child{padding-left:14px}
+  .route-screen .card .table-wrap table.data th:last-child,.route-screen .card .table-wrap table.data td:last-child{padding-right:14px}
+  .route-screen .grid.cols-3,.route-screen .grid.cols-4{grid-template-columns:minmax(0,1fr)}
+  .route-screen .page-head h1{font-size:20px}
+  .route-screen .btn,.route-screen .btn.sm{min-height:44px}
+  .route-screen .tab,.route-screen .segmented button{min-height:44px}
+  .route-screen .input{font-size:16px;min-height:44px}
+  main:has(.route-screen) .query-bar .input{font-size:16px;min-height:44px}
+  .route-screen .kv{grid-template-columns:minmax(104px,42%) minmax(0,1fr)}
+}
+@media(max-width:480px){
+  .route-screen .metric-grid{grid-template-columns:minmax(0,1fr)}
+  .route-screen .kv-grid{grid-template-columns:minmax(0,1fr)}
+  .route-screen .kv{grid-template-columns:minmax(0,1fr)}
+  .route-screen .kv dt{border-bottom:0;padding-bottom:0}
+  .route-screen .kv dd{text-align:left;padding-top:2px;margin-bottom:0}
+  .route-screen .alloc-row{grid-template-columns:88px minmax(0,1fr) 76px;gap:8px}
+  .route-screen .empty{padding:20px 14px}
+}
+@media(forced-colors:active){
+  .route-screen .card,.route-screen .metric-grid,.route-screen .kv-grid,.route-screen .empty,.route-screen .ledger{border:1px solid CanvasText}
+}
+@media print{
+  .route-screen .card,.route-screen .metric-grid,.route-screen .kv-grid{break-inside:avoid}
+}
+
+/* Font discipline: Geist Sans for every route heading/label/value,
+   mono only for hashes, addresses, code and telemetry. No serif
+   display face inside .route-screen (shell wordmark is S2's). */
+.route-screen h1,.route-screen h2,.route-screen h3,.route-screen h4{font-family:var(--font-sans)}
+.route-screen code,.route-screen kbd,.route-screen .mono,.route-screen .telemetry{font-family:var(--font-mono)}
+/* Table wrapping: prose cells wrap at word boundaries, only
+   unbreakable tokens (hashes/addresses) break anywhere; headers
+   stay one line and the wrap scrolls, never the page. */
+.route-screen table.data td{overflow-wrap:break-word}
+.route-screen table.data td .mono,.route-screen table.data td code{overflow-wrap:anywhere}
+.route-screen .field-row{align-items:flex-end}
+.route-screen .field-row .btn{margin-bottom:10px}
+@media(max-width:760px){.route-screen .field-row .btn{margin-bottom:10px}}

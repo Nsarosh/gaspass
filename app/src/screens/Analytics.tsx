@@ -79,7 +79,7 @@ export function Analytics({ adapter, query, refreshTick }: ScreenProps) {
   }, [visibleItems]);
 
   return (
-    <div>
+    <div className="route-screen">
       <div className="page-head">
         <h1>Analytics</h1>
         <p>Sponsorship utilization over time.</p>

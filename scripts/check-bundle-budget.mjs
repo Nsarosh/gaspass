@@ -20,6 +20,12 @@
  * under its budget (132,347 / 138,000 B), and S3's font trim had
  * already removed ~157 kB of dead woff from dist.
  *
+ * Stylesheet budget raised 13,500 -> 15,000 B gzip 2026-12-12
+ * (exchange-grade routes, S3, measured 14,700 B): the scoped
+ * .route-screen panel/table/form/responsive layer for the fifteen
+ * non-Overview/Proof routes. Initial-load total stays under its
+ * unchanged budget (134,540 / 138,000 B).
+ *
  * The gate also fails if index.html modulepreloads a lazy chain
  * chunk (viem/http/abis/liveAdapter): that is exactly the regression
  * where a manual-chunk change silently put all of viem back into
@@ -38,7 +44,7 @@ const assetsDir = join(distDir, 'assets');
 const BUDGETS = [
   { label: 'index chunk', pattern: /^index-.*\.js$/, gzipMax: 52_000 },
   { label: 'vendor chunk', pattern: /^vendor-.*\.js$/, gzipMax: 76_000 },
-  { label: 'stylesheet', pattern: /^index-.*\.css$/, gzipMax: 13_500 },
+  { label: 'stylesheet', pattern: /^index-.*\.css$/, gzipMax: 15_000 },
 ];
 const INITIAL_GZIP_MAX = 138_000;
 

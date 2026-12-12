@@ -262,7 +262,7 @@ export function Reservations({ adapter, query, refreshTick }: ScreenProps) {
   const pageRows = rows.slice(safePage * PAGE_SIZE, safePage * PAGE_SIZE + PAGE_SIZE);
 
   return (
-    <div>
+    <div className="route-screen">
       <div className="page-head">
         <h1>Reservation Monitor</h1>
         <p>Sponsorship reservations: worst-case quota committed before execution, reconciled at settlement.</p>
@@ -315,7 +315,7 @@ export function Reservations({ adapter, query, refreshTick }: ScreenProps) {
         <div className="table-wrap">
           <table className="data">
             <thead>
-              <tr><th scope="col">Operation</th><th scope="col">reserve() tx</th><th scope="col">Block</th><th scope="col">Reserved</th><th scope="col">Settled</th><th scope="col">Released</th><th scope="col">Outcome</th></tr>
+              <tr><th scope="col">Operation</th><th scope="col">reserve() tx</th><th scope="col" className="num-right">Block</th><th scope="col" className="num-right">Reserved</th><th scope="col" className="num-right">Settled</th><th scope="col" className="num-right">Released</th><th scope="col">Outcome</th></tr>
             </thead>
             <tbody>
               {LIVE_OPS.map((op) => {
@@ -437,9 +437,9 @@ export function Reservations({ adapter, query, refreshTick }: ScreenProps) {
                     <tr>
                       <th scope="col">UserOp hash</th>
                       <th scope="col">Status</th>
-                      <th scope="col">Reserved</th>
-                      <th scope="col">Settled</th>
-                      <th scope="col">Released / shortfall</th>
+                      <th scope="col" className="num-right">Reserved</th>
+                      <th scope="col" className="num-right">Settled</th>
+                      <th scope="col" className="num-right">Released / shortfall</th>
                       <th scope="col">Stream</th>
                       <th scope="col">Indicators</th>
                       <th scope="col">Expires</th>

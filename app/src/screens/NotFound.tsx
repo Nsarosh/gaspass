@@ -13,7 +13,7 @@ export function NotFound({
   onNavigate: (r: RouteId) => void;
 }) {
   return (
-    <div className="notfound">
+    <div className="notfound route-screen">
       <div className="nf-code">404 · Unknown route</div>
       <h1>Page not found</h1>
       <p>
