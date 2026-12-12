@@ -18,7 +18,7 @@ that an evaluator can verify wei-exactly, offline.
 monitor 72** (all green 2026-12-12, daily improve round recount;
 later docs-only commits do not move these counts) · **`./judge-repro.sh`**
 re-derives the headline claims offline, no keys · **▶ [Demo video v6
-(2:49, captioned)](https://github.com/Nsarosh/gaspass/releases/tag/demo-v6)**
+(2:49, captioned)](https://github.com/Nsarosh/gaspass/releases/tag/demo-v7)**
 (recording counts at `197068b` disclosed below; current counts are the
 ones in this line) · **npm `gaspass-sdk` v0.1.25**.
 
@@ -76,8 +76,8 @@ voiceover; recording counts current at HEAD `197068b` — Foundry
 1,891/0/0, SDK 517/517, app 1,099/1,099, npm `gaspass-sdk` v0.1.5;
 EIP-5792 `wallet_sendCalls` helper, explainable sponsor-risk
 indicators, Developer Playground (labelled simulation), agent-scoped
-sponsorship, R-23 closed-scoped): [https://github.com/Nsarosh/gaspass/releases/tag/demo-v6](https://github.com/Nsarosh/gaspass/releases/tag/demo-v6)
-(direct asset: `gaspass-demo-v6.mp4`). Script: `docs/DEMO_SCRIPT.md`;
+sponsorship, R-23 closed-scoped): [https://github.com/Nsarosh/gaspass/releases/tag/demo-v7](https://github.com/Nsarosh/gaspass/releases/tag/demo-v7)
+(direct asset: `gaspass-demo-v7.mp4`). Script: `docs/DEMO_SCRIPT.md`;
 storyboard: `docs/DEMO_V6_STORYBOARD.md`. Demo v5 remains as history.
 Hosted demo (read-only): [https://nsarosh.github.io/gaspass/](https://nsarosh.github.io/gaspass/) — GitHub Pages, deployed 2026-12-11 (owner-approved), LIVE-default upgrade same day. It opens with live read-only Atlantic RPC reads by default (chain 688689), with the query bar prefilled with labelled, editable default inspection values (the deployed singleton policy and a public operator address) so live paymaster/budget values render on first load — no wallet connect, no signing, no transactions exist in the app. LIVE labels appear only where a value was actually read; if the RPC is unreachable the posture is NOT CONNECTED / UNKNOWN, never fake live. Demo/sample data remains available via the Settings toggle and is labelled DEMO on every screen. Stream/trust reads report UNCONFIGURED (streams are OFF, no stream controller or TrustRegistry is deployed) without blocking core live reads; the AI Intelligence screen scans live Atlantic events in-browser (bounded 10,000-block window, singleton paymaster; UNKNOWN when RPC fails or no events observed), while D2/Sponsor-Intelligence detector sections remain a dated snapshot; the deployment record is labelled historical, separate from live reads. The hosted page is not a live-health guarantee.
 Full status, deployment record,

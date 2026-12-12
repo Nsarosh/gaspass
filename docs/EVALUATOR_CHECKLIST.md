@@ -90,7 +90,7 @@ open confirmation.
 | AI Sponsorship Intelligence Suite (deterministic, advisory-only, no LLM) | `detector/intelligence/` (risk predictor + attack patterns, score transparency: rule-based score, not a probability), `app/src/copilot.ts`, `app/src/aiIntelligence.ts`, `docs/AI_SAFETY_BOUNDARIES.md`; live detector feed browser-local 10,000-block singleton window |
 | Published SDK | npm `gaspass-sdk` v0.1.25 — https://www.npmjs.com/package/gaspass-sdk (`npm install gaspass-sdk`; preflight CLI `npx gaspass-sdk`); name/version/bin cross-checked offline by `node scripts/verify-claims.mjs` against `sdk/package.json` |
 | Claims verifier | `evidence/claims.json` + `node scripts/verify-claims.mjs` (offline; prediction→receipt→wei identities, kata cross-check vs `evidence/challenge-sponsor/results.json`, npm + organizer-email status claims; exit 1 on any mismatch) |
-| Demo | `docs/DEMO_SCRIPT.md` (<3 min script, current counts); demo video v6: https://github.com/Nsarosh/gaspass/releases/tag/demo-v6 — 2:49, Frost Blue/sponsor-risk/playground/EIP-5792/live monitor/5 UserOps/agent-scoped; recording counts current at HEAD `197068b` (Foundry 1,891/0/0, SDK 517/517, app 1,099/1,099, npm `gaspass-sdk` v0.1.5, R-23 closed-scoped). Demo v5 is history. Hosted demo: https://nsarosh.github.io/gaspass/ |
+| Demo | `docs/DEMO_SCRIPT.md` (<3 min script, current counts); demo video v6: https://github.com/Nsarosh/gaspass/releases/tag/demo-v7 — 2:49, Frost Blue/sponsor-risk/playground/EIP-5792/live monitor/5 UserOps/agent-scoped; recording counts current at HEAD `197068b` (Foundry 1,891/0/0, SDK 517/517, app 1,099/1,099, npm `gaspass-sdk` v0.1.5, R-23 closed-scoped). Demo v5 is history. Hosted demo: https://nsarosh.github.io/gaspass/ |
 
 ## Criterion 2 — Boundary verification
 

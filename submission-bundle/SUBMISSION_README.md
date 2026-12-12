@@ -409,7 +409,7 @@ required artifacts (Git repo, README, verification scripts, tx hashes):
    UNCONFIGURED, AI-screen live detector feed wired (browser read-only log scan; D2 snapshot figures remain dated), RPC failure
    NOT CONNECTED/UNKNOWN; record in `docs/HOSTED_DEMO_PLAN.md`).
    Public repo + MIT are live and demo video v6 is public (2026-12-12, owner-approved; recording counts current at HEAD `197068b` — Foundry 1,891/0/0, SDK 517/517, app 1,099/1,099, npm v0.1.5)
-   (https://github.com/Nsarosh/gaspass/releases/tag/demo-v6).
+   (https://github.com/Nsarosh/gaspass/releases/tag/demo-v7).
 4. **Owner's final go + screenshot**, then submit via
    https://forms.gle/MZh3wVj4VYKg8qb36.
 

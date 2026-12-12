@@ -19,7 +19,7 @@ moved: bundle paths and existing links keep working.
 5. [`FAQ.md`](FAQ.md) · [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md)
    (demo v6 status) ·
    [`DEMO_V6_STORYBOARD.md`](DEMO_V6_STORYBOARD.md) (v6 storyboard/
-   script, rendered + uploaded as release demo-v6) ·
+   script, rendered + uploaded as release demo-v7) ·
    [`SCREENSHOTS.md`](SCREENSHOTS.md) (which captures match the
    Frost Blue UI).
 6. SDK from npm: [`../sdk/README.md`](../sdk/README.md)

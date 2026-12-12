@@ -257,8 +257,8 @@ EIP-5792 `wallet_sendCalls` helper, explainable sponsor-risk
 indicators, Developer Playground (labelled simulation),
 agent-scoped sponsorship, and R-23 closed-scoped; see
 `docs/DEMO_SCRIPT.md`) is public as a GitHub Release:
-https://github.com/Nsarosh/gaspass/releases/tag/demo-v6 (direct asset
-`gaspass-demo-v6.mp4`). Demo v5 remains as history. Script: `docs/DEMO_SCRIPT.md`. Hosted demo
+https://github.com/Nsarosh/gaspass/releases/tag/demo-v7 (direct asset
+`gaspass-demo-v7.mp4`). Demo v5 remains as history. Script: `docs/DEMO_SCRIPT.md`. Hosted demo
 (read-only): https://nsarosh.github.io/gaspass/ — GitHub Pages,
 deployed 2026-12-11 (owner-approved), LIVE read-only Atlantic RPC
 default (LIVE only where actually read; RPC failure NOT CONNECTED /

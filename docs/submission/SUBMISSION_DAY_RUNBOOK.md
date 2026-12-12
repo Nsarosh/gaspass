@@ -7,7 +7,7 @@ base HEAD `76c3da0` (= remote `main` at Round 3 integration),
 Foundry 1,891/0/0, SDK 748/748, app 1,445/1,445, detector 420/420,
 intelligence 59/59, monitor 72/72, submission bundle 136 files,
 npm `gaspass-sdk` v0.1.25, demo
-v6 release live (https://github.com/Nsarosh/gaspass/releases/tag/demo-v6),
+v6 release live (https://github.com/Nsarosh/gaspass/releases/tag/demo-v7),
 kata evidence pack + `./judge-repro.sh` + preflight CLI + native
 willPay adapter (deployed parity-only policy ledger) + live target-call evidence all in repo (Option A+B, 2026-12-11).
 Binding deadline confirmed by owner 2026-12-11 ~19:55 Asia/Dhaka:
@@ -39,7 +39,7 @@ final go, (6) submit once, (7) post-submit verification + record.
 - [ ] `FINAL_FORM_DRAFT.md` placeholders replaced with final values;
       owner approves exact wording. Keep a frozen copy of the approved
       draft (commit it; record commit hash in the submission log).
-- [ ] Demo video: verify the demo-v6 release page + direct asset URL
+- [ ] Demo video: verify the demo-v7 release page + direct asset URL
       logged-out (incognito) play/load; confirm no secrets visible in
       any frame. Hosted demo (live, owner-approved 2026-12-11,
       https://nsarosh.github.io/gaspass/): same logged-out +
@@ -79,7 +79,7 @@ Run in order; stop and fix on any failure. Record results + timestamps
 4. **Secret scan:** re-run the non-printing credential-pattern scan over
    any file changed since the last scan; expect 0 hits. Never print
    matched content; counts only.
-5. **Links:** open every URL that will be pasted (repo, demo-v6
+5. **Links:** open every URL that will be pasted (repo, demo-v7
    release + direct asset, hosted demo if any, guide) logged-out;
    confirm each resolves to the intended page. Check tx hashes
    character-for-character against
