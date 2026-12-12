@@ -210,9 +210,10 @@ forge test   # full suite
 
 ## Registration-ready package — GasPassNativeSponsor (Gap 4, 2026-12-12)
 
-> **Status: implemented and tested locally; NOT deployed, NOT
-> registered, NOT funded. No live native type-0x53 sponsorship is
-> claimed.** This section supersedes the "ABI differs, so the protocol
+> **Status: implemented and tested locally, including the
+> SponsorRegistry lifecycle wiring the organizer requested on
+> 2026-12-12; NOT deployed, NOT funded. No live native type-0x53
+> sponsorship is claimed.** This section supersedes the "ABI differs, so the protocol
 > cannot call this adapter as-is" limitation *for the new contract
 > only*: the deployed `GasPassWillPayPolicy` ledger above is unchanged
 > and still has the differing ABI. What remains blocked is everything
@@ -225,20 +226,41 @@ forge test   # full suite
   `willPay(PaymentContext) returns (bool)` (selector `0x1e0cf379`) and
   the ChallengeSponsor-shaped preview
   `checkPayment(PaymentContext) -> (uint8, uint256, uint256)`
-  (selector `0xba6e0dc6`), plus `ISponsorRegistryView` declaring only
-  the SponsorRegistry views evidenced in-repo
-  (`lockedBalanceOf`, `maxGasPriceOf`, `withdrawalOf`,
+  (selector `0xba6e0dc6`), plus `ISponsorRegistryView` /
+  `ISponsorRegistry` declaring the full SponsorRegistry lifecycle ABI
+  from the organizer starter kit v0.20.0 (`lock`, `lockFor`,
+  `setMaxGasPrice`, `withdraw`, `claim`, and the views
+  `lockedBalanceOf`, `maxGasPriceOf`, `withdrawalOf`,
   `getWithdrawDelayBlocks`).
 - `contracts/native/GasPassNativeSponsor.sol` — additive implementation.
   Nothing existing imports it; the deployed ledger and all production
   contracts are untouched.
+- `GasPassNativeSponsor` lifecycle wrappers (organizer email
+  2026-12-12): the registry keys every mutating call by `msg.sender`,
+  so the sponsor itself must call it — owner-only
+  `setVaultMaxGasPrice` (cap before funding; raising it raises the
+  water level), `fundAndLock` (self-funding; organizers may instead
+  `lockFor` the sponsor directly), `requestVaultExit` (full-exit
+  `withdraw(lockedBalanceOf)` + local freeze), `claimVaultExit`
+  (after the 256-block delay; sweeps proceeds + stray balance to the
+  owner, reentrancy-latched), `sweepNative`, payable `receive()`
+  (empty — claim proceeds), `vaultStatus()`, and a
+  `setSponsorRegistry` guard that blocks repointing while funds are
+  locked / an exit is pending in the current registry. Registry
+  reverts bubble unchanged.
+- `tests/unit/GasPassNativeSponsorLifecycle.t.sol` — 30 tests against
+  a faithful mock registry (caller-keyed cap/lock, full-exit-only
+  withdraw, delayed claim paying the sponsor, owner-only guards,
+  repoint guard, reentrant-owner double-claim attempt, deploy-script
+  cap wiring). Reproduce:
+  `forge test --match-contract GasPassNativeSponsorLifecycleTest -vv`.
 - `tests/unit/GasPassNativeSponsor.t.sol` — 34 tests (selector pins,
   Decision 0/8/9 parity incl. exact-edge and +1-wei, reserve kept on
   revert, per-tx/selector caps, target allowlist, multi-call, value
   cap, payerData fail-closed, freeze global/per-sender, roles,
   replay + caller model, registry-view helpers, fuzz). Reproduce:
   `forge test --match-contract GasPassNativeSponsorTest -vv`.
-  Compiled runtime size 8,682 B (`forge build --sizes`, 2026-12-12),
+  Compiled runtime size 13,286 B after lifecycle wiring (size gate, 2026-12-12),
   well under the 24,576 B limit.
 
 ### ABI provenance and assumptions (explicit, not invented)
@@ -247,11 +269,11 @@ forge test   # full suite
 |---|---|---|
 | `PaymentContext` 8-field tuple (`chainId, sender, nonce, gasLimit, maxFeePerGas, effectivePriorityFeePerGas, calls[], payerData`) | Called live read-only against ChallengeSponsor in `evidence/challenge-sponsor/scripts/step0-readonly.mjs`; Decision outcomes recorded | High for the tuple shape |
 | `checkPayment(PaymentContext) -> (uint8 decision, uint256 reserveWei, uint256 remainingWei)` | Same live evidence; codes 0/8/9 observed | High |
-| `willPay(PaymentContext) returns (bool)`, selector `0x1e0cf379` | Repo research report `reports/ORIGINAL_CAPABILITY_GAP_RESEARCH.md` Candidate D; selector re-derived locally from the tuple expansion and matching exactly. **No primary Pharos source is in this repo**; older repo docs calling "willPay" GasPass-only terminology predate that research | Medium — organizer confirmation required before registration |
-| `willPay` is state-changing and consumes the reserve upfront; rejection returns `false` rather than reverting | Inferred from observed native semantics (reserve deducted upfront, kept on target revert) + research note that the node calls as sender | Assumption — confirm with organizers |
-| Caller model: node calls `willPay` as the sender | Research report ("node calls as sender — no operator") | Assumption; contract also supports an owner-set `protocolCaller` if organizers state a different caller |
-| `payerData` semantics | Unverified in-repo | Fail-closed: non-empty `payerData` rejected until owner explicitly allows it |
-| SponsorRegistry registration/deposit ABI | **Not documented in this repo** | Not declared, not invented; organizer must supply it |
+| `willPay(PaymentContext) returns (bool)`, selector `0x1e0cf379` | Organizer starter kit v0.20.0 `tracks/01-policy-contract/contracts/ISponsor.sol` (primary source, 2026-12-12) + Step 2 guide gist; selector re-derived locally and matching | High |
+| `willPay` is state-changing; writes persist only on canonical `true` and survive a target revert; rejection returns `false` | Starter kit `SKILL.md` / `SPONSOR_POLICY_NOTES.md` | High |
+| Caller model: node calls `willPay` as the recovered sender (`ctx.sender == msg.sender`) | Starter kit `SKILL.md` | High — sender-calling must stay enabled for real sponsored txs; `protocolCaller`/protocol-only mode remains available but must NOT be enabled under this model |
+| `payerData` semantics | Opaque bytes, usually `0x` (starter kit) | Fail-closed: non-empty `payerData` rejected until owner explicitly allows it |
+| SponsorRegistry lifecycle ABI (`setMaxGasPrice`/`lock`/`lockFor`/`withdraw`/`claim` + views), caller-keyed, full-exit withdraw, 256-block claim delay, water level ~200 PROS @10 gwei / ~400 @20 gwei | Starter kit `ISponsor.sol` + `SPONSOR_POLICY_NOTES.md`; organizer email 2026-12-12 directing GasPass to wire it | High — wired and mock-tested; not yet exercised live |
 
 ### Design points that differ from the deployed ledger
 
@@ -299,19 +321,15 @@ No deployment, registration, funding, transaction, or signing was done
 for Gap 4. Before any live claim, in order, each needing explicit
 owner approval for the specific action:
 
-1. **Confirm the protocol ABI with Code Cao** (`code@pharos.xyz`, email
-   cutoff 16 Dec 21:59 Asia/Dhaka; draft in
-   `docs/submission/EMAIL_FINAL_DRAFT_DEC15.md` §4): `willPay`
-   signature/mutability/return semantics, who calls it (sender vs
-   protocol/registry address — set `protocolCaller` accordingly),
-   `payerData` semantics, and whether allowlisting is required.
-2. **Obtain the SponsorRegistry registration/deposit ABI** from the
-   organizers (not in this repo; do not guess function signatures).
-   Confirm the locked-balance water level (~200 PROS per repo
-   evidence; ChallengeSponsor's vault was ~410 PROS locked at a
-   20 gwei max-gas-price cap, withdraw delay 256 blocks — read-only
-   values from `evidence/challenge-sponsor/step0-results.json`) and
-   the max-gas-price cap that will apply to this payer.
+1. ~~Confirm the protocol ABI / obtain the SponsorRegistry ABI~~ —
+   DONE 2026-12-12: organizer reply + starter kit v0.20.0 supplied
+   both; lifecycle wired and tested (above). Remaining organizer
+   items: Track 1 funding decision, allowlist if any, and the
+   deployed-address reply due **Dec 16 23:59 UTC+8**.
+2. **Choose the registry cap** (water level ~200 PROS at 10 gwei,
+   ~400 PROS at 20 gwei; live gas price 10 gwei per starter kit) and
+   set it via `NATIVE_SPONSOR_VAULT_MAX_GAS_PRICE_WEI` in the deploy
+   run (cap before funding).
 3. **Deploy + configure** with the rehearsed script
    `scripts/DeployNativeSponsor.s.sol` (Improve2 S1, 2026-12-12;
    owner-approved transaction): chain gate 688689/31337 only, owner

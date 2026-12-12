@@ -159,6 +159,7 @@ contract Improve2S1NativePrepTest is Test {
             protocolCaller: protocol,
             senderCallerAllowed: false,
             sponsorRegistry: address(0),
+            vaultMaxGasPriceWei: 0,
             guardian: makeAddr("guardian"),
             operator: makeAddr("operator"),
             targetAllowlistEnabled: false,

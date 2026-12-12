@@ -4,7 +4,7 @@ pragma solidity 0.8.24;
 import {Script, console} from "forge-std/Script.sol";
 import {VmSafe} from "forge-std/Vm.sol";
 import {GasPassNativeSponsor} from "../contracts/native/GasPassNativeSponsor.sol";
-import {ISponsor} from "../contracts/native/ISponsor.sol";
+import {ISponsor, ISponsorRegistryView} from "../contracts/native/ISponsor.sol";
 
 /// @title DeployNativeSponsor — registration-day deploy/configure/verify
 ///        for GasPassNativeSponsor (Improve2 S1, 2026-12-12).
@@ -39,9 +39,15 @@ import {ISponsor} from "../contracts/native/ISponsor.sol";
 ///             written ONLY on a real --broadcast run, and never
 ///             overwrites a record naming a different address.
 ///
-///         NOT PERFORMED BY THIS SCRIPT (organizer-gated, unchanged):
-///         SponsorRegistry registration, allowlisting, locked-balance
-///         funding, budget grants, and any live type-0x53 transaction.
+///         LIFECYCLE (organizer email 2026-12-12): with
+///         NATIVE_SPONSOR_VAULT_MAX_GAS_PRICE_WEI set, the script also
+///         calls setVaultMaxGasPrice after pointing the sponsor at the
+///         registry (cap BEFORE funding, per starter kit), and
+///         read-back verifies maxGasPriceOf(sponsor) on the registry.
+///         NOT PERFORMED BY THIS SCRIPT (organizer/owner-gated):
+///         locked-balance funding (fundAndLock / organizer lockFor),
+///         allowlisting, budget grants, pharosscan verification, and
+///         any live type-0x53 transaction.
 ///         Deploying this contract does not claim live native
 ///         sponsorship. No keys are read or printed; signing uses
 ///         Foundry's standard --account/--sender flow.
@@ -64,6 +70,8 @@ import {ISponsor} from "../contracts/native/ISponsor.sol";
 ///             NATIVE_SPONSOR_SENDER_CALLER_ALLOWED  [true]
 ///             NATIVE_SPONSOR_REGISTRY               [Atlantic
 ///               SponsorRegistry on 688689, address(0) on anvil]
+///             NATIVE_SPONSOR_VAULT_MAX_GAS_PRICE_WEI [0 = do not set
+///               registry cap; e.g. 10000000000 for 10 gwei]
 ///             NATIVE_SPONSOR_GUARDIAN               [address(0) = none]
 ///             NATIVE_SPONSOR_OPERATOR               [address(0) = none]
 ///             NATIVE_SPONSOR_TARGET_ALLOWLIST       [false]
@@ -89,6 +97,7 @@ contract DeployNativeSponsor is Script {
     error ZeroOwner();
     error OwnerMustBeDeployer(address owner, address deployer);
     error BrickedCallerModel();
+    error CapWithoutRegistry();
     error ZeroMaxCalls();
     error ConfigMismatch(string field);
     error BoundaryMismatch(string check, uint8 decision);
@@ -103,6 +112,7 @@ contract DeployNativeSponsor is Script {
         address protocolCaller;
         bool senderCallerAllowed;
         address sponsorRegistry;
+        uint256 vaultMaxGasPriceWei;
         address guardian;
         address operator;
         bool targetAllowlistEnabled;
@@ -124,6 +134,9 @@ contract DeployNativeSponsor is Script {
         if (!cfg.senderCallerAllowed && cfg.protocolCaller == address(0)) {
             revert BrickedCallerModel();
         }
+        if (cfg.vaultMaxGasPriceWei != 0 && cfg.sponsorRegistry == address(0)) {
+            revert CapWithoutRegistry();
+        }
     }
 
     function loadConfig() public returns (NativeConfig memory cfg) {
@@ -144,6 +157,7 @@ contract DeployNativeSponsor is Script {
             sponsorRegistry: vm.envOr(
                 "NATIVE_SPONSOR_REGISTRY", block.chainid == ATLANTIC_CHAIN_ID ? ATLANTIC_SPONSOR_REGISTRY : address(0)
             ),
+            vaultMaxGasPriceWei: vm.envOr("NATIVE_SPONSOR_VAULT_MAX_GAS_PRICE_WEI", uint256(0)),
             guardian: vm.envOr("NATIVE_SPONSOR_GUARDIAN", address(0)),
             operator: vm.envOr("NATIVE_SPONSOR_OPERATOR", address(0)),
             targetAllowlistEnabled: vm.envOr("NATIVE_SPONSOR_TARGET_ALLOWLIST", false),
@@ -183,6 +197,8 @@ contract DeployNativeSponsor is Script {
         if (cfg.protocolCaller != address(0)) sponsor.setProtocolCaller(cfg.protocolCaller);
         if (!cfg.senderCallerAllowed) sponsor.setSenderCallerAllowed(false);
         if (cfg.sponsorRegistry != address(0)) sponsor.setSponsorRegistry(cfg.sponsorRegistry);
+        // Registry cap before any funding (starter-kit order).
+        if (cfg.vaultMaxGasPriceWei != 0) sponsor.setVaultMaxGasPrice(cfg.vaultMaxGasPriceWei);
         if (cfg.guardian != address(0)) sponsor.setGuardian(cfg.guardian, true);
         if (cfg.operator != address(0)) sponsor.setOperator(cfg.operator, true);
         if (cfg.targetAllowlistEnabled) sponsor.setTargetAllowlistEnabled(true);
@@ -200,7 +216,7 @@ contract DeployNativeSponsor is Script {
     /// @notice Reads back every config field; reverts on first mismatch.
     function verifyConfig(address sponsorAddr, NativeConfig memory cfg) public returns (bool) {
         if (sponsorAddr.code.length == 0) revert SponsorHasNoCode(sponsorAddr);
-        GasPassNativeSponsor s = GasPassNativeSponsor(sponsorAddr);
+        GasPassNativeSponsor s = GasPassNativeSponsor(payable(sponsorAddr));
         if (s.owner() != cfg.owner) revert ConfigMismatch("owner");
         if (s.expectedChainId() != ATLANTIC_CHAIN_ID) revert ConfigMismatch("expectedChainId");
         if (s.perTxReserveCap() != cfg.perTxReserveCap) revert ConfigMismatch("perTxReserveCap");
@@ -211,6 +227,12 @@ contract DeployNativeSponsor is Script {
             revert ConfigMismatch("senderCallerAllowed");
         }
         if (s.sponsorRegistry() != cfg.sponsorRegistry) revert ConfigMismatch("sponsorRegistry");
+        if (cfg.vaultMaxGasPriceWei != 0) {
+            uint256 capOnRegistry = ISponsorRegistryView(cfg.sponsorRegistry).maxGasPriceOf(sponsorAddr);
+            if (capOnRegistry != cfg.vaultMaxGasPriceWei) {
+                revert ConfigMismatch("vaultMaxGasPriceWei");
+            }
+        }
         if (s.targetAllowlistEnabled() != cfg.targetAllowlistEnabled) {
             revert ConfigMismatch("targetAllowlistEnabled");
         }
@@ -251,7 +273,7 @@ contract DeployNativeSponsor is Script {
     ///         the check fails closed with BoundaryMismatch (by
     ///         design: an unverifiable boundary is not a pass).
     function verifyBoundaryPreviews(address sponsorAddr) public returns (bool) {
-        GasPassNativeSponsor s = GasPassNativeSponsor(sponsorAddr);
+        GasPassNativeSponsor s = GasPassNativeSponsor(payable(sponsorAddr));
         (uint8 d9,,) = s.checkPayment(_probeCtx(ATLANTIC_CHAIN_ID, 100_000));
         if (d9 != s.DECISION_INSUFFICIENT_BUDGET()) revert BoundaryMismatch("zero-budget", d9);
         (uint8 d8,,) = s.checkPayment(_probeCtx(ATLANTIC_CHAIN_ID, 300_001));
@@ -279,6 +301,7 @@ contract DeployNativeSponsor is Script {
         json = vm.serializeAddress("nativeSponsor", "protocolCaller", cfg.protocolCaller);
         json = vm.serializeBool("nativeSponsor", "senderCallerAllowed", cfg.senderCallerAllowed);
         json = vm.serializeAddress("nativeSponsor", "sponsorRegistry", cfg.sponsorRegistry);
+        json = vm.serializeUint("nativeSponsor", "vaultMaxGasPriceWei", cfg.vaultMaxGasPriceWei);
         vm.writeJson(json, RECORD_PATH);
         console.log("NATIVE_SPONSOR_RECORD_WRITTEN:", RECORD_PATH);
     }
@@ -329,6 +352,8 @@ contract DeployNativeSponsor is Script {
         verifyBoundaryPreviews(address(sponsor));
         _writeRecord(address(sponsor), cfg);
         console.log("DEPLOY_NATIVE_SPONSOR_DONE");
-        console.log("NEXT (organizer-gated, not done here): registration + locked-balance funding + budget grants");
+        console.log(
+            "NEXT (not done here): pharosscan verify + locked-balance funding + budget grants + reply address to organizer"
+        );
     }
 }
