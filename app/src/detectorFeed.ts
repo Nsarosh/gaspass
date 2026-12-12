@@ -274,14 +274,23 @@ export function isRangeError(err: unknown): boolean {
 
 function sanitizeDetail(value: unknown): string | null {
   if (typeof value !== 'string' || value.length === 0) return null;
+  // Mirror of aiIntelligence.sanitizeEvidenceText (bughunt
+  // 2026-12-12): JSON-shaped secrets, Authorization/Basic values,
+  // scheme-relative/ftp credential URLs and zero-width-split key
+  // names must not leak through feed detail/error text either.
   const cleaned = value
+    .replace(/[\u200b-\u200f\ufeff]/g, '')
     .replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, ' ')
-    .replace(/\b(https?|wss?):\/\/(?:[^\s/@]+@)?(\[[0-9a-fA-F:]+\](?::\d+)?|[^\s/:?#@]+(?::\d+)?)([/?#][^\s'")\]]*)?/gi,
+    .replace(/\b(https?|wss?|ftp):\/\/(?:[^\s/@]+@)?(\[[0-9a-fA-F:]+\](?::\d+)?|[^\s/:?#@]+(?::\d+)?)([/?#][^\s'")\]]*)?/gi,
       (m: string, scheme: string, host: string, rest?: string) =>
         rest || m.includes('@') ? `${scheme}://${host}/[redacted]` : m)
-    .replace(/\bbearer\s+\S+/gi, 'bearer [redacted]')
-    .replace(/\b(api[_-]?key|secret|password|token|authorization)\s*[:=]\s*\S+/gi, '$1=[redacted]')
-
+    .replace(/(^|[\s'"(])\/\/(?:[^\s/@]+@)?([a-z0-9-]+(?:\.[a-z0-9-]+)+(?::\d+)?)([/?#][^\s'")\]]*)?/gi,
+      (m: string, pre: string, host: string, rest?: string) =>
+        rest || m.includes('@') ? `${pre}//${host}/[redacted]` : m)
+    .replace(/\b(authorization\s*[:=]\s*)(?:basic|bearer|digest|token)?\s*\S+/gi, '$1[redacted]')
+    .replace(/\bbearer\s*[:=]?\s+[A-Za-z0-9._~+/=-]{4,}/gi, 'bearer [redacted]')
+    .replace(/\bbasic\s+[A-Za-z0-9+/=_-]{8,}/gi, 'basic [redacted]')
+    .replace(/(["']?\b(?:api[_-]?key|secret|password|passwd|token|private[_-]?key|access[_-]?key)["']?\s*[:=]\s*)("[^"]*"|'[^']*'|\S+)/gi, '$1[redacted]')
     .replace(/\s+/g, ' ')
     .trim();
   if (!cleaned) return null;
@@ -467,9 +476,12 @@ function deserializeEvent(
     // SpendSettled with success=false contradicted normalizeFeedLog).
     const derivedSuccess = raw['name'] === 'SpendSettled' ? true : success;
     const gasCostWei = raw['gasCostWei'] === null ? null : decimalBigint(raw['gasCostWei']);
-    if (raw['gasCostWei'] !== null && gasCostWei === null) return null;
+    // Above-uint256 amounts cannot be settlements (bughunt
+    // 2026-12-12): a tampered cache must not inject a fabricated
+    // spend figure into trend/forecast sums.
+    if (raw['gasCostWei'] !== null && (gasCostWei === null || gasCostWei >= 2n ** 256n)) return null;
     const timestamp = raw['timestamp'] === null ? null : decimalBigint(raw['timestamp']);
-    if (raw['timestamp'] !== null && timestamp === null) return null;
+    if (raw['timestamp'] !== null && (timestamp === null || timestamp >= 2n ** 64n)) return null;
     // contractLabel is display provenance from an untrusted cache:
     // only exact allowlisted labels survive, anything else falls
     // back to the role label (never arbitrary cached text).
@@ -824,11 +836,14 @@ export async function loadDetectorFeed(
         }
       }),
     );
-    events = events.map((e) =>
-      e.timestamp === null && tsByBlock.has(e.blockNumber.toString())
-        ? { ...e, timestamp: tsByBlock.get(e.blockNumber.toString()) as bigint }
-        : e,
-    );
+    events = events.map((e) => {
+      if (e.timestamp !== null || !tsByBlock.has(e.blockNumber.toString())) return e;
+      const ts = tsByBlock.get(e.blockNumber.toString()) as bigint;
+      // Same plausibility cap cached events get (bughunt
+      // 2026-12-12): a lying RPC returning a far-future timestamp
+      // for an event block at/below head is UNKNOWN, not a fact.
+      return { ...e, timestamp: ts > head.timestamp + 300n || ts < 0n ? null : ts };
+    });
   }
 
   // Observed block interval from window endpoints (for forecast days).
@@ -931,7 +946,8 @@ export function deriveFeedTrend(feed: DetectorFeedResult | null, bucketCount = 5
   }
   const { fromBlock, toBlock } = feed.window;
   const totalBlocks = toBlock - fromBlock + 1n;
-  const n = Math.max(2, Math.min(bucketCount, Number(totalBlocks)));
+  const wanted = Number.isFinite(bucketCount) ? Math.floor(bucketCount) : 5;
+  const n = Math.max(2, Math.min(wanted, Number(totalBlocks)));
   const buckets: FeedTrendBucket[] = [];
   for (let i = 0; i < n; i++) {
     const bFrom = fromBlock + (totalBlocks * BigInt(i)) / BigInt(n);
@@ -983,7 +999,7 @@ export function deriveFeedForecast(
   if (!feed || !feed.window) {
     return { available: false, unavailableReason: feed?.unavailableReason ?? 'detector feed not loaded' };
   }
-  if (availableWei === null) {
+  if (availableWei === null || availableWei < 0n) {
     return { available: false, unavailableReason: 'budget available amount not loaded — no exhaustion forecast is invented' };
   }
   const settled = feed.events.filter((e) => e.name === 'SpendSettled' && e.gasCostWei !== null);

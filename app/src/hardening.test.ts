@@ -46,7 +46,8 @@ import {
 } from './config.ts';
 import { derivePosture } from './trust.ts';
 import { parseSavedDraft } from './policyOptimizer/draft.ts';
-import { InflightDeduper, LiveAdapter, resolveStreamQuota } from './adapters/liveAdapter.ts';
+import { InflightDeduper, LiveAdapter, resolveStreamQuota, sanitizeAdapterErrorText } from './adapters/liveAdapter.ts';
+import { depsKey } from './hooks.ts';
 import {
   EMPTY_QUERY,
   LIVE_DEFAULT_QUERY,
@@ -474,6 +475,66 @@ eq('csp blocks garbage', rpcOriginAllowedByCsp('not a url'), false);
   check('Settings placeholder redacts rpc url', !settings.includes('placeholder={config.rpcUrl}'));
   check('Settings default line redacts rpc url', !settings.includes('Default: {config.rpcUrl}'));
   check('Settings uses redactRpcUrl', settings.includes('redactRpcUrl(config.rpcUrl)'));
+}
+
+// --- bughunt 2026-12-12: live reads verify chain, errors redact,
+// tx lookup refuses contradictions, useLoad deps cannot collide ---
+{
+  const s = sanitizeAdapterErrorText(
+    'fetch https://user:pass@rpc.example/v2/KEY123?apiKey=ABC failed {"token":"tok-9"}',
+  );
+  check('adapter error text redacts credentials', !s.includes('pass@') && !s.includes('KEY123') && !s.includes('ABC') && !s.includes('tok-9'), s);
+
+  const a1 = { source: 'live' };
+  const a2 = { source: 'live' };
+  check('depsKey distinguishes adapter instances (RPC switch reloads)', depsKey([a1, 1]) !== depsKey([a2, 1]));
+  check('depsKey distinguishes typed primitives', depsKey([1, '23']) !== depsKey(['1', 23]));
+  check('depsKey separator cannot collide', depsKey(['a|b', 'c']) !== depsKey(['a', 'b|c']));
+
+  const fakeClient = (chainId: number, logs: unknown[] = []) => ({
+    getChainId: async () => chainId,
+    getBlockNumber: async () => 100n,
+    getBlock: async () => ({ timestamp: 1_700_000_000n }),
+    getCode: async () => '0x6000',
+    readContract: async ({ functionName }: { functionName: string }) =>
+      functionName === 'mechanismId' ? 'gaspass' : functionName === 'getDeposit' ? 5n : true,
+    getLogs: async () => logs,
+  }) as never;
+
+  // Wrong-chain RPC: paymaster read must refuse, not label foreign
+  // chain data LIVE (previously only getConnection checked).
+  const wrongChain = new LiveAdapter(baseCfg, fakeClient(1));
+  const wcErr = await wrongChain.getPaymasterInfo().then(() => null, (e: unknown) => e as { code?: string; message?: string });
+  eq('live read on wrong chain refused', wcErr?.code, 'CHAIN_MISMATCH');
+
+  // Tx lookup: removed/foreign/contradictory logs are not inclusion.
+  const HASH = ('0x' + 'cd'.repeat(32)) as never;
+  const uoe = (over: Record<string, unknown> = {}) => ({
+    address: baseCfg.entryPointAddress,
+    blockNumber: 90n,
+    transactionHash: '0x' + 'ef'.repeat(32),
+    removed: false,
+    args: {
+      userOpHash: HASH, sender: '0x7777777777777777777777777777777777777777',
+      paymaster: baseCfg.paymasterAddress, nonce: 0n, success: true,
+      actualGasCost: 100n, actualGasUsed: 50n,
+    },
+    ...over,
+  });
+  const removed = new LiveAdapter(baseCfg, fakeClient(688689, [uoe({ removed: true })]));
+  const remErr = await removed.getTransactionByHash(HASH).then(() => null, (e: unknown) => e as { code?: string });
+  eq('removed UserOperationEvent refused', remErr?.code, 'READ_FAILED');
+  const foreign = new LiveAdapter(baseCfg, fakeClient(688689, [
+    uoe({ args: { userOpHash: HASH, sender: '0x7777777777777777777777777777777777777777', paymaster: '0x9999999999999999999999999999999999999999', nonce: 0n, success: true, actualGasCost: 100n, actualGasUsed: 50n } }),
+  ]));
+  const forErr = await foreign.getTransactionByHash(HASH).then(() => null, (e: unknown) => e as { code?: string });
+  eq('foreign-paymaster UserOperationEvent refused for GasPass lookup', forErr?.code, 'READ_FAILED');
+  const dup = new LiveAdapter(baseCfg, fakeClient(688689, [
+    uoe(),
+    uoe({ args: { userOpHash: HASH, sender: '0x7777777777777777777777777777777777777777', paymaster: baseCfg.paymasterAddress, nonce: 1n, success: false, actualGasCost: 200n, actualGasUsed: 60n } }),
+  ]));
+  const dupErr = await dup.getTransactionByHash(HASH).then(() => null, (e: unknown) => e as { code?: string });
+  eq('two distinct inclusions for one hash refused', dupErr?.code, 'READ_FAILED');
 }
 
 console.log(`\nhardening.test.ts: ${passed} passed, ${failed} failed`);

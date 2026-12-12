@@ -86,6 +86,7 @@ export {
   CircuitBreakerTrippedError,
   ConfigurationError,
   decodeSponsorshipError,
+  sanitizeErrorText,
   EntitlementInvalidError,
   GasBoundExceededError,
   GasPassError,

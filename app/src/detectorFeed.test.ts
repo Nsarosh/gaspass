@@ -471,6 +471,48 @@ async function main(): Promise<void> {
     check('error reason redacts wss path api key', !reason.includes('KEY456'), reason);
   }
 
+  // --- bughunt 2026-12-12: fresh future timestamp, cache amount bound,
+  // trend/forecast input guards, detail sanitizer mirror ---
+  {
+    // Lying RPC: event-block timestamp far after the verified head.
+    // Cached events already cap this; fresh lookups must too.
+    const futureSrc = fakeSource({ logs: inWindow(logs) });
+    const origGetBlock = futureSrc.getBlock.bind(futureSrc);
+    futureSrc.getBlock = async (n: bigint) => {
+      const b = await origGetBlock(n);
+      return n === 9_900n ? { ...b, timestamp: b.timestamp + 86_400n } : b;
+    };
+    const futureFeed = await loadDetectorFeed(cfg, futureSrc, { store: memStore(), nowSeconds: 1_700_020_100 });
+    const futureEv = futureFeed.events.find((e) => e.blockNumber === 9_900n);
+    check('fresh implausible-future timestamp is UNKNOWN (null)', futureEv !== undefined && futureEv.timestamp === null,
+      String(futureEv?.timestamp));
+
+    // Tampered cache: gasCostWei above uint256 cannot be a settlement.
+    const tamperStore = memStore(store.value);
+    const parsed = JSON.parse(tamperStore.value as string) as { events: Record<string, unknown>[] };
+    parsed.events[0]['gasCostWei'] = (2n ** 256n).toString();
+    tamperStore.value = JSON.stringify(parsed);
+    const tamperFeed = await loadDetectorFeed(cfg, fakeSource({ head: 10_100n, logs: inWindow(logs) }),
+      { store: tamperStore, nowSeconds: 1_700_020_100 });
+    check('cached above-uint256 gasCost dropped, not summed',
+      tamperFeed.events.every((e) => e.gasCostWei === null || e.gasCostWei < 2n ** 256n));
+
+    // Fractional bucket count must not raw-throw; negative budget is
+    // unavailable, never a negative-days forecast.
+    let trendOk = false;
+    try { trendOk = deriveFeedTrend(feed, 2.5).available; } catch { trendOk = false; }
+    check('deriveFeedTrend fractional buckets does not throw', trendOk);
+    eq('deriveFeedForecast negative budget unavailable', deriveFeedForecast(feed, -100n).available, false);
+
+    const detailEv = normalizeFeedLog({
+      ...settledLog(100n, 3, 1n),
+      args: { reason: '{"token":"abc123"} Authorization: Basic dXNlcjpwYXNz' },
+    }, 'paymaster');
+    check('feed detail redacts JSON secret + Basic auth',
+      detailEv !== null && !(detailEv.detail ?? '').includes('abc123') && !(detailEv.detail ?? '').includes('dXNlcjpwYXNz'),
+      detailEv?.detail ?? '');
+  }
+
   console.log(`detectorFeed: ${passed} passed, ${failed} failed`);
   // Throw (not process.exit): the app has no @types/node — suite convention.
   if (failed > 0) throw new Error(`${failed} detector-feed test(s) failed`);

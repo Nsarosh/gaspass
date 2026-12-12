@@ -1,5 +1,29 @@
 # Changelog — `gaspass-sdk`
 
+## 0.1.29 — 2026-12-12 (staged, NOT published)
+
+- Repo prep only: npm latest remains 0.1.28 until the owner
+  approves publishing this patch.
+- `signUnsignedUserOp` now recomputes the userOpHash from the op
+  and refuses to sign a mismatched/malformed hash (signer is never
+  prompted for a foreign digest).
+- Bundler receipt/by-hash parsing refuses zero sender/EntryPoint,
+  above-uint256 quantities, actualGasUsed above the including
+  transaction's gasUsed, and partial inclusion evidence;
+  `executeSponsoredCall` refuses receipts contradicting the
+  submitted op (sender/EntryPoint/nonce/cost above worst case).
+- HTTP 5xx on `eth_sendUserOperation` is ambiguous even with a
+  JSON-RPC error body (reservation must not be marked failed).
+- Error text sanitization (`sanitizeErrorText`): credential URLs,
+  Authorization/Basic/Bearer values and JSON-shaped secrets are
+  redacted from bundler/provider error messages.
+- `BundlerClient` validates its URL/options and identity
+  expectation; ERC-7677 handler refuses implausible injected
+  clocks instead of answering `isFinal` with a doomed anchor;
+  `encodePaymasterData` rejects non-bigint validUntil and
+  `decodePaymasterData` rejects the zero policyId. +28 tests
+  (SDK 808, bughunt-sdkapp-20261212).
+
 ## 0.1.28 — 2026-12-12
 
 - Repo prep only: npm latest remains 0.1.27 until the owner

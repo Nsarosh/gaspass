@@ -190,21 +190,32 @@ const LEVEL_RANK: Record<RiskLevel, number> = {
  */
 export function sanitizeEvidenceText(text: unknown, maxLength = 280): string {
   if (typeof text !== 'string') return '';
+  // Invalid cap (bughunt 2026-12-12): maxLength 0/negative sliced
+  // from the end and returned near-full text; NaN disabled the cap.
+  const cap = Number.isFinite(maxLength) ? Math.max(0, Math.floor(maxLength)) : 280;
+  if (cap === 0) return '';
   const cleaned = text
-    // Control + bidi-override characters (display spoofing defence,
-    // aligned with detector/intelligence sanitize_untrusted_text).
+    // Control + bidi-override + zero-width characters (display
+    // spoofing defence; zero-width must not split a key name past
+    // the redaction patterns below).
+    .replace(/[\u200b-\u200f\ufeff]/g, '')
     .replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, ' ')
     // Redact URL credentials/query strings and key-like assignments:
     // quoted record text must never leak a secret into the UI/report.
-    .replace(/\b(https?|wss?):\/\/(?:[^\s/@]+@)?(\[[0-9a-fA-F:]+\](?::\d+)?|[^\s/:?#@]+(?::\d+)?)([/?#][^\s'")\]]*)?/gi,
+    // Scheme-relative and ftp URLs carry credentials too.
+    .replace(/\b(https?|wss?|ftp):\/\/(?:[^\s/@]+@)?(\[[0-9a-fA-F:]+\](?::\d+)?|[^\s/:?#@]+(?::\d+)?)([/?#][^\s'")\]]*)?/gi,
       (m: string, scheme: string, host: string, rest?: string) =>
         rest || m.includes('@') ? `${scheme}://${host}/[redacted]` : m)
-    .replace(/\bbearer\s+\S+/gi, 'bearer [redacted]')
-    .replace(/\b(api[_-]?key|secret|password|token|authorization)\s*[:=]\s*\S+/gi, '$1=[redacted]')
-
+    .replace(/(^|[\s'"(])\/\/(?:[^\s/@]+@)?([a-z0-9-]+(?:\.[a-z0-9-]+)+(?::\d+)?)([/?#][^\s'")\]]*)?/gi,
+      (m: string, pre: string, host: string, rest?: string) =>
+        rest || m.includes('@') ? `${pre}//${host}/[redacted]` : m)
+    .replace(/\b(authorization\s*[:=]\s*)(?:basic|bearer|digest|token)?\s*\S+/gi, '$1[redacted]')
+    .replace(/\bbearer\s*[:=]?\s+[A-Za-z0-9._~+/=-]{4,}/gi, 'bearer [redacted]')
+    .replace(/\bbasic\s+[A-Za-z0-9+/=_-]{8,}/gi, 'basic [redacted]')
+    .replace(/(["']?\b(?:api[_-]?key|secret|password|passwd|token|private[_-]?key|access[_-]?key)["']?\s*[:=]\s*)("[^"]*"|'[^']*'|\S+)/gi, '$1[redacted]')
     .replace(/\s+/g, ' ')
     .trim();
-  return cleaned.length > maxLength ? `${cleaned.slice(0, maxLength - 1)}…` : cleaned;
+  return cleaned.length > cap ? `${cleaned.slice(0, Math.max(0, cap - 1))}…` : cleaned;
 }
 
 function src(ctx: IntelligenceContext): IntelSourceKind {
