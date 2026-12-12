@@ -52,15 +52,38 @@ export function CountBars({
       aria-label={`${ariaLabel} (${yLabel}, max ${formatChartNumber(max)})`}
       style={{ display: 'block', height: 'auto' }}
     >
-      <text x="0" y="11" fill="var(--text-muted)" fontSize="11">{yLabel} · max {formatChartNumber(max)}</text>
-      <line x1="0" y1={h - padB} x2={w} y2={h - padB} stroke="var(--border)" strokeWidth="1" />
+      <text x="0" y="11" fill="var(--text-muted)" fontSize="11">{yLabel}</text>
+      {[1, 0.5].map((f) => {
+        const gy = h - padB - (h - padB - padT) * f;
+        return (
+          <g key={f}>
+            <line x1="0" y1={gy} x2={w} y2={gy} stroke="var(--border)" strokeWidth="1" strokeDasharray="2 4" opacity={0.7} />
+            <text x={w} y={gy - 4} textAnchor="end" fill="var(--text-muted)" fontSize="10.5">
+              {formatChartNumber(Math.round(max * f))}
+            </text>
+          </g>
+        );
+      })}
+      <line x1="0" y1={h - padB} x2={w} y2={h - padB} stroke="var(--border-strong)" strokeWidth="1" />
       {points.map((p, i) => {
-        const barH = Math.max(2, ((h - padB - padT) * p.value) / max);
+        const v = Math.max(0, p.value);
+        const barH = v > 0 ? Math.max(2, ((h - padB - padT) * v) / max) : 0;
         const x = i * (bw + gap);
         const y = h - padB - barH;
+        const isMax = v === max && v > 0;
         return (
           <g key={p.label}>
-            <rect x={x} y={y} width={bw} height={barH} rx={3} fill={color} opacity={0.85} />
+            <title>{`${p.label}: ${formatChartNumber(v)}${p.detail ? ` · ${p.detail}` : ''}`}</title>
+            {v > 0 ? (
+              <rect x={x} y={y} width={bw} height={barH} rx={2} fill={color} opacity={isMax ? 1 : 0.72} />
+            ) : (
+              <rect x={x} y={h - padB - 2} width={bw} height={2} fill="var(--border-strong)" />
+            )}
+            {isMax ? (
+              <text x={x + bw / 2} y={y - 5} textAnchor="middle" fill="var(--text)" fontSize="11" fontWeight="600">
+                {formatChartNumber(v)}
+              </text>
+            ) : null}
             <text x={x + bw / 2} y={h - 6} textAnchor="middle" fill="var(--text-muted)" fontSize="11">
               {shortDateLabel(p.label)}
             </text>
@@ -98,13 +121,13 @@ export function DistributionBar({
         <span
           key={s.label}
           title={`${s.label}: ${s.count} of ${total} (${(((s.count / total) * 100).toFixed(1))}%)`}
-          style={{ width: `${(s.count / total) * 100}%`, background: s.color }}
+          style={{ width: `${(s.count / total) * 100}%`, background: s.color, minWidth: s.count > 0 ? 3 : 0 }}
         />
       ))}
     </div>
     <div className="chart-legend" style={{ marginTop: 8 }}>
       {segments.map((s) => (
-        <span key={s.label}><i style={{ background: s.color }} />{s.label} {formatChartNumber(s.count)} ({((s.count / total) * 100).toFixed(1)}%)</span>
+        <span key={s.label} className={s.count === 0 ? 'dv-zero' : undefined}><i style={{ background: s.color }} />{s.label} <span className="num">{formatChartNumber(s.count)} ({((s.count / total) * 100).toFixed(1)}%)</span></span>
       ))}
     </div>
     <ChartProvenance provenance={provenance} />

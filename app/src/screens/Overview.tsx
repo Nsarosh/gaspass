@@ -38,6 +38,7 @@ import {
 } from '../components/ui';
 import { BudgetDonut, SpendBars, phrs } from '../components/charts';
 import { CountBars, DistributionBar } from '../components/overviewCharts';
+import { CompositionLegend, CompositionStrip, OutcomeTicks, ShareBar } from '../components/dataviz';
 import {
   LIVE_EVIDENCE_SOURCE, LIVE_OPS, accountingTotals, formatGwei, formatGweiAsPhrs,
   opAccounting, verifyLiveEvidence,
@@ -228,6 +229,26 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
     return Number((budget.data.spent * 10000n) / budget.data.total) / 100;
   }, [budget.data]);
 
+  /* Budget composition for the hero strip: spent + reserved (queried
+     user) + available = the stated total by construction. Null when
+     unlimited/unread or the reservation is UNLIMITED (no honest
+     proportion exists then). */
+  const budgetSegments = useMemo(() => {
+    const b = budget.data;
+    if (!b || b.unlimited || b.total === 0n || b.reservedForQueriedUser === UNLIMITED) return null;
+    const seg = (label: string, value: bigint, color: string) => ({
+      label,
+      value: phrs(value),
+      color,
+      detail: `${formatWeiShort(value)} · ${(Number((value * 10000n) / b.total) / 100).toFixed(1)}%`,
+    });
+    return [
+      seg('Spent', b.spent, 'var(--text-secondary)'),
+      seg('Reserved', b.reservedForQueriedUser, 'var(--warning)'),
+      seg('Available', b.available, 'var(--success)'),
+    ];
+  }, [budget.data]);
+
   const seriesPoints = useMemo(() => {
     const items = series.data?.items ?? [];
     const n = range === '7' ? 7 : 14;
@@ -248,8 +269,8 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
     const b = budget.data;
     if (!b || b.unlimited || b.total === 0n) return null;
     const rows = [
-      { label: 'Spent', value: b.spent, color: 'var(--brand)' },
-      { label: 'Reserved (queried user)', value: b.reservedForQueriedUser, color: 'var(--accent-blue)' },
+      { label: 'Spent', value: b.spent, color: 'var(--text-secondary)' },
+      { label: 'Reserved (queried user)', value: b.reservedForQueriedUser, color: 'var(--warning)' },
       { label: 'Available (queried user)', value: b.available, color: 'var(--success)' },
     ] as const;
     return rows.map((row) => ({
@@ -265,6 +286,10 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
   }, [budget.data]);
 
   const liveTotals = useMemo(() => accountingTotals(), []);
+  const maxSettledGwei = useMemo(
+    () => Math.max(0, ...LIVE_OPS.map((op) => Number(opAccounting(op)?.settledGwei ?? 0n))),
+    [],
+  );
   const liveFailures = useMemo(() => verifyLiveEvidence(), []);
 
   /* Premium executive ledger derivations: every cell names its source
@@ -314,10 +339,10 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
         <div className="premium-ledger">
           <div className="premium-cell premium-hero">
             <div className="premium-label">Available to queried user <span className="premium-src">{demo ? 'Demo sample' : 'On-chain read'}</span></div>
-            <div className="premium-hero-value num">
+            <div className={`premium-hero-value num${!budget.data && !budget.loading ? ' is-unknown' : ''}`} aria-busy={budget.loading || undefined}>
               {budget.data
                 ? budget.data.unlimited ? 'Unlimited' : formatWei(budget.data.available)
-                : budget.loading ? '—' : 'UNKNOWN'}
+                : budget.loading ? <span className="premium-reading">Reading…</span> : 'UNKNOWN'}
             </div>
             <div className="premium-sub">
               {budget.data
@@ -326,7 +351,12 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
                   : `of ${formatWei(budget.data.total)} total · ${formatWei(budget.data.spent)} spent · ${formatWei(budget.data.reservedForQueriedUser)} reserved (per-user availability; other users’ reservations not subtracted)`
                 : budget.loading ? 'Reading budget…' : 'Budget unread — see the error below; nothing is estimated.'}
             </div>
-            {utilizationPct !== null ? (
+            {budgetSegments ? (
+              <div className="premium-composition">
+                <CompositionStrip segments={budgetSegments} ariaLabel="Sponsor budget composition" />
+                <CompositionLegend segments={budgetSegments} />
+              </div>
+            ) : utilizationPct !== null ? (
               <div className="premium-util">
                 <ProgressBar value={utilizationPct} tone={utilizationPct > 90 ? 'danger' : utilizationPct > 70 ? 'warning' : 'success'} />
                 <span className="num">{utilizationPct.toFixed(1)}% of sponsor budget spent</span>
@@ -335,23 +365,60 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
           </div>
           <div className="premium-cell">
             <div className="premium-label">Deposit <span className="premium-src">{demo ? 'Demo sample' : 'On-chain read'}</span></div>
-            <div className="premium-value num">{paymaster.data ? formatWeiShort(paymaster.data.deposit) : paymaster.loading ? '—' : 'UNKNOWN'}</div>
-            <div className="premium-sub">{paymaster.data ? `EntryPoint deposit · ${paymaster.data.isLive && !paymaster.data.paused ? 'paymaster live' : 'paymaster not live'} · ${paymaster.data.mechanismId}` : 'Deposit unread.'}</div>
+            <div className={`premium-value num${!paymaster.data && !paymaster.loading ? ' is-unknown' : ''}`} aria-busy={paymaster.loading || undefined}>{paymaster.data ? formatWeiShort(paymaster.data.deposit) : paymaster.loading ? <span className="premium-reading">Reading…</span> : 'UNKNOWN'}</div>
+            <div className="premium-sub">
+              {paymaster.data ? (
+                <>
+                  <span className={`dv-status ${paymaster.data.isLive && !paymaster.data.paused ? 'ok' : 'warn'}`}>
+                    {paymaster.data.isLive && !paymaster.data.paused ? 'Paymaster live' : 'Paymaster not live'}
+                  </span>
+                  {' '}· EntryPoint deposit · {paymaster.data.mechanismId}
+                </>
+              ) : paymaster.loading ? 'Reading EntryPoint deposit…' : 'Deposit unread — not estimated.'}
+            </div>
           </div>
           <div className="premium-cell">
             <div className="premium-label">Verified ops <span className="premium-src">Verified record</span></div>
             <div className="premium-value num">{includedLive} / {LIVE_OPS.length} <span className="premium-unit">included</span></div>
+            <OutcomeTicks
+              ariaLabel="Verified live operations by outcome"
+              items={LIVE_OPS.map((op) => ({
+                label: op.tag.split('-')[0],
+                ok: op.handleOpsTx.status === 1,
+                detail: op.handleOpsTx.status === 1 ? `included, block ${op.handleOpsTx.block.toLocaleString('en-US')}` : 'failed, status 0 (AA95 out of gas)',
+              }))}
+            />
             <div className="premium-sub">op1 failed (AA95 out of gas); op4/op5 real target calls via direct handleOps, bundler unproven. No indexer — nothing beyond these five is claimed.</div>
           </div>
           <div className="premium-cell">
             <div className="premium-label">I1 identity <span className="premium-src">Computed</span></div>
             <div className="premium-value num">{formatGwei(liveTotals.settledGwei).replace(' gwei', '')} <span className="premium-unit">gwei</span></div>
+            <div className="premium-composition compact">
+              <CompositionStrip
+                ariaLabel="I1 settled total split"
+                segments={[
+                  { label: 'Realised', value: Number(liveTotals.realisedGwei), color: 'var(--brand)', detail: formatGwei(liveTotals.realisedGwei) },
+                  { label: 'Unspent reserve', value: Number(liveTotals.unspentGwei), color: 'var(--text-muted)', detail: formatGwei(liveTotals.unspentGwei) },
+                ]}
+              />
+              <CompositionLegend
+                segments={[
+                  { label: 'Realised', value: Number(liveTotals.realisedGwei), color: 'var(--brand)', detail: formatGwei(liveTotals.realisedGwei) },
+                  { label: 'Unspent', value: Number(liveTotals.unspentGwei), color: 'var(--text-muted)', detail: formatGwei(liveTotals.unspentGwei) },
+                ]}
+              />
+            </div>
             <div className="premium-sub">{liveFailures.length === 0 ? 'Settled total — realised + unspent = settled, holds wei-exact.' : `FAILS: ${liveFailures.join('; ')}`}</div>
           </div>
           <div className="premium-cell">
             <div className="premium-label">Runway <span className="premium-src">{demo ? 'Verified record' : 'Estimate'}</span></div>
-            <div className="premium-value num">{runway.status === 'known' ? `~${runway.opsRemaining?.toLocaleString('en-US')}` : 'UNKNOWN'} {runway.status === 'known' ? <span className="premium-unit">ops</span> : null}</div>
-            <div className="premium-sub">{demo ? 'Recorded unit deposit ÷ mean realised burn of settled live ops. Estimate only.' : 'Live-read deposit ÷ mean realised burn of settled live ops. Estimate only.'}</div>
+            <div className={`premium-value num${runway.status !== 'known' ? ' is-unknown' : ''}`}>{runway.status === 'known' ? `~${runway.opsRemaining?.toLocaleString('en-US')}` : 'UNKNOWN'} {runway.status === 'known' ? <span className="premium-unit">ops</span> : null}</div>
+            <div className="premium-sub">
+              {runway.status === 'known' && runway.meanBurnWei !== null
+                ? <>Mean realised burn <span className="num">{formatWeiShort(runway.meanBurnWei)}</span> / op over {runway.sampleOps} settled live ops. </>
+                : null}
+              {demo ? 'Recorded unit deposit ÷ mean realised burn of settled live ops. Estimate only.' : 'Live-read deposit ÷ mean realised burn of settled live ops. Estimate only.'}
+            </div>
           </div>
         </div>
         <p className="premium-warnings" role="note">
@@ -382,7 +449,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
               {LIVE_OPS.map((op) => {
                 const acct = opAccounting(op);
                 return (
-                  <tr key={op.tag}>
+                  <tr key={op.tag} className={op.handleOpsTx.status === 1 ? undefined : 'is-failed'}>
                     <td><strong>{op.tag.split('-')[0]}</strong></td>
                     <td className="secondary">{op.paymasterKind}</td>
                     <td className="num">{op.handleOpsTx.block.toLocaleString()}</td>
@@ -390,13 +457,31 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
                       ? <span className="premium-outcome ok">Included</span>
                       : <span className="premium-outcome bad">Failed · status 0</span>}</td>
                     <td className="num">{op.uoe ? formatGwei(op.uoe.actualGasCostGwei) : '—'}</td>
-                    <td className="num">{acct ? formatGwei(acct.settledGwei) : '—'}</td>
-                    <td className="secondary">{acct === null ? 'No settlement' : acct.identityHolds ? 'Holds' : `Fails · Δ ${formatGwei(acct.differenceGwei)}`}</td>
+                    <td className="num">
+                      {acct ? formatGwei(acct.settledGwei) : '—'}
+                      {acct ? <ShareBar value={Number(acct.settledGwei)} max={maxSettledGwei} /> : null}
+                    </td>
+                    <td>{acct === null
+                      ? <span className="dv-status na">No settlement</span>
+                      : acct.identityHolds
+                        ? <span className="dv-status ok">Holds</span>
+                        : <span className="dv-status bad">Fails · Δ {formatGwei(acct.differenceGwei)}</span>}</td>
                     <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}><a href="#/transactions" onClick={() => { try { sessionStorage.setItem('gaspass-tx-hash-prefill', op.userOpHash); } catch { /* ignore */ } }}>Look up</a></td>
                   </tr>
                 );
               })}
             </tbody>
+            <tfoot>
+              <tr>
+                <td colSpan={4}>Total — {includedLive} settled ops</td>
+                <td className="num">{formatGwei(liveTotals.realisedGwei)}</td>
+                <td className="num">{formatGwei(liveTotals.settledGwei)}</td>
+                <td>{liveFailures.length === 0
+                  ? <span className="dv-status ok">Holds</span>
+                  : <span className="dv-status bad">Fails</span>}</td>
+                <td />
+              </tr>
+            </tfoot>
           </table>
         </div>
         <p className="secondary text-125 mt-5">
@@ -419,7 +504,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
       />
 
       {loading ? (
-        <div className="metric-grid section-gap">
+        <div className="metric-grid section-gap" aria-busy="true" aria-label="Loading key ledgers">
           <SkeletonCard /><SkeletonCard /><SkeletonCard /><SkeletonCard />
         </div>
       ) : loadError ? (
@@ -571,13 +656,19 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
                 <EmptyState title="Unlimited budget" body="This policy sets no global budget cap (sponsorBudget = 0), so there is no allocation to split." />
               ) : (
                 <>
-                  {allocRows.map((row) => (
-                    <div className="alloc-row" key={row.label}>
-                      <span className="alloc-label">{row.label}</span>
-                      <span className="alloc-track"><span style={{ width: `${row.pct === null ? 100 : Math.min(100, row.pct)}%`, background: row.color }} /></span>
-                      <span className="alloc-value">{formatWeiShort(row.value)} · {row.pct === null ? '—' : `${row.pct.toFixed(1)}%`}</span>
-                    </div>
-                  ))}
+                  {budgetSegments ? (
+                    <CompositionStrip segments={budgetSegments} ariaLabel="Sponsor budget allocation" className="dv-strip-lg" />
+                  ) : null}
+                  <ul className="dv-ledger-rows">
+                    {allocRows.map((row) => (
+                      <li key={row.label}>
+                        <i aria-hidden="true" style={{ background: row.color }} />
+                        <span className="dv-ledger-label">{row.label}</span>
+                        <span className="num">{formatWeiShort(row.value)}</span>
+                        <span className="num dv-ledger-pct">{row.pct === null ? '—' : `${row.pct.toFixed(1)}%`}</span>
+                      </li>
+                    ))}
+                  </ul>
                   <p className="secondary text-125 mt-5">
                     Total {formatWei(budget.data.total)} · all policies spent{' '}
                     {formatWei(budget.data.totalSpentAllPolicies)}. “Available” is per-user
@@ -735,15 +826,9 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
                       { label: 'Included', count: ops.included, color: 'var(--success)' },
                       { label: 'Rejected preflight', count: ops.rejectedPreflight, color: 'var(--warning)' },
                       { label: 'Rejected / reverted on-chain', count: ops.rejectedOnchain, color: 'var(--danger)' },
-                      { label: 'Failed (bundle reverted)', count: ops.failedBundle, color: 'var(--warning)' },
+                      { label: 'Failed (bundle reverted)', count: ops.failedBundle, color: 'var(--text-muted)' },
                     ]}
                   />
-                  <div className="chart-legend mt-6">
-                    <span><i className="sw-success" />Included {ops.included}</span>
-                    <span><i className="sw-warning" />Rejected preflight {ops.rejectedPreflight}</span>
-                    <span><i className="sw-danger" />Rejected / reverted on-chain {ops.rejectedOnchain}</span>
-                    <span><i className="sw-warning" />Failed (bundle reverted) {ops.failedBundle}</span>
-                  </div>
                   <p className="secondary text-125 mt-5">{ops.note}</p>
                 </>
               ) : (

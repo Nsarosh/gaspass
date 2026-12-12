@@ -13,6 +13,7 @@
 import { useState, type ReactNode } from 'react';
 import { Badge, EmptyState } from './ui';
 import { ChartEmpty, ChartProvenance, ChartStaleNote, formatChartNumber } from './charts';
+import { CompositionStrip } from './dataviz';
 import type { Provenance } from '../trust';
 import { formatGwei } from '../data/liveEvidence';
 
@@ -204,7 +205,7 @@ export function ReconciliationPanel({
   return (
     <div>
       <div className="table-wrap">
-        <table className="data">
+        <table className="data premium-table">
           <thead>
             <tr>
               <th scope="col">Operation</th>
@@ -221,6 +222,16 @@ export function ReconciliationPanel({
                 <td>
                   <strong>{r.label}</strong>
                   {r.note ? <div className="muted" style={{ fontSize: 12 }}>{r.note}</div> : null}
+                  {r.realisedGwei !== null && r.unspentGwei !== null ? (
+                    <CompositionStrip
+                      className="dv-strip-row"
+                      ariaLabel={`Settled split for ${r.id}`}
+                      segments={[
+                        { label: 'Realised', value: Number(r.realisedGwei), color: 'var(--brand)', detail: formatGwei(r.realisedGwei) },
+                        { label: 'Unspent reserve', value: Number(r.unspentGwei), color: 'var(--text-muted)', detail: formatGwei(r.unspentGwei) },
+                      ]}
+                    />
+                  ) : null}
                 </td>
                 <td className="num" style={{ textAlign: 'right' }}>{r.realisedGwei === null ? '—' : formatGwei(r.realisedGwei)}</td>
                 <td className="num" style={{ textAlign: 'right' }}>{r.unspentGwei === null ? '—' : formatGwei(r.unspentGwei)}</td>
@@ -239,7 +250,9 @@ export function ReconciliationPanel({
                 </td>
               </tr>
             ))}
-            {totals ? (
+          </tbody>
+          {totals ? (
+            <tfoot>
               <tr>
                 <td><strong>Total (settled ops)</strong></td>
                 <td className="num" style={{ textAlign: 'right' }}><strong>{formatGwei(totals.realisedGwei)}</strong></td>
@@ -254,8 +267,8 @@ export function ReconciliationPanel({
                   )}
                 </td>
               </tr>
-            ) : null}
-          </tbody>
+            </tfoot>
+          ) : null}
         </table>
       </div>
       <ChartStaleNote>
@@ -285,6 +298,8 @@ export interface NetworkEdge {
   from: string;
   to: string;
   label: string;
+  /** Dashed = no live wiring (e.g. stream controller is zero address). */
+  dashed?: boolean;
 }
 
 /** SVG relationship diagram for a fixed node/edge set. */
@@ -301,7 +316,7 @@ export function NetworkDiagram({ nodes, edges, provenance }: { nodes: NetworkNod
         const mx = (a.x + b.x) / 2;
         return (
           <g key={`${e.from}-${e.to}`}>
-            <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="var(--border)" strokeWidth="1" />
+            <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={e.dashed ? 'var(--text-muted)' : 'var(--border-strong)'} strokeWidth="1" strokeDasharray={e.dashed ? '4 4' : undefined} opacity={e.dashed ? 0.65 : 1} />
             <text x={mx} y={(a.y + b.y) / 2 - 8} textAnchor="middle" fill="var(--text-muted)" fontSize="11" style={{ paintOrder: 'stroke', stroke: 'var(--surface)', strokeWidth: 3, strokeLinejoin: 'round' }}>
               {e.label}
             </text>
@@ -325,7 +340,7 @@ export function NetworkDiagram({ nodes, edges, provenance }: { nodes: NetworkNod
     </div>
     <div className="chart-legend" style={{ marginTop: 8 }}>
       <span><i style={{ background: 'var(--border-strong)' }} />Configured / live wiring</span>
-      <span><i style={{ background: 'var(--bg-subtle)' }} />Dashed = disabled (zero address / OFF)</span>
+      <span><i className="dv-swatch-dashed" />Dashed = disabled (zero address / OFF)</span>
     </div>
     <ChartProvenance provenance={provenance} />
     </div>
@@ -353,7 +368,7 @@ export function GasPassNetworkDiagram({ provenance }: { provenance?: Provenance 
         { from: 'entrypoint', to: 'paymaster', label: 'validate / postOp' },
         { from: 'paymaster', to: 'registry', label: 'SpendSettled' },
         { from: 'paymaster', to: 'defender', label: 'recordSpend' },
-        { from: 'paymaster', to: 'streams', label: 'no controller' },
+        { from: 'paymaster', to: 'streams', label: 'no controller', dashed: true },
       ]}
     />
   );
@@ -388,11 +403,24 @@ export function CostComparisonChart({ ops, provenance }: { ops: CostComparisonOp
   const series = [
     { key: 'worst', label: 'Worst-case reserved', color: 'var(--warning)' },
     { key: 'settled', label: 'Settled cost', color: 'var(--brand)' },
-    { key: 'realised', label: 'Realised cost', color: 'var(--accent-blue)' },
+    { key: 'realised', label: 'Realised cost', color: 'var(--success)' },
   ] as const;
   return (
     <div>
       <svg width="100%" viewBox={`0 0 ${w} ${h}`} role="img" aria-label="Worst-case reservation vs settled vs realised cost per operation" style={{ display: 'block' }}>
+        <text x="0" y="11" fill="var(--text-muted)" fontSize="11">gwei per op</text>
+        {[1, 0.5].map((f) => {
+          const gy = h - padB - (h - padB - padT) * f;
+          return (
+            <g key={f}>
+              <line x1="0" y1={gy} x2={w} y2={gy} stroke="var(--border)" strokeWidth="1" strokeDasharray="2 4" opacity={0.7} />
+              <text x={w} y={gy - 4} textAnchor="end" fill="var(--text-muted)" fontSize="10.5">
+                {formatChartNumber(Math.round(max * f))}
+              </text>
+            </g>
+          );
+        })}
+        <line x1="0" y1={h - padB} x2={w} y2={h - padB} stroke="var(--border-strong)" strokeWidth="1" />
         {ops.map((o, gi) => {
           const gx = 20 + gi * groupW + (groupW - barW * 3 - 16) / 2;
           const vals: { key: string; v: number | null }[] = [
@@ -407,15 +435,17 @@ export function CostComparisonChart({ ops, provenance }: { ops: CostComparisonOp
                 if (s.v === null) {
                   return (
                     <g key={s.key}>
-                      <text x={x + barW / 2} y={h - padB - 4} textAnchor="middle" fill="var(--text-muted)" fontSize="11">n/a</text>
-                      <text x={x + barW / 2} y={h - 7} textAnchor="middle" fill="var(--text-muted)" fontSize="11">{o.label}</text>
+                      <title>{`${o.label} ${series[si].label}: n/a — no settlement (reverted bundle tx)`}</title>
+                      <rect x={x} y={h - padB - 26} width={barW} height={26} rx={2} fill="none" stroke="var(--border-strong)" strokeDasharray="3 3" />
+                      <text x={x + barW / 2} y={h - padB - 9} textAnchor="middle" fill="var(--text-muted)" fontSize="11">n/a</text>
                     </g>
                   );
                 }
                 const bh = bar(s.v);
                 return (
                   <g key={s.key}>
-                    <rect x={x} y={h - padB - bh} width={barW} height={bh} rx={3} fill={series[si].color} opacity={0.9} />
+                    <title>{`${o.label} ${series[si].label}: ${s.v.toLocaleString('en-US')} gwei`}</title>
+                    <rect x={x} y={h - padB - bh} width={barW} height={bh} rx={2} fill={series[si].color} opacity={0.9} />
                     <text x={x + barW / 2} y={h - padB - bh - 5} textAnchor="middle" fill="var(--text)" fontSize="11" fontWeight="600">
                       {s.v.toLocaleString('en-US')}
                     </text>
@@ -433,7 +463,7 @@ export function CostComparisonChart({ ops, provenance }: { ops: CostComparisonOp
         {series.map((s) => (
           <span key={s.key}><i style={{ background: s.color }} />{s.label}</span>
         ))}
-        <span className="muted">Values in gwei (axis max {formatChartNumber(max)}); “n/a” = no settlement (reverted bundle tx)</span>
+        <span className="muted">“n/a” = no settlement (reverted bundle tx)</span>
       </div>
       <ChartProvenance provenance={provenance} />
     </div>
