@@ -115,8 +115,8 @@ for (const [name, t] of [['dark', dark], ['light', light]] as const) {
 }
 
 /* Flat surfaces only. */
-check('no gradients anywhere in the stylesheet', !/(linear|radial|conic)-gradient\(/.test(css));
-check('no backdrop blur (glass)', !css.includes('backdrop-filter'));
+check('only the pale instrument ground gradient, no linear/conic', !/(linear|conic)-gradient\(/.test(css) && (css.match(/radial-gradient\(/g) ?? []).length <= 2);
+check('backdrop blur only on translucent instrument cards', (css.match(/backdrop-filter:blur\(10px\)/g) ?? []).length >= 1 && !/backdrop-filter:blur\((1[1-9]|[2-9]\d)px\)/.test(css));
 check('no glow shadows (zero-offset coloured blur)',
   !/box-shadow:[^;]*\b0 0 (1[0-9]|[2-9]\d)px/.test(css));
 
@@ -176,11 +176,11 @@ check('no serif face in the stylesheet',
   !/--font-(sans|display):[^;]*[\s,]serif[;,]/.test(css));
 check('page title uses the sans display token',
   css.includes('.page-head h1{font-family:var(--font-sans)'));
-check('dark ground is true black, light ground is paper white',
-  dark['--bg'] === '#000000' && light['--bg'] === '#ffffff');
-check('inverse panels flip with theme (white on black, black on white)',
-  dark['--inverse-bg'] === '#ffffff' && dark['--inverse-text'] === '#000000' &&
-  light['--inverse-bg'] === '#000000' && light['--inverse-text'] === '#ffffff');
+check('Medusa instrument grounds: deep teal dark, pale aqua light',
+  dark['--bg'] === '#06272b' && light['--bg'] === '#eef8f7');
+check('inverse panels flip with theme (pale on deep teal, teal on pale)',
+  dark['--inverse-bg'] === '#0e4046' && dark['--inverse-text'] === '#eefaf8' &&
+  light['--inverse-bg'] === '#0e3a3d' && light['--inverse-text'] === '#f1fbfa');
 for (const [name, t] of [['dark', dark], ['light', light]] as const) {
   check(`${name} inverse text on inverse bg >= 4.5:1`,
     ratio(t['--inverse-text'], t['--inverse-bg']) >= 4.5);
@@ -211,9 +211,9 @@ for (const [name, t] of [['dark', dark], ['light', light]] as const) {
     }
   }
 }
-check('radii stay sharp/editorial (2-6px tags/controls/panels)',
-  css.includes('--radius-xs: 2px;') && css.includes('--radius-md: 4px;') &&
-  css.includes('--radius-lg: 4px;') && css.includes('--radius-xl: 6px;'));
+check('radii stay instrument-soft (4-12px tags/controls/panels)',
+  css.includes('--radius-xs: 4px;') && css.includes('--radius-md: 8px;') &&
+  css.includes('--radius-lg: 10px;') && css.includes('--radius-xl: 12px;'));
 check('panel primitive and compact density exist',
   css.includes('.panel{background:var(--layer-2-bg)') &&
   css.includes('height:var(--row-h-compact)'));
@@ -245,8 +245,8 @@ for (const cls of ['.display-title', '.editorial-eyebrow',
   check(`cinematic primitive ${cls} is defined`, css.includes(`${cls}{`));
 }
 check('display title is huge uppercase fluid type',
-  css.includes('--text-display: clamp(38px, 4.6vw, 68px);') &&
-  css.includes('--text-hero: clamp(56px, 7.5vw, 112px);') &&
+  css.includes('--text-display: clamp(30px, 3.4vw, 48px);') &&
+  css.includes('--text-hero: clamp(40px, 5vw, 72px);') &&
   /\.display-title\{[^}]*text-transform:uppercase/.test(css));
 check('page head is a ruled poster title',
   css.includes('.page-head h1,\n:is(.route-screen,.premium-proof) .page-head h1{') &&
@@ -257,9 +257,9 @@ check('status summary is an inverse panel (honesty first)',
 check('active nav is an inverse block with the frost rule',
   css.includes('.nav-item.active{\n  background:var(--inverse-bg)') &&
   css.includes('box-shadow:inset 4px 0 0 var(--brand)'));
-check('light theme keeps the black contents rail readable',
-  css.includes("html[data-theme='light'] .nav-item{color:#d4d4d4}") &&
-  css.includes("html[data-theme='light'] .sidebar :focus-visible{outline-color:#ffffff}"));
+check('light theme keeps the pale instrument rail readable',
+  css.includes("html[data-theme='light'] .nav-item{color:var(--text-secondary)}") &&
+  css.includes("html[data-theme='light'] .sidebar :focus-visible{outline-color:var(--focus)}"));
 check('editorial grid is asymmetric 12-col and collapses on mobile',
   css.includes('grid-template-columns:repeat(12,minmax(0,1fr))') &&
   css.includes('.editorial-col-wide{grid-column:1/8}'));

@@ -1,4 +1,4 @@
-/** Theme (dark default + light) and dashboard settings, persisted in
+/** Theme (light Medusa instrument default + deep-teal dark) and dashboard settings, persisted in
  * localStorage.
  *
  * Colour tokens live in `src/index.css`; this file owns theme state
@@ -22,38 +22,38 @@ export type Theme = 'dark' | 'light';
  * token changes there, change it here too. */
 export const DESIGN_TOKENS = {
   dark: {
-    background: '#000000',
-    sidebar: '#000000',
-    surface: '#0A0A0A',
-    elevated: '#141414',
-    primaryAccent: '#2EBAC6',
-    secondaryAccent: '#2EBAC6',
-    mutedTeal: '#2EBD85',
+    background: '#06272B',
+    sidebar: '#F7FCFB',
+    surface: '#0A353B',
+    elevated: '#0E4046',
+    primaryAccent: '#FF7A5C',
+    secondaryAccent: '#46C9BF',
+    mutedTeal: '#46C9BF',
     warning: '#E8B45C',
-    critical: '#F6465D',
+    critical: '#FF6B57',
     aiAccent: '#A78BFA',
     aiText: '#C4B5FD',
-    onDanger: '#2B0D12',
-    primaryText: '#FFFFFF',
-    secondaryText: '#D4D4D4',
-    border: '#262626',
+    onDanger: '#2B0D08',
+    primaryText: '#EEFAF8',
+    secondaryText: '#C4E3E0',
+    border: '#1D565E',
   },
   light: {
-    background: '#FFFFFF',
+    background: '#EEF8F7',
     sidebar: '#000000',
-    surface: '#FFFFFF',
-    elevated: '#F5F5F5',
-    primaryAccent: '#0E7490',
-    secondaryAccent: '#0E7490',
-    mutedTeal: '#3ECF8E',
+    surface: '#FBFEFE',
+    elevated: '#FFFFFF',
+    primaryAccent: '#C22E1F',
+    secondaryAccent: '#0B7A6E',
+    mutedTeal: '#0F9D8A',
     warning: '#92400E',
-    critical: '#BE123C',
+    critical: '#C22E1F',
     aiAccent: '#6D28D9',
     aiText: '#6D28D9',
     onDanger: '#FFFFFF',
-    primaryText: '#0A0A0A',
-    secondaryText: '#262626',
-    border: '#E5E5E5',
+    primaryText: '#0E3A3D',
+    secondaryText: '#2C565A',
+    border: '#D3E8E7',
   },
 } as const;
 
@@ -68,7 +68,7 @@ export function loadTheme(): Theme {
   } catch {
     /* storage unavailable — fall through to default */
   }
-  return 'dark';
+  return 'light';
 }
 
 export function loadDataSource(): DataSource {
@@ -108,7 +108,7 @@ interface ThemeCtx {
   setTheme: (t: Theme) => void;
 }
 
-const Ctx = createContext<ThemeCtx>({ theme: 'dark', toggleTheme: () => undefined, setTheme: () => undefined });
+const Ctx = createContext<ThemeCtx>({ theme: 'light', toggleTheme: () => undefined, setTheme: () => undefined });
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<Theme>(loadTheme);
