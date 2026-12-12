@@ -183,11 +183,11 @@ The paymaster contract changed **0 bytes** during the expansion
   unavailable reason — unavailable renders "—" plus reason, never 0;
   sample data visually distinct). Source:
   `app/docs/UIUX_TRUST_OVERHAUL_REPORT.md`, `app/src/trust.ts`.
-- App test battery **1,099/1,099** current (411 baseline: optimizer 21 +
+- App test battery **1,103/1,103** current (411 baseline: optimizer 21 +
   rejections 7 + intelligence 49 + evidence 145 + proof 77 +
   hardening 93 + simulation 19; plus aiIntelligence 89 +
   copilot 124 + detectorFeed 104 + judgePath 19 + runway 12 +
-  uxFeatures 54 + uxAudit 19 + playground 106 + hex 45 + liveFreshness 21 + uxRound5 21 + sponsorRisk 40 + judgeGuide 34; typecheck and production build exit 0).
+  uxFeatures 54 + uxAudit 19 + playground 106 + hex 45 + liveFreshness 21 + uxRound5 21 + sponsorRisk 40 + judgeGuide 38; typecheck and production build exit 0).
 - **WCAG 2.2 AA PASS** on contrast recomputation
   (`ACCESSIBILITY_REPORT.md`); no screen-reader session has been run
   (disclosed below).
@@ -283,17 +283,17 @@ Foundry/detector labelled by measurement commit)
   production contract touched). (Historical: 1,469/56/2 before
   8.5.96; 1,430/56/2 pre-fix baseline; 1,437/56/2 at 8.5.80;
   1,443/56/2 at 8.5.81/8.5.83 baseline.)
-- **SDK (vitest): 517/517** (31 files; +9 ERC-7677 paymaster-RPC, +10 ERC-7769 bundler-identity, +18 sponsor-risk, +9 quota-cap-guard, +16 property-invariants, +20 wallet-send-calls, +9 paymaster-rpc-server tests, 2026-12-12; bundler live transport unproven), exit 0; `npm run typecheck`,
+- **SDK (vitest): 521/521** (31 files; +9 ERC-7677 paymaster-RPC, +10 ERC-7769 bundler-identity, +18 sponsor-risk, +9 quota-cap-guard, +16 property-invariants, +20 wallet-send-calls, +9 paymaster-rpc-server tests, 2026-12-12; bundler live transport unproven), exit 0; `npm run typecheck`,
   `npm run typecheck:examples`, `npm run example:quickstart`, and build
   all exit 0.
 - **Detector (Python):** detector suite **420/420**, intelligence
-  **59/59**, monitor suite **71/71** (Candidate B cursor pipeline,
+  **59/59**, monitor suite **72/72** (Candidate B cursor pipeline,
   2026-12-11; +2 Day-1 hardening); adversarial
   suite 83/85 with 2 expected-fail findings remaining (unshipped
   fallback events F3, mid-plan divergence F7 — see
   `detector/tests_adversarial/README.md`).
-- **App: 1,099/1,099** (411 baseline + aiIntelligence 89 + copilot 124 +
-  detectorFeed 104 + judgePath 19 + runway 12 + uxFeatures 54 + uxAudit 19 + playground 106 + hex 45 + liveFreshness 21 + uxRound5 21 + sponsorRisk 40 + judgeGuide 34),
+- **App: 1,103/1,103** (411 baseline + aiIntelligence 89 + copilot 124 +
+  detectorFeed 104 + judgePath 19 + runway 12 + uxFeatures 54 + uxAudit 19 + playground 106 + hex 45 + liveFreshness 21 + uxRound5 21 + sponsorRisk 40 + judgeGuide 38),
   typecheck exit 0, build exit 0;
   **WCAG 2.2 AA** on contrast recomputation.
 - Compiled sizes (Round 8, `scripts/check-contract-sizes.mjs` gate):
@@ -409,8 +409,8 @@ required artifacts (Git repo, README, verification scripts, tx hashes):
    Atlantic RPC default, demo toggle DEMO-labelled, stream/trust
    UNCONFIGURED, AI-screen live detector feed wired (browser read-only log scan; D2 snapshot figures remain dated), RPC failure
    NOT CONNECTED/UNKNOWN; record in `docs/HOSTED_DEMO_PLAN.md`).
-   Public repo + MIT are live and demo video v5 is public (2026-12-12, owner-approved; recording counts Foundry 1,830/0/0, SDK 426/426, app 832/832, disclosed vs current Foundry 1,891/0/0, SDK 517/517, app 1,099/1,099)
-   (https://github.com/Nsarosh/gaspass/releases/tag/demo-v5).
+   Public repo + MIT are live and demo video v6 is public (2026-12-12, owner-approved; recording counts current at HEAD `197068b` — Foundry 1,891/0/0, SDK 517/517, app 1,099/1,099, npm v0.1.5)
+   (https://github.com/Nsarosh/gaspass/releases/tag/demo-v6).
 4. **Owner's final go + screenshot**, then submit via
    https://forms.gle/MZh3wVj4VYKg8qb36.
 

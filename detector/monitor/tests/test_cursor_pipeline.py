@@ -486,5 +486,37 @@ class TestCorruptState(Base):
             self.assertEqual(res["exit_code"], 3, bad)
 
 
+class TestBatchResponseBound(Base):
+    def test_oversized_batch_falls_back_to_bounded_sequential(self):
+        # R9 S1: the batch eth_getBlockByNumber path read the RPC body
+        # unbounded (the one path DAY1-S2's 8 MiB bound missed). An
+        # oversized batch must be refused after a bounded read and
+        # fall back to sequential calls, not buffered whole.
+        p = self.pipeline()
+        p.transport = None  # batch gate; _rpc keeps the fake transport
+        read_sizes = []
+
+        class FakeResp:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+            def read(self, n=-1):
+                read_sizes.append(n)
+                return b"x" * n
+
+        orig = pipe.urllib.request.urlopen
+        pipe.urllib.request.urlopen = lambda req, timeout=None: FakeResp()
+        try:
+            hashes = p._block_hashes([90, 91])
+        finally:
+            pipe.urllib.request.urlopen = orig
+        self.assertEqual(read_sizes, [pipe.MAX_BATCH_RESPONSE_BYTES + 1])
+        self.assertEqual(hashes, {90: self.chain.block_hash(90),
+                                  91: self.chain.block_hash(91)})
+
+
 if __name__ == "__main__":
     unittest.main()

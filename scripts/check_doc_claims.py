@@ -8,7 +8,7 @@ Checks, offline, from the repo root:
 2. Known-stale strings from the Round 5 audit are absent from the
    judge-facing set.
 3. The verify-claims count in README.md matches evidence/claims.json.
-4. QUICKSTART's monitor count matches the claimed 71/71 suite.
+4. QUICKSTART's monitor count matches the claimed 72/72 suite.
 
 Exit 0 = pass, 1 = fail (each failure printed). No network, no writes.
 """
@@ -37,21 +37,21 @@ JUDGE_DOCS = [
 
 STALE = [
     "11 claims",                      # verify-claims now covers 14
-    "# 60 tests",                     # monitor suite is 71 (Round 7)
+    "# 60 tests",                     # monitor suite is 72 (Round 9)
     "recording counts current — Foundry 1,830",  # superseded by 1,856
     "detector/D2 unavailable live",   # live detector feed is wired
     "no detector feed",               # ditto
     "Bundle is 105 files",            # bundle is 136 files
     "Foundry 1,562/0/0",              # Session-4 count, not current
     "Foundry **1,562",                # ditto, FINAL_SUBMISSION_SUMMARY
-    "920/920",                        # app suite is 1,099/1,099 (Round 8)
+    "920/920",                        # app suite is 1,103/1,103 (Round 9)
     "1,856/0/0",                      # Foundry is 1,891/0/0 (Round 8)
-    "445/445",                        # SDK is 517/517 (Round 8)
-    "472/472",                        # SDK is 517/517 (Round 8)
-    "488/488",                        # SDK is 517/517 (Round 8)
-    "1,038/1,038",                    # app is 1,099/1,099 (Round 8)
-    "1,007/1,007",                    # app is 1,099/1,099 (Round 8)
-    "1,065/1,065",                    # app is 1,099/1,099 (Round 8)
+    "445/445",                        # SDK is 521/521 (Round 9)
+    "472/472",                        # SDK is 521/521 (Round 9)
+    "488/488",                        # SDK is 521/521 (Round 9)
+    "1,038/1,038",                    # app is 1,103/1,103 (Round 8)
+    "1,007/1,007",                    # app is 1,103/1,103 (Round 8)
+    "1,065/1,065",                    # app is 1,103/1,103 (Round 8)
     "1,869/0/0",                      # Foundry is 1,891/0/0 (Round 8)
     "1,869 passed",                   # Foundry is 1,891 passed (Round 8)
     "307 exports",                    # API reference is 322 exports (Round 8)
@@ -124,8 +124,8 @@ def main():
             f"README verify-claims count != evidence/claims.json ({n_claims})"
         )
 
-    if "detector/monitor/tests       # 71 tests" not in read("docs/QUICKSTART.md"):
-        failures.append("QUICKSTART monitor count is not 71 tests")
+    if "detector/monitor/tests       # 72 tests" not in read("docs/QUICKSTART.md"):
+        failures.append("QUICKSTART monitor count is not 72 tests")
 
     if failures:
         print("doc-claims gate: FAIL")

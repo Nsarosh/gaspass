@@ -125,6 +125,43 @@ export function assertHttpUrl(value: unknown, name: string): string {
 }
 
 /**
+ * Validate a URL that will be handed to a third party (Round 9 S1):
+ * the ERC-7677 paymaster-service URL is given to the user's wallet,
+ * which POSTs the unsigned UserOperation to it. Plain http to a
+ * remote host lets a network attacker observe/replace that exchange,
+ * and embedded userinfo credentials would be disclosed to the wallet
+ * and anything logging the capability — so remote URLs must be
+ * https and credential-free; http is accepted only for loopback
+ * development (mirrors the dashboard's RPC-URL rule). Error messages
+ * never echo the raw value, which may itself carry the credential.
+ * Operator-configured bundler/RPC endpoints keep using
+ * {@link assertHttpUrl}: a self-hosted bundler on a LAN is a
+ * deliberate operator choice, not a URL handed to a wallet.
+ */
+export function assertSecureHttpUrl(value: unknown, name: string): string {
+  if (typeof value !== 'string') {
+    throw new ValidationError(`${name} must be an HTTPS URL string, got ${typeof value}.`);
+  }
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new ValidationError(`${name} must be a valid URL.`);
+  }
+  if (url.username !== '' || url.password !== '') {
+    throw new ValidationError(
+      `${name} must not embed credentials (userinfo); the URL is handed to the wallet — use a credential-free https URL.`,
+    );
+  }
+  const loopback =
+    url.hostname === 'localhost' || url.hostname === '127.0.0.1' || url.hostname === '[::1]';
+  if (url.protocol === 'https:' || (url.protocol === 'http:' && loopback)) return value;
+  throw new ValidationError(
+    `${name} must use https:// (http:// is accepted only for loopback development), got: ${url.protocol}//${url.host}.`,
+  );
+}
+
+/**
  * Redact a URL for display in error messages (Phase 8.5.84, S2):
  * bundler/RPC URLs routinely carry credentials (userinfo, `?apiKey=`),
  * and error messages end up in logs. Keep scheme/host/port/path —

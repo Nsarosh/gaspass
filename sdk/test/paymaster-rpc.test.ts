@@ -164,4 +164,43 @@ describe('ERC-7677 paymaster RPC handler', () => {
     );
     expect(() => buildPaymasterServiceCapability('ftp://nope')).toThrowError();
   });
+
+  it('R9 S1: paymaster service URL must be https (loopback http ok) and credential-free', () => {
+    // The URL is handed to the wallet, which POSTs the unsigned
+    // UserOperation to it: remote plain http is MITM-able and
+    // userinfo credentials would leak to the wallet/logs.
+    expect(() => buildPaymasterServiceCapability('http://sponsor.example/rpc')).toThrowError(/https/);
+    expect(() =>
+      buildPaymasterServiceCapability('https://user:secret@sponsor.example/rpc'),
+    ).toThrowError(/credentials/);
+    expect(buildPaymasterServiceCapability('http://127.0.0.1:8787/rpc').paymasterService.url).toBe(
+      'http://127.0.0.1:8787/rpc',
+    );
+    expect(buildPaymasterServiceCapability('http://localhost:8787/rpc').paymasterService.url).toBe(
+      'http://localhost:8787/rpc',
+    );
+    // The rejection must not echo the credential back.
+    try {
+      buildPaymasterServiceCapability('https://user:secret@sponsor.example/rpc');
+      expect.unreachable();
+    } catch (err) {
+      expect(String(err)).not.toContain('secret');
+    }
+  });
+
+  it('R9 S1: authorize/resolve hook exceptions never leak to the caller', async () => {
+    const secret = 'postgres://sponsor:hunter2@db.internal:5432/prod';
+    const h = createPaymasterRpcHandler({
+      paymasterAddress: PAYMASTER,
+      policyId: POLICY,
+      nowSeconds: () => NOW,
+      authorize: () => {
+        throw new Error(`authorize backend down: ${secret}`);
+      },
+    });
+    const err = errorOf(await h(request('pm_getPaymasterData')));
+    expect(err.code).toBe(-32603);
+    expect(err.message).toBe('Internal error.');
+    expect(JSON.stringify(err)).not.toContain('hunter2');
+  });
 });

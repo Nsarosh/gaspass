@@ -1,5 +1,17 @@
 # Changelog — `gaspass-sdk`
 
+## 0.1.6 — 2026-12-12
+
+- Round 9 security hardening (no new exports; API reference stays
+  322 exports): paymaster-service capability URL must be https for
+  remote hosts (http only on loopback) with no embedded credentials
+  (`assertSecureHttpUrl`, rejections never echo the raw value);
+  bundler JSON-RPC responses are stream-read under an 8 MiB cap
+  (`MAX_BUNDLER_RESPONSE_BYTES`) instead of unbounded `res.json()`;
+  the ERC-7677 paymaster RPC handler no longer echoes hook
+  exception messages to callers (generic `Internal error.`, -32603).
+- SDK test suite 521/521 (31 files) as measured 2026-12-12.
+
 ## 0.1.5 — 2026-12-12
 
 - EIP-5792 wallet path (`sendSponsoredCalls`,

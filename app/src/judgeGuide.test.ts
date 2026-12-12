@@ -15,6 +15,7 @@ import {
   searchFaq,
   tokenize,
 } from './judgeGuide.ts';
+import { parseJudgeGuideRequest } from './onboarding.ts';
 
 let passed = 0;
 let failed = 0;
@@ -154,6 +155,24 @@ check('deep link: faq with query parses',
 check('deep link: architecture without query parses',
   JSON.stringify(parseGuideDeepLink('#/overview?guide=architecture')) ===
     JSON.stringify({ target: 'architecture' }));
+/* ---- R9 S1: sessionStorage handoff is untrusted input ---- */
+check('guide request: valid faq request parses with trimmed query',
+  JSON.stringify(parseJudgeGuideRequest('{"target":"faq","query":" bundler "}')) ===
+    JSON.stringify({ target: 'faq', query: 'bundler' }));
+check('guide request: non-string query degrades to section jump, never throws in searchFaq',
+  JSON.stringify(parseJudgeGuideRequest('{"target":"faq","query":{"x":1}}')) ===
+    JSON.stringify({ target: 'faq' }) &&
+    JSON.stringify(parseJudgeGuideRequest('{"target":"faq","query":42}')) ===
+      JSON.stringify({ target: 'faq' }));
+check('guide request: malformed/unknown/null entries return null',
+  parseJudgeGuideRequest('{not json') === null &&
+    parseJudgeGuideRequest('{"target":"banana","query":"x"}') === null &&
+    parseJudgeGuideRequest('null') === null &&
+    parseJudgeGuideRequest(null) === null);
+check('guide request: query is length-capped',
+  (parseJudgeGuideRequest(JSON.stringify({ target: 'faq', query: 'a'.repeat(500) }))?.query
+    ?.length ?? 0) === 200);
+
 check('deep link: unknown guide / no query string returns null (never guesses)',
   parseGuideDeepLink('#/overview?guide=banana') === null &&
     parseGuideDeepLink('#/overview') === null &&

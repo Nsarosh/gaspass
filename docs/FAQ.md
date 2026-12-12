@@ -17,7 +17,7 @@ testnet (chain ID **688689**), built on the canonical ERC-4337
 EntryPoint v0.7.0 at `0x0000000071727De22E5E9d8BAf0edAc6f37da032`.
 It is contracts (`contracts/`) + a TypeScript SDK (`sdk/`, published
 on npm as [`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk)
-v0.1.5) + a read-only dashboard (`app/`) + a read-only
+v0.1.6) + a read-only dashboard (`app/`) + a read-only
 Python detector/monitor (`detector/`). A sponsor funds a paymaster
 policy; user operations are sponsored under per-policy caps, quota
 dimensions, reservations, and a self-defending controller, with
@@ -202,8 +202,8 @@ deployment are unchanged. That does not mean the contracts are
 proven bug-free — only that this suite, as written, now passes in
 full; the open limitations below (R-23, QuotaEngine, MED-1 bound)
 stand exactly as before. The other suites are green as measured:
-SDK **517/517**, dashboard app **1,099/1,099**, detector **420/420**,
-intelligence **59/59**, monitor **71/71** (provenance and commands: `README.md` "Test
+SDK **521/521**, dashboard app **1,103/1,103**, detector **420/420**,
+intelligence **59/59**, monitor **72/72** (provenance and commands: `README.md` "Test
 evidence", `docs/QUICKSTART.md` §3). The submission bundle is 136
 files (`submission-bundle/MANIFEST.md`).
 
@@ -250,14 +250,15 @@ Disclosed, not hidden (full list: `README.md` "Limitations",
 
 ## Is there a demo video or hosted demo?
 
-Yes — demo video v5 (2:44, 1080p60, captioned, synthesized sound,
-no voiceover; recording counts Foundry 1,830/0/0, SDK 426/426, app
-832/832 at HEAD `5f22cb6`, with npm `gaspass-sdk` v0.1.0,
-forecast/optimizer, agent-scoped sponsorship, and R-23
-closed-scoped; see `docs/DEMO_SCRIPT.md`) is public as a
-GitHub Release:
-https://github.com/Nsarosh/gaspass/releases/tag/demo-v5 (direct asset
-`gaspass-demo-v5.mp4`). Demo v4 remains as history. Script: `docs/DEMO_SCRIPT.md`. Hosted demo
+Yes — demo video v6 (2:49, 1080p60, captioned, synthesized sound,
+no voiceover; recording counts Foundry 1,891/0/0, SDK 517/517, app
+1,099/1,099 at HEAD `197068b`, with npm `gaspass-sdk` v0.1.5,
+EIP-5792 `wallet_sendCalls` helper, explainable sponsor-risk
+indicators, Developer Playground (labelled simulation),
+agent-scoped sponsorship, and R-23 closed-scoped; see
+`docs/DEMO_SCRIPT.md`) is public as a GitHub Release:
+https://github.com/Nsarosh/gaspass/releases/tag/demo-v6 (direct asset
+`gaspass-demo-v6.mp4`). Demo v5 remains as history. Script: `docs/DEMO_SCRIPT.md`. Hosted demo
 (read-only): https://nsarosh.github.io/gaspass/ — GitHub Pages,
 deployed 2026-12-11 (owner-approved), LIVE read-only Atlantic RPC
 default (LIVE only where actually read; RPC failure NOT CONNECTED /
@@ -345,7 +346,7 @@ no transaction), and the SDK guides (preflight, reconcile, simulation,
 explainability, integration, forecast, policy optimizer, and
 ERC-7677 paymaster RPC — `PAYMASTER_RPC.md`).
 Registry/paymaster addresses are config, never hardcoded defaults;
-the SDK never takes a raw private key. v0.1.5 is the published
+the SDK never takes a raw private key. v0.1.6 is the published
 version (latest on the registry, clean-install + `npx
 gaspass-preflight` Decision 0 verified 2026-12-12).
 

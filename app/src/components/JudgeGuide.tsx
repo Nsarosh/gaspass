@@ -35,6 +35,7 @@ import {
 import {
   JUDGE_GUIDE_EVENT,
   JUDGE_GUIDE_STORAGE_KEY,
+  parseJudgeGuideRequest,
   type JudgeGuideRequest,
   type JudgeGuideTarget,
 } from '../onboarding';
@@ -181,6 +182,11 @@ export function FaqSearch() {
   useEffect(() => {
     const apply = (req: JudgeGuideRequest | null) => {
       if (!req) return;
+      // Event detail is caller-supplied too: a non-string query must
+      // degrade to a plain section jump, never throw in searchFaq.
+      if (req.query !== undefined && typeof req.query !== 'string') {
+        req = { target: req.target };
+      }
       if (req.target === 'faq') {
         if (req.query) {
           setQuery(req.query);
@@ -200,8 +206,9 @@ export function FaqSearch() {
       const raw = sessionStorage.getItem(JUDGE_GUIDE_STORAGE_KEY);
       if (raw) {
         sessionStorage.removeItem(JUDGE_GUIDE_STORAGE_KEY);
-        const parsed = JSON.parse(raw) as JudgeGuideRequest;
-        if (['narrative', 'architecture', 'faq'].includes(parsed.target)) pending = parsed;
+        // Untrusted persisted state: shape-validate (target + string
+        // query), never cast — see parseJudgeGuideRequest (R9 S1).
+        pending = parseJudgeGuideRequest(raw);
       }
     } catch { /* storage unavailable — deep link / event still work */ }
     apply(pending ?? parseGuideDeepLink(window.location.hash));

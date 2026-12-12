@@ -1,5 +1,46 @@
 # CHANGELOG — GasPass
 
+## Round 9 integration + npm 0.1.6 (2026-12-12)
+
+- **Merged Round 9 sergeants** on base `197068b`: S1 final security
+  sweep (`68d6ab9`; 6 P1s fixed across SDK/app/detector — redacted
+  paymaster-RPC hook errors, https-only remote paymaster-service
+  URL, 8 MiB bounded bundler + detector batch-RPC reads, onboarding
+  hardening; contracts clean), S2 demo v6 live (`4ac0754`; 169 s,
+  recording counts at `197068b` disclosed), S3 final report A–N
+  current, Gmail organizer-reply re-check NO reply, competitor
+  delta zero (`e7d02c7`).
+- **`gaspass-sdk` v0.1.6 published on npm** (latest, owner-approved;
+  registry-verified, 150 value exports / 322 total, clean-install
+  smoke + installed `gaspass-preflight` bin Decision 0 exit 0;
+  `npx` hit an environment EPERM in the integration sandbox, not
+  claimed). https://www.npmjs.com/package/gaspass-sdk
+- **Exact counts (re-run at integration):** Foundry **1,891/0/0**
+  (119 suites), SDK **521/521** (31 files), app **1,103/1,103**
+  (20 suites), detector 420/420, intelligence 59/59, monitor
+  72/72, claims 45/45, bundle 136 files. Current counts swept
+  across judge docs, form draft, claims and mirrors; demo v6
+  recording counts (517/1,099, npm v0.1.5 at `197068b`) disclosed
+  vs current. No form submit/email/spend/deploy.
+
+## Demo v6 published (2026-12-12)
+
+- **Demo video v6 rendered + uploaded** (owner-approved 2026-12-12,
+  Round 9 Sergeant 2): https://github.com/Nsarosh/gaspass/releases/tag/demo-v6
+  — `gaspass-demo-v6.mp4` (169 s, 1920×1080, 60 fps, 16,187,916
+  bytes, sha256 `ae668ce39fbec2f4c62a444c7a030579d903825623b4eba9f556f1b1e811b134`)
+  + `captions-v6.srt` sidecar; burned-in captions + mov_text track,
+  synthesized sound only, no voiceover. Recording counts current at
+  HEAD `197068b`: Foundry 1,891/0/0, SDK 517/517, app 1,099/1,099,
+  detector 420, intelligence 59, monitor 71, npm `gaspass-sdk`
+  v0.1.5. New scenes: EIP-5792 `wallet_sendCalls` (offline shape
+  proof, live wallet interoperability not claimed), explainable
+  sponsor-risk indicators (no score, UNKNOWN honest), Developer
+  Playground (labelled simulation). QA: full decode clean, subtitle
+  track matches SRT, contact sheet reviewed, stale-number/secret
+  scans clean, logged-out release page 200 + asset range 206.
+  Demo links updated v5 → v6 in current docs; demo-v5 stays history.
+
 ## Round 8 integration + npm 0.1.5 (2026-12-12)
 
 - **Merged Round 8 sergeants:** S1 contracts hardening (defender

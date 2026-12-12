@@ -44,9 +44,9 @@ check('willPay ledger holds 0 wei, no live native claim',
 // S3b expansion: npm package claim vs sdk/package.json (offline; no registry fetch).
 const pkg = JSON.parse(readFileSync(join(root, 'sdk/package.json'), 'utf8'));
 const npmClaim = claims.claims.find(c => c.id === 'npm-gaspass-sdk');
-check('npm claim matches sdk/package.json name/bin; published 0.1.5, repo prep = package.json, prep-published flag consistent',
+check('npm claim matches sdk/package.json name/bin; published 0.1.6, repo prep = package.json, prep-published flag consistent',
   !!npmClaim && npmClaim.package.name === pkg.name &&
-  npmClaim.package.publishedVersion === '0.1.5' &&
+  npmClaim.package.publishedVersion === '0.1.6' &&
   npmClaim.package.repoPrepVersion === pkg.version &&
   npmClaim.package.repoPrepPublished ===
     (npmClaim.package.repoPrepVersion === npmClaim.package.publishedVersion) &&
@@ -61,15 +61,15 @@ check('organizer email: sent 2026-12-12, reply/registration/funding not claimed'
   emailClaim.email.replyReceived === false &&
   emailClaim.email.registrationDone === false &&
   emailClaim.email.fundingDone === false);
-// Demo v5 is uploaded with counts current at HEAD 5f22cb6.
-const demoClaim = claims.claims.find(c => c.id === 'demo-v5-current');
-check('demo v5 uploaded, recording counts disclosed vs current',
-  !!demoClaim && demoClaim.demo.v5Uploaded === true &&
-  demoClaim.demo.renderedFoundry === '1830/0/0' &&
-  demoClaim.demo.renderedSdk === '426/426' &&
-  demoClaim.demo.renderedApp === '832/832' &&
+// Demo v6 recording counts at HEAD 197068b; current counts moved in Round 9.
+const demoClaim = claims.claims.find(c => c.id === 'demo-v6-current');
+check('demo v6 uploaded, recording counts at HEAD 197068b, current counts disclosed',
+  !!demoClaim && demoClaim.demo.v6Uploaded === true &&
+  demoClaim.demo.renderedFoundry === '1891/0/0' &&
+  demoClaim.demo.renderedSdk === '517/517' &&
+  demoClaim.demo.renderedApp === '1099/1099' &&
   demoClaim.demo.currentFoundry === '1891/0/0' &&
-  demoClaim.demo.currentSdk === '517/517' &&
-  demoClaim.demo.currentApp === '1099/1099');
+  demoClaim.demo.currentSdk === '521/521' &&
+  demoClaim.demo.currentApp === '1103/1103');
 console.log(`claims: ${pass} pass, ${fail} fail (${claims.claims.length} claims)`);
 process.exit(fail ? 1 : 0);

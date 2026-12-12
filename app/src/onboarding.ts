@@ -29,6 +29,37 @@ export interface JudgeGuideRequest {
   query?: string;
 }
 
+/**
+ * Parse the command-palette -> guide handoff from sessionStorage
+ * (Round 9 S1). Persisted state is untrusted input: the previous
+ * inline `JSON.parse(...) as JudgeGuideRequest` cast validated only
+ * `target`, so a corrupted/hand-edited entry with a non-string
+ * `query` reached `searchFaq(query)` and threw inside the effect
+ * (query.trim on a non-string), breaking the Overview guide instead
+ * of falling back to the deep link. Shape-validate everything:
+ * known target, string query only, length-capped.
+ */
+export function parseJudgeGuideRequest(raw: string | null): JudgeGuideRequest | null {
+  if (!raw) return null;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== 'object' || parsed === null) return null;
+    const record = parsed as Record<string, unknown>;
+    if (
+      record.target !== 'narrative' &&
+      record.target !== 'architecture' &&
+      record.target !== 'faq'
+    ) {
+      return null;
+    }
+    const query =
+      typeof record.query === 'string' ? record.query.trim().slice(0, 200) : '';
+    return query ? { target: record.target, query } : { target: record.target };
+  } catch {
+    return null;
+  }
+}
+
 export interface GuideStep extends JudgeStep {
   id: string;
 }

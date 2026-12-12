@@ -109,7 +109,7 @@ unknown/stale/error, `4` storm, `1` usage error. Precedence
 ## Tests
 
 ```bash
-python3 -m unittest discover -s detector/monitor/tests   # 71 tests
+python3 -m unittest discover -s detector/monitor/tests   # 72 tests
 python3 -m unittest discover -s detector/tests           # 420 tests
 python3 -m unittest discover -s detector/tests_adversarial
 # 83/85 — F3 (unshipped fallback events) and F7 (floor/trunc) remain

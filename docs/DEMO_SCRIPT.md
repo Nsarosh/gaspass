@@ -5,37 +5,42 @@ offline run — the demo never sends a transaction, signs, or spends.
 Total spoken time ≈ 2:30 at a normal pace; leave the remaining time
 for questions.
 
-**Recording status (2026-12-12):** demo video v5 — a 2:44, 1080p60,
+**Recording status (2026-12-12):** demo video v6 — a 2:49, 1080p60,
 captioned recording with synthesized sound (no voiceover) — is public
-as a GitHub Release (owner-approved render + upload 2026-12-12):
-https://github.com/Nsarosh/gaspass/releases/tag/demo-v5 (direct asset
-`gaspass-demo-v5.mp4`, 15,116,457 bytes, sha256
-`e606464d36fa925d34b01d403f1dd917b2876a3012749c3a1cc0c780077ac227`;
-captions sidecar `captions-v5.srt` on the same release). Logged-out
+as a GitHub Release (owner-approved render + upload 2026-12-12,
+Round 9 Sergeant 2):
+https://github.com/Nsarosh/gaspass/releases/tag/demo-v6 (direct asset
+`gaspass-demo-v6.mp4`, 16,187,916 bytes, sha256
+`ae668ce39fbec2f4c62a444c7a030579d903825623b4eba9f556f1b1e811b134`;
+captions sidecar `captions-v6.srt` on the same release). Logged-out
 release page HTTP 200 and asset range request HTTP 206 verified at
-upload. The earlier demo-v4/demo-v3 releases remain valid as history;
-cite v5.
+upload. The earlier demo-v5/demo-v4/demo-v3 releases remain valid as
+history; cite v6.
 
-**What v5 shows (current at HEAD `5f22cb6`).** Frost Blue (`#4BC4DE`)
-identity, AI Sponsorship Intelligence Suite with runway forecast
-(observed spend only) and recommend-only policy optimizer, live
-sponsorship event monitor, deployed topologies (singleton/unit
-scope-blind, scoped proof unit, full-stack unit with registered grant
-+ op5 `handleOps`, plus the latched R-23 closure unit with streams ON
-there only), five live UserOps, agent-scoped sponsorship, npm
-`gaspass-sdk` v0.1.0, and honest limitations (R-23 closed-scoped —
-closure unit only, legacy units OPEN-unarmed; maximal QuotaEngine
-advisory-only; no public bundler; Slither triaged; no external
-audit). Dashboard scene is an illustrative render, labelled on screen
-— no capture presented as live state. Counts as rendered: Foundry
-1,830/0/0 · SDK 426/426 · app 832/832 (detector 420, intelligence 40,
-monitor 60). Current counts (Round 8 integration, 2026-12-12):
-Foundry 1,891/0/0 · SDK 517/517 · app 1,099/1,099 — do not cite the
-recording counts as current. Storyboard + exact captions: `docs/DEMO_V5_STORYBOARD.md`.
-Burned-in captions + embedded mov_text track + SRT sidecar;
-synthesized sound only, no voiceover. QA: full decode clean,
-subtitle track matches SRT sidecar, stale-number scan clean
-(1,680/315/735 absent), secret scan clean.
+**What v6 shows (current at HEAD `197068b`, Round 8 integration).**
+Frost Blue (`#4BC4DE`) identity, explainable sponsor-risk indicators
+(no numeric score; missing evidence stays UNKNOWN), Developer
+Playground (labelled simulation — ERC-7677 handler/forecast/optimizer
+replayed in-browser, no RPC/wallet/signing), live sponsorship event
+monitor, EIP-5792 `wallet_sendCalls` helper (capability-checked;
+offline shape proof, live wallet interoperability not claimed),
+deployed topologies (singleton/unit scope-blind, scoped proof unit,
+full-stack unit with registered grant + op5 `handleOps`, plus the
+latched R-23 closure unit with streams ON there only), five live
+UserOps, agent-scoped sponsorship, npm `gaspass-sdk` v0.1.5, and
+honest limitations (R-23 closed-scoped — closure unit only, legacy
+units OPEN-unarmed; maximal QuotaEngine advisory-only; no public
+bundler; Slither triaged; no external audit). Dashboard scene is an
+illustrative render, labelled on screen — no capture presented as
+live state. Counts as rendered, current at `197068b`: Foundry
+1,891/0/0 · SDK 517/517 · app 1,099/1,099 (detector 420,
+intelligence 59, monitor 71). If counts move after `197068b`,
+disclose recording-vs-current. Storyboard + exact captions:
+`docs/DEMO_V6_STORYBOARD.md`. Burned-in captions + embedded mov_text
+track + SRT sidecar; synthesized sound only, no voiceover. QA: full
+decode clean, subtitle track matches SRT sidecar, contact sheet
+reviewed, stale-number scan clean (v5 counts absent), secret scan
+clean.
 
 **First screenshot (submission form / opening slide):**
 `app/docs/screenshots/frost-live-overview-dark.png` (Frost Blue
@@ -140,8 +145,8 @@ op3 tx
 > feed is browser-local over a 10,000-block window (singleton, unit
 > and proof paymasters) with no hosted service; audits in the repo
 > are agent audits, not an independent external audit. Test suites:
-> Foundry 1,830 passed / 0 failed / 0 skipped; SDK 426/426,
-> app 832/832, detector 420/420, intelligence 40/40, monitor 60/60.
+> Foundry 1,891 passed / 0 failed / 0 skipped; SDK 517/517,
+> app 1,099/1,099, detector 420/420, intelligence 59/59, monitor 71/71.
 > The native willPay adapter is a parity-only policy ledger (holds
 > no funds, pays no gas), and ScopedAuthorization scope enforcement
 > is live on the proof and full-stack units — singleton and unit

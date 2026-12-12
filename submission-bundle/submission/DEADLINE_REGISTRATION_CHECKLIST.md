@@ -23,8 +23,8 @@ unconfirmed.
 | Rewards 500/400/300/200/100 PROS, top 5 (1,500 total) | Guide §1 (1,500 across top five) + announcement split | High total; split per announcement |
 | Registration status of this team | — | **UNKNOWN** (cohort_50 A/B/C pack was received, which suggests registration happened, but no confirmation record in repo) |
 | Judging: practical usefulness, boundary verification, independent reproducibility | Announcement/guide (in-repo record); guide: reviewers reproduce with fresh accounts, verify boundary evidence + Account B control | High |
-| Demo video v5 public: https://github.com/Nsarosh/gaspass/releases/tag/demo-v5 (direct asset `gaspass-demo-v5.mp4`) | GitHub release, owner-approved upload 2026-12-12 | High — demo decision DONE; re-verify logged-out on submission day |
-| Evidence state: Foundry 1,891/0/0, SDK 517/517, app 1,099/1,099, bundle 136 files, kata pack, `./judge-repro.sh`, preflight CLI, native willPay adapter deployed parity-only + Gap 4 registration-ready sponsor undeployed + live target call (Option A+B) | Repo HEAD at Option A+B docs commit, CI 6 jobs (verify at submission) | High |
+| Demo video v6 public: https://github.com/Nsarosh/gaspass/releases/tag/demo-v6 (direct asset `gaspass-demo-v6.mp4`) | GitHub release, owner-approved upload 2026-12-12 | High — demo decision DONE; re-verify logged-out on submission day |
+| Evidence state: Foundry 1,891/0/0, SDK 521/521, app 1,103/1,103, bundle 136 files, kata pack, `./judge-repro.sh`, preflight CLI, native willPay adapter deployed parity-only + Gap 4 registration-ready sponsor undeployed + live target call (Option A+B) | Repo HEAD at Option A+B docs commit, CI 6 jobs (verify at submission) | High |
 | Hosted demo live: https://nsarosh.github.io/gaspass/ (read-only, LIVE read-only Atlantic RPC default; demo toggle DEMO-labelled; stream/trust UNCONFIGURED, AI-screen live detector feed wired (D2 snapshot dated)) | GitHub Pages, owner-approved + deployed 2026-12-11, LIVE-default upgrade same day | High — hosted-demo decision DONE; re-verify logged-out on submission day |
 
 Weekdays verified: 15 Dec 2026 = Tuesday, 16 Dec = Wednesday,

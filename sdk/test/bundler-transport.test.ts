@@ -13,6 +13,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { Address, Hex } from 'viem';
 import {
   BundlerClient,
+  MAX_BUNDLER_RESPONSE_BYTES,
   classifyBundlerError,
   decodeBundlerError,
   type BundlerUserOperation,
@@ -301,5 +302,21 @@ describe('bundler error taxonomy (AA codes + RPC codes)', () => {
     // and an explicit JSON-RPC rejection is definite, not ambiguous.
     expect((err as BundlerError).code).toBe('PAYMASTER_DEPOSIT_TOO_LOW');
     expect((err as BundlerError).ambiguousSubmission).toBeFalsy();
+  });
+
+  it('R9 S1: oversized bundler response is refused bounded, send stays ambiguous', async () => {
+    const huge = 'x'.repeat(MAX_BUNDLER_RESPONSE_BYTES + 1024);
+    bundler = await startMockBundler({
+      eth_supportedEntryPoints: () => ({ result: huge }),
+      eth_sendUserOperation: () => ({ result: huge }),
+    });
+    const client = new BundlerClient(bundler.url);
+    await expect(client.supportedEntryPoints()).rejects.toThrow(/oversized response/);
+    const err = await client.sendUserOperation(OP, EP).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(BundlerError);
+    expect((err as BundlerError).message).toMatch(/oversized response/);
+    // The bundler may have accepted the op before answering garbage:
+    // never present this as a definite rejection.
+    expect((err as BundlerError).ambiguousSubmission).toBe(true);
   });
 });

@@ -33,6 +33,67 @@ import { MAX_UINT128, assertBytes32, redactUrlForDisplay } from './validation.js
 /** Default per-request bundler timeout (ms). A hung bundler must not hang execute() forever. */
 export const DEFAULT_BUNDLER_REQUEST_TIMEOUT_MS = 30_000;
 
+/**
+ * Round 9 S1: hard cap on a bundler response body. `res.json()` reads
+ * unbounded — a malicious or broken bundler (or a MITM on a plain-http
+ * LAN bundler URL) could OOM the SDK process with a fast, huge body
+ * well inside the request timeout. 8 MiB mirrors the detector's RPC
+ * bound and is far above any ERC-7769 response this client parses
+ * (receipts with logs included).
+ */
+export const MAX_BUNDLER_RESPONSE_BYTES = 8 * 1024 * 1024;
+
+class BundlerResponseTooLarge extends Error {}
+
+/**
+ * Read and JSON-parse a bundler response under
+ * {@link MAX_BUNDLER_RESPONSE_BYTES}. Real fetch responses are read
+ * as a stream and cancelled the moment the cap is crossed, so peak
+ * memory stays bounded by the cap, not by the sender. A response
+ * double without a readable body (unit-test stubs) falls back to its
+ * `json()` — that path exists only where no real socket is involved.
+ */
+async function readBundlerJson(res: Response): Promise<unknown> {
+  const declared = res.headers?.get?.('content-length');
+  if (declared !== null && declared !== undefined && /^\d+$/.test(declared.trim())) {
+    if (BigInt(declared.trim()) > BigInt(MAX_BUNDLER_RESPONSE_BYTES)) {
+      throw new BundlerResponseTooLarge(
+        `content-length ${declared.trim()} exceeds ${MAX_BUNDLER_RESPONSE_BYTES} bytes`,
+      );
+    }
+  }
+  const body = res.body as ReadableStream<Uint8Array> | null | undefined;
+  if (body === null || body === undefined || typeof body.getReader !== 'function') {
+    return (await res.json()) as unknown;
+  }
+  const reader = body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_BUNDLER_RESPONSE_BYTES) {
+        await reader.cancel().catch(() => undefined);
+        throw new BundlerResponseTooLarge(
+          `body exceeds ${MAX_BUNDLER_RESPONSE_BYTES} bytes`,
+        );
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return JSON.parse(new TextDecoder().decode(merged)) as unknown;
+}
+
 export interface BundlerClientOptions {
   /**
    * Per-request timeout in ms (default 30_000). Applies to every
@@ -397,8 +458,16 @@ export class BundlerClient {
     }
     let body: unknown;
     try {
-      body = (await res.json()) as unknown;
+      body = await readBundlerJson(res);
     } catch (cause) {
+      if (cause instanceof BundlerResponseTooLarge) {
+        // The bundler answered, but its answer is unusable; for a
+        // send that stays ambiguous (it may have accepted the op).
+        throw new BundlerError(
+          `Bundler at ${displayUrl} returned an oversized response for ${method} (${cause.message}); refusing to buffer it.${ambiguous ? ' The UserOp may already have been accepted — check for its receipt before re-submitting.' : ''}`,
+          { details: { method, maxResponseBytes: MAX_BUNDLER_RESPONSE_BYTES }, ambiguousSubmission: ambiguous },
+        );
+      }
       if (!res.ok) {
         throw new BundlerError(`Bundler at ${displayUrl} answered HTTP ${res.status} for ${method}.`, {
           details: { status: res.status, method, retryable: res.status === 429 || res.status >= 500 },

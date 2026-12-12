@@ -25,7 +25,10 @@
  * - POST /rpc only, JSON content-type required, body size capped
  *   (default 64 KiB — a UserOperation envelope is far smaller);
  * - per-IP fixed-window rate limit (default 60/min) with 429 +
- *   Retry-After; the authorize hook can add app-level gating;
+ *   Retry-After; the authorize hook can add app-level gating. The
+ *   window map is capped (new IPs fail closed while it is full) and
+ *   swept at most once per window, and header/request timeouts bound
+ *   slowloris sockets (Round 9 S1);
  * - optional sender allowlist (GASPASS_ALLOWED_SENDERS) wired into
  *   the handler's authorize hook;
  * - CORS only for exact origins you list (GASPASS_CORS_ORIGINS);
@@ -90,7 +93,12 @@ function parsePort(raw: string | undefined, fallback: number): number {
 
 function parsePositiveInt(raw: string | undefined, name: string): number | undefined {
   if (raw === undefined) return undefined;
-  if (!/^\d+$/.test(raw) || Number(raw) <= 0) fail(`${name} must be a positive integer, got: ${raw}`);
+  // Round 9 S1: a digit string beyond Number.MAX_SAFE_INTEGER parses
+  // to a rounded (or infinite) float — a chain id silently rounded
+  // to a different chain must fail fast, not configure the handler.
+  if (!/^\d+$/.test(raw) || !Number.isSafeInteger(Number(raw)) || Number(raw) <= 0) {
+    fail(`${name} must be a positive integer, got: ${raw}`);
+  }
   return Number(raw);
 }
 
@@ -197,14 +205,25 @@ export function createPaymasterRpcHttpServer(options: PaymasterRpcServerOptions)
   if (!Number.isSafeInteger(rateWindowMs) || rateWindowMs <= 0) fail('rateLimitWindowMs must be a positive integer.');
 
   const windows = new Map<string, RateWindow>();
+  let lastSweepMs = Number.NEGATIVE_INFINITY;
   const rateLimited = (ip: string): number | undefined => {
     const now = nowMs();
     // Opportunistic sweep so a long-lived server does not accumulate
-    // one entry per source IP forever.
-    if (windows.size > 10_000) {
+    // one entry per source IP forever. Round 9 S1: the sweep itself
+    // was a CPU-amplification surface — once the map passed 10k
+    // unexpired entries, EVERY request rescanned the whole map. Sweep
+    // at most once per window, and cap the map: a brand-new IP while
+    // the map is full of unexpired windows is rate-limited (fail
+    // closed) rather than growing memory without bound under a
+    // many-source flood. Known IPs keep their existing window.
+    if (windows.size >= 10_000 && now - lastSweepMs >= rateWindowMs) {
+      lastSweepMs = now;
       for (const [key, window] of windows) {
         if (now - window.startedAtMs >= rateWindowMs) windows.delete(key);
       }
+    }
+    if (!windows.has(ip) && windows.size >= 10_000) {
+      return Math.max(1, Math.ceil(rateWindowMs / 1000));
     }
     const window = windows.get(ip);
     if (window === undefined || now - window.startedAtMs >= rateWindowMs) {
@@ -232,7 +251,7 @@ export function createPaymasterRpcHttpServer(options: PaymasterRpcServerOptions)
   const rpcError = (status: number, code: number, message: string, extraHeaders: Record<string, string> = {}) =>
     ({ status, body: { jsonrpc: '2.0', id: null, error: { code, message } }, extraHeaders });
 
-  return createServer((req: IncomingMessage, res: ServerResponse) => {
+  const server = createServer((req: IncomingMessage, res: ServerResponse) => {
     void (async () => {
       try {
         const url = new URL(req.url ?? '/', 'http://localhost');
@@ -331,6 +350,14 @@ export function createPaymasterRpcHttpServer(options: PaymasterRpcServerOptions)
       }
     })();
   });
+  // Round 9 S1 slowloris bound: Node's defaults let a client trickle
+  // headers for 60s and a body for 300s per socket; the rate limit
+  // counts requests, not socket-minutes. A UserOperation envelope is
+  // small and machine-sent — 10s for the whole request is generous.
+  server.headersTimeout = 5_000;
+  server.requestTimeout = 10_000;
+  server.keepAliveTimeout = 5_000;
+  return server;
 }
 
 /** Start the server from environment config. Returns the listening server. */

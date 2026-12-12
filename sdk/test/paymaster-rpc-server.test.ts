@@ -193,4 +193,20 @@ describe('paymaster RPC HTTP server', () => {
     const refused = (await (await post(base, stubBody(OTHER))).json()) as { error: { code: number } };
     expect(refused.error.code).toBe(-32000);
   });
+
+  it('R9 S1: slowloris timeouts are bounded; unsafe-integer env values fail fast', async () => {
+    await start();
+    expect(server!.headersTimeout).toBe(5_000);
+    expect(server!.requestTimeout).toBe(10_000);
+    expect(server!.keepAliveTimeout).toBe(5_000);
+    // A chain id beyond MAX_SAFE_INTEGER would silently round to a
+    // different chain; it must be a startup error instead.
+    expect(() =>
+      parsePaymasterRpcServerEnv({
+        GASPASS_PAYMASTER_ADDRESS: PAYMASTER,
+        GASPASS_POLICY_ID: POLICY,
+        GASPASS_CHAIN_ID: '99999999999999999999',
+      }),
+    ).toThrow(/GASPASS_CHAIN_ID/);
+  });
 });

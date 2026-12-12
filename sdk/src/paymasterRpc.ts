@@ -46,7 +46,7 @@ import {
 } from './config.js';
 import { ConfigurationError } from './errors.js';
 import { computeValidUntil, encodePaymasterData } from './userOp.js';
-import { assertBytes32, assertHttpUrl, assertNonZeroAddress } from './validation.js';
+import { assertBytes32, assertNonZeroAddress, assertSecureHttpUrl } from './validation.js';
 
 /** The unsigned UserOperation shape ERC-7677 wallets send (v0.7 fields). */
 export interface PaymasterRpcUserOperation {
@@ -289,7 +289,13 @@ export function createPaymasterRpcHandler(
       return { jsonrpc: '2.0', id, result };
     } catch (err) {
       if (err instanceof RpcRejection) return fail(err.code, err.message);
-      return fail(-32603, `Internal error: ${err instanceof Error ? err.message : String(err)}`);
+      // Round 9 S1: never echo the exception to the caller. The
+      // authorize/resolvePolicyId hooks are sponsor-side code whose
+      // errors routinely embed config (DB URLs, upstream endpoints);
+      // this handler sits behind a public HTTP route, so the wire
+      // answer is generic — exactly what the example server already
+      // promised ("internals never leak"). Log server-side instead.
+      return fail(-32603, 'Internal error.');
     }
   };
 }
@@ -304,5 +310,5 @@ export function buildPaymasterServiceCapability(
   url: string,
   context: Record<string, unknown> = {},
 ): { paymasterService: { url: string; context: Record<string, unknown> } } {
-  return { paymasterService: { url: assertHttpUrl(url, 'paymasterService url'), context } };
+  return { paymasterService: { url: assertSecureHttpUrl(url, 'paymasterService url'), context } };
 }

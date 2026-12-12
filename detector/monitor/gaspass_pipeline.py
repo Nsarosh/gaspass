@@ -122,6 +122,14 @@ _SEVERITY = {
 # honoured up to this ceiling; non-finite values are ignored.
 MAX_RETRY_AFTER_SECONDS = 3600.0
 
+# Round 9 S1: bound on the batch eth_getBlockByNumber response body,
+# mirroring RpcClient's 8 MiB single-call bound (DAY1-S2). The batch
+# path read resp.read() unbounded, so a malicious/broken RPC could
+# OOM the monitor through the one path the earlier bound missed.
+# Oversize is treated as a garbled batch: sequential fallback, where
+# every call is individually bounded.
+MAX_BATCH_RESPONSE_BYTES = 8 * 1024 * 1024
+
 
 def _finite_seconds(value, default, ceiling):
     """Coerce to a finite float in [0, ceiling]; default when the value
@@ -276,7 +284,12 @@ class CursorPipeline:
         self.rpc_calls += 1
         try:
             with urllib.request.urlopen(req, timeout=30) as resp:
-                payload = json.loads(resp.read().decode())
+                raw = resp.read(MAX_BATCH_RESPONSE_BYTES + 1)
+                if len(raw) > MAX_BATCH_RESPONSE_BYTES:
+                    raise ValueError(
+                        "batch RPC response exceeds "
+                        f"{MAX_BATCH_RESPONSE_BYTES} byte bound")
+                payload = json.loads(raw.decode())
         except urllib.error.HTTPError as exc:
             if exc.code == 429:
                 retry_after = None
