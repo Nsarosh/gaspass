@@ -38,6 +38,13 @@
  * (premium visual craft round, measured 17,613 B): shell de-box,
  * executive Overview/Proof ledger and route table/panel layers.
  *
+ * Budgets raised 2026-12-12 (premium2 round, measured index
+ * 53,016 B, stylesheet 20,459 B, initial 142,644 B gzip):
+ * typography/shell layer, honest data-viz marks on Overview/Proof
+ * (dataviz primitives in the eager Overview path) and the scoped
+ * route/mobile layer. Index 52,000 -> 54,500, stylesheet
+ * 18,200 -> 21,000, initial 138,000 -> 144,000.
+ *
  * The gate also fails if index.html modulepreloads a lazy chain
  * chunk (viem/http/abis/liveAdapter): that is exactly the regression
  * where a manual-chunk change silently put all of viem back into
@@ -54,11 +61,11 @@ const distDir = process.argv[2] ?? join(process.cwd(), 'app', 'dist');
 const assetsDir = join(distDir, 'assets');
 
 const BUDGETS = [
-  { label: 'index chunk', pattern: /^index-.*\.js$/, gzipMax: 52_000 },
+  { label: 'index chunk', pattern: /^index-.*\.js$/, gzipMax: 54_500 },
   { label: 'vendor chunk', pattern: /^vendor-.*\.js$/, gzipMax: 76_000 },
-  { label: 'stylesheet', pattern: /^index-.*\.css$/, gzipMax: 18_200 },
+  { label: 'stylesheet', pattern: /^index-.*\.css$/, gzipMax: 21_000 },
 ];
-const INITIAL_GZIP_MAX = 138_000;
+const INITIAL_GZIP_MAX = 144_000;
 
 let files;
 try {
