@@ -2,7 +2,9 @@
  * localStorage.
  *
  * Colour tokens live in `src/index.css`; this file owns theme state
- * only. Frost (#2EBAC6) on neutral graphite, rationed to the primary
+ * only. Cinematic editorial: true black / paper white, inverse
+ * panels, huge uppercase display type. Frost (#2EBAC6) is the single
+ * accent, rationed to the primary
  * action, active nav, focus ring and the verdict rule; links inherit
  * ink. Amber/red/green mean state only (dot + word, never dashed
  * chrome); violet appears only on AI surfaces. Light theme darkens
@@ -20,10 +22,10 @@ export type Theme = 'dark' | 'light';
  * token changes there, change it here too. */
 export const DESIGN_TOKENS = {
   dark: {
-    background: '#0A0D10',
-    sidebar: '#0C1015',
-    surface: '#11151B',
-    elevated: '#161C24',
+    background: '#000000',
+    sidebar: '#000000',
+    surface: '#0A0A0A',
+    elevated: '#141414',
     primaryAccent: '#2EBAC6',
     secondaryAccent: '#2EBAC6',
     mutedTeal: '#2EBD85',
@@ -32,15 +34,15 @@ export const DESIGN_TOKENS = {
     aiAccent: '#A78BFA',
     aiText: '#C4B5FD',
     onDanger: '#2B0D12',
-    primaryText: '#F2F5F8',
-    secondaryText: '#A7B0BC',
-    border: '#222B35',
+    primaryText: '#FFFFFF',
+    secondaryText: '#D4D4D4',
+    border: '#262626',
   },
   light: {
-    background: '#FAFAFA',
-    sidebar: '#F4F4F6',
+    background: '#FFFFFF',
+    sidebar: '#000000',
     surface: '#FFFFFF',
-    elevated: '#F4F4F5',
+    elevated: '#F5F5F5',
     primaryAccent: '#0E7490',
     secondaryAccent: '#0E7490',
     mutedTeal: '#3ECF8E',
@@ -49,9 +51,9 @@ export const DESIGN_TOKENS = {
     aiAccent: '#6D28D9',
     aiText: '#6D28D9',
     onDanger: '#FFFFFF',
-    primaryText: '#10161D',
-    secondaryText: '#3D4A57',
-    border: '#E4E4E7',
+    primaryText: '#0A0A0A',
+    secondaryText: '#262626',
+    border: '#E5E5E5',
   },
 } as const;
 

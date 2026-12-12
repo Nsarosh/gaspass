@@ -9,11 +9,13 @@
  *    the two pairs that previously failed (AI tag text on an elevated
  *    soft tint, 4.30:1; white on the danger fill, 3.06:1);
  *  - no gradients, backdrop blur or glow shadows creep back in;
- *  - labels stay sentence case (uppercase is reserved for the sidebar
- *    contents list and the mode stamp);
+ *  - data labels stay sentence case (uppercase is reserved for
+ *    display titles, eyebrows/index labels, the sidebar contents
+ *    list, table heads and the mode stamp);
  *  - metric figures sit in flat panels, not tinted icon tiles;
- *  - modern tokens: #0A0D10 neutral ground, 3-layer IA, no serif,
- *    quiet status strip, no-wrap tables;
+ *  - cinematic editorial tokens: true-black / paper-white grounds,
+ *    inverse panels, huge uppercase display scale, sharp radii,
+ *    3-layer IA, no serif, inverse status strip, no-wrap tables;
  *  - motion and focus come from tokens, and reduced motion is honoured.
  */
 import { readFileSync } from 'node:fs';
@@ -174,8 +176,22 @@ check('no serif face in the stylesheet',
   !/--font-(sans|display):[^;]*[\s,]serif[;,]/.test(css));
 check('page title uses the sans display token',
   css.includes('.page-head h1{font-family:var(--font-sans)'));
-check('dark ground is the modern neutral near-black',
-  dark['--bg'] === '#0a0d10');
+check('dark ground is true black, light ground is paper white',
+  dark['--bg'] === '#000000' && light['--bg'] === '#ffffff');
+check('inverse panels flip with theme (white on black, black on white)',
+  dark['--inverse-bg'] === '#ffffff' && dark['--inverse-text'] === '#000000' &&
+  light['--inverse-bg'] === '#000000' && light['--inverse-text'] === '#ffffff');
+for (const [name, t] of [['dark', dark], ['light', light]] as const) {
+  check(`${name} inverse text on inverse bg >= 4.5:1`,
+    ratio(t['--inverse-text'], t['--inverse-bg']) >= 4.5);
+  check(`${name} inverse muted on inverse bg >= 4.5:1`,
+    ratio(t['--inverse-muted'], t['--inverse-bg']) >= 4.5);
+  for (const fg of ['--inverse-success', '--inverse-warning',
+    '--inverse-danger', '--inverse-unknown']) {
+    check(`${name} ${fg} dot on inverse bg >= 3:1`,
+      ratio(t[fg], t['--inverse-bg']) >= 3);
+  }
+}
 for (const t of ['--layer-1-bg', '--layer-2-bg', '--layer-3-bg',
   '--layer-1-border', '--layer-2-border', '--layer-3-border',
   '--positive', '--negative', '--text-on-layer']) {
@@ -195,9 +211,9 @@ for (const [name, t] of [['dark', dark], ['light', light]] as const) {
     }
   }
 }
-check('radii stay in the modern 6-16px band (tags/controls/panels)',
-  css.includes('--radius-xs: 6px;') && css.includes('--radius-md: 8px;') &&
-  css.includes('--radius-lg: 12px;') && css.includes('--radius-xl: 16px;'));
+check('radii stay sharp/editorial (2-6px tags/controls/panels)',
+  css.includes('--radius-xs: 2px;') && css.includes('--radius-md: 4px;') &&
+  css.includes('--radius-lg: 4px;') && css.includes('--radius-xl: 6px;'));
 check('panel primitive and compact density exist',
   css.includes('.panel{background:var(--layer-2-bg)') &&
   css.includes('height:var(--row-h-compact)'));
@@ -221,16 +237,46 @@ check('reduced motion still honoured',
 check('skeleton pulses flat instead of shimmering',
   css.includes('@keyframes skeleton-pulse') && !css.includes('@keyframes shimmer'));
 
+/* Cinematic editorial layer (S1): reusable primitives for S2/S3,
+ * poster page heads, numbered contents rail, inverse status. */
+for (const cls of ['.display-title', '.editorial-eyebrow',
+  '.editorial-section', '.section-index', '.cinematic-panel',
+  '.inverse-panel', '.editorial-grid', '.hero-figure']) {
+  check(`cinematic primitive ${cls} is defined`, css.includes(`${cls}{`));
+}
+check('display title is huge uppercase fluid type',
+  css.includes('--text-display: clamp(38px, 4.6vw, 68px);') &&
+  css.includes('--text-hero: clamp(56px, 7.5vw, 112px);') &&
+  /\.display-title\{[^}]*text-transform:uppercase/.test(css));
+check('page head is a ruled poster title',
+  css.includes('.page-head h1,\n:is(.route-screen,.premium-proof) .page-head h1{') &&
+  css.includes('border-top:2px solid var(--editorial-rule)'));
+check('status summary is an inverse panel (honesty first)',
+  css.includes('.env-summary{') &&
+  css.includes('background:var(--inverse-bg);color:var(--inverse-muted)'));
+check('active nav is an inverse block with the frost rule',
+  css.includes('.nav-item.active{\n  background:var(--inverse-bg)') &&
+  css.includes('box-shadow:inset 4px 0 0 var(--brand)'));
+check('light theme keeps the black contents rail readable',
+  css.includes("html[data-theme='light'] .nav-item{color:#d4d4d4}") &&
+  css.includes("html[data-theme='light'] .sidebar :focus-visible{outline-color:#ffffff}"));
+check('editorial grid is asymmetric 12-col and collapses on mobile',
+  css.includes('grid-template-columns:repeat(12,minmax(0,1fr))') &&
+  css.includes('.editorial-col-wide{grid-column:1/8}'));
+check('cinematic layer keeps 44px touch targets on mobile',
+  css.includes('.env-summary .env-details-toggle{min-height:44px}'));
+
 console.log(`designSystem: ${passed} passed, ${failed} failed`);
 for (const f of failures) console.log(f);
 // Throw (not process.exit): the app has no @types/node — suite convention.
 if (failed > 0) throw new Error(`${failed} designSystem check(s) failed`);
 
-/* Modern S3 (inner routes/tables/mobile): surface ladder, radius
- * 12/8, 40px sticky-head tables, de-cyaned links, amber dot only. */
-check('modern route panels are radius-12 on the surface ladder',
-  css.includes(':is(.route-screen,.premium-proof) .card{') &&
-  css.includes('border-radius:12px;padding:22px 24px'));
+/* Modern S3 (inner routes/tables/mobile), re-voiced by the
+ * cinematic layer: sharp radius-4 panels, 40px sticky-head tables,
+ * de-cyaned links, amber dot only. */
+check('route panels are sharp radius-4 on the surface ladder',
+  css.includes(':is(.route-screen,.premium-proof) .card,') &&
+  css.includes('border-radius:var(--radius-lg);box-shadow:none'));
 check('modern tables: 40px rows, sticky inset sentence-case head',
   css.includes('height:40px;padding:10px 14px') &&
   css.includes('position:sticky;top:0;z-index:2;background:var(--m-inset)'));

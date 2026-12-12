@@ -87,7 +87,7 @@ export function StatusStrip({
 
   return (
     <section
-      className={`env-bar${detailsOpen ? ' env-expanded' : ''}`}
+      className={`env-bar editorial-status${detailsOpen ? ' env-expanded' : ''}`}
       aria-label="Environment, RPC connection, configured-address check, and historical verified deployment record"
     >
       {/* One-line status: environment + RPC state, always visible. */}
@@ -131,7 +131,7 @@ export function StatusStrip({
       <div className="env-axes" id="env-axes">
       {/* Axis 1 — environment: what data this session is reading. */}
       <div className={`env-cell ${demo ? 'demo' : 'live'}`}>
-        <div className="env-label">Environment</div>
+        <div className="env-label"><span className="env-index" aria-hidden="true">01</span>Environment</div>
         <div className="env-value">
           <EnvironmentPill
             kind={deriveEnvironmentKind({
@@ -151,7 +151,7 @@ export function StatusStrip({
 
       {/* Axis 2 — RPC connection right now. */}
       <div className="env-cell">
-        <div className="env-label">RPC connection</div>
+        <div className="env-label"><span className="env-index" aria-hidden="true">02</span>RPC connection</div>
         <div className="env-value">
           {rpc.state ? <TrustStatePill state={rpc.state} /> : null}{' '}
           {/* The pill already says NOT CONNECTED; keep only the qualifier
@@ -189,7 +189,7 @@ export function StatusStrip({
 
       {/* Axis 3 — current configured-address check for this session. */}
       <div className="env-cell">
-        <div className="env-label">Configured-address check (current)</div>
+        <div className="env-label"><span className="env-index" aria-hidden="true">03</span>Configured-address check (current)</div>
         <div className="env-value">
           {addressCheck.state ? (
             <>
@@ -215,7 +215,7 @@ export function StatusStrip({
 
       {/* Axis 4 — historical verified deployment record (static evidence). */}
       <div className="env-cell">
-        <div className="env-label">Historical verified deployment record</div>
+        <div className="env-label"><span className="env-index" aria-hidden="true">04</span>Historical verified deployment record</div>
         <div className="env-value">
           {record.network} · chain {record.chainId}
         </div>
