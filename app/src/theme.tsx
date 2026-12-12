@@ -2,11 +2,12 @@
  * localStorage.
  *
  * Colour tokens live in `src/index.css`; this file owns theme state
- * only. Frost Blue (#4BC4DE) on deep graphite, spent on the primary
- * action, the current nav item, live state and the focus ring. Amber
- * and red mean state; violet appears only on AI surfaces. Light theme
- * darkens brand hues where they carry text (Frost Blue is 2.05:1 on
- * white) and keeps the exact hues for fills. Ratios and rules:
+ * only. Frost (#2EBAC6) on neutral graphite, rationed to the primary
+ * action, active nav, focus ring and the verdict rule; links inherit
+ * ink. Amber/red/green mean state only (dot + word, never dashed
+ * chrome); violet appears only on AI surfaces. Light theme darkens
+ * brand hues where they carry text and keeps exact hues for fills.
+ * Ratios and rules:
  * app/docs/DESIGN_SYSTEM.md. The identity does not imitate Pharos
  * logos or imply official endorsement. */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -19,38 +20,38 @@ export type Theme = 'dark' | 'light';
  * token changes there, change it here too. */
 export const DESIGN_TOKENS = {
   dark: {
-    background: '#0B0E11',
-    sidebar: '#0B0E11',
-    surface: '#12161C',
-    elevated: '#181D25',
+    background: '#0A0D10',
+    sidebar: '#0C1015',
+    surface: '#11151B',
+    elevated: '#161C24',
     primaryAccent: '#2EBAC6',
     secondaryAccent: '#2EBAC6',
     mutedTeal: '#2EBD85',
     warning: '#E8B45C',
     critical: '#F6465D',
     aiAccent: '#A78BFA',
-    aiText: '#BDA6FB',
-    onDanger: '#2B0D0E',
-    primaryText: '#F0F3F7',
-    secondaryText: '#848E9C',
-    border: '#252B35',
+    aiText: '#C4B5FD',
+    onDanger: '#2B0D12',
+    primaryText: '#F2F5F8',
+    secondaryText: '#A7B0BC',
+    border: '#222B35',
   },
   light: {
-    background: '#F4F6F8',
-    sidebar: '#ECEFF2',
+    background: '#FAFAFA',
+    sidebar: '#F4F4F6',
     surface: '#FFFFFF',
-    elevated: '#EEF1F4',
-    primaryAccent: '#0E6E8C',
-    secondaryAccent: '#258FAE',
-    mutedTeal: '#55C6A5',
-    warning: '#7A5200',
-    critical: '#B4232E',
+    elevated: '#F4F4F5',
+    primaryAccent: '#0E7490',
+    secondaryAccent: '#0E7490',
+    mutedTeal: '#3ECF8E',
+    warning: '#92400E',
+    critical: '#BE123C',
     aiAccent: '#6D28D9',
     aiText: '#6D28D9',
     onDanger: '#FFFFFF',
-    primaryText: '#10202B',
-    secondaryText: '#425A68',
-    border: '#D8DEE4',
+    primaryText: '#10161D',
+    secondaryText: '#3D4A57',
+    border: '#E4E4E7',
   },
 } as const;
 

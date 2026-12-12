@@ -41,10 +41,10 @@
       name="twitter:image:alt"
       content="GasPass — gas sponsorship infrastructure for Pharos Atlantic. Bounded sponsorship, wei-exact re-runnable proof, 5 live UserOps (op1–op5)."
     />
-    <!-- Frost Blue identity: dark bg #0C141B, light bg #EEF3F6
+    <!-- Frost Blue identity: dark bg #0A0D10, light bg #FAFAFA
          (app/src/index.css --bg tokens). -->
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0C141B" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#EEF3F6" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0A0D10" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FAFAFA" />
     <meta name="referrer" content="no-referrer" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234BC4DE'/%3E%3Ctext x='16' y='22' font-size='18' font-weight='700' text-anchor='middle' fill='%2306232C' font-family='sans-serif'%3EG%3C/text%3E%3C/svg%3E" />
     <title>GasPass Dashboard — Pharos Atlantic</title>
@@ -89,20 +89,20 @@
          style-src-elem 'self', so a <style> block here would be
          blocked. CSS variables adapt to the saved theme once the
          bundled stylesheet arrives; hex fallbacks are the Frost Blue
-         dark tokens (#0C141B bg, #4BC4DE primary). Honest copy: no
+         dark tokens (#0A0D10 bg, #2EBAC6 primary). Honest copy: no
          values are claimed before the app and its RPC reads run. -->
     <div id="root">
       <div
         role="status"
         aria-live="polite"
-        style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;box-sizing:border-box;background:var(--bg,#0C141B);color:var(--text,#F3F8FA);font-family:'Geist Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;text-align:center"
+        style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;box-sizing:border-box;background:var(--bg,#0A0D10);color:var(--text,#F2F5F8);font-family:'Geist Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;text-align:center"
       >
         <div
           aria-hidden="true"
-          style="width:48px;height:48px;border-radius:12px;background:#4BC4DE;color:#06232C;font-size:27px;font-weight:700;display:flex;align-items:center;justify-content:center"
+          style="width:48px;height:48px;border-radius:12px;background:#161C24;border:1px solid #333F4C;color:#F2F5F8;font-size:27px;font-weight:700;display:flex;align-items:center;justify-content:center"
         >G</div>
-        <div style="font-size:20px;font-weight:650;letter-spacing:-0.01em">GasPass</div>
-        <div style="font-size:14px;color:var(--text-secondary,#91A5B0);max-width:420px;line-height:1.55">
+        <div style="font-size:20px;font-weight:600;letter-spacing:-0.01em">GasPass</div>
+        <div style="font-size:14px;color:var(--text-secondary,#A7B0BC);max-width:420px;line-height:1.55">
           Loading dashboard… connecting to Pharos Atlantic (read-only).
           No values are shown until chain reads return; if the RPC is
           unreachable the dashboard reports UNKNOWN, never stale or

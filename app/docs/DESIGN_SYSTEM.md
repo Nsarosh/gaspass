@@ -161,3 +161,44 @@ hint. Focus is one 2px cyan ring + soft halo everywhere; motion is
 disabled under `prefers-reduced-motion`. One sans (self-hosted Geist,
 Inter fallback) + mono for hashes/telemetry/eyebrows; cyan is spent
 only on active state, focus and links.
+
+## Modern S2 — shell, status strip, Overview (supersedes values above)
+
+Subtraction + hierarchy (S1 research,
+`~/workspace/gaspass-modern-research/S1_RESEARCH.md`): the exchange pass
+read cheap because every screen opened with a disclaimer wall, amber/
+dashed warning chrome was spent everywhere, and five KPI cells carried
+equal weight. Modern layer is appended at the end of `src/index.css`;
+token values were edited in place.
+
+- **Canvas/ladder (dark):** `--bg #0A0D10` < `--surface #11151B` <
+  `--elevated #161C24` < `--elevated-hover #1C232E`; border `#222B35`,
+  border-strong `#333F4C`. Text `#F2F5F8` / secondary `#A7B0BC` /
+  muted `#98A5B3` (AA on every surface, recomputed by the test).
+  Light mirrors on `#FAFAFA` / white with ink `#10161D`.
+- **One accent:** frost `#2EBAC6` only for the primary action, active
+  nav tick/icon, focus ring and the 2px verdict rule under the hero
+  figure. Links inherit ink with a quiet underline. Amber/red/green
+  are state only, shown as dot + word. **Dashed borders are banned** —
+  demo/estimate provenance is a solid neutral pill tag with an amber
+  dot; the tag text still says exactly what the figure is.
+- **Type:** 11 tag / 12 caption / 13 dense / 14 body / 15 prose /
+  17 panel / 20 section / 28 page title / 44 verdict hero; tracking
+  −0.035em display → −0.006em body. Weights 400/500/600/700 only.
+- **Radius/spacing:** 8px controls, 12px panels, pill tags; sidebar
+  232px, topbar 56px, content max 1280px, section gap 40px, panel
+  padding 24px. Depth is the surface ladder + hairline + one soft
+  shadow step; no gradients, glass or glow (test-pinned).
+- **Shell:** monochrome brand mark, sentence-case nav groups, active
+  item = lifted fill + frost tick. Header right cluster is quiet
+  neutral pills; the mode pill is neutral with a state dot (demo
+  honesty lives in the word + status line + per-figure tags).
+- **Environment:** one-line status summary (environment pill +
+  demo/live wording + RPC state pill, STALE/offline called out)
+  with the four axes verbatim behind an "Environment details"
+  disclosure. Nothing is deleted; the wall no longer opens every
+  screen. Print expands the axes.
+- **Overview:** verdict panel — 44px available figure with frost
+  ledger rule, four quieter supporting stats, provenance tag per
+  cell, limits as a muted footnote row. Demo banner and query bar
+  are single quiet lines under hairlines, not amber boxes.

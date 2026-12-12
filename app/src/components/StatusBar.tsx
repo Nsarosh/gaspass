@@ -1,7 +1,8 @@
 /** StatusStrip — the shell trust env-bar (Phase 8.5.83, S1).
  *
- * Rendered on EVERY screen directly under the page head, as FOUR
- * separate axes that are never merged into one verdict:
+ * Rendered on EVERY screen as a one-line status summary (environment
+ * + RPC state, always visible) with the FOUR separate axes — never
+ * merged into one verdict — one disclosure away:
  *  1. Environment — demo sample data vs live chain reads.
  *  2. RPC connection — NOT CONNECTED in demo; connected chain/block
  *     or the error in live, with the last check/sync time.
@@ -77,11 +78,11 @@ export function StatusStrip({
   const ageLabel = freshness ? formatAge(freshness.ageMs) : null;
   const refreshedAt = timeLabel(lastRefresh);
   const record = VERIFIED_DEPLOYMENT_RECORD;
-  // Mobile first screen (improve2 S2): at <=760px the four qualifier
-  // paragraphs alone were ~200px of the 439px env-bar, pushing the
-  // screen title past 1100px. Labels/pills/values always render; the
-  // qualifiers collapse behind this toggle (CSS hides the button and
-  // always shows details on desktop, so desktop is unchanged).
+  // Modern shell (S2): the four axes used to open every screen as a
+  // full-width wall before any product. They now sit behind one
+  // disclosure; the summary line always states environment + RPC
+  // state (demo/live/UNKNOWN honesty is never collapsed away), and
+  // every axis fact remains in the expanded panel verbatim.
   const [detailsOpen, setDetailsOpen] = useState(false);
 
   return (
@@ -89,6 +90,45 @@ export function StatusStrip({
       className={`env-bar${detailsOpen ? ' env-expanded' : ''}`}
       aria-label="Environment, RPC connection, configured-address check, and historical verified deployment record"
     >
+      {/* One-line status: environment + RPC state, always visible. */}
+      <div className="env-summary">
+        <EnvironmentPill
+          kind={deriveEnvironmentKind({
+            source,
+            connectionStatus: connection?.status ?? null,
+            connectionLoading,
+          })}
+        />
+        <span className="env-summary-text">
+          {demo
+            ? 'Demo sample data — not chain reads'
+            : 'Live chain reads · read-only'}
+          {' · '}
+          {rpc.state ? <TrustStatePill state={rpc.state} /> : null}{' '}
+          {rpc.state === 'NOT CONNECTED'
+            ? rpc.label.replace(/^NOT CONNECTED/, '').trim()
+            : rpc.label}
+          {!demo && freshness?.freshness === 'stale' ? (
+            <>
+              {' · '}
+              <strong className="freshness-stale">STALE</strong>
+            </>
+          ) : null}
+          {!demo && !online ? ' · Browser offline — treat as stale' : ''}
+        </span>
+        <span className="spacer" />
+        <button
+          type="button"
+          className="env-details-toggle"
+          aria-expanded={detailsOpen}
+          aria-controls="env-axes"
+          onClick={() => setDetailsOpen((o) => !o)}
+        >
+          <span>{detailsOpen ? 'Hide details' : 'Environment details'}</span>
+          <span aria-hidden="true">{detailsOpen ? '▴' : '▾'}</span>
+        </button>
+      </div>
+      <div className="env-axes" id="env-axes">
       {/* Axis 1 — environment: what data this session is reading. */}
       <div className={`env-cell ${demo ? 'demo' : 'live'}`}>
         <div className="env-label">Environment</div>
@@ -199,19 +239,7 @@ export function StatusStrip({
           ) : null}
         </div>
       </div>
-      <button
-        type="button"
-        className="env-details-toggle"
-        aria-expanded={detailsOpen}
-        onClick={() => setDetailsOpen((o) => !o)}
-      >
-        <span>
-          {detailsOpen
-            ? 'Hide axis details'
-            : 'Axis details & qualifiers'}
-        </span>
-        <span aria-hidden="true">{detailsOpen ? '▴' : '▾'}</span>
-      </button>
+      </div>
     </section>
   );
 }

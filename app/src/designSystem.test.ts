@@ -12,8 +12,8 @@
  *  - labels stay sentence case (uppercase is reserved for the sidebar
  *    contents list and the mode stamp);
  *  - metric figures sit in flat panels, not tinted icon tiles;
- *  - exchange tokens: #0B0E11 ground, 3-layer IA, no serif, dense
- *    env strip, no-wrap tables (docs/EXCHANGE_LAYOUT_RESEARCH.md);
+ *  - modern tokens: #0A0D10 neutral ground, 3-layer IA, no serif,
+ *    quiet status strip, no-wrap tables;
  *  - motion and focus come from tokens, and reduced motion is honoured.
  */
 import { readFileSync } from 'node:fs';
@@ -133,9 +133,9 @@ check('route table headers are 11px uppercase muted',
 check('route rows are 38px hairlines with tabular right numerics',
   css.includes('.route-screen table.data td,.route-screen .ledger td{height:38px') &&
   css.includes('.route-screen td.num,.route-screen th.num,.route-screen .num-right{text-align:right;font-variant-numeric:tabular-nums'));
-check('route status is dot + text, demo keeps dashed honesty border',
+check('route status is dot + text, demo tag is solid (dashed ban)',
   css.includes('.route-screen .badge::before{content:') &&
-  css.includes('.route-screen .badge.demo{border:1px dashed'));
+  css.includes('.route-screen .badge.demo{border:1px solid'));
 check('route empty state is a left-aligned rule note, not a box',
   css.includes('.route-screen .empty{background:transparent;border:0') &&
   css.includes('text-align:left'));
@@ -152,10 +152,10 @@ check('metric card is a rule-topped figure, not a boxed tile',
   /\.metric-card \{[^}]*background: transparent/.test(css));
 check('metric icon has no tinted tile background',
   !/\.metric-icon \{[^}]*background:/.test(css));
-check('demo metric keeps its dashed honesty marker',
-  css.includes('.metric-card.prov-demo{border-top-style:dashed'));
-check('badges are squared tags, not pills',
-  /\.badge \{[^}]*border-radius: var\(--radius-xs\)/.test(css));
+check('demo metric provenance is a solid tag, not a dashed rule (dashed ban)',
+  css.includes('.metric-card.prov-demo{border-top:1px solid var(--border)}'));
+check('badges are quiet provenance pills (modern layer)',
+  css.includes('.badge{border-radius:999px'));
 
 /* Type: one sans (Geist/Inter stack) + mono only, no serif anywhere
  * (exchange surfaces never use a serif display face). */
@@ -164,8 +164,8 @@ check('no serif face in the stylesheet',
   !/--font-(sans|display):[^;]*[\s,]serif[;,]/.test(css));
 check('page title uses the sans display token',
   css.includes('.page-head h1{font-family:var(--font-sans)'));
-check('dark ground is the neutral exchange near-black',
-  dark['--bg'] === '#0b0e11');
+check('dark ground is the modern neutral near-black',
+  dark['--bg'] === '#0a0d10');
 for (const t of ['--layer-1-bg', '--layer-2-bg', '--layer-3-bg',
   '--layer-1-border', '--layer-2-border', '--layer-3-border',
   '--positive', '--negative', '--text-on-layer']) {
@@ -185,9 +185,9 @@ for (const [name, t] of [['dark', dark], ['light', light]] as const) {
     }
   }
 }
-check('radii stay in the 4-6px exchange band',
-  css.includes('--radius-xs: 4px;') && css.includes('--radius-md: 6px;') &&
-  css.includes('--radius-lg: 6px;') && css.includes('--radius-xl: 6px;'));
+check('radii stay in the modern 6-16px band (tags/controls/panels)',
+  css.includes('--radius-xs: 6px;') && css.includes('--radius-md: 8px;') &&
+  css.includes('--radius-lg: 12px;') && css.includes('--radius-xl: 16px;'));
 check('panel primitive and compact density exist',
   css.includes('.panel{background:var(--layer-2-bg)') &&
   css.includes('height:var(--row-h-compact)'));
