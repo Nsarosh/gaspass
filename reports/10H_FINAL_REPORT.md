@@ -37,8 +37,8 @@ optimizer; a Developer Playground (labelled simulation); demo video
 v5; npm releases 0.1.0 → 0.1.2; a one-command judge reproduction path
 with a claims verifier; and repeated judge-simulation friction fixes.
 Headline test counts at Round 5 integration: **Foundry 1,856/0/0,
-SDK 445/445, app 1,007/1,007, detector 420/420, intelligence 40/40,
-monitor 60/60, submission bundle 136 files** (see §G for what was
+SDK 445/445, app 1,007/1,007, detector 420/420, intelligence 59/59,
+monitor 71/71, submission bundle 136 files** (see §G for what was
 re-run at integration vs taken from CI). Round 5 added: an
 independent audit fixing 8 P1 stale-count/broken-link defects with a
 doc-claims gate now wired into CI (no P0), and a UI/UX final pass
@@ -221,11 +221,11 @@ mission start, and its HEAD `2c927f3` was already superseded);
 | Suite | Before (prompt snapshot) | After (base `301cf7e`) | Command |
 |---|---|---|---|
 | Foundry | 1,469 | **1,856 passed / 0 failed / 0 skipped** (117 suites) | `forge test` |
-| SDK (vitest) | 185 | **445/445** (26 files) | `npm --prefix sdk test` (needs Anvil + forge artifacts; `docs/QUICKSTART.md` §3) |
+| SDK (vitest) | 185 | **445/445** (29 files) | `npm --prefix sdk test` (needs Anvil + forge artifacts; `docs/QUICKSTART.md` §3) |
 | Dashboard app | 288 | **1,007/1,007** (18 suites; 920 + 87 Round 5 hex/liveFreshness/uxRound5) | `npm --prefix app test` (Node ≥ 22.18) |
 | Detector | — | **420/420** | `python3 -m unittest discover -s detector/tests` |
-| Intelligence | — | **40/40** | `python3 -m unittest discover -s detector/intelligence/tests` |
-| Monitor | — | **60/60** | `python3 -m unittest discover -s detector/monitor/tests` |
+| Intelligence | — | **59/59** | `python3 -m unittest discover -s detector/intelligence/tests` |
+| Monitor | — | **71/71** | `python3 -m unittest discover -s detector/monitor/tests` |
 | Adversarial | 16/16 (prompt) | **83/85**, 2 documented expected-fail findings F3/F7, gate PASS | `scripts/check_adversarial_gate.py` |
 | Claims verifier | — | **45 pass / 0 fail** (14 claims) | `node scripts/verify-claims.mjs` |
 | Judge repro | — | PASS (cold clone ~29s, cold repro PASS 24s, Round 4 judge-sim) | `./judge-repro.sh` (Node ≥ 20.19) |
@@ -234,7 +234,7 @@ mission start, and its HEAD `2c927f3` was already superseded);
 Verification honesty at Round 5 integration: the integrator re-ran
 the app suite (**1,007/1,007**, typecheck + production build exit 0,
 CSP gate PASS, bundle-budget gate PASS at 126,607 B initial gzip),
-detector **420/420**, intelligence **40/40**, monitor **60/60**,
+detector **420/420**, intelligence **59/59**, monitor **71/71**,
 `node scripts/verify-claims.mjs` (**45 pass / 0 fail**) and the new
 doc-claims gate (PASS after the count sweep; it failed on the stale
 920 bundle mirrors before the re-sync, as designed). Foundry 1,856

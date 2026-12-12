@@ -4,9 +4,9 @@ Phase 8.5.98 (Sergeant 2), 2026-12-11 — rehearsal update of the Phase
 8.5.94 Session 9 runbook. Owner instruction: do not submit early
 (improve/polish mode). Current state at this update (Round 4 rehearsal, 2026-12-12):
 base HEAD `76c3da0` (= remote `main` at Round 3 integration),
-Foundry 1,869/0/0, SDK 472/472, app 1,038/1,038, detector 420/420,
-intelligence 40/40, monitor 60/60, submission bundle 136 files,
-npm `gaspass-sdk` v0.1.3, demo
+Foundry 1,869/0/0, SDK 488/488, app 1,065/1,065, detector 420/420,
+intelligence 59/59, monitor 71/71, submission bundle 136 files,
+npm `gaspass-sdk` v0.1.4, demo
 v5 release live (https://github.com/Nsarosh/gaspass/releases/tag/demo-v5),
 kata evidence pack + `./judge-repro.sh` + preflight CLI + native
 willPay adapter (deployed parity-only policy ledger) + live target-call evidence all in repo (Option A+B, 2026-12-11).
@@ -87,7 +87,7 @@ Run in order; stop and fix on any failure. Record results + timestamps
    `evidence/challenge-sponsor/KATA_EVIDENCE.md` and
    `SUBMISSION_README.md` (boundary, control, op2, op3, op4), contract
    addresses against `deployments/atlantic-testnet.json` / README
-   table, and counts (Foundry 1,869/0/0, SDK 472/472, app 1,038/1,038)
+   table, and counts (Foundry 1,869/0/0, SDK 488/488, app 1,065/1,065)
    against README/SUBMISSION_README at the submitted HEAD.
 6. **Form recon (read-only):** open
    https://forms.gle/MZh3wVj4VYKg8qb36 ; list the actual fields, order,

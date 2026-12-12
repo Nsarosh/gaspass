@@ -1,5 +1,6 @@
 # GasPass Submission Bundle — Manifest
 
+Round 7 integration + npm 0.1.4 (2026-12-12): merged S1 detector/intelligence/monitor adversarial hardening + alert dedupe (intelligence 59/59, monitor 71/71, detector 420/420; adversarial 83/85 F3/F7 unchanged), S2 SDK property/fuzz invariants + fail-closed malformed-evidence fixes (SDK 488/488, 29 files), S3 app polish (sponsor-risk wiring, playground presets, empty states, lazy chunks; app 1,065/1,065, 19 suites); `gaspass-sdk` v0.1.4 published on npm (latest, owner-approved, registry-verified, clean-install + npx preflight Decision 0). Exact counts: Foundry 1,869/0/0 (118 suites), SDK 488/488, app 1,065/1,065, detector 420/420, intelligence 59/59, monitor 71/71, claims 45/45. Current counts swept across judge docs, form draft, claims and mirrors; doc-claims gate extended with Round 7 stale tokens; manifest rows regenerated exact. Bundle file set unchanged: 136 files total (135 listed below + this MANIFEST.md). No form submit/email/spend/deploy.
 Round 6 integration + npm 0.1.3 (2026-12-12): merged S1 F-R4-1 QuotaEngine retroactive-cap fix + SDK quota cap-change guard, S2 explainable sponsor risk indicators (SDK + Security Center), S3 generated SDK API reference (307 exports) + CI freshness gate; sdk/CHANGELOG.md union resolved as 0.1.3 and `gaspass-sdk` v0.1.3 published on npm (latest, registry-verified, clean-install + npx preflight Decision 0). Exact counts: Foundry 1,869/0/0 (118 suites), SDK 472/472 (28 files), app 1,038/1,038 (19 suites), detector 420/420, intelligence 40/40, monitor 60/60, claims 45/45. Current counts swept across judge docs, form draft, claims and mirrors; doc-claims gate extended with Round 6 stale tokens. Mirrors re-synced (link-adjusted: PROJECT_README hero + Contributing links, feature-ui/CI workflow link, feature-ui/SDK_README API-reference link); manifest rows regenerated exact. Bundle file set unchanged: 136 files total (135 listed below + this MANIFEST.md). No form submit/email/spend/deploy.
 Round 5 integration (2026-12-12): merged S1 independent audit (8 P1 stale-count/broken-link fixes + `scripts/check_doc_claims.py` doc-claims gate, wired into CI), S2 UI/UX final (live freshness/stale/offline, initial-load gzip 218.8 kB -> 126.6 kB, axe 23 -> 0, app 920 -> 1,007/1,007 in 18 suites), S3 final report (`reports/10H_FINAL_REPORT.md`, repo-only). Integration closed form-draft finding F-1 (five topologies in section 5; R-23 closure paymaster `0x810E992D7ED36b8F39C9e1896259A7fBe792454b` in section 8) and swept the current app count 920 -> 1,007 across judge docs, form draft, claims and mirrors. Exact counts: Foundry 1,856/0/0 (117 suites), SDK 445/445 (26 files), app 1,007/1,007 (18 suites), detector 420/420, intelligence 40/40, monitor 60/60, claims 45/45. Mirrors re-synced byte-identical (except the 3 link-adjusted mirrors recorded in the Round 5 S1 entry below); manifest rows regenerated exact. Bundle file set unchanged: 136 files total (135 listed below + this MANIFEST.md). No form submit/email/spend.
 Round 5 S1 independent audit (2026-12-12): stale judge-facing counts fixed (verify-claims 11->14, QUICKSTART monitor 59->60, FINAL_SUBMISSION_SUMMARY + SUBMISSION_CHECKLIST headline/test-evidence counts to current 1,856/445/920/420/40/60, bundle 105->136, screenshots 35 PNGs, detector-feed wording, demo-v5 recording counts disclosed vs current); 3 bundle-internal broken links path-adjusted in the bundle copies only (`PROJECT_README.md` hero image, `feature-ui/CI.md`, `audit/PHASE_8_5_84_ELITE_HARDENING_AUDIT_REPORT.md`) so those three mirrors differ from source by link path only. Gate: `scripts/check_doc_claims.py` (fail-before/pass-after). Bundle file set unchanged: 136 files total (135 listed below + this MANIFEST.md). No form submit/email/spend/deploy.
@@ -54,25 +55,25 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 
 | File | Bytes | SHA-256 (first 16) |
 |---|---:|---|
-| `EVIDENCE_PACK_INDEX.md` | 17,858 | `d8cef5fa3bb94436` |
-| `FINAL_SUBMISSION_SUMMARY.md` | 8,669 | `43244b131d3ec776` |
-| `PROJECT_README.md` | 45,847 | `7a9c0ab79e0db3b2` |
-| `README.md` | 6,018 | `23d7527a80cebd6a` |
-| `SOURCE_REFERENCE.md` | 5,085 | `2478e6e0d81e1d35` |
-| `SUBMISSION_CHECKLIST.md` | 12,829 | `7d3804de4cc13849` |
-| `SUBMISSION_PROOF.md` | 16,222 | `44b210616556df70` |
-| `SUBMISSION_README.md` | 24,190 | `a41814b1aeaf7d60` |
+| `EVIDENCE_PACK_INDEX.md` | 17,859 | `18e86ae91ff36c6a` |
+| `FINAL_SUBMISSION_SUMMARY.md` | 8,669 | `a196f6384b30e626` |
+| `PROJECT_README.md` | 45,936 | `aa7546145974a013` |
+| `README.md` | 6,018 | `487dc19cb4f97deb` |
+| `SOURCE_REFERENCE.md` | 5,085 | `824c7811a6faa199` |
+| `SUBMISSION_CHECKLIST.md` | 12,829 | `da6bf31174a48713` |
+| `SUBMISSION_PROOF.md` | 16,531 | `c90fb8f40456d368` |
+| `SUBMISSION_README.md` | 24,192 | `d9f842871870bb95` |
 | `SUBMISSION_ROUTE_AND_READINESS.md` | 10,144 | `43858b8eb3cc2639` |
 | `audit/ARCHITECTURE_REVIEW.md` | 9,963 | `2303be8209283fc5` |
 | `audit/BUG_FIX_REPORT.md` | 11,773 | `4f713e05dbd4fb18` |
-| `audit/CHANGELOG.md` | 43,621 | `1f33978b56a92e81` |
+| `audit/CHANGELOG.md` | 44,715 | `e23194bb1fdae54c` |
 | `audit/FINAL_AUDIT_REPORT.md` | 17,433 | `5c4f6d56db15c971` |
 | `audit/GAS_BENCHMARK_REPORT.md` | 7,978 | `e97484f8f90776fc` |
 | `audit/PHASE_8_5_84_ELITE_HARDENING_AUDIT_REPORT.md` | 27,686 | `29213f8ddd432fcb` |
 | `audit/ROUND4_CONTRACTS_SECURITY.md` | 8,201 | `ea5c5c81995b6f6d` |
 | `audit/SECURITY_REPORT.md` | 16,943 | `2f523b516d1c731c` |
 | `audit/STATIC_ANALYSIS_REPORT.md` | 3,358 | `5d7f95fd573ecf2d` |
-| `audit/SUBMISSION_READINESS.md` | 22,555 | `d349ba4ccc2c2af9` |
+| `audit/SUBMISSION_READINESS.md` | 22,555 | `40161309dd44dfc5` |
 | `audit/TEST_EVIDENCE.md` | 11,772 | `853f4dc75d9179e8` |
 | `deployment/DEPLOYMENT_RECORD_NOTE.md` | 1,790 | `d667f686a4c6024e` |
 | `deployment/atlantic-full-stack-unit.json` | 5,301 | `91617c646e87c8d0` |
@@ -92,7 +93,7 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 | `evidence/challenge-sponsor/scripts/verify-receipts.mjs` | 3,764 | `a5114205616740f4` |
 | `evidence/challenge-sponsor/step0-results.json` | 17,428 | `c4da7c15a16e0155` |
 | `evidence/challenge-sponsor/verification.json` | 3,796 | `4e69993f9122c68f` |
-| `evidence/claims.json` | 9,909 | `e3b79d4429440988` |
+| `evidence/claims.json` | 9,906 | `80d5e3b06a54a805` |
 | `evidence/full-stack-redeploy/GRANT_STEP19_S1.md` | 7,287 | `b2146f0610a2de79` |
 | `evidence/full-stack-redeploy/HANDLEOPS_S2.md` | 4,885 | `9866ac1f54a6a2fc` |
 | `evidence/full-stack-redeploy/PREFLIGHT.md` | 10,186 | `c6febb38d7333716` |
@@ -115,28 +116,28 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 | `feature-ui/APP_DASHBOARD_GUIDE.md` | 17,403 | `4a73638c13659f57` |
 | `feature-ui/ARCHITECTURE_OVERVIEW.md` | 11,545 | `edef0d7da20637bc` |
 | `feature-ui/AUTHORIZATION_SPEC.md` | 13,638 | `e6e7a553d7b3a7e6` |
-| `feature-ui/CI.md` | 7,604 | `701c62dfc0b989c4` |
+| `feature-ui/CI.md` | 7,604 | `6a2c9aeadfc3f59e` |
 | `feature-ui/COMPONENT_INVENTORY.md` | 6,755 | `fb7dbfea0dd65e82` |
 | `feature-ui/DASHBOARD_GUIDE.md` | 17,403 | `4a73638c13659f57` |
-| `feature-ui/DEMO_SCRIPT.md` | 8,841 | `3923371c9147d144` |
-| `feature-ui/EVALUATOR_CHECKLIST.md` | 17,215 | `e166928fd246514d` |
+| `feature-ui/DEMO_SCRIPT.md` | 8,841 | `055a2f031fb80d77` |
+| `feature-ui/EVALUATOR_CHECKLIST.md` | 17,215 | `dac1cf8daae92636` |
 | `feature-ui/EXPLAINABILITY.md` | 6,455 | `e010cfeeab3953bd` |
 | `feature-ui/FAIRNESS_PARALLEL_SAFETY.md` | 3,124 | `e85259bc6958b1f1` |
-| `feature-ui/FAQ.md` | 22,201 | `39e0dc76a0858a5c` |
+| `feature-ui/FAQ.md` | 22,201 | `61d585fa246b2d90` |
 | `feature-ui/FEATURE_EXPANSION_REPORT.md` | 18,325 | `c5307c59cae192e5` |
 | `feature-ui/FRONTEND_ARCHITECTURE.md` | 8,445 | `27c4606ddab9fb45` |
 | `feature-ui/HOSTED_DEMO_PLAN.md` | 3,324 | `65de9e36a3f0340c` |
 | `feature-ui/INTEGRATION_GUIDE.md` | 14,755 | `9f7e7c443c25c44c` |
-| `feature-ui/LIMITATIONS.md` | 25,958 | `62d86730c3edaa84` |
+| `feature-ui/LIMITATIONS.md` | 25,958 | `c24e2744b9a6a7d1` |
 | `feature-ui/NATIVE_WILLPAY_ADAPTER.md` | 19,875 | `6cabb6f88643f251` |
 | `feature-ui/PAYMASTER_RPC.md` | 4,106 | `f53c9be7d458b81e` |
 | `feature-ui/PHASE_1_COMPLETION_REPORT.md` | 8,560 | `8c4ae17dc4ddeb08` |
 | `feature-ui/PREFLIGHT_CLI.md` | 8,430 | `df8243f38d830f43` |
-| `feature-ui/QUICKSTART.md` | 16,436 | `5a35e6dfe16f7e34` |
+| `feature-ui/QUICKSTART.md` | 16,436 | `2acfac57de1b741d` |
 | `feature-ui/QUOTA_ENGINE_SPEC.md` | 26,976 | `ed948b9d745dcaab` |
 | `feature-ui/R23_STREAMS_HARDENING.md` | 11,404 | `24793a1e8a1e30fe` |
 | `feature-ui/RECONCILE.md` | 10,877 | `180a8ea95d9e226b` |
-| `feature-ui/SDK_README.md` | 33,547 | `6a9e716b2bd02b0c` |
+| `feature-ui/SDK_README.md` | 33,547 | `a63541359968a181` |
 | `feature-ui/SIMULATION.md` | 8,098 | `e94c2ae39a542e4a` |
 | `feature-ui/UIUX_TRUST_OVERHAUL_REPORT.md` | 5,345 | `3a255d3067c6e818` |
 | `feature-ui/UI_DESIGN_SYSTEM.md` | 5,449 | `94091964b6a45425` |
@@ -178,14 +179,14 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 | `screenshots/frost-live-security-dark.png` | 187,984 | `d1019b4b11a2fd3c` |
 | `screenshots/playground-full.png` | 618,097 | `d65aa07ac758c010` |
 | `screenshots/screenshot-report.json` | 7,920 | `a0653673c9ac4e0c` |
-| `submission/DEADLINE_REGISTRATION_CHECKLIST.md` | 6,968 | `00776cf894e27883` |
+| `submission/DEADLINE_REGISTRATION_CHECKLIST.md` | 6,968 | `b365f0bd1f1b1dee` |
 | `submission/EMAIL_DECISION_BRIEF_DEC15.md` | 7,070 | `9a7aa1afe46e9b15` |
 | `submission/EMAIL_FINAL_DRAFT_DEC15.md` | 5,227 | `1ce5f6453384020b` |
-| `submission/FINAL_FORM_DRAFT.md` | 35,416 | `87aa90ff9295b968` |
+| `submission/FINAL_FORM_DRAFT.md` | 35,442 | `644011621842ebe1` |
 | `submission/FULL_STACK_REDEPLOY_PLAN.md` | 19,995 | `894c2d5f2ec3f974` |
 | `submission/LIVE_PROOF_PLAN.md` | 19,431 | `1a3b6b8f96a8a046` |
-| `submission/README.md` | 1,950 | `1548d42624bae0ff` |
+| `submission/README.md` | 1,950 | `99a9b16df64c6a2d` |
 | `submission/REGISTRATION_TRACK_OWNER_PACK.md` | 10,989 | `8cdcbde205e83b9f` |
-| `submission/SUBMISSION_DAY_RUNBOOK.md` | 12,202 | `d2fb696abfaecb19` |
+| `submission/SUBMISSION_DAY_RUNBOOK.md` | 12,202 | `7c47d856e8a7f657` |
 | `submission/SUBMISSION_PREVIEW.png` | 534,662 | `3bdde4a9e3abfa85` |
-| `submission/make_preview.py` | 10,165 | `eb17277fc8e7e9e7` |
+| `submission/make_preview.py` | 10,165 | `0e81e852335dc660` |

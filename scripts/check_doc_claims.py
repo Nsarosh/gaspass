@@ -8,7 +8,7 @@ Checks, offline, from the repo root:
 2. Known-stale strings from the Round 5 audit are absent from the
    judge-facing set.
 3. The verify-claims count in README.md matches evidence/claims.json.
-4. QUICKSTART's monitor count matches the claimed 60/60 suite.
+4. QUICKSTART's monitor count matches the claimed 71/71 suite.
 
 Exit 0 = pass, 1 = fail (each failure printed). No network, no writes.
 """
@@ -37,17 +37,19 @@ JUDGE_DOCS = [
 
 STALE = [
     "11 claims",                      # verify-claims now covers 14
-    "# 59 tests",                     # monitor suite is 60
+    "# 60 tests",                     # monitor suite is 71 (Round 7)
     "recording counts current — Foundry 1,830",  # superseded by 1,856
     "detector/D2 unavailable live",   # live detector feed is wired
     "no detector feed",               # ditto
     "Bundle is 105 files",            # bundle is 136 files
     "Foundry 1,562/0/0",              # Session-4 count, not current
     "Foundry **1,562",                # ditto, FINAL_SUBMISSION_SUMMARY
-    "920/920",                        # app suite is 1,038/1,038 (Round 6)
+    "920/920",                        # app suite is 1,065/1,065 (Round 7)
     "1,856",                          # Foundry is 1,869/0/0 (Round 6)
-    "445/445",                        # SDK is 472/472 (Round 6)
-    "1,007/1,007",                    # app is 1,038/1,038 (Round 6)
+    "445/445",                        # SDK is 488/488 (Round 7)
+    "472/472",                        # SDK is 488/488 (Round 7)
+    "1,038/1,038",                    # app is 1,065/1,065 (Round 7)
+    "1,007/1,007",                    # app is 1,065/1,065 (Round 7)
     "0.1.3 prep, unpublished",         # 0.1.3 published 2026-12-12
 ]
 
@@ -117,8 +119,8 @@ def main():
             f"README verify-claims count != evidence/claims.json ({n_claims})"
         )
 
-    if "detector/monitor/tests       # 60 tests" not in read("docs/QUICKSTART.md"):
-        failures.append("QUICKSTART monitor count is not 60 tests")
+    if "detector/monitor/tests       # 71 tests" not in read("docs/QUICKSTART.md"):
+        failures.append("QUICKSTART monitor count is not 71 tests")
 
     if failures:
         print("doc-claims gate: FAIL")

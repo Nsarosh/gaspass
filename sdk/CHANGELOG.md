@@ -1,5 +1,20 @@
 # Changelog — `gaspass-sdk`
 
+## 0.1.4 — 2026-12-12
+
+- Property/fuzz invariant hardening (deterministic seeded tests for
+  forecast/optimizer/sponsor-risk/explain/reconcile documented
+  contracts) and fixes for every bug they found: malformed reconcile
+  options/aliases/nonces/logs are fail checks, never silently dropped
+  evidence that could reconcile; explain verdicts contradicting their
+  checks are inconclusive and malformed quota limits are never
+  inferred unlimited; optimizer evidence-backed recommendations never
+  carry unknown confidence; sponsor-risk capped ratios render with
+  `>=`, malformed provenance/scope/clock is rejected, and low
+  indicators do not drive an UNKNOWN overall; zero-cost forecast
+  history states ops-remaining is unbounded/unknown.
+- SDK test suite 488/488 as measured 2026-12-12.
+
 ## 0.1.3 — 2026-12-12
 
 - Explainable sponsor trust/risk indicators (`assessSponsorRisk`,

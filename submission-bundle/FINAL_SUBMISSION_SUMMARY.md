@@ -52,9 +52,9 @@ session run).
 
 - Foundry **1,869 passed / 0 failed / 0 skipped** (118 suites, exit 0,
   fully green since Phase 8.5.96).
-- SDK **472/472**, app **1,038/1,038** (typecheck + build exit 0; SDK
+- SDK **488/488**, app **1,065/1,065** (typecheck + build exit 0; SDK
   typecheck:examples + offline quickstart also exit 0), detector
-  **420/420**, intelligence **40/40**, monitor **60/60**.
+  **420/420**, intelligence **59/59**, monitor **71/71**.
 - Elite hardening: **42 findings, 34 fixed, 0 CRITICAL / 5 HIGH** remaining
   disclosed. Paymaster runtime **23,520 B** (1,056 B under EIP-170; live
   size re-read via `eth_getCode` in 8.5.85). Realistic QuotaEngine

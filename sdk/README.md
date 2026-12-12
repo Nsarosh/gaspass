@@ -11,14 +11,14 @@ NFT entitlement, self-defending controller, reservation, trust registry)
 against the canonical EntryPoint v0.7.0.
 
 > **Status (2026-12-12):** published on npm as
-> [`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk) v0.1.3
+> [`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk) v0.1.4
 > (`npm install gaspass-sdk`; preflight CLI via
-> `npx gaspass-preflight`). 0.1.3 adds explainable sponsor risk
-> indicators (`SPONSOR_RISK.md`), the quota cap-change guard, and
-> the generated API reference — see `CHANGELOG.md`.
+> `npx gaspass-preflight`). 0.1.4 hardens reconcile/explain/
+> optimizer/sponsor-risk/forecast against malformed evidence
+> (property/fuzz invariants, fail-closed) — see `CHANGELOG.md`.
 > Full export index: [`API_REFERENCE.md`](API_REFERENCE.md)
 > (generated from `src/index.ts`; 307 exports).
-> SDK test suite **472/472** (incl. ERC-7677 paymaster RPC adapter + ERC-7769 bundler identity, `PAYMASTER_RPC.md`). Contracts are **live on Pharos Atlantic**
+> SDK test suite **488/488** (incl. ERC-7677 paymaster RPC adapter + ERC-7769 bundler identity, `PAYMASTER_RPC.md`). Contracts are **live on Pharos Atlantic**
 > (singleton + per-policy unit + scoped-enforcement proof unit +
 > full-stack unit; 5 sponsored UserOps via direct `handleOps`, I1
 > accounting wei-exact). Hosted read-only dashboard:
@@ -458,10 +458,10 @@ artifacts in `out/` — see Install). One anvil instance for the whole run
 | `test/preflight-cli.test.ts` (14) | Preflight-guard CLI: evidence parity (Decisions 0/8/9), exact decimal parsing, human/JSON output, exit codes |
 | `test/phase8584-sergeant2.test.ts` (29) | SDK/API hardening regressions: adversarial bundler responses, validation gaps (stubbed clients, no chain) |
 
-472 tests, all passing as measured 2026-12-12 (the per-file table
+488 tests, all passing as measured 2026-12-12 (the per-file table
 above predates the scoped-grant, bundler-transport,
 agent-sponsorship, runway-forecast, policy-optimizer, paymaster-RPC,
-bundler-identity, sponsor-risk, and quota-cap-guard suites and is not a complete inventory — run
+bundler-identity, sponsor-risk, quota-cap-guard, and property-invariants suites and is not a complete inventory — run
 `npm test` for the current count; clean-clone verification requires
 `forge build` first, see Install).
 `npm run typecheck` and `npm run typecheck:examples` (which covers

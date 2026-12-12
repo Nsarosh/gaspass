@@ -1,5 +1,25 @@
 # CHANGELOG — GasPass
 
+## Round 7 integration + npm 0.1.4 (2026-12-12)
+
+- **Merged Round 7 sergeants:** S1 detector/intelligence/monitor
+  adversarial hardening + alert dedupe (intelligence 59/59, monitor
+  71/71, detector 420/420; adversarial 83/85 F3/F7 unchanged), S2 SDK
+  property/fuzz invariants + fixes for every bug found (fail-closed
+  malformed-evidence handling in reconcile/explain/optimizer/
+  sponsor-risk/forecast; SDK 488/488), S3 app polish (sponsor-risk
+  wiring completeness, playground presets, empty states, lazy tab
+  chunks; app 1,065/1,065).
+- **`gaspass-sdk` v0.1.4 published on npm** (latest, owner-approved;
+  registry-verified, 144 value exports / 307 total, clean-install
+  smoke + `npx gaspass-preflight` accept run Decision 0 exit 0).
+  https://www.npmjs.com/package/gaspass-sdk
+- **Exact counts:** Foundry **1,869/0/0** (118 suites), SDK
+  **488/488** (29 files), app **1,065/1,065** (19 suites), detector
+  420/420, intelligence 59/59, monitor 71/71, bundle 136 files.
+  Demo v5 recording counts (1,830/426/832, npm v0.1.0) disclosed vs
+  current. No form submit/email/spend/deploy.
+
 ## Round 6 integration + npm 0.1.3 (2026-12-12)
 
 - **Merged Round 6 sergeants:** S1 F-R4-1 QuotaEngine retroactive-cap

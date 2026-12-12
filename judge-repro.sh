@@ -96,8 +96,8 @@ run_quickstart() {
   local ok=0
   grep -Fq 'verdict=accept decision=0 (Approved) quotaAfter=0 wei' "$out" || ok=1
   grep -Fq 'verdict=reject decision=9 (InsufficientBudget) quotaAfter=-100000 wei' "$out" || ok=1
-  grep -Fq 'verdict=reconciled checks: 23 pass, 0 fail, 0 unknown' "$out" || ok=1
-  grep -Fq 'verdict=reconciled checks: 21 pass, 0 fail, 0 unknown' "$out" || ok=1
+  grep -Fq 'verdict=reconciled checks: 24 pass, 0 fail, 0 unknown' "$out" || ok=1
+  grep -Fq 'verdict=reconciled checks: 22 pass, 0 fail, 0 unknown' "$out" || ok=1
   grep -Fq 'Tamper check: quota-after +1 wei -> verdict=mismatch' "$out" || ok=1
   grep -Fq 'Quickstart OK' "$out" || ok=1
   rm -f "$out"
@@ -106,8 +106,8 @@ run_quickstart() {
     return 1
   fi
   echo "quickstart pinned claims verified: exact edge Decision 0 / quotaAfter 0;"
-  echo "over edge Decision 9 / shortfall 100,000 wei; boundary reconciled 23/0/0;"
-  echo "control reconciled 21/0/0; 1-wei tamper -> mismatch."
+  echo "over edge Decision 9 / shortfall 100,000 wei; boundary reconciled 24/0/0;"
+  echo "control reconciled 22/0/0; 1-wei tamper -> mismatch."
 }
 
 run_curated_tests() {

@@ -19,7 +19,10 @@ import {
   SECONDS_PER_DAY,
   type SponsorshipSpendSample,
 } from '../src/forecast.js';
-import { optimizeSponsorshipPolicy } from '../src/policyOptimizer.js';
+import {
+  optimizeSponsorshipPolicy,
+  type CurrentPolicyLimits,
+} from '../src/policyOptimizer.js';
 import { assessSponsorRisk, SPONSOR_RISK_INDICATOR_IDS } from '../src/sponsorRisk.js';
 import {
   explainChallengeSponsorDecision,
@@ -223,22 +226,29 @@ describe('policy optimizer invariants (property)', () => {
               accepted: BigInt(Math.floor(rand() * 1000)),
               rejected: BigInt(Math.floor(rand() * 1000)),
             };
+      const current: CurrentPolicyLimits = {};
+      const setLimit = (key: keyof CurrentPolicyLimits, v: bigint | undefined) => {
+        if (v !== undefined) current[key] = v;
+      };
+      setLimit('maxSpendPerTxWei', maybeLimit());
+      setLimit('perUserCapWei', maybeLimit());
+      setLimit('dailySpendLimitWei', maybeLimit());
+      setLimit('dailyTxLimit', maybeLimit());
+      setLimit('sponsorBudgetWei', rand() < 0.2 ? undefined : budget);
+      const plannedOpsPerDay =
+        rand() < 0.5 ? BigInt(1 + Math.floor(rand() * 200)) : undefined;
+      const expectedCostPerOpWei =
+        rand() < 0.5 ? BigInt(1 + Math.floor(rand() * 50_000)) : undefined;
       const o = optimizeSponsorshipPolicy({
-        current: {
-          maxSpendPerTxWei: maybeLimit(),
-          perUserCapWei: maybeLimit(),
-          dailySpendLimitWei: maybeLimit(),
-          dailyTxLimit: maybeLimit(),
-          sponsorBudgetWei: rand() < 0.2 ? undefined : budget,
-        },
+        current,
         availableWei: BigInt(Math.floor(rand() * 5_000_000)),
         reservedWei,
         spentWei,
         samples,
         perUserSpendWei,
         ...(attempts ? { attempts } : {}),
-        plannedOpsPerDay: rand() < 0.5 ? BigInt(1 + Math.floor(rand() * 200)) : undefined,
-        expectedCostPerOpWei: rand() < 0.5 ? BigInt(1 + Math.floor(rand() * 50_000)) : undefined,
+        ...(plannedOpsPerDay !== undefined ? { plannedOpsPerDay } : {}),
+        ...(expectedCostPerOpWei !== undefined ? { expectedCostPerOpWei } : {}),
         nowSeconds: NOW,
       });
 

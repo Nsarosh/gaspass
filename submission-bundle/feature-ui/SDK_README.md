@@ -11,14 +11,14 @@ NFT entitlement, self-defending controller, reservation, trust registry)
 against the canonical EntryPoint v0.7.0.
 
 > **Status (2026-12-12):** published on npm as
-> [`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk) v0.1.3
+> [`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk) v0.1.4
 > (`npm install gaspass-sdk`; preflight CLI via
 > `npx gaspass-preflight`). 0.1.3 adds explainable sponsor risk
 > indicators (`SPONSOR_RISK.md`), the quota cap-change guard, and
 > the generated API reference — see `CHANGELOG.md`.
 > Full export index: [`API_REFERENCE.md`](../../sdk/API_REFERENCE.md)
 > (generated from `src/index.ts`; 307 exports).
-> SDK test suite **472/472** (incl. ERC-7677 paymaster RPC adapter + ERC-7769 bundler identity, `PAYMASTER_RPC.md`). Contracts are **live on Pharos Atlantic**
+> SDK test suite **488/488** (incl. ERC-7677 paymaster RPC adapter + ERC-7769 bundler identity, `PAYMASTER_RPC.md`). Contracts are **live on Pharos Atlantic**
 > (singleton + per-policy unit + scoped-enforcement proof unit +
 > full-stack unit; 5 sponsored UserOps via direct `handleOps`, I1
 > accounting wei-exact). Hosted read-only dashboard:

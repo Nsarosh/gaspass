@@ -196,8 +196,8 @@ deployment are unchanged. That does not mean the contracts are
 proven bug-free — only that this suite, as written, now passes in
 full; the open limitations below (R-23, QuotaEngine, MED-1 bound)
 stand exactly as before. The other suites are green as measured:
-SDK **472/472**, dashboard app **1,038/1,038**, detector **420/420**,
-intelligence **40/40**, monitor **60/60** (provenance and commands: `README.md` "Test
+SDK **488/488**, dashboard app **1,065/1,065**, detector **420/420**,
+intelligence **59/59**, monitor **71/71** (provenance and commands: `README.md` "Test
 evidence", `docs/QUICKSTART.md` §3). The submission bundle is 136
 files (`submission-bundle/MANIFEST.md`).
 
@@ -339,7 +339,7 @@ no transaction), and the SDK guides (preflight, reconcile, simulation,
 explainability, integration, forecast, policy optimizer, and
 ERC-7677 paymaster RPC — `PAYMASTER_RPC.md`).
 Registry/paymaster addresses are config, never hardcoded defaults;
-the SDK never takes a raw private key. v0.1.3 is the published
+the SDK never takes a raw private key. v0.1.4 is the published
 version (latest on the registry, clean-install + `npx
 gaspass-preflight` Decision 0 verified 2026-12-12).
 
