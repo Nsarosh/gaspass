@@ -1,6 +1,6 @@
 # CHANGELOG — GasPass
 
-## Improve2 integration (2026-12-12, npm 0.1.25 staged)
+## Improve2 integration + npm 0.1.25 (2026-12-12)
 
 - **S1 SDK integrity:** standalone reservation/stream write chain
   identity is verified live (eth_chainId on both clients, code at
@@ -10,8 +10,9 @@
 - **S3 docs/competitor:** competitor delta re-check (no movement),
   judge-path docs currency sweep, doc-claims gate extended.
 - **Counts:** Foundry **1,891/0/0**, SDK **748/748**, app
-  **1,229/1,229** (21 suites). `gaspass-sdk` v0.1.25 staged
-  (v0.1.24 still latest on npm until publish). No form
+  **1,229/1,229** (21 suites). `gaspass-sdk` v0.1.25 published on npm
+  (registry-verified latest, clean-install smoke, 152 exports,
+  npx Decision 0). No form
   submission, email or spend.
 - **S2 UI/UX polish:**
 
