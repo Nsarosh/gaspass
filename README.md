@@ -20,7 +20,7 @@ later docs-only commits do not move these counts) · **`./judge-repro.sh`**
 re-derives the headline claims offline, no keys · **▶ [Demo video v7
 (2:47, captioned)](https://github.com/Nsarosh/gaspass/releases/tag/demo-v7)**
 (recording counts at `197068b` disclosed below; current counts are the
-ones in this line) · **npm `gaspass-sdk` v0.1.25**.
+ones in this line) · **npm `gaspass-sdk` v0.1.26**.
 
 ## Try it — no clone, no keys, no transaction (30 seconds)
 
@@ -59,7 +59,7 @@ preflight test subset, and the recorded Decision-parity cases, with
 an honest PASS/FAIL verdict and non-zero exit on any failure; no
 wallet, signing, secrets, or transaction). Or just the quickstart:
 `npm --prefix sdk run example:quickstart`. SDK published on npm:
-[`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk) v0.1.25
+[`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk) v0.1.26
 (`npm install gaspass-sdk`; preflight CLI `npx gaspass-sdk`;
 release history in `sdk/CHANGELOG.md`). SDK export index:
 `sdk/API_REFERENCE.md` (generated, 325 exports).
@@ -113,7 +113,7 @@ node scripts/willpay-preview-matrix.mjs   # willPay exact-edge previews (offline
 (2:47, 167 s, linked above), recorded at HEAD `197068b` with Foundry
 1,891/0/0, SDK 517/517, app 1,099/1,099 and npm `gaspass-sdk`
 v0.1.5. Counts have since moved (current: SDK 757, app 1,446,
-npm v0.1.25), so cite the video's counts only as
+npm v0.1.26), so cite the video's counts only as
 recording-time counts, never as current. Demo v6 and earlier remain as
 history only.
 
