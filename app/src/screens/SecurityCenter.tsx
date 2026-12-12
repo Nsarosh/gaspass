@@ -45,7 +45,7 @@ import { REJECTION_CATEGORIES, REJECTION_REASONS, REJECTION_REASON_COUNT, type R
 import { contractErrorsFor } from '../rejections-reconciliation';
 import { explainRejectionCode } from '../quotaExplainability';
 import { QuotaExplanationPanel } from '../components/QuotaExplanation';
-import { Badge, Card, CardHead, CopyButton, EmptyState, ErrorCard, SkeletonCard, Tabs } from '../components/ui';
+import { Badge, Card, CardHead, CopyButton, EditorialHead, EditorialSectionHead, EmptyState, ErrorCard, SkeletonCard, Tabs } from '../components/ui';
 import { CircularGauge, LinearQuotaMeter } from '../components/charts';
 import { PostureBlock, ProvenanceLine, TrustStateLegend } from '../components/TrustStatus';
 import { derivePosture, snapshotPosture, type Provenance } from '../trust';
@@ -313,10 +313,12 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
 
   return (
     <div className="route-screen">
-      <div className="page-head">
-        <h1>Security Center</h1>
-        <p>Dated monitor snapshot (2026-12-11), defender reads, detector/fallback availability, and attack replay. The live detector feed runs on Sponsor/AI Intelligence, not here.</p>
-      </div>
+      <EditorialHead
+        index="01"
+        eyebrow="Posture & evidence"
+        title="Security Center"
+        lede="Dated monitor snapshot (2026-12-11), defender reads, detector/fallback availability, and attack replay. The live detector feed runs on Sponsor/AI Intelligence, not here."
+      />
 
       <Tabs
         ariaLabel="Security Center sections"
@@ -334,10 +336,11 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
       {tab === 'overview' ? (
         <div role="tabpanel" id="security-panel-overview" aria-labelledby="security-tab-overview" tabIndex={0}>
         <>
-          <div className="section-head">
-            <h2>Posture — current session vs historical snapshot</h2>
-            <span className="section-sub">Two separate axes; the snapshot never upgrades the current posture</span>
-          </div>
+          <EditorialSectionHead
+            index="01"
+            title="Posture — current session vs historical snapshot"
+            sub="Two separate axes; the snapshot never upgrades the current posture"
+          />
           <div className="grid cols-2">
             <PostureBlock
               title="Current posture (this session)"
@@ -368,7 +371,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
 
           <SponsorRiskPanel reads={sponsorRiskReads} demo={adapter.source === 'demo'} />
 
-          <div className="kv-grid section-gap" role="group" aria-label="Monitor snapshot figures">
+          <div className="kv-grid section-gap cinematic-panel inverse-panel" role="group" aria-label="Monitor snapshot figures">
             <div className="kv-cell">
               <div className="kv-label">Monitor verdict (snapshot)</div>
               <div className="kv-value">{MONITOR_SNAPSHOT.verdict}</div>
@@ -408,7 +411,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
 
           <div className="grid cols-2 section-gap">
             <Card>
-              <CardHead title="Defender, paymaster & spend-rate reads" sub="Inputs to the current posture above — unread inputs keep it UNKNOWN / NOT CONNECTED" />
+              <CardHead index="02" eyebrow="Live reads" title="Defender, paymaster & spend-rate reads" sub="Inputs to the current posture above — unread inputs keep it UNKNOWN / NOT CONNECTED" />
               <div className="row-flex">
                 {paymaster.loading ? <Badge tone="neutral">Paymaster read pending</Badge> : paymaster.error ? <Badge tone="neutral">Paymaster read failed</Badge> : paymaster.data ? <Badge tone={paymaster.data.isLive && !paymaster.data.paused ? 'success' : 'warning'}>{paymaster.data.paused ? 'Paymaster paused' : paymaster.data.isLive ? 'Paymaster live' : 'Paymaster not live'}</Badge> : null}
                 {adapter.source === 'demo' ? <Badge tone="demo">DEMO reads</Badge> : null}
@@ -514,7 +517,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
 
           <div className="grid cols-2 section-gap">
             <Card>
-              <CardHead title="Detector alerts" sub="Adapter seam on this screen — unavailable live here; observed alerts are on Sponsor/AI Intelligence" />
+              <CardHead index="03" eyebrow="Detector" title="Detector alerts" sub="Adapter seam on this screen — unavailable live here; observed alerts are on Sponsor/AI Intelligence" />
               {intelligence.loading ? (
                 <SkeletonCard />
               ) : intelligence.error ? (
@@ -579,7 +582,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
 
           <div className="grid cols-2 section-gap">
             <Card>
-              <CardHead title="R-23 protection evidence" sub={OPEN_LIMITATIONS.r23.title} />
+              <CardHead index="04" eyebrow="Evidence" title="R-23 protection evidence" sub={OPEN_LIMITATIONS.r23.title} />
               <p style={{ marginTop: 0 }}>{OPEN_LIMITATIONS.r23.body}</p>
               <dl className="kv">
                 <dt>Trigger class 1</dt><dd>Not proven closed — no evidence in the live record closes it</dd>
@@ -600,7 +603,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
           </div>
 
           <Card className="section-gap">
-            <CardHead title="System health & topology" sub="Deployment wiring from the dated Phase 8.5.76 artifacts (2026-12-11) — historical record, not a current read" />
+            <CardHead index="05" eyebrow="Historical record" title="System health & topology" sub="Deployment wiring from the dated Phase 8.5.76 artifacts (2026-12-11) — historical record, not a current read" />
             <GasPassNetworkDiagram provenance={{ kind: 'record', detail: 'Phase 8.5.76 deployment wiring (2026-12-11, dated record)' }} />
             <dl className="kv" style={{ marginTop: 12 }}>
               <dt>EntryPoint v0.7</dt><dd className="mono">{LIVE_ADDRESSES.entryPoint}</dd>
@@ -877,7 +880,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
       {tab === 'events' ? (
         <div role="tabpanel" id="security-panel-events" aria-labelledby="security-tab-events" tabIndex={0}>
         <Card>
-          <CardHead title="Security event timeline" sub="Rejections, pauses, circuit-breaker trips, and activations" />
+          <CardHead index="01" eyebrow="Events" title="Security event timeline" sub="Rejections, pauses, circuit-breaker trips, and activations" />
           <ProvenanceLine
             provenance={
               adapter.source === 'demo'

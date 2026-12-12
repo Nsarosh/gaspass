@@ -80,17 +80,74 @@ export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
 }
 
 /* ---------------- layout primitives ---------------- */
-export function Card({ children, className = '', hero = false }: { children: ReactNode; className?: string; hero?: boolean }) {
-  return <div className={`card${hero ? ' card-hero' : ''} ${className}`.trim()}>{children}</div>;
+export function Card({ children, className = '', hero = false, variant }: { children: ReactNode; className?: string; hero?: boolean; variant?: 'cinematic' | 'inverse' }) {
+  const variantClass = variant === 'cinematic' ? ' cinematic-panel' : variant === 'inverse' ? ' cinematic-panel inverse-panel' : '';
+  return <div className={`card${hero ? ' card-hero' : ''}${variantClass} ${className}`.trim()}>{children}</div>;
 }
 
-export function CardHead({ title, sub, right }: { title: string; sub?: string; right?: ReactNode }) {
+export function CardHead({ title, sub, right, index, eyebrow }: { title: string; sub?: string; right?: ReactNode; index?: string; eyebrow?: string }) {
   return (
     <div className="card-head">
       <div>
+        {index || eyebrow ? (
+          <div className="editorial-eyebrow">
+            {index ? <span className="section-index" aria-hidden="true">{index}</span> : null}
+            {eyebrow ? <span>{eyebrow}</span> : null}
+          </div>
+        ) : null}
         <h2>{title}</h2>
         {sub ? <div className="card-sub">{sub}</div> : null}
       </div>
+      {right}
+    </div>
+  );
+}
+
+/**
+ * EditorialHead — cinematic route intro: numbered eyebrow, oversized
+ * display title (uppercased by CSS only, so the accessible name and
+ * document outline keep the authored casing), lede, and an asymmetric
+ * meta rail. Falls back to the plain page-head layout when the shared
+ * editorial classes are absent; content and heading order are unchanged.
+ */
+export function EditorialHead({ index, eyebrow, title, lede, meta }: {
+  index?: string;
+  eyebrow?: string;
+  title: ReactNode;
+  lede?: ReactNode;
+  meta?: ReactNode;
+}) {
+  return (
+    <div className="page-head editorial-section editorial-grid">
+      <div>
+        {index || eyebrow ? (
+          <div className="editorial-eyebrow">
+            {index ? <span className="section-index" aria-hidden="true">{index}</span> : null}
+            {eyebrow ? <span>{eyebrow}</span> : null}
+          </div>
+        ) : null}
+        <h1 className="display-title">{title}</h1>
+        {lede ? <p>{lede}</p> : null}
+      </div>
+      {meta ? <div className="muted text-125 num">{meta}</div> : null}
+    </div>
+  );
+}
+
+/** EditorialSectionHead — numbered section divider in the same language. */
+export function EditorialSectionHead({ index, title, sub, right }: {
+  index?: string;
+  title: ReactNode;
+  sub?: ReactNode;
+  right?: ReactNode;
+}) {
+  return (
+    <div className="section-head editorial-section">
+      <h2>
+        {index ? <span className="section-index" aria-hidden="true">{index} </span> : null}
+        {title}
+      </h2>
+      {sub ? <span className="section-sub">{sub}</span> : null}
       {right}
     </div>
   );
@@ -121,7 +178,7 @@ export function Stat({
   return (
     <div>
       <div className="stat-label">{label}</div>
-      <div className={`stat-value num${hero ? ' hero' : ''}`}>{unavailable ? '—' : value}</div>
+      <div className={`stat-value num${hero ? ' hero hero-figure' : ''}`}>{unavailable ? '—' : value}</div>
       {sub ? <div className="stat-sub">{sub}</div> : null}
       {provenance ? <ProvenanceLine provenance={withProvenanceDefaults(provenance)} /> : null}
     </div>
@@ -528,6 +585,7 @@ export function MetricCard({
   iconTone = '',
   source,
   provenance,
+  hero = false,
 }: {
   label: string;
   value: ReactNode;
@@ -536,6 +594,8 @@ export function MetricCard({
   iconTone?: '' | 'blue' | 'warn' | 'bad';
   source?: SourceKind;
   provenance?: Provenance;
+  /** Oversized editorial figure treatment for the route's lead metric. */
+  hero?: boolean;
 }) {
   const effective: Provenance | null =
     provenance ?? (source ? { kind: source } : null);
@@ -552,7 +612,7 @@ export function MetricCard({
   );
   return (
     <div
-      className={`metric-card premium-metric${effective ? ` prov-${effective.kind}` : ''}`}
+      className={`metric-card premium-metric${hero ? ' hero-figure' : ''}${effective ? ` prov-${effective.kind}` : ''}`}
       data-provenance={effective?.kind}
     >
       <div className="metric-top">
@@ -801,8 +861,8 @@ export class ErrorBoundary extends Component<
           {/* The boundary wraps a whole screen, so its fallback owns
               the page heading — a crash must not leave the route
               headless for AT or the judge (improve2 S2). */}
-          <div className="page-head">
-            <h1>{this.props.screenName}</h1>
+          <div className="page-head editorial-section">
+            <h1 className="display-title">{this.props.screenName}</h1>
           </div>
           <div className="error-card premium-error" role="alert">
           <strong>This screen failed to render ({this.props.screenName}).</strong>{' '}

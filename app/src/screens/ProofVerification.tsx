@@ -45,7 +45,7 @@ import {
   VERIFY_DEPLOYMENT,
   explorerAddress,
 } from '../data/proofEvidence';
-import { Badge, Card, CardHead, CopyButton, EmptyState, Icon, Tabs, useToast } from '../components/ui';
+import { Badge, Card, CardHead, CopyButton, EditorialHead, EmptyState, Icon, Tabs, useToast } from '../components/ui';
 import {
   buildProofReport,
   parseProofTab,
@@ -191,13 +191,13 @@ export function ProofVerification() {
   return (
     <div>
     <div className="proof-screen premium-proof">
-      <div className="page-head premium-page-head">
-        <div>
-          <h1>Proof &amp; Verification</h1>
-          <p>Every technical claim, linked to its evidence. Nothing here is demo data — this is the verified live record.</p>
-        </div>
-        <div className="muted text-125 num">Pharos Atlantic Testnet · chain 688689 · commit <code className="mono">{REPO_FACTS.deployedCommitShort}</code></div>
-      </div>
+      <EditorialHead
+        index="01"
+        eyebrow="Evidence record"
+        title={<>Proof &amp; Verification</>}
+        lede="Every technical claim, linked to its evidence. Nothing here is demo data — this is the verified live record."
+        meta={<>Pharos Atlantic Testnet · chain 688689 · commit <code className="mono">{REPO_FACTS.deployedCommitShort}</code></>}
+      />
 
       <p className="premium-evidence-note" role="note">
         <strong>Evidence record — not demo data, not a live feed.</strong> Verified Atlantic deployment
@@ -206,7 +206,7 @@ export function ProofVerification() {
         the browser-local detector feed on Sponsor/AI Intelligence does not refresh this record.
       </p>
 
-      <div className="premium-ledger premium-proof-ledger" role="group" aria-label="Evidence headline">
+      <div className="premium-ledger premium-proof-ledger cinematic-panel inverse-panel" role="group" aria-label="Evidence headline">
         <div className="premium-cell">
           <div className="premium-label">VerifyDeployment <span className="premium-src">Verified record</span></div>
           <div className="premium-value num">{VERIFY_DEPLOYMENT.pass}/{VERIFY_DEPLOYMENT.failures}/{VERIFY_DEPLOYMENT.warnings}</div>
@@ -290,7 +290,7 @@ export function ProofVerification() {
         <>
           <div className="grid cols-2 premium-deploy">
             <Card>
-              <CardHead title="Deployment" sub="Pharos Atlantic Testnet — chain 688689" />
+              <CardHead index="01" eyebrow="Deployment" title="Deployment" sub="Pharos Atlantic Testnet — chain 688689" />
               <dl className="kv">
                 <dt>Network</dt><dd>pharos-atlantic-testnet</dd>
                 <dt>Chain ID</dt><dd className="num">688689</dd>
@@ -306,7 +306,7 @@ export function ProofVerification() {
               </dl>
             </Card>
             <Card>
-              <CardHead title="System topology" sub="Live relationships — stream controller disabled (zero address)" />
+              <CardHead index="02" eyebrow="Topology" title="System topology" sub="Live relationships — stream controller disabled (zero address)" />
               <GasPassNetworkDiagram provenance={RECORD_PROV} />
               <p className="secondary" style={{ fontSize: 12.5, marginTop: 8 }}>
                 Live account <code className="mono">{LIVE_ADDRESSES.liveAccount.slice(0, 8)}…{LIVE_ADDRESSES.liveAccount.slice(-4)}</code>{' '}
@@ -316,7 +316,7 @@ export function ProofVerification() {
           </div>
 
           <Card className="section-gap">
-            <CardHead title="Contract addresses" sub="From the filled deployment record — every address links to the explorer" />
+            <CardHead index="03" eyebrow="Addresses" title="Contract addresses" sub="From the filled deployment record — every address links to the explorer" />
             <div className="table-wrap">
               <table className="data proof-ops premium-table">
                 <thead><tr><th scope="col">Contract</th><th scope="col">Address</th><th scope="col">Note</th><th scope="col"><span className="sr-only">Explorer link</span></th></tr></thead>
@@ -354,7 +354,7 @@ export function ProofVerification() {
           </Card>
 
           <Card className="section-gap">
-            <CardHead title="Git & phase" sub="Where this evidence comes from" />
+            <CardHead index="04" eyebrow="Provenance" title="Git & phase" sub="Where this evidence comes from" />
             <dl className="kv">
               <dt>Deployed commit</dt><dd><code className="mono">{REPO_FACTS.deployedCommit}</code></dd>
               <dt>Phase 8.5.78 base</dt><dd><code className="mono">{REPO_FACTS.phase178Base}</code> — Advanced Feature Expansion (Phase 1)</dd>
@@ -372,6 +372,8 @@ export function ProofVerification() {
         <>
           <Card>
             <CardHead
+              index="01"
+              eyebrow="Live record"
               title="The five live UserOperations"
               sub="The ONLY live UserOps that exist — op2/op3/op4/op5 succeeded, op1 failed. op4/op5 are real ReferenceApp run(1) target calls via direct handleOps (bundler unproven); op5 is the full-stack unit with registered scoped grant."
               right={<Badge tone="info">Verified record</Badge>}
@@ -432,7 +434,7 @@ export function ProofVerification() {
           </Card>
 
           <Card className="section-gap">
-            <CardHead title="I1 accounting — realised + unspent reserve = settled cost" sub="Computed from the values, never a hardcoded PASS" />
+            <CardHead index="02" eyebrow="Accounting identity" title="I1 accounting — realised + unspent reserve = settled cost" sub="Computed from the values, never a hardcoded PASS" />
             <ReconciliationPanel
               provenance={RECORD_PROV}
               rows={reconciliationRows}
@@ -453,7 +455,7 @@ export function ProofVerification() {
 
           <div className="grid cols-2 section-gap">
             <Card>
-              <CardHead title="Worst-case vs settled vs realised" sub="Per-op cost comparison (gwei) — measured values" />
+              <CardHead index="03" eyebrow="Cost" title="Worst-case vs settled vs realised" sub="Per-op cost comparison (gwei) — measured values" />
               <CostComparisonChart
                 provenance={RECORD_PROV}
                 ops={LIVE_OPS.map((op) => ({
@@ -465,7 +467,7 @@ export function ProofVerification() {
               />
             </Card>
             <Card>
-              <CardHead title="Wallet A reconciliation" sub="Whole live run — wei-exact, discrepancy 0" />
+              <CardHead index="04" eyebrow="Reconciliation" title="Wallet A reconciliation" sub="Whole live run — wei-exact, discrepancy 0" />
               <dl className="kv">
                 <dt>Balance before</dt><dd className="num">{wallet.balanceBeforeWei.toLocaleString('en-US')} wei</dd>
                 <dt>Balance after</dt><dd className="num">{wallet.balanceAfterWei.toLocaleString('en-US')} wei</dd>
@@ -518,7 +520,7 @@ export function ProofVerification() {
         <>
           <div className="grid cols-2">
             <Card>
-              <CardHead title="VerifyDeployment" sub="scripts/VerifyDeployment.s.sol — Phase 8.5.74" right={<Badge tone="success">{VERIFY_DEPLOYMENT.result}</Badge>} />
+              <CardHead index="01" eyebrow="Verification" title="VerifyDeployment" sub="scripts/VerifyDeployment.s.sol — Phase 8.5.74" right={<Badge tone="success">{VERIFY_DEPLOYMENT.result}</Badge>} />
               <dl className="kv">
                 <dt>Checks passed</dt><dd className="num">{VERIFY_DEPLOYMENT.pass} PASS</dd>
                 <dt>Failures</dt><dd className="num">{VERIFY_DEPLOYMENT.failures}</dd>
@@ -529,7 +531,7 @@ export function ProofVerification() {
               <p className="evidence-source">Source: {VERIFY_DEPLOYMENT.source}</p>
             </Card>
             <Card>
-              <CardHead title="B2 provenance" sub="Phase 8.5.74 — S2 + coordinator" right={<Badge tone="success">P3 PASS · P4 9/9 MATCH</Badge>} />
+              <CardHead index="02" eyebrow="Provenance" title="B2 provenance" sub="Phase 8.5.74 — S2 + coordinator" right={<Badge tone="success">P3 PASS · P4 9/9 MATCH</Badge>} />
               <dl className="kv">
                 <dt>P3 — manifest provenance fields</dt><dd><Badge tone="success">PASS</Badge> {B2_VERIFICATION.p3.detail}</dd>
                 <dt>P4 — re-derivation</dt><dd><Badge tone="success">9/9 MATCH</Badge> {B2_VERIFICATION.p4.detail}</dd>
@@ -606,7 +608,7 @@ export function ProofVerification() {
         <div role="tabpanel" id="proof-panel-tests" aria-labelledby="proof-tab-tests" tabIndex={0}>
         <>
           <Card>
-            <CardHead title="Test reports" sub="Current counts (Foundry 8.5.97; SDK/app current battery)" />
+            <CardHead index="01" eyebrow="Tests" title="Test reports" sub="Current counts (Foundry 8.5.97; SDK/app current battery)" />
             <div className="table-wrap">
               <table className="data premium-table">
                 <thead><tr><th scope="col">Suite</th><th scope="col">Result</th><th scope="col">Note</th></tr></thead>
@@ -658,7 +660,7 @@ export function ProofVerification() {
           </Card>
 
           <Card className="section-gap">
-            <CardHead title="Gas benchmarks" sub={`Measured — ${GAS_BENCHMARKS.source}`} />
+            <CardHead index="02" eyebrow="Benchmarks" title="Gas benchmarks" sub={`Measured — ${GAS_BENCHMARKS.source}`} />
             <div className="table-wrap">
               <table className="data premium-table" style={{ minWidth: 0 }}>
                 <thead><tr><th scope="col">Operation</th><th scope="col" className="num">Gas</th><th scope="col">Note</th></tr></thead>
@@ -683,7 +685,7 @@ export function ProofVerification() {
           </Card>
 
           <Card className="section-gap">
-            <CardHead title="Contract sizes" sub={`forge build --sizes, solc 0.8.24, optimizer 200 — ${CONTRACT_SIZES.source}`} />
+            <CardHead index="03" eyebrow="Sizes" title="Contract sizes" sub={`forge build --sizes, solc 0.8.24, optimizer 200 — ${CONTRACT_SIZES.source}`} />
             <div className="table-wrap">
               <table className="data premium-table" style={{ minWidth: 0 }}>
                 <thead><tr><th scope="col">Contract</th><th scope="col" className="num">Size</th><th scope="col" className="num">% of EIP-170</th><th scope="col">Note</th></tr></thead>
@@ -723,7 +725,7 @@ export function ProofVerification() {
             </Card>
           ))}
           <Card className="section-gap">
-            <CardHead title="MED-1 — accepted bound (B-1:1), owner decision" sub="Not presented as fixed" right={<Badge tone="warning">Owner decision</Badge>} />
+            <CardHead eyebrow="Open limitation" title="MED-1 — accepted bound (B-1:1), owner decision" sub="Not presented as fixed" right={<Badge tone="warning">Owner decision</Badge>} />
             <p style={{ fontSize: 13.5 }}>
               MED-1 is an accepted bound (B-1:1) by owner decision. It is disclosed as an accepted
               limitation, not claimed as fixed or discharged, and the dashboard never presents it
@@ -732,7 +734,7 @@ export function ProofVerification() {
             <p className="evidence-source">Source: owner decision B-1:1 (see dashboard footer disclosure)</p>
           </Card>
           <Card className="section-gap">
-            <CardHead title="No bundler, no indexer; detector feed is browser-local only" sub="Infrastructure limits, stated plainly" right={<Badge tone="warning">Open</Badge>} />
+            <CardHead eyebrow="Open limitation" title="No bundler, no indexer; detector feed is browser-local only" sub="Infrastructure limits, stated plainly" right={<Badge tone="warning">Open</Badge>} />
             <p style={{ fontSize: 13.5 }}>
               No public ERC-4337 bundler exists for Pharos Atlantic; the dashboard performs reads only and never
               needs one. No indexer exists, so live history lists resolve to an explicit “unavailable — no indexer”
