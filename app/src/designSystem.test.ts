@@ -133,9 +133,11 @@ check('route table headers are 11px uppercase muted',
 check('route rows are 38px hairlines with tabular right numerics',
   css.includes('.route-screen table.data td,.route-screen .ledger td{height:38px') &&
   css.includes('.route-screen td.num,.route-screen th.num,.route-screen .num-right{text-align:right;font-variant-numeric:tabular-nums'));
-check('route status is dot + text, demo keeps dashed honesty border',
+check('route status is dot + text; modern layer bans dashed demo chrome (amber dot only)',
   css.includes('.route-screen .badge::before{content:') &&
-  css.includes('.route-screen .badge.demo{border:1px dashed'));
+  css.includes(':is(.route-screen,.premium-proof) .badge.demo{') &&
+  css.includes('border:1px solid var(--m-line)') &&
+  css.includes(':is(.route-screen,.premium-proof) .badge.demo::before{'));
 check('route empty state is a left-aligned rule note, not a box',
   css.includes('.route-screen .empty{background:transparent;border:0') &&
   css.includes('text-align:left'));
@@ -152,8 +154,9 @@ check('metric card is a rule-topped figure, not a boxed tile',
   /\.metric-card \{[^}]*background: transparent/.test(css));
 check('metric icon has no tinted tile background',
   !/\.metric-icon \{[^}]*background:/.test(css));
-check('demo metric keeps its dashed honesty marker',
-  css.includes('.metric-card.prov-demo{border-top-style:dashed'));
+check('demo metric honesty is the tag + provenance words, not a dashed rule (modern S3)',
+  css.includes(':is(.route-screen,.premium-proof) .metric-card.prov-demo{') &&
+  css.includes('border-top:0'));
 check('badges are squared tags, not pills',
   /\.badge \{[^}]*border-radius: var\(--radius-xs\)/.test(css));
 
@@ -215,3 +218,17 @@ console.log(`designSystem: ${passed} passed, ${failed} failed`);
 for (const f of failures) console.log(f);
 // Throw (not process.exit): the app has no @types/node — suite convention.
 if (failed > 0) throw new Error(`${failed} designSystem check(s) failed`);
+
+/* Modern S3 (inner routes/tables/mobile): surface ladder, radius
+ * 12/8, 40px sticky-head tables, de-cyaned links, amber dot only. */
+check('modern route panels are radius-12 on the surface ladder',
+  css.includes(':is(.route-screen,.premium-proof) .card{') &&
+  css.includes('border-radius:12px;padding:22px 24px'));
+check('modern tables: 40px rows, sticky inset sentence-case head',
+  css.includes('height:40px;padding:10px 14px') &&
+  css.includes('position:sticky;top:0;z-index:2;background:var(--m-inset)'));
+check('modern links are de-cyaned (text colour, quiet underline)',
+  css.includes(':is(.route-screen,.premium-proof) a{color:var(--text)}'));
+check('modern mobile keeps sticky first column + 44px touch tier',
+  css.includes('position:sticky;left:0;z-index:1;background:var(--m-panel)') &&
+  css.includes('@media(max-width:340px)'));
