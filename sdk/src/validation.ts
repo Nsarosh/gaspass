@@ -243,12 +243,16 @@ export function assertHttpUrl(value: unknown, name: string): string {
   try {
     url = new URL(value);
   } catch {
-    throw new ValidationError(`${name} must be a valid URL, got: ${value}.`, { details: { [name]: value } });
+    // Never echo the raw value (A-Z S2): a malformed bundler/RPC URL
+    // can still carry an embedded credential, and errors end up in
+    // logs — same rule redactUrlForDisplay applies to valid URLs.
+    throw new ValidationError(`${name} must be a valid URL.`);
   }
   if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-    throw new ValidationError(`${name} must use http:// or https://, got: ${url.protocol}.`, {
-      details: { [name]: value },
-    });
+    throw new ValidationError(
+      `${name} must use http:// or https://, got: ${redactUrlForDisplay(value)}.`,
+      { details: { [name]: redactUrlForDisplay(value) } },
+    );
   }
   return value;
 }
@@ -343,11 +347,14 @@ export interface ExecuteCall {
 }
 
 export function assertExecuteCall(call: unknown): ExecuteCall {
-  if (call === null || typeof call !== 'object') {
+  if (call === null || typeof call !== 'object' || Array.isArray(call)) {
     throw new ValidationError(`execute() expects an object { to, data, value? }, got ${typeof call}.`, {
       details: { call },
     });
   }
+  // Typo guard (A-Z S2): `{ valu: 5n }` must fail loudly, not
+  // execute with value silently defaulted to 0.
+  assertNoUnknownKeys(call, 'execute call', ['to', 'data', 'value']);
   const { to, data, value } = call as Record<string, unknown>;
   const validTo = assertNonZeroAddress(to, 'to');
   const validData = assertHex(data, 'data');
