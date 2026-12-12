@@ -1,0 +1,75 @@
+/**
+ * analyticsS1.test.ts — Analytics header + key metrics (S1).
+ *   node src/analyticsS1.test.ts
+ *
+ * Pins the honesty contract of the redesigned header/metrics:
+ *  - network/access/freshness stated; LIVE never claimed for the
+ *    utilization series (no indexer) or the dated evidence record
+ *  - evidence figures computed from liveEvidence (exact totals/shares),
+ *    labelled HISTORICAL · VERIFIED; unavailable reads '—', never 0
+ *  - utilization definitions/units/sources present; calculations and
+ *    the 7/14-day selector untouched; no symmetric KPI-card grid
+ */
+import { readFileSync } from 'node:fs';
+import { accountingTotals } from './data/liveEvidence.ts';
+
+const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
+const screen = read('./screens/Analytics.tsx');
+const css = read('./index.css');
+
+let passed = 0;
+let failed = 0;
+function check(name: string, cond: boolean): void {
+  if (cond) passed += 1;
+  else {
+    failed += 1;
+    console.error(`FAIL: ${name}`);
+  }
+}
+
+/* Exact evidence values, computed — the figures the header shows. */
+const t = accountingTotals();
+check('realised exact 2,536,130 gwei', t.realisedGwei === 2_536_130n);
+check('unspent exact 1,119,249 gwei', t.unspentGwei === 1_119_249n);
+check('settled exact 3,655,379 gwei', t.settledGwei === 3_655_379n);
+check('realised share 69.4%', ((Number(t.realisedGwei) / Number(t.settledGwei)) * 100).toFixed(1) === '69.4');
+check('unspent share 30.6%', ((Number(t.unspentGwei) / Number(t.settledGwei)) * 100).toFixed(1) === '30.6');
+check('settled ops 4', t.settledOps === 4);
+check('screen computes totals, never hardcodes them',
+  screen.includes('accountingTotals()') && !screen.includes('2,536,130') && !screen.includes('1,119,249'));
+
+/* Header: network, access, freshness, LIVE vs HISTORICAL. */
+check('chain from config constant', screen.includes('PHAROS_ATLANTIC_CHAIN_ID'));
+check('read-only stated', screen.includes('Read-only — no wallet, signing, or transactions'));
+check('historical evidence labelled with date', screen.includes('HISTORICAL · VERIFIED · 2026-12-11/12'));
+check('snapshot block + age shown', screen.includes('snapshot.block') && screen.includes('snapshot.ageLabel'));
+check('live utilization never claimed', !/LIVE ·|live utilization figure is|live read of utilization/.test(screen));
+check('unavailable series named', screen.includes('UNAVAILABLE — no indexer'));
+check('demo series named sample', screen.includes('DEMO sample series'));
+check('error series is UNKNOWN not zero', screen.includes('UNKNOWN, not zero'));
+
+/* Key metrics: definitions, units, sources, unavailable != zero. */
+for (const label of ['Realised cost', 'Settled cost', 'Unspent reserve', 'Settled operations',
+  'Spend (${range} days)', 'Transactions', 'Rejected', 'Avg daily spend']) {
+  check(`metric present: ${label}`, screen.includes(label));
+}
+check('unavailable value is em dash', (screen.match(/\? formatWei\(totals\.\w+\) : '—'/g) ?? []).length === 2
+  && screen.includes("String(totals.tx) : '—'") && screen.includes("String(totals.rejected) : '—'"));
+check('I1 identity stated', screen.includes('realised + unspent = settled (I1)'));
+check('op1 exclusion explained', screen.includes('Op1 reverted (AA95 out of gas)'));
+check('calculations preserved', screen.includes('p.spentWei, 0n') && screen.includes('rejectionRate')
+  && screen.includes("useState<'7' | '14'>('14')"));
+check('heatmap evidence untouched', screen.includes('26,618 blocks scanned') && screen.includes('columns={14}'));
+
+/* Design: editorial ledger, no KPI-card grid / gradient / glow. */
+check('no kv-grid KPI cards in metrics', !screen.includes('kv-grid'));
+const anCss = css.slice(css.indexOf('Analytics header + key metrics'));
+check('scoped css present', anCss.includes('.an-head{') && anCss.includes('.an-ledger-row{'));
+check('no gradient/glass/glow in scoped css',
+  !/gradient|backdrop-filter|box-shadow/.test(anCss));
+check('responsive + forced-colors rules', anCss.includes('@media(max-width:980px)')
+  && anCss.includes('forced-colors'));
+
+console.log(`analyticsS1: ${passed} passed, ${failed} failed`);
+// Throw (not process.exit): the app has no @types/node — suite convention.
+if (failed > 0) throw new Error(`analyticsS1: ${failed} check(s) failed`);

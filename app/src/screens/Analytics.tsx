@@ -13,16 +13,51 @@
  * days) that filters the adapter's 14-day series. It never fetches
  * more history — there is no indexer — and the totals follow the
  * selected range. */
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { NoQueryError, useLoad } from '../hooks';
 import { formatWei } from '../format';
-import { Card, CardHead, EmptyState, ErrorCard, SegmentedControl, SkeletonCard, Stat } from '../components/ui';
+import { PHAROS_ATLANTIC_CHAIN_ID } from '../config';
+import { Card, CardHead, EmptyState, ErrorCard, SegmentedControl, SkeletonCard } from '../components/ui';
 import { DonutChart, SpendBars, Sparkline, phrs } from '../components/charts';
 import { CostComparisonChart, EventHeatmap, SnapshotBanner } from '../components/visualizations';
-import { LIVE_OPS, MONITOR_SNAPSHOT, accountingTotals, opAccounting } from '../data/liveEvidence';
+import { LIVE_OPS, MONITOR_SNAPSHOT, accountingTotals, formatGwei, opAccounting } from '../data/liveEvidence';
 import { ProvenanceLine } from '../components/TrustStatus';
 import { snapshotPosture } from '../trust';
 import type { ScreenProps } from './common';
+
+/** Source label for one figure. The word is the claim: LIVE only for a
+ *  current read, HISTORICAL · VERIFIED for the dated op record, DEMO
+ *  for sample series, UNAVAILABLE / UNKNOWN when there is no figure —
+ *  never a zero standing in for missing data. */
+type MetricSource = 'HISTORICAL · VERIFIED' | 'DEMO · SAMPLE' | 'UNAVAILABLE' | 'UNKNOWN';
+
+function SourceTag({ source }: { source: MetricSource }) {
+  const cls =
+    source === 'HISTORICAL · VERIFIED' ? 'record'
+    : source === 'DEMO · SAMPLE' ? 'demo'
+    : 'unavailable';
+  return <span className={`badge ${cls}`}>{source}</span>;
+}
+
+/** One utilization figure as an editorial ledger row: what it means on
+ *  the left, the number right-aligned in tabular mono, source last. */
+function LedgerRow({ label, definition, value, source }: {
+  label: string;
+  definition: string;
+  value: ReactNode;
+  source: MetricSource;
+}) {
+  return (
+    <div className="an-ledger-row">
+      <div className="an-ledger-what">
+        <span className="an-ledger-label">{label}</span>
+        <span className="an-ledger-def">{definition}</span>
+      </div>
+      <div className="an-ledger-value num">{value}</div>
+      <SourceTag source={source} />
+    </div>
+  );
+}
 
 /** Buckets the monitor scan window into equal block ranges and counts
  *  the live UserOps per bucket. The ops in the scan window cluster in the final
@@ -78,12 +113,160 @@ export function Analytics({ adapter, query, refreshTick }: ScreenProps) {
     };
   }, [visibleItems]);
 
+  // Verified settled-cost record (Op2–Op5), computed from the recorded
+  // op values in liveEvidence — historical evidence, not a live read.
+  const evidence = accountingTotals();
+  const realisedShare = evidence.settledGwei === 0n
+    ? null
+    : (Number(evidence.realisedGwei) / Number(evidence.settledGwei)) * 100;
+  const unspentShare = evidence.settledGwei === 0n
+    ? null
+    : (Number(evidence.unspentGwei) / Number(evidence.settledGwei)) * 100;
+  const snapshot = snapshotPosture();
+
+  // What the utilization series actually is in this session. Live mode
+  // has no indexer, so there is no live utilization figure on this
+  // route at all — the header says so instead of implying freshness.
+  const seriesSource: MetricSource = series.loading || series.error
+    ? 'UNKNOWN'
+    : series.data?.unavailableReason
+      ? 'UNAVAILABLE'
+      : adapter.source === 'demo'
+        ? 'DEMO · SAMPLE'
+        : 'UNKNOWN';
+  const seriesState = series.loading
+    ? 'Loading — no figure claimed yet'
+    : series.error
+      ? 'Read failed — UNKNOWN, not zero'
+      : series.data?.unavailableReason
+        ? 'UNAVAILABLE — no indexer; history is not read live'
+        : adapter.source === 'demo'
+          ? 'DEMO sample series, generated in this browser'
+          : 'UNKNOWN — no series returned';
+
   return (
     <div className="route-screen">
-      <div className="page-head">
-        <h1>Analytics</h1>
-        <p>Sponsorship utilization over time.</p>
-      </div>
+      {/* Header — editorial split: the story on the left, the terms of
+          reading it (network, access, freshness) as a ledger rail. */}
+      <header className="an-head">
+        <div className="an-head-main">
+          <p className="an-eyebrow">Sponsorship economics</p>
+          <h1>Analytics</h1>
+          <p className="an-lede">
+            What sponsorship actually cost: how much of each reservation was
+            realised, how much stayed unspent, and where the record stops.
+            The settled-cost figures are the dated, verified Op2–Op5 record;
+            day-by-day utilization has no live source and is never invented.
+          </p>
+        </div>
+        <dl className="an-head-rail">
+          <div><dt>Network</dt><dd>Pharos Atlantic Testnet · chain <span className="num">{PHAROS_ATLANTIC_CHAIN_ID}</span></dd></div>
+          <div><dt>Access</dt><dd>Read-only — no wallet, signing, or transactions</dd></div>
+          <div><dt>Utilization series</dt><dd>{seriesState}</dd></div>
+          <div>
+            <dt>Evidence record</dt>
+            <dd>
+              HISTORICAL · VERIFIED · 2026-12-11/12 · monitor snapshot block{' '}
+              <span className="num">{snapshot.block.toLocaleString('en-US')}</span>{' '}
+              (2026-12-11 ~04:04 Dhaka, snapshot {snapshot.ageLabel}) — dated
+              record, not refreshed by this page
+            </dd>
+          </div>
+        </dl>
+      </header>
+
+      {/* Key metrics — two sources, kept apart on purpose. First what
+          happened (verified settled cost), then the utilization ledger
+          whose source depends on the session. No blended totals. */}
+      <section className="an-metrics" aria-labelledby="an-key-metrics">
+        <div className="an-section-head">
+          <h2 id="an-key-metrics">Key metrics</h2>
+          <p>
+            Every figure names its unit, definition, and source. Missing
+            data reads UNAVAILABLE or UNKNOWN — never zero, never estimated.
+          </p>
+        </div>
+
+        <div className="an-evidence">
+          <div className="an-evidence-lead">
+            <div className="an-figure-head">
+              <span className="an-figure-label">Realised cost</span>
+              <SourceTag source="HISTORICAL · VERIFIED" />
+            </div>
+            <p className="an-figure num">{formatGwei(evidence.realisedGwei)}</p>
+            <p className="an-figure-note">
+              {realisedShare === null ? 'Share of settled UNKNOWN' : `${realisedShare.toFixed(1)}% of settled cost`} —
+              Σ <span className="mono">UserOperationEvent.actualGasCost</span> across
+              Op2–Op5. This is the gas cost that actually landed; the rest of
+              each reservation was reserve, not spend.
+            </p>
+          </div>
+          <div className="an-evidence-side">
+            <LedgerRow
+              label="Settled cost"
+              definition="Σ SpendSettled.basePortion, Op2–Op5 · gwei"
+              value={formatGwei(evidence.settledGwei)}
+              source="HISTORICAL · VERIFIED"
+            />
+            <LedgerRow
+              label="Unspent reserve"
+              definition={`Σ (postOp reserve − EntryPoint postOp share)${unspentShare === null ? '' : ` · ${unspentShare.toFixed(1)}% of settled`} · gwei — realised + unspent = settled (I1)`}
+              value={formatGwei(evidence.unspentGwei)}
+              source="HISTORICAL · VERIFIED"
+            />
+            <LedgerRow
+              label="Settled operations"
+              definition="Op2–Op5 settled; Op1 reverted (AA95 out of gas) with no settlement · count"
+              value={`${evidence.settledOps} of ${LIVE_OPS.length}`}
+              source="HISTORICAL · VERIFIED"
+            />
+          </div>
+        </div>
+        <p className="an-source-note">
+          Source: dated live-evidence record (2026-12-11/12), totals computed
+          in this browser from the recorded per-op values — HISTORICAL, not a
+          live RPC read, and not extrapolated beyond these five operations.
+        </p>
+
+        <div className="an-utilization">
+          <div className="an-util-head">
+            <h3>Utilization — last {range} days</h3>
+            <p>
+              {seriesSource === 'DEMO · SAMPLE'
+                ? 'Sample series from the demo adapter; follows the 7 / 14-day selector below. Not chain history.'
+                : seriesSource === 'UNAVAILABLE'
+                  ? 'No indexer exists, so live utilization cannot be read. The figures are unavailable — not zero.'
+                  : 'No utilization figure is claimed until the series read resolves.'}
+            </p>
+          </div>
+          <LedgerRow
+            label={`Spend (${range} days)`}
+            definition="Σ daily spentWei over the selected range · PHRS (4-decimal display)"
+            value={series.data && !series.data.unavailableReason ? formatWei(totals.spend) : '—'}
+            source={seriesSource}
+          />
+          <LedgerRow
+            label="Transactions"
+            definition={`Σ txCount, ${range} days · included UserOps (count)`}
+            value={series.data && !series.data.unavailableReason ? String(totals.tx) : '—'}
+            source={seriesSource}
+          />
+          <LedgerRow
+            label="Rejected"
+            definition={series.data && !series.data.unavailableReason
+              ? `Σ rejectedCount · count — ${totals.rejectionRate.toFixed(1)}% of all attempts (rejected ÷ (transactions + rejected))`
+              : 'Σ rejectedCount · count and share of all attempts'}
+            value={series.data && !series.data.unavailableReason ? String(totals.rejected) : '—'}
+            source={seriesSource}
+          />
+          <LedgerRow
+            label="Avg daily spend"
+            definition={`Spend ÷ ${range} days (integer wei division) · PHRS/day`}
+            value={series.data && !series.data.unavailableReason ? formatWei(totals.avg) : '—'}
+            source={seriesSource}
+          />
+        </div>
+      </section>
 
       {series.loading ? (
         <SkeletonCard />
@@ -98,12 +281,6 @@ export function Analytics({ adapter, query, refreshTick }: ScreenProps) {
         </Card>
       ) : series.data ? (
         <>
-          <div className="kv-grid">
-            <Card><Stat label={`Spend (${range} days)`} value={formatWei(totals.spend)} sub="Total sponsor cost" provenance={{ kind: adapter.source === 'demo' ? 'demo' : 'onchain' }} /></Card>
-            <Card><Stat label="Transactions" value={String(totals.tx)} sub={`Included UserOps, ${range} days`} /></Card>
-            <Card><Stat label="Rejected" value={String(totals.rejected)} sub={`${totals.rejectionRate.toFixed(1)}% of all attempts`} /></Card>
-            <Card><Stat label="Avg daily spend" value={formatWei(totals.avg)} sub={`${range}-day average`} /></Card>
-          </div>
 
           <Card className="section-gap">
             <CardHead
