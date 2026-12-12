@@ -1503,3 +1503,55 @@ summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; bo
   .env-bar .env-detail, .env-bar .env-checks { display: block !important; }
   .query-bar .query-fields { display: flex !important; }
 }
+
+/* ---------- UIUX S2 routes/IA/layout ----------
+   Existing tokens only (design tokens owned by S1). Goals:
+   1. First-30-seconds: tighten shell chrome so screen content —
+      not repeated status furniture — reaches the first viewport.
+      No honesty text is removed or hidden; only spacing shrinks.
+   2. Tablet band gets an icon rail instead of a 248px sidebar
+      squeezing content to ~520px.
+   3. Every route ends with a curated onward path (.next-steps). */
+.main{padding-top:14px}
+.crumbs{margin-bottom:10px}
+.env-bar{margin-bottom:10px}
+.env-cell{padding:9px 14px}
+.banner{padding:10px 14px;margin-bottom:12px}
+.query-bar{padding:12px 14px;margin-bottom:12px}
+.page-head{margin-bottom:14px}
+.page-head h1{font-size:21px}
+.section-head{margin:18px 0 10px}
+@media(min-width:1600px){.main{max-width:1320px}}
+
+/* Sidebar judge-path entry: same nav-item affordance, brand-tinted
+   icon so the guided path is findable without shouting. */
+.nav-judge .nav-icon{color:var(--brand)}
+.nav-judge{font-weight:600;color:var(--text)}
+
+/* Onward navigation cards */
+.next-steps{margin-top:26px}
+.next-steps-title{font-size:12px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted);margin-bottom:10px}
+.next-steps-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.next-step{display:flex;flex-direction:column;gap:5px;text-align:left;padding:14px 16px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);color:var(--text);cursor:pointer;font:inherit;min-height:44px;transition:border-color .12s ease,background .12s ease}
+.next-step:hover{border-color:var(--border-strong);background:var(--elevated)}
+.next-step-head{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
+.next-step-head svg{color:var(--brand);flex:none}
+.next-step-arrow{margin-left:auto;color:var(--text-muted)}
+.next-step-why{font-size:12.5px;color:var(--text-secondary);line-height:1.45}
+@media(max-width:880px){.next-steps-grid{grid-template-columns:1fr}}
+
+/* Tablet icon rail (761–1100px): labels/brand/section heads hide,
+   icons + aria-labels + title tooltips remain; content gains
+   ~180px. The mobile drawer (<=760px) is untouched and always
+   full-width with labels. */
+@media(min-width:761px) and (max-width:1100px){
+  .sidebar{width:var(--sidebar-w-collapsed)}
+  .sidebar .nav-label,.sidebar .brand-text,.sidebar .nav-section{display:none}
+  .main-wrap,.main-wrap.collapsed{margin-left:var(--sidebar-w-collapsed)}
+  .sidebar .nav-item{justify-content:center;padding-inline:0}
+  .sidebar .brand{justify-content:center;padding-inline:0}
+  .nav-section{padding:0}
+  .nav{padding-inline:8px}
+}
+@media(forced-colors:active){.next-step{border:1px solid CanvasText}}
+@media print{.next-steps,.nav-judge{display:none!important}}

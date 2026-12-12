@@ -67,6 +67,12 @@ export interface NavItem {
   section?: string;
 }
 
+/* IA (UIUX S2 routes audit): grouped by the question the reader is
+ * asking, in judge-path order — what is happening (Monitor), is it
+ * safe (Security), what does it mean (Insights), how do I build on /
+ * verify it (Build & Evidence), then System. Entitlements is a
+ * monitored eligibility surface, not a system setting, so it sits
+ * with the other Monitor screens instead of below Proof. */
 export const NAV_ITEMS: NavItem[] = [
   { id: 'overview', label: 'Overview', icon: 'grid', section: 'Monitor' },
   { id: 'sponsorship', label: 'Sponsorship', icon: 'shield' },
@@ -74,6 +80,7 @@ export const NAV_ITEMS: NavItem[] = [
   { id: 'streams', label: 'Gas Streams', icon: 'activity' },
   { id: 'reservations', label: 'Reservations', icon: 'clock' },
   { id: 'transactions', label: 'Transactions', icon: 'list' },
+  { id: 'entitlements', label: 'Entitlements', icon: 'key' },
   { id: 'security', label: 'Security Center', icon: 'lock', section: 'Security' },
   { id: 'trust', label: 'Trust & Reputation', icon: 'eye' },
   { id: 'analytics', label: 'Analytics', icon: 'chart', section: 'Insights' },
@@ -81,11 +88,140 @@ export const NAV_ITEMS: NavItem[] = [
   { id: 'ai', label: 'AI Intelligence', icon: 'gauge' },
   { id: 'optimizer', label: 'Policy Optimizer', icon: 'zap' },
   { id: 'accounting', label: 'Accounting', icon: 'doc' },
-  { id: 'developer', label: 'Developer Hub', icon: 'layers', section: 'Build' },
-  { id: 'proof', label: 'Proof & Verification', icon: 'check', section: 'Evidence' },
-  { id: 'entitlements', label: 'Entitlements', icon: 'key', section: 'System' },
-  { id: 'settings', label: 'Settings', icon: 'gear' },
+  { id: 'developer', label: 'Developer Hub', icon: 'layers', section: 'Build & Evidence' },
+  { id: 'proof', label: 'Proof & Verification', icon: 'check' },
+  { id: 'settings', label: 'Settings', icon: 'gear', section: 'System' },
 ];
+
+/** Curated onward path per route (UIUX S2): every screen ends with
+ * where to go next and why, so no route is a dead end and the judge
+ * path (Overview -> Proof -> Security -> Developer) is reachable
+ * from anywhere in one click. `why` states what the destination
+ * shows — never a health or verification claim about this screen. */
+export const ROUTE_NEXT: Partial<Record<RouteId, { id: RouteId; why: string }[]>> = {
+  overview: [
+    { id: 'proof', why: 'Verify every claim against its evidence record' },
+    { id: 'security', why: 'Current posture, rejection reference, attack replay' },
+    { id: 'sponsorship', why: 'Paymaster budget, sponsor account, and limits' },
+  ],
+  sponsorship: [
+    { id: 'policies', why: 'The quotas and bounds that cap this budget' },
+    { id: 'accounting', why: 'I1 reconciliation of settled sponsor cost' },
+    { id: 'proof', why: 'Evidence for the deployed paymaster' },
+  ],
+  policies: [
+    { id: 'optimizer', why: 'Safer quotas derived from measured usage' },
+    { id: 'reservations', why: 'Quota committed by in-flight reservations' },
+    { id: 'trust', why: 'Which target applications are trusted, and why' },
+  ],
+  streams: [
+    { id: 'policies', why: 'The policy each stream draws quota from' },
+    { id: 'reservations', why: 'Reservations against the same quota' },
+    { id: 'analytics', why: 'Utilization over time' },
+  ],
+  entitlements: [
+    { id: 'policies', why: 'Token-gated policy requirements in context' },
+    { id: 'sponsorship', why: 'Eligibility applied to the sponsor budget' },
+    { id: 'proof', why: 'Verified deployment record behind these reads' },
+  ],
+  transactions: [
+    { id: 'reservations', why: 'How each operation reserved and settled quota' },
+    { id: 'security', why: 'Rejection codes and what each one means' },
+    { id: 'accounting', why: 'Settled cost reconciled to the wei' },
+  ],
+  reservations: [
+    { id: 'transactions', why: 'The UserOperations behind these reservations' },
+    { id: 'accounting', why: 'Realised + unspent reserve = settled cost' },
+    { id: 'policies', why: 'Quota bounds reservations are checked against' },
+  ],
+  security: [
+    { id: 'proof', why: 'Open limitations and the verified record' },
+    { id: 'trust', why: 'Rule-based trust for target applications' },
+    { id: 'ai', why: 'Deterministic risk signals and investigation' },
+  ],
+  trust: [
+    { id: 'security', why: 'Posture and events behind these rules' },
+    { id: 'policies', why: 'Where allow/deny drafts would apply' },
+    { id: 'proof', why: 'Evidence and disclosed limitations' },
+  ],
+  analytics: [
+    { id: 'intelligence', why: 'Budget, history, and rejections in one place' },
+    { id: 'accounting', why: 'Spend reconciled against the I1 identity' },
+    { id: 'optimizer', why: 'Turn measured usage into safer quotas' },
+  ],
+  intelligence: [
+    { id: 'ai', why: 'Risk signals and evidence-linked investigation' },
+    { id: 'analytics', why: 'Utilization trend behind the totals' },
+    { id: 'security', why: 'Events and rejection reference' },
+  ],
+  ai: [
+    { id: 'security', why: 'Posture, events, and attack replay' },
+    { id: 'intelligence', why: 'The sponsor data these signals derive from' },
+    { id: 'proof', why: 'What is proven, and what is not' },
+  ],
+  optimizer: [
+    { id: 'policies', why: 'Inspect the policy these quotas would change' },
+    { id: 'analytics', why: 'The measured usage behind the recommendation' },
+    { id: 'sponsorship', why: 'Budget headroom for the proposed bounds' },
+  ],
+  accounting: [
+    { id: 'proof', why: 'Live UserOps and the computed I1 identity' },
+    { id: 'transactions', why: 'Per-operation sponsor cost' },
+    { id: 'reservations', why: 'Unspent reserve, reservation by reservation' },
+  ],
+  developer: [
+    { id: 'proof', why: 'Verify the deployment the SDK targets' },
+    { id: 'policies', why: 'See a live policy before integrating' },
+    { id: 'overview', why: 'The 60-second story and architecture' },
+  ],
+  proof: [
+    { id: 'overview', why: 'Posture first, then the guided checklist' },
+    { id: 'security', why: 'Current session posture vs the snapshot' },
+    { id: 'developer', why: 'SDK, templates, and error reference' },
+  ],
+  settings: [
+    { id: 'overview', why: 'Back to posture and the judge checklist' },
+    { id: 'proof', why: 'The verified record, in either environment' },
+  ],
+};
+
+/** End-of-route onward navigation. Rendered by the shell below every
+ * screen (except the 404, which carries its own actions). */
+export function NextSteps({
+  route,
+  onNavigate,
+}: {
+  route: RouteId;
+  onNavigate: (r: RouteId) => void;
+}) {
+  const next = ROUTE_NEXT[route];
+  if (!next || next.length === 0) return null;
+  return (
+    <nav className="next-steps" aria-label="Continue exploring">
+      <h2 className="next-steps-title">Continue exploring</h2>
+      <div className="next-steps-grid">
+        {next.map((n) => {
+          const item = NAV_ITEMS.find((i) => i.id === n.id);
+          return (
+            <button
+              key={n.id}
+              type="button"
+              className="next-step"
+              onClick={() => onNavigate(n.id)}
+            >
+              <span className="next-step-head">
+                {item ? <Icon name={item.icon} size={15} /> : null}
+                <span>{ROUTE_TITLES[n.id].title}</span>
+                <span className="next-step-arrow" aria-hidden="true">→</span>
+              </span>
+              <span className="next-step-why">{n.why}</span>
+            </button>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}
 
 /** Top-nav titles match each screen's own <h1> so nav and page agree. */
 export const ROUTE_TITLES: Record<RouteId, { title: string; sub: string }> = {
@@ -490,6 +626,24 @@ export function Layout({
           ))}
         </nav>
         <div className="sidebar-foot">
+          {/* Judge path entry point, reachable from every route
+              (UIUX S2): the 2-minute checklist lives on Overview;
+              without this, a judge landing deep in the IA has no
+              visible way back to the guided verification path. */}
+          <button
+            type="button"
+            className="nav-item nav-judge"
+            aria-label="Judge checklist · 2 min"
+            title={collapsed ? 'Judge checklist · 2 min — verify in about 2 minutes' : undefined}
+            onClick={() => {
+              onNavigate('overview');
+              onCloseMobile();
+              window.setTimeout(() => window.dispatchEvent(new Event(GUIDE_SHOW_EVENT)), 0);
+            }}
+          >
+            <span className="nav-icon"><Icon name="check" /></span>
+            <span className="nav-label">Judge checklist · 2 min</span>
+          </button>
           <button type="button" className="nav-item" onClick={onToggleCollapse} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed} title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
             <span className="nav-icon"><Icon name="chevron" /></span>
             <span className="nav-label">{collapsed ? 'Expand' : 'Collapse'}</span>
@@ -973,12 +1127,12 @@ export function Layout({
             ) : null}
             {route !== 'overview' ? <span className="crumb-sep" aria-hidden="true">/</span> : null}
             <span className="crumb-current" aria-current="page">{meta.title}</span>
-            <span className="crumb-net">
-              Configured network: Pharos Atlantic · {PHAROS_ATLANTIC_CHAIN_ID} ·{' '}
-              {source === 'demo'
-                ? 'Demo environment (sample data, RPC NOT CONNECTED)'
-                : `Live environment (chain reads) · ${connLabel}`}
-            </span>
+            {/* No network/environment repeat here (UIUX S2): the
+                topnav pills and the four-axis env-bar directly below
+                already state configured network, environment, and
+                RPC state verbatim — a third copy only pushed the
+                screen content down. The axes themselves are
+                unchanged and remain on every screen. */}
           </nav>
           {children}
         </main>
