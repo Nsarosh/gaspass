@@ -55,6 +55,9 @@ const VIEWPORTS = [
   // 360px is the narrowest common Android width; 390 alone missed
   // nothing yet, but the margin was unmeasured (improve2 S2).
   { name: 'mobile360', width: 360, height: 740, mobile: true },
+  // 320px is the WCAG 1.4.10 reflow width (1280px at 400% zoom);
+  // 360 alone left the narrowest reflow case unmeasured (uiux-s3).
+  { name: 'mobile320', width: 320, height: 700, mobile: true },
 ];
 
 if (!existsSync(join(distDir, 'index.html'))) {
@@ -153,6 +156,7 @@ await cdp('Page.addScriptToEvaluateOnNewDocument', {
 if (shotsDir) mkdirSync(shotsDir, { recursive: true });
 let totalViolations = 0;
 let totalOverflow = 0;
+let totalIncomplete = 0;
 const summary = [];
 
 for (const viewport of VIEWPORTS) {
@@ -167,7 +171,15 @@ for (const viewport of VIEWPORTS) {
     await sleep(live ? 9000 : 1200);
     await evaluate(axeSource);
     const report = await evaluate(`(async () => {
-      const axeResult = await axe.run(document, { resultTypes: ['violations'] });
+      const axeResult = await axe.run(document, {
+        // Explicit WCAG 2.2 AA tag set (incl. target-size 2.5.8),
+        // not axe's default rule mix; incomplete results are
+        // reported separately — axe could not decide them (e.g.
+        // contrast over layered/box-shadow backgrounds), which is
+        // not the same as passing and must not be hidden.
+        runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
+        resultTypes: ['violations', 'incomplete'],
+      });
       return {
         h1: document.querySelector('h1')?.textContent?.trim() ?? null,
         overflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
@@ -182,9 +194,11 @@ for (const viewport of VIEWPORTS) {
           nodes: v.nodes.slice(0, 3).map(n => n.target.join(' ')),
           count: v.nodes.length,
         })),
+        incomplete: axeResult.incomplete.map(v => ({ id: v.id, count: v.nodes.length })),
       };
     })()`);
     totalViolations += report.violations.reduce((s, v) => s + v.count, 0);
+    totalIncomplete += (report.incomplete ?? []).reduce((s, v) => s + v.count, 0);
     if (report.overflowX) totalOverflow += 1;
     summary.push({ route, viewport: viewport.name, ...report });
     const flag = report.violations.length || report.overflowX ? 'FAIL' : 'ok  ';
@@ -198,7 +212,7 @@ for (const viewport of VIEWPORTS) {
     }
     if (shotsDir) {
       const { data } = await cdp('Page.captureScreenshot', { format: 'png' });
-      writeFileSync(join(shotsDir, `${route}-${viewport.name}${live ? '-live' : '-demo'}.png`),
+      writeFileSync(join(shotsDir, `${route}-${viewport.name}-${theme}${live ? '-live' : '-demo'}.png`),
         Buffer.from(data, 'base64'));
     }
   }
@@ -206,7 +220,8 @@ for (const viewport of VIEWPORTS) {
 
 console.log(
   `\na11y-audit (${live ? 'live' : 'demo'}/${theme}): ${summary.length} route/viewport checks, ` +
-  `${totalViolations} axe violation node(s), ${totalOverflow} horizontal-overflow case(s)`,
+  `${totalViolations} axe violation node(s), ${totalOverflow} horizontal-overflow case(s), ` +
+  `${totalIncomplete} axe incomplete node(s) (undecided, not passes)`,
 );
 cleanup();
 process.exit(totalViolations > 0 || totalOverflow > 0 ? 1 : 0);

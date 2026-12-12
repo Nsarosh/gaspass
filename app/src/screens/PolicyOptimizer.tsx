@@ -168,7 +168,7 @@ export function PolicyOptimizer({ adapter, query, refreshTick }: ScreenProps) {
       ) : analysis && policy.data && budget.data && quota.data ? (
         <>
           {/* ---- headline: measured utilization + estimated runway ------ */}
-          <div className="kv-grid" aria-label="Optimizer headline figures">
+          <div className="kv-grid" role="group" aria-label="Optimizer headline figures">
             <div className="kv-cell">
               <div className="kv-label">Budget used (measured)</div>
               <div className="kv-value num">{utilPct === null ? 'Unlimited' : `${utilPct.toFixed(2)}%`}</div>

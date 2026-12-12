@@ -202,7 +202,7 @@ export function SponsorIntelligence({ adapter, query, refreshTick }: ScreenProps
             </div>
           </Card>
 
-          <div className="kv-grid section-gap" aria-label="Budget and quota figures">
+          <div className="kv-grid section-gap" role="group" aria-label="Budget and quota figures">
             <div className="kv-cell"><div className="kv-label">Total budget</div><div className="kv-value num">{intel.data.budget.unlimited ? 'Unlimited' : formatWeiShort(intel.data.budget.total)}</div><div className="kv-sub">Policy sponsorBudget</div><ProvenanceLine provenance={sessionProv} /></div>
             <div className="kv-cell"><div className="kv-label">Spent (this policy)</div><div className="kv-value num">{formatWeiShort(intel.data.budget.spent)}</div><div className="kv-sub">All policies: {formatWeiShort(intel.data.budget.totalSpentAllPolicies)}</div><ProvenanceLine provenance={sessionProv} /></div>
             <div className="kv-cell"><div className="kv-label">Spent (queried user)</div><div className="kv-value num">{formatWeiShort(intel.data.quota.userSpent)}</div><div className="kv-sub">{intel.data.quota.userTxCount.toString()} sponsored tx(s) by this user</div><ProvenanceLine provenance={sessionProv} /></div>

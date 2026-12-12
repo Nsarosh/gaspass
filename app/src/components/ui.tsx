@@ -189,10 +189,22 @@ export function ErrorCard({ error, onRetry }: { error: Error; onRetry?: () => vo
 
 export function Tooltip({ text, children }: { text: string; children?: ReactNode }) {
   const tipId = useId();
+  // WCAG 1.4.13: hover/focus content must be dismissible without
+  // moving focus — Escape hides the tip until focus/hover returns.
+  const [dismissed, setDismissed] = useState(false);
   return (
-    <span className="tooltip" tabIndex={0} role="note" aria-label="Explanation" aria-describedby={tipId}>
+    <span
+      className="tooltip"
+      tabIndex={0}
+      role="note"
+      aria-label="Explanation"
+      aria-describedby={dismissed ? undefined : tipId}
+      onKeyDown={(e) => { if (e.key === 'Escape') setDismissed(true); }}
+      onFocus={() => setDismissed(false)}
+      onMouseEnter={() => setDismissed(false)}
+    >
       <Icon name="info" size={14} />
-      <span className="tip" role="tooltip" id={tipId}>{text}</span>
+      {dismissed ? null : <span className="tip" role="tooltip" id={tipId}>{text}</span>}
       {children}
     </span>
   );
@@ -350,24 +362,55 @@ let toastSeq = 1;
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const timers = useRef(new Map<number, number>());
+  const dismiss = useCallback((id: number) => {
+    const timer = timers.current.get(id);
+    if (timer !== undefined) window.clearTimeout(timer);
+    timers.current.delete(id);
+    setToasts((t) => t.filter((x) => x.id !== id));
+  }, []);
+  const schedule = useCallback((id: number) => {
+    const timer = timers.current.get(id);
+    if (timer !== undefined) window.clearTimeout(timer);
+    timers.current.set(id, window.setTimeout(() => dismiss(id), 4500));
+  }, [dismiss]);
   const push = useCallback((kind: ToastKind, message: string) => {
     const id = toastSeq++;
     setToasts((t) => [...t, { id, kind, message }]);
-    window.setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 4500);
-  }, []);
+    schedule(id);
+  }, [schedule]);
+  // Auto-dismiss pauses while the toast is hovered or contains
+  // keyboard focus: a toast vanishing under the user's focus drops
+  // focus to <body> and can cut off reading (timing adjustable).
+  const pause = (id: number) => {
+    const timer = timers.current.get(id);
+    if (timer !== undefined) window.clearTimeout(timer);
+    timers.current.delete(id);
+  };
   return (
     <ToastContext.Provider value={{ push }}>
       {children}
-      <div className="toasts" aria-live="polite">
+      {/* One live semantic per toast (role=status/alert below);
+          an aria-live wrapper around role=status children risks
+          double announcement in some screen readers. */}
+      <div className="toasts">
         {toasts.map((t) => (
-          <div key={t.id} className={`toast ${t.kind}`} role="status">
+          <div
+            key={t.id}
+            className={`toast ${t.kind}`}
+            role={t.kind === 'error' ? 'alert' : 'status'}
+            onMouseEnter={() => pause(t.id)}
+            onMouseLeave={() => schedule(t.id)}
+            onFocus={() => pause(t.id)}
+            onBlur={() => schedule(t.id)}
+          >
             <Icon name={t.kind === 'success' ? 'check' : t.kind === 'error' ? 'alert' : 'info'} size={15} />
             <span className="toast-message">{t.message}</span>
             <button
               type="button"
               className="toast-close"
               aria-label="Dismiss notification"
-              onClick={() => setToasts((x) => x.filter((y) => y.id !== t.id))}
+              onClick={() => dismiss(t.id)}
             >
               <Icon name="x" size={13} />
             </button>
@@ -792,7 +835,7 @@ export function CodeBlock({ code, label }: { code: string; label?: string }) {
           <Icon name={copied ? 'check' : 'copy'} size={13} /> {copied ? 'Copied' : 'Copy'}
         </button>
       </div>
-      <pre aria-label={label ?? 'Code sample'}><code>{code}</code></pre>
+      <pre role="group" aria-label={label ?? 'Code sample'}><code>{code}</code></pre>
     </div>
   );
 }

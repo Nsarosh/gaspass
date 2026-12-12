@@ -439,7 +439,7 @@ export function LineChart({
       <line x1={padL} y1={h - padB} x2={w - padR} y2={h - padB} stroke="var(--border)" strokeWidth="1" />
       <polyline points={line} fill="none" stroke="var(--brand)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
       {points.map((p, i) => (
-        <g key={`${p.label}-${i}`} aria-label={`${p.label}: ${formatChartNumber(p.value)}`}>
+        <g key={`${p.label}-${i}`}>
           <circle cx={x(i)} cy={y(p.value)} r="3.5" fill="var(--brand)" stroke="var(--surface)" strokeWidth="1.5" />
           <text x={x(i)} y={h - 7} textAnchor="middle" fill="var(--text-muted)" fontSize="11">
             {p.label}
@@ -502,7 +502,7 @@ export function BarChart({
         const x = x0 + i * (bw + gap);
         const y = h - padB - barH;
         return (
-          <g key={`${p.label}-${i}`} aria-label={p.title ?? `${p.label}: ${formatChartNumber(p.value)}${valueSuffix}`}>
+          <g key={`${p.label}-${i}`}>
             <rect x={x} y={y} width={bw} height={barH} rx={3} fill={p.color ?? 'var(--brand)'} opacity={0.9} />
             <text x={x + bw / 2} y={y - 6} textAnchor="middle" fill="var(--text)" fontSize="11" fontWeight="600">
               {formatChartNumber(p.value)}

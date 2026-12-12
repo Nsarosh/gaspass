@@ -54,6 +54,30 @@
       try {
         var t = localStorage.getItem('gaspass-theme');
         if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+        // Preconnect to the RPC origin only when this session will
+        // read the chain (saved live choice, or the build's live
+        // default stamped by vite.config.ts). Demo attempts no RPC
+        // connection at all — not even a TLS handshake — so the
+        // demo banner's "no RPC connection is attempted" stays
+        // literally true. A saved RPC override preconnects to its
+        // own origin instead of the default Atlantic endpoint.
+        var savedSource = localStorage.getItem('gaspass-data-source');
+        var defaultMeta = document.querySelector('meta[name="gaspass-data-source-default"]');
+        var effectiveSource = (savedSource === 'live' || savedSource === 'demo')
+          ? savedSource
+          : (defaultMeta && defaultMeta.getAttribute('content'));
+        if (effectiveSource === 'live') {
+          var rpcOrigin = 'https://atlantic.dplabs-internal.com';
+          try {
+            var override = localStorage.getItem('gaspass-rpc-url');
+            if (override) rpcOrigin = new URL(override).origin;
+          } catch (e2) { /* invalid override — app validation reports it */ }
+          var pre = document.createElement('link');
+          pre.rel = 'preconnect';
+          pre.href = rpcOrigin;
+          pre.crossOrigin = 'anonymous';
+          document.head.appendChild(pre);
+        }
       } catch (e) { /* storage unavailable — keep the dark default */ }
     </script>
   </head>
