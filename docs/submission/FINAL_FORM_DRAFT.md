@@ -1,19 +1,23 @@
 # GasPass — Final Submission Form Draft (paste-ready, NOT submitted)
 
-Updated 2026-12-12 (Round 10 Sergeant 3 final check on Round 9
-integration base `5f1566d`; Round 4 final rehearsal pack base) —
+Updated 2026-12-12 (post-Round-25 Sergeant 3 re-check on base
+`13a85b5`; Round 10 final check / Round 4 rehearsal pack before) —
 paste-ready update of the Phase 8.5.98 draft. **The submission form
 has NOT been submitted.** Organizer email status (honest): an email
 was sent 2026-12-12 ~03:22 Asia/Dhaka to code@pharos.xyz requesting
 willPay payer registration + Track 1 funding (~200 PROS) guidance;
-Gmail read-only re-checks 2026-12-12 ~05:23, ~08:36 and ~09:12
-Asia/Dhaka found **no reply yet** (only the sent message plus npm
-publish notices, latest `gaspass-sdk@0.1.6` 2026-12-12 ~09:03
-Asia/Dhaka; no organizer reply,
-registration, or funding is claimed, and no PROS/PHRS will be sent
-for it until organizers confirm the address/process). Competitor
-delta re-scan 2026-12-12 ~09:14 Asia/Dhaka: zero movement in the
-visible public field (see `reports/COMPETITOR_SCAN_2026-12-12.md`).
+Gmail read-only re-checks 2026-12-12 ~05:23, ~08:36, ~09:12 and
+~14:47 Asia/Dhaka found **no reply yet** (searches `code@pharos.xyz
+OR pharos` and `from:pharos.xyz`: only our sent 2026-12-12 03:22
+Asia/Dhaka message; no organizer reply, registration, or funding is
+claimed, and no PROS/PHRS will be sent for it until organizers
+confirm the address/process). Competitor delta re-scan 2026-12-12
+~14:47 Asia/Dhaka: field moved — union 39 repos (38 excl. ours);
+`hackid02/pharos-lanes` shipped demo-v1 + README counts/reproduce
+up front (pushed 06:55Z) and `onlyjepe/pharos-gasless-track1`
+landed its Track 1 TargetedSponsor commit (03:31Z); ours remains
+most recently pushed (07:35Z). See
+`reports/COMPETITOR_SCAN_2026-12-12.md` (post-Round-25 section).
 Node floor is stated uniformly as ≥ 20.19 (the judge-repro/engines
 floor) and the SDK import/install name is the published
 `gaspass-sdk` everywhere on the judge path.

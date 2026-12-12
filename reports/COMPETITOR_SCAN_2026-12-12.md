@@ -122,3 +122,42 @@ visible field. Field shape and caveat unchanged: modal Track 2
 preflight-guard/monitor, smaller willPay policy set, very few
 ERC-4337 paymasters; search-API visibility is not the participant
 list, and the Dec 16 re-check remains worthwhile.
+
+## Post-Round-25 delta re-scan — 2026-12-12 ~14:47 Asia/Dhaka (08:47Z)
+
+Same six unauthenticated GitHub search queries, same method
+(Sergeant 3, base `13a85b5`, Round 25; public metadata/README only,
+no code copied, no contact). **Delta: the field moved — the earlier
+"zero movement" no longer holds.** Union **39 repos** (38 excluding
+`Nsarosh/gaspass`, was 38/37); per-query totals: `pharos gasless`
+**32** (was 31), `pharos willPay` **8** (was 7), `pharos paymaster`
+5, `Build Gasless on Pharos` **10** (was 9), `pharos sponsored
+transaction` 2, `pharos sponsor guard` 11.
+
+- `hackid02/pharos-lanes` (still the strongest visible Track 2
+  entry) pushed 2026-12-12T06:55:17Z: README now leads with
+  "**72 tests** · `npm run reproduce`: 16 of 16 steps" and a
+  **demo video (1:56, narrated, captioned)** release `demo-v1`
+  (06:39Z), plus Inspector screenshot/Open Graph tags. Lesson
+  adopted, not copied: GasPass README now carries its own
+  counts + `./judge-repro.sh` + demo-v6 line on the first screen.
+  Their scope remains diagnostics/preflight for native `0x53`
+  (no ERC-4337 paymaster, no quota-reservation accounting).
+- `onlyjepe/pharos-gasless-track1` (watch item) landed its first
+  substantive commit 2026-12-12T03:31:31Z: Track 1
+  `TargetedSponsor` willPay contract (allowlist + per-user quota +
+  fee band + voucher replay check), tests, boundary scripts and
+  on-chain evidence; deployed v3 on Atlantic. No demo video, no
+  npm package, no dashboard in the visible README. This is the
+  clearest visible Track 1 willPay competitor so far — our native
+  `0x53` own-sponsor remains registration/funding-gated, so the
+  honest-limit disclosure stays load-bearing.
+- Next most recent competitor pushes unchanged from Dec 11 evening
+  (`Zerox1001/pharos-sponsor-guard` 18:46Z,
+  `andiPangeranm142/pharos-quotaguard` 18:27Z). Stars/forks ~0
+  across the field. Ours is again the most recently pushed repo
+  (`Nsarosh/gaspass` 2026-12-12T07:35:18Z, Round 25).
+- Caveat unchanged: search-API visibility is not the participant
+  list; Dec 16 re-check remains worthwhile. Organizer reply check
+  (same time, Gmail read-only): **no reply** from `code@pharos.xyz`
+  / `pharos.xyz` — only our sent 2026-12-12 03:22 Asia/Dhaka email.

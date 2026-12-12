@@ -14,6 +14,13 @@ under per-policy caps, quota dimensions, reservations, and a
 self-defending controller, with reserve-inclusive postOp accounting
 that an evaluator can verify wei-exactly, offline.
 
+**Foundry 1,891 · SDK 649 · app 1,130 · detector 420 · intelligence 59 ·
+monitor 72** (all green at HEAD `13a85b5`) · **`./judge-repro.sh`**
+re-derives the headline claims offline, no keys · **▶ [Demo video v6
+(2:49, captioned)](https://github.com/Nsarosh/gaspass/releases/tag/demo-v6)**
+(recording counts at `197068b` disclosed below; current counts are the
+ones in this line) · **npm `gaspass-sdk` v0.1.23**.
+
 ## Try it — no clone, no keys, no transaction (30 seconds)
 
 ```bash
@@ -92,9 +99,9 @@ node scripts/willpay-preview-matrix.mjs   # willPay exact-edge previews (offline
 **Demo video currency, stated plainly:** the current demo is v6
 (2:49, linked above), recorded at HEAD `197068b` with Foundry
 1,891/0/0, SDK 517/517, app 1,099/1,099 and npm `gaspass-sdk`
-v0.1.5 — matching the counts above at that HEAD. If counts move
-after `197068b`, disclose recording-vs-current rather than citing
-the video's counts as current. Demo v5 and earlier remain as
+v0.1.5. Counts have since moved (current: SDK 649, app 1,130,
+npm v0.1.23 at HEAD `13a85b5`), so cite the video's counts only as
+recording-time counts, never as current. Demo v5 and earlier remain as
 history only.
 
 **Finding your way around:** this repo carries 222 root-level Markdown
