@@ -30,6 +30,7 @@ const PAYMASTER = '0x3333333333333333333333333333333333333333' as Address;
 const CONTROLLER = '0x4444444444444444444444444444444444444444' as Address;
 const ACCOUNT = '0x5555555555555555555555555555555555555555' as Address;
 const OTHER = '0x6666666666666666666666666666666666666666' as Address;
+const REGISTRY = '0x7777777777777777777777777777777777777777' as Address;
 const NOW = 1_750_000_000n;
 
 type Record_ = Record<string, unknown>;
@@ -69,7 +70,15 @@ function makeClient(state: Partial<FakeState> = {}) {
     ...state,
   };
   const publicClient = {
+    // Chain/contract identity surface (improve2 S1): live Atlantic
+    // chain id, code everywhere, coherent unit bindings.
+    getChainId: async () => 688689,
+    getCode: async () => '0x6000',
     readContract: async ({ functionName }: { functionName: string }) => {
+      if (functionName === 'registry') return REGISTRY;
+      if (functionName === 'paymaster') return PAYMASTER;
+      if (functionName === 'reservation') return RESERVATION;
+      if (functionName === 'streamController') return CONTROLLER;
       if (functionName === 'getReservation') {
         if (st.current === null) throw new Error('ReservationNotFound');
         return st.current;
@@ -90,6 +99,7 @@ function makeClient(state: Partial<FakeState> = {}) {
   const walletClient = {
     account: { address: ACCOUNT },
     chain: undefined,
+    getChainId: async () => 688689,
     writeContract: async ({ functionName }: { functionName: string }) => {
       st.writes.push(functionName);
       st.onWrite?.(functionName);
@@ -341,12 +351,16 @@ describe('checkpointLinkedStream identity read-back', () => {
 
   function clients(stream: unknown) {
     const publicClient = {
+      getChainId: async () => 688689,
+      getCode: async () => '0x6000',
       readContract: async ({ functionName }: { functionName: string }) =>
         functionName === 'streamOf'
           ? STREAM_ID
           : functionName === 'getStream'
             ? stream
-            : CONTROLLER,
+            : functionName === 'registry'
+              ? REGISTRY
+              : CONTROLLER,
       waitForTransactionReceipt: async () => ({
         status: 'success',
         transactionHash: HASH,
@@ -357,6 +371,7 @@ describe('checkpointLinkedStream identity read-back', () => {
     const walletClient = {
       account: { address: ACCOUNT },
       chain: undefined,
+      getChainId: async () => 688689,
       writeContract: async () => HASH,
     } as unknown as WalletClient;
     return {

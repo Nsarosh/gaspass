@@ -339,6 +339,10 @@ export class GasPass {
       paymasterAddress: this.cfg.paymasterAddress,
       defaultTtlSeconds: this.cfg.reservation.ttlSeconds,
       chain: this.cfg.chain,
+      // Standalone write paths default to Atlantic; the main client
+      // explicitly passes its configured chain so custom-chain
+      // deployments keep working while identity is still verified live.
+      expectedChainId: this.cfg.chainId,
     });
     this.reservationClientCache = { address, client };
     return client;
@@ -410,6 +414,7 @@ export class GasPass {
       policyId: this.cfg.policyId,
       accountAddress: this.cfg.accountAddress,
       chain: this.cfg.chain,
+      expectedChainId: this.cfg.chainId,
     });
   }
 

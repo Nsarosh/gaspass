@@ -343,6 +343,8 @@ beforeAll(async () => {
     accountAddress: d.accountAddress,
     paymasterAddress: d.paymasterAddress,
     chain: d.publicClient.chain,
+    // Standalone writes default to Atlantic; anvil opts in explicitly (improve2 S1).
+    expectedChainId: 31337,
   });
 
   // A stream accruing 1 ETH/s, cap 10 ETH, starting now: even one

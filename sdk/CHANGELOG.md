@@ -1,5 +1,23 @@
 # Changelog — `gaspass-sdk`
 
+## Unreleased
+
+- Standalone reservation/stream write chain identity is no longer
+  caller-supplied: `GasPassReservationClient` writes and
+  `checkpointLinkedStream` verify live `eth_chainId` on both
+  clients against the expected chain (Pharos Atlantic 688689 by
+  default; other chains opt in explicitly via the new additive
+  `expectedChainId` config — a `chain` object alone refuses with a
+  migration error), require code at the ledger/paymaster/registry/
+  controller addresses, and require coherent unit bindings
+  (`reserve()` needs `paymaster.reservation() == ledger` on the
+  same registry/stream-controller, re-checked after mining;
+  lifecycle cleanup deliberately does not, so unwiring cannot trap
+  reservations; checkpoint re-reads link/controller after mining).
+  Writes are bound to the verified chain object, never a
+  wallet-chosen chain. The main `GasPass` client passes its
+  configured chainId through. +42 tests.
+
 ## 0.1.24 — 2026-12-12
 
 - Reservation + stream-checkpoint read/write integrity:
