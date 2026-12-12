@@ -165,7 +165,7 @@ export const TEST_EVIDENCE = {
     proof: '77/77',
     hardening: '93/93',
     simulation: '19/19',
-    note: 'Current app battery: 1,065/1,065 checks (411 baseline: 21 optimizer + 7 rejections + 49 intelligence + 145 live-evidence + 77 proof-evidence + 93 hardening + 19 simulation; + aiIntelligence 89 + copilot 124 + detectorFeed 104 + judgePath 19 + runway 12 + uxFeatures 54 + uxAudit 19 + playground 106 + hex 45 + liveFreshness 21 + uxRound5 21 + sponsorRisk 40), typecheck exit 0, build exit 0.',
+    note: 'Current app battery: 1,099/1,099 checks (411 baseline: 21 optimizer + 7 rejections + 49 intelligence + 145 live-evidence + 77 proof-evidence + 93 hardening + 19 simulation; + aiIntelligence 89 + copilot 124 + detectorFeed 104 + judgePath 19 + runway 12 + uxFeatures 54 + uxAudit 19 + playground 106 + hex 45 + liveFreshness 21 + uxRound5 21 + sponsorRisk 40 + judgeGuide 34), typecheck exit 0, build exit 0.',
   },
   source: 'Current gate counts (2026-12-11 improve sprint; SDK/app current battery)',
 } as const;

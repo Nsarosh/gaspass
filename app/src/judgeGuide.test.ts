@@ -1,0 +1,172 @@
+/**
+ * judgeGuide.test.ts — Round 8 S3: judge narrative, architecture
+ * diagram data, and FAQ search honesty + ranking rules.
+ *   node src/judgeGuide.test.ts
+ */
+import {
+  ARCH_EDGES,
+  ARCH_NODES,
+  ARCH_STATUS_LABEL,
+  FAQ_CATEGORIES,
+  FAQ_ENTRIES,
+  JUDGE_NARRATIVE,
+  archColumns,
+  parseGuideDeepLink,
+  searchFaq,
+  tokenize,
+} from './judgeGuide.ts';
+
+let passed = 0;
+let failed = 0;
+const failures: string[] = [];
+function check(name: string, cond: boolean): void {
+  if (cond) passed += 1;
+  else {
+    failed += 1;
+    failures.push(`FAIL: ${name}`);
+  }
+}
+const topId = (q: string, cat?: Parameters<typeof searchFaq>[1]) =>
+  searchFaq(q, cat)[0]?.entry.id;
+
+/* ---- Narrative: 3 acts, each bounded and linked ---- */
+check('narrative has exactly 3 acts (problem, bound, proof)',
+  JUDGE_NARRATIVE.length === 3 &&
+    JUDGE_NARRATIVE[0].step.includes('problem') &&
+    JUDGE_NARRATIVE[1].step.includes('bound') &&
+    JUDGE_NARRATIVE[2].step.includes('proof'));
+check('every act states what it does not claim',
+  JUDGE_NARRATIVE.every((a) => a.notClaimed.startsWith('Not claimed:') && a.notClaimed.length > 40));
+check('narrative names the uncomfortable limits, not softened',
+  JUDGE_NARRATIVE[0].notClaimed.includes('organizer-gated') &&
+    JUDGE_NARRATIVE[1].notClaimed.includes('advisory-only') &&
+    JUDGE_NARRATIVE[2].notClaimed.includes('direct handleOps') &&
+    JUDGE_NARRATIVE[2].notClaimed.includes('no indexer'));
+check('narrative links: external are repo https, internal are hash routes',
+  JUDGE_NARRATIVE.every((a) =>
+    a.external
+      ? a.href.startsWith('https://github.com/Nsarosh/gaspass/blob/main/')
+      : a.href.startsWith('#/'),
+  ));
+check('narrative never claims production readiness or a public bundler',
+  JUDGE_NARRATIVE.every((a) =>
+    !/production-ready|public bundler (is|was) (live|proven)/i.test(`${a.body} ${a.title}`),
+  ));
+
+/* ---- Architecture: integrity + honest statuses ---- */
+const nodeIds = new Set(ARCH_NODES.map((n) => n.id));
+check('architecture node ids are unique', nodeIds.size === ARCH_NODES.length);
+check('every edge connects existing nodes and is labelled',
+  ARCH_EDGES.every((e) => nodeIds.has(e.from) && nodeIds.has(e.to) && e.label.length > 2 && e.from !== e.to));
+check('every node has role, detail, boundary, and a known status',
+  ARCH_NODES.every((n) =>
+    n.role.length > 3 && n.detail.length > 60 && n.boundary.length > 40 &&
+    ARCH_STATUS_LABEL[n.status].length > 0,
+  ));
+check('diagram covers agent, SDK, transport, EntryPoint, paymaster, registry, quota, defender, target, detector, dashboard',
+  ['agent', 'sdk', 'transport', 'entrypoint', 'paymaster', 'registry', 'quota', 'defender', 'target', 'detector', 'dashboard']
+    .every((id) => nodeIds.has(id)));
+check('transport node is honestly unproven (no public bundler)',
+  ARCH_NODES.find((n) => n.id === 'transport')?.status === 'unproven');
+check('quota node is off-scoped (advisory-only), detector+dashboard read-only',
+  ARCH_NODES.find((n) => n.id === 'quota')?.status === 'off-scoped' &&
+    ARCH_NODES.find((n) => n.id === 'detector')?.status === 'read-only' &&
+    ARCH_NODES.find((n) => n.id === 'dashboard')?.status === 'read-only');
+check('defender boundary keeps R-23/streams scoping attached',
+  (ARCH_NODES.find((n) => n.id === 'defender')?.boundary ?? '').includes('R-23'));
+check('columns are contiguous from 0 and contain every node once',
+  (() => {
+    const cols = archColumns();
+    const flat = cols.flat();
+    return cols.length === 5 && cols.every((c) => c.length > 0) &&
+      flat.length === ARCH_NODES.length &&
+      new Set(flat.map((n) => n.id)).size === ARCH_NODES.length;
+  })());
+check('flow order: agent/SDK before EntryPoint before paymaster before target',
+  (() => {
+    const col = (id: string) => ARCH_NODES.find((n) => n.id === id)?.column ?? -1;
+    return col('agent') < col('entrypoint') && col('sdk') < col('entrypoint') &&
+      col('entrypoint') < col('paymaster') && col('paymaster') < col('target');
+  })());
+
+/* ---- FAQ content: sourced, categorised, limitations attached ---- */
+check('FAQ has at least 14 entries with unique ids',
+  FAQ_ENTRIES.length >= 14 && new Set(FAQ_ENTRIES.map((e) => e.id)).size === FAQ_ENTRIES.length);
+check('every FAQ entry names a repo source document',
+  FAQ_ENTRIES.every((e) => /^(docs|sdk)\//.test(e.source) || e.source.endsWith('.md')));
+check('every FAQ category is used and every entry category is known',
+  FAQ_CATEGORIES.every((c) => FAQ_ENTRIES.some((e) => e.category === c)) &&
+    FAQ_ENTRIES.every((e) => FAQ_CATEGORIES.includes(e.category)));
+check('FAQ keeps R-23, advisory-only, MED-1, no-bundler, no-audit limits',
+  (() => {
+    const all = FAQ_ENTRIES.map((e) => `${e.question} ${e.answer}`).join('\n');
+    return all.includes('R-23') && all.includes('advisory-only') &&
+      all.includes('MED-1') && /no public bundler/i.test(all) &&
+      /[Nn]o independent external audit/.test(all);
+  })());
+check('FAQ never upgrades limits: no production-ready / live-bundler / live-native claim',
+  FAQ_ENTRIES.every((e) =>
+    !/is production-ready|bundler (is|was) proven live|live native sponsorship (is|was) (live|proven)/i
+      .test(e.answer),
+  ));
+
+/* ---- Search: ranking, synonyms, AND semantics, empty states ---- */
+check('empty query returns all entries in authored order, score 0',
+  (() => {
+    const r = searchFaq('');
+    return r.length === FAQ_ENTRIES.length &&
+      r.every((x, i) => x.entry.id === FAQ_ENTRIES[i].id && x.score === 0);
+  })());
+check('whitespace/punctuation-only query behaves as empty',
+  searchFaq('  ?! ').length === FAQ_ENTRIES.length);
+check('“bundler” ranks the no-bundler answer first',
+  topId('bundler') === 'no-bundler');
+check('“streams” and “r-23” both rank the R-23 answer first',
+  topId('streams') === 'streams-r23' && topId('r-23') === 'streams-r23');
+check('synonym: “hacked sponsor” finds the compromised-key answer',
+  topId('hacked sponsor') === 'sponsor-key-compromised');
+check('synonym: “install” finds quickstart/npm answers',
+  ['run-quickstart', 'npm-sdk'].includes(topId('install') ?? ''));
+check('multi-token AND: “quota concurrent” matches, “quota banana” does not',
+  searchFaq('quota concurrent').length > 0 && searchFaq('quota banana').length === 0);
+check('no match returns [] — never a guessed closest answer',
+  searchFaq('banana').length === 0 && searchFaq('zzzzqq').length === 0);
+check('category filter restricts before ranking',
+  searchFaq('', 'Limits').every((r) => r.entry.category === 'Limits') &&
+    searchFaq('bundler', 'Why').every((r) => r.entry.category === 'Why'));
+check('question match outranks answer-only match',
+  (() => {
+    const r = searchFaq('verify');
+    return r.length > 1 && r[0].score > r[r.length - 1].score;
+  })());
+check('results are sorted by descending score',
+  (() => {
+    const r = searchFaq('gas');
+    return r.every((x, i) => i === 0 || r[i - 1].score >= x.score);
+  })());
+check('tokenize folds r-23 and strips punctuation',
+  JSON.stringify(tokenize('R-23, streams!')) === JSON.stringify(['r23', 'streams']));
+
+/* ---- Deep links ---- */
+check('deep link: faq with query parses',
+  JSON.stringify(parseGuideDeepLink('#/overview?guide=faq&q=bundler')) ===
+    JSON.stringify({ target: 'faq', query: 'bundler' }));
+check('deep link: architecture without query parses',
+  JSON.stringify(parseGuideDeepLink('#/overview?guide=architecture')) ===
+    JSON.stringify({ target: 'architecture' }));
+check('deep link: unknown guide / no query string returns null (never guesses)',
+  parseGuideDeepLink('#/overview?guide=banana') === null &&
+    parseGuideDeepLink('#/overview') === null &&
+    parseGuideDeepLink('#/proof?tab=userops') === null);
+
+if (failed > 0) {
+  throw new Error(
+    `judgeGuide.test.ts: ${failed} check(s) failed, ${passed} passed:\n${failures.join('\n')}`,
+  );
+}
+console.log(
+  `judgeGuide.test.ts: all ${passed} checks passed — 3-act narrative with ` +
+    'not-claimed boundaries, architecture integrity + honest statuses, ' +
+    `${FAQ_ENTRIES.length} sourced FAQ entries, ranked synonym search with ` +
+    'AND semantics and honest empty results, guide deep links.',
+);

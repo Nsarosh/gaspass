@@ -6,6 +6,22 @@ with a first-screen proof/judge-path header and LIVE/DEMO/UNKNOWN
 labelling. Treat every PNG below as a dated capture, never as current
 state; the live read-only dashboard is https://nsarosh.github.io/gaspass/.
 
+## Round 8 judge-guide set (demo-labelled, 2026-12-12)
+
+Captured 2026-12-12 from a local production build in DEMO mode
+(sample data, labelled in-frame). The narrative/architecture/FAQ
+content is static documentation, identical in live mode; no live
+values are claimed by these frames. Report:
+`app/docs/UI_UX_ROUND8_S3.md`.
+
+| File | State |
+|---|---|
+| `app/docs/screenshots/round8/judge-narrative-desktop-demo.png` (1440×900) | Overview “GasPass in 60 seconds” 3-act narrative, DEMO. |
+| `app/docs/screenshots/round8/architecture-diagram-desktop-demo.png` (1440×900) | Architecture diagram, transport node selected (“Unproven live” boundary visible), DEMO. |
+| `app/docs/screenshots/round8/faq-search-bundler-desktop-demo.png` (1440×900) | FAQ search via deep link `?guide=faq&q=bundler`, no-bundler answer open, DEMO. |
+| `app/docs/screenshots/round8/architecture-mobile-demo.png` (390×844) | Architecture diagram stacked, DEMO. |
+| `app/docs/screenshots/round8/faq-search-mobile-demo.png` (390×844) | FAQ search `q=streams`, no horizontal overflow, DEMO. |
+
 ## Current (Round 5, live chain reads, 2026-12-12)
 
 Captured 2026-12-12 from a local production build of the Round 5 S2

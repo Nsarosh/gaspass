@@ -29,7 +29,7 @@
  * - Security status is NEVER "Protected" while the state is unknown
  *   (demo / unverified / disconnected all render UNKNOWN).
  */
-import { useMemo, useState } from 'react';
+import { Suspense, lazy, useMemo, useState } from 'react';
 import { NoQueryError, useLoad } from '../hooks';
 import { exactValueTitle, formatCount, formatWei, formatWeiShort } from '../format';
 import {
@@ -49,6 +49,19 @@ import { FirstScreenProof } from '../components/FirstScreenProof';
 import { JudgeChecklist } from '../components/JudgeChecklist';
 import { computeRunway, recordedBurnSamplesWei, recordedDeposits } from '../runway';
 import type { ScreenProps } from './common';
+
+/* Round 8 S3: judge narrative + architecture diagram + FAQ search are
+ * a lazy chunk — the FAQ/diagram data must not weigh down first paint
+ * of the proof strip above them. */
+const JudgeNarrative = lazy(() =>
+  import('../components/JudgeGuide').then((m) => ({ default: m.JudgeNarrative })),
+);
+const ArchitectureDiagram = lazy(() =>
+  import('../components/JudgeGuide').then((m) => ({ default: m.ArchitectureDiagram })),
+);
+const FaqSearch = lazy(() =>
+  import('../components/JudgeGuide').then((m) => ({ default: m.FaqSearch })),
+);
 
 type Range = '7' | '14';
 
@@ -244,7 +257,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
     <div>
       <div className="page-head">
         <h1>Overview</h1>
-        <p>Operational summary — posture first, then budget ledgers and evidence. Current state, snapshot record, and verified deployment are separate axes.</p>
+        <p>Bounded gas sponsorship for Pharos Atlantic: caps and reservations bound the worst case before execution, settlement reconciles to the wei after. Posture first, then the 60-second story, architecture, budget ledgers, evidence — and a searchable FAQ. Current state, snapshot record, and verified deployment are separate axes.</p>
       </div>
 
       {/* First-visit judge checklist: after the h1 so the heading
@@ -259,6 +272,11 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
         connectionLoading={connection.loading}
         blockNumber={connection.data?.blockNumber}
       />
+
+      <Suspense fallback={<div className="metric-grid section-gap"><SkeletonCard /></div>}>
+        <JudgeNarrative />
+        <ArchitectureDiagram />
+      </Suspense>
 
       {/* Water-level / runway: recorded deposits + realised burn, honest UNKNOWN. */}
       {!demo ? (
@@ -806,6 +824,12 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
           </Card>
         </>
       ) : null}
+
+      {/* FAQ search renders even when chain reads fail — a judge with a
+          dead RPC still gets the answers and their limits. */}
+      <Suspense fallback={<div className="metric-grid section-gap"><SkeletonCard /></div>}>
+        <FaqSearch />
+      </Suspense>
     </div>
   );
 }
