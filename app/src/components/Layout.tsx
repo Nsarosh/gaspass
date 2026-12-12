@@ -664,7 +664,7 @@ export function Layout({
                 type="button"
                 className={`nav-item${route === item.id ? ' active' : ''}`}
                 aria-current={route === item.id ? 'page' : undefined}
-                aria-label={item.label}
+                aria-label={collapsed ? item.label : undefined}
                 title={collapsed ? item.label : undefined}
                 onClick={() => {
                   onNavigate(item.id);
@@ -699,7 +699,7 @@ export function Layout({
             <span className="nav-icon"><Icon name="check" /></span>
             <span className="nav-label">Judge checklist · 2 min</span>
           </button>
-          <button type="button" className="nav-item" onClick={onToggleCollapse} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed} aria-controls="primary-nav" title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
+          <button type="button" className="nav-item" onClick={onToggleCollapse} aria-label={collapsed ? 'Expand sidebar' : undefined} aria-expanded={!collapsed} aria-controls="primary-nav" title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
             <span className="nav-icon"><Icon name="chevron" /></span>
             <span className="nav-label">{collapsed ? 'Expand' : 'Collapse'}</span>
           </button>

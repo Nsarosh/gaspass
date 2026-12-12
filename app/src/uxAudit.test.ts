@@ -74,7 +74,7 @@ check('drawer focuses its close button on open',
   layout.includes('sidebarCloseRef.current?.focus()'));
 check('drawer traps Tab while open', layout.includes("e.key !== 'Tab'"));
 check('nav items keep an accessible name when collapsed',
-  layout.includes('aria-label={item.label}'));
+  layout.includes('aria-label={collapsed ? item.label : undefined}'));
 check('collapse hidden in the mobile drawer', css.includes('.sidebar-foot{display:none}'));
 
 /* States + stale copy. */

@@ -78,6 +78,6 @@ check('demo v7 uploaded (167s, release/asset/bytes/sha256), recording counts at 
   demoClaim.demo.renderedApp === '1099/1099' &&
   demoClaim.demo.currentFoundry === '1942/0/0' &&
   demoClaim.demo.currentSdk === '808/808' &&
-  demoClaim.demo.currentApp === '1492/1492');
+  demoClaim.demo.currentApp === '1523/1523');
 console.log(`claims: ${pass} pass, ${fail} fail (${claims.claims.length} claims)`);
 process.exit(fail ? 1 : 0);

@@ -3885,3 +3885,94 @@ html[data-theme='dark'] .brand-mark{background:#000000;color:#ffffff}
 html[data-theme='dark'] .sidebar-close{color:#000000}
 .env-bar.env-expanded .env-summary{
   border-radius:var(--radius-lg) var(--radius-lg) 0 0}
+
+/* ---- cinematic integration fixes (S1+S2+S3 merge) ---- */
+/* Editorial grid children default to asymmetric offset columns;
+   explicit .editorial-col-* helpers still win by specificity order
+   below. Single-child grids span full width. */
+.editorial-grid>*{grid-column:1/-1;min-width:0}
+.editorial-grid>:first-child:not(:only-child){grid-column:1/8}
+.editorial-grid>:nth-child(2){grid-column:8/-1}
+.editorial-grid.cols-2>:first-child:not(:only-child){grid-column:1/7}
+.editorial-grid.cols-2>:nth-child(2){grid-column:7/-1}
+.editorial-grid>.editorial-col-wide{grid-column:1/8}
+.editorial-grid>.editorial-col-narrow{grid-column:9/-1}
+.editorial-grid>.editorial-col-offset{grid-column:3/11}
+.editorial-grid>.editorial-col-full{grid-column:1/-1}
+@media(max-width:900px){
+  .editorial-grid>*{grid-column:1/-1 !important}
+}
+/* .hero-figure is also used for verdict/metric figures (S2/S3):
+   in text/numeric contexts it is type, not a media box. */
+p.hero-figure,.hero-figure.num,.premium-hero-value.hero-figure,
+.stat-value.hero-figure,.metric-card.hero-figure{
+  background:transparent;border:0;border-radius:0;overflow:visible;
+  color:inherit}
+.metric-card.hero-figure .metric-value{font-size:clamp(34px,4vw,52px)}
+/* Panel descendant ink: remap theme vars inside cinematic/inverse
+   panels so labels, tables, badges and provenance stay readable. */
+.cinematic-panel{
+  --text:#ffffff;--text-secondary:#d4d4d4;--text-muted:#a3a3a3;
+  --border:#262626;--border-strong:#404040;--elevated:#171717;
+  --surface:#0a0a0a;--m-panel:#0a0a0a;--m-line:#262626;color:#ffffff}
+.inverse-panel{
+  --text:var(--inverse-text);--text-secondary:var(--inverse-muted);
+  --text-muted:var(--inverse-muted);--border:var(--inverse-border);
+  --border-strong:var(--inverse-muted);--elevated:transparent;
+  --surface:transparent;--m-panel:transparent;
+  --m-line:var(--inverse-border);color:var(--inverse-text)}
+.cinematic-panel .secondary,.cinematic-panel .muted,
+.cinematic-panel .premium-label,.cinematic-panel .premium-sub,
+.cinematic-panel .kv-label,.cinematic-panel .card-sub,
+.cinematic-panel .section-sub,.cinematic-panel .stat-label,
+.cinematic-panel .metric-label,.cinematic-panel .metric-sub,
+.cinematic-panel .stat-sub{color:#a3a3a3}
+.cinematic-panel .premium-value,.cinematic-panel .kv-value,
+.cinematic-panel .premium-hero-value{color:#ffffff}
+.inverse-panel .secondary,.inverse-panel .muted,
+.inverse-panel .premium-label,.inverse-panel .premium-sub,
+.inverse-panel .kv-label,.inverse-panel .card-sub,
+.inverse-panel .section-sub,.inverse-panel .stat-label,
+.inverse-panel .metric-label,.inverse-panel .metric-sub,
+.inverse-panel .stat-sub{color:var(--inverse-muted)}
+.inverse-panel .premium-value,.inverse-panel .kv-value,
+.inverse-panel .premium-hero-value{color:var(--inverse-text)}
+.cinematic-panel .premium-src,.inverse-panel .premium-src{
+  background:transparent;border-color:var(--border);color:var(--text-muted)}
+.cinematic-panel table.data td,.inverse-panel table.data td{
+  color:var(--text-secondary);border-bottom-color:var(--border)}
+.cinematic-panel table.data thead th,.inverse-panel table.data thead th{
+  color:var(--text-muted);border-bottom-color:var(--text)}
+.cinematic-panel .premium-jump,.inverse-panel .premium-jump{
+  color:var(--text-secondary);border:1px solid var(--border)}
+.cinematic-panel code,.inverse-panel code{color:inherit}
+.table-wrap.cinematic-panel{padding:clamp(16px,2.5vw,32px)}
+details.cinematic-panel>summary{color:#ffffff;cursor:pointer}
+.card.cinematic-panel{padding:clamp(24px,4vw,48px)}
+/* Overview hero: wordmark carries scale; semantic h1 stays a label. */
+.premium-page-head.inverse-panel{margin-top:0}
+.premium-page-head.inverse-panel h1{
+  font-family:var(--font-mono);font-size:13px;font-weight:600;
+  letter-spacing:var(--tracking-eyebrow);text-transform:uppercase;
+  color:var(--inverse-muted);margin-top:14px;max-width:none}
+.premium-page-head.inverse-panel p{color:var(--inverse-muted)}
+/* Combined cinematic+inverse panels must actually paint inverse. */
+.cinematic-panel.inverse-panel{
+  background:var(--inverse-bg);color:var(--inverse-text);
+  border-color:var(--inverse-border)}
+.premium-proof-ledger.cinematic-panel.inverse-panel,
+.kv-grid.cinematic-panel.inverse-panel{background:var(--inverse-bg)}
+.badge.brand{background:transparent;color:var(--text);border-color:var(--brand)}
+/* Always-black cinematic panels (and light-theme inverse panels)
+   carry dark-ground state ink in both themes. */
+.cinematic-panel,html[data-theme='light'] .inverse-panel{
+  --brand:#2ebac6;--success:#2ebd85;--success-text:#3ed598;
+  --success-soft:rgba(46,189,133,.13);--warning:#e8b45c;
+  --warning-text:#eec27a;--warning-soft:rgba(232,180,92,.13);
+  --danger:#f6465d;--danger-text:#ff7a8a;
+  --danger-soft:rgba(246,70,93,.13);--info:#2ebac6;
+  --info-text:#6fd3de;--info-soft:rgba(46,186,198,.13)}
+.card.cinematic-panel{background:#050505;color:#ffffff}
+.card.cinematic-panel.inverse-panel{background:var(--inverse-bg);color:var(--inverse-text)}
+.cinematic-panel{--m-inset:#171717;--m-shadow:none}
+.inverse-panel{--m-inset:transparent;--m-shadow:none}

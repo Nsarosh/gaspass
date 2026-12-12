@@ -105,8 +105,9 @@ STALE = [
     "Two topologies are live",        # five topologies deployed
     "Nothing here has been submitted, emailed, uploaded, or hosted",  # hosted demo/demo v7/npm are live
     "780/780",                         # SDK is 808/808 (bug hunt 2026-12-12)
-    "1,470/1,470",                     # app is 1,492/1,492 (bug hunt)
-    "docs now cite 1,470",             # docs cite 1,492 (bug hunt)
+    "1,470/1,470",                     # app is 1,523/1,523 (bug hunt)
+    "docs now cite 1,470",             # docs cite 1,523 (cinematic)
+    "1,492/1,492",                     # app is 1,523/1,523 (modern +3, cinematic +28)
     "current Foundry 1,908",           # Foundry is 1,942/0/0 (lifecycle)
     "1,912/0/0",                      # Foundry is 1,942/0/0 (native-sponsor lifecycle)
     "published v0.1.28; previous v0.1.27 suite was 766",  # v0.1.29 published; v0.1.28 suite was 780

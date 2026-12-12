@@ -147,7 +147,7 @@ check('risk panel assesses against wall clock, not frozen mount clock',
   riskPanel.includes('const wallNow = BigInt(Math.floor(Date.now() / 1000));') &&
   riskPanel.includes('nowSeconds: effectiveNow'));
 check('error boundary fallback keeps the screen h1',
-  ui.includes('<h1>{this.props.screenName}</h1>'));
+  ui.includes('<h1 className="display-title">{this.props.screenName}</h1>'));
 
 console.log(`uxImprove2: ${passed} passed, ${failed} failed`);
 for (const f of failures) console.log(f);

@@ -20,7 +20,7 @@
   sanitizer, ERC-7677 clock/typo guards, detector fabrication
   gaps; paused-stream quota readers, unlimited-policy scoped-grant
   maxCost, QuotaProofSim chain guard. Foundry **1,912/0/0**,
-  SDK **808/808**, app **1,492/1,492**.
+  SDK **808/808**, app **1,523/1,523**.
 - `gaspass-sdk` v0.1.29 published on npm (owner plain-words
   approval; registry latest verified, clean-install smoke
   153 exports, npx preflight Decision 0 exit 0).
