@@ -6,7 +6,7 @@
 > `evidence/r23-closure/RESULT.md`, net outlay 0.126337 PHRS ≤ 0.15
 > cap). Current counts: Foundry 1,891/0/0 (119 suites), SDK 757/757,
 > app 1,446/1,446, detector 420/420, intelligence 59/59, monitor
-> 72/72; npm `gaspass-sdk@0.1.26`; current demo is v7 (2:47/167 s,
+> 72/72; npm `gaspass-sdk@0.1.27`; current demo is v7 (2:47/167 s,
 > https://github.com/Nsarosh/gaspass/releases/tag/demo-v7). `SUBMISSION_PROOF.md` is the claim→evidence
 > map. Everything below is preserved as dated history where it
 > conflicts with this note.

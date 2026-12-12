@@ -42,8 +42,7 @@ submission. Longer form with sources: `SUBMISSION_README.md`
   registration, or funding yet** — nothing in this repo claims
   organizer approval, and no funds will be sent for it until
   organizers confirm the address/process. SDK is published on npm as
-  `gaspass-sdk` (published latest v0.1.26; v0.1.27 repo prep staged,
-  not yet published); publication is a distribution channel, not an
+  `gaspass-sdk` (published latest v0.1.27, registry-verified 2026-12-12); publication is a distribution channel, not an
   audit or endorsement.
 - Hosted demo is live (https://nsarosh.github.io/gaspass/, read-only,
   LIVE read-only Atlantic RPC default; stream/trust UNCONFIGURED,
