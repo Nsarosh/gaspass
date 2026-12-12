@@ -4,7 +4,7 @@ name: CI
 #
 # Jobs mirror docs/QUICKSTART.md §3 exactly (same commands, same order
 # constraints). Read docs/CI.md for how to interpret results. Since
-# Phase 8.5.96 the Foundry suite is fully green (now 1,896 passed /
+# Phase 8.5.96 the Foundry suite is fully green (now 1,908 passed /
 # 0 failed / 0 skipped) and the Foundry job gates on exactly that:
 # any failure, any skip, or any lost passing test fails CI. A green
 # workflow therefore means every suite, Foundry included, passes.
@@ -293,12 +293,12 @@ jobs:
         run: python3 scripts/check_adversarial_gate.py
 
   foundry:
-    # Exact green gate (Phase 8.5.96): the suite is 1,896 passed /
+    # Exact green gate (Phase 8.5.96): the suite is 1,908 passed /
     # 0 failed / 0 skipped. The parser below fails CI on any failure,
     # any skip, any drop in passing count, a non-zero forge exit, or
     # an unparseable log — no continue-on-error, nothing hidden. The
     # full log is printed, summarised, and uploaded as an artifact.
-    name: Foundry (exact green gate — 1,896 passed / 0 failed / 0 skipped)
+    name: Foundry (exact green gate — 1,908 passed / 0 failed / 0 skipped)
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -334,7 +334,7 @@ jobs:
           import os, re, sys
 
           # Exact green gate (README.md "Test evidence",
-          # docs/QUICKSTART.md §3, docs/CI.md): 1,896 passed /
+          # docs/QUICKSTART.md §3, docs/CI.md): 1,908 passed /
           # 0 failed / 0 skipped since Phase 8.5.96. Passing may
           # grow with new tests (then raise MIN_PASSED in the same
           # commit); failed/skipped must stay exactly 0.

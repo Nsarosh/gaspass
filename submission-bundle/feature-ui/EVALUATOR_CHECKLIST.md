@@ -1,6 +1,6 @@
 # Evaluator Checklist — GasPass (Build Gasless on Pharos)
 
-Current at 2026-12-12 (Foundry 1,896/0/0, SDK 766/766, app 1,450/1,450,
+Current at 2026-12-12 (Foundry 1,908/0/0, SDK 766/766, app 1,450/1,450,
 detector 420/420, intelligence 59/59, monitor 72/72; ScopedAuthorization
 proof unit live AND full-stack unit live with registered grant, live
 scope discrimination, and op5 sponsored UserOp — five live UserOps
@@ -130,11 +130,11 @@ it exactly; it is not presented as GasPass contract execution.
 | Offline quickstart | `npm --prefix sdk install && npm --prefix sdk run example:quickstart` | Exact output in `docs/QUICKSTART.md` §1; exits non-zero if any asserted value drifts |
 | SDK suite | `forge build` first (artifacts in `out/`; Anvil on PATH), then `npm --prefix sdk test` — order in `docs/QUICKSTART.md` §3 | 766/766 |
 | Dashboard suite | `npm --prefix app install && npm --prefix app test` (Node ≥ 22.18) | 1,450/1,450 |
-| Contract suite | `forge test` | 1,896 passed / 0 failed / 0 skipped (120 suites), exit 0 |
+| Contract suite | `forge test` | 1,908 passed / 0 failed / 0 skipped (121 suites), exit 0 |
 | Detector suites | `python3 -m unittest discover -s detector/tests`, `python3 -m unittest discover -s detector/intelligence/tests`, and `python3 -m unittest discover -s detector/monitor/tests` | 420/420, 59/59, and 72/72 (adversarial 83/85, 2 honest expected-fails F3/F7) |
 | On-chain re-check | `eth_getTransactionReceipt` for the two hashes above; `remainingBudgetWei`/balance at block−1 vs receipt block | Wei-exact match with `evidence/challenge-sponsor/verification.json` |
 | Deployment record | `deployments/atlantic-testnet.json` (historical, commit `91998ce`, `verified: true`); `scripts/VerifyDeployment.s.sol` (historical result 24/0/0) | Historical evidence — not a claim of current RPC health or balances |
-| CI | `.github/workflows/ci.yml` (6 jobs: SDK, judge repro, app, clone-smoke, detector+monitor+adversarial, Foundry) | Foundry job is an exact green gate (passed ≥ 1,896, failed = 0, skipped = 0); SDK job also gates ABI drift (`scripts/check-abi-drift.mjs`), app job gates the built-shell CSP (`scripts/check-csp.mjs`), detector job gates the adversarial suite at its 83/85 F3/F7 baseline (`scripts/check_adversarial_gate.py`); all actions SHA-pinned; badge in `README.md` reflects latest `main` |
+| CI | `.github/workflows/ci.yml` (6 jobs: SDK, judge repro, app, clone-smoke, detector+monitor+adversarial, Foundry) | Foundry job is an exact green gate (passed ≥ 1,908, failed = 0, skipped = 0); SDK job also gates ABI drift (`scripts/check-abi-drift.mjs`), app job gates the built-shell CSP (`scripts/check-csp.mjs`), detector job gates the adversarial suite at its 83/85 F3/F7 baseline (`scripts/check_adversarial_gate.py`); all actions SHA-pinned; badge in `README.md` reflects latest `main` |
 | Evidence index | `EVIDENCE_PACK_INDEX.md`, `SUBMISSION_README.md`, `TEST_EVIDENCE.md` | Full claim-to-source mapping |
 
 Reconciliation caveat, stated rather than papered over: reconciliation

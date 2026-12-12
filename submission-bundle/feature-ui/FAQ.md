@@ -175,8 +175,8 @@ Node ≥ 22.18 for the dashboard app, Python 3 for the detector.
 
 ## What were the 56 Foundry failures? (fixed in Phase 8.5.96)
 
-They are gone. The Foundry suite is now **fully green: 1,896 passed /
-0 failed / 0 skipped** (120 suites; 1,527 after Phase 8.5.96, +35
+They are gone. The Foundry suite is now **fully green: 1,908 passed /
+0 failed / 0 skipped** (121 suites; 1,527 after Phase 8.5.96, +35
 native-adapter tests Phase 8.5.97, +37 ScopedAuthorization
 scope-enforcement tests, +29 Day 1 S1-02/03/04 security-fix tests,
 +34 Gap 4 GasPassNativeSponsor tests, +48 Gap 2 R-23/streams
@@ -394,9 +394,9 @@ Deadline planning: ready 15 Dec, submit 18 Dec, final deadline
 
 Use the repository issues:
 https://github.com/Nsarosh/gaspass/issues — templates are provided
-for bug reports and evaluator questions. There is **no dedicated
-security contact** (no `SECURITY.md` and no security email is
-published); please do not invent one. If you believe you found a
+for bug reports and evaluator questions. See `SECURITY.md` at the repository root for the honest
+disclosure state: there is **no dedicated private security
+contact** and no security email is published; please do not invent one. If you believe you found a
 security issue, open an issue describing the impact at a high level
 without posting exploit details or any secret material, and the
 owner can arrange a private channel from there.

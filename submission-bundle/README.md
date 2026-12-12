@@ -89,7 +89,7 @@ expected exit 1 under `bash -e`, fixed in follow-up commit).
 
 ## Current verified numbers
 
-Foundry 1,896 passed / 0 failed / 0 skipped (120 suites, 2026-12-12);
+Foundry 1,908 passed / 0 failed / 0 skipped (121 suites, 2026-12-12);
 SDK 766/766 (bundler transport local/mock-proven, live unproven);
 app 1,450/1,450; detector 420/420; intelligence 59/59; monitor 72/72;
 WCAG 2.2 AA. npm `gaspass-sdk@0.1.27` published (latest).

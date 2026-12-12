@@ -12,7 +12,7 @@ index with an offline verifier: `evidence/claims.json` +
 Counts on this page were re-measured 2026-12-12 (A-Z audit integration recount): SDK **766/766** (41 files, `npm --prefix sdk test`, exit 0),
 dashboard app **1,450/1,450** (sum of the 25 suites in
 `npm --prefix app test`, exit 0 — see the recount note in §6), Foundry
-**1,896/0/0** as recorded in `README.md` / `SUBMISSION_README.md`
+**1,908/0/0** as recorded in `README.md` / `SUBMISSION_README.md`
 (re-run: `forge test`, see §5).
 
 ## 1. Network
@@ -200,7 +200,7 @@ Full suites (prerequisites and exact order in `docs/QUICKSTART.md`
 export PATH="$HOME/.foundry/bin:$PATH"
 git submodule update --init --recursive
 forge build
-forge test                       # Foundry 1,896 passed / 0 failed / 0 skipped
+forge test                       # Foundry 1,908 passed / 0 failed / 0 skipped
 npm --prefix sdk test            # SDK 766/766 (41 files)
 npm --prefix sdk run typecheck && npm --prefix sdk run typecheck:examples
 npm --prefix app test            # app 1,450/1,450 (25 suites)
@@ -235,7 +235,7 @@ uxRoutes 34 + uxA11yPerf 45) = **1,401**, + 44 Premium/Exchange
 design-system checks (designSystem 93 -> 137) = 1,445, + 1 S2 integrity typo-guard check (policySimulation 19 -> 20) = **1,446** (25 suites,
 exit 0, re-measured 2026-12-12 daily improve round; the earlier
 "24 suites" label undercounted the 25 `test:*` scripts already
-present at the 1,401 headline); + 4 A-Z audit S2 formatWeiShort checks = **1,450** (25 suites, exit 0, re-measured 2026-12-12 A-Z audit integration). Foundry 1,896 = 1,891 + 5 net A-Z audit S1 tests (guardian freeze-only, stream accrual saturation, local-script chain guards, size gate; 120 suites, `docs/AZ_AUDIT_S1_CONTRACTS.md`); 1,891 = 1,830 + 26 Round 4
+present at the 1,401 headline); + 4 A-Z audit S2 formatWeiShort checks = **1,450** (25 suites, exit 0, re-measured 2026-12-12 A-Z audit integration). Foundry 1,908 = 1,896 + 12 improve2 native-prep tests (willPay caller-binding, deploy script, ERC-165/batch grants); 1,896 = 1,891 + 5 net A-Z audit S1 tests (guardian freeze-only, stream accrual saturation, local-script chain guards, size gate; 121 suites, `docs/AZ_AUDIT_S1_CONTRACTS.md`); 1,891 = 1,830 + 26 Round 4
 contracts-deepening tests (25 adversarial/fuzz pins + 1 invariant suite
 of 4 invariants counted as forge counts them; `docs/ROUND4_CONTRACTS_SECURITY.md`)
 + 13 Round 6 quota-retroactive + 22 Round 8 defender/allowlist/

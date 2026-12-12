@@ -48,9 +48,9 @@ session run).
   ledger (Decision parity only, holds no funds, pays no gas, NOT live
   native 0x53 sponsorship; `evidence/native-willpay-adapter/`).
 
-## Headline numbers (current at `main` `f2c8f87`, 2026-12-12; supersedes Session 4 / Round 4 counts)
+## Headline numbers (current at `main`, 2026-12-12 evening improve2 round; supersedes Session 4 / Round 4 counts)
 
-- Foundry **1,896 passed / 0 failed / 0 skipped** (120 suites, exit 0,
+- Foundry **1,908 passed / 0 failed / 0 skipped** (121 suites, exit 0,
   fully green since Phase 8.5.96).
 - SDK **766/766** (npm `gaspass-sdk` v0.1.27), app **1,450/1,450** (typecheck + build exit 0; SDK
   typecheck:examples + offline quickstart also exit 0), detector
