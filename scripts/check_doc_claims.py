@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""Doc-claims gate (Round 5 audit): judge-facing docs must not carry
+stale counts or broken internal links.
+
+Checks, offline, from the repo root:
+1. Internal Markdown links resolve in judge-facing docs and in the
+   whole submission-bundle/ (historical PHASE_* reports excluded).
+2. Known-stale strings from the Round 5 audit are absent from the
+   judge-facing set.
+3. The verify-claims count in README.md matches evidence/claims.json.
+4. QUICKSTART's monitor count matches the claimed 60/60 suite.
+
+Exit 0 = pass, 1 = fail (each failure printed). No network, no writes.
+"""
+import json
+import os
+import re
+import sys
+import urllib.parse
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+JUDGE_DOCS = [
+    "README.md",
+    "SUBMISSION_README.md",
+    "SUBMISSION_PROOF.md",
+    "SUBMISSION_CHECKLIST.md",
+    "FINAL_SUBMISSION_SUMMARY.md",
+    "EVIDENCE_PACK_INDEX.md",
+    "docs/QUICKSTART.md",
+    "docs/EVALUATOR_CHECKLIST.md",
+    "docs/FAQ.md",
+    "docs/LIMITATIONS.md",
+    "docs/CI.md",
+    "sdk/README.md",
+]
+
+STALE = [
+    "11 claims",                      # verify-claims now covers 14
+    "# 59 tests",                     # monitor suite is 60
+    "recording counts current — Foundry 1,830",  # superseded by 1,856
+    "detector/D2 unavailable live",   # live detector feed is wired
+    "no detector feed",               # ditto
+    "Bundle is 105 files",            # bundle is 136 files
+    "Foundry 1,562/0/0",              # Session-4 count, not current
+    "Foundry **1,562",                # ditto, FINAL_SUBMISSION_SUMMARY
+]
+
+LINK_RE = re.compile(r'!?\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)')
+
+
+def read(rel):
+    with open(os.path.join(ROOT, rel), errors="ignore") as fh:
+        return fh.read()
+
+
+def bundle_md():
+    out = []
+    for dirpath, _dirs, files in os.walk(os.path.join(ROOT, "submission-bundle")):
+        for name in files:
+            if name.endswith(".md"):
+                out.append(os.path.relpath(os.path.join(dirpath, name), ROOT))
+    return sorted(out)
+
+
+def main():
+    failures = []
+
+    for rel in JUDGE_DOCS + bundle_md():
+        if not os.path.exists(os.path.join(ROOT, rel)):
+            failures.append(f"missing judge doc: {rel}")
+            continue
+        for m in LINK_RE.finditer(read(rel)):
+            url = m.group(1).strip("<>")
+            if url.startswith(("http://", "https://", "mailto:", "#", "data:")):
+                continue
+            path = urllib.parse.unquote(url.split("#")[0])
+            if not path:
+                continue
+            target = os.path.normpath(os.path.join(os.path.dirname(rel), path))
+            if not os.path.exists(os.path.join(ROOT, target)):
+                failures.append(f"broken link: {rel} -> {url}")
+
+    for rel in JUDGE_DOCS:
+        text = read(rel)
+        for token in STALE:
+            if token in text:
+                failures.append(f"stale claim in {rel}: {token!r}")
+
+    claims = json.loads(read("evidence/claims.json"))
+    n_claims = len(claims.get("claims", claims))
+    m = re.search(r"verify-claims\.mjs[^\n]*?(\d+) claims", read("README.md"))
+    if not m or int(m.group(1)) != n_claims:
+        failures.append(
+            f"README verify-claims count != evidence/claims.json ({n_claims})"
+        )
+
+    if "detector/monitor/tests       # 60 tests" not in read("docs/QUICKSTART.md"):
+        failures.append("QUICKSTART monitor count is not 60 tests")
+
+    if failures:
+        print("doc-claims gate: FAIL")
+        for f in failures:
+            print(f"  - {f}")
+        return 1
+    print(
+        f"doc-claims gate: PASS ({len(JUDGE_DOCS)} judge docs + "
+        f"{len(bundle_md())} bundle docs, links resolve, no stale counts)"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

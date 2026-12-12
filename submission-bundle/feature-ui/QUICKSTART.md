@@ -228,7 +228,7 @@ node scripts/check-bundle-budget.mjs   # initial-load gzip budget (after app bui
 python3 scripts/check_evidence_index.py  # every path cited in EVIDENCE_PACK_INDEX.md exists
 python3 -m unittest discover -s detector/tests   # needs Python 3 (420 tests)
 python3 -m unittest discover -s detector/intelligence/tests  # 40 tests
-python3 -m unittest discover -s detector/monitor/tests       # 59 tests
+python3 -m unittest discover -s detector/monitor/tests       # 60 tests
 python3 scripts/check_adversarial_gate.py  # 85 tests, 83 pass, F3/F7 expected-fail
                                        # (needs forge/anvil/cast on PATH)
 ```

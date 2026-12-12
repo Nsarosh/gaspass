@@ -1,6 +1,6 @@
 # GasPass CI
 
-GitHub Actions workflow: [`.github/workflows/ci.yml`](../.github/workflows/ci.yml).
+GitHub Actions workflow: [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml).
 It runs on every push and every pull request, with read-only
 permissions (`contents: read`) — CI never writes, comments, publishes,
 or deploys. Superseded pull-request runs are cancelled; pushes always

@@ -406,9 +406,9 @@ required artifacts (Git repo, README, verification scripts, tx hashes):
 3. **Hosted demo DONE** (deployed 2026-12-11 owner-approved at
    https://nsarosh.github.io/gaspass/ — read-only, LIVE read-only
    Atlantic RPC default, demo toggle DEMO-labelled, stream/trust
-   UNCONFIGURED, detector/D2 unavailable live, RPC failure
+   UNCONFIGURED, AI-screen live detector feed wired (browser read-only log scan; D2 snapshot figures remain dated), RPC failure
    NOT CONNECTED/UNKNOWN; record in `docs/HOSTED_DEMO_PLAN.md`).
-   Public repo + MIT are live and demo video v5 is public (2026-12-12, owner-approved; recording counts current — Foundry 1,830/0/0, SDK 426/426, app 832/832)
+   Public repo + MIT are live and demo video v5 is public (2026-12-12, owner-approved; recording counts Foundry 1,830/0/0, SDK 426/426, app 832/832, disclosed vs current Foundry 1,856/0/0, SDK 445/445, app 920/920)
    (https://github.com/Nsarosh/gaspass/releases/tag/demo-v5).
 4. **Owner's final go + screenshot**, then submit via
    https://forms.gle/MZh3wVj4VYKg8qb36.
