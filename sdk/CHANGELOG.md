@@ -1,5 +1,23 @@
 # Changelog — `gaspass-sdk`
 
+## 0.1.20 — 2026-12-12
+
+- Mined-receipt integrity: every SDK write path (`activate()`,
+  reservation writes, stream checkpoint, activation steps and the
+  funding transfer) previously treated any receipt whose status was
+  not exactly `'reverted'` as success — a garbage, pending, missing
+  or raw-hex status, a receipt for a different transaction, a
+  receipt targeting another contract (or a contract-creation
+  receipt), and non-bigint/negative gas fields all counted as a
+  landed transaction, so callers proceeded against state that may
+  never have changed. Receipts are now validated fail-closed
+  (`assertMinedReceipt`: exact status, hash/target identity when
+  present, non-negative bigint gas fields) and wallet-write hashes
+  must be bytes32 before waiting. Minimal custom-client receipts
+  (absent optional fields) remain accepted; present-but-wrong
+  fields never are. The funding-transfer receipt wait also now
+  decodes errors like every other path.
+
 ## 0.1.19 — 2026-12-12
 
 - Settlement/inclusion record integrity: `getSpendSettlement` now

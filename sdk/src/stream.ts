@@ -63,7 +63,13 @@ import {
 import { gasPassPaymasterAbi, gasStreamControllerAbi } from './inspection-abis.generated.js';
 import { ConfigurationError, decodeSponsorshipError, StreamError } from './errors.js';
 import { readLinkedStreamId } from './reservation.js';
-import { assertAddress, assertBytes32, assertNonZeroAddress } from './validation.js';
+import {
+  assertAddress,
+  assertBytes32,
+  assertMinedReceipt,
+  assertNonZeroAddress,
+  assertTransactionHash,
+} from './validation.js';
 
 /** The zero `bytes32` — "no stream linked" (paymaster `streamOf`). */
 export const ZERO_STREAM_ID = `0x${'00'.repeat(32)}` as Hex;
@@ -178,13 +184,17 @@ export async function checkpointLinkedStream(
   } catch (err) {
     throw decodeSponsorshipError(err);
   }
+  hash = assertTransactionHash(hash, 'checkpointStream transaction hash');
   let receipt: TransactionReceipt;
   try {
     receipt = await publicClient.waitForTransactionReceipt({ hash });
   } catch (err) {
     throw decodeSponsorshipError(err);
   }
-  if (receipt.status === 'reverted') {
+  if (
+    assertMinedReceipt(receipt, { hash, to: controllerAddress, label: 'checkpointStream' }) ===
+    'reverted'
+  ) {
     throw new StreamError(
       `checkpointStream(${streamId}) transaction ${hash} was included but reverted. The stream may have been cancelled between the link read and the checkpoint (cancelled streams cannot be checkpointed); the sponsor should unlink it (paymaster.clearStream) or the op must be submitted base-only. Refusing to submit a stream-backed op against a stale checkpoint.`,
       { details: { hash, streamId } },

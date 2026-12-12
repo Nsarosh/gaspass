@@ -16,7 +16,7 @@
  * - `policyId` must be exactly 32 bytes (`bytes32`);
  * - `expiry` must be 0 (never expires) or a future unix timestamp.
  */
-import { getAddress, isAddress, isHex, size, zeroAddress, type Address, type Hex } from 'viem';
+import { getAddress, isAddress, isHex, size, zeroAddress, type Address, type Hash, type Hex } from 'viem';
 import { ValidationError } from './errors.js';
 
 /** Largest value that fits an EVM `uint128` (packed UserOp gas/fee fields). */
@@ -63,6 +63,69 @@ export function assertBytes32(value: unknown, name: string): Hex {
     );
   }
   return value;
+}
+
+
+/** Validate a transaction hash returned by a wallet write (bytes32). */
+export function assertTransactionHash(value: unknown, name = 'transactionHash'): Hash {
+  return assertBytes32(value, name) as Hash;
+}
+
+/**
+ * Validate a mined receipt for a transaction this SDK just sent
+ * (Round 22). Every write path previously treated any receipt whose
+ * status was not exactly 'reverted' as success — so a malformed,
+ * pending, or foreign receipt (garbage/missing status, a receipt for
+ * a different hash, or a receipt whose `to` is another contract)
+ * silently counted as a landed activation / reservation / stream
+ * checkpoint, and the caller proceeded against state that may never
+ * have changed. Fail closed instead:
+ * - receipt must be an object with status exactly 'success'|'reverted'
+ *   (the caller still throws its own typed error for 'reverted');
+ * - `transactionHash`, when present, must be bytes32 and equal the
+ *   hash that was waited on (case-insensitive);
+ * - `to`, when present, must equal the expected target (null — a
+ *   contract-creation receipt — never matches a contract call);
+ * - `gasUsed` / `effectiveGasPrice` / `blockNumber`, when present,
+ *   must be non-negative bigints (fee arithmetic must never run on
+ *   floats, strings, or negatives from a lying RPC).
+ * Absent optional fields stay tolerated for minimal custom clients;
+ * present-but-wrong fields never do.
+ */
+export function assertMinedReceipt(
+  receipt: unknown,
+  expected: { hash: Hash; to?: Address; label: string },
+): 'success' | 'reverted' {
+  const fail = (why: string): never => {
+    throw new ValidationError(
+      `${expected.label} receipt for ${expected.hash} is not trustworthy: ${why}. Refusing to treat the transaction as landed; reconcile ${expected.hash} on-chain before proceeding.`,
+      { details: { hash: expected.hash, label: expected.label } },
+    );
+  };
+  if (receipt === null || typeof receipt !== 'object' || Array.isArray(receipt)) {
+    fail(`expected a receipt object, got ${receipt === null ? 'null' : typeof receipt}`);
+  }
+  const r = receipt as Record<string, unknown>;
+  if (r.status !== 'success' && r.status !== 'reverted') {
+    fail(`status must be 'success' or 'reverted', got ${typeof r.status === 'string' ? JSON.stringify(r.status) : typeof r.status}`);
+  }
+  if (r.transactionHash !== undefined) {
+    const txHash = assertBytes32(r.transactionHash, 'receipt.transactionHash');
+    if (txHash.toLowerCase() !== expected.hash.toLowerCase()) {
+      fail(`receipt is for transaction ${txHash}, not the transaction that was sent`);
+    }
+  }
+  if (expected.to !== undefined && r.to !== undefined) {
+    if (r.to === null) fail('receipt is a contract-creation receipt (to=null), not a call to the expected contract');
+    const to = assertAddress(r.to, 'receipt.to');
+    if (to.toLowerCase() !== expected.to.toLowerCase()) {
+      fail(`receipt target ${to} does not match the expected contract ${expected.to}`);
+    }
+  }
+  for (const field of ['gasUsed', 'effectiveGasPrice', 'blockNumber'] as const) {
+    if (r[field] !== undefined) assertNonNegativeBigint(r[field], `receipt.${field}`);
+  }
+  return r.status as 'success' | 'reverted';
 }
 
 /** Zero bytes32 — never a registry-assigned policy ID. */

@@ -65,7 +65,13 @@ import {
 import { executeSponsoredCall, buildSignedUserOp, type ExecuteResult, type SignedUserOperation, type PreReservationHooks } from './userOp.js';
 import { GasPassReservationClient, resolveReservationAddress } from './reservation.js';
 import { checkpointLinkedStream, type LinkedStreamCheckpoint } from './stream.js';
-import { assertExpiry, assertNonZeroAddress, redactUrlForDisplay } from './validation.js';
+import {
+  assertExpiry,
+  assertMinedReceipt,
+  assertNonZeroAddress,
+  assertTransactionHash,
+  redactUrlForDisplay,
+} from './validation.js';
 import { zeroAddress } from 'viem';
 
 /** Options for `GasPass.execute()`. */
@@ -262,6 +268,7 @@ export class GasPass {
     } catch (err) {
       throw decodeSponsorshipError(err);
     }
+    hash = assertTransactionHash(hash, 'activate() transaction hash');
 
     let receipt: TransactionReceipt;
     try {
@@ -269,7 +276,10 @@ export class GasPass {
     } catch (err) {
       throw decodeSponsorshipError(err);
     }
-    if (receipt.status === 'reverted') {
+    if (
+      assertMinedReceipt(receipt, { hash, to: this.cfg.registryAddress, label: 'activate()' }) ===
+      'reverted'
+    ) {
       throw new UserOpRevertedError(
         `activate() transaction ${hash} was included but reverted (registry.authorizeUser).`,
         { details: { hash, user, expiry: expiry.toString(), policyId: this.cfg.policyId } },

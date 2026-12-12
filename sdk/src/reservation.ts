@@ -90,8 +90,10 @@ import {
   MAX_UINT256,
   assertAddress,
   assertBytes32,
+  assertMinedReceipt,
   assertNonZeroAddress,
   assertPositiveBigint,
+  assertTransactionHash,
 } from './validation.js';
 
 /** Contract maximum reservation lifetime (SponsorshipReservation.sol:190). */
@@ -373,13 +375,20 @@ export class GasPassReservationClient {
     } catch (err) {
       throw decodeSponsorshipError(err);
     }
+    hash = assertTransactionHash(hash, `reservation ${functionName} transaction hash`);
     let receipt;
     try {
       receipt = await this.publicClient.waitForTransactionReceipt({ hash });
     } catch (err) {
       throw decodeSponsorshipError(err);
     }
-    if (receipt.status === 'reverted') {
+    if (
+      assertMinedReceipt(receipt, {
+        hash,
+        to: this.reservationAddress,
+        label: `reservation ${functionName}`,
+      }) === 'reverted'
+    ) {
       throw new ReservationError(
         `Reservation ${functionName} transaction ${hash} was included but reverted.`,
         GasPassErrorCode.RESERVATION_ERROR,

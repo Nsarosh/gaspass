@@ -9,7 +9,7 @@ smoothed over. Full limitation list: `docs/LIMITATIONS.md`. Claim
 index with an offline verifier: `evidence/claims.json` +
 `node scripts/verify-claims.mjs`.
 
-Counts on this page were re-measured 2026-12-12 (Round 21): SDK **579/579** (33 files, `npm --prefix sdk test`, exit 0),
+Counts on this page were re-measured 2026-12-12 (Round 22): SDK **596/596** (34 files, `npm --prefix sdk test`, exit 0),
 dashboard app **1,119/1,119** (sum of the 20 suites in
 `npm --prefix app test`, exit 0 — see the recount note in §6), Foundry
 **1,891/0/0** as recorded in `README.md` / `SUBMISSION_README.md`
@@ -201,7 +201,7 @@ export PATH="$HOME/.foundry/bin:$PATH"
 git submodule update --init --recursive
 forge build
 forge test                       # Foundry 1,891 passed / 0 failed / 0 skipped
-npm --prefix sdk test            # SDK 579/579 (33 files)
+npm --prefix sdk test            # SDK 596/596 (34 files)
 npm --prefix sdk run typecheck && npm --prefix sdk run typecheck:examples
 npm --prefix app test            # app 1,119/1,119 (20 suites)
 python3 -m unittest discover -s detector/tests            # 420
@@ -215,7 +215,7 @@ from an RPC you trust — reconciliation proves the supplied evidence
 is mutually consistent, not that a supplied receipt is genuine
 (`sdk/RECONCILE.md`).
 
-## 6. Count recount note (app 1,119, SDK 579, intelligence 59, monitor 72)
+## 6. Count recount note (app 1,119, SDK 596, intelligence 59, monitor 72)
 
 The app battery total is the arithmetic sum of its 20 suites as run
 (2026-12-12, exit 0): 21 + 7 + 49 + 145 + 77 + 93 + 19 (411
@@ -236,7 +236,7 @@ were green throughout; only headline sums lagged. Current-facing
 docs now cite 1,110 with the breakdown; dated/historical reports and
 the demo-v4 recording (app 747) are left as recorded, with
 staleness disclosed.
-SDK 579 = 572 (Round 20) + 7 Round 21 settlement/inclusion record-integrity regressions (non-reconciling split refusal, removed/foreign/pending settlement refusal, negative/above-uint256/short-policyId refusal, distinct-duplicate refusal with identical dedupe, mismatched-hash/removed/negative inclusion refusal, paymaster+sender settlement attachment, unknown wait-option refusal); 572 = 566 (Round 19) + 6 Round 20 agent-grant record-integrity regressions (digest-tamper refusal, negative-cap rejection, mismatched-policy refusal, paused/expired/out-of-allowlist ceiling zeroing, truthy-boolean/unknown-caller rejection, malformed policySpentWei); 566 = 562 (Round 18) + 4 Round 19 quota-cap-guard integrity regressions (contradictory live/committed unknown, no-change verdict, unknown-key/attestation/uint256 rejection, loosening contradiction warning); 562 = 525 (Round 11) + 5 Round 12 EIP-5792 regressions (wallet_showCallsStatus, batch-id spec bound, atomic-unsupported warning); 525 = 523 + 2 Round 11 chain-key-normalization regressions; 523 = 521 (Round 9) + 2 Round 10 EIP-5792 regressions (6xx partial terminal state, hung status-poll deadline); 521 = 517 (Round 8) + 4 Round 9 security-sweep regressions (paymaster-RPC error redaction, secure paymaster-service URL, bounded bundler response); 517 = 426 (315 + 4 scoped-grant + 32 bundler-transport mock + 21
+SDK 596 = 579 (Round 21) + 17 Round 22 mined-receipt integrity regressions (garbage/pending/missing/raw-hex status refusal, foreign-hash/foreign-target/contract-creation receipt refusal, non-bigint/negative gas-field refusal, malformed wallet-write hash refusal, stream-checkpoint end-to-end refusal); 579 = 572 (Round 20) + 7 Round 21 settlement/inclusion record-integrity regressions (non-reconciling split refusal, removed/foreign/pending settlement refusal, negative/above-uint256/short-policyId refusal, distinct-duplicate refusal with identical dedupe, mismatched-hash/removed/negative inclusion refusal, paymaster+sender settlement attachment, unknown wait-option refusal); 572 = 566 (Round 19) + 6 Round 20 agent-grant record-integrity regressions (digest-tamper refusal, negative-cap rejection, mismatched-policy refusal, paused/expired/out-of-allowlist ceiling zeroing, truthy-boolean/unknown-caller rejection, malformed policySpentWei); 566 = 562 (Round 18) + 4 Round 19 quota-cap-guard integrity regressions (contradictory live/committed unknown, no-change verdict, unknown-key/attestation/uint256 rejection, loosening contradiction warning); 562 = 525 (Round 11) + 5 Round 12 EIP-5792 regressions (wallet_showCallsStatus, batch-id spec bound, atomic-unsupported warning); 525 = 523 + 2 Round 11 chain-key-normalization regressions; 523 = 521 (Round 9) + 2 Round 10 EIP-5792 regressions (6xx partial terminal state, hung status-poll deadline); 521 = 517 (Round 8) + 4 Round 9 security-sweep regressions (paymaster-RPC error redaction, secure paymaster-service URL, bounded bundler response); 517 = 426 (315 + 4 scoped-grant + 32 bundler-transport mock + 21
 agent-scoped + 23 runway-forecast + 28 policy-optimizer + 3
 stream-checkpoint) + 9 ERC-7677 paymaster-RPC + 10 ERC-7769
 bundler-identity + 18 sponsor-risk + 9 quota-cap-guard (Round 6)
@@ -279,10 +279,10 @@ Intelligence 59 = 40 + 19 Round 7 adversarial; monitor 72 = 60
   stream-settled I1 proven live on the closure unit only (direct
   `handleOps`; bundler unproven).
 - **Demo video v6 recording counts** (rendered Foundry 1,891 / SDK
-  517 / app 1,099 at HEAD `197068b`; current Foundry 1,891 / SDK 579 /
+  517 / app 1,099 at HEAD `197068b`; current Foundry 1,891 / SDK 596 /
   app 1,119, monitor 72) — disclosed in
   `docs/DEMO_SCRIPT.md`; v6 is public, v5 is history. The SDK is
-  published on npm as `gaspass-sdk` v0.1.19 (latest, registry-verified
+  published on npm as `gaspass-sdk` v0.1.20 (latest, registry-verified
   2026-12-12, 152 value exports, clean-install smoke pass incl.
   `npx gaspass-sdk` Decision 0 exit 0 — the `.bin` symlink
   no-op in 0.1.0/0.1.1 is fixed in 0.1.2);

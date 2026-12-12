@@ -1,5 +1,29 @@
 # CHANGELOG — GasPass
 
+## Round 22 proactive improvement + npm 0.1.20 (2026-12-12)
+
+- **Gap hunt:** Gmail — still no organizer reply (only npm publish
+  notices). Highest-value gap was mined-receipt integrity in our
+  own SDK: all five write paths (`activate()`, reservation writes,
+  stream checkpoint, activation steps, funding transfer) treated
+  any receipt whose status was not exactly `'reverted'` as success,
+  so a garbage/pending/missing-status, foreign-hash,
+  foreign-target or contract-creation receipt counted as a landed
+  activation/reservation/checkpoint and the caller proceeded
+  against state that may never have changed; wallet-write hashes
+  were never validated, and the funding-transfer receipt wait
+  leaked raw errors.
+- **Fix (SDK):** shared fail-closed `assertMinedReceipt` (exact
+  `'success'|'reverted'` status, hash/target identity when present,
+  non-negative bigint gas fields) + `assertTransactionHash` wired
+  into all five write sites; each caller keeps its own typed
+  revert error. +17 SDK tests (579 -> 596, 34 files).
+- **`gaspass-sdk` v0.1.20** published on npm as latest
+  (owner-approved patch; SDK changed), registry-verified +
+  clean-install smoke. Counts: Foundry **1,891/0/0**,
+  SDK **596/596**, app **1,119/1,119**, demo v6. No form
+  submission, email, spend or deployment.
+
 ## Round 21 proactive improvement + npm 0.1.19 (2026-12-12)
 
 - **Gap hunt:** Gmail — still no organizer reply (only npm publish

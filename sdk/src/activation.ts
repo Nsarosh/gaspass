@@ -114,9 +114,11 @@ import {
   assertExecuteCall,
   assertExpiry,
   assertHex,
+  assertMinedReceipt,
   assertNonNegativeBigint,
   assertNonZeroAddress,
   assertPositiveBigint,
+  assertTransactionHash,
 } from './validation.js';
 
 // ---------------------------------------------------------------------------
@@ -769,13 +771,14 @@ export async function activateSponsorshipOnce(
     } catch (err) {
       throw decodeSponsorshipError(err);
     }
+    hash = assertTransactionHash(hash, `${functionName} transaction hash`);
     let receipt: TransactionReceipt;
     try {
       receipt = await publicClient.waitForTransactionReceipt({ hash });
     } catch (err) {
       throw decodeSponsorshipError(err);
     }
-    if (receipt.status === 'reverted') {
+    if (assertMinedReceipt(receipt, { hash, to, label: functionName }) === 'reverted') {
       throw new ActivationError(
         `Activation transaction ${functionName} (${hash}) was included but reverted.`,
         { details: { functionName, hash } },
@@ -1179,8 +1182,20 @@ export async function activateSponsorshipOnce(
       } catch (err) {
         throw decodeSponsorshipError(err);
       }
-      const transferReceipt = await publicClient.waitForTransactionReceipt({ hash: transferHash });
-      if (transferReceipt.status === 'reverted') {
+      transferHash = assertTransactionHash(transferHash, 'funding transfer transaction hash');
+      let transferReceipt: TransactionReceipt;
+      try {
+        transferReceipt = await publicClient.waitForTransactionReceipt({ hash: transferHash });
+      } catch (err) {
+        throw decodeSponsorshipError(err);
+      }
+      if (
+        assertMinedReceipt(transferReceipt, {
+          hash: transferHash,
+          to: paymasterAddress,
+          label: 'funding transfer',
+        }) === 'reverted'
+      ) {
         throw new ActivationError(
           `Funding transfer of ${(shortfall - paymasterBalance).toString()} wei to the paymaster (${transferHash}) reverted.`,
           { details: { hash: transferHash } },
