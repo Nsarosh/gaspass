@@ -368,7 +368,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
 
           <SponsorRiskPanel reads={sponsorRiskReads} demo={adapter.source === 'demo'} />
 
-          <div className="kv-grid section-gap" aria-label="Monitor snapshot figures">
+          <div className="kv-grid section-gap" role="group" aria-label="Monitor snapshot figures">
             <div className="kv-cell">
               <div className="kv-label">Monitor verdict (snapshot)</div>
               <div className="kv-value">{MONITOR_SNAPSHOT.verdict}</div>

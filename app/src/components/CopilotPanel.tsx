@@ -190,7 +190,7 @@ export function CopilotPanel({
           ? `Copilot answer: ${exchanges[0].answer.headline}. Confidence ${exchanges[0].answer.confidence}.`
           : ''}
       </div>
-      <div aria-label="Copilot answers">
+      <div role="region" aria-label="Copilot answers">
         {exchanges.length === 0 && !asking ? (
           <p className="secondary" style={{ fontSize: 13, marginTop: 14 }}>
             No questions asked yet this session. Answers appear here with their evidence and

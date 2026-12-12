@@ -1,0 +1,193 @@
+/**
+ * uxA11yPerf.test.ts — uiux-s3 WCAG 2.2 AA + performance regressions.
+ *   node src/uxA11yPerf.test.ts
+ *
+ * Audit evidence: docs/UI_UX_S3_A11Y_PERF.md (axe dark/light/demo +
+ * live-UNKNOWN, DOM probe at 320/390/640/1440px, before/after
+ * screenshots in docs/screenshots/uiux-overhaul/).
+ * These checks pin the defects that audit found:
+ *  - placeholder text in UA grey (~4.0:1, under AA) in both themes
+ *  - disclosure summaries under the 24px AA target floor (desktop)
+ *    and under 44px on mobile; mobile table/tooltip/standalone
+ *    link targets at 28-40px
+ *  - topnav controls whose accessible name depended on a label that
+ *    CSS hides at narrow widths (refresh / network / wallet)
+ *  - popovers claiming aria-haspopup (menu pattern) while containing
+ *    non-menu controls; search options as <button role=option>
+ *  - mobile drawer trapping Tab but leaving the background browsable
+ *    by assistive tech (no inert)
+ *  - aria-label on generic elements (kv-grid, code <pre>, chart <g>,
+ *    copilot answers) where it is prohibited/ignored
+ *  - toast auto-dismiss vanishing under keyboard focus; nested live
+ *    regions; tooltip not Escape-dismissible (1.4.13)
+ *  - live UNKNOWN banner overflowing 320px on the raw RPC URL;
+ *    topnav title truncated by a competing flex spacer at 320px
+ *  - .woff font fallbacks shipped but never downloaded (162 kB);
+ *    RPC preconnect must never fire in demo (no RPC connection)
+ */
+import { readFileSync } from 'node:fs';
+
+const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
+const css = read('./index.css');
+const layout = read('./components/Layout.tsx');
+const ui = read('./components/ui.tsx');
+const main = read('./main.tsx');
+const indexHtml = read('../index.html');
+const viteConfig = read('../vite.config.ts');
+const audit = read('../scripts/a11y-audit.mjs');
+
+let passed = 0;
+let failed = 0;
+const failures: string[] = [];
+function check(name: string, cond: boolean): void {
+  if (cond) passed += 1;
+  else {
+    failed += 1;
+    failures.push(`FAIL: ${name}`);
+  }
+}
+
+/* ---- placeholder contrast: token ratios, both themes ---- */
+function tokens(theme: 'dark' | 'light'): Record<string, string> {
+  const block = css.match(
+    new RegExp(`html\\[data-theme='${theme}'\\] \\{([\\s\\S]*?)\\n\\}`),
+  )?.[1];
+  if (!block) throw new Error(`no ${theme} token block`);
+  const out: Record<string, string> = {};
+  for (const m of block.matchAll(/(--[\w-]+):\s*(#[0-9a-fA-F]{6})\b/g)) {
+    out[m[1]] = m[2].toLowerCase();
+  }
+  return out;
+}
+function luminance(hex: string): number {
+  const c = [0, 2, 4].map((i) => parseInt(hex.slice(1 + i, 3 + i), 16) / 255);
+  const lin = c.map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+}
+function ratio(a: string, b: string): number {
+  const [la, lb] = [luminance(a), luminance(b)];
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+check('placeholder uses the AA muted token at full opacity',
+  css.includes('.input::placeholder, .global-search input::placeholder, .faq-input::placeholder') &&
+  css.includes('color: var(--text-muted);\n  opacity: 1;'));
+for (const theme of ['dark', 'light'] as const) {
+  const t = tokens(theme);
+  // Input background is --bg; search input sits on --surface.
+  check(`${theme} placeholder (--text-muted) on --bg >= 4.5:1`,
+    ratio(t['--text-muted'], t['--bg']) >= 4.5);
+  check(`${theme} placeholder (--text-muted) on --surface >= 4.5:1`,
+    ratio(t['--text-muted'], t['--surface']) >= 4.5);
+  // Focus indicator (non-text, 1.4.11): solid --focus vs surfaces.
+  check(`${theme} focus colour on --bg >= 3:1`,
+    ratio(t['--focus'], t['--bg']) >= 3);
+  check(`${theme} focus colour on --surface >= 3:1`,
+    ratio(t['--focus'], t['--surface']) >= 3);
+  check(`${theme} input border on --surface >= 3:1`,
+    ratio(t['--border-input'], t['--surface']) >= 3);
+}
+
+/* ---- target sizes ---- */
+check('summaries meet the 24px AA floor on desktop',
+  css.includes('summary { min-height: 24px; padding-block: 2px; }'));
+check('mobile summaries and standalone targets reach 44px',
+  css.includes('summary { min-height: 44px; }') &&
+  css.includes('td a, .menu-note a { min-height: 44px; display: inline-flex; align-items: center; }') &&
+  css.includes('.tooltip { width: 44px; height: 44px;') &&
+  css.includes('.sort-btn { min-height: 44px; }') &&
+  css.includes('.toast-close { min-width: 44px; min-height: 44px; }'));
+check('skip link is a 44px target',
+  css.includes('.skip-link { min-height: 44px; padding: 12px 16px; }'));
+check('focus clears the sticky topnav (2.4.11) and main has no page outline',
+  css.includes('html { scroll-padding-top: calc(var(--topnav-h) + 12px); }') &&
+  css.includes('#main-content:focus, #main-content:focus-visible { outline: none; }'));
+check('forced-colors input focus uses an outline, not box-shadow',
+  css.includes('.input:focus, .global-search input:focus, .faq-input:focus') &&
+  css.includes('outline: 2px solid Highlight; outline-offset: 1px;'));
+check('live error banner wraps the raw RPC URL at 320px',
+  css.includes('.banner, .error-card, .inline-error { overflow-wrap: anywhere; }'));
+check('topnav spacer yields to the title at narrow widths',
+  css.includes('.topnav-spacer { display: none; }'));
+
+/* ---- names, patterns, landmarks ---- */
+check('refresh keeps its name when the label hides',
+  layout.includes('aria-label="Refresh all panels"'));
+check('network pill name survives .net-name hiding, visible text included',
+  layout.includes('<span className="sr-only">Network: </span>') &&
+  !layout.includes('aria-label="Network:'));
+check('wallet pill name contains its visible label',
+  layout.includes('aria-label="No wallet · read-only — account panel"'));
+check('popovers are disclosures, not menus (no aria-haspopup)',
+  !layout.includes('aria-haspopup="true"') &&
+  layout.includes('aria-haspopup="dialog"') &&
+  layout.includes('aria-controls="network-popover"') &&
+  layout.includes('aria-controls="account-popover"') &&
+  layout.includes('aria-controls="notifications-popover"'));
+check('search options are option rows, not buttons',
+  !layout.includes('role="option"\n                    aria-selected={searchActive === i}\n                    tabIndex={-1}') &&
+  layout.includes('role="presentation">Screens</div>') &&
+  css.includes('.search-results [role="option"]'));
+check('sidebar is not a redundant complementary landmark',
+  !layout.includes('<aside\n') && layout.includes('<nav className="nav" aria-label="Sections">'));
+check('mobile drawer inerts the background, breakpoint-scoped',
+  layout.includes('inert={drawerModal}') &&
+  layout.includes("window.matchMedia('(max-width: 760px)')"));
+check('drawer close returns focus unless route focus already landed',
+  layout.includes('prevMobileOpenRef') &&
+  layout.includes('asideRef.current?.contains(active)'));
+for (const [file, label] of [
+  ['./screens/PolicyOptimizer.tsx', 'Optimizer headline figures'],
+  ['./screens/ProofVerification.tsx', 'Evidence headline'],
+  ['./screens/SecurityCenter.tsx', 'Monitor snapshot figures'],
+  ['./screens/Settings.tsx', 'Environment summary'],
+  ['./screens/SponsorIntelligence.tsx', 'Budget and quota figures'],
+] as const) {
+  check(`kv-grid label has a role (${label})`,
+    read(file).includes(`role="group" aria-label="${label}"`));
+}
+check('copilot answers region and code block group carry their labels',
+  read('./components/CopilotPanel.tsx').includes('<div role="region" aria-label="Copilot answers">') &&
+  ui.includes('<pre role="group" aria-label={label ?? \'Code sample\'}>'));
+for (const file of ['./components/charts.tsx', './components/overviewCharts.tsx', './components/visualizations.tsx']) {
+  check(`no aria-label on chart <g> children (${file})`,
+    !/<g [^>]*aria-label/.test(read(file)));
+}
+
+/* ---- toast + tooltip behaviour ---- */
+check('toast live semantics are per-toast, errors assertive',
+  !ui.includes('<div className="toasts" aria-live="polite">') &&
+  ui.includes("role={t.kind === 'error' ? 'alert' : 'status'}"));
+check('toast auto-dismiss pauses on hover/focus',
+  ui.includes('onMouseEnter={() => pause(t.id)}') &&
+  ui.includes('onFocus={() => pause(t.id)}'));
+check('tooltip is Escape-dismissible (1.4.13)',
+  ui.includes("if (e.key === 'Escape') setDismissed(true);"));
+
+/* ---- performance ---- */
+check('fonts ship woff2 only, swap display, four weights',
+  (css.match(/@font-face \{/g) ?? []).length >= 4 &&
+  css.includes("geist-sans-latin-400-normal.woff2') format('woff2')") &&
+  !css.includes("format('woff')") &&
+  !main.includes('@fontsource/geist-sans/400.css'));
+check('RPC preconnect is live-only and demo attempts no connection',
+  indexHtml.includes("effectiveSource === 'live'") &&
+  indexHtml.includes('gaspass-data-source-default') &&
+  viteConfig.includes("env.VITE_DATA_SOURCE?.trim().toLowerCase() === 'live' ? 'live' : 'demo'"));
+check('preconnect meta is stamped before the bootstrap script runs',
+  viteConfig.includes('html.replace(') &&
+  viteConfig.includes('gaspass-data-source-default" content="${defaultDataSource}"'));
+
+/* ---- audit coverage locks ---- */
+check('a11y audit covers the 320px reflow width',
+  audit.includes("name: 'mobile320', width: 320"));
+check('a11y audit runs the explicit WCAG 2.2 AA tag set',
+  audit.includes("'wcag22aa'") && audit.includes("resultTypes: ['violations', 'incomplete']"));
+check('a11y audit reports incomplete as undecided, not passes',
+  audit.includes('axe incomplete node(s) (undecided, not passes)'));
+check('screenshot filenames carry the theme',
+  audit.includes('${route}-${viewport.name}-${theme}'));
+
+console.log(`uxA11yPerf: ${passed} passed, ${failed} failed`);
+for (const f of failures) console.log(f);
+// Throw (not process.exit): the app has no @types/node — suite convention.
+if (failed > 0) throw new Error(`${failed} uxA11yPerf check(s) failed`);

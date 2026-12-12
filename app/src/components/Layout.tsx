@@ -151,9 +151,38 @@ export function Layout({
   const [searchActive, setSearchActive] = useState(0);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
+  // The drawer is only modal at <=760px (CSS); inert must follow the
+  // same breakpoint or a resize to desktop with the drawer state open
+  // would inert the whole page behind a normally-visible sidebar.
+  const [isMobileViewport, setIsMobileViewport] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(max-width: 760px)').matches,
+  );
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 760px)');
+    const onChange = () => setIsMobileViewport(mq.matches);
+    onChange();
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+  const drawerModal = mobileOpen && isMobileViewport;
+  // Closing the drawer (scrim, Escape, close button, nav choice)
+  // must not strand focus on <body> or inside the now-hidden drawer:
+  // return it to the hamburger after the inert/visibility change
+  // commits — unless route-change focus already landed in main.
+  const prevMobileOpenRef = useRef(mobileOpen);
+  useEffect(() => {
+    const wasOpen = prevMobileOpenRef.current;
+    prevMobileOpenRef.current = mobileOpen;
+    if (wasOpen && !mobileOpen) {
+      const active = document.activeElement;
+      if (!active || active === document.body || asideRef.current?.contains(active)) {
+        hamburgerRef.current?.focus();
+      }
+    }
+  }, [mobileOpen]);
   const hamburgerRef = useRef<HTMLButtonElement>(null);
   const sidebarCloseRef = useRef<HTMLButtonElement>(null);
-  const asideRef = useRef<HTMLElement>(null);
+  const asideRef = useRef<HTMLDivElement>(null);
   const menuTriggerRefs = useRef<Partial<Record<Exclude<MenuKind, 'none'>, HTMLButtonElement | null>>>({});
   const meta = ROUTE_TITLES[route];
   const currentNav = NAV_ITEMS.find((n) => n.id === route);
@@ -417,6 +446,7 @@ export function Layout({
     <div className="app-shell">
       <a
         className="skip-link"
+        inert={drawerModal}
         href="#main-content"
         onClick={(e) => {
           // Hash routing owns location.hash — following this link would
@@ -435,11 +465,13 @@ export function Layout({
           aria-hidden="true"
         />
       )}
-      <aside
+      {/* Plain div, not <aside>: the labelled <nav> inside is the
+          landmark; an outer complementary landmark for the same
+          region only adds landmark-navigation noise. */}
+      <div
         id="primary-nav"
         ref={asideRef}
         className={`sidebar${collapsed ? ' collapsed' : ''}${mobileOpen ? ' open' : ''}`}
-        aria-label="Primary"
         onKeyDown={(e) => {
           if (!mobileOpen || e.key !== 'Tab' || !asideRef.current) return;
           const focusables = [...asideRef.current.querySelectorAll<HTMLElement>('button:not([disabled]), a[href]')]
@@ -490,14 +522,18 @@ export function Layout({
           ))}
         </nav>
         <div className="sidebar-foot">
-          <button type="button" className="nav-item" onClick={onToggleCollapse} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed} title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
+          <button type="button" className="nav-item" onClick={onToggleCollapse} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed} aria-controls="primary-nav" title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
             <span className="nav-icon"><Icon name="chevron" /></span>
             <span className="nav-label">{collapsed ? 'Expand' : 'Collapse'}</span>
           </button>
         </div>
-      </aside>
+      </div>
 
-      <div className={`main-wrap${collapsed ? ' collapsed' : ''}`}>
+      {/* inert while the mobile drawer is open: Tab was already
+          trapped, but assistive tech could still browse the page
+          behind the scrim — the drawer behaves modally, so the
+          background must be inert modally too. */}
+      <div className={`main-wrap${collapsed ? ' collapsed' : ''}`} inert={drawerModal}>
         <header className="topnav">
           <button
             type="button"
@@ -606,39 +642,35 @@ export function Layout({
             ) : null}
             {searchOpen && flatResults.length > 0 ? (
               <div className="search-results" id="global-search-results" role="listbox" tabIndex={-1} aria-label="Search results">
-                {searchResults.screens.length > 0 ? <div className="result-group">Screens</div> : null}
+                {searchResults.screens.length > 0 ? <div className="result-group" role="presentation">Screens</div> : null}
                 {searchResults.screens.map((s, i) => (
-                  <button
+                  <div
                     key={s.id}
-                    type="button"
                     id={`global-search-option-${i}`}
                     role="option"
                     aria-selected={searchActive === i}
-                    tabIndex={-1}
                     className={searchActive === i ? 'active' : ''}
                     onClick={() => runSearchIndex(i)}
                   >
                     <Icon name={s.icon} size={15} /> {s.label}
                     <span className="result-sub">{s.section ?? ''}</span>
-                  </button>
+                  </div>
                 ))}
-                {searchResults.actions.length > 0 ? <div className="result-group">Actions</div> : null}
+                {searchResults.actions.length > 0 ? <div className="result-group" role="presentation">Actions</div> : null}
                 {searchResults.actions.map((a, j) => {
                   const idx = searchResults.screens.length + j;
                   return (
-                    <button
+                    <div
                       key={a.label}
-                      type="button"
                       id={`global-search-option-${idx}`}
                       role="option"
                       aria-selected={searchActive === idx}
-                      tabIndex={-1}
                       className={searchActive === idx ? 'active' : ''}
                       onClick={() => runSearchIndex(idx)}
                     >
                       <Icon name="zap" size={15} /> {a.label}
                       <span className="result-sub">{a.sub}</span>
-                    </button>
+                    </div>
                   );
                 })}
               </div>
@@ -665,7 +697,7 @@ export function Layout({
               ref={(el) => { menuTriggerRefs.current.network = el; }}
               className="net-pill"
               aria-expanded={menu === 'network'}
-              aria-haspopup="true"
+              aria-controls="network-popover"
               onClick={() => { setMenu(menu === 'network' ? 'none' : 'network'); setSearchOpen(false); setMobileSearchOpen(false); }}
               title={
                 source === 'demo'
@@ -674,12 +706,17 @@ export function Layout({
               }
             >
               <span className={`dot ${connDot}`} aria-hidden="true" />
+              {/* sr-only prefix keeps the accessible name meaningful
+                  when .net-name hides at narrow widths ("Network:
+                  688689"), while the visible text stays part of the
+                  name at desktop widths (label-in-name). */}
+              <span className="sr-only">Network: </span>
               <span className="net-name">Pharos Atlantic</span>
               <span className="mono" style={{ fontSize: 11.5 }}>688689</span>
               <Icon name="chevron-down" size={13} />
             </button>
             {menu === 'network' ? (
-              <div className="menu-pop" role="group" aria-label="Network">
+              <div className="menu-pop" id="network-popover" role="group" aria-label="Network">
                 <div className="menu-title">Network</div>
                 <div className="menu-row">
                   <span className={`dot ${connDot}`} aria-hidden="true" />
@@ -735,8 +772,9 @@ export function Layout({
               type="button"
               ref={(el) => { menuTriggerRefs.current.account = el; }}
               className="wallet-pill"
+              aria-label="No wallet · read-only — account panel"
               aria-expanded={menu === 'account'}
-              aria-haspopup="true"
+              aria-controls="account-popover"
               onClick={() => { setMenu(menu === 'account' ? 'none' : 'account'); setSearchOpen(false); setMobileSearchOpen(false); }}
               title="No wallet is connected — this dashboard is read-only"
             >
@@ -744,7 +782,7 @@ export function Layout({
               <span className="wallet-label-full">No wallet · read-only</span>
             </button>
             {menu === 'account' ? (
-              <div className="menu-pop" role="group" aria-label="Account">
+              <div className="menu-pop" id="account-popover" role="group" aria-label="Account">
                 <div className="menu-title">Account</div>
                 <div className="menu-row">
                   <Icon name="user" size={16} />
@@ -827,7 +865,7 @@ export function Layout({
                   : 'Notifications (no feed wired)'
               }
               aria-expanded={menu === 'bell'}
-              aria-haspopup="true"
+              aria-controls="notifications-popover"
               onClick={() => { setMenu(menu === 'bell' ? 'none' : 'bell'); setSearchOpen(false); setMobileSearchOpen(false); }}
             >
               <Icon name="bell" />
@@ -838,7 +876,7 @@ export function Layout({
               {rpcAlert ? <span className="ping ping-dot" aria-hidden="true" /> : null}
             </button>
             {menu === 'bell' ? (
-              <div className="menu-pop" role="group" aria-label="Notifications">
+              <div className="menu-pop" id="notifications-popover" role="group" aria-label="Notifications">
                 <div className="menu-title">Notifications</div>
                 {rpcAlert ? (
                   <div className="menu-row">
@@ -924,6 +962,7 @@ export function Layout({
             className="btn sm"
             onClick={onRefresh}
             disabled={refreshing}
+            aria-label="Refresh all panels"
             aria-busy={refreshing}
             title="Re-read all panels from the adapter"
           >

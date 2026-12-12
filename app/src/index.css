@@ -1448,3 +1448,108 @@ summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; bo
   .env-bar .env-detail, .env-bar .env-checks { display: block !important; }
   .query-bar .query-fields { display: flex !important; }
 }
+
+/* ---------- uiux-s3 a11y/perf pass (WCAG 2.2 AA audit) ----------
+   Measured before (headless Chrome probe, demo, 320/390/640/1440px,
+   dark+light): no horizontal overflow and no heading skips on any
+   route, but (a) placeholder text rendered in UA grey #757575
+   (~4.0:1 on both themes' input backgrounds — under AA 4.5:1),
+   (b) disclosure summaries were 18-19px tall on desktop (under the
+   WCAG 2.5.8 AA 24px floor) and 32px on mobile, (c) several mobile
+   targets sat at 28-40px instead of 44px, (d) the skip-link/route
+   focus destination (main, tabindex=-1) drew a full-page outline,
+   and (e) input focus relied on box-shadow alone, which
+   forced-colors mode strips. Rules below fix those; desktop density
+   (38px nav/buttons, 30px small buttons) already passes the AA 24px
+   floor and is unchanged. */
+/* Placeholder is text: it must meet AA contrast like any other.
+   --text-muted is >=4.5:1 on --bg in both themes (token tests). */
+.input::placeholder, .global-search input::placeholder, .faq-input::placeholder {
+  color: var(--text-muted);
+  opacity: 1; /* Firefox otherwise fades placeholder below AA */
+}
+/* Focus not obscured (2.4.11): anchored/focused content must clear
+   the sticky topnav instead of sliding underneath it. */
+html { scroll-padding-top: calc(var(--topnav-h) + 12px); }
+/* main is a focus destination (skip link / route change), not an
+   operable component: no full-page outline ring around it. */
+#main-content:focus, #main-content:focus-visible { outline: none; }
+.skip-link { min-height: 44px; padding: 12px 16px; }
+/* Disclosure summaries: 24px AA floor on desktop... */
+summary { min-height: 24px; padding-block: 2px; }
+/* Search options are role=option rows, not buttons (combobox pattern). */
+.search-results [role="option"] {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  color: var(--text); font-size: 13px; text-align: left;
+  padding: 9px 12px; cursor: pointer; box-sizing: border-box;
+}
+.search-results [role="option"]:hover, .search-results [role="option"].active { background: var(--elevated); }
+@media (max-width: 760px) {
+  /* ...and 44px touch targets on mobile, incl. the controls the
+     improve2 pass left at 28-40px (table hash links, tooltips,
+     standalone judge/narrative links, sort headers, menu-note
+     actions, toast dismiss, generic summaries). Inline prose links
+     keep the WCAG 2.5.8 inline exception — forcing 44px boxes into
+     sentences would break reading flow for no target gain. */
+  summary { min-height: 44px; }
+  td a, .menu-note a { min-height: 44px; display: inline-flex; align-items: center; }
+  .tooltip { width: 44px; height: 44px; margin: -13px -8px; }
+  .judge-guide-steps a, .judge-steps a, .narrative-act a {
+    display: inline-flex; align-items: center; min-height: 44px;
+  }
+  .sort-btn { min-height: 44px; }
+  .menu-note .btn { min-height: 44px; }
+  .toast-close { min-width: 44px; min-height: 44px; }
+  .search-results [role="option"] { min-height: 44px; }
+  input.checkbox-lg { width: 32px; height: 32px; }
+}
+@media (forced-colors: active) {
+  /* box-shadow focus rings are stripped in forced-colors; give
+     text inputs a real outline so focus stays visible. */
+  .input:focus, .global-search input:focus, .faq-input:focus {
+    outline: 2px solid Highlight; outline-offset: 1px;
+  }
+  .search-results [role="option"].active { outline: 1px solid Highlight; }
+}
+
+/* Geist Sans, woff2 only (uiux-s3 perf): the Fontsource CSS imports
+   in main.tsx also emitted .woff fallbacks for all four weights
+   (162 kB of dist that no woff2-capable browser — every evergreen
+   browser since ~2016 — ever downloads). Declaring the same faces
+   here with only the woff2 source keeps identical rendering and
+   font-display:swap, and drops the dead weight from the deploy.
+   The 400/600 preloads in vite.config.ts match these file names. */
+@font-face {
+  font-family: 'Geist Sans'; font-style: normal; font-display: swap; font-weight: 400;
+  src: url('../node_modules/@fontsource/geist-sans/files/geist-sans-latin-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Geist Sans'; font-style: normal; font-display: swap; font-weight: 500;
+  src: url('../node_modules/@fontsource/geist-sans/files/geist-sans-latin-500-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Geist Sans'; font-style: normal; font-display: swap; font-weight: 600;
+  src: url('../node_modules/@fontsource/geist-sans/files/geist-sans-latin-600-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Geist Sans'; font-style: normal; font-display: swap; font-weight: 700;
+  src: url('../node_modules/@fontsource/geist-sans/files/geist-sans-latin-700-normal.woff2') format('woff2');
+}
+/* Live UNKNOWN banner carries the raw RPC error, including the
+   endpoint URL — an unbreakable token that overflowed 320px by 3px
+   (uiux-s3 live audit). Error text must wrap anywhere. */
+.banner, .error-card, .inline-error { overflow-wrap: anywhere; }
+@media (max-width: 560px) {
+  /* The spacer and the title block both flex:1 here, splitting the
+     leftover width and truncating "Overview" to "Over…" at 320px
+     while empty spacer space sat unused. Title gets it all. */
+  .topnav-spacer { display: none; }
+}
+@media (max-width: 420px) {
+  /* Keep 40px-wide icon targets; reclaim title room from gaps and
+     a slightly smaller title instead ("Overview" truncated at
+     320px even after the spacer fix). Longer titles still ellipsis
+     — the full h1 is in the page — but short ones now fit whole. */
+  .topnav { gap: 4px; padding: 0 6px; }
+  .topnav-title { font-size: 13.5px; letter-spacing: -0.01em; }
+}

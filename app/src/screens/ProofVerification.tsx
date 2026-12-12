@@ -165,7 +165,7 @@ export function ProofVerification() {
         </span>
       </div>
 
-      <div className="kv-grid" aria-label="Evidence headline" style={{ marginBottom: 14 }}>
+      <div className="kv-grid" role="group" aria-label="Evidence headline" style={{ marginBottom: 14 }}>
         <div className="kv-cell"><div className="kv-label">Network</div><div className="kv-value" style={{ fontSize: 15 }}>Pharos Atlantic Testnet</div><div className="kv-sub num">chain 688689</div><ProvenanceLine provenance={RECORD_PROV} /></div>
         <div className="kv-cell"><div className="kv-label">Deployed commit</div><div className="kv-value mono" style={{ fontSize: 15 }}>{REPO_FACTS.deployedCommitShort}</div><div className="kv-sub">verified deployment record</div><ProvenanceLine provenance={RECORD_PROV} /></div>
         <div className="kv-cell"><div className="kv-label">VerifyDeployment</div><div className="kv-value num" style={{ fontSize: 15 }}>{VERIFY_DEPLOYMENT.pass}/{VERIFY_DEPLOYMENT.failures}/{VERIFY_DEPLOYMENT.warnings}</div><div className="kv-sub">{VERIFY_DEPLOYMENT.result} · {VERIFY_DEPLOYMENT.phase}</div><ProvenanceLine provenance={RECORD_PROV} /></div>

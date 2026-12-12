@@ -414,7 +414,7 @@ export function CostComparisonChart({ ops, provenance }: { ops: CostComparisonOp
                 }
                 const bh = bar(s.v);
                 return (
-                  <g key={s.key} aria-label={`${o.label} — ${series[si].label}: ${s.v.toLocaleString('en-US')} gwei`}>
+                  <g key={s.key}>
                     <rect x={x} y={h - padB - bh} width={barW} height={bh} rx={3} fill={series[si].color} opacity={0.9} />
                     <text x={x + barW / 2} y={h - padB - bh - 5} textAnchor="middle" fill="var(--text)" fontSize="11" fontWeight="600">
                       {s.v.toLocaleString('en-US')}

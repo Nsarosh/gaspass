@@ -64,7 +64,7 @@ const BUILD_ID = (
 
 /** Stamp the build id into index.html, emit version.json, and inject
  *  the uncached version check described in the header. */
-function buildVersionCheck(base: string): Plugin {
+function buildVersionCheck(base: string, defaultDataSource: string): Plugin {
   const checkScript = [
     '(function(){try{',
     'var m=document.querySelector(\'meta[name="gaspass-build"]\');',
@@ -83,11 +83,22 @@ function buildVersionCheck(base: string): Plugin {
   return {
     name: 'gaspass-build-version-check',
     apply: 'build',
-    transformIndexHtml() {
-      return [
-        { tag: 'meta', attrs: { name: 'gaspass-build', content: BUILD_ID }, injectTo: 'head' },
-        { tag: 'script', children: checkScript, injectTo: 'head' },
-      ];
+    transformIndexHtml(html) {
+      return {
+        // The data-source-default meta must precede the inline
+        // bootstrap script in index.html (it reads the meta while
+        // <head> is still parsing, to decide on RPC preconnect —
+        // live sessions only; demo attempts no RPC connection).
+        // injectTo:'head' would append it after that script.
+        html: html.replace(
+          /<head>/i,
+          `<head>\n    <meta name="gaspass-data-source-default" content="${defaultDataSource}" />`,
+        ),
+        tags: [
+          { tag: 'meta', attrs: { name: 'gaspass-build', content: BUILD_ID }, injectTo: 'head' },
+          { tag: 'script', children: checkScript, injectTo: 'head' },
+        ],
+      };
     },
     generateBundle() {
       this.emitFile({
@@ -221,7 +232,13 @@ export default defineConfig(({ mode }) => {
   const base = normalizeBase(env.VITE_BASE_PATH);
   return {
     base,
-    plugins: [react(), pagesSpaFallback(), buildVersionCheck(base), contentSecurityPolicy(), fontPreload(base)],
+    plugins: [
+      react(),
+      pagesSpaFallback(),
+      buildVersionCheck(base, env.VITE_DATA_SOURCE?.trim().toLowerCase() === 'live' ? 'live' : 'demo'),
+      contentSecurityPolicy(),
+      fontPreload(base),
+    ],
     server: {
       port: 5173,
       host: '127.0.0.1',

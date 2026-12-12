@@ -63,7 +63,7 @@ export function Settings({
         <p>Data source, network, and appearance.</p>
       </div>
 
-      <div className="kv-grid mb-7" aria-label="Environment summary">
+      <div className="kv-grid mb-7" role="group" aria-label="Environment summary">
         <div className="kv-cell"><div className="kv-label">Environment</div><div className="kv-value">{dataSource === 'demo' ? 'Demo' : 'Live'}</div><div className="kv-sub">{dataSource === 'demo' ? 'Sample data — no RPC connection attempted' : 'Reads configured contracts via RPC'}</div></div>
         <div className="kv-cell"><div className="kv-label">Network</div><div className="kv-value">Atlantic</div><div className="kv-sub">Chain {config.chainId} · Pharos Atlantic Testnet</div></div>
         <div className="kv-cell"><div className="kv-label">Historical record</div><div className="kv-value">Verified</div><div className="kv-sub">commit {VERIFIED_DEPLOYMENT_RECORD.commitShort} · VerifyDeployment {VERIFIED_DEPLOYMENT_RECORD.result} — a record, not current health</div></div>

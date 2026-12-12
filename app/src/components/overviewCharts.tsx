@@ -59,7 +59,7 @@ export function CountBars({
         const x = i * (bw + gap);
         const y = h - padB - barH;
         return (
-          <g key={p.label} aria-label={`${p.label}: ${p.value}${p.detail ? ` — ${p.detail}` : ''}`}>
+          <g key={p.label}>
             <rect x={x} y={y} width={bw} height={barH} rx={3} fill={color} opacity={0.85} />
             <text x={x + bw / 2} y={h - 6} textAnchor="middle" fill="var(--text-muted)" fontSize="11">
               {shortDateLabel(p.label)}

@@ -26,7 +26,7 @@
     "generate:abis": "node scripts/generate-abis.mjs",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "npm run test:optimizer && npm run test:rejections && npm run test:intelligence && npm run test:evidence && npm run test:proof && npm run test:hardening && npm run test:simulation && npm run test:ai-intelligence && npm run test:copilot && npm run test:detector-feed && npm run test:judge-path && npm run test:runway && npm run test:runway-planner && npm run test:ux-features && npm run test:ux-audit && npm run test:playground && npm run test:hex && npm run test:live-freshness && npm run test:ux-round5 && npm run test:sponsor-risk && npm run test:judge-guide && npm run test:ux-improve2",
+    "test": "npm run test:optimizer && npm run test:rejections && npm run test:intelligence && npm run test:evidence && npm run test:proof && npm run test:hardening && npm run test:simulation && npm run test:ai-intelligence && npm run test:copilot && npm run test:detector-feed && npm run test:judge-path && npm run test:runway && npm run test:runway-planner && npm run test:ux-features && npm run test:ux-audit && npm run test:playground && npm run test:hex && npm run test:live-freshness && npm run test:ux-round5 && npm run test:sponsor-risk && npm run test:judge-guide && npm run test:ux-improve2 && npm run test:ux-a11y-perf",
     "test:optimizer": "node src/policyOptimizer/engine.test.ts",
     "test:rejections": "node src/rejections.test.ts",
     "test:intelligence": "node src/sponsorIntelligence.test.ts",
@@ -49,7 +49,8 @@
     "test:ux-round5": "node src/uxRound5.test.ts",
     "test:sponsor-risk": "node src/sponsorRisk.test.ts",
     "test:judge-guide": "node src/judgeGuide.test.ts",
-    "test:ux-improve2": "node src/uxImprove2.test.ts"
+    "test:ux-improve2": "node src/uxImprove2.test.ts",
+    "test:ux-a11y-perf": "node src/uxA11yPerf.test.ts"
   },
   "type": "module",
   "version": "0.1.0"
