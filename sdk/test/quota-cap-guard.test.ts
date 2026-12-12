@@ -152,4 +152,88 @@ describe('assessQuotaCapChange (F-R4-1 operational guard)', () => {
     });
     expect(formatQuotaCapChange(a)).toContain('sponsor budget: safe');
   });
+
+  it('contradictory live/committed figures are unknown, never safe (Round 19)', () => {
+    // Live reservations each commit a positive amount, so live > 0
+    // with committed == 0 (or the reverse) cannot describe one level
+    // at one block. Previously the first case fell through to safe.
+    for (const patch of [
+      { committedWei: 0n, liveReservations: 2n },
+      { committedWei: 1n * ETH, liveReservations: 0n },
+    ]) {
+      const a = assessQuotaCapChange({
+        level: 'sponsor budget',
+        currentCapWei: 10n * ETH,
+        proposedCapWei: 5n * ETH,
+        spentWei: 0n,
+        unreservedSpendVerified: true,
+        ...patch,
+      });
+      expect(a.verdict).toBe('unknown');
+      expect(a.safeToSet).toBe(false);
+      expect(a.warnings.join(' ')).toMatch(/contradict/);
+      expect(a.requiredActions.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('re-setting the current cap is no-change, not binds/exhausted/loosening (Round 19)', () => {
+    const same = assessQuotaCapChange({
+      level: 'sponsor budget',
+      currentCapWei: 3n * ETH,
+      proposedCapWei: 3n * ETH,
+      spentWei: 1n * ETH,
+      committedWei: 2n * ETH,
+      liveReservations: 1n,
+    });
+    expect(same.verdict).toBe('no-change');
+    expect(same.safeToSet).toBe(false);
+    expect(same.headroomAfterWei).toBe(0n);
+    const unsetSame = assessQuotaCapChange({
+      level: 'sponsor budget',
+      currentCapWei: 0n,
+      proposedCapWei: 0n,
+      spentWei: 0n,
+      committedWei: 0n,
+      liveReservations: 0n,
+    });
+    expect(unsetSame.verdict).toBe('no-change');
+    expect(unsetSame.warnings.join(' ')).toMatch(/unconfigured/);
+  });
+
+  it('unknown keys, non-boolean attestation, empty level and oversized caps throw (Round 19)', () => {
+    const base = {
+      level: 'sponsor budget',
+      currentCapWei: 10n * ETH,
+      proposedCapWei: 5n * ETH,
+      spentWei: 0n,
+      committedWei: 0n,
+      liveReservations: 0n,
+    };
+    expect(() =>
+      assessQuotaCapChange({ ...base, unreservedSpendVerifiedd: true } as never),
+    ).toThrow(ValidationError);
+    expect(() =>
+      assessQuotaCapChange({ ...base, unreservedSpendVerified: 'true' } as never),
+    ).toThrow(ValidationError);
+    expect(() => assessQuotaCapChange({ ...base, level: '  ' })).toThrow(ValidationError);
+    expect(() => assessQuotaCapChange(null as never)).toThrow(ValidationError);
+    expect(() =>
+      assessQuotaCapChange({ ...base, proposedCapWei: 1n << 256n }),
+    ).toThrow(ValidationError);
+  });
+
+  it('loosening with contradictory figures still carries the contradiction warning (Round 19)', () => {
+    const a = assessQuotaCapChange({
+      level: 'user cap',
+      currentCapWei: 5n * ETH,
+      proposedCapWei: 6n * ETH,
+      spentWei: 0n,
+      committedWei: 0n,
+      liveReservations: 3n,
+    });
+    expect(a.verdict).toBe('loosening');
+    expect(a.safeToSet).toBe(false);
+    expect(a.warnings.join(' ')).toMatch(/contradict/);
+    expect(formatQuotaCapChange(a)).toContain('user cap: loosening');
+  });
 });

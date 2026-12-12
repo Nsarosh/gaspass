@@ -1,5 +1,21 @@
 # Changelog — `gaspass-sdk`
 
+## 0.1.17 — 2026-12-12
+
+- Quota-cap guard integrity: `assessQuotaCapChange` no longer
+  returns `safe` for contradictory figures — live reservations each
+  commit a positive amount at every applicable level, so
+  `liveReservations > 0` with `committedWei == 0` (or the reverse)
+  now assesses as `unknown` with a re-read-at-the-same-block action
+  instead of blessing a cap from figures that cannot coexist
+  (different scope or different block). Re-setting the cap already
+  configured is its own `no-change` verdict (previously
+  binds-live-reservations / exhausted-on-set, and 0 -> 0 read as a
+  loosening unset). Unknown option keys, a non-boolean
+  `unreservedSpendVerified` attestation, an empty `level`, a null
+  input and above-uint256 caps/figures throw `ValidationError`.
+  +4 tests (566 total, 152 value exports unchanged).
+
 ## 0.1.16 — 2026-12-12
 
 - ERC-7677/zero-policy integrity: zero `policyId` refused pinned,

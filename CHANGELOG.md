@@ -1,5 +1,37 @@
 # CHANGELOG — GasPass
 
+## Round 19 proactive improvement + npm 0.1.17 (2026-12-12)
+
+- **Gap hunt:** Gmail — no organizer reply yet (`from:pharos.xyz`
+  empty; only npm publish notices). Competitor web check found no
+  new Track 1 delta beyond Round 16's entries. Highest-value gap
+  was quota-cap guard integrity in our own SDK:
+  `assessQuotaCapChange` returned `safe` when
+  `liveReservations > 0` but `committedWei == 0` — figures that
+  cannot coexist for one level at one block (every live reservation
+  commits a positive amount; `reserve()` rejects zero amounts), so
+  a scope/block mismatch in the operator's reads was blessed as a
+  safe cap. Re-setting the already-configured cap read as
+  binds-live-reservations / exhausted-on-set (0 -> 0 as a loosening
+  unset), unknown option keys and a non-boolean
+  `unreservedSpendVerified` attestation were silently absorbed,
+  and above-uint256 caps assessed as settable.
+- **Fix (SDK):** contradictory live/committed figures assess as
+  `unknown` with a re-read-at-the-same-block action (loosening
+  keeps its verdict plus the contradiction warning); equal
+  current/proposed caps are a `no-change` verdict; unknown keys,
+  non-boolean attestation, empty `level`, null input and
+  above-uint256 figures throw `ValidationError`. +4 SDK tests
+  (562 -> 566).
+- **`gaspass-sdk` v0.1.17** published on npm as latest
+  (owner-approved patch; SDK changed), registry-verified +
+  clean-install smoke (152 value exports; contradictory
+  live/committed figures assess `unknown` and 0 -> 0 assesses
+  `no-change` from the registry tarball; installed bin accept
+  Decision 0/exit 0). Counts: Foundry **1,891/0/0**, SDK
+  **566/566**, app **1,119/1,119**, demo v6. No form submission,
+  email, spend or deployment.
+
 ## Round 18 proactive improvement + npm 0.1.16 (2026-12-12)
 
 - **Gap hunt:** Gmail — no organizer reply yet (`from:pharos.xyz`
@@ -110,7 +142,10 @@
   Asia/Dhaka still NO reply (only npm publish notices).
 - **`gaspass-sdk` v0.1.13** published on npm as latest
   (owner-approved patch; SDK changed), registry-verified +
-  clean-install smoke. Counts: Foundry **1,891/0/0**, SDK
+  clean-install smoke (152 value exports; contradictory
+  live/committed figures assess `unknown` and 0 -> 0 assesses
+  `no-change` from the registry tarball; installed bin accept
+  Decision 0/exit 0). Counts: Foundry **1,891/0/0**, SDK
   **549/549**, app **1,119/1,119**, demo v6. No form
   submission, email, spend or deployment.
 
@@ -148,7 +183,10 @@
   competitor re-scan found no new Build Gasless submission.
 - **`gaspass-sdk` v0.1.12** published on npm as latest
   (owner-approved patch; SDK changed), registry-verified +
-  clean-install smoke. Counts: Foundry **1,891/0/0**, SDK
+  clean-install smoke (152 value exports; contradictory
+  live/committed figures assess `unknown` and 0 -> 0 assesses
+  `no-change` from the registry tarball; installed bin accept
+  Decision 0/exit 0). Counts: Foundry **1,891/0/0**, SDK
   **546/546**, app **1,113/1,113**, demo v6. No form
   submission, email, spend or deployment.
 

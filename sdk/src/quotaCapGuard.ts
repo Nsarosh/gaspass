@@ -35,7 +35,8 @@
  *   not read and the verdict is `unknown`, never `safe`.
  * - The guard never claims a cap binds spend it cannot see.
  */
-import { assertNonNegativeBigint } from './validation.js';
+import { ValidationError } from './errors.js';
+import { MAX_UINT256, assertNonNegativeBigint } from './validation.js';
 
 export interface QuotaCapChangeInput {
   /** Human label for the level, e.g. "sponsor budget" (for messages). */
@@ -75,7 +76,9 @@ export type QuotaCapChangeVerdict =
   /** Proposed cap removes/loosens the level (0 or above current). */
   | 'loosening'
   /** A required figure was null; no safety claim is made. */
-  | 'unknown';
+  | 'unknown'
+  /** Proposed cap equals the current cap; no transaction is needed. */
+  | 'no-change';
 
 export interface QuotaCapChangeAssessment {
   level: string;
@@ -91,16 +94,75 @@ export interface QuotaCapChangeAssessment {
   requiredActions: string[];
 }
 
+const KNOWN_KEYS = [
+  'level',
+  'currentCapWei',
+  'proposedCapWei',
+  'spentWei',
+  'committedWei',
+  'liveReservations',
+  'unreservedSpendVerified',
+] as const;
+
+function assertUint256(value: bigint, name: string): bigint {
+  if (value > MAX_UINT256) {
+    throw new ValidationError(
+      `${name} exceeds uint256 (${value}); no on-chain cap or counter can hold it, so the figure cannot describe this level.`,
+    );
+  }
+  return value;
+}
+
 export function assessQuotaCapChange(input: QuotaCapChangeInput): QuotaCapChangeAssessment {
-  const current = assertNonNegativeBigint(input.currentCapWei, 'currentCapWei');
-  const proposed = assertNonNegativeBigint(input.proposedCapWei, 'proposedCapWei');
-  const spent = input.spentWei === null ? null : assertNonNegativeBigint(input.spentWei, 'spentWei');
+  if (input === null || typeof input !== 'object' || Array.isArray(input)) {
+    throw new ValidationError('assessQuotaCapChange input must be an object.');
+  }
+  // Unknown keys are refused, not ignored: a typo'd
+  // `unreservedSpendVerifiedd: true` previously read as "unverified"
+  // and a typo'd figure key surfaced as a confusing type error on a
+  // different field. The operator must see the mistake before a cap
+  // transaction, not infer it from the verdict.
+  for (const key of Object.keys(input)) {
+    if (!(KNOWN_KEYS as readonly string[]).includes(key)) {
+      throw new ValidationError(
+        `assessQuotaCapChange input has unknown option "${key}" (allowed: ${KNOWN_KEYS.join(', ')}); refusing to silently ignore it — check for a typo.`,
+      );
+    }
+  }
+  if (typeof input.level !== 'string' || input.level.trim().length === 0) {
+    throw new ValidationError('level must be a non-empty string naming the cap level (it labels every warning).');
+  }
+  if (
+    input.unreservedSpendVerified !== undefined &&
+    typeof input.unreservedSpendVerified !== 'boolean'
+  ) {
+    throw new ValidationError(
+      `unreservedSpendVerified must be a boolean when present, got: ${typeof input.unreservedSpendVerified}. It is an operator attestation, never a truthy string.`,
+    );
+  }
+  const current = assertUint256(
+    assertNonNegativeBigint(input.currentCapWei, 'currentCapWei'),
+    'currentCapWei',
+  );
+  const proposed = assertUint256(
+    assertNonNegativeBigint(input.proposedCapWei, 'proposedCapWei'),
+    'proposedCapWei',
+  );
+  const spent =
+    input.spentWei === null
+      ? null
+      : assertUint256(assertNonNegativeBigint(input.spentWei, 'spentWei'), 'spentWei');
   const committed =
-    input.committedWei === null ? null : assertNonNegativeBigint(input.committedWei, 'committedWei');
+    input.committedWei === null
+      ? null
+      : assertUint256(assertNonNegativeBigint(input.committedWei, 'committedWei'), 'committedWei');
   const live =
     input.liveReservations === null
       ? null
-      : assertNonNegativeBigint(input.liveReservations, 'liveReservations');
+      : assertUint256(
+          assertNonNegativeBigint(input.liveReservations, 'liveReservations'),
+          'liveReservations',
+        );
   const verified = input.unreservedSpendVerified === true;
   const level = input.level;
 
@@ -109,6 +171,41 @@ export function assessQuotaCapChange(input: QuotaCapChangeInput): QuotaCapChange
   const used = spent !== null && committed !== null ? spent + committed : null;
   const headroom = proposed !== 0n && used !== null ? proposed - used : null;
 
+  // Contradictory figures describe different scopes or different
+  // blocks, never a safe cap: every live reservation commits a
+  // positive amount at every applicable level (reserve() rejects
+  // zero amounts), so live > 0 with committed == 0, or committed > 0
+  // with live == 0, cannot both be this level's current state.
+  // Previously live > 0 / committed == 0 fell through to `safe` —
+  // the guard blessed a cap from figures that cannot coexist.
+  const inconsistent =
+    live !== null && committed !== null && (live > 0n) !== (committed > 0n);
+  const inconsistencyWarning = `${level}: liveReservations (${live}) and committedWei (${committed}) contradict each other — every live reservation commits a positive amount at this level, so one figure is from a different scope or a different block. Re-read spent/committed/live at the same block for this exact level.`;
+
+  // Re-setting the cap already configured changes nothing on-chain.
+  // It was previously reported as binds-live-reservations /
+  // exhausted-on-set (or, for 0 -> 0, as a loosening unset), sending
+  // the operator to send a pointless transaction for a state that
+  // already holds.
+  if (proposed === current) {
+    warnings.push(
+      current === 0n
+        ? `${level}: proposed cap equals the current cap (0 — unconfigured); sending this transaction changes nothing and the level stays unbound.`
+        : `${level}: proposed cap equals the current cap (${current} wei); sending this transaction changes nothing — the cap already binds exactly as assessed.`,
+    );
+    if (inconsistent) warnings.push(inconsistencyWarning);
+    requiredActions.push('Do not send a cap transaction; re-assess only if a different cap is intended.');
+    return {
+      level,
+      verdict: 'no-change',
+      safeToSet: false,
+      headroomAfterWei: headroom,
+      usedWei: used,
+      warnings,
+      requiredActions,
+    };
+  }
+
   // Unsetting / raising is a loosening: always flag it, never call it safe.
   if (proposed === 0n || (current !== 0n && proposed > current)) {
     warnings.push(
@@ -116,6 +213,7 @@ export function assessQuotaCapChange(input: QuotaCapChangeInput): QuotaCapChange
         ? `${level}: setting the cap to 0 UNSETS the level — it stops binding entirely (committed/spent keep accruing and a later cap will see them).`
         : `${level}: raising the cap from ${current} to ${proposed} wei is a loosening.`,
     );
+    if (inconsistent) warnings.push(inconsistencyWarning);
     requiredActions.push('Confirm the loosening is intended and authorised before sending the transaction.');
     return {
       level,
@@ -128,9 +226,11 @@ export function assessQuotaCapChange(input: QuotaCapChangeInput): QuotaCapChange
     };
   }
 
-  if (used === null || live === null) {
+  if (used === null || live === null || inconsistent) {
     warnings.push(
-      `${level}: spent/committed/live-reservation figures are incomplete — the guard cannot tell whether the proposed cap binds live reservations or is already exhausted. Unknown is never treated as zero.`,
+      inconsistent
+        ? inconsistencyWarning
+        : `${level}: spent/committed/live-reservation figures are incomplete — the guard cannot tell whether the proposed cap binds live reservations or is already exhausted. Unknown is never treated as zero.`,
     );
     requiredActions.push(
       'Read the level\'s spent and committed counters and live-reservation count on-chain (e.g. sponsorSpent/committedSponsor/sponsorLiveReservations, targetSpent/committedTarget) and re-run the guard.',
