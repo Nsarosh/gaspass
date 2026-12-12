@@ -145,3 +145,19 @@ Rules for new work:
    tag — never in only one place.
 4. If a surface needs a gradient or a glow to look finished, the
    layout is wrong; fix the layout.
+
+## Premium2 S1 — typography & shell layer
+
+Appended at the end of `src/index.css` as one merge-friendly layer.
+Scale: 11 eyebrow (mono, uppercase, 0.12em) / 12 label (medium, muted,
+sentence case) / 13 dense body / 14 body / 16 section / 24 page title /
+32 hero figure; tracking tightens with size (−0.022em display,
+−0.011em headings, +0.015em labels). All figures are tabular lining
+numerals; numeric table columns right-align. Shell: 216px sidebar,
+34px nav rows, active item = elevated ground + cyan icon + 2px cyan
+rail (no filled block); 54px header, quiet search field with mono kbd
+hint. Focus is one 2px cyan ring + soft halo everywhere; motion is
+120–240ms ease-out state change plus a 4px route settle, fully
+disabled under `prefers-reduced-motion`. One sans (self-hosted Geist,
+Inter fallback) + mono for hashes/telemetry/eyebrows; cyan is spent
+only on active state, focus and links.
