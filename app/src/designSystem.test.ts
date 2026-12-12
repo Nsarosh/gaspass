@@ -11,7 +11,9 @@
  *  - no gradients, backdrop blur or glow shadows creep back in;
  *  - labels stay sentence case (uppercase is reserved for the sidebar
  *    contents list and the mode stamp);
- *  - metric figures sit under a rule, not in tinted icon tiles;
+ *  - metric figures sit in flat panels, not tinted icon tiles;
+ *  - exchange tokens: #0B0E11 ground, 3-layer IA, no serif, dense
+ *    env strip, no-wrap tables (docs/EXCHANGE_LAYOUT_RESEARCH.md);
  *  - motion and focus come from tokens, and reduced motion is honoured.
  */
 import { readFileSync } from 'node:fs';
@@ -138,9 +140,44 @@ check('demo metric keeps its dashed honesty marker',
 check('badges are squared tags, not pills',
   /\.badge \{[^}]*border-radius: var\(--radius-xs\)/.test(css));
 
-/* Type: serif display for titles, tabular figures, loaded weights only. */
-check('page title uses the display serif',
-  /\.page-head h1 \{[^}]*--font-display/.test(css));
+/* Type: one sans (Geist/Inter stack) + mono only, no serif anywhere
+ * (exchange surfaces never use a serif display face). */
+check('no serif face in the stylesheet',
+  !/(Iowan|Palatino|Georgia|Times New Roman)/.test(css) &&
+  !/--font-(sans|display):[^;]*[\s,]serif[;,]/.test(css));
+check('page title uses the sans display token',
+  css.includes('.page-head h1{font-family:var(--font-sans)'));
+check('dark ground is the neutral exchange near-black',
+  dark['--bg'] === '#0b0e11');
+for (const t of ['--layer-1-bg', '--layer-2-bg', '--layer-3-bg',
+  '--layer-1-border', '--layer-2-border', '--layer-3-border',
+  '--positive', '--negative', '--text-on-layer']) {
+  check(`${t} defined in both themes`, Boolean(dark[t]) && Boolean(light[t]));
+}
+for (const t of ['--row-h', '--control-h', '--nav-item-h', '--layer-2-pad']) {
+  check(`${t} density token exists`, css.includes(`${t}:`));
+}
+check('table cells do not wrap by default (panel scrolls)',
+  css.includes('table.data td{padding:8px 12px;height:var(--row-h);white-space:nowrap'));
+check('prose table cells wrap only via .cell-wrap',
+  css.includes('table.data td.cell-wrap{white-space:normal'));
+for (const [name, t] of [['dark', dark], ['light', light]] as const) {
+  for (const fg of ['--positive', '--negative', '--text-on-layer']) {
+    for (const bg of ['--layer-1-bg', '--layer-2-bg', '--layer-3-bg']) {
+      check(`${name} ${fg} on ${bg} >= 4.5:1`, ratio(t[fg], t[bg]) >= 4.5);
+    }
+  }
+}
+check('radii stay in the 4-6px exchange band',
+  css.includes('--radius-xs: 4px;') && css.includes('--radius-md: 6px;') &&
+  css.includes('--radius-lg: 6px;') && css.includes('--radius-xl: 6px;'));
+check('panel primitive and compact density exist',
+  css.includes('.panel{background:var(--layer-2-bg)') &&
+  css.includes('height:var(--row-h-compact)'));
+check('mobile nav/tab targets stay 44px under the density tail',
+  css.includes('.btn,.btn.primary,.btn.sm,.nav-item,.tab{min-height:44px}'));
+check('env status is a dense strip',
+  css.includes('.env-cell{padding:7px 12px}'));
 check('no unloaded font weights (550/650 are not shipped)',
   !/font-weight:\s*(550|650)\b/.test(css));
 check('figures are tabular',
