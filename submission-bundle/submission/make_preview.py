@@ -100,7 +100,7 @@ FIELDS = [
      "Clone repo -> ./judge-repro.sh (one command: quickstart "
      "exact-edge accept / +1 wei reject / reconcile / 1-wei tamper, "
      "curated tests, preflight Decision-parity; honest PASS/FAIL). "
-     "Foundry 1,856/0/0, SDK 445/445, app 920/920, detector 420/420, "
+     "Foundry 1,856/0/0, SDK 445/445, app 1,007/1,007, detector 420/420, "
      "intelligence 40/40, monitor 60/60. "
      "[Full steps: draft section 10.]",
      False),
@@ -135,7 +135,7 @@ FIELDS = [
     ("Demo video URL",
      "https://github.com/Nsarosh/gaspass/releases/tag/demo-v5 "
      "(direct asset gaspass-demo-v5.mp4; 2:44, captioned; recording "
-     "recording counts: Foundry 1,830/0/0, SDK 426/426, app 832/832; current Foundry 1,856/0/0, SDK 445/445, app 920/920)", True),
+     "recording counts: Foundry 1,830/0/0, SDK 426/426, app 832/832; current Foundry 1,856/0/0, SDK 445/445, app 1,007/1,007)", True),
     ("Hosted demo URL",
      "https://nsarosh.github.io/gaspass/ (read-only, LIVE Atlantic default; DEMO toggle labelled)", True),
 ]

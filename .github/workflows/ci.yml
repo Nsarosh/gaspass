@@ -262,6 +262,12 @@ jobs:
       - name: Evidence index gate (cited paths exist)
         run: python3 scripts/check_evidence_index.py
 
+      # Doc-claims gate (Round 5 audit): judge-facing docs + bundle
+      # internal links resolve, no known-stale counts, README claims
+      # count matches evidence/claims.json. Stdlib-only, offline.
+      - name: Doc-claims gate (links + stale counts)
+        run: python3 scripts/check_doc_claims.py
+
       - name: Detector tests
         run: python3 -m unittest discover -s detector/tests
 

@@ -254,7 +254,7 @@
       "id": "demo-v5-current",
       "kind": "disclosure",
       "prediction": {
-        "expected": "v5 recording counts at HEAD 5f22cb6 (Foundry 1830/0/0, SDK 426/426, app 832/832 rendered; current Foundry 1856/0/0, SDK 445/445, app 920/920 disclosed)"
+        "expected": "v5 recording counts at HEAD 5f22cb6 (Foundry 1830/0/0, SDK 426/426, app 832/832 rendered; current Foundry 1856/0/0, SDK 445/445, app 1007/1007 disclosed)"
       },
       "receipt": null,
       "wei": {},
@@ -267,7 +267,7 @@
         "renderedSdk": "426/426",
         "renderedApp": "832/832",
         "currentFoundry": "1856/0/0",
-        "currentApp": "920/920",
+        "currentApp": "1007/1007",
         "currentSdk": "445/445",
         "v5Uploaded": true
       },

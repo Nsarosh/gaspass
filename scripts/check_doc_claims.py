@@ -44,7 +44,10 @@ STALE = [
     "Bundle is 105 files",            # bundle is 136 files
     "Foundry 1,562/0/0",              # Session-4 count, not current
     "Foundry **1,562",                # ditto, FINAL_SUBMISSION_SUMMARY
+    "920/920",                        # app suite is 1,007/1,007 (Round 5)
 ]
+
+COUNT_STALE = [t for t in STALE if any(c.isdigit() for c in t)]
 
 LINK_RE = re.compile(r'!?\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)')
 
@@ -81,9 +84,24 @@ def main():
             if not os.path.exists(os.path.join(ROOT, target)):
                 failures.append(f"broken link: {rel} -> {url}")
 
+    # Bundle mirrors are current-facing too, except the manifest's
+    # dated history paragraphs and audit/ (dated reports/changelog).
+    bundle_current = [
+        rel for rel in bundle_md()
+        if not rel.startswith("submission-bundle/audit/")
+        and rel != "submission-bundle/MANIFEST.md"
+    ]
     for rel in JUDGE_DOCS:
         text = read(rel)
         for token in STALE:
+            if token in text:
+                failures.append(f"stale claim in {rel}: {token!r}")
+    # Dated feature-ui guides/reports in the bundle legitimately
+    # describe their era's detector wiring, so bundle mirrors are
+    # checked for stale counts only.
+    for rel in bundle_current:
+        text = read(rel)
+        for token in COUNT_STALE:
             if token in text:
                 failures.append(f"stale claim in {rel}: {token!r}")
 

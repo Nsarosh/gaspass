@@ -1,5 +1,26 @@
 # CHANGELOG — GasPass
 
+## Round 5 integration (2026-12-12)
+
+- **Merged Round 5 sergeants:** independent final audit (S1: 8 P1
+  stale-count/broken-link defects fixed, `scripts/check_doc_claims.py`
+  doc-claims gate, now wired into CI's detector job; no P0), UI/UX
+  final (S2: live freshness/stale/offline states + auto-recheck, viem
+  out of the eager bundle — initial-load gzip 218.8 kB → 126.6 kB,
+  axe audit 23 → 0 violations, mobile polish, Round 5 live
+  screenshots, social preview regenerated), final report (S3:
+  `reports/10H_FINAL_REPORT.md`, A–N).
+- **Integration fixes:** form-draft finding F-1 closed (R-23 closure
+  unit named in §5 as the fifth topology, closure paymaster
+  `0x810E992D7ED36b8F39C9e1896259A7fBe792454b` added to §8);
+  current-facing app count swept 920 → **1,007/1,007** (18 suites;
+  +87 hex/liveFreshness/uxRound5) across judge docs, form draft,
+  claims verifier and bundle mirrors.
+- **Exact counts:** Foundry **1,856/0/0** (117 suites), SDK
+  **445/445** (26 files), app **1,007/1,007** (18 suites), detector
+  420/420, intelligence 40/40, monitor 60/60, claims 45/45, bundle
+  136 files. No form submit/email/spend.
+
 ## Round 4 integration (2026-12-12)
 
 - **Merged Round 4 sergeants:** contracts security deepening (S1:
