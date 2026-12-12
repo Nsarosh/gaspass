@@ -1716,3 +1716,18 @@ table.data td { border-bottom: 1px solid var(--border); }
 .query-bar { background: transparent; border: 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); border-radius: 0; padding: 16px 0; }
 .input { border-radius: 3px; background: transparent; }
 .banner.demo, .banner.info, .banner.danger { background: transparent; }
+
+/* Fintech-grade refinement (supplied brief 2026-12-12): near-black
+   neutral ground, one accent, tabular figures everywhere numbers
+   matter, quiet hover/focus motion. Reference quality bar only —
+   no exchange layout or branding copied, no trading surface added. */
+html[data-theme='dark'] {
+  --bg: #0b0e11; --bg-subtle: #0e1216; --sidebar: #0d1114;
+  --surface: #12161a; --elevated: #171c21; --elevated-hover: #1d232a;
+  --border: #21282f; --border-strong: #333d46; --skeleton: #1a2026; --skeleton-shine: #222a32;
+  --scrollbar-thumb: #333d46;
+}
+body { font-variant-numeric: tabular-nums; }
+a, .btn, .nav-item { transition: color 120ms ease, background-color 120ms ease, border-color 120ms ease; }
+table.data tbody tr { transition: background-color 100ms ease; }
+@media (prefers-reduced-motion: reduce) { a, .btn, .nav-item, table.data tbody tr { transition: none; } }
