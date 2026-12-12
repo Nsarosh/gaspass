@@ -93,6 +93,31 @@ export const NAV_ITEMS: NavItem[] = [
   { id: 'proof', label: 'Proof & Verification', icon: 'check' },
   { id: 'settings', label: 'Settings', icon: 'gear', section: 'System' },
 ];
+/** Plain-language guide to the five nav sections (top1 S2): each
+ * section answers one reader question, stated under its heading in
+ * the sidebar so a first-time visitor can predict where a screen
+ * lives without opening it. Descriptions describe scope only —
+ * never a health or verification claim. */
+export const SECTION_GUIDE: Record<string, string> = {
+  Monitor: 'What is happening now',
+  Security: 'Is it safe — what was rejected',
+  Insights: 'What the data means',
+  'Build & Evidence': 'Build on it · verify the record',
+  System: 'Data source & appearance',
+};
+
+/** Section a route belongs to. NAV_ITEMS only marks the first item
+ * of each section, so derive it by scanning — the topnav eyebrow and
+ * search results previously showed a section only for those five
+ * first items and left the other twelve routes unplaced. */
+export function routeSection(route: RouteId): string | undefined {
+  let current: string | undefined;
+  for (const item of NAV_ITEMS) {
+    if (item.section) current = item.section;
+    if (item.id === route) return current;
+  }
+  return undefined;
+}
 
 /** Curated onward path per route (UIUX S2): every screen ends with
  * where to go next and why, so no route is a dead end and the judge
@@ -322,7 +347,6 @@ export function Layout({
   const asideRef = useRef<HTMLDivElement>(null);
   const menuTriggerRefs = useRef<Partial<Record<Exclude<MenuKind, 'none'>, HTMLButtonElement | null>>>({});
   const meta = ROUTE_TITLES[route];
-  const currentNav = NAV_ITEMS.find((n) => n.id === route);
 
   // Trust axes stay separate in the shell (Phase 8.5.83): the mode
   // pill says which environment this is, connLabel says whether the
@@ -363,14 +387,14 @@ export function Layout({
       if (!q || label === q) return 0;
       if (label.startsWith(q)) return 1;
       if (label.includes(q)) return 2;
-      if ((n.section ?? '').toLowerCase().includes(q)) return 3;
+      if ((routeSection(n.id) ?? '').toLowerCase().includes(q)) return 3;
       return 4; // subtitle-only match
     };
     const screens = NAV_ITEMS.filter(
       (n) =>
         !q ||
         n.label.toLowerCase().includes(q) ||
-        (n.section ?? '').toLowerCase().includes(q) ||
+        (routeSection(n.id) ?? '').toLowerCase().includes(q) ||
         ROUTE_TITLES[n.id].sub.toLowerCase().includes(q),
     )
       .sort((a, b) => rank(a) - rank(b))
@@ -643,6 +667,9 @@ export function Layout({
               {item.section ? (
                 <div className="nav-section">
                   <span>{item.section}</span>
+                  {SECTION_GUIDE[item.section] ? (
+                    <span className="nav-section-desc">{SECTION_GUIDE[item.section]}</span>
+                  ) : null}
                 </div>
               ) : null}
               <button
@@ -708,7 +735,7 @@ export function Layout({
           <div className="topnav-titles">
             <div className="topnav-eyebrow" aria-hidden="true">
               {'GasPass'}
-              {currentNav?.section ? ` — ${currentNav.section}` : ''}
+              {routeSection(route) ? ` — ${routeSection(route)}` : ''}
             </div>
             <div className="topnav-title">{meta.title}</div>
             <div className="topnav-sub">{meta.sub}</div>
@@ -816,7 +843,7 @@ export function Layout({
                     onClick={() => runSearchIndex(i)}
                   >
                     <Icon name={s.icon} size={15} /> {s.label}
-                    <span className="result-sub">{s.section ?? ''}</span>
+                    <span className="result-sub">{routeSection(s.id) ?? ''}</span>
                   </div>
                 ))}
                 {searchResults.actions.length > 0 ? <div className="result-group" role="presentation">Actions</div> : null}
@@ -1163,10 +1190,10 @@ export function Layout({
               <Icon name="home" size={13} /> Overview
             </button>
             ) : null}
-            {route !== 'overview' && currentNav?.section ? (
+            {route !== 'overview' && routeSection(route) ? (
               <>
                 <span className="crumb-sep" aria-hidden="true">/</span>
-                <span>{currentNav.section}</span>
+                <span>{routeSection(route)}</span>
               </>
             ) : null}
             {route !== 'overview' ? <span className="crumb-sep" aria-hidden="true">/</span> : null}

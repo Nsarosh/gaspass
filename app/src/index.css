@@ -3862,7 +3862,7 @@ table.data tbody tr:hover td{background:var(--elevated)}
 /* Brand block is the white panel in dark theme (black rail in
    light); expanded status axes join the summary panel seamlessly. */
 html[data-theme='dark'] .brand{background:#ffffff;border-bottom:0}
-htmlhtml[data-theme='dark'] .brand-tag{color:#a9bdd6}
+html[data-theme='dark'] .brand-tag{color:#a9bdd6}
 html[data-theme='dark'] .brand-mark{background:#000000;color:#ffffff}
 html[data-theme='dark'] .sidebar-close{color:#000000}
 .env-bar.env-expanded .env-summary{
@@ -4135,3 +4135,155 @@ html[data-theme='light'] .cinematic-panel .premium-cell .dv-legend,
 html[data-theme='light'] .inverse-panel .premium-cell .dv-legend{color:#2c3d5c}
 body{background-color:var(--bg)}
 [data-theme='dark'] body{background-color:var(--bg)}
+/* top1-s1 Overview judge journey + hierarchy (scoped; palette/fonts
+   untouched — existing variables and currentColor only). */
+.top1-network{font-size:13px;line-height:1.55;margin-top:10px;overflow-wrap:anywhere}
+.top1-rpc{font-size:12px;overflow-wrap:anywhere}
+.top1-journey{margin-top:18px;padding-top:14px;border-top:1px solid color-mix(in srgb,currentColor 30%,transparent)}
+.top1-journey-head{margin:0 0 10px;font-size:13.5px}
+.top1-journey-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.top1-journey-steps a{display:flex;flex-direction:column;gap:3px;min-height:44px;padding:10px 12px;border:1px solid color-mix(in srgb,currentColor 30%,transparent);border-radius:var(--radius-md);color:inherit;text-decoration:none}
+.top1-journey-steps a:hover{text-decoration:underline;text-underline-offset:3px}
+.top1-journey-steps a:focus-visible,.top1-taxonomy-cell a:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.top1-step-n{font-size:12px;font-weight:700;opacity:.75}
+.top1-step-title{font-size:13.5px;font-weight:600;line-height:1.35}
+.top1-step-budget{font-size:12px;opacity:.75}
+.top1-hero{padding:clamp(20px,3vw,36px)}
+.top1-hero p{margin-top:8px;margin-bottom:0}
+.premium-ledger.top1-ledger{grid-template-columns:repeat(4,minmax(0,1fr))}
+.premium-ledger.top1-ledger .premium-cell{grid-column:auto}
+.premium-ledger.top1-ledger .premium-hero,.premium-ledger.top1-ledger .premium-cell:nth-child(4){grid-column:span 2}
+.top1-tier-primary .premium-value{font-size:30px}
+.top1-tier-tertiary .premium-value{font-size:18px}
+.top1-tier-tertiary .premium-label{opacity:.85}
+.top1-trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 14px;margin:12px 0 4px}
+.top1-trio dt{font-size:11.5px;color:var(--text-muted)}
+.top1-trio dd{margin:2px 0 0;font-size:13.5px;font-weight:600;overflow-wrap:anywhere}
+.top1-i1-eq{font-weight:600;color:var(--text)}
+.top1-taxonomy{margin-bottom:14px}
+.top1-taxonomy-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--surface);overflow:hidden}
+.top1-taxonomy-cell{padding:16px;min-width:0;border-left:1px solid var(--border)}
+.top1-taxonomy-cell:first-child{border-left:0}
+.top1-taxonomy-cell h3{margin:0 0 10px;font-size:13px}
+.top1-kind{display:inline-block;padding:3px 9px;border:1px solid var(--border-strong);border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.top1-taxonomy-cell ul{margin:0 0 12px;padding-left:17px;font-size:13px;line-height:1.55;color:var(--text-secondary)}
+.top1-taxonomy-cell li{margin-bottom:7px;overflow-wrap:anywhere}
+.top1-taxonomy-cell a{font-size:13px;font-weight:500}
+.top1-metric-group{grid-column:1/-1;margin:14px 0 2px;font-size:13px;font-weight:700}
+.top1-metric-group span{font-weight:400;color:var(--text-muted);font-size:12.5px}
+@media(max-width:1100px){.top1-taxonomy-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.top1-taxonomy-cell{border-top:1px solid var(--border)}.top1-taxonomy-cell:nth-child(-n+2){border-top:0}.top1-taxonomy-cell:nth-child(odd){border-left:0}.top1-journey-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.premium-ledger.top1-ledger{grid-template-columns:1fr 1fr}.premium-ledger.top1-ledger .premium-hero{grid-column:1/-1}.premium-ledger.top1-ledger .premium-cell:nth-child(4){grid-column:1/-1}.top1-tier-primary .premium-value{font-size:24px}.top1-trio{grid-template-columns:1fr}}
+@media(max-width:620px){.top1-taxonomy-grid,.top1-journey-steps{grid-template-columns:1fr}.top1-taxonomy-cell{border-left:0;border-top:1px solid var(--border)}.top1-taxonomy-cell:first-child{border-top:0}.top1-journey-steps a{min-height:48px}}
+@media print{.top1-journey{display:none}}
+/* ---------- top1 S2: cross-page consistency layer ----------
+ * One spacing/density/state language for all 17 routes, expressed
+ * through the existing tokens only (no palette or font changes, so
+ * the sibling palette pass merges cleanly). Rules here unify what
+ * earlier passes set per-surface: card padding vs table bleed,
+ * grid/section rhythm, numeric alignment, long-value wrapping,
+ * empty/loading/UNKNOWN presentation, hover/focus affordances. */
+:root { --card-pad: 22px; }
+@media (max-width: 760px) { :root { --card-pad: 16px; } }
+
+/* Card/panel pattern: one padding token everywhere; the table bleed
+ * follows it exactly (was -16px against 22px card padding, so tables
+ * sat inset on some pages and flush on others). */
+.card, .premium-cell, .detail-block { padding: var(--card-pad); }
+.table-wrap { margin-inline: calc(-1 * var(--card-pad)); padding-inline: var(--card-pad); scrollbar-gutter: stable; }
+@media (max-width: 760px) { .table-wrap { margin-inline: calc(-1 * var(--card-pad)); padding-inline: var(--card-pad); } }
+
+/* Vertical rhythm: page head, grids and section gaps share the
+ * space scale on every route (editorial and plain heads alike). */
+.page-head { margin-bottom: var(--space-5); }
+.grid { gap: var(--space-4); }
+.grid > * { min-width: 0; }
+.section-gap { margin-top: var(--space-4); }
+.card-head { gap: var(--space-3); margin-bottom: var(--space-4); padding-bottom: var(--space-3); }
+.card-head > div { min-width: 0; }
+.card-sub { margin-top: var(--space-1); }
+.banner { padding: var(--space-3) var(--space-4); margin-bottom: var(--space-4); line-height: var(--leading-snug); }
+
+/* Table density + numbers: one row rhythm, numeric columns align
+ * right on every screen, long values wrap instead of widening. */
+table.data th, table.data td { padding: var(--space-2) var(--space-3) var(--space-2) 0; line-height: var(--leading-snug); }
+table.data th:last-child, table.data td:last-child { padding-right: 0; }
+table.data th.num, table.data td.num { text-align: right; }
+.num { overflow-wrap: anywhere; }
+.kv { gap: var(--space-2) var(--space-3); line-height: var(--leading-snug); }
+.kv dd.num { text-align: left; }
+.hash-cell { word-break: break-all; }
+.hash-line, .hash-actions { display: inline-flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+
+/* Empty / loading / unknown: absence and pending look the same on
+ * every route, and never like a verified result. Dashed = not a
+ * settled fact (demo, estimate, unavailable, unknown). */
+.empty { padding: var(--space-4) var(--space-5); border-radius: 0 var(--radius-md) var(--radius-md) 0; }
+.empty .btn, .empty a { margin-top: var(--space-3); }
+.skeleton { border-radius: var(--radius-md); }
+[aria-busy="true"] { cursor: progress; }
+.badge.unavailable, .badge.estimate { border-style: dashed; }
+.badge { max-width: 100%; white-space: normal; text-align: left; }
+
+/* Hover/focus affordances: interactive rows, tabs, nav and onward
+ * cards respond identically; focus ring is never clipped by a
+ * scrolling table region. */
+.tab { transition: color var(--motion-fast) var(--ease-out), border-color var(--motion-fast) var(--ease-out), background var(--motion-fast) var(--ease-out); }
+.tab:hover { background: var(--elevated); }
+.next-step { transition: background var(--motion-fast) var(--ease-out), border-color var(--motion-fast) var(--ease-out); }
+.next-step:hover { border-color: var(--border-strong); }
+.table-wrap:focus-visible { outline-offset: -2px; }
+a { text-underline-offset: 2px; }
+.btn, .nav-item, .tab, .next-step { -webkit-tap-highlight-color: transparent; }
+@media (prefers-reduced-motion: reduce) {
+  .tab, .next-step, .nav-item, .btn { transition: none; }
+}
+
+/* Navigation clarity: the section guide line under each sidebar
+ * heading (hidden with the heading when collapsed). */
+.nav-section-desc {
+  display: block; margin-top: 2px;
+  font-family: var(--font-sans); font-size: var(--text-2xs);
+  font-weight: 400; letter-spacing: 0; text-transform: none;
+  color: var(--text-muted); line-height: var(--leading-snug);
+}
+.sidebar.collapsed .nav-section-desc { display: none; }
+
+/* Proof & Verification: evidence-state finder + tab orientation. */
+.proof-finder { margin: var(--space-5) 0 var(--space-4); }
+.proof-finder-title { font-size: var(--text-base); margin-bottom: var(--space-3); }
+.proof-finder-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap: var(--space-3); }
+.proof-state {
+  display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2);
+  text-align: left; cursor: pointer; min-width: 0;
+  padding: var(--space-4); border: 1px solid var(--border); border-radius: 18px;
+  background: var(--surface); color: var(--text);
+  transition: border-color var(--motion-fast) var(--ease-out), background var(--motion-fast) var(--ease-out);
+}
+.proof-state:hover { border-color: var(--border-strong); background: var(--elevated); }
+.proof-state-meaning { font-size: var(--text-sm); line-height: var(--leading-snug); color: var(--text-secondary); }
+.proof-state-where { font-size: var(--text-xs); font-weight: 600; color: var(--brand); margin-top: auto; }
+.proof-tab-intro {
+  font-size: var(--text-sm); line-height: var(--leading-relaxed);
+  color: var(--text-secondary); max-width: var(--measure);
+  margin: 0 0 var(--space-4); padding-left: var(--space-3);
+  border-left: 2px solid var(--brand);
+}
+@media (prefers-reduced-motion: reduce) { .proof-state { transition: none; } }
+/* Section heading + guide stack vertically (the heading row is a
+ * flex line; the guide takes the full row beneath it). */
+.nav-section { flex-wrap: wrap; row-gap: 2px; }
+.nav-section-desc { flex-basis: 100%; }
+/* ---- top1-s3 QA fixes (2026-12-13) ---- */
+/* Sidebar pill labels wrapped to two lines (Trust & Reputation,
+   Sponsor Intelligence), making uneven pill heights. */
+.nav-item{font-size:13.5px;gap:10px;padding-inline:12px}
+/* Hero stat (52px) wrapped "25.0000 / PHRS" to two lines while
+   sibling stats stayed one line — unbalanced ledger row. */
+.metric-card.hero-figure .metric-value{font-size:clamp(32px,3.4vw,46px);white-space:nowrap}
+.premium-cell{min-width:0}
+/* 320px topnav: title truncated to 3-4 chars (59px for a 126px
+   title) by five icon buttons. Shortcuts help is reachable via
+   "?" key + sidebar checklist; the sub-line repeats the h1. */
+@media(max-width:760px){.topnav [aria-label='Keyboard shortcuts'],.topnav [aria-label='Switch to light mode'],.topnav [aria-label='Switch to dark mode']{display:none}
+.topnav-sub{display:none}.topnav{gap:6px;padding:0 10px}
+.topnav-title{font-size:14px;white-space:normal;text-overflow:clip;line-height:1.15}}
