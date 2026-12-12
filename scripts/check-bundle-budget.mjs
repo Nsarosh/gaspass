@@ -6,12 +6,17 @@
  * up front are the index chunk + the shared vendor chunk + the CSS.
  * This gate prints their exact raw/gzip sizes and fails if any budget
  * is exceeded — bundle growth toward a slow first paint must be a
- * reviewed decision, not a silent drift. Budgets carry ~8% headroom
- * over the 2026-12-12 measured build (index 343,598 B / gzip 106,739 B;
- * vendor 305,870 B / gzip 98,088 B; initial gzip 213,716 B — gzip via
- * node:zlib default level, as this script measures); raise them only
- * with the reason
- * recorded here.
+ * reviewed decision, not a silent drift. Budgets carry ~10% headroom
+ * over the Round 5 S2 measured build (index 151,724 B / gzip 47,508 B;
+ * vendor (React only) 223,078 B / gzip 69,169 B; initial gzip
+ * 126,607 B — down from 218,8xx B before viem left the eager path;
+ * gzip via node:zlib default level, as this script measures); raise
+ * them only with the reason recorded here.
+ *
+ * The gate also fails if index.html modulepreloads a lazy chain
+ * chunk (viem/http/abis/liveAdapter): that is exactly the regression
+ * where a manual-chunk change silently put all of viem back into
+ * first paint while the byte budgets still passed.
  *
  * Usage: node scripts/check-bundle-budget.mjs [distDir]
  * Exit: 0 = within budget, 1 = over budget or dist missing.
@@ -24,11 +29,11 @@ const distDir = process.argv[2] ?? join(process.cwd(), 'app', 'dist');
 const assetsDir = join(distDir, 'assets');
 
 const BUDGETS = [
-  { label: 'index chunk', pattern: /^index-.*\.js$/, gzipMax: 115_000 },
-  { label: 'vendor chunk', pattern: /^vendor-.*\.js$/, gzipMax: 105_000 },
+  { label: 'index chunk', pattern: /^index-.*\.js$/, gzipMax: 52_000 },
+  { label: 'vendor chunk', pattern: /^vendor-.*\.js$/, gzipMax: 76_000 },
   { label: 'stylesheet', pattern: /^index-.*\.css$/, gzipMax: 12_000 },
 ];
-const INITIAL_GZIP_MAX = 230_000;
+const INITIAL_GZIP_MAX = 138_000;
 
 let files;
 try {
@@ -66,6 +71,31 @@ if (!initialOk) failures += 1;
 console.log(
   `initial load (index+vendor+css): gzip=${initialGzip} B budget_gzip=${INITIAL_GZIP_MAX} B ${initialOk ? 'OK' : 'OVER'}`,
 );
+
+// Lazy-chain preload guard: first paint must not preload viem, the
+// generated ABIs, or the live adapter. Demo / Proof / Developer
+// visitors never download them; live mode loads them after the shell
+// paints, when the adapter chunk is requested.
+try {
+  const shell = readFileSync(join(distDir, 'index.html'), 'utf8');
+  const preloads = [...shell.matchAll(/rel="modulepreload"[^>]*href="([^"]+)"/g)].map((m) => m[1]);
+  const bad = preloads.filter((href) => /(viem|http|abis|liveAdapter)-[^/]*\.js$/.test(href));
+  if (bad.length > 0) {
+    console.error(`Bundle budget gate: FAIL — index.html modulepreloads lazy chain chunk(s): ${bad.join(', ')}`);
+    failures += 1;
+  } else {
+    console.log(`modulepreload guard: ${preloads.length} preload(s), no lazy chain chunk OK`);
+  }
+  const fontPreloads = [...shell.matchAll(/rel="preload"[^>]*as="font"/g)].length;
+  console.log(`font preloads: ${fontPreloads} (Geist 400/600 woff2 expected)`);
+  if (fontPreloads !== 2) {
+    console.error('Bundle budget gate: FAIL — expected exactly 2 font preloads');
+    failures += 1;
+  }
+} catch (e) {
+  console.error(`Bundle budget gate: FAIL — could not read index.html: ${e.message}`);
+  failures += 1;
+}
 
 if (failures > 0) {
   console.error('Bundle budget gate: FAIL — see OVER lines above.');

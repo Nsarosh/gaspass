@@ -224,7 +224,7 @@ export function ProofVerification() {
             <CardHead title="Contract addresses" sub="From the filled deployment record — every address links to the explorer" />
             <div className="table-wrap">
               <table className="data">
-                <thead><tr><th scope="col">Contract</th><th scope="col">Address</th><th scope="col">Note</th><th scope="col" /></tr></thead>
+                <thead><tr><th scope="col">Contract</th><th scope="col">Address</th><th scope="col">Note</th><th scope="col"><span className="sr-only">Explorer link</span></th></tr></thead>
                 <tbody>
                   {DEPLOYMENT_CONTRACTS.map((row) => (
                     <tr key={row.contract}>
@@ -280,7 +280,7 @@ export function ProofVerification() {
             />
             <div className="table-wrap">
               <table className="data">
-                <thead><tr><th scope="col">Op</th><th scope="col">Bundle tx</th><th scope="col">Block</th><th scope="col">Status</th><th scope="col">Realised</th><th scope="col">Settled</th><th scope="col" /></tr></thead>
+                <thead><tr><th scope="col">Op</th><th scope="col">Bundle tx</th><th scope="col">Block</th><th scope="col">Status</th><th scope="col">Realised</th><th scope="col">Settled</th><th scope="col"><span className="sr-only">Explorer link</span></th></tr></thead>
                 <tbody>
                   {LIVE_OPS.map((op) => (
                     <tr key={op.tag}>

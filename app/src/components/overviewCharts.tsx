@@ -7,7 +7,7 @@
  * aria-label summary; the ChartCard in ui.tsx provides the tabular
  * alternative for each chart.
  */
-import { formatEther } from 'viem';
+import { formatEtherExact } from '../hex';
 import { shortDateLabel } from '../format';
 import type { Provenance } from '../trust';
 import { ChartEmpty, ChartProvenance, formatChartNumber } from './charts';
@@ -114,5 +114,5 @@ export function DistributionBar({
 
 /** PHRS (wei) as a plain number for chart scaling. */
 export function phrsNumber(value: bigint): number {
-  return Number(formatEther(value));
+  return Number(formatEtherExact(value));
 }

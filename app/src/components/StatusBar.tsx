@@ -25,6 +25,7 @@ import {
 } from '../trust';
 import { EnvironmentPill, TrustStatePill } from './TrustStatus';
 import { deriveEnvironmentKind } from '../judgePath';
+import { classifyFreshness, formatAge } from '../liveFreshness';
 
 function timeLabel(d: Date | null | undefined): string | null {
   return d ? d.toLocaleTimeString() : null;
@@ -40,6 +41,8 @@ export function StatusStrip({
   connectionError = null,
   verificationError = null,
   onOpenProof,
+  now,
+  online = true,
 }: {
   source: 'live' | 'demo';
   connection: ConnectionState | null;
@@ -53,6 +56,10 @@ export function StatusStrip({
   verificationError?: string | null;
   /** Navigate to Proof & Verification; omitted on that screen itself. */
   onOpenProof?: () => void;
+  /** Freshness clock (App ticks it in live mode); omit = no age. */
+  now?: Date;
+  /** Browser online state; false labels the last check as stale. */
+  online?: boolean;
 }) {
   const demo = source === 'demo';
   const rpc = deriveConnectionAxis(source, connection, {
@@ -65,6 +72,8 @@ export function StatusStrip({
     connection,
   });
   const checkedAt = timeLabel(connection?.checkedAt);
+  const freshness = !demo && now ? classifyFreshness(connection?.checkedAt, now) : null;
+  const ageLabel = freshness ? formatAge(freshness.ageMs) : null;
   const refreshedAt = timeLabel(lastRefresh);
   const record = VERIFIED_DEPLOYMENT_RECORD;
 
@@ -113,6 +122,18 @@ export function StatusStrip({
             : checkedAt
               ? ` Last check/sync ${checkedAt}.`
               : ''}
+          {!demo && ageLabel ? ` Checked ${ageLabel}.` : ''}
+          {!demo && freshness?.freshness === 'stale' ? (
+            <>
+              {' '}
+              <strong className="freshness-stale">STALE</strong> — this
+              reading is old; the connection axis re-checks automatically
+              while the tab is visible and online, panel data refreshes
+              with Refresh.
+            </>
+          ) : null}
+          {!demo && freshness?.freshness === 'aging' ? ' Re-check due.' : ''}
+          {!demo && !online ? ' Browser offline — treat as stale.' : ''}
           {!demo && refreshedAt && refreshedAt !== checkedAt
             ? ` Refresh requested ${refreshedAt}.`
             : ''}

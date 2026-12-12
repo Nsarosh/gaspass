@@ -1,5 +1,5 @@
 /** Small, dependency-free formatters for the dashboard. */
-import { formatEther } from 'viem';
+import { formatEtherExact } from './hex.ts';
 import { UNLIMITED } from './adapter.ts';
 
 /**
@@ -17,8 +17,8 @@ import { UNLIMITED } from './adapter.ts';
 export function formatWei(value: bigint): string {
   if (value === UNLIMITED) return 'Unlimited';
   // Round to 4 decimal places without floats: 1 unit of the 4th decimal
-  // is 10^14 wei. formatEther then prints at most 4 decimals (viem
-  // trims trailing zeros), so long unbroken decimal strings can never
+  // is 10^14 wei. formatEtherExact then prints at most 4 decimals (viem
+  // trims trailing zeros, viem-identical), so long unbroken decimal strings can never
   // overflow a stat cell (Phase 7.1 audit, Sergeant 1 finding 4).
   const step = 10n ** 14n;
   const magnitude = value < 0n ? -value : value;
@@ -27,7 +27,7 @@ export function formatWei(value: bigint): string {
     return value > 0n ? '<0.0001 PHRS' : '>-0.0001 PHRS';
   }
   const rounded = value < 0n ? -roundedMagnitude : roundedMagnitude;
-  return `${formatEther(rounded)} PHRS`;
+  return `${formatEtherExact(rounded)} PHRS`;
 }
 
 /** wei -> short "1.23 PHRS" for table cells. Sign-safe (8.5.84, S3):
@@ -35,7 +35,7 @@ export function formatWei(value: bigint): string {
  *  renders as "<0.0001 PHRS". */
 export function formatWeiShort(value: bigint): string {
   if (value === UNLIMITED) return '∞';
-  const n = Number(formatEther(value));
+  const n = Number(formatEtherExact(value));
   if (n === 0) return value === 0n ? '0 PHRS' : value > 0n ? '<0.0001 PHRS' : '>-0.0001 PHRS';
   if (Math.abs(n) < 0.0001) return n > 0 ? '<0.0001 PHRS' : '>-0.0001 PHRS';
   return `${n.toFixed(4)} PHRS`;
