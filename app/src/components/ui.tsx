@@ -1,5 +1,6 @@
-/** Shared UI primitives — every screen composes these. No screen
- * invents its own card, badge, dialog, or toast styling. */
+/** Shared primitives. Screens compose these instead of restyling
+ * cards, badges, dialogs and toasts locally, so a state colour or a
+ * provenance label means the same thing on every route. */
 import {
   createContext,
   useCallback,
@@ -80,7 +81,7 @@ export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
 
 /* ---------------- layout primitives ---------------- */
 export function Card({ children, className = '', hero = false }: { children: ReactNode; className?: string; hero?: boolean }) {
-  return <section className={`card${hero ? ' card-hero' : ''} ${className}`.trim()}>{children}</section>;
+  return <div className={`card${hero ? ' card-hero' : ''} ${className}`.trim()}>{children}</div>;
 }
 
 export function CardHead({ title, sub, right }: { title: string; sub?: string; right?: ReactNode }) {
@@ -146,9 +147,9 @@ export function SkeletonCard() {
       {/* Loading is announced, not just shimmered (R2 audit). */}
       <span className="sr-only" role="status">Loading…</span>
       <Skeleton height={14} width="45%" />
-      <div style={{ height: 12 }} />
+      <div className="spacer-h-12" />
       <Skeleton height={28} width="70%" />
-      <div style={{ height: 10 }} />
+      <div className="spacer-h" />
       <Skeleton height={13} width="90%" />
     </Card>
   );
@@ -159,7 +160,7 @@ export function EmptyState({ title, body, action }: { title: string; body: strin
     <div className="empty">
       <h3>{title}</h3>
       <p>{body}</p>
-      {action ? <div style={{ marginTop: 12 }}>{action}</div> : null}
+      {action ? <div className="mt-6">{action}</div> : null}
     </div>
   );
 }
@@ -176,7 +177,7 @@ export function ErrorCard({ error, onRetry }: { error: Error; onRetry?: () => vo
       <strong>Could not load this panel.</strong>{' '}
       {code ? <code>[{code}]</code> : null} {error.message}
       {onRetry ? (
-        <div style={{ marginTop: 10 }}>
+        <div className="mt-5">
           <button type="button" className="btn sm" onClick={onRetry}>
             <Icon name="refresh" size={14} /> Retry
           </button>
@@ -361,7 +362,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {toasts.map((t) => (
           <div key={t.id} className={`toast ${t.kind}`} role="status">
             <Icon name={t.kind === 'success' ? 'check' : t.kind === 'error' ? 'alert' : 'info'} size={15} />
-            <span style={{ flex: 1 }}>{t.message}</span>
+            <span className="toast-message">{t.message}</span>
             <button
               type="button"
               className="toast-close"
@@ -515,7 +516,7 @@ export function MetricCard({
         <div className="metric-label">{label}</div>
         {icon ? (
           <span className={`metric-icon${iconTone ? ` ${iconTone}` : ''}`} aria-hidden="true">
-            <Icon name={icon} size={17} />
+            <Icon name={icon} size={15} />
           </span>
         ) : null}
       </div>
@@ -606,13 +607,13 @@ export function ChartCard({
           </div>
         }
       />
-      {legend ? <div className="chart-legend" style={{ marginBottom: 10 }}>{legend}</div> : null}
+      {legend ? <div className="chart-legend mb-4">{legend}</div> : null}
       {view === 'chart' || !table ? (
         children
       ) : (
         <div className="chart-table">
           {tableCaption ? (
-            <p className="secondary" style={{ fontSize: 12.5, marginBottom: 8 }}>
+            <p className="secondary text-125 mb-3">
               {tableCaption}
             </p>
           ) : null}
@@ -688,11 +689,11 @@ export function Pagination({
 }) {
   if (pageCount <= 1) return null;
   return (
-    <div className="row-flex" style={{ justifyContent: 'flex-end', marginTop: 12 }}>
+    <div className="row-flex pagination">
       <button type="button" className="btn sm" disabled={page <= 0} onClick={() => onPage(page - 1)} aria-label={`Previous page (page ${page} of ${pageCount})`}>
         Previous
       </button>
-      <span className="secondary" style={{ fontSize: 12.5 }} aria-current="page">
+      <span className="secondary text-125" aria-current="page">
         Page {page + 1} of {pageCount}
       </span>
       <button type="button" className="btn sm" disabled={page >= pageCount - 1} onClick={() => onPage(page + 1)} aria-label={`Next page (page ${page + 2} of ${pageCount})`}>
@@ -748,7 +749,7 @@ export class ErrorBoundary extends Component<
           <div className="error-card" role="alert">
           <strong>This screen failed to render ({this.props.screenName}).</strong>{' '}
           {this.state.error.message} The rest of the dashboard is unaffected.
-          <div style={{ marginTop: 10 }}>
+          <div className="mt-5">
             <button type="button" className="btn sm" onClick={() => window.location.reload()}>
               <Icon name="refresh" size={14} /> Reload the page
             </button>

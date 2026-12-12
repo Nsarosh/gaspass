@@ -1,25 +1,22 @@
-/** Theme (dark default + light) + dashboard settings, persisted in localStorage.
+/** Theme (dark default + light) and dashboard settings, persisted in
+ * localStorage.
  *
- * Visual identity (2026-12-11 brief): Pharos Frost Blue x Deep Graphite.
- * Exact dark tokens: background #0C141B, sidebar #101C25, card #15232D,
- * elevated #1B2C37, border #293D49, Frost Blue #4BC4DE (selective
- * signature), secondary cyan #258FAE (fills/series only, never normal
- * text on card), muted teal #55C6A5 (healthy), text #F3F8FA / #91A5B0,
- * warning #E8B45C, critical #EF686B, AI violet #A78BFA (AI surfaces
- * only). Light mode harmonizes the same hues, darkened where text sits
- * on light surfaces so WCAG 2.2 AA holds (see docs/DESIGN_SYSTEM.md).
- * Tokens live in `src/index.css` (`html[data-theme]` blocks); this file
- * only owns theme state. No component hardcodes a colour.
- * No purple-pink gradients, neon, glow or glassmorphism; the identity
- * does not imitate Pharos logos or imply official endorsement. */
+ * Colour tokens live in `src/index.css`; this file owns theme state
+ * only. Frost Blue (#4BC4DE) on deep graphite, spent on the primary
+ * action, the current nav item, live state and the focus ring. Amber
+ * and red mean state; violet appears only on AI surfaces. Light theme
+ * darkens brand hues where they carry text (Frost Blue is 2.05:1 on
+ * white) and keeps the exact hues for fills. Ratios and rules:
+ * app/docs/DESIGN_SYSTEM.md. The identity does not imitate Pharos
+ * logos or imply official endorsement. */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { config, parseEnvRpcUrl, type DataSource } from './config';
 
 export type Theme = 'dark' | 'light';
 
-/** The brief §1 palette, for documentation and for any future
- * non-CSS consumer (e.g. SVG exports). The CSS variables in index.css
- * are the runtime source of truth — keep the two in sync. */
+/** Palette mirror for non-CSS consumers (e.g. SVG exports). The CSS
+ * variables in index.css are the runtime source of truth — when a
+ * token changes there, change it here too. */
 export const DESIGN_TOKENS = {
   dark: {
     background: '#0C141B',
@@ -32,6 +29,8 @@ export const DESIGN_TOKENS = {
     warning: '#E8B45C',
     critical: '#EF686B',
     aiAccent: '#A78BFA',
+    aiText: '#BDA6FB',
+    onDanger: '#2B0D0E',
     primaryText: '#F3F8FA',
     secondaryText: '#91A5B0',
     border: '#293D49',
@@ -47,6 +46,8 @@ export const DESIGN_TOKENS = {
     warning: '#7A5200',
     critical: '#B4232E',
     aiAccent: '#6D28D9',
+    aiText: '#6D28D9',
+    onDanger: '#FFFFFF',
     primaryText: '#10202B',
     secondaryText: '#425A68',
     border: '#CBD8E0',
