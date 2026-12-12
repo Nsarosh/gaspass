@@ -13,6 +13,13 @@
  * gzip via node:zlib default level, as this script measures); raise
  * them only with the reason recorded here.
  *
+ * Stylesheet budget raised 12,000 -> 13,000 B gzip 2026-12-12
+ * (UI/UX overhaul integration, measured 12,445 B): the editorial
+ * design system, route/IA layout rules and WCAG target/contrast
+ * rules are real CSS the shell needs, initial-load total stayed
+ * under its budget (132,347 / 138,000 B), and S3's font trim had
+ * already removed ~157 kB of dead woff from dist.
+ *
  * The gate also fails if index.html modulepreloads a lazy chain
  * chunk (viem/http/abis/liveAdapter): that is exactly the regression
  * where a manual-chunk change silently put all of viem back into
@@ -31,7 +38,7 @@ const assetsDir = join(distDir, 'assets');
 const BUDGETS = [
   { label: 'index chunk', pattern: /^index-.*\.js$/, gzipMax: 52_000 },
   { label: 'vendor chunk', pattern: /^vendor-.*\.js$/, gzipMax: 76_000 },
-  { label: 'stylesheet', pattern: /^index-.*\.css$/, gzipMax: 12_000 },
+  { label: 'stylesheet', pattern: /^index-.*\.css$/, gzipMax: 13_000 },
 ];
 const INITIAL_GZIP_MAX = 138_000;
 
