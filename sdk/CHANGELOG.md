@@ -1,5 +1,25 @@
 # Changelog — `gaspass-sdk`
 
+## Unreleased
+
+- Reservation + stream-checkpoint read/write integrity:
+  `hasReservation`/`isActive`/`reservedFor`/`reservedForExcluding`
+  were cast-trusted (a truthy `"false"` read as active; a
+  string/negative `reservedFor` understated committed quota) and
+  are now strict boolean/uint256 reads. Reservation records must
+  satisfy the contract invariants (no status-None/zero-user/
+  zero-amount records, expiry within `MAX_RESERVATION_TTL`,
+  `expiresEpoch` consistent, settled/released/shortfall
+  reconciling exactly). `reserve()` verifies the mined read-back
+  matches the requested policy/user/amount/stream/expiry and is
+  still committed; lifecycle calls verify the transition landed
+  with immutable fields unchanged; a malformed chain timestamp
+  refuses before any transaction. Config/options typo keys and a
+  zero policyId refuse. `checkpointLinkedStream` verifies the
+  materialised stream reads back as this policy/user's stream
+  (wrong-controller same-ID streams refuse), not cancelled, with
+  checkpoint accounting inside cap. +57 tests.
+
 ## 0.1.23 — 2026-12-12
 
 - Decision-input integrity for the pure sponsor-decision trio
