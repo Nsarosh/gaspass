@@ -274,7 +274,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
     <div>
       <div className="page-head">
         <h1>Overview</h1>
-        <p>Bounded gas sponsorship for Pharos Atlantic: caps and reservations bound the worst case before execution, settlement reconciles to the wei after. This page opens with the current security state, then how the system works, the budget ledgers and the evidence; a searchable FAQ sits at the end. Live state, the snapshot record and the verified deployment are kept separate, because they answer different questions.</p>
+        <p>Gas sponsorship with a hard ceiling. Caps and reservations bound the worst case before a transaction runs; settlement reconciles to the wei after it. What follows is the current state first, then the ledgers and the evidence behind them.</p>
       </div>
 
       {/* First-30-seconds jump nav: the three things a judge or
