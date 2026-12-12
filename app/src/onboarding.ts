@@ -17,6 +17,18 @@ export const GUIDE_STORAGE_KEY = 'gaspass-judge-guide-v1';
 /** Window event the command palette / footer dispatch to reopen the guide. */
 export const GUIDE_SHOW_EVENT = 'gaspass:show-judge-guide';
 
+/** Round 8 S3: command palette -> Overview guide sections. These
+ * constants live here (not judgeGuide.ts) so the shell can import
+ * them without pulling the FAQ/diagram data into the index chunk. */
+export const JUDGE_GUIDE_EVENT = 'gaspass:judge-guide';
+export const JUDGE_GUIDE_STORAGE_KEY = 'gaspass-judge-guide-request';
+export type JudgeGuideTarget = 'narrative' | 'architecture' | 'faq';
+export interface JudgeGuideRequest {
+  target: JudgeGuideTarget;
+  /** Optional FAQ search prefill (only meaningful for target 'faq'). */
+  query?: string;
+}
+
 export interface GuideStep extends JudgeStep {
   id: string;
 }

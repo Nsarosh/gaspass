@@ -3,7 +3,12 @@
 Short answers for evaluators. Every claim here is labelled with its
 evidence or its limit; the full record is in `README.md`,
 `SUBMISSION_README.md`, and `EVIDENCE_PACK_INDEX.md`. Nothing in this
-FAQ upgrades a limitation into a feature.
+FAQ upgrades a limitation into a feature. A condensed, searchable
+version lives in the dashboard itself (Overview → “Evaluator FAQ”,
+deep-linkable as `#/overview?guide=faq&q=bundler`), next to the
+60-second judge narrative and the selectable architecture diagram
+(`#/overview?guide=architecture`); each in-app answer names the
+document below that carries the full answer.
 
 ## What is GasPass?
 
@@ -12,7 +17,7 @@ testnet (chain ID **688689**), built on the canonical ERC-4337
 EntryPoint v0.7.0 at `0x0000000071727De22E5E9d8BAf0edAc6f37da032`.
 It is contracts (`contracts/`) + a TypeScript SDK (`sdk/`, published
 on npm as [`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk)
-v0.1.0) + a read-only dashboard (`app/`) + a read-only
+v0.1.4) + a read-only dashboard (`app/`) + a read-only
 Python detector/monitor (`detector/`). A sponsor funds a paymaster
 policy; user operations are sponsored under per-policy caps, quota
 dimensions, reservations, and a self-defending controller, with
@@ -196,7 +201,7 @@ deployment are unchanged. That does not mean the contracts are
 proven bug-free — only that this suite, as written, now passes in
 full; the open limitations below (R-23, QuotaEngine, MED-1 bound)
 stand exactly as before. The other suites are green as measured:
-SDK **488/488**, dashboard app **1,065/1,065**, detector **420/420**,
+SDK **488/488**, dashboard app **1,099/1,099**, detector **420/420**,
 intelligence **59/59**, monitor **71/71** (provenance and commands: `README.md` "Test
 evidence", `docs/QUICKSTART.md` §3). The submission bundle is 136
 files (`submission-bundle/MANIFEST.md`).

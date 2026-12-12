@@ -37,7 +37,7 @@ import { PHAROS_ATLANTIC_CHAIN_ID } from '../config';
 import { useTheme } from '../theme';
 import { Icon, useToast, type IconName } from './ui';
 import { matchShortcut, paletteActionMatches } from '../shortcuts';
-import { GUIDE_SHOW_EVENT } from '../onboarding';
+import { GUIDE_SHOW_EVENT, JUDGE_GUIDE_EVENT, JUDGE_GUIDE_STORAGE_KEY, type JudgeGuideRequest } from '../onboarding';
 import { ShortcutsDialog } from './ShortcutsDialog';
 
 export type RouteId =
@@ -252,6 +252,34 @@ export function Layout({
         onNavigate('overview');
         window.setTimeout(() => window.dispatchEvent(new Event(GUIDE_SHOW_EVENT)), 0);
       },
+    );
+    const guide = (req: JudgeGuideRequest) => () => {
+      try {
+        sessionStorage.setItem(JUDGE_GUIDE_STORAGE_KEY, JSON.stringify(req));
+      } catch { /* event below still covers the already-mounted case */ }
+      onNavigate('overview');
+      window.setTimeout(
+        () => window.dispatchEvent(new CustomEvent(JUDGE_GUIDE_EVENT, { detail: req })),
+        60,
+      );
+    };
+    add(
+      'GasPass in 60 seconds — judge narrative',
+      'Overview · problem → bound → proof',
+      'narrative story judge problem bound proof overview guide',
+      guide({ target: 'narrative' }),
+    );
+    add(
+      'Architecture diagram — how a sponsored op flows',
+      'Overview · selectable components + live status',
+      'architecture diagram flow components paymaster entrypoint registry quota defender',
+      guide({ target: 'architecture' }),
+    );
+    add(
+      'Evaluator FAQ — search answers',
+      'Overview · bundler, streams, limits, verification',
+      'faq questions answers bundler streams r23 compromised audit verify help',
+      guide({ target: 'faq' }),
     );
     add('Keyboard shortcuts', 'Press ? anywhere (outside a field)', 'keyboard shortcuts keys help', () =>
       setHelpOpen(true),
@@ -483,7 +511,7 @@ export function Layout({
               value={searchQuery}
               placeholder="Search…  Ctrl/⌘+K"
               role="combobox"
-              aria-label="Global search screens, actions, and transaction hashes"
+              aria-label="Global search screens, actions, FAQ, and transaction hashes"
               aria-expanded={searchOpen && flatResults.length > 0}
               aria-controls="global-search-results"
               aria-activedescendant={searchOpen && flatResults.length > 0 ? `global-search-option-${searchActive}` : undefined}
