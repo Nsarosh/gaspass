@@ -339,7 +339,9 @@ def normalize_event(raw, source_kind="unknown"):
         name = raw.get("event") or raw.get("name") or raw.get("event_name")
     if not isinstance(name, str) or not name.strip():
         return None, "event name missing or not a string"
-    name = name.strip()[:128]
+    name = _CONTROL_CHARS.sub(" ", name).strip()[:128]
+    if not name:
+        return None, "event name empty after sanitization"
 
     if decoded.get("removed") is True:
         return None, "removed-flag log (retracted by reorg); not evidence"
@@ -368,6 +370,14 @@ def normalize_event(raw, source_kind="unknown"):
         amount = decoded.get("actualGasCost")
     if isinstance(amount, bool) or not isinstance(amount, int):
         amount = _hex_int(amount)
+    # R7: amounts are uint256 on chain; negative or unbounded values
+    # are malformed evidence, not numbers to correlate on.
+    if amount is not None and not (0 <= amount <= (1 << 256) - 1):
+        amount = None
+    if block_number is not None and block_number < 0:
+        block_number = None
+    if log_index is not None and log_index < 0:
+        log_index = None
     success = decoded.get("success")
     if not isinstance(success, bool):
         success = None
@@ -623,6 +633,18 @@ class CorrelationEngine:
 
     def __init__(self, config=None, explainer=None):
         self.cfg = {**DEFAULT_CONFIG, **(config or {})}
+        # R7: config is untrusted-shaped input too. NaN/negative/
+        # non-numeric thresholds previously disabled rules silently
+        # (NaN comparisons) or evicted all retained evidence
+        # (max_events <= 0). Fall back to the documented default for
+        # any value that is not a finite positive number.
+        for _k, _default in DEFAULT_CONFIG.items():
+            _v = self.cfg.get(_k)
+            if isinstance(_v, bool) or not isinstance(_v, (int, float)) \
+                    or not math.isfinite(_v) or _v <= 0:
+                self.cfg[_k] = _default
+            elif isinstance(_default, int):
+                self.cfg[_k] = int(_v)
         self.explainer = explainer
         self._events = {}               # event_id -> NormalizedEvent
         self._order = deque()           # event_ids, ingest order
@@ -637,7 +659,19 @@ class CorrelationEngine:
         """Ingest a batch; returns dict with new/changed findings,
         timeline, and ingestion accounting. Never raises on malformed
         entries — they are counted and reported."""
-        raw_events = list(raw_events or [])
+        # R7: consume at most max_input_batch+1 items; list() on an
+        # unbounded iterable defeated the bound before it was checked.
+        _bounded = []
+        if raw_events is not None:
+            try:
+                _it = iter(raw_events)
+            except TypeError:
+                _it = iter([raw_events])
+            for _item in _it:
+                _bounded.append(_item)
+                if len(_bounded) > self.cfg["max_input_batch"]:
+                    break
+        raw_events = _bounded
         if len(raw_events) > self.cfg["max_input_batch"]:
             # Bounded query contract: refuse unbounded input rather than
             # silently truncating evidence.
@@ -663,6 +697,8 @@ class CorrelationEngine:
             added += 1
             self.stats["ingested"] += 1
         retracted = 0
+        if isinstance(retracted_keys, (str, bytes)):
+            retracted_keys = (retracted_keys,)
         for key in retracted_keys or ():
             if key in self._events:
                 del self._events[key]
@@ -680,6 +716,12 @@ class CorrelationEngine:
 
         findings = self.analyze()
         fresh = []
+        # R7: prune emitted-signatures to live findings — the dict
+        # otherwise grew without bound over a long-lived engine as
+        # entities rotated. A finding that disappears and later
+        # reappears is re-emitted, which is the desired alerting.
+        self._emitted = {fid: sig for fid, sig in self._emitted.items()
+                         if fid in {f["finding_id"] for f in findings}}
         for f in findings:
             sig = (f["score"], f["evidence_count"])
             if self._emitted.get(f["finding_id"]) != sig:

@@ -97,7 +97,9 @@ import argparse
 import datetime
 import importlib.util
 import json
+import math
 import os
+import re
 import signal
 import sys
 import time
@@ -387,6 +389,40 @@ def _utc_now() -> str:
     return datetime.datetime.now(datetime.timezone.utc).isoformat()
 
 
+_ALERT_CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]")
+
+
+def sanitize_alert_message(value, limit=1000) -> str:
+    """R7: alert messages embed detector/RPC reason text (untrusted).
+    Control characters/newlines in it would forge extra log lines in
+    alerts.jsonl consumers and terminal output; strip + cap. The
+    structured fields are untouched."""
+    if not isinstance(value, str):
+        return "" if value is None else str(value)[:limit]
+    return _ALERT_CONTROL.sub(" ", value)[:limit]
+
+
+def safe_nonneg_int(value, default=0) -> int:
+    """State-file counters are untrusted-shaped: a valid-JSON state
+    with consecutive_errors="x" previously crashed int() mid-run."""
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        return default
+    return value
+
+
+def alert_cooldown_seconds(cfg) -> float:
+    """Reminder cooldown from cfg, finite and bounded. Direct cfg
+    dicts bypass build_config validation; NaN/inf here would either
+    spam every poll or suppress reminders forever."""
+    try:
+        v = float(cfg.get("funding_reminder_cooldown_seconds", 3600))
+    except (TypeError, ValueError):
+        return 3600.0
+    if not math.isfinite(v):
+        return 3600.0
+    return min(7 * 86400.0, max(0.0, v))
+
+
 def _ensure_parent(path: str) -> None:
     parent = os.path.dirname(os.path.abspath(path))
     os.makedirs(parent, exist_ok=True)
@@ -473,6 +509,7 @@ class Monitor:
         self.transport = transport
         self._stop = False
         self._pipeline = None
+        self._alert_dedupe: dict = {}
 
     def _get_pipeline(self):
         if self._pipeline is None:
@@ -496,6 +533,8 @@ class Monitor:
 
     # -- alert plumbing -------------------------------------------------
     def _emit(self, alert: dict, out) -> None:
+        if "message" in alert:
+            alert["message"] = sanitize_alert_message(alert["message"])
         alert.setdefault("ts", _utc_now())
         alert.setdefault("paymaster", self.cfg["paymaster"])
         alert.setdefault("chain_id", self.cfg["chain_id"])
@@ -513,6 +552,32 @@ class Monitor:
                       file=sys.stderr)
         print(f"[MONITOR] {alert['type']} severity={alert['severity']} "
               f"{alert.get('message', '')}", file=out)
+
+    def _emit_deduped(self, alert: dict, out, alerts: list,
+                      key: str) -> bool:
+        """R7 alert dedupe for the legacy snapshot monitor: it
+        rescans a window every poll and previously re-emitted (and
+        re-webhooked) the identical FUNDING/STORM/UNKNOWN/attention
+        alert every poll forever. First occurrence always emits;
+        repeats emit only after the reminder cooldown. Exit codes
+        and state tracking are unaffected — only the alert stream
+        is deduped. A last-emit epoch in the future (clock skew /
+        tampered state) never suppresses: it re-emits and resets."""
+        now = float(self.now_fn())
+        last = self._alert_dedupe.get(key)
+        cooldown = alert_cooldown_seconds(self.cfg)
+        if last is not None and 0 <= now - last < cooldown:
+            print(f"[MONITOR] alert suppressed (dedupe cooldown "
+                  f"{cooldown:.0f}s): {alert['type']}", file=out)
+            return False
+        self._emit(alert, out)
+        alerts.append(alert)
+        self._alert_dedupe[key] = now
+        if len(self._alert_dedupe) > 64:
+            for old in sorted(self._alert_dedupe,
+                              key=self._alert_dedupe.get)[:-64]:
+                del self._alert_dedupe[old]
+        return True
 
     # -- the run --------------------------------------------------------
     def run_once(self, out=None) -> dict:
@@ -549,6 +614,12 @@ class Monitor:
             self._emit(alert, out)
             alerts.append(alert)
         was_storm = True if state_corrupt else bool(state.get("storm_active"))
+        _dd = state.get("alert_dedupe")
+        self._alert_dedupe = {
+            k: float(v) for k, v in _dd.items()
+            if isinstance(k, str) and isinstance(v, (int, float))
+            and not isinstance(v, bool) and math.isfinite(v)
+        } if isinstance(_dd, dict) else {}
         report = None
         error = None
         exit_code = EXIT_UNKNOWN_STALE
@@ -577,14 +648,17 @@ class Monitor:
                            f"UNKNOWN (never healthy)",
                 "error": error,
             }
-            self._emit(alert, out)
-            alerts.append(alert)
+            self._emit_deduped(
+                alert, out, alerts,
+                f"monitor_error:{type(exc).__name__}")
             new_state = dict(state)
             new_state.update({
                 "last_run_utc": _utc_now(),
                 "last_verdict": "UNKNOWN",
                 "last_exit": EXIT_UNKNOWN_STALE,
-                "consecutive_errors": int(state.get("consecutive_errors") or 0) + 1,
+                "consecutive_errors":
+                    safe_nonneg_int(state.get("consecutive_errors")) + 1,
+                "alert_dedupe": self._alert_dedupe,
             })
             try:
                 write_state(cfg["state_file"], new_state)
@@ -609,8 +683,7 @@ class Monitor:
                 "verdict": verdict,
                 "block": block,
             }
-            self._emit(alert, out)
-            alerts.append(alert)
+            self._emit_deduped(alert, out, alerts, f"funding:{verdict}")
             exit_code = EXIT_BRICKED_HALTED
         elif storm_detected:
             alert = dict(storm.get("alert") or {})
@@ -619,8 +692,7 @@ class Monitor:
             alert.setdefault("message", f"{storm.get('count')} fallback "
                              f"signals >= threshold {storm.get('threshold')}")
             alert["block"] = block
-            self._emit(alert, out)
-            alerts.append(alert)
+            self._emit_deduped(alert, out, alerts, "fallback_storm")
             exit_code = EXIT_STORM
         elif verdict == "HEALTHY":
             exit_code = EXIT_HEALTHY
@@ -634,8 +706,7 @@ class Monitor:
                 "verdict": verdict,
                 "block": block,
             }
-            self._emit(alert, out)
-            alerts.append(alert)
+            self._emit_deduped(alert, out, alerts, "monitor_unknown_stale")
             exit_code = EXIT_UNKNOWN_STALE
 
         # 2. Storm transitions (tracked across runs in the state file).
@@ -686,8 +757,7 @@ class Monitor:
                            f"(read-only); a guardian/operator must act.",
                 "block": block,
             }
-            self._emit(alert, out)
-            alerts.append(alert)
+            self._emit_deduped(alert, out, alerts, "spend_rate_would_trip")
         postop = report.get("postOpReverts") or {}
         if postop.get("scanned"):
             n_drain = len(postop.get("streamDebitFailed") or []) + \
@@ -711,8 +781,9 @@ class Monitor:
                     "stormCount": storm.get("count"),
                     "block": block,
                 }
-                self._emit(alert, out)
-                alerts.append(alert)
+                self._emit_deduped(
+                    alert, out, alerts,
+                    f"postop_drain:{n_drain}:{n_other}")
         canc = report.get("streamCancellations") or {}
         if canc.get("scanned") and canc.get("count"):
             alert = {
@@ -724,8 +795,9 @@ class Monitor:
                 "count": canc["count"],
                 "block": block,
             }
-            self._emit(alert, out)
-            alerts.append(alert)
+            self._emit_deduped(
+                alert, out, alerts,
+                f"stream_cancellations:{canc['count']}")
 
         # 4. Human summary + state update.
         print(f"[MONITOR] run verdict={verdict} "
@@ -744,8 +816,10 @@ class Monitor:
             # A fail-closed run (UNKNOWN/STALE) is a failed run: the
             # counter grows until a clean run resets it. A real finding
             # (HEALTHY/BRICKED/HALTED/storm) is a successful run.
-            "consecutive_errors": (int(state.get("consecutive_errors") or 0) + 1
-                                   if failed_run else 0),
+            "consecutive_errors": (
+                safe_nonneg_int(state.get("consecutive_errors")) + 1
+                if failed_run else 0),
+            "alert_dedupe": self._alert_dedupe,
         })
         if storm_detected and not was_storm:
             new_state["storm_since_utc"] = _utc_now()
@@ -778,9 +852,9 @@ class Monitor:
                 result = self.run_once(out=out)
                 errors = 0
                 try:
-                    errors = int(read_state(
+                    errors = safe_nonneg_int(read_state(
                         self.cfg["state_file"]).get(
-                            "consecutive_errors") or 0)
+                            "consecutive_errors"))
                 except Exception:
                     errors = 0
                 if errors > 0:

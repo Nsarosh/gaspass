@@ -20,14 +20,20 @@ TARGET = "0x" + "cc" * 20
 POLICY = "0x" + "11" * 32
 
 
+_ev_seq = [0]
+
+
 def ev(ts, user=USER, kind=EventKind.SETTLED, cost=1000, **kw):
+    # R7: unique evidence identity per event — identical
+    # (txHash, logIndex) is one on-chain log, deduped as a replay.
+    _ev_seq[0] += 1
     return SponsorshipEvent(kind, user=user, policy_id=POLICY, timestamp=ts,
                             gas_cost_wei=cost,
                             success=kind is EventKind.SETTLED,
                             evidence=EvidenceRef("SpendSettled",
                                                  tx_hash="0x" + "22" * 32,
                                                  block_number=100,
-                                                 log_index=1), **kw)
+                                                 log_index=_ev_seq[0]), **kw)
 
 
 def baseline(n=60, user=USER, cost=1000):

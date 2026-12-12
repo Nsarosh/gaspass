@@ -207,13 +207,31 @@ class CursorPipeline:
         value = self.cfg.get(key)
         return default if value is None else value
 
+    def _cfg_int(self, key, default, minimum, maximum):
+        """R7: direct cfg dicts bypass build_config; a junk value
+        (str/NaN/negative) must fall back to the default, never crash
+        int() mid-poll or silently disable a bound."""
+        v = self._cfg(key, default)
+        if isinstance(v, bool) or not isinstance(v, (int, float)) \
+                or not math.isfinite(v):
+            return default
+        return max(minimum, min(maximum, int(v)))
+
+    def _cooldown(self):
+        return _finite_seconds(
+            self._cfg("funding_reminder_cooldown_seconds",
+                      DEFAULT_FUNDING_COOLDOWN_SECONDS),
+            float(DEFAULT_FUNDING_COOLDOWN_SECONDS), 7 * 86400.0)
+
     @property
     def confirmations(self):
-        return int(self._cfg("confirmations", DEFAULT_CONFIRMATIONS))
+        return self._cfg_int("confirmations", DEFAULT_CONFIRMATIONS,
+                             0, 100000)
 
     @property
     def rewind_blocks(self):
-        return int(self._cfg("rewind_blocks", DEFAULT_REWIND_BLOCKS))
+        return self._cfg_int("rewind_blocks", DEFAULT_REWIND_BLOCKS,
+                             0, 1000000)
 
     def stop(self):
         self._stop = True
@@ -313,6 +331,9 @@ class CursorPipeline:
         }
 
     def _emit(self, alert, out, alerts):
+        if "message" in alert:
+            alert["message"] = _mon.sanitize_alert_message(
+                alert["message"])
         alert.setdefault("ts", _utc_now())
         alert.setdefault("paymaster", self.cfg.get("paymaster"))
         alert.setdefault("chain_id", self.cfg.get("chain_id"))
@@ -381,13 +402,17 @@ class CursorPipeline:
             chain_id=self.cfg.get("chain_id", 688689),
             max_block_age_seconds=self._cfg("max_block_age_seconds", 300),
             storm_alert=bool(self._cfg("storm_alert", True)),
-            storm_max_events=int(self._cfg("storm_max_events", 10)),
+            storm_max_events=self._cfg_int("storm_max_events", 10,
+                                           1, 1000000),
             uoe_monitor=bool(self._cfg("uoe_monitor", False)),
             pinned_stream_id=self.cfg.get("pinned_stream_id"),
             cancel_watch=bool(self._cfg("cancel_watch", False)),
             post_op_revert_watch=bool(
                 self._cfg("postop_revert_watch", False)),
-            max_log_span=int(max_log_span),
+            max_log_span=max(0, int(max_log_span))
+            if isinstance(max_log_span, (int, float))
+            and not isinstance(max_log_span, bool)
+            and math.isfinite(max_log_span) else 999,
         )
         if self.transport is not None:
             kwargs["transport"] = self.transport
@@ -406,7 +431,8 @@ class CursorPipeline:
                 "last_exit": EXIT_UNKNOWN_STALE,
                 "cursor_reset_required": True,
                 "consecutive_errors":
-                    int(state.get("consecutive_errors") or 0) + 1,
+                    _mon.safe_nonneg_int(
+                        state.get("consecutive_errors")) + 1,
             })
             self._save_state(state)
             return self._result(EXIT_UNKNOWN_STALE, alerts, state,
@@ -419,7 +445,8 @@ class CursorPipeline:
                 "cursor reset required after corrupt state; set "
                 "start_block to resume — failing closed, gap not skipped")
             state["consecutive_errors"] = \
-                int(state.get("consecutive_errors") or 0) + 1
+                _mon.safe_nonneg_int(
+                    state.get("consecutive_errors")) + 1
             state.update({"last_run_utc": _utc_now(),
                           "last_verdict": "UNKNOWN",
                           "last_exit": EXIT_UNKNOWN_STALE})
@@ -452,9 +479,57 @@ class CursorPipeline:
                 raise ValueError("recent_block_hashes")
             if isinstance(_hashes_v, dict):
                 for _hk, _hv in _hashes_v.items():
-                    int(_hk)
+                    if int(_hk) < 0:
+                        raise ValueError("recent_block_hashes key")
                     if not isinstance(_hv, str):
                         raise ValueError("recent_block_hashes value")
+            # R7: every other state field the poll arithmetic touches.
+            # Valid-JSON-but-wrong-type values (block_number="x",
+            # consecutive_errors="x", last_*_epoch="x") previously
+            # crashed poll_once with TypeError/ValueError instead of
+            # failing closed to UNKNOWN with an operator alert.
+            _ce = state.get("consecutive_errors")
+            if _ce is not None and (isinstance(_ce, bool)
+                                    or not isinstance(_ce, int)
+                                    or _ce < 0):
+                raise ValueError("consecutive_errors")
+            for _k in ("last_storm_alert_epoch",
+                       "last_funding_alert_epoch",
+                       "last_unknown_alert_epoch"):
+                _v = state.get(_k)
+                if _v is not None and (isinstance(_v, bool)
+                                       or not isinstance(_v, (int, float))
+                                       or not math.isfinite(_v)):
+                    raise ValueError(_k)
+            for _k in ("cursor_block_hash", "last_unknown_key",
+                       "last_funding_verdict", "last_verdict"):
+                _v = state.get(_k)
+                if _v is not None and not isinstance(_v, str):
+                    raise ValueError(_k)
+            if state.get("storm_active") is not None and not isinstance(
+                    state.get("storm_active"), bool):
+                raise ValueError("storm_active")
+            for _e in state.get("alerted_events") or []:
+                if not isinstance(_e.get("key"), str):
+                    raise ValueError("alerted_events.key")
+                for _k in ("block_number", "log_index"):
+                    _v = _e.get(_k)
+                    if _v is not None and (isinstance(_v, bool)
+                                           or not isinstance(_v, int)
+                                           or _v < 0):
+                        raise ValueError(f"alerted_events.{_k}")
+                for _k in ("type", "event", "block_hash", "tx_hash",
+                           "emitter", "topic0"):
+                    _v = _e.get(_k)
+                    if _v is not None and not isinstance(_v, str):
+                        raise ValueError(f"alerted_events.{_k}")
+            for _e in state.get("storm_signals") or []:
+                if not isinstance(_e.get("key"), str):
+                    raise ValueError("storm_signals.key")
+                _v = _e.get("block")
+                if isinstance(_v, bool) or not isinstance(_v, int) \
+                        or _v < 0:
+                    raise ValueError("storm_signals.block")
         except (TypeError, ValueError) as exc:
             return self._fail(
                 state, out, alerts,
@@ -522,7 +597,8 @@ class CursorPipeline:
                             {"from": cursor + 1, "to": target}),
                     }, out, alerts)
                     state["consecutive_errors"] = \
-                        int(state.get("consecutive_errors") or 0) + 1
+                        _mon.safe_nonneg_int(
+                            state.get("consecutive_errors")) + 1
                     state.update({"last_run_utc": _utc_now(),
                                   "last_verdict": "UNKNOWN",
                                   "last_exit": EXIT_UNKNOWN_STALE,
@@ -575,12 +651,13 @@ class CursorPipeline:
 
         # Scan range.
         if cursor is None:
-            scan_from = int(start_block) if start_block is not None \
-                else max(0, target)
+            scan_from = self._cfg_int("start_block", max(0, target),
+                                      0, 1 << 62) \
+                if start_block is not None else max(0, target)
         else:
             scan_from = cursor + 1
-        max_scan = int(self._cfg("max_scan_blocks_per_poll",
-                                 DEFAULT_MAX_SCAN_BLOCKS))
+        max_scan = self._cfg_int("max_scan_blocks_per_poll",
+                                 DEFAULT_MAX_SCAN_BLOCKS, 1, 1000000)
         scan_to = min(target, scan_from + max_scan - 1)
         empty = scan_to < scan_from
         # Funding verdict still needs a detector run on an empty range:
@@ -686,7 +763,8 @@ class CursorPipeline:
                 f"{'; '.join((report.get('reasons') or [])[:2])}",
                 cursor_range)
             state["consecutive_errors"] = \
-                int(state.get("consecutive_errors") or 0) + 1
+                _mon.safe_nonneg_int(
+                    state.get("consecutive_errors")) + 1
             state.update({"last_run_utc": _utc_now(),
                           "last_verdict": verdict,
                           "last_exit": EXIT_UNKNOWN_STALE,
@@ -745,7 +823,8 @@ class CursorPipeline:
                 key = f"{block_hash.lower()}:{log_index}"
             else:
                 key = (f"noidx:{ev.get('txHash') or ev.get('transactionHash')}"
-                       f":{name}:{block_number}:{log_index}")
+                       f":{name}:{block_number}:{log_index}"
+                       f":{str(ev.get('address')).lower()}")
             if is_signal and key not in signal_keys:
                 storm_signals.append({"key": key,
                                       "block": block_number or scan_to})
@@ -773,24 +852,23 @@ class CursorPipeline:
                 "topic0": self._topic0(name),
             })
             ring_keys.add(key)
-        ring_size = int(self._cfg("alert_ring_size",
-                                  DEFAULT_ALERT_RING_SIZE))
+        ring_size = self._cfg_int("alert_ring_size",
+                                  DEFAULT_ALERT_RING_SIZE, 1, 1000000)
         if len(ring) > ring_size:
             ring = ring[-ring_size:]
 
         # Rolling storm evaluation over the storm window.
-        storm_window = int(self._cfg("storm_window_blocks",
-                                     DEFAULT_STORM_WINDOW_BLOCKS))
+        storm_window = self._cfg_int("storm_window_blocks",
+                                     DEFAULT_STORM_WINDOW_BLOCKS,
+                                     1, 10000000)
         storm_signals = [s for s in storm_signals
                          if s.get("block", 0) > scan_to - storm_window]
         storm_count = len(storm_signals)
-        threshold = int(self._cfg("storm_max_events", 10))
+        threshold = self._cfg_int("storm_max_events", 10, 1, 1000000)
         storm_enabled = bool(self._cfg("storm_alert", True))
         storm_detected = storm_enabled and storm_count >= threshold
         was_storm = bool(state.get("storm_active"))
-        cooldown = float(self._cfg(
-            "funding_reminder_cooldown_seconds",
-            DEFAULT_FUNDING_COOLDOWN_SECONDS))
+        cooldown = self._cooldown()
         now = self.now_fn()
         if storm_detected and not was_storm:
             self._emit({
@@ -804,8 +882,10 @@ class CursorPipeline:
             state["storm_since_utc"] = _utc_now()
             state["last_storm_alert_epoch"] = now
         elif storm_detected and was_storm and \
-                now - float(state.get("last_storm_alert_epoch") or 0) \
-                >= cooldown:
+                (now - float(state.get("last_storm_alert_epoch") or 0)
+                 >= cooldown
+                 or float(state.get("last_storm_alert_epoch") or 0)
+                 > now):  # R7: future epoch never suppresses
             self._emit({
                 "type": "FALLBACK_STORM", "severity": "warning",
                 "message": f"fallback storm continues: {storm_count} "
@@ -830,9 +910,11 @@ class CursorPipeline:
         # Funding verdict: transition-only + cooldown reminder.
         last_funding = state.get("last_funding_verdict")
         if verdict in ("BRICKED_SURPLUS", "HALTED_SHORTFALL"):
+            _last_funding_epoch = float(
+                state.get("last_funding_alert_epoch") or 0)
             due = verdict != last_funding or \
-                now - float(state.get("last_funding_alert_epoch") or 0) \
-                >= cooldown
+                now - _last_funding_epoch >= cooldown or \
+                _last_funding_epoch > now
             if due:
                 self._emit({
                     "type": f"FUNDING_{verdict}", "severity": "critical",
@@ -951,13 +1033,22 @@ class CursorPipeline:
 
     def _maybe_unknown_alert(self, state, out, alerts, key, message,
                              cursor_range=None):
-        cooldown = float(self._cfg(
-            "funding_reminder_cooldown_seconds",
-            DEFAULT_FUNDING_COOLDOWN_SECONDS))
+        # R7: one global unknown-alert cooldown. Keying suppression
+        # on the exact key let alternating failure modes (A,B,A,B…)
+        # emit an alert every poll; the latest key is still recorded
+        # in state and the exit code/state stay fail-closed either
+        # way. A future last-epoch (clock skew/tampered state) emits
+        # and resets instead of suppressing until wall-clock catches up.
+        cooldown = self._cooldown()
         now = self.now_fn()
-        if state.get("last_unknown_key") == key and \
-                now - float(state.get("last_unknown_alert_epoch") or 0) \
-                < cooldown:
+        # _fail() reaches here with the very state that failed
+        # validation, so the epoch itself may be junk — never crash
+        # on the fail-closed path.
+        last = _finite_seconds(
+            state.get("last_unknown_alert_epoch"), 0.0, 1e18)
+        if state.get("last_unknown_key") is not None \
+                and 0 <= now - last < cooldown:
+            state["last_unknown_key"] = key
             return
         self._emit({
             "type": "MONITOR_UNKNOWN", "severity": "error",
@@ -976,7 +1067,7 @@ class CursorPipeline:
             f"fail-closed UNKNOWN (never healthy), cursor unchanged",
             cursor_range)
         state["consecutive_errors"] = \
-            int(state.get("consecutive_errors") or 0) + 1
+            _mon.safe_nonneg_int(state.get("consecutive_errors")) + 1
         state.update({"last_run_utc": _utc_now(),
                       "last_verdict": "UNKNOWN",
                       "last_exit": EXIT_UNKNOWN_STALE,
@@ -990,15 +1081,19 @@ class CursorPipeline:
     def _result(self, exit_code, alerts, state, head=None, target=None,
                 cursor_range=None, report=None, retry_after=None,
                 error=None):
-        errors = int(state.get("consecutive_errors") or 0)
+        errors = _mon.safe_nonneg_int(state.get("consecutive_errors"))
         poll = _finite_seconds(self._cfg("poll_seconds", 60), 60.0, 86400.0)
         if exit_code == EXIT_UNKNOWN_STALE or errors > 0:
             delay = max(poll, backoff_delay(
                 errors,
-                base=float(self._cfg("backoff_base_seconds",
-                                     DEFAULT_BACKOFF_BASE_SECONDS)),
-                cap=float(self._cfg("backoff_cap_seconds",
-                                    DEFAULT_BACKOFF_CAP_SECONDS)),
+                base=_finite_seconds(
+                    self._cfg("backoff_base_seconds",
+                              DEFAULT_BACKOFF_BASE_SECONDS),
+                    DEFAULT_BACKOFF_BASE_SECONDS, 3600.0),
+                cap=_finite_seconds(
+                    self._cfg("backoff_cap_seconds",
+                              DEFAULT_BACKOFF_CAP_SECONDS),
+                    DEFAULT_BACKOFF_CAP_SECONDS, 86400.0),
                 retry_after=retry_after, rng=self.rng))
         else:
             delay = poll
@@ -1030,11 +1125,14 @@ class CursorPipeline:
                       f"the poll itself: {type(exc).__name__}: {exc} — "
                       f"continuing (fail-closed)", file=sys.stderr)
                 delay = backoff_delay(
-                    1, base=float(self._cfg(
-                        "backoff_base_seconds",
-                        DEFAULT_BACKOFF_BASE_SECONDS)),
-                    cap=float(self._cfg("backoff_cap_seconds",
-                                        DEFAULT_BACKOFF_CAP_SECONDS)),
+                    1, base=_finite_seconds(
+                        self._cfg("backoff_base_seconds",
+                                  DEFAULT_BACKOFF_BASE_SECONDS),
+                        DEFAULT_BACKOFF_BASE_SECONDS, 3600.0),
+                    cap=_finite_seconds(
+                        self._cfg("backoff_cap_seconds",
+                                  DEFAULT_BACKOFF_CAP_SECONDS),
+                        DEFAULT_BACKOFF_CAP_SECONDS, 86400.0),
                     rng=self.rng)
             slept = 0.0
             while slept < delay and not self._stop:
