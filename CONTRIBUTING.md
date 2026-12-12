@@ -79,10 +79,11 @@ places that cite it in the same PR rather than letting them drift.
 forge build
 forge test
 
-# SDK (typecheck, examples typecheck, tests, build)
+# SDK (typecheck, examples typecheck, API reference, tests, build)
 npm --prefix sdk ci
 npm --prefix sdk run typecheck
 npm --prefix sdk run typecheck:examples
+npm --prefix sdk run docs:api:check
 npm --prefix sdk test
 npm --prefix sdk run build
 
@@ -115,7 +116,14 @@ Notes:
    surfaces, explicit bounds, no unchecked arithmetic without a
    comment proving safety).
 3. Update docs in the same PR when behaviour, counts, addresses, or
-   limitations change. Do not edit recorded evidence under
+   limitations change. If you change the SDK public surface
+   (`sdk/src/index.ts` exports or their JSDoc), regenerate the API
+   reference with `npm --prefix sdk run docs:api` and commit the
+   result — `sdk/API_REFERENCE.md` is generated, never hand-edited,
+   and CI (`docs:api:check`) fails when it is stale. New examples
+   must compile under `npm --prefix sdk run typecheck:examples` and
+   be indexed, with an honest OFFLINE / LOCAL ANVIL / HELPER label,
+   in `sdk/examples/README.md`. Do not edit recorded evidence under
    `evidence/` or `deployments/` to match new code — evidence is a
    historical record; add a new record instead.
 4. Write a commit message that says what changed and why, in the

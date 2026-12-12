@@ -225,10 +225,10 @@
         "url": "https://www.npmjs.com/package/gaspass-sdk",
         "install": "npm install gaspass-sdk",
         "publishedVersion": "0.1.2",
-        "repoPrepVersion": "0.1.2",
-        "repoPrepPublished": true
+        "repoPrepVersion": "0.1.3",
+        "repoPrepPublished": false
       },
-      "outcome": "Published on npm 2026-12-12 as 0.1.2 (latest; registry-verified + clean-install smoke, 138 exports, npx gaspass-preflight Decision 0 exit 0; ERC-7677 paymaster RPC + bin symlink fix); repo package.json 0.1.2 is the published version; verifier checks name/bin/version against sdk/package.json offline, does not fetch registry",
+      "outcome": "Published on npm 2026-12-12 as 0.1.2 (latest; registry-verified + clean-install smoke, 138 exports, npx gaspass-preflight Decision 0 exit 0; ERC-7677 paymaster RPC + bin symlink fix); repo package.json is 0.1.3 prep (unpublished, API-reference packaging only; installable latest remains 0.1.2); verifier checks name/bin/version against sdk/package.json offline, does not fetch registry",
       "source": "sdk/package.json + README.md"
     },
     {

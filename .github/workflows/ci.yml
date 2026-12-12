@@ -108,6 +108,13 @@ jobs:
       - name: SDK examples typecheck
         run: npm --prefix sdk run typecheck:examples
 
+      # API reference freshness: sdk/API_REFERENCE.md is generated from
+      # src/index.ts exports (292 = 138 values + 154 types); a public
+      # surface change without regenerating fails here
+      # (sdk/scripts/generate-api-reference.mjs, npm run docs:api).
+      - name: SDK API reference freshness
+        run: npm --prefix sdk run docs:api:check
+
       - name: SDK build
         run: npm --prefix sdk run build
 

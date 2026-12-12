@@ -1,6 +1,6 @@
 # Changelog — `gaspass-sdk`
 
-## Unreleased
+## 0.1.3 — 2026-12-12
 
 - Explainable sponsor trust/risk indicators (`assessSponsorRisk`,
   `formatSponsorRiskAssessment`, `SPONSOR_RISK.md`): eight
@@ -10,6 +10,19 @@
   evidence against stated thresholds. No numeric reputation score;
   missing evidence is UNKNOWN, never healthy; overall `low` requires
   complete evidence. Pure/offline.
+- Quota cap-change guard for the F-R4-1 retroactive-cap fix
+  (`assessQuotaCapChange`, `formatQuotaCapChange`): warns before a cap change that would
+  retroactively affect already-committed quota, mirroring the
+  on-chain always-commit reservation path and
+  `committedTarget`/`committedSelector` getters.
+- Generated API reference (`API_REFERENCE.md`, now shipped in the
+  tarball): every `src/index.ts` export grouped by module with kind
+  and JSDoc summary, derived by `scripts/generate-api-reference.mjs`;
+  `npm run docs:api:check` is the CI freshness gate. Exports without
+  a JSDoc summary are marked `—` rather than described by guesswork.
+- JSDoc summaries for the entry-point symbols (`GasPass`,
+  `ActivateOptions`, `ActivateResult`, `ExecuteOptions`) — comments
+  only, no runtime or API change.
 
 ## 0.1.2 — 2026-12-12
 

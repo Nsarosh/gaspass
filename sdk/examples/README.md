@@ -58,8 +58,13 @@ examples) live in [`../templates/`](../templates/).
 ## Troubleshooting
 
 Compile-check all examples + templates without running them:
-`npm --prefix sdk run typecheck:examples` (exit 0 verified
-2026-12-12, together with the offline `example:quickstart` run).
+`npm --prefix sdk run typecheck:examples` (exit 0 re-verified
+2026-12-12 Round 6, together with offline runs of
+`example:quickstart`, `example:ai-agent`, `example:scoped-grant`
+(default offline mode), and the preflight CLI accept case — all
+exit 0, no network, wallet, or transaction. The two LOCAL ANVIL
+examples were compile-checked only in that pass; running them
+needs Foundry + `forge build` artifacts as labelled above).
 Common failures — missing `out/` artifacts (`ENOENT`), anvil not
 found, preflight exit codes 2/3, FG-8/`AA31` funding, `AA95` bundle
 gas, no public Atlantic bundler, Node version — are tabulated with

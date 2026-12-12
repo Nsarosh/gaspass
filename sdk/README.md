@@ -13,7 +13,11 @@ against the canonical EntryPoint v0.7.0.
 > **Status (2026-12-12):** published on npm as
 > [`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk) v0.1.2
 > (`npm install gaspass-sdk`; preflight CLI via
-> `npx gaspass-preflight`).
+> `npx gaspass-preflight`). Repository `package.json` is at **0.1.3
+> prep (unpublished)** — API-reference packaging only, see
+> `CHANGELOG.md`; installable latest is still 0.1.2.
+> Full export index: [`API_REFERENCE.md`](API_REFERENCE.md)
+> (generated from `src/index.ts`; 292 exports).
 > SDK test suite **445/445** (incl. ERC-7677 paymaster RPC adapter + ERC-7769 bundler identity, `PAYMASTER_RPC.md`). Contracts are **live on Pharos Atlantic**
 > (singleton + per-policy unit + scoped-enforcement proof unit +
 > full-stack unit; 5 sponsored UserOps via direct `handleOps`, I1
