@@ -15,7 +15,7 @@
  *   decimals) and scales responsively (viewBox + width 100%).
  * Decorative charts are not added: if the data does not support a
  * chart, the caller renders the empty/unavailable state instead. */
-import { formatEther } from 'viem';
+import { formatEtherExact } from '../hex';
 import type { ReactNode } from 'react';
 import { shortDateLabel } from '../format';
 import type { Provenance } from '../trust';
@@ -108,11 +108,12 @@ export function SpendBars({ points, height = 168, provenance, yLabel = 'PHRS spe
         const x = i * (bw + gap);
         const y = h - padB - barH;
         return (
-          // aria-label, not a title element: React 19 hoists title
-          // elements into <head> as document metadata, which broke
-          // document.title and lost the tooltips (8.5.81, S2). Exact
+          // No aria-label on <g>/<circle> children: axe
+          // aria-prohibited-attr (Round 5 S2 audit) — a bare SVG
+          // child has no role that permits naming, and the parent
+          // svg role="img" already carries the summary. Exact
           // values remain in the legend / ChartCard table view.
-          <g key={p.label} aria-label={`${p.label}: ${formatChartNumber(p.value)} PHRS spent${p.txCount !== undefined ? `, ${p.txCount} tx` : ''}${p.secondary !== undefined ? `, ${p.secondary} rejected` : ''}`}>
+          <g key={p.label}>
             <rect x={x} y={y} width={bw} height={barH} rx={3} fill="var(--brand)" opacity={0.85} />
             <text x={x + bw / 2} y={h - 6} textAnchor="middle" fill="var(--text-muted)" fontSize="11">
               {shortDateLabel(p.label)}
@@ -147,7 +148,7 @@ export function Sparkline({ values, width = 220, height = 44, provenance }: { va
 }
 
 export function phrs(value: bigint): number {
-  return Number(formatEther(value));
+  return Number(formatEtherExact(value));
 }
 
 /* ------------------------------------------------------------------ */
@@ -308,7 +309,6 @@ export function DonutChart({
               strokeDasharray={`${Math.max(0, len - 2)} ${c - Math.max(0, len - 2)}`}
               strokeDashoffset={-offset}
               transform="rotate(-90 84 84)"
-              aria-label={`${s.label}: ${s.value.toLocaleString('en-US')}${s.detail ? ` — ${s.detail}` : ''}`}
             />
           );
           offset += len;

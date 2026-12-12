@@ -1189,3 +1189,37 @@ input.checkbox-lg{width:24px;height:24px;accent-color:var(--brand);cursor:pointe
 /* Remaining standalone in-card links (22px) -> 24px floor. */
 .card a,.ledger a,.evidence-strip a{padding-block:3px}
 .kv-sub,.card-sub,.metric-sub,.stat-sub{overflow-wrap:anywhere}
+
+/* Round 5 S2 — axe audit fixes + live freshness + mobile polish.
+   link-in-text-block (serious): links inside prose must not rely on
+   colour alone. Nav/buttons/cards-as-links keep their own affordance. */
+p a, li a, .banner a, .env-detail a, .footer-note a, td a, .first-proof a, .judge-guide a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-thickness: 1px;
+}
+.freshness-stale { color: var(--danger); letter-spacing: 0.02em; }
+/* Scrollable table regions get keyboard focus only while they
+   actually overflow (App.tsx toggles tabindex); show the focus. */
+.table-wrap:focus-visible, .table-scroll:focus-visible {
+  outline: 2px solid var(--focus); outline-offset: -2px;
+}
+@media (max-width: 760px) {
+  /* Mobile polish: query inputs must not zoom iOS Safari on focus
+     (16px floor) and touch targets in the query bar stay >=44px. */
+  .query-bar .input { font-size: 16px; min-height: 44px; }
+  .query-bar .btn { min-height: 44px; }
+  /* Long hex values wrap instead of forcing horizontal scroll. */
+  .kv dd, td .mono { overflow-wrap: anywhere; }
+}
+@media (max-width: 480px) {
+  .banner { font-size: 13px; }
+  .env-detail { overflow-wrap: anywhere; }
+}
+
+/* An absolutely-positioned .sr-only inside a wide table cell escapes
+   the .table-wrap scroll clip unless the cell is its containing
+   block — that alone expanded the mobile Proof page to 569px
+   (Round 5 S2 axe/overflow audit). */
+th:has(> .sr-only), td:has(> .sr-only) { position: relative; }
+.icon-btn .ping-dot { width: 9px; height: 9px; padding: 0; border-radius: 50%; }

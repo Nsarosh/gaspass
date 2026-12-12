@@ -1,5 +1,6 @@
 /** Shared query (what the dashboard is inspecting) + validation. */
-import { isAddress, isHex, type Address, type Hex } from 'viem';
+import type { Address, Hex } from 'viem';
+import { isAddressStrict, isHexString } from './hex.ts';
 import { config, DEMO_POLICY_ID, DEMO_STREAM_ID, DEMO_USER } from './config.ts';
 
 export interface Query {
@@ -55,7 +56,7 @@ export function isLiveDefaultQuery(q: Query): boolean {
 function parseBytes32(raw: string): { value: Hex | null; error: string | null } {
   const v = raw.trim();
   if (!v) return { value: null, error: 'Required — enter a policy/stream ID.' };
-  if (!isHex(v) || v.length !== 66) {
+  if (!isHexString(v) || v.length !== 66) {
     return { value: null, error: 'Must be a 32-byte hex value (0x + 64 hex chars).' };
   }
   return { value: v as Hex, error: null };
@@ -67,10 +68,10 @@ export function parseQuery(q: Query): ParsedQuery {
     ? parseBytes32(q.streamId)
     : { value: null as Hex | null, error: null as string | null };
   const userTrim = q.user.trim();
-  const user: Address | null = isAddress(userTrim) ? userTrim : null;
+  const user: Address | null = isAddressStrict(userTrim) ? userTrim : null;
   const userError = !userTrim
     ? 'Required — enter a user address.'
-    : isAddress(userTrim)
+    : isAddressStrict(userTrim)
       ? null
       : 'Must be a valid 0x address.';
   return {

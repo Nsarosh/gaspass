@@ -1,0 +1,203 @@
+#!/usr/bin/env node
+/**
+ * a11y-audit.mjs — real axe-core audit of the built dashboard
+ * (Round 5 S2). Serves app/dist locally, drives headless Chrome over
+ * CDP (Node's built-in WebSocket — no Playwright dependency), injects
+ * axe-core, and reports violations + horizontal overflow per route
+ * at desktop and mobile widths.
+ *
+ * Why not in `npm test`: it needs a Chrome/Chromium binary, which
+ * the unit suite must not assume. Run it explicitly:
+ *
+ *   npm --prefix app run build
+ *   npm --prefix app run audit:a11y            # demo mode, all routes
+ *   CHROME_PATH=/path/to/chrome npm --prefix app run audit:a11y
+ *   node app/scripts/a11y-audit.mjs --live     # live mode (RPC may
+ *                                              # be unreachable -> the
+ *                                              # UNKNOWN states get
+ *                                              # audited, which is
+ *                                              # also worth doing)
+ *   node app/scripts/a11y-audit.mjs --shots <dir>  # + PNG screenshots
+ *
+ * Exit: 0 = no axe violations and no horizontal overflow;
+ *       1 = violations/overflow found; 2 = could not run (no Chrome,
+ *       no dist). Findings are printed, never swallowed.
+ */
+import { spawn } from 'node:child_process';
+import { createServer } from 'node:http';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { extname, join, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const appDir = fileURLToPath(new URL('..', import.meta.url));
+const distDir = join(appDir, 'dist');
+const live = process.argv.includes('--live');
+const shotsIdx = process.argv.indexOf('--shots');
+const shotsDir = shotsIdx >= 0 ? process.argv[shotsIdx + 1] : null;
+const routesIdx = process.argv.indexOf('--routes');
+const ROUTES = routesIdx >= 0
+  ? process.argv[routesIdx + 1].split(',')
+  : [
+      'overview', 'sponsorship', 'policies', 'streams', 'entitlements',
+      'transactions', 'reservations', 'security', 'trust', 'analytics',
+      'intelligence', 'ai', 'optimizer', 'accounting', 'developer',
+      'proof', 'settings',
+    ];
+const VIEWPORTS = [
+  { name: 'desktop', width: 1440, height: 900, mobile: false },
+  { name: 'mobile', width: 390, height: 844, mobile: true },
+];
+
+if (!existsSync(join(distDir, 'index.html'))) {
+  console.error('a11y-audit: app/dist missing — run `npm --prefix app run build` first.');
+  process.exit(2);
+}
+const chromeCandidates = [
+  process.env.CHROME_PATH,
+  '/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/google-chrome',
+  join(process.env.HOME ?? '', '.cache/ms-playwright/chromium-1255/chrome-linux64/chrome'),
+  join(process.env.HOME ?? '', '.cache/ms-playwright/chromium-1148/chrome-linux/chrome'),
+].filter(Boolean);
+const chromePath = chromeCandidates.find((p) => existsSync(p));
+if (!chromePath) {
+  console.error(`a11y-audit: no Chrome/Chromium found (tried ${chromeCandidates.join(', ')}). Set CHROME_PATH.`);
+  process.exit(2);
+}
+const axeSource = readFileSync(join(appDir, 'node_modules/axe-core/axe.min.js'), 'utf8');
+
+/* ---- static server for dist/ ---- */
+const MIME = {
+  '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css',
+  '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml',
+  '.woff2': 'font/woff2', '.woff': 'font/woff',
+};
+const server = createServer((req, res) => {
+  const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname));
+  const file = join(distDir, path === '/' ? 'index.html' : path);
+  try {
+    const body = readFileSync(file);
+    res.writeHead(200, { 'content-type': MIME[extname(file)] ?? 'application/octet-stream' });
+    res.end(body);
+  } catch {
+    res.writeHead(404).end('not found');
+  }
+});
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const base = `http://127.0.0.1:${server.address().port}`;
+
+/* ---- Chrome + CDP ---- */
+const debugPort = 19000 + Math.floor(Math.random() * 2000);
+const chrome = spawn(chromePath, [
+  '--headless=new', '--no-sandbox', '--disable-gpu',
+  `--remote-debugging-port=${debugPort}`,
+  '--remote-debugging-address=127.0.0.1',
+  'about:blank',
+], { stdio: 'ignore' });
+const cleanup = () => { chrome.kill('SIGKILL'); server.close(); };
+process.on('exit', cleanup);
+
+let wsUrl = null;
+for (let i = 0; i < 50 && !wsUrl; i += 1) {
+  try {
+    const targets = await (await fetch(`http://127.0.0.1:${debugPort}/json`)).json();
+    wsUrl = targets.find((t) => t.type === 'page')?.webSocketDebuggerUrl ?? null;
+  } catch { /* not up yet */ }
+  if (!wsUrl) await new Promise((r) => setTimeout(r, 200));
+}
+if (!wsUrl) { console.error('a11y-audit: Chrome DevTools endpoint never came up.'); process.exit(2); }
+
+const ws = new WebSocket(wsUrl);
+await new Promise((r) => ws.addEventListener('open', r, { once: true }));
+let nextId = 1;
+const pending = new Map();
+ws.addEventListener('message', (ev) => {
+  const msg = JSON.parse(ev.data);
+  if (msg.id && pending.has(msg.id)) {
+    const { resolve, reject } = pending.get(msg.id);
+    pending.delete(msg.id);
+    if (msg.error) reject(new Error(msg.error.message));
+    else resolve(msg.result);
+  }
+});
+const cdp = (method, params = {}) => new Promise((resolve, reject) => {
+  const id = nextId++;
+  pending.set(id, { resolve, reject });
+  ws.send(JSON.stringify({ id, method, params }));
+});
+const evaluate = async (expression) => {
+  const { result, exceptionDetails } = await cdp('Runtime.evaluate', {
+    expression, awaitPromise: true, returnByValue: true,
+  });
+  if (exceptionDetails) throw new Error(exceptionDetails.text ?? 'evaluate failed');
+  return result.value;
+};
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+await cdp('Page.enable');
+await cdp('Runtime.enable');
+// Preset environment before app code runs: demo (deterministic) or
+// live (audits whatever state the RPC produces, incl. UNKNOWN).
+await cdp('Page.addScriptToEvaluateOnNewDocument', {
+  source: `try{localStorage.setItem('gaspass-data-source','${live ? 'live' : 'demo'}');localStorage.setItem('gaspass-theme','dark');}catch(e){}`,
+});
+
+if (shotsDir) mkdirSync(shotsDir, { recursive: true });
+let totalViolations = 0;
+let totalOverflow = 0;
+const summary = [];
+
+for (const viewport of VIEWPORTS) {
+  await cdp('Emulation.setDeviceMetricsOverride', {
+    width: viewport.width, height: viewport.height,
+    deviceScaleFactor: 1, mobile: viewport.mobile,
+  });
+  for (const route of ROUTES) {
+    await cdp('Page.navigate', { url: `${base}/#/${route}` });
+    // Wait for the screen h1 + adapter settle (demo is instant; live
+    // gets longer so UNKNOWN/connected states are the audited ones).
+    await sleep(live ? 9000 : 1200);
+    await evaluate(axeSource);
+    const report = await evaluate(`(async () => {
+      const axeResult = await axe.run(document, { resultTypes: ['violations'] });
+      return {
+        h1: document.querySelector('h1')?.textContent?.trim() ?? null,
+        overflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+        widest: [...document.querySelectorAll('body *')]
+          .map(el => { const r = el.getBoundingClientRect(); return { tag: el.tagName, cls: String(el.className).slice(0, 60), clipped: (()=>{let n=el.parentElement;while(n){const o=getComputedStyle(n).overflowX;if(o==='auto'||o==='scroll'||o==='hidden')return true;n=n.parentElement}return false})(), chain: (()=>{let a=[],n=el;while(n&&a.length<6){a.push(n.tagName+'.'+String(n.className).slice(0,40));n=n.parentElement}return a.join(' < ')})(), right: Math.round(r.right), width: Math.round(r.width) }; })
+          .filter(x => x.right > document.documentElement.clientWidth + 1 && !x.clipped)
+          .sort((a, b) => b.right - a.right).slice(0, 12),
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+        violations: axeResult.violations.map(v => ({
+          id: v.id, impact: v.impact, help: v.help,
+          nodes: v.nodes.slice(0, 3).map(n => n.target.join(' ')),
+          count: v.nodes.length,
+        })),
+      };
+    })()`);
+    totalViolations += report.violations.reduce((s, v) => s + v.count, 0);
+    if (report.overflowX) totalOverflow += 1;
+    summary.push({ route, viewport: viewport.name, ...report });
+    const flag = report.violations.length || report.overflowX ? 'FAIL' : 'ok  ';
+    console.log(
+      `${flag} ${viewport.name.padEnd(7)} #/${route.padEnd(13)} h1=${JSON.stringify(report.h1)} ` +
+      `violations=${report.violations.reduce((s, v) => s + v.count, 0)} overflowX=${report.overflowX} scroll=${report.scrollWidth}/${report.clientWidth}`,
+    );
+    if (report.overflowX) console.log(`     overflow widest: ${JSON.stringify(report.widest)}`);
+    for (const v of report.violations) {
+      console.log(`     [${v.impact}] ${v.id}: ${v.help} (${v.count} node(s), e.g. ${v.nodes.join(' | ')})`);
+    }
+    if (shotsDir) {
+      const { data } = await cdp('Page.captureScreenshot', { format: 'png' });
+      writeFileSync(join(shotsDir, `${route}-${viewport.name}${live ? '-live' : '-demo'}.png`),
+        Buffer.from(data, 'base64'));
+    }
+  }
+}
+
+console.log(
+  `\na11y-audit (${live ? 'live' : 'demo'}): ${summary.length} route/viewport checks, ` +
+  `${totalViolations} axe violation node(s), ${totalOverflow} horizontal-overflow case(s)`,
+);
+cleanup();
+process.exit(totalViolations > 0 || totalOverflow > 0 ? 1 : 0);

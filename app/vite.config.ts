@@ -175,6 +175,44 @@ function contentSecurityPolicy(): Plugin {
   };
 }
 
+
+/**
+ * Preload the two Geist Sans weights the shell paints with first
+ * (400 body, 600 headings/nav) so text does not swap late on slow
+ * links. Filenames are content-hashed, so the tags are injected
+ * from the finished bundle (generateBundle), never hand-written.
+ * Only woff2 (every evergreen browser); the woff fallbacks in the
+ * Fontsource CSS stay unpreloaded. crossorigin is required for
+ * font preloads even same-origin, or the browser fetches twice.
+ */
+function fontPreload(base: string): Plugin {
+  return {
+    name: 'gaspass-font-preload',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle(_options, bundle) {
+      const wanted = Object.keys(bundle).filter((name) =>
+        /geist-sans-latin-(400|600)-normal-[^/]*\.woff2$/.test(name),
+      );
+      const index = bundle['index.html'];
+      if (index?.type !== 'asset' || wanted.length === 0) return;
+      const tags = wanted
+        .sort()
+        .map(
+          (name) =>
+            `<link rel="preload" href="${base}${name}" as="font" type="font/woff2" crossorigin />`,
+        )
+        .join('\n    ');
+      index.source = String(index.source).replace(
+        /(<link rel="canonical"[^>]*>)/,
+        `$1\n    ${tags}`,
+      );
+      const notFound = bundle['404.html'];
+      if (notFound?.type === 'asset') notFound.source = index.source;
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   // loadEnv merges .env* files with shell env (shell wins), so the Pages
   // workflow's VITE_BASE_PATH is picked up here. It is deliberately NOT
@@ -183,16 +221,42 @@ export default defineConfig(({ mode }) => {
   const base = normalizeBase(env.VITE_BASE_PATH);
   return {
     base,
-    plugins: [react(), pagesSpaFallback(), buildVersionCheck(base), contentSecurityPolicy()],
+    plugins: [react(), pagesSpaFallback(), buildVersionCheck(base), contentSecurityPolicy(), fontPreload(base)],
     server: {
       port: 5173,
       host: '127.0.0.1',
     },
     build: {
       // K3 (8.5.80): route-level lazy loading + a shared vendor chunk, so the
-      // app no longer ships as one 964 kB chunk. viem stays unsplit.
+      // app no longer ships as one 964 kB chunk.
+      // Round 5 S2: vendor is React ONLY. viem used to ride in vendor,
+      // so every visitor (demo, Proof, Developer — screens that never
+      // call the chain) paid for it before first paint. The eager path
+      // now uses src/hex.ts (exact formatEther/EIP-55, differentially
+      // tested against viem); viem itself is only imported by lazy
+      // chunks (live adapter, detector feed, Policies, simulator,
+      // Transaction Explorer) and Rollup emits it as a shared lazy
+      // chunk that loads with the first of those, never up front.
       chunkSizeWarningLimit: 600,
-      rollupOptions: { output: { manualChunks: { vendor: ['react', 'react-dom', 'viem'] } } },
+      rollupOptions: {
+        output: {
+          // Function form: the array form only captured react itself
+          // (12 kB) and left react-dom/scheduler in the index chunk.
+          // viem is deliberately NOT manual-chunked: naming it made
+          // Rollup park the shared __vitePreload helper in the viem
+          // chunk, which put a static import (and a modulepreload)
+          // of all of viem back into the index chunk. Left natural,
+          // viem forms a shared LAZY chunk with the live adapter.
+          manualChunks(id) {
+            if (/node_modules\/(react|react-dom|scheduler)\//.test(id)) return 'vendor';
+            // Generated ABIs (~85 kB) are only read by the live
+            // adapter; without this they merge into the shared viem
+            // chunk and Policies/simulator visitors pay for them too.
+            if (id.includes('abis.generated')) return 'abis';
+            return undefined;
+          },
+        },
+      },
     },
   };
 });

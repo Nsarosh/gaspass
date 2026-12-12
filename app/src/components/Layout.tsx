@@ -709,7 +709,11 @@ export function Layout({
               onClick={() => setMenu(menu === 'bell' ? 'none' : 'bell')}
             >
               <Icon name="bell" />
-              {rpcAlert ? <span className="ping" aria-hidden="true">1</span> : null}
+              {/* Dot, not a "1" glyph: visible text must be part of the
+                  accessible name (axe label-content-name-mismatch,
+                  live-mode audit) and the name already says
+                  "1 RPC error/disconnection". */}
+              {rpcAlert ? <span className="ping ping-dot" aria-hidden="true" /> : null}
             </button>
             {menu === 'bell' ? (
               <div className="menu-pop" role="group" aria-label="Notifications">

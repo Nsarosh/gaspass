@@ -33,6 +33,7 @@ import { VERIFIED_DEPLOYMENT_RECORD } from './trust';
 import { ToastProvider, useToast, ErrorBoundary, SkeletonCard } from './components/ui';
 import { Overview } from './screens/Overview';
 import { GUIDE_SHOW_EVENT } from './onboarding';
+import { shouldRecheckConnection } from './liveFreshness';
 const Sponsorship = lazy(() => import('./screens/Sponsorship').then((m) => ({ default: m.Sponsorship })));
 const Policies = lazy(() => import('./screens/Policies').then((m) => ({ default: m.Policies })));
 const Streams = lazy(() => import('./screens/Streams').then((m) => ({ default: m.Streams })));
@@ -119,14 +120,131 @@ function Shell() {
   // Data-source switches reset immediately (no demo/live leakage).
   const debouncedParsed = useDebouncedValue(parsed, 400, dataSource);
 
+  // Connection-axis recheck tick (Round 5 S2): auto-recheck bumps
+  // ONLY this, so the env-bar stays current without re-running every
+  // panel's reads. Manual Refresh still bumps refreshTick (all).
+  const [connectionTick, setConnectionTick] = useState(0);
+  const [online, setOnline] = useState(() =>
+    typeof navigator === 'undefined' ? true : navigator.onLine,
+  );
+  const [now, setNow] = useState(() => new Date());
   const connection = useLoad(
     () => (adapter ? adapter.getConnection() : Promise.reject(new NoQueryError('Adapter loading…'))),
-    [adapter, refreshTick],
+    [adapter, refreshTick, connectionTick],
   );
   const verification = useLoad(
     () => (adapter ? adapter.getVerification() : Promise.reject(new NoQueryError('Adapter loading…'))),
-    [adapter, refreshTick],
+    [adapter, refreshTick, connectionTick],
   );
+
+  // Live freshness clock + auto-recheck. A 15 s tick re-renders the
+  // env-bar age and, when live/online/visible/idle and the last check
+  // is a cadence old, re-runs the connection axis only. Returning to
+  // the tab or coming back online re-evaluates immediately instead
+  // of waiting for the next tick. Demo never ticks: no chain, no
+  // implied sync.
+  // Age label must appear as soon as a check lands, not at the
+  // first 15 s tick (checkedAt would otherwise be after `now`).
+  const checkedAtMs = connection.data?.checkedAt?.getTime() ?? null;
+  useEffect(() => {
+    if (checkedAtMs !== null) setNow(new Date());
+  }, [checkedAtMs]);
+
+  const connectionRef = useRef(connection);
+  connectionRef.current = connection;
+  useEffect(() => {
+    if (dataSource !== 'live') return;
+    const evaluate = () => {
+      setNow(new Date());
+      const c = connectionRef.current;
+      const checkedAt = c.data?.checkedAt ?? null;
+      if (
+        shouldRecheckConnection({
+          source: 'live',
+          online: navigator.onLine,
+          visible: document.visibilityState === 'visible',
+          inFlight: c.loading,
+          ageMs: checkedAt ? Date.now() - checkedAt.getTime() : null,
+        })
+      ) {
+        setConnectionTick((tick) => tick + 1);
+      }
+    };
+    const id = window.setInterval(evaluate, 15_000);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') evaluate();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('online', evaluate);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('online', evaluate);
+    };
+  }, [dataSource]);
+
+  useEffect(() => {
+    const onOnline = () => setOnline(true);
+    const onOffline = () => setOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
+
+  // Scrollable table regions (axe scrollable-region-focusable,
+  // Round 5 S2): a .table-wrap/.table-scroll that actually overflows
+  // horizontally must be keyboard-focusable so keyboard users can
+  // scroll it; one that fits must NOT add a tab stop. Overflow
+  // depends on viewport + content, so this is measured, not static:
+  // scan on route change, on resize, and when the DOM mutates
+  // (lazy screens / adapter data landing). Regions that already
+  // carry their own label keep it.
+  useEffect(() => {
+    const scan = () => {
+      const regions = document.querySelectorAll<HTMLElement>(
+        '.table-wrap, .table-scroll',
+      );
+      regions.forEach((el, i) => {
+        const scrollable = el.scrollWidth > el.clientWidth + 1;
+        const ours = el.dataset.gaspassScrollable === '1';
+        if (scrollable) {
+          el.tabIndex = 0;
+          if (!el.getAttribute('role')) el.setAttribute('role', 'region');
+          if (!el.getAttribute('aria-label') || ours) {
+            // Unique per region (axe landmark-unique): prefer the
+            // enclosing card's heading, fall back to position.
+            const heading = el
+              .closest('.card, section')
+              ?.querySelector('h2, h3')
+              ?.textContent?.trim();
+            el.setAttribute(
+              'aria-label',
+              heading
+                ? `Scrollable table: ${heading}`
+                : `Scrollable table ${i + 1}`,
+            );
+            el.dataset.gaspassScrollable = '1';
+          }
+        } else if (ours) {
+          el.removeAttribute('tabindex');
+          el.removeAttribute('role');
+          el.removeAttribute('aria-label');
+          delete el.dataset.gaspassScrollable;
+        }
+      });
+    };
+    scan();
+    const observer = new MutationObserver(scan);
+    observer.observe(document.body, { childList: true, subtree: true });
+    window.addEventListener('resize', scan);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', scan);
+    };
+  }, [route]);
 
   useEffect(() => {
     const onHash = () => setRoute(routeFromHash());
@@ -209,6 +327,8 @@ function Shell() {
         connectionError={adapter ? (connection.error?.message ?? null) : null}
         verificationError={adapter ? (verification.error?.message ?? null) : null}
         onOpenProof={route === 'proof' ? undefined : () => navigate('proof')}
+        now={now}
+        online={online}
       />
       {/* Demo banner — NOT shown on Developer Hub / Proof & Verification:
           those screens show the verified live record in both modes and
@@ -248,6 +368,23 @@ function Shell() {
             Current posture is NOT CONNECTED / UNKNOWN — panels below show UNKNOWN / error states
             rather than stale data, and the historical verified record above does not change
             that.
+          </span>
+        </div>
+      ) : null}
+
+      {/* Offline (browser-level): distinct from an RPC error. The
+          values on screen are the last completed check's, aged in
+          the env-bar — not live, and not refreshed until the
+          browser is back online. */}
+      {dataSource === 'live' && !online ? (
+        <div className="banner danger no-print" role="alert">
+          <span>
+            <strong>You are offline.</strong> The browser has no network
+            connection, so nothing here is being re-read from the chain.
+            Values shown are from the last completed check (age in the
+            RPC cell above) and must be treated as stale until you are
+            back online; the connection axis re-checks automatically
+            when connectivity returns.
           </span>
         </div>
       ) : null}

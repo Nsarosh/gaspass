@@ -5,11 +5,12 @@
     "react-dom": "^19.0.0",
     "viem": "^2.37.0"
   },
-  "description": "GasPass dashboard — read-only inspection of sponsor budgets, policies, quotas, streams and entitlements on Pharos Atlantic Testnet (live chain reads by default, labelled demo sample data on request). No wallet, no signing, no transactions.",
+  "description": "GasPass dashboard \u2014 read-only inspection of sponsor budgets, policies, quotas, streams and entitlements on Pharos Atlantic Testnet (live chain reads by default, labelled demo sample data on request). No wallet, no signing, no transactions.",
   "devDependencies": {
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^4.3.4",
+    "axe-core": "^4.14.1",
     "typescript": "^5.7.0",
     "vite": "^6.0.0"
   },
@@ -25,7 +26,7 @@
     "generate:abis": "node scripts/generate-abis.mjs",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "npm run test:optimizer && npm run test:rejections && npm run test:intelligence && npm run test:evidence && npm run test:proof && npm run test:hardening && npm run test:simulation && npm run test:ai-intelligence && npm run test:copilot && npm run test:detector-feed && npm run test:judge-path && npm run test:runway && npm run test:ux-features && npm run test:ux-audit && npm run test:playground",
+    "test": "npm run test:optimizer && npm run test:rejections && npm run test:intelligence && npm run test:evidence && npm run test:proof && npm run test:hardening && npm run test:simulation && npm run test:ai-intelligence && npm run test:copilot && npm run test:detector-feed && npm run test:judge-path && npm run test:runway && npm run test:ux-features && npm run test:ux-audit && npm run test:playground && npm run test:hex && npm run test:live-freshness && npm run test:ux-round5",
     "test:optimizer": "node src/policyOptimizer/engine.test.ts",
     "test:rejections": "node src/rejections.test.ts",
     "test:intelligence": "node src/sponsorIntelligence.test.ts",
@@ -40,7 +41,11 @@
     "test:runway": "node src/runway.test.ts",
     "test:ux-features": "node src/uxFeatures.test.ts",
     "test:ux-audit": "node src/uxAudit.test.ts",
-    "test:playground": "node src/playground.test.ts"
+    "test:playground": "node src/playground.test.ts",
+    "audit:a11y": "node scripts/a11y-audit.mjs",
+    "test:hex": "node src/hex.test.ts",
+    "test:live-freshness": "node src/liveFreshness.test.ts",
+    "test:ux-round5": "node src/uxRound5.test.ts"
   },
   "type": "module",
   "version": "0.1.0"

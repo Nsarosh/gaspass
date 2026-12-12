@@ -6,7 +6,25 @@ with a first-screen proof/judge-path header and LIVE/DEMO/UNKNOWN
 labelling. Treat every PNG below as a dated capture, never as current
 state; the live read-only dashboard is https://nsarosh.github.io/gaspass/.
 
-## Current (Frost Blue, live chain reads, 2026-12-12)
+## Current (Round 5, live chain reads, 2026-12-12)
+
+Captured 2026-12-12 from a local production build of the Round 5 S2
+branch (same read-only-forwarder method as the Frost set below;
+genuine live Atlantic reads, blocks ~34,454,5xx, nothing retouched).
+These supersede the Frost set as the current-UI record: they include
+the env-bar checked-age label and underlined inline links, and the
+build they came from passes the axe audit with 0 violations
+(`app/docs/UI_UX_ROUND5.md`).
+
+| File | State |
+|---|---|
+| `app/docs/screenshots/r5-live-overview-dark.png` (1440x900) | Overview, LIVE connected. |
+| `app/docs/screenshots/r5-live-overview-mobile.png` (390x844) | Mobile Overview, LIVE, configured-address verified, "Checked 35s ago" age label visible. |
+| `app/docs/screenshots/r5-live-security-dark.png` (1440x900) | Security Center, LIVE. |
+| `app/docs/screenshots/r5-live-proof-dark.png` (1440x900) | Proof & Verification, LIVE. |
+| `app/docs/screenshots/r5-live-developer-dark.png` (1440x900) | Developer Hub (Playground), LIVE shell. |
+
+## Earlier current set (Frost Blue, live chain reads, 2026-12-12)
 
 Captured 2026-12-12 from a local production build of this repo
 (`VITE_RPC_URL` pointed at a local read-only forwarder to the public
