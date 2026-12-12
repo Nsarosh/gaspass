@@ -9,10 +9,10 @@ smoothed over. Full limitation list: `docs/LIMITATIONS.md`. Claim
 index with an offline verifier: `evidence/claims.json` +
 `node scripts/verify-claims.mjs`.
 
-Counts on this page were re-measured 2026-12-12 (Round 7 integration): SDK **488/488** (29 files, `npm --prefix sdk test`, exit 0),
-dashboard app **1,065/1,065** (sum of the 19 suites in
+Counts on this page were re-measured 2026-12-12 (Round 8 integration): SDK **517/517** (31 files, `npm --prefix sdk test`, exit 0),
+dashboard app **1,099/1,099** (sum of the 20 suites in
 `npm --prefix app test`, exit 0 — see the recount note in §6), Foundry
-**1,869/0/0** as recorded in `README.md` / `SUBMISSION_README.md`
+**1,891/0/0** as recorded in `README.md` / `SUBMISSION_README.md`
 (re-run: `forge test`, see §5).
 
 ## 1. Network
@@ -200,10 +200,10 @@ Full suites (prerequisites and exact order in `docs/QUICKSTART.md`
 export PATH="$HOME/.foundry/bin:$PATH"
 git submodule update --init --recursive
 forge build
-forge test                       # Foundry 1,869 passed / 0 failed / 0 skipped
-npm --prefix sdk test            # SDK 488/488 (29 files)
+forge test                       # Foundry 1,891 passed / 0 failed / 0 skipped
+npm --prefix sdk test            # SDK 517/517 (31 files)
 npm --prefix sdk run typecheck && npm --prefix sdk run typecheck:examples
-npm --prefix app test            # app 1,065/1,065 (19 suites)
+npm --prefix app test            # app 1,099/1,099 (20 suites)
 python3 -m unittest discover -s detector/tests            # 420
 python3 -m unittest discover -s detector/intelligence/tests  # 59
 python3 -m unittest discover -s detector/monitor/tests       # 71
@@ -215,30 +215,33 @@ from an RPC you trust — reconciliation proves the supplied evidence
 is mutually consistent, not that a supplied receipt is genuine
 (`sdk/RECONCILE.md`).
 
-## 6. Count recount note (app 1,065, SDK 488, intelligence 59, monitor 71)
+## 6. Count recount note (app 1,099, SDK 517, intelligence 59, monitor 71)
 
-The app battery total is the arithmetic sum of its 19 suites as run
+The app battery total is the arithmetic sum of its 20 suites as run
 (2026-12-12, exit 0): 21 + 7 + 49 + 145 + 77 + 93 + 19 (411
 baseline) + 89 + 124 + 104 + 19 + 12 + 54 + 19 (uxAudit) = 832,
 + 88 playground (Round 4 Developer Playground, labelled simulation)
 = 920 (Round 4), + 87 Round 5 (hex 45 + liveFreshness 21 +
 uxRound5 21) = 1,007, + 31 sponsorRisk (Round 6) = 1,038,
-+ 27 Round 7 (playground 88 -> 106, sponsorRisk 31 -> 40)
-= **1,065**. Foundry 1,869 = 1,830 + 26 Round 4 contracts-deepening
-tests (25 adversarial/fuzz pins + 1 invariant suite of 4 invariants
-counted as forge counts them; 118 suites, `docs/ROUND4_CONTRACTS_SECURITY.md`).
++ 27 Round 7 (playground 88 -> 106, sponsorRisk 31 -> 40) = 1,065,
++ 34 judgeGuide (Round 8) = **1,099**. Foundry 1,891 = 1,830 + 26 Round 4
+contracts-deepening tests (25 adversarial/fuzz pins + 1 invariant suite
+of 4 invariants counted as forge counts them; `docs/ROUND4_CONTRACTS_SECURITY.md`)
++ 13 Round 6 quota-retroactive + 22 Round 8 defender/allowlist/
+timelock-readiness (119 suites, `docs/ROUND8_S1_CONTRACTS.md`).
 Earlier figures: 747 used a hardening count of 83 where the suite
 runs 93 checks (−10), and 811 predated the uxAudit suite (+19) and
 the optimizer recount 19 → 21 (+2). The suite outputs themselves
 were green throughout; only headline sums lagged. Current-facing
-docs now cite 1,065 with the breakdown; dated/historical reports and
+docs now cite 1,099 with the breakdown; dated/historical reports and
 the demo-v4 recording (app 747) are left as recorded, with
 staleness disclosed.
-SDK 488 = 426 (315 + 4 scoped-grant + 32 bundler-transport mock + 21
+SDK 517 = 426 (315 + 4 scoped-grant + 32 bundler-transport mock + 21
 agent-scoped + 23 runway-forecast + 28 policy-optimizer + 3
 stream-checkpoint) + 9 ERC-7677 paymaster-RPC + 10 ERC-7769
 bundler-identity + 18 sponsor-risk + 9 quota-cap-guard (Round 6)
-+ 16 property-invariants (Round 7) (29 files, exit 0, 2026-12-12).
++ 16 property-invariants (Round 7) + 20 wallet-send-calls + 9
+paymaster-rpc-server (Round 8) (31 files, exit 0, 2026-12-12).
 Intelligence 59 = 40 + 19 Round 7 adversarial; monitor 71 = 60
 + 11 Round 7 alert-dedupe; detector 420 unchanged.
 
@@ -276,11 +279,11 @@ Intelligence 59 = 40 + 19 Round 7 adversarial; monitor 71 = 60
   stream-settled I1 proven live on the closure unit only (direct
   `handleOps`; bundler unproven).
 - **Demo video v5 recording counts** (rendered Foundry 1,830 / SDK
-  426 / app 832 at HEAD `5f22cb6`; current Foundry 1,869 / SDK 488 /
-  app 1,065) — disclosed in
+  426 / app 832 at HEAD `5f22cb6`; current Foundry 1,891 / SDK 517 /
+  app 1,099) — disclosed in
   `docs/DEMO_SCRIPT.md`; v5 is public. The SDK is
-  published on npm as `gaspass-sdk` v0.1.4 (latest, registry-verified
-  2026-12-12, 144 value exports, clean-install smoke pass incl.
+  published on npm as `gaspass-sdk` v0.1.5 (latest, registry-verified
+  2026-12-12, 150 value exports, clean-install smoke pass incl.
   `npx gaspass-preflight` Decision 0 exit 0 — the `.bin` symlink
   no-op in 0.1.0/0.1.1 is fixed in 0.1.2);
   publication is a distribution channel,

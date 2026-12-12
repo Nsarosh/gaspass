@@ -144,7 +144,7 @@ export const TEST_EVIDENCE = {
     failed: 0,
     skipped: 0,
     total: 1_869,
-    note: 'Current: 1,869/0/0 (118 suites, exit 0, fully green; +13 Round 6 quota-retroactive, +26 Round 4 contracts-deepening incl. 4 willPay/native invariants, +35 native willPay adapter tests Phase 8.5.97, +37 ScopedAuthorization scope-enforcement, +29 Day 1 S1-02/03/04 security-fix tests, +37 R-23 cumulative-loss/redeploy-readiness tests, +15 DeployFullStackUnit G-1 tests, +34 Gap 4 GasPassNativeSponsor tests, +48 Gap 2 R-23/streams hardening tests 2026-12-12). The former 56 failures + 2 skips were 21 test-rig setup + 35 outdated expectations, zero contract bugs.',
+    note: 'Current: 1,891/0/0 (119 suites, exit 0, fully green; +22 Round 8 defender/allowlist/timelock-readiness, +13 Round 6 quota-retroactive, +26 Round 4 contracts-deepening incl. 4 willPay/native invariants, +35 native willPay adapter tests Phase 8.5.97, +37 ScopedAuthorization scope-enforcement, +29 Day 1 S1-02/03/04 security-fix tests, +37 R-23 cumulative-loss/redeploy-readiness tests, +15 DeployFullStackUnit G-1 tests, +34 Gap 4 GasPassNativeSponsor tests, +48 Gap 2 R-23/streams hardening tests 2026-12-12). The former 56 failures + 2 skips were 21 test-rig setup + 35 outdated expectations, zero contract bugs.',
   },
   quotaProof: {
     scenarios: '16/16 PASS',
@@ -152,8 +152,8 @@ export const TEST_EVIDENCE = {
     note: '26 scenarios + 13 adversarial + 13 gas + 1 fully-configured deadlock pin. Anvil real-tx evidence for scenarios 1, 2, 4, 5, 6, 11, 14, 16 (scripts/QuotaProofSim.s.sol).',
   },
   sdk: {
-    vitest: '488/488',
-    note: 'Current SDK suite: 488/488 (29 files; property-invariants + sponsor-risk + quota-cap-guard + ERC-7677 paymaster RPC + ERC-7769 bundler identity; bundler transport local/mock-proven, live unproven); build, typecheck and typecheck:examples all exit 0.',
+    vitest: '517/517',
+    note: 'Current SDK suite: 517/517 (31 files; wallet-send-calls + paymaster-rpc-server + property-invariants + sponsor-risk + quota-cap-guard + ERC-7677 paymaster RPC + ERC-7769 bundler identity; bundler transport local/mock-proven, live unproven); build, typecheck and typecheck:examples all exit 0.',
   },
   app: {
     typecheck: 'exit 0',

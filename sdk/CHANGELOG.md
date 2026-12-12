@@ -1,6 +1,6 @@
 # Changelog — `gaspass-sdk`
 
-## Unreleased
+## 0.1.5 — 2026-12-12
 
 - EIP-5792 wallet path (`sendSponsoredCalls`,
   `buildSponsoredSendCallsParams`, `getSponsoredCallsStatus`,
@@ -21,6 +21,11 @@
   simulation example (`example:wallet-send-calls`) and integration
   templates (`templates/eip5792-sponsored-batch.ts`,
   `templates/paymaster-rpc-route.ts`).
+- Regenerated registry/defender ABIs for the Round 8 contract
+  hardening (allowlist validation errors, defender bound-policy
+  parameter rename); API reference now 322 exports (150 values +
+  172 types).
+- SDK test suite 517/517 (31 files) as measured 2026-12-12.
 
 ## 0.1.4 — 2026-12-12
 

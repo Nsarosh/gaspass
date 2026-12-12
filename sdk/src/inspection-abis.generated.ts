@@ -4841,7 +4841,7 @@ export const selfDefendingControllerAbi = [
     "name": "checkQuota",
     "inputs": [
       {
-        "name": "policyId",
+        "name": "policyId_",
         "type": "bytes32",
         "internalType": "bytes32"
       },
@@ -4870,7 +4870,7 @@ export const selfDefendingControllerAbi = [
     "name": "checkRateLimit",
     "inputs": [
       {
-        "name": "policyId",
+        "name": "policyId_",
         "type": "bytes32",
         "internalType": "bytes32"
       },

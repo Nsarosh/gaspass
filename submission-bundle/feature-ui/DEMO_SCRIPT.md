@@ -29,8 +29,8 @@ advisory-only; no public bundler; Slither triaged; no external
 audit). Dashboard scene is an illustrative render, labelled on screen
 — no capture presented as live state. Counts as rendered: Foundry
 1,830/0/0 · SDK 426/426 · app 832/832 (detector 420, intelligence 40,
-monitor 60). Current counts (Round 7 integration, 2026-12-12):
-Foundry 1,869/0/0 · SDK 488/488 · app 1,065/1,065 — do not cite the
+monitor 60). Current counts (Round 8 integration, 2026-12-12):
+Foundry 1,891/0/0 · SDK 517/517 · app 1,099/1,099 — do not cite the
 recording counts as current. Storyboard + exact captions: `docs/DEMO_V5_STORYBOARD.md`.
 Burned-in captions + embedded mov_text track + SRT sidecar;
 synthesized sound only, no voiceover. QA: full decode clean,

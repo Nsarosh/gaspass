@@ -1811,6 +1811,22 @@ export const gasPassRegistryAbi = [
   },
   {
     "type": "error",
+    "name": "AllowlistTooLarge",
+    "inputs": [
+      {
+        "name": "targets",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "selectors",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
     "name": "AuthorizationExpiryInPast",
     "inputs": []
   },
@@ -1838,6 +1854,28 @@ export const gasPassRegistryAbi = [
         "name": "policyId",
         "type": "bytes32",
         "internalType": "bytes32"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "DuplicateAllowedSelector",
+    "inputs": [
+      {
+        "name": "selector",
+        "type": "bytes4",
+        "internalType": "bytes4"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "DuplicateAllowedTarget",
+    "inputs": [
+      {
+        "name": "target",
+        "type": "address",
+        "internalType": "address"
       }
     ]
   },
@@ -2075,6 +2113,16 @@ export const gasPassRegistryAbi = [
   {
     "type": "error",
     "name": "WindowWithoutLimit",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "ZeroAllowedSelector",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "ZeroAllowedTarget",
     "inputs": []
   },
   {
@@ -2934,6 +2982,22 @@ export const gasPassRegistryErrorsAbi = [
   },
   {
     "type": "error",
+    "name": "AllowlistTooLarge",
+    "inputs": [
+      {
+        "name": "targets",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "selectors",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
     "name": "AuthorizationExpiryInPast",
     "inputs": []
   },
@@ -2961,6 +3025,28 @@ export const gasPassRegistryErrorsAbi = [
         "name": "policyId",
         "type": "bytes32",
         "internalType": "bytes32"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "DuplicateAllowedSelector",
+    "inputs": [
+      {
+        "name": "selector",
+        "type": "bytes4",
+        "internalType": "bytes4"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "DuplicateAllowedTarget",
+    "inputs": [
+      {
+        "name": "target",
+        "type": "address",
+        "internalType": "address"
       }
     ]
   },
@@ -3198,6 +3284,16 @@ export const gasPassRegistryErrorsAbi = [
   {
     "type": "error",
     "name": "WindowWithoutLimit",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "ZeroAllowedSelector",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "ZeroAllowedTarget",
     "inputs": []
   },
   {

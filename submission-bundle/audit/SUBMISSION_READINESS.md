@@ -4,8 +4,8 @@
 > closure unit only (latch on, streams ON there; OPEN-but-unarmed on
 > old units, residual on legacy/unlatched units —
 > `evidence/r23-closure/RESULT.md`, net outlay 0.126337 PHRS ≤ 0.15
-> cap). Current counts: Foundry 1,869/0/0 (118 suites), SDK 488/488
-> (29 files), app 1,065/1,065 (18 suites), detector 420/420, intelligence
+> cap). Current counts: Foundry 1,891/0/0 (119 suites), SDK 517/517
+> (31 files), app 1,099/1,099 (20 suites), detector 420/420, intelligence
 > 59/59, monitor 71/71. `SUBMISSION_PROOF.md` is the claim→evidence
 > map. Everything below is preserved as dated history where it
 > conflicts with this note.

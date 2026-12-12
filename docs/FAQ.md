@@ -17,7 +17,7 @@ testnet (chain ID **688689**), built on the canonical ERC-4337
 EntryPoint v0.7.0 at `0x0000000071727De22E5E9d8BAf0edAc6f37da032`.
 It is contracts (`contracts/`) + a TypeScript SDK (`sdk/`, published
 on npm as [`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk)
-v0.1.4) + a read-only dashboard (`app/`) + a read-only
+v0.1.5) + a read-only dashboard (`app/`) + a read-only
 Python detector/monitor (`detector/`). A sponsor funds a paymaster
 policy; user operations are sponsored under per-policy caps, quota
 dimensions, reservations, and a self-defending controller, with
@@ -175,13 +175,14 @@ Node ≥ 22.18 for the dashboard app, Python 3 for the detector.
 
 ## What were the 56 Foundry failures? (fixed in Phase 8.5.96)
 
-They are gone. The Foundry suite is now **fully green: 1,869 passed /
-0 failed / 0 skipped** (118 suites; 1,527 after Phase 8.5.96, +35
+They are gone. The Foundry suite is now **fully green: 1,891 passed /
+0 failed / 0 skipped** (119 suites; 1,527 after Phase 8.5.96, +35
 native-adapter tests Phase 8.5.97, +37 ScopedAuthorization
 scope-enforcement tests, +29 Day 1 S1-02/03/04 security-fix tests,
 +34 Gap 4 GasPassNativeSponsor tests, +48 Gap 2 R-23/streams
 hardening tests, +26 Round 4 contracts-deepening tests incl. 4
-willPay/native invariants (`docs/ROUND4_CONTRACTS_SECURITY.md`)
+willPay/native invariants (`docs/ROUND4_CONTRACTS_SECURITY.md`), +13 Round 6
+quota-retroactive, +22 Round 8 defender/allowlist/timelock-readiness
 2026-12-12, `forge test` exits 0), and CI
 gates on exactly that — any failure, skip, or lost passing test fails
 the build (`docs/CI.md`).
@@ -201,7 +202,7 @@ deployment are unchanged. That does not mean the contracts are
 proven bug-free — only that this suite, as written, now passes in
 full; the open limitations below (R-23, QuotaEngine, MED-1 bound)
 stand exactly as before. The other suites are green as measured:
-SDK **488/488**, dashboard app **1,099/1,099**, detector **420/420**,
+SDK **517/517**, dashboard app **1,099/1,099**, detector **420/420**,
 intelligence **59/59**, monitor **71/71** (provenance and commands: `README.md` "Test
 evidence", `docs/QUICKSTART.md` §3). The submission bundle is 136
 files (`submission-bundle/MANIFEST.md`).
@@ -344,7 +345,7 @@ no transaction), and the SDK guides (preflight, reconcile, simulation,
 explainability, integration, forecast, policy optimizer, and
 ERC-7677 paymaster RPC — `PAYMASTER_RPC.md`).
 Registry/paymaster addresses are config, never hardcoded defaults;
-the SDK never takes a raw private key. v0.1.4 is the published
+the SDK never takes a raw private key. v0.1.5 is the published
 version (latest on the registry, clean-install + `npx
 gaspass-preflight` Decision 0 verified 2026-12-12).
 

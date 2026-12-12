@@ -1,5 +1,28 @@
 # CHANGELOG — GasPass
 
+## Round 8 integration + npm 0.1.5 (2026-12-12)
+
+- **Merged Round 8 sergeants:** S1 contracts hardening (defender
+  foreign-policy guard closing deferred S1-8584-5, on-chain allowlist
+  scope validation mirroring the SDK, timelock/multisig readiness
+  tests; Foundry 1,891/0/0, 119 suites; not deployed), S2 SDK
+  EIP-5792 `wallet_sendCalls` helper + runnable ERC-7677 paymaster
+  RPC server example + integration templates (SDK 517/517, 31 files;
+  API reference 322 exports), S3 app judge narrative landing,
+  in-app architecture diagram, FAQ search and Round 8 screenshots
+  (app 1,099/1,099, 20 suites). Integration regenerated the
+  registry/defender ABIs (ABI-drift gate) for the S1 contract changes.
+- **`gaspass-sdk` v0.1.5 published on npm** (latest, owner-approved;
+  registry-verified, 150 value exports / 322 total, clean-install
+  smoke + `npx gaspass-preflight` accept run Decision 0 exit 0).
+  https://www.npmjs.com/package/gaspass-sdk
+- **Exact counts:** Foundry **1,891/0/0** (119 suites), SDK
+  **517/517** (31 files), app **1,099/1,099** (20 suites), detector
+  420/420, intelligence 59/59, monitor 71/71, adversarial 83/85
+  (F3/F7), bundle 136 files. Demo v5 recording counts
+  (1,830/426/832, npm v0.1.0) disclosed vs current. No form
+  submit/email/spend/deploy.
+
 ## Round 7 integration + npm 0.1.4 (2026-12-12)
 
 - **Merged Round 7 sergeants:** S1 detector/intelligence/monitor
