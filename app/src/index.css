@@ -1660,12 +1660,7 @@ summary { min-height: 24px; padding-block: 2px; }
   .topnav-title { font-size: 13.5px; letter-spacing: -0.01em; }
 }
 
-/* ---------- editorial de-box pass (owner feedback 2026-12-12) ----------
-   The page read as a grid of identical boxes. Sections are now
-   separated the way a printed report separates them: a heavy rule,
-   a headline, whitespace. Surfaces keep a background only where the
-   content is genuinely a contained instrument (dialogs, menus,
-   inputs); reading matter sits directly on the page. */
+
 :root { --content-max: 1180px; --gutter: clamp(20px, 3.5vw, 44px); }
 .main { padding-top: clamp(24px, 4vw, 48px); padding-bottom: 72px; }
 .page-head { border-bottom: 0; margin-bottom: 8px; padding-bottom: 0; max-width: 760px; }
@@ -1716,11 +1711,6 @@ table.data td { border-bottom: 1px solid var(--border); }
 .query-bar { background: transparent; border: 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); border-radius: 0; padding: 16px 0; }
 .input { border-radius: 3px; background: transparent; }
 .banner.demo, .banner.info, .banner.danger { background: transparent; }
-
-/* Fintech-grade refinement (supplied brief 2026-12-12): near-black
-   neutral ground, one accent, tabular figures everywhere numbers
-   matter, quiet hover/focus motion. Reference quality bar only —
-   no exchange layout or branding copied, no trading surface added. */
 html[data-theme='dark'] {
   --bg: #0b0e11; --bg-subtle: #0e1216; --sidebar: #0d1114;
   --surface: #12161a; --elevated: #171c21; --elevated-hover: #1d232a;

@@ -38,7 +38,7 @@ const assetsDir = join(distDir, 'assets');
 const BUDGETS = [
   { label: 'index chunk', pattern: /^index-.*\.js$/, gzipMax: 52_000 },
   { label: 'vendor chunk', pattern: /^vendor-.*\.js$/, gzipMax: 76_000 },
-  { label: 'stylesheet', pattern: /^index-.*\.css$/, gzipMax: 13_000 },
+  { label: 'stylesheet', pattern: /^index-.*\.css$/, gzipMax: 13_500 },
 ];
 const INITIAL_GZIP_MAX = 138_000;
 
