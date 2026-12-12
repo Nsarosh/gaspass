@@ -1,5 +1,30 @@
 # CHANGELOG — GasPass
 
+## Round 10 integration + npm 0.1.7 (2026-12-12)
+
+- **Merged Round 10 sergeants** on base `5f1566d` (Round 9
+  integration): S1 EIP-5792 status classification fix — 1xx/2xx/
+  4xx/5xx categories and 6xx `partial` as its own terminal state
+  (never plain failure, so apps do not re-send a batch whose
+  successful calls may already be on-chain), and the
+  `waitForSponsoredCalls` deadline now bounds each in-flight
+  status request (a hung wallet/provider cannot block the caller
+  past `timeoutMs`); +2 SDK regressions. S3 final check: Gmail
+  organizer-reply re-check ~09:12 Asia/Dhaka still NO reply,
+  competitor delta re-scan ~09:14 zero movement again, form
+  draft demo-v5 line corrected to v6. S2 blocked, no changes.
+- **`gaspass-sdk` v0.1.7 published on npm** (latest,
+  owner-approved; registry-verified, 150 value exports / 322
+  total, clean-install smoke).
+  https://www.npmjs.com/package/gaspass-sdk
+- **Exact counts:** Foundry **1,891/0/0** (119 suites), SDK
+  **523/523** (31 files), app **1,103/1,103** (20 suites),
+  detector 420/420, intelligence 59/59, monitor 72/72, claims
+  45/45, bundle 136 files. Current counts swept across judge
+  docs, form draft, claims and mirrors; demo v6 recording counts
+  (517/1,099, npm v0.1.5 at `197068b`) disclosed vs current.
+  No form submit/email/spend/deploy.
+
 ## Round 9 integration + npm 0.1.6 (2026-12-12)
 
 - **Merged Round 9 sergeants** on base `197068b`: S1 final security

@@ -102,3 +102,23 @@ the visible field. Field shape and caveat unchanged: modal Track 2
 preflight-guard/monitor, smaller willPay policy set, very few
 ERC-4337 paymasters; search-API visibility is not the participant
 list, and the Dec 16 re-check remains worthwhile.
+
+## Round 10 delta re-scan — 2026-12-12 ~09:14 Asia/Dhaka (03:14Z)
+
+Same six unauthenticated GitHub search queries, same method
+(Sergeant 3, base `5f1566d`, Round 9 integration). **Delta: zero
+competitor movement again.** Union still **38 repos** (37 excluding
+`Nsarosh/gaspass`); per-query totals unchanged (`pharos gasless` 31,
+`pharos willPay` 7, `pharos paymaster` 5, `Build Gasless on Pharos` 9,
+`pharos sponsored transaction` 2, `pharos sponsor guard` 11).
+No repo created on/after 2026-12-12 in the visible set; no
+competitor push since the Round 9 re-scan — most recent competitor
+push remains `hackid02/pharos-lanes` 2026-12-11T19:01:08Z, then
+`Zerox1001/pharos-sponsor-guard` 18:46Z and
+`andiPangeranm142/pharos-quotaguard` 18:27Z. Ours is the most
+recently pushed repo in the set (`Nsarosh/gaspass`
+2026-12-12T03:10:18Z, Round 9 integration). Stars ~0 across the
+visible field. Field shape and caveat unchanged: modal Track 2
+preflight-guard/monitor, smaller willPay policy set, very few
+ERC-4337 paymasters; search-API visibility is not the participant
+list, and the Dec 16 re-check remains worthwhile.

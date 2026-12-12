@@ -209,7 +209,7 @@ reference describes the repository source it was generated from.
 | `checkPaymasterServiceSupport` | function | Ask the wallet for its capabilities (`wallet_getCapabilities`) and assess GasPass sponsorship support for the chain in one call. |
 | `getSponsoredCallsStatus` | function | Read one batch status (`wallet_getCallsStatus`). |
 | `sendSponsoredCalls` | function | Send a GasPass-sponsored batch through the user's wallet (`wallet_sendCalls` + ERC-7677 `paymasterService` capability). |
-| `waitForSponsoredCalls` | function | Poll `wallet_getCallsStatus` until the batch succeeds or fails. |
+| `waitForSponsoredCalls` | function | Poll `wallet_getCallsStatus` until the batch reaches a terminal state. |
 | `Eip1193Provider` | type | Minimal EIP-1193 provider shape this helper needs. |
 | `PaymasterServiceAssessment` | type | Fail-closed verdict on wallet ERC-7677 paymaster support. |
 | `PaymasterServiceSupport` | type | Whether a wallet reports ERC-7677 paymaster support for a chain. |

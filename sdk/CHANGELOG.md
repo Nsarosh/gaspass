@@ -1,5 +1,20 @@
 # Changelog — `gaspass-sdk`
 
+## 0.1.7 — 2026-12-12
+
+- EIP-5792 status classification fix (`getSponsoredCallsStatus` /
+  `waitForSponsoredCalls`): status codes are categories — 1xx
+  pending, 2xx success, 4xx/5xx failure, 6xx `partial` (new
+  `SponsoredCallsState` member; partial chain failure is terminal
+  but NOT plain failure, since some call effects may already be
+  on-chain and re-sending the whole batch could duplicate them).
+  The wait deadline now also bounds each in-flight status
+  request, so a wallet/provider that never answers cannot hang
+  the caller past `timeoutMs` (typed `WALLET_CALLS_TIMEOUT`,
+  still not a failure verdict). No new exports; API reference
+  stays 322 exports.
+- SDK test suite 523/523 (31 files) as measured 2026-12-12.
+
 ## 0.1.6 — 2026-12-12
 
 - Round 9 security hardening (no new exports; API reference stays

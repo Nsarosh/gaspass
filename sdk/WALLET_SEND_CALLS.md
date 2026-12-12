@@ -56,7 +56,9 @@ const { id } = await sendSponsoredCalls(provider, {
   policyId, // sent as context.policyId; a pinned service refuses mismatches
 });
 
-// 3. Poll by batch id (100 pending / 200 success / >=400 failure).
+// 3. Poll by batch id (1xx pending / 2xx success / 4xx-5xx failure /
+//    6xx partial). `partial` means some call effects may already be
+//    on-chain — reconcile receipts before any re-send.
 const status = await waitForSponsoredCalls(provider, id);
 if (status.state === 'success') {
   console.log(status.transactionHashes);
@@ -84,8 +86,14 @@ or transaction; it proves message shapes, not interoperability).
   `details` — 4001 user-rejected, 5700 unsupported capability). The
   batch is never retried unsponsored.
 - **Timeout ≠ failure.** `waitForSponsoredCalls` throws
-  `WALLET_CALLS_TIMEOUT` when the budget expires while pending;
-  keep polling the same id — re-sending could double-execute.
+  `WALLET_CALLS_TIMEOUT` when the budget expires while pending —
+  including when the wallet never answers a status request, since
+  the deadline bounds each in-flight poll; keep polling the same
+  id — re-sending could double-execute.
+- **Partial ≠ failure.** EIP-5792 6xx status resolves as
+  `state: 'partial'`: the batch reverted partially and some call
+  effects may be on-chain. Check the receipts and reconcile which
+  calls landed before constructing any follow-up batch.
 - **Unknown stays unknown.** Capability assessment is fail-closed:
   only explicit `paymasterService: { supported: true }` for the
   exact chain is `supported`; a missing chain entry or a failed

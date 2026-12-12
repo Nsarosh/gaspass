@@ -7,7 +7,17 @@
 > v0.1.6, demo v6, final security sweep), the 2026-12-12 ~08:36
 > Asia/Dhaka Gmail organizer-reply re-check (no reply), the
 > ~08:37 competitor delta re-scan (zero movement), and the form
-> draft final check (§K). Round 9 integration merged S1 (security
+> draft final check (§K). Round 10 Sergeant 3 re-check on Round 9
+> integration base `5f1566d` (2026-12-12): Gmail organizer-reply
+> re-check ~09:12 Asia/Dhaka still **no reply** (only the sent
+> message and npm publish notices, latest `gaspass-sdk@0.1.6`
+> ~09:03 Asia/Dhaka); competitor delta re-scan ~09:14 Asia/Dhaka
+> zero movement again (union 38, headline 31); form draft header
+> and stale demo-v5 line corrected to demo v6, bundle mirror +
+> manifest re-synced. Round 10 integration merged S1
+> (EIP-5792 6xx `partial` terminal state + hung-poll deadline,
+> SDK 523/523, npm v0.1.7) and S3 (this re-check); S2 blocked,
+> no changes. Round 9 integration merged S1 (security
 > sweep, `68d6ab9`), S2 (demo v6, `4ac0754`) and S3 (this report,
 > `e7d02c7`); the exact submitted
 > HEAD must be recorded in the runbook log at submission time (a
@@ -24,7 +34,7 @@ GasPass is reusable gas-sponsorship infrastructure for Pharos Atlantic
 testnet (chain ID 688689): ERC-4337 paymaster contracts with
 per-policy caps, hierarchical quotas, reservations and a
 self-defending controller; a TypeScript SDK (published on npm as
-`gaspass-sdk` v0.1.6) with offline policy simulation, quota
+`gaspass-sdk` v0.1.7) with offline policy simulation, quota
 explainability, a preflight-guard CLI and wei-exact receipt
 reconciliation; a read-only dashboard whose trust model never renders
 unverified state as healthy; and a read-only Python detector/monitor.
@@ -38,10 +48,10 @@ authorization, registered grant and a live sponsored real target call
 (op5); ERC-7677 paymaster-RPC and ERC-7769 bundler-identity SDK
 surfaces; sponsorship runway forecast and a recommend-only policy
 optimizer; a Developer Playground (labelled simulation); demo video
-v6; npm releases 0.1.0 → 0.1.6; a one-command judge reproduction path
+v6; npm releases 0.1.0 → 0.1.7; a one-command judge reproduction path
 with a claims verifier; and repeated judge-simulation friction fixes.
-Headline test counts at Round 9 integration: **Foundry
-1,891/0/0 (119 suites), SDK 521/521 (31 files), app 1,103/1,103
+Headline test counts at Round 10 integration: **Foundry
+1,891/0/0 (119 suites), SDK 523/523 (31 files), app 1,103/1,103
 (20 suites), detector 420/420, intelligence 59/59, monitor 72/72,
 claims 45/45, submission bundle 136 files** (all re-run at
 integration, §G). Demo v6 recording counts (517/1,099 at
@@ -112,7 +122,7 @@ for the full dated record; file lists are in the merge commits):
   templates; Round 9 security hardening (https-only remote
   paymaster-service URL, 8 MiB bounded bundler responses, redacted
   paymaster-RPC hook errors). Published: `gaspass-sdk` 0.1.0 →
-  **0.1.6** (registry-verified, clean-install smoke, installed
+  **0.1.7** (registry-verified, clean-install smoke, installed
   preflight bin Decision 0 exit 0; 150 value / 322 total exports).
 - **App (`app/`):** Frost Blue identity, LIVE/DEMO/UNKNOWN trust
   labelling, first-screen proof + Verify-in-2-minutes judge path,
@@ -245,16 +255,18 @@ Official/primary sources consulted (recorded in
   chain-identity checking matters; no public ERC-4337 bundler for
   Atlantic, repo-verified)
 - Competitor delta re-scans (same six public GitHub search queries):
-  Round 4 (~05:24 Asia/Dhaka) and Round 9 (~08:37 Asia/Dhaka,
-  2026-12-12) both **zero movement** — union 38 repos (37 excl.
+  Round 4 (~05:24 Asia/Dhaka), Round 9 (~08:37 Asia/Dhaka) and
+  Round 10 (~09:14 Asia/Dhaka, 2026-12-12) all **zero movement**
+  — union 38 repos (37 excl.
   ours), headline `pharos gasless` 31, latest competitor push
   `hackid02/pharos-lanes` 2026-12-11T19:01:08Z, ours most recently
-  pushed (2026-12-12T02:35:03Z). Recorded in
+  pushed (2026-12-12T03:10:18Z, Round 9 integration). Recorded in
   `reports/COMPETITOR_SCAN_2026-12-12.md`; search visibility is not
   the participant list.
 - Organizer email: sent 2026-12-12 ~03:22 Asia/Dhaka to
-  code@pharos.xyz; Gmail read-only re-checks ~05:23 and ~08:36
-  Asia/Dhaka found **no reply** (only the sent message).
+  code@pharos.xyz; Gmail read-only re-checks ~05:23, ~08:36 and
+  ~09:12 Asia/Dhaka found **no reply** (only the sent message and
+  npm publish notices).
 - Challenge guide (fetched publicly 2026-12-11, no sign-in) —
   https://daffy-helicona-72b.notion.site/Build-Gasless-on-Pharos-Developer-Challenge-42be6346f1e880538bc4d1da4389ca72?pvs=73
   (fetched text ends at guide §2; exact required fields beyond that
@@ -277,10 +289,10 @@ Before/after. "Before" is the master prompt's historical snapshot
 mission start, and its HEAD `2c927f3` was already superseded);
 "after" is Round 9 integration (base `197068b`).
 
-| Suite | Before (prompt snapshot) | After (Round 9 integration) | Command |
+| Suite | Before (prompt snapshot) | After (Round 10 integration) | Command |
 |---|---|---|---|
 | Foundry | 1,469 | **1,891 passed / 0 failed / 0 skipped** (119 suites) | `forge test` |
-| SDK (vitest) | 185 | **521/521** (31 files) | `npm --prefix sdk test` (needs Anvil + forge artifacts; `docs/QUICKSTART.md` §3) |
+| SDK (vitest) | 185 | **523/523** (31 files) | `npm --prefix sdk test` (needs Anvil + forge artifacts; `docs/QUICKSTART.md` §3) |
 | Dashboard app | 288 | **1,103/1,103** (20 suites) | `npm --prefix app test` (Node ≥ 22.18) |
 | Detector | — | **420/420** | `python3 -m unittest discover -s detector/tests` |
 | Intelligence | — | **59/59** | `python3 -m unittest discover -s detector/intelligence/tests` |
@@ -290,17 +302,17 @@ mission start, and its HEAD `2c927f3` was already superseded);
 | Judge repro | — | PASS (cold clone ~29s, cold repro PASS 24s, Round 4 judge-sim) | `./judge-repro.sh` (Node ≥ 20.19) |
 | Submission bundle | — | **136 files** (135 listed + `MANIFEST.md`) | `submission-bundle/MANIFEST.md` |
 
-Verification honesty: suite counts above were re-run at Round 9
+Verification honesty: suite counts above were re-run at Round 10
 integration on the merged tree (Foundry 1,891/0/0 119 suites exit 0;
-SDK 521/521; app 1,103 = sum of 20 suites; detector 420,
+SDK 523/523; app 1,103 = sum of 20 suites; detector 420,
 intelligence 59, monitor 72; `node scripts/verify-claims.mjs`
 **45 pass / 0 fail**, 14 claims; `python3
-scripts/check_doc_claims.py` **PASS**). npm `gaspass-sdk@0.1.6`
+scripts/check_doc_claims.py` **PASS**). npm `gaspass-sdk@0.1.7`
 published owner-approved (registry latest verified after
 propagation; clean install in an empty directory, installed
 `gaspass-preflight` bin Decision 0 exit 0; `npx` itself hit an
 environment EPERM on npm log write in the integration sandbox, so
-no npx pass is claimed for 0.1.6). Unverified
+no npx pass is claimed for 0.1.7). Unverified
 areas: live bundler transport (mock only), PostOpRevertReason live
 decoding (no live instance), screen-reader session, `npm audit`
 (policy-blocked), native type-`0x53` live sponsorship
@@ -392,9 +404,9 @@ byte-identical except bundle-only files named in
 `submission-bundle/MANIFEST.md`. Demo v6:
 https://github.com/Nsarosh/gaspass/releases/tag/demo-v6 (recording
 counts 1,891/517/1,099 at HEAD `197068b`, disclosed vs current
-1,891/521/1,103). Hosted demo: https://nsarosh.github.io/gaspass/
+1,891/523/1,103). Hosted demo: https://nsarosh.github.io/gaspass/
 (read-only). npm: https://www.npmjs.com/package/gaspass-sdk
-(v0.1.6). Also current: `docs/ROUND6_QUOTA_RETROACTIVE.md`,
+(v0.1.7). Also current: `docs/ROUND6_QUOTA_RETROACTIVE.md`,
 `docs/ROUND8_S1_CONTRACTS.md`, SDK API reference + `WALLET_SEND_CALLS.md`,
 this report and `reports/COMPETITOR_SCAN_2026-12-12.md` (Round 9
 delta appended; reports are repo-only, not in the bundle).
@@ -432,9 +444,9 @@ delta appended; reports are repo-only, not in the bundle).
 ## K. Submission Readiness
 
 **Ready (evidence-backed):** public repo + README; paste-ready form
-draft (`docs/submission/FINAL_FORM_DRAFT.md`, Round 9 final
+draft (`docs/submission/FINAL_FORM_DRAFT.md`, Round 10 final
 check); kata evidence pack + `SUBMISSION_PROOF.md`; demo v6 and
-hosted demo live; npm `gaspass-sdk` v0.1.6 published;
+hosted demo live; npm `gaspass-sdk` v0.1.7 published;
 `./judge-repro.sh` + claims verifier; submission bundle 136 files;
 submission-day runbook (`docs/submission/SUBMISSION_DAY_RUNBOOK.md`).
 Plan on record: ready Tue 15 Dec, submit Fri 18 Dec, buffer Sat
@@ -445,7 +457,7 @@ guide campaign dates 07/12/26–17/12/26 noted as guide text).
 
 | Check | Result |
 |---|---|
-| Counts in draft (1,891 / 521 / 1,103 / 420 / 59 / 72, bundle 136, npm v0.1.6) vs README/SUBMISSION_PROOF/manifest | ✅ consistent; doc-claims gate PASS re-run Round 9 integration |
+| Counts in draft (1,891 / 523 / 1,103 / 420 / 59 / 72, bundle 136, npm v0.1.7) vs README/SUBMISSION_PROOF/manifest | ✅ consistent; doc-claims gate PASS re-run Round 10 integration |
 | Demo v6 / hosted demo URLs filled, recording-vs-current counts disclosed | ✅ |
 | Tx hashes / addresses / I1 identities (§§8–9) vs evidence packs | ✅ unchanged at base; `verify-claims.mjs` re-run Round 9 S3: 45 pass / 0 fail |
 | Limitations paste block (§12) vs `docs/LIMITATIONS.md` | ✅ consistent in substance |
@@ -453,8 +465,8 @@ guide campaign dates 07/12/26–17/12/26 noted as guide text).
 | Owner placeholders (§13) | ⚠️ 7 open: team/name, contact email, GitHub profile confirmation, Discord, Telegram, track, registration status |
 | Form field names/order/required-ness beyond title + 3 tracks | ⚠️ TO-CONFIRM at fill time (only publicly fetched text available) |
 | **F-1 (finding, CLOSED at Round 5 integration): R-23 closure unit was missing from form draft §8 address list, and §5 said "four topologies" without naming the closure unit** | ✅ fixed: §5 now says five topologies and names the closure unit; §8 lists closure paymaster `0x810E992D7ED36b8F39C9e1896259A7fBe792454b`; bundle mirror + manifest re-synced in the same integration commit |
-| Organizer email status line | ⚠️ updated Round 9 S3: Gmail re-check 2026-12-12 ~08:36 Asia/Dhaka, still **no reply** (sent ~03:22; only the sent message found); re-check again before submission and update either way |
-| Competitor delta | ✅ Round 9 re-scan ~08:37 Asia/Dhaka: zero movement (union 38, headline 31, latest competitor push 2026-12-11T19:01:08Z); appended to `reports/COMPETITOR_SCAN_2026-12-12.md` |
+| Organizer email status line | ⚠️ updated Round 10 S3: Gmail re-check 2026-12-12 ~09:12 Asia/Dhaka, still **no reply** (sent ~03:22; only the sent message and npm notices found); re-check again before submission and update either way |
+| Competitor delta | ✅ Round 10 re-scan ~09:14 Asia/Dhaka: zero movement again (union 38, headline 31, latest competitor push 2026-12-11T19:01:08Z); appended to `reports/COMPETITOR_SCAN_2026-12-12.md` |
 | Round 6/8 contract hardening in draft §5/§14 | ✅ added Round 9 S3, labelled source-only / NOT deployed live (live units predate it) |
 | Submitted commit hash | ⚠️ record exact HEAD at submission time in the runbook log; do not paste a stale hash |
 
@@ -503,9 +515,10 @@ screenshot + **owner final go** (hard gate); social preview upload
 
 ## M. Next Actions
 
-1. **Integration (Round 9): DONE** — S1/S2/S3 merged onto
-   `197068b`, suites + claims/doc-claims gates re-run, bundle
-   mirrors/manifest re-synced, npm 0.1.6 published; verify
+1. **Integration (Round 10): DONE** — S1/S3 merged onto
+   `5f1566d` (S2 blocked, no changes), suites + claims/doc-claims
+   gates re-run, bundle mirrors/manifest re-synced, npm 0.1.7
+   published; verify
    CI/Pages on the pushed HEAD (recorded in the integration
    commit / runbook log).
 2. **Owner items (see list below):** fill §13 placeholders, confirm
@@ -556,7 +569,7 @@ authorized or performed, and no production deployment was made
 under §15. The pre-existing public surfaces — GitHub repo
 https://github.com/Nsarosh/gaspass, hosted read-only demo
 https://nsarosh.github.io/gaspass/, demo-v6 release and npm
-`gaspass-sdk` v0.1.6 — were owner-approved and published earlier in
+`gaspass-sdk` v0.1.7 — were owner-approved and published earlier in
 the project (Dec 11–12) and are not §15 publications. If an official
 first-place result is ever verified, §15's checklist (verify result,
 production build, repo, secret scan, env/network config, no

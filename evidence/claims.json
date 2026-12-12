@@ -2,7 +2,7 @@
   "schema": "gaspass-claims/1",
   "generated": "2026-12-12",
   "chainId": 688689,
-  "note": "Prediction -> receipt -> wei reframing of EXISTING recorded evidence only. No new transaction. Native 0x53 own-sponsor live sponsorship is NOT claimed: deployed willPay adapter is a policy ledger (holds no funds); GasPassNativeSponsor is undeployed/unregistered/unfunded. npm gaspass-sdk v0.1.6 published claim is cross-checked offline against sdk/package.json only (registry page not re-fetched by verifier). Organizer email sent 2026-12-12 to code@pharos.xyz; reply/registration/funding NOT claimed.",
+  "note": "Prediction -> receipt -> wei reframing of EXISTING recorded evidence only. No new transaction. Native 0x53 own-sponsor live sponsorship is NOT claimed: deployed willPay adapter is a policy ledger (holds no funds); GasPassNativeSponsor is undeployed/unregistered/unfunded. npm gaspass-sdk v0.1.7 published claim is cross-checked offline against sdk/package.json only (registry page not re-fetched by verifier). Organizer email sent 2026-12-12 to code@pharos.xyz; reply/registration/funding NOT claimed.",
   "verify": "node scripts/verify-claims.mjs (offline; recomputes every wei identity and cross-checks evidence/challenge-sponsor/results.json)",
   "claims": [
     {
@@ -220,15 +220,15 @@
       "wei": {},
       "package": {
         "name": "gaspass-sdk",
-        "version": "0.1.6",
+        "version": "0.1.7",
         "bin": "gaspass-preflight",
         "url": "https://www.npmjs.com/package/gaspass-sdk",
         "install": "npm install gaspass-sdk",
-        "publishedVersion": "0.1.6",
-        "repoPrepVersion": "0.1.6",
+        "publishedVersion": "0.1.7",
+        "repoPrepVersion": "0.1.7",
         "repoPrepPublished": true
       },
-      "outcome": "Published on npm 2026-12-12 as 0.1.6 (latest; registry-verified + clean-install smoke, 150 value exports / 322 total in API_REFERENCE.md, installed gaspass-preflight bin Decision 0 exit 0; Round 9 security hardening: https-only remote paymaster-service URL with no userinfo, 8 MiB bounded bundler responses, redacted paymaster-RPC hook errors; EIP-5792 wallet_sendCalls helper from 0.1.5); verifier checks name/bin/version against sdk/package.json offline, does not fetch registry",
+      "outcome": "Published on npm 2026-12-12 as 0.1.7 (latest; registry-verified + clean-install smoke, 150 value exports / 322 total in API_REFERENCE.md; Round 10 EIP-5792 fix: 6xx partial status is its own terminal state and the wait deadline bounds hung status polls; Round 9 security hardening in 0.1.6; EIP-5792 wallet_sendCalls helper from 0.1.5); verifier checks name/bin/version against sdk/package.json offline, does not fetch registry",
       "source": "sdk/package.json + README.md"
     },
     {
@@ -254,7 +254,7 @@
       "id": "demo-v6-current",
       "kind": "disclosure",
       "prediction": {
-        "expected": "v6 recording counts at HEAD 197068b (Foundry 1891/0/0, SDK 517/517, app 1099/1099 rendered); current SDK 521/521, app 1103/1103 disclosed"
+        "expected": "v6 recording counts at HEAD 197068b (Foundry 1891/0/0, SDK 517/517, app 1099/1099 rendered); current SDK 523/523, app 1103/1103 disclosed"
       },
       "receipt": null,
       "wei": {},
@@ -268,7 +268,7 @@
         "renderedApp": "1099/1099",
         "currentFoundry": "1891/0/0",
         "currentApp": "1103/1103",
-        "currentSdk": "521/521",
+        "currentSdk": "523/523",
         "v6Uploaded": true
       },
       "outcome": "v6 rendered+uploaded 2026-12-12 (owner-approved), recording counts current at HEAD 197068b, npm gaspass-sdk v0.1.5, EIP-5792/sponsor-risk/playground scenes, agent-scoped, R-23 closed-scoped; v5 kept as history",

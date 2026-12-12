@@ -273,14 +273,20 @@ export async function sendSponsoredCalls(
   return { id, params };
 }
 
-/** Classified `wallet_getCallsStatus` state. `unknown` is honest, never coerced to success. */
-export type SponsoredCallsState = 'pending' | 'success' | 'failure' | 'unknown';
+/**
+ * Classified `wallet_getCallsStatus` state. `unknown` is honest,
+ * never coerced to success. `partial` (EIP-5792 6xx) means the batch
+ * reverted partially and some call effects may already be on-chain —
+ * it is terminal, but it is NOT a plain failure: re-sending the whole
+ * batch could duplicate the calls that succeeded.
+ */
+export type SponsoredCallsState = 'pending' | 'success' | 'failure' | 'partial' | 'unknown';
 
 /** Parsed `wallet_getCallsStatus` result with classified state. */
 export interface SponsoredCallsStatus {
   /** Batch id as reported by the wallet (echoed request id when omitted). */
   id: string;
-  /** Raw EIP-5792 status code (100 pending, 200 success, >=400 failure). */
+  /** Raw EIP-5792 status code (1xx pending, 2xx success, 4xx/5xx failure, 6xx partial). */
   statusCode: number;
   /** Classified state derived from `statusCode`. */
   state: SponsoredCallsState;
@@ -295,9 +301,17 @@ export interface SponsoredCallsStatus {
 }
 
 function classifyStatusCode(statusCode: number): SponsoredCallsState {
-  if (statusCode === 100) return 'pending';
-  if (statusCode === 200) return 'success';
-  if (statusCode >= 400) return 'failure';
+  // EIP-5792 status codes are categories, not single values: 1xx
+  // pending, 2xx confirmed, 4xx offchain failure, 5xx chain failure
+  // (reverted completely), 6xx partial chain failure (reverted
+  // partially — some effects may be on-chain). Classifying only the
+  // exact 100/200 left sibling codes (e.g. 101/201) as `unknown`,
+  // and folding 600 into `failure` invited apps to re-send a batch
+  // whose successful calls would then execute twice.
+  if (statusCode >= 100 && statusCode < 200) return 'pending';
+  if (statusCode >= 200 && statusCode < 300) return 'success';
+  if (statusCode >= 400 && statusCode < 600) return 'failure';
+  if (statusCode >= 600 && statusCode < 700) return 'partial';
   return 'unknown';
 }
 
@@ -378,10 +392,14 @@ export interface WaitForSponsoredCallsOptions {
 }
 
 /**
- * Poll `wallet_getCallsStatus` until the batch succeeds or fails.
- * Resolves with the terminal status (success OR failure — check
- * `state`); throws a typed timeout error when the budget runs out
- * while still pending/unknown. A timeout means "not confirmed yet",
+ * Poll `wallet_getCallsStatus` until the batch reaches a terminal
+ * state. Resolves with the terminal status (success, failure OR
+ * partial — check `state`; `partial` means some call effects may
+ * already be on-chain, so reconcile receipts before any re-send);
+ * throws a typed timeout error when the budget runs out while still
+ * pending/unknown. The deadline also bounds each in-flight status
+ * request: a wallet/provider that never answers cannot hang the
+ * caller past `timeoutMs`. A timeout means "not confirmed yet",
  * never "failed": re-poll with the same id instead of re-sending.
  */
 export async function waitForSponsoredCalls(
@@ -401,18 +419,51 @@ export async function waitForSponsoredCalls(
     options.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
   const nowMs = options.nowMs ?? (() => Date.now());
   const deadline = nowMs() + timeoutMs;
+  let lastStatus: SponsoredCallsStatus | undefined;
+  const timeoutError = (): GasPassError =>
+    new GasPassError(
+      GasPassErrorCode.WALLET_CALLS_TIMEOUT,
+      lastStatus === undefined
+        ? `Batch ${id} status was still unconfirmed after ${timeoutMs} ms (the wallet did not answer wallet_getCallsStatus in time). This is not a failure verdict — keep polling the same id; do not re-send the batch.`
+        : `Batch ${id} was still ${lastStatus.state} (status ${lastStatus.statusCode}) after ${timeoutMs} ms. This is not a failure verdict — keep polling the same id; do not re-send the batch.`,
+      {
+        details: {
+          id,
+          ...(lastStatus === undefined
+            ? { state: 'unknown' }
+            : { statusCode: lastStatus.statusCode, state: lastStatus.state }),
+          timeoutMs,
+        },
+      },
+    );
   for (;;) {
-    const status = await getSponsoredCallsStatus(provider, id);
-    options.onStatus?.(status);
-    if (status.state === 'success' || status.state === 'failure') return status;
-    const remaining = deadline - nowMs();
-    if (remaining <= 0) {
-      throw new GasPassError(
-        GasPassErrorCode.WALLET_CALLS_TIMEOUT,
-        `Batch ${id} was still ${status.state} (status ${status.statusCode}) after ${timeoutMs} ms. This is not a failure verdict — keep polling the same id; do not re-send the batch.`,
-        { details: { id, statusCode: status.statusCode, state: status.state, timeoutMs } },
-      );
+    // Race each status request against the remaining budget. Without
+    // this, a hung provider request (wallet UI wedged, extension
+    // asleep) blocked the caller forever and `timeoutMs` was only
+    // honoured between polls. The abandoned request is a read-only
+    // status query, so dropping it has no on-chain effect. The race
+    // timer is real time even when `sleep`/`nowMs` are injected: it
+    // bounds wall-clock waiting, which is what a caller feels.
+    const remainingBeforePoll = Math.max(0, deadline - nowMs());
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let status: SponsoredCallsStatus;
+    try {
+      status = await Promise.race([
+        getSponsoredCallsStatus(provider, id),
+        new Promise<never>((_resolve, reject) => {
+          timer = setTimeout(() => reject(timeoutError()), remainingBeforePoll);
+        }),
+      ]);
+    } finally {
+      if (timer !== undefined) clearTimeout(timer);
     }
+    lastStatus = status;
+    options.onStatus?.(status);
+    if (status.state === 'success' || status.state === 'failure' || status.state === 'partial') {
+      return status;
+    }
+    const remaining = deadline - nowMs();
+    if (remaining <= 0) throw timeoutError();
     await sleep(Math.min(pollMs, remaining));
   }
 }

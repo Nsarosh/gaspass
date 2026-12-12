@@ -163,14 +163,23 @@ describe('sendSponsoredCalls', () => {
 });
 
 describe('getSponsoredCallsStatus / waitForSponsoredCalls', () => {
-  it('classifies 100/200/>=400/other and extracts only well-formed receipt hashes', async () => {
+  it('classifies EIP-5792 categories (1xx/2xx/4xx/5xx/6xx) and extracts only well-formed receipt hashes', async () => {
     const hash = `0x${'42'.repeat(32)}`;
     const cases: Array<[number, string]> = [
       [100, 'pending'],
+      [101, 'pending'],
       [200, 'success'],
+      [201, 'success'],
       [400, 'failure'],
       [500, 'failure'],
+      // 6xx = partial chain failure: some effects may be on-chain.
+      // It must never read as plain failure (apps would re-send and
+      // duplicate the calls that succeeded).
+      [600, 'partial'],
+      [601, 'partial'],
       [300, 'unknown'],
+      [700, 'unknown'],
+      [99, 'unknown'],
     ];
     for (const [code, state] of cases) {
       const status = await getSponsoredCallsStatus(
@@ -223,6 +232,38 @@ describe('getSponsoredCallsStatus / waitForSponsoredCalls', () => {
   it('wait resolves (not throws) on failure so apps branch on state', async () => {
     const status = await waitForSponsoredCalls(providerReturning({ id: 'b1', status: 500 }), 'b1');
     expect(status.state).toBe('failure');
+  });
+
+  it('wait resolves on partial (600) as its own terminal state, not failure', async () => {
+    const codes = [100, 600];
+    const provider: Eip1193Provider = {
+      async request() {
+        return { id: 'b1', status: codes.shift() ?? 600 };
+      },
+    };
+    const status = await waitForSponsoredCalls(provider, 'b1', {
+      timeoutMs: 10_000,
+      pollMs: 1,
+      sleep: async () => {},
+    });
+    expect(status.state).toBe('partial');
+    expect(status.statusCode).toBe(600);
+  });
+
+  it('wait deadline bounds a hung status request (provider never answers)', async () => {
+    const provider: Eip1193Provider = {
+      request: () => new Promise<never>(() => {}),
+    };
+    const started = Date.now();
+    const err = await waitForSponsoredCalls(provider, 'b1', {
+      timeoutMs: 60,
+      pollMs: 10,
+    }).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(GasPassError);
+    expect((err as GasPassError).code).toBe(GasPassErrorCode.WALLET_CALLS_TIMEOUT);
+    expect((err as Error).message).toMatch(/do not re-send/);
+    // Bounded by the budget, not by the hung provider.
+    expect(Date.now() - started).toBeLessThan(5_000);
   });
 
   it('timeout while pending throws WALLET_CALLS_TIMEOUT naming the id — not a failure verdict', async () => {
