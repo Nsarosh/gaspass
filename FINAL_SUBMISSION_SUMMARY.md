@@ -36,7 +36,7 @@ session run).
   health.
 - **VerifyDeployment 24 passed / 0 failed / 0 warnings** (historical, at
   `91998ce`); bytecode provenance B2 P3 PASS, P4 9/9 MATCH.
-- Live proof — four live UserOps: op1 (singleton) failed on-chain
+- Live proof — five live UserOps (op1–op5; op5 full-stack unit, direct `handleOps`, I1 wei-exact — `evidence/full-stack-redeploy/HANDLEOPS_S2.md`): op1 (singleton) failed on-chain
   (`AA95 out of gas`, diagnosed by replay; fix `forge -g 250` in the
   runbook); op2/op3 succeeded empty-batch with the **I1 identity
   exact**; op4 (2026-12-11) proved a real target call — ReferenceApp
@@ -48,11 +48,11 @@ session run).
   ledger (Decision parity only, holds no funds, pays no gas, NOT live
   native 0x53 sponsorship; `evidence/native-willpay-adapter/`).
 
-## Headline numbers (current at Round 4 integration, 2026-12-12; supersedes Session 4 counts)
+## Headline numbers (current at Round 25, HEAD `13a85b5`, 2026-12-12; supersedes Session 4 / Round 4 counts)
 
 - Foundry **1,891 passed / 0 failed / 0 skipped** (119 suites, exit 0,
   fully green since Phase 8.5.96).
-- SDK **549/549**, app **1,119/1,119** (typecheck + build exit 0; SDK
+- SDK **649/649** (npm `gaspass-sdk` v0.1.23), app **1,130/1,130** (typecheck + build exit 0; SDK
   typecheck:examples + offline quickstart also exit 0), detector
   **420/420**, intelligence **59/59**, monitor **72/72**.
 - Elite hardening: **42 findings, 34 fixed, 0 CRITICAL / 5 HIGH** remaining
@@ -134,8 +134,10 @@ tx hashes (`SUBMISSION_ROUTE_AND_READINESS.md`).
 2. Differentiation delivered: policy simulation, receipt-reconciliation
    verifier, quota explainability, judge-first README/architecture/
    quickstart/demo script. Repo (public) + LICENSE (MIT) are now
-   owner-approved; demo video published as a GitHub Release asset
-   (demo-v4, owner-approved upload 2026-12-12; recording SDK 315, current 351); hosted demo deployed 2026-12-11 (owner-approved) at
+   owner-approved; demo video v6 published as a GitHub Release asset
+   (demo-v6, owner-approved upload 2026-12-12; recording counts at
+   `197068b`: Foundry 1,891, SDK 517, app 1,099, npm v0.1.5 — current
+   SDK 649, app 1,130, npm v0.1.23); hosted demo deployed 2026-12-11 (owner-approved) at
    https://nsarosh.github.io/gaspass/ — read-only GitHub Pages
    dashboard, LIVE read-only Atlantic RPC default (LIVE only where
    actually read; RPC failure NOT CONNECTED/UNKNOWN, never fake
@@ -143,8 +145,9 @@ tx hashes (`SUBMISSION_ROUTE_AND_READINESS.md`).
    UNCONFIGURED (streams OFF, no TrustRegistry), detector/D2
    unavailable live; not a live-health guarantee.
 3. Approved push executed and verified 2026-12-11 (Session 8):
-   https://github.com/Nsarosh/gaspass. Demo video v4 published
-   2026-12-12 (owner-approved): https://github.com/Nsarosh/gaspass/releases/tag/demo-v4.
+   https://github.com/Nsarosh/gaspass. Demo video v6 published
+   2026-12-12 (owner-approved): https://github.com/Nsarosh/gaspass/releases/tag/demo-v6
+   (v5/v4 remain as history).
    Hosted demo live 2026-12-11 (owner-approved):
    https://nsarosh.github.io/gaspass/ (read-only, LIVE read-only default).
    Owner decisions remaining: form team/contact details.
