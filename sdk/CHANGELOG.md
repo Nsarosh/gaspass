@@ -1,6 +1,6 @@
 # Changelog — `gaspass-sdk`
 
-## Unreleased
+## 0.1.24 — 2026-12-12
 
 - Reservation + stream-checkpoint read/write integrity:
   `hasReservation`/`isActive`/`reservedFor`/`reservedForExcluding`

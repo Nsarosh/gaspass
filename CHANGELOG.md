@@ -1,5 +1,26 @@
 # CHANGELOG — GasPass
 
+## Aro-improve round + npm 0.1.24 staged (2026-12-12)
+
+- **S1 security/SDK:** reservation + stream-checkpoint read/write
+  integrity — cast-trusted reads refused, record invariants,
+  `reserve()` read-back identity, wrong-controller stream refusal.
+  SDK 649 -> **706/706**.
+- **S2 UI/UX:** Sponsor Runway Planner on Overview (budget +
+  EntryPoint deposit ceilings, binding constraint named, honest
+  UNKNOWN, exact bigint top-up), judge jump nav, mobile/a11y
+  polish. App 1,130 -> **1,168/1,168**, axe 0 violations.
+- **S3 docs/competitor:** pharos-lanes demo/headline delta,
+  onlyjepe Track 1 willPay noted, organizer reply still none
+  (Gmail read-only 2026-12-12 ~14:47 Dhaka), README first-screen
+  counts/demo-v6 sync, claims verifier 45/45.
+- **`gaspass-sdk` v0.1.24** publish submitted (owner-approved
+  patch); registry returned 202 and the version is staged
+  pending maintainer approval — latest published remains
+  v0.1.23 until approved. Clean-install smoke pending approval. Counts:
+  Foundry **1,891/0/0**, SDK **706/706**, app **1,168/1,168**.
+  No form submission, email or spend.
+
 ## Round 25 FINAL improvement + npm 0.1.23 (2026-12-12)
 
 - **Gap hunt:** Gmail — still no organizer reply (only the sent

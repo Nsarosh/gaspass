@@ -57,8 +57,10 @@ STALE = [
     "1,869 passed",                   # Foundry is 1,891 passed (Round 8)
     "307 exports",                    # API reference is 325 exports (Round 8)
     "0.1.3 prep, unpublished",         # 0.1.3 published 2026-12-12
-    "636/636",                        # SDK is 649/649 (Round 25)
-    "1,126/1,126",                    # app is 1,130/1,130 (Round 25)
+    "636/636",                        # SDK is 706/706 (aro-improve)
+    "649/649",                        # SDK is 706/706 (aro-improve)
+    "1,126/1,126",                    # app is 1,168/1,168 (aro-improve)
+    "1,130/1,130",                    # app is 1,168/1,168 (aro-improve)
 ]
 
 COUNT_STALE = [t for t in STALE if any(c.isdigit() for c in t)]
