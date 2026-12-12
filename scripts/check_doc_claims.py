@@ -35,6 +35,7 @@ JUDGE_DOCS = [
     "sdk/README.md",
     "docs/submission/FINAL_FORM_DRAFT.md",
     "docs/submission/README.md",
+    "SECURITY.md",
 ]
 
 STALE = [
@@ -91,6 +92,18 @@ STALE = [
     "766/766",                        # SDK is 780/780 (S2 integrity hunt)
     "1,450/1,450",                    # app is 1,470/1,470 (S2 integrity hunt)
     "docs now cite 1,450",            # docs cite 1,470 (S2 integrity hunt)
+    "current Foundry 1,891",          # Foundry is 1,908/0/0 (bughunt 2026-12-12)
+    "SDK 757 /",                      # SDK is 780 (slash form slipped 757/757 token)
+    "app 1,446,",                     # app is 1,470 (comma form slipped token)
+    "v0.1.27 (latest",                # npm latest is v0.1.28
+    "v0.1.27 published claim",        # claims.json note must cite v0.1.28
+    "published unpublished",          # garbled sweep leftover (form/readiness)
+    "Streams on every live unit",     # streams ON only on R-23 closure unit
+    "previous v0.1.28 suite was 766", # 766 suite was v0.1.27
+    "submit by 17 Dec",               # plan: submit 18 Dec, deadline 19 Dec
+    "Two production topologies",      # five testnet topologies deployed
+    "Two topologies are live",        # five topologies deployed
+    "Nothing here has been submitted, emailed, uploaded, or hosted",  # hosted demo/demo v7/npm are live
 ]
 
 COUNT_STALE = [t for t in STALE if any(c.isdigit() for c in t)]
@@ -137,8 +150,13 @@ def main():
         if not rel.startswith("submission-bundle/audit/")
         and rel != "submission-bundle/MANIFEST.md"
     ]
+    # Whitespace-normalized search: a stale phrase split across a
+    # line break ("detector/D2\nunavailable live") must still trip.
+    def normalized(rel):
+        return re.sub(r"\s+", " ", read(rel))
+
     for rel in JUDGE_DOCS:
-        text = read(rel)
+        text = normalized(rel)
         for token in STALE:
             if token in text:
                 failures.append(f"stale claim in {rel}: {token!r}")
@@ -146,7 +164,7 @@ def main():
     # describe their era's detector wiring, so bundle mirrors are
     # checked for stale counts only.
     for rel in bundle_current:
-        text = read(rel)
+        text = normalized(rel)
         for token in COUNT_STALE:
             if token in text:
                 failures.append(f"stale claim in {rel}: {token!r}")
@@ -157,6 +175,20 @@ def main():
     if not m or int(m.group(1)) != n_claims:
         failures.append(
             f"README verify-claims count != evidence/claims.json ({n_claims})"
+        )
+
+    # claims.json header note must cite the same published npm
+    # version as the npm claim pin (a v0.1.27 note slipped through
+    # when the pin moved to v0.1.28).
+    npm_claim = next(
+        (c for c in claims.get("claims", []) if c.get("id") == "npm-gaspass-sdk"),
+        None,
+    )
+    published = (npm_claim or {}).get("package", {}).get("publishedVersion")
+    if not published or f"v{published} published claim" not in claims.get("note", ""):
+        failures.append(
+            "evidence/claims.json note does not cite the pinned "
+            f"published npm version ({published})"
         )
 
     if "detector/monitor/tests       # 72 tests" not in read("docs/QUICKSTART.md"):

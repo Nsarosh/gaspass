@@ -23,6 +23,42 @@ import {
 } from './abis.generated.js';
 import { gasPassReservationErrorsAbi } from './reservation-abi.generated.js';
 
+/**
+ * Redact credentials from untrusted error text before it is embedded
+ * in an SDK error message (bughunt 2026-12-12). Bundler/provider/RPC
+ * messages routinely echo the endpoint they failed on — including
+ * userinfo, path-carried API keys (`/v2/<key>`), query keys,
+ * Authorization values and JSON-shaped secrets — and error messages
+ * end up in logs. Hosts stay visible (enough to identify the
+ * endpoint); credential carriers do not. Length is capped so a
+ * hostile endpoint cannot amplify logs through our errors.
+ */
+export function sanitizeErrorText(text: string): string {
+  const cleaned = text
+    .replace(/[\u200b-\u200f\ufeff]/g, '')
+    .replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, ' ')
+    .replace(
+      /\b(https?|wss?|ftp):\/\/(?:[^\s/@]+@)?(\[[0-9a-fA-F:]+\](?::\d+)?|[^\s/:?#@]+(?::\d+)?)([/?#][^\s'")\]]*)?/gi,
+      (m: string, scheme: string, host: string, rest?: string) =>
+        rest || m.includes('@') ? `${scheme}://${host}/[redacted]` : m,
+    )
+    .replace(
+      /(^|[\s'"(])\/\/(?:[^\s/@]+@)?([a-z0-9-]+(?:\.[a-z0-9-]+)+(?::\d+)?)([/?#][^\s'")\]]*)?/gi,
+      (m: string, pre: string, host: string, rest?: string) =>
+        rest || m.includes('@') ? `${pre}//${host}/[redacted]` : m,
+    )
+    .replace(/\b(authorization\s*[:=]\s*)(?:basic|bearer|digest|token)?\s*\S+/gi, '$1[redacted]')
+    .replace(/\bbearer\s*[:=]?\s+[A-Za-z0-9._~+/=-]{4,}/gi, 'bearer [redacted]')
+    .replace(/\bbasic\s+[A-Za-z0-9+/=_-]{8,}/gi, 'basic [redacted]')
+    .replace(
+      /(["']?\b(?:api[_-]?key|secret|password|passwd|token|private[_-]?key|access[_-]?key)["']?\s*[:=]\s*)("[^"]*"|'[^']*'|\S+)/gi,
+      '$1[redacted]',
+    )
+    .replace(/\s+/g, ' ')
+    .trim();
+  return cleaned.length > 1000 ? `${cleaned.slice(0, 999)}…` : cleaned;
+}
+
 /** Stable, machine-readable code for every failure the SDK can report. */
 export const GasPassErrorCode = {
   // Client-side (thrown before anything is sent on-chain).
@@ -885,8 +921,8 @@ const ERROR_MAP: Record<string, ErrorFactory> = {
     if (aa) return aa;
     return new GasPassError(
       GasPassErrorCode.UNKNOWN_ERROR,
-      `EntryPoint rejected the UserOp (op ${String(a[0])}): ${reason || 'no reason given'}.`,
-      { details: { opIndex: a[0], reason }, revertName: n },
+      `EntryPoint rejected the UserOp (op ${String(a[0])}): ${sanitizeErrorText(reason) || 'no reason given'}.`,
+      { details: { opIndex: a[0], reason: sanitizeErrorText(reason) }, revertName: n },
     );
   },
   FailedOpWithRevert: (a, n) => {
@@ -901,8 +937,8 @@ const ERROR_MAP: Record<string, ErrorFactory> = {
     if (aa) return aa;
     return new GasPassError(
       GasPassErrorCode.UNKNOWN_ERROR,
-      `EntryPoint rejected the UserOp (op ${String(a[0])}): ${String(a[1] ?? 'no reason given')}.`,
-      { details: { opIndex: a[0], reason: a[1] }, revertName: n },
+      `EntryPoint rejected the UserOp (op ${String(a[0])}): ${sanitizeErrorText(String(a[1] ?? 'no reason given'))}.`,
+      { details: { opIndex: a[0], reason: typeof a[1] === 'string' ? sanitizeErrorText(a[1]) : a[1] }, revertName: n },
     );
   },
 };
@@ -930,7 +966,7 @@ function matchAaReason(text: string): GasPassError | undefined {
   const m = /\bAA(\d{2})\b/.exec(text);
   if (!m) return undefined;
   const factory = Object.hasOwn(AA_REASONS, `AA${m[1]}`) ? AA_REASONS[`AA${m[1]}`] : undefined;
-  return factory ? factory(text) : undefined;
+  return factory ? factory(sanitizeErrorText(text)) : undefined;
 }
 
 function tryDecodeRevertData(data: Hex): GasPassError | undefined {
@@ -1036,7 +1072,7 @@ export function decodeSponsorshipError(err: unknown): GasPassError {
 
   // Bundler JSON-RPC errors that carry no revert data.
   if (err instanceof Error) {
-    return new BundlerError(`Bundler / submission failed: ${message}`, { cause: err });
+    return new BundlerError(`Bundler / submission failed: ${sanitizeErrorText(message)}`, { cause: err });
   }
-  return new GasPassError(GasPassErrorCode.UNKNOWN_ERROR, `Unknown failure: ${message}`, { cause: err });
+  return new GasPassError(GasPassErrorCode.UNKNOWN_ERROR, `Unknown failure: ${sanitizeErrorText(message)}`, { cause: err });
 }

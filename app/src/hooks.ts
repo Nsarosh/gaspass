@@ -1,6 +1,6 @@
 /** useLoad — one loading/error/data cycle for an adapter read. */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AdapterError } from './adapter';
+import { AdapterError } from './adapter.ts';
 
 export interface LoadState<T> {
   data: T | null;
@@ -29,22 +29,34 @@ export function isNoQueryError(e: Error | null): boolean {
 }
 
 /**
- * Stable key for a deps array. Adapter instances are keyed by their
- * `source` only (stringifying a viem client would throw on circular
- * structure); primitives by value. A rebuilt adapter with the same
- * source does not spuriously reload — callers bump `refreshTick` when
- * the underlying config (e.g. RPC override) changes.
+ * Stable key for a deps array. Objects (adapters) are keyed by
+ * identity via a WeakMap — stringifying a viem client would throw on
+ * circular structure, and keying by `source` alone conflated two
+ * live adapters on different RPCs. Primitives are type-tagged.
  */
-function depsKey(deps: unknown[]): string {
+const objectIds = new WeakMap<object, number>();
+let nextObjectId = 1;
+
+export function depsKey(deps: unknown[]): string {
   return deps
     .map((d) => {
-      if (d === null || d === undefined) return String(d);
-      if (typeof d === 'object') {
-        const maybe = d as { source?: unknown; constructor?: { name?: string } };
-        if (typeof maybe.source === 'string') return `adapter:${maybe.source}`;
-        return `obj:${maybe.constructor?.name ?? 'object'}`;
+      if (d === null) return 'null';
+      if (d === undefined) return 'undefined';
+      if (typeof d === 'object' || typeof d === 'function') {
+        // Identity, not shape (bughunt 2026-12-12): two LiveAdapter
+        // instances share source 'live' but point at different RPCs;
+        // keying by source alone kept stale data after an adapter
+        // swap that did not also bump a refresh tick.
+        let id = objectIds.get(d as object);
+        if (id === undefined) {
+          id = nextObjectId++;
+          objectIds.set(d as object, id);
+        }
+        return `obj#${id}`;
       }
-      return String(d);
+      // Type-tagged so 1/'1', true/'true' and separator-bearing
+      // strings can never collide into the same key.
+      return `${typeof d}:${JSON.stringify(String(d))}`;
     })
     .join('|');
 }

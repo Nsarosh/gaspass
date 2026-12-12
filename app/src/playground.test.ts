@@ -245,5 +245,15 @@ check('R7 blank cap = unlimited', parseCapField('  ').kind === 'unlimited');
 check('R7 valid cap = capped wei', (() => { const c = parseCapField('0.5'); return c.kind === 'capped' && c.wei === 500_000_000_000_000_000n; })());
 check('R7 typo cap = invalid, NOT unlimited', parseCapField('0.5 PHRS').kind === 'invalid' && parseCapField('-1').kind === 'invalid' && parseCapField('1e3').kind === 'invalid');
 
+/* --- bughunt 2026-12-12: decimal/format guards --- */
+check('formatPhrs dp>18 clamps instead of RangeError', (() => { try { return formatPhrs(10n ** 18n, 19) === '1'; } catch { return false; } })());
+check('optimizerSim never recommends negative caps', optimizerSim({
+  meanCostPerOpWei: -5n, opsPerDay: 10, users: 2, horizonDays: 30, spentWei: -1n,
+  current: { maxSpendPerTxWei: null, dailySpendLimitWei: null, perUserCapWei: null, sponsorBudgetWei: null },
+}).rows.every((r) => r.recommendedWei >= 0n));
+check('forecastSim negative mean cost is no-burn, not negative burn', forecastSim({
+  depositWei: 10n ** 18n, opsPerDay: 10, meanCostPerOpWei: -5n, growthBpsPerDay: 0, horizonDays: 30,
+}).dailyBurnWei >= 0n);
+
 console.log(`playground: ${passed} passed, ${failed} failed`);
 if (failed) throw new Error(failed + ' playground test(s) failed');

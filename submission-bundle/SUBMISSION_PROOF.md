@@ -24,7 +24,7 @@ dashboard app **1,470/1,470** (sum of the 25 suites in
 | Public RPC (read-only inspection default) | `https://atlantic.dplabs-internal.com` | `app/src/config.ts` |
 | Explorer | `https://atlantic.pharosscan.xyz` | `app/src/config.ts`, `evidence/challenge-sponsor/RESULTS.md` |
 | EntryPoint (ERC-4337 v0.7.0) | `0x0000000071727De22E5E9d8BAf0edAc6f37da032` | `deployments/atlantic-full-stack-unit.json` |
-| Streams on every live unit | OFF (`streamsEnabled: false`, no stream controller) | `deployments/*.json` |
+| Streams | OFF on singleton/unit/proof/full-stack units (`streamsEnabled: false`); ON only on the latched R-23 closure unit | `deployments/*.json` |
 
 This is a **testnet** submission. No production-ready, fully-secure,
 or external-audit claim is made anywhere in this repository
@@ -290,8 +290,8 @@ Intelligence 59 = 40 + 19 Round 7 adversarial; monitor 72 = 60
   stream-settled I1 proven live on the closure unit only (direct
   `handleOps`; bundler unproven).
 - **Demo video v7 recording counts** (rendered Foundry 1,891 / SDK
-  517 / app 1,099 at HEAD `197068b`; current Foundry 1,891 / SDK 757 /
-  app 1,446, monitor 72) — disclosed in
+  517 / app 1,099 at HEAD `197068b`; current Foundry 1,908 / SDK 780 /
+  app 1,470, monitor 72) — disclosed in
   `docs/DEMO_SCRIPT.md`; v7 (2:47) is public, v6 and earlier are history. The SDK is
   published on npm as `gaspass-sdk` v0.1.28 (latest, registry-verified
   2026-12-12, 152 value exports, clean-install smoke pass incl.

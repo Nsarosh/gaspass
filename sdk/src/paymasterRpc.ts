@@ -244,6 +244,15 @@ export function createPaymasterRpcHandler(
   }
   if (config.sponsor !== undefined) {
     if (
+      config.sponsor !== null &&
+      typeof config.sponsor === 'object' &&
+      Object.keys(config.sponsor).some((k) => k !== 'name' && k !== 'icon')
+    ) {
+      throw new ConfigurationError(
+        'sponsor has unknown option(s) (allowed: name, icon); refusing to silently ignore a typo.',
+      );
+    }
+    if (
       config.sponsor === null ||
       typeof config.sponsor !== 'object' ||
       typeof config.sponsor.name !== 'string' ||
@@ -361,7 +370,18 @@ export function createPaymasterRpcHandler(
         }
       }
 
-      const validUntil = computeValidUntil(nowSeconds(), validityWindowSeconds);
+      // Clock sanity (bughunt 2026-12-12): an injected clock
+      // returning 0, milliseconds-since-epoch, or an absurd year
+      // produced an isFinal:true answer whose validUntil was
+      // already expired (AA32) or effectively unbounded. Chain time
+      // for any real deployment sits in a sane unix-seconds range;
+      // outside it the sponsor's clock is broken and the honest
+      // answer is an internal error, not a doomed anchor.
+      const now = nowSeconds();
+      if (typeof now !== 'bigint' || now < 1_577_836_800n || now > 4_102_444_800n) {
+        throw new Error('nowSeconds clock outside sane unix-seconds range');
+      }
+      const validUntil = computeValidUntil(now, validityWindowSeconds);
       const result: PaymasterRpcResult = {
         paymaster,
         paymasterData: encodePaymasterData(policyId, validUntil),

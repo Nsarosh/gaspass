@@ -272,7 +272,15 @@ export function computeValidUntil(nowSeconds: bigint, validityWindowSeconds: num
  */
 export function encodePaymasterData(policyId: Hex, validUntil: bigint): Hex {
   const validPolicyId = assertNonZeroBytes32(policyId, 'policyId');
-  if (validUntil < 0n || validUntil > MAX_VALID_UNTIL) {
+  // Non-bigint validUntil (bughunt 2026-12-12): a string slipped past
+  // the range comparisons and viem toHex UTF-8-encoded it into the
+  // word ('123' -> 0x313233) — a silently different anchor.
+  if (typeof validUntil !== 'bigint' || validUntil < 0n) {
+    throw new ConfigurationError(
+      `validUntil must be a non-negative bigint (unix seconds), got: ${typeof validUntil === 'bigint' ? validUntil.toString() : typeof validUntil}.`,
+    );
+  }
+  if (validUntil > MAX_VALID_UNTIL) {
     throw new ConfigurationError(
       `validUntil ${validUntil} does not fit uint48 (contract field in abi.encode(policyId, validUntil)).`,
     );
@@ -295,13 +303,19 @@ export function decodePaymasterData(paymasterData: Hex): { policyId: Hex; validU
     );
   }
   const validUntil = BigInt(slice(paymasterData, 32, 64));
+  const policyId = slice(paymasterData, 0, 32);
+  if (policyId.toLowerCase() === `0x${'00'.repeat(32)}`) {
+    throw new ConfigurationError(
+      'paymasterData policyId is zero; the registry assigns real policy IDs at creation, so this data cannot sponsor anything.',
+    );
+  }
   if (validUntil > MAX_VALID_UNTIL) {
     throw new ConfigurationError(
       `paymasterData validUntil ${validUntil.toString()} does not fit uint48 (contract field in abi.encode(policyId, validUntil)).`,
     );
   }
   return {
-    policyId: slice(paymasterData, 0, 32),
+    policyId,
     validUntil,
   };
 }
@@ -794,6 +808,48 @@ export async function signUnsignedUserOp(
   }
   const signerAddress: Address = walletAccount.address;
 
+  // Bind the signature to THIS op before prompting the signer
+  // (bughunt 2026-12-12): the hash was previously validated only
+  // AFTER signing and never compared to the op, so any hash — a
+  // different op's, a foreign digest — could be signed and returned
+  // as this op's signature. Recompute from the op + configured
+  // chain/EntryPoint and refuse a mismatch without signer contact.
+  const expectedHash = assertBytes32(userOpHash, 'userOpHash');
+  let recomputed: Hex;
+  try {
+    recomputed = getUserOperationHash({
+      chainId: cfg.chainId,
+      entryPointAddress: cfg.entryPointAddress,
+      entryPointVersion: '0.7',
+      userOperation: {
+        sender: op.sender,
+        nonce: op.nonce,
+        ...(op.factory !== undefined ? { factory: op.factory, factoryData: op.factoryData ?? '0x' } : {}),
+        callData: op.callData,
+        callGasLimit: op.callGasLimit,
+        verificationGasLimit: op.verificationGasLimit,
+        preVerificationGas: op.preVerificationGas,
+        maxFeePerGas: op.maxFeePerGas,
+        maxPriorityFeePerGas: op.maxPriorityFeePerGas,
+        paymaster: op.paymaster,
+        paymasterVerificationGasLimit: op.paymasterVerificationGasLimit,
+        paymasterPostOpGasLimit: op.paymasterPostOpGasLimit,
+        paymasterData: op.paymasterData,
+        signature: op.signature,
+      },
+    });
+  } catch (err) {
+    throw new ConfigurationError(
+      `signUnsignedUserOp could not recompute the userOpHash from the supplied op (${err instanceof Error ? err.message : String(err)}); refusing to sign an unverifiable hash.`,
+    );
+  }
+  if (recomputed.toLowerCase() !== expectedHash.toLowerCase()) {
+    throw new ConfigurationError(
+      `userOpHash ${expectedHash} does not match the supplied UserOp (recomputed ${recomputed} for chain ${cfg.chainId} / EntryPoint ${cfg.entryPointAddress}); refusing to sign a hash that is not this op's.`,
+      { details: { userOpHash: expectedHash, recomputed } },
+    );
+  }
+
   let signature: Hex;
   try {
     signature = cfg.signUserOp
@@ -805,7 +861,6 @@ export async function signUnsignedUserOp(
   } catch (err) {
     throw decodeSponsorshipError(err);
   }
-  assertBytes32(userOpHash, 'userOpHash');
   if (typeof signature !== 'string' || !isHex(signature) || signature.length < 10 || signature.length % 2 !== 0) {
     throw new ConfigurationError('signUserOp returned an invalid signature (expected even-length 0x-prefixed hex, at least 4 bytes).');
   }
@@ -954,6 +1009,26 @@ export async function executeSponsoredCall(
     );
   } catch (err) {
     throw decodeSponsorshipError(err);
+  }
+  // Receipt identity (bughunt 2026-12-12): the bundler receipt was
+  // trusted on hash alone — a receipt naming another sender,
+  // EntryPoint or nonce, or a cost above the op's worst case (the
+  // prefund bound), contradicts the submitted op and must not be
+  // reported as its outcome.
+  const worstCaseCost = computeWorstCaseCost(op);
+  if (
+    typeof receipt.sender !== 'string' ||
+    receipt.sender.toLowerCase() !== op.sender.toLowerCase() ||
+    typeof receipt.entryPoint !== 'string' ||
+    receipt.entryPoint.toLowerCase() !== cfg.entryPointAddress.toLowerCase() ||
+    receipt.nonce !== op.nonce ||
+    typeof receipt.actualGasCost !== 'bigint' ||
+    receipt.actualGasCost > worstCaseCost
+  ) {
+    throw new ConfigurationError(
+      `Bundler receipt for ${userOpHash} contradicts the submitted UserOp (sender ${receipt.sender} vs ${op.sender}, EntryPoint ${receipt.entryPoint} vs ${cfg.entryPointAddress}, nonce ${String(receipt.nonce)} vs ${op.nonce.toString()}, actualGasCost ${String(receipt.actualGasCost)} vs worst case ${worstCaseCost.toString()}); refusing to report it as this op's outcome — reconcile ${userOpHash} on-chain before proceeding.`,
+      { details: { userOpHash }, ambiguousSubmission: true },
+    );
   }
   if (!receipt.success) {
     throw new UserOpRevertedError(

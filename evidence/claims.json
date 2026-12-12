@@ -2,7 +2,7 @@
  "schema": "gaspass-claims/1",
  "generated": "2026-12-12",
  "chainId": 688689,
- "note": "Prediction -> receipt -> wei reframing of EXISTING recorded evidence only. No new transaction. Native 0x53 own-sponsor live sponsorship is NOT claimed: deployed willPay adapter is a policy ledger (holds no funds); GasPassNativeSponsor is undeployed/unregistered/unfunded. npm gaspass-sdk v0.1.27 published claim (latest on registry, registry-verified 2026-12-12) is cross-checked offline against sdk/package.json only (registry page not re-fetched by verifier). Organizer email sent 2026-12-12 to code@pharos.xyz; reply/registration/funding NOT claimed.",
+ "note": "Prediction -> receipt -> wei reframing of EXISTING recorded evidence only. No new transaction. Native 0x53 own-sponsor live sponsorship is NOT claimed: deployed willPay adapter is a policy ledger (holds no funds); GasPassNativeSponsor is undeployed/unregistered/unfunded. npm gaspass-sdk v0.1.28 published claim (latest on registry, registry-verified 2026-12-12) is cross-checked offline against sdk/package.json only (registry page not re-fetched by verifier). Organizer email sent 2026-12-12 to code@pharos.xyz; reply/registration/funding NOT claimed.",
  "verify": "node scripts/verify-claims.mjs (offline; recomputes every wei identity and cross-checks evidence/challenge-sponsor/results.json)",
  "claims": [
   {

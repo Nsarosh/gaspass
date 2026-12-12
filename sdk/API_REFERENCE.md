@@ -5,10 +5,10 @@
      Verify freshness:          npm run docs:api:check (CI gate) -->
 
 Every symbol exported from `src/index.ts` (the package entry point),
-grouped by declaring module, in entry-point order. **325 exports**
-(152 values, 173 types). Summaries are the first
+grouped by declaring module, in entry-point order. **326 exports**
+(153 values, 173 types). Summaries are the first
 sentence of each declaration's JSDoc; `—` means the declaration carries
-no JSDoc summary yet (106 of 325). For behaviour,
+no JSDoc summary yet (106 of 326). For behaviour,
 limits, and worked examples see the guides shipped with the package
 (`INTEGRATION_GUIDE.md`, `SIMULATION.md`, `EXPLAINABILITY.md`,
 `RECONCILE.md`, `PREFLIGHT_CLI.md`, `FORECAST.md`,
@@ -55,6 +55,7 @@ reference describes the repository source it was generated from.
 | `CircuitBreakerTrippedError` | class | The SelfDefendingController is paused or its circuit breaker tripped (check 1). |
 | `ConfigurationError` | class | The SDK was misconfigured (bad addresses, missing bundler URL, ...). |
 | `decodeSponsorshipError` | function | Decode any failure — a viem error, a bundler JSON-RPC error, raw revert data, or a plain message — into the most specific typed {@link GasPassError}. |
+| `sanitizeErrorText` | function | Redact credentials from untrusted error text before it is embedded in an SDK error message (bughunt 2026-12-12). |
 | `EntitlementInvalidError` | class | The entitlement is invalid: missing, expired, or transferred away (check 5). |
 | `GasBoundExceededError` | class | The UserOp's declared gas limits exceed the policy bound (check 7). |
 | `GasPassError` | class | Base class for all GasPass SDK errors. |

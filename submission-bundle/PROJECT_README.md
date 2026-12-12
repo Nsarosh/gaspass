@@ -112,7 +112,7 @@ node scripts/willpay-preview-matrix.mjs   # willPay exact-edge previews (offline
 **Demo video currency, stated plainly:** the current demo is v7
 (2:47, 167 s, linked above), recorded at HEAD `197068b` with Foundry
 1,891/0/0, SDK 517/517, app 1,099/1,099 and npm `gaspass-sdk`
-v0.1.5. Counts have since moved (current: SDK 780, app 1,470,
+v0.1.5. Counts have since moved (current: Foundry 1,908, SDK 780, app 1,470,
 npm published v0.1.28), so cite the video's counts only as
 recording-time counts, never as current. Demo v6 and earlier remain as
 history only.
@@ -203,8 +203,9 @@ for Pharos Atlantic — live proof used direct `handleOps`, and the SDK
 expects a self-hosted bundler URL (see Limitations). Full component
 detail: `docs/ARCHITECTURE_OVERVIEW.md`.*
 
-Two production topologies are deployed (historical record below): a
-singleton paymaster, and a per-policy unit paymaster (B-1:1 — a
+Five topologies are deployed on Atlantic testnet. The original
+two (historical record below): a singleton paymaster, and a
+per-policy unit paymaster (B-1:1 — a
 compromised sponsor is bounded to its own policy's deposit;
 owner-accepted bound for MED-1). A third, minimal
 scoped-enforcement **proof unit** (paymaster
@@ -220,7 +221,11 @@ discrimination, and one sponsored UserOp (op5, real ReferenceApp
 `run(1)` target call) proven through it via direct `handleOps` —
 **bundler transport remains unproven** — see "How sponsor funds are
 protected", Limitations #13/#14, and
-`evidence/full-stack-redeploy/`.
+`evidence/full-stack-redeploy/`. A fifth, **R-23 closure unit**
+(2026-12-12, stream-bounds latch on, streams ON there only;
+paymaster `0x810E992D7ED36b8F39C9e1896259A7fBe792454b`) closes
+R-23 on that unit only — legacy/unlatched units keep the residual
+(`evidence/r23-closure/RESULT.md`).
 
 ## How sponsorship works
 

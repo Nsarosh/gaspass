@@ -233,6 +233,31 @@ export function resolveStreamQuota(input: {
   };
 }
 
+/**
+ * Redact credentials from RPC/provider error text before it reaches
+ * the UI (bughunt 2026-12-12): viem errors echo the endpoint URL,
+ * which routinely carries userinfo / path / query API keys. Mirrors
+ * aiIntelligence.sanitizeEvidenceText; hosts stay, secrets do not.
+ */
+export function sanitizeAdapterErrorText(text: string): string {
+  const cleaned = text
+    .replace(/[\u200b-\u200f\ufeff]/g, '')
+    .replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, ' ')
+    .replace(/\b(https?|wss?|ftp):\/\/(?:[^\s/@]+@)?(\[[0-9a-fA-F:]+\](?::\d+)?|[^\s/:?#@]+(?::\d+)?)([/?#][^\s'")\]]*)?/gi,
+      (m: string, scheme: string, host: string, rest?: string) =>
+        rest || m.includes('@') ? `${scheme}://${host}/[redacted]` : m)
+    .replace(/(^|[\s'"(])\/\/(?:[^\s/@]+@)?([a-z0-9-]+(?:\.[a-z0-9-]+)+(?::\d+)?)([/?#][^\s'")\]]*)?/gi,
+      (m: string, pre: string, host: string, rest?: string) =>
+        rest || m.includes('@') ? `${pre}//${host}/[redacted]` : m)
+    .replace(/\b(authorization\s*[:=]\s*)(?:basic|bearer|digest|token)?\s*\S+/gi, '$1[redacted]')
+    .replace(/\bbearer\s*[:=]?\s+[A-Za-z0-9._~+/=-]{4,}/gi, 'bearer [redacted]')
+    .replace(/\bbasic\s+[A-Za-z0-9+/=_-]{8,}/gi, 'basic [redacted]')
+    .replace(/(["']?\b(?:api[_-]?key|secret|password|passwd|token|private[_-]?key|access[_-]?key)["']?\s*[:=]\s*)("[^"]*"|'[^']*'|\S+)/gi, '$1[redacted]')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return cleaned.length > 300 ? `${cleaned.slice(0, 299)}…` : cleaned;
+}
+
 export class LiveAdapter implements GasPassAdapter {
   readonly source = 'live' as const;
   get rpcUrl(): string { return this.cfg.rpcUrl; }
@@ -240,7 +265,7 @@ export class LiveAdapter implements GasPassAdapter {
   private readonly client: PublicClient;
   private readonly inflight = new InflightDeduper();
 
-  constructor(cfg: DashboardConfig = defaultConfig) {
+  constructor(cfg: DashboardConfig = defaultConfig, client?: PublicClient) {
     this.cfg = cfg;
     const chain = defineChain({
       id: cfg.chainId,
@@ -256,10 +281,12 @@ export class LiveAdapter implements GasPassAdapter {
     // already struggling (and tripling genesis log-scan failures).
     // One retry, 20s ceiling; failures surface as READ_FAILED /
     // RPC_UNREACHABLE for the UI to render, never silent loops.
-    this.client = createPublicClient({
-      chain,
-      transport: http(cfg.rpcUrl, { timeout: 20_000, retryCount: 1 }),
-    });
+    this.client =
+      client ??
+      createPublicClient({
+        chain,
+        transport: http(cfg.rpcUrl, { timeout: 20_000, retryCount: 1 }),
+      });
   }
 
   /**
@@ -328,6 +355,36 @@ export class LiveAdapter implements GasPassAdapter {
     }
   }
 
+  /**
+   * Chain provenance guard (bughunt 2026-12-12): every live read
+   * must prove the RPC is on the configured chain before its data
+   * is labelled LIVE. Previously only getConnection checked, so an
+   * RPC override pointing at another chain (same contract addresses
+   * deployed there, or a lying endpoint) fed foreign-chain values
+   * into every panel while only the env-bar showed the mismatch.
+   * In-flight deduped; re-proven on every read batch, never cached
+   * across refreshes.
+   */
+  private assertChain(): Promise<void> {
+    return this.inflight.run('assertChain', async () => {
+      let chainId: number;
+      try {
+        chainId = await this.client.getChainId();
+      } catch (err) {
+        throw new AdapterError(
+          'RPC_UNREACHABLE',
+          `Could not verify the chain at ${redactRpcUrl(this.cfg.rpcUrl)}: ${sanitizeAdapterErrorText(sanitizeAdapterErrorText(err instanceof Error ? err.message : String(err)))}`,
+        );
+      }
+      if (chainId !== this.cfg.chainId) {
+        throw new AdapterError(
+          'CHAIN_MISMATCH',
+          `RPC at ${redactRpcUrl(this.cfg.rpcUrl)} reports chain ${chainId}, expected ${this.cfg.chainId} — refusing to label another chain's data as live.`,
+        );
+      }
+    });
+  }
+
   private chainNow(): Promise<bigint> {
     return this.inflight.run('chainNow', () => this.chainNowImpl());
   }
@@ -340,7 +397,7 @@ export class LiveAdapter implements GasPassAdapter {
       throw new AdapterError(
         'RPC_UNREACHABLE',
         `Could not read the latest block from ${redactRpcUrl(this.cfg.rpcUrl)}: ${
-          err instanceof Error ? err.message : String(err)
+          sanitizeAdapterErrorText(err instanceof Error ? err.message : String(err))
         }`,
       );
     }
@@ -371,7 +428,7 @@ export class LiveAdapter implements GasPassAdapter {
       return {
         status: 'disconnected',
         rpcUrl: redactRpcUrl(this.cfg.rpcUrl),
-        lastError: `RPC unreachable (${redactRpcUrl(this.cfg.rpcUrl)}): ${(err instanceof Error ? err.message : String(err)).replace(/https?:\/\/[^\s]+/gi, '[url-redacted]').slice(0, 200)}`,
+        lastError: `RPC unreachable (${redactRpcUrl(this.cfg.rpcUrl)}): ${(sanitizeAdapterErrorText(err instanceof Error ? err.message : String(err))).replace(/https?:\/\/[^\s]+/gi, '[url-redacted]').slice(0, 200)}`,
         checkedAt: new Date(),
       };
     }
@@ -445,7 +502,7 @@ export class LiveAdapter implements GasPassAdapter {
           verified = false;
         }
       } catch (err) {
-        checks.push(`${label} ${addr}: code check failed (${err instanceof Error ? err.message : String(err)}).`);
+        checks.push(`${label} ${addr}: code check failed (${sanitizeAdapterErrorText(err instanceof Error ? err.message : String(err))}).`);
         verified = false;
       }
     }
@@ -459,6 +516,7 @@ export class LiveAdapter implements GasPassAdapter {
   private async getPolicyImpl(policyId: Hex): Promise<PolicyInspection> {
     this.assertPolicyId(policyId);
     const { registry } = this.requireConfigured(['registry']);
+    await this.assertChain();
     const now = await this.chainNow();
     let raw: unknown;
     let exists = false;
@@ -487,7 +545,7 @@ export class LiveAdapter implements GasPassAdapter {
     } catch (err) {
       throw new AdapterError(
         'READ_FAILED',
-        `getPolicy(${policyId}) failed: ${err instanceof Error ? err.message : String(err)}`,
+        `getPolicy(${policyId}) failed: ${sanitizeAdapterErrorText(err instanceof Error ? err.message : String(err))}`,
       );
     }
     if (!exists) {
@@ -551,6 +609,7 @@ export class LiveAdapter implements GasPassAdapter {
     this.assertPolicyId(policyId);
     this.assertAddress(user);
     const { registry, paymaster } = this.requireConfigured(['registry', 'paymaster']);
+    await this.assertChain();
     try {
       const [
         baseRemaining,
@@ -652,7 +711,7 @@ export class LiveAdapter implements GasPassAdapter {
       if (err instanceof AdapterError) throw err;
       throw new AdapterError(
         'READ_FAILED',
-        `Quota read for policy ${policyId} / user ${user} failed: ${err instanceof Error ? err.message : String(err)}`,
+        `Quota read for policy ${policyId} / user ${user} failed: ${sanitizeAdapterErrorText(err instanceof Error ? err.message : String(err))}`,
       );
     }
   }
@@ -665,6 +724,7 @@ export class LiveAdapter implements GasPassAdapter {
     this.assertPolicyId(policyId);
     this.assertAddress(user);
     const { registry } = this.requireConfigured(['registry']);
+    await this.assertChain();
     const [policy, quota, totalSpentAllPolicies] = await Promise.all([
       this.getPolicy(policyId),
       this.getQuota(policyId, user),
@@ -707,6 +767,7 @@ export class LiveAdapter implements GasPassAdapter {
   private async getStreamImpl(streamId: Hex): Promise<StreamInspection> {
     this.assertPolicyId(streamId);
     const { stream } = this.requireConfigured(['stream']);
+    await this.assertChain();
     const now = await this.chainNow();
     let raw: unknown;
     let available = 0n;
@@ -720,7 +781,7 @@ export class LiveAdapter implements GasPassAdapter {
     } catch (err) {
       throw new AdapterError(
         'READ_FAILED',
-        `Stream read for ${streamId} failed (unknown stream or controller error): ${err instanceof Error ? err.message : String(err)}`,
+        `Stream read for ${streamId} failed (unknown stream or controller error): ${sanitizeAdapterErrorText(err instanceof Error ? err.message : String(err))}`,
       );
     }
     const s = raw as Record<string, unknown>;
@@ -757,6 +818,7 @@ export class LiveAdapter implements GasPassAdapter {
     this.assertPolicyId(policyId);
     this.assertAddress(user);
     const { registry } = this.requireConfigured(['registry']);
+    await this.assertChain();
     const now = await this.chainNow();
     try {
       const [policy, valid, authorized, auth] = await Promise.all([
@@ -801,7 +863,7 @@ export class LiveAdapter implements GasPassAdapter {
       if (err instanceof AdapterError) throw err;
       throw new AdapterError(
         'READ_FAILED',
-        `Entitlement read for policy ${policyId} / user ${user} failed: ${err instanceof Error ? err.message : String(err)}`,
+        `Entitlement read for policy ${policyId} / user ${user} failed: ${sanitizeAdapterErrorText(err instanceof Error ? err.message : String(err))}`,
       );
     }
   }
@@ -812,6 +874,7 @@ export class LiveAdapter implements GasPassAdapter {
 
   private async getPaymasterInfoImpl(): Promise<PaymasterInfo> {
     const { paymaster } = this.requireConfigured(['paymaster']);
+    await this.assertChain();
     try {
       const [mechanismId, isLive, paused, deposit] = await Promise.all([
         this.client.readContract({ address: paymaster, abi: gasPassPaymasterAbi, functionName: 'mechanismId' }),
@@ -830,7 +893,7 @@ export class LiveAdapter implements GasPassAdapter {
     } catch (err) {
       throw new AdapterError(
         'READ_FAILED',
-        `Paymaster info read failed: ${err instanceof Error ? err.message : String(err)}`,
+        `Paymaster info read failed: ${sanitizeAdapterErrorText(err instanceof Error ? err.message : String(err))}`,
       );
     }
   }
@@ -869,6 +932,7 @@ export class LiveAdapter implements GasPassAdapter {
 
   private async getDefenderAddressImpl(): Promise<Address | null> {
     const { paymaster } = this.requireConfigured(['paymaster']);
+    await this.assertChain();
     const defender = (await this.client.readContract({
       address: paymaster,
       abi: gasPassPaymasterAbi,
@@ -924,7 +988,7 @@ export class LiveAdapter implements GasPassAdapter {
     } catch (err) {
       throw new AdapterError(
         'READ_FAILED',
-        `Defender status read failed: ${err instanceof Error ? err.message : String(err)}`,
+        `Defender status read failed: ${sanitizeAdapterErrorText(err instanceof Error ? err.message : String(err))}`,
       );
     }
   }
@@ -948,7 +1012,7 @@ export class LiveAdapter implements GasPassAdapter {
     } catch (err) {
       throw new AdapterError(
         'READ_FAILED',
-        `getSpendRate failed: ${err instanceof Error ? err.message : String(err)}`,
+        `getSpendRate failed: ${sanitizeAdapterErrorText(err instanceof Error ? err.message : String(err))}`,
       );
     }
   }
@@ -973,7 +1037,7 @@ export class LiveAdapter implements GasPassAdapter {
     } catch (err) {
       throw new AdapterError(
         'READ_FAILED',
-        `getFailureRate failed: ${err instanceof Error ? err.message : String(err)}`,
+        `getFailureRate failed: ${sanitizeAdapterErrorText(err instanceof Error ? err.message : String(err))}`,
       );
     }
   }
@@ -1006,6 +1070,7 @@ export class LiveAdapter implements GasPassAdapter {
       );
     }
     const { paymaster } = this.requireConfigured(['paymaster']);
+    await this.assertChain();
     const entryPoint = this.cfg.entryPointAddress;
     let logs;
     try {
@@ -1019,11 +1084,51 @@ export class LiveAdapter implements GasPassAdapter {
     } catch (err) {
       throw new AdapterError(
         'READ_FAILED',
-        `UserOperationEvent log scan failed (the public RPC may rate-limit genesis scans): ${err instanceof Error ? err.message : String(err)}`,
+        `UserOperationEvent log scan failed (the public RPC may rate-limit genesis scans): ${sanitizeAdapterErrorText(err instanceof Error ? err.message : String(err))}`,
       );
     }
-    const log = logs[0];
-    if (!log) return null;
+    if (logs.length === 0) return null;
+    // Contradiction refusal (bughunt 2026-12-12, mirroring SDK
+    // status.ts Round 21): a removed (reorged) log, a foreign
+    // emitter/paymaster, a hash mismatch, malformed fields, or two
+    // DISTINCT inclusions for one hash are not inclusion evidence.
+    // Byte-identical RPC duplicates dedupe.
+    const seenInclusions = new Set<string>();
+    let log: (typeof logs)[number] | null = null;
+    for (const candidate of logs) {
+      const c = candidate as unknown as Record<string, unknown>;
+      const cArgs = c['args'] as Record<string, unknown> | undefined;
+      const bad = (why: string): never => {
+        throw new AdapterError('READ_FAILED', `UserOperationEvent for ${userOpHash} is not trustworthy: ${why}.`);
+      };
+      if (c['removed'] === true) bad('log marked removed/reorged');
+      if (typeof c['address'] === 'string' && c['address'].toLowerCase() !== entryPoint.toLowerCase()) {
+        bad(`log emitted by ${c['address']}, expected EntryPoint ${entryPoint}`);
+      }
+      if (!cArgs || typeof cArgs !== 'object') bad('missing decoded args');
+      const opArgs = cArgs as Record<string, unknown>;
+      if (String(opArgs['userOpHash']).toLowerCase() !== userOpHash.toLowerCase()) bad('hash mismatch');
+      if (String(opArgs['paymaster']).toLowerCase() !== paymaster.toLowerCase()) {
+        bad(`sponsored by foreign paymaster ${String(opArgs['paymaster'])}`);
+      }
+      if (typeof opArgs['sender'] !== 'string' || !isAddress(opArgs['sender']) ||
+          opArgs['sender'].toLowerCase() === '0x0000000000000000000000000000000000000000') bad('malformed/zero sender');
+      if (typeof opArgs['success'] !== 'boolean') bad('success is not a boolean');
+      for (const f of ['nonce', 'actualGasCost', 'actualGasUsed'] as const) {
+        if (typeof opArgs[f] !== 'bigint' || (opArgs[f] as bigint) < 0n) bad(`${f} is not a uint256`);
+      }
+      const key = [
+        String(c['blockNumber']), String(c['transactionHash']).toLowerCase(),
+        String(opArgs['sender']).toLowerCase(), String(opArgs['nonce']),
+        String(opArgs['success']), String(opArgs['actualGasCost']), String(opArgs['actualGasUsed']),
+      ].join('|');
+      if (!seenInclusions.has(key)) {
+        seenInclusions.add(key);
+        if (log !== null) bad('multiple distinct inclusions for one userOpHash');
+        log = candidate;
+      }
+    }
+    if (log === null) return null;
     const args = log.args as unknown as Record<string, unknown>;
     // 8.5.84 (S3): a log without a block number is pending/unmined.
     // Previously this fell back to the LATEST block, scanning for the
@@ -1054,22 +1159,55 @@ export class LiveAdapter implements GasPassAdapter {
         fromBlock: blockNumber,
         toBlock: blockNumber,
       });
-      const sLog = sLogs[0];
-      if (sLog) {
-        const sArgs = sLog.args as unknown as Record<string, unknown>;
-        const modeIndex = Number(sArgs['mode']);
+      const seenSettlements = new Set<string>();
+      for (const sLog of sLogs) {
+        const sRec = sLog as unknown as Record<string, unknown>;
+        const sArgs = sRec['args'] as Record<string, unknown> | undefined;
+        const bad = (why: string): never => {
+          throw new AdapterError('READ_FAILED', `SpendSettled for ${userOpHash} is not trustworthy: ${why}.`);
+        };
+        if (sRec['removed'] === true) bad('log marked removed/reorged');
+        if (typeof sRec['address'] === 'string' && sRec['address'].toLowerCase() !== paymaster.toLowerCase()) {
+          bad('foreign emitter');
+        }
+        if (!sArgs || typeof sArgs !== 'object') bad('missing decoded args');
+        const settledArgs = sArgs as Record<string, unknown>;
+        if (String(settledArgs['userOpHash']).toLowerCase() !== userOpHash.toLowerCase()) bad('hash mismatch');
+        if (String(settledArgs['user']).toLowerCase() !== String(args['sender']).toLowerCase()) {
+          bad('settlement user does not match UserOperationEvent sender');
+        }
+        for (const f of ['actualGasCost', 'streamPortion', 'basePortion', 'postOpGasReserveCost'] as const) {
+          if (typeof settledArgs[f] !== 'bigint' || (settledArgs[f] as bigint) < 0n) bad(`${f} is not a uint256`);
+        }
+        // Finding 1 split invariant: portions sum to actual + reserve.
+        if ((settledArgs['streamPortion'] as bigint) + (settledArgs['basePortion'] as bigint) !==
+            (settledArgs['actualGasCost'] as bigint) + (settledArgs['postOpGasReserveCost'] as bigint)) {
+          bad('split does not sum to actualGasCost + postOpGasReserveCost');
+        }
+        const key = [
+          String(settledArgs['policyId']).toLowerCase(), String(settledArgs['mode']),
+          String(settledArgs['actualGasCost']), String(settledArgs['streamPortion']),
+          String(settledArgs['basePortion']), String(settledArgs['postOpGasReserveCost']),
+        ].join('|');
+        if (seenSettlements.has(key)) continue;
+        seenSettlements.add(key);
+        if (settlement !== null) bad('multiple distinct settlements for one userOpHash');
+        const modeIndex = Number(settledArgs['mode']);
         settlement = {
-          policyId: sArgs['policyId'] as Hex,
+          policyId: settledArgs['policyId'] as Hex,
           // 8.5.84 (S3): an unknown mode index is UNKNOWN, never
           // defaulted to opSucceeded.
           mode: POST_OP_MODES[modeIndex],
-          streamPortion: sArgs['streamPortion'] as bigint,
-          basePortion: sArgs['basePortion'] as bigint,
-          actualGasCost: sArgs['actualGasCost'] as bigint,
-          postOpGasReserveCost: sArgs['postOpGasReserveCost'] as bigint,
+          streamPortion: settledArgs['streamPortion'] as bigint,
+          basePortion: settledArgs['basePortion'] as bigint,
+          actualGasCost: settledArgs['actualGasCost'] as bigint,
+          postOpGasReserveCost: settledArgs['postOpGasReserveCost'] as bigint,
         };
       }
-    } catch {
+    } catch (err) {
+      // Contradictory settlement evidence is a hard refusal, not a
+      // lookup failure to render as UNKNOWN.
+      if (err instanceof AdapterError) throw err;
       // 8.5.84 (S3): a FAILED settlement lookup is unknown, not
       // "no settlement". settlementFound stays undefined (tri-state)
       // so the UI renders UNKNOWN instead of a false negative.
@@ -1083,7 +1221,7 @@ export class LiveAdapter implements GasPassAdapter {
     } catch (err) {
       throw new AdapterError(
         'READ_FAILED',
-        `Could not read block ${blockNumber.toString()} for the UserOp timestamp: ${err instanceof Error ? err.message : String(err)}`,
+        `Could not read block ${blockNumber.toString()} for the UserOp timestamp: ${sanitizeAdapterErrorText(err instanceof Error ? err.message : String(err))}`,
       );
     }
     const success = args['success'] as boolean;
@@ -1159,6 +1297,7 @@ export class LiveAdapter implements GasPassAdapter {
     this.assertPolicyId(policyId);
     this.assertAddress(user);
     const { paymaster } = this.requireConfigured(['paymaster']);
+    await this.assertChain();
     const [budget, quota, paymasterInfo, defender, history, securityEvents] = await Promise.all([
       this.getBudget(policyId, user),
       this.getQuota(policyId, user),
@@ -1181,7 +1320,7 @@ export class LiveAdapter implements GasPassAdapter {
     } catch (err) {
       throw new AdapterError(
         'READ_FAILED',
-        `expectedDeposit read failed: ${err instanceof Error ? err.message : String(err)}`,
+        `expectedDeposit read failed: ${sanitizeAdapterErrorText(err instanceof Error ? err.message : String(err))}`,
       );
     }
     const i1 = computeI1Status(expectedDeposit, paymasterInfo.deposit);

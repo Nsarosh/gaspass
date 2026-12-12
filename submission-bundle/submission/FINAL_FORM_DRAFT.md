@@ -31,8 +31,7 @@ floor) and the SDK import/install name is the published
 `gaspass-sdk` everywhere on the judge path.
 SDK published on npm as `gaspass-sdk` v0.1.28
 (https://www.npmjs.com/package/gaspass-sdk; `npm install gaspass-sdk`;
-preflight CLI `npx gaspass-sdk`); v0.1.28 is published
-unpublished (SDK 780/780 is the repo suite). (The demo video v7 release (2:47), the public repo, and the hosted demo
+preflight CLI `npx gaspass-sdk`; SDK 780/780 is the repo suite). (The demo video v7 release (2:47), the public repo, and the hosted demo
 https://nsarosh.github.io/gaspass/ are already live.) Owner final go + live-form screenshot
 remain hard gates (see `SUBMISSION_DAY_RUNBOOK.md`). Current evidence
 state: Foundry 1,908/0/0, SDK 780/780, app 1,470/1,470, detector 420/420,

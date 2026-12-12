@@ -382,6 +382,21 @@ check('sanitize redacts key assignment', !sanitizeEvidenceText('api_key = hunter
   check('sanitize redacts bearer token', !b.includes('KEY000'), b);
 }
 
+// --- bughunt 2026-12-12: sanitizer gaps (JSON secrets, Basic auth,
+// scheme-relative/ftp URLs, zero-width split, invalid maxLength) ---
+{
+  const j = sanitizeEvidenceText('{"apiKey":"sk-live-123","password": "hunter2"}');
+  check('sanitize redacts JSON-shaped secrets', !j.includes('sk-live-123') && !j.includes('hunter2'), j);
+  const b = sanitizeEvidenceText('Authorization: Basic dXNlcjpwYXNz Bearer: tok-123');
+  check('sanitize redacts Basic credentials + Bearer colon form', !b.includes('dXNlcjpwYXNz') && !b.includes('tok-123'), b);
+  const s = sanitizeEvidenceText('see //user:pass@rpc.example/v2/KEY123 and ftp://user:pass@host/path');
+  check('sanitize redacts scheme-relative + ftp credential URLs', !s.includes('pass@') && !s.includes('KEY123'), s);
+  const z = sanitizeEvidenceText('api\u200bKey=secret123');
+  check('sanitize zero-width cannot split a key name', !z.includes('secret123'), z);
+  eq('sanitize maxLength 0 returns empty, not near-full text', sanitizeEvidenceText('hello secret world', 0), '');
+  check('sanitize maxLength NaN still caps', sanitizeEvidenceText('x'.repeat(500), NaN).length <= 280);
+}
+
 console.log(`aiIntelligence.test.ts: ${passed} passed, ${failed} failed`);
 // Throw (not process.exit): the app has no @types/node — suite convention.
 if (failed > 0) throw new Error(`${failed} ai-intelligence test(s) failed`);

@@ -24,11 +24,20 @@ import {
   ConfigurationError,
   decodeSponsorshipError,
   GasPassErrorCode,
+  sanitizeErrorText,
   UserOpTimeoutError,
   type GasPassError,
 } from './errors.js';
 import { getAddress, isAddress, type Address, type Hex } from 'viem';
-import { MAX_UINT128, assertBytes32, redactUrlForDisplay } from './validation.js';
+import {
+  MAX_UINT128,
+  MAX_UINT256,
+  assertBytes32,
+  assertHttpUrl,
+  assertNoUnknownKeys,
+  assertNonZeroAddress,
+  redactUrlForDisplay,
+} from './validation.js';
 
 /** Default per-request bundler timeout (ms). A hung bundler must not hang execute() forever. */
 export const DEFAULT_BUNDLER_REQUEST_TIMEOUT_MS = 30_000;
@@ -384,13 +393,33 @@ function parseUint128Quantity(value: unknown, what: string): bigint {
   return v;
 }
 
+function parseUint256Quantity(value: unknown, what: string): bigint {
+  const v = parseHexQuantity(value, what);
+  if (v > MAX_UINT256) {
+    throw new BundlerError(
+      `Bundler returned ${what} above uint256 (${v.toString()}), which cannot exist on-chain.`,
+      { details: { field: what, value: v.toString() } },
+    );
+  }
+  return v;
+}
+
 function parseBundlerAddress(value: unknown, what: string): Address {
   if (typeof value !== 'string' || !isAddress(value)) {
     throw new BundlerError(`Bundler returned a malformed ${what} address.`, {
       details: { field: what },
     });
   }
-  return getAddress(value);
+  const address = getAddress(value);
+  // Zero sender/paymaster/factory/EntryPoint (bughunt 2026-12-12):
+  // shape-valid but never a real party to an included op — a lying
+  // bundler naming the zero address is not provenance.
+  if (address === '0x0000000000000000000000000000000000000000') {
+    throw new BundlerError(`Bundler returned a zero ${what} address.`, {
+      details: { field: what },
+    });
+  }
+  return address;
 }
 
 function parseBundlerBytes32(value: unknown, what: string): Hex {
@@ -417,7 +446,17 @@ export class BundlerClient {
   private id = 0;
 
   constructor(url: string, options?: BundlerClientOptions) {
-    this.url = url;
+    // Validate eagerly (bughunt 2026-12-12): a garbage/non-http URL
+    // or a typo'd option (`requestTimeoutMss`) previously surfaced
+    // only as a confusing transport failure at first use — or never,
+    // with the default timeout silently in force.
+    this.url = assertHttpUrl(url, 'bundlerUrl');
+    if (options !== undefined) {
+      if (options === null || typeof options !== 'object' || Array.isArray(options)) {
+        throw new ConfigurationError('BundlerClient options must be an object { requestTimeoutMs? }.');
+      }
+      assertNoUnknownKeys(options, 'BundlerClient options', ['requestTimeoutMs']);
+    }
     const timeout = options?.requestTimeoutMs ?? DEFAULT_BUNDLER_REQUEST_TIMEOUT_MS;
     if (!Number.isInteger(timeout) || timeout <= 0) {
       throw new ConfigurationError(
@@ -511,8 +550,23 @@ export class BundlerClient {
       // A bundler rejection may embed the paymaster's revert (as `data`
       // or inside the message). Decode it into a typed error first.
       // An explicit JSON-RPC error is a DEFINITE rejection even for
-      // eth_sendUserOperation (the bundler answered and refused).
-      throw decodeBundlerError(rpc.error, method);
+      // eth_sendUserOperation (the bundler answered and refused) —
+      // EXCEPT over HTTP 5xx (bughunt 2026-12-12): a proxy/server
+      // failure synthesizing an error body cannot prove the bundler
+      // refused the op, so a send stays ambiguous and the caller
+      // must not mark the reservation failed / re-submit blindly.
+      const decoded = decodeBundlerError(rpc.error, method);
+      if (ambiguous && res.status >= 500) {
+        throw new BundlerError(
+          `Bundler at ${displayUrl} answered HTTP ${res.status} for ${method} (${sanitizeErrorText(decoded.message)}). The UserOp may already have been accepted — check for its receipt before re-submitting; do not treat this as a rejection.`,
+          {
+            details: { method, status: res.status },
+            cause: decoded,
+            ambiguousSubmission: true,
+          },
+        );
+      }
+      throw decoded;
     }
     if (rpc.result === undefined) {
       throw new BundlerError(`Bundler at ${displayUrl} returned no result for ${method}.`, {
@@ -557,6 +611,11 @@ export class BundlerClient {
    * Chain is checked first so the error names the real mismatch.
    */
   async assertIdentity(expected: BundlerIdentityExpectation): Promise<void> {
+    if (expected === null || typeof expected !== 'object' || Array.isArray(expected)) {
+      throw new ConfigurationError('assertIdentity expects { chainId, entryPoint }.');
+    }
+    assertNoUnknownKeys(expected, 'assertIdentity expectation', ['chainId', 'entryPoint']);
+    assertNonZeroAddress(expected.entryPoint, 'assertIdentity entryPoint');
     if (!Number.isSafeInteger(expected.chainId) || expected.chainId <= 0) {
       throw new ConfigurationError(
         `assertIdentity chainId must be a positive integer, got: ${String(expected.chainId)}.`,
@@ -627,10 +686,23 @@ export class BundlerClient {
     }
     const nullableBytes32 = (v: unknown, what: string): Hex | null =>
       v === null || v === undefined ? null : parseBundlerBytes32(v, what);
+    // Partial inclusion evidence (bughunt 2026-12-12): blockNumber,
+    // blockHash and transactionHash are all null while pending and
+    // all set once included. A mix is contradictory — neither
+    // pending nor included may be reported from it.
+    const inclusionFields = [r.blockNumber, r.blockHash, r.transactionHash].filter(
+      (v) => v !== null && v !== undefined,
+    ).length;
+    if (inclusionFields !== 0 && inclusionFields !== 3) {
+      throw new BundlerError(
+        'Bundler returned partial inclusion evidence (only some of blockNumber/blockHash/transactionHash set); refusing to report the op as pending or included.',
+        { details: { userOpHash: hash } },
+      );
+    }
     return {
       userOperation: {
         sender: parseBundlerAddress(op.sender, 'userOperation.sender'),
-        nonce: parseHexQuantity(op.nonce, 'userOperation.nonce'),
+        nonce: parseUint256Quantity(op.nonce, 'userOperation.nonce'),
         ...(hasFactory
           ? {
               factory: parseBundlerAddress(op.factory, 'userOperation.factory'),
@@ -672,7 +744,7 @@ export class BundlerClient {
       blockNumber:
         r.blockNumber === null || r.blockNumber === undefined
           ? null
-          : parseHexQuantity(r.blockNumber, 'blockNumber'),
+          : parseUint256Quantity(r.blockNumber, 'blockNumber'),
       blockHash: nullableBytes32(r.blockHash, 'blockHash'),
       transactionHash: nullableBytes32(r.transactionHash, 'transactionHash'),
     };
@@ -683,6 +755,7 @@ export class BundlerClient {
     userOp: BundlerUserOperation,
     entryPoint: Address,
   ): Promise<EstimatedGas> {
+    assertNonZeroAddress(entryPoint, 'entryPoint');
     const raw = await this.request<unknown>('eth_estimateUserOperationGas', [
       userOp,
       entryPoint,
@@ -722,6 +795,7 @@ export class BundlerClient {
 
   /** Submit a signed UserOp; returns its hash. */
   async sendUserOperation(userOp: BundlerUserOperation, entryPoint: Address): Promise<Hex> {
+    assertNonZeroAddress(entryPoint, 'entryPoint');
     const raw = await this.request<unknown>('eth_sendUserOperation', [userOp, entryPoint]);
     return parseBundlerBytes32(raw, 'userOpHash');
   }
@@ -782,20 +856,31 @@ export class BundlerClient {
         { details: { userOpHash: hash } },
       );
     }
+    // The op's gas is part of the including transaction's gas: an
+    // actualGasUsed above the bundle tx gasUsed contradicts itself
+    // (bughunt 2026-12-12) and must not be reported as settled fact.
+    const actualGasUsed = parseUint256Quantity(r.actualGasUsed, 'receipt.actualGasUsed');
+    const txGasUsed = parseUint256Quantity(tx.gasUsed, 'receipt.gasUsed');
+    if (actualGasUsed > txGasUsed) {
+      throw new BundlerError(
+        `Bundler returned a contradictory UserOp receipt (actualGasUsed ${actualGasUsed.toString()} above including transaction gasUsed ${txGasUsed.toString()}); refusing to report the op as landed.`,
+        { details: { userOpHash: hash } },
+      );
+    }
     return {
       userOpHash: receiptHash,
       entryPoint: parseBundlerAddress(r.entryPoint, 'receipt.entryPoint'),
       sender: parseBundlerAddress(r.sender, 'receipt.sender'),
-      nonce: parseHexQuantity(r.nonce, 'receipt.nonce'),
-      actualGasCost: parseHexQuantity(r.actualGasCost, 'receipt.actualGasCost'),
-      actualGasUsed: parseHexQuantity(r.actualGasUsed, 'receipt.actualGasUsed'),
+      nonce: parseUint256Quantity(r.nonce, 'receipt.nonce'),
+      actualGasCost: parseUint256Quantity(r.actualGasCost, 'receipt.actualGasCost'),
+      actualGasUsed: parseUint256Quantity(r.actualGasUsed, 'receipt.actualGasUsed'),
       success: r.success,
       logs: r.logs,
       receipt: {
         transactionHash: parseBundlerBytes32(tx.transactionHash, 'receipt.transactionHash'),
-        blockNumber: parseHexQuantity(tx.blockNumber, 'receipt.blockNumber'),
+        blockNumber: parseUint256Quantity(tx.blockNumber, 'receipt.blockNumber'),
         status: tx.status === '0x1' ? 'success' : 'reverted',
-        gasUsed: parseHexQuantity(tx.gasUsed, 'receipt.gasUsed'),
+        gasUsed: parseUint256Quantity(tx.gasUsed, 'receipt.gasUsed'),
       },
     };
   }
@@ -823,6 +908,15 @@ export class BundlerClient {
       throw new ConfigurationError(
         `pollMs must be a positive integer (ms), got: ${String(pollMs)}.`,
       );
+    }
+    if (options !== undefined) {
+      if (options === null || typeof options !== 'object' || Array.isArray(options)) {
+        throw new ConfigurationError('waitForUserOperationReceipt options must be an object { maxPollMs?, backoffMultiplier? }.');
+      }
+      assertNoUnknownKeys(options, 'waitForUserOperationReceipt options', [
+        'maxPollMs',
+        'backoffMultiplier',
+      ]);
     }
     const maxPollMs = options?.maxPollMs ?? pollMs;
     if (!Number.isInteger(maxPollMs) || maxPollMs < pollMs) {
@@ -915,10 +1009,10 @@ export function decodeBundlerError(error: unknown, method: string): GasPassError
       decoded.code === GasPassErrorCode.UNKNOWN_ERROR
     ) {
       const classification = classifyBundlerError(error);
-      return new BundlerError(`Bundler ${method} failed: ${error.message}`, {
+      return new BundlerError(`Bundler ${method} failed: ${sanitizeErrorText(error.message)}`, {
         details: {
           rpcCode: error.code,
-          data: error.data,
+          data: typeof error.data === 'string' ? sanitizeErrorText(error.data) : error.data,
           category: classification.category,
           retryable: classification.retryable,
           aaCode: classification.aaCode,

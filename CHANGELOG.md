@@ -22,8 +22,9 @@
   **780/780**, app **1,470/1,470** (25 suites), detector
   420/420, intelligence 59/59, monitor 72/72. Counts swept
   across judge docs/form/claims/bundle mirrors; historical
-  entries below unchanged. No form submission, email, spend,
-  deploy or npm publish.
+  entries below unchanged. npm v0.1.28 publish recorded above
+  (owner-approved); no form submission, email, spend or deploy
+  in this integration.
 
 ## Daily improve round — count recount + competitor early re-check (2026-12-12)
 

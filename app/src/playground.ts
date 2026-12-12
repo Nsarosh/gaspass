@@ -408,6 +408,9 @@ export function parsePhrsToWei(raw: string): bigint | null {
 
 /** Format wei as PHRS with `dp` decimals, half-up, trailing zeros trimmed. */
 export function formatPhrs(wei: bigint, dp = 4): string {
+  // Clamp dp (bughunt 2026-12-12): dp > 18 made the scale exponent
+  // negative and threw a raw RangeError into the render path.
+  dp = Number.isFinite(dp) ? Math.max(0, Math.min(18, Math.floor(dp))) : 4;
   const neg = wei < 0n;
   const abs = neg ? -wei : wei;
   const scale = 10n ** BigInt(18 - dp);
@@ -451,16 +454,17 @@ export function forecastSim(input: ForecastInput): ForecastResult {
   const horizon = Math.max(1, Math.min(365, Math.floor(input.horizonDays) || 1));
   const ops = Math.max(0, Math.floor(input.opsPerDay) || 0);
   const growthBps = Math.max(-9000, Math.min(10000, Math.floor(input.growthBpsPerDay) || 0));
-  const dailyBurnWei = BigInt(ops) * input.meanCostPerOpWei;
+  const meanCostWei = input.meanCostPerOpWei > 0n ? input.meanCostPerOpWei : 0n;
+  const dailyBurnWei = BigInt(ops) * meanCostWei;
   const assumptions = [
-    `Assumes ${ops} sponsored op(s)/day at a mean settled cost of ${formatPhrs(input.meanCostPerOpWei, 6)} PHRS/op${growthBps !== 0 ? `, growing ${growthBps / 100}%/day` : ', flat'}.`,
+    `Assumes ${ops} sponsored op(s)/day at a mean settled cost of ${formatPhrs(meanCostWei, 6)} PHRS/op${growthBps !== 0 ? `, growing ${growthBps / 100}%/day` : ', flat'}.`,
     'Pharos charges by declared gas limit, so ops declaring larger limits burn the deposit faster than this mean-cost line.',
     'Simulation of typed assumptions only — no chain read, no indexer data, not a guarantee.',
   ];
   if (input.depositWei <= 0n) {
     return {
       status: 'exhausted', dailyBurnWei, horizonSpendWei: 0n,
-      opsSupported: input.meanCostPerOpWei > 0n ? 0n : null,
+      opsSupported: meanCostWei > 0n ? 0n : null,
       exhaustionDay: 0,
       alerts: [50, 75, 90, 100].map((pct) => ({ pct, day: 0 })),
       series: [{ day: 0, cumulativeWei: 0n }],
@@ -525,7 +529,7 @@ export function forecastSim(input: ForecastInput): ForecastResult {
     status,
     dailyBurnWei,
     horizonSpendWei,
-    opsSupported: input.meanCostPerOpWei > 0n ? input.depositWei / input.meanCostPerOpWei : null,
+    opsSupported: meanCostWei > 0n ? input.depositWei / meanCostWei : null,
     exhaustionDay,
     alerts: [50, 75, 90, 100].map((pct) => ({ pct, day: alertDays.get(pct) ?? null })),
     series,
@@ -571,7 +575,11 @@ export function optimizerSim(input: OptimizerSimInput): OptimizerSimResult {
   const ops = Math.max(0, Math.floor(input.opsPerDay) || 0);
   const users = Math.max(1, Math.floor(input.users) || 1);
   const horizon = Math.max(1, Math.min(365, Math.floor(input.horizonDays) || 1));
-  const dailyBurn = BigInt(ops) * input.meanCostPerOpWei;
+  // Negative money inputs are clamped to zero (bughunt 2026-12-12):
+  // recommendations must never be negative caps.
+  const meanCostWei = input.meanCostPerOpWei > 0n ? input.meanCostPerOpWei : 0n;
+  const spentWei = input.spentWei > 0n ? input.spentWei : 0n;
+  const dailyBurn = BigInt(ops) * meanCostWei;
   const horizonSpendWei = dailyBurn * BigInt(horizon);
   const warnings: string[] = [];
 
@@ -579,7 +587,7 @@ export function optimizerSim(input: OptimizerSimInput): OptimizerSimResult {
     {
       field: 'maxSpendPerTx',
       current: input.current.maxSpendPerTxWei,
-      ideal: ceilTo(input.meanCostPerOpWei * 2n, CENTI_PHRS),
+      ideal: ceilTo(meanCostWei * 2n, CENTI_PHRS),
       why: '2.00× the mean settled cost per op, ceiled to 0.01 PHRS — headroom for a pricier op, a hard bound against a drained budget in one call.',
     },
     {
@@ -597,7 +605,7 @@ export function optimizerSim(input: OptimizerSimInput): OptimizerSimResult {
     {
       field: 'sponsorBudget',
       current: input.current.sponsorBudgetWei,
-      ideal: ceilTo(((input.spentWei + horizonSpendWei) * 110n) / 100n, CENTI_PHRS),
+      ideal: ceilTo(((spentWei + horizonSpendWei) * 110n) / 100n, CENTI_PHRS),
       why: '1.10× (already spent + simulated horizon spend) — funds the horizon with 10% headroom, no more idle capital than that.',
     },
   ];
@@ -618,7 +626,7 @@ export function optimizerSim(input: OptimizerSimInput): OptimizerSimResult {
   });
 
   const perTx = input.current.maxSpendPerTxWei;
-  if (perTx !== null && perTx < input.meanCostPerOpWei && input.meanCostPerOpWei > 0n) {
+  if (perTx !== null && perTx < meanCostWei && meanCostWei > 0n) {
     warnings.push('maxSpendPerTx is below the mean cost per op — a typical op would be rejected at validation. Raise the cap or lower declared gas limits.');
   }
   const daily = input.current.dailySpendLimitWei;
@@ -626,10 +634,10 @@ export function optimizerSim(input: OptimizerSimInput): OptimizerSimResult {
     warnings.push('dailySpendLimit is below the simulated daily burn — sponsorship will throttle part-way through each day.');
   }
   const budget = input.current.sponsorBudgetWei;
-  if (budget !== null && budget < input.spentWei + horizonSpendWei) {
+  if (budget !== null && budget < spentWei + horizonSpendWei) {
     warnings.push(`sponsorBudget does not cover spent + ${horizon}-day simulated spend — the policy exhausts before the horizon at this run-rate.`);
   }
-  if (input.meanCostPerOpWei === 0n || ops === 0) {
+  if (meanCostWei === 0n || ops === 0) {
     warnings.push('Mean cost or ops/day is zero, so every recommendation collapses toward zero — enter a realistic run-rate before trusting these caps.');
   }
   return { rows, warnings, horizonSpendWei };

@@ -599,9 +599,21 @@ describe('pre-reservation hashes the FINAL UserOp (Phase 8.3, R1 step b)', () =>
           },
         });
       },
-      waitForUserOperationReceipt: async () => ({
+      waitForUserOperationReceipt: async (userOpHash: Hex) => ({
+        userOpHash,
+        entryPoint: ENTRYPOINT_V07_ADDRESS,
+        sender: SENDER,
+        nonce: 0n,
+        actualGasCost: 100n,
+        actualGasUsed: 100n,
         success: true,
-        receipt: { transactionHash: `0x${'99'.repeat(32)}` as Hex },
+        logs: [],
+        receipt: {
+          transactionHash: `0x${'99'.repeat(32)}` as Hex,
+          blockNumber: 1n,
+          status: 'success' as const,
+          gasUsed: 1_000_000n,
+        },
       }),
     } as unknown as BundlerClient;
 
