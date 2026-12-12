@@ -19,10 +19,10 @@ export type Theme = 'dark' | 'light';
  * token changes there, change it here too. */
 export const DESIGN_TOKENS = {
   dark: {
-    background: '#0C141B',
-    sidebar: '#101C25',
-    surface: '#15232D',
-    elevated: '#1B2C37',
+    background: '#0B0E11',
+    sidebar: '#0D1114',
+    surface: '#12161A',
+    elevated: '#171C21',
     primaryAccent: '#4BC4DE',
     secondaryAccent: '#258FAE',
     mutedTeal: '#55C6A5',
@@ -33,13 +33,13 @@ export const DESIGN_TOKENS = {
     onDanger: '#2B0D0E',
     primaryText: '#F3F8FA',
     secondaryText: '#91A5B0',
-    border: '#293D49',
+    border: '#21282F',
   },
   light: {
-    background: '#EEF3F6',
-    sidebar: '#E7EEF2',
+    background: '#F4F6F8',
+    sidebar: '#ECEFF2',
     surface: '#FFFFFF',
-    elevated: '#E7EEF2',
+    elevated: '#EEF1F4',
     primaryAccent: '#0E6E8C',
     secondaryAccent: '#258FAE',
     mutedTeal: '#55C6A5',
@@ -50,7 +50,7 @@ export const DESIGN_TOKENS = {
     onDanger: '#FFFFFF',
     primaryText: '#10202B',
     secondaryText: '#425A68',
-    border: '#CBD8E0',
+    border: '#D8DEE4',
   },
 } as const;
 
