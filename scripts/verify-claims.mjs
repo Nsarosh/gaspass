@@ -69,7 +69,7 @@ check('demo v6 uploaded, recording counts at HEAD 197068b, current counts disclo
   demoClaim.demo.renderedSdk === '517/517' &&
   demoClaim.demo.renderedApp === '1099/1099' &&
   demoClaim.demo.currentFoundry === '1891/0/0' &&
-  demoClaim.demo.currentSdk === '706/706' &&
-  demoClaim.demo.currentApp === '1168/1168');
+  demoClaim.demo.currentSdk === '748/748' &&
+  demoClaim.demo.currentApp === '1229/1229');
 console.log(`claims: ${pass} pass, ${fail} fail (${claims.claims.length} claims)`);
 process.exit(fail ? 1 : 0);

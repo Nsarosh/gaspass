@@ -1,6 +1,6 @@
 # Changelog — `gaspass-sdk`
 
-## Unreleased
+## 0.1.25 — 2026-12-12
 
 - Standalone reservation/stream write chain identity is no longer
   caller-supplied: `GasPassReservationClient` writes and

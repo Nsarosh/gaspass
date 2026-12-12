@@ -59,16 +59,19 @@ STALE = [
     "1,869 passed",                   # Foundry is 1,891 passed (Round 8)
     "307 exports",                    # API reference is 325 exports (Round 8)
     "0.1.3 prep, unpublished",         # 0.1.3 published 2026-12-12
-    "636/636",                        # SDK is 706/706 (aro-improve)
-    "649/649",                        # SDK is 706/706 (aro-improve)
-    "1,126/1,126",                    # app is 1,168/1,168 (aro-improve)
-    "1,130/1,130",                    # app is 1,168/1,168 (aro-improve)
-    "549/549",                        # SDK is 706/706 (aro-improve)
-    "1,119/1,119",                    # app is 1,168/1,168 (aro-improve)
+    "636/636",                        # SDK is 748/748 (improve2)
+    "649/649",                        # SDK is 748/748 (improve2)
+    "1,126/1,126",                    # app is 1,229/1,229 (improve2)
+    "1,130/1,130",                    # app is 1,229/1,229 (improve2)
+    "549/549",                        # SDK is 748/748 (improve2)
+    "1,119/1,119",                    # app is 1,229/1,229 (improve2)
     "HEAD `13a85b5`",                 # counts current at main f2c8f87
     "Detector feed unwired",          # browser-local live feed is wired
-    "docs now cite 1,130",            # docs cite 1,168
+    "docs now cite 1,130",            # docs cite 1,229
     "npx gaspass-preflight",          # published bin is gaspass-sdk
+    "706/706",                        # SDK is 748/748 (improve2)
+    "1,168/1,168",                    # app is 1,229/1,229 (improve2)
+    "docs now cite 1,168",            # docs cite 1,229
 ]
 
 COUNT_STALE = [t for t in STALE if any(c.isdigit() for c in t)]

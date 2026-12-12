@@ -14,9 +14,9 @@ under per-policy caps, quota dimensions, reservations, and a
 self-defending controller, with reserve-inclusive postOp accounting
 that an evaluator can verify wei-exactly, offline.
 
-**Foundry 1,891 · SDK 706 · app 1,168 · detector 420 · intelligence 59 ·
-monitor 72** (all green at `main` `f2c8f87`; later docs-only
-commits do not move these counts) · **`./judge-repro.sh`**
+**Foundry 1,891 · SDK 748 · app 1,229 · detector 420 · intelligence 59 ·
+monitor 72** (all green 2026-12-12, improve2 integration;
+later docs-only commits do not move these counts) · **`./judge-repro.sh`**
 re-derives the headline claims offline, no keys · **▶ [Demo video v6
 (2:49, captioned)](https://github.com/Nsarosh/gaspass/releases/tag/demo-v6)**
 (recording counts at `197068b` disclosed below; current counts are the
@@ -97,7 +97,7 @@ node scripts/willpay-preview-matrix.mjs   # willPay exact-edge previews (offline
 |---|---|---|
 | Practical usefulness | Preflight CLI + SDK simulate/explain/reconcile; hosted LIVE dashboard with water-level/runway panel; demo v6 | `npm --prefix sdk run preflight -- --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02`; https://nsarosh.github.io/gaspass/ |
 | Boundary verification | ChallengeSponsor A/B + exact/+1-wei edges; op2–op5 I1 wei-exact; willPay preview matrix | `SUBMISSION_PROOF.md` (claim → evidence map); `evidence/claims.json` + `node scripts/verify-claims.mjs`; `docs/WILLPAY_PREVIEW_MATRIX.md` |
-| Independent reproducibility | One-command judge repro (incl. claims step), CI 6 jobs, Foundry 1,891 / SDK 706 / app 1,168 | `./judge-repro.sh`; CI badge above |
+| Independent reproducibility | One-command judge repro (incl. claims step), CI 6 jobs, Foundry 1,891 / SDK 748 / app 1,229 | `./judge-repro.sh`; CI badge above |
 | Honest limits | Native 0x53 own-sponsor NOT live-funded (ledger + undeployed registration-ready sponsor); R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`; no public bundler | `docs/LIMITATIONS.md`; `docs/FAIRNESS_PARALLEL_SAFETY.md` |
 
 ## Evaluator paths — pick your time budget
@@ -106,13 +106,13 @@ node scripts/willpay-preview-matrix.mjs   # willPay exact-edge previews (offline
 |---|---|---|
 | **5 min** | `docs/EVALUATOR_CHECKLIST.md` §"5-minute judge path": boundary table below → `./judge-repro.sh` → spot-check one tx hash → `docs/LIMITATIONS.md` | Exact-edge / +1-wei boundary behaviour, wei-exact reconciliation (and 1-wei tamper → `mismatch`), and the disclosed limits (R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`; no public bundler) |
 | **15 min** | 5-min path + hosted demo https://nsarosh.github.io/gaspass/ (read-only, LIVE-default, UNKNOWN on RPC failure) + `docs/ARCHITECTURE_OVERVIEW.md` + "Deployment and live proof" and "AI Sponsorship Intelligence Suite" below | Live-read trust labelling, singleton/unit/proof/full-stack topologies, op1–op5 accounting, deterministic AI suite (no LLM) |
-| **60 min** | 15-min path + full suites (`docs/QUICKSTART.md` §3: Foundry 1,891/0/0, SDK 706/706, app 1,168/1,168, detector 420/420, intelligence 59/59, monitor 72/72) + `evidence/` packs + `docs/THREAT_MODEL.md` | Every headline number re-run locally; claim-to-source mapping in `EVIDENCE_PACK_INDEX.md` |
+| **60 min** | 15-min path + full suites (`docs/QUICKSTART.md` §3: Foundry 1,891/0/0, SDK 748/748, app 1,229/1,229, detector 420/420, intelligence 59/59, monitor 72/72) + `evidence/` packs + `docs/THREAT_MODEL.md` | Every headline number re-run locally; claim-to-source mapping in `EVIDENCE_PACK_INDEX.md` |
 
 **Demo video currency, stated plainly:** the current demo is v6
 (2:49, linked above), recorded at HEAD `197068b` with Foundry
 1,891/0/0, SDK 517/517, app 1,099/1,099 and npm `gaspass-sdk`
-v0.1.5. Counts have since moved (current: SDK 706, app 1,168,
-npm v0.1.24 at `main` `f2c8f87`), so cite the video's counts only as
+v0.1.5. Counts have since moved (current: SDK 748, app 1,229,
+npm v0.1.24, v0.1.25 staged), so cite the video's counts only as
 recording-time counts, never as current. Demo v5 and earlier remain as
 history only.
 
@@ -583,8 +583,8 @@ the badge above reflects the latest `main` run.
 
 | Suite | Result |
 |---|---|
-| SDK (vitest) | **706/706** (2026-12-12; recount arithmetic in `SUBMISSION_PROOF.md` §6); typecheck, typecheck:examples, build exit 0 |
-| Dashboard app | **1,168/1,168** (20 suites, 2026-12-12; recount arithmetic in `SUBMISSION_PROOF.md` §6); typecheck and production build exit 0; WCAG 2.2 AA on contrast recomputation (no screen-reader session run) |
+| SDK (vitest) | **748/748** (2026-12-12; recount arithmetic in `SUBMISSION_PROOF.md` §6); typecheck, typecheck:examples, build exit 0 |
+| Dashboard app | **1,229/1,229** (21 suites, 2026-12-12; recount arithmetic in `SUBMISSION_PROOF.md` §6); typecheck and production build exit 0; WCAG 2.2 AA on contrast recomputation (no screen-reader session run) |
 | Foundry | **1,891 passed / 0 failed / 0 skipped** (1,891 total, 119 suites, exit 0 — fully green since Phase 8.5.96, +34 Gap 4 GasPassNativeSponsor tests and +48 Gap 2 R-23/streams hardening tests 2026-12-12, +35 native-adapter tests Phase 8.5.97, +29 Day 1 S1-02/03/04 security-fix tests 2026-12-11, +26 Round 4 contracts-deepening tests incl. 4 willPay/native invariants, +13 Round 6 quota-retroactive, +22 Round 8 defender/allowlist/timelock-readiness tests 2026-12-12 (`docs/ROUND4_CONTRACTS_SECURITY.md`, `docs/ROUND8_S1_CONTRACTS.md`); the former 56 failures + 2 skips were test-rig setup and outdated expectations, zero contract bugs — see `docs/FAQ.md`) |
 | Detector (Python) | 420/420 (395 + 15 risk-predictor + 10 score-transparency), intelligence correlation 59/59 (40 + 19 Round 7 adversarial), monitor 72/72 (Candidate B cursor pipeline, 2026-12-11; +2 Day-1 hardening, +11 Round 7 alert-dedupe); adversarial 83/85 with 2 documented expected-fail findings (F3, F7) |
 | Quota proof / adversarial | 16/16 scenarios PASS (53 tests + Anvil real-transaction evidence for 8) |

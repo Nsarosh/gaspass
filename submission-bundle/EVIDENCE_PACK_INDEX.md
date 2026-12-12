@@ -96,7 +96,7 @@ preserved as history, not rewritten.
 |---|---|
 | `UI_DESIGN_SYSTEM.md` | Design system, light + dark themes |
 | `ACCESSIBILITY_REPORT.md` | WCAG 2.2 AA assessment (contrast recomputation; no screen-reader session) |
-| `UI_TEST_REPORT.md` | UI test report (historical counts; current app battery is 1,168/1,168) |
+| `UI_TEST_REPORT.md` | UI test report (historical counts; current app battery is 1,229/1,229) |
 | `DASHBOARD_GUIDE.md`, `app/DASHBOARD_GUIDE.md` | Dashboard guide incl. live UserOps and verification figures |
 | `FRONTEND_ARCHITECTURE.md`, `COMPONENT_INVENTORY.md` | Frontend structure and component inventory |
 | `app/README.md` | App overview |
@@ -137,7 +137,7 @@ Phase 8.5.97 / 8.5.96 / 8.5.89 states)
   ScopedAuthorization fix added 37 scope-enforcement tests; 8.5.96 fixed the
   failures + 2 skips (21 test-rig setup, 35 outdated expectations,
   0 contract bugs; changes only under `tests/`).
-- SDK `npm test` (vitest): **706/706** (2026-12-12; recount in
+- SDK `npm test` (vitest): **748/748** (2026-12-12; recount in
   `SUBMISSION_PROOF.md` §6; bundler live transport unproven), exit 0;
   `typecheck`, `typecheck:examples`, `example:quickstart`, and build
   exit 0.
@@ -154,7 +154,7 @@ Phase 8.5.97 / 8.5.96 / 8.5.89 states)
   last re-evaluated 8.5.80: **5 PASS / 3 PARTIAL / 0 OPEN**; readiness
   then **6 PASS / 0 FAIL / 3 PARTIAL / 2 PASS-with-note** (not re-scored
   at HEAD).
-- App tests: **1,168/1,168** (20 suites; recount in
+- App tests: **1,229/1,229** (21 suites; recount in
   `SUBMISSION_PROOF.md` §6),
   typecheck exit 0,
   build exit 0, WCAG 2.2 AA PASS; 23 overhaul + 6 final screenshots.

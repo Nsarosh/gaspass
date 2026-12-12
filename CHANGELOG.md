@@ -1,6 +1,19 @@
 # CHANGELOG — GasPass
 
-## Improve2 S2 UI/UX polish (branch `improve2-s2-ui`, not yet merged)
+## Improve2 integration (2026-12-12, npm 0.1.25 staged)
+
+- **S1 SDK integrity:** standalone reservation/stream write chain
+  identity is verified live (eth_chainId on both clients, code at
+  unit addresses, coherent bindings, post-mining re-checks);
+  caller-supplied chain identity refused. SDK 706 -> **748/748**
+  (39 files).
+- **S3 docs/competitor:** competitor delta re-check (no movement),
+  judge-path docs currency sweep, doc-claims gate extended.
+- **Counts:** Foundry **1,891/0/0**, SDK **748/748**, app
+  **1,229/1,229** (21 suites). `gaspass-sdk` v0.1.25 staged
+  (v0.1.24 still latest on npm until publish). No form
+  submission, email or spend.
+- **S2 UI/UX polish:**
 
 - **Mobile first screen:** env-bar qualifiers, demo-banner qualifier
   and query fields become disclosures at <=760px (text preserved,
