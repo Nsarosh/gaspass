@@ -48,14 +48,13 @@ session run).
   ledger (Decision parity only, holds no funds, pays no gas, NOT live
   native 0x53 sponsorship; `evidence/native-willpay-adapter/`).
 
-## Headline numbers (Session 4 integration; Foundry/detector labelled)
+## Headline numbers (current at Round 4 integration, 2026-12-12; supersedes Session 4 counts)
 
-- Foundry **1,562 passed / 0 failed / 0 skipped** (105 suites, exit 0,
-  fully green since Phase 8.5.96; the former 56 failures + 2 skips were
-  test-rig setup and outdated expectations, zero contract bugs).
-- SDK **315/315**, app **350/350** (typecheck + build exit 0; SDK
+- Foundry **1,856 passed / 0 failed / 0 skipped** (117 suites, exit 0,
+  fully green since Phase 8.5.96).
+- SDK **445/445**, app **920/920** (typecheck + build exit 0; SDK
   typecheck:examples + offline quickstart also exit 0), detector
-  **426/426**, monitor **57/57** (Candidate B cursor pipeline).
+  **420/420**, intelligence **40/40**, monitor **60/60**.
 - Elite hardening: **42 findings, 34 fixed, 0 CRITICAL / 5 HIGH** remaining
   disclosed. Paymaster runtime **23,520 B** (1,056 B under EIP-170; live
   size re-read via `eth_getCode` in 8.5.85). Realistic QuotaEngine

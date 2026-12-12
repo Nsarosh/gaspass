@@ -28,7 +28,7 @@ This is demonstrably stronger, not production-certified. R-23, live-feed absence
 
 ## 2. Architecture assessment
 
-The full map is in [`docs/phase-8.5.84/ARCHITECTURE_MAP.md`](docs/phase-8.5.84/ARCHITECTURE_MAP.md). Sergeant reports are in the same directory.
+The full map is in [`docs/phase-8.5.84/ARCHITECTURE_MAP.md`](../../docs/phase-8.5.84/ARCHITECTURE_MAP.md). Sergeant reports are in the same directory.
 
 ### On-chain
 

@@ -48,7 +48,7 @@ and limitations: `SUBMISSION_README.md`; evidence index:
 ```bash
 git clone https://github.com/Nsarosh/gaspass && cd gaspass
 ./judge-repro.sh   # Node >= 20.19; one install may need network, then offline
-node scripts/verify-claims.mjs            # prediction→receipt→wei, 11 claims
+node scripts/verify-claims.mjs            # prediction→receipt→wei, 14 claims
 node scripts/willpay-preview-matrix.mjs   # willPay exact-edge previews (offline)
 ```
 
@@ -81,7 +81,7 @@ points. Start from this README, `docs/EVALUATOR_CHECKLIST.md`,
 `EVIDENCE_PACK_INDEX.md`; `docs/README.md` indexes the `docs/` folder.
 Nothing needs to be moved or renamed for evaluation.
 
-![GasPass Overview dashboard — Frost Blue, live chain reads](app/docs/screenshots/frost-live-overview-dark.png)
+![GasPass Overview dashboard — Frost Blue, live chain reads](../app/docs/screenshots/frost-live-overview-dark.png)
 
 *Capture, not current state (2026-12-12, Frost Blue `#4BC4DE` × Deep
 Graphite — see `docs/SCREENSHOTS.md` for the full inventory): Overview

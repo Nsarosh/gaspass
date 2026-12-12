@@ -48,7 +48,7 @@ and limitations: `SUBMISSION_README.md`; evidence index:
 ```bash
 git clone https://github.com/Nsarosh/gaspass && cd gaspass
 ./judge-repro.sh   # Node >= 20.19; one install may need network, then offline
-node scripts/verify-claims.mjs            # prediction→receipt→wei, 11 claims
+node scripts/verify-claims.mjs            # prediction→receipt→wei, 14 claims
 node scripts/willpay-preview-matrix.mjs   # willPay exact-edge previews (offline)
 ```
 
