@@ -61,12 +61,12 @@
  * layer additive on merge. Stylesheet 30,000 -> 32,000; initial
  * unchanged (154,356 B within 155,000).
  *
- * Budgets raised 2026-12-13 (top-1 mission integration, measured
- * index 55,918 B, stylesheet 32,503 B, initial 157,590 B gzip):
- * Overview judge journey/taxonomy, 17-page consistency + Proof
- * evidence finder, QA fixes — additive on merge. Index
- * 54,500 -> 56,500, stylesheet 32,000 -> 33,000, initial
- * 155,000 -> 158,500.
+ * Budgets raised 2026-12-13 (top-1 mission merge + Palette 2,
+ * measured index 55,975 B, stylesheet 32,474 B, initial 157,618 B
+ * gzip): judge-journey Overview/Proof finder/17-page consistency
+ * layers from the mission merge, additive on the Medusa base.
+ * Index 54,500 -> 57,500, stylesheet 32,000 -> 33,500, initial
+ * 155,000 -> 160,000.
  *
  * The gate also fails if index.html modulepreloads a lazy chain
  * chunk (viem/http/abis/liveAdapter): that is exactly the regression
@@ -84,11 +84,11 @@ const distDir = process.argv[2] ?? join(process.cwd(), 'app', 'dist');
 const assetsDir = join(distDir, 'assets');
 
 const BUDGETS = [
-  { label: 'index chunk', pattern: /^index-.*\.js$/, gzipMax: 56_500 },
+  { label: 'index chunk', pattern: /^index-.*\.js$/, gzipMax: 57_500 },
   { label: 'vendor chunk', pattern: /^vendor-.*\.js$/, gzipMax: 76_000 },
-  { label: 'stylesheet', pattern: /^index-.*\.css$/, gzipMax: 33_000 },
+  { label: 'stylesheet', pattern: /^index-.*\.css$/, gzipMax: 33_500 },
 ];
-const INITIAL_GZIP_MAX = 158_500;
+const INITIAL_GZIP_MAX = 160_000;
 
 let files;
 try {

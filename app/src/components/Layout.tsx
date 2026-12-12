@@ -39,6 +39,7 @@ import { Icon, useToast, type IconName } from './ui';
 import { matchShortcut, paletteActionMatches } from '../shortcuts';
 import { GUIDE_SHOW_EVENT, JUDGE_GUIDE_EVENT, JUDGE_GUIDE_STORAGE_KEY, type JudgeGuideRequest } from '../onboarding';
 import { ShortcutsDialog } from './ShortcutsDialog';
+import gaspassLogo from '../assets/gaspass-logo.png';
 
 export type RouteId =
   | 'overview'
@@ -644,7 +645,7 @@ export function Layout({
         }}
       >
         <div className="brand">
-          <span className="brand-mark" aria-hidden="true">G</span>
+          <img className="brand-mark" src={gaspassLogo} alt="" aria-hidden="true" width={38} height={38} />
           <span className="brand-text">
             <span className="brand-name">GasPass</span>
             <br />
