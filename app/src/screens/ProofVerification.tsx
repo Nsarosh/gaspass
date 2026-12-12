@@ -74,6 +74,29 @@ const TABS: { id: TabId; label: string }[] = [
   { id: 'limitations', label: 'Open limitations' },
 ];
 
+/** One-line orientation per tab (top1 S2): what kind of evidence is
+ * on screen and how current it is, stated before the tables so a
+ * reader never has to infer provenance from a badge. */
+const TAB_INTRO: Record<TabId, string> = {
+  deployment: 'What is actually deployed on Atlantic — and, just as explicitly, what is implemented but NOT deployed. Every 20-byte address links to the explorer; ids that are not addresses say so and carry no explorer link.',
+  userops: 'The five real UserOperations and their reserve transactions, with the I1 identity computed from the values. The monitor snapshot at the end is historical (pinned block), not a live feed.',
+  verification: 'Independent checks of the deployment record: VerifyDeployment, B2 provenance, and the D-1–D-10 decision ledger — including REFUTED and NOT PROVEN rows, shown unsoftened.',
+  tests: 'Measured results: contract/SDK/app test counts, gas benchmarks, and contract sizes. Local-build figures are labelled as such and are not deployment claims.',
+  limitations: 'What is limited, accepted as a bound, unavailable, or simply not proven. Read this tab before scoring any other claim on this page.',
+};
+
+/** Evidence-status finder (top1 S2): the five honesty states used
+ * across this record, each pointing at the tab that proves it.
+ * Wording mirrors the underlying records; nothing here upgrades a
+ * state (implemented is not deployed, historical is not live). */
+const EVIDENCE_STATES: { state: string; tone: 'success' | 'info' | 'warning' | 'danger' | 'neutral'; meaning: string; where: string; tab: TabId }[] = [
+  { state: 'Verified', tone: 'success', meaning: 'Deployed on Atlantic and checked: contract addresses, the 5 live UserOps, VerifyDeployment 24 pass / 0 fail / 0 warnings.', where: 'Deployment · Live UserOps · Verification', tab: 'deployment' },
+  { state: 'Implemented, not deployed', tone: 'info', meaning: 'Built and tested locally, with no Atlantic deployment: GasStreamController (streams OFF), TrustRegistry, QuotaEngine, ScopedAuthorization.', where: 'Deployment (Not deployed rows) · Tests & gas', tab: 'tests' },
+  { state: 'Historical', tone: 'neutral', meaning: 'True at a pinned moment, not current state: the monitor snapshot (block 34,357,252, 2026-12-11 ~04:04 Dhaka).', where: 'Live UserOps (snapshot card)', tab: 'userops' },
+  { state: 'Limited / accepted bound', tone: 'warning', meaning: 'Works within a disclosed bound: MED-1 (B-1:1, owner decision), no public bundler or indexer, fully-configured QuotaEngine stipend overflows.', where: 'Open limitations', tab: 'limitations' },
+  { state: 'Unavailable / not proven', tone: 'danger', meaning: 'No evidence exists yet: D-6 NOT PROVEN, D-3 REFUTED, live PostOpRevertReason decoding, detector-inferred D2 episodes.', where: 'Verification (D-1–D-10) · Open limitations', tab: 'verification' },
+];
+
 const DECISION_TONE: Record<string, 'success' | 'warning' | 'danger' | 'neutral' | 'info'> = {
   P: 'success',
   C: 'warning',
@@ -283,7 +306,21 @@ export function ProofVerification() {
         </span>
       </div>
 
+      <section className="proof-finder no-print" aria-label="How to read this evidence record">
+        <h2 className="proof-finder-title">How to read this record — five evidence states</h2>
+        <div className="proof-finder-grid">
+          {EVIDENCE_STATES.map((e) => (
+            <button key={e.state} type="button" className="proof-state" onClick={() => selectTab(e.tab)} aria-label={`${e.state} — open the ${TABS.find((t) => t.id === e.tab)?.label} tab`}>
+              <Badge tone={e.tone}>{e.state}</Badge>
+              <span className="proof-state-meaning">{e.meaning}</span>
+              <span className="proof-state-where">Find it: {e.where} →</span>
+            </button>
+          ))}
+        </div>
+      </section>
+
       <Tabs ariaLabel="Proof and verification sections" idPrefix="proof" tabs={TABS} value={tab} onChange={selectTab} />
+      <p className="proof-tab-intro" role="note">{TAB_INTRO[tab]}</p>
 
       {tab === 'deployment' ? (
         <div role="tabpanel" id="proof-panel-deployment" aria-labelledby="proof-tab-deployment" tabIndex={0}>
@@ -297,7 +334,8 @@ export function ProofVerification() {
                 <dt>Commit</dt>
                 <dd>
                   <code className="mono">{REPO_FACTS.deployedCommitShort}</code>{' '}
-                  <span className="muted mono" style={{ fontSize: 11.5 }}>{REPO_FACTS.deployedCommit}</span>
+                  <span className="muted mono" style={{ fontSize: 11.5 }}>{REPO_FACTS.deployedCommit}</span>{' '}
+                  <CopyButton value={REPO_FACTS.deployedCommit} label="Copy commit" />
                 </dd>
                 <dt>Verified</dt><dd><Badge tone="success">verified: true</Badge></dd>
                 <dt>Singleton deposit</dt><dd className="num">5 ether EntryPoint deposit + 1 ether stake / 86,400 s</dd>
@@ -321,26 +359,35 @@ export function ProofVerification() {
               <table className="data proof-ops premium-table">
                 <thead><tr><th scope="col">Contract</th><th scope="col">Address</th><th scope="col">Note</th><th scope="col"><span className="sr-only">Explorer link</span></th></tr></thead>
                 <tbody>
-                  {DEPLOYMENT_CONTRACTS.map((row) => (
+                  {DEPLOYMENT_CONTRACTS.map((row) => {
+                    // A 32-byte policy id is not a 20-byte address: it
+                    // must not be labelled "Deployed" or sent to the
+                    // explorer's /address/ route (top1 S2 fix — the
+                    // link previously resolved to the explorer root).
+                    const isAddress = row.address !== null && /^0x[0-9a-fA-F]{40}$/.test(row.address);
+                    return (
                     <tr key={row.contract} className={row.address ? undefined : 'is-absent'}>
                       <td>
                         <strong>{row.contract}</strong>
-                        <div className={`dv-status ${row.address ? 'ok' : 'na'}`}>{row.address ? 'Deployed' : 'Not deployed'}</div>
+                        <div className={`dv-status ${isAddress ? 'ok' : 'na'}`}>{isAddress ? 'Deployed' : row.address ? 'Policy ID (bytes32) — not an address' : 'Not deployed'}</div>
                       </td>
-                      <td className="mono">{row.address ?? '— (not deployed)'}</td>
+                      <td className="mono hash-cell">{row.address ?? '— (not deployed)'}</td>
                       <td>{row.note}</td>
                       <td>
-                        {row.address ? (
-                          <>
-                            <a href={explorerAddress(row.address)} target="_blank" rel="noreferrer" aria-label={`View ${row.contract} ${row.address} on the Pharos Atlantic explorer (opens in a new tab)`}>Explorer ↗</a>{' '}
+                        {isAddress && row.address ? (
+                          <span className="hash-actions">
+                            <a href={explorerAddress(row.address)} target="_blank" rel="noreferrer" aria-label={`View ${row.contract} ${row.address} on the Pharos Atlantic explorer (opens in a new tab)`}>Explorer ↗</a>
                             <CopyButton value={row.address} label="Copy" />
-                          </>
+                          </span>
+                        ) : row.address ? (
+                          <CopyButton value={row.address} label="Copy ID" />
                         ) : (
                           <Badge tone="neutral">Not deployed</Badge>
                         )}
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -387,7 +434,10 @@ export function ProofVerification() {
                       <td>
                         <strong>{op.tag}</strong>
                         <div className="muted" style={{ fontSize: 12 }}>{op.paymasterKind} paymaster · nonce {op.nonce}</div>
-                        <div className="muted" style={{ fontSize: 12 }}>UserOp {op.userOpHash.slice(0, 10)}…{op.userOpHash.slice(-6)}</div>
+                        <div className="muted hash-line" style={{ fontSize: 12 }}>
+                          <span>UserOp <span className="mono">{op.userOpHash.slice(0, 10)}…{op.userOpHash.slice(-6)}</span></span>
+                          <CopyButton value={op.userOpHash} label="Copy UserOp hash" />
+                        </div>
                       </td>
                       <td className="mono">
                         <a href={explorerTxUrl(op.handleOpsTx.hash)} target="_blank" rel="noreferrer">
@@ -419,13 +469,7 @@ export function ProofVerification() {
             </div>
             <p className="secondary" style={{ fontSize: 12.5, marginTop: 10 }}>
               op1: FailedOp(0, “AA95 out of gas”) — forge estimated the bundle tx at 650,378 gas but the op
-              declared 1,170,000 gas; proven by eth_call replay with zero live PHRS. Reserve txs: op2{' '}
-              <a href={explorerTxUrl(LIVE_OPS[1].reserveTx.hash)} target="_blank" rel="noreferrer">{LIVE_OPS[1].reserveTx.hash.slice(0, 10)}…</a>{' '}
-              (336,727 gas), op3{' '}
-              <a href={explorerTxUrl(LIVE_OPS[2].reserveTx.hash)} target="_blank" rel="noreferrer">{LIVE_OPS[2].reserveTx.hash.slice(0, 10)}…</a>{' '}
-              (285,439 gas), op4{' '}
-              <a href={explorerTxUrl(LIVE_OPS[3].reserveTx.hash)} target="_blank" rel="noreferrer">{LIVE_OPS[3].reserveTx.hash.slice(0, 10)}…</a>{' '}
-              (342,358 gas). op4 executed execute(ReferenceApp, 0, run(1)) after the unit policy allowlist
+              declared 1,170,000 gas; proven by eth_call replay with zero live PHRS. op4 executed execute(ReferenceApp, 0, run(1)) after the unit policy allowlist
               was set to exactly ReferenceApp / 0xa444f5e9; transport was direct EntryPoint.handleOps —
               no bundler claim. Native willPay adapter 0x044636D5c9C8c1d8061FACBBa4722183f3242DfA is
               deployed as a parity-only policy ledger (holds no funds, pays no gas; not live native
@@ -434,7 +478,29 @@ export function ProofVerification() {
           </Card>
 
           <Card className="section-gap">
-            <CardHead index="02" eyebrow="Accounting identity" title="I1 accounting — realised + unspent reserve = settled cost" sub="Computed from the values, never a hardcoded PASS" />
+            <CardHead index="02" eyebrow="Reserve transactions" title="Reserve transactions — all five" sub="Each op reserved quota in its own transaction before handleOps. Full hashes are copyable; every link opens that transaction on the Pharos Atlantic explorer." right={<Badge tone="info">Verified record</Badge>} />
+            <div className="table-wrap">
+              <table className="data proof-ops premium-table">
+                <thead><tr><th scope="col">Op</th><th scope="col">Reserve tx</th><th scope="col" className="num">Block</th><th scope="col" className="num">Gas used</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
+                <tbody>
+                  {LIVE_OPS.map((op) => (
+                    <tr key={op.tag}>
+                      <td><strong>{op.tag}</strong></td>
+                      <td className="mono hash-cell">
+                        <a href={explorerTxUrl(op.reserveTx.hash)} target="_blank" rel="noreferrer" aria-label={`View ${op.tag} reserve transaction ${op.reserveTx.hash} on the Pharos Atlantic explorer (opens in a new tab)`}>{op.reserveTx.hash}</a>
+                      </td>
+                      <td className="num">{op.reserveTx.block.toLocaleString('en-US')}</td>
+                      <td className="num">{op.reserveTx.gasUsed.toLocaleString('en-US')}</td>
+                      <td><CopyButton value={op.reserveTx.hash} label="Copy reserve tx" /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+
+          <Card className="section-gap">
+            <CardHead index="03" eyebrow="Accounting identity" title="I1 accounting — realised + unspent reserve = settled cost" sub="Computed from the values, never a hardcoded PASS" />
             <ReconciliationPanel
               provenance={RECORD_PROV}
               rows={reconciliationRows}
@@ -455,7 +521,7 @@ export function ProofVerification() {
 
           <div className="grid cols-2 section-gap">
             <Card>
-              <CardHead index="03" eyebrow="Cost" title="Worst-case vs settled vs realised" sub="Per-op cost comparison (gwei) — measured values" />
+              <CardHead index="04" eyebrow="Cost" title="Worst-case vs settled vs realised" sub="Per-op cost comparison (gwei) — measured values" />
               <CostComparisonChart
                 provenance={RECORD_PROV}
                 ops={LIVE_OPS.map((op) => ({
@@ -467,7 +533,7 @@ export function ProofVerification() {
               />
             </Card>
             <Card>
-              <CardHead index="04" eyebrow="Reconciliation" title="Wallet A reconciliation" sub="Whole live run — wei-exact, discrepancy 0" />
+              <CardHead index="05" eyebrow="Reconciliation" title="Wallet A reconciliation" sub="Whole live run — wei-exact, discrepancy 0" />
               <dl className="kv">
                 <dt>Balance before</dt><dd className="num">{wallet.balanceBeforeWei.toLocaleString('en-US')} wei</dd>
                 <dt>Balance after</dt><dd className="num">{wallet.balanceAfterWei.toLocaleString('en-US')} wei</dd>
