@@ -1,5 +1,35 @@
 # CHANGELOG — GasPass
 
+## Round 25 FINAL improvement + npm 0.1.23 (2026-12-12)
+
+- **Gap hunt:** Gmail — still no organizer reply (only the sent
+  cohort_50 email; checked 2026-12-12 ~13:16 Asia/Dhaka).
+  Competitor web check: Pharos agent/RWA gas-sponsorship framing
+  unchanged, no public Track 1 submission delta found.
+  Highest-value gap was decision-input integrity in our own pure
+  sponsor-decision trio: a typo'd optional key (`reservdWei`) in
+  `forecastSponsorshipRunway` / `optimizeSponsorshipPolicy` /
+  `assessSponsorRisk` was silently dropped — effective balance and
+  runway overstated, budget floor ignored, critical deposit
+  coverage downgraded to UNKNOWN. Above-uint256 evidence amounts
+  fabricated arithmetic, a balance above the stated initial
+  budget claimed 0% utilization + healthy, and the `format*`
+  renderers rendered tampered objects as fact.
+- **Fix (SDK + app mirror):** unknown keys refuse in all three
+  inputs (incl. samples/current/attempts/provenance), evidence
+  amounts must fit uint256, balance-above-budget utilization and
+  alerts stay unknown with a top-up note, spent-above-budget is
+  disclosed, contradictory risk evidence stays critical and is
+  disclosed, and format renderers validate their object.
+  +13 SDK tests (636 -> 649, 37 files), +4 app sponsor-risk
+  mirror checks (app 1,126 -> 1,130).
+- **`gaspass-sdk` v0.1.23** published on npm as latest
+  (owner-approved patch; SDK changed), registry-verified +
+  clean-install smoke. Counts: Foundry **1,891/0/0**,
+  SDK **649/649**, app **1,130/1,130**, demo v6. Final report
+  `reports/10H_FINAL_REPORT.md` brought current A–N through
+  Round 25. No form submission, email, spend or deployment.
+
 ## Round 24 proactive improvement + npm 0.1.22 (2026-12-12)
 
 - **Gap hunt:** Gmail — still no organizer reply (only the sent

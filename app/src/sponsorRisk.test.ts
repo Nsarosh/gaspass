@@ -179,5 +179,19 @@ const frWithHistory = sponsorRiskFromReads({ ...baseReads, failureRate: { perSec
 check('R7 history still judges failure-rate when both present',
   byId(frWithHistory, 'failure-rate').level === 'low');
 
+// Round 25 decision-input integrity (app mirror of SDK).
+const throwsRisk = (fn: () => unknown): boolean => {
+  try { fn(); return false; } catch { return true; }
+};
+check('R25 typo evidence key refuses (reservdWei)',
+  throwsRisk(() => assessSponsorRisk({ depositWei: 100n, reservdWei: 10000n } as never)));
+check('R25 above-uint256 evidence refuses',
+  throwsRisk(() => assessSponsorRisk({ depositWei: 1n << 256n, reservedWei: 1n })));
+const contra = assessSponsorRisk({ paymasterLive: true, paymasterPaused: true });
+check('R25 contradictory live/paused stays critical + disclosed',
+  contra.overallLevel === 'critical' && contra.notes.join(' ').includes('Contradictory evidence'));
+check('R25 formatter refuses tampered assessment',
+  throwsRisk(() => formatSponsorRiskAssessment({ ...contra, overallLevel: 'safe' } as never)));
+
 console.log(`sponsorRisk: ${passed} passed, ${failed} failed`);
 if (failed) throw new Error(failed + ' sponsorRisk test(s) failed');

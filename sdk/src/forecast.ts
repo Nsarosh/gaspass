@@ -28,7 +28,12 @@
  *   not a negative balance.
  */
 import { ValidationError } from './errors.js';
-import { assertNonNegativeBigint, assertPositiveBigint } from './validation.js';
+import {
+  assertNoUnknownKeys,
+  assertNonNegativeBigint,
+  assertPositiveBigint,
+  assertUint256Amount,
+} from './validation.js';
 
 export const SECONDS_PER_DAY = 86_400n;
 /** Default budget-alert thresholds (bps), mirroring hosted Gas Manager practice. */
@@ -137,16 +142,23 @@ function validateThresholds(raw: readonly number[] | undefined): number[] {
 export function forecastSponsorshipRunway(
   input: ForecastSponsorshipRunwayInput,
 ): SponsorshipRunwayForecast {
-  if (input === null || typeof input !== 'object') {
+  if (input === null || typeof input !== 'object' || Array.isArray(input)) {
     throw new ValidationError('forecastSponsorshipRunway input must be an object.');
   }
-  const availableWei = assertNonNegativeBigint(input.availableWei, 'availableWei');
+  // Round 25: a typo'd `reservdWei` was silently dropped, overstating
+  // the effective balance and runway. Unknown keys refuse.
+  assertNoUnknownKeys(input, 'forecastSponsorshipRunway input', [
+    'availableWei', 'reservedWei', 'initialBudgetWei', 'samples',
+    'plannedOpsPerDay', 'expectedCostPerOpWei', 'nowSeconds',
+    'horizonSeconds', 'alertThresholdsBps',
+  ]);
+  const availableWei = assertUint256Amount(input.availableWei, 'availableWei');
   const reservedWei =
-    input.reservedWei === undefined ? 0n : assertNonNegativeBigint(input.reservedWei, 'reservedWei');
+    input.reservedWei === undefined ? 0n : assertUint256Amount(input.reservedWei, 'reservedWei');
   const initialBudgetWei =
     input.initialBudgetWei === undefined
       ? null
-      : assertPositiveBigint(input.initialBudgetWei, 'initialBudgetWei');
+      : assertUint256Amount(input.initialBudgetWei, 'initialBudgetWei', { positive: true });
   const nowSeconds = assertNonNegativeBigint(input.nowSeconds, 'nowSeconds');
   const horizonSeconds =
     input.horizonSeconds === undefined
@@ -159,7 +171,7 @@ export function forecastSponsorshipRunway(
   const expectedCostPerOpWei =
     input.expectedCostPerOpWei === undefined
       ? null
-      : assertPositiveBigint(input.expectedCostPerOpWei, 'expectedCostPerOpWei');
+      : assertUint256Amount(input.expectedCostPerOpWei, 'expectedCostPerOpWei', { positive: true });
   const thresholds = validateThresholds(input.alertThresholdsBps);
 
   const notes: string[] = [
@@ -187,8 +199,12 @@ export function forecastSponsorshipRunway(
     let total = 0n;
     const costs: bigint[] = [];
     for (const [i, s] of samples.entries()) {
-      const ts = assertNonNegativeBigint(s?.timestampSeconds, `samples[${i}].timestampSeconds`);
-      const cost = assertNonNegativeBigint(s?.costWei, `samples[${i}].costWei`);
+      if (s === null || typeof s !== 'object' || Array.isArray(s)) {
+        throw new ValidationError(`samples[${i}] must be an object { timestampSeconds, costWei }.`);
+      }
+      assertNoUnknownKeys(s, `samples[${i}]`, ['timestampSeconds', 'costWei']);
+      const ts = assertNonNegativeBigint(s.timestampSeconds, `samples[${i}].timestampSeconds`);
+      const cost = assertUint256Amount(s.costWei, `samples[${i}].costWei`);
       if (ts > nowSeconds) {
         throw new ValidationError(
           `samples[${i}].timestampSeconds (${ts}) is after nowSeconds (${nowSeconds}); future spend cannot be observed history.`,
@@ -271,7 +287,16 @@ export function forecastSponsorshipRunway(
   // ---- utilization + alerts ------------------------------------------------
   let utilizationBps: number | null = null;
   const alerts: RunwayAlert[] = [];
-  if (initialBudgetWei !== null) {
+  if (initialBudgetWei !== null && effectiveAvailableWei > initialBudgetWei) {
+    // Round 25: balance above the stated initial budget means a
+    // top-up or mismatched reads (different policy/block). Claiming
+    // 0% utilization + healthy from those figures is false; budget
+    // utilization and alerts stay unknown until the budget figure
+    // is updated to include the top-up.
+    notes.push(
+      'Effective balance exceeds initialBudgetWei (top-up or mismatched reads): utilization and budget alerts are unknown, not 0%. Update initialBudgetWei to include any top-up.',
+    );
+  } else if (initialBudgetWei !== null) {
     const consumed =
       effectiveAvailableWei >= initialBudgetWei ? 0n : initialBudgetWei - effectiveAvailableWei;
     utilizationBps = Number((consumed * 10_000n) / initialBudgetWei);
@@ -282,7 +307,7 @@ export function forecastSponsorshipRunway(
         // Balance level at which this threshold is crossed.
         const balanceAtThreshold =
           (initialBudgetWei * BigInt(10_000 - thresholdBps)) / 10_000n;
-        if (effectiveAvailableWei > balanceAtThreshold) {
+        if (effectiveAvailableWei >= balanceAtThreshold) {
           projectedAtSeconds =
             nowSeconds +
             ((effectiveAvailableWei - balanceAtThreshold) * SECONDS_PER_DAY) / burnWeiPerDay;
@@ -362,6 +387,48 @@ export function forecastSponsorshipRunway(
 
 /** One-line human summary; unknown figures render as "unknown", never 0. */
 export function formatRunwayForecast(f: SponsorshipRunwayForecast): string {
+  // Round 25: never render a tampered/foreign forecast object as fact
+  // (negative runway, >100% utilization, invented status).
+  if (f === null || typeof f !== 'object') {
+    throw new ValidationError('formatRunwayForecast expects a forecast object.');
+  }
+  if (!['exhausted', 'critical', 'warning', 'healthy', 'unknown'].includes(f.status)) {
+    throw new ValidationError(`forecast.status is not a known runway status: ${String(f.status)}.`);
+  }
+  if (!['high', 'medium', 'low', 'unknown'].includes(f.confidence)) {
+    throw new ValidationError(`forecast.confidence is not a known confidence: ${String(f.confidence)}.`);
+  }
+  if (!['observed', 'planned', 'max(observed,planned)', 'none'].includes(f.burnBasis)) {
+    throw new ValidationError(`forecast.burnBasis is not a known burn basis: ${String(f.burnBasis)}.`);
+  }
+  for (const [name, v] of [
+    ['runwaySeconds', f.runwaySeconds],
+    ['opsRemaining', f.opsRemaining],
+  ] as const) {
+    if (v !== null) assertNonNegativeBigint(v, `forecast.${name}`);
+  }
+  if (
+    f.utilizationBps !== null &&
+    (!Number.isInteger(f.utilizationBps) || f.utilizationBps < 0 || f.utilizationBps > 10_000)
+  ) {
+    throw new ValidationError(
+      `forecast.utilizationBps must be an integer in 0..10000 or null, got: ${String(f.utilizationBps)}.`,
+    );
+  }
+  if (f.nextAlert !== null) {
+    const a = f.nextAlert;
+    if (
+      typeof a !== 'object' ||
+      !Number.isInteger(a.thresholdBps) ||
+      a.thresholdBps < 1 ||
+      a.thresholdBps > 10_000 ||
+      typeof a.crossed !== 'boolean' ||
+      (a.projectedAtSeconds !== null &&
+        (typeof a.projectedAtSeconds !== 'bigint' || a.projectedAtSeconds < 0n))
+    ) {
+      throw new ValidationError('forecast.nextAlert is malformed; refusing to render it.');
+    }
+  }
   // BigInt-exact centi-days (R2-S1): Number(runwaySeconds) loses
   // precision and switches to exponential notation for huge runways
   // (e.g. a near-uint256 balance at 1 wei/day), rendering a wrong or

@@ -77,6 +77,19 @@ function assertPositiveBigint(value: unknown, name: string): bigint {
   return v;
 }
 
+const MAX_UINT256 = (1n << 256n) - 1n;
+
+/** Round 25 mirror of SDK assertNoUnknownKeys / assertUint256Amount. */
+function assertNoUnknownKeys(value: object, label: string, allowed: readonly string[]): void {
+  for (const key of Object.keys(value)) {
+    if (!allowed.includes(key)) {
+      throw new Error(
+        `${label} has unknown option "${key}" (allowed: ${allowed.join(', ')}); refusing to silently ignore it — check for a typo.`,
+      );
+    }
+  }
+}
+
 /** Where the evidence came from. Rendered verbatim; never upgraded. */
 export interface SponsorRiskProvenance {
   /** e.g. 'on-chain reads', 'dated record', 'demo sample reads'. */
@@ -192,9 +205,10 @@ function ratioBps(numerator: bigint, denominator: bigint): number {
 type Opt = bigint | null | undefined;
 
 function optBigint(value: Opt, name: string): bigint | null {
-  return value === null || value === undefined
-    ? null
-    : assertNonNegativeBigint(value, name);
+  if (value === null || value === undefined) return null;
+  const v = assertNonNegativeBigint(value, name);
+  if (v > MAX_UINT256) throw new Error(`${name} exceeds uint256, got: ${v.toString()}.`);
+  return v;
 }
 
 function optBool(value: boolean | null | undefined, name: string): boolean | null {
@@ -242,8 +256,18 @@ function unknownDraft(
  * see module header for the honesty rules and threshold table.
  */
 export function assessSponsorRisk(input: AssessSponsorRiskInput): SponsorRiskAssessment {
-  if (input === null || typeof input !== 'object') {
+  if (input === null || typeof input !== 'object' || Array.isArray(input)) {
     throw new Error('assessSponsorRisk input must be an object.');
+  }
+  // Round 25: a typo'd evidence key (`reservdWei`) was silently
+  // dropped, turning a critical coverage read into UNKNOWN and
+  // flattering the overall level. Unknown keys refuse.
+  assertNoUnknownKeys(input, 'assessSponsorRisk input', ['paymasterLive','paymasterPaused','depositWei','reservedWei','reservedScope','budgetTotalWei','budgetSpentWei','defenderConfigured','defenderTripped','defenderHalted','spendRateWeiPerSecond','spendRateThresholdWeiPerSecond','failedAttempts','totalAttempts','reconciledOps','mismatchedOps','observedAtSeconds','nowSeconds','staleAfterSeconds','provenance']);
+  if (input.provenance !== undefined) {
+    if (input.provenance === null || typeof input.provenance !== 'object' || Array.isArray(input.provenance)) {
+      throw new Error('provenance must be an object { source, detail? }.');
+    }
+    assertNoUnknownKeys(input.provenance, 'provenance', ['source', 'detail']);
   }
   const T = SPONSOR_RISK_THRESHOLDS;
   const provenance: SponsorRiskProvenance = input.provenance ?? {
@@ -295,6 +319,24 @@ export function assessSponsorRisk(input: AssessSponsorRiskInput): SponsorRiskAss
     throw new Error(
       `failedAttempts (${failedAttempts}) exceeds totalAttempts (${totalAttempts}); the window counts are inconsistent.`,
     );
+  }
+
+  // Round 25 contradictory evidence pairs: these cannot coexist in
+  // one consistent read set (isLive() is false when paused or when
+  // the defender is halted; an unconfigured defender cannot trip).
+  // The affected indicators already judge critical (fail-safe), so
+  // do not throw — a dashboard must not crash on a read race — but
+  // disclose the contradiction instead of asserting one side as
+  // unqualified fact.
+  const contradictions: string[] = [];
+  if (paymasterLive === true && paymasterPaused === true) {
+    contradictions.push('paymasterLive=true with paymasterPaused=true');
+  }
+  if (paymasterLive === true && defenderHalted === true) {
+    contradictions.push('paymasterLive=true with defenderHalted=true');
+  }
+  if (defenderConfigured === false && (defenderTripped === true || defenderHalted === true)) {
+    contradictions.push('defenderConfigured=false with defenderTripped/defenderHalted=true');
   }
 
   const drafts: Draft[] = [];
@@ -625,6 +667,11 @@ export function assessSponsorRisk(input: AssessSponsorRiskInput): SponsorRiskAss
     'No numeric reputation score is computed: levels are per-indicator judgements against stated thresholds, and a critical indicator is never averaged away.',
     'UNKNOWN means not read / not observable from the supplied evidence — never zero, never healthy.',
   ];
+  if (contradictions.length > 0) {
+    notes.push(
+      `Contradictory evidence (${contradictions.join('; ')}): reads may come from different blocks — re-read at the same block. Affected indicators are judged critical meanwhile.`,
+    );
+  }
   if (overallLevel === 'unknown' && worstKnownLevel === 'low') {
     notes.push(
       `Every judged indicator is low, but ${unknownIndicators.length} indicator(s) are unknown (${unknownIndicators.join(', ')}), so overall risk is UNKNOWN, not low.`,
@@ -661,6 +708,19 @@ export function assessSponsorRisk(input: AssessSponsorRiskInput): SponsorRiskAss
 
 /** One-line summary; unknown stays "UNKNOWN", never a score. */
 export function formatSponsorRiskAssessment(a: SponsorRiskAssessment): string {
+  // Round 25: refuse to render a tampered/foreign assessment
+  // (invented level, impossible completeness counts).
+  if (
+    a === null || typeof a !== 'object' ||
+    !['low', 'moderate', 'elevated', 'critical', 'unknown'].includes(a.overallLevel) ||
+    !['high', 'medium', 'low'].includes(a.confidence) ||
+    a.completeness === null || typeof a.completeness !== 'object' ||
+    !Number.isInteger(a.completeness.known) || a.completeness.known < 0 ||
+    !Number.isInteger(a.completeness.total) || a.completeness.total < a.completeness.known ||
+    !Array.isArray(a.drivers) || !Array.isArray(a.unknownIndicators)
+  ) {
+    throw new Error('formatSponsorRiskAssessment expects a well-formed assessment; refusing to render it.');
+  }
   const drivers = a.drivers.length > 0 ? a.drivers.join(',') : 'none';
   const unknown = a.unknownIndicators.length > 0 ? a.unknownIndicators.join(',') : 'none';
   return (

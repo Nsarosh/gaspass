@@ -1,5 +1,28 @@
 # Changelog — `gaspass-sdk`
 
+## 0.1.23 — 2026-12-12
+
+- Decision-input integrity for the pure sponsor-decision trio
+  (`forecastSponsorshipRunway`, `optimizeSponsorshipPolicy`,
+  `assessSponsorRisk`): a typo'd optional key (`reservdWei`,
+  `spentWei`, a current-limit or attempts key, a sample/provenance
+  key) was silently dropped, so runway, recommendations and risk
+  rested on figures the caller never stated and flattered the
+  sponsor — unknown keys now refuse (shared
+  `assertNoUnknownKeys`). Evidence wei/count amounts must fit
+  uint256 (`assertUint256Amount`). A forecast balance above the
+  stated `initialBudgetWei` (top-up or mismatched reads) leaves
+  utilization/alerts unknown instead of clamping to 0% healthy;
+  spent-above-finite-budget is disclosed in optimizer notes;
+  contradictory sponsor-risk evidence (live+paused,
+  unconfigured-but-tripped defender) stays critical and is
+  disclosed, never asserted as unqualified fact. The
+  `formatRunwayForecast` / `formatPolicyOptimization` /
+  `formatSponsorRiskAssessment` renderers refuse tampered objects
+  (negative runway, >100% utilization, flipped
+  `appliesAutomatically`, invented levels). +13 tests
+  (SDK 636 -> 649, 37 files).
+
 ## 0.1.22 — 2026-12-12
 
 - Inspection read integrity + paused-stream quota fix:

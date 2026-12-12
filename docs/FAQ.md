@@ -17,7 +17,7 @@ testnet (chain ID **688689**), built on the canonical ERC-4337
 EntryPoint v0.7.0 at `0x0000000071727De22E5E9d8BAf0edAc6f37da032`.
 It is contracts (`contracts/`) + a TypeScript SDK (`sdk/`, published
 on npm as [`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk)
-v0.1.22) + a read-only dashboard (`app/`) + a read-only
+v0.1.23) + a read-only dashboard (`app/`) + a read-only
 Python detector/monitor (`detector/`). A sponsor funds a paymaster
 policy; user operations are sponsored under per-policy caps, quota
 dimensions, reservations, and a self-defending controller, with
@@ -202,7 +202,7 @@ deployment are unchanged. That does not mean the contracts are
 proven bug-free — only that this suite, as written, now passes in
 full; the open limitations below (R-23, QuotaEngine, MED-1 bound)
 stand exactly as before. The other suites are green as measured:
-SDK **636/636**, dashboard app **1,126/1,126**, detector **420/420**,
+SDK **649/649**, dashboard app **1,130/1,130**, detector **420/420**,
 intelligence **59/59**, monitor **72/72** (provenance and commands: `README.md` "Test
 evidence", `docs/QUICKSTART.md` §3). The submission bundle is 136
 files (`submission-bundle/MANIFEST.md`).
@@ -346,7 +346,7 @@ no transaction), and the SDK guides (preflight, reconcile, simulation,
 explainability, integration, forecast, policy optimizer, and
 ERC-7677 paymaster RPC — `PAYMASTER_RPC.md`).
 Registry/paymaster addresses are config, never hardcoded defaults;
-the SDK never takes a raw private key. v0.1.22 is the published
+the SDK never takes a raw private key. v0.1.23 is the published
 version (latest on the registry, clean-install + `npx
 gaspass-sdk` Decision 0 verified 2026-12-12).
 

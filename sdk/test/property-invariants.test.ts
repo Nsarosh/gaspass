@@ -134,14 +134,23 @@ describe('forecast invariants (property)', () => {
         expect(f.p95CostPerOpWei!).toBeLessThanOrEqual(hi);
       }
 
-      // Utilization + alerts are internally consistent.
-      expect(f.utilizationBps).not.toBeNull();
-      expect(f.utilizationBps!).toBeGreaterThanOrEqual(0);
-      expect(f.utilizationBps!).toBeLessThanOrEqual(10_000);
+      // Utilization + alerts are internally consistent. Round 25:
+      // effective balance above the stated initial budget (top-up /
+      // mismatched reads) leaves utilization unknown with no alerts,
+      // never a clamped 0%.
+      if (f.effectiveAvailableWei > input.initialBudgetWei) {
+        expect(f.utilizationBps).toBeNull();
+        expect(f.alerts).toEqual([]);
+        expect(f.nextAlert).toBeNull();
+      } else {
+        expect(f.utilizationBps).not.toBeNull();
+        expect(f.utilizationBps!).toBeGreaterThanOrEqual(0);
+        expect(f.utilizationBps!).toBeLessThanOrEqual(10_000);
+      }
       const thresholds = f.alerts.map((a) => a.thresholdBps);
       expect(thresholds).toEqual([...thresholds].sort((a, b) => a - b));
       for (const a of f.alerts) {
-        expect(a.crossed).toBe(f.utilizationBps! >= a.thresholdBps);
+        expect(a.crossed).toBe(f.utilizationBps !== null && f.utilizationBps >= a.thresholdBps);
         if (a.crossed) expect(a.projectedAtSeconds).toBeNull();
         if (a.projectedAtSeconds !== null) {
           expect(a.projectedAtSeconds).toBeGreaterThanOrEqual(NOW);
@@ -168,7 +177,9 @@ describe('forecast invariants (property)', () => {
         expect(richer.runwaySeconds).toBeGreaterThanOrEqual(f.runwaySeconds);
       }
       expect(richer.opsRemaining!).toBeGreaterThanOrEqual(f.opsRemaining!);
-      expect(richer.utilizationBps!).toBeLessThanOrEqual(f.utilizationBps!);
+      if (f.utilizationBps !== null && richer.utilizationBps !== null) {
+        expect(richer.utilizationBps).toBeLessThanOrEqual(f.utilizationBps);
+      }
 
       const text = formatRunwayForecast(f);
       expect(text).not.toMatch(/NaN|Infinity|undefined/);

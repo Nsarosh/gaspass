@@ -41,7 +41,12 @@ import {
   type SponsorshipRunwayForecast,
   type SponsorshipSpendSample,
 } from './forecast.js';
-import { assertNonNegativeBigint, assertPositiveBigint } from './validation.js';
+import {
+  assertNoUnknownKeys,
+  assertNonNegativeBigint,
+  assertPositiveBigint,
+  assertUint256Amount,
+} from './validation.js';
 
 /** Default headroom over observed evidence for a recommended cap (1.25x). */
 export const DEFAULT_OPTIMIZER_HEADROOM_BPS = 12_500;
@@ -171,7 +176,7 @@ interface CurrentLimit {
 
 function readCurrent(raw: bigint | undefined, name: string): CurrentLimit {
   if (raw === undefined) return { value: null, unlimited: false, known: false };
-  const v = assertNonNegativeBigint(raw, name);
+  const v = assertUint256Amount(raw, name);
   return v === 0n
     ? { value: null, unlimited: true, known: true }
     : { value: v, unlimited: false, known: true };
@@ -184,17 +189,30 @@ function readCurrent(raw: bigint | undefined, name: string): CurrentLimit {
 export function optimizeSponsorshipPolicy(
   input: OptimizeSponsorshipPolicyInput,
 ): SponsorshipPolicyOptimization {
-  if (input === null || typeof input !== 'object') {
+  if (input === null || typeof input !== 'object' || Array.isArray(input)) {
     throw new ValidationError('optimizeSponsorshipPolicy input must be an object.');
   }
-  if (input.current === null || typeof input.current !== 'object') {
+  // Round 25: a typo'd `reservdWei`/`spentWei` or current-limit key
+  // was silently dropped, so recommendations rested on a balance /
+  // budget floor the caller never stated. Unknown keys refuse.
+  assertNoUnknownKeys(input, 'optimizeSponsorshipPolicy input', [
+    'current', 'availableWei', 'reservedWei', 'spentWei', 'samples',
+    'perUserSpendWei', 'attempts', 'plannedOpsPerDay',
+    'expectedCostPerOpWei', 'nowSeconds', 'horizonDays', 'headroomBps',
+    'perUserHeadroomBps', 'bindingRejectionBps',
+  ]);
+  if (input.current === null || typeof input.current !== 'object' || Array.isArray(input.current)) {
     throw new ValidationError('optimizeSponsorshipPolicy input.current must be an object.');
   }
-  const availableWei = assertNonNegativeBigint(input.availableWei, 'availableWei');
+  assertNoUnknownKeys(input.current, 'optimizeSponsorshipPolicy input.current', [
+    'maxSpendPerTxWei', 'perUserCapWei', 'dailySpendLimitWei',
+    'dailyTxLimit', 'sponsorBudgetWei',
+  ]);
+  const availableWei = assertUint256Amount(input.availableWei, 'availableWei');
   const reservedWei =
-    input.reservedWei === undefined ? 0n : assertNonNegativeBigint(input.reservedWei, 'reservedWei');
+    input.reservedWei === undefined ? 0n : assertUint256Amount(input.reservedWei, 'reservedWei');
   const spentWei =
-    input.spentWei === undefined ? null : assertNonNegativeBigint(input.spentWei, 'spentWei');
+    input.spentWei === undefined ? null : assertUint256Amount(input.spentWei, 'spentWei');
   const nowSeconds = assertNonNegativeBigint(input.nowSeconds, 'nowSeconds');
   const horizonDays =
     input.horizonDays === undefined
@@ -226,18 +244,19 @@ export function optimizeSponsorshipPolicy(
       throw new ValidationError('perUserSpendWei must be an array of bigint wei amounts.');
     }
     perUserSpend = input.perUserSpendWei.map((v, i) =>
-      assertNonNegativeBigint(v, `perUserSpendWei[${i}]`),
+      assertUint256Amount(v, `perUserSpendWei[${i}]`),
     );
     if (perUserSpend.length === 0) perUserSpend = null;
   }
 
   let rejectionRateBps: number | null = null;
   if (input.attempts !== undefined) {
-    if (input.attempts === null || typeof input.attempts !== 'object') {
+    if (input.attempts === null || typeof input.attempts !== 'object' || Array.isArray(input.attempts)) {
       throw new ValidationError('attempts must be an object { accepted, rejected }.');
     }
-    const accepted = assertNonNegativeBigint(input.attempts.accepted, 'attempts.accepted');
-    const rejected = assertNonNegativeBigint(input.attempts.rejected, 'attempts.rejected');
+    assertNoUnknownKeys(input.attempts, 'attempts', ['accepted', 'rejected']);
+    const accepted = assertUint256Amount(input.attempts.accepted, 'attempts.accepted');
+    const rejected = assertUint256Amount(input.attempts.rejected, 'attempts.rejected');
     const total = accepted + rejected;
     rejectionRateBps = total === 0n ? null : Number((rejected * 10_000n) / total);
   }
@@ -271,6 +290,14 @@ export function optimizeSponsorshipPolicy(
   }
 
   const finiteBudget = current.sponsorBudget.value;
+  if (spentWei !== null && finiteBudget !== null && spentWei > finiteBudget) {
+    // Possible when a budget cap was lowered after spend (or reads
+    // are mismatched); either way it must be stated, not absorbed
+    // into a silent raise recommendation.
+    notes.push(
+      `Spent ${spentWei} wei already exceeds the current finite sponsor budget ${finiteBudget} wei (cap lowered after spend, or mismatched reads): re-read both at the same block before applying any budget change.`,
+    );
+  }
   const capAtBudget = (value: bigint): { value: bigint; capped: boolean } =>
     finiteBudget !== null && value > finiteBudget
       ? { value: finiteBudget, capped: true }
@@ -451,6 +478,27 @@ export function optimizeSponsorshipPolicy(
 
 /** One-line-per-field human summary; unknowns render as "unknown", never 0. */
 export function formatPolicyOptimization(o: SponsorshipPolicyOptimization): string {
+  // Round 25: refuse to render a tampered/foreign optimization
+  // (invented action, negative cap, appliesAutomatically flipped).
+  if (o === null || typeof o !== 'object' || !Array.isArray(o.recommendations)) {
+    throw new ValidationError('formatPolicyOptimization expects an optimization object.');
+  }
+  if (o.appliesAutomatically !== false || o.requiresOwnerApproval !== true) {
+    throw new ValidationError(
+      'optimization safety flags are not appliesAutomatically=false / requiresOwnerApproval=true; refusing to render it.',
+    );
+  }
+  for (const r of o.recommendations) {
+    if (
+      r === null || typeof r !== 'object' ||
+      !['maxSpendPerTx', 'perUserCap', 'dailySpendLimit', 'dailyTxLimit', 'sponsorBudget'].includes(r.field) ||
+      !['tighten', 'raise', 'keep', 'unknown'].includes(r.action) ||
+      (r.current !== null && (typeof r.current !== 'bigint' || r.current < 0n)) ||
+      (r.recommended !== null && (typeof r.recommended !== 'bigint' || r.recommended < 0n))
+    ) {
+      throw new ValidationError('optimization contains a malformed recommendation; refusing to render it.');
+    }
+  }
   const lines = o.recommendations.map((r) => {
     const cur = r.currentUnlimited ? 'unlimited' : r.current === null ? 'unknown' : r.current.toString();
     const rec = r.recommended === null ? '-' : r.recommended.toString();

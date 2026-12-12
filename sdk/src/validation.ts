@@ -190,6 +190,48 @@ export function assertPositiveBigint(value: unknown, name: string): bigint {
   return v;
 }
 
+/**
+ * Reject unknown option keys (Rounds 15/18/19/24 typo-guard pattern,
+ * shared Round 25). A misspelled optional field (`reservdWei`) must
+ * never be silently dropped: in decision inputs that omission reads
+ * as "zero / not reserved / not spent" and flatters the result.
+ */
+export function assertNoUnknownKeys(
+  value: object,
+  label: string,
+  allowed: readonly string[],
+): void {
+  for (const key of Object.keys(value)) {
+    if (!allowed.includes(key)) {
+      throw new ValidationError(
+        `${label} has unknown option "${key}" (allowed: ${allowed.join(', ')}); refusing to silently ignore it — check for a typo.`,
+        { details: { [label]: key } },
+      );
+    }
+  }
+}
+
+/**
+ * Wei/count amount that must fit the on-chain `uint256` it describes
+ * (Round 25). Above-uint256 figures cannot exist on-chain; accepting
+ * them fabricates runway/coverage arithmetic no balance can back.
+ */
+export function assertUint256Amount(
+  value: unknown,
+  name: string,
+  opts: { positive?: boolean } = {},
+): bigint {
+  const v = opts.positive
+    ? assertPositiveBigint(value, name)
+    : assertNonNegativeBigint(value, name);
+  if (v > MAX_UINT256) {
+    throw new ValidationError(`${name} exceeds uint256, got: ${v.toString()}.`, {
+      details: { [name]: v.toString() },
+    });
+  }
+  return v;
+}
+
 /** Validate an HTTP(S) URL (bundler URL, RPC URL). */
 export function assertHttpUrl(value: unknown, name: string): string {
   if (typeof value !== 'string') {

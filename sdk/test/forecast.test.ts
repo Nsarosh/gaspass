@@ -228,14 +228,20 @@ describe('forecastSponsorshipRunway — utilization & alerts', () => {
     expect(f.confidence).toBe('unknown');
   });
 
-  it('balance above initial budget (top-up) clamps utilization to 0', () => {
+  it('balance above initial budget (top-up) leaves utilization unknown, not 0 (Round 25)', () => {
+    // Previously clamped to 0% + healthy: a balance above the stated
+    // budget means a top-up or mismatched reads, so 0% is a false
+    // claim. Utilization/alerts stay unknown until the budget
+    // figure includes the top-up.
     const f = forecastSponsorshipRunway({
       availableWei: 3n * PROS,
       initialBudgetWei: PROS,
       nowSeconds: NOW,
     });
-    expect(f.utilizationBps).toBe(0);
-    expect(f.alerts.every((a) => !a.crossed)).toBe(true);
+    expect(f.utilizationBps).toBeNull();
+    expect(f.alerts).toEqual([]);
+    expect(f.nextAlert).toBeNull();
+    expect(f.notes.join(' ')).toContain('exceeds initialBudgetWei');
   });
 
   it('custom thresholds are sorted and honoured', () => {
