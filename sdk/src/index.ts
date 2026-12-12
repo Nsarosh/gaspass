@@ -38,6 +38,10 @@
  *   sdk/POLICY_OPTIMIZER.md): recommendation-only quota/cap tuning from
  *   observed usage via the forecast engine — pure/offline, never
  *   auto-modifies a limit, owner approval always required.
+ * - Sponsor risk indicators (`assessSponsorRisk`, sdk/SPONSOR_RISK.md):
+ *   explainable per-indicator risk levels from supplied evidence only —
+ *   no numeric reputation score, missing evidence is UNKNOWN, and
+ *   overall `low` requires complete evidence.
  * - Config types + verified Atlantic defaults (`PHAROS_ATLANTIC_CHAIN_ID`,
  *   `ENTRYPOINT_V07_ADDRESS`, `pharosAtlanticChain`).
  *
@@ -371,3 +375,18 @@ export type {
   RecommendationAction,
   SponsorshipPolicyOptimization,
 } from './policyOptimizer.js';
+
+export {
+  SPONSOR_RISK_INDICATOR_IDS,
+  SPONSOR_RISK_THRESHOLDS,
+  assessSponsorRisk,
+  formatSponsorRiskAssessment,
+} from './sponsorRisk.js';
+export type {
+  AssessSponsorRiskInput,
+  SponsorRiskAssessment,
+  SponsorRiskIndicator,
+  SponsorRiskIndicatorId,
+  SponsorRiskLevel,
+  SponsorRiskProvenance,
+} from './sponsorRisk.js';

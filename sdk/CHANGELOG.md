@@ -1,5 +1,16 @@
 # Changelog — `gaspass-sdk`
 
+## Unreleased
+
+- Explainable sponsor trust/risk indicators (`assessSponsorRisk`,
+  `formatSponsorRiskAssessment`, `SPONSOR_RISK.md`): eight
+  per-indicator levels (paymaster liveness, deposit coverage, budget
+  utilization, defender protection, spend velocity, failure rate,
+  settlement integrity, evidence freshness) judged only from supplied
+  evidence against stated thresholds. No numeric reputation score;
+  missing evidence is UNKNOWN, never healthy; overall `low` requires
+  complete evidence. Pure/offline.
+
 ## 0.1.2 — 2026-12-12
 
 - ERC-7677 paymaster web-service adapter (`createPaymasterRpcHandler`,
