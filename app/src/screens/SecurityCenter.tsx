@@ -312,7 +312,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
   );
 
   return (
-    <div>
+    <div className="route-screen">
       <div className="page-head">
         <h1>Security Center</h1>
         <p>Security operations: dated monitor snapshot (2026-12-11), defender reads, detector/fallback availability, and attack replay. The live browser-local detector feed runs on Sponsor/AI Intelligence, not here.</p>
@@ -833,7 +833,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
             <div className="table-wrap">
               <table className="data">
                 <thead>
-                  <tr><th scope="col">Code</th><th scope="col">Category</th><th scope="col">What it means</th><th scope="col">Contract errors</th><th scope="col">Source</th><th scope="col">Step</th></tr>
+                  <tr><th scope="col">Code</th><th scope="col">Category</th><th scope="col">What it means</th><th scope="col" className="num-right">Contract errors</th><th scope="col">Source</th><th scope="col">Step</th></tr>
                 </thead>
                 <tbody>
                   {refFiltered.map((r) => {

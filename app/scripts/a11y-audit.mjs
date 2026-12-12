@@ -49,7 +49,20 @@ const ROUTES = routesIdx >= 0
       // Unknown hash: the honest 404 is a route too (improve2 S2).
       'bogus-route',
     ];
-const VIEWPORTS = [
+// --widths 1440,1280,1024,768,375 overrides the viewport set (owner
+// QC matrix); heights scale down with width, <=768 counts as mobile.
+const widthsIdx = process.argv.indexOf('--widths');
+const VIEWPORTS = widthsIdx >= 0
+  ? process.argv[widthsIdx + 1].split(',').map((w) => {
+      const width = Number(w);
+      return {
+        name: `w${width}`,
+        width,
+        height: width >= 1024 ? 900 : width >= 768 ? 1024 : 812,
+        mobile: width <= 768,
+      };
+    })
+  : [
   { name: 'desktop', width: 1440, height: 900, mobile: false },
   { name: 'mobile', width: 390, height: 844, mobile: true },
   // 360px is the narrowest common Android width; 390 alone missed
@@ -58,7 +71,7 @@ const VIEWPORTS = [
   // 320px is the WCAG 1.4.10 reflow width (1280px at 400% zoom);
   // 360 alone left the narrowest reflow case unmeasured (uiux-s3).
   { name: 'mobile320', width: 320, height: 700, mobile: true },
-];
+    ];
 
 if (!existsSync(join(distDir, 'index.html'))) {
   console.error('a11y-audit: app/dist missing — run `npm --prefix app run build` first.');

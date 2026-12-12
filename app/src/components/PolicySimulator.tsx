@@ -213,7 +213,7 @@ export function PolicySimulator({ policy, quota, wallet, evaluatedAt, demo }: Pr
             <div className="table-scroll mt-7" tabIndex={0} role="region" aria-label="Boundary checks (scrollable table)">
             <table className="data">
               <thead>
-                <tr><th scope="col">Boundary</th><th scope="col">Status</th><th scope="col">Current</th><th scope="col">Limit</th><th scope="col">Remaining</th><th scope="col">Explanation / remediation</th></tr>
+                <tr><th scope="col">Boundary</th><th scope="col">Status</th><th scope="col" className="num-right">Current</th><th scope="col" className="num-right">Limit</th><th scope="col" className="num-right">Remaining</th><th scope="col">Explanation / remediation</th></tr>
               </thead>
               <tbody>
                 {result.checks.map((c) => (

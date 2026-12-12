@@ -158,7 +158,7 @@ function StreamsOffPanel() {
         <div className="table-wrap">
           <table className="data">
             <thead>
-              <tr><th scope="col">Operation</th><th scope="col">Block</th><th scope="col">Transaction</th><th scope="col">Settled (base)</th><th scope="col">Stream portion</th><th scope="col">Fallback status</th></tr>
+              <tr><th scope="col">Operation</th><th scope="col" className="num-right">Block</th><th scope="col">Transaction</th><th scope="col" className="num-right">Settled (base)</th><th scope="col" className="num-right">Stream portion</th><th scope="col">Fallback status</th></tr>
             </thead>
             <tbody>
               {settled.map((op) => {
@@ -253,7 +253,7 @@ export function Streams({ adapter, query, refreshTick }: ScreenProps) {
     (controller === null || controller.toLowerCase() === ZERO_ADDRESS);
 
   return (
-    <div>
+    <div className="route-screen">
       <div className="page-head">
         <h1>Gas Streams</h1>
         <p>Stream lifecycle — honestly OFF on the live deployment; demo stream labelled as sample data.</p>

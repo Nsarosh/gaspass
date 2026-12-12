@@ -223,7 +223,7 @@ export function RunwayPlanner({
                     Sensitivity — same ceilings and volume, cost per op varied
                   </caption>
                   <thead>
-                    <tr><th scope="col">Scenario</th><th scope="col">Cost / op</th><th scope="col">Full days</th><th scope="col">Horizon top-up</th></tr>
+                    <tr><th scope="col">Scenario</th><th scope="col" className="num-right">Cost / op</th><th scope="col" className="num-right">Full days</th><th scope="col" className="num-right">Horizon top-up</th></tr>
                   </thead>
                   <tbody>
                     {sensitivity.map((row) => (

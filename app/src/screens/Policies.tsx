@@ -152,7 +152,7 @@ export function Policies({ adapter, query, refreshTick }: ScreenProps) {
   }, [quota.data, current]);
 
   return (
-    <div>
+    <div className="route-screen">
       <div className="page-head">
         <h1>Policy Engine</h1>
         <p>Policy table and draft workflow — inspect, draft, review the diff, copy JSON; applying needs the sponsor wallet.</p>
@@ -326,7 +326,7 @@ export function Policies({ adapter, query, refreshTick }: ScreenProps) {
                 </p>
               ) : (
                 <table className="data table-compact">
-                  <thead><tr><th scope="col">Field</th><th scope="col">{createMode ? 'Template' : 'Current'}</th><th scope="col">Draft</th></tr></thead>
+                  <thead><tr><th scope="col">Field</th><th scope="col" className="num-right">{createMode ? 'Template' : 'Current'}</th><th scope="col" className="num-right">Draft</th></tr></thead>
                   <tbody>
                     {changes.map((c) => (
                       <tr key={c.field}>

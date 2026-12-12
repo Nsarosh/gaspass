@@ -57,7 +57,7 @@ export function Settings({
   ];
 
   return (
-    <div>
+    <div className="route-screen">
       <div className="page-head">
         <h1>Settings</h1>
         <p>Data source, network, and appearance.</p>

@@ -30,7 +30,7 @@ export function Entitlements({ adapter, query, refreshTick }: ScreenProps) {
   const eligible = e?.valid && e.authorized && (policy.data?.active ?? false);
 
   return (
-    <div>
+    <div className="route-screen">
       <div className="page-head">
         <h1>Entitlements</h1>
         <p>GasPassNFT entitlement validity and sponsorship eligibility.</p>
