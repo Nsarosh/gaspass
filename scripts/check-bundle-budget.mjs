@@ -56,6 +56,11 @@
  * route editorial primitives, additive on merge. Stylesheet
  * 27,000 -> 30,000, initial 150,000 -> 155,000.
  *
+ * Stylesheet raised 2026-12-13 (Medusa instrument design, measured
+ * 30,942 B gzip): pale-aqua/deep-teal token system + mono gauge-card
+ * layer additive on merge. Stylesheet 30,000 -> 32,000; initial
+ * unchanged (154,356 B within 155,000).
+ *
  * The gate also fails if index.html modulepreloads a lazy chain
  * chunk (viem/http/abis/liveAdapter): that is exactly the regression
  * where a manual-chunk change silently put all of viem back into
@@ -74,7 +79,7 @@ const assetsDir = join(distDir, 'assets');
 const BUDGETS = [
   { label: 'index chunk', pattern: /^index-.*\.js$/, gzipMax: 54_500 },
   { label: 'vendor chunk', pattern: /^vendor-.*\.js$/, gzipMax: 76_000 },
-  { label: 'stylesheet', pattern: /^index-.*\.css$/, gzipMax: 30_000 },
+  { label: 'stylesheet', pattern: /^index-.*\.css$/, gzipMax: 32_000 },
 ];
 const INITIAL_GZIP_MAX = 155_000;
 
