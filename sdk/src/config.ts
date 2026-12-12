@@ -339,7 +339,9 @@ export function resolveConfig(config: GasPassInitConfig): ResolvedGasPassConfig 
 
   let initCode: Hex | undefined;
   if (config.initCode !== undefined) {
-    if (typeof config.initCode !== 'string' || !isHex(config.initCode) || size(config.initCode) < 20) {
+    // Even length too (S2 hunt): odd hex is not a byte string and
+    // splitInitCode/encoders would silently shift factoryData.
+    if (typeof config.initCode !== 'string' || !isHex(config.initCode) || config.initCode.length % 2 !== 0 || size(config.initCode) < 20) {
       throw new ConfigurationError(
         'initCode must be 0x-prefixed hex of at least 20 bytes (factory address ++ factoryData).',
       );

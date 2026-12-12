@@ -1086,7 +1086,7 @@ export class GasPassInspector {
     if (this.config.streamControllerAddress === undefined) return 'controller-not-configured';
     const controller = this.config.streamControllerAddress;
     const code = await getCode(this.client, { address: controller });
-    if (code !== undefined && !isHex(code)) return 'controller-invalid';
+    if (code !== undefined && (!isHex(code) || code.length % 2 !== 0)) return 'controller-invalid';
     if (code === undefined || code === '0x') return 'controller-not-configured';
     let cancelled: boolean;
     try {
@@ -1411,8 +1411,10 @@ export class GasPassInspector {
     const chainId = chainIdRaw;
     const hasCode = async (address: Address): Promise<boolean> => {
       const code = await getCode(this.client, { address });
-      if (code !== undefined && !isHex(code)) {
-        throw shapeError(`eth_getCode for ${address} (expected hex, got ${typeof code})`);
+      if (code !== undefined && (!isHex(code) || code.length % 2 !== 0)) {
+        // Odd-length hex ('0x1') is not bytecode (S2 hunt): size()
+        // rounding made it read as deployed code.
+        throw shapeError(`eth_getCode for ${address} (expected even-length hex, got ${typeof code})`);
       }
       return code !== undefined && code !== '0x' && code.length > 2;
     };

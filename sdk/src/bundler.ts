@@ -772,6 +772,16 @@ export class BundlerClient {
         details: { userOpHash: hash },
       });
     }
+    if (r.success === true && tx.status === '0x0') {
+      // A successful UserOp is included by a successful handleOps
+      // transaction; success over a reverted bundle tx contradicts
+      // itself (S2 hunt). success:false + 0x1 is the normal inner
+      // revert and stays valid.
+      throw new BundlerError(
+        'Bundler returned a contradictory UserOp receipt (success:true but the including transaction reverted); refusing to report the op as landed.',
+        { details: { userOpHash: hash } },
+      );
+    }
     return {
       userOpHash: receiptHash,
       entryPoint: parseBundlerAddress(r.entryPoint, 'receipt.entryPoint'),

@@ -590,6 +590,14 @@ export async function buildUnsignedUserOp(
   if (factoryParts.factory !== undefined) {
     try {
       const code = await getCode(publicClient, { address: cfg.accountAddress });
+      if (code !== undefined && code !== '0x' && code.length % 2 !== 0) {
+        // Odd-length hex is not bytecode (S2 hunt): a malformed RPC
+        // answer must not read as "already deployed" and silently
+        // drop the initCode the account needs to exist.
+        throw new ConfigurationError(
+          `eth_getCode for account ${cfg.accountAddress} returned malformed (odd-length) hex; refusing to decide initCode from it.`,
+        );
+      }
       if (code !== undefined && code !== '0x') {
         factoryParts = { factory: undefined, factoryData: undefined };
       }

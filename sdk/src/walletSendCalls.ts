@@ -38,7 +38,7 @@
  *   use a different envelope; guessing at it would risk sending a
  *   batch the wallet interprets differently than the app intended.
  */
-import { isHex, size, toHex, type Address, type Hex } from 'viem';
+import { isHex, toHex, type Address, type Hex } from 'viem';
 import { PHAROS_ATLANTIC_CHAIN_ID } from './config.js';
 import { GasPassError, GasPassErrorCode, ValidationError } from './errors.js';
 import { buildPaymasterServiceCapability } from './paymasterRpc.js';
@@ -602,7 +602,7 @@ export async function getSponsoredCallsStatus(
         isRecord(receipt) &&
         typeof receipt.transactionHash === 'string' &&
         isHex(receipt.transactionHash) &&
-        size(receipt.transactionHash) === 32
+        receipt.transactionHash.length === 66
       ) {
         // One hash per transaction: a wallet repeating a receipt must
         // not make the app count one execution as several. Hashes are

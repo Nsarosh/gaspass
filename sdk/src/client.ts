@@ -68,6 +68,7 @@ import { checkpointLinkedStream, type LinkedStreamCheckpoint } from './stream.js
 import {
   assertExpiry,
   assertMinedReceipt,
+  assertNoUnknownKeys,
   assertNonZeroAddress,
   assertTransactionHash,
   redactUrlForDisplay,
@@ -245,6 +246,9 @@ export class GasPass {
     if (options !== undefined && (options === null || typeof options !== 'object' || Array.isArray(options))) {
       throw new ConfigurationError('activate() expects an options object { user?, expiry? }.');
     }
+    // Typo guard (S2 hunt): { expiryy } silently defaulted expiry to
+    // 0 = authorization NEVER expires.
+    if (options !== undefined) assertNoUnknownKeys(options, 'activate() options', ['user', 'expiry']);
     const user = options?.user === undefined ? this.cfg.accountAddress : assertNonZeroAddress(options.user, 'user');
     const expiry = options?.expiry === undefined ? 0n : assertExpiry(options.expiry, 'expiry');
 
@@ -454,6 +458,7 @@ export class GasPass {
     if (options !== undefined && (options === null || typeof options !== 'object' || Array.isArray(options))) {
       throw new ConfigurationError('execute() options must be an object { reserve? }.');
     }
+    if (options !== undefined) assertNoUnknownKeys(options, 'execute() options', ['reserve']);
     if (options?.reserve !== undefined && typeof options.reserve !== 'boolean') {
       throw new ConfigurationError('execute() options.reserve must be a boolean.');
     }
@@ -549,13 +554,13 @@ export class GasPass {
       chainId = await this.publicClient.getChainId();
     } catch (err) {
       throw new ConfigurationError(
-        `Could not reach the RPC at ${this.cfg.rpcUrl} to verify the chain. Check the URL and network access.`,
+        `Could not reach the RPC at ${redactUrlForDisplay(this.cfg.rpcUrl)} to verify the chain. Check the URL and network access.`,
         { cause: err },
       );
     }
     if (chainId !== this.cfg.chainId) {
       throw new ConfigurationError(
-        `RPC at ${this.cfg.rpcUrl} reports chain ID ${chainId}, but the config expects ${this.cfg.chainId}. Refusing to continue on the wrong chain.`,
+        `RPC at ${redactUrlForDisplay(this.cfg.rpcUrl)} reports chain ID ${chainId}, but the config expects ${this.cfg.chainId}. Refusing to continue on the wrong chain.`,
         { details: { reported: chainId, expected: this.cfg.chainId } },
       );
     }
@@ -571,7 +576,7 @@ export class GasPass {
       } catch (err) {
         throw new ConfigurationError(`Could not read code at ${name} address ${address}.`, { cause: err });
       }
-      if (code === undefined || code === '0x') {
+      if (code === undefined || code === '0x' || code.length % 2 !== 0) {
         throw new ConfigurationError(
           `${name} address ${address} holds no code on chain ${this.cfg.chainId}. Deploy the contract first, or fix sponsorshipProvider.${name === 'EntryPoint v0.7.0' ? 'entryPointAddress' : name === 'GasPassRegistry' ? 'registryAddress' : 'paymasterAddress'}. (EntryPoint default is the canonical Atlantic address ${ENTRYPOINT_V07_ADDRESS}.)`,
         );

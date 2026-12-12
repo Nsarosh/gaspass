@@ -183,8 +183,10 @@ describe('bundler response validation (adversarial bundler)', () => {
     vi.stubGlobal('fetch', async () => {
       throw new Error('connect ECONNREFUSED');
     });
-    const b = new BundlerClient('https://user:secretpass@bundler.example:8443/rpc?apiKey=SECRETKEY');
-    await expect(b.supportedEntryPoints()).rejects.toThrow(/bundler\.example:8443\/rpc/);
+    // Path-carried keys (/v2/<key>) must not leak either (S2 hunt):
+    // display form is scheme//host only.
+    const b = new BundlerClient('https://user:secretpass@bundler.example:8443/v2/SECRETKEY?apiKey=x');
+    await expect(b.supportedEntryPoints()).rejects.toThrow(/bundler\.example:8443/);
     await expect(b.supportedEntryPoints()).rejects.not.toThrow(/secretpass|SECRETKEY/);
   });
 });

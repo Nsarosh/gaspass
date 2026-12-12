@@ -115,6 +115,7 @@ import {
   assertExpiry,
   assertHex,
   assertMinedReceipt,
+  assertNoUnknownKeys,
   assertNonNegativeBigint,
   assertNonZeroAddress,
   assertNonZeroBytes32,
@@ -313,6 +314,13 @@ export function buildPolicyFromTemplate(
   if (bindings === null || typeof bindings !== 'object') {
     throw new ConfigurationError('buildPolicyFromTemplate expects a bindings object.');
   }
+  // Typo guards (S2 hunt): a misspelled bindings/overrides key was
+  // silently dropped — `maxSpendPerTxx: 1n` left the template's
+  // looser cap in place while the sponsor believed theirs applied.
+  assertNoUnknownKeys(bindings, 'buildPolicyFromTemplate bindings', [
+    'sponsor', 'paymaster', 'allowedTargets', 'allowedSelectors',
+    'entitlementTokenId', 'overrides',
+  ]);
   if (!Array.isArray(bindings.allowedTargets) || !Array.isArray(bindings.allowedSelectors)) {
     throw new ConfigurationError('bindings.allowedTargets / allowedSelectors must be arrays.');
   }
@@ -330,18 +338,36 @@ export function buildPolicyFromTemplate(
       `Unknown policy template ${JSON.stringify(templateName)}. Known templates: ${Object.keys(POLICY_TEMPLATES).join(', ')}.`,
     );
   }
+  if (bindings.overrides !== undefined) {
+    assertNoUnknownKeys(bindings.overrides, 'buildPolicyFromTemplate overrides', [
+      'maxGasPerTx', 'maxCallGasLimit', 'maxVerificationGasLimit',
+      'maxPreVerificationGas', 'maxSpendPerTx', 'perUserCap',
+      'sponsorBudget', 'txCountCap', 'dailyTxLimit', 'dailySpendLimit',
+      'windowSeconds', 'maxTxPerWindow', 'requiresReservation', 'expiry',
+    ]);
+  }
   const caps: PolicyTemplateCaps = { ...template.caps, ...(bindings.overrides ?? {}) };
   const sponsor = assertNonZeroAddress(bindings.sponsor, 'bindings.sponsor');
   const paymaster = assertNonZeroAddress(bindings.paymaster, 'bindings.paymaster');
+  // Registry bounds (SponsorshipPolicy._validateAllowlist): at most
+  // 64 entries each, no zero selector — fail here, not on-chain.
+  if (bindings.allowedTargets.length > 64 || bindings.allowedSelectors.length > 64) {
+    throw new ConfigurationError(
+      'bindings.allowedTargets / allowedSelectors hold at most 64 entries each (registry MAX_ALLOWED_TARGETS / MAX_ALLOWED_SELECTORS).',
+    );
+  }
   const seenTargets = new Set<string>();
+  const allowedTargets: Address[] = [];
   for (const [i, target] of bindings.allowedTargets.entries()) {
     const checked = assertNonZeroAddress(target, `bindings.allowedTargets[${i}]`);
     if (seenTargets.has(checked.toLowerCase())) {
       throw new ConfigurationError(`bindings.allowedTargets contains duplicate ${checked}.`);
     }
     seenTargets.add(checked.toLowerCase());
+    allowedTargets.push(checked);
   }
   const seenSelectors = new Set<string>();
+  const allowedSelectors: Hex[] = [];
   for (const [i, selector] of bindings.allowedSelectors.entries()) {
     assertHex(selector, `bindings.allowedSelectors[${i}]`);
     if (selector.length !== 10) {
@@ -349,10 +375,16 @@ export function buildPolicyFromTemplate(
         `bindings.allowedSelectors[${i}] ${selector} is not a 4-byte selector (expected 0x + 8 hex chars).`,
       );
     }
+    if (selector.toLowerCase() === '0x00000000') {
+      throw new ConfigurationError(
+        `bindings.allowedSelectors[${i}] must not be the zero selector (registry ZeroAllowedSelector).`,
+      );
+    }
     if (seenSelectors.has(selector.toLowerCase())) {
       throw new ConfigurationError(`bindings.allowedSelectors contains duplicate ${selector}.`);
     }
     seenSelectors.add(selector.toLowerCase());
+    allowedSelectors.push(selector.toLowerCase() as Hex);
   }
   assertPositiveBigint(caps.maxGasPerTx, 'maxGasPerTx');
   for (const field of ['maxCallGasLimit', 'maxVerificationGasLimit', 'maxPreVerificationGas'] as const) {
@@ -421,8 +453,11 @@ export function buildPolicyFromTemplate(
     dailySpendLimit: caps.dailySpendLimit,
     windowSeconds: caps.windowSeconds,
     maxTxPerWindow: caps.maxTxPerWindow,
-    allowedTargets: bindings.allowedTargets,
-    allowedSelectors: bindings.allowedSelectors,
+    // Copies of the validated/normalized lists (S2 hunt): returning
+    // the caller's arrays let a post-build mutation rewrite the
+    // allowlist that was actually validated.
+    allowedTargets,
+    allowedSelectors,
     expiry: caps.expiry,
     status: 0,
     requiresReservation: caps.requiresReservation,

@@ -30,7 +30,7 @@
  * never a silent accept. A well-formed input that fails a policy bound
  * is a `reject` verdict, not an exception.
  */
-import { getAddress, isAddress, isHex, size, type Address, type Hex } from 'viem';
+import { getAddress, isAddress, isHex, type Address, type Hex } from 'viem';
 import { ValidationError } from './errors.js';
 import { UNLIMITED } from './types.js';
 import {
@@ -207,7 +207,9 @@ export interface SimulationResult {
 }
 
 function assertSelector(value: unknown): Hex {
-  if (typeof value !== 'string' || !isHex(value) || size(value) !== 4) {
+  // Exact length (S2 hunt): size() rounds up, so '0xa444f5e' (7 hex)
+  // passed as a 4-byte selector and matched nothing on-chain.
+  if (typeof value !== 'string' || !isHex(value) || value.length !== 10) {
     throw new ValidationError(
       `selector must be a 4-byte hex value (0x + 8 hex characters), got: ${typeof value === 'string' ? value : typeof value}.`,
       { details: { selector: value } },

@@ -89,6 +89,7 @@ import {
   MAX_UINT256,
   assertBytes32,
   assertHex,
+  assertNoUnknownKeys,
   assertNonNegativeBigint,
   assertNonZeroAddress,
   assertPositiveBigint,
@@ -217,6 +218,9 @@ export function assertDistinctAgentIdentity(input: AgentIdentityInput): {
   if (input === null || typeof input !== 'object') {
     throw new ValidationError('agent identity expects an object { agentId, agentAddress, sponsorAddress, operatorAddress? }.');
   }
+  assertNoUnknownKeys(input, 'agent identity input', [
+    'agentId', 'agentAddress', 'sponsorAddress', 'operatorAddress', 'label',
+  ]);
   const agentAddress = assertNonZeroAddress(input.agentAddress, 'agentAddress');
   const sponsorAddress = assertNonZeroAddress(input.sponsorAddress, 'sponsorAddress');
   const operatorAddress =
@@ -293,6 +297,64 @@ export function registerAgentIdentity(
     label: input.label ?? '',
     identityDigest,
   });
+}
+
+/**
+ * Re-validate an AgentIdentity record handed back to a consumer
+ * (S2 hunt). Identities are plain objects: a tampered/renamed record
+ * (agentId edited, digest forged) previously chained straight into
+ * grants, dedicated policies and audit records, stating an identity
+ * binding nobody registered. Recompute the digest over
+ * (agentId, sponsor, agent) and refuse any mismatch — the same
+ * re-validation assertGrantShape applies to grants.
+ */
+function assertIdentityRecord(identity: AgentIdentity, caller: string): {
+  agentId: string;
+  agentAddress: Address;
+  sponsorAddress: Address;
+  operatorAddress: Address | null;
+} {
+  if (identity === null || typeof identity !== 'object') {
+    throw new ValidationError(`${caller} expects a registered AgentIdentity.`);
+  }
+  assertNoUnknownKeys(identity, `${caller} identity`, [
+    'agentId', 'agentAddress', 'sponsorAddress', 'operatorAddress',
+    'label', 'identityDigest',
+  ]);
+  const agentId = assertAgentId(identity.agentId);
+  if (agentId !== identity.agentId) {
+    throw new ValidationError('identity.agentId must be the trimmed registered id (no surrounding whitespace).');
+  }
+  if (typeof identity.label !== 'string' || identity.label.length > 128) {
+    throw new ValidationError('identity.label must be a string of at most 128 characters.');
+  }
+  const { agentAddress, sponsorAddress, operatorAddress } = assertDistinctAgentIdentity({
+    agentId,
+    agentAddress: identity.agentAddress,
+    sponsorAddress: identity.sponsorAddress,
+    ...(identity.operatorAddress !== null && identity.operatorAddress !== undefined
+      ? { operatorAddress: identity.operatorAddress }
+      : {}),
+  });
+  if (identity.operatorAddress === undefined) {
+    throw new ValidationError('identity.operatorAddress must be an address or null (registered record shape).');
+  }
+  const digest = assertBytes32(identity.identityDigest, 'identity.identityDigest');
+  const recomputed = keccak256(
+    encodeAbiParameters(
+      [{ type: 'string' }, { type: 'address' }, { type: 'address' }],
+      [agentId, sponsorAddress, agentAddress],
+    ),
+  );
+  if (digest.toLowerCase() !== recomputed.toLowerCase()) {
+    throw new ValidationError(
+      'identity.identityDigest does not match keccak256(agentId, sponsorAddress, agentAddress): ' +
+        'the identity record was altered after registration, so no grant/policy/audit record may chain to it. ' +
+        'Re-register with registerAgentIdentity.',
+      { details: { identityDigest: digest, recomputed } },
+    );
+  }
+  return { agentId, agentAddress, sponsorAddress, operatorAddress };
 }
 
 // ---------------------------------------------------------------------------
@@ -415,6 +477,17 @@ export function checkAgentPermissionSubset(
   if (request === null || typeof request !== 'object') {
     throw new ValidationError('checkAgentPermissionSubset expects an agent permission request object.');
   }
+  // Typo guards (S2 hunt): a misspelled cap key read as "no cap
+  // requested" and the subset check passed wider than intended.
+  assertNoUnknownKeys(envelope, 'sponsor envelope', [
+    'sponsorAddress', 'allowedTargets', 'allowedSelectors',
+    'maxCumulativeBudgetWei', 'maxSpendPerTxWei', 'dailySpendLimitWei',
+    'dailyTxLimit', 'txCountCap', 'maxExpiry',
+  ]);
+  assertNoUnknownKeys(request, 'agent permission request', [
+    'target', 'selector', 'maxCostWei', 'maxSpendPerTxWei',
+    'dailySpendLimitWei', 'dailyTxLimit', 'txCountCap', 'expiry',
+  ]);
   assertNonZeroAddress(envelope.sponsorAddress, 'envelope.sponsorAddress');
   assertPositiveBigint(envelope.maxCumulativeBudgetWei, 'envelope.maxCumulativeBudgetWei');
   for (const field of ['maxSpendPerTxWei', 'dailySpendLimitWei', 'dailyTxLimit', 'txCountCap', 'maxExpiry'] as const) {
@@ -546,18 +619,15 @@ export function buildDedicatedAgentPolicy(
   if (args === null || typeof args !== 'object') {
     throw new ValidationError('buildDedicatedAgentPolicy expects an args object.');
   }
+  assertNoUnknownKeys(args, 'buildDedicatedAgentPolicy args', [
+    'identity', 'paymasterAddress', 'allowedTargets', 'allowedSelectors',
+    'template', 'caps', 'cumulativeBudgetWei', 'envelope',
+  ]);
   const identity = args.identity;
-  if (identity === null || typeof identity !== 'object') {
-    throw new ValidationError('buildDedicatedAgentPolicy expects a registered AgentIdentity.');
-  }
-  const { agentAddress, sponsorAddress } = assertDistinctAgentIdentity({
-    agentId: identity.agentId,
-    agentAddress: identity.agentAddress,
-    sponsorAddress: identity.sponsorAddress,
-    ...(identity.operatorAddress !== null
-      ? { operatorAddress: identity.operatorAddress }
-      : {}),
-  });
+  const { agentAddress, sponsorAddress } = assertIdentityRecord(
+    identity,
+    'buildDedicatedAgentPolicy',
+  );
   const paymasterAddress = assertNonZeroAddress(args.paymasterAddress, 'paymasterAddress');
   if (!Array.isArray(args.allowedTargets) || args.allowedTargets.length === 0) {
     throw new ValidationError('allowedTargets must name at least one target; an empty allowlist sponsors nothing.');
@@ -810,6 +880,22 @@ function assertGrantShape(grant: AgentScopedGrant, caller: string): void {
   assertUint256(assertPositiveBigint(m.maxCost, 'grant.message.maxCost'), 'grant.message.maxCost');
   assertUint256(m.nonce, 'grant.message.nonce');
   assertUint256(assertPositiveBigint(m.expiry, 'grant.message.expiry'), 'grant.message.expiry');
+  // Identity binding (S2 hunt): identityDigest must be the digest of
+  // THIS grant's (agentId, sponsor, user), not any bytes32 — else a
+  // relabelled grant chains one agent's audit identity to another
+  // agent's signed bounds.
+  const identityRecomputed = keccak256(
+    encodeAbiParameters(
+      [{ type: 'string' }, { type: 'address' }, { type: 'address' }],
+      [assertAgentId(grant.agentId), sponsor, user],
+    ),
+  );
+  if (grant.identityDigest.toLowerCase() !== identityRecomputed.toLowerCase()) {
+    throw new ValidationError(
+      'grant.identityDigest does not match keccak256(agentId, sponsor, user): the grant record was relabelled after it was built.',
+      { details: { identityDigest: grant.identityDigest, recomputed: identityRecomputed } },
+    );
+  }
   const recomputed = hashTypedData({
     domain: grant.domain,
     types: AGENT_SCOPED_GRANT_TYPES,
@@ -845,18 +931,17 @@ export function buildAgentScopedGrant(args: BuildAgentScopedGrantArgs): AgentSco
   if (args === null || typeof args !== 'object') {
     throw new ValidationError('buildAgentScopedGrant expects an args object.');
   }
+  assertNoUnknownKeys(args, 'buildAgentScopedGrant args', [
+    'identity', 'policyId', 'scopedAuthorizationAddress',
+    'paymasterAddress', 'entryPointAddress', 'chainId', 'target',
+    'selector', 'maxCostWei', 'nonce', 'expiry', 'nowSeconds',
+    'envelope', 'policy',
+  ]);
   const identity = args.identity;
-  if (identity === null || typeof identity !== 'object') {
-    throw new ValidationError('buildAgentScopedGrant expects a registered AgentIdentity.');
-  }
-  const { agentAddress, sponsorAddress } = assertDistinctAgentIdentity({
-    agentId: identity.agentId,
-    agentAddress: identity.agentAddress,
-    sponsorAddress: identity.sponsorAddress,
-    ...(identity.operatorAddress !== null
-      ? { operatorAddress: identity.operatorAddress }
-      : {}),
-  });
+  const { agentAddress, sponsorAddress } = assertIdentityRecord(
+    identity,
+    'buildAgentScopedGrant',
+  );
   const policyId = assertBytes32(args.policyId, 'policyId');
   if (/^0x0+$/.test(policyId)) {
     throw new ValidationError('policyId must not be zero; the registry assigns real policy IDs at creation.');
@@ -1056,6 +1141,11 @@ export function verifyAgentGrantBinding(
   if (expected === null || typeof expected !== 'object') {
     throw new ValidationError('verifyAgentGrantBinding expects an expectation object.');
   }
+  assertNoUnknownKeys(expected, 'verifyAgentGrantBinding expectation', [
+    'chainId', 'scopedAuthorizationAddress', 'entryPointAddress',
+    'paymasterAddress', 'policyId', 'sponsorAddress', 'agentAddress',
+    'target', 'selector', 'nonce', 'expiry', 'maxCostWei',
+  ]);
   const mismatches: AgentGrantBindingMismatch[] = [];
   const checkAddress = (field: string, actual: Address, want: Address | undefined): void => {
     if (want !== undefined && !sameAddress(actual, assertNonZeroAddress(want, `expected.${field}`))) {
@@ -1205,6 +1295,10 @@ export function buildAgentBudgetView(args: AgentBudgetViewArgs): AgentBudgetView
   if (args === null || typeof args !== 'object') {
     throw new ValidationError('buildAgentBudgetView expects an args object.');
   }
+  assertNoUnknownKeys(args, 'buildAgentBudgetView args', [
+    'grant', 'nowSeconds', 'userSpentWei', 'reservedWei', 'registered',
+    'revoked', 'policy', 'policySpentWei', 'dailySpendRemainingWei',
+  ]);
   const grant = args.grant;
   assertGrantShape(grant, 'buildAgentBudgetView');
   const nowSeconds = assertNonNegativeBigint(args.nowSeconds, 'nowSeconds');
@@ -1425,6 +1519,7 @@ export function planAgentGrantRevocation(
   if (args === null || typeof args !== 'object') {
     throw new ValidationError('planAgentGrantRevocation expects { grant, mode }.');
   }
+  assertNoUnknownKeys(args, 'planAgentGrantRevocation args', ['grant', 'mode', 'caller']);
   assertGrantShape(args.grant, 'planAgentGrantRevocation');
   const { grant } = args;
   const caller = args.caller ?? 'sponsor';
@@ -1509,6 +1604,9 @@ export function planAgentGrantExpiry(args: {
   if (args === null || typeof args !== 'object') {
     throw new ValidationError('planAgentGrantExpiry expects { grant, nowSeconds }.');
   }
+  assertNoUnknownKeys(args, 'planAgentGrantExpiry args', [
+    'grant', 'nowSeconds', 'renewBeforeSeconds',
+  ]);
   assertGrantShape(args.grant, 'planAgentGrantExpiry');
   const nowSeconds = assertNonNegativeBigint(args.nowSeconds, 'nowSeconds');
   const renewBeforeSeconds =
@@ -1655,19 +1753,15 @@ export function buildAgentAuditRecord(args: BuildAgentAuditRecordArgs): AgentAud
       details: { event: args.event },
     });
   }
+  assertNoUnknownKeys(args, 'buildAgentAuditRecord args', [
+    'event', 'identity', 'grant', 'operation', 'recordedAtSeconds',
+    'txHash', 'blockNumber', 'note',
+  ]);
   const identity = args.identity;
-  if (identity === null || typeof identity !== 'object') {
-    throw new ValidationError('buildAgentAuditRecord expects a registered AgentIdentity.');
-  }
-  const { agentAddress, sponsorAddress } = assertDistinctAgentIdentity({
-    agentId: identity.agentId,
-    agentAddress: identity.agentAddress,
-    sponsorAddress: identity.sponsorAddress,
-    ...(identity.operatorAddress !== null
-      ? { operatorAddress: identity.operatorAddress }
-      : {}),
-  });
-  assertBytes32(identity.identityDigest, 'identity.identityDigest');
+  const { agentAddress, sponsorAddress } = assertIdentityRecord(
+    identity,
+    'buildAgentAuditRecord',
+  );
   if (args.note !== undefined && typeof args.note !== 'string') {
     throw new ValidationError('note must be a string when supplied.');
   }
@@ -1676,7 +1770,7 @@ export function buildAgentAuditRecord(args: BuildAgentAuditRecordArgs): AgentAud
   if (grant !== undefined) {
     // The record must not chain an identity to someone else's grant.
     assertAgentGrantBinding(grant, { sponsorAddress, agentAddress });
-    if (grant.identityDigest !== identity.identityDigest) {
+    if (grant.identityDigest.toLowerCase() !== identity.identityDigest.toLowerCase()) {
       throw new ValidationError('Grant identityDigest does not match the supplied identity; refusing to chain mismatched records.');
     }
   }
@@ -1686,6 +1780,10 @@ export function buildAgentAuditRecord(args: BuildAgentAuditRecordArgs): AgentAud
     if (op === null || typeof op !== 'object') {
       throw new ValidationError('operation must be an object when supplied.');
     }
+    assertNoUnknownKeys(op, 'audit operation', [
+      'userOpHash', 'target', 'selector', 'worstCaseCostWei',
+      'settledCostWei', 'outcome',
+    ]);
     if (op.outcome !== undefined && typeof op.outcome !== 'string') {
       throw new ValidationError('operation.outcome must be a string when supplied.');
     }

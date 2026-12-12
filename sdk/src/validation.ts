@@ -56,7 +56,11 @@ export function assertNonZeroAddress(value: unknown, name: string): Address {
 
 /** Validate a `bytes32` value (policy ID, stream ID, ...). */
 export function assertBytes32(value: unknown, name: string): Hex {
-  if (typeof value !== 'string' || !isHex(value) || size(value) !== 32) {
+  // Exact length, not size() (S2 hunt): viem size() rounds UP, so a
+  // 63-hex-char value reported 32 bytes and encoders silently
+  // nibble-padded it into a DIFFERENT bytes32 (policyId/hash) than
+  // the caller wrote. Odd-length hex is not a byte string.
+  if (typeof value !== 'string' || !isHex(value) || value.length !== 66) {
     throw new ValidationError(
       `${name} must be a 32-byte hex value (0x + 64 hex characters), got: ${typeof value === 'string' ? value : typeof value}.`,
       { details: { [name]: value } },
@@ -286,6 +290,16 @@ export function assertSecureHttpUrl(value: unknown, name: string): string {
       `${name} must not embed credentials (userinfo); the URL is handed to the wallet — use a credential-free https URL.`,
     );
   }
+  // Query/fragment are credential carriers too (S2 hunt): the common
+  // hosted-paymaster shape `?apiKey=...` would be disclosed to the
+  // wallet (and its logs) exactly like userinfo. redactUrlForDisplay
+  // already treats query/fragment as credential-bearing; a URL handed
+  // to a third party must carry neither.
+  if (url.search !== '' || url.hash !== '') {
+    throw new ValidationError(
+      `${name} must not carry a query string or fragment (credential carriers such as ?apiKey=...); the URL is handed to the wallet — use a credential-free https URL.`,
+    );
+  }
   const loopback =
     url.hostname === 'localhost' || url.hostname === '127.0.0.1' || url.hostname === '[::1]';
   if (url.protocol === 'https:' || (url.protocol === 'http:' && loopback)) return value;
@@ -297,15 +311,16 @@ export function assertSecureHttpUrl(value: unknown, name: string): string {
 /**
  * Redact a URL for display in error messages (Phase 8.5.84, S2):
  * bundler/RPC URLs routinely carry credentials (userinfo, `?apiKey=`),
- * and error messages end up in logs. Keep scheme/host/port/path —
- * enough to identify the endpoint — and drop userinfo, query, and
- * fragment. Non-URL input is returned as a fixed placeholder rather
- * than echoed.
+ * and error messages end up in logs. Keep scheme/host/port only —
+ * enough to identify the endpoint — and drop userinfo, path, query,
+ * and fragment: hosted RPC keys live in the PATH too
+ * (`/v2/<api-key>`, S2 hunt), so keeping the pathname leaked them.
+ * Non-URL input is returned as a fixed placeholder rather than echoed.
  */
 export function redactUrlForDisplay(value: string): string {
   try {
     const url = new URL(value);
-    return `${url.protocol}//${url.host}${url.pathname}`;
+    return `${url.protocol}//${url.host}`;
   } catch {
     return '<invalid-url>';
   }
