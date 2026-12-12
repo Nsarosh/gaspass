@@ -210,7 +210,7 @@ contract RemediationAdversarialTest is GasPassHarness {
         // quota and debits through its (lying) controller pointer.
         GasPassPaymaster pm = freshPaymasterWith(
             address(registry),
-            address(defender),
+            address(freshDefender()),
             address(new MockLyingStreamController(address(registry), address(stream))),
             address(0)
         );

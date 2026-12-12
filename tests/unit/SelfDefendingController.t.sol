@@ -24,6 +24,14 @@ contract SelfDefendingControllerTest is GasPassHarness {
         defender.grantRole(defender.GUARDIAN_ROLE(), guardian);
     }
 
+    /// @notice Round 8 (S1-8584-5): a fresh unit's defender is bound
+    ///         to THAT unit's policy; checks for its policy must go
+    ///         through it, not the harness defender (bound to the
+    ///         first policy — foreign checks now deny by design).
+    function _unitDefender(GasPassPaymaster pm) internal view returns (SelfDefendingController) {
+        return SelfDefendingController(address(pm.defender()));
+    }
+
     // --- checkRateLimit ---
 
     function test_checkRateLimit_allowsByDefault() public {
@@ -49,12 +57,12 @@ contract SelfDefendingControllerTest is GasPassHarness {
         p.txCountCap = 2;
         // Phase 8.5.8 (U-7, 1:1): fresh per-policy unit.
         (GasPassPaymaster pm2, bytes32 id) = createActivePolicyFromOnFreshPaymaster(p, user);
-        assertTrue(defender.checkRateLimit(id, user));
+        assertTrue(_unitDefender(pm2).checkRateLimit(id, user));
         vm.startPrank(address(pm2));
         registry.recordSpend(id, user, 0.01 ether);
         registry.recordSpend(id, user, 0.01 ether);
         vm.stopPrank();
-        assertFalse(defender.checkRateLimit(id, user));
+        assertFalse(_unitDefender(pm2).checkRateLimit(id, user));
     }
 
     function test_checkRateLimit_dailyTxCap() public {
@@ -64,14 +72,14 @@ contract SelfDefendingControllerTest is GasPassHarness {
         (GasPassPaymaster pm2, bytes32 id) = createActivePolicyFromOnFreshPaymaster(p, user);
         vm.prank(address(pm2));
         registry.recordSpend(id, user, 0.01 ether);
-        assertFalse(defender.checkRateLimit(id, user));
+        assertFalse(_unitDefender(pm2).checkRateLimit(id, user));
         // Warp alone does NOT reset the daily cap (Phase 8.3, R5):
         // the stored day epoch has not advanced.
         vm.warp(block.timestamp + 1 days);
-        assertFalse(defender.checkRateLimit(id, user));
+        assertFalse(_unitDefender(pm2).checkRateLimit(id, user));
         // Rollover advances the stored day epoch: the new day applies.
         registry.rollover();
-        assertTrue(defender.checkRateLimit(id, user));
+        assertTrue(_unitDefender(pm2).checkRateLimit(id, user));
     }
 
     function test_checkRateLimit_windowTxCap() public {
@@ -82,13 +90,13 @@ contract SelfDefendingControllerTest is GasPassHarness {
         (GasPassPaymaster pm2, bytes32 id) = createActivePolicyFromOnFreshPaymaster(p, user);
         vm.prank(address(pm2));
         registry.recordSpend(id, user, 0.01 ether);
-        assertFalse(defender.checkRateLimit(id, user));
+        assertFalse(_unitDefender(pm2).checkRateLimit(id, user));
         // Warp alone does NOT reset the window cap (Phase 8.3, R5).
         vm.warp(block.timestamp + 3600);
-        assertFalse(defender.checkRateLimit(id, user));
+        assertFalse(_unitDefender(pm2).checkRateLimit(id, user));
         // Rollover advances the stored window epoch: the new window applies.
         registry.rolloverWindow(id);
-        assertTrue(defender.checkRateLimit(id, user));
+        assertTrue(_unitDefender(pm2).checkRateLimit(id, user));
     }
 
     function test_checkRateLimit_attemptCap() public {
@@ -196,15 +204,15 @@ contract SelfDefendingControllerTest is GasPassHarness {
             );
         vm.prank(address(pm2));
         registry.recordSpend(id, user, 1 ether); // base fully spent
-        assertFalse(defender.checkQuota(id, user, 0.5 ether), "base exhausted, no stream");
+        assertFalse(_unitDefender(pm2).checkQuota(id, user, 0.5 ether), "base exhausted, no stream");
         // No checkpoint yet: live accrual is invisible (fail-closed).
-        assertFalse(defender.checkQuota(id, user, 0.5 ether), "uncheckpointed stream contributes 0");
+        assertFalse(_unitDefender(pm2).checkQuota(id, user, 0.5 ether), "uncheckpointed stream contributes 0");
 
         stream.checkpointStream(streamId);
         assertEq(stream.accruedQuota(streamId), 0.6 ether, "checkpointed 0.6");
-        assertTrue(defender.checkQuota(id, user, 0.5 ether), "stream covers the gap");
-        assertTrue(defender.checkQuota(id, user, 0.6 ether), "stream covers exactly");
-        assertFalse(defender.checkQuota(id, user, 0.6 ether + 1), "stream cannot cover more");
+        assertTrue(_unitDefender(pm2).checkQuota(id, user, 0.5 ether), "stream covers the gap");
+        assertTrue(_unitDefender(pm2).checkQuota(id, user, 0.6 ether), "stream covers exactly");
+        assertFalse(_unitDefender(pm2).checkQuota(id, user, 0.6 ether + 1), "stream cannot cover more");
     }
 
     /// @notice F-8.4-1, cancelled-stream edge: a cancelled stream
@@ -224,11 +232,11 @@ contract SelfDefendingControllerTest is GasPassHarness {
         vm.prank(address(pm2));
         registry.recordSpend(id, user, 1 ether); // base fully spent
         stream.checkpointStream(streamId);
-        assertTrue(defender.checkQuota(id, user, 0.5 ether), "live stream covers");
+        assertTrue(_unitDefender(pm2).checkQuota(id, user, 0.5 ether), "live stream covers");
 
         stream.cancelStream(streamId);
         assertEq(stream.accruedQuota(streamId), 0, "cancelled reads 0");
-        assertFalse(defender.checkQuota(id, user, 0.5 ether), "cancelled stream contributes 0");
+        assertFalse(_unitDefender(pm2).checkQuota(id, user, 0.5 ether), "cancelled stream contributes 0");
     }
 
     // --- Replay marking ---

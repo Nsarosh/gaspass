@@ -260,7 +260,7 @@ contract U7FundingLedgerTest is GasPassHarness {
         GasPassPaymaster paymaster2 = new GasPassPaymaster(
             address(entryPoint),
             address(registry),
-            address(defender),
+            address(freshDefender()),
             address(stream),
             address(this),
             guardian,
@@ -392,7 +392,7 @@ contract U7FundingLedgerTest is GasPassHarness {
         // fresh paymaster as its paymaster, then wired while the
         // unit is still unbound.)
         GasPassPaymaster pm = freshPaymasterWith(
-            address(registry), address(defender), address(stream), address(0)
+            address(registry), address(freshDefender()), address(stream), address(0)
         );
         SponsorshipReservation res = new SponsorshipReservation(
             address(registry), address(stream), address(pm), address(this)

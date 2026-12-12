@@ -91,7 +91,7 @@ contract MandatoryReservationTest is GasPassHarness {
         SponsorshipPolicy memory p = defaultPolicy();
         p.requiresReservation = true;
         GasPassPaymaster pm = freshPaymasterWith(
-            address(registry), address(defender), address(stream), address(0)
+            address(registry), address(freshDefender()), address(stream), address(0)
         );
         bytes32 id = createActivePolicyOnPaymasterWith(pm, user, p);
         vm.expectRevert(GasPassPaymaster.ReservationNotConfigured.selector);
@@ -112,7 +112,7 @@ contract MandatoryReservationTest is GasPassHarness {
         p.requiresReservation = true;
         address ghost = makeAddr("ghost-reservation");
         GasPassPaymaster pm = freshPaymasterWith(
-            address(registry), address(defender), address(stream), address(0)
+            address(registry), address(freshDefender()), address(stream), address(0)
         );
         stdstore.target(address(pm)).sig("reservation()").checked_write(ghost);
         bytes32 id = createActivePolicyOnPaymasterWith(pm, user, p);

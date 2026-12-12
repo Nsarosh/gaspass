@@ -53,7 +53,7 @@ contract Phase858ChannelsTest is GasPassHarness {
     ///         every validation with UnaccountedSurplus).
     function _freshPaymaster() internal returns (GasPassPaymaster pm) {
         pm = new GasPassPaymaster(
-            address(entryPoint), address(registry), address(defender), address(stream),
+            address(entryPoint), address(registry), address(freshDefender()), address(stream),
             address(this), guardian, DEFAULT_VALIDITY_WINDOW
         );
         vm.deal(address(pm), 100 ether);
@@ -590,7 +590,7 @@ contract Phase858ChannelsTest is GasPassHarness {
         bytes32 hash = keccak256("n8-op");
         GasPassPaymaster pm = freshPaymasterWith(
             address(new MockForwardingRevertingRegistry(address(registry))),
-            address(defender),
+            address(freshDefender()),
             address(stream),
             address(0)
         );
