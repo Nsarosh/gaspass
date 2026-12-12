@@ -93,6 +93,8 @@ export interface HeatCell {
   /** Tooltip / accessible description. */
   title: string;
   severity?: Severity;
+  /** Bucket contains both successful and reverted events. */
+  mixed?: boolean;
 }
 
 /**
@@ -107,62 +109,98 @@ export function EventHeatmap({
   emptyTitle = 'No events to map',
   emptyBody = 'No events fall in this window, so the heatmap is empty. Empty cells mean "no event observed", not "no data".',
   provenance,
+  startLabel,
+  endLabel,
 }: {
   cells: HeatCell[];
   columns?: number;
   emptyTitle?: string;
   emptyBody?: string;
   provenance?: Provenance;
+  /** Axis end labels (e.g. first / last block of the scan window). */
+  startLabel?: string;
+  endLabel?: string;
 }) {
   const total = cells.reduce((a, c) => a + c.count, 0);
   if (cells.length === 0 || total === 0) return <ChartEmpty title={emptyTitle} body={emptyBody} />;
   const max = Math.max(...cells.map((c) => c.count), 1);
+  const lastActive = cells.map((c, i) => (c.count > 0 ? i : -1)).filter((i) => i >= 0).pop() ?? -1;
   return (
     <div>
       <div
         role="img"
-        aria-label={`Event heatmap: ${total} event(s) across ${cells.length} buckets`}
+        aria-label={`Event heatmap: ${total} event(s) across ${cells.length} buckets${lastActive >= 0 ? `, all observed activity in bucket ${lastActive + 1} of ${cells.length}` : ''}`}
         style={{ display: 'grid', gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, gap: 4 }}
       >
-        {cells.map((c) => {
-          const intensity = c.count === 0 ? 0 : 0.35 + (0.65 * c.count) / max;
-          // Token-driven intensity (no hardcoded colours): Frost Blue for
-          // observed events, semantic warning/critical for severity.
+        {cells.map((c, i) => {
+          const intensity = c.count === 0 ? 0 : 0.45 + (0.55 * c.count) / max;
           const pct = Math.round(intensity * 100);
           const bg =
             c.count === 0
               ? 'var(--bg-subtle)'
-              : c.severity === 'critical'
+              : c.severity === 'critical' && !c.mixed
                 ? `color-mix(in srgb, var(--danger) ${pct}%, transparent)`
-                : c.severity === 'warning'
-                  ? `color-mix(in srgb, var(--warning) ${pct}%, transparent)`
-                  : `color-mix(in srgb, var(--brand) ${pct}%, transparent)`;
+                : `color-mix(in srgb, var(--brand) ${pct}%, transparent)`;
           return (
             <div
               key={c.label}
               title={c.title}
+              tabIndex={c.count > 0 ? 0 : -1}
+              aria-label={c.title}
               style={{
                 aspectRatio: '1',
-                borderRadius: 4,
+                minHeight: 26,
+                borderRadius: 3,
                 background: bg,
-                border: '1px solid var(--border)',
+                border: c.mixed
+                  ? '2px solid var(--danger)'
+                  : i === lastActive && c.count > 0
+                    ? '1px solid var(--brand)'
+                    : '1px solid var(--border)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                fontSize: 11,
+                fontSize: 12,
+                fontWeight: c.count > 0 ? 700 : 400,
                 color: c.count === 0 ? 'var(--text-muted)' : 'var(--text)',
                 overflow: 'hidden',
               }}
             >
-              {c.count > 0 ? c.count : ''}
+              {c.count > 0 ? c.count : '·'}
             </div>
           );
         })}
+        {cells.map((c, i) => (
+          <div
+            key={`n-${c.label}`}
+            aria-hidden="true"
+            style={{
+              textAlign: 'center',
+              fontSize: 10,
+              lineHeight: 1.2,
+              color: i === lastActive ? 'var(--text)' : 'var(--text-muted)',
+              fontWeight: i === lastActive ? 700 : 400,
+            }}
+          >
+            {i + 1}
+          </div>
+        ))}
       </div>
+      {(startLabel || endLabel) && (
+        <div className="row-flex muted" style={{ justifyContent: 'space-between', fontSize: 11.5, marginTop: 2 }}>
+          <span className="num">{startLabel}</span>
+          <span>bucket →</span>
+          <span className="num">{endLabel}</span>
+        </div>
+      )}
       <div className="chart-legend" style={{ marginTop: 10 }}>
-        <span><i style={{ background: 'var(--bg-subtle)' }} />0 events</span>
-        <span><i style={{ background: 'var(--brand)' }} />1+ events (darker = more)</span>
-        <span className="muted">{formatChartNumber(total)} event(s) in {formatChartNumber(cells.length)} buckets · cell = one bucket, number = events in it</span>
+        <span><i style={{ background: 'var(--bg-subtle)', border: '1px solid var(--border)' }} />0 events observed</span>
+        <span><i style={{ background: 'var(--brand)' }} />successful UserOp(s)</span>
+        <span><i style={{ background: 'transparent', border: '2px solid var(--danger)' }} />bucket also contains a reverted bundle tx</span>
+        <span className="muted">
+          {formatChartNumber(total)} event(s) in {formatChartNumber(cells.length)} buckets · number in cell = events ·
+          hover or focus the filled cell for block-level detail
+        </span>
       </div>
       <ChartProvenance provenance={provenance} />
     </div>
@@ -381,6 +419,17 @@ export interface CostComparisonOp {
   worstCaseGwei: number;
   settledGwei: number | null;
   realisedGwei: number | null;
+  /** 'failed' = bundle tx reverted, no settlement exists. */
+  outcome?: 'settled' | 'failed';
+  /** Short context shown in the exact-values table (e.g. block). */
+  detail?: string;
+}
+
+/** Compact axis label; exact values live in tooltips and the table. */
+function compactGwei(v: number): string {
+  if (v >= 1_000_000) return `${(v / 1_000_000).toFixed(2).replace(/0$/, '')}M`;
+  if (v >= 1_000) return `${Math.round(v / 1_000)}k`;
+  return String(v);
 }
 
 /**
@@ -394,35 +443,43 @@ export function CostComparisonChart({ ops, provenance }: { ops: CostComparisonOp
   }
   const max = Math.max(1, ...ops.flatMap((o) => [o.worstCaseGwei, o.settledGwei ?? 0, o.realisedGwei ?? 0]));
   const w = 560;
-  const groupW = Math.min(150, (w - 40) / ops.length);
-  const barW = 34;
-  const h = 190;
-  const padB = 26;
-  const padT = 24;
+  const groupW = (w - 28) / ops.length;
+  const barW = Math.min(30, (groupW - 24) / 3);
+  const h = 208;
+  const padB = 44;
+  const padT = 26;
   const bar = (v: number) => Math.max(2, ((h - padB - padT) * v) / max);
   const series = [
-    { key: 'worst', label: 'Worst-case reserved', color: 'var(--warning)' },
+    { key: 'worst', label: 'Worst-case reservation', color: 'var(--warning)' },
     { key: 'settled', label: 'Settled cost', color: 'var(--brand)' },
     { key: 'realised', label: 'Realised cost', color: 'var(--success)' },
   ] as const;
+  const exact = (v: number | null) => (v === null ? 'n/a' : `${v.toLocaleString('en-US')} Gwei`);
   return (
     <div>
-      <svg width="100%" viewBox={`0 0 ${w} ${h}`} role="img" aria-label="Worst-case reservation vs settled vs realised cost per operation" style={{ display: 'block' }}>
-        <text x="0" y="11" fill="var(--text-muted)" fontSize="11">gwei per op</text>
+      <svg width="100%" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`Worst-case reservation vs settled vs realised cost per operation, in Gwei. ${ops.map((o) => `${o.label}${o.outcome === 'failed' ? ' failed, no settlement' : ''}: reserved ${exact(o.worstCaseGwei)}, settled ${exact(o.settledGwei)}, realised ${exact(o.realisedGwei)}`).join('; ')}`} style={{ display: 'block' }}>
+        <defs>
+          <pattern id="gp-failed-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <rect width="6" height="6" fill="var(--warning)" opacity="0.25" />
+            <line x1="0" y1="0" x2="0" y2="6" stroke="var(--danger)" strokeWidth="2" />
+          </pattern>
+        </defs>
+        <text x="0" y="12" fill="var(--text-muted)" fontSize="11">Gwei per operation</text>
         {[1, 0.5].map((f) => {
           const gy = h - padB - (h - padB - padT) * f;
           return (
             <g key={f}>
               <line x1="0" y1={gy} x2={w} y2={gy} stroke="var(--border)" strokeWidth="1" strokeDasharray="2 4" opacity={0.7} />
-              <text x={w} y={gy - 4} textAnchor="end" fill="var(--text-muted)" fontSize="10.5">
-                {formatChartNumber(Math.round(max * f))}
+              <text x={w - 4} y={gy - 4} textAnchor="end" fill="var(--text-muted)" fontSize="10.5">
+                {compactGwei(Math.round(max * f))}
               </text>
             </g>
           );
         })}
         <line x1="0" y1={h - padB} x2={w} y2={h - padB} stroke="var(--border-strong)" strokeWidth="1" />
         {ops.map((o, gi) => {
-          const gx = 20 + gi * groupW + (groupW - barW * 3 - 16) / 2;
+          const failed = o.outcome === 'failed' || (o.settledGwei === null && o.realisedGwei === null);
+          const gx = 14 + gi * groupW + (groupW - barW * 3 - 12) / 2;
           const vals: { key: string; v: number | null }[] = [
             { key: 'worst', v: o.worstCaseGwei },
             { key: 'settled', v: o.settledGwei },
@@ -430,43 +487,224 @@ export function CostComparisonChart({ ops, provenance }: { ops: CostComparisonOp
           ];
           return (
             <g key={o.label}>
-              {vals.map((s, si) => {
-                const x = gx + si * (barW + 8);
-                if (s.v === null) {
+              {vals.map((sv, si) => {
+                const x = gx + si * (barW + 6);
+                if (sv.v === null) {
                   return (
-                    <g key={s.key}>
-                      <title>{`${o.label} ${series[si].label}: n/a — no settlement (reverted bundle tx)`}</title>
-                      <rect x={x} y={h - padB - 26} width={barW} height={26} rx={2} fill="none" stroke="var(--border-strong)" strokeDasharray="3 3" />
-                      <text x={x + barW / 2} y={h - padB - 9} textAnchor="middle" fill="var(--text-muted)" fontSize="11">n/a</text>
+                    <g key={sv.key}>
+                      <title>{`${o.label} — ${series[si].label}: n/a, no settlement (bundle tx reverted)`}</title>
+                      <rect x={x} y={h - padB - 30} width={barW} height={30} rx={2} fill="none" stroke="var(--danger)" strokeDasharray="3 3" opacity={0.8} />
+                      <text x={x + barW / 2} y={h - padB - 11} textAnchor="middle" fill="var(--text-muted)" fontSize="10.5">n/a</text>
                     </g>
                   );
                 }
-                const bh = bar(s.v);
+                const bh = bar(sv.v);
+                const isFailedReserve = failed && sv.key === 'worst';
                 return (
-                  <g key={s.key}>
-                    <title>{`${o.label} ${series[si].label}: ${s.v.toLocaleString('en-US')} gwei`}</title>
-                    <rect x={x} y={h - padB - bh} width={barW} height={bh} rx={2} fill={series[si].color} opacity={0.9} />
-                    <text x={x + barW / 2} y={h - padB - bh - 5} textAnchor="middle" fill="var(--text)" fontSize="11" fontWeight="600">
-                      {s.v.toLocaleString('en-US')}
+                  <g key={sv.key}>
+                    <title>{`${o.label} — ${series[si].label}: ${sv.v.toLocaleString('en-US')} Gwei${isFailedReserve ? ' (reserved, then the bundle tx reverted — never settled)' : ''}`}</title>
+                    <rect
+                      x={x}
+                      y={h - padB - bh}
+                      width={barW}
+                      height={bh}
+                      rx={2}
+                      fill={isFailedReserve ? 'url(#gp-failed-hatch)' : series[si].color}
+                      stroke={isFailedReserve ? 'var(--danger)' : 'none'}
+                      opacity={0.92}
+                    />
+                    <text x={x + barW / 2} y={h - padB - bh - 5} textAnchor="middle" fill="var(--text)" fontSize="10.5" fontWeight="600">
+                      {compactGwei(sv.v)}
                     </text>
                   </g>
                 );
               })}
-              <text x={gx + (barW * 3 + 16) / 2} y={h - 7} textAnchor="middle" fill="var(--text-muted)" fontSize="11">
+              <text x={gx + (barW * 3 + 12) / 2} y={h - 26} textAnchor="middle" fill="var(--text)" fontSize="12" fontWeight="650">
                 {o.label}
+              </text>
+              <text
+                x={gx + (barW * 3 + 12) / 2}
+                y={h - 10}
+                textAnchor="middle"
+                fill={failed ? 'var(--danger)' : 'var(--success)'}
+                fontSize="10"
+                fontWeight="700"
+                letterSpacing="0.04em"
+              >
+                {failed ? '✕ FAILED' : '✓ SETTLED'}
               </text>
             </g>
           );
         })}
       </svg>
-      <div className="chart-legend" style={{ marginTop: 8 }}>
-        {series.map((s) => (
-          <span key={s.key}><i style={{ background: s.color }} />{s.label}</span>
+      <div className="chart-legend" style={{ marginTop: 6 }}>
+        {series.map((sv) => (
+          <span key={sv.key}><i style={{ background: sv.color }} />{sv.label}</span>
         ))}
-        <span className="muted">“n/a” = no settlement (reverted bundle tx)</span>
+        <span><i style={{ background: 'transparent', border: '1.5px dashed var(--danger)' }} />n/a — no settlement</span>
+        <span className="muted">Bar labels are compact; exact Gwei below and in tooltips.</span>
+      </div>
+      <div className="table-wrap chart-table" style={{ marginTop: 12 }}>
+        <table className="data" style={{ minWidth: 0, tableLayout: 'fixed', width: '100%' }}>
+          <colgroup>
+            <col style={{ width: '34%' }} />
+            <col style={{ width: '24%' }} />
+            <col style={{ width: '21%' }} />
+            <col style={{ width: '21%' }} />
+          </colgroup>
+          <thead>
+            <tr>
+              <th scope="col">Operation</th>
+              <th scope="col" className="num-right">Worst-case (Gwei)</th>
+              <th scope="col" className="num-right">Settled (Gwei)</th>
+              <th scope="col" className="num-right">Realised (Gwei)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {ops.map((o) => {
+              const failed = o.outcome === 'failed' || (o.settledGwei === null && o.realisedGwei === null);
+              return (
+                <tr key={o.label}>
+                  <td>
+                    <strong>{o.label}</strong>{' '}
+                    {failed ? <Badge tone="danger">failed — reverted</Badge> : <Badge tone="success">settled</Badge>}
+                    {o.detail ? <div className="muted" style={{ fontSize: 12 }}>{o.detail}</div> : null}
+                  </td>
+                  <td className="num num-right">{o.worstCaseGwei.toLocaleString('en-US')}</td>
+                  <td className="num num-right">{o.settledGwei === null ? 'n/a' : o.settledGwei.toLocaleString('en-US')}</td>
+                  <td className="num num-right">{o.realisedGwei === null ? 'n/a' : o.realisedGwei.toLocaleString('en-US')}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       </div>
       <ChartProvenance provenance={provenance} />
     </div>
+  );
+}
+
+/* ---------------- settled-cost split ---------------- */
+
+/**
+ * Realised vs unspent-reserve split of the settled total. Percentages
+ * and the reconciliation line are computed from the two inputs; the
+ * total is their sum, so the parts always reconcile exactly — and the
+ * equation is printed so a reader can check it without trusting us.
+ */
+export function SettledCostSplit({
+  realisedGwei,
+  unspentGwei,
+  settledOps,
+}: {
+  realisedGwei: bigint;
+  unspentGwei: bigint;
+  settledOps: number;
+}) {
+  const total = realisedGwei + unspentGwei;
+  if (total <= 0n) {
+    return <ChartEmpty title="No settled cost to split" body="No settled operations exist yet — nothing is plotted rather than invented values." />;
+  }
+  const realisedPct = (Number(realisedGwei) / Number(total)) * 100;
+  const unspentPct = 100 - realisedPct;
+  const fmt = (v: bigint) => `${v.toLocaleString('en-US')} Gwei`;
+  return (
+    <div>
+      <div
+        role="img"
+        aria-label={`Settled cost split across ${settledOps} settled operations: realised ${fmt(realisedGwei)} (${realisedPct.toFixed(1)} percent), unspent reserve ${fmt(unspentGwei)} (${unspentPct.toFixed(1)} percent), settled total ${fmt(total)}`}
+        style={{ display: 'flex', height: 44, borderRadius: 4, overflow: 'hidden', border: '1px solid var(--border)' }}
+      >
+        <div
+          title={`Realised cost: ${fmt(realisedGwei)} (${realisedPct.toFixed(1)}% of settled)`}
+          style={{ width: `${realisedPct}%`, background: 'var(--brand)', display: 'flex', alignItems: 'center', paddingLeft: 12, minWidth: 0 }}
+        >
+          <span style={{ color: 'var(--on-brand)', fontWeight: 700, fontSize: 15, whiteSpace: 'nowrap' }}>
+            {realisedPct.toFixed(1)}%
+          </span>
+        </div>
+        <div
+          title={`Unspent reserve: ${fmt(unspentGwei)} (${unspentPct.toFixed(1)}% of settled)`}
+          style={{ width: `${unspentPct}%`, background: 'var(--bg-subtle)', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', paddingRight: 12, minWidth: 0 }}
+        >
+          <span style={{ color: 'var(--text)', fontWeight: 700, fontSize: 15, whiteSpace: 'nowrap' }}>
+            {unspentPct.toFixed(1)}%
+          </span>
+        </div>
+      </div>
+      <dl style={{ margin: '14px 0 0', display: 'grid', gap: 10 }}>
+        <div className="row-flex" style={{ justifyContent: 'space-between', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
+          <dt style={{ fontSize: 13.5, flex: '1 1 180px', minWidth: 0 }}>
+            <span aria-hidden="true" style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 2, background: 'var(--brand)', marginRight: 8 }} />
+            <strong>Realised cost</strong> <span className="muted">— what execution actually consumed</span>
+          </dt>
+          <dd className="num" style={{ margin: 0, fontWeight: 650, flex: 'none' }}>{fmt(realisedGwei)}</dd>
+        </div>
+        <div className="row-flex" style={{ justifyContent: 'space-between', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
+          <dt style={{ fontSize: 13.5, flex: '1 1 180px', minWidth: 0 }}>
+            <span aria-hidden="true" style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 2, background: 'var(--bg-subtle)', border: '1px solid var(--border-strong)', marginRight: 8 }} />
+            <strong>Unspent reserve</strong> <span className="muted">— reserved headroom returned, not spent</span>
+          </dt>
+          <dd className="num" style={{ margin: 0, fontWeight: 650, flex: 'none' }}>{fmt(unspentGwei)}</dd>
+        </div>
+        <div
+          className="row-flex"
+          style={{ justifyContent: 'space-between', alignItems: 'baseline', gap: 12, flexWrap: 'wrap', borderTop: '1px solid var(--border)', paddingTop: 10 }}
+        >
+          <dt style={{ fontSize: 13.5, flex: '1 1 180px', minWidth: 0 }}>
+            <strong>Settled total</strong> <span className="muted">— {settledOps} settled operations</span>
+          </dt>
+          <dd className="num" style={{ margin: 0, fontWeight: 700, fontSize: 15 }}>{fmt(total)}</dd>
+        </div>
+      </dl>
+      <p className="muted num" style={{ fontSize: 12.5, margin: '12px 0 0' }}>
+        {realisedGwei.toLocaleString('en-US')} + {unspentGwei.toLocaleString('en-US')} ={' '}
+        {total.toLocaleString('en-US')} Gwei — reconciles exactly (computed from the values above).
+      </p>
+    </div>
+  );
+}
+
+/* ---------------- chart provenance strip ---------------- */
+
+/**
+ * One-line provenance under every chart: LIVE / HISTORICAL / DEMO /
+ * UNAVAILABLE, then source, period and timestamp. A chart without
+ * this strip is making a claim the reader cannot place in time.
+ */
+export function ChartMeta({
+  mode,
+  source,
+  period,
+  timestamp,
+}: {
+  mode: 'LIVE' | 'HISTORICAL' | 'DEMO' | 'UNAVAILABLE';
+  source: string;
+  period: string;
+  timestamp: string;
+}) {
+  const tone = mode === 'LIVE' ? 'success' : mode === 'DEMO' ? 'demo' : mode === 'UNAVAILABLE' ? 'warning' : 'neutral';
+  return (
+    <p
+      className="muted"
+      style={{
+        display: 'flex',
+        flexWrap: 'wrap',
+        gap: '4px 10px',
+        alignItems: 'center',
+        fontSize: 12,
+        margin: '14px 0 0',
+        paddingTop: 10,
+        borderTop: '1px solid var(--border)',
+      }}
+    >
+      <Badge tone={tone}>{mode}</Badge>
+      <span><strong style={{ color: 'var(--text-secondary)' }}>Source</strong> {source}</span>
+      <span aria-hidden="true">·</span>
+      <span><strong style={{ color: 'var(--text-secondary)' }}>Period</strong> {period}</span>
+      <span aria-hidden="true">·</span>
+      <span><strong style={{ color: 'var(--text-secondary)' }}>As of</strong> {timestamp}</span>
+    </p>
   );
 }
 
