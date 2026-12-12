@@ -1,6 +1,6 @@
 # Evaluator Checklist — GasPass (Build Gasless on Pharos)
 
-Current at 2026-12-12 (Foundry 1,891/0/0, SDK 748/748, app 1,229/1,229,
+Current at 2026-12-12 (Foundry 1,891/0/0, SDK 748/748, app 1,401/1,401,
 detector 420/420, intelligence 59/59, monitor 72/72; ScopedAuthorization
 proof unit live AND full-stack unit live with registered grant, live
 scope discrimination, and op5 sponsored UserOp — five live UserOps
@@ -126,7 +126,7 @@ it exactly; it is not presented as GasPass contract execution.
 | Clone | `git clone --recursive https://github.com/Nsarosh/gaspass` (submodule needed only for the contract path) | Public repo, `main`, MIT |
 | Offline quickstart | `npm --prefix sdk install && npm --prefix sdk run example:quickstart` | Exact output in `docs/QUICKSTART.md` §1; exits non-zero if any asserted value drifts |
 | SDK suite | `forge build` first (artifacts in `out/`; Anvil on PATH), then `npm --prefix sdk test` — order in `docs/QUICKSTART.md` §3 | 748/748 |
-| Dashboard suite | `npm --prefix app install && npm --prefix app test` (Node ≥ 22.18) | 1,229/1,229 |
+| Dashboard suite | `npm --prefix app install && npm --prefix app test` (Node ≥ 22.18) | 1,401/1,401 |
 | Contract suite | `forge test` | 1,891 passed / 0 failed / 0 skipped (119 suites), exit 0 |
 | Detector suites | `python3 -m unittest discover -s detector/tests`, `python3 -m unittest discover -s detector/intelligence/tests`, and `python3 -m unittest discover -s detector/monitor/tests` | 420/420, 59/59, and 72/72 (adversarial 83/85, 2 honest expected-fails F3/F7) |
 | On-chain re-check | `eth_getTransactionReceipt` for the two hashes above; `remainingBudgetWei`/balance at block−1 vs receipt block | Wei-exact match with `evidence/challenge-sponsor/verification.json` |

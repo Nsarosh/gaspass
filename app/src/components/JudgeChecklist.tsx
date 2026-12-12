@@ -53,7 +53,7 @@ export function JudgeChecklist() {
     <section className="card judge-guide" aria-labelledby="judge-guide-title">
       <div className="judge-guide-head">
         <div>
-          <h2 id="judge-guide-title">New here? Verify GasPass in about 2 minutes</h2>
+          <h2 id="judge-guide-title">Start here: five checks, about two minutes</h2>
           <p className="card-sub">
             Five steps, each linked to its evidence and each stating what it does{' '}
             <em>not</em> prove. Progress is saved only in this browser.

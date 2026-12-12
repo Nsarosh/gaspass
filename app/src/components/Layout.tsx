@@ -172,15 +172,15 @@ export const ROUTE_NEXT: Partial<Record<RouteId, { id: RouteId; why: string }[]>
   developer: [
     { id: 'proof', why: 'Verify the deployment the SDK targets' },
     { id: 'policies', why: 'See a live policy before integrating' },
-    { id: 'overview', why: 'The 60-second story and architecture' },
+    { id: 'overview', why: 'How it works, and the architecture behind it' },
   ],
   proof: [
-    { id: 'overview', why: 'Posture first, then the guided checklist' },
-    { id: 'security', why: 'Current session posture vs the snapshot' },
+    { id: 'overview', why: 'Current state first, then the five-step checklist' },
+    { id: 'security', why: 'What this session shows vs the recorded snapshot' },
     { id: 'developer', why: 'SDK, templates, and error reference' },
   ],
   settings: [
-    { id: 'overview', why: 'Back to posture and the judge checklist' },
+    { id: 'overview', why: 'Back to the current state and the checklist' },
     { id: 'proof', why: 'The verified record, in either environment' },
   ],
 };
@@ -197,8 +197,8 @@ export function NextSteps({
   const next = ROUTE_NEXT[route];
   if (!next || next.length === 0) return null;
   return (
-    <nav className="next-steps" aria-label="Continue exploring">
-      <h2 className="next-steps-title">Continue exploring</h2>
+    <nav className="next-steps" aria-label="Where to go next">
+      <h2 className="next-steps-title">Where to go next</h2>
       <div className="next-steps-grid">
         {next.map((n) => {
           const item = NAV_ITEMS.find((i) => i.id === n.id);
@@ -225,7 +225,7 @@ export function NextSteps({
 
 /** Top-nav titles match each screen's own <h1> so nav and page agree. */
 export const ROUTE_TITLES: Record<RouteId, { title: string; sub: string }> = {
-  overview: { title: 'Overview', sub: 'Sponsor budget, streams, and security at a glance' },
+  overview: { title: 'Overview', sub: 'Sponsor budget, quota streams, current security state' },
   sponsorship: { title: 'Sponsorship', sub: 'Paymaster, sponsor account, limits, and history' },
   policies: { title: 'Policy Engine', sub: 'Inspect policies, quotas, and draft changes before applying' },
   streams: { title: 'Gas Streams', sub: 'Time-based quota streams and their lifecycle' },
@@ -624,7 +624,7 @@ export function Layout({
           <span className="brand-text">
             <span className="brand-name">GasPass</span>
             <br />
-            <span className="brand-tag">Security Command Center</span>
+            <span className="brand-tag">Bounded gas sponsorship · Pharos Atlantic</span>
           </span>
           <button
             type="button"

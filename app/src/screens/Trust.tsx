@@ -197,7 +197,7 @@ export function Trust({ adapter, query, refreshTick }: ScreenProps) {
             </Card>
 
             <Card>
-              <CardHead title="Decisions at a glance" sub="Across the targets listed for this policy" />
+              <CardHead title="Decision counts" sub="Across the targets listed for this policy" />
               <div className="kv-grid">
                 <div className="kv-cell"><div className="kv-label">Trusted</div><div className="kv-value num">{decisionCounts.trusted}</div><div className="kv-sub">target(s)</div></div>
                 <div className="kv-cell"><div className="kv-label">Not trusted</div><div className="kv-value num">{decisionCounts.notTrusted}</div><div className="kv-sub">target(s)</div></div>

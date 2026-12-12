@@ -1530,7 +1530,7 @@ summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; bo
 
 /* Onward navigation cards */
 .next-steps{margin-top:26px}
-.next-steps-title{font-size:12px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted);margin-bottom:10px}
+.next-steps-title{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted);margin-bottom:10px}
 .next-steps-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .next-step{display:flex;flex-direction:column;gap:5px;text-align:left;padding:14px 16px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);color:var(--text);cursor:pointer;font:inherit;min-height:44px;transition:border-color .12s ease,background .12s ease}
 .next-step:hover{border-color:var(--border-strong);background:var(--elevated)}

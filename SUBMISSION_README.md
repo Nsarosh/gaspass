@@ -183,7 +183,7 @@ The paymaster contract changed **0 bytes** during the expansion
   unavailable reason — unavailable renders "—" plus reason, never 0;
   sample data visually distinct). Source:
   `app/docs/UIUX_TRUST_OVERHAUL_REPORT.md`, `app/src/trust.ts`.
-- App test battery **1,229/1,229** current (21 suites, 2026-12-12;
+- App test battery **1,401/1,401** current (24 suites, 2026-12-12;
   recount arithmetic in `SUBMISSION_PROOF.md` §6; typecheck and
   production build exit 0).
 - **WCAG 2.2 AA PASS** on contrast recomputation
@@ -292,7 +292,7 @@ Foundry/detector labelled by measurement commit)
   suite 83/85 with 2 expected-fail findings remaining (unshipped
   fallback events F3, mid-plan divergence F7 — see
   `detector/tests_adversarial/README.md`).
-- **App: 1,229/1,229** (21 suites; recount in `SUBMISSION_PROOF.md` §6),
+- **App: 1,401/1,401** (24 suites; recount in `SUBMISSION_PROOF.md` §6),
   typecheck exit 0, build exit 0;
   **WCAG 2.2 AA** on contrast recomputation.
 - Compiled sizes (Round 8, `scripts/check-contract-sizes.mjs` gate):

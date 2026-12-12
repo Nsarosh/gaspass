@@ -200,10 +200,12 @@ rough order of visibility:
 3. **Uppercase micro-labels on every metric** (11px, letter-spaced)
    — the single most repeated visual motif; an editorial treatment
    would vary label style by section.
-4. **Generic shell copy** — "Security Command Center" brand tag,
-   "at a glance" subtitles, "New here? Verify GasPass in about
-   2 minutes". The evidence copy underneath is specific and strong;
-   the framing copy is interchangeable with any dashboard.
+4. **Generic shell copy** — flagged here ("Security Command
+   Center" brand tag, "at a glance" subtitles, "New here? Verify
+   GasPass in about 2 minutes") and rewritten in the integration
+   merge that landed this branch: the brand tag now names the
+   product, and the framing lines say what each page actually
+   holds.
 5. **Identical icon-chip metric cards** (icon in tinted rounded
    square + label + value) — the canonical SaaS stat card. The
    env-bar and ledgers feel hand-built by contrast.

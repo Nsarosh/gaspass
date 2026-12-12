@@ -1,5 +1,23 @@
 # CHANGELOG — GasPass
 
+## UI/UX overhaul integration (2026-12-12)
+
+- **S1 design system:** editorial ledger language over the Frost Blue
+  graphite palette; gradients, glass and glow removed; contrast
+  fixes pinned by `designSystem` tests (93).
+- **S2 routes/IA:** navigation regrouped, judge checklist pinned in
+  the sidebar, per-route onward paths, tablet icon rail (`uxRoutes`
+  34).
+- **S3 a11y/perf:** WCAG 2.2 AA fixes (placeholder contrast, target
+  sizes, focus visibility), woff2-only fonts, bundle trimmed
+  (`uxA11yPerf` 45); before/after screenshots in
+  `docs/screenshots/uiux-overhaul/`.
+- **Copy:** generic shell framing rewritten in plain, specific
+  language (brand tag, Overview intro, checklist heading); evidence
+  copy and historical records unchanged.
+- **Counts:** Foundry **1,891/0/0**, SDK **748/748**, app
+  **1,401/1,401** (24 suites). No form submission, email or spend.
+
 ## Improve2 integration + npm 0.1.25 (2026-12-12)
 
 - **S1 SDK integrity:** standalone reservation/stream write chain
