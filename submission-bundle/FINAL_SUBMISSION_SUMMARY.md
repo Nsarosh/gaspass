@@ -48,7 +48,7 @@ session run).
   ledger (Decision parity only, holds no funds, pays no gas, NOT live
   native 0x53 sponsorship; `evidence/native-willpay-adapter/`).
 
-## Headline numbers (current at Round 25, HEAD `13a85b5`, 2026-12-12; supersedes Session 4 / Round 4 counts)
+## Headline numbers (current at `main` `f2c8f87`, 2026-12-12; supersedes Session 4 / Round 4 counts)
 
 - Foundry **1,891 passed / 0 failed / 0 skipped** (119 suites, exit 0,
   fully green since Phase 8.5.96).
@@ -78,8 +78,11 @@ wallet, no signing, no transactions.
 - **QuotaEngine fully-configured case is advisory-only** (owner decision):
   maximal configuration deadlocks against the gas stipends — documented,
   pinned by test; realistic configurations work.
-- **Detector feed unwired**: no live detector/D2 fallback events; monitor
-  figures are a dated singleton-only snapshot, not a live feed.
+- **Detector feed scope**: the AI Intelligence screen scans live
+  Atlantic events in-browser (bounded 10,000-block singleton window,
+  UNKNOWN on RPC failure/empty window); D2/Sponsor-Intelligence detector
+  sections and monitor figures remain a dated snapshot, and the Python
+  monitor daemon is operator-run — no hosted monitoring is claimed.
 - **Streams OFF on dashboard-read units** (ON only on the closure
   unit, where stream-settled I1 is proven live via direct handleOps);
   the dashboard does not read the closure unit, so its stream/trust

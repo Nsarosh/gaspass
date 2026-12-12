@@ -15,7 +15,8 @@ self-defending controller, with reserve-inclusive postOp accounting
 that an evaluator can verify wei-exactly, offline.
 
 **Foundry 1,891 · SDK 706 · app 1,168 · detector 420 · intelligence 59 ·
-monitor 72** (all green at HEAD `13a85b5`) · **`./judge-repro.sh`**
+monitor 72** (all green at `main` `f2c8f87`; later docs-only
+commits do not move these counts) · **`./judge-repro.sh`**
 re-derives the headline claims offline, no keys · **▶ [Demo video v6
 (2:49, captioned)](https://github.com/Nsarosh/gaspass/releases/tag/demo-v6)**
 (recording counts at `197068b` disclosed below; current counts are the
@@ -36,6 +37,18 @@ accepts at reserve == quota; one wei of fee more rejects. Full CLI
 reference: `sdk/PREFLIGHT_CLI.md`. Hosted read-only dashboard (live
 Atlantic reads, no wallet): https://nsarosh.github.io/gaspass/
 
+**What GasPass proved on Atlantic (evidence, not adjectives):**
+(1) ChallengeSponsor boundaries predicted before broadcast — exact-edge
+approve, +1-wei reject, gas-cap and zero-quota rejects, approved-then-
+revert reserve accounting (`evidence/challenge-sponsor/KATA_EVIDENCE.md`);
+(2) five live ERC-4337 UserOps (op1–op5) with I1 wei-exact settlement on
+the four successes, via direct `handleOps` — no bundler claim;
+(3) scoped-authorization target/selector enforcement live on proof and
+full-stack units with a registered grant; (4) R-23 stream bounds closed
+on the latched closure unit only, residual on legacy units disclosed.
+Reviewer shortcut: criterion → command → expected result is tabulated in
+`docs/EVALUATOR_CHECKLIST.md`; limits first in `docs/LIMITATIONS.md`.
+
 [![GasPass Overview dashboard — Frost Blue, live chain reads](../app/docs/screenshots/frost-live-overview-dark.png)](https://nsarosh.github.io/gaspass/)
 
 **Verify first, in one command** — from a fresh clone, at the repo
@@ -48,8 +61,7 @@ wallet, signing, secrets, or transaction). Or just the quickstart:
 `npm --prefix sdk run example:quickstart`. SDK published on npm:
 [`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk) v0.1.24
 (`npm install gaspass-sdk`; preflight CLI `npx gaspass-sdk`;
-0.1.7 classifies EIP-5792 6xx status as `partial` (terminal, never plain failure) and bounds hung status polls by the wait deadline; 0.1.6 hardened the paymaster-service URL (https-only remote, no userinfo), bounded bundler responses (8 MiB) and redacted paymaster-RPC hook errors; 0.1.5 added the EIP-5792 `wallet_sendCalls` helper, a runnable
-ERC-7677 paymaster RPC server example and integration templates, `sdk/CHANGELOG.md`). SDK export index:
+release history in `sdk/CHANGELOG.md`). SDK export index:
 `sdk/API_REFERENCE.md` (generated, 325 exports).
 Preflight-guard CLI demo:
 `npm --prefix sdk run preflight -- --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02`
@@ -100,7 +112,7 @@ node scripts/willpay-preview-matrix.mjs   # willPay exact-edge previews (offline
 (2:49, linked above), recorded at HEAD `197068b` with Foundry
 1,891/0/0, SDK 517/517, app 1,099/1,099 and npm `gaspass-sdk`
 v0.1.5. Counts have since moved (current: SDK 706, app 1,168,
-npm v0.1.24 at HEAD `13a85b5`), so cite the video's counts only as
+npm v0.1.24 at `main` `f2c8f87`), so cite the video's counts only as
 recording-time counts, never as current. Demo v5 and earlier remain as
 history only.
 
@@ -562,7 +574,7 @@ via direct `handleOps` only — bundler transport remains unproven.
 
 ## Test evidence
 
-Current counts (2026-12-11, incl. native adapter, ScopedAuthorization
+Current counts (2026-12-12, incl. native adapter, ScopedAuthorization
 enforcement, and Day 1 S1-02/03/04 fixes) unless labelled with an
 older measurement point; commands in `docs/QUICKSTART.md` §3. CI
 (`.github/workflows/ci.yml`, 6 jobs: SDK, judge repro, app,
@@ -571,8 +583,8 @@ the badge above reflects the latest `main` run.
 
 | Suite | Result |
 |---|---|
-| SDK (vitest) | **706/706** (37 files; 455 + 18 sponsor-risk + 13 quota-cap-guard + 16 property-invariants + 22 wallet-send-calls + 9 paymaster-rpc-server tests, 2026-12-12); typecheck, typecheck:examples, build exit 0 |
-| Dashboard app | **1,168/1,168** (20 suites; 411 baseline + aiIntelligence 89, copilot 124, detectorFeed 104, judgePath 19, runway 12, uxFeatures 54, uxAudit 35, playground 106 — labelled simulation, hex 45, liveFreshness 21, uxRound5 21, sponsorRisk 44, judgeGuide 38); typecheck and production build exit 0; WCAG 2.2 AA on contrast recomputation (no screen-reader session run) |
+| SDK (vitest) | **706/706** (2026-12-12; recount arithmetic in `SUBMISSION_PROOF.md` §6); typecheck, typecheck:examples, build exit 0 |
+| Dashboard app | **1,168/1,168** (20 suites, 2026-12-12; recount arithmetic in `SUBMISSION_PROOF.md` §6); typecheck and production build exit 0; WCAG 2.2 AA on contrast recomputation (no screen-reader session run) |
 | Foundry | **1,891 passed / 0 failed / 0 skipped** (1,891 total, 119 suites, exit 0 — fully green since Phase 8.5.96, +34 Gap 4 GasPassNativeSponsor tests and +48 Gap 2 R-23/streams hardening tests 2026-12-12, +35 native-adapter tests Phase 8.5.97, +29 Day 1 S1-02/03/04 security-fix tests 2026-12-11, +26 Round 4 contracts-deepening tests incl. 4 willPay/native invariants, +13 Round 6 quota-retroactive, +22 Round 8 defender/allowlist/timelock-readiness tests 2026-12-12 (`docs/ROUND4_CONTRACTS_SECURITY.md`, `docs/ROUND8_S1_CONTRACTS.md`); the former 56 failures + 2 skips were test-rig setup and outdated expectations, zero contract bugs — see `docs/FAQ.md`) |
 | Detector (Python) | 420/420 (395 + 15 risk-predictor + 10 score-transparency), intelligence correlation 59/59 (40 + 19 Round 7 adversarial), monitor 72/72 (Candidate B cursor pipeline, 2026-12-11; +2 Day-1 hardening, +11 Round 7 alert-dedupe); adversarial 83/85 with 2 documented expected-fail findings (F3, F7) |
 | Quota proof / adversarial | 16/16 scenarios PASS (53 tests + Anvil real-transaction evidence for 8) |

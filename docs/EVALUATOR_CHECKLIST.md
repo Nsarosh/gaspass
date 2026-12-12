@@ -59,6 +59,17 @@ open confirmation.
   `docs/THREAT_MODEL.md`. Screenshot currency: `docs/SCREENSHOTS.md`
   (which captures match the Frost Blue UI, which are stale).
 
+## Commands and exit codes (judge path)
+
+| Command | Expected | Exit |
+|---|---|---|
+| `npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02` | Decision 0 (accept), offline, sends nothing | 0 |
+| `npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0` | Decision 9 (quota shortfall) with remediation | 2 |
+| `./judge-repro.sh` | PASS verdict: quickstart + curated tests + Decision parity + claims | 0 (non-zero on any failure) |
+| `node scripts/verify-claims.mjs` | `claims: 45 pass, 0 fail (14 claims)` | 0 (1 on mismatch) |
+| `node scripts/willpay-preview-matrix.mjs` | willPay exact-edge previews, offline | 0 |
+| `python3 scripts/check_doc_claims.py` | doc-claims gate PASS (links resolve, no stale counts) | 0 (1 on stale/broken) |
+
 ## Criterion 1 — Practical usefulness
 
 | Claim | Evidence location |

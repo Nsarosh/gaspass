@@ -161,3 +161,49 @@ transaction` 2, `pharos sponsor guard` 11.
   list; Dec 16 re-check remains worthwhile. Organizer reply check
   (same time, Gmail read-only): **no reply** from `code@pharos.xyz`
   / `pharos.xyz` — only our sent 2026-12-12 03:22 Asia/Dhaka email.
+
+## Improve2 delta re-check — 2026-12-12 ~15:23 Asia/Dhaka (09:23Z)
+
+Method this pass (Sergeant 3, base `main` `f2c8f87`): public web
+search plus fresh-crawl reads of the known competitor repo pages
+(public metadata/README only, no code copied, no contact). This pass
+did **not** re-run the six-query GitHub search-API union, so it cannot
+certify "no new repos" field-wide — it checks the known leaders and
+web-visible moves since the ~14:47 scan. The Dec 16 full re-check
+remains worthwhile.
+
+- `hackid02/pharos-lanes` (https://github.com/hackid02/pharos-lanes,
+  crawled 2026-12-12 09:23Z): headline **unchanged** since the 06:55Z
+  push — "**72 tests** (46 JavaScript, 21 Foundry, 5 fork) ·
+  `npm run reproduce`: 16 of 16 steps", demo video 1:56 narrated/
+  captioned, **1 release** (demo-v1), 23 commits, 0 stars/forks,
+  current commit `4a103b3`. No new demo, npm version headline, or
+  video visible. Their judge path remains the presentation bar:
+  bare `npx` try-it first, "What it found on Atlantic" findings,
+  criterion→verify reviewer table, commands with exit codes.
+  GasPass response this round (presentation only, nothing copied):
+  README first screen now carries a "What GasPass proved on Atlantic"
+  evidence list + reviewer shortcut, and the evaluator checklist
+  gained a commands-and-exit-codes table matching our own CLI/repro
+  semantics.
+- `onlyjepe/pharos-gasless-track1`: no new web-visible move surfaced
+  in search this pass; last known state stands (Track 1
+  `TargetedSponsor` willPay deployed v3, 03:31Z commit, no demo/npm/
+  dashboard visible at 14:47). Our native `0x53` own-sponsor remains
+  registration/funding-gated; honest-limit disclosure unchanged.
+- `TriplePlayLabs/pharos-gasless`
+  (https://github.com/TriplePlayLabs/pharos-gasless, crawled 09:23Z):
+  headline unchanged — Track 1 `QuotaGuardSponsor`, vault ~20.05 PHRS
+  above the 20 PHRS water level, 12/12 verify, 0 releases, 17 commits.
+  Still the clearest funded own-vault willPay proof; no new release/
+  demo/npm visible.
+- `spark007-art/pharos-gasless-guard`
+  (https://github.com/spark007-art/pharos-gasless-guard, crawled
+  09:23Z): unchanged — 2 commits, 0 releases, read-only Track 2 CLI,
+  honest-limits section intact.
+- Web search for new Pharos gasless competitors surfaced no new
+  entrant, demo, npm package, or video since Dec 12 morning beyond
+  the lanes demo-v1 / onlyjepe moves already recorded at 14:47.
+- Organizer reply: not re-checked this pass; last check ~14:47
+  Asia/Dhaka found no reply. Do not cite a fresher no-reply time
+  without a Gmail re-check.

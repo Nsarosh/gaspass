@@ -33,6 +33,8 @@ JUDGE_DOCS = [
     "docs/LIMITATIONS.md",
     "docs/CI.md",
     "sdk/README.md",
+    "docs/submission/FINAL_FORM_DRAFT.md",
+    "docs/submission/README.md",
 ]
 
 STALE = [
@@ -61,6 +63,12 @@ STALE = [
     "649/649",                        # SDK is 706/706 (aro-improve)
     "1,126/1,126",                    # app is 1,168/1,168 (aro-improve)
     "1,130/1,130",                    # app is 1,168/1,168 (aro-improve)
+    "549/549",                        # SDK is 706/706 (aro-improve)
+    "1,119/1,119",                    # app is 1,168/1,168 (aro-improve)
+    "HEAD `13a85b5`",                 # counts current at main f2c8f87
+    "Detector feed unwired",          # browser-local live feed is wired
+    "docs now cite 1,130",            # docs cite 1,168
+    "npx gaspass-preflight",          # published bin is gaspass-sdk
 ]
 
 COUNT_STALE = [t for t in STALE if any(c.isdigit() for c in t)]
