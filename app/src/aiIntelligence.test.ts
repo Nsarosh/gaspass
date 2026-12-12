@@ -368,6 +368,20 @@ check('sanitize redacts key assignment', !sanitizeEvidenceText('api_key = hunter
   check('edge lookup via Map', screen.includes('nodeLabelById.get'));
 }
 
+
+// --- S2b integrity: sanitizer must not leak URL credentials ---
+{
+  const u = sanitizeEvidenceText('rpc https://alice:secretpw@rpc.example.com/v2/KEY123 down');
+  check('sanitize redacts userinfo password', !u.includes('secretpw'), u);
+  check('sanitize redacts path api key after userinfo', !u.includes('KEY123'), u);
+  const w = sanitizeEvidenceText('ws wss://rpc.example.com/v2/KEY456 down');
+  check('sanitize redacts wss path api key', !w.includes('KEY456'), w);
+  const q = sanitizeEvidenceText('rpc https://rpc.example.com?token=KEY789 down');
+  check('sanitize redacts token query value', !q.includes('KEY789'), q);
+  const b = sanitizeEvidenceText('authorization: bearer KEY000');
+  check('sanitize redacts bearer token', !b.includes('KEY000'), b);
+}
+
 console.log(`aiIntelligence.test.ts: ${passed} passed, ${failed} failed`);
 // Throw (not process.exit): the app has no @types/node — suite convention.
 if (failed > 0) throw new Error(`${failed} ai-intelligence test(s) failed`);

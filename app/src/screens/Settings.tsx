@@ -7,7 +7,7 @@
  * addresses are config (env) — displayed read-only with their status,
  * because changing them requires .env + rebuild, which the UI says. */
 import { useState } from 'react';
-import { config, configIssues, missingLiveAddresses, parseEnvRpcUrl, rpcOriginAllowedByCsp, unconfiguredOptionalLiveAddresses } from '../config';
+import { config, configIssues, missingLiveAddresses, parseEnvRpcUrl, redactRpcUrl, rpcOriginAllowedByCsp, unconfiguredOptionalLiveAddresses } from '../config';
 import { clearSavedSettings, useTheme, type Theme } from '../theme';
 import { LIVE_ADDRESSES, explorerAddressUrl } from '../data/liveEvidence';
 import { Badge, Card, CardHead, ConfirmDialog, CopyButton, useToast } from '../components/ui';
@@ -160,7 +160,7 @@ export function Settings({
               className="input mono"
               value={rpcInput}
               onChange={(e) => { setRpcInput(e.target.value); setRpcError(null); }}
-              placeholder={config.rpcUrl}
+              placeholder={redactRpcUrl(config.rpcUrl)}
               autoComplete="off"
               spellCheck={false}
               inputMode="url"
@@ -215,7 +215,7 @@ export function Settings({
             Use default
           </button>
           <span className="muted text-12">
-            Default: {config.rpcUrl} · Chain {config.chainId} (Pharos Atlantic Testnet)
+            Default: {redactRpcUrl(config.rpcUrl)} (origin only — any path/query key is redacted) · Chain {config.chainId} (Pharos Atlantic Testnet)
           </span>
         </div>
         {savedOverrideBlocked ? (
