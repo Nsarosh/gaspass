@@ -90,8 +90,8 @@ expected exit 1 under `bash -e`, fixed in follow-up commit).
 ## Current verified numbers
 
 Foundry 1,891 passed / 0 failed / 0 skipped (119 suites, 2026-12-12);
-SDK 748/748 (bundler transport local/mock-proven, live unproven);
-app 1,445/1,445; detector 420/420; intelligence 59/59; monitor 72/72;
+SDK 757/757 (bundler transport local/mock-proven, live unproven);
+app 1,446/1,446; detector 420/420; intelligence 59/59; monitor 72/72;
 WCAG 2.2 AA. npm `gaspass-sdk@0.1.25` published (latest).
 Realistic QuotaEngine `check()` 57,109 gas (2,891 margin); paymaster
 23,520 B (1,056 B margin) as deployed. Elite hardening: 42 findings,

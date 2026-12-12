@@ -1,5 +1,21 @@
 # Changelog — `gaspass-sdk`
 
+## 0.1.26 — 2026-12-12
+
+- Zero policyId is now refused on the activation/registration paths
+  too (`activateSponsorshipOnce`, `registerApplication`,
+  `parseApplicationRegistration`), before any RPC/inspector consult —
+  closing the remaining gap versus config, ERC-7677, reservation,
+  stream and `encodePaymasterData` paths. A hand-edited registration
+  file can no longer silently rebind an app to the zero policy, and a
+  lying RPC claiming `policyExists(zero)` cannot bind activation or
+  funding to it.
+- `simulatePolicy` now refuses unknown/typo keys in both input and
+  snapshot (matching forecast/optimizer/risk/quotaCapGuard): a
+  `maxValuePerTxWeii` typo previously read as "no cap" and could
+  return `accept` for a call above the intended cap. +9 tests
+  (SDK 757/757).
+
 ## 0.1.25 — 2026-12-12
 
 - Standalone reservation/stream write chain identity is no longer

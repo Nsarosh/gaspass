@@ -59,23 +59,23 @@ STALE = [
     "1,869 passed",                   # Foundry is 1,891 passed (Round 8)
     "307 exports",                    # API reference is 325 exports (Round 8)
     "0.1.3 prep, unpublished",         # 0.1.3 published 2026-12-12
-    "636/636",                        # SDK is 748/748 (improve2)
-    "649/649",                        # SDK is 748/748 (improve2)
-    "1,126/1,126",                    # app is 1,445/1,445 (daily improve)
-    "1,130/1,130",                    # app is 1,445/1,445 (daily improve)
-    "549/549",                        # SDK is 748/748 (improve2)
-    "1,119/1,119",                    # app is 1,445/1,445 (daily improve)
+    "636/636",                        # SDK is 757/757 (improve2)
+    "649/649",                        # SDK is 757/757 (improve2)
+    "1,126/1,126",                    # app is 1,446/1,446 (daily improve)
+    "1,130/1,130",                    # app is 1,446/1,446 (daily improve)
+    "549/549",                        # SDK is 757/757 (improve2)
+    "1,119/1,119",                    # app is 1,446/1,446 (daily improve)
     "HEAD `13a85b5`",                 # counts current at main f2c8f87
     "Detector feed unwired",          # browser-local live feed is wired
-    "docs now cite 1,130",            # docs cite 1,445 (daily improve)
+    "docs now cite 1,130",            # docs cite 1,446 (daily improve)
     "npx gaspass-preflight",          # published bin is gaspass-sdk
-    "706/706",                        # SDK is 748/748 (improve2)
-    "1,168/1,168",                    # app is 1,445/1,445 (daily improve)
-    "docs now cite 1,168",            # docs cite 1,445 (daily improve)
-    "1,229/1,229",                    # app is 1,445/1,445 (daily improve)
-    "docs now cite 1,229",            # docs cite 1,445 (daily improve)
-    "1,401/1,401",                    # app is 1,445/1,445 (daily improve recount)
-    "docs now cite 1,401",            # docs cite 1,445 (daily improve recount)
+    "706/706",                        # SDK is 757/757 (improve2)
+    "1,168/1,168",                    # app is 1,446/1,446 (daily improve)
+    "docs now cite 1,168",            # docs cite 1,446 (daily improve)
+    "1,229/1,229",                    # app is 1,446/1,446 (daily improve)
+    "docs now cite 1,229",            # docs cite 1,446 (daily improve)
+    "1,401/1,401",                    # app is 1,446/1,446 (daily improve recount)
+    "docs now cite 1,401",            # docs cite 1,446 (daily improve recount)
     "releases/tag/demo-v6",           # current demo is demo-v7 (2026-12-12)
     "download/demo-v6",               # ditto, direct asset
     "Demo video v6",                  # ditto, label must say v7
@@ -83,8 +83,8 @@ STALE = [
     "2:49",                           # demo v7 is 2:47 (167 s); 2:49 was v6
     "16,187,916",                     # v6 asset bytes; v7 is 25,074,261
     "Foundry 1,762",                  # Foundry is 1,891/0/0
-    "SDK 351/351",                    # SDK is 748/748
-    "app 747/747",                    # app is 1,445/1,445
+    "SDK 351/351",                    # SDK is 757/757
+    "app 747/747",                    # app is 1,446/1,446
 ]
 
 COUNT_STALE = [t for t in STALE if any(c.isdigit() for c in t)]
