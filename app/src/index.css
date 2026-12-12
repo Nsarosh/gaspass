@@ -2360,6 +2360,7 @@ a{transition:color var(--motion-fast) var(--ease-out)}
 @media(forced-colors:active){
   .nav-item.active{box-shadow:inset 2px 0 0 Highlight;forced-color-adjust:none}
   :focus-visible{outline-color:Highlight}
+}
 /* ---------- premium2 S2: data-viz + Overview/Proof elevation ----------
    Honest marks only (composition of a stated total, one tick per
    recorded op, usage vs a stated limit, share of a stated max).
@@ -2455,6 +2456,7 @@ td.num .dv-share{margin-left:auto;max-width:120px}
 @media(forced-colors:active){
   .dv-strip-seg,.dv-tick,.dv-limit>span,.dv-share>span,.dv-status::before,.premium-proof .badge::before{background:CanvasText}
   .dv-strip,.dv-limit,.dv-share{border:1px solid CanvasText}
+}
 /* Premium routes + mobile (S3): one control height, honest touch
    targets through tablet widths, quiet motion. Scoped to
    .route-screen so shell / Overview / Proof keep their own layers.
