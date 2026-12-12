@@ -1,6 +1,6 @@
 # Changelog — `gaspass-sdk`
 
-## 0.1.28 — 2026-12-12 (staged, unpublished)
+## 0.1.28 — 2026-12-12
 
 - Repo prep only: npm latest remains 0.1.27 until the owner
   approves publishing this patch.

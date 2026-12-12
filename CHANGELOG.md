@@ -9,7 +9,7 @@
   execute); forged agent identity revalidated; bundler receipt
   contradiction refuses; template allowlist aliasing closed.
   SDK 766 -> **780/780** (+14 tests). `gaspass-sdk` repo prep
-  v0.1.28 staged unpublished; npm latest remains v0.1.27.
+  v0.1.28 published; npm latest v0.1.28.
 - **App integrity:** sanitizer credential leak closed
   (userinfo/path keys, wss URLs, token assignments); detector
   cache fabrication refused (emitter bound to scanned plan,
