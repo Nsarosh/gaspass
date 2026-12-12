@@ -50,18 +50,24 @@ export function JudgeChecklist() {
   const progress = guideProgress(state);
 
   return (
-    <section className="card judge-guide" aria-labelledby="judge-guide-title">
+    <section className="card judge-guide editorial-section cinematic-panel" aria-labelledby="judge-guide-title">
       <div className="judge-guide-head">
         <div>
-          <h2 id="judge-guide-title">Start here: five checks, about two minutes</h2>
+          <p className="editorial-eyebrow"><span className="section-index">06</span> Judge path</p>
+          <h2 id="judge-guide-title" className="display-title" style={{ fontSize: 'clamp(1.75rem, 5vw, 3rem)', lineHeight: 1.05, textTransform: 'uppercase', letterSpacing: '-0.02em', overflowWrap: 'anywhere' }}>Start here: five checks, about two minutes</h2>
           <p className="card-sub">
             Five steps, each linked to its evidence and each stating what it does{' '}
             <em>not</em> prove. Progress is saved only in this browser.
           </p>
         </div>
-        <span className="badge info" role="status">
-          {progress.done}/{progress.total} visited
-        </span>
+        <div>
+          <p className="hero-figure num" aria-hidden="true" style={{ fontSize: 'clamp(2rem, 6vw, 3.5rem)', lineHeight: 1, margin: 0 }}>
+            {progress.done}/{progress.total}
+          </p>
+          <span className="badge info" role="status">
+            {progress.done}/{progress.total} visited
+          </span>
+        </div>
       </div>
       <div
         className="judge-guide-progress"
@@ -74,10 +80,11 @@ export function JudgeChecklist() {
         <span style={{ width: `${(progress.done / progress.total) * 100}%` }} />
       </div>
       <ol className="judge-guide-steps">
-        {GUIDE_STEPS.map((step) => {
+        {GUIDE_STEPS.map((step, i) => {
           const done = state.done.includes(step.id);
           return (
             <li key={step.id} className={done ? 'done' : undefined}>
+              <span className="section-index" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
               <label className="judge-guide-check">
                 <input
                   type="checkbox"
