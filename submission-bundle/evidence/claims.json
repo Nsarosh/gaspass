@@ -228,7 +228,7 @@
         "repoPrepVersion": "0.1.10",
         "repoPrepPublished": true
       },
-      "outcome": "Published on npm 2026-12-12 as 0.1.10 (latest; registry-verified + clean-install smoke, 152 value exports / 324 total in API_REFERENCE.md; Round 12 EIP-5792 completeness (wallet_showCallsStatus, batch-id spec bound, atomic-unsupported warning); Round 10 EIP-5792 fix: 6xx partial status is its own terminal state and the wait deadline bounds hung status polls; Round 9 security hardening in 0.1.6; EIP-5792 wallet_sendCalls helper from 0.1.5); verifier checks name/bin/version against sdk/package.json offline, does not fetch registry",
+      "outcome": "Published on npm 2026-12-12 as 0.1.10 (latest; registry-verified version/integrity, clean-install smoke not re-run this round, 152 value exports / 324 total in API_REFERENCE.md; Round 12 EIP-5792 completeness (wallet_showCallsStatus, batch-id spec bound, atomic-unsupported warning); Round 10 EIP-5792 fix: 6xx partial status is its own terminal state and the wait deadline bounds hung status polls; Round 9 security hardening in 0.1.6; EIP-5792 wallet_sendCalls helper from 0.1.5); verifier checks name/bin/version against sdk/package.json offline, does not fetch registry",
       "source": "sdk/package.json + README.md"
     },
     {
