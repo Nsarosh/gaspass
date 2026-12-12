@@ -15,7 +15,18 @@ import {MockPaymaster, MockDefender, MockCode, MockMalformed} from "../tests/det
 ///           DETECTOR_MOCK_LIVE      - uint256, initial liveDeposit (default 0)
 ///           DETECTOR_MOCK_WINDOW    - uint256, defender spendRateWindow seconds (default 120)
 contract DeployDetectorMocks is Script {
+    error LocalOnlyScript(uint256 chainId);
+
+    /// @dev A-Z audit S1 (F3): local-anvil-only script — revert on any
+    ///      other chain BEFORE env reads / broadcast, so an accidental
+    ///      --broadcast against Atlantic (688689) or mainnet cannot
+    ///      deploy mocks, wire/fund a unit, or submit a UserOp.
+    function _requireLocalChain() internal view {
+        if (block.chainid != 31337) revert LocalOnlyScript(block.chainid);
+    }
+
     function run() external {
+        _requireLocalChain();
         uint256 window = vm.envOr("DETECTOR_MOCK_WINDOW", uint256(120));
         vm.startBroadcast();
         MockCode entryPoint = new MockCode();

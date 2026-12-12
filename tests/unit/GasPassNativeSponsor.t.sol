@@ -407,7 +407,8 @@ contract GasPassNativeSponsorTest is Test {
         vm.prank(operator);
         sponsorContract.settle(alice, 1, false);
 
-        vm.prank(guardian);
+        // Guardian freezes, owner unfreezes (A-Z audit S1 F1).
+        vm.prank(owner);
         sponsorContract.setFrozen(false);
         vm.prank(owner);
         sponsorContract.setSenderFrozen(alice, true);

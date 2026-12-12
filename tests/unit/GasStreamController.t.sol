@@ -333,9 +333,11 @@ contract GasStreamControllerTest is GasPassHarness {
     ///         reads stored state only and can never overflow. The
     ///         property is unchanged: an overflowing accrual credits
     ///         NOTHING and the stored checkpoint is preserved.
-    function testFuzz_accrualOverflowReverts(uint256 rate, uint256 elapsed) public {
-        // Checked arithmetic: rate * elapsed must REVERT on overflow,
-        // never wrap (a wrap would let quota accrue past the cap).
+    function testFuzz_accrualOverflowSaturates(uint256 rate, uint256 elapsed) public {
+        // A-Z audit S1 (F2): rate * elapsed overflowing must SATURATE
+        // at the cap (= min(cap, rate*elapsed), exact), never wrap
+        // past the cap and never panic — the old checked multiply
+        // bricked checkpointStream AND cancelStream.
         // rate >= 2**255 and elapsed >= 2 guarantees rate*elapsed >= 2**256.
         rate = bound(rate, 2 ** 255, type(uint256).max);
         elapsed = bound(elapsed, 2, 1000);
@@ -343,10 +345,10 @@ contract GasStreamControllerTest is GasPassHarness {
             POLICY, user2, rate, type(uint256).max, block.timestamp, block.timestamp + 365 days
         );
         vm.warp(block.timestamp + elapsed);
-        vm.expectRevert(); // Panic(0x11) arithmetic overflow, at checkpoint
         stream.checkpointStream(id);
-        assertEq(stream.accruedQuota(id), 0, "overflow credits nothing");
-        assertEq(stream.getStream(id).checkpointAt, 0, "failed checkpoint preserves state");
+        assertEq(stream.accruedQuota(id), type(uint256).max, "overflow saturates at cap");
+        stream.cancelStream(id);
+        assertTrue(stream.isStreamCancelled(id), "cancel not bricked");
     }
 
     function testFuzz_pauseNeverAccrues(uint256 pauseAt, uint256 resumeAt, uint256 checkAt) public {

@@ -32,7 +32,18 @@ interface INonceManagerS2 {
 contract S2SubmitUserOp is Script {
     address internal constant ENTRYPOINT = 0x0000000071727De22E5E9d8BAf0edAc6f37da032;
 
+    error LocalOnlyScript(uint256 chainId);
+
+    /// @dev A-Z audit S1 (F3): local-anvil-only script — revert on any
+    ///      other chain BEFORE env reads / broadcast, so an accidental
+    ///      --broadcast against Atlantic (688689) or mainnet cannot
+    ///      deploy mocks, wire/fund a unit, or submit a UserOp.
+    function _requireLocalChain() internal view {
+        if (block.chainid != 31337) revert LocalOnlyScript(block.chainid);
+    }
+
     function run() external {
+        _requireLocalChain();
         address paymasterAddr = vm.envAddress("S2_PAYMASTER");
         address sender = vm.envAddress("S2_SENDER");
         (PackedUserOperation memory op, bytes32 userOpHash, uint48 validUntil) = _buildOp(paymasterAddr, sender);

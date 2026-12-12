@@ -1456,7 +1456,7 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
     ///         measured in the setter-size decomposition) for no
     ///         on-chain benefit.
     bytes32 internal constant S3F1_PINNED_STREAM_CONTROLLER_CODEHASH =
-        0x18bd9082d3c5719eb5677f1be48dc3923d20be8d850f2213002e3d477bb1e0eb;
+        0xd473a3f258c89d8071e6eaba4ab2d219861259aa66e699de16421c7cb92cc935;
 
     /// @notice Point at a (re)deployed GasStreamController (or 0).
     /// @dev Phase 8.5.9 (change 8 / CH-28): frozen while the unit is

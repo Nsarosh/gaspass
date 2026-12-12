@@ -33,6 +33,7 @@ const CONTRACTS = [
   'QuotaEngine',
   'TrustRegistry',
   'GasPassWillPayPolicy',
+  'GasPassNativeSponsor',
 ];
 
 let failures = 0;

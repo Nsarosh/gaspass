@@ -262,7 +262,10 @@ contract Phase8548Sergeant1Test is GasPassHarness {
             // 8.5.52 artifact (5,894 bytes excl. metadata); only the
             // CBOR metadata hash changed, which moves this pin.
             // Previous pin: 0x12f7eb70a005dbe85ecbf67e4c380bf20370c5147af4e30f6121a6f33cf98aa8.
-            0xb393a4297040746b6212c59651a15fd527b6265dcbf42ac9af39c7097b36f46a,
+            // A-Z audit S1 (F2): re-pinned again — _accruedTotal now
+            // saturates at the cap instead of panicking on overflow.
+            // Previous pin: 0xb393a4297040746b6212c59651a15fd527b6265dcbf42ac9af39c7097b36f46a.
+            0x17dde9334e2bfdfe90a8301b7ebd78bc7fe23c6b6464a14c3d5742cfbc0554d6,
             "artifact hash pin"
         );
     }
