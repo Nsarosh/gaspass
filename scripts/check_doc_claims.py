@@ -108,7 +108,11 @@ STALE = [
     "1,470/1,470",                     # app is 1,492/1,492 (bug hunt)
     "docs now cite 1,470",             # docs cite 1,492 (bug hunt)
     "current Foundry 1,908",           # Foundry is 1,912/0/0 (bug hunt)
-    "published v0.1.28; previous v0.1.27 suite was 766",  # v0.1.29 staged; v0.1.28 suite was 780
+    "published v0.1.28; previous v0.1.27 suite was 766",  # v0.1.29 published; v0.1.28 suite was 780
+    "v0.1.29 staged",                  # v0.1.29 published 2026-12-12
+    "published latest v0.1.28",        # npm latest is v0.1.29
+    "gaspass-sdk@0.1.28` published",   # npm latest is v0.1.29
+    "gaspass-sdk` v0.1.28",            # npm latest is v0.1.29
 ]
 
 COUNT_STALE = [t for t in STALE if any(c.isdigit() for c in t)]

@@ -20,7 +20,7 @@ later docs-only commits do not move these counts) · **`./judge-repro.sh`**
 re-derives the headline claims offline, no keys · **▶ [Demo video v7
 (2:47, captioned)](https://github.com/Nsarosh/gaspass/releases/tag/demo-v7)**
 (recording counts at `197068b` disclosed below; current counts are the
-ones in this line) · **npm `gaspass-sdk` v0.1.28**.
+ones in this line) · **npm `gaspass-sdk` v0.1.29**.
 
 ## Try it — no clone, no keys, no transaction (30 seconds)
 
@@ -113,7 +113,7 @@ node scripts/willpay-preview-matrix.mjs   # willPay exact-edge previews (offline
 (2:47, 167 s, linked above), recorded at HEAD `197068b` with Foundry
 1,891/0/0, SDK 517/517, app 1,099/1,099 and npm `gaspass-sdk`
 v0.1.5. Counts have since moved (current: Foundry 1,912, SDK 808, app 1,492,
-npm published v0.1.28), so cite the video's counts only as
+npm published v0.1.29), so cite the video's counts only as
 recording-time counts, never as current. Demo v6 and earlier remain as
 history only.
 

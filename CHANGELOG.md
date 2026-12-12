@@ -1,5 +1,18 @@
 # CHANGELOG — GasPass
 
+## Bug-hunt integration + npm 0.1.29 (2026-12-12)
+
+- **Bug hunt:** signUnsignedUserOp hash binding (High), app
+  live-read chain verification (High), receipt/settlement
+  contradiction refusal, ambiguous 5xx submission, credential-leak
+  sanitizer, ERC-7677 clock/typo guards, detector fabrication
+  gaps; paused-stream quota readers, unlimited-policy scoped-grant
+  maxCost, QuotaProofSim chain guard. Foundry **1,912/0/0**,
+  SDK **808/808**, app **1,492/1,492**.
+- `gaspass-sdk` v0.1.29 published on npm (owner plain-words
+  approval; registry latest verified, clean-install smoke
+  153 exports, npx preflight Decision 0 exit 0).
+
 ## S2 integrity-hunt integration (2026-12-12)
 
 - **SDK integrity:** odd-length hex refused for
