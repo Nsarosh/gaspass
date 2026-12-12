@@ -11,6 +11,13 @@ import {IGasPassRegistry} from "./GasPassRegistry.sol";
 interface IReservationStreamController {
     function accruedQuota(bytes32 streamId) external view returns (uint256 available);
     function isStreamCancelled(bytes32 streamId) external view returns (bool cancelled);
+    /// @notice Cancelled OR paused (R-23 D1). Bug hunt 2026-12-12:
+    ///         the reservation ledger checked cancellation only, so
+    ///         it committed quota against a PAUSED stream whose
+    ///         checkpointed accrual the paymaster treats as 0 at
+    ///         validation — locking quota for an op that can never
+    ///         validate until unpause (<= 1 h TTL).
+    function isStreamInactive(bytes32 streamId) external view returns (bool inactive);
 }
 
 /// @notice Minimal paymaster surface the reservation ledger needs for
@@ -1045,10 +1052,29 @@ contract SponsorshipReservation is Ownable2Step {
                 cancelled = false;
             }
             if (cancelled) revert ReservationStreamCancelled(streamId);
-            try streamController.accruedQuota(streamId) returns (uint256 accrued) {
-                streamAvailable = accrued;
+            // Bug hunt 2026-12-12 (B1): paused == inactive at
+            // validation (R-23 D1), so its checkpointed accrual must
+            // contribute 0 here — counting it let a reservation lock
+            // quota against accrual that can never validate. The
+            // reserve itself must NOT revert (unlike cancellation):
+            // a mandatory-reservation op whose stream is paused
+            // still needs a base-covered reservation to validate
+            // base-only (the R-23 fallback flow reserves exactly
+            // that way). A controller without the inactive read
+            // (legacy mock) falls through to accruedQuota, as
+            // before; the honest controller always answers.
+            bool inactive;
+            try streamController.isStreamInactive(streamId) returns (bool i) {
+                inactive = i;
             } catch {
-                revert ReservationStreamNotFound(streamId);
+                inactive = false;
+            }
+            if (!inactive) {
+                try streamController.accruedQuota(streamId) returns (uint256 accrued) {
+                    streamAvailable = accrued;
+                } catch {
+                    revert ReservationStreamNotFound(streamId);
+                }
             }
         }
         // Phase 8.5.81 (S1): genuinely saturating — the checked add

@@ -22,6 +22,18 @@ import {MockEntryPoint} from "../tests/helpers/GasPassHarness.sol";
 ///      deployment records touched (nothing is written to
 ///      deployments/; output is stdout only).
 contract QuotaProofSim is Script {
+    error LocalOnlyScript(uint256 chainId);
+
+    /// @dev Bug hunt 2026-12-12 (B3): local-anvil-only script (the
+    ///      A-Z audit guarded its sibling local scripts but missed
+    ///      this one) — revert on any other chain BEFORE broadcast,
+    ///      so an accidental --broadcast against Atlantic (688689)
+    ///      or mainnet cannot deploy the mock-EntryPoint system with
+    ///      the well-known anvil key.
+    function _requireLocalChain() internal view {
+        if (block.chainid != 31337) revert LocalOnlyScript(block.chainid);
+    }
+
     // Anvil account #0 (broadcaster / owner / sponsor).
     address internal constant OWNER = 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266;
     address internal constant USER = 0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC;
@@ -34,6 +46,7 @@ contract QuotaProofSim is Script {
         0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80;
 
     function run() external {
+        _requireLocalChain();
         // Broadcast as OWNER explicitly: forge script's dry-run
         // simulation otherwise uses its default sender, which is not
         // the owner of the deployed contracts, so owner-only calls

@@ -293,8 +293,11 @@ contract ScopedAuthorization is IScopedAuthorization, EIP712, AccessControl {
             revert ScopeOutsidePolicy(auth.target, auth.selector);
         }
         // maxCost 0 = no grant-level cap; otherwise bounded by the
-        // policy's own per-tx cap.
-        if (auth.maxCost != 0 && auth.maxCost > policy.maxSpendPerTx) {
+        // policy's own per-tx cap. Bug hunt 2026-12-12 (B2): policy
+        // maxSpendPerTx 0 means UNLIMITED (SponsorshipPolicyLib), so
+        // it must not reject every positive grant maxCost — that made
+        // narrowing an unlimited policy by grant impossible.
+        if (auth.maxCost != 0 && policy.maxSpendPerTx != 0 && auth.maxCost > policy.maxSpendPerTx) {
             revert MaxCostExceedsPolicy(auth.maxCost, policy.maxSpendPerTx);
         }
 

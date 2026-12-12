@@ -24,6 +24,12 @@ interface IPaymasterStreamLink {
 ///         (Phase 8.4 follow-up, F-8.4-1).
 interface IStreamAccruedQuota {
     function accruedQuota(bytes32 streamId) external view returns (uint256 available);
+    /// @notice Cancelled OR paused (R-23 D1). Bug hunt 2026-12-12:
+    ///         `accruedQuota` still reports a paused stream's
+    ///         checkpoint, so without this read `checkQuota` counted
+    ///         quota the paymaster treats as 0 — admitting (in this
+    ///         advisory re-check) what validation denies.
+    function isStreamInactive(bytes32 streamId) external view returns (bool inactive);
 }
 
 /// @notice Minimal view of the hierarchical quota engine (Phase 8.5.78,
@@ -595,6 +601,13 @@ contract SelfDefendingController is ISelfDefendingController, AccessControl, Pau
             return 0;
         }
         if (controller == address(0) || controller.code.length == 0) return 0;
+        // Bug hunt 2026-12-12 (B1): paused stream contributes 0,
+        // matching the paymaster. An unreadable inactive read
+        // (legacy mock controller) falls through to accruedQuota,
+        // as before; the honest controller always answers.
+        try IStreamAccruedQuota(controller).isStreamInactive(streamId) returns (bool inactive) {
+            if (inactive) return 0;
+        } catch {}
         try IStreamAccruedQuota(controller).accruedQuota(streamId) returns (uint256 available) {
             return available;
         } catch {
