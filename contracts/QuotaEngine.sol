@@ -83,6 +83,23 @@ interface IQuotaEngine {
 ///        cap change, or another op's settlement drawing the shared
 ///        committed pool down, can never panic a release or leak a
 ///        commitment. See QUOTA_ENGINE_SPEC.md §10 items 9–12.
+///        Round 6 (F-R4-1 fix): the stored bitmap is now EVERY
+///        applicable level (all except a zero appId / target /
+///        selector), NOT only the levels configured at reserve time.
+///        A reservation therefore commits at every level and its
+///        `consumeReservation` settlement records spent at every
+///        level, so setting/tightening a cap AFTER reserve binds the
+///        live reservation and its settlement retroactively instead
+///        of leaving them invisible to the new cap. The aggregate
+///        `consume()` feed deliberately keeps its current-cap bitmap:
+///        it runs inside the registry's 150k forward stipend, and
+///        writing every level there would push the realistic
+///        configuration over the stipend (expanding the documented
+///        fully-configured deadlock). Residual, documented: UNRESERVED
+///        spend settled via `consume()` while a level is unconfigured
+///        is not recorded at that level and a later cap does not
+///        retro-count it — the SDK `assessQuotaCapChange` guard
+///        surfaces exactly this before an operator sets a cap.
 ///      - Windows use STORED epochs (one global day/week/month epoch,
 ///        advanced only by the permissionless monotone `rollover*`
 ///        functions), exactly like `GasPassRegistry.currentDay`
@@ -207,11 +224,12 @@ contract QuotaEngine is IQuotaEngine, AccessControl {
     bytes32 public constant REASON_TARGET_CAP = bytes32("TARGET_CAP");
     bytes32 public constant REASON_SELECTOR_CAP = bytes32("SELECTOR_CAP");
 
-    // ---- Reservation-time cap snapshot (Phase 8.5.77, S1 QE-1) ----
-    // One bit per accounting level. `_commit` records which levels a
-    // reservation actually committed at; `_uncommit` / the
-    // `consumeReservation` spend path read the SNAPSHOT, never the
-    // current caps. Caps are mutable (sponsor/admin), so re-reading
+    // ---- Reservation-time level snapshot (QE-1; Round 6 F-R4-1) ----
+    // One bit per accounting level. `_commit` records EVERY applicable
+    // level (Round 6: regardless of whether its cap is configured yet,
+    // so a cap set later binds the reservation retroactively);
+    // `_uncommit` / the `consumeReservation` spend path read the
+    // SNAPSHOT, never the current caps. Caps are mutable (sponsor/admin), so re-reading
     // them at release time desyncs the counters: a cap set after
     // reserve made `_uncommit` underflow-revert (reservation stuck
     // Active forever), and a cap unset after reserve leaked the
@@ -965,8 +983,13 @@ contract QuotaEngine is IQuotaEngine, AccessControl {
 
     // ============ Reservations ============
 
-    /// @notice Commit `amount` (worst-case) against every configured
-    ///         level for (policyId, user). The reservation id is
+    /// @notice Commit `amount` (worst-case) against every applicable
+    ///         level for (policyId, user) — configured or not (Round 6
+    ///         F-R4-1: a cap set after reserve must bind this
+    ///         reservation; committing only configured levels left it
+    ///         invisible to the new cap). Reserve is not stipend-bound,
+    ///         so the extra cold SSTOREs are paid by the reserver, not
+    ///         by the validation/settlement hot paths. The reservation id is
     ///         caller-chosen (conventionally the UserOp hash, matching
     ///         `SponsorshipReservation`, so the two ledgers can be
     ///         correlated off-chain). Caller must be an authorized
@@ -1120,7 +1143,14 @@ contract QuotaEngine is IQuotaEngine, AccessControl {
     ///         are NOT touched here; their own expiry/release still
     ///         applies, and `consumeReservation` is the exact path).
     ///         Updates ONLY ledgers whose caps are configured, so an
-    ///         unconfigured engine costs ~0 extra gas.
+    ///         unconfigured engine costs ~0 extra gas and the realistic
+    ///         configuration fits the registry's 150k forward stipend.
+    ///         Round 6 residual (deliberate): unreserved spend settled
+    ///         here while a level is unconfigured is not recorded at
+    ///         that level; reservation-path spend always is (see the
+    ///         header note). If a cap was set after reserve but before
+    ///         this call, the spend IS recorded and the committed pool
+    ///         auto-releases, because the bitmap reads current caps.
     function consume(bytes32 policyId, address user, uint256 amount, address target, bytes4 selector) external {
         if (!isConsumer[msg.sender] && !hasRole(DEFAULT_ADMIN_ROLE, msg.sender)) {
             revert NotConsumer(msg.sender);
@@ -1165,6 +1195,21 @@ contract QuotaEngine is IQuotaEngine, AccessControl {
 
     function committedSponsorWindow(address sponsor, uint8 windowKind) external view returns (uint256) {
         return _committedSponsorWindow[sponsor][windowKind];
+    }
+
+    /// @notice Committed (reserved, unsettled) amount at the per-target
+    ///         level. Round 6 (F-R4-3 observability): previously this
+    ///         pool was observable only indirectly via `checkScoped`,
+    ///         so a stranded cross-target commitment (F-R4-3) could not
+    ///         be read directly by monitors/SDK.
+    function committedTarget(bytes32 policyId, address target) external view returns (uint256) {
+        return _committedTarget[policyId][target];
+    }
+
+    /// @notice Committed (reserved, unsettled) amount at the
+    ///         per-selector level (Round 6, F-R4-3 observability).
+    function committedSelector(bytes32 policyId, bytes4 selector) external view returns (uint256) {
+        return _committedSelector[policyId][selector];
     }
 
     function userWindowSpent(bytes32 policyId, address user, uint8 windowKind, uint256 epoch)
@@ -1297,12 +1342,12 @@ contract QuotaEngine is IQuotaEngine, AccessControl {
         return a > b ? a - b : 0;
     }
 
-    /// @notice The set of accounting levels currently configured for
-    ///         (policyId, user) — the reservation-time snapshot basis
-    ///         (Phase 8.5.77, S1 QE-1). `_commit` returns this bitmap;
-    ///         `_uncommit` / `consumeReservation` read the STORED
-    ///         bitmap instead, so later cap changes cannot desync the
-    ///         counters.
+    /// @notice The set of accounting levels currently CONFIGURED for
+    ///         (policyId, user). Round 6: used ONLY by the aggregate
+    ///         `consume()` feed (stipend-bounded; see header). The
+    ///         reservation path uses `_allLevelsBitmap` instead, so a
+    ///         cap configured after reserve still binds the reservation
+    ///         (F-R4-1).
     function _currentCapBitmap(
         bytes32 policyId,
         address user,
@@ -1324,10 +1369,31 @@ contract QuotaEngine is IQuotaEngine, AccessControl {
         if (selector != bytes4(0) && selectorCap[policyId][selector] != 0) bitmap |= CAP_SELECTOR;
     }
 
-    /// @notice Add `amount` to every committed counter whose level is
-    ///         configured for this policy (called by `reserve`).
-    /// @return bitmap The reservation-time cap snapshot (stored on the
-    ///         reservation; see `_currentCapBitmap`).
+    /// @notice Every accounting level applicable to a reservation,
+    ///         configured or not (Round 6, F-R4-1). A level is
+    ///         inapplicable only when its key does not exist: no app
+    ///         binding (`appId == 0`), or the reservation carries no
+    ///         target / selector — those scoped levels cannot commit
+    ///         against a key the reservation does not name, so a scoped
+    ///         cap set later binds only reservations that named that
+    ///         target/selector (documented residual).
+    function _allLevelsBitmap(PolicyRegistration memory reg, address target, bytes4 selector)
+        internal
+        pure
+        returns (uint256 bitmap)
+    {
+        bitmap = CAP_SPONSOR_BUDGET | CAP_POLICY_BUDGET | CAP_USER | CAP_USER_DAILY | CAP_USER_WEEKLY
+            | CAP_USER_MONTHLY | CAP_SPONSOR_DAILY | CAP_SPONSOR_WEEKLY | CAP_SPONSOR_MONTHLY;
+        if (reg.appId != bytes32(0)) bitmap |= CAP_APP_BUDGET;
+        if (target != address(0)) bitmap |= CAP_TARGET;
+        if (selector != bytes4(0)) bitmap |= CAP_SELECTOR;
+    }
+
+    /// @notice Add `amount` to every applicable committed counter
+    ///         (called by `reserve`; Round 6 F-R4-1 — configured or
+    ///         not, so later caps bind retroactively).
+    /// @return bitmap The reservation-time level snapshot (stored on
+    ///         the reservation; see `_allLevelsBitmap`).
     function _commit(
         bytes32 policyId,
         address user,
@@ -1336,7 +1402,7 @@ contract QuotaEngine is IQuotaEngine, AccessControl {
         address target,
         bytes4 selector
     ) internal returns (uint256 bitmap) {
-        bitmap = _currentCapBitmap(policyId, user, reg, target, selector);
+        bitmap = _allLevelsBitmap(reg, target, selector);
         if ((bitmap & CAP_SPONSOR_BUDGET) != 0) _committedSponsor[reg.sponsor] += amount;
         if ((bitmap & CAP_APP_BUDGET) != 0) _committedApp[reg.appId] += amount;
         if ((bitmap & CAP_POLICY_BUDGET) != 0) _committedPolicy[policyId] += amount;
@@ -1419,9 +1485,11 @@ contract QuotaEngine is IQuotaEngine, AccessControl {
 
     /// @notice Add `amount` to every SPENT counter in `bitmap` (called
     ///         by `consumeReservation` with the reservation-time
-    ///         snapshot, so settled spend is recorded even if a cap was
-    ///         unset between reserve and settlement — Phase 8.5.77,
-    ///         S1 QE-1). `sponsor` is the reservation-time sponsor.
+    ///         snapshot — Round 6: every applicable level, so settled
+    ///         spend is recorded even if the cap was unconfigured at
+    ///         reserve time, set afterwards, or unset before settlement
+    ///         — and by `consume` with the current-cap bitmap).
+    ///         `sponsor` is the reservation-time sponsor.
     ///         Policy / user / daily-user spent are registry-derived
     ///         and deliberately NOT written here, so the
     ///         CAP_POLICY_BUDGET / CAP_USER / CAP_USER_DAILY bits are

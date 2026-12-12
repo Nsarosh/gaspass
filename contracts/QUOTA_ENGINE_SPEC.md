@@ -375,12 +375,21 @@ reporting). Unchanged by this phase.
    leak, all pass post-fix). The dead `ENGINE_ADMIN_ROLE` (declared
    and granted, never checked) was removed in the same pass (QE-16).
 10. **Plain `consume()` records spend only while a cap is
-    configured (residual, Phase 8.5.77).** `consume()` has no
-    reservation to snapshot, so its spent counters follow the CURRENT
-    caps: toggling a cap off between two settlements under-records
-    spend at that level until the cap is re-set. The reservation path
-    (`consumeReservation`) is exact. Operator rule: use freeze to
-    pause enforcement, do not unset caps while spend is in flight.
+    configured (residual, Phase 8.5.77; reaffirmed Round 6).**
+    `consume()` has no reservation to snapshot, so its spent counters
+    follow the CURRENT caps: toggling a cap off between two
+    settlements under-records spend at that level until the cap is
+    re-set, and unreserved spend settled while a level is
+    unconfigured is not recorded there at all. This is deliberate:
+    `consume()` runs inside the registry's 150k forward stipend, and
+    writing every level there would push the realistic configuration
+    (86,705 first-write) toward the fully-configured cost (243,636),
+    expanding the §9 deadlock to every registered policy. The
+    reservation path (`consumeReservation`) is exact and retroactive
+    (item 13). Operator rule: use freeze to pause enforcement, do not
+    unset caps while spend is in flight, and run the SDK
+    `assessQuotaCapChange` guard before setting a cap on a level that
+    was unconfigured.
 11. **Sponsor handover needs an admin resync (Phase 8.5.77, S1
     QE-5 — FIXED).** The registry's `updatePolicy` can change a
     policy's sponsor (admin-only), but the engine's registration
@@ -395,6 +404,27 @@ reporting). Unchanged by this phase.
     S1 QE-14).** The settled amount can never exceed the reserved
     worst case; a larger value reverts `SettledExceedsReserved`
     instead of inflating spent past what was committed.
+
+13. **Caps are retroactive for the reservation path (Round 6,
+    F-R4-1 — FIXED).** Before Round 6 the stored bitmap held only the
+    levels configured at reserve time, so a reservation made while a
+    level was unconfigured committed nothing there: setting/tightening
+    that cap afterwards neither bound the live reservation nor
+    recorded its settlement (its spend could exceed the new cap
+    invisibly). The bitmap now holds EVERY applicable level (all
+    except a zero appId/target/selector — a reservation cannot commit
+    against a scoped key it does not name), so `reserve()` commits
+    everywhere and `consumeReservation()` records spent everywhere,
+    configured or not. `check()`/`remaining()` are unchanged (they
+    read committed only at configured levels), and the aggregate
+    `consume()` feed keeps its current-cap bitmap for stipend reasons
+    (item 10 residual). Cost: `reserve()` pays up to 12 cold SSTOREs
+    even when unconfigured — reserver-paid, not stipend-bound.
+    Observability (F-R4-3): `committedTarget` / `committedSelector`
+    getters expose the scoped committed pools directly. Tests:
+    `tests/security/Round6QuotaRetroactive.t.sol`; design record:
+    `docs/ROUND6_QUOTA_RETROACTIVE.md`. Source-only change — the live
+    Atlantic deployment is untouched until a redeploy.
 
 ## 11. Access control summary
 

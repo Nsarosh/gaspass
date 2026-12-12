@@ -84,33 +84,29 @@ contract Round4QuotaReservationTest is GasPassHarness {
         assertEq(ok, cost <= uRem, "check disagrees with remaining()");
     }
 
-    // ---------- Quota: cap set AFTER reserve is not retroactive (pin) ----------
+    // ---------- Quota: cap set AFTER reserve IS retroactive (F-R4-1 fixed Round 6) ----------
 
-    /// @dev PIN (documented semantics, QUOTA_ENGINE_SPEC bitmap): a
-    ///      reservation made while a level is unconfigured commits
-    ///      nothing at that level. Tightening the cap afterwards does
-    ///      not retroactively commit or spent-record the live
-    ///      reservation, so its settlement can exceed the NEW cap.
-    ///      The sponsor/admin setting a cap mid-flight must sweep or
-    ///      release live reservations first if they want the new cap
-    ///      to bind total spend. New checks DO see the new cap.
-    function test_r4_capSetAfterReserve_notRetroactive_pin() public {
+    /// @dev Round 6 fix of the Round-4 pin: a reservation made while a
+    ///      level is unconfigured now commits at every applicable
+    ///      level, so tightening the cap afterwards binds the live
+    ///      reservation and its settlement records spent against the
+    ///      new cap. Full coverage: Round6QuotaRetroactive.t.sol. The
+    ///      aggregate consume() residual remains pinned there.
+    function test_r4_capSetAfterReserve_retroactive_fixedRound6() public {
         bytes32 id = keccak256("r4-retro");
         engine.reserve(id, policyId, user, 2 ether, address(0), bytes4(0), block.timestamp + 600);
-        assertEq(engine.committedSponsor(sponsor), 0, "unconfigured level commits nothing");
+        assertEq(engine.committedSponsor(sponsor), 2 ether, "unconfigured level now commits");
 
         vm.prank(sponsor);
         engine.setSponsorBudget(sponsor, 1 ether); // tighten below the live reservation
 
-        (bool ok, bytes32 reason) = engine.check(policyId, user, 1 ether + 1);
-        assertFalse(ok);
+        (bool ok, bytes32 reason) = engine.check(policyId, user, 1);
+        assertFalse(ok, "live reservation binds the new cap");
         assertEq(reason, engine.REASON_SPONSOR_BUDGET());
-        // But the pre-existing reservation still settles in full and
-        // records no sponsor spend (bitmap snapshot had no sponsor bit).
         engine.consumeReservation(id, 2 ether);
-        assertEq(engine.sponsorSpent(sponsor), 0, "settlement invisible to the new cap");
-        (ok,) = engine.check(policyId, user, 1 ether);
-        assertTrue(ok, "new cap still admits a full-cap op after the invisible settle");
+        assertEq(engine.sponsorSpent(sponsor), 2 ether, "settlement visible to the new cap");
+        (ok,) = engine.check(policyId, user, 1);
+        assertFalse(ok, "recorded spend keeps the cap exhausted");
     }
 
     // ---------- Quota: committed window counters survive rollover (pin) ----------
@@ -143,9 +139,9 @@ contract Round4QuotaReservationTest is GasPassHarness {
     ///      Settling with a different target leaves the original
     ///      target's committed stranded until the reservation itself
     ///      is released — denial only, never extra admission. There
-    ///      is also no committedTarget/committedSelector getter, so
-    ///      this is observable only through checkScoped (noted in the
-    ///      Round-4 report as an observability gap).
+    ///      Round 6 added committedTarget/committedSelector getters,
+    ///      so the stranded pool is directly observable (asserted
+    ///      below); the stranding itself remains fail-closed.
     function test_r4_consumeCrossTarget_strandsOriginalCommitted_pin() public {
         vm.startPrank(sponsor);
         engine.setSponsorBudget(sponsor, 10 ether);
@@ -159,6 +155,7 @@ contract Round4QuotaReservationTest is GasPassHarness {
         engine.consume(policyId, user, 1 ether, address(target2), MockTarget.foo.selector);
         assertEq(engine.committedSponsor(sponsor), 0, "sponsor pool auto-released");
         assertEq(engine.targetSpent(policyId, address(target2)), 1 ether);
+        assertEq(engine.committedTarget(policyId, address(target)), 1 ether, "stranded pool observable (R6 getter)");
 
         (bool ok, bytes32 reason) = engine.checkScoped(policyId, user, 1, address(target), MockTarget.foo.selector);
         assertFalse(ok, "original target committed stranded");

@@ -348,6 +348,13 @@ export type {
   SponsorshipSpendSample,
 } from './forecast.js';
 
+export { assessQuotaCapChange, formatQuotaCapChange } from './quotaCapGuard.js';
+export type {
+  QuotaCapChangeAssessment,
+  QuotaCapChangeInput,
+  QuotaCapChangeVerdict,
+} from './quotaCapGuard.js';
+
 export {
   DEFAULT_BINDING_REJECTION_BPS,
   DEFAULT_OPTIMIZER_HEADROOM_BPS,

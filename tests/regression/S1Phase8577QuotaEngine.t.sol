@@ -27,7 +27,8 @@ contract S1Phase8577QuotaEngineTest is GasPassHarness {
         engine.registerPolicy(policyId, keccak256("app-A"));
     }
 
-    /// @notice QE-1A: reserve with NO sponsor cap (nothing committed),
+    /// @notice QE-1A: reserve with NO sponsor cap (Round 6: committed
+    ///         at every level anyway — F-R4-1),
     ///         then set a sponsor cap, then release. Pre-fix: `_uncommit`
     ///         does `committedSponsor -= amount` on a zero counter and
     ///         reverts with an arithmetic panic, so the reservation is
@@ -36,7 +37,7 @@ contract S1Phase8577QuotaEngineTest is GasPassHarness {
     function test_QE1A_releaseAfterCapSet_revertsPreFix() public {
         bytes32 rid = bytes32(uint256(0xA11CE));
         assertTrue(engine.reserve(rid, policyId, user, 1 ether, address(0), bytes4(0), block.timestamp + 1 days));
-        assertEq(engine.committedSponsor(sponsor), 0, "no cap at reserve time: nothing committed");
+        assertEq(engine.committedSponsor(sponsor), 1 ether, "Round 6: commits even with no cap configured");
         vm.prank(sponsor);
         engine.setSponsorBudget(sponsor, 10 ether);
         // Post-fix this release MUST succeed and leave counters at 0.
