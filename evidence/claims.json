@@ -2,7 +2,7 @@
   "schema": "gaspass-claims/1",
   "generated": "2026-12-12",
   "chainId": 688689,
-  "note": "Prediction -> receipt -> wei reframing of EXISTING recorded evidence only. No new transaction. Native 0x53 own-sponsor live sponsorship is NOT claimed: deployed willPay adapter is a policy ledger (holds no funds); GasPassNativeSponsor is undeployed/unregistered/unfunded. npm gaspass-sdk v0.1.14 published claim is cross-checked offline against sdk/package.json only (registry page not re-fetched by verifier). Organizer email sent 2026-12-12 to code@pharos.xyz; reply/registration/funding NOT claimed.",
+  "note": "Prediction -> receipt -> wei reframing of EXISTING recorded evidence only. No new transaction. Native 0x53 own-sponsor live sponsorship is NOT claimed: deployed willPay adapter is a policy ledger (holds no funds); GasPassNativeSponsor is undeployed/unregistered/unfunded. npm gaspass-sdk v0.1.15 published claim is cross-checked offline against sdk/package.json only (registry page not re-fetched by verifier). Organizer email sent 2026-12-12 to code@pharos.xyz; reply/registration/funding NOT claimed.",
   "verify": "node scripts/verify-claims.mjs (offline; recomputes every wei identity and cross-checks evidence/challenge-sponsor/results.json)",
   "claims": [
     {
@@ -189,7 +189,7 @@
         "status": 0
       },
       "wei": {},
-      "outcome": "FAILED FailedOp AA95 out of gas \u2014 prediction did NOT match; disclosed, diagnosed, not counted as success",
+      "outcome": "FAILED FailedOp AA95 out of gas — prediction did NOT match; disclosed, diagnosed, not counted as success",
       "source": "app/src/data/liveEvidence.ts"
     },
     {
@@ -220,15 +220,15 @@
       "wei": {},
       "package": {
         "name": "gaspass-sdk",
-        "version": "0.1.14",
+        "version": "0.1.15",
         "bin": "gaspass-preflight",
         "url": "https://www.npmjs.com/package/gaspass-sdk",
         "install": "npm install gaspass-sdk",
-        "publishedVersion": "0.1.14",
-        "repoPrepVersion": "0.1.14",
+        "publishedVersion": "0.1.15",
+        "repoPrepVersion": "0.1.15",
         "repoPrepPublished": true
       },
-      "outcome": "Published on npm 2026-12-12 as 0.1.14 (package-named gaspass-sdk bin so bare npx gaspass-sdk resolves; previously documented npx gaspass-preflight was a registry 404) (latest; registry-verified version/integrity + clean-install smoke with chain-identity/typo-guard behaviour verified from the registry tarball, 152 value exports / 325 total in API_REFERENCE.md; Round 16 npx try-it bin fix; Round 15 in 0.1.13 EIP-5792 chain-identity integrity (expectedChainId mismatch rejected, atomic+partial contradiction rejected, unknown option keys rejected, malformed atomic capability unknown); Round 14 in 0.1.12 EIP-5792 receipt-verdict integrity + plain-JSON strictness (verdict/receipt contradiction rejected, class-instance/sparse/getter capabilities fail at build, per-call paymasterService rejected, provider cannot mutate returned params); Round 13 in 0.1.11 EIP-5792 wallet-response identity integrity (mismatched batch id rejected, strict-JSON capabilities, conflicting chain-key spellings unknown); Round 12 EIP-5792 completeness in 0.1.10; Round 10 EIP-5792 fix: 6xx partial status is its own terminal state and the wait deadline bounds hung status polls; Round 9 security hardening in 0.1.6; EIP-5792 wallet_sendCalls helper from 0.1.5); verifier checks name/bin/version against sdk/package.json offline, does not fetch registry",
+      "outcome": "Published on npm 2026-12-12 as 0.1.15 (preflight CLI decimal-comma input-integrity fix: 0,02 no longer reads as 2 PROS; --flag=value; shipped bin pinned to tested TS source by drift-check; Round 17) (0.1.14 package-named gaspass-sdk bin so bare npx gaspass-sdk resolves; previously documented npx gaspass-preflight was a registry 404) (latest; registry-verified version/integrity + clean-install smoke with decimal-comma rejection + bare-npx Decision 9/exit 2 verified from the registry tarball, 152 value exports / 325 total in API_REFERENCE.md; Round 16 npx try-it bin fix; Round 15 in 0.1.13 EIP-5792 chain-identity integrity (expectedChainId mismatch rejected, atomic+partial contradiction rejected, unknown option keys rejected, malformed atomic capability unknown); Round 14 in 0.1.12 EIP-5792 receipt-verdict integrity + plain-JSON strictness (verdict/receipt contradiction rejected, class-instance/sparse/getter capabilities fail at build, per-call paymasterService rejected, provider cannot mutate returned params); Round 13 in 0.1.11 EIP-5792 wallet-response identity integrity (mismatched batch id rejected, strict-JSON capabilities, conflicting chain-key spellings unknown); Round 12 EIP-5792 completeness in 0.1.10; Round 10 EIP-5792 fix: 6xx partial status is its own terminal state and the wait deadline bounds hung status polls; Round 9 security hardening in 0.1.6; EIP-5792 wallet_sendCalls helper from 0.1.5); verifier checks name/bin/version against sdk/package.json offline, does not fetch registry",
       "source": "sdk/package.json + README.md"
     },
     {
@@ -268,7 +268,7 @@
         "renderedApp": "1099/1099",
         "currentFoundry": "1891/0/0",
         "currentApp": "1119/1119",
-        "currentSdk": "554/554",
+        "currentSdk": "558/558",
         "v6Uploaded": true
       },
       "outcome": "v6 rendered+uploaded 2026-12-12 (owner-approved), recording counts current at HEAD 197068b, npm gaspass-sdk v0.1.5, EIP-5792/sponsor-risk/playground scenes, agent-scoped, R-23 closed-scoped; v5 kept as history",

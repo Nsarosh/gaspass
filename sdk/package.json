@@ -24,6 +24,8 @@
   "name": "gaspass-sdk",
   "scripts": {
     "build": "tsc -p tsconfig.json",
+    "build:bin": "node scripts/build-preflight-bin.mjs",
+    "build:bin:check": "node scripts/build-preflight-bin.mjs --check",
     "generate:abis": "node scripts/generate-abis.mjs",
     "generate:inspection-abis": "node scripts/generate-inspection-abis.mjs",
     "generate:reservation-abi": "node scripts/generate-reservation-abi.mjs",
@@ -44,7 +46,7 @@
   },
   "type": "module",
   "types": "./dist/index.d.ts",
-  "version": "0.1.14",
+  "version": "0.1.15",
   "bin": {
     "gaspass-sdk": "bin/preflight.js",
     "gaspass-preflight": "bin/preflight.js"

@@ -48,7 +48,11 @@ npm --prefix sdk run preflight -- --help
 | `--json` | Machine-readable output; bigints as strings, `transactionSent: false`. |
 
 All parsing is exact integer arithmetic — no floats, no rounding.
-Malformed input (negative, fractional gas, too many decimals,
+Value flags accept both `--flag value` and `--flag=value`.
+Thousands separators must be correctly grouped (`150,000`,
+`1_000_000`); a comma is never a decimal point — `--quota-pros 0,02`
+is a usage error, not 2 PROS (write `0.02`). Malformed input
+(negative, fractional gas, too many decimals, misplaced separators,
 conflicting flags, bad address) is a usage error, never an accept.
 
 **Exit codes:** `0` accept, `2` reject, `3` limited, `1` usage

@@ -67,31 +67,59 @@ Options:
   --json                         Machine-readable output (bigints as strings).
   --help                         This text.
 
+Value flags also accept --flag=value. Thousands separators must be
+correctly grouped (150,000); a comma is never a decimal point.
+
 Verdict: accept / reject / limited, with the Decision code
 (0 Approved, 8 GasLimitTooHigh, 9 InsufficientBudget) when a recorded
 checkPayment boundary decides. Exit codes: 0 accept, 2 reject,
 3 limited, 1 usage error. No network, no wallet, no signing, no
 transaction sent, no quota consumed.`;
+/**
+ * Thousands separators are accepted only in correct grouping
+ * (`150,000`, `1_000_000`). Stripping every `,`/`_` unconditionally
+ * silently re-read a decimal comma as grouping: `--quota-pros 0,02`
+ * became 2 PROS (100x the intended quota) and `--fee-gwei 1,5`
+ * became 15 gwei — a guard that inflates its own inputs can accept
+ * what it should reject. Misplaced separators are a usage error.
+ */
+const GROUPED_INTEGER = /^(?:\d+|\d{1,3}(?:,\d{3})+|\d{1,3}(?:_\d{3})+)$/;
+// uint256 max is 78 digits; anything far longer is a typo or abuse,
+// not a gas/quota value. Bound it before BigInt() chews on it.
+const MAX_NUMERIC_LENGTH = 128;
+function stripGroupedSeparators(raw, flag) {
+    if (raw.length > MAX_NUMERIC_LENGTH) {
+        throw new PreflightUsageError(`${flag} value is implausibly long (${raw.length} characters, max ${MAX_NUMERIC_LENGTH}).`);
+    }
+    if (!GROUPED_INTEGER.test(raw)) {
+        throw new PreflightUsageError(`${flag} has misplaced thousands separators: ${raw} ` +
+            '(use plain digits or grouped thousands like 150,000; ' +
+            'a comma is never a decimal point — write 0.02, not 0,02)');
+    }
+    return raw.replace(/[,_]/g, '');
+}
 /** Exact decimal-string -> scaled bigint. Rejects floats/signs/exponents. */
 export function parseDecimalScaled(raw, scaleDecimals, flag) {
-    const cleaned = raw.replace(/[,_]/g, '');
-    const match = /^(\d+)(?:\.(\d+))?$/.exec(cleaned);
+    if (raw.length > MAX_NUMERIC_LENGTH) {
+        throw new PreflightUsageError(`${flag} value is implausibly long (${raw.length} characters, max ${MAX_NUMERIC_LENGTH}).`);
+    }
+    const match = /^([0-9,_]+)(?:\.(\d+))?$/.exec(raw);
     if (match === null) {
         throw new PreflightUsageError(`${flag} expects a non-negative decimal number, got: ${raw}`);
     }
+    const whole = stripGroupedSeparators(match[1], flag);
     const frac = match[2] ?? '';
     if (frac.length > scaleDecimals) {
         throw new PreflightUsageError(`${flag} supports at most ${scaleDecimals} decimal places (exact integer arithmetic, no rounding), got: ${raw}`);
     }
     const scale = 10n ** BigInt(scaleDecimals);
-    return BigInt(match[1]) * scale + BigInt(frac.padEnd(scaleDecimals, '0') || '0');
+    return BigInt(whole) * scale + BigInt(frac.padEnd(scaleDecimals, '0') || '0');
 }
 function parseInteger(raw, flag) {
-    const cleaned = raw.replace(/[,_]/g, '');
-    if (!/^\d+$/.test(cleaned)) {
+    if (!/^[0-9,_]+$/.test(raw)) {
         throw new PreflightUsageError(`${flag} expects a non-negative integer, got: ${raw}`);
     }
-    return BigInt(cleaned);
+    return BigInt(stripGroupedSeparators(raw, flag));
 }
 const VALUE_FLAGS = new Set([
     '--gas-limit',
@@ -110,14 +138,16 @@ export function parsePreflightArgs(argv) {
     let json = false;
     let paused = false;
     let help = false;
-    for (let i = 0; i < argv.length; i += 1) {
+    // --help wins over other arguments (including malformed ones):
+    // asking for help must never be a usage error.
+    if (argv.includes('--help') || argv.includes('-h'))
+        help = true;
+    for (let i = 0; i < argv.length && !help; i += 1) {
         const arg = argv[i];
         if (arg === '--json')
             json = true;
         else if (arg === '--paused')
             paused = true;
-        else if (arg === '--help' || arg === '-h')
-            help = true;
         else if (VALUE_FLAGS.has(arg)) {
             const value = argv[i + 1];
             if (value === undefined || value.startsWith('--')) {
@@ -127,6 +157,23 @@ export function parsePreflightArgs(argv) {
                 throw new PreflightUsageError(`${arg} given more than once.`);
             values.set(arg, value);
             i += 1;
+        }
+        else if (arg.startsWith('--') && arg.includes('=')) {
+            // --flag=value form, equivalent to --flag value.
+            const eq = arg.indexOf('=');
+            const name = arg.slice(0, eq);
+            const value = arg.slice(eq + 1);
+            if (name === '--json' || name === '--paused' || name === '--help') {
+                throw new PreflightUsageError(`${name} takes no value.`);
+            }
+            if (!VALUE_FLAGS.has(name)) {
+                throw new PreflightUsageError(`Unknown argument: ${name} (try --help)`);
+            }
+            if (value === '')
+                throw new PreflightUsageError(`${name} needs a value.`);
+            if (values.has(name))
+                throw new PreflightUsageError(`${name} given more than once.`);
+            values.set(name, value);
         }
         else {
             throw new PreflightUsageError(`Unknown argument: ${arg} (try --help)`);

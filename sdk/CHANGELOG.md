@@ -1,5 +1,25 @@
 # Changelog — `gaspass-sdk`
 
+## 0.1.15 — 2026-12-12
+
+- Preflight CLI input integrity: thousands separators must now be
+  correctly grouped (`150,000`, `1_000_000`). Previously every
+  `,`/`_` was stripped unconditionally, so a decimal comma silently
+  inflated the guard's inputs — `--quota-pros 0,02` was read as
+  2 PROS (100x quota) and `--fee-gwei 1,5` as 15 gwei, which could
+  turn a reject into an accept. Misplaced separators are now a
+  usage error (exit 1) with a hint. Also: `--flag=value` form
+  accepted for value flags (boolean flags reject values, duplicates
+  across forms rejected), numeric length bounded, and `--help`
+  wins over malformed arguments.
+- Shipped-bin drift pin: `bin/preflight.js` is now generated from
+  `examples/preflight-cli.ts` by `scripts/build-preflight-bin.mjs`
+  (`npm run build:bin`; `--check` mode), and a test fails if the
+  bin drifts from the tested TS source — previously the suite
+  imported the TS example while npx users ran a hand-copied bin
+  nothing pinned. +4 tests (558/558); no API/export change
+  (152 value / 325 total).
+
 ## 0.1.14 — 2026-12-12
 
 - npx try-it fix: ship a package-named `gaspass-sdk` bin (same

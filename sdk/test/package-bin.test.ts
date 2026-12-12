@@ -11,6 +11,7 @@
  * These tests pin that contract and that the READMEs document the
  * command that actually resolves.
  */
+import { execFileSync } from 'node:child_process';
 import { accessSync, constants, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -37,6 +38,18 @@ describe('npx try-it bin contract', () => {
 
   it('bin file is included in the published tarball file list', () => {
     expect(pkg.files).toContain('bin/preflight.js');
+  });
+
+  it('shipped bin has not drifted from the tested TS source', () => {
+    // The suite imports examples/preflight-cli.ts; npx users run
+    // bin/preflight.js. Without this pin a source fix could ship
+    // stale bin code while every test stayed green.
+    const out = execFileSync(
+      process.execPath,
+      [join(sdkRoot, 'scripts', 'build-preflight-bin.mjs'), '--check'],
+      { encoding: 'utf8' },
+    );
+    expect(out).toContain('matches examples/preflight-cli.ts');
   });
 
   it('READMEs document the resolving npx command, not the 404 one', () => {

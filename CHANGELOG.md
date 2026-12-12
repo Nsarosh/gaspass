@@ -1,5 +1,33 @@
 # CHANGELOG — GasPass
 
+## Round 17 proactive improvement + npm 0.1.15 (2026-12-12)
+
+- **Gap hunt:** Gmail — no organizer reply yet (only npm publish
+  notices; `from:pharos.xyz` empty). Competitor web check found no
+  new Track 1 delta beyond Round 16's entries. Highest-value gap
+  was in our own headline try-it path: the preflight CLI stripped
+  every `,`/`_` from numeric flags, so a decimal comma silently
+  inflated the guard's inputs — `--quota-pros 0,02` read as 2 PROS
+  (100x quota, reject flipped to accept), `--fee-gwei 1,5` as
+  15 gwei.
+- **Fix (SDK):** thousands separators must be correctly grouped
+  (`150,000`); misplaced separators are a usage error with a hint.
+  `--flag=value` accepted for value flags (booleans reject values,
+  cross-form duplicates rejected), numeric length bounded,
+  `--help` wins over malformed args. The shipped
+  `bin/preflight.js` is now generated from the tested TS source
+  (`sdk/scripts/build-preflight-bin.mjs`, `npm run build:bin`) and
+  pinned by a drift-check test — previously nothing tied the npx
+  bin to the source the suite imports. +4 SDK tests (554 -> 558);
+  stale "31 files" corrected to 32.
+- **`gaspass-sdk` v0.1.15** published on npm as latest
+  (owner-approved patch; SDK changed), registry-verified +
+  clean-install smoke (152 value exports; installed bin accept
+  Decision 0/exit 0, decimal-comma exit 1) + bare
+  `npx gaspass-sdk@0.1.15` zero-quota Decision 9/exit 2. Counts:
+  Foundry **1,891/0/0**, SDK **558/558**, app **1,119/1,119**,
+  demo v6. No form submission, email, spend or deployment.
+
 ## Round 16 competitor-gap closure + npm 0.1.14 (2026-12-12)
 
 - **Competitor delta:** new Track 1 entry

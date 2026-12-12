@@ -124,6 +124,55 @@ describe('preflight CLI parsing', () => {
     expect(() => parsePreflightArgs(['--gas-limit'])).toThrow('needs a value');
   });
 
+  it('rejects decimal commas and misplaced separators instead of inflating inputs', () => {
+    // Regression: stripping every comma read 0,02 as 2 PROS (100x
+    // quota) and 1,5 gwei as 15 — the guard inflated its own inputs.
+    expect(() => parseDecimalScaled('0,02', 18, '--quota-pros')).toThrow(
+      'misplaced thousands separators',
+    );
+    expect(() => parseDecimalScaled('1,5', 9, '--fee-gwei')).toThrow(
+      'misplaced thousands separators',
+    );
+    expect(() => parseDecimalScaled('1.000,001', 18, '--quota-pros')).toThrow(
+      'non-negative decimal number',
+    );
+    for (const bad of ['1,,000', ',100', '100,', '1_5', '15,00', '1,000_000']) {
+      expect(() =>
+        parsePreflightArgs(['--gas-limit', bad, '--fee-gwei', '1', '--quota-pros', '1']),
+      ).toThrow('misplaced thousands separators');
+    }
+    // Correct grouping still parses, in both separator styles.
+    const grouped = parsePreflightArgs([
+      '--gas-limit', '1,000,000', '--fee-gwei', '1', '--quota-pros', '1,000.5',
+    ]);
+    expect(grouped.gasLimit).toBe(1_000_000n);
+    expect(grouped.quotaWei).toBe(1_000_500_000_000_000_000_000n);
+    expect(
+      parsePreflightArgs(['--gas-limit', '1_000_000', '--fee-gwei', '1', '--quota-pros', '1'])
+        .gasLimit,
+    ).toBe(1_000_000n);
+  });
+
+  it('supports --flag=value, rejects boolean values and cross-form duplicates', () => {
+    const eq = parsePreflightArgs(['--gas-limit=150000', '--fee-gwei=1', '--quota-pros=0.02']);
+    expect(eq.gasLimit).toBe(150_000n);
+    expect(eq.quotaWei).toBe(20_000_000_000_000_000n);
+    expect(() =>
+      parsePreflightArgs(['--gas-limit', '1', '--gas-limit=2', '--fee-gwei', '1', '--quota-pros', '1']),
+    ).toThrow('given more than once');
+    expect(() => parsePreflightArgs(['--json=true'])).toThrow('takes no value');
+    expect(() => parsePreflightArgs(['--gas-limit='])).toThrow('needs a value');
+    expect(() => parsePreflightArgs(['--bogus=1'])).toThrow('Unknown argument');
+  });
+
+  it('bounds numeric length and lets --help win over malformed args', () => {
+    expect(() =>
+      parsePreflightArgs(['--gas-limit', '9'.repeat(200), '--fee-gwei', '1', '--quota-pros', '1']),
+    ).toThrow('implausibly long');
+    expect(parsePreflightArgs(['--bogus', '--help']).help).toBe(true);
+    expect(parsePreflightArgs(['-h']).help).toBe(true);
+  });
+
   it('formatPros is exact, including negatives and zero', () => {
     expect(formatPros(0n)).toBe('0');
     expect(formatPros(19_850_000_000_000_000n)).toBe('0.01985');
