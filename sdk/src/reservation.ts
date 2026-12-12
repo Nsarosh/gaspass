@@ -91,7 +91,9 @@ import {
   assertAddress,
   assertBytes32,
   assertMinedReceipt,
+  assertNoUnknownKeys,
   assertNonZeroAddress,
+  assertNonZeroBytes32,
   assertPositiveBigint,
   assertTransactionHash,
 } from './validation.js';
@@ -204,6 +206,38 @@ export async function readLinkedStreamId(
   return assertBytes32(raw, 'paymaster.streamOf()');
 }
 
+// Reservation read integrity (aro-improve S1): every read that drives
+// a quota decision or a lifecycle transition is validated fail-closed,
+// mirroring activation.ts (Round 23). Previously hasReservation /
+// isActive / reservedFor / reservedForExcluding were cast-trusted: a
+// truthy non-boolean ("false", 1, {}) read as "exists/active", a falsy
+// one (0, "", null) read as "no reservation / not committed" and let
+// reserve() spend gas on a duplicate the contract then reverts, and a
+// string/negative reservedFor fed quota arithmetic that understates
+// committed quota — the fail-open direction. A malformed or lying RPC
+// must stop the client, never steer it.
+function assertBooleanRead(value: unknown, what: string): boolean {
+  if (typeof value !== 'boolean') {
+    throw new ReservationError(
+      `${what} returned a non-boolean (${typeof value}); refusing to drive reservation decisions from a malformed read.`,
+      GasPassErrorCode.RESERVATION_ERROR,
+      { details: { what } },
+    );
+  }
+  return value;
+}
+
+function assertUint256Read(value: unknown, what: string): bigint {
+  if (typeof value !== 'bigint' || value < 0n || value > MAX_UINT256) {
+    throw new ReservationError(
+      `${what} returned ${typeof value === 'bigint' ? value.toString() : `a ${typeof value}`}, not a uint256; refusing to drive reservation decisions from a malformed read.`,
+      GasPassErrorCode.RESERVATION_ERROR,
+      { details: { what } },
+    );
+  }
+  return value;
+}
+
 function parseReservation(userOpHash: Hex, raw: unknown): Reservation {
   // Strict shape validation (Phase 8.5.84, S2): the old parser let
   // raw SyntaxErrors / viem errors escape and accepted negative
@@ -217,7 +251,7 @@ function parseReservation(userOpHash: Hex, raw: unknown): Reservation {
   if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) throw malformed('record');
   const r = raw as Record<string, unknown>;
   const asBig = (v: unknown, field: string): bigint => {
-    if (typeof v === 'bigint' && v >= 0n) return v;
+    if (typeof v === 'bigint' && v >= 0n && v <= MAX_UINT256) return v;
     if (typeof v === 'number' && Number.isSafeInteger(v) && v >= 0) return BigInt(v);
     throw malformed(field);
   };
@@ -230,14 +264,17 @@ function parseReservation(userOpHash: Hex, raw: unknown): Reservation {
   };
   if (typeof r.status !== 'number' && typeof r.status !== 'bigint') throw malformed('status');
   const status = Number(r.status);
-  if (!Number.isInteger(status) || status < 0 || status > 5) throw malformed('status');
+  // Status None cannot be returned: getReservation reverts
+  // ReservationNotFound for it on-chain, so a None record is a
+  // fabricated/zeroed answer, not a reservation (aro-improve S1).
+  if (!Number.isInteger(status) || status < 1 || status > 5) throw malformed('status');
   let user: Address;
   try {
     user = getAddress(String(r.user));
   } catch {
     throw malformed('user');
   }
-  return {
+  const record: Reservation = {
     userOpHash,
     policyId: asBytes32(r.policyId, 'policyId'),
     user,
@@ -251,6 +288,57 @@ function parseReservation(userOpHash: Hex, raw: unknown): Reservation {
     streamId: asBytes32(r.streamId, 'streamId'),
     status: status as ReservationStatus,
   };
+  // Contract invariants (SponsorshipReservation.sol reserve/settle/
+  // _release/markFailed; aro-improve S1): a record violating them
+  // cannot exist on-chain, so it must not drive quota decisions —
+  // e.g. a Settled record whose settled+released exceeds
+  // reserved+shortfall fabricates freed quota, and an expiry window
+  // longer than MAX_RESERVATION_TTL fabricates commitment duration.
+  const zeroBytes32 = `0x${'00'.repeat(32)}`;
+  if (record.policyId.toLowerCase() === zeroBytes32) throw malformed('policyId (zero)');
+  if (record.user === zeroAddress) throw malformed('user (zero)');
+  if (record.reservedAmount === 0n) throw malformed('reservedAmount (zero)');
+  if (record.createdAt === 0n) throw malformed('createdAt (zero)');
+  if (
+    record.expiresAt <= record.createdAt ||
+    record.expiresAt - record.createdAt > BigInt(MAX_RESERVATION_TTL_SECONDS)
+  ) {
+    throw malformed('expiresAt (outside createdAt..createdAt+MAX_RESERVATION_TTL)');
+  }
+  if (record.expiresEpoch !== record.expiresAt / 3600n) throw malformed('expiresEpoch');
+  switch (record.status) {
+    case ReservationStatus.Pending:
+    case ReservationStatus.Reserved:
+    case ReservationStatus.Failed:
+      if (record.settledAmount !== 0n || record.releasedAmount !== 0n || record.shortfall !== 0n) {
+        throw malformed('settled/released/shortfall (must be 0 before settle/release)');
+      }
+      break;
+    case ReservationStatus.Released:
+      if (
+        record.settledAmount !== 0n ||
+        record.shortfall !== 0n ||
+        record.releasedAmount !== record.reservedAmount
+      ) {
+        throw malformed('releasedAmount (release frees exactly reservedAmount)');
+      }
+      break;
+    case ReservationStatus.Settled: {
+      const expectedReleased =
+        record.reservedAmount > record.settledAmount
+          ? record.reservedAmount - record.settledAmount
+          : 0n;
+      const expectedShortfall =
+        record.settledAmount > record.reservedAmount
+          ? record.settledAmount - record.reservedAmount
+          : 0n;
+      if (record.releasedAmount !== expectedReleased || record.shortfall !== expectedShortfall) {
+        throw malformed('settled accounting (released/shortfall do not reconcile)');
+      }
+      break;
+    }
+  }
+  return record;
 }
 
 export class GasPassReservationClient {
@@ -269,6 +357,15 @@ export class GasPassReservationClient {
     if (config === null || typeof config !== 'object') {
       throw new ConfigurationError('GasPassReservationClient expects a config object.');
     }
+    // Unknown keys are a typo, not a feature (aro-improve S1; same
+    // rule as Rounds 15/18/25): a misspelled `paymasterAddress`
+    // would silently drop the linked-stream read and reserve
+    // base-only, and a misspelled `defaultTtlSeconds` would silently
+    // change the commitment window.
+    assertNoUnknownKeys(config, 'GasPassReservationClient config', [
+      'publicClient', 'walletClient', 'reservationAddress', 'policyId',
+      'accountAddress', 'paymasterAddress', 'defaultTtlSeconds', 'chain',
+    ]);
     if (
       config.publicClient === null ||
       typeof config.publicClient !== 'object' ||
@@ -286,7 +383,7 @@ export class GasPassReservationClient {
     this.publicClient = config.publicClient;
     this.walletClient = config.walletClient;
     this.reservationAddress = assertAddress(config.reservationAddress, 'reservationAddress');
-    this.policyId = assertBytes32(config.policyId, 'policyId');
+    this.policyId = assertNonZeroBytes32(config.policyId, 'policyId');
     this.accountAddress = assertNonZeroAddress(config.accountAddress, 'accountAddress');
     this.paymasterAddress =
       config.paymasterAddress === undefined ? undefined : assertNonZeroAddress(config.paymasterAddress, 'paymasterAddress');
@@ -333,8 +430,28 @@ export class GasPassReservationClient {
 
   /** Chain time (latest block timestamp) — reservations expire against chain time, not the local clock. */
   private async chainNowSeconds(): Promise<bigint> {
-    const block = await this.publicClient.getBlock({ blockTag: 'latest' });
-    return block.timestamp;
+    let block: unknown;
+    try {
+      block = await this.publicClient.getBlock({ blockTag: 'latest' });
+    } catch (err) {
+      throw decodeSponsorshipError(err);
+    }
+    // The expiry sent on-chain is derived from this read: a string /
+    // float / negative / zero timestamp would build an expiresAt the
+    // contract reverts (gas spent) or, worse, a commitment window
+    // the caller never asked for. Fail before sending (aro-improve S1).
+    const timestamp =
+      block !== null && typeof block === 'object'
+        ? (block as Record<string, unknown>).timestamp
+        : undefined;
+    if (typeof timestamp !== 'bigint' || timestamp <= 0n || timestamp > MAX_UINT256) {
+      throw new ReservationError(
+        `Latest block timestamp is malformed (${typeof timestamp}); refusing to derive a reservation expiry from it.`,
+        GasPassErrorCode.RESERVATION_ERROR,
+        { details: { timestamp: typeof timestamp } },
+      );
+    }
+    return timestamp;
   }
 
   private requireConfigured(): void {
@@ -410,6 +527,14 @@ export class GasPassReservationClient {
    * Returns the created reservation (read back after mining).
    */
   async reserve(userOpHash: Hex, amount: bigint, options?: ReserveOptions): Promise<Reservation> {
+    if (options !== undefined) {
+      if (options === null || typeof options !== 'object' || Array.isArray(options)) {
+        throw new ConfigurationError('reserve options must be an object when given.');
+      }
+      // A typo'd `ttlSecond`/`streamID` must not silently fall back
+      // to the default TTL / linked stream (aro-improve S1).
+      assertNoUnknownKeys(options, 'reserve options', ['streamId', 'ttlSeconds']);
+    }
     const hash = assertBytes32(userOpHash, 'userOpHash');
     const value = assertPositiveBigint(amount, 'amount');
     if (value > MAX_UINT256) {
@@ -451,6 +576,29 @@ export class GasPassReservationClient {
           { details: { userOpHash: hash } },
         );
       }
+      // Read-back identity (aro-improve S1): a mined receipt proves
+      // *a* call succeeded, not that the record now read is the
+      // commitment this caller asked for. A wrong-ledger wiring or
+      // malformed RPC returning another policy/user/amount/expiry —
+      // or an already-terminal record — would let the caller submit
+      // the UserOp believing quota is committed when it is not.
+      // Pending or Reserved both mean committed (a concurrent
+      // markValidated may legitimately land first); terminal does not.
+      if (
+        created.policyId.toLowerCase() !== this.policyId.toLowerCase() ||
+        created.user.toLowerCase() !== this.accountAddress.toLowerCase() ||
+        created.reservedAmount !== value ||
+        created.streamId.toLowerCase() !== streamId.toLowerCase() ||
+        created.expiresAt !== expiresAt ||
+        (created.status !== ReservationStatus.Pending &&
+          created.status !== ReservationStatus.Reserved)
+      ) {
+        throw new ReservationError(
+          `Reservation ${hash} read back after mining does not match the requested commitment (policy/user/amount/stream/expiry/status); refusing to treat quota as committed.`,
+          GasPassErrorCode.RESERVATION_ERROR,
+          { details: { userOpHash: hash, status: created.status } },
+        );
+      }
       return created;
     });
   }
@@ -478,7 +626,12 @@ export class GasPassReservationClient {
         );
       }
       await this.writeReservation('markValidated', [hash]);
-      return this.requireReservation(hash);
+      // Settled is also accepted: the op may legitimately settle
+      // (postOp) between the markValidated receipt and this read.
+      return this.requireReservation(hash, {
+        before: existing,
+        statuses: [ReservationStatus.Reserved, ReservationStatus.Settled],
+      });
     });
   }
 
@@ -503,7 +656,7 @@ export class GasPassReservationClient {
         );
       }
       await this.writeReservation('release', [hash]);
-      return this.requireReservation(hash);
+      return this.requireReservation(hash, { before: existing, statuses: [ReservationStatus.Released] });
     });
   }
 
@@ -537,7 +690,7 @@ export class GasPassReservationClient {
         );
       }
       await this.writeReservation('releaseExpired', [hash]);
-      return this.requireReservation(hash);
+      return this.requireReservation(hash, { before: existing, statuses: [ReservationStatus.Released] });
     });
   }
 
@@ -566,18 +719,47 @@ export class GasPassReservationClient {
         );
       }
       await this.writeReservation('markFailed', [hash, reason]);
-      return this.requireReservation(hash);
+      return this.requireReservation(hash, { before: existing, statuses: [ReservationStatus.Failed] });
     });
   }
 
-  /** Read back a reservation that must exist (post-write); null is an inconsistency, not a result. */
-  private async requireReservation(hash: Hex): Promise<Reservation> {
+  /**
+   * Read back a reservation that must exist (post-write); null is an
+   * inconsistency, not a result. When `expected` is given, the
+   * read-back must also show the transition actually landed and the
+   * immutable fields unchanged (aro-improve S1): returning a record
+   * still Pending/Reserved after release/markFailed would tell the
+   * caller quota is freed when it is still committed, and a record
+   * for a different policy/user/amount is not this reservation.
+   */
+  private async requireReservation(
+    hash: Hex,
+    expected?: { before: Reservation; statuses: readonly ReservationStatus[] },
+  ): Promise<Reservation> {
     const found = await this.getReservation(hash);
     if (found === null) {
       throw new ReservationNotFoundError(
         `Reservation ${hash} was mined but cannot be read back.`,
         { details: { userOpHash: hash } },
       );
+    }
+    if (expected !== undefined) {
+      const b = expected.before;
+      if (
+        !expected.statuses.includes(found.status) ||
+        found.policyId.toLowerCase() !== b.policyId.toLowerCase() ||
+        found.user.toLowerCase() !== b.user.toLowerCase() ||
+        found.reservedAmount !== b.reservedAmount ||
+        found.streamId.toLowerCase() !== b.streamId.toLowerCase() ||
+        found.createdAt !== b.createdAt ||
+        found.expiresAt !== b.expiresAt
+      ) {
+        throw new ReservationError(
+          `Reservation ${hash} read back after mining does not show the expected transition (status ${RESERVATION_STATUS_NAMES[found.status]}, expected ${expected.statuses.map((st) => RESERVATION_STATUS_NAMES[st]).join(' or ')}) or its immutable fields changed; refusing to report the transition as done.`,
+          GasPassErrorCode.RESERVATION_ERROR,
+          { details: { userOpHash: hash, status: found.status } },
+        );
+      }
     }
     return found;
   }
@@ -606,12 +788,15 @@ export class GasPassReservationClient {
     const hash = assertBytes32(userOpHash, 'userOpHash');
     if (!this.configured) return false;
     try {
-      return (await this.publicClient.readContract({
-        address: this.reservationAddress,
-        abi: gasPassReservationAbi,
-        functionName: 'hasReservation',
-        args: [hash],
-      })) as boolean;
+      return assertBooleanRead(
+        await this.publicClient.readContract({
+          address: this.reservationAddress,
+          abi: gasPassReservationAbi,
+          functionName: 'hasReservation',
+          args: [hash],
+        }),
+        'reservation.hasReservation()',
+      );
     } catch (err) {
       throw decodeSponsorshipError(err);
     }
@@ -622,12 +807,15 @@ export class GasPassReservationClient {
     const hash = assertBytes32(userOpHash, 'userOpHash');
     if (!this.configured) return false;
     try {
-      return (await this.publicClient.readContract({
-        address: this.reservationAddress,
-        abi: gasPassReservationAbi,
-        functionName: 'isActive',
-        args: [hash],
-      })) as boolean;
+      return assertBooleanRead(
+        await this.publicClient.readContract({
+          address: this.reservationAddress,
+          abi: gasPassReservationAbi,
+          functionName: 'isActive',
+          args: [hash],
+        }),
+        'reservation.isActive()',
+      );
     } catch (err) {
       throw decodeSponsorshipError(err);
     }
@@ -637,15 +825,18 @@ export class GasPassReservationClient {
   async reservedFor(policyId?: Hex, user?: Address): Promise<bigint> {
     if (!this.configured) return 0n;
     try {
-      return (await this.publicClient.readContract({
-        address: this.reservationAddress,
-        abi: gasPassReservationAbi,
-        functionName: 'reservedFor',
-        args: [
-          policyId === undefined ? this.policyId : assertBytes32(policyId, 'policyId'),
-          user === undefined ? this.accountAddress : assertAddress(user, 'user'),
-        ],
-      })) as bigint;
+      return assertUint256Read(
+        await this.publicClient.readContract({
+          address: this.reservationAddress,
+          abi: gasPassReservationAbi,
+          functionName: 'reservedFor',
+          args: [
+            policyId === undefined ? this.policyId : assertBytes32(policyId, 'policyId'),
+            user === undefined ? this.accountAddress : assertAddress(user, 'user'),
+          ],
+        }),
+        'reservation.reservedFor()',
+      );
     } catch (err) {
       throw decodeSponsorshipError(err);
     }
@@ -656,16 +847,19 @@ export class GasPassReservationClient {
     const hash = assertBytes32(userOpHash, 'userOpHash');
     if (!this.configured) return 0n;
     try {
-      return (await this.publicClient.readContract({
-        address: this.reservationAddress,
-        abi: gasPassReservationAbi,
-        functionName: 'reservedForExcluding',
-        args: [
-          policyId === undefined ? this.policyId : assertBytes32(policyId, 'policyId'),
-          user === undefined ? this.accountAddress : assertAddress(user, 'user'),
-          hash,
-        ],
-      })) as bigint;
+      return assertUint256Read(
+        await this.publicClient.readContract({
+          address: this.reservationAddress,
+          abi: gasPassReservationAbi,
+          functionName: 'reservedForExcluding',
+          args: [
+            policyId === undefined ? this.policyId : assertBytes32(policyId, 'policyId'),
+            user === undefined ? this.accountAddress : assertAddress(user, 'user'),
+            hash,
+          ],
+        }),
+        'reservation.reservedForExcluding()',
+      );
     } catch (err) {
       throw decodeSponsorshipError(err);
     }

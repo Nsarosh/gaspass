@@ -108,7 +108,28 @@ describe('checkpointLinkedStream receipt integrity (end to end, fake clients)', 
   function clients(receipt: unknown, hash: unknown = HASH) {
     const publicClient = {
       readContract: async ({ functionName }: { functionName: string }) =>
-        functionName === 'streamOf' ? STREAM_ID : CONTROLLER,
+        functionName === 'streamOf'
+          ? STREAM_ID
+          : functionName === 'getStream'
+            ? {
+                // Identity read-back (aro-improve S1): the mined
+                // checkpoint must read back as this policy/user's
+                // stream with a materialised checkpoint.
+                policyId: POLICY_ID,
+                user: ACCOUNT,
+                accrualRatePerSecond: 10n,
+                cap: 1_000n,
+                startTime: 1_700_000_000n,
+                endTime: 1_800_000_000n,
+                spent: 0n,
+                paused: false,
+                cancelled: false,
+                pausedAt: 0n,
+                totalPaused: 0n,
+                accruedCheckpoint: 500n,
+                checkpointAt: 1_750_000_000n,
+              }
+            : CONTROLLER,
       waitForTransactionReceipt: async () => receipt,
     } as unknown as PublicClient;
     const walletClient = {

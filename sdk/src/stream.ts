@@ -64,10 +64,13 @@ import { gasPassPaymasterAbi, gasStreamControllerAbi } from './inspection-abis.g
 import { ConfigurationError, decodeSponsorshipError, StreamError } from './errors.js';
 import { readLinkedStreamId } from './reservation.js';
 import {
+  MAX_UINT256,
   assertAddress,
   assertBytes32,
   assertMinedReceipt,
+  assertNoUnknownKeys,
   assertNonZeroAddress,
+  assertNonZeroBytes32,
   assertTransactionHash,
 } from './validation.js';
 
@@ -134,6 +137,13 @@ export async function checkpointLinkedStream(
   if (config === null || typeof config !== 'object') {
     throw new ConfigurationError('checkpointLinkedStream expects a config object.');
   }
+  // Unknown keys are a typo, not a feature (aro-improve S1): a
+  // misspelled `accountAddress`/`policyId` must refuse, not silently
+  // checkpoint (or skip) some other link.
+  assertNoUnknownKeys(config, 'checkpointLinkedStream config', [
+    'publicClient', 'walletClient', 'paymasterAddress', 'policyId',
+    'accountAddress', 'chain',
+  ]);
   const { publicClient, walletClient } = config;
   if (
     config.publicClient === null ||
@@ -146,7 +156,7 @@ export async function checkpointLinkedStream(
     throw new ConfigurationError('checkpointLinkedStream expects viem publicClient + walletClient.');
   }
   const paymasterAddress = assertNonZeroAddress(config.paymasterAddress, 'paymasterAddress');
-  const policyId = assertBytes32(config.policyId, 'policyId');
+  const policyId = assertNonZeroBytes32(config.policyId, 'policyId');
   const user = assertNonZeroAddress(config.accountAddress, 'accountAddress');
 
   // The paymaster is the authority on the link: read it fresh, every
@@ -199,6 +209,89 @@ export async function checkpointLinkedStream(
       `checkpointStream(${streamId}) transaction ${hash} was included but reverted. The stream may have been cancelled between the link read and the checkpoint (cancelled streams cannot be checkpointed); the sponsor should unlink it (paymaster.clearStream) or the op must be submitted base-only. Refusing to submit a stream-backed op against a stale checkpoint.`,
       { details: { hash, streamId } },
     );
+  }
+  // Identity read-back (aro-improve S1): a mined receipt proves *a*
+  // checkpointStream call succeeded on the wired controller, not
+  // that the stream it materialised is this (policy, user)'s stream.
+  // Stream IDs are only unique per controller, so a paymaster wired
+  // to the wrong controller can hold a same-ID stream belonging to
+  // someone else — checkpointing it would credit this op with
+  // another user's accrual at validation. Verify the record's
+  // identity and basic contract invariants before reporting
+  // checkpointed; any mismatch/malformation throws fail-closed and
+  // the caller must not submit the stream-backed op.
+  let rawStream: unknown;
+  try {
+    rawStream = await publicClient.readContract({
+      address: controllerAddress,
+      abi: gasStreamControllerAbi,
+      functionName: 'getStream',
+      args: [streamId],
+    });
+  } catch (err) {
+    throw decodeSponsorshipError(err);
+  }
+  const malformed = (field: string): StreamError =>
+    new StreamError(
+      `checkpointStream(${streamId}) mined, but the stream record read back is malformed (${field}); refusing to report the checkpoint as materialised for this policy/user.`,
+      { details: { hash, streamId, field } },
+    );
+  if (rawStream === null || typeof rawStream !== 'object' || Array.isArray(rawStream)) {
+    throw malformed('record');
+  }
+  const st = rawStream as Record<string, unknown>;
+  const asUint = (v: unknown, field: string): bigint => {
+    if (typeof v === 'bigint' && v >= 0n && v <= MAX_UINT256) return v;
+    throw malformed(field);
+  };
+  let streamPolicyId: Hex;
+  let streamUser: Address;
+  try {
+    streamPolicyId = assertBytes32(st.policyId, 'stream.policyId');
+    streamUser = assertAddress(st.user, 'stream.user');
+  } catch {
+    throw malformed('policyId/user');
+  }
+  if (
+    streamPolicyId.toLowerCase() !== policyId.toLowerCase() ||
+    streamUser.toLowerCase() !== user.toLowerCase()
+  ) {
+    throw new StreamError(
+      `checkpointStream(${streamId}) mined on controller ${controllerAddress}, but that stream belongs to policy ${streamPolicyId} / user ${streamUser}, not policy ${policyId} / user ${user}. The paymaster may be wired to the wrong stream controller; refusing to submit a stream-backed op against another stream's accrual.`,
+      { details: { hash, streamId, streamPolicyId, streamUser } },
+    );
+  }
+  if (typeof st.cancelled !== 'boolean' || typeof st.paused !== 'boolean') {
+    throw malformed('cancelled/paused');
+  }
+  if (st.cancelled) {
+    throw new StreamError(
+      `Stream ${streamId} read back cancelled after checkpointing; its quota is forfeited. The sponsor should unlink it (paymaster.clearStream) or the op must be submitted base-only.`,
+      { details: { hash, streamId } },
+    );
+  }
+  const cap = asUint(st.cap, 'cap');
+  const rate = asUint(st.accrualRatePerSecond, 'accrualRatePerSecond');
+  const startTime = asUint(st.startTime, 'startTime');
+  const endTime = asUint(st.endTime, 'endTime');
+  const spent = asUint(st.spent, 'spent');
+  const accruedCheckpoint = asUint(st.accruedCheckpoint, 'accruedCheckpoint');
+  const checkpointAt = asUint(st.checkpointAt, 'checkpointAt');
+  // GasStreamController invariants: createStream rejects zero
+  // cap/rate and endTime <= startTime; the checkpoint is clamped to
+  // cap and spendFromStream never lets spent exceed it; a mined
+  // checkpointStream leaves checkpointAt non-zero (it materialises
+  // or no-ops only when a checkpoint at >= this block already
+  // exists).
+  if (
+    cap === 0n ||
+    rate === 0n ||
+    endTime <= startTime ||
+    accruedCheckpoint > cap ||
+    spent > accruedCheckpoint ||
+    checkpointAt === 0n
+  ) {
+    throw malformed('cap/rate/window/checkpoint accounting');
   }
   return { streamId, checkpointed: true, hash, receipt };
 }
