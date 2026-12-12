@@ -140,7 +140,7 @@ contract Phase85Sergeant3Test is GasPassHarness {
         // bound (the setter is frozen once bound).
         pm2 = freshPaymasterWith(
             address(registry),
-            address(defender),
+            address(freshDefender()),
             address(stream),
             address(new MockPartialReservation())
         );
@@ -210,7 +210,7 @@ contract Phase85Sergeant3Test is GasPassHarness {
         // assertion below (validation reverts DefenderHalted) is
         // unchanged.
         GasPassPaymaster pm = freshPaymasterWith(
-            address(registry), address(defender), address(stream), address(0)
+            address(registry), address(freshDefender()), address(stream), address(0)
         );
         stdstore.target(address(pm)).sig("defender()").checked_write(address(0xE0A));
         bytes32 id = createActivePolicyOnPaymaster(pm, user);
@@ -504,7 +504,7 @@ contract Phase85Sergeant3Test is GasPassHarness {
         // on a FRESH paymaster before its policy is bound.)
         GasPassPaymaster pm = freshPaymasterWith(
             address(registry),
-            address(defender),
+            address(freshDefender()),
             address(stream),
             address(new MockPartialReservation())
         );

@@ -363,11 +363,36 @@ contract GasPassHarness is Test {
     ///         (the same as `deploySystem`) and wired to the reservation
     ///         layer when one is deployed. The test contract is the
     ///         owner, as for the harness paymaster.
+    /// @notice Round 8 (S1-8584-5): a fresh per-policy defender bound
+    ///         to the policy the NEXT `createPolicy` call will assign.
+    ///         Use wherever a fixture constructs a second unit with
+    ///         explicit pointers (`freshPaymasterWith` / raw
+    ///         constructor): wiring the harness defender (bound to
+    ///         the first policy) into a second unit is a miswire the
+    ///         defender's checks now deny. The unit's policy must be
+    ///         created next, before any other policy.
+    function freshDefender() internal returns (SelfDefendingController) {
+        return new SelfDefendingController(address(registry), registry.previewNextPolicyId());
+    }
+
     function freshPaymaster() internal returns (GasPassPaymaster pm) {
+        // Round 8 (S1, S1-8584-5 harness migration): the fresh unit
+        // gets its OWN defender, bound to the policy the NEXT
+        // `createPolicy` call will assign — the production topology
+        // (one defender per policy, B-1:1). The old shared harness
+        // defender is bound to the FIRST policy only; since the
+        // defender's read checks now deny foreign policyIds (as the
+        // write paths always did, CH-42), reusing it here made every
+        // fresh unit a miswire. Callers must create this unit's
+        // policy next (every `createActivePolicy*OnFreshPaymaster`
+        // helper does); a caller that creates another policy first
+        // fails loud at validation instead of silently miswiring.
+        SelfDefendingController unitDefender =
+            new SelfDefendingController(address(registry), registry.previewNextPolicyId());
         pm = new GasPassPaymaster(
             address(entryPoint),
             address(registry),
-            address(defender),
+            address(unitDefender),
             address(stream),
             address(this),
             guardian,
@@ -485,9 +510,10 @@ contract GasPassHarness is Test {
     ///         policy id; asserts the defender's binding equals the
     ///         created ID. Use this wherever a test needs a second
     ///         policy whose `checkGlobalCaps` must read THAT policy's
-    ///         spend (e.g. the CH-32 isolation proof) — the shared
-    ///         `freshPaymaster()` helper reuses the harness defender,
-    ///         which is bound to the FIRST policy only.
+    ///         spend (e.g. the CH-32 isolation proof) and needs the
+    ///         defender handle itself (`freshPaymaster()` also deploys
+    ///         a per-unit defender since Round 8, but does not return
+    ///         it — read it via `pm.defender()`).
     function createActivePolicyOnFreshUnit(address who)
         internal
         returns (GasPassPaymaster pm, SelfDefendingController unitDefender, bytes32 policyId)
@@ -606,10 +632,11 @@ contract GasPassHarness is Test {
     ///         `createActivePolicyOnFreshUnitWithStream`, but with a
     ///         caller-supplied policy struct (e.g. entitlement).
     ///         Needed because CH-42 binds each defender to exactly one
-    ///         policy id: the shared-defender fresh-paymaster path can
-    ///         no longer record spend/attempt/failure for a fresh
-    ///         unit's policy (the records revert, caught + evented in
-    ///         postOp), so worst-case gas tests that must measure the
+    ///         policy id: before Round 8 the shared-defender
+    ///         fresh-paymaster path could not record
+    ///         spend/attempt/failure for a fresh unit's policy (the
+    ///         records reverted, caught + evented in postOp), so
+    ///         worst-case gas tests that must measure the
     ///         TRUE production path — defender writes succeeding —
     ///         must use a per-policy unit defender, i.e. this helper.
     ///         Production wiring is identical (DeployPerPolicyUnit

@@ -382,13 +382,22 @@ contract SelfDefendingController is ISelfDefendingController, AccessControl, Pau
     ///      this controller's attempt ledger (validations, pass or fail).
     ///      Returns false (never reverts) on any missing input — the
     ///      paymaster treats false as "reject the UserOp".
-    function checkRateLimit(bytes32 policyId, address user) external view returns (bool allowed) {
+    function checkRateLimit(bytes32 policyId_, address user) external view returns (bool allowed) {
+        // Round 8 (S1, closes deferred S1-8584-5): this defender serves
+        // exactly ONE policy (immutable `policyId`); a check naming any
+        // other policy is a miswire and denies, exactly like the write
+        // paths' `NotBoundPolicy` (CH-42). Before this guard a paymaster
+        // wired to another policy's defender validated against that
+        // defender's halt state / attempt ledger while postOp reporting
+        // reverted. The parameter is renamed `policyId_` so it no
+        // longer shadows the immutable.
+        if (policyId_ != policyId) return false;
         if (isHalted()) return false;
         if (address(registry) == address(0)) return false;
         // Unknown policy: the registry returns zeroed policy fields, so
         // all caps read as unlimited — guard explicitly instead.
-        if (registry.getPolicyPaymaster(policyId) == address(0)) return false;
-        return _checkRateLimit(policyId, user);
+        if (registry.getPolicyPaymaster(policyId_) == address(0)) return false;
+        return _checkRateLimit(policyId_, user);
     }
 
     /// @dev checkRateLimit body, kept separate so the view stays readable.
@@ -514,14 +523,19 @@ contract SelfDefendingController is ISelfDefendingController, AccessControl, Pau
     ///      TIMESTAMP-free: `accruedQuota` reads stored checkpoint
     ///      state only (Phase 8.4 checkpoint accrual), and the link /
     ///      controller reads are plain storage.
-    function checkQuota(bytes32 policyId, address user, uint256 worstCaseCost)
+    function checkQuota(bytes32 policyId_, address user, uint256 worstCaseCost)
         external
         view
         returns (bool allowed)
     {
+        // Round 8 (S1, S1-8584-5): foreign-policy guard — see
+        // `checkRateLimit`. Runs before the quota-engine consult so a
+        // miswired paymaster cannot borrow another policy's engine
+        // verdict either.
+        if (policyId_ != policyId) return false;
         if (isHalted()) return false;
         if (address(registry) == address(0)) return false;
-        address paymaster = registry.getPolicyPaymaster(policyId);
+        address paymaster = registry.getPolicyPaymaster(policyId_);
         if (paymaster == address(0)) return false;
         // Phase 8.5.78 (Feature 1): hierarchical quota engine (fail-
         // closed). Runs FIRST, before the base/stream reads below, so
@@ -533,16 +547,16 @@ contract SelfDefendingController is ISelfDefendingController, AccessControl, Pau
         if (quotaEngine != address(0)) {
             if (quotaEngine.code.length == 0) return false;
             try IQuotaEngineMinimal(quotaEngine).check{gas: QUOTA_ENGINE_CHECK_CALL_GAS}(
-                policyId, user, worstCaseCost
+                policyId_, user, worstCaseCost
             ) returns (bool ok, bytes32) {
                 if (!ok) return false;
             } catch {
                 return false;
             }
         }
-        uint256 base = registry.getRemainingQuota(policyId, user);
+        uint256 base = registry.getRemainingQuota(policyId_, user);
         if (base == type(uint256).max) return true;
-        uint256 streamAvailable = _streamAvailableFor(paymaster, policyId, user);
+        uint256 streamAvailable = _streamAvailableFor(paymaster, policyId_, user);
         // Phase 8.5.81 (S1): genuinely saturating — the checked add
         // panicked on overflow (base near uint256.max + any stream
         // quota) before the saturation test could run, reverting

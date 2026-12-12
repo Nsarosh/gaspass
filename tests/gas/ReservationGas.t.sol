@@ -35,7 +35,7 @@ contract ReservationGasTest is GasPassHarness {
         paymaster2 = new GasPassPaymaster(
             address(entryPoint),
             address(registry),
-            address(defender),
+            address(freshDefender()),
             address(stream),
             address(this),
             guardian,

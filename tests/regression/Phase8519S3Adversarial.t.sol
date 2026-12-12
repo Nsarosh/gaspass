@@ -103,7 +103,7 @@ contract Phase8519S3AdversarialTest is Phase8518R23PauseFixTest {
         assertEq(_countTopic(logs, FALLBACK_PAUSED), 0, "no pause fallback");
         assertTrue(stream2.isStreamCancelled(streamId2), "stream cancelled");
         assertFalse(stream2.authorizedSpenders(address(paymaster)), "spender revoked");
-        assertEq(stream2.getStream(streamId2).spent, 932171000000000, "R-23 F-C: fallback consumed quota (cancelled stream never debited flipped)");
+        assertEq(stream2.getStream(streamId2).spent, 932217000000000, "R-23 F-C: fallback consumed quota (cancelled stream never debited flipped)");
         emit log_named_uint("S3A1 revoke+cancel settled charge (wei)", charge);
     }
 
@@ -139,7 +139,7 @@ contract Phase8519S3AdversarialTest is Phase8518R23PauseFixTest {
         assertTrue(stream2.getStream(streamId2).paused, "stream stays paused");
         assertTrue(stream2.isStreamCancelled(streamId2), "stream cancelled");
         assertFalse(stream2.authorizedSpenders(address(paymaster)), "spender revoked");
-        assertEq(stream2.getStream(streamId2).spent, 932173000000000, "R-23 F-C: fallback consumed quota (stream never debited flipped)");
+        assertEq(stream2.getStream(streamId2).spent, 932219000000000, "R-23 F-C: fallback consumed quota (stream never debited flipped)");
         emit log_named_uint("S3A2 triple-trigger settled charge (wei)", charge);
     }
 

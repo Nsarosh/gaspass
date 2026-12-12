@@ -648,7 +648,7 @@ contract EntryPointInclusionTest is Test {
         _handleOps(op);
         assertEq(target.value(), 1, "op executes base-only");
         assertGt(registry.getUserSpent(id, address(account)), 0, "base ledger records the spend");
-        assertEq(stream.getStream(streamId).spent, 944349000000000, "R-23 F-C: fallback consumed quota (cancelled stream never debited flipped)");
+        assertEq(stream.getStream(streamId).spent, 944395000000000, "R-23 F-C: fallback consumed quota (cancelled stream never debited flipped)");
     }
 
     /// @notice T4-ext (7a) — positive control: a mandatory-policy op

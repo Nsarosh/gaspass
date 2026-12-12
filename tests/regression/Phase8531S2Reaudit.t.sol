@@ -137,7 +137,7 @@ contract Phase8531S2ReauditTest is Phase8518R23PauseFixTest {
         assertEq(_countTopic(logs, FALLBACK_PAUSED), 0, "no pause fallback");
         assertTrue(stream2.isStreamCancelled(streamId2), "stream cancelled");
         assertFalse(stream2.authorizedSpenders(address(paymaster)), "spender revoked");
-        assertEq(stream2.getStream(streamId2).spent, 919111000000000, "R-23 F-C: fallback consumed quota (cancelled stream never debited flipped)");
+        assertEq(stream2.getStream(streamId2).spent, 919157000000000, "R-23 F-C: fallback consumed quota (cancelled stream never debited flipped)");
         emit log_named_uint("S2P1 revoke+cancel opReverted settled charge (wei)", charge);
     }
 
@@ -169,7 +169,7 @@ contract Phase8531S2ReauditTest is Phase8518R23PauseFixTest {
         assertTrue(stream2.getStream(streamId2).paused, "stream stays paused");
         assertTrue(stream2.isStreamCancelled(streamId2), "stream cancelled");
         assertFalse(stream2.authorizedSpenders(address(paymaster)), "spender revoked");
-        assertEq(stream2.getStream(streamId2).spent, 919113000000000, "R-23 F-C: fallback consumed quota (stream never debited flipped)");
+        assertEq(stream2.getStream(streamId2).spent, 919159000000000, "R-23 F-C: fallback consumed quota (stream never debited flipped)");
         emit log_named_uint("S2P2 triple-trigger opReverted settled charge (wei)", charge);
     }
 
@@ -198,7 +198,7 @@ contract Phase8531S2ReauditTest is Phase8518R23PauseFixTest {
         assertEq(_countTopic(logs, FALLBACK_PAUSED), 0, "no pause event");
         assertFalse(stream2.authorizedSpenders(address(paymaster)), "spender revoked");
         assertFalse(stream2.isStreamCancelled(streamId2), "stream NOT cancelled: revoke alone");
-        assertEq(stream2.getStream(streamId2).spent, 919105000000000, "R-23 F-C: fallback consumed quota (revoked stream never debited flipped)");
+        assertEq(stream2.getStream(streamId2).spent, 919151000000000, "R-23 F-C: fallback consumed quota (revoked stream never debited flipped)");
         emit log_named_uint("S2P3 revoke-only opReverted settled charge (wei)", charge);
     }
 

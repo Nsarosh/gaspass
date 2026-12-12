@@ -111,6 +111,32 @@ library SponsorshipPolicyLib {
     error ComponentCapExceedsMaxGas();
     error WindowWithoutLimit();
     error ExpiryInPast();
+    /// @notice Round 8 (S1) allowlist scope hardening: a zero target
+    ///         can never be called, so its presence is always a
+    ///         sponsor error (the SDK already rejects it client-side).
+    error ZeroAllowedTarget();
+    /// @notice Round 8 (S1): duplicate targets only grow the per-call
+    ///         validation loop; they widen nothing.
+    error DuplicateAllowedTarget(address target);
+    /// @notice Round 8 (S1): the zero selector is the fallback /
+    ///         receive selector — allowlisting it would sponsor
+    ///         selector-less calls the paymaster cannot scope.
+    error ZeroAllowedSelector();
+    /// @notice Round 8 (S1): duplicate selectors, as targets above.
+    error DuplicateAllowedSelector(bytes4 selector);
+    /// @notice Round 8 (S1): either allowlist exceeds the entry cap,
+    ///         so the validation loop is bounded by construction.
+    error AllowlistTooLarge(uint256 targets, uint256 selectors);
+
+    /// @notice Round 8 (S1): per-list allowlist entry cap. Validation
+    ///         scans both lists for EVERY decoded call in a batch, so
+    ///         an unbounded list is a validation-gas griefing surface
+    ///         (S1-8584-3 closed the ACTIVE-policy growth path; this
+    ///         bounds the creation-time size too). 64 + 64 is far
+    ///         above any shipped policy (live policies use 1 + 1) and
+    ///         keeps the worst-case scan at 128 comparisons per call.
+    uint256 internal constant MAX_ALLOWED_TARGETS = 64;
+    uint256 internal constant MAX_ALLOWED_SELECTORS = 64;
 
     /// @notice True if the policy's wall-clock expiry has passed.
     /// @dev `expiry == 0` means "no expiry" and never expires.
@@ -151,6 +177,44 @@ library SponsorshipPolicyLib {
         // An expiry in the past would create a policy that is dead on
         // arrival; the sponsor should set a future expiry or none.
         if (policy.expiry != 0 && policy.expiry <= timestamp) revert ExpiryInPast();
+        _validateAllowlist(policy);
+    }
+
+    /// @notice Round 8 (S1) allowlist scope hardening, run on every
+    ///         create and update (both call `validate`): bounded
+    ///         length, no zero entries, no duplicates. This mirrors
+    ///         the SDK's client-side checks on-chain, so a policy
+    ///         created outside the SDK cannot carry a scope the SDK
+    ///         would have refused. Cross-product semantics (any
+    ///         allowed selector on any allowed target, 8.5-LOW-9) are
+    ///         deliberately UNCHANGED: paired allowlists are a
+    ///         protocol/interface decision for the owner, and the
+    ///         scoped-grant per-op binding already narrows grant
+    ///         scope to a signed (target, selector) pair.
+    /// @dev O(n^2) duplicate scan, n <= 64 by the cap check first —
+    ///      creation/update only, never the validation hot path.
+    function _validateAllowlist(SponsorshipPolicy memory policy) private pure {
+        uint256 targetCount = policy.allowedTargets.length;
+        uint256 selectorCount = policy.allowedSelectors.length;
+        if (targetCount > MAX_ALLOWED_TARGETS || selectorCount > MAX_ALLOWED_SELECTORS) {
+            revert AllowlistTooLarge(targetCount, selectorCount);
+        }
+        for (uint256 i = 0; i < targetCount; i++) {
+            address target = policy.allowedTargets[i];
+            if (target == address(0)) revert ZeroAllowedTarget();
+            for (uint256 j = i + 1; j < targetCount; j++) {
+                if (policy.allowedTargets[j] == target) revert DuplicateAllowedTarget(target);
+            }
+        }
+        for (uint256 i = 0; i < selectorCount; i++) {
+            bytes4 selector = policy.allowedSelectors[i];
+            if (selector == bytes4(0)) revert ZeroAllowedSelector();
+            for (uint256 j = i + 1; j < selectorCount; j++) {
+                if (policy.allowedSelectors[j] == selector) {
+                    revert DuplicateAllowedSelector(selector);
+                }
+            }
+        }
     }
 
     /// @notice True if moving from `oldPolicy` to `newPolicy` LOOSENS the

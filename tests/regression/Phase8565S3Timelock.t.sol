@@ -583,4 +583,310 @@ contract Phase8565S3TimelockTest is Test {
         vm.chainId(31337);
         script.deployTimelock(cfg); // Anvil passes again
     }
+
+    // ─── Round 8 S1 — timelock / multisig readiness ─────────────────────
+    // Operational readiness beyond the 7-step wiring proof: batch ops,
+    // predecessor chains, delay changes, proposer rotation, replay /
+    // cancel recovery, value-bearing ops and read-back mismatches.
+    // All local (Anvil semantics); no deployment is implied.
+
+    /// @notice Schedule directly as the multisig contract (the 2-of-3
+    ///         approval flow itself is proven above; readiness tests
+    ///         exercise what the timelock does with the scheduled op).
+    function _scheduleAsMultisig(
+        address opTarget,
+        uint256 value,
+        bytes memory data,
+        bytes32 predecessor,
+        bytes32 salt,
+        uint256 delay
+    ) internal returns (bytes32 opId) {
+        opId = timelock.hashOperation(opTarget, value, data, predecessor, salt);
+        vm.prank(address(multisig));
+        timelock.schedule(opTarget, value, data, predecessor, salt, delay);
+    }
+
+    function test_R8_BatchScheduleAndStrangerExecute() public {
+        TimelockOwnedTarget target2 = new TimelockOwnedTarget(address(timelock));
+        address[] memory targets = new address[](2);
+        targets[0] = address(target);
+        targets[1] = address(target2);
+        uint256[] memory values = new uint256[](2);
+        bytes[] memory payloads = new bytes[](2);
+        payloads[0] = _setValueCall(11);
+        payloads[1] = _setValueCall(22);
+        bytes32 salt = bytes32(uint256(101));
+        bytes32 opId = timelock.hashOperationBatch(targets, values, payloads, bytes32(0), salt);
+        vm.prank(address(multisig));
+        timelock.scheduleBatch(targets, values, payloads, bytes32(0), salt, MIN_DELAY);
+        assertTrue(timelock.isOperationPending(opId));
+        // Early batch execution reverts; nothing moves.
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                TimelockController.TimelockUnexpectedOperationState.selector,
+                opId,
+                bytes32(uint256(1) << 2)
+            )
+        );
+        timelock.executeBatch(targets, values, payloads, bytes32(0), salt);
+        assertEq(target.value(), 0);
+        assertEq(target2.value(), 0);
+        // After the delay the open executor lets a stranger execute.
+        vm.warp(block.timestamp + MIN_DELAY);
+        vm.prank(stranger);
+        timelock.executeBatch(targets, values, payloads, bytes32(0), salt);
+        assertEq(target.value(), 11);
+        assertEq(target2.value(), 22);
+        assertTrue(timelock.isOperationDone(opId));
+    }
+
+    function test_R8_BatchFailureIsAtomicAndStaysReady() public {
+        // Second call targets a unit the timelock does NOT own.
+        TimelockOwnedTarget foreign = new TimelockOwnedTarget(stranger);
+        address[] memory targets = new address[](2);
+        targets[0] = address(target);
+        targets[1] = address(foreign);
+        uint256[] memory values = new uint256[](2);
+        bytes[] memory payloads = new bytes[](2);
+        payloads[0] = _setValueCall(33);
+        payloads[1] = _setValueCall(44);
+        bytes32 salt = bytes32(uint256(102));
+        bytes32 opId = timelock.hashOperationBatch(targets, values, payloads, bytes32(0), salt);
+        vm.prank(address(multisig));
+        timelock.scheduleBatch(targets, values, payloads, bytes32(0), salt, MIN_DELAY);
+        vm.warp(block.timestamp + MIN_DELAY);
+        vm.expectRevert(
+            abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, address(timelock))
+        );
+        timelock.executeBatch(targets, values, payloads, bytes32(0), salt);
+        // Atomic: the first call did not stick, op is still Ready
+        // (fixable / cancellable, never half-applied).
+        assertEq(target.value(), 0);
+        assertTrue(timelock.isOperationReady(opId));
+    }
+
+    function test_R8_PredecessorMustExecuteFirst() public {
+        bytes32 salt1 = bytes32(uint256(103));
+        bytes32 salt2 = bytes32(uint256(104));
+        bytes32 op1 = _scheduleAsMultisig(
+            address(target), 0, _setValueCall(1), bytes32(0), salt1, MIN_DELAY
+        );
+        bytes32 op2 = _scheduleAsMultisig(
+            address(target), 0, _setValueCall(2), op1, salt2, MIN_DELAY
+        );
+        vm.warp(block.timestamp + MIN_DELAY);
+        assertTrue(timelock.isOperationReady(op2));
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                TimelockController.TimelockUnexecutedPredecessor.selector, op1
+            )
+        );
+        timelock.execute(address(target), 0, _setValueCall(2), op1, salt2);
+        timelock.execute(address(target), 0, _setValueCall(1), bytes32(0), salt1);
+        timelock.execute(address(target), 0, _setValueCall(2), op1, salt2);
+        assertEq(target.value(), 2);
+        assertTrue(timelock.isOperationDone(op1));
+        assertTrue(timelock.isOperationDone(op2));
+    }
+
+    function test_R8_UpdateDelayOnlyThroughTimelock() public {
+        // Direct calls revert for everyone but the timelock itself —
+        // including the proposer multisig.
+        vm.prank(address(multisig));
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                TimelockController.TimelockUnauthorizedCaller.selector, address(multisig)
+            )
+        );
+        timelock.updateDelay(2 days);
+        vm.prank(stranger);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                TimelockController.TimelockUnauthorizedCaller.selector, stranger
+            )
+        );
+        timelock.updateDelay(0);
+        // Via a scheduled op the delay can rise; the new floor binds
+        // subsequent schedules immediately.
+        bytes memory data = abi.encodeCall(TimelockController.updateDelay, (uint256(2 days)));
+        bytes32 salt = bytes32(uint256(105));
+        _scheduleAsMultisig(address(timelock), 0, data, bytes32(0), salt, MIN_DELAY);
+        vm.warp(block.timestamp + MIN_DELAY);
+        timelock.execute(address(timelock), 0, data, bytes32(0), salt);
+        assertEq(timelock.getMinDelay(), 2 days);
+        vm.prank(address(multisig));
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                TimelockController.TimelockInsufficientDelay.selector, MIN_DELAY, uint256(2 days)
+            )
+        );
+        timelock.schedule(
+            address(target), 0, _setValueCall(5), bytes32(0), bytes32(uint256(106)), MIN_DELAY
+        );
+    }
+
+    function test_R8_ProposerRotationThroughTimelock() public {
+        address newMultisig = makeAddr("newMultisig");
+        // Nobody can grant roles directly — self-admin only.
+        vm.prank(address(multisig));
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                IAccessControl.AccessControlUnauthorizedAccount.selector,
+                address(multisig),
+                DEFAULT_ADMIN_ROLE
+            )
+        );
+        timelock.grantRole(PROPOSER_ROLE, newMultisig);
+        // Rotation = two timelocked ops (grant new, revoke old), each
+        // publicly visible for the full delay before it takes effect.
+        bytes memory grant = abi.encodeCall(
+            IAccessControl.grantRole, (PROPOSER_ROLE, newMultisig)
+        );
+        bytes memory grantCanceller = abi.encodeCall(
+            IAccessControl.grantRole, (CANCELLER_ROLE, newMultisig)
+        );
+        _scheduleAsMultisig(
+            address(timelock), 0, grant, bytes32(0), bytes32(uint256(107)), MIN_DELAY
+        );
+        _scheduleAsMultisig(
+            address(timelock), 0, grantCanceller, bytes32(0), bytes32(uint256(108)), MIN_DELAY
+        );
+        vm.warp(block.timestamp + MIN_DELAY);
+        timelock.execute(address(timelock), 0, grant, bytes32(0), bytes32(uint256(107)));
+        timelock.execute(address(timelock), 0, grantCanceller, bytes32(0), bytes32(uint256(108)));
+        assertTrue(timelock.hasRole(PROPOSER_ROLE, newMultisig));
+        // New proposer schedules; then the old multisig is revoked by op.
+        bytes32 opId = timelock.hashOperation(
+            address(target), 0, _setValueCall(9), bytes32(0), bytes32(uint256(109))
+        );
+        vm.prank(newMultisig);
+        timelock.schedule(
+            address(target), 0, _setValueCall(9), bytes32(0), bytes32(uint256(109)), MIN_DELAY
+        );
+        assertTrue(timelock.isOperationPending(opId));
+        bytes memory revoke = abi.encodeCall(
+            IAccessControl.revokeRole, (PROPOSER_ROLE, address(multisig))
+        );
+        vm.prank(newMultisig);
+        timelock.schedule(
+            address(timelock), 0, revoke, bytes32(0), bytes32(uint256(110)), MIN_DELAY
+        );
+        vm.warp(block.timestamp + MIN_DELAY);
+        timelock.execute(address(timelock), 0, revoke, bytes32(0), bytes32(uint256(110)));
+        assertFalse(timelock.hasRole(PROPOSER_ROLE, address(multisig)));
+        vm.prank(address(multisig));
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                IAccessControl.AccessControlUnauthorizedAccount.selector,
+                address(multisig),
+                PROPOSER_ROLE
+            )
+        );
+        timelock.schedule(
+            address(target), 0, _setValueCall(10), bytes32(0), bytes32(uint256(111)), MIN_DELAY
+        );
+    }
+
+    function test_R8_DuplicateScheduleAndDoubleExecuteRevert() public {
+        bytes32 salt = bytes32(uint256(112));
+        bytes memory data = _setValueCall(42);
+        bytes32 opId = _scheduleAsMultisig(address(target), 0, data, bytes32(0), salt, MIN_DELAY);
+        vm.prank(address(multisig));
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                TimelockController.TimelockUnexpectedOperationState.selector,
+                opId,
+                bytes32(uint256(1) << 0) // Unset bitmap
+            )
+        );
+        timelock.schedule(address(target), 0, data, bytes32(0), salt, MIN_DELAY);
+        vm.warp(block.timestamp + MIN_DELAY);
+        timelock.execute(address(target), 0, data, bytes32(0), salt);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                TimelockController.TimelockUnexpectedOperationState.selector,
+                opId,
+                bytes32(uint256(1) << 2) // Ready bitmap
+            )
+        );
+        timelock.execute(address(target), 0, data, bytes32(0), salt);
+        assertEq(target.value(), 42);
+    }
+
+    function test_R8_CancelThenExecuteRevertsAndRescheduleWorks() public {
+        bytes32 salt = bytes32(uint256(113));
+        bytes memory data = _setValueCall(77);
+        bytes32 opId = _scheduleAsMultisig(address(target), 0, data, bytes32(0), salt, MIN_DELAY);
+        vm.prank(signerA);
+        multisig.cancel(opId);
+        vm.warp(block.timestamp + MIN_DELAY);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                TimelockController.TimelockUnexpectedOperationState.selector,
+                opId,
+                bytes32(uint256(1) << 2)
+            )
+        );
+        timelock.execute(address(target), 0, data, bytes32(0), salt);
+        assertEq(target.value(), 0);
+        // Recovery path: the same operation (same salt) can be
+        // re-scheduled after cancellation and executes after a fresh
+        // full delay — cancellation is not a permanent tombstone.
+        _scheduleAsMultisig(address(target), 0, data, bytes32(0), salt, MIN_DELAY);
+        vm.expectRevert();
+        timelock.execute(address(target), 0, data, bytes32(0), salt);
+        vm.warp(block.timestamp + MIN_DELAY);
+        timelock.execute(address(target), 0, data, bytes32(0), salt);
+        assertEq(target.value(), 77);
+    }
+
+    function test_R8_ValueOperationAndInsufficientBalanceRecovery() public {
+        address payable recipient = payable(makeAddr("recipient"));
+        bytes32 salt = bytes32(uint256(114));
+        bytes32 opId = _scheduleAsMultisig(recipient, 0.5 ether, "", bytes32(0), salt, MIN_DELAY);
+        vm.warp(block.timestamp + MIN_DELAY);
+        // Timelock holds nothing: execution reverts, op stays Ready.
+        vm.expectRevert();
+        timelock.execute(recipient, 0.5 ether, "", bytes32(0), salt);
+        assertTrue(timelock.isOperationReady(opId));
+        assertEq(recipient.balance, 0);
+        // Fund and execute: value moves exactly, op is Done.
+        vm.deal(address(timelock), 1 ether);
+        vm.prank(stranger);
+        timelock.execute(recipient, 0.5 ether, "", bytes32(0), salt);
+        assertEq(recipient.balance, 0.5 ether);
+        assertEq(address(timelock).balance, 0.5 ether);
+        assertTrue(timelock.isOperationDone(opId));
+    }
+
+    function test_R8_LongerThanMinDelayWaitsFullDelay() public {
+        bytes32 salt = bytes32(uint256(115));
+        bytes memory data = _setValueCall(55);
+        _scheduleAsMultisig(address(target), 0, data, bytes32(0), salt, 3 days);
+        vm.warp(block.timestamp + MIN_DELAY);
+        vm.expectRevert();
+        timelock.execute(address(target), 0, data, bytes32(0), salt);
+        vm.warp(block.timestamp + 2 days);
+        timelock.execute(address(target), 0, data, bytes32(0), salt);
+        assertEq(target.value(), 55);
+    }
+
+    function test_R8_VerifyRolesDetectsExecutorAndDelayMismatch() public {
+        DeployTimelock.TimelockConfig memory cfg = _cfg(address(multisig));
+        cfg.executor = stranger; // timelock was deployed executor=0
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                DeployTimelock.RoleReadbackMismatch.selector, "executor", stranger, false
+            )
+        );
+        script.verifyRoles(address(timelock), cfg, address(this));
+
+        cfg = _cfg(address(multisig));
+        cfg.minDelay = 3600;
+        cfg.allowNonstandardDelay = true;
+        vm.expectRevert(
+            abi.encodeWithSelector(DeployTimelock.MinDelayMismatch.selector, MIN_DELAY, 3600)
+        );
+        script.verifyRoles(address(timelock), cfg, address(this));
+    }
 }
