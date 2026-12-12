@@ -42,6 +42,12 @@
  *   explainable per-indicator risk levels from supplied evidence only —
  *   no numeric reputation score, missing evidence is UNKNOWN, and
  *   overall `low` requires complete evidence.
+ * - EIP-5792 wallet path (`sendSponsoredCalls`,
+ *   `waitForSponsoredCalls`, `checkPaymasterServiceSupport`,
+ *   sdk/WALLET_SEND_CALLS.md): app-side `wallet_sendCalls` helper
+ *   pointing the user's ERC-4337 wallet at a hosted ERC-7677
+ *   paymaster service — capability check first, no silent
+ *   unsponsored fallback, status polling by batch id.
  * - Config types + verified Atlantic defaults (`PHAROS_ATLANTIC_CHAIN_ID`,
  *   `ENTRYPOINT_V07_ADDRESS`, `pharosAtlanticChain`).
  *
@@ -198,6 +204,25 @@ export type {
   PaymasterRpcResult,
   PaymasterRpcUserOperation,
 } from './paymasterRpc.js';
+export {
+  assessPaymasterServiceSupport,
+  buildSponsoredSendCallsParams,
+  checkPaymasterServiceSupport,
+  getSponsoredCallsStatus,
+  sendSponsoredCalls,
+  waitForSponsoredCalls,
+} from './walletSendCalls.js';
+export type {
+  Eip1193Provider,
+  PaymasterServiceAssessment,
+  PaymasterServiceSupport,
+  SponsoredCall,
+  SponsoredCallsState,
+  SponsoredCallsStatus,
+  SponsoredSendCallsOptions,
+  WaitForSponsoredCallsOptions,
+  WalletSendCallsParams,
+} from './walletSendCalls.js';
 export { GasPassInspector, inspectionConfigFromProvider, ZERO_ADDRESS, ZERO_BYTES32 } from './inspection.js';
 export type { ResolvedInspectionConfig } from './inspection.js';
 export { getSpendSettlement, USER_OPERATION_EVENT, USEROP_RECEIPT_TIMEOUT_CODE, waitForUserOperation } from './status.js';

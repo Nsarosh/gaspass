@@ -18,7 +18,7 @@ against the canonical EntryPoint v0.7.0.
 > (property/fuzz invariants, fail-closed) — see `CHANGELOG.md`.
 > Full export index: [`API_REFERENCE.md`](API_REFERENCE.md)
 > (generated from `src/index.ts`; 307 exports).
-> SDK test suite **488/488** (incl. ERC-7677 paymaster RPC adapter + ERC-7769 bundler identity, `PAYMASTER_RPC.md`). Contracts are **live on Pharos Atlantic**
+> SDK test suite **488/488** (incl. ERC-7677 paymaster RPC adapter + ERC-7769 bundler identity, `PAYMASTER_RPC.md`; EIP-5792 `wallet_sendCalls` helper + runnable paymaster RPC server example, `WALLET_SEND_CALLS.md`). Contracts are **live on Pharos Atlantic**
 > (singleton + per-policy unit + scoped-enforcement proof unit +
 > full-stack unit; 5 sponsored UserOps via direct `handleOps`, I1
 > accounting wei-exact). Hosted read-only dashboard:

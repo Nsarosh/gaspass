@@ -38,7 +38,9 @@
     "example:scoped-grant": "tsx examples/scoped-grant.ts",
     "example:ai-agent": "tsx examples/ai-agent-dapp.ts",
     "docs:api": "node scripts/generate-api-reference.mjs",
-    "docs:api:check": "node scripts/generate-api-reference.mjs --check"
+    "docs:api:check": "node scripts/generate-api-reference.mjs --check",
+    "example:paymaster-server": "tsx examples/paymaster-rpc-server.ts",
+    "example:wallet-send-calls": "tsx examples/wallet-send-calls.ts"
   },
   "type": "module",
   "types": "./dist/index.d.ts",
@@ -61,7 +63,8 @@
     "SPONSOR_RISK.md",
     "LICENSE",
     "POLICY_OPTIMIZER.md",
-    "PAYMASTER_RPC.md"
+    "PAYMASTER_RPC.md",
+    "WALLET_SEND_CALLS.md"
   ],
   "repository": {
     "type": "git",
@@ -88,7 +91,10 @@
     "viem",
     "typescript",
     "useroperation",
-    "agent"
+    "agent",
+    "eip-5792",
+    "erc-7677",
+    "wallet-sendcalls"
   ],
   "publishConfig": {
     "access": "public"

@@ -13,6 +13,9 @@ and what it actually proves. The labels are load-bearing:
   `forge build` artifacts in `../../out/`. Nothing touches Pharos
   Atlantic or any live network; the only keys are anvil's public,
   well-known test keys.
+- **LOCAL SERVER** — starts a loopback HTTP server you configure
+  via environment variables. No chain access, no key, no transaction;
+  it answers ERC-7677 requests from wallets/apps you point at it.
 - **HELPER** — a library the other examples and the test suite
   import. Not a standalone program; there is deliberately no npm
   script for it.
@@ -34,6 +37,8 @@ npm --prefix sdk ci
 | [`scoped-grant.ts`](scoped-grant.ts) | **OFFLINE by default / LIVE-READ opt-in** | `npm --prefix sdk run example:scoped-grant` (add `-- --live` for read-only Atlantic RPC) | Per-operation scoped-authorization reads (`getAuthorizationForCalls`) for the two live Atlantic units carrying a registered sponsor-signed grant, and why scope-blind existence reads must never gate sponsorship advice. Offline mode uses a recorded-response client and proves the SDK call shape, not current chain state; `--live` asserts the same discrimination against the public RPC and fails loudly if a grant has expired or been revoked. |
 | [`sponsored-call.ts`](sponsored-call.ts) | **LOCAL ANVIL** | `npm --prefix sdk run example` | Minimal end-to-end sponsored call against the real contracts on a local chain: deploy → `GasPass.init` → `activate` → inspect → evaluate → build/sign UserOp → submit via direct EntryPoint `handleOps` → settlement. Proves the SDK + contracts locally; does **not** prove the bundler transport (no public bundler exists for Pharos Atlantic — see [`../../docs/BUNDLER.md`](../../docs/BUNDLER.md)) or anything about Atlantic itself. |
 | [`gasless-dapp/`](gasless-dapp/README.md) | **LOCAL ANVIL** | `npm --prefix sdk run example:gasless-dapp` | The complete example DApp: sponsor activates once, developer integrates once, an eligible user makes repeated gasless calls, with the cost split printed. Includes a reference browser UI (`gasless-dapp/web/`). Same local-only limits as `sponsored-call.ts`; details in [`gasless-dapp/README.md`](gasless-dapp/README.md). |
+| [`wallet-send-calls.ts`](wallet-send-calls.ts) | **OFFLINE** (simulation) | `npm --prefix sdk run example:wallet-send-calls` | EIP-5792 + ERC-7677 flow end to end: scripted wallet checks capabilities, receives `wallet_sendCalls` with the `paymasterService` capability, calls the real `createPaymasterRpcHandler` for stub data (`isFinal`), and status polling reaches success. Proves message shapes only — no real wallet, bundler, chain, or transaction; the tx hash is a fixture. Pinned by `../test/wallet-send-calls.test.ts`. |
+| [`paymaster-rpc-server.ts`](paymaster-rpc-server.ts) | **LOCAL SERVER** | `GASPASS_PAYMASTER_ADDRESS=0x… GASPASS_POLICY_ID=0x… npm --prefix sdk run example:paymaster-server` | Runnable ERC-7677 paymaster RPC server (Node HTTP, no framework): `POST /rpc` + `GET /healthz`, loopback by default, body cap, per-IP rate limit, exact-origin CORS, optional sender allowlist. Holds no key, signs nothing, no chain access; production needs HTTPS in front. |
 | [`local-deploy.ts`](local-deploy.ts) | **HELPER** | — (imported by `sponsored-call.ts`, `gasless-dapp/demo.ts`, and the vitest suite) | Deploys the whole GasPass system plus the canonical EntryPoint v0.7.0 on a local anvil chain for the examples/tests above. Local development only; loose policy caps by design. Not runnable on its own, so no npm script exists for it. |
 
 ## Which one should I run first?

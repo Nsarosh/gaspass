@@ -1,0 +1,347 @@
+/**
+ * wallet-send-calls.test.ts — 10H R8 S2: EIP-5792 wallet_sendCalls
+ * helper + integration templates + offline demo. Pure/local: scripted
+ * EIP-1193 providers, no socket, no chain, no signing. Proves param
+ * shapes, fail-closed capability assessment, status classification
+ * and polling semantics — not real-wallet interoperability.
+ */
+import { describe, expect, it } from 'vitest';
+import { toHex, type Address, type Hex } from 'viem';
+import { GasPassError, GasPassErrorCode, ValidationError } from '../src/errors.js';
+import {
+  assessPaymasterServiceSupport,
+  buildSponsoredSendCallsParams,
+  checkPaymasterServiceSupport,
+  getSponsoredCallsStatus,
+  sendSponsoredCalls,
+  waitForSponsoredCalls,
+  type Eip1193Provider,
+  type SponsoredSendCallsOptions,
+} from '../src/walletSendCalls.js';
+import { runWalletSendCallsDemo } from '../examples/wallet-send-calls.js';
+import { buildClaimCall, sendGaslessBatch } from '../templates/eip5792-sponsored-batch.js';
+import { createPaymasterRpcRoute } from '../templates/paymaster-rpc-route.js';
+import { ENTRYPOINT_V07_ADDRESS } from '../src/config.js';
+
+const ACCOUNT = '0x1111111111111111111111111111111111111111' as Address;
+const TARGET = '0x3333333333333333333333333333333333333333' as Address;
+const PAYMASTER = '0x2222222222222222222222222222222222222222' as Address;
+const POLICY = `0x${'ab'.repeat(32)}` as Hex;
+const OTHER_POLICY = `0x${'cd'.repeat(32)}` as Hex;
+const URL = 'https://sponsor.example/rpc';
+
+const baseOptions = (): SponsoredSendCallsOptions => ({
+  from: ACCOUNT,
+  calls: [{ to: TARGET, data: '0xdeadbeef' }],
+  paymasterServiceUrl: URL,
+  policyId: POLICY,
+});
+
+const providerReturning = (result: unknown): Eip1193Provider & { seen: Array<{ method: string; params?: unknown }> } => {
+  const seen: Array<{ method: string; params?: unknown }> = [];
+  return {
+    seen,
+    async request(args) {
+      seen.push(args);
+      return result;
+    },
+  };
+};
+
+describe('buildSponsoredSendCallsParams', () => {
+  it('builds exact EIP-5792 v2 params with paymasterService capability and Atlantic default', () => {
+    const params = buildSponsoredSendCallsParams({
+      ...baseOptions(),
+      calls: [
+        { to: TARGET, data: '0xdeadbeef', value: 5n },
+        { to: TARGET, data: '0xcafebabe' },
+      ],
+    });
+    expect(params.version).toBe('2.0.0');
+    expect(params.from).toBe(ACCOUNT);
+    expect(params.chainId).toBe(toHex(688689));
+    expect(params.atomicRequired).toBe(true);
+    expect(params.calls).toEqual([
+      { to: TARGET, data: '0xdeadbeef', value: '0x5' },
+      { to: TARGET, data: '0xcafebabe', value: '0x0' },
+    ]);
+    expect(params.capabilities.paymasterService).toEqual({ url: URL, context: { policyId: POLICY } });
+    expect(params.id).toBeUndefined();
+  });
+
+  it('honours explicit chainId, atomicRequired=false, id, context and extra capabilities', () => {
+    const params = buildSponsoredSendCallsParams({
+      ...baseOptions(),
+      chainId: 31337,
+      atomicRequired: false,
+      id: 'batch-9',
+      paymasterContext: { tier: 'pro' },
+      extraCapabilities: { sessionKeys: { supported: true } },
+    });
+    expect(params.chainId).toBe('0x7a69');
+    expect(params.atomicRequired).toBe(false);
+    expect(params.id).toBe('batch-9');
+    expect(params.capabilities.paymasterService.context).toEqual({ tier: 'pro', policyId: POLICY });
+    expect(params.capabilities.sessionKeys).toEqual({ supported: true });
+  });
+
+  it('rejects empty calls, zero from/target, selector-less data and negative value before any prompt', () => {
+    expect(() => buildSponsoredSendCallsParams({ ...baseOptions(), calls: [] })).toThrow(ValidationError);
+    expect(() =>
+      buildSponsoredSendCallsParams({ ...baseOptions(), from: '0x0000000000000000000000000000000000000000' as Address }),
+    ).toThrow(/zero address/);
+    expect(() =>
+      buildSponsoredSendCallsParams({ ...baseOptions(), calls: [{ to: TARGET, data: '0x' }] }),
+    ).toThrow(/at least 4 bytes/);
+    expect(() =>
+      buildSponsoredSendCallsParams({ ...baseOptions(), calls: [{ to: TARGET, data: '0xdeadbeef', value: -1n }] }),
+    ).toThrow(ValidationError);
+    expect(() =>
+      buildSponsoredSendCallsParams({ ...baseOptions(), calls: [{ to: TARGET, data: '0xdeadbe' }] }),
+    ).toThrow(ValidationError);
+  });
+
+  it('rejects policy/context contradiction, capability override, bad URL and maxCalls breach', () => {
+    expect(() =>
+      buildSponsoredSendCallsParams({ ...baseOptions(), paymasterContext: { policyId: OTHER_POLICY } }),
+    ).toThrow(/contradicts/);
+    expect(() =>
+      buildSponsoredSendCallsParams({ ...baseOptions(), extraCapabilities: { paymasterService: { url: 'https://evil.example' } } }),
+    ).toThrow(/must not redefine paymasterService/);
+    expect(() => buildSponsoredSendCallsParams({ ...baseOptions(), paymasterServiceUrl: 'ftp://x' })).toThrow(ValidationError);
+    expect(() =>
+      buildSponsoredSendCallsParams({
+        ...baseOptions(),
+        maxCalls: 1,
+        calls: [
+          { to: TARGET, data: '0xdeadbeef' },
+          { to: TARGET, data: '0xcafebabe' },
+        ],
+      }),
+    ).toThrow(/maxCalls/);
+  });
+});
+
+describe('sendSponsoredCalls', () => {
+  it('sends wallet_sendCalls with [params] and returns the {id} batch id', async () => {
+    const provider = providerReturning({ id: 'abc' });
+    const { id, params } = await sendSponsoredCalls(provider, baseOptions());
+    expect(id).toBe('abc');
+    expect(provider.seen).toEqual([{ method: 'wallet_sendCalls', params: [params] }]);
+  });
+
+  it('accepts a bare string id from older wallets', async () => {
+    const { id } = await sendSponsoredCalls(providerReturning('bare-id'), baseOptions());
+    expect(id).toBe('bare-id');
+  });
+
+  it('missing id is a typed unknown-outcome error, never a guessed id', async () => {
+    await expect(sendSponsoredCalls(providerReturning({}), baseOptions())).rejects.toMatchObject({
+      code: GasPassErrorCode.WALLET_PROVIDER_ERROR,
+    });
+    await expect(sendSponsoredCalls(providerReturning({ id: '' }), baseOptions())).rejects.toBeInstanceOf(GasPassError);
+  });
+
+  it('provider rejection preserves the numeric code (4001 user-rejected) and never retries', async () => {
+    let calls = 0;
+    const provider: Eip1193Provider = {
+      async request() {
+        calls += 1;
+        throw Object.assign(new Error('User rejected the request'), { code: 4001 });
+      },
+    };
+    const err = await sendSponsoredCalls(provider, baseOptions()).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(GasPassError);
+    expect((err as GasPassError).code).toBe(GasPassErrorCode.WALLET_PROVIDER_ERROR);
+    expect((err as GasPassError).details).toMatchObject({ providerCode: 4001 });
+    expect(calls).toBe(1);
+  });
+
+  it('rejects a non-provider before building params', async () => {
+    await expect(sendSponsoredCalls({} as Eip1193Provider, baseOptions())).rejects.toThrow(ValidationError);
+  });
+});
+
+describe('getSponsoredCallsStatus / waitForSponsoredCalls', () => {
+  it('classifies 100/200/>=400/other and extracts only well-formed receipt hashes', async () => {
+    const hash = `0x${'42'.repeat(32)}`;
+    const cases: Array<[number, string]> = [
+      [100, 'pending'],
+      [200, 'success'],
+      [400, 'failure'],
+      [500, 'failure'],
+      [300, 'unknown'],
+    ];
+    for (const [code, state] of cases) {
+      const status = await getSponsoredCallsStatus(
+        providerReturning({
+          id: 'b1',
+          status: code,
+          atomic: true,
+          chainId: toHex(688689),
+          receipts: [{ transactionHash: hash }, { transactionHash: '0x1234' }, { nope: true }],
+        }),
+        'b1',
+      );
+      expect(status.state).toBe(state);
+      expect(status.statusCode).toBe(code);
+      expect(status.chainId).toBe(688689);
+      expect(status.transactionHashes).toEqual([hash]);
+    }
+  });
+
+  it('malformed status throws instead of classifying as success', async () => {
+    await expect(getSponsoredCallsStatus(providerReturning({ status: '200' }), 'b1')).rejects.toMatchObject({
+      code: GasPassErrorCode.WALLET_PROVIDER_ERROR,
+    });
+    await expect(getSponsoredCallsStatus(providerReturning(null), 'b1')).rejects.toBeInstanceOf(GasPassError);
+    await expect(getSponsoredCallsStatus(providerReturning({ status: 200, receipts: {} }), 'b1')).rejects.toBeInstanceOf(GasPassError);
+  });
+
+  it('wait polls pending -> success and reports every status via onStatus', async () => {
+    const codes = [100, 100, 200];
+    const provider: Eip1193Provider = {
+      async request() {
+        return { id: 'b1', status: codes.shift() ?? 200 };
+      },
+    };
+    const seen: string[] = [];
+    let now = 0;
+    const status = await waitForSponsoredCalls(provider, 'b1', {
+      timeoutMs: 10_000,
+      pollMs: 100,
+      sleep: async (ms) => {
+        now += ms;
+      },
+      nowMs: () => now,
+      onStatus: (s) => seen.push(s.state),
+    });
+    expect(status.state).toBe('success');
+    expect(seen).toEqual(['pending', 'pending', 'success']);
+  });
+
+  it('wait resolves (not throws) on failure so apps branch on state', async () => {
+    const status = await waitForSponsoredCalls(providerReturning({ id: 'b1', status: 500 }), 'b1');
+    expect(status.state).toBe('failure');
+  });
+
+  it('timeout while pending throws WALLET_CALLS_TIMEOUT naming the id — not a failure verdict', async () => {
+    let now = 0;
+    const err = await waitForSponsoredCalls(providerReturning({ id: 'b1', status: 100 }), 'b1', {
+      timeoutMs: 250,
+      pollMs: 100,
+      sleep: async (ms) => {
+        now += ms;
+      },
+      nowMs: () => now,
+    }).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(GasPassError);
+    expect((err as GasPassError).code).toBe(GasPassErrorCode.WALLET_CALLS_TIMEOUT);
+    expect((err as Error).message).toMatch(/do not re-send/);
+  });
+});
+
+describe('capability assessment', () => {
+  it('supported only on explicit paymasterService.supported for the exact chain', () => {
+    const caps = { [toHex(688689)]: { atomic: { status: 'ready' }, paymasterService: { supported: true } } };
+    const result = assessPaymasterServiceSupport(caps);
+    expect(result.support).toBe('supported');
+    expect(result.atomicStatus).toBe('ready');
+    // Same wallet, different chain: unconfirmed, not supported.
+    expect(assessPaymasterServiceSupport(caps, 31337).support).toBe('unknown');
+  });
+
+  it('chain entry without paymasterService is unsupported; malformed is unknown', () => {
+    expect(assessPaymasterServiceSupport({ [toHex(688689)]: { atomic: { status: 'supported' } } }).support).toBe('unsupported');
+    expect(
+      assessPaymasterServiceSupport({ [toHex(688689)]: { paymasterService: { supported: false } } }).support,
+    ).toBe('unsupported');
+    expect(assessPaymasterServiceSupport(null).support).toBe('unknown');
+    expect(assessPaymasterServiceSupport({}).support).toBe('unknown');
+    expect(assessPaymasterServiceSupport('yes').support).toBe('unknown');
+  });
+
+  it('checkPaymasterServiceSupport asks wallet_getCapabilities and maps rejection to unknown', async () => {
+    const provider = providerReturning({ [toHex(688689)]: { paymasterService: { supported: true } } });
+    expect((await checkPaymasterServiceSupport(provider, ACCOUNT)).support).toBe('supported');
+    expect(provider.seen[0]).toEqual({
+      method: 'wallet_getCapabilities',
+      params: [ACCOUNT, [toHex(688689)]],
+    });
+    const rejecting: Eip1193Provider = {
+      async request() {
+        throw Object.assign(new Error('method not found'), { code: 4200 });
+      },
+    };
+    const unknown = await checkPaymasterServiceSupport(rejecting, ACCOUNT);
+    expect(unknown.support).toBe('unknown');
+    expect(unknown.reason).toMatch(/4200/);
+  });
+});
+
+describe('integration templates + offline demo', () => {
+  it('demo: scripted wallet calls the real ERC-7677 handler and the batch succeeds', async () => {
+    const result = await runWalletSendCallsDemo();
+    expect(result.support).toBe('supported');
+    expect(result.batchId).toBe('demo-batch-1');
+    expect(result.paymaster).toBe(PAYMASTER);
+    expect(result.policyId.toLowerCase()).toBe(POLICY);
+    expect(result.validUntil).toBe(1_800_000_000n + 900n);
+    expect(result.finalState).toBe('success');
+    expect(result.transactionHashes).toHaveLength(1);
+  });
+
+  it('template: unsupported wallet stops before wallet_sendCalls (no silent unsponsored send)', async () => {
+    const methods: string[] = [];
+    const provider: Eip1193Provider = {
+      async request({ method }) {
+        methods.push(method);
+        return { [toHex(688689)]: { atomic: { status: 'supported' } } };
+      },
+    };
+    const outcome = await sendGaslessBatch(provider, ACCOUNT, [buildClaimCall(TARGET)]);
+    expect(outcome.kind).toBe('unsupported-wallet');
+    expect(methods).toEqual(['wallet_getCapabilities']);
+  });
+
+  it('template route: web-standard POST handler answers ERC-7677 and refuses junk', async () => {
+    const POST = createPaymasterRpcRoute({
+      paymasterAddress: PAYMASTER,
+      policyId: POLICY,
+      nowSeconds: () => 1_800_000_000n,
+    });
+    const ok = await POST(
+      new Request('https://sponsor.example/api/paymaster', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: 3,
+          method: 'pm_getPaymasterStubData',
+          params: [{ sender: ACCOUNT }, ENTRYPOINT_V07_ADDRESS, toHex(688689), { policyId: POLICY }],
+        }),
+      }),
+    );
+    expect(ok.status).toBe(200);
+    const body = (await ok.json()) as { result: { paymaster: string; isFinal: boolean } };
+    expect(body.result.paymaster).toBe(PAYMASTER);
+    expect(body.result.isFinal).toBe(true);
+
+    const batch = await POST(
+      new Request('https://sponsor.example/api/paymaster', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: '[]',
+      }),
+    );
+    expect(batch.status).toBe(400);
+    const wrongType = await POST(
+      new Request('https://sponsor.example/api/paymaster', {
+        method: 'POST',
+        headers: { 'content-type': 'text/plain' },
+        body: '{}',
+      }),
+    );
+    expect(wrongType.status).toBe(415);
+  });
+});

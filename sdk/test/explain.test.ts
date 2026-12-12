@@ -375,9 +375,17 @@ describe('GasPass rejections', () => {
       expect(e.raw.errorCode).toBe(code);
       expect(e.boundaries.length).toBe(1);
       expect(e.remediation?.action.length).toBeGreaterThan(0);
-      if (code !== 'UNKNOWN_ERROR' && code !== 'USEROP_RECEIPT_TIMEOUT') {
-        expect(e.outcome).toBe('rejected');
-      }
+      // Inconclusive by design: unknown decode, receipt/batch
+      // timeouts (not failure verdicts), and wallet-provider errors
+      // (no sponsorship verdict exists). Everything else is a plain
+      // rejection.
+      const inconclusive = [
+        'UNKNOWN_ERROR',
+        'USEROP_RECEIPT_TIMEOUT',
+        'WALLET_PROVIDER_ERROR',
+        'WALLET_CALLS_TIMEOUT',
+      ];
+      expect(e.outcome).toBe(inconclusive.includes(code) ? 'inconclusive' : 'rejected');
     }
   });
 
