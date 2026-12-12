@@ -101,20 +101,47 @@ export function SpendBars({ points, height = 168, provenance, yLabel = 'PHRS spe
       aria-label={`Daily sponsor spend (${yLabel}), max ${formatChartNumber(max)} PHRS`}
       style={{ display: 'block', height: 'auto' }}
     >
-      <text x="0" y="11" fill="var(--text-muted)" fontSize="11">{yLabel} · max {formatChartNumber(max)}</text>
-      <line x1="0" y1={h - padB} x2={w} y2={h - padB} stroke="var(--border)" strokeWidth="1" />
+      <text x="0" y="11" fill="var(--text-muted)" fontSize="11">{yLabel}</text>
+      {/* Value gridlines at max / half-max so bar heights read
+          against a scale, not just each other. */}
+      {[1, 0.5].map((f) => {
+        const gy = h - padB - (h - padB - padT) * f;
+        return (
+          <g key={f}>
+            <line x1="0" y1={gy} x2={w} y2={gy} stroke="var(--border)" strokeWidth="1" strokeDasharray="2 4" opacity={0.7} />
+            <text x={w} y={gy - 4} textAnchor="end" fill="var(--text-muted)" fontSize="10.5">
+              {formatChartNumber(max * f)}
+            </text>
+          </g>
+        );
+      })}
+      <line x1="0" y1={h - padB} x2={w} y2={h - padB} stroke="var(--border-strong)" strokeWidth="1" />
       {points.map((p, i) => {
-        const barH = Math.max(2, ((h - padB - padT) * (Number.isFinite(p.value) ? Math.max(0, p.value) : 0)) / max);
+        const v = Number.isFinite(p.value) ? Math.max(0, p.value) : 0;
+        const barH = v > 0 ? Math.max(2, ((h - padB - padT) * v) / max) : 0;
         const x = i * (bw + gap);
         const y = h - padB - barH;
+        const isMax = v === max && v > 0;
         return (
           // No aria-label on <g>/<circle> children: axe
           // aria-prohibited-attr (Round 5 S2 audit) — a bare SVG
           // child has no role that permits naming, and the parent
           // svg role="img" already carries the summary. Exact
-          // values remain in the legend / ChartCard table view.
+          // values remain in the legend / ChartCard table view;
+          // <title> gives sighted hover the same figures.
           <g key={p.label}>
-            <rect x={x} y={y} width={bw} height={barH} rx={3} fill="var(--brand)" opacity={0.85} />
+            <title>{`${p.label}: ${formatChartNumber(v)} PHRS${p.txCount !== undefined ? ` · ${p.txCount} tx` : ''}${p.secondary !== undefined ? ` · ${p.secondary} rejected` : ''}`}</title>
+            {v > 0 ? (
+              <rect x={x} y={y} width={bw} height={barH} rx={2} fill="var(--brand)" opacity={isMax ? 1 : 0.72} />
+            ) : (
+              /* A real zero day is a baseline tick, not a fake bar. */
+              <rect x={x} y={h - padB - 2} width={bw} height={2} fill="var(--border-strong)" />
+            )}
+            {isMax ? (
+              <text x={x + bw / 2} y={y - 5} textAnchor="middle" fill="var(--text)" fontSize="11" fontWeight="600">
+                {formatChartNumber(v)}
+              </text>
+            ) : null}
             <text x={x + bw / 2} y={h - 6} textAnchor="middle" fill="var(--text-muted)" fontSize="11">
               {shortDateLabel(p.label)}
             </text>

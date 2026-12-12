@@ -2360,4 +2360,99 @@ a{transition:color var(--motion-fast) var(--ease-out)}
 @media(forced-colors:active){
   .nav-item.active{box-shadow:inset 2px 0 0 Highlight;forced-color-adjust:none}
   :focus-visible{outline-color:Highlight}
+/* ---------- premium2 S2: data-viz + Overview/Proof elevation ----------
+   Honest marks only (composition of a stated total, one tick per
+   recorded op, usage vs a stated limit, share of a stated max).
+   Scoped to Overview/Proof + dv-* primitives; tokens only, so the
+   #0B0E11 dark palette and light theme stay in parity. Amber/red
+   remain state, never decoration; the single accent is --brand. */
+.dv-strip{display:flex;height:6px;border-radius:3px;overflow:hidden;background:var(--bg-subtle);border:1px solid var(--border)}
+.dv-strip-lg{height:10px;border-radius:5px}
+.dv-strip-row{height:4px;margin-top:6px;max-width:220px;border:0}
+.dv-strip-seg{display:block;height:100%;min-width:2px}
+.dv-strip-seg+.dv-strip-seg{box-shadow:inset 1px 0 0 var(--surface)}
+.dv-legend{display:flex;flex-wrap:wrap;gap:4px 16px;list-style:none;margin:8px 0 0;padding:0;font-size:12px;color:var(--text-secondary)}
+.dv-legend li{display:inline-flex;align-items:center;gap:6px}
+.dv-legend i{width:8px;height:8px;border-radius:2px;flex:none}
+.dv-legend .num{color:var(--text);font-weight:500;font-variant-numeric:tabular-nums}
+.dv-ticks{display:inline-flex;gap:3px;margin-top:10px}
+.dv-tick{width:18px;height:4px;border-radius:2px;background:var(--text-muted)}
+.dv-tick.ok{background:var(--success)}
+.dv-tick.bad{background:var(--danger)}
+.dv-tick.na{background:transparent;border:1px dashed var(--border-strong);height:2px}
+.dv-limit{height:6px;border-radius:3px;background:var(--bg-subtle);border:1px solid var(--border);overflow:hidden}
+.dv-limit>span{display:block;height:100%;background:var(--brand)}
+.dv-limit.warning>span{background:var(--warning)}
+.dv-limit.danger>span{background:var(--danger)}
+.dv-limit-caption{font-size:11.5px;color:var(--text-muted);margin-top:5px;font-variant-numeric:tabular-nums}
+.dv-share{display:block;height:3px;margin-top:5px;border-radius:2px;background:var(--bg-subtle);min-width:56px}
+.dv-share>span{display:block;height:100%;border-radius:2px;background:var(--brand);opacity:.75}
+.dv-share.warn>span{background:var(--warning);opacity:1}
+td.num .dv-share{margin-left:auto;max-width:120px}
+.dv-status{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:500;color:var(--text-secondary)}
+.dv-status::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+.dv-status.ok{color:var(--success-text)}
+.dv-status.warn{color:var(--warning-text)}
+.dv-status.bad{color:var(--danger-text)}
+.dv-status.na{color:var(--text-muted)}
+.dv-status.na::before{background:transparent;border:1px solid currentColor;width:5px;height:5px}
+.dv-zero{opacity:.55}
+.dv-swatch-dashed{background:transparent!important;border:1px dashed var(--text-muted);height:6px!important}
+.dv-ledger-rows{list-style:none;margin:12px 0 0;padding:0}
+.dv-ledger-rows li{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px}
+.dv-ledger-rows li:last-child{border-bottom:0}
+.dv-ledger-rows i{width:8px;height:8px;border-radius:2px;flex:none}
+.dv-ledger-label{flex:1;color:var(--text-secondary)}
+.dv-ledger-rows .num{color:var(--text);font-weight:500;font-variant-numeric:tabular-nums}
+.dv-ledger-pct{min-width:52px;text-align:right;color:var(--text-muted)!important;font-weight:400!important}
+/* Executive/proof ledger cells: marks sit under the figure, aligned
+   across cells; UNKNOWN and Reading are visually distinct states. */
+.premium-composition{margin-top:12px}
+.premium-composition.compact{margin-top:10px}
+.premium-cell .dv-ticks{margin-top:12px}
+.is-unknown{color:var(--text-muted)!important;font-size:20px!important;letter-spacing:.04em}
+.premium-hero-value.is-unknown{font-size:24px!important}
+.premium-reading{font-size:15px;font-weight:500;color:var(--text-muted);letter-spacing:0}
+/* Tables on Overview/Proof: quiet uppercase heads, hairline rows,
+   ink on first column + numerics, totals under a stronger rule,
+   failed/absent/over-limit rows differentiated without shouting. */
+.premium-overview table.data th,.premium-proof table.data th{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted);padding:8px 14px 8px 0;border-bottom:1px solid var(--border-strong);background:transparent}
+.premium-overview table.data td,.premium-proof table.data td{padding:9px 14px 9px 0;border-bottom:1px solid var(--border);color:var(--text-secondary);vertical-align:top}
+.premium-overview table.data td:first-child,.premium-proof table.data td:first-child{color:var(--text)}
+.premium-overview table.data td.num,.premium-proof table.data td.num{color:var(--text);font-variant-numeric:tabular-nums lining-nums}
+.premium-overview table.data tbody tr,.premium-proof table.data tbody tr{transition:background-color 100ms ease}
+.premium-overview table.data tbody tr:hover td,.premium-proof table.data tbody tr:hover td{background:var(--elevated)}
+.premium-overview table.data tfoot td,.premium-proof table.data tfoot td{border-top:1px solid var(--border-strong);border-bottom:0;color:var(--text);font-weight:600;padding-top:10px}
+.premium-overview tr.is-failed td:first-child,.premium-proof tr.is-failed td:first-child{box-shadow:inset 2px 0 0 var(--danger)}
+.premium-proof tr.is-absent td{color:var(--text-muted)}
+.premium-proof tr.is-over td:first-child{box-shadow:inset 2px 0 0 var(--warning)}
+.premium-outcome{display:inline-flex;align-items:center;gap:6px}
+.premium-outcome::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+/* Proof badges take the dot+text grammar; demo keeps dashed honesty. */
+.premium-proof .badge{background:transparent;border-color:transparent;border-radius:0;padding:1px 0;gap:6px;font-weight:500}
+.premium-proof .badge::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+.premium-proof .badge.demo{border:1px dashed color-mix(in srgb,var(--warning) 60%,transparent);border-radius:4px;padding:1px 7px}
+.premium-proof .badge.neutral::before{background:transparent;border:1px solid currentColor;width:5px;height:5px}
+/* Evidence hierarchy: limitations numbered, sources quietest. */
+.premium-limitations{counter-reset:dv-lim}
+.premium-limitations .card{counter-increment:dv-lim}
+.premium-limitations .card-head h2::before,.premium-limitations .card-head h3::before{content:counter(dv-lim,decimal-leading-zero);display:inline-block;margin-right:10px;font-size:12px;font-weight:600;color:var(--warning-text);font-variant-numeric:tabular-nums}
+.premium-proof .evidence-source{font-size:11.5px;color:var(--text-muted);margin-top:8px}
+/* Empty / error / loading on Overview+Proof: stated against a rule,
+   never a centred placeholder box (matches route-screen grammar). */
+.premium-overview .empty,.premium-proof .empty{background:transparent;border:0;border-radius:0;padding:20px 2px;text-align:left}
+.premium-overview .empty::before,.premium-proof .empty::before{content:'';display:block;width:24px;height:2px;background:var(--border-strong);margin-bottom:12px}
+.premium-overview .empty h3,.premium-proof .empty h3{font-size:14px;font-weight:600}
+.premium-overview .empty p,.premium-proof .empty p{margin:4px 0 0;font-size:13px;line-height:1.6;color:var(--text-secondary)}
+.premium-overview .error-card,.premium-proof .error-card{background:transparent;border:0;border-left:2px solid var(--danger);border-radius:0;padding:4px 0 4px 14px}
+.premium-overview .chart-legend,.premium-proof .chart-legend{gap:8px 16px;font-size:12px}
+.premium-overview .chart-legend i,.premium-proof .chart-legend i{width:8px;height:8px;border-radius:2px}
+@media(max-width:760px){
+  .premium-overview table.data th,.premium-proof table.data th,
+  .premium-overview table.data td,.premium-proof table.data td{padding-right:10px}
+  .dv-tick{width:14px}
+}
+@media(forced-colors:active){
+  .dv-strip-seg,.dv-tick,.dv-limit>span,.dv-share>span,.dv-status::before,.premium-proof .badge::before{background:CanvasText}
+  .dv-strip,.dv-limit,.dv-share{border:1px solid CanvasText}
 }

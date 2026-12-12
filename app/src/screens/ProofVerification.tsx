@@ -21,7 +21,7 @@
  *   2026-12-11 ~04:04 Dhaka), not a live feed — its date/age is shown.
  *   The browser-local detector feed (Sponsor/AI Intelligence only)
  *   does not refresh this evidence record. */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   LIVE_ADDRESSES,
   LIVE_OPS,
@@ -56,6 +56,7 @@ import {
 } from '../proofReport';
 import { PostureBlock } from '../components/TrustStatus';
 import { snapshotPosture, type Provenance } from '../trust';
+import { CompositionLegend, CompositionStrip, LimitMeter, OutcomeTicks, ShareBar } from '../components/dataviz';
 import {
   CostComparisonChart,
   GasPassNetworkDiagram,
@@ -145,6 +146,47 @@ export function ProofVerification() {
   );
   const totals = useMemo(() => accountingTotals(), []);
   const wallet = MONITOR_SNAPSHOT.walletA;
+  const maxSettledGwei = Math.max(
+    0,
+    ...LIVE_OPS.map((op) => Number(op.settlement?.baseGwei ?? 0n)),
+  );
+  const decisionMix = (Object.keys(DECISION_STATUS_LABEL) as (keyof typeof DECISION_STATUS_LABEL)[])
+    .map((code) => ({
+      code,
+      label: DECISION_STATUS_LABEL[code],
+      count: DECISIONS_D1_D10.filter((d) => d.status === code).length,
+      color:
+        code === 'P' ? 'var(--success)'
+        : code === 'C' ? 'var(--warning)'
+        : code === 'NP' || code === 'R' ? 'var(--danger)'
+        : code === 'S' ? 'var(--brand)'
+        : 'var(--text-muted)',
+    }))
+    .filter((d) => d.count > 0);
+  const gasRows: { label: string; gas: number; note?: string; strong?: boolean; over?: boolean }[] = [
+    { label: 'Full op (reserve + validate + postOp)', gas: GAS_BENCHMARKS.fullOp.total, strong: true, note: `reserve ${GAS_BENCHMARKS.fullOp.reserve.toLocaleString('en-US')} / validate ${GAS_BENCHMARKS.fullOp.validate.toLocaleString('en-US')} / postOp ${GAS_BENCHMARKS.fullOp.postOp.toLocaleString('en-US')}` },
+    { label: 'release', gas: GAS_BENCHMARKS.release },
+    { label: 'releaseAll(10)', gas: GAS_BENCHMARKS.releaseAll10 },
+    { label: 'reserve (warm)', gas: GAS_BENCHMARKS.reserveWarm },
+    { label: 'validate (no reservation)', gas: GAS_BENCHMARKS.validateNoReservation },
+    { label: 'postOp (no reservation)', gas: GAS_BENCHMARKS.postOpNoReservation },
+    { label: 'markValidated', gas: GAS_BENCHMARKS.markValidated },
+    { label: 'settle (direct)', gas: GAS_BENCHMARKS.settleDirect },
+    { label: 'QuotaEngine check() — fully configured', gas: GAS_BENCHMARKS.engineCheckFullyConfigured, over: true, note: 'Does NOT fit the 60k stipend — see Open limitations' },
+    { label: 'QuotaEngine check() — realistic', gas: GAS_BENCHMARKS.engineCheckRealistic, note: 'Fits (2,891 margin)' },
+    { label: 'QuotaEngine consume() — fully configured, first write', gas: GAS_BENCHMARKS.engineConsumeFullyConfiguredFirstWrite, over: true, note: 'Exceeds the 150k forward stipend — see Open limitations' },
+    { label: 'QuotaEngine consume() — realistic', gas: GAS_BENCHMARKS.engineConsumeRealistic, note: 'Fits the 150k forward stipend' },
+  ];
+  const maxGas = Math.max(...gasRows.map((r) => r.gas));
+  const sizeRows: { label: string; size: number; note?: ReactNode; strong?: boolean }[] = [
+    { label: 'GasPassPaymaster (LIVE, HEAD 91998ce)', size: CONTRACT_SIZES.livePaymaster, strong: true, note: <><Badge tone="success">{CONTRACT_SIZES.livePaymasterMargin.toLocaleString('en-US')} B margin</Badge> (EIP-170 limit {CONTRACT_SIZES.eip170Limit.toLocaleString('en-US')} B; verified by eth_getCode — the earlier 24,562 B figure was stale and is retired); nothing redeployed</> },
+    { label: 'GasPassPaymaster (8.5.78 local build)', size: CONTRACT_SIZES.phase178.paymaster, note: 'Lib stipend constants changed; local build only' },
+    { label: 'GasPassPaymasterLib (8.5.78)', size: CONTRACT_SIZES.phase178.lib },
+    { label: 'GasPassRegistry (8.5.78)', size: CONTRACT_SIZES.phase178.registry },
+    { label: 'SelfDefendingController (8.5.78)', size: CONTRACT_SIZES.phase178.defender },
+    { label: 'QuotaEngine (8.5.78)', size: CONTRACT_SIZES.phase178.quotaEngine, note: 'Not deployed on Atlantic' },
+    { label: 'ScopedAuthorization (8.5.78)', size: CONTRACT_SIZES.phase178.scopedAuthorization, note: 'Not deployed on Atlantic' },
+  ];
 
   return (
     <div>
@@ -168,21 +210,60 @@ export function ProofVerification() {
         <div className="premium-cell">
           <div className="premium-label">VerifyDeployment <span className="premium-src">Verified record</span></div>
           <div className="premium-value num">{VERIFY_DEPLOYMENT.pass}/{VERIFY_DEPLOYMENT.failures}/{VERIFY_DEPLOYMENT.warnings}</div>
+          <div className="premium-composition compact">
+            <CompositionStrip
+              ariaLabel="VerifyDeployment check outcomes"
+              segments={[
+                { label: 'Pass', value: VERIFY_DEPLOYMENT.pass, color: 'var(--success)', detail: `${VERIFY_DEPLOYMENT.pass} pass` },
+                { label: 'Failures', value: VERIFY_DEPLOYMENT.failures, color: 'var(--danger)', detail: `${VERIFY_DEPLOYMENT.failures} failures` },
+                { label: 'Warnings', value: VERIFY_DEPLOYMENT.warnings, color: 'var(--warning)', detail: `${VERIFY_DEPLOYMENT.warnings} warnings` },
+              ]}
+            />
+          </div>
           <div className="premium-sub">{VERIFY_DEPLOYMENT.result} · {VERIFY_DEPLOYMENT.phase}</div>
         </div>
         <div className="premium-cell">
           <div className="premium-label">Live UserOps <span className="premium-src">Verified record</span></div>
           <div className="premium-value num">4 / 5 <span className="premium-unit">included</span></div>
+          <OutcomeTicks
+            ariaLabel="Live UserOperations by outcome"
+            items={LIVE_OPS.map((op) => ({
+              label: op.tag.split('-')[0],
+              ok: op.handleOpsTx.status === 1,
+              detail: op.handleOpsTx.status === 1 ? `included, block ${op.handleOpsTx.block.toLocaleString('en-US')}` : 'failed, status 0 (AA95)',
+            }))}
+          />
           <div className="premium-sub">op2/op3/op4/op5 succeeded · op1 failed (AA95)</div>
         </div>
         <div className="premium-cell">
           <div className="premium-label">I1 identity <span className="premium-src">Computed</span></div>
           <div className="premium-value num">{formatGwei(totals.settledGwei).replace(' gwei', '')} <span className="premium-unit">gwei</span></div>
+          <div className="premium-composition compact">
+            <CompositionStrip
+              ariaLabel="I1 settled total split"
+              segments={[
+                { label: 'Realised', value: Number(totals.realisedGwei), color: 'var(--brand)', detail: formatGwei(totals.realisedGwei) },
+                { label: 'Unspent reserve', value: Number(totals.unspentGwei), color: 'var(--text-muted)', detail: formatGwei(totals.unspentGwei) },
+              ]}
+            />
+            <CompositionLegend
+              segments={[
+                { label: 'Realised', value: Number(totals.realisedGwei), color: 'var(--brand)', detail: formatGwei(totals.realisedGwei) },
+                { label: 'Unspent', value: Number(totals.unspentGwei), color: 'var(--text-muted)', detail: formatGwei(totals.unspentGwei) },
+              ]}
+            />
+          </div>
           <div className="premium-sub">Settled total — realised + unspent = settled, wei-exact</div>
         </div>
         <div className="premium-cell">
           <div className="premium-label">Paymaster size <span className="premium-src">Verified record</span></div>
           <div className="premium-value num">{CONTRACT_SIZES.livePaymaster.toLocaleString('en-US')} B</div>
+          <div className="premium-composition compact">
+            <LimitMeter value={CONTRACT_SIZES.livePaymaster} limit={CONTRACT_SIZES.eip170Limit} ariaLabel="Live paymaster size against the EIP-170 limit" />
+            <div className="dv-limit-caption num">
+              {((CONTRACT_SIZES.livePaymaster / CONTRACT_SIZES.eip170Limit) * 100).toFixed(1)}% of {CONTRACT_SIZES.eip170Limit.toLocaleString('en-US')} B limit
+            </div>
+          </div>
           <div className="premium-sub">{CONTRACT_SIZES.livePaymasterMargin.toLocaleString('en-US')} B under the EIP-170 limit</div>
         </div>
       </div>
@@ -241,8 +322,11 @@ export function ProofVerification() {
                 <thead><tr><th scope="col">Contract</th><th scope="col">Address</th><th scope="col">Note</th><th scope="col"><span className="sr-only">Explorer link</span></th></tr></thead>
                 <tbody>
                   {DEPLOYMENT_CONTRACTS.map((row) => (
-                    <tr key={row.contract}>
-                      <td><strong>{row.contract}</strong></td>
+                    <tr key={row.contract} className={row.address ? undefined : 'is-absent'}>
+                      <td>
+                        <strong>{row.contract}</strong>
+                        <div className={`dv-status ${row.address ? 'ok' : 'na'}`}>{row.address ? 'Deployed' : 'Not deployed'}</div>
+                      </td>
                       <td className="mono">{row.address ?? '— (not deployed)'}</td>
                       <td>{row.note}</td>
                       <td>
@@ -297,7 +381,7 @@ export function ProofVerification() {
                 <thead><tr><th scope="col">Op</th><th scope="col">Bundle tx</th><th scope="col" className="num">Block</th><th scope="col">Status</th><th scope="col" className="num">Realised</th><th scope="col" className="num">Settled</th><th scope="col"><span className="sr-only">Explorer link</span></th></tr></thead>
                 <tbody>
                   {LIVE_OPS.map((op) => (
-                    <tr key={op.tag}>
+                    <tr key={op.tag} className={op.handleOpsTx.status === 1 ? undefined : 'is-failed'}>
                       <td>
                         <strong>{op.tag}</strong>
                         <div className="muted" style={{ fontSize: 12 }}>{op.paymasterKind} paymaster · nonce {op.nonce}</div>
@@ -318,7 +402,10 @@ export function ProofVerification() {
                         )}
                       </td>
                       <td className="num">{op.uoe ? formatGwei(op.uoe.actualGasCostGwei) : '—'}</td>
-                      <td className="num">{op.settlement ? formatGwei(op.settlement.baseGwei) : '—'}</td>
+                      <td className="num">
+                        {op.settlement ? formatGwei(op.settlement.baseGwei) : '—'}
+                        {op.settlement ? <ShareBar value={Number(op.settlement.baseGwei)} max={maxSettledGwei} /> : null}
+                      </td>
                       <td>
                         <CopyButton value={op.handleOpsTx.hash} label="Copy tx" />{' '}
                         <a href="#/transactions">Open in Transaction Explorer ↗</a>
@@ -456,6 +543,26 @@ export function ProofVerification() {
               title="Decisions D-1–D-10"
               sub={`Proof ledger ${PROOF_LEDGER_HEADLINE.phase} — ${PROOF_LEDGER_HEADLINE.totalIds} ids: P${PROOF_LEDGER_HEADLINE.proven} / C${PROOF_LEDGER_HEADLINE.conditional} / NP${PROOF_LEDGER_HEADLINE.notProven} / R${PROOF_LEDGER_HEADLINE.refuted} / S${PROOF_LEDGER_HEADLINE.specified} / D${PROOF_LEDGER_HEADLINE.discharged}. Verdict: ${PROOF_LEDGER_HEADLINE.verdict}.`}
             />
+            <div className="premium-composition">
+              <CompositionStrip
+                className="dv-strip-lg"
+                ariaLabel="Decision status distribution"
+                segments={decisionMix.map((d) => ({
+                  label: d.label,
+                  value: d.count,
+                  color: d.color,
+                  detail: `${d.count} of ${DECISIONS_D1_D10.length}`,
+                }))}
+              />
+              <CompositionLegend
+                segments={decisionMix.map((d) => ({
+                  label: d.label,
+                  value: d.count,
+                  color: d.color,
+                  detail: String(d.count),
+                }))}
+              />
+            </div>
             <div className="field" style={{ maxWidth: 280, marginBottom: 10 }}>
               <select className="input" value={decisionFilter} onChange={(e) => setDecisionFilter(e.target.value)} aria-label="Filter decisions by status">
                 <option value="all">All statuses</option>
@@ -471,7 +578,7 @@ export function ProofVerification() {
               <EmptyState title="No decisions with this status" body="Pick a different status filter." />
             ) : (
             <div className="table-wrap">
-              <table className="data">
+              <table className="data premium-table">
                 <thead><tr><th scope="col">Decision</th><th scope="col">Status</th><th scope="col">Evidence note</th></tr></thead>
                 <tbody>
                   {visibleDecisions.map((d) => (
@@ -501,7 +608,7 @@ export function ProofVerification() {
           <Card>
             <CardHead title="Test reports" sub="Current counts (Foundry 8.5.97; SDK/app current battery)" />
             <div className="table-wrap">
-              <table className="data">
+              <table className="data premium-table">
                 <thead><tr><th scope="col">Suite</th><th scope="col">Result</th><th scope="col">Note</th></tr></thead>
                 <tbody>
                   <tr>
@@ -527,6 +634,23 @@ export function ProofVerification() {
                 </tbody>
               </table>
             </div>
+            <div className="premium-composition">
+              <CompositionStrip
+                ariaLabel="Foundry suite outcomes"
+                segments={[
+                  { label: 'Passed', value: TEST_EVIDENCE.foundry.passed, color: 'var(--success)', detail: `${TEST_EVIDENCE.foundry.passed.toLocaleString('en-US')} passed` },
+                  { label: 'Failed', value: TEST_EVIDENCE.foundry.failed, color: 'var(--danger)', detail: `${TEST_EVIDENCE.foundry.failed} failed` },
+                  { label: 'Skipped', value: TEST_EVIDENCE.foundry.skipped, color: 'var(--text-muted)', detail: `${TEST_EVIDENCE.foundry.skipped} skipped` },
+                ]}
+              />
+              <CompositionLegend
+                segments={[
+                  { label: 'Passed', value: TEST_EVIDENCE.foundry.passed, color: 'var(--success)', detail: TEST_EVIDENCE.foundry.passed.toLocaleString('en-US') },
+                  { label: 'Failed', value: TEST_EVIDENCE.foundry.failed, color: 'var(--danger)', detail: String(TEST_EVIDENCE.foundry.failed) },
+                  { label: 'Skipped', value: TEST_EVIDENCE.foundry.skipped, color: 'var(--text-muted)', detail: String(TEST_EVIDENCE.foundry.skipped) },
+                ]}
+              />
+            </div>
             <p className="secondary" style={{ fontSize: 12.5, marginTop: 10 }}>
               Foundry is fully green (current 1,891 passed / 0 failed / 0 skipped); the former
               56 failures + 2 skips were test-rig setup and outdated expectations, zero contract bugs.
@@ -536,39 +660,45 @@ export function ProofVerification() {
           <Card className="section-gap">
             <CardHead title="Gas benchmarks" sub={`Measured — ${GAS_BENCHMARKS.source}`} />
             <div className="table-wrap">
-              <table className="data" style={{ minWidth: 0 }}>
-                <thead><tr><th scope="col">Operation</th><th scope="col" style={{ textAlign: 'right' }}>Gas</th><th scope="col">Note</th></tr></thead>
+              <table className="data premium-table" style={{ minWidth: 0 }}>
+                <thead><tr><th scope="col">Operation</th><th scope="col" className="num">Gas</th><th scope="col">Note</th></tr></thead>
                 <tbody>
-                  <tr><td><strong>Full op (reserve + validate + postOp)</strong></td><td className="num" style={{ textAlign: 'right' }}>{GAS_BENCHMARKS.fullOp.total.toLocaleString('en-US')}</td><td>reserve {GAS_BENCHMARKS.fullOp.reserve.toLocaleString('en-US')} / validate {GAS_BENCHMARKS.fullOp.validate.toLocaleString('en-US')} / postOp {GAS_BENCHMARKS.fullOp.postOp.toLocaleString('en-US')}</td></tr>
-                  <tr><td>release</td><td className="num" style={{ textAlign: 'right' }}>{GAS_BENCHMARKS.release.toLocaleString('en-US')}</td><td /></tr>
-                  <tr><td>releaseAll(10)</td><td className="num" style={{ textAlign: 'right' }}>{GAS_BENCHMARKS.releaseAll10.toLocaleString('en-US')}</td><td /></tr>
-                  <tr><td>reserve (warm)</td><td className="num" style={{ textAlign: 'right' }}>{GAS_BENCHMARKS.reserveWarm.toLocaleString('en-US')}</td><td /></tr>
-                  <tr><td>validate (no reservation)</td><td className="num" style={{ textAlign: 'right' }}>{GAS_BENCHMARKS.validateNoReservation.toLocaleString('en-US')}</td><td /></tr>
-                  <tr><td>postOp (no reservation)</td><td className="num" style={{ textAlign: 'right' }}>{GAS_BENCHMARKS.postOpNoReservation.toLocaleString('en-US')}</td><td /></tr>
-                  <tr><td>markValidated</td><td className="num" style={{ textAlign: 'right' }}>{GAS_BENCHMARKS.markValidated.toLocaleString('en-US')}</td><td /></tr>
-                  <tr><td>settle (direct)</td><td className="num" style={{ textAlign: 'right' }}>{GAS_BENCHMARKS.settleDirect.toLocaleString('en-US')}</td><td /></tr>
-                  <tr><td>QuotaEngine check() — fully configured</td><td className="num" style={{ textAlign: 'right' }}>{GAS_BENCHMARKS.engineCheckFullyConfigured.toLocaleString('en-US')}</td><td>Does NOT fit the 60k stipend — see Open limitations</td></tr>
-                  <tr><td>QuotaEngine check() — realistic</td><td className="num" style={{ textAlign: 'right' }}>{GAS_BENCHMARKS.engineCheckRealistic.toLocaleString('en-US')}</td><td>Fits (2,891 margin)</td></tr>
-                  <tr><td>QuotaEngine consume() — fully configured, first write</td><td className="num" style={{ textAlign: 'right' }}>{GAS_BENCHMARKS.engineConsumeFullyConfiguredFirstWrite.toLocaleString('en-US')}</td><td>Exceeds the 150k forward stipend — see Open limitations</td></tr>
-                  <tr><td>QuotaEngine consume() — realistic</td><td className="num" style={{ textAlign: 'right' }}>{GAS_BENCHMARKS.engineConsumeRealistic.toLocaleString('en-US')}</td><td>Fits the 150k forward stipend</td></tr>
+                  {gasRows.map((r) => (
+                    <tr key={r.label} className={r.over ? 'is-over' : undefined}>
+                      <td>{r.strong ? <strong>{r.label}</strong> : r.label}</td>
+                      <td className="num">
+                        {r.gas.toLocaleString('en-US')}
+                        <ShareBar value={r.gas} max={maxGas} tone={r.over ? 'warn' : ''} />
+                      </td>
+                      <td>{r.note ?? null}</td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
+            <p className="secondary text-125 mt-5">
+              Bars are relative to the largest measured operation ({maxGas.toLocaleString('en-US')} gas);
+              amber rows exceed their stipend — see Open limitations.
+            </p>
           </Card>
 
           <Card className="section-gap">
             <CardHead title="Contract sizes" sub={`forge build --sizes, solc 0.8.24, optimizer 200 — ${CONTRACT_SIZES.source}`} />
             <div className="table-wrap">
-              <table className="data" style={{ minWidth: 0 }}>
-                <thead><tr><th scope="col">Contract</th><th scope="col" style={{ textAlign: 'right' }}>Size</th><th scope="col">Note</th></tr></thead>
+              <table className="data premium-table" style={{ minWidth: 0 }}>
+                <thead><tr><th scope="col">Contract</th><th scope="col" className="num">Size</th><th scope="col" className="num">% of EIP-170</th><th scope="col">Note</th></tr></thead>
                 <tbody>
-                  <tr><td><strong>GasPassPaymaster (LIVE, HEAD 91998ce)</strong></td><td className="num" style={{ textAlign: 'right' }}>{CONTRACT_SIZES.livePaymaster.toLocaleString('en-US')} B</td><td><Badge tone="success">{CONTRACT_SIZES.livePaymasterMargin.toLocaleString('en-US')} B margin</Badge> (EIP-170 limit {CONTRACT_SIZES.eip170Limit.toLocaleString('en-US')} B; verified by eth_getCode — the earlier 24,562 B figure was stale and is retired); nothing redeployed</td></tr>
-                  <tr><td>GasPassPaymaster (8.5.78 local build)</td><td className="num" style={{ textAlign: 'right' }}>{CONTRACT_SIZES.phase178.paymaster.toLocaleString('en-US')} B</td><td>Lib stipend constants changed; local build only</td></tr>
-                  <tr><td>GasPassPaymasterLib (8.5.78)</td><td className="num" style={{ textAlign: 'right' }}>{CONTRACT_SIZES.phase178.lib.toLocaleString('en-US')} B</td><td /></tr>
-                  <tr><td>GasPassRegistry (8.5.78)</td><td className="num" style={{ textAlign: 'right' }}>{CONTRACT_SIZES.phase178.registry.toLocaleString('en-US')} B</td><td /></tr>
-                  <tr><td>SelfDefendingController (8.5.78)</td><td className="num" style={{ textAlign: 'right' }}>{CONTRACT_SIZES.phase178.defender.toLocaleString('en-US')} B</td><td /></tr>
-                  <tr><td>QuotaEngine (8.5.78)</td><td className="num" style={{ textAlign: 'right' }}>{CONTRACT_SIZES.phase178.quotaEngine.toLocaleString('en-US')} B</td><td>Not deployed on Atlantic</td></tr>
-                  <tr><td>ScopedAuthorization (8.5.78)</td><td className="num" style={{ textAlign: 'right' }}>{CONTRACT_SIZES.phase178.scopedAuthorization.toLocaleString('en-US')} B</td><td>Not deployed on Atlantic</td></tr>
+                  {sizeRows.map((r) => (
+                    <tr key={r.label}>
+                      <td>{r.strong ? <strong>{r.label}</strong> : r.label}</td>
+                      <td className="num">
+                        {r.size.toLocaleString('en-US')} B
+                        <ShareBar value={r.size} max={CONTRACT_SIZES.eip170Limit} tone={r.size / CONTRACT_SIZES.eip170Limit >= 0.9 ? 'warn' : ''} />
+                      </td>
+                      <td className="num">{((r.size / CONTRACT_SIZES.eip170Limit) * 100).toFixed(1)}%</td>
+                      <td>{r.note ?? null}</td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
