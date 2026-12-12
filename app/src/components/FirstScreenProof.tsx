@@ -45,7 +45,7 @@ export function FirstScreenProof({
   const i1Holds = failures.length === 0;
 
   return (
-    <section className="card first-proof" aria-label="First-screen proof and guided verification">
+    <section id="proof-first" tabIndex={-1} className="card first-proof" aria-label="First-screen proof and guided verification">
       <div className="first-proof-head">
         <h2>Proof first</h2>
         <EnvironmentPill kind={kind} />
