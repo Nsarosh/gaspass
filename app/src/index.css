@@ -1315,3 +1315,30 @@ th:has(> .sr-only), td:has(> .sr-only) { position: relative; }
 }
 
 .guide-anchor .card-head > .badge { align-self: flex-start; }
+
+/* Runway planner + Overview jump nav (aro-improve S2) */
+.overview-jump{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 16px}
+.overview-jump-label{font-size:12.5px;color:var(--text-muted);font-weight:650;letter-spacing:.04em;text-transform:uppercase}
+.overview-jump .btn{min-height:40px}
+.planner-anchor:focus-visible,#proof-first:focus-visible,#key-ledgers:focus-visible{outline:2px solid var(--focus);outline-offset:3px;border-radius:var(--radius-md)}
+.planner-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px;align-items:start}
+.planner-inputs .field{margin-bottom:14px}
+.planner-inputs .input{min-height:44px;width:100%}
+.planner-hint{margin:6px 0 0;line-height:1.5}
+.planner-presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.planner-presets .btn{min-height:40px}
+.planner-result{min-width:0}
+.planner-verdict{display:flex;flex-direction:column;gap:2px;margin-bottom:12px}
+.planner-verdict .stat-value{font-size:34px;line-height:1.1;overflow-wrap:anywhere}
+.planner-kv{margin-bottom:14px}
+.planner-sensitivity caption{text-align:left;padding:0 0 6px}
+.planner-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.planner-actions .btn{min-height:40px}
+.planner-note{margin-top:14px;line-height:1.6}
+@media(max-width:880px){.planner-grid{grid-template-columns:1fr}}
+@media(max-width:760px){
+  .planner-inputs .input{font-size:16px} /* iOS zoom floor, same as query bar */
+  .overview-jump .btn,.planner-presets .btn,.planner-actions .btn{min-height:44px}
+}
+@media(forced-colors:active){.runway-planner{border:1px solid CanvasText}}
+@media print{.planner-presets,.planner-actions,.overview-jump{display:none!important}.runway-planner{break-inside:avoid}}

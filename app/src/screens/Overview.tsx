@@ -62,6 +62,23 @@ const ArchitectureDiagram = lazy(() =>
 const FaqSearch = lazy(() =>
   import('../components/JudgeGuide').then((m) => ({ default: m.FaqSearch })),
 );
+/* Runway planner is its own chunk: interactive, but the proof strip
+ * above it must paint first. */
+const RunwayPlanner = lazy(() =>
+  import('../components/RunwayPlanner').then((m) => ({ default: m.RunwayPlanner })),
+);
+
+/** In-page jump without touching the hash (hash is the router here,
+ *  so an anchor href would route to the 404 screen). Focus moves to
+ *  the target so keyboard / screen-reader users land where sighted
+ *  users scroll. */
+function jumpTo(id: string) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  el.focus({ preventScroll: true });
+}
 
 type Range = '7' | '14';
 
@@ -260,6 +277,16 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
         <p>Bounded gas sponsorship for Pharos Atlantic: caps and reservations bound the worst case before execution, settlement reconciles to the wei after. Posture first, then the 60-second story, architecture, budget ledgers, evidence — and a searchable FAQ. Current state, snapshot record, and verified deployment are separate axes.</p>
       </div>
 
+      {/* First-30-seconds jump nav: the three things a judge or
+          sponsor most likely wants, one tap away instead of a long
+          scroll. Buttons, not anchors — the hash is the router. */}
+      <nav className="overview-jump no-print" aria-label="On this screen">
+        <span className="overview-jump-label">Jump to</span>
+        <button type="button" className="btn sm" onClick={() => jumpTo('proof-first')}>Proof first</button>
+        <button type="button" className="btn sm" onClick={() => jumpTo('runway-planner')}>Runway planner</button>
+        <button type="button" className="btn sm" onClick={() => jumpTo('key-ledgers')}>Key ledgers</button>
+      </nav>
+
       {/* First-visit judge checklist: after the h1 so the heading
           outline starts at h1 (R2 audit), before the proof card. */}
       <JudgeChecklist />
@@ -272,6 +299,19 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
         connectionLoading={connection.loading}
         blockNumber={connection.data?.blockNumber}
       />
+
+      {/* Interactive sponsor decision panel, fed by the same budget +
+          deposit reads as the ledgers below; unread ceilings render
+          UNKNOWN inside the panel, so it is safe to show pre-load. */}
+      <Suspense fallback={<div className="section-gap"><SkeletonCard /></div>}>
+        <RunwayPlanner
+          source={adapter.source}
+          availableWei={budget.data && !budget.data.unlimited ? budget.data.available : null}
+          budgetUnlimited={budget.data?.unlimited ?? false}
+          depositWei={paymaster.data?.deposit ?? null}
+          readsLoading={budget.loading || paymaster.loading}
+        />
+      </Suspense>
 
       <Suspense fallback={<div className="metric-grid section-gap"><SkeletonCard /></div>}>
         <JudgeNarrative />
@@ -350,7 +390,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
             <span>R-23 closed on closure unit only · streams OFF on dashboard-read units · QuotaEngine advisory-only</span>
           </div>
 
-          <div className="section-head"><h2>Key ledgers</h2><span className="section-sub">Every value names its source; unavailable is stated, never zero-filled</span></div>
+          <div className="section-head" id="key-ledgers" tabIndex={-1}><h2>Key ledgers</h2><span className="section-sub">Every value names its source; unavailable is stated, never zero-filled</span></div>
           {/* Metric cards — every value names its source */}
           <div className="metric-grid">
             <MetricCard
