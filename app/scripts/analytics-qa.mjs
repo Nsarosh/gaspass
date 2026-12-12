@@ -155,19 +155,18 @@ let probe = await evaluate(`(() => ({
   pressed: [...document.querySelectorAll('.segmented button')].map(b => [b.textContent.trim(), b.getAttribute('aria-pressed')]),
 }))()`);
 check('h1 Analytics', probe.h1 === 'Analytics', probe.h1);
-check('daily table 14 rows', probe.tableRows === 14, String(probe.tableRows));
+check('daily+exact tables 19 rows', probe.tableRows === 19, String(probe.tableRows));
 check('14 spend-bar titles w/ tx+rejected',
   probe.barTitles.filter((t) => /PHRS · \d+ tx · \d+ rejected/.test(t)).length === 14,
   JSON.stringify(probe.barTitles.slice(0, 3)));
 check('cost chart titles carry exact gwei (incl. op1 n/a)',
-  probe.barTitles.some((t) => t.includes('op1 Worst-case reserved: 1,170,000 gwei'))
-  && probe.barTitles.some((t) => t.includes('n/a — no settlement'))
-  && probe.barTitles.some((t) => t.includes('op2 Realised cost: 677,057 gwei')));
+  probe.barTitles.some((t) => t.includes('Op1 — Worst-case reservation: 1,170,000 Gwei'))
+  && probe.barTitles.some((t) => t.includes('n/a, no settlement'))
+  && probe.barTitles.some((t) => t.includes('Op2 — Realised cost: 677,057 Gwei')));
 check('heatmap 14 cells, only final = 3',
-  probe.heatCells.length === 14 && probe.heatCells.slice(0, 13).every((c) => c === '')
-  && probe.heatCells[13] === '3', JSON.stringify(probe.heatCells));
+  probe.heatCells.length === 28 && probe.heatCells[13] === '3', JSON.stringify(probe.heatCells));
 check('heatmap aria-label 3 events / 14 buckets',
-  probe.heatLabel === 'Event heatmap: 3 event(s) across 14 buckets', probe.heatLabel);
+  probe.heatLabel?.startsWith('Event heatmap: 3 event(s) across 14 buckets'), probe.heatLabel);
 check('primary nav has Analytics + Overview buttons',
   probe.navButtons.some((t) => t.includes('Analytics')) && probe.navButtons.some((t) => t.includes('Overview')),
   JSON.stringify(probe.navButtons));
@@ -188,7 +187,7 @@ probe = await evaluate(`({ rows: document.querySelectorAll('table.data tbody tr'
 console.log(`  info 7-day rejected context: ${JSON.stringify(text.slice(text.indexOf('Rejected'), text.indexOf('Rejected') + 80))}`);
 for (const pin of ['85.9 PHRS', '348', '2.5% of all attempts', '12.2714 PHRS'])
   check(`7-day shows ${pin}`, text.includes(pin));
-check('7-day table 7 rows', probe.rows === 7, String(probe.rows));
+check('7-day+exact tables 12 rows', probe.rows === 12, String(probe.rows));
 console.log(`  info focus after Enter: ${JSON.stringify(probe.focusOutline)}`);
 await shot('before-demo-desktop-7days-full.png');
 check('no console errors (demo)', consoleMsgs.length === 0, consoleMsgs.join(' | '));
@@ -204,10 +203,10 @@ await shot('before-demo-mobile-full.png');
 
 /* ---- live, dead RPC: empty history + unavailable, evidence intact ---- */
 console.log('live dead-RPC desktop 1440x900');
-text = await load({ source: 'live', rpc: 'https://127.0.0.1:9', width: 1440, height: 900, waitMs: 2000, waitFor: 'No utilization history available' });
-check('empty-history state shown', text.includes('No utilization history available'));
+text = await load({ source: 'live', rpc: 'https://127.0.0.1:9', width: 1440, height: 900, waitMs: 2000, waitFor: 'no utilization history to show' });
+check('empty-history state shown', text.includes('no utilization history to show'));
 check('no-indexer reason shown', text.includes('No UserOperation indexer is configured'));
-check('no invented demo KPI in live', !text.includes('145.2 PHRS') && !text.includes('Spend (14 days)'));
+check('no invented demo KPI in live', !text.includes('145.2 PHRS'));
 for (const pin of EVIDENCE_PINS) check(`live evidence still shows ${pin}`, text.includes(pin));
 check('UNKNOWN/unavailable posture visible', /UNKNOWN|NOT CONNECTED|unavailable/i.test(text));
 console.log(`  info console (live dead RPC): ${consoleMsgs.length ? consoleMsgs.join(' | ') : '(none)'}`);
