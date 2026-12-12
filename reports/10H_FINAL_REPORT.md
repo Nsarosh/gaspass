@@ -584,3 +584,17 @@ evidence-heavy, judge-reproducible submission whose remaining risks
 are mostly route/owner/organizer items (§K–§L), not code correctness.
 It is ready to finalize, not yet submitted, and no outcome is
 promised.*
+
+
+## Round 11 addendum (2026-12-12, proactive improvement)
+
+- S1: EIP-5792 capability chain-key normalization (casing /
+  zero-padding) in `assessPaymasterServiceSupport`; fail-closed
+  unchanged. SDK 525/525, `gaspass-sdk` v0.1.8 on npm.
+- S2: `ShortcutsDialog` Tab trap (aria-modal focus containment);
+  app 1105 checks.
+- S3: Gmail re-check ~09:33 Asia/Dhaka — still no organizer reply;
+  competitor re-scan — no new Build Gasless submission found.
+- Foundry 1,891/0/0 and demo v6 unchanged. No form submission,
+  email, spend or deployment; submission still awaits the owner's
+  explicit go + screenshot.

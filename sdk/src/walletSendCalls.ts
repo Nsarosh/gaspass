@@ -500,7 +500,20 @@ export function assessPaymasterServiceSupport(
       reason: 'Wallet returned no capabilities object; ERC-7677 paymaster support cannot be confirmed.',
     };
   }
-  const chainEntry = capabilities[toHex(chainId)];
+  // Chain keys are hex strings, and wallets disagree on casing and
+  // zero-padding (`0xa8231` vs `0x0A8231` for Atlantic). Exact-key
+  // lookup reported a supporting wallet as `unknown` purely for its
+  // casing, which reads to users as "gasless unavailable". Match the
+  // numeric chain id instead; a key that does not parse as that exact
+  // chain never counts (fail-closed is unchanged).
+  const chainEntry = Object.entries(capabilities).find(([key]) => {
+    if (!/^0x[0-9a-fA-F]+$/.test(key)) return false;
+    try {
+      return BigInt(key) === BigInt(chainId);
+    } catch {
+      return false;
+    }
+  })?.[1];
   if (!isRecord(chainEntry)) {
     return {
       support: 'unknown',

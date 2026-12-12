@@ -15,6 +15,7 @@ const overview = read('./screens/Overview.tsx');
 const statusBar = read('./components/StatusBar.tsx');
 const ui = read('./components/ui.tsx');
 const simulator = read('./components/PolicySimulator.tsx');
+const shortcutsDialog = read('./components/ShortcutsDialog.tsx');
 
 let passed = 0;
 let failed = 0;
@@ -80,6 +81,15 @@ check('no stale "local UI development" copy',
 check('checkbox targets are 24px',
   css.includes('.judge-guide-check input{width:24px;height:24px}') &&
   simulator.includes('className="checkbox-lg"'));
+
+/* R11: the shortcuts dialog is aria-modal, so Tab must stay inside it
+   (it previously escaped into the inert background). */
+check('shortcuts dialog traps Tab while open',
+  shortcutsDialog.includes("e.key !== 'Tab'") &&
+  shortcutsDialog.includes('ref={dialogRef}'));
+check('shortcuts dialog keeps modal semantics + labelled title',
+  shortcutsDialog.includes('aria-modal="true"') &&
+  shortcutsDialog.includes('aria-labelledby="shortcuts-title"'));
 
 console.log(`uxAudit: ${passed} passed, ${failed} failed`);
 for (const f of failures) console.log(f);

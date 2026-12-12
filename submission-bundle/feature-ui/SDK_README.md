@@ -11,15 +11,15 @@ NFT entitlement, self-defending controller, reservation, trust registry)
 against the canonical EntryPoint v0.7.0.
 
 > **Status (2026-12-12):** published on npm as
-> [`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk) v0.1.7
+> [`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk) v0.1.8
 > (`npm install gaspass-sdk`; preflight CLI via
-> `npx gaspass-preflight`). 0.1.7 classifies EIP-5792 6xx status as `partial` (terminal, never plain failure) and bounds hung status polls by the wait deadline; 0.1.6 hardened the paymaster-service URL (https-only remote, no userinfo), bounded bundler responses (8 MiB) and redacted paymaster-RPC hook errors; 0.1.5 added the EIP-5792
+> `npx gaspass-preflight`). 0.1.8 classifies EIP-5792 6xx status as `partial` (terminal, never plain failure) and bounds hung status polls by the wait deadline; 0.1.6 hardened the paymaster-service URL (https-only remote, no userinfo), bounded bundler responses (8 MiB) and redacted paymaster-RPC hook errors; 0.1.5 added the EIP-5792
 > `wallet_sendCalls` helper (`WALLET_SEND_CALLS.md`), a runnable
 > ERC-7677 paymaster RPC server example and integration templates
 > — see `CHANGELOG.md`.
 > Full export index: [`API_REFERENCE.md`](../../sdk/API_REFERENCE.md)
 > (generated from `src/index.ts`; 322 exports).
-> SDK test suite **523/523** (incl. ERC-7677 paymaster RPC adapter + ERC-7769 bundler identity, `PAYMASTER_RPC.md`; EIP-5792 `wallet_sendCalls` helper + runnable paymaster RPC server example, `WALLET_SEND_CALLS.md`). Contracts are **live on Pharos Atlantic**
+> SDK test suite **525/525** (incl. ERC-7677 paymaster RPC adapter + ERC-7769 bundler identity, `PAYMASTER_RPC.md`; EIP-5792 `wallet_sendCalls` helper + runnable paymaster RPC server example, `WALLET_SEND_CALLS.md`). Contracts are **live on Pharos Atlantic**
 > (singleton + per-policy unit + scoped-enforcement proof unit +
 > full-stack unit; 5 sponsored UserOps via direct `handleOps`, I1
 > accounting wei-exact). Hosted read-only dashboard:
@@ -459,7 +459,7 @@ artifacts in `out/` — see Install). One anvil instance for the whole run
 | `test/preflight-cli.test.ts` (14) | Preflight-guard CLI: evidence parity (Decisions 0/8/9), exact decimal parsing, human/JSON output, exit codes |
 | `test/phase8584-sergeant2.test.ts` (29) | SDK/API hardening regressions: adversarial bundler responses, validation gaps (stubbed clients, no chain) |
 
-523 tests, all passing as measured 2026-12-12 (the per-file table
+525 tests, all passing as measured 2026-12-12 (the per-file table
 above predates the scoped-grant, bundler-transport,
 agent-sponsorship, runway-forecast, policy-optimizer, paymaster-RPC,
 bundler-identity, sponsor-risk, quota-cap-guard, property-invariants,

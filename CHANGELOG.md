@@ -1,5 +1,25 @@
 # CHANGELOG — GasPass
 
+## Round 11 proactive improvement + npm 0.1.8 (2026-12-12)
+
+- **S1 gap hunt (SDK):** `assessPaymasterServiceSupport` matched the
+  `wallet_getCapabilities` chain key by exact string, so a wallet
+  emitting `0xA8231` / `0x0a8231` (Atlantic 688689) was reported
+  `unknown` despite explicit `paymasterService` support. Keys are
+  now matched by numeric chain id; fail-closed unchanged (different
+  chain / non-hex key never counts). +2 SDK regressions (523 -> 525).
+- **S2 UI/axe:** `ShortcutsDialog` is `aria-modal` but Tab escaped
+  into the inert background; it now traps Tab like `ConfirmDialog`.
+  +2 uxAudit checks (app 1103 -> 1105).
+- **S3 final check:** Gmail organizer-reply re-check ~09:33
+  Asia/Dhaka still NO reply (only the Dec-12 sent mail + npm
+  publish notices); competitor re-scan found no new Build Gasless
+  submission (Pharos programmable-gas PR only), delta zero again.
+- **`gaspass-sdk` v0.1.8** published on npm (owner-approved patch;
+  SDK changed). Counts: Foundry **1,891/0/0**, SDK **525/525**,
+  app **1105**, demo v6. No form submission, email, spend or
+  deployment in this round.
+
 ## Round 10 integration + npm 0.1.7 (2026-12-12)
 
 - **Merged Round 10 sergeants** on base `5f1566d` (Round 9

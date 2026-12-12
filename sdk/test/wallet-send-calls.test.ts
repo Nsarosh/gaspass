@@ -302,6 +302,25 @@ describe('capability assessment', () => {
     expect(assessPaymasterServiceSupport('yes').support).toBe('unknown');
   });
 
+  it('chain-key casing and zero-padding do not hide a supporting wallet', () => {
+    // Atlantic 688689 = 0xa8231; wallets variously emit 0xA8231 / 0x0a8231.
+    expect(
+      assessPaymasterServiceSupport({ '0xA8231': { paymasterService: { supported: true } } }).support,
+    ).toBe('supported');
+    expect(
+      assessPaymasterServiceSupport({ '0x0a8231': { paymasterService: { supported: true } } }).support,
+    ).toBe('supported');
+  });
+
+  it('a different chain under any casing never counts as support', () => {
+    expect(
+      assessPaymasterServiceSupport({ '0xA8232': { paymasterService: { supported: true } } }).support,
+    ).toBe('unknown');
+    expect(
+      assessPaymasterServiceSupport({ '688689': { paymasterService: { supported: true } } }).support,
+    ).toBe('unknown');
+  });
+
   it('checkPaymasterServiceSupport asks wallet_getCapabilities and maps rejection to unknown', async () => {
     const provider = providerReturning({ [toHex(688689)]: { paymasterService: { supported: true } } });
     expect((await checkPaymasterServiceSupport(provider, ACCOUNT)).support).toBe('supported');

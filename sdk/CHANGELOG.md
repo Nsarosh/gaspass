@@ -1,5 +1,17 @@
 # Changelog — `gaspass-sdk`
 
+## 0.1.8 — 2026-12-12
+
+- EIP-5792 capability assessment fix (`assessPaymasterServiceSupport`):
+  chain keys in a `wallet_getCapabilities` response are now matched
+  by numeric chain id, so casing / zero-padding variants (`0xA8231`,
+  `0x0a8231` for Pharos Atlantic 688689) no longer report a
+  supporting wallet as `unknown` ("gasless unavailable"). Fail-closed
+  is unchanged: a different chain under any casing, or a non-hex
+  key, never counts as support. No new exports; API reference stays
+  322 exports.
+- SDK test suite 525/525 (31 files) as measured 2026-12-12.
+
 ## 0.1.7 — 2026-12-12
 
 - EIP-5792 status classification fix (`getSponsoredCallsStatus` /

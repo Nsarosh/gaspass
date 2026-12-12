@@ -137,7 +137,7 @@ Phase 8.5.97 / 8.5.96 / 8.5.89 states)
   ScopedAuthorization fix added 37 scope-enforcement tests; 8.5.96 fixed the
   failures + 2 skips (21 test-rig setup, 35 outdated expectations,
   0 contract bugs; changes only under `tests/`).
-- SDK `npm test` (vitest): **523/523** (31 files; +9 ERC-7677 paymaster-RPC, +10 ERC-7769 bundler-identity, +18 sponsor-risk, +9 quota-cap-guard, +16 property-invariants, +22 wallet-send-calls, +9 paymaster-rpc-server tests, 2026-12-12; bundler live transport unproven), exit 0;
+- SDK `npm test` (vitest): **525/525** (31 files; +9 ERC-7677 paymaster-RPC, +10 ERC-7769 bundler-identity, +18 sponsor-risk, +9 quota-cap-guard, +16 property-invariants, +22 wallet-send-calls, +9 paymaster-rpc-server tests, 2026-12-12; bundler live transport unproven), exit 0;
   `typecheck`, `typecheck:examples`, `example:quickstart`, and build
   exit 0.
 - Detector Python: **420/420** (`detector/tests`), intelligence
