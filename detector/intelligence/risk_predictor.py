@@ -22,8 +22,9 @@ reported in data_quality, never silent. Pure function of its inputs
 
 from __future__ import annotations
 
+import math
 import statistics
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from .contracts import (
     BaselineComparison, Category, ClaimType, ConfidenceDerivation,
@@ -52,12 +53,39 @@ class RiskConfig:
     cluster_window_seconds: int = 600
 
     def validate(self) -> None:
-        if self.window_seconds <= 0 or self.baseline_seconds <= 0:
-            raise ValueError("windows must be positive")
-        if self.max_events <= 0:
-            raise ValueError("max_events must be positive")
-        if not (0 < self.quota_warn_utilization
-                <= self.quota_critical_utilization <= 1):
+        # R7: every field is validated. A NaN/inf/negative threshold
+        # previously passed and then silently disabled its rule
+        # (comparisons against NaN are False) — a fail-open config
+        # that reports no findings on any input.
+        int_fields = {
+            "window_seconds": 1, "baseline_seconds": 1,
+            "max_events": 1, "min_baseline_events": 1,
+            "frequency_min_recent": 1, "gas_min_samples": 1,
+            "failure_min_count": 1, "cluster_min_users": 2,
+            "cluster_window_seconds": 1,
+        }
+        for name, minimum in int_fields.items():
+            v = getattr(self, name)
+            if not isinstance(v, int) or isinstance(v, bool) \
+                    or v < minimum:
+                raise ValueError(f"{name} must be an int >= {minimum}")
+        float_fields = {
+            "frequency_ratio_warn": (0.0, None),
+            "gas_mad_k": (0.0, None),
+            "gas_ratio_warn": (0.0, None),
+            "failure_rate_warn": (0.0, 1.0),
+            "quota_warn_utilization": (0.0, 1.0),
+            "quota_critical_utilization": (0.0, 1.0),
+        }
+        for name, (lo, hi) in float_fields.items():
+            v = getattr(self, name)
+            if isinstance(v, bool) or not isinstance(v, (int, float)) \
+                    or not math.isfinite(v) or v <= lo \
+                    or (hi is not None and v > hi):
+                raise ValueError(
+                    f"{name} must be finite and in ({lo}, {hi}]")
+        if not (self.quota_warn_utilization
+                <= self.quota_critical_utilization):
             raise ValueError("quota utilization thresholds out of order")
 
 
@@ -66,7 +94,39 @@ def _clamp_score(x: float) -> int:
 
 
 def _refs(events, limit=5):
-    return tuple(e.evidence for e in events if e.evidence is not None)[:limit]
+    # R7: sorted + deduped so the report is a pure function of the
+    # event *set* — input order previously changed which evidence
+    # refs (and finding ids) a finding carried.
+    refs = {e.evidence.identity(): e.evidence for e in events
+            if e.evidence is not None}
+    return tuple(refs[k] for k in sorted(refs))[:limit]
+
+
+def _evidence_key(event):
+    """Strong on-chain identity of one log, or None. The same
+    (blockHash|txHash, logIndex) cannot be two distinct events, so
+    exact replays are duplicates, not activity (R7). Events without
+    strong identity are never deduped — repeats may be legitimate."""
+    ev = event.evidence
+    if ev is None or ev.log_index is None:
+        return None
+    anchor = ev.block_hash or ev.tx_hash
+    if not anchor:
+        return None
+    return (anchor.lower(), ev.log_index)
+
+
+def _normalized(event):
+    """Case-canonical copy: the same address/policy/target/selector
+    in checksum vs lowercase form is one entity. Grouping on the raw
+    string let an actor split frequency/cluster counts across case
+    variants of their own address (R7)."""
+    return replace(
+        event,
+        user=event.user.lower() if event.user else None,
+        target=event.target.lower() if event.target else None,
+        policy_id=event.policy_id.lower() if event.policy_id else None,
+        selector=event.selector.lower() if event.selector else None)
 
 
 def _confidence(n: int, complete: bool = True) -> float:
@@ -134,23 +194,69 @@ class RiskPredictor:
                 provenance: Provenance | None = None) -> IntelligenceReport:
         cfg = self.config
         prov = provenance or Provenance()
-        raw = list(events) if events is not None else []
-        truncated = len(raw) > cfg.max_events
-        raw = raw[: cfg.max_events]
+        # R7: consume lazily up to max_events+1. Materialising the
+        # whole iterable first made max_events no bound at all against
+        # an unbounded generator (memory DoS before truncation).
+        raw, truncated = [], False
+        if events is not None:
+            try:
+                iterator = iter(events)
+            except TypeError:
+                iterator = iter([events])
+            for item in iterator:
+                if len(raw) >= cfg.max_events:
+                    truncated = True
+                    break
+                raw.append(item)
 
-        valid, malformed = [], 0
+        valid, malformed, duplicates = [], 0, 0
+        seen_keys = set()
         for e in raw:
             if isinstance(e, SponsorshipEvent) and e.validate() is None:
-                valid.append(e)
+                key = _evidence_key(e)
+                if key is not None and key in seen_keys:
+                    duplicates += 1
+                    continue
+                if key is not None:
+                    seen_keys.add(key)
+                valid.append(_normalized(e))
             else:
                 malformed += 1
-        timed = [e for e in valid if e.timestamp is not None]
-        untimed = len(valid) - len(timed)
+        timed_all = [e for e in valid if e.timestamp is not None]
+        untimed = len(valid) - len(timed_all)
+        now_derived = now is None
         if now is None:
-            now = max((e.timestamp for e in timed), default=None)
+            now = max((e.timestamp for e in timed_all), default=None)
+        elif not isinstance(now, int) or isinstance(now, bool) or now < 0:
+            raise ValueError("now must be a non-negative int or None")
+        # R7: future-dated events (timestamp > now) cannot be in any
+        # window ending at now. They previously counted as fully
+        # usable (completeness 1.0, overall score 0 on an all-future
+        # input) and still fed the gas rule. Exclude + report them.
+        future = [e for e in timed_all
+                  if now is not None and e.timestamp > now]
+        future_ids = {id(e) for e in future}
+        timed = [e for e in timed_all if id(e) not in future_ids]
+        # R7 calibration honesty: with a derived `now`, one isolated
+        # future-dated event anchors every window past all real
+        # activity and suppresses findings silently. That cannot be
+        # distinguished from legitimately resumed activity, so it is
+        # flagged as a data-quality fact instead of assumed either way.
+        isolated_anchor = False
+        if now_derived and len(timed) >= 2:
+            stamps = sorted(e.timestamp for e in timed)
+            isolated_anchor = stamps[-1] - stamps[-2] \
+                > cfg.window_seconds + cfg.baseline_seconds
+        usable = [e for e in valid
+                  if e.timestamp is None
+                  or now is None or e.timestamp <= now]
 
         dq = {"eventsReceived": len(raw), "eventsValid": len(valid),
               "eventsMalformed": malformed, "eventsWithoutTimestamp": untimed,
+              "eventsInFuture": len(future),
+              "duplicateEventsExcluded": duplicates,
+              "nowDerivedFromLatestEvent": now_derived,
+              "isolatedDerivedAnchor": isolated_anchor,
               "truncated": truncated, "maxEvents": cfg.max_events}
         if not valid and quota is None:
             return IntelligenceReport(
@@ -158,27 +264,57 @@ class RiskPredictor:
                 {"reason": "no usable events and no quota snapshot supplied"})
 
         findings: list[Finding] = []
-        complete = malformed == 0 and untimed == 0 and not truncated
+        complete = malformed == 0 and untimed == 0 and not truncated \
+            and not future and duplicates == 0 and not isolated_anchor
         # Fraction of received events usable in time-window rules.
         completeness = (len(timed) / len(raw)) if raw else None
         dq["dataCompleteness"] = (round(completeness, 4)
                                   if completeness is not None else None)
-        if malformed or truncated:
+        if malformed or truncated or untimed or future or duplicates \
+                or isolated_anchor:
+            reasons = []
+            if malformed:
+                reasons.append(f"{malformed} malformed event(s) excluded")
+            if duplicates:
+                reasons.append(
+                    f"{duplicates} duplicate event(s) with identical "
+                    "on-chain evidence identity excluded (replays are "
+                    "not activity)")
+            if untimed:
+                reasons.append(
+                    f"{untimed} event(s) without timestamps excluded "
+                    "from time-window rules")
+            if future:
+                reasons.append(
+                    f"{len(future)} future-dated event(s) after `now` "
+                    "excluded")
+            if truncated:
+                reasons.append("input truncated at max_events")
+            if isolated_anchor:
+                reasons.append(
+                    "`now` was derived from a latest event isolated "
+                    "by more than the window+baseline from all other "
+                    "activity; earlier activity falls outside every "
+                    "window and was not assessed (supply an explicit "
+                    "`now` to rule out a future-dated event)")
             conf, conf_d = _fixed_conf(
-                len(raw), "malformed/truncated counts are counted "
-                          "directly from the input")
+                len(raw), "data-quality counts are counted directly "
+                          "from the input")
             findings.append(Finding(
                 Category.DATA_QUALITY, ClaimType.FACT, 20,
                 "Input data incomplete",
-                f"{malformed} malformed event(s) excluded"
-                + ("; input truncated at max_events" if truncated else "")
-                + ". Conclusions cover only the usable evidence.",
+                "; ".join(reasons)
+                + ". Conclusions cover only the usable evidence; an "
+                  "absence of other findings is not evidence of "
+                  "absence.",
                 RecommendedAction.CHECK_DATA_SOURCE, conf, now,
                 metrics=dict(dq), source_kind=prov.source_kind,
                 score_breakdown=_breakdown(20, [ScoreContribution(
-                    "incomplete_input", malformed, 0, 20, 1.0,
-                    "fixed 20 points when malformed events were "
-                    "excluded or input was truncated")]),
+                    "incomplete_input",
+                    malformed + duplicates + untimed + len(future), 0,
+                    20, 1.0,
+                    "fixed 20 points when any input was malformed, "
+                    "duplicated, untimed, future-dated, or truncated")]),
                 confidence_derivation=conf_d,
                 baseline_comparison=BaselineComparison(
                     "not_applicable", malformed,
@@ -198,7 +334,7 @@ class RiskPredictor:
                                               complete, completeness)
             findings += self._cluster(recent, now, prov, complete,
                                       completeness)
-        findings += self._gas(valid, now, prov, complete, completeness)
+        findings += self._gas(usable, now, prov, complete, completeness)
         if quota is not None:
             findings += self._quota(quota, timed, now, prov, complete,
                                     completeness)
@@ -208,12 +344,12 @@ class RiskPredictor:
         findings.sort(key=lambda f: (-f.score, f.category.value,
                                      str(f.subject)))
         summary = {
-            "eventsAnalysed": len(valid),
-            "distinctUsers": len({e.user for e in valid if e.user}),
-            "settled": sum(e.kind is EventKind.SETTLED for e in valid),
-            "failed": sum(e.kind is EventKind.FAILED for e in valid),
-            "rejected": sum(e.kind is EventKind.REJECTED for e in valid),
-            "fallback": sum(e.kind is EventKind.FALLBACK for e in valid),
+            "eventsAnalysed": len(usable),
+            "distinctUsers": len({e.user for e in usable if e.user}),
+            "settled": sum(e.kind is EventKind.SETTLED for e in usable),
+            "failed": sum(e.kind is EventKind.FAILED for e in usable),
+            "rejected": sum(e.kind is EventKind.REJECTED for e in usable),
+            "fallback": sum(e.kind is EventKind.FALLBACK for e in usable),
             "findingsByCategory": {
                 c.value: sum(f.category is c for f in findings)
                 for c in Category if any(f.category is c for f in findings)},
@@ -228,14 +364,18 @@ class RiskPredictor:
         prov = kw.get("provenance") or Provenance()
         try:
             events, quota = fetch()
+            # R7: the analysis itself is inside the boundary too — an
+            # adversarial payload that crashes analyze() must fail
+            # closed to UNKNOWN, not propagate as an exception a
+            # caller might render as "no findings".
+            return self.analyze(events, quota=quota, **kw)
         except Exception as exc:  # fail closed, like the detector
             return IntelligenceReport(
                 ReportStatus.UNKNOWN, (), kw.get("now"), prov,
                 {"error": sanitize_untrusted_text(
                     f"{type(exc).__name__}: {exc}")},
-                {"reason": "data source failed; risk is UNKNOWN, "
-                           "not low"})
-        return self.analyze(events, quota=quota, **kw)
+                {"reason": "data source or analysis failed; risk is "
+                           "UNKNOWN, not low"})
 
     # -- rules -----------------------------------------------------------
     def _baseline_buckets(self, baseline, now, value_fn):
@@ -255,10 +395,20 @@ class RiskPredictor:
     def _frequency(self, recent, baseline, now, prov, complete,
                    completeness=None):
         cfg, out = self.config, []
-        users = {e.user for e in recent if e.user}
-        for user in sorted(users):
-            r = [e for e in recent if e.user == user]
-            b = [e for e in baseline if e.user == user]
+        # R7: one-pass grouping. Per-user rescans were O(users x
+        # events) — 10k distinct users at max_events is an
+        # adversarial CPU sink inside a bounded input.
+        recent_by_user: dict = {}
+        for e in recent:
+            if e.user:
+                recent_by_user.setdefault(e.user, []).append(e)
+        baseline_by_user: dict = {}
+        for e in baseline:
+            if e.user:
+                baseline_by_user.setdefault(e.user, []).append(e)
+        for user in sorted(recent_by_user):
+            r = recent_by_user[user]
+            b = baseline_by_user.get(user, [])
             if len(r) < cfg.frequency_min_recent:
                 continue
             expected = len(b) * cfg.window_seconds / cfg.baseline_seconds
@@ -346,11 +496,24 @@ class RiskPredictor:
     def _failures(self, recent, baseline, now, prov, complete,
                   completeness=None):
         cfg, out = self.config, []
-        subjects = sorted({e.user for e in recent if e.user}
-                          | {e.policy_id for e in recent if e.policy_id})
+        # R7: one-pass grouping (see _frequency).
+        recent_by_subject: dict = {}
+        for e in recent:
+            if e.user:
+                recent_by_subject.setdefault(e.user, []).append(e)
+            if e.policy_id and e.policy_id != e.user:
+                recent_by_subject.setdefault(e.policy_id, []).append(e)
+        baseline_by_subject: dict = {}
+        for e in baseline:
+            if e.user:
+                baseline_by_subject.setdefault(e.user, []).append(e)
+            if e.policy_id and e.policy_id != e.user:
+                baseline_by_subject.setdefault(
+                    e.policy_id, []).append(e)
+        subjects = sorted(recent_by_subject)
+        emitted_sets: dict = {}
         for subject in subjects:
-            evs = [e for e in recent
-                   if e.user == subject or e.policy_id == subject]
+            evs = recent_by_subject[subject]
             bad = [e for e in evs if e.kind in (EventKind.FAILED,
                                                 EventKind.REJECTED)
                    or e.success is False]
@@ -359,15 +522,23 @@ class RiskPredictor:
             rate = len(bad) / len(evs)
             if rate < cfg.failure_rate_warn:
                 continue
+            # R7: the same events under both their user and their
+            # policy subject produced two identical findings (double
+            # alert, double-counted evidence). Emit once; record the
+            # other subject in metrics.
+            ev_key = frozenset(id(e) for e in evs)
+            if ev_key in emitted_sets:
+                kept = emitted_sets[ev_key]
+                kept.metrics.setdefault("alsoMatchesSubjects",
+                                        []).append(subject)
+                continue
             score = _clamp_score(30 + 60 * rate)
             conf, conf_d = _conf(
                 len(evs), complete, window_seconds=cfg.window_seconds,
                 baseline_sample_size=len(
-                    [e for e in baseline
-                     if e.user == subject or e.policy_id == subject]),
+                    baseline_by_subject.get(subject, [])),
                 data_completeness=completeness)
-            b_evs = [e for e in baseline
-                     if e.user == subject or e.policy_id == subject]
+            b_evs = baseline_by_subject.get(subject, [])
             if len(b_evs) >= cfg.min_baseline_events:
                 def bucket_rate(bucket):
                     if not bucket:
@@ -418,6 +589,7 @@ class RiskPredictor:
                         "60 points x observed failure rate")]),
                 confidence_derivation=conf_d,
                 baseline_comparison=baseline_cmp))
+            emitted_sets[ev_key] = out[-1]
         return out
 
     def _gas(self, valid, now, prov, complete, completeness=None):
@@ -540,8 +712,18 @@ class RiskPredictor:
     def _quota(self, quota: QuotaSnapshot, timed, now, prov, complete,
                completeness=None):
         cfg = self.config
-        remaining, total = quota.remaining(), quota.quota_total_wei
-        subject = quota.user or quota.policy_id
+        # R7: wrong-type or internally inconsistent snapshots are
+        # UNKNOWN, never a crash and never a fabricated tier.
+        invalid = None
+        if not isinstance(quota, QuotaSnapshot):
+            invalid = "quota snapshot is not a QuotaSnapshot"
+            subject = None
+        else:
+            invalid = quota.validate()
+            subject = (quota.user.lower() if quota.user else None) \
+                or (quota.policy_id.lower() if quota.policy_id else None)
+        remaining = None if invalid else quota.remaining()
+        total = None if invalid else quota.quota_total_wei
         if remaining is None:
             conf, conf_d = _fixed_conf(
                 0, "quota snapshot fields were read directly and are "
@@ -550,10 +732,14 @@ class RiskPredictor:
             return [Finding(
                 Category.QUOTA, ClaimType.FACT, 15,
                 "Quota state UNKNOWN",
-                "Quota snapshot lacks total/used/remaining, so "
-                "exhaustion risk cannot be assessed — not assumed low.",
+                (f"Quota snapshot is invalid ({invalid}), so "
+                 if invalid else
+                 "Quota snapshot lacks total/used/remaining, so ")
+                + "exhaustion risk cannot be assessed — not assumed low.",
                 RecommendedAction.CHECK_DATA_SOURCE, conf, now, subject,
-                {"quota": "UNKNOWN"}, (), prov.source_kind,
+                {"quota": "UNKNOWN",
+                 **({"invalidReason": invalid} if invalid else {})},
+                (), prov.source_kind,
                 score_breakdown=_breakdown(15, [ScoreContribution(
                     "quota_unknown", None, "quota fields present", 15,
                     1.0, "fixed 15 points for an unassessable quota "
@@ -563,12 +749,17 @@ class RiskPredictor:
                     "not_applicable", None,
                     note="quota state unknown; no baseline exists"))]
         # Burn rate from observed settled spend in the recent window.
+        # R7: only SETTLED events burn quota (failed/rejected spend
+        # previously inflated the projection), and the user match is
+        # case-canonical like every other grouping.
         burn_per_sec = None
         if now is not None:
+            quota_user = quota.user.lower() if quota.user else None
             recent_spend = sum(
                 e.gas_cost_wei or 0 for e in timed
-                if now - cfg.window_seconds < e.timestamp <= now
-                and (quota.user is None or e.user == quota.user))
+                if e.kind is EventKind.SETTLED
+                and now - cfg.window_seconds < e.timestamp <= now
+                and (quota_user is None or e.user == quota_user))
             if recent_spend > 0:
                 burn_per_sec = recent_spend / cfg.window_seconds
         eta = (remaining / burn_per_sec) if burn_per_sec else None
@@ -648,15 +839,31 @@ class RiskPredictor:
         for e in recent:
             if e.target and e.user:
                 groups.setdefault((e.target, e.selector), []).append(e)
-        for (target, selector), evs in sorted(groups.items(),
-                                              key=lambda kv: str(kv[0])):
+        for (target, selector), group in sorted(groups.items(),
+                                                key=lambda kv: str(kv[0])):
+            # R7 sliding window: the densest cluster_window_seconds
+            # subset decides. Using the whole group's span let one
+            # old same-target event stretch the span past the window
+            # and hide a genuine tight burst (evasion by padding).
+            group = sorted(group, key=lambda e: e.timestamp)
+            best, best_users, left, counts = [], 0, 0, {}
+            for right, e in enumerate(group):
+                counts[e.user] = counts.get(e.user, 0) + 1
+                while e.timestamp - group[left].timestamp \
+                        > cfg.cluster_window_seconds:
+                    counts[group[left].user] -= 1
+                    if counts[group[left].user] == 0:
+                        del counts[group[left].user]
+                    left += 1
+                if len(counts) > best_users:
+                    best_users = len(counts)
+                    best = group[left:right + 1]
+            evs = best
             users = {e.user for e in evs}
             if len(users) < cfg.cluster_min_users:
                 continue
             span = max(e.timestamp for e in evs) - min(
                 e.timestamp for e in evs)
-            if span > cfg.cluster_window_seconds:
-                continue
             score = _clamp_score(35 + 5 * len(users))
             conf, conf_d = _conf(
                 len(evs), complete,

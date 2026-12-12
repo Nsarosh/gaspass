@@ -112,6 +112,10 @@ _SECRET_PATTERNS = (
     re.compile(r"://[^/\s@]+@"),
     re.compile(r"\?[^\s\"']*"),
 )
+# R7: RPC API keys also live in the URL *path* (e.g. /v2/<key>), which
+# the patterns above left intact. Strip the whole path of any URL in
+# untrusted text; host[:port] is enough to identify the provider.
+_URL_PATH = re.compile(r"((?:https?|wss?)://[^\s/\"']+)/[^\s\"']*")
 _CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]")
 
 
@@ -123,6 +127,7 @@ def sanitize_untrusted_text(value, *, max_len: int = 200) -> str:
     if not isinstance(value, str):
         return ""
     text = _CONTROL.sub(" ", value)
+    text = _URL_PATH.sub(r"\1/[redacted-path]", text)
     for pat in _SECRET_PATTERNS:
         text = pat.sub("[redacted]", text)
     text = " ".join(text.split())
@@ -133,6 +138,14 @@ def sanitize_untrusted_text(value, *, max_len: int = 200) -> str:
 
 _ADDRESS_RE = re.compile(r"^0x[0-9a-fA-F]{40}$")
 _HASH_RE = re.compile(r"^0x[0-9a-fA-F]{64}$")
+_SELECTOR_RE = re.compile(r"^0x[0-9a-fA-F]{8}$")
+# R7 adversarial bounds: on-chain quantities are uint256 at most, and a
+# timestamp beyond year 9999 is not a block time. Unbounded Python ints
+# (e.g. gas_cost_wei=10**400) previously crashed statistics.median with
+# OverflowError — an adversarial input must be counted malformed, never
+# crash the analysis or be silently trusted.
+MAX_UINT256 = (1 << 256) - 1
+MAX_TIMESTAMP = 253402300799  # 9999-12-31T23:59:59Z
 
 
 def is_address(value) -> bool:
@@ -155,6 +168,26 @@ class EvidenceRef:
     block_hash: str | None = None
     log_index: int | None = None
     user_op_hash: str | None = None
+
+    def validate(self) -> str | None:
+        """R7: evidence fields are echoed into reports, so they are
+        validated like every other untrusted field — a free-form
+        tx_hash previously carried arbitrary text (secrets, newlines)
+        straight into the output."""
+        if not isinstance(self.kind, str) or not self.kind \
+                or len(self.kind) > 64 or _CONTROL.search(self.kind):
+            return "evidence kind is not a short clean string"
+        for name in ("tx_hash", "block_hash", "user_op_hash"):
+            v = getattr(self, name)
+            if v is not None and not is_hash(v):
+                return f"evidence {name} is not a 32-byte hash"
+        for name in ("block_number", "log_index"):
+            v = getattr(self, name)
+            if v is not None and (not isinstance(v, int)
+                                  or isinstance(v, bool) or v < 0
+                                  or v > MAX_UINT256):
+                return f"evidence {name} is not a bounded integer"
+        return None
 
     def identity(self) -> str:
         return "|".join(str(x) for x in (
@@ -180,8 +213,23 @@ class Provenance:
     def to_dict(self) -> dict:
         return {"sourceKind": self.source_kind.value,
                 "chainId": self.chain_id, "fromBlock": self.from_block,
-                "toBlock": self.to_block, "rpcHost": self.rpc_host,
+                "toBlock": self.to_block,
+                "rpcHost": _host_only(self.rpc_host),
                 "capturedAt": self.captured_at}
+
+
+def _host_only(value) -> str | None:
+    """R7: rpc_host is documented host-only, but a caller handing us a
+    full URL (scheme/userinfo/path/query — where RPC keys live) had it
+    echoed verbatim into every report. Reduce to host[:port] or None."""
+    if not isinstance(value, str) or not value.strip():
+        return None
+    host = value.strip().split("://")[-1].split("@")[-1]
+    host = host.split("/")[0].split("?")[0].split("#")[0].strip()
+    if not host or len(host) > 255 or _CONTROL.search(host) \
+            or any(c.isspace() for c in host):
+        return None
+    return host
 
 
 # --- inputs ------------------------------------------------------------------
@@ -222,13 +270,31 @@ class SponsorshipEvent:
             return "user is not a valid address"
         if self.target is not None and not is_address(self.target):
             return "target is not a valid address"
+        # R7: policy_id becomes a finding subject and selector is
+        # spliced into explanations; both were previously unvalidated
+        # free text (secret/newline injection into reports, and
+        # case-variant splitting of the same policy/selector).
+        if self.policy_id is not None and not is_hash(self.policy_id):
+            return "policy_id is not a 32-byte hash"
+        if self.selector is not None and not (
+                isinstance(self.selector, str)
+                and _SELECTOR_RE.match(self.selector)):
+            return "selector is not a 4-byte hex selector"
+        if self.label is not None and not isinstance(self.label, str):
+            return "label is not a string"
         for name in ("timestamp", "block_number", "gas_cost_wei", "gas_used"):
             v = getattr(self, name)
+            cap = MAX_TIMESTAMP if name == "timestamp" else MAX_UINT256
             if v is not None and (not isinstance(v, int)
-                                  or isinstance(v, bool) or v < 0):
-                return f"{name} is not a non-negative integer"
+                                  or isinstance(v, bool) or v < 0
+                                  or v > cap):
+                return f"{name} is not a bounded non-negative integer"
         if self.success is not None and not isinstance(self.success, bool):
             return "success is not a boolean"
+        if self.evidence is not None:
+            if not isinstance(self.evidence, EvidenceRef):
+                return "evidence is not an EvidenceRef"
+            return self.evidence.validate()
         return None
 
     @classmethod
@@ -284,7 +350,46 @@ class QuotaSnapshot:
     quota_remaining_wei: int | None = None
     captured_at: int | None = None
 
+    def validate(self) -> str | None:
+        """R7: a quota snapshot is untrusted input like any other.
+        Negative/bool/float/NaN wei values previously produced
+        fabricated tiers (remaining=-5 alone scored nothing — a
+        silently-healthy exhausted quota; total=NaN scored
+        'exhausted' 90; remaining>total hid utilization). Invalid
+        snapshots must surface as UNKNOWN, never a tier."""
+        if self.user is not None and not is_address(self.user):
+            return "quota user is not a valid address"
+        if self.policy_id is not None and not is_hash(self.policy_id):
+            return "quota policy_id is not a 32-byte hash"
+        for name in ("quota_total_wei", "quota_used_wei",
+                     "quota_remaining_wei"):
+            v = getattr(self, name)
+            if v is not None and (not isinstance(v, int)
+                                  or isinstance(v, bool) or v < 0
+                                  or v > MAX_UINT256):
+                return f"{name} is not a bounded non-negative integer"
+        if self.captured_at is not None and (
+                not isinstance(self.captured_at, int)
+                or isinstance(self.captured_at, bool)
+                or self.captured_at < 0
+                or self.captured_at > MAX_TIMESTAMP):
+            return "captured_at is not a bounded timestamp"
+        total, used, remaining = (self.quota_total_wei,
+                                  self.quota_used_wei,
+                                  self.quota_remaining_wei)
+        if total is not None and used is not None and used > total:
+            return "quota_used_wei exceeds quota_total_wei"
+        if total is not None and remaining is not None \
+                and remaining > total:
+            return "quota_remaining_wei exceeds quota_total_wei"
+        if None not in (total, used, remaining) \
+                and used + remaining != total:
+            return "quota used+remaining does not equal total"
+        return None
+
     def remaining(self) -> int | None:
+        if self.validate() is not None:
+            return None
         if self.quota_remaining_wei is not None:
             return self.quota_remaining_wei
         if self.quota_total_wei is not None and self.quota_used_wei is not None:
@@ -414,9 +519,12 @@ class Finding:
 
     @property
     def finding_id(self) -> str:
+        # R7: sorted evidence identities — the id must not depend on
+        # the order a producer happened to list the same evidence.
         seed = "|".join([self.category.value, str(self.subject),
                          str(self.timestamp), self.title]
-                        + [e.identity() for e in self.evidence_refs])
+                        + sorted(e.identity()
+                                 for e in self.evidence_refs))
         return "f_" + hashlib.sha256(seed.encode()).hexdigest()[:16]
 
     def to_dict(self) -> dict:

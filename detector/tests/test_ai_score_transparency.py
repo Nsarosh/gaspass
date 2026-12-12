@@ -23,12 +23,18 @@ LABEL = ("rule-based risk score, not a probability; "
          "no labelled attack corpus, accuracy unmeasured")
 
 
+_ev_seq = [0]
+
+
 def ev(ts, user=USER, kind=EventKind.SETTLED, cost=1000, **kw):
+    # R7: unique evidence identity per event — identical
+    # (txHash, logIndex) is one on-chain log, deduped as a replay.
+    _ev_seq[0] += 1
     return SponsorshipEvent(
         kind, user=user, policy_id=POLICY, timestamp=ts,
         gas_cost_wei=cost, success=kind is EventKind.SETTLED,
         evidence=EvidenceRef("SpendSettled", tx_hash="0x" + "22" * 32,
-                             block_number=100, log_index=1), **kw)
+                             block_number=100, log_index=_ev_seq[0]), **kw)
 
 
 def baseline(n=60, user=USER, cost=1000):
@@ -38,6 +44,7 @@ def baseline(n=60, user=USER, cost=1000):
 
 def rich_events():
     # frequency anomaly + failures + gas outlier + cluster inputs
+    _ev_seq[0] = 0  # deterministic evidence ids across rebuilds
     events = baseline()
     events += [ev(NOW - 60 * i) for i in range(1, 41)]
     events += [ev(NOW - 30 * i, kind=EventKind.FAILED)

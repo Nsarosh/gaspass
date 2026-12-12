@@ -21,10 +21,14 @@ derives alerts (funding verdict, fallback storm, UNKNOWN/STALE,
 spend-rate would-trip, postOp drain signals, stream cancellations,
 storm transitions). Storm alerting is **ON by default** since
 Candidate B (F2 fix: a fallback storm exits 4); `--no-storm-alert`
-restores the old exit-0 behaviour. Known limits of this mode: the
-fixed window re-emits alerts for events still inside it and can miss
-events that fall between windows; there is no reorg handling. Use
-cursor mode for a real daemon.
+restores the old exit-0 behaviour. Alert dedupe (R7): funding,
+fallback-storm, UNKNOWN/STALE, monitor-error and attention alerts
+emit on first occurrence and then only as reminders after the
+`--funding-reminder-cooldown-seconds` cooldown (default 3,600;
+dedupe epochs persist in the state file; exit codes are unaffected).
+Known limits of this mode: the fixed window can miss events that
+fall between windows; there is no reorg handling. Use cursor mode
+for a real daemon.
 
 ## Cursor pipeline mode (Candidate B, `--cursor`)
 
@@ -105,8 +109,8 @@ unknown/stale/error, `4` storm, `1` usage error. Precedence
 ## Tests
 
 ```bash
-python3 -m unittest discover -s detector/monitor/tests   # 57 tests
-python3 -m unittest discover -s detector/tests           # 394 tests
+python3 -m unittest discover -s detector/monitor/tests   # 71 tests
+python3 -m unittest discover -s detector/tests           # 420 tests
 python3 -m unittest discover -s detector/tests_adversarial
 # 83/85 — F3 (unshipped fallback events) and F7 (floor/trunc) remain
 # documented expected-fail findings; F2/F4/F6 are fixed.
