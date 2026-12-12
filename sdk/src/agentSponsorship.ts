@@ -84,7 +84,7 @@ import {
   explainGasPassRejection,
   type QuotaExplanation,
 } from './explain.js';
-import type { Policy } from './types.js';
+import { POLICY_STATUS_NAMES, type Policy } from './types.js';
 import {
   MAX_UINT256,
   assertBytes32,
@@ -746,6 +746,94 @@ function assertUint256(value: bigint, name: string): bigint {
 }
 
 /**
+ * Re-validate a grant object handed back to a view/plan/audit helper.
+ * Grants are plain objects: a caller (or a JSON round-trip, or a
+ * tampered record) can present negative caps, a zero agent, an
+ * out-of-uint256 expiry, or a message that no longer matches its
+ * EIP-712 digest. Deriving a budget view or a revocation descriptor
+ * from such an object would state bounds the sponsor never signed,
+ * so every consumer re-checks the exact invariants
+ * `buildAgentScopedGrant` enforced — including recomputing the
+ * digest over (domain, message) and refusing a mismatch.
+ */
+function assertGrantShape(grant: AgentScopedGrant, caller: string): void {
+  if (
+    grant === null || typeof grant !== 'object' ||
+    grant.message === null || typeof grant.message !== 'object' ||
+    grant.domain === null || typeof grant.domain !== 'object'
+  ) {
+    throw new ValidationError(`${caller} expects a grant built by buildAgentScopedGrant.`);
+  }
+  assertAgentId(grant.agentId);
+  assertBytes32(grant.identityDigest, 'grant.identityDigest');
+  assertBytes32(grant.digest, 'grant.digest');
+  if (
+    grant.domain.name !== AGENT_SCOPED_GRANT_DOMAIN_NAME ||
+    grant.domain.version !== AGENT_SCOPED_GRANT_DOMAIN_VERSION
+  ) {
+    throw new ValidationError(
+      `grant domain must be ("${AGENT_SCOPED_GRANT_DOMAIN_NAME}", "${AGENT_SCOPED_GRANT_DOMAIN_VERSION}"), ` +
+        `got ("${String(grant.domain.name)}", "${String(grant.domain.version)}").`,
+    );
+  }
+  assertChainId(grant.domain.chainId);
+  const verifyingContract = assertNonZeroAddress(
+    grant.domain.verifyingContract, 'grant.domain.verifyingContract',
+  );
+  const m = grant.message;
+  const sponsor = assertNonZeroAddress(m.sponsor, 'grant.message.sponsor');
+  const user = assertNonZeroAddress(m.user, 'grant.message.user');
+  if (sameAddress(sponsor, user)) {
+    throw new ValidationError('grant.message.user (agent) must be distinct from grant.message.sponsor.');
+  }
+  const policyId = assertBytes32(m.policyId, 'grant.message.policyId');
+  if (/^0x0+$/.test(policyId)) {
+    throw new ValidationError('grant.message.policyId must not be zero.');
+  }
+  const target = assertNonZeroAddress(m.target, 'grant.message.target');
+  assertSelector(m.selector, 'grant.message.selector');
+  const entryPoint = assertNonZeroAddress(m.entryPoint, 'grant.message.entryPoint');
+  const paymaster = assertNonZeroAddress(m.paymaster, 'grant.message.paymaster');
+  for (const [label, protectedAddress] of [
+    ['the agent account', user],
+    ['the sponsor', sponsor],
+    ['the paymaster', paymaster],
+    ['the EntryPoint', entryPoint],
+    ['the ScopedAuthorization contract', verifyingContract],
+  ] as const) {
+    if (sameAddress(target, protectedAddress)) {
+      throw new ValidationError(
+        `Grant target ${target} is ${label}; an agent grant must name an application contract.`,
+      );
+    }
+  }
+  assertUint256(assertPositiveBigint(m.maxCost, 'grant.message.maxCost'), 'grant.message.maxCost');
+  assertUint256(m.nonce, 'grant.message.nonce');
+  assertUint256(assertPositiveBigint(m.expiry, 'grant.message.expiry'), 'grant.message.expiry');
+  const recomputed = hashTypedData({
+    domain: grant.domain,
+    types: AGENT_SCOPED_GRANT_TYPES,
+    primaryType: 'ScopedSponsorship',
+    message: m,
+  });
+  if (recomputed.toLowerCase() !== grant.digest.toLowerCase()) {
+    throw new ValidationError(
+      'grant.digest does not match the EIP-712 digest of grant.domain + grant.message: ' +
+        'the grant record was altered after it was built, so no bound derived from it can be trusted. ' +
+        'Rebuild the grant with buildAgentScopedGrant.',
+      { details: { digest: grant.digest, recomputed } },
+    );
+  }
+}
+
+function assertOptionalBoolean(value: boolean | undefined, name: string): boolean | undefined {
+  if (value !== undefined && typeof value !== 'boolean') {
+    throw new ValidationError(`${name} must be a boolean when supplied, got ${typeof value}.`);
+  }
+  return value;
+}
+
+/**
  * Build a sponsor -> agent scoped grant: the exact EIP-712 payload
  * binding chain (domain), EntryPoint, paymaster, policy, target,
  * selector, expiry, nonce, and cumulative maxCost to this agent.
@@ -964,8 +1052,9 @@ export function verifyAgentGrantBinding(
   grant: AgentScopedGrant,
   expected: AgentGrantBindingExpectation,
 ): AgentGrantBindingCheck {
-  if (grant === null || typeof grant !== 'object' || grant.message === undefined || grant.domain === undefined) {
-    throw new ValidationError('verifyAgentGrantBinding expects a grant built by buildAgentScopedGrant.');
+  assertGrantShape(grant, 'verifyAgentGrantBinding');
+  if (expected === null || typeof expected !== 'object') {
+    throw new ValidationError('verifyAgentGrantBinding expects an expectation object.');
   }
   const mismatches: AgentGrantBindingMismatch[] = [];
   const checkAddress = (field: string, actual: Address, want: Address | undefined): void => {
@@ -1117,9 +1206,7 @@ export function buildAgentBudgetView(args: AgentBudgetViewArgs): AgentBudgetView
     throw new ValidationError('buildAgentBudgetView expects an args object.');
   }
   const grant = args.grant;
-  if (grant === null || typeof grant !== 'object' || grant.message === undefined) {
-    throw new ValidationError('buildAgentBudgetView expects a grant built by buildAgentScopedGrant.');
-  }
+  assertGrantShape(grant, 'buildAgentBudgetView');
   const nowSeconds = assertNonNegativeBigint(args.nowSeconds, 'nowSeconds');
   const userSpentWei = assertNonNegativeBigint(args.userSpentWei, 'userSpentWei');
   const reservedWei =
@@ -1127,8 +1214,10 @@ export function buildAgentBudgetView(args: AgentBudgetViewArgs): AgentBudgetView
       ? 0n
       : assertNonNegativeBigint(args.reservedWei, 'reservedWei');
   const { message } = grant;
-  const registered = args.registered ?? true;
-  const revoked = args.revoked ?? false;
+  // A truthy non-boolean ("false", 1) must not silently read as a
+  // live, unrevoked grant: registration state is safety input.
+  const registered = assertOptionalBoolean(args.registered, 'registered') ?? true;
+  const revoked = assertOptionalBoolean(args.revoked, 'revoked') ?? false;
   const expired = nowSeconds > message.expiry;
   const cumulativeRemainingWei =
     message.maxCost > userSpentWei ? message.maxCost - userSpentWei : 0n;
@@ -1147,20 +1236,88 @@ export function buildAgentBudgetView(args: AgentBudgetViewArgs): AgentBudgetView
 
   const unknownBounds: string[] = [];
   const bounds: bigint[] = [availableAfterReservationsWei];
+  const policyWarnings: string[] = [];
+  // Validate policySpentWei whenever supplied, even if the budget
+  // turns out unlimited: malformed evidence is never silently ignored.
+  const policySpentWei =
+    args.policySpentWei === undefined
+      ? undefined
+      : assertNonNegativeBigint(args.policySpentWei, 'policySpentWei');
   if (args.policy === undefined) {
     unknownBounds.push('policy per-tx cap', 'policy per-user cap', 'sponsor budget');
   } else {
     const policy = args.policy;
-    if (policy.maxSpendPerTx > 0n) bounds.push(policy.maxSpendPerTx);
-    if (policy.perUserCap > 0n) {
-      bounds.push(policy.perUserCap > userSpentWei ? policy.perUserCap - userSpentWei : 0n);
+    if (policy === null || typeof policy !== 'object') {
+      throw new ValidationError('policy must be a Policy object when supplied.');
     }
-    if (policy.sponsorBudget > 0n) {
-      if (args.policySpentWei === undefined) {
+    // The policy must be THE policy the grant binds. Bounds read from
+    // a different policy (wrong id/sponsor/paymaster) would state a
+    // next-operation ceiling the sponsor never authorized.
+    if (assertBytes32(policy.policyId, 'policy.policyId').toLowerCase() !== message.policyId.toLowerCase()) {
+      throw new ValidationError(
+        `policy.policyId ${policy.policyId} does not match grant policyId ${message.policyId}; refusing to derive bounds from a different policy.`,
+      );
+    }
+    if (!sameAddress(assertNonZeroAddress(policy.sponsor, 'policy.sponsor'), message.sponsor)) {
+      throw new ValidationError('policy.sponsor does not match the grant sponsor; refusing mismatched policy bounds.');
+    }
+    if (!sameAddress(assertNonZeroAddress(policy.paymaster, 'policy.paymaster'), message.paymaster)) {
+      throw new ValidationError('policy.paymaster does not match the grant paymaster; refusing mismatched policy bounds.');
+    }
+    // A negative or non-bigint cap is malformed evidence, NOT
+    // "unlimited": treating it as 0/unlimited would drop the bound
+    // and overstate the effective next-operation ceiling.
+    const maxSpendPerTx = assertUint256(policy.maxSpendPerTx, 'policy.maxSpendPerTx');
+    const perUserCap = assertUint256(policy.perUserCap, 'policy.perUserCap');
+    const sponsorBudget = assertUint256(policy.sponsorBudget, 'policy.sponsorBudget');
+    const policyExpiry = assertUint256(policy.expiry, 'policy.expiry');
+    if (typeof policy.requiresReservation !== 'boolean') {
+      throw new ValidationError(
+        `policy.requiresReservation must be a boolean, got ${typeof policy.requiresReservation}; the race posture is never guessed.`,
+      );
+    }
+    if (!POLICY_STATUS_NAMES.includes(policy.status)) {
+      throw new ValidationError(`policy.status must be one of ${POLICY_STATUS_NAMES.join('/')}, got: ${String(policy.status)}.`);
+    }
+    if (!Array.isArray(policy.allowedTargets) || !Array.isArray(policy.allowedSelectors)) {
+      throw new ValidationError('policy.allowedTargets and policy.allowedSelectors must be arrays.');
+    }
+    const allowedTargets = policy.allowedTargets.map((t, i) =>
+      assertNonZeroAddress(t, `policy.allowedTargets[${i}]`),
+    );
+    const allowedSelectors = policy.allowedSelectors.map((sel, i) =>
+      assertSelector(sel, `policy.allowedSelectors[${i}]`),
+    );
+    if (policy.status !== 'ACTIVE') {
+      bounds.push(0n);
+      policyWarnings.push(
+        `Policy status is ${policy.status}, not ACTIVE: sponsorship under it does not validate, so the effective next-operation ceiling is 0 whatever the grant budget says.`,
+      );
+    }
+    if (policyExpiry !== 0n && nowSeconds > policyExpiry) {
+      bounds.push(0n);
+      policyWarnings.push(
+        `Policy expired at ${policyExpiry.toString()} (now ${nowSeconds.toString()}): the grant dies with its policy, so the effective next-operation ceiling is 0.`,
+      );
+    }
+    if (
+      !allowedTargets.some((t) => sameAddress(t, message.target)) ||
+      !allowedSelectors.some((sel) => sel === message.selector.toLowerCase())
+    ) {
+      bounds.push(0n);
+      policyWarnings.push(
+        'Grant target/selector is outside the supplied policy allowlists (scope outside policy): no operation under this grant validates against this policy, so the effective next-operation ceiling is 0.',
+      );
+    }
+    if (maxSpendPerTx > 0n) bounds.push(maxSpendPerTx);
+    if (perUserCap > 0n) {
+      bounds.push(perUserCap > userSpentWei ? perUserCap - userSpentWei : 0n);
+    }
+    if (sponsorBudget > 0n) {
+      if (policySpentWei === undefined) {
         unknownBounds.push('sponsor budget remaining (policySpentWei not supplied)');
       } else {
-        const policySpentWei = assertNonNegativeBigint(args.policySpentWei, 'policySpentWei');
-        bounds.push(policy.sponsorBudget > policySpentWei ? policy.sponsorBudget - policySpentWei : 0n);
+        bounds.push(sponsorBudget > policySpentWei ? sponsorBudget - policySpentWei : 0n);
       }
     }
   }
@@ -1181,7 +1338,7 @@ export function buildAgentBudgetView(args: AgentBudgetViewArgs): AgentBudgetView
         ? 'WARNING: this policy does not require pre-reservation. Concurrent agent operations each validate against the same remaining budget, so N parallel operations can collectively settle up to roughly N x the per-tx cap before the cumulative ledger catches up. Serialize agent operations, or move the agent to a requiresReservation policy, before relying on the cumulative ceiling under concurrency.'
         : 'Policy not supplied: whether concurrent operations must pre-reserve is unknown. Do not assume the cumulative ceiling is race-safe until requiresReservation is read from the policy.';
 
-  const warnings: string[] = [];
+  const warnings: string[] = [...policyWarnings];
   if (reservedWei > cumulativeRemainingWei) {
     warnings.push(
       'Live reservations exceed the remaining cumulative budget: in-flight operations may settle into an exhausted grant (settlement is charged; the grant ceiling binds validation/quota, not already-validated operations).',
@@ -1265,11 +1422,18 @@ export interface AgentGrantRevocationArgs {
 export function planAgentGrantRevocation(
   args: AgentGrantRevocationArgs,
 ): AgentGrantCallDescriptor {
-  if (args === null || typeof args !== 'object' || args.grant?.message === undefined) {
+  if (args === null || typeof args !== 'object') {
     throw new ValidationError('planAgentGrantRevocation expects { grant, mode }.');
   }
+  assertGrantShape(args.grant, 'planAgentGrantRevocation');
   const { grant } = args;
   const caller = args.caller ?? 'sponsor';
+  if (caller !== 'sponsor' && caller !== 'admin') {
+    throw new ValidationError(
+      `Unknown revocation caller: ${String(args.caller)} (expected 'sponsor' or 'admin'); ` +
+        'the required-caller descriptor is never guessed.',
+    );
+  }
   const contractAddress = grant.domain.verifyingContract;
   const inFlight =
     'Operations already validated/included before the revocation lands can still settle and be charged; revocation binds the NEXT validation. Check live reservations and recent UserOps after revoking.';
@@ -1342,9 +1506,10 @@ export function planAgentGrantExpiry(args: {
   /** Renew when this many seconds (or fewer) remain. Default 86400. */
   renewBeforeSeconds?: bigint;
 }): AgentGrantExpiryPlan {
-  if (args === null || typeof args !== 'object' || args.grant?.message === undefined) {
+  if (args === null || typeof args !== 'object') {
     throw new ValidationError('planAgentGrantExpiry expects { grant, nowSeconds }.');
   }
+  assertGrantShape(args.grant, 'planAgentGrantExpiry');
   const nowSeconds = assertNonNegativeBigint(args.nowSeconds, 'nowSeconds');
   const renewBeforeSeconds =
     args.renewBeforeSeconds === undefined
@@ -1502,6 +1667,10 @@ export function buildAgentAuditRecord(args: BuildAgentAuditRecordArgs): AgentAud
       ? { operatorAddress: identity.operatorAddress }
       : {}),
   });
+  assertBytes32(identity.identityDigest, 'identity.identityDigest');
+  if (args.note !== undefined && typeof args.note !== 'string') {
+    throw new ValidationError('note must be a string when supplied.');
+  }
   const recordedAtSeconds = assertNonNegativeBigint(args.recordedAtSeconds, 'recordedAtSeconds');
   const grant = args.grant;
   if (grant !== undefined) {
@@ -1514,6 +1683,12 @@ export function buildAgentAuditRecord(args: BuildAgentAuditRecordArgs): AgentAud
   let operation: AgentAuditRecord['operation'] = null;
   if (args.operation !== undefined) {
     const op = args.operation;
+    if (op === null || typeof op !== 'object') {
+      throw new ValidationError('operation must be an object when supplied.');
+    }
+    if (op.outcome !== undefined && typeof op.outcome !== 'string') {
+      throw new ValidationError('operation.outcome must be a string when supplied.');
+    }
     const target = assertNonZeroAddress(op.target, 'operation.target');
     const selector = assertSelector(op.selector, 'operation.selector');
     operation = {

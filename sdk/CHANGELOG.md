@@ -1,5 +1,22 @@
 # Changelog — `gaspass-sdk`
 
+## 0.1.18 — 2026-12-12
+
+- Agent-grant record integrity: `buildAgentBudgetView`,
+  `planAgentGrantRevocation`, `planAgentGrantExpiry`,
+  `verifyAgentGrantBinding` and `buildAgentAuditRecord` now
+  re-validate the grant object and recompute its EIP-712 digest —
+  a record altered after `buildAgentScopedGrant` (e.g. an inflated
+  `maxCost`) is refused instead of deriving bounds from it.
+  Negative policy caps are malformed evidence, never "unlimited"
+  (previously the bound was dropped and the effective
+  next-operation ceiling overstated); bounds from a policy whose
+  id/sponsor/paymaster does not match the grant are refused; a
+  paused, expired or out-of-allowlist policy zeroes the effective
+  ceiling with a warning; truthy non-booleans for
+  registered/revoked/requiresReservation and unknown revocation
+  callers throw `ValidationError`.
+
 ## 0.1.17 — 2026-12-12
 
 - Quota-cap guard integrity: `assessQuotaCapChange` no longer

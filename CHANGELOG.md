@@ -1,5 +1,37 @@
 # CHANGELOG — GasPass
 
+## Round 20 proactive improvement + npm 0.1.18 (2026-12-12)
+
+- **Gap hunt:** Gmail — still no organizer reply (only the sent
+  willPay/Track 1 request and npm publish notices). Competitor web
+  check: hosted AA providers (Alchemy/Pimlico/ZeroDev/Openfort)
+  compete on session keys + scoped agent authorization + audit —
+  GasPass's agent-scoped grant is the matching surface, and its
+  record-integrity was the highest-value gap in our own SDK:
+  `buildAgentBudgetView` treated negative policy caps as unlimited
+  (dropping the bound and overstating the effective next-operation
+  ceiling), derived bounds from a policy the grant does not bind,
+  ignored paused/expired/out-of-allowlist policy state, accepted
+  truthy non-booleans for registration/reservation state, and every
+  view/plan/audit helper trusted a grant object whose message no
+  longer matched its EIP-712 digest. `planAgentGrantRevocation`
+  silently mapped an unknown caller to sponsor.
+- **Fix (SDK):** all grant consumers re-validate the grant record
+  and recompute the EIP-712 digest (tampered records refused);
+  negative/non-bigint caps, mismatched policy id/sponsor/paymaster,
+  non-boolean state and unknown revocation callers throw
+  `ValidationError`; a paused, expired or out-of-allowlist policy
+  zeroes the effective ceiling with an explicit warning. +6 SDK
+  tests (566 -> 572).
+- **`gaspass-sdk` v0.1.18** published on npm as latest
+  (owner-approved patch; SDK changed), registry-verified +
+  clean-install smoke (152 value exports; digest-tampered grant
+  and negative policy cap both refused from the registry
+  tarball; installed bin --help exit 0; tarball CDN lagged
+  metadata by ~5 min after the 202 publish accept). Counts:
+  Foundry **1,891/0/0**, SDK **572/572**, app **1,119/1,119**, demo v6. No form submission,
+  email, spend or deployment.
+
 ## Round 19 proactive improvement + npm 0.1.17 (2026-12-12)
 
 - **Gap hunt:** Gmail — no organizer reply yet (`from:pharos.xyz`

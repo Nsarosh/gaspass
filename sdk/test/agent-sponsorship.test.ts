@@ -439,6 +439,83 @@ describe('audit trail (sponsor -> agent -> operation)', () => {
   });
 });
 
+describe('grant-record integrity (tampered/malformed evidence fails closed)', () => {
+  it('refuses a grant whose message no longer matches its EIP-712 digest', () => {
+    const g = grant();
+    const tampered = { ...g, message: { ...g.message, maxCost: BUDGET * 100n } };
+    expect(() => buildAgentBudgetView({ grant: tampered, nowSeconds: NOW, userSpentWei: 0n }))
+      .toThrow(/digest does not match/);
+    expect(() => planAgentGrantRevocation({ grant: tampered, mode: 'revoke' }))
+      .toThrow(/digest does not match/);
+    expect(() => verifyAgentGrantBinding(tampered, {})).toThrow(/digest does not match/);
+  });
+
+  it('refuses negative caps instead of treating them as unlimited', () => {
+    expect(() => buildAgentBudgetView({
+      grant: grant(), nowSeconds: NOW, userSpentWei: 0n,
+      policy: policy({ maxSpendPerTx: -1n }),
+    })).toThrow(ValidationError);
+    expect(() => buildAgentBudgetView({
+      grant: grant(), nowSeconds: NOW, userSpentWei: 0n,
+      policy: policy({ perUserCap: -1n, sponsorBudget: -1n }),
+    })).toThrow(ValidationError);
+  });
+
+  it('refuses bounds from a different policy than the grant binds', () => {
+    const otherId = `0x${'cd'.repeat(32)}` as Hex;
+    expect(() => buildAgentBudgetView({
+      grant: grant(), nowSeconds: NOW, userSpentWei: 0n,
+      policy: policy({ policyId: otherId }),
+    })).toThrow(/different policy/);
+    expect(() => buildAgentBudgetView({
+      grant: grant(), nowSeconds: NOW, userSpentWei: 0n,
+      policy: policy({ sponsor: OTHER }),
+    })).toThrow(/does not match the grant sponsor/);
+  });
+
+  it('paused / expired / out-of-allowlist policy zeroes the effective ceiling with a warning', () => {
+    const paused = buildAgentBudgetView({
+      grant: grant(), nowSeconds: NOW, userSpentWei: 0n,
+      policy: policy({ status: 'PAUSED' }), policySpentWei: 0n, dailySpendRemainingWei: BUDGET,
+    });
+    expect(paused.budget.effectiveMaxNextOperationWei).toBe(0n);
+    expect(paused.warnings.join(' ')).toMatch(/not ACTIVE/);
+    const expiredPolicy = buildAgentBudgetView({
+      grant: grant(), nowSeconds: NOW, userSpentWei: 0n,
+      policy: policy({ expiry: NOW - 1n }), policySpentWei: 0n, dailySpendRemainingWei: BUDGET,
+    });
+    expect(expiredPolicy.budget.effectiveMaxNextOperationWei).toBe(0n);
+    expect(expiredPolicy.warnings.join(' ')).toMatch(/Policy expired/);
+    const outOfScope = buildAgentBudgetView({
+      grant: grant(), nowSeconds: NOW, userSpentWei: 0n,
+      policy: policy({ allowedTargets: [OTHER] }), policySpentWei: 0n, dailySpendRemainingWei: BUDGET,
+    });
+    expect(outOfScope.budget.effectiveMaxNextOperationWei).toBe(0n);
+    expect(outOfScope.warnings.join(' ')).toMatch(/outside the supplied policy allowlists/);
+  });
+
+  it('truthy non-booleans and unknown revocation callers are refused, never guessed', () => {
+    expect(() => buildAgentBudgetView({
+      grant: grant(), nowSeconds: NOW, userSpentWei: 0n,
+      registered: 'false' as unknown as boolean,
+    })).toThrow(/registered must be a boolean/);
+    expect(() => buildAgentBudgetView({
+      grant: grant(), nowSeconds: NOW, userSpentWei: 0n,
+      policy: policy({ requiresReservation: 'yes' as unknown as boolean }),
+    })).toThrow(/requiresReservation must be a boolean/);
+    expect(() => planAgentGrantRevocation({
+      grant: grant(), mode: 'cancel-nonce', caller: 'nobody' as unknown as 'sponsor',
+    })).toThrow(/Unknown revocation caller/);
+  });
+
+  it('malformed policySpentWei is refused even when the budget is unlimited', () => {
+    expect(() => buildAgentBudgetView({
+      grant: grant(), nowSeconds: NOW, userSpentWei: 0n,
+      policy: policy({ sponsorBudget: 0n }), policySpentWei: -1n,
+    })).toThrow(ValidationError);
+  });
+});
+
 describe('ai-agent-dapp example (offline deterministic)', () => {
   it('runs the full workflow with exact budget arithmetic and no tx', () => {
     const summary = runAiAgentDappExample();
