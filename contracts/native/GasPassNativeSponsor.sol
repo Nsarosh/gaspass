@@ -48,10 +48,18 @@ import {ISponsor, ISponsorRegistryView} from "./ISponsor.sol";
 ///         records that the node calls `willPay` as the sender, so by
 ///         default only `msg.sender == ctx.sender` may consume. The
 ///         owner may instead set `protocolCaller` to the confirmed
-///         protocol/registry caller address, after which that caller
-///         (and only it, plus the sender itself) may consume. Anyone may
-///         preview via `checkPayment`. This stops a stranger draining
-///         another sender's ledger budget by replaying their context.
+///         protocol/registry caller address. Once that model is
+///         confirmed the owner should also set
+///         `senderCallerAllowed = false` (protocol-only mode):
+///         otherwise the sender could call `willPay` directly and
+///         pre-burn a (nonce, budget) pair outside any real sponsored
+///         transaction, desyncing this ledger from the protocol-side
+///         locked balance. Disabling sender-calling without a
+///         protocolCaller, or clearing the protocolCaller while
+///         sender-calling is disabled, reverts — no configuration
+///         bricks `willPay` for every caller. Anyone may preview via
+///         `checkPayment`. This stops a stranger draining another
+///         sender's ledger budget by replaying their context.
 ///      6. REPLAY: a consumed (sender, nonce) pair can never consume
 ///         again, whatever calls/fee the replay carries. Nonces may be
 ///         consumed out of order (parallel submission), each exactly once.
@@ -117,6 +125,12 @@ contract GasPassNativeSponsor is ISponsor {
     ///         = sender-only consumption.
     address public protocolCaller;
 
+    /// @notice Whether the sender itself may consume via willPay.
+    ///         Default true (node-calls-as-sender model). Set false
+    ///         once a protocolCaller is confirmed, so consumption can
+    ///         only happen through the protocol path.
+    bool public senderCallerAllowed = true;
+
     /// @notice SponsorRegistry for read-only status helpers. Never read
     ///         inside the willPay/checkPayment decision (determinism).
     address public sponsorRegistry;
@@ -179,6 +193,7 @@ contract GasPassNativeSponsor is ISponsor {
     event SelectorCapSet(bytes4 indexed selector, uint256 cap);
     event SelectorCapCleared(bytes4 indexed selector);
     event ProtocolCallerSet(address indexed protocolCaller);
+    event SenderCallerAllowedSet(bool allowed);
     event SponsorRegistrySet(address indexed sponsorRegistry);
     event WillPayApproved(
         address indexed sender, uint64 indexed nonce, uint256 gasLimit, uint256 maxFeePerGas, uint256 reserve
@@ -196,6 +211,8 @@ contract GasPassNativeSponsor is ISponsor {
     error UnknownConsumption(address sender, uint64 nonce);
     error ConsumptionAlreadySettled(address sender, uint64 nonce);
     error RegistryNotSet();
+    error NoAuthorizedCaller();
+    error BatchLengthMismatch();
 
     modifier onlyOwner() {
         if (msg.sender != owner) revert NotOwner();
@@ -245,9 +262,27 @@ contract GasPassNativeSponsor is ISponsor {
     }
 
     function setProtocolCaller(address protocolCaller_) external onlyOwner {
-        // Zero is allowed: it restores sender-only consumption.
+        // Zero restores sender-only consumption — but only while
+        // sender-calling is allowed, else no caller could consume.
+        if (protocolCaller_ == address(0) && !senderCallerAllowed) revert NoAuthorizedCaller();
         protocolCaller = protocolCaller_;
         emit ProtocolCallerSet(protocolCaller_);
+    }
+
+    /// @notice Enable/disable direct sender consumption. Disabling
+    ///         requires a confirmed protocolCaller (protocol-only
+    ///         mode); see caller-model note 5 in the header.
+    function setSenderCallerAllowed(bool allowed) external onlyOwner {
+        if (!allowed && protocolCaller == address(0)) revert NoAuthorizedCaller();
+        senderCallerAllowed = allowed;
+        emit SenderCallerAllowedSet(allowed);
+    }
+
+    /// @notice ERC-165: advertises ISponsor so a registry/protocol
+    ///         probe can identify the interface. Generic surface
+    ///         only — not a claim about any Pharos probing behaviour.
+    function supportsInterface(bytes4 interfaceId) external pure returns (bool) {
+        return interfaceId == 0x01ffc9a7 || interfaceId == type(ISponsor).interfaceId;
     }
 
     function setSponsorRegistry(address sponsorRegistry_) external onlyOwner {
@@ -286,6 +321,23 @@ contract GasPassNativeSponsor is ISponsor {
         ledger.remaining += amount;
         ledger.grantedTotal += amount;
         emit SenderBudgetGranted(sender, amount, ledger.remaining);
+    }
+
+    /// @notice Atomic batch grant for registration-day configuration
+    ///         (one transaction instead of one per sender). Any zero
+    ///         sender/amount reverts the whole batch.
+    function grantSenderBudgets(address[] calldata senders, uint256[] calldata amounts) external onlyOwner {
+        if (senders.length != amounts.length) revert BatchLengthMismatch();
+        for (uint256 i = 0; i < senders.length; i++) {
+            address sender = senders[i];
+            uint256 amount = amounts[i];
+            if (sender == address(0)) revert ZeroAddress();
+            if (amount == 0) revert ZeroAmount();
+            SenderLedger storage ledger = _senders[sender];
+            ledger.remaining += amount;
+            ledger.grantedTotal += amount;
+            emit SenderBudgetGranted(sender, amount, ledger.remaining);
+        }
     }
 
     function revokeSenderBudget(address sender) external onlyOwner {
@@ -488,16 +540,17 @@ contract GasPassNativeSponsor is ISponsor {
     }
 
     /// @inheritdoc ISponsor
-    /// @dev Caller model: only the sender itself, or the owner-confirmed
-    ///      `protocolCaller`, may consume. Any other caller gets false
+    /// @dev Caller model: the sender itself (unless the owner disabled
+    ///      sender-calling for protocol-only mode), or the
+    ///      owner-confirmed `protocolCaller`, may consume. Any other caller gets false
     ///      with no state change (and no event carrying a fake decision:
     ///      the rejection is logged with the preview decision if the
     ///      context is otherwise invalid, else the local replay code is
     ///      NOT reused — see WillPayRejected decision semantics below).
     function willPay(PaymentContext calldata ctx) external override returns (bool approved) {
         (uint8 decision, uint256 reserve,) = checkPayment(ctx);
-        bool callerAuthorized =
-            msg.sender == ctx.sender || (protocolCaller != address(0) && msg.sender == protocolCaller);
+        bool callerAuthorized = (senderCallerAllowed && msg.sender == ctx.sender)
+            || (protocolCaller != address(0) && msg.sender == protocolCaller);
         if (!callerAuthorized || decision != DECISION_APPROVED) {
             // For an unauthorized caller with an otherwise-approved
             // context, log decision 6 (invalid request: the request is
