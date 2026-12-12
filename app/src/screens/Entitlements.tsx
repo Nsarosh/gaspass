@@ -8,7 +8,7 @@
 import { useMemo } from 'react';
 import { NoQueryError, useLoad } from '../hooks';
 import { formatCountdown, formatTimestamp, shortAddress } from '../format';
-import { Badge, Card, CardHead, CopyButton, ErrorCard, SkeletonCard } from '../components/ui';
+import { Badge, Card, CardHead, CopyButton, EmptyState, ErrorCard, SkeletonCard } from '../components/ui';
 import { ProvenanceLine } from '../components/TrustStatus';
 import type { ScreenProps } from './common';
 
@@ -137,7 +137,12 @@ export function Entitlements({ adapter, query, refreshTick }: ScreenProps) {
             </Card>
           </div>
         </>
-      ) : null}
+      ) : (
+        <EmptyState
+          title="No entitlement read available"
+          body="The adapter returned no entitlement for this policy and user. Eligibility is UNKNOWN — never assume sponsorship would be allowed; check the policy ID and user address above, then Refresh."
+        />
+      )}
     </div>
   );
 }

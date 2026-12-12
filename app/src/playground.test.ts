@@ -7,7 +7,9 @@ import {
   PG_CHAIN_ID,
   PG_ENTRYPOINT,
   PG_ERROR_CATALOGUE,
+  PG_FORECAST_PRESETS,
   PG_PRESETS,
+  parseCapField,
   buildCapabilitySnippet,
   buildCurlSnippet,
   buildFetchSnippet,
@@ -120,14 +122,14 @@ check('catalogue has 9 entries, all explained',
   PG_ERROR_CATALOGUE.length === 9 && PG_ERROR_CATALOGUE.every((e) => e.fix.length > 10));
 
 /* --- presets: each produces its advertised outcome --- */
-check('8 presets', PG_PRESETS.length === 8);
+check('12 presets (8 Round 4 + 4 Round 7)', PG_PRESETS.length === 12);
 for (const p of PG_PRESETS) {
   const applied = p.apply(baseReq, baseCfg);
   const request = applied.rawMethod
     ? { ...buildRpcRequest(applied.request), method: applied.rawMethod }
     : buildRpcRequest(applied.request);
   const res = simulatePaymasterRpc(request, applied.config, NOW);
-  const expectOk = p.id.startsWith('valid-');
+  const expectOk = p.id.startsWith('valid-') || p.id === 'matching-context';
   check(`preset ${p.id} ${expectOk ? 'succeeds' : 'errors'}`, expectOk === ('result' in res));
 }
 
@@ -209,6 +211,39 @@ const opt3 = optimizerSim({
   current: { maxSpendPerTxWei: null, dailySpendLimitWei: null, perUserCapWei: null, sponsorBudgetWei: null },
 });
 check('zero run-rate warns instead of confident caps', opt3.warnings.some((w) => /zero/.test(w)));
+
+
+/* --- Round 7 S3: new RPC presets behave as labelled --- */
+const presetById = (id: string) => PG_PRESETS.find((p) => p.id === id)!;
+const runPreset = (id: string) => {
+  const a = presetById(id).apply(baseReq, baseCfg);
+  const req = buildRpcRequest(a.request);
+  return simulatePaymasterRpc(a.rawMethod ? { ...req, method: a.rawMethod } : req, a.config, NOW);
+};
+check('R7 matching-context preset succeeds', 'result' in runPreset('matching-context'));
+check('R7 decimal-chain preset = -32602 chainId', (() => { const r = runPreset('decimal-chain'); return 'error' in r && r.error.code === -32602 && /chainId/.test(r.error.message); })());
+check('R7 malformed-calldata preset = -32602 callData', (() => { const r = runPreset('malformed-calldata'); return 'error' in r && r.error.code === -32602 && /callData/.test(r.error.message); })());
+check('R7 malformed-nonce preset = -32602 nonce', (() => { const r = runPreset('malformed-nonce'); return 'error' in r && r.error.code === -32602 && /nonce/.test(r.error.message); })());
+check('R7 every preset id unique', new Set(PG_PRESETS.map((p) => p.id)).size === PG_PRESETS.length);
+
+/* --- Round 7 S3: forecast presets demonstrate their label --- */
+for (const p of PG_FORECAST_PRESETS) {
+  const f = p.fields;
+  const r = forecastSim({
+    depositWei: parsePhrsToWei(f.deposit)!,
+    opsPerDay: Number(f.opsPerDay),
+    meanCostPerOpWei: parsePhrsToWei(f.costPerOp)!,
+    growthBpsPerDay: Math.round(Number(f.growthPct) * 100),
+    horizonDays: Number(f.horizon),
+  });
+  check(`R7 forecast preset ${p.id} status=${p.expectedStatus}`, r.status === p.expectedStatus);
+}
+check('R7 forecast preset ids unique', new Set(PG_FORECAST_PRESETS.map((p) => p.id)).size === PG_FORECAST_PRESETS.length);
+
+/* --- Round 7 S3: cap parsing never collapses invalid to unlimited --- */
+check('R7 blank cap = unlimited', parseCapField('  ').kind === 'unlimited');
+check('R7 valid cap = capped wei', (() => { const c = parseCapField('0.5'); return c.kind === 'capped' && c.wei === 500_000_000_000_000_000n; })());
+check('R7 typo cap = invalid, NOT unlimited', parseCapField('0.5 PHRS').kind === 'invalid' && parseCapField('-1').kind === 'invalid' && parseCapField('1e3').kind === 'invalid');
 
 console.log(`playground: ${passed} passed, ${failed} failed`);
 if (failed) throw new Error(failed + ' playground test(s) failed');

@@ -679,9 +679,11 @@ export function formatSponsorRiskAssessment(a: SponsorRiskAssessment): string {
 /*   when history is unavailable (live, no indexer) it stays UNKNOWN  */
 /*   — the defender failure-rate read is failures/second truncated    */
 /*   to an integer and is NOT turned into a percentage.               */
-/* - settlement integrity has no per-op reconciliation source on      */
-/*   this screen, so it stays UNKNOWN here (the SDK function judges   */
-/*   it when a caller supplies reconciled/mismatched counts).         */
+/* - settlement integrity is judged from Settled reservation records  */
+/*   when a reservation source exists (demo today; live returns       */
+/*   unavailable — no reservation contract/indexer), using the exact  */
+/*   contract identities. The aggregate I1 deposit residue is shown   */
+/*   as corroboration only and is NEVER converted into per-op counts. */
 /* - demo reads are labelled demo and get no freshness claim: sample  */
 /*   data was not observed at any time.                               */
 /* ------------------------------------------------------------------ */
@@ -709,6 +711,38 @@ export interface SponsorRiskReads {
   spendRateWeiPerSecond: bigint | null;
   /** Transaction history statuses; null when unavailable (no indexer). */
   historyStatuses: readonly string[] | null;
+  /**
+   * Reservation records for the queried policy; null when the source
+   * is unavailable/unread (live today). Only Settled records judge
+   * settlement integrity — Pending/Reserved/Released/Failed records
+   * have not settled and are excluded, never counted as reconciled.
+   */
+  reservations?:
+    | readonly {
+        status: string;
+        reservedAmount: bigint;
+        settledAmount: bigint;
+        releasedAmount: bigint;
+        shortfall: bigint;
+        settlementFailed: boolean;
+      }[]
+    | null;
+  /**
+   * Aggregate I1 accounting (expectedDeposit vs EntryPoint deposit).
+   * Corroborating evidence for settlement integrity only: a residue
+   * is one aggregate number, so it is reported verbatim and never
+   * turned into reconciled/mismatched op counts.
+   */
+  i1?: { status: string; residueWei: bigint } | null;
+  /**
+   * Defender getFailureRate read (integer-truncated failures/second
+   * over `windowSeconds`). Reported as corroboration for the
+   * failure-rate indicator; without an attempt denominator it cannot
+   * judge the percentage, so it never replaces history evidence.
+   * Note the truncation floor: 0 over 3600s means "<3600 failures in
+   * the window", not "no failures".
+   */
+  failureRate?: { perSecond: bigint; windowSeconds: bigint } | null;
   /** When the live reads were checked (unix seconds); null in demo. */
   observedAtSeconds: bigint | null;
   nowSeconds: bigint;
@@ -721,7 +755,32 @@ export function sponsorRiskFromReads(reads: SponsorRiskReads): SponsorRiskAssess
     history === null
       ? null
       : BigInt(history.filter((s) => s !== 'included').length);
-  return assessSponsorRisk({
+  // Settlement integrity from Settled reservations, exact identities:
+  // settled + released == reserved (normal), or reserved + shortfall
+  // == settled with nothing released (under-reserved). A Settled
+  // record breaking both, or flagged settlementFailed, is mismatched.
+  let reconciledOps: bigint | null = null;
+  let mismatchedOps: bigint | null = null;
+  if (reads.reservations != null) {
+    let reconciled = 0n;
+    let mismatched = 0n;
+    for (const r of reads.reservations) {
+      if (r.status !== 'Settled') continue;
+      const identityHolds =
+        !r.settlementFailed &&
+        ((r.shortfall === 0n && r.settledAmount + r.releasedAmount === r.reservedAmount) ||
+          (r.shortfall > 0n &&
+            r.releasedAmount === 0n &&
+            r.reservedAmount + r.shortfall === r.settledAmount));
+      if (identityHolds) reconciled += 1n;
+      else mismatched += 1n;
+    }
+    // Zero Settled records is no evidence (0/0 stays UNKNOWN in
+    // assessSponsorRisk), not a clean bill of health.
+    reconciledOps = reconciled;
+    mismatchedOps = mismatched;
+  }
+  const assessment = assessSponsorRisk({
     paymasterLive: reads.paymaster?.isLive ?? null,
     paymasterPaused: reads.paymaster?.paused ?? null,
     depositWei: reads.paymaster?.deposit ?? null,
@@ -739,13 +798,46 @@ export function sponsorRiskFromReads(reads: SponsorRiskReads): SponsorRiskAssess
       reads.defender.state === 'present' ? reads.defender.spendRateThreshold : null,
     failedAttempts: failed,
     totalAttempts: history === null ? null : BigInt(history.length),
-    // No per-op reconciliation source on this screen: stays UNKNOWN.
-    reconciledOps: null,
-    mismatchedOps: null,
+    reconciledOps,
+    mismatchedOps,
     observedAtSeconds: demo ? null : reads.observedAtSeconds,
     nowSeconds: reads.nowSeconds,
     provenance: demo
       ? { source: 'demo sample reads', detail: 'invented sample data — not observed on any chain' }
       : { source: 'on-chain reads', detail: 'adapter reads this refresh (Security Center)' },
   });
+  // Corroborating reads that cannot judge an indicator on their own
+  // are appended to that indicator's explanation verbatim, so the
+  // panel shows every read that was attempted and exactly why it did
+  // or did not move the level. Levels/completeness are untouched.
+  const enrich = (id: SponsorRiskIndicatorId, extra: string) => {
+    const ind = assessment.indicators.find((i) => i.id === id);
+    if (ind) ind.explanation = `${ind.explanation} ${extra}`;
+  };
+  if (reads.i1 != null) {
+    enrich(
+      'settlement-integrity',
+      `Aggregate I1 corroboration (${demo ? 'DEMO' : 'live read'}): expectedDeposit − EntryPoint deposit residue ${reads.i1.residueWei.toString()} wei, status ${reads.i1.status}. ` +
+        (reads.reservations == null
+          ? 'No per-op reservation source is available, so this aggregate residue does not judge the per-op mismatch rate — it is not converted into op counts.'
+          : 'The level above is judged from the Settled reservation identities; this aggregate residue is shown alongside, not merged into the count.'),
+    );
+  } else if (reads.reservations == null) {
+    enrich(
+      'settlement-integrity',
+      'No reservation source was read for this policy (live: no reservation contract/indexer), and no I1 aggregate was supplied.',
+    );
+  }
+  if (reads.failureRate != null) {
+    const { perSecond, windowSeconds } = reads.failureRate;
+    enrich(
+      'failure-rate',
+      `Defender getFailureRate read: ${perSecond.toString()} failures/s (integer-truncated over ${windowSeconds.toString()}s` +
+        (perSecond === 0n
+          ? ` — truncation floor: this means fewer than ${windowSeconds.toString()} failures in the window, not zero failures`
+          : ` — at least ${(perSecond * windowSeconds).toString()} failures in the window`) +
+        '). Without an attempt denominator it cannot judge the failure percentage, so it corroborates but never replaces history evidence.',
+    );
+  }
+  return assessment;
 }

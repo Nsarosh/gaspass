@@ -131,5 +131,53 @@ const unlimited = sponsorRiskFromReads({
 check('builder unlimited budget utilization UNKNOWN',
   byId(unlimited, 'budget-utilization').level === 'unknown');
 
+
+// Round 7 S3: live-wiring completeness (reservations / I1 / failure-rate)
+const baseReads = {
+  source: 'live' as const,
+  paymaster: { isLive: true, paused: false, deposit: 10_000n },
+  budget: { total: 10_000n, spent: 1_000n, reservedForQueriedUser: 1_000n, unlimited: false },
+  defender: { state: 'present' as const, halted: false, circuitBreakerTripped: false, spendRateThreshold: 100n },
+  spendRateWeiPerSecond: 10n,
+  historyStatuses: ['included', 'included', 'included', 'included'],
+  observedAtSeconds: 1_000n,
+  nowSeconds: 1_100n,
+};
+const settledOk = { status: 'Settled', reservedAmount: 112n, settledAmount: 92n, releasedAmount: 20n, shortfall: 0n, settlementFailed: false };
+const settledShortfall = { status: 'Settled', reservedAmount: 50n, settledAmount: 92n, releasedAmount: 0n, shortfall: 42n, settlementFailed: false };
+const settledBroken = { status: 'Settled', reservedAmount: 112n, settledAmount: 92n, releasedAmount: 19n, shortfall: 0n, settlementFailed: false };
+const pending = { status: 'Pending', reservedAmount: 90n, settledAmount: 0n, releasedAmount: 0n, shortfall: 0n, settlementFailed: false };
+
+const withRes = sponsorRiskFromReads({ ...baseReads, reservations: [settledOk, settledShortfall, pending] });
+check('R7 settled identities (normal + shortfall) judge settlement low, pending excluded',
+  byId(withRes, 'settlement-integrity').level === 'low');
+check('R7 complete evidence via reservations = overall low (8/8)',
+  withRes.overallLevel === 'low' && withRes.completeness.known === 8);
+const broken = sponsorRiskFromReads({ ...baseReads, reservations: [settledOk, settledBroken] });
+check('R7 broken settled identity = mismatched (elevated at 1/2 is critical>=10%... 50%)',
+  byId(broken, 'settlement-integrity').level === 'critical');
+const failedFlag = sponsorRiskFromReads({ ...baseReads, reservations: [{ ...settledOk, settlementFailed: true }] });
+check('R7 settlementFailed flag counts mismatched even if identity holds',
+  byId(failedFlag, 'settlement-integrity').level === 'critical');
+const noSettled = sponsorRiskFromReads({ ...baseReads, reservations: [pending] });
+check('R7 zero settled records = UNKNOWN, not healthy',
+  byId(noSettled, 'settlement-integrity').level === 'unknown');
+const i1Only = sponsorRiskFromReads({ ...baseReads, reservations: null, i1: { status: 'healthy', residueWei: 2517n } });
+check('R7 I1 aggregate alone never judges settlement (no fabricated counts)',
+  byId(i1Only, 'settlement-integrity').level === 'unknown' &&
+  byId(i1Only, 'settlement-integrity').explanation.includes('2517 wei') &&
+  byId(i1Only, 'settlement-integrity').explanation.includes('not converted into op counts'));
+const frZero = sponsorRiskFromReads({ ...baseReads, historyStatuses: null, failureRate: { perSecond: 0n, windowSeconds: 3600n } });
+check('R7 failure-rate 0/s explained as truncation floor, indicator stays UNKNOWN',
+  byId(frZero, 'failure-rate').level === 'unknown' &&
+  byId(frZero, 'failure-rate').explanation.includes('not zero failures'));
+const frHigh = sponsorRiskFromReads({ ...baseReads, historyStatuses: null, failureRate: { perSecond: 2n, windowSeconds: 3600n } });
+check('R7 failure-rate 2/s corroborates (>=7200) but still cannot judge %',
+  byId(frHigh, 'failure-rate').level === 'unknown' &&
+  byId(frHigh, 'failure-rate').explanation.includes('at least 7200 failures'));
+const frWithHistory = sponsorRiskFromReads({ ...baseReads, failureRate: { perSecond: 0n, windowSeconds: 3600n } });
+check('R7 history still judges failure-rate when both present',
+  byId(frWithHistory, 'failure-rate').level === 'low');
+
 console.log(`sponsorRisk: ${passed} passed, ${failed} failed`);
 if (failed) throw new Error(failed + ' sponsorRisk test(s) failed');

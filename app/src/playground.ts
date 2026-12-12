@@ -265,7 +265,75 @@ export const PG_PRESETS: readonly PgPreset[] = [
   { id: 'refused', label: 'Sponsor gate refuses', description: 'authorize() returns false (rate limit / app not allowlisted).', apply: (r, c) => ({ request: r, config: { ...c, authorize: false } }) },
   { id: 'zero-sender', label: 'Zero sender', description: 'userOperation.sender is the zero address.', apply: (r, c) => ({ request: { ...r, sender: ZERO_ADDRESS }, config: c }) },
   { id: 'unknown-method', label: 'Unknown method', description: 'A non-ERC-7677 method name.', apply: (r, c) => ({ request: r, config: c, rawMethod: 'pm_sponsorUserOperation' }) },
+  { id: 'matching-context', label: 'Matching context.policyId', description: 'context names exactly the pinned policy — accepted; the service still sponsors only its own policy.', apply: (r, c) => ({ request: { ...r, contextPolicyId: c.policyId }, config: c }) },
+  { id: 'decimal-chain', label: 'Decimal chainId', description: 'chainId sent as a decimal string (688689) instead of a hex quantity (0xa8231) — a classic wallet-integration bug.', apply: (r, c) => ({ request: { ...r, chainIdHex: String(PG_CHAIN_ID) }, config: c }) },
+  { id: 'malformed-calldata', label: 'Malformed callData', description: 'Odd-length / non-hex callData — shape validation refuses before any sponsorship decision.', apply: (r, c) => ({ request: { ...r, callDataHex: '0x123' }, config: c }) },
+  { id: 'malformed-nonce', label: 'Malformed nonce', description: 'Nonce sent as a decimal string instead of a hex quantity.', apply: (r, c) => ({ request: { ...r, nonceHex: '7' }, config: c }) },
 ];
+
+/* ---------------- forecast / optimizer scenario presets ------------ */
+/** Typed-assumption scenarios for sections 2+3. Every number is an
+ *  assumption the developer can edit; `expectedStatus` is pinned by
+ *  playground.test.ts against forecastSim so a preset can never
+ *  silently stop demonstrating what its label claims. */
+export interface PgForecastPreset {
+  id: string;
+  label: string;
+  description: string;
+  expectedStatus: ForecastResult['status'];
+  fields: {
+    deposit: string; opsPerDay: string; costPerOp: string;
+    growthPct: string; horizon: string; users: string; spent: string;
+    curPerTx: string; curDaily: string; curPerUser: string; curBudget: string;
+  };
+}
+
+export const PG_FORECAST_PRESETS: readonly PgForecastPreset[] = [
+  {
+    id: 'live-unit-scale', label: 'Live-unit scale',
+    description: 'Deposit and mean cost at the verified Atlantic unit scale (2 PHRS, ~0.0011 PHRS/op), steady 25 ops/day.',
+    expectedStatus: 'healthy',
+    fields: { deposit: '2', opsPerDay: '25', costPerOp: '0.0011', growthPct: '0', horizon: '30', users: '40', spent: '0.25', curPerTx: '', curDaily: '0.5', curPerUser: '', curBudget: '2' },
+  },
+  {
+    id: 'launch-spike', label: 'Launch spike',
+    description: 'Same deposit, 200 ops/day growing 5%/day — growth, not today\'s burn, exhausts the deposit inside the horizon.',
+    expectedStatus: 'critical',
+    fields: { deposit: '2', opsPerDay: '200', costPerOp: '0.0011', growthPct: '5', horizon: '30', users: '300', spent: '0.25', curPerTx: '0.01', curDaily: '', curPerUser: '', curBudget: '2' },
+  },
+  {
+    id: 'deposit-at-risk', label: 'Deposit at risk',
+    description: 'Nearly-spent budget: 0.2 PHRS left at 300 ops/day — exhaustion in days, optimizer caps bite immediately.',
+    expectedStatus: 'critical',
+    fields: { deposit: '0.2', opsPerDay: '300', costPerOp: '0.0011', growthPct: '0', horizon: '30', users: '80', spent: '1.8', curPerTx: '', curDaily: '', curPerUser: '', curBudget: '2' },
+  },
+  {
+    id: 'quiet-dapp', label: 'Quiet dApp',
+    description: 'Low volume (15 ops/day) on a 3 PHRS deposit — long runway; watch the optimizer still recommend caps.',
+    expectedStatus: 'healthy',
+    fields: { deposit: '3', opsPerDay: '15', costPerOp: '0.0009', growthPct: '0', horizon: '90', users: '12', spent: '0.05', curPerTx: '', curDaily: '', curPerUser: '', curBudget: '' },
+  },
+  {
+    id: 'no-burn', label: 'No burn (zero ops)',
+    description: 'Zero ops/day: the honest no-burn state — no exhaustion day is invented.',
+    expectedStatus: 'no-burn',
+    fields: { deposit: '2', opsPerDay: '0', costPerOp: '0.0011', growthPct: '0', horizon: '30', users: '40', spent: '0', curPerTx: '', curDaily: '', curPerUser: '', curBudget: '' },
+  },
+];
+
+/** Parse an optional cap field: blank = unlimited (0 on-chain),
+ *  a valid decimal = that cap, anything else = invalid. Invalid must
+ *  NEVER collapse to unlimited — that would mislabel a typo as the
+ *  most permissive possible policy (Round 7 S3 bug fix). */
+export type PgCapParse =
+  | { kind: 'unlimited' }
+  | { kind: 'capped'; wei: bigint }
+  | { kind: 'invalid' };
+export function parseCapField(raw: string): PgCapParse {
+  if (raw.trim() === '') return { kind: 'unlimited' };
+  const wei = parsePhrsToWei(raw);
+  return wei === null ? { kind: 'invalid' } : { kind: 'capped', wei };
+}
 
 /* ---------------- copyable code snippets --------------------------- */
 export function buildCurlSnippet(url: string, request: Record<string, unknown>): string {
