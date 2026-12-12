@@ -74,6 +74,11 @@ function Shell() {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [refreshTick, setRefreshTick] = useState(0);
+  // Mobile query-bar disclosure (improve2 S2): the three stacked
+  // fields were 307px at 360px before the screen title. <=760px they
+  // collapse behind a summary naming the inspected values (CSS keeps
+  // desktop always-open); values keep applying while collapsed.
+  const [queryOpen, setQueryOpen] = useState(false);
   const [lastRefresh, setLastRefresh] = useState<Date | null>(null);
   // Live mode starts from the configured default inspection values
   // (hosted build: singleton policy + public operator address) so
@@ -340,13 +345,23 @@ function Shell() {
           <span>
             <strong>DEMO ENVIRONMENT — sample data.</strong> Values here are fixed
             samples, not chain reads; no RPC connection is attempted (see the axes
-            above). A separate <em>historical</em> verified deployment record exists on{' '}
-            {VERIFIED_DEPLOYMENT_RECORD.network} (chain {VERIFIED_DEPLOYMENT_RECORD.chainId},
-            commit {VERIFIED_DEPLOYMENT_RECORD.commitShort}, VerifyDeployment{' '}
-            {VERIFIED_DEPLOYMENT_RECORD.result} — see Proof &amp; Verification); it does not
-            verify these sample values. Switch to live in Settings to read the chain.
-            Developer Hub and Proof &amp; Verification show the verified record in both
-            environments and are labelled as such.
+            above).
+            {/* Qualifier disclosure (improve2 S2): the full text below
+                is unchanged and stays in the DOM; only its default
+                visibility changes, so the mobile first screen reaches
+                product content instead of 244px of banner. */}
+            <details className="banner-more">
+              <summary>What this means — and the separate verified record</summary>
+              <span>
+                A separate <em>historical</em> verified deployment record exists on{' '}
+                {VERIFIED_DEPLOYMENT_RECORD.network} (chain {VERIFIED_DEPLOYMENT_RECORD.chainId},
+                commit {VERIFIED_DEPLOYMENT_RECORD.commitShort}, VerifyDeployment{' '}
+                {VERIFIED_DEPLOYMENT_RECORD.result} — see Proof &amp; Verification); it does not
+                verify these sample values. Switch to live in Settings to read the chain.
+                Developer Hub and Proof &amp; Verification show the verified record in both
+                environments and are labelled as such.
+              </span>
+            </details>
           </span>
         </div>
       ) : null}
@@ -393,7 +408,35 @@ function Shell() {
           Settings (no data) and on Developer Hub / Proof & Verification
           (documentation / evidence record — no adapter data). */}
       {route !== 'settings' && route !== 'developer' && route !== 'proof' && route !== 'notfound' ? (
-        <div className="query-bar" role="search" aria-label="Inspect policy, user, and stream">
+        <div
+          className={`query-bar${queryOpen ? ' query-open' : ''}`}
+          role="search"
+          aria-label="Inspect policy, user, and stream"
+        >
+          <div className="query-summary">
+            <span className="query-summary-text">
+              Policy{' '}
+              <span className="mono">{query.policyId ? `${query.policyId.slice(0, 10)}…${query.policyId.slice(-4)}` : 'not set'}</span>
+              {' · '}user{' '}
+              <span className="mono">{query.user ? `${query.user.slice(0, 10)}…${query.user.slice(-4)}` : 'not set'}</span>
+              {parsed.policyIdError || parsed.userError || parsed.streamIdError ? (
+                <span className="inline-error" role="alert">
+                  {' '}— an inspection value is invalid; open Edit to fix it.
+                </span>
+              ) : null}
+            </span>
+            <button
+              type="button"
+              className="btn"
+              aria-expanded={queryOpen}
+              aria-controls="query-fields"
+              aria-label={queryOpen ? 'Hide inspection fields' : 'Edit inspection values'}
+              onClick={() => setQueryOpen((o) => !o)}
+            >
+              {queryOpen ? 'Hide' : 'Edit'}
+            </button>
+          </div>
+          <div className="query-fields" id="query-fields">
           <div className="field">
             <label className="field-label" htmlFor="q-policy">Policy ID</label>
             <input
@@ -467,6 +510,7 @@ function Shell() {
               Load demo values
             </button>
           ) : null}
+          </div>
         </div>
       ) : null}
 

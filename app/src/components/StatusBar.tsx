@@ -26,6 +26,7 @@ import {
 import { EnvironmentPill, TrustStatePill } from './TrustStatus';
 import { deriveEnvironmentKind } from '../judgePath';
 import { classifyFreshness, formatAge } from '../liveFreshness';
+import { useState } from 'react';
 
 function timeLabel(d: Date | null | undefined): string | null {
   return d ? d.toLocaleTimeString() : null;
@@ -76,10 +77,16 @@ export function StatusStrip({
   const ageLabel = freshness ? formatAge(freshness.ageMs) : null;
   const refreshedAt = timeLabel(lastRefresh);
   const record = VERIFIED_DEPLOYMENT_RECORD;
+  // Mobile first screen (improve2 S2): at <=760px the four qualifier
+  // paragraphs alone were ~200px of the 439px env-bar, pushing the
+  // screen title past 1100px. Labels/pills/values always render; the
+  // qualifiers collapse behind this toggle (CSS hides the button and
+  // always shows details on desktop, so desktop is unchanged).
+  const [detailsOpen, setDetailsOpen] = useState(false);
 
   return (
     <section
-      className="env-bar"
+      className={`env-bar${detailsOpen ? ' env-expanded' : ''}`}
       aria-label="Environment, RPC connection, configured-address check, and historical verified deployment record"
     >
       {/* Axis 1 — environment: what data this session is reading. */}
@@ -192,6 +199,19 @@ export function StatusStrip({
           ) : null}
         </div>
       </div>
+      <button
+        type="button"
+        className="env-details-toggle"
+        aria-expanded={detailsOpen}
+        onClick={() => setDetailsOpen((o) => !o)}
+      >
+        <span>
+          {detailsOpen
+            ? 'Hide axis details'
+            : 'Axis details & qualifiers'}
+        </span>
+        <span aria-hidden="true">{detailsOpen ? '▴' : '▾'}</span>
+      </button>
     </section>
   );
 }

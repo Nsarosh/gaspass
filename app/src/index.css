@@ -75,7 +75,7 @@ html[data-theme='dark'] {
   --accent-blue-soft: rgba(75, 196, 222, 0.14);
   --text: #f3f8fa;
   --text-secondary: #91a5b0;
-  --text-muted: #8499a6;
+  --text-muted: #8ba0ad; /* >=4.5:1 even on --elevated-hover (was 4.23:1) */
   --success: #55c6a5;
   --success-soft: rgba(85, 198, 165, 0.13);
   --success-text: #55c6a5;
@@ -114,27 +114,27 @@ html[data-theme='light'] {
   --teal: #55c6a5; /* fill only in light — text uses --success-text */
   --brand: #0e6e8c; /* Frost Blue darkened for AA text/fills */
   --brand-hover: #0a5a74;
-  --brand-soft: rgba(14, 110, 140, 0.09);
+  --brand-soft: #e9f2f5; /* solid tint: badge text 5.10:1 on any surface */
   --on-brand: #ffffff; /* 5.79:1 on --brand */
   --accent-blue: #0e6e8c;
-  --accent-blue-soft: rgba(14, 110, 140, 0.09);
+  --accent-blue-soft: #e9f2f5;
   --text: #10202b;
   --text-secondary: #425a68;
-  --text-muted: #526b7a;
+  --text-muted: #4d6575; /* >=4.5:1 even on --elevated-hover (was 4.42:1) */
   --success: #14705a;
-  --success-soft: rgba(20, 112, 90, 0.09);
+  --success-soft: #eaf2f0; /* solid tint: badge text 5.28:1 on any surface */
   --success-text: #14705a;
   --warning: #7a5200;
-  --warning-soft: rgba(122, 82, 0, 0.09);
+  --warning-soft: #f3efe8; /* solid tint: badge text 6.04:1 */
   --warning-text: #7a5200;
   --danger: #b4232e;
-  --danger-soft: rgba(180, 35, 46, 0.09);
+  --danger-soft: #f8ebec; /* solid tint: badge text 5.62:1 */
   --danger-text: #b4232e;
   --info: #0e6e8c;
-  --info-soft: rgba(14, 110, 140, 0.09);
+  --info-soft: #e9f2f5; /* solid tint: badge text 5.10:1 */
   --info-text: #0e6e8c;
   --ai: #6d28d9; /* AI violet darkened for AA text on light */
-  --ai-soft: rgba(109, 40, 217, 0.09);
+  --ai-soft: #f2ecfc; /* solid tint: badge text 6.15:1 */
   --ai-text: #6d28d9;
   --focus: #0e6e8c;
   --shadow: 0 1px 2px rgba(16, 32, 43, 0.06), 0 4px 16px rgba(16, 32, 43, 0.06);
@@ -1342,3 +1342,109 @@ th:has(> .sr-only), td:has(> .sr-only) { position: relative; }
 }
 @media(forced-colors:active){.runway-planner{border:1px solid CanvasText}}
 @media print{.planner-presets,.planner-actions,.overview-jump{display:none!important}.runway-planner{break-inside:avoid}}
+
+/* ---------- improve2 S2 — mobile first screen, touch, inputs ----------
+   Measured before (360px, demo Overview): env-bar 439px + demo banner
+   244px + query bar 307px pushed the screen <h1> to 1114px — the whole
+   first viewport was shell chrome, no product content. The fixes below
+   are disclosures, not deletions: every axis value/label stays visible,
+   the demo warning's first sentence stays visible, and all qualifier /
+   inspection text remains one tap away in the DOM. LIVE/DEMO/UNKNOWN
+   wording is unchanged. */
+
+/* Env-bar axis details: toggle exists only where space is scarce.
+   Desktop always shows details (button hidden); <=760px details hide
+   until the toggle expands them. Axis labels, pills and values are
+   never hidden — only the qualifier paragraphs + check list. */
+.env-details-toggle { display: none; }
+@media (max-width: 760px) {
+  .env-bar:not(.env-expanded) .env-detail,
+  .env-bar:not(.env-expanded) .env-checks { display: none; }
+  .env-details-toggle {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    grid-column: 1 / -1; width: 100%; min-height: 44px;
+    border: 0; border-top: 1px solid var(--border);
+    background: transparent; color: var(--brand);
+    font-size: 13px; font-weight: 600; text-align: left;
+    padding: 10px 14px; cursor: pointer;
+  }
+}
+
+/* Demo banner: headline sentence always visible; the verified-record
+   qualifier moves into a native disclosure (keyboard/AT friendly,
+   works without JS state). */
+.banner .banner-more { margin-top: 6px; }
+.banner .banner-more summary {
+  cursor: pointer; font-weight: 600; color: var(--warning-text);
+  padding: 4px 0; min-height: 24px;
+}
+@media (max-width: 760px) {
+  .banner .banner-more summary { min-height: 44px; display: flex; align-items: center; }
+}
+
+/* Query bar: desktop layout unchanged (.query-fields is display:contents
+   so the flex row is identical). <=760px the fields collapse behind a
+   summary row naming what is being inspected; values keep applying
+   while collapsed, and a parse error is surfaced in the summary. */
+.query-fields { display: contents; }
+.query-summary { display: none; }
+@media (max-width: 760px) {
+  .query-summary {
+    display: flex; align-items: center; gap: 10px; flex-wrap: nowrap;
+    flex-basis: 100%;
+  }
+  .query-summary .btn { flex: none; }
+  .query-summary-text { flex: 1 1 180px; min-width: 0; font-size: 12.5px; color: var(--text-secondary); overflow-wrap: anywhere; }
+  .query-summary .btn { min-height: 44px; }
+  .query-bar:not(.query-open) .query-fields { display: none; }
+  .query-bar.query-open .query-fields {
+    display: flex; flex-direction: column; gap: 10px; flex-basis: 100%;
+  }
+  .query-bar.query-open .query-fields .field { width: 100%; }
+}
+
+/* Touch targets + iOS zoom floor, mobile only (desktop density kept).
+   Before: 11-51 visible controls per route under 44px at 360px
+   (btn.sm 30px, tabs/segmented 30-38px, topnav icons 34x38px,
+   summaries 18px, table links 21px) and text inputs at 12.5-14px on
+   most routes (iOS Safari zooms on focus below 16px). */
+@media (max-width: 760px) {
+  .btn, .btn.sm { min-height: 44px; }
+  .btn.icon { min-width: 40px; min-height: 44px; }
+  .nav-item { min-height: 44px; }
+  .tab { min-height: 44px; }
+  .segmented button, .theme-segmented button { min-height: 44px; padding-inline: 13px; }
+  .search-results button { min-height: 44px; }
+  .menu-pop button.menu-row { min-height: 44px; }
+  .faq-chip { min-height: 44px; }
+  .judge-guide-check { min-height: 44px; }
+  .sort-btn { min-height: 32px; padding-block: 6px; }
+  .toast-close { min-width: 36px; min-height: 36px; }
+  .tooltip { width: 32px; height: 32px; }
+  summary { min-height: 32px; }
+  .env-checks summary, .footer-legend summary, .judge-path summary {
+    display: flex; align-items: center; min-height: 44px;
+  }
+  /* Text-like inputs only: checkbox/radio/range keep their size. */
+  input.input, select.input, textarea.input,
+  .global-search input, .faq-input {
+    font-size: 16px; min-height: 44px;
+  }
+  .input.mono { font-size: 16px; }
+}
+/* Table links measured 21px tall: inline padding does not expand the
+   hit rect, so make them inline-block with a real floor (all widths —
+   24px is the WCAG 2.5.8 AA minimum, not a mobile nicety). */
+td a, .menu-note a { display: inline-block; min-height: 24px; }
+@media (max-width: 760px) { td a { min-height: 32px; padding-block: 6px; } }
+summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+@media (forced-colors: active) {
+  .env-details-toggle { border-top: 1px solid CanvasText; }
+  .banner .banner-more summary { color: CanvasText; }
+}
+@media print {
+  /* Print is a document: disclosures print expanded, toggles vanish. */
+  .env-details-toggle, .query-summary { display: none !important; }
+  .env-bar .env-detail, .env-bar .env-checks { display: block !important; }
+  .query-bar .query-fields { display: flex !important; }
+}

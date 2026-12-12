@@ -12,6 +12,9 @@
  *   npm --prefix app run build
  *   npm --prefix app run audit:a11y            # demo mode, all routes
  *   CHROME_PATH=/path/to/chrome npm --prefix app run audit:a11y
+ *   node app/scripts/a11y-audit.mjs --light    # light theme (badge
+ *                                              # contrast differs by
+ *                                              # theme — audit both)
  *   node app/scripts/a11y-audit.mjs --live     # live mode (RPC may
  *                                              # be unreachable -> the
  *                                              # UNKNOWN states get
@@ -32,6 +35,7 @@ import { fileURLToPath } from 'node:url';
 const appDir = fileURLToPath(new URL('..', import.meta.url));
 const distDir = join(appDir, 'dist');
 const live = process.argv.includes('--live');
+const theme = process.argv.includes('--light') ? 'light' : 'dark';
 const shotsIdx = process.argv.indexOf('--shots');
 const shotsDir = shotsIdx >= 0 ? process.argv[shotsIdx + 1] : null;
 const routesIdx = process.argv.indexOf('--routes');
@@ -42,10 +46,15 @@ const ROUTES = routesIdx >= 0
       'transactions', 'reservations', 'security', 'trust', 'analytics',
       'intelligence', 'ai', 'optimizer', 'accounting', 'developer',
       'proof', 'settings',
+      // Unknown hash: the honest 404 is a route too (improve2 S2).
+      'bogus-route',
     ];
 const VIEWPORTS = [
   { name: 'desktop', width: 1440, height: 900, mobile: false },
   { name: 'mobile', width: 390, height: 844, mobile: true },
+  // 360px is the narrowest common Android width; 390 alone missed
+  // nothing yet, but the margin was unmeasured (improve2 S2).
+  { name: 'mobile360', width: 360, height: 740, mobile: true },
 ];
 
 if (!existsSync(join(distDir, 'index.html'))) {
@@ -138,7 +147,7 @@ await cdp('Runtime.enable');
 // Preset environment before app code runs: demo (deterministic) or
 // live (audits whatever state the RPC produces, incl. UNKNOWN).
 await cdp('Page.addScriptToEvaluateOnNewDocument', {
-  source: `try{localStorage.setItem('gaspass-data-source','${live ? 'live' : 'demo'}');localStorage.setItem('gaspass-theme','dark');}catch(e){}`,
+  source: `try{localStorage.setItem('gaspass-data-source','${live ? 'live' : 'demo'}');localStorage.setItem('gaspass-theme','${theme}');}catch(e){}`,
 });
 
 if (shotsDir) mkdirSync(shotsDir, { recursive: true });
@@ -196,7 +205,7 @@ for (const viewport of VIEWPORTS) {
 }
 
 console.log(
-  `\na11y-audit (${live ? 'live' : 'demo'}): ${summary.length} route/viewport checks, ` +
+  `\na11y-audit (${live ? 'live' : 'demo'}/${theme}): ${summary.length} route/viewport checks, ` +
   `${totalViolations} axe violation node(s), ${totalOverflow} horizontal-overflow case(s)`,
 );
 cleanup();
