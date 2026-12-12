@@ -44,8 +44,8 @@ check('viem is not manual-chunked (preload-helper trap)',
 check('font preload plugin present', vite.includes('gaspass-font-preload'));
 check('bundle gate guards lazy-chain preloads',
   budget.includes('modulepreload guard'));
-check('bundle gate initial budget recorded at 158.5k (top-1 mission raise)',
-  budget.includes('INITIAL_GZIP_MAX = 158_500'));
+check('bundle gate initial budget recorded at 160k (palette-2 raise)',
+  budget.includes('INITIAL_GZIP_MAX = 160_000'));
 
 /* Live-mode states: age, STALE label, offline, auto-recheck. */
 check('env-bar shows checked age', statusBar.includes('Checked ${ageLabel}'));
