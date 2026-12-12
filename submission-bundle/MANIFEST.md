@@ -1,6 +1,6 @@
 # GasPass Submission Bundle — Manifest
 
-Aro-improve integration + npm 0.1.24 (2026-12-12): merged S1 reservation/stream-checkpoint integrity (SDK 649 -> 706/706), S2 Sponsor Runway Planner + jump nav (app 1,130 -> 1,168/1,168, axe 0), S3 competitor delta (lanes demo, onlyjepe Track1) + organizer no-reply ~14:47 Dhaka; `gaspass-sdk` v0.1.24 publish submitted (202, staged pending maintainer approval; latest published v0.1.23). Exact counts: Foundry 1,891/0/0, SDK 706/706, app 1,168/1,168, detector 420/420, intelligence 59/59, monitor 72/72, claims 45/45. Mirrors re-synced (PROJECT_README link-adjusted), manifest rows regenerated. Bundle file set unchanged: 136 files total (135 listed below + this MANIFEST.md). No form submit/email/spend.
+Aro-improve integration + npm 0.1.24 (2026-12-12): merged S1 reservation/stream-checkpoint integrity (SDK 649 -> 706/706), S2 Sponsor Runway Planner + jump nav (app 1,130 -> 1,168/1,168, axe 0), S3 competitor delta (lanes demo, onlyjepe Track1) + organizer no-reply ~14:47 Dhaka; `gaspass-sdk` v0.1.24 published on npm (owner-approved, registry-verified, clean-install smoke). Exact counts: Foundry 1,891/0/0, SDK 706/706, app 1,168/1,168, detector 420/420, intelligence 59/59, monitor 72/72, claims 45/45. Mirrors re-synced (PROJECT_README link-adjusted), manifest rows regenerated. Bundle file set unchanged: 136 files total (135 listed below + this MANIFEST.md). No form submit/email/spend.
 Round 10 integration + npm 0.1.13 (2026-12-12, base `5f1566d` Round 9 integration): merged S1 EIP-5792 partial-status + hung-poll deadline fix (SDK 521 -> 523, +2 regressions; 6xx `partial` is terminal, never plain failure) and S3 final check (Gmail re-check ~09:12 Asia/Dhaka NO reply, competitor delta ~09:14 zero movement again, form draft demo-v6 line); S2 blocked, no changes. `gaspass-sdk` v0.1.13 published on npm (latest, owner-approved, registry-verified, clean-install smoke). Exact counts: Foundry 1,891/0/0 (119 suites), SDK 549/549 (31 files), app 1,119/1,119 (20 suites), detector 420/420, intelligence 59/59, monitor 72/72, claims 45/45. Current counts swept across judge docs, form draft, claims and mirrors; manifest rows regenerated exact. Bundle file set unchanged: 136 files total (135 listed below + this MANIFEST.md). No form submit/email/spend/deploy.
 Round 10 S3 final check (2026-12-12, base `5f1566d` Round 9 integration): Gmail organizer-reply re-check ~09:12 Asia/Dhaka NO reply (only sent message + npm notices, latest gaspass-sdk@0.1.6 ~09:03 Asia/Dhaka); competitor delta re-scan ~09:14 Asia/Dhaka zero movement again (union 38, headline 31, latest competitor push 2026-12-11T19:01:08Z, ours most recent 2026-12-12T03:10:18Z); form draft header/Gmail/competitor lines updated and stale demo-v5 line corrected to demo v6; final report status/competitor/Gmail/form-check rows updated to Round 10; form-draft mirror re-synced byte-identical, its manifest row regenerated. Counts unchanged (Foundry 1,891/0/0, SDK 521/521, app 1,119/1,119, detector 420/420, intelligence 59/59, monitor 72/72, npm 0.1.6). Bundle file set unchanged: 136 files total (135 listed below + this MANIFEST.md). No form submit/email/spend/deploy.
 Round 9 integration + npm 0.1.6 (2026-12-12): merged S1 final security sweep (6 P1s fixed SDK/app/detector, contracts clean), S2 demo v6 live (169s, recording counts 1,891/517/1,099 npm v0.1.5 at `197068b` disclosed vs current), S3 final report A-N current/Gmail no reply/competitor delta zero; `gaspass-sdk` v0.1.6 published on npm (latest, owner-approved, registry-verified, clean-install + installed preflight bin Decision 0; npx environment EPERM not claimed). Exact counts re-run at integration: Foundry 1,891/0/0 (119 suites), SDK 521/521 (31 files), app 1,119/1,119 (20 suites), detector 420/420, intelligence 59/59, monitor 72/72, claims 45/45. Current counts swept across judge docs, form draft, claims and mirrors; manifest rows regenerated exact. Bundle file set unchanged: 136 files total (135 listed below + this MANIFEST.md). No form submit/email/spend/deploy.
@@ -63,8 +63,8 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 | File | Bytes | SHA-256 (first 16) |
 |---|---:|---|
 | `EVIDENCE_PACK_INDEX.md` | 18,067 | `071287619c11ac2b` |
-| `FINAL_SUBMISSION_SUMMARY.md` | 9,008 | `b81508b0b6daa1dc` |
-| `PROJECT_README.md` | 47,718 | `ab7f32e7cebeb802` |
+| `FINAL_SUBMISSION_SUMMARY.md` | 8,958 | `7fedd4c861efd61a` |
+| `PROJECT_README.md` | 47,637 | `d83d8804f54b0eb4` |
 | `README.md` | 6,018 | `487dc19cb4f97deb` |
 | `SOURCE_REFERENCE.md` | 5,147 | `17679c274960d1a0` |
 | `SUBMISSION_CHECKLIST.md` | 12,844 | `cf3719db4c961a65` |
@@ -189,7 +189,7 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 | `submission/DEADLINE_REGISTRATION_CHECKLIST.md` | 6,968 | `a9044966af76f2d8` |
 | `submission/EMAIL_DECISION_BRIEF_DEC15.md` | 7,070 | `9a7aa1afe46e9b15` |
 | `submission/EMAIL_FINAL_DRAFT_DEC15.md` | 5,227 | `cdcb10074e39ff43` |
-| `submission/FINAL_FORM_DRAFT.md` | 36,978 | `c37a9b33979c89b5` |
+| `submission/FINAL_FORM_DRAFT.md` | 36,866 | `ffe674a968dab472` |
 | `submission/FULL_STACK_REDEPLOY_PLAN.md` | 19,995 | `894c2d5f2ec3f974` |
 | `submission/LIVE_PROOF_PLAN.md` | 19,431 | `1a3b6b8f96a8a046` |
 | `submission/README.md` | 1,950 | `195688ff108b4d1d` |

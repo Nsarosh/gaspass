@@ -1,6 +1,6 @@
 # CHANGELOG — GasPass
 
-## Aro-improve round + npm 0.1.24 staged (2026-12-12)
+## Aro-improve round + npm 0.1.24 (2026-12-12)
 
 - **S1 security/SDK:** reservation + stream-checkpoint read/write
   integrity — cast-trusted reads refused, record invariants,
@@ -14,10 +14,9 @@
   onlyjepe Track 1 willPay noted, organizer reply still none
   (Gmail read-only 2026-12-12 ~14:47 Dhaka), README first-screen
   counts/demo-v6 sync, claims verifier 45/45.
-- **`gaspass-sdk` v0.1.24** publish submitted (owner-approved
-  patch); registry returned 202 and the version is staged
-  pending maintainer approval — latest published remains
-  v0.1.23 until approved. Clean-install smoke pending approval. Counts:
+- **`gaspass-sdk` v0.1.24** published on npm (owner-approved
+  patch; registry 202 staged, then live), registry-verified +
+  clean-install smoke (152 exports, preflight Decision 0). Counts:
   Foundry **1,891/0/0**, SDK **706/706**, app **1,168/1,168**.
   No form submission, email or spend.
 

@@ -19,7 +19,7 @@ monitor 72** (all green at HEAD `13a85b5`) · **`./judge-repro.sh`**
 re-derives the headline claims offline, no keys · **▶ [Demo video v6
 (2:49, captioned)](https://github.com/Nsarosh/gaspass/releases/tag/demo-v6)**
 (recording counts at `197068b` disclosed below; current counts are the
-ones in this line) · **npm `gaspass-sdk` v0.1.23** (v0.1.24 staged, maintainer approval pending).
+ones in this line) · **npm `gaspass-sdk` v0.1.24**.
 
 ## Try it — no clone, no keys, no transaction (30 seconds)
 
@@ -46,7 +46,7 @@ preflight test subset, and the recorded Decision-parity cases, with
 an honest PASS/FAIL verdict and non-zero exit on any failure; no
 wallet, signing, secrets, or transaction). Or just the quickstart:
 `npm --prefix sdk run example:quickstart`. SDK published on npm:
-[`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk) v0.1.23 (v0.1.24 staged, approval pending)
+[`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk) v0.1.24
 (`npm install gaspass-sdk`; preflight CLI `npx gaspass-sdk`;
 0.1.7 classifies EIP-5792 6xx status as `partial` (terminal, never plain failure) and bounds hung status polls by the wait deadline; 0.1.6 hardened the paymaster-service URL (https-only remote, no userinfo), bounded bundler responses (8 MiB) and redacted paymaster-RPC hook errors; 0.1.5 added the EIP-5792 `wallet_sendCalls` helper, a runnable
 ERC-7677 paymaster RPC server example and integration templates, `sdk/CHANGELOG.md`). SDK export index:
@@ -100,7 +100,7 @@ node scripts/willpay-preview-matrix.mjs   # willPay exact-edge previews (offline
 (2:49, linked above), recorded at HEAD `197068b` with Foundry
 1,891/0/0, SDK 517/517, app 1,099/1,099 and npm `gaspass-sdk`
 v0.1.5. Counts have since moved (current: SDK 706, app 1,168,
-npm v0.1.23 at HEAD `13a85b5`), so cite the video's counts only as
+npm v0.1.24 at HEAD `13a85b5`), so cite the video's counts only as
 recording-time counts, never as current. Demo v5 and earlier remain as
 history only.
 
