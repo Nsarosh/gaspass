@@ -114,6 +114,20 @@ check('confirm dialog effect runs on open/close only (latest onCancel via ref)',
   ui.includes('onCancelRef.current = onCancel') && ui.includes('}, [open]);') &&
   !ui.includes('}, [open, onCancel, confirmDisabled]);'));
 
+/* R14: the mobile drawer gets the same stray-focus pull-back the
+   modals got in R13 (its own Tab trap never fires when focus is on
+   body/behind the scrim), and search/menu popovers close when focus
+   leaves them instead of staying open over the page. */
+check('drawer pulls stray focus back inside on Tab',
+  layout.includes('!asideRef.current.contains(document.activeElement)'));
+check('search popup closes when focus leaves the search container',
+  layout.includes('setMobileSearchOpen(false);') &&
+  (layout.match(/e\.relatedTarget/g) ?? []).length >= 4);
+check('menus close when focus leaves their cluster (all three)',
+  layout.includes("prev === 'network' ? 'none' : prev") &&
+  layout.includes("prev === 'account' ? 'none' : prev") &&
+  layout.includes("prev === 'bell' ? 'none' : prev"));
+
 console.log(`uxAudit: ${passed} passed, ${failed} failed`);
 for (const f of failures) console.log(f);
 // Throw (not process.exit): the app has no @types/node — suite convention.

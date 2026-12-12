@@ -321,6 +321,20 @@ export function Layout({
   // typing (shortcuts.ts matchShortcut is the tested guard).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Tab' && mobileOpen && asideRef.current && !asideRef.current.contains(document.activeElement)) {
+        // Stray focus (scrim click, browser-chrome round-trip) sits on
+        // <body> or behind the scrim, where the drawer's own Tab trap
+        // never fires — pull focus back into the open drawer instead
+        // of letting Tab walk the inert page behind it (same fix the
+        // modal dialogs got in Round 13).
+        const focusables = [...asideRef.current.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')]
+          .filter((el) => el.offsetParent !== null);
+        if (focusables.length > 0) {
+          e.preventDefault();
+          (e.shiftKey ? focusables[focusables.length - 1] : focusables[0]).focus();
+        }
+        return;
+      }
       if (e.key === 'Escape') {
         if (helpOpen) {
           setHelpOpen(false);
@@ -511,7 +525,21 @@ export function Layout({
           >
             <Icon name="search" />
           </button>
-          <div className={`global-search${mobileSearchOpen ? ' mobile-open' : ''}`} style={{ zIndex: 66 }}>
+          <div
+            className={`global-search${mobileSearchOpen ? ' mobile-open' : ''}`}
+            style={{ zIndex: 66 }}
+            onBlur={(e) => {
+              // Tabbing away must not leave the popup (and its
+              // full-screen click overlay) open over the page with
+              // aria-expanded still true. relatedTarget null (click
+              // on non-focusable popup text) keeps it open.
+              const next = e.relatedTarget as Node | null;
+              if (next && !e.currentTarget.contains(next)) {
+                setSearchOpen(false);
+                setMobileSearchOpen(false);
+              }
+            }}
+          >
             <span className="search-icon"><Icon name="search" size={15} /></span>
             <input
               ref={searchRef}
@@ -599,7 +627,20 @@ export function Layout({
           </div>
 
           {/* Network selector — exactly one network exists */}
-          <div className="topnav-cluster" style={{ zIndex: 66 }}>
+          <div
+            className="topnav-cluster"
+            style={{ zIndex: 66 }}
+            onBlur={(e) => {
+              // Focus leaving the cluster (Tab past the last menu
+              // control) closes the popover instead of leaving it
+              // open over the page; relatedTarget null (click on
+              // non-focusable menu text) keeps it open.
+              const next = e.relatedTarget as Node | null;
+              if (next && !e.currentTarget.contains(next)) {
+                setMenu((prev) => (prev === 'network' ? 'none' : prev));
+              }
+            }}
+          >
             <button
               type="button"
               ref={(el) => { menuTriggerRefs.current.network = el; }}
@@ -657,7 +698,20 @@ export function Layout({
           </div>
 
           {/* Wallet status — read-only build, no wallet exists */}
-          <div className="topnav-cluster" style={{ zIndex: 66 }}>
+          <div
+            className="topnav-cluster"
+            style={{ zIndex: 66 }}
+            onBlur={(e) => {
+              // Focus leaving the cluster (Tab past the last menu
+              // control) closes the popover instead of leaving it
+              // open over the page; relatedTarget null (click on
+              // non-focusable menu text) keeps it open.
+              const next = e.relatedTarget as Node | null;
+              if (next && !e.currentTarget.contains(next)) {
+                setMenu((prev) => (prev === 'account' ? 'none' : prev));
+              }
+            }}
+          >
             <button
               type="button"
               ref={(el) => { menuTriggerRefs.current.account = el; }}
@@ -730,7 +784,20 @@ export function Layout({
           </div>
 
           {/* Notifications — no feed wired; only a real RPC error badges */}
-          <div className="topnav-cluster" style={{ zIndex: 66 }}>
+          <div
+            className="topnav-cluster"
+            style={{ zIndex: 66 }}
+            onBlur={(e) => {
+              // Focus leaving the cluster (Tab past the last menu
+              // control) closes the popover instead of leaving it
+              // open over the page; relatedTarget null (click on
+              // non-focusable menu text) keeps it open.
+              const next = e.relatedTarget as Node | null;
+              if (next && !e.currentTarget.contains(next)) {
+                setMenu((prev) => (prev === 'bell' ? 'none' : prev));
+              }
+            }}
+          >
             <button
               type="button"
               ref={(el) => { menuTriggerRefs.current.bell = el; }}

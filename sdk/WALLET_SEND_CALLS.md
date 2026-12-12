@@ -102,10 +102,17 @@ or transaction; it proves message shapes, not interoperability).
   re-send. `showSponsoredCallsStatus(provider, id)`
   (`wallet_showCallsStatus`) asks the wallet to display a batch in
   its own UI after your app lost local tracking.
+- **Receipts must agree with the verdict.** A status whose receipts
+  contradict it (success over a reverted `0x0` receipt, plain
+  failure over a landed `0x1` receipt — that is 6xx `partial`),
+  success with receipts but no usable hash, and present-but-malformed
+  `version`/`atomic`/`chainId` fields all throw as unknown-outcome
+  instead of classifying. Reconcile on-chain before any re-send.
 - **Capabilities are strict JSON.** Context/extra/per-call
   capability objects are validated and deep-cloned when params are
-  built: bigint, function, `undefined`, non-finite or circular
-  values fail naming the path instead of being silently dropped by
+  built: bigint, function, `undefined`, non-finite, circular,
+  class-instance (Date/Map/Set), sparse-array, symbol-keyed or
+  getter values fail naming the path instead of being silently dropped by
   the wallet transport, and mutating your objects afterwards cannot
   change the built request.
 - **Unknown stays unknown.** Capability assessment is fail-closed:

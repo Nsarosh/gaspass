@@ -576,3 +576,153 @@ describe('Round 13: wallet response identity integrity + JSON capabilities', () 
     expect(verdict.reason).toMatch(/upgrade/);
   });
 });
+
+describe('Round 14: receipt-verdict integrity + plain-JSON strictness', () => {
+  const h1 = `0x${'11'.repeat(32)}`;
+  const h1Upper = `0x${'11'.repeat(31)}1A`;
+  const h1UpperLower = `0x${'11'.repeat(31)}1a`;
+
+  it('success over a reverted receipt (and failure over a landed one) is unknown, not classified', async () => {
+    await expect(
+      getSponsoredCallsStatus(
+        providerReturning({ id: 'b1', status: 200, receipts: [{ transactionHash: h1, status: '0x0' }] }),
+        'b1',
+      ),
+    ).rejects.toMatchObject({ code: GasPassErrorCode.WALLET_PROVIDER_ERROR });
+    await expect(
+      getSponsoredCallsStatus(
+        providerReturning({ id: 'b1', status: 500, receipts: [{ transactionHash: h1, status: '0x1' }] }),
+        'b1',
+      ),
+    ).rejects.toThrow(/contradicts/);
+    // Partial (6xx) may legitimately mix landed and reverted receipts.
+    const partial = await getSponsoredCallsStatus(
+      providerReturning({
+        id: 'b1',
+        status: 600,
+        receipts: [
+          { transactionHash: h1, status: '0x1' },
+          { transactionHash: `0x${'22'.repeat(32)}`, status: '0x0' },
+        ],
+      }),
+      'b1',
+    );
+    expect(partial.state).toBe('partial');
+    expect(partial.transactionHashes).toHaveLength(2);
+    // Garbage receipt status is malformed, never guessed.
+    await expect(
+      getSponsoredCallsStatus(
+        providerReturning({ id: 'b1', status: 200, receipts: [{ transactionHash: h1, status: '0x2' }] }),
+        'b1',
+      ),
+    ).rejects.toThrow(/0x0 or 0x1/);
+  });
+
+  it('success with receipts but no usable hash, and malformed identity fields, throw', async () => {
+    await expect(
+      getSponsoredCallsStatus(providerReturning({ id: 'b1', status: 200, receipts: [{ nope: true }] }), 'b1'),
+    ).rejects.toThrow(/no valid transaction hash|none of its receipts/);
+    await expect(
+      getSponsoredCallsStatus(providerReturning({ id: 'b1', status: 200, version: '1.0.0' }), 'b1'),
+    ).rejects.toThrow(/version/);
+    await expect(
+      getSponsoredCallsStatus(providerReturning({ id: 'b1', status: 200, atomic: 'yes' }), 'b1'),
+    ).rejects.toThrow(/atomic must be a boolean/);
+    await expect(
+      getSponsoredCallsStatus(providerReturning({ id: 'b1', status: 200, chainId: '688689' }), 'b1'),
+    ).rejects.toThrow(/chainId must be a hex/);
+    await expect(
+      getSponsoredCallsStatus(providerReturning({ id: 'b1', status: 200, chainId: '0x0' }), 'b1'),
+    ).rejects.toThrow(/positive safe-integer/);
+    // Omitted identity fields remain tolerated shorthand.
+    const ok = await getSponsoredCallsStatus(providerReturning({ status: 200 }), 'b1');
+    expect(ok.state).toBe('success');
+  });
+
+  it('receipt hash dedupe is case-insensitive', async () => {
+    const status = await getSponsoredCallsStatus(
+      providerReturning({
+        id: 'b1',
+        status: 200,
+        receipts: [{ transactionHash: h1Upper }, { transactionHash: h1UpperLower }],
+      }),
+      'b1',
+    );
+    expect(status.transactionHashes).toEqual([h1Upper]);
+  });
+
+  it('class instances, sparse arrays, symbol keys and getters are not plain JSON', () => {
+    const bad: Array<Record<string, unknown>> = [
+      { when: new Date(0) },
+      { set: new Map([['a', 1]]) },
+      { list: [1, , 3] },
+      { [Symbol('k')]: 1 },
+      Object.defineProperty({}, 'tier', { enumerable: true, get: () => 'pro' }),
+      Object.defineProperty({}, 'tier', { enumerable: false, value: 'pro' }),
+    ];
+    for (const extraCapabilities of bad) {
+      expect(() => buildSponsoredSendCallsParams({ ...baseOptions(), extraCapabilities })).toThrow(
+        ValidationError,
+      );
+    }
+    // Null-prototype plain objects are still JSON objects.
+    const nullProto: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
+    nullProto.tier = 'pro';
+    expect(
+      buildSponsoredSendCallsParams({ ...baseOptions(), extraCapabilities: nullProto }).capabilities.tier,
+    ).toBe('pro');
+  });
+
+  it('per-call paymasterService is rejected (top-level capability only)', () => {
+    expect(() =>
+      buildSponsoredSendCallsParams({
+        ...baseOptions(),
+        calls: [{ to: TARGET, data: '0xdeadbeef', capabilities: { paymasterService: { url: URL } } }],
+      }),
+    ).toThrow(/must not redefine paymasterService/);
+  });
+
+  it('provider mutating the params it was given cannot rewrite the returned snapshot', async () => {
+    const provider: Eip1193Provider = {
+      async request(args) {
+        const wire = (args.params as Array<Record<string, unknown>>)[0] as Record<string, unknown>;
+        wire.atomicRequired = false;
+        (wire.calls as unknown[]).length = 0;
+        return { id: 'b1' };
+      },
+    };
+    const { params } = await sendSponsoredCalls(provider, baseOptions());
+    expect(params.atomicRequired).toBe(true);
+    expect(params.calls).toHaveLength(1);
+  });
+
+  it('duplicate chain spellings disagreeing on atomic status are unknown; unrecognized atomic warns', () => {
+    const conflict = assessPaymasterServiceSupport({
+      '0xa8231': { paymasterService: { supported: true }, atomic: { status: 'supported' } },
+      '0x0A8231': { paymasterService: { supported: true }, atomic: { status: 'unsupported' } },
+    });
+    expect(conflict.support).toBe('unknown');
+    const weird = assessPaymasterServiceSupport({
+      '0xa8231': { paymasterService: { supported: true }, atomic: { status: 'maybe' } },
+    });
+    expect(weird.support).toBe('supported');
+    expect(weird.reason).toMatch(/unrecognized atomic status/);
+  });
+
+  it('wait validates hooks/clock and bounds a hung injected sleep', async () => {
+    const pending = providerReturning({ id: 'b1', status: 100 });
+    await expect(
+      waitForSponsoredCalls(pending, 'b1', { sleep: 5 as unknown as () => Promise<void> }),
+    ).rejects.toBeInstanceOf(ValidationError);
+    await expect(waitForSponsoredCalls(pending, 'b1', { nowMs: () => Number.NaN })).rejects.toBeInstanceOf(
+      ValidationError,
+    );
+    await expect(
+      waitForSponsoredCalls(pending, 'b1', {
+        timeoutMs: 30,
+        pollMs: 10,
+        sleep: () => new Promise<void>(() => undefined),
+      }),
+    ).rejects.toMatchObject({ code: GasPassErrorCode.WALLET_CALLS_TIMEOUT });
+  });
+});

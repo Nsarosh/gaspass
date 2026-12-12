@@ -1,5 +1,24 @@
 # Changelog — `gaspass-sdk`
 
+## 0.1.12 — 2026-12-12
+
+- EIP-5792 receipt-verdict integrity + plain-JSON strictness:
+  `wallet_getCallsStatus` verdicts contradicting their receipts
+  (success over a reverted receipt, plain failure over a landed
+  one) are rejected as unknown, as are success-with-receipts but
+  no usable transaction hash and present-but-malformed
+  `version`/`atomic`/`chainId` fields; receipt-hash dedupe is
+  case-insensitive. Capability/context objects must be plain JSON
+  (class instances, sparse arrays, symbol keys, getters and
+  non-enumerable properties fail at build time); per-call
+  `paymasterService` is rejected; the provider receives a deep
+  copy of the params so it cannot mutate the returned snapshot.
+  Duplicate chain-key spellings disagreeing on atomic status
+  assess as `unknown`, unrecognized atomic statuses warn, and
+  `waitForSponsoredCalls` validates its hooks/clock and bounds a
+  hung injected sleep by the wait deadline. +8 tests (546/546);
+  no new exports (152 value / 324 total).
+
 ## 0.1.11 — 2026-12-12
 
 - EIP-5792 wallet-response identity integrity: a

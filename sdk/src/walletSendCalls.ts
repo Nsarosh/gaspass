@@ -151,13 +151,48 @@ function cloneJsonRecord(value: Record<string, unknown>, label: string): Record<
       if (seen.has(v)) {
         throw new ValidationError(`${path} is circular; EIP-5792 capabilities must be plain JSON.`);
       }
+      // A Date/Map/Set/class instance is a record to typeof, but
+      // JSON.stringify drops its contents (a Date becomes a string
+      // via toJSON, a Map becomes {}) — the wallet would receive a
+      // different capability than the app built. Only plain objects
+      // (Object.prototype or null prototype) are JSON objects.
+      if (!Array.isArray(v)) {
+        const proto: unknown = Object.getPrototypeOf(v);
+        if (proto !== Object.prototype && proto !== null) {
+          throw new ValidationError(
+            `${path} must be a plain JSON object, got a class instance (Date/Map/Set/custom); JSON serialization would silently drop or transform its contents.`,
+          );
+        }
+      }
+      // Symbol keys, non-enumerable properties and getters are all
+      // invisible to / unstable under JSON serialization: symbol and
+      // non-enumerable entries would vanish silently, and a getter
+      // can return a different value on the read that matters.
+      if (Object.getOwnPropertySymbols(v).length > 0) {
+        throw new ValidationError(`${path} has symbol-keyed properties; EIP-5792 capabilities must be plain JSON (symbol keys are dropped by JSON).`);
+      }
       seen.add(v);
       try {
-        return Array.isArray(v)
-          ? v.map((item, i) => clone(item, `${path}[${i}]`))
-          : Object.fromEntries(
-              Object.entries(v).map(([k, item]) => [k, clone(item, `${path}.${k}`)]),
-            );
+        if (Array.isArray(v)) {
+          // Sparse holes serialize as null and extra named properties
+          // on an array are dropped — both silently rewrite the value.
+          if (Object.keys(v).length !== v.length) {
+            throw new ValidationError(`${path} must be a dense JSON array (no holes, no extra named properties); holes would serialize as null.`);
+          }
+          return v.map((item, i) => clone(item, `${path}[${i}]`));
+        }
+        const entries: Array<[string, unknown]> = [];
+        for (const key of Object.getOwnPropertyNames(v)) {
+          const desc = Object.getOwnPropertyDescriptor(v, key);
+          if (desc === undefined || !desc.enumerable) {
+            throw new ValidationError(`${path}.${key} is non-enumerable; it would be dropped by JSON serialization.`);
+          }
+          if (!('value' in desc)) {
+            throw new ValidationError(`${path}.${key} is a getter; EIP-5792 capabilities must be plain JSON data, not computed accessors.`);
+          }
+          entries.push([key, clone(desc.value, `${path}.${key}`)]);
+        }
+        return Object.fromEntries(entries);
       } finally {
         seen.delete(v);
       }
@@ -229,6 +264,15 @@ export function buildSponsoredSendCallsParams(
     const checked = assertExecuteCall(call);
     if (call.capabilities !== undefined && !isRecord(call.capabilities)) {
       throw new ValidationError(`calls[${index}].capabilities must be an object when present.`);
+    }
+    if (isRecord(call.capabilities) && call.capabilities.paymasterService !== undefined) {
+      // ERC-7677 paymasterService is a top-level capability. A per-call
+      // copy would be ignored by a conforming wallet (or, worse, honoured
+      // by a non-conforming one for just that call) while the app believes
+      // sponsorship is pinned to paymasterServiceUrl for the whole batch.
+      throw new ValidationError(
+        `calls[${index}].capabilities must not redefine paymasterService; sponsorship is a top-level capability — use paymasterServiceUrl / paymasterContext.`,
+      );
     }
     return {
       to: checked.to,
@@ -316,7 +360,12 @@ export async function sendSponsoredCalls(
   const params = buildSponsoredSendCallsParams(options);
   let result: unknown;
   try {
-    result = await checkedProvider.request({ method: 'wallet_sendCalls', params: [params] });
+    // Hand the provider a deep copy: params are plain JSON by
+    // construction, and a provider (or wallet shim) that mutates the
+    // object it was given must not rewrite the snapshot returned to
+    // the caller as "the exact params sent".
+    const wireParams = JSON.parse(JSON.stringify(params)) as WalletSendCallsParams;
+    result = await checkedProvider.request({ method: 'wallet_sendCalls', params: [wireParams] });
   } catch (err) {
     throw providerError('wallet_sendCalls', err);
   }
@@ -437,7 +486,48 @@ export async function getSponsoredCallsStatus(
       { details: { method: 'wallet_getCallsStatus', id, returnedId: result.id } },
     );
   }
+  // Present-but-malformed identity fields must not silently vanish:
+  // a version this module never built, a non-boolean atomic, or an
+  // unparseable chainId means the response shape is not understood,
+  // and classifying it anyway risks rendering another envelope's
+  // outcome as this batch's. Omitted fields stay tolerated (wallet
+  // shorthand), malformed ones throw.
+  if (result.version !== undefined && result.version !== '2.0.0') {
+    throw new GasPassError(
+      GasPassErrorCode.WALLET_PROVIDER_ERROR,
+      `wallet_getCallsStatus answered with version "${String(result.version)}" instead of "2.0.0"; treating the batch outcome as unknown, not as a v2 status.`,
+      { details: { method: 'wallet_getCallsStatus', id, version: result.version } },
+    );
+  }
+  if (result.atomic !== undefined && typeof result.atomic !== 'boolean') {
+    throw new GasPassError(
+      GasPassErrorCode.WALLET_PROVIDER_ERROR,
+      'wallet_getCallsStatus atomic must be a boolean when present; treating the batch outcome as unknown.',
+      { details: { method: 'wallet_getCallsStatus', id, atomic: result.atomic } },
+    );
+  }
+  let chainId: number | undefined;
+  if (result.chainId !== undefined) {
+    if (typeof result.chainId !== 'string' || !/^0x[0-9a-fA-F]+$/.test(result.chainId)) {
+      throw new GasPassError(
+        GasPassErrorCode.WALLET_PROVIDER_ERROR,
+        'wallet_getCallsStatus chainId must be a hex quantity when present; treating the batch outcome as unknown.',
+        { details: { method: 'wallet_getCallsStatus', id, chainId: result.chainId } },
+      );
+    }
+    const parsed = Number(BigInt(result.chainId));
+    if (!Number.isSafeInteger(parsed) || parsed <= 0) {
+      throw new GasPassError(
+        GasPassErrorCode.WALLET_PROVIDER_ERROR,
+        `wallet_getCallsStatus chainId "${result.chainId}" is not a positive safe-integer chain; treating the batch outcome as unknown.`,
+        { details: { method: 'wallet_getCallsStatus', id, chainId: result.chainId } },
+      );
+    }
+    chainId = parsed;
+  }
+  const state = classifyStatusCode(result.status);
   const transactionHashes: Hex[] = [];
+  const seenHashes = new Set<string>();
   if (result.receipts !== undefined) {
     if (!Array.isArray(result.receipts)) {
       throw new GasPassError(
@@ -454,22 +544,57 @@ export async function getSponsoredCallsStatus(
         size(receipt.transactionHash) === 32
       ) {
         // One hash per transaction: a wallet repeating a receipt must
-        // not make the app count one execution as several.
-        if (!transactionHashes.includes(receipt.transactionHash)) {
+        // not make the app count one execution as several. Hashes are
+        // case-insensitive hex, so a checksummed re-spelling of the
+        // same hash is the same transaction.
+        const key = receipt.transactionHash.toLowerCase();
+        if (!seenHashes.has(key)) {
+          seenHashes.add(key);
           transactionHashes.push(receipt.transactionHash);
         }
       }
+      // Receipt-level status must not contradict the batch verdict:
+      // "success" (2xx) over a reverted receipt (status 0x0), or a
+      // plain "failure" (4xx/5xx) over a successful receipt (0x1),
+      // is exactly the misclassification that makes an app re-send a
+      // batch whose calls already landed (that case is 6xx partial).
+      if (isRecord(receipt) && receipt.status !== undefined) {
+        if (
+          typeof receipt.status !== 'string' ||
+          !/^0x[0-9a-fA-F]+$/.test(receipt.status) ||
+          BigInt(receipt.status) > 1n
+        ) {
+          throw new GasPassError(
+            GasPassErrorCode.WALLET_PROVIDER_ERROR,
+            'wallet_getCallsStatus receipt status must be 0x0 or 0x1 when present; treating the batch outcome as unknown.',
+            { details: { method: 'wallet_getCallsStatus', id, receiptStatus: receipt.status } },
+          );
+        }
+        const receiptOk = BigInt(receipt.status) === 1n;
+        if ((state === 'success' && !receiptOk) || (state === 'failure' && receiptOk)) {
+          throw new GasPassError(
+            GasPassErrorCode.WALLET_PROVIDER_ERROR,
+            `wallet_getCallsStatus verdict "${state}" (status ${result.status}) contradicts a receipt with status ${receipt.status}; treating the batch outcome as unknown — reconcile the receipts on-chain before any re-send, some calls may already have landed.`,
+            { details: { method: 'wallet_getCallsStatus', id, statusCode: result.status, receiptStatus: receipt.status } },
+          );
+        }
+      }
     }
-  }
-  let chainId: number | undefined;
-  if (typeof result.chainId === 'string' && /^0x[0-9a-fA-F]+$/.test(result.chainId)) {
-    const parsed = Number(BigInt(result.chainId));
-    if (Number.isSafeInteger(parsed)) chainId = parsed;
+    if (state === 'success' && result.receipts.length > 0 && transactionHashes.length === 0) {
+      // Success claimed with receipts present but none carrying a
+      // usable hash: the app cannot reconcile what landed, so this
+      // is not a success it may act on.
+      throw new GasPassError(
+        GasPassErrorCode.WALLET_PROVIDER_ERROR,
+        'wallet_getCallsStatus claimed success but none of its receipts carries a valid transaction hash; treating the batch outcome as unknown — check the wallet before re-sending.',
+        { details: { method: 'wallet_getCallsStatus', id, statusCode: result.status } },
+      );
+    }
   }
   return {
     id: typeof result.id === 'string' && result.id.length > 0 ? result.id : id,
     statusCode: result.status,
-    state: classifyStatusCode(result.status),
+    state,
     ...(typeof result.atomic === 'boolean' ? { atomic: result.atomic } : {}),
     ...(chainId !== undefined ? { chainId } : {}),
     transactionHashes,
@@ -539,10 +664,26 @@ export async function waitForSponsoredCalls(
   if (!Number.isSafeInteger(pollMs) || pollMs <= 0) {
     throw new ValidationError(`pollMs must be a positive integer, got: ${String(pollMs)}.`);
   }
+  if (options.sleep !== undefined && typeof options.sleep !== 'function') {
+    throw new ValidationError('sleep must be a function when present.');
+  }
+  if (options.nowMs !== undefined && typeof options.nowMs !== 'function') {
+    throw new ValidationError('nowMs must be a function when present.');
+  }
+  if (options.onStatus !== undefined && typeof options.onStatus !== 'function') {
+    throw new ValidationError('onStatus must be a function when present.');
+  }
   const sleep =
     options.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
   const nowMs = options.nowMs ?? (() => Date.now());
-  const deadline = nowMs() + timeoutMs;
+  const readClock = (): number => {
+    const t = nowMs();
+    if (typeof t !== 'number' || !Number.isFinite(t)) {
+      throw new ValidationError(`nowMs must return a finite millisecond timestamp, got: ${String(t)}.`);
+    }
+    return t;
+  };
+  const deadline = readClock() + timeoutMs;
   let lastStatus: SponsoredCallsStatus | undefined;
   const timeoutError = (): GasPassError =>
     new GasPassError(
@@ -568,7 +709,7 @@ export async function waitForSponsoredCalls(
     // status query, so dropping it has no on-chain effect. The race
     // timer is real time even when `sleep`/`nowMs` are injected: it
     // bounds wall-clock waiting, which is what a caller feels.
-    const remainingBeforePoll = Math.max(0, deadline - nowMs());
+    const remainingBeforePoll = Math.max(0, deadline - readClock());
     let timer: ReturnType<typeof setTimeout> | undefined;
     let status: SponsoredCallsStatus;
     try {
@@ -586,9 +727,22 @@ export async function waitForSponsoredCalls(
     if (status.state === 'success' || status.state === 'failure' || status.state === 'partial') {
       return status;
     }
-    const remaining = deadline - nowMs();
+    const remaining = deadline - readClock();
     if (remaining <= 0) throw timeoutError();
-    await sleep(Math.min(pollMs, remaining));
+    // Bound the sleep the same way as the status request: an injected
+    // sleep that never resolves must not hang the caller past the
+    // budget (the default timer sleep is already bounded by the min).
+    let sleepTimer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      await Promise.race([
+        sleep(Math.min(pollMs, remaining)),
+        new Promise<never>((_resolve, reject) => {
+          sleepTimer = setTimeout(() => reject(timeoutError()), remaining);
+        }),
+      ]);
+    } finally {
+      if (sleepTimer !== undefined) clearTimeout(sleepTimer);
+    }
   }
 }
 
@@ -652,7 +806,18 @@ export function assessPaymasterServiceSupport(
           entry.paymasterService.supported === true,
       ),
     );
-    if (verdicts.size > 1) {
+    // Agreeing on paymaster support but disagreeing on atomic status
+    // is still ambiguous: the atomic warning (unsupported/ready) is
+    // part of the verdict, and picking the first entry's atomic value
+    // could hide "atomic unsupported" behind a duplicate spelling.
+    const atomicVerdicts = new Set(
+      chainEntries.map((entry) =>
+        isRecord(entry) && isRecord(entry.atomic) && typeof entry.atomic.status === 'string'
+          ? entry.atomic.status
+          : '',
+      ),
+    );
+    if (verdicts.size > 1 || atomicVerdicts.size > 1) {
       return {
         support: 'unknown',
         reason: `Wallet reported conflicting capabilities for chain ${chainId} under multiple key spellings; sponsorship support is ambiguous and cannot be confirmed.`,
@@ -681,7 +846,9 @@ export function assessPaymasterServiceSupport(
         ? ' However, the wallet reports atomic batching as unsupported, so the default atomicRequired: true batch would be rejected — send a single call or pass atomicRequired: false explicitly (accepting partial-execution risk).'
         : atomicStatus === 'ready'
           ? ' Note: atomic batching is only "ready" — the account may need an upgrade before the default atomicRequired: true batch can execute, so expect an upgrade prompt or send a single call.'
-          : '';
+          : atomicStatus !== undefined && atomicStatus !== 'supported'
+            ? ` Note: the wallet reports an unrecognized atomic status "${atomicStatus}" (expected supported/ready/unsupported), so whether the default atomicRequired: true batch is accepted is unconfirmed.`
+            : '';
     return {
       support: 'supported',
       ...(atomicStatus !== undefined ? { atomicStatus } : {}),

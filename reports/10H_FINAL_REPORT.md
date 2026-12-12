@@ -645,3 +645,28 @@ promised.*
 - Foundry 1,891/0/0 and demo v6 unchanged. No form submission,
   email, spend or deployment; submission still awaits the owner's
   explicit go + screenshot.
+
+## Round 14 addendum (2026-12-12, proactive improvement)
+
+- S1 SDK: EIP-5792 receipt-verdict integrity — verdict/receipt
+  contradictions (success over `0x0`, plain failure over `0x1`),
+  success-with-receipts-but-no-usable-hash, and malformed
+  `version`/`atomic`/`chainId` throw as unknown; case-insensitive
+  receipt dedupe; plain-JSON strictness (class instances, sparse
+  arrays, symbol keys, getters, non-enumerable); per-call
+  `paymasterService` rejected; provider gets a deep copy of params;
+  duplicate chain spellings disagreeing on atomic status are
+  `unknown`; wait hooks/clock validated and hung sleep bounded.
+  +8 regressions (SDK 538 -> 546/546, exports unchanged 152 value /
+  324 total); `gaspass-sdk` v0.1.12 on npm as latest
+  (registry-verified + clean-install smoke).
+- S2 UI: mobile drawer pulls stray focus back inside on Tab;
+  search popup and all three topnav menus close when focus leaves
+  them. +3 uxAudit checks (app 1110 -> 1113); stale README uxAudit
+  breakdown count fixed (19 -> 29, sums to 1,113).
+- S3: Gmail re-check ~10:21 Asia/Dhaka — still no organizer reply
+  (only npm publish notices); competitor re-scan — no new Build
+  Gasless submission found.
+- Foundry 1,891/0/0 and demo v6 unchanged. No form submission,
+  email, spend or deployment; submission still awaits the owner's
+  explicit go + screenshot.

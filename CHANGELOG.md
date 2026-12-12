@@ -1,5 +1,43 @@
 # CHANGELOG — GasPass
 
+## Round 14 proactive improvement + npm 0.1.12 (2026-12-12)
+
+- **S1 gap hunt (SDK):** EIP-5792 receipt-verdict integrity. A
+  `wallet_getCallsStatus` verdict that contradicts its receipts
+  (success over a reverted `0x0` receipt, plain failure over a
+  landed `0x1` receipt — that case is 6xx partial) is rejected as
+  unknown instead of classified, as are success-with-receipts but
+  no usable hash, and present-but-malformed `version`/`atomic`/
+  `chainId` fields. Receipt-hash dedupe is case-insensitive.
+  Capabilities must be plain JSON objects (Date/Map/Set/class
+  instances, sparse arrays, symbol keys, getters and
+  non-enumerable properties fail at build time instead of being
+  silently dropped/transformed by JSON transport); per-call
+  `paymasterService` is rejected (top-level capability only); the
+  provider receives a deep copy so mutating it cannot rewrite the
+  returned params snapshot. Duplicate chain-key spellings
+  disagreeing on atomic status assess as `unknown`; an
+  unrecognized atomic status warns. `waitForSponsoredCalls`
+  validates its hooks/clock and bounds a hung injected sleep by
+  the same deadline. +8 SDK regressions (538 -> 546; exports
+  unchanged 152 value / 324 total).
+- **S2 UI/a11y:** the mobile drawer now pulls stray focus back
+  inside on Tab (same fix the modals got in Round 13 — its own
+  trap never fired when focus sat on body/behind the scrim), and
+  the global-search popup plus all three topnav menus close when
+  focus leaves them instead of staying open over the page with
+  `aria-expanded` still true. +3 uxAudit checks (app 1110 ->
+  1113). Also fixed a stale `uxAudit 19` count in the README app
+  battery breakdown (now 29, summing to 1,113).
+- **S3 final check:** Gmail organizer-reply re-check ~10:21
+  Asia/Dhaka still NO reply (only npm publish notices);
+  competitor re-scan found no new Build Gasless submission.
+- **`gaspass-sdk` v0.1.12** published on npm as latest
+  (owner-approved patch; SDK changed), registry-verified +
+  clean-install smoke. Counts: Foundry **1,891/0/0**, SDK
+  **546/546**, app **1,113/1,113**, demo v6. No form
+  submission, email, spend or deployment.
+
 ## Round 13 proactive improvement + npm 0.1.11 (2026-12-12)
 
 - **S1 gap hunt (SDK):** EIP-5792 wallet-response identity
