@@ -207,3 +207,35 @@ remains worthwhile.
 - Organizer reply: not re-checked this pass; last check ~14:47
   Asia/Dhaka found no reply. Do not cite a fresher no-reply time
   without a Gmail re-check.
+
+## Daily improve round early re-check — 2026-12-12 ~18:53 Asia/Dhaka (12:53Z)
+
+Method: public GitHub search API only (unauthenticated; queries
+`pharos gasless`, `pharos sponsor`, `willpay pharos`,
+`pharos paymaster`; no sign-in, no contact, no code copied).
+Unauthenticated rate limit was hit partway through per-repo detail
+calls, so release lists for the newest repos were not verified this
+pass; search-index `pushed_at` values below are from the search API.
+
+- **Field moved again — two new entrants today:**
+  `Bigmanmarsh/pharaday` (created 2026-12-12T10:55:14Z, pushed
+  12:31:27Z, JavaScript, ~64 KB; description claims a Pharos `0x53`
+  gasless app with "Cage sponsor and SDK" for Build Gasless on
+  Pharos) and `CodeMogul001/pharossponsor` + `CodeMogul001/Pharos-Sponsor`
+  (created 11:02:07Z, pushed 11:12:45Z / 11:06:20Z, TypeScript,
+  ~115 KB). Neither was in the ~15:58 Asia/Dhaka check. No stars.
+  Depth (tests, demo, npm, on-chain proof) not verified this pass —
+  flag for the Dec 16 full re-check.
+- Query totals now: `pharos gasless` **34** (was 32 at the earlier
+  Dec 12 scan), `pharos sponsor` 30, `willpay pharos` 8 (unchanged),
+  `pharos paymaster` 5 (unchanged; GasPass most recently pushed
+  12:41:53Z).
+- Known leaders unchanged: `hackid02/pharos-lanes` last pushed
+  2026-12-12T06:55:17Z (72 tests, demo-v1 — still the presentation
+  bar), `onlyjepe/pharos-gasless-track1` 03:31:31Z (Track 1 willPay
+  deployed v3), `TriplePlayLabs/pharos-gasless` 2026-12-09T15:35:35Z
+  (funded own-vault willPay proof). No new push from any of the three
+  since the ~15:58 check.
+- Caveat unchanged: search-API visibility is not the participant
+  list; Dec 16 full re-check remains planned, now including
+  pharaday / CodeMogul001 depth checks.

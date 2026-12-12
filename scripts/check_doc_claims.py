@@ -61,19 +61,21 @@ STALE = [
     "0.1.3 prep, unpublished",         # 0.1.3 published 2026-12-12
     "636/636",                        # SDK is 748/748 (improve2)
     "649/649",                        # SDK is 748/748 (improve2)
-    "1,126/1,126",                    # app is 1,401/1,401 (uiux)
-    "1,130/1,130",                    # app is 1,401/1,401 (uiux)
+    "1,126/1,126",                    # app is 1,445/1,445 (daily improve)
+    "1,130/1,130",                    # app is 1,445/1,445 (daily improve)
     "549/549",                        # SDK is 748/748 (improve2)
-    "1,119/1,119",                    # app is 1,401/1,401 (uiux)
+    "1,119/1,119",                    # app is 1,445/1,445 (daily improve)
     "HEAD `13a85b5`",                 # counts current at main f2c8f87
     "Detector feed unwired",          # browser-local live feed is wired
-    "docs now cite 1,130",            # docs cite 1,401 (uiux)
+    "docs now cite 1,130",            # docs cite 1,445 (daily improve)
     "npx gaspass-preflight",          # published bin is gaspass-sdk
     "706/706",                        # SDK is 748/748 (improve2)
-    "1,168/1,168",                    # app is 1,401/1,401 (uiux)
-    "docs now cite 1,168",            # docs cite 1,401 (uiux)
-    "1,229/1,229",                    # app is 1,401/1,401 (uiux overhaul)
-    "docs now cite 1,229",            # docs cite 1,401 (uiux)
+    "1,168/1,168",                    # app is 1,445/1,445 (daily improve)
+    "docs now cite 1,168",            # docs cite 1,445 (daily improve)
+    "1,229/1,229",                    # app is 1,445/1,445 (daily improve)
+    "docs now cite 1,229",            # docs cite 1,445 (daily improve)
+    "1,401/1,401",                    # app is 1,445/1,445 (daily improve recount)
+    "docs now cite 1,401",            # docs cite 1,445 (daily improve recount)
 ]
 
 COUNT_STALE = [t for t in STALE if any(c.isdigit() for c in t)]

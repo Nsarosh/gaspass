@@ -1,5 +1,24 @@
 # CHANGELOG — GasPass
 
+## Daily improve round — count recount + competitor early re-check (2026-12-12)
+
+- **App count corrected:** re-measured `npm --prefix app test`
+  (exit 0): **1,445/1,445** across **25** `test:*` suites. The
+  1,401 headline lagged the Premium/Exchange rounds
+  (designSystem 93 -> 137, +44) and its "24 suites" label
+  undercounted the 25 scripts already present then. Current-facing
+  docs, `evidence/claims.json` + `scripts/verify-claims.mjs` pin,
+  doc-claims stale list, form draft and submission-bundle mirrors
+  synced; historical entries below unchanged.
+- **Competitor early re-check:** two new same-day entrants
+  (`Bigmanmarsh/pharaday`, `CodeMogul001/pharossponsor`); known
+  leaders (pharos-lanes, onlyjepe, TriplePlayLabs) unmoved since
+  the ~15:58 Asia/Dhaka check. Detail:
+  `reports/COMPETITOR_SCAN_2026-12-12.md`.
+- **Counts:** Foundry **1,891/0/0**, SDK **748/748**, app
+  **1,445/1,445** (25 suites). No form submission, email, spend,
+  upload or npm publish.
+
 ## UI/UX overhaul integration (2026-12-12)
 
 - **S1 design system:** editorial ledger language over the Frost Blue
