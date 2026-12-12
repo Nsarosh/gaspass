@@ -22,6 +22,20 @@
 // base-only / revert an in-flight op) from "live but drained" (settle
 // normally). The inspector always reads it alongside `accruedQuota`.
 //
+// Round 24 (inspection read integrity): every scalar read is shape-
+// checked (boolean / uint256 / address / bytes32 — a truthy string or a
+// negative "remaining quota" from a buggy or hostile RPC is refused,
+// never coerced), struct reads must satisfy the contracts' own
+// creation invariants, identity reads must match what was asked for
+// (policyId, paymaster wiring, adapter paymasterData), and
+// contradictory read pairs (active-but-expired, cancelled-but-funded,
+// live-but-paused, halted-but-neither-paused-nor-tripped) are refused
+// as unknown instead of being reported as fact. A PAUSED stream
+// contributes 0 to combined quota, mirroring the paymaster's
+// `_availableQuota` (R-23 D1: `accruedQuota` still returns the
+// checkpointed amount for a paused stream, but validation admits
+// base-only — counting it here overstated spendable quota).
+//
 // Expiry boundary (all three expiry kinds agree): an entitlement /
 // policy / authorization is valid THROUGH its expiry second — it expires
 // at `expiry + 1` (`block.timestamp > expiry`).
@@ -93,7 +107,7 @@ import type {
   StreamInspection,
 } from './types.js';
 import { isUnlimitedValue, POLICY_STATUS_NAMES, UNLIMITED } from './types.js';
-import { assertAddress, assertBytes32, assertHttpUrl } from './validation.js';
+import { assertAddress, assertBytes32, assertHttpUrl, assertNonZeroAddress } from './validation.js';
 
 export const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000' as Address;
 export const ZERO_BYTES32 =
@@ -165,13 +179,35 @@ function reqRecord(value: unknown, what: string): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 
+const UINT256_MAX = 2n ** 256n - 1n;
+
 function reqBigint(value: unknown, what: string): bigint {
   // viem decodes integers of <= 48 bits (e.g. uint48 validityWindow)
   // as JS numbers and wider ints as bigint; the SDK's shared types
-  // use bigint throughout, so normalize here.
-  if (typeof value === 'bigint') return value;
-  if (typeof value === 'number' && Number.isSafeInteger(value)) return BigInt(value);
-  throw shapeError(`${what} (expected bigint, got ${typeof value})`);
+  // use bigint throughout, so normalize here. Every field read
+  // through this helper is a uint256 on-chain, so a negative or
+  // above-uint256 value cannot have come from the contract — it is
+  // a buggy/hostile RPC and is refused, never clamped (a negative
+  // "remaining quota" or gas price would invert every comparison
+  // downstream).
+  if (typeof value === 'bigint' && value >= 0n && value <= UINT256_MAX) return value;
+  if (typeof value === 'number' && Number.isSafeInteger(value) && value >= 0) {
+    return BigInt(value);
+  }
+  throw shapeError(`${what} (expected uint256, got ${typeof value})`);
+}
+
+function reqBytes32(value: unknown, what: string): Hex {
+  if (typeof value === 'string' && isHex(value) && value.length === 66) return value;
+  throw shapeError(`${what} (expected bytes32, got ${String(value)})`);
+}
+
+function reqNonZeroAddress(value: unknown, what: string): Address {
+  const address = reqAddress(value, what);
+  if (address === ZERO_ADDRESS) {
+    throw shapeError(`${what} (zero address where the contract requires a real one)`);
+  }
+  return address;
 }
 
 function reqNumber(value: unknown, what: string): number {
@@ -203,13 +239,33 @@ function reqString(value: unknown, what: string): string {
 }
 
 function reqAddressArray(value: unknown, what: string): readonly Address[] {
-  if (Array.isArray(value)) return value.map((v) => reqAddress(v, what));
-  throw shapeError(`${what} (expected address[])`);
+  // SponsorshipPolicy._validateAllowlist: <= 64 entries, no zero
+  // entries, no duplicates — a read violating that did not come
+  // from a policy this registry could have stored.
+  if (!Array.isArray(value) || value.length > 64) {
+    throw shapeError(`${what} (expected address[] of at most 64 entries)`);
+  }
+  const addresses = value.map((v) => reqNonZeroAddress(v, what));
+  if (new Set(addresses.map((a) => a.toLowerCase())).size !== addresses.length) {
+    throw shapeError(`${what} (duplicate allowlist entries)`);
+  }
+  return addresses;
 }
 
-function reqHexArray(value: unknown, what: string): readonly Hex[] {
-  if (Array.isArray(value)) return value.map((v) => reqHex(v, what));
-  throw shapeError(`${what} (expected bytes[])`);
+function reqSelectorArray(value: unknown, what: string): readonly Hex[] {
+  if (!Array.isArray(value) || value.length > 64) {
+    throw shapeError(`${what} (expected bytes4[] of at most 64 entries)`);
+  }
+  const selectors = value.map((v) => {
+    if (typeof v !== 'string' || !isHex(v) || v.length !== 10 || v === '0x00000000') {
+      throw shapeError(`${what} (expected non-zero 4-byte selectors, got ${String(v)})`);
+    }
+    return v;
+  });
+  if (new Set(selectors.map((x) => x.toLowerCase())).size !== selectors.length) {
+    throw shapeError(`${what} (duplicate allowlist entries)`);
+  }
+  return selectors;
 }
 
 function field(record: Record<string, unknown>, name: string, what: string): unknown {
@@ -228,10 +284,10 @@ function toPolicy(raw: unknown): Policy {
   if (status === undefined) {
     throw shapeError(`policy.status (unknown PolicyStatus index ${statusIndex})`);
   }
-  return {
-    policyId: reqHex(field(r, 'policyId', 'SponsorshipPolicy'), 'policy.policyId'),
-    sponsor: reqAddress(field(r, 'sponsor', 'SponsorshipPolicy'), 'policy.sponsor'),
-    paymaster: reqAddress(field(r, 'paymaster', 'SponsorshipPolicy'), 'policy.paymaster'),
+  const policy: Policy = {
+    policyId: reqBytes32(field(r, 'policyId', 'SponsorshipPolicy'), 'policy.policyId'),
+    sponsor: reqNonZeroAddress(field(r, 'sponsor', 'SponsorshipPolicy'), 'policy.sponsor'),
+    paymaster: reqNonZeroAddress(field(r, 'paymaster', 'SponsorshipPolicy'), 'policy.paymaster'),
     entitlementTokenId: reqBigint(
       field(r, 'entitlementTokenId', 'SponsorshipPolicy'),
       'policy.entitlementTokenId',
@@ -267,7 +323,7 @@ function toPolicy(raw: unknown): Policy {
       field(r, 'allowedTargets', 'SponsorshipPolicy'),
       'policy.allowedTargets',
     ),
-    allowedSelectors: reqHexArray(
+    allowedSelectors: reqSelectorArray(
       field(r, 'allowedSelectors', 'SponsorshipPolicy'),
       'policy.allowedSelectors',
     ),
@@ -278,14 +334,29 @@ function toPolicy(raw: unknown): Policy {
       'policy.requiresReservation',
     ),
   };
+  // SponsorshipPolicy.validate invariants, enforced at create/update:
+  // a stored policy violating them cannot exist on-chain.
+  if (policy.policyId === ZERO_BYTES32) throw shapeError('policy.policyId (zero policy id)');
+  if (policy.maxGasPerTx === 0n) throw shapeError('policy.maxGasPerTx (zero gas bound)');
+  if (
+    policy.maxCallGasLimit > policy.maxGasPerTx ||
+    policy.maxVerificationGasLimit > policy.maxGasPerTx ||
+    policy.maxPreVerificationGas > policy.maxGasPerTx
+  ) {
+    throw shapeError('policy component gas cap above maxGasPerTx');
+  }
+  if (policy.maxTxPerWindow > 0n && policy.windowSeconds === 0n) {
+    throw shapeError('policy window limit without a window length');
+  }
+  return policy;
 }
 
 /** Map a `Stream` struct return to the shared `Stream` type. */
 function toStream(raw: unknown): Stream {
   const r = reqRecord(raw, 'Stream');
-  return {
-    policyId: reqHex(field(r, 'policyId', 'Stream'), 'stream.policyId'),
-    user: reqAddress(field(r, 'user', 'Stream'), 'stream.user'),
+  const stream: Stream = {
+    policyId: reqBytes32(field(r, 'policyId', 'Stream'), 'stream.policyId'),
+    user: reqNonZeroAddress(field(r, 'user', 'Stream'), 'stream.user'),
     accrualRatePerSecond: reqBigint(
       field(r, 'accrualRatePerSecond', 'Stream'),
       'stream.accrualRatePerSecond',
@@ -299,6 +370,18 @@ function toStream(raw: unknown): Stream {
     pausedAt: reqBigint(field(r, 'pausedAt', 'Stream'), 'stream.pausedAt'),
     totalPaused: reqBigint(field(r, 'totalPaused', 'Stream'), 'stream.totalPaused'),
   };
+  // GasStreamController.createStream / pause invariants: cap and
+  // rate are non-zero, the window is non-empty, spent never exceeds
+  // the cap it was debited against, and pausedAt is set exactly
+  // while paused.
+  if (stream.cap === 0n) throw shapeError('stream.cap (zero cap)');
+  if (stream.accrualRatePerSecond === 0n) throw shapeError('stream.accrualRatePerSecond (zero rate)');
+  if (stream.endTime <= stream.startTime) throw shapeError('stream time window (endTime <= startTime)');
+  if (stream.spent > stream.cap) throw shapeError('stream.spent above cap');
+  if (stream.paused !== (stream.pausedAt !== 0n)) {
+    throw shapeError('stream paused/pausedAt contradiction');
+  }
+  return stream;
 }
 
 /** Map a `getAuthorization` (granted, expiry) return — object or positional tuple. */
@@ -350,30 +433,57 @@ export class GasPassInspector {
   readonly client: PublicClient;
 
   constructor(config: GasPassConfig, client?: PublicClient) {
-    if (config === null || typeof config !== 'object') {
+    if (config === null || typeof config !== 'object' || Array.isArray(config)) {
       throw new ConfigurationError('GasPassInspector expects a config object.');
     }
-    const registryAddress = assertAddress(config.registryAddress, 'registryAddress');
+    // Typo guard (Rounds 15/18/19 pattern): an unknown key is a
+    // misspelled option that would otherwise be silently ignored —
+    // e.g. `paymasterAdress` leaving paymaster reads unconfigured.
+    const KNOWN_CONFIG_KEYS = [
+      'registryAddress', 'paymasterAddress', 'streamControllerAddress',
+      'entitlementTokenAddress', 'defenderAddress', 'entryPointAddress',
+      'rpcUrl', 'chainId', 'bundlerUrl', 'polling',
+    ];
+    for (const key of Object.keys(config)) {
+      if (!KNOWN_CONFIG_KEYS.includes(key)) {
+        throw new ConfigurationError(
+          `GasPassInspector config has unknown option "${key}" (allowed: ${KNOWN_CONFIG_KEYS.join(', ')}); refusing to silently ignore it — check for a typo.`,
+        );
+      }
+    }
+    if (config.polling !== undefined) {
+      if (config.polling === null || typeof config.polling !== 'object' || Array.isArray(config.polling)) {
+        throw new ConfigurationError('polling must be an { intervalMs, timeoutMs } object.');
+      }
+      for (const key of Object.keys(config.polling)) {
+        if (key !== 'intervalMs' && key !== 'timeoutMs') {
+          throw new ConfigurationError(
+            `polling has unknown option "${key}" (allowed: intervalMs, timeoutMs); refusing to silently ignore it — check for a typo.`,
+          );
+        }
+      }
+    }
+    const registryAddress = assertNonZeroAddress(config.registryAddress, 'registryAddress');
     const paymasterAddress =
       config.paymasterAddress === undefined
         ? undefined
-        : assertAddress(config.paymasterAddress, 'paymasterAddress');
+        : assertNonZeroAddress(config.paymasterAddress, 'paymasterAddress');
     const streamControllerAddress =
       config.streamControllerAddress === undefined
         ? undefined
-        : assertAddress(config.streamControllerAddress, 'streamControllerAddress');
+        : assertNonZeroAddress(config.streamControllerAddress, 'streamControllerAddress');
     const entitlementTokenAddress =
       config.entitlementTokenAddress === undefined
         ? undefined
-        : assertAddress(config.entitlementTokenAddress, 'entitlementTokenAddress');
+        : assertNonZeroAddress(config.entitlementTokenAddress, 'entitlementTokenAddress');
     const defenderAddress =
       config.defenderAddress === undefined
         ? undefined
-        : assertAddress(config.defenderAddress, 'defenderAddress');
+        : assertNonZeroAddress(config.defenderAddress, 'defenderAddress');
     const entryPointAddress =
       config.entryPointAddress === undefined
         ? ENTRYPOINT_V07_ADDRESS
-        : assertAddress(config.entryPointAddress, 'entryPointAddress');
+        : assertNonZeroAddress(config.entryPointAddress, 'entryPointAddress');
     const rpcUrl =
       config.rpcUrl === undefined
         ? PHAROS_ATLANTIC_RPC_URL
@@ -463,7 +573,7 @@ export class GasPassInspector {
     if (this.inFlightLatestTimestamp === null) {
       const pending = this.client
         .getBlock({ blockTag: 'latest' })
-        .then((block) => block.timestamp);
+        .then((block) => reqBigint(block?.timestamp, 'latest block timestamp'));
       this.inFlightLatestTimestamp = pending;
       const clear = () => {
         if (this.inFlightLatestTimestamp === pending) {
@@ -489,12 +599,13 @@ export class GasPassInspector {
   /** Registry `policyExists`. */
   async policyExists(policyId: Hex): Promise<boolean> {
     assertBytes32(policyId, 'policyId');
-    return this.client.readContract({
+    const exists = await this.client.readContract({
       address: this.config.registryAddress,
       abi: gasPassRegistryAbi,
       functionName: 'policyExists',
       args: [policyId],
     });
+    return reqBoolean(exists, 'policyExists');
   }
 
   /**
@@ -511,7 +622,17 @@ export class GasPassInspector {
         args: [policyId],
       }),
     );
-    return toPolicy(raw);
+    const policy = toPolicy(raw);
+    // Identity: the registry must answer for the policy that was
+    // asked about — a foreign policy struct (buggy/hostile RPC, or
+    // a registry answering a different mapping slot) must never be
+    // reported as this policy's caps/allowlist.
+    if (policy.policyId.toLowerCase() !== policyId.toLowerCase()) {
+      throw shapeError(
+        `getPolicy identity (asked for ${policyId}, registry answered ${policy.policyId})`,
+      );
+    }
+    return policy;
   }
 
   /**
@@ -527,6 +648,14 @@ export class GasPassInspector {
       this.latestTimestamp(),
     ]);
     const expired = policy.expiry !== 0n && now > policy.expiry;
+    // isPolicyActive is exists AND ACTIVE AND not expired on-chain;
+    // an "active" answer contradicting the struct is unknown, not
+    // active.
+    if (active && (expired || policy.status !== 'ACTIVE')) {
+      throw shapeError(
+        `isPolicyActive contradiction (active=true but status=${policy.status}, expired=${expired})`,
+      );
+    }
     return {
       policy,
       exists: true,
@@ -549,12 +678,13 @@ export class GasPassInspector {
   /** Registry `isPolicyActive`: exists AND status ACTIVE AND not expired. */
   async isPolicyActive(policyId: Hex): Promise<boolean> {
     assertBytes32(policyId, 'policyId');
-    return this.client.readContract({
+    const active = await this.client.readContract({
       address: this.config.registryAddress,
       abi: gasPassRegistryAbi,
       functionName: 'isPolicyActive',
       args: [policyId],
     });
+    return reqBoolean(active, 'isPolicyActive');
   }
 
   /** Registry `getAuthorization` + derived expiry flag. SCOPE-BLIND:
@@ -626,12 +756,13 @@ export class GasPassInspector {
   async isAuthorized(policyId: Hex, user: Address): Promise<boolean> {
     assertBytes32(policyId, 'policyId');
     const checkedUser = assertAddress(user, 'user');
-    return this.client.readContract({
+    const authorized = await this.client.readContract({
       address: this.config.registryAddress,
       abi: gasPassRegistryAbi,
       functionName: 'isAuthorized',
       args: [policyId, checkedUser],
     });
+    return reqBoolean(authorized, 'isAuthorized');
   }
 
   // --- quota ---------------------------------------------------------------
@@ -639,22 +770,24 @@ export class GasPassInspector {
   /** Registry `getRemainingBudget` (UNLIMITED when sponsorBudget is 0). */
   async getRemainingBudget(policyId: Hex): Promise<bigint> {
     assertBytes32(policyId, 'policyId');
-    return this.client.readContract({
+    const remaining = await this.client.readContract({
       address: this.config.registryAddress,
       abi: gasPassRegistryAbi,
       functionName: 'getRemainingBudget',
       args: [policyId],
     });
+    return reqBigint(remaining, 'getRemainingBudget');
   }
 
   /** Registry `getTotalSpent` — the global-cap input across ALL policies. */
   async getTotalSpent(): Promise<bigint> {
-    return this.client.readContract({
+    const total = await this.client.readContract({
       address: this.config.registryAddress,
       abi: gasPassRegistryAbi,
       functionName: 'getTotalSpent',
       args: [],
     });
+    return reqBigint(total, 'getTotalSpent');
   }
 
   /**
@@ -672,7 +805,7 @@ export class GasPassInspector {
       functionName: 'streamOf',
       args: [policyId, checkedUser],
     });
-    const id = reqHex(streamId, 'streamOf');
+    const id = reqBytes32(streamId, 'streamOf');
     return id === ZERO_BYTES32 ? null : id;
   }
 
@@ -770,6 +903,22 @@ export class GasPassInspector {
       this.getLinkedStream(policyId, checkedUser),
     ]);
 
+    // Every registry figure is a uint256 on-chain; validate before
+    // any arithmetic or comparison uses them.
+    const quotaFigures = {
+      baseRemaining: reqBigint(baseRemaining, 'getRemainingQuota'),
+      sponsorBudgetRemaining: reqBigint(sponsorBudgetRemaining, 'getRemainingBudget'),
+      dailySpendRemaining: reqBigint(dailySpendRemaining, 'getRemainingDailySpend'),
+      dailyTxRemaining: reqBigint(dailyTxRemaining, 'getRemainingDailyTx'),
+      windowTxRemaining: reqBigint(windowTxRemaining, 'getRemainingWindowTx'),
+      userSpent: reqBigint(userSpent, 'getUserSpent'),
+      policySpent: reqBigint(policySpent, 'getPolicySpent'),
+      userTxCount: reqBigint(userTxCount, 'getUserTxCount'),
+      dailySpent: reqBigint(dailySpent, 'getDailySpent'),
+      dailyTxCount: reqBigint(dailyTxCount, 'getDailyTxCount'),
+      windowTxCount: reqBigint(windowTxCount, 'getWindowTxCount'),
+    };
+
     // Stream component: 0 when no stream is linked, no controller is
     // configured, or the stream cannot be read (fail-closed on the stream
     // component only — the base quota still applies). Phase 8.5
@@ -784,9 +933,26 @@ export class GasPassInspector {
     if (streamId !== null && this.config.streamControllerAddress !== undefined) {
       try {
         const inspection = await this.inspectStream(streamId);
-        streamAccrued = inspection.available;
+        // Identity: the linked stream must be THIS policy/user's
+        // stream — a foreign stream's accrual must never inflate
+        // this user's quota. A mismatch lands in the catch below
+        // and is surfaced as streamReadFailed (unknown), fail-closed.
+        if (
+          inspection.stream.policyId.toLowerCase() !== policyId.toLowerCase() ||
+          !sameAddress(inspection.stream.user, checkedUser)
+        ) {
+          throw shapeError('linked stream identity (foreign policy/user)');
+        }
         streamCancelled = inspection.cancelled;
         streamPaused = inspection.paused;
+        // R-23 D1 mirror: a paused (or cancelled) stream contributes
+        // 0 spendable quota — `accruedQuota` still returns the
+        // checkpointed amount while paused, but paymaster validation
+        // admits base-only, so counting it overstated combined quota
+        // and could mark an op quota-sufficient that validation
+        // would reject.
+        streamAccrued =
+          streamCancelled || streamPaused ? 0n : inspection.available;
       } catch {
         streamAccrued = 0n;
         streamCancelled = false;
@@ -795,18 +961,18 @@ export class GasPassInspector {
       }
     }
 
-    const baseUnlimited = isUnlimitedValue(baseRemaining);
+    const baseUnlimited = isUnlimitedValue(quotaFigures.baseRemaining);
     let combinedRemaining: bigint;
     if (baseUnlimited) {
       combinedRemaining = UNLIMITED;
     } else {
-      const total = baseRemaining + streamAccrued;
-      combinedRemaining = total < baseRemaining ? UNLIMITED : total;
+      const total = quotaFigures.baseRemaining + streamAccrued;
+      combinedRemaining = total >= UNLIMITED ? UNLIMITED : total;
     }
     return {
       policyId,
       user: checkedUser,
-      baseRemaining,
+      baseRemaining: quotaFigures.baseRemaining,
       baseUnlimited,
       streamId,
       streamAccrued,
@@ -814,17 +980,17 @@ export class GasPassInspector {
       streamPaused,
       streamReadFailed,
       combinedRemaining,
-      sponsorBudgetRemaining,
-      sponsorBudgetUnlimited: isUnlimitedValue(sponsorBudgetRemaining),
-      dailySpendRemaining,
-      dailyTxRemaining,
-      windowTxRemaining,
-      userSpent,
-      policySpent,
-      userTxCount,
-      dailySpent,
-      dailyTxCount,
-      windowTxCount,
+      sponsorBudgetRemaining: quotaFigures.sponsorBudgetRemaining,
+      sponsorBudgetUnlimited: isUnlimitedValue(quotaFigures.sponsorBudgetRemaining),
+      dailySpendRemaining: quotaFigures.dailySpendRemaining,
+      dailyTxRemaining: quotaFigures.dailyTxRemaining,
+      windowTxRemaining: quotaFigures.windowTxRemaining,
+      userSpent: quotaFigures.userSpent,
+      policySpent: quotaFigures.policySpent,
+      userTxCount: quotaFigures.userTxCount,
+      dailySpent: quotaFigures.dailySpent,
+      dailyTxCount: quotaFigures.dailyTxCount,
+      windowTxCount: quotaFigures.windowTxCount,
     };
   }
 
@@ -877,6 +1043,20 @@ export class GasPassInspector {
     ]);
     const available = reqBigint(availableRaw, 'accruedQuota');
     const cancelled = reqBoolean(cancelledRaw, 'isStreamCancelled');
+    // The struct flag and the dedicated read are the same storage
+    // slot on-chain; disagreement means one answer is not about
+    // this stream. A cancelled stream's quota is forfeited
+    // (`accruedQuota` returns 0), and available can never exceed
+    // the cap the checkpoint is clamped to.
+    if (cancelled !== stream.cancelled) {
+      throw shapeError('stream cancelled flag contradiction (struct vs isStreamCancelled)');
+    }
+    if (cancelled && available !== 0n) {
+      throw shapeError('cancelled stream with non-zero accruedQuota');
+    }
+    if (available > stream.cap) {
+      throw shapeError('accruedQuota above stream cap');
+    }
     return { stream, available, cancelled, paused: stream.paused };
   }
 
@@ -892,6 +1072,7 @@ export class GasPassInspector {
   ): Promise<
     | 'ok'
     | 'cancelled'
+    | 'paused'
     | 'controller-not-configured'
     | 'controller-invalid'
     | 'spender-not-authorized'
@@ -905,6 +1086,7 @@ export class GasPassInspector {
     if (this.config.streamControllerAddress === undefined) return 'controller-not-configured';
     const controller = this.config.streamControllerAddress;
     const code = await getCode(this.client, { address: controller });
+    if (code !== undefined && !isHex(code)) return 'controller-invalid';
     if (code === undefined || code === '0x') return 'controller-not-configured';
     let cancelled: boolean;
     try {
@@ -921,6 +1103,15 @@ export class GasPassInspector {
       cancelled = false;
     }
     if (cancelled) return 'cancelled';
+    // Paused mirrors cancelled at validation (base-only, R-23 D1)
+    // but is reversible — report it as its own state, not 'ok'
+    // (which implied the stream quota was spendable).
+    try {
+      const stream = await this.getStream(streamId);
+      if (stream.paused) return 'paused';
+    } catch {
+      return 'stream-not-found';
+    }
     let authorized: boolean;
     try {
       const authorizedRaw = await this.client.readContract({
@@ -978,15 +1169,35 @@ export class GasPassInspector {
       this.latestTimestamp(),
     ]);
 
+    const checkedTokenAddress = reqAddress(tokenAddress, 'entitlementToken');
+    const checkedValid = reqBoolean(valid, 'checkEntitlement');
+    // A configured entitlement token that disagrees with the
+    // registry's wired token is a wiring identity failure — the
+    // balance/expiry reads below would describe a different token
+    // than the operator configured.
+    if (
+      this.config.entitlementTokenAddress !== undefined &&
+      !sameAddress(checkedTokenAddress, this.config.entitlementTokenAddress)
+    ) {
+      throw shapeError(
+        `entitlementToken identity (registry wired ${checkedTokenAddress}, configured ${this.config.entitlementTokenAddress})`,
+      );
+    }
+    // Required-but-unwired can never be valid on-chain
+    // (_entitlementStatus fails closed); valid=true there is a
+    // contradiction, not an entitlement.
+    if (required && checkedTokenAddress === ZERO_ADDRESS && checkedValid) {
+      throw shapeError('checkEntitlement valid with no entitlement token wired');
+    }
     let balance = 0n;
     let tokenExpiry = 0n;
     let tokenReadFailed = false;
-    if (required && tokenAddress !== ZERO_ADDRESS) {
+    if (required && checkedTokenAddress !== ZERO_ADDRESS) {
       // A reverting / codeless token read fails closed here (balance 0,
       // expiry 0) — `valid` above already encodes the registry's verdict.
       try {
         const rawBalance = await this.client.readContract({
-          address: tokenAddress,
+          address: checkedTokenAddress,
           abi: gasPassNftAbi,
           functionName: 'balanceOf',
           args: [checkedUser, policy.entitlementTokenId],
@@ -998,7 +1209,7 @@ export class GasPassInspector {
       }
       try {
         const rawExpiry = await this.client.readContract({
-          address: tokenAddress,
+          address: checkedTokenAddress,
           abi: gasPassNftAbi,
           functionName: 'tokenExpiry',
           args: [policy.entitlementTokenId],
@@ -1014,14 +1225,14 @@ export class GasPassInspector {
       user: checkedUser,
       required,
       tokenId: policy.entitlementTokenId,
-      tokenAddress: tokenAddress === ZERO_ADDRESS ? null : tokenAddress,
+      tokenAddress: checkedTokenAddress === ZERO_ADDRESS ? null : checkedTokenAddress,
       balance,
       tokenExpiry,
       tokenExpired: tokenExpiry !== 0n && now > tokenExpiry,
       authorized: auth.granted && !auth.expired,
       authorizationExpiry: auth.expiry,
       authorizationExpired: auth.expired,
-      valid,
+      valid: checkedValid,
       tokenReadFailed,
     };
   }
@@ -1088,7 +1299,7 @@ export class GasPassInspector {
           args: [],
         }),
       ]);
-    return {
+    const info: PaymasterInfo = {
       address: paymaster,
       mechanismId: reqString(mechanismId, 'mechanismId'),
       live: reqBoolean(live, 'isLive'),
@@ -1100,6 +1311,47 @@ export class GasPassInspector {
       streamController: reqAddress(streamController, 'streamController'),
       entryPoint: reqAddress(entryPoint, 'entryPoint'),
     };
+    // Wiring identity: the paymaster must point at the registry and
+    // EntryPoint this inspector was configured with (and at the
+    // configured defender/stream controller when set) — otherwise
+    // every other read in this snapshot describes a different
+    // deployment than the one being inspected.
+    if (info.mechanismId.length === 0) throw shapeError('mechanismId (empty)');
+    if (!sameAddress(info.registry, this.config.registryAddress)) {
+      throw shapeError(
+        `paymaster registry identity (paymaster wired ${info.registry}, configured ${this.config.registryAddress})`,
+      );
+    }
+    if (!sameAddress(info.entryPoint, this.config.entryPointAddress)) {
+      throw shapeError(
+        `paymaster entryPoint identity (paymaster wired ${info.entryPoint}, configured ${this.config.entryPointAddress})`,
+      );
+    }
+    if (
+      this.config.defenderAddress !== undefined &&
+      !sameAddress(info.defender, this.config.defenderAddress)
+    ) {
+      throw shapeError(
+        `paymaster defender identity (paymaster wired ${info.defender}, configured ${this.config.defenderAddress})`,
+      );
+    }
+    if (
+      this.config.streamControllerAddress !== undefined &&
+      !sameAddress(info.streamController, this.config.streamControllerAddress)
+    ) {
+      throw shapeError(
+        `paymaster streamController identity (paymaster wired ${info.streamController}, configured ${this.config.streamControllerAddress})`,
+      );
+    }
+    // isLive is defined as not-paused AND registry set AND defender
+    // not halted AND nonzero deposit; live=true contradicting the
+    // snapshot's own paused/deposit reads is unknown, not live.
+    if (info.live && (info.paused || info.deposit === 0n)) {
+      throw shapeError(
+        `isLive contradiction (live=true but paused=${info.paused}, deposit=${info.deposit.toString()})`,
+      );
+    }
+    return info;
   }
 
   /** Paymaster `isLive()`: not paused, registry set, defender (if any) not halted, nonzero deposit. */
@@ -1152,10 +1404,17 @@ export class GasPassInspector {
     defender: boolean | null;
     entryPoint: boolean;
   }> {
-    const chainId = await this.client.getChainId();
+    const chainIdRaw = await this.client.getChainId();
+    if (!Number.isSafeInteger(chainIdRaw) || chainIdRaw <= 0) {
+      throw shapeError(`chainId (expected positive integer, got ${String(chainIdRaw)})`);
+    }
+    const chainId = chainIdRaw;
     const hasCode = async (address: Address): Promise<boolean> => {
       const code = await getCode(this.client, { address });
-      return code !== undefined && code !== '0x';
+      if (code !== undefined && !isHex(code)) {
+        throw shapeError(`eth_getCode for ${address} (expected hex, got ${typeof code})`);
+      }
+      return code !== undefined && code !== '0x' && code.length > 2;
     };
     const [registry, entryPoint, paymaster, streamController, defender] = await Promise.all([
       hasCode(this.config.registryAddress),
@@ -1250,7 +1509,7 @@ export class GasPassInspector {
           args: [],
         }),
       ]);
-    return {
+    const status: DefenderStatus = {
       address: defender,
       halted: reqBoolean(halted, 'isHalted'),
       paused: reqBoolean(paused, 'isPaused'),
@@ -1263,6 +1522,25 @@ export class GasPassInspector {
       maxAttemptsPerWindow: reqBigint(maxAttemptsPerWindow, 'maxAttemptsPerWindow'),
       totalSpent: reqBigint(totalSpent, 'getTotalSpent'),
     };
+    // isHalted is exactly paused OR circuit-breaker-tripped
+    // on-chain, and a trip stamps trippedAt while a reset clears
+    // reason+trippedAt — contradictory snapshots are unknown, not
+    // a defender state a sponsor should act on.
+    if (status.halted !== (status.paused || status.circuitBreakerTripped)) {
+      throw shapeError(
+        `defender halted contradiction (halted=${status.halted}, paused=${status.paused}, tripped=${status.circuitBreakerTripped})`,
+      );
+    }
+    if (status.circuitBreakerTripped && status.circuitBreakerTrippedAt === 0n) {
+      throw shapeError('circuit breaker tripped with no trippedAt timestamp');
+    }
+    if (
+      !status.circuitBreakerTripped &&
+      (status.circuitBreakerTrippedAt !== 0n || status.circuitBreakerReason.length !== 0)
+    ) {
+      throw shapeError('circuit breaker not tripped but reason/trippedAt still set');
+    }
+    return status;
   }
 
   /**
@@ -1334,9 +1612,12 @@ export class GasPassInspector {
         args: [policyId, checkedUser],
       }),
     ]);
-    if (policy.txCountCap !== 0n && userTxCount >= policy.txCountCap) return false;
-    if (policy.dailyTxLimit !== 0n && dailyTxRemaining === 0n) return false;
-    if (policy.maxTxPerWindow !== 0n && windowTxRemaining === 0n) return false;
+    const checkedUserTxCount = reqBigint(userTxCount, 'getUserTxCount');
+    const checkedDailyTxRemaining = reqBigint(dailyTxRemaining, 'getRemainingDailyTx');
+    const checkedWindowTxRemaining = reqBigint(windowTxRemaining, 'getRemainingWindowTx');
+    if (policy.txCountCap !== 0n && checkedUserTxCount >= policy.txCountCap) return false;
+    if (policy.dailyTxLimit !== 0n && checkedDailyTxRemaining === 0n) return false;
+    if (policy.maxTxPerWindow !== 0n && checkedWindowTxRemaining === 0n) return false;
     return true;
   }
 
@@ -1491,7 +1772,29 @@ export class GasPassInspector {
       this.getStreamWiringStatus(policyId, user),
     ]);
 
-    const worstCaseCost = args.maxGasLimit * gasPrice;
+    // A live gas price is a uint256; a negative/garbage one would
+    // price worst-case cost below zero and mark anything eligible.
+    const checkedGasPrice = reqBigint(gasPrice, 'gasPrice');
+    // Adapter identity: evaluateSponsorship echoes
+    // abi.encode(policyId) as its advisory paymasterData — anything
+    // else is not this policy's answer and must never be handed to
+    // a caller as sponsorship data. Its maxGasLimitAllowed is 0 or
+    // the policy's maxGasPerTx on-chain, and an eligible verdict
+    // must admit the requested gas limit.
+    if (adapter.paymasterData.toLowerCase() !== context.toLowerCase()) {
+      throw shapeError(
+        `evaluateSponsorship paymasterData identity (expected ${context}, got ${adapter.paymasterData})`,
+      );
+    }
+    if (adapter.maxGasLimitAllowed > policy.maxGasPerTx) {
+      throw shapeError('evaluateSponsorship maxGasLimitAllowed above policy maxGasPerTx');
+    }
+    if (adapter.eligible && adapter.maxGasLimitAllowed < args.maxGasLimit) {
+      throw shapeError(
+        'evaluateSponsorship eligible verdict below the requested maxGasLimit',
+      );
+    }
+    const worstCaseCost = args.maxGasLimit * checkedGasPrice;
     const expired = policy.expiry !== 0n && now > policy.expiry;
     const protectedTarget =
       sameAddress(target, paymaster) ||
@@ -1532,7 +1835,7 @@ export class GasPassInspector {
       budgetSufficient: worstCaseCost <= budgetRemaining,
       rateLimitOk,
       defenderOk: defenderStatus === null || !defenderStatus.halted,
-      streamWiringOk: wiring === 'ok' || wiring === 'cancelled',
+      streamWiringOk: wiring === 'ok' || wiring === 'cancelled' || wiring === 'paused',
     };
 
     // First failing check in the paymaster's validation order.
@@ -1682,7 +1985,7 @@ export class GasPassInspector {
       maxGasLimitAllowed: adapter.maxGasLimitAllowed,
       paymasterData: adapter.paymasterData,
       worstCaseCost,
-      gasPrice,
+      gasPrice: checkedGasPrice,
       rejection,
       checks,
     });
@@ -1721,7 +2024,7 @@ export class GasPassInspector {
 // ---------------------------------------------------------------------------
 
 function assertRateWindow(windowSeconds: bigint): void {
-  if (windowSeconds <= 0n || windowSeconds > MAX_RATE_WINDOW_SECONDS) {
+  if (typeof windowSeconds !== 'bigint' || windowSeconds <= 0n || windowSeconds > MAX_RATE_WINDOW_SECONDS) {
     throw new ValidationError(
       `windowSeconds must be > 0 and <= 86400 (1 day) — the defender reverts otherwise; got ${windowSeconds.toString()}.`,
       { details: { windowSeconds: windowSeconds.toString() } },

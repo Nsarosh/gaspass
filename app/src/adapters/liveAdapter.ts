@@ -22,7 +22,12 @@
  * Expiry semantics mirror the contracts: valid THROUGH the expiry
  * second (expires at expiry + 1). Stream reads always pair
  * `accruedQuota` with `isStreamCancelled` (R-1: both read 0 for a
- * cancelled stream and for a live-but-drained stream).
+ * cancelled stream and for a live-but-drained stream). A PAUSED
+ * stream contributes 0 spendable quota (Round 24, mirroring the
+ * paymaster's `_availableQuota` R-23 D1 rule and the SDK): the
+ * checkpointed `accruedQuota` amount is still returned on-chain
+ * while paused, but validation admits base-only, so counting it
+ * in combined quota overstated what a sponsor could spend.
  */
 import {
   createPublicClient,
@@ -176,6 +181,56 @@ export class InflightDeduper {
   get size(): number {
     return this.pending.size;
   }
+}
+
+/** Round 24: resolve the linked stream's spendable quota from the
+ * three stream reads, refusing garbage/foreign/contradictory data
+ * (the caller wraps the throw as READ_FAILED — unknown, never a
+ * quota figure). Paused or cancelled => 0 spendable, mirroring
+ * on-chain `_availableQuota`. */
+export function resolveStreamQuota(input: {
+  accrued: unknown;
+  cancelled: unknown;
+  streamRaw: unknown;
+  policyId: Hex;
+  user: Address;
+}): { streamAccrued: bigint; streamCancelled: boolean; streamPaused: boolean } {
+  const { accrued, cancelled, streamRaw, policyId, user } = input;
+  if (typeof accrued !== 'bigint' || accrued < 0n) {
+    throw new Error(`accruedQuota shape (expected uint256, got ${typeof accrued})`);
+  }
+  if (typeof cancelled !== 'boolean') {
+    throw new Error(`isStreamCancelled shape (expected boolean, got ${typeof cancelled})`);
+  }
+  if (streamRaw === null || typeof streamRaw !== 'object' || Array.isArray(streamRaw)) {
+    throw new Error('getStream shape (expected struct)');
+  }
+  const stream = streamRaw as Record<string, unknown>;
+  if (typeof stream['paused'] !== 'boolean' || typeof stream['cancelled'] !== 'boolean') {
+    throw new Error('getStream paused/cancelled shape (expected booleans)');
+  }
+  // Identity: the linked stream must belong to this policy/user —
+  // a foreign stream's accrual must never inflate this quota.
+  if (
+    typeof stream['policyId'] !== 'string' ||
+    stream['policyId'].toLowerCase() !== policyId.toLowerCase() ||
+    typeof stream['user'] !== 'string' ||
+    stream['user'].toLowerCase() !== user.toLowerCase()
+  ) {
+    throw new Error('linked stream identity (foreign policy/user)');
+  }
+  if (stream['cancelled'] !== cancelled) {
+    throw new Error('stream cancelled flag contradiction (struct vs isStreamCancelled)');
+  }
+  if (cancelled && accrued !== 0n) {
+    throw new Error('cancelled stream with non-zero accruedQuota');
+  }
+  const streamPaused = stream['paused'];
+  return {
+    streamAccrued: cancelled || streamPaused ? 0n : accrued,
+    streamCancelled: cancelled,
+    streamPaused,
+  };
 }
 
 export class LiveAdapter implements GasPassAdapter {
@@ -541,11 +596,30 @@ export class LiveAdapter implements GasPassAdapter {
           this.client.readContract({ address: stream, abi: gasStreamControllerAbi, functionName: 'isStreamCancelled', args: [linkedStreamId] }),
           this.client.readContract({ address: stream, abi: gasStreamControllerAbi, functionName: 'getStream', args: [linkedStreamId] }),
         ]);
-        streamAccrued = accrued as bigint;
-        streamCancelled = cancelled as boolean;
-        streamPaused = (streamRaw as Record<string, unknown>)['paused'] as boolean;
+        ({ streamAccrued, streamCancelled, streamPaused } = resolveStreamQuota({
+          accrued,
+          cancelled,
+          streamRaw,
+          policyId,
+          user,
+        }));
       }
 
+      // Every registry figure is a uint256 on-chain; a negative or
+      // non-bigint answer is a buggy/hostile RPC, refused as
+      // READ_FAILED instead of flowing into quota arithmetic.
+      for (const [name, value] of Object.entries({
+        baseRemaining, sponsorBudgetRemaining, dailySpendRemaining,
+        dailyTxRemaining, windowTxRemaining, userSpent, policySpent,
+        userTxCount, dailySpent, dailyTxCount, windowTxCount,
+      })) {
+        if (typeof value !== 'bigint' || value < 0n) {
+          throw new Error(`${name} shape (expected uint256, got ${typeof value})`);
+        }
+      }
+      if (!isHex(linkedStreamId) || linkedStreamId.length !== 66) {
+        throw new Error('streamOf shape (expected bytes32)');
+      }
       const baseUnlimited = baseRemaining === UNLIMITED;
       const combinedRemaining = baseUnlimited
         ? UNLIMITED

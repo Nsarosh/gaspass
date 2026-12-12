@@ -134,7 +134,8 @@ export interface Authorization {
  *   registry does not know about streams).
  * - stream accrued: `GasStreamController.accruedQuota` for the stream the
  *   paymaster links via `streamOf` — 0 when no stream is linked, when the
- *   stream is cancelled (R-1: a cancelled stream contributes 0 quota), or
+ *   stream is cancelled (R-1) or paused (R-23 D1: both contribute 0
+ *   spendable quota, mirroring the paymaster's `_availableQuota`), or
  *   when no stream controller is configured.
  * - combined remaining: base + stream accrued, saturating at UNLIMITED;
  *   an unlimited base cap stays unlimited (mirrors the paymaster's
@@ -153,7 +154,7 @@ export interface Quota {
   baseUnlimited: boolean;
   /** Stream linked by the paymaster for (policy, user); null when none is linked. */
   streamId: Hex | null;
-  /** Stream accrued quota available to spend (wei). 0 when no stream, cancelled, or unwired. */
+  /** Stream accrued quota available to spend (wei). 0 when no stream, cancelled, paused, or unwired. */
   streamAccrued: bigint;
   /** True when the linked stream exists and is cancelled (R-1: contributes 0 quota). */
   streamCancelled: boolean;

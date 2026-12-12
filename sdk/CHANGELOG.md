@@ -1,5 +1,28 @@
 # Changelog — `gaspass-sdk`
 
+## 0.1.22 — 2026-12-12
+
+- Inspection read integrity + paused-stream quota fix:
+  `GasPassInspector.getQuota` counted a paused stream's
+  checkpointed `accruedQuota` as spendable combined quota, while
+  paymaster validation (R-23 D1) admits base-only for a paused
+  stream — paused/cancelled now contribute 0, mirroring on-chain
+  `_availableQuota`, and `getStreamWiringStatus` reports `paused`
+  as its own state instead of `ok`. Scalar reads are shape-checked
+  (exact booleans, uint256 amounts, bytes32 ids — truthy strings
+  and negative figures refuse), policy/stream structs must satisfy
+  the contracts' creation invariants (non-zero sponsor/paymaster,
+  component caps within `maxGasPerTx`, bounded duplicate-free
+  allowlists, stream cap/rate/window/pausedAt coherence), identity
+  reads must match the request (policyId, linked-stream
+  policy/user, paymaster registry/EntryPoint/defender/controller
+  wiring, entitlement token, adapter `paymasterData`), and
+  contradictory read pairs (active-but-expired/paused,
+  cancelled-but-funded, live-but-paused/zero-deposit,
+  halted-but-neither-paused-nor-tripped, eligible-below-requested
+  gas) refuse as unknown. Inspector config unknown keys and zero
+  addresses refuse. +20 tests (SDK 616 -> 636).
+
 ## 0.1.21 — 2026-12-12
 
 - Activation read integrity: `activateSponsorshipOnce` no longer

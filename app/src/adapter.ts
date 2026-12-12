@@ -165,7 +165,7 @@ export interface Quota {
   baseUnlimited: boolean;
   /** Stream linked by the paymaster for (policy, user); null when none. */
   streamId: Hex | null;
-  /** Stream accrued quota available (wei). 0 when no stream / cancelled / unwired. */
+  /** Stream accrued quota available (wei). 0 when no stream / cancelled / paused / unwired (paused contributes 0 spendable quota, R-23 D1). */
   streamAccrued: bigint;
   streamCancelled: boolean;
   streamPaused: boolean;

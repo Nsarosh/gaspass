@@ -1,5 +1,38 @@
 # CHANGELOG — GasPass
 
+## Round 24 proactive improvement + npm 0.1.22 (2026-12-12)
+
+- **Gap hunt:** Gmail — still no organizer reply (only the sent
+  cohort_50 email and npm publish notices). Competitor web check:
+  Pharos agent/RWA gas-sponsorship framing unchanged, no public
+  Track 1 submission delta found. Highest-value gap was in our
+  own read paths: a PAUSED stream's checkpointed `accruedQuota`
+  was counted as spendable in SDK `getQuota` combined quota and
+  the dashboard live adapter, while on-chain `_availableQuota`
+  (R-23 D1) admits base-only for a paused stream — the SDK/app
+  could mark an op quota-sufficient that validation would reject.
+  The inspector also cast-trusted scalar reads (truthy non-boolean
+  `policyExists`/`isAuthorized`, negative remaining-quota/gas-price
+  figures), never identity-checked the policy struct, paymaster
+  wiring or adapter `paymasterData`, and reported contradictory
+  read pairs (active-but-expired, cancelled-but-funded,
+  live-but-paused, halted-but-neither) as fact.
+- **Fix (SDK + app):** paused/cancelled streams contribute 0
+  spendable quota in both quota paths (dashboard label discloses
+  paused-contributes-0; wiring status gains an honest `paused`
+  state); every inspector scalar read is shape-checked
+  (boolean/uint256/address/bytes32), policy/stream structs must
+  satisfy the contracts' creation invariants, identity reads must
+  match what was asked for, and contradictory pairs refuse as
+  unknown. Config typo/zero-address guards added.
+  +20 SDK tests (616 -> 636, 36 files), +6 app hardening checks
+  (app suite-sum measured 1,126/1,126).
+- **`gaspass-sdk` v0.1.22** published on npm as latest
+  (owner-approved patch; SDK changed), registry-verified +
+  clean-install smoke. Counts: Foundry **1,891/0/0**,
+  SDK **636/636**, app **1,126/1,126**, demo v6. No form
+  submission, email, spend or deployment.
+
 ## Round 23 proactive improvement + npm 0.1.21 (2026-12-12)
 
 - **Gap hunt:** Gmail — still no organizer reply (only npm publish

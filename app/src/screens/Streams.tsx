@@ -376,7 +376,7 @@ export function Streams({ adapter, query, refreshTick }: ScreenProps) {
                 {quota.data ? (
                   <dl className="kv">
                     <dt>Base remaining</dt><dd className="num">{quota.data.baseUnlimited ? 'Unlimited' : formatWei(quota.data.baseRemaining)}</dd>
-                    <dt>Stream accrued</dt><dd className="num">{formatWei(quota.data.streamAccrued)}{quota.data.streamCancelled ? ' (cancelled — contributes 0)' : ''}</dd>
+                    <dt>Stream accrued</dt><dd className="num">{formatWei(quota.data.streamAccrued)}{quota.data.streamCancelled ? ' (cancelled — contributes 0)' : quota.data.streamPaused ? ' (paused — contributes 0)' : ''}</dd>
                     <dt>Combined remaining</dt><dd className="num"><strong>{quota.data.baseUnlimited ? 'Unlimited' : formatWei(quota.data.combinedRemaining)}</strong></dd>
                     <dt>Stream paused</dt><dd>{quota.data.streamPaused ? 'Yes' : 'No'}</dd>
                   </dl>

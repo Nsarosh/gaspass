@@ -45,7 +45,7 @@ import {
 } from './config.ts';
 import { derivePosture } from './trust.ts';
 import { parseSavedDraft } from './policyOptimizer/draft.ts';
-import { InflightDeduper, LiveAdapter } from './adapters/liveAdapter.ts';
+import { InflightDeduper, LiveAdapter, resolveStreamQuota } from './adapters/liveAdapter.ts';
 import {
   EMPTY_QUERY,
   LIVE_DEFAULT_QUERY,
@@ -416,6 +416,38 @@ async function liveAdapterConfigTests(): Promise<void> {
   );
 }
 await liveAdapterConfigTests();
+
+// --- Round 24: paused-stream quota (R-23 D1 mirror) ---
+{
+  const policyId = ('0x' + 'ab'.repeat(32)) as never;
+  const user = '0x7777777777777777777777777777777777777777' as never;
+  const stream = (o: Record<string, unknown> = {}) => ({
+    policyId, user, paused: false, cancelled: false, ...o,
+  });
+  const paused = resolveStreamQuota({
+    accrued: 300n, cancelled: false, streamRaw: stream({ paused: true }), policyId, user,
+  });
+  eq('paused stream contributes 0 spendable quota', paused.streamAccrued, 0n);
+  eq('paused flag preserved', paused.streamPaused, true);
+  const live = resolveStreamQuota({
+    accrued: 300n, cancelled: false, streamRaw: stream(), policyId, user,
+  });
+  eq('live stream accrued counts', live.streamAccrued, 300n);
+  const throws = (fn: () => unknown) => { try { fn(); return false; } catch { return true; } };
+  check('foreign linked stream refused', throws(() => resolveStreamQuota({
+    accrued: 300n, cancelled: false,
+    streamRaw: stream({ policyId: '0x' + 'cd'.repeat(32) }), policyId, user,
+  })));
+  check('cancelled with accrued refused', throws(() => resolveStreamQuota({
+    accrued: 300n, cancelled: true, streamRaw: stream({ cancelled: true }), policyId, user,
+  })));
+  check('negative accrued refused', throws(() => resolveStreamQuota({
+    accrued: -1n, cancelled: false, streamRaw: stream(), policyId, user,
+  })));
+  check('cancelled flag contradiction refused', throws(() => resolveStreamQuota({
+    accrued: 0n, cancelled: true, streamRaw: stream(), policyId, user,
+  })));
+}
 
 // --- CSP RPC-override honesty (Settings warning gate) ---
 eq('csp allows Atlantic origin', rpcOriginAllowedByCsp('https://atlantic.dplabs-internal.com'), true);
