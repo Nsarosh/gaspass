@@ -24,6 +24,18 @@
  *   pinned; corrupt/mismatched/reorged state is discarded and the
  *   window rescanned — never silently trusted). Events deduplicated
  *   by (blockHash, logIndex), falling back to (txHash, logIndex).
+ *   Sergeant 2b: the checkpoint is compact tuple encoding (v2) with
+ *   a 4,000-event / 1.5M-char bound (was 500 events of verbose JSON,
+ *   above which every load rescanned the full window), and an
+ *   optional operator INDEXER seam (VITE_DETECTOR_INDEXER_URL) can
+ *   serve a shared checkpoint so the cache is no longer browser-
+ *   local. An indexer checkpoint is treated exactly like the local
+ *   cache — untrusted, hash-verified against the RPC, emitter-
+ *   allowlisted — except completeness inside its range is indexer-
+ *   ATTESTED, not RPC-verified, and the result says so
+ *   (`checkpointSource: 'indexer'` + a partial-error note). No
+ *   indexer is configured by default; the hosted dashboard remains
+ *   browser-local with no hosted backend.
  * - Every event carries provenance: block number/hash, tx hash, log
  *   index, emitter, source contract role. Output follows the shared
  *   `ai-intelligence/1` schema (detector/intelligence/contracts.py):
@@ -63,7 +75,13 @@ export const FEED_WINDOW_BLOCKS = 10_000n;
 export const FEED_MAX_BLOCKS_PER_QUERY = 999n;
 export const FEED_MIN_BLOCKS_PER_QUERY = 10n;
 const FEED_CONCURRENCY = 4;
-const FEED_MAX_STORED_EVENTS = 500;
+export const FEED_MAX_STORED_EVENTS = 4_000;
+/** Serialized checkpoint size bound (chars). localStorage quotas are
+ *  ~5M chars/origin; 1.5M leaves room for the app's other keys. A
+ *  checkpoint above either bound is not saved (named partial error,
+ *  next load rescans) — never truncated into a false complete window. */
+export const FEED_MAX_STORED_CHARS = 1_500_000;
+const FEED_MAX_CHECKPOINT_JSON_CHARS = 2_000_000;
 const FEED_MAX_TIMESTAMP_BLOCKS = 32;
 const FEED_MAX_EVENTS = 10_000;
 /** Head older than this (or implausibly future) is stale, not live. */
@@ -142,6 +160,11 @@ export interface DetectorFeedResult {
    *  no scan was attempted. */
   contracts: { role: FeedContractRole; label: string; address: string }[];
   cursor: { block: bigint; hash: string | null } | null;
+  /** Where the reused checkpoint prefix came from (Sergeant 2b):
+   *  'indexer' = operator indexer-attested completeness for the
+   *  cached range (hash-verified, not RPC-rescanned); 'browser-cache'
+   *  = this browser's localStorage checkpoint; 'none' = full RPC scan. */
+  checkpointSource: 'none' | 'browser-cache' | 'indexer';
   /** Observed seconds/block across the window; null when unread. */
   blockIntervalSeconds: number | null;
   capturedAt: number; // unix seconds
@@ -404,7 +427,7 @@ function countEvents(events: FeedEvent[]): DetectorFeedResult['counts'] {
 /* ------------------------------------------------------------------ */
 
 interface StoredFeed {
-  v: 1;
+  v: 1 | 2;
   chainId: number;
   paymaster: string;
   registry: string;
@@ -415,16 +438,52 @@ interface StoredFeed {
   contractsFingerprint?: string;
   cursorBlock: string;
   cursorHash: string | null;
-  events: Record<string, unknown>[];
+  /** v1: verbose event records. v2 (Sergeant 2b): compact tuples
+   *  [name, role, emitter, blockNumber, blockHash, txHash, logIndex,
+   *  timestamp, policyId, user, userOpHash, gasCostWei, success,
+   *  detail, contractLabel] — id/kind/severity are re-derived on
+   *  load, never stored or trusted. */
+  events: unknown[];
 }
 
-function serializeEvent(e: FeedEvent): Record<string, unknown> {
+type StoredEventTuple = [
+  string, string, string, string, string | null, string | null,
+  number | null, string | null, string | null, string | null,
+  string | null, string | null, boolean | null, string | null, string,
+];
+
+function serializeEventTuple(e: FeedEvent): StoredEventTuple {
+  return [
+    e.name, e.role, e.emitter, e.blockNumber.toString(), e.blockHash,
+    e.txHash, e.logIndex, e.timestamp?.toString() ?? null, e.policyId,
+    e.user, e.userOpHash, e.gasCostWei?.toString() ?? null, e.success,
+    e.detail, e.contractLabel,
+  ];
+}
+
+/** Tuple -> verbose record shape for the shared untrusted-input
+ *  validator (`deserializeEvent` re-derives id/kind/severity and
+ *  re-validates every field; a malformed tuple yields null there). */
+function tupleToRecord(t: unknown): Record<string, unknown> | null {
+  if (!Array.isArray(t) || t.length !== 15) return null;
+  const [name, role, emitter, blockNumber, blockHash, txHash, logIndex,
+    timestamp, policyId, user, userOpHash, gasCostWei, success, detail,
+    contractLabel] = t as unknown[];
   return {
-    ...e,
-    blockNumber: e.blockNumber.toString(),
-    timestamp: e.timestamp?.toString() ?? null,
-    gasCostWei: e.gasCostWei?.toString() ?? null,
+    id: 're-derived', name, role, emitter, blockNumber, blockHash,
+    txHash, logIndex, timestamp, policyId, user, userOpHash,
+    gasCostWei, success, detail, contractLabel,
   };
+}
+
+/** Normalize one stored/indexer event entry (v1 record or v2 tuple). */
+function deserializeStoredEvent(
+  raw: unknown,
+  allowedEmitters?: ReadonlyMap<FeedContractRole, ReadonlySet<string>>,
+): FeedEvent | null {
+  const record = Array.isArray(raw) ? tupleToRecord(raw)
+    : (typeof raw === 'object' && raw !== null ? raw as Record<string, unknown> : null);
+  return record ? deserializeEvent(record, allowedEmitters) : null;
 }
 
 function deserializeEvent(
@@ -517,10 +576,10 @@ function deserializeEvent(
 }
 
 function parseStoredFeed(json: string | null, chainId: number, paymaster: string, registry: string, contractsFingerprint: string): StoredFeed | null {
-  if (!json) return null;
+  if (!json || json.length > FEED_MAX_CHECKPOINT_JSON_CHARS) return null;
   try {
     const s = JSON.parse(json) as StoredFeed;
-    if (s.v !== 1 || s.chainId !== chainId) return null;
+    if ((s.v !== 1 && s.v !== 2) || s.chainId !== chainId) return null;
     if (s.paymaster?.toLowerCase() !== paymaster.toLowerCase()) return null;
     if (s.registry?.toLowerCase() !== registry.toLowerCase()) return null;
     if (s.contractsFingerprint !== contractsFingerprint) return null;
@@ -536,11 +595,96 @@ function parseStoredFeed(json: string | null, chainId: number, paymaster: string
 /* Ingestion                                                           */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Indexer seam (Sergeant 2b). An operator-run indexer may serve a
+ * shared checkpoint (cursor + serialized events in v1-record or
+ * v2-tuple shape) so detector history is not browser-local. The
+ * checkpoint is UNTRUSTED input: it is hash-verified against the RPC
+ * and every event passes the same validation as the local cache.
+ * Completeness inside the checkpoint range cannot be RPC-verified
+ * without rescanning it, so it is labelled indexer-attested in the
+ * result. Any indexer failure falls back to the browser cache / full
+ * RPC scan with the gap named — never to invented data.
+ */
+export interface FeedIndexerCheckpoint {
+  cursorBlock: bigint;
+  cursorHash: string;
+  events: unknown[];
+}
+
+export interface DetectorFeedIndexer {
+  fetchCheckpoint(req: {
+    chainId: number;
+    contractsFingerprint: string;
+    windowFrom: bigint;
+    headBlock: bigint;
+  }): Promise<FeedIndexerCheckpoint | null>;
+}
+
+export const FEED_INDEXER_SCHEMA = 'gaspass-detector-indexer/1';
+
+/**
+ * HTTP indexer client for the seam above. Expected response JSON:
+ * { schema: 'gaspass-detector-indexer/1', chainId, contractsFingerprint,
+ *   cursorBlock: '<decimal>', cursorHash: '0x<64 hex>', complete: true,
+ *   events: [<v1 record | v2 tuple>, ...] }
+ * Strictly validated (schema/chain/fingerprint echo, bounds, timeout);
+ * any mismatch throws and the caller falls back to RPC scanning.
+ * Note: production CSP connect-src must allow the indexer origin
+ * (same-origin or localhost by default) or the browser blocks it —
+ * the fallback then applies and the gap is named.
+ */
+export function createHttpFeedIndexer(
+  url: string,
+  fetchFn: typeof fetch = fetch,
+): DetectorFeedIndexer {
+  return {
+    async fetchCheckpoint(req) {
+      const u = new URL(url);
+      u.searchParams.set('chainId', String(req.chainId));
+      u.searchParams.set('fingerprint', req.contractsFingerprint);
+      u.searchParams.set('fromBlock', req.windowFrom.toString());
+      u.searchParams.set('toBlock', req.headBlock.toString());
+      const res = await fetchFn(u.toString(), {
+        signal: AbortSignal.timeout(10_000),
+        headers: { accept: 'application/json' },
+      });
+      if (!res.ok) throw new Error(`indexer HTTP ${res.status}`);
+      const text = await res.text();
+      if (text.length > FEED_MAX_CHECKPOINT_JSON_CHARS) {
+        throw new Error(`indexer response above the ${FEED_MAX_CHECKPOINT_JSON_CHARS}-char bound`);
+      }
+      const body = JSON.parse(text) as Record<string, unknown>;
+      if (body['schema'] !== FEED_INDEXER_SCHEMA) throw new Error('indexer schema mismatch');
+      if (body['chainId'] !== req.chainId) throw new Error('indexer chainId mismatch');
+      if (body['contractsFingerprint'] !== req.contractsFingerprint) {
+        throw new Error('indexer contracts fingerprint mismatch');
+      }
+      if (body['complete'] !== true) throw new Error('indexer did not attest completeness');
+      const cursorBlockRaw = body['cursorBlock'];
+      if (typeof cursorBlockRaw !== 'string' || !/^\d+$/.test(cursorBlockRaw)) {
+        throw new Error('indexer cursorBlock malformed');
+      }
+      const cursorHash = body['cursorHash'];
+      if (typeof cursorHash !== 'string' || !/^0x[0-9a-fA-F]{64}$/.test(cursorHash)) {
+        throw new Error('indexer cursorHash malformed');
+      }
+      const events = body['events'];
+      if (!Array.isArray(events) || events.length > FEED_MAX_STORED_EVENTS) {
+        throw new Error('indexer events missing or above bound');
+      }
+      return { cursorBlock: BigInt(cursorBlockRaw), cursorHash, events };
+    },
+  };
+}
+
 export interface LoadFeedOptions {
   windowBlocks?: bigint;
   maxBlocksPerQuery?: bigint;
   store?: FeedStore;
   nowSeconds?: number;
+  /** Optional operator indexer checkpoint source (see seam above). */
+  indexer?: DetectorFeedIndexer;
 }
 
 async function scanTile(
@@ -675,7 +819,7 @@ export async function loadDetectorFeed(
   opts: LoadFeedOptions = {},
 ): Promise<DetectorFeedResult> {
   const capturedAt = opts.nowSeconds ?? Math.floor(Date.now() / 1000);
-  const base: Omit<DetectorFeedResult, 'status' | 'sourceKind' | 'window' | 'events' | 'counts' | 'cursor' | 'contracts'> = {
+  const base: Omit<DetectorFeedResult, 'status' | 'sourceKind' | 'window' | 'events' | 'counts' | 'cursor' | 'contracts' | 'checkpointSource'> = {
     schemaVersion: FEED_SCHEMA_VERSION,
     chainId: cfg.chainId,
     rpcHost: rpcHostOf(cfg.rpcUrl),
@@ -696,6 +840,7 @@ export async function loadDetectorFeed(
     partialErrors,
     contracts: [],
     cursor: null,
+    checkpointSource: 'none',
   });
 
   const paymaster = parseEnvAddress(cfg.paymasterAddress ?? undefined);
@@ -756,40 +901,84 @@ export async function loadDetectorFeed(
   // window. Otherwise full-window rescan.
   const store = opts.store ?? browserStore;
   const stored = parseStoredFeed(store.load(), cfg.chainId, paymaster, registry, contractsFingerprint);
-  let cachedEvents: FeedEvent[] = [];
-  let scanFrom = windowFrom;
+  // Checkpoint candidates (Sergeant 2b): browser cache and/or the
+  // optional operator indexer. Both are untrusted; the furthest
+  // cursor whose hash verifies against the RPC wins. Indexer failure
+  // is a named gap with RPC fallback, never an UNKNOWN by itself.
+  interface CheckpointCandidate {
+    source: 'browser-cache' | 'indexer';
+    cursorBlock: bigint;
+    cursorHash: string | null;
+    events: unknown[];
+  }
+  const candidates: CheckpointCandidate[] = [];
   if (stored) {
-    const cursorBlock = BigInt(stored.cursorBlock);
-    if (cursorBlock >= windowFrom && cursorBlock <= head.blockNumber) {
-      let hashOk = false; // no checkpoint hash = continuity unverifiable, rescan
-      if (stored.cursorHash) {
-        try {
-          const atCursor = await source.getBlock(cursorBlock);
-          hashOk = atCursor.hash?.toLowerCase() === stored.cursorHash.toLowerCase();
-        } catch {
-          hashOk = false;
-        }
-      }
-      if (hashOk) {
-        const allowedEmitters = new Map<FeedContractRole, Set<string>>();
-        for (const c of contracts) {
-          const set = allowedEmitters.get(c.role) ?? new Set<string>();
-          set.add(c.address.toLowerCase());
-          allowedEmitters.set(c.role, set);
-        }
-        cachedEvents = stored.events
-          .map((e) => deserializeEvent(e, allowedEmitters))
-          .filter((e): e is FeedEvent => e !== null && e.blockNumber >= windowFrom && e.blockNumber <= cursorBlock)
-          // A cached timestamp implausibly after the verified head is
-          // UNKNOWN, not a displayed fact.
-          .map((e) => (e.timestamp !== null && e.timestamp > head.timestamp + 300n ? { ...e, timestamp: null } : e));
-        scanFrom = cursorBlock + 1n;
+    candidates.push({
+      source: 'browser-cache',
+      cursorBlock: BigInt(stored.cursorBlock),
+      cursorHash: stored.cursorHash,
+      events: stored.events,
+    });
+  }
+  if (opts.indexer) {
+    try {
+      const cp = await opts.indexer.fetchCheckpoint({
+        chainId: cfg.chainId,
+        contractsFingerprint,
+        windowFrom,
+        headBlock: head.blockNumber,
+      });
+      if (cp) {
+        candidates.push({ source: 'indexer', cursorBlock: cp.cursorBlock, cursorHash: cp.cursorHash, events: cp.events });
       } else {
-        partialErrors.push('cursor checkpoint hash mismatch (possible reorg or stale cache) — cache discarded, full window rescanned');
+        partialErrors.push('indexer: no checkpoint served — browser cache / RPC scan used');
       }
+    } catch (err) {
+      partialErrors.push(`indexer: checkpoint fetch failed (${sanitizeDetail(err instanceof Error ? err.message : String(err)) ?? 'error'}) — browser cache / RPC scan used`);
     }
   }
-
+  candidates.sort((a, b) => (a.cursorBlock > b.cursorBlock ? -1 : a.cursorBlock < b.cursorBlock ? 1 : 0));
+  let cachedEvents: FeedEvent[] = [];
+  let scanFrom = windowFrom;
+  let checkpointSource: DetectorFeedResult['checkpointSource'] = 'none';
+  for (const cand of candidates) {
+    if (cand.cursorBlock < windowFrom || cand.cursorBlock > head.blockNumber) continue;
+    let hashOk = false; // no checkpoint hash = continuity unverifiable, rescan
+    if (cand.cursorHash) {
+      try {
+        const atCursor = await source.getBlock(cand.cursorBlock);
+        hashOk = atCursor.hash?.toLowerCase() === cand.cursorHash.toLowerCase();
+      } catch {
+        hashOk = false;
+      }
+    }
+    if (!hashOk) {
+      partialErrors.push(`${cand.source} checkpoint hash mismatch (possible reorg or stale checkpoint) — checkpoint discarded`);
+      continue;
+    }
+    const allowedEmitters = new Map<FeedContractRole, Set<string>>();
+    for (const c of contracts) {
+      const set = allowedEmitters.get(c.role) ?? new Set<string>();
+      set.add(c.address.toLowerCase());
+      allowedEmitters.set(c.role, set);
+    }
+    cachedEvents = cand.events
+      .map((e) => deserializeStoredEvent(e, allowedEmitters))
+      .filter((e): e is FeedEvent => e !== null && e.blockNumber >= windowFrom && e.blockNumber <= cand.cursorBlock)
+      // A cached timestamp implausibly after the verified head is
+      // UNKNOWN, not a displayed fact.
+      .map((e) => (e.timestamp !== null && e.timestamp > head.timestamp + 300n ? { ...e, timestamp: null } : e));
+    scanFrom = cand.cursorBlock + 1n;
+    checkpointSource = cand.source;
+    if (cand.source === 'indexer') {
+      partialErrors.push(
+        `indexer checkpoint used for blocks ${windowFrom.toString()}–${cand.cursorBlock.toString()}: ` +
+        'cursor hash verified against RPC, event completeness in that range is indexer-attested (not RPC-rescanned)' +
+        (scanFrom <= head.blockNumber ? `; blocks ${scanFrom.toString()}–${head.blockNumber.toString()} RPC-scanned` : ''),
+      );
+    }
+    break;
+  }
 
   const counters = { queries: 0 };
   const tiles = planTiles(scanFrom, head.blockNumber, opts.maxBlocksPerQuery ?? FEED_MAX_BLOCKS_PER_QUERY);
@@ -860,23 +1049,30 @@ export async function loadDetectorFeed(
   }
 
   const cursor = { block: head.blockNumber, hash: head.hash };
-  // DAY1-S2: a cache truncated to FEED_MAX_STORED_EVENTS would make the
+  // DAY1-S2 + Sergeant 2b: a truncated checkpoint would make the
   // next load claim a complete window from incomplete cached events.
-  // Skip the checkpoint instead; the next load rescans the full window.
+  // Above the event/char bounds the checkpoint is skipped (named),
+  // never truncated; compact v2 tuples keep 4,000 events inside the
+  // char bound for typical provenance shapes.
   if (events.length > FEED_MAX_STORED_EVENTS) {
     partialErrors.push(`event count ${events.length} exceeds the ${FEED_MAX_STORED_EVENTS}-event cache bound — checkpoint not saved, next load rescans the full window`);
-  } else store.save(
-    JSON.stringify({
-      v: 1,
+  } else {
+    const serialized = JSON.stringify({
+      v: 2,
       chainId: cfg.chainId,
       paymaster,
       registry,
       contractsFingerprint,
       cursorBlock: head.blockNumber.toString(),
       cursorHash: head.hash,
-      events: events.slice(-FEED_MAX_STORED_EVENTS).map(serializeEvent),
-    } satisfies StoredFeed),
-  );
+      events: events.map(serializeEventTuple),
+    } satisfies StoredFeed);
+    if (serialized.length > FEED_MAX_STORED_CHARS) {
+      partialErrors.push(`serialized checkpoint ${serialized.length} chars exceeds the ${FEED_MAX_STORED_CHARS}-char cache bound — checkpoint not saved, next load rescans the full window`);
+    } else {
+      store.save(serialized);
+    }
+  }
 
   const window: FeedWindow = {
     fromBlock: windowFrom,
@@ -899,6 +1095,7 @@ export async function loadDetectorFeed(
       partialErrors,
       contracts: contractsSummary,
       cursor,
+      checkpointSource,
       blockIntervalSeconds,
     };
   }
@@ -912,6 +1109,7 @@ export async function loadDetectorFeed(
     partialErrors,
     contracts: contractsSummary,
     cursor,
+    checkpointSource,
     blockIntervalSeconds,
   };
 }
@@ -1221,6 +1419,8 @@ export function loadLiveDetectorFeed(cfg: DashboardConfig = defaultConfig): Prom
     cfg.chainId, cfg.rpcUrl, cfg.paymasterAddress ?? '',
     cfg.unitPaymasterAddress ?? '', cfg.proofPaymasterAddress ?? '',
     cfg.registryAddress ?? '', cfg.entryPointAddress ?? '',
+    cfg.detectorIndexerUrl ?? '',
   ].join('|');
-  return dedupeInFlight(key, () => loadDetectorFeed(cfg, createViemFeedSource(cfg)));
+  const indexer = cfg.detectorIndexerUrl ? createHttpFeedIndexer(cfg.detectorIndexerUrl) : undefined;
+  return dedupeInFlight(key, () => loadDetectorFeed(cfg, createViemFeedSource(cfg), { indexer }));
 }

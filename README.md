@@ -289,10 +289,11 @@ design/threat model: `docs/ARCHITECTURE.md`.
   rate limits, sponsor budget, defender global spend cap and
   spend-rate circuit breaker, emergency pause.
 - **Quota dimensions:** QuotaEngine's 15 dimensions with reservations
-  and freeze. The maximal fully-configured configuration exceeds the
-  validation stipends and is **advisory-only by owner decision**
-  (documented limitation); realistic configurations work
-  (`check()` 57,109 / 60,000 gas).
+  and freeze. The maximal fully-configured configuration deadlocked
+  against the old stipends; Sergeant 2b (sentinel warm-up,
+  reservations-never flag, measured stipend raises) fixes it in-repo
+  with tests — **not yet deployed**, so maximal configuration on the
+  live Atlantic units remains advisory-only until a redeploy.
 - **Scoped authorization (scope enforced per operation; live with a
   registered grants on the minimal proof unit and the full-stack
   unit — Limitations #13/#14):** EIP-712 grants whose
@@ -681,10 +682,12 @@ Reproduce: `python3 -m unittest discover -s detector/tests`,
 ## Limitations (disclosed, not hidden)
 
 - **R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`.**
-- **QuotaEngine fully-configured case is advisory-only** (owner
-  decision): maximal configuration deadlocks against validation
-  stipends (`check()` 105,686 > 60,000); realistic `check()` margin
-  is 2,891 gas and must be monitored.
+- **QuotaEngine maximal case fixed in-repo, not deployed** (Sergeant
+  2b): maximal `check()` 111,476 / 125,000 stipend, first-write
+  `consume` ~122k / 210,000 forward stipend, both modes pinned by
+  `tests/regression/QuotaMaximalConfig.t.sol`. Live units still carry
+  the old stipends (maximal = advisory there) until an owner-approved
+  redeploy.
 - **Real target call proven live via direct `handleOps` only**
   (op4 above); bundler transport unproven. **Streams ON only on the
   latched R-23 closure unit** (stream-settled I1 proven live there,
@@ -692,11 +695,14 @@ Reproduce: `python3 -m unittest discover -s detector/tests`,
   `PostOpRevertReason` live decoding unproven (no live instance).
 - **No public bundler**; bundler transport unverified end-to-end;
   safe-mode bundling needs a Debug-API RPC the public endpoint lacks.
-- **Detector feed browser-local, monitor snapshot dated**: the AI screen scans a
+- **Detector feed browser-local by default, monitor snapshot dated**: the AI screen scans a
   bounded 10,000-block Atlantic window in-browser (singleton, plus unit/proof paymasters when configured;
-  UNKNOWN on RPC failure/empty window); daemon monitor figures elsewhere
-  remain a dated snapshot (pinned block 34,357,252), and no hosted
-  detector service/uptime is claimed.
+  UNKNOWN on RPC failure/empty window; compact 4,000-event checkpoint).
+  An optional operator indexer checkpoint seam exists
+  (`VITE_DETECTOR_INDEXER_URL`, hash-verified, completeness labelled
+  indexer-attested) but no indexer is configured/hosted; daemon
+  monitor figures elsewhere remain a dated snapshot (pinned block
+  34,357,252), and no hosted detector service/uptime is claimed.
 - **Timelock undeployed**, no signers; single-operator interim.
   Rig pin is rehearsal-only, not live evidence.
 - **Native willPay adapter deployed as a policy ledger only**

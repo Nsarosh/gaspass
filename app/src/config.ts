@@ -67,6 +67,14 @@ export interface DashboardConfig {
    *  query then starts empty exactly as before. */
   defaultPolicyId: Hex | null;
   defaultUserAddress: Address | null;
+  /** Optional operator detector-indexer checkpoint URL
+   *  (VITE_DETECTOR_INDEXER_URL, Sergeant 2b seam). Null = browser-
+   *  local detector feed only (the hosted default; no indexer is
+   *  claimed to exist). When set, the feed may reuse an indexer
+   *  checkpoint (hash-verified, completeness indexer-attested and
+   *  labelled) with RPC fallback. Production CSP connect-src must
+   *  allow the origin or the browser blocks it and fallback applies. */
+  detectorIndexerUrl?: string | null;
 }
 
 /*
@@ -178,6 +186,16 @@ function envRpcUrl(): string {
   return parsed ?? PHAROS_ATLANTIC_RPC_URL;
 }
 
+function envIndexerUrl(): string | null {
+  // Same URL policy as the RPC URL: https, or http on localhost only,
+  // never embedded credentials.
+  const parsed = parseEnvRpcUrl(ENV.VITE_DETECTOR_INDEXER_URL);
+  if (ENV.VITE_DETECTOR_INDEXER_URL?.trim() && parsed === null) {
+    configIssues.push('VITE_DETECTOR_INDEXER_URL');
+  }
+  return parsed;
+}
+
 function envChainId(): number {
   const parsed = parseEnvChainId(ENV.VITE_CHAIN_ID);
   if (ENV.VITE_CHAIN_ID?.trim() && parsed === null) configIssues.push('VITE_CHAIN_ID');
@@ -199,6 +217,7 @@ export const config: DashboardConfig = {
   trustRegistryAddress: envAddress('VITE_TRUST_REGISTRY_ADDRESS'),
   defaultPolicyId: envBytes32('VITE_DEFAULT_POLICY_ID'),
   defaultUserAddress: envAddress('VITE_DEFAULT_USER_ADDRESS'),
+  detectorIndexerUrl: envIndexerUrl(),
 };
 
 /**

@@ -251,6 +251,19 @@ library GasPassPaymasterLib {
     ///         values); keep the two sets in sync.
     uint256 internal constant VALIDATION_REGISTRY_CALL_GAS = 100_000;
     uint256 internal constant VALIDATION_DEFENDER_CALL_GAS = 100_000;
+    /// @notice Sergeant 2b: checkQuota-ONLY defender stipend, raised
+    ///         above `VALIDATION_DEFENDER_CALL_GAS` because `checkQuota`
+    ///         now consults a maximally-configured quota engine
+    ///         (defender-internal engine stipend 125k; measured maximal
+    ///         `checkQuota` total 143,209 reservation mode / ~127k
+    ///         reservations-never). `checkGlobalCaps` /
+    ///         `checkRateLimit` keep the 100k stipend — only the call
+    ///         that carries the engine consult gets the larger bound,
+    ///         so the CH-46 burning-defender validation bound grows by
+    ///         exactly this one call's delta (55k), inside the op's
+    ///         declared pmVerificationGasLimit (300k floor); exhaustion
+    ///         still fails closed with DefenderQuotaCheckFailed.
+    uint256 internal constant VALIDATION_DEFENDER_QUOTA_CALL_GAS = 155_000;
     uint256 internal constant VALIDATION_STREAM_CALL_GAS = 50_000;
     uint256 internal constant VALIDATION_RESERVATION_CALL_GAS = 50_000;
 
@@ -1663,7 +1676,7 @@ library GasPassPaymasterLib {
             // Phase 8.5.10 (CH-46): gas-capped — a burning defender
             // exhausts the stipend and fails closed here instead of
             // burning the op's 300k validation budget.
-            try ISelfDefendingControllerLib(addrs.defender).checkQuota{gas: VALIDATION_DEFENDER_CALL_GAS}(policyId, user, worstCaseCost) returns (bool ok) {
+            try ISelfDefendingControllerLib(addrs.defender).checkQuota{gas: VALIDATION_DEFENDER_QUOTA_CALL_GAS}(policyId, user, worstCaseCost) returns (bool ok) {
                 if (!ok) revert DefenderQuotaCheckFailed(policyId, user);
             } catch {
                 revert DefenderQuotaCheckFailed(policyId, user);
