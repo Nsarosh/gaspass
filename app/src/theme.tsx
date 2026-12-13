@@ -1,13 +1,13 @@
-/** Theme (Midnight Navy + Electric Cyan dark default + navy-tinted light) and dashboard settings, persisted in
+/** Theme (Plum + Magenta dark default + plum-tinted light) and dashboard settings, persisted in
  * localStorage.
  *
  * Colour tokens live in `src/index.css`; this file owns theme state
  * only. Cinematic editorial: true black / paper white, inverse
- * panels, huge uppercase display type. Electric Cyan (#22D3EE) is the single
+ * panels, huge uppercase display type. Magenta (#E879F9) is the single
  * accent, rationed to the primary
  * action, active nav, focus ring and the verdict rule; links inherit
  * ink. Amber/red/green mean state only (dot + word, never dashed
- * chrome); violet appears only on AI surfaces. Light theme darkens
+ * chrome); sky appears only on AI surfaces. Light theme darkens
  * brand hues where they carry text and keeps exact hues for fills.
  * Ratios and rules:
  * app/docs/DESIGN_SYSTEM.md. The identity does not imitate Pharos
@@ -22,38 +22,38 @@ export type Theme = 'dark' | 'light';
  * token changes there, change it here too. */
 export const DESIGN_TOKENS = {
   dark: {
-    background: '#0B1220',
-    sidebar: '#0D1626',
-    surface: '#121E33',
-    elevated: '#182842',
-    primaryAccent: '#22D3EE',
-    secondaryAccent: '#818CF8',
-    mutedTeal: '#22D3EE',
+    background: '#1B0F24',
+    sidebar: '#1E1129',
+    surface: '#281638',
+    elevated: '#331d47',
+    primaryAccent: '#E879F9',
+    secondaryAccent: '#38BDF8',
+    mutedTeal: '#E879F9',
     warning: '#E8B45C',
     critical: '#FB7185',
-    aiAccent: '#818CF8',
-    aiText: '#A5B4FC',
+    aiAccent: '#38BDF8',
+    aiText: '#7DD3FC',
     onDanger: '#2B0D14',
-    primaryText: '#E8EEF7',
-    secondaryText: '#C3D0E4',
-    border: '#22365A',
+    primaryText: '#F3EAFB',
+    secondaryText: '#DDCFEE',
+    border: '#452A5E',
   },
   light: {
-    background: '#EEF2F9',
-    sidebar: '#F7F9FD',
+    background: '#F6F0FA',
+    sidebar: '#FBF8FD',
     surface: '#FFFFFF',
     elevated: '#FFFFFF',
-    primaryAccent: '#0E7490',
-    secondaryAccent: '#4F46E5',
+    primaryAccent: '#A21CAF',
+    secondaryAccent: '#0369A1',
     mutedTeal: '#0F766E',
     warning: '#92400E',
     critical: '#BE123C',
-    aiAccent: '#4F46E5',
-    aiText: '#4F46E5',
+    aiAccent: '#0369A1',
+    aiText: '#0369A1',
     onDanger: '#FFFFFF',
-    primaryText: '#0B1220',
-    secondaryText: '#2C3D5C',
-    border: '#D3DDEF',
+    primaryText: '#1B0F24',
+    secondaryText: '#43265C',
+    border: '#E0D0EE',
   },
 } as const;
 

@@ -176,13 +176,13 @@ check('no serif face in the stylesheet',
   !/--font-(sans|display):[^;]*[\s,]serif[;,]/.test(css));
 check('page title uses the sans display token',
   css.includes('.page-head h1{font-family:var(--font-sans)'));
-check('Palette 2 grounds: midnight navy dark, navy-tinted light',
-  dark['--bg'] === '#0b1220' && dark['--surface'] === '#121e33' &&
-  dark['--text'] === '#e8eef7' && dark['--brand'] === '#22d3ee' &&
-  dark['--accent-blue'] === '#818cf8' && light['--bg'] === '#eef2f9');
-check('inverse panels flip with theme (elevated navy on midnight, midnight on pale)',
-  dark['--inverse-bg'] === '#182842' && dark['--inverse-text'] === '#e8eef7' &&
-  light['--inverse-bg'] === '#0b1220' && light['--inverse-text'] === '#e8eef7');
+check('Palette 4 grounds: plum dark, plum-tinted light',
+  dark['--bg'] === '#1b0f24' && dark['--surface'] === '#281638' &&
+  dark['--text'] === '#f3eafb' && dark['--brand'] === '#e879f9' &&
+  dark['--accent-blue'] === '#38bdf8' && light['--bg'] === '#f6f0fa');
+check('inverse panels flip with theme (elevated plum on plum, plum on pale)',
+  dark['--inverse-bg'] === '#331d47' && dark['--inverse-text'] === '#f3eafb' &&
+  light['--inverse-bg'] === '#1b0f24' && light['--inverse-text'] === '#f3eafb');
 for (const [name, t] of [['dark', dark], ['light', light]] as const) {
   check(`${name} inverse text on inverse bg >= 4.5:1`,
     ratio(t['--inverse-text'], t['--inverse-bg']) >= 4.5);
