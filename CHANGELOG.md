@@ -1,5 +1,23 @@
 # CHANGELOG — GasPass
 
+## v3 full-site theme/shell (2026-12-14, branch v3full-s1-theme)
+
+- Light editorial navy is now the full dashboard identity and the
+  default theme (paper ground, white sidebar/topbar/panels, ink
+  text, navy-blue signature); dark is retained as the deep-navy
+  companion and a saved choice still wins. Tokens re-pointed in
+  both `html[data-theme]` blocks; shell (sidebar/topbar/nav/
+  search/status pill/bottom bar/primary action) consumes
+  `var(--)` only — no literal colour outside the token blocks and
+  the self-contained hero. `index.html` theme-color metas and
+  loading shell match the v3 tokens; Settings copy/reset follow
+  the light default. Honesty colours unchanged (LIVE green, DEMO
+  amber, UNKNOWN dashed muted, HISTORICAL dated tag) and every
+  exact figure is untouched. designSystem pins re-pointed to the
+  navy values with contrast checks kept, summary moved to the end
+  so the last four checks count (180/180); app 1,776/1,776
+  (31 suites), typecheck/lint/build/bundle-budget green.
+
 ## v3 hero + new logo (2026-12-14)
 
 - Owner-approved light editorial navy hero at the top of Overview

@@ -1,7 +1,7 @@
 /** App shell — explorer shell (Taostats-quality transform, S1):
  * question-grouped collapsible sidebar nav (same 17 routes/hashes),
  * ONE topbar band (breadcrumb · global search · status pill ·
- * refresh · theme · overflow), judge checklist pinned in magenta
+ * refresh · theme · overflow), judge checklist pinned in navy
  * above the sidebar foot, and a 5-item mobile bottom bar (<=760px).
  * There is no permanent network pill, wallet pill, bell, breadcrumb
  * row, or env-bar band: their honest content lives in the status
@@ -813,7 +813,7 @@ export function Layout({
             );
           })}
         </nav>
-        {/* Judge path, pinned above the sidebar foot in magenta
+        {/* Judge path, pinned above the sidebar foot in navy
             (proof colour, spec §5.2): reachable from every route,
             visually distinct from nav chrome. The 2-minute checklist
             lives on Overview. Collapse lives in the topbar now. */}

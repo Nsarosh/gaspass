@@ -129,9 +129,9 @@ export function Settings({
         </Card>
 
         <Card>
-          <CardHead title="Appearance" sub="Dark is the default; your choice persists" />
+          <CardHead title="Appearance" sub="Light is the default; your choice persists" />
           <div className="row-flex" role="group" aria-label="Theme">
-            {(['dark', 'light'] as Theme[]).map((t) => (
+            {(['light', 'dark'] as Theme[]).map((t) => (
               <button
                 key={t}
                 type="button"
@@ -144,7 +144,7 @@ export function Settings({
             ))}
           </div>
           <p className="secondary text-13 mt-6">
-            Both themes use the same semantic tokens (teal brand, green only for verified
+            Both themes use the same semantic tokens (navy-blue brand, green only for verified
             success, amber for warnings, red for critical failures).
           </p>
         </Card>
@@ -319,18 +319,18 @@ export function Settings({
         <ConfirmDialog
           open={confirmReset}
           title="Reset saved settings?"
-          body={`This clears your saved theme, data source, and RPC override from this browser and immediately restores the defaults (dark theme, ${config.dataSource} mode — this build's default, default RPC). Contract addresses from .env are not affected.`}
+          body={`This clears your saved theme, data source, and RPC override from this browser and immediately restores the defaults (light theme, ${config.dataSource} mode — this build's default, default RPC). Contract addresses from .env are not affected.`}
           confirmLabel="Reset settings"
           danger
           onConfirm={() => {
             clearSavedSettings();
-            setTheme('dark');
+            setTheme('light');
             onDataSource(config.dataSource);
             onRpcOverride(null);
             setRpcInput('');
             setRpcError(null);
             setConfirmReset(false);
-            push('success', `Saved settings cleared — defaults applied (dark theme, ${config.dataSource} mode, default RPC).`);
+            push('success', `Saved settings cleared — defaults applied (light theme, ${config.dataSource} mode, default RPC).`);
           }}
           onCancel={() => setConfirmReset(false)}
         />

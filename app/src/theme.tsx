@@ -1,18 +1,14 @@
-/** Theme (Carbon Mint dark default + mint-tinted light) and dashboard settings, persisted in
- * localStorage.
+/** Theme (v3 light editorial navy default + deep-navy dark) and
+ * dashboard settings, persisted in localStorage.
  *
  * Colour tokens live in `src/index.css`; this file owns theme state
- * only. Cinematic editorial: true black / paper white, inverse
- * panels, huge uppercase display type. The Carbon Mint signature
- * gradient (mint #34D399 -> lime #A3E635 -> yellow #FACC15) is
- * rationed to the primary action, active nav, editorial rule and
- * progress fills; mint carries brand text, lime is secondary/AI,
- * yellow is the third hue. Amber/red/green mean state only (dot +
- * word, never dashed chrome). Light theme darkens
- * brand hues where they carry text and keeps exact hues for fills.
- * Ratios and rules:
- * app/docs/DESIGN_SYSTEM.md. The identity does not imitate Pharos
- * logos or imply official endorsement. */
+ * only. Light is the default (the hero's pale paper, white panels,
+ * ink-navy text, navy-blue signature); dark is retained as the
+ * deep-navy companion with the brand lightened where it carries
+ * text. A saved choice always wins over the default. Green, amber
+ * and red mean state only; violet appears only on AI surfaces.
+ * Ratios and rules: app/docs/DESIGN_SYSTEM.md. The identity does
+ * not imitate Pharos logos or imply official endorsement. */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { config, parseEnvRpcUrl, type DataSource } from './config';
 
@@ -23,40 +19,40 @@ export type Theme = 'dark' | 'light';
  * token changes there, change it here too. */
 export const DESIGN_TOKENS = {
   dark: {
-    background: '#0B100E',
-    sidebar: '#070B09',
-    surface: '#131a16',
-    elevated: '#1b241e',
-    primaryAccent: '#34D399',
-    secondaryAccent: '#A3E635',
-    accentLime: '#FACC15',
-    mutedTeal: '#34D399',
+    background: '#0B0D12',
+    sidebar: '#080B14',
+    surface: '#131826',
+    elevated: '#1A2133',
+    primaryAccent: '#7FA6FF',
+    secondaryAccent: '#7FA6FF',
+    accentLime: '#FFE45C',
+    mutedTeal: '#2EBD85',
     warning: '#E8B45C',
     critical: '#FB7185',
-    aiAccent: '#A3E635',
-    aiText: '#BEF264',
+    aiAccent: '#A78BFA',
+    aiText: '#C4B5FD',
     onDanger: '#2B0D14',
-    primaryText: '#EDF7EF',
-    secondaryText: '#C8DCCB',
-    border: '#2E3D33',
+    primaryText: '#F2F4FA',
+    secondaryText: '#D4D8E2',
+    border: '#2B3550',
   },
   light: {
-    background: '#F2F7F2',
-    sidebar: '#FBFDFB',
+    background: '#EEF0F4',
+    sidebar: '#FFFFFF',
     surface: '#FFFFFF',
-    elevated: '#FFFFFF',
-    primaryAccent: '#047857',
-    secondaryAccent: '#4D7C0F',
-    accentLime: '#854D0E',
+    elevated: '#F7F8FB',
+    primaryAccent: '#2B4BFF',
+    secondaryAccent: '#16299E',
+    accentLime: '#7A5C00',
     mutedTeal: '#0F766E',
     warning: '#92400E',
     critical: '#BE123C',
-    aiAccent: '#4D7C0F',
-    aiText: '#4D7C0F',
+    aiAccent: '#5B21B6',
+    aiText: '#5B21B6',
     onDanger: '#FFFFFF',
-    primaryText: '#0B100E',
-    secondaryText: '#24382A',
-    border: '#D2E0D4',
+    primaryText: '#0B0D12',
+    secondaryText: '#2A2E38',
+    border: '#D4D8E2',
   },
 } as const;
 
@@ -71,7 +67,9 @@ export function loadTheme(): Theme {
   } catch {
     /* storage unavailable — fall through to default */
   }
-  return 'dark';
+  // v3: light editorial navy is the default; a saved dark choice
+  // is honoured above and dark remains available in Settings.
+  return 'light';
 }
 
 export function loadDataSource(): DataSource {
@@ -111,7 +109,7 @@ interface ThemeCtx {
   setTheme: (t: Theme) => void;
 }
 
-const Ctx = createContext<ThemeCtx>({ theme: 'dark', toggleTheme: () => undefined, setTheme: () => undefined });
+const Ctx = createContext<ThemeCtx>({ theme: 'light', toggleTheme: () => undefined, setTheme: () => undefined });
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<Theme>(loadTheme);

@@ -8,7 +8,7 @@
  *    unique icon per route, collapsible groups
  *  - every route has a curated onward path (no dead ends), and the
  *    onward targets are real routes, never the route itself
- *  - judge checklist pinned (magenta) in the sidebar on every route
+ *  - judge checklist pinned (navy) in the sidebar on every route
  *  - ONE topbar band: breadcrumb + search + status pill popover
  *    (four axes verbatim) + refresh + theme + overflow; no permanent
  *    network/wallet/bell, no breadcrumb row, no env-bar band

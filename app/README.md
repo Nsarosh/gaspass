@@ -10,18 +10,17 @@ no private keys, no transactions**. A verified GasPass deployment exists on Atla
 
 Vite 6 + React 19 + TypeScript (strict) + viem. No chart library
 (hand-rolled SVG), no router (hash routing in `App.tsx`). Design tokens
-in `src/index.css` implement the brief exactly (dark default + light
-mode, persisted in localStorage; Geist Sans with system-font fallback (Inter removed 2026-12-11; font payload 519,436 → 300,924 B)).
+in `src/index.css` implement the v3 light editorial navy identity
+(light default + deep-navy dark mode, persisted in localStorage; Geist Sans with system-font fallback (Inter removed 2026-12-11; font payload 519,436 → 300,924 B)).
 
 Stack choice: Vite + React + TS is the standard minimal choice for a
 read-only inspection dashboard — no SSR, no state library, no UI
 framework. All styling is CSS variables in one file (`src/index.css`):
-the Pharos Frost Blue x Deep Graphite palette (background #0C141B,
-sidebar #101C25, card #15232D, elevated #1B2C37, Frost Blue #4BC4DE,
-secondary cyan #258FAE, muted teal #55C6A5, warning #E8B45C, critical
-#EF686B, AI violet #A78BFA for AI surfaces only, text #F3F8FA /
-#91A5B0, borders #293D49) with a harmonized light-mode variant;
-no hardcoded colors in components. See `docs/DESIGN_SYSTEM.md` for the
+the v3 light editorial navy palette (light default: paper #EEF0F4,
+white sidebar/surface, ink #0B0D12, navy brand #2B4BFF; dark
+retained: ground #0B0D12, surface #131826, brand #7FA6FF; state
+green/amber/red and AI violet stay semantic) — no hardcoded
+colors in components outside the token blocks and the hero. See `docs/DESIGN_SYSTEM.md` for the
 token map and WCAG contrast table. Fonts are
 bundled locally via @fontsource so the dashboard works offline.
 

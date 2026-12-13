@@ -8,8 +8,11 @@
  *  - text and badge pairs meet WCAG 2.2 AA in both themes, including
  *    the two pairs that previously failed (AI tag text on an elevated
  *    soft tint, 4.30:1; white on the danger fill, 3.06:1);
- *  - no gradients beyond the Carbon Mint signature token, no
+ *  - no gradients beyond the v3 navy signature token + hero, no
  *    backdrop blur or glow shadows creep back in;
+ *  - no literal colour outside the two token blocks and the
+ *    self-contained .v3-hero rules (shell consumes var(--) only);
+ *  - light editorial navy is the default theme, dark retained;
  *  - data labels stay sentence case (uppercase is reserved for
  *    display titles, eyebrows, the sidebar contents
  *    list, table heads and the mode stamp);
@@ -22,6 +25,8 @@
 import { readFileSync } from 'node:fs';
 
 const css = readFileSync(new URL('./index.css', import.meta.url), 'utf8');
+const themeTsx = readFileSync(new URL('./theme.tsx', import.meta.url), 'utf8');
+const indexHtml = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
 let passed = 0;
 let failed = 0;
@@ -116,13 +121,13 @@ for (const [name, t] of [['dark', dark], ['light', light]] as const) {
 }
 
 /* Flat surfaces only. */
-check('only Carbon Mint signature + instrument ground + v3 hero gradients',
+check('only v3 navy signature token + v3 hero gradients',
   (css.match(/linear-gradient\(/g) ?? []).length === 6 &&
   !/conic-gradient\(/.test(css) &&
-  (css.match(/radial-gradient\(/g) ?? []).length <= 3 &&
-  dark['--gradient-brand'] === 'linear-gradient(90deg,#34d399,#a3e635,#facc15)' &&
+  (css.match(/radial-gradient\(/g) ?? []).length === 1 &&
+  dark['--gradient-brand'] === 'linear-gradient(90deg,#16299e,#2b4bff,#1d3fe0)' &&
   light['--gradient-brand'] === dark['--gradient-brand']);
-for (const stop of ['#34d399', '#a3e635', '#facc15']) {
+for (const stop of ['#16299e', '#2b4bff', '#1d3fe0']) {
   check(`on-gradient ink on ${stop} >= 4.5:1`,
     ratio(dark['--on-gradient'], stop) >= 4.5 &&
     ratio(light['--on-gradient'], stop) >= 4.5);
@@ -131,7 +136,7 @@ check('accent-lime carries text AA in both themes',
   ratio(dark['--accent-lime'], dark['--surface']) >= 4.5 &&
   ratio(light['--accent-lime'], light['--surface']) >= 4.5 &&
   ratio(light['--accent-lime'], light['--bg']) >= 4.5);
-check('backdrop blur only on translucent instrument cards', (css.match(/backdrop-filter:blur\(10px\)/g) ?? []).length >= 1 && !/backdrop-filter:blur\((1[1-9]|[2-9]\d)px\)/.test(css));
+check('no backdrop blur (flat editorial surfaces, no glass)', !/backdrop-filter/.test(css));
 check('no glow shadows (zero-offset coloured blur)',
   !/box-shadow:[^;]*\b0 0 (1[0-9]|[2-9]\d)px/.test(css));
 
@@ -191,14 +196,16 @@ check('no serif face in the stylesheet',
   !/--font-(sans|display):[^;]*[\s,]serif[;,]/.test(css));
 check('page title uses the sans display token',
   css.includes('.page-head h1{font-family:var(--font-sans)'));
-check('TQ Palette 02 Carbon Mint grounds: carbon dark, mint-tinted light',
-  dark['--bg'] === '#0b100e' && dark['--surface'] === '#131a16' &&
-  dark['--sidebar'] === '#070b09' && dark['--text'] === '#edf7ef' &&
-  dark['--brand'] === '#34d399' && dark['--accent-blue'] === '#a3e635' &&
-  dark['--accent-lime'] === '#facc15' && light['--bg'] === '#f2f7f2');
-check('inverse panels flip with theme (elevated violet on violet, violet on pale)',
-  dark['--inverse-bg'] === '#1b241e' && dark['--inverse-text'] === '#edf7ef' &&
-  light['--inverse-bg'] === '#0b100e' && light['--inverse-text'] === '#edf7ef');
+check('v3 grounds: light editorial paper default, deep-navy dark retained',
+  light['--bg'] === '#eef0f4' && light['--surface'] === '#ffffff' &&
+  light['--sidebar'] === '#ffffff' && light['--text'] === '#0b0d12' &&
+  light['--brand'] === '#2b4bff' && light['--accent-blue'] === '#16299e' &&
+  dark['--bg'] === '#0b0d12' && dark['--surface'] === '#131826' &&
+  dark['--sidebar'] === '#080b14' && dark['--text'] === '#f2f4fa' &&
+  dark['--brand'] === '#7fa6ff' && dark['--accent-lime'] === '#ffe45c');
+check('inverse panels are navy in both themes (ink in light, lifted navy in dark)',
+  dark['--inverse-bg'] === '#232c42' && dark['--inverse-text'] === '#f2f4fa' &&
+  light['--inverse-bg'] === '#0b0d12' && light['--inverse-text'] === '#f2f4fa');
 for (const [name, t] of [['dark', dark], ['light', light]] as const) {
   check(`${name} inverse text on inverse bg >= 4.5:1`,
     ratio(t['--inverse-text'], t['--inverse-bg']) >= 4.5);
@@ -272,22 +279,41 @@ check('page head is a ruled poster title',
 check('status summary is an inverse panel (honesty first)',
   css.includes('.env-summary{') &&
   css.includes('background:var(--inverse-bg);color:var(--inverse-muted)'));
-check('active nav is an inverse block with the frost rule',
-  css.includes('.nav-item.active{\n  background:var(--inverse-bg)') &&
-  css.includes('box-shadow:inset 4px 0 0 var(--brand)'));
-check('light theme keeps the navy-tinted rail readable',
-  css.includes("html[data-theme='light'] .nav-item{color:var(--text-secondary)}") &&
-  css.includes("html[data-theme='light'] .sidebar :focus-visible{outline-color:var(--focus)}"));
+check('active nav is a solid navy pill in both themes (v3 shell layer)',
+  css.includes("html[data-theme='light'] .sidebar .nav-item.active,") &&
+  css.includes('background:var(--brand);color:var(--on-brand);box-shadow:none;font-weight:700}'));
+check('v3 shell: white/deep-navy sidebar + topbar from tokens, focus from token',
+  css.includes('.sidebar{background:var(--sidebar);border-right:1px solid var(--border);color:var(--text)}') &&
+  css.includes('.topnav{background:var(--sidebar);border-bottom:1px solid var(--border);color:var(--text)}') &&
+  css.includes('.sidebar :focus-visible{outline-color:var(--focus)}'));
+check('status pill honesty colours are not re-voiced navy',
+  css.includes('.status-pill.demo{background:var(--warning-soft);border-color:var(--warning);color:var(--warning-text)}') &&
+  css.includes('.status-pill.live{background:var(--success-soft);border-color:var(--success);color:var(--success-text)}') &&
+  css.includes('.status-pill.unknown{background:transparent;border:1px dashed var(--border-strong);color:var(--text-muted)}'));
+check('light is the default theme; saved dark choice still honoured',
+  themeTsx.includes("return 'light';") &&
+  themeTsx.includes("if (saved === 'light' || saved === 'dark') return saved;") &&
+  indexHtml.includes('<html lang="en" data-theme="light">'));
+check('theme-color metas and loading shell match the v3 tokens',
+  indexHtml.includes('media="(prefers-color-scheme: light)" content="#EEF0F4"') &&
+  indexHtml.includes('media="(prefers-color-scheme: dark)" content="#0B0D12"') &&
+  indexHtml.includes('background:var(--bg,#EEF0F4);color:var(--text,#0B0D12);'));
+/* No stray literal colour: strip the two token blocks and the
+ * self-contained hero rules, then nothing hex/rgba may remain. */
+const cssOutsideTokens = css
+  .replace(/html\[data-theme='(?:dark|light)'\] \{[\s\S]*?\n\}/g, '')
+  .split('\n')
+  .filter((line) => !line.includes('.v3-'))
+  .join('\n');
+check('no stray hex outside token blocks and hero',
+  !/#[0-9a-fA-F]{3,8}\b/.test(cssOutsideTokens));
+check('no stray rgba outside token blocks and hero',
+  !/rgba\(/.test(cssOutsideTokens));
 check('editorial grid is asymmetric 12-col and collapses on mobile',
   css.includes('grid-template-columns:repeat(12,minmax(0,1fr))') &&
   css.includes('.editorial-col-wide{grid-column:1/8}'));
 check('cinematic layer keeps 44px touch targets, no decorative index numbers',
   css.includes('.env-summary .env-details-toggle{min-height:44px}') && !/\.(section|nav|topnav|env)-index/.test(css));
-
-console.log(`designSystem: ${passed} passed, ${failed} failed`);
-for (const f of failures) console.log(f);
-// Throw (not process.exit): the app has no @types/node — suite convention.
-if (failed > 0) throw new Error(`${failed} designSystem check(s) failed`);
 
 /* Modern S3 (inner routes/tables/mobile), re-voiced by the
  * cinematic layer: sharp radius-4 panels, 40px sticky-head tables,
@@ -303,3 +329,10 @@ check('modern links are de-cyaned (text colour, quiet underline)',
 check('modern mobile keeps sticky first column + 44px touch tier',
   css.includes('position:sticky;left:0;z-index:1;background:var(--m-panel)') &&
   css.includes('@media(max-width:340px)'));
+
+/* Summary last, so every check above is counted (the four modern
+ * checks previously sat after the summary and went uncounted). */
+console.log(`designSystem: ${passed} passed, ${failed} failed`);
+for (const f of failures) console.log(f);
+// Throw (not process.exit): the app has no @types/node — suite convention.
+if (failed > 0) throw new Error(`${failed} designSystem check(s) failed`);

@@ -1,5 +1,51 @@
 # GasPass design system
 
+## v3 light editorial navy (full site, current)
+
+The Overview hero's identity is now the whole dashboard's: light
+editorial navy is the **default** theme, dark is retained as the
+deep-navy companion, and a saved choice always wins. Tokens live
+in `src/index.css` (`:root` scales, colour in the two
+`html[data-theme]` blocks) and are mirrored in `DESIGN_TOKENS`
+(`src/theme.tsx`). Shell and components consume `var(--)` only —
+literal colour exists solely inside the two token blocks and the
+self-contained `.v3-hero` rules; print resolves through the
+`--paper` tokens. `src/designSystem.test.ts` pins token parity,
+WCAG 2.2 AA contrast (recomputed from the tokens), the navy
+gradient stops, no backdrop blur, no stray hex/rgba outside
+tokens/hero, and the light default (`theme.tsx` + `index.html`
+theme-color metas/loading shell).
+
+| Role | Light (default) | Dark (retained) |
+|---|---|---|
+| `--bg` | `#EEF0F4` | `#0B0D12` |
+| `--sidebar` / topbar | `#FFFFFF` | `#080B14` |
+| `--surface` | `#FFFFFF` | `#131826` |
+| `--elevated` / hover | `#F7F8FB` / `#E3E7F5` | `#1A2133` / `#232C42` |
+| `--border` | `#D4D8E2` | `#2B3550` |
+| `--brand` (navy signature) | `#2B4BFF` | `#7FA6FF` (text-safe) |
+| `--brand-hover` | `#1D3FE0` | `#A9C2FF` |
+| `--accent-blue` | `#16299E` | `#7FA6FF` |
+| `--accent-lime` (legacy name, hero yellow) | `#7A5C00` | `#FFE45C` |
+| `--gradient-brand` | `#16299E → #2B4BFF → #1D3FE0` (white ink AA on every stop) | same |
+| `--text` / secondary / muted | `#0B0D12` / `#2A2E38` / `#4B5568` | `#F2F4FA` / `#D4D8E2` / `#A8B2C8` |
+| `--success` / `--warning` / `--danger` | `#047857` / `#92400E` / `#BE123C` | `#2EBD85` / `#E8B45C` / `#FB7185` |
+| `--ai` (AI surfaces only) | `#5B21B6` | `#A78BFA` |
+| `--inverse-bg` / text | `#0B0D12` / `#F2F4FA` | `#232C42` / `#F2F4FA` |
+
+Navy means brand/current/focus only. Honesty colours are not
+re-voiced: LIVE green, DEMO amber, UNKNOWN dashed muted,
+HISTORICAL keeps its dated-record tag — always dot + word, never
+colour alone. Active nav and the primary action are solid navy;
+the gradient token is rationed to the editorial rule and figure
+underlines. Flat surfaces, hairline rules, no glass/glow.
+
+Everything below is the historical record of earlier passes
+(Frost Blue / Carbon Mint palettes and the dark default are
+superseded by this section; token values there no longer apply).
+
+---
+
 Frost Blue on deep graphite. Tokens live in `src/index.css` — scales in
 `:root`, colour in the two `html[data-theme]` blocks — and are mirrored
 for non-CSS consumers in `DESIGN_TOKENS` (`src/theme.tsx`). Components
