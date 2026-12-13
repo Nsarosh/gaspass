@@ -194,7 +194,7 @@ contract ERC7562RemediationTest is GasPassHarness {
     ///         accepted and the caller anchor is honoured.
     function test_t5_116ByteFormatAccepted() public {
         bytes32 id = createActivePolicy(user);
-        assertTrue(paymaster.legacyPaymasterDataAllowed(), "migration flag starts true");
+        assertFalse(paymaster.legacyPaymasterDataAllowed(), "legacy flag defaults false (116-byte only)");
         (, uint256 vd) = validateAsEntryPoint(buildUserOp(user, id), 0);
         assertEq(validUntilOf(vd), block.timestamp + 900);
     }
@@ -203,6 +203,9 @@ contract ERC7562RemediationTest is GasPassHarness {
     ///         migration flag is true, and its validUntil is computed
     ///         the old way (`block.timestamp + validityWindow`).
     function test_t5_legacyAcceptedWhileFlagTrue() public {
+        // Explicit opt-in BEFORE binding freezes the setter: the
+        // default is now false (SDK ships the 116-byte format).
+        paymaster.setLegacyPaymasterDataAllowed(true);
         bytes32 id = createActivePolicy(user);
         (, uint256 vd) = validateAsEntryPoint(buildUserOpLegacy(user, id), 0);
         assertEq(validUntilOf(vd), block.timestamp + 900, "legacy anchor = now + window");

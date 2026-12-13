@@ -19,7 +19,7 @@ against the canonical EntryPoint v0.7.0.
 > ERC-7677 paymaster RPC server example and integration templates
 > — see `CHANGELOG.md`.
 > Full export index: [`API_REFERENCE.md`](API_REFERENCE.md)
-> (generated from `src/index.ts`; 326 exports).
+> (generated from `src/index.ts`; 334 exports).
 > SDK test suite **814/814** (previous v0.1.29 suite was 808/808; +6 bundler execute() proof/receipt-fix tests in v0.1.30) (incl. ERC-7677 paymaster RPC adapter + ERC-7769 bundler identity, `PAYMASTER_RPC.md`; EIP-5792 `wallet_sendCalls` helper + runnable paymaster RPC server example, `WALLET_SEND_CALLS.md`). Contracts are **live on Pharos Atlantic**
 > (singleton + per-policy unit + scoped-enforcement proof unit +
 > full-stack unit + R-23 closure unit (streams ON there only) + quota unit (streams OFF); op1–op5 via direct `handleOps`, I1
@@ -146,7 +146,8 @@ Config notes:
   (`abi.encode(policyId)` only, anchor `block.timestamp +
   validityWindow`) is still accepted by the contract while
   `legacyPaymasterDataAllowed` is true, but the SDK no longer emits
-  it.
+  it and fresh deployments default the flag to **false** (116-byte
+  only; topology presets: `getTopologyPreset(name)`).
 - **Custom signing:** override `signUserOp` for a multisig /
   non-ECDSA account. The default signs the raw `userOpHash` (no
   EIP-191 prefix), which is what a SimpleAccount-style ECDSA account

@@ -221,8 +221,8 @@ contract Phase8510Sergeant1Test is Test, GasPassHarness {
                 GasPassPaymaster.PointersFrozenWhileFunded.selector, idU, 10 ether
             )
         );
-        pmU.setLegacyPaymasterDataAllowed(false);
-        assertTrue(pmU.legacyPaymasterDataAllowed(), "legacy flag unchanged");
+        pmU.setLegacyPaymasterDataAllowed(true);
+        assertFalse(pmU.legacyPaymasterDataAllowed(), "legacy flag unchanged (default false)");
 
         vm.expectRevert(
             abi.encodeWithSelector(

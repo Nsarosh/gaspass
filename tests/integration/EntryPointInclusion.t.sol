@@ -906,6 +906,8 @@ contract EntryPointInclusionTest is Test {
     ///         through the real EntryPoint while
     ///         `legacyPaymasterDataAllowed` is true.
     function test_crit1_legacyPath_unaffected_executes() public {
+        // Explicit opt-in before binding (default is now false).
+        paymaster.setLegacyPaymasterDataAllowed(true);
         bytes32 id = _createActivePolicy(address(account));
         _handleOps(_buildOpLegacy(address(account), id));
         assertEq(target.value(), 1, "legacy op executes");

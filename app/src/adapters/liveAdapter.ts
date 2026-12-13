@@ -92,6 +92,11 @@ import {
   ZERO_BYTES32,
   type DashboardConfig,
 } from '../config.ts';
+import {
+  BackgroundRetryProbe,
+  RPC_FIRST_CHECK_TIMEOUT_MS,
+  RPC_READ_TIMEOUT_MS,
+} from '../rpcProbe.ts';
 
 const NO_INDEXER =
   'No UserOperation indexer is configured. Transaction and event history cannot be read from the contracts alone — it needs an indexer over EntryPoint UserOperationEvent logs. Nothing is shown rather than invented.';
@@ -268,7 +273,9 @@ export class LiveAdapter implements GasPassAdapter {
   get rpcUrl(): string { return this.cfg.rpcUrl; }
   private readonly cfg: DashboardConfig;
   private readonly client: PublicClient;
+  private readonly probeClient: PublicClient;
   private readonly inflight = new InflightDeduper();
+  private readonly connectionProbe: BackgroundRetryProbe<ConnectionState>;
 
   constructor(cfg: DashboardConfig = defaultConfig, client?: PublicClient) {
     this.cfg = cfg;
@@ -281,17 +288,36 @@ export class LiveAdapter implements GasPassAdapter {
         default: { name: 'PharosScan', url: PHAROS_ATLANTIC_EXPLORER_URL },
       },
     });
-    // Bounded transport (8.5.84, S3): viem's defaults retry a failing
-    // endpoint 3 times, multiplying RPC volume exactly when the RPC is
-    // already struggling (and tripling genesis log-scan failures).
-    // One retry, 20s ceiling; failures surface as READ_FAILED /
-    // RPC_UNREACHABLE for the UI to render, never silent loops.
+    // Bounded transport: single attempt, 12s ceiling for reads and a
+    // 6s ceiling for the connection probe. The previous 20s x (1 retry)
+    // transport kept the UI in UNKNOWN for up to ~40s on a hung
+    // endpoint; now the first check resolves within ~6s and a single
+    // background retry (BackgroundRetryProbe) carries recovery.
     this.client =
       client ??
       createPublicClient({
         chain,
-        transport: http(cfg.rpcUrl, { timeout: 20_000, retryCount: 1 }),
+        transport: http(cfg.rpcUrl, { timeout: RPC_READ_TIMEOUT_MS, retryCount: 0 }),
       });
+    this.probeClient =
+      client ??
+      createPublicClient({
+        chain,
+        transport: http(cfg.rpcUrl, { timeout: RPC_FIRST_CHECK_TIMEOUT_MS, retryCount: 0 }),
+      });
+    this.connectionProbe = new BackgroundRetryProbe<ConnectionState>({
+      probe: () => this.getConnectionImpl(),
+      isHealthy: (c) => c.status === 'connected',
+      pendingValue: () => ({
+        status: 'disconnected',
+        rpcUrl: redactRpcUrl(this.cfg.rpcUrl),
+        lastError:
+          `RPC first check did not answer within ${RPC_FIRST_CHECK_TIMEOUT_MS / 1000}s ` +
+          `(${redactRpcUrl(this.cfg.rpcUrl)}) — background retry in progress; ` +
+          'nothing is labelled live until a check actually succeeds.',
+        checkedAt: new Date(),
+      }),
+    });
   }
 
   /**
@@ -409,14 +435,14 @@ export class LiveAdapter implements GasPassAdapter {
   }
 
   getConnection(): Promise<ConnectionState> {
-    return this.inflight.run('getConnection', () => this.getConnectionImpl());
+    return this.inflight.run('getConnection', () => this.connectionProbe.check());
   }
 
   private async getConnectionImpl(): Promise<ConnectionState> {
     try {
       const [chainId, blockNumber] = await Promise.all([
-        this.client.getChainId(),
-        this.client.getBlockNumber(),
+        this.probeClient.getChainId(),
+        this.probeClient.getBlockNumber(),
       ]);
       if (chainId !== this.cfg.chainId) {
         return {

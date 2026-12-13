@@ -228,6 +228,15 @@ export type {
   WalletSendCallsParams,
 } from './walletSendCalls.js';
 export { GasPassInspector, inspectionConfigFromProvider, ZERO_ADDRESS, ZERO_BYTES32 } from './inspection.js';
+export {
+  getTopologyPreset,
+  LEGACY_SCOPE_BLIND_DEPRECATION,
+  resetLegacyScopeBlindWarnings,
+  TOPOLOGY_NAMES,
+  TOPOLOGY_PRESETS,
+  warnLegacyScopeBlindRead,
+} from './topology.js';
+export type { GasPassTopologyName, GasPassTopologyPreset } from './topology.js';
 export type { ResolvedInspectionConfig } from './inspection.js';
 export { getSpendSettlement, USER_OPERATION_EVENT, USEROP_RECEIPT_TIMEOUT_CODE, waitForUserOperation } from './status.js';
 export type { SpendSettlement, WaitForUserOperationOptions } from './status.js';

@@ -62,20 +62,39 @@ import {ISponsor, ISponsorRegistryView} from "../contracts/native/ISponsor.sol";
 ///
 ///         CONFIG (env; addresses/parameters only, never keys):
 ///           REQUIRED: NATIVE_SPONSOR_OWNER (must equal the deployer)
-///           OPTIONAL [default]:
-///             NATIVE_SPONSOR_PER_TX_RESERVE_CAP_WEI [0 = none]
-///             NATIVE_SPONSOR_PER_TX_VALUE_CAP_WEI   [0]
+///           OPTIONAL [default] — DEFAULTS TABLE (read before a
+///           live run; several defaults are PERMISSIVE, and the
+///           script logs a DEFAULT-WARNING line for each one left
+///           in force so a rehearsal/live log cannot hide them):
+///             NATIVE_SPONSOR_PER_TX_RESERVE_CAP_WEI [0 = NO per-tx
+///               reserve cap; budget grants are the only bound]
+///             NATIVE_SPONSOR_PER_TX_VALUE_CAP_WEI   [0 = sponsored
+///               calls must carry zero value]
 ///             NATIVE_SPONSOR_MAX_CALLS              [1]
-///             NATIVE_SPONSOR_PROTOCOL_CALLER        [address(0)]
-///             NATIVE_SPONSOR_SENDER_CALLER_ALLOWED  [true]
+///             NATIVE_SPONSOR_PROTOCOL_CALLER        [address(0) =
+///               no protocol caller; sender model only]
+///             NATIVE_SPONSOR_SENDER_CALLER_ALLOWED  [true =
+///               PERMISSIVE: any sender with a budget grant may
+///               call; set false + a protocolCaller to restrict]
 ///             NATIVE_SPONSOR_REGISTRY               [Atlantic
 ///               SponsorRegistry on 688689, address(0) on anvil]
-///             NATIVE_SPONSOR_VAULT_MAX_GAS_PRICE_WEI [0 = do not set
-///               registry cap; e.g. 10000000000 for 10 gwei]
-///             NATIVE_SPONSOR_GUARDIAN               [address(0) = none]
-///             NATIVE_SPONSOR_OPERATOR               [address(0) = none]
-///             NATIVE_SPONSOR_TARGET_ALLOWLIST       [false]
-///             NATIVE_SPONSOR_PAYER_DATA_ALLOWED     [false]
+///             NATIVE_SPONSOR_VAULT_MAX_GAS_PRICE_WEI [0 = registry
+///               gas-price cap NOT set by this script — set it
+///               before funding per starter kit, e.g.
+///               10000000000 for 10 gwei]
+///             NATIVE_SPONSOR_GUARDIAN               [address(0) =
+///               NO guardian: nobody can pause except owner]
+///             NATIVE_SPONSOR_OPERATOR               [address(0) =
+///               no operator; owner-only operations]
+///             NATIVE_SPONSOR_TARGET_ALLOWLIST       [false =
+///               PERMISSIVE: any target allowed by budget rules;
+///               true requires allowlisting targets first]
+///             NATIVE_SPONSOR_PAYER_DATA_ALLOWED     [false =
+///               payerData rejected]
+///           Defaults are unchanged for compatibility with the
+///           already-deployed sponsor's verify mode; tightening any
+///           of them is an explicit owner decision via env, logged
+///           below, never a silent script change.
 contract DeployNativeSponsor is Script {
     uint256 internal constant ATLANTIC_CHAIN_ID = 688689;
     uint256 internal constant ANVIL_CHAIN_ID = 31337;
@@ -209,6 +228,23 @@ contract DeployNativeSponsor is Script {
         console.log("NATIVE_SPONSOR_EXPECTED_CHAIN_ID:", ATLANTIC_CHAIN_ID);
         console.log("NATIVE_SPONSOR_PROTOCOL_CALLER:", cfg.protocolCaller);
         console.log("NATIVE_SPONSOR_SENDER_CALLER_ALLOWED:", cfg.senderCallerAllowed);
+        // Default-clarity warnings: permissive/unset defaults must be
+        // visible in every deploy log, not buried in the header.
+        if (cfg.perTxReserveCap == 0) {
+            console.log("DEFAULT-WARNING: perTxReserveCap=0 (no per-tx reserve cap; budget grants are the only bound)");
+        }
+        if (cfg.senderCallerAllowed) {
+            console.log("DEFAULT-WARNING: senderCallerAllowed=true (any sender with a budget grant may call)");
+        }
+        if (cfg.vaultMaxGasPriceWei == 0) {
+            console.log("DEFAULT-WARNING: vaultMaxGasPriceWei=0 (registry gas-price cap NOT set; set before funding)");
+        }
+        if (cfg.guardian == address(0)) {
+            console.log("DEFAULT-WARNING: guardian=address(0) (no pause guardian; owner only)");
+        }
+        if (!cfg.targetAllowlistEnabled) {
+            console.log("DEFAULT-WARNING: targetAllowlistEnabled=false (any target allowed by budget rules)");
+        }
     }
 
     // ─── Read-back + boundary verification ──────────────────────────────

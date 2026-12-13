@@ -446,6 +446,15 @@ contract DeployGasPass is GasPassDeployBase {
             "paymaster streamController mismatch"
         );
         require(paymaster.owner() == params.owner, "paymaster owner mismatch");
+        // Legacy 84-byte paymasterData must be OFF on a fresh deploy
+        // (contract default false; verify-only here because the
+        // paymaster owner may differ from the deployer, so this script
+        // cannot flip it — a reused paymaster with the migration
+        // window open fails wiring instead of joining silently).
+        require(
+            !paymaster.legacyPaymasterDataAllowed(),
+            "legacyPaymasterDataAllowed must be false (116-byte paymasterData only)"
+        );
         require(paymaster.guardian() == params.guardian, "paymaster guardian mismatch");
         require(
             paymaster.validityWindow() == params.validityWindow,
