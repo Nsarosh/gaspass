@@ -307,16 +307,21 @@ Foundry/detector labelled by measurement commit)
 ## Honest limitations (disclosed, not hidden)
 
 - **R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`.**
-- **QuotaEngine fully-configured case is advisory-only**: the maximal
-  configuration deadlocks against the stipends (above) — documented
-  limitation by owner decision.
-- **Realistic `check()` margin is 2,891 gas** (57,109 / 60,000,
-  re-measured in Phase 8.5.84; 57,087 / 2,913 was the 8.5.81
-  measurement); future gas growth must still be monitored against the
-  stipend.
-- **Detector feed is browser-local and bounded**: the AI screen scans
-  a 10,000-block singleton window in-browser (UNKNOWN on RPC
-  failure/empty window, no hosted service); D2/daemon monitor figures
+- **QuotaEngine maximal case fixed in-repo, not deployed** (Sergeant
+  2b, 2026-12-13): sentinel warm-up + reservations-never flag +
+  measured stipend raises (defender check 125k, lib checkQuota-only
+  155k, registry forward 210k inside the unchanged 400k cap).
+  Maximal `check()` 111,476, first-write `consume` ~122k — both fit,
+  pinned by tests. Live Atlantic units keep the old stipends, so
+  maximal configuration there remains advisory-only until an
+  owner-approved redeploy; no deploy was done in this change.
+- **Detector feed is browser-local by default and bounded**: the AI
+  screen scans a 10,000-block window in-browser (UNKNOWN on RPC
+  failure/empty window, compact 4,000-event checkpoint, no hosted
+  service). An optional operator indexer checkpoint seam
+  (`VITE_DETECTOR_INDEXER_URL`) exists in code — hash-verified,
+  completeness labelled indexer-attested, RPC fallback — but no
+  indexer is configured or hosted. D2/daemon monitor figures
   elsewhere remain a dated snapshot (pinned block 34,357,252,
   2026-12-11), not a live feed.
 - **Streams OFF on old units, ON only on the closure unit**; stream-settled I1 proven live there (direct `handleOps`), unproven via bundler.

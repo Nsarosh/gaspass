@@ -526,7 +526,7 @@ contract QuotaEngineTest is GasPassHarness {
 
     function test_gas_check_realisticFitsStipend() public {
         // REALISTIC configuration: sponsor budget + one daily user
-        // window. Must fit the defender's 60k engine-check stipend.
+        // window. Must fit the defender's 125k engine-check stipend.
         vm.prank(sponsor);
         engine.setSponsorBudget(sponsor, 100 ether);
         vm.prank(sponsor);
@@ -538,7 +538,7 @@ contract QuotaEngineTest is GasPassHarness {
         uint256 gasUsed = gasBefore - gasleft();
         assertTrue(ok);
         emit log_named_uint("check() gas, realistic (sponsor budget + daily window)", gasUsed);
-        assertLt(gasUsed, 60_000, "realistic check() must fit QUOTA_ENGINE_CHECK_CALL_GAS");
+        assertLt(gasUsed, 125_000, "realistic check() must fit QUOTA_ENGINE_CHECK_CALL_GAS");
     }
 
     function test_gas_check_fullyConfigured() public {
@@ -560,11 +560,10 @@ contract QuotaEngineTest is GasPassHarness {
         uint256 gasUsed = gasBefore - gasleft();
         assertTrue(ok);
         emit log_named_uint("check() gas, fully configured (cold-ish)", gasUsed);
-        // MEASUREMENT ONLY (no stipend assertion): a fully configured
-        // check costs ~107.9k and does NOT fit the 60k stipend — a
-        // documented limitation (QUOTA_ENGINE_SPEC.md §9/§10). The
-        // stipend cannot be raised without raising the lib's 100k
-        // defender stipend, and the lib's postOp raise breaks CH-48.
+        // Sergeant 2b: the defender consult stipend is now 125k
+        // (QUOTA_ENGINE_CHECK_CALL_GAS), sized to this maximal check;
+        // the full maximal matrix lives in QuotaMaximalConfig.t.sol.
+        assertLt(gasUsed, 125_000, "fully configured check() must fit QUOTA_ENGINE_CHECK_CALL_GAS");
     }
 
     function test_gas_consume_realisticFitsStipend() public {
@@ -603,12 +602,11 @@ contract QuotaEngineTest is GasPassHarness {
         engine.consume(policyId, user, 1 ether, address(0), bytes4(0));
         uint256 steady = gasBefore - gasleft();
         emit log_named_uint("consume() gas, steady-state, fully configured", steady);
-        // MEASUREMENT ONLY (no stipend assertion): fully configured
-        // consume costs ~243k first-write / ~123k steady-state. The
-        // steady state fits the registry's 150k forward stipend; the
-        // first-write does NOT (best-effort: the forward fails once,
-        // loudly, and the next op's forward succeeds) — documented
-        // limitation (QUOTA_ENGINE_SPEC.md §9/§10).
+        // Sergeant 2b sentinel warm-up: first-write now costs the
+        // steady-state price (~122k, was ~243k) and fits the
+        // registry's 210k forward stipend from the first op.
+        assertLt(firstWrite, 210_000, "fully configured first-write consume must fit the forward stipend");
+        assertLt(steady, 210_000, "fully configured steady consume must fit the forward stipend");
     }
 
     function test_gas_defenderRecordSpend_doesNotForwardToEngine() public {
@@ -665,20 +663,14 @@ contract QuotaEngineTest is GasPassHarness {
     }
 
     function test_gas_registryRecordSpend_fullyConfigured() public {
-        // Sponsor budget + app budget + all six window caps. A fully
-        // configured engine can NEVER be fed through the 150k forward
-        // stipend: its consume needs 243,164 gas first-write, and
-        // every forward OOGs and rolls back — so the engine's ledgers
-        // stay zero forever (the forward can never bootstrap past its
-        // own first-write cost). The check still works via the
-        // registry-derived levels and via reservations. THIS TEST PINS
-        // THE DEADLOCK (it must NOT be "fixed" by weakening it) and
-        // proves the containment: the registry's OWN recording
-        // survives every op (3 ether recorded) even though the
-        // forward fails every time. Feeding a fully configured engine
-        // would need a lib stipend above ~470k, pushing worst-case
-        // postOp over the 650k allocation — not done (see
-        // QUOTA_ENGINE_SPEC.md §9/§10).
+        // Sergeant 2b: a fully configured engine IS fed from the first
+        // op. Sentinel warm-up moved the zero->nonzero SSTORE premium
+        // into the cap-set transactions (first-write consume ~243k ->
+        // ~122k) and the registry forward stipend is 210k, inside the
+        // lib's unchanged 400k recordSpend cap. This test previously
+        // pinned the never-fed deadlock; it now pins the fix (the
+        // maximal matrix, incl. target/selector caps and epoch
+        // rollover, is in tests/regression/QuotaMaximalConfig.t.sol).
         vm.prank(sponsor);
         engine.setSponsorBudget(sponsor, 100 ether);
         engine.setAppBudget(appA, 100 ether);
@@ -696,8 +688,9 @@ contract QuotaEngineTest is GasPassHarness {
         emit log_named_uint("registry.recordSpend gas, steady-state, fully configured", steady);
         vm.prank(address(paymaster));
         registry.recordSpend(policyId, user, 1 ether);
-        assertEq(engine.sponsorSpent(sponsor), 0, "fully-configured engine is never fed (deadlock, documented)");
-        assertEq(registry.getUserSpent(policyId, user), 3 ether, "registry recording survives all three ops");
+        assertEq(engine.sponsorSpent(sponsor), 3 ether, "fully-configured engine fed from the first op");
+        assertEq(engine.appSpent(appA), 3 ether);
+        assertEq(registry.getUserSpent(policyId, user), 3 ether, "registry recording exact");
         assertLt(firstWrite, 400_000, "first-write fully-configured registry.recordSpend must fit the lib stipend");
         assertLt(steady, 400_000, "steady-state fully-configured registry.recordSpend must fit the lib stipend");
     }

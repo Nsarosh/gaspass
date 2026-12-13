@@ -560,25 +560,21 @@ contract GasPassRegistry is IGasPassRegistry, AccessControl {
     ///         engine's settlement-time `consume` call, forwarded
     ///         from `recordSpend` (itself called with the lib's 400k
     ///         `POSTOP_REGISTRY_RECORD_SPEND_CALL_GAS` stipend).
-    ///         MEASURED 2026-12-11: sponsor-only consume costs
-    ///         88,010 gas first-write / 64,514 steady-state;
-    ///         fully configured costs 243,164 / 123,464. 150k covers
-    ///         the fully-configured STEADY state and every realistic
-    ///         first-write. A fully-configured FIRST-write forward
-    ///         needs 243k and can NEVER succeed through this stipend:
-    ///         every forward OOGs and rolls back, so a fully
-    ///         configured engine's spent ledgers are never fed (the
-    ///         check still works via the registry-derived levels and
-    ///         via reservations — see QUOTA_ENGINE_SPEC.md §9/§10).
-    ///         Raising the stipend to cover it would need a lib
-    ///         stipend above ~470k, pushing worst-case postOp over
-    ///         the 650k allocation — not done. The forward is
-    ///         best-effort (try/catch + `QuotaEngineConsumeFailed`):
-    ///         a failed forward never breaks settlement, and the
-    ///         registry's own recording is protected because the
-    ///         forward's OOG is contained by this stipend (the total
-    ///         recordSpend call stays under the lib's 400k stipend).
-    uint256 internal constant QUOTA_ENGINE_CONSUME_CALL_GAS = 150_000;
+    ///         Sergeant 2b (maximal-configuration fix): raised
+    ///         150k -> 210k, paired with the engine's sentinel warm-up
+    ///         (first-write maximal `consume` 241k -> ~124k warmed /
+    ///         ~150k with target+selector). 210k additionally covers
+    ///         the first consume of a fresh epoch whose window buckets
+    ///         nobody warmed yet (~185k measured shape), so the feed
+    ///         cannot stall on rollover. CH-48 containment is
+    ///         unchanged: this forward lives INSIDE `recordSpend`,
+    ///         whose total remains capped by the lib's 400k stipend,
+    ///         and the registry's own recording completes BEFORE the
+    ///         forward — a burning engine burns at most this stipend
+    ///         of the already-allocated postOp budget and can never
+    ///         starve or roll back the registry's ledgers. The forward
+    ///         stays best-effort (try/catch + `QuotaEngineConsumeFailed`).
+    uint256 internal constant QUOTA_ENGINE_CONSUME_CALL_GAS = 210_000;
 
     constructor() {
         _grantRole(DEFAULT_ADMIN_ROLE, msg.sender);

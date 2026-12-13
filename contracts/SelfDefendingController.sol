@@ -242,23 +242,22 @@ contract SelfDefendingController is ISelfDefendingController, AccessControl, Pau
     uint256 public constant RATE_BUCKET = 60;
     /// @notice Phase 8.5.78 (Feature 1): gas stipend for the quota
     ///         engine's validation-time `check` call (inside
-    ///         `checkQuota`, itself called with the lib's 100k
-    ///         `VALIDATION_DEFENDER_CALL_GAS` stipend). MEASURED
-    ///         2026-12-11: a FULLY configured engine check costs
-    ///         107,855 gas cold and does NOT fit this 60k stipend —
-    ///         a fully configured engine denies every validation
-    ///         (fail-closed). REALISTIC configurations (sponsor
-    ///         budget + a window or two) cost ~46-59k and fit. The
-    ///         stipend CANNOT be raised without raising the lib's
-    ///         100k defender stipend, and raising the lib's postOp
-    ///         stipend breaks the CH-48 burning-defender bound
-    ///         (measured: postOp 730,821 > 650,000 with a 350k
-    ///         recordSpend stipend) — so the stipends stay at their
-    ///         8.5.76 values and the fully-configured extreme is a
-    ///         documented limitation (QUOTA_ENGINE_SPEC.md §9/§10).
-    ///         Exhaustion fails closed (`checkQuota` returns false)
-    ///         — a slow/burning engine can only deny.
-    uint256 internal constant QUOTA_ENGINE_CHECK_CALL_GAS = 60_000;
+    ///         `checkQuota`, itself called with the lib's checkQuota-only
+    ///         `VALIDATION_DEFENDER_QUOTA_CALL_GAS` stipend).
+    ///         Sergeant 2b (maximal-configuration fix): raised
+    ///         60k -> 125k. MEASURED (forge, maximal config = every cap
+    ///         level set): engine `check` 111,476 reservation mode /
+    ///         95,532 reservations-never mode; the old 60k stipend made
+    ///         a maximal engine deny every validation (fail-closed
+    ///         deadlock). 125k covers the maximal reservation-mode
+    ///         check with ~13.5k margin. Containment is unchanged in
+    ///         kind: exhaustion still fails closed (`checkQuota`
+    ///         returns false), and the lib caps the whole `checkQuota`
+    ///         call separately — a burning engine can only deny, and
+    ///         its burn is bounded by this stipend inside that cap.
+    ///         Realistic configurations (~46-59k) are unaffected: a
+    ///         stipend is a cap, not spend.
+    uint256 internal constant QUOTA_ENGINE_CHECK_CALL_GAS = 125_000;
 
     // ---- State ----
     /// @notice The registry this controller reads. Constructor-fixed

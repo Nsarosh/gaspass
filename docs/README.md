@@ -6,23 +6,27 @@ moved: bundle paths and existing links keep working.
 
 ## Evaluate (in order)
 
-1. [`../README.md`](../README.md) — problem, solution, boundary
+1. [`REVIEWER_MANUAL.md`](REVIEWER_MANUAL.md) — how to review:
+   first impression, 5/15/60-minute judge path, proof-clarity labels
+   (LIVE/OFFLINE/LOCAL/HISTORICAL/UNKNOWN), plain-English limitations,
+   common misreadings, review worksheet.
+2. [`../README.md`](../README.md) — problem, solution, boundary
    evidence, deployment/live proof, test counts, limitations.
    Includes 5/15/60-minute evaluator paths.
-2. [`EVALUATOR_CHECKLIST.md`](EVALUATOR_CHECKLIST.md) — criterion →
+3. [`EVALUATOR_CHECKLIST.md`](EVALUATOR_CHECKLIST.md) — criterion →
    evidence map, 5/15/60-minute paths.
-3. [`QUICKSTART.md`](QUICKSTART.md) — `./judge-repro.sh`, offline
+4. [`QUICKSTART.md`](QUICKSTART.md) — `./judge-repro.sh`, offline
    quickstart, full-suite commands (§3).
-4. [`LIMITATIONS.md`](LIMITATIONS.md) — one-page honest limits
+5. [`LIMITATIONS.md`](LIMITATIONS.md) — one-page honest limits
    (R-23 closed-scoped — closure unit only, legacy OPEN-unarmed; QuotaEngine advisory-only, proof-unit
    scope, S1-02/03/04 not live).
-5. [`FAQ.md`](FAQ.md) · [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md)
+6. [`FAQ.md`](FAQ.md) · [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md)
    (demo v8 status, 2:47) ·
    [`DEMO_V6_STORYBOARD.md`](DEMO_V6_STORYBOARD.md) (v6 storyboard/
    script, historical; current demo is release demo-v8) ·
    [`SCREENSHOTS.md`](SCREENSHOTS.md) (which captures match the
    Frost Blue UI).
-6. SDK from npm: [`../sdk/README.md`](../sdk/README.md)
+7. SDK from npm: [`../sdk/README.md`](../sdk/README.md)
    (`npm install gaspass-sdk`, `npx gaspass-sdk`) ·
    [`../sdk/PREFLIGHT_CLI.md`](../sdk/PREFLIGHT_CLI.md) ·
    [`../sdk/RECONCILE.md`](../sdk/RECONCILE.md) ·

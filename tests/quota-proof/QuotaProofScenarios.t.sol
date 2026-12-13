@@ -305,23 +305,24 @@ contract QuotaProofScenariosTest is QuotaProofHarness {
         emit log_string("ACTUAL (live path): 2nd op validation reverted DefenderQuotaCheckFailed (app budget)");
     }
 
-    /// @notice QP03 Part C — KNOWN LIMITATION PIN (S1 §7.1): a
-    ///         FULLY-CONFIGURED engine is never fed. Its first-write
-    ///         consume costs ~243k gas, above the 150k registry
-    ///         forward stipend, so every forward OOGs and the
-    ///         engine's ledgers stay zero forever (registry I1
-    ///         accounting is unaffected — the registry settles
-    ///         normally). This test PINS the current behaviour; it
-    ///         must be updated to assert fed ledgers when the owner
-    ///         gas-budget decision lands (postOp above 650k or a
-    ///         stipend redesign). The defender consult is deliberately
-    ///         NOT wired here to isolate the feed question (the
-    ///         fully-configured check() also exceeds the 60k
-    ///         validation stipend, S1 §7.2).
-    function test_QP03_fullyConfiguredFeedDeadlock() public {
+    /// @notice QP03 Part C — MAXIMAL CONFIGURATION FEED (Sergeant 2b).
+    ///         A fully-configured engine (every cap level set, incl.
+    ///         target/selector and both concurrency caps) IS fed from
+    ///         the first settled op on the live path: sentinel warm-up
+    ///         moved the first-write SSTORE premium into the cap-set
+    ///         transactions and the registry forward stipend is 210k
+    ///         (inside the lib's unchanged 400k recordSpend cap). This
+    ///         test previously pinned the never-fed deadlock
+    ///         (first-write consume ~243k > 150k stipend); it now pins
+    ///         the fix end-to-end through a sponsored UserOp. The
+    ///         defender consult is deliberately NOT wired here to
+    ///         isolate the feed question (validation-side maximal
+    ///         stipends are pinned in QuotaMaximalConfig.t.sol).
+    function test_QP03_fullyConfiguredEngineFed() public {
         QuotaEngine engine = new QuotaEngine(address(registry));
         (GasPassPaymaster pm, SelfDefendingController unitDefender, bytes32 policyId) =
             createActivePolicyOnFreshUnitWith(defaultPolicy(), user);
+        unitDefender; // feed isolation: defender consult not wired (see doc)
         registry.setQuotaEngine(address(engine));
         engine.setConsumer(address(registry), true);
         engine.registerPolicy(policyId, QP_APP);
@@ -337,11 +338,9 @@ contract QuotaProofScenariosTest is QuotaProofHarness {
 
         sponsoredUserOpOn(pm, user, policyId, 0, QP_COST);
         assertEq(registry.getUserSpent(policyId, user), QP_SETTLED, "registry settled (live path)");
-        // PINNED LIMITATION (see doc comment above): the feed OOGs,
-        // so the engine never learns the settled spend.
-        assertEq(engine.appSpent(QP_APP), 0, "KNOWN LIMITATION: fully-configured engine never fed (appSpent 0)");
-        assertEq(engine.sponsorSpent(sponsor), 0, "KNOWN LIMITATION: fully-configured engine never fed (sponsorSpent 0)");
-        emit log_string("PINNED: fully-configured engine ledgers stay 0 - owner gas-budget decision required (S1 7.1)");
+        assertEq(engine.appSpent(QP_APP), QP_SETTLED, "fully-configured engine fed from the first op (app)");
+        assertEq(engine.sponsorSpent(sponsor), QP_SETTLED, "fully-configured engine fed from the first op (sponsor)");
+        emit log_string("FIXED (Sergeant 2b): fully-configured engine ledgers fed from the first op");
     }
 
     /// @notice PROBE (not scenario 3): the closest existing analogue -

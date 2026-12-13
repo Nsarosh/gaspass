@@ -9,7 +9,10 @@
  * trend/forecast/findings computed only from observed events.
  */
 import {
+  createHttpFeedIndexer,
   dedupeFeedEvents,
+  FEED_INDEXER_SCHEMA,
+  FEED_MAX_STORED_EVENTS,
   dedupeInFlight,
   deriveFeedAlerts,
   feedContractsFingerprint,
@@ -489,8 +492,8 @@ async function main(): Promise<void> {
 
     // Tampered cache: gasCostWei above uint256 cannot be a settlement.
     const tamperStore = memStore(store.value);
-    const parsed = JSON.parse(tamperStore.value as string) as { events: Record<string, unknown>[] };
-    parsed.events[0]['gasCostWei'] = (2n ** 256n).toString();
+    const parsed = JSON.parse(tamperStore.value as string) as { events: unknown[][] };
+    parsed.events[0][11] = (2n ** 256n).toString(); // v2 tuple gasCostWei slot
     tamperStore.value = JSON.stringify(parsed);
     const tamperFeed = await loadDetectorFeed(cfg, fakeSource({ head: 10_100n, logs: inWindow(logs) }),
       { store: tamperStore, nowSeconds: 1_700_020_100 });
@@ -511,6 +514,95 @@ async function main(): Promise<void> {
     check('feed detail redacts JSON secret + Basic auth',
       detailEv !== null && !(detailEv.detail ?? '').includes('abc123') && !(detailEv.detail ?? '').includes('dXNlcjpwYXNz'),
       detailEv?.detail ?? '');
+  }
+
+  // --- Sergeant 2b: compact v2 checkpoint, >500 events cached -------
+  {
+    // 600 settled events: above the old 500-event bound (which forced
+    // a full rescan every load), inside the new 4,000-event bound.
+    const many: RawFeedLog[] = [];
+    for (let i = 0; i < 600; i++) many.push(settledLog(9_400n + BigInt(i), 1, 10n));
+    const bigStore = memStore();
+    const bigFeed = await loadDetectorFeed(cfg, fakeSource({ logs: inWindow(many) }),
+      { store: bigStore, nowSeconds: 1_700_020_100 });
+    eq('600-event feed live', bigFeed.counts.total, 600);
+    check('600-event checkpoint saved (v2)', bigStore.value !== null && JSON.parse(bigStore.value).v === 2);
+    check('checkpoint tuples compact', (bigStore.value?.length ?? 0) < 600 * 450,
+      `chars=${bigStore.value?.length}`);
+    const srcDelta = fakeSource({ head: 10_050n, logs: inWindow(many) });
+    const deltaFeed = await loadDetectorFeed(cfg, srcDelta, { store: bigStore, nowSeconds: 1_700_020_100 });
+    eq('checkpointSource browser-cache', deltaFeed.checkpointSource, 'browser-cache');
+    check('delta scan only after cursor', srcDelta.queries.every((q) => q.fromBlock > 10_000n));
+    eq('cached 600 merged', deltaFeed.counts.total, 600);
+    check('bound exported sane', FEED_MAX_STORED_EVENTS === 4_000);
+  }
+
+  // --- Sergeant 2b: indexer checkpoint seam --------------------------
+  {
+    // Indexer serves a checkpoint at block 9,900 with one tuple event;
+    // RPC scans only 9,901..10,000 and the result labels the attested
+    // range. A forged-emitter indexer event is dropped by the same
+    // allowlist as the browser cache.
+    const tuple = ['SpendSettled', 'paymaster', PAYMASTER, '9500', hash(9500), hash(777), 1,
+      '1700019000', POLICY, USER, hash(7), '123', true, null, 'singleton paymaster'];
+    const forged = ['CircuitBreakerTripped', 'defender', '0x9999999999999999999999999999999999999999',
+      '9600', hash(9600), hash(778), 0, '1700019200', null, null, null, null, null, 'forged', 'defender'];
+    const indexer = {
+      async fetchCheckpoint() {
+        return { cursorBlock: 9_900n, cursorHash: hash(9900), events: [tuple, forged] };
+      },
+    };
+    const srcIdx = fakeSource({ logs: inWindow([settledLog(9_950n, 2, 50n)]) });
+    const idxFeed = await loadDetectorFeed(cfg, srcIdx,
+      { store: memStore(), nowSeconds: 1_700_020_100, indexer });
+    eq('indexer feed live', idxFeed.status, 'live');
+    eq('checkpointSource indexer', idxFeed.checkpointSource, 'indexer');
+    check('indexer attestation labelled', idxFeed.partialErrors.some((e) => e.includes('indexer-attested')));
+    check('rpc scans only after indexer cursor', srcIdx.queries.every((q) => q.fromBlock > 9_900n));
+    eq('indexer + fresh events merged', idxFeed.counts.total, 2);
+    check('forged indexer event dropped', !idxFeed.events.some((e) => e.name === 'CircuitBreakerTripped'));
+
+    // Indexer hash mismatch (reorg) -> checkpoint discarded, full scan.
+    const badIndexer = {
+      async fetchCheckpoint() {
+        return { cursorBlock: 9_900n, cursorHash: hash(123_456), events: [tuple] };
+      },
+    };
+    const srcBad = fakeSource({ logs: inWindow(logs) });
+    const badFeed = await loadDetectorFeed(cfg, srcBad,
+      { store: memStore(), nowSeconds: 1_700_020_100, indexer: badIndexer });
+    eq('bad indexer checkpoint discarded', badFeed.checkpointSource, 'none');
+    check('bad indexer rescans full window', srcBad.queries.some((q) => q.fromBlock === 1n));
+
+    // Indexer throws -> named gap, RPC scan still live (not UNKNOWN).
+    const downIndexer = {
+      async fetchCheckpoint(): Promise<never> { throw new Error('indexer down'); },
+    };
+    const downFeed = await loadDetectorFeed(cfg, fakeSource({ logs: inWindow(logs) }),
+      { store: memStore(), nowSeconds: 1_700_020_100, indexer: downIndexer });
+    eq('indexer down still live via RPC', downFeed.status, 'live');
+    check('indexer down gap named', downFeed.partialErrors.some((e) => e.includes('indexer: checkpoint fetch failed')));
+
+    // HTTP client: strict schema/fingerprint/complete validation.
+    const fp = 'paymaster:' + PAYMASTER.toLowerCase() + ':';
+    const okFetch = async () => new Response(JSON.stringify({
+      schema: FEED_INDEXER_SCHEMA, chainId: 688689, contractsFingerprint: fp,
+      cursorBlock: '9900', cursorHash: hash(9900), complete: true, events: [tuple],
+    }), { status: 200, headers: { 'content-type': 'application/json' } });
+    const httpIndexer = createHttpFeedIndexer('https://indexer.example.com/feed', okFetch as typeof fetch);
+    const cp = await httpIndexer.fetchCheckpoint(
+      { chainId: 688689, contractsFingerprint: fp, windowFrom: 1n, headBlock: 10_000n });
+    eq('http indexer cursor parsed', cp?.cursorBlock, 9_900n);
+    const lyingFetch = async () => new Response(JSON.stringify({
+      schema: FEED_INDEXER_SCHEMA, chainId: 1, contractsFingerprint: fp,
+      cursorBlock: '9900', cursorHash: hash(9900), complete: true, events: [],
+    }), { status: 200 });
+    let threw = false;
+    try {
+      await createHttpFeedIndexer('https://indexer.example.com/feed', lyingFetch as typeof fetch)
+        .fetchCheckpoint({ chainId: 688689, contractsFingerprint: fp, windowFrom: 1n, headBlock: 10_000n });
+    } catch { threw = true; }
+    check('http indexer wrong-chain response rejected', threw);
   }
 
   console.log(`detectorFeed: ${passed} passed, ${failed} failed`);
