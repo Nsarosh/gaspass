@@ -11,11 +11,11 @@ UTC+8 (21:59 Asia/Dhaka) via https://forms.gle/MZh3wVj4VYKg8qb36;
 plan ready Tue 15 Dec, submit Fri 18 Dec with Sat 19 Dec buffer.
 Registration/track unconfirmed. See
 `SUBMISSION_ROUTE_AND_READINESS.md` and `SUBMISSION_CHECKLIST.md`.
-The submission form has not been submitted; organizer reply received 2026-12-12 and address/funding-request reply sent 2026-12-12 22:42 Asia/Dhaka, funding pending. The public repo
+The submission form has not been submitted; organizer reply received 2026-12-12 and 205 PROS organizer funding locked 2026-12-13 (lock tx 0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), live native boundary+control proof sender delta 0, locked 204.999772581 PROS. The public repo
 (https://github.com/Nsarosh/gaspass, `main`, MIT), hosted read-only
 demo (https://nsarosh.github.io/gaspass/), demo v9 (2:57/177 s, voiceover + captioned)
 and npm `gaspass-sdk` v0.1.30 are live (owner-approved). Current
-counts: Foundry 1,954/0/0, SDK 866/866, app 1,761/1,761, detector420/420, intelligence 59/59, monitor 72/72, claims 77/77 (16 claims).
+counts: Foundry 1,954/0/0, SDK 866/866, app 1,767/1,767, detector420/420, intelligence 59/59, monitor 72/72, claims 99/99 (20 claims).
 
 ## Start here
 
@@ -70,15 +70,14 @@ counts: Foundry 1,954/0/0, SDK 866/866, app 1,761/1,761, detector420/420, intell
   registration/track owner pack, full-stack redeploy plan, live-proof
   plan, submission-day runbook, local rehearsal preview PNG + its
   generator, and index README.
-  Preparation only — form not submitted; organizer address/funding email sent 2026-12-12 22:42 Asia/Dhaka, funding pending.
+  Preparation only — form not submitted; Track 1 funded 2026-12-13, live native proof in evidence/native-funding-live/.
 - `evidence/challenge-sponsor/` — executed Step 2 evidence: RESULTS,
   Step 0 gate, boundary/control receipt/state JSON, reproducible
   read-only/execution/verification scripts (no secrets).
 - `deployment/` — byte-identical copies of all five repo-root
   `deployments/` records (singleton `atlantic-testnet.json`,
   scoped-proof, full-stack, R-23 closure units, and
-  `native-sponsor.json` — sponsor deployed 2026-12-12, locked 0,
-  funding pending) plus `DEPLOYMENT_RECORD_NOTE.md`.
+  `native-sponsor.json` — sponsor deployed 2026-12-12, 205 PROS locked 2026-12-13, live proof, locked 204.999772581 PROS) plus `DEPLOYMENT_RECORD_NOTE.md`.
 - `screenshots/` — the full current set of 23 dashboard screenshots
   (dark / light / mobile, numbered 01–23), the 6 final review shots
   (`final-live-overview.png`, `final-live-security-center.png`,
@@ -92,7 +91,7 @@ counts: Foundry 1,954/0/0, SDK 866/866, app 1,761/1,761, detector420/420, intell
 ## Current verified numbers
 
 Foundry 1,954 passed / 0 failed / 0 skipped (124 suites, 2026-12-12);
-SDK 866/866 (bundler transport live-proven via self-hosted shim (op6), no public bundler);app 1,761/1,761; detector 420/420; intelligence 59/59; monitor 72/72;
+SDK 866/866 (bundler transport live-proven via self-hosted shim (op6), no public bundler);app 1,767/1,767; detector 420/420; intelligence 59/59; monitor 72/72;
 WCAG 2.2 AA. npm `gaspass-sdk@0.1.30` published (latest).
 Realistic QuotaEngine `check()` 57,109 gas (2,891 margin); paymaster
 23,520 B (1,056 B margin) as deployed. Elite hardening: 42 findings,

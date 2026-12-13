@@ -141,18 +141,18 @@ STALE = [
     "1,942 passed",                   # current Foundry is 1,954 passed (2026-12-13)
     "docs now cite 1,696",            # docs cite 1,727 (2026-12-13 integration recount)
     "137 files",                      # bundle is 140 files (bundler-live + quota-redeploy evidence + quota deployment, 2026-12-13)
-    "claims: 45 pass",                # claims 77 pass / 16 claims (coverage + I1 aggregate, 2026-12-13)
-    "claims: 53 pass",                # claims 77 pass / 16 claims (coverage + I1 aggregate, 2026-12-13)
-    "claims: 45 pass",                # claims 77 pass
-    "claims: 53 pass",                # claims 77 pass
+    "claims: 45 pass",                # claims 99 pass / 20 claims (native funding live, 2026-12-13)
+    "claims: 53 pass",                # claims 99 pass / 20 claims (native funding live, 2026-12-13)
+    "claims: 45 pass",                # claims 99 pass
+    "claims: 53 pass",                # claims 99 pass
     "bundler transport remains unproven",  # live-proven self-hosted 2026-12-13 (op6); historical op labels reworded
     "bundler live transport unproven",     # ditto
     "QuotaEngine maximal case fixed in-repo, not deployed",  # maximal live on quota unit only 2026-12-13
     "local-shim-proven only",      # op6 live self-hosted bundler transport 2026-12-13
     "live ops went via `handleOps` directly",  # op6 went via live self-hosted shim
     "Paymaster runtime **23,520",  # HEAD paymaster 24,281 B; 23,520 is pre-scope-fix history
-    "app 1,715",                       # current app is 1,761/1,761 (suite-sum re-measured 2026-12-13)
-    "1,727/1,727",                     # app is 1,761/1,761, 30 suites (rpcProbe + suite growth missed)
+    "app 1,715",                       # current app is 1,767/1,767 (suite-sum re-measured 2026-12-13)
+    "1,727/1,727",                     # app is 1,767/1,767, 30 suites (rpcProbe + suite growth missed)
     "app 1,727",                       # ditto
     "Five topologies are deployed",    # six topologies incl. quota unit (2026-12-13)
     "v0.1.30 repo prep",               # v0.1.30 published 2026-12-13
@@ -160,7 +160,7 @@ STALE = [
     "gaspass-sdk@0.1.29` published",   # npm latest is v0.1.30
     "814/814",                        # SDK is 866/866 (manual-review recount 2026-12-13)
     "SDK 814",                        # ditto, slashless form
-    "1,727/1,727",                    # app is 1,761/1,761 (30 suites, manual-review recount)
+    "1,727/1,727",                    # app is 1,767/1,767 (30 suites, manual-review recount)
     "app 1,727",                      # ditto, slashless form
     "docs now cite 1,727",            # docs cite 1,744 (manual-review recount)
     "334 exports",                    # API reference is 341 exports (topology matrix + RPC fallback, Sergeant 2)

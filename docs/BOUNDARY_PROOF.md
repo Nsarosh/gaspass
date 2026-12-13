@@ -4,6 +4,9 @@ The two on-chain boundary transactions, the wei-exact settlement
 identity, and the native-sponsor status — exact values, direct
 explorer links, what each item proves and what it does **not** prove.
 State as of 2026-12-13, Pharos Atlantic testnet (chain ID 688689).
+Organizer funding landed 2026-12-13 (205 PROS locked, live native
+proof below); present-day locked balance beyond the recorded proof
+block is UNKNOWN without a fresh RPC read — never restated as live.
 This page is a reading guide, not new evidence: if it ever disagrees
 with a primary record linked below, the primary record wins and this
 page is the bug. Limits: [`LIMITATIONS.md`](LIMITATIONS.md) ·
@@ -15,7 +18,7 @@ reproduce: [`QUICKSTART.md`](QUICKSTART.md) · full map:
 ```bash
 git clone https://github.com/Nsarosh/gaspass && cd gaspass
 ./judge-repro.sh                 # honest PASS/FAIL, exit 0 only if all pass
-node scripts/verify-claims.mjs   # claims: 77 pass, 0 fail (16 claims)
+node scripts/verify-claims.mjs   # claims: 99 pass, 0 fail (20 claims)
 ```
 
 `judge-repro.sh` needs Node ≥ 20.19; its one SDK dependency install

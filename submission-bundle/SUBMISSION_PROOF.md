@@ -103,11 +103,11 @@ deploy tx
 (block 34,422,035), evidence `evidence/native-willpay-adapter/`.
 It is an own-funded policy **ledger**: it holds no funds and pays no
 gas. It demonstrates Decision 0/8/9 parity of policy behaviour only.
-**No live native type-`0x53` sponsorship through GasPass is claimed**;
-locked-balance funding is organizer-gated and still pending. The
-`GasPassNativeSponsor` was deployed 2026-12-12 at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` with the
-SponsorRegistry cap set to 10 gwei and source verified on pharosscan
-(locked balance 0; `evidence/native-sponsor-deploy/RESULT.md`,
+Live native type-`0x53` sponsorship runs through `GasPassNativeSponsor`
+(deployed 2026-12-12 at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`,
+SponsorRegistry cap 10 gwei, source verified; organizer-funded 2026-12-13 (205 PROS locked, cap 10 gwei; live native type-`0x53` boundary+control proof, sender delta 0 both; locked 204.999772581 PROS after proof fees, wei-exact); lock tx
+[`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), boundary [`0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`](https://atlantic.pharosscan.xyz/tx/0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992) status 0, control [`0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`](https://atlantic.pharosscan.xyz/tx/0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af) status 1,
+grant [`0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740`](https://atlantic.pharosscan.xyz/tx/0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740); `docs/BOUNDARY_PROOF.md` §3,
 `docs/LIMITATIONS.md` item 11).
 
 ## 3. ChallengeSponsor boundary + control (native type `0x53`)
@@ -301,8 +301,7 @@ Intelligence 59 = 40 + 19 Round 7 adversarial; monitor 72 = 60
 - **Bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool:** no public bundler for
   Atlantic; live UserOps used direct `handleOps`; `execute()` needs a
   self-hosted bundler.
-- **No live native `0x53` sponsorship through GasPass:** adapter is a
-  parity-only ledger; registration/funding organizer-gated. Organizer reply RECEIVED 2026-12-12 (cohort_50 active; Track 1 path: wire SponsorRegistry lifecycle, deploy, set registry cap, verify, reply with address before 16 Dec 23:59 UTC+8). GasPassNativeSponsor deployed 2026-12-12 at 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3, cap 10 gwei set, source verified; address/funding-request reply email SENT 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); organizer funding/activation reply still pending, locked balance 0, no live native sponsorship claimed.
+- **Live native `0x53` sponsorship through GasPass's funded sponsor (Track 1), bounded:** parity ledger stays parity-only; budgets 0 fail-closed, single-operator owner key, vault remainder returns to Event Treasury after judging. Organizer reply RECEIVED 2026-12-12 (cohort_50 active; Track 1 path: wire SponsorRegistry lifecycle, deploy, set registry cap, verify, reply with address before 16 Dec 23:59 UTC+8). GasPassNativeSponsor deployed 2026-12-12 at 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3, cap 10 gwei set, source verified; address/funding-request reply email SENT 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); organizer review passed and 205 PROS locked 2026-12-13 (lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), block 34,574,573); live native boundary+control proof executed, sender delta 0 both, locked 204.999772581 PROS wei-exact, budgets 0 fail-closed (Track 1 live-funded).
 - **Singleton/unit scope-blind:** scoped-grant per-operation
   enforcement is live on the proof and full-stack units only; on the
   singleton/unit a scoped grant still authorizes the whole policy

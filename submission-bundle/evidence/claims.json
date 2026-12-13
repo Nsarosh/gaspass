@@ -2,8 +2,8 @@
  "schema": "gaspass-claims/1",
  "generated": "2026-12-13",
  "chainId": 688689,
- "note": "Prediction -> receipt -> wei reframing of EXISTING recorded evidence only. No new transaction. Native 0x53 own-sponsor live sponsorship is NOT claimed: deployed willPay adapter is a policy ledger (holds no funds); GasPassNativeSponsor deployed 2026-12-12 at 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3 with SponsorRegistry cap 10 gwei set and source verified; locked balance 0, organizer funding pending. npm gaspass-sdk v0.1.30 published claim (latest on registry, registry-verified 2026-12-13) is cross-checked offline against sdk/package.json only (registry page not re-fetched by verifier). Organizer email sent 2026-12-12 to code@pharos.xyz; organizer reply received 2026-12-12 (Track 1 path); funding NOT claimed; address/funding-request reply email SENT 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested), organizer funding/activation reply still pending. Live bundler transport proven 2026-12-13 via self-hosted loopback shim only (op6 bundle tx 0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c); no public Atlantic bundler, no ERC-7562/mempool claimed. QuotaEngine maximal live on quota unit 0x73570EC757E9d7a717E1f5B485874C8146299D2A only (2026-12-13, streams OFF); legacy units unchanged, maximal advisory-only there.",
- "verify": "node scripts/verify-claims.mjs (offline; recomputes every wei identity and cross-checks evidence/challenge-sponsor/results.json)",
+ "note": "Prediction -> receipt -> wei reframing of recorded evidence only. Native 0x53 own-sponsor live sponsorship IS claimed as of 2026-12-13: organizer funding landed (205 PROS locked for GasPassNativeSponsor 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3, lock tx 0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8, block 34574573, SponsorRegistry cap 10 gwei, funder 0xAD03fE9B8b61a5b8a840F092E993370e214cEC6B) and live boundary run(0) status 0 + control run(1) status 1 type-0x53 txs paid from the locked balance with sender delta 0, locked 204.999772581 PROS after, wei-exact (evidence/native-funding-live/). The earlier willPay policy-ledger adapter still holds no funds itself. npm gaspass-sdk v0.1.30 published claim (latest on registry, registry-verified 2026-12-13) is cross-checked offline against sdk/package.json only (registry page not re-fetched by verifier). Organizer email sent 2026-12-12 to code@pharos.xyz; organizer reply received 2026-12-12 (Track 1 path); address/funding-request reply email SENT 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); funding then landed on-chain 2026-12-13 (205 PROS locked); registration completion NOT claimed. Live bundler transport proven 2026-12-13 via self-hosted loopback shim only (op6 bundle tx 0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c); no public Atlantic bundler, no ERC-7562/mempool claimed. QuotaEngine maximal live on quota unit 0x73570EC757E9d7a717E1f5B485874C8146299D2A only (2026-12-13, streams OFF); legacy units unchanged, maximal advisory-only there.",
+ "verify": "node scripts/verify-claims.mjs (offline; recomputes every wei identity and cross-checks evidence/challenge-sponsor/results.json + evidence/native-funding-live/results.json/verification.json)",
  "claims": [
   {
    "id": "kata-boundary-A-run0",
@@ -189,7 +189,7 @@
     "status": 0
    },
    "wei": {},
-   "outcome": "FAILED FailedOp AA95 out of gas \u2014 prediction did NOT match; disclosed, diagnosed, not counted as success",
+   "outcome": "FAILED FailedOp AA95 out of gas — prediction did NOT match; disclosed, diagnosed, not counted as success",
    "source": "app/src/data/liveEvidence.ts"
   },
   {
@@ -207,7 +207,7 @@
    "wei": {
     "fundsHeldWei": "0"
    },
-   "outcome": "Deployed policy ledger; holds no funds, pays no gas, no live native 0x53 sponsorship claimed",
+   "outcome": "Deployed policy ledger; holds no funds, pays no gas. Live native 0x53 sponsorship is claimed separately for GasPassNativeSponsor (native-funding-lock / native-live-* claims), not for this ledger.",
    "source": "evidence/native-willpay-adapter/results.json"
   },
   {
@@ -244,21 +244,25 @@
     "sent": "2026-12-12",
     "replyReceived": true,
     "registrationDone": false,
-    "fundingDone": false,
+    "fundingDone": true,
     "fundingRequestedProsApprox": "210-220",
     "addressReplySent": "2026-12-12 22:42 Asia/Dhaka",
     "fundingReplyReceived": false,
     "sponsorDeployed": "0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3",
-    "registryCapGwei": 10
+    "registryCapGwei": 10,
+    "fundingLockedPros": "205",
+    "fundingLockTx": "0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8",
+    "fundingLockBlock": 34574573,
+    "fundingFunder": "0xAD03fE9B8b61a5b8a840F092E993370e214cEC6B"
    },
-   "outcome": "Organizer replied 2026-12-12 with Track 1 path; GasPassNativeSponsor deployed + registry cap 10 gwei set + source verified; locked balance 0, funding pending; address/funding-request reply email sent 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested), funding/activation reply pending; no live native 0x53 sponsorship claimed",
-   "source": "evidence/native-sponsor-deploy/RESULT.md"
+   "outcome": "Organizer replied 2026-12-12 with Track 1 path; GasPassNativeSponsor deployed + registry cap 10 gwei set + source verified; address/funding-request reply email sent 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); funding landed on-chain 2026-12-13: 205 PROS locked (lock tx 0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8, block 34574573) and live native 0x53 boundary+control proven sender-delta-0 (evidence/native-funding-live/RESULT.md); registration completion not claimed",
+   "source": "evidence/native-funding-live/RESULT.md"
   },
   {
    "id": "demo-v9-current",
    "kind": "disclosure",
    "prediction": {
-    "expected": "v9 recording counts (Foundry 1954/0/0, SDK 856/856, app 1744/1744, claims 77/77, npm 0.1.30) with voiceover; current SDK 866/866, app 1761/1761; funding pending disclosed"
+    "expected": "v9 recording counts (Foundry 1954/0/0, SDK 856/856, app 1744/1744, claims 77/77, npm 0.1.30) with voiceover; current SDK 866/866, app 1761/1761; funding pending disclosed at recording time (funding landed later 2026-12-13, see native-funding-lock)"
    },
    "receipt": null,
    "wei": {},
@@ -277,7 +281,7 @@
     "v9Uploaded": true,
     "voiceover": true
    },
-   "outcome": "v9 rendered+uploaded 2026-12-13 (owner-approved), 177s/2:57, English voiceover + captions, recording counts claims 77/77 SDK 856/856 app 1744 (current SDK 866/866, app 1761/1761), npm gaspass-sdk v0.1.30, op6 bundler + QuotaEngine scenes, funding pending disclosed; v8 and earlier kept as history",
+   "outcome": "v9 rendered+uploaded 2026-12-13 (owner-approved), 177s/2:57, English voiceover + captions, recording counts claims 77/77 SDK 856/856 app 1744 (current SDK 866/866, app 1761/1761), npm gaspass-sdk v0.1.30, op6 bundler + QuotaEngine scenes, funding pending disclosed at recording time (205 PROS funding landed later 2026-12-13, see native-funding-lock); v8 and earlier kept as history",
    "source": "docs/DEMO_SCRIPT.md + docs/DEMO_V6_STORYBOARD.md"
   },
   {
@@ -322,6 +326,98 @@
    },
    "outcome": "SUCCESS maximal live on quota unit only (paymaster 0x73570EC757E9d7a717E1f5B485874C8146299D2A, QuotaEngine 0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE, policy 0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937, isLive, deposit 0.09 PHRS, reserve tx 0xbe658ea7326d5b576631bf66d8698b6f1f5fd86eeb195e5deda9f376e343b856, userOpHash 0xb7cfb996dca95faeb9d3cdb1efe4778c689a52e82b954fddc39271e2148a3e07, consumed 1018738000000000 wei, net 0.120195014030999493 PHRS, streams OFF). Legacy units unchanged; maximal advisory-only there.",
    "source": "evidence/quota-redeploy/RESULT.md"
+  },
+  {
+   "id": "native-funding-lock",
+   "kind": "native-sponsor-organizer-funding",
+   "prediction": {
+    "expected": "SponsorRegistry lockedBalanceOf(GasPassNativeSponsor) = 205 PROS at registry cap 10 gwei (Track 1 funding gate: locked balance > 0)"
+   },
+   "receipt": {
+    "tx": "0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8",
+    "block": 34574573,
+    "status": 1,
+    "contract": "0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3",
+    "registry": "0x6971878D08a820dCd2ac83a879752788aDE4F6C5",
+    "funder": "0xAD03fE9B8b61a5b8a840F092E993370e214cEC6B"
+   },
+   "wei": {
+    "lockedWei": "205000000000000000000",
+    "registryCapWei": "10000000000"
+   },
+   "outcome": "FUNDED 2026-12-13: 205 PROS locked via lockFor(sponsor), cap 10 gwei; funder identity beyond on-chain address not labelled on-chain",
+   "source": "evidence/native-funding-live/RESULT.md"
+  },
+  {
+   "id": "native-live-boundary-A-run0",
+   "kind": "native-0x53-own-sponsor",
+   "prediction": {
+    "decision": 0,
+    "gasLimit": "150000",
+    "maxFeePerGasWei": "1000000000",
+    "reserveWei": "150000000000000",
+    "expected": "exact-edge budget approved, inner run(0) reverts (status 0), sender pays 0, exact reserve consumed"
+   },
+   "receipt": {
+    "tx": "0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992",
+    "block": 34575495,
+    "status": 0,
+    "gasUsed": "113693"
+   },
+   "wei": {
+    "feeWei": "113693000000000",
+    "quotaDeltaWei": "150000000000000",
+    "senderDeltaWei": "0",
+    "vaultLockedDeltaWei": "-113693000000000"
+   },
+   "outcome": "LIVE own-sponsor type-0x53 boundary: payer GasPassNativeSponsor, status 0 approved-then-revert, sender delta 0, locked delta = -fee exact",
+   "source": "evidence/native-funding-live/results.json"
+  },
+  {
+   "id": "native-live-control-B-run1",
+   "kind": "native-0x53-own-sponsor",
+   "prediction": {
+    "decision": 0,
+    "gasLimit": "150000",
+    "maxFeePerGasWei": "1000000000",
+    "reserveWei": "150000000000000",
+    "expected": "exact-edge budget approved, run(1) succeeds (status 1), sender pays 0, exact reserve consumed"
+   },
+   "receipt": {
+    "tx": "0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af",
+    "block": 34575506,
+    "status": 1,
+    "gasUsed": "113726"
+   },
+   "wei": {
+    "feeWei": "113726000000000",
+    "quotaDeltaWei": "150000000000000",
+    "senderDeltaWei": "0",
+    "vaultLockedDeltaWei": "-113726000000000"
+   },
+   "outcome": "LIVE own-sponsor type-0x53 control: payer GasPassNativeSponsor, status 1 success, sender delta 0, locked delta = -fee exact",
+   "source": "evidence/native-funding-live/results.json"
+  },
+  {
+   "id": "native-live-locked-reconciliation",
+   "kind": "native-sponsor-locked-balance-reconciliation",
+   "prediction": {
+    "expected": "locked after = 205 PROS - (boundary fee + control fee), wei-exact; budgets back to 0, no residual sponsored-spend exposure"
+   },
+   "receipt": {
+    "tx": "0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740",
+    "block": 34575484,
+    "status": 1,
+    "gasUsed": "119233"
+   },
+   "wei": {
+    "lockedBeforeWei": "205000000000000000000",
+    "lockedAfterWei": "204999772581000000000",
+    "totalSponsoredFeesWei": "227419000000000",
+    "grantConfigCostWei": "119233000119233"
+   },
+   "outcome": "Wei-exact: 204999772581000000000 = 205000000000000000000 - 227419000000000 (113693+113726 gas x 1 gwei) at block 34575515, cap still 10 gwei, budgets A/B 0; receipt above is the owner grant-config tx (separate normal gas, not sponsored)",
+   "source": "evidence/native-funding-live/results.json"
   }
  ]
 }

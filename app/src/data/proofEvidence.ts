@@ -162,7 +162,7 @@ export const TEST_EVIDENCE = {
     rejections: '7/7',
     intelligence: '49/49',
     evidence: '145/145',
-    proof: '77/77',
+    proof: '99/99',
     hardening: '93/93',
     simulation: '19/19',
     note: 'Current app battery: 1,767/1,767 checks (31 suites, 2026-12-13 manual-review recount 1,761 + 6 native-funding-proof checks; recount arithmetic in SUBMISSION_PROOF.md §6), typecheck exit 0, build exit 0.',

@@ -24,7 +24,7 @@ Companion files: `FINAL_FORM_DRAFT.md` (paste-ready submission draft),
 | Submission form | https://forms.gle/MZh3wVj4VYKg8qb36 | Guide §1 + form fetched publicly 2026-12-11 |
 | Public repo | https://github.com/Nsarosh/gaspass (main, MIT) | Live; README |
 | Hosted demo (read-only) | https://nsarosh.github.io/gaspass/ | GitHub Pages, owner-approved 2026-12-11, LIVE-default |
-| Demo video | https://github.com/Nsarosh/gaspass/releases/tag/demo-v9 (asset `gaspass-demo-v9.mp4`, 2:57/177 s, voiceover + captioned; states recording-time counts Foundry 1,954/0/0, SDK 856/856, app 1,744/1,744 (current SDK 866/866, app 1,761/1,761), claims 77/77, npm v0.1.30) | Owner-approved upload 2026-12-13 |
+| Demo video | https://github.com/Nsarosh/gaspass/releases/tag/demo-v9 (asset `gaspass-demo-v9.mp4`, 2:57/177 s, voiceover + captioned; states recording-time counts Foundry 1,954/0/0, SDK 856/856, app 1,744/1,744 (current SDK 866/866, app 1,767/1,767), claims 77/77, npm v0.1.30) | Owner-approved upload 2026-12-13 |
 | Chain | Pharos Atlantic testnet, chain ID 688689 | Guide + live evidence |
 | Cohort | cohort_50; A/B/C address pack received and exercised (quotas A 0.02 / B 0.01 / C 0 PROS) | `evidence/challenge-sponsor/` |
 | Rewards | 1,500 PROS across top five (500/400/300/200/100 per announcement) | Guide §1 + announcement |
@@ -67,12 +67,14 @@ The submission form's three track options (fetched 2026-12-11) are:
 (2) `Preflight Guard / Monitor (SDK or CLI)`,
 (3) `Minimal Gasless App or Agent`.
 
-### Recommendation: Track 2 — `Preflight Guard / Monitor (SDK or CLI)`
+### Recommendation: Track 1 — `Custom willPay Policy Contract` (funded 2026-12-13; Track 2 recommendation superseded)
 
-GasPass's deployed, proven mechanism is an ERC-4337 paymaster system
-plus SDK preflight/monitor tooling. That is a preflight guard/monitor
-in substance, and the mandatory ChallengeSponsor boundary evidence is
-exactly guard behaviour demonstrated on-chain.
+GasPass's deployed, proven mechanisms are an ERC-4337 paymaster
+system, SDK preflight/monitor tooling, and — since 2026-12-13 — the
+organizer-funded `GasPassNativeSponsor` willPay policy contract
+(205 PROS locked, live type-0x53 boundary+control proof). Track 1 is
+therefore the honest primary label; the Track 2 mapping below is
+kept as supporting substance.
 
 | GasPass capability (actual, evidenced) | Track 2 fit | Evidence |
 |---|---|---|
@@ -83,7 +85,7 @@ exactly guard behaviour demonstrated on-chain.
 | ChallengeSponsor boundary kata pack (exact-edge 0 / +1 wei 9 / gas-limit 8 / zero-quota 9) | Guard behaviour proven against the challenge contract | `evidence/challenge-sponsor/KATA_EVIDENCE.md` |
 | Read-only dashboard with trust model (never HEALTHY unverified) | Monitor surface | https://nsarosh.github.io/gaspass/ |
 
-### Track 1 — `Custom willPay Policy Contract`: credible secondary, not primary
+### Track 1 — `Custom willPay Policy Contract`: PRIMARY (funded 2026-12-13)
 
 What is true today, stated plainly:
 
@@ -95,27 +97,22 @@ What is true today, stated plainly:
   uint256,uint256)` ABI differs from ChallengeSponsor's
   `checkPayment(PaymentContext)`.
 - Gap 4 (this branch) adds `GasPassNativeSponsor`: an additive,
-  **undeployed, unregistered, unfunded** `ISponsor.willPay(
+  **deployed, organizer-funded 205 PROS 2026-12-13, live proof executed** `ISponsor.willPay(
   PaymentContext) returns (bool)` adapter (selector `0x1e0cf379`)
   with the ChallengeSponsor-shaped `checkPayment` preview,
   per-sender-only writes, replay protection, caps/allowlist/freeze,
   and Foundry tests (`contracts/native/ISponsor.sol`,
   `contracts/native/GasPassNativeSponsor.sol`,
-  `docs/NATIVE_WILLPAY_ADAPTER.md`). It is registration-ready, not
-  live: payer registration + locked-balance funding in
-  SponsorRegistry (~200 PROS water level) are organizer-gated and were
-  **not** performed, and the `willPay` ABI provenance is repo research
-  + evidenced PaymentContext tuple, not a primary Pharos source in
-  this repo.
-- Therefore entering Track 1 as the primary label **today** would
-  claim a live native willPay policy contract that does not exist.
-  Track 1 becomes honest only if (a) Code Cao directs policy-contract
-  entries regardless of mechanism, or (b) organizer-gated registration
-  + funding actually happen and a live type-0x53 transaction through
-  GasPass is evidenced. Neither has happened.
-- If Code Cao directs Track 1, use the alternate one-liner already in
-  `FINAL_FORM_DRAFT.md` §3 and keep every parity/registration-ready
-  disclosure verbatim. Do not upgrade the wording.
+  `docs/NATIVE_WILLPAY_ADAPTER.md`). It is live: organizer review
+  passed, 205 PROS locked 2026-12-13 (lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), cap
+  10 gwei), boundary `run(0)` [`0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`](https://atlantic.pharosscan.xyz/tx/0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992) status 0 + control `run(1)`
+  [`0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`](https://atlantic.pharosscan.xyz/tx/0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af) status 1, sender delta 0 both, locked 204.999772581 PROS
+  wei-exact, budgets 0 fail-closed. The `willPay` ABI provenance is
+  repo research + evidenced PaymentContext tuple, not a primary
+  Pharos source in this repo — keep that disclosure verbatim.
+- Track 1 is the honest primary label. Conditions: final proof-pack
+  form before Dec 19 23:59 UTC+8; vault active until judging ends;
+  remainder returns to Event Treasury `0xAD03fE9B8b61a5b8a840F092E993370e214cEC6B`.
 
 ### Track 3 — `Minimal Gasless App or Agent`: weakest fit, do not choose
 
@@ -128,10 +125,10 @@ and templates are supporting material, not the entry.
 
 ### Decision rule
 
-1. Owner accepts Track 2 (recommended), **or**
+1. Owner accepts Track 1 (funded, primary), **or**
 2. Dec 15 email reply from Code Cao directs another track — follow the
    written direction and record it, **or**
-3. No reply by 16 Dec evening: submit under Track 2 on the existing
+3. (Historical fallback, superseded by 2026-12-13 funding:) no reply by 16 Dec evening would have meant Track 2 on the existing
    plan (ready 15 Dec, submit 18 Dec). Do not let the email become a
    reason to miss the deadline.
 
@@ -144,7 +141,7 @@ and templates are supporting material, not the entry.
 2. **Identity fields:** fill every `[OWNER-ONLY]` value in §2 (and
    `FINAL_FORM_DRAFT.md` §13) — email, name/team, GitHub identity
    confirmation, Discord, Telegram.
-3. **Track:** accept Track 2 recommendation or direct otherwise
+3. **Track:** accept Track 1 (funded) or direct otherwise
    (knowing Track 1's honest-labelling constraint in §3).
 4. **Dec 15 email:** approve or decline sending
    `EMAIL_FINAL_DRAFT_DEC15.md` to `code@pharos.xyz` (cutoff

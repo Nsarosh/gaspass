@@ -207,7 +207,7 @@ deployment are unchanged. That does not mean the contracts are
 proven bug-free — only that this suite, as written, now passes in
 full; the open limitations below (R-23, QuotaEngine, MED-1 bound)
 stand exactly as before. The other suites are green as measured:
-SDK **866/866**, dashboard app **1,761/1,761**, detector **420/420**,intelligence **59/59**, monitor **72/72** (provenance and commands: `README.md` "Test
+SDK **866/866**, dashboard app **1,767/1,767**, detector **420/420**,intelligence **59/59**, monitor **72/72** (provenance and commands: `README.md` "Test
 evidence", `docs/QUICKSTART.md` §3). The submission bundle is 140
 files (`submission-bundle/MANIFEST.md`).
 
@@ -243,11 +243,10 @@ Disclosed, not hidden (full list: `README.md` "Limitations",
   (UNKNOWN on RPC failure/empty window; no hosted service); daemon
   monitor figures elsewhere are a dated snapshot (pinned block
   34,357,252, singleton-only), not a live feed.
-- **Native willPay adapter deployed, parity only**: `GasPassWillPayPolicy` is deployed on Pharos Atlantic (688689) at `0x044636D5c9C8c1d8061FACBBa4722183f3242DfA` (deploy tx `0xec7dd2426b6024189063290e5fea39c63e149254ace9d0cb5289cb3557ebcb9c`, block 34,422,035, code 6,438 B) as an **own-funded, self-administered policy ledger**: its budgets are accounting units granted by its owner; the contract holds no funds and pays no gas. Boundary checks against it demonstrate Decision 0/8/9 **parity of policy behaviour** only. This does **not** claim live native type-0x53 sponsorship through GasPass: payer registration and locked-balance funding in SponsorRegistry are organizer-gated (~200 PROS water level) and were not performed. ABI mismatch, stated plainly: our `checkPayment(address,address,bytes4,uint256,uint256) -> Decision` differs from ChallengeSponsor's `checkPayment(PaymentContext) -> (uint8,uint256,uint256)`; if the protocol calls the payer contract, this adapter as-is cannot answer. Full record: `evidence/native-willpay-adapter/`
+- **Native willPay adapter deployed, parity only**: `GasPassWillPayPolicy` is deployed on Pharos Atlantic (688689) at `0x044636D5c9C8c1d8061FACBBa4722183f3242DfA` (deploy tx `0xec7dd2426b6024189063290e5fea39c63e149254ace9d0cb5289cb3557ebcb9c`, block 34,422,035, code 6,438 B) as an **own-funded, self-administered policy ledger**: its budgets are accounting units granted by its owner; the contract holds no funds and pays no gas. Boundary checks against it demonstrate Decision 0/8/9 **parity of policy behaviour** only. The ledger itself claims no sponsorship; live native type-0x53 sponsorship runs through `GasPassNativeSponsor` (organizer-funded 2026-12-13 (205 PROS locked, cap 10 gwei; live native type-`0x53` boundary+control proof, sender delta 0 both; locked 204.999772581 PROS after proof fees, wei-exact); lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8)). ABI mismatch, stated plainly: our `checkPayment(address,address,bytes4,uint256,uint256) -> Decision` differs from ChallengeSponsor's `checkPayment(PaymentContext) -> (uint8,uint256,uint256)`; if the protocol calls the payer contract, this adapter as-is cannot answer. Full record: `evidence/native-willpay-adapter/`
   (`docs/NATIVE_WILLPAY_ADAPTER.md`). Gap 4 adds a registration-ready
   `ISponsor.willPay(PaymentContext)` sponsor (`GasPassNativeSponsor`,
-  +34 tests) — deployed 2026-12-12 at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` with registry cap 10 gwei set, locked balance 0; funding/
-  funding organizer-gated, not performed.
+  +34 tests) — deployed 2026-12-12 at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` with registry cap 10 gwei set, organizer-funded 2026-12-13 (205 PROS locked, cap 10 gwei; live native type-`0x53` boundary+control proof, sender delta 0 both; locked 204.999772581 PROS after proof fees, wei-exact).
 - **Timelock undeployed**, no signers; single-operator interim.
 - Audits in this repo are **agent/model audits only** — there is
   **no independent external audit**, and no production-ready or
@@ -260,10 +259,12 @@ Disclosed, not hidden (full list: `README.md` "Limitations",
 ## Is there a demo video or hosted demo?
 
 Yes — demo video v9 (2:57, 177 s, voiceover + captioned; states
-current counts claims 77/77, Foundry 1,954/0/0, SDK 866/866, app
-1,761/1,761, npm `gaspass-sdk` v0.1.30, the op6 self-hosted-bundler
+current counts claims 99/99, Foundry 1,954/0/0, SDK 866/866, app
+1,767/1,767, npm `gaspass-sdk` v0.1.30, the op6 self-hosted-bundler
 proof and the maximal QuotaEngine quota unit, and discloses native
-funding pending / no public bundler / no external audit; see
+funding pending at recording time (historical; superseded 2026-12-13
+evening by the 205 PROS lock + live proof) / no public bundler / no
+external audit; see
 `docs/DEMO_SCRIPT.md`) is public as a GitHub Release:
 https://github.com/Nsarosh/gaspass/releases/tag/demo-v9 (direct asset
 `gaspass-demo-v9.mp4`). The superseded v8 (2:47, recording counts
@@ -281,17 +282,19 @@ screenshots are in `app/docs/screenshots/`.
 
 ## Why not just use Pharos native sponsorship (type 0x53)?
 
-Because today there is nothing public to integrate against: official
-sources publish no "willPay" interface, and payer registration plus
+We do — through the organizer-gated path: official sources publish
+no public "willPay" interface, and payer registration plus
 locked-balance funding in the SponsorRegistry are organizer-gated
-(~200 PROS water level) — Organizer reply RECEIVED 2026-12-12 (cohort_50 active; Track 1 path: wire SponsorRegistry lifecycle, deploy, set registry cap, verify, reply with address before 16 Dec 23:59 UTC+8). GasPassNativeSponsor deployed 2026-12-12 at 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3, cap 10 gwei set, source verified; address/funding-request reply email SENT 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); organizer funding/activation reply still pending, locked balance 0, no live native sponsorship claimed; nothing funded yet. GasPass's native
-adapter is therefore honestly scoped: a deployed parity-only policy
-ledger (holds no funds, pays no gas) plus a registration-ready
-`ISponsor.willPay` sponsor deployed at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` (registry cap 10 gwei set, locked balance 0, organizer funding pending, live native sponsorship not proven).
-The ERC-4337 path is the one proven live (5 UserOps, I1 wei-exact).
-If the organizers register and fund the payer, the native path can be
-exercised for real; until then claiming live native sponsorship
-would be fabrication (`docs/NATIVE_WILLPAY_ADAPTER.md`).
+(~200 PROS water level), so GasPass went through the organizer
+review — Organizer reply RECEIVED 2026-12-12 (cohort_50 active; Track 1 path: wire SponsorRegistry lifecycle, deploy, set registry cap, verify, reply with address before 16 Dec 23:59 UTC+8). GasPassNativeSponsor deployed 2026-12-12 at 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3, cap 10 gwei set, source verified; address/funding-request reply email SENT 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); organizer review passed and 205 PROS locked 2026-12-13 (lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), block 34,574,573); live native boundary+control proof executed, sender delta 0 both, locked 204.999772581 PROS wei-exact, budgets 0 fail-closed (Track 1 live-funded). GasPass's native stack is therefore: a deployed parity-only
+policy ledger (holds no funds, pays no gas) plus the funded
+`ISponsor.willPay` sponsor at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`
+(registry cap 10 gwei; boundary `run(0)` [`0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`](https://atlantic.pharosscan.xyz/tx/0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992) status 0, control
+`run(1)` [`0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`](https://atlantic.pharosscan.xyz/tx/0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af) status 1, sender delta 0 both, budgets back to 0
+fail-closed; vault remainder returns to Event Treasury
+`0xAD03fE9B8b61a5b8a840F092E993370e214cEC6B` after judging). The ERC-4337 path is also proven live
+(op1–op6, I1 wei-exact on successes) (`docs/NATIVE_WILLPAY_ADAPTER.md`,
+`docs/BOUNDARY_PROOF.md` §3).
 
 ## There is no public bundler — how does anything get submitted?
 
@@ -382,8 +385,9 @@ the root MIT grant.
 
 ## Submission status and deadline
 
-The submission form has **not** been submitted. Organizer reply RECEIVED 2026-12-12 (cohort_50 active; Track 1 path: wire SponsorRegistry lifecycle, deploy, set registry cap, verify, reply with address before 16 Dec 23:59 UTC+8). GasPassNativeSponsor deployed 2026-12-12 at 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3, cap 10 gwei set, source verified; address/funding-request reply email SENT 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); organizer funding/activation reply still pending, locked balance 0, no live native sponsorship claimed; payer
-registration/funding remain organizer-gated until that reply lands. The demo
+The submission form has **not** been submitted. Organizer reply RECEIVED 2026-12-12 (cohort_50 active; Track 1 path: wire SponsorRegistry lifecycle, deploy, set registry cap, verify, reply with address before 16 Dec 23:59 UTC+8). GasPassNativeSponsor deployed 2026-12-12 at 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3, cap 10 gwei set, source verified; address/funding-request reply email SENT 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); organizer review passed and 205 PROS locked 2026-12-13 (lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), block 34,574,573); live native boundary+control proof executed, sender delta 0 both, locked 204.999772581 PROS wei-exact, budgets 0 fail-closed (Track 1 live-funded). Remaining organizer condition: final proof-pack form before
+Dec 19 23:59 UTC+8 (21:59 Dhaka), vault active until judging ends.
+The demo
 video and hosted demo above are public; neither is a submission.
 Deadline planning: ready 15 Dec, submit 18 Dec, final deadline
 **19 Dec 2026 21:59 Asia/Dhaka** (`docs/README.md`,

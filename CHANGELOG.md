@@ -13,7 +13,7 @@
   gasUsed 113,726; sender delta 0 both; locked 204.999772581 PROS
   wei-exact; budgets back to 0 (fail-closed). Track 1 is primary;
   Track 2 form variant superseded-but-kept. Docs truth-synced;
-  counts unchanged (claims 77/77, SDK 866/866, app 1,761/1,761,
+  counts now claims 99/99 (20 claims), SDK 866/866, app 1,767/1,767,
   Foundry 1,954, npm v0.1.30, demo v9 recording-time state labelled
   historical).
 

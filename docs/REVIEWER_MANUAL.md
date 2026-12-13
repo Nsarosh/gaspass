@@ -31,7 +31,7 @@ https://github.com/Nsarosh/gaspass/releases/tag/demo-v9
 op2–op5 settlement matched to the wei — realised 2,536,130 gwei +
 unspent 1,119,249 gwei = settled 3,655,379 gwei, **0 gwei
 unexplained** (I1; `docs/BOUNDARY_PROOF.md`). Re-derive it yourself:
-`./judge-repro.sh` — claims 77/77, judge-repro 7/7, no wallet/keys,
+`./judge-repro.sh` — claims 99/99, judge-repro 7/7, no wallet/keys,
 honest PASS/FAIL. GasPass enforces sponsorship policy *before* the
 transaction (preflight + paymaster caps), sponsors it, then proves
 settlement *after* — audit is the last step, not the only one.
@@ -120,7 +120,7 @@ v8's counts are recording-time counts (HEAD `23c0949`: Foundry
 ### 60 minutes
 
 The 15-minute path, plus the full suites (`docs/QUICKSTART.md` §3 —
-Foundry 1,954/0/0, SDK 866/866, app 1,761/1,761, detector 420/420,
+Foundry 1,954/0/0, SDK 866/866, app 1,767/1,767, detector 420/420,
 intelligence 59/59, monitor 72/72 at the 2026-12-13 integration
 recount), the
 `evidence/` packs, and `docs/THREAT_MODEL.md`. Claim-to-source mapping:
@@ -134,7 +134,7 @@ recount), the
 | `npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02` | Decision 0 (accept), offline, sends nothing | 0 |
 | `npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0` | Decision 9 (quota shortfall) with remediation | 2 |
 | `./judge-repro.sh` | PASS: quickstart + curated tests + Decision parity + claims | 0 (non-zero on any failure) |
-| `node scripts/verify-claims.mjs` | `claims: 77 pass, 0 fail (16 claims)` | 0 (1 on mismatch) |
+| `node scripts/verify-claims.mjs` | `claims: 99 pass, 0 fail (20 claims)` | 0 (1 on mismatch) |
 | `node scripts/willpay-preview-matrix.mjs` | willPay exact-edge previews, offline | 0 |
 | `python3 scripts/check_doc_claims.py` | doc-claims gate PASS (links resolve, no stale counts) | 0 (1 on stale/broken) |
 

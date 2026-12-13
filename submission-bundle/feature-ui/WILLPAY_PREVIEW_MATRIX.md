@@ -3,12 +3,11 @@
 Deployed adapter: `GasPassWillPayPolicy` ledger
 `0x044636D5c9C8c1d8061FACBBa4722183f3242DfA` (Atlantic, chain 688689).
 **Honest boundary:** this contract holds no funds and pays no gas; no
-live native type-`0x53` sponsorship is claimed, and
-`GasPassNativeSponsor` (`ISponsor.willPay`) is deployed
-(`0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`, registry cap 10 gwei)
-but unfunded — locked balance 0, organizer funding pending
-(UNKNOWN)
-(`docs/NATIVE_WILLPAY_ADAPTER.md`).
+live native type-`0x53` sponsorship is claimed for this ledger;
+`GasPassNativeSponsor` (`ISponsor.willPay`, deployed
+`0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`, registry cap 10 gwei)
+is organizer-funded 2026-12-13 (205 PROS locked, cap 10 gwei; live native type-`0x53` boundary+control proof, sender delta 0 both; locked 204.999772581 PROS after proof fees, wei-exact) (`docs/NATIVE_WILLPAY_ADAPTER.md`,
+`docs/BOUNDARY_PROOF.md` §3).
 
 `checkPayment(user,target,selector,gasLimit,maxFeePerGas)` is a view:
 previewing it via `eth_call` moves nothing and needs no key.

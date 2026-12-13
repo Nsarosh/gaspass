@@ -4,7 +4,7 @@ Phase 8.5.98 (Sergeant 2), 2026-12-11 — rehearsal update of the Phase
 8.5.94 Session 9 runbook. Owner instruction: do not submit early
 (improve/polish mode). Current state at this update (Round 4 rehearsal, 2026-12-12):
 base HEAD `76c3da0` (= remote `main` at Round 3 integration),
-Foundry 1,954/0/0, SDK 866/866, app 1,761/1,761, detector 420/420,
+Foundry 1,954/0/0, SDK 866/866, app 1,767/1,767, detector 420/420,
 intelligence 59/59, monitor 72/72, submission bundle 140 files,
 npm `gaspass-sdk` v0.1.30, demo
 v8 release live (2:47, https://github.com/Nsarosh/gaspass/releases/tag/demo-v9),
@@ -12,7 +12,7 @@ kata evidence pack + `./judge-repro.sh` + preflight CLI + native
 willPay adapter (deployed parity-only policy ledger) + live target-call evidence all in repo (Option A+B, 2026-12-11).
 Binding deadline confirmed by owner 2026-12-11 ~19:55 Asia/Dhaka:
 **Sat 19 Dec 2026, 21:59 Asia/Dhaka**. Cohort_50 confirmed active 2026-12-12; Track 1 if funded
-else Track 2; final registration form not yet submitted. This runbook is executed only on submission day, after the
+Track 1 funded 2026-12-13; final proof-pack form due before Dec 19 23:59 UTC+8, not yet submitted. This runbook is executed only on submission day, after the
 owner's explicit final go. Revised target: **ready Tue 15 Dec; submit
 Fri 18 Dec 2026**, keeping Sat 19 Dec as buffer (see
 `DEADLINE_REGISTRATION_CHECKLIST.md`).
@@ -29,7 +29,7 @@ final go, (6) submit once, (7) post-submit verification + record.
       release URL above; hosted demo live; only re-verify both
       logged-out.)
 - [x] Organizer email SENT 2026-12-12 ~03:22 Asia/Dhaka to
-      code@pharos.xyz. Organizer reply RECEIVED 2026-12-12 (cohort_50 active; Track 1 path: wire SponsorRegistry lifecycle, deploy, set registry cap, verify, reply with address before 16 Dec 23:59 UTC+8). GasPassNativeSponsor deployed 2026-12-12 at 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3, cap 10 gwei set, source verified; address/funding-request reply email SENT 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); organizer funding/activation reply still pending, locked balance 0, no live native sponsorship claimed. Do not send PROS/PHRS or a follow-up
+      code@pharos.xyz. Organizer reply RECEIVED 2026-12-12 (cohort_50 active; Track 1 path: wire SponsorRegistry lifecycle, deploy, set registry cap, verify, reply with address before 16 Dec 23:59 UTC+8). GasPassNativeSponsor deployed 2026-12-12 at 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3, cap 10 gwei set, source verified; address/funding-request reply email SENT 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); organizer review passed and 205 PROS locked 2026-12-13 (lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), block 34,574,573); live native boundary+control proof executed, sender delta 0 both, locked 204.999772581 PROS wei-exact, budgets 0 fail-closed (Track 1 live-funded). Do not send PROS/PHRS or a follow-up
       without owner approval; re-check inbox before submission day
       and record any funding/activation reply verbatim in the log.
 - [ ] `FINAL_FORM_DRAFT.md` placeholders replaced with final values;
@@ -83,7 +83,7 @@ Run in order; stop and fix on any failure. Record results + timestamps
    `evidence/challenge-sponsor/KATA_EVIDENCE.md` and
    `SUBMISSION_README.md` (boundary, control, op2, op3, op4), contract
    addresses against `deployments/atlantic-testnet.json` / README
-   table, and counts (Foundry 1,954/0/0, SDK 866/866, app 1,761/1,761)
+   table, and counts (Foundry 1,954/0/0, SDK 866/866, app 1,767/1,767)
    against README/SUBMISSION_README at the submitted HEAD.
 6. **Form recon (read-only):** open
    https://forms.gle/MZh3wVj4VYKg8qb36 ; list the actual fields, order,
