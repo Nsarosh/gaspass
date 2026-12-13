@@ -1,5 +1,32 @@
 # CHANGELOG — GasPass
 
+## Bundler execute() proof + receipt bug fix (2026-12-13)
+
+- **`execute()` proven end to end locally:** new self-hosted bundler
+  shim (`sdk/test/fixtures/local-bundler.ts`, real HTTP JSON-RPC on
+  127.0.0.1, anvil-only) serving identity/estimate/send/receipt/
+  by-hash; send simulates `handleOps` (validation failure refused
+  `-32501` + revert data), submits the real bundle, and builds the
+  receipt from the mined `UserOperationEvent` — no synthesized
+  fields. `sdk/test/bundler-execute-proof.test.ts` (+5 tests) runs
+  `execute()` without explicit gas limits (estimate branch), lands
+  nonce 0+1, cross-checks cost/settlement/reservation on-chain, and
+  pins typed send-time rejection. Scope: shim is not Rundler/Alto
+  (no mempool/ERC-7562, fixed-limit estimation); live Atlantic
+  bundler transport remains unproven (`docs/BUNDLER.md` §10).
+- **Bug found by that proof, fixed:** the SDK refused genuine
+  bundler receipts whose `actualGasUsed` exceeds the bundle tx
+  `gasUsed` — normal when `preVerificationGas` is material
+  (measured 870,886 vs 758,594), since it is charged, never
+  executed. Against an honest bundler `execute()` would have polled
+  a landed op until timeout; the inline fake bundlers' synthesized
+  receipts had masked it. Check removed; regression pin added.
+- **README first-impression fix:** demo-currency paragraph said
+  current demo v7 / npm v0.1.5, contradicting the v8 judge box —
+  corrected to v8 / v0.1.29 with recording-time counts labelled.
+- SDK suite **814/814** (44 files; was 808/808). No
+  spend/deploy/wallet/push in this pass.
+
 ## A-Z audit S2 retry: code fixes (2026-12-13)
 
 - **Attack Replay orphan closed:** Security Center tabs are now

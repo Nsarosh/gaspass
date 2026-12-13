@@ -267,10 +267,21 @@ describe('6. bundler receipt / by-hash contradictions', () => {
     ['zero entryPoint', { entryPoint: '0x0000000000000000000000000000000000000000' }],
     ['nonce above uint256', { nonce: `0x1${'0'.repeat(64)}` }],
     ['actualGasCost above uint256', { actualGasCost: `0x1${'0'.repeat(64)}` }],
-    ['actualGasUsed above including tx gasUsed', { actualGasUsed: '0x9999' }],
+    ['actualGasUsed above uint256', { actualGasUsed: `0x1${'0'.repeat(64)}` }],
   ])('receipt rejects %s', async (_n, overrides) => {
     stubFetch(200, { result: receiptResult(overrides) });
     await expect(client().getUserOperationReceipt(HASH)).rejects.toThrow(/malformed|contradict|uint256|zero/i);
+  });
+
+  it('receipt accepts actualGasUsed above including tx gasUsed (preVerificationGas is accounted, not executed)', async () => {
+    // Regression pin (2026-12-13): a real EntryPoint receipt reports
+    // event actualGasUsed above the bundle tx gasUsed whenever
+    // preVerificationGas is material; refusing it broke execute()
+    // against any honest bundler. See bundler-execute-proof.test.ts.
+    stubFetch(200, { result: receiptResult({ actualGasUsed: '0x9999' }) });
+    const receipt = await client().getUserOperationReceipt(HASH);
+    expect(receipt?.actualGasUsed).toBe(0x9999n);
+    expect(receipt?.actualGasUsed as bigint).toBeGreaterThan(receipt?.receipt.gasUsed as bigint);
   });
 
   it('by-hash rejects partial inclusion evidence and zero sender', async () => {

@@ -363,3 +363,54 @@ none exists for Pharos Atlantic**; live bundler transport remains
 unproven (LIMITATIONS item 6, §7 open items above unchanged). The
 remaining live step is owner-gated: self-host Rundler/Alto against a
 Debug-API RPC and run the §7 round trip.
+
+---
+
+## 10. `execute()` through a local bundler shim: real-receipt evidence (2026-12-13)
+
+§9 proved `BundlerClient` against a scriptable mock. It did not prove
+`GasPass.execute()` itself: the only execute() success paths ran
+against inline fake bundlers (reservation / mandatory-reservation /
+stream-checkpoint tests) whose receipts were synthesized
+(`actualGasCost = gasUsed * 1 gwei`, empty `logs`, `success` copied
+from the bundle transaction status), always with explicit gas limits,
+so the bundler-estimation branch never ran.
+
+That gap is now closed locally. `sdk/test/fixtures/local-bundler.ts`
+is a self-hosted bundler shim: a real HTTP JSON-RPC server on
+127.0.0.1 serving `eth_chainId`, `eth_supportedEntryPoints`,
+`eth_estimateUserOperationGas`, `eth_sendUserOperation`,
+`eth_getUserOperationReceipt`, and `eth_getUserOperationByHash`
+against local anvil. Send simulates `EntryPoint.handleOps` first (a
+validation failure is refused with `-32501` plus the EntryPoint
+revert data, so the SDK decodes it typed), then submits the real
+bundle transaction and builds the receipt from the mined
+`UserOperationEvent` — sender, nonce, success, actualGasCost,
+actualGasUsed and the bundle logs are read off-chain, never
+synthesized. `sdk/test/bundler-execute-proof.test.ts` (5 tests)
+configures the client **without** gas limits, so `execute()` runs
+the full sequence identity → estimate → reserve → sign → send →
+receipt poll, lands two sponsored calls (nonce 0 and 1), and
+cross-checks the bundler-reported cost against independent on-chain
+reads (EntryPoint event, `SpendSettled`, reservation ledger, target
+state); a non-allowlisted selector is refused at send time, decodes
+to `SELECTOR_NOT_ALLOWED`, and frees its reservation.
+
+**It found a real bug.** A genuine EntryPoint receipt reports
+`actualGasUsed` **above** the bundle transaction's `gasUsed`
+(measured: 870,886 vs 758,594 with 100,000 `preVerificationGas`),
+because `preVerificationGas` is charged but never executed. The SDK
+refused such receipts as contradictory, so `execute()` against any
+honest bundler would have polled a landed op until timeout. The
+check is removed (the meaningful bound, `actualGasCost` vs the op's
+worst case, is enforced in `executeSponsoredCall`); a regression pin
+lives in `sdk/test/bughunt-sdkapp-20261212.test.ts`.
+
+**Scope, plainly:** the shim is not Rundler/Alto — no mempool, no
+ERC-7562 simulation or `debug_traceCall`, no reputation system,
+fixed-limit estimation instead of simulated estimation, one op per
+bundle — and it refuses every chain except anvil's 31337. This
+proves the SDK's execute() transport path end to end on a local
+chain. It proves nothing about a production bundler, and **live
+bundler transport on Atlantic remains unproven** (§7 open items
+unchanged; LIMITATIONS item 6).

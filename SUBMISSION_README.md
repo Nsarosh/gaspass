@@ -283,7 +283,7 @@ Foundry/detector labelled by measurement commit)
   production contract touched). (Historical: 1,469/56/2 before
   8.5.96; 1,430/56/2 pre-fix baseline; 1,437/56/2 at 8.5.80;
   1,443/56/2 at 8.5.81/8.5.83 baseline.)
-- **SDK (vitest): 808/808** (2026-12-12; recount arithmetic in
+- **SDK (vitest): 814/814** (2026-12-12; recount arithmetic in
   `SUBMISSION_PROOF.md` §6; bundler live transport unproven), exit 0; `npm run typecheck`,
   `npm run typecheck:examples`, `npm run example:quickstart`, and build
   all exit 0.

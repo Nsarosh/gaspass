@@ -856,31 +856,35 @@ export class BundlerClient {
         { details: { userOpHash: hash } },
       );
     }
-    // The op's gas is part of the including transaction's gas: an
-    // actualGasUsed above the bundle tx gasUsed contradicts itself
-    // (bughunt 2026-12-12) and must not be reported as settled fact.
+    // NOTE: actualGasUsed is deliberately NOT bounded by the bundle
+    // transaction's gasUsed. The EntryPoint's UserOperationEvent
+    // actualGasUsed includes the op's preVerificationGas — accounted
+    // gas that is charged but never executed — so a genuine receipt
+    // routinely reports actualGasUsed ABOVE the including
+    // transaction's gasUsed (measured locally 2026-12-13 against a
+    // real EntryPoint: 870,886 vs 758,594 with 100,000
+    // preVerificationGas; sdk/test/bundler-execute-proof.test.ts).
+    // An earlier check refused such receipts as contradictory
+    // (bughunt 2026-12-12); against a real bundler that made
+    // execute() poll a landed op until timeout. The meaningful
+    // bound is actualGasCost against the op's worst case, enforced
+    // by executeSponsoredCall where the op is known.
     const actualGasUsed = parseUint256Quantity(r.actualGasUsed, 'receipt.actualGasUsed');
     const txGasUsed = parseUint256Quantity(tx.gasUsed, 'receipt.gasUsed');
-    if (actualGasUsed > txGasUsed) {
-      throw new BundlerError(
-        `Bundler returned a contradictory UserOp receipt (actualGasUsed ${actualGasUsed.toString()} above including transaction gasUsed ${txGasUsed.toString()}); refusing to report the op as landed.`,
-        { details: { userOpHash: hash } },
-      );
-    }
     return {
       userOpHash: receiptHash,
       entryPoint: parseBundlerAddress(r.entryPoint, 'receipt.entryPoint'),
       sender: parseBundlerAddress(r.sender, 'receipt.sender'),
       nonce: parseUint256Quantity(r.nonce, 'receipt.nonce'),
       actualGasCost: parseUint256Quantity(r.actualGasCost, 'receipt.actualGasCost'),
-      actualGasUsed: parseUint256Quantity(r.actualGasUsed, 'receipt.actualGasUsed'),
+      actualGasUsed,
       success: r.success,
       logs: r.logs,
       receipt: {
         transactionHash: parseBundlerBytes32(tx.transactionHash, 'receipt.transactionHash'),
         blockNumber: parseUint256Quantity(tx.blockNumber, 'receipt.blockNumber'),
         status: tx.status === '0x1' ? 'success' : 'reverted',
-        gasUsed: parseUint256Quantity(tx.gasUsed, 'receipt.gasUsed'),
+        gasUsed: txGasUsed,
       },
     };
   }
