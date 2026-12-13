@@ -152,8 +152,8 @@ export const TEST_EVIDENCE = {
     note: '26 scenarios + 13 adversarial + 13 gas + 1 fully-configured deadlock pin. Anvil real-tx evidence for scenarios 1, 2, 4, 5, 6, 11, 14, 16 (scripts/QuotaProofSim.s.sol).',
   },
   sdk: {
-    vitest: '856/856',
-    note: 'Current SDK suite: 856/856 (repo suite; published npm v0.1.30 suite was 814 — post-publish tests are repo-only until the next publish) (wallet-send-calls + paymaster-rpc-server + property-invariants + sponsor-risk + quota-cap-guard + ERC-7677 paymaster RPC + ERC-7769 bundler identity; bundler transport live-proven via self-hosted loopback shim 2026-12-13, bundle tx 0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c, no public bundler); build, typecheck and typecheck:examples all exit 0.',
+    vitest: '866/866',
+    note: 'Current SDK suite: 866/866 (repo suite; published npm v0.1.30 suite was 814 — post-publish tests are repo-only until the next publish) (wallet-send-calls + paymaster-rpc-server + property-invariants + sponsor-risk + quota-cap-guard + ERC-7677 paymaster RPC + ERC-7769 bundler identity; bundler transport live-proven via self-hosted loopback shim 2026-12-13, bundle tx 0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c, no public bundler); build, typecheck and typecheck:examples all exit 0.',
   },
   app: {
     typecheck: 'exit 0',
@@ -165,9 +165,9 @@ export const TEST_EVIDENCE = {
     proof: '77/77',
     hardening: '93/93',
     simulation: '19/19',
-    note: 'Current app battery: 1,744/1,744 checks (30 suites, 2026-12-13 manual-review recount; recount arithmetic in SUBMISSION_PROOF.md §6), typecheck exit 0, build exit 0.',
+    note: 'Current app battery: 1,761/1,761 checks (31 suites, 2026-12-13 manual-review recount; recount arithmetic in SUBMISSION_PROOF.md §6), typecheck exit 0, build exit 0.',
   },
-  source: 'Current gate counts (2026-12-13 manual-review recount; SDK 856 / app 1,744)',
+  source: 'Current gate counts (2026-12-13 manual-review recount; SDK 866 / app 1,761)',
 } as const;
 
 /* ------------------------------------------------------------------ */

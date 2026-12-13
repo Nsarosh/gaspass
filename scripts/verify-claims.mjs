@@ -80,8 +80,8 @@ check('demo v9 uploaded (177s, voiceover, release/asset/bytes/sha256), recording
   demoClaim.demo.renderedSdk === '856/856' &&
   demoClaim.demo.renderedApp === '1744/1744' &&
   demoClaim.demo.currentFoundry === '1954/0/0' &&
-  demoClaim.demo.currentSdk === '856/856' &&
-  demoClaim.demo.currentApp === '1744/1744');
+  demoClaim.demo.currentSdk === '866/866' &&
+  demoClaim.demo.currentApp === '1761/1761');
 // 2026-12-13: op6 self-hosted bundler + quota-unit maximal (scoped claims).
 const op6 = claims.claims.find(c => c.id === 'op6-live-bundler');
 check('op6 outcome states self-hosted + no public bundler scope',
@@ -156,7 +156,7 @@ check('VERIFY_EVERY_CLAIM.md lists every judge-facing address',
   addresses.every((a) => verifyPage.includes(a)));
 const COUNT_DOCS = ['README.md', 'docs/submission/FINAL_FORM_DRAFT.md',
   'docs/EVIDENCE_MAP.md'];
-const COUNTS = ['1,954', '856/856', '1,744', '420/420', '59/59', '72/72'];
+const COUNTS = ['1,954', '866/866', '1,761', '420/420', '59/59', '72/72'];
 check(`headline counts (${COUNTS.join(' · ')}) agree in README/form/evidence-map`,
   COUNT_DOCS.every((f) => COUNTS.every((n) => read(f).includes(n))));
 const judgeBox = read('README.md').split('\n').slice(0, 60).join('\n');

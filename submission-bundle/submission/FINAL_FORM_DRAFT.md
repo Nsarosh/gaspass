@@ -16,7 +16,7 @@ Current state, stated once here and used throughout:
   **locked balance 0, organizer funding pending**; address +
   210–220 PROS funding-request email sent 2026-12-12 22:42
   Asia/Dhaka. No live native type-`0x53` sponsorship is claimed.
-- Counts: Foundry 1,954/0/0, SDK 856/856, app 1,744/1,744,  detector 420/420, intelligence 59/59, monitor 72/72.
+- Counts: Foundry 1,954/0/0, SDK 866/866, app 1,761/1,761,  detector 420/420, intelligence 59/59, monitor 72/72.
   npm `gaspass-sdk` v0.1.30 published (`npm install gaspass-sdk`;
   preflight CLI `npx gaspass-sdk`). Node floor ≥ 20.19.
 - Live UserOps: op1 failed AA95 (disclosed); op2–op5 succeeded via
@@ -180,7 +180,7 @@ Solution. GasPass is that layer, as contracts + SDK + read-only dashboard:
   (no opaque score; UNKNOWN stays UNKNOWN), a quota cap-change guard,
   an EIP-5792 `wallet_sendCalls` helper, a runnable ERC-7677 paymaster
   RPC server example with integration templates, and a generated API
-  reference (338 exports) kept fresh by a CI gate.
+  reference (341 exports) kept fresh by a CI gate.
 - Dashboard: read-only Sponsor Intelligence, policy engine + simulator,
   proof/evidence screens. Environment, RPC connection,
   configured-address check and the historical verified deployment record
@@ -334,7 +334,7 @@ only; QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C81
 QuotaEngine retroactive caps (a cap set/tightened after reserve binds
 the live reservation and its settlement), a defender foreign-policy
 guard, on-chain allowlist scope validation mirroring the SDK, and
-timelock/multisig readiness tests. Tests: SDK 856/856 (incl. 17 preflight-CLI tests, 32 bundler-transport mock tests, 23 runway-forecast, 15 ERC-7677 paymaster-RPC and 10 ERC-7769 bundler-identity tests; bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool), dashboard app 1,744/1,744, detector 420/420, intelligence 59/59, monitor 72/72; Foundry 1,954 passed /
+timelock/multisig readiness tests. Tests: SDK 866/866 (incl. 17 preflight-CLI tests, 32 bundler-transport mock tests, 23 runway-forecast, 15 ERC-7677 paymaster-RPC and 10 ERC-7769 bundler-identity tests; bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool), dashboard app 1,761/1,761, detector 420/420, intelligence 59/59, monitor 72/72; Foundry 1,954 passed /
 0 failed / 0 skipped (124 suites, exit 0 — fully green, incl. the 35
 native willPay adapter tests; Phase 8.5.96 fixed the former 56
 failures + 2 skips, which were test-rig setup and outdated
@@ -359,8 +359,8 @@ hash into the form unless the form asks for a commit.)
 https://github.com/Nsarosh/gaspass/releases/tag/demo-v9
 Direct asset: https://github.com/Nsarosh/gaspass/releases/download/demo-v9/gaspass-demo-v9.mp4
 (2:57, 177 s, voiceover + captioned; script: docs/DEMO_SCRIPT.md.
-States current counts: claims 77/77, Foundry 1,954/0/0, SDK 856/856,
-app 1,744/1,744, npm gaspass-sdk v0.1.30, op6 self-hosted-bundler
+States current counts: claims 77/77, Foundry 1,954/0/0, SDK 866/866,
+app 1,761/1,761, npm gaspass-sdk v0.1.30, op6 self-hosted-bundler
 proof and maximal QuotaEngine quota unit; discloses native sponsor
 deployed with registry cap 10 gwei, locked balance 0, organizer
 funding pending, and no public Atlantic bundler or external audit
@@ -465,7 +465,7 @@ Full records: evidence/challenge-sponsor/RESULTS.md and JSON beside it in the re
 1. Clone https://github.com/Nsarosh/gaspass (public, main, MIT). Read README.md, then SUBMISSION_README.md and EVIDENCE_PACK_INDEX.md. Criterion-by-criterion evidence map + 5-minute judge path: docs/EVALUATOR_CHECKLIST.md.
 2. One-command reproduction (Node >= 20.19): ./judge-repro.sh from the repo root. It checks the environment, installs SDK dependencies once if needed (the one step that may need network; everything after runs offline), then runs the offline quickstart, a curated simulation/explainability/reconcile/preflight test subset, and the recorded Decision-parity cases, ending in an honest PASS/FAIL verdict with non-zero exit on any failure. No wallet, signing, secrets, or transaction. It does not run the full Foundry/app/SDK suites (step 4).
 3. Offline quickstart alone: npm --prefix sdk install (once, may need network), then npm --prefix sdk run example:quickstart. It simulates the exact quota edge (accept, Decision 0) and the +1 wei over-edge (reject, Decision 9 with remediation), reconciles boundary A and control B wei-exactly, then shows a 1-wei tamper flipping the verdict to mismatch. Expected output: docs/QUICKSTART.md. Preflight-guard CLI demo: npm --prefix sdk run preflight -- --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02 (preflight only, no transaction sent; sdk/PREFLIGHT_CLI.md lists the evidence-parity cases and exit codes).
-4. Test suites: npm --prefix sdk test (856/856; needs Anvil on PATH and forge build artifacts first — docs/QUICKSTART.md section 3 gives the exact order); dashboard app suite 1,744/1,744 (npm --prefix app test, Node >= 22.18); detector 420/420 + intelligence 59/59 + monitor 72/72 (python3 -m unittest discover -s detector/tests, detector/intelligence/tests, detector/monitor/tests; adversarial 83/85 with 2 documented expected-fail findings F3/F7). Foundry: 1,954 passed / 0 failed / 0 skipped (124 suites, fully green, exit 0).5. On-chain check: fetch the boundary/control tx hashes from any Atlantic RPC/explorer (eth_getTransactionReceipt); confirm receipt status, the QuotaReserved log, and quota/balance state at block-1 vs the receipt block; feed those values into reconcileReceipt (sdk/RECONCILE.md). Reconciliation proves supplied pieces agree; chain truth requires a receipt source you trust.
+4. Test suites: npm --prefix sdk test (866/866; needs Anvil on PATH and forge build artifacts first — docs/QUICKSTART.md section 3 gives the exact order); dashboard app suite 1,761/1,761 (npm --prefix app test, Node >= 22.18); detector 420/420 + intelligence 59/59 + monitor 72/72 (python3 -m unittest discover -s detector/tests, detector/intelligence/tests, detector/monitor/tests; adversarial 83/85 with 2 documented expected-fail findings F3/F7). Foundry: 1,954 passed / 0 failed / 0 skipped (124 suites, fully green, exit 0).5. On-chain check: fetch the boundary/control tx hashes from any Atlantic RPC/explorer (eth_getTransactionReceipt); confirm receipt status, the QuotaReserved log, and quota/balance state at block-1 vs the receipt block; feed those values into reconcileReceipt (sdk/RECONCILE.md). Reconciliation proves supplied pieces agree; chain truth requires a receipt source you trust.
 6. Deployment verification script: scripts/VerifyDeployment.s.sol (historical result 24/0/0 at deployment commit 91998ce; record in deployments/atlantic-testnet.json).
 Claims verifier: node scripts/verify-claims.mjs (offline; recomputes every wei identity in evidence/claims.json and cross-checks the npm package claim against sdk/package.json and the organizer-email status claim). npm: npm install gaspass-sdk (v0.1.30) / npx gaspass-sdk. Kata evidence pack: evidence/challenge-sponsor/KATA_EVIDENCE.md. Native willPay adapter (deployed policy ledger, parity only): docs/NATIVE_WILLPAY_ADAPTER.md + evidence/native-willpay-adapter/. Live target call: evidence/live-target-call/. Demo video: https://github.com/Nsarosh/gaspass/releases/tag/demo-v9 (script docs/DEMO_SCRIPT.md). Architecture: docs/ARCHITECTURE_OVERVIEW.md. Limitations one-pager: docs/LIMITATIONS.md.
 ```

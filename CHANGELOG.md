@@ -1,5 +1,33 @@
 # CHANGELOG — GasPass
 
+## Improvement season (2026-12-13, branches season-s1-docs / season-s2-ui / season-s3-sdk)
+
+- S1 docs: demo-v9-current truth-sync across judge docs, form drafts
+  and bundle mirrors (v9 2:57/177 s voiceover+captioned; superseded
+  v8 kept as labelled history); SUBMISSION_PROOF six live UserOps +
+  op6 self-hosted-bundler transport honesty; doc-claims gate extended
+  with demo-v8 / five-UserOps / stale-npm stale tokens.
+- S2 UI: dangling CSS selector fixed (build warning zero, settle
+  animation restored), heatmap/OutcomeTicks accessible names truthful
+  per bucket/op, mobile lookup 16px zoom floor, chart-table scroll
+  containment, offline vs RPC-UNKNOWN single root-cause banner,
+  prohibited aria-label removed, table-scan rAF-coalesced. App
+  **1,761/1,761** (31 suites; +17 season checks), axe targeted
+  0 violations / 0 overflow.
+- S3 SDK: bundler error-taxonomy consistency (HTTP 429/5xx, cause
+  chain), Retry-After parsing (`parseRetryAfterMs`), sanitize
+  redaction (Cookie/JWT/sk_live/labelled private key), preset/matrix
+  consistency, spurious legacy deprecation warning removed, CI
+  `npm pack --dry-run` package-contents gate. SDK **866/866**
+  (47 files; +10 hardening tests), API reference 341 exports.
+- Integration count sync: headline SDK 866 / app 1,761 swept across
+  judge docs, form, claims (demo v9 recording-time 856/1,744 kept
+  labelled), dashboard proof data and bundle mirrors; bundle
+  claims.json re-synced byte-identical to source; manifest rows
+  regenerated. No form submit/email/spend/deploy/wallet/npm publish
+  in this pass; native funding still pending (locked 0),
+  registration Discord/Telegram still owner-only.
+
 ## Docs drift + presentation identity (2026-12-13, branch s1-docs-presentation-identity)
 
 - README hero is now the Carbon Mint capture with an explicit DEMO /

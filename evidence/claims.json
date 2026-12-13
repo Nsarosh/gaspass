@@ -258,7 +258,7 @@
    "id": "demo-v9-current",
    "kind": "disclosure",
    "prediction": {
-    "expected": "v9 recording counts current (Foundry 1954/0/0, SDK 856/856, app 1744/1744, claims 77/77, npm 0.1.30) with voiceover; funding pending disclosed"
+    "expected": "v9 recording counts (Foundry 1954/0/0, SDK 856/856, app 1744/1744, claims 77/77, npm 0.1.30) with voiceover; current SDK 866/866, app 1761/1761; funding pending disclosed"
    },
    "receipt": null,
    "wei": {},
@@ -272,12 +272,12 @@
     "renderedSdk": "856/856",
     "renderedApp": "1744/1744",
     "currentFoundry": "1954/0/0",
-    "currentApp": "1744/1744",
-    "currentSdk": "856/856",
+    "currentApp": "1761/1761",
+    "currentSdk": "866/866",
     "v9Uploaded": true,
     "voiceover": true
    },
-   "outcome": "v9 rendered+uploaded 2026-12-13 (owner-approved), 177s/2:57, English voiceover + captions, counts claims 77/77 SDK 856/856 app 1744, npm gaspass-sdk v0.1.30, op6 bundler + QuotaEngine scenes, funding pending disclosed; v8 and earlier kept as history",
+   "outcome": "v9 rendered+uploaded 2026-12-13 (owner-approved), 177s/2:57, English voiceover + captions, recording counts claims 77/77 SDK 856/856 app 1744 (current SDK 866/866, app 1761/1761), npm gaspass-sdk v0.1.30, op6 bundler + QuotaEngine scenes, funding pending disclosed; v8 and earlier kept as history",
    "source": "docs/DEMO_SCRIPT.md + docs/DEMO_V6_STORYBOARD.md"
   },
   {

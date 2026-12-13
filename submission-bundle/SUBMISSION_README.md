@@ -187,8 +187,8 @@ The paymaster contract changed **0 bytes** during the expansion
   unavailable reason — unavailable renders "—" plus reason, never 0;
   sample data visually distinct). Source:
   `app/docs/UIUX_TRUST_OVERHAUL_REPORT.md`, `app/src/trust.ts`.
-- App test battery **1,744/1,744** current (29 suites, 2026-12-13 integration recount;
-- App test battery **1,744/1,744** current (30 suites, 2026-12-13 manual-review recount;  recount arithmetic in `SUBMISSION_PROOF.md` §6; typecheck and
+- App test battery **1,761/1,761** current (29 suites, 2026-12-13 integration recount;
+- App test battery **1,761/1,761** current (31 suites, 2026-12-13 manual-review recount;  recount arithmetic in `SUBMISSION_PROOF.md` §6; typecheck and
   production build exit 0).
 - **WCAG 2.2 AA PASS** on contrast recomputation
   (`ACCESSIBILITY_REPORT.md`); no screen-reader session has been run
@@ -291,7 +291,7 @@ Foundry/detector labelled by measurement commit)
   production contract touched). (Historical: 1,469/56/2 before
   8.5.96; 1,430/56/2 pre-fix baseline; 1,437/56/2 at 8.5.80;
   1,443/56/2 at 8.5.81/8.5.83 baseline.)
-- **SDK (vitest): 856/856** (2026-12-13 manual-review recount; recount arithmetic in
+- **SDK (vitest): 866/866** (2026-12-13 manual-review recount; recount arithmetic in
   `SUBMISSION_PROOF.md` §6; bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool), exit 0; `npm run typecheck`,
   `npm run typecheck:examples`, `npm run example:quickstart`, and build
   all exit 0.
@@ -301,7 +301,7 @@ Foundry/detector labelled by measurement commit)
   suite 83/85 with 2 expected-fail findings remaining (unshipped
   fallback events F3, mid-plan divergence F7 — see
   `detector/tests_adversarial/README.md`).
-- **App: 1,744/1,744** (30 suites; recount in `SUBMISSION_PROOF.md` §6),  typecheck exit 0, build exit 0;
+- **App: 1,761/1,761** (31 suites; recount in `SUBMISSION_PROOF.md` §6),  typecheck exit 0, build exit 0;
   **WCAG 2.2 AA** on contrast recomputation.
 - Compiled sizes (Round 8, `scripts/check-contract-sizes.mjs` gate):
   paymaster 24,281 B (margin 295 B), library 24,498 B (margin 78 B),
@@ -422,7 +422,7 @@ required artifacts (Git repo, README, verification scripts, tx hashes):
    Atlantic RPC default, demo toggle DEMO-labelled, stream/trust
    UNCONFIGURED, AI-screen live detector feed wired (browser read-only log scan; D2 snapshot figures remain dated), RPC failure
    NOT CONNECTED/UNKNOWN; record in `docs/HOSTED_DEMO_PLAN.md`).
-   Public repo + MIT are live and demo v9 is public (2:57/177 s, voiceover + captioned, 2026-12-13, owner-approved; states current counts Foundry 1,954/0/0, SDK 856/856, app 1,744/1,744, claims 77/77, npm v0.1.30, op6 + quota unit)
+   Public repo + MIT are live and demo v9 is public (2:57/177 s, voiceover + captioned, 2026-12-13, owner-approved; states recording-time counts Foundry 1,954/0/0, SDK 856/856, app 1,744/1,744 (current SDK 866/866, app 1,761/1,761), claims 77/77, npm v0.1.30, op6 + quota unit)
    (https://github.com/Nsarosh/gaspass/releases/tag/demo-v9 — direct asset https://github.com/Nsarosh/gaspass/releases/download/demo-v9/gaspass-demo-v9.mp4). Demo v7 and earlier are history.
 4. **Owner's final go + screenshot**, then submit via
    https://forms.gle/MZh3wVj4VYKg8qb36.
