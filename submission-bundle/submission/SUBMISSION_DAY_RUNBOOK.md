@@ -4,15 +4,15 @@ Phase 8.5.98 (Sergeant 2), 2026-12-11 — rehearsal update of the Phase
 8.5.94 Session 9 runbook. Owner instruction: do not submit early
 (improve/polish mode). Current state at this update (Round 4 rehearsal, 2026-12-12):
 base HEAD `76c3da0` (= remote `main` at Round 3 integration),
-Foundry 1,954/0/0, SDK 814/814, app 1,715/1,715, detector 420/420,
+Foundry 1,954/0/0, SDK 814/814, app 1,727/1,727, detector 420/420,
 intelligence 59/59, monitor 72/72, submission bundle 140 files,
 npm `gaspass-sdk` v0.1.29, demo
 v8 release live (2:47, https://github.com/Nsarosh/gaspass/releases/tag/demo-v8),
 kata evidence pack + `./judge-repro.sh` + preflight CLI + native
 willPay adapter (deployed parity-only policy ledger) + live target-call evidence all in repo (Option A+B, 2026-12-11).
 Binding deadline confirmed by owner 2026-12-11 ~19:55 Asia/Dhaka:
-**Sat 19 Dec 2026, 21:59 Asia/Dhaka**. Registration and track remain
-unconfirmed. This runbook is executed only on submission day, after the
+**Sat 19 Dec 2026, 21:59 Asia/Dhaka**. Cohort_50 confirmed active 2026-12-12; Track 1 if funded
+else Track 2; final registration form not yet submitted. This runbook is executed only on submission day, after the
 owner's explicit final go. Revised target: **ready Tue 15 Dec; submit
 Fri 18 Dec 2026**, keeping Sat 19 Dec as buffer (see
 `DEADLINE_REGISTRATION_CHECKLIST.md`).
@@ -83,7 +83,7 @@ Run in order; stop and fix on any failure. Record results + timestamps
    `evidence/challenge-sponsor/KATA_EVIDENCE.md` and
    `SUBMISSION_README.md` (boundary, control, op2, op3, op4), contract
    addresses against `deployments/atlantic-testnet.json` / README
-   table, and counts (Foundry 1,954/0/0, SDK 814/814, app 1,715/1,715)
+   table, and counts (Foundry 1,954/0/0, SDK 814/814, app 1,727/1,727)
    against README/SUBMISSION_README at the submitted HEAD.
 6. **Form recon (read-only):** open
    https://forms.gle/MZh3wVj4VYKg8qb36 ; list the actual fields, order,

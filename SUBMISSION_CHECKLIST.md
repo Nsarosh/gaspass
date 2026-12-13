@@ -13,7 +13,7 @@ https://forms.gle/7hU3vY5B9r3NMEKi7; email requests by 16 Dec 21:59
 Asia/Dhaka to `code@pharos.xyz`). Guide shows campaign 7–17 Dec, now
 superseded for planning. **Plan: ready Tue 15 Dec, submit Fri 18 Dec
 with Sat 19 Dec buffer**, after final go + live-form screenshot.
-Registration and track remain unconfirmed. Guide:
+Cohort_50 confirmed active 2026-12-12; Track 1 if funded else Track 2; final registration form not yet submitted. Guide:
 https://daffy-helicona-72b.notion.site/Build-Gasless-on-Pharos-Developer-Challenge-42be6346f1e880538bc4d1da4389ca72?pvs=73.
 The form has not been
 submitted/registered. Organizer reply RECEIVED 2026-12-12 (cohort_50 active; Track 1 path: wire SponsorRegistry lifecycle, deploy, set registry cap, verify, reply with address before 16 Dec 23:59 UTC+8). GasPassNativeSponsor deployed 2026-12-12 at 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3, cap 10 gwei set, source verified; address/funding-request reply email SENT 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); organizer funding/activation reply still pending, locked balance 0, no live native sponsorship claimed. The owner-approved hosted demo
@@ -30,7 +30,7 @@ Status key: **ready** = done/in bundle · **needs-user** = owner decision/action
 
 | Gate | Status | What clears it |
 |---|---|---|
-| **Binding deadline** | **ready** | Owner-confirmed Sat 19 Dec 2026, 21:59 Asia/Dhaka; submit Fri 18 Dec with 19 Dec buffer. Registration status still unconfirmed. |
+| **Binding deadline** | **ready** | Owner-confirmed Sat 19 Dec 2026, 21:59 Asia/Dhaka; submit Fri 18 Dec with 19 Dec buffer. Cohort_50 confirmed; final registration form not yet submitted. |
 | **ChallengeSponsor evidence** | **ready** | Executed/verified: A boundary `0xda5df4e6106b9a6c85d1967aa5e2b004df27b5e017eff1efb4712a4d617d520d` status 0; zero-spend Decision 9/Approved/Decision 8 boundaries; B control `0xd1b3209f3ca1c4677b61d6cc8f5b57f33e250890d46202783e05b4b39468bc61` status 1. See `evidence/challenge-sponsor/RESULTS.md`. |
 | **Final go + screenshot** | **needs-user** | Owner sees a screenshot of exactly what will be sent and gives the explicit final go-ahead. No submission without it. |
 
@@ -43,7 +43,7 @@ Status key: **ready** = done/in bundle · **needs-user** = owner decision/action
 | Audit / security evidence | ready | `submission-bundle/audit/` (9 deliverables incl. Phase 8.5.84 elite hardening report: 42 findings, 34 fixed, 0 CRITICAL / 5 HIGH). Audit-time docs are preserved as history; owner decisions of 2026-12-11 supersede MED-1/QuotaEngine statuses. |
 | Screenshots | ready | `submission-bundle/screenshots/` — 23 numbered PNGs (dark/light/mobile) + 6 final live/demo PNGs + 5 Frost Blue live PNGs + `playground-full.png` (35 PNGs) + `screenshot-report.json` (report covers shots 01–21; 22–23 and finals noted in bundle README). |
 | Deployment proof (addresses, chain, verification) | ready | Filled historical record on branch: `deployments/atlantic-testnet.json` (`verified: true`, historical commit `91998ce`, Atlantic 688689, VerifyDeployment 24/0/0) + bundle copy/note; five topologies (singleton, per-policy unit, scoped proof unit, full-stack unit, latched R-23 closure unit) and op1-op5 I1 proof (op4 unit + op5 full-stack real target calls) in `SUBMISSION_README.md`. Historical evidence, not current RPC health. |
-| Test evidence | ready | `submission-bundle/audit/TEST_EVIDENCE.md` + 8.5.84 report: current Foundry 1,954/0/0, SDK 814/814, app 1,715/1,715, detector 420/420, intelligence 59/59, monitor 72/72 (8.5.84 report counts are audit-time history), WCAG 2.2 AA. |
+| Test evidence | ready | `submission-bundle/audit/TEST_EVIDENCE.md` + 8.5.84 report: current Foundry 1,954/0/0, SDK 814/814, app 1,727/1,727, detector 420/420, intelligence 59/59, monitor 72/72 (8.5.84 report counts are audit-time history), WCAG 2.2 AA. |
 | Source snapshot reference | ready | `submission-bundle/SOURCE_REFERENCE.md` — branch `phase-8577-nemotron-audit`; bundle re-synced Phase 8.5.98 on top of `4e336a7` (= remote `main` at session start; Phase 8.5.98 integration commit pending final — recorded in git log once pushed, final submitted commit recorded at submission). Bundle is 140 files (`submission-bundle/MANIFEST.md`). |
 | ChallengeSponsor boundary/control evidence | **ready** | ChallengeSponsor `0xfa219F1493D5ee63cEbC266327E40F0A299D431B`, ReferenceApp `0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983`, SponsorRegistry `0x6971878d08a820dcd2ac83a879752788ade4f6c5`; A boundary + zero-spend boundaries + B control executed, receipts independently verified; bundle copy under `evidence/challenge-sponsor/`. |
 | Verification scripts | ready | `scripts/VerifyDeployment.s.sol`, offline `npm --prefix sdk run example:quickstart`, simulation/explainability/reconcile test suites, and receipt checks per `evidence/challenge-sponsor/TX_PLAN.md` + `sdk/RECONCILE.md`. |

@@ -28,8 +28,9 @@ confirmed on 2026-12-11 ~19:55 Asia/Dhaka that **19 Dec** is binding.
 explicit final go after a live-form screenshot. The Dec 16 21:59
 Asia/Dhaka email cutoff is unchanged (decide by Dec 15;
 clarification-only draft ready and unsent — see
-`docs/submission/EMAIL_DECISION_BRIEF_DEC15.md`). Registration and
-track remain unconfirmed.
+`docs/submission/EMAIL_DECISION_BRIEF_DEC15.md`). Cohort_50 confirmed active by organizer 2026-12-12; Track 1 if
+organizer funding lands, else Track 2; final registration form
+not yet submitted.
 
 ## 2. Route / links
 

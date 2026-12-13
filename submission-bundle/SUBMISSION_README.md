@@ -36,9 +36,9 @@ testnet (chain ID **688689**), built on the canonical ERC-4337 EntryPoint
 v0.7.0 at `0x0000000071727De22E5E9d8BAf0edAc6f37da032`. A sponsor funds a
 paymaster policy; user operations are sponsored under per-policy caps,
 reservations, and a self-defending controller, with exact postOp
-accounting (the I1 identity below). Five topologies are deployed on Atlantic testnet: singleton,
-per-policy unit, scoped-enforcement proof, full-stack, and R-23
-closure units. The original pair (singleton + per-policy unit)
+accounting (the I1 identity below). Six topologies are deployed on Atlantic testnet: singleton,
+per-policy unit, scoped-enforcement proof, full-stack, R-23
+closure, and QuotaEngine maximal quota units. The original pair (singleton + per-policy unit)
 carries the B-1:1 bound: a compromised sponsor is bounded to its
 own policy's deposit. A minimal ScopedAuthorization proof unit (paymaster
 `0x39786a85EB2A5f5199B6D8423Ca9f16e26C178E4`; defender/stream/
@@ -185,7 +185,7 @@ The paymaster contract changed **0 bytes** during the expansion
   unavailable reason — unavailable renders "—" plus reason, never 0;
   sample data visually distinct). Source:
   `app/docs/UIUX_TRUST_OVERHAUL_REPORT.md`, `app/src/trust.ts`.
-- App test battery **1,715/1,715** current (29 suites, 2026-12-13 integration recount;
+- App test battery **1,727/1,727** current (29 suites, 2026-12-13 integration recount;
   recount arithmetic in `SUBMISSION_PROOF.md` §6; typecheck and
   production build exit 0).
 - **WCAG 2.2 AA PASS** on contrast recomputation
@@ -298,7 +298,7 @@ Foundry/detector labelled by measurement commit)
   suite 83/85 with 2 expected-fail findings remaining (unshipped
   fallback events F3, mid-plan divergence F7 — see
   `detector/tests_adversarial/README.md`).
-- **App: 1,715/1,715** (29 suites; recount in `SUBMISSION_PROOF.md` §6),
+- **App: 1,727/1,727** (29 suites; recount in `SUBMISSION_PROOF.md` §6),
   typecheck exit 0, build exit 0;
   **WCAG 2.2 AA** on contrast recomputation.
 - Compiled sizes (Round 8, `scripts/check-contract-sizes.mjs` gate):

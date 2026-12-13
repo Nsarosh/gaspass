@@ -1,9 +1,19 @@
 # Changelog — `gaspass-sdk`
 
-## 0.1.29 — 2026-12-12 (staged, NOT published)
+## 0.1.30 — prepared 2026-12-13 (NOT published)
 
-- Repo prep only: npm latest remains 0.1.28 until the owner
-  approves publishing this patch.
+- Repo prep only: npm latest remains 0.1.29 until the owner
+  approves publishing this patch. Do not cite 0.1.30 as live.
+- Bundler receipt fix: `actualGasUsed` may legitimately exceed the
+  including bundle transaction's `gasUsed` (preVerificationGas is
+  charged but not executed), so that shape is no longer refused —
+  exactly the op6 live receipt shape (actualGasUsed 541,843 >
+  bundle gasUsed 493,652, 2026-12-13). +6 tests (SDK 814/814;
+  published 0.1.29 suite was 808/808).
+
+## 0.1.29 — 2026-12-12 (published)
+
+- Published on npm 2026-12-12; registry latest is 0.1.29.
 - `signUnsignedUserOp` now recomputes the userOpHash from the op
   and refuses to sign a mismatched/malformed hash (signer is never
   prompted for a foreign digest).

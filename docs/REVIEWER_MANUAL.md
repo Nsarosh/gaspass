@@ -110,7 +110,7 @@ Foundry 1,942/0/0, SDK 808/808, app 1,696/1,696), never current.
 ### 60 minutes
 
 The 15-minute path, plus the full suites (`docs/QUICKSTART.md` §3 —
-Foundry 1,954/0/0, SDK 814/814, app 1,715/1,715, detector 420/420,
+Foundry 1,954/0/0, SDK 814/814, app 1,727/1,727, detector 420/420,
 intelligence 59/59, monitor 72/72 at the 2026-12-13 integration
 recount), the
 `evidence/` packs, and `docs/THREAT_MODEL.md`. Claim-to-source mapping:

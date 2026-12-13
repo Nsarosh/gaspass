@@ -78,7 +78,7 @@ Detail and sourcing are in `SUBMISSION_README.md` and
   `GasPassWillPayPolicy` deployed `0x044636D5c9C8c1d8061FACBBa4722183f3242DfA`
   as a parity-only policy ledger, no live native sponsorship claimed.
 - Foundry 1,954 passed / 0 failed / 0 skipped (124 suites); SDK
-  814/814; app 1,715/1,715 (29 suites); detector 420/420,
+  814/814; app 1,727/1,727 (29 suites); detector 420/420,
   intelligence 59/59, monitor 72/72; WCAG 2.2 AA (contrast
   recomputation; no screen-reader session). Bundle: 140 files. npm `gaspass-sdk` v0.1.29 latest (registry-verified, clean-install smoke; preflight CLI `npx gaspass-sdk`); demo v8 public (2:47/167 s; recording counts current at HEAD `23c0949`: Foundry 1,942/0/0, SDK 808/808, app 1,696/1,696).
 - Realistic QuotaEngine `check()`: 57,109 gas (2,891 margin under the

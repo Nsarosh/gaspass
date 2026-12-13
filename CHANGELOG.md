@@ -27,7 +27,7 @@
   operator indexer seam, none hosted; no external audit, no real
   screen-reader session (axe + keyboard audits only).
 - Counts re-measured at integration: **Foundry 1,954/0/0 (124 suites),
-  SDK 814/814, app 1,715/1,715 (29 suites)**, detector 420/420,
+  SDK 814/814, app 1,727/1,727 (29 suites)**, detector 420/420,
   intelligence 59/59, monitor 72/72, claims 45/45. Demo v8 counts stay
   recording-time (HEAD `23c0949`: 1,942/808/1,696). Judge docs, form
   draft, claims, dashboard proof data and bundle mirrors swept;

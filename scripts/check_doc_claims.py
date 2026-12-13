@@ -120,20 +120,20 @@ STALE = [
     "published latest v0.1.28",        # npm latest is v0.1.29
     "gaspass-sdk@0.1.28` published",   # npm latest is v0.1.29
     "gaspass-sdk` v0.1.28",            # npm latest is v0.1.29
-    "1,523/1,523",                     # app is 1,715/1,715 (A-Z S2, +13 checks)
-    "docs now cite 1,523",             # docs cite 1,715 (A-Z S2)
+    "1,523/1,523",                     # app is 1,727/1,727 (A-Z S2, +13 checks)
+    "docs now cite 1,523",             # docs cite 1,727 (A-Z S2)
     "no reply yet",                    # organizer reply received 2026-12-12
     "no organizer reply had been received",  # ditto
     "address-reply email drafted not sent",  # sent 2026-12-12 22:42 Asia/Dhaka
     "R-23 remains OPEN and",           # CLOSED closure unit only; legacy OPEN-but-unarmed (not the correct OPEN-but-unarmed phrasing)
     "nothing submitted/registered/emailed",  # address/funding email sent 2026-12-12
-    "1,683/1,683",                    # app is 1,715/1,715 (A-Z audit S2 retry)
+    "1,683/1,683",                    # app is 1,727/1,727 (A-Z audit S2 retry)
     "325 exports",                    # API reference is 326 exports (A-Z S2)
     "136 files",                      # bundle is 137 files (native-sponsor record added)
     "Foundry 1,942/0/0, SDK 814",     # current Foundry is 1,954/0/0 (QuotaMaximalConfig +12, 2026-12-13); recording-time line cites SDK 808
-    "SDK 814/814, app 1,696",         # current app is 1,715/1,715 (detectorFeed +19, 2026-12-13)
+    "SDK 814/814, app 1,696",         # current app is 1,727/1,727 (detectorFeed +19, 2026-12-13)
     "1,942 passed",                   # current Foundry is 1,954 passed (2026-12-13)
-    "docs now cite 1,696",            # docs cite 1,715 (2026-12-13 integration recount)
+    "docs now cite 1,696",            # docs cite 1,727 (2026-12-13 integration recount)
     "137 files",                      # bundle is 140 files (bundler-live + quota-redeploy evidence + quota deployment, 2026-12-13)
     "claims: 45 pass",                # claims 53 pass / 16 claims (op6 + quota, 2026-12-13)
     "bundler transport remains unproven",  # live-proven self-hosted 2026-12-13 (op6); historical op labels reworded
@@ -142,6 +142,8 @@ STALE = [
     "local-shim-proven only",      # op6 live self-hosted bundler transport 2026-12-13
     "live ops went via `handleOps` directly",  # op6 went via live self-hosted shim
     "Paymaster runtime **23,520",  # HEAD paymaster 24,281 B; 23,520 is pre-scope-fix history
+    "app 1,715",                       # current app is 1,727/1,727 (Dec-13 live-proofs strip +12)
+    "Five topologies are deployed",    # six topologies incl. quota unit (2026-12-13)
 ]
 
 # R-23 token is judge-doc only: dated bundle evidence records legitimately
