@@ -53,8 +53,8 @@ test('historical sdk version mention is allowed', () => {
 });
 
 test('stale organizer phrase fails', () => {
-  const bad = { ...good, limitations: good.limitations + '\nno reply yet' };
-  assert.ok(checkDocs(bad).some((p) => p.includes('no reply')));
+  const bad = { ...good, limitations: good.limitations + '\nfunding pending, locked balance 0' };
+  assert.ok(checkDocs(bad).some((p) => p.includes('funding pending')));
 });
 
 test('unlabelled screenshot caption fails', () => {

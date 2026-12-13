@@ -18,6 +18,7 @@
   historical).
 
 ## Improvement season (2026-12-13, branches season-s1-docs / season-s2-ui / season-s3-sdk)
+- Native funding + live proof integration (2026-12-13): organizer locked 205 PROS (lock tx `0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`, block 34,574,573); boundary A run(0) type-0x53 status 0 + control B run(1) status 1, sender delta 0; locked now 204.999772581 PROS, cap 10 gwei, budgets 0. Judge docs/app/form/claims (89/89, 19 claims)/bundle (141 files) synced; demo v9 labelled historical (predates funding). No new tx/email/submit in this docs pass.
 
 - S1 docs: demo-v9-current truth-sync across judge docs, form drafts
   and bundle mirrors (v9 2:57/177 s voiceover+captioned; superseded

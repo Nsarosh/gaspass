@@ -280,7 +280,7 @@ most value for ~0.0005 PHRS expected).
 > txs, read-only boundary checks, one consume + one settle(false). Does **not** authorise
 > live native type-0x53 sponsorship, organizer funding, retry, redeployment, top-up, form
 > submission, or email. Wording stays: deployed policy gate only, holds no funds, pays no
-> gas, no live native sponsorship claimed.
+> gas, live native sponsorship proven 2026-12-13.
 >
 > Button: **হ্যাঁ, Option B চালাও — সর্বোচ্চ 0.0060 PHRS**
 

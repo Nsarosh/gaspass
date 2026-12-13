@@ -130,7 +130,7 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 | `audit/STATIC_ANALYSIS_REPORT.md` | 3,358 | `5d7f95fd573ecf2d` |
 | `audit/SUBMISSION_READINESS.md` | 22,662 | `1534923d21399365` |
 | `audit/TEST_EVIDENCE.md` | 11,772 | `853f4dc75d9179e8` |
-| `deployment/DEPLOYMENT_RECORD_NOTE.md` | 2,712 | `c7c13b4259f9c191` |
+| `deployment/DEPLOYMENT_RECORD_NOTE.md` | 2,751 | `25bfc85ad670c084` |
 | `deployment/atlantic-full-stack-unit.json` | 5,301 | `91617c646e87c8d0` |
 | `deployment/atlantic-quota-unit.json` | 5,942 | `d61a398d3d954318` |
 | `deployment/atlantic-r23-unit.json` | 6,081 | `ad725d9e798a277b` |

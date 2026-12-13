@@ -35,8 +35,7 @@ bundler for Atlantic (`docs/PHAROS_COMPATIBILITY.md`,
 `docs/BUNDLER.md`), so the validation-time bounds, quota accounting,
 and after-the-fact proof have to be built — that layer is GasPass.
 A native willPay policy adapter also exists and is deployed as an
-own-funded, self-administered policy ledger (parity only, no live
-native sponsorship — `docs/NATIVE_WILLPAY_ADAPTER.md`,
+own-funded, self-administered policy ledger (parity only, live native sponsorship proven 2026-12-13 — `docs/NATIVE_WILLPAY_ADAPTER.md`,
 `evidence/native-willpay-adapter/`; see Limitations).
 
 ## How do sponsorship and quota boundaries work?

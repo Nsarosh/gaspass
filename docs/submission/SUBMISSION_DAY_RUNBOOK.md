@@ -67,7 +67,7 @@ Run in order; stop and fix on any failure. Record results + timestamps
 3. **Bundle:** if `submission-bundle/` is referenced or attached anywhere,
    verify `MANIFEST.md` hashes match files on disk and the bundle copies
    match their sources (re-sync + regenerate manifest if anything
-   changed). Bundle file count at last verification: 140 files
+   changed). Bundle file count at last verification: 141 files
    (132 listed in `MANIFEST.md` + the manifest; Round 4 judge-friction
    fixes re-synced mirrors byte-identical — confirm no later
    `docs/submission/` or judge-path edit landed without a re-sync

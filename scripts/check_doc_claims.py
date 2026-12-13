@@ -175,6 +175,11 @@ STALE = [
     "five live UserOps",              # six live UserOps op1-op6 (op6 bundler 2026-12-13)
     "The five live UserOps",          # ditto, SUBMISSION_PROOF heading
     "every live UserOp was submitted via direct",  # op6 went via self-hosted bundler
+    "funding pending",             # organizer funded 205 PROS + live-proven 2026-12-13
+    "locked balance 0,",           # locked now 204.999772581 PROS after proof
+    "no live native",              # live native 0x53 proven 2026-12-13
+    "claims: 77 pass",             # claims 89 pass / 19 claims (native-live added)
+    "140 files",                   # bundle is 141 files (native-sponsor-live RESULT added)
 ]
 
 # R-23 token is judge-doc only: dated bundle evidence records legitimately

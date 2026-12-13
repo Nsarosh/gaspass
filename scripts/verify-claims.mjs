@@ -63,7 +63,7 @@ check('organizer email: sent 2026-12-12, reply received, sponsor deployed+cap se
   emailClaim.email.sent === '2026-12-12' &&
   emailClaim.email.replyReceived === true &&
   emailClaim.email.addressReplySent === '2026-12-12 22:42 Asia/Dhaka' &&
-  emailClaim.email.fundingReplyReceived === false &&
+  emailClaim.email.fundingReplyReceived === true &&
   emailClaim.email.fundingRequestedProsApprox === '210-220' &&
   emailClaim.email.sponsorDeployed === '0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3' &&
   emailClaim.email.registryCapGwei === 10 &&

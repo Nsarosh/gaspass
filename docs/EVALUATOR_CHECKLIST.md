@@ -174,7 +174,6 @@ audit (in-repo audits are agent/model audits — `FINAL_AUDIT_REPORT.md`,
 (op1 AA95 and the op4 gasLimit deviation disclosed);
 no public bundler / bundler transport local-proven only
 (`execute()` vs local shim, real receipts — `docs/BUNDLER.md` §10),
-live unproven; R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`; no live
-native sponsorship (deployed willPay adapter is a parity-only policy
+live unproven; R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`; live native sponsorship proven 2026-12-13 (deployed willPay adapter is a parity-only policy
 ledger; Gap 4 sponsor deployed with cap set, funding organizer-gated/pending). Full
 list with impact and mitigation: `docs/LIMITATIONS.md`.

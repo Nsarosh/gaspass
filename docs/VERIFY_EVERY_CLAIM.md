@@ -153,3 +153,8 @@ agree across `README.md`, `docs/submission/FINAL_FORM_DRAFT.md` and
 superseded v8 shows recording-time counts (1,942 / 808 / 1,696 at
 `23c0949`) — labelled as such wherever cited, never as current.
 
+| `0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8` | Native lock tx, 205 PROS, block 34,574,573 | `evidence/native-sponsor-live/RESULT.md` |
+| `0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740` | Native grant tx (exact-edge budgets) | `evidence/native-sponsor-live/RESULT.md` |
+| `0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992` | Native boundary A run(0) type 0x53 status 0, sender delta 0 | `evidence/native-sponsor-live/RESULT.md` |
+| `0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af` | Native control B run(1) type 0x53 status 1, sender delta 0 | `evidence/native-sponsor-live/RESULT.md` |
+| `0xad03fe9b8b61a5b8a840f092e993370e214cec6b` | Organizer funding sender (205 PROS lock) | `evidence/native-sponsor-live/RESULT.md` |

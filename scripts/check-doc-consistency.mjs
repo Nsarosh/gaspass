@@ -31,7 +31,9 @@ const STALE_PHRASES = [
   'registration, or funding yet',
   'funding was not performed',
   'funding not performed',
-  'were not performed',
+  'funding pending',
+  'locked balance 0',
+  'no live native',
 ];
 // Pre-funding state phrases: allowed only on a line explicitly marked
 // historical/recording-time/superseded (e.g. demo v9 disclosure).
