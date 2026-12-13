@@ -798,7 +798,7 @@ export function Layout({
                       type="button"
                       className={`nav-item${route === item.id ? ' active' : ''}`}
                       aria-current={route === item.id ? 'page' : undefined}
-                      aria-label={collapsed ? item.label : undefined}
+                      aria-label={item.label}
                       title={collapsed ? item.label : undefined}
                       onClick={() => {
                         onNavigate(item.id);

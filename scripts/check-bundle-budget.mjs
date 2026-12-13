@@ -68,6 +68,12 @@
  * Index 54,500 -> 57,500, stylesheet 32,000 -> 33,500, initial
  * 155,000 -> 160,000.
  *
+ * Budgets raised 2026-12-13 (Taostats-quality integration,
+ * measured stylesheet 35,455 B, initial 160,930 B gzip): S1 shell/nav
+ * + S2 search-first Overview + S3 dense tables/source-tag layers,
+ * additive on merge. Stylesheet 33,500 -> 36,000, initial
+ * 160,000 -> 162,500.
+ *
  * The gate also fails if index.html modulepreloads a lazy chain
  * chunk (viem/http/abis/liveAdapter): that is exactly the regression
  * where a manual-chunk change silently put all of viem back into
@@ -86,9 +92,9 @@ const assetsDir = join(distDir, 'assets');
 const BUDGETS = [
   { label: 'index chunk', pattern: /^index-.*\.js$/, gzipMax: 57_500 },
   { label: 'vendor chunk', pattern: /^vendor-.*\.js$/, gzipMax: 76_000 },
-  { label: 'stylesheet', pattern: /^index-.*\.css$/, gzipMax: 33_500 },
+  { label: 'stylesheet', pattern: /^index-.*\.css$/, gzipMax: 36_000 },
 ];
-const INITIAL_GZIP_MAX = 160_000;
+const INITIAL_GZIP_MAX = 162_500;
 
 let files;
 try {
