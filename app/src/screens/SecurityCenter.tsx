@@ -38,7 +38,8 @@
  * - R-23 CLOSED on closure unit only, OPEN-but-unarmed on legacy units; F-S1-1 is PROVEN by test; fail-closed accepted by owner decision
  *   pending and no live halt event. Both are shown as evidence, not
  *   as a clean bill of health. */
-import { Suspense, lazy, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
+import { parseTabParam, tabHash } from '../tabDeepLink';
 import { NoQueryError, useLoad } from '../hooks';
 import { formatWeiShort, shortAddress } from '../format';
 import { REJECTION_CATEGORIES, REJECTION_REASONS, REJECTION_REASON_COUNT, type RejectionCategory } from '../rejections';
@@ -69,6 +70,7 @@ const AttackReplay = lazy(() =>
 import type { ScreenProps } from './common';
 
 type Tab = 'overview' | 'reference' | 'events' | 'replay';
+const SECURITY_TABS: readonly Tab[] = ['overview', 'reference', 'events', 'replay'];
 type SeverityFilter = 'all' | 'info' | 'warning' | 'critical';
 
 interface ActivityRow {
@@ -90,7 +92,24 @@ const SEVERITY_TONE: Record<ActivityRow['severity'], 'success' | 'warning' | 'da
 };
 
 export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
-  const [tab, setTab] = useState<Tab>('overview');
+  // Shareable deep link: #/security?tab=replay opens Attack Replay
+  // directly (it was click-only before — an orphan tab). Same
+  // pattern as Proof Verification.
+  const [tab, setTab] = useState<Tab>(() =>
+    parseTabParam(window.location.hash, SECURITY_TABS, 'overview'),
+  );
+  useEffect(() => {
+    const onHash = () =>
+      setTab(parseTabParam(window.location.hash, SECURITY_TABS, 'overview'));
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+  const selectTab = (next: Tab) => {
+    setTab(next);
+    // replaceState keeps the shareable URL current without a
+    // hashchange (which would scroll/focus as if navigating).
+    window.history.replaceState(null, '', tabHash('security', next));
+  };
   const [refSearch, setRefSearch] = useState('');
   const [refCategory, setRefCategory] = useState<'all' | RejectionCategory>('all');
   const [sevFilter, setSevFilter] = useState<SeverityFilter>('all');
@@ -330,7 +349,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
           ['replay', 'Attack Replay Center'],
         ] as [Tab, string][]).map(([id, tabLabel]) => ({ id, label: tabLabel }))}
         value={tab}
-        onChange={setTab}
+        onChange={selectTab}
       />
 
       {tab === 'overview' ? (

@@ -85,7 +85,19 @@ export function formatCountdown(until: bigint, now: bigint): string {
   const m = (diff % 3600n) / 60n;
   if (d > 0n) return `${d.toString()}d ${h.toString()}h ${m.toString()}m`;
   if (h > 0n) return `${h.toString()}h ${m.toString()}m`;
+  // Under a minute is not "0m" — that reads as already expired.
+  if (m === 0n) return '<1m';
   return `${m.toString()}m`;
+}
+
+/** Countdown with its "remaining" suffix only when it IS a duration:
+ *  "expired remaining" / "No expiry remaining" / "∞ … remaining"
+ *  are contradictions the Streams screen previously rendered. */
+export function formatRemaining(until: bigint, now: bigint): string {
+  const c = formatCountdown(until, now);
+  return c === 'expired' || c === 'No expiry' || c.startsWith('∞')
+    ? c
+    : `${c} remaining`;
 }
 
 export function formatGas(value: bigint): string {

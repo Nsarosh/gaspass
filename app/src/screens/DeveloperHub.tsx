@@ -13,7 +13,8 @@
  *
  * This screen needs no adapter data (it documents the SDK), so it
  * takes no ScreenProps — App.tsx renders it without them. */
-import { Suspense, lazy, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
+import { parseTabParam, tabHash } from '../tabDeepLink';
 import {
   ELIGIBILITY_SNIPPET,
   GASLESS_DAPP_DOES_NOT_PROVE,
@@ -82,13 +83,26 @@ function ApiTable({ title, sub, functions }: { title: string; sub: string; funct
   );
 }
 
+const DEVELOPER_TABS: readonly TabId[] = TABS.map((t) => t.id);
+
 export function DeveloperHub() {
-  // Deep link: #/developer?tab=playground opens the simulator directly.
+  // Shareable deep link for EVERY tab: #/developer?tab=playground
+  // opens the simulator directly (previously a substring match for
+  // playground only — tab=playgroundXYZ matched too, other tabs
+  // were unshareable, and clicks never updated the URL).
   const [tab, setTab] = useState<TabId>(() =>
-    typeof window !== 'undefined' && window.location.hash.includes('tab=playground')
-      ? 'playground'
-      : 'quickstart',
+    parseTabParam(window.location.hash, DEVELOPER_TABS, 'quickstart'),
   );
+  useEffect(() => {
+    const onHash = () =>
+      setTab(parseTabParam(window.location.hash, DEVELOPER_TABS, 'quickstart'));
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+  const selectTab = (next: TabId) => {
+    setTab(next);
+    window.history.replaceState(null, '', tabHash('developer', next));
+  };
   const [apiSearch, setApiSearch] = useState('');
   const [errorSearch, setErrorSearch] = useState('');
   const [errorCategory, setErrorCategory] = useState<string>('all');
@@ -147,7 +161,7 @@ export function DeveloperHub() {
         </span>
       </div>
 
-      <Tabs ariaLabel="Developer Hub sections" idPrefix="devhub" tabs={TABS} value={tab} onChange={setTab} />
+      <Tabs ariaLabel="Developer Hub sections" idPrefix="devhub" tabs={TABS} value={tab} onChange={selectTab} />
 
       {tab === 'quickstart' ? (
         <div role="tabpanel" id="devhub-panel-quickstart" aria-labelledby="devhub-tab-quickstart" tabIndex={0}>

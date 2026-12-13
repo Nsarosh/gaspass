@@ -258,7 +258,7 @@
    "id": "demo-v7-current",
    "kind": "disclosure",
    "prediction": {
-    "expected": "v7 recording counts at HEAD 197068b (Foundry 1891/0/0, SDK 517/517, app 1099/1099 rendered); current SDK 808/808, app 1683/1683 disclosed"
+    "expected": "v7 recording counts at HEAD 197068b (Foundry 1891/0/0, SDK 517/517, app 1099/1099 rendered); current SDK 808/808, app 1696/1696 disclosed"
    },
    "receipt": null,
    "wei": {},
@@ -272,7 +272,7 @@
     "renderedSdk": "517/517",
     "renderedApp": "1099/1099",
     "currentFoundry": "1942/0/0",
-    "currentApp": "1683/1683",
+    "currentApp": "1696/1696",
     "currentSdk": "808/808",
     "v7Uploaded": true
    },

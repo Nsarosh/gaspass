@@ -171,12 +171,18 @@ export function computeDelta(
   return { pct, direction: c > p ? 'up' : 'down' };
 }
 
-/** '▲ 2.1%' / '▼ 0.4%' / '0.0%' / '—' when there is no basis. */
+/** '▲ 2.1%' / '▼ 0.4%' / '0.0%' / '—' when there is no basis.
+ *  A real but sub-0.05% move renders '▲ <0.1%', never '▲ 0.0%' —
+ *  an arrow beside zero is a contradiction (the BigInt path
+ *  truncates pct to 0.01% steps, so tiny moves arrive as pct 0
+ *  with a non-flat direction). */
 export function formatDelta(delta: Delta | null): string {
   if (!delta) return '—';
   if (delta.direction === 'flat') return '0.0%';
   const arrow = delta.direction === 'up' ? '▲' : '▼';
-  return `${arrow} ${Math.abs(delta.pct).toFixed(1)}%`;
+  const magnitude = Math.abs(delta.pct);
+  if (magnitude < 0.05) return `${arrow} <0.1%`;
+  return `${arrow} ${magnitude.toFixed(1)}%`;
 }
 
 /* ---------------- sparkline insufficient-data rule ---------------- */
@@ -195,6 +201,12 @@ export function sparklinePoints(
 ): { points: string; lastX: number; lastY: number; min: number; max: number } | null {
   if (values.length < 2) return null;
   if (!values.every((v) => Number.isFinite(v))) return null;
+  // Degenerate geometry would emit NaN/Infinity coordinates into
+  // the SVG points attribute instead of the honest '—'.
+  if (
+    !Number.isFinite(width) || !Number.isFinite(height) || !Number.isFinite(pad) ||
+    pad < 0 || width <= pad * 2 || height <= pad * 2
+  ) return null;
   const min = Math.min(...values);
   const max = Math.max(...values);
   const range = max - min || 1;

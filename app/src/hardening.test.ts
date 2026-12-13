@@ -28,6 +28,7 @@ import {
   formatCount,
   formatCountdown,
   formatGas,
+  formatRemaining,
   formatTimestamp,
   formatWei,
   formatWeiShort,
@@ -101,6 +102,10 @@ check(
   formatTimestamp(-5n).startsWith('Unknown date'),
 );
 eq('formatCountdown expired', formatCountdown(100n, 200n), 'expired');
+eq('formatCountdown under a minute is <1m, not 0m (A-Z S2)', formatCountdown(159n, 100n), '<1m');
+eq('formatRemaining duration carries suffix (A-Z S2)', formatRemaining(3700n, 100n), '1h 0m remaining');
+eq('formatRemaining expired has no suffix (A-Z S2)', formatRemaining(100n, 200n), 'expired');
+eq('formatRemaining no-expiry has no suffix (A-Z S2)', formatRemaining(0n, 200n), 'No expiry');
 eq('formatCountdown 1d2h3m', formatCountdown(86400n + 7200n + 180n, 0n), '1d 2h 3m');
 check(
   'formatCountdown far-future stays exact (no Infinity)',

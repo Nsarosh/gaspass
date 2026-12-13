@@ -1,5 +1,30 @@
 # CHANGELOG — GasPass
 
+## A-Z audit S2 retry: code fixes (2026-12-13)
+
+- **Attack Replay orphan closed:** Security Center tabs are now
+  shareable deep links (`#/security?tab=replay`, hashchange-synced,
+  replaceState on click — same pattern as Proof); Developer Hub
+  every-tab deep links replace the `tab=playground` substring match
+  (which also matched `tab=playgroundXYZ`). Attack Replay runner
+  buttons carry per-scenario accessible names (six identical
+  "Run simulation" buttons before).
+- **Honesty/format fixes:** sub-minute countdown is `<1m`, not
+  `0m`; Streams no longer renders "expired remaining" / "No expiry
+  remaining"; tiny real deltas render `▲ <0.1%`, never `▲ 0.0%`;
+  degenerate sparkline geometry returns null instead of NaN points.
+  App 1,683 -> **1,696/1,696** (+13 checks, 29 suites).
+- **`deployment/` vs `deployments/`:** bundle folder (singular)
+  was missing `native-sponsor.json` and its note documented only
+  one of five records; all five repo-root `deployments/` records
+  now copied byte-identical, note lists each. Bundle 136 -> 137
+  files.
+- **Export-count drift:** generated API reference is 326 exports;
+  README / SDK README / form draft said 325 — swept, doc-claims
+  gate extended (1,683/1,683, 325 exports, 136 files stale).
+- No contract/SDK source change, no push/deploy/spend/wallet in
+  this pass. Foundry 1,942/0/0, SDK 808/808 unchanged.
+
 ## Audit fix: UX/docs/claims currency (2026-12-13)
 
 - **R-23 wording scoped everywhere judge-facing:** footer, judge

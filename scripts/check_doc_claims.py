@@ -44,7 +44,7 @@ STALE = [
     "recording counts current — Foundry 1,830",  # superseded by 1,856
     "detector/D2 unavailable live",   # live detector feed is wired
     "no detector feed",               # ditto
-    "Bundle is 105 files",            # bundle is 136 files
+    "Bundle is 105 files",            # bundle is 137 files (A-Z S2: native-sponsor record added)
     "Foundry 1,562/0/0",              # Session-4 count, not current
     "Foundry **1,562",                # ditto, FINAL_SUBMISSION_SUMMARY
     "920/920",                        # app suite is 1,119/1,119 (Round 9)
@@ -58,7 +58,7 @@ STALE = [
     "1,065/1,065",                    # app is 1,119/1,119 (Round 8)
     "1,869/0/0",                      # Foundry is 1,891/0/0 (Round 8)
     "1,869 passed",                   # Foundry is 1,891 passed (Round 8)
-    "307 exports",                    # API reference is 325 exports (Round 8)
+    "307 exports",                    # API reference is 326 exports (A-Z S2 recount)
     "0.1.3 prep, unpublished",         # 0.1.3 published 2026-12-12
     "636/636",                        # SDK is 780/780 (A-Z audit)
     "649/649",                        # SDK is 780/780 (A-Z audit)
@@ -115,13 +115,16 @@ STALE = [
     "published latest v0.1.28",        # npm latest is v0.1.29
     "gaspass-sdk@0.1.28` published",   # npm latest is v0.1.29
     "gaspass-sdk` v0.1.28",            # npm latest is v0.1.29
-    "1,523/1,523",                     # app is 1,683/1,683 (2026-12-13 recount, 29 suites)
-    "docs now cite 1,523",             # docs cite 1,683 (recount)
+    "1,523/1,523",                     # app is 1,696/1,696 (A-Z S2, +13 checks)
+    "docs now cite 1,523",             # docs cite 1,696 (A-Z S2)
     "no reply yet",                    # organizer reply received 2026-12-12
     "no organizer reply had been received",  # ditto
     "address-reply email drafted not sent",  # sent 2026-12-12 22:42 Asia/Dhaka
     "R-23 remains OPEN and",           # CLOSED closure unit only; legacy OPEN-but-unarmed (not the correct OPEN-but-unarmed phrasing)
     "nothing submitted/registered/emailed",  # address/funding email sent 2026-12-12
+    "1,683/1,683",                    # app is 1,696/1,696 (A-Z audit S2 retry)
+    "325 exports",                    # API reference is 326 exports (A-Z S2)
+    "136 files",                      # bundle is 137 files (native-sponsor record added)
 ]
 
 # R-23 token is judge-doc only: dated bundle evidence records legitimately

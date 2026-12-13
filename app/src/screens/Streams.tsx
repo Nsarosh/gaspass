@@ -18,7 +18,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { NoQueryError, useLoad } from '../hooks';
 import { ZERO_ADDRESS } from '../config';
-import { formatCountdown, formatTimestamp, formatWei, shortAddress } from '../format';
+import { formatRemaining, formatTimestamp, formatWei, shortAddress } from '../format';
 import { Badge, Card, CardHead, CopyButton, EmptyState, ErrorCard, SkeletonCard } from '../components/ui';
 import { CircularGauge, StackedBudgetChart } from '../components/charts';
 import {
@@ -313,7 +313,7 @@ export function Streams({ adapter, query, refreshTick }: ScreenProps) {
                 <dt>Accrued available</dt><dd className="num"><strong>{formatWei(stream.data.available)}</strong></dd>
                 <dt>Spent (cumulative)</dt><dd className="num">{formatWei(stream.data.stream.spent)}</dd>
                 <dt>Start</dt><dd className="num">{formatTimestamp(stream.data.stream.startTime)}</dd>
-                <dt>End</dt><dd className="num">{formatTimestamp(stream.data.stream.endTime)} ({formatCountdown(stream.data.stream.endTime, now)} remaining)</dd>
+                <dt>End</dt><dd className="num">{formatTimestamp(stream.data.stream.endTime)} ({formatRemaining(stream.data.stream.endTime, now)})</dd>
                 <dt>Paused</dt><dd>{stream.data.stream.paused ? `Yes — since ${formatTimestamp(stream.data.stream.pausedAt)}` : 'No'}</dd>
                 <dt>Total paused</dt><dd className="num">{stream.data.stream.totalPaused.toString()}s inside the window</dd>
                 <dt>Cancelled</dt><dd>{stream.data.cancelled ? <Badge tone="danger">Cancelled</Badge> : <Badge tone="success">No</Badge>}</dd>

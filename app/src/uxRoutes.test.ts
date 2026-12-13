@@ -15,6 +15,7 @@
  *  - mobile bottom bar <=760px; 240px sidebar / 56px topbar tokens
  */
 import { readFileSync } from 'node:fs';
+import { parseTabParam, tabHash } from './tabDeepLink.ts';
 
 const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const layout = read('./components/Layout.tsx');
@@ -97,6 +98,26 @@ check('shell tokens: 240px sidebar, 64px rail, 56px topbar, 34px nav row',
   css.includes('--topnav-h: 56px') && css.includes('--nav-item-h: 34px'));
 check('shell layer is token-based (no hex in S1 shell layer)',
   !/#[0-9a-fA-F]{3,8}\b/.test(css.slice(css.indexOf('Taostats-quality shell (S1)'))));
+
+/* ---- tab deep links (A-Z audit S2: Attack Replay orphan) ---- */
+const SEC = ['overview', 'reference', 'events', 'replay'] as const;
+check('security replay deep link parses', parseTabParam('#/security?tab=replay', SEC, 'overview') === 'replay');
+check('unknown/absent tab falls back', parseTabParam('#/security?tab=nope', SEC, 'overview') === 'overview' && parseTabParam('#/security', SEC, 'overview') === 'overview');
+check('substring tab value does not match (playgroundXYZ)', parseTabParam('#/developer?tab=playgroundXYZ', ['quickstart', 'playground'] as const, 'quickstart') === 'quickstart');
+check('tabHash round-trips', tabHash('security', 'replay') === '#/security?tab=replay' && parseTabParam(tabHash('developer', 'api'), ['quickstart', 'api'] as const, 'quickstart') === 'api');
+const security = read('./screens/SecurityCenter.tsx');
+const devhub = read('./screens/DeveloperHub.tsx');
+const replay = read('./screens/AttackReplay.tsx');
+check('Security Center wires tab deep link + hashchange + replaceState',
+  security.includes('parseTabParam(window.location.hash, SECURITY_TABS') &&
+  security.includes("tabHash('security', next)") && security.includes('onChange={selectTab}'));
+check('Developer Hub wires every-tab deep link (no substring match)',
+  devhub.includes('parseTabParam(window.location.hash, DEVELOPER_TABS') &&
+  devhub.includes("tabHash('developer', next)") && !devhub.includes("includes('tab=playground')"));
+check('Attack Replay buttons carry per-scenario accessible names',
+  replay.includes('aria-label={`Previous step: ${scenario.title}`}') &&
+  replay.includes('aria-label={`Next step: ${scenario.title}`}') &&
+  replay.includes(': ${scenario.title}`'));
 
 console.log(`uxRoutes: ${passed} passed, ${failed} failed`);
 for (const f of failures) console.log(f);

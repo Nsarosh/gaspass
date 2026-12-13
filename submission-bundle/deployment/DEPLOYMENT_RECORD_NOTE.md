@@ -34,3 +34,21 @@ verified table in `../SUBMISSION_README.md` (case-insensitive hex).
 Deployment verification: VerifyDeployment 24 passed / 0 failed /
 0 warnings (see `../SUBMISSION_README.md` and
 `../feature-ui/DASHBOARD_GUIDE.md`).
+
+## All records in this folder (A-Z audit S2, 2026-12-13)
+
+Naming, plainly: the repo root folder is `deployments/` (plural);
+this bundle folder is `deployment/` (singular). Every JSON here is a
+byte-identical copy of the same-named file in repo-root
+`deployments/` — verified with `cmp` at packaging:
+
+- `atlantic-testnet.json` — singleton (above).
+- `atlantic-scoped-proof-unit.json` — ScopedAuthorization proof unit.
+- `atlantic-full-stack-unit.json` — full-stack unit (op5).
+- `atlantic-r23-unit.json` — latched R-23 closure unit.
+- `native-sponsor.json` — GasPassNativeSponsor
+  `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`, deployed 2026-12-12,
+  registry cap 10 gwei set, locked balance 0, organizer funding
+  pending; live native sponsorship NOT proven. This record was
+  missing from the bundle until the A-Z audit S2 pass added it —
+  the other four were already here but undocumented in this note.

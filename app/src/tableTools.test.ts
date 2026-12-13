@@ -92,6 +92,9 @@ check('huge wei delta keeps sign/precision',
   formatDelta(computeDelta(3n * 10n ** 30n, 2n * 10n ** 30n)) === '▲ 50.0%');
 check('number delta', formatDelta(computeDelta(1.05, 1)) === '▲ 5.0%');
 check('non-finite -> null', computeDelta(Number.NaN, 1) === null && computeDelta(1, Number.POSITIVE_INFINITY) === null);
+check('tiny real move is ▲ <0.1%, never ▲ 0.0% (A-Z S2)',
+  formatDelta(computeDelta(100_001n, 100_000n)) === '▲ <0.1%' &&
+  formatDelta(computeDelta(99_999n, 100_000n)) === '▼ <0.1%');
 
 /* ---- sparkline rule ---- */
 check('sparkline <2 points -> null', sparklinePoints([5], 96, 28) === null && sparklinePoints([], 96, 28) === null);
@@ -101,6 +104,11 @@ check('sparkline points + end dot + range',
   sp !== null && sp.min === 1 && sp.max === 3 && sp.points.split(' ').length === 3 && sp.lastX > 90);
 check('sparkline flat real series still draws (range guard)',
   sparklinePoints([2, 2], 96, 28) !== null);
+check('sparkline degenerate geometry -> null, no NaN points (A-Z S2)',
+  sparklinePoints([1, 2], 0, 28) === null &&
+  sparklinePoints([1, 2], 96, Number.NaN) === null &&
+  sparklinePoints([1, 2], 96, 28, -1) === null &&
+  sparklinePoints([1, 2], 4, 28, 2) === null);
 
 /* ---- sorting ---- */
 check('sort direction flips on active, natural on new',

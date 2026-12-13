@@ -77,16 +77,19 @@ function ScenarioRunner({ scenario, demo }: { scenario: AttackScenario; demo: bo
       </p>
 
       <div className="row-flex" style={{ marginTop: 12 }}>
-        <button type="button" className="btn primary" onClick={run} disabled={running}>
+        {/* Accessible names carry the scenario title: six runners on
+            one page otherwise expose six identical "Run simulation" /
+            "Previous step" buttons to assistive tech. */}
+        <button type="button" className="btn primary" onClick={run} disabled={running} aria-label={`${step === 0 ? 'Run simulation' : running ? 'Running' : 'Run again'}: ${scenario.title}`}>
           <Icon name="play" size={14} /> {step === 0 ? 'Run simulation' : running ? 'Running…' : 'Run again'}
         </button>
-        <button type="button" className="btn" onClick={reset} disabled={step === 0 && !running}>
+        <button type="button" className="btn" onClick={reset} disabled={step === 0 && !running} aria-label={`Reset: ${scenario.title}`}>
           Reset
         </button>
-        <button type="button" className="btn" onClick={() => stepBy(-1)} disabled={step === 0} aria-label="Previous step">
+        <button type="button" className="btn" onClick={() => stepBy(-1)} disabled={step === 0} aria-label={`Previous step: ${scenario.title}`}>
           ← Step back
         </button>
-        <button type="button" className="btn" onClick={() => stepBy(1)} disabled={step >= total} aria-label="Next step">
+        <button type="button" className="btn" onClick={() => stepBy(1)} disabled={step >= total} aria-label={`Next step: ${scenario.title}`}>
           Step forward →
         </button>
         <span className="secondary" style={{ fontSize: 12.5 }}>
