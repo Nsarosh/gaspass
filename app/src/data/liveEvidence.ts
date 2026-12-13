@@ -550,8 +550,8 @@ export const OPEN_LIMITATIONS = {
     body: 'No stream controller is configured on the live deployment (zero address, no pin). All four settled live ops (op2/op3/op4/op5) settled base-only (stream portion 0). The stream-settled I1 variant is unproven, and no stream lifecycle exists to display.',
   },
   quotaEngine: {
-    title: 'QuotaEngine — advisory-only (owner decision)',
-    body: 'Resolved by owner decision: the QuotaEngine is advisory-only by owner decision; the fully-configured engine is never fed and never passes validation (first-write consume ~243k gas exceeds the 150k forward stipend; check() 107,855 exceeds the 60k stipend). Do not present the fully-configured engine as live or validated. Quota figures come from registry/paymaster reads.',
+    title: 'QuotaEngine — advisory-only on live units (fix in-repo, not deployed)',
+    body: 'The maximal-configuration deadlock is maximal deadlock fixed in-repo 2026-12-13, not deployed (sentinel warm-up, reservations-never flag, measured stipend raises; tests/regression/QuotaMaximalConfig.t.sol). On the live Atlantic units the fully-configured engine is still never fed and never passes validation (old stipends: first-write consume ~243k gas exceeds the 150k forward stipend; check() 107,855 exceeds the 60k stipend), so it remains advisory-only there until an owner-approved redeploy. Do not present the fully-configured engine as live or validated. Quota figures come from registry/paymaster reads.',
   },
   postOp: {
     title: 'PostOpRevertReason decoding — NOT proven live',

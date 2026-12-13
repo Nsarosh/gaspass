@@ -71,14 +71,17 @@ native sponsorship — `docs/NATIVE_WILLPAY_ADAPTER.md`,
 
 Quota dimensions: `QuotaEngine` provides 15 hierarchical quota
 dimensions with reservations and freeze. The maximal
-fully-configured configuration exceeds the validation stipends
-(`check()` 105,686 > 60,000 gas) and is **advisory-only by owner
-decision** — a documented limitation, not a hidden one. Realistic
-configurations work (`check()` 57,109 / 60,000 gas; margin 2,891 gas,
-to be monitored). Two topologies are deployed: a singleton paymaster
-and a per-policy unit paymaster (B-1:1 — a compromised sponsor is
-bounded to its own policy's deposit; owner-accepted bound for
-MED-1). **Streams are OFF** on the old live units (ON only on the R-23 closure unit).
+fully-configured configuration deadlocked against the old validation
+stipends (`check()` 105,686 > 60,000 gas); that deadlock is **fixed
+in-repo (2026-12-13, sentinel warm-up + reservations-never flag +
+measured stipend raises, maximal `check()` 111,476/95,532) but not
+deployed**, so maximal config on the live units remains
+advisory-only until an owner-approved redeploy — a documented
+limitation, not a hidden one. Realistic configurations work live.
+Five testnet topologies are deployed (singleton, per-policy unit,
+scoped proof unit, full-stack unit, latched R-23 closure unit;
+B-1:1 — a compromised sponsor is bounded to its own policy's
+deposit; owner-accepted bound for MED-1). **Streams are OFF** on the old live units (ON only on the R-23 closure unit).
 
 Boundary behaviour was also verified directly against the
 challenge's official `ChallengeSponsor`
@@ -175,8 +178,8 @@ Node ≥ 22.18 for the dashboard app, Python 3 for the detector.
 
 ## What were the 56 Foundry failures? (fixed in Phase 8.5.96)
 
-They are gone. The Foundry suite is now **fully green: 1,942 passed /
-0 failed / 0 skipped** (123 suites; 1,527 after Phase 8.5.96, +35
+They are gone. The Foundry suite is now **fully green: 1,954 passed /
+0 failed / 0 skipped** (124 suites; 1,527 after Phase 8.5.96, +35
 native-adapter tests Phase 8.5.97, +37 ScopedAuthorization
 scope-enforcement tests, +29 Day 1 S1-02/03/04 security-fix tests,
 +34 Gap 4 GasPassNativeSponsor tests, +48 Gap 2 R-23/streams
@@ -202,7 +205,7 @@ deployment are unchanged. That does not mean the contracts are
 proven bug-free — only that this suite, as written, now passes in
 full; the open limitations below (R-23, QuotaEngine, MED-1 bound)
 stand exactly as before. The other suites are green as measured:
-SDK **814/814**, dashboard app **1,696/1,696**, detector **420/420**,
+SDK **814/814**, dashboard app **1,715/1,715**, detector **420/420**,
 intelligence **59/59**, monitor **72/72** (provenance and commands: `README.md` "Test
 evidence", `docs/QUICKSTART.md` §3). The submission bundle is 137
 files (`submission-bundle/MANIFEST.md`).
@@ -213,9 +216,10 @@ Disclosed, not hidden (full list: `README.md` "Limitations",
 `SUBMISSION_README.md` "Honest limitations"):
 
 - **R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`.**
-- **QuotaEngine fully-configured case is advisory-only** (owner
-  decision): maximal configuration deadlocks against validation
-  stipends; realistic `check()` margin is 2,891 gas.
+- **QuotaEngine maximal case fixed in-repo, not deployed**
+  (2026-12-13): maximal configuration deadlocked against the old
+  validation stipends live; the fix is test-pinned in-repo, live
+  units remain advisory-only for maximal config until redeploy.
 - **MED-1** is bounded, not eliminated: the B-1:1 unit topology
   confines a compromised sponsor to its own policy's deposit
   (owner-accepted bound).
@@ -223,13 +227,13 @@ Disclosed, not hidden (full list: `README.md` "Limitations",
   (2026-12-11, ReferenceApp `run(1)` through the unit paymaster,
   I1 wei-exact; `evidence/live-target-call/`); earlier live ops were
   empty-batch no-ops and bundler live transport remains unproven
-  (local/mock proven, Gap 3). **Streams OFF on old units**; stream-settled I1 is proven live on the closure unit only, and is
+  (local-shim proven with real receipts, `docs/BUNDLER.md` §10; Gap 3 taxonomy/backoff local/mock). **Streams OFF on old units**; stream-settled I1 is proven live on the closure unit only, and is
   proven locally (wei-exact, Gap 2); that live proof is scoped to the
   closure unit only and does not extend to unlatched units.
   `PostOpRevertReason` live decoding unproven (no live instance
   exists).
 - **No public bundler** for Atlantic; bundler transport is
-  local/mock-proven only (SDK error taxonomy + receipt-poll backoff,
+  local-proven only (execute() vs local shim with real receipts, §10; SDK error taxonomy + receipt-poll backoff vs local mock,
   32 tests over a local mock bundler, `docs/BUNDLER.md` §9) and
   unverified live end-to-end (live UserOps used direct `handleOps`);
   safe-mode bundling needs a Debug-API RPC the public endpoint lacks.

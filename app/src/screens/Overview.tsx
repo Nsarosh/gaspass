@@ -1006,7 +1006,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
               <li><strong>Detector alerts on this screen:</strong> not scanned here — the bounded browser-local detector feed runs only while Sponsor/AI Intelligence are open (singleton plus unit/proof paymasters when configured, labelled window, UNKNOWN when unavailable; no hosted backend, indexer, or background monitoring). <strong>Detector-inferred D2 fallback episodes</strong> remain unavailable everywhere — no dedicated fallback event exists in the contracts; observed fallback-kind events on Sponsor Intelligence are not inferred episodes. The monitor figures above are the dated snapshot (2026-12-11 ~04:04 Dhaka), not refreshed by the feed.</li>
               <li><strong>Full transaction history:</strong> unavailable live — no indexer over EntryPoint <code className="mono">UserOperationEvent</code> logs is configured. Only the five verified live ops above (dated record 2026-12-11/12) are stated as history here, plus point lookups by hash in the Transaction Explorer.</li>
               <li><strong>Streams &amp; trust registry:</strong> unavailable live — streams are OFF on the Atlantic deployment (no stream controller) and no TrustRegistry is deployed, so those reads report UNCONFIGURED / UNKNOWN instead of invented data.</li>
-              <li><strong>QuotaEngine:</strong> advisory-only by owner decision; the fully-configured engine is never fed / never passes validation (first-write consume ~243k gas exceeds the 150k forward stipend; <code className="mono">check()</code> 107,855 exceeds the 60k stipend). Quota figures on this screen come from the registry/paymaster reads, not the fully-configured QuotaEngine.</li>
+              <li><strong>QuotaEngine:</strong> advisory-only on live units (maximal deadlock fixed in-repo 2026-12-13, not deployed); the fully-configured engine is never fed / never passes validation there (old stipends: first-write consume ~243k gas exceeds the 150k forward stipend; <code className="mono">check()</code> 107,855 exceeds the 60k stipend). Quota figures on this screen come from the registry/paymaster reads, not the fully-configured QuotaEngine.</li>
             </ul>
           </Card>
             </div>
@@ -1064,7 +1064,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
             <h3><span className="top1-kind">Limited</span></h3>
             <ul>
               <li>R-23 closed on the closure unit only; streams OFF on dashboard-read units.</li>
-              <li>QuotaEngine advisory-only; PostOpRevertReason live decoding not proven.</li>
+              <li>QuotaEngine advisory-only on live units (fix in-repo, not deployed); PostOpRevertReason live decoding not proven.</li>
               <li>Singleton/unit remain scope-blind; no production-ready claim.</li>
             </ul>
             <a href="#/proof?tab=limitations">Full limitations →</a>

@@ -14,7 +14,27 @@ under per-policy caps, quota dimensions, reservations, and a
 self-defending controller, with reserve-inclusive postOp accounting
 that an evaluator can verify wei-exactly, offline.
 
-**Foundry 1,942 · SDK 814 · app 1,696 · detector 420 · intelligence 59 ·
+> **60-second judge box (start here).** Full reading guide: `docs/REVIEWER_MANUAL.md`
+> (first impression → judge path → proof clarity → limitations).
+> - **Live demo (read-only, no wallet):** https://nsarosh.github.io/gaspass/
+> - **Preflight, no clone:** `npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02`
+>   → Decision 0 (accept); `--quota-pros 0` → Decision 9 (reject). Sends nothing.
+> - **Reproduce claims offline:** `./judge-repro.sh` (fresh clone; honest PASS/FAIL).
+> - **Limits first:** `docs/LIMITATIONS.md` — what is *not* proven, stated plainly.
+>   Field positioning (own assessment, labelled as such): `docs/COMPETITOR_POSITIONING.md`.
+> - **Native / organizer status (2026-12-13):** organizer reply received
+>   2026-12-12; native sponsor `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`
+>   deployed with SponsorRegistry cap 10 gwei, locked balance 0, organizer
+>   funding pending — funding state **UNKNOWN** until the organizers fund it;
+>   no live native type-`0x53` sponsorship is claimed.
+> - **What works today without a bundler:** preflight CLI, SDK
+>   simulate/explain/reconcile, hosted live-read dashboard, and the five live
+>   UserOps proven via direct `EntryPoint.handleOps`. Bundler transport:
+>   `execute()` proven end to end against a local bundler shim with
+>   real on-chain receipts (`docs/BUNDLER.md` §10); live transport
+>   unproven — no public Atlantic bundler exists.
+
+**Foundry 1,954 · SDK 814 · app 1,715 · detector 420 · intelligence 59 ·
 monitor 72** (all green 2026-12-12, daily improve round recount;
 later docs-only commits do not move these counts) · **`./judge-repro.sh`**
 re-derives the headline claims offline, no keys · **▶ [Demo video v8
@@ -49,7 +69,7 @@ on the latched closure unit only, residual on legacy units disclosed.
 Reviewer shortcut: criterion → command → expected result is tabulated in
 `docs/EVALUATOR_CHECKLIST.md`; limits first in `docs/LIMITATIONS.md`.
 
-[![GasPass Overview dashboard — Frost Blue, live chain reads](../app/docs/screenshots/frost-live-overview-dark.png)](https://nsarosh.github.io/gaspass/)
+[![GasPass Overview dashboard — HISTORICAL capture 2026-12-12, Frost Blue, live chain reads at capture time](../app/docs/screenshots/frost-live-overview-dark.png)](https://nsarosh.github.io/gaspass/)
 
 **Verify first, in one command** — from a fresh clone, at the repo
 root: `./judge-repro.sh` (Node ≥ 20.19; installs SDK dependencies once
@@ -59,7 +79,7 @@ preflight test subset, and the recorded Decision-parity cases, with
 an honest PASS/FAIL verdict and non-zero exit on any failure; no
 wallet, signing, secrets, or transaction). Or just the quickstart:
 `npm --prefix sdk run example:quickstart`. SDK published on npm:
-[`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk) v0.1.28
+[`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk) v0.1.29
 (`npm install gaspass-sdk`; preflight CLI `npx gaspass-sdk`;
 release history in `sdk/CHANGELOG.md`). SDK export index:
 `sdk/API_REFERENCE.md` (generated, 326 exports).
@@ -73,7 +93,7 @@ Preflight-guard CLI demo:
 `docs/ARCHITECTURE_OVERVIEW.md`.
 Demo video v8 (2:47, 1080p60, captioned, synthesized sound, no
 voiceover; recording counts current at HEAD `23c0949` — Foundry
-1,942/0/0, SDK 814/814, app 1,696/1,696, npm `gaspass-sdk` v0.1.29;
+1,942/0/0, SDK 808/808, app 1,696/1,696, npm `gaspass-sdk` v0.1.29 (recording-time counts);
 EIP-5792 `wallet_sendCalls` helper, explainable sponsor-risk
 indicators, Developer Playground (labelled simulation), agent-scoped
 sponsorship, R-23 closed-scoped): [https://github.com/Nsarosh/gaspass/releases/tag/demo-v8](https://github.com/Nsarosh/gaspass/releases/tag/demo-v8)
@@ -98,7 +118,7 @@ node scripts/willpay-preview-matrix.mjs   # willPay exact-edge previews (offline
 |---|---|---|
 | Practical usefulness | Preflight CLI + SDK simulate/explain/reconcile; hosted LIVE dashboard with water-level/runway panel; demo v8 | `npm --prefix sdk run preflight -- --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02`; https://nsarosh.github.io/gaspass/ |
 | Boundary verification | ChallengeSponsor A/B + exact/+1-wei edges; op2–op5 I1 wei-exact; willPay preview matrix | `SUBMISSION_PROOF.md` (claim → evidence map); `evidence/claims.json` + `node scripts/verify-claims.mjs`; `docs/WILLPAY_PREVIEW_MATRIX.md` |
-| Independent reproducibility | One-command judge repro (incl. claims step), CI 6 jobs, Foundry 1,942 / SDK 814 / app 1,696 | `./judge-repro.sh`; CI badge above |
+| Independent reproducibility | One-command judge repro (incl. claims step), CI 6 jobs, Foundry 1,954 / SDK 814 / app 1,715 | `./judge-repro.sh`; CI badge above |
 | Honest limits | Native 0x53 own-sponsor NOT live-funded (ledger + sponsor deployed 2026-12-12 at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` with registry cap 10 gwei, locked balance 0, organizer funding pending); R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`; no public bundler | `docs/LIMITATIONS.md`; `docs/FAIRNESS_PARALLEL_SAFETY.md` |
 
 ## Evaluator paths — pick your time budget
@@ -107,24 +127,24 @@ node scripts/willpay-preview-matrix.mjs   # willPay exact-edge previews (offline
 |---|---|---|
 | **5 min** | `docs/EVALUATOR_CHECKLIST.md` §"5-minute judge path": boundary table below → `./judge-repro.sh` → spot-check one tx hash → `docs/LIMITATIONS.md` | Exact-edge / +1-wei boundary behaviour, wei-exact reconciliation (and 1-wei tamper → `mismatch`), and the disclosed limits (R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`; no public bundler) |
 | **15 min** | 5-min path + hosted demo https://nsarosh.github.io/gaspass/ (read-only, LIVE-default, UNKNOWN on RPC failure) + `docs/ARCHITECTURE_OVERVIEW.md` + "Deployment and live proof" and "AI Sponsorship Intelligence Suite" below | Live-read trust labelling, singleton/unit/proof/full-stack topologies, op1–op5 accounting, deterministic AI suite (no LLM) |
-| **60 min** | 15-min path + full suites (`docs/QUICKSTART.md` §3: Foundry 1,942/0/0, SDK 814/814, app 1,696/1,696, detector 420/420, intelligence 59/59, monitor 72/72) + `evidence/` packs + `docs/THREAT_MODEL.md` | Every headline number re-run locally; claim-to-source mapping in `EVIDENCE_PACK_INDEX.md` |
+| **60 min** | 15-min path + full suites (`docs/QUICKSTART.md` §3: Foundry 1,954/0/0, SDK 814/814, app 1,715/1,715, detector 420/420, intelligence 59/59, monitor 72/72) + `evidence/` packs + `docs/THREAT_MODEL.md` | Every headline number re-run locally; claim-to-source mapping in `EVIDENCE_PACK_INDEX.md` |
 
 **Demo video currency, stated plainly:** the current demo is v8
 (2:47, 167 s, linked above), recorded at HEAD `23c0949` with Foundry
 1,942/0/0, SDK 808/808, app 1,696/1,696 and npm `gaspass-sdk`
-v0.1.29. Counts have since moved (current counts are in the line
-under the judge box), so cite the video's counts only as
-recording-time counts, never as current. Demo v7 and earlier remain as
-history only.
+v0.1.29. Cite the video's counts only as recording-time counts, never
+as current; the current counts are the headline line at the top of
+this README. Demo v7 and earlier remain as history only.
 
 **Finding your way around:** this repo carries 222 root-level Markdown
 files — most are dated phase/audit reports kept as evidence, not entry
-points. Start from this README, `docs/EVALUATOR_CHECKLIST.md`,
+points. Start from this README, `docs/REVIEWER_MANUAL.md`,
+`docs/EVALUATOR_CHECKLIST.md`,
 `docs/QUICKSTART.md`, `docs/LIMITATIONS.md`, `docs/FAQ.md`, and
 `EVIDENCE_PACK_INDEX.md`; `docs/README.md` indexes the `docs/` folder.
 Nothing needs to be moved or renamed for evaluation.
 
-*Dashboard capture above, not current state (2026-12-12, Frost Blue `#4BC4DE` × Deep
+*HISTORICAL dashboard capture above, not current state (captured 2026-12-12, Frost Blue `#4BC4DE` × Deep
 Graphite — see `docs/SCREENSHOTS.md` for the full inventory): Overview
 against live Atlantic chain reads at block 34,441,689 (local production
 build of this repo reading the public Atlantic RPC read-only; the hosted
@@ -271,10 +291,11 @@ design/threat model: `docs/ARCHITECTURE.md`.
   rate limits, sponsor budget, defender global spend cap and
   spend-rate circuit breaker, emergency pause.
 - **Quota dimensions:** QuotaEngine's 15 dimensions with reservations
-  and freeze. The maximal fully-configured configuration exceeds the
-  validation stipends and is **advisory-only by owner decision**
-  (documented limitation); realistic configurations work
-  (`check()` 57,109 / 60,000 gas).
+  and freeze. The maximal fully-configured configuration deadlocked
+  against the old stipends; Sergeant 2b (sentinel warm-up,
+  reservations-never flag, measured stipend raises) fixes it in-repo
+  with tests — **not yet deployed**, so maximal configuration on the
+  live Atlantic units remains advisory-only until a redeploy.
 - **Scoped authorization (scope enforced per operation; live with a
   registered grants on the minimal proof unit and the full-stack
   unit — Limitations #13/#14):** EIP-712 grants whose
@@ -383,7 +404,7 @@ extensions, labelled as such. "willPay" is GasPass terminology, not a
 published Pharos interface, and the adapter claims no official
 interface. It holds no funds and pays no gas — it is the policy gate a
 sponsor/relayer/preflight consults before submitting a type-`0x53`
-transaction. **Deployed 2026-12-11 (Option B): `GasPassWillPayPolicy` is deployed on Pharos Atlantic (688689) at `0x044636D5c9C8c1d8061FACBBa4722183f3242DfA` (deploy tx `0xec7dd2426b6024189063290e5fea39c63e149254ace9d0cb5289cb3557ebcb9c`, block 34,422,035, code 6,438 B) as an **own-funded, self-administered policy ledger**: its budgets are accounting units granted by its owner; the contract holds no funds and pays no gas. Boundary checks against it demonstrate Decision 0/8/9 **parity of policy behaviour** only. This does **not** claim live native type-0x53 sponsorship through GasPass: payer registration and locked-balance funding in SponsorRegistry are organizer-gated (~200 PROS water level) and were not performed. ABI mismatch, stated plainly: our `checkPayment(address,address,bytes4,uint256,uint256) -> Decision` differs from ChallengeSponsor's `checkPayment(PaymentContext) -> (uint8,uint256,uint256)`; if the protocol calls the payer contract, this adapter as-is cannot answer. Full record: `evidence/native-willpay-adapter/`.**
+transaction. **Deployed 2026-12-11 (Option B): `GasPassWillPayPolicy` is deployed on Pharos Atlantic (688689) at `0x044636D5c9C8c1d8061FACBBa4722183f3242DfA` (deploy tx `0xec7dd2426b6024189063290e5fea39c63e149254ace9d0cb5289cb3557ebcb9c`, block 34,422,035, code 6,438 B) as an **own-funded, self-administered policy ledger**: its budgets are accounting units granted by its owner; the contract holds no funds and pays no gas. Boundary checks against it demonstrate Decision 0/8/9 **parity of policy behaviour** only. This does **not** claim live native type-0x53 sponsorship through GasPass: payer registration and locked-balance funding in SponsorRegistry are organizer-gated (~200 PROS water level); organizer reply received 2026-12-12, lifecycle sponsor `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` deployed with registry cap 10 gwei and locked balance 0, organizer funding pending (funding state UNKNOWN). ABI mismatch, stated plainly: our `checkPayment(address,address,bytes4,uint256,uint256) -> Decision` differs from ChallengeSponsor's `checkPayment(PaymentContext) -> (uint8,uint256,uint256)`; if the protocol calls the payer contract, this adapter as-is cannot answer. Full record: `evidence/native-willpay-adapter/`.**
 Boundary checks 6/6 matched prediction (Decision 0 exact-edge; 9
 over-edge, shortfall exactly 100,000 wei; 8 at gasLimit 300,001; 9
 zero-budget), and one consume (remaining 0.02 -> 0.01985) +
@@ -394,7 +415,7 @@ cap) and resumed once with an adjusted limit; no tx failed or was
 resent. Zero changes to existing production contracts. Evidence:
 35 new Foundry tests (`tests/unit/GasPassWillPayPolicy.t.sol`, boundary
 parity + adversarial roles/overflow/freeze + fuzz), full suite
-**1,680 passed / 0 failed / 0 skipped (109 suites, at that measurement; current 1,942/0/0, 123 suites)**; contract runtime
+**1,680 passed / 0 failed / 0 skipped (109 suites, at that measurement; current 1,954/0/0, 124 suites)**; contract runtime
 6,438 B (initcode 6,698 B); measured `checkPayment` 25,229 gas cold,
 `consumeReserve` 154,885 gas (local Foundry measurement).
 
@@ -590,8 +611,8 @@ the badge above reflects the latest `main` run.
 | Suite | Result |
 |---|---|
 | SDK (vitest) | **814/814** (2026-12-12; recount arithmetic in `SUBMISSION_PROOF.md` §6); typecheck, typecheck:examples, build exit 0 |
-| Dashboard app | **1,696/1,696** (29 suites, 2026-12-12; recount arithmetic in `SUBMISSION_PROOF.md` §6); typecheck and production build exit 0; WCAG 2.2 AA on contrast recomputation (no screen-reader session run) |
-| Foundry | **1,942 passed / 0 failed / 0 skipped** (1,942 total, 123 suites, exit 0 — fully green since Phase 8.5.96, +34 Gap 4 GasPassNativeSponsor tests and +48 Gap 2 R-23/streams hardening tests 2026-12-12, +35 native-adapter tests Phase 8.5.97, +29 Day 1 S1-02/03/04 security-fix tests 2026-12-11, +26 Round 4 contracts-deepening tests incl. 4 willPay/native invariants, +13 Round 6 quota-retroactive, +22 Round 8 defender/allowlist/timelock-readiness tests 2026-12-12 (`docs/ROUND4_CONTRACTS_SECURITY.md`, `docs/ROUND8_S1_CONTRACTS.md`); the former 56 failures + 2 skips were test-rig setup and outdated expectations, zero contract bugs — see `docs/FAQ.md`) |
+| Dashboard app | **1,715/1,715** (29 suites, 2026-12-13 integration recount; recount arithmetic in `SUBMISSION_PROOF.md` §6); typecheck and production build exit 0; WCAG 2.2 AA on contrast recomputation (no screen-reader session run) |
+| Foundry | **1,954 passed / 0 failed / 0 skipped** (1,954 total, 124 suites, exit 0 — fully green since Phase 8.5.96, +34 Gap 4 GasPassNativeSponsor tests and +48 Gap 2 R-23/streams hardening tests 2026-12-12, +35 native-adapter tests Phase 8.5.97, +29 Day 1 S1-02/03/04 security-fix tests 2026-12-11, +26 Round 4 contracts-deepening tests incl. 4 willPay/native invariants, +13 Round 6 quota-retroactive, +22 Round 8 defender/allowlist/timelock-readiness tests 2026-12-12 (`docs/ROUND4_CONTRACTS_SECURITY.md`, `docs/ROUND8_S1_CONTRACTS.md`); the former 56 failures + 2 skips were test-rig setup and outdated expectations, zero contract bugs — see `docs/FAQ.md`) |
 | Detector (Python) | 420/420 (395 + 15 risk-predictor + 10 score-transparency), intelligence correlation 59/59 (40 + 19 Round 7 adversarial), monitor 72/72 (Candidate B cursor pipeline, 2026-12-11; +2 Day-1 hardening, +11 Round 7 alert-dedupe); adversarial 83/85 with 2 documented expected-fail findings (F3, F7) |
 | Quota proof / adversarial | 16/16 scenarios PASS (53 tests + Anvil real-transaction evidence for 8) |
 
@@ -663,10 +684,12 @@ Reproduce: `python3 -m unittest discover -s detector/tests`,
 ## Limitations (disclosed, not hidden)
 
 - **R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`.**
-- **QuotaEngine fully-configured case is advisory-only** (owner
-  decision): maximal configuration deadlocks against validation
-  stipends (`check()` 105,686 > 60,000); realistic `check()` margin
-  is 2,891 gas and must be monitored.
+- **QuotaEngine maximal case fixed in-repo, not deployed** (Sergeant
+  2b): maximal `check()` 111,476 / 125,000 stipend, first-write
+  `consume` ~122k / 210,000 forward stipend, both modes pinned by
+  `tests/regression/QuotaMaximalConfig.t.sol`. Live units still carry
+  the old stipends (maximal = advisory there) until an owner-approved
+  redeploy.
 - **Real target call proven live via direct `handleOps` only**
   (op4 above); bundler transport unproven. **Streams ON only on the
   latched R-23 closure unit** (stream-settled I1 proven live there,
@@ -674,18 +697,24 @@ Reproduce: `python3 -m unittest discover -s detector/tests`,
   `PostOpRevertReason` live decoding unproven (no live instance).
 - **No public bundler**; bundler transport unverified end-to-end;
   safe-mode bundling needs a Debug-API RPC the public endpoint lacks.
-- **Detector feed browser-local, monitor snapshot dated**: the AI screen scans a
+- **Detector feed browser-local by default, monitor snapshot dated**: the AI screen scans a
   bounded 10,000-block Atlantic window in-browser (singleton, plus unit/proof paymasters when configured;
-  UNKNOWN on RPC failure/empty window); daemon monitor figures elsewhere
-  remain a dated snapshot (pinned block 34,357,252), and no hosted
-  detector service/uptime is claimed.
+  UNKNOWN on RPC failure/empty window; compact 4,000-event checkpoint).
+  An optional operator indexer checkpoint seam exists
+  (`VITE_DETECTOR_INDEXER_URL`, hash-verified, completeness labelled
+  indexer-attested) but no indexer is configured/hosted; daemon
+  monitor figures elsewhere remain a dated snapshot (pinned block
+  34,357,252), and no hosted detector service/uptime is claimed.
 - **Timelock undeployed**, no signers; single-operator interim.
   Rig pin is rehearsal-only, not live evidence.
 - **Native willPay adapter deployed as a policy ledger only**
   (`0x044636D5c9C8c1d8061FACBBa4722183f3242DfA`): holds no funds, pays
   no gas, Decision 0/8/9 parity only, no live native type-0x53
-  sponsorship claimed; organizer-gated funding not performed and the
-  ABI differs from ChallengeSponsor's (see
+  sponsorship claimed; organizer reply received 2026-12-12 and the
+  registration-ready sponsor `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`
+  deployed with registry cap 10 gwei and locked balance 0 — organizer
+  funding pending (funding state UNKNOWN), so live native sponsorship
+  remains unproven; the ABI differs from ChallengeSponsor's (see
   `docs/NATIVE_WILLPAY_ADAPTER.md`,
   `evidence/native-willpay-adapter/`).
 - **Public repo live: https://github.com/Nsarosh/gaspass** (`main`, MIT; clean-clone gate
@@ -697,12 +726,15 @@ Reproduce: `python3 -m unittest discover -s detector/tests`,
   (never compiled against or deployed; see `docs/LIMITATIONS.md` #8).
   CI workflow (`.github/workflows/ci.yml`, 6 jobs incl. clone smoke) added 2026-12-11;
   the badge above reflects the latest `main` run (exact green gate:
-  Foundry passed ≥ 1,942, failed = 0, skipped = 0; `docs/CI.md`).
+  Foundry passed ≥ 1,954, failed = 0, skipped = 0; `docs/CI.md`).
   Key rotation remains the owner's outstanding action.
 - Submission route/deadline: owner-confirmed binding deadline
   **19 Dec 2026 21:59 Asia/Dhaka** (guide campaign window ends 17 Dec;
-  plan ready 15 Dec, submit 18 Dec with 19 Dec buffer); registration/
-  track status unconfirmed (`SUBMISSION_ROUTE_AND_READINESS.md`).
+  plan ready 15 Dec, submit 18 Dec with 19 Dec buffer); organizer reply
+  received 2026-12-12 (cohort active, Track 1 lifecycle-sponsor path);
+  sponsor deployed and address + funding request sent the same day,
+  organizer funding pending (UNKNOWN); final registration/submission not
+  yet sent (`SUBMISSION_ROUTE_AND_READINESS.md`).
 
 Full list with sources: `SUBMISSION_README.md` ("Honest limitations").
 One-page version (limitation / impact / mitigation / why the submitted

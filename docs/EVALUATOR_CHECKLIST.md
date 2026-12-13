@@ -1,6 +1,6 @@
 # Evaluator Checklist — GasPass (Build Gasless on Pharos)
 
-Current at 2026-12-12 (Foundry 1,942/0/0, SDK 814/814, app 1,696/1,696,
+Current at 2026-12-13 (Foundry 1,954/0/0, SDK 814/814, app 1,715/1,715,
 detector 420/420, intelligence 59/59, monitor 72/72; ScopedAuthorization
 proof unit live AND full-stack unit live with registered grant, live
 scope discrimination, and op5 sponsored UserOp — five live UserOps
@@ -41,7 +41,7 @@ open confirmation.
    (https://atlantic.pharosscan.xyz).
 4. **Read the limits before scoring depth** (1 min):
    `docs/LIMITATIONS.md` — R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`; fully-configured QuotaEngine
-   advisory-only, streams OFF on old units (ON only on the latched
+   maximal fixed in-repo/not deployed (live advisory-only), streams OFF on old units (ON only on the latched
    closure unit), no public bundler, AI-screen detector
    feed browser-local (10,000-block window, singleton plus unit/proof
    when configured, UNKNOWN on RPC
@@ -129,12 +129,12 @@ it exactly; it is not presented as GasPass contract execution.
 | Clone | `git clone --recursive https://github.com/Nsarosh/gaspass` (submodule needed only for the contract path) | Public repo, `main`, MIT |
 | Offline quickstart | `npm --prefix sdk install && npm --prefix sdk run example:quickstart` | Exact output in `docs/QUICKSTART.md` §1; exits non-zero if any asserted value drifts |
 | SDK suite | `forge build` first (artifacts in `out/`; Anvil on PATH), then `npm --prefix sdk test` — order in `docs/QUICKSTART.md` §3 | 814/814 |
-| Dashboard suite | `npm --prefix app install && npm --prefix app test` (Node ≥ 22.18) | 1,696/1,696 |
-| Contract suite | `forge test` | 1,942 passed / 0 failed / 0 skipped (123 suites), exit 0 |
+| Dashboard suite | `npm --prefix app install && npm --prefix app test` (Node ≥ 22.18) | 1,715/1,715 |
+| Contract suite | `forge test` | 1,954 passed / 0 failed / 0 skipped (124 suites), exit 0 |
 | Detector suites | `python3 -m unittest discover -s detector/tests`, `python3 -m unittest discover -s detector/intelligence/tests`, and `python3 -m unittest discover -s detector/monitor/tests` | 420/420, 59/59, and 72/72 (adversarial 83/85, 2 honest expected-fails F3/F7) |
 | On-chain re-check | `eth_getTransactionReceipt` for the two hashes above; `remainingBudgetWei`/balance at block−1 vs receipt block | Wei-exact match with `evidence/challenge-sponsor/verification.json` |
 | Deployment record | `deployments/atlantic-testnet.json` (historical, commit `91998ce`, `verified: true`); `scripts/VerifyDeployment.s.sol` (historical result 24/0/0) | Historical evidence — not a claim of current RPC health or balances |
-| CI | `.github/workflows/ci.yml` (6 jobs: SDK, judge repro, app, clone-smoke, detector+monitor+adversarial, Foundry) | Foundry job is an exact green gate (passed ≥ 1,942, failed = 0, skipped = 0); SDK job also gates ABI drift (`scripts/check-abi-drift.mjs`), app job gates the built-shell CSP (`scripts/check-csp.mjs`), detector job gates the adversarial suite at its 83/85 F3/F7 baseline (`scripts/check_adversarial_gate.py`); all actions SHA-pinned; badge in `README.md` reflects latest `main` |
+| CI | `.github/workflows/ci.yml` (6 jobs: SDK, judge repro, app, clone-smoke, detector+monitor+adversarial, Foundry) | Foundry job is an exact green gate (passed ≥ 1,954, failed = 0, skipped = 0); SDK job also gates ABI drift (`scripts/check-abi-drift.mjs`), app job gates the built-shell CSP (`scripts/check-csp.mjs`), detector job gates the adversarial suite at its 83/85 F3/F7 baseline (`scripts/check_adversarial_gate.py`); all actions SHA-pinned; badge in `README.md` reflects latest `main` |
 | Evidence index | `EVIDENCE_PACK_INDEX.md`, `SUBMISSION_README.md`, `TEST_EVIDENCE.md` | Full claim-to-source mapping |
 
 Reconciliation caveat, stated rather than papered over: reconciliation

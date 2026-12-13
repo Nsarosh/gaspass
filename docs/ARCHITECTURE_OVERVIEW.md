@@ -127,7 +127,9 @@ decision for MED-1, see `SUBMISSION_README.md`).
 - **Quota dimensions:** the QuotaEngine adds 15 hierarchical quota
   dimensions with reservations and freeze on top of the base ledgers.
   The maximal fully-configured configuration exceeds the validation
-  stipends and is **advisory-only by owner decision** (documented
+  stipends on the live units; the deadlock is **fixed in-repo
+  (2026-12-13) but not deployed**, so maximal config live remains
+  advisory-only (documented
   limitation); realistic configurations work end-to-end
   (`check()` 57,109 / 60,000 gas).
 - **Scoped authorization:** EIP-712 `ScopedAuthorization` binds an

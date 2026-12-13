@@ -184,7 +184,7 @@ The paymaster contract changed **0 bytes** during the expansion
   unavailable reason — unavailable renders "—" plus reason, never 0;
   sample data visually distinct). Source:
   `app/docs/UIUX_TRUST_OVERHAUL_REPORT.md`, `app/src/trust.ts`.
-- App test battery **1,696/1,696** current (29 suites, 2026-12-12;
+- App test battery **1,715/1,715** current (29 suites, 2026-12-13 integration recount;
   recount arithmetic in `SUBMISSION_PROOF.md` §6; typecheck and
   production build exit 0).
 - **WCAG 2.2 AA PASS** on contrast recomputation
@@ -222,7 +222,11 @@ were **fixed and verified** (6/6 repro tests, 4 invariants, quota-proof
   (`check()` 105,686 gas > 60,000 stipend; first-write `consume`
   243,636 > 150,000 stipend) and is a **documented limitation**, pinned
   by test. Safe-fix routes were evaluated and rejected with proof; no
-  stipend redesign was adopted.
+  stipend redesign was adopted then. **Superseded in-repo
+  2026-12-13:** sentinel warm-up + reservations-never flag + measured
+  stipend raises close the deadlock in-repo (not deployed; live
+  maximal config remains advisory-only until redeploy —
+  `docs/LIMITATIONS.md` item 3).
 
 Ship gates, last re-evaluated in 8.5.80 (not re-scored at HEAD
 `f56148a`): **5 PASS / 3 PARTIAL / 0 OPEN** (gate 4: no live detector
@@ -276,7 +280,7 @@ provenance/settlement integrity, RPC dedupe). Demonstrably stronger,
 ## Test evidence (Session 4 integration, coordinator-verified 2026-12-11;
 Foundry/detector labelled by measurement commit)
 
-- **Foundry: 1,942 passed / 0 failed / 0 skipped (1,942 total, 123 suites; +35 native-adapter tests Phase 8.5.97, +29 Day 1 S1-02/03/04 security-fix tests, +34 Gap 4 GasPassNativeSponsor tests, +48 Gap 2 R-23/streams hardening tests, +26 Round 4, +13 Round 6, +22 Round 8 tests, 2026-12-12)**,
+- **Foundry: 1,954 passed / 0 failed / 0 skipped (1,954 total, 124 suites; +12 QuotaMaximalConfig tests 2026-12-13, +35 native-adapter tests Phase 8.5.97, +29 Day 1 S1-02/03/04 security-fix tests, +34 Gap 4 GasPassNativeSponsor tests, +48 Gap 2 R-23/streams hardening tests, +26 Round 4, +13 Round 6, +22 Round 8 tests, 2026-12-12)**,
   exit 0 — fully green since Phase 8.5.96, which fixed all
   56 former failures + 2 skips (21 test-rig setup, 35 outdated
   expectations, 0 contract bugs; changes only under `tests/`, no
@@ -293,7 +297,7 @@ Foundry/detector labelled by measurement commit)
   suite 83/85 with 2 expected-fail findings remaining (unshipped
   fallback events F3, mid-plan divergence F7 — see
   `detector/tests_adversarial/README.md`).
-- **App: 1,696/1,696** (29 suites; recount in `SUBMISSION_PROOF.md` §6),
+- **App: 1,715/1,715** (29 suites; recount in `SUBMISSION_PROOF.md` §6),
   typecheck exit 0, build exit 0;
   **WCAG 2.2 AA** on contrast recomputation.
 - Compiled sizes (Round 8, `scripts/check-contract-sizes.mjs` gate):
@@ -367,15 +371,16 @@ Foundry/detector labelled by measurement commit)
 - **Key rotation is the user's action** and remains outstanding
   (recommended because a key was pasted in chat; no secret is
   reproduced here).
-- Foundry suite is fully green (1,942/0/0; green since Phase 8.5.96, native adapter added Phase 8.5.97); that
+- Foundry suite is fully green (1,954/0/0; green since Phase 8.5.96, native adapter added Phase 8.5.97); that
   is a statement about this suite passing, not a proof of absence of
   bugs — R-23 (scoped closure above) / QuotaEngine / MED-1 items stand as stated.
 - Phase 8.5.81 evaluated MED-1 hardening and a QuotaEngine deadlock
   fix under strict safety conditions. Neither baseline was traded:
   MED-1 remains the accepted B-1:1 bound (candidate hardening needed
   topology/redeployment or added false-halt risk), and QuotaEngine
-  remains advisory-only for the fully-configured case (no safe fix
-  within CH-48). Measurable adopted improvement: realistic `check()`
+  remained advisory-only for the fully-configured case at that time
+  (no safe fix within CH-48 then; in-repo fix landed 2026-12-13,
+  not deployed — see B2 note above). Measurable adopted improvement: realistic `check()`
   margin widened 766 → 2,913 gas (8.5.81), re-measured 2,891 gas at
   HEAD `f56148a` (57,109 gas, 8.5.84).
 

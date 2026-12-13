@@ -51,9 +51,9 @@ session run).
 
 ## Headline numbers (current at `main`, 2026-12-12 evening S2 integrity-hunt integration; supersedes Session 4 / Round 4 counts)
 
-- Foundry **1,942 passed / 0 failed / 0 skipped** (123 suites, exit 0,
+- Foundry **1,954 passed / 0 failed / 0 skipped** (124 suites, exit 0,
   fully green since Phase 8.5.96).
-- SDK **814/814** (repo, published v0.1.29 on npm), app **1,696/1,696** (typecheck + build exit 0; SDK
+- SDK **814/814** (repo, published v0.1.29 on npm), app **1,715/1,715** (typecheck + build exit 0; SDK
   typecheck:examples + offline quickstart also exit 0), detector
   **420/420**, intelligence **59/59**, monitor **72/72**.
 - Elite hardening: **42 findings, 34 fixed, 0 CRITICAL / 5 HIGH** remaining
@@ -76,7 +76,7 @@ wallet, no signing, no transactions.
 - **R-23 CLOSED on the R-23 closure unit** (2026-12-12, latch on,
   streams ON there only); OPEN-but-unarmed on old units, residual on
   legacy/unlatched units (cumulative loss unbounded there).
-- **QuotaEngine fully-configured case is advisory-only** (owner decision):
+- **QuotaEngine maximal case fixed in-repo, not deployed** (2026-12-13; live units advisory-only for maximal config):
   maximal configuration deadlocks against the gas stipends — documented,
   pinned by test; realistic configurations work.
 - **Detector feed scope**: the AI Intelligence screen scans live
@@ -142,7 +142,7 @@ tx hashes (`SUBMISSION_ROUTE_AND_READINESS.md`).
    owner-approved; demo video v8 published as a GitHub Release asset
    (demo-v8, 2:47/167 s, owner-approved upload 2026-12-13; recording counts at
    `23c0949`: Foundry 1,942, SDK 808, app 1,696, npm v0.1.29 — current
-   Foundry 1,942, SDK 814, app 1,696, npm published v0.1.29); hosted demo deployed 2026-12-11 (owner-approved) at
+   Foundry 1,954, SDK 814, app 1,715, npm published v0.1.29); hosted demo deployed 2026-12-11 (owner-approved) at
    https://nsarosh.github.io/gaspass/ — read-only GitHub Pages
    dashboard, LIVE read-only Atlantic RPC default (LIVE only where
    actually read; RPC failure NOT CONNECTED/UNKNOWN, never fake

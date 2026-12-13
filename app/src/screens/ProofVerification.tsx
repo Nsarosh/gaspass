@@ -16,7 +16,7 @@
  *   ReconciliationPanel), never hardcoded PASS.
  * - Uncomfortable rows are shown, not softened: D-3 REFUTED, D-6 NOT
  *   PROVEN, the open limitations. (Foundry suite fully green since
- *   Phase 8.5.96; current 1,942/0/0.)
+ *   Phase 8.5.96; current 1,954/0/0.)
  * - The monitor snapshot is POINT-IN-TIME (pinned block 34,357,252,
  *   2026-12-11 ~04:04 Dhaka), not a live feed — its date/age is shown.
  *   The browser-local detector feed (Sponsor/AI Intelligence only)
@@ -195,7 +195,7 @@ export function ProofVerification() {
     { label: 'postOp (no reservation)', gas: GAS_BENCHMARKS.postOpNoReservation },
     { label: 'markValidated', gas: GAS_BENCHMARKS.markValidated },
     { label: 'settle (direct)', gas: GAS_BENCHMARKS.settleDirect },
-    { label: 'QuotaEngine check() — fully configured', gas: GAS_BENCHMARKS.engineCheckFullyConfigured, over: true, note: 'Does NOT fit the 60k stipend — see Open limitations' },
+    { label: 'QuotaEngine check() — fully configured (live units, old stipends)', gas: GAS_BENCHMARKS.engineCheckFullyConfigured, over: true, note: 'Does NOT fit the live 60k stipend; maximal deadlock fixed in-repo 2026-12-13 (check 111,476/95,532 under raised stipends), not deployed — see Open limitations' },
     { label: 'QuotaEngine check() — realistic', gas: GAS_BENCHMARKS.engineCheckRealistic, note: 'Fits (2,891 margin)' },
     { label: 'QuotaEngine consume() — fully configured, first write', gas: GAS_BENCHMARKS.engineConsumeFullyConfiguredFirstWrite, over: true, note: 'Exceeds the 150k forward stipend — see Open limitations' },
     { label: 'QuotaEngine consume() — realistic', gas: GAS_BENCHMARKS.engineConsumeRealistic, note: 'Fits the 150k forward stipend' },
@@ -720,7 +720,7 @@ export function ProofVerification() {
               />
             </div>
             <p className="secondary" style={{ fontSize: 12.5, marginTop: 10 }}>
-              Foundry is fully green (current 1,942 passed / 0 failed / 0 skipped); the former
+              Foundry is fully green (current 1,954 passed / 0 failed / 0 skipped); the former
               56 failures + 2 skips were test-rig setup and outdated expectations, zero contract bugs.
             </p>
           </Card>

@@ -1,5 +1,25 @@
 # CHANGELOG — GasPass
 
+## Integration 2026-12-13: bundler proof + reviewer manual/quota/detector + audit substitute
+
+- Merged `bundler-proof-s1-20261213` (`66195da`), `reviewer-manual-20261213`
+  (`828d1bc`, incl. `15537b4`) and `audit-substitute-s3-20261213`
+  (`fe6750d`) into `main`. The two competing `docs/REVIEWER_MANUAL.md`
+  versions were resolved into one manual (reviewer structure + audit
+  honest labels/demo-reading graft), synced to post-merge truth:
+  QuotaEngine maximal deadlock fixed in-repo, **not deployed** (live
+  units advisory-only for maximal config); bundler `execute()` LOCAL
+  shim proof with real receipts, live transport unproven, no public
+  Atlantic bundler; detector browser-local by default with optional
+  operator indexer seam, none hosted; no external audit, no real
+  screen-reader session (axe + keyboard audits only).
+- Counts re-measured at integration: **Foundry 1,954/0/0 (124 suites),
+  SDK 814/814, app 1,715/1,715 (29 suites)**, detector 420/420,
+  intelligence 59/59, monitor 72/72, claims 45/45. Demo v8 counts stay
+  recording-time (HEAD `23c0949`: 1,942/808/1,696). Judge docs, form
+  draft, claims, dashboard proof data and bundle mirrors swept;
+  manifest rows regenerated. No deploy/spend/submit/email in this pass.
+
 ## Bundler execute() proof + receipt bug fix (2026-12-13)
 
 - **`execute()` proven end to end locally:** new self-hosted bundler

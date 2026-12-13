@@ -48,7 +48,7 @@ STALE = [
     "Foundry 1,562/0/0",              # Session-4 count, not current
     "Foundry **1,562",                # ditto, FINAL_SUBMISSION_SUMMARY
     "920/920",                        # app suite is 1,119/1,119 (Round 9)
-    "1,856/0/0",                      # Foundry is 1,942/0/0 (Round 8)
+    "1,856/0/0",                      # Foundry is 1,954/0/0 (Round 8)
     "445/445",                        # SDK is 549/549 (Round 10)
     "472/472",                        # SDK is 549/549 (Round 10)
     "488/488",                        # SDK is 549/549 (Round 10)
@@ -56,7 +56,7 @@ STALE = [
     "1,038/1,038",                    # app is 1,119/1,119 (Round 8)
     "1,007/1,007",                    # app is 1,119/1,119 (Round 8)
     "1,065/1,065",                    # app is 1,119/1,119 (Round 8)
-    "1,869/0/0",                      # Foundry is 1,942/0/0 (Round 8)
+    "1,869/0/0",                      # Foundry is 1,954/0/0 (Round 8)
     "1,869 passed",                   # Foundry is 1,891 passed (Round 8)
     "307 exports",                    # API reference is 326 exports (A-Z S2 recount)
     "0.1.3 prep, unpublished",         # 0.1.3 published 2026-12-12
@@ -88,7 +88,7 @@ STALE = [
     "demo video v6",                  # ditto
     "2:49",                           # demo v8 is 2:47 (167 s); 2:49 was v6
     "16,187,916",                     # v6 asset bytes; v7 is 20,607,678
-    "Foundry 1,762",                  # Foundry is 1,942/0/0
+    "Foundry 1,762",                  # Foundry is 1,954/0/0
     "SDK 351/351",                    # SDK is 780/780
     "app 747/747",                    # app is 1,470/1,470
     "757/757",                        # SDK is 780/780 (A-Z audit S2)
@@ -109,27 +109,31 @@ STALE = [
     "Two production topologies",      # five testnet topologies deployed
     "Two topologies are live",        # five topologies deployed
     "Nothing here has been submitted, emailed, uploaded, or hosted",  # hosted demo/demo v8/npm are live
-    "780/780",                         # SDK is 808/808 (bug hunt 2026-12-12)
+    "780/780",                         # SDK is 814/814 (bundler proof 2026-12-13)
     "1,470/1,470",                     # app is 1,523/1,523 (bug hunt)
     "docs now cite 1,470",             # docs cite 1,523 (cinematic)
     "1,492/1,492",                     # app is 1,523/1,523 (modern +3, cinematic +28)
-    "current Foundry 1,908",           # Foundry is 1,942/0/0 (lifecycle)
-    "1,912/0/0",                      # Foundry is 1,942/0/0 (native-sponsor lifecycle)
+    "current Foundry 1,908",           # Foundry is 1,954/0/0 (lifecycle)
+    "1,912/0/0",                      # Foundry is 1,954/0/0 (native-sponsor lifecycle)
     "published v0.1.28; previous v0.1.27 suite was 766",  # v0.1.29 published; v0.1.28 suite was 780
     "v0.1.29 staged",                  # v0.1.29 published 2026-12-12
     "published latest v0.1.28",        # npm latest is v0.1.29
     "gaspass-sdk@0.1.28` published",   # npm latest is v0.1.29
     "gaspass-sdk` v0.1.28",            # npm latest is v0.1.29
-    "1,523/1,523",                     # app is 1,696/1,696 (A-Z S2, +13 checks)
-    "docs now cite 1,523",             # docs cite 1,696 (A-Z S2)
+    "1,523/1,523",                     # app is 1,715/1,715 (A-Z S2, +13 checks)
+    "docs now cite 1,523",             # docs cite 1,715 (A-Z S2)
     "no reply yet",                    # organizer reply received 2026-12-12
     "no organizer reply had been received",  # ditto
     "address-reply email drafted not sent",  # sent 2026-12-12 22:42 Asia/Dhaka
     "R-23 remains OPEN and",           # CLOSED closure unit only; legacy OPEN-but-unarmed (not the correct OPEN-but-unarmed phrasing)
     "nothing submitted/registered/emailed",  # address/funding email sent 2026-12-12
-    "1,683/1,683",                    # app is 1,696/1,696 (A-Z audit S2 retry)
+    "1,683/1,683",                    # app is 1,715/1,715 (A-Z audit S2 retry)
     "325 exports",                    # API reference is 326 exports (A-Z S2)
     "136 files",                      # bundle is 137 files (native-sponsor record added)
+    "Foundry 1,942/0/0, SDK 814",     # current Foundry is 1,954/0/0 (QuotaMaximalConfig +12, 2026-12-13); recording-time line cites SDK 808
+    "SDK 814/814, app 1,696",         # current app is 1,715/1,715 (detectorFeed +19, 2026-12-13)
+    "1,942 passed",                   # current Foundry is 1,954 passed (2026-12-13)
+    "docs now cite 1,696",            # docs cite 1,715 (2026-12-13 integration recount)
 ]
 
 # R-23 token is judge-doc only: dated bundle evidence records legitimately

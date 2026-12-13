@@ -102,7 +102,7 @@ export function FirstScreenProof({
         <div>
           <dt className="editorial-eyebrow"> Honest limits</dt>
           <dd>
-            <strong>R-23 closed on closure unit only · streams OFF on dashboard-read units · QuotaEngine advisory-only</strong>
+            <strong>R-23 closed on closure unit only · streams OFF on dashboard-read units · QuotaEngine advisory-only on live units (fix in-repo, not deployed)</strong>
             <span>
               No production-ready claim. <a href="#/proof?tab=limitations">Full list →</a>
             </span>

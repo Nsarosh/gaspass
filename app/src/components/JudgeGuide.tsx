@@ -306,15 +306,16 @@ export function FaqSearch() {
                       <Icon name="chevron-down" size={15} />
                     </span>
                   </button>
-                  {open ? (
-                    <div id={`faq-panel-${entry.id}`} className="faq-answer">
-                      <p>{entry.answer}</p>
-                      <p className="secondary text-125">
-                        Full answer: <code className="mono">{entry.source}</code> in the
-                        repository.
-                      </p>
-                    </div>
-                  ) : null}
+                  {/* Panel always mounted (hidden when closed) so the
+                      button's aria-controls never dangles — keyboard
+                      audit 2026-12-13 flagged 17 dangling IDREFs. */}
+                  <div id={`faq-panel-${entry.id}`} className="faq-answer" hidden={!open}>
+                    <p>{entry.answer}</p>
+                    <p className="secondary text-125">
+                      Full answer: <code className="mono">{entry.source}</code> in the
+                      repository.
+                    </p>
+                  </div>
                 </li>
               );
             })}

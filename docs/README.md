@@ -18,7 +18,7 @@ moved: bundle paths and existing links keep working.
 4. [`QUICKSTART.md`](QUICKSTART.md) — `./judge-repro.sh`, offline
    quickstart, full-suite commands (§3).
 5. [`LIMITATIONS.md`](LIMITATIONS.md) — one-page honest limits
-   (R-23 closed-scoped — closure unit only, legacy OPEN-unarmed; QuotaEngine advisory-only, proof-unit
+   (R-23 closed-scoped — closure unit only, legacy OPEN-unarmed; QuotaEngine maximal fixed in-repo/not deployed, proof-unit
    scope, S1-02/03/04 not live).
 6. [`FAQ.md`](FAQ.md) · [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md)
    (demo v8 status, 2:47) ·

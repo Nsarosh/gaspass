@@ -7,6 +7,17 @@ below points at the primary record that carries it. If this manual and
 a primary record ever disagree, the primary record wins and the manual
 is the bug.
 
+**Honest labels up front.** GasPass has **no independent external
+audit** — the audits in this repo are agent/model audits, labelled as
+such (see `AUDIT_READY_PACK.md`, `AUDIT_SUBSTITUTE_S3_2026-12-13.md`,
+and `LIMITATIONS.md` item 8). The dashboard has had automated axe-core
+and keyboard-navigation audits (`app/scripts/a11y-audit.mjs`,
+`app/scripts/keyboard-audit.mjs` — keyboard: 18 routes, 0 findings
+after fixes), but **no real screen-reader session** (NVDA/JAWS/
+VoiceOver) has been run. Test counts below are a dated snapshot
+(2026-12-13 integration recount), not a proof of absence of bugs.
+Nothing in this manual needs a wallet, a key, or a transaction.
+
 Repository: https://github.com/Nsarosh/gaspass (`main`, MIT) ·
 Chain: Pharos Atlantic testnet, chain ID **688689** ·
 Hosted read-only demo: https://nsarosh.github.io/gaspass/ ·
@@ -84,13 +95,23 @@ Atlantic reads; RPC failure renders NOT CONNECTED / UNKNOWN, never
 fake live; DEMO data is labelled on every screen),
 `docs/ARCHITECTURE_OVERVIEW.md`, and README §"Deployment and live
 proof". Check the trust labelling with your own eyes: LIVE appears
-only where a value was actually read.
+only where a value was actually read. Read the demo correctly: the
+four trust axes (environment / RPC connection / configured-address
+check / historical verified deployment record) are kept separate on
+purpose — a green axis never implies the others; the proof strip
+recomputes the I1 identity (realised + unspent reserve = settled)
+in-browser from recorded evidence and performs no chain write;
+screenshots are dated captures, labelled HISTORICAL where they no
+longer match the current UI (`SCREENSHOTS.md` is the inventory);
+demo-video counts are recording-time counts (HEAD `23c0949`:
+Foundry 1,942/0/0, SDK 808/808, app 1,696/1,696), never current.
 
 ### 60 minutes
 
 The 15-minute path, plus the full suites (`docs/QUICKSTART.md` §3 —
-Foundry 1,942/0/0, SDK 808/808, app 1,696/1,696, detector 420/420,
-intelligence 59/59, monitor 72/72 at the 2026-12-12 recount), the
+Foundry 1,954/0/0, SDK 814/814, app 1,715/1,715, detector 420/420,
+intelligence 59/59, monitor 72/72 at the 2026-12-13 integration
+recount), the
 `evidence/` packs, and `docs/THREAT_MODEL.md`. Claim-to-source mapping:
 `EVIDENCE_PACK_INDEX.md`; criterion-by-criterion map:
 `docs/EVALUATOR_CHECKLIST.md`.
@@ -157,7 +178,9 @@ identities offline.
   authorization, quota/budget ledgers), `GasPassPaymaster` + library
   (declared-gas bound, validation, postOp settlement),
   `QuotaEngine` (15 hierarchical quota dimensions, reservations,
-  freeze — maximal configuration advisory-only, §5),
+  freeze — maximal-configuration deadlock fixed in-repo
+  2026-12-13, **not deployed**, so maximal config on the live units
+  remains advisory-only, §5.3),
   `ScopedAuthorization` (EIP-712 grants bound per operation),
   `SelfDefendingController` (rate limits, caps, circuit breaker),
   `SponsorshipReservation`, `GasPassNFT`, `GasStreamController`
@@ -166,10 +189,14 @@ identities offline.
 - **SDK** (`sdk/`, npm `gaspass-sdk`): preflight CLI,
   simulate/explain/reconcile, init/activate/execute, inspector.
   Never takes a raw private key. `execute()` needs a self-hosted
-  bundler URL — none is invented for you.
+  bundler URL — none is invented for you; it is proven end to end
+  against a local bundler shim with real on-chain receipts
+  (`docs/BUNDLER.md` §10), which is LOCAL proof, not live transport.
 - **Dashboard** (`app/`): read-only; LIVE/DEMO/UNKNOWN trust labels;
   the AI Intelligence screen scans Atlantic events in-browser over a
-  bounded 10,000-block window (browser-local, §5).
+  bounded 10,000-block window (browser-local by default, compact v2
+  checkpoint; optional operator indexer checkpoint seam, none
+  hosted, §5.6).
 - **Detector** (`detector/`): read-only Python detector + monitor;
   never transacts; risk scores are deterministic rule outputs, not
   calibrated probabilities (no labelled attack corpus exists).
@@ -189,26 +216,43 @@ submission to:
 2. **MED-1 accepted bound.** No per-policy escrow; a compromised
    sponsor can drain its own policy's deposit. Per-policy units
    confine the blast radius; the bound is owner-accepted, not fixed.
-3. **QuotaEngine maximal config is advisory-only.** All 15 dimensions
-   at once exceed validation stipends (`check()` 105,686 > 60,000
-   gas; first-write `consume` 243,636 > 150,000) and would deadlock
-   if wired as enforcing. Realistic configurations enforce
-   (`check()` 57,109 / 60,000 — thin margin, monitored).
-4. **No bundler.** Live proof is direct `handleOps`; bundler
-   transport is local/mock-proven only. No public Atlantic bundler
-   exists to prove against.
+3. **QuotaEngine maximal config: fixed in-repo, NOT deployed.** The
+   15-dimension deadlock (old `check()` 105,686 > 60,000 stipend;
+   first-write `consume` 243,636 > 150,000) is closed in-repo
+   (2026-12-13: sentinel warm-up, reservations-never flag, measured
+   stipend raises; maximal `check()` 111,476 reservation mode /
+   95,532 never mode, first-write `consume` ~122k; pinned by
+   `tests/regression/QuotaMaximalConfig.t.sol`, 12 tests). The live
+   Atlantic units predate the fix, so maximal configuration there
+   remains advisory-only / fail-closed until an owner-approved
+   redeploy. Do not credit maximal enforcement live.
+4. **No public bundler.** Live proof is direct `handleOps`.
+   `execute()` is proven end to end (identity → estimate → reserve →
+   sign → send → receipt) against a local self-hosted bundler shim
+   on anvil whose receipts are built from the real
+   `UserOperationEvent` and cross-checked on-chain
+   (`docs/BUNDLER.md` §10) — LOCAL proof. The shim is not
+   Rundler/Alto (no mempool/ERC-7562 simulation, fixed-limit
+   estimation) and refuses non-anvil chains; no live/public bundler
+   was contacted, and none exists for Atlantic to prove against.
 5. **Native sponsorship not live.** Sponsor deployed, cap set,
    locked balance 0, organizer funding pending. Parity evidence
    only; funding state UNKNOWN until funded on-chain.
-6. **Detector feed is browser-local and bounded.** 10,000-block
-   in-browser `eth_getLogs` window, localStorage cursor, UNKNOWN on
-   RPC failure or empty window. The Python monitor daemon is
-   operator-run; there is no hosted service or indexer, and snapshot
-   figures elsewhere are dated and labelled.
-7. **No external audit.** Agent/model audits + a real Slither run,
-   triaged in-repo. Green suites are reproducibility evidence, not a
-   security proof. Timelock is undeployed; single-operator interim
-   is disclosed.
+6. **Detector feed is browser-local by default and bounded.**
+   10,000-block in-browser `eth_getLogs` window, compact v2
+   localStorage checkpoint (4,000-event/1.5M-char bound), UNKNOWN on
+   RPC failure or empty window. An optional operator indexer
+   checkpoint seam exists (`VITE_DETECTOR_INDEXER_URL`:
+   hash-verified, emitter-allowlisted, completeness labelled
+   indexer-attested, RPC fallback) — **none is hosted**, and the
+   hosted demo does not configure one. The Python monitor daemon is
+   operator-run; there is no hosted service, and snapshot figures
+   elsewhere are dated and labelled.
+7. **No external audit, no screen-reader session.** Agent/model
+   audits + a real Slither run, triaged in-repo; automated axe-core
+   and keyboard audits only (`AUDIT_SUBSTITUTE_S3_2026-12-13.md`).
+   Green suites are reproducibility evidence, not a security proof.
+   Timelock is undeployed; single-operator interim is disclosed.
 8. **AI scores are rule mappings**, not probabilities; accuracy is
    unmeasured because no labelled corpus exists. Every surface says
    so.
@@ -224,8 +268,10 @@ owner final go + live-form screenshot remain hard gates. Deadline
   Screenshots are HISTORICAL captures with date/block stated.
 - **"Streams are live."** Only on the latched R-23 closure unit.
   Everywhere else OFF, by design.
-- **"QuotaEngine enforces all 15 dimensions."** Realistic subsets
-  enforce; the maximal configuration is advisory-only (§5.3).
+- **"QuotaEngine enforces all 15 dimensions live."** The maximal
+  deadlock is fixed and test-pinned in-repo only; live units still
+  carry the old stipends, so maximal config there remains
+  advisory-only until a redeploy (§5.3).
 - **"Native willPay is live."** Deployed and parity-proven; not
   funded, not live sponsorship (§5.5).
 - **"The dashboard is a health guarantee."** It is a read-only view;

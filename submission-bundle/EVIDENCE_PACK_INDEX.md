@@ -28,7 +28,7 @@ tree; they are listed so every claim can be traced to its source.
 | `reports/FINAL_COMPETITIVE_AUDIT.md`, `reports/DAILY_PROGRESS.md` | Phase 8.5.86 competitive audit + Sessions 1–4 daily progress |
 | `docs/PHAROS_COMPATIBILITY.md` | Compatibility research, corrected 8.5.87: ChallengeSponsor requirement is real (see its correction banner) |
 | `docs/EVALUATOR_CHECKLIST.md` | Criterion-by-criterion evidence map + 5-minute judge path (Phase 8.5.97) |
-| `docs/LIMITATIONS.md` | One-page limitations: impact / mitigation / why the submitted configuration stands (incl. R-23 closed-scoped, QuotaEngine advisory-only, native adapter deployed parity-only, target call direct-handleOps only) |
+| `docs/LIMITATIONS.md` | One-page limitations: impact / mitigation / why the submitted configuration stands (incl. R-23 closed-scoped, QuotaEngine maximal fixed in-repo/not deployed, native adapter deployed parity-only, target call direct-handleOps only) |
 | `docs/FAQ.md` | Evaluator FAQ (demo v8 release, counts, limitations, deadline status) |
 | `evidence/claims.json` + `scripts/verify-claims.mjs` | Prediction→receipt→wei reframing of existing kata/op evidence (14 claims, offline verifier, honest native boundary) |
 | `docs/WILLPAY_PREVIEW_MATRIX.md` + `scripts/willpay-preview-matrix.mjs` | Exact-edge eth_call preview matrix for deployed willPay ledger (offline re-derivation; --rpc read-only) |
@@ -96,7 +96,7 @@ preserved as history, not rewritten.
 |---|---|
 | `UI_DESIGN_SYSTEM.md` | Design system, light + dark themes |
 | `ACCESSIBILITY_REPORT.md` | WCAG 2.2 AA assessment (contrast recomputation; no screen-reader session) |
-| `UI_TEST_REPORT.md` | UI test report (historical counts; current app battery is 1,696/1,696) |
+| `UI_TEST_REPORT.md` | UI test report (historical counts; current app battery is 1,715/1,715) |
 | `DASHBOARD_GUIDE.md`, `app/DASHBOARD_GUIDE.md` | Dashboard guide incl. live UserOps and verification figures |
 | `FRONTEND_ARCHITECTURE.md`, `COMPONENT_INVENTORY.md` | Frontend structure and component inventory |
 | `app/README.md` | App overview |
@@ -129,8 +129,8 @@ preserved as history, not rewritten.
 ## Consistency state at HEAD (2026-12-11; supersedes the
 Phase 8.5.97 / 8.5.96 / 8.5.89 states)
 
-- Foundry `forge test`: **1,942 passed / 0 failed / 0 skipped (1,942)**,
-  123 suites, exit 0 — fully green (1,680 before the 2026-12-12 gap
+- Foundry `forge test`: **1,954 passed / 0 failed / 0 skipped (1,954)**,
+  124 suites, exit 0 — fully green (1,680 before the 2026-12-12 gap
   work; +34 Gap 4 GasPassNativeSponsor tests, +48 Gap 2 R-23/streams
   hardening tests). Phase 8.5.96 fixed all 56 former
   (1,527), Phase 8.5.97 added 35 native-adapter tests and the
@@ -149,12 +149,12 @@ Phase 8.5.97 / 8.5.96 / 8.5.89 states)
 - Hardening (8.5.84, agent audit — not independent external): **42
   findings, 34 fixed, 0 CRITICAL / 5 HIGH**; one mitigated with harness
   deferred, seven deferred/informational. MED-1 B-1:1 accepted and
-  QuotaEngine advisory-only stand (owner decisions). Realistic
+  QuotaEngine maximal fix is in-repo only, not deployed (live advisory-only). Realistic
   `check()` **57,109 gas / 2,891 margin**. R-23 CLOSED on the closure unit only (legacy residual). Ship gates
   last re-evaluated 8.5.80: **5 PASS / 3 PARTIAL / 0 OPEN**; readiness
   then **6 PASS / 0 FAIL / 3 PARTIAL / 2 PASS-with-note** (not re-scored
   at HEAD).
-- App tests: **1,696/1,696** (29 suites; recount in
+- App tests: **1,715/1,715** (29 suites; recount in
   `SUBMISSION_PROOF.md` §6),
   typecheck exit 0,
   build exit 0, WCAG 2.2 AA PASS; 23 overhaul + 6 final screenshots.
@@ -176,7 +176,7 @@ Phase 8.5.97 / 8.5.96 / 8.5.89 states)
   `docs/submission/FULL_STACK_REDEPLOY_PLAN.md` §8; no 'clean' claim.
   CI workflow (`.github/workflows/ci.yml`, 6 jobs: SDK, judge repro,
   app, clone-smoke, detector+monitor+adversarial, Foundry exact green
-  gate ≥1,942/0/0; ABI-drift + coverage manifest, contract-size,
+  gate ≥1,954/0/0; ABI-drift + coverage manifest, contract-size,
   CSP exact-directive, evidence-index and adversarial-baseline
   gates; actions SHA-pinned) — badge in
   `README.md` reflects the latest `main` run; public repo live at

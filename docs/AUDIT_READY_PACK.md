@@ -25,7 +25,7 @@ Authoritative records in `deployments/`:
 
 - `docs/THREAT_MODEL.md` (STRIDE + attack trees), `docs/LIMITATIONS.md`
   (numbered, honest: R-23 CLOSED on the closure unit only, OPEN-but-unarmed on old units with streams OFF, MED-1 B-1:1 accepted,
-  QuotaEngine fully-configured advisory-only, bundler transport local/mock
+  QuotaEngine maximal fixed in-repo/not deployed, bundler transport local-shim-proven
   proven only, native willPay live sponsorship organizer-gated).
 - `docs/STATIC_ANALYSIS_REPORT.md` — Slither 0.11.6 triage, dependency-audit
   status unverified (npm audit 403 in this environment).

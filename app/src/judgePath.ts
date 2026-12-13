@@ -110,7 +110,7 @@ export const JUDGE_STEPS: readonly JudgeStep[] = [
     detail:
       'docs/LIMITATIONS.md and docs/EVALUATOR_CHECKLIST.md map every claim to its evidence file, hash, or command.',
     notProven:
-      'No production-ready claim: R-23 closed on the closure unit only (legacy OPEN-unarmed), streams OFF on dashboard-read units, QuotaEngine advisory-only, detector feed browser-local/bounded on Sponsor/AI screens only (no hosted backend/indexer/background monitor; D2 episodes unavailable), agent audits only.',
+      'No production-ready claim: R-23 closed on the closure unit only (legacy OPEN-unarmed), streams OFF on dashboard-read units, QuotaEngine advisory-only on live units (fix in-repo, not deployed), detector feed browser-local/bounded on Sponsor/AI screens only (no hosted backend/indexer/background monitor; D2 episodes unavailable), agent audits only.',
     href: `${REPO}/docs/LIMITATIONS.md`,
     linkLabel: 'LIMITATIONS.md',
     external: true,
@@ -133,9 +133,9 @@ export const LIMITATIONS_SUMMARY: readonly LimitationRow[] = [
     detail: 'Streams are ON only on the R-23 closure unit; the singleton/unit/proof units this dashboard reads keep streams OFF and settle from base quota.',
   },
   {
-    title: 'QuotaEngine advisory-only',
+    title: 'QuotaEngine advisory-only on live units',
     detail:
-      'Owner decision: the fully-configured engine is not validated in the validation path (gas stipends); quota figures come from registry/paymaster reads.',
+      'Maximal deadlock maximal deadlock fixed in-repo 2026-12-13, not deployed; on live units the fully-configured engine is not validated in the validation path (old gas stipends); quota figures come from registry/paymaster reads.',
   },
   {
     title: 'No indexer, no bundler claim',
