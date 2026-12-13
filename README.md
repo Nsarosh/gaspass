@@ -14,6 +14,23 @@ under per-policy caps, quota dimensions, reservations, and a
 self-defending controller, with reserve-inclusive postOp accounting
 that an evaluator can verify wei-exactly, offline.
 
+> **60-second judge box (start here).**
+> - **Live demo (read-only, no wallet):** https://nsarosh.github.io/gaspass/
+> - **Preflight, no clone:** `npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02`
+>   → Decision 0 (accept); `--quota-pros 0` → Decision 9 (reject). Sends nothing.
+> - **Reproduce claims offline:** `./judge-repro.sh` (fresh clone; honest PASS/FAIL).
+> - **Limits first:** `docs/LIMITATIONS.md` — what is *not* proven, stated plainly.
+>   Field positioning (own assessment, labelled as such): `docs/COMPETITOR_POSITIONING.md`.
+> - **Native / organizer status (2026-12-13):** organizer reply received
+>   2026-12-12; native sponsor `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`
+>   deployed with SponsorRegistry cap 10 gwei, locked balance 0, organizer
+>   funding pending — funding state **UNKNOWN** until the organizers fund it;
+>   no live native type-`0x53` sponsorship is claimed.
+> - **What works today without a bundler:** preflight CLI, SDK
+>   simulate/explain/reconcile, hosted live-read dashboard, and the five live
+>   UserOps proven via direct `EntryPoint.handleOps`. Bundler transport is
+>   local/mock-proven only — no public Atlantic bundler exists.
+
 **Foundry 1,942 · SDK 808 · app 1,523 · detector 420 · intelligence 59 ·
 monitor 72** (all green 2026-12-12, daily improve round recount;
 later docs-only commits do not move these counts) · **`./judge-repro.sh`**
@@ -49,7 +66,7 @@ on the latched closure unit only, residual on legacy units disclosed.
 Reviewer shortcut: criterion → command → expected result is tabulated in
 `docs/EVALUATOR_CHECKLIST.md`; limits first in `docs/LIMITATIONS.md`.
 
-[![GasPass Overview dashboard — Frost Blue, live chain reads](app/docs/screenshots/frost-live-overview-dark.png)](https://nsarosh.github.io/gaspass/)
+[![GasPass Overview dashboard — HISTORICAL capture 2026-12-12, Frost Blue, live chain reads at capture time](app/docs/screenshots/frost-live-overview-dark.png)](https://nsarosh.github.io/gaspass/)
 
 **Verify first, in one command** — from a fresh clone, at the repo
 root: `./judge-repro.sh` (Node ≥ 20.19; installs SDK dependencies once
@@ -59,7 +76,7 @@ preflight test subset, and the recorded Decision-parity cases, with
 an honest PASS/FAIL verdict and non-zero exit on any failure; no
 wallet, signing, secrets, or transaction). Or just the quickstart:
 `npm --prefix sdk run example:quickstart`. SDK published on npm:
-[`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk) v0.1.28
+[`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk) v0.1.29
 (`npm install gaspass-sdk`; preflight CLI `npx gaspass-sdk`;
 release history in `sdk/CHANGELOG.md`). SDK export index:
 `sdk/API_REFERENCE.md` (generated, 325 exports).
@@ -73,7 +90,7 @@ Preflight-guard CLI demo:
 `docs/ARCHITECTURE_OVERVIEW.md`.
 Demo video v7 (2:47, 1080p60, captioned, synthesized sound, no
 voiceover; recording counts current at HEAD `197068b` — Foundry
-1,891/0/0, SDK 517/517, app 1,099/1,099, npm `gaspass-sdk` v0.1.5;
+1,891/0/0, SDK 517/517, app 1,099/1,099, npm `gaspass-sdk` v0.1.5 (recording-time counts);
 EIP-5792 `wallet_sendCalls` helper, explainable sponsor-risk
 indicators, Developer Playground (labelled simulation), agent-scoped
 sponsorship, R-23 closed-scoped): [https://github.com/Nsarosh/gaspass/releases/tag/demo-v7](https://github.com/Nsarosh/gaspass/releases/tag/demo-v7)
@@ -124,7 +141,7 @@ points. Start from this README, `docs/EVALUATOR_CHECKLIST.md`,
 `EVIDENCE_PACK_INDEX.md`; `docs/README.md` indexes the `docs/` folder.
 Nothing needs to be moved or renamed for evaluation.
 
-*Dashboard capture above, not current state (2026-12-12, Frost Blue `#4BC4DE` × Deep
+*HISTORICAL dashboard capture above, not current state (captured 2026-12-12, Frost Blue `#4BC4DE` × Deep
 Graphite — see `docs/SCREENSHOTS.md` for the full inventory): Overview
 against live Atlantic chain reads at block 34,441,689 (local production
 build of this repo reading the public Atlantic RPC read-only; the hosted
@@ -383,7 +400,7 @@ extensions, labelled as such. "willPay" is GasPass terminology, not a
 published Pharos interface, and the adapter claims no official
 interface. It holds no funds and pays no gas — it is the policy gate a
 sponsor/relayer/preflight consults before submitting a type-`0x53`
-transaction. **Deployed 2026-12-11 (Option B): `GasPassWillPayPolicy` is deployed on Pharos Atlantic (688689) at `0x044636D5c9C8c1d8061FACBBa4722183f3242DfA` (deploy tx `0xec7dd2426b6024189063290e5fea39c63e149254ace9d0cb5289cb3557ebcb9c`, block 34,422,035, code 6,438 B) as an **own-funded, self-administered policy ledger**: its budgets are accounting units granted by its owner; the contract holds no funds and pays no gas. Boundary checks against it demonstrate Decision 0/8/9 **parity of policy behaviour** only. This does **not** claim live native type-0x53 sponsorship through GasPass: payer registration and locked-balance funding in SponsorRegistry are organizer-gated (~200 PROS water level) and were not performed. ABI mismatch, stated plainly: our `checkPayment(address,address,bytes4,uint256,uint256) -> Decision` differs from ChallengeSponsor's `checkPayment(PaymentContext) -> (uint8,uint256,uint256)`; if the protocol calls the payer contract, this adapter as-is cannot answer. Full record: `evidence/native-willpay-adapter/`.**
+transaction. **Deployed 2026-12-11 (Option B): `GasPassWillPayPolicy` is deployed on Pharos Atlantic (688689) at `0x044636D5c9C8c1d8061FACBBa4722183f3242DfA` (deploy tx `0xec7dd2426b6024189063290e5fea39c63e149254ace9d0cb5289cb3557ebcb9c`, block 34,422,035, code 6,438 B) as an **own-funded, self-administered policy ledger**: its budgets are accounting units granted by its owner; the contract holds no funds and pays no gas. Boundary checks against it demonstrate Decision 0/8/9 **parity of policy behaviour** only. This does **not** claim live native type-0x53 sponsorship through GasPass: payer registration and locked-balance funding in SponsorRegistry are organizer-gated (~200 PROS water level); organizer reply received 2026-12-12, lifecycle sponsor `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` deployed with registry cap 10 gwei and locked balance 0, organizer funding pending (funding state UNKNOWN). ABI mismatch, stated plainly: our `checkPayment(address,address,bytes4,uint256,uint256) -> Decision` differs from ChallengeSponsor's `checkPayment(PaymentContext) -> (uint8,uint256,uint256)`; if the protocol calls the payer contract, this adapter as-is cannot answer. Full record: `evidence/native-willpay-adapter/`.**
 Boundary checks 6/6 matched prediction (Decision 0 exact-edge; 9
 over-edge, shortfall exactly 100,000 wei; 8 at gasLimit 300,001; 9
 zero-budget), and one consume (remaining 0.02 -> 0.01985) +
@@ -684,8 +701,11 @@ Reproduce: `python3 -m unittest discover -s detector/tests`,
 - **Native willPay adapter deployed as a policy ledger only**
   (`0x044636D5c9C8c1d8061FACBBa4722183f3242DfA`): holds no funds, pays
   no gas, Decision 0/8/9 parity only, no live native type-0x53
-  sponsorship claimed; organizer-gated funding not performed and the
-  ABI differs from ChallengeSponsor's (see
+  sponsorship claimed; organizer reply received 2026-12-12 and the
+  registration-ready sponsor `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`
+  deployed with registry cap 10 gwei and locked balance 0 — organizer
+  funding pending (funding state UNKNOWN), so live native sponsorship
+  remains unproven; the ABI differs from ChallengeSponsor's (see
   `docs/NATIVE_WILLPAY_ADAPTER.md`,
   `evidence/native-willpay-adapter/`).
 - **Public repo live: https://github.com/Nsarosh/gaspass** (`main`, MIT; clean-clone gate
@@ -701,8 +721,11 @@ Reproduce: `python3 -m unittest discover -s detector/tests`,
   Key rotation remains the owner's outstanding action.
 - Submission route/deadline: owner-confirmed binding deadline
   **19 Dec 2026 21:59 Asia/Dhaka** (guide campaign window ends 17 Dec;
-  plan ready 15 Dec, submit 18 Dec with 19 Dec buffer); registration/
-  track status unconfirmed (`SUBMISSION_ROUTE_AND_READINESS.md`).
+  plan ready 15 Dec, submit 18 Dec with 19 Dec buffer); organizer reply
+  received 2026-12-12 (cohort active, Track 1 lifecycle-sponsor path);
+  sponsor deployed and address + funding request sent the same day,
+  organizer funding pending (UNKNOWN); final registration/submission not
+  yet sent (`SUBMISSION_ROUTE_AND_READINESS.md`).
 
 Full list with sources: `SUBMISSION_README.md` ("Honest limitations").
 One-page version (limitation / impact / mitigation / why the submitted

@@ -1,0 +1,107 @@
+#!/usr/bin/env node
+/**
+ * check-doc-consistency.mjs — guard the evaluator-facing docs against
+ * the staleness class found in the 2026-12-13 A-Z audit (S1):
+ *   - README / docs/LIMITATIONS.md must cite the current sdk/package.json
+ *     version, and any other `gaspass-sdk vX.Y.Z` mention must sit on a
+ *     line explicitly marked historical/recording-time;
+ *   - stale organizer-status phrases ("no reply", "funding was not
+ *     performed", …) must not reappear — the organizer reply was
+ *     received 2026-12-12 and funding is pending (UNKNOWN);
+ *   - the README screenshot caption must be labelled HISTORICAL with a
+ *     capture date, never presented as current state;
+ *   - the 60-second judge box and the native sponsor address + funding
+ *     UNKNOWN status must be present in README and LIMITATIONS.
+ *
+ * Usage: node scripts/check-doc-consistency.mjs
+ * Exit 0 = consistent; exit 1 = problems listed on stderr.
+ * Tests: node --test scripts/check-doc-consistency.test.mjs
+ */
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const SPONSOR = '0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3';
+const STALE_PHRASES = [
+  'no reply',
+  'registration, or funding yet',
+  'funding was not performed',
+  'funding not performed',
+  'were not performed',
+];
+const HISTORICAL_LINE = /historical|recording|demo v\d|197068b/i;
+
+/** Pure check over document texts; returns a list of problem strings. */
+export function checkDocs({ readme, limitations, sdkVersion }) {
+  const problems = [];
+  const docs = [
+    ['README.md', readme],
+    ['docs/LIMITATIONS.md', limitations],
+  ];
+  for (const [name, text] of docs) {
+    if (!text.includes(`v${sdkVersion}`)) {
+      problems.push(`${name}: current sdk version v${sdkVersion} not cited`);
+    }
+    for (const line of text.split('\n')) {
+      for (const m of line.matchAll(/gaspass-sdk`?(?:\]\([^)]*\))?\s+v(\d+\.\d+\.\d+)/g)) {
+        if (m[1] !== sdkVersion && !HISTORICAL_LINE.test(line)) {
+          problems.push(
+            `${name}: stale gaspass-sdk v${m[1]} (current v${sdkVersion}) ` +
+              `on a line not marked historical: ${line.trim().slice(0, 100)}`,
+          );
+        }
+      }
+      // Bare "npm published vX.Y.Z" style mentions are current claims too.
+      for (const m of line.matchAll(/npm published v(\d+\.\d+\.\d+)/g)) {
+        if (m[1] !== sdkVersion) {
+          problems.push(`${name}: "npm published v${m[1]}" != current v${sdkVersion}`);
+        }
+      }
+    }
+    const lower = text.toLowerCase();
+    for (const phrase of STALE_PHRASES) {
+      if (lower.includes(phrase)) {
+        problems.push(`${name}: stale organizer-status phrase "${phrase}" present`);
+      }
+    }
+    if (!text.includes(SPONSOR)) {
+      problems.push(`${name}: native sponsor ${SPONSOR} not cited`);
+    }
+    if (!/funding pending/i.test(text) || !text.includes('UNKNOWN')) {
+      problems.push(`${name}: organizer funding pending/UNKNOWN status missing`);
+    }
+    if (!/organizer reply received 2026-12-12/i.test(text)) {
+      problems.push(`${name}: "organizer reply received 2026-12-12" status missing`);
+    }
+  }
+  if (!readme.includes('60-second judge box')) {
+    problems.push('README.md: 60-second judge box missing');
+  }
+  const caption = readme
+    .split('\n')
+    .find((l) => l.includes('Dashboard capture above') || l.includes('dashboard capture above'));
+  if (!caption || !caption.includes('HISTORICAL') || !/\d{4}-\d{2}-\d{2}/.test(caption)) {
+    problems.push('README.md: screenshot caption must be HISTORICAL with a capture date');
+  }
+  return problems;
+}
+
+const isMain =
+  process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
+if (isMain) {
+  const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+  const sdkVersion = JSON.parse(
+    readFileSync(join(root, 'sdk', 'package.json'), 'utf8'),
+  ).version;
+  const problems = checkDocs({
+    readme: readFileSync(join(root, 'README.md'), 'utf8'),
+    limitations: readFileSync(join(root, 'docs', 'LIMITATIONS.md'), 'utf8'),
+    sdkVersion,
+  });
+  if (problems.length > 0) {
+    console.error('doc-consistency FAIL:');
+    for (const p of problems) console.error(`  - ${p}`);
+    process.exit(1);
+  }
+  console.log(`doc-consistency PASS (sdk v${sdkVersion}, README + LIMITATIONS)`);
+}
