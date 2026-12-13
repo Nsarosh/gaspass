@@ -8,7 +8,8 @@
  *  - text and badge pairs meet WCAG 2.2 AA in both themes, including
  *    the two pairs that previously failed (AI tag text on an elevated
  *    soft tint, 4.30:1; white on the danger fill, 3.06:1);
- *  - no gradients, backdrop blur or glow shadows creep back in;
+ *  - no gradients beyond the Neon Orchard signature token, no
+ *    backdrop blur or glow shadows creep back in;
  *  - data labels stay sentence case (uppercase is reserved for
  *    display titles, eyebrows, the sidebar contents
  *    list, table heads and the mode stamp);
@@ -115,7 +116,21 @@ for (const [name, t] of [['dark', dark], ['light', light]] as const) {
 }
 
 /* Flat surfaces only. */
-check('only the instrument ground gradient, no linear/conic', !/(linear|conic)-gradient\(/.test(css) && (css.match(/radial-gradient\(/g) ?? []).length <= 2);
+check('only the Neon Orchard signature gradient + instrument ground',
+  (css.match(/linear-gradient\(/g) ?? []).length === 2 &&
+  !/conic-gradient\(/.test(css) &&
+  (css.match(/radial-gradient\(/g) ?? []).length <= 2 &&
+  dark['--gradient-brand'] === 'linear-gradient(90deg,#a3e635,#e879f9,#38bdf8)' &&
+  light['--gradient-brand'] === dark['--gradient-brand']);
+for (const stop of ['#a3e635', '#e879f9', '#38bdf8']) {
+  check(`on-gradient ink on ${stop} >= 4.5:1`,
+    ratio(dark['--on-gradient'], stop) >= 4.5 &&
+    ratio(light['--on-gradient'], stop) >= 4.5);
+}
+check('accent-lime carries text AA in both themes',
+  ratio(dark['--accent-lime'], dark['--surface']) >= 4.5 &&
+  ratio(light['--accent-lime'], light['--surface']) >= 4.5 &&
+  ratio(light['--accent-lime'], light['--bg']) >= 4.5);
 check('backdrop blur only on translucent instrument cards', (css.match(/backdrop-filter:blur\(10px\)/g) ?? []).length >= 1 && !/backdrop-filter:blur\((1[1-9]|[2-9]\d)px\)/.test(css));
 check('no glow shadows (zero-offset coloured blur)',
   !/box-shadow:[^;]*\b0 0 (1[0-9]|[2-9]\d)px/.test(css));
@@ -176,13 +191,14 @@ check('no serif face in the stylesheet',
   !/--font-(sans|display):[^;]*[\s,]serif[;,]/.test(css));
 check('page title uses the sans display token',
   css.includes('.page-head h1{font-family:var(--font-sans)'));
-check('Palette 4 grounds: plum dark, plum-tinted light',
-  dark['--bg'] === '#1b0f24' && dark['--surface'] === '#281638' &&
-  dark['--text'] === '#f3eafb' && dark['--brand'] === '#e879f9' &&
-  dark['--accent-blue'] === '#38bdf8' && light['--bg'] === '#f6f0fa');
-check('inverse panels flip with theme (elevated plum on plum, plum on pale)',
-  dark['--inverse-bg'] === '#331d47' && dark['--inverse-text'] === '#f3eafb' &&
-  light['--inverse-bg'] === '#1b0f24' && light['--inverse-text'] === '#f3eafb');
+check('Mixed 03 Neon Orchard grounds: violet dark, orchard-tinted light',
+  dark['--bg'] === '#140a24' && dark['--surface'] === '#211038' &&
+  dark['--sidebar'] === '#0d0618' && dark['--text'] === '#f3efff' &&
+  dark['--brand'] === '#e879f9' && dark['--accent-blue'] === '#38bdf8' &&
+  dark['--accent-lime'] === '#a3e635' && light['--bg'] === '#f7f3fc');
+check('inverse panels flip with theme (elevated violet on violet, violet on pale)',
+  dark['--inverse-bg'] === '#2e174c' && dark['--inverse-text'] === '#f3efff' &&
+  light['--inverse-bg'] === '#140a24' && light['--inverse-text'] === '#f3efff');
 for (const [name, t] of [['dark', dark], ['light', light]] as const) {
   check(`${name} inverse text on inverse bg >= 4.5:1`,
     ratio(t['--inverse-text'], t['--inverse-bg']) >= 4.5);

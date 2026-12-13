@@ -1,13 +1,14 @@
-/** Theme (Plum + Magenta dark default + plum-tinted light) and dashboard settings, persisted in
+/** Theme (Neon Orchard dark default + orchard-tinted light) and dashboard settings, persisted in
  * localStorage.
  *
  * Colour tokens live in `src/index.css`; this file owns theme state
  * only. Cinematic editorial: true black / paper white, inverse
- * panels, huge uppercase display type. Magenta (#E879F9) is the single
- * accent, rationed to the primary
- * action, active nav, focus ring and the verdict rule; links inherit
- * ink. Amber/red/green mean state only (dot + word, never dashed
- * chrome); sky appears only on AI surfaces. Light theme darkens
+ * panels, huge uppercase display type. The Neon Orchard signature
+ * gradient (lime #A3E635 -> magenta #E879F9 -> sky #38BDF8) is
+ * rationed to the primary action, active nav, editorial rule and
+ * progress fills; magenta carries brand text, sky is secondary/AI,
+ * lime is the third hue. Amber/red/green mean state only (dot +
+ * word, never dashed chrome). Light theme darkens
  * brand hues where they carry text and keeps exact hues for fills.
  * Ratios and rules:
  * app/docs/DESIGN_SYSTEM.md. The identity does not imitate Pharos
@@ -22,38 +23,40 @@ export type Theme = 'dark' | 'light';
  * token changes there, change it here too. */
 export const DESIGN_TOKENS = {
   dark: {
-    background: '#1B0F24',
-    sidebar: '#1E1129',
-    surface: '#281638',
-    elevated: '#331d47',
+    background: '#140A24',
+    sidebar: '#0D0618',
+    surface: '#211038',
+    elevated: '#2e174c',
     primaryAccent: '#E879F9',
     secondaryAccent: '#38BDF8',
+    accentLime: '#A3E635',
     mutedTeal: '#E879F9',
     warning: '#E8B45C',
     critical: '#FB7185',
     aiAccent: '#38BDF8',
     aiText: '#7DD3FC',
     onDanger: '#2B0D14',
-    primaryText: '#F3EAFB',
-    secondaryText: '#DDCFEE',
-    border: '#452A5E',
+    primaryText: '#F3EFFF',
+    secondaryText: '#DDD0F5',
+    border: '#452C6B',
   },
   light: {
-    background: '#F6F0FA',
-    sidebar: '#FBF8FD',
+    background: '#F7F3FC',
+    sidebar: '#FCFAFF',
     surface: '#FFFFFF',
     elevated: '#FFFFFF',
     primaryAccent: '#A21CAF',
     secondaryAccent: '#0369A1',
+    accentLime: '#4D7C0F',
     mutedTeal: '#0F766E',
     warning: '#92400E',
     critical: '#BE123C',
     aiAccent: '#0369A1',
     aiText: '#0369A1',
     onDanger: '#FFFFFF',
-    primaryText: '#1B0F24',
-    secondaryText: '#43265C',
-    border: '#E0D0EE',
+    primaryText: '#140A24',
+    secondaryText: '#3D2658',
+    border: '#DFD2F0',
   },
 } as const;
 
