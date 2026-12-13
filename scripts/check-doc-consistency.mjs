@@ -5,14 +5,14 @@
  *   - README / docs/LIMITATIONS.md must cite the current sdk/package.json
  *     version, and any other `gaspass-sdk vX.Y.Z` mention must sit on a
  *     line explicitly marked historical/recording-time;
- *   - stale organizer-status phrases ("no reply", "funding was not
- *     performed", …) must not reappear — the organizer reply was
- *     received 2026-12-12 and funding is pending (UNKNOWN);
+ *   - stale organizer-status phrases ("no reply", "funding pending",
+ *     "locked balance 0", …) must not reappear — organizer funding
+ *     (205 PROS) was received and live-proven 2026-12-13;
  *   - the README screenshot caption must be labelled HISTORICAL (with
  *     a capture date) or DEMO (sample data, dated/predates marker),
  *     never presented as current live state;
- *   - the 60-second judge box and the native sponsor address + funding
- *     UNKNOWN status must be present in README and LIMITATIONS.
+ *   - the 60-second judge box and the native sponsor address + funded/
+ *     live-proven status must be present in README and LIMITATIONS.
  *
  * Usage: node scripts/check-doc-consistency.mjs
  * Exit 0 = consistent; exit 1 = problems listed on stderr.
@@ -28,7 +28,9 @@ const STALE_PHRASES = [
   'registration, or funding yet',
   'funding was not performed',
   'funding not performed',
-  'were not performed',
+  'funding pending',
+  'locked balance 0',
+  'no live native',
 ];
 const HISTORICAL_LINE = /historical|recording|demo v\d|197068b/i;
 
@@ -68,8 +70,8 @@ export function checkDocs({ readme, limitations, sdkVersion }) {
     if (!text.includes(SPONSOR)) {
       problems.push(`${name}: native sponsor ${SPONSOR} not cited`);
     }
-    if (!/funding pending/i.test(text) || !text.includes('UNKNOWN')) {
-      problems.push(`${name}: organizer funding pending/UNKNOWN status missing`);
+    if (!/205 PROS/.test(text) || !/204\.999772581/.test(text) || !/live-proven|live native.*proven/i.test(text)) {
+      problems.push(`${name}: organizer funded 205 PROS / locked 204.999772581 / live-proven status missing`);
     }
     if (!/organizer reply received 2026-12-12/i.test(text)) {
       problems.push(`${name}: "organizer reply received 2026-12-12" status missing`);

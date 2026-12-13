@@ -11,11 +11,11 @@ UTC+8 (21:59 Asia/Dhaka) via https://forms.gle/MZh3wVj4VYKg8qb36;
 plan ready Tue 15 Dec, submit Fri 18 Dec with Sat 19 Dec buffer.
 Registration/track unconfirmed. See
 `SUBMISSION_ROUTE_AND_READINESS.md` and `SUBMISSION_CHECKLIST.md`.
-The submission form has not been submitted; organizer reply received 2026-12-12 and address/funding-request reply sent 2026-12-12 22:42 Asia/Dhaka, funding pending. The public repo
+The submission form has not been submitted; organizer reply received 2026-12-12 and address/funding-request reply sent 2026-12-12 22:42 Asia/Dhaka, funding received and live-proven 2026-12-13 (205 PROS, locked now 204.999772581 PROS). The public repo
 (https://github.com/Nsarosh/gaspass, `main`, MIT), hosted read-only
 demo (https://nsarosh.github.io/gaspass/), demo v9 (2:57/177 s, voiceover + captioned)
 and npm `gaspass-sdk` v0.1.30 are live (owner-approved). Current
-counts: Foundry 1,954/0/0, SDK 866/866, app 1,761/1,761, detector420/420, intelligence 59/59, monitor 72/72, claims 77/77 (16 claims).
+counts: Foundry 1,954/0/0, SDK 866/866, app 1,761/1,761, detector420/420, intelligence 59/59, monitor 72/72, claims 89/89 (19 claims).
 
 ## Start here
 
@@ -70,7 +70,7 @@ counts: Foundry 1,954/0/0, SDK 866/866, app 1,761/1,761, detector420/420, intell
   registration/track owner pack, full-stack redeploy plan, live-proof
   plan, submission-day runbook, local rehearsal preview PNG + its
   generator, and index README.
-  Preparation only — form not submitted; organizer address/funding email sent 2026-12-12 22:42 Asia/Dhaka, funding pending.
+  Preparation only — form not submitted; organizer address/funding email sent 2026-12-12 22:42 Asia/Dhaka, funding received and live-proven 2026-12-13 (205 PROS, locked now 204.999772581 PROS).
 - `evidence/challenge-sponsor/` — executed Step 2 evidence: RESULTS,
   Step 0 gate, boundary/control receipt/state JSON, reproducible
   read-only/execution/verification scripts (no secrets).
@@ -78,7 +78,7 @@ counts: Foundry 1,954/0/0, SDK 866/866, app 1,761/1,761, detector420/420, intell
   `deployments/` records (singleton `atlantic-testnet.json`,
   scoped-proof, full-stack, R-23 closure units, and
   `native-sponsor.json` — sponsor deployed 2026-12-12, locked 0,
-  funding pending) plus `DEPLOYMENT_RECORD_NOTE.md`.
+  funding received and live-proven 2026-12-13 (205 PROS, locked now 204.999772581 PROS)) plus `DEPLOYMENT_RECORD_NOTE.md`.
 - `screenshots/` — the full current set of 23 dashboard screenshots
   (dark / light / mobile, numbered 01–23), the 6 final review shots
   (`final-live-overview.png`, `final-live-security-center.png`,
@@ -104,7 +104,7 @@ as a parity-only policy ledger; Gap 4 registration-ready native
 sponsor undeployed/organizer-gated. R-23 CLOSED on the R-23 closure
 unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed
 on old units (streams OFF), residual on legacy/unlatched units.
-Bundle: 140 files (see MANIFEST.md). Demo v8 (2:47, 167 s) is the
+Bundle: 141 files (see MANIFEST.md). Demo v8 (2:47, 167 s) is the
 current demo: https://github.com/Nsarosh/gaspass/releases/tag/demo-v9
 (direct asset
 https://github.com/Nsarosh/gaspass/releases/download/demo-v9/gaspass-demo-v9.mp4);

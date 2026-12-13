@@ -205,14 +205,14 @@ run_boundary_pins() {
     'https://atlantic.pharosscan.xyz/tx/0xda5df4e6106b9a6c85d1967aa5e2b004df27b5e017eff1efb4712a4d617d520d' \
     '2,536,130' '1,119,249' '3,655,379' \
     '0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3' \
-    'Locked balance is 0' 'funding' 'UNKNOWN' \
-    'claims: 77 pass, 0 fail (16 claims)'; do
+    'Locked balance is 204.999772581 PROS' '205 PROS' '0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8' '0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992' '0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af' \
+    'claims: 89 pass, 0 fail (19 claims)'; do
     if ! grep -Fq "$pin" "$doc"; then
       echo "FAIL boundary pin missing from ${doc}: ${pin}"
       ok=1
     fi
   done
-  [ "$ok" -eq 0 ] && echo "boundary pins verified in ${doc} (A/B hashes + explorer link, I1 totals, unfunded sponsor UNKNOWN)."
+  [ "$ok" -eq 0 ] && echo "boundary pins verified in ${doc} (A/B hashes + explorer link, I1 totals, funded sponsor live-proven)."
   if command -v python3 >/dev/null 2>&1; then
     python3 scripts/check_doc_claims.py || ok=1
   else

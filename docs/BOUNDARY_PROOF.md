@@ -15,7 +15,7 @@ reproduce: [`QUICKSTART.md`](QUICKSTART.md) · full map:
 ```bash
 git clone https://github.com/Nsarosh/gaspass && cd gaspass
 ./judge-repro.sh                 # honest PASS/FAIL, exit 0 only if all pass
-node scripts/verify-claims.mjs   # claims: 77 pass, 0 fail (16 claims)
+node scripts/verify-claims.mjs   # claims: 89 pass, 0 fail (19 claims)
 ```
 
 `judge-repro.sh` needs Node ≥ 20.19; its one SDK dependency install
@@ -100,19 +100,13 @@ reconciler, never success.
 simulation, or correctness under configurations not exercised live
 (see [`LIMITATIONS.md`](LIMITATIONS.md) items 1, 3, 5, 13).
 
-## 3. Native sponsor — deployed, NOT funded (UNKNOWN)
+## 3. Native sponsor — funded 205 PROS, live-proven (2026-12-13)
 
 `GasPassNativeSponsor` is deployed at
 [`0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`](https://atlantic.pharosscan.xyz/address/0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3)
 (source verified, SponsorRegistry cap **10 gwei**, deploy cost
 0.003111988 PROS; `../evidence/native-sponsor-deploy/RESULT.md`).
-**Locked balance is 0 and organizer funding is pending — funding
-state UNKNOWN** until the locked balance is non-zero on-chain. No
-live native type-`0x53` sponsorship through GasPass is claimed; the
-deployed willPay ledger is Decision-parity evidence only
-([`LIMITATIONS.md`](LIMITATIONS.md) item 11). Re-check at review
-time with a SponsorRegistry read on any Atlantic RPC; if it is still
-0, this section is still the truth, whatever the demo shows.
+Organizer locked **205 PROS** (lock tx `0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`, block 34,574,573, from `0xad03fe9b8b61a5b8a840f092e993370e214cec6b`); grant tx `0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740`; boundary A `run(0)` type-0x53 status 0 tx `0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`; control B `run(1)` status 1 tx `0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`; sender delta 0 wei both. **Locked balance is 204.999772581 PROS** after proof, cap 10 gwei, budgets 0. Live native type-`0x53` sponsorship through GasPass IS claimed/proven; the older willPay ledger remains Decision-parity only ([`LIMITATIONS.md`](LIMITATIONS.md) item 11). Evidence `../evidence/native-sponsor-live/RESULT.md`. Demo v9 predates this (historical).
 
 ## What would falsify this page
 
@@ -121,6 +115,5 @@ time with a SponsorRegistry read on any Atlantic RPC; if it is still
 - `./judge-repro.sh` exits non-zero, or any step reports FAIL.
 - `node scripts/verify-claims.mjs` reports any fail — including the
   op2–op5 aggregate above.
-- Any surface in this repo claiming live native sponsorship, a
-  public bundler, an external audit, or a screen-reader session:
-  none of those exist ([`LIMITATIONS.md`](LIMITATIONS.md)).
+- Any surface claiming a public bundler, an external audit, or a
+  screen-reader session: none of those exist ([`LIMITATIONS.md`](LIMITATIONS.md)).

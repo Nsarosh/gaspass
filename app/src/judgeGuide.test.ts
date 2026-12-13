@@ -111,9 +111,9 @@ check('FAQ keeps R-23, advisory-only, MED-1, no-bundler, no-audit limits',
       all.includes('MED-1') && /no public bundler/i.test(all) &&
       /[Nn]o independent external audit/.test(all);
   })());
-check('FAQ never upgrades limits: no production-ready / live-bundler / live-native claim',
-  FAQ_ENTRIES.every((e) =>
-    !/is production-ready|bundler (is|was) proven live|live native sponsorship (is|was) (live|proven)/i
+check('FAQ never upgrades limits: no production-ready / public-bundler claim; live-native proven stated',
+  FAQ_ENTRIES.some((e) => /205 PROS/.test(e.answer)) && FAQ_ENTRIES.every((e) =>
+    !/is production-ready|public bundler (is|was) (live|proven)/i
       .test(e.answer),
   ));
 

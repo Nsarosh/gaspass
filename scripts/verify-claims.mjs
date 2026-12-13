@@ -11,7 +11,7 @@ const kata = JSON.parse(readFileSync(join(root, 'evidence/challenge-sponsor/resu
 let pass = 0, fail = 0;
 const check = (name, ok) => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'} ${name}`); };
 check('schema gaspass-claims/1', claims.schema === 'gaspass-claims/1');
-check('honest native boundary stated', /NOT claimed/.test(claims.note));
+check('honest native boundary stated', /IS claimed and proven 2026-12-13/.test(claims.note) && /NOT claimed: public Atlantic bundler/.test(claims.note));
 const ids = new Set();
 for (const c of claims.claims) {
   check(`${c.id}: unique id + source`, !ids.has(c.id) && !!c.source); ids.add(c.id);
@@ -39,7 +39,7 @@ for (const [id, label] of [['kata-boundary-A-run0','boundary1-A-run0'],['kata-co
 }
 check('op1 failure disclosed, not success',
   /FAILED/.test(claims.claims.find(c => c.id === 'op1-singleton-failed').outcome));
-check('willPay ledger holds 0 wei, no live native claim',
+check('willPay ledger holds 0 wei, live native proven via sponsor separately',
   claims.claims.find(c => c.id === 'willpay-adapter-ledger').wei.fundsHeldWei === '0');
 // S3b expansion: npm package claim vs sdk/package.json (offline; no registry fetch).
 const pkg = JSON.parse(readFileSync(join(root, 'sdk/package.json'), 'utf8'));
@@ -53,20 +53,29 @@ check('npm claim matches sdk/package.json name/bin; published 0.1.30, repo prep 
   !!pkg.bin?.[npmClaim.package.bin]);
 check('npm claim states offline-only verification',
   /does not fetch registry/.test(npmClaim.outcome));
-// Organizer-email status must stay honest: reply received, sponsor deployed
-// + cap set, but funding/registration completion NOT claimed.
+// Organizer-email status: reply received, sponsor deployed + cap set,
+// funding received 2026-12-13 + live proof; registration NOT claimed.
 const emailClaim = claims.claims.find(c => c.id === 'organizer-email-willpay');
-check('organizer email: sent 2026-12-12, reply received, sponsor deployed+cap set, address/funding reply sent 22:42 Dhaka, funding not claimed',
+check('organizer email: sent 2026-12-12, reply received, sponsor deployed+cap set, address/funding reply sent 22:42 Dhaka, funding received 205 PROS',
   !!emailClaim && emailClaim.email.to === 'code@pharos.xyz' &&
   emailClaim.email.sent === '2026-12-12' &&
   emailClaim.email.replyReceived === true &&
   emailClaim.email.addressReplySent === '2026-12-12 22:42 Asia/Dhaka' &&
-  emailClaim.email.fundingReplyReceived === false &&
+  emailClaim.email.fundingReplyReceived === true &&
   emailClaim.email.fundingRequestedProsApprox === '210-220' &&
   emailClaim.email.sponsorDeployed === '0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3' &&
   emailClaim.email.registryCapGwei === 10 &&
   emailClaim.email.registrationDone === false &&
-  emailClaim.email.fundingDone === false);
+  emailClaim.email.fundingDone === true && emailClaim.email.lockedPros === '205' && emailClaim.email.lockedNowPros === '204.999772581');
+const nativeLock = claims.claims.find(c => c.id === 'native-live-lock');
+const nativeBnd = claims.claims.find(c => c.id === 'native-live-boundary-A-run0');
+const nativeCtl = claims.claims.find(c => c.id === 'native-live-control-B-run1');
+check('native live: lock 205 PROS block 34574573, boundary status 0, control status 1, sender delta 0, locked-now identity',
+  nativeLock?.receipt.tx === '0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8' &&
+  nativeLock.receipt.block === 34574573 && nativeLock.wei.lockedWei === '205000000000000000000' &&
+  nativeBnd?.receipt.tx === '0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992' && nativeBnd.receipt.status === 0 &&
+  nativeCtl?.receipt.tx === '0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af' && nativeCtl.receipt.status === 1 &&
+  BigInt(nativeLock.wei.lockedWei) + BigInt(nativeBnd.wei.vaultLockedDeltaWei) + BigInt(nativeCtl.wei.vaultLockedDeltaWei) === 204999772581000000000n);
 // Demo v8 (167s) recording counts at HEAD 23c0949; current counts moved since.
 const demoClaim = claims.claims.find(c => c.id === 'demo-v9-current');
 check('demo v9 uploaded (177s, voiceover, release/asset/bytes/sha256), recording counts at HEAD 23c0949, current counts disclosed',

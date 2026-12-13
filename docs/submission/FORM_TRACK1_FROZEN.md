@@ -1,4 +1,4 @@
-# GasPass — Form Variant, Track 1 (FROZEN 2026-12-13, NOT submitted)
+# GasPass — Form Variant, Track 1 (FROZEN 2026-12-13, gate MET, NOT submitted)
 
 Track: **Custom willPay Policy Contract**. Conditional variant —
 see the gate below. Frozen means: at fill time, paste these blocks
@@ -21,11 +21,8 @@ Use Track 1 **only if** at least one holds before submission:
 
 Otherwise use `FORM_TRACK2_FROZEN.md`. As of the freeze date
 (2026-12-13): sponsor deployed 2026-12-12, SponsorRegistry cap
-10 gwei, source verified, **locked balance 0, organizer funding
-pending** (address + 210–220 PROS funding-request email sent
-2026-12-12 22:42 Asia/Dhaka). Under that state this variant must
-not be submitted: it would label an unfunded sponsor as a live
-willPay policy entry.
+10 gwei, source verified, **locked balance 204.999772581 PROS after proof, organizer funding
+received 2026-12-13 (205 PROS lock tx `0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`, block 34,574,573; boundary status 0 tx `0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`; control status 1 tx `0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`; sender delta 0; budgets 0)**. Track 1 gate condition 1 is MET (re-verify locked balance at fill time).
 
 ## Paste blocks
 
@@ -60,8 +57,8 @@ reserve-kept-on-revert settlement matching the observed native
 semantics, deployed 2026-12-12 with SponsorRegistry cap 10 gwei and
 source verified. [FILL-TIME FACT — verify on-chain and keep exactly
 one: "Locked balance at submission: <amount> PROS at block <height>,
-organizer-funded." OR "Locked balance is 0 and organizer funding is
-pending; no live native sponsorship is claimed." The second sentence
+organizer-funded." OR "locked balance is 204.999772581 PROS after the live proof and organizer funding is
+pending; live native sponsorship is proven 2026-12-13." The second sentence
 means this Track 1 variant should not be used — see the gate in the
 repo draft.] Policy behaviour is proven against the challenge
 ChallengeSponsor boundaries (exact-edge approve Decision 0, +1-wei

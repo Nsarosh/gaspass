@@ -5,7 +5,7 @@ Phase 8.5.98 (Sergeant 2), 2026-12-11 — rehearsal update of the Phase
 (improve/polish mode). Current state at this update (Round 4 rehearsal, 2026-12-12):
 base HEAD `76c3da0` (= remote `main` at Round 3 integration),
 Foundry 1,954/0/0, SDK 866/866, app 1,761/1,761, detector 420/420,
-intelligence 59/59, monitor 72/72, submission bundle 140 files,
+intelligence 59/59, monitor 72/72, submission bundle 141 files,
 npm `gaspass-sdk` v0.1.30, demo
 v8 release live (2:47, https://github.com/Nsarosh/gaspass/releases/tag/demo-v9),
 kata evidence pack + `./judge-repro.sh` + preflight CLI + native
@@ -29,7 +29,7 @@ final go, (6) submit once, (7) post-submit verification + record.
       release URL above; hosted demo live; only re-verify both
       logged-out.)
 - [x] Organizer email SENT 2026-12-12 ~03:22 Asia/Dhaka to
-      code@pharos.xyz. Organizer reply RECEIVED 2026-12-12 (cohort_50 active; Track 1 path: wire SponsorRegistry lifecycle, deploy, set registry cap, verify, reply with address before 16 Dec 23:59 UTC+8). GasPassNativeSponsor deployed 2026-12-12 at 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3, cap 10 gwei set, source verified; address/funding-request reply email SENT 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); organizer funding/activation reply still pending, locked balance 0, no live native sponsorship claimed. Do not send PROS/PHRS or a follow-up
+      code@pharos.xyz. Organizer reply RECEIVED 2026-12-12 (cohort_50 active; Track 1 path: wire SponsorRegistry lifecycle, deploy, set registry cap, verify, reply with address before 16 Dec 23:59 UTC+8). GasPassNativeSponsor deployed 2026-12-12 at 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3, cap 10 gwei set, source verified; address/funding-request reply email SENT 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); funded 205 PROS and live-proven 2026-12-13 (locked now 204.999772581 PROS, cap 10 gwei, budgets 0; boundary status 0 + control status 1, sender delta 0), live native sponsorship proven. Do not send PROS/PHRS or a follow-up
       without owner approval; re-check inbox before submission day
       and record any funding/activation reply verbatim in the log.
 - [ ] `FINAL_FORM_DRAFT.md` placeholders replaced with final values;
@@ -67,7 +67,7 @@ Run in order; stop and fix on any failure. Record results + timestamps
 3. **Bundle:** if `submission-bundle/` is referenced or attached anywhere,
    verify `MANIFEST.md` hashes match files on disk and the bundle copies
    match their sources (re-sync + regenerate manifest if anything
-   changed). Bundle file count at last verification: 140 files
+   changed). Bundle file count at last verification: 141 files
    (132 listed in `MANIFEST.md` + the manifest; Round 4 judge-friction
    fixes re-synced mirrors byte-identical — confirm no later
    `docs/submission/` or judge-path edit landed without a re-sync

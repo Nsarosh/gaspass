@@ -1,5 +1,8 @@
 # GasPass — Submission Proof
 
+
+**Track 1 native sponsorship funded + live-proven (2026-12-13):** organizer locked 205 PROS (lock tx `0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`, block 34,574,573, from `0xad03fe9b8b61a5b8a840f092e993370e214cec6b`); grant tx `0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740`; boundary A `run(0)` type-0x53 status 0 tx `0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`; control B `run(1)` status 1 tx `0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`; sender delta 0 wei both; locked now 204.999772581 PROS, cap 10 gwei, budgets 0. Evidence `evidence/native-sponsor-live/RESULT.md`. Demo v9 predates this (historical recording).
+
 One page that maps every headline claim to the recorded evidence for it.
 Every address, transaction hash, block, and wei figure below is copied
 character-exact from the cited file in this repository; nothing here is
@@ -103,11 +106,11 @@ deploy tx
 (block 34,422,035), evidence `evidence/native-willpay-adapter/`.
 It is an own-funded policy **ledger**: it holds no funds and pays no
 gas. It demonstrates Decision 0/8/9 parity of policy behaviour only.
-**No live native type-`0x53` sponsorship through GasPass is claimed**;
+**Live native type-`0x53` sponsorship through GasPass is proven (2026-12-13)**;
 locked-balance funding is organizer-gated and still pending. The
 `GasPassNativeSponsor` was deployed 2026-12-12 at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` with the
 SponsorRegistry cap set to 10 gwei and source verified on pharosscan
-(locked balance 0; `evidence/native-sponsor-deploy/RESULT.md`,
+(locked balance 204.999772581 PROS after proof; `evidence/native-sponsor-deploy/RESULT.md`,
 `docs/LIMITATIONS.md` item 11).
 
 ## 3. ChallengeSponsor boundary + control (native type `0x53`)
@@ -301,8 +304,8 @@ Intelligence 59 = 40 + 19 Round 7 adversarial; monitor 72 = 60
 - **Bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool:** no public bundler for
   Atlantic; live UserOps used direct `handleOps`; `execute()` needs a
   self-hosted bundler.
-- **No live native `0x53` sponsorship through GasPass:** adapter is a
-  parity-only ledger; registration/funding organizer-gated. Organizer reply RECEIVED 2026-12-12 (cohort_50 active; Track 1 path: wire SponsorRegistry lifecycle, deploy, set registry cap, verify, reply with address before 16 Dec 23:59 UTC+8). GasPassNativeSponsor deployed 2026-12-12 at 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3, cap 10 gwei set, source verified; address/funding-request reply email SENT 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); organizer funding/activation reply still pending, locked balance 0, no live native sponsorship claimed.
+- **Live native `0x53` sponsorship through GasPass (proven 2026-12-13):** adapter is a
+  parity-only ledger; registration/funding organizer-gated. Organizer reply RECEIVED 2026-12-12 (cohort_50 active; Track 1 path: wire SponsorRegistry lifecycle, deploy, set registry cap, verify, reply with address before 16 Dec 23:59 UTC+8). GasPassNativeSponsor deployed 2026-12-12 at 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3, cap 10 gwei set, source verified; address/funding-request reply email SENT 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); funded 205 PROS and live-proven 2026-12-13 (locked now 204.999772581 PROS, cap 10 gwei, budgets 0; boundary status 0 + control status 1, sender delta 0), live native sponsorship proven.
 - **Singleton/unit scope-blind:** scoped-grant per-operation
   enforcement is live on the proof and full-stack units only; on the
   singleton/unit a scoped grant still authorizes the whole policy

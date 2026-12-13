@@ -147,10 +147,10 @@ check('external demo/github/npm links labelled new-tab',
   && overview.includes('href="https://github.com/Nsarosh/gaspass"')
   && overview.includes('https://www.npmjs.com/package/gaspass-sdk')
   && overview.includes('opens in a new tab'));
-check('native sponsor card honest: cap 10, locked 0, funding pending, not claimed',
+check('native sponsor card honest: cap 10, funded 205 PROS, locked 204.999772581, live-proven',
   overview.includes('0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3')
-  && overview.includes('10 gwei') && overview.includes('<dt>Locked balance</dt><dd>0</dd>')
-  && overview.includes('funding pending') && overview.includes('not proven and not claimed'));
+  && overview.includes('10 gwei') && overview.includes('<dt>Locked balance</dt><dd>204.999772581 PROS</dd>')
+  && overview.includes('funded 205 PROS') && overview.includes('<strong>proven</strong>') && !overview.includes('funding pending'));
 check('verdict/chart carry no title tooltip duplicating visible/aria text',
   !overview.includes('title={posture.reason}') && !overview.includes('tq-bar-col\" key={op.tag} title='));
 check('mobile KPI 2x2 compact + 44px chips',

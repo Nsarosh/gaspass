@@ -1,5 +1,8 @@
 # GasPass — Dec 15 Email Decision Brief (UNSENT — do not send without owner approval)
 
+> SUPERSEDED 2026-12-13: organizer funded 205 PROS and live native proof completed (locked now 204.999772581 PROS). Historical draft below; do not send.
+
+
 > ## ⛔ DEACTIVATED 2026-12-13 — DO NOT SEND
 >
 > This draft is **superseded and must not be sent**. It was written

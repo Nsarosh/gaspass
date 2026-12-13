@@ -45,8 +45,7 @@ curl -s https://atlantic.dplabs-internal.com -H 'content-type: application/json'
 Historical-evidence honesty: receipts prove what happened at those
 blocks. They do not prove current balances, RPC health, or that a unit is
 still funded/live today. Native type-`0x53` sponsorship through GasPass
-is **not** claimed (sponsor deployed, locked balance 0, organizer
-funding pending). No public Atlantic bundler exists; op6 used a
+is **not** claimed (sponsor deployed, funded 205 PROS and live-proven 2026-12-13 (locked now 204.999772581 PROS, cap 10 gwei, budgets 0; boundary status 0 + control status 1, sender delta 0)). No public Atlantic bundler exists; op6 used a
 self-hosted loopback bundler. Limits: `docs/LIMITATIONS.md`.
 
 ## Live demo deep links (read-only, no wallet)
@@ -105,7 +104,7 @@ labelled DEMO; LIVE labels appear only where a value was actually read.
 | [0xfa219f1493d5ee63cebc266327e40f0a299d431b](https://atlantic.pharosscan.xyz/address/0xfa219f1493d5ee63cebc266327e40f0a299d431b) | ChallengeSponsor (challenge contract, not GasPass) | `evidence/challenge-sponsor/KATA_EVIDENCE.md`, `evidence/challenge-sponsor/README.md` |
 | [0x0000000071727de22e5e9d8baf0edac6f37da032](https://atlantic.pharosscan.xyz/address/0x0000000071727de22e5e9d8baf0edac6f37da032) | EntryPoint v0.7.0 (canonical, not a GasPass contract) | `evidence/full-stack-redeploy/GRANT_STEP19_S1.md`, `evidence/full-stack-redeploy/PREFLIGHT.md` |
 | [0xe87176463ce09285a129d05a7eacca053b15d739](https://atlantic.pharosscan.xyz/address/0xe87176463ce09285a129d05a7eacca053b15d739) | GasPassNFT (ERC-1155 entitlement) | `deployments/atlantic-testnet.json`, `app/src/data/liveEvidence.test.ts` |
-| [0x1f875f066c88ae71d2a1dd69f49babc75cf32db3](https://atlantic.pharosscan.xyz/address/0x1f875f066c88ae71d2a1dd69f49babc75cf32db3) | GasPassNativeSponsor, Track 1 (locked balance 0, funding pending) | `evidence/claims.json`, `evidence/native-sponsor-deploy/RESULT.md` |
+| [0x1f875f066c88ae71d2a1dd69f49babc75cf32db3](https://atlantic.pharosscan.xyz/address/0x1f875f066c88ae71d2a1dd69f49babc75cf32db3) | GasPassNativeSponsor, Track 1 (locked balance 204.999772581 PROS after proof, funding received and live-proven 2026-12-13) | `evidence/claims.json`, `evidence/native-sponsor-deploy/RESULT.md` |
 | [0x044636d5c9c8c1d8061facbba4722183f3242dfa](https://atlantic.pharosscan.xyz/address/0x044636d5c9c8c1d8061facbba4722183f3242dfa) | GasPassWillPayPolicy ledger (holds no funds) | `evidence/claims.json`, `evidence/challenge-sponsor/KATA_EVIDENCE.md` |
 | [0xc4bea0629fe24b7d04c597f978745420d0801043](https://atlantic.pharosscan.xyz/address/0xc4bea0629fe24b7d04c597f978745420d0801043) | R-23 closure stream controller | `evidence/r23-closure/RESULT.md`, `evidence/r23-closure/results-dry.json` |
 | [0x810e992d7ed36b8f39c9e1896259a7fbe792454b](https://atlantic.pharosscan.xyz/address/0x810e992d7ed36b8f39c9e1896259a7fbe792454b) | R-23 closure-unit paymaster | `evidence/quota-redeploy/RESULT.md`, `evidence/quota-redeploy/results-live.json` |
@@ -146,3 +145,8 @@ agree across `README.md`, `docs/submission/FINAL_FORM_DRAFT.md` and
 superseded v8 shows recording-time counts (1,942 / 808 / 1,696 at
 `23c0949`) — labelled as such wherever cited, never as current.
 
+| `0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8` | Native lock tx, 205 PROS, block 34,574,573 | `evidence/native-sponsor-live/RESULT.md` |
+| `0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740` | Native grant tx (exact-edge budgets) | `evidence/native-sponsor-live/RESULT.md` |
+| `0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992` | Native boundary A run(0) type 0x53 status 0, sender delta 0 | `evidence/native-sponsor-live/RESULT.md` |
+| `0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af` | Native control B run(1) type 0x53 status 1, sender delta 0 | `evidence/native-sponsor-live/RESULT.md` |
+| `0xad03fe9b8b61a5b8a840f092e993370e214cec6b` | Organizer funding sender (205 PROS lock) | `evidence/native-sponsor-live/RESULT.md` |

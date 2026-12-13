@@ -1,4 +1,4 @@
-# Native willPay Adapter — GasPassWillPayPolicy (Phase 8.5.97; deployed 2026-12-11) + GasPassNativeSponsor (Gap 4; deployed 2026-12-12 at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`, registry cap 10 gwei set, locked balance 0 — organizer funding pending, live native sponsorship NOT proven; `evidence/native-sponsor-deploy/RESULT.md`)
+# Native willPay Adapter — GasPassWillPayPolicy (Phase 8.5.97; deployed 2026-12-11) + GasPassNativeSponsor (Gap 4; deployed 2026-12-12 at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`, registry cap 10 gwei set, locked balance 204.999772581 PROS after proof — organizer funding received funding received and live-proven 2026-12-13, live native sponsorship proven 2026-12-13; `evidence/native-sponsor-deploy/RESULT.md`)
 
 > **Status: deployed as an own-funded, self-administered policy
 > ledger; Decision parity only.** `GasPassWillPayPolicy` is deployed on Pharos Atlantic (688689) at `0x044636D5c9C8c1d8061FACBBa4722183f3242DfA` (deploy tx `0xec7dd2426b6024189063290e5fea39c63e149254ace9d0cb5289cb3557ebcb9c`, block 34,422,035, code 6,438 B) as an **own-funded, self-administered policy ledger**: its budgets are accounting units granted by its owner; the contract holds no funds and pays no gas. Boundary checks against it demonstrate Decision 0/8/9 **parity of policy behaviour** only. This does **not** claim live native type-0x53 sponsorship through GasPass: payer registration and locked-balance funding in SponsorRegistry are organizer-gated (~200 PROS water level) and were not performed. ABI mismatch, stated plainly: our `checkPayment(address,address,bytes4,uint256,uint256) -> Decision` differs from ChallengeSponsor's `checkPayment(PaymentContext) -> (uint8,uint256,uint256)`; if the protocol calls the payer contract, this adapter as-is cannot answer. Full record: `evidence/native-willpay-adapter/`.
@@ -58,7 +58,7 @@ or consulted.
 | `contracts/native/GasPassWillPayPolicy.sol` | Implementation: roles, budgets, caps, allowlist, freeze, check/consume/settle |
 | `tests/unit/GasPassWillPayPolicy.t.sol` | Boundary-parity, isolation, caps, freeze, adversarial role/overflow tests, fuzz, gas measurement |
 | `contracts/native/ISponsor.sol` | Gap 4: `ISponsor.willPay(PaymentContext) returns (bool)` + evidenced `checkPayment` preview shape + evidenced SponsorRegistry views only |
-| `contracts/native/GasPassNativeSponsor.sol` | Gap 4: registration-ready ABI-compatible sponsor (per-sender-only writes, replay protection, caps/allowlist/freeze); **deployed 2026-12-12 at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` with SponsorRegistry cap 10 gwei set and source verified on pharosscan; locked balance 0, organizer funding pending, live native sponsorship NOT proven** |
+| `contracts/native/GasPassNativeSponsor.sol` | Gap 4: registration-ready ABI-compatible sponsor (per-sender-only writes, replay protection, caps/allowlist/freeze); **deployed 2026-12-12 at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` with SponsorRegistry cap 10 gwei set and source verified on pharosscan; funded 205 PROS and live-proven 2026-12-13 (locked now 204.999772581 PROS, cap 10 gwei, budgets 0; boundary status 0 + control status 1, sender delta 0), live native sponsorship proven 2026-12-13** |
 | `tests/unit/GasPassNativeSponsor.t.sol` | Gap 4 tests: selector pins, Decision parity, reserve-kept-on-revert, caps, freeze, roles, replay/caller model, multi-call/value/payerData, fuzz |
 
 ### Roles
@@ -181,7 +181,7 @@ forge test   # full suite
 
 ## Limitations
 
-- **Deployed ledger only; no live native sponsorship.** The contract
+- **Deployed ledger only; live native sponsorship proven via GasPassNativeSponsor (ledger itself remains parity-only).** The contract
   holds no funds and pays no gas; organizer-gated funding (~200 PROS
   water level) was not performed, and the `checkPayment` ABI differs
   from ChallengeSponsor's, so the protocol cannot call this adapter
@@ -213,9 +213,8 @@ forge test   # full suite
 > **Status: implemented, tested, and DEPLOYED 2026-12-12 at
 > `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` (SponsorRegistry cap
 > 10 gwei set, source verified), including the lifecycle wiring the
-> organizer requested on 2026-12-12; NOT funded — locked balance 0,
-> organizer funding pending (UNKNOWN). No live native type-0x53
-> sponsorship is claimed.** This section supersedes the "ABI differs, so the protocol
+> organizer requested on 2026-12-12; Funded 2026-12-13 — locked balance 204.999772581 PROS after proof,
+> organizer funding received and live-proven 2026-12-13. Live native type-0x53 sponsorship is proven 2026-12-13.** This section supersedes the "ABI differs, so the protocol
 > cannot call this adapter as-is" limitation *for the new contract
 > only*: the deployed `GasPassWillPayPolicy` ledger above is unchanged
 > and still has the differing ABI. What remains blocked is everything

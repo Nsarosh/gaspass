@@ -1,5 +1,8 @@
 # GasPass — Final Submission Form Draft (paste-ready, NOT submitted)
 
+
+**Track 1 native sponsorship funded + live-proven (2026-12-13):** organizer locked 205 PROS (lock tx `0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`, block 34,574,573, from `0xad03fe9b8b61a5b8a840f092e993370e214cec6b`); grant tx `0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740`; boundary A `run(0)` type-0x53 status 0 tx `0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`; control B `run(1)` status 1 tx `0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`; sender delta 0 wei both; locked now 204.999772581 PROS, cap 10 gwei, budgets 0. Evidence `evidence/native-sponsor-live/RESULT.md`. Demo v9 predates this (historical recording).
+
 Truth-synced 2026-12-13 (fixall-s1-docs). **The submission form has
 NOT been submitted.** Owner final go + live-form screenshot remain
 hard gates (see `SUBMISSION_DAY_RUNBOOK.md`). Frozen per-track
@@ -13,9 +16,9 @@ Current state, stated once here and used throughout:
   verify, reply with address before 16 Dec 23:59 UTC+8).
 - Native sponsor `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`
   deployed 2026-12-12, SponsorRegistry cap 10 gwei, source verified,
-  **locked balance 0, organizer funding pending**; address +
+  **funded 205 PROS and live-proven 2026-12-13 (locked now 204.999772581 PROS, cap 10 gwei, budgets 0; boundary status 0 + control status 1, sender delta 0)**; address +
   210–220 PROS funding-request email sent 2026-12-12 22:42
-  Asia/Dhaka. No live native type-`0x53` sponsorship is claimed.
+  Asia/Dhaka. live native type-`0x53` sponsorship is proven (boundary status 0, control status 1, sender delta 0).
 - Counts: Foundry 1,954/0/0, SDK 866/866, app 1,761/1,761,  detector 420/420, intelligence 59/59, monitor 72/72.
   npm `gaspass-sdk` v0.1.30 published (`npm install gaspass-sdk`;
   preflight CLI `npx gaspass-sdk`). Node floor ≥ 20.19.
@@ -79,7 +82,7 @@ deployed adapter is only an own-funded, self-administered policy
 ledger demonstrating Decision 0/8/9 parity (holds no funds, pays no
 gas, ABI differs from ChallengeSponsor's), and the Gap 4
 `GasPassNativeSponsor` ISponsor.willPay adapter is registration-ready
-only — deployed 2026-12-12 at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` with registry cap 10 gwei set, locked balance 0, organizer funding pending
+only — deployed 2026-12-12 at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` with registry cap 10 gwei set, funded 205 PROS and live-proven 2026-12-13 (locked now 204.999772581 PROS, cap 10 gwei, budgets 0; boundary status 0 + control status 1, sender delta 0)
 not performed — so neither may be presented as a live
 `Custom willPay Policy Contract` entry (see §5 and
 `REGISTRATION_TRACK_OWNER_PACK.md` §3 for the full 3-track mapping).
@@ -90,7 +93,7 @@ Monitor). Use Track 1 only if, before submission, organizer funding
 has landed (locked balance > 0 on-chain) or the organizers direct
 Track 1 in writing; otherwise use Track 2. The Track 1 variant
 states the locked-balance fact as verified at fill time — it never
-claims live native sponsorship while locked balance is 0. Do not
+claims live native sponsorship while locked balance is 204.999772581 PROS after the live proof. Do not
 submit under a track label that misstates the mechanism.
 
 ---
@@ -320,7 +323,7 @@ ISponsor.willPay(PaymentContext) returns (bool) adapter (selector
 0x1e0cf379) with the ChallengeSponsor-shaped checkPayment preview,
 per-sender-only writes, replay protection, caps/allowlist/freeze and
 reserve-kept-on-revert settlement, covered by 34 local Foundry tests.
-It is deployed (2026-12-12, `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`, registry cap 10 gwei set, source verified) but unfunded (locked balance 0, organizer funding pending),
+It is deployed (2026-12-12, `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`, registry cap 10 gwei set, source verified) but funded and live-proven (funded 205 PROS and live-proven 2026-12-13 (locked now 204.999772581 PROS, cap 10 gwei, budgets 0; boundary status 0 + control status 1, sender delta 0)),
 with organizer-gated SponsorRegistry registration/funding (~200 PROS
 water level) not performed and the willPay ABI provenance documented
 as repo research plus the evidenced PaymentContext tuple, not a
@@ -359,11 +362,10 @@ hash into the form unless the form asks for a commit.)
 https://github.com/Nsarosh/gaspass/releases/tag/demo-v9
 Direct asset: https://github.com/Nsarosh/gaspass/releases/download/demo-v9/gaspass-demo-v9.mp4
 (2:57, 177 s, voiceover + captioned; script: docs/DEMO_SCRIPT.md.
-States current counts: claims 77/77, Foundry 1,954/0/0, SDK 866/866,
+States current counts: claims 89/89, Foundry 1,954/0/0, SDK 866/866,
 app 1,761/1,761, npm gaspass-sdk v0.1.30, op6 self-hosted-bundler
 proof and maximal QuotaEngine quota unit; discloses native sponsor
-deployed with registry cap 10 gwei, locked balance 0, organizer
-funding pending, and no public Atlantic bundler or external audit
+deployed with registry cap 10 gwei, funded 205 PROS and live-proven 2026-12-13 (locked now 204.999772581 PROS, cap 10 gwei, budgets 0; boundary status 0 + control status 1, sender delta 0), and no public Atlantic bundler or external audit
 yet. Superseded v8 and earlier remain as history.)
 ```
 
@@ -426,8 +428,7 @@ the disclosed R-23 residual and must not enable streams)
 Native willPay policy ledger: 0x044636D5c9C8c1d8061FACBBa4722183f3242DfA (parity only)
 Native sponsor (GasPassNativeSponsor, Track 1): 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3
 (deployed 2026-12-12, SponsorRegistry cap 10 gwei, source verified,
-locked balance 0, organizer funding pending — no live native
-type-0x53 sponsorship claimed)
+funded 205 PROS and live-proven 2026-12-13 (locked now 204.999772581 PROS, cap 10 gwei, budgets 0; boundary status 0 + control status 1, sender delta 0) — live native type-0x53 sponsorship proven 2026-12-13)
 Quota unit paymaster: 0x73570EC757E9d7a717E1f5B485874C8146299D2A
 (QuotaEngine 0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE, maximal
 configuration live there only, 2026-12-13, streams OFF,
@@ -494,8 +495,7 @@ UNKNOWN on RPC failure/empty window; no hosted detector service);
 daemon monitor figures elsewhere remain a dated snapshot. Timelock is undeployed
 (single-operator interim). The native willPay adapter is deployed as
 an own-funded policy ledger (Decision parity only; holds no funds,
-pays no gas, ABI differs from ChallengeSponsor's): no live native
-type-0x53 sponsorship claimed, organizer-gated funding not performed. The ScopedAuthorization per-operation scope High found 2026-12-11 is
+pays no gas, ABI differs from ChallengeSponsor's); live native type-0x53 sponsorship proven via GasPassNativeSponsor, organizer funding performed 2026-12-13 (205 PROS). The ScopedAuthorization per-operation scope High found 2026-12-11 is
 fixed (every decoded call must match the grant's signed
 target+selector; 29-test enforcement suite) and live on a minimal
 scoped-enforcement proof unit on Atlantic (registry

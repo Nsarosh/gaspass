@@ -1,5 +1,8 @@
 # GasPass — Final Submission Summary (Phase 8.5.89 Session 4; repo/LICENSE updated Phase 8.5.91 Session 6)
 
+
+**Track 1 native sponsorship funded + live-proven (2026-12-13):** organizer locked 205 PROS (lock tx `0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`, block 34,574,573, from `0xad03fe9b8b61a5b8a840f092e993370e214cec6b`); grant tx `0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740`; boundary A `run(0)` type-0x53 status 0 tx `0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`; control B `run(1)` status 1 tx `0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`; sender delta 0 wei both; locked now 204.999772581 PROS, cap 10 gwei, budgets 0. Evidence `evidence/native-sponsor-live/RESULT.md`. Demo v9 predates this (historical recording).
+
 **Status: route known, not submitted; binding deadline confirmed.**
 Owner confirmed 2026-12-11 ~19:55 Asia/Dhaka: final submission **Sat
 19 Dec 2026 23:59 UTC+8 (21:59 Asia/Dhaka)** via
@@ -13,10 +16,10 @@ and the Track 1 path (wire SponsorRegistry lifecycle, deploy, set
 registry cap, verify, email the address before 16 Dec 21:59
 Asia/Dhaka, else Track 2): `GasPassNativeSponsor` deployed
 2026-12-12 at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` (registry
-cap 10 gwei, source verified, locked balance 0) and the address +
+cap 10 gwei, source verified, locked balance 204.999772581 PROS after proof) and the address +
 210–220 PROS funding-request email was sent 2026-12-12 22:42
-Asia/Dhaka; organizer funding/activation reply is still pending
-(funding state UNKNOWN, no live native sponsorship claimed). Final
+Asia/Dhaka; organizer funding arrived 2026-12-13 (205 PROS locked) and live proof completed
+(funding received and live native sponsorship proven 2026-12-13). Final
 registration/submission has not been sent. No external audit is claimed.
 Detail: `SUBMISSION_ROUTE_AND_READINESS.md`, `SUBMISSION_README.md`,
 `EVIDENCE_PACK_INDEX.md`, `SUBMISSION_CHECKLIST.md`, `submission-bundle/`.
@@ -154,7 +157,7 @@ tx hashes (`SUBMISSION_ROUTE_AND_READINESS.md`).
 
 1. Await organizer funding/activation reply (cohort_50 confirmed
    active 2026-12-12; sponsor deployed, funding-request email sent
-   2026-12-12 22:42 Asia/Dhaka, locked balance 0, funding UNKNOWN);
+   2026-12-12 22:42 Asia/Dhaka, locked balance 204.999772581 PROS after proof, funding received/live-proven 2026-12-13);
    confirm final registration details + track with the owner
    (binding deadline 19 Dec 2026, 21:59 Asia/Dhaka; submit 18 Dec).
    No further organizer email without owner approval.

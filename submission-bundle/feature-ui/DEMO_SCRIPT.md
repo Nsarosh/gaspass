@@ -16,7 +16,7 @@ asset `gaspass-demo-v9.mp4`). It states the recording-time counts (claims
 SDK 866/866, app 1,761/1,761), npm
 `gaspass-sdk` v0.1.30), the op6 self-hosted-bundler proof and the
 maximal QuotaEngine quota unit, and discloses the native sponsor
-deployed (registry cap 10 gwei, locked balance 0, organizer funding
+deployed (registry cap 10 gwei, locked balance 0 at recording time, organizer funding then pending — demo v9 predates native funding/proof, historical recording; current locked 204.999772581 PROS, live-proven 2026-12-13, organizer funding
 pending) with no public Atlantic bundler or external audit yet.
 Cite v9. The superseded v8 (2:47, 167 s, 1080p60, captioned,
 synthesized sound, no voiceover; superseded v8 asset,

@@ -6,7 +6,7 @@ Deployed adapter: `GasPassWillPayPolicy` ledger
 live native type-`0x53` sponsorship is claimed, and
 `GasPassNativeSponsor` (`ISponsor.willPay`) is deployed
 (`0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`, registry cap 10 gwei)
-but unfunded — locked balance 0, organizer funding pending
+and funded/live-proven — funded 205 PROS and live-proven 2026-12-13 (locked now 204.999772581 PROS, cap 10 gwei, budgets 0; boundary status 0 + control status 1, sender delta 0)
 (UNKNOWN)
 (`docs/NATIVE_WILLPAY_ADAPTER.md`).
 

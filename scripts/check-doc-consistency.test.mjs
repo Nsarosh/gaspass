@@ -14,12 +14,12 @@ const good = {
   readme: [
     '> **60-second judge box (start here).**',
     `npm \`gaspass-sdk\` v${sdkVersion}; organizer reply received 2026-12-12;`,
-    `sponsor ${SPONSOR} deployed, funding pending (UNKNOWN).`,
+    `sponsor ${SPONSOR} deployed, funded 205 PROS, locked 204.999772581 PROS, live-proven.`,
     '*HISTORICAL dashboard capture above, not current state (captured 2026-12-12):*',
   ].join('\n'),
   limitations: [
     `gaspass-sdk v${sdkVersion}; organizer reply received 2026-12-12;`,
-    `sponsor ${SPONSOR}, locked 0, funding pending — UNKNOWN.`,
+    `sponsor ${SPONSOR}, locked 204.999772581 PROS, funded 205 PROS, live-proven.`,
   ].join('\n'),
   sdkVersion,
 };
@@ -53,8 +53,8 @@ test('historical sdk version mention is allowed', () => {
 });
 
 test('stale organizer phrase fails', () => {
-  const bad = { ...good, limitations: good.limitations + '\nno reply yet' };
-  assert.ok(checkDocs(bad).some((p) => p.includes('no reply')));
+  const bad = { ...good, limitations: good.limitations + '\nfunding pending, locked balance 0' };
+  assert.ok(checkDocs(bad).some((p) => p.includes('funding pending')));
 });
 
 test('unlabelled screenshot caption fails', () => {

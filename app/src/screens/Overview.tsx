@@ -537,20 +537,20 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
 
       {/* Native sponsor (Track 1): deployed, cap set, NOT funded.
           Dated verified record — never labelled LIVE, and live
-          native sponsorship is explicitly not claimed. */}
+          native sponsorship is proven 2026-12-13. */}
       <section className="tq-native" aria-label="Native sponsor status">
         <div className="tq-native-head">
           <h2>Native sponsor · Track 1</h2>
-          <span className="tq-src">VERIFIED RECORD · 2026-12-12</span>
-          <span className="dv-status warn">Deployed · funding pending</span>
+          <span className="tq-src">VERIFIED RECORD · 2026-12-13</span>
+          <span className="dv-status warn">Deployed · funded 205 PROS · live-proven</span>
         </div>
         <dl className="tq-native-grid num">
           <div><dt>Sponsor contract</dt><dd><a className="mono" href="https://atlantic.pharosscan.xyz/address/0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3" target="_blank" rel="noreferrer" aria-label="0x1f87…32dB3 — native sponsor contract 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3 on Pharosscan (opens in a new tab)">0x1f87…32dB3 <span aria-hidden="true">↗</span></a></dd></div>
           <div><dt>Registry cap</dt><dd>10 gwei</dd></div>
-          <div><dt>Locked balance</dt><dd>0</dd></div>
-          <div><dt>Organizer funding</dt><dd>Pending — requested 2026-12-12</dd></div>
+          <div><dt>Locked balance</dt><dd>204.999772581 PROS</dd></div>
+          <div><dt>Organizer funding</dt><dd>Received — 205 PROS locked 2026-12-13; budgets 0</dd></div>
         </dl>
-        <p className="tq-native-note">Source verified on Pharosscan. Locked balance is 0 until organizer funding lands, so live native (type 0x53) sponsorship is <strong>not proven and not claimed</strong> — the ERC-4337 path above is the one proven live.</p>
+        <p className="tq-native-note">Source verified on Pharosscan. Locked balance is 204.999772581 PROS after the live proof (organizer locked 205 PROS); live native (type 0x53) sponsorship is <strong>proven</strong> (boundary status 0, control status 1, sender delta 0), alongside the ERC-4337 path above.</p>
       </section>
 
       {/* Chart + ranked ops split (2:1). Settled gas per verified op

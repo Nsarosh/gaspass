@@ -31,7 +31,7 @@ https://github.com/Nsarosh/gaspass/releases/tag/demo-v9
 op2–op5 settlement matched to the wei — realised 2,536,130 gwei +
 unspent 1,119,249 gwei = settled 3,655,379 gwei, **0 gwei
 unexplained** (I1; `docs/BOUNDARY_PROOF.md`). Re-derive it yourself:
-`./judge-repro.sh` — claims 77/77, judge-repro 7/7, no wallet/keys,
+`./judge-repro.sh` — claims 89/89, judge-repro 7/7, no wallet/keys,
 honest PASS/FAIL. GasPass enforces sponsorship policy *before* the
 transaction (preflight + paymaster caps), sponsors it, then proves
 settlement *after* — audit is the last step, not the only one.
@@ -50,7 +50,7 @@ core problems (README §Problem).
 
 **What it is not.** Not production-ready, not externally audited, not
 a bundler, and not live native (type `0x53`) sponsorship. The native
-sponsor is deployed but organizer funding is pending (locked balance
+sponsor is deployed but organizer funding received 2026-12-13 (locked balance
 0); no public ERC-4337 bundler exists for Atlantic — op1–op5 used
 direct `EntryPoint.handleOps`, op6 proved the self-hosted bundler
 path live (bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool). QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there. These are stated up front in
@@ -134,7 +134,7 @@ recount), the
 | `npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02` | Decision 0 (accept), offline, sends nothing | 0 |
 | `npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0` | Decision 9 (quota shortfall) with remediation | 2 |
 | `./judge-repro.sh` | PASS: quickstart + curated tests + Decision parity + claims | 0 (non-zero on any failure) |
-| `node scripts/verify-claims.mjs` | `claims: 77 pass, 0 fail (16 claims)` | 0 (1 on mismatch) |
+| `node scripts/verify-claims.mjs` | `claims: 89 pass, 0 fail (19 claims)` | 0 (1 on mismatch) |
 | `node scripts/willpay-preview-matrix.mjs` | willPay exact-edge previews, offline | 0 |
 | `python3 scripts/check_doc_claims.py` | doc-claims gate PASS (links resolve, no stale counts) | 0 (1 on stale/broken) |
 
@@ -158,7 +158,7 @@ recount), the
 | Six live UserOps (op1–op5 direct `handleOps`, I1 wei-exact on the four successes; op6 via self-hosted bundler) + quota-unit proof op | README §"Deployment and live proof"; `evidence/full-stack-redeploy/HANDLEOPS_S2.md` (op5); `evidence/bundler-live/RESULT.md` (op6); `evidence/quota-redeploy/RESULT.md` | Validation → allowlist → reservation → real target execution → wei-exact settlement; bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool; QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there | Public bundler availability; ERC-7562 safe-mode; maximal enforcement on legacy units |
 | Scoped-authorization target/selector enforcement | `evidence/scoped-authorization-deploy/RESULT.md`; full-stack grant + op5 | A grant for target A does not authorize target B, live, on proof + full-stack units | Singleton/unit paymasters remain scope-blind (disclosed) |
 | R-23 stream bounds | `evidence/r23-closure/RESULT.md` | Closed on the latched closure unit only (streams ON there; op1 stream-settled I1, op2 pause-fallback debit exact) | Legacy/unlatched units retain the residual; streams stay OFF there |
-| Native willPay parity + lifecycle sponsor | `evidence/native-willpay-adapter/`; `evidence/native-sponsor-deploy/RESULT.md` | Decision 0/8/9 parity of the policy ledger; sponsor `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` deployed, registry cap 10 gwei, source verified | Live native sponsorship — locked balance 0, organizer funding pending (UNKNOWN) |
+| Native willPay parity + lifecycle sponsor | `evidence/native-willpay-adapter/`; `evidence/native-sponsor-deploy/RESULT.md` | Decision 0/8/9 parity of the policy ledger; sponsor `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` deployed, registry cap 10 gwei, source verified | Live native sponsorship — funded 205 PROS and live-proven 2026-12-13 (locked now 204.999772581 PROS, cap 10 gwei, budgets 0; boundary status 0 + control status 1, sender delta 0) (UNKNOWN) |
 | Test suites + CI | `docs/QUICKSTART.md` §3; CI badge | The stated counts re-run green offline | Absence of bugs; no external audit exists |
 
 ### The I1 identity (the wei-exact claim, in one line)
@@ -243,8 +243,8 @@ submission to:
    (no mempool/ERC-7562 simulation, fixed-limit estimation);
    no public bundler exists for Atlantic.
 5. **Native sponsorship not live.** Sponsor deployed, cap set,
-   locked balance 0, organizer funding pending. Parity evidence
-   only; funding state UNKNOWN until funded on-chain.
+   funded 205 PROS and live-proven 2026-12-13 (locked now 204.999772581 PROS, cap 10 gwei, budgets 0; boundary status 0 + control status 1, sender delta 0). Parity evidence
+   only; funding received 2026-12-13 on-chain.
 6. **Detector feed is browser-local by default and bounded.**
    10,000-block in-browser `eth_getLogs` window, compact v2
    localStorage checkpoint (4,000-event/1.5M-char bound), UNKNOWN on

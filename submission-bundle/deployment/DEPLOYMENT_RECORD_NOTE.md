@@ -48,7 +48,6 @@ byte-identical copy of the same-named file in repo-root
 - `atlantic-r23-unit.json` — latched R-23 closure unit.
 - `native-sponsor.json` — GasPassNativeSponsor
   `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`, deployed 2026-12-12,
-  registry cap 10 gwei set, locked balance 0, organizer funding
-  pending; live native sponsorship NOT proven. This record was
+  registry cap 10 gwei set, locked balance 204.999772581 PROS after proof, organizer funding received 2026-12-13; live native sponsorship NOT proven. This record was
   missing from the bundle until the A-Z audit S2 pass added it —
   the other four were already here but undocumented in this note.

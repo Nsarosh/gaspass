@@ -1,0 +1,60 @@
+{
+  "verifiedAtUtc": "2026-12-13T17:46:22.238Z",
+  "rpc": "https://atlantic.dplabs-internal.com",
+  "cases": [
+    {
+      "label": "grant",
+      "hash": "0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740",
+      "type": "0x2",
+      "from": "0xbff6ac7d106a8ce6c37f525dca59a8f7f1a19e54",
+      "to": "0x1f875f066c88ae71d2a1dd69f49babc75cf32db3",
+      "payer": null,
+      "nonce": 169,
+      "block": 34575484,
+      "status": "0x1",
+      "gasUsed": "119233",
+      "effectiveGasPriceWei": "1000000001",
+      "senderBalanceDeltaReceiptBlockWei": "-119233000119233",
+      "sponsorLogCount": 2,
+      "statusOk": true,
+      "typeOk": true,
+      "payerOk": true
+    },
+    {
+      "label": "boundaryA_run0",
+      "hash": "0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992",
+      "type": "0x53",
+      "from": "0xbff6ac7d106a8ce6c37f525dca59a8f7f1a19e54",
+      "to": "0x8c8bd92385a2945b1c9dc3e6e33b4b24e09c0983",
+      "payer": "0x1f875f066c88ae71d2a1dd69f49babc75cf32db3",
+      "nonce": 170,
+      "block": 34575495,
+      "status": "0x0",
+      "gasUsed": "113693",
+      "effectiveGasPriceWei": "1000000000",
+      "senderBalanceDeltaReceiptBlockWei": "0",
+      "sponsorLogCount": 1,
+      "statusOk": true,
+      "typeOk": true,
+      "payerOk": true
+    },
+    {
+      "label": "controlB_run1",
+      "hash": "0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af",
+      "type": "0x53",
+      "from": "0xef2a814b2e8ac9343a641f81c66622c826a256ef",
+      "to": "0x8c8bd92385a2945b1c9dc3e6e33b4b24e09c0983",
+      "payer": "0x1f875f066c88ae71d2a1dd69f49babc75cf32db3",
+      "nonce": 3,
+      "block": 34575506,
+      "status": "0x1",
+      "gasUsed": "113726",
+      "effectiveGasPriceWei": "1000000000",
+      "senderBalanceDeltaReceiptBlockWei": "0",
+      "sponsorLogCount": 1,
+      "statusOk": true,
+      "typeOk": true,
+      "payerOk": true
+    }
+  ]
+}
