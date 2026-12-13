@@ -24,7 +24,7 @@ export function CountBars({
   points,
   height = 168,
   ariaLabel,
-  color = 'var(--brand)',
+  color = 'var(--chart-blue)',
   provenance,
   yLabel = 'count per day',
 }: {

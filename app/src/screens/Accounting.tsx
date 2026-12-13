@@ -122,8 +122,8 @@ export function Accounting({ adapter, query, refreshTick }: ScreenProps) {
           <CardHead title="Settled-cost split" sub="Realised cost vs unspent reserve across the settled ops" />
           <DonutChart
             segments={[
-              { label: 'Realised cost', value: Number(totals.realisedGwei), color: 'var(--accent-blue)', detail: formatGwei(totals.realisedGwei) },
-              { label: 'Unspent reserve', value: Number(totals.unspentGwei), color: 'var(--brand)', detail: formatGwei(totals.unspentGwei) },
+              { label: 'Realised cost', value: Number(totals.realisedGwei), color: 'var(--chart-navy)', detail: formatGwei(totals.realisedGwei) },
+              { label: 'Unspent reserve', value: Number(totals.unspentGwei), color: 'var(--chart-slate)', detail: formatGwei(totals.unspentGwei) },
             ]}
             centerLabel={formatGwei(totals.settledGwei)}
             centerSub="settled total"
