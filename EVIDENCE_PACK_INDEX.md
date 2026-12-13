@@ -1,7 +1,7 @@
 # GasPass — Evidence Pack Index
 
 Index of the evidence behind `SUBMISSION_README.md`, current at
-**2026-12-12 (after full-stack redeploy steps 1–19 incl. grant + op5, and the R-23 closure unit; Option A+B live proof + scoped proof unit included)**; final submitted commit recorded at
+**2026-12-13 (after op6 live self-hosted bundler transport and the QuotaEngine maximal quota unit; full-stack redeploy steps 1–19 incl. grant + op5, R-23 closure unit, Option A+B live proof + scoped proof unit included)**; final submitted commit recorded at
 submission. Paths are relative to the repository root
 (https://github.com/Nsarosh/gaspass, `main`) unless marked
 **external**. Deployment /
@@ -24,11 +24,11 @@ tree; they are listed so every claim can be traced to its source.
 | `SUBMISSION_READINESS.md` | Blocker table (B1–B5), disclosed gaps, acceptance scoring, ship-gate re-evaluation (§6, historical), final A-Z state (§8, historical), current HEAD state (§9) |
 | `SUBMISSION_ROUTE_AND_READINESS.md` | Route/deadlines (owner-confirmed binding 19 Dec 2026, 21:59 Asia/Dhaka; ready 15 Dec, submit 18 Dec), forms, artifacts, judging, ChallengeSponsor Step 2, repo/LICENSE/demo/hosted options + owner decisions |
 | `SUBMISSION_CHECKLIST.md` / `FINAL_SUBMISSION_SUMMARY.md` | Checklist with ready/needs-user status; one-page final summary |
-| `evidence/challenge-sponsor/` | ChallengeSponsor requirements map, exact tx plan, Step 0 gate, executed boundary/control RESULTS + receipt/state JSON + reproducible scripts, email assessment/draft (not sent) |
+| `evidence/challenge-sponsor/` | ChallengeSponsor requirements map, exact tx plan, Step 0 gate, executed boundary/control RESULTS + receipt/state JSON + reproducible scripts, email assessment/draft (that draft not sent; organizer reply received 2026-12-12 confirming cohort_50 active, sponsor deployed, address + 210–220 PROS funding-request email sent 2026-12-12 22:42 Asia/Dhaka, funding/activation pending, locked balance 0) |
 | `reports/FINAL_COMPETITIVE_AUDIT.md`, `reports/DAILY_PROGRESS.md` | Phase 8.5.86 competitive audit + Sessions 1–4 daily progress |
 | `docs/PHAROS_COMPATIBILITY.md` | Compatibility research, corrected 8.5.87: ChallengeSponsor requirement is real (see its correction banner) |
 | `docs/EVALUATOR_CHECKLIST.md` | Criterion-by-criterion evidence map + 5-minute judge path (Phase 8.5.97) |
-| `docs/LIMITATIONS.md` | One-page limitations: impact / mitigation / why the submitted configuration stands (incl. R-23 closed-scoped, QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there, native adapter deployed parity-only, target call direct-handleOps only) |
+| `docs/LIMITATIONS.md` | One-page limitations: impact / mitigation / why the submitted configuration stands (incl. R-23 closed-scoped, QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there, native adapter deployed parity-only, op4 target call direct-`handleOps` historical label, op6 live self-hosted bundler, no public bundler) |
 | `docs/FAQ.md` | Evaluator FAQ (demo v8 release, counts, limitations, deadline status) |
 | `evidence/claims.json` + `scripts/verify-claims.mjs` | Prediction→receipt→wei reframing of existing kata/op evidence (16 claims, offline verifier, honest native boundary) |
 | `evidence/bundler-live/RESULT.md` | Live self-hosted bundler proof 2026-12-13: bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool |
@@ -43,7 +43,7 @@ tree; they are listed so every claim can be traced to its source.
 | `evidence/native-willpay-adapter/` | Option B kata record: prediction + RESULT + results.json + execution script — deploy/config/consume/settle receipts, 6/6 boundary checks, honest labelling, deviation disclosed |
 | `evidence/scoped-authorization-deploy/` | ScopedAuthorization minimal proof-unit deploy: PLAN_AND_BLOCKER (NO-GO under 0.008 cap, fork dry-run) + RESULT (12 txs live under ~0.065 cap, outlay 0.062411603 PHRS, registry `0x45fE53C26ded609f1F8d240270d303e99555096e`, paymaster `0x39786a85EB2A5f5199B6D8423Ca9f16e26C178E4`, verified in/out-of-scope validation) + read-only verify script (25/25); record `deployments/atlantic-scoped-proof-unit.json`; SDK read path `sdk/examples/scoped-grant.ts` (offline recorded + `--live` read-only) |
 | `docs/submission/LIVE_PROOF_PLAN.md` | Option A+B plan, caps/floor, approvals, filled decision log with actual spend |
-| `evidence/full-stack-redeploy/` | Full-stack redeploy EXECUTED steps 1–19 (2026-12-12, owner cap 0.13 PHRS + 0.003 additional): PREFLIGHT (dry-run + D→A top-up) + RESULT (18/18 txs status 1, blocks 34,438,429–34,438,529, outlay 0.122674281 PHRS, paymaster `0xE99EBb90b55cCD63dE0C5e9942809C388f8d81B7`, registry `0x229470a14bb09BBc1f8830D8F1a1E5713fF47878`, ScopedAuthorization `0xA6b9fe4383Bd81339371ba15F41839c2fF1D38C1`, defender `0x56DE1710Bdd9f186f3355307617E333ae3F80F7E`, reservation `0x61FAa2e4716D2D1270f360Ad1BdcD62066f49bA6`, policy `0x093b59ae669b6ea301cb6285d907a0677181937ae64ca68e5d763746ce5813f3`, EP deposit 0.1 PHRS initially, isLive, streams OFF, verification 67/67, fail-closed before grant) + results.json + read-only verify script + GRANT_STEP19_S1 (grant tx `0xbe2801a8ee58a11f2839f67a9c7784e718a9b0cc304927ad9a297de3cde7066f` block 34,439,906, live discrimination) + HANDLEOPS_S2 (op5 direct handleOps tx `0x1e3ae6335bba1d4551dab2b80c42454fd3c2691dfa3c39d0f70fb083c7a7a6d1` block 34,440,348, success=true, actualGasCost 680,425 gwei, I1 wei-exact, bundler unproven); record `deployments/atlantic-full-stack-unit.json` |
+| `evidence/full-stack-redeploy/` | Full-stack redeploy EXECUTED steps 1–19 (2026-12-12, owner cap 0.13 PHRS + 0.003 additional): PREFLIGHT (dry-run + D→A top-up) + RESULT (18/18 txs status 1, blocks 34,438,429–34,438,529, outlay 0.122674281 PHRS, paymaster `0xE99EBb90b55cCD63dE0C5e9942809C388f8d81B7`, registry `0x229470a14bb09BBc1f8830D8F1a1E5713fF47878`, ScopedAuthorization `0xA6b9fe4383Bd81339371ba15F41839c2fF1D38C1`, defender `0x56DE1710Bdd9f186f3355307617E333ae3F80F7E`, reservation `0x61FAa2e4716D2D1270f360Ad1BdcD62066f49bA6`, policy `0x093b59ae669b6ea301cb6285d907a0677181937ae64ca68e5d763746ce5813f3`, EP deposit 0.1 PHRS initially, isLive, streams OFF, verification 67/67, fail-closed before grant) + results.json + read-only verify script + GRANT_STEP19_S1 (grant tx `0xbe2801a8ee58a11f2839f67a9c7784e718a9b0cc304927ad9a297de3cde7066f` block 34,439,906, live discrimination) + HANDLEOPS_S2 (op5 direct handleOps tx `0x1e3ae6335bba1d4551dab2b80c42454fd3c2691dfa3c39d0f70fb083c7a7a6d1` block 34,440,348, success=true, actualGasCost 680,425 gwei, I1 wei-exact; op5 direct-`handleOps` historical label, bundler proof is op6); record `deployments/atlantic-full-stack-unit.json` |
 | `docs/submission/FULL_STACK_REDEPLOY_PLAN.md` | Full-stack redeploy plan (EXECUTED steps 1–19 on 2026-12-12; grant + op5 proof done): 19-tx sequence, cost model, verification checklist, handleOps proof plan, R-23 cumulative-loss characterisation, dependency audit status; gap G-1 closed in code+tests (`scripts/DeployFullStackUnit.s.sol` + `tests/security/DeployFullStackUnit.t.sol` 15/15) |
 | Demo video v8 + hosted demo (**external**) | https://github.com/Nsarosh/gaspass/releases/tag/demo-v8 — direct asset https://github.com/Nsarosh/gaspass/releases/download/demo-v8/gaspass-demo-v8.mp4 — 2:47 (167 s), 1080p60, captioned, synthesized sound (recording counts current at HEAD `23c0949`: Foundry 1,942/0/0, SDK 808/808, app 1,696/1,696, npm v0.1.29; EIP-5792/sponsor-risk/playground scenes); script `docs/DEMO_SCRIPT.md`, storyboard `docs/DEMO_V6_STORYBOARD.md` (v6, historical). Hosted demo https://nsarosh.github.io/gaspass/ — read-only, LIVE read-only Atlantic RPC default, demo toggle DEMO-labelled, stream/trust UNCONFIGURED, AI-screen live detector feed wired (browser-local, singleton plus unit/proof when configured; daemon-monitor snapshot dated) |
 
@@ -52,7 +52,7 @@ tree; they are listed so every claim can be traced to its source.
 | File | Contents |
 |---|---|
 | `FINAL_AUDIT_REPORT.md` | Audit-time verdict (NOT READY), findings table incl. MED-1 DISPUTED and the QuotaEngine deadlock as recorded at audit time |
-| `SECURITY_REPORT.md` | Security findings (QE/SA/UI), R-23, live deployment posture, 23,520 B size correction |
+| `SECURITY_REPORT.md` | Security findings (QE/SA/UI), R-23, live deployment posture, 23,520 B size correction (historical pre-scope-fix singleton build; paymaster at HEAD is 24,281 B, 295 B margin — consistency section below) |
 | `BUG_FIX_REPORT.md` | QE-1/QE-5/QE-14/QE-16/SA-5 fixes and the 24 UI fixes (K1–K4, N1–N20) |
 | `ARCHITECTURE_REVIEW.md` | Architecture assessment, detector/Alchemy constraints |
 | `TEST_EVIDENCE.md` | Historical: Foundry baseline reproduction (1,430/56/2), settled tree (1,437/56/2; 1,443/56/2 at 8.5.81 in `SUBMISSION_READINESS.md` §8), node battery, historical live `eth_getCode` size measurement. Current counts: hardening report below |
@@ -74,7 +74,7 @@ preserved as history, not rewritten.
 | `app/docs/UIUX_TRUST_OVERHAUL_REPORT.md` | 4-axis env-bar, HEALTHY/DEGRADED/CRITICAL/UNKNOWN/NOT CONNECTED model, full provenance; historical deployment record labelled historical |
 | `app/docs/UIUX_TRUST_OVERHAUL_PLAN.md` | Overhaul plan/audit |
 | `app/src/trust.ts` | Shared trust-state model, posture derivation, provenance types |
-| `PHASE_8_5_84_ELITE_HARDENING_AUDIT_REPORT.md` | Agent hardening audit (not independent external): 42 findings, 34 fixed, 0 CRITICAL / 5 HIGH; counts at hardening time Foundry 1,469/56/2, SDK 185/185, app 288/288, detector 377/377, monitor 38/38 (current SDK/app counts in consistency section below); realistic `check()` 57,109 (2,891 margin); paymaster 23,520 B (1,056 B margin) |
+| `PHASE_8_5_84_ELITE_HARDENING_AUDIT_REPORT.md` | Agent hardening audit (not independent external): 42 findings, 34 fixed, 0 CRITICAL / 5 HIGH; counts at hardening time Foundry 1,469/56/2, SDK 185/185, app 288/288, detector 377/377, monitor 38/38 (current SDK/app counts in consistency section below); realistic `check()` 57,109 (2,891 margin); paymaster 23,520 B at hardening time (1,056 B margin; HEAD paymaster 24,281 B, 295 B margin) |
 | `docs/phase-8.5.84/ARCHITECTURE_MAP.md` | Architecture map at hardening time |
 | `docs/phase-8.5.84/S1_Contracts_Accounting_Paymaster_Report.md` | S1 contracts/accounting/paymaster hardening |
 | `docs/phase-8.5.84/S2_SDK_Adversarial_Report.md` | S2 SDK/API adversarial hardening |
@@ -104,7 +104,7 @@ preserved as history, not rewritten.
 | `FRONTEND_ARCHITECTURE.md`, `COMPONENT_INVENTORY.md` | Frontend structure and component inventory |
 | `app/README.md` | App overview |
 | `app/docs/screenshots/` | 23 overhaul screenshots 01–23 (dark/light/mobile/404, Phase 8.5.83) + 6 final live/demo PNGs + `app/docs/screenshots/screenshot-report.json` |
-| `app/src/data/liveEvidence.ts` | Live deployment addresses and op1–op4 evidence (source of truth for live figures; I1 computed, not hardcoded; op4 direct handleOps, bundler unproven) |
+| `app/src/data/liveEvidence.ts` | Live deployment addresses and op1–op5 ledger evidence (source of truth for live figures; I1 computed, not hardcoded; op1–op5 direct `handleOps` historical labels; op6 live-bundler and quota-unit proof ops are not ledger entries — `evidence/bundler-live/RESULT.md`, `evidence/quota-redeploy/RESULT.md`) |
 | `app/src/data/proofEvidence.ts` | VerifyDeployment 24/0/0, B2 P3/P4, D1–D10, sizes, deployment table |
 
 ## Deployment and operations
@@ -112,7 +112,7 @@ preserved as history, not rewritten.
 | Path | Location | Contents |
 |---|---|---|
 | `docs/ATLANTIC_DEPLOYMENT_RUNBOOK.md` | worktree | Deployment runbook incl. the AA95 `forge -g 250` fix |
-| `docs/BUNDLER.md` | worktree | Bundler notes (no public bundler locally) |
+| `docs/BUNDLER.md` | worktree | Bundler notes (§11 live self-hosted loopback shim op6 2026-12-13; no public/production Atlantic bundler, no ERC-7562/mempool) |
 | `deployments/atlantic-testnet.json` | worktree | **Filled historical deployment record** (`verified: true`, historical commit `91998ce`, Atlantic 688689, VerifyDeployment 24/0/0): singleton addresses, 5 ether deposit, streams disabled; brought onto this branch 8.5.87 S2 — historical evidence, not current RPC health. Unit addresses + op2/op3/op4 I1 in `SUBMISSION_README.md` |
 | `~/workspace/pharos-gaspass/deployments/atlantic-testnet.json` | **external** (main repo, commit `91998ce`) | Original filled record the worktree copy was sourced from read-only (main repo not modified) |
 | `~/workspace/8547-deploy-ready/s1-runbook-rehearsal/Deployment_Runbook.md` | **external** | Rehearsal copy of the runbook (also updated with `forge -g 250`) |
@@ -129,7 +129,7 @@ preserved as history, not rewritten.
 | `~/workspace/8544-dev/GasPass_Progress_Checklist.md` | Master progress checklist (phase history, NEXT chain) |
 | `PHASE_8_5_*.md` (worktree root) | Per-phase reports (145 files matching in this tree, incl. `PHASE_8_5_84_ELITE_HARDENING_AUDIT_REPORT.md`; 8.5.80/8.5.81 records are `SUBMISSION_READINESS.md` §6–§8 + `CHANGELOG.md`) |
 
-## Consistency state at HEAD (2026-12-11; supersedes the
+## Consistency state at HEAD (2026-12-13, after op6 + quota unit; supersedes the
 Phase 8.5.97 / 8.5.96 / 8.5.89 states)
 
 - Foundry `forge test`: **1,954 passed / 0 failed / 0 skipped (1,954)**,
@@ -140,7 +140,7 @@ Phase 8.5.97 / 8.5.96 / 8.5.89 states)
   ScopedAuthorization fix added 37 scope-enforcement tests; 8.5.96 fixed the
   failures + 2 skips (21 test-rig setup, 35 outdated expectations,
   0 contract bugs; changes only under `tests/`).
-- SDK `npm test` (vitest): **814/814** (2026-12-12; recount in
+- SDK `npm test` (vitest): **814/814** (2026-12-13; recount in
   `SUBMISSION_PROOF.md` §6; bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool), exit 0;
   `typecheck`, `typecheck:examples`, `example:quickstart`, and build
   exit 0.

@@ -1,5 +1,7 @@
 # GasPass Submission Bundle — Manifest
 
+Docs truth-sync S3 (2026-12-13, base `e816efa`): COMPETITOR_POSITIONING / FINAL_SUBMISSION_SUMMARY / EVIDENCE_PACK_INDEX / LIMITATIONS synced to current truth — op6 live self-hosted bundler (no public bundler), six topologies incl. quota unit, cohort_50 confirmed + sponsor deployed + funding-request email sent 2026-12-12 22:42 Asia/Dhaka (funding pending, locked 0), HEAD paymaster 24,281 B (23,520 B = pre-scope-fix history); competitor movement pharaday pushed 2026-12-13 11:14 Asia/Dhaka, gasket 04:55 Asia/Dhaka (push metadata only, capability UNKNOWN; own assessment, not neutral). Mirrors re-synced; manifest rows regenerated. Bundle file set unchanged: 140 files total (139 listed below + this MANIFEST.md). No submit/email/push/spend/deploy in this pass.
+
 Live bundler + quota unit docs integration (2026-12-13, base `42e2e5b`): bundler transport live-proven via self-hosted loopback shim (op6 bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; no public bundler, no ERC-7562/mempool); QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; legacy units unchanged/advisory-only, dashboard reads legacy). Claims 53/53 (16 claims). Bundle gained `evidence/bundler-live/RESULT.md`, `evidence/quota-redeploy/RESULT.md`, `deployment/atlantic-quota-unit.json`: 140 files total (139 listed below + this MANIFEST.md); manifest rows regenerated. No external audit, no real screen-reader session, native funding pending — unchanged. No submit/email/push in this pass.
 
 Integration 2026-12-13 (base `a0d74ed`): merged bundler-proof S1 `66195da` (execute() local-shim proof with real receipts, SDK 808 -> 814/814), reviewer-manual/QuotaEngine-maximal/detector-checkpoint S2 `828d1bc` incl. `15537b4` (Foundry 1,942 -> 1,954/0/0, 124 suites; app detectorFeed 121 -> 140, app 1,696 -> 1,715/1,715, 29 suites) and audit-substitute S3 `fe6750d` (keyboard audit 18 routes 0 findings, dangling ARIA IDREF fixes). Duplicate `docs/REVIEWER_MANUAL.md` resolved into one manual; counts/honest labels swept across judge docs/form/claims/dashboard/mirrors (QuotaEngine maximal fixed in-repo, NOT deployed; bundler LOCAL proof, live transport unproven; detector browser-local default + optional indexer seam, none hosted; no external audit, no real screen-reader session); demo v8 counts remain recording-time at `23c0949` (1,942/808/1,696). Counts: Foundry 1,954/0/0, SDK 814/814, app 1,715/1,715, detector 420/420, intelligence 59/59, monitor 72/72, claims 45/45, demo v8 167 s. Bundle file set unchanged: 137 files total (136 listed below + this MANIFEST.md); manifest rows regenerated. No deploy/spend/submit/email in this pass.
@@ -94,8 +96,8 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 
 | File | Bytes | SHA-256 (first 16) |
 |---|---:|---|
-| `EVIDENCE_PACK_INDEX.md` | 20,321 | `f8687bb1e5cd13d4` |
-| `FINAL_SUBMISSION_SUMMARY.md` | 10,034 | `22dcf11719defd77` |
+| `EVIDENCE_PACK_INDEX.md` | 21,165 | `da8e8452d6415241` |
+| `FINAL_SUBMISSION_SUMMARY.md` | 11,557 | `aef0ac62cfa89f13` |
 | `PROJECT_README.md` | 56,680 | `d89ecefee12ebec7` |
 | `README.md` | 6,645 | `351e7a0dcc9a0429` |
 | `SOURCE_REFERENCE.md` | 5,278 | `13738ce517c9ab62` |
