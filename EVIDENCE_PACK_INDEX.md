@@ -12,6 +12,8 @@ audit is claimed. External paths are
 working records on the operator's machine, not part of the submission
 tree; they are listed so every claim can be traced to its source.
 
+One-page claim → evidence → re-check map: `docs/EVIDENCE_MAP.md`.
+
 ## Submission materials (worktree root)
 
 | File | Contents |

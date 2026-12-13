@@ -3,8 +3,9 @@
 Current at 2026-12-13 (Foundry 1,954/0/0, SDK 814/814, app 1,727/1,727,
 detector 420/420, intelligence 59/59, monitor 72/72; ScopedAuthorization
 proof unit live AND full-stack unit live with registered grant, live
-scope discrimination, and op5 sponsored UserOp — five live UserOps
-op1-op5, I1 wei-exact on all four successes). This page maps each judging criterion to the
+scope discrimination, op5 sponsored UserOp, and op6 self-hosted-bundler
+UserOp — six live UserOps op1-op6, I1 wei-exact on the op2-op5 successes,
+op6 sender spent 0). One-page map: `docs/EVIDENCE_MAP.md`. This page maps each judging criterion to the
 exact place its evidence lives — file, transaction hash, or command —
 so nothing has to be taken on trust. Repository:
 https://github.com/Nsarosh/gaspass (public, `main`, MIT). Chain: Pharos

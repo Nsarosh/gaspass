@@ -1,5 +1,22 @@
 # GasPass — Dec 15 Clarification Email, Final Draft (UNSENT)
 
+> ## ⛔ DEACTIVATED 2026-12-13 — DO NOT SEND
+>
+> This draft is **superseded and must not be sent**. It was written
+> before the organizers replied. Facts that contradict it now:
+> organizer reply **received 2026-12-12** (cohort_50 active, Track 1
+> path given, deadline 19 Dec 23:59 UTC+8); native sponsor
+> `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` **deployed** 2026-12-12
+> with SponsorRegistry cap 10 gwei, locked balance 0; address +
+> 210–220 PROS funding-request email **already sent** 2026-12-12
+> 22:42 Asia/Dhaka on owner approval; organizer funding/activation
+> reply pending. This draft's statements that no funding is being
+> requested, that the adapter is undeployed/unregistered, and that
+> deadline/track are unasked are therefore false today. Kept only as
+> a dated record. Any further organizer email needs a fresh draft
+> and fresh explicit owner approval.
+>
+
 Final draft prepared 2026-12-12 (Sergeant 1). **Status: UNSENT.**
 Sending requires the owner's explicit approval; silence is not
 approval. Recipient: `code@pharos.xyz`. Decision date: **Tue 15 Dec

@@ -1,5 +1,10 @@
 # Competitor positioning — GasPass (own assessment, not neutral judging)
 
+> **Internal positioning note — not part of the judge path.** This file
+> is deliberately not linked from the README judge box, the submission
+> form draft, or the evidence map: self-scored competitor comparisons
+> are not evidence. Judges should start at `docs/EVIDENCE_MAP.md`.
+
 Dated 2026-12-13. **This is the GasPass team's own assessment of the
 "Build Gasless on Pharos" field, written by the entrant. It is not
 neutral judging, not an organizer statement, and not a ranking anyone

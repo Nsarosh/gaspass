@@ -35,6 +35,9 @@ JUDGE_DOCS = [
     "sdk/README.md",
     "docs/submission/FINAL_FORM_DRAFT.md",
     "docs/submission/README.md",
+    "docs/submission/FORM_TRACK1_FROZEN.md",
+    "docs/submission/FORM_TRACK2_FROZEN.md",
+    "docs/EVIDENCE_MAP.md",
     "SECURITY.md",
 ]
 

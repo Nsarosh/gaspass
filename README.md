@@ -5,104 +5,100 @@
 [![License: MIT](https://img.shields.io/github/license/Nsarosh/gaspass)](LICENSE)
 [![Pharos Atlantic chain 688689](https://img.shields.io/badge/Pharos%20Atlantic-chain%20688689-blue)](docs/PHAROS_COMPATIBILITY.md)
 
-Reusable gas-sponsorship infrastructure for the Pharos Atlantic
-testnet (chain ID **688689**), built on the canonical ERC-4337
-EntryPoint v0.7.0 at `0x0000000071727De22E5E9d8BAf0edAc6f37da032`.
-Public repository: https://github.com/Nsarosh/gaspass (default branch `main`, MIT license).
-A sponsor funds a paymaster policy; user operations are sponsored
-under per-policy caps, quota dimensions, reservations, and a
-self-defending controller, with reserve-inclusive postOp accounting
-that an evaluator can verify wei-exactly, offline.
+Reusable gas-sponsorship infrastructure for the Pharos Atlantic testnet
+(chain ID **688689**), built on the canonical ERC-4337 EntryPoint v0.7.0
+at `0x0000000071727De22E5E9d8BAf0edAc6f37da032`. A sponsor funds a
+paymaster policy; user operations are sponsored under per-policy caps,
+quota dimensions, reservations, and a self-defending controller, with
+reserve-inclusive postOp accounting an evaluator can verify wei-exactly,
+offline. Public repo: https://github.com/Nsarosh/gaspass (`main`, MIT).
 
-> **60-second judge box (start here).** Full reading guide: `docs/REVIEWER_MANUAL.md`
-> (first impression → judge path → proof clarity → limitations).
+> **60-second judge box (start here).** Reading guide:
+> `docs/REVIEWER_MANUAL.md` · one-page evidence map: `docs/EVIDENCE_MAP.md`
 > - **Live demo (read-only, no wallet):** https://nsarosh.github.io/gaspass/
+>   (live Atlantic reads by default; RPC failure shows UNKNOWN, never fake live)
 > - **Preflight, no clone:** `npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02`
 >   → Decision 0 (accept); `--quota-pros 0` → Decision 9 (reject). Sends nothing.
 > - **Reproduce claims offline:** `./judge-repro.sh` (fresh clone; honest PASS/FAIL).
 > - **Limits first:** `docs/LIMITATIONS.md` — what is *not* proven, stated plainly.
->   Field positioning (own assessment, labelled as such): `docs/COMPETITOR_POSITIONING.md`.
 > - **Native / organizer status (2026-12-13):** organizer reply received
 >   2026-12-12; native sponsor `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`
->   deployed with SponsorRegistry cap 10 gwei, locked balance 0, organizer
->   funding pending — funding state **UNKNOWN** until the organizers fund it;
->   no live native type-`0x53` sponsorship is claimed.
-> - **What works today without a bundler:** preflight CLI, SDK
->   simulate/explain/reconcile, hosted live-read dashboard, and the five live
->>   UserOps proven via direct `EntryPoint.handleOps` (op1–op5), plus op6
->   via a self-hosted bundler. Bundler transport: bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool.
->   Quota: QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there.
+>   deployed, SponsorRegistry cap 10 gwei, **locked balance 0, organizer
+>   funding pending** — no live native type-`0x53` sponsorship is claimed.
+> - **Live UserOps:** op1–op5 via direct `EntryPoint.handleOps` (op1 failed
+>   AA95, disclosed; I1 wei-exact on the four successes) plus op6
+>   (2026-12-13) via a self-hosted loopback bundler, sender spent 0
+>   (`evidence/bundler-live/RESULT.md`). No public Atlantic bundler exists.
+> - **Quota:** QuotaEngine maximal configuration live on the quota unit
+>   `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, streams
+>   OFF; `evidence/quota-redeploy/RESULT.md`); advisory-only on legacy units.
 
 **Foundry 1,954 · SDK 814 · app 1,727 · detector 420 · intelligence 59 ·
-monitor 72** (all green 2026-12-12, daily improve round recount;
-later docs-only commits do not move these counts) · **`./judge-repro.sh`**
-re-derives the headline claims offline, no keys · **▶ [Demo video v8
-(2:47, captioned)](https://github.com/Nsarosh/gaspass/releases/tag/demo-v8)**
-(recording counts at `23c0949` disclosed below; current counts are the
-ones in this line) · **npm `gaspass-sdk` v0.1.30 published**.
+monitor 72** (all green; docs-only commits do not move these counts) ·
+**[Demo video v8 (2:47, captioned)](https://github.com/Nsarosh/gaspass/releases/tag/demo-v8)**
+(recording-time counts disclosed below) · **npm `gaspass-sdk` v0.1.30**.
+
+[![GasPass Overview dashboard — HISTORICAL capture 2026-12-12 (Frost Blue identity, live chain reads at capture time, op1–op5 proof strip); the current hosted UI uses the Carbon Mint identity shown in demo v8](app/docs/screenshots/frost-live-overview-dark.png)](https://nsarosh.github.io/gaspass/)
+
+*Dashboard capture above: HISTORICAL, captured 2026-12-12,
+Frost Blue identity — hero caption, honestly: it is a historical capture in the earlier Frost Blue identity, taken against
+live Atlantic reads (block 34,441,689); its proof strip predates op6.
+The current hosted dashboard and demo v8 use the Carbon Mint identity —
+open https://nsarosh.github.io/gaspass/ for the current UI with live
+read-only reads. No Carbon Mint live-state screenshot is in the repo
+yet, so none is presented as one; the only Carbon Mint captures on
+file (`docs/screenshots/tq-palette2-carbon/`) are DEMO-labelled sample
+data. Full inventory: `docs/SCREENSHOTS.md`.*
 
 ## Try it — no clone, no keys, no transaction (30 seconds)
 
 ```bash
 npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02
-# Decision 0 (accept), exit 0. Offline preflight guard: predicts sponsor
-# approval against the values you pass; sends nothing, reads no chain.
+# Decision 0 (accept), exit 0. Offline preflight guard; sends nothing.
 npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0
 # Decision 9 (reject, quota shortfall), exit 2 — the guard doing its job.
 ```
 
 Exact-edge check: `--gas-limit 100000 --fee-gwei 200 --quota-pros 0.02`
-accepts at reserve == quota; one wei of fee more rejects. Full CLI
-reference: `sdk/PREFLIGHT_CLI.md`. Hosted read-only dashboard (live
-Atlantic reads, no wallet): https://nsarosh.github.io/gaspass/
+accepts at reserve == quota; one wei of fee more rejects
+(`sdk/PREFLIGHT_CLI.md`).
 
 **What GasPass proved on Atlantic (evidence, not adjectives):**
 (1) ChallengeSponsor boundaries predicted before broadcast — exact-edge
-approve, +1-wei reject, gas-cap and zero-quota rejects, approved-then-
-revert reserve accounting (`evidence/challenge-sponsor/KATA_EVIDENCE.md`);
-(2) five live ERC-4337 UserOps (op1–op5) with I1 wei-exact settlement on
-the four successes, via direct `handleOps` — no bundler claim;
+approve, +1-wei reject, gas-cap and zero-quota rejects,
+approved-then-revert reserve accounting
+(`evidence/challenge-sponsor/KATA_EVIDENCE.md`);
+(2) six live ERC-4337 UserOps (op1–op6): op1 failed AA95 (diagnosed,
+disclosed), op2–op5 I1 wei-exact via direct `handleOps`, op6 via a
+self-hosted bundler with sender spent 0;
 (3) scoped-authorization target/selector enforcement live on proof and
-full-stack units with a registered grant; (4) R-23 stream bounds closed
-on the latched closure unit only, residual on legacy units disclosed.
-Reviewer shortcut: criterion → command → expected result is tabulated in
+full-stack units with a registered grant;
+(4) R-23 stream bounds closed on the latched closure unit only,
+residual on legacy units disclosed;
+(5) QuotaEngine maximal configuration live on the quota unit only.
+Criterion → command → expected result: `docs/EVIDENCE_MAP.md` and
 `docs/EVALUATOR_CHECKLIST.md`; limits first in `docs/LIMITATIONS.md`.
 
-[![GasPass Overview dashboard — HISTORICAL capture 2026-12-12, Frost Blue, live chain reads at capture time](app/docs/screenshots/frost-live-overview-dark.png)](https://nsarosh.github.io/gaspass/)
-
-**Verify first, in one command** — from a fresh clone, at the repo
-root: `./judge-repro.sh` (Node ≥ 20.19; installs SDK dependencies once
-if needed, which may need network access, then runs offline: the
-quickstart below, a curated simulation/explainability/reconcile/
-preflight test subset, and the recorded Decision-parity cases, with
-an honest PASS/FAIL verdict and non-zero exit on any failure; no
-wallet, signing, secrets, or transaction). Or just the quickstart:
-`npm --prefix sdk run example:quickstart`. SDK published on npm:
-[`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk) v0.1.30 published 2026-12-13 (registry latest verified + clean-install smoke, 153 exports;
-`npm install gaspass-sdk` installs v0.1.30; preflight CLI `npx gaspass-sdk`;
-release history in `sdk/CHANGELOG.md`). SDK export index:
-`sdk/API_REFERENCE.md` (generated, 326 exports).
-Preflight-guard CLI demo:
-`npm --prefix sdk run preflight -- --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02`
-(preflight only — no transaction sent; `sdk/PREFLIGHT_CLI.md`). See
-[Quickstart](#quickstart-offline-no-transaction) and
-`docs/QUICKSTART.md`. Evaluator checklist (5-minute judge path):
-`docs/EVALUATOR_CHECKLIST.md`. Limitations one-pager:
-`docs/LIMITATIONS.md`. Evaluator FAQ: `docs/FAQ.md`. Architecture:
-`docs/ARCHITECTURE_OVERVIEW.md`.
-Demo video v8 (2:47, 1080p60, captioned, synthesized sound, no
-voiceover; recording counts current at HEAD `23c0949` — Foundry
-1,942/0/0, SDK 808/808, app 1,696/1,696, npm `gaspass-sdk` v0.1.29 (recording-time counts);
-EIP-5792 `wallet_sendCalls` helper, explainable sponsor-risk
-indicators, Developer Playground (labelled simulation), agent-scoped
-sponsorship, R-23 closed-scoped): [https://github.com/Nsarosh/gaspass/releases/tag/demo-v8](https://github.com/Nsarosh/gaspass/releases/tag/demo-v8)
-(direct asset: `gaspass-demo-v8.mp4`). Script: `docs/DEMO_SCRIPT.md`;
-storyboard: `docs/DEMO_V6_STORYBOARD.md` (v6 storyboard, historical).
-Demo v7 and earlier remain as history.
-Hosted demo (read-only): [https://nsarosh.github.io/gaspass/](https://nsarosh.github.io/gaspass/) — GitHub Pages, deployed 2026-12-11 (owner-approved), LIVE-default upgrade same day. It opens with live read-only Atlantic RPC reads by default (chain 688689), with the query bar prefilled with labelled, editable default inspection values (the deployed singleton policy and a public operator address) so live paymaster/budget values render on first load — no wallet connect, no signing, no transactions exist in the app. LIVE labels appear only where a value was actually read; if the RPC is unreachable the posture is NOT CONNECTED / UNKNOWN, never fake live. Demo/sample data remains available via the Settings toggle and is labelled DEMO on every screen. Stream/trust reads report UNCONFIGURED on the hosted singleton view (streams are OFF on the old units and ON only on the latched R-23 closure unit; no TrustRegistry is deployed) without blocking core live reads; the AI Intelligence screen scans live Atlantic events in-browser (bounded 10,000-block window, singleton plus unit/proof paymasters when configured; UNKNOWN when RPC fails or no events observed), while the daemon-monitor figures remain a dated snapshot; the deployment record is labelled historical, separate from live reads. The hosted page is not a live-health guarantee.
-Full status, deployment record,
-and limitations: `SUBMISSION_README.md`; evidence index:
+**Verify in one command** — fresh clone, repo root: `./judge-repro.sh`
+(Node ≥ 20.19; installs SDK dependencies once if needed — the one step
+that may need network — then runs offline with an honest PASS/FAIL
+verdict; no wallet, signing, secrets, or transaction). Quickstart:
+`docs/QUICKSTART.md`. SDK: [`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk)
+v0.1.30 (`npm install gaspass-sdk`; API reference `sdk/API_REFERENCE.md`,
+326 exports). Architecture: `docs/ARCHITECTURE_OVERVIEW.md`. FAQ:
+`docs/FAQ.md`. Full status: `SUBMISSION_README.md`; evidence index:
 `EVIDENCE_PACK_INDEX.md`.
+
+**Demo/hosted currency, stated plainly:** demo v8 (2:47, 167 s) was
+recorded at HEAD `23c0949` with recording-time counts Foundry
+1,942/0/0, SDK 808/808, app 1,696/1,696, npm `gaspass-sdk` v0.1.29 (recording) —
+cite those only as recording-time counts; current counts are the
+headline line above. Script: `docs/DEMO_SCRIPT.md`. The hosted demo
+opens with live read-only Atlantic RPC reads (chain 688689; no wallet
+connect, signing, or transactions in the app); LIVE labels appear only
+where a value was actually read, RPC failure shows NOT CONNECTED /
+UNKNOWN, and sample data is available only via the Settings toggle,
+labelled DEMO. It is not a live-health guarantee.
 
 ## Judging criteria → verify in minutes (bare clone)
 
@@ -142,16 +138,6 @@ points. Start from this README, `docs/REVIEWER_MANUAL.md`,
 `docs/QUICKSTART.md`, `docs/LIMITATIONS.md`, `docs/FAQ.md`, and
 `EVIDENCE_PACK_INDEX.md`; `docs/README.md` indexes the `docs/` folder.
 Nothing needs to be moved or renamed for evaluation.
-
-*HISTORICAL dashboard capture above, not current state (captured 2026-12-12, Frost Blue `#4BC4DE` × Deep
-Graphite — see `docs/SCREENSHOTS.md` for the full inventory): Overview
-against live Atlantic chain reads at block 34,441,689 (local production
-build of this repo reading the public Atlantic RPC read-only; the hosted
-demo at https://nsarosh.github.io/gaspass/ is the same app). The four
-trust axes (environment / RPC connection / configured-address check /
-historical verified deployment record) are kept separate, the
-proof-first strip shows the five verified live UserOps (op1–op5) with
-the I1 identity recomputed in-browser, and honest limits (R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`) are on the first screen.*
 
 ## Problem
 

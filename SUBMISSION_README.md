@@ -88,7 +88,9 @@ measured by `eth_getCode` on both paymasters and matching the local build
 artifact (`TEST_EVIDENCE.md` §3–§4). The 24,562 B / 14 B-margin figure in
 older phase records was stale and is retired.
 
-## Live proof (five live UserOps; op4/op5 = real target calls)
+## Live proof (six live UserOps op1–op6; op4/op5 = real target calls, op6 = self-hosted bundler)
+
+op6 (2026-12-13, self-hosted loopback bundler, sender spent 0): bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038 (`evidence/bundler-live/RESULT.md`); no public Atlantic bundler. op1–op5 detail below.
 
 Source: `app/src/data/liveEvidence.ts` (Phase 8.5.76 dossier artifacts).
 
