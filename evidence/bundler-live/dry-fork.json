@@ -1,0 +1,50 @@
+{
+  "mode": "dry",
+  "rpcUrl": "anvil-fork-of-atlantic",
+  "bundlerUrl": "http://127.0.0.1:35861",
+  "bundlerMethods": [
+    "eth_chainId",
+    "eth_supportedEntryPoints",
+    "eth_estimateUserOperationGas",
+    "eth_sendUserOperation",
+    "eth_getUserOperationReceipt",
+    "eth_getUserOperationByHash"
+  ],
+  "before": {
+    "block": "34536934",
+    "baseFeePerGas": "1000000000",
+    "aBalanceWei": "1886725817887586308",
+    "aNonce": 129,
+    "userBalanceWei": "0",
+    "epNonce": "6",
+    "paymasterDepositWei": "99319575000000000"
+  },
+  "after": {
+    "block": "34536936",
+    "baseFeePerGas": "765703567",
+    "aBalanceWei": "1886631101028918689",
+    "aNonce": 131,
+    "userBalanceWei": "0",
+    "epNonce": "7",
+    "paymasterDepositWei": "98362840882146019"
+  },
+  "userOpHash": "0xc218684d05edf72504914f75601a175ef1336ab7f7b99ccaf96bdd35be1a0cb5",
+  "bundleTxHash": "0x9607573f0063f3c5e22f2eef155dfaaab3210e01919401b9bbaa69a5cd088a4c",
+  "sdkTransactionHash": "0x9607573f0063f3c5e22f2eef155dfaaab3210e01919401b9bbaa69a5cd088a4c",
+  "receiptSuccess": true,
+  "receiptNonce": "6",
+  "actualGasCostWei": "956734117853981",
+  "actualGasUsed": "541843",
+  "bundleGasUsed": "493700",
+  "bundleStatus": "success",
+  "bundleBlock": "34536936",
+  "effectiveGasPriceWei": "765703568",
+  "uoeCount": 1,
+  "uoeSuccess": true,
+  "uoeActualGasCostWei": "956734117853981",
+  "byHashTx": "0x9607573f0063f3c5e22f2eef155dfaaab3210e01919401b9bbaa69a5cd088a4c",
+  "netSpendWei": "94716858667619",
+  "senderBalanceDeltaWei": "0",
+  "depositDeltaWei": "956734117853981",
+  "capWei": "50000000000000000"
+}

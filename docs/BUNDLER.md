@@ -414,3 +414,23 @@ proves the SDK's execute() transport path end to end on a local
 chain. It proves nothing about a production bundler, and **live
 bundler transport on Atlantic remains unproven** (§7 open items
 unchanged; LIMITATIONS item 6).
+
+## 11. Live self-hosted bundler transport on Atlantic (2026-12-13)
+
+The §10 shim path now has a live counterpart. A loopback-only
+self-hosted bundler endpoint (`sdk/examples/atlantic-bundler-live.ts`)
+served the six bundler methods against Atlantic (688689) and
+`GasPass.execute()` ran identity → estimate → reserve → sign →
+`eth_sendUserOperation` → receipt poll over HTTP, landing a
+sponsored `run(1)` UserOp (EP nonce 6, success=true,
+actualGasCost 541,843 gwei; bundle tx
+`0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`,
+block 34,537,038; sender balance 0 → 0; net spend 0.000310968 PHRS
+vs 0.05 cap). Full record: `evidence/bundler-live/RESULT.md`.
+
+Scope, plainly: this is our own shim (no mempool, no ERC-7562
+simulation, fixed-limit estimation, one op per bundle,
+loopback-only) — not Rundler/Alto and not a public bundler. §1's
+verdict stands: no public ERC-4337 bundler exists for Atlantic,
+and safe-mode third-party bundling still needs a Debug-API RPC
+(§3.1, §7 items 1–2 remain open for a production bundler).
