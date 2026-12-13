@@ -68,17 +68,17 @@ check('organizer email: sent 2026-12-12, reply received, sponsor deployed+cap se
   emailClaim.email.registrationDone === false &&
   emailClaim.email.fundingDone === false);
 // Demo v8 (167s) recording counts at HEAD 23c0949; current counts moved since.
-const demoClaim = claims.claims.find(c => c.id === 'demo-v8-current');
-check('demo v8 uploaded (167s, release/asset/bytes/sha256), recording counts at HEAD 23c0949, current counts disclosed',
-  !!demoClaim && demoClaim.demo.v8Uploaded === true &&
-  demoClaim.demo.release === 'https://github.com/Nsarosh/gaspass/releases/tag/demo-v8' &&
-  demoClaim.demo.asset === 'gaspass-demo-v8.mp4' &&
-  demoClaim.demo.durationSeconds === 167 &&
-  demoClaim.demo.bytes === 20607678 &&
-  demoClaim.demo.sha256 === 'c934015e458c09511d3709df9ca3e029743947c7f5e67c134a3a9f8062ead34f' &&
-  demoClaim.demo.renderedFoundry === '1942/0/0' &&
-  demoClaim.demo.renderedSdk === '808/808' &&
-  demoClaim.demo.renderedApp === '1696/1696' &&
+const demoClaim = claims.claims.find(c => c.id === 'demo-v9-current');
+check('demo v9 uploaded (177s, voiceover, release/asset/bytes/sha256), recording counts at HEAD 23c0949, current counts disclosed',
+  !!demoClaim && demoClaim.demo.v9Uploaded === true &&
+  demoClaim.demo.release === 'https://github.com/Nsarosh/gaspass/releases/tag/demo-v9' &&
+  demoClaim.demo.asset === 'gaspass-demo-v9.mp4' &&
+  demoClaim.demo.durationSeconds === 177 &&
+  demoClaim.demo.bytes === 85417023 &&
+  demoClaim.demo.sha256 === '0d222f438614bbdcc79c8b0619474242fca7c66e70b67675720ec9927602eb22' &&
+  demoClaim.demo.renderedFoundry === '1954/0/0' &&
+  demoClaim.demo.renderedSdk === '856/856' &&
+  demoClaim.demo.renderedApp === '1744/1744' &&
   demoClaim.demo.currentFoundry === '1954/0/0' &&
   demoClaim.demo.currentSdk === '856/856' &&
   demoClaim.demo.currentApp === '1744/1744');
@@ -163,7 +163,7 @@ const judgeBox = read('README.md').split('\n').slice(0, 60).join('\n');
 check('README judge box links demo, repo, npm, demo video, verify page',
   ['https://nsarosh.github.io/gaspass/', 'https://github.com/Nsarosh/gaspass',
    'https://www.npmjs.com/package/gaspass-sdk',
-   'https://github.com/Nsarosh/gaspass/releases/tag/demo-v8',
+   'https://github.com/Nsarosh/gaspass/releases/tag/demo-v9',
    'docs/VERIFY_EVERY_CLAIM.md'].every((u) => judgeBox.includes(u)));
 const routes = [...read('app/src/App.tsx')
   .matchAll(/'([a-z-]+)'/g)].map((m) => m[1]);

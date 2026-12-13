@@ -83,7 +83,7 @@ Repository / demo / hosted:
 
 ```
 https://github.com/Nsarosh/gaspass
-Demo video: https://github.com/Nsarosh/gaspass/releases/tag/demo-v8 (2:47, captioned; recording-time counts labelled in repo)
+Demo video: https://github.com/Nsarosh/gaspass/releases/tag/demo-v9 (2:47, captioned; recording-time counts labelled in repo)
 Hosted demo (read-only, live Atlantic reads): https://nsarosh.github.io/gaspass/
 npm: npm install gaspass-sdk (v0.1.30); preflight CLI: npx gaspass-sdk
 Chain: Pharos Atlantic testnet, chain ID 688689

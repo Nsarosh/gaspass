@@ -43,13 +43,13 @@ offline. Public repo: https://github.com/Nsarosh/gaspass (`main`, MIT).
 >   OFF; `evidence/quota-redeploy/RESULT.md`); advisory-only on legacy units.
 
 **Foundry 1,954 · SDK 856 · app 1,744 · detector 420 · intelligence 59 ·monitor 72** (all green; docs-only commits do not move these counts) ·
-**[Demo video v8 (2:47, captioned)](https://github.com/Nsarosh/gaspass/releases/tag/demo-v8)**
+**[Demo video v9 (2:57, voiceover + captioned)](https://github.com/Nsarosh/gaspass/releases/tag/demo-v9)**
 (recording-time counts disclosed below) · **npm `gaspass-sdk` v0.1.30**.
 
 [![GasPass Overview dashboard — Carbon Mint identity, DEMO capture with sample data labelled in-frame (not live chain reads); its verified-record strip is the dated op1–op5 record and predates op6](docs/screenshots/tq-palette2-carbon/overview-desktop-dark-demo.png)](https://nsarosh.github.io/gaspass/)
 
 *Dashboard capture above: DEMO capture, Carbon Mint identity (the
-current hosted UI and demo v8 identity) — sample data, labelled
+current hosted UI and demo v9 identity) — sample data, labelled
 in-frame, no RPC connection attempted; it is not a live-state claim.
 Its in-frame verified-record strip is the dated op1–op5 record
 (4/5 included, "bundler unproven" at capture time) and predates op6
@@ -101,11 +101,14 @@ v0.1.30 (`npm install gaspass-sdk`; API reference `sdk/API_REFERENCE.md`,
 `docs/FAQ.md`. Full status: `SUBMISSION_README.md`; evidence index:
 `EVIDENCE_PACK_INDEX.md`.
 
-**Demo/hosted currency, stated plainly:** demo v8 (2:47, 167 s) was
-recorded at HEAD `23c0949` with recording-time counts Foundry
-1,942/0/0, SDK 808/808, app 1,696/1,696, npm `gaspass-sdk` v0.1.29 (recording) —
-cite those only as recording-time counts; current counts are the
-headline line above. Script: `docs/DEMO_SCRIPT.md`. The hosted demo
+**Demo/hosted currency, stated plainly:** demo v9 (2:57, 177 s,
+voiceover + burned-in captions + subtitle track) states claims
+77/77, SDK 856/856, app 1,744, npm `gaspass-sdk` v0.1.30, op6 live
+bundler proof and the maximal QuotaEngine unit, and discloses the
+native sponsor deployed with registry cap 10 gwei, locked balance 0,
+organizer funding pending, and no public Atlantic bundler or external
+audit yet. Demo v8 (2:47, 167 s, recording counts at HEAD `23c0949`)
+is superseded history. Script: `docs/DEMO_SCRIPT.md`. The hosted demo
 opens with live read-only Atlantic RPC reads (chain 688689; no wallet
 connect, signing, or transactions in the app); LIVE labels appear only
 where a value was actually read, RPC failure shows NOT CONNECTED /
@@ -123,7 +126,7 @@ node scripts/willpay-preview-matrix.mjs   # willPay exact-edge previews (offline
 
 | Criterion | GasPass evidence | Verify |
 |---|---|---|
-| Practical usefulness | Preflight CLI + SDK simulate/explain/reconcile; hosted LIVE dashboard with water-level/runway panel; demo v8 | `npm --prefix sdk run preflight -- --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02`; https://nsarosh.github.io/gaspass/ |
+| Practical usefulness | Preflight CLI + SDK simulate/explain/reconcile; hosted LIVE dashboard with water-level/runway panel; demo v9 | `npm --prefix sdk run preflight -- --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02`; https://nsarosh.github.io/gaspass/ |
 | Boundary verification | ChallengeSponsor A/B + exact/+1-wei edges; op2–op5 I1 wei-exact; willPay preview matrix | `SUBMISSION_PROOF.md` (claim → evidence map); `evidence/claims.json` + `node scripts/verify-claims.mjs`; `docs/WILLPAY_PREVIEW_MATRIX.md` |
 | Independent reproducibility | One-command judge repro (incl. claims step), CI 6 jobs, Foundry 1,954 / SDK 856 / app 1,744 | `./judge-repro.sh`; CI badge above |
 | Honest limits | Native 0x53 own-sponsor NOT live-funded (ledger + sponsor deployed 2026-12-12 at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` with registry cap 10 gwei, locked balance 0, organizer funding pending); R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`; bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool; QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there | `docs/LIMITATIONS.md`; `docs/FAIRNESS_PARALLEL_SAFETY.md` |

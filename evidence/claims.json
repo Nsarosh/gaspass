@@ -255,28 +255,29 @@
    "source": "evidence/native-sponsor-deploy/RESULT.md"
   },
   {
-   "id": "demo-v8-current",
+   "id": "demo-v9-current",
    "kind": "disclosure",
    "prediction": {
-    "expected": "v8 recording counts at HEAD 23c0949 (Foundry 1942/0/0, SDK 808/808, app 1696/1696 rendered); current Foundry 1954/0/0, SDK 856/856, app 1744/1744 disclosed"
+    "expected": "v9 recording counts current (Foundry 1954/0/0, SDK 856/856, app 1744/1744, claims 77/77, npm 0.1.30) with voiceover; funding pending disclosed"
    },
    "receipt": null,
    "wei": {},
    "demo": {
-    "release": "https://github.com/Nsarosh/gaspass/releases/tag/demo-v8",
-    "asset": "gaspass-demo-v8.mp4",
-    "bytes": 20607678,
-    "sha256": "c934015e458c09511d3709df9ca3e029743947c7f5e67c134a3a9f8062ead34f",
-    "durationSeconds": 167,
-    "renderedFoundry": "1942/0/0",
-    "renderedSdk": "808/808",
-    "renderedApp": "1696/1696",
+    "release": "https://github.com/Nsarosh/gaspass/releases/tag/demo-v9",
+    "asset": "gaspass-demo-v9.mp4",
+    "bytes": 85417023,
+    "sha256": "0d222f438614bbdcc79c8b0619474242fca7c66e70b67675720ec9927602eb22",
+    "durationSeconds": 177,
+    "renderedFoundry": "1954/0/0",
+    "renderedSdk": "856/856",
+    "renderedApp": "1744/1744",
     "currentFoundry": "1954/0/0",
     "currentApp": "1744/1744",
     "currentSdk": "856/856",
-    "v8Uploaded": true
+    "v9Uploaded": true,
+    "voiceover": true
    },
-   "outcome": "v8 rendered+uploaded 2026-12-13 (owner-approved), 167s/2:47, recording counts current at HEAD 23c0949, npm gaspass-sdk v0.1.29, EIP-5792/sponsor-risk/playground scenes, agent-scoped, R-23 closed-scoped; v7 and earlier kept as history",
+   "outcome": "v9 rendered+uploaded 2026-12-13 (owner-approved), 177s/2:57, English voiceover + captions, counts claims 77/77 SDK 856/856 app 1744, npm gaspass-sdk v0.1.30, op6 bundler + QuotaEngine scenes, funding pending disclosed; v8 and earlier kept as history",
    "source": "docs/DEMO_SCRIPT.md + docs/DEMO_V6_STORYBOARD.md"
   },
   {

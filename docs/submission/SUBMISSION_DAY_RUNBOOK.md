@@ -7,7 +7,7 @@ base HEAD `76c3da0` (= remote `main` at Round 3 integration),
 Foundry 1,954/0/0, SDK 856/856, app 1,744/1,744, detector 420/420,
 intelligence 59/59, monitor 72/72, submission bundle 140 files,
 npm `gaspass-sdk` v0.1.30, demo
-v8 release live (2:47, https://github.com/Nsarosh/gaspass/releases/tag/demo-v8),
+v8 release live (2:47, https://github.com/Nsarosh/gaspass/releases/tag/demo-v9),
 kata evidence pack + `./judge-repro.sh` + preflight CLI + native
 willPay adapter (deployed parity-only policy ledger) + live target-call evidence all in repo (Option A+B, 2026-12-11).
 Binding deadline confirmed by owner 2026-12-11 ~19:55 Asia/Dhaka:

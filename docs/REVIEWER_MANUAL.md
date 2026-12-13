@@ -23,7 +23,7 @@ Chain: Pharos Atlantic testnet, chain ID **688689** ·
 Hosted read-only demo: https://nsarosh.github.io/gaspass/ ·
 SDK: `gaspass-sdk` on npm (v0.1.30) ·
 Demo video v8 (2:47, captioned):
-https://github.com/Nsarosh/gaspass/releases/tag/demo-v8
+https://github.com/Nsarosh/gaspass/releases/tag/demo-v9
 
 ---
 

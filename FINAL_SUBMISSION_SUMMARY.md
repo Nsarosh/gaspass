@@ -173,8 +173,8 @@ tx hashes (`SUBMISSION_ROUTE_AND_READINESS.md`).
    events in-browser (bounded window; D2 snapshot figures dated); not a live-health guarantee.
 3. Approved push executed and verified 2026-12-11 (Session 8):
    https://github.com/Nsarosh/gaspass. Demo video v8 published
-   2026-12-12 (owner-approved): https://github.com/Nsarosh/gaspass/releases/tag/demo-v8
-   (direct asset https://github.com/Nsarosh/gaspass/releases/download/demo-v8/gaspass-demo-v8.mp4;
+   2026-12-12 (owner-approved): https://github.com/Nsarosh/gaspass/releases/tag/demo-v9
+   (direct asset https://github.com/Nsarosh/gaspass/releases/download/demo-v9/gaspass-demo-v9.mp4;
    v6 and earlier remain as history).
    Hosted demo live 2026-12-11 (owner-approved):
    https://nsarosh.github.io/gaspass/ (read-only, LIVE read-only default).
