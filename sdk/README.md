@@ -19,7 +19,7 @@ against the canonical EntryPoint v0.7.0.
 > ERC-7677 paymaster RPC server example and integration templates
 > — see `CHANGELOG.md`.
 > Full export index: [`API_REFERENCE.md`](API_REFERENCE.md)
-> (generated from `src/index.ts`; 334 exports).
+> (generated from `src/index.ts`; 338 exports).
 > SDK test suite **856/856** (46 files; v0.1.30 published suite was 814 tests — +4 topology/deprecation tests, +37 error-taxonomy tests and +1 SpendSettled topic0 pin since, repo-only until the next publish) (incl. ERC-7677 paymaster RPC adapter + ERC-7769 bundler identity, `PAYMASTER_RPC.md`; EIP-5792 `wallet_sendCalls` helper + runnable paymaster RPC server example, `WALLET_SEND_CALLS.md`). Contracts are **live on Pharos Atlantic**
 > (singleton + per-policy unit + scoped-enforcement proof unit +
 > full-stack unit + R-23 closure unit (streams ON there only) + quota unit (streams OFF); op1–op5 via direct `handleOps`, I1
@@ -147,7 +147,11 @@ Config notes:
   validityWindow`) is still accepted by the contract while
   `legacyPaymasterDataAllowed` is true, but the SDK no longer emits
   it and fresh deployments default the flag to **false** (116-byte
-  only; topology presets: `getTopologyPreset(name)`).
+  only; topology presets: `getTopologyPreset(name)`, canonical protection
+  matrix `TOPOLOGY_PROTECTION_MATRIX` + `topologyUseWarnings(name, use)`;
+  see `../docs/TOPOLOGY_AND_OWNER_RISK.md`). Chain-read RPC fallbacks:
+  `sponsorshipProvider.rpcFallbackUrls` (ordered, max 4, same-chain only;
+  reads only, never the bundler URL).
 - **Custom signing:** override `signUserOp` for a multisig /
   non-ECDSA account. The default signs the raw `userOpHash` (no
   EIP-191 prefix), which is what a SimpleAccount-style ECDSA account

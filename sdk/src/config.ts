@@ -24,6 +24,7 @@
 import {
   createPublicClient,
   defineChain,
+  fallback,
   http,
   isHex,
   size,
@@ -124,6 +125,16 @@ export interface SponsorshipProviderConfig {
   paymasterAddress: Address;
   /** JSON-RPC URL for chain reads. Default: the Atlantic public RPC. */
   rpcUrl?: string;
+  /**
+   * Ordered fallback JSON-RPC URLs for chain READS, tried after
+   * `rpcUrl` when it errors/times out (viem `fallback` transport).
+   * Same chain only — a fallback on another chain is a config bug
+   * the init chain-id check cannot see per-endpoint, so only list
+   * endpoints you have verified serve `chainId`. Max 4, duplicates
+   * of the primary/each other are dropped. Reads only: this never
+   * changes the bundler URL and never replays a submission.
+   */
+  rpcFallbackUrls?: readonly string[];
   /** Chain ID. Default: 688689 (Pharos Atlantic Testnet). */
   chainId?: number;
 }
@@ -225,6 +236,8 @@ export interface ResolvedGasPassConfig {
   registryAddress: Address;
   paymasterAddress: Address;
   rpcUrl: string;
+  /** Primary + fallbacks, in try order, frozen. Length 1 = no fallback configured. */
+  rpcUrls: readonly string[];
   chainId: number;
   chain: Chain;
   initCode: Hex | undefined;
@@ -307,7 +320,7 @@ export function resolveConfig(config: GasPassInitConfig): ResolvedGasPassConfig 
   }
   assertKnownConfigKeys(sponsorshipProvider, 'sponsorshipProvider', [
     'bundlerUrl', 'entryPointAddress', 'registryAddress',
-    'paymasterAddress', 'rpcUrl', 'chainId',
+    'paymasterAddress', 'rpcUrl', 'rpcFallbackUrls', 'chainId',
   ]);
   const bundlerUrl = assertHttpUrl(sponsorshipProvider.bundlerUrl, 'sponsorshipProvider.bundlerUrl');
   const entryPointAddress =
@@ -332,6 +345,18 @@ export function resolveConfig(config: GasPassInitConfig): ResolvedGasPassConfig 
     sponsorshipProvider.rpcUrl === undefined
       ? PHAROS_ATLANTIC_RPC_URL
       : assertHttpUrl(sponsorshipProvider.rpcUrl, 'sponsorshipProvider.rpcUrl');
+  const rpcFallbackUrls = sponsorshipProvider.rpcFallbackUrls ?? [];
+  if (!Array.isArray(rpcFallbackUrls) || rpcFallbackUrls.length > 4) {
+    throw new ConfigurationError(
+      'sponsorshipProvider.rpcFallbackUrls must be an array of at most 4 fallback RPC URLs.',
+    );
+  }
+  const rpcUrls: readonly string[] = Object.freeze([
+    rpcUrl,
+    ...rpcFallbackUrls
+      .map((u, i) => assertHttpUrl(u, `sponsorshipProvider.rpcFallbackUrls[${i}]`))
+      .filter((u, i, all) => u !== rpcUrl && all.indexOf(u) === i),
+  ]);
   const chainId = sponsorshipProvider.chainId ?? PHAROS_ATLANTIC_CHAIN_ID;
   if (!Number.isSafeInteger(chainId) || chainId <= 0) {
     throw new ConfigurationError(`sponsorshipProvider.chainId must be a positive integer, got: ${String(chainId)}.`);
@@ -493,7 +518,14 @@ export function resolveConfig(config: GasPassInitConfig): ResolvedGasPassConfig 
 
   const chain = resolveChain(chainId, rpcUrl);
   const publicClient =
-    config.publicClient ?? createPublicClient({ chain, transport: http(rpcUrl) });
+    config.publicClient ??
+    createPublicClient({
+      chain,
+      // Single endpoint stays a plain http transport (unchanged
+      // behaviour); fallbacks engage only when configured.
+      transport:
+        rpcUrls.length === 1 ? http(rpcUrl) : fallback(rpcUrls.map((u) => http(u))),
+    });
 
   // Frozen (Phase 8.5.84, S2): the resolved config is the client's
   // source of truth for addresses/policy; a caller mutating the
@@ -509,6 +541,7 @@ export function resolveConfig(config: GasPassInitConfig): ResolvedGasPassConfig 
     registryAddress,
     paymasterAddress,
     rpcUrl,
+    rpcUrls,
     chainId,
     chain,
     initCode,

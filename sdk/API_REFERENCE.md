@@ -5,10 +5,10 @@
      Verify freshness:          npm run docs:api:check (CI gate) -->
 
 Every symbol exported from `src/index.ts` (the package entry point),
-grouped by declaring module, in entry-point order. **334 exports**
-(159 values, 175 types). Summaries are the first
+grouped by declaring module, in entry-point order. **338 exports**
+(161 values, 177 types). Summaries are the first
 sentence of each declaration's JSDoc; `—` means the declaration carries
-no JSDoc summary yet (111 of 334). For behaviour,
+no JSDoc summary yet (112 of 338). For behaviour,
 limits, and worked examples see the guides shipped with the package
 (`INTEGRATION_GUIDE.md`, `SIMULATION.md`, `EXPLAINABILITY.md`,
 `RECONCILE.md`, `PREFLIGHT_CLI.md`, `FORECAST.md`,
@@ -243,9 +243,13 @@ reference describes the repository source it was generated from.
 | `resetLegacyScopeBlindWarnings` | function | Test hook: forget which scope-blind warnings already fired. |
 | `TOPOLOGY_NAMES` | const | — |
 | `TOPOLOGY_PRESETS` | const | — |
+| `TOPOLOGY_PROTECTION_MATRIX` | const | Canonical matrix: which topology has which protection. |
+| `topologyUseWarnings` | function | Warnings for a planned use of a topology. |
 | `warnLegacyScopeBlindRead` | function | Emit the scope-blind deprecation warning once per method per process. |
 | `GasPassTopologyName` | type | — |
 | `GasPassTopologyPreset` | type | — |
+| `GasPassTopologyProtectionRow` | type | — |
+| `TopologyProtectionState` | type | Tri-state protection cell. |
 
 ## `src/status.ts`
 

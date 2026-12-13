@@ -163,6 +163,7 @@ STALE = [
     "1,727/1,727",                    # app is 1,744/1,744 (30 suites, manual-review recount)
     "app 1,727",                      # ditto, slashless form
     "docs now cite 1,727",            # docs cite 1,744 (manual-review recount)
+    "334 exports",                    # API reference is 338 exports (topology matrix + RPC fallback, Sergeant 2)
 ]
 
 # R-23 token is judge-doc only: dated bundle evidence records legitimately

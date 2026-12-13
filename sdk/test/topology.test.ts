@@ -7,6 +7,8 @@ import {
   resetLegacyScopeBlindWarnings,
   TOPOLOGY_NAMES,
   TOPOLOGY_PRESETS,
+  TOPOLOGY_PROTECTION_MATRIX,
+  topologyUseWarnings,
   warnLegacyScopeBlindRead,
 } from '../src/topology.js';
 
@@ -37,6 +39,31 @@ describe('topology presets', () => {
     expect(getTopologyPreset('full-stack-unit').scopeEnforcement).toBe('per-operation');
     expect(getTopologyPreset('native-sponsor').scopeEnforcement).toBe('native');
     expect(getTopologyPreset('singleton').warnings.join(' ')).toContain('B-1:1');
+    // Canonical protection matrix: one row per topology, legacy off,
+    // scope-blind cells never claim per-operation scope.
+    expect(TOPOLOGY_PROTECTION_MATRIX.map((r) => r.topology)).toEqual([...TOPOLOGY_NAMES]);
+    for (const row of TOPOLOGY_PROTECTION_MATRIX) {
+      expect(row.legacyPaymasterData).toBe('no');
+      expect(Object.isFrozen(row)).toBe(true);
+      const preset = getTopologyPreset(row.topology);
+      expect(row.perOperationScope === 'yes').toBe(preset.scopeEnforcement === 'per-operation');
+      expect(row.depositIsolation === 'yes').toBe(preset.depositIsolation === 'per-policy');
+    }
+    const byName = Object.fromEntries(TOPOLOGY_PROTECTION_MATRIX.map((r) => [r.topology, r]));
+    expect(byName['singleton'].depositIsolation).toBe('no');
+    expect(byName['scoped-proof-unit'].defender).toBe('no');
+    expect(byName['full-stack-unit'].reservation).toBe('yes');
+    expect(byName['full-stack-unit'].streams).toBe('verify-wiring');
+    // Use warnings: risky uses warn, safe use adds nothing beyond preset.
+    expect(topologyUseWarnings('singleton', { scopedGrants: true }).join(' ')).toContain('whole policy allowlist');
+    expect(topologyUseWarnings('per-policy-unit', { streams: true }).join(' ')).toContain('latched');
+    expect(topologyUseWarnings('singleton', {}).join(' ')).toContain('shared deposit');
+    expect(topologyUseWarnings('singleton', { sharedDepositOk: true })).toEqual([
+      ...getTopologyPreset('singleton').warnings,
+    ]);
+    expect(topologyUseWarnings('full-stack-unit', { scopedGrants: true })).toEqual([
+      ...getTopologyPreset('full-stack-unit').warnings,
+    ]);
   });
 
   it('unknown topology fails closed instead of guessing', () => {

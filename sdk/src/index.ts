@@ -234,9 +234,16 @@ export {
   resetLegacyScopeBlindWarnings,
   TOPOLOGY_NAMES,
   TOPOLOGY_PRESETS,
+  TOPOLOGY_PROTECTION_MATRIX,
+  topologyUseWarnings,
   warnLegacyScopeBlindRead,
 } from './topology.js';
-export type { GasPassTopologyName, GasPassTopologyPreset } from './topology.js';
+export type {
+  GasPassTopologyName,
+  GasPassTopologyPreset,
+  GasPassTopologyProtectionRow,
+  TopologyProtectionState,
+} from './topology.js';
 export type { ResolvedInspectionConfig } from './inspection.js';
 export { getSpendSettlement, USER_OPERATION_EVENT, USEROP_RECEIPT_TIMEOUT_CODE, waitForUserOperation } from './status.js';
 export type { SpendSettlement, WaitForUserOperationOptions } from './status.js';

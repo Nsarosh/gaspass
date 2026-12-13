@@ -41,6 +41,10 @@ moved: bundle paths and existing links keep working.
 
 ## Understand
 
+- [`TOPOLOGY_AND_OWNER_RISK.md`](TOPOLOGY_AND_OWNER_RISK.md) — canonical
+  protection matrix (which unit has which protection), scope-blind legacy
+  warning, single-key/guardian/timelock runbook (undeployed), EIP-170
+  migration playbook, RPC-fallback/hosted-monitor honest state.
 - [`ARCHITECTURE_OVERVIEW.md`](ARCHITECTURE_OVERVIEW.md) ·
   [`ARCHITECTURE.md`](ARCHITECTURE.md) ·
   [`THREAT_MODEL.md`](THREAT_MODEL.md)
