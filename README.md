@@ -16,7 +16,15 @@ offline. Public repo: https://github.com/Nsarosh/gaspass (`main`, MIT).
 > **60-second judge box (start here).** Reading guide:
 > `docs/REVIEWER_MANUAL.md` · one-page evidence map: `docs/EVIDENCE_MAP.md`
 > - **Live demo (read-only, no wallet):** https://nsarosh.github.io/gaspass/
->   (live Atlantic reads by default; RPC failure shows UNKNOWN, never fake live)
+>   (live Atlantic reads by default; RPC failure shows UNKNOWN, never fake live).
+>   Proof screen: https://nsarosh.github.io/gaspass/#/proof ·
+>   tx lookup: https://nsarosh.github.io/gaspass/#/transactions ·
+>   AI screen: https://nsarosh.github.io/gaspass/#/ai
+> - **Every hash/address on one page:** `docs/VERIFY_EVERY_CLAIM.md` —
+>   each tx hash with explorer link + evidence file; policy IDs and
+>   UserOp hashes labelled as *not* transactions.
+>   `node scripts/verify-claims.mjs` fails if any judge-facing
+>   hash/address is missing from that page or the evidence corpus.
 > - **Preflight, no clone:** `npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02`
 >   → Decision 0 (accept); `--quota-pros 0` → Decision 9 (reject). Sends nothing.
 > - **Reproduce claims offline:** `./judge-repro.sh` (fresh clone; honest PASS/FAIL).
@@ -33,7 +41,7 @@ offline. Public repo: https://github.com/Nsarosh/gaspass (`main`, MIT).
 >   `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, streams
 >   OFF; `evidence/quota-redeploy/RESULT.md`); advisory-only on legacy units.
 
-**Foundry 1,954 · SDK 814 · app 1,727 · detector 420 · intelligence 59 ·
+**Foundry 1,954 · SDK 814 · app 1,744 · detector 420 · intelligence 59 ·
 monitor 72** (all green; docs-only commits do not move these counts) ·
 **[Demo video v8 (2:47, captioned)](https://github.com/Nsarosh/gaspass/releases/tag/demo-v8)**
 (recording-time counts disclosed below) · **npm `gaspass-sdk` v0.1.30**.
@@ -113,7 +121,7 @@ node scripts/willpay-preview-matrix.mjs   # willPay exact-edge previews (offline
 |---|---|---|
 | Practical usefulness | Preflight CLI + SDK simulate/explain/reconcile; hosted LIVE dashboard with water-level/runway panel; demo v8 | `npm --prefix sdk run preflight -- --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02`; https://nsarosh.github.io/gaspass/ |
 | Boundary verification | ChallengeSponsor A/B + exact/+1-wei edges; op2–op5 I1 wei-exact; willPay preview matrix | `SUBMISSION_PROOF.md` (claim → evidence map); `evidence/claims.json` + `node scripts/verify-claims.mjs`; `docs/WILLPAY_PREVIEW_MATRIX.md` |
-| Independent reproducibility | One-command judge repro (incl. claims step), CI 6 jobs, Foundry 1,954 / SDK 814 / app 1,727 | `./judge-repro.sh`; CI badge above |
+| Independent reproducibility | One-command judge repro (incl. claims step), CI 6 jobs, Foundry 1,954 / SDK 814 / app 1,744 | `./judge-repro.sh`; CI badge above |
 | Honest limits | Native 0x53 own-sponsor NOT live-funded (ledger + sponsor deployed 2026-12-12 at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` with registry cap 10 gwei, locked balance 0, organizer funding pending); R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`; bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool; QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there | `docs/LIMITATIONS.md`; `docs/FAIRNESS_PARALLEL_SAFETY.md` |
 
 ## Evaluator paths — pick your time budget
@@ -122,7 +130,7 @@ node scripts/willpay-preview-matrix.mjs   # willPay exact-edge previews (offline
 |---|---|---|
 | **5 min** | `docs/EVALUATOR_CHECKLIST.md` §"5-minute judge path": boundary table below → `./judge-repro.sh` → spot-check one tx hash → `docs/LIMITATIONS.md` | Exact-edge / +1-wei boundary behaviour, wei-exact reconciliation (and 1-wei tamper → `mismatch`), and the disclosed limits (R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`; bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool; QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there) |
 | **15 min** | 5-min path + hosted demo https://nsarosh.github.io/gaspass/ (read-only, LIVE-default, UNKNOWN on RPC failure) + `docs/ARCHITECTURE_OVERVIEW.md` + "Deployment and live proof" and "AI Sponsorship Intelligence Suite" below | Live-read trust labelling, singleton/unit/proof/full-stack/quota topologies, op1–op6 accounting, deterministic AI suite (no LLM) |
-| **60 min** | 15-min path + full suites (`docs/QUICKSTART.md` §3: Foundry 1,954/0/0, SDK 814/814, app 1,727/1,727, detector 420/420, intelligence 59/59, monitor 72/72) + `evidence/` packs + `docs/THREAT_MODEL.md` | Every headline number re-run locally; claim-to-source mapping in `EVIDENCE_PACK_INDEX.md` |
+| **60 min** | 15-min path + full suites (`docs/QUICKSTART.md` §3: Foundry 1,954/0/0, SDK 814/814, app 1,744/1,744, detector 420/420, intelligence 59/59, monitor 72/72) + `evidence/` packs + `docs/THREAT_MODEL.md` | Every headline number re-run locally; claim-to-source mapping in `EVIDENCE_PACK_INDEX.md` |
 
 **Demo video currency, stated plainly:** the current demo is v8
 (2:47, 167 s, linked above), recorded at HEAD `23c0949` with Foundry
@@ -353,8 +361,8 @@ evidence map with a 5-minute judge path: `docs/EVALUATOR_CHECKLIST.md`.
 
 | Case | Result | Evidence |
 |---|---|---|
-| Boundary A `run(0)` — approved, target reverted | Receipt status **0**, `QuotaReserved` present, quota 0.02 → **0.01985 PROS** (reserve 0.00015 kept despite revert), **sender delta 0**, vault delta = −fee exactly | tx `0xda5df4e6106b9a6c85d1967aa5e2b004df27b5e017eff1efb4712a4d617d520d`, block 34,405,531 |
-| Control B `run(1)` — clean success | Receipt status **1**, quota 0.01 → **0.00985 PROS**, **sender delta 0**, vault delta = −fee exactly | tx `0xd1b3209f3ca1c4677b61d6cc8f5b57f33e250890d46202783e05b4b39468bc61`, block 34,405,552 |
+| Boundary A `run(0)` — approved, target reverted | Receipt status **0**, `QuotaReserved` present, quota 0.02 → **0.01985 PROS** (reserve 0.00015 kept despite revert), **sender delta 0**, vault delta = −fee exactly | tx [`0xda5df4e6106b9a6c85d1967aa5e2b004df27b5e017eff1efb4712a4d617d520d`](https://atlantic.pharosscan.xyz/tx/0xda5df4e6106b9a6c85d1967aa5e2b004df27b5e017eff1efb4712a4d617d520d), block 34,405,531 |
+| Control B `run(1)` — clean success | Receipt status **1**, quota 0.01 → **0.00985 PROS**, **sender delta 0**, vault delta = −fee exactly | tx [`0xd1b3209f3ca1c4677b61d6cc8f5b57f33e250890d46202783e05b4b39468bc61`](https://atlantic.pharosscan.xyz/tx/0xd1b3209f3ca1c4677b61d6cc8f5b57f33e250890d46202783e05b4b39468bc61), block 34,405,552 |
 | Exact edge (read-only, zero spend) | Reserve == remaining quota (100,000 × 200 gwei = 0.02 PROS) → **Decision 0 Approved** | block 34,405,378, `evidence/challenge-sponsor/STEP0_GATE.md` |
 | Over edge (read-only) | Same at +1 wei fee → **Decision 9 InsufficientBudget** | same |
 | Gas bound (read-only) | `gasLimit` 300,001 → **Decision 8 GasLimitTooHigh** | same |
@@ -603,7 +611,7 @@ the badge above reflects the latest `main` run.
 | Suite | Result |
 |---|---|
 | SDK (vitest) | **814/814** (2026-12-12; recount arithmetic in `SUBMISSION_PROOF.md` §6); typecheck, typecheck:examples, build exit 0 |
-| Dashboard app | **1,727/1,727** (29 suites, 2026-12-13 integration recount; recount arithmetic in `SUBMISSION_PROOF.md` §6); typecheck and production build exit 0; WCAG 2.2 AA on contrast recomputation (no screen-reader session run) |
+| Dashboard app | **1,744/1,744** (30 suites, re-measured 2026-12-13 suite-sum; recount arithmetic in `SUBMISSION_PROOF.md` §6); typecheck and production build exit 0; WCAG 2.2 AA on contrast recomputation (no screen-reader session run) |
 | Foundry | **1,954 passed / 0 failed / 0 skipped** (1,954 total, 124 suites, exit 0 — fully green since Phase 8.5.96, +34 Gap 4 GasPassNativeSponsor tests and +48 Gap 2 R-23/streams hardening tests 2026-12-12, +35 native-adapter tests Phase 8.5.97, +29 Day 1 S1-02/03/04 security-fix tests 2026-12-11, +26 Round 4 contracts-deepening tests incl. 4 willPay/native invariants, +13 Round 6 quota-retroactive, +22 Round 8 defender/allowlist/timelock-readiness tests 2026-12-12 (`docs/ROUND4_CONTRACTS_SECURITY.md`, `docs/ROUND8_S1_CONTRACTS.md`); the former 56 failures + 2 skips were test-rig setup and outdated expectations, zero contract bugs — see `docs/FAQ.md`) |
 | Detector (Python) | 420/420 (395 + 15 risk-predictor + 10 score-transparency), intelligence correlation 59/59 (40 + 19 Round 7 adversarial), monitor 72/72 (Candidate B cursor pipeline, 2026-12-11; +2 Day-1 hardening, +11 Round 7 alert-dedupe); adversarial 83/85 with 2 documented expected-fail findings (F3, F7) |
 | Quota proof / adversarial | 16/16 scenarios PASS (53 tests + Anvil real-transaction evidence for 8) |

@@ -100,14 +100,14 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 
 | File | Bytes | SHA-256 (first 16) |
 |---|---:|---|
-| `EVIDENCE_PACK_INDEX.md` | 21,165 | `ffb76d597c032303` |
-| `FINAL_SUBMISSION_SUMMARY.md` | 11,557 | `d2ad47a65623f474` |
-| `PROJECT_README.md` | 56,788 | `b31e456ed3d82bf4` |
-| `README.md` | 6,645 | `1a5a753e986f6a10` |
-| `SOURCE_REFERENCE.md` | 5,278 | `29f0a9a55bcd8dc0` |
-| `SUBMISSION_CHECKLIST.md` | 14,230 | `6fac3437f2b32fda` |
-| `SUBMISSION_PROOF.md` | 26,037 | `79cee831a85f68f2` |
-| `SUBMISSION_README.md` | 26,746 | `b69b6313d5b059cf` |
+| `EVIDENCE_PACK_INDEX.md` | 21,165 | `3dc44cacafecb1d2` |
+| `FINAL_SUBMISSION_SUMMARY.md` | 11,557 | `9e78e15cd805f950` |
+| `PROJECT_README.md` | 57,168 | `892b1794a200a9e5` |
+| `README.md` | 6,645 | `7e2ab90e52a35477` |
+| `SOURCE_REFERENCE.md` | 5,278 | `c6c9fd63ab4158ff` |
+| `SUBMISSION_CHECKLIST.md` | 14,230 | `3e89767979d8a93a` |
+| `SUBMISSION_PROOF.md` | 26,734 | `b246639ecc583cdb` |
+| `SUBMISSION_README.md` | 26,746 | `98c73209dd26914d` |
 | `SUBMISSION_ROUTE_AND_READINESS.md` | 10,246 | `a212e85cd7f4fac5` |
 | `audit/ARCHITECTURE_REVIEW.md` | 9,963 | `2303be8209283fc5` |
 | `audit/BUG_FIX_REPORT.md` | 11,773 | `4f713e05dbd4fb18` |
@@ -169,15 +169,15 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 | `feature-ui/COMPONENT_INVENTORY.md` | 6,755 | `fb7dbfea0dd65e82` |
 | `feature-ui/DASHBOARD_GUIDE.md` | 17,403 | `4a73638c13659f57` |
 | `feature-ui/DEMO_SCRIPT.md` | 9,040 | `1129bd0dad722f43` |
-| `feature-ui/EVALUATOR_CHECKLIST.md` | 18,945 | `0612406e789f4690` |
+| `feature-ui/EVALUATOR_CHECKLIST.md` | 18,945 | `8f1cb3b1be48432a` |
 | `feature-ui/EXPLAINABILITY.md` | 6,455 | `e010cfeeab3953bd` |
 | `feature-ui/FAIRNESS_PARALLEL_SAFETY.md` | 3,124 | `e85259bc6958b1f1` |
-| `feature-ui/FAQ.md` | 24,768 | `a0b2f755dc78197d` |
+| `feature-ui/FAQ.md` | 24,768 | `f3dd599c9bb1f689` |
 | `feature-ui/FEATURE_EXPANSION_REPORT.md` | 18,325 | `c5307c59cae192e5` |
 | `feature-ui/FRONTEND_ARCHITECTURE.md` | 8,445 | `27c4606ddab9fb45` |
 | `feature-ui/HOSTED_DEMO_PLAN.md` | 3,324 | `65de9e36a3f0340c` |
 | `feature-ui/INTEGRATION_GUIDE.md` | 14,755 | `9f7e7c443c25c44c` |
-| `feature-ui/LIMITATIONS.md` | 28,303 | `871069c187abcb5b` |
+| `feature-ui/LIMITATIONS.md` | 28,303 | `3482e69cd0086cbe` |
 | `feature-ui/NATIVE_WILLPAY_ADAPTER.md` | 19,970 | `f2b8db4e8c2c9bd2` |
 | `feature-ui/PAYMASTER_RPC.md` | 4,106 | `f53c9be7d458b81e` |
 | `feature-ui/PHASE_1_COMPLETION_REPORT.md` | 8,560 | `8c4ae17dc4ddeb08` |
@@ -228,14 +228,14 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 | `screenshots/frost-live-security-dark.png` | 187,984 | `d1019b4b11a2fd3c` |
 | `screenshots/playground-full.png` | 618,097 | `d65aa07ac758c010` |
 | `screenshots/screenshot-report.json` | 7,920 | `a0653673c9ac4e0c` |
-| `submission/DEADLINE_REGISTRATION_CHECKLIST.md` | 7,570 | `1464fe3031fb0dbe` |
+| `submission/DEADLINE_REGISTRATION_CHECKLIST.md` | 7,570 | `d7e18bed51f09b80` |
 | `submission/EMAIL_DECISION_BRIEF_DEC15.md` | 7,094 | `c44a19bf7d955baa` |
 | `submission/EMAIL_FINAL_DRAFT_DEC15.md` | 5,227 | `3464eeecbff89770` |
-| `submission/FINAL_FORM_DRAFT.md` | 40,664 | `737d5cbaaa1d5b3e` |
+| `submission/FINAL_FORM_DRAFT.md` | 40,664 | `ac055bb6a7278266` |
 | `submission/FULL_STACK_REDEPLOY_PLAN.md` | 19,995 | `894c2d5f2ec3f974` |
 | `submission/LIVE_PROOF_PLAN.md` | 19,431 | `1a3b6b8f96a8a046` |
-| `submission/README.md` | 2,116 | `def03df3416a2b95` |
+| `submission/README.md` | 2,116 | `0908416bcdcafe95` |
 | `submission/REGISTRATION_TRACK_OWNER_PACK.md` | 10,999 | `f316c619703962f3` |
-| `submission/SUBMISSION_DAY_RUNBOOK.md` | 12,552 | `b06ebc2200c02a0a` |
+| `submission/SUBMISSION_DAY_RUNBOOK.md` | 12,552 | `22a527a8fad93db0` |
 | `submission/SUBMISSION_PREVIEW.png` | 534,662 | `3bdde4a9e3abfa85` |
 | `submission/make_preview.py` | 10,170 | `53ba9afb98fb7776` |

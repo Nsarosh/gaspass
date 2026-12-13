@@ -8,7 +8,7 @@ hard gates; do not submit early (improve/polish mode until submission day).
 
 | File | Purpose |
 |---|---|
-| `FINAL_FORM_DRAFT.md` | Final paste-ready form draft (kata pack, `./judge-repro.sh`, preflight CLI, native willPay adapter deployed parity-only + live target call, counts 1,954/0/0 + 814/814 + 1,727/1,727, demo-v7 URL filled); only owner placeholders remain (team/contact/social, hosted URL, track + registration confirmation) |
+| `FINAL_FORM_DRAFT.md` | Final paste-ready form draft (kata pack, `./judge-repro.sh`, preflight CLI, native willPay adapter deployed parity-only + live target call, counts 1,954/0/0 + 814/814 + 1,744/1,744, demo-v7 URL filled); only owner placeholders remain (team/contact/social, hosted URL, track + registration confirmation) |
 | `SUBMISSION_PREVIEW.png` | Local rehearsal preview image of the draft for owner pre-review (generator: `make_preview.py`); NOT a live-form screenshot |
 | `DEADLINE_REGISTRATION_CHECKLIST.md` | 17 vs 19 Dec discrepancy, owner-confirmed plan (ready 15 Dec, submit 18 Dec, binding deadline 19 Dec 21:59 Dhaka), exact owner/Code Cao questions |
 | `EMAIL_DECISION_BRIEF_DEC15.md` | Send vs not-send analysis for `code@pharos.xyz` (cutoff 16 Dec 21:59 Dhaka); recommendation + final clarification-only ready-to-send draft, UNSENT |

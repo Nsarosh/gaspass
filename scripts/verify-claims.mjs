@@ -2,7 +2,7 @@
 // Offline verifier for evidence/claims.json — recomputes wei identities,
 // cross-checks kata claims against evidence/challenge-sponsor/results.json.
 // No network, wallet, signing, or transaction. Exit 1 on any mismatch.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -81,7 +81,7 @@ check('demo v8 uploaded (167s, release/asset/bytes/sha256), recording counts at 
   demoClaim.demo.renderedApp === '1696/1696' &&
   demoClaim.demo.currentFoundry === '1954/0/0' &&
   demoClaim.demo.currentSdk === '814/814' &&
-  demoClaim.demo.currentApp === '1727/1727');
+  demoClaim.demo.currentApp === '1744/1744');
 // 2026-12-13: op6 self-hosted bundler + quota-unit maximal (scoped claims).
 const op6 = claims.claims.find(c => c.id === 'op6-live-bundler');
 check('op6 outcome states self-hosted + no public bundler scope',
@@ -98,5 +98,88 @@ check('quota wei: deposit delta = actualGasCost, consumed > actualGasCost (settl
   !!quota && BigInt(quota.wei.depositBeforeWei) - BigInt(quota.wei.depositAfterWei) ===
     BigInt(quota.wei.actualGasCostWei) &&
   BigInt(quota.wei.consumedWei) > BigInt(quota.wei.actualGasCostWei));
+// --- Manual-review coverage (2026-12-13) -----------------------------------
+// A reviewer should not have to trust that the docs' hashes/addresses are
+// recorded anywhere. Every 32-byte hash and every address in the
+// judge-facing docs must (a) appear in the evidence corpus and (b) be
+// listed on docs/VERIFY_EVERY_CLAIM.md. Claim source paths must exist,
+// headline counts must agree across README/form/evidence-map, the
+// demo/repo/npm/video links must be in the README judge box, and every
+// demo deep link cited there must be a real app route. All offline.
+const JUDGE_DOCS = [
+  'README.md', 'SUBMISSION_README.md', 'SUBMISSION_PROOF.md',
+  'SUBMISSION_CHECKLIST.md', 'FINAL_SUBMISSION_SUMMARY.md',
+  'EVIDENCE_PACK_INDEX.md', 'docs/QUICKSTART.md',
+  'docs/EVALUATOR_CHECKLIST.md', 'docs/FAQ.md', 'docs/LIMITATIONS.md',
+  'docs/CI.md', 'sdk/README.md', 'docs/submission/FINAL_FORM_DRAFT.md',
+  'docs/submission/README.md', 'docs/submission/FORM_TRACK1_FROZEN.md',
+  'docs/submission/FORM_TRACK2_FROZEN.md', 'docs/EVIDENCE_MAP.md',
+  'SECURITY.md', 'docs/REVIEWER_MANUAL.md',
+];
+const read = (rel) => readFileSync(join(root, rel), 'utf8');
+for (const c of claims.claims) {
+  const paths = c.source.split(' + ').map((s) => s.split(' ')[0]);
+  check(`${c.id}: source path(s) exist (${paths.join(', ')})`,
+    paths.every((p) => existsSync(join(root, p))));
+}
+const corpusFiles = [];
+const walk = (dir) => {
+  for (const name of readdirSync(join(root, dir))) {
+    const rel = `${dir}/${name}`;
+    if (statSync(join(root, rel)).isDirectory()) walk(rel);
+    else if (/\.(md|json|ts)$/.test(name)) corpusFiles.push(rel);
+  }
+};
+for (const d of ['evidence', 'deployments', 'app/src/data']) walk(d);
+corpusFiles.push('SECURITY_REPORT.md', 'TEST_EVIDENCE.md');
+const corpus = corpusFiles.map((f) => read(f).toLowerCase()).join('\n');
+const judgeText = JUDGE_DOCS.map(read).join('\n');
+const hashes = [...new Set(
+  [...judgeText.matchAll(/0x[0-9a-fA-F]{64}/g)].map((m) => m[0].toLowerCase()))];
+for (const c of claims.claims)
+  if (c.receipt?.tx && !hashes.includes(c.receipt.tx)) hashes.push(c.receipt.tx);
+const addresses = [...new Set(
+  [...judgeText.matchAll(/0x[0-9a-fA-F]{40}(?![0-9a-fA-F])/g)]
+    .map((m) => m[0].toLowerCase()))];
+const missingHash = hashes.filter((h) => !corpus.includes(h));
+check(`all ${hashes.length} judge-facing hashes recorded in evidence corpus` +
+  (missingHash.length ? ` — MISSING: ${missingHash.join(' ')}` : ''),
+  missingHash.length === 0);
+const missingAddr = addresses.filter((a) => !corpus.includes(a));
+check(`all ${addresses.length} judge-facing addresses recorded in evidence corpus` +
+  (missingAddr.length ? ` — MISSING: ${missingAddr.join(' ')}` : ''),
+  missingAddr.length === 0);
+const verifyPage = read('docs/VERIFY_EVERY_CLAIM.md').toLowerCase();
+check('VERIFY_EVERY_CLAIM.md lists every judge-facing hash',
+  hashes.every((h) => verifyPage.includes(h)));
+check('VERIFY_EVERY_CLAIM.md lists every judge-facing address',
+  addresses.every((a) => verifyPage.includes(a)));
+const COUNT_DOCS = ['README.md', 'docs/submission/FINAL_FORM_DRAFT.md',
+  'docs/EVIDENCE_MAP.md'];
+const COUNTS = ['1,954', '814/814', '1,744', '420/420', '59/59', '72/72'];
+check(`headline counts (${COUNTS.join(' · ')}) agree in README/form/evidence-map`,
+  COUNT_DOCS.every((f) => COUNTS.every((n) => read(f).includes(n))));
+const judgeBox = read('README.md').split('\n').slice(0, 60).join('\n');
+check('README judge box links demo, repo, npm, demo video, verify page',
+  ['https://nsarosh.github.io/gaspass/', 'https://github.com/Nsarosh/gaspass',
+   'https://www.npmjs.com/package/gaspass-sdk',
+   'https://github.com/Nsarosh/gaspass/releases/tag/demo-v8',
+   'docs/VERIFY_EVERY_CLAIM.md'].every((u) => judgeBox.includes(u)));
+const routes = [...read('app/src/App.tsx')
+  .matchAll(/'([a-z-]+)'/g)].map((m) => m[1]);
+const deepLinks = [...new Set(
+  [...(read('README.md') + verifyPage).matchAll(/gaspass\/#\/([a-z-]+)/g)]
+    .map((m) => m[1]))];
+check(`demo deep links (${deepLinks.map((r) => '#/' + r).join(' ')}) are real app routes`,
+  deepLinks.length > 0 && deepLinks.every((r) => routes.includes(r)));
+if (process.argv.includes('--list')) {
+  console.log('\n-- every judge-facing hash (tx rows link to the explorer; ' +
+    'policyId/userOpHash/codehash rows are NOT transactions — see ' +
+    'docs/VERIFY_EVERY_CLAIM.md for kinds) --');
+  for (const h of hashes) console.log(`  ${h}`);
+  console.log('-- every judge-facing address --');
+  for (const a of addresses)
+    console.log(`  https://atlantic.pharosscan.xyz/address/${a}`);
+}
 console.log(`claims: ${pass} pass, ${fail} fail (${claims.claims.length} claims)`);
 process.exit(fail ? 1 : 0);

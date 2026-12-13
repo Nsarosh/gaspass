@@ -15,6 +15,8 @@ moved: bundle paths and existing links keep working.
    Includes 5/15/60-minute evaluator paths.
 3. [`EVALUATOR_CHECKLIST.md`](EVALUATOR_CHECKLIST.md) — criterion →
    evidence map, 5/15/60-minute paths.
+   [`VERIFY_EVERY_CLAIM.md`](VERIFY_EVERY_CLAIM.md) — every judge-facing
+   tx hash/address on one page, explorer links, one-command check.
 4. [`QUICKSTART.md`](QUICKSTART.md) — `./judge-repro.sh`, offline
    quickstart, full-suite commands (§3).
 5. [`LIMITATIONS.md`](LIMITATIONS.md) — one-page honest limits

@@ -110,7 +110,7 @@ Foundry 1,942/0/0, SDK 808/808, app 1,696/1,696), never current.
 ### 60 minutes
 
 The 15-minute path, plus the full suites (`docs/QUICKSTART.md` §3 —
-Foundry 1,954/0/0, SDK 814/814, app 1,727/1,727, detector 420/420,
+Foundry 1,954/0/0, SDK 814/814, app 1,744/1,744, detector 420/420,
 intelligence 59/59, monitor 72/72 at the 2026-12-13 integration
 recount), the
 `evidence/` packs, and `docs/THREAT_MODEL.md`. Claim-to-source mapping:
@@ -124,7 +124,7 @@ recount), the
 | `npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02` | Decision 0 (accept), offline, sends nothing | 0 |
 | `npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0` | Decision 9 (quota shortfall) with remediation | 2 |
 | `./judge-repro.sh` | PASS: quickstart + curated tests + Decision parity + claims | 0 (non-zero on any failure) |
-| `node scripts/verify-claims.mjs` | `claims: 53 pass, 0 fail (16 claims)` | 0 (1 on mismatch) |
+| `node scripts/verify-claims.mjs` | `claims: 76 pass, 0 fail (16 claims)` | 0 (1 on mismatch) |
 | `node scripts/willpay-preview-matrix.mjs` | willPay exact-edge previews, offline | 0 |
 | `python3 scripts/check_doc_claims.py` | doc-claims gate PASS (links resolve, no stale counts) | 0 (1 on stale/broken) |
 

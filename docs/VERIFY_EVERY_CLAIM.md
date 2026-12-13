@@ -1,0 +1,147 @@
+# Verify every claim — one page, every hash and address
+
+For a manual reviewer with no prior context. Every transaction hash,
+policy ID, UserOp hash, codehash and contract address that appears in the
+judge-facing docs (`README.md`, `SUBMISSION_*.md`,
+`FINAL_SUBMISSION_SUMMARY.md`, `EVIDENCE_PACK_INDEX.md`,
+`docs/QUICKSTART.md`, `docs/EVALUATOR_CHECKLIST.md`, `docs/FAQ.md`,
+`docs/LIMITATIONS.md`, `docs/CI.md`, `sdk/README.md`,
+`docs/submission/FINAL_FORM_DRAFT.md`, `docs/submission/README.md`,
+`docs/submission/FORM_TRACK1_FROZEN.md`,
+`docs/submission/FORM_TRACK2_FROZEN.md`, `docs/EVIDENCE_MAP.md`,
+`SECURITY.md`, `docs/REVIEWER_MANUAL.md`) is listed below with what it is
+and the in-repo evidence file that records it. This completeness is not
+asserted by hand: `node scripts/verify-claims.mjs` fails if any
+judge-facing hash/address is missing from this page or from the evidence
+corpus (`evidence/`, `deployments/`, `app/src/data/`,
+`SECURITY_REPORT.md`, `TEST_EVIDENCE.md`).
+
+**Kind matters:** only rows marked `tx` are transactions. `policyId`,
+`userOpHash` and `codehash` rows are 32-byte identifiers that will *not*
+resolve as explorer transactions — do not paste them into a tx search.
+
+## One command (offline)
+
+```bash
+git clone https://github.com/Nsarosh/gaspass && cd gaspass
+node scripts/verify-claims.mjs          # wei identities + coverage below
+node scripts/verify-claims.mjs --list   # same, plus this table printed
+./judge-repro.sh                        # full judge reproduction
+```
+
+## Check a transaction yourself (read-only)
+
+Explorer: `https://atlantic.pharosscan.xyz/tx/<hash>` (linked per row), or
+any Atlantic RPC (chain 688689; the dashboard uses
+`https://atlantic.dplabs-internal.com`):
+
+```bash
+curl -s https://atlantic.dplabs-internal.com -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"eth_getTransactionReceipt","params":["<tx-hash>"]}'
+# Compare: status, blockNumber, gasUsed, logs (QuotaReserved /
+# UserOperationEvent / SpendSettled) against the evidence file in the row.
+```
+
+Historical-evidence honesty: receipts prove what happened at those
+blocks. They do not prove current balances, RPC health, or that a unit is
+still funded/live today. Native type-`0x53` sponsorship through GasPass
+is **not** claimed (sponsor deployed, locked balance 0, organizer
+funding pending). No public Atlantic bundler exists; op6 used a
+self-hosted loopback bundler. Limits: `docs/LIMITATIONS.md`.
+
+## Live demo deep links (read-only, no wallet)
+
+- Overview (live Atlantic reads; UNKNOWN on RPC failure, never fake):
+  https://nsarosh.github.io/gaspass/
+- Proof & Verification: https://nsarosh.github.io/gaspass/#/proof
+- Proof, UserOps tab: https://nsarosh.github.io/gaspass/#/proof?tab=userops
+- Transaction lookup by hash: https://nsarosh.github.io/gaspass/#/transactions
+- AI Intelligence (deterministic, no LLM): https://nsarosh.github.io/gaspass/#/ai
+- Demo video v8 (2:47, recording-time counts disclosed in README):
+  https://github.com/Nsarosh/gaspass/releases/tag/demo-v8
+- SDK on npm: https://www.npmjs.com/package/gaspass-sdk
+- Repo: https://github.com/Nsarosh/gaspass
+
+Sample data in the dashboard appears only via the Settings toggle and is
+labelled DEMO; LIVE labels appear only where a value was actually read.
+
+## Hashes (transactions and 32-byte identifiers)
+
+| Kind | Hash | What it is | Evidence in repo |
+|---|---|---|---|
+| tx | [0xda5df4e6106b9a6c85d1967aa5e2b004df27b5e017eff1efb4712a4d617d520d](https://atlantic.pharosscan.xyz/tx/0xda5df4e6106b9a6c85d1967aa5e2b004df27b5e017eff1efb4712a4d617d520d) | ChallengeSponsor boundary A run(0) approved-then-reverted (block 34,405,531, status 0, reserve kept, sender delta 0) | `evidence/claims.json`, `evidence/challenge-sponsor/KATA_EVIDENCE.md` |
+| tx | [0xd1b3209f3ca1c4677b61d6cc8f5b57f33e250890d46202783e05b4b39468bc61](https://atlantic.pharosscan.xyz/tx/0xd1b3209f3ca1c4677b61d6cc8f5b57f33e250890d46202783e05b4b39468bc61) | ChallengeSponsor control B run(1) (block 34,405,552, status 1, sender delta 0) | `evidence/claims.json`, `evidence/challenge-sponsor/KATA_EVIDENCE.md` |
+| tx | [0xec7dd2426b6024189063290e5fea39c63e149254ace9d0cb5289cb3557ebcb9c](https://atlantic.pharosscan.xyz/tx/0xec7dd2426b6024189063290e5fea39c63e149254ace9d0cb5289cb3557ebcb9c) | GasPassWillPayPolicy ledger deploy (block 34,422,035, status 1) | `evidence/claims.json`, `evidence/challenge-sponsor/KATA_EVIDENCE.md` |
+| tx | [0xbe2801a8ee58a11f2839f67a9c7784e718a9b0cc304927ad9a297de3cde7066f](https://atlantic.pharosscan.xyz/tx/0xbe2801a8ee58a11f2839f67a9c7784e718a9b0cc304927ad9a297de3cde7066f) | full-stack scoped grant registration, step 19 (block 34,439,906, status 1) | `evidence/full-stack-redeploy/GRANT_STEP19_S1.md`, `evidence/full-stack-redeploy/RESULT.md` |
+| tx | [0x512b8f821d881833f7abccd82bf2038a87c6fa027ed4b11c11ac5314cbe78cda](https://atlantic.pharosscan.xyz/tx/0x512b8f821d881833f7abccd82bf2038a87c6fa027ed4b11c11ac5314cbe78cda) | op1 handleOps FAILED AA95 (block 34,355,831, status 0) — disclosed, not a success | `evidence/claims.json`, `app/src/data/liveEvidence.ts` |
+| tx | [0x55c59e0c84397eb83bc5aa72ec7f5f4f00d633a99986d12cdcc1ca612d3bccfc](https://atlantic.pharosscan.xyz/tx/0x55c59e0c84397eb83bc5aa72ec7f5f4f00d633a99986d12cdcc1ca612d3bccfc) | op1 reserve (block 34,355,830) | `app/src/data/liveEvidence.ts` |
+| tx | [0xa2015281f008e049ee1ccb78c21a7925312465dfae743ef83cb088c3eae18084](https://atlantic.pharosscan.xyz/tx/0xa2015281f008e049ee1ccb78c21a7925312465dfae743ef83cb088c3eae18084) | op2 handleOps, unit (block 34,356,572, status 1) | `evidence/claims.json`, `app/src/data/liveEvidence.ts` |
+| tx | [0xf2bc41621b4bfba4b42d77a7f1ee38bba57535f13f7d5ba82e357a92033b0263](https://atlantic.pharosscan.xyz/tx/0xf2bc41621b4bfba4b42d77a7f1ee38bba57535f13f7d5ba82e357a92033b0263) | op2 reserve (block 34,356,572) | `app/src/data/liveEvidence.ts` |
+| tx | [0xe929c8765f452cfeb6a022a1db619d6b4b2a020f2d21f0ba726739083dd4f195](https://atlantic.pharosscan.xyz/tx/0xe929c8765f452cfeb6a022a1db619d6b4b2a020f2d21f0ba726739083dd4f195) | op3 handleOps, singleton (block 34,356,647, status 1) | `evidence/claims.json`, `app/src/data/liveEvidence.ts` |
+| tx | [0x5975a862bb4595c42914da54a1815c59cb44eb887d5a5e5ff691e074094fa1a1](https://atlantic.pharosscan.xyz/tx/0x5975a862bb4595c42914da54a1815c59cb44eb887d5a5e5ff691e074094fa1a1) | op3 reserve (block 34,356,647) | `app/src/data/liveEvidence.ts` |
+| tx | [0x78f75f252e4755a6522b76d886cc01cc607c78bb0ee3f842835767872e4dd168](https://atlantic.pharosscan.xyz/tx/0x78f75f252e4755a6522b76d886cc01cc607c78bb0ee3f842835767872e4dd168) | op4 handleOps, real ReferenceApp run(1) (block 34,421,761, status 1) | `evidence/claims.json`, `evidence/challenge-sponsor/KATA_EVIDENCE.md` |
+| tx | [0x71e99abff949285efb0af11078c747383ec3b1702fa75eb2e8608b0f3fe6720d](https://atlantic.pharosscan.xyz/tx/0x71e99abff949285efb0af11078c747383ec3b1702fa75eb2e8608b0f3fe6720d) | op4 reserve (block 34,421,726, status 1) | `evidence/live-target-call/RESULT.md`, `evidence/live-target-call/results.json` |
+| tx | [0x68091f51743e7a2774a5a8279bee59da296f20cac0c80de11c5edcd2982c231a](https://atlantic.pharosscan.xyz/tx/0x68091f51743e7a2774a5a8279bee59da296f20cac0c80de11c5edcd2982c231a) | op4 setup: activate (block 34,421,678, status 1) | `evidence/live-target-call/RESULT.md`, `evidence/live-target-call/results.json` |
+| tx | [0x603d1a939e21bd391d31ee0614b5be7d46b6ce78825d24791ac078f0a6513edf](https://atlantic.pharosscan.xyz/tx/0x603d1a939e21bd391d31ee0614b5be7d46b6ce78825d24791ac078f0a6513edf) | op4 setup: allowlist update (block 34,421,654, status 1) | `evidence/live-target-call/RESULT.md`, `evidence/live-target-call/results.json` |
+| tx | [0x021ac05769ce6cc2737fe56f3507cbadcb756e1a239b4e9008f00a401ec39601](https://atlantic.pharosscan.xyz/tx/0x021ac05769ce6cc2737fe56f3507cbadcb756e1a239b4e9008f00a401ec39601) | op4 setup: pause (block 34,421,641, status 1) | `evidence/live-target-call/RESULT.md`, `evidence/live-target-call/results.json` |
+| tx | [0x1e3ae6335bba1d4551dab2b80c42454fd3c2691dfa3c39d0f70fb083c7a7a6d1](https://atlantic.pharosscan.xyz/tx/0x1e3ae6335bba1d4551dab2b80c42454fd3c2691dfa3c39d0f70fb083c7a7a6d1) | op5 handleOps, full-stack unit (block 34,440,348, status 1, success=true) | `evidence/claims.json`, `evidence/full-stack-redeploy/HANDLEOPS_S2.md` |
+| tx | [0xe245eea08b2611b7aab40d0489f191479270f994749ce42fb88c91a85c33604f](https://atlantic.pharosscan.xyz/tx/0xe245eea08b2611b7aab40d0489f191479270f994749ce42fb88c91a85c33604f) | op5 reserve (block 34,440,315) | `evidence/full-stack-redeploy/HANDLEOPS_S2.md`, `evidence/full-stack-redeploy/RESULT.md` |
+| tx | [0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c](https://atlantic.pharosscan.xyz/tx/0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c) | op6 bundle via self-hosted bundler (block 34,537,038, status 1, sender spent 0) | `evidence/claims.json`, `evidence/bundler-live/RESULT.md` |
+| tx | [0x2a3170a46284ec0d7b35be110d475562405d02cb9a2426e73cfa4cc39994a2a9](https://atlantic.pharosscan.xyz/tx/0x2a3170a46284ec0d7b35be110d475562405d02cb9a2426e73cfa4cc39994a2a9) | quota-unit proof handleOps (status 1, success=true) | `evidence/claims.json`, `evidence/quota-redeploy/RESULT.md` |
+| tx | [0xbe658ea7326d5b576631bf66d8698b6f1f5fd86eeb195e5deda9f376e343b856](https://atlantic.pharosscan.xyz/tx/0xbe658ea7326d5b576631bf66d8698b6f1f5fd86eeb195e5deda9f376e343b856) | quota-unit proof reserve (status 1) | `evidence/claims.json`, `evidence/quota-redeploy/RESULT.md` |
+| codehash | `0x58d3481583d8967ff24eddb142e1fea94a51c9fcffe14fbd2a4cb591a2231e27` | R-23 closure controller codehash pin (not a transaction) | `evidence/r23-closure/RESULT.md`, `evidence/r23-closure/results-dry.json` |
+| policyId | `0x093b59ae669b6ea301cb6285d907a0677181937ae64ca68e5d763746ce5813f3` | full-stack unit policy | `evidence/bundler-live/RESULT.md`, `evidence/full-stack-redeploy/GRANT_STEP19_S1.md` |
+| policyId | `0xcade1a2a380c957684bc91cadf91d06f00449c75ea505fcbdd3913021a6d149e` | per-policy unit policy | `evidence/live-target-call/PREDICTION.md`, `evidence/live-target-call/RESULT.md` |
+| policyId | `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937` | quota-unit policy | `evidence/claims.json`, `evidence/quota-redeploy/RESULT.md` |
+| userOpHash | `0xb7cfb996dca95faeb9d3cdb1efe4778c689a52e82b954fddc39271e2148a3e07` | quota-unit proof UserOp hash (not a transaction) | `evidence/claims.json`, `evidence/quota-redeploy/RESULT.md` |
+| policyId | `0x5a126bdc3441742b235637ed9d338699a308d51704e97af3802dfc3e1c93757f` | scoped-enforcement proof-unit policy | `evidence/scoped-authorization-deploy/RESULT.md`, `deployments/atlantic-scoped-proof-unit.json` |
+| policyId | `0xd84e87f8630199f4aed996a0f34f3a79804d9a0f9dddfe39283620e4bb544fc3` | singleton policy | `deployments/atlantic-testnet.json`, `app/src/data/liveEvidence.ts` |
+
+## Addresses
+
+| Address | What it is | Evidence in repo |
+|---|---|---|
+| [0xfa219f1493d5ee63cebc266327e40f0a299d431b](https://atlantic.pharosscan.xyz/address/0xfa219f1493d5ee63cebc266327e40f0a299d431b) | ChallengeSponsor (challenge contract, not GasPass) | `evidence/challenge-sponsor/KATA_EVIDENCE.md`, `evidence/challenge-sponsor/README.md` |
+| [0x0000000071727de22e5e9d8baf0edac6f37da032](https://atlantic.pharosscan.xyz/address/0x0000000071727de22e5e9d8baf0edac6f37da032) | EntryPoint v0.7.0 (canonical, not a GasPass contract) | `evidence/full-stack-redeploy/GRANT_STEP19_S1.md`, `evidence/full-stack-redeploy/PREFLIGHT.md` |
+| [0xe87176463ce09285a129d05a7eacca053b15d739](https://atlantic.pharosscan.xyz/address/0xe87176463ce09285a129d05a7eacca053b15d739) | GasPassNFT (ERC-1155 entitlement) | `deployments/atlantic-testnet.json`, `app/src/data/liveEvidence.test.ts` |
+| [0x1f875f066c88ae71d2a1dd69f49babc75cf32db3](https://atlantic.pharosscan.xyz/address/0x1f875f066c88ae71d2a1dd69f49babc75cf32db3) | GasPassNativeSponsor, Track 1 (locked balance 0, funding pending) | `evidence/claims.json`, `evidence/native-sponsor-deploy/RESULT.md` |
+| [0x044636d5c9c8c1d8061facbba4722183f3242dfa](https://atlantic.pharosscan.xyz/address/0x044636d5c9c8c1d8061facbba4722183f3242dfa) | GasPassWillPayPolicy ledger (holds no funds) | `evidence/claims.json`, `evidence/challenge-sponsor/KATA_EVIDENCE.md` |
+| [0xc4bea0629fe24b7d04c597f978745420d0801043](https://atlantic.pharosscan.xyz/address/0xc4bea0629fe24b7d04c597f978745420d0801043) | R-23 closure stream controller | `evidence/r23-closure/RESULT.md`, `evidence/r23-closure/results-dry.json` |
+| [0x810e992d7ed36b8f39c9e1896259a7fbe792454b](https://atlantic.pharosscan.xyz/address/0x810e992d7ed36b8f39c9e1896259a7fbe792454b) | R-23 closure-unit paymaster | `evidence/quota-redeploy/RESULT.md`, `evidence/quota-redeploy/results-live.json` |
+| [0x8c8bd92385a2945b1c9dc3e6e33b4b24e09c0983](https://atlantic.pharosscan.xyz/address/0x8c8bd92385a2945b1c9dc3e6e33b4b24e09c0983) | ReferenceApp (challenge contract, not GasPass) | `evidence/bundler-live/RESULT.md`, `evidence/challenge-sponsor/KATA_EVIDENCE.md` |
+| [0x6971878d08a820dcd2ac83a879752788ade4f6c5](https://atlantic.pharosscan.xyz/address/0x6971878d08a820dcd2ac83a879752788ade4f6c5) | SponsorRegistry (organizer contract, not GasPass) | `evidence/challenge-sponsor/README.md`, `evidence/challenge-sponsor/STEP0_GATE.md` |
+| [0xa6b9fe4383bd81339371ba15f41839c2ff1d38c1](https://atlantic.pharosscan.xyz/address/0xa6b9fe4383bd81339371ba15f41839c2ff1d38c1) | full-stack ScopedAuthorization | `evidence/full-stack-redeploy/GRANT_STEP19_S1.md`, `evidence/full-stack-redeploy/HANDLEOPS_S2.md` |
+| [0x56de1710bdd9f186f3355307617e333ae3f80f7e](https://atlantic.pharosscan.xyz/address/0x56de1710bdd9f186f3355307617e333ae3f80f7e) | full-stack defender | `evidence/full-stack-redeploy/PREFLIGHT.md`, `evidence/full-stack-redeploy/RESULT.md` |
+| [0xe99ebb90b55ccd63de0c5e9942809c388f8d81b7](https://atlantic.pharosscan.xyz/address/0xe99ebb90b55ccd63de0c5e9942809c388f8d81b7) | full-stack paymaster | `evidence/claims.json`, `evidence/bundler-live/RESULT.md` |
+| [0x4983fd0fdff776f1e98a0a01b6478cb2a28de5a9](https://atlantic.pharosscan.xyz/address/0x4983fd0fdff776f1e98a0a01b6478cb2a28de5a9) | full-stack paymaster library | `evidence/full-stack-redeploy/PREFLIGHT.md`, `evidence/full-stack-redeploy/RESULT.md` |
+| [0x229470a14bb09bbc1f8830d8f1a1e5713ff47878](https://atlantic.pharosscan.xyz/address/0x229470a14bb09bbc1f8830d8f1a1e5713ff47878) | full-stack registry | `evidence/full-stack-redeploy/HANDLEOPS_S2.md`, `evidence/full-stack-redeploy/PREFLIGHT.md` |
+| [0x61faa2e4716d2d1270f360ad1bdcd62066f49ba6](https://atlantic.pharosscan.xyz/address/0x61faa2e4716d2d1270f360ad1bdcd62066f49ba6) | full-stack reservation | `evidence/full-stack-redeploy/HANDLEOPS_S2.md`, `evidence/full-stack-redeploy/PREFLIGHT.md` |
+| [0x715e18f252cbc78b4855a0b01e6e7aec648fbdda](https://atlantic.pharosscan.xyz/address/0x715e18f252cbc78b4855a0b01e6e7aec648fbdda) | live smart account (UserOp sender) | `evidence/bundler-live/RESULT.md`, `evidence/full-stack-redeploy/GRANT_STEP19_S1.md` |
+| [0x083fc6dc720bc3db8912815619433bbc27defaa7](https://atlantic.pharosscan.xyz/address/0x083fc6dc720bc3db8912815619433bbc27defaa7) | per-policy unit defender | `evidence/r23-redeploy-prep/snapshot-2026-12-12.json` |
+| [0x0430bd041cfdc7b151b306644afcc7a9af0af5fc](https://atlantic.pharosscan.xyz/address/0x0430bd041cfdc7b151b306644afcc7a9af0af5fc) | per-policy unit paymaster | `evidence/full-stack-redeploy/PREFLIGHT.md`, `evidence/full-stack-redeploy/RESULT.md` |
+| [0x1d603ad7974c8caba5ac6e422918ca2f6c646c92](https://atlantic.pharosscan.xyz/address/0x1d603ad7974c8caba5ac6e422918ca2f6c646c92) | per-policy unit reservation | `evidence/live-target-call/results.json`, `evidence/r23-redeploy-prep/snapshot-2026-12-12.json` |
+| [0x6bd64643d244386462becdbd4a90bf62c60e7e7f](https://atlantic.pharosscan.xyz/address/0x6bd64643d244386462becdbd4a90bf62c60e7e7f) | proof-unit ScopedAuthorization | `evidence/scoped-authorization-deploy/RESULT.md`, `deployments/atlantic-scoped-proof-unit.json` |
+| [0x387c14405fb61e42379abd7e9273cc50e78c9160](https://atlantic.pharosscan.xyz/address/0x387c14405fb61e42379abd7e9273cc50e78c9160) | proof-unit paymaster library | `evidence/scoped-authorization-deploy/RESULT.md`, `deployments/atlantic-scoped-proof-unit.json` |
+| [0x45fe53c26ded609f1f8d240270d303e99555096e](https://atlantic.pharosscan.xyz/address/0x45fe53c26ded609f1f8d240270d303e99555096e) | proof-unit registry | `evidence/r23-redeploy-prep/snapshot-2026-12-12.json`, `evidence/scoped-authorization-deploy/RESULT.md` |
+| [0x9dbc2cf39843d5b6619284984bda8e80dabdd4fe](https://atlantic.pharosscan.xyz/address/0x9dbc2cf39843d5b6619284984bda8e80dabdd4fe) | quota-unit QuotaEngine | `evidence/claims.json`, `evidence/quota-redeploy/RESULT.md` |
+| [0x84fc1b34c17c5e561eb983a0bf2b063c89aa550c](https://atlantic.pharosscan.xyz/address/0x84fc1b34c17c5e561eb983a0bf2b063c89aa550c) | quota-unit defender | `evidence/quota-redeploy/RESULT.md`, `evidence/quota-redeploy/results-dry.json` |
+| [0x73570ec757e9d7a717e1f5b485874c8146299d2a](https://atlantic.pharosscan.xyz/address/0x73570ec757e9d7a717e1f5b485874c8146299d2a) | quota-unit paymaster | `evidence/claims.json`, `evidence/quota-redeploy/RESULT.md` |
+| [0xe2de3fe9587cd6cdd3ddc8cc100b186f61c62ed8](https://atlantic.pharosscan.xyz/address/0xe2de3fe9587cd6cdd3ddc8cc100b186f61c62ed8) | quota-unit registry | `evidence/quota-redeploy/RESULT.md`, `evidence/quota-redeploy/results-dry.json` |
+| [0x39786a85eb2a5f5199b6d8423ca9f16e26c178e4](https://atlantic.pharosscan.xyz/address/0x39786a85eb2a5f5199b6d8423ca9f16e26c178e4) | scoped-enforcement proof-unit paymaster | `evidence/full-stack-redeploy/PREFLIGHT.md`, `evidence/full-stack-redeploy/RESULT.md` |
+| [0x11b6d8c46f3ea863bd29415f96f19d58d59fc68b](https://atlantic.pharosscan.xyz/address/0x11b6d8c46f3ea863bd29415f96f19d58d59fc68b) | singleton defender | `evidence/r23-redeploy-prep/snapshot-2026-12-12.json`, `deployments/atlantic-testnet.json` |
+| [0x1cd0503bacfa3de01239c38987308c718a67e50e](https://atlantic.pharosscan.xyz/address/0x1cd0503bacfa3de01239c38987308c718a67e50e) | singleton paymaster | `evidence/full-stack-redeploy/PREFLIGHT.md`, `evidence/full-stack-redeploy/RESULT.md` |
+| [0xdbd83852f3f4d5bd674655b4f93d8a638bb014f0](https://atlantic.pharosscan.xyz/address/0xdbd83852f3f4d5bd674655b4f93d8a638bb014f0) | singleton paymaster library (GasPassPaymasterLib) | `SECURITY_REPORT.md`, `TEST_EVIDENCE.md` |
+| [0x3e83d1c9dfa0d13433f8e35517fe52bed92ce78e](https://atlantic.pharosscan.xyz/address/0x3e83d1c9dfa0d13433f8e35517fe52bed92ce78e) | singleton registry | `evidence/live-target-call/results.json`, `evidence/r23-redeploy-prep/snapshot-2026-12-12.json` |
+| [0xc65bee0c4c8a5a359270c987acc6b3c43ddee493](https://atlantic.pharosscan.xyz/address/0xc65bee0c4c8a5a359270c987acc6b3c43ddee493) | singleton reservation | `evidence/r23-redeploy-prep/snapshot-2026-12-12.json`, `deployments/atlantic-testnet.json` |
+
+## Counts cited in judge-facing docs
+
+Foundry 1,954/0/0 · SDK 814/814 · app 1,744/1,744 · detector 420/420 ·
+intelligence 59/59 · monitor 72/72 · claims 16 (see
+`evidence/claims.json`). `verify-claims.mjs` checks these headline counts
+agree across `README.md`, `docs/submission/FINAL_FORM_DRAFT.md` and
+`docs/EVIDENCE_MAP.md`; re-running the suites themselves is
+`docs/QUICKSTART.md` §3. Demo v8 shows recording-time counts
+(1,942 / 808 / 1,696 at `23c0949`) — labelled as such wherever cited,
+never as current.
+

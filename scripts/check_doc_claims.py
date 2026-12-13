@@ -38,6 +38,7 @@ JUDGE_DOCS = [
     "docs/submission/FORM_TRACK1_FROZEN.md",
     "docs/submission/FORM_TRACK2_FROZEN.md",
     "docs/EVIDENCE_MAP.md",
+    "docs/VERIFY_EVERY_CLAIM.md",
     "SECURITY.md",
 ]
 
@@ -138,14 +139,17 @@ STALE = [
     "1,942 passed",                   # current Foundry is 1,954 passed (2026-12-13)
     "docs now cite 1,696",            # docs cite 1,727 (2026-12-13 integration recount)
     "137 files",                      # bundle is 140 files (bundler-live + quota-redeploy evidence + quota deployment, 2026-12-13)
-    "claims: 45 pass",                # claims 53 pass / 16 claims (op6 + quota, 2026-12-13)
+    "claims: 45 pass",                # claims 76 pass / 16 claims (coverage checks, 2026-12-13)
+    "claims: 53 pass",                # claims 76 pass / 16 claims (coverage checks, 2026-12-13)
     "bundler transport remains unproven",  # live-proven self-hosted 2026-12-13 (op6); historical op labels reworded
     "bundler live transport unproven",     # ditto
     "QuotaEngine maximal case fixed in-repo, not deployed",  # maximal live on quota unit only 2026-12-13
     "local-shim-proven only",      # op6 live self-hosted bundler transport 2026-12-13
     "live ops went via `handleOps` directly",  # op6 went via live self-hosted shim
     "Paymaster runtime **23,520",  # HEAD paymaster 24,281 B; 23,520 is pre-scope-fix history
-    "app 1,715",                       # current app is 1,727/1,727 (Dec-13 live-proofs strip +12)
+    "app 1,715",                       # current app is 1,744/1,744 (suite-sum re-measured 2026-12-13)
+    "1,727/1,727",                     # app is 1,744/1,744, 30 suites (rpcProbe + suite growth missed)
+    "app 1,727",                       # ditto
     "Five topologies are deployed",    # six topologies incl. quota unit (2026-12-13)
     "v0.1.30 repo prep",               # v0.1.30 published 2026-12-13
     "published latest v0.1.29",        # npm latest is v0.1.30
