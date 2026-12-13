@@ -64,9 +64,9 @@ export const JUDGE_STEPS: readonly JudgeStep[] = [
     title: 'Read the first-screen proof',
     budget: '30 s',
     detail:
-      'Overview top card: environment word (LIVE / DEMO / UNKNOWN), the five verified live UserOps, the computed I1 identity, and the live paymaster size margin — each value names its source.',
+      'Overview first screen: environment word (LIVE / DEMO / UNKNOWN), the Dec-13 live-proofs strip (op6 self-hosted bundler + maximal QuotaEngine quota unit, outside the I1 ledger), the five I1-ledger UserOps (op1–op5), the computed I1 identity, and the live paymaster size margin — each value names its source.',
     notProven:
-      'The five ops are a bounded verified record, not full history (no indexer); LIVE describes this session\u2019s RPC, not the historical record.',
+      'The five ledger ops plus the Dec-13 proofs are a bounded verified record, not full history (no indexer); I1 totals cover op2–op5 only. LIVE describes this session\u2019s RPC, not the historical record.',
     href: '#/overview',
     linkLabel: 'Overview',
     external: false,
@@ -88,7 +88,7 @@ export const JUDGE_STEPS: readonly JudgeStep[] = [
     detail:
       'Pick op4 (real target call, direct handleOps) in the Transaction Explorer or on the Atlantic explorer and compare status, block, and logs with the record.',
     notProven:
-      'Direct handleOps proves the paymaster path, not a public bundler — no bundler claim is made.',
+      'Direct handleOps (op1–op5) proves the paymaster path, not a public bundler; op6 proved only our own loopback shim — no public bundler is claimed.',
     href: '#/transactions',
     linkLabel: 'Transaction Explorer',
     external: false,

@@ -2,7 +2,8 @@
  * FirstScreenProof — Day 2 UX: the proof a judge needs above the fold
  * on Overview, before any budget panel loads:
  *   environment word (LIVE / DEMO / UNKNOWN, one visual language) ·
- *   5 verified live UserOps · I1 identity computed wei-exact ·
+ *   5 I1-ledger UserOps (op1–op5) + Dec-13 live-proofs strip ·
+ *   I1 identity computed wei-exact (totals unchanged by Dec-13) ·
  *   live paymaster size margin · evidence links ·
  *   guided "Verify in 2 minutes" path · honest limitations.
  * Every number is computed from the evidence bases (liveEvidence /
@@ -26,6 +27,7 @@ import {
   deriveEnvironmentKind,
 } from '../judgePath';
 import { EnvironmentPill } from './TrustStatus';
+import { Dec13LiveProofs } from './Dec13LiveProofs';
 
 export function FirstScreenProof({
   source,
@@ -62,14 +64,14 @@ export function FirstScreenProof({
 
       <dl className="first-proof-grid">
         <div>
-          <dt className="editorial-eyebrow"> Verified live UserOps</dt>
+          <dt className="editorial-eyebrow"> Verified live UserOps · I1 ledger</dt>
           <dd>
             <strong>
               {LIVE_OPS.length} ops · {included} included · {LIVE_OPS.length - included} failed
               bundle
             </strong>
             <span>
-              Bounded record, op1–op5; no indexer, nothing beyond these five claimed.{' '}
+              Bounded I1 ledger, op1–op5; no indexer. Dec-13 proofs (op6 bundler + quota unit) sit outside it, below.{' '}
               <a href="#/transactions">Look up by hash</a>
             </span>
           </dd>
@@ -109,6 +111,8 @@ export function FirstScreenProof({
           </dd>
         </div>
       </dl>
+
+      <Dec13LiveProofs />
 
       <details className="judge-path">
         <summary>Verify in 2 minutes — guided judge path</summary>

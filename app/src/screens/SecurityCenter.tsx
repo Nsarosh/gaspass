@@ -716,7 +716,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
             provenance={
               adapter.source === 'demo'
                 ? { kind: 'demo', detail: 'invented sample events for exercising the UI' }
-                : { kind: 'record', detail: 'the 5 verified live UserOps (2026-12-11/12; op4/op5 direct handleOps, bundler unproven) — dated record, not a feed' }
+                : { kind: 'record', detail: 'the 5 I1-ledger UserOps (2026-12-11/12; op4/op5 direct handleOps for those ops; Dec-13 op6 own-shim + quota proofs outside this record) — dated record, not a feed' }
             }
           />
 

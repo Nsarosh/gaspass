@@ -140,7 +140,8 @@ export interface LiveOp {
   settlement: LiveOpSettlement | null;
 }
 
-/** The five live UserOps. The ONLY live UserOps that exist. */
+/** The five I1-ledger UserOps (op1–op5). Dec-13 proofs below are
+ * live too, but sit outside this ledger and its I1 totals. */
 export const LIVE_OPS: readonly LiveOp[] = [
   {
     tag: 'op1-singleton',
@@ -265,7 +266,7 @@ export const LIVE_OPS: readonly LiveOp[] = [
       status: 1,
     },
     outcome:
-      'SUCCESS — real target call execute(ReferenceApp, 0, run(1)) via the unit paymaster and direct EntryPoint.handleOps (no bundler; bundler transport remains unproven).',
+      'SUCCESS — real target call execute(ReferenceApp, 0, run(1)) via the unit paymaster and direct EntryPoint.handleOps for this op (self-hosted bundler transport proven later as op6, 2026-12-13; no public bundler).',
     failureReason: null,
     uoe: { actualGasCostGwei: 534_051n, actualGasUsed: 534_051n, success: true },
     settlement: {
@@ -303,7 +304,7 @@ export const LIVE_OPS: readonly LiveOp[] = [
       status: 1,
     },
     outcome:
-      'SUCCESS — full-stack sponsored UserOp execute(ReferenceApp, 0, run(1)) under the registered scoped grant, via direct EntryPoint.handleOps (no bundler; bundler transport remains unproven).',
+      'SUCCESS — full-stack sponsored UserOp execute(ReferenceApp, 0, run(1)) under the registered scoped grant, via direct EntryPoint.handleOps for this op (self-hosted bundler transport proven later as op6, 2026-12-13; no public bundler).',
     failureReason: null,
     uoe: { actualGasCostGwei: 680_425n, actualGasUsed: 680_425n, success: true },
     settlement: {
@@ -320,6 +321,41 @@ export const LIVE_OPS: readonly LiveOp[] = [
     },
   },
 ] as const;
+
+/* ------------------------------------------------------------------ */
+/* Dec-13 live proofs (2026-12-13) — OUTSIDE the I1 ledger above.   */
+/* op6 proved the self-hosted bundler path and the quota unit        */
+/* proved maximal QuotaEngine enforcement; neither is a LIVE_OPS     */
+/* entry, so accountingTotals()/verifyLiveEvidence() (op2–op5) are   */
+/* unchanged by them. Sources: evidence/bundler-live/RESULT.md and   */
+/* evidence/quota-redeploy/RESULT.md.                                */
+/* ------------------------------------------------------------------ */
+
+export const DEC13_LIVE_PROOFS = {
+  date: '2026-12-13',
+  op6Bundler: {
+    bundleTx: '0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c',
+    block: 34_537_038,
+    success: true,
+    senderSpentWei: 0n,
+    /** Own loopback shim only — no public bundler, mempool, or ERC-7562. */
+    scope: 'self-hosted loopback shim; no public bundler',
+    evidence: 'evidence/bundler-live/RESULT.md',
+  },
+  quotaUnit: {
+    paymaster: '0x73570EC757E9d7a717E1f5B485874C8146299D2A',
+    engine: '0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE',
+    policyId: '0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937',
+    isLive: true,
+    streamsEnabled: false,
+    depositPhrs: '0.09',
+    proofSuccess: true,
+    consumedWei: 1_018_738_000_000_000n,
+    /** Maximal on this unit only; not dashboard-read. */
+    scope: 'quota unit only; legacy/dashboard-read units advisory-only',
+    evidence: 'evidence/quota-redeploy/RESULT.md',
+  },
+} as const;
 
 export interface OpAccounting {
   /** UserOperationEvent.actualGasCost — the realised cost (gwei). */
@@ -566,8 +602,8 @@ export const OPEN_LIMITATIONS = {
     body: 'The live detector feed (src/detectorFeed.ts) is a bounded read-only eth_getLogs scan in this browser, run only while the Sponsor/AI Intelligence screens are open: singleton paymaster plus per-policy unit and ScopedAuthorization proof paymasters when configured, registry, defender, and EntryPoint over a labelled block window, UNKNOWN on failure or an empty window. It is not a hosted backend, indexer, or background monitor, and screens that do not run it (including the adapter intelligence sections) show the reason rather than rows. Detector-inferred D2 fallback episodes remain unavailable: there is no dedicated fallback event in the contracts and episodes are inferred from SpendSettled settlements — observed fallback-kind events on Sponsor Intelligence are not inferred episodes. The dated monitor snapshot (2026-12-11 ~04:04 Dhaka, pinned block 34,357,252) is a historical record, not refreshed by the feed.',
   },
   liveAdapter: {
-    title: 'Dashboard live reads — read-only RPC; no indexer / bundler; detector feed is browser-local',
-    body: 'The hosted dashboard defaults to live read-only RPC reads of the configured Atlantic contracts (LIVE only where actually read; RPC failure shows NOT CONNECTED / UNKNOWN). No indexer and no bundler exist; the only detector feed is the bounded browser-local scan on the Sponsor/AI Intelligence screens (singleton/unit/proof paymasters when configured, labelled window, UNKNOWN when unavailable) — no hosted backend or background monitoring. History lists resolve to an explicit "unavailable — no indexer" state in live mode, and stream/trust reads report UNCONFIGURED (none deployed).',
+    title: 'Dashboard live reads — read-only RPC; no indexer / no public bundler; detector feed is browser-local',
+    body: 'The hosted dashboard defaults to live read-only RPC reads of the configured Atlantic contracts (LIVE only where actually read; RPC failure shows NOT CONNECTED / UNKNOWN). No indexer and no public bundler exist (the Dec-13 op6 proof used our own loopback bundler shim, which is not a hosted or public service); the only detector feed is the bounded browser-local scan on the Sponsor/AI Intelligence screens (singleton/unit/proof paymasters when configured, labelled window, UNKNOWN when unavailable) — no hosted backend or background monitoring. History lists resolve to an explicit "unavailable — no indexer" state in live mode, and stream/trust reads report UNCONFIGURED (none deployed).',
   },
   residueDrift: {
     title: 'Residue drift — open question',

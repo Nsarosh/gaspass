@@ -11,7 +11,9 @@
  * Sergeant 3), rendered in BOTH demo and live mode and labelled as such.
  *
  * Honesty rules for this screen:
- * - The ONLY live UserOps are op1/op2/op3/op4/op5. Nothing else is listed.
+ * - The I1 ledger is op1/op2/op3/op4/op5. The Dec-13 proofs (op6
+ *   self-hosted bundler + maximal QuotaEngine quota unit) are listed
+ *   separately, outside the ledger and its I1 totals.
  * - Reconciliation badges are COMPUTED from the values (S2's
  *   ReconciliationPanel), never hardcoded PASS.
  * - Uncomfortable rows are shown, not softened: D-3 REFUTED, D-6 NOT
@@ -55,6 +57,7 @@ import {
   type ProofTabId,
 } from '../proofReport';
 import { PostureBlock } from '../components/TrustStatus';
+import { Dec13LiveProofs } from '../components/Dec13LiveProofs';
 import { snapshotPosture, type Provenance } from '../trust';
 import { CompositionLegend, CompositionStrip, LimitMeter, OutcomeTicks, ShareBar } from '../components/dataviz';
 import {
@@ -79,7 +82,7 @@ const TABS: { id: TabId; label: string }[] = [
  * reader never has to infer provenance from a badge. */
 const TAB_INTRO: Record<TabId, string> = {
   deployment: 'What is actually deployed on Atlantic — and, just as explicitly, what is implemented but NOT deployed. Every 20-byte address links to the explorer; ids that are not addresses say so and carry no explorer link.',
-  userops: 'The five real UserOperations and their reserve transactions, with the I1 identity computed from the values. The monitor snapshot at the end is historical (pinned block), not a live feed.',
+  userops: 'The op1–op5 I1 ledger and its reserve transactions, with the I1 identity computed from the values — plus the Dec-13 live proofs (op6 bundler, quota unit) outside that ledger. The monitor snapshot at the end is historical (pinned block), not a live feed.',
   verification: 'Independent checks of the deployment record: VerifyDeployment, B2 provenance, and the D-1–D-10 decision ledger — including REFUTED and NOT PROVEN rows, shown unsoftened.',
   tests: 'Measured results: contract/SDK/app test counts, gas benchmarks, and contract sizes. Local-build figures are labelled as such and are not deployment claims.',
   limitations: 'What is limited, accepted as a bound, unavailable, or simply not proven. Read this tab before scoring any other claim on this page.',
@@ -417,12 +420,13 @@ export function ProofVerification() {
       {tab === 'userops' ? (
         <div role="tabpanel" id="proof-panel-userops" aria-labelledby="proof-tab-userops" tabIndex={0}>
         <>
-          <Card>
+          <Dec13LiveProofs />
+          <Card className="section-gap">
             <CardHead
               index="01"
-              eyebrow="Live record"
-              title="The five live UserOperations"
-              sub="The ONLY live UserOps that exist — op2/op3/op4/op5 succeeded, op1 failed. op4/op5 are real ReferenceApp run(1) target calls via direct handleOps (bundler unproven); op5 is the full-stack unit with registered scoped grant."
+              eyebrow="Live record · I1 ledger"
+              title="I1 ledger — five live UserOperations (op1–op5)"
+              sub="The bounded I1 ledger — op2/op3/op4/op5 succeeded, op1 failed. op4/op5 are real ReferenceApp run(1) target calls via direct handleOps for those ops (self-hosted bundler proven later as op6, Dec 13; no public bundler); op5 is the full-stack unit with registered scoped grant. Dec-13 proofs above are outside this ledger; I1 totals are unchanged."
               right={<Badge tone="info">Verified record</Badge>}
             />
             <div className="table-wrap">
@@ -471,7 +475,7 @@ export function ProofVerification() {
               op1: FailedOp(0, “AA95 out of gas”) — forge estimated the bundle tx at 650,378 gas but the op
               declared 1,170,000 gas; proven by eth_call replay with zero live PHRS. op4 executed execute(ReferenceApp, 0, run(1)) after the unit policy allowlist
               was set to exactly ReferenceApp / 0xa444f5e9; transport was direct EntryPoint.handleOps —
-              no bundler claim. Native willPay adapter 0x044636D5c9C8c1d8061FACBBa4722183f3242DfA is
+              no bundler used for op4 (op6 later proved our own loopback shim; still no public bundler). Native willPay adapter 0x044636D5c9C8c1d8061FACBBa4722183f3242DfA is
               deployed as a parity-only policy ledger (holds no funds, pays no gas; not live native
               type-0x53 sponsorship). Full detail: evidence/live-target-call/ + evidence/native-willpay-adapter/.
             </p>

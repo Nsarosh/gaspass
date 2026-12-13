@@ -43,7 +43,13 @@ check('every kind has a label and a definition',
   ));
 
 /* First-screen numbers are computed from the evidence bases. */
-check('exactly five verified live UserOps', LIVE_OPS.length === 5);
+check('I1 ledger is exactly five UserOps (op1–op5)', LIVE_OPS.length === 5);
+check('judge step 1 names Dec-13 strip outside the ledger',
+  JUDGE_STEPS[0].detail.includes('Dec-13 live-proofs strip') &&
+  JUDGE_STEPS[0].detail.includes('outside the I1 ledger') &&
+  JUDGE_STEPS[0].notProven.includes('I1 totals cover op2–op5 only'));
+check('no judge step claims nothing beyond five / no bundler claim',
+  JUDGE_STEPS.every((s) => !/nothing beyond|no bundler claim is made/.test(`${s.detail} ${s.notProven}`)));
 check('four included, one failed bundle',
   LIVE_OPS.filter((o) => o.uoe !== null && o.uoe.success).length === 4);
 check('I1 identity holds on the live record (computed)',
@@ -96,6 +102,6 @@ if (failed > 0) {
 }
 console.log(
   `judgePath.test.ts: all ${passed} checks passed — LIVE only on answered connected RPC, ` +
-    '5 live UserOps (4 included), I1 computed wei-exact, paymaster margin arithmetic, ' +
+    '5 I1-ledger UserOps (4 included) + Dec-13 proofs outside it, I1 computed wei-exact, paymaster margin arithmetic, ' +
     '5-step judge path with not-proven boundaries.',
 );

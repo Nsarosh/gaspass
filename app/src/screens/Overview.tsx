@@ -9,7 +9,10 @@
  *   (no indexer) — the counts fall back to the five VERIFIED live
  *   UserOps (op1 failed, op2 + op3 + op4 + op5 included; dated 2026-12-11/12) from
  *   `src/data/liveEvidence.ts` (S2's live-evidence base), labelled "Verified record", and
- *   anything beyond those five is "unavailable" here, never extrapolated.
+ *   anything beyond that ledger is "unavailable" here, never
+ *   extrapolated. The Dec-13 proofs (op6 self-hosted bundler +
+ *   maximal QuotaEngine quota unit) render in their own strip
+ *   between the verdict and the KPI row, outside the I1 totals.
  *   The browser-local detector feed runs only on Sponsor/AI Intelligence;
  *   this screen's monitor figures are the dated snapshot.
  * - Average gas per operation: demo rows only (validation + postOp
@@ -50,6 +53,7 @@ import { UNLIMITED } from '../adapter';
 import { PostureBlock, ProvenanceLine, TrustStatePill } from '../components/TrustStatus';
 import { GUIDE_SHOW_EVENT } from '../onboarding';
 import { JudgeChecklist } from '../components/JudgeChecklist';
+import { Dec13LiveProofs } from '../components/Dec13LiveProofs';
 import { NAV_ITEMS, ROUTE_TITLES } from '../components/Layout';
 import { computeRunway, recordedBurnSamplesWei, recordedDeposits } from '../runway';
 import type { ScreenProps } from './common';
@@ -445,6 +449,11 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
         <a href="#/security">Security Center →</a>
       </section>
 
+      {/* Dec-13 live proofs: op6 + quota unit, outside the I1
+          ledger — first-viewport so "5 ops" never reads as the
+          whole record. I1 totals below are unchanged. */}
+      <Dec13LiveProofs />
+
       {/* KPI row: the four lead facts, each once, each sourced.
           Runway and bytecode are tertiary — Key Ledgers below. */}
       <section className="tq-kpis" aria-label="Key figures">
@@ -493,7 +502,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
           </div>
         </div>
         <div className="tq-kpi">
-          <div className="tq-kpi-label">Verified UserOps <span className="tq-src">VERIFIED RECORD</span></div>
+          <div className="tq-kpi-label">Verified UserOps · I1 ledger <span className="tq-src">VERIFIED RECORD</span></div>
           <div className="tq-kpi-value num">{includedLive} / {LIVE_OPS.length} <span className="tq-kpi-unit">included</span></div>
           <OutcomeTicks
             ariaLabel="Verified live operations by outcome"
@@ -503,7 +512,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
               detail: op.handleOpsTx.status === 1 ? `included, block ${op.handleOpsTx.block.toLocaleString('en-US')}` : 'failed, status 0 (AA95 out of gas)',
             }))}
           />
-          <div className="tq-kpi-context">op1 failed (AA95 out of gas); op4/op5 direct handleOps (historical); op6 self-hosted bundler live 2026-12-13 (tx 0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c); no public bundler. No indexer.</div>
+          <div className="tq-kpi-context">Ledger op1–op5 only: op1 failed (AA95 out of gas); op4/op5 direct handleOps (historical). Dec-13 op6 + quota proofs are in the strip above, outside this count. No public bundler, no indexer.</div>
         </div>
         <div className="tq-kpi">
           <div className="tq-kpi-label">I1 identity <span className="tq-src">COMPUTED</span></div>
@@ -518,7 +527,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
           <div className="tq-kpi-context num">
             Realised {formatGwei(liveTotals.realisedGwei)} + Unspent {formatGwei(liveTotals.unspentGwei)} = Settled {formatGwei(liveTotals.settledGwei)} ({formatWeiExact(gweiToWei(liveTotals.settledGwei))})
           </div>
-          <div className="tq-kpi-context">{liveFailures.length === 0 ? 'Holds wei-exact, recomputed in-app — not a hardcoded PASS.' : `FAILS: ${liveFailures.join('; ')}`}</div>
+          <div className="tq-kpi-context">{liveFailures.length === 0 ? 'Holds wei-exact, recomputed in-app — not a hardcoded PASS. Ledger op2–op5 only; Dec-13 proofs excluded, totals unchanged.' : `FAILS: ${liveFailures.join('; ')}`}</div>
         </div>
       </section>
 
@@ -528,7 +537,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
       <div className="tq-split">
         <ChartCard
           title="Settled gas by verified UserOp"
-          sub="Dated record 2026-12-11/12 · realised + unspent reserve per op"
+          sub="I1 ledger, dated record 2026-12-11/12 · realised + unspent reserve per op · Dec-13 proofs excluded"
           actions={(
             <SegmentedControl
               ariaLabel="Settled gas unit"
@@ -601,7 +610,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
             <h2>Latest verified ops</h2>
             <a href="#/proof?tab=userops">Full evidence →</a>
           </div>
-          <p className="tq-ops-caption">Ranked by settled gas, descending · dated record 2026-12-11/12 · no indexer, so no fuller history is stated</p>
+          <p className="tq-ops-caption">Ranked by settled gas, descending · I1 ledger dated 2026-12-11/12 · Dec-13 proofs above sit outside this table · no indexer, so no fuller history is stated</p>
           <div className="table-wrap">
             <table className="data table-compact tq-ops-table">
               <thead>
@@ -1036,7 +1045,8 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
           <div className="top1-taxonomy-cell">
             <h3><span className="top1-kind">Verified</span></h3>
             <ul>
-              <li>Live UserOps on record (op1–op5) with I1 wei-exact — figures in the KPI row above, ranked in the ops table.</li>
+              <li>I1-ledger UserOps on record (op1–op5) with I1 wei-exact — figures in the KPI row above, ranked in the ops table.</li>
+              <li>Dec-13 live proofs outside the ledger: op6 via our own self-hosted bundler shim and maximal QuotaEngine on the quota unit — strip above the KPI row; I1 totals unchanged.</li>
               <li>VerifyDeployment {VERIFIED_DEPLOYMENT_RECORD.result} for the deployment record.</li>
               <li>Paymaster bytecode size via <code className="mono">eth_getCode</code> — figure in Key Ledgers below.</li>
             </ul>
@@ -1054,8 +1064,8 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
           <div className="top1-taxonomy-cell">
             <h3><span className="top1-kind">Unavailable</span></h3>
             <ul>
-              <li>Full transaction history — no indexer; only the five verified ops are stated.</li>
-              <li>No public ERC-4337 bundler claim (op4/op5 used direct <code className="mono">handleOps</code>).</li>
+              <li>Full transaction history — no indexer; the stated record is the op1–op5 I1 ledger plus the Dec-13 proofs, not full history.</li>
+              <li>No public ERC-4337 bundler — op1–op5 used direct <code className="mono">handleOps</code>; op6 used our own loopback shim only.</li>
               <li>Daily gas consumption and gas savings are not measured — no series is invented.</li>
             </ul>
             <a href="#/transactions">Look up a hash instead →</a>

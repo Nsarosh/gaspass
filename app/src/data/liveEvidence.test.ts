@@ -22,6 +22,7 @@
  *   hashes smuggled in as evidence).
  */
 import {
+  DEC13_LIVE_PROOFS,
   FULL_STACK_UNIT,
   LIVE_ADDRESSES,
   LIVE_OPS,
@@ -70,8 +71,24 @@ const op1 = LIVE_OPS.find((o) => o.tag === 'op1-singleton')!;
 const op4 = LIVE_OPS.find((o) => o.tag === 'op4-unit')!;
 const op5 = LIVE_OPS.find((o) => o.tag === 'op5-full-stack')!;
 
-// --- inventory: exactly the five live UserOps, nothing else ------------
-eq('only op1/op2/op3/op4/op5 exist', LIVE_OPS.length, 5);
+// --- inventory: five I1-ledger ops; Dec-13 proofs outside it ---------
+eq('I1 ledger is op1/op2/op3/op4/op5', LIVE_OPS.length, 5);
+eq('op6 bundle tx pinned', DEC13_LIVE_PROOFS.op6Bundler.bundleTx,
+  '0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c');
+eq('op6 block pinned', DEC13_LIVE_PROOFS.op6Bundler.block, 34_537_038);
+check('op6 scope: own shim, no public bundler',
+  DEC13_LIVE_PROOFS.op6Bundler.scope.includes('self-hosted loopback shim') &&
+  DEC13_LIVE_PROOFS.op6Bundler.scope.includes('no public bundler') &&
+  DEC13_LIVE_PROOFS.op6Bundler.senderSpentWei === 0n);
+eq('quota-unit paymaster pinned', DEC13_LIVE_PROOFS.quotaUnit.paymaster,
+  '0x73570EC757E9d7a717E1f5B485874C8146299D2A');
+check('quota unit live, streams OFF, consumed pinned',
+  DEC13_LIVE_PROOFS.quotaUnit.isLive &&
+  !DEC13_LIVE_PROOFS.quotaUnit.streamsEnabled &&
+  DEC13_LIVE_PROOFS.quotaUnit.consumedWei === 1_018_738_000_000_000n);
+check('Dec-13 proofs are not ledger entries',
+  LIVE_OPS.every((o) => o.handleOpsTx.hash !== DEC13_LIVE_PROOFS.op6Bundler.bundleTx &&
+    o.paymaster !== DEC13_LIVE_PROOFS.quotaUnit.paymaster));
 eq('op1 failed on-chain', op1.handleOpsTx.status, 0);
 eq('op2 succeeded', op2.handleOpsTx.status, 1);
 eq('op3 succeeded', op3.handleOpsTx.status, 1);
@@ -83,9 +100,9 @@ eq('op3 block', op3.handleOpsTx.block, 34_356_647);
 eq('op4 block', op4.handleOpsTx.block, 34_421_761);
 eq('op5 block', op5.handleOpsTx.block, 34_440_348);
 eq('op4 handleOps hash', op4.handleOpsTx.hash, '0x78f75f252e4755a6522b76d886cc01cc607c78bb0ee3f842835767872e4dd168');
-check('op4 outcome labels direct handleOps / bundler unproven', op4.outcome.includes('direct EntryPoint.handleOps') && op4.outcome.includes('bundler transport remains unproven'));
+check('op4 outcome: direct handleOps for this op, op6 shim later, no public bundler', op4.outcome.includes('direct EntryPoint.handleOps for this op') && op4.outcome.includes('op6') && op4.outcome.includes('no public bundler') && !op4.outcome.includes('remains unproven'));
 eq('op5 handleOps hash', op5.handleOpsTx.hash, '0x1e3ae6335bba1d4551dab2b80c42454fd3c2691dfa3c39d0f70fb083c7a7a6d1');
-check('op5 outcome labels direct handleOps / bundler unproven', op5.outcome.includes('direct EntryPoint.handleOps') && op5.outcome.includes('bundler transport remains unproven'));
+check('op5 outcome: direct handleOps for this op, op6 shim later, no public bundler', op5.outcome.includes('direct EntryPoint.handleOps for this op') && op5.outcome.includes('op6') && op5.outcome.includes('no public bundler') && !op5.outcome.includes('remains unproven'));
 
 // --- deployment addresses cross-check (main repo filled record) --------
 match('NFT address shape', LIVE_ADDRESSES.nft, ADDR);
@@ -149,7 +166,7 @@ for (const op of [op2, op3, op4, op5]) {
   eq(`${op.tag}: base-only settlement (streams OFF)`, s.streamPortionGwei, 0n);
 }
 
-// --- totals, computed ----------------------------------------------------
+// --- totals, computed (op2–op5 only; Dec-13 proofs excluded) ------------
 const t = accountingTotals();
 eq('4 settled ops', t.settledOps, 4);
 eq('total realised', t.realisedGwei, 677_057n + 644_597n + 534_051n + 680_425n);

@@ -475,7 +475,7 @@ export function Analytics({ adapter, query, refreshTick }: ScreenProps) {
       <div className="section-gap">
         <SnapshotBanner title="Live evidence — dated measured record (2026-12-11/12)">
           The utilization series above is demo sample data (or unavailable live, no indexer). The
-          panels below are the dated measured record (2026-12-11/12): the 5 verified live UserOps
+          panels below are the dated measured record (2026-12-11/12): the 5 I1-ledger UserOps (op1–op5; Dec-13 op6/quota proofs sit outside these panels and totals)
           and the monitor scan window [{MONITOR_SNAPSHOT.window.fromBlock.toLocaleString('en-US')}–
           {MONITOR_SNAPSHOT.window.toBlock.toLocaleString('en-US')}] (snapshot pinned block
           34,357,252, ~04:04 Dhaka). Nothing is extrapolated from them; the bounded

@@ -11,6 +11,9 @@ import { readFileSync } from 'node:fs';
 
 const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const overview = read('./screens/Overview.tsx');
+const dec13 = read('./components/Dec13LiveProofs.tsx');
+const firstProof = read('./components/FirstScreenProof.tsx');
+const indexHtml = read('../index.html');
 const css = read('./index.css');
 
 let passed = 0;
@@ -26,10 +29,11 @@ const count = (needle: string) => overview.split(needle).length - 1;
 
 /* Search-first order: lookup -> verdict -> KPIs -> split -> ledgers
    -> taxonomy -> checklist. */
-check('order lookup < verdict < kpis < split < key-ledgers < taxonomy < checklist',
+check('order lookup < verdict < dec13 strip < kpis < split < key-ledgers < taxonomy < checklist',
   at('tq-lookup') > -1
   && at('tq-lookup') < at('tq-verdict')
-  && at('tq-verdict') < at('tq-kpis')
+  && at('tq-verdict') < at('<Dec13LiveProofs')
+  && at('<Dec13LiveProofs') < at('tq-kpis')
   && at('tq-kpis') < at('tq-split')
   && at('tq-split') < at('id="key-ledgers"')
   && at('id="key-ledgers"') < at('top1-taxonomy')
@@ -61,6 +65,23 @@ check('three shortcut chips', overview.includes('href="#/proof">Proof &amp; Veri
 check('verdict strip carries streams state honestly',
   overview.includes('Streams OFF — base-quota settlement only')
   && overview.includes("'Streams UNKNOWN'"));
+
+/* Dec-13 strip: op6 + quota outside the ledger, honest scope,
+   I1 totals unchanged — and no stale five-only narrative on the
+   first screen, the (unused) first-proof component, or meta. */
+check('dec13 strip labels outside-ledger scope',
+  dec13.includes('Dec 13 live proofs') && dec13.includes('OUTSIDE I1 LEDGER')
+  && dec13.includes('I1 totals are unchanged'));
+check('dec13 strip honest bundler/quota scope',
+  dec13.includes('own loopback shim') && dec13.includes('no public bundler')
+  && dec13.includes('not dashboard-read')
+  && dec13.includes('DEC13_LIVE_PROOFS'));
+check('no stale five-only narrative in first-viewport surfaces',
+  ![overview, firstProof, indexHtml].some((s) =>
+    /nothing beyond these five|only the five verified|5 verified live UserOps|bundler transport remains unproven/.test(s)));
+check('KPI labels ledger scope + totals unchanged',
+  overview.includes('Verified UserOps · I1 ledger')
+  && overview.includes('Dec-13 proofs excluded, totals unchanged'));
 
 /* KPI row: exactly the four lead facts, sourced; runway/bytecode
    moved to Key Ledgers (below the KPI row, stated once). */

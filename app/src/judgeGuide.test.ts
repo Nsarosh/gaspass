@@ -67,8 +67,14 @@ check('every node has role, detail, boundary, and a known status',
 check('diagram covers agent, SDK, transport, EntryPoint, paymaster, registry, quota, defender, target, detector, dashboard',
   ['agent', 'sdk', 'transport', 'entrypoint', 'paymaster', 'registry', 'quota', 'defender', 'target', 'detector', 'dashboard']
     .every((id) => nodeIds.has(id)));
-check('transport node is honestly unproven (no public bundler)',
-  ARCH_NODES.find((n) => n.id === 'transport')?.status === 'unproven');
+check('transport node is off-scoped: own shim live-proven, no public bundler',
+  (() => {
+    const n = ARCH_NODES.find((x) => x.id === 'transport');
+    return n?.status === 'off-scoped' &&
+      n.detail.includes('self-hosted loopback shim (op6, 2026-12-13)') &&
+      n.detail.includes('no public ERC-4337 bundler') &&
+      !n.detail.includes('mock bundler only');
+  })());
 check('quota node is off-scoped (advisory-only), detector+dashboard read-only',
   ARCH_NODES.find((n) => n.id === 'quota')?.status === 'off-scoped' &&
     ARCH_NODES.find((n) => n.id === 'detector')?.status === 'read-only' &&

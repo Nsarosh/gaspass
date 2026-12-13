@@ -341,7 +341,7 @@ export function Reservations({ adapter, query, refreshTick }: ScreenProps) {
       <Card className="section-gap">
         <CardHead
           title="Live reservations — dated verified record (2026-12-11)"
-          sub="Each of the five verified live UserOps was preceded by a mined reserve() for its exact hash. Worst case 1,170,000 gwei each. Historical record, not a live feed."
+          sub="Each of the five I1-ledger UserOps (op1–op5) was preceded by a mined reserve() for its exact hash. Worst case 1,170,000 gwei each. Historical record, not a live feed; Dec-13 proofs are outside this ledger."
           right={<SourceTag provenance={{ kind: 'record', historical: true }} />}
         />
         <div className="table-wrap">
