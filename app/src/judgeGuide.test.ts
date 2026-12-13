@@ -111,11 +111,28 @@ check('FAQ keeps R-23, advisory-only, MED-1, no-bundler, no-audit limits',
       all.includes('MED-1') && /no public bundler/i.test(all) &&
       /[Nn]o independent external audit/.test(all);
   })());
-check('FAQ never upgrades limits: no production-ready / live-bundler / live-native claim',
+check('FAQ never upgrades limits: no production-ready / live-bundler claim',
   FAQ_ENTRIES.every((e) =>
-    !/is production-ready|bundler (is|was) proven live|live native sponsorship (is|was) (live|proven)/i
-      .test(e.answer),
+    !/is production-ready|bundler (is|was) proven live/i.test(e.answer),
   ));
+check('native FAQ pins funded proof: 205 locked, after-proof balance, txs, delta 0',
+  (() => {
+    const native = FAQ_ENTRIES.find((e) => e.id === 'native-willpay');
+    return !!native
+      && native.answer.includes('205 PROS')
+      && native.answer.includes('204.999772581 PROS')
+      && native.answer.includes('10 gwei')
+      && native.answer.includes('0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8')
+      && native.answer.includes('0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992')
+      && native.answer.includes('0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af')
+      && native.answer.includes('sender delta 0 wei')
+      && native.answer.includes('UNKNOWN')
+      && !/funding (still )?pending|nothing funded|locked balance 0/i.test(native.answer);
+  })());
+check('narrative + FAQ carry no stale funding-pending native copy',
+  !/funding (still )?pending|nothing funded yet/i.test(
+    JUDGE_NARRATIVE.map((a) => `${a.body} ${a.notClaimed}`).join('\n')
+    + FAQ_ENTRIES.map((e) => e.answer).join('\n')));
 
 /* ---- Search: ranking, synonyms, AND semantics, empty states ---- */
 check('empty query returns all entries in authored order, score 0',

@@ -476,8 +476,12 @@ export function ProofVerification() {
               declared 1,170,000 gas; proven by eth_call replay with zero live PHRS. op4 executed execute(ReferenceApp, 0, run(1)) after the unit policy allowlist
               was set to exactly ReferenceApp / 0xa444f5e9; transport was direct EntryPoint.handleOps —
               no bundler used for op4 (op6 later proved our own loopback shim; still no public bundler). Native willPay adapter 0x044636D5c9C8c1d8061FACBBa4722183f3242DfA is
-              deployed as a parity-only policy ledger (holds no funds, pays no gas; not live native
-              type-0x53 sponsorship). Full detail: evidence/live-target-call/ + evidence/native-willpay-adapter/.
+              deployed as a parity-only policy ledger (holds no funds, pays no gas). Live native
+              type-0x53 sponsorship was proven separately on 2026-12-13 by GasPassNativeSponsor
+              0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3 after the organizer locked 205 PROS
+              (cap 10 gwei): boundary run(0) status 0, control run(1) status 1, sender delta
+              0 wei on both, 204.999772581 PROS locked after the proof. Full detail:
+              evidence/live-target-call/ + evidence/native-willpay-adapter/.
             </p>
           </Card>
 

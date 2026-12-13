@@ -147,10 +147,23 @@ check('external demo/github/npm links labelled new-tab',
   && overview.includes('href="https://github.com/Nsarosh/gaspass"')
   && overview.includes('https://www.npmjs.com/package/gaspass-sdk')
   && overview.includes('opens in a new tab'));
-check('native sponsor card honest: cap 10, locked 0, funding pending, not claimed',
+check('native sponsor card funded: 205 locked, 204.999772581 after proof, cap 10',
   overview.includes('0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3')
-  && overview.includes('10 gwei') && overview.includes('<dt>Locked balance</dt><dd>0</dd>')
-  && overview.includes('funding pending') && overview.includes('not proven and not claimed'));
+  && overview.includes('10 gwei')
+  && overview.includes('<dt>Locked by organizer</dt><dd>205 PROS</dd>')
+  && overview.includes('<dt>Locked after proof</dt><dd>204.999772581 PROS</dd>')
+  && overview.includes('Funded · boundary + control proven'));
+check('native sponsor card pins boundary/control/lock txs and sender delta 0',
+  overview.includes('https://atlantic.pharosscan.xyz/tx/0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992')
+  && overview.includes('https://atlantic.pharosscan.xyz/tx/0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af')
+  && overview.includes('https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8')
+  && overview.includes('<dt>Sender delta (both)</dt><dd>0 wei</dd>')
+  && overview.includes('Boundary run(0) · status 0')
+  && overview.includes('Control run(1) · status 1'));
+check('native sponsor card honest: no funding-pending/locked-0 copy, present-day UNKNOWN',
+  !overview.includes('funding pending') && !overview.includes('Locked balance is 0')
+  && !overview.includes('<dt>Locked balance</dt><dd>0</dd>')
+  && overview.includes('present-day locked balance is <strong>UNKNOWN</strong>'));
 check('verdict/chart carry no title tooltip duplicating visible/aria text',
   !overview.includes('title={posture.reason}') && !overview.includes('tq-bar-col\" key={op.tag} title='));
 check('mobile KPI 2x2 compact + 44px chips',

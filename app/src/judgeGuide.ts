@@ -9,7 +9,8 @@
  * - FAQ answers are condensed from docs/FAQ.md and docs/LIMITATIONS.md
  *   and each names its source document; nothing here upgrades a
  *   limitation into a feature, and no answer claims production
- *   readiness, a public bundler, or live native sponsorship.
+ *   readiness or a public bundler. Native sponsorship is claimed
+ *   only for the dated 2026-12-13 boundary + control proof below.
  * - Search is deterministic and offline: tokenised AND matching with a
  *   small synonym table, ranked question > keywords > category >
  *   answer. An empty query returns the full list in authored order;
@@ -57,7 +58,7 @@ export const JUDGE_NARRATIVE: readonly NarrativeAct[] = [
     step: '1 · The problem',
     title: 'On Pharos, a declared gas limit is a blank cheque',
     body: 'Pharos charges by declared gas_limit, not gas used — so a sponsored UserOp that declares a huge limit costs the sponsor the full declared amount even if execution is trivial. There is no public ERC-4337 bundler for Atlantic and no published native “willPay” interface to bound that risk with.',
-    notClaimed: 'Not claimed: live native type-0x53 sponsorship — payer registration and funding are organizer-gated and were not performed.',
+    notClaimed: 'Not claimed: a public native willPay interface to integrate against — payer registration and locked-balance funding are organizer-gated; funding landed 2026-12-13 (205 PROS locked) for this sponsor only.',
     href: `${REPO}/docs/FAQ.md`,
     linkLabel: 'Why this exists (FAQ)',
     external: true,
@@ -74,7 +75,7 @@ export const JUDGE_NARRATIVE: readonly NarrativeAct[] = [
   {
     step: '3 · The proof',
     title: 'Live UserOps you can re-check, limits named up front',
-    body: 'Four included I1-ledger UserOps on Atlantic settle I1 wei-exact (op4/op5 are real target calls); op1 failed on-chain and is kept in the record. Dec-13 added two proofs outside that ledger: op6 through our own self-hosted bundler shim and maximal QuotaEngine on the quota unit — I1 totals unchanged. The one-command repro (./judge-repro.sh) re-runs the offline half with no wallet, signing, or transaction.',
+    body: 'Four included I1-ledger UserOps on Atlantic settle I1 wei-exact (op4/op5 are real target calls); op1 failed on-chain and is kept in the record. Dec-13 added proofs outside that ledger: op6 through our own self-hosted bundler shim, maximal QuotaEngine on the quota unit — I1 totals unchanged — and, after the organizer locked 205 PROS for the native sponsor, a type-0x53 boundary run(0) (status 0) plus control run(1) (status 1) with sender delta 0 wei on both and 204.999772581 PROS locked after the proof. The one-command repro (./judge-repro.sh) re-runs the offline half with no wallet, signing, or transaction.',
     notClaimed: 'Not claimed: a public bundler (op1–op5 used direct handleOps; op6 used our own loopback shim only), full history (no indexer), or production readiness (testnet only).',
     href: '#/proof',
     linkLabel: 'Proof & Verification',
@@ -281,8 +282,8 @@ export const FAQ_ENTRIES: readonly FaqEntry[] = [
     id: 'native-willpay',
     category: 'Why',
     question: 'Why not just use Pharos native sponsorship (type 0x53 / willPay)?',
-    answer: 'Today there is nothing public to integrate against: official sources publish no willPay interface, and payer registration plus locked-balance funding in the SponsorRegistry are organizer-gated (~200 PROS water level) — requested by email 2026-12-12; organizer replied with the Track 1 path (deploy + set cap + reply with address), funding still pending, nothing funded yet. The native adapter is therefore honestly scoped: a deployed parity-only policy ledger (holds no funds, pays no gas) plus an ISponsor.willPay sponsor deployed 2026-12-12 at 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3 with registry cap 10 gwei set, locked balance 0 and organizer funding pending. The ERC-4337 path is the one proven live.',
-    keywords: 'native willpay 0x53 sponsorregistry pros registration',
+    answer: 'There is still no public willPay interface to integrate against, and payer registration plus locked-balance funding in the SponsorRegistry are organizer-gated — but for GasPass that gate opened: requested 2026-12-12, the ISponsor.willPay sponsor was deployed the same day at 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3 with registry cap 10 gwei, and on 2026-12-13 the organizer locked 205 PROS for it (lock tx 0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8, block 34,574,573). The live native proof followed the same day: boundary run(0) tx 0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992 reverted as expected (status 0, approved-then-revert) and control run(1) tx 0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af succeeded (status 1), sender delta 0 wei on both, 0.000227419 PROS of fees from the locked balance leaving 204.999772581 PROS, wei-exact; sender budgets returned to 0. The separate parity-only policy ledger still holds no funds and pays no gas — the funded sponsor above is the one that paid. The dashboard does not read the registry live, so the present-day locked balance is UNKNOWN here, not restated.',
+    keywords: 'native willpay 0x53 sponsorregistry pros registration funded 205 locked boundary control',
     source: 'docs/NATIVE_WILLPAY_ADAPTER.md',
   },
   {
@@ -321,7 +322,7 @@ export const FAQ_ENTRIES: readonly FaqEntry[] = [
     id: 'live-proof',
     category: 'Proof',
     question: 'What exactly is proven live on Atlantic?',
-    answer: 'I1 ledger (op1–op5): op1 (singleton) FAILED on-chain (FailedOp AA95 out of gas) and stays in the record; op2/op3 succeeded empty-batch with I1 exact to the wei; op4 proved a real target call (ReferenceApp run(1)) through the unit paymaster and op5 the same through the full-stack unit under a registered scoped grant — both via direct handleOps, I1 wei-exact. Outside that ledger, Dec-13 proved op6 through our own self-hosted bundler shim (bundle tx 0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c; no public bundler) and maximal QuotaEngine on the quota unit (paymaster 0x73570EC757E9d7a717E1f5B485874C8146299D2A) — I1 totals unchanged. VerifyDeployment is 24/0/0. PostOpRevertReason live decoding has no live instance and is not claimed.',
+    answer: 'I1 ledger (op1–op5): op1 (singleton) FAILED on-chain (FailedOp AA95 out of gas) and stays in the record; op2/op3 succeeded empty-batch with I1 exact to the wei; op4 proved a real target call (ReferenceApp run(1)) through the unit paymaster and op5 the same through the full-stack unit under a registered scoped grant — both via direct handleOps, I1 wei-exact. Outside that ledger, Dec-13 proved op6 through our own self-hosted bundler shim (bundle tx 0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c; no public bundler) and maximal QuotaEngine on the quota unit (paymaster 0x73570EC757E9d7a717E1f5B485874C8146299D2A) — I1 totals unchanged. VerifyDeployment is 24/0/0. Native track (2026-12-13): 205 PROS organizer-locked for GasPassNativeSponsor 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3 (cap 10 gwei); type-0x53 boundary run(0) status 0 and control run(1) status 1, sender delta 0 wei on both, 204.999772581 PROS locked after the proof. PostOpRevertReason live decoding has no live instance and is not claimed.',
     keywords: 'live userops op1 op4 op5 handleops proof deployment',
     source: 'SUBMISSION_PROOF.md',
   },

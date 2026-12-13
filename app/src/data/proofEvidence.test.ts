@@ -151,6 +151,19 @@ equal(
   DEPLOYMENT_CONTRACTS.find((r) => r.contract === 'GasPassRegistry')!.address,
   '0x3e83d1c9dfa0d13433f8e35517fe52bed92ce78e',
 );
+check(
+  'native sponsor row pins funded Track 1 proof',
+  (() => {
+    const row = DEPLOYMENT_CONTRACTS.find(
+      (r) => r.contract === 'GasPassNativeSponsor (Track 1)');
+    return row?.address === '0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3'
+      && row.note.includes('205 PROS')
+      && row.note.includes('204.999772581 PROS')
+      && row.note.includes('10 gwei')
+      && row.note.includes('sender delta 0 wei')
+      && !DEPLOYMENT_CONTRACTS.some((r) => /funding not performed/i.test(r.note));
+  })(),
+);
 equal(
   'singleton paymaster address',
   DEPLOYMENT_CONTRACTS.find((r) => r.contract === 'GasPassPaymaster (singleton)')!.address,

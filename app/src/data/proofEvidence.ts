@@ -165,9 +165,9 @@ export const TEST_EVIDENCE = {
     proof: '77/77',
     hardening: '93/93',
     simulation: '19/19',
-    note: 'Current app battery: 1,761/1,761 checks (31 suites, 2026-12-13 manual-review recount; recount arithmetic in SUBMISSION_PROOF.md §6), typecheck exit 0, build exit 0.',
+    note: 'Current app battery: 1,767/1,767 checks (31 suites, 2026-12-13 manual-review recount 1,761 + 6 native-funding-proof checks; recount arithmetic in SUBMISSION_PROOF.md §6), typecheck exit 0, build exit 0.',
   },
-  source: 'Current gate counts (2026-12-13 manual-review recount; SDK 866 / app 1,761)',
+  source: 'Current gate counts (2026-12-13 manual-review recount + native-funding-proof checks; SDK 866 / app 1,767)',
 } as const;
 
 /* ------------------------------------------------------------------ */
@@ -236,7 +236,8 @@ export const DEPLOYMENT_CONTRACTS: readonly DeploymentContractRow[] = [
   { contract: 'SelfDefendingController', address: '0x11b6d8c46f3ea863bd29415f96f19d58d59fc68b', note: 'Defender for the singleton unit.' },
   { contract: 'GasPassNFT', address: '0xe87176463ce09285a129d05a7eacca053b15d739', note: 'Entitlement token.' },
   { contract: 'SponsorshipReservation', address: '0xc65bee0c4c8a5a359270c987acc6b3c43ddee493', note: 'Singleton reservation contract.' },
-  { contract: 'GasPassWillPayPolicy (native adapter)', address: '0x044636d5c9c8c1d8061facbba4722183f3242dfa', note: 'Deployed 2026-12-11 as an own-funded policy ledger — Decision 0/8/9 parity only; holds no funds, pays no gas, NOT live native type-0x53 sponsorship (organizer-gated funding not performed).' },
+  { contract: 'GasPassWillPayPolicy (native adapter)', address: '0x044636d5c9c8c1d8061facbba4722183f3242dfa', note: 'Deployed 2026-12-11 as an own-funded policy ledger — Decision 0/8/9 parity only; holds no funds, pays no gas. The funded live native sponsor is GasPassNativeSponsor below.' },
+  { contract: 'GasPassNativeSponsor (Track 1)', address: '0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3', note: 'Deployed 2026-12-12, source verified, registry cap 10 gwei. Organizer locked 205 PROS 2026-12-13 (lock tx 0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8, block 34,574,573); type-0x53 boundary run(0) status 0 + control run(1) status 1, sender delta 0 wei on both, 204.999772581 PROS locked after the proof.' },
   { contract: 'GasStreamController (R-23 closure unit)', address: '0xC4BEA0629FE24b7d04C597F978745420d0801043', note: 'Deployed on the latched R-23 closure unit only (streams ON there, 2026-12-12); streams OFF / no controller on the singleton, per-policy, proof, full-stack and quota units.' },
   { contract: 'TrustRegistry', address: null, note: 'NOT DEPLOYED — dormant; zero references outside ConfigureGasPass / VerifyDeployment.' },
   { contract: 'Policy (singleton)', address: '0xd84e87f8630199f4aed996a0f34f3a79804d9a0f9dddfe39283620e4bb544fc3', note: 'policyId (bytes32), not an address — the singleton policy.' },
