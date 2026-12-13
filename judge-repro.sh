@@ -15,12 +15,26 @@
 #                               receipt reconciliation of the two recorded
 #                               Atlantic transactions + 1-wei tamper check
 #   4. curated fast tests       simulation / explainability / reconcile /
-#                               quickstart / preflight-CLI suites only
-#                               (sdk/vitest.judge.config.ts: no Anvil, no
-#                               forge artifacts, no submodule needed)
+#                               quickstart / scoped-grant / preflight-CLI
+#                               suites only (sdk/vitest.judge.config.ts:
+#                               no Anvil, no forge artifacts, no
+#                               submodule needed)
 #   5. evidence parity          preflight CLI against the recorded
 #                               ChallengeSponsor Decision cases A/B/C,
 #                               exact edge, over edge, gas-limit cap
+#   6. claims + preview matrix  offline re-derivation of every recorded
+#                               wei identity (incl. the op2-op5 I1
+#                               aggregate) + willPay preview matrix
+#   7. boundary-proof pins      docs/BOUNDARY_PROOF.md still carries the
+#                               exact A/B hashes, I1 totals and the
+#                               unfunded-sponsor statement; doc-claims
+#                               gate when python3 is available (an
+#                               explicit SKIP line otherwise, never
+#                               silent)
+#
+# JUDGE_REPRO_OFFLINE=1 makes step 2 fail fast with a clear message
+# instead of attempting a network install when SDK dependencies are
+# not already present.
 #
 # Honest verdict: every step is reported PASS/FAIL, any failure makes
 # the final verdict FAIL and the exit code non-zero. Nothing is
@@ -77,6 +91,11 @@ install_sdk_if_needed() {
     echo "SDK dependencies already installed (sdk/node_modules present) — skipping install."
     echo "Everything from here runs offline."
     return 0
+  fi
+  if [ "${JUDGE_REPRO_OFFLINE:-}" = '1' ]; then
+    echo "JUDGE_REPRO_OFFLINE=1 but SDK dependencies are not installed."
+    echo "Run once with network (npm --prefix sdk ci), then re-run offline."
+    return 1
   fi
   echo "Installing SDK dependencies from the committed lockfile."
   echo "NOTE: this one step may need network access; every later step is offline."
@@ -176,8 +195,35 @@ run_claims() {
   node scripts/verify-claims.mjs && node scripts/willpay-preview-matrix.mjs
 }
 
+run_boundary_pins() {
+  # The one-page boundary proof must not drift from the recorded
+  # evidence: pin the exact hashes/totals/status a reviewer spot-checks.
+  local doc='docs/BOUNDARY_PROOF.md' ok=0 pin
+  for pin in \
+    '0xda5df4e6106b9a6c85d1967aa5e2b004df27b5e017eff1efb4712a4d617d520d' \
+    '0xd1b3209f3ca1c4677b61d6cc8f5b57f33e250890d46202783e05b4b39468bc61' \
+    'https://atlantic.pharosscan.xyz/tx/0xda5df4e6106b9a6c85d1967aa5e2b004df27b5e017eff1efb4712a4d617d520d' \
+    '2,536,130' '1,119,249' '3,655,379' \
+    '0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3' \
+    'Locked balance is 0' 'funding' 'UNKNOWN' \
+    'claims: 54 pass, 0 fail (16 claims)'; do
+    if ! grep -Fq "$pin" "$doc"; then
+      echo "FAIL boundary pin missing from ${doc}: ${pin}"
+      ok=1
+    fi
+  done
+  [ "$ok" -eq 0 ] && echo "boundary pins verified in ${doc} (A/B hashes + explorer link, I1 totals, unfunded sponsor UNKNOWN)."
+  if command -v python3 >/dev/null 2>&1; then
+    python3 scripts/check_doc_claims.py || ok=1
+  else
+    echo "SKIP doc-claims gate: python3 not on PATH (explicit skip; run"
+    echo "     python3 scripts/check_doc_claims.py where python3 exists)."
+  fi
+  return "$ok"
+}
+
 if [ "${1:-}" = '--help' ] || [ "${1:-}" = '-h' ]; then
-  sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,45p' "$0" | sed 's/^# \{0,1\}//'
   exit 0
 fi
 if [ $# -ne 0 ]; then
@@ -194,6 +240,7 @@ step '3. Offline quickstart (simulation + receipt reconciliation)' run_quickstar
 step '4. Curated fast tests (simulate/explain/reconcile/quickstart/preflight)' run_curated_tests
 step '5. Evidence parity via preflight CLI (Decisions 0/8/9)' run_evidence_parity
 step '6. Claims + willPay preview matrix (offline re-derivation)' run_claims
+step '7. Boundary-proof pins + doc-claims gate' run_boundary_pins
 
 ELAPSED=$((SECONDS - START_SECONDS))
 echo
@@ -207,6 +254,10 @@ done
 echo "  Elapsed: ${ELAPSED}s"
 if [ "$FAILURES" -eq 0 ]; then
   echo "  VERDICT: PASS — quickstart, curated tests and evidence parity all verified."
+  echo "  Spot-check on the explorer (docs/BOUNDARY_PROOF.md):"
+  echo "    A run(0) status 0: https://atlantic.pharosscan.xyz/tx/0xda5df4e6106b9a6c85d1967aa5e2b004df27b5e017eff1efb4712a4d617d520d"
+  echo "    B run(1) status 1: https://atlantic.pharosscan.xyz/tx/0xd1b3209f3ca1c4677b61d6cc8f5b57f33e250890d46202783e05b4b39468bc61"
+  echo "  Then read the limits before scoring depth: docs/LIMITATIONS.md"
   echo "====================================================="
   exit 0
 fi

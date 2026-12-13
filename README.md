@@ -14,7 +14,8 @@ reserve-inclusive postOp accounting an evaluator can verify wei-exactly,
 offline. Public repo: https://github.com/Nsarosh/gaspass (`main`, MIT).
 
 > **60-second judge box (start here).** Reading guide:
-> `docs/REVIEWER_MANUAL.md` · one-page evidence map: `docs/EVIDENCE_MAP.md`
+> `docs/REVIEWER_MANUAL.md` · boundary proof (one page): `docs/BOUNDARY_PROOF.md`
+> · one-page evidence map: `docs/EVIDENCE_MAP.md`
 > - **Live demo (read-only, no wallet):** https://nsarosh.github.io/gaspass/
 >   (live Atlantic reads by default; RPC failure shows UNKNOWN, never fake live).
 >   Proof screen: https://nsarosh.github.io/gaspass/#/proof ·

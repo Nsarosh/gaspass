@@ -64,8 +64,8 @@ npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0
 
 ### 5 minutes (the scored path)
 
-1. **Boundary table** (1 min): README §"Quota boundaries — proven
-   on-chain (ChallengeSponsor)", then
+1. **Boundary table** (1 min): `docs/BOUNDARY_PROOF.md` (A/B exact
+   values + explorer links + I1 totals + proves/does-not-prove), then
    `evidence/challenge-sponsor/KATA_EVIDENCE.md` — six cases, each
    prediction → receipt → quota before/after → verdict. Predictions
    were pre-registered before broadcast
@@ -124,7 +124,7 @@ recount), the
 | `npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02` | Decision 0 (accept), offline, sends nothing | 0 |
 | `npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0` | Decision 9 (quota shortfall) with remediation | 2 |
 | `./judge-repro.sh` | PASS: quickstart + curated tests + Decision parity + claims | 0 (non-zero on any failure) |
-| `node scripts/verify-claims.mjs` | `claims: 76 pass, 0 fail (16 claims)` | 0 (1 on mismatch) |
+| `node scripts/verify-claims.mjs` | `claims: 77 pass, 0 fail (16 claims)` | 0 (1 on mismatch) |
 | `node scripts/willpay-preview-matrix.mjs` | willPay exact-edge previews, offline | 0 |
 | `python3 scripts/check_doc_claims.py` | doc-claims gate PASS (links resolve, no stale counts) | 0 (1 on stale/broken) |
 

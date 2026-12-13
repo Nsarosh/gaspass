@@ -39,6 +39,8 @@ JUDGE_DOCS = [
     "docs/submission/FORM_TRACK2_FROZEN.md",
     "docs/EVIDENCE_MAP.md",
     "docs/VERIFY_EVERY_CLAIM.md",
+    "docs/BOUNDARY_PROOF.md",
+    "docs/REVIEWER_MANUAL.md",
     "SECURITY.md",
 ]
 
@@ -139,8 +141,10 @@ STALE = [
     "1,942 passed",                   # current Foundry is 1,954 passed (2026-12-13)
     "docs now cite 1,696",            # docs cite 1,727 (2026-12-13 integration recount)
     "137 files",                      # bundle is 140 files (bundler-live + quota-redeploy evidence + quota deployment, 2026-12-13)
-    "claims: 45 pass",                # claims 76 pass / 16 claims (coverage checks, 2026-12-13)
-    "claims: 53 pass",                # claims 76 pass / 16 claims (coverage checks, 2026-12-13)
+    "claims: 45 pass",                # claims 77 pass / 16 claims (coverage + I1 aggregate, 2026-12-13)
+    "claims: 53 pass",                # claims 77 pass / 16 claims (coverage + I1 aggregate, 2026-12-13)
+    "claims: 45 pass",                # claims 77 pass
+    "claims: 53 pass",                # claims 77 pass
     "bundler transport remains unproven",  # live-proven self-hosted 2026-12-13 (op6); historical op labels reworded
     "bundler live transport unproven",     # ditto
     "QuotaEngine maximal case fixed in-repo, not deployed",  # maximal live on quota unit only 2026-12-13

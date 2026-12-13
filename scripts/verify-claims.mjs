@@ -181,5 +181,15 @@ if (process.argv.includes('--list')) {
   for (const a of addresses)
     console.log(`  https://atlantic.pharosscan.xyz/address/${a}`);
 }
+// I1 aggregate cited in docs/BOUNDARY_PROOF.md §2: op2-op5 totals must
+// recompute from the per-op claims, not just be asserted in prose.
+const i1Ops = ['op2-unit', 'op3-singleton', 'op4-unit-real-target', 'op5-full-stack-real-target']
+  .map(id => claims.claims.find(c => c.id === id));
+const sum = key => i1Ops.reduce((acc, c) => acc + BigInt(c?.wei?.[key] ?? -1n), 0n);
+check('I1 aggregate op2-op5: realised 2536130 + unspent 1119249 = settled 3655379 gwei',
+  i1Ops.every(c => !!c?.wei?.realisedGwei) &&
+  sum('realisedGwei') === 2536130n && sum('unspentGwei') === 1119249n &&
+  sum('settledGwei') === 3655379n &&
+  sum('realisedGwei') + sum('unspentGwei') === sum('settledGwei'));
 console.log(`claims: ${pass} pass, ${fail} fail (${claims.claims.length} claims)`);
 process.exit(fail ? 1 : 0);

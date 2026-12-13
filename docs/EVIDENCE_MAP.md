@@ -2,7 +2,7 @@
 
 Every headline claim → where it is proven → how to re-check it.
 State as of 2026-12-13. Full index: `EVIDENCE_PACK_INDEX.md`;
-criterion detail: `docs/EVALUATOR_CHECKLIST.md`; limits:
+boundary proof: `docs/BOUNDARY_PROOF.md`; criterion detail: `docs/EVALUATOR_CHECKLIST.md`; limits:
 `docs/LIMITATIONS.md`. Deployment/live records are historical
 evidence (Atlantic, chain 688689), not current RPC health.
 
