@@ -7,17 +7,23 @@ offline run — the demo never sends a transaction, signs, or spends.
 Total spoken time ≈ 2:30 at a normal pace; leave the remaining time
 for questions.
 
-**Recording status (2026-12-13):** demo video v8 — a 2:47 (167 s), 1080p60,
-captioned recording with synthesized sound (no voiceover) — is public
-as a GitHub Release (owner-approved render + upload 2026-12-13):
-https://github.com/Nsarosh/gaspass/releases/tag/demo-v8 (direct asset
-`gaspass-demo-v8.mp4`, 20,607,678 bytes, sha256
-`c934015e458c09511d3709df9ca3e029743947c7f5e67c134a3a9f8062ead34f`;
-captions sidecar `captions-v8.srt` on the same release). Logged-out
-release page HTTP 200 and asset range request HTTP 206 verified at
-upload. Demo v7 and earlier releases remain valid as history; cite v8.
+**Recording status (2026-12-13):** demo video v9 — 2:57 (177 s),
+voiceover + burned-in captions + subtitle track — is the current
+public GitHub Release (owner-approved upload 2026-12-13):
+https://github.com/Nsarosh/gaspass/releases/tag/demo-v9 (direct
+asset `gaspass-demo-v9.mp4`). It states the current counts (claims
+77/77, Foundry 1,954/0/0, SDK 856/856, app 1,744/1,744, npm
+`gaspass-sdk` v0.1.30), the op6 self-hosted-bundler proof and the
+maximal QuotaEngine quota unit, and discloses the native sponsor
+deployed (registry cap 10 gwei, locked balance 0, organizer funding
+pending) with no public Atlantic bundler or external audit yet.
+Cite v9. The superseded v8 (2:47, 167 s, 1080p60, captioned,
+synthesized sound, no voiceover; superseded v8 asset,
+20,607,678 bytes, sha256
+`c934015e458c09511d3709df9ca3e029743947c7f5e67c134a3a9f8062ead34f`)
+and earlier releases remain valid as history only.
 
-**What v8 shows (recording counts current at HEAD `23c0949`).**
+**What v8 showed (HISTORICAL; recording counts current at HEAD `23c0949`).**
 Carbon Mint identity, explainable sponsor-risk indicators
 (no numeric score; missing evidence stays UNKNOWN), Developer
 Playground (labelled simulation — ERC-7677 handler/forecast/optimizer

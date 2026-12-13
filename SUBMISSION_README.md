@@ -197,9 +197,10 @@ The paymaster contract changed **0 bytes** during the expansion
   Phase 8.5.83, plus 6 final live/demo PNGs, 4 Frost Blue identity
   PNGs, and screenshot report). Currency inventory — which captures
   match the current Frost Blue UI and which are stale:
-  `docs/SCREENSHOTS.md`. Demo video v8 recording counts
-  (1,942/808/1,696 at `23c0949`) are disclosed as recording-time counts,
-  not current; see `docs/DEMO_SCRIPT.md`.
+  `docs/SCREENSHOTS.md`. Demo v9 states the current counts; the
+  superseded v8 recording counts (1,942/808/1,696 at `23c0949`) are
+  disclosed as recording-time counts, not current; see
+  `docs/DEMO_SCRIPT.md`.
 
 ## Audit (Nemotron, Phase 8.5.77) and owner decisions (8.5.80)
 
@@ -421,7 +422,7 @@ required artifacts (Git repo, README, verification scripts, tx hashes):
    Atlantic RPC default, demo toggle DEMO-labelled, stream/trust
    UNCONFIGURED, AI-screen live detector feed wired (browser read-only log scan; D2 snapshot figures remain dated), RPC failure
    NOT CONNECTED/UNKNOWN; record in `docs/HOSTED_DEMO_PLAN.md`).
-   Public repo + MIT are live and demo video v8 is public (2:47/167 s, 2026-12-13, owner-approved; recording counts current at HEAD `23c0949` — Foundry 1,942/0/0, SDK 808/808, app 1,696/1,696, npm v0.1.29)
+   Public repo + MIT are live and demo v9 is public (2:57/177 s, voiceover + captioned, 2026-12-13, owner-approved; states current counts Foundry 1,954/0/0, SDK 856/856, app 1,744/1,744, claims 77/77, npm v0.1.30, op6 + quota unit)
    (https://github.com/Nsarosh/gaspass/releases/tag/demo-v9 — direct asset https://github.com/Nsarosh/gaspass/releases/download/demo-v9/gaspass-demo-v9.mp4). Demo v7 and earlier are history.
 4. **Owner's final go + screenshot**, then submit via
    https://forms.gle/MZh3wVj4VYKg8qb36.

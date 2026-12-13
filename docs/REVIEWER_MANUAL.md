@@ -113,8 +113,9 @@ recomputes the I1 identity (realised + unspent reserve = settled)
 in-browser from recorded evidence and performs no chain write;
 screenshots are dated captures, labelled HISTORICAL where they no
 longer match the current UI (`SCREENSHOTS.md` is the inventory);
-demo-video counts are recording-time counts (HEAD `23c0949`:
-Foundry 1,942/0/0, SDK 808/808, app 1,696/1,696), never current.
+demo v9 states the current headline counts; only the superseded
+v8's counts are recording-time counts (HEAD `23c0949`: Foundry
+1,942/0/0, SDK 808/808, app 1,696/1,696), never current.
 
 ### 60 minutes
 
@@ -269,8 +270,9 @@ owner final go + live-form screenshot remain hard gates. Deadline
 
 ## 6. Common misreadings (please don't score these)
 
-- **"Demo video counts are current."** They are recording-time counts
-  (HEAD `23c0949`); current counts are the README headline line.
+- **"Demo video counts are current."** For v9 they are (it states
+  the README headline counts); for the superseded v8 they are
+  recording-time counts (HEAD `23c0949`), never current.
   Screenshots are HISTORICAL captures with date/block stated.
 - **"Streams are live."** Only on the latched R-23 closure unit.
   Everywhere else OFF, by design.
@@ -281,7 +283,7 @@ owner final go + live-form screenshot remain hard gates. Deadline
 - **"The dashboard is a health guarantee."** It is a read-only view;
   UNKNOWN means unknown, and the hosted page's state depends on the
   RPC it can reach.
-- **"222 root Markdown files = the entry point."** They are dated
+- **"223 root Markdown files = the entry point."** They are dated
   phase/audit evidence. Entry points are this manual, the README,
   `docs/EVALUATOR_CHECKLIST.md`, `docs/QUICKSTART.md`,
   `docs/LIMITATIONS.md`, `docs/FAQ.md`, `EVIDENCE_PACK_INDEX.md`;

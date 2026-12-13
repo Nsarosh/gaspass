@@ -47,7 +47,7 @@ session run).
   health.
 - **VerifyDeployment 24 passed / 0 failed / 0 warnings** (historical, at
   `91998ce`); bytecode provenance B2 P3 PASS, P4 9/9 MATCH.
-- Live proof — five live UserOps (op1–op5; op5 full-stack unit, direct `handleOps`, I1 wei-exact — `evidence/full-stack-redeploy/HANDLEOPS_S2.md`): op1 (singleton) failed on-chain
+- Live proof — six live UserOps (op1–op6; op1–op5 direct `handleOps`, op5 full-stack unit I1 wei-exact — `evidence/full-stack-redeploy/HANDLEOPS_S2.md`; op6 self-hosted bundler below): op1 (singleton) failed on-chain
   (`AA95 out of gas`, diagnosed by replay; fix `forge -g 250` in the
   runbook); op2/op3 succeeded empty-batch with the **I1 identity
   exact**; op4 (2026-12-11) proved a real target call — ReferenceApp
@@ -161,10 +161,11 @@ tx hashes (`SUBMISSION_ROUTE_AND_READINESS.md`).
 2. Differentiation delivered: policy simulation, receipt-reconciliation
    verifier, quota explainability, judge-first README/architecture/
    quickstart/demo script. Repo (public) + LICENSE (MIT) are now
-   owner-approved; demo video v8 published as a GitHub Release asset
-   (demo-v8, 2:47/167 s, owner-approved upload 2026-12-13; recording counts at
-   `23c0949`: Foundry 1,942, SDK 808, app 1,696, npm v0.1.29 — current
-   Foundry 1,954, SDK 856, app 1,744, npm published v0.1.30); hosted demo deployed 2026-12-11 (owner-approved) at   https://nsarosh.github.io/gaspass/ — read-only GitHub Pages
+   owner-approved; demo video v9 published as a GitHub Release asset
+   (demo-v9, 2:57/177 s, voiceover + captioned, owner-approved upload
+   2026-12-13; states current counts Foundry 1,954, SDK 856, app
+   1,744, claims 77/77, npm v0.1.30, op6 + quota unit; superseded v8
+   recording counts at `23c0949` are history); hosted demo deployed 2026-12-11 (owner-approved) at   https://nsarosh.github.io/gaspass/ — read-only GitHub Pages
    dashboard, LIVE read-only Atlantic RPC default (LIVE only where
    actually read; RPC failure NOT CONNECTED/UNKNOWN, never fake
    live); demo/sample toggle DEMO-labelled; stream/trust
@@ -172,10 +173,10 @@ tx hashes (`SUBMISSION_ROUTE_AND_READINESS.md`).
    closure unit; no TrustRegistry); AI screen scans live Atlantic
    events in-browser (bounded window; D2 snapshot figures dated); not a live-health guarantee.
 3. Approved push executed and verified 2026-12-11 (Session 8):
-   https://github.com/Nsarosh/gaspass. Demo video v8 published
-   2026-12-12 (owner-approved): https://github.com/Nsarosh/gaspass/releases/tag/demo-v8
-   (direct asset https://github.com/Nsarosh/gaspass/releases/download/demo-v8/gaspass-demo-v8.mp4;
-   v6 and earlier remain as history).
+   https://github.com/Nsarosh/gaspass. Demo video v9 published
+   2026-12-13 (owner-approved): https://github.com/Nsarosh/gaspass/releases/tag/demo-v9
+   (direct asset https://github.com/Nsarosh/gaspass/releases/download/demo-v9/gaspass-demo-v9.mp4;
+   v8 and earlier remain as history).
    Hosted demo live 2026-12-11 (owner-approved):
    https://nsarosh.github.io/gaspass/ (read-only, LIVE read-only default).
    Owner decisions remaining: form team/contact details.

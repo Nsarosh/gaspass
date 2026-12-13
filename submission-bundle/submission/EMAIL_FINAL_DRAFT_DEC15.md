@@ -1,5 +1,22 @@
 # GasPass — Dec 15 Clarification Email, Final Draft (UNSENT)
 
+> ## ⛔ DEACTIVATED 2026-12-13 — DO NOT SEND
+>
+> This draft is **superseded and must not be sent**. It was written
+> before the organizers replied. Facts that contradict it now:
+> organizer reply **received 2026-12-12** (cohort_50 active, Track 1
+> path given, deadline 19 Dec 23:59 UTC+8); native sponsor
+> `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` **deployed** 2026-12-12
+> with SponsorRegistry cap 10 gwei, locked balance 0; address +
+> 210–220 PROS funding-request email **already sent** 2026-12-12
+> 22:42 Asia/Dhaka on owner approval; organizer funding/activation
+> reply pending. This draft's statements that no funding is being
+> requested, that the adapter is undeployed/unregistered, and that
+> deadline/track are unasked are therefore false today. Kept only as
+> a dated record. Any further organizer email needs a fresh draft
+> and fresh explicit owner approval.
+>
+
 Final draft prepared 2026-12-12 (Sergeant 1). **Status: UNSENT.**
 Sending requires the owner's explicit approval; silence is not
 approval. Recipient: `code@pharos.xyz`. Decision date: **Tue 15 Dec
@@ -38,7 +55,7 @@ offline policy simulation, quota explainability and wei-exact receipt
 reconciliation, a preflight-guard CLI, and a read-only dashboard.
 Public repo: https://github.com/Nsarosh/gaspass
 Hosted demo (read-only): https://nsarosh.github.io/gaspass/
-Demo video: https://github.com/Nsarosh/gaspass/releases/tag/demo-v8
+Demo video: https://github.com/Nsarosh/gaspass/releases/tag/demo-v9
 
 Our mandatory ChallengeSponsor boundary evidence is complete:
 - Boundary A run(0): tx 0xda5df4e6106b9a6c85d1967aa5e2b004df27b5e017eff1efb4712a4d617d520d (receipt status 0, quota 0.02 -> 0.01985 PROS, sender delta 0)

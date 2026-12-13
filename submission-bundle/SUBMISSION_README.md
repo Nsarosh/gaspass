@@ -88,7 +88,9 @@ measured by `eth_getCode` on both paymasters and matching the local build
 artifact (`TEST_EVIDENCE.md` §3–§4). The 24,562 B / 14 B-margin figure in
 older phase records was stale and is retired.
 
-## Live proof (five live UserOps; op4/op5 = real target calls)
+## Live proof (six live UserOps op1–op6; op4/op5 = real target calls, op6 = self-hosted bundler)
+
+op6 (2026-12-13, self-hosted loopback bundler, sender spent 0): bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038 (`evidence/bundler-live/RESULT.md`); no public Atlantic bundler. op1–op5 detail below.
 
 Source: `app/src/data/liveEvidence.ts` (Phase 8.5.76 dossier artifacts).
 
@@ -195,9 +197,10 @@ The paymaster contract changed **0 bytes** during the expansion
   Phase 8.5.83, plus 6 final live/demo PNGs, 4 Frost Blue identity
   PNGs, and screenshot report). Currency inventory — which captures
   match the current Frost Blue UI and which are stale:
-  `docs/SCREENSHOTS.md`. Demo video v8 recording counts
-  (1,942/808/1,696 at `23c0949`) are disclosed as recording-time counts,
-  not current; see `docs/DEMO_SCRIPT.md`.
+  `docs/SCREENSHOTS.md`. Demo v9 states the current counts; the
+  superseded v8 recording counts (1,942/808/1,696 at `23c0949`) are
+  disclosed as recording-time counts, not current; see
+  `docs/DEMO_SCRIPT.md`.
 
 ## Audit (Nemotron, Phase 8.5.77) and owner decisions (8.5.80)
 
@@ -419,8 +422,8 @@ required artifacts (Git repo, README, verification scripts, tx hashes):
    Atlantic RPC default, demo toggle DEMO-labelled, stream/trust
    UNCONFIGURED, AI-screen live detector feed wired (browser read-only log scan; D2 snapshot figures remain dated), RPC failure
    NOT CONNECTED/UNKNOWN; record in `docs/HOSTED_DEMO_PLAN.md`).
-   Public repo + MIT are live and demo video v8 is public (2:47/167 s, 2026-12-13, owner-approved; recording counts current at HEAD `23c0949` — Foundry 1,942/0/0, SDK 808/808, app 1,696/1,696, npm v0.1.29)
-   (https://github.com/Nsarosh/gaspass/releases/tag/demo-v8 — direct asset https://github.com/Nsarosh/gaspass/releases/download/demo-v8/gaspass-demo-v8.mp4). Demo v7 and earlier are history.
+   Public repo + MIT are live and demo v9 is public (2:57/177 s, voiceover + captioned, 2026-12-13, owner-approved; states current counts Foundry 1,954/0/0, SDK 856/856, app 1,744/1,744, claims 77/77, npm v0.1.30, op6 + quota unit)
+   (https://github.com/Nsarosh/gaspass/releases/tag/demo-v9 — direct asset https://github.com/Nsarosh/gaspass/releases/download/demo-v9/gaspass-demo-v9.mp4). Demo v7 and earlier are history.
 4. **Owner's final go + screenshot**, then submit via
    https://forms.gle/MZh3wVj4VYKg8qb36.
 

@@ -143,16 +143,22 @@ failures, no retries, no improvised transactions
 consumed `300000000000000` wei; total sponsor fee paid
 `68499000000000` wei.
 
-## 4. The five live UserOps (ERC-4337, direct `handleOps`)
+## 4. The six live UserOps (op1–op5 direct `handleOps`; op6 self-hosted bundler)
 
 Evidence: `app/src/data/liveEvidence.ts` (op1–op5, I1 computed, never
 hardcoded), `evidence/live-target-call/` (op4),
 `evidence/full-stack-redeploy/HANDLEOPS_S2.md` (op5),
-`evidence/claims.json` (prediction → receipt → wei index).
-**Transport honesty:** every live UserOp was submitted via direct
-EntryPoint `handleOps`. No public ERC-4337 bundler exists for Pharos
-Atlantic; bundler transport is local-proven (execute() vs local shim with real receipts, `docs/BUNDLER.md` §10) and **live
-unverified** (`docs/LIMITATIONS.md` item 6). Worst-case reservation
+`evidence/claims.json` (prediction → receipt → wei index);
+`evidence/bundler-live/RESULT.md` (op6).
+**Transport honesty:** op1–op5 were submitted via direct EntryPoint
+`handleOps`; op6 (2026-12-13) went through a self-hosted loopback
+bundler shim (bundle tx
+`0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`,
+block 34,537,038, success=true, sender spent 0, net 0.000310968
+PHRS). No public ERC-4337 bundler exists for Pharos Atlantic, and
+the shim is not Rundler/Alto (no mempool/ERC-7562 simulation)
+(`docs/BUNDLER.md` §10 local, §11 live; `docs/LIMITATIONS.md`
+item 6). Worst-case reservation
 per op: 1,170,000 gwei. Settlement identity **I1**:
 realised + unspent reserve = settled cost, exact to the gwei/wei on
 every settled op.
@@ -312,11 +318,14 @@ Intelligence 59 = 40 + 19 Round 7 adversarial; monitor 72 = 60
   `PostOpRevertReason` live decoding unproven (no live instance);
   stream-settled I1 proven live on the closure unit only (direct
   `handleOps`; bundler unproven).
-- **Demo video v8 recording counts** (rendered Foundry 1,942 / SDK
-  808 / app 1,696 at HEAD `23c0949`; current Foundry 1,954 / SDK 856 /  app 1,744, monitor 72) — disclosed in
-  `docs/DEMO_SCRIPT.md`; v8 (2:47) is public, v7 and earlier are history. The SDK is
-  published on npm as `gaspass-sdk` v0.1.29 (latest, registry-verified
-  2026-12-12, 152 value exports, clean-install smoke pass incl.
+- **Demo video v9** (2:57/177 s, voiceover + captioned, public
+  2026-12-13) states the current counts (Foundry 1,954 / SDK 856 /
+  app 1,744, claims 77/77, npm v0.1.30, op6 + quota unit) —
+  disclosed in `docs/DEMO_SCRIPT.md`; the superseded v8 (2:47,
+  rendered Foundry 1,942 / SDK 808 / app 1,696 at HEAD `23c0949`)
+  and earlier are history. The SDK is
+  published on npm as `gaspass-sdk` v0.1.30 (latest, registry-verified
+  2026-12-13, clean-install smoke pass incl.
   `npx gaspass-sdk` Decision 0 exit 0 — the `.bin` symlink
   no-op in 0.1.0/0.1.1 is fixed in 0.1.2);
   publication is a distribution channel,

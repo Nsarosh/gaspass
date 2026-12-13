@@ -19,8 +19,7 @@ evidence (Atlantic, chain 688689), not current RPC health.
 | Test counts Foundry 1,954/0/0 · SDK 856/856 · app 1,744/1,744 · detector 420/420 · intelligence 59/59 · monitor 72/72 | CI badge in `README.md`, `docs/QUICKSTART.md` §3 | Full suites per `docs/QUICKSTART.md` §3 (Node floors stated there) |
 | Every judge-facing tx hash/address recorded + listed | `docs/VERIFY_EVERY_CLAIM.md` (27 hashes incl. policyId/userOpHash/codehash labelled not-transactions, 32 addresses, explorer links) | `node scripts/verify-claims.mjs` (77 pass, 16 claims; fails on any missing hash/address) |
 | Hosted dashboard live-read, UNKNOWN on RPC failure, DEMO labelled | https://nsarosh.github.io/gaspass/ · proof https://nsarosh.github.io/gaspass/#/proof · tx lookup https://nsarosh.github.io/gaspass/#/transactions | Open it; disconnect RPC mentally — posture must read NOT CONNECTED / UNKNOWN, never HEALTHY |
-
-| Demo video v8 (2:47); recording-time counts 1,942/808/1,696 at `23c0949`, **not** current counts | https://github.com/Nsarosh/gaspass/releases/tag/demo-v9, `docs/DEMO_SCRIPT.md` | Compare against headline counts in `README.md` |
+| Demo video v9 (2:57, 177 s, voiceover + captioned); states current counts (claims 77/77, SDK 856/856, app 1,744, npm v0.1.30, op6, quota unit); superseded v8 recording counts 1,942/808/1,696 at `23c0949` are history, **not** current | https://github.com/Nsarosh/gaspass/releases/tag/demo-v9, `docs/DEMO_SCRIPT.md` | Compare against headline counts in `README.md` |
 
 Not claimed: live native type-`0x53` sponsorship, public bundler,
 ERC-7562/mempool simulation, production readiness, independent
