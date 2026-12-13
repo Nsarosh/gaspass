@@ -53,6 +53,7 @@ import { UNLIMITED } from '../adapter';
 import { PostureBlock, ProvenanceLine, TrustStatePill } from '../components/TrustStatus';
 import { GUIDE_SHOW_EVENT } from '../onboarding';
 import { JudgeChecklist } from '../components/JudgeChecklist';
+import { HeroV3 } from '../components/HeroV3';
 import { Dec13LiveProofs } from '../components/Dec13LiveProofs';
 import { computeRunway, recordedBurnSamplesWei, recordedDeposits } from '../runway';
 import type { ScreenProps } from './common';
@@ -341,13 +342,17 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
 
   return (
     <div className="tq-overview">
+      {/* Owner-approved v3 light editorial hero (2026-12-14):
+          presentation + dated verified record only; the operational
+          lookup/verdict/KPI dashboard follows unchanged below. */}
+      <HeroV3 />
       {/* Lookup hero (compact, search-first): one field, three
           shortcuts. Replaces the poster hero + journey block; the
           journey lives in the judge checklist below the fold. */}
       <section className="tq-lookup" aria-label="Overview lookup">
         <div className="tq-lookup-head">
           <div>
-            <h1>Overview</h1>
+            <h2 className="tq-overview-title">Overview</h2>
             <p className="tq-scope">
               ERC-4337 gas-sponsorship infrastructure on Pharos Atlantic — a paymaster sponsors
               UserOperation gas under policy budgets, quotas and reservations, so users need no gas money.{' '}

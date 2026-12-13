@@ -1,5 +1,18 @@
 # CHANGELOG — GasPass
 
+## v3 hero + new logo (2026-12-14)
+
+- Owner-approved light editorial navy hero at the top of Overview
+  (new droplet-check GasPass wordmark, favicon and touch icon;
+  isometric 205 PROS visual, HISTORICAL boundary/control proof card,
+  claims 99/99 · SDK 866 · Foundry 1,954 · 0 wei proof strip).
+  Presentation only — figures are the dated verified record, the
+  operational lookup/verdict/KPI dashboard follows unchanged, and
+  present-day locked balance stays UNKNOWN in the native card.
+  Bundle budgets raised with reason recorded in
+  `scripts/check-bundle-budget.mjs` (index 61,500 / stylesheet
+  38,500 / initial 169,000 B gzip).
+
 ## Native funding + live proof (2026-12-13 evening)
 
 - Organizer Code Cao: sponsor source/bytecode review passed, **205 PROS

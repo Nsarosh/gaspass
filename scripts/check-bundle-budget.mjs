@@ -74,7 +74,13 @@
  * additive on merge. Stylesheet 33,500 -> 36,000, initial
  * 160,000 -> 162,500.
  *
- * The gate also fails if index.html modulepreloads a lazy chain
+ * Budgets raised 2026-12-14 (owner-approved v3 light editorial navy
+ * hero + new logo, measured index 60,649 B, stylesheet 37,438 B,
+ * initial 167,256 B gzip): hero component/CSS on the eager Overview
+ * path so first paint carries the funded Track 1 story; wordmark is
+ * a separate cached asset. Index 59,000 -> 61,500, stylesheet
+ * 36,000 -> 38,500, initial 164,000 -> 169,000.
+ * * The gate also fails if index.html modulepreloads a lazy chain
  * chunk (viem/http/abis/liveAdapter): that is exactly the regression
  * where a manual-chunk change silently put all of viem back into
  * first paint while the byte budgets still passed.
@@ -90,11 +96,11 @@ const distDir = process.argv[2] ?? join(process.cwd(), 'app', 'dist');
 const assetsDir = join(distDir, 'assets');
 
 const BUDGETS = [
-  { label: 'index chunk', pattern: /^index-.*\.js$/, gzipMax: 59_000 },
+  { label: 'index chunk', pattern: /^index-.*\.js$/, gzipMax: 61_500 },
   { label: 'vendor chunk', pattern: /^vendor-.*\.js$/, gzipMax: 76_000 },
-  { label: 'stylesheet', pattern: /^index-.*\.css$/, gzipMax: 36_000 },
+  { label: 'stylesheet', pattern: /^index-.*\.css$/, gzipMax: 38_500 },
 ];
-const INITIAL_GZIP_MAX = 164_000;
+const INITIAL_GZIP_MAX = 169_000;
 
 let files;
 try {

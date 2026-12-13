@@ -11,6 +11,7 @@ import { readFileSync } from 'node:fs';
 
 const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const overview = read('./screens/Overview.tsx');
+const heroV3 = read('./components/HeroV3.tsx');
 const dec13 = read('./components/Dec13LiveProofs.tsx');
 const firstProof = read('./components/FirstScreenProof.tsx');
 const indexHtml = read('../index.html');
@@ -29,8 +30,9 @@ const count = (needle: string) => overview.split(needle).length - 1;
 
 /* Search-first order: lookup -> verdict -> KPIs -> split -> ledgers
    -> taxonomy -> checklist. */
-check('order lookup < verdict < dec13 strip < kpis < checklist < native < split < key-ledgers < taxonomy',
-  at('tq-lookup') > -1
+check('order v3 hero < lookup < verdict < dec13 strip < kpis < checklist < native < split < key-ledgers < taxonomy',
+  at('<HeroV3') > -1
+  && at('<HeroV3') < at('tq-lookup')
   && at('tq-lookup') < at('tq-verdict')
   && at('tq-verdict') < at('<Dec13LiveProofs')
   && at('<Dec13LiveProofs') < at('tq-kpis')
@@ -39,9 +41,12 @@ check('order lookup < verdict < dec13 strip < kpis < checklist < native < split 
   && at('tq-native') < at('tq-split')
   && at('tq-split') < at('id="key-ledgers"')
   && at('id="key-ledgers"') < at('top1-taxonomy'));
-check('no poster hero / FirstScreenProof duplicate',
+check('v3 hero honest record, no FirstScreenProof duplicate',
   !overview.includes('premium-overview') && !overview.includes('FirstScreenProof')
-  && !overview.includes('display-title') && !overview.includes('hero-figure'));
+  && !overview.includes('display-title') && !overview.includes('hero-figure')
+  && heroV3.includes('HISTORICAL') && heroV3.includes('205 PROS locked')
+  && heroV3.includes('sender delta 0') && heroV3.includes('gaspass-wordmark.png')
+  && !heroV3.includes('funding pending'));
 check('what GasPass does in scope line', overview.includes('ERC-4337 gas-sponsorship infrastructure'));
 check('why sponsorship model matters in scope line', overview.includes('Why the model matters'));
 check('network/RPC status in lookup head', overview.includes('tq-network') && overview.includes('RPC <strong>UNKNOWN</strong>'));

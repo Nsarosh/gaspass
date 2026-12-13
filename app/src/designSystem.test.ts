@@ -116,10 +116,10 @@ for (const [name, t] of [['dark', dark], ['light', light]] as const) {
 }
 
 /* Flat surfaces only. */
-check('only the Carbon Mint signature gradient + instrument ground',
-  (css.match(/linear-gradient\(/g) ?? []).length === 2 &&
+check('only Carbon Mint signature + instrument ground + v3 hero gradients',
+  (css.match(/linear-gradient\(/g) ?? []).length === 6 &&
   !/conic-gradient\(/.test(css) &&
-  (css.match(/radial-gradient\(/g) ?? []).length <= 2 &&
+  (css.match(/radial-gradient\(/g) ?? []).length <= 3 &&
   dark['--gradient-brand'] === 'linear-gradient(90deg,#34d399,#a3e635,#facc15)' &&
   light['--gradient-brand'] === dark['--gradient-brand']);
 for (const stop of ['#34d399', '#a3e635', '#facc15']) {
