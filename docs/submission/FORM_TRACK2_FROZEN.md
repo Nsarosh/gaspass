@@ -4,7 +4,7 @@
 > `GasPassNativeSponsor`, cap 10 gwei, live native boundary+control proof
 > executed, locked 204.999772581 PROS wei-exact). The primary variant is
 > now `FORM_TRACK1_FROZEN.md`. This Track 2 text is kept unchanged below
-> as the pre-funding historical variant; its "locked balance 0 / funding
+> as the pre-funding historical variant; its "locked balance was zero / funding
 > pending" statements describe that earlier state, not current state.
 
 

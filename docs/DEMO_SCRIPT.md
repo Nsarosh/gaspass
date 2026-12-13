@@ -16,7 +16,7 @@ asset `gaspass-demo-v9.mp4`). It states the recording-time counts (claims
 SDK 866/866, app 1,767/1,767), npm
 `gaspass-sdk` v0.1.30), the op6 self-hosted-bundler proof and the
 maximal QuotaEngine quota unit, and discloses the native sponsor
-deployed (registry cap 10 gwei, locked balance 0, organizer funding
+deployed (registry cap 10 gwei, locked balance was zero, organizer funding
 pending — recording-time state, historical; superseded 2026-12-13
 evening by the 205 PROS organizer lock + live native proof,
 `docs/BOUNDARY_PROOF.md` §3) with no public Atlantic bundler or

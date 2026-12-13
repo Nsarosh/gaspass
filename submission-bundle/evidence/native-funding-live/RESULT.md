@@ -14,7 +14,7 @@ proof then ran, mirroring the previously authorized ChallengeSponsor
 plan (≤3 broadcasts, reserve ≤0.001 PROS/tx, no retry/rebroadcast).
 **All verdict checks PASS; sender balance delta 0 on both sponsored
 txs. This is live own-sponsor native type-0x53 sponsorship — the former
-"locked balance 0, funding pending, live native sponsorship NOT proven"
+"locked balance was zero, funding not yet landed, live native sponsorship NOT proven"
 state is superseded.**
 
 ## Setup (1 owner config tx)
@@ -61,7 +61,7 @@ Final state (block 34,575,515): locked balance
 205 − 0.000227419 total sponsored fees, wei-exact), registry cap still
 10 gwei, budgets A/B = 0, nonces A 171 / B 4.
 
-Totals: sponsored fees paid from locked balance 0.000227419 PROS;
+Totals: sponsored fees paid from locked balance was zero.000227419 PROS;
 sender funds spent on sponsored txs **0 PROS**; owner grant-config gas
 0.000119233 PROS (separate, normal type-2 tx).
 

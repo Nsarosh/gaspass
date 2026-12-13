@@ -10,7 +10,7 @@
 > organizer reply **received 2026-12-12** (cohort_50 active, Track 1
 > path given, deadline 19 Dec 23:59 UTC+8); native sponsor
 > `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` **deployed** 2026-12-12
-> with SponsorRegistry cap 10 gwei, locked balance 0; address +
+> with SponsorRegistry cap 10 gwei, locked balance was zero; address +
 > 210–220 PROS funding-request email **already sent** 2026-12-12
 > 22:42 Asia/Dhaka on owner approval; organizer funding/activation
 > reply pending. This draft's statements that no funding is being

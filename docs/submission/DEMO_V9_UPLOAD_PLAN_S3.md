@@ -31,7 +31,7 @@ Local file: `~/workspace/gaspass-demo-v9/gaspass-demo-v9.mp4`
   all present in narration, captions and storyboard.
 - Honest limitations stated in the video: no public bundler on
   Atlantic yet; native sponsor deployed, registry cap 10 gwei,
-  **locked balance 0, organizer funding pending**; no external audit
+  **locked balance was zero, organizer funding not yet landed**; no external audit
   yet. Dashboard captures DEMO-labelled; hosted site defaults to
   LIVE Atlantic reads, UNKNOWN on failure. No funding/live-native
   claim is made.

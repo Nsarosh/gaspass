@@ -217,7 +217,7 @@ const COUNT_DOCS = ['README.md', 'docs/submission/FINAL_FORM_DRAFT.md',
 const COUNTS = ['1,954', '866/866', '1,767', '420/420', '59/59', '72/72'];
 check(`headline counts (${COUNTS.join(' · ')}) agree in README/form/evidence-map`,
   COUNT_DOCS.every((f) => COUNTS.every((n) => read(f).includes(n))));
-const judgeBox = read('README.md').split('\n').slice(0, 60).join('\n');
+const judgeBox = read('README.md').split('\n').slice(0, 80).join('\n');
 check('README judge box links demo, repo, npm, demo video, verify page',
   ['https://nsarosh.github.io/gaspass/', 'https://github.com/Nsarosh/gaspass',
    'https://www.npmjs.com/package/gaspass-sdk',

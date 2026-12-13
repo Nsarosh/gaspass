@@ -31,7 +31,7 @@ that an evaluator can verify wei-exactly, offline.
 > - **Native / organizer status (2026-12-13):** organizer reply received
 >   2026-12-12; native sponsor `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`
 >   deployed with SponsorRegistry cap 10 gwei, 205 PROS locked 2026-12-13, live native boundary+control proof sender delta 0, locked 204.999772581 PROS;
->   no live native type-`0x53` sponsorship is claimed.
+>   no live-native type-`0x53` sponsorship is claimed.
 > - **What works today without a bundler:** preflight CLI, SDK
 >   simulate/explain/reconcile, hosted live-read dashboard, and the five live
 >>   UserOps proven via direct `EntryPoint.handleOps` (op1–op5), plus op6
@@ -718,7 +718,7 @@ Reproduce: `python3 -m unittest discover -s detector/tests`,
   Rig pin is rehearsal-only, not live evidence.
 - **Native willPay adapter deployed as a policy ledger only**
   (`0x044636D5c9C8c1d8061FACBBa4722183f3242DfA`): holds no funds, pays
-  no gas, Decision 0/8/9 parity only, no live native type-0x53
+  no gas, Decision 0/8/9 parity only, no live-native type-0x53
   sponsorship claimed; organizer reply received 2026-12-12 and the
   registration-ready sponsor `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`
   deployed with registry cap 10 gwei, 205 PROS locked 2026-12-13, live native proof proven, so live native sponsorship

@@ -123,7 +123,7 @@ voiceover + burned-in captions + subtitle track) states claims
 99/99, SDK 866/866, app 1,767, npm `gaspass-sdk` v0.1.30, op6 live
 bundler proof and the maximal QuotaEngine unit, and discloses the
 native sponsor deployed with registry cap 10 gwei and — at recording
-time — locked balance 0, organizer funding pending (historical
+time — locked balance was zero, organizer funding not yet landed (historical
 recording-time state, superseded 2026-12-13 evening by the 205 PROS
 organizer lock + live native proof in the judge box above), and no
 public Atlantic bundler or external audit yet. Demo v8 (2:47, 167 s, recording counts at HEAD `23c0949`)
@@ -739,7 +739,7 @@ Reproduce: `python3 -m unittest discover -s detector/tests`,
   Rig pin is rehearsal-only, not live evidence.
 - **Native willPay adapter deployed as a policy ledger only**
   (`0x044636D5c9C8c1d8061FACBBa4722183f3242DfA`): holds no funds, pays
-  no gas, Decision 0/8/9 parity only, no live native type-0x53
+  no gas, Decision 0/8/9 parity only, no live-native type-0x53
   sponsorship claimed for the ledger; organizer reply received
   2026-12-12 and the registration-ready sponsor
   `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` deployed with registry

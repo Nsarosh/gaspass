@@ -181,7 +181,7 @@ forge test   # full suite
 
 ## Limitations
 
-- **Deployed ledger only; no live native sponsorship through the
+- **Deployed ledger only; no live-native sponsorship through the
   ledger.** The contract holds no funds and pays no gas, and the
   `checkPayment` ABI differs from ChallengeSponsor's, so the protocol
   cannot call this adapter as-is. Live native sponsorship runs

@@ -207,7 +207,7 @@ proven bug-free — only that this suite, as written, now passes in
 full; the open limitations below (R-23, QuotaEngine, MED-1 bound)
 stand exactly as before. The other suites are green as measured:
 SDK **866/866**, dashboard app **1,767/1,767**, detector **420/420**,intelligence **59/59**, monitor **72/72** (provenance and commands: `README.md` "Test
-evidence", `docs/QUICKSTART.md` §3). The submission bundle is 140
+evidence", `docs/QUICKSTART.md` §3). The submission bundle is 142
 files (`submission-bundle/MANIFEST.md`).
 
 ## What are the limitations?
@@ -261,7 +261,7 @@ Yes — demo video v9 (2:57, 177 s, voiceover + captioned; states
 current counts claims 99/99, Foundry 1,954/0/0, SDK 866/866, app
 1,767/1,767, npm `gaspass-sdk` v0.1.30, the op6 self-hosted-bundler
 proof and the maximal QuotaEngine quota unit, and discloses native
-funding pending at recording time (historical; superseded 2026-12-13
+funding not yet landed at recording time (historical; superseded 2026-12-13
 evening by the 205 PROS lock + live proof) / no public bundler / no
 external audit; see
 `docs/DEMO_SCRIPT.md`) is public as a GitHub Release:

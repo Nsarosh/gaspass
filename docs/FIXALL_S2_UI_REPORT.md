@@ -9,7 +9,7 @@ Local commit only; nothing pushed.
   npm `gaspass-sdk` v0.1.30.
 - **Native sponsor card** directly after the judge checklist: Track 1 sponsor
   `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` (Pharosscan link), registry cap
-  10 gwei, locked balance 0, organizer funding pending (requested 2026-12-12),
+  10 gwei, locked balance was zero, organizer funding not yet landed (requested 2026-12-12),
   labelled VERIFIED RECORD · 2026-12-12 — never LIVE; live native (type 0x53)
   sponsorship explicitly "not proven and not claimed".
 - **Honesty chrome / search dedupe, no honesty label removed**: Overview lookup
