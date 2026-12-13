@@ -1,0 +1,443 @@
+{
+  "mode": "dry",
+  "predicted": {
+    "registry": "0xe2DE3FE9587Cd6CdD3ddc8CC100b186f61C62eD8",
+    "scopedAuthorization": "0x1BEcC44d4cCB95A2DF4DD9B1a06D623C88c8d643",
+    "defender": "0x84fc1B34C17c5e561Eb983A0bF2B063C89Aa550c",
+    "paymaster": "0x73570EC757E9d7a717E1f5B485874C8146299D2A",
+    "reservation": "0xE0e681E768082c73696bDB1113DB16A332AA03bb",
+    "quotaEngine": "0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE"
+  },
+  "policyId": "0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937",
+  "appId": "0xf0a5f9d9fa1d1dce98f95a15df54635003ae961c8fe6d76c983c123271dd8a10",
+  "grantExpiry": 1799723817,
+  "aNonce": 131,
+  "aBalance": "1886414849887092656",
+  "baseFee": "1000000000",
+  "deployTxCount": 36,
+  "deployGas": "29905800",
+  "proofGas": "1130681",
+  "totalGas": "31036481",
+  "funding": "90000000000000000",
+  "outlayAt1Gwei": "121036481031036481",
+  "outlayAt1p5Gwei": "136554721531036481",
+  "cap": "200000000000000000",
+  "withinCapAt1p5": true,
+  "receipts": [
+    {
+      "hash": "0x519de38b6c4503b2c92b3b424cca67bdbb72da24544080568475b944ea61b85a",
+      "status": "0x1",
+      "gasUsed": "0x51d1d9",
+      "contractAddress": null
+    },
+    {
+      "hash": "0x93f0a204e5bdc8929a77756a1aa853db25ee1b06425753672bd9d3fdce5780e4",
+      "status": "0x1",
+      "gasUsed": "0x3f3f72",
+      "contractAddress": "0xe2de3fe9587cd6cdd3ddc8cc100b186f61c62ed8"
+    },
+    {
+      "hash": "0x8d83a5ced33b219de0af26e5e1b5122549619d285ebb02363492569204e3e1ff",
+      "status": "0x1",
+      "gasUsed": "0x20ca47",
+      "contractAddress": "0x1becc44d4ccb95a2df4dd9b1a06d623c88c8d643"
+    },
+    {
+      "hash": "0x6c996ea06116cf919f6f40ed53d32192e721c172191fb5378a532df06e747638",
+      "status": "0x1",
+      "gasUsed": "0xc59e",
+      "contractAddress": null
+    },
+    {
+      "hash": "0x93b92b65ae8f35ea6db2f43e7062c14919478f8491ab9f19e43cbcb59ea8c348",
+      "status": "0x1",
+      "gasUsed": "0x27bdde",
+      "contractAddress": "0x84fc1b34c17c5e561eb983a0bf2b063c89aa550c"
+    },
+    {
+      "hash": "0x3939b01d56572b6369d33bbe57d3e4dde57c2799c127ee1407079ffce976c297",
+      "status": "0x1",
+      "gasUsed": "0x531a61",
+      "contractAddress": "0x73570ec757e9d7a717e1f5b485874c8146299d2a"
+    },
+    {
+      "hash": "0x4b599db0ebf769cfb67c9787e2b9e535b5630435a1253954c2aa0b0b2e32ca7a",
+      "status": "0x1",
+      "gasUsed": "0x218c30",
+      "contractAddress": "0xe0e681e768082c73696bdb1113db16a332aa03bb"
+    },
+    {
+      "hash": "0xa90021d3d7f3eb0cb14f391084f9913b4ceb5304d0704b61fa219f8068d3324f",
+      "status": "0x1",
+      "gasUsed": "0x50dcfe",
+      "contractAddress": "0x9dbc2cf39843d5b6619284984bda8e80dabdd4fe"
+    },
+    {
+      "hash": "0x0ce1536ea3a47c861183a5c3a4747c475fa3511a6756a4870d3c19ec06f98b7b",
+      "status": "0x1",
+      "gasUsed": "0xd573",
+      "contractAddress": null
+    },
+    {
+      "hash": "0x4894e9a528b5ab94852cf5f7fe7bc7de00da169347a94e16c27d3667161d9544",
+      "status": "0x1",
+      "gasUsed": "0xbb2a",
+      "contractAddress": null
+    },
+    {
+      "hash": "0x001e3e5160ee8ec26f78662901c76ee8845981c3c7dd30d7c75c802f92311de8",
+      "status": "0x1",
+      "gasUsed": "0x605e1",
+      "contractAddress": null
+    },
+    {
+      "hash": "0x25a3683ff258edffcbdb165bab9e2d4944ac1522ea1c8134a5f09d090ee13097",
+      "status": "0x1",
+      "gasUsed": "0xc099",
+      "contractAddress": null
+    },
+    {
+      "hash": "0x3f3c1570ffd6bc1b93c7bf22923e5e6b6a0e48c162822b019c388ba6832ac84f",
+      "status": "0x1",
+      "gasUsed": "0xc198",
+      "contractAddress": null
+    },
+    {
+      "hash": "0x6b3c7ad684acd5c9653c2beb996d897067f84d218d41fd31a9b1db94e66242b1",
+      "status": "0x1",
+      "gasUsed": "0xc1b2",
+      "contractAddress": null
+    },
+    {
+      "hash": "0x29ae267571e2a371c384b92855d7c6bd1a62e5b3c09113c89a294647ed76a9be",
+      "status": "0x1",
+      "gasUsed": "0x120d8",
+      "contractAddress": null
+    },
+    {
+      "hash": "0x4163853090a2db2ed95499edec5bdb32898afcef0d445f977217f9bc7ab8dcf7",
+      "status": "0x1",
+      "gasUsed": "0x254c6",
+      "contractAddress": null
+    },
+    {
+      "hash": "0xddf1e6ce05fdb97c80b3999985587731e958aef73f03726c700dee7f96f3129a",
+      "status": "0x1",
+      "gasUsed": "0xc545",
+      "contractAddress": null
+    },
+    {
+      "hash": "0xdfe8effaadf9d2f5ea3c12cf9e096e4656e7408c07ee4e7bb3d1f8247e30025e",
+      "status": "0x1",
+      "gasUsed": "0x8279",
+      "contractAddress": null
+    },
+    {
+      "hash": "0x0797ce182a8866993d46984e0345c7101b0699782665ce5ba5ab6877b02d9fc9",
+      "status": "0x1",
+      "gasUsed": "0xbc19",
+      "contractAddress": null
+    },
+    {
+      "hash": "0x6e753c549f1d980b4f764b02e50da72e75cfaef185c2e7729810931cdb9051db",
+      "status": "0x1",
+      "gasUsed": "0xbbcb",
+      "contractAddress": null
+    },
+    {
+      "hash": "0x6a74dc8227e2f749ac47589f1ff39ac72fb890955b090a2ee7371d04150fbea1",
+      "status": "0x1",
+      "gasUsed": "0x2a89d",
+      "contractAddress": null
+    },
+    {
+      "hash": "0x9b3ac25b3e9d215d7cc936d4aef1424d746585527bf36ec64cc1af3a117ed9e6",
+      "status": "0x1",
+      "gasUsed": "0xbd0e",
+      "contractAddress": null
+    },
+    {
+      "hash": "0x957f20520fdeb37c66f674a2ba683dfd3a3e759e07761097e0f853d713278b44",
+      "status": "0x1",
+      "gasUsed": "0xc5bb",
+      "contractAddress": null
+    },
+    {
+      "hash": "0x7a861c91bc715f6c11d2fd55195d4118fcc56d81e92a031d4635be0c0b86accd",
+      "status": "0x1",
+      "gasUsed": "0x120e0",
+      "contractAddress": null
+    },
+    {
+      "hash": "0x1638cd93c18ba48bece7392f1f47f71ea8784ad8fc8ef134d708ff5fdaa08763",
+      "status": "0x1",
+      "gasUsed": "0xcae7",
+      "contractAddress": null
+    },
+    {
+      "hash": "0xb68e657045c4262afe64ba4cf95637ffd83711ee44ab6f1e8a7b49fcfa999844",
+      "status": "0x1",
+      "gasUsed": "0x4563e",
+      "contractAddress": null
+    },
+    {
+      "hash": "0x2b44f39ab070f579cc18a8c987c2511595f11ae74dfe890cdb9a7efc8e61a9a5",
+      "status": "0x1",
+      "gasUsed": "0xc6c1",
+      "contractAddress": null
+    },
+    {
+      "hash": "0x29941d30f69da7d0edf36f0a15ada250ea97ccb8210f95b63c5298deafb61765",
+      "status": "0x1",
+      "gasUsed": "0xb3e5",
+      "contractAddress": null
+    },
+    {
+      "hash": "0x581b23a74c692ae9b765b990fb259124441caaac36cfd5e7ee3bda3f4c7547c1",
+      "status": "0x1",
+      "gasUsed": "0x121f8",
+      "contractAddress": null
+    },
+    {
+      "hash": "0x9a25f5551ecae53b7b4daddf35f6fac1c09550e8be8aa2bee5d8a1730f674da9",
+      "status": "0x1",
+      "gasUsed": "0x1213f",
+      "contractAddress": null
+    },
+    {
+      "hash": "0xe02921cfca0fce97d30fe9a43354499c6a1d02ae233d3816ffd5c461862f7d6e",
+      "status": "0x1",
+      "gasUsed": "0x7c01",
+      "contractAddress": null
+    },
+    {
+      "hash": "0x3b60cc3a797e3cd54cc2ecc4b5941e53909b8d898ac931594fbba488d5d8bc6f",
+      "status": "0x1",
+      "gasUsed": "0xe30a",
+      "contractAddress": null
+    },
+    {
+      "hash": "0x4e09123d5cf65030c02448cf764335a9d0bc6561102e0d60a7ea7b5a6693b567",
+      "status": "0x1",
+      "gasUsed": "0x523f",
+      "contractAddress": null
+    },
+    {
+      "hash": "0x729bc0b3f2154cf077e46eb76bd1e2d3c53419291be6fadaf500a37404188002",
+      "status": "0x1",
+      "gasUsed": "0x31ff3",
+      "contractAddress": null
+    },
+    {
+      "hash": "0x0a2c9a161ce46b4ae2f7a977304e9882ca974fada6053f77a6987394c694bf5d",
+      "status": "0x1",
+      "gasUsed": "0x17934",
+      "contractAddress": null
+    },
+    {
+      "hash": "0xafd96937e6a4e2a037999077f998191048827f9d9910708a7a700b9701584167",
+      "status": "0x1",
+      "gasUsed": "0x3eb91",
+      "contractAddress": null
+    }
+  ],
+  "proof": {
+    "label": "anvil-dry",
+    "userOpHash": "0x3115f443dfd2b151d2f43986557510364500615e60f6cd90bd6d4e3bbe7c1a91",
+    "epNonce": "0",
+    "reserveTx": "0xd16fec634a8730ccd6c2c57b884290bbf0063216857277ac7fc7f199ededbbea",
+    "reserveGasUsed": "318731",
+    "handleOpsTx": "0x119e33fe70da084c8bba2bd82ad45abc4984df27c5987c28a5c8b4e906fd16cf",
+    "gasUsed": "1130681",
+    "status": "success",
+    "before": {
+      "deposit": "90000000000000000",
+      "policySpent": "0",
+      "defenderCheckQuota": true,
+      "engine": {
+        "check": {
+          "allowed": true,
+          "reason": "0x4f4b000000000000000000000000000000000000000000000000000000000000"
+        },
+        "checkScoped": {
+          "allowed": true,
+          "reason": "0x4f4b000000000000000000000000000000000000000000000000000000000000"
+        },
+        "checkOverCap": {
+          "allowed": false,
+          "reason": "0x4d41585f5350454e445f5045525f4f5000000000000000000000000000000000"
+        },
+        "sponsorSpent": "0",
+        "appSpent": "0",
+        "targetSpent": "0",
+        "selectorSpent": "0",
+        "remaining": [
+          "1000000000000000000",
+          "1000000000000000000",
+          "1000000000000000000",
+          "50000000000000000",
+          "50000000000000000",
+          "100000000000000000",
+          "200000000000000000"
+        ]
+      }
+    },
+    "after": {
+      "deposit": "89178421000000000",
+      "policySpent": "1035838000000000",
+      "defenderCheckQuota": true,
+      "engine": {
+        "check": {
+          "allowed": true,
+          "reason": "0x4f4b000000000000000000000000000000000000000000000000000000000000"
+        },
+        "checkScoped": {
+          "allowed": true,
+          "reason": "0x4f4b000000000000000000000000000000000000000000000000000000000000"
+        },
+        "checkOverCap": {
+          "allowed": false,
+          "reason": "0x4d41585f5350454e445f5045525f4f5000000000000000000000000000000000"
+        },
+        "sponsorSpent": "1035838000000000",
+        "appSpent": "1035838000000000",
+        "targetSpent": "0",
+        "selectorSpent": "0",
+        "remaining": [
+          "998964162000000000",
+          "998964162000000000",
+          "998964162000000000",
+          "48964162000000000",
+          "48964162000000000",
+          "98964162000000000",
+          "198964162000000000"
+        ]
+      }
+    },
+    "events": [
+      {
+        "src": "registry",
+        "name": "SpendRecorded",
+        "args": {
+          "policyId": "0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937",
+          "user": "0x715e18f252CBC78b4855a0b01e6E7AEC648fBDDa",
+          "amount": "1035838000000000"
+        }
+      },
+      {
+        "src": "engine",
+        "name": "Consumed",
+        "args": {
+          "policyId": "0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937",
+          "user": "0x715e18f252CBC78b4855a0b01e6E7AEC648fBDDa",
+          "amount": "1035838000000000"
+        }
+      },
+      {
+        "src": "paymaster",
+        "name": "FundingLedgerUpdated",
+        "args": {
+          "fundedTotal": "90000000000000000",
+          "settledSpent": "819042000000000",
+          "withdrawnTotal": "0",
+          "expectedDeposit": "89180958000000000"
+        }
+      },
+      {
+        "src": "paymaster",
+        "name": "SpendSettled",
+        "args": {
+          "policyId": "0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937",
+          "user": "0x715e18f252CBC78b4855a0b01e6E7AEC648fBDDa",
+          "userOpHash": "0x3115f443dfd2b151d2f43986557510364500615e60f6cd90bd6d4e3bbe7c1a91",
+          "mode": 0,
+          "actualGasCost": "385838000000000",
+          "streamPortion": "0",
+          "basePortion": "1035838000000000",
+          "postOpGasReserveCost": "650000000000000"
+        }
+      },
+      {
+        "src": "entrypoint",
+        "name": "UserOperationEvent",
+        "args": {
+          "userOpHash": "0x3115f443dfd2b151d2f43986557510364500615e60f6cd90bd6d4e3bbe7c1a91",
+          "sender": "0x715e18f252CBC78b4855a0b01e6E7AEC648fBDDa",
+          "paymaster": "0x73570EC757E9d7a717E1f5B485874C8146299D2A",
+          "nonce": "0",
+          "success": true,
+          "actualGasCost": "821579000000000",
+          "actualGasUsed": "821579"
+        }
+      }
+    ]
+  },
+  "verification": {
+    "registryCodeBytes": 18794,
+    "scopedAuthorizationCodeBytes": 9519,
+    "defenderCodeBytes": 11579,
+    "paymasterCodeBytes": 24281,
+    "reservationCodeBytes": 9780,
+    "quotaEngineCodeBytes": 23764,
+    "isLive": true,
+    "streamController": "0x0000000000000000000000000000000000000000",
+    "pmRegistry": "0xe2DE3FE9587Cd6CdD3ddc8CC100b186f61C62eD8",
+    "pmDefender": "0x84fc1B34C17c5e561Eb983A0bF2B063C89Aa550c",
+    "pmReservation": "0xE0e681E768082c73696bDB1113DB16A332AA03bb",
+    "feeCeiling": "5000000000",
+    "deposit": "89178421000000000",
+    "boundPolicyId": "0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937",
+    "registryQuotaEngine": "0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE",
+    "defenderQuotaEngine": "0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE",
+    "defenderCap": "19247000000000000",
+    "defenderThreshold": "4277111111111",
+    "policyBounds": {
+      "requiresReservation": true,
+      "maxSpendPerTx": "10000000000000000",
+      "perUserCap": "50000000000000000",
+      "sponsorBudget": "1000000000000000000"
+    },
+    "grantInScope": {
+      "authorized": true,
+      "expiry": "1799723817"
+    },
+    "grantOutScope": {
+      "authorized": false,
+      "expiry": "0"
+    },
+    "engineRegistration": {
+      "sponsor": "0xbFF6Ac7d106a8cE6c37F525DcA59A8F7f1A19E54",
+      "appId": "0xf0a5f9d9fa1d1dce98f95a15df54635003ae961c8fe6d76c983c123271dd8a10",
+      "registered": true
+    },
+    "reservationsNever": true,
+    "engineIsConsumerRegistry": true,
+    "engineState": {
+      "check": {
+        "allowed": true,
+        "reason": "0x4f4b000000000000000000000000000000000000000000000000000000000000"
+      },
+      "checkScoped": {
+        "allowed": true,
+        "reason": "0x4f4b000000000000000000000000000000000000000000000000000000000000"
+      },
+      "checkOverCap": {
+        "allowed": false,
+        "reason": "0x4d41585f5350454e445f5045525f4f5000000000000000000000000000000000"
+      },
+      "sponsorSpent": "1035838000000000",
+      "appSpent": "1035838000000000",
+      "targetSpent": "0",
+      "selectorSpent": "0",
+      "remaining": [
+        "998964162000000000",
+        "998964162000000000",
+        "998964162000000000",
+        "48964162000000000",
+        "48964162000000000",
+        "98964162000000000",
+        "198964162000000000"
+      ]
+    }
+  }
+}
