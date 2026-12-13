@@ -186,7 +186,7 @@ Solution. GasPass is that layer, as contracts + SDK + read-only dashboard:
   (no opaque score; UNKNOWN stays UNKNOWN), a quota cap-change guard,
   an EIP-5792 `wallet_sendCalls` helper, a runnable ERC-7677 paymaster
   RPC server example with integration templates, and a generated API
-  reference (326 exports) kept fresh by a CI gate.
+  reference (338 exports) kept fresh by a CI gate.
 - Dashboard: read-only Sponsor Intelligence, policy engine + simulator,
   proof/evidence screens. Environment, RPC connection,
   configured-address check and the historical verified deployment record

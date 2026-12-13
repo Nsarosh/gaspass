@@ -50,10 +50,10 @@ describe('topology presets', () => {
       expect(row.depositIsolation === 'yes').toBe(preset.depositIsolation === 'per-policy');
     }
     const byName = Object.fromEntries(TOPOLOGY_PROTECTION_MATRIX.map((r) => [r.topology, r]));
-    expect(byName['singleton'].depositIsolation).toBe('no');
-    expect(byName['scoped-proof-unit'].defender).toBe('no');
-    expect(byName['full-stack-unit'].reservation).toBe('yes');
-    expect(byName['full-stack-unit'].streams).toBe('verify-wiring');
+    expect(byName['singleton']?.depositIsolation).toBe('no');
+    expect(byName['scoped-proof-unit']?.defender).toBe('no');
+    expect(byName['full-stack-unit']?.reservation).toBe('yes');
+    expect(byName['full-stack-unit']?.streams).toBe('verify-wiring');
     // Use warnings: risky uses warn, safe use adds nothing beyond preset.
     expect(topologyUseWarnings('singleton', { scopedGrants: true }).join(' ')).toContain('whole policy allowlist');
     expect(topologyUseWarnings('per-policy-unit', { streams: true }).join(' ')).toContain('latched');

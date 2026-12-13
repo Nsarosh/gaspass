@@ -4,8 +4,10 @@ Deployed adapter: `GasPassWillPayPolicy` ledger
 `0x044636D5c9C8c1d8061FACBBa4722183f3242DfA` (Atlantic, chain 688689).
 **Honest boundary:** this contract holds no funds and pays no gas; no
 live native type-`0x53` sponsorship is claimed, and
-`GasPassNativeSponsor` (`ISponsor.willPay`) remains undeployed /
-unregistered / unfunded pending organizer registration + funding
+`GasPassNativeSponsor` (`ISponsor.willPay`) is deployed
+(`0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`, registry cap 10 gwei)
+but unfunded — locked balance 0, organizer funding pending
+(UNKNOWN)
 (`docs/NATIVE_WILLPAY_ADAPTER.md`).
 
 `checkPayment(user,target,selector,gasLimit,maxFeePerGas)` is a view:
