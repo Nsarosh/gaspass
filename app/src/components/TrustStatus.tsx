@@ -5,7 +5,7 @@
  * value, not a footnote.
  */
 import {
-  PROVENANCE_LABEL,
+  provenanceTagLabel,
   TRUST_STATE_DEFINITION,
   type Posture,
   type Provenance,
@@ -85,17 +85,52 @@ export function PostureBlock({
   );
 }
 
-/** Provenance line under a value/panel: kind + detail + age/last-sync,
- *  or the unavailable reason. Sample data is visually distinct. */
-export function ProvenanceLine({ provenance }: { provenance: Provenance }) {
-  const parts = [PROVENANCE_LABEL[provenance.kind]];
+/**
+ * Source tag — the one short provenance label every value carries
+ * (§6.4): LIVE READ / VERIFIED RECORD / HISTORICAL / DEMO SAMPLE /
+ * COMPUTED / UNKNOWN. Colour is never the sole carrier: the word is
+ * the tag. `historical` is the dated-record variant of 'record'.
+ */
+const TAG_TONE = {
+  onchain: 'success', record: 'brand', historical: 'info',
+  demo: 'demo', estimate: 'neutral', unavailable: 'neutral',
+} as const;
+
+export function SourceTag({ provenance }: { provenance: Provenance }) {
+  const historical = provenance.kind === 'record' && provenance.historical;
+  const kind = historical ? 'historical' : provenance.kind;
+  return (
+    <span className={`badge src-tag ${TAG_TONE[kind]} prov-${kind}`} data-provenance={kind}>
+      {provenanceTagLabel(provenance)}
+    </span>
+  );
+}
+
+/** Provenance line under a value/panel: source tag + detail +
+ *  age/last-sync, or the UNKNOWN reason. Demo/unknown/computed are
+ *  visually distinct and never share the live treatment. */
+export function ProvenanceLine({
+  provenance,
+  hideTag = false,
+}: {
+  provenance: Provenance;
+  /** The caller already renders the SourceTag beside the label
+   *  (MetricCard anatomy) — don't repeat it in the detail line. */
+  hideTag?: boolean;
+}) {
+  const historical = provenance.kind === 'record' && provenance.historical;
+  const parts: string[] = [];
   if (provenance.detail) parts.push(provenance.detail);
   if (provenance.age) parts.push(`snapshot ${provenance.age}`);
   if (provenance.lastSync) parts.push(`last sync ${provenance.lastSync}`);
   if (provenance.reason) parts.push(provenance.reason);
   return (
-    <p className={`provenance-line prov-${provenance.kind}`}>
-      {parts.join(' · ')}
+    <p
+      className={`provenance-line prov-${historical ? 'historical' : provenance.kind}`}
+      data-provenance={historical ? 'historical' : provenance.kind}
+    >
+      {hideTag ? null : <SourceTag provenance={provenance} />}
+      {parts.length > 0 ? <span>{`${hideTag ? '' : ' '}${parts.join(' · ')}`}</span> : null}
     </p>
   );
 }

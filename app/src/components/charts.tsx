@@ -20,6 +20,7 @@ import type { ReactNode } from 'react';
 import { shortDateLabel } from '../format';
 import type { Provenance } from '../trust';
 import { ProvenanceLine } from './TrustStatus';
+import { sparklinePoints } from '../tableTools';
 
 /** Consistent chart number formatting: grouped, ≤2 decimals, no
  *  trailing zeros. Non-finite values render as an em dash. */
@@ -108,7 +109,7 @@ export function SpendBars({ points, height = 168, provenance, yLabel = 'PHRS spe
         const gy = h - padB - (h - padB - padT) * f;
         return (
           <g key={f}>
-            <line x1="0" y1={gy} x2={w} y2={gy} stroke="var(--border)" strokeWidth="1" strokeDasharray="2 4" opacity={0.7} />
+            <line x1="0" y1={gy} x2={w} y2={gy} stroke="var(--border)" strokeWidth="1" />
             <text x={w} y={gy - 4} textAnchor="end" fill="var(--text-muted)" fontSize="10.5">
               {formatChartNumber(max * f)}
             </text>
@@ -154,23 +155,33 @@ export function SpendBars({ points, height = 168, provenance, yLabel = 'PHRS spe
   );
 }
 
-/** Tiny sparkline of daily spend (PHRS). */
-export function Sparkline({ values, width = 220, height = 44, provenance }: { values: number[]; width?: number; height?: number; provenance?: Provenance }) {
-  if (values.length < 2) return <ChartEmpty title="No trend to chart" body="Fewer than two spend points are available, so no trend line is drawn." />;
-  const max = Math.max(...values, 1);
-  const min = Math.min(...values, 0);
-  const range = max - min || 1;
-  const stepX = width / (values.length - 1);
-  const pts = values
-    .map((v, i) => `${(i * stepX).toFixed(1)},${(height - 4 - ((v - min) / range) * (height - 8)).toFixed(1)}`)
-    .join(' ');
+/**
+ * Sparkline (§10.2): 1.5px line, flat 10% area fill, end dot,
+ * sign-coloured (last vs first). Fewer than two finite points
+ * renders '—' (insufficient data) — never a flat fake line and
+ * never a full empty-state box inside a table row / card head.
+ */
+export function Sparkline({ values, width = 220, height = 44, provenance, label = 'Spend trend', unit = 'PHRS' }: { values: number[]; width?: number; height?: number; provenance?: Provenance; label?: string; unit?: string }) {
+  const sp = sparklinePoints(values, width, height, 3);
+  if (!sp) {
+    return (
+      <span className="spark-none" role="img" aria-label={`${label}: insufficient data — fewer than two points, no trend drawn`}>
+        —<span className="sr-inline"> insufficient data</span>
+      </span>
+    );
+  }
+  const up = values[values.length - 1] >= values[0];
+  const color = up ? 'var(--success)' : 'var(--danger)';
+  const area = `${sp.points} ${sp.lastX.toFixed(1)},${height - 1} 3,${height - 1}`;
   return (
-    <div>
-      <svg width="100%" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`Spend trend: ${values.length} points, min ${formatChartNumber(min)}, max ${formatChartNumber(max)}, latest ${formatChartNumber(values[values.length - 1])} PHRS`} style={{ display: 'block', maxWidth: width }}>
-        <polyline points={pts} fill="none" stroke="var(--brand)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+    <span className="sparkline-wrap">
+      <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${label}: ${values.length} points, min ${formatChartNumber(sp.min)}, max ${formatChartNumber(sp.max)}, latest ${formatChartNumber(values[values.length - 1])} ${unit}`} style={{ display: 'block', maxWidth: '100%' }}>
+        <polygon points={area} fill={color} opacity={0.1} stroke="none" />
+        <polyline points={sp.points} fill="none" stroke={color} strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" />
+        <circle cx={sp.lastX} cy={sp.lastY} r="2.5" fill={color} />
       </svg>
       <ChartProvenance provenance={provenance} />
-    </div>
+    </span>
   );
 }
 
@@ -190,11 +201,7 @@ export function phrs(value: bigint): number {
 
 /** Small muted note for a chart whose data is a snapshot, not live. */
 export function ChartStaleNote({ children }: { children: ReactNode }) {
-  return (
-    <p className="muted" style={{ fontSize: 12, marginTop: 8, marginBottom: 0 }}>
-      {children}
-    </p>
-  );
+  return <p className="freshness-stale text-125 mt-4">{children}</p>;
 }
 
 /** Explicit empty state for a chart with no data points. */
@@ -462,11 +469,12 @@ export function LineChart({
   return (
     <div>
     <svg width="100%" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={ariaLabel ?? `Line chart${yLabel ? ` (${yLabel})` : ''}, max ${formatChartNumber(max)}`} style={{ display: 'block' }}>
-      <line x1={padL} y1={y(max)} x2={w - padR} y2={y(max)} stroke="var(--border)" strokeWidth="1" strokeDasharray="3 3" />
+      <line x1={padL} y1={y(max)} x2={w - padR} y2={y(max)} stroke="var(--border)" strokeWidth="1" />
       <line x1={padL} y1={h - padB} x2={w - padR} y2={h - padB} stroke="var(--border)" strokeWidth="1" />
       <polyline points={line} fill="none" stroke="var(--brand)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
       {points.map((p, i) => (
         <g key={`${p.label}-${i}`}>
+          <title>{`${p.label}: ${formatChartNumber(p.value)}${yLabel ? ` (${yLabel})` : ''}`}</title>
           <circle cx={x(i)} cy={y(p.value)} r="3.5" fill="var(--brand)" stroke="var(--surface)" strokeWidth="1.5" />
           <text x={x(i)} y={h - 7} textAnchor="middle" fill="var(--text-muted)" fontSize="11">
             {p.label}
@@ -530,6 +538,7 @@ export function BarChart({
         const y = h - padB - barH;
         return (
           <g key={`${p.label}-${i}`}>
+            <title>{p.title ?? `${p.label}: ${formatChartNumber(p.value)}${valueSuffix}`}</title>
             <rect x={x} y={y} width={bw} height={barH} rx={3} fill={p.color ?? 'var(--brand)'} opacity={0.9} />
             <text x={x + bw / 2} y={y - 6} textAnchor="middle" fill="var(--text)" fontSize="11" fontWeight="600">
               {formatChartNumber(p.value)}
