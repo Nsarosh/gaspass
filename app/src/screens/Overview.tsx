@@ -408,7 +408,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
           <button type="button" className="tq-chip tq-chip-ghost" onClick={() => { if (checklistRef.current) checklistRef.current.open = true; jumpTo('judge-checklist'); }}>Judge checklist · ~2 min</button>
           <a className="tq-chip tq-chip-ghost" href="#/proof?tab=limitations">Limitations</a>
           <span className="spacer" />
-          <a className="tq-chip tq-chip-ext" href="https://github.com/Nsarosh/gaspass/releases/tag/demo-v8" target="_blank" rel="noreferrer" aria-label="Demo video v8 · 2:47 (opens in a new tab)">Demo video v8 · 2:47 <span aria-hidden="true">↗</span></a>
+          <a className="tq-chip tq-chip-ext" href="https://github.com/Nsarosh/gaspass/releases/tag/demo-v9" target="_blank" rel="noreferrer" aria-label="Demo video v9 · 2:57 (opens in a new tab)">Demo video v9 · 2:57 <span aria-hidden="true">↗</span></a>
           <a className="tq-chip tq-chip-ext" href="https://github.com/Nsarosh/gaspass" target="_blank" rel="noreferrer" aria-label="GasPass on GitHub (opens in a new tab)">GitHub <span aria-hidden="true">↗</span></a>
           <a className="tq-chip tq-chip-ext" href="https://www.npmjs.com/package/gaspass-sdk" target="_blank" rel="noreferrer" aria-label="npm gaspass-sdk v0.1.30 (opens in a new tab)">npm gaspass-sdk v0.1.30 <span aria-hidden="true">↗</span></a>
         </nav>

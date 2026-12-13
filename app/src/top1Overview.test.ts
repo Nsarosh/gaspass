@@ -143,7 +143,7 @@ check('tq css no gradients', !/gradient\(/.test(tqCss));
 /* Fix-all S2: external links, native sponsor honesty, mobile KPI,
    no title-only tooltips on Overview verdict/chart. */
 check('external demo/github/npm links labelled new-tab',
-  overview.includes('https://github.com/Nsarosh/gaspass/releases/tag/demo-v8')
+  overview.includes('https://github.com/Nsarosh/gaspass/releases/tag/demo-v9')
   && overview.includes('href="https://github.com/Nsarosh/gaspass"')
   && overview.includes('https://www.npmjs.com/package/gaspass-sdk')
   && overview.includes('opens in a new tab'));
