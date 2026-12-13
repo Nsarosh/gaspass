@@ -20,14 +20,15 @@ against the canonical EntryPoint v0.7.0.
 > — see `CHANGELOG.md`.
 > Full export index: [`API_REFERENCE.md`](API_REFERENCE.md)
 > (generated from `src/index.ts`; 326 exports).
-> Repo SDK test suite **808/808** (published v0.1.29; previous v0.1.28 suite was 780) (incl. ERC-7677 paymaster RPC adapter + ERC-7769 bundler identity, `PAYMASTER_RPC.md`; EIP-5792 `wallet_sendCalls` helper + runnable paymaster RPC server example, `WALLET_SEND_CALLS.md`). Contracts are **live on Pharos Atlantic**
+> Repo SDK test suite **814/814** (published v0.1.29 suite was 808/808; +6 bundler execute() proof/receipt-fix tests since, unpublished) (incl. ERC-7677 paymaster RPC adapter + ERC-7769 bundler identity, `PAYMASTER_RPC.md`; EIP-5792 `wallet_sendCalls` helper + runnable paymaster RPC server example, `WALLET_SEND_CALLS.md`). Contracts are **live on Pharos Atlantic**
 > (singleton + per-policy unit + scoped-enforcement proof unit +
 > full-stack unit + R-23 closure unit (streams ON there only); 5 sponsored UserOps via direct `handleOps`, I1
 > accounting wei-exact). Hosted read-only dashboard:
 > https://nsarosh.github.io/gaspass/ · Repo:
 > https://github.com/Nsarosh/gaspass. **Still unverified:** public
-> bundler transport (no public bundler for Atlantic; mock bundler
-> proven, live path unproven) and live native willPay sponsorship
+> bundler transport (no public bundler for Atlantic; `execute()`
+> proven locally against a bundler shim with real receipts,
+> live path unproven) and live native willPay sponsorship
 > (registration-ready adapter in repo, organizer-gated). See
 > [Limitations](#limitations--what-is-unverified).
 
@@ -420,9 +421,16 @@ To submit UserOps you must **run your own bundler**:
   'http://localhost:3000'` (or your deployed URL).
 
 `BundlerClient` (`src/bundler.ts`) is a minimal JSON-RPC client for
-`eth_supportedEntryPoints`, `eth_estimateUserOperationGas`,
-`eth_sendUserOperation`, `eth_getUserOperationReceipt`. It never falls
-back to direct `handleOps` submission.
+`eth_chainId`, `eth_supportedEntryPoints`,
+`eth_estimateUserOperationGas`, `eth_sendUserOperation`,
+`eth_getUserOperationReceipt`, `eth_getUserOperationByHash`. It never
+falls back to direct `handleOps` submission. The full `execute()`
+path (identity → estimate → reserve → sign → send → receipt) is
+proven locally against a self-hosted bundler shim on anvil with
+receipts built from the real `UserOperationEvent`
+(`test/bundler-execute-proof.test.ts`, `docs/BUNDLER.md` §10) — local
+evidence only; the shim is not Rundler/Alto and live Atlantic
+transport remains unproven.
 
 ## Example
 

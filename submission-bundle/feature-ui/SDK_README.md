@@ -26,8 +26,9 @@ against the canonical EntryPoint v0.7.0.
 > accounting wei-exact). Hosted read-only dashboard:
 > https://nsarosh.github.io/gaspass/ · Repo:
 > https://github.com/Nsarosh/gaspass. **Still unverified:** public
-> bundler transport (no public bundler for Atlantic; mock bundler
-> proven, live path unproven) and live native willPay sponsorship
+> bundler transport (no public bundler for Atlantic; `execute()`
+> proven locally against a bundler shim with real receipts,
+> live path unproven) and live native willPay sponsorship
 > (registration-ready adapter in repo, organizer-gated). See
 > [Limitations](#limitations--what-is-unverified).
 

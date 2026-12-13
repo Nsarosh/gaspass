@@ -258,7 +258,7 @@
    "id": "demo-v8-current",
    "kind": "disclosure",
    "prediction": {
-    "expected": "v8 recording counts at HEAD 23c0949 (Foundry 1942/0/0, SDK 808/808, app 1696/1696 rendered); current SDK 808/808, app 1696/1696 disclosed"
+    "expected": "v8 recording counts at HEAD 23c0949 (Foundry 1942/0/0, SDK 808/808, app 1696/1696 rendered); current SDK 814/814, app 1696/1696 disclosed"
    },
    "receipt": null,
    "wei": {},
@@ -273,7 +273,7 @@
     "renderedApp": "1696/1696",
     "currentFoundry": "1942/0/0",
     "currentApp": "1696/1696",
-    "currentSdk": "808/808",
+    "currentSdk": "814/814",
     "v8Uploaded": true
    },
    "outcome": "v8 rendered+uploaded 2026-12-13 (owner-approved), 167s/2:47, recording counts current at HEAD 23c0949, npm gaspass-sdk v0.1.29, EIP-5792/sponsor-risk/playground scenes, agent-scoped, R-23 closed-scoped; v7 and earlier kept as history",

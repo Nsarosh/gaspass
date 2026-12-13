@@ -1,6 +1,6 @@
 # Evaluator Checklist — GasPass (Build Gasless on Pharos)
 
-Current at 2026-12-12 (Foundry 1,942/0/0, SDK 808/808, app 1,696/1,696,
+Current at 2026-12-12 (Foundry 1,942/0/0, SDK 814/814, app 1,696/1,696,
 detector 420/420, intelligence 59/59, monitor 72/72; ScopedAuthorization
 proof unit live AND full-stack unit live with registered grant, live
 scope discrimination, and op5 sponsored UserOp — five live UserOps
@@ -86,7 +86,7 @@ open confirmation.
 | Preflight-guard CLI: accept/reject/limited verdict + Decision code + remediation, `--json` mode, exit codes 0/2/3/1; preflight only, no transaction | `sdk/PREFLIGHT_CLI.md`, `sdk/examples/preflight-cli.ts`, pinned by `sdk/test/preflight-cli.test.ts`; parity cases re-run by `./judge-repro.sh` step 5 |
 | Native willPay policy adapter (deployed policy ledger, parity only): GasPass quota discipline for the native type-`0x53` path, Decision 0/8/9 parity | `contracts/native/GasPassWillPayPolicy.sol` deployed `0x044636D5c9C8c1d8061FACBBa4722183f3242DfA`, `docs/NATIVE_WILLPAY_ADAPTER.md`, `evidence/native-willpay-adapter/`, `tests/unit/GasPassWillPayPolicy.t.sol` (35 tests) — own-funded ledger, holds no funds, pays no gas, organizer-gated funding not performed, ABI differs from ChallengeSponsor's, no live native claim |
 | Registration-ready native sponsor (Gap 4): `ISponsor.willPay(PaymentContext)` ABI-compatible `GasPassNativeSponsor` +34 tests | `contracts/native/GasPassNativeSponsor.sol`, `contracts/native/ISponsor.sol`, `docs/NATIVE_WILLPAY_ADAPTER.md` — **deployed 2026-12-12 at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`, registry cap 10 gwei set, source verified; locked balance 0, organizer funding pending, live native sponsorship NOT proven**; deployed ledger above remains parity-only |
-| R-23 hardening + bundler transport (Gaps 2–3): exposure-bound fuzz, recorded pause/revoke/cancel cycle, defender-cap pin, stream-settled I1 wei-exact **locally**; SDK bundler error taxonomy/backoff over a local mock bundler (+32 tests) | `docs/R23_STREAMS_HARDENING.md`, `tests/regression/Phase8518R23PauseFix.t.sol`, `sdk/test/bundler-transport.test.ts`, `docs/BUNDLER.md` §9 — **R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`; bundler live transport unproven** |
+| R-23 hardening + bundler transport (Gaps 2–3): exposure-bound fuzz, recorded pause/revoke/cancel cycle, defender-cap pin, stream-settled I1 wei-exact **locally**; SDK bundler error taxonomy/backoff over a local mock bundler (+32 tests); `execute()` end to end vs a local bundler shim with real `UserOperationEvent` receipts (+5 tests, incl. estimate branch; caught an SDK check that refused genuine receipts) | `docs/R23_STREAMS_HARDENING.md`, `tests/regression/Phase8518R23PauseFix.t.sol`, `sdk/test/bundler-transport.test.ts`, `sdk/test/bundler-execute-proof.test.ts`, `docs/BUNDLER.md` §9–§10 — **R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`; bundler live transport unproven** |
 | Real target call live (Option A): ReferenceApp `run(1)` through the unit paymaster, direct `handleOps`, I1 wei-exact | `evidence/live-target-call/` (handleOps tx `0x78f75f252e4755a6522b76d886cc01cc607c78bb0ee3f842835767872e4dd168`, block 34,421,761) — no bundler claim |
 | Full-stack unit live: scope enforcement + defender + reservation, grant, op5 | Paymaster `0xE99EBb90b55cCD63dE0C5e9942809C388f8d81B7` (registry `0x229470a14bb09BBc1f8830D8F1a1E5713fF47878`, ScopedAuthorization `0xA6b9fe4383Bd81339371ba15F41839c2fF1D38C1`, defender `0x56DE1710Bdd9f186f3355307617E333ae3F80F7E`, reservation `0x61FAa2e4716D2D1270f360Ad1BdcD62066f49bA6`, EP deposit 0.1 PHRS pre-op5, isLive=true, streams OFF, verification 67/67); grant tx `0xbe2801a8ee58a11f2839f67a9c7784e718a9b0cc304927ad9a297de3cde7066f` (block 34,439,906), live in/out-of-scope discrimination, op5 sponsored `run(1)` via direct `handleOps` tx `0x1e3ae6335bba1d4551dab2b80c42454fd3c2691dfa3c39d0f70fb083c7a7a6d1` (block 34,440,348, success=true, actualGasCost 680,425 gwei, settled 923,845 = 273,845 + 650,000, I1 wei-exact; bundler unproven) — `evidence/full-stack-redeploy/` |
 | ScopedAuthorization scope enforcement live on proof unit | Paymaster `0x39786a85EB2A5f5199B6D8423Ca9f16e26C178E4` (registry `0x45fE53C26ded609f1F8d240270d303e99555096e`, ScopedAuthorization `0x6BD64643d244386462bEcdbD4a90bF62C60e7e7f`, EP deposit 0.045 PHRS, defender/stream/reservation = 0, no sponsored UserOp claimed; singleton/unit scope-blind; S1-02/03/04 in repo, not live on proof unit) — `evidence/scoped-authorization-deploy/RESULT.md`, `docs/LIMITATIONS.md` #13/#14 |
@@ -128,7 +128,7 @@ it exactly; it is not presented as GasPass contract execution.
 |---|---|---|
 | Clone | `git clone --recursive https://github.com/Nsarosh/gaspass` (submodule needed only for the contract path) | Public repo, `main`, MIT |
 | Offline quickstart | `npm --prefix sdk install && npm --prefix sdk run example:quickstart` | Exact output in `docs/QUICKSTART.md` §1; exits non-zero if any asserted value drifts |
-| SDK suite | `forge build` first (artifacts in `out/`; Anvil on PATH), then `npm --prefix sdk test` — order in `docs/QUICKSTART.md` §3 | 808/808 |
+| SDK suite | `forge build` first (artifacts in `out/`; Anvil on PATH), then `npm --prefix sdk test` — order in `docs/QUICKSTART.md` §3 | 814/814 |
 | Dashboard suite | `npm --prefix app install && npm --prefix app test` (Node ≥ 22.18) | 1,696/1,696 |
 | Contract suite | `forge test` | 1,942 passed / 0 failed / 0 skipped (123 suites), exit 0 |
 | Detector suites | `python3 -m unittest discover -s detector/tests`, `python3 -m unittest discover -s detector/intelligence/tests`, and `python3 -m unittest discover -s detector/monitor/tests` | 420/420, 59/59, and 72/72 (adversarial 83/85, 2 honest expected-fails F3/F7) |
@@ -174,8 +174,9 @@ audit (in-repo audits are agent/model audits — `FINAL_AUDIT_REPORT.md`,
 `SECURITY_REPORT.md`); real target calls are proven live via direct
 `handleOps` only — op4 (unit) and op5 (full-stack, scoped grant) —
 (op1 AA95 and the op4 gasLimit deviation disclosed);
-no public bundler / bundler transport local/mock-proven only, live
-unproven; R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`; no live
+no public bundler / bundler transport local-proven only
+(`execute()` vs local shim, real receipts — `docs/BUNDLER.md` §10),
+live unproven; R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`; no live
 native sponsorship (deployed willPay adapter is a parity-only policy
 ledger; Gap 4 sponsor deployed with cap set, funding organizer-gated/pending). Full
 list with impact and mitigation: `docs/LIMITATIONS.md`.
