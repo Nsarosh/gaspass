@@ -5,7 +5,7 @@ Phase 8.5.98 (Sergeant 2), 2026-12-11 — rehearsal update of the Phase
 (improve/polish mode). Current state at this update (Round 4 rehearsal, 2026-12-12):
 base HEAD `76c3da0` (= remote `main` at Round 3 integration),
 Foundry 1,954/0/0, SDK 814/814, app 1,715/1,715, detector 420/420,
-intelligence 59/59, monitor 72/72, submission bundle 137 files,
+intelligence 59/59, monitor 72/72, submission bundle 140 files,
 npm `gaspass-sdk` v0.1.29, demo
 v8 release live (2:47, https://github.com/Nsarosh/gaspass/releases/tag/demo-v8),
 kata evidence pack + `./judge-repro.sh` + preflight CLI + native
@@ -67,7 +67,7 @@ Run in order; stop and fix on any failure. Record results + timestamps
 3. **Bundle:** if `submission-bundle/` is referenced or attached anywhere,
    verify `MANIFEST.md` hashes match files on disk and the bundle copies
    match their sources (re-sync + regenerate manifest if anything
-   changed). Bundle file count at last verification: 137 files
+   changed). Bundle file count at last verification: 140 files
    (132 listed in `MANIFEST.md` + the manifest; Round 4 judge-friction
    fixes re-synced mirrors byte-identical — confirm no later
    `docs/submission/` or judge-path edit landed without a re-sync

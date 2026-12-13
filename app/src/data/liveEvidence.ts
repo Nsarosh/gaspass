@@ -18,9 +18,13 @@
  *   2026-12-11 evening Dhaka; no bundler claim)
  *
  * HONESTY RULES for this module:
- * - The ONLY live UserOps are op1/op2/op3/op4/op5. Nothing else is listed here.
+ * - This ledger lists op1/op2/op3/op4/op5 (direct handleOps, historical
+ *   labels unchanged). op6 (2026-12-13, self-hosted bundler, bundle tx
+ *   0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c) and the quota-unit proof op are NOT ledger entries — their
+ *   settlement fields are not in this schema; see
+ *   evidence/bundler-live/RESULT.md and evidence/quota-redeploy/RESULT.md.
  *   op5 (2026-12-12): full-stack unit, registered scoped grant, direct
- *   handleOps (bundler unproven) — evidence/full-stack-redeploy/HANDLEOPS_S2.md.
+ *   handleOps (bundler unproven for op5) — evidence/full-stack-redeploy/HANDLEOPS_S2.md.
  * - Amounts are bigint gwei (exact). The I1 identity
  *   realised + unspentReserve == settledCost is COMPUTED here, never
  *   asserted by a hardcoded boolean — see `opAccounting()` and
@@ -550,8 +554,8 @@ export const OPEN_LIMITATIONS = {
     body: 'No stream controller is configured on the live deployment (zero address, no pin). All four settled live ops (op2/op3/op4/op5) settled base-only (stream portion 0). The stream-settled I1 variant is unproven, and no stream lifecycle exists to display.',
   },
   quotaEngine: {
-    title: 'QuotaEngine — advisory-only on live units (fix in-repo, not deployed)',
-    body: 'The maximal-configuration deadlock is maximal deadlock fixed in-repo 2026-12-13, not deployed (sentinel warm-up, reservations-never flag, measured stipend raises; tests/regression/QuotaMaximalConfig.t.sol). On the live Atlantic units the fully-configured engine is still never fed and never passes validation (old stipends: first-write consume ~243k gas exceeds the 150k forward stipend; check() 107,855 exceeds the 60k stipend), so it remains advisory-only there until an owner-approved redeploy. Do not present the fully-configured engine as live or validated. Quota figures come from registry/paymaster reads.',
+    title: 'QuotaEngine — maximal live on quota unit only; advisory-only on dashboard-read legacy units',
+    body: 'Maximal (fully-configured) QuotaEngine enforcement is live on the new quota unit only (paymaster 0x73570EC757E9d7a717E1f5B485874C8146299D2A, engine 0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE, policy 0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937, deployed 2026-12-13, isLive, deposit 0.09 PHRS, streams OFF; proof op success=true, engine consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS; evidence/quota-redeploy/RESULT.md). This dashboard reads the legacy singleton/unit/proof paymasters, where maximal QuotaEngine remains advisory-only (old stipends: first-write consume ~243k gas exceeds the 150k forward stipend; check() 107,855 exceeds the 60k stipend). The quota unit is not dashboard-read. Quota figures come from registry/paymaster reads.',
   },
   postOp: {
     title: 'PostOpRevertReason decoding — NOT proven live',

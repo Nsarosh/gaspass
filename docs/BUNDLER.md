@@ -411,9 +411,10 @@ ERC-7562 simulation or `debug_traceCall`, no reputation system,
 fixed-limit estimation instead of simulated estimation, one op per
 bundle — and it refuses every chain except anvil's 31337. This
 proves the SDK's execute() transport path end to end on a local
-chain. It proves nothing about a production bundler, and **live
-bundler transport on Atlantic remains unproven** (§7 open items
-unchanged; LIMITATIONS item 6).
+chain. It proves nothing about a production bundler. (Superseded
+2026-12-13: live self-hosted transport proven, §11 — bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool;
+§7 open items for a production/public bundler unchanged;
+LIMITATIONS item 6.)
 
 ## 11. Live self-hosted bundler transport on Atlantic (2026-12-13)
 

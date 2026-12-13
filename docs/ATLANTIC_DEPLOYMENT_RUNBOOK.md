@@ -465,8 +465,9 @@ git-ignored — they hold simulated addresses, never commit them.)
 3. Live UserOps have since been submitted via direct `handleOps`
    (op2/op3 succeeded; op1 failed AA95 — see the `forge -g 250` fix
    below). There is still **no public bundler** and no Debug-API
-   safe-mode path: do not claim bundler transport or safe-mode
-   compliance until a self-hosted bundler round-trip is proven.
+   safe-mode path: self-hosted round-trip proven 2026-12-13
+   (bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool; `docs/BUNDLER.md` §11) — do not claim a public endpoint or
+   safe-mode compliance.
 
 ### Live UserOp submission — AA95 out-of-gas fix (`forge -g 250`)
 

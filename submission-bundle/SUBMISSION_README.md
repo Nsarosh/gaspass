@@ -152,8 +152,9 @@ the residue drifts is an open question (disclosed below).
   `evidence/full-stack-redeploy/`. No bundler claim.
 
 Honest scope: op2/op3 were empty-batch no-ops under empty allowlists;
-op4/op5 prove real target calls via direct `handleOps` only — bundler
-transport remains unproven.
+op4/op5 prove real target calls via direct `handleOps` (historical);
+op6 proved self-hosted bundler transport live 2026-12-13 (tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`;
+no public bundler).
 
 ## Phase 1 feature expansion
 
@@ -224,8 +225,8 @@ were **fixed and verified** (6/6 repro tests, 4 invariants, quota-proof
   by test. Safe-fix routes were evaluated and rejected with proof; no
   stipend redesign was adopted then. **Superseded in-repo
   2026-12-13:** sentinel warm-up + reservations-never flag + measured
-  stipend raises close the deadlock in-repo (not deployed; live
-  maximal config remains advisory-only until redeploy —
+  stipend raises close the deadlock in-repo (superseded 2026-12-13:
+  QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there —
   `docs/LIMITATIONS.md` item 3).
 
 Ship gates, last re-evaluated in 8.5.80 (not re-scored at HEAD
@@ -288,7 +289,7 @@ Foundry/detector labelled by measurement commit)
   8.5.96; 1,430/56/2 pre-fix baseline; 1,437/56/2 at 8.5.80;
   1,443/56/2 at 8.5.81/8.5.83 baseline.)
 - **SDK (vitest): 814/814** (2026-12-12; recount arithmetic in
-  `SUBMISSION_PROOF.md` §6; bundler live transport unproven), exit 0; `npm run typecheck`,
+  `SUBMISSION_PROOF.md` §6; bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool), exit 0; `npm run typecheck`,
   `npm run typecheck:examples`, `npm run example:quickstart`, and build
   all exit 0.
 - **Detector (Python):** detector suite **420/420**, intelligence
@@ -311,13 +312,13 @@ Foundry/detector labelled by measurement commit)
 ## Honest limitations (disclosed, not hidden)
 
 - **R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`.**
-- **QuotaEngine maximal case fixed in-repo, not deployed** (Sergeant
+- **QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there** (Sergeant
   2b, 2026-12-13): sentinel warm-up + reservations-never flag +
   measured stipend raises (defender check 125k, lib checkQuota-only
   155k, registry forward 210k inside the unchanged 400k cap).
   Maximal `check()` 111,476, first-write `consume` ~122k — both fit,
   pinned by tests. Live Atlantic units keep the old stipends, so
-  maximal configuration there remains advisory-only until an
+  maximal configuration on legacy units remains advisory-only; quota unit only (above), until an
   owner-approved redeploy; no deploy was done in this change.
 - **Detector feed is browser-local by default and bounded**: the AI
   screen scans a 10,000-block window in-browser (UNKNOWN on RPC
@@ -380,7 +381,7 @@ Foundry/detector labelled by measurement commit)
   topology/redeployment or added false-halt risk), and QuotaEngine
   remained advisory-only for the fully-configured case at that time
   (no safe fix within CH-48 then; in-repo fix landed 2026-12-13,
-  not deployed — see B2 note above). Measurable adopted improvement: realistic `check()`
+  not deployed at that time — superseded: QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there). Measurable adopted improvement: realistic `check()`
   margin widened 766 → 2,913 gas (8.5.81), re-measured 2,891 gas at
   HEAD `f56148a` (57,109 gas, 8.5.84).
 

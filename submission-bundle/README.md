@@ -106,7 +106,7 @@ as a parity-only policy ledger; Gap 4 registration-ready native
 sponsor undeployed/organizer-gated. R-23 CLOSED on the R-23 closure
 unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed
 on old units (streams OFF), residual on legacy/unlatched units.
-Bundle: 137 files (see MANIFEST.md). Demo v8 (2:47, 167 s) is the
+Bundle: 140 files (see MANIFEST.md). Demo v8 (2:47, 167 s) is the
 current demo: https://github.com/Nsarosh/gaspass/releases/tag/demo-v8
 (direct asset
 https://github.com/Nsarosh/gaspass/releases/download/demo-v8/gaspass-demo-v8.mp4);

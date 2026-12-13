@@ -42,8 +42,9 @@ core problems (README §Problem).
 **What it is not.** Not production-ready, not externally audited, not
 a bundler, and not live native (type `0x53`) sponsorship. The native
 sponsor is deployed but organizer funding is pending (locked balance
-0); no public ERC-4337 bundler exists for Atlantic, so live UserOp
-proof used direct `EntryPoint.handleOps`. These are stated up front in
+0); no public ERC-4337 bundler exists for Atlantic — op1–op5 used
+direct `EntryPoint.handleOps`, op6 proved the self-hosted bundler
+path live (bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool). QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there. These are stated up front in
 the README judge box and in `docs/LIMITATIONS.md` — a reviewer should
 penalise any place that implies otherwise, and this manual flags the
 exact boundaries in §5.
@@ -123,7 +124,7 @@ recount), the
 | `npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02` | Decision 0 (accept), offline, sends nothing | 0 |
 | `npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0` | Decision 9 (quota shortfall) with remediation | 2 |
 | `./judge-repro.sh` | PASS: quickstart + curated tests + Decision parity + claims | 0 (non-zero on any failure) |
-| `node scripts/verify-claims.mjs` | `claims: 45 pass, 0 fail (14 claims)` | 0 (1 on mismatch) |
+| `node scripts/verify-claims.mjs` | `claims: 53 pass, 0 fail (16 claims)` | 0 (1 on mismatch) |
 | `node scripts/willpay-preview-matrix.mjs` | willPay exact-edge previews, offline | 0 |
 | `python3 scripts/check_doc_claims.py` | doc-claims gate PASS (links resolve, no stale counts) | 0 (1 on stale/broken) |
 
@@ -135,7 +136,7 @@ recount), the
 |---|---|---|
 | **LIVE** | Read from Atlantic at render/query time, or a broadcast tx with a hash you can look up | Spot-check the hash / value independently |
 | **OFFLINE** | Deterministic local computation (preflight, simulation, reconciliation of recorded receipts) | Re-run the command; compare exit code and output |
-| **LOCAL / MOCK** | Proven against a local chain or mock service only (e.g. bundler transport vs a local mock bundler) | Credit the logic, not live transport |
+| **LOCAL / MOCK** | Proven against a local chain or mock service only (e.g. bundler shim §10 on anvil; the live self-hosted proof §11 is LIVE-scoped) | Credit the logic; live transport only where §11-scoped |
 | **HISTORICAL** | True at capture time, labelled with date/block (screenshots, demo-video counts, dated snapshots) | Never cite as current state |
 | **UNKNOWN** | Not read, not proven, or RPC failed — rendered as UNKNOWN, never as zero/healthy | Treat any UNKNOWN dressed as a fact as a defect |
 
@@ -144,7 +145,7 @@ recount), the
 | Proof | Primary record | Proves | Does **not** prove |
 |---|---|---|---|
 | ChallengeSponsor boundaries (exact edge, +1 wei, gas cap, zero quota, approved-then-revert) | `evidence/challenge-sponsor/KATA_EVIDENCE.md` | The guard's Decision behaviour matches the challenge contract at the wei edge, predicted before broadcast | Anything about GasPass's own paymaster |
-| Five live UserOps (op1–op5), I1 wei-exact on the four successes | README §"Deployment and live proof"; `evidence/full-stack-redeploy/HANDLEOPS_S2.md` (op5) | Validation → allowlist → reservation → real target execution → wei-exact settlement, via direct `handleOps` | Bundler transport (no public Atlantic bundler) |
+| Six live UserOps (op1–op5 direct `handleOps`, I1 wei-exact on the four successes; op6 via self-hosted bundler) + quota-unit proof op | README §"Deployment and live proof"; `evidence/full-stack-redeploy/HANDLEOPS_S2.md` (op5); `evidence/bundler-live/RESULT.md` (op6); `evidence/quota-redeploy/RESULT.md` | Validation → allowlist → reservation → real target execution → wei-exact settlement; bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool; QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there | Public bundler availability; ERC-7562 safe-mode; maximal enforcement on legacy units |
 | Scoped-authorization target/selector enforcement | `evidence/scoped-authorization-deploy/RESULT.md`; full-stack grant + op5 | A grant for target A does not authorize target B, live, on proof + full-stack units | Singleton/unit paymasters remain scope-blind (disclosed) |
 | R-23 stream bounds | `evidence/r23-closure/RESULT.md` | Closed on the latched closure unit only (streams ON there; op1 stream-settled I1, op2 pause-fallback debit exact) | Legacy/unlatched units retain the residual; streams stay OFF there |
 | Native willPay parity + lifecycle sponsor | `evidence/native-willpay-adapter/`; `evidence/native-sponsor-deploy/RESULT.md` | Decision 0/8/9 parity of the policy ledger; sponsor `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` deployed, registry cap 10 gwei, source verified | Live native sponsorship — locked balance 0, organizer funding pending (UNKNOWN) |
@@ -178,9 +179,7 @@ identities offline.
   authorization, quota/budget ledgers), `GasPassPaymaster` + library
   (declared-gas bound, validation, postOp settlement),
   `QuotaEngine` (15 hierarchical quota dimensions, reservations,
-  freeze — maximal-configuration deadlock fixed in-repo
-  2026-12-13, **not deployed**, so maximal config on the live units
-  remains advisory-only, §5.3),
+  freeze — QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there, §5.3),
   `ScopedAuthorization` (EIP-712 grants bound per operation),
   `SelfDefendingController` (rate limits, caps, circuit breaker),
   `SponsorshipReservation`, `GasPassNFT`, `GasStreamController`
@@ -189,9 +188,8 @@ identities offline.
 - **SDK** (`sdk/`, npm `gaspass-sdk`): preflight CLI,
   simulate/explain/reconcile, init/activate/execute, inspector.
   Never takes a raw private key. `execute()` needs a self-hosted
-  bundler URL — none is invented for you; it is proven end to end
-  against a local bundler shim with real on-chain receipts
-  (`docs/BUNDLER.md` §10), which is LOCAL proof, not live transport.
+  bundler URL — none is invented for you; bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool
+  (`docs/BUNDLER.md` §10 local, §11 live).
 - **Dashboard** (`app/`): read-only; LIVE/DEMO/UNKNOWN trust labels;
   the AI Intelligence screen scans Atlantic events in-browser over a
   bounded 10,000-block window (browser-local by default, compact v2
@@ -216,25 +214,24 @@ submission to:
 2. **MED-1 accepted bound.** No per-policy escrow; a compromised
    sponsor can drain its own policy's deposit. Per-policy units
    confine the blast radius; the bound is owner-accepted, not fixed.
-3. **QuotaEngine maximal config: fixed in-repo, NOT deployed.** The
+3. **QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there.** The
    15-dimension deadlock (old `check()` 105,686 > 60,000 stipend;
    first-write `consume` 243,636 > 150,000) is closed in-repo
    (2026-12-13: sentinel warm-up, reservations-never flag, measured
    stipend raises; maximal `check()` 111,476 reservation mode /
    95,532 never mode, first-write `consume` ~122k; pinned by
-   `tests/regression/QuotaMaximalConfig.t.sol`, 12 tests). The live
+   `tests/regression/QuotaMaximalConfig.t.sol`, 12 tests). Legacy
    Atlantic units predate the fix, so maximal configuration there
-   remains advisory-only / fail-closed until an owner-approved
-   redeploy. Do not credit maximal enforcement live.
-4. **No public bundler.** Live proof is direct `handleOps`.
+   remains advisory-only / fail-closed; do not credit maximal
+   enforcement on legacy/dashboard-read units — quota unit only.
+   Dashboard still reads legacy units; quota unit not dashboard-read.
+4. **No public bundler; bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool.**
    `execute()` is proven end to end (identity → estimate → reserve →
    sign → send → receipt) against a local self-hosted bundler shim
-   on anvil whose receipts are built from the real
-   `UserOperationEvent` and cross-checked on-chain
-   (`docs/BUNDLER.md` §10) — LOCAL proof. The shim is not
-   Rundler/Alto (no mempool/ERC-7562 simulation, fixed-limit
-   estimation) and refuses non-anvil chains; no live/public bundler
-   was contacted, and none exists for Atlantic to prove against.
+   on anvil (`docs/BUNDLER.md` §10, LOCAL) and live on Atlantic via
+   the loopback shim (§11, op6). The shim is not Rundler/Alto
+   (no mempool/ERC-7562 simulation, fixed-limit estimation);
+   no public bundler exists for Atlantic.
 5. **Native sponsorship not live.** Sponsor deployed, cap set,
    locked balance 0, organizer funding pending. Parity evidence
    only; funding state UNKNOWN until funded on-chain.
@@ -268,10 +265,8 @@ owner final go + live-form screenshot remain hard gates. Deadline
   Screenshots are HISTORICAL captures with date/block stated.
 - **"Streams are live."** Only on the latched R-23 closure unit.
   Everywhere else OFF, by design.
-- **"QuotaEngine enforces all 15 dimensions live."** The maximal
-  deadlock is fixed and test-pinned in-repo only; live units still
-  carry the old stipends, so maximal config there remains
-  advisory-only until a redeploy (§5.3).
+- **"QuotaEngine enforces all 15 dimensions live."** Only on the
+  quota unit: QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there (§5.3).
 - **"Native willPay is live."** Deployed and parity-proven; not
   funded, not live sponsorship (§5.5).
 - **"The dashboard is a health guarantee."** It is a read-only view;

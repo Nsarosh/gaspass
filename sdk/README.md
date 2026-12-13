@@ -22,13 +22,12 @@ against the canonical EntryPoint v0.7.0.
 > (generated from `src/index.ts`; 326 exports).
 > Repo SDK test suite **814/814** (published v0.1.29 suite was 808/808; +6 bundler execute() proof/receipt-fix tests since, unpublished) (incl. ERC-7677 paymaster RPC adapter + ERC-7769 bundler identity, `PAYMASTER_RPC.md`; EIP-5792 `wallet_sendCalls` helper + runnable paymaster RPC server example, `WALLET_SEND_CALLS.md`). Contracts are **live on Pharos Atlantic**
 > (singleton + per-policy unit + scoped-enforcement proof unit +
-> full-stack unit + R-23 closure unit (streams ON there only); 5 sponsored UserOps via direct `handleOps`, I1
-> accounting wei-exact). Hosted read-only dashboard:
+> full-stack unit + R-23 closure unit (streams ON there only) + quota unit (streams OFF); op1–op5 via direct `handleOps`, I1
+> accounting wei-exact; op6 via self-hosted bundler). Hosted read-only dashboard:
 > https://nsarosh.github.io/gaspass/ · Repo:
-> https://github.com/Nsarosh/gaspass. **Still unverified:** public
-> bundler transport (no public bundler for Atlantic; `execute()`
-> proven locally against a bundler shim with real receipts,
-> live path unproven) and live native willPay sponsorship
+> https://github.com/Nsarosh/gaspass. **Bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool.**
+> **QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there.** **Still unverified:** public
+> bundler transport (none exists) and live native willPay sponsorship
 > (registration-ready adapter in repo, organizer-gated). See
 > [Limitations](#limitations--what-is-unverified).
 
@@ -429,8 +428,8 @@ path (identity → estimate → reserve → sign → send → receipt) is
 proven locally against a self-hosted bundler shim on anvil with
 receipts built from the real `UserOperationEvent`
 (`test/bundler-execute-proof.test.ts`, `docs/BUNDLER.md` §10) — local
-evidence only; the shim is not Rundler/Alto and live Atlantic
-transport remains unproven.
+evidence; the shim is not Rundler/Alto. Live Atlantic: bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool
+(`docs/BUNDLER.md` §11).
 
 ## Example
 
@@ -523,14 +522,11 @@ from `app/`).
 
 ## Limitations — what is unverified
 
-- **Bundler transport is unverified.** No bundler is available
-  publicly for Atlantic; `GasPass.execute()`'s submit + receipt-wait
-  path has been exercised against an *unreachable* bundler (correctly
-  throwing `BundlerError`) and against a local fake bundler in tests.
-  A full UserOp round-trip through a self-hosted Rundler/Alto has not
-  been run.
-- **Live Atlantic scope is narrow.** Five sponsored UserOps were
-  submitted live via direct `handleOps`: op1 failed AA95 (diagnosed),
+- **No public bundler; bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool.** `execute()` needs a self-hosted
+  bundler URL; other bundler implementations/versions (Rundler/Alto)
+  are untested.
+- **Live Atlantic scope is narrow.** op1–op5 were submitted live via
+  direct `handleOps` (op6 via self-hosted bundler, above): op1 failed AA95 (diagnosed),
   op2/op3 succeeded as empty-batch no-ops, and op4/op5 proved real
   target calls (ReferenceApp `run(1)`, I1 wei-exact; op5 under a
   registered scoped grant on the full-stack unit). Streams are OFF
@@ -557,7 +553,7 @@ from `app/`).
   postOp floor 650,000). Production policies need tight caps measured
   against real validation costs; note the realistic QuotaEngine
   `check()` margin is 2,913 gas (57,087 / 60,000 stipend; widened from 766 in Phase 8.5.81) and the
-  maximal fully-configured QuotaEngine case is advisory-only
+  maximal fully-configured QuotaEngine case is advisory-only on legacy units (QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there)
   (documented limitation, owner decision — see
   `../SUBMISSION_README.md`).
 - **EVM on Atlantic.** Live read-only probes (Phase 8.1): PUSH0 is

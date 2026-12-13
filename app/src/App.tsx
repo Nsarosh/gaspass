@@ -594,7 +594,7 @@ function Shell() {
         live deployment; the detector feed scans live (bounded, read-only) on the Sponsor/AI
         Intelligence screens and reports UNKNOWN when unavailable, while detector-inferred D2
         episodes remain unavailable; R-23 is CLOSED on the closure unit only and OPEN-but-unarmed on legacy/dashboard-read units (streams OFF there), disclosed not hidden; MED-1 is an accepted bound
-        (B-1:1) by owner decision; the QuotaEngine maximal configuration is advisory-only on the live units (maximal deadlock fixed in-repo 2026-12-13, not deployed) and the
+        (B-1:1) by owner decision; the QuotaEngine maximal live on quota unit only (2026-12-13); advisory-only on legacy/dashboard-read units (quota unit 0x73570EC757E9d7a717E1f5B485874C8146299D2A, streams OFF; this dashboard reads legacy units) and the
         fully-configured engine is not validated live. ABIs are generated from{' '}
         <code>forge build</code> output (<code>npm run generate:abis</code>); never hand-written.
         Sponsorship rules: ARCHITECTURE.md §2.2; rejection codes: sdk/src/errors.ts.

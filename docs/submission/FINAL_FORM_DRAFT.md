@@ -28,7 +28,7 @@ preflight CLI `npx gaspass-sdk`; SDK 814/814 is the repo suite). (The demo video
 https://nsarosh.github.io/gaspass/ are already live.) Owner final go + live-form screenshot
 remain hard gates (see `SUBMISSION_DAY_RUNBOOK.md`). Current evidence
 state: Foundry 1,954/0/0, SDK 814/814, app 1,715/1,715, detector 420/420,
-intelligence 59/59, monitor 72/72, submission bundle 137 files, kata evidence pack, `./judge-repro.sh`, preflight-guard CLI,
+intelligence 59/59, monitor 72/72, submission bundle 140 files, kata evidence pack, `./judge-repro.sh`, preflight-guard CLI,
 deterministic AI Sponsorship Intelligence Suite (Risk Predictor +
 Attack Pattern Intelligence + Copilot, advisory-only, no LLM connected;
 scores are rule-based with per-signal breakdowns summing to the score,
@@ -257,8 +257,8 @@ block 34,421,761, success=true, actualGasCost 534,051 gwei, I1
 wei-exact: settled 912,122 = 262,122 + 650,000; realised 534,051 +
 unspent 378,071 = 912,122 gwei; policy ACTIVE with the single
 allowlist ReferenceApp / 0xa444f5e9; net spend 0.000598683 PHRS vs
-0.0010 cap; evidence/live-target-call/). No bundler claim — bundler
-transport remains unproven. Deviation disclosed in the evidence: the
+0.0010 cap; evidence/live-target-call/). No bundler claim for op4 (historical); op6 self-hosted bundler
+live-proven 2026-12-13 (tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`; no public bundler). Deviation disclosed in the evidence: the
 handleOps gasLimit (1,104,170) was below the declared 1,170,000 plan
 check; it succeeded.
 op5 (2026-12-12) then proved the same real target call through the
@@ -268,8 +268,7 @@ via direct handleOps (tx
 block 34,440,348, success=true, actualGasCost 680,425 gwei, I1
 wei-exact: settled 923,845 = 273,845 + 650,000 gwei;
 evidence/full-stack-redeploy/). In-scope validation passes and
-out-of-scope validation reverts live; bundler transport remains
-unproven.
+out-of-scope validation reverts live; op5 used direct handleOps (historical); op6 self-hosted bundler live-proven 2026-12-13 (tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`; no public bundler).
 
 ChallengeSponsor boundary evidence (mandatory Step 2) is executed and
 independently verified — see the transaction-hash field. It is also
@@ -330,11 +329,11 @@ Evidence also includes 35 local Foundry tests for the deployed ledger
 changes to the existing production contracts.
 
 Repo-contract hardening since the live deployments (source + tests
-only, NOT deployed live — the Atlantic units above predate it):
+only; QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there):
 QuotaEngine retroactive caps (a cap set/tightened after reserve binds
 the live reservation and its settlement), a defender foreign-policy
 guard, on-chain allowlist scope validation mirroring the SDK, and
-timelock/multisig readiness tests. Tests: SDK 814/814 (incl. 17 preflight-CLI tests, 32 bundler-transport mock tests, 23 runway-forecast, 15 ERC-7677 paymaster-RPC and 10 ERC-7769 bundler-identity tests; bundler live transport unproven), dashboard app
+timelock/multisig readiness tests. Tests: SDK 814/814 (incl. 17 preflight-CLI tests, 32 bundler-transport mock tests, 23 runway-forecast, 15 ERC-7677 paymaster-RPC and 10 ERC-7769 bundler-identity tests; bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool), dashboard app
 1,715/1,715, detector 420/420, intelligence 59/59, monitor 72/72; Foundry 1,954 passed /
 0 failed / 0 skipped (124 suites, exit 0 — fully green, incl. the 35
 native willPay adapter tests; Phase 8.5.96 fixed the former 56
@@ -477,13 +476,13 @@ Disclosed, not hidden: R-23 is CLOSED on the R-23 closure unit
 old units (streams OFF), residual on legacy/unlatched units
 (cancel/revoke cumulative loss unbounded there). The maximal
 fully-configured QuotaEngine configuration exceeds validation stipends
-and is advisory-only by owner decision; realistic configurations work
+and is advisory-only on legacy units (QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there); realistic configurations work
 (check() 57,109 / 60,000 gas). A real target call is proven live via
-direct handleOps only (bundler transport unproven); streams OFF on old units;
+direct handleOps (op1–op5 historical); bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool; streams OFF on old units;
 PostOpRevertReason
 live decoding is unproven (no live instance). There is no public ERC-4337
 bundler for Atlantic; live UserOps used direct handleOps and bundler
-transport is unverified end-to-end. The AI-screen detector feed is
+transport: bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool. The AI-screen detector feed is
 browser-local over a bounded 10,000-block window (singleton, plus unit/proof paymasters when configured,
 UNKNOWN on RPC failure/empty window; no hosted detector service);
 daemon monitor figures elsewhere remain a dated snapshot. Timelock is undeployed
@@ -511,8 +510,7 @@ block 34,439,906) with live in/out-of-scope discrimination, and op5
 (a sponsored run(1) UserOp, direct handleOps tx
 0x1e3ae6335bba1d4551dab2b80c42454fd3c2691dfa3c39d0f70fb083c7a7a6d1,
 block 34,440,348, success=true, actualGasCost 680,425 gwei, I1
-wei-exact) is proven through it — bundler transport remains
-unproven. The singleton/unit
+wei-exact) is proven through it — op5 used direct handleOps (historical); op6 self-hosted bundler live-proven 2026-12-13 (tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`; no public bundler). The singleton/unit
 deployment is unchanged and remains scope-blind. Dependency audit:
 npm audit is policy-blocked in the audit environment (unknown, not a
 pass); an OSV batch query over both lockfiles (2026-12-12, after the
@@ -559,7 +557,7 @@ Registration status:    [OWNER CONFIRMATION: registered or not; if not, register
   EIP-5792 `wallet_sendCalls` helper + runnable ERC-7677 paymaster RPC
   server example, generated SDK API reference, QuotaEngine
   retroactive-cap fix and defender/allowlist hardening (repo source
-  only, not deployed live), Slither static-analysis triage
+  only; QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there), Slither static-analysis triage
   (1 High false positive in context + 21 Medium triaged; not an
   external audit), judge-first
   README/quickstart/demo script, dashboard trust model,

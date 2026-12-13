@@ -21,12 +21,10 @@
  * checkEntitlement). The screen says so and points at the Entitlements
  * screen / the query bar's user address instead of inventing a list.
  *
- * QuotaEngine honesty: the fully-configured QuotaEngine is never fed
- * and never passes validation (advisory-only by owner decision: first-write
- * consume ~243k gas exceeds the 150k forward stipend; check()
- * 107,855 exceeds the 60k stipend). Utilization figures on this
- * screen come from the registry / paymaster reads, not from the
- * fully-configured QuotaEngine — and the screen says so. */
+ * QuotaEngine honesty: maximal is live on the quota unit only
+ * (2026-12-13, streams OFF, not dashboard-read); on legacy units it
+ * remains advisory-only (old stipends). Utilization figures here come
+ * from legacy registry / paymaster reads — and the screen says so. */
 import { useMemo, useState } from 'react';
 import { formatEther, parseEther } from 'viem';
 import type { Policy } from '../adapter';
@@ -244,9 +242,9 @@ export function Policies({ adapter, query, refreshTick }: ScreenProps) {
                     <dt>User tx count</dt><dd className="num">{quota.data.userTxCount.toString()} sponsored tx(s)</dd>
                   </dl>
                   <p className="secondary text-125 mt-5">
-                    Utilization comes from the registry / paymaster reads — NOT from the
-                    fully-configured QuotaEngine, which is never fed and never passes
-                    validation (see the note below).
+                    Utilization comes from the legacy registry / paymaster reads — NOT from
+                    the maximal QuotaEngine (live on the quota unit only, not dashboard-read;
+                    advisory-only on these legacy units; see the note below).
                   </p>
                 </>
               ) : (
@@ -402,11 +400,11 @@ export function Policies({ adapter, query, refreshTick }: ScreenProps) {
               <div className="divider" />
               <h2 className="subhead">QuotaEngine status</h2>
               <p className="secondary text-135">
-                <Badge tone="warning">Advisory-only · not validated</Badge>{' '}
-                By owner decision the QuotaEngine is advisory-only. The fully-configured engine
-                is never fed and never passes validation (first-write consume ~243k gas exceeds
-                the 150k forward stipend; <code className="mono">check()</code> 107,855 exceeds
-                the 60k stipend). It is not presented as live or validated anywhere on this screen.
+                <Badge tone="warning">Maximal live on quota unit only · advisory-only here</Badge>{' '}
+                QuotaEngine maximal live on quota unit only (2026-12-13); advisory-only on legacy/dashboard-read units (quota unit 0x73570EC757E9d7a717E1f5B485874C8146299D2A, streams OFF, proof success, consumed
+                1,018,738,000,000,000 wei; evidence/quota-redeploy/RESULT.md). On the legacy
+                units this screen reads, the maximal engine is never fed and never passes
+                validation (old stipends).
               </p>
             </Card>
           </div>

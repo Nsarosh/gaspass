@@ -76,7 +76,7 @@ wallet, no signing, no transactions.
 - **R-23 CLOSED on the R-23 closure unit** (2026-12-12, latch on,
   streams ON there only); OPEN-but-unarmed on old units, residual on
   legacy/unlatched units (cumulative loss unbounded there).
-- **QuotaEngine maximal case fixed in-repo, not deployed** (2026-12-13; live units advisory-only for maximal config):
+- **QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there** (2026-12-13; legacy units advisory-only for maximal config):
   maximal configuration deadlocks against the gas stipends — documented,
   pinned by test; realistic configurations work.
 - **Detector feed scope**: the AI Intelligence screen scans live

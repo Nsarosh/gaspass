@@ -110,7 +110,7 @@ export const JUDGE_STEPS: readonly JudgeStep[] = [
     detail:
       'docs/LIMITATIONS.md and docs/EVALUATOR_CHECKLIST.md map every claim to its evidence file, hash, or command.',
     notProven:
-      'No production-ready claim: R-23 closed on the closure unit only (legacy OPEN-unarmed), streams OFF on dashboard-read units, QuotaEngine advisory-only on live units (fix in-repo, not deployed), detector feed browser-local/bounded on Sponsor/AI screens only (no hosted backend/indexer/background monitor; D2 episodes unavailable), agent audits only.',
+      'No production-ready claim: R-23 closed on the closure unit only (legacy OPEN-unarmed), streams OFF on dashboard-read units, QuotaEngine maximal live on quota unit only (2026-12-13); advisory-only on legacy/dashboard-read units, detector feed browser-local/bounded on Sponsor/AI screens only (no hosted backend/indexer/background monitor; D2 episodes unavailable), agent audits only.',
     href: `${REPO}/docs/LIMITATIONS.md`,
     linkLabel: 'LIMITATIONS.md',
     external: true,
@@ -133,14 +133,14 @@ export const LIMITATIONS_SUMMARY: readonly LimitationRow[] = [
     detail: 'Streams are ON only on the R-23 closure unit; the singleton/unit/proof units this dashboard reads keep streams OFF and settle from base quota.',
   },
   {
-    title: 'QuotaEngine advisory-only on live units',
+    title: 'QuotaEngine maximal live on quota unit only; advisory-only on legacy units',
     detail:
-      'Maximal deadlock maximal deadlock fixed in-repo 2026-12-13, not deployed; on live units the fully-configured engine is not validated in the validation path (old gas stipends); quota figures come from registry/paymaster reads.',
+      'Maximal live on quota unit only (0x73570EC757E9d7a717E1f5B485874C8146299D2A, 2026-12-13, streams OFF, proof success, consumed 1,018,738,000,000,000 wei); on legacy/dashboard-read units the maximal engine remains advisory-only (old gas stipends); quota figures come from legacy registry/paymaster reads.',
   },
   {
-    title: 'No indexer, no bundler claim',
+    title: 'No indexer; bundler self-hosted only',
     detail:
-      'Only the five verified live UserOps are stated as history; op4/op5 used direct handleOps (bundler unproven).',
+      'op1–op5 are stated as direct-handleOps history (bundler unproven for those ops); op6 (2026-12-13) proved the self-hosted bundler path live (bundle tx 0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c, success=true, sender spent 0; no public bundler).',
   },
   {
     title: 'Detector feed is browser-local and bounded',

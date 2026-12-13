@@ -76,7 +76,7 @@ stipends (`check()` 105,686 > 60,000 gas); that deadlock is **fixed
 in-repo (2026-12-13, sentinel warm-up + reservations-never flag +
 measured stipend raises, maximal `check()` 111,476/95,532) but not
 deployed**, so maximal config on the live units remains
-advisory-only until an owner-approved redeploy — a documented
+advisory-only on legacy units (QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there) — a documented
 limitation, not a hidden one. Realistic configurations work live.
 Five testnet topologies are deployed (singleton, per-policy unit,
 scoped proof unit, full-stack unit, latched R-23 closure unit;
@@ -207,7 +207,7 @@ full; the open limitations below (R-23, QuotaEngine, MED-1 bound)
 stand exactly as before. The other suites are green as measured:
 SDK **814/814**, dashboard app **1,715/1,715**, detector **420/420**,
 intelligence **59/59**, monitor **72/72** (provenance and commands: `README.md` "Test
-evidence", `docs/QUICKSTART.md` §3). The submission bundle is 137
+evidence", `docs/QUICKSTART.md` §3). The submission bundle is 140
 files (`submission-bundle/MANIFEST.md`).
 
 ## What are the limitations?
@@ -216,27 +216,26 @@ Disclosed, not hidden (full list: `README.md` "Limitations",
 `SUBMISSION_README.md` "Honest limitations"):
 
 - **R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`.**
-- **QuotaEngine maximal case fixed in-repo, not deployed**
+- **QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there**
   (2026-12-13): maximal configuration deadlocked against the old
   validation stipends live; the fix is test-pinned in-repo, live
-  units remain advisory-only for maximal config until redeploy.
+  legacy/dashboard-read units remain advisory-only for maximal config; quota unit only (above).
 - **MED-1** is bounded, not eliminated: the B-1:1 unit topology
   confines a compromised sponsor to its own policy's deposit
   (owner-accepted bound).
-- **Real target call proven live via direct `handleOps` only**
-  (2026-12-11, ReferenceApp `run(1)` through the unit paymaster,
-  I1 wei-exact; `evidence/live-target-call/`); earlier live ops were
-  empty-batch no-ops and bundler live transport remains unproven
-  (local-shim proven with real receipts, `docs/BUNDLER.md` §10; Gap 3 taxonomy/backoff local/mock). **Streams OFF on old units**; stream-settled I1 is proven live on the closure unit only, and is
+- **Real target call proven live via direct `handleOps`** (op4/op5,
+  historical labels unchanged; 2026-12-11, ReferenceApp `run(1)`
+  through the unit paymaster, I1 wei-exact;
+  `evidence/live-target-call/`); earlier live ops were empty-batch
+  no-ops. Bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool (`docs/BUNDLER.md` §10 local, §11 live). **Streams OFF on old units**; stream-settled I1 is proven live on the closure unit only, and is
   proven locally (wei-exact, Gap 2); that live proof is scoped to the
   closure unit only and does not extend to unlatched units.
   `PostOpRevertReason` live decoding unproven (no live instance
   exists).
-- **No public bundler** for Atlantic; bundler transport is
-  local-proven only (execute() vs local shim with real receipts, §10; SDK error taxonomy + receipt-poll backoff vs local mock,
-  32 tests over a local mock bundler, `docs/BUNDLER.md` §9) and
-  unverified live end-to-end (live UserOps used direct `handleOps`);
-  safe-mode bundling needs a Debug-API RPC the public endpoint lacks.
+- **No public bundler** for Atlantic; bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool
+  (§10 local shim, §11 live; SDK error taxonomy + receipt-poll
+  backoff vs local mock, `docs/BUNDLER.md` §9); safe-mode bundling
+  needs a Debug-API RPC the public endpoint lacks.
 - **Detector feed browser-local, monitor snapshot dated**: the AI
   screen scans a bounded 10,000-block window in-browser (singleton, plus
   unit/proof paymasters when configured)

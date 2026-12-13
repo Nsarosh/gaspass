@@ -82,5 +82,21 @@ check('demo v8 uploaded (167s, release/asset/bytes/sha256), recording counts at 
   demoClaim.demo.currentFoundry === '1954/0/0' &&
   demoClaim.demo.currentSdk === '814/814' &&
   demoClaim.demo.currentApp === '1715/1715');
+// 2026-12-13: op6 self-hosted bundler + quota-unit maximal (scoped claims).
+const op6 = claims.claims.find(c => c.id === 'op6-live-bundler');
+check('op6 outcome states self-hosted + no public bundler scope',
+  !!op6 && /self-hosted/.test(op6.outcome) && /no public bundler/.test(op6.outcome) &&
+  /no ERC-7562/.test(op6.outcome));
+check('op6 wei: deposit delta = actualGasCost, sender delta 0',
+  !!op6 && BigInt(op6.wei.depositBeforeWei) - BigInt(op6.wei.depositAfterWei) ===
+    BigInt(op6.wei.actualGasCostWei) && op6.wei.senderDeltaWei === '0');
+const quota = claims.claims.find(c => c.id === 'quota-unit-maximal-live');
+check('quota outcome states quota-unit-only + legacy advisory scope',
+  !!quota && /quota unit only/.test(quota.outcome) && /Legacy units unchanged/.test(quota.outcome) &&
+  /advisory-only there/.test(quota.outcome) && /streams OFF/.test(quota.outcome));
+check('quota wei: deposit delta = actualGasCost, consumed > actualGasCost (settled incl. reserve)',
+  !!quota && BigInt(quota.wei.depositBeforeWei) - BigInt(quota.wei.depositAfterWei) ===
+    BigInt(quota.wei.actualGasCostWei) &&
+  BigInt(quota.wei.consumedWei) > BigInt(quota.wei.actualGasCostWei));
 console.log(`claims: ${pass} pass, ${fail} fail (${claims.claims.length} claims)`);
 process.exit(fail ? 1 : 0);

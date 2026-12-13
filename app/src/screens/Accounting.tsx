@@ -13,9 +13,8 @@
  *   With no indexer no fuller history is stated here — the screen
  *   says so instead of inventing rows; the Sponsor/AI detector feed
  *   does not refresh this ledger.
- * - The fully-configured QuotaEngine is never fed / never validated
- *   (advisory-only by owner decision) and is stated as a limitation, not
- *   presented as live.
+ * - Maximal QuotaEngine is live on the quota unit only (2026-12-13);
+ *   on the legacy units this screen reads it remains advisory-only.
  * - PostOpRevertReason decoding is NOT proven live (no live instance).
  *
  * ROUTE PROPOSAL for Sergeant 1 (owns App.tsx / Layout.tsx):
@@ -101,7 +100,7 @@ export function Accounting({ adapter, query, refreshTick }: ScreenProps) {
       <SnapshotBanner title="Live evidence, not a live feed">
         Every record below is measured live data from {LIVE_EVIDENCE_SOURCE}. The verification
         statuses are computed from the values in each row (bigint, wei-exact) — none is a hardcoded
-        PASS. The dated verified record (2026-12-11/12) contains five live UserOps (op1–op5; op4/op5 are real ReferenceApp run(1) target calls via direct handleOps, bundler unproven); with no indexer, no fuller history is stated here, and the browser-local detector feed on Sponsor/AI Intelligence does not refresh this ledger.
+        PASS. The dated verified ledger (2026-12-11/12) contains op1–op5 (direct handleOps, historical labels); op6 (self-hosted bundler, 2026-12-13, tx 0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c) and the quota-unit proof are cited in evidence, not this ledger. With no indexer, no fuller history is stated here.
       </SnapshotBanner>
 
       <div className="section-head"><h2>I1 reconciliation ledger</h2><span className="section-sub">Computed in bigint, wei-exact — never a hardcoded PASS</span></div>
@@ -280,7 +279,7 @@ export function Accounting({ adapter, query, refreshTick }: ScreenProps) {
 
       <div className="grid cols-2 section-gap">
         <Card>
-          <CardHead title={OPEN_LIMITATIONS.quotaEngine.title} sub="Do not present as live or validated" />
+          <CardHead title={OPEN_LIMITATIONS.quotaEngine.title} sub="Live on quota unit only; advisory-only on dashboard-read legacy units" />
           <p className="mb-0">{OPEN_LIMITATIONS.quotaEngine.body}</p>
         </Card>
         <Card>

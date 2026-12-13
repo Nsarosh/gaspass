@@ -28,9 +28,12 @@ tree; they are listed so every claim can be traced to its source.
 | `reports/FINAL_COMPETITIVE_AUDIT.md`, `reports/DAILY_PROGRESS.md` | Phase 8.5.86 competitive audit + Sessions 1–4 daily progress |
 | `docs/PHAROS_COMPATIBILITY.md` | Compatibility research, corrected 8.5.87: ChallengeSponsor requirement is real (see its correction banner) |
 | `docs/EVALUATOR_CHECKLIST.md` | Criterion-by-criterion evidence map + 5-minute judge path (Phase 8.5.97) |
-| `docs/LIMITATIONS.md` | One-page limitations: impact / mitigation / why the submitted configuration stands (incl. R-23 closed-scoped, QuotaEngine maximal fixed in-repo/not deployed, native adapter deployed parity-only, target call direct-handleOps only) |
+| `docs/LIMITATIONS.md` | One-page limitations: impact / mitigation / why the submitted configuration stands (incl. R-23 closed-scoped, QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there, native adapter deployed parity-only, target call direct-handleOps only) |
 | `docs/FAQ.md` | Evaluator FAQ (demo v8 release, counts, limitations, deadline status) |
-| `evidence/claims.json` + `scripts/verify-claims.mjs` | Prediction→receipt→wei reframing of existing kata/op evidence (14 claims, offline verifier, honest native boundary) |
+| `evidence/claims.json` + `scripts/verify-claims.mjs` | Prediction→receipt→wei reframing of existing kata/op evidence (16 claims, offline verifier, honest native boundary) |
+| `evidence/bundler-live/RESULT.md` | Live self-hosted bundler proof 2026-12-13: bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool |
+| `evidence/quota-redeploy/RESULT.md` | QuotaEngine maximal redeploy 2026-12-13: QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there |
+| `deployments/atlantic-quota-unit.json` | Quota unit deployment record (paymaster `0x73570EC757E9d7a717E1f5B485874C8146299D2A`, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, streams OFF) |
 | `docs/WILLPAY_PREVIEW_MATRIX.md` + `scripts/willpay-preview-matrix.mjs` | Exact-edge eth_call preview matrix for deployed willPay ledger (offline re-derivation; --rpc read-only) |
 | `docs/FAIRNESS_PARALLEL_SAFETY.md` | Per-policy isolation bound + storage-keying parallel-safety note (evidence-backed) |
 | `judge-repro.sh` + `sdk/PREFLIGHT_CLI.md` | One-command judge reproduction (quickstart + curated tests + Decision parity, PASS/FAIL verdict) and preflight-guard CLI reference (Phase 8.5.97) |
@@ -138,7 +141,7 @@ Phase 8.5.97 / 8.5.96 / 8.5.89 states)
   failures + 2 skips (21 test-rig setup, 35 outdated expectations,
   0 contract bugs; changes only under `tests/`).
 - SDK `npm test` (vitest): **814/814** (2026-12-12; recount in
-  `SUBMISSION_PROOF.md` §6; bundler live transport unproven), exit 0;
+  `SUBMISSION_PROOF.md` §6; bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool), exit 0;
   `typecheck`, `typecheck:examples`, `example:quickstart`, and build
   exit 0.
 - Detector Python: **420/420** (`detector/tests`), intelligence
@@ -149,7 +152,7 @@ Phase 8.5.97 / 8.5.96 / 8.5.89 states)
 - Hardening (8.5.84, agent audit — not independent external): **42
   findings, 34 fixed, 0 CRITICAL / 5 HIGH**; one mitigated with harness
   deferred, seven deferred/informational. MED-1 B-1:1 accepted and
-  QuotaEngine maximal fix is in-repo only, not deployed (live advisory-only). Realistic
+  QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there. Realistic
   `check()` **57,109 gas / 2,891 margin**. R-23 CLOSED on the closure unit only (legacy residual). Ship gates
   last re-evaluated 8.5.80: **5 PASS / 3 PARTIAL / 0 OPEN**; readiness
   then **6 PASS / 0 FAIL / 3 PARTIAL / 2 PASS-with-note** (not re-scored

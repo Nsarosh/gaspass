@@ -270,7 +270,7 @@ export function buildProofReport(generatedAtIso: string): ProofReport {
       'Streams are OFF on the dashboard-read live units; streams are ON only on the latched R-23 closure unit.',
       'R-23 is CLOSED on the closure unit only and OPEN-but-unarmed on legacy units; disclosed, not hidden.',
       'MED-1 is an accepted bound (B-1:1) by owner decision, not a fix.',
-      'QuotaEngine maximal configuration is advisory-only on live units (maximal deadlock fixed in-repo 2026-12-13, not deployed); the fully-configured engine is not validated live.',
+      'QuotaEngine maximal live on quota unit only (2026-12-13); advisory-only on legacy/dashboard-read units (quota unit 0x73570EC757E9d7a717E1f5B485874C8146299D2A, proof success, consumed 1,018,738,000,000,000 wei); not validated maximally on legacy units.',
       'No public ERC-4337 bundler exists for Pharos Atlantic; live ops used direct EntryPoint.handleOps.',
       'PostOpRevertReason live decoding has no live instance and is not claimed.',
       'This export performs no chain read; verify hashes on the explorer before acting on them.',

@@ -1,5 +1,65 @@
 # CHANGELOG — GasPass
 
+## Live bundler + QuotaEngine quota unit 2026-12-13 (docs integration)
+
+- Bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool. Reserve tx
+  `0x9209836d570806a0a3c6632c0e6d0bbaa6beca3870aa8a41c3bf6eb801c782ee`,
+  userOpHash `0x388ce2bb19e5bb156f6fc02c9942c1a23df68fb07db9384b8ddc8f97e34e744e`,
+  paymaster `0xE99EBb90b55cCD63dE0C5e9942809C388f8d81B7`. Scope: self-hosted
+  loopback shim only — not a public bundler, no ERC-7562/mempool.
+- QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there. Legacy units unchanged/advisory-only for maximal config;
+  dashboard still reads legacy units. No external audit, no real
+  screen-reader session, native sponsor locked balance 0 / organizer
+  funding pending — unchanged. Claims 53/53 (16 claims). Bundle 140 files.
+  No submit/email/push in this pass.
+
+## Integration 2026-12-13: bundler proof + reviewer manual/quota/detector + audit substitute
+
+- Merged `bundler-proof-s1-20261213` (`66195da`), `reviewer-manual-20261213`
+  (`828d1bc`, incl. `15537b4`) and `audit-substitute-s3-20261213`
+  (`fe6750d`) into `main`. The two competing `docs/REVIEWER_MANUAL.md`
+  versions were resolved into one manual (reviewer structure + audit
+  honest labels/demo-reading graft), synced to post-merge truth:
+  QuotaEngine maximal deadlock fixed in-repo, **not deployed** (live
+  units advisory-only for maximal config); bundler `execute()` LOCAL
+  shim proof with real receipts, live transport unproven, no public
+  Atlantic bundler; detector browser-local by default with optional
+  operator indexer seam, none hosted; no external audit, no real
+  screen-reader session (axe + keyboard audits only).
+- Counts re-measured at integration: **Foundry 1,954/0/0 (124 suites),
+  SDK 814/814, app 1,715/1,715 (29 suites)**, detector 420/420,
+  intelligence 59/59, monitor 72/72, claims 45/45. Demo v8 counts stay
+  recording-time (HEAD `23c0949`: 1,942/808/1,696). Judge docs, form
+  draft, claims, dashboard proof data and bundle mirrors swept;
+  manifest rows regenerated. No deploy/spend/submit/email in this pass.
+
+## Bundler execute() proof + receipt bug fix (2026-12-13)
+
+- **`execute()` proven end to end locally:** new self-hosted bundler
+  shim (`sdk/test/fixtures/local-bundler.ts`, real HTTP JSON-RPC on
+  127.0.0.1, anvil-only) serving identity/estimate/send/receipt/
+  by-hash; send simulates `handleOps` (validation failure refused
+  `-32501` + revert data), submits the real bundle, and builds the
+  receipt from the mined `UserOperationEvent` — no synthesized
+  fields. `sdk/test/bundler-execute-proof.test.ts` (+5 tests) runs
+  `execute()` without explicit gas limits (estimate branch), lands
+  nonce 0+1, cross-checks cost/settlement/reservation on-chain, and
+  pins typed send-time rejection. Scope: shim is not Rundler/Alto
+  (no mempool/ERC-7562, fixed-limit estimation); live Atlantic
+  bundler transport remains unproven (`docs/BUNDLER.md` §10).
+- **Bug found by that proof, fixed:** the SDK refused genuine
+  bundler receipts whose `actualGasUsed` exceeds the bundle tx
+  `gasUsed` — normal when `preVerificationGas` is material
+  (measured 870,886 vs 758,594), since it is charged, never
+  executed. Against an honest bundler `execute()` would have polled
+  a landed op until timeout; the inline fake bundlers' synthesized
+  receipts had masked it. Check removed; regression pin added.
+- **README first-impression fix:** demo-currency paragraph said
+  current demo v7 / npm v0.1.5, contradicting the v8 judge box —
+  corrected to v8 / v0.1.29 with recording-time counts labelled.
+- SDK suite **814/814** (44 files; was 808/808). No
+  spend/deploy/wallet/push in this pass.
+
 ## A-Z audit S2 retry: code fixes (2026-12-13)
 
 - **Attack Replay orphan closed:** Security Center tabs are now

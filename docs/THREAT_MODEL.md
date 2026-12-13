@@ -19,7 +19,7 @@ off-chain detector/monitor with a deterministic (non-LLM) intelligence layer.
 | EntryPoint v0.7 (`0x0000000071727De22E5E9d8BAf0edAc6f37da032`) | Canonical, immutable; only caller of `validatePaymasterUserOp`/`postOp` | Total: forged validation/settlement. Out of scope; address is pinned in config/deploy gate |
 | `GasPassPaymaster` (23,520 B, EIP-170 margin 1,056 B) | Owner key honest; guardian pause-only | Owner can rewire registry/defender/stream/reservation pointers, withdraw deposit/stake/native balance, pause. Owner compromise ≈ total loss of that paymaster's funds |
 | `GasPassRegistry` (17,213 B) | `DEFAULT_ADMIN_ROLE` + sponsor roles honest per policy | Admin can rewire scoped-auth/quota-engine pointers; a sponsor controls only its own policies (MED-1 accepted bound B-1:1: a compromised sponsor can drain only its own policy's deposit) |
-| `QuotaEngine` (23,764 B, margin 812 B) | Admin + consumer/reserver roles | Maximal-configuration deadlock **fixed in-repo (2026-12-13), not deployed**; on live units the fully-configured case remains **advisory-only** — do not treat it as a hard cap there until redeploy |
+| `QuotaEngine` (23,764 B, margin 812 B) | Admin + consumer/reserver roles | Maximal-configuration deadlock **live on quota unit only (2026-12-13); legacy advisory-only**; on legacy units the fully-configured case remains **advisory-only** — do not treat it as a hard cap there; QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there |
 | `ScopedAuthorization` | Sponsor signing key; admin can revoke any grant | See §4 T-04: target/selector scope enforced at registration **and per operation** (2026-12-11 fix), live with registered grant on the minimal proof unit (registry `0x45fE53C26ded609f1F8d240270d303e99555096e`) and in the full-stack unit (registry `0x229470a14bb09BBc1f8830D8F1a1E5713fF47878`, grant registered 2026-12-12, op5 direct-`handleOps` proof, bundler unproven); singleton/unit unchanged and scope-blind |
 | `GasStreamController` / streams | Owner-only stream lifecycle | **Streams ON only on the latched R-23 closure unit; OFF on old units.** Enabling streams on an unlatched/legacy unit arms the unbounded-loss residual |
 | `SponsorshipReservation` | Owner-set reservers; settle only via paymaster path | Reservation griefing can lock quota until expiry/release |
@@ -228,7 +228,7 @@ mainnet or streams-on deployment.
   ledgers (quota depletes no slower than deposit).
 - Remaining risk: policies without mandatory reservation race within
   `(N-1) × maxSpendPerTx` (documented decision); QuotaEngine
-  fully-configured case advisory-only; reservation squatting until TTL.
+  fully-configured case advisory-only on legacy units (maximal live on quota unit only); reservation squatting until TTL.
 - Recommended mitigation: default new policies to mandatory reservation in
   SDK/templates; disclose advisory-only QuotaEngine configuration wherever
   caps are displayed.
@@ -507,7 +507,7 @@ mainnet or streams-on deployment.
    re-document/disclose).
 3. **MED-1 B-1:1 accepted** — compromised sponsor drains only its own
    policy deposit.
-4. **QuotaEngine fully-configured advisory-only** — not a hard cap in that
+4. **QuotaEngine fully-configured advisory-only on legacy units** (QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there) — not a hard cap in that
    configuration.
 5. **Single-key owner/admin** — no multisig/timelock deployed.
 6. **willPay operator fully trusted** — no on-chain binding of consumption/

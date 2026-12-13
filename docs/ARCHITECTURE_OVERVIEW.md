@@ -128,8 +128,7 @@ decision for MED-1, see `SUBMISSION_README.md`).
   dimensions with reservations and freeze on top of the base ledgers.
   The maximal fully-configured configuration exceeds the validation
   stipends on the live units; the deadlock is **fixed in-repo
-  (2026-12-13) but not deployed**, so maximal config live remains
-  advisory-only (documented
+  (2026-12-13); QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there (documented
   limitation); realistic configurations work end-to-end
   (`check()` 57,109 / 60,000 gas).
 - **Scoped authorization:** EIP-712 `ScopedAuthorization` binds an
@@ -182,7 +181,7 @@ runs both in one command.
   It never takes a raw private key. There is **no public bundler** for
   Atlantic: `execute()` submits through a self-hosted bundler the
   operator runs (`docs/BUNDLER.md`); live UserOps were submitted via
-  direct `handleOps`. Bundler transport is unverified end-to-end.
+  direct `handleOps`. Bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool.
 - **Dashboard** (`app/`): read-only. Sponsor Intelligence, policy
   engine + simulator panel, proof/evidence screens. Trust model:
   environment, RPC connection, configured-address check, and the

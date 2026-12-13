@@ -134,6 +134,11 @@ STALE = [
     "SDK 814/814, app 1,696",         # current app is 1,715/1,715 (detectorFeed +19, 2026-12-13)
     "1,942 passed",                   # current Foundry is 1,954 passed (2026-12-13)
     "docs now cite 1,696",            # docs cite 1,715 (2026-12-13 integration recount)
+    "137 files",                      # bundle is 140 files (bundler-live + quota-redeploy evidence + quota deployment, 2026-12-13)
+    "claims: 45 pass",                # claims 53 pass / 16 claims (op6 + quota, 2026-12-13)
+    "bundler transport remains unproven",  # live-proven self-hosted 2026-12-13 (op6); historical op labels reworded
+    "bundler live transport unproven",     # ditto
+    "QuotaEngine maximal case fixed in-repo, not deployed",  # maximal live on quota unit only 2026-12-13
 ]
 
 # R-23 token is judge-doc only: dated bundle evidence records legitimately

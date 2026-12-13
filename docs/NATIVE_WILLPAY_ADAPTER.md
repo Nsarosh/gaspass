@@ -200,7 +200,7 @@ forge test   # full suite
   the local codes must be reconciled against it.
 - **No expiry/windows/rate limits** in this thin adapter (QuotaEngine's
   15 dimensions remain the ERC-4337-side depth; the fully-configured
-  QuotaEngine case stays advisory-only by owner decision). Per-user
+  QuotaEngine case stays advisory-only on legacy units; QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there). Per-user
   budgets here are simple remaining balances.
 - **R-23 is CLOSED on the closure unit only** (legacy/unlatched
   residual stands; see `docs/LIMITATIONS.md` item 1) and is

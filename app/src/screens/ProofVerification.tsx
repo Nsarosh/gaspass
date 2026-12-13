@@ -91,7 +91,7 @@ const TAB_INTRO: Record<TabId, string> = {
  * state (implemented is not deployed, historical is not live). */
 const EVIDENCE_STATES: { state: string; tone: 'success' | 'info' | 'warning' | 'danger' | 'neutral'; meaning: string; where: string; tab: TabId }[] = [
   { state: 'Verified', tone: 'success', meaning: 'Deployed on Atlantic and checked: contract addresses, the 5 live UserOps, VerifyDeployment 24 pass / 0 fail / 0 warnings.', where: 'Deployment · Live UserOps · Verification', tab: 'deployment' },
-  { state: 'Implemented, not deployed', tone: 'info', meaning: 'Built and tested locally, with no Atlantic deployment: GasStreamController (streams OFF), TrustRegistry, QuotaEngine, ScopedAuthorization.', where: 'Deployment (Not deployed rows) · Tests & gas', tab: 'tests' },
+  { state: 'Implemented, not deployed', tone: 'info', meaning: 'Built and tested locally, with no Atlantic deployment in that form: GasStreamController (streams OFF on dashboard-read units), TrustRegistry. (QuotaEngine maximal is live on the quota unit only, 2026-12-13; ScopedAuthorization is live on proof/full-stack/quota units.)', where: 'Deployment (Not deployed rows) · Tests & gas', tab: 'tests' },
   { state: 'Historical', tone: 'neutral', meaning: 'True at a pinned moment, not current state: the monitor snapshot (block 34,357,252, 2026-12-11 ~04:04 Dhaka).', where: 'Live UserOps (snapshot card)', tab: 'userops' },
   { state: 'Limited / accepted bound', tone: 'warning', meaning: 'Works within a disclosed bound: MED-1 (B-1:1, owner decision), no public bundler or indexer, fully-configured QuotaEngine stipend overflows.', where: 'Open limitations', tab: 'limitations' },
   { state: 'Unavailable / not proven', tone: 'danger', meaning: 'No evidence exists yet: D-6 NOT PROVEN, D-3 REFUTED, live PostOpRevertReason decoding, detector-inferred D2 episodes.', where: 'Verification (D-1–D-10) · Open limitations', tab: 'verification' },
@@ -195,7 +195,7 @@ export function ProofVerification() {
     { label: 'postOp (no reservation)', gas: GAS_BENCHMARKS.postOpNoReservation },
     { label: 'markValidated', gas: GAS_BENCHMARKS.markValidated },
     { label: 'settle (direct)', gas: GAS_BENCHMARKS.settleDirect },
-    { label: 'QuotaEngine check() — fully configured (live units, old stipends)', gas: GAS_BENCHMARKS.engineCheckFullyConfigured, over: true, note: 'Does NOT fit the live 60k stipend; maximal deadlock fixed in-repo 2026-12-13 (check 111,476/95,532 under raised stipends), not deployed — see Open limitations' },
+    { label: 'QuotaEngine check() — fully configured (live units, old stipends)', gas: GAS_BENCHMARKS.engineCheckFullyConfigured, over: true, note: 'Does NOT fit legacy 60k stipend; maximal live on quota unit only 2026-12-13 (check 111,476/95,532 under raised stipends); legacy advisory-only — see Open limitations' },
     { label: 'QuotaEngine check() — realistic', gas: GAS_BENCHMARKS.engineCheckRealistic, note: 'Fits (2,891 margin)' },
     { label: 'QuotaEngine consume() — fully configured, first write', gas: GAS_BENCHMARKS.engineConsumeFullyConfiguredFirstWrite, over: true, note: 'Exceeds the 150k forward stipend — see Open limitations' },
     { label: 'QuotaEngine consume() — realistic', gas: GAS_BENCHMARKS.engineConsumeRealistic, note: 'Fits the 150k forward stipend' },
@@ -348,7 +348,7 @@ export function ProofVerification() {
               <GasPassNetworkDiagram provenance={RECORD_PROV} />
               <p className="secondary" style={{ fontSize: 12.5, marginTop: 8 }}>
                 Live account <code className="mono">{LIVE_ADDRESSES.liveAccount.slice(0, 8)}…{LIVE_ADDRESSES.liveAccount.slice(-4)}</code>{' '}
-                submitted the five live UserOps through EntryPoint v0.7 (direct handleOps; bundler unproven).
+                submitted op1–op5 through EntryPoint v0.7 (direct handleOps, historical) and op6 via self-hosted bundler (2026-12-13, tx 0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c; no public bundler).
               </p>
             </Card>
           </div>

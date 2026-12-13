@@ -36,7 +36,7 @@ export const SDK_CORE_FUNCTIONS: readonly SdkFunction[] = [
     module: 'client.ts',
     signature: 'GasPass.init({ walletClient, policyId, accountAddress, sponsorshipProvider })',
     description:
-      'Create the client. sponsorshipProvider must carry the URL of a self-hosted bundler (Rundler/Alto) — there is no public bundler for Pharos Atlantic; the SDK never claims otherwise.',
+      'Create the client. sponsorshipProvider must carry the URL of a self-hosted bundler — there is no public bundler for Pharos Atlantic (self-hosted transport live-proven 2026-12-13, op6 tx 0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c); the SDK never claims otherwise.',
   },
   {
     name: 'gasPass.activate',
