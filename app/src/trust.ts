@@ -206,15 +206,35 @@ export interface Provenance {
   lastSync?: string;
   /** Why unavailable (required reading when kind==='unavailable'). */
   reason?: string;
+  /**
+   * Dated point-in-time record (only meaningful with kind 'record'):
+   * the source tag reads HISTORICAL instead of VERIFIED RECORD, so a
+   * dated snapshot can never share the treatment of a current
+   * verified record. Additive — omitting it keeps prior semantics.
+   */
+  historical?: boolean;
 }
 
+/**
+ * Source-tag labels (Taostats-quality transform §6.4): one short tag
+ * per provenance kind, identical on every screen. Semantics are
+ * unchanged from the kinds they rename — 'estimate' is a computed
+ * derivation (its detail still says projection/derivation, never a
+ * measurement) and 'unavailable' is UNKNOWN, never zero.
+ */
 export const PROVENANCE_LABEL: Record<ProvenanceKind, string> = {
-  onchain: 'On-chain read',
-  record: 'Verified record',
-  demo: 'Sample data',
-  estimate: 'Estimate',
-  unavailable: 'Unavailable',
+  onchain: 'LIVE READ',
+  record: 'VERIFIED RECORD',
+  demo: 'DEMO SAMPLE',
+  estimate: 'COMPUTED',
+  unavailable: 'UNKNOWN',
 };
+
+/** Tag label for a full Provenance (HISTORICAL variant included). */
+export function provenanceTagLabel(p: Provenance): string {
+  if (p.kind === 'record' && p.historical) return 'HISTORICAL';
+  return PROVENANCE_LABEL[p.kind];
+}
 
 /** Build a Provenance from a legacy source kind plus optional detail. */
 export function provenanceForSource(

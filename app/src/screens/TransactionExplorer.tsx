@@ -30,6 +30,29 @@ import { REJECTION_REASONS } from '../rejections';
 import { explainRejectionCode } from '../quotaExplainability';
 import { QuotaExplanationPanel } from '../components/QuotaExplanation';
 import { ProvenanceLine } from '../components/TrustStatus';
+import {
+  ColumnPicker, RankCell, SortableTh, TableToolbar, UnitToggle, UnknownCell,
+  formatAmountWei, useAmountUnit, usePersistedColumns, type ColumnDef,
+} from '../components/dataTable';
+
+const TX_COLUMNS: ColumnDef[] = [
+  { id: 'rank', label: '#', locked: true },
+  { id: 'hash', label: 'UserOp hash', locked: true },
+  { id: 'sender', label: 'Sender' },
+  { id: 'status', label: 'Status' },
+  { id: 'validation', label: 'Validation gas' },
+  { id: 'postop', label: 'postOp gas' },
+  { id: 'cost', label: 'Sponsor cost', locked: true },
+  { id: 'rejection', label: 'Rejection' },
+  { id: 'time', label: 'Time' },
+  { id: 'details', label: 'Details', locked: true },
+];
+const TX_SORT_CAPTION: Record<SortKey, string> = {
+  newest: 'Sorted by time, newest first',
+  oldest: 'Sorted by time, oldest first',
+  'cost-desc': 'Sorted by sponsor cost, descending',
+  'cost-asc': 'Sorted by sponsor cost, ascending',
+};
 import type { ScreenProps } from './common';
 
 const PAGE_SIZE = 5;
@@ -241,6 +264,8 @@ export function TransactionExplorer({ adapter, query, refreshTick }: ScreenProps
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [sortKey, setSortKey] = useState<SortKey>('newest');
   const [page, setPage] = useState(0);
+  const [unit, setUnit] = useAmountUnit();
+  const txCols = usePersistedColumns('transactions', TX_COLUMNS);
   const [selected, setSelected] = useState<TransactionRecord | null>(null);
   const [hashInput, setHashInput] = useState('');
   const [hashError, setHashError] = useState<string | null>(null);
@@ -469,47 +494,57 @@ export function TransactionExplorer({ adapter, query, refreshTick }: ScreenProps
             />
           ) : (
             <>
+              <TableToolbar caption={TX_SORT_CAPTION[sortKey]}>
+                <UnitToggle unit={unit} onChange={setUnit} ariaLabel="Sponsor cost unit" />
+                <ColumnPicker defs={TX_COLUMNS} visible={txCols.visible} onToggle={txCols.toggle} onReset={txCols.reset} tableLabel="Transactions" />
+              </TableToolbar>
               <div className="table-wrap">
-                <table className="data">
+                <table className="data dense" aria-label={`Transactions for this policy. ${TX_SORT_CAPTION[sortKey]}. Sponsor cost in ${unit}, exact.`}>
                   <thead>
                     <tr>
+                      <th scope="col" className="num">#</th>
                       <th scope="col">UserOp hash</th>
-                      <th scope="col">Sender</th>
-                      <th scope="col">Status</th>
-                      <th scope="col" className="num-right">Validation gas</th>
-                      <th scope="col" className="num-right">postOp gas</th>
-                      <th scope="col" className="num-right">Sponsor cost</th>
-                      <th scope="col">Rejection</th>
-                      <th scope="col">Time</th>
+                      {txCols.isVisible('sender') ? <th scope="col">Sender</th> : null}
+                      {txCols.isVisible('status') ? <th scope="col">Status</th> : null}
+                      {txCols.isVisible('validation') ? <th scope="col" className="num">Validation gas</th> : null}
+                      {txCols.isVisible('postop') ? <th scope="col" className="num">postOp gas</th> : null}
+                      <SortableTh label="Sponsor cost" numeric active={sortKey === 'cost-desc' || sortKey === 'cost-asc'} direction={sortKey === 'cost-asc' ? 'ascending' : 'descending'} onSort={() => setSortKey(sortKey === 'cost-desc' ? 'cost-asc' : 'cost-desc')} />
+                      {txCols.isVisible('rejection') ? <th scope="col">Rejection</th> : null}
+                      {txCols.isVisible('time') ? (
+                        <SortableTh label="Time" active={sortKey === 'newest' || sortKey === 'oldest'} direction={sortKey === 'oldest' ? 'ascending' : 'descending'} onSort={() => setSortKey(sortKey === 'newest' ? 'oldest' : 'newest')} />
+                      ) : null}
                       <th scope="col">Details</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {pageRows.map((t) => (
+                    {pageRows.map((t, i) => (
                       <tr
                         key={t.userOpHash}
                         onClick={() => setSelected(selected?.userOpHash === t.userOpHash ? null : t)}
-                        /* Keyboard access (S3): the row is focusable and
-                           Enter/Space toggles the detail, exactly like a
-                           click. A real Details button is also present so
-                           keyboard and screen-reader users never depend on
-                           the row handler. */
-                        /* Mouse enhancement only: keyboard/SR users use the
-                           Details button in this row (no duplicate tab stop,
-                           no aria-label on a <tr>). */
-                        className="clickable"
+                        className={`clickable${selected?.userOpHash === t.userOpHash ? ' row-selected' : ''}`}
                         title="Click for lifecycle detail"
                       >
+                        <RankCell rank={safePage * PAGE_SIZE + i + 1} />
                         <td className="mono"><span className="hash-cell">{shortBytes32(t.userOpHash)}<CopyButton value={t.userOpHash} label="Copy" /></span></td>
-                        <td className="mono">{shortAddress(t.sender)}</td>
-                        <td>
-                          <Badge tone={STATUS_META[t.status].tone}>{STATUS_META[t.status].label}</Badge>
-                        </td>
-                        <td className="num">{t.validationGas === null ? '—' : formatGas(t.validationGas)}</td>
-                        <td className="num">{t.postOpGas === null ? '—' : formatGas(t.postOpGas)}</td>
-                        <td className="num">{formatWeiShort(t.totalCostWei)}</td>
-                        <td>{t.rejectionCode ? <code className="mono">{t.rejectionCode}</code> : '—'}</td>
-                        <td className="secondary">{formatTimestamp(t.timestamp)}</td>
+                        {txCols.isVisible('sender') ? <td className="mono">{shortAddress(t.sender)}</td> : null}
+                        {txCols.isVisible('status') ? (
+                          <td><Badge tone={STATUS_META[t.status].tone}>{STATUS_META[t.status].label}</Badge></td>
+                        ) : null}
+                        {txCols.isVisible('validation') ? (
+                          t.validationGas === null
+                            ? <UnknownCell reason="validation gas is not separately observable from EntryPoint logs" />
+                            : <td className="num">{formatGas(t.validationGas)}</td>
+                        ) : null}
+                        {txCols.isVisible('postop') ? (
+                          t.postOpGas === null
+                            ? <UnknownCell reason="postOp gas is not separately observable from EntryPoint logs" />
+                            : <td className="num">{formatGas(t.postOpGas)}</td>
+                        ) : null}
+                        <td className="num">{formatAmountWei(t.totalCostWei, unit)}</td>
+                        {txCols.isVisible('rejection') ? (
+                          <td>{t.rejectionCode ? <code className="mono">{t.rejectionCode}</code> : '—'}</td>
+                        ) : null}
+                        {txCols.isVisible('time') ? <td className="secondary">{formatTimestamp(t.timestamp)}</td> : null}
                         <td>
                           <button
                             type="button"

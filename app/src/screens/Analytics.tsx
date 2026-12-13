@@ -23,6 +23,21 @@ import { ChartMeta, CostComparisonChart, EventHeatmap, SettledCostSplit, Snapsho
 import { LIVE_OPS, MONITOR_SNAPSHOT, accountingTotals, formatGwei, opAccounting } from '../data/liveEvidence';
 import { snapshotPosture } from '../trust';
 import type { ScreenProps } from './common';
+import {
+  ColumnPicker, DeltaCell, RankCell, SortableTh, TableToolbar, UnitToggle,
+  formatAmountWei, useAmountUnit, usePersistedColumns, type ColumnDef, type SortDirection,
+} from '../components/dataTable';
+
+const DAILY_COLUMNS: ColumnDef[] = [
+  { id: 'rank', label: '#', locked: true },
+  { id: 'date', label: 'Date', locked: true },
+  { id: 'spend', label: 'Spend', locked: true },
+  { id: 'delta', label: 'Δ vs prev day' },
+  { id: 'trend', label: 'Trend (trailing)' },
+  { id: 'tx', label: 'Transactions' },
+  { id: 'rejected', label: 'Rejected' },
+];
+type DailySortKey = 'date' | 'spend' | 'tx' | 'rejected';
 
 /** Source label for one figure. The word is the claim: LIVE only for a
  *  current read, HISTORICAL · VERIFIED for the dated op record, DEMO
@@ -95,10 +110,45 @@ export function Analytics({ adapter, query, refreshTick }: ScreenProps) {
   // more history (no indexer). Totals, chart, sparkline and table all
   // follow the selected range.
   const [range, setRange] = useState<'7' | '14'>('14');
+  const [unit, setUnit] = useAmountUnit();
+  const dailyCols = usePersistedColumns('analytics-daily', DAILY_COLUMNS);
+  const [dailySort, setDailySort] = useState<{ key: DailySortKey; dir: SortDirection }>(
+    { key: 'date', dir: 'descending' },
+  );
+  const sortDaily = (key: DailySortKey) =>
+    setDailySort((prev) =>
+      prev.key === key
+        ? { key, dir: prev.dir === 'ascending' ? 'descending' : 'ascending' }
+        : { key, dir: 'descending' },
+    );
   const visibleItems = useMemo(
     () => (series.data?.items ?? []).slice(-Number(range)),
     [series.data, range],
   );
+
+  // Daily-breakdown rows: delta vs the REAL previous day in the full
+  // adapter series (first series day has no basis -> '—'), trailing
+  // sparkline from real preceding days only. Nothing extrapolated.
+  const dailyRows = useMemo(() => {
+    const all = series.data?.items ?? [];
+    const rows = visibleItems.map((p) => {
+      const idx = all.findIndex((x) => x.date === p.date);
+      return {
+        ...p,
+        previousSpendWei: idx > 0 ? all[idx - 1].spentWei : null,
+        trailing: idx >= 0 ? all.slice(Math.max(0, idx - 6), idx + 1).map((x) => phrs(x.spentWei)) : [],
+      };
+    });
+    const dir = dailySort.dir === 'ascending' ? 1 : -1;
+    return rows.sort((a, b) => {
+      switch (dailySort.key) {
+        case 'spend': return dir * (a.spentWei < b.spentWei ? -1 : a.spentWei > b.spentWei ? 1 : 0);
+        case 'tx': return dir * (a.txCount - b.txCount);
+        case 'rejected': return dir * (a.rejectedCount - b.rejectedCount);
+        default: return dir * a.date.localeCompare(b.date);
+      }
+    });
+  }, [series.data, visibleItems, dailySort]);
 
   const totals = useMemo(() => {
     const items = visibleItems;
@@ -376,18 +426,41 @@ export function Analytics({ adapter, query, refreshTick }: ScreenProps) {
 
           <Card className="section-gap">
             <CardHead title="Daily breakdown" sub="Spend, transactions, and rejections per day" />
+            <TableToolbar caption={`Sorted by ${dailySort.key === 'date' ? 'date' : dailySort.key === 'spend' ? 'spend' : dailySort.key === 'tx' ? 'transactions' : 'rejected'}, ${dailySort.dir}`}>
+              <UnitToggle unit={unit} onChange={setUnit} ariaLabel="Daily spend unit" />
+              <ColumnPicker defs={DAILY_COLUMNS} visible={dailyCols.visible} onToggle={dailyCols.toggle} onReset={dailyCols.reset} tableLabel="Daily breakdown" />
+            </TableToolbar>
             <div className="table-wrap">
-              <table className="data">
+              <table className="data dense" aria-label={`Daily sponsor spend. Spend in ${unit}, exact. Delta is versus the previous day in the adapter series; the first day has no basis and shows an em dash.`}>
                 <thead>
-                  <tr><th scope="col">Date</th><th scope="col" className="num-right">Spend</th><th scope="col" className="num-right">Transactions</th><th scope="col" className="num-right">Rejected</th></tr>
+                  <tr>
+                    <th scope="col" className="num">#</th>
+                    <SortableTh label="Date" active={dailySort.key === 'date'} direction={dailySort.dir} onSort={() => sortDaily('date')} />
+                    <SortableTh label="Spend" numeric active={dailySort.key === 'spend'} direction={dailySort.dir} onSort={() => sortDaily('spend')} />
+                    {dailyCols.isVisible('delta') ? <th scope="col" className="num">Δ vs prev day</th> : null}
+                    {dailyCols.isVisible('trend') ? <th scope="col">Trend (trailing)</th> : null}
+                    {dailyCols.isVisible('tx') ? (
+                      <SortableTh label="Transactions" numeric active={dailySort.key === 'tx'} direction={dailySort.dir} onSort={() => sortDaily('tx')} />
+                    ) : null}
+                    {dailyCols.isVisible('rejected') ? (
+                      <SortableTh label="Rejected" numeric active={dailySort.key === 'rejected'} direction={dailySort.dir} onSort={() => sortDaily('rejected')} />
+                    ) : null}
+                  </tr>
                 </thead>
                 <tbody>
-                  {[...visibleItems].reverse().map((p) => (
+                  {dailyRows.map((p, i) => (
                     <tr key={p.date}>
+                      <RankCell rank={i + 1} />
                       <td>{p.date}</td>
-                      <td className="num num-right">{formatWei(p.spentWei)}</td>
-                      <td className="num num-right">{p.txCount}</td>
-                      <td className="num num-right">{p.rejectedCount}</td>
+                      <td className="num">{formatAmountWei(p.spentWei, unit)}</td>
+                      {dailyCols.isVisible('delta') ? (
+                        <DeltaCell current={p.spentWei} previous={p.previousSpendWei} basisLabel="vs previous day" />
+                      ) : null}
+                      {dailyCols.isVisible('trend') ? (
+                        <td><Sparkline values={p.trailing} width={96} height={28} label={`Trailing spend trend to ${p.date}`} /></td>
+                      ) : null}
+                      {dailyCols.isVisible('tx') ? <td className="num">{p.txCount}</td> : null}
+                      {dailyCols.isVisible('rejected') ? <td className="num">{p.rejectedCount}</td> : null}
                     </tr>
                   ))}
                 </tbody>

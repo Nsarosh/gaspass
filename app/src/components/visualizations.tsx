@@ -469,7 +469,7 @@ export function CostComparisonChart({ ops, provenance }: { ops: CostComparisonOp
           const gy = h - padB - (h - padB - padT) * f;
           return (
             <g key={f}>
-              <line x1="0" y1={gy} x2={w} y2={gy} stroke="var(--border)" strokeWidth="1" strokeDasharray="2 4" opacity={0.7} />
+              <line x1="0" y1={gy} x2={w} y2={gy} stroke="var(--border)" strokeWidth="1" />
               <text x={w - 4} y={gy - 4} textAnchor="end" fill="var(--text-muted)" fontSize="10.5">
                 {compactGwei(Math.round(max * f))}
               </text>

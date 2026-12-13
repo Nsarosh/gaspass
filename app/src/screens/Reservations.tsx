@@ -24,12 +24,37 @@ import {
   EmptyState,
   ErrorCard,
   Icon,
+  MetricCard,
   Pagination,
   Skeleton,
-  Stat,
   Tooltip,
 } from '../components/ui';
-import { ProvenanceLine } from '../components/TrustStatus';
+import { ProvenanceLine, SourceTag } from '../components/TrustStatus';
+import {
+  ColumnPicker, RankCell, SortableTh, TableToolbar, UnitToggle, UnknownCell,
+  formatAmountWei, useAmountUnit, usePersistedColumns, type ColumnDef,
+} from '../components/dataTable';
+
+type ReservationSortKey = 'expiry' | 'expiry-desc' | 'reserved-desc' | 'reserved-asc' | 'settled-desc' | 'settled-asc';
+const RES_COLUMNS: ColumnDef[] = [
+  { id: 'rank', label: '#', locked: true },
+  { id: 'hash', label: 'UserOp hash', locked: true },
+  { id: 'status', label: 'Status' },
+  { id: 'reserved', label: 'Reserved', locked: true },
+  { id: 'settled', label: 'Settled' },
+  { id: 'released', label: 'Released / shortfall' },
+  { id: 'stream', label: 'Stream' },
+  { id: 'indicators', label: 'Indicators' },
+  { id: 'expires', label: 'Expires' },
+];
+const RES_SORT_CAPTION: Record<ReservationSortKey, string> = {
+  expiry: 'Sorted by expiry, earliest first',
+  'expiry-desc': 'Sorted by expiry, latest first',
+  'reserved-desc': 'Sorted by reserved amount, descending',
+  'reserved-asc': 'Sorted by reserved amount, ascending',
+  'settled-desc': 'Sorted by settled amount, descending',
+  'settled-asc': 'Sorted by settled amount, ascending',
+};
 import type { ScreenProps } from './common';
 
 const PAGE_SIZE = 5;
@@ -207,7 +232,9 @@ export function Reservations({ adapter, query, refreshTick }: ScreenProps) {
   const demo = adapter.source === 'demo';
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
-  const [sortKey, setSortKey] = useState<'expiry' | 'reserved-desc' | 'settled-desc'>('expiry');
+  const [sortKey, setSortKey] = useState<ReservationSortKey>('expiry');
+  const [unit, setUnit] = useAmountUnit();
+  const resCols = usePersistedColumns('reservations', RES_COLUMNS);
   const [page, setPage] = useState(0);
   const [selected, setSelected] = useState<ReservationRecord | null>(null);
 
@@ -248,13 +275,17 @@ export function Reservations({ adapter, query, refreshTick }: ScreenProps) {
         (r.streamId ?? '').toLowerCase().includes(q)
       );
     });
-    return [...filtered].sort((a, b) =>
-      sortKey === 'reserved-desc'
-        ? (b.reservedAmount < a.reservedAmount ? -1 : b.reservedAmount > a.reservedAmount ? 1 : 0)
-        : sortKey === 'settled-desc'
-          ? (b.settledAmount < a.settledAmount ? -1 : b.settledAmount > a.settledAmount ? 1 : 0)
-          : (a.expiresAt < b.expiresAt ? -1 : a.expiresAt > b.expiresAt ? 1 : 0),
-    );
+    const cmp = (x: bigint, y: bigint) => (x < y ? -1 : x > y ? 1 : 0);
+    return [...filtered].sort((a, b) => {
+      switch (sortKey) {
+        case 'reserved-desc': return cmp(b.reservedAmount, a.reservedAmount);
+        case 'reserved-asc': return cmp(a.reservedAmount, b.reservedAmount);
+        case 'settled-desc': return cmp(b.settledAmount, a.settledAmount);
+        case 'settled-asc': return cmp(a.settledAmount, b.settledAmount);
+        case 'expiry-desc': return cmp(b.expiresAt, a.expiresAt);
+        default: return cmp(a.expiresAt, b.expiresAt);
+      }
+    });
   }, [list.data, search, statusFilter, sortKey]);
 
   const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
@@ -311,6 +342,7 @@ export function Reservations({ adapter, query, refreshTick }: ScreenProps) {
         <CardHead
           title="Live reservations — dated verified record (2026-12-11)"
           sub="Each of the five verified live UserOps was preceded by a mined reserve() for its exact hash. Worst case 1,170,000 gwei each. Historical record, not a live feed."
+          right={<SourceTag provenance={{ kind: 'record', historical: true }} />}
         />
         <div className="table-wrap">
           <table className="data">
@@ -357,11 +389,11 @@ export function Reservations({ adapter, query, refreshTick }: ScreenProps) {
                 : `${stats.total} reservation(s)${demo ? ' (demo)' : ''} · ${stats.counts.Pending} pending · ${stats.counts.Reserved} reserved · ${stats.counts.Settled} settled · ${stats.counts.Released} released · ${stats.counts.Failed} failed`
             }
           />
-          <div className="kv-grid mb-7">
-            <Stat label="Committed (active)" value={formatWeiShort(stats.committed)} sub="Pending + Reserved reservations" />
-            <Stat label="Settled (actual)" value={formatWeiShort(stats.settled)} sub="Settled reservations" />
-            <Stat label="Released" value={formatWeiShort(stats.released)} sub="Freed without settling + settled difference" />
-            <Stat label="Expired · unswept" value={String((list.data?.items ?? []).filter((r) => r.expiredUnswept).length)} sub="Still counted against quota until swept" />
+          <div className="metric-grid mb-7">
+            <MetricCard tile label="Committed (active)" value={formatAmountWei(stats.committed, unit)} sub="Pending + Reserved reservations" provenance={{ kind: demo ? 'demo' : 'onchain', detail: demo ? 'sample rows' : 'adapter reservation list' }} />
+            <MetricCard tile label="Settled (actual)" value={formatAmountWei(stats.settled, unit)} sub="Settled reservations" provenance={{ kind: demo ? 'demo' : 'onchain', detail: demo ? 'sample rows' : 'adapter reservation list' }} />
+            <MetricCard tile label="Released" value={formatAmountWei(stats.released, unit)} sub="Freed without settling + settled difference" provenance={{ kind: demo ? 'demo' : 'onchain', detail: demo ? 'sample rows' : 'adapter reservation list' }} />
+            <MetricCard tile label="Expired · unswept" value={String((list.data?.items ?? []).filter((r) => r.expiredUnswept).length)} sub="Still counted against quota until swept" provenance={{ kind: demo ? 'demo' : 'onchain', detail: demo ? 'sample rows' : 'adapter reservation list' }} />
           </div>
 
           <div className="filter-bar">
@@ -402,8 +434,11 @@ export function Reservations({ adapter, query, refreshTick }: ScreenProps) {
               <label className="field-label" htmlFor="res-sort">Sort</label>
               <select id="res-sort" className="input" value={sortKey} onChange={(e) => { setSortKey(e.target.value as typeof sortKey); setPage(0); }}>
                 <option value="expiry">Earliest expiry</option>
+                <option value="expiry-desc">Latest expiry</option>
                 <option value="reserved-desc">Largest reserved</option>
+                <option value="reserved-asc">Smallest reserved</option>
                 <option value="settled-desc">Largest settled</option>
+                <option value="settled-asc">Smallest settled</option>
               </select>
             </div>
             {(search || statusFilter !== 'all') ? (
@@ -431,67 +466,75 @@ export function Reservations({ adapter, query, refreshTick }: ScreenProps) {
             />
           ) : (
             <>
+              <TableToolbar caption={RES_SORT_CAPTION[sortKey]}>
+                <UnitToggle unit={unit} onChange={setUnit} ariaLabel="Reservation amount unit" />
+                <ColumnPicker defs={RES_COLUMNS} visible={resCols.visible} onToggle={resCols.toggle} onReset={resCols.reset} tableLabel="Reservations" />
+              </TableToolbar>
               <div className="table-wrap">
-                <table className="data">
+                <table className="data dense" aria-label={`Reservations for this policy. ${RES_SORT_CAPTION[sortKey]}. Amounts in ${unit}, exact.`}>
                   <thead>
                     <tr>
+                      <th scope="col" className="num">#</th>
                       <th scope="col">UserOp hash</th>
-                      <th scope="col">Status</th>
-                      <th scope="col" className="num-right">Reserved</th>
-                      <th scope="col" className="num-right">Settled</th>
-                      <th scope="col" className="num-right">Released / shortfall</th>
-                      <th scope="col">Stream</th>
-                      <th scope="col">Indicators</th>
-                      <th scope="col">Expires</th>
+                      {resCols.isVisible('status') ? <th scope="col">Status</th> : null}
+                      <SortableTh label="Reserved" numeric active={sortKey.startsWith('reserved')} direction={sortKey === 'reserved-asc' ? 'ascending' : 'descending'} onSort={() => { setSortKey(sortKey === 'reserved-desc' ? 'reserved-asc' : 'reserved-desc'); setPage(0); }} />
+                      {resCols.isVisible('settled') ? (
+                        <SortableTh label="Settled" numeric active={sortKey.startsWith('settled')} direction={sortKey === 'settled-asc' ? 'ascending' : 'descending'} onSort={() => { setSortKey(sortKey === 'settled-desc' ? 'settled-asc' : 'settled-desc'); setPage(0); }} />
+                      ) : null}
+                      {resCols.isVisible('released') ? <th scope="col" className="num">Released / shortfall</th> : null}
+                      {resCols.isVisible('stream') ? <th scope="col">Stream</th> : null}
+                      {resCols.isVisible('indicators') ? <th scope="col">Indicators</th> : null}
+                      {resCols.isVisible('expires') ? (
+                        <SortableTh label="Expires" active={sortKey.startsWith('expiry')} direction={sortKey === 'expiry-desc' ? 'descending' : 'ascending'} onSort={() => { setSortKey(sortKey === 'expiry' ? 'expiry-desc' : 'expiry'); setPage(0); }} />
+                      ) : null}
                     </tr>
                   </thead>
                   <tbody>
-                    {pageRows.map((r) => (
+                    {pageRows.map((r, i) => (
                       <tr
                         key={r.userOpHash}
                         onClick={() => setSelected(selected?.userOpHash === r.userOpHash ? null : r)}
-                        className="clickable"
+                        className={`clickable${selected?.userOpHash === r.userOpHash ? ' row-selected' : ''}`}
                         title="Click for lifecycle detail"
                       >
+                        <RankCell rank={safePage * PAGE_SIZE + i + 1} />
                         <td className="mono">{shortBytes32(r.userOpHash)}</td>
-                        <td>
-                          <Badge tone={STATUS_META[r.status].tone}>{STATUS_META[r.status].label}</Badge>
-                          {r.expiredUnswept ? (
-                            <>
-                              {' '}
-                              <Badge tone="warning">Expired · unswept</Badge>
-                            </>
-                          ) : null}
-                        </td>
-                        <td className="num">{formatWeiShort(r.reservedAmount)}</td>
-                        <td className="num">{r.status === 'Settled' ? formatWeiShort(r.settledAmount) : '—'}</td>
-                        <td className="num">
-                          {r.shortfall > 0n
-                            ? `shortfall ${formatWeiShort(r.shortfall)}`
+                        {resCols.isVisible('status') ? (
+                          <td>
+                            <Badge tone={STATUS_META[r.status].tone}>{STATUS_META[r.status].label}</Badge>
+                            {r.expiredUnswept ? (
+                              <>{' '}<Badge tone="warning">Expired · unswept</Badge></>
+                            ) : null}
+                          </td>
+                        ) : null}
+                        <td className="num">{formatAmountWei(r.reservedAmount, unit)}</td>
+                        {resCols.isVisible('settled') ? (
+                          r.status === 'Settled'
+                            ? <td className="num">{formatAmountWei(r.settledAmount, unit)}</td>
+                            : <UnknownCell reason="not settled — no settled amount exists yet" />
+                        ) : null}
+                        {resCols.isVisible('released') ? (
+                          r.shortfall > 0n
+                            ? <td className="num">{`shortfall ${formatAmountWei(r.shortfall, unit)}`}</td>
                             : r.releasedAmount > 0n
-                              ? formatWeiShort(r.releasedAmount)
-                              : '—'}
-                        </td>
-                        <td>
-                          {r.streamId ? (
-                            <span className="mono">{shortBytes32(r.streamId)}</span>
-                          ) : (
-                            '—'
-                          )}
-                          {r.streamCancelled ? (
-                            <>
-                              {' '}
-                              <Badge tone="danger">Cancelled</Badge>
-                            </>
-                          ) : null}
-                        </td>
-                        <td>
-                          {r.raceDetected ? <Badge tone="warning">Race</Badge> : null}{' '}
-                          {r.duplicateAttempt ? <Badge tone="warning">Duplicate</Badge> : null}{' '}
-                          {r.settlementFailed ? <Badge tone="danger">Settle failed</Badge> : null}
-                          {!r.raceDetected && !r.duplicateAttempt && !r.settlementFailed ? '—' : null}
-                        </td>
-                        <td className="secondary">{formatTimestamp(r.expiresAt)}</td>
+                              ? <td className="num">{formatAmountWei(r.releasedAmount, unit)}</td>
+                              : <UnknownCell reason="nothing released and no shortfall recorded" />
+                        ) : null}
+                        {resCols.isVisible('stream') ? (
+                          <td>
+                            {r.streamId ? <span className="mono">{shortBytes32(r.streamId)}</span> : '—'}
+                            {r.streamCancelled ? <>{' '}<Badge tone="danger">Cancelled</Badge></> : null}
+                          </td>
+                        ) : null}
+                        {resCols.isVisible('indicators') ? (
+                          <td>
+                            {r.raceDetected ? <Badge tone="warning">Race</Badge> : null}{' '}
+                            {r.duplicateAttempt ? <Badge tone="warning">Duplicate</Badge> : null}{' '}
+                            {r.settlementFailed ? <Badge tone="danger">Settle failed</Badge> : null}
+                            {!r.raceDetected && !r.duplicateAttempt && !r.settlementFailed ? '—' : null}
+                          </td>
+                        ) : null}
+                        {resCols.isVisible('expires') ? <td className="secondary">{formatTimestamp(r.expiresAt)}</td> : null}
                       </tr>
                     ))}
                   </tbody>

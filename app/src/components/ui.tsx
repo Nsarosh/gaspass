@@ -12,11 +12,11 @@ import {
   type ReactNode,
 } from 'react';
 import type { AdapterError } from '../adapter';
-import { PROVENANCE_LABEL, type Provenance, type ProvenanceKind } from '../trust';
-import { ProvenanceLine } from './TrustStatus';
+import type { Provenance, ProvenanceKind } from '../trust';
+import { ProvenanceLine, SourceTag } from './TrustStatus';
 
 export type { Provenance, ProvenanceKind } from '../trust';
-export { ProvenanceLine } from './TrustStatus';
+export { ProvenanceLine, SourceTag } from './TrustStatus';
 
 /* ---------------- icons (inline SVG, stroke style) ---------------- */
 export type IconName =
@@ -151,8 +151,8 @@ export function EditorialSectionHead({ title, sub, right }: {
 }
 
 export type BadgeTone = 'success' | 'warning' | 'danger' | 'info' | 'neutral' | 'brand' | 'demo';
-export function Badge({ tone, children }: { tone: BadgeTone; children: ReactNode }) {
-  return <span className={`badge premium-status ${tone}`}>{children}</span>;
+export function Badge({ tone, children, className = '' }: { tone: BadgeTone; children: ReactNode; className?: string }) {
+  return <span className={`badge premium-status ${tone} ${className}`.trim()}>{children}</span>;
 }
 
 export function Stat({
@@ -173,9 +173,9 @@ export function Stat({
 }) {
   const unavailable = provenance?.kind === 'unavailable';
   return (
-    <div>
+    <div className={unavailable ? 'stat-unknown' : undefined} data-provenance={provenance?.kind}>
       <div className="stat-label">{label}</div>
-      <div className={`stat-value num${hero ? ' hero hero-figure' : ''}`}>{unavailable ? '—' : value}</div>
+      <div className={`stat-value num${hero ? ' hero hero-figure' : ''}`}>{unavailable ? 'UNKNOWN' : value}</div>
       {sub ? <div className="stat-sub">{sub}</div> : null}
       {provenance ? <ProvenanceLine provenance={withProvenanceDefaults(provenance)} /> : null}
     </div>
@@ -489,11 +489,14 @@ export function useToast(): ToastCtx {
  * Phase 8.5.83: this is the same union as trust.ts ProvenanceKind, so
  * legacy `source` props and full Provenance objects interoperate. */
 export type SourceKind = ProvenanceKind;
+/* Tag tones follow the one-hue-one-job rule (§4.2) through existing
+ * tokens only: live=success, proof record=brand, historical=info,
+ * demo=amber, computed=muted, unknown=muted+dashed (CSS). */
 const SOURCE_TONE: Record<SourceKind, BadgeTone> = {
   onchain: 'success',
   demo: 'demo',
-  record: 'info',
-  estimate: 'warning',
+  record: 'brand',
+  estimate: 'neutral',
   unavailable: 'neutral',
 };
 
@@ -516,13 +519,12 @@ function withProvenanceDefaults(p: Provenance): Provenance {
 }
 
 /**
- * Source badge, upgraded in Phase 8.5.83 to carry full Provenance.
- * Backward compatible: `<SourceBadge kind="demo" />` renders exactly
- * the badge it always did. Pass `provenance` (or detail / age /
- * lastSync / reason) to also render a ProvenanceLine under the badge
- * with kind + detail + snapshot age + last sync + reason. The line is
- * a block element, so only opt in where block layout is acceptable
- * (metric cards, ledger cells, panel footers) — not inline in prose.
+ * Source badge: the §6.4 source tag (LIVE READ / VERIFIED RECORD /
+ * HISTORICAL / DEMO SAMPLE / COMPUTED / UNKNOWN) for a provenance
+ * kind. Pass `provenance` (or detail / age / lastSync / reason) to
+ * also render the detail line under the tag. The line is a block
+ * element, so only opt in where block layout is acceptable (metric
+ * cards, ledger cells, panel footers) — not inline in prose.
  */
 export function SourceBadge({
   kind,
@@ -532,6 +534,7 @@ export function SourceBadge({
   age,
   lastSync,
   reason,
+  historical,
 }: {
   kind?: SourceKind;
   label?: string;
@@ -540,11 +543,12 @@ export function SourceBadge({
   age?: string;
   lastSync?: string;
   reason?: string;
+  historical?: boolean;
 }) {
   const effective: Provenance | null = provenance
-    ? { ...provenance, detail: detail ?? provenance.detail, age: age ?? provenance.age, lastSync: lastSync ?? provenance.lastSync, reason: reason ?? provenance.reason }
+    ? { ...provenance, detail: detail ?? provenance.detail, age: age ?? provenance.age, lastSync: lastSync ?? provenance.lastSync, reason: reason ?? provenance.reason, historical: historical ?? provenance.historical }
     : kind
-      ? { kind, detail, age, lastSync, reason }
+      ? { kind, detail, age, lastSync, reason, historical }
       : null;
   if (!effective) return null;
   const showLine = Boolean(
@@ -552,28 +556,27 @@ export function SourceBadge({
   );
   return (
     <>
-      <Badge tone={SOURCE_TONE[effective.kind]}>
-        {label ?? PROVENANCE_LABEL[effective.kind]}
-      </Badge>
+      {label ? (
+        <Badge tone={SOURCE_TONE[effective.kind]} className={`src-tag prov-${effective.kind}`}>
+          {label}
+        </Badge>
+      ) : (
+        <SourceTag provenance={effective} />
+      )}
       {showLine ? (
-        <ProvenanceLine provenance={withProvenanceDefaults(effective)} />
+        <ProvenanceLine provenance={withProvenanceDefaults(effective)} hideTag />
       ) : null}
     </>
   );
 }
 
-/** Metric card: icon + label + tabular value + sub-line + provenance.
- * `value` must already be a display string (or '—' with a reason in
- * `sub`); a metric with no source renders '—', never 0.
- *
- * Phase 8.5.83 provenance upgrade, backward compatible:
- * - Legacy `source="demo"` keeps working and now also renders the
- *   visually distinct prov-demo provenance line, so sample values can
- *   never share the exact treatment of a verified record.
- * - `provenance={{ kind, detail, age, lastSync, reason }}` renders
- *   badge + full provenance line (snapshot age / last sync included).
- * - kind 'unavailable' forces the value to '—' and renders the
- *   reason — an unavailable metric never displays a number. */
+/** Metric card, §6.2 anatomy: label + source tag (right) -> tabular
+ * value -> delta/context sub-line -> provenance detail. A metric
+ * with no source renders its value as passed; kind 'unavailable'
+ * forces the value to UNKNOWN (muted, dashed card) and renders the
+ * reason — an unavailable metric never displays a number or 0.
+ * Legacy `source="demo"` keeps working and always gets the detail
+ * line, so sample values never share the verified treatment. */
 export function MetricCard({
   label,
   value,
@@ -583,6 +586,7 @@ export function MetricCard({
   source,
   provenance,
   hero = false,
+  tile = false,
 }: {
   label: string;
   value: ReactNode;
@@ -593,14 +597,15 @@ export function MetricCard({
   provenance?: Provenance;
   /** Oversized editorial figure treatment for the route's lead metric. */
   hero?: boolean;
+  /** Rounded tile-panel treatment for tile rows (bills-style strip). */
+  tile?: boolean;
 }) {
   const effective: Provenance | null =
     provenance ?? (source ? { kind: source } : null);
   const unavailable = effective?.kind === 'unavailable';
-  // Demo/unavailable always get the provenance line, even via the
-  // legacy `source` prop; other legacy kinds keep badge-only so
-  // existing screens do not gain a duplicated label line. A full
-  // Provenance object always renders its line.
+  const historical = effective?.kind === 'record' && effective.historical;
+  // Demo/unavailable always get the detail line, even via the legacy
+  // `source` prop; a full Provenance object always renders its line.
   const showLine = Boolean(
     effective &&
       (provenance ||
@@ -609,26 +614,23 @@ export function MetricCard({
   );
   return (
     <div
-      className={`metric-card premium-metric${hero ? ' hero-figure' : ''}${effective ? ` prov-${effective.kind}` : ''}`}
-      data-provenance={effective?.kind}
+      className={`metric-card premium-metric${tile ? ' metric-tile' : ''}${hero ? ' hero-figure' : ''}${effective ? ` prov-${historical ? 'historical' : effective.kind}` : ''}`}
+      data-provenance={historical ? 'historical' : effective?.kind}
     >
       <div className="metric-top">
         <div className="metric-label">{label}</div>
-        {icon ? (
+        {effective ? (
+          <SourceTag provenance={effective} />
+        ) : icon ? (
           <span className={`metric-icon${iconTone ? ` ${iconTone}` : ''}`} aria-hidden="true">
             <Icon name={icon} size={15} />
           </span>
         ) : null}
       </div>
-      <div className="metric-value">{unavailable ? '—' : value}</div>
+      <div className="metric-value">{unavailable ? 'UNKNOWN' : value}</div>
       {sub ? <div className="metric-sub">{sub}</div> : null}
-      {effective ? (
-        <>
-          <SourceBadge kind={effective.kind} />
-          {showLine ? (
-            <ProvenanceLine provenance={withProvenanceDefaults(effective)} />
-          ) : null}
-        </>
+      {effective && showLine ? (
+        <ProvenanceLine provenance={withProvenanceDefaults(effective)} hideTag />
       ) : null}
     </div>
   );
