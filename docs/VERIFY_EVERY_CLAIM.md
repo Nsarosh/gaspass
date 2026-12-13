@@ -136,7 +136,7 @@ labelled DEMO; LIVE labels appear only where a value was actually read.
 
 ## Counts cited in judge-facing docs
 
-Foundry 1,954/0/0 · SDK 814/814 · app 1,744/1,744 · detector 420/420 ·
+Foundry 1,954/0/0 · SDK 856/856 · app 1,744/1,744 · detector 420/420 ·
 intelligence 59/59 · monitor 72/72 · claims 16 (see
 `evidence/claims.json`). `verify-claims.mjs` checks these headline counts
 agree across `README.md`, `docs/submission/FINAL_FORM_DRAFT.md` and

@@ -227,6 +227,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
       }),
     [demo, connection.data, verification.data, paymaster.data, defender.data, defender.loading, defender.error],
   );
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- refreshTick is the intentional snapshot re-read trigger
   const snapshot = useMemo(() => snapshotPosture(), [refreshTick]);
 
   const utilizationPct = useMemo(() => {

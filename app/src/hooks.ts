@@ -100,7 +100,6 @@ export function useLoad<T>(loader: () => Promise<T>, deps: unknown[]): LoadState
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, tick]);
 
   const reload = useCallback(() => setTick((t) => t + 1), []);

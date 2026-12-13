@@ -28,7 +28,7 @@ import {
 } from './playground.ts';
 
 let passed = 0, failed = 0;
-const check = (n: string, c: boolean) => { c ? passed++ : (failed++, console.log('FAIL', n)); };
+const check = (n: string, c: boolean) => { if (c) passed++; else { failed++; console.log('FAIL', n); } };
 
 const POLICY = '0xcade1a2a380c957684bc91cadf91d06f00449c75ea505fcbdd3913021a6d149e';
 const PAYMASTER = '0x0430bd041cFdc7b151b306644afcc7a9af0af5Fc';

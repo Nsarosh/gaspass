@@ -20,7 +20,7 @@ against the canonical EntryPoint v0.7.0.
 > — see `CHANGELOG.md`.
 > Full export index: [`API_REFERENCE.md`](API_REFERENCE.md)
 > (generated from `src/index.ts`; 334 exports).
-> SDK test suite **814/814** (previous v0.1.29 suite was 808/808; +6 bundler execute() proof/receipt-fix tests in v0.1.30) (incl. ERC-7677 paymaster RPC adapter + ERC-7769 bundler identity, `PAYMASTER_RPC.md`; EIP-5792 `wallet_sendCalls` helper + runnable paymaster RPC server example, `WALLET_SEND_CALLS.md`). Contracts are **live on Pharos Atlantic**
+> SDK test suite **856/856** (46 files; v0.1.30 published suite was 814 tests — +4 topology/deprecation tests, +37 error-taxonomy tests and +1 SpendSettled topic0 pin since, repo-only until the next publish) (incl. ERC-7677 paymaster RPC adapter + ERC-7769 bundler identity, `PAYMASTER_RPC.md`; EIP-5792 `wallet_sendCalls` helper + runnable paymaster RPC server example, `WALLET_SEND_CALLS.md`). Contracts are **live on Pharos Atlantic**
 > (singleton + per-policy unit + scoped-enforcement proof unit +
 > full-stack unit + R-23 closure unit (streams ON there only) + quota unit (streams OFF); op1–op5 via direct `handleOps`, I1
 > accounting wei-exact; op6 via self-hosted bundler). Hosted read-only dashboard:

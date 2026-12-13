@@ -99,8 +99,18 @@ jobs:
       - name: Offline quickstart example
         run: npm --prefix sdk run example:quickstart
 
-      - name: SDK tests
-        run: npm --prefix sdk test
+      # Lint gate (manual-review hardening): typescript-eslint
+      # recommended + no-console/no-explicit-any in shipped src.
+      # tsc --strict (below, with noUnusedLocals/Parameters) gates
+      # types; this gates the patterns types cannot see.
+      - name: SDK lint
+        run: npm --prefix sdk run lint
+
+      # Same vitest suite as `npm --prefix sdk test`, plus the v8
+      # coverage ratchet in sdk/vitest.config.ts (thresholds ~2
+      # points below the 2026-12-13 measurement: 87/86/85/88).
+      - name: SDK tests + coverage ratchet
+        run: npm --prefix sdk run test:coverage
 
       - name: SDK typecheck
         run: npm --prefix sdk run typecheck
@@ -165,6 +175,13 @@ jobs:
 
       - name: Install app dependencies
         run: npm --prefix app ci --no-audit --no-fund
+
+      # Lint gate: typescript-eslint recommended + classic React
+      # Hooks rules (rules-of-hooks, exhaustive-deps as errors).
+      # Compiler-era hook rules are deliberately off — see
+      # app/eslint.config.mjs for the reviewed rationale.
+      - name: App lint
+        run: npm --prefix app run lint
 
       - name: App tests
         run: npm --prefix app test
@@ -317,6 +334,14 @@ jobs:
         with:
           path: ~/.svm
           key: svm-${{ runner.os }}-${{ hashFiles('foundry.toml') }}
+
+      # Forge-lint baseline gate: `forge lint contracts` exits 0
+      # with warnings, so the triaged 130-warning baseline
+      # (docs/STATIC_ANALYSIS_REPORT.md) is enforced by count —
+      # any new warning category or growth fails here instead of
+      # accumulating silently.
+      - name: Forge lint baseline gate (contracts/)
+        run: node scripts/check-forge-lint-baseline.mjs
 
       - name: Run Foundry suite and check exact green gate
         shell: bash

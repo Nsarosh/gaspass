@@ -41,7 +41,6 @@ import {
 } from '../src/index.js';
 
 // --- CONFIG: fill these in. ---------------------------------------------
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const CONFIG = {
   /** JSON-RPC URL of the chain the GasPass system is deployed on. */
   rpcUrl: 'http://127.0.0.1:8545',

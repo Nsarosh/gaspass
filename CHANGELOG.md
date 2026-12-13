@@ -22,7 +22,19 @@
   the detail table; fixed blank lines that split detail rows
   12-14 out of the table. No limitation weakened or removed.
 - No submit/email/spend/deploy/wallet/npm publish in this pass.
+## Manual-review code-quality pass 2026-12-13 (S3, branch `100x-s3-code`)
 
+- ESLint gates added for SDK and app (both clean; dead code and
+  stale eslint-disable directives removed), SDK `noUnusedLocals`/
+  `noUnusedParameters` enabled, SDK v8 coverage ratchet in CI
+  (measured 87.2/86.1/86.5/87.9, thresholds 85/84/83/86), forge-lint
+  130-warning triaged baseline gate for `contracts/`.
+- +38 SDK tests (37 error-taxonomy, 1 SpendSettled topic0 pin):
+  SDK **856/856** (46 files). App recount **1,744/1,744**
+  (30 suites) — headline counts had lagged the tree at 814/1,727;
+  judge docs, bundle mirrors and doc-claims stale tokens swept.
+  No contract source changed (verified-source hashes untouched),
+  no deploy/spend/submit/email/publish in this pass.
 ## Live bundler + QuotaEngine quota unit 2026-12-13 (docs integration)
 
 - Bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool. Reserve tx

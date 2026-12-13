@@ -169,6 +169,19 @@ function reconciles(s: SpendSettlement): boolean {
 }
 
 describe('getSpendSettlement — postOp accounting regression (Phase 7.2)', () => {
+  it('SpendSettled topic0 is pinned: generated ABI and SDK fragment both equal the contract topic', () => {
+    const generated = gasPassPaymasterAbi.find(
+      (e) => e.type === 'event' && e.name === 'SpendSettled',
+    );
+    expect(generated).toBeDefined();
+    // The 8-field event the deployed paymaster emits; a fragment
+    // drift (e.g. back to the stale 7-field form) changes topic0 and
+    // would make every settlement lookup silently return null.
+    expect(toEventSelector(generated!)).toBe(CONTRACT_TOPIC0);
+    expect(toEventSelector(SPEND_SETTLED_EVENT)).toBe(CONTRACT_TOPIC0);
+    expect(CONTRACT_TOPIC0).not.toBe(STALE_TOPIC0);
+  });
+
   it('missing settlement log → null (not settled yet, never a phantom settlement)', async () => {
     const { inspector } = makeMockInspector([]);
     const found = await getSpendSettlement(inspector, USER_OP_HASH, 900n);
@@ -411,7 +424,6 @@ describe('postOp accounting — real settlement on local anvil', () => {
     expect(s).not.toBeNull();
     // Record the real numbers — the reserve on local anvil depends on
     // the chain's gas price (0 on a default anvil → reserve cost 0).
-    // eslint-disable-next-line no-console
     console.log(
       'anvil settlement:',
       `actual=${String(s?.actualGasCost)} reserve=${String(s?.postOpGasReserveCost)} ` +

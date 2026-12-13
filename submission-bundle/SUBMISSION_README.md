@@ -186,7 +186,7 @@ The paymaster contract changed **0 bytes** during the expansion
   sample data visually distinct). Source:
   `app/docs/UIUX_TRUST_OVERHAUL_REPORT.md`, `app/src/trust.ts`.
 - App test battery **1,744/1,744** current (29 suites, 2026-12-13 integration recount;
-  recount arithmetic in `SUBMISSION_PROOF.md` §6; typecheck and
+- App test battery **1,744/1,744** current (30 suites, 2026-12-13 manual-review recount;  recount arithmetic in `SUBMISSION_PROOF.md` §6; typecheck and
   production build exit 0).
 - **WCAG 2.2 AA PASS** on contrast recomputation
   (`ACCESSIBILITY_REPORT.md`); no screen-reader session has been run
@@ -288,7 +288,7 @@ Foundry/detector labelled by measurement commit)
   production contract touched). (Historical: 1,469/56/2 before
   8.5.96; 1,430/56/2 pre-fix baseline; 1,437/56/2 at 8.5.80;
   1,443/56/2 at 8.5.81/8.5.83 baseline.)
-- **SDK (vitest): 814/814** (2026-12-12; recount arithmetic in
+- **SDK (vitest): 856/856** (2026-12-13 manual-review recount; recount arithmetic in
   `SUBMISSION_PROOF.md` §6; bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool), exit 0; `npm run typecheck`,
   `npm run typecheck:examples`, `npm run example:quickstart`, and build
   all exit 0.
@@ -298,8 +298,7 @@ Foundry/detector labelled by measurement commit)
   suite 83/85 with 2 expected-fail findings remaining (unshipped
   fallback events F3, mid-plan divergence F7 — see
   `detector/tests_adversarial/README.md`).
-- **App: 1,744/1,744** (29 suites; recount in `SUBMISSION_PROOF.md` §6),
-  typecheck exit 0, build exit 0;
+- **App: 1,744/1,744** (30 suites; recount in `SUBMISSION_PROOF.md` §6),  typecheck exit 0, build exit 0;
   **WCAG 2.2 AA** on contrast recomputation.
 - Compiled sizes (Round 8, `scripts/check-contract-sizes.mjs` gate):
   paymaster 24,281 B (margin 295 B), library 24,498 B (margin 78 B),

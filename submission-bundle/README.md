@@ -15,8 +15,7 @@ The submission form has not been submitted; organizer reply received 2026-12-12 
 (https://github.com/Nsarosh/gaspass, `main`, MIT), hosted read-only
 demo (https://nsarosh.github.io/gaspass/), demo video v8 (2:47/167 s)
 and npm `gaspass-sdk` v0.1.30 are live (owner-approved). Current
-counts: Foundry 1,954/0/0, SDK 814/814, app 1,744/1,744, detector
-420/420, intelligence 59/59, monitor 72/72, claims 45/45.
+counts: Foundry 1,954/0/0, SDK 856/856, app 1,744/1,744, detector420/420, intelligence 59/59, monitor 72/72, claims 45/45.
 
 ## Start here
 
@@ -93,8 +92,7 @@ counts: Foundry 1,954/0/0, SDK 814/814, app 1,744/1,744, detector
 ## Current verified numbers
 
 Foundry 1,954 passed / 0 failed / 0 skipped (124 suites, 2026-12-12);
-SDK 814/814 (bundler transport local/mock-proven, live unproven);
-app 1,744/1,744; detector 420/420; intelligence 59/59; monitor 72/72;
+SDK 856/856 (bundler transport live-proven via self-hosted shim (op6), no public bundler);app 1,744/1,744; detector 420/420; intelligence 59/59; monitor 72/72;
 WCAG 2.2 AA. npm `gaspass-sdk@0.1.30` published (latest).
 Realistic QuotaEngine `check()` 57,109 gas (2,891 margin); paymaster
 23,520 B (1,056 B margin) as deployed. Elite hardening: 42 findings,

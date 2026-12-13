@@ -90,7 +90,6 @@ import {
   ConfigurationError,
   ReservationAlreadyExistsError,
   ReservationAmountError,
-  ReservationCallerNotAuthorizedError,
   ReservationError,
   ReservationExpiryError,
   ReservationInvalidStatusError,

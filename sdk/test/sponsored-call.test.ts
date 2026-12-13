@@ -10,7 +10,7 @@
  * and the SDK decodes that failure to TARGET_NOT_ALLOWED.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { encodeFunctionData, parseAbi, size, type Hex } from 'viem';
+import { encodeFunctionData, parseAbi, size } from 'viem';
 import {
   BundlerError,
   GasPass,

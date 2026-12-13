@@ -1,7 +1,7 @@
 /** runway.test.ts — node src/runway.test.ts */
 import { computeRunway, recordedBurnSamplesWei, recordedDeposits } from './runway.ts';
 let passed = 0, failed = 0;
-const check = (n: string, c: boolean) => { c ? passed++ : (failed++, console.log('FAIL', n)); };
+const check = (n: string, c: boolean) => { if (c) passed++; else { failed++; console.log('FAIL', n); } };
 check('unknown when deposit unread', computeRunway(null, [10n]).status === 'unknown');
 check('unknown when no burn sample', computeRunway(100n, []).opsRemaining === null);
 check('unknown on zero/negative samples only', computeRunway(100n, [0n]).status === 'unknown');

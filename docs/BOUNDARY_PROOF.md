@@ -15,7 +15,7 @@ reproduce: [`QUICKSTART.md`](QUICKSTART.md) · full map:
 ```bash
 git clone https://github.com/Nsarosh/gaspass && cd gaspass
 ./judge-repro.sh                 # honest PASS/FAIL, exit 0 only if all pass
-node scripts/verify-claims.mjs   # claims: 54 pass, 0 fail (16 claims)
+node scripts/verify-claims.mjs   # claims: 77 pass, 0 fail (16 claims)
 ```
 
 `judge-repro.sh` needs Node ≥ 20.19; its one SDK dependency install

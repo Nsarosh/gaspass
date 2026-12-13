@@ -156,7 +156,7 @@ check('VERIFY_EVERY_CLAIM.md lists every judge-facing address',
   addresses.every((a) => verifyPage.includes(a)));
 const COUNT_DOCS = ['README.md', 'docs/submission/FINAL_FORM_DRAFT.md',
   'docs/EVIDENCE_MAP.md'];
-const COUNTS = ['1,954', '814/814', '1,744', '420/420', '59/59', '72/72'];
+const COUNTS = ['1,954', '856/856', '1,744', '420/420', '59/59', '72/72'];
 check(`headline counts (${COUNTS.join(' · ')}) agree in README/form/evidence-map`,
   COUNT_DOCS.every((f) => COUNTS.every((n) => read(f).includes(n))));
 const judgeBox = read('README.md').split('\n').slice(0, 60).join('\n');

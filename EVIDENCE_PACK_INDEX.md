@@ -142,7 +142,7 @@ Phase 8.5.97 / 8.5.96 / 8.5.89 states)
   ScopedAuthorization fix added 37 scope-enforcement tests; 8.5.96 fixed the
   failures + 2 skips (21 test-rig setup, 35 outdated expectations,
   0 contract bugs; changes only under `tests/`).
-- SDK `npm test` (vitest): **814/814** (2026-12-13; recount in
+- SDK `npm test` (vitest): **856/856** (2026-12-13; recount in
   `SUBMISSION_PROOF.md` §6; bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool), exit 0;
   `typecheck`, `typecheck:examples`, `example:quickstart`, and build
   exit 0.
@@ -159,8 +159,7 @@ Phase 8.5.97 / 8.5.96 / 8.5.89 states)
   last re-evaluated 8.5.80: **5 PASS / 3 PARTIAL / 0 OPEN**; readiness
   then **6 PASS / 0 FAIL / 3 PARTIAL / 2 PASS-with-note** (not re-scored
   at HEAD).
-- App tests: **1,744/1,744** (29 suites; recount in
-  `SUBMISSION_PROOF.md` §6),
+- App tests: **1,744/1,744** (30 suites; recount in  `SUBMISSION_PROOF.md` §6),
   typecheck exit 0,
   build exit 0, WCAG 2.2 AA PASS; 23 overhaul + 6 final screenshots.
 - Contract runtime sizes at HEAD (EIP-170 limit 24,576 B, gated by

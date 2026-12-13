@@ -5,7 +5,7 @@ import {
 } from './runwayPlanner.ts';
 
 let passed = 0, failed = 0;
-const check = (n: string, c: boolean) => { c ? passed++ : (failed++, console.log('FAIL', n)); };
+const check = (n: string, c: boolean) => { if (c) passed++; else { failed++; console.log('FAIL', n); } };
 
 const base: RunwayPlanInput = {
   availableWei: 1_000n, budgetUnlimited: false, depositWei: 5_000n,

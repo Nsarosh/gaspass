@@ -521,7 +521,9 @@ export async function assertWithinPolicyCaps(
 export async function buildUnsignedUserOp(
   cfg: ResolvedGasPassConfig,
   publicClient: PublicClient,
-  walletClient: WalletClient,
+  // Kept in the signature for API symmetry with signUserOperation;
+  // building the unsigned op needs no signer (see docblock above).
+  _walletClient: WalletClient,
   call: unknown,
   bundler?: BundlerClient,
 ): Promise<{ op: UnsignedUserOperation; userOpHash: Hex }> {

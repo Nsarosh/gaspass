@@ -72,8 +72,7 @@ session run).
 
 - Foundry **1,954 passed / 0 failed / 0 skipped** (124 suites, exit 0,
   fully green since Phase 8.5.96).
-- SDK **814/814** (repo, published v0.1.29 on npm), app **1,744/1,744** (typecheck + build exit 0; SDK
-  typecheck:examples + offline quickstart also exit 0), detector
+- SDK **856/856** (repo, published v0.1.29 on npm), app **1,744/1,744** (typecheck + build exit 0; SDK  typecheck:examples + offline quickstart also exit 0), detector
   **420/420**, intelligence **59/59**, monitor **72/72**.
 - Elite hardening: **42 findings, 34 fixed, 0 CRITICAL / 5 HIGH** remaining
   disclosed. Paymaster runtime at HEAD **24,281 B** (295 B under
@@ -165,8 +164,7 @@ tx hashes (`SUBMISSION_ROUTE_AND_READINESS.md`).
    owner-approved; demo video v8 published as a GitHub Release asset
    (demo-v8, 2:47/167 s, owner-approved upload 2026-12-13; recording counts at
    `23c0949`: Foundry 1,942, SDK 808, app 1,696, npm v0.1.29 — current
-   Foundry 1,954, SDK 814, app 1,744, npm published v0.1.29); hosted demo deployed 2026-12-11 (owner-approved) at
-   https://nsarosh.github.io/gaspass/ — read-only GitHub Pages
+   Foundry 1,954, SDK 856, app 1,744, npm published v0.1.29); hosted demo deployed 2026-12-11 (owner-approved) at   https://nsarosh.github.io/gaspass/ — read-only GitHub Pages
    dashboard, LIVE read-only Atlantic RPC default (LIVE only where
    actually read; RPC failure NOT CONNECTED/UNKNOWN, never fake
    live); demo/sample toggle DEMO-labelled; stream/trust
