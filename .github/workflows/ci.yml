@@ -135,7 +135,8 @@ jobs:
       # --dry-run` prints the exact file list + sizes and exits
       # non-zero on a malformed package; it publishes nothing.
       - name: SDK package contents (npm pack dry-run)
-        run: npm --prefix sdk pack --dry-run
+        working-directory: sdk
+        run: npm pack --dry-run
 
   judge-repro:
     # One-command judge reproduction (Phase 8.5.97): exactly what a
