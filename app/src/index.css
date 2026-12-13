@@ -2258,7 +2258,8 @@ a{transition:color var(--motion-fast) var(--ease-out)}
 /* ---- focus: one visible ring everywhere, never removed ---- */
 :focus-visible{outline:var(--focus-width) solid var(--focus);
   outline-offset:var(--focus-offset);border-radius:4px}
-.nav-item:focus-visible,.btn:focus-visible,.tab:focus-visible,
+.nav-item:focus-visible,.btn:focus-visible,.tab:focus-visible{
+  outline:var(--focus-width) solid var(--focus);outline-offset:var(--focus-offset)}
 
 /* ---- motion: a short settle on route change, nothing loops ---- */
 @keyframes premium2-enter{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
@@ -4448,3 +4449,18 @@ th[aria-sort="ascending"] .sort-arrow,th[aria-sort="descending"] .sort-arrow{col
   .bottom-nav-item{font-size:10px;padding-inline:0}
   .bottom-nav-item span{overflow-wrap:anywhere;text-align:center}
 }
+
+/* Season S2 UI: iOS zoom floor for the Overview lookup (it is .mono
+   but not .input, so the generic 16px mobile rule missed it and
+   focusing it zoomed the page); chart tables scroll inside their
+   card instead of widening it; heatmap cells keep a readable count
+   and a visible focus ring at 320px. */
+@media(max-width:760px){.tq-overview .tq-search-input{font-size:16px}}
+.chart-table{overflow-x:auto;overscroll-behavior:contain}
+.chart-table:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+.heatmap-grid{display:grid;grid-template-columns:repeat(var(--heat-cols,14),minmax(0,1fr));gap:4px}
+.heatmap-cell{aspect-ratio:1;min-height:26px;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:12px;overflow:hidden}
+.heatmap-cell:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+.heatmap-bucket-n{text-align:center;font-size:10px;line-height:1.2}
+@media(max-width:560px){.heatmap-grid{gap:2px}.heatmap-cell{min-height:22px;font-size:11px;border-radius:2px}.heatmap-bucket-n{font-size:9px}}
+@media(forced-colors:active){.heatmap-cell{border:1px solid CanvasText!important}.heatmap-cell:focus-visible{outline-color:Highlight}}

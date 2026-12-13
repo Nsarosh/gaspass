@@ -355,7 +355,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
               <em>before</em> execution; settlement reconciles to the wei (I1).
             </p>
           </div>
-          <p className="tq-network" aria-label="Network and RPC status">
+          <p className="tq-network">
             <strong>Pharos Atlantic</strong> · chain {VERIFIED_DEPLOYMENT_RECORD.chainId}
             {' · '}
             {demo
@@ -456,7 +456,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
               {budgetSegments ? (
                 <CompositionStrip segments={budgetSegments} ariaLabel="Sponsor budget composition: spent, reserved, available" />
               ) : null}
-              <dl className="tq-trio num" aria-label="Sponsor budget: total, spent, reserved">
+              <dl className="tq-trio num">
                 <div><dt>Total budget</dt><dd>{formatWei(budget.data.total)}</dd></div>
                 <div><dt>Spent</dt><dd>{formatWei(budget.data.spent)}</dd></div>
                 <div><dt>Reserved (queried user)</dt><dd>{formatWei(budget.data.reservedForQueriedUser)}</dd></div>
@@ -665,7 +665,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
       </div>
 
       {loading ? (
-        <div className="metric-grid section-gap" aria-busy="true" aria-label="Loading key ledgers">
+        <div className="metric-grid section-gap" role="status" aria-busy="true" aria-label="Loading key ledgers">
           <SkeletonCard /><SkeletonCard /><SkeletonCard /><SkeletonCard />
         </div>
       ) : loadError ? (
