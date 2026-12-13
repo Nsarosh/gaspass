@@ -206,7 +206,7 @@ run_boundary_pins() {
     '2,536,130' '1,119,249' '3,655,379' \
     '0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3' \
     'Locked balance is 0' 'funding' 'UNKNOWN' \
-    'claims: 54 pass, 0 fail (16 claims)'; do
+    'claims: 77 pass, 0 fail (16 claims)'; do
     if ! grep -Fq "$pin" "$doc"; then
       echo "FAIL boundary pin missing from ${doc}: ${pin}"
       ok=1
