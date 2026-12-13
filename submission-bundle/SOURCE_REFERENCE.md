@@ -79,9 +79,9 @@ Detail and sourcing are in `SUBMISSION_README.md` and
   as a parity-only policy ledger, no live native sponsorship claimed.
 - Foundry 1,954 passed / 0 failed / 0 skipped (124 suites); SDK
   856/856; app 1,744/1,744 (30 suites); detector 420/420,  intelligence 59/59, monitor 72/72; WCAG 2.2 AA (contrast
-  recomputation; no screen-reader session). Bundle: 140 files. npm `gaspass-sdk` v0.1.29 latest (registry-verified, clean-install smoke; preflight CLI `npx gaspass-sdk`); demo v8 public (2:47/167 s; recording counts current at HEAD `23c0949`: Foundry 1,942/0/0, SDK 808/808, app 1,696/1,696).
+  recomputation; no screen-reader session). Bundle: 140 files. npm `gaspass-sdk` v0.1.30 latest (registry-verified, clean-install smoke; preflight CLI `npx gaspass-sdk`); demo v9 public (2:57/177 s, voiceover + captioned; states current counts claims 77/77, Foundry 1,954/0/0, SDK 856/856, app 1,744/1,744, op6 + quota unit).
 - Realistic QuotaEngine `check()`: 57,109 gas (2,891 margin under the
-  60,000 stipend). Paymaster size 23,520 B (1,056 B EIP-170 margin).
+  60,000 stipend). Paymaster size at HEAD 24,281 B (295 B under EIP-170; 23,520 B is the pre-scope-fix build, history).
 - Elite hardening (Phase 8.5.84): 42 findings, 34 fixed,
   0 CRITICAL / 5 HIGH — see
   `audit/PHASE_8_5_84_ELITE_HARDENING_AUDIT_REPORT.md`.

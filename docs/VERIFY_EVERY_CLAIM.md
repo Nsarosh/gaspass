@@ -57,8 +57,9 @@ self-hosted loopback bundler. Limits: `docs/LIMITATIONS.md`.
 - Proof, UserOps tab: https://nsarosh.github.io/gaspass/#/proof?tab=userops
 - Transaction lookup by hash: https://nsarosh.github.io/gaspass/#/transactions
 - AI Intelligence (deterministic, no LLM): https://nsarosh.github.io/gaspass/#/ai
-- Demo video v8 (2:47, recording-time counts disclosed in README):
-  https://github.com/Nsarosh/gaspass/releases/tag/demo-v8
+- Demo video v9 (2:57, 177 s, voiceover + captioned; states current
+  counts, op6 and quota-unit proofs):
+  https://github.com/Nsarosh/gaspass/releases/tag/demo-v9
 - SDK on npm: https://www.npmjs.com/package/gaspass-sdk
 - Repo: https://github.com/Nsarosh/gaspass
 
@@ -141,7 +142,7 @@ intelligence 59/59 · monitor 72/72 · claims 16 (see
 `evidence/claims.json`). `verify-claims.mjs` checks these headline counts
 agree across `README.md`, `docs/submission/FINAL_FORM_DRAFT.md` and
 `docs/EVIDENCE_MAP.md`; re-running the suites themselves is
-`docs/QUICKSTART.md` §3. Demo v8 shows recording-time counts
-(1,942 / 808 / 1,696 at `23c0949`) — labelled as such wherever cited,
-never as current.
+`docs/QUICKSTART.md` §3. Demo v9 states these current counts; the
+superseded v8 shows recording-time counts (1,942 / 808 / 1,696 at
+`23c0949`) — labelled as such wherever cited, never as current.
 

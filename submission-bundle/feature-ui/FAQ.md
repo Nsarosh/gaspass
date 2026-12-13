@@ -76,10 +76,12 @@ stipends (`check()` 105,686 > 60,000 gas); that deadlock is **fixed
 in-repo (2026-12-13, sentinel warm-up + reservations-never flag +
 measured stipend raises, maximal `check()` 111,476/95,532) but not
 deployed**, so maximal config on the live units remains
-advisory-only until an owner-approved redeploy — a documented
+advisory-only on legacy units (QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there) — a documented
 limitation, not a hidden one. Realistic configurations work live.
-Five testnet topologies are deployed (singleton, per-policy unit,
-scoped proof unit, full-stack unit, latched R-23 closure unit;
+Six testnet topologies are deployed (singleton, per-policy unit,
+scoped proof unit, full-stack unit, latched R-23 closure unit, and
+the QuotaEngine-maximal quota unit — canonical matrix:
+`docs/TOPOLOGY_MATRIX.md`;
 B-1:1 — a compromised sponsor is bounded to its own policy's
 deposit; owner-accepted bound for MED-1). **Streams are OFF** on the old live units (ON only on the R-23 closure unit).
 
@@ -127,7 +129,7 @@ Three ways to check, weakest to strongest:
    agree; chain truth requires a receipt source you trust — that
    boundary is stated in `sdk/RECONCILE.md`, not papered over.
 
-Live GasPass proof is five UserOps: op1 (singleton) **FAILED**
+Live GasPass proof is six UserOps (op1–op6): op1 (singleton) **FAILED**
 on-chain (`FailedOp(0, "AA95 out of gas")`, block 34,355,831); op2
 (unit) and op3 (singleton) succeeded empty-batch with the I1 identity
 exact to the wei (op2: 677,057 + 241,184 = 918,241 gwei; op3:
@@ -141,7 +143,7 @@ same real target call through the full-stack unit under a registered
 scoped grant via direct `handleOps` (tx
 `0x1e3ae6335bba1d4551dab2b80c42454fd3c2691dfa3c39d0f70fb083c7a7a6d1`,
 block 34,440,348, `success=true`, actualGasCost 680,425 gwei, I1
-wei-exact; `evidence/full-stack-redeploy/`). No bundler claim.
+wei-exact; `evidence/full-stack-redeploy/`). op6 (2026-12-13) then proved bundler transport via a self-hosted loopback shim (bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists.
 Deployment record (historical,
 commit `91998ce`, VerifyDeployment 24/0/0):
 `deployments/atlantic-testnet.json`.
@@ -206,7 +208,8 @@ proven bug-free — only that this suite, as written, now passes in
 full; the open limitations below (R-23, QuotaEngine, MED-1 bound)
 stand exactly as before. The other suites are green as measured:
 SDK **856/856**, dashboard app **1,744/1,744**, detector **420/420**,intelligence **59/59**, monitor **72/72** (provenance and commands: `README.md` "Test
-evidence", `docs/QUICKSTART.md` §3). The submission bundle is 140 files (`submission-bundle/MANIFEST.md`).
+evidence", `docs/QUICKSTART.md` §3). The submission bundle is 140
+files (`submission-bundle/MANIFEST.md`).
 
 ## What are the limitations?
 
@@ -214,27 +217,26 @@ Disclosed, not hidden (full list: `README.md` "Limitations",
 `SUBMISSION_README.md` "Honest limitations"):
 
 - **R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`.**
-- **QuotaEngine maximal case fixed in-repo, not deployed**
+- **QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there**
   (2026-12-13): maximal configuration deadlocked against the old
   validation stipends live; the fix is test-pinned in-repo, live
-  units remain advisory-only for maximal config until redeploy.
+  legacy/dashboard-read units remain advisory-only for maximal config; quota unit only (above).
 - **MED-1** is bounded, not eliminated: the B-1:1 unit topology
   confines a compromised sponsor to its own policy's deposit
   (owner-accepted bound).
-- **Real target call proven live via direct `handleOps` only**
-  (2026-12-11, ReferenceApp `run(1)` through the unit paymaster,
-  I1 wei-exact; `evidence/live-target-call/`); earlier live ops were
-  empty-batch no-ops and bundler live transport remains unproven
-  (local-shim proven with real receipts, `docs/BUNDLER.md` §10; Gap 3 taxonomy/backoff local/mock). **Streams OFF on old units**; stream-settled I1 is proven live on the closure unit only, and is
+- **Real target call proven live via direct `handleOps`** (op4/op5,
+  historical labels unchanged; 2026-12-11, ReferenceApp `run(1)`
+  through the unit paymaster, I1 wei-exact;
+  `evidence/live-target-call/`); earlier live ops were empty-batch
+  no-ops. Bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool (`docs/BUNDLER.md` §10 local, §11 live). **Streams OFF on old units**; stream-settled I1 is proven live on the closure unit only, and is
   proven locally (wei-exact, Gap 2); that live proof is scoped to the
   closure unit only and does not extend to unlatched units.
   `PostOpRevertReason` live decoding unproven (no live instance
   exists).
-- **No public bundler** for Atlantic; bundler transport is
-  local-proven only (execute() vs local shim with real receipts, §10; SDK error taxonomy + receipt-poll backoff vs local mock,
-  32 tests over a local mock bundler, `docs/BUNDLER.md` §9) and
-  unverified live end-to-end (live UserOps used direct `handleOps`);
-  safe-mode bundling needs a Debug-API RPC the public endpoint lacks.
+- **No public bundler** for Atlantic; bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool
+  (§10 local shim, §11 live; SDK error taxonomy + receipt-poll
+  backoff vs local mock, `docs/BUNDLER.md` §9); safe-mode bundling
+  needs a Debug-API RPC the public endpoint lacks.
 - **Detector feed browser-local, monitor snapshot dated**: the AI
   screen scans a bounded 10,000-block window in-browser (singleton, plus
   unit/proof paymasters when configured)
@@ -257,15 +259,15 @@ Disclosed, not hidden (full list: `README.md` "Limitations",
 
 ## Is there a demo video or hosted demo?
 
-Yes — demo video v8 (2:47, 167 s, 1080p60, captioned, synthesized sound,
-no voiceover; recording counts Foundry 1,942/0/0, SDK 808/808, app
-1,696/1,696 at HEAD `23c0949`, with npm `gaspass-sdk` v0.1.29,
-EIP-5792 `wallet_sendCalls` helper, explainable sponsor-risk
-indicators, Developer Playground (labelled simulation),
-agent-scoped sponsorship, and R-23 closed-scoped; see
+Yes — demo video v9 (2:57, 177 s, voiceover + captioned; states
+current counts claims 77/77, Foundry 1,954/0/0, SDK 856/856, app
+1,744/1,744, npm `gaspass-sdk` v0.1.30, the op6 self-hosted-bundler
+proof and the maximal QuotaEngine quota unit, and discloses native
+funding pending / no public bundler / no external audit; see
 `docs/DEMO_SCRIPT.md`) is public as a GitHub Release:
-https://github.com/Nsarosh/gaspass/releases/tag/demo-v8 (direct asset
-`gaspass-demo-v8.mp4`). Demo v7 and earlier remain as history. Script: `docs/DEMO_SCRIPT.md`. Hosted demo
+https://github.com/Nsarosh/gaspass/releases/tag/demo-v9 (direct asset
+`gaspass-demo-v9.mp4`). The superseded v8 (2:47, recording counts
+1,942/808/1,696 at HEAD `23c0949`) and earlier remain as history. Script: `docs/DEMO_SCRIPT.md`. Hosted demo
 (read-only): https://nsarosh.github.io/gaspass/ — GitHub Pages,
 deployed 2026-12-11 (owner-approved), LIVE read-only Atlantic RPC
 default (LIVE only where actually read; RPC failure NOT CONNECTED /

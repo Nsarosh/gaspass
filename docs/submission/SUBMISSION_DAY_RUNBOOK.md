@@ -35,7 +35,7 @@ final go, (6) submit once, (7) post-submit verification + record.
 - [ ] `FINAL_FORM_DRAFT.md` placeholders replaced with final values;
       owner approves exact wording. Keep a frozen copy of the approved
       draft (commit it; record commit hash in the submission log).
-- [ ] Demo video: verify the demo-v8 release page + direct asset URL
+- [ ] Demo video: verify the demo-v9 release page + direct asset URL
       logged-out (incognito) play/load; confirm no secrets visible in
       any frame. Hosted demo (live, owner-approved 2026-12-11,
       https://nsarosh.github.io/gaspass/): same logged-out +
@@ -75,7 +75,7 @@ Run in order; stop and fix on any failure. Record results + timestamps
 4. **Secret scan:** re-run the non-printing credential-pattern scan over
    any file changed since the last scan; expect 0 hits. Never print
    matched content; counts only.
-5. **Links:** open every URL that will be pasted (repo, demo-v8
+5. **Links:** open every URL that will be pasted (repo, demo-v9
    release + direct asset, hosted demo if any, guide) logged-out;
    confirm each resolves to the intended page. Check tx hashes
    character-for-character against

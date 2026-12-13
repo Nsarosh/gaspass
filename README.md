@@ -48,9 +48,9 @@ no wallet/keys, honest PASS/FAIL).
 >   `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, streams
 >   OFF; `evidence/quota-redeploy/RESULT.md`); advisory-only on legacy units.
 
-**Foundry 1,954 · SDK 856 · app 1,744 · detector 420 · intelligence 59 ·monitor 72** (all green; docs-only commits do not move these counts) ·
+**Foundry 1,954 · SDK 856 · app 1,744 · detector 420 · intelligence 59 · monitor 72** (all green; docs-only commits do not move these counts) ·
 **[Demo video v9 (2:57, voiceover + captioned)](https://github.com/Nsarosh/gaspass/releases/tag/demo-v9)**
-(recording-time counts disclosed below) · **npm `gaspass-sdk` v0.1.30**.
+(counts in the video are the current headline counts) · **npm `gaspass-sdk` v0.1.30**.
 
 [![GasPass Overview dashboard — Carbon Mint identity, DEMO capture with sample data labelled in-frame (not live chain reads); its verified-record strip is the dated op1–op5 record and predates op6](docs/screenshots/tq-palette2-carbon/overview-desktop-dark-demo.png)](https://nsarosh.github.io/gaspass/)
 
@@ -144,12 +144,14 @@ node scripts/willpay-preview-matrix.mjs   # willPay exact-edge previews (offline
 | **5 min** | `docs/EVALUATOR_CHECKLIST.md` §"5-minute judge path": boundary table below → `./judge-repro.sh` → spot-check one tx hash → `docs/LIMITATIONS.md` | Exact-edge / +1-wei boundary behaviour, wei-exact reconciliation (and 1-wei tamper → `mismatch`), and the disclosed limits (R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`; bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool; QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there) |
 | **15 min** | 5-min path + hosted demo https://nsarosh.github.io/gaspass/ (read-only, LIVE-default, UNKNOWN on RPC failure) + `docs/ARCHITECTURE_OVERVIEW.md` + "Deployment and live proof" and "AI Sponsorship Intelligence Suite" below | Live-read trust labelling, singleton/unit/proof/full-stack/quota topologies, op1–op6 accounting, deterministic AI suite (no LLM) |
 | **60 min** | 15-min path + full suites (`docs/QUICKSTART.md` §3: Foundry 1,954/0/0, SDK 856/856, app 1,744/1,744, detector 420/420, intelligence 59/59, monitor 72/72) + `evidence/` packs + `docs/THREAT_MODEL.md` | Every headline number re-run locally; claim-to-source mapping in `EVIDENCE_PACK_INDEX.md` |
-**Demo video currency, stated plainly:** the current demo is v8
-(2:47, 167 s, linked above), recorded at HEAD `23c0949` with Foundry
-1,942/0/0, SDK 808/808, app 1,696/1,696 and npm `gaspass-sdk`
-v0.1.29. Cite the video's counts only as recording-time counts, never
-as current; the current counts are the headline line at the top of
-this README. Demo v7 and earlier remain as history only.
+**Demo video currency, stated plainly:** the current demo is v9
+(2:57, 177 s, voiceover + captioned, linked above); it states the
+current headline counts (claims 77/77, Foundry 1,954/0/0, SDK
+856/856, app 1,744/1,744, npm `gaspass-sdk` v0.1.30) and the op6 /
+quota-unit proofs. The superseded v8 (2:47, 167 s, recorded at HEAD
+`23c0949` with Foundry 1,942/0/0, SDK 808/808, app 1,696/1,696, npm
+v0.1.29) and earlier remain as history only — cite their counts only
+as recording-time counts, never as current.
 
 **Finding your way around:** this repo carries 223 root-level Markdown
 files — most are dated phase/audit reports kept as evidence, not entry

@@ -164,6 +164,17 @@ STALE = [
     "app 1,727",                      # ditto, slashless form
     "docs now cite 1,727",            # docs cite 1,744 (manual-review recount)
     "334 exports",                    # API reference is 338 exports (topology matrix + RPC fallback, Sergeant 2)
+    "current demo is v8",             # current demo is v9 (2026-12-13)
+    "Demo video v8",                  # label must say v9; v8 is superseded history
+    "demo video v8",                  # ditto
+    "releases/tag/demo-v8",           # current demo release is demo-v9
+    "download/demo-v8",               # ditto, direct asset
+    "gaspass-demo-v8.mp4",            # current asset is gaspass-demo-v9.mp4
+    "published v0.1.29 on npm",       # npm latest is v0.1.30
+    "npm published v0.1.29",          # ditto
+    "five live UserOps",              # six live UserOps op1-op6 (op6 bundler 2026-12-13)
+    "The five live UserOps",          # ditto, SUBMISSION_PROOF heading
+    "every live UserOp was submitted via direct",  # op6 went via self-hosted bundler
 ]
 
 # R-23 token is judge-doc only: dated bundle evidence records legitimately

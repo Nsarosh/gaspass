@@ -28,8 +28,8 @@ Current state, stated once here and used throughout:
   `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13,
   engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, streams OFF,
   `evidence/quota-redeploy/RESULT.md`); advisory-only on legacy units.
-- Demo video v8 (2:47) and hosted demo https://nsarosh.github.io/gaspass/
-  are live; recording-time counts are labelled as such in §6A.
+- Demo v9 (2:57, voiceover + captioned, current counts) and hosted
+  demo https://nsarosh.github.io/gaspass/ are live; see §6A.
 
 ## Field-confirmation status (honest)
 
@@ -334,7 +334,7 @@ only; QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C81
 QuotaEngine retroactive caps (a cap set/tightened after reserve binds
 the live reservation and its settlement), a defender foreign-policy
 guard, on-chain allowlist scope validation mirroring the SDK, and
-timelock/multisig readiness tests. Tests: SDK 856/856 (incl. 17 preflight-CLI tests, 32 bundler-transport mock tests, 23 runway-forecast, 15 ERC-7677 paymaster-RPC and 10 ERC-7769 bundler-identity tests; bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool), dashboard app1,744/1,744, detector 420/420, intelligence 59/59, monitor 72/72; Foundry 1,954 passed /
+timelock/multisig readiness tests. Tests: SDK 856/856 (incl. 17 preflight-CLI tests, 32 bundler-transport mock tests, 23 runway-forecast, 15 ERC-7677 paymaster-RPC and 10 ERC-7769 bundler-identity tests; bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool), dashboard app 1,744/1,744, detector 420/420, intelligence 59/59, monitor 72/72; Foundry 1,954 passed /
 0 failed / 0 skipped (124 suites, exit 0 — fully green, incl. the 35
 native willPay adapter tests; Phase 8.5.96 fixed the former 56
 failures + 2 skips, which were test-rig setup and outdated
@@ -358,12 +358,13 @@ hash into the form unless the form asks for a commit.)
 ```
 https://github.com/Nsarosh/gaspass/releases/tag/demo-v9
 Direct asset: https://github.com/Nsarosh/gaspass/releases/download/demo-v9/gaspass-demo-v9.mp4
-(2:47, 167 s, 1080p60, captioned, synthesized sound, no voiceover; script: docs/DEMO_SCRIPT.md.
-Recording counts current at HEAD 23c0949: Foundry 1,942/0/0, SDK 808/808,
-app 1,696/1,696, with npm gaspass-sdk v0.1.29 (recording time; current v0.1.30), EIP-5792 wallet_sendCalls
-helper, explainable sponsor-risk indicators, Developer Playground
-(labelled simulation), agent-scoped sponsorship, and R-23 closed-scoped
-(closure unit only). Demo v7 and earlier remain as history.)
+(2:57, 177 s, voiceover + captioned; script: docs/DEMO_SCRIPT.md.
+States current counts: claims 77/77, Foundry 1,954/0/0, SDK 856/856,
+app 1,744/1,744, npm gaspass-sdk v0.1.30, op6 self-hosted-bundler
+proof and maximal QuotaEngine quota unit; discloses native sponsor
+deployed with registry cap 10 gwei, locked balance 0, organizer
+funding pending, and no public Atlantic bundler or external audit
+yet. Superseded v8 and earlier remain as history.)
 ```
 
 ## 6B. Hosted demo URL (filled — already public)
