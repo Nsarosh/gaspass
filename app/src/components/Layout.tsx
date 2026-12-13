@@ -922,7 +922,7 @@ export function Layout({
               role="combobox"
               aria-label="Global search screens, actions, FAQ, and transaction hashes"
               aria-expanded={searchOpen}
-              aria-controls="global-search-results"
+              aria-controls={searchOpen ? 'global-search-results' : undefined}
               aria-activedescendant={searchOpen && flatResults.length > 0 ? `global-search-option-${Math.min(searchActive, flatResults.length - 1)}` : undefined}
               aria-autocomplete="list"
               autoComplete="off"
@@ -1024,7 +1024,7 @@ export function Layout({
               className={`status-pill ${statusKind}${rpcAlert ? ' has-alert' : ''}`}
               aria-label={statusAriaLabel}
               aria-expanded={menu === 'status'}
-              aria-controls="status-popover"
+              aria-controls={menu === 'status' ? 'status-popover' : undefined}
               onClick={() => { setMenu(menu === 'status' ? 'none' : 'status'); setSearchOpen(false); setMobileSearchOpen(false); }}
               title={statusAriaLabel}
             >
@@ -1112,7 +1112,7 @@ export function Layout({
               className="btn icon ghost"
               aria-label="More shell options"
               aria-expanded={menu === 'overflow'}
-              aria-controls="overflow-popover"
+              aria-controls={menu === 'overflow' ? 'overflow-popover' : undefined}
               onClick={() => { setMenu(menu === 'overflow' ? 'none' : 'overflow'); setSearchOpen(false); setMobileSearchOpen(false); }}
             >
               <Icon name="more" />

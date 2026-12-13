@@ -20,5 +20,11 @@ audit plus prior WCAG contrast work; it does not upgrade any WCAG claim.
 ## Remaining gap
 
 A real screen-reader session remains outstanding and is listed in
-`docs/LIMITATIONS.md`. Axe-core is not currently a project dependency; adding
-it is a candidate CI gate, not claimed as done.
+`docs/LIMITATIONS.md`. Axe-core is a project dependency
+(`app/package.json`) with a runnable gate
+(`npm --prefix app run audit:a11y`, dark and `--light`), and
+2026-12-13 added a CDP keyboard-navigation audit over all routes
+(`npm --prefix app run audit:keyboard`) — see
+`docs/AUDIT_SUBSTITUTE_S3_2026-12-13.md`. Both are automated probes,
+**not** a screen-reader session, and neither upgrades any WCAG or
+screen-reader claim.

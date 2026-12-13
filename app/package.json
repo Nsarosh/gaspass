@@ -56,7 +56,8 @@
     "test:top1-overview": "node src/top1Overview.test.ts",
     "test:top1-s2": "node src/top1S2.test.ts",
     "test:analytics-s1": "node src/analyticsS1.test.ts",
-    "test:table-tools": "node src/tableTools.test.ts"
+    "test:table-tools": "node src/tableTools.test.ts",
+    "audit:keyboard": "node scripts/keyboard-audit.mjs"
   },
   "type": "module",
   "version": "0.1.0"

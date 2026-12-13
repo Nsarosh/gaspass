@@ -170,6 +170,7 @@ if (shotsDir) mkdirSync(shotsDir, { recursive: true });
 let totalViolations = 0;
 let totalOverflow = 0;
 let totalIncomplete = 0;
+const incompleteByRule = new Map();
 const summary = [];
 
 for (const viewport of VIEWPORTS) {
@@ -207,11 +208,16 @@ for (const viewport of VIEWPORTS) {
           nodes: v.nodes.slice(0, 3).map(n => n.target.join(' ')),
           count: v.nodes.length,
         })),
-        incomplete: axeResult.incomplete.map(v => ({ id: v.id, count: v.nodes.length })),
+        incomplete: axeResult.incomplete.map(v => ({ id: v.id, count: v.nodes.length, nodes: v.nodes.slice(0, 2).map(n => n.target.join(' ')) })),
       };
     })()`);
     totalViolations += report.violations.reduce((s, v) => s + v.count, 0);
     totalIncomplete += (report.incomplete ?? []).reduce((s, v) => s + v.count, 0);
+    for (const v of report.incomplete ?? []) {
+      const cur = incompleteByRule.get(v.id) ?? { count: 0, example: v.nodes?.[0] ?? '' };
+      cur.count += v.count;
+      incompleteByRule.set(v.id, cur);
+    }
     if (report.overflowX) totalOverflow += 1;
     summary.push({ route, viewport: viewport.name, ...report });
     const flag = report.violations.length || report.overflowX ? 'FAIL' : 'ok  ';
@@ -231,6 +237,12 @@ for (const viewport of VIEWPORTS) {
   }
 }
 
+if (incompleteByRule.size > 0) {
+  console.log('axe incomplete by rule (undecided, NOT passes — needs manual check):');
+  for (const [id, v] of [...incompleteByRule.entries()].sort((a, b) => b[1].count - a[1].count)) {
+    console.log(`  ${id}: ${v.count} node(s), e.g. ${v.example}`);
+  }
+}
 console.log(
   `\na11y-audit (${live ? 'live' : 'demo'}/${theme}): ${summary.length} route/viewport checks, ` +
   `${totalViolations} axe violation node(s), ${totalOverflow} horizontal-overflow case(s), ` +
