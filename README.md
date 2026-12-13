@@ -14,7 +14,8 @@ under per-policy caps, quota dimensions, reservations, and a
 self-defending controller, with reserve-inclusive postOp accounting
 that an evaluator can verify wei-exactly, offline.
 
-> **60-second judge box (start here).**
+> **60-second judge box (start here).** Full reading guide: `docs/REVIEWER_MANUAL.md`
+> (first impression → judge path → proof clarity → limitations).
 > - **Live demo (read-only, no wallet):** https://nsarosh.github.io/gaspass/
 > - **Preflight, no clone:** `npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02`
 >   → Decision 0 (accept); `--quota-pros 0` → Decision 9 (reject). Sends nothing.
@@ -126,17 +127,17 @@ node scripts/willpay-preview-matrix.mjs   # willPay exact-edge previews (offline
 | **15 min** | 5-min path + hosted demo https://nsarosh.github.io/gaspass/ (read-only, LIVE-default, UNKNOWN on RPC failure) + `docs/ARCHITECTURE_OVERVIEW.md` + "Deployment and live proof" and "AI Sponsorship Intelligence Suite" below | Live-read trust labelling, singleton/unit/proof/full-stack topologies, op1–op5 accounting, deterministic AI suite (no LLM) |
 | **60 min** | 15-min path + full suites (`docs/QUICKSTART.md` §3: Foundry 1,942/0/0, SDK 808/808, app 1,696/1,696, detector 420/420, intelligence 59/59, monitor 72/72) + `evidence/` packs + `docs/THREAT_MODEL.md` | Every headline number re-run locally; claim-to-source mapping in `EVIDENCE_PACK_INDEX.md` |
 
-**Demo video currency, stated plainly:** the current demo is v7
+**Demo video currency, stated plainly:** the current demo is v8
 (2:47, 167 s, linked above), recorded at HEAD `23c0949` with Foundry
 1,942/0/0, SDK 808/808, app 1,696/1,696 and npm `gaspass-sdk`
-v0.1.5. Counts have since moved (current: Foundry 1,942, SDK 808, app 1,696,
-npm published v0.1.29), so cite the video's counts only as
-recording-time counts, never as current. Demo v7 and earlier remain as
-history only.
+v0.1.29. Cite the video's counts only as recording-time counts, never
+as current; the current counts are the headline line at the top of
+this README. Demo v7 and earlier remain as history only.
 
 **Finding your way around:** this repo carries 222 root-level Markdown
 files — most are dated phase/audit reports kept as evidence, not entry
-points. Start from this README, `docs/EVALUATOR_CHECKLIST.md`,
+points. Start from this README, `docs/REVIEWER_MANUAL.md`,
+`docs/EVALUATOR_CHECKLIST.md`,
 `docs/QUICKSTART.md`, `docs/LIMITATIONS.md`, `docs/FAQ.md`, and
 `EVIDENCE_PACK_INDEX.md`; `docs/README.md` indexes the `docs/` folder.
 Nothing needs to be moved or renamed for evaluation.
