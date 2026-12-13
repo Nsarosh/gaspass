@@ -36,14 +36,19 @@ check('simulator table is in a labelled scroll region',
   simulator.includes('className="table-scroll mt-7"') &&
   simulator.includes('aria-label="Boundary checks (scrollable table)"'));
 
-/* Shell: mobile-only search toggle must not render on desktop
-   (.btn.icon specificity bug), net pill meets the 24px target floor
-   and yields to the title at <=480px. */
+/* Shell (Taostats-quality S1): mobile-only search toggle must not
+   render on desktop (.btn.icon specificity bug); the permanent
+   network/wallet/bell chrome is gone — one status pill (target
+   >= 34px, network suffix yields at <=760px) + overflow menu. */
 check('mobile search toggle hidden by default at btn specificity',
   css.includes('.btn.mobile-search-btn{display:none}'));
-check('net pill target >= 38px tall', css.includes('.net-pill{min-height:38px}'));
-check('net pill yields to the title at <=480px',
-  css.includes('@media(max-width:480px){.topnav-cluster:has(.net-pill){display:none}}'));
+check('status pill target >= 34px tall', css.includes('.status-pill{position:relative;display:inline-flex;align-items:center;gap:7px;min-height:34px'));
+check('status pill network suffix yields on mobile',
+  css.includes('.status-pill .status-net{display:none}'));
+check('no permanent network/wallet/bell chrome in shell',
+  !layout.includes('net-pill') && !layout.includes('wallet-pill') &&
+  !layout.includes('notifications-popover') && !layout.includes('network-popover') &&
+  !layout.includes('account-popover'));
 
 /* Mobile hierarchy: env-bar keeps all four axes in two compact
    columns instead of a ~600px single column. */
@@ -75,7 +80,9 @@ check('drawer focuses its close button on open',
 check('drawer traps Tab while open', layout.includes("e.key !== 'Tab'"));
 check('nav items keep an accessible name when collapsed',
   layout.includes('aria-label={collapsed ? item.label : undefined}'));
-check('collapse hidden in the mobile drawer', css.includes('.sidebar-foot{display:none}'));
+check('judge button pinned above sidebar foot, visible in drawer',
+  layout.includes('sidebar-judge') && css.includes('.sidebar-judge{padding:10px;border-top:1px solid var(--border)}') &&
+  css.includes('border:1px solid var(--brand)'));
 
 /* States + stale copy. */
 check('skeleton loading is announced',
@@ -126,11 +133,10 @@ check('drawer pulls stray focus back inside on Tab',
   layout.includes('!asideRef.current.contains(document.activeElement)'));
 check('search popup closes when focus leaves the search container',
   layout.includes('setMobileSearchOpen(false);') &&
-  (layout.match(/e\.relatedTarget/g) ?? []).length >= 4);
-check('menus close when focus leaves their cluster (all three)',
-  layout.includes("prev === 'network' ? 'none' : prev") &&
-  layout.includes("prev === 'account' ? 'none' : prev") &&
-  layout.includes("prev === 'bell' ? 'none' : prev"));
+  (layout.match(/e\.relatedTarget/g) ?? []).length >= 3);
+check('menus close when focus leaves their cluster (status + overflow)',
+  layout.includes("prev === 'status' ? 'none' : prev") &&
+  layout.includes("prev === 'overflow' ? 'none' : prev"));
 
 /* R15: one overlay at a time + search keyboard guards. Mobile search
    toggle-close reopened the popup and focused the hidden field;
@@ -141,7 +147,7 @@ check('mobile search toggle-close closes popup without refocusing hidden field',
   layout.includes('Toggling closed must close the popup too'));
 check('search focus and menu triggers are mutually exclusive',
   layout.includes("onFocus={() => { setSearchOpen(true); setMenu('none'); }}") &&
-  (layout.match(/setSearchOpen\(false\); setMobileSearchOpen\(false\); \}\}/g) ?? []).length >= 3);
+  (layout.match(/setSearchOpen\(false\); setMobileSearchOpen\(false\); \}\}/g) ?? []).length >= 2);
 check('help dialog closes menu/search popovers before opening',
   layout.includes('One overlay at a time'));
 check('search ArrowDown on empty list never sets active -1',

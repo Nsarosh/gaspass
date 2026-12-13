@@ -1,32 +1,34 @@
-/** App shell (Phase 8.5.79, brief §2): responsive sidebar, top
- * navigation, network selector, wallet status, account menu,
- * notifications, global search, breadcrumbs, theme selector.
+/** App shell — explorer shell (Taostats-quality transform, S1):
+ * question-grouped collapsible sidebar nav (same 17 routes/hashes),
+ * ONE topbar band (breadcrumb · global search · status pill ·
+ * refresh · theme · overflow), judge checklist pinned in magenta
+ * above the sidebar foot, and a 5-item mobile bottom bar (<=760px).
+ * There is no permanent network pill, wallet pill, bell, breadcrumb
+ * row, or env-bar band: their honest content lives in the status
+ * popover (the four trust axes, verbatim) and the overflow menu
+ * (network detail, read-only/no-wallet notice, no-feed notice,
+ * shortcuts, settings).
  *
  * Honesty rules for this shell:
- * - Navigation exposes ONLY screens that exist. The brief's
- *   "Accounting" item is S2's Accounting Center screen, wired in by
- *   S1 per S2's route proposal (RouteId 'accounting', Insights
- *   section). "Monitoring" maps to the existing Analytics + Sponsor
- *   Intelligence screens (grouped under Insights); Developer Hub and
- *   Proof & Verification are S3 screens, now routed and listed under
- *   Build / Evidence.
- * - There is NO wallet in this read-only build: the wallet pill says
- *   so, "Connect wallet" is disabled with the reason, and the account
- *   menu never shows an address that does not exist.
- * - The network selector lists exactly one network — Pharos Atlantic
- *   (chain 688689). No other network is offered or implied.
+ * - Navigation exposes ONLY screens that exist (17 routes, unchanged
+ *   ids/hashes), grouped by the question each group answers.
+ * - There is NO wallet in this read-only build: the overflow menu
+ *   says so, "Connect wallet" is disabled with the reason, and no
+ *   shell element shows an address that does not exist.
+ * - Exactly one network is configured — Pharos Atlantic (chain
+ *   688689). No other network is offered or implied.
  * - Notifications have NO feed and there is no background monitoring:
  *   the detector feed scans live only while the Sponsor/AI
  *   Intelligence screens are open (shared, bounded, read-only), and
- *   detector-inferred D2 episodes remain unavailable. The bell opens
- *   a panel that says so and
- *   links to the Security Center, which is where the events that DO
- *   exist are listed. The only badge the bell ever shows is a real
- *   live RPC error/disconnection (demo NOT CONNECTED never badges).
+ *   detector-inferred D2 episodes remain unavailable. The only alert
+ *   badge the shell ever shows is a real live RPC
+ *   error/disconnection on the status pill (demo NOT CONNECTED never
+ *   badges).
  * - Environment (demo/live), RPC connection, configured-address
  *   verification, and the historical verified record are separate
- *   axes (trust.ts); no shell element merges them or implies overall
- *   HEALTHY while anything is unknown or disconnected.
+ *   axes (trust.ts); the status pill names environment + RPC state
+ *   only, its popover carries all four axes unmerged, and nothing
+ *   implies overall HEALTHY while anything is unknown/disconnected.
  * - Global search searches real destinations (screens + actions). A
  *   66-character hex query offers a Transaction Explorer point lookup
  *   for that hash — it navigates there and prefills the lookup field;
@@ -68,46 +70,71 @@ export interface NavItem {
   section?: string;
 }
 
-/* IA (UIUX S2 routes audit): grouped by the question the reader is
- * asking, in judge-path order — what is happening (Monitor), is it
- * safe (Security), what does it mean (Insights), how do I build on /
- * verify it (Build & Evidence), then System. Entitlements is a
- * monitored eligibility surface, not a system setting, so it sits
- * with the other Monitor screens instead of below Proof. */
+/* IA (Taostats-quality S1, spec §5.2): same 17 routes/hashes,
+ * grouped by the question the reader is asking — Monitor (is
+ * sponsorship healthy?), Policies (who may spend, how much?),
+ * Security (what is blocked, what is trusted?), Insights (what is
+ * it costing / trending?), Build & Evidence (can I verify /
+ * integrate?), System. Groups collapse (state persisted); every
+ * route has a unique icon so the rail scans by shape, not by
+ * reading every label. */
 export const NAV_ITEMS: NavItem[] = [
   { id: 'overview', label: 'Overview', icon: 'grid', section: 'Monitor' },
   { id: 'sponsorship', label: 'Sponsorship', icon: 'shield' },
-  { id: 'policies', label: 'Policy Engine', icon: 'doc' },
-  { id: 'streams', label: 'Gas Streams', icon: 'activity' },
-  { id: 'reservations', label: 'Reservations', icon: 'clock' },
   { id: 'transactions', label: 'Transactions', icon: 'list' },
+  { id: 'policies', label: 'Policy Engine', icon: 'doc', section: 'Policies' },
   { id: 'entitlements', label: 'Entitlements', icon: 'key' },
+  { id: 'reservations', label: 'Reservations', icon: 'clock' },
+  { id: 'streams', label: 'Gas Streams', icon: 'activity' },
   { id: 'security', label: 'Security Center', icon: 'lock', section: 'Security' },
   { id: 'trust', label: 'Trust & Reputation', icon: 'eye' },
   { id: 'analytics', label: 'Analytics', icon: 'chart', section: 'Insights' },
-  { id: 'intelligence', label: 'Sponsor Intelligence', icon: 'eye' },
+  { id: 'accounting', label: 'Accounting', icon: 'scale' },
+  { id: 'intelligence', label: 'Sponsor Intelligence', icon: 'radar' },
   { id: 'ai', label: 'AI Intelligence', icon: 'gauge' },
   { id: 'optimizer', label: 'Policy Optimizer', icon: 'zap' },
-  { id: 'accounting', label: 'Accounting', icon: 'doc' },
-  { id: 'developer', label: 'Developer Hub', icon: 'layers', section: 'Build & Evidence' },
-  { id: 'proof', label: 'Proof & Verification', icon: 'check' },
+  { id: 'proof', label: 'Proof & Verification', icon: 'check', section: 'Build & Evidence' },
+  { id: 'developer', label: 'Developer Hub', icon: 'code' },
   { id: 'settings', label: 'Settings', icon: 'gear', section: 'System' },
 ];
-/** Plain-language guide to the five nav sections (top1 S2): each
- * section answers one reader question, stated under its heading in
- * the sidebar so a first-time visitor can predict where a screen
- * lives without opening it. Descriptions describe scope only —
- * never a health or verification claim. */
+/** The question each nav group answers (spec §5.2). The question
+ * lives in the group header tooltip, not as description text in the
+ * rail — the IA should be self-evident and the sidebar must fit an
+ * 800px viewport. Questions describe scope only — never a health or
+ * verification claim. */
 export const SECTION_GUIDE: Record<string, string> = {
-  Monitor: 'What is happening now',
-  Security: 'Is it safe — what was rejected',
-  Insights: 'What the data means',
-  'Build & Evidence': 'Build on it · verify the record',
+  Monitor: 'Is sponsorship healthy?',
+  Policies: 'Who may spend, how much?',
+  Security: 'What is blocked, what is trusted?',
+  Insights: 'What is it costing / trending?',
+  'Build & Evidence': 'Can I verify / integrate?',
   System: 'Data source & appearance',
 };
 
+/** Nav groups derived from NAV_ITEMS (section marks the first item
+ * of each group), in rail order. */
+export const NAV_GROUPS: { section: string; items: NavItem[] }[] = (() => {
+  const groups: { section: string; items: NavItem[] }[] = [];
+  for (const item of NAV_ITEMS) {
+    if (item.section || groups.length === 0) {
+      groups.push({ section: item.section ?? '', items: [] });
+    }
+    groups[groups.length - 1].items.push(item);
+  }
+  return groups;
+})();
+
+/** Mobile bottom bar (spec §5.4): the four explorer destinations
+ * plus More, which opens the full nav sheet. Same route ids. */
+export const BOTTOM_NAV: { id: RouteId; label: string; icon: IconName }[] = [
+  { id: 'overview', label: 'Overview', icon: 'grid' },
+  { id: 'policies', label: 'Policies', icon: 'doc' },
+  { id: 'transactions', label: 'Transactions', icon: 'list' },
+  { id: 'proof', label: 'Proof', icon: 'check' },
+];
+
 /** Section a route belongs to. NAV_ITEMS only marks the first item
- * of each section, so derive it by scanning — the topnav eyebrow and
+ * of each section, so derive it by scanning — the topbar breadcrumb and
  * search results previously showed a section only for those five
  * first items and left the other twelve routes unplaced. */
 export function routeSection(route: RouteId): string | undefined {
@@ -271,7 +298,9 @@ export const ROUTE_TITLES: Record<RouteId, { title: string; sub: string }> = {
   notfound: { title: 'Page not found', sub: 'Unknown route — nothing was loaded in its place' },
 };
 
-type MenuKind = 'none' | 'network' | 'account' | 'bell';
+type MenuKind = 'none' | 'status' | 'overflow';
+
+const NAV_GROUPS_STORAGE_KEY = 'gaspass-nav-collapsed-groups';
 
 export function Layout({
   route,
@@ -286,6 +315,9 @@ export function Layout({
   source,
   onRefresh,
   refreshing,
+  statusDetail,
+  lastRefresh = null,
+  now,
   children,
 }: {
   route: RouteId;
@@ -301,6 +333,14 @@ export function Layout({
   source: 'live' | 'demo';
   onRefresh: () => void;
   refreshing: boolean;
+  /** Four-axis trust detail (StatusStrip popover variant), rendered
+   * inside the status pill popover — the axes are preserved verbatim
+   * without a permanent env-bar band (spec §5.3). */
+  statusDetail?: ReactNode;
+  /** Last manual refresh, for the refresh caption. */
+  lastRefresh?: Date | null;
+  /** Freshness clock (App ticks it in live mode). */
+  now?: Date;
   children: ReactNode;
 }) {
   const { theme, toggleTheme, setTheme } = useTheme();
@@ -313,6 +353,42 @@ export function Layout({
   const [searchActive, setSearchActive] = useState(0);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
+  // Collapsible nav groups (spec §5.2): persisted once the reader
+  // toggles a group; before that, <=1100px starts with only the
+  // active group expanded so the rail fits short viewports. The
+  // active group is always expanded on navigation — a collapsed
+  // group must never hide where the reader currently is.
+  const navGroupsStoredRef = useRef(false);
+  const [collapsedGroups, setCollapsedGroups] = useState<string[]>(() => {
+    try {
+      const raw = window.localStorage.getItem(NAV_GROUPS_STORAGE_KEY);
+      if (raw) {
+        navGroupsStoredRef.current = true;
+        const parsed: unknown = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed.filter((x): x is string => typeof x === 'string');
+      }
+    } catch { /* storage unavailable — session-only state */ }
+    if (typeof window !== 'undefined' && window.matchMedia('(max-width: 1100px)').matches) {
+      const active = routeSection(route);
+      return NAV_GROUPS.map((g) => g.section).filter((section) => section !== active);
+    }
+    return [];
+  });
+  useEffect(() => {
+    const active = routeSection(route);
+    if (!active) return;
+    setCollapsedGroups((prev) => (prev.includes(active) ? prev.filter((x) => x !== active) : prev));
+  }, [route]);
+  const toggleGroup = (section: string) => {
+    setCollapsedGroups((prev) => {
+      const next = prev.includes(section) ? prev.filter((x) => x !== section) : [...prev, section];
+      navGroupsStoredRef.current = true;
+      try {
+        window.localStorage.setItem(NAV_GROUPS_STORAGE_KEY, JSON.stringify(next));
+      } catch { /* storage unavailable — session-only state */ }
+      return next;
+    });
+  };
   // The drawer is only modal at <=760px (CSS); inert must follow the
   // same breakpoint or a resize to desktop with the drawer state open
   // would inert the whole page behind a normally-visible sidebar.
@@ -329,7 +405,7 @@ export function Layout({
   const drawerModal = mobileOpen && isMobileViewport;
   // Closing the drawer (scrim, Escape, close button, nav choice)
   // must not strand focus on <body> or inside the now-hidden drawer:
-  // return it to the hamburger after the inert/visibility change
+  // return it to the bottom-bar More button after the inert/visibility change
   // commits — unless route-change focus already landed in main.
   const prevMobileOpenRef = useRef(mobileOpen);
   useEffect(() => {
@@ -338,11 +414,11 @@ export function Layout({
     if (wasOpen && !mobileOpen) {
       const active = document.activeElement;
       if (!active || active === document.body || asideRef.current?.contains(active)) {
-        hamburgerRef.current?.focus();
+        moreButtonRef.current?.focus();
       }
     }
   }, [mobileOpen]);
-  const hamburgerRef = useRef<HTMLButtonElement>(null);
+  const moreButtonRef = useRef<HTMLButtonElement>(null);
   const sidebarCloseRef = useRef<HTMLButtonElement>(null);
   const asideRef = useRef<HTMLDivElement>(null);
   const menuTriggerRefs = useRef<Partial<Record<Exclude<MenuKind, 'none'>, HTMLButtonElement | null>>>({});
@@ -379,6 +455,38 @@ export function Layout({
     source === 'live' &&
     connection !== null &&
     connection.status !== 'connected';
+
+  // Status pill (spec §5.3): one pill naming environment + network.
+  // LIVE only when the RPC is actually connected; a pending or failed
+  // check is UNKNOWN (dashed), never LIVE and never HEALTHY. DEMO is
+  // amber. The four axes themselves live in the popover, unmerged.
+  const statusKind =
+    source === 'demo'
+      ? 'demo'
+      : connection?.status === 'connected'
+        ? 'live'
+        : 'unknown';
+  const statusWord =
+    statusKind === 'demo' ? 'DEMO' : statusKind === 'live' ? 'LIVE' : 'UNKNOWN';
+  const statusAriaLabel =
+    source === 'demo'
+      ? 'DEMO · Pharos Atlantic — status: sample data (configured, not connected). Open for environment, RPC, configured-address check, and historical verified record.'
+      : statusKind === 'live'
+        ? `LIVE · Pharos Atlantic — status: chain reads. ${connLabel}. Live is a data source, not a health verdict. Open for the four trust axes.`
+        : `UNKNOWN · Pharos Atlantic — status: ${connLabel}. No health claim is made while the RPC state is unknown or disconnected. Open for the four trust axes.`;
+  // Refresh caption: age of the last completed check (live) — demo
+  // has no sync to age, so it says what it is instead of implying one.
+  const refreshCaption = refreshing
+    ? 'refreshing…'
+    : source === 'demo'
+      ? 'sample data'
+      : connection?.checkedAt && now
+        ? `checked ${Math.max(0, Math.round((now.getTime() - connection.checkedAt.getTime()) / 1000))}s ago`
+        : lastRefresh
+          ? 'refresh requested'
+          : connectionLoading
+            ? 'checking…'
+            : 'not checked yet';
 
   const searchResults = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -543,7 +651,7 @@ export function Layout({
           searchRef.current?.focus();
         } else if (mobileOpen) {
           onCloseMobile();
-          hamburgerRef.current?.focus();
+          moreButtonRef.current?.focus();
         }
         return;
       }
@@ -588,7 +696,7 @@ export function Layout({
   }, [menu, mobileOpen, onCloseMobile, helpOpen, onNavigate, searchOpen]);
 
   // Mobile drawer: move focus inside on open (Escape already returns
-  // it to the hamburger); Tab is trapped in the drawer while open.
+  // it to the bottom-bar More button); Tab is trapped while open.
   useEffect(() => {
     if (mobileOpen) sidebarCloseRef.current?.focus();
   }, [mobileOpen]);
@@ -649,51 +757,68 @@ export function Layout({
           <span className="brand-text">
             <span className="brand-name">GasPass</span>
             <br />
-            <span className="brand-tag">Pharos Atlantic<br />Read-only</span>
+            <span className="brand-tag">Pharos Atlantic · Read-only</span>
           </span>
           <button
             type="button"
             ref={sidebarCloseRef}
             className="btn icon ghost sidebar-close"
             aria-label="Close navigation"
-            onClick={() => { onCloseMobile(); hamburgerRef.current?.focus(); }}
+            onClick={() => { onCloseMobile(); moreButtonRef.current?.focus(); }}
           >
             <Icon name="x" />
           </button>
         </div>
         <nav className="nav" aria-label="Sections">
-          {NAV_ITEMS.map((item) => (
-            <div key={item.id}>
-              {item.section ? (
-                <div className="nav-section">
-                  <span>{item.section}</span>
-                  {SECTION_GUIDE[item.section] ? (
-                    <span className="nav-section-desc">{SECTION_GUIDE[item.section]}</span>
-                  ) : null}
-                </div>
-              ) : null}
-              <button
-                type="button"
-                className={`nav-item${route === item.id ? ' active' : ''}`}
-                aria-current={route === item.id ? 'page' : undefined}
-                aria-label={collapsed ? item.label : undefined}
-                title={collapsed ? item.label : undefined}
-                onClick={() => {
-                  onNavigate(item.id);
-                  onCloseMobile();
-                }}
+          {NAV_GROUPS.map((group) => {
+            const groupCollapsed = collapsedGroups.includes(group.section);
+            const groupId = `nav-group-${group.section.toLowerCase().replace(/[^a-z]+/g, '-')}`;
+            return (
+              <div
+                key={group.section}
+                className={`nav-group${groupCollapsed ? ' group-collapsed' : ''}`}
               >
-                <span className="nav-icon"><Icon name={item.icon} /></span>
-                <span className="nav-label">{item.label}</span>
-              </button>
-            </div>
-          ))}
+                <button
+                  type="button"
+                  className="nav-section"
+                  aria-expanded={!groupCollapsed}
+                  aria-controls={groupId}
+                  title={SECTION_GUIDE[group.section]}
+                  onClick={() => toggleGroup(group.section)}
+                >
+                  <span>{group.section}</span>
+                  <span className="nav-section-chevron" aria-hidden="true">
+                    <Icon name="chevron-down" size={12} />
+                  </span>
+                </button>
+                <div id={groupId}>
+                  {group.items.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className={`nav-item${route === item.id ? ' active' : ''}`}
+                      aria-current={route === item.id ? 'page' : undefined}
+                      aria-label={collapsed ? item.label : undefined}
+                      title={collapsed ? item.label : undefined}
+                      onClick={() => {
+                        onNavigate(item.id);
+                        onCloseMobile();
+                      }}
+                    >
+                      <span className="nav-icon"><Icon name={item.icon} /></span>
+                      <span className="nav-label">{item.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
         </nav>
-        <div className="sidebar-foot">
-          {/* Judge path entry point, reachable from every route
-              (UIUX S2): the 2-minute checklist lives on Overview;
-              without this, a judge landing deep in the IA has no
-              visible way back to the guided verification path. */}
+        {/* Judge path, pinned above the sidebar foot in magenta
+            (proof colour, spec §5.2): reachable from every route,
+            visually distinct from nav chrome. The 2-minute checklist
+            lives on Overview. Collapse lives in the topbar now. */}
+        <div className="sidebar-judge">
           <button
             type="button"
             className="nav-item nav-judge"
@@ -708,10 +833,6 @@ export function Layout({
             <span className="nav-icon"><Icon name="check" /></span>
             <span className="nav-label">Judge checklist · 2 min</span>
           </button>
-          <button type="button" className="nav-item" onClick={onToggleCollapse} aria-label={collapsed ? 'Expand sidebar' : undefined} aria-expanded={!collapsed} aria-controls="primary-nav" title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
-            <span className="nav-icon"><Icon name="chevron" /></span>
-            <span className="nav-label">{collapsed ? 'Expand' : 'Collapse'}</span>
-          </button>
         </div>
       </div>
 
@@ -721,26 +842,38 @@ export function Layout({
           background must be inert modally too. */}
       <div className={`main-wrap${collapsed ? ' collapsed' : ''}`} inert={drawerModal}>
         <header className="topnav">
+          {/* Sidebar collapse lives in the topbar (spec §5.2); on
+              mobile the bottom-bar More button opens the nav sheet. */}
           <button
             type="button"
-            ref={hamburgerRef}
-            className="btn icon ghost hamburger"
-            aria-label={mobileOpen ? 'Close navigation' : 'Open navigation'}
-            aria-expanded={mobileOpen}
+            className="btn icon ghost sidebar-toggle"
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-expanded={!collapsed}
             aria-controls="primary-nav"
-            onClick={mobileOpen ? onCloseMobile : onOpenMobile}
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            onClick={onToggleCollapse}
           >
-            <Icon name="menu" />
+            <Icon name="panel-left" />
           </button>
-          <div className="topnav-titles">
-            <div className="topnav-eyebrow" aria-hidden="true">
-              {'GasPass'}
-              {routeSection(route) ? ` — ${routeSection(route)}` : ''}
-            </div>
-            <div className="topnav-title">{meta.title}</div>
-            <div className="topnav-sub">{meta.sub}</div>
-          </div>
-          <div className="topnav-spacer" />
+          {/* Breadcrumb inside the topbar (spec §5.1/§5.3) — no
+              separate breadcrumb row under the chrome. */}
+          <nav className="topnav-crumbs" aria-label="Breadcrumb">
+            {route !== 'overview' ? (
+              <>
+                <button type="button" className="crumb-link" onClick={() => onNavigate('overview')}>
+                  Overview
+                </button>
+                <span className="crumb-sep crumb-sep-link" aria-hidden="true">/</span>
+              </>
+            ) : null}
+            {routeSection(route) ? (
+              <>
+                <span className="crumb-section">{routeSection(route)}</span>
+                <span className="crumb-sep crumb-sep-section" aria-hidden="true">/</span>
+              </>
+            ) : null}
+            <span className="crumb-current" aria-current="page">{meta.title}</span>
+          </nav>
 
           {/* Global search */}
           <button
@@ -785,7 +918,7 @@ export function Layout({
               ref={searchRef}
               type="search"
               value={searchQuery}
-              placeholder="Search…  Ctrl/⌘+K"
+              placeholder="Search UserOp, tx, policy, address, screen…"
               role="combobox"
               aria-label="Global search screens, actions, FAQ, and transaction hashes"
               aria-expanded={searchOpen}
@@ -822,6 +955,7 @@ export function Layout({
                 }
               }}
             />
+            <kbd className="search-kbd" aria-hidden="true">⌘K</kbd>
             {searchOpen && flatResults.length === 0 ? (
               <div className="search-results" id="global-search-results">
                 <div className="search-empty" role="status">
@@ -867,46 +1001,124 @@ export function Layout({
             ) : null}
           </div>
 
-          {/* Network selector — exactly one network exists */}
+          {/* Status pill + four-axis popover (spec §5.3). The pill
+              names environment + network only; the popover carries
+              environment / RPC / configured-address check /
+              historical verified record as four separate axes. */}
           <div
             className="topnav-cluster"
             style={{ zIndex: 66 }}
             onBlur={(e) => {
-              // Focus leaving the cluster (Tab past the last menu
-              // control) closes the popover instead of leaving it
-              // open over the page; relatedTarget null (click on
-              // non-focusable menu text) keeps it open.
+              // Focus leaving the cluster closes the popover instead
+              // of leaving it open over the page; relatedTarget null
+              // (click on non-focusable popover text) keeps it open.
               const next = e.relatedTarget as Node | null;
               if (next && !e.currentTarget.contains(next)) {
-                setMenu((prev) => (prev === 'network' ? 'none' : prev));
+                setMenu((prev) => (prev === 'status' ? 'none' : prev));
               }
             }}
           >
             <button
               type="button"
-              ref={(el) => { menuTriggerRefs.current.network = el; }}
-              className="net-pill"
-              aria-expanded={menu === 'network'}
-              aria-controls="network-popover"
-              onClick={() => { setMenu(menu === 'network' ? 'none' : 'network'); setSearchOpen(false); setMobileSearchOpen(false); }}
-              title={
-                source === 'demo'
-                  ? 'Configured network — Pharos Atlantic testnet (chain 688689). Demo environment: this network is not being read.'
-                  : 'Configured network — Pharos Atlantic testnet (chain 688689), read-only. Connection state is shown separately.'
-              }
+              ref={(el) => { menuTriggerRefs.current.status = el; }}
+              className={`status-pill ${statusKind}${rpcAlert ? ' has-alert' : ''}`}
+              aria-label={statusAriaLabel}
+              aria-expanded={menu === 'status'}
+              aria-controls="status-popover"
+              onClick={() => { setMenu(menu === 'status' ? 'none' : 'status'); setSearchOpen(false); setMobileSearchOpen(false); }}
+              title={statusAriaLabel}
             >
-              <span className={`dot ${connDot}`} aria-hidden="true" />
-              {/* sr-only prefix keeps the accessible name meaningful
-                  when .net-name hides at narrow widths ("Network:
-                  688689"), while the visible text stays part of the
-                  name at desktop widths (label-in-name). */}
-              <span className="sr-only">Network: </span>
-              <span className="net-name">Pharos Atlantic</span>
-              <span className="mono" style={{ fontSize: 11.5 }}>688689</span>
+              <span className={`dot ${source === 'demo' ? 'amber' : connDot}`} aria-hidden="true" />
+              <span className="status-pill-text">
+                {statusWord}
+                <span className="status-net"> · Pharos Atlantic</span>
+              </span>
+              {rpcAlert ? <span className="ping ping-dot" aria-hidden="true" /> : null}
               <Icon name="chevron-down" size={13} />
             </button>
-            {menu === 'network' ? (
-              <div className="menu-pop" id="network-popover" role="group" aria-label="Network">
+            {menu === 'status' ? (
+              <div className="menu-pop status-pop" id="status-popover" role="group" aria-label="Environment and trust axes">
+                <div className="menu-title">Environment &amp; trust axes</div>
+                {rpcAlert ? (
+                  <div className="menu-row">
+                    <Icon name="alert" size={15} />
+                    <span>
+                      <strong>{rpcError ? 'RPC connection error' : 'RPC not connected'}</strong>
+                      <br />
+                      <span className="secondary" style={{ fontSize: 12 }}>
+                        {connection?.lastError ?? 'The RPC endpoint did not answer.'}{' '}
+                        Current state is NOT CONNECTED / UNKNOWN — no health
+                        claim is made while the RPC is down.
+                      </span>
+                    </span>
+                  </div>
+                ) : null}
+                {statusDetail ?? (
+                  <div className="menu-note">
+                    {source === 'demo'
+                      ? 'Demo environment — fixed sample data, no chain reads, RPC NOT CONNECTED. The historical verified deployment record is separate evidence (Proof & Verification), not a reading of these values.'
+                      : `Live environment — read-only reads of the configured Atlantic contracts. ${connLabel}. Live does not mean verified or healthy.`}
+                  </div>
+                )}
+              </div>
+            ) : null}
+          </div>
+
+          <span className="refresh-cluster">
+            <button
+              type="button"
+              className="btn icon ghost"
+              onClick={onRefresh}
+              disabled={refreshing}
+              aria-label="Refresh all panels"
+              aria-busy={refreshing}
+              title="Re-read all panels from the adapter"
+            >
+              <span className={refreshing ? 'spin' : undefined} style={{ display: 'inline-flex' }}>
+                <Icon name="refresh" size={15} />
+              </span>
+            </button>
+            <span className="refresh-caption" aria-hidden="true">{refreshCaption}</span>
+          </span>
+          <button
+            type="button"
+            className="btn icon ghost theme-toggle"
+            onClick={toggleTheme}
+            title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+          >
+            <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
+          </button>
+
+          {/* Overflow: network detail, read-only/no-wallet notice,
+              no-feed notice, shortcuts, settings (spec §5.3) — the
+              honest content of the removed permanent chrome. */}
+          <div
+            className="topnav-cluster"
+            style={{ zIndex: 66 }}
+            onBlur={(e) => {
+              // Focus leaving the cluster closes the popover instead
+              // of leaving it open over the page; relatedTarget null
+              // (click on non-focusable popover text) keeps it open.
+              const next = e.relatedTarget as Node | null;
+              if (next && !e.currentTarget.contains(next)) {
+                setMenu((prev) => (prev === 'overflow' ? 'none' : prev));
+              }
+            }}
+          >
+            <button
+              type="button"
+              ref={(el) => { menuTriggerRefs.current.overflow = el; }}
+              className="btn icon ghost"
+              aria-label="More shell options"
+              aria-expanded={menu === 'overflow'}
+              aria-controls="overflow-popover"
+              onClick={() => { setMenu(menu === 'overflow' ? 'none' : 'overflow'); setSearchOpen(false); setMobileSearchOpen(false); }}
+            >
+              <Icon name="more" />
+            </button>
+            {menu === 'overflow' ? (
+              <div className="menu-pop overflow-pop" id="overflow-popover" role="group" aria-label="Shell options">
                 <div className="menu-title">Network</div>
                 <div className="menu-row">
                   <span className={`dot ${connDot}`} aria-hidden="true" />
@@ -923,7 +1135,7 @@ export function Layout({
                 <div className="menu-note">
                   {source === 'demo'
                     ? 'Demo environment: this network is configured, not connected — no chain reads happen and the values on screen are sample data. '
-                    : 'Live environment: read-only chain reads only. Naming this network does not mean the RPC is connected or the configured addresses are verified — those are separate axes in the bar under the page head. '}
+                    : 'Live environment: read-only chain reads only. Naming this network does not mean the RPC is connected or the configured addresses are verified — those are separate axes in the status popover. '}
                   This is the only network the dashboard reads. No other network is
                   configured — the RPC endpoint can be overridden in{' '}
                   <button
@@ -939,45 +1151,11 @@ export function Layout({
                   </button>
                   .
                 </div>
-              </div>
-            ) : null}
-          </div>
-
-          {/* Wallet status — read-only build, no wallet exists */}
-          <div
-            className="topnav-cluster"
-            style={{ zIndex: 66 }}
-            onBlur={(e) => {
-              // Focus leaving the cluster (Tab past the last menu
-              // control) closes the popover instead of leaving it
-              // open over the page; relatedTarget null (click on
-              // non-focusable menu text) keeps it open.
-              const next = e.relatedTarget as Node | null;
-              if (next && !e.currentTarget.contains(next)) {
-                setMenu((prev) => (prev === 'account' ? 'none' : prev));
-              }
-            }}
-          >
-            <button
-              type="button"
-              ref={(el) => { menuTriggerRefs.current.account = el; }}
-              className="wallet-pill"
-              aria-label="No wallet · read-only — account panel"
-              aria-expanded={menu === 'account'}
-              aria-controls="account-popover"
-              onClick={() => { setMenu(menu === 'account' ? 'none' : 'account'); setSearchOpen(false); setMobileSearchOpen(false); }}
-              title="No wallet is connected — this dashboard is read-only"
-            >
-              <Icon name="wallet" size={15} />
-              <span className="wallet-label-full">No wallet · read-only</span>
-            </button>
-            {menu === 'account' ? (
-              <div className="menu-pop" id="account-popover" role="group" aria-label="Account">
                 <div className="menu-title">Account</div>
                 <div className="menu-row">
-                  <Icon name="user" size={16} />
+                  <Icon name="wallet" size={16} />
                   <span>
-                    <strong>No wallet connected</strong>
+                    <strong>No wallet · read-only</strong>
                     <br />
                     <span className="secondary" style={{ fontSize: 12 }}>
                       This dashboard performs reads only — it never signs, sends,
@@ -986,39 +1164,6 @@ export function Layout({
                   </span>
                 </div>
                 <div className="menu-note">
-                  Environment:{' '}
-                  <strong>
-                    {source === 'demo'
-                      ? 'Demo — sample data'
-                      : 'Live — chain reads (Atlantic)'}
-                  </strong>
-                  {source === 'demo'
-                    ? ' — fixed sample values, RPC NOT CONNECTED, labelled on every screen. The historical verified deployment record is separate evidence (Proof & Verification), not a reading of these values.'
-                    : ` — read-only contract reads; ${connLabel}. Live describes the data source, not a health verdict.`}
-                </div>
-                <div className="menu-row">
-                  <span className="secondary" style={{ fontSize: 13 }}>Theme</span>
-                  <span className="spacer" />
-                  <span className="theme-segmented" role="group" aria-label="Theme">
-                    <button type="button" aria-pressed={theme === 'dark'} onClick={() => setTheme('dark')}>
-                      <Icon name="moon" size={13} /> Dark
-                    </button>
-                    <button type="button" aria-pressed={theme === 'light'} onClick={() => setTheme('light')}>
-                      <Icon name="sun" size={13} /> Light
-                    </button>
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  className="menu-row"
-                  onClick={() => {
-                    closeMenus();
-                    onNavigate('settings');
-                  }}
-                >
-                  <Icon name="gear" size={15} /> Settings — data source, RPC, theme
-                </button>
-                <div className="menu-note">
                   <button type="button" className="btn" disabled title="Wallet connection is not available in this read-only build">
                     Connect wallet
                   </button>{' '}
@@ -1026,71 +1171,14 @@ export function Layout({
                     Disabled — connecting a wallet would imply write access this build does not have.
                   </span>
                 </div>
-              </div>
-            ) : null}
-          </div>
-
-          {/* Notifications — no feed wired; only a real RPC error badges */}
-          <div
-            className="topnav-cluster"
-            style={{ zIndex: 66 }}
-            onBlur={(e) => {
-              // Focus leaving the cluster (Tab past the last menu
-              // control) closes the popover instead of leaving it
-              // open over the page; relatedTarget null (click on
-              // non-focusable menu text) keeps it open.
-              const next = e.relatedTarget as Node | null;
-              if (next && !e.currentTarget.contains(next)) {
-                setMenu((prev) => (prev === 'bell' ? 'none' : prev));
-              }
-            }}
-          >
-            <button
-              type="button"
-              ref={(el) => { menuTriggerRefs.current.bell = el; }}
-              className="btn icon ghost icon-btn"
-              aria-label={
-                rpcAlert
-                  ? `Notifications (1 RPC ${rpcError ? 'error' : 'disconnection'})`
-                  : 'Notifications (no feed wired)'
-              }
-              aria-expanded={menu === 'bell'}
-              aria-controls="notifications-popover"
-              onClick={() => { setMenu(menu === 'bell' ? 'none' : 'bell'); setSearchOpen(false); setMobileSearchOpen(false); }}
-            >
-              <Icon name="bell" />
-              {/* Dot, not a "1" glyph: visible text must be part of the
-                  accessible name (axe label-content-name-mismatch,
-                  live-mode audit) and the name already says
-                  "1 RPC error/disconnection". */}
-              {rpcAlert ? <span className="ping ping-dot" aria-hidden="true" /> : null}
-            </button>
-            {menu === 'bell' ? (
-              <div className="menu-pop" id="notifications-popover" role="group" aria-label="Notifications">
                 <div className="menu-title">Notifications</div>
-                {rpcAlert ? (
-                  <div className="menu-row">
-                    <Icon name="alert" size={15} />
-                    <span>
-                      <strong>
-                        {rpcError ? 'RPC connection error' : 'RPC not connected'}
-                      </strong>
-                      <br />
-                      <span className="secondary" style={{ fontSize: 12 }}>
-                        {connection?.lastError ?? 'The RPC endpoint did not answer.'}{' '}
-                        Current state is NOT CONNECTED / UNKNOWN — no health
-                        claim is made while the RPC is down.
-                      </span>
-                    </span>
-                  </div>
-                ) : null}
                 <div className="menu-note">
                   No notification feed or background monitoring is wired
                   into this dashboard: the detector feed scans live only
                   while the Sponsor/AI Intelligence screens are open, and
                   nothing here is watched in the background — the only
-                  badge this bell ever shows is a real RPC
-                  error/disconnection in live mode.
+                  badge the shell ever shows is a real RPC
+                  error/disconnection in live mode, on the status pill.
                   {source === 'demo'
                     ? ' In demo the RPC is NOT CONNECTED by design, which is expected and not an alert.'
                     : ''}{' '}
@@ -1108,105 +1196,76 @@ export function Layout({
                   </button>{' '}
                   and the Overview.
                 </div>
+                <div className="menu-row">
+                  <span className="secondary" style={{ fontSize: 13 }}>Theme</span>
+                  <span className="spacer" />
+                  <span className="theme-segmented" role="group" aria-label="Theme">
+                    <button type="button" aria-pressed={theme === 'dark'} onClick={() => setTheme('dark')}>
+                      <Icon name="moon" size={13} /> Dark
+                    </button>
+                    <button type="button" aria-pressed={theme === 'light'} onClick={() => setTheme('light')}>
+                      <Icon name="sun" size={13} /> Light
+                    </button>
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className="menu-row"
+                  onClick={(e) => {
+                    helpReturnFocusRef.current = e.currentTarget;
+                    closeMenus();
+                    setHelpOpen(true);
+                  }}
+                  aria-haspopup="dialog"
+                >
+                  <Icon name="info" size={15} /> Keyboard shortcuts (?)
+                </button>
+                <button
+                  type="button"
+                  className="menu-row"
+                  onClick={() => {
+                    closeMenus();
+                    onNavigate('settings');
+                  }}
+                >
+                  <Icon name="gear" size={15} /> Settings — data source, RPC, theme
+                </button>
               </div>
             ) : null}
           </div>
-
-          {/* Unmistakable environment pill (Phase 8.5.79, S3; trust axes
-              split in 8.5.83, S1): demo and live must never be
-              confusable, and "live" must never read as HEALTHY — the
-              dot follows the RPC axis (green only when actually
-              connected), and the label names the environment only. The
-              breadcrumb repeats it; this one is always in the topnav. */}
-          <span
-            className={`mode-pill ${source}${
-              source === 'live'
-                ? connection?.status === 'connected'
-                  ? ' connected'
-                  : ' not-connected'
-                : ''
-            }`}
-            role="status"
-            aria-label={
-              source === 'demo'
-                ? 'Environment: demo, sample data. RPC not connected.'
-                : `Environment: live, chain reads. ${connLabel}. Live is a data source, not a health verdict.`
-            }
-            title={
-              source === 'demo'
-                ? 'Demo environment — fixed sample data, no chain reads, RPC NOT CONNECTED. Switch in Settings.'
-                : `Live environment — read-only reads of the configured Atlantic contracts. ${connLabel}. Live does not mean verified or healthy; see the axes under the page head.`
-            }
-          >
-            <span className={`dot ${source === 'demo' ? 'amber' : connDot}`} aria-hidden="true" />
-            <span className="mode-pill-text">
-              {source === 'demo' ? 'DEMO · SAMPLE DATA' : 'LIVE · CHAIN READS'}
-            </span>
-          </span>
-          <button
-            type="button"
-            className="btn sm"
-            onClick={onRefresh}
-            disabled={refreshing}
-            aria-label="Refresh all panels"
-            aria-busy={refreshing}
-            title="Re-read all panels from the adapter"
-          >
-            <span className={refreshing ? 'spin' : undefined} style={{ display: 'inline-flex' }}>
-              <Icon name="refresh" size={14} />
-            </span>{' '}
-            <span className="btn-label">{refreshing ? 'Refreshing…' : 'Refresh'}</span>
-          </button>
-          <button
-            type="button"
-            className="btn icon ghost help-btn"
-            onClick={(e) => {
-              helpReturnFocusRef.current = e.currentTarget;
-              setMenu('none');
-              setSearchOpen(false);
-              setMobileSearchOpen(false);
-              setHelpOpen(true);
-            }}
-            title="Keyboard shortcuts (?)"
-            aria-label="Keyboard shortcuts"
-            aria-haspopup="dialog"
-          >
-            <span aria-hidden="true" style={{ fontWeight: 700 }}>?</span>
-          </button>
-          <button
-            type="button"
-            className="btn icon ghost"
-            onClick={toggleTheme}
-            title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-          >
-            <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
-          </button>
         </header>
         <main id="main-content" className="main" tabIndex={-1}>
-          <nav className="crumbs" aria-label="Breadcrumb">
-            {route !== 'overview' ? (
-            <button type="button" onClick={() => onNavigate('overview')}>
-              <Icon name="home" size={13} /> Overview
-            </button>
-            ) : null}
-            {route !== 'overview' && routeSection(route) ? (
-              <>
-                <span className="crumb-sep" aria-hidden="true">/</span>
-                <span>{routeSection(route)}</span>
-              </>
-            ) : null}
-            {route !== 'overview' ? <span className="crumb-sep" aria-hidden="true">/</span> : null}
-            <span className="crumb-current" aria-current="page">{meta.title}</span>
-            {/* No network/environment repeat here (UIUX S2): the
-                topnav pills and the four-axis env-bar directly below
-                already state configured network, environment, and
-                RPC state verbatim — a third copy only pushed the
-                screen content down. The axes themselves are
-                unchanged and remain on every screen. */}
-          </nav>
           {children}
         </main>
+        {/* Mobile bottom bar (spec §5.4, <=760px): Overview ·
+            Policies · Transactions · Proof · More (full nav sheet).
+            Hidden on wider viewports; the sidebar is the nav there. */}
+        <nav className="bottom-nav" aria-label="Primary">
+          {BOTTOM_NAV.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={`bottom-nav-item${route === item.id ? ' active' : ''}`}
+              aria-current={route === item.id ? 'page' : undefined}
+              onClick={() => onNavigate(item.id)}
+            >
+              <Icon name={item.icon} size={19} />
+              <span>{item.label}</span>
+            </button>
+          ))}
+          <button
+            type="button"
+            ref={moreButtonRef}
+            className={`bottom-nav-item${BOTTOM_NAV.some((i) => i.id === route) ? '' : ' active'}`}
+            aria-label={mobileOpen ? 'Close navigation' : 'More — open full navigation'}
+            aria-expanded={mobileOpen}
+            aria-controls="primary-nav"
+            onClick={mobileOpen ? onCloseMobile : onOpenMobile}
+          >
+            <Icon name="more" size={19} />
+            <span>More</span>
+          </button>
+        </nav>
       </div>
       <ShortcutsDialog
         open={helpOpen}

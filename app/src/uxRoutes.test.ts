@@ -3,14 +3,16 @@
  *   node src/uxRoutes.test.ts
  *
  * Pins the IA decisions from the S2 route audit:
- *  - nav grouped by reader question; Entitlements is Monitor, not
- *    System; Developer + Proof share "Build & Evidence"
+ *  - nav grouped by reader question (Monitor/Policies/Security/
+ *    Insights/Build & Evidence/System), same 17 routes/hashes,
+ *    unique icon per route, collapsible groups
  *  - every route has a curated onward path (no dead ends), and the
  *    onward targets are real routes, never the route itself
- *  - judge checklist reachable from the sidebar on every route
- *  - breadcrumb no longer repeats network/environment (topnav pills
- *    + four-axis env-bar state it verbatim; axes unchanged)
- *  - tablet icon rail + shell-density CSS present, tokens untouched
+ *  - judge checklist pinned (magenta) in the sidebar on every route
+ *  - ONE topbar band: breadcrumb + search + status pill popover
+ *    (four axes verbatim) + refresh + theme + overflow; no permanent
+ *    network/wallet/bell, no breadcrumb row, no env-bar band
+ *  - mobile bottom bar <=760px; 240px sidebar / 56px topbar tokens
  */
 import { readFileSync } from 'node:fs';
 
@@ -36,10 +38,18 @@ const navIds = [...navBlock.matchAll(/\{ id: '(\w+)'/g)].map((m) => m[1]);
 check('nav lists 17 routes', navIds.length === 17);
 check('nav ids unique', new Set(navIds).size === navIds.length);
 check(
-  'entitlements grouped with Monitor (before Security section)',
-  navIds.indexOf('entitlements') > navIds.indexOf('transactions') &&
-    navIds.indexOf('entitlements') < navIds.indexOf('security'),
+  'question groups in spec order (Monitor/Policies/Security/Insights/Build/System)',
+  JSON.stringify(navIds) === JSON.stringify([
+    'overview', 'sponsorship', 'transactions',
+    'policies', 'entitlements', 'reservations', 'streams',
+    'security', 'trust',
+    'analytics', 'accounting', 'intelligence', 'ai', 'optimizer',
+    'proof', 'developer', 'settings',
+  ]),
 );
+check('six group sections marked', (navBlock.match(/section: '/g) ?? []).length === 6);
+const navIcons = [...navBlock.matchAll(/icon: '([\w-]+)'/g)].map((m) => m[1]);
+check('unique icon per route', navIcons.length === 17 && new Set(navIcons).size === 17);
 check('no System section on entitlements', !/entitlements'[^}]*section: 'System'/.test(navBlock));
 check('Build & Evidence section exists', navBlock.includes("section: 'Build & Evidence'"));
 check('settings is the System section', /settings'[^}]*section: 'System'/.test(navBlock));
@@ -59,16 +69,34 @@ check('onward targets are real nav routes', targets.every((t) => navIds.includes
 check('onward path rendered by shell', app.includes('<NextSteps route={route}'));
 check('404 keeps its own actions (no ROUTE_NEXT entry)', !nextRoutes.includes('notfound'));
 
-/* ---- judge path + breadcrumb dedup ---- */
-check('sidebar judge checklist entry', layout.includes('nav-judge') && layout.includes('Judge checklist · 2 min'));
-check('breadcrumb network repeat removed', !layout.includes('crumb-net'));
-check('env-bar axes untouched in shell', app.includes('<StatusStrip'));
+/* ---- judge path + one-band topbar ---- */
+check('sidebar judge checklist entry pinned', layout.includes('sidebar-judge') && layout.includes('nav-judge') && layout.includes('Judge checklist · 2 min'));
+check('breadcrumb lives in topbar, no breadcrumb row', layout.includes('topnav-crumbs') && !layout.includes('className="crumbs"'));
+check('four axes preserved in status popover (not deleted)',
+  app.includes('<StatusStrip') && app.includes('variant="popover"') &&
+  layout.includes('statusDetail') && layout.includes('id="status-popover"'));
+check('no permanent network/wallet/bell chrome',
+  !layout.includes('net-pill') && !layout.includes('wallet-pill') && !layout.includes("name=\"bell\""));
+check('honest chrome content preserved in overflow/status',
+  layout.includes('No wallet · read-only') && layout.includes('No notification feed') &&
+  layout.includes('only network the dashboard reads'));
+check('status pill honesty: LIVE only when connected, else UNKNOWN/DEMO',
+  layout.includes("connection?.status === 'connected'") && layout.includes("'UNKNOWN'") &&
+  layout.includes('not a health verdict'));
+check('mobile bottom bar: Overview/Policies/Transactions/Proof/More',
+  layout.includes('bottom-nav') && layout.includes('BOTTOM_NAV') &&
+  layout.includes('More — open full navigation') &&
+  css.includes('@media(max-width:760px)') && css.includes('.bottom-nav{display:flex'));
 
 /* ---- layout CSS ---- */
 check('tablet icon rail band present', css.includes('@media(min-width:761px) and (max-width:1100px)'));
 check('next-steps styles present', css.includes('.next-steps-grid'));
 check('next-steps hidden in print', /@media print\{\.next-steps/.test(css));
-check('shell density tightening present', css.includes('.env-bar{margin-bottom:10px}'));
+check('shell tokens: 240px sidebar, 64px rail, 56px topbar, 34px nav row',
+  css.includes('--sidebar-w: 240px') && css.includes('--sidebar-w-collapsed: 64px') &&
+  css.includes('--topnav-h: 56px') && css.includes('--nav-item-h: 34px'));
+check('shell layer is token-based (no hex in S1 shell layer)',
+  !/#[0-9a-fA-F]{3,8}\b/.test(css.slice(css.indexOf('Taostats-quality shell (S1)'))));
 
 console.log(`uxRoutes: ${passed} passed, ${failed} failed`);
 for (const f of failures) console.log(f);

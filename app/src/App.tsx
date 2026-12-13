@@ -1,8 +1,9 @@
 /** GasPass Dashboard — app shell.
  *
  * Wiring only: hash routing, adapter selection (demo/live), the shared
- * query bar, and the status strip + demo banner that appear on EVERY
- * screen. All chain reads happen behind `GasPassAdapter` (src/adapter.ts);
+ * query bar, and the demo banner. The four-axis status detail lives
+ * in the topbar status pill popover (Layout statusDetail), not as a
+ * permanent env-bar band. All chain reads happen behind `GasPassAdapter` (src/adapter.ts);
  * screens never touch viem or an RPC directly.
  *
  * Read-only by design: no wallet, no transactions, no deployment writes.
@@ -126,7 +127,7 @@ function Shell() {
   const debouncedParsed = useDebouncedValue(parsed, 400, dataSource);
 
   // Connection-axis recheck tick (Round 5 S2): auto-recheck bumps
-  // ONLY this, so the env-bar stays current without re-running every
+  // ONLY this, so the status pill stays current without re-running every
   // panel's reads. Manual Refresh still bumps refreshTick (all).
   const [connectionTick, setConnectionTick] = useState(0);
   const [online, setOnline] = useState(() =>
@@ -143,7 +144,7 @@ function Shell() {
   );
 
   // Live freshness clock + auto-recheck. A 15 s tick re-renders the
-  // env-bar age and, when live/online/visible/idle and the last check
+  // status age and, when live/online/visible/idle and the last check
   // is a cadence old, re-runs the connection axis only. Returning to
   // the tab or coming back online re-evaluates immediately instead
   // of waiting for the next tick. Demo never ticks: no chain, no
@@ -327,23 +328,30 @@ function Shell() {
       source={dataSource}
       onRefresh={refresh}
       refreshing={refreshing}
+      lastRefresh={lastRefresh}
+      now={now}
+      statusDetail={
+        /* Four trust axes (Phase 8.5.83) — environment / RPC
+           connection / current configured-address check / historical
+           verified record, never one merged verdict — inside the
+           status pill popover instead of a permanent env-bar band
+           (Taostats-quality S1, spec §5.3). */
+        <StatusStrip
+          variant="popover"
+          source={dataSource}
+          connection={connection.data}
+          verification={verification.data}
+          lastRefresh={lastRefresh}
+          connectionLoading={connection.loading || !adapter}
+          verificationLoading={verification.loading || !adapter}
+          connectionError={adapter ? (connection.error?.message ?? null) : null}
+          verificationError={adapter ? (verification.error?.message ?? null) : null}
+          onOpenProof={route === 'proof' ? undefined : () => navigate('proof')}
+          now={now}
+          online={online}
+        />
+      }
     >
-      {/* Shell trust env-bar: environment / RPC connection / current
-          configured-address check / historical verified record as four
-          separate axes (Phase 8.5.83) — never one merged verdict. */}
-      <StatusStrip
-        source={dataSource}
-        connection={connection.data}
-        verification={verification.data}
-        lastRefresh={lastRefresh}
-        connectionLoading={connection.loading || !adapter}
-        verificationLoading={verification.loading || !adapter}
-        connectionError={adapter ? (connection.error?.message ?? null) : null}
-        verificationError={adapter ? (verification.error?.message ?? null) : null}
-        onOpenProof={route === 'proof' ? undefined : () => navigate('proof')}
-        now={now}
-        online={online}
-      />
       {/* Demo banner — NOT shown on Developer Hub / Proof & Verification:
           those screens show the verified live record in both modes and
           carry their own banners saying so; the generic "every value on
@@ -353,8 +361,8 @@ function Shell() {
         <div className="banner demo" role="note">
           <span>
             <strong>DEMO ENVIRONMENT — sample data.</strong> Values here are fixed
-            samples, not chain reads; no RPC connection is attempted (see the axes
-            above).
+            samples, not chain reads; no RPC connection is attempted (see the
+            status pill in the top bar).
             {/* Qualifier disclosure (improve2 S2): the full text below
                 is unchanged and stays in the DOM; only its default
                 visibility changes, so the mobile first screen reaches
@@ -375,7 +383,7 @@ function Shell() {
         </div>
       ) : null}
       {/* Live RPC banner only once the check has actually answered (or
-          failed): while it is pending the env-bar says UNKNOWN /
+          failed): while it is pending the status pill says UNKNOWN /
           checking, and this banner must not pre-claim a disconnection. */}
       {dataSource === 'live' &&
       !connection.loading &&
@@ -390,15 +398,15 @@ function Shell() {
               connection.error?.message ??
               'The RPC endpoint did not answer.'}{' '}
             Current posture is NOT CONNECTED / UNKNOWN — panels below show UNKNOWN / error states
-            rather than stale data, and the historical verified record above does not change
-            that.
+            rather than stale data, and the historical verified record (status pill
+            popover) does not change that.
           </span>
         </div>
       ) : null}
 
       {/* Offline (browser-level): distinct from an RPC error. The
           values on screen are the last completed check's, aged in
-          the env-bar — not live, and not refreshed until the
+          the status popover — not live, and not refreshed until the
           browser is back online. */}
       {dataSource === 'live' && !online ? (
         <div className="banner danger no-print" role="alert">
@@ -406,7 +414,7 @@ function Shell() {
             <strong>You are offline.</strong> The browser has no network
             connection, so nothing here is being re-read from the chain.
             Values shown are from the last completed check (age in the
-            RPC cell above) and must be treated as stale until you are
+            status pill popover) and must be treated as stale until you are
             back online; the connection axis re-checks automatically
             when connectivity returns.
           </span>
@@ -576,8 +584,8 @@ function Shell() {
         GasPass Dashboard. Read-only: no wallet, no
         transactions, no deployment. Environment (demo sample data / live chain reads), RPC
         connection, the current configured-address check, and the historical verified deployment
-        record are shown as separate axes at the top of every screen and are never merged into
-        one verdict; overall posture is never HEALTHY while any required input is unknown or
+        record are shown as separate axes in the top-bar status pill popover on every screen
+        and are never merged into one verdict; overall posture is never HEALTHY while any required input is unknown or
         disconnected. A verified deployment record exists on Atlantic (see Proof &amp;
         Verification). In the live environment the dashboard reads the
         configured Atlantic contracts over read-only RPC — LIVE labels
