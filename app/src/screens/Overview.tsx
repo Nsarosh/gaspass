@@ -54,7 +54,6 @@ import { PostureBlock, ProvenanceLine, TrustStatePill } from '../components/Trus
 import { GUIDE_SHOW_EVENT } from '../onboarding';
 import { JudgeChecklist } from '../components/JudgeChecklist';
 import { Dec13LiveProofs } from '../components/Dec13LiveProofs';
-import { NAV_ITEMS, ROUTE_TITLES } from '../components/Layout';
 import { computeRunway, recordedBurnSamplesWei, recordedDeposits } from '../runway';
 import type { ScreenProps } from './common';
 
@@ -297,24 +296,16 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
   /* Lookup hero (explorer pattern, GasPass routing): a 66-char hex
      hash goes to the Transaction Explorer point lookup exactly as
      global search does (sessionStorage prefill, never a claim the
-     hash exists); a screen name navigates by hash route using the
-     same NAV_ITEMS/ROUTE_TITLES data as global search. Policy/user
-     inspection stays in the query bar above — this field cannot set
-     it, so an address gets an honest pointer, not a fake search. */
+     hash exists). Screen-name search is NOT duplicated here — the
+     topbar global search (Ctrl/⌘+K) owns it; this field is the
+     hash point lookup only. Policy/user inspection stays in the
+     query bar above — this field cannot set it, so an address gets
+     an honest pointer, not a fake search. */
   const [lookup, setLookup] = useState('');
   const [lookupError, setLookupError] = useState<string | null>(null);
   const [settledUnit, setSettledUnit] = useState<'gwei' | 'phrs'>('gwei');
   const lookupTrim = lookup.trim();
   const lookupIsHash = /^0x[0-9a-fA-F]{64}$/.test(lookupTrim);
-  const lookupScreens = useMemo(() => {
-    const q = lookupTrim.toLowerCase();
-    if (!q || lookupIsHash) return [];
-    const rank = (label: string) => label === q ? 0 : label.startsWith(q) ? 1 : label.includes(q) ? 2 : 3;
-    return NAV_ITEMS
-      .filter((n) => n.label.toLowerCase().includes(q) || ROUTE_TITLES[n.id].sub.toLowerCase().includes(q))
-      .sort((a, b) => rank(a.label.toLowerCase()) - rank(b.label.toLowerCase()))
-      .slice(0, 5);
-  }, [lookupTrim, lookupIsHash]);
   const goHashLookup = (hash: string) => {
     try { sessionStorage.setItem('gaspass-tx-hash-prefill', hash); } catch { /* explorer still works by hand */ }
     window.location.hash = '#/transactions';
@@ -323,14 +314,12 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
     e.preventDefault();
     if (lookupIsHash) { setLookupError(null); goHashLookup(lookupTrim); return; }
     if (/^0x[0-9a-fA-F]{40}$/.test(lookupTrim)) {
-      setLookupError('That is an address — policy/user inspection uses the query bar above this screen. This lookup accepts a UserOp/tx hash or a screen name.');
+      setLookupError('That is an address — policy/user inspection uses the query bar above this screen. This lookup accepts a UserOp/tx hash only; screen search lives in the topbar global search (Ctrl/⌘+K).');
       return;
     }
-    const hit = lookupScreens[0];
-    if (hit) { setLookupError(null); window.location.hash = `#/${hit.id}`; return; }
     setLookupError(lookupTrim
-      ? 'No screen matches, and that is not a 66-character hash (0x + 64 hex). Nothing was searched or invented.'
-      : 'Enter a UserOp/tx hash (0x + 64 hex) or a screen name, e.g. Proof.');
+      ? 'That is not a 66-character hash (0x + 64 hex). Nothing was searched or invented — screen search lives in the topbar global search (Ctrl/⌘+K).'
+      : 'Enter a UserOp/tx hash (0x + 64 hex). Screen search lives in the topbar global search (Ctrl/⌘+K).');
   };
   /* Ranked verified ops: settled descending, no-settlement last.
      Ranking is presentation only — values are the dated record. */
@@ -387,7 +376,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
             value={lookup}
             onChange={(e) => { setLookup(e.target.value); setLookupError(null); }}
             onKeyDown={(e) => { if (e.key === 'Escape') { setLookup(''); setLookupError(null); } }}
-            placeholder="Search UserOp / tx hash (0x + 64 hex) or screen name — e.g. Proof, Policies, Transactions"
+            placeholder="Look up UserOp / tx hash (0x + 64 hex) — screen search: Ctrl/⌘+K"
             autoComplete="off"
             spellCheck={false}
             aria-describedby={lookupError ? 'tq-lookup-error' : 'tq-lookup-hint'}
@@ -395,28 +384,20 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
           />
           <button type="submit" className="tq-search-btn">Look up</button>
         </form>
-        {lookupIsHash || lookupScreens.length > 0 ? (
+        {lookupIsHash ? (
           <ul className="tq-search-results" aria-label="Lookup suggestions">
-            {lookupIsHash ? (
-              <li>
-                <button type="button" onClick={() => goHashLookup(lookupTrim)}>
-                  Look up hash {lookupTrim.slice(0, 10)}…{lookupTrim.slice(-6)}
-                  <span>Transaction Explorer · point lookup — existence is checked there, not claimed here</span>
-                </button>
-              </li>
-            ) : lookupScreens.map((n) => (
-              <li key={n.id}>
-                <button type="button" onClick={() => { window.location.hash = `#/${n.id}`; }}>
-                  {n.label}<span>{ROUTE_TITLES[n.id].sub}</span>
-                </button>
-              </li>
-            ))}
+            <li>
+              <button type="button" onClick={() => goHashLookup(lookupTrim)}>
+                Look up hash {lookupTrim.slice(0, 10)}…{lookupTrim.slice(-6)}
+                <span>Transaction Explorer · point lookup — existence is checked there, not claimed here</span>
+              </button>
+            </li>
           </ul>
         ) : null}
         {lookupError ? (
           <p className="tq-lookup-error" id="tq-lookup-error" role="alert">{lookupError}</p>
         ) : (
-          <span className="sr-only" id="tq-lookup-hint">Hash lookup opens the Transaction Explorer prefilled. Policy/user inspection stays in the query bar above.</span>
+          <span className="sr-only" id="tq-lookup-hint">Hash lookup opens the Transaction Explorer prefilled. Policy/user inspection stays in the query bar above; screen search lives in the topbar global search.</span>
         )}
         <nav className="tq-chips" aria-label="Shortcuts">
           <a className="tq-chip" href="#/proof">Proof &amp; Verification</a>
@@ -425,6 +406,10 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
           <span className="spacer" />
           <button type="button" className="tq-chip tq-chip-ghost" onClick={() => { if (checklistRef.current) checklistRef.current.open = true; jumpTo('judge-checklist'); }}>Judge checklist · ~2 min</button>
           <a className="tq-chip tq-chip-ghost" href="#/proof?tab=limitations">Limitations</a>
+          <span className="spacer" />
+          <a className="tq-chip tq-chip-ext" href="https://github.com/Nsarosh/gaspass/releases/tag/demo-v8" target="_blank" rel="noreferrer" aria-label="Demo video v8 · 2:47 (opens in a new tab)">Demo video v8 · 2:47 <span aria-hidden="true">↗</span></a>
+          <a className="tq-chip tq-chip-ext" href="https://github.com/Nsarosh/gaspass" target="_blank" rel="noreferrer" aria-label="GasPass on GitHub (opens in a new tab)">GitHub <span aria-hidden="true">↗</span></a>
+          <a className="tq-chip tq-chip-ext" href="https://www.npmjs.com/package/gaspass-sdk" target="_blank" rel="noreferrer" aria-label="npm gaspass-sdk v0.1.30 (opens in a new tab)">npm gaspass-sdk v0.1.30 <span aria-hidden="true">↗</span></a>
         </nav>
       </section>
 
@@ -432,19 +417,13 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
           freshness. Merges the old hero verdict and exec head. */}
       <section className="tq-verdict" aria-label="Current verdict">
         <TrustStatePill state={posture.state} />
-        <span className="tq-verdict-reason" title={posture.reason}>{posture.reason}</span>
+        <span className="tq-verdict-reason">{posture.reason}</span>
         <span className="tq-verdict-sep" aria-hidden="true">·</span>
         <span>{intel.data
           ? intel.data.stream.mode === 'disabled'
             ? 'Streams OFF — base-quota settlement only'
             : `Stream ${intel.data.stream.mode}`
           : 'Streams UNKNOWN'}</span>
-        <span className="tq-verdict-sep" aria-hidden="true">·</span>
-        <span>{demo
-          ? 'DEMO — sample values; verified record is historical evidence'
-          : connection.data?.status === 'connected' && connection.data.blockNumber !== undefined
-            ? `Read at block ${connection.data.blockNumber.toLocaleString('en-US')}`
-            : 'Last read UNKNOWN'}</span>
         <span className="spacer" />
         <a href="#/security">Security Center →</a>
       </section>
@@ -531,6 +510,48 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
         </div>
       </section>
 
+    {/* Judge checklist immediately after the KPI row —
+        discoverable without hunting; summary stays visible. */}
+      <details className="detail-block premium-checklist tq-checklist" id="judge-checklist" ref={checklistRef}>
+        <summary><span> Judge checklist <span className="detail-sub">— five checks, about two minutes; each states what it does not prove</span></span></summary>
+        <div className="detail-body">
+        <nav className="tq-journey" aria-label="Verify in 2 minutes — judge journey">
+          <p className="tq-journey-head"><strong>Verify in ~2 minutes</strong> <span>— five checks; each states what it does <em>not</em> prove.</span></p>
+          <ol className="tq-journey-steps">
+            {JUDGE_STEPS.map((step, i) => (
+              <li key={step.title}>
+                <a href={step.href} {...(step.external ? { target: '_blank', rel: 'noreferrer' } : {})}>
+                  <span className="tq-step-n num" aria-hidden="true">{i + 1}</span>
+                  <span>{step.title}</span>
+                  <span className="num tq-step-budget">{step.budget}</span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+          <JudgeChecklist />
+        </div>
+      </details>
+
+
+      {/* Native sponsor (Track 1): deployed, cap set, NOT funded.
+          Dated verified record — never labelled LIVE, and live
+          native sponsorship is explicitly not claimed. */}
+      <section className="tq-native" aria-label="Native sponsor status">
+        <div className="tq-native-head">
+          <h2>Native sponsor · Track 1</h2>
+          <span className="tq-src">VERIFIED RECORD · 2026-12-12</span>
+          <span className="dv-status warn">Deployed · funding pending</span>
+        </div>
+        <dl className="tq-native-grid num">
+          <div><dt>Sponsor contract</dt><dd><a className="mono" href="https://atlantic.pharosscan.xyz/address/0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3" target="_blank" rel="noreferrer" aria-label="0x1f87…32dB3 — native sponsor contract 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3 on Pharosscan (opens in a new tab)">0x1f87…32dB3 <span aria-hidden="true">↗</span></a></dd></div>
+          <div><dt>Registry cap</dt><dd>10 gwei</dd></div>
+          <div><dt>Locked balance</dt><dd>0</dd></div>
+          <div><dt>Organizer funding</dt><dd>Pending — requested 2026-12-12</dd></div>
+        </dl>
+        <p className="tq-native-note">Source verified on Pharosscan. Locked balance is 0 until organizer funding lands, so live native (type 0x53) sponsorship is <strong>not proven and not claimed</strong> — the ERC-4337 path above is the one proven live.</p>
+      </section>
+
       {/* Chart + ranked ops split (2:1). Settled gas per verified op
           is the dated record in both modes — never a live series;
           op1 has no settlement and gets no bar, never a zero bar. */}
@@ -585,7 +606,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
               const acct = opAccounting(op);
               const pct = acct && maxSettledGwei > 0 ? (Number(acct.settledGwei) / maxSettledGwei) * 100 : 0;
               return (
-                <div className="tq-bar-col" key={op.tag} title={acct ? `${op.tag.split('-')[0]}: settled ${formatGwei(acct.settledGwei)} (${formatGweiAsPhrs(acct.settledGwei)})` : `${op.tag.split('-')[0]}: failed, no settlement`}>
+                <div className="tq-bar-col" key={op.tag} aria-hidden="true">
                   <span className="tq-bar-value num">{acct ? (settledUnit === 'gwei' ? formatGwei(acct.settledGwei).replace(' gwei', '') : formatGweiAsPhrs(acct.settledGwei)) : '—'}</span>
                   <span className="tq-bar-track">
                     {acct
@@ -1012,7 +1033,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
           <Card className="section-gap">
             <CardHead title="What this dashboard cannot show live" sub="Honest limits, stated where the data would be" />
             <ul className="list-plain">
-              <li><strong>Detector alerts on this screen:</strong> not scanned here — the bounded browser-local detector feed runs only while Sponsor/AI Intelligence are open (singleton plus unit/proof paymasters when configured, labelled window, UNKNOWN when unavailable; no hosted backend, indexer, or background monitoring). <strong>Detector-inferred D2 fallback episodes</strong> remain unavailable everywhere — no dedicated fallback event exists in the contracts; observed fallback-kind events on Sponsor Intelligence are not inferred episodes. The monitor figures above are the dated snapshot (2026-12-11 ~04:04 Dhaka), not refreshed by the feed.</li>
+              <li><strong>Detector alerts on this screen:</strong> not scanned here — the bounded browser-local detector feed runs only while Sponsor Intelligence / Risk Signals are open (singleton plus unit/proof paymasters when configured, labelled window, UNKNOWN when unavailable; no hosted backend, indexer, or background monitoring). <strong>Detector-inferred D2 fallback episodes</strong> remain unavailable everywhere — no dedicated fallback event exists in the contracts; observed fallback-kind events on Sponsor Intelligence are not inferred episodes. The monitor figures above are the dated snapshot (2026-12-11 ~04:04 Dhaka), not refreshed by the feed.</li>
               <li><strong>Full transaction history:</strong> unavailable live — no indexer over EntryPoint <code className="mono">UserOperationEvent</code> logs is configured. Only the op1–op5 ledger above (dated record 2026-12-11/12; op6 bundler + quota proof cited in evidence) is stated as history here, plus point lookups by hash in the Transaction Explorer.</li>
               <li><strong>Streams &amp; trust registry:</strong> unavailable live — streams are OFF on the Atlantic deployment (no stream controller) and no TrustRegistry is deployed, so those reads report UNCONFIGURED / UNKNOWN instead of invented data.</li>
               <li><strong>QuotaEngine:</strong> QuotaEngine maximal live on quota unit only (2026-12-13); advisory-only on legacy/dashboard-read units (quota unit 0x73570EC757E9d7a717E1f5B485874C8146299D2A, streams OFF, not dashboard-read); on legacy units the maximal engine is never fed / never passes validation (old stipends). Quota figures on this screen come from legacy registry/paymaster reads.</li>
@@ -1081,29 +1102,6 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
           </div>
         </div>
       </section>
-
-        {/* Judge checklist immediately after the proof strip —
-            discoverable without hunting; summary stays visible. */}
-        <details className="detail-block premium-checklist tq-checklist" id="judge-checklist" ref={checklistRef}>
-          <summary><span> Judge checklist <span className="detail-sub">— five checks, about two minutes; each states what it does not prove</span></span></summary>
-          <div className="detail-body">
-          <nav className="tq-journey" aria-label="Verify in 2 minutes — judge journey">
-            <p className="tq-journey-head"><strong>Verify in ~2 minutes</strong> <span>— five checks; each states what it does <em>not</em> prove.</span></p>
-            <ol className="tq-journey-steps">
-              {JUDGE_STEPS.map((step, i) => (
-                <li key={step.title}>
-                  <a href={step.href} {...(step.external ? { target: '_blank', rel: 'noreferrer' } : {})}>
-                    <span className="tq-step-n num" aria-hidden="true">{i + 1}</span>
-                    <span>{step.title}</span>
-                    <span className="num tq-step-budget">{step.budget}</span>
-                  </a>
-                </li>
-              ))}
-            </ol>
-          </nav>
-            <JudgeChecklist />
-          </div>
-        </details>
 
         <details className="detail-block">
           <summary><span> Runway planner <span className="detail-sub">— sponsor decision panel, from the same budget + deposit reads</span></span></summary>

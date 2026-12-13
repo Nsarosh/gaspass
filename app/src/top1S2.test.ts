@@ -42,8 +42,8 @@ check('routeSection derives section by scanning NAV_ITEMS', layout.includes('exp
 check('topbar breadcrumb uses routeSection', layout.includes('className="topnav-crumbs"') && layout.includes('{routeSection(route)}'));
 check('breadcrumb/group/search use routeSection', (layout.match(/routeSection\(route\)/g) ?? []).length >= 3);
 check('search results show derived section', layout.includes('routeSection(s.id)'));
-check('group question lives in header tooltip, no desc text in rail',
-  layout.includes('title={SECTION_GUIDE[group.section]}') && !layout.includes('nav-section-desc'));
+check('group question lives in header aria-label (not hover-only title), no desc text in rail',
+  layout.includes('aria-label={`${group.section} — ${SECTION_GUIDE[group.section]}`}') && !layout.includes('title={SECTION_GUIDE') && !layout.includes('nav-section-desc'));
 check('nav groups collapse with persisted state',
   layout.includes('gaspass-nav-collapsed-groups') && layout.includes('aria-expanded={!groupCollapsed}'));
 

@@ -558,7 +558,7 @@ function Shell() {
       {readyProps && route === 'trust' ? <ErrorBoundary screenName="Trust & Reputation"><Suspense fallback={skeleton}><Trust {...readyProps} /></Suspense></ErrorBoundary> : null}
       {readyProps && route === 'analytics' ? <ErrorBoundary screenName="Analytics"><Suspense fallback={skeleton}><Analytics {...readyProps} /></Suspense></ErrorBoundary> : null}
       {readyProps && route === 'intelligence' ? <ErrorBoundary screenName="Sponsor Intelligence"><Suspense fallback={skeleton}><SponsorIntelligence {...readyProps} /></Suspense></ErrorBoundary> : null}
-      {readyProps && route === 'ai' ? <ErrorBoundary screenName="AI Intelligence"><Suspense fallback={skeleton}><AiIntelligence {...readyProps} /></Suspense></ErrorBoundary> : null}
+      {readyProps && route === 'ai' ? <ErrorBoundary screenName="Risk Signals"><Suspense fallback={skeleton}><AiIntelligence {...readyProps} /></Suspense></ErrorBoundary> : null}
       {readyProps && route === 'optimizer' ? <ErrorBoundary screenName="Policy Optimizer"><Suspense fallback={skeleton}><PolicyOptimizer {...readyProps} /></Suspense></ErrorBoundary> : null}
       {readyProps && route === 'accounting' ? <ErrorBoundary screenName="Accounting Center"><Suspense fallback={skeleton}><Accounting {...readyProps} /></Suspense></ErrorBoundary> : null}
       {route === 'developer' ? <ErrorBoundary screenName="Developer Hub"><Suspense fallback={skeleton}><DeveloperHub /></Suspense></ErrorBoundary> : null}

@@ -91,7 +91,7 @@ export const NAV_ITEMS: NavItem[] = [
   { id: 'analytics', label: 'Analytics', icon: 'chart', section: 'Insights' },
   { id: 'accounting', label: 'Accounting', icon: 'scale' },
   { id: 'intelligence', label: 'Sponsor Intelligence', icon: 'radar' },
-  { id: 'ai', label: 'AI Intelligence', icon: 'gauge' },
+  { id: 'ai', label: 'Risk Signals', icon: 'gauge' },
   { id: 'optimizer', label: 'Policy Optimizer', icon: 'zap' },
   { id: 'proof', label: 'Proof & Verification', icon: 'check', section: 'Build & Evidence' },
   { id: 'developer', label: 'Developer Hub', icon: 'code' },
@@ -289,7 +289,7 @@ export const ROUTE_TITLES: Record<RouteId, { title: string; sub: string }> = {
   trust: { title: 'Trust & Reputation', sub: 'Rule-based trust for target applications — no numeric score' },
   analytics: { title: 'Analytics', sub: 'Sponsorship utilization over time' },
   intelligence: { title: 'Sponsor Intelligence', sub: 'Budget, history, rejections, streams, and I1 accounting — read-only' },
-  ai: { title: 'AI Intelligence', sub: 'Deterministic risk signals, attack investigation, and evidence-linked Copilot — recommend-only, no LLM connected' },
+  ai: { title: 'Risk Signals', sub: 'Deterministic risk signals, attack investigation, and evidence-linked Copilot — recommend-only, no LLM connected (formerly AI Intelligence)' },
   optimizer: { title: 'Policy Optimizer', sub: 'Safer quotas from measured usage — recommendations only' },
   accounting: { title: 'Accounting Center', sub: 'I1 reconciliation — realised, unspent reserve, settled cost' },
   developer: { title: 'Developer Hub', sub: 'SDK, templates, examples, and error reference — read-only documentation' },
@@ -783,7 +783,7 @@ export function Layout({
                   className="nav-section"
                   aria-expanded={!groupCollapsed}
                   aria-controls={groupId}
-                  title={SECTION_GUIDE[group.section]}
+                  aria-label={`${group.section} — ${SECTION_GUIDE[group.section]}`}
                   onClick={() => toggleGroup(group.section)}
                 >
                   <span>{group.section}</span>
@@ -799,7 +799,6 @@ export function Layout({
                       className={`nav-item${route === item.id ? ' active' : ''}`}
                       aria-current={route === item.id ? 'page' : undefined}
                       aria-label={item.label}
-                      title={collapsed ? item.label : undefined}
                       onClick={() => {
                         onNavigate(item.id);
                         onCloseMobile();
@@ -822,8 +821,7 @@ export function Layout({
           <button
             type="button"
             className="nav-item nav-judge"
-            aria-label="Judge checklist · 2 min"
-            title={collapsed ? 'Judge checklist · 2 min — verify in about 2 minutes' : undefined}
+            aria-label="Judge checklist · 2 min — verify in about 2 minutes"
             onClick={() => {
               onNavigate('overview');
               onCloseMobile();
@@ -850,7 +848,6 @@ export function Layout({
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             aria-expanded={!collapsed}
             aria-controls="primary-nav"
-            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             onClick={onToggleCollapse}
           >
             <Icon name="panel-left" />
@@ -1026,7 +1023,6 @@ export function Layout({
               aria-expanded={menu === 'status'}
               aria-controls={menu === 'status' ? 'status-popover' : undefined}
               onClick={() => { setMenu(menu === 'status' ? 'none' : 'status'); setSearchOpen(false); setMobileSearchOpen(false); }}
-              title={statusAriaLabel}
             >
               <span className={`dot ${source === 'demo' ? 'amber' : connDot}`} aria-hidden="true" />
               <span className="status-pill-text">
@@ -1072,8 +1068,7 @@ export function Layout({
               disabled={refreshing}
               aria-label="Refresh all panels"
               aria-busy={refreshing}
-              title="Re-read all panels from the adapter"
-            >
+              >
               <span className={refreshing ? 'spin' : undefined} style={{ display: 'inline-flex' }}>
                 <Icon name="refresh" size={15} />
               </span>
@@ -1084,7 +1079,6 @@ export function Layout({
             type="button"
             className="btn icon ghost theme-toggle"
             onClick={toggleTheme}
-            title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
             aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
           >
             <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
@@ -1164,10 +1158,10 @@ export function Layout({
                   </span>
                 </div>
                 <div className="menu-note">
-                  <button type="button" className="btn" disabled title="Wallet connection is not available in this read-only build">
+                  <button type="button" className="btn" disabled aria-describedby="wallet-disabled-note">
                     Connect wallet
                   </button>{' '}
-                  <span className="muted" style={{ fontSize: 12 }}>
+                  <span className="muted" id="wallet-disabled-note" style={{ fontSize: 12 }}>
                     Disabled — connecting a wallet would imply write access this build does not have.
                   </span>
                 </div>
@@ -1175,7 +1169,7 @@ export function Layout({
                 <div className="menu-note">
                   No notification feed or background monitoring is wired
                   into this dashboard: the detector feed scans live only
-                  while the Sponsor/AI Intelligence screens are open, and
+                  while the Sponsor Intelligence / Risk Signals screens are open, and
                   nothing here is watched in the background — the only
                   badge the shell ever shows is a real RPC
                   error/disconnection in live mode, on the status pill.

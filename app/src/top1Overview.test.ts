@@ -29,15 +29,16 @@ const count = (needle: string) => overview.split(needle).length - 1;
 
 /* Search-first order: lookup -> verdict -> KPIs -> split -> ledgers
    -> taxonomy -> checklist. */
-check('order lookup < verdict < dec13 strip < kpis < split < key-ledgers < taxonomy < checklist',
+check('order lookup < verdict < dec13 strip < kpis < checklist < native < split < key-ledgers < taxonomy',
   at('tq-lookup') > -1
   && at('tq-lookup') < at('tq-verdict')
   && at('tq-verdict') < at('<Dec13LiveProofs')
   && at('<Dec13LiveProofs') < at('tq-kpis')
-  && at('tq-kpis') < at('tq-split')
+  && at('tq-kpis') < at('<JudgeChecklist')
+  && at('<JudgeChecklist') < at('tq-native')
+  && at('tq-native') < at('tq-split')
   && at('tq-split') < at('id="key-ledgers"')
-  && at('id="key-ledgers"') < at('top1-taxonomy')
-  && at('top1-taxonomy') < at('<JudgeChecklist'));
+  && at('id="key-ledgers"') < at('top1-taxonomy'));
 check('no poster hero / FirstScreenProof duplicate',
   !overview.includes('premium-overview') && !overview.includes('FirstScreenProof')
   && !overview.includes('display-title') && !overview.includes('hero-figure'));
@@ -53,8 +54,8 @@ check('demo RPC never claimed connected', overview.includes('demo mode attempts 
 check('lookup hash uses global-search prefill key',
   overview.includes("sessionStorage.setItem('gaspass-tx-hash-prefill', hash)")
   && overview.includes("window.location.hash = '#/transactions'"));
-check('lookup screens reuse NAV_ITEMS/ROUTE_TITLES',
-  overview.includes("import { NAV_ITEMS, ROUTE_TITLES } from '../components/Layout';"));
+check('lookup does not duplicate global screen search',
+  !overview.includes('lookupScreens') && overview.includes('screen search lives in the topbar global search'));
 check('lookup address is not fake-searched',
   overview.includes('policy/user inspection uses the query bar above'));
 check('three shortcut chips', overview.includes('href="#/proof">Proof &amp; Verification</a>')
@@ -139,6 +140,22 @@ check('tq responsive breakpoints', tqCss.includes('@media(max-width:760px)')
   && tqCss.includes('@media(max-width:620px)'));
 check('tq css introduces no hex colours', !/#[0-9a-fA-F]{3,8}\b/.test(tqCss));
 check('tq css no gradients', !/gradient\(/.test(tqCss));
+/* Fix-all S2: external links, native sponsor honesty, mobile KPI,
+   no title-only tooltips on Overview verdict/chart. */
+check('external demo/github/npm links labelled new-tab',
+  overview.includes('https://github.com/Nsarosh/gaspass/releases/tag/demo-v8')
+  && overview.includes('href="https://github.com/Nsarosh/gaspass"')
+  && overview.includes('https://www.npmjs.com/package/gaspass-sdk')
+  && overview.includes('opens in a new tab'));
+check('native sponsor card honest: cap 10, locked 0, funding pending, not claimed',
+  overview.includes('0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3')
+  && overview.includes('10 gwei') && overview.includes('<dt>Locked balance</dt><dd>0</dd>')
+  && overview.includes('funding pending') && overview.includes('not proven and not claimed'));
+check('verdict/chart carry no title tooltip duplicating visible/aria text',
+  !overview.includes('title={posture.reason}') && !overview.includes('tq-bar-col\" key={op.tag} title='));
+check('mobile KPI 2x2 compact + 44px chips',
+  tqCss.includes('.tq-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}')
+  && tqCss.includes('.tq-chip{min-height:44px}'));
 
 console.log(`top1Overview: ${passed} passed, ${failed} failed`);
 for (const f of failures) console.log(f);

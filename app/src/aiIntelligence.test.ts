@@ -360,7 +360,7 @@ check('sanitize redacts key assignment', !sanitizeEvidenceText('api_key = hunter
   const screen = readFileSync(new URL('./screens/AiIntelligence.tsx', import.meta.url), 'utf8');
   const panel = readFileSync(new URL('./components/CopilotPanel.tsx', import.meta.url), 'utf8');
   const css = readFileSync(new URL('./index.css', import.meta.url), 'utf8');
-  check('AI loading role=status', screen.includes('role="status"') && screen.includes('Loading AI intelligence'));
+  check('Risk Signals loading role=status', screen.includes('role="status"') && screen.includes('Loading risk signals'));
   check('copilot live region latest only', panel.includes('aria-live="polite" aria-atomic="true"')
     && !panel.includes('<div aria-live="polite" aria-label="Copilot answers">'));
   check('suggested questions 44px class', panel.includes('copilot-suggested') && css.includes('.btn.copilot-suggested'));
