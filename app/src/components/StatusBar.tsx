@@ -13,6 +13,13 @@
  *     result, source), explicitly not a claim about current RPC
  *     health or this session's configured addresses.
  *
+ * Taostats-quality S1: the shell no longer renders this as a
+ * permanent env-bar band. App passes it to Layout as the status
+ * pill popover content (variant="popover": axes always expanded,
+ * no summary row); the pill itself names environment + RPC state,
+ * and demo/live banners remain permanent where they were. The axes
+ * and their wording are unchanged — only where they live moved.
+ *
  * The old single strip said "Unverified — do not treat as a confirmed
  * deployment" in demo directly above a banner saying a verified
  * deployment exists. Both were locally true on different axes; shown
@@ -45,6 +52,7 @@ export function StatusStrip({
   onOpenProof,
   now,
   online = true,
+  variant = 'bar',
 }: {
   source: 'live' | 'demo';
   connection: ConnectionState | null;
@@ -62,6 +70,9 @@ export function StatusStrip({
   now?: Date;
   /** Browser online state; false labels the last check as stale. */
   online?: boolean;
+  /** 'popover' = status-pill popover content: four axes expanded,
+   * no one-line summary/toggle (the pill is the summary). */
+  variant?: 'bar' | 'popover';
 }) {
   const demo = source === 'demo';
   const rpc = deriveConnectionAxis(source, connection, {
@@ -83,14 +94,17 @@ export function StatusStrip({
   // disclosure; the summary line always states environment + RPC
   // state (demo/live/UNKNOWN honesty is never collapsed away), and
   // every axis fact remains in the expanded panel verbatim.
-  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(variant === 'popover');
 
   return (
     <section
-      className={`env-bar editorial-status${detailsOpen ? ' env-expanded' : ''}`}
+      className={`env-bar editorial-status${detailsOpen ? ' env-expanded' : ''}${variant === 'popover' ? ' env-popover' : ''}`}
       aria-label="Environment, RPC connection, configured-address check, and historical verified deployment record"
     >
-      {/* One-line status: environment + RPC state, always visible. */}
+      {/* One-line status: environment + RPC state, always visible
+          (bar variant only — in the popover the status pill is the
+          summary and the axes below are the detail). */}
+      {variant === 'bar' ? (
       <div className="env-summary">
         <EnvironmentPill
           kind={deriveEnvironmentKind({
@@ -128,6 +142,7 @@ export function StatusStrip({
           <span aria-hidden="true">{detailsOpen ? '▴' : '▾'}</span>
         </button>
       </div>
+      ) : null}
       <div className="env-axes" id="env-axes">
       {/* Axis 1 — environment: what data this session is reading. */}
       <div className={`env-cell ${demo ? 'demo' : 'live'}`}>

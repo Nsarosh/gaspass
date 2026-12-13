@@ -4,9 +4,10 @@
  *   node src/top1S2.test.ts
  *
  * Pins:
- *  - five nav sections each carry a plain-language guide line, and
- *    every route resolves to a section (eyebrow/breadcrumb/search
- *    previously placed only the five section-leading routes)
+ *  - six question nav groups each carry a plain-language question
+ *    (group tooltip, no description text in the rail), and every
+ *    route resolves to a section (breadcrumb/search previously
+ *    placed only the section-leading routes)
  *  - Proof evidence finder names all five honesty states and the
  *    per-tab orientation line exists
  *  - a bytes32 policy id is never labelled Deployed or sent to the
@@ -34,14 +35,17 @@ function check(name: string, cond: boolean): void {
 }
 
 /* ---- navigation clarity ---- */
-for (const section of ['Monitor', 'Security', 'Insights', 'Build & Evidence', 'System']) {
+for (const section of ['Monitor', 'Policies', 'Security', 'Insights', 'Build & Evidence', 'System']) {
   check(`section guide covers ${section}`, layout.includes(`'${section}':`) || layout.includes(`${section}:`));
 }
 check('routeSection derives section by scanning NAV_ITEMS', layout.includes('export function routeSection'));
-check('topnav eyebrow uses routeSection', layout.includes('routeSection(route) ? ` — ${routeSection(route)}`'));
-check('breadcrumb uses routeSection', (layout.match(/routeSection\(route\)/g) ?? []).length >= 3);
+check('topbar breadcrumb uses routeSection', layout.includes('className="topnav-crumbs"') && layout.includes('{routeSection(route)}'));
+check('breadcrumb/group/search use routeSection', (layout.match(/routeSection\(route\)/g) ?? []).length >= 3);
 check('search results show derived section', layout.includes('routeSection(s.id)'));
-check('sidebar renders guide line', layout.includes('nav-section-desc'));
+check('group question lives in header tooltip, no desc text in rail',
+  layout.includes('title={SECTION_GUIDE[group.section]}') && !layout.includes('nav-section-desc'));
+check('nav groups collapse with persisted state',
+  layout.includes('gaspass-nav-collapsed-groups') && layout.includes('aria-expanded={!groupCollapsed}'));
 
 /* ---- proof evidence finder ---- */
 for (const state of ['Verified', 'Implemented, not deployed', 'Historical', 'Limited / accepted bound', 'Unavailable / not proven']) {

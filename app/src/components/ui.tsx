@@ -24,7 +24,8 @@ export type IconName =
   | 'chart' | 'gear' | 'refresh' | 'sun' | 'moon' | 'menu' | 'chevron'
   | 'search' | 'copy' | 'check' | 'alert' | 'info' | 'x' | 'zap'
   | 'clock' | 'wallet' | 'play' | 'eye'
-  | 'bell' | 'user' | 'chevron-down' | 'home' | 'download' | 'layers' | 'gauge';
+  | 'bell' | 'user' | 'chevron-down' | 'home' | 'download' | 'layers' | 'gauge'
+  | 'radar' | 'code' | 'scale' | 'panel-left' | 'more';
 
 const PATHS: Record<IconName, ReactNode> = {
   grid: (<><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></>),
@@ -59,6 +60,11 @@ const PATHS: Record<IconName, ReactNode> = {
   download: (<><path d="M12 3v12M6 11l6 6 6-6" /><path d="M4 21h16" /></>),
   layers: (<><path d="m12 2 9 5-9 5-9-5 9-5Z" /><path d="m3 12 9 5 9-5M3 17l9 5 9-5" /></>),
   gauge: (<><path d="M12 20a8.5 8.5 0 1 1 8.5-8.5" /><path d="M12 12l4.5-4.5" /><path d="M3.5 20h17" /></>),
+  radar: (<><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><path d="M12 12 18.5 5.5" /><path d="M12 12h.01" /></>),
+  code: (<><path d="m8 7-5 5 5 5M16 7l5 5-5 5" /></>),
+  scale: (<><path d="M12 3v18M7 21h10M12 6H5m7 0h7" /><path d="M5 6 2.5 12a3.5 3.5 0 0 0 5 0L5 6ZM19 6l-2.5 6a3.5 3.5 0 0 0 5 0L19 6Z" /></>),
+  'panel-left': (<><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M9.5 4v16" /></>),
+  more: (<><path d="M5 12h.01M12 12h.01M19 12h.01" /></>),
 };
 
 export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {

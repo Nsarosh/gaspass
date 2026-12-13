@@ -106,23 +106,26 @@ check('forced-colors input focus uses an outline, not box-shadow',
   css.includes('outline: 2px solid Highlight; outline-offset: 1px;'));
 check('live error banner wraps the raw RPC URL at 320px',
   css.includes('.banner, .error-card, .inline-error { overflow-wrap: anywhere; }'));
-check('topnav spacer yields to the title at narrow widths',
-  css.includes('.topnav-spacer { display: none; }'));
+check('topbar breadcrumb truncates instead of forcing overflow',
+  css.includes('.topnav-crumbs .crumb-current{color:var(--text);font-weight:600;overflow:hidden;text-overflow:ellipsis}'));
 
 /* ---- names, patterns, landmarks ---- */
 check('refresh keeps its name when the label hides',
   layout.includes('aria-label="Refresh all panels"'));
-check('network pill name survives .net-name hiding, visible text included',
-  layout.includes('<span className="sr-only">Network: </span>') &&
-  !layout.includes('aria-label="Network:'));
-check('wallet pill name contains its visible label',
-  layout.includes('aria-label="No wallet · read-only — account panel"'));
+check('status pill name states environment + network, visible word included',
+  layout.includes("statusWord") &&
+  layout.includes('DEMO · Pharos Atlantic — status: sample data') &&
+  layout.includes('UNKNOWN · Pharos Atlantic — status:') &&
+  layout.includes('not a health verdict'));
+check('read-only/no-wallet notice preserved in overflow',
+  layout.includes('No wallet · read-only') &&
+  layout.includes('Connect wallet') &&
+  layout.includes('Disabled — connecting a wallet would imply write access'));
 check('popovers are disclosures, not menus (no aria-haspopup)',
   !layout.includes('aria-haspopup="true"') &&
   layout.includes('aria-haspopup="dialog"') &&
-  layout.includes('aria-controls="network-popover"') &&
-  layout.includes('aria-controls="account-popover"') &&
-  layout.includes('aria-controls="notifications-popover"'));
+  layout.includes('aria-controls="status-popover"') &&
+  layout.includes('aria-controls="overflow-popover"'));
 check('search options are option rows, not buttons',
   !layout.includes('role="option"\n                    aria-selected={searchActive === i}\n                    tabIndex={-1}') &&
   layout.includes('role="presentation">Screens</div>') &&
@@ -194,8 +197,9 @@ check('mobile topnav gives the title room (shortcuts btn hidden, sub hidden)',
   css.includes("@media(max-width:760px){.topnav [aria-label='Keyboard shortcuts'],"));
 check('hero metric value cannot wrap its unit onto a second line',
   css.includes('.metric-card.hero-figure .metric-value{font-size:clamp(32px,3.4vw,46px);white-space:nowrap}'));
-check('nav pill metrics leave room for long labels',
-  css.includes('.nav-item{font-size:13.5px;gap:10px;padding-inline:12px}'));
+check('nav item metrics leave room for long labels (13px, 34px row)',
+  css.includes('.nav-item{min-height:var(--nav-item-h);margin:1px 0;padding:6px 10px;gap:10px;border-radius:999px;font-size:13px') &&
+  css.includes('--nav-item-h: 34px'));
 check('loading skeleton carries the route h1 (no heading-less first paint)',
   app.includes('className="sr-only">{ROUTE_TITLES[route].title}</h1>'));
 

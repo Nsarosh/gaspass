@@ -63,7 +63,11 @@ check('heatmap evidence untouched', screen.includes('26,618 blocks scanned') && 
 
 /* Design: editorial ledger, no KPI-card grid / gradient / glow. */
 check('no kv-grid KPI cards in metrics', !screen.includes('kv-grid'));
-const anCss = css.slice(css.indexOf('Analytics header + key metrics'));
+// Scope to the analytics block only: later shell layers (S1) are
+// not analytics CSS and legitimately use inset nav shadows.
+const anStart = css.indexOf('Analytics header + key metrics');
+const anEnd = css.indexOf('Taostats-quality shell (S1)');
+const anCss = css.slice(anStart, anEnd > anStart ? anEnd : undefined);
 check('scoped css present', anCss.includes('.an-head{') && anCss.includes('.an-ledger-row{'));
 check('no gradient/glass/glow in scoped css',
   !/gradient|backdrop-filter|box-shadow/.test(anCss));
