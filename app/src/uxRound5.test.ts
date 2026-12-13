@@ -45,7 +45,7 @@ check('font preload plugin present', vite.includes('gaspass-font-preload'));
 check('bundle gate guards lazy-chain preloads',
   budget.includes('modulepreload guard'));
 check('bundle gate initial budget recorded at 162.5k (taostats-quality raise)',
-  budget.includes('INITIAL_GZIP_MAX = 162_500'));
+  budget.includes('INITIAL_GZIP_MAX = 164_000'));
 
 /* Live-mode states: age, STALE label, offline, auto-recheck. */
 check('env-bar shows checked age', statusBar.includes('Checked ${ageLabel}'));

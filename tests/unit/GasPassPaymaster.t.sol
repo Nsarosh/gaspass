@@ -242,11 +242,9 @@ contract GasPassPaymasterTest is GasPassHarness {
         PackedUserOperation memory op = buildUserOp(user, policyId);
         bytes memory bad = abi.encodePacked(address(0xBAD), uint128(50_000), uint128(50_000), policyId);
         op.paymasterAndData = bad;
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                GasPassPaymaster.WrongPaymasterInData.selector, address(paymaster), address(0xBAD)
-            )
-        );
+        // Legacy format is off by default on a fresh deployment, so the
+        // 84-byte payload is rejected before the paymaster-address check.
+        vm.expectRevert(GasPassPaymaster.InvalidPaymasterData.selector);
         validateAsEntryPoint(op, 0);
     }
 

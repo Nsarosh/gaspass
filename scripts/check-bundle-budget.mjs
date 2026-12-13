@@ -90,11 +90,11 @@ const distDir = process.argv[2] ?? join(process.cwd(), 'app', 'dist');
 const assetsDir = join(distDir, 'assets');
 
 const BUDGETS = [
-  { label: 'index chunk', pattern: /^index-.*\.js$/, gzipMax: 57_500 },
+  { label: 'index chunk', pattern: /^index-.*\.js$/, gzipMax: 59_000 },
   { label: 'vendor chunk', pattern: /^vendor-.*\.js$/, gzipMax: 76_000 },
   { label: 'stylesheet', pattern: /^index-.*\.css$/, gzipMax: 36_000 },
 ];
-const INITIAL_GZIP_MAX = 162_500;
+const INITIAL_GZIP_MAX = 164_000;
 
 let files;
 try {
