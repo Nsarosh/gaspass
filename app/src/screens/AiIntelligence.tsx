@@ -152,7 +152,7 @@ export function AiIntelligence({ adapter, query, refreshTick }: ScreenProps) {
   return (
     <div className="route-screen">
       <div className="page-head">
-        <h1>AI Intelligence <span className="badge ai">AI · deterministic</span></h1>
+        <h1>Risk Signals <span className="badge ai">deterministic · no LLM</span></h1>
         <p>
           Deterministic risk signals, anomaly investigation, and an evidence-linked Copilot over
           the inspected policy/user — recommend-only, no LLM connected.
@@ -172,8 +172,8 @@ export function AiIntelligence({ adapter, query, refreshTick }: ScreenProps) {
       </div>
 
       {loaded.loading ? (
-        <div className="grid cols-4 section-gap" role="status" aria-label="Loading AI intelligence">
-          <span className="sr-only">Loading AI intelligence…</span>
+        <div className="grid cols-4 section-gap" role="status" aria-label="Loading risk signals">
+          <span className="sr-only">Loading risk signals…</span>
           <span aria-hidden="true"><SkeletonCard /></span>
           <span aria-hidden="true"><SkeletonCard /></span>
           <span aria-hidden="true"><SkeletonCard /></span>
