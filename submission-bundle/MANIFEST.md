@@ -1,5 +1,7 @@
 # GasPass Submission Bundle — Manifest
 
+Native funding live (2026-12-13, base `dcb1a15`): organizer funding landed — 205 PROS locked for GasPassNativeSponsor `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` (lock tx `0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`, block 34,574,573, cap 10 gwei, funder `0xAD03fE9B8b61a5b8a840F092E993370e214cEC6B`); live type-0x53 boundary run(0) status 0 (gasUsed 113,693) + control run(1) status 1 (gasUsed 113,726), sender delta 0 both, locked 204.999772581 PROS after, wei-exact. Claims 99/99 (20 claims; +4 native funding/live). Bundle gained `evidence/native-funding-live/RESULT.md`; `evidence/claims.json` + `deployment/native-sponsor.json` re-synced byte-identical; manifest rows regenerated. Bundle: 141 files total (140 listed below + this MANIFEST.md). Registration completion not claimed. No form submit/email/spend/deploy in this pass.
+
 Season integration (2026-12-13, base `6dd4e86`): merged S1 docs demo-v9 truth-sync `1e7feb6` + S2 UI a11y/perf `c6480a9` + S3 SDK hardening `a41c62b`; headline counts SDK 866/866 (47 files), app 1,761/1,761 (31 suites), claims 77/77, API 341 exports; demo v9 recording-time counts 856/1,744 kept labelled; bundle claims.json re-synced byte-identical; manifest rows regenerated. Bundle file set unchanged: 140 files total (139 listed below + this MANIFEST.md). No form submit/email/spend/deploy/wallet/npm publish.
 
 Season S1 docs truth-sync (2026-12-13, base `6dd4e86`): demo-v9-current sweep completed across judge docs/form/bundle mirrors (v9 2:57/177 s voiceover+captioned, current counts claims 77/77 Foundry 1,954 SDK 856 app 1,744 npm v0.1.30, op6 + quota unit; superseded v8 recording counts kept as labelled history), SUBMISSION_PROOF six-UserOps/op6 transport honesty, npm v0.1.30 stale lines fixed, doc-claims gate extended with demo-v8/five-UserOps stale tokens; manifest rows regenerated. Bundle file set unchanged: 140 files total (139 listed below + this MANIFEST.md). No form submit/email/spend/deploy/wallet/npm publish.
@@ -134,7 +136,7 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 | `deployment/atlantic-r23-unit.json` | 6,081 | `ad725d9e798a277b` |
 | `deployment/atlantic-scoped-proof-unit.json` | 2,378 | `586a8d36ed04d88f` |
 | `deployment/atlantic-testnet.json` | 2,029 | `d9cced58cd6094d8` |
-| `deployment/native-sponsor.json` | 981 | `63ad900a6c71121c` |
+| `deployment/native-sponsor.json` | 1,742 | `1a86ba627fed08ba` |
 | `evidence/bundler-live/RESULT.md` | 4,460 | `a68a9c37e68f942a` |
 | `evidence/challenge-sponsor/KATA_EVIDENCE.md` | 15,414 | `2f84db53f2ced23f` |
 | `evidence/challenge-sponsor/README.md` | 3,958 | `6b6211bfcc8d5968` |
@@ -149,7 +151,7 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 | `evidence/challenge-sponsor/scripts/verify-receipts.mjs` | 3,764 | `a5114205616740f4` |
 | `evidence/challenge-sponsor/step0-results.json` | 17,428 | `c4da7c15a16e0155` |
 | `evidence/challenge-sponsor/verification.json` | 3,796 | `4e69993f9122c68f` |
-| `evidence/claims.json` | 17,023 | `a4d5ef5a37a7ab40` |
+| `evidence/claims.json` | 21,663 | `6bd57bd6cbad9d97` |
 | `evidence/full-stack-redeploy/GRANT_STEP19_S1.md` | 7,287 | `b2146f0610a2de79` |
 | `evidence/full-stack-redeploy/HANDLEOPS_S2.md` | 4,885 | `9866ac1f54a6a2fc` |
 | `evidence/full-stack-redeploy/PREFLIGHT.md` | 10,186 | `c6febb38d7333716` |
@@ -159,6 +161,7 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 | `evidence/live-target-call/PREDICTION.md` | 2,529 | `4d4957e99eee142d` |
 | `evidence/live-target-call/RESULT.md` | 5,522 | `03c4764ff35005bd` |
 | `evidence/live-target-call/results.json` | 7,639 | `b110d057250022bb` |
+| `evidence/native-funding-live/RESULT.md` | 5,723 | `bb80f0b459689e1d` |
 | `evidence/native-willpay-adapter/PREDICTION.md` | 5,125 | `9ed0bf43374821c8` |
 | `evidence/native-willpay-adapter/RESULT.md` | 9,043 | `45fecea9e34b5da0` |
 | `evidence/native-willpay-adapter/results.json` | 16,470 | `c707d57922f3a6d9` |

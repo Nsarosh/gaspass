@@ -14,12 +14,12 @@ const good = {
   readme: [
     '> **60-second judge box (start here).**',
     `npm \`gaspass-sdk\` v${sdkVersion}; organizer reply received 2026-12-12;`,
-    `sponsor ${SPONSOR} deployed, funding pending (UNKNOWN).`,
+    `sponsor ${SPONSOR} deployed, 205 PROS locked, 204.999772581 PROS after live proof.`,
     '*HISTORICAL dashboard capture above, not current state (captured 2026-12-12):*',
   ].join('\n'),
   limitations: [
     `gaspass-sdk v${sdkVersion}; organizer reply received 2026-12-12;`,
-    `sponsor ${SPONSOR}, locked 0, funding pending — UNKNOWN.`,
+    `sponsor ${SPONSOR}, 205 PROS locked, 204.999772581 PROS after live proof.`,
   ].join('\n'),
   sdkVersion,
 };

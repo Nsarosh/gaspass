@@ -126,7 +126,7 @@ labelled DEMO. It is not a live-health guarantee.
 ```bash
 git clone https://github.com/Nsarosh/gaspass && cd gaspass
 ./judge-repro.sh   # Node >= 20.19; one install may need network, then offline
-node scripts/verify-claims.mjs            # prediction→receipt→wei, 16 claims
+node scripts/verify-claims.mjs            # prediction→receipt→wei, 20 claims
 node scripts/willpay-preview-matrix.mjs   # willPay exact-edge previews (offline)
 ```
 

@@ -11,7 +11,8 @@ const kata = JSON.parse(readFileSync(join(root, 'evidence/challenge-sponsor/resu
 let pass = 0, fail = 0;
 const check = (name, ok) => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'} ${name}`); };
 check('schema gaspass-claims/1', claims.schema === 'gaspass-claims/1');
-check('honest native boundary stated', /NOT claimed/.test(claims.note));
+check('honest native boundary stated (funded+live claimed, registration NOT claimed)',
+  /205 PROS locked/.test(claims.note) && /registration completion NOT claimed/.test(claims.note));
 const ids = new Set();
 for (const c of claims.claims) {
   check(`${c.id}: unique id + source`, !ids.has(c.id) && !!c.source); ids.add(c.id);
@@ -39,7 +40,7 @@ for (const [id, label] of [['kata-boundary-A-run0','boundary1-A-run0'],['kata-co
 }
 check('op1 failure disclosed, not success',
   /FAILED/.test(claims.claims.find(c => c.id === 'op1-singleton-failed').outcome));
-check('willPay ledger holds 0 wei, no live native claim',
+check('willPay ledger itself holds 0 wei (live native claimed only for GasPassNativeSponsor)',
   claims.claims.find(c => c.id === 'willpay-adapter-ledger').wei.fundsHeldWei === '0');
 // S3b expansion: npm package claim vs sdk/package.json (offline; no registry fetch).
 const pkg = JSON.parse(readFileSync(join(root, 'sdk/package.json'), 'utf8'));
@@ -54,9 +55,10 @@ check('npm claim matches sdk/package.json name/bin; published 0.1.30, repo prep 
 check('npm claim states offline-only verification',
   /does not fetch registry/.test(npmClaim.outcome));
 // Organizer-email status must stay honest: reply received, sponsor deployed
-// + cap set, but funding/registration completion NOT claimed.
+// + cap set, funding landed on-chain 2026-12-13 (205 PROS locked), but
+// registration completion NOT claimed.
 const emailClaim = claims.claims.find(c => c.id === 'organizer-email-willpay');
-check('organizer email: sent 2026-12-12, reply received, sponsor deployed+cap set, address/funding reply sent 22:42 Dhaka, funding not claimed',
+check('organizer email: sent 2026-12-12, reply received, sponsor deployed+cap set, address/funding reply sent 22:42 Dhaka, funding landed 205 PROS lock tx/block, registration not claimed',
   !!emailClaim && emailClaim.email.to === 'code@pharos.xyz' &&
   emailClaim.email.sent === '2026-12-12' &&
   emailClaim.email.replyReceived === true &&
@@ -66,7 +68,63 @@ check('organizer email: sent 2026-12-12, reply received, sponsor deployed+cap se
   emailClaim.email.sponsorDeployed === '0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3' &&
   emailClaim.email.registryCapGwei === 10 &&
   emailClaim.email.registrationDone === false &&
-  emailClaim.email.fundingDone === false);
+  emailClaim.email.fundingDone === true &&
+  emailClaim.email.fundingLockedPros === '205' &&
+  emailClaim.email.fundingLockTx === '0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8' &&
+  emailClaim.email.fundingLockBlock === 34574573);
+// 2026-12-13: native funding + live own-sponsor 0x53 boundary/control.
+// Cross-checked against evidence/native-funding-live/{results,verification}.json
+// (recorded stage evidence + independent read-only re-verification), not
+// self-asserted in claims.json alone.
+const native = JSON.parse(readFileSync(
+  join(root, 'evidence/native-funding-live/results.json'), 'utf8'));
+const nativeVerify = JSON.parse(readFileSync(
+  join(root, 'evidence/native-funding-live/verification.json'), 'utf8'));
+const lock = claims.claims.find(c => c.id === 'native-funding-lock');
+check('native funding lock: 205 PROS, cap 10 gwei, lock tx/block/funder, preflight locked+cap match',
+  !!lock && lock.receipt.tx === native.lockTx &&
+  lock.receipt.block === native.stages.preflight.lockTxBlock &&
+  lock.receipt.status === 1 &&
+  lock.wei.lockedWei === native.stages.preflight.lockedBalanceWei &&
+  BigInt(lock.wei.lockedWei) === 205n * 10n ** 18n &&
+  lock.wei.registryCapWei === native.stages.preflight.registryCapWei &&
+  lock.receipt.contract.toLowerCase() === native.sponsor.toLowerCase() &&
+  lock.receipt.registry.toLowerCase() === native.registry.toLowerCase() &&
+  lock.receipt.funder === '0xAD03fE9B8b61a5b8a840F092E993370e214cEC6B');
+for (const [id, stage, label, status] of [
+  ['native-live-boundary-A-run0', 'boundaryA_run0', 'boundaryA_run0', 0],
+  ['native-live-control-B-run1', 'controlB_run1', 'controlB_run1', 1]]) {
+  const c = claims.claims.find(x => x.id === id);
+  const s = native.stages[stage];
+  const v = nativeVerify.cases.find(x => x.label === label);
+  check(`${id}: matches results.json tx/block/status/gasUsed/fee/budget/locked-delta, verdict true`,
+    !!c && c.receipt.tx === s.txHash && c.receipt.block === s.receiptBlock &&
+    c.receipt.status === status && c.receipt.gasUsed === s.gasUsed &&
+    c.wei.feeWei === s.feeWei &&
+    BigInt(c.wei.feeWei) === BigInt(c.receipt.gasUsed) * 1_000_000_000n &&
+    c.wei.quotaDeltaWei === s.budgetDeltaWei &&
+    c.wei.senderDeltaWei === s.senderBalanceDeltaWei &&
+    BigInt(c.wei.vaultLockedDeltaWei) === BigInt(s.lockedDeltaWei) &&
+    s.checkPaymentPre.decision === 0 &&
+    native.verdict[stage === 'boundaryA_run0' ? 'boundaryStatus0' : 'controlStatus1'] === true);
+  check(`${id}: independent verification type 0x53, payer=sponsor, sender delta 0`,
+    !!v && v.hash === c.receipt.tx && v.type === '0x53' && v.typeOk && v.payerOk &&
+    v.statusOk && v.payer.toLowerCase() === native.sponsor.toLowerCase() &&
+    v.senderBalanceDeltaReceiptBlockWei === '0');
+}
+const recon = claims.claims.find(c => c.id === 'native-live-locked-reconciliation');
+check('native locked reconciliation wei-exact: 205 PROS - fees = 204.999772581 PROS, budgets 0, grant tx matches',
+  !!recon &&
+  BigInt(recon.wei.lockedBeforeWei) - BigInt(recon.wei.totalSponsoredFeesWei) ===
+    BigInt(recon.wei.lockedAfterWei) &&
+  recon.wei.lockedAfterWei === native.stages.final.lockedBalanceWei &&
+  BigInt(recon.wei.totalSponsoredFeesWei) ===
+    BigInt(native.stages.boundaryA_run0.feeWei) +
+    BigInt(native.stages.controlB_run1.feeWei) &&
+  native.stages.final.snapshotA.remainingBudgetWei === '0' &&
+  native.stages.final.snapshotB.remainingBudgetWei === '0' &&
+  recon.receipt.tx === native.stages.grant.txHash &&
+  recon.wei.grantConfigCostWei === native.stages.grant.costWei);
 // Demo v8 (167s) recording counts at HEAD 23c0949; current counts moved since.
 const demoClaim = claims.claims.find(c => c.id === 'demo-v9-current');
 check('demo v9 uploaded (177s, voiceover, release/asset/bytes/sha256), recording counts at HEAD 23c0949, current counts disclosed',

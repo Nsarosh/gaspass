@@ -44,9 +44,11 @@ curl -s https://atlantic.dplabs-internal.com -H 'content-type: application/json'
 
 Historical-evidence honesty: receipts prove what happened at those
 blocks. They do not prove current balances, RPC health, or that a unit is
-still funded/live today. Native type-`0x53` sponsorship through GasPass
-is **not** claimed (sponsor deployed, locked balance 0, organizer
-funding pending). No public Atlantic bundler exists; op6 used a
+still funded/live today. Native type-`0x53` sponsorship through
+GasPassNativeSponsor **is** claimed as of 2026-12-13 (205 PROS organizer
+funding locked, live boundary status 0 + control status 1, sender delta
+0, locked 204.999772581 PROS after — `evidence/native-funding-live/`);
+registration completion is not claimed. No public Atlantic bundler exists; op6 used a
 self-hosted loopback bundler. Limits: `docs/LIMITATIONS.md`.
 
 ## Live demo deep links (read-only, no wallet)
@@ -90,6 +92,10 @@ labelled DEMO; LIVE labels appear only where a value was actually read.
 | tx | [0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c](https://atlantic.pharosscan.xyz/tx/0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c) | op6 bundle via self-hosted bundler (block 34,537,038, status 1, sender spent 0) | `evidence/claims.json`, `evidence/bundler-live/RESULT.md` |
 | tx | [0x2a3170a46284ec0d7b35be110d475562405d02cb9a2426e73cfa4cc39994a2a9](https://atlantic.pharosscan.xyz/tx/0x2a3170a46284ec0d7b35be110d475562405d02cb9a2426e73cfa4cc39994a2a9) | quota-unit proof handleOps (status 1, success=true) | `evidence/claims.json`, `evidence/quota-redeploy/RESULT.md` |
 | tx | [0xbe658ea7326d5b576631bf66d8698b6f1f5fd86eeb195e5deda9f376e343b856](https://atlantic.pharosscan.xyz/tx/0xbe658ea7326d5b576631bf66d8698b6f1f5fd86eeb195e5deda9f376e343b856) | quota-unit proof reserve (status 1) | `evidence/claims.json`, `evidence/quota-redeploy/RESULT.md` |
+| tx | [0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8) | organizer funding lock: 205 PROS lockFor(GasPassNativeSponsor) (block 34,574,573, status 1, cap 10 gwei) | `evidence/claims.json`, `evidence/native-funding-live/RESULT.md` |
+| tx | [0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740](https://atlantic.pharosscan.xyz/tx/0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740) | native owner grant-config grantSenderBudgets exact-edge (block 34,575,484, status 1, normal owner gas) | `evidence/claims.json`, `evidence/native-funding-live/results.json` |
+| tx | [0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992](https://atlantic.pharosscan.xyz/tx/0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992) | GasPassNativeSponsor live type-0x53 boundary A run(0) approved-then-reverted (block 34,575,495, status 0, gasUsed 113,693, sender delta 0) | `evidence/claims.json`, `evidence/native-funding-live/RESULT.md` |
+| tx | [0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af](https://atlantic.pharosscan.xyz/tx/0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af) | GasPassNativeSponsor live type-0x53 control B run(1) (block 34,575,506, status 1, gasUsed 113,726, sender delta 0) | `evidence/claims.json`, `evidence/native-funding-live/RESULT.md` |
 | codehash | `0x58d3481583d8967ff24eddb142e1fea94a51c9fcffe14fbd2a4cb591a2231e27` | R-23 closure controller codehash pin (not a transaction) | `evidence/r23-closure/RESULT.md`, `evidence/r23-closure/results-dry.json` |
 | policyId | `0x093b59ae669b6ea301cb6285d907a0677181937ae64ca68e5d763746ce5813f3` | full-stack unit policy | `evidence/bundler-live/RESULT.md`, `evidence/full-stack-redeploy/GRANT_STEP19_S1.md` |
 | policyId | `0xcade1a2a380c957684bc91cadf91d06f00449c75ea505fcbdd3913021a6d149e` | per-policy unit policy | `evidence/live-target-call/PREDICTION.md`, `evidence/live-target-call/RESULT.md` |
@@ -105,7 +111,8 @@ labelled DEMO; LIVE labels appear only where a value was actually read.
 | [0xfa219f1493d5ee63cebc266327e40f0a299d431b](https://atlantic.pharosscan.xyz/address/0xfa219f1493d5ee63cebc266327e40f0a299d431b) | ChallengeSponsor (challenge contract, not GasPass) | `evidence/challenge-sponsor/KATA_EVIDENCE.md`, `evidence/challenge-sponsor/README.md` |
 | [0x0000000071727de22e5e9d8baf0edac6f37da032](https://atlantic.pharosscan.xyz/address/0x0000000071727de22e5e9d8baf0edac6f37da032) | EntryPoint v0.7.0 (canonical, not a GasPass contract) | `evidence/full-stack-redeploy/GRANT_STEP19_S1.md`, `evidence/full-stack-redeploy/PREFLIGHT.md` |
 | [0xe87176463ce09285a129d05a7eacca053b15d739](https://atlantic.pharosscan.xyz/address/0xe87176463ce09285a129d05a7eacca053b15d739) | GasPassNFT (ERC-1155 entitlement) | `deployments/atlantic-testnet.json`, `app/src/data/liveEvidence.test.ts` |
-| [0x1f875f066c88ae71d2a1dd69f49babc75cf32db3](https://atlantic.pharosscan.xyz/address/0x1f875f066c88ae71d2a1dd69f49babc75cf32db3) | GasPassNativeSponsor, Track 1 (locked balance 0, funding pending) | `evidence/claims.json`, `evidence/native-sponsor-deploy/RESULT.md` |
+| [0x1f875f066c88ae71d2a1dd69f49babc75cf32db3](https://atlantic.pharosscan.xyz/address/0x1f875f066c88ae71d2a1dd69f49babc75cf32db3) | GasPassNativeSponsor, Track 1 (205 PROS locked 2026-12-13, cap 10 gwei, live 0x53 boundary+control proven, locked 204.999772581 PROS after) | `evidence/claims.json`, `evidence/native-funding-live/RESULT.md`, `deployments/native-sponsor.json` |
+| [0xad03fe9b8b61a5b8a840f092e993370e214cec6b](https://atlantic.pharosscan.xyz/address/0xad03fe9b8b61a5b8a840f092e993370e214cec6b) | funding funder/Event Treasury (205 PROS lockFor sender; identity beyond on-chain address not labelled on-chain) | `evidence/claims.json`, `evidence/native-funding-live/RESULT.md` |
 | [0x044636d5c9c8c1d8061facbba4722183f3242dfa](https://atlantic.pharosscan.xyz/address/0x044636d5c9c8c1d8061facbba4722183f3242dfa) | GasPassWillPayPolicy ledger (holds no funds) | `evidence/claims.json`, `evidence/challenge-sponsor/KATA_EVIDENCE.md` |
 | [0xc4bea0629fe24b7d04c597f978745420d0801043](https://atlantic.pharosscan.xyz/address/0xc4bea0629fe24b7d04c597f978745420d0801043) | R-23 closure stream controller | `evidence/r23-closure/RESULT.md`, `evidence/r23-closure/results-dry.json` |
 | [0x810e992d7ed36b8f39c9e1896259a7fbe792454b](https://atlantic.pharosscan.xyz/address/0x810e992d7ed36b8f39c9e1896259a7fbe792454b) | R-23 closure-unit paymaster | `evidence/quota-redeploy/RESULT.md`, `evidence/quota-redeploy/results-live.json` |
