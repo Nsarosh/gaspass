@@ -11,7 +11,10 @@
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^4.3.4",
     "axe-core": "^4.14.1",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "typescript": "^5.7.0",
+    "typescript-eslint": "^8.75.0",
     "vite": "^6.0.0"
   },
   "engines": {
@@ -58,7 +61,8 @@
     "test:analytics-s1": "node src/analyticsS1.test.ts",
     "test:table-tools": "node src/tableTools.test.ts",
     "audit:keyboard": "node scripts/keyboard-audit.mjs",
-    "test:rpc-probe": "node src/rpcProbe.test.ts"
+    "test:rpc-probe": "node src/rpcProbe.test.ts",
+    "lint": "eslint src vite.config.ts"
   },
   "type": "module",
   "version": "0.1.0"

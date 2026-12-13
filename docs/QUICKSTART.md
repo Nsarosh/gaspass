@@ -211,17 +211,21 @@ npm --prefix app install               # once; may need network; Node >= 22.18
 export PATH="$HOME/.foundry/bin:$PATH"
 git submodule update --init --recursive   # once; may need network
 forge build                            # artifacts in out/ — SDK tests read them
-npm --prefix sdk test                  # SDK vitest suite (needs Anvil + out/)
+npm --prefix sdk test                  # SDK vitest suite, 856/856 (needs Anvil + out/)
+npm --prefix sdk run test:coverage     # same suite + coverage ratchet (CI gate)
+npm --prefix sdk run lint              # ESLint (typescript-eslint recommended)
 npm --prefix sdk run typecheck
 npm --prefix sdk run typecheck:examples
 npm --prefix sdk run build
-npm --prefix app test                  # dashboard battery
+npm --prefix app test                  # dashboard battery, 1,744/1,744 (30 suites)
+npm --prefix app run lint              # ESLint + classic React Hooks rules
 npm --prefix app run typecheck && npm --prefix app run build
 forge test                             # 1,954 passed / 0 failed / 0 skipped —
                                        # fully green since 8.5.96 (+35 native
                                        # adapter tests 8.5.97, +37 ScopedAuthorization
                                        # scope-enforcement tests), exits 0
 node scripts/check-abi-drift.mjs       # committed SDK/app ABIs == out/ artifacts
+node scripts/check-forge-lint-baseline.mjs  # forge lint contracts/ vs triaged 130-warning baseline
 node scripts/check-csp.mjs             # CSP in the built app shell (after app build)
 node scripts/check-bundle-budget.mjs   # initial-load gzip budget (after app build)
 python3 scripts/check_evidence_index.py  # every path cited in EVIDENCE_PACK_INDEX.md exists

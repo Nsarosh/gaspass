@@ -150,6 +150,11 @@ STALE = [
     "v0.1.30 repo prep",               # v0.1.30 published 2026-12-13
     "published latest v0.1.29",        # npm latest is v0.1.30
     "gaspass-sdk@0.1.29` published",   # npm latest is v0.1.30
+    "814/814",                        # SDK is 856/856 (manual-review recount 2026-12-13)
+    "SDK 814",                        # ditto, slashless form
+    "1,727/1,727",                    # app is 1,744/1,744 (30 suites, manual-review recount)
+    "app 1,727",                      # ditto, slashless form
+    "docs now cite 1,727",            # docs cite 1,744 (manual-review recount)
 ]
 
 # R-23 token is judge-doc only: dated bundle evidence records legitimately

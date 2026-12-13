@@ -6,8 +6,11 @@
   "devDependencies": {
     "@account-abstraction/contracts": "^0.7.0",
     "@types/node": "^22.0.0",
+    "@vitest/coverage-v8": "^4.1.12",
+    "eslint": "^10.17.0",
     "tsx": "^4.23.15",
     "typescript": "^5.7.0",
+    "typescript-eslint": "^8.75.0",
     "vitest": "^4.1.12"
   },
   "engines": {
@@ -42,7 +45,9 @@
     "docs:api": "node scripts/generate-api-reference.mjs",
     "docs:api:check": "node scripts/generate-api-reference.mjs --check",
     "example:paymaster-server": "tsx examples/paymaster-rpc-server.ts",
-    "example:wallet-send-calls": "tsx examples/wallet-send-calls.ts"
+    "example:wallet-send-calls": "tsx examples/wallet-send-calls.ts",
+    "lint": "eslint src examples test templates vitest.config.ts vitest.judge.config.ts",
+    "test:coverage": "vitest run --coverage"
   },
   "type": "module",
   "types": "./dist/index.d.ts",

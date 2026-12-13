@@ -60,12 +60,16 @@ export function RunwayPlanner({
   const costPerOpWei = parseGweiToWei(costRaw);
   const inputsValid = opsPerDay !== null && horizonDays !== null && costPerOpWei !== null;
 
-  const planInput = inputsValid
-    ? {
-        availableWei, budgetUnlimited, depositWei,
-        opsPerDay, costPerOpWei, horizonDays,
-      }
-    : null;
+  const planInput = useMemo(
+    () =>
+      inputsValid
+        ? {
+            availableWei, budgetUnlimited, depositWei,
+            opsPerDay, costPerOpWei, horizonDays,
+          }
+        : null,
+    [inputsValid, availableWei, budgetUnlimited, depositWei, opsPerDay, costPerOpWei, horizonDays],
+  );
   const plan = planInput ? planRunway(planInput) : null;
   const sensitivity = planInput ? sensitivityRows(planInput) : [];
 

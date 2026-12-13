@@ -110,13 +110,17 @@ export function AiIntelligence({ adapter, query, refreshTick }: ScreenProps) {
     };
   }, [adapter, query.policyId, query.user, refreshTick]);
 
-  const ctx: IntelligenceContext = loaded.data?.ctx ?? {
-    source: adapter.source,
-    intel: null,
-    policy: null,
-    utilization: null,
-    loadError: loaded.error && !loaded.needsQuery ? loaded.error.message : null,
-  };
+  const ctx: IntelligenceContext = useMemo(
+    () =>
+      loaded.data?.ctx ?? {
+        source: adapter.source,
+        intel: null,
+        policy: null,
+        utilization: null,
+        loadError: loaded.error && !loaded.needsQuery ? loaded.error.message : null,
+      },
+    [loaded.data, adapter.source, loaded.error, loaded.needsQuery],
+  );
 
   const signals = useMemo(() => deriveRiskSignals(ctx), [ctx]);
   const overall = useMemo(() => overallRisk([...signals]), [signals]);

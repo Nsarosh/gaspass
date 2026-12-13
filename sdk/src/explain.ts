@@ -622,7 +622,6 @@ export function explainChallengeSponsorDecision(input: ExplainChallengeSponsorIn
     );
   }
 
-  const name = CHALLENGE_SPONSOR_DECISIONS[code];
   if (code === 0) {
     if (gasFails || quotaFails || authorized === false) {
       warnings.push(

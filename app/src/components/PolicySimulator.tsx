@@ -103,6 +103,7 @@ export function PolicySimulator({ policy, quota, wallet, evaluatedAt, demo }: Pr
     } catch (e) {
       return { error: e instanceof Error ? e.message : String(e) };
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- tick is the intentional re-evaluate trigger
   }, [tick, walletInput, target, selector, gasLimit, feeGwei, amountPhrs, quotaPhrs, quotaUnlimited, authorized, policy, quota, evaluatedAt, demo]);
 
   const result = 'result' in outcome ? outcome.result : null;

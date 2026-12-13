@@ -25,6 +25,7 @@ export function Entitlements({ adapter, query, refreshTick }: ScreenProps) {
     [adapter, query.policyId, refreshTick],
   );
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- refreshTick is the intentional clock re-read trigger
   const now = useMemo(() => BigInt(Math.floor(Date.now() / 1000)), [refreshTick]);
   const e = entitlement.data;
   const eligible = e?.valid && e.authorized && (policy.data?.active ?? false);

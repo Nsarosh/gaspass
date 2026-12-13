@@ -77,18 +77,21 @@ places that cite it in the same PR rather than letting them drift.
 ```bash
 # Contracts (Foundry)
 forge build
+node scripts/check-forge-lint-baseline.mjs
 forge test
 
-# SDK (typecheck, examples typecheck, API reference, tests, build)
+# SDK (lint, typecheck, examples typecheck, API reference, tests, build)
 npm --prefix sdk ci
+npm --prefix sdk run lint
 npm --prefix sdk run typecheck
 npm --prefix sdk run typecheck:examples
 npm --prefix sdk run docs:api:check
-npm --prefix sdk test
+npm --prefix sdk test            # or test:coverage for the CI coverage ratchet
 npm --prefix sdk run build
 
 # Dashboard app
 npm --prefix app ci
+npm --prefix app run lint
 npm --prefix app test
 npm --prefix app run typecheck
 npm --prefix app run build
