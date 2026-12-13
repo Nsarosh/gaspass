@@ -139,6 +139,9 @@ STALE = [
     "bundler transport remains unproven",  # live-proven self-hosted 2026-12-13 (op6); historical op labels reworded
     "bundler live transport unproven",     # ditto
     "QuotaEngine maximal case fixed in-repo, not deployed",  # maximal live on quota unit only 2026-12-13
+    "local-shim-proven only",      # op6 live self-hosted bundler transport 2026-12-13
+    "live ops went via `handleOps` directly",  # op6 went via live self-hosted shim
+    "Paymaster runtime **23,520",  # HEAD paymaster 24,281 B; 23,520 is pre-scope-fix history
 ]
 
 # R-23 token is judge-doc only: dated bundle evidence records legitimately

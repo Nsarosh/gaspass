@@ -19,6 +19,12 @@ marked UNKNOWN rather than guessed.
   13/15, TriplePlayLabs/pharos-gasless 12/15. (Earlier the same day we
   scored pharos-lanes 15/15 vs GasPass ~14 — our own rubric moved as
   evidence landed; neither number is a judge's score.)
+- 2026-12-13 competitor movement (push-timestamp metadata only):
+  pharaday pushed 2026-12-13 11:14 Asia/Dhaka and
+  Investorquab/gasket pushed 2026-12-13 04:55 Asia/Dhaka. No code or
+  capability review of either push was done in this pass, so what
+  changed is **UNKNOWN**; the scores below are unchanged and remain
+  our own assessment, not neutral judging.
 - 2026-12-13 public web search for the named competitors returned no
   usable competitor repo pages (only generic Pharos/programmable-gas
   press and unrelated repos). That is a search-index result, **not**
@@ -29,20 +35,28 @@ marked UNKNOWN rather than guessed.
 
 | Dimension | GasPass | Field (own reading) |
 |---|---|---|
-| ERC-4337 depth | EntryPoint v0.7 paymaster units live on Atlantic; 5 live UserOps via direct `handleOps`, I1 wei-exact settlement; scoped-authorization enforcement live | Only 3 of 55 swept repos were ERC-4337 (2026-12-11); Dedek21/sponsorkit the closest comparable |
+| ERC-4337 depth | EntryPoint v0.7 paymaster units live on Atlantic; op1–op5 via direct `handleOps` (historical labels), op6 via live self-hosted loopback bundler 2026-12-13 (bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, sender spent 0; no public bundler, no ERC-7562/mempool), I1 wei-exact settlement; scoped-authorization enforcement live | Only 3 of 55 swept repos were ERC-4337 (2026-12-11); Dedek21/sponsorkit the closest comparable |
 | Boundary verification | ChallengeSponsor exact-edge / +1-wei behaviour predicted before broadcast; recorded Decision-parity cases re-runnable offline (`./judge-repro.sh`) | UNKNOWN — no competitor boundary-evidence pack verified from primary sources |
-| Native type-`0x53` sponsorship | **Not live-funded.** Ledger + lifecycle sponsor `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` deployed 2026-12-12, registry cap 10 gwei, locked balance 0, organizer funding pending (UNKNOWN) | Native-first entries (pharos-lanes, TriplePlayLabs, Guardian) are ahead here in our reading; Guardian's 205 PROS lock is on-chain-proven, its organizer-funded claim is unverified by us |
-| Distribution | npm `gaspass-sdk` v0.1.29 with preflight CLI (`npx gaspass-sdk`), hosted read-only live dashboard, demo video v8 | whopays most active in our tracking; pharaday funding requested, not granted (as of 2026-12-12) |
+| Native type-`0x53` sponsorship | **Not live-funded.** Ledger + lifecycle sponsor `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` deployed 2026-12-12, registry cap 10 gwei, locked balance 0, address + 210–220 PROS funding-request email sent 2026-12-12 22:42 Asia/Dhaka, organizer funding/activation reply pending (UNKNOWN) | Native-first entries (pharos-lanes, TriplePlayLabs, Guardian) are ahead here in our reading; Guardian's 205 PROS lock is on-chain-proven, its organizer-funded claim is unverified by us |
+| Distribution | npm `gaspass-sdk` v0.1.29 with preflight CLI (`npx gaspass-sdk`), hosted read-only live dashboard, demo video v8 | whopays most active in our tracking; pharaday pushed 2026-12-13 11:14 Asia/Dhaka and Investorquab/gasket 04:55 Asia/Dhaka (push metadata only, capability UNKNOWN); pharaday funding requested, not granted as last verified 2026-12-12 |
 | Honest limits | `docs/LIMITATIONS.md` one-pager; no public bundler, QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there, MED-1 bound accepted, no external audit, no screen-reader session | UNKNOWN for competitors — absence of a limitations page is not evidence of absence of limitations |
 
 ## Gaps we concede
 
 1. **Native live-funded proof** is our biggest boundary gap versus
    native-first competitors. It is organizer-gated: reply received
-   2026-12-12, sponsor deployed, funding pending (UNKNOWN). We do not
+   2026-12-12 (cohort_50 active), sponsor deployed, funding-request
+   email sent 2026-12-12 22:42 Asia/Dhaka, funding/activation reply
+   pending (UNKNOWN). We do not
    claim it until the locked balance is non-zero on-chain.
-2. **No public bundler** on Atlantic; `execute()` transport is
-   local-shim-proven only (real receipts, not live transport). The native path avoids this entirely.
+2. **No public/production bundler** on Atlantic; `execute()`
+   transport is live-proven only via our own self-hosted loopback
+   shim (op6, 2026-12-13, bundle tx
+   `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`,
+   success=true, sender spent 0, net 0.000310968 PHRS;
+   `evidence/bundler-live/RESULT.md`) — no mempool/ERC-7562
+   simulation, fixed-limit estimation, not Rundler/Alto. The native
+   path avoids this entirely.
 3. Evaluator friction: 222 root-level Markdown files (dated evidence
    reports) versus lean competitor READMEs. Mitigation: the README's
    60-second judge box and `docs/EVALUATOR_CHECKLIST.md`.
@@ -50,6 +64,8 @@ marked UNKNOWN rather than guessed.
 ## What would change this assessment
 
 - Organizer funding landing (locked balance > 0) — closes gap 1.
+- A capability review of the 2026-12-13 pharaday / gasket pushes
+  (currently metadata only, capability UNKNOWN).
 - The Dec 16–17 discovery re-run surfacing competitor evidence packs,
   live native proofs, or activity we have not seen — several UNKNOWNs
   above would need rewriting, in either direction.

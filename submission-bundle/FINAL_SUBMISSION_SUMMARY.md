@@ -8,7 +8,16 @@ https://forms.gle/7hU3vY5B9r3NMEKi7; email requests by 16 Dec 21:59
 Asia/Dhaka to `code@pharos.xyz`). Guide campaign 7–17 Dec is superseded
 for planning. **Plan: ready Tue 15 Dec, submit Fri 18 Dec with Sat
 19 Dec buffer**, after owner final go + live-form screenshot.
-Registration and track remain unconfirmed. No external audit is claimed.
+Organizer reply received 2026-12-12 confirming cohort_50 is active
+and the Track 1 path (wire SponsorRegistry lifecycle, deploy, set
+registry cap, verify, email the address before 16 Dec 21:59
+Asia/Dhaka, else Track 2): `GasPassNativeSponsor` deployed
+2026-12-12 at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` (registry
+cap 10 gwei, source verified, locked balance 0) and the address +
+210–220 PROS funding-request email was sent 2026-12-12 22:42
+Asia/Dhaka; organizer funding/activation reply is still pending
+(funding state UNKNOWN, no live native sponsorship claimed). Final
+registration/submission has not been sent. No external audit is claimed.
 Detail: `SUBMISSION_ROUTE_AND_READINESS.md`, `SUBMISSION_README.md`,
 `EVIDENCE_PACK_INDEX.md`, `SUBMISSION_CHECKLIST.md`, `submission-bundle/`.
 
@@ -19,8 +28,9 @@ testnet (chain ID **688689**), on the canonical EntryPoint v0.7.0
 (`0x0000000071727De22E5E9d8BAf0edAc6f37da032`). A sponsor funds a paymaster
 policy; UserOperations are sponsored under per-policy caps, reservations,
 quota dimensions, and a self-defending controller, with exact postOp
-accounting. Five topologies are deployed: singleton, per-policy unit,
-scoped-enforcement proof, full-stack, and R-23 closure units (MED-1 bound: a compromised sponsor is bounded to its own
+accounting. Six topologies are deployed: singleton, per-policy unit,
+scoped-enforcement proof, full-stack, R-23 closure, and QuotaEngine
+maximal quota units (MED-1 bound: a compromised sponsor is bounded to its own
 policy's deposit, owner-accepted). Ships with a TypeScript
 SDK, an off-chain detector/monitor, and a 16-screen dashboard
 (light/dark, WCAG 2.2 AA on contrast + keyboard checks; no screen-reader
@@ -44,12 +54,21 @@ session run).
   `run(1)` through the unit paymaster via direct `handleOps` (tx
   `0x78f75f252e4755a6522b76d886cc01cc607c78bb0ee3f842835767872e4dd168`,
   block 34,421,761, I1 wei-exact; `evidence/live-target-call/`), no
-  bundler claim. `GasPassWillPayPolicy` deployed
+  bundler claim for op4 itself; op5 full-stack direct `handleOps`
+  (above); **op6 (2026-12-13) live self-hosted bundler transport** —
+  `execute()` over HTTP `eth_sendUserOperation` against Atlantic via
+  our own loopback shim, bundle tx
+  `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`,
+  block 34,537,038, success=true, sender spent 0, net 0.000310968
+  PHRS (`evidence/bundler-live/RESULT.md`); no public Atlantic
+  bundler exists, no ERC-7562/mempool. Quota-unit proof op
+  2026-12-13 (maximal QuotaEngine, see limitations).
+  `GasPassWillPayPolicy` deployed
   `0x044636D5c9C8c1d8061FACBBa4722183f3242DfA` as an own-funded policy
   ledger (Decision parity only, holds no funds, pays no gas, NOT live
   native 0x53 sponsorship; `evidence/native-willpay-adapter/`).
 
-## Headline numbers (current at `main`, 2026-12-12 evening S2 integrity-hunt integration; supersedes Session 4 / Round 4 counts)
+## Headline numbers (current 2026-12-13, after op6 live bundler + QuotaEngine maximal quota unit; supersedes Session 4 / Round 4 counts)
 
 - Foundry **1,954 passed / 0 failed / 0 skipped** (124 suites, exit 0,
   fully green since Phase 8.5.96).
@@ -57,8 +76,10 @@ session run).
   typecheck:examples + offline quickstart also exit 0), detector
   **420/420**, intelligence **59/59**, monitor **72/72**.
 - Elite hardening: **42 findings, 34 fixed, 0 CRITICAL / 5 HIGH** remaining
-  disclosed. Paymaster runtime **23,520 B** (1,056 B under EIP-170; live
-  size re-read via `eth_getCode` in 8.5.85). Realistic QuotaEngine
+  disclosed. Paymaster runtime at HEAD **24,281 B** (295 B under
+  EIP-170, gated by `scripts/check-contract-sizes.mjs`); the
+  23,520 B figure in older reports is the pre-scope-fix singleton
+  build, preserved as history. Realistic QuotaEngine
   `check()` **57,109 / 60,000** gas (2,891 margin).
 
 ## Trust architecture
@@ -90,7 +111,7 @@ wallet, no signing, no transactions.
   the dashboard does not read the closure unit, so its stream/trust
   reads stay UNCONFIGURED — shown as such.
 - **D-9 stranded residual** accepted per unit, no rescue path.
-- **No public bundler**; live ops went via `handleOps` directly.
+- **No public/production bundler**; op1–op5 went via direct `handleOps` (historical labels), op6 via our live self-hosted loopback shim only (no mempool/ERC-7562, not Rundler/Alto).
 - **Dependency audit unknown** (npm audit unavailable in this environment).
 - **Public repo live: https://github.com/Nsarosh/gaspass** (`main`, MIT license, root `LICENSE`,
   Copyright (c) 2026 Noman Siddik Arosh; clean-clone gate PASSED
@@ -132,10 +153,12 @@ tx hashes (`SUBMISSION_ROUTE_AND_READINESS.md`).
 
 ## Exactly what remains before submission
 
-1. Confirm registration status + track (binding deadline confirmed:
-   19 Dec 2026, 21:59 Asia/Dhaka; submit 18 Dec); Dec 15 email
-   decision (clarification-only draft ready/unsent; cutoff 16 Dec
-   21:59 Asia/Dhaka, `code@pharos.xyz`).
+1. Await organizer funding/activation reply (cohort_50 confirmed
+   active 2026-12-12; sponsor deployed, funding-request email sent
+   2026-12-12 22:42 Asia/Dhaka, locked balance 0, funding UNKNOWN);
+   confirm final registration details + track with the owner
+   (binding deadline 19 Dec 2026, 21:59 Asia/Dhaka; submit 18 Dec).
+   No further organizer email without owner approval.
 2. Differentiation delivered: policy simulation, receipt-reconciliation
    verifier, quota explainability, judge-first README/architecture/
    quickstart/demo script. Repo (public) + LICENSE (MIT) are now
