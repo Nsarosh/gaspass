@@ -41,17 +41,17 @@
       name="twitter:image:alt"
       content="GasPass — gas sponsorship infrastructure for Pharos Atlantic. Bounded sponsorship, wei-exact re-runnable proof, 5 live UserOps (op1–op5)."
     />
-    <!-- Mixed 03 Neon Orchard: dark bg #140A24
-         (default), light bg #F7F3FC (app/src/index.css --bg). -->
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#140A24" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F7F3FC" />
+    <!-- TQ Palette 02 Carbon Mint: dark bg #0B100E
+         (default), light bg #F2F7F2 (app/src/index.css --bg). -->
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0B100E" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F2F7F2" />
     <meta name="referrer" content="no-referrer" />
     <link rel="icon" type="image/png" sizes="64x64" href="favicon.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
     <title>GasPass Dashboard — Pharos Atlantic</title>
     <script>
       // Apply the saved theme before first paint (no flash of the wrong
-      // theme). Mirrors loadTheme() in src/theme.tsx; dark (Neon Orchard) is default.
+      // theme). Mirrors loadTheme() in src/theme.tsx; dark (Carbon Mint) is default.
       try {
         var t = localStorage.getItem('gaspass-theme');
         if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
@@ -90,13 +90,13 @@
          style-src-elem 'self', so a <style> block here would be
          blocked. CSS variables adapt to the saved theme once the
          bundled stylesheet arrives; hex fallbacks are the cinematic
-         dark tokens (#000000 bg, #E879F9 primary). Honest copy: no
+         dark tokens (#000000 bg, #34D399 primary). Honest copy: no
          values are claimed before the app and its RPC reads run. -->
     <div id="root">
       <div
         role="status"
         aria-live="polite"
-        style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;box-sizing:border-box;background:var(--bg,#140A24);color:var(--text,#F3EFFF);font-family:'Geist Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;text-align:center"
+        style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;box-sizing:border-box;background:var(--bg,#0B100E);color:var(--text,#EDF7EF);font-family:'Geist Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;text-align:center"
       >
         <img
           aria-hidden="true"
@@ -107,7 +107,7 @@
           style="width:64px;height:64px;border-radius:14px"
         />
         <div style="font-size:28px;font-weight:700;letter-spacing:0.01em;text-transform:uppercase">GasPass</div>
-        <div style="font-size:14px;color:var(--text-secondary,#DDD0F5);max-width:420px;line-height:1.55">
+        <div style="font-size:14px;color:var(--text-secondary,#C8DCCB);max-width:420px;line-height:1.55">
           Loading dashboard… connecting to Pharos Atlantic (read-only).
           No values are shown until chain reads return; if the RPC is
           unreachable the dashboard reports UNKNOWN, never stale or

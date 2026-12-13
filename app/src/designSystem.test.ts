@@ -8,7 +8,7 @@
  *  - text and badge pairs meet WCAG 2.2 AA in both themes, including
  *    the two pairs that previously failed (AI tag text on an elevated
  *    soft tint, 4.30:1; white on the danger fill, 3.06:1);
- *  - no gradients beyond the Neon Orchard signature token, no
+ *  - no gradients beyond the Carbon Mint signature token, no
  *    backdrop blur or glow shadows creep back in;
  *  - data labels stay sentence case (uppercase is reserved for
  *    display titles, eyebrows, the sidebar contents
@@ -116,13 +116,13 @@ for (const [name, t] of [['dark', dark], ['light', light]] as const) {
 }
 
 /* Flat surfaces only. */
-check('only the Neon Orchard signature gradient + instrument ground',
+check('only the Carbon Mint signature gradient + instrument ground',
   (css.match(/linear-gradient\(/g) ?? []).length === 2 &&
   !/conic-gradient\(/.test(css) &&
   (css.match(/radial-gradient\(/g) ?? []).length <= 2 &&
-  dark['--gradient-brand'] === 'linear-gradient(90deg,#a3e635,#e879f9,#38bdf8)' &&
+  dark['--gradient-brand'] === 'linear-gradient(90deg,#34d399,#a3e635,#facc15)' &&
   light['--gradient-brand'] === dark['--gradient-brand']);
-for (const stop of ['#a3e635', '#e879f9', '#38bdf8']) {
+for (const stop of ['#34d399', '#a3e635', '#facc15']) {
   check(`on-gradient ink on ${stop} >= 4.5:1`,
     ratio(dark['--on-gradient'], stop) >= 4.5 &&
     ratio(light['--on-gradient'], stop) >= 4.5);
@@ -191,14 +191,14 @@ check('no serif face in the stylesheet',
   !/--font-(sans|display):[^;]*[\s,]serif[;,]/.test(css));
 check('page title uses the sans display token',
   css.includes('.page-head h1{font-family:var(--font-sans)'));
-check('Mixed 03 Neon Orchard grounds: violet dark, orchard-tinted light',
-  dark['--bg'] === '#140a24' && dark['--surface'] === '#211038' &&
-  dark['--sidebar'] === '#0d0618' && dark['--text'] === '#f3efff' &&
-  dark['--brand'] === '#e879f9' && dark['--accent-blue'] === '#38bdf8' &&
-  dark['--accent-lime'] === '#a3e635' && light['--bg'] === '#f7f3fc');
+check('TQ Palette 02 Carbon Mint grounds: carbon dark, mint-tinted light',
+  dark['--bg'] === '#0b100e' && dark['--surface'] === '#131a16' &&
+  dark['--sidebar'] === '#070b09' && dark['--text'] === '#edf7ef' &&
+  dark['--brand'] === '#34d399' && dark['--accent-blue'] === '#a3e635' &&
+  dark['--accent-lime'] === '#facc15' && light['--bg'] === '#f2f7f2');
 check('inverse panels flip with theme (elevated violet on violet, violet on pale)',
-  dark['--inverse-bg'] === '#2e174c' && dark['--inverse-text'] === '#f3efff' &&
-  light['--inverse-bg'] === '#140a24' && light['--inverse-text'] === '#f3efff');
+  dark['--inverse-bg'] === '#1b241e' && dark['--inverse-text'] === '#edf7ef' &&
+  light['--inverse-bg'] === '#0b100e' && light['--inverse-text'] === '#edf7ef');
 for (const [name, t] of [['dark', dark], ['light', light]] as const) {
   check(`${name} inverse text on inverse bg >= 4.5:1`,
     ratio(t['--inverse-text'], t['--inverse-bg']) >= 4.5);

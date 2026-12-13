@@ -1,13 +1,13 @@
-/** Theme (Neon Orchard dark default + orchard-tinted light) and dashboard settings, persisted in
+/** Theme (Carbon Mint dark default + mint-tinted light) and dashboard settings, persisted in
  * localStorage.
  *
  * Colour tokens live in `src/index.css`; this file owns theme state
  * only. Cinematic editorial: true black / paper white, inverse
- * panels, huge uppercase display type. The Neon Orchard signature
- * gradient (lime #A3E635 -> magenta #E879F9 -> sky #38BDF8) is
+ * panels, huge uppercase display type. The Carbon Mint signature
+ * gradient (mint #34D399 -> lime #A3E635 -> yellow #FACC15) is
  * rationed to the primary action, active nav, editorial rule and
- * progress fills; magenta carries brand text, sky is secondary/AI,
- * lime is the third hue. Amber/red/green mean state only (dot +
+ * progress fills; mint carries brand text, lime is secondary/AI,
+ * yellow is the third hue. Amber/red/green mean state only (dot +
  * word, never dashed chrome). Light theme darkens
  * brand hues where they carry text and keeps exact hues for fills.
  * Ratios and rules:
@@ -23,40 +23,40 @@ export type Theme = 'dark' | 'light';
  * token changes there, change it here too. */
 export const DESIGN_TOKENS = {
   dark: {
-    background: '#140A24',
-    sidebar: '#0D0618',
-    surface: '#211038',
-    elevated: '#2e174c',
-    primaryAccent: '#E879F9',
-    secondaryAccent: '#38BDF8',
-    accentLime: '#A3E635',
-    mutedTeal: '#E879F9',
+    background: '#0B100E',
+    sidebar: '#070B09',
+    surface: '#131a16',
+    elevated: '#1b241e',
+    primaryAccent: '#34D399',
+    secondaryAccent: '#A3E635',
+    accentLime: '#FACC15',
+    mutedTeal: '#34D399',
     warning: '#E8B45C',
     critical: '#FB7185',
-    aiAccent: '#38BDF8',
-    aiText: '#7DD3FC',
+    aiAccent: '#A3E635',
+    aiText: '#BEF264',
     onDanger: '#2B0D14',
-    primaryText: '#F3EFFF',
-    secondaryText: '#DDD0F5',
-    border: '#452C6B',
+    primaryText: '#EDF7EF',
+    secondaryText: '#C8DCCB',
+    border: '#2E3D33',
   },
   light: {
-    background: '#F7F3FC',
-    sidebar: '#FCFAFF',
+    background: '#F2F7F2',
+    sidebar: '#FBFDFB',
     surface: '#FFFFFF',
     elevated: '#FFFFFF',
-    primaryAccent: '#A21CAF',
-    secondaryAccent: '#0369A1',
-    accentLime: '#4D7C0F',
+    primaryAccent: '#047857',
+    secondaryAccent: '#4D7C0F',
+    accentLime: '#854D0E',
     mutedTeal: '#0F766E',
     warning: '#92400E',
     critical: '#BE123C',
-    aiAccent: '#0369A1',
-    aiText: '#0369A1',
+    aiAccent: '#4D7C0F',
+    aiText: '#4D7C0F',
     onDanger: '#FFFFFF',
-    primaryText: '#140A24',
-    secondaryText: '#3D2658',
-    border: '#DFD2F0',
+    primaryText: '#0B100E',
+    secondaryText: '#24382A',
+    border: '#D2E0D4',
   },
 } as const;
 
