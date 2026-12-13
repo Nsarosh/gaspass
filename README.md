@@ -13,6 +13,12 @@ quota dimensions, reservations, and a self-defending controller, with
 reserve-inclusive postOp accounting an evaluator can verify wei-exactly,
 offline. Public repo: https://github.com/Nsarosh/gaspass (`main`, MIT).
 
+**Settlement, matched to the wei: op2–op5 realised 2,536,130 gwei +
+unspent 1,119,249 gwei = settled 3,655,379 gwei — 0 gwei unexplained**
+(I1 identity, per-op table `docs/BOUNDARY_PROOF.md`; re-derived offline
+by `./judge-repro.sh`, claims 77/77, judge-repro 7/7 — one command,
+no wallet/keys, honest PASS/FAIL).
+
 > **60-second judge box (start here).** Reading guide:
 > `docs/REVIEWER_MANUAL.md` · boundary proof (one page): `docs/BOUNDARY_PROOF.md`
 > · one-page evidence map: `docs/EVIDENCE_MAP.md`
