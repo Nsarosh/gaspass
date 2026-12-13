@@ -43,6 +43,10 @@ moved: bundle paths and existing links keep working.
 
 - [`TOPOLOGY_MATRIX.md`](TOPOLOGY_MATRIX.md) — canonical
   six-topology matrix (what is live where; native sponsor separate).
+- [`TOPOLOGY_AND_OWNER_RISK.md`](TOPOLOGY_AND_OWNER_RISK.md) — canonical
+  protection matrix (which unit has which protection), scope-blind legacy
+  warning, single-key/guardian/timelock runbook (undeployed), EIP-170
+  migration playbook, RPC-fallback/hosted-monitor honest state.
 - [`REPORT_ARCHIVE_INDEX.md`](REPORT_ARCHIVE_INDEX.md) — index of
   the dated root phase/audit reports (provenance kept, nothing moved).
 - [`ARCHITECTURE_OVERVIEW.md`](ARCHITECTURE_OVERVIEW.md) ·

@@ -129,6 +129,82 @@ export function getTopologyPreset(name: GasPassTopologyName): GasPassTopologyPre
 }
 
 // ---------------------------------------------------------------------------
+// Canonical protection matrix
+// ---------------------------------------------------------------------------
+
+/**
+ * Tri-state protection cell. 'verify-wiring' is deliberately not a
+ * yes: the layer exists in the contracts but whether THIS deployment
+ * wired it (non-zero pointer + role grants) must be read on-chain
+ * (paymaster defender()/reservation()/streamController()) before
+ * relying on it. A preset names a topology, never a live deployment.
+ */
+export type TopologyProtectionState = 'yes' | 'no' | 'verify-wiring' | 'not-applicable';
+
+export interface GasPassTopologyProtectionRow {
+  topology: GasPassTopologyName;
+  /** Per-policy deposit bound (B-1:1) confines a compromised sponsor. */
+  depositIsolation: TopologyProtectionState;
+  /** Scoped-grant target/selector enforced per operation. */
+  perOperationScope: TopologyProtectionState;
+  /** Defender circuit breaker / caps wired. */
+  defender: TopologyProtectionState;
+  /** Pre-reservation race protection wired. */
+  reservation: TopologyProtectionState;
+  /** Streams safe to enable (stream-bound latched unit only). */
+  streams: TopologyProtectionState;
+  /** Legacy 84-byte paymasterData accepted. Always 'no' today. */
+  legacyPaymasterData: 'no';
+}
+
+/**
+ * Canonical matrix: which topology has which protection. This is the
+ * single source docs/TOPOLOGY_AND_OWNER_RISK.md renders; if the two
+ * disagree, this table wins and the doc is the bug.
+ */
+export const TOPOLOGY_PROTECTION_MATRIX: readonly GasPassTopologyProtectionRow[] =
+  Object.freeze([
+    Object.freeze({ topology: 'per-policy-unit', depositIsolation: 'yes', perOperationScope: 'no', defender: 'verify-wiring', reservation: 'verify-wiring', streams: 'no', legacyPaymasterData: 'no' } as const),
+    Object.freeze({ topology: 'singleton', depositIsolation: 'no', perOperationScope: 'no', defender: 'verify-wiring', reservation: 'verify-wiring', streams: 'no', legacyPaymasterData: 'no' } as const),
+    Object.freeze({ topology: 'scoped-proof-unit', depositIsolation: 'yes', perOperationScope: 'yes', defender: 'no', reservation: 'no', streams: 'no', legacyPaymasterData: 'no' } as const),
+    Object.freeze({ topology: 'full-stack-unit', depositIsolation: 'yes', perOperationScope: 'yes', defender: 'yes', reservation: 'yes', streams: 'verify-wiring', legacyPaymasterData: 'no' } as const),
+    Object.freeze({ topology: 'native-sponsor', depositIsolation: 'not-applicable', perOperationScope: 'not-applicable', defender: 'not-applicable', reservation: 'not-applicable', streams: 'not-applicable', legacyPaymasterData: 'no' } as const),
+  ]);
+
+/**
+ * Warnings for a planned use of a topology. Returns [] only when the
+ * topology actually carries every requested protection; a
+ * 'verify-wiring' cell always warns (read the pointers on-chain).
+ * Never throws for a known topology — the caller decides policy;
+ * unknown names fail closed via getTopologyPreset.
+ */
+export function topologyUseWarnings(
+  name: GasPassTopologyName,
+  use: { scopedGrants?: boolean; streams?: boolean; sharedDepositOk?: boolean } = {},
+): string[] {
+  const preset = getTopologyPreset(name);
+  const row = TOPOLOGY_PROTECTION_MATRIX.find((r) => r.topology === name);
+  const out: string[] = [...preset.warnings];
+  if (use.scopedGrants && row?.perOperationScope !== 'yes') {
+    out.push(
+      `Scoped grants on ${name}: per-operation scope is ${row?.perOperationScope ?? 'unknown'} — ` +
+        'a grant may authorize the whole policy allowlist up to maxCost. Dedicate one policy per scope, or use a per-operation topology.',
+    );
+  }
+  if (use.streams && row?.streams !== 'yes') {
+    out.push(
+      `Streams on ${name}: streams cell is ${row?.streams ?? 'unknown'} — enable only on a stream-bound latched unit, otherwise keep streams OFF.`,
+    );
+  }
+  if (!use.sharedDepositOk && row?.depositIsolation === 'no') {
+    out.push(
+      `${name} has a shared deposit: no B-1:1 per-policy bound; a compromised sponsor is bounded only by policy/defender caps.`,
+    );
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
 // Legacy scope-blind read deprecation
 // ---------------------------------------------------------------------------
 

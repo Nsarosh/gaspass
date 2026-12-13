@@ -97,7 +97,7 @@ that may need network — then runs offline with an honest PASS/FAIL
 verdict; no wallet, signing, secrets, or transaction). Quickstart:
 `docs/QUICKSTART.md`. SDK: [`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk)
 v0.1.30 (`npm install gaspass-sdk`; API reference `sdk/API_REFERENCE.md`,
-334 exports). Architecture: `docs/ARCHITECTURE_OVERVIEW.md`. FAQ:
+338 exports). Architecture: `docs/ARCHITECTURE_OVERVIEW.md`. FAQ:
 `docs/FAQ.md`. Full status: `SUBMISSION_README.md`; evidence index:
 `EVIDENCE_PACK_INDEX.md`.
 

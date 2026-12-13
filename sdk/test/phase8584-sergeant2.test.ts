@@ -415,6 +415,34 @@ describe('input validation hardening', () => {
     const cfg = resolveConfig(base);
     expect(Object.isFrozen(cfg)).toBe(true);
     expect(Object.isFrozen(cfg.reservation)).toBe(true);
+    // RPC fallback: default is primary-only; configured fallbacks are
+    // validated, deduped against the primary, capped, and frozen.
+    expect(cfg.rpcUrls).toEqual([cfg.rpcUrl]);
+    const withFallback = resolveConfig({
+      ...base,
+      sponsorshipProvider: {
+        ...base.sponsorshipProvider,
+        rpcUrl: 'https://rpc-a.example',
+        rpcFallbackUrls: ['https://rpc-b.example', 'https://rpc-a.example', 'https://rpc-b.example'],
+      },
+    });
+    expect(withFallback.rpcUrls).toEqual(['https://rpc-a.example', 'https://rpc-b.example']);
+    expect(Object.isFrozen(withFallback.rpcUrls)).toBe(true);
+    expect(() =>
+      resolveConfig({
+        ...base,
+        sponsorshipProvider: {
+          ...base.sponsorshipProvider,
+          rpcFallbackUrls: ['https://a.example', 'https://b.example', 'https://c.example', 'https://d.example', 'https://e.example'],
+        },
+      }),
+    ).toThrow(ConfigurationError);
+    expect(() =>
+      resolveConfig({
+        ...base,
+        sponsorshipProvider: { ...base.sponsorshipProvider, rpcFallbackUrls: ['not a url'] },
+      }),
+    ).toThrow();
   });
 });
 
