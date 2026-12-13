@@ -21,7 +21,7 @@ Nothing in this manual needs a wallet, a key, or a transaction.
 Repository: https://github.com/Nsarosh/gaspass (`main`, MIT) ·
 Chain: Pharos Atlantic testnet, chain ID **688689** ·
 Hosted read-only demo: https://nsarosh.github.io/gaspass/ ·
-SDK: `gaspass-sdk` on npm (v0.1.29) ·
+SDK: `gaspass-sdk` on npm (v0.1.30) ·
 Demo video v8 (2:47, captioned):
 https://github.com/Nsarosh/gaspass/releases/tag/demo-v8
 

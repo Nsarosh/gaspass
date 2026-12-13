@@ -295,7 +295,7 @@ Intelligence 59 = 40 + 19 Round 7 adversarial; monitor 72 = 60
   808 / app 1,696 at HEAD `23c0949`; current Foundry 1,954 / SDK 814 /
   app 1,727, monitor 72) — disclosed in
   `docs/DEMO_SCRIPT.md`; v8 (2:47) is public, v7 and earlier are history. The SDK is
-  published on npm as `gaspass-sdk` v0.1.29 (latest, registry-verified
+  published on npm as `gaspass-sdk` v0.1.30 (latest, registry-verified
   2026-12-12, 152 value exports, clean-install smoke pass incl.
   `npx gaspass-sdk` Decision 0 exit 0 — the `.bin` symlink
   no-op in 0.1.0/0.1.1 is fixed in 0.1.2);

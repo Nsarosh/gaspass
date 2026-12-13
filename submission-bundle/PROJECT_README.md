@@ -39,7 +39,7 @@ later docs-only commits do not move these counts) · **`./judge-repro.sh`**
 re-derives the headline claims offline, no keys · **▶ [Demo video v8
 (2:47, captioned)](https://github.com/Nsarosh/gaspass/releases/tag/demo-v8)**
 (recording counts at `23c0949` disclosed below; current counts are the
-ones in this line) · **npm `gaspass-sdk` v0.1.30 repo prep (NOT published; published latest historical v0.1.29)**.
+ones in this line) · **npm `gaspass-sdk` v0.1.30 published**.
 
 ## Try it — no clone, no keys, no transaction (30 seconds)
 
@@ -78,8 +78,8 @@ preflight test subset, and the recorded Decision-parity cases, with
 an honest PASS/FAIL verdict and non-zero exit on any failure; no
 wallet, signing, secrets, or transaction). Or just the quickstart:
 `npm --prefix sdk run example:quickstart`. SDK published on npm:
-[`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk) v0.1.30 repo prep, NOT published (published latest historical v0.1.29;
-`npm install gaspass-sdk` installs published v0.1.29; preflight CLI `npx gaspass-sdk`;
+[`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk) v0.1.30 published 2026-12-13 (registry latest verified + clean-install smoke, 153 exports;
+`npm install gaspass-sdk` installs v0.1.30; preflight CLI `npx gaspass-sdk`;
 release history in `sdk/CHANGELOG.md`). SDK export index:
 `sdk/API_REFERENCE.md` (generated, 326 exports).
 Preflight-guard CLI demo:

@@ -27,7 +27,7 @@ offline shape proof, live wallet interoperability not claimed),
 deployed topologies (singleton/unit scope-blind, scoped proof unit,
 full-stack unit with registered grant + op5 `handleOps`, plus the
 latched R-23 closure unit with streams ON there only), five live
-UserOps, agent-scoped sponsorship, npm `gaspass-sdk` v0.1.29, and
+UserOps, agent-scoped sponsorship, npm `gaspass-sdk` v0.1.30, and
 honest limitations (R-23 closed-scoped — closure unit only, legacy
 units OPEN-unarmed; maximal QuotaEngine advisory-only; no public
 bundler; Slither triaged; no external audit). Dashboard scene is an

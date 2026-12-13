@@ -144,6 +144,9 @@ STALE = [
     "Paymaster runtime **23,520",  # HEAD paymaster 24,281 B; 23,520 is pre-scope-fix history
     "app 1,715",                       # current app is 1,727/1,727 (Dec-13 live-proofs strip +12)
     "Five topologies are deployed",    # six topologies incl. quota unit (2026-12-13)
+    "v0.1.30 repo prep",               # v0.1.30 published 2026-12-13
+    "published latest v0.1.29",        # npm latest is v0.1.30
+    "gaspass-sdk@0.1.29` published",   # npm latest is v0.1.30
 ]
 
 # R-23 token is judge-doc only: dated bundle evidence records legitimately
