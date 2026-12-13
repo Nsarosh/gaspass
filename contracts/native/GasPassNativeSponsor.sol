@@ -17,14 +17,17 @@ import {ISponsor, ISponsorRegistry, ISponsorRegistryView} from "./ISponsor.sol";
 ///         is untouched and no existing contract imports this one.
 ///
 /// @dev DESIGN / HONESTY BOUNDARIES (read first):
-///      1. NOT DEPLOYED, NOT FUNDED (as of this writing). The
+///      1. DEPLOYED 2026-12-12 at
+///         0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3 with SponsorRegistry
+///         cap 10 gwei set and source verified; NOT FUNDED — locked
+///         balance 0, organizer funding pending (UNKNOWN). The
 ///         SponsorRegistry lifecycle IS wired (organizer email
 ///         2026-12-12; starter kit v0.20.0): owner-only
 ///         `setVaultMaxGasPrice` / `fundAndLock` / `requestVaultExit`
 ///         / `claimVaultExit` / `sweepNative` plus payable `receive()`,
 ///         because the registry keys every lifecycle call by
 ///         msg.sender = this contract. Live native sponsorship still
-///         requires deployment, a registry cap, and locked balance
+///         requires locked balance
 ///         above the water level (~200 PROS at a 10 gwei cap, ~400
 ///         PROS at 20 gwei; Track 1 funding is organizer-decided).
 ///         No live type-0x53 sponsorship is claimed until then. See

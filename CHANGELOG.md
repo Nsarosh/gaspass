@@ -1,5 +1,35 @@
 # CHANGELOG — GasPass
 
+## Docs drift + presentation identity (2026-12-13, branch s1-docs-presentation-identity)
+
+- README hero is now the Carbon Mint capture with an explicit DEMO /
+  sample-data caption (in-frame strip predates op6; no Carbon Mint
+  live-state screenshot exists yet, Frost Blue live capture kept as
+  HISTORICAL). Duplicate/merged table rows split or removed in
+  README, `docs/EVIDENCE_MAP.md`, `docs/EVALUATOR_CHECKLIST.md`,
+  `docs/LIMITATIONS.md`; root Markdown count corrected 222 → 223.
+- New `docs/TOPOLOGY_MATRIX.md` (canonical six-topology matrix;
+  native sponsor/parity ledger separate, locked balance 0 / funding
+  pending UNKNOWN) and `docs/REPORT_ARCHIVE_INDEX.md` (all 223 root
+  Markdown files indexed; dated reports kept as provenance, nothing
+  moved or deleted).
+- Stale current-state counts swept to Foundry 1,954 / SDK 856 /
+  app 1,744 / npm `gaspass-sdk` v0.1.30 where current (recording-time
+  and published-suite 814 figures kept labelled as such): submission
+  runbook/checklist, preview generator, `evidence/claims.json`
+  current counts, dashboard proof data. Social preview regenerated
+  Carbon Mint with current counts and 6 live UserOps (owner upload
+  still pending; no repo settings changed).
+- Stale NOT DEPLOYED wording corrected where deployment superseded
+  it: `GasPassNativeSponsor` header comment (deployed 2026-12-12,
+  unfunded), QuotaEngine spec (maximal live on quota unit only),
+  native adapter/willPay matrix status, dashboard stream-controller
+  row (deployed on R-23 closure unit only). TrustRegistry/timelock
+  remain truthfully not deployed.
+- No submit/email/spend/deploy/wallet/npm publish in this pass.
+  Submission-bundle mirrors/manifest not regenerated here —
+  integrator to re-sync before submission.
+
 ## Boundary proof + reproducibility + limitations (2026-12-13, branch 100x-s2-boundary)
 
 - New `docs/BOUNDARY_PROOF.md`: one page with boundary A `run(0)`

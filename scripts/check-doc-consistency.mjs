@@ -8,8 +8,9 @@
  *   - stale organizer-status phrases ("no reply", "funding was not
  *     performed", …) must not reappear — the organizer reply was
  *     received 2026-12-12 and funding is pending (UNKNOWN);
- *   - the README screenshot caption must be labelled HISTORICAL with a
- *     capture date, never presented as current state;
+ *   - the README screenshot caption must be labelled HISTORICAL (with
+ *     a capture date) or DEMO (sample data, dated/predates marker),
+ *     never presented as current live state;
  *   - the 60-second judge box and the native sponsor address + funding
  *     UNKNOWN status must be present in README and LIMITATIONS.
  *
@@ -80,8 +81,12 @@ export function checkDocs({ readme, limitations, sdkVersion }) {
   const caption = readme
     .split('\n')
     .find((l) => l.includes('Dashboard capture above') || l.includes('dashboard capture above'));
-  if (!caption || !caption.includes('HISTORICAL') || !/\d{4}-\d{2}-\d{2}/.test(caption)) {
-    problems.push('README.md: screenshot caption must be HISTORICAL with a capture date');
+  const captionAt = readme.toLowerCase().indexOf('dashboard capture above');
+  const captionBlock = captionAt >= 0 ? readme.slice(captionAt, captionAt + 600) : '';
+  const labelled = caption && (caption.includes('HISTORICAL') || caption.includes('DEMO'));
+  const dated = /\d{4}-\d{2}-\d{2}/.test(captionBlock) || captionBlock.includes('predates op6');
+  if (!labelled || !dated) {
+    problems.push('README.md: screenshot caption must be HISTORICAL/DEMO-labelled with a capture date or predates marker');
   }
   return problems;
 }

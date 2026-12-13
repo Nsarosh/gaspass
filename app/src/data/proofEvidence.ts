@@ -3,7 +3,7 @@
  * the Proof & Verification Center (Phase 8.5.79, Sergeant 3).
  *
  * Pure data, no network, no adapter. This module covers the evidence
- * that `liveEvidence.ts` (Sergeant 2 — the five live UserOps and the
+ * that `liveEvidence.ts` (Sergeant 2 — the six live UserOps and the
  * monitor snapshot) does NOT: deployment verification, B2 provenance,
  * the D1–D10 decision rows, test-suite results, and gas benchmarks.
  * The two modules are complementary; the Proof screen imports both
@@ -152,8 +152,8 @@ export const TEST_EVIDENCE = {
     note: '26 scenarios + 13 adversarial + 13 gas + 1 fully-configured deadlock pin. Anvil real-tx evidence for scenarios 1, 2, 4, 5, 6, 11, 14, 16 (scripts/QuotaProofSim.s.sol).',
   },
   sdk: {
-    vitest: '814/814',
-    note: 'Current SDK suite: 814/814 (wallet-send-calls + paymaster-rpc-server + property-invariants + sponsor-risk + quota-cap-guard + ERC-7677 paymaster RPC + ERC-7769 bundler identity; bundler transport live-proven via self-hosted loopback shim 2026-12-13, bundle tx 0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c, no public bundler); build, typecheck and typecheck:examples all exit 0.',
+    vitest: '856/856',
+    note: 'Current SDK suite: 856/856 (repo suite; published npm v0.1.30 suite was 814 — post-publish tests are repo-only until the next publish) (wallet-send-calls + paymaster-rpc-server + property-invariants + sponsor-risk + quota-cap-guard + ERC-7677 paymaster RPC + ERC-7769 bundler identity; bundler transport live-proven via self-hosted loopback shim 2026-12-13, bundle tx 0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c, no public bundler); build, typecheck and typecheck:examples all exit 0.',
   },
   app: {
     typecheck: 'exit 0',
@@ -165,9 +165,9 @@ export const TEST_EVIDENCE = {
     proof: '77/77',
     hardening: '93/93',
     simulation: '19/19',
-    note: 'Current app battery: 1,119/1,119 checks (411 baseline: 21 optimizer + 7 rejections + 49 intelligence + 145 live-evidence + 77 proof-evidence + 93 hardening + 19 simulation; + aiIntelligence 89 + copilot 124 + detectorFeed 104 + judgePath 19 + runway 12 + uxFeatures 54 + uxAudit 35 + playground 106 + hex 45 + liveFreshness 21 + uxRound5 21 + sponsorRisk 40 + judgeGuide 38), typecheck exit 0, build exit 0.',
+    note: 'Current app battery: 1,744/1,744 checks (30 suites, 2026-12-13 manual-review recount; recount arithmetic in SUBMISSION_PROOF.md §6), typecheck exit 0, build exit 0.',
   },
-  source: 'Current gate counts (2026-12-11 improve sprint; SDK/app current battery)',
+  source: 'Current gate counts (2026-12-13 manual-review recount; SDK 856 / app 1,744)',
 } as const;
 
 /* ------------------------------------------------------------------ */
@@ -237,7 +237,7 @@ export const DEPLOYMENT_CONTRACTS: readonly DeploymentContractRow[] = [
   { contract: 'GasPassNFT', address: '0xe87176463ce09285a129d05a7eacca053b15d739', note: 'Entitlement token.' },
   { contract: 'SponsorshipReservation', address: '0xc65bee0c4c8a5a359270c987acc6b3c43ddee493', note: 'Singleton reservation contract.' },
   { contract: 'GasPassWillPayPolicy (native adapter)', address: '0x044636d5c9c8c1d8061facbba4722183f3242dfa', note: 'Deployed 2026-12-11 as an own-funded policy ledger — Decision 0/8/9 parity only; holds no funds, pays no gas, NOT live native type-0x53 sponsorship (organizer-gated funding not performed).' },
-  { contract: 'GasStreamController', address: null, note: 'NOT DEPLOYED — streams OFF (streamsEnabled false, no pin).' },
+  { contract: 'GasStreamController (R-23 closure unit)', address: '0xC4BEA0629FE24b7d04C597F978745420d0801043', note: 'Deployed on the latched R-23 closure unit only (streams ON there, 2026-12-12); streams OFF / no controller on the singleton, per-policy, proof, full-stack and quota units.' },
   { contract: 'TrustRegistry', address: null, note: 'NOT DEPLOYED — dormant; zero references outside ConfigureGasPass / VerifyDeployment.' },
   { contract: 'Policy (singleton)', address: '0xd84e87f8630199f4aed996a0f34f3a79804d9a0f9dddfe39283620e4bb544fc3', note: 'policyId (bytes32), not an address — the singleton policy.' },
   { contract: 'Deployer / admin / owner', address: '0xbff6ac7d106a8ce6c37f525dca59a8f7f1a19e54', note: 'Wallet A holds all keys/roles until timelock handover (P-6 single-operator interim). Guardian: null.' },

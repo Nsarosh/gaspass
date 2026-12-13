@@ -210,9 +210,11 @@ forge test   # full suite
 
 ## Registration-ready package — GasPassNativeSponsor (Gap 4, 2026-12-12)
 
-> **Status: implemented and tested locally, including the
-> SponsorRegistry lifecycle wiring the organizer requested on
-> 2026-12-12; NOT deployed, NOT funded. No live native type-0x53
+> **Status: implemented, tested, and DEPLOYED 2026-12-12 at
+> `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` (SponsorRegistry cap
+> 10 gwei set, source verified), including the lifecycle wiring the
+> organizer requested on 2026-12-12; NOT funded — locked balance 0,
+> organizer funding pending (UNKNOWN). No live native type-0x53
 > sponsorship is claimed.** This section supersedes the "ABI differs, so the protocol
 > cannot call this adapter as-is" limitation *for the new contract
 > only*: the deployed `GasPassWillPayPolicy` ledger above is unchanged

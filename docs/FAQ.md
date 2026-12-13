@@ -78,8 +78,10 @@ measured stipend raises, maximal `check()` 111,476/95,532) but not
 deployed**, so maximal config on the live units remains
 advisory-only on legacy units (QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there) — a documented
 limitation, not a hidden one. Realistic configurations work live.
-Five testnet topologies are deployed (singleton, per-policy unit,
-scoped proof unit, full-stack unit, latched R-23 closure unit;
+Six testnet topologies are deployed (singleton, per-policy unit,
+scoped proof unit, full-stack unit, latched R-23 closure unit, and
+the QuotaEngine-maximal quota unit — canonical matrix:
+`docs/TOPOLOGY_MATRIX.md`;
 B-1:1 — a compromised sponsor is bounded to its own policy's
 deposit; owner-accepted bound for MED-1). **Streams are OFF** on the old live units (ON only on the R-23 closure unit).
 
@@ -127,7 +129,7 @@ Three ways to check, weakest to strongest:
    agree; chain truth requires a receipt source you trust — that
    boundary is stated in `sdk/RECONCILE.md`, not papered over.
 
-Live GasPass proof is five UserOps: op1 (singleton) **FAILED**
+Live GasPass proof is six UserOps (op1–op6): op1 (singleton) **FAILED**
 on-chain (`FailedOp(0, "AA95 out of gas")`, block 34,355,831); op2
 (unit) and op3 (singleton) succeeded empty-batch with the I1 identity
 exact to the wei (op2: 677,057 + 241,184 = 918,241 gwei; op3:
@@ -141,7 +143,7 @@ same real target call through the full-stack unit under a registered
 scoped grant via direct `handleOps` (tx
 `0x1e3ae6335bba1d4551dab2b80c42454fd3c2691dfa3c39d0f70fb083c7a7a6d1`,
 block 34,440,348, `success=true`, actualGasCost 680,425 gwei, I1
-wei-exact; `evidence/full-stack-redeploy/`). No bundler claim.
+wei-exact; `evidence/full-stack-redeploy/`). op6 (2026-12-13) then proved bundler transport via a self-hosted loopback shim (bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists.
 Deployment record (historical,
 commit `91998ce`, VerifyDeployment 24/0/0):
 `deployments/atlantic-testnet.json`.

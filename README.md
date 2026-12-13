@@ -46,17 +46,21 @@ offline. Public repo: https://github.com/Nsarosh/gaspass (`main`, MIT).
 **[Demo video v8 (2:47, captioned)](https://github.com/Nsarosh/gaspass/releases/tag/demo-v8)**
 (recording-time counts disclosed below) · **npm `gaspass-sdk` v0.1.30**.
 
-[![GasPass Overview dashboard — HISTORICAL capture 2026-12-12 (Frost Blue identity, live chain reads at capture time, op1–op5 proof strip); the current hosted UI uses the Carbon Mint identity shown in demo v8](app/docs/screenshots/frost-live-overview-dark.png)](https://nsarosh.github.io/gaspass/)
+[![GasPass Overview dashboard — Carbon Mint identity, DEMO capture with sample data labelled in-frame (not live chain reads); its verified-record strip is the dated op1–op5 record and predates op6](docs/screenshots/tq-palette2-carbon/overview-desktop-dark-demo.png)](https://nsarosh.github.io/gaspass/)
 
-*Dashboard capture above: HISTORICAL, captured 2026-12-12,
-Frost Blue identity — hero caption, honestly: it is a historical capture in the earlier Frost Blue identity, taken against
-live Atlantic reads (block 34,441,689); its proof strip predates op6.
-The current hosted dashboard and demo v8 use the Carbon Mint identity —
-open https://nsarosh.github.io/gaspass/ for the current UI with live
-read-only reads. No Carbon Mint live-state screenshot is in the repo
-yet, so none is presented as one; the only Carbon Mint captures on
-file (`docs/screenshots/tq-palette2-carbon/`) are DEMO-labelled sample
-data. Full inventory: `docs/SCREENSHOTS.md`.*
+*Dashboard capture above: DEMO capture, Carbon Mint identity (the
+current hosted UI and demo v8 identity) — sample data, labelled
+in-frame, no RPC connection attempted; it is not a live-state claim.
+Its in-frame verified-record strip is the dated op1–op5 record
+(4/5 included, "bundler unproven" at capture time) and predates op6
+(2026-12-13, self-hosted bundler, sender spent 0). No Carbon Mint
+live-state screenshot is in the repo yet, so none is presented as
+one. The earlier Frost Blue live-read capture (HISTORICAL,
+2026-12-12, block 34,441,689) is kept at
+`app/docs/screenshots/frost-live-overview-dark.png`. Open
+https://nsarosh.github.io/gaspass/ for the current UI with live
+read-only reads (UNKNOWN on RPC failure, never fake live).
+Full inventory: `docs/SCREENSHOTS.md`.*
 
 ## Try it — no clone, no keys, no transaction (30 seconds)
 
@@ -121,7 +125,8 @@ node scripts/willpay-preview-matrix.mjs   # willPay exact-edge previews (offline
 |---|---|---|
 | Practical usefulness | Preflight CLI + SDK simulate/explain/reconcile; hosted LIVE dashboard with water-level/runway panel; demo v8 | `npm --prefix sdk run preflight -- --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02`; https://nsarosh.github.io/gaspass/ |
 | Boundary verification | ChallengeSponsor A/B + exact/+1-wei edges; op2–op5 I1 wei-exact; willPay preview matrix | `SUBMISSION_PROOF.md` (claim → evidence map); `evidence/claims.json` + `node scripts/verify-claims.mjs`; `docs/WILLPAY_PREVIEW_MATRIX.md` |
-| Independent reproducibility | One-command judge repro (incl. claims step), CI 6 jobs, Foundry 1,954 / SDK 856 / app 1,744 | `./judge-repro.sh`; CI badge above || Honest limits | Native 0x53 own-sponsor NOT live-funded (ledger + sponsor deployed 2026-12-12 at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` with registry cap 10 gwei, locked balance 0, organizer funding pending); R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`; bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool; QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there | `docs/LIMITATIONS.md`; `docs/FAIRNESS_PARALLEL_SAFETY.md` |
+| Independent reproducibility | One-command judge repro (incl. claims step), CI 6 jobs, Foundry 1,954 / SDK 856 / app 1,744 | `./judge-repro.sh`; CI badge above |
+| Honest limits | Native 0x53 own-sponsor NOT live-funded (ledger + sponsor deployed 2026-12-12 at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` with registry cap 10 gwei, locked balance 0, organizer funding pending); R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`; bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool; QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there | `docs/LIMITATIONS.md`; `docs/FAIRNESS_PARALLEL_SAFETY.md` |
 
 ## Evaluator paths — pick your time budget
 
@@ -137,12 +142,14 @@ v0.1.29. Cite the video's counts only as recording-time counts, never
 as current; the current counts are the headline line at the top of
 this README. Demo v7 and earlier remain as history only.
 
-**Finding your way around:** this repo carries 222 root-level Markdown
+**Finding your way around:** this repo carries 223 root-level Markdown
 files — most are dated phase/audit reports kept as evidence, not entry
 points. Start from this README, `docs/REVIEWER_MANUAL.md`,
 `docs/EVALUATOR_CHECKLIST.md`,
 `docs/QUICKSTART.md`, `docs/LIMITATIONS.md`, `docs/FAQ.md`, and
-`EVIDENCE_PACK_INDEX.md`; `docs/README.md` indexes the `docs/` folder.
+`EVIDENCE_PACK_INDEX.md`; `docs/README.md` indexes the `docs/` folder,
+`docs/TOPOLOGY_MATRIX.md` is the canonical six-topology matrix, and
+`docs/REPORT_ARCHIVE_INDEX.md` indexes the dated root reports.
 Nothing needs to be moved or renamed for evaluation.
 
 ## Problem
@@ -546,7 +553,7 @@ unproven); singleton/unit/proof unchanged. Record
 `deployments/atlantic-full-stack-unit.json`, evidence
 `evidence/full-stack-redeploy/`.
 
-Live proof is five UserOps (op1–op5 in `app/src/data/liveEvidence.ts`;
+Live proof is six UserOps (op1–op6; op1–op5 in `app/src/data/liveEvidence.ts`, op6 in `evidence/bundler-live/RESULT.md`;
 op4 record also in `evidence/live-target-call/`, op5 in
 `evidence/full-stack-redeploy/HANDLEOPS_S2.md`):
 
@@ -599,7 +606,7 @@ consumed 1,018,738,000,000,000 wei) is in `evidence/quota-redeploy/RESULT.md`.
 
 ## Test evidence
 
-Current counts (2026-12-12, incl. native adapter, ScopedAuthorization
+Current counts (2026-12-13, incl. native adapter, ScopedAuthorization
 enforcement, and Day 1 S1-02/03/04 fixes) unless labelled with an
 older measurement point; commands in `docs/QUICKSTART.md` §3. CI
 (`.github/workflows/ci.yml`, 6 jobs: SDK, judge repro, app,
@@ -608,10 +615,9 @@ the badge above reflects the latest `main` run.
 
 | Suite | Result |
 |---|---|
-| SDK (vitest) | **856/856** (2026-12-13; recount arithmetic in `SUBMISSION_PROOF.md` §6); typecheck, typecheck:examples, build exit 0 |
-| Dashboard app | **1,744/1,744** (30 suites, re-measured 2026-12-13 suite-sum; recount arithmetic in `SUBMISSION_PROOF.md` §6); typecheck and production build exit 0; WCAG 2.2 AA on contrast recomputation (no screen-reader session run) |
 | SDK (vitest) | **856/856** (2026-12-13 manual-review recount; recount arithmetic in `SUBMISSION_PROOF.md` §6); typecheck, typecheck:examples, build exit 0 |
-| Dashboard app | **1,744/1,744** (30 suites, 2026-12-13 manual-review recount; recount arithmetic in `SUBMISSION_PROOF.md` §6); typecheck and production build exit 0; WCAG 2.2 AA on contrast recomputation (no screen-reader session run) || Foundry | **1,954 passed / 0 failed / 0 skipped** (1,954 total, 124 suites, exit 0 — fully green since Phase 8.5.96, +34 Gap 4 GasPassNativeSponsor tests and +48 Gap 2 R-23/streams hardening tests 2026-12-12, +35 native-adapter tests Phase 8.5.97, +29 Day 1 S1-02/03/04 security-fix tests 2026-12-11, +26 Round 4 contracts-deepening tests incl. 4 willPay/native invariants, +13 Round 6 quota-retroactive, +22 Round 8 defender/allowlist/timelock-readiness tests 2026-12-12 (`docs/ROUND4_CONTRACTS_SECURITY.md`, `docs/ROUND8_S1_CONTRACTS.md`); the former 56 failures + 2 skips were test-rig setup and outdated expectations, zero contract bugs — see `docs/FAQ.md`) |
+| Dashboard app | **1,744/1,744** (30 suites, 2026-12-13 manual-review recount; recount arithmetic in `SUBMISSION_PROOF.md` §6); typecheck and production build exit 0; WCAG 2.2 AA on contrast recomputation (no screen-reader session run) |
+| Foundry | **1,954 passed / 0 failed / 0 skipped** (1,954 total, 124 suites, exit 0 — fully green since Phase 8.5.96, +34 Gap 4 GasPassNativeSponsor tests and +48 Gap 2 R-23/streams hardening tests 2026-12-12, +35 native-adapter tests Phase 8.5.97, +29 Day 1 S1-02/03/04 security-fix tests 2026-12-11, +26 Round 4 contracts-deepening tests incl. 4 willPay/native invariants, +13 Round 6 quota-retroactive, +22 Round 8 defender/allowlist/timelock-readiness tests 2026-12-12 (`docs/ROUND4_CONTRACTS_SECURITY.md`, `docs/ROUND8_S1_CONTRACTS.md`); the former 56 failures + 2 skips were test-rig setup and outdated expectations, zero contract bugs — see `docs/FAQ.md`) |
 | Detector (Python) | 420/420 (395 + 15 risk-predictor + 10 score-transparency), intelligence correlation 59/59 (40 + 19 Round 7 adversarial), monitor 72/72 (Candidate B cursor pipeline, 2026-12-11; +2 Day-1 hardening, +11 Round 7 alert-dedupe); adversarial 83/85 with 2 documented expected-fail findings (F3, F7) |
 | Quota proof / adversarial | 16/16 scenarios PASS (53 tests + Anvil real-transaction evidence for 8) |
 

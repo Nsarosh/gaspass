@@ -65,5 +65,5 @@ test('unlabelled screenshot caption fails', () => {
       '*Dashboard capture above:*',
     ),
   };
-  assert.ok(checkDocs(bad).some((p) => p.includes('HISTORICAL')));
+  assert.ok(checkDocs(bad).some((p) => p.includes('HISTORICAL/DEMO')));
 });

@@ -1,6 +1,6 @@
 # GasPass Docs Index
 
-Start here instead of browsing the 222 root-level Markdown files
+Start here instead of browsing the 223 root-level Markdown files
 (mostly dated phase/audit reports kept as evidence). Nothing was
 moved: bundle paths and existing links keep working.
 
@@ -28,8 +28,8 @@ moved: bundle paths and existing links keep working.
    (demo v8 status, 2:47) ·
    [`DEMO_V6_STORYBOARD.md`](DEMO_V6_STORYBOARD.md) (v6 storyboard/
    script, historical; current demo is release demo-v8) ·
-   [`SCREENSHOTS.md`](SCREENSHOTS.md) (which captures match the
-   Frost Blue UI).
+   [`SCREENSHOTS.md`](SCREENSHOTS.md) (Carbon Mint DEMO hero vs
+   historical Frost Blue live captures).
 8. SDK from npm: [`../sdk/README.md`](../sdk/README.md)
    (`npm install gaspass-sdk`, `npx gaspass-sdk`) ·
    [`../sdk/PREFLIGHT_CLI.md`](../sdk/PREFLIGHT_CLI.md) ·
@@ -41,6 +41,10 @@ moved: bundle paths and existing links keep working.
 
 ## Understand
 
+- [`TOPOLOGY_MATRIX.md`](TOPOLOGY_MATRIX.md) — canonical
+  six-topology matrix (what is live where; native sponsor separate).
+- [`REPORT_ARCHIVE_INDEX.md`](REPORT_ARCHIVE_INDEX.md) — index of
+  the dated root phase/audit reports (provenance kept, nothing moved).
 - [`ARCHITECTURE_OVERVIEW.md`](ARCHITECTURE_OVERVIEW.md) ·
   [`ARCHITECTURE.md`](ARCHITECTURE.md) ·
   [`THREAT_MODEL.md`](THREAT_MODEL.md)
