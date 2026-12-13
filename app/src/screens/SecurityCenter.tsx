@@ -35,7 +35,7 @@
  *   mode shows labelled DEMO rows.
  * - The live activity table contains ONLY the five live UserOps
  *   (op1–op5). No other "attacks" or "detections" are claimed.
- * - R-23 stays OPEN; F-S1-1 is PROVEN by test; fail-closed accepted by owner decision
+ * - R-23 CLOSED on closure unit only, OPEN-but-unarmed on legacy units; F-S1-1 is PROVEN by test; fail-closed accepted by owner decision
  *   pending and no live halt event. Both are shown as evidence, not
  *   as a clean bill of health. */
 import { Suspense, lazy, useMemo, useState } from 'react';
@@ -366,7 +366,7 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
             not run the live detector feed — that bounded browser-local scan (singleton plus
             unit/proof paymasters when configured) runs only on Sponsor/AI Intelligence — so
             these snapshot figures do not refresh here and must not be read as current
-            monitoring. R-23 remains OPEN (see below).
+            monitoring. R-23 is CLOSED on the closure unit only and OPEN-but-unarmed on legacy units (see below).
           </p>
 
           <SponsorRiskPanel reads={sponsorRiskReads} demo={adapter.source === 'demo'} />

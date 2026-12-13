@@ -197,6 +197,8 @@ check('scan window ordered; snapshot dated and detector copy is browser-local/bo
     OPEN_LIMITATIONS.detectorFeed.body.includes('proof') &&
     OPEN_LIMITATIONS.detectorFeed.body.includes('D2') &&
     OPEN_LIMITATIONS.detectorFeed.body.includes('2026-12-11') &&
+    OPEN_LIMITATIONS.r23.title.includes('CLOSED on closure unit only') &&
+    OPEN_LIMITATIONS.r23.body.includes('OPEN-but-unarmed') &&
     !/no detector feed|unwired/i.test(`${OPEN_LIMITATIONS.detectorFeed.title} ${OPEN_LIMITATIONS.detectorFeed.body} ${OPEN_LIMITATIONS.liveAdapter.title} ${OPEN_LIMITATIONS.liveAdapter.body}`));
 eq('pinned block', MONITOR_SNAPSHOT.pinnedBlock, 34_357_252);
 eq('spend-rate watch would not trip', MONITOR_SNAPSHOT.spendRateWatch.wouldTrip, false);

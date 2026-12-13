@@ -77,7 +77,7 @@ export const JUDGE_STEPS: readonly JudgeStep[] = [
     detail:
       'Deployment record, per-op accounting (realised + unspent = settled, computed in-app), VerifyDeployment 24/0/0, contract sizes, and the limitations tab.',
     notProven:
-      'PostOpRevertReason live decoding has no live instance and is not claimed; R-23 remains OPEN.',
+      'PostOpRevertReason live decoding has no live instance and is not claimed; R-23 is CLOSED on the closure unit only, OPEN-but-unarmed on legacy units.',
     href: '#/proof',
     linkLabel: 'Proof & Verification',
     external: false,

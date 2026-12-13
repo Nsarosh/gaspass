@@ -115,9 +115,18 @@ STALE = [
     "published latest v0.1.28",        # npm latest is v0.1.29
     "gaspass-sdk@0.1.28` published",   # npm latest is v0.1.29
     "gaspass-sdk` v0.1.28",            # npm latest is v0.1.29
+    "1,523/1,523",                     # app is 1,683/1,683 (2026-12-13 recount, 29 suites)
+    "docs now cite 1,523",             # docs cite 1,683 (recount)
+    "no reply yet",                    # organizer reply received 2026-12-12
+    "no organizer reply had been received",  # ditto
+    "address-reply email drafted not sent",  # sent 2026-12-12 22:42 Asia/Dhaka
+    "R-23 remains OPEN and",           # CLOSED closure unit only; legacy OPEN-but-unarmed (not the correct OPEN-but-unarmed phrasing)
+    "nothing submitted/registered/emailed",  # address/funding email sent 2026-12-12
 ]
 
-COUNT_STALE = [t for t in STALE if any(c.isdigit() for c in t)]
+# R-23 token is judge-doc only: dated bundle evidence records legitimately
+# state the pre-closure status as history.
+COUNT_STALE = [t for t in STALE if any(c.isdigit() for c in t) and not t.startswith("R-23")]
 
 LINK_RE = re.compile(r'!?\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)')
 

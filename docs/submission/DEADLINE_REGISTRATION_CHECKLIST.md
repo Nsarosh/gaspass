@@ -2,7 +2,7 @@
 
 Phase 8.5.98 (Sergeant 2), 2026-12-11 — update of the Phase 8.5.94
 Session 9 checklist; deadline confirmation added 2026-12-11 ~19:55
-Asia/Dhaka. Preparation only; nothing submitted/registered/emailed.
+Asia/Dhaka. Preparation only; form not submitted/registered. Update 2026-12-13: organizer reply received 2026-12-12 (Track 1 path), sponsor deployed + cap set, address/funding-request reply email sent 2026-12-12 22:42 Asia/Dhaka (210-220 PROS), funding/activation pending, locked balance 0.
 **Owner-confirmed binding deadline: Sat 19 Dec 2026, 21:59 Asia/Dhaka**
 (23:59 UTC+8). Revised plan: ready by Tue 15 Dec, submit Fri 18 Dec
 with Sat 19 Dec as buffer, after owner final go + live-form screenshot.
@@ -24,7 +24,7 @@ unconfirmed.
 | Registration status of this team | — | **UNKNOWN** (cohort_50 A/B/C pack was received, which suggests registration happened, but no confirmation record in repo) |
 | Judging: practical usefulness, boundary verification, independent reproducibility | Announcement/guide (in-repo record); guide: reviewers reproduce with fresh accounts, verify boundary evidence + Account B control | High |
 | Demo video v7 public (2:47): https://github.com/Nsarosh/gaspass/releases/tag/demo-v7 (direct asset `gaspass-demo-v7.mp4`) | GitHub release, owner-approved upload 2026-12-12 | High — demo decision DONE; re-verify logged-out on submission day |
-| Evidence state: Foundry 1,942/0/0, SDK 808/808, app 1,523/1,523, bundle 136 files, kata pack, `./judge-repro.sh`, preflight CLI, native willPay adapter deployed parity-only + Gap 4 registration-ready sponsor undeployed + live target call (Option A+B) | Repo HEAD at Option A+B docs commit, CI 6 jobs (verify at submission) | High |
+| Evidence state: Foundry 1,942/0/0, SDK 808/808, app 1,683/1,683, bundle 136 files, kata pack, `./judge-repro.sh`, preflight CLI, native willPay adapter deployed parity-only + Gap 4 GasPassNativeSponsor deployed 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3 (cap 10 gwei, locked 0, funding pending) + five topologies (singleton, per-policy unit, scoped proof unit, full-stack unit, latched R-23 closure unit) + five live UserOps op1-op5 (op4 unit + op5 full-stack real target calls, direct handleOps) | Repo HEAD at Option A+B docs commit, CI 6 jobs (verify at submission) | High |
 | Hosted demo live: https://nsarosh.github.io/gaspass/ (read-only, LIVE read-only Atlantic RPC default; demo toggle DEMO-labelled; stream/trust UNCONFIGURED, AI-screen live detector feed wired (D2 snapshot dated)) | GitHub Pages, owner-approved + deployed 2026-12-11, LIVE-default upgrade same day | High — hosted-demo decision DONE; re-verify logged-out on submission day |
 
 Weekdays verified: 15 Dec 2026 = Tuesday, 16 Dec = Wednesday,

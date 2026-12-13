@@ -1,5 +1,23 @@
 # CHANGELOG — GasPass
 
+## Audit fix: UX/docs/claims currency (2026-12-13)
+
+- **R-23 wording scoped everywhere judge-facing:** footer, judge
+  journey, Security Center, proof report and limitations data now say
+  CLOSED on the closure unit only, OPEN-but-unarmed on legacy units
+  (was a blanket "R-23 remains OPEN" contradicting the closure).
+- **Organizer email status current:** reply received 2026-12-12
+  (Track 1 path); GasPassNativeSponsor deployed + cap 10 gwei;
+  address/funding-request reply email sent 2026-12-12 22:42
+  Asia/Dhaka (210-220 PROS requested); funding/activation pending,
+  locked balance 0. Claims verifier pins the sent timestamp.
+- **Form draft + submission checklist current:** no-reply/nothing-
+  emailed lines replaced; five topologies and op1-op5 (op4 + op5
+  real target calls) stated in the checklist.
+- **Recount:** app suite re-measured 1,683/1,683 (29 suites, exit 0;
+  was cited 1,523/25 suites); submission bundle re-counted 136 files
+  (unchanged). Doc-claims gate extended with the stale tokens above.
+
 ## Native sponsor lifecycle + Atlantic deploy (2026-12-12)
 
 - **SponsorRegistry lifecycle wired** into `GasPassNativeSponsor`

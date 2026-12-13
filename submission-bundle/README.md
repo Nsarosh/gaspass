@@ -11,11 +11,11 @@ UTC+8 (21:59 Asia/Dhaka) via https://forms.gle/MZh3wVj4VYKg8qb36;
 plan ready Tue 15 Dec, submit Fri 18 Dec with Sat 19 Dec buffer.
 Registration/track unconfirmed. See
 `SUBMISSION_ROUTE_AND_READINESS.md` and `SUBMISSION_CHECKLIST.md`.
-Nothing here has been submitted or emailed. The public repo
+The submission form has not been submitted; organizer reply received 2026-12-12 and address/funding-request reply sent 2026-12-12 22:42 Asia/Dhaka, funding pending. The public repo
 (https://github.com/Nsarosh/gaspass, `main`, MIT), hosted read-only
 demo (https://nsarosh.github.io/gaspass/), demo video v7 (2:47/167 s)
 and npm `gaspass-sdk` v0.1.29 are live (owner-approved). Current
-counts: Foundry 1,942/0/0, SDK 808/808, app 1,523/1,523, detector
+counts: Foundry 1,942/0/0, SDK 808/808, app 1,683/1,683, detector
 420/420, intelligence 59/59, monitor 72/72, claims 45/45.
 
 ## Start here
@@ -71,7 +71,7 @@ counts: Foundry 1,942/0/0, SDK 808/808, app 1,523/1,523, detector
   registration/track owner pack, full-stack redeploy plan, live-proof
   plan, submission-day runbook, local rehearsal preview PNG + its
   generator, and index README.
-  Preparation only — nothing submitted or emailed.
+  Preparation only — form not submitted; organizer address/funding email sent 2026-12-12 22:42 Asia/Dhaka, funding pending.
 - `evidence/challenge-sponsor/` — executed Step 2 evidence: RESULTS,
   Step 0 gate, boundary/control receipt/state JSON, reproducible
   read-only/execution/verification scripts (no secrets).
@@ -92,7 +92,7 @@ counts: Foundry 1,942/0/0, SDK 808/808, app 1,523/1,523, detector
 
 Foundry 1,942 passed / 0 failed / 0 skipped (123 suites, 2026-12-12);
 SDK 808/808 (bundler transport local/mock-proven, live unproven);
-app 1,523/1,523; detector 420/420; intelligence 59/59; monitor 72/72;
+app 1,683/1,683; detector 420/420; intelligence 59/59; monitor 72/72;
 WCAG 2.2 AA. npm `gaspass-sdk@0.1.29` published (latest).
 Realistic QuotaEngine `check()` 57,109 gas (2,891 margin); paymaster
 23,520 B (1,056 B margin) as deployed. Elite hardening: 42 findings,

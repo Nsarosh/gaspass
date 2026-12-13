@@ -2,17 +2,10 @@
 
 Updated 2026-12-12 (S2 integrity-hunt integration on `main`:
 SDK + app integrity fixes merged, counts swept;
-counts Foundry 1,942/0/0, SDK 808/808, app 1,523/1,523) —
+counts Foundry 1,942/0/0, SDK 808/808, app 1,683/1,683) —
 paste-ready update of the Phase 8.5.98 draft. **The submission form
-has NOT been submitted.** Organizer email status (honest): an email
-was sent 2026-12-12 ~03:22 Asia/Dhaka to code@pharos.xyz requesting
-willPay payer registration + Track 1 funding (~200 PROS) guidance;
-Gmail read-only re-checks 2026-12-12 ~05:23, ~08:36, ~09:12 and
-~14:47 Asia/Dhaka found **no reply yet** (searches `code@pharos.xyz
-OR pharos` and `from:pharos.xyz`: only our sent 2026-12-12 03:22
-Asia/Dhaka message; no organizer reply, registration, or funding is
-claimed, and no PROS/PHRS will be sent for it until organizers
-confirm the address/process). Competitor delta re-scan 2026-12-12
+has NOT been submitted.** Organizer email status (honest): initial
+email sent 2026-12-12 ~03:22 Asia/Dhaka to code@pharos.xyz; Organizer reply RECEIVED 2026-12-12 (cohort_50 active; Track 1 path: wire SponsorRegistry lifecycle, deploy, set registry cap, verify, reply with address before 16 Dec 23:59 UTC+8). GasPassNativeSponsor deployed 2026-12-12 at 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3, cap 10 gwei set, source verified; address/funding-request reply email SENT 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); organizer funding/activation reply still pending, locked balance 0, no live native sponsorship claimed. Competitor delta re-scan 2026-12-12
 ~14:47 Asia/Dhaka: field moved — union 39 repos (38 excl. ours);
 `hackid02/pharos-lanes` shipped demo-v1 + README counts/reproduce
 up front (pushed 06:55Z) and `onlyjepe/pharos-gasless-track1`
@@ -34,7 +27,7 @@ SDK published on npm as `gaspass-sdk` v0.1.29
 preflight CLI `npx gaspass-sdk`; SDK 808/808 is the repo suite). (The demo video v7 release (2:47), the public repo, and the hosted demo
 https://nsarosh.github.io/gaspass/ are already live.) Owner final go + live-form screenshot
 remain hard gates (see `SUBMISSION_DAY_RUNBOOK.md`). Current evidence
-state: Foundry 1,942/0/0, SDK 808/808, app 1,523/1,523, detector 420/420,
+state: Foundry 1,942/0/0, SDK 808/808, app 1,683/1,683, detector 420/420,
 intelligence 59/59, monitor 72/72, submission bundle 136 files, kata evidence pack, `./judge-repro.sh`, preflight-guard CLI,
 deterministic AI Sponsorship Intelligence Suite (Risk Predictor +
 Attack Pattern Intelligence + Copilot, advisory-only, no LLM connected;
@@ -101,8 +94,9 @@ only — deployed 2026-12-12 at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` wit
 not performed — so neither may be presented as a live
 `Custom willPay Policy Contract` entry (see §5 and
 `REGISTRATION_TRACK_OWNER_PACK.md` §3 for the full 3-track mapping).
-**Owner to confirm** (organizer email sent 2026-12-12 to code@pharos.xyz;
-confirmation still pending reply):
+**Owner to confirm** (organizer reply received 2026-12-12 with the
+Track 1 path; address/funding-request reply sent 2026-12-12 22:42
+Asia/Dhaka; funding/activation reply pending):
 if the organisers prefer policy-contract entries regardless of mechanism,
 switch to track 1 and use the alternate one-liner in §3. Do not submit
 under a track label that misstates the mechanism without that confirmation.
@@ -341,7 +335,7 @@ QuotaEngine retroactive caps (a cap set/tightened after reserve binds
 the live reservation and its settlement), a defender foreign-policy
 guard, on-chain allowlist scope validation mirroring the SDK, and
 timelock/multisig readiness tests. Tests: SDK 808/808 (incl. 17 preflight-CLI tests, 32 bundler-transport mock tests, 23 runway-forecast, 15 ERC-7677 paymaster-RPC and 10 ERC-7769 bundler-identity tests; bundler live transport unproven), dashboard app
-1,523/1,523, detector 420/420, intelligence 59/59, monitor 72/72; Foundry 1,942 passed /
+1,683/1,683, detector 420/420, intelligence 59/59, monitor 72/72; Foundry 1,942 passed /
 0 failed / 0 skipped (123 suites, exit 0 — fully green, incl. the 35
 native willPay adapter tests; Phase 8.5.96 fixed the former 56
 failures + 2 skips, which were test-rig setup and outdated
@@ -463,7 +457,7 @@ Full records: evidence/challenge-sponsor/RESULTS.md and JSON beside it in the re
 1. Clone https://github.com/Nsarosh/gaspass (public, main, MIT). Read README.md, then SUBMISSION_README.md and EVIDENCE_PACK_INDEX.md. Criterion-by-criterion evidence map + 5-minute judge path: docs/EVALUATOR_CHECKLIST.md.
 2. One-command reproduction (Node >= 20.19): ./judge-repro.sh from the repo root. It checks the environment, installs SDK dependencies once if needed (the one step that may need network; everything after runs offline), then runs the offline quickstart, a curated simulation/explainability/reconcile/preflight test subset, and the recorded Decision-parity cases, ending in an honest PASS/FAIL verdict with non-zero exit on any failure. No wallet, signing, secrets, or transaction. It does not run the full Foundry/app/SDK suites (step 4).
 3. Offline quickstart alone: npm --prefix sdk install (once, may need network), then npm --prefix sdk run example:quickstart. It simulates the exact quota edge (accept, Decision 0) and the +1 wei over-edge (reject, Decision 9 with remediation), reconciles boundary A and control B wei-exactly, then shows a 1-wei tamper flipping the verdict to mismatch. Expected output: docs/QUICKSTART.md. Preflight-guard CLI demo: npm --prefix sdk run preflight -- --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02 (preflight only, no transaction sent; sdk/PREFLIGHT_CLI.md lists the evidence-parity cases and exit codes).
-4. Test suites: npm --prefix sdk test (808/808; needs Anvil on PATH and forge build artifacts first — docs/QUICKSTART.md section 3 gives the exact order); dashboard app suite 1,523/1,523 (npm --prefix app test, Node >= 22.18); detector 420/420 + intelligence 59/59 + monitor 72/72 (python3 -m unittest discover -s detector/tests, detector/intelligence/tests, detector/monitor/tests; adversarial 83/85 with 2 documented expected-fail findings F3/F7). Foundry: 1,942 passed / 0 failed / 0 skipped (123 suites, fully green, exit 0).
+4. Test suites: npm --prefix sdk test (808/808; needs Anvil on PATH and forge build artifacts first — docs/QUICKSTART.md section 3 gives the exact order); dashboard app suite 1,683/1,683 (npm --prefix app test, Node >= 22.18); detector 420/420 + intelligence 59/59 + monitor 72/72 (python3 -m unittest discover -s detector/tests, detector/intelligence/tests, detector/monitor/tests; adversarial 83/85 with 2 documented expected-fail findings F3/F7). Foundry: 1,942 passed / 0 failed / 0 skipped (123 suites, fully green, exit 0).
 5. On-chain check: fetch the boundary/control tx hashes from any Atlantic RPC/explorer (eth_getTransactionReceipt); confirm receipt status, the QuotaReserved log, and quota/balance state at block-1 vs the receipt block; feed those values into reconcileReceipt (sdk/RECONCILE.md). Reconciliation proves supplied pieces agree; chain truth requires a receipt source you trust.
 6. Deployment verification script: scripts/VerifyDeployment.s.sol (historical result 24/0/0 at deployment commit 91998ce; record in deployments/atlantic-testnet.json).
 Claims verifier: node scripts/verify-claims.mjs (offline; recomputes every wei identity in evidence/claims.json and cross-checks the npm package claim against sdk/package.json and the organizer-email status claim). npm: npm install gaspass-sdk (v0.1.29) / npx gaspass-sdk. Kata evidence pack: evidence/challenge-sponsor/KATA_EVIDENCE.md. Native willPay adapter (deployed policy ledger, parity only): docs/NATIVE_WILLPAY_ADAPTER.md + evidence/native-willpay-adapter/. Live target call: evidence/live-target-call/. Demo video: https://github.com/Nsarosh/gaspass/releases/tag/demo-v7 (script docs/DEMO_SCRIPT.md). Architecture: docs/ARCHITECTURE_OVERVIEW.md. Limitations one-pager: docs/LIMITATIONS.md.

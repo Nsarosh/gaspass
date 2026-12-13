@@ -4,7 +4,7 @@ Phase 8.5.98 (Sergeant 2), 2026-12-11 — rehearsal update of the Phase
 8.5.94 Session 9 runbook. Owner instruction: do not submit early
 (improve/polish mode). Current state at this update (Round 4 rehearsal, 2026-12-12):
 base HEAD `76c3da0` (= remote `main` at Round 3 integration),
-Foundry 1,942/0/0, SDK 808/808, app 1,523/1,523, detector 420/420,
+Foundry 1,942/0/0, SDK 808/808, app 1,683/1,683, detector 420/420,
 intelligence 59/59, monitor 72/72, submission bundle 136 files,
 npm `gaspass-sdk` v0.1.29, demo
 v7 release live (2:47, https://github.com/Nsarosh/gaspass/releases/tag/demo-v7),
@@ -29,13 +29,9 @@ final go, (6) submit once, (7) post-submit verification + record.
       release URL above; hosted demo live; only re-verify both
       logged-out.)
 - [x] Organizer email SENT 2026-12-12 ~03:22 Asia/Dhaka to
-      code@pharos.xyz (willPay payer registration + Track 1 funding
-      ~200 PROS guidance; no wallet address included). Gmail
-      read-only re-check 2026-12-12 ~05:23 Asia/Dhaka: NO reply yet
-      (only the sent message + npm publish notices match). Do not
-      send PROS/PHRS or a follow-up without owner approval; re-check
-      inbox before submission day and record any reply verbatim in
-      the submission log.
+      code@pharos.xyz. Organizer reply RECEIVED 2026-12-12 (cohort_50 active; Track 1 path: wire SponsorRegistry lifecycle, deploy, set registry cap, verify, reply with address before 16 Dec 23:59 UTC+8). GasPassNativeSponsor deployed 2026-12-12 at 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3, cap 10 gwei set, source verified; address/funding-request reply email SENT 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); organizer funding/activation reply still pending, locked balance 0, no live native sponsorship claimed. Do not send PROS/PHRS or a follow-up
+      without owner approval; re-check inbox before submission day
+      and record any funding/activation reply verbatim in the log.
 - [ ] `FINAL_FORM_DRAFT.md` placeholders replaced with final values;
       owner approves exact wording. Keep a frozen copy of the approved
       draft (commit it; record commit hash in the submission log).
@@ -87,7 +83,7 @@ Run in order; stop and fix on any failure. Record results + timestamps
    `evidence/challenge-sponsor/KATA_EVIDENCE.md` and
    `SUBMISSION_README.md` (boundary, control, op2, op3, op4), contract
    addresses against `deployments/atlantic-testnet.json` / README
-   table, and counts (Foundry 1,942/0/0, SDK 808/808, app 1,523/1,523)
+   table, and counts (Foundry 1,942/0/0, SDK 808/808, app 1,683/1,683)
    against README/SUBMISSION_README at the submitted HEAD.
 6. **Form recon (read-only):** open
    https://forms.gle/MZh3wVj4VYKg8qb36 ; list the actual fields, order,

@@ -593,7 +593,7 @@ function Shell() {
         RPC shows NOT CONNECTED / UNKNOWN, never fake live data. Streams are OFF on the
         live deployment; the detector feed scans live (bounded, read-only) on the Sponsor/AI
         Intelligence screens and reports UNKNOWN when unavailable, while detector-inferred D2
-        episodes remain unavailable; R-23 remains OPEN and is disclosed, not hidden; MED-1 is an accepted bound
+        episodes remain unavailable; R-23 is CLOSED on the closure unit only and OPEN-but-unarmed on legacy/dashboard-read units (streams OFF there), disclosed not hidden; MED-1 is an accepted bound
         (B-1:1) by owner decision; the QuotaEngine is advisory-only by owner decision and the
         fully-configured engine is not validated. ABIs are generated from{' '}
         <code>forge build</code> output (<code>npm run generate:abis</code>); never hand-written.

@@ -1,6 +1,6 @@
 # Evaluator Checklist — GasPass (Build Gasless on Pharos)
 
-Current at 2026-12-12 (Foundry 1,942/0/0, SDK 808/808, app 1,523/1,523,
+Current at 2026-12-12 (Foundry 1,942/0/0, SDK 808/808, app 1,683/1,683,
 detector 420/420, intelligence 59/59, monitor 72/72; ScopedAuthorization
 proof unit live AND full-stack unit live with registered grant, live
 scope discrimination, and op5 sponsored UserOp — five live UserOps
@@ -129,7 +129,7 @@ it exactly; it is not presented as GasPass contract execution.
 | Clone | `git clone --recursive https://github.com/Nsarosh/gaspass` (submodule needed only for the contract path) | Public repo, `main`, MIT |
 | Offline quickstart | `npm --prefix sdk install && npm --prefix sdk run example:quickstart` | Exact output in `docs/QUICKSTART.md` §1; exits non-zero if any asserted value drifts |
 | SDK suite | `forge build` first (artifacts in `out/`; Anvil on PATH), then `npm --prefix sdk test` — order in `docs/QUICKSTART.md` §3 | 808/808 |
-| Dashboard suite | `npm --prefix app install && npm --prefix app test` (Node ≥ 22.18) | 1,523/1,523 |
+| Dashboard suite | `npm --prefix app install && npm --prefix app test` (Node ≥ 22.18) | 1,683/1,683 |
 | Contract suite | `forge test` | 1,942 passed / 0 failed / 0 skipped (123 suites), exit 0 |
 | Detector suites | `python3 -m unittest discover -s detector/tests`, `python3 -m unittest discover -s detector/intelligence/tests`, and `python3 -m unittest discover -s detector/monitor/tests` | 420/420, 59/59, and 72/72 (adversarial 83/85, 2 honest expected-fails F3/F7) |
 | On-chain re-check | `eth_getTransactionReceipt` for the two hashes above; `remainingBudgetWei`/balance at block−1 vs receipt block | Wei-exact match with `evidence/challenge-sponsor/verification.json` |
@@ -162,9 +162,7 @@ receipt source the evaluator trusts (`sdk/RECONCILE.md`).
   +1-wei reject, gas-limit reject, zero-quota reject,
   approved-then-revert reserve accounting).
 - Open item, disclosed: track confirmation with the organisers is
-  still pending — organizer email sent 2026-12-12 to code@pharos.xyz
-  (willPay payer registration + Track 1 funding ~200 PROS guidance);
-  no reply/registration/funding claimed yet
+  still pending final confirmation — Organizer reply RECEIVED 2026-12-12 (cohort_50 active; Track 1 path: wire SponsorRegistry lifecycle, deploy, set registry cap, verify, reply with address before 16 Dec 23:59 UTC+8). GasPassNativeSponsor deployed 2026-12-12 at 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3, cap 10 gwei set, source verified; address/funding-request reply email SENT 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); organizer funding/activation reply still pending, locked balance 0, no live native sponsorship claimed
   (`docs/submission/FINAL_FORM_DRAFT.md` track note). If
   directed to another track, the mechanism description above does not
   change.

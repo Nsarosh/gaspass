@@ -267,8 +267,8 @@ export function buildProofReport(generatedAtIso: string): ProofReport {
       body: l.body,
     })),
     disclosures: [
-      'Streams are OFF on the live deployment (no stream controller).',
-      'R-23 remains OPEN and is disclosed, not hidden.',
+      'Streams are OFF on the dashboard-read live units; streams are ON only on the latched R-23 closure unit.',
+      'R-23 is CLOSED on the closure unit only and OPEN-but-unarmed on legacy units; disclosed, not hidden.',
       'MED-1 is an accepted bound (B-1:1) by owner decision, not a fix.',
       'QuotaEngine is advisory-only by owner decision; the fully-configured engine is not validated.',
       'No public ERC-4337 bundler exists for Pharos Atlantic; live ops used direct EntryPoint.handleOps.',

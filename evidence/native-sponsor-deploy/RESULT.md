@@ -62,7 +62,8 @@ vaultStatus = (0, 10000000000, 0, 0, true); sponsor balance 0.
 ## Not done / pending
 
 - Organizer funding (~200 PROS water level at 10 gwei cap; 210-220
-  requested) — organizer decides; address reply email is drafted,
-  **not sent** (owner sends after review).
+  requested) — organizer decides; address/funding-request reply email
+  was **sent 2026-12-12 22:42 Asia/Dhaka** on owner approval;
+  funding/activation reply still pending, locked balance still 0.
 - No budget grants, no allowlist entries, no live type-0x53
   transaction; willPay behaviour proven by Foundry 1,942/0/0 only.

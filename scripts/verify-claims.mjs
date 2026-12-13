@@ -56,10 +56,13 @@ check('npm claim states offline-only verification',
 // Organizer-email status must stay honest: reply received, sponsor deployed
 // + cap set, but funding/registration completion NOT claimed.
 const emailClaim = claims.claims.find(c => c.id === 'organizer-email-willpay');
-check('organizer email: sent 2026-12-12, reply received, sponsor deployed+cap set, funding not claimed',
+check('organizer email: sent 2026-12-12, reply received, sponsor deployed+cap set, address/funding reply sent 22:42 Dhaka, funding not claimed',
   !!emailClaim && emailClaim.email.to === 'code@pharos.xyz' &&
   emailClaim.email.sent === '2026-12-12' &&
   emailClaim.email.replyReceived === true &&
+  emailClaim.email.addressReplySent === '2026-12-12 22:42 Asia/Dhaka' &&
+  emailClaim.email.fundingReplyReceived === false &&
+  emailClaim.email.fundingRequestedProsApprox === '210-220' &&
   emailClaim.email.sponsorDeployed === '0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3' &&
   emailClaim.email.registryCapGwei === 10 &&
   emailClaim.email.registrationDone === false &&
@@ -78,6 +81,6 @@ check('demo v7 uploaded (167s, release/asset/bytes/sha256), recording counts at 
   demoClaim.demo.renderedApp === '1099/1099' &&
   demoClaim.demo.currentFoundry === '1942/0/0' &&
   demoClaim.demo.currentSdk === '808/808' &&
-  demoClaim.demo.currentApp === '1523/1523');
+  demoClaim.demo.currentApp === '1683/1683');
 console.log(`claims: ${pass} pass, ${fail} fail (${claims.claims.length} claims)`);
 process.exit(fail ? 1 : 0);

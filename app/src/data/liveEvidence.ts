@@ -570,8 +570,8 @@ export const OPEN_LIMITATIONS = {
     body: 'The reconstruction residues are +2,517 gwei (op2), +807 gwei (op3), −826 gwei (op4) and −878 gwei (op5): four samples with mixed sign. Whether this is per-op noise or accumulating drift is unknown; the samples do not support a linear-drift claim.',
   },
   r23: {
-    title: 'R-23 — OPEN',
-    body: 'R-23 stays OPEN until both trigger classes are proven closed. The Security Center shows the evidence for each class; it never claims the protection is proven.',
+    title: 'R-23 — CLOSED on closure unit only; OPEN-but-unarmed on legacy units',
+    body: 'R-23 is CLOSED on the latched R-23 closure unit only (2026-12-12, streams ON there); it remains OPEN-but-unarmed on the legacy/dashboard-read units (streams OFF there), with residual risk on any legacy/unlatched unit. The Security Center shows the evidence for each class; it never claims protection beyond the closure unit.',
   },
   fs11: {
     title: 'F-S1-1 — PROVEN by test; fail-closed accepted by owner decision',

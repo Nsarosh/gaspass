@@ -202,7 +202,7 @@ deployment are unchanged. That does not mean the contracts are
 proven bug-free — only that this suite, as written, now passes in
 full; the open limitations below (R-23, QuotaEngine, MED-1 bound)
 stand exactly as before. The other suites are green as measured:
-SDK **808/808**, dashboard app **1,523/1,523**, detector **420/420**,
+SDK **808/808**, dashboard app **1,683/1,683**, detector **420/420**,
 intelligence **59/59**, monitor **72/72** (provenance and commands: `README.md` "Test
 evidence", `docs/QUICKSTART.md` §3). The submission bundle is 136
 files (`submission-bundle/MANIFEST.md`).
@@ -280,8 +280,7 @@ screenshots are in `app/docs/screenshots/`.
 Because today there is nothing public to integrate against: official
 sources publish no "willPay" interface, and payer registration plus
 locked-balance funding in the SponsorRegistry are organizer-gated
-(~200 PROS water level) — requested by email 2026-12-12, no reply as
-of the 2026-12-12 04:02 Dhaka check, nothing funded. GasPass's native
+(~200 PROS water level) — Organizer reply RECEIVED 2026-12-12 (cohort_50 active; Track 1 path: wire SponsorRegistry lifecycle, deploy, set registry cap, verify, reply with address before 16 Dec 23:59 UTC+8). GasPassNativeSponsor deployed 2026-12-12 at 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3, cap 10 gwei set, source verified; address/funding-request reply email SENT 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); organizer funding/activation reply still pending, locked balance 0, no live native sponsorship claimed; nothing funded yet. GasPass's native
 adapter is therefore honestly scoped: a deployed parity-only policy
 ledger (holds no funds, pays no gas) plus a registration-ready
 `ISponsor.willPay` sponsor deployed at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` (registry cap 10 gwei set, locked balance 0, organizer funding pending, live native sponsorship not proven).
@@ -379,12 +378,8 @@ the root MIT grant.
 
 ## Submission status and deadline
 
-The submission form has **not** been submitted. One organizer email
-was sent 2026-12-12 (willPay payer registration + Track 1 funding
-request to the Pharos DevRel contact; no wallet address included, no
-funds sent); **no organizer reply had been received as of the
-2026-12-12 04:02 Dhaka mailbox check**, so payer registration and
-Track 1 funding remain organizer-gated and unconfirmed. The demo
+The submission form has **not** been submitted. Organizer reply RECEIVED 2026-12-12 (cohort_50 active; Track 1 path: wire SponsorRegistry lifecycle, deploy, set registry cap, verify, reply with address before 16 Dec 23:59 UTC+8). GasPassNativeSponsor deployed 2026-12-12 at 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3, cap 10 gwei set, source verified; address/funding-request reply email SENT 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); organizer funding/activation reply still pending, locked balance 0, no live native sponsorship claimed; payer
+registration/funding remain organizer-gated until that reply lands. The demo
 video and hosted demo above are public; neither is a submission.
 Deadline planning: ready 15 Dec, submit 18 Dec, final deadline
 **19 Dec 2026 21:59 Asia/Dhaka** (`docs/README.md`,

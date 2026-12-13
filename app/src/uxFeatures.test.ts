@@ -77,7 +77,9 @@ check('open limitations travel with the export (none dropped)',
   report.openLimitations.length === Object.keys(OPEN_LIMITATIONS).length &&
   report.openLimitations.some((l) => /R-23/.test(l.title)));
 check('disclosures keep streams OFF / MED-1 / no-bundler honesty',
-  report.disclosures.some((d) => /Streams are OFF/.test(d)) &&
+  report.disclosures.some((d) => /Streams are OFF on the dashboard-read/.test(d)) &&
+  report.disclosures.some((d) => /R-23 is CLOSED on the closure unit only/.test(d)) &&
+  report.disclosures.every((d) => !/R-23 remains OPEN/.test(d)) &&
   report.disclosures.some((d) => /MED-1 is an accepted bound/.test(d)) &&
   report.disclosures.some((d) => /No public ERC-4337 bundler/.test(d)));
 check('monitor snapshot labelled point-in-time, never live',
