@@ -570,6 +570,14 @@ contract DeployFullStackUnit is GasPassDeployBase {
 
         // Step 15: allowlist (binds the paymaster, freezes pointers).
         if (!paymaster.allowedPolicies(unit.policyId)) {
+        // Legacy 84-byte paymasterData OFF (116-byte only): contract
+        // default is false; flip explicitly + read back before binding
+        // freezes the setter, so a reused/older paymaster cannot join
+        // this unit with the migration window still open.
+        if (paymaster.legacyPaymasterDataAllowed()) {
+            paymaster.setLegacyPaymasterDataAllowed(false);
+        }
+        if (paymaster.legacyPaymasterDataAllowed()) revert WiringMismatch("legacyPaymasterDataAllowed");
             paymaster.setPolicyAllowed(unit.policyId, true);
         }
         if (paymaster.boundPolicyId() != unit.policyId) {

@@ -19,7 +19,12 @@ import { dirname, join } from 'node:path';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const LIMIT = 24_576;
-const WARN_MARGIN = 1_000;
+const warnArg = process.argv.find((a) => a.startsWith('--warn-margin='));
+const WARN_MARGIN = warnArg ? Number(warnArg.split('=')[1]) : 1_000;
+if (!Number.isSafeInteger(WARN_MARGIN) || WARN_MARGIN < 0) {
+  console.error('size gate: --warn-margin must be a non-negative integer (bytes)');
+  process.exit(2);
+}
 
 const CONTRACTS = [
   'GasPassPaymasterLib',
@@ -60,4 +65,4 @@ if (failures > 0) {
   console.error(`Contract size gate: FAIL (${failures} problem(s))`);
   process.exit(1);
 }
-console.log(`Contract size gate: PASS — ${CONTRACTS.length} contracts within EIP-170 (${LIMIT} B).`);
+console.log(`Contract size gate: PASS — ${CONTRACTS.length} contracts within EIP-170 (${LIMIT} B), warn margin ${WARN_MARGIN} B.`);

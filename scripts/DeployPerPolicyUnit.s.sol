@@ -455,6 +455,14 @@ contract DeployPerPolicyUnit is GasPassDeployBase {
             if (defender.spendRateWindow() != unit.window) revert WiringMismatch("defender.spendRateWindow");
         }
 
+        // Legacy 84-byte paymasterData OFF (116-byte only): contract
+        // default is false; flip explicitly + read back before binding
+        // freezes the setter, so a reused/older paymaster cannot join
+        // this unit with the migration window still open.
+        if (paymaster.legacyPaymasterDataAllowed()) {
+            paymaster.setLegacyPaymasterDataAllowed(false);
+        }
+        if (paymaster.legacyPaymasterDataAllowed()) revert WiringMismatch("legacyPaymasterDataAllowed");
         // --- Step 8: allowlist (sets boundPolicyId; second live policy
         //      can never be allowlisted here). ---
         if (!paymaster.allowedPolicies(unit.policyId)) {

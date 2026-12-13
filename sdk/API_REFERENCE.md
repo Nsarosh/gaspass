@@ -5,10 +5,10 @@
      Verify freshness:          npm run docs:api:check (CI gate) -->
 
 Every symbol exported from `src/index.ts` (the package entry point),
-grouped by declaring module, in entry-point order. **326 exports**
-(153 values, 173 types). Summaries are the first
+grouped by declaring module, in entry-point order. **334 exports**
+(159 values, 175 types). Summaries are the first
 sentence of each declaration's JSDoc; `—` means the declaration carries
-no JSDoc summary yet (106 of 326). For behaviour,
+no JSDoc summary yet (111 of 334). For behaviour,
 limits, and worked examples see the guides shipped with the package
 (`INTEGRATION_GUIDE.md`, `SIMULATION.md`, `EXPLAINABILITY.md`,
 `RECONCILE.md`, `PREFLIGHT_CLI.md`, `FORECAST.md`,
@@ -233,6 +233,19 @@ reference describes the repository source it was generated from.
 | `ZERO_ADDRESS` | const | — |
 | `ZERO_BYTES32` | const | — |
 | `ResolvedInspectionConfig` | type | Resolved inspection config (defaults filled; deployment addresses as given). |
+
+## `src/topology.ts`
+
+| Symbol | Kind | Summary |
+|---|---|---|
+| `getTopologyPreset` | function | Resolve a topology preset by name; unknown names fail closed. |
+| `LEGACY_SCOPE_BLIND_DEPRECATION` | const | — |
+| `resetLegacyScopeBlindWarnings` | function | Test hook: forget which scope-blind warnings already fired. |
+| `TOPOLOGY_NAMES` | const | — |
+| `TOPOLOGY_PRESETS` | const | — |
+| `warnLegacyScopeBlindRead` | function | Emit the scope-blind deprecation warning once per method per process. |
+| `GasPassTopologyName` | type | — |
+| `GasPassTopologyPreset` | type | — |
 
 ## `src/status.ts`
 

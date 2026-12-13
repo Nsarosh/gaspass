@@ -1,0 +1,72 @@
+/**
+ * rpcProbe.test.ts — first-check deadline + background retry.
+ *   node src/rpcProbe.test.ts
+ */
+import {
+  BackgroundRetryProbe,
+  RPC_FIRST_CHECK_TIMEOUT_MS,
+  RPC_READ_TIMEOUT_MS,
+  raceFirstCheck,
+} from './rpcProbe.ts';
+
+let passed = 0;
+let failed = 0;
+function check(name: string, cond: boolean): void {
+  if (cond) passed += 1;
+  else {
+    failed += 1;
+    console.log(`FAIL: ${name}`);
+  }
+}
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+check('first check deadline is 6s (5-6s band)', RPC_FIRST_CHECK_TIMEOUT_MS === 6_000);
+check('read ceiling cannot reach the old 40s UNKNOWN', RPC_READ_TIMEOUT_MS <= 12_000);
+
+const fast = await raceFirstCheck(Promise.resolve('ok'), 50);
+check('fast probe settles', fast.status === 'settled' && fast.value === 'ok');
+const slow = await raceFirstCheck(sleep(200).then(() => 'late'), 20);
+check('slow probe reports pending, never a guessed value', slow.status === 'pending');
+
+// Hung first check -> pending value fast; background settles -> next
+// check returns the real result exactly once, then re-probes.
+let calls = 0;
+const probe = new BackgroundRetryProbe<string>({
+  probe: async () => {
+    calls += 1;
+    if (calls === 1) await sleep(120);
+    return 'connected';
+  },
+  isHealthy: (v) => v === 'connected',
+  pendingValue: () => 'retrying',
+  firstCheckTimeoutMs: 20,
+  retryDelayMs: 10,
+});
+const t0 = Date.now();
+check('hung first check returns pending value', (await probe.check()) === 'retrying');
+check('hung first check returns within deadline band', Date.now() - t0 < 100);
+check('retry in flight while background runs', probe.retryInFlight);
+check('check during retry answers immediately', (await probe.check()) === 'retrying');
+await sleep(160);
+check('settled background result handed out', (await probe.check()) === 'connected');
+check('background result consumed once, next check re-probes', (await probe.check()) === 'connected' && calls === 2);
+
+// Unhealthy first check schedules exactly one background retry.
+let calls2 = 0;
+const probe2 = new BackgroundRetryProbe<string>({
+  probe: async () => {
+    calls2 += 1;
+    return calls2 === 1 ? 'disconnected' : 'connected';
+  },
+  isHealthy: (v) => v === 'connected',
+  pendingValue: () => 'retrying',
+  firstCheckTimeoutMs: 50,
+  retryDelayMs: 10,
+});
+check('unhealthy first check returned as-is', (await probe2.check()) === 'disconnected');
+await sleep(40);
+check('background retry result returned next', (await probe2.check()) === 'connected');
+check('exactly one retry ran', calls2 === 2);
+
+console.log(`rpcProbe: ${passed} passed, ${failed} failed`);
+if (failed > 0) throw new Error(`${failed} rpcProbe test(s) failed`);

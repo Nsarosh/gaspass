@@ -247,6 +247,14 @@ contract DeployQuotaUnit is GasPassDeployBase {
         defender.setGlobalSpendCap(unit.cap);
         defender.setSpendRateThreshold(unit.threshold);
         if (unit.cap == 0) revert WiringMismatch("derived defender cap is zero");
+        // Legacy 84-byte paymasterData OFF (116-byte only): contract
+        // default is false; flip explicitly + read back before binding
+        // freezes the setter, so a reused/older paymaster cannot join
+        // this unit with the migration window still open.
+        if (paymaster.legacyPaymasterDataAllowed()) {
+            paymaster.setLegacyPaymasterDataAllowed(false);
+        }
+        if (paymaster.legacyPaymasterDataAllowed()) revert WiringMismatch("legacyPaymasterDataAllowed");
         paymaster.setPolicyAllowed(unit.policyId, true);
     }
 

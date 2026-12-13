@@ -81,7 +81,7 @@ wallet, signing, secrets, or transaction). Or just the quickstart:
 [`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk) v0.1.30 published 2026-12-13 (registry latest verified + clean-install smoke, 153 exports;
 `npm install gaspass-sdk` installs v0.1.30; preflight CLI `npx gaspass-sdk`;
 release history in `sdk/CHANGELOG.md`). SDK export index:
-`sdk/API_REFERENCE.md` (generated, 326 exports).
+`sdk/API_REFERENCE.md` (generated, 334 exports).
 Preflight-guard CLI demo:
 `npm --prefix sdk run preflight -- --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02`
 (preflight only — no transaction sent; `sdk/PREFLIGHT_CLI.md`). See

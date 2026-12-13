@@ -108,6 +108,7 @@ import type {
 } from './types.js';
 import { isUnlimitedValue, POLICY_STATUS_NAMES, UNLIMITED } from './types.js';
 import { assertAddress, assertBytes32, assertHttpUrl, assertNonZeroAddress } from './validation.js';
+import { warnLegacyScopeBlindRead } from './topology.js';
 
 export const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000' as Address;
 export const ZERO_BYTES32 =
@@ -690,8 +691,10 @@ export class GasPassInspector {
   /** Registry `getAuthorization` + derived expiry flag. SCOPE-BLIND:
    * existence only — a scoped grant's signed target/selector are
    * enforced per operation on-chain (`getAuthorizationForCalls`),
-   * not by this read. Never gate sponsorship on this alone. */
+   * not by this read. Never gate sponsorship on this alone.
+   * @deprecated Legacy scope-blind read; use `getAuthorizationForCalls`. */
   async getAuthorization(policyId: Hex, user: Address): Promise<Authorization> {
+    warnLegacyScopeBlindRead('getAuthorization');
     assertBytes32(policyId, 'policyId');
     const checkedUser = assertAddress(user, 'user');
     const [raw, now] = await Promise.all([
@@ -752,8 +755,10 @@ export class GasPassInspector {
   }
 
   /** Registry `isAuthorized`: granted, not revoked, and (if set) not expired.
-   * SCOPE-BLIND like `getAuthorization` (see above). */
+   * SCOPE-BLIND like `getAuthorization` (see above).
+   * @deprecated Legacy scope-blind read; use `getAuthorizationForCalls`. */
   async isAuthorized(policyId: Hex, user: Address): Promise<boolean> {
+    warnLegacyScopeBlindRead('isAuthorized');
     assertBytes32(policyId, 'policyId');
     const checkedUser = assertAddress(user, 'user');
     const authorized = await this.client.readContract({

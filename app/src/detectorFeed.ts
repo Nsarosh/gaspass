@@ -69,6 +69,7 @@ import {
   PHAROS_ATLANTIC_EXPLORER_URL,
   type DashboardConfig,
 } from './config.ts';
+import { RPC_READ_TIMEOUT_MS } from './rpcProbe.ts';
 
 export const FEED_SCHEMA_VERSION = 'ai-intelligence/1';
 export const FEED_WINDOW_BLOCKS = 10_000n;
@@ -1340,7 +1341,7 @@ export function createViemFeedSource(cfg: DashboardConfig = defaultConfig): Dete
   });
   const client: PublicClient = createPublicClient({
     chain,
-    transport: http(cfg.rpcUrl, { timeout: 20_000, retryCount: 1 }),
+    transport: http(cfg.rpcUrl, { timeout: RPC_READ_TIMEOUT_MS, retryCount: 0 }),
   });
   const paymasterEvents = abiEvents(gasPassPaymasterAbi as readonly unknown[], FEED_EVENT_NAMES.paymaster);
   const eventsByRole: Record<FeedContractRole, unknown[]> = {

@@ -931,14 +931,17 @@ contract GasPassPaymaster is IPaymasterV07, ISponsorshipAdapter, Ownable2Step, P
 
     /// @notice Phase 8.3 (R1): whether the legacy 84-byte
     ///         `paymasterAndData` format (`abi.encode(policyId)` only)
-    ///         is still accepted. True during the migration window
-    ///         (default); the owner flips it to false once the SDK has
-    ///         shipped the 116-byte format, after which legacy ops are
-    ///         rejected with `InvalidPaymasterData`. Legacy ops execute
+    ///         is still accepted. DEFAULT FALSE: the SDK has shipped
+    ///         the 116-byte format (gaspass-sdk, `encodePaymasterData`)
+    ///         and no longer emits the legacy layout, so a fresh
+    ///         deployment rejects legacy ops with
+    ///         `InvalidPaymasterData` unless the owner explicitly
+    ///         re-enables the migration window before binding/funding
+    ///         (the setter is frozen while live). Legacy ops execute
     ///         TIMESTAMP in validation and are safe-mode-incompatible
     ///         by design — this flag is the time-box, not a permanent
     ///         dual-format commitment.
-    bool public legacyPaymasterDataAllowed = true;
+    bool public legacyPaymasterDataAllowed = false;
 
     /// @notice R-23 F-A latch: once true, streams on this unit may
     ///         only run under the mandatory cumulative bound

@@ -109,7 +109,7 @@ jobs:
         run: npm --prefix sdk run typecheck:examples
 
       # API reference freshness: sdk/API_REFERENCE.md is generated from
-      # src/index.ts exports (322 = 150 values + 172 types); a public
+      # src/index.ts exports (334 = 159 values + 175 types); a public
       # surface change without regenerating fails here
       # (sdk/scripts/generate-api-reference.mjs, npm run docs:api).
       - name: SDK API reference freshness
@@ -395,3 +395,77 @@ jobs:
           path: forge-test.log
           retention-days: 7
           if-no-files-found: ignore
+
+  report-only:
+    # Report-only signals (fixall S3): coverage, deeper fuzz, Slither,
+    # and an early EIP-170 size alarm. Every step is continue-on-error
+    # and the job itself never gates merges — the exact-green Foundry
+    # job above remains the gate. Findings land in the step summary /
+    # log for triage; promoting any of these to a gate is a separate
+    # reviewed change (baselines first, then enforce).
+    name: Report-only (coverage / fuzz / slither / size alarm)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    continue-on-error: true
+    steps:
+      - name: Checkout (with submodules)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          submodules: recursive
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
+        with:
+          version: v1.10.1
+
+      - name: Cache solc
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.svm
+          key: svm-${{ runner.os }}-${{ hashFiles('foundry.toml') }}
+
+      - name: Build contracts
+        continue-on-error: true
+        run: forge build
+
+      # Early size alarm: warn at 2,000 B margin (the gating job warns
+      # at 1,000 B and fails only over EIP-170). Report-only here so
+      # growth toward the limit is visible a release earlier.
+      - name: Contract size alarm (2,000 B margin, report-only)
+        continue-on-error: true
+        run: node scripts/check-contract-sizes.mjs --warn-margin=2000
+
+      - name: Coverage summary (report-only)
+        continue-on-error: true
+        run: |
+          forge coverage --report summary 2>&1 | tee coverage-summary.txt || true
+          {
+            echo "## Coverage (report-only)"
+            echo '```'
+            tail -n 40 coverage-summary.txt || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # Deeper fuzz than the gating suite's default runs, bounded so
+      # the job stays inside its timeout. Report-only: a new fuzz
+      # failure is triaged from the log, then pinned as a regression
+      # test in the gating suite.
+      - name: Fuzz tests, deeper runs (report-only)
+        continue-on-error: true
+        env:
+          FOUNDRY_FUZZ_RUNS: "2000"
+        run: forge test --match-test "testFuzz" 2>&1 | tail -n 60
+
+      # Slither is not pinned into the supply chain yet (no reviewed
+      # SHA pin for the action / package), so this step runs it only
+      # if already present and otherwise reports the skip plainly —
+      # never an unpinned install in CI.
+      - name: Slither (report-only, if available)
+        continue-on-error: true
+        run: |
+          if command -v slither >/dev/null 2>&1; then
+            slither contracts --exclude-dependencies 2>&1 | tail -n 80 || true
+          else
+            echo "Slither not installed in this runner — skipped (report-only). Pin a reviewed slither-analyzer version before enabling."
+            echo "## Slither (report-only): skipped, not pinned/installed" >> "$GITHUB_STEP_SUMMARY"
+          fi
