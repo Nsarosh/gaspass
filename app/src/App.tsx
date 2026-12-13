@@ -211,7 +211,7 @@ function Shell() {
   useEffect(() => {
     const scan = () => {
       const regions = document.querySelectorAll<HTMLElement>(
-        '.table-wrap, .table-scroll',
+        '.table-wrap, .table-scroll, .chart-table',
       );
       regions.forEach((el, i) => {
         const scrollable = el.scrollWidth > el.clientWidth + 1;
@@ -243,12 +243,26 @@ function Shell() {
       });
     };
     scan();
-    const observer = new MutationObserver(scan);
+    // Coalesce mutation/resize bursts into one scan per frame: scan()
+    // reads layout (scrollWidth/clientWidth) for every table region,
+    // so running it per DOM mutation thrashes layout while a screen
+    // streams in. One rAF scan after the burst settles is enough —
+    // regions are labelled before a keyboard user can reach them.
+    let frame = 0;
+    const scheduleScan = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        scan();
+      });
+    };
+    const observer = new MutationObserver(scheduleScan);
     observer.observe(document.body, { childList: true, subtree: true });
-    window.addEventListener('resize', scan);
+    window.addEventListener('resize', scheduleScan);
     return () => {
+      if (frame) window.cancelAnimationFrame(frame);
       observer.disconnect();
-      window.removeEventListener('resize', scan);
+      window.removeEventListener('resize', scheduleScan);
     };
   }, [route]);
 
@@ -384,8 +398,12 @@ function Shell() {
       ) : null}
       {/* Live RPC banner only once the check has actually answered (or
           failed): while it is pending the status pill says UNKNOWN /
-          checking, and this banner must not pre-claim a disconnection. */}
+          checking, and this banner must not pre-claim a disconnection.
+          Suppressed while the browser is offline: the offline banner
+          below is the root cause, and two role=alert banners stating
+          UNKNOWN and stale at once contradict each other. */}
       {dataSource === 'live' &&
+      online &&
       !connection.loading &&
       (connection.error !== null ||
         (connection.data !== null && connection.data.status !== 'connected')) ? (

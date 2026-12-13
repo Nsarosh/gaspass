@@ -10,7 +10,7 @@
  * index.css (.timeline, .table-wrap, .empty, .badge). No new CSS file
  * is introduced — index.css is owned by Sergeant 1 in this phase.
  */
-import { useState, type ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { Badge, EmptyState } from './ui';
 import { ChartEmpty, ChartProvenance, ChartStaleNote, formatChartNumber } from './charts';
 import { CompositionStrip } from './dataviz';
@@ -124,13 +124,19 @@ export function EventHeatmap({
   const total = cells.reduce((a, c) => a + c.count, 0);
   if (cells.length === 0 || total === 0) return <ChartEmpty title={emptyTitle} body={emptyBody} />;
   const max = Math.max(...cells.map((c) => c.count), 1);
-  const lastActive = cells.map((c, i) => (c.count > 0 ? i : -1)).filter((i) => i >= 0).pop() ?? -1;
+  const activeBuckets = cells.flatMap((c, i) => (c.count > 0 ? [i + 1] : []));
+  const lastActive = activeBuckets.length > 0 ? activeBuckets[activeBuckets.length - 1] - 1 : -1;
+  const activitySummary =
+    activeBuckets.length === 1
+      ? `all observed activity in bucket ${activeBuckets[0]} of ${cells.length}`
+      : `observed activity in buckets ${activeBuckets.join(', ')} of ${cells.length}`;
   return (
     <div>
       <div
-        role="img"
-        aria-label={`Event heatmap: ${total} event(s) across ${cells.length} buckets${lastActive >= 0 ? `, all observed activity in bucket ${lastActive + 1} of ${cells.length}` : ''}`}
-        style={{ display: 'grid', gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, gap: 4 }}
+        className="heatmap-grid"
+        role="group"
+        aria-label={`Event heatmap: ${total} event(s) across ${cells.length} buckets, ${activitySummary}. Empty buckets observed no events.`}
+        style={{ '--heat-cols': columns } as CSSProperties}
       >
         {cells.map((c, i) => {
           const intensity = c.count === 0 ? 0 : 0.45 + (0.55 * c.count) / max;
@@ -144,26 +150,20 @@ export function EventHeatmap({
           return (
             <div
               key={c.label}
+              className="heatmap-cell"
               title={c.title}
-              tabIndex={c.count > 0 ? 0 : -1}
-              aria-label={c.title}
+              {...(c.count > 0
+                ? { tabIndex: 0, role: 'img' as const, 'aria-label': c.title }
+                : { 'aria-hidden': true })}
               style={{
-                aspectRatio: '1',
-                minHeight: 26,
-                borderRadius: 3,
                 background: bg,
                 border: c.mixed
                   ? '2px solid var(--danger)'
                   : i === lastActive && c.count > 0
                     ? '1px solid var(--brand)'
                     : '1px solid var(--border)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: 12,
                 fontWeight: c.count > 0 ? 700 : 400,
                 color: c.count === 0 ? 'var(--text-muted)' : 'var(--text)',
-                overflow: 'hidden',
               }}
             >
               {c.count > 0 ? c.count : '·'}
@@ -173,11 +173,9 @@ export function EventHeatmap({
         {cells.map((c, i) => (
           <div
             key={`n-${c.label}`}
+            className="heatmap-bucket-n"
             aria-hidden="true"
             style={{
-              textAlign: 'center',
-              fontSize: 10,
-              lineHeight: 1.2,
               color: i === lastActive ? 'var(--text)' : 'var(--text-muted)',
               fontWeight: i === lastActive ? 700 : 400,
             }}

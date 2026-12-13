@@ -107,13 +107,16 @@ export function OutcomeTicks({ items, ariaLabel }: { items: OutcomeTick[]; ariaL
     <span
       className="dv-ticks"
       role="img"
-      aria-label={`${ariaLabel}: ${ok} succeeded, ${bad} failed, of ${items.length}`}
+      aria-label={`${ariaLabel}: ${ok} succeeded, ${bad} failed, of ${items.length} — ${items
+        .map((i) => `${i.label} ${i.ok === true ? 'succeeded' : i.ok === false ? 'failed' : 'not applicable'}${i.detail ? ` (${i.detail})` : ''}`)
+        .join(', ')}`}
     >
       {items.map((i) => (
         <span
           key={i.label}
           className={`dv-tick ${i.ok === true ? 'ok' : i.ok === false ? 'bad' : 'na'}`}
           title={`${i.label}${i.detail ? ` — ${i.detail}` : ''}`}
+          aria-hidden="true"
         />
       ))}
     </span>
