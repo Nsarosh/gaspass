@@ -185,6 +185,9 @@ export {
   classifyBundlerError,
   DEFAULT_BUNDLER_REQUEST_TIMEOUT_MS,
   decodeBundlerError,
+  MAX_BUNDLER_RESPONSE_BYTES,
+  MAX_RETRY_AFTER_MS,
+  parseRetryAfterMs,
 } from './bundler.js';
 export type {
   BundlerClientOptions,

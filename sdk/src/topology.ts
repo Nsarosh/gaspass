@@ -38,7 +38,13 @@ export interface GasPassTopologyPreset {
   scopeEnforcement: 'per-operation' | 'scope-blind-legacy' | 'native';
   /** Safe default: streams only on a latched (streamBoundsEnforced) unit. */
   streamsDefault: 'off' | 'latched-unit-only';
-  reservationDefault: 'enabled' | 'not-applicable';
+  /**
+   * 'enabled' = reservation layer is part of the topology (still
+   * verify wiring); 'off' = topology ships without it (matrix cell
+   * 'no') — do not assume pre-reservation protection; 'not-applicable'
+   * = non-ERC-4337 topology.
+   */
+  reservationDefault: 'enabled' | 'off' | 'not-applicable';
   /** Legacy 84-byte paymasterData: off in every current topology. */
   legacyPaymasterDataAllowed: false;
   warnings: readonly string[];
@@ -79,7 +85,10 @@ export const TOPOLOGY_PRESETS: Readonly<Record<GasPassTopologyName, GasPassTopol
       depositIsolation: 'per-policy',
       scopeEnforcement: 'per-operation',
       streamsDefault: 'off',
-      reservationDefault: 'enabled',
+      // Matrix cell is 'no': the minimal proof unit ships without
+      // defender/reservation/stream wiring, so the preset must not
+      // claim reservation as a default (preset/matrix consistency).
+      reservationDefault: 'off',
       legacyPaymasterDataAllowed: false,
       warnings: Object.freeze([
         'Minimal proof topology: per-operation scope is enforced, but defender/reservation/stream layers may be unwired — verify wiring before relying on them.',
