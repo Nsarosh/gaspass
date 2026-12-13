@@ -1,5 +1,26 @@
 # Changelog — `gaspass-sdk`
 
+## Unreleased
+
+- Error taxonomy consistency: `classifyBundlerError` now classifies
+  HTTP 429/5xx (raw or `details.status`), honours the SDK's own
+  `details.category`/`retryable` verdict, and walks a bounded cause
+  chain — an SDK `BundlerError` no longer classifies as
+  unknown/non-retryable contradicting its own details. Classification
+  gains `retryAfterMs`; `Retry-After` headers are parsed (bounded,
+  `parseRetryAfterMs` / `MAX_RETRY_AFTER_MS`, new exports) and carried
+  in HTTP error details instead of being discarded.
+- `sanitizeErrorText` also redacts Cookie/Set-Cookie values, bare
+  JWTs, prefixed secret keys (`sk_live_…`) and labelled private keys;
+  bare 32-byte hashes stay visible for diagnostics.
+- Topology presets: `scoped-proof-unit` reservation default is now
+  `'off'` (new union member), matching the protection matrix cell
+  `'no'`; preset/matrix consistency is test-pinned.
+- `getEntitlement` no longer fires the legacy scope-blind deprecation
+  warning (SDK-internal composition); direct `getAuthorization` /
+  `isAuthorized` calls still warn once per method per process.
+- Barrel now also exports `MAX_BUNDLER_RESPONSE_BYTES`. +10 tests.
+
 ## 0.1.30 — 2026-12-13 (published)
 
 - Published on npm 2026-12-13 (owner-approved); registry latest

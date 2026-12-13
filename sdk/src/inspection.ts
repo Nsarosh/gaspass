@@ -695,6 +695,22 @@ export class GasPassInspector {
    * @deprecated Legacy scope-blind read; use `getAuthorizationForCalls`. */
   async getAuthorization(policyId: Hex, user: Address): Promise<Authorization> {
     warnLegacyScopeBlindRead('getAuthorization');
+    return this.getAuthorizationInternal(policyId, user);
+  }
+
+  /**
+   * Scope-blind existence read WITHOUT the deprecation warning, for
+   * SDK-internal composition (e.g. `getEntitlement`, which reports
+   * authorization existence alongside the authoritative entitlement
+   * verdict and never gates sponsorship on it alone). Internal use
+   * must not fire the legacy warning at callers who never called a
+   * deprecated method — nor burn the once-per-process warning so a
+   * later genuine legacy call goes unwarned.
+   */
+  private async getAuthorizationInternal(
+    policyId: Hex,
+    user: Address,
+  ): Promise<Authorization> {
     assertBytes32(policyId, 'policyId');
     const checkedUser = assertAddress(user, 'user');
     const [raw, now] = await Promise.all([
@@ -1170,7 +1186,7 @@ export class GasPassInspector {
         functionName: 'checkEntitlement',
         args: [policyId, checkedUser],
       }),
-      this.getAuthorization(policyId, checkedUser),
+      this.getAuthorizationInternal(policyId, checkedUser),
       this.latestTimestamp(),
     ]);
 

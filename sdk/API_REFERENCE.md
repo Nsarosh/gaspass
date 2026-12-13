@@ -5,10 +5,10 @@
      Verify freshness:          npm run docs:api:check (CI gate) -->
 
 Every symbol exported from `src/index.ts` (the package entry point),
-grouped by declaring module, in entry-point order. **338 exports**
-(161 values, 177 types). Summaries are the first
+grouped by declaring module, in entry-point order. **341 exports**
+(164 values, 177 types). Summaries are the first
 sentence of each declaration's JSDoc; `—` means the declaration carries
-no JSDoc summary yet (112 of 338). For behaviour,
+no JSDoc summary yet (112 of 341). For behaviour,
 limits, and worked examples see the guides shipped with the package
 (`INTEGRATION_GUIDE.md`, `SIMULATION.md`, `EXPLAINABILITY.md`,
 `RECONCILE.md`, `PREFLIGHT_CLI.md`, `FORECAST.md`,
@@ -179,6 +179,9 @@ reference describes the repository source it was generated from.
 | `classifyBundlerError` | function | Classify a bundler JSON-RPC error object (or any thrown value whose message carries an `AAxx` reason). |
 | `DEFAULT_BUNDLER_REQUEST_TIMEOUT_MS` | const | Default per-request bundler timeout (ms). |
 | `decodeBundlerError` | function | Turn a bundler JSON-RPC error into the most specific typed error: first try to decode an embedded contract revert, then fall back to a {@link BundlerError} carrying the bundler's message. |
+| `MAX_BUNDLER_RESPONSE_BYTES` | const | Round 9 S1: hard cap on a bundler response body. |
+| `MAX_RETRY_AFTER_MS` | const | Cap for a server-supplied Retry-After hint (5 minutes). |
+| `parseRetryAfterMs` | function | Parse a `Retry-After` header value (delta-seconds or HTTP-date) into a bounded wait in ms. |
 | `BundlerClientOptions` | type | — |
 | `BundlerErrorCategory` | type | Bundler error taxonomy (Gap 3, 2026-12-12). |
 | `BundlerErrorClassification` | type | — |

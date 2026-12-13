@@ -248,6 +248,46 @@ export interface BundlerErrorClassification {
   aaCode: string | null;
   /** JSON-RPC error code when present, else null. */
   rpcCode: number | null;
+  /**
+   * Server-requested minimum wait before retrying (ms), from a
+   * `Retry-After` header / `retryAfterMs` detail when present and
+   * sane, else null. A hint for backoff, never a promise the retry
+   * will succeed; capped at {@link MAX_RETRY_AFTER_MS} so a hostile
+   * or broken endpoint cannot park a caller for hours.
+   */
+  retryAfterMs: number | null;
+}
+
+/** Cap for a server-supplied Retry-After hint (5 minutes). */
+export const MAX_RETRY_AFTER_MS = 300_000;
+
+/**
+ * Parse a `Retry-After` header value (delta-seconds or HTTP-date)
+ * into a bounded wait in ms. Returns null for absent/garbage/past
+ * values — an unparseable hint must never become a guessed wait.
+ */
+export function parseRetryAfterMs(
+  headerValue: string | null | undefined,
+  nowMs: number = Date.now(),
+): number | null {
+  if (typeof headerValue !== 'string') return null;
+  const value = headerValue.trim();
+  if (value === '') return null;
+  if (/^\d+$/.test(value)) {
+    const ms = Number(value) * 1000;
+    return Number.isSafeInteger(ms) ? Math.min(ms, MAX_RETRY_AFTER_MS) : null;
+  }
+  const at = Date.parse(value);
+  if (Number.isNaN(at)) return null;
+  const ms = at - nowMs;
+  return ms > 0 ? Math.min(ms, MAX_RETRY_AFTER_MS) : null;
+}
+
+/** Sane retryAfterMs detail value, bounded like the header parse. */
+function saneRetryAfterMs(v: unknown): number | null {
+  return typeof v === 'number' && Number.isFinite(v) && v >= 0
+    ? Math.min(Math.round(v), MAX_RETRY_AFTER_MS)
+    : null;
 }
 
 const RPC_CODE_TAXONOMY: Record<number, { category: BundlerErrorCategory; retryable: boolean }> = {
@@ -287,6 +327,20 @@ function classifyAaCode(aa: string): { category: BundlerErrorCategory; retryable
   return { category: 'unknown', retryable: false };
 }
 
+const BUNDLER_ERROR_CATEGORIES: ReadonlySet<string> = new Set([
+  'invalid-request',
+  'simulation-failed',
+  'factory',
+  'account',
+  'paymaster',
+  'gas-or-time-range',
+  'postop',
+  'internal',
+  'unsupported',
+  'rate-limited',
+  'unknown',
+]);
+
 /**
  * Classify a bundler JSON-RPC error object (or any thrown value whose
  * message carries an `AAxx` reason). Pure and total: never throws,
@@ -296,13 +350,35 @@ function classifyAaCode(aa: string): { category: BundlerErrorCategory; retryable
  */
 export function classifyBundlerError(error: unknown): BundlerErrorClassification {
   let rpcCode: number | null = null;
+  let httpStatus: number | null = null;
+  let retryAfterMs: number | null = null;
+  let detailCategory: BundlerErrorCategory | null = null;
+  let detailRetryable: boolean | null = null;
   let text = '';
-  if (error !== null && typeof error === 'object') {
-    const o = error as Record<string, unknown>;
+  // Walk the error, then a bounded cause chain: the SDK's own
+  // BundlerError wraps the raw JSON-RPC error as `cause` and carries
+  // status/category/retryable in `details`, so classifying an SDK
+  // error must give the same verdict as classifying the raw answer
+  // (previously an HTTP 429 BundlerError classified unknown /
+  // non-retryable, contradicting its own details.retryable=true).
+  // Bounded depth + seen-set: total on cyclic/hostile objects.
+  const seen = new Set<object>();
+  let current: unknown = error;
+  for (let depth = 0; depth <= 4; depth++) {
+    if (typeof current === 'string') {
+      text += ` ${current}`;
+      break;
+    }
+    if (current === null || typeof current !== 'object' || seen.has(current)) break;
+    seen.add(current);
+    const o = current as Record<string, unknown>;
     // Integer codes only (R2-S1): a NaN/fractional code is not a JSON-RPC
     // code; echoing it back would mislead callers matching on rpcCode.
-    if (typeof o.code === 'number' && Number.isInteger(o.code)) rpcCode = o.code;
-    if (typeof o.message === 'string') text = o.message;
+    // A string `code` is the SDK's GasPassErrorCode, never an RPC code.
+    if (rpcCode === null && typeof o.code === 'number' && Number.isInteger(o.code)) {
+      rpcCode = o.code;
+    }
+    if (typeof o.message === 'string') text += ` ${o.message}`;
     if (typeof o.data === 'string') text += ` ${o.data}`;
     // Nested data object (R2-S1): bundlers commonly nest the EntryPoint
     // reason as data: { message: 'AA31 ...' } (or data.data). One bounded
@@ -316,24 +392,85 @@ export function classifyBundlerError(error: unknown): BundlerErrorClassification
         rpcCode = d.code;
       }
     }
-  } else if (typeof error === 'string') {
-    text = error;
+    if (
+      httpStatus === null &&
+      typeof o.status === 'number' &&
+      Number.isInteger(o.status) &&
+      o.status >= 100 &&
+      o.status <= 599
+    ) {
+      httpStatus = o.status;
+    }
+    if (o.details !== null && typeof o.details === 'object') {
+      const d = o.details as Record<string, unknown>;
+      if (
+        httpStatus === null &&
+        typeof d.status === 'number' &&
+        Number.isInteger(d.status) &&
+        d.status >= 100 &&
+        d.status <= 599
+      ) {
+        httpStatus = d.status;
+      }
+      if (rpcCode === null && typeof d.rpcCode === 'number' && Number.isInteger(d.rpcCode)) {
+        rpcCode = d.rpcCode;
+      }
+      if (retryAfterMs === null) retryAfterMs = saneRetryAfterMs(d.retryAfterMs);
+      if (
+        detailCategory === null &&
+        typeof d.category === 'string' &&
+        BUNDLER_ERROR_CATEGORIES.has(d.category)
+      ) {
+        detailCategory = d.category as BundlerErrorCategory;
+      }
+      if (detailRetryable === null && typeof d.retryable === 'boolean') {
+        detailRetryable = d.retryable;
+      }
+    }
+    if (retryAfterMs === null) retryAfterMs = saneRetryAfterMs(o.retryAfterMs);
+    current = o.cause;
   }
   // Word-boundary AA match, same rule as errors.ts: never fire inside hex.
   const m = /\bAA(\d{2})\b/.exec(text);
   const aaCode = m ? `AA${m[1]}` : null;
   if (aaCode !== null) {
     const c = classifyAaCode(aaCode);
-    return { ...c, aaCode, rpcCode };
+    return { ...c, aaCode, rpcCode, retryAfterMs };
   }
   const byRpcCode = rpcCode !== null ? RPC_CODE_TAXONOMY[rpcCode] : undefined;
   if (byRpcCode !== undefined) {
-    return { ...byRpcCode, aaCode, rpcCode };
+    return { ...byRpcCode, aaCode, rpcCode, retryAfterMs };
+  }
+  // The SDK already classified this failure (details.category /
+  // retryable from decodeBundlerError or the HTTP branch): honour
+  // that verdict instead of contradicting it with 'unknown'.
+  if (detailCategory !== null && detailCategory !== 'unknown') {
+    return {
+      category: detailCategory,
+      retryable: detailRetryable ?? false,
+      aaCode,
+      rpcCode,
+      retryAfterMs,
+    };
+  }
+  // Bare HTTP status (raw or in details): 429 is throttling, 5xx is a
+  // server-side failure — both plausibly clear on a later retry of an
+  // idempotent/read call. (For eth_sendUserOperation the caller must
+  // still heed ambiguousSubmission before any re-submit; retryable
+  // here never overrides that.)
+  if (httpStatus === 429) {
+    return { category: 'rate-limited', retryable: true, aaCode, rpcCode, retryAfterMs };
+  }
+  if (httpStatus !== null && httpStatus >= 500) {
+    return { category: 'internal', retryable: true, aaCode, rpcCode, retryAfterMs };
+  }
+  if (detailRetryable !== null) {
+    return { category: 'unknown', retryable: detailRetryable, aaCode, rpcCode, retryAfterMs };
   }
   if (/\brate.?limit|too many requests\b/i.test(text)) {
-    return { category: 'rate-limited', retryable: true, aaCode, rpcCode };
+    return { category: 'rate-limited', retryable: true, aaCode, rpcCode, retryAfterMs };
   }
-  return { category: 'unknown', retryable: false, aaCode, rpcCode };
+  return { category: 'unknown', retryable: false, aaCode, rpcCode, retryAfterMs };
 }
 
 /** Receipt-poll backoff options for {@link BundlerClient.waitForUserOperationReceipt}. */
@@ -509,7 +646,12 @@ export class BundlerClient {
       }
       if (!res.ok) {
         throw new BundlerError(`Bundler at ${displayUrl} answered HTTP ${res.status} for ${method}.`, {
-          details: { status: res.status, method, retryable: res.status === 429 || res.status >= 500 },
+          details: {
+          status: res.status,
+          method,
+          retryable: res.status === 429 || res.status >= 500,
+          retryAfterMs: parseRetryAfterMs(res.headers?.get?.('retry-after')),
+        },
           ambiguousSubmission: ambiguous && res.status >= 500,
         });
       }
@@ -542,7 +684,12 @@ export class BundlerClient {
     }
     if (!res.ok && rpc.error === undefined) {
       throw new BundlerError(`Bundler at ${displayUrl} answered HTTP ${res.status} for ${method}.`, {
-        details: { status: res.status, method, retryable: res.status === 429 || res.status >= 500 },
+        details: {
+          status: res.status,
+          method,
+          retryable: res.status === 429 || res.status >= 500,
+          retryAfterMs: parseRetryAfterMs(res.headers?.get?.('retry-after')),
+        },
         ambiguousSubmission: ambiguous && res.status >= 500,
       });
     }
@@ -560,9 +707,33 @@ export class BundlerClient {
         throw new BundlerError(
           `Bundler at ${displayUrl} answered HTTP ${res.status} for ${method} (${sanitizeErrorText(decoded.message)}). The UserOp may already have been accepted — check for its receipt before re-submitting; do not treat this as a rejection.`,
           {
-            details: { method, status: res.status },
+            details: {
+              method,
+              status: res.status,
+              retryable: true,
+              retryAfterMs: parseRetryAfterMs(res.headers?.get?.('retry-after')),
+            },
             cause: decoded,
             ambiguousSubmission: true,
+          },
+        );
+      }
+      if (res.status === 429) {
+        // Throttling with a JSON-RPC error body: keep the decoded
+        // error as cause, but the retry verdict + Retry-After hint
+        // must reach the caller instead of being discarded.
+        throw new BundlerError(
+          `Bundler at ${displayUrl} answered HTTP 429 for ${method} (${sanitizeErrorText(decoded.message)}).`,
+          {
+            details: {
+              method,
+              status: 429,
+              category: 'rate-limited',
+              retryable: true,
+              retryAfterMs: parseRetryAfterMs(res.headers?.get?.('retry-after')),
+            },
+            cause: decoded,
+            ambiguousSubmission: false,
           },
         );
       }

@@ -25,8 +25,13 @@ import type { AddressInfo } from 'node:net';
 
 export type MockBundlerResponse =
   | { result: unknown }
-  | { error: { code: number; message: string; data?: unknown } }
-  | { httpStatus: number; body: string }
+  | {
+      error: { code: number; message: string; data?: unknown };
+      /** Non-200 status carrying the JSON-RPC error body (e.g. 429). */
+      httpStatus?: number;
+      headers?: Record<string, string>;
+    }
+  | { httpStatus: number; body: string; headers?: Record<string, string> }
   | { delayMs: number; then: MockBundlerResponse };
 
 export type MockBundlerHandler = (
@@ -79,13 +84,23 @@ export async function startMockBundler(
           response = delayed.then;
         }
         if (res.destroyed) return; // client timed out and hung up
-        if ('httpStatus' in response) {
-          res.writeHead(response.httpStatus, { 'Content-Type': 'text/plain' });
+        if ('httpStatus' in response && 'body' in response) {
+          res.writeHead(response.httpStatus, {
+            'Content-Type': 'text/plain',
+            ...(response.headers ?? {}),
+          });
           res.end(response.body);
           return;
         }
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ jsonrpc: '2.0', id: parsed.id ?? null, ...response }));
+        const status =
+          'httpStatus' in response && typeof response.httpStatus === 'number'
+            ? response.httpStatus
+            : 200;
+        const extraHeaders =
+          'headers' in response && response.headers !== undefined ? response.headers : {};
+        res.writeHead(status, { 'Content-Type': 'application/json', ...extraHeaders });
+        const { httpStatus: _hs, headers: _hd, ...envelope } = response as Record<string, unknown>;
+        res.end(JSON.stringify({ jsonrpc: '2.0', id: parsed.id ?? null, ...envelope }));
       })();
     });
   });

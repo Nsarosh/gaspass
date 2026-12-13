@@ -48,8 +48,25 @@ export function sanitizeErrorText(text: string): string {
         rest || m.includes('@') ? `${pre}//${host}/[redacted]` : m,
     )
     .replace(/\b(authorization\s*[:=]\s*)(?:basic|bearer|digest|token)?\s*\S+/gi, '$1[redacted]')
+    // Cookie / Set-Cookie headers carry session credentials verbatim;
+    // the whole value (every name=value pair) is a credential carrier.
+    .replace(/\b((?:set-)?cookie\s*[:=]\s*)[^\s;]+(?:;\s*[^\s;=]+=[^\s;]*)*/gi, '$1[redacted]')
     .replace(/\bbearer\s*[:=]?\s+[A-Za-z0-9._~+/=-]{4,}/gi, 'bearer [redacted]')
     .replace(/\bbasic\s+[A-Za-z0-9+/=_-]{8,}/gi, 'basic [redacted]')
+    // Bare JWTs (header.payload.signature, base64url): a session token
+    // even without a Bearer/label prefix. The eyJ header anchor keeps
+    // ordinary dotted identifiers (versions, hostnames) untouched.
+    .replace(/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\b/g, '[redacted-jwt]')
+    // Well-known prefixed secret keys echoed without a label.
+    .replace(/\b(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{8,}\b/g, '[redacted]')
+    // Labelled private key / seed phrase / mnemonic with a space or
+    // dash separator ("private key 0x…"): the label makes the value a
+    // credential, unlike a bare 32-byte hash (tx/userOp hash), which
+    // stays visible for diagnostics.
+    .replace(
+      /\b((?:private[ _-]?key|seed[ _-]?phrase|mnemonic)\s*[:=]?\s+)(?:0x[0-9a-fA-F]{32,}|[A-Za-z0-9+/=_-]{16,})/gi,
+      '$1[redacted]',
+    )
     .replace(
       /(["']?\b(?:api[_-]?key|secret|password|passwd|token|private[_-]?key|access[_-]?key)["']?\s*[:=]\s*)("[^"]*"|'[^']*'|\S+)/gi,
       '$1[redacted]',
