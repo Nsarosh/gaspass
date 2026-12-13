@@ -17,10 +17,10 @@ evidence (Atlantic, chain 688689), not current RPC health.
 | Native parity ledger deployed (Decision 0/8/9, holds no funds, pays no gas, ABI differs — disclosed) | `evidence/native-willpay-adapter/` | `node scripts/willpay-preview-matrix.mjs` |
 | SDK published, preflight guard predicts accept/reject offline | npm `gaspass-sdk` v0.1.30, `sdk/PREFLIGHT_CLI.md` | `npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02` → Decision 0; `--quota-pros 0` → Decision 9 |
 | Test counts Foundry 1,954/0/0 · SDK 856/856 · app 1,744/1,744 · detector 420/420 · intelligence 59/59 · monitor 72/72 | CI badge in `README.md`, `docs/QUICKSTART.md` §3 | Full suites per `docs/QUICKSTART.md` §3 (Node floors stated there) |
-| Every judge-facing tx hash/address recorded + listed | `docs/VERIFY_EVERY_CLAIM.md` (27 hashes incl. policyId/userOpHash/codehash labelled not-transactions, 32 addresses, explorer links) | `node scripts/verify-claims.mjs` (76 pass, 16 claims; fails on any missing hash/address) |
+| Every judge-facing tx hash/address recorded + listed | `docs/VERIFY_EVERY_CLAIM.md` (27 hashes incl. policyId/userOpHash/codehash labelled not-transactions, 32 addresses, explorer links) | `node scripts/verify-claims.mjs` (77 pass, 16 claims; fails on any missing hash/address) |
 | Hosted dashboard live-read, UNKNOWN on RPC failure, DEMO labelled | https://nsarosh.github.io/gaspass/ · proof https://nsarosh.github.io/gaspass/#/proof · tx lookup https://nsarosh.github.io/gaspass/#/transactions | Open it; disconnect RPC mentally — posture must read NOT CONNECTED / UNKNOWN, never HEALTHY |
-| Test counts Foundry 1,954/0/0 · SDK 856/856 · app 1,744/1,744 · detector 420/420 · intelligence 59/59 · monitor 72/72 | CI badge in `README.md`, `docs/QUICKSTART.md` §3 | Full suites per `docs/QUICKSTART.md` §3 (Node floors stated there) |
-| Hosted dashboard live-read, UNKNOWN on RPC failure, DEMO labelled | https://nsarosh.github.io/gaspass/ | Open it; disconnect RPC mentally — posture must read NOT CONNECTED / UNKNOWN, never HEALTHY || Demo video v8 (2:47); recording-time counts 1,942/808/1,696 at `23c0949`, **not** current counts | https://github.com/Nsarosh/gaspass/releases/tag/demo-v8, `docs/DEMO_SCRIPT.md` | Compare against headline counts in `README.md` |
+
+| Demo video v8 (2:47); recording-time counts 1,942/808/1,696 at `23c0949`, **not** current counts | https://github.com/Nsarosh/gaspass/releases/tag/demo-v8, `docs/DEMO_SCRIPT.md` | Compare against headline counts in `README.md` |
 
 Not claimed: live native type-`0x53` sponsorship, public bundler,
 ERC-7562/mempool simulation, production readiness, independent

@@ -340,9 +340,13 @@ forward). Measured (forge, maximal = every cap level set):
 target+selector (fits 210k; was ~243k); first consume of a fresh
 epoch with unwarmed buckets still fed through the forward (pinned).
 QuotaEngine runtime 23,764 B (812 B under EIP-170; the committed-
-pool walkers were merged to pay for the new surface). NOT deployed:
-live Atlantic units keep the old stipends until a redeploy the owner
-approves; maximal configuration on those units remains advisory.
+pool walkers were merged to pay for the new surface). Deployed
+2026-12-13 on the quota unit only (paymaster
+0x73570EC757E9d7a717E1f5B485874C8146299D2A, engine
+0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE, maximal configuration
+live there, streams OFF; `evidence/quota-redeploy/RESULT.md`);
+legacy/dashboard-read Atlantic units keep the old stipends and
+maximal configuration on those units remains advisory-only.
 
 The defender's own first-write `recordSpend` (91,882) exceeds its 60k
 lib stipend — PRE-EXISTING, predates this phase (the defender's cold
@@ -365,8 +369,9 @@ reporting). Unchanged by this phase.
    stipends** (§9). The deployed Atlantic units predate it: a maximal
    configuration wired into an OLD defender/registry pair (60k check
    stipend, 150k forward) still deadlocks exactly as previously
-   documented, and the maximal engine itself is not deployed (no
-   deploy in this change). With the 2b contracts, maximal engines are
+   documented on those legacy units. The maximal engine is deployed
+   on the quota unit only (2026-12-13, see §9). With the 2b
+   contracts, maximal engines are
    fed from the first op and pass validation in both reservation and
    reservations-never modes (pinned by
    `tests/regression/QuotaMaximalConfig.t.sol`).

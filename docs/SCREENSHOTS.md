@@ -1,7 +1,12 @@
 # Screenshot Inventory — what matches the current UI, what is stale
 
-Honesty inventory (updated 2026-12-12). Current dashboard identity is
-**Frost Blue `#4BC4DE` × Deep Graphite** (`app/docs/DESIGN_SYSTEM.md`),
+Honesty inventory (updated 2026-12-13). Current dashboard identity is
+**Carbon Mint** (hosted UI + demo v8); the only Carbon Mint captures
+on file are the DEMO-labelled set in
+`docs/screenshots/tq-palette2-carbon/` (sample data, in-frame strip
+predates op6) — the README hero uses that set with a DEMO caption.
+Frost Blue `#4BC4DE` × Deep Graphite was the previous identity
+(`app/docs/DESIGN_SYSTEM.md`),
 with a first-screen proof/judge-path header and LIVE/DEMO/UNKNOWN
 labelling. Treat every PNG below as a dated capture, never as current
 state; the live read-only dashboard is https://nsarosh.github.io/gaspass/.
@@ -52,8 +57,8 @@ retouched, UNKNOWN/loading states left visible where present.
 
 | File | State |
 |---|---|
-| `app/docs/screenshots/frost-live-overview-dark.png` (1440×900) | **README hero.** LIVE, RPC connected block 34,441,689, configured-address verified, proof-first strip: 5 ops (op1–op5), I1 wei-exact, R-23/streams-OFF limits on first screen. |
-| `app/docs/screenshots/frost-live-proof-dark.png` (1440×900) | Proof & Verification, LIVE block 34,441,706, configured-address axis UNKNOWN (check pending at capture — honest). Known defect in frame: evidence card reads "LIVE USEROPS 4 / op2/op3/op4 succeeded" — stale copy, current record is 5 (Overview strip + `liveEvidence.ts`); flagged for fix, not retouched. |
+| `app/docs/screenshots/frost-live-overview-dark.png` (1440×900) | Former README hero (HISTORICAL Frost Blue live capture; hero is now the Carbon Mint DEMO capture above). LIVE, RPC connected block 34,441,689, configured-address verified, proof-first strip: 5 ops (op1–op5), I1 wei-exact, R-23/streams-OFF limits on first screen. |
+| `app/docs/screenshots/frost-live-proof-dark.png` (1440×900) | Proof & Verification, LIVE block 34,441,706, configured-address axis UNKNOWN (check pending at capture — honest). Known defect in frame: evidence card reads "LIVE USEROPS 4 / op2/op3/op4 succeeded" — stale copy, current record is 6, op1–op6 (Overview strip + `liveEvidence.ts`); flagged for fix, not retouched. |
 | `app/docs/screenshots/frost-live-security-dark.png` (1440×900) | Security Center, LIVE block 34,441,747, current posture HEALTHY vs historical monitor snapshot DEGRADED kept as separate axes. |
 | `app/docs/screenshots/frost-live-ai-dark.png` (1440×900) | AI Intelligence, LIVE block 34,441,809; signal cards still in skeleton/loading state at capture (browser-local feed scan in flight) — use only with that caveat, not as a hero. |
 | `app/docs/screenshots/frost-live-overview-mobile.png` (390×844) | Mobile Overview, LIVE block 34,441,779. |
@@ -79,9 +84,10 @@ retouched, UNKNOWN/loading states left visible where present.
 
 ## What a refresh still needs
 
-1. Fix the Proof screen evidence-card stale copy ("LIVE USEROPS 4 /
-   op2/op3/op4") to the current 5-op record, then re-capture
-   `frost-live-proof-dark.png`.
+1. Capture a Carbon Mint **live-read** Overview/Proof set (current
+   6-op record, op1–op6) so the README hero need not be a DEMO
+   capture; until then the hero caption says DEMO plainly. The Frost
+   proof capture's stale "LIVE USEROPS 4" card is historical.
 2. Re-capture AI Intelligence after the browser-local feed scan
    completes (cards rendered, window labelled) if it is to be used
    beyond a loading-state illustration.

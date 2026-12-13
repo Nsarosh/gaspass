@@ -71,11 +71,14 @@ flowchart TB
     SDK -->|"offline: simulate before sending,<br/>reconcile receipt after"| SDK
 ```
 
-Two topologies are deployed (historical record, commit `91998ce`): a
-**singleton** paymaster serving allowlisted policies, and a
+The original two topologies (historical record, commit `91998ce`)
+are a **singleton** paymaster serving allowlisted policies, and a
 **per-policy unit** paymaster (the B-1:1 topology — a compromised
 sponsor is bounded to its own policy's deposit; accepted by owner
-decision for MED-1, see `SUBMISSION_README.md`).
+decision for MED-1, see `SUBMISSION_README.md`). Four more units
+have since been deployed (scoped proof, full-stack, R-23 closure,
+quota); the canonical six-topology matrix is
+`docs/TOPOLOGY_MATRIX.md`.
 
 ## How a sponsored call flows
 
@@ -111,7 +114,7 @@ decision for MED-1, see `SUBMISSION_README.md`).
    the ledgers record `actualGasCost + postOpGasReserveCost`, split
    between stream and base portions (`SpendSettled` event). The **I1
    identity** — realised cost + unspent reserve = settled cost — held
-   wei-exactly on all three successful live UserOps (op2/op3/op4, see README).
+   wei-exactly on the successful direct-`handleOps` live UserOps (op2–op5, see README); op6 settled through a self-hosted bundler with sender spent 0.
    A reverted inner call still settles: the sponsor paid for the gas,
    and the spend is recorded, never silently dropped. A stream
    cancelled between validation and inclusion makes `postOp` revert
@@ -135,8 +138,10 @@ decision for MED-1, see `SUBMISSION_README.md`).
   authorization to its scope instead of a blanket approval: subset-
   checked at registration and enforced per operation in repo
   contracts (2026-12-11 fix — every decoded call must match the
-  grant's signed target+selector; redeploy pending, not live on
-  Atlantic; `docs/LIMITATIONS.md` #13).
+  grant's signed target+selector; live with registered grants on
+  the scoped proof unit and the full-stack unit, while the
+  singleton/per-policy unit remain scope-blind;
+  `docs/LIMITATIONS.md` #13).
 - **Topology bound (MED-1, B-1:1):** in the unit topology a compromised
   sponsor can reach only its own policy's deposit.
 - **Fail-closed defaults:** empty allowlist denies; unavailable data
@@ -202,7 +207,7 @@ runs both in one command.
   commit `91998ce`, bytecode provenance B2 P3 PASS / P4 9/9 MATCH,
   paymaster 23,520 B (1,056 B under EIP-170). It does not claim current
   RPC health or balances.
-- Live proof is five UserOps: op1 failed (AA95 out of gas,
+- Live proof is six UserOps (op1–op6): op1 failed (AA95 out of gas,
   diagnosed and fixed in the runbook), op2 (unit) and op3 (singleton)
   succeeded with I1 exact. op2/op3 were empty-batch no-ops under
   empty allowlists; op4 (2026-12-11) proved a real target call
@@ -210,8 +215,10 @@ runs both in one command.
   wei-exact; `evidence/live-target-call/`); op5 (2026-12-12) proved
   the same call through the full-stack unit under a registered scoped
   grant (direct `handleOps`, I1 wei-exact;
-  `evidence/full-stack-redeploy/`) — bundler transport remains
-  unproven.
+  `evidence/full-stack-redeploy/`); op6 (2026-12-13) proved bundler
+  transport via a self-hosted loopback shim (sender spent 0;
+  `evidence/bundler-live/RESULT.md`) — no public Atlantic bundler
+  exists.
 - Audits in this repo (Nemotron Phase 8.5.77, elite hardening
   8.5.84) are **agent/model audits, not an independent external
   audit**. No external-audit claim is made anywhere.

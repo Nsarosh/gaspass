@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regenerate docs/social-preview.png (1280x640, Frost Blue x Deep Graphite).
+"""Regenerate docs/social-preview.png (1280x640, Carbon Mint).
 
 Text/stat card, NOT a dashboard screenshot: it makes no live-state claim.
 Counts must be updated here whenever the suites change, then re-run:
@@ -9,20 +9,20 @@ Owner upload steps: docs/SOCIAL_PREVIEW.md (agent never changes repo settings).
 from PIL import Image, ImageDraw, ImageFont
 
 W, H = 1280, 640
-BG = (10, 25, 34)          # deep graphite-blue
-FROST = (75, 196, 222)     # #4BC4DE
-INK = (240, 248, 251)
-MUTED = (159, 184, 196)
-CARD = (16, 42, 54)
-BORDER = (38, 84, 102)
+BG = (10, 18, 14)          # carbon
+FROST = (168, 224, 99)     # carbon mint accent
+INK = (242, 248, 240)
+MUTED = (165, 184, 170)
+CARD = (18, 32, 24)
+BORDER = (52, 84, 60)
 
 STATS = [
-    ("1,856/0/0", "Foundry"),
-    ("445/445", "SDK"),
-    ("1,007/1,007", "App"),
+    ("1,954/0/0", "Foundry"),
+    ("856/856", "SDK"),
+    ("1,744/1,744", "App"),
     ("420/420", "Detector"),
 ]
-SUBLINE = "npm: gaspass-sdk  -  5 live UserOps (op1-op5), I1 wei-exact"
+SUBLINE = "npm: gaspass-sdk v0.1.30  -  6 live UserOps (op1-op6), I1 wei-exact"
 
 FONT_PATHS = [
     "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
@@ -52,7 +52,7 @@ def main():
     d.rounded_rectangle([72, 56, 136, 120], 14, fill=FROST)
     d.text((88, 66), "G", font=font(BOLD_PATHS, 44), fill=(8, 32, 42))
     d.text((156, 58), "GasPass", font=font(BOLD_PATHS, 56), fill=INK)
-    d.text((158, 122), "Security Command Center", font=font(FONT_PATHS, 24), fill=MUTED)
+    d.text((158, 122), "Gas Sponsorship Infrastructure", font=font(FONT_PATHS, 24), fill=MUTED)
 
     d.text((72, 196), "Gas sponsorship infrastructure", font=font(BOLD_PATHS, 52), fill=INK)
     d.text((72, 258), "for Pharos Atlantic", font=font(BOLD_PATHS, 52), fill=FROST)
@@ -68,7 +68,7 @@ def main():
     x, y, cw, ch, gap = 72, 510, 218, 88, 18
     for value, label in STATS:
         d.rounded_rectangle([x, y, x + cw, y + ch], 12, fill=CARD, outline=BORDER, width=2)
-        vf = font(BOLD_PATHS, 32)
+        vf = font(BOLD_PATHS, 32 if len(value) <= 9 else 27)
         tw = d.textlength(value, font=vf)
         d.text((x + (cw - tw) / 2, y + 14), value, font=vf, fill=FROST)
         lf = font(FONT_PATHS, 20)
