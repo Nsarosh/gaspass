@@ -48,7 +48,7 @@ STALE = [
     "Foundry 1,562/0/0",              # Session-4 count, not current
     "Foundry **1,562",                # ditto, FINAL_SUBMISSION_SUMMARY
     "920/920",                        # app suite is 1,119/1,119 (Round 9)
-    "1,856/0/0",                      # Foundry is 1,891/0/0 (Round 8)
+    "1,856/0/0",                      # Foundry is 1,942/0/0 (Round 8)
     "445/445",                        # SDK is 549/549 (Round 10)
     "472/472",                        # SDK is 549/549 (Round 10)
     "488/488",                        # SDK is 549/549 (Round 10)
@@ -56,7 +56,7 @@ STALE = [
     "1,038/1,038",                    # app is 1,119/1,119 (Round 8)
     "1,007/1,007",                    # app is 1,119/1,119 (Round 8)
     "1,065/1,065",                    # app is 1,119/1,119 (Round 8)
-    "1,869/0/0",                      # Foundry is 1,891/0/0 (Round 8)
+    "1,869/0/0",                      # Foundry is 1,942/0/0 (Round 8)
     "1,869 passed",                   # Foundry is 1,891 passed (Round 8)
     "307 exports",                    # API reference is 326 exports (A-Z S2 recount)
     "0.1.3 prep, unpublished",         # 0.1.3 published 2026-12-12
@@ -77,13 +77,18 @@ STALE = [
     "docs now cite 1,229",            # docs cite 1,446 (daily improve)
     "1,401/1,401",                    # app is 1,446/1,446 (daily improve recount)
     "docs now cite 1,401",            # docs cite 1,446 (daily improve recount)
-    "releases/tag/demo-v6",           # current demo is demo-v7 (2026-12-12)
+    "releases/tag/demo-v6",           # current demo is demo-v8 (2026-12-13)
+    "releases/tag/demo-v7",           # ditto, v7 superseded by v8
+    "download/demo-v7",               # ditto, direct asset
+    "Demo video v7",                  # ditto, label must say v8
+    "demo video v7",                  # ditto
+    "25,074,261",                     # v7 asset bytes; v8 is 20,607,678
     "download/demo-v6",               # ditto, direct asset
     "Demo video v6",                  # ditto, label must say v7
     "demo video v6",                  # ditto
-    "2:49",                           # demo v7 is 2:47 (167 s); 2:49 was v6
-    "16,187,916",                     # v6 asset bytes; v7 is 25,074,261
-    "Foundry 1,762",                  # Foundry is 1,891/0/0
+    "2:49",                           # demo v8 is 2:47 (167 s); 2:49 was v6
+    "16,187,916",                     # v6 asset bytes; v7 is 20,607,678
+    "Foundry 1,762",                  # Foundry is 1,942/0/0
     "SDK 351/351",                    # SDK is 780/780
     "app 747/747",                    # app is 1,470/1,470
     "757/757",                        # SDK is 780/780 (A-Z audit S2)
@@ -103,7 +108,7 @@ STALE = [
     "submit by 17 Dec",               # plan: submit 18 Dec, deadline 19 Dec
     "Two production topologies",      # five testnet topologies deployed
     "Two topologies are live",        # five topologies deployed
-    "Nothing here has been submitted, emailed, uploaded, or hosted",  # hosted demo/demo v7/npm are live
+    "Nothing here has been submitted, emailed, uploaded, or hosted",  # hosted demo/demo v8/npm are live
     "780/780",                         # SDK is 808/808 (bug hunt 2026-12-12)
     "1,470/1,470",                     # app is 1,523/1,523 (bug hunt)
     "docs now cite 1,470",             # docs cite 1,523 (cinematic)

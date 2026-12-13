@@ -17,9 +17,9 @@ moved: bundle paths and existing links keep working.
    (R-23 closed-scoped — closure unit only, legacy OPEN-unarmed; QuotaEngine advisory-only, proof-unit
    scope, S1-02/03/04 not live).
 5. [`FAQ.md`](FAQ.md) · [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md)
-   (demo v7 status, 2:47) ·
+   (demo v8 status, 2:47) ·
    [`DEMO_V6_STORYBOARD.md`](DEMO_V6_STORYBOARD.md) (v6 storyboard/
-   script, historical; current demo is release demo-v7) ·
+   script, historical; current demo is release demo-v8) ·
    [`SCREENSHOTS.md`](SCREENSHOTS.md) (which captures match the
    Frost Blue UI).
 6. SDK from npm: [`../sdk/README.md`](../sdk/README.md)

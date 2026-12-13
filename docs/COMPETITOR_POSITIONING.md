@@ -32,7 +32,7 @@ marked UNKNOWN rather than guessed.
 | ERC-4337 depth | EntryPoint v0.7 paymaster units live on Atlantic; 5 live UserOps via direct `handleOps`, I1 wei-exact settlement; scoped-authorization enforcement live | Only 3 of 55 swept repos were ERC-4337 (2026-12-11); Dedek21/sponsorkit the closest comparable |
 | Boundary verification | ChallengeSponsor exact-edge / +1-wei behaviour predicted before broadcast; recorded Decision-parity cases re-runnable offline (`./judge-repro.sh`) | UNKNOWN — no competitor boundary-evidence pack verified from primary sources |
 | Native type-`0x53` sponsorship | **Not live-funded.** Ledger + lifecycle sponsor `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` deployed 2026-12-12, registry cap 10 gwei, locked balance 0, organizer funding pending (UNKNOWN) | Native-first entries (pharos-lanes, TriplePlayLabs, Guardian) are ahead here in our reading; Guardian's 205 PROS lock is on-chain-proven, its organizer-funded claim is unverified by us |
-| Distribution | npm `gaspass-sdk` v0.1.29 with preflight CLI (`npx gaspass-sdk`), hosted read-only live dashboard, demo video v7 | whopays most active in our tracking; pharaday funding requested, not granted (as of 2026-12-12) |
+| Distribution | npm `gaspass-sdk` v0.1.29 with preflight CLI (`npx gaspass-sdk`), hosted read-only live dashboard, demo video v8 | whopays most active in our tracking; pharaday funding requested, not granted (as of 2026-12-12) |
 | Honest limits | `docs/LIMITATIONS.md` one-pager; no public bundler, QuotaEngine maximal config advisory-only, MED-1 bound accepted, no external audit, no screen-reader session | UNKNOWN for competitors — absence of a limitations page is not evidence of absence of limitations |
 
 ## Gaps we concede

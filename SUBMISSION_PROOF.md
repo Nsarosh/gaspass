@@ -288,8 +288,8 @@ Intelligence 59 = 40 + 19 Round 7 adversarial; monitor 72 = 60
   `PostOpRevertReason` live decoding unproven (no live instance);
   stream-settled I1 proven live on the closure unit only (direct
   `handleOps`; bundler unproven).
-- **Demo video v7 recording counts** (rendered Foundry 1,891 / SDK
-  517 / app 1,099 at HEAD `197068b`; current Foundry 1,942 / SDK 808 /
+- **Demo video v8 recording counts** (rendered Foundry 1,891 / SDK
+  808 / app 1,696 at HEAD `23c0949`; current Foundry 1,942 / SDK 808 /
   app 1,696, monitor 72) — disclosed in
   `docs/DEMO_SCRIPT.md`; v7 (2:47) is public, v6 and earlier are history. The SDK is
   published on npm as `gaspass-sdk` v0.1.29 (latest, registry-verified

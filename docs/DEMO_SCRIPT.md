@@ -5,20 +5,18 @@ offline run — the demo never sends a transaction, signs, or spends.
 Total spoken time ≈ 2:30 at a normal pace; leave the remaining time
 for questions.
 
-**Recording status (2026-12-12):** demo video v7 — a 2:47 (167 s), 1080p60,
+**Recording status (2026-12-13):** demo video v8 — a 2:47 (167 s), 1080p60,
 captioned recording with synthesized sound (no voiceover) — is public
-as a GitHub Release (owner-approved render + upload 2026-12-12,
-Round 9 Sergeant 2):
-https://github.com/Nsarosh/gaspass/releases/tag/demo-v7 (direct asset
-`gaspass-demo-v7.mp4`, 25,074,261 bytes, sha256
-`d118cd4eeb7a478ff4061b6f7f26dba51c56425cd8aad8c9212f8457a2a1e8a5`;
-captions sidecar `captions-v7.srt` on the same release). Logged-out
+as a GitHub Release (owner-approved render + upload 2026-12-13):
+https://github.com/Nsarosh/gaspass/releases/tag/demo-v8 (direct asset
+`gaspass-demo-v8.mp4`, 20,607,678 bytes, sha256
+`c934015e458c09511d3709df9ca3e029743947c7f5e67c134a3a9f8062ead34f`;
+captions sidecar `captions-v8.srt` on the same release). Logged-out
 release page HTTP 200 and asset range request HTTP 206 verified at
-upload. The earlier demo-v5/demo-v4/demo-v3 releases remain valid as
-history; cite v7. Demo v6 is superseded history.
+upload. Demo v7 and earlier releases remain valid as history; cite v8.
 
-**What v7 shows (recording counts current at HEAD `197068b`, Round 8 integration).**
-Frost Blue (`#4BC4DE`) identity, explainable sponsor-risk indicators
+**What v8 shows (recording counts current at HEAD `23c0949`).**
+Carbon Mint identity, explainable sponsor-risk indicators
 (no numeric score; missing evidence stays UNKNOWN), Developer
 Playground (labelled simulation — ERC-7677 handler/forecast/optimizer
 replayed in-browser, no RPC/wallet/signing), live sponsorship event
@@ -27,19 +25,19 @@ offline shape proof, live wallet interoperability not claimed),
 deployed topologies (singleton/unit scope-blind, scoped proof unit,
 full-stack unit with registered grant + op5 `handleOps`, plus the
 latched R-23 closure unit with streams ON there only), five live
-UserOps, agent-scoped sponsorship, npm `gaspass-sdk` v0.1.5, and
+UserOps, agent-scoped sponsorship, npm `gaspass-sdk` v0.1.29, and
 honest limitations (R-23 closed-scoped — closure unit only, legacy
 units OPEN-unarmed; maximal QuotaEngine advisory-only; no public
 bundler; Slither triaged; no external audit). Dashboard scene is an
 illustrative render, labelled on screen — no capture presented as
-live state. Counts as rendered, current at `197068b`: Foundry
-1,891/0/0 · SDK 517/517 · app 1,099/1,099 (detector 420,
-intelligence 59, monitor 71). If counts move after `197068b`,
+live state. Counts as rendered, current at `23c0949`: Foundry
+1,942/0/0 · SDK 808/808 · app 1,696/1,696 (detector 420,
+intelligence 59, monitor 72). If counts move after `23c0949`,
 disclose recording-vs-current. Storyboard + exact captions:
 `docs/DEMO_V6_STORYBOARD.md` (v6 storyboard, historical). Burned-in captions + embedded mov_text
 track + SRT sidecar; synthesized sound only, no voiceover. QA: full
 decode clean, subtitle track matches SRT sidecar, contact sheet
-reviewed, stale-number scan clean (v5 counts absent), secret scan
+reviewed, stale-number scan clean, secret scan
 clean.
 
 **First screenshot (submission form / opening slide):**
@@ -145,8 +143,8 @@ op3 tx
 > feed is browser-local over a 10,000-block window (singleton, unit
 > and proof paymasters) with no hosted service; audits in the repo
 > are agent audits, not an independent external audit. Test suites:
-> Foundry 1,891 passed / 0 failed / 0 skipped; SDK 517/517,
-> app 1,099/1,099, detector 420/420, intelligence 59/59, monitor 71/71.
+> Foundry 1,891 passed / 0 failed / 0 skipped; SDK 808/808,
+> app 1,696/1,696, detector 420/420, intelligence 59/59, monitor 72/71.
 > The native willPay adapter is a parity-only policy ledger (holds
 > no funds, pays no gas), and ScopedAuthorization scope enforcement
 > is live on the proof and full-stack units — singleton and unit

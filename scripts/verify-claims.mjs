@@ -67,18 +67,18 @@ check('organizer email: sent 2026-12-12, reply received, sponsor deployed+cap se
   emailClaim.email.registryCapGwei === 10 &&
   emailClaim.email.registrationDone === false &&
   emailClaim.email.fundingDone === false);
-// Demo v7 (167s) recording counts at HEAD 197068b; current counts moved since.
-const demoClaim = claims.claims.find(c => c.id === 'demo-v7-current');
-check('demo v7 uploaded (167s, release/asset/bytes/sha256), recording counts at HEAD 197068b, current counts disclosed',
-  !!demoClaim && demoClaim.demo.v7Uploaded === true &&
-  demoClaim.demo.release === 'https://github.com/Nsarosh/gaspass/releases/tag/demo-v7' &&
-  demoClaim.demo.asset === 'gaspass-demo-v7.mp4' &&
+// Demo v8 (167s) recording counts at HEAD 23c0949; current counts moved since.
+const demoClaim = claims.claims.find(c => c.id === 'demo-v8-current');
+check('demo v8 uploaded (167s, release/asset/bytes/sha256), recording counts at HEAD 23c0949, current counts disclosed',
+  !!demoClaim && demoClaim.demo.v8Uploaded === true &&
+  demoClaim.demo.release === 'https://github.com/Nsarosh/gaspass/releases/tag/demo-v8' &&
+  demoClaim.demo.asset === 'gaspass-demo-v8.mp4' &&
   demoClaim.demo.durationSeconds === 167 &&
-  demoClaim.demo.bytes === 25074261 &&
-  demoClaim.demo.sha256 === 'd118cd4eeb7a478ff4061b6f7f26dba51c56425cd8aad8c9212f8457a2a1e8a5' &&
-  demoClaim.demo.renderedFoundry === '1891/0/0' &&
-  demoClaim.demo.renderedSdk === '517/517' &&
-  demoClaim.demo.renderedApp === '1099/1099' &&
+  demoClaim.demo.bytes === 20607678 &&
+  demoClaim.demo.sha256 === 'c934015e458c09511d3709df9ca3e029743947c7f5e67c134a3a9f8062ead34f' &&
+  demoClaim.demo.renderedFoundry === '1942/0/0' &&
+  demoClaim.demo.renderedSdk === '808/808' &&
+  demoClaim.demo.renderedApp === '1696/1696' &&
   demoClaim.demo.currentFoundry === '1942/0/0' &&
   demoClaim.demo.currentSdk === '808/808' &&
   demoClaim.demo.currentApp === '1696/1696');

@@ -47,7 +47,7 @@ test('stale sdk version on a current line fails', () => {
 test('historical sdk version mention is allowed', () => {
   const ok = {
     ...good,
-    readme: good.readme + '\ndemo v7 recording counts, npm `gaspass-sdk` v0.1.5;',
+    readme: good.readme + '\ndemo v8 recording counts, npm `gaspass-sdk` v0.1.29;',
   };
   assert.deepEqual(checkDocs(ok), []);
 });

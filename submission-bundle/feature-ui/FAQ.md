@@ -255,15 +255,15 @@ Disclosed, not hidden (full list: `README.md` "Limitations",
 
 ## Is there a demo video or hosted demo?
 
-Yes — demo video v7 (2:47, 167 s, 1080p60, captioned, synthesized sound,
-no voiceover; recording counts Foundry 1,891/0/0, SDK 517/517, app
-1,099/1,099 at HEAD `197068b`, with npm `gaspass-sdk` v0.1.5,
+Yes — demo video v8 (2:47, 167 s, 1080p60, captioned, synthesized sound,
+no voiceover; recording counts Foundry 1,942/0/0, SDK 808/808, app
+1,696/1,696 at HEAD `23c0949`, with npm `gaspass-sdk` v0.1.29,
 EIP-5792 `wallet_sendCalls` helper, explainable sponsor-risk
 indicators, Developer Playground (labelled simulation),
 agent-scoped sponsorship, and R-23 closed-scoped; see
 `docs/DEMO_SCRIPT.md`) is public as a GitHub Release:
-https://github.com/Nsarosh/gaspass/releases/tag/demo-v7 (direct asset
-`gaspass-demo-v7.mp4`). Demo v6 and earlier remain as history. Script: `docs/DEMO_SCRIPT.md`. Hosted demo
+https://github.com/Nsarosh/gaspass/releases/tag/demo-v8 (direct asset
+`gaspass-demo-v8.mp4`). Demo v7 and earlier remain as history. Script: `docs/DEMO_SCRIPT.md`. Hosted demo
 (read-only): https://nsarosh.github.io/gaspass/ — GitHub Pages,
 deployed 2026-12-11 (owner-approved), LIVE read-only Atlantic RPC
 default (LIVE only where actually read; RPC failure NOT CONNECTED /
