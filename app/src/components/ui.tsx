@@ -787,7 +787,10 @@ export function Tabs<T extends string>({
           role="tab"
           id={`${idPrefix}-tab-${t.id}`}
           aria-selected={value === t.id}
-          aria-controls={`${idPrefix}-panel-${t.id}`}
+          // Only the selected tab's panel is mounted; pointing
+          // aria-controls at unmounted panels leaves dangling IDREFs
+          // a screen reader cannot resolve (keyboard-audit 2026-12-13).
+          aria-controls={value === t.id ? `${idPrefix}-panel-${t.id}` : undefined}
           tabIndex={value === t.id ? 0 : -1}
           className={`tab${value === t.id ? ' active' : ''}`}
           onClick={() => onChange(t.id)}

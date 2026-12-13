@@ -9,7 +9,10 @@ moved: bundle paths and existing links keep working.
 1. [`../README.md`](../README.md) — problem, solution, boundary
    evidence, deployment/live proof, test counts, limitations.
    Includes 5/15/60-minute evaluator paths.
-2. [`EVALUATOR_CHECKLIST.md`](EVALUATOR_CHECKLIST.md) — criterion →
+2. [`REVIEWER_MANUAL.md`](REVIEWER_MANUAL.md) — one-sitting reading
+   order for a first-time reviewer (60-second / 5-minute paths, demo
+   and proof clarity, limits before strengths, honest audit labels).
+   [`EVALUATOR_CHECKLIST.md`](EVALUATOR_CHECKLIST.md) — criterion →
    evidence map, 5/15/60-minute paths.
 3. [`QUICKSTART.md`](QUICKSTART.md) — `./judge-repro.sh`, offline
    quickstart, full-suite commands (§3).

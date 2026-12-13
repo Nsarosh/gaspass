@@ -124,8 +124,10 @@ check('read-only/no-wallet notice preserved in overflow',
 check('popovers are disclosures, not menus (no aria-haspopup)',
   !layout.includes('aria-haspopup="true"') &&
   layout.includes('aria-haspopup="dialog"') &&
-  layout.includes('aria-controls="status-popover"') &&
-  layout.includes('aria-controls="overflow-popover"'));
+  // aria-controls only while open: a closed popover is unmounted, so
+  // a static IDREF dangles (keyboard-audit 2026-12-13).
+  layout.includes("aria-controls={menu === 'status' ? 'status-popover' : undefined}") &&
+  layout.includes("aria-controls={menu === 'overflow' ? 'overflow-popover' : undefined}"));
 check('search options are option rows, not buttons',
   !layout.includes('role="option"\n                    aria-selected={searchActive === i}\n                    tabIndex={-1}') &&
   layout.includes('role="presentation">Screens</div>') &&
