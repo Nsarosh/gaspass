@@ -1,5 +1,28 @@
 # CHANGELOG — GasPass
 
+## Boundary proof + reproducibility + limitations (2026-12-13, branch 100x-s2-boundary)
+
+- New `docs/BOUNDARY_PROOF.md`: one page with boundary A `run(0)`
+  (status 0) / control B `run(1)` (status 1) exact values and direct
+  explorer tx links, op2-op5 I1 table (realised 2,536,130 + unspent
+  1,119,249 = settled 3,655,379 gwei), native sponsor deployed /
+  cap 10 gwei / locked balance 0 / funding pending (UNKNOWN),
+  proves vs does-not-prove, falsification list. Linked from README
+  judge box, EVIDENCE_MAP, REVIEWER_MANUAL, docs index.
+- `scripts/verify-claims.mjs`: I1 aggregate now recomputed from
+  per-op claims — claims 54 pass, 0 fail (16 claims); stale-token
+  gate extended; bundle mirror + manifest row re-synced.
+- `judge-repro.sh`: header now lists all 7 steps; new step 7 pins
+  BOUNDARY_PROOF hashes/totals/UNKNOWN statement and runs the
+  doc-claims gate (explicit SKIP without python3);
+  `JUDGE_REPRO_OFFLINE=1` fails fast instead of a network install;
+  PASS verdict prints explorer spot-check links. Doc-claims judge
+  set now includes BOUNDARY_PROOF + REVIEWER_MANUAL (20 docs).
+- `docs/LIMITATIONS.md`: 2-minute TL;DR table for items 1-14 above
+  the detail table; fixed blank lines that split detail rows
+  12-14 out of the table. No limitation weakened or removed.
+- No submit/email/spend/deploy/wallet/npm publish in this pass.
+
 ## Live bundler + QuotaEngine quota unit 2026-12-13 (docs integration)
 
 - Bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool. Reserve tx

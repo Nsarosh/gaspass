@@ -1,0 +1,126 @@
+# Boundary Proof — GasPass (one page, reviewer-proof)
+
+The two on-chain boundary transactions, the wei-exact settlement
+identity, and the native-sponsor status — exact values, direct
+explorer links, what each item proves and what it does **not** prove.
+State as of 2026-12-13, Pharos Atlantic testnet (chain ID 688689).
+This page is a reading guide, not new evidence: if it ever disagrees
+with a primary record linked below, the primary record wins and this
+page is the bug. Limits: [`LIMITATIONS.md`](LIMITATIONS.md) ·
+reproduce: [`QUICKSTART.md`](QUICKSTART.md) · full map:
+[`EVIDENCE_MAP.md`](EVIDENCE_MAP.md).
+
+**Verify in ~2 minutes, no wallet, no transaction sent:**
+
+```bash
+git clone https://github.com/Nsarosh/gaspass && cd gaspass
+./judge-repro.sh                 # honest PASS/FAIL, exit 0 only if all pass
+node scripts/verify-claims.mjs   # claims: 54 pass, 0 fail (16 claims)
+```
+
+`judge-repro.sh` needs Node ≥ 20.19; its one SDK dependency install
+may need network, everything after runs offline. Cold run measured
+29 s on the authoring machine (2026-12-13); budget under 5 minutes.
+Then spot-check either hash below on the explorer — status and quota
+movement must match this page exactly.
+
+## 1. ChallengeSponsor boundary A vs control B (native type `0x53`)
+
+Both transactions were predicted before broadcast
+(`../evidence/challenge-sponsor/TX_PLAN.md`) and verified afterwards
+by direct RPC reads, not by the SDK's own say-so
+(`../evidence/challenge-sponsor/RESULTS.md`,
+`../evidence/challenge-sponsor/KATA_EVIDENCE.md`). Common shape:
+type `0x53`, payer = ChallengeSponsor
+`0xfa219F1493D5ee63cEbC266327E40F0A299D431B`, target = ReferenceApp
+`0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983`, gasLimit 150,000,
+maxFeePerGas 1 gwei, reserve = 150,000 × 1 gwei =
+150,000,000,000,000 wei (0.00015 PROS).
+
+| | A `run(0)` — approved, then reverted | B `run(1)` — clean control |
+|---|---|---|
+| Tx | [`0xda5df4e6106b9a6c85d1967aa5e2b004df27b5e017eff1efb4712a4d617d520d`](https://atlantic.pharosscan.xyz/tx/0xda5df4e6106b9a6c85d1967aa5e2b004df27b5e017eff1efb4712a4d617d520d) | [`0xd1b3209f3ca1c4677b61d6cc8f5b57f33e250890d46202783e05b4b39468bc61`](https://atlantic.pharosscan.xyz/tx/0xd1b3209f3ca1c4677b61d6cc8f5b57f33e250890d46202783e05b4b39468bc61) |
+| Block / receipt status | 34,405,531 / **0** (target reverted) | 34,405,552 / **1** |
+| `QuotaReserved` log | present, 150,000,000,000,000 wei | present, 150,000,000,000,000 wei |
+| Quota before → after | 0.02 → **0.01985 PROS** (reserve kept despite revert) | 0.01 → **0.00985 PROS** |
+| Sender balance delta | **0 wei** | **0 wei** |
+| gasUsed / fee | 34,233 / 34,233,000,000,000 wei | 34,266 / 34,266,000,000,000 wei |
+| Sponsor vault locked delta | −fee exactly | −fee exactly |
+| Raw record | `../evidence/challenge-sponsor/boundary1-a-run0.json` | `../evidence/challenge-sponsor/control-b-run1.json` |
+
+Read-only edges at block 34,405,378 (zero spend, `checkPayment`):
+reserve exactly equal to quota (100,000 × 200 gwei = 0.02 PROS) →
+Decision **0 Approved**; the same with fee +1 wei → Decision **9
+InsufficientBudget**, shortfall exactly 100,000 wei; gasLimit
+300,001 → Decision **8 GasLimitTooHigh**; zero quota → Decision
+**9**. The preflight guard reproduces all four offline
+(`./judge-repro.sh` step 5), and tampering with a recorded receipt by
+1 wei flips reconciliation to `mismatch` (step 3).
+
+**Proves:** the guard's Decision behaviour matches the challenge
+contract at the wei edge, predicted before broadcast; an approved
+transaction keeps its quota reserve even when the target reverts;
+the sender paid nothing in both cases.
+**Does not prove:** anything about GasPass's own paymaster (that is
+§2), live native sponsorship through GasPass (§3), or behaviour at
+any other gas price, quota, or payer configuration.
+
+## 2. I1 settlement identity — wei-exact across op2–op5
+
+For each successful live UserOp: **realised + unspent = settled**
+(gwei), where settled includes the 650,000 gwei postOp reserve.
+op1 failed on-chain (`AA95 out of gas`, tx
+[`0x512b8f821d881833f7abccd82bf2038a87c6fa027ed4b11c11ac5314cbe78cda`](https://atlantic.pharosscan.xyz/tx/0x512b8f821d881833f7abccd82bf2038a87c6fa027ed4b11c11ac5314cbe78cda),
+block 34,355,831) and is disclosed, never counted as a success.
+op2–op5 went via direct `EntryPoint.handleOps` (historical label);
+op6 is the separate self-hosted-bundler proof
+([`LIMITATIONS.md`](LIMITATIONS.md) item 6). Note the naming
+collision: "R-23 closure op1/op2" in
+`../evidence/r23-closure/RESULT.md` are different operations on the
+closure unit, not live-UserOp op1/op2 below.
+
+| Op | Tx (block) | Realised | + Unspent | = Settled (gwei) |
+|---|---|---:|---:|---:|
+| op2 unit | [`0xa2015281…18084`](https://atlantic.pharosscan.xyz/tx/0xa2015281f008e049ee1ccb78c21a7925312465dfae743ef83cb088c3eae18084) (34,356,572) | 677,057 | 241,184 | 918,241 |
+| op3 singleton | [`0xe929c876…dd4f195`](https://atlantic.pharosscan.xyz/tx/0xe929c8765f452cfeb6a022a1db619d6b4b2a020f2d21f0ba726739083dd4f195) (34,356,647) | 644,597 | 256,574 | 901,171 |
+| op4 unit, real target | [`0x78f75f25…dd168`](https://atlantic.pharosscan.xyz/tx/0x78f75f252e4755a6522b76d886cc01cc607c78bb0ee3f842835767872e4dd168) (34,421,761) | 534,051 | 378,071 | 912,122 |
+| op5 full-stack, real target | [`0x1e3ae633…a7a6d1`](https://atlantic.pharosscan.xyz/tx/0x1e3ae6335bba1d4551dab2b80c42454fd3c2691dfa3c39d0f70fb083c7a7a6d1) (34,440,348) | 680,425 | 243,420 | 923,845 |
+| **Total op2–op5** | | **2,536,130** | **1,119,249** | **3,655,379** |
+
+2,536,130 + 1,119,249 = 3,655,379 gwei, exact. This aggregate is
+machine-checked offline: `node scripts/verify-claims.mjs` recomputes
+it from `../evidence/claims.json` (and each row's EntryPoint deposit
+delta = realised wei). Missing evidence yields `inconclusive` in the
+reconciler, never success.
+
+**Proves:** validation → allowlist → reservation → target execution
+→ settlement accounting exact to the wei on these four operations.
+**Does not prove:** bundler transport for op2–op5 (direct
+`handleOps`), public-bundler availability, ERC-7562/mempool
+simulation, or correctness under configurations not exercised live
+(see [`LIMITATIONS.md`](LIMITATIONS.md) items 1, 3, 5, 13).
+
+## 3. Native sponsor — deployed, NOT funded (UNKNOWN)
+
+`GasPassNativeSponsor` is deployed at
+[`0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`](https://atlantic.pharosscan.xyz/address/0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3)
+(source verified, SponsorRegistry cap **10 gwei**, deploy cost
+0.003111988 PROS; `../evidence/native-sponsor-deploy/RESULT.md`).
+**Locked balance is 0 and organizer funding is pending — funding
+state UNKNOWN** until the locked balance is non-zero on-chain. No
+live native type-`0x53` sponsorship through GasPass is claimed; the
+deployed willPay ledger is Decision-parity evidence only
+([`LIMITATIONS.md`](LIMITATIONS.md) item 11). Re-check at review
+time with a SponsorRegistry read on any Atlantic RPC; if it is still
+0, this section is still the truth, whatever the demo shows.
+
+## What would falsify this page
+
+- Explorer/RPC shows A status ≠ 0, B status ≠ 1, or quota movement
+  ≠ 0.00015 PROS on either transaction.
+- `./judge-repro.sh` exits non-zero, or any step reports FAIL.
+- `node scripts/verify-claims.mjs` reports any fail — including the
+  op2–op5 aggregate above.
+- Any surface in this repo claiming live native sponsorship, a
+  public bundler, an external audit, or a screen-reader session:
+  none of those exist ([`LIMITATIONS.md`](LIMITATIONS.md)).

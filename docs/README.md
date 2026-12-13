@@ -17,16 +17,18 @@ moved: bundle paths and existing links keep working.
    evidence map, 5/15/60-minute paths.
 4. [`QUICKSTART.md`](QUICKSTART.md) — `./judge-repro.sh`, offline
    quickstart, full-suite commands (§3).
-5. [`LIMITATIONS.md`](LIMITATIONS.md) — one-page honest limits
+5. [`BOUNDARY_PROOF.md`](BOUNDARY_PROOF.md) — boundary A/B + I1
+   totals + native-sponsor status, explorer links, falsification list.
+6. [`LIMITATIONS.md`](LIMITATIONS.md) — one-page honest limits
    (R-23 closed-scoped — closure unit only, legacy OPEN-unarmed; QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there, proof-unit
    scope, S1-02/03/04 not live).
-6. [`FAQ.md`](FAQ.md) · [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md)
+7. [`FAQ.md`](FAQ.md) · [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md)
    (demo v8 status, 2:47) ·
    [`DEMO_V6_STORYBOARD.md`](DEMO_V6_STORYBOARD.md) (v6 storyboard/
    script, historical; current demo is release demo-v8) ·
    [`SCREENSHOTS.md`](SCREENSHOTS.md) (which captures match the
    Frost Blue UI).
-7. SDK from npm: [`../sdk/README.md`](../sdk/README.md)
+8. SDK from npm: [`../sdk/README.md`](../sdk/README.md)
    (`npm install gaspass-sdk`, `npx gaspass-sdk`) ·
    [`../sdk/PREFLIGHT_CLI.md`](../sdk/PREFLIGHT_CLI.md) ·
    [`../sdk/RECONCILE.md`](../sdk/RECONCILE.md) ·
