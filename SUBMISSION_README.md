@@ -134,8 +134,9 @@ the residue drifts is an open question (disclosed below).
   `0xec7dd2426b6024189063290e5fea39c63e149254ace9d0cb5289cb3557ebcb9c`,
   block 34,422,035, code 6,438 B) as an own-funded, self-administered
   policy ledger — holds no funds, pays no gas, Decision 0/8/9 parity
-  only, NOT live native 0x53 sponsorship, organizer-gated funding not
-  performed, ABI mismatch disclosed; 6/6 boundary checks, consume
+  only, NOT live native 0x53 sponsorship for the ledger, ABI mismatch
+  disclosed (live native runs through the funded `GasPassNativeSponsor`:
+  organizer-funded 2026-12-13 (205 PROS locked, cap 10 gwei; live native type-`0x53` boundary+control proof, sender delta 0 both; locked 204.999772581 PROS after proof fees, wei-exact)); 6/6 boundary checks, consume
   0.02 -> 0.01985, settle(false) no refund; deviation (stop after
   deploy, one resume, no tx failed/resent) in
   `evidence/native-willpay-adapter/`. Combined A+B spend 0.002769227

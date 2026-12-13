@@ -36,10 +36,18 @@ no wallet/keys, honest PASS/FAIL).
 >   → Decision 0 (accept); `--quota-pros 0` → Decision 9 (reject). Sends nothing.
 > - **Reproduce claims offline:** `./judge-repro.sh` (fresh clone; honest PASS/FAIL).
 > - **Limits first:** `docs/LIMITATIONS.md` — what is *not* proven, stated plainly.
-> - **Native / organizer status (2026-12-13):** organizer reply received
->   2026-12-12; native sponsor `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`
->   deployed, SponsorRegistry cap 10 gwei, **locked balance 0, organizer
->   funding pending** — no live native type-`0x53` sponsorship is claimed.
+> - **Native / organizer status (2026-12-13, Track 1 live-funded):**
+>   organizer reply received 2026-12-12; sponsor source/bytecode review
+>   passed and **205 PROS locked** in SponsorRegistry for native sponsor
+>   `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` (cap 10 gwei, lock tx
+>   [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), block 34,574,573). Live native type-`0x53` proof through
+>   GasPass's own sponsor: boundary `run(0)` [`0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`](https://atlantic.pharosscan.xyz/tx/0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992) status 0,
+>   gasUsed 113,693; control `run(1)` [`0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`](https://atlantic.pharosscan.xyz/tx/0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af) status 1, gasUsed
+>   113,726; **sender balance delta 0 on both**; locked balance now
+>   **204.999772581 PROS** (= 205 − 0.000227419 proof fees, wei-exact);
+>   sender budgets back to 0 (fail-closed). Vault stays active until
+>   judging ends; remaining PROS then return to the Event Treasury
+>   `0xAD03fE9B8b61a5b8a840F092E993370e214cEC6B`. Detail: `docs/BOUNDARY_PROOF.md` §3.
 > - **Live UserOps:** op1–op5 via direct `EntryPoint.handleOps` (op1 failed
 >   AA95, disclosed; I1 wei-exact on the four successes) plus op6
 >   (2026-12-13) via a self-hosted loopback bundler, sender spent 0
@@ -111,9 +119,11 @@ v0.1.30 (`npm install gaspass-sdk`; API reference `sdk/API_REFERENCE.md`,
 voiceover + burned-in captions + subtitle track) states claims
 77/77, SDK 866/866, app 1,761, npm `gaspass-sdk` v0.1.30, op6 live
 bundler proof and the maximal QuotaEngine unit, and discloses the
-native sponsor deployed with registry cap 10 gwei, locked balance 0,
-organizer funding pending, and no public Atlantic bundler or external
-audit yet. Demo v8 (2:47, 167 s, recording counts at HEAD `23c0949`)
+native sponsor deployed with registry cap 10 gwei and — at recording
+time — locked balance 0, organizer funding pending (historical
+recording-time state, superseded 2026-12-13 evening by the 205 PROS
+organizer lock + live native proof in the judge box above), and no
+public Atlantic bundler or external audit yet. Demo v8 (2:47, 167 s, recording counts at HEAD `23c0949`)
 is superseded history. Script: `docs/DEMO_SCRIPT.md`. The hosted demo
 opens with live read-only Atlantic RPC reads (chain 688689; no wallet
 connect, signing, or transactions in the app); LIVE labels appear only
@@ -135,7 +145,7 @@ node scripts/willpay-preview-matrix.mjs   # willPay exact-edge previews (offline
 | Practical usefulness | Preflight CLI + SDK simulate/explain/reconcile; hosted LIVE dashboard with water-level/runway panel; demo v9 | `npm --prefix sdk run preflight -- --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02`; https://nsarosh.github.io/gaspass/ |
 | Boundary verification | ChallengeSponsor A/B + exact/+1-wei edges; op2–op5 I1 wei-exact; willPay preview matrix | `SUBMISSION_PROOF.md` (claim → evidence map); `evidence/claims.json` + `node scripts/verify-claims.mjs`; `docs/WILLPAY_PREVIEW_MATRIX.md` |
 | Independent reproducibility | One-command judge repro (incl. claims step), CI 6 jobs, Foundry 1,954 / SDK 866 / app 1,761 | `./judge-repro.sh`; CI badge above |
-| Honest limits | Native 0x53 own-sponsor NOT live-funded (ledger + sponsor deployed 2026-12-12 at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` with registry cap 10 gwei, locked balance 0, organizer funding pending); R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`; bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool; QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there | `docs/LIMITATIONS.md`; `docs/FAIRNESS_PARALLEL_SAFETY.md` |
+| Honest limits | Native 0x53 own-sponsor live-funded Track 1 (sponsor deployed 2026-12-12 at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`, registry cap 10 gwei, organizer-funded 2026-12-13 (205 PROS locked, cap 10 gwei; live native type-`0x53` boundary+control proof, sender delta 0 both; locked 204.999772581 PROS after proof fees, wei-exact); budgets 0 fail-closed, vault remainder returns to Event Treasury after judging; the older parity ledger remains parity-only); R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`; bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool; QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there | `docs/LIMITATIONS.md`; `docs/FAIRNESS_PARALLEL_SAFETY.md` |
 
 ## Evaluator paths — pick your time budget
 
@@ -417,7 +427,7 @@ extensions, labelled as such. "willPay" is GasPass terminology, not a
 published Pharos interface, and the adapter claims no official
 interface. It holds no funds and pays no gas — it is the policy gate a
 sponsor/relayer/preflight consults before submitting a type-`0x53`
-transaction. **Deployed 2026-12-11 (Option B): `GasPassWillPayPolicy` is deployed on Pharos Atlantic (688689) at `0x044636D5c9C8c1d8061FACBBa4722183f3242DfA` (deploy tx `0xec7dd2426b6024189063290e5fea39c63e149254ace9d0cb5289cb3557ebcb9c`, block 34,422,035, code 6,438 B) as an **own-funded, self-administered policy ledger**: its budgets are accounting units granted by its owner; the contract holds no funds and pays no gas. Boundary checks against it demonstrate Decision 0/8/9 **parity of policy behaviour** only. This does **not** claim live native type-0x53 sponsorship through GasPass: payer registration and locked-balance funding in SponsorRegistry are organizer-gated (~200 PROS water level); organizer reply received 2026-12-12, lifecycle sponsor `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` deployed with registry cap 10 gwei and locked balance 0, organizer funding pending (funding state UNKNOWN). ABI mismatch, stated plainly: our `checkPayment(address,address,bytes4,uint256,uint256) -> Decision` differs from ChallengeSponsor's `checkPayment(PaymentContext) -> (uint8,uint256,uint256)`; if the protocol calls the payer contract, this adapter as-is cannot answer. Full record: `evidence/native-willpay-adapter/`.**
+transaction. **Deployed 2026-12-11 (Option B): `GasPassWillPayPolicy` is deployed on Pharos Atlantic (688689) at `0x044636D5c9C8c1d8061FACBBa4722183f3242DfA` (deploy tx `0xec7dd2426b6024189063290e5fea39c63e149254ace9d0cb5289cb3557ebcb9c`, block 34,422,035, code 6,438 B) as an **own-funded, self-administered policy ledger**: its budgets are accounting units granted by its owner; the contract holds no funds and pays no gas. Boundary checks against it demonstrate Decision 0/8/9 **parity of policy behaviour** only. The ledger itself still claims no sponsorship; live native type-0x53 sponsorship runs through the separate lifecycle sponsor `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` (organizer reply received 2026-12-12; organizer-funded 2026-12-13 (205 PROS locked, cap 10 gwei; live native type-`0x53` boundary+control proof, sender delta 0 both; locked 204.999772581 PROS after proof fees, wei-exact); lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8)). ABI mismatch, stated plainly: our `checkPayment(address,address,bytes4,uint256,uint256) -> Decision` differs from ChallengeSponsor's `checkPayment(PaymentContext) -> (uint8,uint256,uint256)`; if the protocol calls the payer contract, this adapter as-is cannot answer. Full record: `evidence/native-willpay-adapter/`.**
 Boundary checks 6/6 matched prediction (Decision 0 exact-edge; 9
 over-edge, shortfall exactly 100,000 wei; 8 at gasLimit 300,001; 9
 zero-budget), and one consume (remaining 0.02 -> 0.01985) +
@@ -727,11 +737,11 @@ Reproduce: `python3 -m unittest discover -s detector/tests`,
 - **Native willPay adapter deployed as a policy ledger only**
   (`0x044636D5c9C8c1d8061FACBBa4722183f3242DfA`): holds no funds, pays
   no gas, Decision 0/8/9 parity only, no live native type-0x53
-  sponsorship claimed; organizer reply received 2026-12-12 and the
-  registration-ready sponsor `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`
-  deployed with registry cap 10 gwei and locked balance 0 — organizer
-  funding pending (funding state UNKNOWN), so live native sponsorship
-  remains unproven; the ABI differs from ChallengeSponsor's (see
+  sponsorship claimed for the ledger; organizer reply received
+  2026-12-12 and the registration-ready sponsor
+  `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` deployed with registry
+  cap 10 gwei, then organizer-funded 2026-12-13 (205 PROS locked, cap 10 gwei; live native type-`0x53` boundary+control proof, sender delta 0 both; locked 204.999772581 PROS after proof fees, wei-exact); the ledger's ABI differs from
+  ChallengeSponsor's (see
   `docs/NATIVE_WILLPAY_ADAPTER.md`,
   `evidence/native-willpay-adapter/`).
 - **Public repo live: https://github.com/Nsarosh/gaspass** (`main`, MIT; clean-clone gate
@@ -749,9 +759,11 @@ Reproduce: `python3 -m unittest discover -s detector/tests`,
   **19 Dec 2026 21:59 Asia/Dhaka** (guide campaign window ends 17 Dec;
   plan ready 15 Dec, submit 18 Dec with 19 Dec buffer); organizer reply
   received 2026-12-12 (cohort active, Track 1 lifecycle-sponsor path);
-  sponsor deployed and address + funding request sent the same day,
-  organizer funding pending (UNKNOWN); final registration/submission not
-  yet sent (`SUBMISSION_ROUTE_AND_READINESS.md`).
+  sponsor deployed and address + funding request sent the same day;
+  organizer funding landed 2026-12-13 (205 PROS locked, Track 1
+  live-funded, proof in judge box above); final proof-pack form must be
+  submitted before Dec 19 23:59 UTC+8 (21:59 Dhaka) and has not been
+  sent yet (`SUBMISSION_ROUTE_AND_READINESS.md`).
 
 Full list with sources: `SUBMISSION_README.md` ("Honest limitations").
 One-page version (limitation / impact / mitigation / why the submitted

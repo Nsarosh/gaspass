@@ -17,7 +17,10 @@ SDK 866/866, app 1,761/1,761), npm
 `gaspass-sdk` v0.1.30), the op6 self-hosted-bundler proof and the
 maximal QuotaEngine quota unit, and discloses the native sponsor
 deployed (registry cap 10 gwei, locked balance 0, organizer funding
-pending) with no public Atlantic bundler or external audit yet.
+pending — recording-time state, historical; superseded 2026-12-13
+evening by the 205 PROS organizer lock + live native proof,
+`docs/BOUNDARY_PROOF.md` §3) with no public Atlantic bundler or
+external audit yet.
 Cite v9. The superseded v8 (2:47, 167 s, 1080p60, captioned,
 synthesized sound, no voiceover; superseded v8 asset,
 20,607,678 bytes, sha256

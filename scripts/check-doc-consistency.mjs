@@ -5,14 +5,17 @@
  *   - README / docs/LIMITATIONS.md must cite the current sdk/package.json
  *     version, and any other `gaspass-sdk vX.Y.Z` mention must sit on a
  *     line explicitly marked historical/recording-time;
- *   - stale organizer-status phrases ("no reply", "funding was not
- *     performed", …) must not reappear — the organizer reply was
- *     received 2026-12-12 and funding is pending (UNKNOWN);
+ *   - stale organizer-status phrases ("no reply", "locked balance 0",
+ *     "funding pending", …) must not reappear as current state — the
+ *     organizer reply was received 2026-12-12 and 205 PROS were locked
+ *     2026-12-13 (live native proof executed); historical/recording-
+ *     time mentions must be labelled as such on the same line;
  *   - the README screenshot caption must be labelled HISTORICAL (with
  *     a capture date) or DEMO (sample data, dated/predates marker),
  *     never presented as current live state;
- *   - the 60-second judge box and the native sponsor address + funding
- *     UNKNOWN status must be present in README and LIMITATIONS.
+ *   - the 60-second judge box and the native sponsor address + funded
+ *     state (205 PROS locked, 204.999772581 after proof) must be
+ *     present in README and LIMITATIONS.
  *
  * Usage: node scripts/check-doc-consistency.mjs
  * Exit 0 = consistent; exit 1 = problems listed on stderr.
@@ -30,6 +33,12 @@ const STALE_PHRASES = [
   'funding not performed',
   'were not performed',
 ];
+// Pre-funding state phrases: allowed only on a line explicitly marked
+// historical/recording-time/superseded (e.g. demo v9 disclosure).
+const STALE_STATE_PHRASES = ['locked balance 0', 'funding pending', 'not live-funded'];
+const HISTORICAL_STATE_LINE = /historical|recording|superseded/i;
+export const LOCK_TX =
+  '0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8';
 const HISTORICAL_LINE = /historical|recording|demo v\d|197068b/i;
 
 /** Pure check over document texts; returns a list of problem strings. */
@@ -65,11 +74,25 @@ export function checkDocs({ readme, limitations, sdkVersion }) {
         problems.push(`${name}: stale organizer-status phrase "${phrase}" present`);
       }
     }
+    for (const line of text.split('\n')) {
+      const ll = line.toLowerCase();
+      for (const phrase of STALE_STATE_PHRASES) {
+        if (ll.includes(phrase) && !HISTORICAL_STATE_LINE.test(line)) {
+          problems.push(
+            `${name}: stale pre-funding phrase "${phrase}" on a line not ` +
+              `marked historical/recording/superseded: ${line.trim().slice(0, 100)}`,
+          );
+        }
+      }
+    }
     if (!text.includes(SPONSOR)) {
       problems.push(`${name}: native sponsor ${SPONSOR} not cited`);
     }
-    if (!/funding pending/i.test(text) || !text.includes('UNKNOWN')) {
-      problems.push(`${name}: organizer funding pending/UNKNOWN status missing`);
+    if (!text.includes('205 PROS') || !text.includes('204.999772581')) {
+      problems.push(`${name}: funded state (205 PROS locked / 204.999772581 after proof) missing`);
+    }
+    if (!lower.includes(LOCK_TX)) {
+      problems.push(`${name}: native lock tx ${LOCK_TX} missing`);
     }
     if (!/organizer reply received 2026-12-12/i.test(text)) {
       problems.push(`${name}: "organizer reply received 2026-12-12" status missing`);

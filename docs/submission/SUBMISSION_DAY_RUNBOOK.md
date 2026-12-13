@@ -12,7 +12,7 @@ kata evidence pack + `./judge-repro.sh` + preflight CLI + native
 willPay adapter (deployed parity-only policy ledger) + live target-call evidence all in repo (Option A+B, 2026-12-11).
 Binding deadline confirmed by owner 2026-12-11 ~19:55 Asia/Dhaka:
 **Sat 19 Dec 2026, 21:59 Asia/Dhaka**. Cohort_50 confirmed active 2026-12-12; Track 1 if funded
-else Track 2; final registration form not yet submitted. This runbook is executed only on submission day, after the
+Track 1 funded 2026-12-13; final proof-pack form due before Dec 19 23:59 UTC+8, not yet submitted. This runbook is executed only on submission day, after the
 owner's explicit final go. Revised target: **ready Tue 15 Dec; submit
 Fri 18 Dec 2026**, keeping Sat 19 Dec as buffer (see
 `DEADLINE_REGISTRATION_CHECKLIST.md`).
@@ -29,7 +29,7 @@ final go, (6) submit once, (7) post-submit verification + record.
       release URL above; hosted demo live; only re-verify both
       logged-out.)
 - [x] Organizer email SENT 2026-12-12 ~03:22 Asia/Dhaka to
-      code@pharos.xyz. Organizer reply RECEIVED 2026-12-12 (cohort_50 active; Track 1 path: wire SponsorRegistry lifecycle, deploy, set registry cap, verify, reply with address before 16 Dec 23:59 UTC+8). GasPassNativeSponsor deployed 2026-12-12 at 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3, cap 10 gwei set, source verified; address/funding-request reply email SENT 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); organizer funding/activation reply still pending, locked balance 0, no live native sponsorship claimed. Do not send PROS/PHRS or a follow-up
+      code@pharos.xyz. Organizer reply RECEIVED 2026-12-12 (cohort_50 active; Track 1 path: wire SponsorRegistry lifecycle, deploy, set registry cap, verify, reply with address before 16 Dec 23:59 UTC+8). GasPassNativeSponsor deployed 2026-12-12 at 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3, cap 10 gwei set, source verified; address/funding-request reply email SENT 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); organizer review passed and 205 PROS locked 2026-12-13 (lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), block 34,574,573); live native boundary+control proof executed, sender delta 0 both, locked 204.999772581 PROS wei-exact, budgets 0 fail-closed (Track 1 live-funded). Do not send PROS/PHRS or a follow-up
       without owner approval; re-check inbox before submission day
       and record any funding/activation reply verbatim in the log.
 - [ ] `FINAL_FORM_DRAFT.md` placeholders replaced with final values;

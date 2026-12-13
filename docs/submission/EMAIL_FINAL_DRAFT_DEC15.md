@@ -1,5 +1,8 @@
 # GasPass — Dec 15 Clarification Email, Final Draft (UNSENT)
 
+> **SUPERSEDED 2026-12-13 evening:** funding landed 2026-12-13; draft superseded, do not send as-is (205 PROS locked, live native proof executed, locked 204.999772581 PROS). Body kept as historical record.
+
+
 > ## ⛔ DEACTIVATED 2026-12-13 — DO NOT SEND
 >
 > This draft is **superseded and must not be sent**. It was written

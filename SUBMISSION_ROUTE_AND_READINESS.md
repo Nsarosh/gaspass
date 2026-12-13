@@ -27,10 +27,12 @@ confirmed on 2026-12-11 ~19:55 Asia/Dhaka that **19 Dec** is binding.
 21:59 Asia/Dhaka deadline. Submission still requires the owner's
 explicit final go after a live-form screenshot. The Dec 16 21:59
 Asia/Dhaka email cutoff is unchanged (decide by Dec 15;
-clarification-only draft ready and unsent — see
-`docs/submission/EMAIL_DECISION_BRIEF_DEC15.md`). Cohort_50 confirmed active by organizer 2026-12-12; Track 1 if
-organizer funding lands, else Track 2; final registration form
-not yet submitted.
+clarification-only draft superseded by funding — see
+`docs/submission/EMAIL_DECISION_BRIEF_DEC15.md`). Cohort_50 confirmed active by organizer 2026-12-12; **Track 1
+funded 2026-12-13 (205 PROS locked, live native proof)**; final
+proof-pack form not yet submitted (due before Dec 19 23:59 UTC+8,
+vault active until judging ends, remainder returns to Event
+Treasury).
 
 ## 2. Route / links
 

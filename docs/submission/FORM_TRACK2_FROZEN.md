@@ -1,4 +1,12 @@
-# GasPass — Form Variant, Track 2 (FROZEN 2026-12-13, NOT submitted)
+# GasPass — Form Variant, Track 2 (**SUPERSEDED 2026-12-13 evening — kept as history/fallback, NOT submitted**)
+
+> **Superseded:** organizer funding landed 2026-12-13 (205 PROS locked for
+> `GasPassNativeSponsor`, cap 10 gwei, live native boundary+control proof
+> executed, locked 204.999772581 PROS wei-exact). The primary variant is
+> now `FORM_TRACK1_FROZEN.md`. This Track 2 text is kept unchanged below
+> as the pre-funding historical variant; its "locked balance 0 / funding
+> pending" statements describe that earlier state, not current state.
+
 
 Track: **Preflight Guard / Monitor (SDK or CLI)**. This is the
 default variant. Use it unless the Track 1 condition in

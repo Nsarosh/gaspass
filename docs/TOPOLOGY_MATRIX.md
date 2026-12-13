@@ -40,7 +40,7 @@ Reading rules (do not generalise across rows):
 
 | Contract | Address | State |
 |---|---|---|
-| `GasPassNativeSponsor` (`ISponsor.willPay`) | `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` | Deployed 2026-12-12, SponsorRegistry cap 10 gwei, source verified; **locked balance 0, organizer funding pending (UNKNOWN)** — no live native type-`0x53` sponsorship claimed. Record: `deployments/native-sponsor.json`. |
+| `GasPassNativeSponsor` (`ISponsor.willPay`) | `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` | Deployed 2026-12-12, SponsorRegistry cap 10 gwei, source verified; **organizer-funded 2026-12-13 (205 PROS locked, cap 10 gwei; live native type-`0x53` boundary+control proof, sender delta 0 both; locked 204.999772581 PROS after proof fees, wei-exact)**. Record: `deployments/native-sponsor.json`; proof `docs/BOUNDARY_PROOF.md` §3. |
 | `GasPassWillPayPolicy` (parity ledger) | `0x044636D5c9C8c1d8061FACBBa4722183f3242DfA` | Deployed 2026-12-11; Decision 0/8/9 parity only, holds no funds, pays no gas, ABI differs from `ISponsor` (disclosed). Evidence: `evidence/native-willpay-adapter/`. |
 | `TrustRegistry` | — (not deployed) | Dormant; zero on-chain callers. Implemented-and-tested only. |
 | Timelock | — (not deployed) | No signers; single-operator interim disclosed (`LIMITATIONS.md` item 9). |

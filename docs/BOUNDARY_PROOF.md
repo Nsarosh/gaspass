@@ -62,8 +62,8 @@ contract at the wei edge, predicted before broadcast; an approved
 transaction keeps its quota reserve even when the target reverts;
 the sender paid nothing in both cases.
 **Does not prove:** anything about GasPass's own paymaster (that is
-§2), live native sponsorship through GasPass (§3), or behaviour at
-any other gas price, quota, or payer configuration.
+§2) or its own funded sponsor (§3 is that proof, separately), or
+behaviour at any other gas price, quota, or payer configuration.
 
 ## 2. I1 settlement identity — wei-exact across op2–op5
 
@@ -100,19 +100,47 @@ reconciler, never success.
 simulation, or correctness under configurations not exercised live
 (see [`LIMITATIONS.md`](LIMITATIONS.md) items 1, 3, 5, 13).
 
-## 3. Native sponsor — deployed, NOT funded (UNKNOWN)
+## 3. Native sponsor — organizer-funded, live type-`0x53` proof (Track 1)
 
 `GasPassNativeSponsor` is deployed at
 [`0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`](https://atlantic.pharosscan.xyz/address/0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3)
 (source verified, SponsorRegistry cap **10 gwei**, deploy cost
 0.003111988 PROS; `../evidence/native-sponsor-deploy/RESULT.md`).
-**Locked balance is 0 and organizer funding is pending — funding
-state UNKNOWN** until the locked balance is non-zero on-chain. No
-live native type-`0x53` sponsorship through GasPass is claimed; the
-deployed willPay ledger is Decision-parity evidence only
-([`LIMITATIONS.md`](LIMITATIONS.md) item 11). Re-check at review
-time with a SponsorRegistry read on any Atlantic RPC; if it is still
-0, this section is still the truth, whatever the demo shows.
+Organizer Code Cao confirmed the sponsor source/bytecode review
+passed and **205 PROS were locked** in SponsorRegistry for this
+sponsor on 2026-12-13 (lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), block 34,574,573).
+Conditions: final proof-pack form submitted before Dec 19 23:59
+UTC+8 (21:59 Dhaka); vault active until judging ends; remaining PROS
+then return to the Event Treasury `0xAD03fE9B8b61a5b8a840F092E993370e214cEC6B`.
+
+Live native proof through GasPass's own sponsor (type `0x53`, payer =
+`GasPassNativeSponsor`, target ReferenceApp, gasLimit 150,000 ×
+1 gwei, exact-edge sender budgets of 0.00015 PROS granted first):
+
+| | Boundary A `run(0)` | Control B `run(1)` |
+|---|---|---|
+| Tx | [`0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`](https://atlantic.pharosscan.xyz/tx/0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992) | [`0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`](https://atlantic.pharosscan.xyz/tx/0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af) |
+| Block / receipt status | 34,575,495 / **0** (approved, then reverted) | 34,575,506 / **1** |
+| gasUsed / fee | 113,693 / 113,693,000,000,000 wei | 113,726 / 113,726,000,000,000 wei |
+| Sender balance delta | **0 wei** | **0 wei** |
+| Locked-balance delta | −fee exactly (reserve kept on revert) | −fee exactly |
+
+Budget-grant tx (owner config, normal type-2, paid by wallet A):
+[`0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740`](https://atlantic.pharosscan.xyz/tx/0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740) (block 34,575,484, status 1). After the proof the locked
+balance is **204.999772581 PROS** (= 205 − 0.000227419 total proof
+fees, wei-exact), registry cap still 10 gwei, and both sender budgets
+are back to **0 (fail-closed)** — no residual sponsored-spend exposure
+is left open. The older deployed willPay ledger remains
+Decision-parity evidence only ([`LIMITATIONS.md`](LIMITATIONS.md)
+item 11). Re-check at review time with a SponsorRegistry
+`lockedBalanceOf` read on any Atlantic RPC.
+
+**Proves:** GasPass's own funded sponsor approves and pays for live
+native type-`0x53` transactions at the exact budget edge, keeps the
+reserve on revert, and charges the sender nothing.
+**Does not prove:** behaviour at other gas prices/targets/budgets,
+public-bundler availability, or production readiness (single-operator
+owner key, no external audit — [`LIMITATIONS.md`](LIMITATIONS.md)).
 
 ## What would falsify this page
 
@@ -121,6 +149,9 @@ time with a SponsorRegistry read on any Atlantic RPC; if it is still
 - `./judge-repro.sh` exits non-zero, or any step reports FAIL.
 - `node scripts/verify-claims.mjs` reports any fail — including the
   op2–op5 aggregate above.
-- Any surface in this repo claiming live native sponsorship, a
-  public bundler, an external audit, or a screen-reader session:
-  none of those exist ([`LIMITATIONS.md`](LIMITATIONS.md)).
+- SponsorRegistry `lockedBalanceOf` for the sponsor reading 0 (or a
+  value inconsistent with 204.999772581 PROS minus any later disclosed
+  sponsored fees), or either §3 tx showing sender delta ≠ 0.
+- Any surface in this repo claiming a public bundler, an external
+  audit, or a screen-reader session: none of those exist
+  ([`LIMITATIONS.md`](LIMITATIONS.md)).

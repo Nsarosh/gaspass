@@ -42,18 +42,20 @@ marked UNKNOWN rather than guessed.
 |---|---|---|
 | ERC-4337 depth | EntryPoint v0.7 paymaster units live on Atlantic; op1–op5 via direct `handleOps` (historical labels), op6 via live self-hosted loopback bundler 2026-12-13 (bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, sender spent 0; no public bundler, no ERC-7562/mempool), I1 wei-exact settlement; scoped-authorization enforcement live | Only 3 of 55 swept repos were ERC-4337 (2026-12-11); Dedek21/sponsorkit the closest comparable |
 | Boundary verification | ChallengeSponsor exact-edge / +1-wei behaviour predicted before broadcast; recorded Decision-parity cases re-runnable offline (`./judge-repro.sh`) | UNKNOWN — no competitor boundary-evidence pack verified from primary sources |
-| Native type-`0x53` sponsorship | **Not live-funded.** Ledger + lifecycle sponsor `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` deployed 2026-12-12, registry cap 10 gwei, locked balance 0, address + 210–220 PROS funding-request email sent 2026-12-12 22:42 Asia/Dhaka, organizer funding/activation reply pending (UNKNOWN) | Native-first entries (pharos-lanes, TriplePlayLabs, Guardian) are ahead here in our reading; Guardian's 205 PROS lock is on-chain-proven, its organizer-funded claim is unverified by us |
+| Native type-`0x53` sponsorship | **Live-funded Track 1 (2026-12-13).** Lifecycle sponsor `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` deployed 2026-12-12, registry cap 10 gwei; organizer review passed, 205 PROS locked (lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8)); live boundary+control proof sender-delta 0, locked 204.999772581 PROS wei-exact, budgets 0 fail-closed | Funding amount/cap is parity, not a differentiator: the same funder locked 205 PROS at cap 10 gwei for two other payers minutes earlier the same evening (identities UNKNOWN to us, not named); at that snapshot GasPass was the only one of the three with locked balance drawn down by live type-`0x53` traffic. Whether pharos-lanes / TriplePlayLabs / whopays / pharaday have a status-1 sponsored tx against a funded payer is UNKNOWN — Dec 16–17 re-check |
 | Distribution | npm `gaspass-sdk` v0.1.30 with preflight CLI (`npx gaspass-sdk`), hosted read-only live dashboard, demo video v8 | whopays most active in our tracking; pharaday pushed 2026-12-13 11:14 Asia/Dhaka and Investorquab/gasket 04:55 Asia/Dhaka (push metadata only, capability UNKNOWN); pharaday funding requested, not granted as last verified 2026-12-12 |
 | Honest limits | `docs/LIMITATIONS.md` one-pager; no public bundler, QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there, MED-1 bound accepted, no external audit, no screen-reader session | UNKNOWN for competitors — absence of a limitations page is not evidence of absence of limitations |
 
 ## Gaps we concede
 
-1. **Native live-funded proof** is our biggest boundary gap versus
-   native-first competitors. It is organizer-gated: reply received
-   2026-12-12 (cohort_50 active), sponsor deployed, funding-request
-   email sent 2026-12-12 22:42 Asia/Dhaka, funding/activation reply
-   pending (UNKNOWN). We do not
-   claim it until the locked balance is non-zero on-chain.
+1. **Native live-funded proof — CLOSED 2026-12-13** (historical gap
+   until that evening): reply received 2026-12-12 (cohort_50 active),
+   sponsor deployed, funding-request email sent 2026-12-12 22:42
+   Asia/Dhaka, organizer review passed, 205 PROS locked 2026-12-13,
+   live boundary+control proof executed (sender delta 0, locked
+   204.999772581 PROS wei-exact). Remaining native-side limits:
+   budgets 0 fail-closed until granted, single-operator owner key,
+   vault remainder returns to the Event Treasury after judging.
 2. **No public/production bundler** on Atlantic; `execute()`
    transport is live-proven only via our own self-hosted loopback
    shim (op6, 2026-12-13, bundle tx

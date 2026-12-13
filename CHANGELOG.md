@@ -1,5 +1,22 @@
 # CHANGELOG — GasPass
 
+## Native funding + live proof (2026-12-13 evening)
+
+- Organizer Code Cao: sponsor source/bytecode review passed, **205 PROS
+  locked** in SponsorRegistry for `GasPassNativeSponsor`
+  `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` (cap 10 gwei, lock tx
+  [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), block 34,574,573). Conditions: final proof-pack form
+  before Dec 19 23:59 UTC+8; vault active until judging ends;
+  remainder returns to Event Treasury `0xAD03fE9B8b61a5b8a840F092E993370e214cEC6B`.
+- Live native type-`0x53` proof: grant [`0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740`](https://atlantic.pharosscan.xyz/tx/0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740); boundary `run(0)`
+  [`0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`](https://atlantic.pharosscan.xyz/tx/0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992) status 0 gasUsed 113,693; control `run(1)` [`0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`](https://atlantic.pharosscan.xyz/tx/0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af) status 1
+  gasUsed 113,726; sender delta 0 both; locked 204.999772581 PROS
+  wei-exact; budgets back to 0 (fail-closed). Track 1 is primary;
+  Track 2 form variant superseded-but-kept. Docs truth-synced;
+  counts unchanged (claims 77/77, SDK 866/866, app 1,761/1,761,
+  Foundry 1,954, npm v0.1.30, demo v9 recording-time state labelled
+  historical).
+
 ## Improvement season (2026-12-13, branches season-s1-docs / season-s2-ui / season-s3-sdk)
 
 - S1 docs: demo-v9-current truth-sync across judge docs, form drafts

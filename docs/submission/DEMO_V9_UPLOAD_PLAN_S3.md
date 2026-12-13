@@ -1,5 +1,8 @@
 # Demo v9 — upload plan + link-update inventory (Sergeant 3, 2026-12-13)
 
+> **SUPERSEDED 2026-12-13 evening:** demo v9 uploaded; its funding-pending disclosure is recording-time historical, superseded 2026-12-13 evening (205 PROS locked, live native proof executed, locked 204.999772581 PROS). Body kept as historical record.
+
+
 **Status: PREPARED ONLY. NOT uploaded, NOT pushed, NOT merged.**
 This branch (`demo-v9-links-s3-20261213`, base `dbe081c`) must not be
 merged or pushed to `main` until the `demo-v9` GitHub Release exists

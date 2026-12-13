@@ -13,10 +13,10 @@ https://forms.gle/7hU3vY5B9r3NMEKi7; email requests by 16 Dec 21:59
 Asia/Dhaka to `code@pharos.xyz`). Guide shows campaign 7–17 Dec, now
 superseded for planning. **Plan: ready Tue 15 Dec, submit Fri 18 Dec
 with Sat 19 Dec buffer**, after final go + live-form screenshot.
-Cohort_50 confirmed active 2026-12-12; Track 1 if funded else Track 2; final registration form not yet submitted. Guide:
+Cohort_50 confirmed active 2026-12-12; **Track 1 funded 2026-12-13 (205 PROS locked, live native proof executed)**; final proof-pack form not yet submitted (due before Dec 19 23:59 UTC+8). Guide:
 https://daffy-helicona-72b.notion.site/Build-Gasless-on-Pharos-Developer-Challenge-42be6346f1e880538bc4d1da4389ca72?pvs=73.
 The form has not been
-submitted/registered. Organizer reply RECEIVED 2026-12-12 (cohort_50 active; Track 1 path: wire SponsorRegistry lifecycle, deploy, set registry cap, verify, reply with address before 16 Dec 23:59 UTC+8). GasPassNativeSponsor deployed 2026-12-12 at 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3, cap 10 gwei set, source verified; address/funding-request reply email SENT 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); organizer funding/activation reply still pending, locked balance 0, no live native sponsorship claimed. The owner-approved hosted demo
+submitted/registered. Organizer reply RECEIVED 2026-12-12 (cohort_50 active; Track 1 path: wire SponsorRegistry lifecycle, deploy, set registry cap, verify, reply with address before 16 Dec 23:59 UTC+8). GasPassNativeSponsor deployed 2026-12-12 at 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3, cap 10 gwei set, source verified; address/funding-request reply email SENT 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); organizer review passed and 205 PROS locked 2026-12-13 (lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), block 34,574,573); live native boundary+control proof executed, sender delta 0 both, locked 204.999772581 PROS wei-exact, budgets 0 fail-closed (Track 1 live-funded). The owner-approved hosted demo
 is live at https://nsarosh.github.io/gaspass/ (read-only, LIVE
 read-only default — see Live demo URL row); the
 owner-approved public push was completed and verified in Session 8

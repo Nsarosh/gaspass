@@ -1,5 +1,8 @@
 # GasPass — Dec 15 Email Decision Brief (UNSENT — do not send without owner approval)
 
+> **SUPERSEDED 2026-12-13 evening:** funding landed 2026-12-13; no Dec 15 clarification email needed on funding (205 PROS locked, live native proof executed, locked 204.999772581 PROS). Body kept as historical record.
+
+
 > ## ⛔ DEACTIVATED 2026-12-13 — DO NOT SEND
 >
 > This draft is **superseded and must not be sent**. It was written

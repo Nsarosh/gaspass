@@ -158,7 +158,7 @@ recount), the
 | Six live UserOps (op1–op5 direct `handleOps`, I1 wei-exact on the four successes; op6 via self-hosted bundler) + quota-unit proof op | README §"Deployment and live proof"; `evidence/full-stack-redeploy/HANDLEOPS_S2.md` (op5); `evidence/bundler-live/RESULT.md` (op6); `evidence/quota-redeploy/RESULT.md` | Validation → allowlist → reservation → real target execution → wei-exact settlement; bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool; QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there | Public bundler availability; ERC-7562 safe-mode; maximal enforcement on legacy units |
 | Scoped-authorization target/selector enforcement | `evidence/scoped-authorization-deploy/RESULT.md`; full-stack grant + op5 | A grant for target A does not authorize target B, live, on proof + full-stack units | Singleton/unit paymasters remain scope-blind (disclosed) |
 | R-23 stream bounds | `evidence/r23-closure/RESULT.md` | Closed on the latched closure unit only (streams ON there; op1 stream-settled I1, op2 pause-fallback debit exact) | Legacy/unlatched units retain the residual; streams stay OFF there |
-| Native willPay parity + lifecycle sponsor | `evidence/native-willpay-adapter/`; `evidence/native-sponsor-deploy/RESULT.md` | Decision 0/8/9 parity of the policy ledger; sponsor `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` deployed, registry cap 10 gwei, source verified | Live native sponsorship — locked balance 0, organizer funding pending (UNKNOWN) |
+| Native willPay parity + lifecycle sponsor | `evidence/native-willpay-adapter/`; `evidence/native-sponsor-deploy/RESULT.md` | Decision 0/8/9 parity of the policy ledger; sponsor `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` deployed, registry cap 10 gwei, source verified | Live native sponsorship — organizer-funded 2026-12-13 (205 PROS locked, cap 10 gwei; live native type-`0x53` boundary+control proof, sender delta 0 both; locked 204.999772581 PROS after proof fees, wei-exact); lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), boundary [`0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`](https://atlantic.pharosscan.xyz/tx/0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992), control [`0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`](https://atlantic.pharosscan.xyz/tx/0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af) |
 | Test suites + CI | `docs/QUICKSTART.md` §3; CI badge | The stated counts re-run green offline | Absence of bugs; no external audit exists |
 
 ### The I1 identity (the wei-exact claim, in one line)
@@ -242,9 +242,13 @@ submission to:
    the loopback shim (§11, op6). The shim is not Rundler/Alto
    (no mempool/ERC-7562 simulation, fixed-limit estimation);
    no public bundler exists for Atlantic.
-5. **Native sponsorship not live.** Sponsor deployed, cap set,
-   locked balance 0, organizer funding pending. Parity evidence
-   only; funding state UNKNOWN until funded on-chain.
+5. **Native sponsorship live-funded (Track 1), bounded.** Sponsor
+   deployed, cap 10 gwei, 205 PROS locked 2026-12-13, live
+   boundary+control proof sender-delta 0, locked 204.999772581 PROS
+   wei-exact; budgets back to 0 (fail-closed), single-operator owner
+   key, vault remainder returns to Event Treasury after judging.
+   Parity ledger remains parity evidence only. Proof:
+   `docs/BOUNDARY_PROOF.md` §3.
 6. **Detector feed is browser-local by default and bounded.**
    10,000-block in-browser `eth_getLogs` window, compact v2
    localStorage checkpoint (4,000-event/1.5M-char bound), UNKNOWN on

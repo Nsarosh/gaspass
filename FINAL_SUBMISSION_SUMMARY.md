@@ -11,13 +11,15 @@ for planning. **Plan: ready Tue 15 Dec, submit Fri 18 Dec with Sat
 Organizer reply received 2026-12-12 confirming cohort_50 is active
 and the Track 1 path (wire SponsorRegistry lifecycle, deploy, set
 registry cap, verify, email the address before 16 Dec 21:59
-Asia/Dhaka, else Track 2): `GasPassNativeSponsor` deployed
-2026-12-12 at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` (registry
-cap 10 gwei, source verified, locked balance 0) and the address +
-210–220 PROS funding-request email was sent 2026-12-12 22:42
-Asia/Dhaka; organizer funding/activation reply is still pending
-(funding state UNKNOWN, no live native sponsorship claimed). Final
-registration/submission has not been sent. No external audit is claimed.
+Asia/Dhaka): `GasPassNativeSponsor` deployed 2026-12-12 at
+`0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` (registry cap 10 gwei,
+source verified), address + 210–220 PROS funding-request email sent
+2026-12-12 22:42 Asia/Dhaka; organizer review passed and **205 PROS
+locked 2026-12-13** (lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8)); live native boundary+control
+proof executed, sender delta 0 both, locked 204.999772581 PROS
+wei-exact, budgets 0 fail-closed. Final proof-pack form has not been
+sent (due before Dec 19 23:59 UTC+8; vault active until judging ends,
+remainder returns to Event Treasury `0xAD03fE9B8b61a5b8a840F092E993370e214cEC6B`). No external audit is claimed.
 Detail: `SUBMISSION_ROUTE_AND_READINESS.md`, `SUBMISSION_README.md`,
 `EVIDENCE_PACK_INDEX.md`, `SUBMISSION_CHECKLIST.md`, `submission-bundle/`.
 
@@ -152,11 +154,10 @@ tx hashes (`SUBMISSION_ROUTE_AND_READINESS.md`).
 
 ## Exactly what remains before submission
 
-1. Await organizer funding/activation reply (cohort_50 confirmed
-   active 2026-12-12; sponsor deployed, funding-request email sent
-   2026-12-12 22:42 Asia/Dhaka, locked balance 0, funding UNKNOWN);
-   confirm final registration details + track with the owner
-   (binding deadline 19 Dec 2026, 21:59 Asia/Dhaka; submit 18 Dec).
+1. Organizer funding landed 2026-12-13 (205 PROS locked, Track 1
+   live-funded, proof executed); confirm final registration details
+   with the owner and submit the proof-pack form (binding deadline
+   Dec 19 23:59 UTC+8 = 21:59 Asia/Dhaka; submit 18 Dec).
    No further organizer email without owner approval.
 2. Differentiation delivered: policy simulation, receipt-reconciliation
    verifier, quota explainability, judge-first README/architecture/
