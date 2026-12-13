@@ -53,12 +53,12 @@ check('micro-label floor is 11px', css.includes('.env-label,.first-proof-grid dt
 
 /* Heading outline: judge checklist (h2) renders after the h1.
    Premium craft round: the checklist is secondary — collapsed in a
-   details block below the executive ledger / verified ops / proof
-   strip, never dominating the first screen. */
+   details block below the KPI row / ranked ops, never dominating
+   the first screen (tq-s2 deduplicated the old proof strip). */
 check('checklist not rendered by App before the screen h1', !app.includes('<JudgeChecklist'));
-check('checklist collapsed below the proof strip, after the h1',
-  overview.indexOf('<h1>Overview</h1>') < overview.indexOf('<FirstScreenProof') &&
-  overview.indexOf('<FirstScreenProof') < overview.indexOf('<JudgeChecklist') &&
+check('checklist collapsed below the fold, after the h1 (tq-s2: proof strip deduplicated into KPI/verdict)',
+  overview.indexOf('<h1>Overview</h1>') < overview.indexOf('tq-kpis') &&
+  overview.indexOf('tq-kpis') < overview.indexOf('<JudgeChecklist') &&
   overview.includes('premium-checklist'));
 
 /* Palette combobox semantics + Escape keeps focus in the field. */

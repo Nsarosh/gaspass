@@ -1,8 +1,10 @@
 /**
- * top1Overview.test.ts — Overview judge journey + hierarchy invariants.
- * Source-level: first viewport carries what/why, verdict, network/RPC
- * and the 2-minute journey; evidence kinds stay separated; I1 and
- * bytecode figures are computed/sourced, never hardcoded here.
+ * top1Overview.test.ts — Overview search-first explorer invariants
+ * (tq-s2 transform of the top1 judge-journey pins).
+ * Source-level: lookup hero + verdict strip + 4 KPI cards +
+ * chart/ranked-ops split lead; no poster type; each lead fact once
+ * (runway/bytecode in Key Ledgers); taxonomy + judge checklist below
+ * the fold; I1/bytecode figures computed/sourced, never hardcoded.
  *   node src/top1Overview.test.ts
  */
 import { readFileSync } from 'node:fs';
@@ -20,61 +22,102 @@ function check(name: string, cond: boolean): void {
 }
 
 const at = (needle: string) => overview.indexOf(needle);
+const count = (needle: string) => overview.split(needle).length - 1;
 
-/* First viewport: what + why + verdict + network/RPC + journey,
-   all before the executive ledger. */
-check('what GasPass does in hero', overview.includes('ERC-4337 gas-sponsorship infrastructure'));
-check('why sponsorship model matters in hero', overview.includes('Why the model matters'));
-check('network/RPC status in hero', overview.includes('top1-network') && overview.includes('RPC <strong>UNKNOWN</strong>'));
+/* Search-first order: lookup -> verdict -> KPIs -> split -> ledgers
+   -> taxonomy -> checklist. */
+check('order lookup < verdict < kpis < split < key-ledgers < taxonomy < checklist',
+  at('tq-lookup') > -1
+  && at('tq-lookup') < at('tq-verdict')
+  && at('tq-verdict') < at('tq-kpis')
+  && at('tq-kpis') < at('tq-split')
+  && at('tq-split') < at('id="key-ledgers"')
+  && at('id="key-ledgers"') < at('top1-taxonomy')
+  && at('top1-taxonomy') < at('<JudgeChecklist'));
+check('no poster hero / FirstScreenProof duplicate',
+  !overview.includes('premium-overview') && !overview.includes('FirstScreenProof')
+  && !overview.includes('display-title') && !overview.includes('hero-figure'));
+check('what GasPass does in scope line', overview.includes('ERC-4337 gas-sponsorship infrastructure'));
+check('why sponsorship model matters in scope line', overview.includes('Why the model matters'));
+check('network/RPC status in lookup head', overview.includes('tq-network') && overview.includes('RPC <strong>UNKNOWN</strong>'));
 check('demo RPC never claimed connected', overview.includes('demo mode attempts no connection'));
-check('2-minute journey in hero before exec ledger',
-  at('top1-journey') > -1 && at('top1-journey') < at('premium-exec'));
-check('journey reuses JUDGE_STEPS', overview.includes('JUDGE_STEPS.map'));
-check('journey states not-proven boundary', overview.includes('does <em>not</em> prove'));
 
-/* Hierarchy: primary budget/deposit, secondary ops/I1, tertiary
-   runway/bytecode; explicit total/spent/reserved trio. */
-check('tiered ledger', overview.includes('top1-ledger')
-  && overview.includes('top1-tier-primary')
-  && overview.includes('top1-tier-secondary')
-  && overview.includes('top1-tier-tertiary'));
-check('budget trio total/spent/reserved', overview.includes('top1-trio')
+/* Lookup is real routing, not a fake search: hash -> explorer
+   prefill (same key as global search), screen name -> hash route
+   from the same NAV_ITEMS/ROUTE_TITLES data, address -> honest
+   pointer to the query bar. */
+check('lookup hash uses global-search prefill key',
+  overview.includes("sessionStorage.setItem('gaspass-tx-hash-prefill', hash)")
+  && overview.includes("window.location.hash = '#/transactions'"));
+check('lookup screens reuse NAV_ITEMS/ROUTE_TITLES',
+  overview.includes("import { NAV_ITEMS, ROUTE_TITLES } from '../components/Layout';"));
+check('lookup address is not fake-searched',
+  overview.includes('policy/user inspection uses the query bar above'));
+check('three shortcut chips', overview.includes('href="#/proof">Proof &amp; Verification</a>')
+  && overview.includes('href="#/policies">Policies</a>')
+  && overview.includes('href="#/transactions">Transactions</a>'));
+
+/* Verdict strip: posture + streams + freshness, one strip. */
+check('verdict strip carries streams state honestly',
+  overview.includes('Streams OFF — base-quota settlement only')
+  && overview.includes("'Streams UNKNOWN'"));
+
+/* KPI row: exactly the four lead facts, sourced; runway/bytecode
+   moved to Key Ledgers (below the KPI row, stated once). */
+for (const label of ['Available to queried user', 'EntryPoint deposit', 'Verified UserOps', 'I1 identity']) {
+  check(`KPI ${label}`, overview.includes(label));
+}
+check('four KPI cards', count('className={`tq-kpi') + count('className="tq-kpi"') === 4);
+check('source tags on KPIs', overview.includes('LIVE READ') && overview.includes('DEMO SAMPLE')
+  && overview.includes('VERIFIED RECORD') && overview.includes('COMPUTED'));
+check('budget trio total/spent/reserved', overview.includes('tq-trio')
   && overview.includes('<dt>Total budget</dt>')
   && overview.includes('<dt>Spent</dt>')
   && overview.includes('<dt>Reserved (queried user)</dt>'));
-check('EntryPoint deposit labelled as such', overview.includes('EntryPoint deposit'));
-check('runway labelled estimate', overview.includes('Runway (estimate)'));
-check('bytecode from CONTRACT_SIZES, not hardcoded',
-  overview.includes('CONTRACT_SIZES.livePaymaster')
+check('runway in Key Ledgers, labelled estimate',
+  at('Runway (estimate)') > at('id="key-ledgers"'));
+check('bytecode in Key Ledgers from CONTRACT_SIZES, not hardcoded',
+  at('Paymaster bytecode') > at('id="key-ledgers"')
+  && overview.includes('CONTRACT_SIZES.livePaymaster')
   && overview.includes('CONTRACT_SIZES.eip170Limit')
   && !overview.includes('23,520'));
+check('deposit not duplicated as sponsor-balance card',
+  !overview.includes('Sponsor balance (EntryPoint deposit)'));
 check('I1 equation exact units, computed',
   overview.includes('Realised {formatGwei(liveTotals.realisedGwei)}')
   && overview.includes('Unspent {formatGwei(liveTotals.unspentGwei)}')
   && overview.includes('Settled {formatGwei(liveTotals.settledGwei)}')
   && overview.includes('formatWeiExact(gweiToWei(liveTotals.settledGwei))'));
 
-/* Taxonomy separation + discoverable checklist order:
-   exec -> taxonomy -> proof strip -> checklist -> verified ops. */
+/* Chart + ranked ops: settled chart (record, op1 no bar) and the
+   ranked table state the ranking basis; exact values in the
+   chart table view. */
+check('settled chart with unit toggle', overview.includes('Settled gas by verified UserOp')
+  && overview.includes("label: 'gwei'") && overview.includes("label: 'PHRS'"));
+check('op1 gets no bar, never a zero bar', overview.includes('no settlement, no bar'));
+check('ranked ops caption states basis', overview.includes('Ranked by settled gas, descending'));
+check('verified-ops anchor kept on ranked table', overview.includes('id="verified-ops"'));
+
+/* Taxonomy separation + checklist below the fold, journey inside it. */
 for (const kind of ['Implemented', 'Verified', 'Historical', 'Unavailable', 'Limited']) {
   check(`taxonomy kind ${kind}`, overview.includes(`<span className="top1-kind">${kind}</span>`));
 }
-check('order exec < taxonomy < proof < checklist < verified ops',
-  at('premium-exec') < at('top1-taxonomy')
-  && at('top1-taxonomy') < at('<FirstScreenProof')
-  && at('<FirstScreenProof') < at('<JudgeChecklist')
-  && at('<JudgeChecklist') < at('id="verified-ops"'));
-check('limitations visible in exec warnings', overview.includes('premium-warnings')
-  && overview.includes('QuotaEngine advisory-only'));
-check('UNKNOWN preserved', overview.includes("'UNKNOWN'") || overview.includes('>UNKNOWN<') || overview.includes('UNKNOWN —'));
+check('journey inside checklist, reuses JUDGE_STEPS',
+  at('tq-journey') > at('id="judge-checklist"') && overview.includes('JUDGE_STEPS.map'));
+check('journey states not-proven boundary', overview.includes('does <em>not</em> prove'));
+check('UNKNOWN preserved, never zero-filled',
+  overview.includes("'UNKNOWN'") && overview.includes('Streams UNKNOWN'));
+check('daily spend cell is exact, not float-rounded',
+  overview.includes('{formatWeiShort(p.spentWei)}') && !overview.includes('phrs(p.spentWei).toFixed(4)'));
 
 /* Scoped CSS: responsive + focus, no new palette values. */
-const top1Css = css.slice(css.indexOf('top1-s1 Overview'));
-check('top1 css present', top1Css.length > 500);
-check('top1 focus-visible states', top1Css.includes(':focus-visible'));
-check('top1 responsive breakpoints', top1Css.includes('@media(max-width:760px)')
-  && top1Css.includes('@media(max-width:620px)'));
-check('top1 css introduces no hex colours', !/#[0-9a-fA-F]{3,8}\b/.test(top1Css));
+const tqCss = css.slice(css.indexOf('tq-s2 Overview'));
+check('tq css present', tqCss.length > 500);
+check('tq focus-visible states', tqCss.includes(':focus-visible'));
+check('tq responsive breakpoints', tqCss.includes('@media(max-width:760px)')
+  && tqCss.includes('@media(max-width:620px)'));
+check('tq css introduces no hex colours', !/#[0-9a-fA-F]{3,8}\b/.test(tqCss));
+check('tq css no gradients', !/gradient\(/.test(tqCss));
 
 console.log(`top1Overview: ${passed} passed, ${failed} failed`);
 for (const f of failures) console.log(f);
