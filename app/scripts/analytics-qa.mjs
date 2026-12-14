@@ -125,7 +125,7 @@ async function load({ source, rpc = null, width, height, mobile = false, waitMs 
   await cdp('Emulation.setDeviceMetricsOverride',
     { width, height, deviceScaleFactor: 1, mobile });
   const preset = `try{localStorage.setItem('gaspass-data-source','${source}');`
-    + `localStorage.setItem('gaspass-theme','dark');`
+    + `localStorage.setItem('gaspass-theme','light');`
     + (rpc ? `localStorage.setItem('gaspass-rpc-url','${rpc}');` : `localStorage.removeItem('gaspass-rpc-url');`)
     + '}catch(e){}';
   const { identifier } = await cdp('Page.addScriptToEvaluateOnNewDocument', { source: preset });

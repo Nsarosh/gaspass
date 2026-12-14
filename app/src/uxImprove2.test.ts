@@ -137,7 +137,7 @@ check('summaries are keyboard-focus visible',
 
 /* ---- audit coverage locks ---- */
 check('a11y audit covers 360px', audit.includes("name: 'mobile360', width: 360"));
-check('a11y audit can run the light theme', audit.includes("process.argv.includes('--light')"));
+check('a11y audit defaults to the royal/white light theme', audit.includes("const theme = 'light';"));
 check('a11y audit covers the honest 404 route', audit.includes("'bogus-route'"));
 
 /* ---- live error states (improve2 S2 live audit) ---- */
