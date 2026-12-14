@@ -76,7 +76,13 @@ export function PolicyOptimizer({ adapter, query, refreshTick }: ScreenProps) {
       : { kind: 'onchain', detail: 'policy/budget/quota reads this refresh' };
   const estimateProv: Provenance = { kind: 'estimate', detail: 'run-rate derivation — not a measurement' };
   const [savedDraft, setSavedDraft] = useState<SavedDraft | null>(() => loadDraft());
-  const [rejected, setRejected] = useState(false);
+  // Rejection is per inspected policy + environment (bughunt S2):
+  // rejecting policy A's recommendations must not disable Apply for
+  // policy B with a false "Rejected" note.
+  const ctxKey = `${adapter.source}:${query.policyId ?? ''}:${query.user ?? ''}`;
+  const [rejectedKey, setRejectedKey] = useState<string | null>(null);
+  const rejected = rejectedKey === ctxKey;
+  const setRejected = (v: boolean) => setRejectedKey(v ? ctxKey : null);
 
   const analysis = useMemo(() => {
     if (!policy.data || !budget.data || !quota.data || !series.data) return null;
@@ -392,7 +398,14 @@ export function PolicyOptimizer({ adapter, query, refreshTick }: ScreenProps) {
             {savedDraft ? (
               <div>
                 <h2 style={{ fontSize: 13, marginBottom: 8 }}>
-                  Saved local draft <Badge tone="demo">DEMO-ONLY DRAFT — NOT ON-CHAIN</Badge>
+                  Saved local draft{' '}
+                  <Badge tone={savedDraft.source === 'demo' ? 'demo' : 'warning'}>
+                    {savedDraft.source === 'demo'
+                      ? 'DEMO-DERIVED DRAFT — NOT ON-CHAIN'
+                      : savedDraft.source === 'live'
+                        ? 'LIVE-READS DRAFT — NOT ON-CHAIN'
+                        : 'LOCAL DRAFT (SOURCE UNRECORDED) — NOT ON-CHAIN'}
+                  </Badge>
                 </h2>
                 <p className="secondary" style={{ fontSize: 13 }}>
                   Saved {new Date(savedDraft.savedAt).toISOString().replace('T', ' ').replace(/\.\d+Z$/, ' UTC')} for

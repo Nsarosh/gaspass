@@ -23,6 +23,7 @@
  *   2026-12-11 ~04:04 Dhaka), not a live feed — its date/age is shown.
  *   The browser-local detector feed (Sponsor/AI Intelligence only)
  *   does not refresh this evidence record. */
+import { copyText } from '../clipboard';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   LIVE_ADDRESSES,
@@ -145,10 +146,9 @@ export function ProofVerification() {
     );
   };
   const copyTabLink = () => {
-    void navigator.clipboard
-      .writeText(proofShareUrl(window.location.href, tab))
-      .then(() => push('success', `Link to the “${tab}” proof tab copied.`))
-      .catch(() => push('error', 'Copy failed — copy the address bar URL instead.'));
+    void copyText(proofShareUrl(window.location.href, tab)).then((ok) =>
+      push(ok ? 'success' : 'error', ok ? `Link to the “${tab}” proof tab copied.` : 'Copy failed — copy the address bar URL instead.'),
+    );
   };
   const [decisionFilter, setDecisionFilter] = useState<string>('all');
   const snap = useMemo(() => snapshotPosture(), []);

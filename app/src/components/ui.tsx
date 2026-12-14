@@ -14,6 +14,7 @@ import {
 import type { AdapterError } from '../adapter';
 import type { Provenance, ProvenanceKind } from '../trust';
 import { ProvenanceLine, SourceTag } from './TrustStatus';
+import { copyText } from '../clipboard';
 
 export type { Provenance, ProvenanceKind } from '../trust';
 export { ProvenanceLine, SourceTag } from './TrustStatus';
@@ -274,18 +275,21 @@ export function Tooltip({ text, children }: { text: string; children?: ReactNode
 export function CopyButton({ value, label = 'Copy' }: { value: string; label?: string }) {
   const { push } = useToast();
   const [copied, setCopied] = useState(false);
+  // A new value was never copied: reset the check instead of letting
+  // "Copied" ride onto a different address/hash (bughunt S2).
+  useEffect(() => { setCopied(false); }, [value]);
   return (
     <button
       type="button"
       className="btn sm ghost"
       title={`${label}: ${value}`}
       onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(value);
+        const ok = await copyText(value);
+        if (ok) {
           setCopied(true);
           push('success', 'Copied to clipboard.');
           window.setTimeout(() => setCopied(false), 1500);
-        } catch {
+        } else {
           push('error', 'Copy failed — clipboard unavailable.');
         }
       }}
@@ -897,6 +901,7 @@ export class ErrorBoundary extends Component<
 export function CodeBlock({ code, label }: { code: string; label?: string }) {
   const { push } = useToast();
   const [copied, setCopied] = useState(false);
+  useEffect(() => { setCopied(false); }, [code]);
   return (
     <div className="code-block">
       <div className="code-block-head">
@@ -905,12 +910,12 @@ export function CodeBlock({ code, label }: { code: string; label?: string }) {
           type="button"
           className="btn sm ghost"
           onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(code);
+            const ok = await copyText(code);
+            if (ok) {
               setCopied(true);
               push('success', 'Code copied to clipboard.');
               window.setTimeout(() => setCopied(false), 1500);
-            } catch {
+            } else {
               push('error', 'Copy failed — clipboard unavailable.');
             }
           }}

@@ -285,6 +285,25 @@ export function SponsorIntelligence({ adapter, query, refreshTick }: ScreenProps
                   <option value="rejected">Rejected only</option>
                 </select>
               </div>
+              {(() => {
+                const filteredHistory = intel.data.history.items.filter(
+                  (t) => historyFilter === 'all' || (historyFilter === 'included' ? t.status === 'included' : t.status !== 'included'),
+                );
+                return (
+                  <>
+                    <p className="secondary text-125" role="status">
+                      {filteredHistory.length} of {intel.data.history.items.length} history row(s) match
+                      {filteredHistory.length > 5 ? ' — showing the first 5' : ''}.
+                    </p>
+                    {filteredHistory.length === 0 ? (
+                      <EmptyState
+                        title="No history rows match this filter"
+                        body="No sponsorship in the loaded history has this status. Pick a different status filter — an empty result is not evidence that nothing happened outside the loaded window."
+                      />
+                    ) : null}
+                  </>
+                );
+              })()}
               <ul className="list-plain">
                 {intel.data.history.items
                   .filter((t) => historyFilter === 'all' || (historyFilter === 'included' ? t.status === 'included' : t.status !== 'included'))

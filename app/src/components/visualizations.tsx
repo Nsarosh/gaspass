@@ -56,8 +56,13 @@ export function ActivityTimeline({
     <div>
       {sortable && items.length > 1 ? (
         <div className="row-flex" style={{ justifyContent: 'flex-end', marginBottom: 8 }}>
-          <button type="button" className="btn sm" aria-pressed={!newestFirst} onClick={() => setNewestFirst((v) => !v)}>
-            {newestFirst ? 'Newest first' : 'Oldest first'}
+          <button
+            type="button"
+            className="btn sm"
+            aria-label={`Sort order: ${newestFirst ? 'newest first' : 'oldest first'}. Activate to show ${newestFirst ? 'oldest first' : 'newest first'}.`}
+            onClick={() => setNewestFirst((v) => !v)}
+          >
+            {newestFirst ? 'Newest first' : 'Oldest first'} ⇅
           </button>
         </div>
       ) : null}

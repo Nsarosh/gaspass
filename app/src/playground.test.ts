@@ -22,10 +22,15 @@ import {
   formatPhrs,
   optimizerSim,
   parsePhrsToWei,
+  parsePlaygroundNumbers,
+  shellQuote,
   simulatePaymasterRpc,
   type PgRequestInput,
   type PgServiceConfig,
 } from './playground.ts';
+import { policyDraftChanges, stageTrustTarget, validatePolicyDraft } from './controls.ts';
+import { copyText } from './clipboard.ts';
+import { readFileSync } from 'node:fs';
 
 let passed = 0, failed = 0;
 const check = (n: string, c: boolean) => { if (c) passed++; else { failed++; console.log('FAIL', n); } };
@@ -254,6 +259,68 @@ check('optimizerSim never recommends negative caps', optimizerSim({
 check('forecastSim negative mean cost is no-burn, not negative burn', forecastSim({
   depositWei: 10n ** 18n, opsPerDay: 10, meanCostPerOpWei: -5n, growthBpsPerDay: 0, horizonDays: 30,
 }).dailyBurnWei >= 0n);
+
+/* --- bughunt S2 (2026-12-14): controls validation --- */
+// Playground numeric fields: out-of-range is an error, never a clamp.
+check('S2 pg numbers valid baseline', parsePlaygroundNumbers({ opsPerDay: '120', growthPct: '5', horizon: '30', users: '40' }).ok);
+check('S2 pg horizon 1000 rejected (was silently 365)', !parsePlaygroundNumbers({ opsPerDay: '1', growthPct: '0', horizon: '1000', users: '1' }).ok);
+check('S2 pg negative ops rejected (was no-burn labelled -5)', !parsePlaygroundNumbers({ opsPerDay: '-5', growthPct: '0', horizon: '30', users: '1' }).ok);
+check('S2 pg empty horizon rejected (was silently 30)', !parsePlaygroundNumbers({ opsPerDay: '1', growthPct: '0', horizon: '', users: '1' }).ok);
+check('S2 pg fractional ops rejected (was floored)', !parsePlaygroundNumbers({ opsPerDay: '1.9', growthPct: '0', horizon: '30', users: '1' }).ok);
+check('S2 pg growth 200% rejected (was clamped to 100)', !parsePlaygroundNumbers({ opsPerDay: '1', growthPct: '200', horizon: '30', users: '1' }).ok);
+check('S2 pg growth -90..100 bounds accepted', parsePlaygroundNumbers({ opsPerDay: '0', growthPct: '-90', horizon: '365', users: '1' }).ok
+  && parsePlaygroundNumbers({ opsPerDay: '0', growthPct: '100', horizon: '1', users: '1' }).ok);
+check('S2 pg users 0 rejected (was silently 1)', !parsePlaygroundNumbers({ opsPerDay: '1', growthPct: '0', horizon: '30', users: '0' }).ok);
+check('S2 pg every forecast preset passes validation', PG_FORECAST_PRESETS.every((p) => parsePlaygroundNumbers(p.fields).ok));
+// Curl snippet shell-quoting: typed quote/semicolon stays one argument.
+check('S2 shellQuote escapes single quote', shellQuote("a'b") === `'a'\\''b'`);
+check('S2 curl snippet quotes url and body', (() => {
+  const out = buildCurlSnippet('https://x.example/a b; rm -rf ~', { method: "x'; evil; echo '" });
+  return out.includes(`curl -s 'https://x.example/a b; rm -rf ~'`) && !out.includes(`-d '{"method":"x';`);
+})());
+// Policy draft validation: BigInt('')/hex/sign no longer pass.
+const goodDraft = { maxGasPerTx: '150000', maxSpendPerTx: '0.5', dailySpendLimit: '1', dailyTxLimit: '10', status: 'ACTIVE' };
+check('S2 policy draft valid baseline', validatePolicyDraft(goodDraft) === null);
+check('S2 policy draft empty gas rejected (BigInt("")===0n trap)', validatePolicyDraft({ ...goodDraft, maxGasPerTx: '' }) !== null);
+check('S2 policy draft hex gas rejected (BigInt("0x10")===16n trap)', validatePolicyDraft({ ...goodDraft, maxGasPerTx: '0x10' }) !== null);
+check('S2 policy draft signed/spaced gas rejected', validatePolicyDraft({ ...goodDraft, maxGasPerTx: '+5' }) !== null
+  && validatePolicyDraft({ ...goodDraft, maxGasPerTx: ' 5 ' }) !== null);
+check('S2 policy draft negative/exponent PHRS rejected', validatePolicyDraft({ ...goodDraft, maxSpendPerTx: '-1' }) !== null
+  && validatePolicyDraft({ ...goodDraft, dailySpendLimit: '1e3' }) !== null);
+check('S2 policy draft >18dp PHRS rejected, .5 accepted', validatePolicyDraft({ ...goodDraft, maxSpendPerTx: '0.1234567890123456789' }) !== null
+  && validatePolicyDraft({ ...goodDraft, maxSpendPerTx: '.5' }) === null);
+check('S2 policy draft bad status rejected', validatePolicyDraft({ ...goodDraft, status: 'active' }) !== null);
+check('S2 policy draft respelling is not a change', policyDraftChanges(goodDraft, { ...goodDraft, maxSpendPerTx: '0.50', maxGasPerTx: '0150000' }).length === 0);
+check('S2 policy draft real change detected', policyDraftChanges(goodDraft, { ...goodDraft, dailyTxLimit: '11' }).length === 1);
+// Trust staging: checksum, case-duplicate, allow+deny conflict.
+const ADDR = '0x715e18f252CBC78b4855a0b01e6E7AEC648fBDDa';
+check('S2 trust stage valid address', stageTrustTarget({ allow: [], deny: [] }, 'allow', ADDR).ok);
+check('S2 trust stage bad checksum rejected', !stageTrustTarget({ allow: [], deny: [] }, 'allow', '0x715e18f252cBC78b4855a0b01e6E7AEC648fBDDa').ok);
+check('S2 trust stage case-variant duplicate rejected', !stageTrustTarget({ allow: [ADDR], deny: [] }, 'allow', ADDR.toLowerCase()).ok);
+check('S2 trust stage moves off other list', (() => {
+  const r = stageTrustTarget({ allow: [ADDR], deny: [] }, 'deny', ADDR.toLowerCase());
+  return r.ok && r.movedFromOther && r.draft.allow.length === 0 && r.draft.deny.length === 1;
+})());
+// Clipboard guard: undefined clipboard resolves false, never throws.
+check('S2 copyText no clipboard -> false', await copyText('x', {}) === false);
+check('S2 copyText rejecting clipboard -> false', await copyText('x', { clipboard: { writeText: () => Promise.reject(new Error('denied')) } }) === false);
+check('S2 copyText working clipboard -> true', await copyText('x', { clipboard: { writeText: () => Promise.resolve() } }) === true);
+// Source pins for the stale-state fixes (keyed by policy+environment).
+const srcOf = (f: string) => readFileSync(new URL(f, import.meta.url), 'utf8');
+check('S2 Policies draft keyed to policy', srcOf('./screens/Policies.tsx').includes('draftState?.key === draftKey'));
+check('S2 Trust draft keyed to policy', srcOf('./screens/Trust.tsx').includes('draftState?.key === draftKey'));
+check('S2 Tx selected/lookup keyed + race guard', srcOf('./screens/TransactionExplorer.tsx').includes('lookupSeq')
+  && srcOf('./screens/TransactionExplorer.tsx').includes('selectedState?.key === ctxKey'));
+check('S2 Reservations/Security selected keyed', srcOf('./screens/Reservations.tsx').includes('selectedState?.key === ctxKey')
+  && srcOf('./screens/SecurityCenter.tsx').includes('selectedState?.key === ctxKey'));
+check('S2 Optimizer rejection keyed, badge source-aware', srcOf('./screens/PolicyOptimizer.tsx').includes('rejectedKey === ctxKey')
+  && !srcOf('./screens/PolicyOptimizer.tsx').includes('DEMO-ONLY DRAFT'));
+check('S2 global search placeholder does not promise policy/address search',
+  !srcOf('./components/Layout.tsx').includes('Search UserOp, tx, policy, address, screen'));
+check('S2 no direct navigator.clipboard outside clipboard.ts',
+  ['./components/Layout.tsx', './components/VerifyAllPanel.tsx', './components/ui.tsx', './screens/ProofVerification.tsx']
+    .every((f) => !srcOf(f).includes('navigator.clipboard')));
+
 
 console.log(`playground: ${passed} passed, ${failed} failed`);
 if (failed) throw new Error(failed + ' playground test(s) failed');

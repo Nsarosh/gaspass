@@ -672,6 +672,7 @@ export function AiIntelligence({ adapter, query, refreshTick }: ScreenProps) {
           {/* ---- Copilot ---- */}
           <div className="section-gap">
             <CopilotPanel
+              key={`${adapter.source}:${query.policyId ?? ''}:${query.user ?? ''}`}
               context={ctx}
               contextLoading={loaded.loading}
               contextError={

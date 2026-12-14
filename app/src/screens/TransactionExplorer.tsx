@@ -8,7 +8,7 @@
  * illustrative DEMO values; live lookups report null for validation /
  * postOp gas because the split is not observable from EntryPoint logs
  * (see the adapter's GAS_NOT_OBSERVABLE note). */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { isHex } from 'viem';
 import { NoQueryError, useLoad } from '../hooks';
 import type { TransactionRecord, TransactionStatus } from '../adapter';
@@ -266,7 +266,27 @@ export function TransactionExplorer({ adapter, query, refreshTick }: ScreenProps
   const [page, setPage] = useState(0);
   const [unit, setUnit] = useAmountUnit();
   const txCols = usePersistedColumns('transactions', TX_COLUMNS);
-  const [selected, setSelected] = useState<TransactionRecord | null>(null);
+  // Selected row / lookup result are keyed to the inspected policy +
+  // environment (bughunt S2): a row selected under policy A must not
+  // stay open under policy B's heading after a query-bar edit.
+  const ctxKey = `${adapter.source}:${query.policyId ?? ''}`;
+  const [selectedState, setSelectedState] = useState<{ key: string; record: TransactionRecord } | null>(null);
+  const selected = selectedState?.key === ctxKey ? selectedState.record : null;
+  const setSelected = (r: TransactionRecord | null) =>
+    setSelectedState(r === null ? null : { key: ctxKey, record: r });
+  const [lookupStateRaw, setLookupStateRaw] = useState<{
+    key: string;
+    state: 'idle' | 'loading' | 'done' | 'error' | 'not-found';
+    record: TransactionRecord | null;
+    error: string | null;
+    hash: string;
+  }>({ key: '', state: 'idle', record: null, error: null, hash: '' });
+  const lookupState = lookupStateRaw.key === ctxKey ? lookupStateRaw.state : 'idle';
+  const lookup = lookupStateRaw.key === ctxKey ? lookupStateRaw.record : null;
+  const lookupError = lookupStateRaw.key === ctxKey ? lookupStateRaw.error : null;
+  // Monotonic lookup sequence: a slower earlier lookup must never
+  // overwrite a newer one's result (bughunt S2 race).
+  const lookupSeq = useRef(0);
   const [hashInput, setHashInput] = useState('');
   const [hashError, setHashError] = useState<string | null>(null);
   // Prefill from the global search or an Overview "Look up by hash" link
@@ -274,19 +294,28 @@ export function TransactionExplorer({ adapter, query, refreshTick }: ScreenProps
   // only when the user presses "Look up" — a prefilled hash is never
   // presented as a found UserOp until the adapter answers.
   useEffect(() => {
-    try {
-      const prefill = sessionStorage.getItem('gaspass-tx-hash-prefill');
-      if (prefill) {
-        sessionStorage.removeItem('gaspass-tx-hash-prefill');
-        setHashInput(prefill);
+    const consumePrefill = () => {
+      try {
+        const prefill = sessionStorage.getItem('gaspass-tx-hash-prefill');
+        if (prefill) {
+          sessionStorage.removeItem('gaspass-tx-hash-prefill');
+          setHashInput(prefill);
+          setHashError(null);
+          lookupSeq.current += 1;
+          setLookupStateRaw({ key: ctxKey, state: 'idle', record: null, error: null, hash: '' });
+        }
+      } catch {
+        /* storage unavailable — the lookup field still works by hand */
       }
-    } catch {
-      /* storage unavailable — the lookup field still works by hand */
-    }
-  }, []);
-  const [lookup, setLookup] = useState<TransactionRecord | null>(null);
-  const [lookupState, setLookupState] = useState<'idle' | 'loading' | 'done' | 'error' | 'not-found'>('idle');
-  const [lookupError, setLookupError] = useState<string | null>(null);
+    };
+    consumePrefill();
+    // Already on this screen when global search / Overview hands off a
+    // hash: no remount happens, so the mount-only read above missed it
+    // and the field kept the old hash (bughunt S2). The hand-off sites
+    // dispatch this event after writing sessionStorage.
+    window.addEventListener('gaspass-tx-hash-prefill', consumePrefill);
+    return () => window.removeEventListener('gaspass-tx-hash-prefill', consumePrefill);
+  }, [ctxKey]);
 
   const list = useLoad(
     () =>
@@ -331,19 +360,19 @@ export function TransactionExplorer({ adapter, query, refreshTick }: ScreenProps
       return;
     }
     setHashError(null);
-    setLookupState('loading');
-    setLookup(null);
+    const seq = ++lookupSeq.current;
+    const key = ctxKey;
+    setLookupStateRaw({ key, state: 'loading', record: null, error: null, hash: h });
     try {
       const rec = await adapter.getTransactionByHash(h as `0x${string}`);
-      if (!rec) {
-        setLookupState('not-found');
-      } else {
-        setLookup(rec);
-        setLookupState('done');
-      }
+      if (lookupSeq.current !== seq) return; // superseded by a newer lookup
+      setLookupStateRaw({ key, state: rec ? 'done' : 'not-found', record: rec, error: null, hash: h });
     } catch (err) {
-      setLookupError(err instanceof Error ? err.message : String(err));
-      setLookupState('error');
+      if (lookupSeq.current !== seq) return;
+      setLookupStateRaw({
+        key, state: 'error', record: null,
+        error: err instanceof Error ? err.message : String(err), hash: h,
+      });
     }
   }
 
@@ -368,33 +397,49 @@ export function TransactionExplorer({ adapter, query, refreshTick }: ScreenProps
 
       <Card>
         <CardHead index="01" eyebrow="Point lookup" title="Look up one UserOperation" sub="Point lookup by hash — EntryPoint UserOperationEvent + paymaster SpendSettled logs." />
-        <div className="field-row">
+        <form
+          className="field-row"
+          onSubmit={(e) => { e.preventDefault(); void runLookup(); }}
+        >
           <div className="field">
             <label className="field-label" htmlFor="tx-hash">UserOp hash</label>
             <input
               id="tx-hash"
               className="input mono"
               value={hashInput}
-              onChange={(e) => setHashInput(e.target.value)}
+              onChange={(e) => {
+                setHashInput(e.target.value);
+                setHashError(null);
+                // Editing the hash invalidates the previous verdict:
+                // a "not found"/detail for hash A must not sit under
+                // hash B in the field (bughunt S2).
+                if (lookupStateRaw.hash && e.target.value.trim().toLowerCase() !== lookupStateRaw.hash.toLowerCase()) {
+                  lookupSeq.current += 1;
+                  setLookupStateRaw({ key: ctxKey, state: 'idle', record: null, error: null, hash: '' });
+                }
+              }}
               placeholder="0x… (64 hex chars)"
               spellCheck={false}
+              autoComplete="off"
+              aria-invalid={hashError ? true : undefined}
+              aria-describedby={hashError ? 'tx-hash-error' : undefined}
             />
-            {hashError ? <div className="inline-error">{hashError}</div> : null}
+            {hashError ? <div className="inline-error" id="tx-hash-error" role="alert">{hashError}</div> : null}
           </div>
-          <button type="button" className="btn primary" onClick={runLookup} disabled={lookupState === 'loading'}>
+          <button type="submit" className="btn primary" disabled={lookupState === 'loading'}>
             <Icon name="search" size={14} /> {lookupState === 'loading' ? 'Looking up…' : 'Look up'}
           </button>
           {demo && list.data?.items[0] ? (
             <button
               type="button"
               className="btn"
-              onClick={() => setHashInput(list.data?.items[0]?.userOpHash ?? '')}
+              onClick={() => { setHashInput(list.data?.items[0]?.userOpHash ?? ''); setHashError(null); lookupSeq.current += 1; setLookupStateRaw({ key: ctxKey, state: 'idle', record: null, error: null, hash: '' }); }}
               title="Fill in the first demo UserOp hash"
             >
               Use a demo hash
             </button>
           ) : null}
-        </div>
+        </form>
         {lookupState === 'not-found' ? (
           <EmptyState
             title="No UserOperation found for this hash"
@@ -461,7 +506,7 @@ export function TransactionExplorer({ adapter, query, refreshTick }: ScreenProps
                 id="tx-sort"
                 className="input"
                 value={sortKey}
-                onChange={(e) => setSortKey(e.target.value as SortKey)}
+                onChange={(e) => { setSortKey(e.target.value as SortKey); setPage(0); }}
               >
                 <option value="newest">Newest first</option>
                 <option value="oldest">Oldest first</option>
@@ -508,10 +553,10 @@ export function TransactionExplorer({ adapter, query, refreshTick }: ScreenProps
                       {txCols.isVisible('status') ? <th scope="col">Status</th> : null}
                       {txCols.isVisible('validation') ? <th scope="col" className="num">Validation gas</th> : null}
                       {txCols.isVisible('postop') ? <th scope="col" className="num">postOp gas</th> : null}
-                      <SortableTh label="Sponsor cost" numeric active={sortKey === 'cost-desc' || sortKey === 'cost-asc'} direction={sortKey === 'cost-asc' ? 'ascending' : 'descending'} onSort={() => setSortKey(sortKey === 'cost-desc' ? 'cost-asc' : 'cost-desc')} />
+                      <SortableTh label="Sponsor cost" numeric active={sortKey === 'cost-desc' || sortKey === 'cost-asc'} direction={sortKey === 'cost-asc' ? 'ascending' : 'descending'} onSort={() => { setSortKey(sortKey === 'cost-desc' ? 'cost-asc' : 'cost-desc'); setPage(0); }} />
                       {txCols.isVisible('rejection') ? <th scope="col">Rejection</th> : null}
                       {txCols.isVisible('time') ? (
-                        <SortableTh label="Time" active={sortKey === 'newest' || sortKey === 'oldest'} direction={sortKey === 'oldest' ? 'ascending' : 'descending'} onSort={() => setSortKey(sortKey === 'newest' ? 'oldest' : 'newest')} />
+                        <SortableTh label="Time" active={sortKey === 'newest' || sortKey === 'oldest'} direction={sortKey === 'oldest' ? 'ascending' : 'descending'} onSort={() => { setSortKey(sortKey === 'newest' ? 'oldest' : 'newest'); setPage(0); }} />
                       ) : null}
                       <th scope="col">Details</th>
                     </tr>
