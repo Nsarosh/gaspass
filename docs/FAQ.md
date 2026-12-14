@@ -236,13 +236,20 @@ files (`submission-bundle/MANIFEST.md`).
 ## Why 205 PROS locked — is that the capital requirement?
 
 No. 205 PROS was the organizer's lock amount after source/bytecode
-review (10 gwei cap; remainder returns to the Event Treasury after
-judging), not a GasPass requirement. The live proof consumed
-0.000227419 PROS (locked now 204.999772581, wei-exact; sender
-budgets back to 0), so a ~45 PROS / 2 gwei lock like comparable
-Track 1 entries would also have covered it. The larger lock buys
-headroom so the lock does not bind during judging; idle locked
-capital is returned, not spent. Detail: `docs/BOUNDARY_PROOF.md` §3.
+review (10 gwei cap), not a GasPass requirement. **Locked is not
+spent:** the live proof consumed **0.000227419 PROS** in total;
+**204.999772581 PROS** stayed locked (wei-exact, sender budgets
+back to 0) and returns to the Event Treasury after judging. A
+~45 PROS / 2 gwei lock like comparable Track 1 entries would also
+have covered the proof — almost none of either lock is spent by a
+boundary proof, so "205 vs 45 spent" is the wrong comparison.
+Honest concession: the bigger lock is **not** more
+capital-efficient per transaction (~68,333 maximum-size reserves
+at 205 PROS / 10 gwei vs ~75,000 at ~45 PROS / 2 gwei —
+comparable, slightly fewer). It buys a higher per-transaction fee
+ceiling and absolute fee budget, not efficiency. Per-tx cost is
+settled on `gasUsed × fee` either way. Detail:
+`docs/BOUNDARY_PROOF.md` §3.
 
 ## Does the sponsor overpay for unused declared gas?
 
@@ -264,11 +271,18 @@ as a success. Verify-All therefore reports 17 PASS / 0 FAIL /
 test flips exactly 3 checks to FAIL. I1 wei-exact settlement is
 claimed on op2–op5, the four successes.
 
-## Claims 99 or 20 — which is it?
+## Claims 99/99, Verify-All 17 PASS, or 20 claims — which is it?
 
-Both, different units: `node scripts/verify-claims.mjs` recomputes
-**99 checks across 20 claims** in `evidence/claims.json` and prints
-`claims: 99 pass, 0 fail (20 claims)`. Headline counts elsewhere
+All three, different check sets — do not add them together.
+**99/99** is the offline claims verifier:
+`node scripts/verify-claims.mjs` recomputes **99 checks across
+20 claims** in `evidence/claims.json` and prints
+`claims: 99 pass, 0 fail (20 claims)`. **17 PASS / 0 FAIL /
+1 N/A** is a separate set: the hosted proof screen's Judge
+Verify-All panel (18 UI checks at
+https://nsarosh.github.io/gaspass/#/proof, the 1 N/A being the
+historical failed Op1). Same subject, different checks, different
+counts; neither total contains the other. Headline counts elsewhere
 (Foundry 1,954 · SDK 884 · app 1,958 · npm `gaspass-sdk` v0.1.31 ·
 demo v13) are the current set; v9 recording-time counts are
 labelled historical wherever they appear.

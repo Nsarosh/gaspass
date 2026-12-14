@@ -149,7 +149,14 @@ labelled DEMO; LIVE labels appear only where a value was actually read.
 
 Foundry 1,954/0/0 · SDK 884/884 · app 1,958/1,958 · detector 420/420 ·
 intelligence 59/59 · monitor 72/72 · claims 99/99 (20 claims, see
-`evidence/claims.json`). `verify-claims.mjs` checks these headline counts
+`evidence/claims.json`). These are the **current** counts; any
+different count cited in this repo is labelled **historical**
+(recording/deployment time), not current. Two different check
+sets, do not add them together: claims **99/99** is the offline
+verifier (99 checks over 20 claims); Judge Verify-All
+**17 PASS / 0 FAIL / 1 N/A** is the hosted proof screen's panel
+(18 UI checks) — same subject, different checks, different
+counts. `verify-claims.mjs` checks these headline counts
 agree across `README.md`, `docs/submission/FINAL_FORM_DRAFT.md` and
 `docs/EVIDENCE_MAP.md`; re-running the suites themselves is
 `docs/QUICKSTART.md` §3. Current demo is v13 (above); superseded v9 states its recording-time counts

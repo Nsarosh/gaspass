@@ -1,5 +1,7 @@
 # GasPass Submission Bundle — Manifest
 
+LLM-audit fix S1 docs/status (2026-12-14, base `5ab3756`, branch `llmfix-s1-docs-status`): one-line submission status (NOT submitted, due 19 Dec 2026 21:59 Asia/Dhaka) + current counts box at README and form-draft top, historical counts labelled as such; 205 vs ~45 PROS paragraph simplified (locked is not spent, proof spent 0.000227419, 204.999772581 returns after judging, per-tx efficiency concession); claims 99/99 vs Verify-All 17 PASS stated as two different check sets (README/BOUNDARY_PROOF/FAQ/form draft/VERIFY_EVERY_CLAIM); EVIDENCE_MAP stale 'not claimed: live native sponsorship' scoped to beyond the 2-tx proof. Bundle mirrors PROJECT_README (link-adjusted) and submission/FINAL_FORM_DRAFT (byte-identical) re-synced; manifest rows regenerated for changed files. Bundle file set unchanged: 142 files total (141 listed below + this MANIFEST.md). Gates: doc-claims PASS, claims 99/99, doc-consistency PASS. No form submit/email/wallet/npm publish/deploy in this pass.
+
 Countsync integration merge (2026-12-14, base `aff94f0`): merged countsync-s1-readme-docs-form `0b51db5` + countsync-s2-app-proof-claims `79e295a` + stale-s2-audit `51f64ab`; conflicts union-resolved (social-preview.png = S2 1,958 card, check_doc_claims.py stale tokens union, MANIFEST rows regenerated); docs/SOCIAL_PREVIEW.md count 1,905 -> 1,958/1,958 and EMAIL_FINAL_DRAFT_DEC15 demo link v9 -> v13 (+ bundle mirror) fixed in the merge. App headline 1,958/1,958 (33 suites) everywhere current; historical labelled counts unchanged. Bundle file set unchanged: 142 files total (141 listed below + this MANIFEST.md); manifest rows regenerated. No form submit/email/spend/wallet/npm publish/contract deploy in this pass.
 
 Countsync S1 README/docs/form (2026-12-14, base `aff94f0`, branch `countsync-s1-readme-docs-form`): app headline count 1,905 -> 1,958/1,958 (33 suites, +53 since azfix recount) across README/judge docs/form draft + frozen forms/runbook/preview generator and bundle mirrors; form track contradiction fixed to Track 1 `Custom willPay Policy Contract` primary (preflight guard/monitor supporting, Track 2 variant superseded-but-kept); 'Pharos charges by limit' replaced with reserve `gasLimit × maxFeePerGas` vs settlement measured `gasUsed × fee`; stale current-state dates 2026-12-13 -> 2026-12-14. Historical labelled counts unchanged. App proof/claims/verify-claims/doc-claims/social-preview sync is Sergeant 2's separate branch, not merged here. Bundle file set unchanged: 142 files total (141 listed below + this MANIFEST.md); manifest rows regenerated. No form submit/email/spend/wallet/npm publish/contract deploy in this pass.
@@ -128,7 +130,7 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 |---|---:|---|
 | `EVIDENCE_PACK_INDEX.md` | 21,913 | `f7806484b94b100a` |
 | `FINAL_SUBMISSION_SUMMARY.md` | 12,843 | `2e321835c31b8107` |
-| `PROJECT_README.md` | 62,079 | `ec205eb960ec47ff` |
+| `PROJECT_README.md` | 62,734 | `833140f7b6171c02` |
 | `README.md` | 6,895 | `eedd7e1e61de2019` |
 | `SOURCE_REFERENCE.md` | 5,494 | `37c5325486ea3c64` |
 | `SUBMISSION_CHECKLIST.md` | 14,804 | `d71d36c3af650e9c` |
@@ -259,7 +261,7 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 | `submission/DEADLINE_REGISTRATION_CHECKLIST.md` | 7,960 | `0dece2cd9428fda2` |
 | `submission/EMAIL_DECISION_BRIEF_DEC15.md` | 7,094 | `c44a19bf7d955baa` |
 | `submission/EMAIL_FINAL_DRAFT_DEC15.md` | 6,329 | `91c93d0d2255f566` |
-| `submission/FINAL_FORM_DRAFT.md` | 46,559 | `c420eff182239116` |
+| `submission/FINAL_FORM_DRAFT.md` | 47,378 | `55e1b90564ab5724` |
 | `submission/FULL_STACK_REDEPLOY_PLAN.md` | 19,995 | `894c2d5f2ec3f974` |
 | `submission/LIVE_PROOF_PLAN.md` | 19,438 | `027caafed6ab9c52` |
 | `submission/README.md` | 2,413 | `09a49c29b3a1aa02` |

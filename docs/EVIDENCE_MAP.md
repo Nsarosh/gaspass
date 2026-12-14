@@ -21,6 +21,7 @@ evidence (Atlantic, chain 688689), not current RPC health.
 | Hosted dashboard live-read, UNKNOWN on RPC failure, DEMO labelled | https://nsarosh.github.io/gaspass/ · proof https://nsarosh.github.io/gaspass/#/proof · tx lookup https://nsarosh.github.io/gaspass/#/transactions | Open it; disconnect RPC mentally — posture must read NOT CONNECTED / UNKNOWN, never HEALTHY |
 | Current demo video v13 (2:51, 171 s, 7,912,987 bytes, English voiceover + captions); current royal blue + white UI, 205 PROS locked, sender delta 0 wei on boundary/control, Judge Verify-All 17 PASS / 0 FAIL / 1 N/A (Op1), +1 gwei tamper flips exactly 3 checks to FAIL; superseded v9 states recording-time counts (claims 77/77, SDK 856/856, app 1,744/1,744, npm v0.1.30), predates native funding, **not** current | https://github.com/Nsarosh/gaspass/releases/tag/demo-v13, `docs/DEMO_SCRIPT.md` | Compare against headline counts in `README.md` |
 
-Not claimed: live native type-`0x53` sponsorship, public bundler,
+Not claimed: live native type-`0x53` sponsorship beyond the
+2-transaction boundary/control proof above, public bundler,
 ERC-7562/mempool simulation, production readiness, independent
 external audit, screen-reader session. See `docs/LIMITATIONS.md`.

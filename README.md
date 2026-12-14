@@ -1,5 +1,14 @@
 # GasPass — Gas Sponsorship Infrastructure for Pharos Atlantic
 
+> **Submission status (2026-12-14): NOT submitted yet** — final
+> proof-pack form due before 19 Dec 2026, 21:59 Asia/Dhaka
+> (23:59 UTC+8); owner go + live-form screenshot first.
+> **Current counts:** Foundry 1,954 · SDK 884/884 · app 1,958 ·
+> detector 420/420 · intelligence 59/59 · monitor 72/72 ·
+> claims 99/99 · npm `gaspass-sdk` v0.1.31 · demo v13.
+> Any different count in this repo is labelled **historical**
+> (recording/deployment time) — not current.
+
 
 **Track 1 native sponsorship funded + live-proven (2026-12-13):** organizer locked 205 PROS (lock tx `0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`, block 34,574,573, from `0xad03fe9b8b61a5b8a840f092e993370e214cec6b`); grant tx `0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740`; boundary A `run(0)` type-0x53 status 0 tx `0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`; control B `run(1)` status 1 tx `0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`; sender delta 0 wei both; locked now 204.999772581 PROS, cap 10 gwei, budgets 0. Evidence `evidence/native-sponsor-live/RESULT.md`. Demo v9 predates this (historical recording); the current demo is v13 (judge box below).
 
@@ -81,7 +90,7 @@ no wallet/keys, honest PASS/FAIL).
 >   Op1; the +1 gwei tamper test flips exactly 3 checks to FAIL, so
 >   the panel is falsifiable, not decorative), claims **99/99**
 >   (`node scripts/verify-claims.mjs`), and `./judge-repro.sh` 7/7
->   from a fresh clone. The broader live coverage (op2–op6) is the
+>   from a fresh clone. Two different check sets, do not add them together: **99/99** is the offline claims verifier (99 checks over 20 claims in `evidence/claims.json`, `node scripts/verify-claims.mjs`); **17 PASS / 0 FAIL / 1 N/A** is the hosted proof screen's Verify-All panel (18 UI checks, the 1 N/A being the historical failed Op1). Same subject, different sets, different counts. The broader live coverage (op2–op6) is the
 >   ERC-4337 rail and is **not** counted as native boundary density.
 >   Full accounting: `docs/BOUNDARY_PROOF.md` ("Boundary density").
 > - **Limits first:** `docs/LIMITATIONS.md` — what is *not* proven, stated plainly.
@@ -105,7 +114,26 @@ no wallet/keys, honest PASS/FAIL).
 >   `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, streams
 >   OFF; `evidence/quota-redeploy/RESULT.md`); advisory-only on legacy units.
 > - **Reserve vs settlement (no sponsor overcharge):** quota is *reserved* at the worst case `gasLimit × maxFeePerGas` (that reserve is what the exact-edge / +1-wei checks compare against remaining quota), but the sponsor is *settled* on actual `gasUsed × fee` only — boundary A reserved 0.00015 PROS (150,000 × 1 gwei) yet the vault was charged exactly the 34,233-gas fee. The one deliberate exception is accounting, not payment: an approved-then-reverted native transaction keeps its *quota* reserve consumed (fail-closed), while the fee is still only `gasUsed × fee`. Detail: `docs/BOUNDARY_PROOF.md` §1/§3.
-> - **Why 205 PROS, not ~45 (capital efficiency, honestly):** 205 was the organizer's lock amount after source/bytecode review (10 gwei cap, remainder returnable to the Event Treasury after judging), not a GasPass requirement, and a ~45 PROS / 2 gwei lock like comparable Track 1 entries would also have covered the proof (sender budgets back to 0, fail-closed). **Locked is not spent:** the proof consumed 0.000227419 PROS — 0.00011% of the lock; 204.999772581 PROS (99.99989%) remained locked at the proof block and returns to the Event Treasury after judging, so the honest comparison is not "205 vs 45 spent" (almost none of either is spent by a boundary proof). Nor do we claim the larger lock is more capital-efficient per concurrent transaction: at the 10 gwei cap a maximum-size 300,000-gasLimit tx reserves 0.003 PROS, so 205 PROS underwrites ~68,333 such reserves, while ~45 PROS at a 2 gwei cap (0.0006 PROS per max-size reserve) underwrites ~75,000 — comparable, slightly more. What the 205 / 10 gwei configuration buys is a higher per-transaction fee ceiling and absolute fee budget, not efficiency; whether that headroom matters depends on judging-period traffic (UNKNOWN). The efficiency claim is per-transaction and identical on either lock size — settlement is `gasUsed × fee`, never the `gasLimit × maxFeePerGas` reserve (bullet above), so idle locked capital is returned, not spent. Full note: `docs/BOUNDARY_PROOF.md` §3.
+> - **Why 205 PROS, not ~45 (locked is not spent):** 205 was the
+>   organizer's lock amount after source/bytecode review (10 gwei
+>   cap), not a GasPass requirement — a ~45 PROS / 2 gwei lock like
+>   comparable Track 1 entries would also have covered the proof.
+>   The proof spent **0.000227419 PROS** in total;
+>   **204.999772581 PROS** stayed locked and returns to the Event
+>   Treasury after judging. So "205 vs 45 spent" is the wrong
+>   comparison: almost none of either lock is spent by a boundary
+>   proof. Honest concession: the bigger lock is **not** more
+>   capital-efficient per transaction — at the 10 gwei cap a
+>   maximum-size 300,000-gasLimit tx reserves 0.003 PROS (~68,333
+>   such reserves in 205), while ~45 PROS at a 2 gwei cap reserves
+>   0.0006 PROS each (~75,000 — comparable, slightly more). What
+>   205 / 10 gwei buys is a higher per-transaction fee ceiling and
+>   absolute fee budget, not efficiency; whether that headroom
+>   matters depends on judging-period traffic (UNKNOWN). Per-tx
+>   cost is identical on either lock size: settlement is
+>   `gasUsed × fee`, never the `gasLimit × maxFeePerGas` reserve
+>   (bullet above), so idle locked capital is returned, not spent.
+>   Full note: `docs/BOUNDARY_PROOF.md` §3.
 
 **Foundry 1,954 · SDK 884 · app 1,958 · detector 420 · intelligence 59 · monitor 72** (all green; docs-only commits do not move these counts) ·
 **[Demo video v13 (2:51, English voiceover + captions)](https://github.com/Nsarosh/gaspass/releases/tag/demo-v13)**

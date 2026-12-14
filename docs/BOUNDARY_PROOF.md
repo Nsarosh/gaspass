@@ -156,32 +156,29 @@ Decision-parity evidence only ([`LIMITATIONS.md`](LIMITATIONS.md)
 item 11). Re-check at review time with a SponsorRegistry
 `lockedBalanceOf` read on any Atlantic RPC.
 
-**Why 205 PROS locked (capital efficiency, honestly scoped).**
-205 PROS was the organizer's chosen lock amount after
-source/bytecode review — not a GasPass funding requirement, not
-capital GasPass raised, and not consumed: the proof spent
-0.000227419 PROS in fees, sender budgets were granted at the
-exact 0.00015 PROS edge and returned to 0, and the remaining
-locked balance returns to the Event Treasury after judging.
-Comparable Track 1 entries cite smaller locks (~45 PROS at a
-2 gwei cap); a lock of that size would also have covered this
-proof, and GasPass does not claim otherwise. The honest
-comparison is therefore not "205 vs 45 spent" — the proof
-consumed 0.000227419 PROS, 0.00011% of the lock, leaving
-204.999772581 PROS (99.99989%) locked and returnable, and almost
-none of a ~45 PROS lock would be spent by a boundary proof either.
+**Why 205 PROS locked — locked is not spent.** 205 PROS was the
+organizer's chosen lock amount after source/bytecode review, not a
+GasPass funding requirement and not capital GasPass raised or
+consumed. The proof spent **0.000227419 PROS** in fees (0.00011% of
+the lock); **204.999772581 PROS** (99.99989%, wei-exact) stayed
+locked and returns to the Event Treasury after judging, and both
+sender budgets are back to 0 (fail-closed). Comparable Track 1
+entries cite smaller locks (~45 PROS at a 2 gwei cap); a lock of
+that size would also have covered this proof, and GasPass does not
+claim otherwise. The honest comparison is therefore not "205 vs 45
+spent" — almost none of either lock is spent by a boundary proof.
 Nor is the larger lock more capital-efficient per concurrent
-transaction: at GasPass's 10 gwei registry cap, a maximum-size
-300,000-gasLimit transaction reserves 0.003 PROS of quota, so
-205 PROS underwrites ~68,333 such reserves before the lock binds,
+transaction, and we concede that plainly: at GasPass's 10 gwei
+registry cap, a maximum-size 300,000-gasLimit transaction reserves
+0.003 PROS of quota, so 205 PROS underwrites ~68,333 such reserves,
 while ~45 PROS at a 2 gwei cap (0.0006 PROS per max-size reserve)
 underwrites ~75,000 — comparable, slightly more. What the
 205 PROS / 10 gwei configuration buys is a higher per-transaction
 fee ceiling and a larger absolute fee budget, not efficiency.
 Whether that headroom matters depends on judging-period traffic,
-which is UNKNOWN; what is proven is that settlement is
-`gasUsed`-based (above), so locked-but-unused capital is
-returnable rather than spent, on either lock size.
+which is UNKNOWN. Per-transaction cost is the same on either lock
+size: settlement is `gasUsed × fee` (above), so locked-but-unused
+capital is returnable rather than spent.
 
 **Proves:** GasPass's own funded sponsor approves and pays for live
 native type-`0x53` transactions at the exact budget edge, keeps the
@@ -215,6 +212,14 @@ judge in minutes, none requiring trust in this page:
 | Tamper test | +1 gwei → exactly 3 checks FAIL | Same proof screen; proves Verify-All can fail, i.e. its PASSes are falsifiable (a 1-wei receipt tamper likewise flips offline reconciliation to `mismatch`, §1) |
 | Machine-checked claims | 99/99 | `node scripts/verify-claims.mjs` — recomputes headline values from `../evidence/claims.json` |
 | One-command repro | judge-repro 7/7 | `./judge-repro.sh` from a fresh clone; honest PASS/FAIL, no wallet/keys/transaction |
+
+**Two different check sets in the table above — do not add them
+together.** Claims **99/99** is the offline verifier (99 checks
+over 20 claims in `../evidence/claims.json`); Verify-All
+**17 PASS / 0 FAIL / 1 N/A** is the hosted proof screen's panel
+(18 UI checks). They cover the same subject with different
+checks and different counts; neither is a subset total of the
+other.
 
 Two counting rules we hold ourselves to: (1) the ERC-4337 live
 operations op2–op6 (§2) are a different rail and are **not**
