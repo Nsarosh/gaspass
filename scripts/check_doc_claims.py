@@ -166,12 +166,20 @@ STALE = [
     "app 1,727",                      # ditto, slashless form
     "docs now cite 1,727",            # docs cite 1,744 (manual-review recount)
     "334 exports",                    # API reference is 341 exports (topology matrix + RPC fallback, Sergeant 2)
-    "current demo is v8",             # current demo is v9 (2026-12-13)
-    "Demo video v8",                  # label must say v9; v8 is superseded history
+    "current demo is v8",             # current demo is v13 (2026-12-14)
+    "Demo video v8",                  # label must say v13; v8 is superseded history
     "demo video v8",                  # ditto
-    "releases/tag/demo-v8",           # current demo release is demo-v9
+    "releases/tag/demo-v8",           # current demo release is demo-v13
     "download/demo-v8",               # ditto, direct asset
-    "gaspass-demo-v8.mp4",            # current asset is gaspass-demo-v9.mp4
+    "gaspass-demo-v8.mp4",            # current asset is gaspass-demo-v13.mp4
+    # v9 is superseded as current by v13 (2026-12-14), but its exact
+    # release URL / asset name stay legitimate as labelled history
+    # (claims demo.historical), so ban only current-claim phrases —
+    # never "releases/tag/demo-v9" or "gaspass-demo-v9.mp4".
+    "current demo is v9",             # current demo is v13 (2026-12-14)
+    "public demo is v9",              # ditto, README currency form
+    "Demo video v9",                  # label must say v13; v9 is history
+    "demo video v9",                  # ditto
     "published v0.1.29 on npm",       # npm latest is v0.1.31
     "published latest v0.1.30",        # npm latest is v0.1.31 (2026-12-14)
     "gaspass-sdk@0.1.30",              # ditto, install-pin form

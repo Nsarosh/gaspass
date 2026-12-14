@@ -259,29 +259,38 @@
    "source": "evidence/native-funding-live/RESULT.md"
   },
   {
-   "id": "demo-v9-current",
+   "id": "demo-v13-current",
    "kind": "disclosure",
    "prediction": {
-    "expected": "v9 recording counts (Foundry 1954/0/0, SDK 856/856, app 1744/1744, claims 77/77, npm 0.1.30) with voiceover; current SDK 866/866, app 1761/1761; funding pending disclosed at recording time (funding landed later 2026-12-13, see native-funding-lock)"
+    "expected": "v13 current recording (171s/2:51, English voiceover + captions, royal blue + white UI, 205 PROS locked, sender delta 0 wei, Judge Verify-All 17 PASS / 0 FAIL / 1 N/A, +1 gwei tamper flips exactly 3 checks to FAIL; no test-count list spoken in narration); current counts disclosed separately: Foundry 1954/0/0, SDK 884/884, app 1905/1905"
    },
    "receipt": null,
    "wei": {},
    "demo": {
-    "release": "https://github.com/Nsarosh/gaspass/releases/tag/demo-v9",
-    "asset": "gaspass-demo-v9.mp4",
-    "bytes": 85417023,
-    "sha256": "0d222f438614bbdcc79c8b0619474242fca7c66e70b67675720ec9927602eb22",
-    "durationSeconds": 177,
-    "renderedFoundry": "1954/0/0",
-    "renderedSdk": "856/856",
-    "renderedApp": "1744/1744",
+    "release": "https://github.com/Nsarosh/gaspass/releases/tag/demo-v13",
+    "asset": "gaspass-demo-v13.mp4",
+    "bytes": 7912987,
+    "sha256": "d8b12385194792a8a43ffbbd1876e340c72bfdd06b457790fcbd994c7b6cfe68",
+    "durationSeconds": 171,
+    "captionsAsset": "captions-v13.srt",
+    "captionsBytes": 2589,
+    "captionsSha256": "7b735bd788511ce65d3422b0842fcd33c3a3b993458f9ee42e629bd01366d93d",
+    "spokenProof": "205 PROS locked; sender paid 0 wei; Verify-All 17 checks pass, 0 fail, 1 N/A; +1 gwei tamper makes 3 checks fail",
     "currentFoundry": "1954/0/0",
     "currentApp": "1905/1905",
     "currentSdk": "884/884",
-    "v9Uploaded": true,
-    "voiceover": true
+    "v13Uploaded": true,
+    "voiceover": true,
+    "historical": {
+     "release": "https://github.com/Nsarosh/gaspass/releases/tag/demo-v9",
+     "asset": "gaspass-demo-v9.mp4",
+     "bytes": 85417023,
+     "sha256": "0d222f438614bbdcc79c8b0619474242fca7c66e70b67675720ec9927602eb22",
+     "durationSeconds": 177,
+     "note": "v9 rendered+uploaded 2026-12-13 (owner-approved), 177s/2:57, recording counts claims 77/77 SDK 856/856 app 1744/1744, npm gaspass-sdk v0.1.30, funding pending disclosed at recording time (205 PROS funding landed later 2026-12-13, see native-funding-lock); superseded as current by v13, kept as history with v8 and earlier"
+    }
    },
-   "outcome": "v9 rendered+uploaded 2026-12-13 (owner-approved), 177s/2:57, English voiceover + captions, recording counts claims 77/77 SDK 856/856 app 1744 (current SDK 866/866, app 1761/1761), npm gaspass-sdk v0.1.30, op6 bundler + QuotaEngine scenes, funding pending disclosed at recording time (205 PROS funding landed later 2026-12-13, see native-funding-lock); v8 and earlier kept as history",
+   "outcome": "v13 rendered+uploaded 2026-12-14 (owner-approved), 171s/2:51, English voiceover + captions track, royal blue + white UI as live, 205 PROS locked, sender delta 0 wei, Judge Verify-All 17 PASS / 0 FAIL / 1 N/A, tamper +1 gwei flips exactly 3 checks to FAIL, honest limits stated (no public ERC-4337 bundler on Atlantic yet, no external audit yet); v9 and earlier kept as history (see demo.historical)",
    "source": "docs/DEMO_SCRIPT.md + docs/DEMO_V6_STORYBOARD.md"
   },
   {

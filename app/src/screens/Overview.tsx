@@ -408,13 +408,13 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
             shell menu and the hero CTAs (Proof / Policies /
             Transactions / Limitations / GitHub / npm all live there),
             so only the two non-duplicated actions remain: opening the
-            judge checklist, and the single demo link — labelled as
-            the historical recording it is (v9 predates the current
-            counts; no newer demo is claimed). */}
+            judge checklist, and the single demo link — the current
+            v13 recording (royal blue + white UI, 205 PROS locked,
+            Judge Verify-All; v9 and earlier stay as history). */}
         <nav className="tq-chips" aria-label="Shortcuts">
           <button type="button" className="tq-chip tq-chip-ghost" onClick={() => { if (checklistRef.current) checklistRef.current.open = true; jumpTo('judge-checklist'); }}>Judge checklist · ~2 min</button>
           <span className="spacer" />
-          <a className="tq-chip tq-chip-ext" href="https://github.com/Nsarosh/gaspass/releases/tag/demo-v9" target="_blank" rel="noreferrer" aria-label="Demo video — historical recording (v9) · 2:57 (opens in a new tab)">Demo video · historical recording (v9) · 2:57 <span aria-hidden="true">↗</span></a>
+          <a className="tq-chip tq-chip-ext" href="https://github.com/Nsarosh/gaspass/releases/tag/demo-v13" target="_blank" rel="noreferrer" aria-label="Demo video — current recording (v13) · 2:51 (opens in a new tab)">Demo video · current recording (v13) · 2:51 <span aria-hidden="true">↗</span></a>
         </nav>
       </section>
 
