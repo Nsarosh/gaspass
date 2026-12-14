@@ -54,6 +54,7 @@ import { GUIDE_SHOW_EVENT, GUIDE_SHOW_STORAGE_KEY } from '../onboarding';
 import { JudgeChecklist } from '../components/JudgeChecklist';
 import { HeroV3 } from '../components/HeroV3';
 import { Dec13LiveProofs } from '../components/Dec13LiveProofs';
+import { HowItWorksDiagrams } from '../components/HowItWorksDiagrams';
 import { computeRunway, recordedBurnSamplesWei, recordedDeposits } from '../runway';
 import type { ScreenProps } from './common';
 
@@ -436,6 +437,11 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
           <a className="tq-chip tq-chip-ext" href="https://github.com/Nsarosh/gaspass/releases/tag/demo-v13" target="_blank" rel="noreferrer" aria-label="Demo video — current recording (v13) · 2:51 (opens in a new tab)">Demo video · current recording (v13) · 2:51 <span aria-hidden="true">↗</span></a>
         </nav>
       </section>
+
+      {/* How-it-works diagrams (webimp S2): flow + two rails, right
+          after the lookup so the mechanism is clear before the
+          verdict/KPI/proof record below. Presentation only. */}
+      <HowItWorksDiagrams />
 
       {/* Verdict strip: one line — posture + reason + streams +
           freshness. Merges the old hero verdict and exec head. */}
