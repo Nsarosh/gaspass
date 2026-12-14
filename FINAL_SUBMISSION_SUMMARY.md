@@ -107,7 +107,7 @@ counted as native density, and offline checks do not manufacture
 live transitions that never happened. Full accounting:
 `docs/BOUNDARY_PROOF.md` §"Boundary density".
 
-## Headline numbers (current 2026-12-13, after op6 live bundler + QuotaEngine maximal quota unit; supersedes Session 4 / Round 4 counts)
+## Headline numbers (current 2026-12-14; op6 live bundler + QuotaEngine maximal quota unit 2026-12-13; supersedes Session 4 / Round 4 counts)
 
 - Foundry **1,954 passed / 0 failed / 0 skipped** (124 suites, exit 0,
   fully green since Phase 8.5.96).
@@ -135,7 +135,7 @@ wallet, no signing, no transactions.
 - **R-23 CLOSED on the R-23 closure unit** (2026-12-12, latch on,
   streams ON there only); OPEN-but-unarmed on old units, residual on
   legacy/unlatched units (cumulative loss unbounded there).
-- **QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there** (2026-12-13; legacy units advisory-only for maximal config):
+- **QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13; legacy/dashboard-read units unchanged, maximal config advisory-only there; full record: `evidence/quota-redeploy/RESULT.md`)** (2026-12-13; legacy units advisory-only for maximal config):
   maximal configuration deadlocks against the gas stipends — documented,
   pinned by test; realistic configurations work.
 - **Detector feed scope**: the AI Intelligence screen scans live

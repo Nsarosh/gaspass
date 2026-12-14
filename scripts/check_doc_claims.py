@@ -230,6 +230,11 @@ STALE = [
     "match the Frost Blue UI",     # current UI is royal blue + white; Frost Blue captures are historical (docs/SCREENSHOTS.md)
     "match the current Frost Blue UI",  # ditto, SUBMISSION_README currency form
     "QuotaEngine QuotaEngine",     # duplicated word in EVALUATOR_CHECKLIST limits paragraph (2026-12-14)
+    "five topologies",             # six topologies incl. quota unit (consistency S2, 2026-12-14)
+    "five deployment record copies",  # six record copies in deployments/ (ditto)
+    "current 2026-12-13",          # current-state headings carry 2026-12-14 data (ditto)
+    "Current at 2026-12-13",       # ditto, LIMITATIONS header form
+    "at HEAD (2026-12-13",         # ditto, EVIDENCE_PACK_INDEX heading form
 ]
 
 # R-23 token is judge-doc only: dated bundle evidence records legitimately

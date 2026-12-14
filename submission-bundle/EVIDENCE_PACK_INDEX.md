@@ -1,7 +1,7 @@
 # GasPass — Evidence Pack Index
 
 Index of the evidence behind `SUBMISSION_README.md`, current at
-**2026-12-13 (after op6 live self-hosted bundler transport and the QuotaEngine maximal quota unit; full-stack redeploy steps 1–19 incl. grant + op5, R-23 closure unit, Option A+B live proof + scoped proof unit included)**; final submitted commit recorded at
+**2026-12-14 (counts/demo synced 2026-12-14; op6 live self-hosted bundler transport and the QuotaEngine maximal quota unit landed 2026-12-13; full-stack redeploy steps 1–19 incl. grant + op5, R-23 closure unit, Option A+B live proof + scoped proof unit included)**; final submitted commit recorded at
 submission. Paths are relative to the repository root
 (https://github.com/Nsarosh/gaspass, `main`) unless marked
 **external**. Deployment /
@@ -30,11 +30,11 @@ One-page claim → evidence → re-check map: `docs/EVIDENCE_MAP.md`.
 | `reports/FINAL_COMPETITIVE_AUDIT.md`, `reports/DAILY_PROGRESS.md` | Phase 8.5.86 competitive audit + Sessions 1–4 daily progress |
 | `docs/PHAROS_COMPATIBILITY.md` | Compatibility research, corrected 8.5.87: ChallengeSponsor requirement is real (see its correction banner) |
 | `docs/EVALUATOR_CHECKLIST.md` | Criterion-by-criterion evidence map + 5-minute judge path (Phase 8.5.97) |
-| `docs/LIMITATIONS.md` | One-page limitations: impact / mitigation / why the submitted configuration stands (incl. R-23 closed-scoped, QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there, native adapter deployed parity-only, op4 target call direct-`handleOps` historical label, op6 live self-hosted bundler, no public bundler) |
+| `docs/LIMITATIONS.md` | One-page limitations: impact / mitigation / why the submitted configuration stands (incl. R-23 closed-scoped, QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13; legacy/dashboard-read units unchanged, maximal config advisory-only there; full record: `evidence/quota-redeploy/RESULT.md`), native adapter deployed parity-only, op4 target call direct-`handleOps` historical label, op6 live self-hosted bundler, no public bundler) |
 | `docs/FAQ.md` | Evaluator FAQ (demo v13 release, counts, limitations, deadline status) |
 | `evidence/claims.json` + `scripts/verify-claims.mjs` | Prediction→receipt→wei reframing of existing kata/op evidence (20 claims, offline verifier, honest native boundary) |
 | `evidence/bundler-live/RESULT.md` | Live self-hosted bundler proof 2026-12-13: bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool |
-| `evidence/quota-redeploy/RESULT.md` | QuotaEngine maximal redeploy 2026-12-13: QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there |
+| `evidence/quota-redeploy/RESULT.md` | QuotaEngine maximal redeploy 2026-12-13: QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13; legacy/dashboard-read units unchanged, maximal config advisory-only there; full record: `evidence/quota-redeploy/RESULT.md`) |
 | `deployments/atlantic-quota-unit.json` | Quota unit deployment record (paymaster `0x73570EC757E9d7a717E1f5B485874C8146299D2A`, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, streams OFF) |
 | `docs/WILLPAY_PREVIEW_MATRIX.md` + `scripts/willpay-preview-matrix.mjs` | Exact-edge eth_call preview matrix for deployed willPay ledger (offline re-derivation; --rpc read-only) |
 | `docs/FAIRNESS_PARALLEL_SAFETY.md` | Per-policy isolation bound + storage-keying parallel-safety note (evidence-backed) |
@@ -131,7 +131,7 @@ preserved as history, not rewritten.
 | `~/workspace/8544-dev/GasPass_Progress_Checklist.md` | Master progress checklist (phase history, NEXT chain) |
 | `PHASE_8_5_*.md` (worktree root) | Per-phase reports (145 files matching in this tree, incl. `docs/archive/PHASE_8_5_84_ELITE_HARDENING_AUDIT_REPORT.md`; 8.5.80/8.5.81 records are `docs/archive/SUBMISSION_READINESS.md` §6–§8 + `CHANGELOG.md`) |
 
-## Consistency state at HEAD (2026-12-13, after op6 + quota unit; supersedes the
+## Consistency state at HEAD (2026-12-14; op6 + quota unit 2026-12-13; supersedes the
 Phase 8.5.97 / 8.5.96 / 8.5.89 states)
 
 - Foundry `forge test`: **1,954 passed / 0 failed / 0 skipped (1,954)**,
@@ -142,7 +142,7 @@ Phase 8.5.97 / 8.5.96 / 8.5.89 states)
   ScopedAuthorization fix added 37 scope-enforcement tests; 8.5.96 fixed the
   failures + 2 skips (21 test-rig setup, 35 outdated expectations,
   0 contract bugs; changes only under `tests/`).
-- SDK `npm test` (vitest): **884/884** (2026-12-13; recount in
+- SDK `npm test` (vitest): **884/884** (2026-12-14 azfix recount 866+18; recount in
   `SUBMISSION_PROOF.md` §6; bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool), exit 0;
   `typecheck`, `typecheck:examples`, `example:quickstart`, and build
   exit 0.
@@ -154,7 +154,7 @@ Phase 8.5.97 / 8.5.96 / 8.5.89 states)
 - Hardening (8.5.84, agent audit — not independent external): **42
   findings, 34 fixed, 0 CRITICAL / 5 HIGH**; one mitigated with harness
   deferred, seven deferred/informational. MED-1 B-1:1 accepted and
-  QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there. Realistic
+  QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13; legacy/dashboard-read units unchanged, maximal config advisory-only there; full record: `evidence/quota-redeploy/RESULT.md`). Realistic
   `check()` **57,109 gas / 2,891 margin**. R-23 CLOSED on the closure unit only (legacy residual). Ship gates
   last re-evaluated 8.5.80: **5 PASS / 3 PARTIAL / 0 OPEN**; readiness
   then **6 PASS / 0 FAIL / 3 PARTIAL / 2 PASS-with-note** (not re-scored

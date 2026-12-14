@@ -131,7 +131,7 @@ quota); the canonical six-topology matrix is
   dimensions with reservations and freeze on top of the base ledgers.
   The maximal fully-configured configuration exceeds the validation
   stipends on the live units; the deadlock is **fixed in-repo
-  (2026-12-13); QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there (documented
+  (2026-12-13); QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13; legacy/dashboard-read units unchanged, maximal config advisory-only there; full record: `../evidence/quota-redeploy/RESULT.md`) (documented
   limitation); realistic configurations work end-to-end
   (`check()` 57,109 / 60,000 gas).
 - **Scoped authorization:** EIP-712 `ScopedAuthorization` binds an

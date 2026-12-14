@@ -1,6 +1,6 @@
 # Limitations — GasPass (disclosed, not hidden)
 
-Current at 2026-12-13, after the Gap 1–4 work, the R-23 closure redeploy (F-A/F-B/F-C live on the closure unit, streams ON there only; old units unchanged, streams OFF), op6 live self-hosted bundler transport, and the QuotaEngine maximal quota unit (item 3). Organizer reply received 2026-12-12 (cohort_50 active); lifecycle sponsor deployed and funding-request email sent 2026-12-12 22:42 Asia/Dhaka; organizer funding landed 2026-12-13 evening: 205 PROS locked, live native type-`0x53` boundary+control proof executed, locked 204.999772581 PROS after proof fees (item 11). One page, no minimisation: every known
+Current at 2026-12-14 (counts/demo synced 2026-12-14; op6/quota/funding events 2026-12-13), after the Gap 1–4 work, the R-23 closure redeploy (F-A/F-B/F-C live on the closure unit, streams ON there only; old units unchanged, streams OFF), op6 live self-hosted bundler transport, and the QuotaEngine maximal quota unit (item 3). Organizer reply received 2026-12-12 (cohort_50 active); lifecycle sponsor deployed and funding-request email sent 2026-12-12 22:42 Asia/Dhaka; organizer funding landed 2026-12-13 evening: 205 PROS locked, live native type-`0x53` boundary+control proof executed, locked 204.999772581 PROS after proof fees (item 11). One page, no minimisation: every known
 limitation of the submitted configuration, its impact, what mitigates
 it, and why the configuration is submitted as-is. **No
 production-ready or fully-secure claim is made anywhere in this
