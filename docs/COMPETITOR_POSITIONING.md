@@ -55,7 +55,7 @@ marked UNKNOWN rather than guessed.
 | Dimension | GasPass | Field (own reading) |
 |---|---|---|
 | ERC-4337 depth | EntryPoint v0.7 paymaster units live on Atlantic; op1–op5 via direct `handleOps` (historical labels), op6 via live self-hosted loopback bundler 2026-12-13 (bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, sender spent 0; no public bundler, no ERC-7562/mempool), I1 wei-exact settlement; scoped-authorization enforcement live | Only 3 of 55 swept repos were ERC-4337 (2026-12-11); Dedek21/sponsorkit the closest comparable |
-| Boundary verification | ChallengeSponsor exact-edge / +1-wei behaviour predicted before broadcast; recorded Decision-parity cases re-runnable offline (`./judge-repro.sh`) | UNKNOWN — no competitor boundary-evidence pack verified from primary sources |
+| Boundary verification | ChallengeSponsor exact-edge / +1-wei behaviour predicted before broadcast; recorded Decision-parity cases re-runnable offline (`./judge-repro.sh`); live native proof is 2 tx (run(0)/run(1)) wrapped in Verify-All 18 checks (17 PASS / 0 FAIL / 1 N/A, +1 gwei tamper → 3 FAIL), claims 99/99 — verification density, conceded thinner on distinct live native transitions (gap 4 below) | QuotaGuard is reported (own tracking, competitor claims **not** rerun by us) to run a 15-step native boundary sequence — if accurate, that exercises more distinct live transitions than GasPass's 2 native tx; verification status UNKNOWN until the Dec 16–17 re-check. No competitor boundary-evidence pack verified from primary sources |
 | Native type-`0x53` sponsorship | **Live-funded Track 1 (2026-12-13).** Lifecycle sponsor `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` deployed 2026-12-12, registry cap 10 gwei; organizer review passed, 205 PROS locked (lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8)); live boundary+control proof sender-delta 0, locked 204.999772581 PROS wei-exact, budgets 0 fail-closed | Funding amount/cap is parity, not a differentiator: the same funder locked 205 PROS at cap 10 gwei for two other payers minutes earlier the same evening (identities UNKNOWN to us, not named); at that snapshot GasPass was the only one of the three with locked balance drawn down by live type-`0x53` traffic. Whether pharos-lanes / TriplePlayLabs / whopays / pharaday have a status-1 sponsored tx against a funded payer is UNKNOWN — Dec 16–17 re-check |
 | Distribution | npm `gaspass-sdk` v0.1.31 with preflight CLI (`npx gaspass-sdk`), hosted read-only live dashboard, demo video v13 (2:51, English voiceover + captions, royal blue + white UI, 205 PROS locked, Verify-All 17 PASS / 0 FAIL / 1 N/A; superseded v9 is a historical recording predating 2026-12-13 native funding, recording-time counts only) | whopays most active in our tracking; pharaday pushed 2026-12-13 11:14 Asia/Dhaka and Investorquab/gasket 04:55 Asia/Dhaka (push metadata only, capability UNKNOWN); pharaday funding requested, not granted as last verified 2026-12-12 |
 | Honest limits | `docs/LIMITATIONS.md` one-pager; no public bundler, QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there, MED-1 bound accepted, no external audit, no screen-reader session | UNKNOWN for competitors — absence of a limitations page is not evidence of absence of limitations |
@@ -81,6 +81,21 @@ marked UNKNOWN rather than guessed.
 3. Evaluator friction: 222 root-level Markdown files (dated evidence
    reports) versus lean competitor READMEs. Mitigation: the README's
    60-second judge box and `docs/EVALUATOR_CHECKLIST.md`.
+
+4. **Native boundary-run density — conceded.** GasPass's live
+   native proof is 2 transactions (boundary `run(0)`, control
+   `run(1)`). Against a reported 15-step native sequence
+   (QuotaGuard, own tracking, not rerun by us — UNKNOWN until
+   re-checked), GasPass exercises fewer distinct live native
+   transitions, and no amount of offline verification changes
+   that count. Our honest counterweight is verification density
+   (Verify-All 17 PASS / 0 FAIL / 1 N/A with a falsifiable tamper
+   test, claims 99/99, judge-repro 7/7, kata pack, zero-spend
+   edges — `docs/BOUNDARY_PROOF.md` "Boundary density"), stated
+   on judge surfaces without naming competitors or claiming
+   2 transactions equal a longer sequence. Closing this gap
+   properly would need more live native transitions, which needs
+   owner approval and budget grants — not a docs edit.
 
 ## What would change this assessment
 
