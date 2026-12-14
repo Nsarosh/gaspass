@@ -41,20 +41,23 @@
       name="twitter:image:alt"
       content="GasPass — gas sponsorship infrastructure for Pharos Atlantic. Bounded sponsorship, wei-exact re-runnable proof, op1–op5 I1 ledger plus Dec-13 live proofs."
     />
-    <!-- v3 light editorial navy: light bg #EEF0F4 (default),
-         dark bg #0B0D12 (app/src/index.css --bg). -->
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#EEF0F4" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0B0D12" />
+    <!-- Royal-blue + white only (owner, 2026-12-14): browser chrome
+         stays white even when the OS prefers dark. -->
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#FFFFFF" />
     <meta name="referrer" content="no-referrer" />
     <link rel="icon" type="image/png" sizes="64x64" href="favicon.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
     <title>GasPass Dashboard — Pharos Atlantic</title>
     <script>
-      // Apply the saved theme before first paint (no flash of the wrong
-      // theme). Mirrors loadTheme() in src/theme.tsx; light (v3 navy) is default.
+      // Royal-blue + white only: migrate a saved dark theme to light
+      // before first paint, so the shell never paints dark. Mirrors
+      // loadTheme() in src/theme.tsx.
       try {
-        var t = localStorage.getItem('gaspass-theme');
-        if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+        if (localStorage.getItem('gaspass-theme') !== 'light') {
+          localStorage.setItem('gaspass-theme', 'light');
+        }
+        document.documentElement.setAttribute('data-theme', 'light');
         // Preconnect to the RPC origin only when this session will
         // read the chain (saved live choice, or the build's live
         // default stamped by vite.config.ts). Demo attempts no RPC
@@ -88,8 +91,7 @@
          children on mount. Inline style attributes only — the
          production CSP allows style-src-attr 'unsafe-inline' but
          style-src-elem 'self', so a <style> block here would be
-         blocked. CSS variables adapt to the saved theme once the
-         bundled stylesheet arrives; hex fallbacks are the v3 light
+         blocked. Hex fallbacks are the royal/white light
          tokens (#EEF0F4 bg, #0B0D12 ink). Honest copy: no
          values are claimed before the app and its RPC reads run. -->
     <div id="root">

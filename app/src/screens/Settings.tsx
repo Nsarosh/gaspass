@@ -1,14 +1,15 @@
 /** Settings — data source, network, appearance.
  *
- * All controls work: theme switches immediately and persists; the data
- * source switch persists and rebuilds the adapter; the RPC override
+ * All controls work: appearance is fixed royal-blue + white (a saved
+ * dark theme migrates to light); the data source switch persists and
+ * rebuilds the adapter; the RPC override
  * persists and applies to the live adapter; "Reset saved settings"
  * clears the persisted choices behind a confirmation dialog. Contract
  * addresses are config (env) — displayed read-only with their status,
  * because changing them requires .env + rebuild, which the UI says. */
 import { useState } from 'react';
 import { config, configIssues, missingLiveAddresses, parseEnvRpcUrl, redactRpcUrl, rpcOriginAllowedByCsp, unconfiguredOptionalLiveAddresses } from '../config';
-import { clearSavedSettings, useTheme, type Theme } from '../theme';
+import { clearSavedSettings } from '../theme';
 import { LIVE_ADDRESSES, explorerAddressUrl } from '../data/liveEvidence';
 import { Badge, Card, CardHead, ConfirmDialog, CopyButton, useToast } from '../components/ui';
 import { ProvenanceLine, TrustStateLegend } from '../components/TrustStatus';
@@ -26,7 +27,6 @@ export function Settings({
   onRpcOverride: (url: string | null) => void;
 }) {
   const { push } = useToast();
-  const { theme, setTheme } = useTheme();
   const [rpcInput, setRpcInput] = useState(rpcOverride ?? '');
   const [rpcError, setRpcError] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -129,23 +129,12 @@ export function Settings({
         </Card>
 
         <Card>
-          <CardHead title="Appearance" sub="Light is the default; your choice persists" />
-          <div className="row-flex" role="group" aria-label="Theme">
-            {(['light', 'dark'] as Theme[]).map((t) => (
-              <button
-                key={t}
-                type="button"
-                className={`btn${theme === t ? ' primary' : ''}`}
-                aria-pressed={theme === t}
-                onClick={() => { setTheme(t); push('success', `Switched to ${t} mode.`); }}
-              >
-                {t === 'dark' ? 'Dark' : 'Light'}
-              </button>
-            ))}
-          </div>
-          <p className="secondary text-13 mt-6">
-            Both themes use the same semantic tokens (navy-blue brand, green only for verified
-            success, amber for warnings, red for critical failures).
+          <CardHead title="Appearance" sub="Royal blue + white — the only theme" />
+          <p className="secondary text-13">
+            The dashboard is royal blue (#2b4bff family) on white in every state. There is no
+            dark mode: a dark theme saved by an older build migrates to light automatically.
+            Status is shown by shape plus an explicit word (LIVE circle, DEMO diamond,
+            UNKNOWN hollow ring), never by colour alone.
           </p>
         </Card>
       </div>
@@ -314,23 +303,22 @@ export function Settings({
           <button type="button" className="btn danger" onClick={() => setConfirmReset(true)}>
             Reset saved settings
           </button>
-          <span className="secondary text-13">Clears theme, data source, and RPC override from this browser.</span>
+          <span className="secondary text-13">Clears data source and RPC override from this browser.</span>
         </div>
         <ConfirmDialog
           open={confirmReset}
           title="Reset saved settings?"
-          body={`This clears your saved theme, data source, and RPC override from this browser and immediately restores the defaults (light theme, ${config.dataSource} mode — this build's default, default RPC). Contract addresses from .env are not affected.`}
+          body={`This clears your saved data source and RPC override from this browser and immediately restores the defaults (${config.dataSource} mode — this build's default, default RPC). Appearance stays royal blue + white. Contract addresses from .env are not affected.`}
           confirmLabel="Reset settings"
           danger
           onConfirm={() => {
             clearSavedSettings();
-            setTheme('light');
             onDataSource(config.dataSource);
             onRpcOverride(null);
             setRpcInput('');
             setRpcError(null);
             setConfirmReset(false);
-            push('success', `Saved settings cleared — defaults applied (light theme, ${config.dataSource} mode, default RPC).`);
+            push('success', `Saved settings cleared — defaults applied (${config.dataSource} mode, default RPC).`);
           }}
           onCancel={() => setConfirmReset(false)}
         />

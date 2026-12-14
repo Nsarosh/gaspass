@@ -12,9 +12,9 @@
  *   npm --prefix app run build
  *   npm --prefix app run audit:a11y            # demo mode, all routes
  *   CHROME_PATH=/path/to/chrome npm --prefix app run audit:a11y
- *   node app/scripts/a11y-audit.mjs --light    # light theme (badge
- *                                              # contrast differs by
- *                                              # theme — audit both)
+ *   node app/scripts/a11y-audit.mjs --light    # accepted for
+ *                                              # compatibility; royal/
+ *                                              # white is the only theme
  *   node app/scripts/a11y-audit.mjs --live     # live mode (RPC may
  *                                              # be unreachable -> the
  *                                              # UNKNOWN states get
@@ -35,7 +35,9 @@ import { fileURLToPath } from 'node:url';
 const appDir = fileURLToPath(new URL('..', import.meta.url));
 const distDir = join(appDir, 'dist');
 const live = process.argv.includes('--live');
-const theme = process.argv.includes('--light') ? 'light' : 'dark';
+// Royal-blue + white is the only theme; --light is accepted for
+// compatibility and a saved dark value migrates to light in-app.
+const theme = 'light';
 const shotsIdx = process.argv.indexOf('--shots');
 const shotsDir = shotsIdx >= 0 ? process.argv[shotsIdx + 1] : null;
 const routesIdx = process.argv.indexOf('--routes');

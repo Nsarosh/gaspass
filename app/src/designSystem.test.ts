@@ -12,7 +12,7 @@
  *    backdrop blur or glow shadows creep back in;
  *  - no literal colour outside the two token blocks and the
  *    self-contained .v3-hero rules (shell consumes var(--) only);
- *  - light editorial navy is the default theme, dark retained;
+ *  - royal-blue + white is the only theme; saved dark migrates;
  *  - data labels stay sentence case (uppercase is reserved for
  *    display titles, eyebrows, the sidebar contents
  *    list, table heads and the mode stamp);
@@ -196,16 +196,16 @@ check('no serif face in the stylesheet',
   !/--font-(sans|display):[^;]*[\s,]serif[;,]/.test(css));
 check('page title uses the sans display token',
   css.includes('.page-head h1{font-family:var(--font-sans)'));
-check('v3 grounds: light editorial paper default, deep-navy dark retained',
+check('royal/white grounds: white shell + royal brand in both token blocks',
   light['--bg'] === '#eef0f4' && light['--surface'] === '#ffffff' &&
   light['--sidebar'] === '#ffffff' && light['--text'] === '#0b0d12' &&
   light['--brand'] === '#2b4bff' && light['--accent-blue'] === '#16299e' &&
-  dark['--bg'] === '#0b0d12' && dark['--surface'] === '#131826' &&
-  dark['--sidebar'] === '#080b14' && dark['--text'] === '#f2f4fa' &&
-  dark['--brand'] === '#7fa6ff' && dark['--accent-lime'] === '#ffe45c');
-check('inverse panels are navy in both themes (ink in light, lifted navy in dark)',
-  dark['--inverse-bg'] === '#232c42' && dark['--inverse-text'] === '#f2f4fa' &&
-  light['--inverse-bg'] === '#0b0d12' && light['--inverse-text'] === '#f2f4fa');
+  dark['--bg'] === light['--bg'] && dark['--surface'] === '#ffffff' &&
+  dark['--sidebar'] === '#ffffff' && dark['--text'] === '#0b0d12' &&
+  dark['--brand'] === '#2b4bff' && dark['--on-brand'] === '#ffffff');
+check('inverse token identical in both blocks (dark block is a royal/white alias)',
+  dark['--inverse-bg'] === light['--inverse-bg'] &&
+  dark['--inverse-text'] === light['--inverse-text']);
 for (const [name, t] of [['dark', dark], ['light', light]] as const) {
   check(`${name} inverse text on inverse bg >= 4.5:1`,
     ratio(t['--inverse-text'], t['--inverse-bg']) >= 4.5);
@@ -279,24 +279,30 @@ check('page head is a ruled poster title',
 check('status summary is an inverse panel (honesty first)',
   css.includes('.env-summary{') &&
   css.includes('background:var(--inverse-bg);color:var(--inverse-muted)'));
-check('active nav is a solid navy pill in both themes (v3 shell layer)',
+check('active nav is a solid royal pill (royal shell layer)',
   css.includes("html[data-theme='light'] .sidebar .nav-item.active,") &&
   css.includes('background:var(--brand);color:var(--on-brand);box-shadow:none;font-weight:700}'));
-check('v3 shell: white/deep-navy sidebar + topbar from tokens, focus from token',
+check('royal shell: white sidebar + topbar from tokens, focus from token',
   css.includes('.sidebar{background:var(--sidebar);border-right:1px solid var(--border);color:var(--text)}') &&
   css.includes('.topnav{background:var(--sidebar);border-bottom:1px solid var(--border);color:var(--text)}') &&
   css.includes('.sidebar :focus-visible{outline-color:var(--focus)}'));
-check('status pill honesty colours are not re-voiced navy',
-  css.includes('.status-pill.demo{background:var(--warning-soft);border-color:var(--warning);color:var(--warning-text)}') &&
-  css.includes('.status-pill.live{background:var(--success-soft);border-color:var(--success);color:var(--success-text)}') &&
-  css.includes('.status-pill.unknown{background:transparent;border:1px dashed var(--border-strong);color:var(--text-muted)}'));
-check('light is the default theme; saved dark choice still honoured',
+check('status pill is royal/white, shape + word (LIVE royal, DEMO dashed diamond, UNKNOWN dashed ring)',
+  css.includes('.status-pill.demo{background:var(--surface);border:1.5px dashed var(--accent-blue);color:var(--accent-blue)}') &&
+  css.includes('.status-pill.live{background:var(--brand);border-color:var(--brand);color:var(--on-brand);font-weight:700}') &&
+  css.includes('.status-pill.unknown{background:transparent;border:1px dashed var(--border-strong);color:var(--text-muted)}') &&
+  css.includes('.dot.dot-demo{background:var(--accent-blue);border-radius:1px;transform:rotate(45deg)}') &&
+  css.includes('.dot.dot-unknown{background:transparent;border:1.5px solid var(--text-muted)') &&
+  css.includes('.status-pill .ping-dot{border-radius:2px;background:var(--accent-blue)'));
+check('royal/white only: saved dark migrates to light, no dark toggle API',
   themeTsx.includes("return 'light';") &&
-  themeTsx.includes("if (saved === 'light' || saved === 'dark') return saved;") &&
-  indexHtml.includes('<html lang="en" data-theme="light">'));
-check('theme-color metas and loading shell match the v3 tokens',
-  indexHtml.includes('media="(prefers-color-scheme: light)" content="#EEF0F4"') &&
-  indexHtml.includes('media="(prefers-color-scheme: dark)" content="#0B0D12"') &&
+  themeTsx.includes("localStorage.setItem(THEME_KEY, 'light')") &&
+  !themeTsx.includes('toggleTheme') &&
+  indexHtml.includes('<html lang="en" data-theme="light">') &&
+  indexHtml.includes("localStorage.setItem('gaspass-theme', 'light')"));
+check('theme-color is white (no dark chrome) and loading shell matches royal tokens',
+  indexHtml.includes('<meta name="theme-color" content="#FFFFFF" />') &&
+  indexHtml.includes('<meta name="color-scheme" content="light" />') &&
+  !indexHtml.includes('prefers-color-scheme: dark') &&
   indexHtml.includes('background:var(--bg,#EEF0F4);color:var(--text,#0B0D12);'));
 /* No stray literal colour: strip the two token blocks and the
  * self-contained hero rules, then nothing hex/rgba may remain. */
@@ -360,6 +366,17 @@ check('modern links are de-cyaned (text colour, quiet underline)',
 check('modern mobile keeps sticky first column + 44px touch tier',
   css.includes('position:sticky;left:0;z-index:1;background:var(--m-panel)') &&
   css.includes('@media(max-width:340px)'));
+
+/* Royal shell: bottom nav active is royal + weight + top rule,
+ * search active row is royal tint + inset rule, skip link royal. */
+check('bottom nav active is royal with weight and top rule (not colour alone)',
+  css.includes('.bottom-nav-item.active{color:var(--brand);font-weight:700;box-shadow:inset 0 3px 0 var(--brand)}'));
+check('search active row is royal tint with inset rule and weight',
+  css.includes('.search-results [role="option"].active{background:var(--brand-soft);box-shadow:inset 3px 0 0 var(--brand);font-weight:600}'));
+check('skip link is royal with white text',
+  css.includes('.skip-link{background:var(--brand);color:var(--on-brand);border-color:var(--brand)}'));
+check('dark token block carries identical values to light (defensive alias)',
+  JSON.stringify(dark) === JSON.stringify(light));
 
 /* Summary last, so every check above is counted (the four modern
  * checks previously sat after the summary and went uncounted). */

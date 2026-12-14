@@ -1,7 +1,7 @@
 /** App shell — explorer shell (Taostats-quality transform, S1):
  * question-grouped collapsible sidebar nav (same 17 routes/hashes),
  * ONE topbar band (breadcrumb · global search · status pill ·
- * refresh · theme · overflow), judge checklist pinned in navy
+ * refresh · overflow), judge checklist pinned in royal blue
  * above the sidebar foot, and a 5-item mobile bottom bar (<=760px).
  * There is no permanent network pill, wallet pill, bell, breadcrumb
  * row, or env-bar band: their honest content lives in the status
@@ -36,7 +36,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ConnectionState } from '../adapter';
 import { PHAROS_ATLANTIC_CHAIN_ID } from '../config';
-import { useTheme } from '../theme';
 import { Icon, useToast, type IconName } from './ui';
 import { matchShortcut, paletteActionMatches } from '../shortcuts';
 import { GUIDE_SHOW_EVENT, JUDGE_GUIDE_EVENT, JUDGE_GUIDE_STORAGE_KEY, type JudgeGuideRequest } from '../onboarding';
@@ -343,7 +342,6 @@ export function Layout({
   now?: Date;
   children: ReactNode;
 }) {
-  const { theme, toggleTheme, setTheme } = useTheme();
   const { push } = useToast();
   const [helpOpen, setHelpOpen] = useState(false);
   const helpReturnFocusRef = useRef<HTMLElement | null>(null);
@@ -427,14 +425,17 @@ export function Layout({
   // Trust axes stay separate in the shell (Phase 8.5.83): the mode
   // pill says which environment this is, connLabel says whether the
   // RPC is answering, and neither ever implies overall HEALTHY.
+  // Shape-coded in royal/blue shades, always beside an explicit
+  // word: filled circle = connected, square = RPC error, hollow
+  // ring = unknown/not connected, diamond = demo.
   const connDot =
     source === 'demo'
-      ? 'grey'
+      ? 'dot-demo'
       : connection?.status === 'connected'
-        ? 'green'
+        ? 'dot-live'
         : connection?.status === 'error'
-          ? 'red'
-          : 'grey';
+          ? 'dot-alert'
+          : 'dot-unknown';
   const connLabel =
     source === 'demo'
       ? 'RPC: NOT CONNECTED (demo)'
@@ -458,8 +459,9 @@ export function Layout({
 
   // Status pill (spec §5.3): one pill naming environment + network.
   // LIVE only when the RPC is actually connected; a pending or failed
-  // check is UNKNOWN (dashed), never LIVE and never HEALTHY. DEMO is
-  // amber. The four axes themselves live in the popover, unmerged.
+  // check is UNKNOWN (dashed, hollow ring), never LIVE and never
+  // HEALTHY. DEMO is a deep diamond in a dashed pill. The four axes
+  // themselves live in the popover, unmerged.
   const statusKind =
     source === 'demo'
       ? 'demo'
@@ -527,13 +529,7 @@ export function Layout({
       if (paletteActionMatches(searchQuery, label, keywords)) actions.push({ label, sub, run });
     };
     add('Refresh all panels', 'Re-read from the adapter', 'refresh reload re-read', onRefresh);
-    add(
-      theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode',
-      'Appearance · saved in this browser',
-      'theme light dark appearance',
-      toggleTheme,
-    );
-    add('Open Settings', 'Data source, network, appearance', 'settings data source rpc', () =>
+    add('Open Settings', 'Data source, network', 'settings data source rpc', () =>
       onNavigate('settings'),
     );
     add(
@@ -597,7 +593,7 @@ export function Layout({
       },
     );
     return { screens, actions };
-  }, [searchQuery, onNavigate, onRefresh, toggleTheme, theme, push]);
+  }, [searchQuery, onNavigate, onRefresh, push]);
 
   const flatResults: { label: string; run: () => void }[] = useMemo(
     () => [
@@ -813,7 +809,7 @@ export function Layout({
             );
           })}
         </nav>
-        {/* Judge path, pinned above the sidebar foot in navy
+        {/* Judge path, pinned above the sidebar foot in royal blue
             (proof colour, spec §5.2): reachable from every route,
             visually distinct from nav chrome. The 2-minute checklist
             lives on Overview. Collapse lives in the topbar now. */}
@@ -1024,7 +1020,7 @@ export function Layout({
               aria-controls={menu === 'status' ? 'status-popover' : undefined}
               onClick={() => { setMenu(menu === 'status' ? 'none' : 'status'); setSearchOpen(false); setMobileSearchOpen(false); }}
             >
-              <span className={`dot ${source === 'demo' ? 'amber' : connDot}`} aria-hidden="true" />
+              <span className={`dot ${connDot}`} aria-hidden="true" />
               <span className="status-pill-text">
                 {statusWord}
                 <span className="status-net"> · Pharos Atlantic</span>
@@ -1075,15 +1071,6 @@ export function Layout({
             </button>
             <span className="refresh-caption" aria-hidden="true">{refreshCaption}</span>
           </span>
-          <button
-            type="button"
-            className="btn icon ghost theme-toggle"
-            onClick={toggleTheme}
-            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-          >
-            <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
-          </button>
-
           {/* Overflow: network detail, read-only/no-wallet notice,
               no-feed notice, shortcuts, settings (spec §5.3) — the
               honest content of the removed permanent chrome. */}
@@ -1190,18 +1177,6 @@ export function Layout({
                   </button>{' '}
                   and the Overview.
                 </div>
-                <div className="menu-row">
-                  <span className="secondary" style={{ fontSize: 13 }}>Theme</span>
-                  <span className="spacer" />
-                  <span className="theme-segmented" role="group" aria-label="Theme">
-                    <button type="button" aria-pressed={theme === 'dark'} onClick={() => setTheme('dark')}>
-                      <Icon name="moon" size={13} /> Dark
-                    </button>
-                    <button type="button" aria-pressed={theme === 'light'} onClick={() => setTheme('light')}>
-                      <Icon name="sun" size={13} /> Light
-                    </button>
-                  </span>
-                </div>
                 <button
                   type="button"
                   className="menu-row"
@@ -1222,7 +1197,7 @@ export function Layout({
                     onNavigate('settings');
                   }}
                 >
-                  <Icon name="gear" size={15} /> Settings — data source, RPC, theme
+                  <Icon name="gear" size={15} /> Settings — data source, RPC
                 </button>
               </div>
             ) : null}

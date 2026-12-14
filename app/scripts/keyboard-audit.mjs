@@ -46,7 +46,9 @@ import { fileURLToPath } from 'node:url';
 
 const appDir = fileURLToPath(new URL('..', import.meta.url));
 const distDir = join(appDir, 'dist');
-const theme = process.argv.includes('--light') ? 'light' : 'dark';
+// Royal-blue + white is the only theme; --light is accepted for
+// compatibility and a saved dark value migrates to light in-app.
+const theme = 'light';
 const ROUTES = [
   'overview', 'sponsorship', 'policies', 'streams', 'entitlements',
   'transactions', 'reservations', 'security', 'trust', 'analytics',

@@ -1,40 +1,41 @@
-/** Theme (v3 light editorial navy default + deep-navy dark) and
- * dashboard settings, persisted in localStorage.
+/** Theme (royal-blue + white only) and dashboard settings,
+ * persisted in localStorage.
  *
  * Colour tokens live in `src/index.css`; this file owns theme state
- * only. Light is the default (the hero's pale paper, white panels,
- * ink-navy text, navy-blue signature); dark is retained as the
- * deep-navy companion with the brand lightened where it carries
- * text. A saved choice always wins over the default. Green, amber
- * and red mean state only; violet appears only on AI surfaces.
- * Ratios and rules: app/docs/DESIGN_SYSTEM.md. The identity does
- * not imitate Pharos logos or imply official endorsement. */
+ * only. Royal blue (#2b4bff family) + white is the only theme
+ * (owner, 2026-12-14): there is no dark toggle, and a saved
+ * gaspass-theme=dark from an older build migrates to light on
+ * load (index.html does the same before first paint), so the
+ * shell can never paint dark. State is shape + explicit word in
+ * blue shades, never colour alone. Ratios and rules:
+ * app/docs/DESIGN_SYSTEM.md. The identity does not imitate Pharos
+ * logos or imply official endorsement. */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { config, parseEnvRpcUrl, type DataSource } from './config';
 
-export type Theme = 'dark' | 'light';
+export type Theme = 'light';
 
 /** Palette mirror for non-CSS consumers (e.g. SVG exports). The CSS
  * variables in index.css are the runtime source of truth — when a
  * token changes there, change it here too. */
 export const DESIGN_TOKENS = {
   dark: {
-    background: '#0B0D12',
-    sidebar: '#080B14',
-    surface: '#131826',
-    elevated: '#1A2133',
-    primaryAccent: '#7FA6FF',
-    secondaryAccent: '#7FA6FF',
-    accentLime: '#FFE45C',
-    mutedTeal: '#2EBD85',
-    warning: '#E8B45C',
-    critical: '#FB7185',
-    aiAccent: '#A78BFA',
-    aiText: '#C4B5FD',
-    onDanger: '#2B0D14',
-    primaryText: '#F2F4FA',
-    secondaryText: '#D4D8E2',
-    border: '#2B3550',
+    background: '#EEF0F4',
+    sidebar: '#FFFFFF',
+    surface: '#FFFFFF',
+    elevated: '#F7F8FB',
+    primaryAccent: '#2B4BFF',
+    secondaryAccent: '#16299E',
+    accentLime: '#16299E',
+    mutedTeal: '#2B4BFF',
+    warning: '#7FA6FF',
+    critical: '#16299E',
+    aiAccent: '#2B4BFF',
+    aiText: '#16299E',
+    onDanger: '#FFFFFF',
+    primaryText: '#0B0D12',
+    secondaryText: '#2A2E38',
+    border: '#D4D8E2',
   },
   light: {
     background: '#EEF0F4',
@@ -43,12 +44,12 @@ export const DESIGN_TOKENS = {
     elevated: '#F7F8FB',
     primaryAccent: '#2B4BFF',
     secondaryAccent: '#16299E',
-    accentLime: '#7A5C00',
-    mutedTeal: '#0F766E',
-    warning: '#92400E',
-    critical: '#BE123C',
-    aiAccent: '#5B21B6',
-    aiText: '#5B21B6',
+    accentLime: '#16299E',
+    mutedTeal: '#2B4BFF',
+    warning: '#7FA6FF',
+    critical: '#16299E',
+    aiAccent: '#2B4BFF',
+    aiText: '#16299E',
     onDanger: '#FFFFFF',
     primaryText: '#0B0D12',
     secondaryText: '#2A2E38',
@@ -61,14 +62,15 @@ const SOURCE_KEY = 'gaspass-data-source';
 const RPC_KEY = 'gaspass-rpc-url';
 
 export function loadTheme(): Theme {
+  // Royal-blue + white only: migrate any saved dark choice (or any
+  // other stale value) to light instead of honouring it.
   try {
-    const saved = localStorage.getItem(THEME_KEY);
-    if (saved === 'light' || saved === 'dark') return saved;
+    if (localStorage.getItem(THEME_KEY) !== 'light') {
+      localStorage.setItem(THEME_KEY, 'light');
+    }
   } catch {
-    /* storage unavailable — fall through to default */
+    /* storage unavailable — the light default still applies */
   }
-  // v3: light editorial navy is the default; a saved dark choice
-  // is honoured above and dark remains available in Settings.
   return 'light';
 }
 
@@ -105,30 +107,18 @@ export function clearSavedSettings(): void {
 
 interface ThemeCtx {
   theme: Theme;
-  toggleTheme: () => void;
-  setTheme: (t: Theme) => void;
 }
 
-const Ctx = createContext<ThemeCtx>({ theme: 'light', toggleTheme: () => undefined, setTheme: () => undefined });
+const Ctx = createContext<ThemeCtx>({ theme: 'light' });
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>(loadTheme);
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
-    try {
-      localStorage.setItem(THEME_KEY, theme);
-    } catch {
-      /* ignore */
-    }
-  }, [theme]);
-  const value = useMemo<ThemeCtx>(
-    () => ({
-      theme,
-      toggleTheme: () => setThemeState((t) => (t === 'dark' ? 'light' : 'dark')),
-      setTheme: setThemeState,
-    }),
-    [theme],
-  );
+    // Force the royal/white theme and migrate a saved dark value,
+    // even if something set data-theme before React mounted.
+    loadTheme();
+    document.documentElement.setAttribute('data-theme', 'light');
+  }, []);
+  const value = useMemo<ThemeCtx>(() => ({ theme: 'light' }), []);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
