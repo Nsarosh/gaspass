@@ -8,9 +8,10 @@ op6 sender spent 0). One-page map: `docs/EVIDENCE_MAP.md`. This page maps each j
 exact place its evidence lives — file, transaction hash, or command —
 so nothing has to be taken on trust. Repository:
 https://github.com/Nsarosh/gaspass (public, `main`, MIT). Chain: Pharos
-Atlantic testnet, chain ID 688689. Track: **Preflight Guard / Monitor
-(SDK or CLI)** — see "Track fit" below for why that label, and its one
-open confirmation.
+Atlantic testnet, chain ID 688689. Track: **Track 1 Custom
+willPay Policy Contract** (funded — 205 PROS locked 2026-12-13) — see "Track fit" below; the
+Preflight Guard / Monitor (SDK or CLI) substance supports it, and
+the Track 2 variant is superseded.
 
 ## 5-minute judge path
 
@@ -178,7 +179,7 @@ Reconciliation caveat, stated rather than papered over: reconciliation
 proves the supplied pieces agree wei-exactly; chain truth requires a
 receipt source the evaluator trusts (`sdk/RECONCILE.md`).
 
-## Track fit — Preflight Guard / Monitor (SDK or CLI)
+## Track fit — Track 1 Custom willPay Policy Contract (funded)
 
 - GasPass's deployed core is an ERC-4337 paymaster system plus the
   funded native sponsor: `GasPassNativeSponsor` (Track 1) is
@@ -188,7 +189,7 @@ receipt source the evaluator trusts (`sdk/RECONCILE.md`).
   (`contracts/native/GasPassWillPayPolicy.sol`) remains parity-only
   (holds no funds, pays no gas, ABI differs from ChallengeSponsor's).
   Entered label: `Custom willPay Policy Contract` (Track 1).
-- What is entered under this track is the guard/monitor substance:
+- Supporting the entered Track 1 sponsor is the guard/monitor substance:
   offline policy simulation (`sdk/SIMULATION.md`), the preflight-guard
   CLI (`sdk/PREFLIGHT_CLI.md`), quota explainability
   (`sdk/EXPLAINABILITY.md`), wei-exact receipt reconciliation
@@ -197,7 +198,7 @@ receipt source the evaluator trusts (`sdk/RECONCILE.md`).
   demonstrating exactly the guard behaviour (exact-edge approve,
   +1-wei reject, gas-limit reject, zero-quota reject,
   approved-then-revert reserve accounting).
-- Track confirmation: Track 1 funded 2026-12-13 (205 PROS locked); final proof-pack form due before Dec 19 23:59 UTC+8 — Organizer reply RECEIVED 2026-12-12 (cohort_50 active; Track 1 path: wire SponsorRegistry lifecycle, deploy, set registry cap, verify, reply with address before 16 Dec 23:59 UTC+8). GasPassNativeSponsor deployed 2026-12-12 at 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3, cap 10 gwei set, source verified; address/funding-request reply email SENT 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); organizer review passed and 205 PROS locked 2026-12-13 (lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), block 34,574,573); live native boundary+control proof executed, sender delta 0 both, locked 204.999772581 PROS wei-exact, budgets 0 fail-closed (Track 1 live-funded)
+- Track confirmation: Track 1 funded 2026-12-13 (205 PROS locked); final proof-pack form due before Dec 19 23:59 UTC+8 — Organizer reply RECEIVED 2026-12-12 (cohort_50 active; Track 1 path: wire SponsorRegistry lifecycle, deploy, set registry cap, verify, reply with address before 16 Dec 23:59 UTC+8). GasPassNativeSponsor deployed 2026-12-12 at 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3, cap 10 gwei set, source verified; address/funding-request reply email SENT 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); organizer review passed (funding review, not an external audit) and 205 PROS locked 2026-12-13 (lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), block 34,574,573); live native boundary+control proof executed, sender delta 0 both, locked 204.999772581 PROS wei-exact, budgets 0 fail-closed (Track 1 live-funded)
   (`docs/submission/FINAL_FORM_DRAFT.md` track note). If
   directed to another track, the mechanism description above does not
   change.
@@ -209,8 +210,9 @@ audit (in-repo audits are agent/model audits — `docs/archive/FINAL_AUDIT_REPOR
 `docs/archive/SECURITY_REPORT.md`); real target calls are proven live via direct
 `handleOps` only — op4 (unit) and op5 (full-stack, scoped grant) —
 (op1 AA95 and the op4 gasLimit deviation disclosed);
-no public bundler / bundler transport local-proven only
-(`execute()` vs local shim, real receipts — `docs/BUNDLER.md` §10),
-live unproven; R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`; live native sponsorship proven 2026-12-13 (deployed willPay adapter is a parity-only policy
-ledger; Gap 4 sponsor deployed with cap set, funding organizer-gated/pending). Full
+no public bundler; bundler transport live-proven 2026-12-13 via
+self-hosted loopback shim only (op6 — `docs/BUNDLER.md` §11), no
+public/production bundler; R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`; live native sponsorship proven 2026-12-13 under the funded Track 1
+sponsor (205 PROS locked 2026-12-13, funding review, not an external
+audit; deployed willPay adapter is a parity-only policy ledger). Full
 list with impact and mitigation: `docs/LIMITATIONS.md`.

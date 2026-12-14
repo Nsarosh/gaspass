@@ -557,10 +557,15 @@ the proven-clean 1,500,000 rather than retrying at the same limit.
    `renounceRole(DEFAULT_ADMIN_ROLE, deployer)` on each — only after
    confirming the admin can operate everything (a wrong renounce locks
    the contract's admin functions).
-2. **Guardian**: set a distinct guardian address (`GASPASS_GUARDIAN` at
-   deploy time, or `paymaster.setGuardian(...)` later) so pause/unpause
-   does not depend on the owner key alone. Same for the defender's
-   `GUARDIAN_ROLE` (ConfigureGasPass step 4).
+2. **Guardian** (future hardening step — not done on the live units,
+   where guardian = none and one operator key administers everything;
+   multisig/timelock undeployed, `LIMITATIONS.md` item 9): set a
+   distinct guardian address (`GASPASS_GUARDIAN` at deploy time, or
+   `paymaster.setGuardian(...)` later) so emergency *pause* does not
+   depend on the owner key alone. The guardian is pause/freeze-only:
+   it cannot unpause/unfreeze, loosen caps, or move deposits/budgets;
+   unpause stays owner-only. Same for the defender's `GUARDIAN_ROLE`
+   (ConfigureGasPass step 4).
 3. **Ownership transfer**: if the long-lived owner differs from the
    deployer, transfer ownership (`transferOwnership`) on the Paymaster /
    Stream / Reservation only after the new owner is verified to act.

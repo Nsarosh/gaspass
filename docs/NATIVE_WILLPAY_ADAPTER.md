@@ -67,7 +67,7 @@ or consulted.
 |---|---|
 | Owner (sponsor) | Budgets, caps, allowlist, role assignment, freeze, two-step ownership transfer |
 | Operator | `consumeReserve`, `settleReservation` only (e.g. sponsor's relayer). The owner cannot consume/settle without also being an operator — separation is deliberate and tested |
-| Guardian | Freeze/unfreeze (global and per-user) only; cannot move budgets — a kill-switch role |
+| Guardian | Freeze only (global and per-user); cannot unfreeze (owner-only), cannot move budgets — a pause/freeze-only kill-switch role. No separate guardian is appointed on the live sponsor today (guardian = none; single operator key, multisig/timelock undeployed — `LIMITATIONS.md` item 9) |
 
 ### Policy dimensions
 
@@ -131,7 +131,8 @@ Decision 9 and shortfall exactly 100,000 wei (100,000 gas × 1 wei).
 1. Sponsor deploys `GasPassWillPayPolicy` (owner = sponsor), funds the
    native sponsor account through the organizer-gated path, grants
    per-user budgets, sets caps/allowlist, appoints its relayer as
-   operator and a guardian for freeze.
+   operator and a guardian for freeze (future wiring step; no separate
+   guardian is appointed on the live sponsor today — guardian = none).
 2. Preflight (SDK/CLI or relayer) calls `checkPayment` for the intended
    type-`0x53` transaction; anything but code 0 is explained from the
    `Decision` fields (reserve, shortfall, remaining, effective cap)
@@ -216,7 +217,7 @@ forge test   # full suite
 > 10 gwei set, source verified), including the lifecycle wiring the
 > organizer requested on 2026-12-12; organizer-funded 2026-12-13 —
 > 205 PROS locked (lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), block 34,574,573, cap 10 gwei)
-> after sponsor source/bytecode review passed. Live native type-0x53
+> after sponsor source/bytecode review passed (funding review, not an external audit). Live native type-0x53
 > proof executed the same evening: grant [`0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740`](https://atlantic.pharosscan.xyz/tx/0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740); boundary
 > `run(0)` [`0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`](https://atlantic.pharosscan.xyz/tx/0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992) status 0, gasUsed 113,693; control `run(1)`
 > [`0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`](https://atlantic.pharosscan.xyz/tx/0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af) status 1, gasUsed 113,726; sender delta 0 both; locked now
@@ -326,7 +327,7 @@ forge test   # full suite
 ### Organizer-gated registration / funding steps (COMPLETED 2026-12-12/13 — historical plan below)
 
 Historical plan, now executed: sponsor deployed 2026-12-12, cap
-10 gwei set, organizer review passed, 205 PROS locked 2026-12-13
+10 gwei set, organizer review passed (funding review, not an external audit), 205 PROS locked 2026-12-13
 (lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8)), live boundary+control proof executed (sender
 delta 0, locked 204.999772581 PROS wei-exact, budgets 0 fail-closed).
 Original steps, kept as the record:

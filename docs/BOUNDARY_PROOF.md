@@ -128,7 +128,7 @@ simulation, or correctness under configurations not exercised live
 (source verified, SponsorRegistry cap **10 gwei**, deploy cost
 0.003111988 PROS; `../evidence/native-sponsor-deploy/RESULT.md`).
 Organizer Code Cao confirmed the sponsor source/bytecode review
-passed and **205 PROS were locked** in SponsorRegistry for this
+passed (funding review, not an external audit) and **205 PROS were locked** in SponsorRegistry for this
 sponsor on 2026-12-13 (lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), block 34,574,573).
 Conditions: final proof-pack form submitted before Dec 19 23:59
 UTC+8 (21:59 Dhaka); vault active until judging ends; remaining PROS
