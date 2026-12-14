@@ -293,6 +293,24 @@ test subset and the recorded Decision-parity cases from a fresh clone
 with an honest PASS/FAIL verdict (no wallet, signing, secrets or
 transaction; the one SDK-install step may need network).
 
+Boundary density, stated honestly for comparison: the live native
+proof is exactly 2 transactions (boundary run(0) status 0, control
+run(1) status 1, sender delta 0 on both), and GasPass does not
+present them as a long live sequence — a multi-step live run
+exercises more distinct live transitions, and that gap is conceded.
+The density GasPass offers instead is verification a judge can
+re-run in minutes: the 4 zero-spend edges (exact-edge approve,
++1-wei reject, gas-cap reject, zero-quota reject), the 6-case kata
+pack, Judge Verify-All on the hosted proof screen
+(https://nsarosh.github.io/gaspass/#/proof — 18 checks, 17 PASS /
+0 FAIL / 1 N/A for the historical failed Op1, with the +1 gwei
+tamper test flipping exactly 3 checks to FAIL so the panel is
+falsifiable), claims 99/99 (node scripts/verify-claims.mjs), and
+./judge-repro.sh 7/7 from a fresh clone. The ERC-4337 operations
+op2-op6 are a separate rail and are not counted as native boundary
+density. Full accounting: docs/BOUNDARY_PROOF.md ("Boundary
+density").
+
 Native willPay adapter (deployed policy ledger, parity only,
 honestly labelled): Phase 8.5.97
 adds an original, isolated policy adapter for Pharos's native
