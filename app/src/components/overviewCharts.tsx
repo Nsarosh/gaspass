@@ -10,7 +10,7 @@
 import { formatEtherExact } from '../hex';
 import { shortDateLabel } from '../format';
 import type { Provenance } from '../trust';
-import { ChartEmpty, ChartProvenance, formatChartNumber } from './charts';
+import { ChartEmpty, ChartProvenance, ChartScroll, axisHalo, formatChartNumber } from './charts';
 
 export interface CountBarPoint {
   label: string;
@@ -40,7 +40,7 @@ export function CountBars({
   const w = 560;
   const h = height;
   const padB = 22;
-  const padT = 18;
+  const padT = 32;
   const gap = 6;
   const bw = (w - gap * (points.length - 1)) / points.length;
   const totalCount = points.reduce((s, p) => s + Math.max(0, p.value), 0);
@@ -48,6 +48,7 @@ export function CountBars({
     <figure className="cinematic-panel" style={{ margin: 0 }}>
     <figcaption className="editorial-eyebrow"> {ariaLabel} · max {formatChartNumber(max)} · total {formatChartNumber(totalCount)} over {points.length} day{points.length === 1 ? '' : 's'}
     </figcaption>
+    <ChartScroll>
     <svg
       width="100%"
       viewBox={`0 0 ${w} ${h}`}
@@ -60,8 +61,8 @@ export function CountBars({
         const gy = h - padB - (h - padB - padT) * f;
         return (
           <g key={f}>
-            <line x1="0" y1={gy} x2={w} y2={gy} stroke="var(--border)" strokeWidth="1" />
-            <text x={w} y={gy - 4} textAnchor="end" fill="var(--text-muted)" fontSize="10.5">
+            <line x1="0" y1={gy} x2={w} y2={gy} stroke="var(--border)" strokeWidth="1" strokeDasharray={f === 1 ? undefined : '3 3'} />
+            <text x="2" y={gy - 4} fill="var(--text-muted)" fontSize="11" style={axisHalo}>
               {formatChartNumber(Math.round(max * f))}
             </text>
           </g>
@@ -83,17 +84,18 @@ export function CountBars({
               <rect x={x} y={h - padB - 2} width={bw} height={2} fill="var(--border-strong)" />
             )}
             {isMax ? (
-              <text x={x + bw / 2} y={y - 5} textAnchor="middle" fill="var(--text)" fontSize="11" fontWeight="600">
+              <text x={Math.min(w - 24, Math.max(24, x + bw / 2))} y={y - 5} textAnchor="middle" fill="var(--text)" fontSize="11.5" fontWeight="650" style={axisHalo}>
                 {formatChartNumber(v)}
               </text>
             ) : null}
-            <text x={x + bw / 2} y={h - 6} textAnchor="middle" fill="var(--text-muted)" fontSize="11">
+            <text x={x + bw / 2} y={h - 6} textAnchor="middle" fill="var(--text-muted)" fontSize="11.5">
               {shortDateLabel(p.label)}
             </text>
           </g>
         );
       })}
     </svg>
+    </ChartScroll>
     <ChartProvenance provenance={provenance} />
     </figure>
   );
@@ -119,17 +121,24 @@ export function DistributionBar({
     </figcaption>
     <div
       className="dist-bar"
-      style={{ height: 20, borderRadius: 0 }}
+      style={{ height: 28, borderRadius: 6 }}
       role="img"
       aria-label={`${ariaLabel}: ${segments.map((s) => `${s.label} ${s.count}`).join(', ')} of ${total}`}
     >
-      {segments.map((s) => (
+      {segments.map((s) => {
+        const share = (s.count / total) * 100;
+        return (
         <span
           key={s.label}
-          title={`${s.label}: ${s.count} of ${total} (${(((s.count / total) * 100).toFixed(1))}%)`}
-          style={{ width: `${(s.count / total) * 100}%`, background: s.color, minWidth: s.count > 0 ? 3 : 0, height: '100%' }}
-        />
-      ))}
+          title={`${s.label}: ${s.count} of ${total} (${share.toFixed(1)}%)`}
+          style={{ width: `${share}%`, background: s.color, minWidth: s.count > 0 ? 3 : 0, height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}
+        >
+          {share >= 16 ? (
+            <span style={{ background: 'var(--surface)', color: 'var(--text)', borderRadius: 999, padding: '0 7px', fontSize: 11.5, fontWeight: 700, whiteSpace: 'nowrap', lineHeight: '18px' }}>{share.toFixed(1)}%</span>
+          ) : null}
+        </span>
+        );
+      })}
     </div>
     <div className="chart-legend" style={{ marginTop: 8 }}>
       {segments.map((s) => (

@@ -602,13 +602,17 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
           )}
           tableCaption="Same data as the chart, as a table — exact values, computed not hardcoded."
         >
+          <p className="chart-axis-caption">
+            Settled ({settledUnit === 'gwei' ? 'gwei' : 'PHRS'}) per op · bar height ∝ settled amount ·{' '}
+            <strong>× = no settlement</strong> (failed op, not zero)
+          </p>
           <div className="tq-settled-chart" role="img" aria-label={`Settled gas per verified op in ${settledUnit === 'gwei' ? 'gwei' : 'PHRS'}: ${LIVE_OPS.map((op) => { const a = opAccounting(op); return `${op.tag.split('-')[0]} ${a ? (settledUnit === 'gwei' ? formatGwei(a.settledGwei) : formatGweiAsPhrs(a.settledGwei)) : 'no settlement'}`; }).join(', ')}`}>
             {LIVE_OPS.map((op) => {
               const acct = opAccounting(op);
               const pct = acct && maxSettledGwei > 0 ? (Number(acct.settledGwei) / maxSettledGwei) * 100 : 0;
               return (
                 <div className="tq-bar-col" key={op.tag} aria-hidden="true">
-                  <span className="tq-bar-value num">{acct ? (settledUnit === 'gwei' ? formatGwei(acct.settledGwei).replace(' gwei', '') : formatGweiAsPhrs(acct.settledGwei)) : '—'}</span>
+                  <span className="tq-bar-value num">{acct ? (settledUnit === 'gwei' ? formatGwei(acct.settledGwei).replace(' gwei', '') : formatGweiAsPhrs(acct.settledGwei)) : 'n/a'}</span>
                   <span className="tq-bar-track">
                     {acct
                       ? <span className="tq-bar" style={{ height: `${Math.max(2, pct)}%` }} />

@@ -116,12 +116,13 @@ export function HeroV3() {
               <div
                 className="v3-meter"
                 role="img"
-                aria-label="Realised 69.4 percent of settled 3,655,379 Gwei"
+                aria-label="Realised 69.4 percent, unspent reserve 30.6 percent, of settled 3,655,379 Gwei"
               >
                 <i />
               </div>
               <div className="v3-meter-label">
                 <span>Realised 69.4%</span>
+                <span>Unspent 30.6%</span>
                 <span>Settled 3,655,379 Gwei</span>
               </div>
             </div>
