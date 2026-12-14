@@ -1,5 +1,32 @@
 # CHANGELOG — GasPass
 
+## Countsync S1 — README/docs/form app count 1,958 + Track 1 primary (2026-12-14, base `aff94f0`)
+
+- App headline count synced **1,905 -> 1,958/1,958** (33 suites;
+  1,905 + 53 checks added since the azfix recount) across README,
+  judge docs, form draft + frozen track forms, runbook, deadline
+  checklist, preview generator and submission-bundle mirrors.
+  Historical labelled counts (older CHANGELOG entries, recount
+  arithmetic, archive gas figures, `1,905,389` gas estimate) are
+  unchanged. App proof page / claims pins / verify-claims /
+  doc-claims stale tokens / social preview are Sergeant 2's branch
+  (`countsync-s2-app-proof-claims`); until it merges, the claims
+  gate fails its headline-count check against these docs.
+- Form-draft track contradiction fixed: paste block, track note and
+  owner-placeholder block now state **Track 1 `Custom willPay
+  Policy Contract` primary** (organizer-funded 205 PROS + live
+  proof 2026-12-13); preflight guard/monitor is a supporting
+  component, `FORM_TRACK2_FROZEN.md` superseded-but-kept. Runbook
+  track step fixed the same way.
+- "Pharos charges by limit" contradiction removed (README + form
+  draft): quota is reserved at declared `gasLimit × maxFeePerGas`,
+  settlement charges measured `gasUsed × fee` only.
+- Stale current-state dates moved 2026-12-13 -> 2026-12-14
+  (form-draft truth-sync line, evaluator checklist, reviewer
+  manual recount, runbook state line); dated historical events
+  unchanged. No form submit, email, spend, wallet, npm publish or
+  contract deploy in this pass.
+
 ## Demo v13 current — S1 README/docs/form (2026-12-14, base `d364668`)
 
 - Current demo moved v9 -> **v13** (2:51/171 s, 7,912,987 bytes,

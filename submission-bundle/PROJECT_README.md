@@ -107,7 +107,7 @@ no wallet/keys, honest PASS/FAIL).
 > - **Reserve vs settlement (no sponsor overcharge):** quota is *reserved* at the worst case `gasLimit × maxFeePerGas` (that reserve is what the exact-edge / +1-wei checks compare against remaining quota), but the sponsor is *settled* on actual `gasUsed × fee` only — boundary A reserved 0.00015 PROS (150,000 × 1 gwei) yet the vault was charged exactly the 34,233-gas fee. The one deliberate exception is accounting, not payment: an approved-then-reverted native transaction keeps its *quota* reserve consumed (fail-closed), while the fee is still only `gasUsed × fee`. Detail: `docs/BOUNDARY_PROOF.md` §1/§3.
 > - **Why 205 PROS, not ~45 (capital efficiency, honestly):** 205 was the organizer's lock amount after source/bytecode review (10 gwei cap, remainder returnable to the Event Treasury after judging), not a GasPass requirement, and a ~45 PROS / 2 gwei lock like comparable Track 1 entries would also have covered the proof (sender budgets back to 0, fail-closed). **Locked is not spent:** the proof consumed 0.000227419 PROS — 0.00011% of the lock; 204.999772581 PROS (99.99989%) remained locked at the proof block and returns to the Event Treasury after judging, so the honest comparison is not "205 vs 45 spent" (almost none of either is spent by a boundary proof). Nor do we claim the larger lock is more capital-efficient per concurrent transaction: at the 10 gwei cap a maximum-size 300,000-gasLimit tx reserves 0.003 PROS, so 205 PROS underwrites ~68,333 such reserves, while ~45 PROS at a 2 gwei cap (0.0006 PROS per max-size reserve) underwrites ~75,000 — comparable, slightly more. What the 205 / 10 gwei configuration buys is a higher per-transaction fee ceiling and absolute fee budget, not efficiency; whether that headroom matters depends on judging-period traffic (UNKNOWN). The efficiency claim is per-transaction and identical on either lock size — settlement is `gasUsed × fee`, never the `gasLimit × maxFeePerGas` reserve (bullet above), so idle locked capital is returned, not spent. Full note: `docs/BOUNDARY_PROOF.md` §3.
 
-**Foundry 1,954 · SDK 884 · app 1,905 · detector 420 · intelligence 59 · monitor 72** (all green; docs-only commits do not move these counts) ·
+**Foundry 1,954 · SDK 884 · app 1,958 · detector 420 · intelligence 59 · monitor 72** (all green; docs-only commits do not move these counts) ·
 **[Demo video v13 (2:51, English voiceover + captions)](https://github.com/Nsarosh/gaspass/releases/tag/demo-v13)**
 (current demo; superseded v9 stated recording-time counts claims 77/77, SDK 856/856, app 1,744/1,744 — historical, predates native funding) · **npm `gaspass-sdk` v0.1.31**.
 
@@ -200,7 +200,7 @@ node scripts/willpay-preview-matrix.mjs   # willPay exact-edge previews (offline
 |---|---|---|
 | Practical usefulness | Preflight CLI + SDK simulate/explain/reconcile; hosted LIVE dashboard with water-level/runway panel; demo v13 | `npm --prefix sdk run preflight -- --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02`; https://nsarosh.github.io/gaspass/ |
 | Boundary verification | ChallengeSponsor A/B + exact/+1-wei edges; op2–op5 I1 wei-exact; willPay preview matrix | `SUBMISSION_PROOF.md` (claim → evidence map); `evidence/claims.json` + `node scripts/verify-claims.mjs`; `docs/WILLPAY_PREVIEW_MATRIX.md` |
-| Independent reproducibility | One-command judge repro (incl. claims step), CI 7 jobs (6 gating + 1 report-only), Foundry 1,954 / SDK 884 / app 1,905 | `./judge-repro.sh`; CI badge above |
+| Independent reproducibility | One-command judge repro (incl. claims step), CI 7 jobs (6 gating + 1 report-only), Foundry 1,954 / SDK 884 / app 1,958 | `./judge-repro.sh`; CI badge above |
 | Honest limits | Native 0x53 own-sponsor live-funded Track 1 (sponsor deployed 2026-12-12 at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`, registry cap 10 gwei, organizer-funded 2026-12-13 (205 PROS locked, cap 10 gwei; live native type-`0x53` boundary+control proof, sender delta 0 both; locked 204.999772581 PROS after proof fees, wei-exact); budgets 0 fail-closed, vault remainder returns to Event Treasury after judging; the older parity ledger remains parity-only); R-23 closed on the latched closure unit only (residual on legacy units); bundler proven via self-hosted loopback only (no public Atlantic bundler, no ERC-7562/mempool); QuotaEngine maximal on the quota unit only (advisory-only on legacy units) — full scoped statements in Limitations below and `docs/LIMITATIONS.md` | `docs/LIMITATIONS.md`; `docs/FAIRNESS_PARALLEL_SAFETY.md` |
 
 ## Evaluator paths — pick your time budget
@@ -209,7 +209,7 @@ node scripts/willpay-preview-matrix.mjs   # willPay exact-edge previews (offline
 |---|---|---|
 | **5 min** | `docs/EVALUATOR_CHECKLIST.md` §"5-minute judge path": boundary table below → `./judge-repro.sh` → spot-check one tx hash → `docs/LIMITATIONS.md` | Exact-edge / +1-wei boundary behaviour, wei-exact reconciliation (and 1-wei tamper → `mismatch`), and the disclosed limits (R-23 / bundler / quota scopes — Limitations below) |
 | **15 min** | 5-min path + hosted demo https://nsarosh.github.io/gaspass/ (read-only, LIVE-default, UNKNOWN on RPC failure) + `docs/ARCHITECTURE_OVERVIEW.md` + "Deployment and live proof" and "AI Sponsorship Intelligence Suite" below | Live-read trust labelling, singleton/unit/proof/full-stack/quota topologies, op1–op6 accounting, deterministic AI suite (no LLM) |
-| **60 min** | 15-min path + full suites (`docs/QUICKSTART.md` §3: Foundry 1,954/0/0, SDK 884/884, app 1,905/1,905, detector 420/420, intelligence 59/59, monitor 72/72) + `evidence/` packs + `docs/THREAT_MODEL.md` | Every headline number re-run locally; claim-to-source mapping in `EVIDENCE_PACK_INDEX.md` |
+| **60 min** | 15-min path + full suites (`docs/QUICKSTART.md` §3: Foundry 1,954/0/0, SDK 884/884, app 1,958/1,958, detector 420/420, intelligence 59/59, monitor 72/72) + `evidence/` packs + `docs/THREAT_MODEL.md` | Every headline number re-run locally; claim-to-source mapping in `EVIDENCE_PACK_INDEX.md` |
 **Demo video currency, stated plainly:** the public demo is v13
 (2:51, 171 s, English voiceover + captions, linked above) — current
 royal blue + white UI, 205 PROS locked, sender delta 0 wei on
@@ -374,7 +374,9 @@ design/threat model: `docs/ARCHITECTURE.md`.
 
 - **Per op:** declared-gas bound + `maxSpendPerTx` + fee ceiling,
   enforced at validation — the last point an oversized charge can be
-  refused, since Pharos charges by limit.
+  refused, since quota is reserved at the declared
+  `gasLimit × maxFeePerGas` even though settlement charges measured
+  `gasUsed × fee` only (reserve vs settlement, judge box above).
 - **Per user/policy:** per-user cap, daily spend/tx limits, window
   rate limits, sponsor budget, defender global spend cap and
   spend-rate circuit breaker, emergency pause.
@@ -701,7 +703,7 @@ the badge above reflects the latest `main` run.
 | Suite | Result |
 |---|---|
 | SDK (vitest) | **884/884** (48 files, 2026-12-14 azfix recount: 866 + 13 preflight-allowlist/tx-data/proof-bundle + 5 slim-example drift-guard; published npm v0.1.31 suite was 866, the +18 are repo-only until the next publish; recount arithmetic in `SUBMISSION_PROOF.md` §6); typecheck, typecheck:examples, build exit 0 |
-| Dashboard app | **1,905/1,905** (33 suites, 2026-12-14 azfix recount: 1,900 + 5 static-snapshot/uxA11yPerf checks; recount arithmetic in `SUBMISSION_PROOF.md` §6); typecheck and production build exit 0; WCAG 2.2 AA on contrast recomputation (no screen-reader session run) |
+| Dashboard app | **1,958/1,958** (33 suites, 2026-12-14 countsync recount: 1,905 + 53 checks added since the azfix recount; recount arithmetic in `SUBMISSION_PROOF.md` §6); typecheck and production build exit 0; WCAG 2.2 AA on contrast recomputation (no screen-reader session run) |
 | Foundry | **1,954 passed / 0 failed / 0 skipped** (1,954 total, 124 suites, exit 0 — fully green since Phase 8.5.96, +34 Gap 4 GasPassNativeSponsor tests and +48 Gap 2 R-23/streams hardening tests 2026-12-12, +35 native-adapter tests Phase 8.5.97, +29 Day 1 S1-02/03/04 security-fix tests 2026-12-11, +26 Round 4 contracts-deepening tests incl. 4 willPay/native invariants, +13 Round 6 quota-retroactive, +22 Round 8 defender/allowlist/timelock-readiness tests 2026-12-12 (`docs/ROUND4_CONTRACTS_SECURITY.md`, `docs/ROUND8_S1_CONTRACTS.md`); the former 56 failures + 2 skips were test-rig setup and outdated expectations, zero contract bugs — see `docs/FAQ.md`). The slim example in `examples/pharos-gaspass-0x53/` carries its own **6 Foundry boundary tests, counted separately and NOT included in this root 1,954** (`cd examples/pharos-gaspass-0x53 && forge test`) |
 | Detector (Python) | 420/420 (395 + 15 risk-predictor + 10 score-transparency), intelligence correlation 59/59 (40 + 19 Round 7 adversarial), monitor 72/72 (Candidate B cursor pipeline, 2026-12-11; +2 Day-1 hardening, +11 Round 7 alert-dedupe); adversarial 83/85 with 2 documented expected-fail findings (F3, F7) |
 | Quota proof / adversarial | 16/16 scenarios PASS (53 tests + Anvil real-transaction evidence for 8) |

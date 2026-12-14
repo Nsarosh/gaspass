@@ -2,17 +2,16 @@
 
 Phase 8.5.98 (Sergeant 2), 2026-12-11 — rehearsal update of the Phase
 8.5.94 Session 9 runbook. Owner instruction: do not submit early
-(improve/polish mode). Current state at this update (Round 4 rehearsal, 2026-12-12):
+(improve/polish mode). Current state at this update (countsync recount, 2026-12-14):
 base HEAD `76c3da0` (= remote `main` at Round 3 integration),
-Foundry 1,954/0/0, SDK 884/884, app 1,905/1,905, detector 420/420,
+Foundry 1,954/0/0, SDK 884/884, app 1,958/1,958, detector 420/420,
 intelligence 59/59, monitor 72/72, submission bundle 142 files,
 npm `gaspass-sdk` v0.1.31, demo
 demo v13 release live (2:51, https://github.com/Nsarosh/gaspass/releases/tag/demo-v13; superseded v9 is history),
 kata evidence pack + `./judge-repro.sh` + preflight CLI + native
 willPay adapter (deployed parity-only policy ledger) + live target-call evidence all in repo (Option A+B, 2026-12-11).
 Binding deadline confirmed by owner 2026-12-11 ~19:55 Asia/Dhaka:
-**Sat 19 Dec 2026, 21:59 Asia/Dhaka**. Cohort_50 confirmed active 2026-12-12; Track 1 if funded
-Track 1 funded 2026-12-13; final proof-pack form due before Dec 19 23:59 UTC+8, not yet submitted. This runbook is executed only on submission day, after the
+**Sat 19 Dec 2026, 21:59 Asia/Dhaka**. Cohort_50 confirmed active 2026-12-12; Track 1 funded 2026-12-13; final proof-pack form due before Dec 19 23:59 UTC+8, not yet submitted. This runbook is executed only on submission day, after the
 owner's explicit final go. Revised target: **ready Tue 15 Dec; submit
 Fri 18 Dec 2026**, keeping Sat 19 Dec as buffer (see
 `DEADLINE_REGISTRATION_CHECKLIST.md`).
@@ -83,7 +82,7 @@ Run in order; stop and fix on any failure. Record results + timestamps
    `evidence/challenge-sponsor/KATA_EVIDENCE.md` and
    `SUBMISSION_README.md` (boundary, control, op2, op3, op4), contract
    addresses against `deployments/atlantic-testnet.json` / README
-   table, and counts (Foundry 1,954/0/0, SDK 884/884, app 1,905/1,905)
+   table, and counts (Foundry 1,954/0/0, SDK 884/884, app 1,958/1,958)
    against README/SUBMISSION_README at the submitted HEAD.
 6. **Form recon (read-only):** open
    https://forms.gle/MZh3wVj4VYKg8qb36 ; list the actual fields, order,
@@ -100,8 +99,10 @@ Paste from the frozen approved draft only; do not retype hashes/addresses.
 
 1. Identity fields first (email, name/team, GitHub, Discord, Telegram) —
    exactly as registered.
-2. Track selection (confirmed choice; recommended
-   `Preflight Guard / Monitor (SDK or CLI)`).
+2. Track selection: `Custom willPay Policy Contract` (Track 1,
+   primary — organizer-funded 205 PROS + live proof 2026-12-13;
+   preflight guard/monitor is a supporting component, not the
+   selected track).
 3. Project name, tagline.
 4. Short description; long description (short variant if a limit bites —
    never truncate mid-sentence silently; note any truncation in the log).
