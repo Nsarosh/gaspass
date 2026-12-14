@@ -109,11 +109,14 @@
           style="width:64px;height:64px;border-radius:14px"
         />
         <div style="font-size:28px;font-weight:700;letter-spacing:0.01em;text-transform:uppercase">GasPass</div>
-        <div style="font-size:14px;color:var(--text-secondary,#2A2E38);max-width:420px;line-height:1.55">
-          Loading dashboard… connecting to Pharos Atlantic (read-only).
-          No live values are shown until chain reads return; if the RPC
-          is unreachable the dashboard reports UNKNOWN, never stale or
-          invented data. A dated static proof snapshot follows below.
+        <p style="margin:0;font-size:19px;font-weight:650;line-height:1.4;color:#2b4bff;max-width:640px">
+          Your users transact. Sponsors cover the gas — within a cap set in advance.
+        </p>
+        <div style="font-size:14px;color:var(--text-secondary,#2A2E38);max-width:460px;line-height:1.55">
+          Loading the read-only dashboard… No live values are shown until
+          chain reads return; if Pharos Atlantic is unreachable it reports
+          UNKNOWN, never stale or invented data. The dated proof snapshot
+          below needs no JavaScript.
         </div>
       </div>
     <!-- Dated static proof snapshot (2026-12-14): readable with no
@@ -129,9 +132,17 @@
          'unsafe-inline', style-src-elem 'self'). -->
     <section
       aria-label="Static proof snapshot, recorded baseline, not live"
-      style="max-width:760px;margin:0 auto;padding:24px;font-family:'Geist Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#0B0D12;line-height:1.55"
+      style="max-width:760px;margin:0 auto;padding:24px;overflow-wrap:anywhere;font-family:'Geist Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#0B0D12;line-height:1.55"
     >
       <h1 style="font-size:20px;margin:0 0 4px">GasPass — static proof snapshot</h1>
+      <p style="margin:0 0 12px">
+        In plain terms: a sponsor locked funds to pay users&rsquo; gas, two
+        test transactions ran — one designed to fail, one to succeed — and
+        the user paid <strong>0 wei (nothing)</strong> in both. Judges: when
+        the dashboard loads, open <strong>Proof</strong> and click
+        <strong>&ldquo;Run verify-all&rdquo;</strong> to recompute these
+        checks in your browser; tick the tamper test to watch it fail.
+      </p>
       <p style="margin:0 0 12px;color:#2A2E38">
         Snapshot dated <strong>2026-12-14</strong>; proof baseline recorded
         <strong>2026-12-13</strong> on Pharos Atlantic testnet (chain 688689).
@@ -144,23 +155,26 @@
           Native sponsor
           <a href="https://atlantic.pharosscan.xyz/address/0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3" style="color:#2b4bff">0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3</a>:
           <strong>205 PROS locked</strong> in SponsorRegistry on 2026-12-13
-          (registry cap 10 gwei); after the live boundary proof the recorded
+          (registry cap 10 gwei — the highest gas price the sponsor agreed to pay); after the live boundary proof the recorded
           locked balance was <strong>204.999772581 PROS</strong>.
         </li>
         <li>
-          Boundary A <code>run(0)</code> — approved, target reverted, reserve
-          kept, sender delta <strong>0 wei</strong>:
+          Boundary A <code>run(0)</code> — approved, then the target failed as
+          designed and the reserved money stayed reserved; sender delta
+          <strong>0 wei</strong> (the user paid nothing):
           <a href="https://atlantic.pharosscan.xyz/tx/0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992" style="color:#2b4bff">tx 0x04507873…9d8992</a>
           (block 34,575,495, receipt status 0).
         </li>
         <li>
-          Control B <code>run(1)</code> — approved and executed, sender delta
-          <strong>0 wei</strong>:
+          Control B <code>run(1)</code> — approved and executed successfully,
+          sender delta <strong>0 wei</strong> (the sponsor paid the fee):
           <a href="https://atlantic.pharosscan.xyz/tx/0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af" style="color:#2b4bff">tx 0xcd9297da…d8ec8af</a>
           (block 34,575,506, receipt status 1).
         </li>
         <li>
-          ERC-4337 settlement identity (op2–op5): realised 2,536,130 +
+          ERC-4337 settlement identity (op2–op5; the account-abstraction
+          path — what was spent plus what came back unused equals what was
+          settled, exact to the smallest unit): realised 2,536,130 +
           unspent 1,119,249 = settled <strong>3,655,379 gwei</strong>,
           wei-exact; machine-checked claims <strong>99 pass, 0 fail</strong>.
         </li>

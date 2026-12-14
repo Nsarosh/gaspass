@@ -38,14 +38,15 @@ export function HeroV3() {
               the gas.
             </h1>
             <p className="v3-sub">
-              Reusable gas-sponsorship infrastructure for Pharos Atlantic — policy-scoped
-              quotas, native sponsored transactions and wei-exact accounting.{' '}
-              <strong>205 PROS locked</strong>, boundary and control proven at{' '}
-              <strong>sender delta 0</strong>.
+              An app pays its users&rsquo; Pharos gas from a capped sponsor budget with
+              per-user quotas — users need no gas money; the sponsor&rsquo;s worst
+              case is fixed in advance. Dated proof:{' '}
+              <strong>205 PROS locked</strong> (2026-12-13),{' '}
+              <strong>sender delta 0</strong> in boundary and control.
             </p>
             <div className="v3-cta-col">
-              <a className="v3-btn v3-btn-primary" href="#/proof">
-                Verify the proof <span className="v3-arr" aria-hidden="true">↗</span>
+              <a className="v3-btn v3-btn-primary" href="#/proof?focus=verify-all">
+                Run Judge Verify-All <span className="v3-arr" aria-hidden="true">↗</span>
               </a>
               <a
                 className="v3-btn v3-btn-secondary"
@@ -56,8 +57,12 @@ export function HeroV3() {
                 View on GitHub <span className="v3-arr" aria-hidden="true">↗</span>
               </a>
             </div>
+            <p className="v3-judge">
+              <strong>Judging in five minutes?</strong> One click recomputes headline checks
+              in-browser; tick tamper, watch it fail — computed, not asserted.
+            </p>
             <p className="v3-install">
-              <code>npm install gaspass-sdk@0.1.31</code> · chain 688689
+              <code>npm install gaspass-sdk@0.1.31</code> · Pharos Atlantic testnet
             </p>
           </div>
 
@@ -102,16 +107,16 @@ export function HeroV3() {
               <div className="v3-tx">
                 <div>
                   <b>Boundary run(0)</b>
-                  <small>status 0 · quota reserved</small>
+                  <small>status 0 · failed by design, quota reserved</small>
                 </div>
-                <div className="v3-delta">0 wei<small>sender Δ</small></div>
+                <div className="v3-delta">0 wei<small>sender delta (user paid)</small></div>
               </div>
               <div className="v3-tx">
                 <div>
                   <b>Control run(1)</b>
-                  <small>status 1 · executed</small>
+                  <small>status 1 · succeeded, sponsor paid</small>
                 </div>
-                <div className="v3-delta">0 wei<small>sender Δ</small></div>
+                <div className="v3-delta">0 wei<small>sender delta (user paid)</small></div>
               </div>
               <div
                 className="v3-meter"
@@ -133,7 +138,11 @@ export function HeroV3() {
           <ul>
             <li>
               <p className="v3-v">99<span>/99</span></p>
-              <p className="v3-l">claims verified against the deployment</p>
+              <p className="v3-l">machine-checked claims</p>
+            </li>
+            <li>
+              <p className="v3-v">18</p>
+              <p className="v3-l">Verify-All checks in-browser (17 pass, 1 N/A)</p>
             </li>
             <li>
               <p className="v3-v">884</p>
@@ -142,10 +151,6 @@ export function HeroV3() {
             <li>
               <p className="v3-v">1,954</p>
               <p className="v3-l">Foundry contract tests passing</p>
-            </li>
-            <li>
-              <p className="v3-v">0<span> wei</span></p>
-              <p className="v3-l">sender delta — boundary &amp; control</p>
             </li>
           </ul>
         </div>

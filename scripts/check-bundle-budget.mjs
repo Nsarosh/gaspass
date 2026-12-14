@@ -95,6 +95,12 @@
  * stale-state guards). Stylesheet 39,200 -> 40,200; initial
  * 169,000 -> 171,000. Index budget unchanged (61,367 B measured).
  *
+ * Index raised 2026-12-14 (website improvement S1, measured index
+ * 61,532 B gzip): hero Verify-All judge-path line + plain-language
+ * hero/overview copy on the eager Overview path; copy was trimmed
+ * first and still landed ~100 B over. Index 61,500 -> 62,000;
+ * initial-load budget unchanged (measured 170,644 / 171,000 B).
+ *
  * The gate also fails if index.html modulepreloads a lazy chain
  * chunk (viem/http/abis/liveAdapter): that is exactly the regression
  * where a manual-chunk change silently put all of viem back into
@@ -111,7 +117,7 @@ const distDir = process.argv[2] ?? join(process.cwd(), 'app', 'dist');
 const assetsDir = join(distDir, 'assets');
 
 const BUDGETS = [
-  { label: 'index chunk', pattern: /^index-.*\.js$/, gzipMax: 61_500 },
+  { label: 'index chunk', pattern: /^index-.*\.js$/, gzipMax: 62_000 },
   { label: 'vendor chunk', pattern: /^vendor-.*\.js$/, gzipMax: 76_000 },
   { label: 'stylesheet', pattern: /^index-.*\.css$/, gzipMax: 40_200 },
 ];

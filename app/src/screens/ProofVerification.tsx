@@ -122,6 +122,24 @@ export function ProofVerification() {
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
+  // Judge critical path: #/proof?focus=verify-all (hero CTA) lands
+  // directly on the Verify-All panel instead of the top of Proof.
+  // Focus moves with the scroll so keyboard / screen-reader users
+  // arrive at the same place sighted users do.
+  useEffect(() => {
+    const jump = () => {
+      if (!window.location.hash.includes('focus=verify-all')) return;
+      const el = document.getElementById('judge-verify-all');
+      if (!el) return;
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+      el.focus({ preventScroll: true });
+    };
+    // After the shell's route-change scroll-to-top, not before it.
+    const t = window.setTimeout(jump, 80);
+    window.addEventListener('hashchange', jump);
+    return () => { window.clearTimeout(t); window.removeEventListener('hashchange', jump); };
+  }, []);
   const selectTab = (next: TabId) => {
     setTab(next);
     // replaceState keeps the shareable URL current without a hashchange
@@ -323,7 +341,9 @@ export function ProofVerification() {
         </div>
       </section>
 
-      <VerifyAllPanel />
+      <div id="judge-verify-all" tabIndex={-1}>
+        <VerifyAllPanel />
+      </div>
 
       <Tabs ariaLabel="Proof and verification sections" idPrefix="proof" tabs={TABS} value={tab} onChange={selectTab} />
       <p className="proof-tab-intro" role="note">{TAB_INTRO[tab]}</p>

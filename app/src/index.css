@@ -4168,6 +4168,8 @@ html[data-theme='dark'] .brand-name{
 .v3-btn-secondary .v3-arr{background:var(--v3-hero-blue);color:var(--v3-on-blue)}
 .v3-btn-secondary:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(15,25,70,.10)}
 .v3-hero a:focus-visible{outline:3px solid var(--v3-hero-blue);outline-offset:3px}
+.v3-judge{margin:1.2rem 0 0;max-width:32rem;font-size:.98rem;line-height:1.55;color:var(--v3-hero-soft)}
+.v3-judge strong{color:var(--v3-hero-blue)}
 .v3-install{margin:1.2rem 0 0;font-family:var(--font-mono);font-size:.86rem;color:var(--v3-hero-muted)}
 .v3-install code{color:var(--v3-hero-blue);font-weight:600}
 .v3-visual{position:relative;min-height:460px}

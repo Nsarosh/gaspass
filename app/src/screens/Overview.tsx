@@ -372,10 +372,12 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
           <div>
             <h2 className="tq-overview-title">Overview</h2>
             <p className="tq-scope">
-              ERC-4337 gas-sponsorship infrastructure on Pharos Atlantic — a paymaster sponsors
-              UserOperation gas under policy budgets, quotas and reservations, so users need no gas money.{' '}
+              ERC-4337 gas-sponsorship infrastructure on Pharos Atlantic: a paymaster
+              (contract paying the gas) sponsors each UserOperation (a user&rsquo;s
+              action) under policy budgets, quotas and reservations.{' '}
               <strong>Why the model matters:</strong> caps bound the sponsor&rsquo;s worst case{' '}
-              <em>before</em> execution; settlement reconciles to the wei (I1).
+              <em>before</em> execution; settlement reconciles to the wei (smallest
+              unit) under I1: realised + unspent = settled.
             </p>
           </div>
           <p className="tq-network">
