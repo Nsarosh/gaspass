@@ -14,6 +14,7 @@ const overview = read('./screens/Overview.tsx');
 const heroV3 = read('./components/HeroV3.tsx');
 const dec13 = read('./components/Dec13LiveProofs.tsx');
 const firstProof = read('./components/FirstScreenProof.tsx');
+const judgeChecklist = read('./components/JudgeChecklist.tsx');
 const indexHtml = read('../index.html');
 const css = read('./index.css');
 
@@ -63,9 +64,13 @@ check('lookup does not duplicate global screen search',
   !overview.includes('lookupScreens') && overview.includes('screen search lives in the topbar global search'));
 check('lookup address is not fake-searched',
   overview.includes('policy/user inspection uses the query bar above'));
-check('three shortcut chips', overview.includes('href="#/proof">Proof &amp; Verification</a>')
-  && overview.includes('href="#/policies">Policies</a>')
-  && overview.includes('href="#/transactions">Transactions</a>'));
+/* Cleanup 2026-12-14: shortcut chip nav duplicated shell menu +
+   hero CTAs — removed; only checklist action + historical demo stay. */
+check('no duplicate shortcut nav; checklist + historical demo only',
+  !overview.includes('href="#/policies">Policies</a>')
+  && !overview.includes('href="#/transactions">Transactions</a>')
+  && overview.includes('Judge checklist · ~2 min')
+  && overview.includes('historical recording (v9)'));
 
 /* Verdict strip: posture + streams + freshness, one strip. */
 check('verdict strip carries streams state honestly',
@@ -129,9 +134,12 @@ check('verified-ops anchor kept on ranked table', overview.includes('id="verifie
 for (const kind of ['Implemented', 'Verified', 'Historical', 'Unavailable', 'Limited']) {
   check(`taxonomy kind ${kind}`, overview.includes(`<span className="top1-kind">${kind}</span>`));
 }
-check('journey inside checklist, reuses JUDGE_STEPS',
-  at('tq-journey') > at('id="judge-checklist"') && overview.includes('JUDGE_STEPS.map'));
-check('journey states not-proven boundary', overview.includes('does <em>not</em> prove'));
+/* Cleanup 2026-12-14: journey nav duplicated the checklist steps
+   (GUIDE_STEPS = JUDGE_STEPS mapped) — checklist is the one path. */
+check('no duplicate journey nav; checklist inside details',
+  !overview.includes('tq-journey') && !overview.includes('JUDGE_STEPS.map')
+  && at('<JudgeChecklist') > at('id="judge-checklist"'));
+check('checklist states not-proven boundary', judgeChecklist.includes('does') && judgeChecklist.includes('not</em> prove'));
 check('UNKNOWN preserved, never zero-filled',
   overview.includes("'UNKNOWN'") && overview.includes('Streams UNKNOWN'));
 check('daily spend cell is exact, not float-rounded',
@@ -147,10 +155,11 @@ check('tq css introduces no hex colours', !/#[0-9a-fA-F]{3,8}\b/.test(tqCss));
 check('tq css no gradients', !/gradient\(/.test(tqCss));
 /* Fix-all S2: external links, native sponsor honesty, mobile KPI,
    no title-only tooltips on Overview verdict/chart. */
-check('external demo/github/npm links labelled new-tab',
+check('external demo/github/npm links labelled, demo historical',
   overview.includes('https://github.com/Nsarosh/gaspass/releases/tag/demo-v9')
-  && overview.includes('href="https://github.com/Nsarosh/gaspass"')
-  && overview.includes('https://www.npmjs.com/package/gaspass-sdk')
+  && overview.includes('historical recording (v9)')
+  && heroV3.includes('href="https://github.com/Nsarosh/gaspass"')
+  && heroV3.includes('npm install gaspass-sdk@0.1.30')
   && overview.includes('opens in a new tab'));
 check('native sponsor card funded: 205 locked, 204.999772581 after proof, cap 10',
   overview.includes('0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3')
