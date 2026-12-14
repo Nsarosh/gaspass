@@ -217,7 +217,7 @@ npm --prefix sdk run lint              # ESLint (typescript-eslint recommended)
 npm --prefix sdk run typecheck
 npm --prefix sdk run typecheck:examples
 npm --prefix sdk run build
-npm --prefix app test                  # dashboard battery, 1,801/1,801 (31 suites)
+npm --prefix app test                  # dashboard battery, 1,860/1,860 (32 suites)
 npm --prefix app run lint              # ESLint + classic React Hooks rules
 npm --prefix app run typecheck && npm --prefix app run build
 forge test                             # 1,954 passed / 0 failed / 0 skipped —

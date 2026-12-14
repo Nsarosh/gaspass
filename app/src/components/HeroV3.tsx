@@ -1,4 +1,4 @@
-/** HeroV3 — owner-approved light editorial navy hero (2026-12-14).
+/** HeroV3 — owner-approved royal-blue + white hero (2026-12-14).
  *
  * Presentation only: every figure is the dated verified record
  * already stated on this screen (205 PROS locked 2026-12-13,
@@ -93,7 +93,7 @@ export function HeroV3() {
               </g>
               <polygon points="280,300 410,375 280,450 150,375" style={{ fill: 'var(--v3-hero-panel)', stroke: 'var(--v3-hero-line)' }} />
               <circle cx="470" cy="120" r="5" style={{ fill: 'var(--v3-iso-sky)' }} />
-              <circle cx="90" cy="330" r="4" style={{ fill: 'var(--v3-iso-orange)' }} />
+              <circle cx="90" cy="330" r="4" style={{ fill: 'var(--v3-iso-sky)' }} />
               <path d="M470 120 L380 165 M90 330 L175 300" style={{ stroke: 'var(--v3-iso-dash)' }} strokeDasharray="3 5" />
               <rect x="452" y="92" width="36" height="36" rx="8" style={{ fill: 'var(--v3-hero-panel)', stroke: 'var(--v3-iso-chip)' }} transform="rotate(45 470 110)" />
             </svg>

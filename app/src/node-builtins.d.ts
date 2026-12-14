@@ -10,6 +10,7 @@
  */
 declare module 'node:fs' {
   export function readFileSync(path: URL, encoding: string): string;
+  export function readdirSync(path: URL, options: { recursive: true }): string[];
 }
 
 declare module 'node:crypto' {

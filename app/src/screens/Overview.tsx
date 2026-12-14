@@ -506,7 +506,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
             ariaLabel="I1 settled total split"
             segments={[
               { label: 'Realised', value: Number(liveTotals.realisedGwei), color: 'var(--chart-navy)', detail: formatGwei(liveTotals.realisedGwei) },
-              { label: 'Unspent reserve', value: Number(liveTotals.unspentGwei), color: 'var(--chart-slate)', detail: formatGwei(liveTotals.unspentGwei) },
+              { label: 'Unspent reserve', value: Number(liveTotals.unspentGwei), color: 'var(--chart-unspent)', detail: formatGwei(liveTotals.unspentGwei) },
             ]}
           />
           <div className="tq-kpi-context num">

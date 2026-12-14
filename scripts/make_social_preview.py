@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regenerate docs/social-preview.png (1280x640, Carbon Mint).
+"""Regenerate docs/social-preview.png (1280x640, royal blue + white).
 
 Text/stat card, NOT a dashboard screenshot: it makes no live-state claim.
 Counts must be updated here whenever the suites change, then re-run:
@@ -9,17 +9,17 @@ Owner upload steps: docs/SOCIAL_PREVIEW.md (agent never changes repo settings).
 from PIL import Image, ImageDraw, ImageFont
 
 W, H = 1280, 640
-BG = (10, 18, 14)          # carbon
-FROST = (168, 224, 99)     # carbon mint accent
-INK = (242, 248, 240)
-MUTED = (165, 184, 170)
-CARD = (18, 32, 24)
-BORDER = (52, 84, 60)
+BG = (255, 255, 255)       # white
+FROST = (43, 75, 255)      # royal blue #2b4bff
+INK = (11, 13, 18)
+MUTED = (75, 85, 104)
+CARD = (238, 240, 244)
+BORDER = (212, 216, 226)
 
 STATS = [
     ("1,954/0/0", "Foundry"),
     ("866/866", "SDK"),
-    ("1,801/1,801", "App"),
+    ("1,860/1,860", "App"),
     ("420/420", "Detector"),
 ]
 SUBLINE = "npm: gaspass-sdk v0.1.30  -  6 live UserOps (op1-op6), I1 wei-exact"
@@ -50,7 +50,7 @@ def main():
 
     # Logo mark + wordmark
     d.rounded_rectangle([72, 56, 136, 120], 14, fill=FROST)
-    d.text((88, 66), "G", font=font(BOLD_PATHS, 44), fill=(8, 32, 42))
+    d.text((88, 66), "G", font=font(BOLD_PATHS, 44), fill=(255, 255, 255))
     d.text((156, 58), "GasPass", font=font(BOLD_PATHS, 56), fill=INK)
     d.text((158, 122), "Gas Sponsorship Infrastructure", font=font(FONT_PATHS, 24), fill=MUTED)
 

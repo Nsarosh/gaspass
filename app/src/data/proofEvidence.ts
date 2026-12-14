@@ -165,9 +165,9 @@ export const TEST_EVIDENCE = {
     proof: '99/99',
     hardening: '93/93',
     simulation: '19/19',
-    note: 'Current app battery: 1,801/1,801 checks (31 suites, 2026-12-14 full-v3 integration recount; designSystem 205/205), typecheck exit 0, build exit 0.',
+    note: 'Current app battery: 1,860/1,860 checks (32 suites, 2026-12-14 royal-blue + white integration recount; designSystem 218/218), typecheck exit 0, build exit 0.',
   },
-  source: 'Current gate counts (2026-12-14 full-v3 integration recount; SDK 866 / app 1,801)',
+  source: 'Current gate counts (2026-12-14 royal-blue + white integration recount; SDK 866 / app 1,860)',
 } as const;
 
 /* ------------------------------------------------------------------ */

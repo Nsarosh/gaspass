@@ -264,7 +264,7 @@ export function ReconciliationPanel({
                       ariaLabel={`Settled split for ${r.id}`}
                       segments={[
                         { label: 'Realised', value: Number(r.realisedGwei), color: 'var(--chart-navy)', detail: formatGwei(r.realisedGwei) },
-                        { label: 'Unspent reserve', value: Number(r.unspentGwei), color: 'var(--chart-slate)', detail: formatGwei(r.unspentGwei) },
+                        { label: 'Unspent reserve', value: Number(r.unspentGwei), color: 'var(--chart-unspent)', detail: formatGwei(r.unspentGwei) },
                       ]}
                     />
                   ) : null}
@@ -448,7 +448,7 @@ export function CostComparisonChart({ ops, provenance }: { ops: CostComparisonOp
   const padT = 26;
   const bar = (v: number) => Math.max(2, ((h - padB - padT) * v) / max);
   const series = [
-    { key: 'worst', label: 'Worst-case reservation', color: 'var(--chart-orange)' },
+    { key: 'worst', label: 'Worst-case reservation', color: 'var(--chart-sky)' },
     { key: 'settled', label: 'Settled cost', color: 'var(--chart-navy)' },
     { key: 'realised', label: 'Realised cost', color: 'var(--chart-blue)' },
   ] as const;
@@ -458,7 +458,7 @@ export function CostComparisonChart({ ops, provenance }: { ops: CostComparisonOp
       <svg width="100%" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`Worst-case reservation vs settled vs realised cost per operation, in Gwei. ${ops.map((o) => `${o.label}${o.outcome === 'failed' ? ' failed, no settlement' : ''}: reserved ${exact(o.worstCaseGwei)}, settled ${exact(o.settledGwei)}, realised ${exact(o.realisedGwei)}`).join('; ')}`} style={{ display: 'block' }}>
         <defs>
           <pattern id="gp-failed-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-            <rect width="6" height="6" fill="var(--chart-orange)" opacity="0.25" />
+            <rect width="6" height="6" fill="var(--chart-sky)" opacity="0.45" />
             <line x1="0" y1="0" x2="0" y2="6" stroke="var(--danger)" strokeWidth="2" />
           </pattern>
         </defs>
@@ -508,7 +508,7 @@ export function CostComparisonChart({ ops, provenance }: { ops: CostComparisonOp
                       height={bh}
                       rx={2}
                       fill={isFailedReserve ? 'url(#gp-failed-hatch)' : series[si].color}
-                      stroke={isFailedReserve ? 'var(--danger)' : 'none'}
+                      stroke={isFailedReserve || sv.key === 'worst' ? 'var(--danger)' : 'none'}
                       opacity={0.92}
                     />
                     <text x={x + barW / 2} y={h - padB - bh - 5} textAnchor="middle" fill="var(--text)" fontSize="10.5" fontWeight="600">

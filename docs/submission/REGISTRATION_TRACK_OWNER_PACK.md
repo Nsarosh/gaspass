@@ -24,7 +24,7 @@ Companion files: `FINAL_FORM_DRAFT.md` (paste-ready submission draft),
 | Submission form | https://forms.gle/MZh3wVj4VYKg8qb36 | Guide §1 + form fetched publicly 2026-12-11 |
 | Public repo | https://github.com/Nsarosh/gaspass (main, MIT) | Live; README |
 | Hosted demo (read-only) | https://nsarosh.github.io/gaspass/ | GitHub Pages, owner-approved 2026-12-11, LIVE-default |
-| Demo video | https://github.com/Nsarosh/gaspass/releases/tag/demo-v9 (asset `gaspass-demo-v9.mp4`, 2:57/177 s, voiceover + captioned; states recording-time counts Foundry 1,954/0/0, SDK 856/856, app 1,744/1,744 (current SDK 866/866, app 1,801/1,801), claims 77/77, npm v0.1.30) | Owner-approved upload 2026-12-13 |
+| Demo video | https://github.com/Nsarosh/gaspass/releases/tag/demo-v9 (asset `gaspass-demo-v9.mp4`, 2:57/177 s, voiceover + captioned; states recording-time counts Foundry 1,954/0/0, SDK 856/856, app 1,744/1,744 (current SDK 866/866, app 1,860/1,860), claims 77/77, npm v0.1.30) | Owner-approved upload 2026-12-13 |
 | Chain | Pharos Atlantic testnet, chain ID 688689 | Guide + live evidence |
 | Cohort | cohort_50; A/B/C address pack received and exercised (quotas A 0.02 / B 0.01 / C 0 PROS) | `evidence/challenge-sponsor/` |
 | Rewards | 1,500 PROS across top five (500/400/300/200/100 per announcement) | Guide §1 + announcement |

@@ -334,7 +334,7 @@ export function Streams({ adapter, query, refreshTick }: ScreenProps) {
                     <StackedBudgetChart
                       segments={[
                         { label: 'Accrued available', value: Number(stream.data.available / 10n ** 12n), color: 'var(--chart-blue)', detail: formatWei(stream.data.available) },
-                        { label: 'Spent', value: Number(stream.data.stream.spent / 10n ** 12n), color: 'var(--chart-orange)', detail: formatWei(stream.data.stream.spent) },
+                        { label: 'Spent', value: Number(stream.data.stream.spent / 10n ** 12n), color: 'var(--chart-sky)', detail: formatWei(stream.data.stream.spent) },
                       ]}
                       totalLabel="Cap — values shown in 10^12-wei units for charting; exact values are in the table"
                       emptyTitle="No stream budget to chart"
