@@ -96,7 +96,7 @@ no wallet/keys, honest PASS/FAIL).
 > - **Limits first:** `docs/LIMITATIONS.md` — what is *not* proven, stated plainly.
 > - **Native / organizer status (2026-12-13, Track 1 live-funded):**
 >   organizer reply received 2026-12-12; sponsor source/bytecode review
->   passed and **205 PROS locked** in SponsorRegistry for native sponsor
+>   passed (funding review, not an external audit) and **205 PROS locked** in SponsorRegistry for native sponsor
 >   `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` (cap 10 gwei, lock tx
 >   [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), block 34,574,573). Live native type-`0x53` proof through
 >   GasPass's own sponsor: boundary `run(0)` [`0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`](https://atlantic.pharosscan.xyz/tx/0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992) status 0,
@@ -115,7 +115,7 @@ no wallet/keys, honest PASS/FAIL).
 >   OFF; `evidence/quota-redeploy/RESULT.md`); advisory-only on legacy units.
 > - **Reserve vs settlement (no sponsor overcharge):** quota is *reserved* at the worst case `gasLimit × maxFeePerGas` (that reserve is what the exact-edge / +1-wei checks compare against remaining quota), but the sponsor is *settled* on actual `gasUsed × fee` only — boundary A reserved 0.00015 PROS (150,000 × 1 gwei) yet the vault was charged exactly the 34,233-gas fee. The one deliberate exception is accounting, not payment: an approved-then-reverted native transaction keeps its *quota* reserve consumed (fail-closed), while the fee is still only `gasUsed × fee`. Detail: `docs/BOUNDARY_PROOF.md` §1/§3.
 > - **Why 205 PROS, not ~45 (locked is not spent):** 205 was the
->   organizer's lock amount after source/bytecode review (10 gwei
+>   organizer's lock amount after source/bytecode review (funding review, not an external audit; 10 gwei
 >   cap), not a GasPass requirement — a ~45 PROS / 2 gwei lock like
 >   comparable Track 1 entries would also have covered the proof.
 >   The proof spent **0.000227419 PROS** in total;
@@ -615,7 +615,10 @@ const { userOpHash, transactionHash } = await gasPass.execute({
 Full guide: `sdk/README.md`, `sdk/INTEGRATION_GUIDE.md`, templates in
 `sdk/templates/`, example DApp in `sdk/examples/gasless-dapp/`.
 **No public bundler exists for Atlantic** — `execute()` needs a
-self-hosted bundler URL (`docs/BUNDLER.md`); bundler transport is live-proven via the self-hosted loopback shim (2026-12-13, sender spent 0), but no public Atlantic bundler exists. op1–op5 used
+self-hosted bundler URL (`docs/BUNDLER.md` §0: one command,
+`docker compose -f examples/bundler/compose.yml up -d`, given a
+Debug-API RPC + testnet-only builder key; Rundler path documented,
+not yet run against Atlantic); bundler transport is live-proven via the self-hosted loopback shim (2026-12-13, sender spent 0), but no public Atlantic bundler exists. op1–op5 used
 direct `handleOps` (historical). Local
 end-to-end on anvil (real contracts + EntryPoint, direct `handleOps`):
 `npm --prefix sdk run example`.
@@ -828,7 +831,7 @@ Reproduce: `python3 -m unittest discover -s detector/tests`,
   indexer-attested) but no indexer is configured/hosted; daemon
   monitor figures elsewhere remain a dated snapshot (pinned block
   34,357,252), and no hosted detector service/uptime is claimed.
-- **Timelock undeployed**, no signers; single-operator interim.
+- **Single operator key; multisig/timelock undeployed**, no signers, no separate guardian appointed (guardian = none on the live units; the contract guardian role is pause/freeze-only — cannot unpause/unfreeze or move funds — but unappointed today). Drain bound: per-policy units confine a compromised sponsor/operator to that policy's deposit (MED-1 B-1:1); the singleton shared deposit is the exception (caps/defender-if-enabled only).
   Rig pin is rehearsal-only, not live evidence.
 - **Native willPay adapter deployed as a policy ledger only**
   (`0x044636D5c9C8c1d8061FACBBa4722183f3242DfA`): holds no funds, pays

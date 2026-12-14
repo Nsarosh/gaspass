@@ -1,0 +1,12 @@
+# Rundler chain spec — Pharos Atlantic Testnet (chain ID 688689).
+# Source: docs/BUNDLER.md §5.1. Block gas limit measured live on
+# Atlantic (eth_getBlockByNumber gasLimit 0x3b9aca00 = 1,000,000,000).
+# Per-transaction gas limit is UNMEASURED — do not invent a value;
+# measure it before relying on a chain spec that sets one.
+name = "PharosAtlantic"
+id = 688689
+block_gas_limit = 1000000000
+# transaction_gas_limit = UNMEASURED (leave unset until measured)
+# Limits event look-back / RPC frequency; raise or remove for
+# production use (see docs/BUNDLER.md §5.1).
+chain_history_size = 1

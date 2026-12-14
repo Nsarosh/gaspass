@@ -1,0 +1,21 @@
+# EXPERIMENTAL, TIME-BOXED, TESTNET SMOKE-TEST OVERRIDE ONLY.
+#
+# Layering this file over compose.yml (see docs/BUNDLER.md §0) sets:
+#   ENABLE_UNSAFE_FALLBACK=true  — skips ERC-7562 simulation enforcement
+#   MIN_STAKE_VALUE=0            — disables the stake gate
+#   MIN_UNSTAKE_DELAY=0          — disables the unstake-delay gate
+# Conditions (docs/BUNDLER.md §5.2): bundler reachable only from the
+# trusted app (the base file binds loopback only — keep it that way),
+# testnet-only builder key with a small float, small paymaster
+# deposit, nonzero caps on every policy axis, bundler-log monitoring
+# + deposit reconciliation. This is NOT the steady state and NOT a
+# production design: drop this override (safe mode + Rundler's
+# default stake/reputation gates) before any use beyond the first
+# smoke test, and retire unsafe mode the day an endpoint answers
+# debug_traceCall with a JavaScript tracer.
+services:
+  rundler:
+    environment:
+      - ENABLE_UNSAFE_FALLBACK=true
+      - MIN_STAKE_VALUE=0
+      - MIN_UNSTAKE_DELAY=0

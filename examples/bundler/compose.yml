@@ -1,0 +1,46 @@
+# Self-hosted ERC-4337 bundler (Rundler) for Pharos Atlantic Testnet.
+# There is NO public bundler for Atlantic — this is the self-host path
+# documented in docs/BUNDLER.md §0/§5. It has NOT been run against
+# Atlantic yet (docs/BUNDLER.md §7 open items); the live-proven path is
+# the loopback shim in docs/BUNDLER.md §11.
+#
+# One command (from the repo root), after filling the two required
+# values — a Debug-API RPC endpoint (the public Atlantic RPC has no
+# debug_traceCall and will not work) and a funded TESTNET-ONLY builder
+# key (never a mainnet or prize key):
+#
+#   NODE_HTTP='https://<pharos-atlantic-with-debug-api>/<key>' \
+#   BUILDER_PRIVATE_KEY='0x<testnet-only-builder-key>' \
+#   docker compose -f examples/bundler/compose.yml up -d
+#
+# This base file is safe mode. For a first smoke test only
+# (time-boxed, loopback-only, testnet), layer the explicit opt-in
+# override — still one command:
+#   NODE_HTTP=... BUILDER_PRIVATE_KEY=... docker compose \
+#     -f examples/bundler/compose.yml \
+#     -f examples/bundler/compose.smoke.yml up -d
+# The override skips ERC-7562 simulation enforcement and disables
+# the stake/reputation gate; never use it beyond the first smoke
+# test. See docs/BUNDLER.md §5.2 for the full conditions.
+services:
+  rundler:
+    image: alchemyplatform/rundler:v0.10.1
+    command: node
+    ports:
+      # Loopback only — do not expose the bundler RPC publicly.
+      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./pharos-atlantic.toml:/chain.toml:ro
+    environment:
+      - RUST_LOG=INFO
+      - CHAIN_SPEC=/chain.toml
+      # MUST be an RPC endpoint with the Debug API enabled.
+      - NODE_HTTP=${NODE_HTTP:?set NODE_HTTP to a Debug-API Atlantic RPC endpoint}
+      # Builder EOA key — testnet-only, faucet-funded PHRS.
+      - BUILDER_PRIVATE_KEY=${BUILDER_PRIVATE_KEY:?set BUILDER_PRIVATE_KEY to a testnet-only builder key}
+      - SIGNER_PRIVATE_KEYS=${BUILDER_PRIVATE_KEY:?set BUILDER_PRIVATE_KEY to a testnet-only builder key}
+      - DISABLE_ENTRY_POINT_V0_6=true
+      - USER_OPERATION_EVENT_BLOCK_DISTANCE=100
+      - USER_OPERATION_EVENT_BLOCK_DISTANCE_FALLBACK=100
+      - POOL_CHAIN_POLL_INTERVAL_MILLIS=1000

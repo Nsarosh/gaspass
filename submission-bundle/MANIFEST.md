@@ -2,6 +2,8 @@
 
 Docs track/mock-only fix S1 (2026-12-14, base `362dd0d`, branch `docs-track-mockonly-s1`): entered-track label corrected to Track 1 Custom willPay Policy Contract (funded, 205 PROS locked 2026-12-13) in docs/LIMITATIONS.md item 6 mitigation and docs/EVALUATOR_CHECKLIST.md header/Track-fit heading; stale demo-description "mock-only path" wording replaced in README, docs/DEMO_SCRIPT.md and docs/submission/FINAL_FORM_DRAFT.md with the honest current state (bundler transport live-proven 2026-12-13 via self-hosted loopback shim, op6; no public/production bundler). Bundle mirrors re-synced (PROJECT_README link-adjusted, feature-ui/DEMO_SCRIPT + submission/FINAL_FORM_DRAFT byte-identical, feature-ui/LIMITATIONS + EVALUATOR_CHECKLIST same-sentence sync); manifest rows regenerated for changed files. Bundle file set unchanged: 142 files total (141 listed below + this MANIFEST.md). No form submit/email/wallet/npm publish/deploy/tx in this pass.
 
+Docs S2 key/review/bundler (2026-12-14, base `362dd0d`, branch `docs-s2-key-review-bundler`): single-key/guardian statement unified (one operator key, guardian = none on live units, multisig/timelock undeployed, guardian role pause/freeze-only, drain confined to the policy's deposit on per-policy units); organizer review qualified everywhere as "funding review, not an external audit"; bundler one-command path (`docs/BUNDLER.md` §0 + `examples/bundler/` compose/toml, no public bundler, Rundler path not yet run against Atlantic). Bundle mirrors updated in place (byte-identical mirrors re-synced); manifest rows regenerated for changed files. Bundle file set unchanged: 142 files total (141 listed below + this MANIFEST.md). No form submit/email/wallet/npm publish/deploy in this pass.
+
 LLM-audit fix S1 docs/status (2026-12-14, base `5ab3756`, branch `llmfix-s1-docs-status`): one-line submission status (NOT submitted, due 19 Dec 2026 21:59 Asia/Dhaka) + current counts box at README and form-draft top, historical counts labelled as such; 205 vs ~45 PROS paragraph simplified (locked is not spent, proof spent 0.000227419, 204.999772581 returns after judging, per-tx efficiency concession); claims 99/99 vs Verify-All 17 PASS stated as two different check sets (README/BOUNDARY_PROOF/FAQ/form draft/VERIFY_EVERY_CLAIM); EVIDENCE_MAP stale 'not claimed: live native sponsorship' scoped to beyond the 2-tx proof. Bundle mirrors PROJECT_README (link-adjusted) and submission/FINAL_FORM_DRAFT (byte-identical) re-synced; manifest rows regenerated for changed files. Bundle file set unchanged: 142 files total (141 listed below + this MANIFEST.md). Gates: doc-claims PASS, claims 99/99, doc-consistency PASS. No form submit/email/wallet/npm publish/deploy in this pass.
 
 Countsync integration merge (2026-12-14, base `aff94f0`): merged countsync-s1-readme-docs-form `0b51db5` + countsync-s2-app-proof-claims `79e295a` + stale-s2-audit `51f64ab`; conflicts union-resolved (social-preview.png = S2 1,958 card, check_doc_claims.py stale tokens union, MANIFEST rows regenerated); docs/SOCIAL_PREVIEW.md count 1,905 -> 1,958/1,958 and EMAIL_FINAL_DRAFT_DEC15 demo link v9 -> v13 (+ bundle mirror) fixed in the merge. App headline 1,958/1,958 (33 suites) everywhere current; historical labelled counts unchanged. Bundle file set unchanged: 142 files total (141 listed below + this MANIFEST.md); manifest rows regenerated. No form submit/email/spend/wallet/npm publish/contract deploy in this pass.
@@ -133,10 +135,13 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 | `EVIDENCE_PACK_INDEX.md` | 21,913 | `f7806484b94b100a` |
 | `FINAL_SUBMISSION_SUMMARY.md` | 12,843 | `2e321835c31b8107` |
 | `PROJECT_README.md` | 62,823 | `889c744bf48bd657` |
+
+| `FINAL_SUBMISSION_SUMMARY.md` | 12,883 | `8cfd630a0c2e784c` |
+| `PROJECT_README.md` | 63,369 | `58e9073d44297c02` |
 | `README.md` | 6,895 | `eedd7e1e61de2019` |
 | `SOURCE_REFERENCE.md` | 5,494 | `37c5325486ea3c64` |
-| `SUBMISSION_CHECKLIST.md` | 14,804 | `d71d36c3af650e9c` |
-| `SUBMISSION_PROOF.md` | 36,299 | `103c286b27fa2a00` |
+| `SUBMISSION_CHECKLIST.md` | 14,844 | `5617b4c90c63f8d5` |
+| `SUBMISSION_PROOF.md` | 36,339 | `eade40c8ecfc5f23` |
 | `SUBMISSION_README.md` | 28,005 | `b8a1b09f25b32276` |
 | `SUBMISSION_ROUTE_AND_READINESS.md` | 10,369 | `09c4e1b9bd8eea02` |
 | `audit/ARCHITECTURE_REVIEW.md` | 9,963 | `2303be8209283fc5` |
@@ -202,15 +207,21 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 | `feature-ui/DASHBOARD_GUIDE.md` | 17,403 | `4a73638c13659f57` |
 | `feature-ui/DEMO_SCRIPT.md` | 10,258 | `80f391349a6e4a05` |
 | `feature-ui/EVALUATOR_CHECKLIST.md` | 20,517 | `69e4f25fd2b5449a` |
+
+| `feature-ui/DEMO_SCRIPT.md` | 10,169 | `7e8511c29f48873f` |
+| `feature-ui/EVALUATOR_CHECKLIST.md` | 20,447 | `7a2203439940485b` |
 | `feature-ui/EXPLAINABILITY.md` | 6,455 | `e010cfeeab3953bd` |
 | `feature-ui/FAIRNESS_PARALLEL_SAFETY.md` | 3,124 | `e85259bc6958b1f1` |
-| `feature-ui/FAQ.md` | 28,042 | `9133f4606b766e43` |
+| `feature-ui/FAQ.md` | 28,500 | `b85336c57ae71262` |
 | `feature-ui/FEATURE_EXPANSION_REPORT.md` | 18,325 | `c5307c59cae192e5` |
 | `feature-ui/FRONTEND_ARCHITECTURE.md` | 8,445 | `27c4606ddab9fb45` |
 | `feature-ui/HOSTED_DEMO_PLAN.md` | 3,324 | `65de9e36a3f0340c` |
 | `feature-ui/INTEGRATION_GUIDE.md` | 14,755 | `9f7e7c443c25c44c` |
 | `feature-ui/LIMITATIONS.md` | 26,122 | `38ce80b5cfe6f5c3` |
 | `feature-ui/NATIVE_WILLPAY_ADAPTER.md` | 25,090 | `dba7aee3e26a192b` |
+
+| `feature-ui/LIMITATIONS.md` | 26,018 | `a7197d88220519d8` |
+| `feature-ui/NATIVE_WILLPAY_ADAPTER.md` | 25,472 | `c92ead34f63bb1bc` |
 | `feature-ui/PAYMASTER_RPC.md` | 4,106 | `f53c9be7d458b81e` |
 | `feature-ui/PHASE_1_COMPLETION_REPORT.md` | 8,560 | `8c4ae17dc4ddeb08` |
 | `feature-ui/PREFLIGHT_CLI.md` | 8,430 | `df8243f38d830f43` |
@@ -267,7 +278,7 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 | `submission/FULL_STACK_REDEPLOY_PLAN.md` | 19,995 | `894c2d5f2ec3f974` |
 | `submission/LIVE_PROOF_PLAN.md` | 19,438 | `027caafed6ab9c52` |
 | `submission/README.md` | 2,413 | `09a49c29b3a1aa02` |
-| `submission/REGISTRATION_TRACK_OWNER_PACK.md` | 11,643 | `5757eb46e05eb815` |
-| `submission/SUBMISSION_DAY_RUNBOOK.md` | 13,028 | `a446c72e0ab8ea44` |
+| `submission/REGISTRATION_TRACK_OWNER_PACK.md` | 11,683 | `9ded7a1594fa90a9` |
+| `submission/SUBMISSION_DAY_RUNBOOK.md` | 13,068 | `fb67970319c3d1c0` |
 | `submission/SUBMISSION_PREVIEW.png` | 534,662 | `3bdde4a9e3abfa85` |
 | `submission/make_preview.py` | 10,228 | `8422d4be70354ec3` |
