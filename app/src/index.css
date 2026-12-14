@@ -4739,3 +4739,60 @@ a{color:var(--brand)}
     font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--v3-muted);margin-bottom:2px}
 }
 @media(forced-colors:active){.verify-all-chip[aria-pressed='true']{background:Canvas;color:CanvasText;outline:2px solid CanvasText}}
+
+/* Layout QA polish (polish-s1-layout): screenshot audit at
+   1440/1024/768/390/360 across all 17 routes. Fixes clipped hero
+   metric values, tab rows cut off with no scroll affordance,
+   squeezed label/badge rows and topbar/query-summary wrapping.
+   Layout only — no values, labels or provenance wording change. */
+/* Hero metric (e.g. Sponsorship "25.0000 PHRS") was clamp(…,46px)
+   + nowrap inside a quarter-width card, so the unit was clipped
+   at the card edge on desktop and mobile. Size it to the card
+   and let the unit wrap under the figure instead of clipping. */
+.metric-card{min-width:0}
+.metric-card.hero-figure .metric-value{
+  font-size:clamp(25px,2.4vw,34px);white-space:normal;
+  overflow-wrap:anywhere;line-height:1.08}
+.metric-value{min-width:0;overflow-wrap:anywhere}
+/* Label + provenance tag: keep a real gap, let the label wrap
+   before the tag is squeezed, and stop oversized record pills. */
+.metric-top{gap:10px}
+.metric-label{min-width:0;overflow-wrap:anywhere}
+.metric-top .badge,.metric-top .premium-src{flex:none;max-width:55%}
+.premium-label{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.premium-label .premium-src{flex:none}
+/* Tab rows (Security, Developer, Proof…) scrolled sideways with
+   the last tabs cut mid-word and no visible affordance. Wrap to
+   a second row instead so every tab is fully readable. */
+.tabs{flex-wrap:wrap;overflow-x:visible;row-gap:2px}
+.tab{white-space:nowrap}
+/* Topbar refresh caption sat under the icon and crowded the
+   overflow button; put it beside the icon on one baseline. */
+.refresh-cluster{flex-direction:row;align-items:center;gap:2px}
+.refresh-caption{line-height:1.2}
+/* Mobile query summary: address orphaned onto its own line.
+   Align to the top and give the text a readable measure. */
+.query-summary{align-items:flex-start}
+.query-summary-text{line-height:1.45;overflow-wrap:anywhere}
+.query-summary .btn{margin-top:1px}
+/* Metric group sub-note ran into the bold group title. */
+.top1-metric-group span{margin-left:.55em}
+/* Status badges inside table cells (FAILED — REVERTED) were
+   wider than their cell; allow them to wrap and centre. */
+table.data .badge.premium-status{white-space:normal;text-align:center;line-height:1.35}
+/* Long headings / hashes must wrap, never push the card. */
+.card-head h2,.card-head h3,.premium-value,.premium-hero-value{overflow-wrap:anywhere;min-width:0}
+.footer-note{line-height:1.65;overflow-wrap:anywhere}
+@media(max-width:760px){
+  .metric-card.hero-figure .metric-value{font-size:clamp(23px,7vw,30px)}
+  .metric-top .badge,.metric-top .premium-src{max-width:62%;font-size:10px}
+  .premium-label .premium-src{font-size:10px}
+  .tabs{gap:2px 4px}
+  .tab{padding-inline:10px}
+}
+@media(max-width:760px){
+  /* Half-width metric cards cannot hold label + tag on one row
+     without breaking the label mid-word; stack them. */
+  .metric-top{flex-direction:column;align-items:flex-start;gap:6px}
+  .metric-label{overflow-wrap:normal}
+}

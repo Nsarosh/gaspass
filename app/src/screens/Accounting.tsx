@@ -235,7 +235,7 @@ export function Accounting({ adapter, query, refreshTick }: ScreenProps) {
 
       <Card className="section-gap">
         <CardHead
-          title="Live I1 read — expectedDeposit vs EntryPoint deposit"
+          title="Live I1 read — expected deposit vs EntryPoint deposit"
           sub="Current ledger expectation against the live deposit, through the adapter seam"
           right={demo ? <Badge tone="demo">DEMO</Badge> : undefined}
         />
