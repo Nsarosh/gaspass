@@ -5,7 +5,7 @@ Durable in-repo copy of the Closer 12 coordinator's independent recount
 (~/workspace/cl12-recount.py), extended with the 8.5.12 and 8.5.13 deltas.
 
 Method: parse the COMPLETE master ledger tables in
-PHASE_8_5_9_PROOF_LEDGER_UPDATE.md sections 4.1-4.4 (the last file
+docs/archive/PHASE_8_5_9_PROOF_LEDGER_UPDATE.md sections 4.1-4.4 (the last file
 carrying complete tables), expand grouped ID cells and numeric ranges,
 count by leading status token (counting rule §1: one row = one
 obligation, one unique ID, one status; status is the leading status
@@ -34,7 +34,7 @@ import re
 import sys
 from collections import Counter
 
-LEDGER = "PHASE_8_5_9_PROOF_LEDGER_UPDATE.md"
+LEDGER = "docs/archive/PHASE_8_5_9_PROOF_LEDGER_UPDATE.md"
 
 STATUS_TOKENS = {"P", "C", "NP", "R", "S", "D"}
 

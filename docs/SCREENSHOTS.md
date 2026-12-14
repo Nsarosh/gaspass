@@ -80,7 +80,7 @@ retouched, UNKNOWN/loading states left visible where present.
 | `app/docs/screenshots/final-live-proof-verification.png`, `final-live-overview.png`, `final-live-security-center.png` (Phase 8.5.85) | Emerald identity; proof capture shows block 34,403,936, 3 live UserOps (pre-op4), and "dashboard has no live detector feed" — all superseded. Former README hero (replaced 2026-12-12 by `frost-live-overview-dark.png`). |
 | `app/docs/screenshots/final-overview.png`, `final-proof-verification.png`, `final-security-center.png` | Demo-labelled variants of the same era. |
 | `app/docs/screenshots/01-…` to `23-…` (Phase 8.5.83 overhaul set) + `screenshot-report.json` (8.5.81) | Emerald overhaul captures; useful for layout/coverage history, not current colours or counts. The report also records known horizontal-overflow on 04/09/10 at capture time. |
-| `dashboard-overview.png`, `dashboard-optimizer.png`, `dashboard-reservations.png`, `dashboard-trust.png` (repo root, initial commit) | Oldest UI generation. Historical only; do not use in submission material. |
+| `docs/archive/dashboard-overview.png`, `docs/archive/dashboard-optimizer.png`, `docs/archive/dashboard-reservations.png`, `docs/archive/dashboard-trust.png` (initial commit; moved to `docs/archive/` 2026-12-14) | Oldest UI generation. Historical only; do not use in submission material. |
 | `docs/submission/SUBMISSION_PREVIEW.png` (1400×3477) | Long-form submission preview render (regenerated 2026-12-12 from the current form draft via `docs/submission/make_preview.py`), not a dashboard capture; regenerate again at submission time if the draft changes. |
 
 ## What a refresh still needs

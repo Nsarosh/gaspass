@@ -390,7 +390,7 @@ The demo
 video and hosted demo above are public; neither is a submission.
 Deadline planning: ready 15 Dec, submit 18 Dec, final deadline
 **19 Dec 2026 21:59 Asia/Dhaka** (`docs/README.md`,
-`SUBMISSION_ROUTE_AND_READINESS.md`, `SUBMISSION_CHECKLIST.md`).
+`docs/archive/SUBMISSION_ROUTE_AND_READINESS.md`, `SUBMISSION_CHECKLIST.md`).
 
 ## Where do I ask questions or report a bug?
 

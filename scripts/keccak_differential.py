@@ -13,7 +13,7 @@ paths were verified to agree (cast keccak "aaa" == cast keccak 0x616161
 == 0xb9a5dc0048db9a7d13548781df3cd4b2334606391f75f40c14225a92f4cb3537),
 so arbitrary binary inputs are passed as hex.
 
-Usage: python3 keccak_differential.py [--lengths 0,1,135,...] [--seed N]
+Usage: python3 scripts/keccak_differential.py [--lengths 0,1,135,...] [--seed N]
 Exit code 0 iff every length matches cast.
 """
 import argparse
@@ -22,7 +22,7 @@ import subprocess
 import sys
 import os
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "detector"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "detector"))
 from keccak import keccak_256  # noqa: E402
 
 CAST = os.path.expanduser("~/.foundry/bin/cast")

@@ -765,7 +765,7 @@ Reproduce: `python3 -m unittest discover -s detector/tests`,
   organizer funding landed 2026-12-13 (205 PROS locked, Track 1
   live-funded, proof in judge box above); final proof-pack form must be
   submitted before Dec 19 23:59 UTC+8 (21:59 Dhaka) and has not been
-  sent yet (`SUBMISSION_ROUTE_AND_READINESS.md`).
+  sent yet (`docs/archive/SUBMISSION_ROUTE_AND_READINESS.md`).
 
 Full list with sources: `SUBMISSION_README.md` ("Honest limitations").
 One-page version (limitation / impact / mitigation / why the submitted

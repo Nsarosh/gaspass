@@ -17,14 +17,14 @@ inline heredoc, not a saved script, so this file re-creates it exactly:
 Also prints the pycryptodome keccak('') vs SHA3_256('') contrast to prove
 the reference is true Keccak-256, not NIST SHA3-256.
 
-Usage: ~/workspace/puzzle-tools/venv/bin/python keccak_differential_pycryptodome.py
+Usage: ~/workspace/puzzle-tools/venv/bin/python scripts/keccak_differential_pycryptodome.py
 Exit code 0 iff every check matches pycryptodome keccak.
 """
 import os
 import random
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "detector"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "detector"))
 from keccak import keccak_256  # noqa: E402
 from Crypto.Hash import keccak as pyc_keccak  # noqa: E402
 from Crypto.Hash import SHA3_256  # noqa: E402

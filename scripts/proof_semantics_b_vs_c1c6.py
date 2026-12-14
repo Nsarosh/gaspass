@@ -26,13 +26,13 @@ and cannot contradict each other:
 Evidence below is EXECUTED against the integration tree
 (~/workspace/8530-detector), not argued from the text alone.
 
-Run: python3 proof_semantics_b_vs_c1c6.py   (from the worktree root)
+Run: python3 scripts/proof_semantics_b_vs_c1c6.py   (from the worktree root)
 """
 
 import os
 import sys
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "detector"))
 sys.path.insert(0, os.path.join(ROOT, "detector", "tests"))

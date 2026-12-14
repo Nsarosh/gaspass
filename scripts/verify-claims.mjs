@@ -189,7 +189,7 @@ const walk = (dir) => {
   }
 };
 for (const d of ['evidence', 'deployments', 'app/src/data']) walk(d);
-corpusFiles.push('SECURITY_REPORT.md', 'TEST_EVIDENCE.md');
+corpusFiles.push('docs/archive/SECURITY_REPORT.md', 'TEST_EVIDENCE.md');
 const corpus = corpusFiles.map((f) => read(f).toLowerCase()).join('\n');
 const judgeText = JUDGE_DOCS.map(read).join('\n');
 const hashes = [...new Set(

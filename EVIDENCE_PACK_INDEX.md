@@ -23,8 +23,8 @@ One-page claim → evidence → re-check map: `docs/EVIDENCE_MAP.md`.
 | `sdk/SIMULATION.md`, `sdk/RECONCILE.md`, `sdk/EXPLAINABILITY.md` | Policy simulation, receipt reconciliation, quota explainability APIs, parity/adversarial evidence, honest limits |
 | `SUBMISSION_README.md` | Submission summary: deployment, live proof, features, audit outcome, limitations, remaining steps |
 | `EVIDENCE_PACK_INDEX.md` | This index |
-| `SUBMISSION_READINESS.md` | Blocker table (B1–B5), disclosed gaps, acceptance scoring, ship-gate re-evaluation (§6, historical), final A-Z state (§8, historical), current HEAD state (§9) |
-| `SUBMISSION_ROUTE_AND_READINESS.md` | Route/deadlines (owner-confirmed binding 19 Dec 2026, 21:59 Asia/Dhaka; ready 15 Dec, submit 18 Dec), forms, artifacts, judging, ChallengeSponsor Step 2, repo/LICENSE/demo/hosted options + owner decisions |
+| `docs/archive/SUBMISSION_READINESS.md` | Blocker table (B1–B5), disclosed gaps, acceptance scoring, ship-gate re-evaluation (§6, historical), final A-Z state (§8, historical), current HEAD state (§9) |
+| `docs/archive/SUBMISSION_ROUTE_AND_READINESS.md` | Route/deadlines (owner-confirmed binding 19 Dec 2026, 21:59 Asia/Dhaka; ready 15 Dec, submit 18 Dec), forms, artifacts, judging, ChallengeSponsor Step 2, repo/LICENSE/demo/hosted options + owner decisions |
 | `SUBMISSION_CHECKLIST.md` / `FINAL_SUBMISSION_SUMMARY.md` | Checklist with ready/needs-user status; one-page final summary |
 | `evidence/challenge-sponsor/` | ChallengeSponsor requirements map, exact tx plan, Step 0 gate, executed boundary/control RESULTS + receipt/state JSON + reproducible scripts, email assessment/draft (that draft not sent; organizer reply received 2026-12-12 confirming cohort_50 active, sponsor deployed, address + 210–220 PROS funding-request email sent 2026-12-12 22:42 Asia/Dhaka, organizer-funded 205 PROS 2026-12-13, live native proof executed, locked 204.999772581 PROS wei-exact; `docs/BOUNDARY_PROOF.md` §3) |
 | `reports/FINAL_COMPETITIVE_AUDIT.md`, `reports/DAILY_PROGRESS.md` | Phase 8.5.86 competitive audit + Sessions 1–4 daily progress |
@@ -53,12 +53,12 @@ One-page claim → evidence → re-check map: `docs/EVIDENCE_MAP.md`.
 
 | File | Contents |
 |---|---|
-| `FINAL_AUDIT_REPORT.md` | Audit-time verdict (NOT READY), findings table incl. MED-1 DISPUTED and the QuotaEngine deadlock as recorded at audit time |
-| `SECURITY_REPORT.md` | Security findings (QE/SA/UI), R-23, live deployment posture, 23,520 B size correction (historical pre-scope-fix singleton build; paymaster at HEAD is 24,281 B, 295 B margin — consistency section below) |
-| `BUG_FIX_REPORT.md` | QE-1/QE-5/QE-14/QE-16/SA-5 fixes and the 24 UI fixes (K1–K4, N1–N20) |
-| `ARCHITECTURE_REVIEW.md` | Architecture assessment, detector/Alchemy constraints |
-| `TEST_EVIDENCE.md` | Historical: Foundry baseline reproduction (1,430/56/2), settled tree (1,437/56/2; 1,443/56/2 at 8.5.81 in `SUBMISSION_READINESS.md` §8), node battery, historical live `eth_getCode` size measurement. Current counts: hardening report below |
-| `GAS_BENCHMARK_REPORT.md` | Gas benchmarks, audit-time stipend measurements (107,767 / 244,067 / 59,234 — superseded in 8.5.81, see next row), contract sizes |
+| `docs/archive/FINAL_AUDIT_REPORT.md` | Audit-time verdict (NOT READY), findings table incl. MED-1 DISPUTED and the QuotaEngine deadlock as recorded at audit time |
+| `docs/archive/SECURITY_REPORT.md` | Security findings (QE/SA/UI), R-23, live deployment posture, 23,520 B size correction (historical pre-scope-fix singleton build; paymaster at HEAD is 24,281 B, 295 B margin — consistency section below) |
+| `docs/archive/BUG_FIX_REPORT.md` | QE-1/QE-5/QE-14/QE-16/SA-5 fixes and the 24 UI fixes (K1–K4, N1–N20) |
+| `docs/archive/ARCHITECTURE_REVIEW.md` | Architecture assessment, detector/Alchemy constraints |
+| `TEST_EVIDENCE.md` | Historical: Foundry baseline reproduction (1,430/56/2), settled tree (1,437/56/2; 1,443/56/2 at 8.5.81 in `docs/archive/SUBMISSION_READINESS.md` §8), node battery, historical live `eth_getCode` size measurement. Current counts: hardening report below |
+| `docs/archive/GAS_BENCHMARK_REPORT.md` | Gas benchmarks, audit-time stipend measurements (107,767 / 244,067 / 59,234 — superseded in 8.5.81, see next row), contract sizes |
 | `contracts/QUOTA_ENGINE_SPEC.md` | QuotaEngine gas figures (8.5.81): fully-configured `check()` 105,686 / `consume()` 243,636; realistic `check()` 57,087 there is **superseded** by the 8.5.84 re-measurement 57,109 (2,891 margin) in the hardening report |
 | `CHANGELOG.md` | Phase changelog incl. size correction and owner-decision entries |
 
@@ -66,7 +66,7 @@ Note on superseded figures inside the audit deliverables: they record the
 audit-time state (MED-1 DISPUTED, deadlock open, fixes uncommitted). The
 owner decisions of 2026-12-11 (MED-1 B-1:1 bound accepted; QuotaEngine
 advisory-only) and the 8.5.80 commits supersede those statuses for
-submission — see `SUBMISSION_READINESS.md` §1 and §6. The documents are
+submission — see `docs/archive/SUBMISSION_READINESS.md` §1 and §6. The documents are
 preserved as history, not rewritten.
 
 ## Trust overhaul + elite hardening (Phases 8.5.83–8.5.84, HEAD `f56148a`)
@@ -76,7 +76,7 @@ preserved as history, not rewritten.
 | `app/docs/UIUX_TRUST_OVERHAUL_REPORT.md` | 4-axis env-bar, HEALTHY/DEGRADED/CRITICAL/UNKNOWN/NOT CONNECTED model, full provenance; historical deployment record labelled historical |
 | `app/docs/UIUX_TRUST_OVERHAUL_PLAN.md` | Overhaul plan/audit |
 | `app/src/trust.ts` | Shared trust-state model, posture derivation, provenance types |
-| `PHASE_8_5_84_ELITE_HARDENING_AUDIT_REPORT.md` | Agent hardening audit (not independent external): 42 findings, 34 fixed, 0 CRITICAL / 5 HIGH; counts at hardening time Foundry 1,469/56/2, SDK 185/185, app 288/288, detector 377/377, monitor 38/38 (current SDK/app counts in consistency section below); realistic `check()` 57,109 (2,891 margin); paymaster 23,520 B at hardening time (1,056 B margin; HEAD paymaster 24,281 B, 295 B margin) |
+| `docs/archive/PHASE_8_5_84_ELITE_HARDENING_AUDIT_REPORT.md` | Agent hardening audit (not independent external): 42 findings, 34 fixed, 0 CRITICAL / 5 HIGH; counts at hardening time Foundry 1,469/56/2, SDK 185/185, app 288/288, detector 377/377, monitor 38/38 (current SDK/app counts in consistency section below); realistic `check()` 57,109 (2,891 margin); paymaster 23,520 B at hardening time (1,056 B margin; HEAD paymaster 24,281 B, 295 B margin) |
 | `docs/phase-8.5.84/ARCHITECTURE_MAP.md` | Architecture map at hardening time |
 | `docs/phase-8.5.84/S1_Contracts_Accounting_Paymaster_Report.md` | S1 contracts/accounting/paymaster hardening |
 | `docs/phase-8.5.84/S2_SDK_Adversarial_Report.md` | S2 SDK/API adversarial hardening |
@@ -86,8 +86,8 @@ preserved as history, not rewritten.
 
 | File | Contents |
 |---|---|
-| `PHASE_1_COMPLETION_REPORT.md` | 5 features, quota-proof/adversarial 16/16, sizes, paymaster 0-byte change |
-| `FEATURE_EXPANSION_REPORT.md` | QuotaEngine, ScopedAuthorization, SDK/templates/example DApp, dashboard, proof suite detail |
+| `docs/archive/PHASE_1_COMPLETION_REPORT.md` | 5 features, quota-proof/adversarial 16/16, sizes, paymaster 0-byte change |
+| `docs/archive/FEATURE_EXPANSION_REPORT.md` | QuotaEngine, ScopedAuthorization, SDK/templates/example DApp, dashboard, proof suite detail |
 | `sdk/README.md` | Integration SDK documentation |
 | `sdk/INTEGRATION_GUIDE.md` | One-time activation / reusable integration guide |
 | `sdk/templates/` | 3 copy-pasteable templates (sponsor activation, user sponsored call, policy config) |
@@ -99,11 +99,11 @@ preserved as history, not rewritten.
 
 | Path | Contents |
 |---|---|
-| `UI_DESIGN_SYSTEM.md` | Design system, light + dark themes |
-| `ACCESSIBILITY_REPORT.md` | WCAG 2.2 AA assessment (contrast recomputation; no screen-reader session) |
-| `UI_TEST_REPORT.md` | UI test report (historical counts; current app battery is 1,761/1,761) |
-| `DASHBOARD_GUIDE.md`, `app/DASHBOARD_GUIDE.md` | Dashboard guide incl. live UserOps and verification figures |
-| `FRONTEND_ARCHITECTURE.md`, `COMPONENT_INVENTORY.md` | Frontend structure and component inventory |
+| `docs/archive/UI_DESIGN_SYSTEM.md` | Design system, light + dark themes |
+| `docs/archive/ACCESSIBILITY_REPORT.md` | WCAG 2.2 AA assessment (contrast recomputation; no screen-reader session) |
+| `docs/archive/UI_TEST_REPORT.md` | UI test report (historical counts; current app battery is 1,761/1,761) |
+| `docs/archive/DASHBOARD_GUIDE.md`, `app/DASHBOARD_GUIDE.md` | Dashboard guide incl. live UserOps and verification figures |
+| `docs/archive/FRONTEND_ARCHITECTURE.md`, `docs/archive/COMPONENT_INVENTORY.md` | Frontend structure and component inventory |
 | `app/README.md` | App overview |
 | `app/docs/screenshots/` | 23 overhaul screenshots 01–23 (dark/light/mobile/404, Phase 8.5.83) + 6 final live/demo PNGs + `app/docs/screenshots/screenshot-report.json` |
 | `app/src/data/liveEvidence.ts` | Live deployment addresses and op1–op5 ledger evidence (source of truth for live figures; I1 computed, not hardcoded; op1–op5 direct `handleOps` historical labels; op6 live-bundler and quota-unit proof ops are not ledger entries — `evidence/bundler-live/RESULT.md`, `evidence/quota-redeploy/RESULT.md`) |
@@ -129,7 +129,7 @@ preserved as history, not rewritten.
 | `~/workspace/8577-nemotron-audit/s1/logs/full_suite.log` | Pre-fix Foundry baseline log (1,430/56/2) |
 | `~/workspace/8577-nemotron-audit/s3/logs/forge_full_suite_settled.log` | Settled-tree Foundry log (1,437/56/2) |
 | `~/workspace/8544-dev/GasPass_Progress_Checklist.md` | Master progress checklist (phase history, NEXT chain) |
-| `PHASE_8_5_*.md` (worktree root) | Per-phase reports (145 files matching in this tree, incl. `PHASE_8_5_84_ELITE_HARDENING_AUDIT_REPORT.md`; 8.5.80/8.5.81 records are `SUBMISSION_READINESS.md` §6–§8 + `CHANGELOG.md`) |
+| `PHASE_8_5_*.md` (worktree root) | Per-phase reports (145 files matching in this tree, incl. `docs/archive/PHASE_8_5_84_ELITE_HARDENING_AUDIT_REPORT.md`; 8.5.80/8.5.81 records are `docs/archive/SUBMISSION_READINESS.md` §6–§8 + `CHANGELOG.md`) |
 
 ## Consistency state at HEAD (2026-12-13, after op6 + quota unit; supersedes the
 Phase 8.5.97 / 8.5.96 / 8.5.89 states)

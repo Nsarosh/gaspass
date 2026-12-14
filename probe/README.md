@@ -7,8 +7,8 @@ coordinator to execute once blockers B2 (testnet deployer wallet) and B3
 688689). Never mainnet.**
 
 **What is already proven WITHOUT deploying (read-only, 2026-12-07):**
-see `../PUSH0_COMPATIBILITY_REPORT.md` §4 and
-`../ERC1155_COMPATIBILITY_REPORT.md` §4. In short: `eth_estimateGas`
+see `../docs/archive/PUSH0_COMPATIBILITY_REPORT.md` §4 and
+`../docs/archive/ERC1155_COMPATIBILITY_REPORT.md` §4. In short: `eth_estimateGas`
 against the public RPC executes the probe init code in simulation —
 PUSH0 (0x5f) is accepted, `INVALID` (0xfe) and MCOPY (0x27) are rejected
 with distinct errors, TSTORE/TLOAD are accepted. That is strong evidence
@@ -156,15 +156,15 @@ mint + `balanceOfBatch` correct.
 **Fail criteria:** deployment fails, or any step fails with an
 invalid-opcode error. If P2 fails but P1 passed, the failure is
 ERC-1155-specific (not PUSH0) — fall back to the comparison in
-`../ERC1155_COMPATIBILITY_REPORT.md` §5 (ERC-721 / registry-only /
+`../docs/archive/ERC1155_COMPATIBILITY_REPORT.md` §5 (ERC-721 / registry-only /
 self-contained ERC-1155) and re-probe with the corresponding probe
 contract (`MinimalERC721Probe.sol` / `SelfContainedERC1155.sol`,
 same command shapes).
 
 ## After a pass
 
-Record in the corresponding report (`../PUSH0_COMPATIBILITY_REPORT.md`
-§5 / `../ERC1155_COMPATIBILITY_REPORT.md` §6): deployed addresses,
+Record in the corresponding report (`../docs/archive/PUSH0_COMPATIBILITY_REPORT.md`
+§5 / `../docs/archive/ERC1155_COMPATIBILITY_REPORT.md` §6): deployed addresses,
 transaction hashes, block numbers, and the exact `cast call` outputs.
 Then the production deployment procedure (B10) may proceed — these
 probes do NOT by themselves authorize deploying the GasPass contracts.

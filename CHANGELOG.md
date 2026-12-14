@@ -1,5 +1,20 @@
 # CHANGELOG — GasPass
 
+## Root cleanup — reports archived (2026-12-14, branch cleanup-s1-root)
+
+- 212 dated phase/audit reports moved from the repository root to
+  `docs/archive/` (contents and filenames unchanged; map in
+  `docs/REPORT_ARCHIVE_INDEX.md`), plus `phase-8.5.7/`, `phase86/`
+  probe artifacts and the four initial-commit `dashboard-*.png`
+  captures. Root now carries the 11 current documents only.
+  Root Python helpers moved to `scripts/`
+  (`keccak_differential*.py`, `proof_semantics_b_vs_c1c6.py`, relative
+  `detector/` paths fixed). Current-facing citations, the
+  verify-claims corpus path and the recount-ledger path re-pointed to
+  `docs/archive/…`; dated-report prose, the frozen submission bundle
+  and evidence records untouched. No figure, proof, claim or honesty
+  label changed (claims 99/99, 205 PROS, app 1,860).
+
 ## v3 full-site theme/shell (2026-12-14, branch v3full-s1-theme)
 
 - Light editorial navy is now the full dashboard identity and the

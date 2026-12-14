@@ -23,7 +23,7 @@ proof executed, sender delta 0 both, locked 204.999772581 PROS
 wei-exact, budgets 0 fail-closed. Final proof-pack form has not been
 sent (due before Dec 19 23:59 UTC+8; vault active until judging ends,
 remainder returns to Event Treasury `0xAD03fE9B8b61a5b8a840F092E993370e214cEC6B`). No external audit is claimed.
-Detail: `SUBMISSION_ROUTE_AND_READINESS.md`, `SUBMISSION_README.md`,
+Detail: `docs/archive/SUBMISSION_ROUTE_AND_READINESS.md`, `SUBMISSION_README.md`,
 `EVIDENCE_PACK_INDEX.md`, `SUBMISSION_CHECKLIST.md`, `submission-bundle/`.
 
 ## What GasPass is
@@ -153,7 +153,7 @@ gasLimit 300,001 Decision 8; control B `run(1)` status 1 block
 Quota A 0.02→0.01985, B 0.01→0.00985 PROS; sender deltas 0.
 Evidence `evidence/challenge-sponsor/RESULTS.md`. Judging: usefulness, boundary verification,
 reproducibility; artifacts: Git repo, README, verification scripts,
-tx hashes (`SUBMISSION_ROUTE_AND_READINESS.md`).
+tx hashes (`docs/archive/SUBMISSION_ROUTE_AND_READINESS.md`).
 
 ## Exactly what remains before submission
 
