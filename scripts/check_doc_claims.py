@@ -209,9 +209,12 @@ STALE = [
     "6 jobs:",                     # ditto, list form
     "6 jobs incl",                 # ditto, clone-smoke form
     "866/866",                     # SDK is 884/884 (azfix preflight/example +18, 2026-12-14)
-    "1,900/1,900",                 # app is 1,905/1,905 (azfix static-snapshot +5, 2026-12-14)
-    "SDK 866 / app 1,900 are",     # current headline is SDK 884 / app 1,905 (azfix recount)
-    "docs now cite 1,900",         # docs cite 1,905 (azfix recount)
+    "1,900/1,900",                 # app is 1,958/1,958 (countsync recount, 2026-12-14)
+    "SDK 866 / app 1,900 are",     # current headline is SDK 884 / app 1,958 (countsync recount)
+    "docs now cite 1,900",         # docs cite 1,958 (countsync recount)
+    "1,905/1,905",                 # app is 1,958/1,958 (countsync recount +53, 2026-12-14); plain 1,905 stays legitimate as labelled history
+    "SDK 884 / app 1,905 are",     # current headline is SDK 884 / app 1,958 (countsync recount)
+    "docs now cite 1,905",         # docs cite 1,958 (countsync recount)
 ]
 
 # R-23 token is judge-doc only: dated bundle evidence records legitimately
