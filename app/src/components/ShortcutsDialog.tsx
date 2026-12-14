@@ -6,6 +6,7 @@
  * not walk into it (same trap as ConfirmDialog in ui.tsx). */
 import { useEffect, useRef } from 'react';
 import { SHORTCUTS } from '../shortcuts';
+import { lockBodyScroll } from '../scrollLock';
 
 export function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -13,6 +14,8 @@ export function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () 
 
   useEffect(() => {
     if (!open) return;
+    // aria-modal: the background must not scroll behind the dialog.
+    const unlockScroll = lockBodyScroll();
     closeRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Tab' || !dialogRef.current) return;
@@ -36,7 +39,10 @@ export function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () 
       }
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      unlockScroll();
+    };
   }, [open ]);
 
   if (!open) return null;
