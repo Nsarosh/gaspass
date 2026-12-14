@@ -31,8 +31,11 @@ const STALE_PHRASES = [
   'registration, or funding yet',
   'funding was not performed',
   'funding not performed',
-  'funding pending',
-  'locked balance 0',
+  // 'funding pending' / 'locked balance 0' are NOT unconditional stale
+  // phrases: they are legitimate on historical/recording-time lines
+  // (demo v9 disclosure) and are enforced line-wise below via
+  // STALE_STATE_PHRASES. Listing them here too made the historical-
+  // mention test fail against its own documented contract.
   'no live native',
 ];
 // Pre-funding state phrases: allowed only on a line explicitly marked

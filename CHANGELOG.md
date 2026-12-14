@@ -1,5 +1,27 @@
 # CHANGELOG — GasPass
 
+## A-Z integration S3 — docs/claims/CI count sync (2026-12-14, branch az-s3-docs-ci)
+
+- App count synced to the post-S2 battery everywhere current-facing:
+  **1,900/1,900 (33 suites)** = 1,860 + 35 Judge Verify-All checks
+  (new suite) + 5 keccak pad-edge differential lengths — README,
+  judge docs, form draft + frozen track forms, evidence map and
+  submission-bundle mirrors together, with `verify-claims.mjs`
+  COUNTS moved in the same commit so the headline-count gate cannot
+  drift. Stale 1,761 current-truth lines (the gate hole) and the
+  duplicate `SUBMISSION_PROOF.md` §6 heading / `SUBMISSION_README.md`
+  battery lines fixed; dated recount history below is unchanged.
+- CI wording corrected to the workflow as committed: **7 jobs
+  (6 gating + 1 report-only)** in README, evidence index, evaluator
+  checklist and `docs/CI.md` (report-only row added).
+- Doc-claims gate hole closed: stale tokens added for `1,761/1,761`,
+  `app 1,761`, `1,860/1,860`, `app 1,860`, `CI 6 jobs` / `6 jobs:`
+  and `141 files` (bundle is 142 files). The doc-consistency gate's
+  historical-line contradiction (its own test failed on main) is
+  fixed and the gate + test are now wired into the CI detector job.
+  No submission, email,
+  spend, wallet or npm action in this pass.
+
 ## Root cleanup — reports archived (2026-12-14, branch cleanup-s1-root)
 
 - 212 dated phase/audit reports moved from the repository root to

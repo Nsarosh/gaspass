@@ -151,10 +151,10 @@ STALE = [
     "local-shim-proven only",      # op6 live self-hosted bundler transport 2026-12-13
     "live ops went via `handleOps` directly",  # op6 went via live self-hosted shim
     "Paymaster runtime **23,520",  # HEAD paymaster 24,281 B; 23,520 is pre-scope-fix history
-    "1,801/1,801",                       # app is 1,860/1,860 (royal-blue + white integration recount 2026-12-14)
-    "1,767/1,767",                       # app is 1,860/1,860 (full-v3 integration recount 2026-12-14)
-    "app 1,715",                       # current app is 1,860/1,860 (suite-sum re-measured 2026-12-13)
-    "1,727/1,727",                     # app is 1,860/1,860, 30 suites (rpcProbe + suite growth missed)
+    "1,801/1,801",                       # app is 1,900/1,900 (royal-blue + white integration recount 2026-12-14)
+    "1,767/1,767",                       # app is 1,900/1,900 (full-v3 integration recount 2026-12-14)
+    "app 1,715",                       # current app is 1,900/1,900 (suite-sum re-measured 2026-12-13)
+    "1,727/1,727",                     # app is 1,900/1,900, 30 suites (rpcProbe + suite growth missed)
     "app 1,727",                       # ditto
     "Five topologies are deployed",    # six topologies incl. quota unit (2026-12-13)
     "v0.1.30 repo prep",               # v0.1.30 published 2026-12-13
@@ -162,7 +162,7 @@ STALE = [
     "gaspass-sdk@0.1.29` published",   # npm latest is v0.1.30
     "814/814",                        # SDK is 866/866 (manual-review recount 2026-12-13)
     "SDK 814",                        # ditto, slashless form
-    "1,727/1,727",                    # app is 1,860/1,860 (30 suites, manual-review recount)
+    "1,727/1,727",                    # app is 1,900/1,900 (30 suites, manual-review recount)
     "app 1,727",                      # ditto, slashless form
     "docs now cite 1,727",            # docs cite 1,744 (manual-review recount)
     "334 exports",                    # API reference is 341 exports (topology matrix + RPC fallback, Sergeant 2)
@@ -181,7 +181,18 @@ STALE = [
     "locked balance 0,",           # locked now 204.999772581 PROS after proof
     "no live native",              # live native 0x53 proven 2026-12-13
     "claims: 77 pass",             # claims 89 pass / 19 claims (native-live added)
-    "140 files",                   # bundle is 141 files (native-sponsor-live RESULT added)
+    "140 files",                   # bundle is 142 files (native-sponsor-live RESULT added)
+    "141 files",                   # bundle is 142 files on disk (A-Z S3 recount 2026-12-14)
+    "1,761/1,761",                 # app is 1,900/1,900 (A-Z S3; 1,761 hole closed 2026-12-14)
+    "app 1,761",                   # ditto, slashless/current-parenthetical form
+    "866/1,761",                   # ditto, paired-headline form
+    "docs now cite 1,761",         # docs cite 1,900 (A-Z S3)
+    "1,860/1,860",                 # app is 1,900/1,900 (A-Z S2 Verify-All +35, hex +5)
+    "app 1,860",                   # ditto, slashless form
+    "docs now cite 1,860",         # docs cite 1,900 (A-Z S3)
+    "CI 6 jobs",                   # CI is 7 jobs: 6 gating + 1 report-only
+    "6 jobs:",                     # ditto, list form
+    "6 jobs incl",                 # ditto, clone-smoke form
 ]
 
 # R-23 token is judge-doc only: dated bundle evidence records legitimately

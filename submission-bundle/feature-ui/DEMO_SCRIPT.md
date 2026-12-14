@@ -13,7 +13,7 @@ public GitHub Release (owner-approved upload 2026-12-13):
 https://github.com/Nsarosh/gaspass/releases/tag/demo-v9 (direct
 asset `gaspass-demo-v9.mp4`). It states the recording-time counts (claims
 77/77, Foundry 1,954/0/0, SDK 856/856, app 1,744/1,744; current
-SDK 866/866, app 1,860/1,860), npm
+SDK 866/866, app 1,900/1,900), npm
 `gaspass-sdk` v0.1.30), the op6 self-hosted-bundler proof and the
 maximal QuotaEngine quota unit, and discloses the native sponsor
 deployed (registry cap 10 gwei, locked balance was zero, organizer funding
