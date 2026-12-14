@@ -50,7 +50,7 @@ import { CONTRACT_SIZES } from '../data/proofEvidence';
 import { derivePosture, snapshotPosture, VERIFIED_DEPLOYMENT_RECORD } from '../trust';
 import { UNLIMITED } from '../adapter';
 import { PostureBlock, ProvenanceLine, TrustStatePill } from '../components/TrustStatus';
-import { GUIDE_SHOW_EVENT } from '../onboarding';
+import { GUIDE_SHOW_EVENT, GUIDE_SHOW_STORAGE_KEY } from '../onboarding';
 import { JudgeChecklist } from '../components/JudgeChecklist';
 import { HeroV3 } from '../components/HeroV3';
 import { Dec13LiveProofs } from '../components/Dec13LiveProofs';
@@ -288,7 +288,25 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
   const runway = computeRunway(runwayDeposit, recordedBurnSamplesWei());
   const checklistRef = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
-    const open = () => { if (checklistRef.current) checklistRef.current.open = true; };
+    // Sidebar / palette / footer "Judge checklist" requests: open the
+    // disclosure AND scroll to it (opening alone is invisible from the
+    // footer or another route). The session flag covers a request made
+    // before Overview mounted (adapter still loading) — the event alone
+    // would have been lost. Consumed here so returning to Overview
+    // later does not reopen/scroll unasked.
+    const open = () => {
+      try {
+        sessionStorage.removeItem(GUIDE_SHOW_STORAGE_KEY);
+      } catch { /* storage unavailable — event path still works */ }
+      if (checklistRef.current) checklistRef.current.open = true;
+      // After the shell's route-change scroll-to-top, not before it.
+      window.setTimeout(() => jumpTo('judge-checklist'), 60);
+    };
+    let queued = false;
+    try {
+      queued = sessionStorage.getItem(GUIDE_SHOW_STORAGE_KEY) !== null;
+    } catch { /* storage unavailable */ }
+    if (queued) open();
     window.addEventListener(GUIDE_SHOW_EVENT, open);
     return () => window.removeEventListener(GUIDE_SHOW_EVENT, open);
   }, []);

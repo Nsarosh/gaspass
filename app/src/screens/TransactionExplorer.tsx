@@ -27,6 +27,7 @@ import {
   Tooltip,
 } from '../components/ui';
 import { REJECTION_REASONS } from '../rejections';
+import { TX_HASH_PREFILL_EVENT, consumeTxLookupPrefill } from '../txLookupPrefill';
 import { explainRejectionCode } from '../quotaExplainability';
 import { QuotaExplanationPanel } from '../components/QuotaExplanation';
 import { ProvenanceLine } from '../components/TrustStatus';
@@ -272,17 +273,25 @@ export function TransactionExplorer({ adapter, query, refreshTick }: ScreenProps
   // Prefill from the global search or an Overview "Look up by hash" link
   // (sessionStorage handoff, consumed once). The lookup itself still runs
   // only when the user presses "Look up" — a prefilled hash is never
-  // presented as a found UserOp until the adapter answers.
+  // presented as a found UserOp until the adapter answers. The event
+  // listener covers searching a hash while already on this screen: no
+  // remount happens then, so a mount-only consume dropped the request.
   useEffect(() => {
-    try {
-      const prefill = sessionStorage.getItem('gaspass-tx-hash-prefill');
-      if (prefill) {
-        sessionStorage.removeItem('gaspass-tx-hash-prefill');
-        setHashInput(prefill);
+    const consume = (focusField: boolean) => {
+      const prefill = consumeTxLookupPrefill();
+      if (!prefill) return;
+      setHashInput(prefill);
+      setHashError(null);
+      if (focusField) {
+        const field = document.getElementById('tx-hash');
+        field?.scrollIntoView({ block: 'center' });
+        field?.focus({ preventScroll: true });
       }
-    } catch {
-      /* storage unavailable — the lookup field still works by hand */
-    }
+    };
+    consume(false);
+    const onPrefill = () => consume(true);
+    window.addEventListener(TX_HASH_PREFILL_EVENT, onPrefill);
+    return () => window.removeEventListener(TX_HASH_PREFILL_EVENT, onPrefill);
   }, []);
   const [lookup, setLookup] = useState<TransactionRecord | null>(null);
   const [lookupState, setLookupState] = useState<'idle' | 'loading' | 'done' | 'error' | 'not-found'>('idle');

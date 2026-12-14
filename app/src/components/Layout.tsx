@@ -38,7 +38,8 @@ import type { ConnectionState } from '../adapter';
 import { PHAROS_ATLANTIC_CHAIN_ID } from '../config';
 import { Icon, useToast, type IconName } from './ui';
 import { matchShortcut, paletteActionMatches } from '../shortcuts';
-import { GUIDE_SHOW_EVENT, JUDGE_GUIDE_EVENT, JUDGE_GUIDE_STORAGE_KEY, type JudgeGuideRequest } from '../onboarding';
+import { JUDGE_GUIDE_EVENT, JUDGE_GUIDE_STORAGE_KEY, requestJudgeChecklist, type JudgeGuideRequest } from '../onboarding';
+import { requestTxLookupPrefill } from '../txLookupPrefill';
 import { ShortcutsDialog } from './ShortcutsDialog';
 import gaspassLogo from '../assets/gaspass-logo.png';
 
@@ -516,11 +517,9 @@ export function Layout({
         label: `Look up UserOp ${hex.slice(0, 10)}…${hex.slice(-6)}`,
         sub: 'Transaction Explorer · point lookup by hash',
         run: () => {
-          try {
-            sessionStorage.setItem('gaspass-tx-hash-prefill', hex);
-          } catch {
-            /* storage unavailable — the explorer still works by hand */
-          }
+          // Storage + event: the event covers already being on the
+          // Transaction Explorer (no remount to consume storage).
+          requestTxLookupPrefill(hex);
           onNavigate('transactions');
         },
       });
@@ -544,7 +543,7 @@ export function Layout({
       'judge checklist guide tour onboarding verify help start',
       () => {
         onNavigate('overview');
-        window.setTimeout(() => window.dispatchEvent(new Event(GUIDE_SHOW_EVENT)), 0);
+        window.setTimeout(requestJudgeChecklist, 0);
       },
     );
     const guide = (req: JudgeGuideRequest) => () => {
@@ -821,7 +820,7 @@ export function Layout({
             onClick={() => {
               onNavigate('overview');
               onCloseMobile();
-              window.setTimeout(() => window.dispatchEvent(new Event(GUIDE_SHOW_EVENT)), 0);
+              window.setTimeout(requestJudgeChecklist, 0);
             }}
           >
             <span className="nav-icon"><Icon name="check" /></span>
@@ -1206,36 +1205,39 @@ export function Layout({
         <main id="main-content" className="main" tabIndex={-1}>
           {children}
         </main>
-        {/* Mobile bottom bar (spec §5.4, <=760px): Overview ·
-            Policies · Transactions · Proof · More (full nav sheet).
-            Hidden on wider viewports; the sidebar is the nav there. */}
-        <nav className="bottom-nav" aria-label="Primary">
-          {BOTTOM_NAV.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className={`bottom-nav-item${route === item.id ? ' active' : ''}`}
-              aria-current={route === item.id ? 'page' : undefined}
-              onClick={() => onNavigate(item.id)}
-            >
-              <Icon name={item.icon} size={19} />
-              <span>{item.label}</span>
-            </button>
-          ))}
-          <button
-            type="button"
-            ref={moreButtonRef}
-            className={`bottom-nav-item${BOTTOM_NAV.some((i) => i.id === route) ? '' : ' active'}`}
-            aria-label={mobileOpen ? 'Close navigation' : 'More — open full navigation'}
-            aria-expanded={mobileOpen}
-            aria-controls="primary-nav"
-            onClick={mobileOpen ? onCloseMobile : onOpenMobile}
-          >
-            <Icon name="more" size={19} />
-            <span>More</span>
-          </button>
-        </nav>
       </div>
+      {/* Mobile bottom bar (spec §5.4, <=760px): Overview ·
+          Policies · Transactions · Proof · More (full nav sheet).
+          Hidden on wider viewports; the sidebar is the nav there.
+          Outside the inert main-wrap on purpose: while the More
+          drawer is open the bar stays visible above the scrim, so
+          More must stay operable to close the drawer it opened. */}
+      <nav className="bottom-nav" aria-label="Primary">
+        {BOTTOM_NAV.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            className={`bottom-nav-item${route === item.id ? ' active' : ''}`}
+            aria-current={route === item.id ? 'page' : undefined}
+            onClick={() => { onNavigate(item.id); onCloseMobile(); }}
+          >
+            <Icon name={item.icon} size={19} />
+            <span>{item.label}</span>
+          </button>
+        ))}
+        <button
+          type="button"
+          ref={moreButtonRef}
+          className={`bottom-nav-item${BOTTOM_NAV.some((i) => i.id === route) ? '' : ' active'}`}
+          aria-label={mobileOpen ? 'Close navigation' : 'More — open full navigation'}
+          aria-expanded={mobileOpen}
+          aria-controls="primary-nav"
+          onClick={mobileOpen ? onCloseMobile : onOpenMobile}
+        >
+          <Icon name="more" size={19} />
+          <span>More</span>
+        </button>
+      </nav>
       <ShortcutsDialog
         open={helpOpen}
         onClose={() => {
