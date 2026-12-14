@@ -125,21 +125,28 @@ check('native locked reconciliation wei-exact: 205 PROS - fees = 204.999772581 P
   native.stages.final.snapshotB.remainingBudgetWei === '0' &&
   recon.receipt.tx === native.stages.grant.txHash &&
   recon.wei.grantConfigCostWei === native.stages.grant.costWei);
-// Demo v8 (167s) recording counts at HEAD 23c0949; current counts moved since.
-const demoClaim = claims.claims.find(c => c.id === 'demo-v9-current');
-check('demo v9 uploaded (177s, voiceover, release/asset/bytes/sha256), recording counts at HEAD 23c0949, current counts disclosed',
-  !!demoClaim && demoClaim.demo.v9Uploaded === true &&
-  demoClaim.demo.release === 'https://github.com/Nsarosh/gaspass/releases/tag/demo-v9' &&
-  demoClaim.demo.asset === 'gaspass-demo-v9.mp4' &&
-  demoClaim.demo.durationSeconds === 177 &&
-  demoClaim.demo.bytes === 85417023 &&
-  demoClaim.demo.sha256 === '0d222f438614bbdcc79c8b0619474242fca7c66e70b67675720ec9927602eb22' &&
-  demoClaim.demo.renderedFoundry === '1954/0/0' &&
-  demoClaim.demo.renderedSdk === '856/856' &&
-  demoClaim.demo.renderedApp === '1744/1744' &&
+// Demo v13 (171s/2:51) is the current recording; v9 stays pinned
+// under demo.historical so the superseded record cannot drift.
+const demoClaim = claims.claims.find(c => c.id === 'demo-v13-current');
+check('demo v13 uploaded (171s, voiceover+captions, release/asset/bytes/sha256), current counts disclosed, v9 historical pin intact',
+  !!demoClaim && demoClaim.demo.v13Uploaded === true &&
+  demoClaim.demo.voiceover === true &&
+  demoClaim.demo.release === 'https://github.com/Nsarosh/gaspass/releases/tag/demo-v13' &&
+  demoClaim.demo.asset === 'gaspass-demo-v13.mp4' &&
+  demoClaim.demo.durationSeconds === 171 &&
+  demoClaim.demo.bytes === 7912987 &&
+  demoClaim.demo.sha256 === 'd8b12385194792a8a43ffbbd1876e340c72bfdd06b457790fcbd994c7b6cfe68' &&
+  demoClaim.demo.captionsAsset === 'captions-v13.srt' &&
+  demoClaim.demo.captionsBytes === 2589 &&
+  demoClaim.demo.captionsSha256 === '7b735bd788511ce65d3422b0842fcd33c3a3b993458f9ee42e629bd01366d93d' &&
   demoClaim.demo.currentFoundry === '1954/0/0' &&
   demoClaim.demo.currentSdk === '884/884' &&
-  demoClaim.demo.currentApp === '1905/1905');
+  demoClaim.demo.currentApp === '1905/1905' &&
+  demoClaim.demo.historical.release === 'https://github.com/Nsarosh/gaspass/releases/tag/demo-v9' &&
+  demoClaim.demo.historical.asset === 'gaspass-demo-v9.mp4' &&
+  demoClaim.demo.historical.durationSeconds === 177 &&
+  demoClaim.demo.historical.bytes === 85417023 &&
+  demoClaim.demo.historical.sha256 === '0d222f438614bbdcc79c8b0619474242fca7c66e70b67675720ec9927602eb22');
 // 2026-12-13: op6 self-hosted bundler + quota-unit maximal (scoped claims).
 const op6 = claims.claims.find(c => c.id === 'op6-live-bundler');
 check('op6 outcome states self-hosted + no public bundler scope',
@@ -221,7 +228,7 @@ const judgeBox = read('README.md').split('\n').slice(0, 80).join('\n');
 check('README judge box links demo, repo, npm, demo video, verify page',
   ['https://nsarosh.github.io/gaspass/', 'https://github.com/Nsarosh/gaspass',
    'https://www.npmjs.com/package/gaspass-sdk',
-   'https://github.com/Nsarosh/gaspass/releases/tag/demo-v9',
+   'https://github.com/Nsarosh/gaspass/releases/tag/demo-v13',
    'docs/VERIFY_EVERY_CLAIM.md'].every((u) => judgeBox.includes(u)));
 const routes = [...read('app/src/App.tsx')
   .matchAll(/'([a-z-]+)'/g)].map((m) => m[1]);

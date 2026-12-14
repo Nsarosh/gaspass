@@ -65,12 +65,13 @@ check('lookup does not duplicate global screen search',
 check('lookup address is not fake-searched',
   overview.includes('policy/user inspection uses the query bar above'));
 /* Cleanup 2026-12-14: shortcut chip nav duplicated shell menu +
-   hero CTAs — removed; only checklist action + historical demo stay. */
-check('no duplicate shortcut nav; checklist + historical demo only',
+   hero CTAs — removed; only checklist action + current demo stay. */
+check('no duplicate shortcut nav; checklist + current demo only',
   !overview.includes('href="#/policies">Policies</a>')
   && !overview.includes('href="#/transactions">Transactions</a>')
   && overview.includes('Judge checklist · ~2 min')
-  && overview.includes('historical recording (v9)'));
+  && overview.includes('current recording (v13) · 2:51')
+  && !overview.includes('historical recording (v9)'));
 
 /* Verdict strip: posture + streams + freshness, one strip. */
 check('verdict strip carries streams state honestly',
@@ -155,9 +156,10 @@ check('tq css introduces no hex colours', !/#[0-9a-fA-F]{3,8}\b/.test(tqCss));
 check('tq css no gradients', !/gradient\(/.test(tqCss));
 /* Fix-all S2: external links, native sponsor honesty, mobile KPI,
    no title-only tooltips on Overview verdict/chart. */
-check('external demo/github/npm links labelled, demo historical',
-  overview.includes('https://github.com/Nsarosh/gaspass/releases/tag/demo-v9')
-  && overview.includes('historical recording (v9)')
+check('external demo/github/npm links labelled, demo current v13',
+  overview.includes('https://github.com/Nsarosh/gaspass/releases/tag/demo-v13')
+  && !overview.includes('releases/tag/demo-v9')
+  && overview.includes('current recording (v13) · 2:51')
   && heroV3.includes('href="https://github.com/Nsarosh/gaspass"')
   && heroV3.includes('npm install gaspass-sdk@0.1.31')
   && overview.includes('opens in a new tab'));
