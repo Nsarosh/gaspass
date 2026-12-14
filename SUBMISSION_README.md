@@ -198,9 +198,12 @@ The paymaster contract changed **0 bytes** during the expansion
   Phase 8.5.83, plus 6 final live/demo PNGs, 4 Frost Blue identity
   PNGs, and screenshot report). Currency inventory — which captures
   match the current Frost Blue UI and which are stale:
-  `docs/SCREENSHOTS.md`. Demo v9 states the current counts; the
-  superseded v8 recording counts (1,942/808/1,696 at `23c0949`) are
-  disclosed as recording-time counts, not current; see
+  `docs/SCREENSHOTS.md`. Demo v9 states its recording-time counts (claims 77/77, SDK
+  856/856, app 1,744/1,744; current SDK 866/866, app 1,900/1,900,
+  claims 99/99) and predates the 2026-12-13 native funding
+  (historical recording); the superseded v8 recording counts
+  (1,942/808/1,696 at `23c0949`) are likewise recording-time, not
+  current; see
   `docs/DEMO_SCRIPT.md`.
 
 ## Audit (Nemotron, Phase 8.5.77) and owner decisions (8.5.80)

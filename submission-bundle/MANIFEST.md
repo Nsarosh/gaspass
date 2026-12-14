@@ -1,5 +1,7 @@
 # GasPass Submission Bundle — Manifest
 
+Daily improve S3 docs/competitor (2026-12-14, base `a8f1277`): demo-v9 false "states current counts" corrected to recording-time counts (claims 77/77, SDK 856/856, app 1,744/1,744; current claims 99/99, SDK 866/866, app 1,900/1,900; predates 2026-12-13 native funding, historical) in SUBMISSION_README / docs/REVIEWER_MANUAL / docs/VERIFY_EVERY_CLAIM; claims 16 -> 20 in VERIFY_EVERY_CLAIM + EVIDENCE_PACK_INDEX; docs/LIMITATIONS gained "Who must be trusted, stated plainly" signer/scope summary (single operator key, MED-1 sponsor-drain bound, singleton/unit scope-blind, native owner key, budgets 0); docs/COMPETITOR_POSITIONING Dec-14 movement note (QuotaGuard/Pharaday/SponsorGuard push metadata only, claims unverified, capability UNKNOWN; gasket/SettleProve/pharos-lanes unmoved) + demo v8 -> v9 historical. Bundle mirrors SUBMISSION_README/EVIDENCE_PACK_INDEX re-synced byte-identical (also picked up cleanup archive-path fixes); manifest rows regenerated for changed files. Gates: claims 99/99 (20 claims), doc-consistency PASS, doc-claims PASS (21 judge + 82 bundle docs). No submit/email/spend/deploy/npm publish/demo upload.
+
 Royal-blue + white integration (2026-12-14, base `eacd5ee`): merged S1 shell/menu/theme `3414982` (stored dark migrates to light, dark toggle removed, shape+word status pill, royal/white OG) + S2 pages `13a11e6` (17 routes royal/white, blue-shade state shapes); conflicts in index.css/theme.tsx/designSystem.test.ts union-resolved (dark token block = identical royal/white alias of light); royalPalette guard installed (46/46, 0 stray of 320 literals); app 1,860/1,860 (32 suites, designSystem 218/218), claims 99/99; social preview re-rendered royal/white; demo v10 stale (pre-royal, app 1,767) not uploaded, v11 re-render pending separate approval. Bundle file set unchanged: 142 files total (141 listed below + this MANIFEST.md); manifest rows regenerated. No form submit/email/spend/wallet/npm publish/demo upload.
 
 Full v3 integration (2026-12-14, base `b5e06b4`): merged S1 theme/shell `ca316cb` + S2 pages `feb0039` (17 routes, light editorial navy default, dark retained); app 1,801/1,801 (31 suites, designSystem 205/205), claims 99/99; demo v9 counts labelled recording-time historical, hero/screenshots Carbon Mint labelled historical; manifest rows regenerated. Bundle file set unchanged: 142 files total (141 listed below + this MANIFEST.md). No form submit/email/spend/deploy/wallet/npm publish/demo upload.
@@ -114,14 +116,14 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 
 | File | Bytes | SHA-256 (first 16) |
 |---|---:|---|
-| `EVIDENCE_PACK_INDEX.md` | 21,412 | `1f8ce362996d93c2` |
+| `EVIDENCE_PACK_INDEX.md` | 21,700 | `09bfb4ce013281c5` |
 | `FINAL_SUBMISSION_SUMMARY.md` | 12,667 | `03e01694448ff123` |
 | `PROJECT_README.md` | 57,492 | `ad35ada1d154999d` |
 | `README.md` | 6,851 | `e89adf8cbbfb8e1a` |
 | `SOURCE_REFERENCE.md` | 5,407 | `970dcf65a70ac225` |
 | `SUBMISSION_CHECKLIST.md` | 14,564 | `a6e10e63096a634d` |
 | `SUBMISSION_PROOF.md` | 34,815 | `a305c415ad9556c2` |
-| `SUBMISSION_README.md` | 27,253 | `730b8d22647215f8` |
+| `SUBMISSION_README.md` | 27,687 | `595062fc432c6074` |
 | `SUBMISSION_ROUTE_AND_READINESS.md` | 10,369 | `09c4e1b9bd8eea02` |
 | `audit/ARCHITECTURE_REVIEW.md` | 9,963 | `2303be8209283fc5` |
 | `audit/BUG_FIX_REPORT.md` | 11,773 | `4f713e05dbd4fb18` |

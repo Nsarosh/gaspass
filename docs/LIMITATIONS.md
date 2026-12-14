@@ -28,6 +28,22 @@ submission. Longer form with sources: `SUBMISSION_README.md`
 | 13 | Scope enforcement on singleton/unit | Live on proof + full-stack units; singleton/unit remain scope-blind (disclosed) |
 | 14 | S1-03/S1-04 live exercise | In deployed full-stack bytecode; grant-dependent paths not exercised live |
 
+**Who must be trusted, stated plainly (signer and scope):** one
+operator key administers the deployed units — timelock undeployed,
+no multisig signers, roles not renounced (item 9), so that key is a
+single point of compromise for admin actions. A compromised
+allowlisted sponsor can drain its own policy's deposit in full if
+defender caps are left off; per-policy units confine the loss to
+that policy, there is no per-policy escrow (item 2, MED-1 accepted
+bound). Per-operation target/selector scope enforcement for signed
+grants is live only on the proof and full-stack units; the
+singleton/unit paymasters remain scope-blind, so a scoped grant
+used against those units authorizes the whole policy allowlist up
+to its maxCost (item 13) — dedicate one policy per scope there.
+The native sponsor's owner key controls budgets/freeze on the
+funded Track 1 sponsor (item 11); budgets are currently 0
+(fail-closed).
+
 Boundary transactions and the I1 identity, with explorer links:
 [`BOUNDARY_PROOF.md`](BOUNDARY_PROOF.md).
 

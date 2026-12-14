@@ -12,7 +12,7 @@ RPC health, balances, or connectivity.
 **Status: route known, binding deadline confirmed, ChallengeSponsor
 boundary/control evidence executed and verified, final owner go required.**
 Route/deadlines/artifacts/judging and repo/LICENSE/demo/hosted prep are
-reconciled in `SUBMISSION_ROUTE_AND_READINESS.md`: owner confirmed
+reconciled in `docs/archive/SUBMISSION_ROUTE_AND_READINESS.md`: owner confirmed
 2026-12-11 final submission **Sat 19 Dec 2026 23:59 UTC+8 (21:59
 Asia/Dhaka)**; plan ready Tue 15 Dec, submit Fri 18 Dec with Sat 19 Dec
 buffer. Email requests by 16 Dec 21:59 Asia/Dhaka to `code@pharos.xyz`
@@ -81,7 +81,7 @@ Per-policy unit deployment (Phase 8.5.74):
 
 Deployment verification: **VerifyDeployment 24 passed / 0 failed /
 0 warnings**; bytecode provenance checks **B2 P3 PASS, P4 9/9 MATCH**
-(`DASHBOARD_GUIDE.md`, `app/src/data/proofEvidence.ts`).
+(`docs/archive/DASHBOARD_GUIDE.md`, `app/src/data/proofEvidence.ts`).
 
 Live paymaster size is **23,520 B** (1,056 B under the EIP-170 limit),
 measured by `eth_getCode` on both paymasters and matching the local build
@@ -134,8 +134,9 @@ the residue drifts is an open question (disclosed below).
   `0xec7dd2426b6024189063290e5fea39c63e149254ace9d0cb5289cb3557ebcb9c`,
   block 34,422,035, code 6,438 B) as an own-funded, self-administered
   policy ledger — holds no funds, pays no gas, Decision 0/8/9 parity
-  only, NOT live native 0x53 sponsorship, organizer-gated funding not
-  performed, ABI mismatch disclosed; 6/6 boundary checks, consume
+  only, NOT live native 0x53 sponsorship for the ledger, ABI mismatch
+  disclosed (live native runs through the funded `GasPassNativeSponsor`:
+  organizer-funded 2026-12-13 (205 PROS locked, cap 10 gwei; live native type-`0x53` boundary+control proof, sender delta 0 both; locked 204.999772581 PROS after proof fees, wei-exact)); 6/6 boundary checks, consume
   0.02 -> 0.01985, settle(false) no refund; deviation (stop after
   deploy, one resume, no tx failed/resent) in
   `evidence/native-willpay-adapter/`. Combined A+B spend 0.002769227
@@ -160,7 +161,7 @@ no public bundler).
 
 ## Phase 1 feature expansion
 
-Source: `FEATURE_EXPANSION_REPORT.md`, `PHASE_1_COMPLETION_REPORT.md`.
+Source: `docs/archive/FEATURE_EXPANSION_REPORT.md`, `docs/archive/PHASE_1_COMPLETION_REPORT.md`.
 
 - **Hierarchical QuotaEngine** — 15 quota dimensions, reservations,
   freeze, invariants 4/4.
@@ -176,7 +177,7 @@ The paymaster contract changed **0 bytes** during the expansion
 
 ## UI / UX
 
-- Design system with **light and dark** themes (`UI_DESIGN_SYSTEM.md`).
+- Design system with **light and dark** themes (`docs/archive/UI_DESIGN_SYSTEM.md`).
 - **Trust architecture (Phase 8.5.83, `c5ca41e`):** a 4-axis env-bar
   (environment, RPC connection, configured-address check, historical
   verified-deployment record — the last explicitly labelled historical,
@@ -187,19 +188,22 @@ The paymaster contract changed **0 bytes** during the expansion
   unavailable reason — unavailable renders "—" plus reason, never 0;
   sample data visually distinct). Source:
   `app/docs/UIUX_TRUST_OVERHAUL_REPORT.md`, `app/src/trust.ts`.
-- App test battery **1,900/1,900** current (29 suites, 2026-12-13 integration recount;
-- App test battery **1,900/1,900** current (33 suites, 2026-12-13 manual-review recount;  recount arithmetic in `SUBMISSION_PROOF.md` §6; typecheck and
-  production build exit 0).
+- App test battery **1,900/1,900** current (33 suites, 2026-12-14
+  A-Z integration recount; recount arithmetic in
+  `SUBMISSION_PROOF.md` §6; typecheck and production build exit 0).
 - **WCAG 2.2 AA PASS** on contrast recomputation
-  (`ACCESSIBILITY_REPORT.md`); no screen-reader session has been run
+  (`docs/archive/ACCESSIBILITY_REPORT.md`); no screen-reader session has been run
   (disclosed below).
 - Screenshots in `app/docs/screenshots/` (23 overhaul PNGs, 01–23,
   Phase 8.5.83, plus 6 final live/demo PNGs, 4 Frost Blue identity
   PNGs, and screenshot report). Currency inventory — which captures
   match the current Frost Blue UI and which are stale:
-  `docs/SCREENSHOTS.md`. Demo v9 states the current counts; the
-  superseded v8 recording counts (1,942/808/1,696 at `23c0949`) are
-  disclosed as recording-time counts, not current; see
+  `docs/SCREENSHOTS.md`. Demo v9 states its recording-time counts (claims 77/77, SDK
+  856/856, app 1,744/1,744; current SDK 866/866, app 1,900/1,900,
+  claims 99/99) and predates the 2026-12-13 native funding
+  (historical recording); the superseded v8 recording counts
+  (1,942/808/1,696 at `23c0949`) are likewise recording-time, not
+  current; see
   `docs/DEMO_SCRIPT.md`.
 
 ## Audit (Nemotron, Phase 8.5.77) and owner decisions (8.5.80)
@@ -209,7 +213,7 @@ The Nemotron audit and the agent hardening audits below are
 claim is made.
 
 Historical audit verdict at audit time: **NOT READY**
-(`FINAL_AUDIT_REPORT.md`). Findings QE-1, QE-5, QE-14, QE-16, and SA-5
+(`docs/archive/FINAL_AUDIT_REPORT.md`). Findings QE-1, QE-5, QE-14, QE-16, and SA-5
 were **fixed and verified** (6/6 repro tests, 4 invariants, quota-proof
 53/53). Two blockers were then closed by explicit owner decision on
 2026-12-11:
@@ -238,11 +242,11 @@ feed; gate 7: R-23 disclosed + B2 documented limitation; gate 8:
 final-tree certification blocked by the unverified submission route
 only). Readiness score at that evaluation: **6 PASS / 0 FAIL /
 3 PARTIAL / 2 PASS-with-note** (partials: R-23, key rotation, B3 route).
-See `SUBMISSION_READINESS.md` §6 and §9.
+See `docs/archive/SUBMISSION_READINESS.md` §6 and §9.
 
 ## Elite hardening (Phase 8.5.84, HEAD `f56148a`)
 
-Source: `PHASE_8_5_84_ELITE_HARDENING_AUDIT_REPORT.md` (agent audit,
+Source: `docs/archive/PHASE_8_5_84_ELITE_HARDENING_AUDIT_REPORT.md` (agent audit,
 not independent external). **42 classified findings — 0 CRITICAL,
 5 HIGH, 20 MEDIUM, 13 LOW, 4 INFORMATIONAL; 34 fixed**, one mitigated
 with its full harness deferred, seven deferred/informational with
@@ -408,7 +412,7 @@ quota B 0.01→0.00985 PROS, sender delta 0. Evidence:
 `evidence/challenge-sponsor/TX_PLAN.md`; route,
 judging (usefulness, boundary verification, reproducibility), and
 required artifacts (Git repo, README, verification scripts, tx hashes):
-`SUBMISSION_ROUTE_AND_READINESS.md`.
+`docs/archive/SUBMISSION_ROUTE_AND_READINESS.md`.
 
 ## Remaining before submission
 
