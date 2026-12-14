@@ -15,7 +15,8 @@
  * src/runwayPlanner.ts. Read-only: copying a summary is the only
  * action; nothing is sent or signed.
  */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { copyText } from '../clipboard';
 import { Badge, Card, CardHead } from './ui';
 import { ProvenanceLine } from './TrustStatus';
 import { formatWei } from '../format';
@@ -89,14 +90,14 @@ export function RunwayPlanner({
     return lines.join('\n');
   }, [plan, planInput, source]);
 
+  // "Copied" describes the summary as it was: when the ceilings or
+  // environment change, the plan on screen is no longer the copied
+  // one (bughunt S2).
+  useEffect(() => { setCopied('idle'); }, [availableWei, depositWei, budgetUnlimited, source]);
+
   const copySummary = async () => {
     if (!summary) return;
-    try {
-      await navigator.clipboard.writeText(summary);
-      setCopied('done');
-    } catch {
-      setCopied('failed');
-    }
+    setCopied((await copyText(summary)) ? 'done' : 'failed');
   };
 
   const setCostPreset = (wei: bigint) => {

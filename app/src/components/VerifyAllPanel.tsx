@@ -24,6 +24,7 @@ import {
   type VerifyFilter,
 } from '../verifyAll';
 import { Badge, Card, CardHead, useToast } from './ui';
+import { copyText } from '../clipboard';
 
 const STATUS_TONE = { pass: 'success', fail: 'danger', na: 'neutral' } as const;
 const STATUS_LABEL = { pass: 'PASS', fail: 'FAIL', na: 'N/A' } as const;
@@ -48,10 +49,9 @@ export function VerifyAllPanel() {
   };
   const copySummary = () => {
     if (result === null) return;
-    void navigator.clipboard
-      .writeText(verifyAllSummary(result))
-      .then(() => push('success', 'Verify-all summary copied.'))
-      .catch(() => push('error', 'Copy failed — select the summary text instead.'));
+    void copyText(verifyAllSummary(result)).then((ok) =>
+      push(ok ? 'success' : 'error', ok ? 'Verify-all summary copied.' : 'Copy failed — select the summary text instead.'),
+    );
   };
 
   const counts: Record<VerifyFilter, number> | null = result === null ? null : {

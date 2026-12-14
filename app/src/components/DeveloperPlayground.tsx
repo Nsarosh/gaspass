@@ -17,6 +17,7 @@ import {
   PG_FORECAST_PRESETS,
   PG_PRESETS,
   parseCapField,
+  parsePlaygroundNumbers,
   buildCapabilitySnippet,
   buildCurlSnippet,
   buildFetchSnippet,
@@ -126,30 +127,36 @@ export function DeveloperPlayground() {
   ] as const;
   const parsedCaps = capFields.map(([name, raw]) => ({ name, parse: parseCapField(raw) }));
   const invalidCaps = parsedCaps.filter((c) => c.parse.kind === 'invalid').map((c) => c.name);
+  // Typed numeric fields are validated against the sims' own bounds:
+  // an out-of-range value is an inline error, never a silent clamp
+  // with a label that disagrees with the computation (bughunt S2).
+  const pgNumbers = parsePlaygroundNumbers({ opsPerDay, growthPct, horizon, users });
   const forecast = useMemo(
     () =>
-      depositWei !== null && costWei !== null
+      depositWei !== null && costWei !== null && pgNumbers.ok
         ? forecastSim({
             depositWei,
-            opsPerDay: Number(opsPerDay) || 0,
+            opsPerDay: pgNumbers.values.opsPerDay,
             meanCostPerOpWei: costWei,
-            growthBpsPerDay: Math.round((Number(growthPct) || 0) * 100),
-            horizonDays: Number(horizon) || 30,
+            growthBpsPerDay: pgNumbers.values.growthBpsPerDay,
+            horizonDays: pgNumbers.values.horizonDays,
           })
         : null,
-    [depositWei, costWei, opsPerDay, growthPct, horizon],
+    // pgNumbers derives from the four numeric strings below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [depositWei, costWei, opsPerDay, growthPct, horizon, users],
   );
   const optimizer = useMemo(() => {
-    if (costWei === null || spentWei === null || invalidCaps.length > 0) return null;
+    if (costWei === null || spentWei === null || invalidCaps.length > 0 || !pgNumbers.ok) return null;
     const cap = (name: string) => {
       const c = parsedCaps.find((x) => x.name === name)!.parse;
       return c.kind === 'capped' ? c.wei : null;
     };
     return optimizerSim({
       meanCostPerOpWei: costWei,
-      opsPerDay: Number(opsPerDay) || 0,
-      users: Number(users) || 1,
-      horizonDays: Number(horizon) || 30,
+      opsPerDay: pgNumbers.values.opsPerDay,
+      users: pgNumbers.values.users,
+      horizonDays: pgNumbers.values.horizonDays,
       spentWei,
       current: {
         maxSpendPerTxWei: cap('maxSpendPerTx'),
@@ -160,7 +167,7 @@ export function DeveloperPlayground() {
     });
     // parsedCaps/invalidCaps derive from the four cap strings below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [costWei, spentWei, opsPerDay, users, horizon, curPerTx, curDaily, curPerUser, curBudget]);
+  }, [costWei, spentWei, opsPerDay, users, horizon, growthPct, curPerTx, curDaily, curPerUser, curBudget]);
 
   /** Any manual edit after a preset means the highlighted preset no
    *  longer describes the fields — say Custom instead of lying. */
@@ -417,7 +424,11 @@ export function DeveloperPlayground() {
           <Field id="pg-horizon" label="Horizon (days)" value={horizon} onChange={editForecast(setHorizon)} type="number" />
           <Field id="pg-users" label="Users (for optimizer)" value={users} onChange={editForecast(setUsers)} type="number" />
         </div>
-        {depositWei === null || costWei === null ? (
+        {!pgNumbers.ok ? (
+          <p className="inline-error" role="alert">
+            {pgNumbers.errors.join(' ')} Nothing is clamped or defaulted silently.
+          </p>
+        ) : depositWei === null || costWei === null ? (
           <p className="inline-error" role="alert">
             Deposit and mean cost must be plain decimal PHRS amounts (max 18 decimal places) — nothing
             is rounded silently.
@@ -425,8 +436,8 @@ export function DeveloperPlayground() {
         ) : forecast ? (
           <>
             <div className="grid cols-3 section-gap">
-              <Card><Stat label="Daily burn (simulated)" value={`${formatPhrs(forecast.dailyBurnWei, 6)} PHRS`} sub={`${opsPerDay || 0} ops/day × ${costPerOp || 0} PHRS`} /></Card>
-              <Card><Stat label={`Spend over ${horizon || 30} days`} value={`${formatPhrs(forecast.horizonSpendWei)} PHRS`} sub={`Deposit ${deposit} PHRS`} /></Card>
+              <Card><Stat label="Daily burn (simulated)" value={`${formatPhrs(forecast.dailyBurnWei, 6)} PHRS`} sub={`${pgNumbers.ok ? pgNumbers.values.opsPerDay : opsPerDay} ops/day × ${costPerOp || 0} PHRS`} /></Card>
+              <Card><Stat label={`Spend over ${pgNumbers.ok ? pgNumbers.values.horizonDays : horizon} days`} value={`${formatPhrs(forecast.horizonSpendWei)} PHRS`} sub={`Deposit ${deposit} PHRS`} /></Card>
               <Card>
                 <Stat
                   label="Runway"
@@ -450,7 +461,7 @@ export function DeveloperPlayground() {
                   viewBox={`0 0 ${chart.W} ${chart.H}`}
                   style={{ width: '100%', height: 'auto' }}
                   role="img"
-                  aria-label={`Simulated cumulative spend over ${horizon || 30} days against a ${deposit} PHRS deposit; exhaustion ${forecast.exhaustionDay === null ? 'beyond the search window' : `on day ${forecast.exhaustionDay}`}.`}
+                  aria-label={`Simulated cumulative spend over ${pgNumbers.ok ? pgNumbers.values.horizonDays : horizon} days against a ${deposit} PHRS deposit; exhaustion ${forecast.exhaustionDay === null ? 'beyond the search window' : `on day ${forecast.exhaustionDay}`}.`}
                 >
                   <line x1={8} x2={chart.W - 8} y1={chart.depositY} y2={chart.depositY} stroke="currentColor" strokeDasharray="5 4" opacity={0.55} />
                   <polyline points={chart.points} fill="none" stroke="var(--brand, currentColor)" strokeWidth={2.5} />
@@ -531,7 +542,7 @@ export function DeveloperPlayground() {
               label="Copyable policy draft (wei) — review before any on-chain change"
               code={[
                 `// Simulated draft from the Developer Playground — assumptions:`,
-                `// ${opsPerDay || 0} ops/day × ${costPerOp || 0} PHRS/op, ${users || 1} users, ${horizon || 30}-day horizon.`,
+                `// ${pgNumbers.ok ? pgNumbers.values.opsPerDay : opsPerDay} ops/day × ${costPerOp || 0} PHRS/op, ${pgNumbers.ok ? pgNumbers.values.users : users} users, ${pgNumbers.ok ? pgNumbers.values.horizonDays : horizon}-day horizon.`,
                 `// Tighten-only; nothing here has been applied on-chain.`,
                 `const policyCaps = {`,
                 ...optimizer.rows.map(
@@ -545,7 +556,9 @@ export function DeveloperPlayground() {
           <EmptyState
             title="Optimizer not run — check the fields above"
             body={
-              invalidCaps.length > 0
+              !pgNumbers.ok
+                ? `Fix the numeric fields in section 2 first: ${pgNumbers.errors.join(' ')}`
+                : invalidCaps.length > 0
                 ? `Invalid cap value for ${invalidCaps.join(', ')}: use a plain decimal PHRS amount, or leave blank for unlimited. A typo is never treated as unlimited.`
                 : spentWei === null
                   ? 'Already-spent must be a plain decimal PHRS amount (max 18 decimal places) — it is never silently treated as zero.'

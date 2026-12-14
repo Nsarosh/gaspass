@@ -328,6 +328,7 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
   const goHashLookup = (hash: string) => {
     try { sessionStorage.setItem('gaspass-tx-hash-prefill', hash); } catch { /* explorer still works by hand */ }
     window.location.hash = '#/transactions';
+    window.setTimeout(() => window.dispatchEvent(new Event('gaspass-tx-hash-prefill')), 0);
   };
   const submitLookup = (e: { preventDefault: () => void }) => {
     e.preventDefault();

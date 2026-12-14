@@ -116,7 +116,12 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
   const [actNewestFirst, setActNewestFirst] = useState(true);
   const [refSort, setRefSort] = useState<'code' | 'category' | 'step'>('code');
   const [actSearch, setActSearch] = useState('');
-  const [selected, setSelected] = useState<ActivityRow | null>(null);
+  // Selected activity keyed to policy + environment (bughunt S2).
+  const ctxKey = `${adapter.source}:${query.policyId ?? ''}`;
+  const [selectedState, setSelectedState] = useState<{ key: string; record: ActivityRow } | null>(null);
+  const selected = selectedState?.key === ctxKey ? selectedState.record : null;
+  const setSelected = (r: ActivityRow | null) =>
+    setSelectedState(r === null ? null : { key: ctxKey, record: r });
 
   const connection = useLoad(() => adapter.getConnection(), [adapter, refreshTick]);
   const paymaster = useLoad(() => adapter.getPaymasterInfo(), [adapter, refreshTick]);
@@ -651,8 +656,13 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
                 />
               </div>
               <div className="field" style={{ flex: 1 }}>
-                <button type="button" className="btn" aria-pressed={!actNewestFirst} onClick={() => setActNewestFirst((v) => !v)}>
-                  {actNewestFirst ? 'Newest first' : 'Oldest first'}
+                <button
+                  type="button"
+                  className="btn"
+                  aria-label={`Sort order: ${actNewestFirst ? 'newest first' : 'oldest first'}. Activate to show ${actNewestFirst ? 'oldest first' : 'newest first'}.`}
+                  onClick={() => setActNewestFirst((v) => !v)}
+                >
+                  {actNewestFirst ? 'Newest first' : 'Oldest first'} ⇅
                 </button>
               </div>
               <div className="field" style={{ flex: 1 }}>

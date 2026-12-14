@@ -25,6 +25,8 @@ import {
 import { ProvenanceLine } from '../components/TrustStatus';
 import type { Provenance } from '../trust';
 import type { ScreenProps } from './common';
+import { stageTrustTarget } from '../controls';
+import { copyText } from '../clipboard';
 
 function decisionTone(d: TrustDecision): 'success' | 'warning' | 'danger' {
   return d === 'trusted' ? 'success' : d === 'denied' ? 'danger' : 'warning';
@@ -63,7 +65,13 @@ export function Trust({ adapter, query, refreshTick }: ScreenProps) {
         : Promise.reject(new NoQueryError('Enter a valid policy ID above.')),
     [adapter, query.policyId, refreshTick],
   );
-  const [draft, setDraft] = useState<DraftList | null>(null);
+  // Draft keyed to inspected policy + environment (bughunt S2): a
+  // draft staged for policy A must not reappear as policy B's draft
+  // (with false "draft changes") after a query-bar edit.
+  const draftKey = `${adapter.source}:${query.policyId ?? ''}`;
+  const [draftState, setDraftState] = useState<{ key: string; draft: DraftList } | null>(null);
+  const draft = draftState?.key === draftKey ? draftState.draft : null;
+  const setDraft = (d: DraftList | null) => setDraftState(d === null ? null : { key: draftKey, draft: d });
   const [decisionFilter, setDecisionFilter] = useState<'all' | TrustDecision>('all');
   const [targetSearch, setTargetSearch] = useState('');
   const [targetSort, setTargetSort] = useState<'name' | 'spend' | 'violations'>('name');
@@ -77,36 +85,36 @@ export function Trust({ adapter, query, refreshTick }: ScreenProps) {
     if (!overview || !activeDraft) return [];
     const base = draftFromTargets(overview.targets);
     const rows: { change: string }[] = [];
+    const has = (list: Address[], a: Address) => list.some((x) => x.toLowerCase() === a.toLowerCase());
     activeDraft.allow.forEach((a) => {
-      if (!base.allow.includes(a)) rows.push({ change: `Allowlist ${shortAddress(a)}` });
+      if (!has(base.allow, a)) rows.push({ change: `Allowlist ${shortAddress(a)}` });
     });
     base.allow.forEach((a) => {
-      if (!activeDraft.allow.includes(a)) rows.push({ change: `Remove from allowlist ${shortAddress(a)}` });
+      if (!has(activeDraft.allow, a)) rows.push({ change: `Remove from allowlist ${shortAddress(a)}` });
     });
     activeDraft.deny.forEach((a) => {
-      if (!base.deny.includes(a)) rows.push({ change: `Denylist ${shortAddress(a)}` });
+      if (!has(base.deny, a)) rows.push({ change: `Denylist ${shortAddress(a)}` });
     });
     base.deny.forEach((a) => {
-      if (!activeDraft.deny.includes(a)) rows.push({ change: `Remove from denylist ${shortAddress(a)}` });
+      if (!has(activeDraft.deny, a)) rows.push({ change: `Remove from denylist ${shortAddress(a)}` });
     });
     return rows;
   }, [overview, activeDraft]);
 
   const addTarget = (list: 'allow' | 'deny') => {
     if (!activeDraft || !overview) return;
-    const raw = newTarget.trim();
-    if (!/^0x[0-9a-fA-F]{40}$/.test(raw)) {
-      setNewTargetError('Enter a valid 20-byte contract address (0x + 40 hex characters).');
+    // Strict checksum + case-insensitive identity + one-list-only
+    // membership (controls.ts stageTrustTarget).
+    const staged = stageTrustTarget(activeDraft, list, newTarget);
+    if (!staged.ok) {
+      setNewTargetError(staged.error);
       return;
     }
-    const addr = raw as Address;
+    const addr = newTarget.trim() as Address;
     setNewTargetError(null);
-    setDraft({
-      allow: list === 'allow' ? [...new Set([...activeDraft.allow, addr])] : activeDraft.allow,
-      deny: list === 'deny' ? [...new Set([...activeDraft.deny, addr])] : activeDraft.deny,
-    });
+    setDraft({ allow: staged.draft.allow as Address[], deny: staged.draft.deny as Address[] });
     setNewTarget('');
-    push('info', `Draft only: ${shortAddress(addr)} staged for the ${list === 'allow' ? 'allowlist' : 'denylist'}. Nothing was written on-chain.`);
+    push('info', `Draft only: ${shortAddress(addr)} staged for the ${list === 'allow' ? 'allowlist' : 'denylist'}${staged.movedFromOther ? ` (moved off the ${list === 'allow' ? 'denylist' : 'allowlist'} draft — an address cannot be on both)` : ''}. Nothing was written on-chain.`);
   };
 
   const removeFromDraft = (list: 'allow' | 'deny', addr: Address) => {
@@ -353,12 +361,18 @@ export function Trust({ adapter, query, refreshTick }: ScreenProps) {
                   id="trust-new-target"
                   className="input mono"
                   value={newTarget}
-                  onChange={(e) => setNewTarget(e.target.value)}
+                  onChange={(e) => { setNewTarget(e.target.value); setNewTargetError(null); }}
                   placeholder="0x… (20-byte contract address)"
                   spellCheck={false}
                   autoComplete="off"
                   aria-invalid={newTargetError ? true : undefined}
                   aria-describedby={newTargetError ? 'trust-new-target-error' : undefined}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      setNewTargetError('Choose “Stage allowlist” or “Stage denylist” — Enter alone does not guess which list you meant.');
+                    }
+                  }}
                 />
                 {newTargetError ? <div className="inline-error" id="trust-new-target-error" role="alert">{newTargetError}</div> : null}
               </div>
@@ -389,12 +403,8 @@ export function Trust({ adapter, query, refreshTick }: ScreenProps) {
                 type="button"
                 className="btn"
                 onClick={async () => {
-                  try {
-                    await navigator.clipboard.writeText(JSON.stringify(activeDraft, null, 2));
-                    push('success', 'Draft copied as JSON.');
-                  } catch {
-                    push('error', 'Copy failed — clipboard unavailable.');
-                  }
+                  const ok = await copyText(JSON.stringify(activeDraft, null, 2));
+                  push(ok ? 'success' : 'error', ok ? 'Draft copied as JSON.' : 'Copy failed — clipboard unavailable.');
                 }}
               >
                 Copy draft JSON

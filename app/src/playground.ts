@@ -336,11 +336,19 @@ export function parseCapField(raw: string): PgCapParse {
 }
 
 /* ---------------- copyable code snippets --------------------------- */
+/** POSIX shell single-quote: wrap in '…' and escape embedded quotes
+ *  as '\'' — a typed URL/body containing a quote, space or ';' must
+ *  stay ONE argument in the copyable snippet, never become extra
+ *  shell commands when the developer pastes it (bughunt S2). */
+export function shellQuote(value: string): string {
+  return `'${value.replace(/'/g, `'\\''`)}'`;
+}
+
 export function buildCurlSnippet(url: string, request: Record<string, unknown>): string {
   return [
-    `curl -s ${url} \\`,
+    `curl -s ${shellQuote(url)} \\`,
     `  -H 'content-type: application/json' \\`,
-    `  -d '${JSON.stringify(request)}'`,
+    `  -d ${shellQuote(JSON.stringify(request))}`,
   ].join('\n');
 }
 
@@ -404,6 +412,63 @@ export function parsePhrsToWei(raw: string): bigint | null {
   const [whole, frac = ''] = s.split('.');
   if (frac.length > 18) return null;
   return BigInt(whole) * WEI_PER_PHRS + BigInt(frac.padEnd(18, '0') || '0');
+}
+
+/* ---------------- forecast/optimizer numeric fields ----------------
+ * The forecast/optimizer sims clamp defensively (horizon 1..365,
+ * growth -90%..+100%/day, negative ops -> 0). The UI previously fed
+ * raw Number(...) into them, so typing horizon=1000 rendered
+ * "Spend over 1000 days" over a 365-day computation, ops=-5 rendered
+ * a no-burn plan labelled "-5 ops/day", and an empty horizon silently
+ * became 30. parsePlaygroundNumbers validates the typed fields
+ * against the SAME bounds the sims apply and returns per-field
+ * errors instead — labels and computation can no longer disagree. */
+export interface PlaygroundNumberFields {
+  opsPerDay: string;
+  growthPct: string;
+  horizon: string;
+  users: string;
+}
+export interface PlaygroundNumbers {
+  opsPerDay: number;
+  growthBpsPerDay: number;
+  horizonDays: number;
+  users: number;
+}
+export function parsePlaygroundNumbers(
+  fields: PlaygroundNumberFields,
+): { ok: true; values: PlaygroundNumbers } | { ok: false; errors: string[] } {
+  const errors: string[] = [];
+  const whole = (raw: string, label: string, min: number, max: number): number => {
+    const s = raw.trim();
+    if (!/^\d+$/.test(s)) {
+      errors.push(`${label} must be a whole number between ${min} and ${max}.`);
+      return min;
+    }
+    const v = Number(s);
+    if (!Number.isSafeInteger(v) || v < min || v > max) {
+      errors.push(`${label} must be a whole number between ${min} and ${max}.`);
+      return min;
+    }
+    return v;
+  };
+  const opsPerDay = whole(fields.opsPerDay, 'Sponsored ops / day', 0, 10_000_000);
+  const horizonDays = whole(fields.horizon, 'Horizon (days)', 1, 365);
+  const users = whole(fields.users, 'Users', 1, 1_000_000);
+  let growthBpsPerDay = 0;
+  const growthRaw = fields.growthPct.trim();
+  if (!/^-?\d+(?:\.\d{1,2})?$/.test(growthRaw)) {
+    errors.push('Growth (%/day) must be a number between -90 and 100 (max 2 decimal places).');
+  } else {
+    const pct = Number(growthRaw);
+    if (pct < -90 || pct > 100) {
+      errors.push('Growth (%/day) must be between -90 and 100 — outside that range the simulation would silently clamp it.');
+    } else {
+      growthBpsPerDay = Math.round(pct * 100);
+    }
+  }
+  if (errors.length > 0) return { ok: false, errors };
+  return { ok: true, values: { opsPerDay, growthBpsPerDay, horizonDays, users } };
 }
 
 /** Format wei as PHRS with `dp` decimals, half-up, trailing zeros trimmed. */

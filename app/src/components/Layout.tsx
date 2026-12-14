@@ -34,6 +34,7 @@
  *   for that hash — it navigates there and prefills the lookup field;
  *   it never claims the hash exists until the lookup runs. */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { copyText } from '../clipboard';
 import type { ConnectionState } from '../adapter';
 import { PHAROS_ATLANTIC_CHAIN_ID } from '../config';
 import { Icon, useToast, type IconName } from './ui';
@@ -529,6 +530,9 @@ export function Layout({
           // Transaction Explorer (no remount to consume storage).
           requestTxLookupPrefill(hex);
           onNavigate('transactions');
+          // If the explorer is already mounted (search used from that
+          // screen) there is no remount to consume the prefill.
+          window.setTimeout(() => window.dispatchEvent(new Event('gaspass-tx-hash-prefill')), 0);
         },
       });
     }
@@ -593,10 +597,9 @@ export function Layout({
       'Shareable hash link to the current screen',
       'copy link share url',
       () => {
-        void navigator.clipboard
-          .writeText(window.location.href)
-          .then(() => push('success', 'Link to this screen copied.'))
-          .catch(() => push('error', 'Copy failed — copy the address bar URL instead.'));
+        void copyText(window.location.href).then((ok) =>
+          push(ok ? 'success' : 'error', ok ? 'Link to this screen copied.' : 'Copy failed — copy the address bar URL instead.'),
+        );
       },
     );
     return { screens, actions };
@@ -924,7 +927,7 @@ export function Layout({
               ref={searchRef}
               type="search"
               value={searchQuery}
-              placeholder="Search UserOp, tx, policy, address, screen…"
+              placeholder="Search screens/actions, or paste a UserOp hash…"
               role="combobox"
               aria-label="Global search screens, actions, FAQ, and transaction hashes"
               aria-expanded={searchOpen}

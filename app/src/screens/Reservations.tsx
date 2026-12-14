@@ -236,7 +236,13 @@ export function Reservations({ adapter, query, refreshTick }: ScreenProps) {
   const [unit, setUnit] = useAmountUnit();
   const resCols = usePersistedColumns('reservations', RES_COLUMNS);
   const [page, setPage] = useState(0);
-  const [selected, setSelected] = useState<ReservationRecord | null>(null);
+  // Selected row keyed to policy + environment (bughunt S2): a row
+  // opened under policy A must not stay open under policy B.
+  const ctxKey = `${adapter.source}:${query.policyId ?? ''}`;
+  const [selectedState, setSelectedState] = useState<{ key: string; record: ReservationRecord } | null>(null);
+  const selected = selectedState?.key === ctxKey ? selectedState.record : null;
+  const setSelected = (r: ReservationRecord | null) =>
+    setSelectedState(r === null ? null : { key: ctxKey, record: r });
 
   const list = useLoad(
     () =>

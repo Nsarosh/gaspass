@@ -88,7 +88,7 @@ export function Settings({
               type="button"
               className={`btn${dataSource === 'demo' ? ' primary' : ''}`}
               aria-pressed={dataSource === 'demo'}
-              onClick={() => { onDataSource('demo'); push('info', 'Switched to demo mode — data is labeled DEMO.'); }}
+              onClick={() => { if (dataSource === 'demo') { push('info', 'Already in demo mode — nothing changed.'); return; } onDataSource('demo'); push('info', 'Switched to demo mode — data is labeled DEMO.'); }}
             >
               Demo data
             </button>
@@ -96,7 +96,7 @@ export function Settings({
               type="button"
               className={`btn${dataSource === 'live' ? ' primary' : ''}`}
               aria-pressed={dataSource === 'live'}
-              onClick={() => { onDataSource('live'); push('info', 'Switched to live mode — reads the configured contracts.'); }}
+              onClick={() => { if (dataSource === 'live') { push('info', 'Already in live mode — nothing changed.'); return; } onDataSource('live'); push('info', 'Switched to live mode — reads the configured contracts.'); }}
             >
               Live (Atlantic)
             </button>

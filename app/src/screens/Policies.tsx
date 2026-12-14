@@ -26,7 +26,7 @@
  * remains advisory-only (old stipends). Utilization figures here come
  * from legacy registry / paymaster reads — and the screen says so. */
 import { useMemo, useState } from 'react';
-import { formatEther, parseEther } from 'viem';
+import { formatEther } from 'viem';
 import type { Policy } from '../adapter';
 import { NoQueryError, useLoad } from '../hooks';
 import { exactValueTitle, formatCount, formatTimestamp, formatWei, shortAddress } from '../format';
@@ -37,6 +37,8 @@ import {
 import { ProvenanceLine } from '../components/TrustStatus';
 import { PolicySimulator } from '../components/PolicySimulator';
 import type { ScreenProps } from './common';
+import { policyDraftChanges, validatePolicyDraft } from '../controls';
+import { copyText } from '../clipboard';
 
 interface Draft {
   maxGasPerTx: string;
@@ -97,36 +99,41 @@ export function Policies({ adapter, query, refreshTick }: ScreenProps) {
         : Promise.reject(new NoQueryError('Enter a valid policy ID and user address above.')),
     [adapter, query.policyId, query.user, refreshTick],
   );
-  const [draft, setDraft] = useState<Draft | null>(null);
-  const [createMode, setCreateMode] = useState(false);
-  const [pendingAction, setPendingAction] = useState<LifecycleAction | null>(null);
+  // Draft/create/lifecycle state is keyed to the inspected policy +
+  // environment (bughunt S2): editing a draft for policy A, then
+  // changing the query bar to policy B, previously kept A's draft
+  // values under B's heading — and "Copy draft JSON" paired B's
+  // policyId with A's caps. Keyed state resets by derivation, with
+  // no effect flash of the stale draft.
+  const draftKey = `${adapter.source}:${query.policyId ?? ''}`;
+  const [draftState, setDraftState] = useState<{ key: string; draft: Draft } | null>(null);
+  const draft = draftState?.key === draftKey ? draftState.draft : null;
+  const setDraft = (d: Draft | null) => setDraftState(d === null ? null : { key: draftKey, draft: d });
+  const [createState, setCreateState] = useState<{ key: string; on: boolean } | null>(null);
+  const createMode = createState?.key === draftKey ? createState.on : false;
+  const setCreateMode = (updater: (c: boolean) => boolean) =>
+    setCreateState({ key: draftKey, on: updater(createMode) });
+  const [pendingState, setPendingState] = useState<{ key: string; action: LifecycleAction } | null>(null);
+  const pendingAction = pendingState?.key === draftKey ? pendingState.action : null;
+  const setPendingAction = (a: LifecycleAction | null) =>
+    setPendingState(a === null ? null : { key: draftKey, action: a });
   const [allowSearch, setAllowSearch] = useState('');
 
   const current = policy.data?.policy ?? null;
   const activeDraft = draft ?? (current ? draftFromPolicy(current) : null);
 
+  // Value comparison, not spelling: '1.0' vs '1' PHRS is not a change.
   const changes = useMemo(() => {
     if (!current || !activeDraft) return [];
-    const base = draftFromPolicy(current);
-    const rows: { field: string; from: string; to: string }[] = [];
-    (Object.keys(base) as (keyof Draft)[]).forEach((k) => {
-      if (base[k] !== activeDraft[k]) rows.push({ field: k, from: base[k], to: activeDraft[k] });
-    });
-    return rows;
+    return policyDraftChanges(draftFromPolicy(current), activeDraft);
   }, [current, activeDraft]);
 
-  const draftError = useMemo(() => {
-    if (!activeDraft) return null;
-    try {
-      if (BigInt(activeDraft.maxGasPerTx) <= 0n) return 'maxGasPerTx must be > 0 — a policy with no gas bound is meaningless on Pharos.';
-      if (parseEther(activeDraft.maxSpendPerTx) < 0n) return 'maxSpendPerTx cannot be negative.';
-      if (parseEther(activeDraft.dailySpendLimit) < 0n) return 'dailySpendLimit cannot be negative.';
-      if (BigInt(activeDraft.dailyTxLimit) < 0n) return 'dailyTxLimit cannot be negative.';
-    } catch {
-      return 'Draft contains an invalid number — check the PHRS and gas fields.';
-    }
-    return null;
-  }, [activeDraft]);
+  // Strict field validation (controls.ts): BigInt('') === 0n and
+  // BigInt('0x10') === 16n previously passed as a gas bound.
+  const draftError = useMemo(
+    () => (activeDraft ? validatePolicyDraft(activeDraft) : null),
+    [activeDraft],
+  );
 
   const filteredTargets = (current?.allowedTargets ?? []).filter((t) =>
     t.toLowerCase().includes(allowSearch.trim().toLowerCase()),
@@ -312,7 +319,7 @@ export function Policies({ adapter, query, refreshTick }: ScreenProps) {
                   <option value="REVOKED">REVOKED</option>
                 </select>
               </div>
-              {draftError ? <div className="inline-error">{draftError}</div> : null}
+              {draftError ? <div className="inline-error" role="alert">{draftError}</div> : null}
 
               <div className="divider" />
               <h2 className="subhead">Change summary — before applying</h2>
@@ -346,13 +353,11 @@ export function Policies({ adapter, query, refreshTick }: ScreenProps) {
                 <button
                   type="button"
                   className="btn"
+                  disabled={draftError !== null}
+                  title={draftError !== null ? 'Fix the draft error above before copying — an invalid draft is never copied as if it were valid' : undefined}
                   onClick={async () => {
-                    try {
-                      await navigator.clipboard.writeText(JSON.stringify({ ...(createMode ? { newPolicy: true, templatePolicyId: current.policyId } : { policyId: current.policyId }), ...activeDraft }, null, 2));
-                      push('success', 'Draft copied as JSON.');
-                    } catch {
-                      push('error', 'Copy failed — clipboard unavailable.');
-                    }
+                    const ok = await copyText(JSON.stringify({ ...(createMode ? { newPolicy: true, templatePolicyId: current.policyId } : { policyId: current.policyId }), ...activeDraft }, null, 2));
+                    push(ok ? 'success' : 'error', ok ? 'Draft copied as JSON.' : 'Copy failed — clipboard unavailable.');
                   }}
                 >
                   Copy draft JSON
