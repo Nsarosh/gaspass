@@ -35,7 +35,7 @@ function check(name: string, cond: boolean): void {
 }
 
 /* ---- navigation clarity ---- */
-for (const section of ['Monitor', 'Policies', 'Security', 'Insights', 'Build & Evidence', 'System']) {
+for (const section of ['Judge path', 'Monitor', 'Policies', 'Security', 'Insights', 'System']) {
   check(`section guide covers ${section}`, layout.includes(`'${section}':`) || layout.includes(`${section}:`));
 }
 check('routeSection derives section by scanning NAV_ITEMS', layout.includes('export function routeSection'));

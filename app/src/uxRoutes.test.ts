@@ -3,8 +3,9 @@
  *   node src/uxRoutes.test.ts
  *
  * Pins the IA decisions from the S2 route audit:
- *  - nav grouped by reader question (Monitor/Policies/Security/
- *    Insights/Build & Evidence/System), same 17 routes/hashes,
+ *  - judge critical path first (Judge path: Overview -> Proof ->
+ *    Developer Hub, numbered), then question groups (Monitor/
+ *    Policies/Security/Insights/System), same 17 routes/hashes,
  *    unique icon per route, collapsible groups
  *  - every route has a curated onward path (no dead ends), and the
  *    onward targets are real routes, never the route itself
@@ -40,24 +41,25 @@ const navIds = [...navBlock.matchAll(/\{ id: '(\w+)'/g)].map((m) => m[1]);
 check('nav lists 17 routes', navIds.length === 17);
 check('nav ids unique', new Set(navIds).size === navIds.length);
 check(
-  'question groups in spec order (Monitor/Policies/Security/Insights/Build/System)',
+  'judge path first, then question groups (Judge/Monitor/Policies/Security/Insights/System)',
   JSON.stringify(navIds) === JSON.stringify([
-    'overview', 'sponsorship', 'transactions',
+    'overview', 'proof', 'developer',
+    'sponsorship', 'transactions',
     'policies', 'entitlements', 'reservations', 'streams',
     'security', 'trust',
     'analytics', 'accounting', 'intelligence', 'ai', 'optimizer',
-    'proof', 'developer', 'settings',
+    'settings',
   ]),
 );
 check('six group sections marked', (navBlock.match(/section: '/g) ?? []).length === 6);
 const navIcons = [...navBlock.matchAll(/icon: '([\w-]+)'/g)].map((m) => m[1]);
 check('unique icon per route', navIcons.length === 17 && new Set(navIcons).size === 17);
 check('no System section on entitlements', !/entitlements'[^}]*section: 'System'/.test(navBlock));
-check('Build & Evidence section exists', navBlock.includes("section: 'Build & Evidence'"));
+check('Judge path section exists with numbered steps 1-2-3', navBlock.includes("section: 'Judge path'") && navBlock.includes('step: 1') && navBlock.includes('step: 2') && navBlock.includes('step: 3') && layout.includes('nav-step') && layout.includes('judge path step ${item.step} of 3'));
 check('settings is the System section', /settings'[^}]*section: 'System'/.test(navBlock));
 check(
-  'judge order: overview first, proof before settings',
-  navIds[0] === 'overview' && navIds.indexOf('proof') < navIds.indexOf('settings'),
+  'judge order: overview -> proof -> developer are the first three',
+  navIds[0] === 'overview' && navIds[1] === 'proof' && navIds[2] === 'developer',
 );
 
 /* ---- onward path per route ---- */
@@ -85,7 +87,7 @@ check('honest chrome content preserved in overflow/status',
 check('status pill honesty: LIVE only when connected, else UNKNOWN/DEMO',
   layout.includes("connection?.status === 'connected'") && layout.includes("'UNKNOWN'") &&
   layout.includes('not a health verdict'));
-check('mobile bottom bar: Overview/Policies/Transactions/Proof/More',
+check('mobile bottom bar: Overview/Proof/Developer/Transactions/More (judge path order)',
   layout.includes('bottom-nav') && layout.includes('BOTTOM_NAV') &&
   layout.includes('More — open full navigation') &&
   css.includes('@media(max-width:760px)') && css.includes('.bottom-nav{display:flex'));

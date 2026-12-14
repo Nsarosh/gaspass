@@ -78,8 +78,8 @@ check('palette Escape does not blur to body', !layout.includes('searchRef.curren
 check('drawer focuses its close button on open',
   layout.includes('sidebarCloseRef.current?.focus()'));
 check('drawer traps Tab while open', layout.includes("e.key !== 'Tab'"));
-check('nav items keep an accessible name when collapsed',
-  layout.includes('aria-label={item.label}'));
+check('nav items keep an accessible name when collapsed (judge steps named too)',
+  layout.includes('judge path step ${item.step} of 3') && layout.includes(': item.label}'));
 check('judge button pinned above sidebar foot, visible in drawer',
   layout.includes('sidebar-judge') && css.includes('.sidebar-judge{padding:10px;border-top:1px solid var(--border)}') &&
   css.includes('border:1px solid var(--brand)'));
