@@ -37,7 +37,7 @@ export function formatChartNumber(value: number): string {
 export function ChartScroll({ children }: { children: ReactNode }) {
   return (
     <>
-      <div className="chart-scroll">{children}</div>
+      <div className="chart-scroll" tabIndex={0} role="region" aria-label="Chart (scrollable)">{children}</div>
       <p className="chart-scroll-hint" aria-hidden="true">Scroll sideways to read every label →</p>
     </>
   );
