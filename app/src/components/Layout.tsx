@@ -819,7 +819,7 @@ export function Layout({
                       type="button"
                       className={`nav-item${route === item.id ? ' active' : ''}`}
                       aria-current={route === item.id ? 'page' : undefined}
-                      aria-label={item.step ? `${item.label} — judge path step ${item.step} of 3` : item.label}
+                      aria-label={item.step ? undefined : item.label}
                       onClick={() => {
                         onNavigate(item.id);
                         onCloseMobile();
@@ -827,7 +827,13 @@ export function Layout({
                     >
                       <span className="nav-icon"><Icon name={item.icon} /></span>
                       <span className="nav-label">{item.label}</span>
-                      {item.step ? <span className="nav-step" aria-hidden="true">{item.step}</span> : null}
+                      {item.step ? (
+                        <>
+                          {' '}
+                          <span className="nav-step">{item.step}</span>
+                          <span className="sr-only">{` — judge path step ${item.step} of 3`}</span>
+                        </>
+                      ) : null}
                     </button>
                   ))}
                 </div>

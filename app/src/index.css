@@ -5060,3 +5060,43 @@ table.data .badge.premium-status{white-space:normal;text-align:center;line-heigh
   .receipt-total{border-top:2px dashed CanvasText}
   .gp-flow-step{animation:none}
 }
+/* ---------- visual P0 QA fixes (S2, 2026-12-14) ----------
+   Measured on 2d0c75a (demo + live-UNKNOWN):
+   - mobile <=640: the bottom-anchored proof card (342-450px tall)
+     covered the 205 / PROS LOCKED figure (390px: figure 1078-1107,
+     card top 1083). Flow layout below keeps the card under the
+     artwork at every width; overlap is only the lower polygons.
+   - banner "Why" summary measured 27x23px: pad to >=24px tall
+     (WCAG 2.5.8 target-size minimum).
+   - short desktop (1280x720) and 360x740: primary CTA bottom sat
+     below the fold / under the bottom nav; tighten hero rhythm
+     only where height is scarce. No figures or copy change. */
+.banner .banner-more-inline summary{display:inline-block;padding:3px 4px;margin:-3px -4px;vertical-align:baseline}
+@media(max-width:640px){
+  .v3-visual{min-height:0}
+  .v3-iso{position:relative;inset:auto;width:100%;height:auto;display:block}
+  .v3-proof-card{position:relative;bottom:auto;left:auto;right:auto;width:100%;margin-top:-64px}
+}
+@media(min-width:1021px) and (max-height:760px){
+  .v3-main{padding:.35rem 0 .7rem}
+  .v3-hero .v3-title{margin-top:.5rem;font-size:clamp(2.15rem,3.4vw,3rem)}
+  .v3-sub{margin-top:.7rem}
+  .v3-cta-col{margin-top:1rem}
+  .v3-judge{margin-top:.7rem}
+}
+@media(max-width:400px){
+  .v3-eyebrow{font-size:.64rem;letter-spacing:.13em}
+  .v3-hero .v3-title{font-size:clamp(1.85rem,9vw,2.35rem)}
+  .v3-sub{margin-top:.65rem}
+  .v3-cta-col{margin-top:.9rem}
+}
+
+/* QA S2 axe fixes: chart scroll region is keyboard-focusable
+   (scrollable-region-focusable); show the focus ring. */
+.chart-scroll:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+
+/* Integrator union: QA mobile flow layout wins over P1 absolute
+   receipt sizing so 205 stays clear with the taller receipt. */
+@media(max-width:640px){
+  .hero-receipt{left:auto;right:auto;width:100%;box-sizing:border-box}
+}
