@@ -11,7 +11,7 @@ submitted or emailed.
 
 ## Gate — PASSED 2026-12-13
 
-Organizer Code Cao confirmed sponsor source/bytecode review passed
+Organizer Code Cao confirmed sponsor source/bytecode review passed (funding review, not an external audit)
 and **205 PROS locked** in SponsorRegistry for
 `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` (cap 10 gwei, lock tx
 [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), block 34,574,573). Live native proof executed the same

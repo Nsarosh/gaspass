@@ -30,15 +30,23 @@ inclusion, whichever transport submitted the op. (§"There is no
 public bundler — how does anything get submitted?", `docs/BUNDLER.md`.)
 
 **Is this controlled by a single key? Yes.** One operator key
-administers the deployed units; the timelock is built but
-undeployed, there are no multisig signers, and roles are not
-renounced. That key is a single point of compromise for admin
+administers the deployed units; no separate guardian is appointed on
+the live units (guardian = none), multisig/timelock are undeployed
+with no signers, and roles are not renounced. The guardian role
+exists in the contracts as pause/freeze-only — it cannot
+unpause/unfreeze, loosen caps, or move deposits/budgets — but
+appointing a distinct guardian is a future runbook step, not the
+current state, so no second key can halt sponsorship independently
+today. That operator key is a single point of compromise for admin
 actions, and key rotation is still the owner's outstanding action.
 What bounds the damage today is scope, not governance: testnet
-only, per-policy unit topology confines a compromised sponsor to
-its own policy's deposit (MED-1 bound, owner-accepted), budgets
-fail closed at 0, and the native sponsor's locked balance can only
-be drawn by sponsored fees under its caps. None of that makes
+only, per-policy unit topology confines a compromised
+sponsor/operator to that policy's deposit (MED-1 B-1:1 bound,
+owner-accepted; the singleton's shared deposit is the exception,
+bounded only by policy caps and any defender caps actually enabled,
+which default OFF), budgets fail closed at 0, and the native
+sponsor's locked balance can only be drawn by sponsored fees under
+its caps. None of that makes
 single-key control good — it is disclosed as an interim state, not
 dressed as governance. (`docs/LIMITATIONS.md` item 9.)
 
@@ -49,7 +57,7 @@ audits, labelled as such; a real Slither 0.11.6 run (80 contracts,
 22 findings, each triaged, none requiring a contract change) is
 recorded in `docs/STATIC_ANALYSIS_REPORT.md`, and the organizer's
 source/bytecode review before locking 205 PROS was a funding
-review, not an audit. `npm audit` status is unverified
+review, not an external audit. `npm audit` status is unverified
 (policy-blocked endpoint), not clean. Judge the code as
 unaudited testnet code with extensive tests, because that is what
 it is. (§"Has it been audited? What did Slither find?")
@@ -425,7 +433,7 @@ We do — through the organizer-gated path: official sources publish
 no public "willPay" interface, and payer registration plus
 locked-balance funding in the SponsorRegistry are organizer-gated
 (~200 PROS water level), so GasPass went through the organizer
-review — Organizer reply RECEIVED 2026-12-12 (cohort_50 active; Track 1 path: wire SponsorRegistry lifecycle, deploy, set registry cap, verify, reply with address before 16 Dec 23:59 UTC+8). GasPassNativeSponsor deployed 2026-12-12 at 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3, cap 10 gwei set, source verified; address/funding-request reply email SENT 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); organizer review passed and 205 PROS locked 2026-12-13 (lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), block 34,574,573); live native boundary+control proof executed, sender delta 0 both, locked 204.999772581 PROS wei-exact, budgets 0 fail-closed (Track 1 live-funded). GasPass's native stack is therefore: a deployed parity-only
+review — Organizer reply RECEIVED 2026-12-12 (cohort_50 active; Track 1 path: wire SponsorRegistry lifecycle, deploy, set registry cap, verify, reply with address before 16 Dec 23:59 UTC+8). GasPassNativeSponsor deployed 2026-12-12 at 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3, cap 10 gwei set, source verified; address/funding-request reply email SENT 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); organizer review passed (funding review, not an external audit) and 205 PROS locked 2026-12-13 (lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), block 34,574,573); live native boundary+control proof executed, sender delta 0 both, locked 204.999772581 PROS wei-exact, budgets 0 fail-closed (Track 1 live-funded). GasPass's native stack is therefore: a deployed parity-only
 policy ledger (holds no funds, pays no gas) plus the funded
 `ISponsor.willPay` sponsor at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`
 (registry cap 10 gwei; boundary `run(0)` [`0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`](https://atlantic.pharosscan.xyz/tx/0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992) status 0, control
@@ -528,7 +536,7 @@ the root MIT grant.
 
 ## Submission status and deadline
 
-The submission form has **not** been submitted. Organizer reply RECEIVED 2026-12-12 (cohort_50 active; Track 1 path: wire SponsorRegistry lifecycle, deploy, set registry cap, verify, reply with address before 16 Dec 23:59 UTC+8). GasPassNativeSponsor deployed 2026-12-12 at 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3, cap 10 gwei set, source verified; address/funding-request reply email SENT 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); organizer review passed and 205 PROS locked 2026-12-13 (lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), block 34,574,573); live native boundary+control proof executed, sender delta 0 both, locked 204.999772581 PROS wei-exact, budgets 0 fail-closed (Track 1 live-funded). Remaining organizer condition: final proof-pack form before
+The submission form has **not** been submitted. Organizer reply RECEIVED 2026-12-12 (cohort_50 active; Track 1 path: wire SponsorRegistry lifecycle, deploy, set registry cap, verify, reply with address before 16 Dec 23:59 UTC+8). GasPassNativeSponsor deployed 2026-12-12 at 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3, cap 10 gwei set, source verified; address/funding-request reply email SENT 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); organizer review passed (funding review, not an external audit) and 205 PROS locked 2026-12-13 (lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), block 34,574,573); live native boundary+control proof executed, sender delta 0 both, locked 204.999772581 PROS wei-exact, budgets 0 fail-closed (Track 1 live-funded). Remaining organizer condition: final proof-pack form before
 Dec 19 23:59 UTC+8 (21:59 Dhaka), vault active until judging ends.
 The demo
 video and hosted demo above are public; neither is a submission.

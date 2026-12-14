@@ -17,7 +17,7 @@ registry cap, verify, email the address before 16 Dec 21:59
 Asia/Dhaka): `GasPassNativeSponsor` deployed 2026-12-12 at
 `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` (registry cap 10 gwei,
 source verified), address + 210–220 PROS funding-request email sent
-2026-12-12 22:42 Asia/Dhaka; organizer review passed and **205 PROS
+2026-12-12 22:42 Asia/Dhaka; organizer review passed (funding review, not an external audit) and **205 PROS
 locked 2026-12-13** (lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8)); live native boundary+control
 proof executed, sender delta 0 both, locked 204.999772581 PROS
 wei-exact, budgets 0 fail-closed. Final proof-pack form has not been

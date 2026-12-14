@@ -42,11 +42,21 @@ Reading rules:
 
 ## 2. Single-key owner risk — guardian/timelock runbook (undeployed)
 
-**Honest state: the timelock is undeployed, has no signers, and roles are
-not renounced** (`LIMITATIONS.md` item 9). One operator key is today a
-single point of compromise for admin actions (pause/unpause, guardian and
-pointer changes, cap loosening via re-activation). Nothing in this repo
-should be read as governance. The runbook below is a *plan*, each step
+**Honest state: one operator key administers the deployed units; no
+separate guardian is appointed on the live units (guardian = none),
+and multisig/timelock are undeployed with no signers and roles not
+renounced** (`LIMITATIONS.md` item 9). That key is today a single
+point of compromise for admin actions (pause/unpause, guardian and
+pointer changes, cap loosening via re-activation). The guardian role
+exists in the contracts as pause/freeze-only — it cannot
+unpause/unfreeze, loosen caps, or move deposits/budgets — but
+appointing a distinct guardian is step 1 of the runbook below, a
+future step, not the current state; no second key can halt
+sponsorship independently today. Drain bound: on a per-policy unit a
+compromised sponsor/operator is confined to that policy's deposit
+(MED-1 B-1:1); the singleton's shared deposit is the exception,
+bounded only by policy caps and any defender caps actually enabled
+(they default OFF). Nothing in this repo should be read as governance. The runbook below is a *plan*, each step
 needs explicit owner authorization and its own deployment record; no step
 has been executed by writing this page.
 

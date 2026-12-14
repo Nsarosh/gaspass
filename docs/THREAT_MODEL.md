@@ -106,7 +106,9 @@ mainnet or streams-on deployment.
   deposit/stake/native, pause permanently, revoke all grants).
 - Likelihood: Low–Medium (single hot key; no multisig/timelock deployed).
 - Existing mitigation: Ownable2Step (typo protection, not compromise
-  protection), guardian pause-only separation, events on pointer changes,
+  protection), guardian pause-only role in the contracts (unappointed on
+  the live units today — guardian = none, so no independent halt key
+  exists yet), events on pointer changes,
   detector/monitor alerting on anomalous events.
 - Remaining risk: **single-key total control** is the largest standing
   centralization risk.
@@ -469,8 +471,9 @@ mainnet or streams-on deployment.
   in-flight drain; unfreeze by wrong role.
 - Impact: Medium (availability) / High (failed containment).
 - Likelihood: Low.
-- Existing mitigation: paymaster pause (owner or guardian), unpause
-  owner-only; defender pause/circuit breaker; QuotaEngine global/sponsor/
+- Existing mitigation: paymaster pause (owner, or guardian if one is
+  appointed — none is on the live units today, guardian = none, so the
+  halt key is the single operator key), unpause owner-only; defender pause/circuit breaker; QuotaEngine global/sponsor/
   policy freeze; willPay freeze blocks new consumption while settlement of
   existing reservations continues; policy pause/revoke; grant revocation.
 - Remaining risk: in-flight validated ops settle under validation-time
@@ -509,7 +512,14 @@ mainnet or streams-on deployment.
    policy deposit.
 4. **QuotaEngine fully-configured advisory-only on legacy units** (QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there) — not a hard cap in that
    configuration.
-5. **Single-key owner/admin** — no multisig/timelock deployed.
+5. **Single-key owner/admin** — one operator key administers the deployed
+   units; no separate guardian appointed (guardian = none), multisig/timelock
+   undeployed with no signers, roles not renounced. The contract guardian
+   role is pause/freeze-only (cannot unpause/unfreeze or move funds) but
+   unappointed, so no independent halt key exists today. Drain bound: on a
+   per-policy unit, confined to that policy's deposit (MED-1 B-1:1); the
+   singleton shared deposit is excepted (policy caps + defender caps only
+   if enabled; they default OFF).
 6. **willPay operator fully trusted** — no on-chain binding of consumption/
    settlement to a real transaction; unsettled reservations never expire.
 7. **Dependency vulnerability status unverified** from the audit

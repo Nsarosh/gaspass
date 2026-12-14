@@ -144,7 +144,7 @@
 
 ## Native funding + live proof (2026-12-13 evening)
 
-- Organizer Code Cao: sponsor source/bytecode review passed, **205 PROS
+- Organizer Code Cao: sponsor source/bytecode review passed (funding review, not an external audit), **205 PROS
   locked** in SponsorRegistry for `GasPassNativeSponsor`
   `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` (cap 10 gwei, lock tx
   [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), block 34,574,573). Conditions: final proof-pack form

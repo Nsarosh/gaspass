@@ -6,6 +6,70 @@
 
 ---
 
+## 0. Run a self-hosted bundler — one command
+
+**There is no public ERC-4337 bundler for Pharos Atlantic** (§1–§2);
+`execute()` needs a bundler you run yourself. The repo ships the
+Rundler setup as real files (`examples/bundler/`), so starting one is
+a single command from the repo root once you supply the two values
+only you can supply:
+
+```bash
+NODE_HTTP='https://<pharos-atlantic-with-debug-api>/<key>' \
+BUILDER_PRIVATE_KEY='0x<testnet-only-builder-key>' \
+docker compose -f examples/bundler/compose.yml up -d
+```
+
+Prerequisites, stated plainly — the command does not remove them:
+
+1. **Docker** with the Compose plugin.
+2. **`NODE_HTTP`: an Atlantic RPC endpoint with the Debug API**
+   (`debug_traceCall`). The public RPC
+   (`https://atlantic.dplabs-internal.com`) does not expose it (§3)
+   and a bundler pointed there will not work in safe mode.
+3. **`BUILDER_PRIVATE_KEY`: a funded, testnet-only builder EOA**
+   (faucet PHRS) that pays for bundle transactions and is reimbursed
+   by the EntryPoint. Never a mainnet key, never a prize/claim key.
+4. A deployed, funded GasPass paymaster (EntryPoint deposit) for the
+   ops you submit; the bundler alone sponsors nothing.
+
+Then point the SDK at it (`bundlerUrl: 'http://127.0.0.1:3000'`; the
+compose file binds loopback only) and smoke-test:
+
+```bash
+curl -s http://127.0.0.1:3000 -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"eth_supportedEntryPoints","params":[]}'
+# must return ["0x0000000071727De22E5E9d8BAf0edAc6f37da032"]
+curl -s http://127.0.0.1:3000 -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"eth_chainId","params":[]}'
+# must return 0xa8231 (688689)
+docker compose -f examples/bundler/compose.yml down   # stop
+```
+
+First smoke test only: if safe-mode simulation cannot run against
+your endpoint yet, layer the explicit, time-boxed override — still
+one command, loopback-only, testnet-only:
+
+```bash
+NODE_HTTP='https://<pharos-atlantic-with-debug-api>/<key>' \
+BUILDER_PRIVATE_KEY='0x<testnet-only-builder-key>' \
+docker compose -f examples/bundler/compose.yml \
+  -f examples/bundler/compose.smoke.yml up -d
+```
+
+That override skips ERC-7562 simulation enforcement and disables
+the stake/reputation gate (§5.2 conditions); drop it before any use
+beyond the first smoke test.
+
+**Honest limits.** This Rundler path is documented, **not yet run
+against Atlantic** (§5, §7 open items: Debug-API tracer support,
+per-transaction gas limit, charge-by-`gas_limit` economics are
+unmeasured). The bundler transport that *is* live-proven is our own
+loopback shim (§11, op6, sender spent 0) — no mempool, no ERC-7562
+simulation, one op per bundle, operator-run; it is not a public
+bundler and not Rundler/Alto. No public/production bundler path
+exists for Atlantic today, and none may be promised (§7 item 7).
+
 ## 1. Verdict (one paragraph)
 
 **No public ERC-4337 bundler endpoint for Pharos Atlantic was found in any official or
@@ -130,6 +194,9 @@ per its own README.
 
 ### 5.1 Chain configuration file — `pharos-atlantic.toml`
 
+Shipped as `examples/bundler/pharos-atlantic.toml` (the §0 one-command
+path mounts it read-only); reproduced here as the record of its values.
+
 ```toml
 name = "PharosAtlantic"
 id = 688689
@@ -155,6 +222,12 @@ chain_history_size = 1
 
 ### 5.2 Docker Compose — `compose.yml`
 
+Shipped as `examples/bundler/compose.yml` (safe mode, loopback-only
+binds, required `NODE_HTTP`/`BUILDER_PRIVATE_KEY` env) plus the
+explicit smoke-test override `examples/bundler/compose.smoke.yml`;
+the inline version below is the original record, including the
+unsafe-fallback conditions that the override encodes.
+
 ```yaml
 services:
   rundler:
@@ -166,7 +239,7 @@ services:
       # Metrics
       - "8080:8080"
     volumes:
-      - /path/to/pharos-atlantic.toml:/chain.toml
+      - ./pharos-atlantic.toml:/chain.toml:ro  # shipped: examples/bundler/
     environment:
       - RUST_LOG=INFO
       - CHAIN_SPEC=/chain.toml
@@ -210,8 +283,9 @@ services:
 ### 5.3 Start and smoke-test
 
 ```bash
-docker compose up -d
-docker compose logs -f          # confirm the node is syncing / serving
+# One command from the repo root (§0); NODE_HTTP + BUILDER_PRIVATE_KEY required:
+docker compose -f examples/bundler/compose.yml up -d
+docker compose -f examples/bundler/compose.yml logs -f   # confirm serving
 
 # Smoke test — must return ["0x0000000071727De22E5E9d8BAf0edAc6f37da032"]
 curl -s http://localhost:3000 -H 'Content-Type: application/json' \
