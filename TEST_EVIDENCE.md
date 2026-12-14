@@ -1,5 +1,15 @@
 # Test Evidence — GasPass Phase 8.5.77 (Nemotron Audit, Phase 2)
 
+> **Current-state pointer (2026-12-14):** the body below is a dated
+> historical audit record — its counts (e.g. app 235/235, R-23 OPEN)
+> are **not** current. Current headline set: Foundry 1,954 · SDK 884 ·
+> app 1,905 · claims 99 checks pass / 0 fail (20 claims) · npm
+> `gaspass-sdk` v0.1.31 · demo v13 (2:51) · 205 PROS locked
+> (204.999772581 after proof fees). R-23 is CLOSED on the latched
+> closure unit only (residual on legacy units). Start from
+> `README.md` (first 2 minutes), `docs/BOUNDARY_PROOF.md`,
+> `docs/LIMITATIONS.md`; reproduce with `./judge-repro.sh`.
+
 > **8.5.81 status update (2026-12-11):** this deliverable records
 > the audit-time state and is preserved as history. Since the audit:
 > MED-1 was **resolved by owner decision** (B-1:1 bound accepted,

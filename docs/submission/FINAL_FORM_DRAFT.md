@@ -135,8 +135,11 @@ preflight simulation and receipt reconciliation."]
 ```
 GasPass is reusable gas-sponsorship infrastructure for the Pharos Atlantic
 testnet (chain ID 688689), built on the canonical ERC-4337 EntryPoint
-v0.7.0. On Pharos the fee is charged by declared gas_limit, not gas used,
-so a sponsor needs validation-time bounds on declared gas and spend,
+v0.7.0. Quota is reserved by declared gasLimit x maxFeePerGas while
+settlement charges gasUsed x fee only (sponsor not overcharged for
+unused declared gas; approved-then-reverted native txs keep the
+quota reserve consumed, fail-closed), so a sponsor needs
+validation-time bounds on declared gas and spend,
 quota accounting that cannot be raced, and proof afterwards that
 settlement happened exactly as claimed. GasPass provides that layer:
 policy contracts with per-policy caps, 15-dimension quotas, reservations
@@ -156,8 +159,9 @@ command. Every claim is reproducible from the public repo.
 ```
 Problem. Sponsoring another user's gas means underwriting whatever their
 transaction declares. On Pharos this is sharper than on stock EVM chains:
-the fee is charged by gas_limit, not gas used, so an operation declaring
-a huge limit costs the sponsor the full declared amount even if execution
+quota is reserved by declared gasLimit x maxFeePerGas while settlement
+charges gasUsed x fee only, so an operation declaring a huge limit
+locks up that much quota/budget at approval time even if execution
 is trivial. A sponsor therefore needs validation-time bounds on declared
 gas and spend, quota/budget accounting that cannot be raced or silently
 under-recorded, and a way to prove afterwards that settlement happened
@@ -474,10 +478,12 @@ Full records: evidence/challenge-sponsor/RESULTS.md and JSON beside it in the re
 ## 10. Verification steps for reviewers (reproducibility)
 
 ```
+0. First 2 minutes: demo v13 first 30 s or https://nsarosh.github.io/gaspass/#/proof (205 PROS locked, sender delta 0 wei, Verify-All 17 PASS / 0 FAIL / 1 N/A Op1), then step 2, then docs/LIMITATIONS.md (no public bundler, no external audit).
 1. Clone https://github.com/Nsarosh/gaspass (public, main, MIT). Read README.md, then SUBMISSION_README.md and EVIDENCE_PACK_INDEX.md. Criterion-by-criterion evidence map + 5-minute judge path: docs/EVALUATOR_CHECKLIST.md.
-2. One-command reproduction (Node >= 20.19): ./judge-repro.sh from the repo root. It checks the environment, installs SDK dependencies once if needed (the one step that may need network; everything after runs offline), then runs the offline quickstart, a curated simulation/explainability/reconcile/preflight test subset, and the recorded Decision-parity cases, ending in an honest PASS/FAIL verdict with non-zero exit on any failure. No wallet, signing, secrets, or transaction. It does not run the full Foundry/app/SDK suites (step 4).
+2. One-command reproduction (Node >= 20.19): ./judge-repro.sh from the repo root. It checks the environment, installs SDK dependencies once if needed (the one step that may need network; everything after runs offline), then runs 7 steps: environment, SDK install if needed, offline quickstart, curated simulation/explainability/reconcile/preflight tests, recorded Decision-parity cases (0/8/9), claims + willPay preview matrix (claims: 99 pass, 0 fail across 20 claims), and boundary-proof pins + doc-claims gate. Expect 7/7 PASS, VERDICT: PASS, exit 0; any failure is an honest FAIL with non-zero exit. No wallet, signing, secrets, or transaction. It does not run the full Foundry/app/SDK suites (step 4).
 3. Offline quickstart alone: npm --prefix sdk install (once, may need network), then npm --prefix sdk run example:quickstart. It simulates the exact quota edge (accept, Decision 0) and the +1 wei over-edge (reject, Decision 9 with remediation), reconciles boundary A and control B wei-exactly, then shows a 1-wei tamper flipping the verdict to mismatch. Expected output: docs/QUICKSTART.md. Preflight-guard CLI demo: npm --prefix sdk run preflight -- --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02 (preflight only, no transaction sent; sdk/PREFLIGHT_CLI.md lists the evidence-parity cases and exit codes).
-4. Test suites: npm --prefix sdk test (884/884; needs Anvil on PATH and forge build artifacts first — docs/QUICKSTART.md section 3 gives the exact order); dashboard app suite 1,905/1,905 (npm --prefix app test, Node >= 22.18); detector 420/420 + intelligence 59/59 + monitor 72/72 (python3 -m unittest discover -s detector/tests, detector/intelligence/tests, detector/monitor/tests; adversarial 83/85 with 2 documented expected-fail findings F3/F7). Foundry: 1,954 passed / 0 failed / 0 skipped (124 suites, fully green, exit 0).5. On-chain check: fetch the boundary/control tx hashes from any Atlantic RPC/explorer (eth_getTransactionReceipt); confirm receipt status, the QuotaReserved log, and quota/balance state at block-1 vs the receipt block; feed those values into reconcileReceipt (sdk/RECONCILE.md). Reconciliation proves supplied pieces agree; chain truth requires a receipt source you trust.
+4. Test suites: npm --prefix sdk test (884/884; needs Anvil on PATH and forge build artifacts first — docs/QUICKSTART.md section 3 gives the exact order); dashboard app suite 1,905/1,905 (npm --prefix app test, Node >= 22.18); detector 420/420 + intelligence 59/59 + monitor 72/72 (python3 -m unittest discover -s detector/tests, detector/intelligence/tests, detector/monitor/tests; adversarial 83/85 with 2 documented expected-fail findings F3/F7). Foundry: 1,954 passed / 0 failed / 0 skipped (124 suites, fully green, exit 0).
+5. On-chain check: fetch the boundary/control tx hashes from any Atlantic RPC/explorer (eth_getTransactionReceipt); confirm receipt status, the QuotaReserved log, and quota/balance state at block-1 vs the receipt block; feed those values into reconcileReceipt (sdk/RECONCILE.md). Reconciliation proves supplied pieces agree; chain truth requires a receipt source you trust.
 6. Deployment verification script: scripts/VerifyDeployment.s.sol (historical result 24/0/0 at deployment commit 91998ce; record in deployments/atlantic-testnet.json).
 Claims verifier: node scripts/verify-claims.mjs (offline; recomputes every wei identity in evidence/claims.json and cross-checks the npm package claim against sdk/package.json and the organizer-email status claim). npm: npm install gaspass-sdk (v0.1.31) / npx gaspass-sdk. Kata evidence pack: evidence/challenge-sponsor/KATA_EVIDENCE.md. Native willPay adapter (deployed policy ledger, parity only): docs/NATIVE_WILLPAY_ADAPTER.md + evidence/native-willpay-adapter/. Live target call: evidence/live-target-call/. Demo video: https://github.com/Nsarosh/gaspass/releases/tag/demo-v13 (2:51, English voiceover + captions; script record docs/DEMO_SCRIPT.md). Architecture: docs/ARCHITECTURE_OVERVIEW.md. Limitations one-pager: docs/LIMITATIONS.md.
 ```

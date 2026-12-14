@@ -33,9 +33,12 @@ everything after it runs offline), runs the offline quickstart
 below, a curated fast test subset (simulation / explainability /
 reconcile / quickstart / preflight-CLI suites, via
 `sdk/vitest.judge.config.ts` — no Anvil, no `forge build` artifacts),
-and the recorded ChallengeSponsor Decision-parity cases (A/B/C,
+the recorded ChallengeSponsor Decision-parity cases (A/B/C,
 exact edge, over edge, gas-limit cap) through the preflight CLI
-(`sdk/PREFLIGHT_CLI.md`). Every step reports PASS/FAIL; any failure
+(`sdk/PREFLIGHT_CLI.md`), the claims + willPay preview matrix
+(`claims: 99 pass, 0 fail (20 claims)`), and the boundary-proof
+pins + doc-claims gate — 7 steps in total. Expect `VERDICT: PASS`
+and exit 0. Every step reports PASS/FAIL; any failure
 makes the final verdict FAIL with a non-zero exit — nothing is
 skipped silently. Target runtime is under 5 minutes including a
 cold install. It does not replace the full suites in §3.
