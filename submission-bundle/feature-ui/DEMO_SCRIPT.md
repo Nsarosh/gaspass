@@ -7,25 +7,26 @@ offline run — the demo never sends a transaction, signs, or spends.
 Total spoken time ≈ 2:30 at a normal pace; leave the remaining time
 for questions.
 
-**Recording status (2026-12-13):** demo video v9 — 2:57 (177 s),
-voiceover + burned-in captions + subtitle track — is the current
-public GitHub Release (owner-approved upload 2026-12-13):
-https://github.com/Nsarosh/gaspass/releases/tag/demo-v9 (direct
-asset `gaspass-demo-v9.mp4`). It states the recording-time counts (claims
-77/77, Foundry 1,954/0/0, SDK 856/856, app 1,744/1,744; current
-SDK 884/884, app 1,905/1,905), npm
-`gaspass-sdk` v0.1.30), the op6 self-hosted-bundler proof and the
-maximal QuotaEngine quota unit, and discloses the native sponsor
-deployed (registry cap 10 gwei, locked balance was zero, organizer funding
-pending — recording-time state, historical; superseded 2026-12-13
-evening by the 205 PROS organizer lock + live native proof,
-`docs/BOUNDARY_PROOF.md` §3) with no public Atlantic bundler or
-external audit yet.
-Cite v9. The superseded v8 (2:47, 167 s, 1080p60, captioned,
-synthesized sound, no voiceover; superseded v8 asset,
-20,607,678 bytes, sha256
-`c934015e458c09511d3709df9ca3e029743947c7f5e67c134a3a9f8062ead34f`)
-and earlier releases remain valid as history only.
+**Recording status (2026-12-14):** demo video v13 — 2:51 (171 s),
+English voiceover + captions track `captions-v13.srt`, asset
+`gaspass-demo-v13.mp4` (7,912,987 bytes) — is the current public
+GitHub Release:
+https://github.com/Nsarosh/gaspass/releases/tag/demo-v13 (direct
+asset https://github.com/Nsarosh/gaspass/releases/download/demo-v13/gaspass-demo-v13.mp4).
+It shows the current royal blue + white UI as live on the hosted
+dashboard, 205 PROS locked in the SponsorRegistry for the native
+sponsor, sender delta 0 wei on the sponsored boundary and control
+runs, Judge Verify-All 17 PASS / 0 FAIL / 1 N/A (Op1, the historical
+failed UserOp), and the tamper test (+1 gwei flips exactly 3 checks
+to FAIL); it discloses no public ERC-4337 bundler on Pharos Atlantic
+yet (mock-only path labelled as such) and no external audit yet.
+Cite v13. The superseded v9 (2:57, 177 s) states recording-time
+counts (claims 77/77, Foundry 1,954/0/0, SDK 856/856, app
+1,744/1,744, npm `gaspass-sdk` v0.1.30), predates the 2026-12-13
+native funding, and remains history only — its counts are not
+current; the evaluator-flow script below is the v9-era record, kept
+unchanged, not a v13 transcript. Superseded v8 and earlier releases
+likewise remain valid as history only.
 
 **What v8 showed (HISTORICAL; recording counts current at HEAD `23c0949`).**
 Carbon Mint identity, explainable sponsor-risk indicators

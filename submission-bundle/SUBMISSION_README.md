@@ -198,7 +198,9 @@ The paymaster contract changed **0 bytes** during the expansion
   Phase 8.5.83, plus 6 final live/demo PNGs, 4 Frost Blue identity
   PNGs, and screenshot report). Currency inventory — which captures
   match the current Frost Blue UI and which are stale:
-  `docs/SCREENSHOTS.md`. Demo v9 states its recording-time counts (claims 77/77, SDK
+  `docs/SCREENSHOTS.md`. Current demo is v13 (2:51, English voiceover +
+  captions, royal blue + white UI, 205 PROS locked, Verify-All
+  17 PASS / 0 FAIL / 1 N/A); superseded v9 states its recording-time counts (claims 77/77, SDK
   856/856, app 1,744/1,744; current SDK 884/884, app 1,905/1,905,
   claims 99/99) and predates the 2026-12-13 native funding
   (historical recording); the superseded v8 recording counts
@@ -426,8 +428,14 @@ required artifacts (Git repo, README, verification scripts, tx hashes):
    Atlantic RPC default, demo toggle DEMO-labelled, stream/trust
    UNCONFIGURED, AI-screen live detector feed wired (browser read-only log scan; D2 snapshot figures remain dated), RPC failure
    NOT CONNECTED/UNKNOWN; record in `docs/HOSTED_DEMO_PLAN.md`).
-   Public repo + MIT are live and demo v9 is public (2:57/177 s, voiceover + captioned, 2026-12-13, owner-approved; states recording-time counts Foundry 1,954/0/0, SDK 856/856, app 1,744/1,744 (current SDK 884/884, app 1,905/1,905), claims 77/77, npm v0.1.30, op6 + quota unit)
-   (https://github.com/Nsarosh/gaspass/releases/tag/demo-v9 — direct asset https://github.com/Nsarosh/gaspass/releases/download/demo-v9/gaspass-demo-v9.mp4). Demo v7 and earlier are history.
+   Public repo + MIT are live and current demo v13 is public (2:51/171 s,
+   7,912,987 bytes, English voiceover + captions; current royal blue +
+   white UI, 205 PROS locked, sender delta 0 wei on boundary/control,
+   Judge Verify-All 17 PASS / 0 FAIL / 1 N/A (Op1), +1 gwei tamper flips
+   exactly 3 checks to FAIL)
+   (https://github.com/Nsarosh/gaspass/releases/tag/demo-v13 — direct asset https://github.com/Nsarosh/gaspass/releases/download/demo-v13/gaspass-demo-v13.mp4).
+   Superseded v9 (states recording-time counts claims 77/77, SDK 856/856,
+   app 1,744/1,744, npm v0.1.30; predates native funding) and earlier are history.
 4. **Owner's final go + screenshot**, then submit via
    https://forms.gle/MZh3wVj4VYKg8qb36.
 

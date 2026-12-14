@@ -133,9 +133,11 @@ FIELDS = [
      "[OWNER PLACEHOLDER — name/team, email, GitHub, Discord, Telegram "
      "as registered]", False),
     ("Demo video URL",
-     "https://github.com/Nsarosh/gaspass/releases/tag/demo-v9 "
-     "(direct asset gaspass-demo-v8.mp4; 2:47, captioned; "
-     "recording counts at 23c0949: Foundry 1,942/0/0, SDK 808/808, app 1,696/1,696; current Foundry 1,954/0/0, SDK 884/884, app 1,905/1,905)", True),
+     "https://github.com/Nsarosh/gaspass/releases/tag/demo-v13 "
+     "(direct asset gaspass-demo-v13.mp4; 2:51, 7,912,987 bytes, English "
+     "voiceover + captions; royal blue + white UI, 205 PROS locked, "
+     "Verify-All 17 PASS / 0 FAIL / 1 N/A; superseded v9 recording-time "
+     "counts are history, not current)", True),
     ("Hosted demo URL",
      "https://nsarosh.github.io/gaspass/ (read-only, LIVE Atlantic default; DEMO toggle labelled)", True),
 ]

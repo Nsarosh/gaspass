@@ -13,7 +13,7 @@ Registration/track unconfirmed. See
 `SUBMISSION_ROUTE_AND_READINESS.md` and `SUBMISSION_CHECKLIST.md`.
 The submission form has not been submitted; organizer reply received 2026-12-12 and 205 PROS organizer funding locked 2026-12-13 (lock tx 0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), live native boundary+control proof sender delta 0, locked 204.999772581 PROS. The public repo
 (https://github.com/Nsarosh/gaspass, `main`, MIT), hosted read-only
-demo (https://nsarosh.github.io/gaspass/), demo v9 (2:57/177 s, voiceover + captioned)
+demo (https://nsarosh.github.io/gaspass/), demo v13 (2:51/171 s, English voiceover + captions)
 and npm `gaspass-sdk` v0.1.31 are live (owner-approved). Current
 counts: Foundry 1,954/0/0, SDK 884/884, app 1,905/1,905, detector420/420, intelligence 59/59, monitor 72/72, claims 99/99 (20 claims).
 
@@ -103,9 +103,9 @@ as a parity-only policy ledger; Gap 4 registration-ready native
 sponsor undeployed/organizer-gated. R-23 CLOSED on the R-23 closure
 unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed
 on old units (streams OFF), residual on legacy/unlatched units.
-Bundle: 142 files (see MANIFEST.md). Demo v8 (2:47, 167 s) is the
-current demo: https://github.com/Nsarosh/gaspass/releases/tag/demo-v9
+Bundle: 142 files (see MANIFEST.md). Demo v13 (2:51, 171 s) is the
+current demo: https://github.com/Nsarosh/gaspass/releases/tag/demo-v13
 (direct asset
-https://github.com/Nsarosh/gaspass/releases/download/demo-v9/gaspass-demo-v9.mp4);
-its recording counts are disclosed as recording-time counts in
-`docs/DEMO_SCRIPT.md`, never as current.
+https://github.com/Nsarosh/gaspass/releases/download/demo-v13/gaspass-demo-v13.mp4);
+superseded demo v9 and earlier are history, their counts disclosed as
+recording-time counts in `docs/DEMO_SCRIPT.md`, never as current.

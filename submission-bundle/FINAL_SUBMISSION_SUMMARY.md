@@ -1,7 +1,7 @@
 # GasPass — Final Submission Summary (Phase 8.5.89 Session 4; repo/LICENSE updated Phase 8.5.91 Session 6)
 
 
-**Track 1 native sponsorship funded + live-proven (2026-12-13):** organizer locked 205 PROS (lock tx `0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`, block 34,574,573, from `0xad03fe9b8b61a5b8a840f092e993370e214cec6b`); grant tx `0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740`; boundary A `run(0)` type-0x53 status 0 tx `0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`; control B `run(1)` status 1 tx `0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`; sender delta 0 wei both; locked now 204.999772581 PROS, cap 10 gwei, budgets 0. Evidence `evidence/native-sponsor-live/RESULT.md`. Demo v9 predates this (historical recording).
+**Track 1 native sponsorship funded + live-proven (2026-12-13):** organizer locked 205 PROS (lock tx `0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`, block 34,574,573, from `0xad03fe9b8b61a5b8a840f092e993370e214cec6b`); grant tx `0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740`; boundary A `run(0)` type-0x53 status 0 tx `0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`; control B `run(1)` status 1 tx `0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`; sender delta 0 wei both; locked now 204.999772581 PROS, cap 10 gwei, budgets 0. Evidence `evidence/native-sponsor-live/RESULT.md`. Demo v9 predates this (historical recording); the current demo is v13 (below).
 
 **Status: route known, not submitted; binding deadline confirmed.**
 Owner confirmed 2026-12-11 ~19:55 Asia/Dhaka: final submission **Sat
@@ -165,11 +165,14 @@ tx hashes (`SUBMISSION_ROUTE_AND_READINESS.md`).
 2. Differentiation delivered: policy simulation, receipt-reconciliation
    verifier, quota explainability, judge-first README/architecture/
    quickstart/demo script. Repo (public) + LICENSE (MIT) are now
-   owner-approved; demo video v9 published as a GitHub Release asset
-   (demo-v9, 2:57/177 s, voiceover + captioned, owner-approved upload
-   2026-12-13; states recording-time counts Foundry 1,954, SDK 856, app 1,744 (current SDK 884, app 1,905)
-   1,744, claims 77/77, npm v0.1.30, op6 + quota unit; superseded v8
-   recording counts at `23c0949` are history); hosted demo deployed 2026-12-11 (owner-approved) at   https://nsarosh.github.io/gaspass/ — read-only GitHub Pages
+   owner-approved; current demo video v13 published as a GitHub Release
+   asset (demo-v13, 2:51/171 s, 7,912,987 bytes, English voiceover +
+   captions; current royal blue + white UI, 205 PROS locked, sender
+   delta 0 wei on boundary/control, Judge Verify-All 17 PASS / 0 FAIL /
+   1 N/A (Op1), +1 gwei tamper flips exactly 3 checks to FAIL;
+   superseded v9 states recording-time counts claims 77/77, SDK 856,
+   app 1,744, npm v0.1.30 and predates native funding — history, not
+   current); hosted demo deployed 2026-12-11 (owner-approved) at   https://nsarosh.github.io/gaspass/ — read-only GitHub Pages
    dashboard, LIVE read-only Atlantic RPC default (LIVE only where
    actually read; RPC failure NOT CONNECTED/UNKNOWN, never fake
    live); demo/sample toggle DEMO-labelled; stream/trust
@@ -177,10 +180,10 @@ tx hashes (`SUBMISSION_ROUTE_AND_READINESS.md`).
    closure unit; no TrustRegistry); AI screen scans live Atlantic
    events in-browser (bounded window; D2 snapshot figures dated); not a live-health guarantee.
 3. Approved push executed and verified 2026-12-11 (Session 8):
-   https://github.com/Nsarosh/gaspass. Demo video v9 published
-   2026-12-13 (owner-approved): https://github.com/Nsarosh/gaspass/releases/tag/demo-v9
-   (direct asset https://github.com/Nsarosh/gaspass/releases/download/demo-v9/gaspass-demo-v9.mp4;
-   v8 and earlier remain as history).
+   https://github.com/Nsarosh/gaspass. Current demo video v13:
+   https://github.com/Nsarosh/gaspass/releases/tag/demo-v13
+   (direct asset https://github.com/Nsarosh/gaspass/releases/download/demo-v13/gaspass-demo-v13.mp4,
+   2:51, 7,912,987 bytes; superseded v9 and earlier remain as history).
    Hosted demo live 2026-12-11 (owner-approved):
    https://nsarosh.github.io/gaspass/ (read-only, LIVE read-only default).
    Owner decisions remaining: form team/contact details.
