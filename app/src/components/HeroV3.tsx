@@ -8,7 +8,60 @@
  * claimed. The operational dashboard (lookup, verdict, KPIs)
  * follows immediately below, unchanged.
  */
+import { useEffect, useRef, useState } from 'react';
 import gaspassWordmark from '../assets/gaspass-wordmark.png';
+
+/** CountUp (visual P1) — counts a proof-strip figure up once when it
+ * first scrolls into view. The final value is what assistive tech
+ * hears (aria-label on the wrapper, animated digits aria-hidden),
+ * and prefers-reduced-motion (or no IntersectionObserver) shows the
+ * final value immediately with no animation at all. */
+function CountUp({ value, suffix }: { value: number; suffix?: string }) {
+  const [shown, setShown] = useState(0);
+  const ref = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (
+      el === null ||
+      typeof IntersectionObserver === 'undefined' ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      setShown(value);
+      return;
+    }
+    let raf = 0;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        io.disconnect();
+        const start = performance.now();
+        const tick = (now: number) => {
+          const t = Math.min(1, (now - start) / 900);
+          setShown(Math.round(value * (1 - (1 - t) ** 3)));
+          if (t < 1) raf = requestAnimationFrame(tick);
+        };
+        raf = requestAnimationFrame(tick);
+      },
+      { threshold: 0.4 },
+    );
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      cancelAnimationFrame(raf);
+    };
+  }, [value]);
+
+  const final = `${value.toLocaleString('en-US')}${suffix ?? ''}`;
+  return (
+    <span ref={ref} role="img" aria-label={final}>
+      <span aria-hidden="true">
+        {shown.toLocaleString('en-US')}
+        {suffix ? <span>{suffix}</span> : null}
+      </span>
+    </span>
+  );
+}
 
 export function HeroV3() {
   return (
@@ -102,10 +155,37 @@ export function HeroV3() {
               <rect x="452" y="92" width="36" height="36" rx="8" style={{ fill: 'var(--v3-hero-panel)', stroke: 'var(--v3-iso-chip)' }} transform="rotate(45 470 110)" />
             </svg>
 
-            <div className="v3-proof-card">
+            {/* HeroReceipt (visual P1): the same dated boundary/control
+                record, presented as the sender's gas receipt. Before /
+                After carry no invented balance — the measured fact is
+                the delta, so the receipt says "unchanged" and puts the
+                struck-through gas fee at 0 wei. HISTORICAL scope is
+                unchanged; this is not a live balance. */}
+            <div className="v3-proof-card hero-receipt">
               <h2>
-                Transaction proof <span className="v3-tag">HISTORICAL</span>
+                Sender gas receipt <span className="v3-tag">HISTORICAL</span>
               </h2>
+              <p className="receipt-scope">Boundary + control · dated record, not a live balance</p>
+              <dl className="receipt-rows">
+                <div className="receipt-row">
+                  <dt>Before</dt>
+                  <dd>sender balance</dd>
+                </div>
+                <div className="receipt-row">
+                  <dt>Gas paid by sender</dt>
+                  <dd>
+                    <s>gas fee</s> <strong>0 wei</strong>
+                  </dd>
+                </div>
+                <div className="receipt-row">
+                  <dt>After</dt>
+                  <dd>sender balance — unchanged</dd>
+                </div>
+                <div className="receipt-row receipt-total">
+                  <dt>Delta</dt>
+                  <dd>0 wei</dd>
+                </div>
+              </dl>
               <div className="v3-tx">
                 <div>
                   <b>Boundary run(0)</b>
@@ -139,19 +219,19 @@ export function HeroV3() {
         <div className="v3-proof">
           <ul>
             <li>
-              <p className="v3-v">99<span>/99</span></p>
+              <p className="v3-v"><CountUp value={99} suffix="/99" /></p>
               <p className="v3-l">machine-checked claims</p>
             </li>
             <li>
-              <p className="v3-v">18</p>
+              <p className="v3-v"><CountUp value={18} /></p>
               <p className="v3-l">Verify-All checks in-browser (17 pass, 1 N/A)</p>
             </li>
             <li>
-              <p className="v3-v">884</p>
+              <p className="v3-v"><CountUp value={884} /></p>
               <p className="v3-l">SDK tests passing</p>
             </li>
             <li>
-              <p className="v3-v">1,954</p>
+              <p className="v3-v"><CountUp value={1954} /></p>
               <p className="v3-l">Foundry contract tests passing</p>
             </li>
           </ul>

@@ -41,8 +41,15 @@ export function VerifyAllPanel() {
   const [result, setResult] = useState<VerifyAllResult | null>(null);
   const [tamper, setTamper] = useState(false);
   const [filter, setFilter] = useState<VerifyFilter>('all');
+  // Visual P1: each run bumps this so the check-by-check reveal
+  // replays per run (row keys carry it). Visual only — every row is
+  // in the DOM immediately; reduced-motion shows them all at once.
+  const [runCount, setRunCount] = useState(0);
 
-  const run = (nextTamper: boolean) => setResult(runVerifyAll({ tamper: nextTamper }));
+  const run = (nextTamper: boolean) => {
+    setResult(runVerifyAll({ tamper: nextTamper }));
+    setRunCount((n) => n + 1);
+  };
   const toggleTamper = (next: boolean) => {
     setTamper(next);
     if (result !== null) run(next);
@@ -146,8 +153,12 @@ export function VerifyAllPanel() {
                   </tr>
                 </thead>
                 <tbody>
-                  {visible.map((c) => (
-                    <tr key={c.id}>
+                  {visible.map((c, i) => (
+                    <tr
+                      key={`${runCount}-${c.id}`}
+                      className="verify-all-row"
+                      style={{ animationDelay: `${Math.min(i, 17) * 55}ms` }}
+                    >
                       <td className="cell-wrap">
                         <strong>{c.label}</strong>
                         <div className="muted text-12">{c.detail}</div>

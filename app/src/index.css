@@ -4966,3 +4966,97 @@ table.data .badge.premium-status{white-space:normal;text-align:center;line-heigh
   .query-summary .btn{min-height:40px}
 }
 @media(forced-colors:active){.banner-more-inline summary{color:CanvasText}}
+
+/* ---------- visual P1: HeroReceipt + motion (S1, 2026-12-14) ----------
+   Presentation only. The receipt restates the same dated HISTORICAL
+   boundary/control record (sender delta 0); no balance is invented —
+   Before/After say "unchanged" because the delta is the measured
+   fact. Flow highlight, arrow pulse, Verify-All row reveal and
+   proof-strip count-up are visual sequencing only: content is in
+   the DOM immediately, and prefers-reduced-motion turns every
+   animation below off (count-up also checks it in JS). */
+.v3-visual{min-height:620px}
+.v3-iso{height:52%}
+.hero-receipt{right:6px;width:min(25rem,92%);transform:rotate(-1.1deg);transform-origin:50% 60%;
+  transition:transform .35s ease;animation:receipt-in .7s ease-out backwards}
+.hero-receipt:hover,.hero-receipt:focus-within{transform:rotate(0deg)}
+@keyframes receipt-in{from{opacity:0;transform:translateY(14px) rotate(-2.4deg)}to{opacity:1;transform:rotate(-1.1deg)}}
+.hero-receipt::before{content:"";position:absolute;top:0;left:14px;right:14px;height:0;
+  border-top:2px dashed var(--v3-hero-line)}
+.receipt-scope{margin:.35rem 0 0;font-size:.78rem;color:var(--v3-hero-muted)}
+.receipt-rows{margin:.55rem 0 0;font-family:var(--font-mono);font-size:.86rem;font-variant-numeric:tabular-nums}
+.receipt-row{display:flex;align-items:baseline;gap:.6rem;padding:.22rem 0}
+.receipt-row dt{flex:1;color:var(--v3-hero-soft);border-bottom:1px dotted var(--v3-hero-line);padding-bottom:2px}
+.receipt-row dd{margin:0;text-align:right;color:var(--v3-hero-ink);white-space:nowrap}
+.receipt-row dd s{color:var(--v3-hero-muted)}
+.receipt-row dd strong{color:var(--v3-hero-blue)}
+.receipt-total{margin-top:.35rem;padding-top:.55rem;border-top:2px dashed var(--v3-hero-line)}
+.receipt-total dt{border-bottom:0;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--v3-hero-ink)}
+.receipt-total dd{font-size:1.25rem;font-weight:800;color:var(--v3-hero-blue)}
+.hero-receipt{padding:1rem 1.1rem}
+.hero-receipt .v3-tx{padding:.45rem 0}
+.hero-receipt .v3-tx>div:first-child small{display:inline;margin-left:.45rem}
+.hero-receipt .v3-meter{margin-top:.55rem}
+.hero-receipt .v3-meter-label{font-size:.68rem;gap:.5rem}
+@media(max-width:1020px){.v3-visual{min-height:580px}}
+@media(max-width:640px){
+  .v3-visual{min-height:700px}
+  .v3-iso{height:38%}
+  .hero-receipt{left:4px;right:4px;width:auto;transform:rotate(-.6deg)}
+  .receipt-row dd{white-space:normal}
+}
+/* Flow diagram: sequential highlight + arrow pulse, one step at a
+   time left-to-right (top-to-bottom on mobile). Shadow/border only —
+   no layout shift. Pauses while the reader hovers or tabs through. */
+.gp-flow-step{animation:gp-flow-highlight 6.4s ease-in-out infinite}
+.gp-flow-step:nth-child(2){animation-delay:1.6s}
+.gp-flow-step:nth-child(3){animation-delay:3.2s}
+.gp-flow-step:nth-child(4){animation-delay:4.8s}
+@keyframes gp-flow-highlight{
+  0%,100%{box-shadow:none;border-color:var(--border)}
+  6%,19%{box-shadow:0 0 0 2px var(--brand);border-color:var(--brand)}
+  27%{box-shadow:none;border-color:var(--border)}
+}
+.gp-flow-step.is-result{animation-name:gp-flow-highlight-result}
+@keyframes gp-flow-highlight-result{
+  0%,100%{box-shadow:none}
+  6%,19%{box-shadow:0 0 0 3px var(--brand)}
+  27%{box-shadow:none}
+}
+.gp-flow-step:not(:last-child)::after{animation:gp-arrow-pulse 6.4s ease-in-out infinite}
+.gp-flow-step:nth-child(2)::after{animation-delay:1.6s}
+.gp-flow-step:nth-child(3)::after{animation-delay:3.2s}
+@keyframes gp-arrow-pulse{
+  0%,100%{opacity:.35;transform:translateY(-50%) translateX(0)}
+  10%,20%{opacity:1;transform:translateY(-50%) translateX(3px)}
+  30%{opacity:.35;transform:translateY(-50%) translateX(0)}
+}
+@media(max-width:900px){
+  .gp-flow-step:nth-child(2)::after{animation-name:gp-arrow-pulse-down}
+}
+@media(max-width:640px){
+  .gp-flow-step:not(:last-child)::after{animation-name:gp-arrow-pulse-down}
+}
+@keyframes gp-arrow-pulse-down{
+  0%,100%{opacity:.35;transform:translateX(-50%) translateY(0)}
+  10%,20%{opacity:1;transform:translateX(-50%) translateY(3px)}
+  30%{opacity:.35;transform:translateX(-50%) translateY(0)}
+}
+.gp-flow:hover .gp-flow-step,.gp-flow:focus-within .gp-flow-step,
+.gp-flow:hover .gp-flow-step::after,.gp-flow:focus-within .gp-flow-step::after{animation-play-state:paused}
+/* Verify-All: check-by-check reveal per run (stagger set inline,
+   capped in the panel). Rows exist immediately for assistive tech;
+   this only fades them in for sighted readers. */
+.verify-all-row{animation:verify-row-in .45s ease-out backwards}
+@keyframes verify-row-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){
+  .hero-receipt{animation:none;transition:none}
+  .gp-flow-step,.gp-flow-step:not(:last-child)::after{animation:none}
+  .gp-flow-step:not(:last-child)::after{opacity:1}
+  .verify-all-row{animation:none}
+}
+@media(forced-colors:active){
+  .hero-receipt{border:1px solid CanvasText}
+  .receipt-total{border-top:2px dashed CanvasText}
+  .gp-flow-step{animation:none}
+}
