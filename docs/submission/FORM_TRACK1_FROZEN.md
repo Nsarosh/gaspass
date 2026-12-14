@@ -81,7 +81,7 @@ Repository / demo / hosted:
 
 ```
 https://github.com/Nsarosh/gaspass
-Demo video: https://github.com/Nsarosh/gaspass/releases/tag/demo-v9 (2:57, voiceover + captioned; states recording-time counts (SDK 856/856, app 1,744/1,744; current SDK 866/866, app 1,860/1,860), op6 + quota unit)
+Demo video: https://github.com/Nsarosh/gaspass/releases/tag/demo-v9 (2:57, voiceover + captioned; states recording-time counts (SDK 856/856, app 1,744/1,744; current SDK 866/866, app 1,900/1,900), op6 + quota unit)
 Hosted demo (read-only, live Atlantic reads): https://nsarosh.github.io/gaspass/
 npm: npm install gaspass-sdk (v0.1.30); preflight CLI: npx gaspass-sdk
 Chain: Pharos Atlantic testnet, chain ID 688689
@@ -98,7 +98,7 @@ ChallengeSponsor control B run(1): tx 0xd1b3209f3ca1c4677b61d6cc8f5b57f33e250890
 Zero-spend checks: reserve == remaining quota approves (Decision 0); +1 wei rejects (Decision 9); gasLimit 300,001 rejects (Decision 8); zero quota rejects (Decision 9)
 op4/op5 real target calls, I1 wei-exact: tx 0x78f75f252e4755a6522b76d886cc01cc607c78bb0ee3f842835767872e4dd168 / 0x1e3ae6335bba1d4551dab2b80c42454fd3c2691dfa3c39d0f70fb083c7a7a6d1
 op6 self-hosted bundler (2026-12-13): bundle tx 0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c, sender spent 0; no public Atlantic bundler
-Counts: Foundry 1,954/0/0, SDK 866/866, app 1,860/1,860, detector 420/420, intelligence 59/59, monitor 72/72. Verify: ./judge-repro.sh (Node >= 20.19); one-page map docs/EVIDENCE_MAP.md; limits docs/LIMITATIONS.md
+Counts: Foundry 1,954/0/0, SDK 866/866, app 1,900/1,900, detector 420/420, intelligence 59/59, monitor 72/72. Verify: ./judge-repro.sh (Node >= 20.19); one-page map docs/EVIDENCE_MAP.md; limits docs/LIMITATIONS.md
 ```
 
 Limitations (short):
