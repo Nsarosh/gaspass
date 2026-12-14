@@ -211,12 +211,15 @@ STALE = [
     "6 jobs:",                     # ditto, list form
     "6 jobs incl",                 # ditto, clone-smoke form
     "866/866",                     # SDK is 884/884 (azfix preflight/example +18, 2026-12-14)
-    "1,900/1,900",                 # app is 1,958/1,958 (countsync recount, 2026-12-14)
-    "SDK 866 / app 1,900 are",     # current headline is SDK 884 / app 1,958 (countsync recount)
-    "docs now cite 1,900",         # docs cite 1,958 (countsync recount)
-    "1,905/1,905",                 # app is 1,958/1,958 (countsync recount +53, 2026-12-14); plain 1,905 stays legitimate as labelled history
-    "SDK 884 / app 1,905 are",     # current headline is SDK 884 / app 1,958 (countsync recount)
-    "docs now cite 1,905",         # docs cite 1,958 (countsync recount)
+    "1,900/1,900",                 # app is 1,996/1,996 (merge recount, 2026-12-14)
+    "SDK 866 / app 1,900 are",     # current headline is SDK 884 / app 1,996 (merge recount)
+    "docs now cite 1,900",         # docs cite 1,996 (merge recount)
+    "1,905/1,905",                 # app is 1,996/1,996 (merge recount, 2026-12-14); plain 1,905 stays legitimate as labelled history
+    "SDK 884 / app 1,905 are",     # current headline is SDK 884 / app 1,996 (merge recount)
+    "docs now cite 1,905",         # docs cite 1,996 (merge recount)
+    "1,958/1,958",                 # app is 1,996/1,996 (reservation +33, topology/analytics +5, 2026-12-14); plain 1,958 stays legitimate as labelled recount history
+    "SDK 884 / app 1,958 are",     # current headline is SDK 884 / app 1,996 (merge recount)
+    "docs now cite 1,958",         # docs cite 1,996 (merge recount)
     "884/884** (2026-12-13 manual-review",  # SDK 884 is 2026-12-14 azfix (866+18); manual-review was 866
     "boundary A reserved 0.00015 PROS (150,000 × 1 gwei) yet the vault was charged exactly the 34,233",  # ambiguous: 34,233 is ChallengeSponsor kata §1, Track 1 §3 settled 113,693/113,726
     "demo v8 status",              # docs index: current demo is v13 (stale-s2 audit)

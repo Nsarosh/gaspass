@@ -24,7 +24,7 @@ index with an offline verifier: `evidence/claims.json` +
 `node scripts/verify-claims.mjs`.
 
 Counts on this page: SDK **884/884** (48 files, `npm --prefix sdk test`,
-exit 0), dashboard app **1,958/1,958** (sum of the 33 suites in
+exit 0), dashboard app **1,996/1,996** (sum of the 34 suites in
 `npm --prefix app test`, exit 0 — see the recount note in §6), Foundry
 **1,954/0/0** as recorded in `README.md` / `SUBMISSION_README.md`
 (re-run: `forge test`, see §5).
@@ -224,7 +224,7 @@ forge build
 forge test                       # Foundry 1,954 passed / 0 failed / 0 skipped
 npm --prefix sdk test            # SDK 884/884 (48 files)
 npm --prefix sdk run typecheck && npm --prefix sdk run typecheck:examples
-npm --prefix app test            # app 1,958/1,958 (33 suites)
+npm --prefix app test            # app 1,996/1,996 (34 suites)
 python3 -m unittest discover -s detector/tests            # 420
 python3 -m unittest discover -s detector/intelligence/tests  # 59
 python3 -m unittest discover -s detector/monitor/tests       # 72
@@ -236,14 +236,21 @@ from an RPC you trust — reconciliation proves the supplied evidence
 is mutually consistent, not that a supplied receipt is genuine
 (`sdk/RECONCILE.md`).
 
-## 6. Count recount note (app 1,958, SDK 884, intelligence 59, monitor 72)
+## 6. Count recount note (app 1,996, SDK 884, intelligence 59, monitor 72)
+
+Reservation Monitor + topology/analytics merge recount (2026-12-14):
+app **1,996** (34 suites) = 1,958 + 33 new reservationLive checks
+(new 34th suite, bounded-window live Reservation Monitor) + 5
+topology-matrix / analytics-UNKNOWN checks in analyticsS1
+(32 -> 37). SDK 884 / app 1,996 are the current headline counts.
+The dated recount steps below are history and are not rewritten.
 
 Countsync recount (2026-12-14): app **1,958** (33 suites) =
 1,905 + 53 checks added since the azfix recount below (polish +
 bughunt shell/console/mobile suites' checks; the uxRound5
 bundle-budget pin moved 169k -> 171k with the measured budget raise
-at `aff94f0`, so the battery is 1,958/1,958). SDK 884 / app 1,958
-are the current headline counts.
+at `aff94f0`, so the battery was 1,958). SDK 884 / app 1,958
+were the then-current headline counts.
 
 Azfix integration recount (2026-12-14, exit 0): SDK **884**
 (48 files) = 866 + 13 preflight allowlist/tx-data/proof-bundle tests

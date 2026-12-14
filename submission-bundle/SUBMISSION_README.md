@@ -211,8 +211,8 @@ The paymaster contract changed **0 bytes** during the expansion
   unavailable reason — unavailable renders "—" plus reason, never 0;
   sample data visually distinct). Source:
   `app/docs/UIUX_TRUST_OVERHAUL_REPORT.md`, `app/src/trust.ts`.
-- App test battery **1,958/1,958** current (33 suites, 2026-12-14
-  countsync recount (1,905 + 53); recount arithmetic in
+- App test battery **1,996/1,996** current (34 suites, 2026-12-14
+  merge recount (1,958 + 33 + 5); recount arithmetic in
   `SUBMISSION_PROOF.md` §6; typecheck and production build exit 0).
 - **WCAG 2.2 AA PASS** on contrast recomputation
   (`docs/archive/ACCESSIBILITY_REPORT.md`); no screen-reader session has been run
@@ -224,7 +224,7 @@ The paymaster contract changed **0 bytes** during the expansion
   `docs/SCREENSHOTS.md`. Current demo is v13 (2:51, English voiceover +
   captions, royal blue + white UI, 205 PROS locked, Verify-All
   17 PASS / 0 FAIL / 1 N/A); superseded v9 states its recording-time counts (claims 77/77, SDK
-  856/856, app 1,744/1,744; current SDK 884/884, app 1,958/1,958,
+  856/856, app 1,744/1,744; current SDK 884/884, app 1,996/1,996,
   claims 99/99) and predates the 2026-12-13 native funding
   (historical recording); the superseded v8 recording counts
   (1,942/808/1,696 at `23c0949`) are likewise recording-time, not
@@ -330,7 +330,7 @@ Foundry/detector labelled by measurement commit)
   suite 83/85 with 2 expected-fail findings remaining (unshipped
   fallback events F3, mid-plan divergence F7 — see
   `detector/tests_adversarial/README.md`).
-- **App: 1,958/1,958** (33 suites; recount in `SUBMISSION_PROOF.md` §6),  typecheck exit 0, build exit 0;
+- **App: 1,996/1,996** (34 suites; recount in `SUBMISSION_PROOF.md` §6),  typecheck exit 0, build exit 0;
   **WCAG 2.2 AA** on contrast recomputation.
 - Compiled sizes (Round 8, `scripts/check-contract-sizes.mjs` gate):
   paymaster 24,281 B (margin 295 B), library 24,498 B (margin 78 B),

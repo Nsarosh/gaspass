@@ -19,7 +19,7 @@ BORDER = (212, 216, 226)
 STATS = [
     ("1,954/0/0", "Foundry"),
     ("884/884", "SDK"),
-    ("1,958/1,958", "App"),
+    ("1,996/1,996", "App"),
     ("420/420", "Detector"),
 ]
 SUBLINE = "npm: gaspass-sdk v0.1.31  -  6 live UserOps (op1-op6), I1 wei-exact"

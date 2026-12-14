@@ -1,5 +1,29 @@
 # CHANGELOG — GasPass
 
+## Reservation Monitor + topology/analytics merge (2026-12-14, base `211bc07`)
+
+- Merged `feature-audit-broken-partial` (`c2a5a5f`): live Reservation
+  Monitor bounded-window read — discovers the wired
+  SponsorshipReservation via `paymaster.reservation()`, scans a bounded
+  recent `ReservationCreated` window (chunked, policy-indexed), reads
+  each record back via `getReservation`, and labels coverage via
+  `PagedList.coverageNote` so the window is never read as full history;
+  zero reservation pointer stays honestly unavailable;
+  malformed/foreign logs or records fail closed. +33 app checks (new
+  `reservationLive` suite).
+- Merged `s2-topology-analytics-unknown` (`dd79173`): topology
+  protection matrix (all six units, fragmentation stated plainly, no
+  unified-deployment claim, present-day balances/wiring UNKNOWN) on
+  Security Center + Analytics UNKNOWN UX (unavailable series/values
+  render UNKNOWN, never zero or a bare dash). +5 analyticsS1 checks
+  (32 -> 37).
+- App headline count synced **1,958 -> 1,996/1,996** (34 suites;
+  1,958 + 33 + 5) across README, judge docs, form draft + frozen
+  forms, claims pins, verify-claims, doc-claims stale tokens, social
+  preview and submission-bundle mirrors; historical labelled counts
+  unchanged. No wallet tx/form submit/email/npm publish/contract
+  deploy in this pass.
+
 ## Capital framing + count/link sync S2 (2026-12-14, base `b5bada4`)
 
 - Capital framing + count/link sync S2 (2026-12-14, base `b5bada4`, branch `s2-capital-count-sync`): canonical locked-is-not-spent paragraph (proof spent 0.000227419 PROS, 204.999772581 PROS returns to Event Treasury after judging, reserve `gasLimit × maxFeePerGas` vs settlement `gasUsed × fee`, 205 PROS not more capital-efficient per transaction ~68,333 vs ~75,000 max-size reserves) added where missing (FINAL_SUBMISSION_SUMMARY, SUBMISSION_PROOF, EVALUATOR_CHECKLIST, Overview native-sponsor card); README/FAQ reserve bullet disambiguated (34,233-gas fee = ChallengeSponsor kata §1; Track 1 own sponsor §3 settled 113,693/113,726-gas fees); stale SDK recount label fixed (884/884 is 2026-12-14 azfix 866+18, not 2026-12-13 manual-review); feature-ui FAQ/EVALUATOR_CHECKLIST mirrors re-synced byte-identical; manifest duplicate stale rows dropped (147 -> 141 rows, 142 files total) and all rows regenerated from disk; doc-claims gate bans the stale label + ambiguous boundary form. Counts unchanged: app 1,958/1,958 (33 suites), SDK 884/884, Foundry 1,954, claims 99/99, demo v13, npm gaspass-sdk v0.1.31; historical labelled counts untouched. No form submit/email/wallet/tx/npm publish/deploy.
