@@ -146,7 +146,7 @@ export function EventHeatmap({
               ? 'var(--bg-subtle)'
               : c.severity === 'critical' && !c.mixed
                 ? `color-mix(in srgb, var(--danger) ${pct}%, transparent)`
-                : `color-mix(in srgb, var(--brand) ${pct}%, transparent)`;
+                : `color-mix(in srgb, var(--chart-blue) ${pct}%, transparent)`;
           return (
             <div
               key={c.label}
@@ -160,7 +160,7 @@ export function EventHeatmap({
                 border: c.mixed
                   ? '2px solid var(--danger)'
                   : i === lastActive && c.count > 0
-                    ? '1px solid var(--brand)'
+                    ? '1px solid var(--chart-blue)'
                     : '1px solid var(--border)',
                 fontWeight: c.count > 0 ? 700 : 400,
                 color: c.count === 0 ? 'var(--text-muted)' : 'var(--text)',
@@ -193,7 +193,7 @@ export function EventHeatmap({
       )}
       <div className="chart-legend" style={{ marginTop: 10 }}>
         <span><i style={{ background: 'var(--bg-subtle)', border: '1px solid var(--border)' }} />0 events observed</span>
-        <span><i style={{ background: 'var(--brand)' }} />successful UserOp(s)</span>
+        <span><i style={{ background: 'var(--chart-blue)' }} />successful UserOp(s)</span>
         <span><i style={{ background: 'transparent', border: '2px solid var(--danger)' }} />bucket also contains a reverted bundle tx</span>
         <span className="muted">
           {formatChartNumber(total)} event(s) in {formatChartNumber(cells.length)} buckets · number in cell = events ·
@@ -263,8 +263,8 @@ export function ReconciliationPanel({
                       className="dv-strip-row"
                       ariaLabel={`Settled split for ${r.id}`}
                       segments={[
-                        { label: 'Realised', value: Number(r.realisedGwei), color: 'var(--brand)', detail: formatGwei(r.realisedGwei) },
-                        { label: 'Unspent reserve', value: Number(r.unspentGwei), color: 'var(--text-muted)', detail: formatGwei(r.unspentGwei) },
+                        { label: 'Realised', value: Number(r.realisedGwei), color: 'var(--chart-navy)', detail: formatGwei(r.realisedGwei) },
+                        { label: 'Unspent reserve', value: Number(r.unspentGwei), color: 'var(--chart-slate)', detail: formatGwei(r.unspentGwei) },
                       ]}
                     />
                   ) : null}
@@ -448,9 +448,9 @@ export function CostComparisonChart({ ops, provenance }: { ops: CostComparisonOp
   const padT = 26;
   const bar = (v: number) => Math.max(2, ((h - padB - padT) * v) / max);
   const series = [
-    { key: 'worst', label: 'Worst-case reservation', color: 'var(--warning)' },
-    { key: 'settled', label: 'Settled cost', color: 'var(--brand)' },
-    { key: 'realised', label: 'Realised cost', color: 'var(--success)' },
+    { key: 'worst', label: 'Worst-case reservation', color: 'var(--chart-orange)' },
+    { key: 'settled', label: 'Settled cost', color: 'var(--chart-navy)' },
+    { key: 'realised', label: 'Realised cost', color: 'var(--chart-blue)' },
   ] as const;
   const exact = (v: number | null) => (v === null ? 'n/a' : `${v.toLocaleString('en-US')} Gwei`);
   return (
@@ -458,7 +458,7 @@ export function CostComparisonChart({ ops, provenance }: { ops: CostComparisonOp
       <svg width="100%" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`Worst-case reservation vs settled vs realised cost per operation, in Gwei. ${ops.map((o) => `${o.label}${o.outcome === 'failed' ? ' failed, no settlement' : ''}: reserved ${exact(o.worstCaseGwei)}, settled ${exact(o.settledGwei)}, realised ${exact(o.realisedGwei)}`).join('; ')}`} style={{ display: 'block' }}>
         <defs>
           <pattern id="gp-failed-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-            <rect width="6" height="6" fill="var(--warning)" opacity="0.25" />
+            <rect width="6" height="6" fill="var(--chart-orange)" opacity="0.25" />
             <line x1="0" y1="0" x2="0" y2="6" stroke="var(--danger)" strokeWidth="2" />
           </pattern>
         </defs>
@@ -615,9 +615,9 @@ export function SettledCostSplit({
       >
         <div
           title={`Realised cost: ${fmt(realisedGwei)} (${realisedPct.toFixed(1)}% of settled)`}
-          style={{ width: `${realisedPct}%`, background: 'var(--brand)', display: 'flex', alignItems: 'center', paddingLeft: 12, minWidth: 0 }}
+          style={{ width: `${realisedPct}%`, background: 'var(--chart-navy)', display: 'flex', alignItems: 'center', paddingLeft: 12, minWidth: 0 }}
         >
-          <span style={{ color: 'var(--on-brand)', fontWeight: 700, fontSize: 15, whiteSpace: 'nowrap' }}>
+          <span style={{ color: 'var(--v3-on-navy)', fontWeight: 700, fontSize: 15, whiteSpace: 'nowrap' }}>
             {realisedPct.toFixed(1)}%
           </span>
         </div>
@@ -633,7 +633,7 @@ export function SettledCostSplit({
       <dl style={{ margin: '14px 0 0', display: 'grid', gap: 10 }}>
         <div className="row-flex" style={{ justifyContent: 'space-between', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
           <dt style={{ fontSize: 13.5, flex: '1 1 180px', minWidth: 0 }}>
-            <span aria-hidden="true" style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 2, background: 'var(--brand)', marginRight: 8 }} />
+            <span aria-hidden="true" style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 2, background: 'var(--chart-navy)', marginRight: 8 }} />
             <strong>Realised cost</strong> <span className="muted">— what execution actually consumed</span>
           </dt>
           <dd className="num" style={{ margin: 0, fontWeight: 650, flex: 'none' }}>{fmt(realisedGwei)}</dd>

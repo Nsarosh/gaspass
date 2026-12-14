@@ -74,6 +74,11 @@
  * additive on merge. Stylesheet 33,500 -> 36,000, initial
  * 160,000 -> 162,500.
  *
+ * Stylesheet raised 2026-12-14 (v3full S2 page layer, measured
+ * stylesheet 38,868 B, initial 168,724 B gzip): navy/blue/orange
+ * tokens + cards/tables/charts/badges/page-head consistency across
+ * all 17 routes. Stylesheet 38,500 -> 39,200; initial unchanged.
+ *
  * Budgets raised 2026-12-14 (owner-approved v3 light editorial navy
  * hero + new logo, measured index 60,649 B, stylesheet 37,438 B,
  * initial 167,256 B gzip): hero component/CSS on the eager Overview
@@ -98,7 +103,7 @@ const assetsDir = join(distDir, 'assets');
 const BUDGETS = [
   { label: 'index chunk', pattern: /^index-.*\.js$/, gzipMax: 61_500 },
   { label: 'vendor chunk', pattern: /^vendor-.*\.js$/, gzipMax: 76_000 },
-  { label: 'stylesheet', pattern: /^index-.*\.css$/, gzipMax: 38_500 },
+  { label: 'stylesheet', pattern: /^index-.*\.css$/, gzipMax: 39_200 },
 ];
 const INITIAL_GZIP_MAX = 169_000;
 

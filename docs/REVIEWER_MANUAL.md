@@ -120,7 +120,7 @@ v8's counts are recording-time counts (HEAD `23c0949`: Foundry
 ### 60 minutes
 
 The 15-minute path, plus the full suites (`docs/QUICKSTART.md` §3 —
-Foundry 1,954/0/0, SDK 866/866, app 1,767/1,767, detector 420/420,
+Foundry 1,954/0/0, SDK 866/866, app 1,801/1,801, detector 420/420,
 intelligence 59/59, monitor 72/72 at the 2026-12-13 integration
 recount), the
 `evidence/` packs, and `docs/THREAT_MODEL.md`. Claim-to-source mapping:

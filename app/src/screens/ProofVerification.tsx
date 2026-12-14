@@ -268,14 +268,14 @@ export function ProofVerification() {
             <CompositionStrip
               ariaLabel="I1 settled total split"
               segments={[
-                { label: 'Realised', value: Number(totals.realisedGwei), color: 'var(--brand)', detail: formatGwei(totals.realisedGwei) },
-                { label: 'Unspent reserve', value: Number(totals.unspentGwei), color: 'var(--text-muted)', detail: formatGwei(totals.unspentGwei) },
+                { label: 'Realised', value: Number(totals.realisedGwei), color: 'var(--chart-navy)', detail: formatGwei(totals.realisedGwei) },
+                { label: 'Unspent reserve', value: Number(totals.unspentGwei), color: 'var(--chart-slate)', detail: formatGwei(totals.unspentGwei) },
               ]}
             />
             <CompositionLegend
               segments={[
-                { label: 'Realised', value: Number(totals.realisedGwei), color: 'var(--brand)', detail: formatGwei(totals.realisedGwei) },
-                { label: 'Unspent', value: Number(totals.unspentGwei), color: 'var(--text-muted)', detail: formatGwei(totals.unspentGwei) },
+                { label: 'Realised', value: Number(totals.realisedGwei), color: 'var(--chart-navy)', detail: formatGwei(totals.realisedGwei) },
+                { label: 'Unspent', value: Number(totals.unspentGwei), color: 'var(--chart-slate)', detail: formatGwei(totals.unspentGwei) },
               ]}
             />
           </div>

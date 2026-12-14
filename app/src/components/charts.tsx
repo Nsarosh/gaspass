@@ -55,10 +55,10 @@ export function BudgetDonut({
   return (
     <div>
     <svg width={size} height={size} viewBox="0 0 148 148" role="img" aria-label={unlimited ? 'Unlimited budget' : `${pct.toFixed(1)} percent of budget spent`}>
-      <circle cx="74" cy="74" r={r} fill="none" stroke="var(--bg-subtle)" strokeWidth="13" />
+      <circle cx="74" cy="74" r={r} fill="none" stroke="var(--chart-track)" strokeWidth="13" />
       <circle
         cx="74" cy="74" r={r} fill="none"
-        stroke={pct > 90 ? 'var(--danger)' : pct > 70 ? 'var(--warning)' : 'var(--brand)'}
+        stroke={pct > 90 ? 'var(--danger)' : pct > 70 ? 'var(--chart-orange)' : 'var(--chart-blue)'}
         strokeWidth="13" strokeLinecap="round"
         strokeDasharray={`${usedLen} ${c}`}
         transform="rotate(-90 74 74)"
@@ -133,7 +133,7 @@ export function SpendBars({ points, height = 168, provenance, yLabel = 'PHRS spe
           <g key={p.label}>
             <title>{`${p.label}: ${formatChartNumber(v)} PHRS${p.txCount !== undefined ? ` · ${p.txCount} tx` : ''}${p.secondary !== undefined ? ` · ${p.secondary} rejected` : ''}`}</title>
             {v > 0 ? (
-              <rect x={x} y={y} width={bw} height={barH} rx={2} fill="var(--brand)" opacity={isMax ? 1 : 0.72} />
+              <rect x={x} y={y} width={bw} height={barH} rx={2} fill="var(--chart-blue)" opacity={isMax ? 1 : 0.72} />
             ) : (
               /* A real zero day is a baseline tick, not a fake bar. */
               <rect x={x} y={h - padB - 2} width={bw} height={2} fill="var(--border-strong)" />
@@ -242,7 +242,7 @@ export function CircularGauge({
         ? 'var(--warning)'
         : tone === 'danger'
           ? 'var(--danger)'
-          : 'var(--brand)';
+          : 'var(--chart-blue)';
   return (
     <div>
     <svg
@@ -253,7 +253,7 @@ export function CircularGauge({
       aria-label={ariaLabel ?? `${(pct * 100).toFixed(1)} percent`}
       style={{ display: 'block' }}
     >
-      <circle cx="74" cy="74" r={r} fill="none" stroke="var(--bg-subtle)" strokeWidth="13" />
+      <circle cx="74" cy="74" r={r} fill="none" stroke="var(--chart-track)" strokeWidth="13" />
       <circle
         cx="74" cy="74" r={r} fill="none"
         stroke={color} strokeWidth="13" strokeLinecap="round"
@@ -332,7 +332,7 @@ export function DonutChart({
     <div>
     <div className="row-flex" style={{ alignItems: 'center', gap: 18, flexWrap: 'wrap' }}>
       <svg width={size} height={size} viewBox="0 0 168 168" role="img" aria-label={centerLabel} style={{ flex: 'none' }}>
-        <circle cx="84" cy="84" r={r} fill="none" stroke="var(--bg-subtle)" strokeWidth="16" />
+        <circle cx="84" cy="84" r={r} fill="none" stroke="var(--chart-track)" strokeWidth="16" />
         {segments.map((s) => {
           const len = (c * s.value) / total;
           const el = (
@@ -471,11 +471,11 @@ export function LineChart({
     <svg width="100%" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={ariaLabel ?? `Line chart${yLabel ? ` (${yLabel})` : ''}, max ${formatChartNumber(max)}`} style={{ display: 'block' }}>
       <line x1={padL} y1={y(max)} x2={w - padR} y2={y(max)} stroke="var(--border)" strokeWidth="1" />
       <line x1={padL} y1={h - padB} x2={w - padR} y2={h - padB} stroke="var(--border)" strokeWidth="1" />
-      <polyline points={line} fill="none" stroke="var(--brand)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+      <polyline points={line} fill="none" stroke="var(--chart-blue)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
       {points.map((p, i) => (
         <g key={`${p.label}-${i}`}>
           <title>{`${p.label}: ${formatChartNumber(p.value)}${yLabel ? ` (${yLabel})` : ''}`}</title>
-          <circle cx={x(i)} cy={y(p.value)} r="3.5" fill="var(--brand)" stroke="var(--surface)" strokeWidth="1.5" />
+          <circle cx={x(i)} cy={y(p.value)} r="3.5" fill="var(--chart-blue)" stroke="var(--v3-panel)" strokeWidth="1.5" />
           <text x={x(i)} y={h - 7} textAnchor="middle" fill="var(--text-muted)" fontSize="11">
             {p.label}
           </text>
@@ -539,7 +539,7 @@ export function BarChart({
         return (
           <g key={`${p.label}-${i}`}>
             <title>{p.title ?? `${p.label}: ${formatChartNumber(p.value)}${valueSuffix}`}</title>
-            <rect x={x} y={y} width={bw} height={barH} rx={3} fill={p.color ?? 'var(--brand)'} opacity={0.9} />
+            <rect x={x} y={y} width={bw} height={barH} rx={3} fill={p.color ?? 'var(--chart-blue)'} opacity={0.9} />
             <text x={x + bw / 2} y={y - 6} textAnchor="middle" fill="var(--text)" fontSize="11" fontWeight="600">
               {formatChartNumber(p.value)}
             </text>

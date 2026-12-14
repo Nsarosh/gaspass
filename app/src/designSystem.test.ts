@@ -303,7 +303,7 @@ check('theme-color metas and loading shell match the v3 tokens',
 const cssOutsideTokens = css
   .replace(/html\[data-theme='(?:dark|light)'\] \{[\s\S]*?\n\}/g, '')
   .split('\n')
-  .filter((line) => !line.includes('.v3-'))
+  .filter((line) => !line.includes('.v3-') && !line.includes('--v3-'))
   .join('\n');
 check('no stray hex outside token blocks and hero',
   !/#[0-9a-fA-F]{3,8}\b/.test(cssOutsideTokens));
@@ -314,6 +314,37 @@ check('editorial grid is asymmetric 12-col and collapses on mobile',
   css.includes('.editorial-col-wide{grid-column:1/8}'));
 check('cinematic layer keeps 44px touch targets, no decorative index numbers',
   css.includes('.env-summary .env-details-toggle{min-height:44px}') && !/\.(section|nav|topnav|env)-index/.test(css));
+
+/* v3full S2 page layer: navy/blue/orange chart palette is
+ * distinguishable (non-text 3:1 on the panel, pairwise luminance
+ * separation for navy vs blue), badge text AA, layer token-only,
+ * and the Op1 failed n/a honesty mark survives the recolour. */
+for (const [name, t] of [['dark', dark], ['light', light]] as const) {
+  for (const c of ['--chart-navy', '--chart-blue', '--chart-orange', '--chart-sky', '--chart-slate']) {
+    check(`${name} ${c} on v3 panel >= 3:1`, ratio(t[c], t['--v3-panel']) >= 3);
+  }
+  check(`${name} chart navy/blue separated`, ratio(t['--chart-navy'], t['--chart-blue']) >= 1.4);
+  check(`${name} chart orange/blue hue-separated`, (() => {
+    const rgb = (h: string) => [0, 2, 4].map((i) => parseInt(h.slice(1 + i, 3 + i), 16));
+    const [a, b] = [rgb(t['--chart-orange']), rgb(t['--chart-blue'])];
+    return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) >= 180;
+  })());
+  check(`${name} v3 blue text AA on soft`, ratio(t['--v3-blue-text'], t['--v3-blue-soft']) >= 4.5);
+  check(`${name} v3 orange text AA on soft`, ratio(t['--v3-orange-text'], t['--v3-orange-soft']) >= 4.5);
+  check(`${name} v3 muted AA on panel`, ratio(t['--v3-muted'], t['--v3-panel']) >= 4.5);
+  check(`${name} on-navy AA on navy panel`, ratio(t['--v3-on-navy'], t['--v3-navy-panel']) >= 4.5);
+}
+const v3Layer = css.slice(css.indexOf('v3full S2'));
+check('v3full S2 layer present, token-only', v3Layer.length > 500 && !/#[0-9a-fA-F]{3,8}\b/.test(v3Layer));
+check('v3full S2 covers route/proof/overview page heads, cards, tables, badges',
+  v3Layer.includes('.main .page-head') && v3Layer.includes('.main table.data th') &&
+  v3Layer.includes('.main .badge') && v3Layer.includes('.tq-overview') &&
+  v3Layer.includes('.premium-proof') && v3Layer.includes('.route-screen'));
+const viz = readFileSync(new URL('./components/visualizations.tsx', import.meta.url), 'utf8');
+check('op chart series navy/blue/orange, Op1 n/a kept',
+  viz.includes("color: 'var(--chart-orange)'") && viz.includes("color: 'var(--chart-navy)'") &&
+  viz.includes("color: 'var(--chart-blue)'") && viz.includes('n/a — no settlement'));
+
 
 /* Modern S3 (inner routes/tables/mobile), re-voiced by the
  * cinematic layer: sharp radius-4 panels, 40px sticky-head tables,

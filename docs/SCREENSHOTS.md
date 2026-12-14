@@ -1,7 +1,8 @@
 # Screenshot Inventory — what matches the current UI, what is stale
 
-Honesty inventory (updated 2026-12-13). Current dashboard identity is
-**Carbon Mint** (hosted UI + demo v8); the only Carbon Mint captures
+Honesty inventory (updated 2026-12-14). Current dashboard identity is
+**v3 light editorial navy** (full hosted site; dark navy companion
+retained). Carbon Mint captures below are HISTORICAL; the only Carbon Mint captures
 on file are the DEMO-labelled set in
 `docs/screenshots/tq-palette2-carbon/` (sample data, in-frame strip
 predates op6) — the README hero uses that set with a DEMO caption.
@@ -84,9 +85,9 @@ retouched, UNKNOWN/loading states left visible where present.
 
 ## What a refresh still needs
 
-1. Capture a Carbon Mint **live-read** Overview/Proof set (current
+1. Capture a v3 navy **live-read** Overview/Proof set (current
    6-op record, op1–op6) so the README hero need not be a DEMO
-   capture; until then the hero caption says DEMO plainly. The Frost
+   capture; until then the hero caption says DEMO/HISTORICAL plainly. The Frost
    proof capture's stale "LIVE USEROPS 4" card is historical.
 2. Re-capture AI Intelligence after the browser-local feed scan
    completes (cards rendered, window labelled) if it is to be used

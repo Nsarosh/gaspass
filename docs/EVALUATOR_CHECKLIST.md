@@ -1,6 +1,6 @@
 # Evaluator Checklist — GasPass (Build Gasless on Pharos)
 
-Current at 2026-12-13 (Foundry 1,954/0/0, SDK 866/866, app 1,767/1,767,detector 420/420, intelligence 59/59, monitor 72/72; ScopedAuthorization
+Current at 2026-12-13 (Foundry 1,954/0/0, SDK 866/866, app 1,801/1,801,detector 420/420, intelligence 59/59, monitor 72/72; ScopedAuthorization
 proof unit live AND full-stack unit live with registered grant, live
 scope discrimination, op5 sponsored UserOp, and op6 self-hosted-bundler
 UserOp — six live UserOps op1-op6, I1 wei-exact on the op2-op5 successes,
@@ -93,7 +93,7 @@ open confirmation.
 | AI Sponsorship Intelligence Suite (deterministic, advisory-only, no LLM) | `detector/intelligence/` (risk predictor + attack patterns, score transparency: rule-based score, not a probability), `app/src/copilot.ts`, `app/src/aiIntelligence.ts`, `docs/AI_SAFETY_BOUNDARIES.md`; live detector feed browser-local 10,000-block window (singleton plus unit/proof when configured) |
 | Published SDK | npm `gaspass-sdk` v0.1.30 — https://www.npmjs.com/package/gaspass-sdk (`npm install gaspass-sdk`; preflight CLI `npx gaspass-sdk`); name/version/bin cross-checked offline by `node scripts/verify-claims.mjs` against `sdk/package.json` |
 | Claims verifier | `evidence/claims.json` + `node scripts/verify-claims.mjs` (offline; prediction→receipt→wei identities, kata cross-check vs `evidence/challenge-sponsor/results.json`, npm + organizer-email status claims; exit 1 on any mismatch) |
-| Demo | `docs/DEMO_SCRIPT.md` (<3 min script, current counts); demo v9: https://github.com/Nsarosh/gaspass/releases/tag/demo-v9 — 2:57 (177 s), voiceover + captioned, Carbon Mint, six live UserOps (op1 failed/disclosed, op6 self-hosted bundler), quota unit, native funding not yet landed at recording time disclosed (historical, superseded 2026-12-13 evening); states recording-time counts (claims 77/77, Foundry 1,954/0/0, SDK 856/856, app 1,744/1,744 (current SDK 866/866, app 1,767/1,767), npm `gaspass-sdk` v0.1.30, R-23 closed-scoped). Superseded v8 and earlier are history. Hosted demo: https://nsarosh.github.io/gaspass/ |
+| Demo | `docs/DEMO_SCRIPT.md` (<3 min script, current counts); demo v9: https://github.com/Nsarosh/gaspass/releases/tag/demo-v9 — 2:57 (177 s), voiceover + captioned, Carbon Mint, six live UserOps (op1 failed/disclosed, op6 self-hosted bundler), quota unit, native funding not yet landed at recording time disclosed (historical, superseded 2026-12-13 evening); states recording-time counts (claims 77/77, Foundry 1,954/0/0, SDK 856/856, app 1,744/1,744 (current SDK 866/866, app 1,801/1,801), npm `gaspass-sdk` v0.1.30, R-23 closed-scoped). Superseded v8 and earlier are history. Hosted demo: https://nsarosh.github.io/gaspass/ |
 
 ## Criterion 2 — Boundary verification
 
@@ -129,7 +129,7 @@ it exactly; it is not presented as GasPass contract execution.
 | Clone | `git clone --recursive https://github.com/Nsarosh/gaspass` (submodule needed only for the contract path) | Public repo, `main`, MIT |
 | Offline quickstart | `npm --prefix sdk install && npm --prefix sdk run example:quickstart` | Exact output in `docs/QUICKSTART.md` §1; exits non-zero if any asserted value drifts |
 | SDK suite | `forge build` first (artifacts in `out/`; Anvil on PATH), then `npm --prefix sdk test` — order in `docs/QUICKSTART.md` §3 | 866/866 |
-| Dashboard suite | `npm --prefix app install && npm --prefix app test` (Node ≥ 22.18) | 1,767/1,767 |
+| Dashboard suite | `npm --prefix app install && npm --prefix app test` (Node ≥ 22.18) | 1,801/1,801 |
 | Contract suite | `forge test` | 1,954 passed / 0 failed / 0 skipped (124 suites), exit 0 |
 | Detector suites | `python3 -m unittest discover -s detector/tests`, `python3 -m unittest discover -s detector/intelligence/tests`, and `python3 -m unittest discover -s detector/monitor/tests` | 420/420, 59/59, and 72/72 (adversarial 83/85, 2 honest expected-fails F3/F7) |
 | On-chain re-check | `eth_getTransactionReceipt` for the two hashes above; `remainingBudgetWei`/balance at block−1 vs receipt block | Wei-exact match with `evidence/challenge-sponsor/verification.json` |

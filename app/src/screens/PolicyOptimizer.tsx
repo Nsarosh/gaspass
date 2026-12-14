@@ -315,7 +315,7 @@ export function PolicyOptimizer({ adapter, query, refreshTick }: ScreenProps) {
                     }))}
                   />
                   <div className="chart-legend" style={{ marginTop: 10 }}>
-                    <span><i style={{ background: 'var(--brand)' }} />Daily spend, measured (PHRS)</span>
+                    <span><i style={{ background: 'var(--chart-blue)' }} />Daily spend, measured (PHRS)</span>
                     <span>Projected next 30 days (estimate): {formatWei(analysis.projections.projected30dSpendWei)}</span>
                   </div>
                 </>
