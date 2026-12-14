@@ -168,6 +168,15 @@ describe('2. BundlerClient config validation', () => {
     expect(
       () => new BundlerClient('https://bundler.example', { requestTimeoutMss: 5 } as never),
     ).toThrow(/unknown option/);
+    // daily1214 S1: above 2^31-1 ms the AbortSignal timer overflows
+    // to 1 ms in Node, so a huge timeout would fire immediately
+    // (and every send would report ambiguous) — refuse it instead.
+    expect(
+      () => new BundlerClient('https://bundler.example', { requestTimeoutMs: 2_147_483_648 }),
+    ).toThrow(/no greater than 2147483647/);
+    expect(
+      () => new BundlerClient('https://bundler.example', { requestTimeoutMs: 2_147_483_647 }),
+    ).not.toThrow();
   });
 
   it('assertIdentity rejects a zero EntryPoint and typo keys before any request', async () => {

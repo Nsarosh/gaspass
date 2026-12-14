@@ -24,6 +24,18 @@ export const MAX_UINT128 = (1n << 128n) - 1n;
 /** Largest value that fits an EVM `uint256`. */
 export const MAX_UINT256 = (1n << 256n) - 1n;
 
+/**
+ * Largest delay (ms) a platform timer accepts without overflow:
+ * `setTimeout` / `AbortSignal.timeout` take a signed 32-bit delay, and
+ * Node silently clamps anything above 2^31-1 to 1 ms (with only a
+ * TimeoutOverflowWarning). A timeout option above this bound therefore
+ * does the opposite of what the caller asked — it fires immediately —
+ * so options that feed a platform timer directly are refused above it
+ * instead of being silently inverted. (Chunked sleeps that never hand
+ * the raw value to a timer are unaffected.)
+ */
+export const MAX_TIMER_TIMEOUT_MS = 2_147_483_647;
+
 /** Validate an Ethereum address; returns the EIP-55 checksummed form. */
 export function assertAddress(value: unknown, name: string): Address {
   if (typeof value !== 'string' || !isAddress(value)) {

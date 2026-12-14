@@ -725,6 +725,14 @@ describe('Round 14: receipt-verdict integrity + plain-JSON strictness', () => {
         sleep: () => new Promise<void>(() => undefined),
       }),
     ).rejects.toMatchObject({ code: GasPassErrorCode.WALLET_CALLS_TIMEOUT });
+    // daily1214 S1: timeout/poll above 2^31-1 ms overflow the
+    // setTimeout races to 1 ms (spurious instant timeout) — refused.
+    await expect(
+      waitForSponsoredCalls(pending, 'b1', { timeoutMs: 2_147_483_648 }),
+    ).rejects.toBeInstanceOf(ValidationError);
+    await expect(
+      waitForSponsoredCalls(pending, 'b1', { pollMs: 2_147_483_648 }),
+    ).rejects.toBeInstanceOf(ValidationError);
   });
 
   it('R15: unknown option keys are rejected, never silently ignored (typo guard)', async () => {
