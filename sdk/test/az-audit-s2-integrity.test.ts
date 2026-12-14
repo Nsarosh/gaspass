@@ -44,6 +44,15 @@ function baseConfig(): GasPassInitConfig {
 describe('resolveConfig typo guard (A-Z S2)', () => {
   it('accepts the documented config shape', () => {
     expect(() => resolveConfig(baseConfig())).not.toThrow();
+    // daily1214 S1: bundlerRequestTimeoutMs above the platform-timer
+    // bound (2^31-1 ms) would overflow to a 1 ms abort — refused at
+    // config resolution, mirroring BundlerClient; the bound itself ok.
+    expect(() =>
+      resolveConfig({ ...baseConfig(), bundlerRequestTimeoutMs: 2_147_483_648 }),
+    ).toThrow(/bundlerRequestTimeoutMs must be a positive integer \(ms\) no greater than 2147483647/);
+    expect(() =>
+      resolveConfig({ ...baseConfig(), bundlerRequestTimeoutMs: 2_147_483_647 }),
+    ).not.toThrow();
   });
   it('rejects an unknown top-level key instead of silently using defaults', () => {
     const cfg = { ...baseConfig(), verifyContract: false } as unknown as GasPassInitConfig;

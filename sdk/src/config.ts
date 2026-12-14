@@ -36,6 +36,7 @@ import {
 } from 'viem';
 import { ConfigurationError } from './errors.js';
 import {
+  MAX_TIMER_TIMEOUT_MS,
   MAX_UINT128,
   assertNonZeroBytes32,
   assertHttpUrl,
@@ -215,7 +216,7 @@ export interface GasPassInitConfig {
   userOpReceiptTimeoutMs?: number;
   /** Receipt poll interval. Default: 2_000 ms. */
   userOpReceiptPollMs?: number;
-  /** Per-request bundler JSON-RPC timeout. Default: 30_000 ms. A hung bundler must not hang execute() forever. */
+  /** Per-request bundler JSON-RPC timeout. Default: 30_000 ms, max 2_147_483_647 (platform-timer bound). A hung bundler must not hang execute() forever. */
   bundlerRequestTimeoutMs?: number;
   /**
    * Verify at init() that the public client is on the configured chain
@@ -497,8 +498,14 @@ export function resolveConfig(config: GasPassInitConfig): ResolvedGasPassConfig 
   if (!Number.isSafeInteger(userOpReceiptPollMs) || userOpReceiptPollMs <= 0) {
     throw new ConfigurationError(`userOpReceiptPollMs must be a positive integer (ms), got: ${String(userOpReceiptPollMs)}.`);
   }
-  if (!Number.isSafeInteger(bundlerRequestTimeoutMs) || bundlerRequestTimeoutMs <= 0) {
-    throw new ConfigurationError(`bundlerRequestTimeoutMs must be a positive integer (ms), got: ${String(bundlerRequestTimeoutMs)}.`);
+  if (
+    !Number.isSafeInteger(bundlerRequestTimeoutMs) ||
+    bundlerRequestTimeoutMs <= 0 ||
+    bundlerRequestTimeoutMs > MAX_TIMER_TIMEOUT_MS
+  ) {
+    // Upper bound mirrors BundlerClient (daily1214 S1): above 2^31-1
+    // the AbortSignal timer overflows to 1 ms, inverting the intent.
+    throw new ConfigurationError(`bundlerRequestTimeoutMs must be a positive integer (ms) no greater than ${MAX_TIMER_TIMEOUT_MS}, got: ${String(bundlerRequestTimeoutMs)}.`);
   }
   if (config.signUserOp !== undefined && typeof config.signUserOp !== 'function') {
     throw new ConfigurationError('signUserOp must be a function ({ userOpHash, account }) => Promise<Hex>.');

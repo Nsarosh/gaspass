@@ -30,6 +30,7 @@ import {
 } from './errors.js';
 import { getAddress, isAddress, type Address, type Hex } from 'viem';
 import {
+  MAX_TIMER_TIMEOUT_MS,
   MAX_UINT128,
   MAX_UINT256,
   assertBytes32,
@@ -105,10 +106,11 @@ async function readBundlerJson(res: Response): Promise<unknown> {
 
 export interface BundlerClientOptions {
   /**
-   * Per-request timeout in ms (default 30_000). Applies to every
-   * JSON-RPC call, including `eth_sendUserOperation` — a send that
-   * times out is reported as an ambiguous submission (the bundler
-   * may have accepted the op), never as a definite rejection.
+   * Per-request timeout in ms (default 30_000, max 2_147_483_647 —
+   * above that the platform timer overflows to 1 ms). Applies to
+   * every JSON-RPC call, including `eth_sendUserOperation` — a send
+   * that times out is reported as an ambiguous submission (the
+   * bundler may have accepted the op), never as a definite rejection.
    */
   requestTimeoutMs?: number;
 }
@@ -595,9 +597,14 @@ export class BundlerClient {
       assertNoUnknownKeys(options, 'BundlerClient options', ['requestTimeoutMs']);
     }
     const timeout = options?.requestTimeoutMs ?? DEFAULT_BUNDLER_REQUEST_TIMEOUT_MS;
-    if (!Number.isInteger(timeout) || timeout <= 0) {
+    if (!Number.isInteger(timeout) || timeout <= 0 || timeout > MAX_TIMER_TIMEOUT_MS) {
+      // Upper bound (daily1214 S1): the value feeds AbortSignal.timeout
+      // directly, and a delay above 2^31-1 ms overflows the platform
+      // timer to 1 ms in Node — every request would instantly "time
+      // out", and a send would report ambiguous forever. Refuse it
+      // here instead of silently inverting the caller's intent.
       throw new ConfigurationError(
-        `requestTimeoutMs must be a positive integer (ms), got: ${String(timeout)}.`,
+        `requestTimeoutMs must be a positive integer (ms) no greater than ${MAX_TIMER_TIMEOUT_MS}, got: ${String(timeout)}.`,
       );
     }
     this.requestTimeoutMs = timeout;
@@ -621,6 +628,15 @@ export class BundlerClient {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ jsonrpc: '2.0', id, method, params }),
         signal: AbortSignal.timeout(this.requestTimeoutMs),
+        // Never follow a redirect (daily1214 S1): the configured URL
+        // is the endpoint whose chain/EntryPoint identity the SDK
+        // verifies, and fetch's default 'follow' silently re-POSTs
+        // the signed UserOperation body to whatever host a 307/308
+        // Location names (301/302/303 downgrade to a bodyless GET) —
+        // a compromised or MITM'd plain-http LAN bundler could thus
+        // hand the op to a different endpoint than the one checked.
+        // 'manual' surfaces the 3xx so it can be refused typed below.
+        redirect: 'manual',
       });
     } catch (cause) {
       const timedOut =
@@ -630,6 +646,22 @@ export class BundlerClient {
           ? `Bundler at ${displayUrl} did not answer ${method} within ${this.requestTimeoutMs} ms.${ambiguous ? ' The UserOp may already have been accepted — check for its receipt before re-submitting; do not treat this as a rejection.' : ''}`
           : `Could not reach the bundler at ${displayUrl} (${method}). Check that your self-hosted bundler (Rundler/Alto) is running and the URL is correct — there is no public bundler for Pharos Atlantic.${ambiguous ? ' The UserOp may already have been accepted — check for its receipt before re-submitting; do not treat this as a rejection.' : ''}`,
         { cause, ambiguousSubmission: ambiguous, details: { method, timedOut } },
+      );
+    }
+    if (res.type === 'opaqueredirect' || (res.status >= 300 && res.status < 400)) {
+      // Redirect refused (see fetch options): the answer came from
+      // the configured endpoint but points at a different one, whose
+      // identity was never verified. The Location target is not
+      // echoed (it may carry credentials). For a send this stays
+      // ambiguous — a proxy that redirected may still have forwarded
+      // the op — so the reservation must not be marked failed.
+      await res.body?.cancel().catch(() => undefined);
+      throw new BundlerError(
+        `Bundler at ${displayUrl} answered ${method} with an HTTP redirect (${res.status}); refusing to follow it to an unverified endpoint — point bundlerUrl at the bundler directly.${ambiguous ? ' The UserOp may already have been accepted — check for its receipt before re-submitting; do not treat this as a rejection.' : ''}`,
+        {
+          details: { method, status: res.status, retryable: false },
+          ambiguousSubmission: ambiguous,
+        },
       );
     }
     let body: unknown;

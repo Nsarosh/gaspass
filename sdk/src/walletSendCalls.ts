@@ -42,7 +42,12 @@ import { isHex, toHex, type Address, type Hex } from 'viem';
 import { PHAROS_ATLANTIC_CHAIN_ID } from './config.js';
 import { GasPassError, GasPassErrorCode, ValidationError } from './errors.js';
 import { buildPaymasterServiceCapability } from './paymasterRpc.js';
-import { assertBytes32, assertExecuteCall, assertNonZeroAddress } from './validation.js';
+import {
+  MAX_TIMER_TIMEOUT_MS,
+  assertBytes32,
+  assertExecuteCall,
+  assertNonZeroAddress,
+} from './validation.js';
 
 /** Minimal EIP-1193 provider shape this helper needs. */
 export interface Eip1193Provider {
@@ -729,11 +734,19 @@ export async function waitForSponsoredCalls(
   );
   const timeoutMs = options.timeoutMs ?? 120_000;
   const pollMs = options.pollMs ?? 2_000;
-  if (!Number.isSafeInteger(timeoutMs) || timeoutMs <= 0) {
-    throw new ValidationError(`timeoutMs must be a positive integer, got: ${String(timeoutMs)}.`);
+  // Upper bound (daily1214 S1): both values reach setTimeout races
+  // below, and a delay above 2^31-1 ms overflows the platform timer
+  // to 1 ms in Node — the wait would report a spurious timeout
+  // immediately instead of honouring the caller's budget.
+  if (!Number.isSafeInteger(timeoutMs) || timeoutMs <= 0 || timeoutMs > MAX_TIMER_TIMEOUT_MS) {
+    throw new ValidationError(
+      `timeoutMs must be a positive integer no greater than ${MAX_TIMER_TIMEOUT_MS}, got: ${String(timeoutMs)}.`,
+    );
   }
-  if (!Number.isSafeInteger(pollMs) || pollMs <= 0) {
-    throw new ValidationError(`pollMs must be a positive integer, got: ${String(pollMs)}.`);
+  if (!Number.isSafeInteger(pollMs) || pollMs <= 0 || pollMs > MAX_TIMER_TIMEOUT_MS) {
+    throw new ValidationError(
+      `pollMs must be a positive integer no greater than ${MAX_TIMER_TIMEOUT_MS}, got: ${String(pollMs)}.`,
+    );
   }
   if (options.sleep !== undefined && typeof options.sleep !== 'function') {
     throw new ValidationError('sleep must be a function when present.');

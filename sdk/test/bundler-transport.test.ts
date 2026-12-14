@@ -113,12 +113,23 @@ describe('bundler transport over real HTTP (local mock)', () => {
     await expect(client.supportedEntryPoints()).rejects.toBeInstanceOf(BundlerError);
   });
 
-  it('HTTP 429/500 without a JSON-RPC error body are typed and marked retryable', async () => {
+  it('HTTP 429/500 without a JSON-RPC error body are typed and marked retryable; redirects are refused, never followed', async () => {
     bundler = await startMockBundler({
       eth_estimateUserOperationGas: (_p, i) =>
         i === 0
           ? { httpStatus: 429, body: 'slow down' }
-          : { httpStatus: 500, body: 'boom' },
+          : i === 1
+            ? { httpStatus: 500, body: 'boom' }
+            : // daily1214 S1: a redirect must not move the request to
+              // an endpoint whose identity was never verified. The
+              // Location points back at this same mock — if fetch
+              // followed it, a further request would be recorded.
+              { httpStatus: 302, body: '', headers: { Location: '/redirected' } },
+      eth_sendUserOperation: () => ({
+        httpStatus: 307,
+        body: '',
+        headers: { Location: '/redirected' },
+      }),
     });
     const client = new BundlerClient(bundler.url);
     const e1 = await client.estimateUserOperationGas(OP, EP).catch((e: unknown) => e);
@@ -126,6 +137,19 @@ describe('bundler transport over real HTTP (local mock)', () => {
     expect((e1 as BundlerError).details).toMatchObject({ status: 429, retryable: true });
     const e2 = await client.estimateUserOperationGas(OP, EP).catch((e: unknown) => e);
     expect((e2 as BundlerError).details).toMatchObject({ status: 500, retryable: true });
+    const e3 = await client.estimateUserOperationGas(OP, EP).catch((e: unknown) => e);
+    expect(e3).toBeInstanceOf(BundlerError);
+    expect((e3 as BundlerError).message).toMatch(/redirect/);
+    expect((e3 as BundlerError).details).toMatchObject({ status: 302, retryable: false });
+    expect((e3 as BundlerError).ambiguousSubmission).toBeFalsy();
+    // A redirected SEND stays ambiguous: a proxy may have forwarded
+    // the op before answering, so it is never a definite rejection.
+    const e4 = await client.sendUserOperation(OP, EP).catch((e: unknown) => e);
+    expect(e4).toBeInstanceOf(BundlerError);
+    expect((e4 as BundlerError).details).toMatchObject({ status: 307, retryable: false });
+    expect((e4 as BundlerError).ambiguousSubmission).toBe(true);
+    // Exactly the four requests above arrived — no redirect was followed.
+    expect(bundler.requests).toHaveLength(4);
   });
 
   it('send timeout is ambiguous, estimate timeout is definite', async () => {

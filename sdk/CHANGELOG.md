@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- Bundler transport endpoint/timeout integrity (daily1214 S1):
+  `BundlerClient` no longer follows HTTP redirects — a 3xx answer is
+  refused typed (`retryable: false`; a redirected
+  `eth_sendUserOperation` stays ambiguous) instead of fetch silently
+  re-POSTing the signed UserOperation to an endpoint whose
+  chain/EntryPoint identity was never verified. Timer-feeding
+  timeout options are capped at 2,147,483,647 ms
+  (`requestTimeoutMs`, config `bundlerRequestTimeoutMs`,
+  `waitForSponsoredCalls` `timeoutMs`/`pollMs`): above 2^31-1 the
+  platform timer overflows to 1 ms in Node, inverting the caller's
+  intent. Assertions added to existing cases; SDK count stays 866.
 - Error taxonomy consistency: `classifyBundlerError` now classifies
   HTTP 429/5xx (raw or `details.status`), honours the SDK's own
   `details.category`/`retryable` verdict, and walks a bounded cause
