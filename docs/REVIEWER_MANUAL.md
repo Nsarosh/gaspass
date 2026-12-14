@@ -73,30 +73,44 @@ npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0
 
 ### 5 minutes (the scored path)
 
-1. **Boundary table** (1 min): `docs/BOUNDARY_PROOF.md` (A/B exact
-   values + explorer links + I1 totals + proves/does-not-prove), then
-   `evidence/challenge-sponsor/KATA_EVIDENCE.md` — six cases, each
-   prediction → receipt → quota before/after → verdict. Predictions
-   were pre-registered before broadcast
-   (`evidence/challenge-sponsor/TX_PLAN.md`).
-2. **One-command repro** (2 min, Node ≥ 20.19, no wallet/keys; one
-   dependency install may need network, then offline):
+1. **Judge Verify-All first** (1 min, browser only):
+   https://nsarosh.github.io/gaspass/#/proof — expected
+   **17 PASS / 0 FAIL / 1 N/A** (Op1, the historical failed UserOp),
+   and the +1 gwei tamper test flips exactly 3 checks to FAIL, so
+   the PASSes are falsifiable. Verify-All proves recorded values
+   agree wei-exactly; present-day chain state is step 2.
+2. **Read-only locked-balance check** (1 min, any Atlantic RPC, no
+   wallet/transaction): SponsorRegistry
+   `0x6971878d08a820dcd2ac83a879752788ade4f6c5`
+   `lockedBalanceOf(0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3)` —
+   exact `cast`/`curl` commands in `docs/EVALUATOR_CHECKLIST.md`
+   §"5-minute judge path" step 2. Expected
+   `204999772581000000000` wei (204.999772581 PROS = 205 locked
+   minus proof fees); 0 would falsify the funding claim. Spot-check
+   one native proof hash while there: boundary `run(0)`
+   `0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`
+   (status 0) or control `run(1)`
+   `0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`
+   (status 1), sender delta 0 on both.
+3. **One-command repro** (2 min, pinned Node 22 via `.nvmrc`, SDK
+   floor Node ≥ 20.19, container path `Dockerfile.judge-repro` —
+   `docs/QUICKSTART.md` §0; no wallet/keys; one dependency install
+   may need network, then offline):
    ```bash
    ./judge-repro.sh
    ```
-   Expected: honest PASS verdict, exit 0 — quickstart (exact-edge
-   accept, +1-wei reject), curated simulation/explainability/
-   reconcile/preflight tests, recorded Decision-parity cases, and the
-   claims verifier. Any failure exits non-zero; a green run that
-   hides a failure would itself be a finding.
-3. **Spot-check one hash** (1 min): boundary A
-   `0xda5df4e6106b9a6c85d1967aa5e2b004df27b5e017eff1efb4712a4d617d520d`
-   (status 0, `QuotaReserved` present — approved, then reverted, quota
-   still reserved) or control B
-   `0xd1b3209f3ca1c4677b61d6cc8f5b57f33e250890d46202783e05b4b39468bc61`
-   (status 1) on https://atlantic.pharosscan.xyz or any Atlantic RPC.
-4. **Limits before depth** (1 min): `docs/LIMITATIONS.md`. Score the
-   depth claims only after reading what is *not* claimed (§5 below).
+   Expected: 7/7 PASS, honest PASS verdict, exit 0 — quickstart
+   (exact-edge accept, +1-wei reject), curated
+   simulation/explainability/reconcile/preflight tests, recorded
+   Decision-parity cases, and the claims verifier. Any failure
+   exits non-zero; a green run that hides a failure would itself be
+   a finding. The boundary table behind it is
+   `docs/BOUNDARY_PROOF.md` + `evidence/challenge-sponsor/KATA_EVIDENCE.md`
+   (predictions pre-registered in
+   `evidence/challenge-sponsor/TX_PLAN.md`).
+4. **Limits before depth** (1 min): `docs/FAQ.md` §"Hard questions,
+   direct answers", then `docs/LIMITATIONS.md`. Score the depth
+   claims only after reading what is *not* claimed (§5 below).
 
 ### 15 minutes
 
