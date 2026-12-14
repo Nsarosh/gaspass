@@ -61,8 +61,10 @@ Weekdays verified: 15 Dec 2026 = Tuesday, 16 Dec = Wednesday,
 4. Demo video: DONE (v13 public, URL above) — confirm it is the URL to
    paste. Hosted demo: DONE (live URL above, owner-approved) —
    confirm it is the URL to paste.
-5. Track choice: accept the recommended `Preflight Guard / Monitor
-   (SDK or CLI)`, or direct otherwise?
+5. Track choice: settled — `Custom willPay Policy Contract`
+   (Track 1 primary, organizer-funded 205 PROS + live native proof
+   2026-12-13; preflight guard/monitor is a supporting component).
+   Owner only confirms nothing has changed.
 6. Final go: you will receive a screenshot of the filled live form before
    anything is submitted — confirm you will review it on submission day.
 
@@ -70,12 +72,10 @@ Weekdays verified: 15 Dec 2026 = Tuesday, 16 Dec = Wednesday,
 
 1. Is our cohort_50 registration confirmed complete, or is any
    registration step still outstanding for this team?
-2. Track fit: GasPass is an ERC-4337 paymaster policy system with SDK
-   preflight simulation / explainability / receipt reconciliation, plus
-   ChallengeSponsor boundary evidence — it is not a native `willPay`
-   (type 0x53) contract. Should it be submitted under
-   `Preflight Guard / Monitor (SDK or CLI)` or
-   `Custom willPay Policy Contract`?
+2. Track fit: settled by the 2026-12-13 funding — GasPass enters
+   as `Custom willPay Policy Contract` (Track 1) with the funded
+   `GasPassNativeSponsor`; no track-fit question remains to ask.
+   (Pre-funding wording of this question is superseded.)
 3. Are a demo video and/or hosted demo required, optional, or scored?
 4. Can a submission be edited after submitting, or is it final?
 5. (Only if applicable) allowlist / Track 1 funding / BYO — assessed not
@@ -86,7 +86,7 @@ Weekdays verified: 15 Dec 2026 = Tuesday, 16 Dec = Wednesday,
 
 - [ ] Owner answers registration status + identity details
 - [x] Deadline confirmed by owner 2026-12-11: Sat 19 Dec 2026, 21:59 Asia/Dhaka; submit Fri 18 Dec with 19 Dec buffer
-- [ ] Track confirmed (owner, ideally Code Cao)
+- [x] Track settled: `Custom willPay Policy Contract` (Track 1 primary, funded + live-proven 2026-12-13); freeze checklist `FEATURE_FREEZE_CHECKLIST.md`
 - [ ] Dec 15 email decision made; if sending, sent before 16 Dec 21:59 Dhaka
 - [x] Demo video decision made; current v13 published (superseded v3 2026-12-11 and v9 are history); re-check logged-out on submission day
 - [x] Hosted demo decision made and deployed 2026-12-11 (LIVE read-only default); re-check logged-out on submission day

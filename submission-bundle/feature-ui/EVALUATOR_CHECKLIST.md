@@ -13,6 +13,17 @@ willPay Policy Contract** (funded — 205 PROS locked 2026-12-13) — see "Track
 Preflight Guard / Monitor (SDK or CLI) substance supports it, and
 the Track 2 variant is superseded.
 
+## Site judge path (canonical order)
+
+Site judge path (same order in the site rail, README, form draft
+§10 and `docs/EVALUATOR_CHECKLIST.md`): **1 Overview**
+https://nsarosh.github.io/gaspass/#/overview → **2 Proof &
+Verification / Verify-All** https://nsarosh.github.io/gaspass/#/proof
+(17 PASS / 0 FAIL / 1 N/A Op1; +1 gwei tamper flips exactly 3 checks
+to FAIL) → **3 Developer Hub**
+https://nsarosh.github.io/gaspass/#/developer (SDK quickstart /
+preflight).
+
 ## 5-minute judge path
 
 1. **Read the boundary table** (1 min): `README.md` §"Quota boundaries

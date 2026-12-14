@@ -56,23 +56,37 @@ Status key: **ready** = done/in bundle · **needs-user** = owner decision/action
 | Final go-ahead + pre-submission screenshot | **needs-user** | Hard gate above. |
 | Disclosed residuals acknowledged | ready (disclosed) | R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units; QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there; MED-1 B-1:1 accepted; timelock undeployed; no screen-reader session. All in `SUBMISSION_README.md` "Honest limitations". Owner weighs R-23 at submission time. |
 
-## Draft form-field values (paste-ready once fields are known)
+## Draft form-field values (summary only — do not paste from here)
 
-Drafts only — owner approves final wording; nothing here asserts a
-route, deadline, or eligibility.
+**Paste rule:** form text is copied only from
+`docs/submission/FORM_TRACK1_FROZEN.md` (backed by
+`docs/submission/FINAL_FORM_DRAFT.md`); the values below are a
+summary for orientation and can lag the frozen draft. The track
+must paste as `Custom willPay Policy Contract` (Track 1 primary,
+organizer-funded 205 PROS + live native proof 2026-12-13).
+Feature-freeze + pre-submit checklist:
+`docs/submission/FEATURE_FREEZE_CHECKLIST.md`. Owner approves final
+wording; nothing here asserts eligibility.
 
 - **Project name:** GasPass
-- **Tagline (draft):** Reusable ERC-4337 gas sponsorship for Pharos
-  Atlantic — per-policy caps, reservations, self-defending controller,
-  wei-exact postOp accounting.
-- **Short description (draft):** GasPass is gas-sponsorship
-  infrastructure for the Pharos Atlantic testnet (chain ID 688689),
-  built on the canonical ERC-4337 EntryPoint v0.7.0. A sponsor funds a
-  paymaster policy; user operations are sponsored under per-policy
-  caps, reservations, and a self-defending controller, with exact
-  postOp accounting. Singleton and per-policy unit paymasters are live
-  and funded; live sponsored operations are proven with the accounting
-  identity exact to the wei.
+- **Track:** `Custom willPay Policy Contract` (Track 1 primary;
+  preflight guard/monitor and the ERC-4337 paymaster are supporting
+  components, not the selected track).
+- **Tagline:** Reusable gas sponsorship for Pharos Atlantic: per-policy caps, reservations, a self-defending controller, and wei-exact settlement you can verify offline.
+- **Short description (summary; paste the frozen block):** native
+  `GasPassNativeSponsor` willPay policy contract, organizer-funded
+  205 PROS locked 2026-12-13, live boundary/control proof with
+  sender delta 0 wei on both, locked 204.999772581 PROS after proof
+  fees; same policy engine as an ERC-4337 paymaster system (six
+  live UserOps op1–op6, I1 wei-exact on the successes); SDK
+  `gaspass-sdk` v0.1.31 with offline simulation, preflight CLI and
+  wei-exact reconciliation; `./judge-repro.sh` reproduces the core
+  claims from a fresh clone.
+- **Site judge path:** 1 Overview
+  https://nsarosh.github.io/gaspass/#/overview → 2 Proof &
+  Verification / Verify-All https://nsarosh.github.io/gaspass/#/proof
+  (17 PASS / 0 FAIL / 1 N/A Op1) → 3 Developer Hub
+  https://nsarosh.github.io/gaspass/#/developer.
 - **Long description:** lift from `submission-bundle/SUBMISSION_README.md`
   ("What GasPass is" + features + limitations).
 - **Chain / network:** Pharos Atlantic testnet, chain ID 688689.
@@ -85,7 +99,7 @@ route, deadline, or eligibility.
   `deployment/atlantic-testnet.json`.
 - **Repository link:** https://github.com/Nsarosh/gaspass
 - **ChallengeSponsor tx hashes:** boundary A `0xda5df4e6106b9a6c85d1967aa5e2b004df27b5e017eff1efb4712a4d617d520d` (status 0, block 34,405,531); control B `0xd1b3209f3ca1c4677b61d6cc8f5b57f33e250890d46202783e05b4b39468bc61` (status 1, block 34,405,552); zero-spend boundary decisions in `evidence/challenge-sponsor/RESULTS.md`.
-- **GasPass live-proof tx hashes:** op1-op5 in `SUBMISSION_README.md` (op4 unit + op5 full-stack real target calls, direct handleOps, bundler unproven).
+- **GasPass live-proof tx hashes:** native boundary/control + op1–op6 in `SUBMISSION_README.md` (op4 unit + op5 full-stack real target calls via direct handleOps; op6 via self-hosted loopback bundler, sender spent 0; no public Atlantic bundler).
 - **Demo video:** ready — demo v13 (2:51, English voiceover + captions) https://github.com/Nsarosh/gaspass/releases/tag/demo-v13
   (direct asset https://github.com/Nsarosh/gaspass/releases/download/demo-v13/gaspass-demo-v13.mp4, 7,912,987 bytes; superseded v9 is history). **Live demo URL:** ready —
   https://nsarosh.github.io/gaspass/ (read-only, LIVE read-only default).
