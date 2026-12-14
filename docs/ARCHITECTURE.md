@@ -7,6 +7,17 @@ hardened, and packaged; see `docs/ARCHITECTURE_OVERVIEW.md` for the
 current architecture and `SUBMISSION_README.md` for evidence/limitations.
 The design analysis below is preserved because its Pharos
 charge-by-`gas_limit` reasoning still explains the implemented bounds.
+
+> **Measured reconciliation (2026-12-13/14):** the charge-by-limit
+> premise above is what Pharos documentation states and what this
+> design conservatively reserves against (`gasLimit x maxFee` quota
+> reserve). Measured sponsored settlement on Atlantic was
+> gasUsed-based: native boundary/control vaults fell by the exact
+> gasUsed fee, not the reserve (`docs/BOUNDARY_PROOF.md` section 1/3),
+> and ERC-4337 postOp settles on realised `actualGasCost`. Reserve
+> by limit, settle by use — the bounds below remain the protection
+> either way; do not read the historical premise as a measured
+> overcharge claim.
 **Prerequisite:** `docs/PHAROS_COMPATIBILITY.md` (Phase 1). Every fact marked **VERIFIED** below comes from that report and its cited official sources. Everything else is marked **ASSUMED** or **UNVERIFIED** and must not be built on without the Phase 2 empirical check it names.
 
 **Network context (verified):** Pharos Atlantic Testnet, chain ID 688689, RPC `https://atlantic.dplabs-internal.com`, explorer `https://atlantic.pharosscan.xyz/`, native token PHRS (18 decimals). ERC-4337 EntryPoint v0.7.0 live at `0x0000000071727De22E5E9d8BAf0edAc6f37da032`; SenderCreator v0.7.0 at `0xEFC2c1444eBCC4Db75e7613d20C6a62fF67A167C`. Public RPC limit: 500 requests / 5 min. Max 64 pending transactions per address.

@@ -124,7 +124,7 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 |---|---:|---|
 | `EVIDENCE_PACK_INDEX.md` | 21,913 | `897637871898b376` |
 | `FINAL_SUBMISSION_SUMMARY.md` | 12,843 | `b93d58279c830ed4` |
-| `PROJECT_README.md` | 60,157 | `f2bdc6d828cd3f02` |
+| `PROJECT_README.md` | 61,927 | `42782ff5cd78063f` |
 | `README.md` | 6,895 | `88b38e1fa9db09be` |
 | `SOURCE_REFERENCE.md` | 5,494 | `f1d53626e373a007` |
 | `SUBMISSION_CHECKLIST.md` | 14,804 | `4dd74e20e5a81b50` |
@@ -255,7 +255,7 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 | `submission/DEADLINE_REGISTRATION_CHECKLIST.md` | 7,960 | `e0c1b167a495d5b4` |
 | `submission/EMAIL_DECISION_BRIEF_DEC15.md` | 7,094 | `c44a19bf7d955baa` |
 | `submission/EMAIL_FINAL_DRAFT_DEC15.md` | 6,328 | `1829d305b9ef32fc` |
-| `submission/FINAL_FORM_DRAFT.md` | 45,236 | `1453e6d0b7557b45` |
+| `submission/FINAL_FORM_DRAFT.md` | 46,902 | `c227bf584034a7ee` |
 | `submission/FULL_STACK_REDEPLOY_PLAN.md` | 19,995 | `894c2d5f2ec3f974` |
 | `submission/LIVE_PROOF_PLAN.md` | 19,438 | `027caafed6ab9c52` |
 | `submission/README.md` | 2,413 | `78864edbeb7c4214` |

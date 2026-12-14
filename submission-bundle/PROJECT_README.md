@@ -66,6 +66,24 @@ no wallet/keys, honest PASS/FAIL).
 > - **Preflight, no clone:** `npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02`
 >   → Decision 0 (accept); `--quota-pros 0` → Decision 9 (reject). Sends nothing.
 > - **Reproduce claims offline:** `./judge-repro.sh` (fresh clone; honest PASS/FAIL).
+> - **Boundary density, honestly:** the live native proof is exactly
+>   **2 transactions** — boundary `run(0)` (status 0) and control
+>   `run(1)` (status 1) — and GasPass does not present them as a long
+>   live sequence. A longer multi-step live run exercises more distinct
+>   live transitions than 2 transactions do; that gap is conceded, not
+>   relabelled. What GasPass puts around those 2 transactions is
+>   verification density a judge can re-run without trusting us: the
+>   4 zero-spend edges (exact-edge approve, +1-wei reject, gas-cap
+>   reject, zero-quota reject), the 6-case kata pack (2 broadcast +
+>   4 read-only, each predicted before the fact), Judge Verify-All on
+>   the proof screen (https://nsarosh.github.io/gaspass/#/proof —
+>   18 checks, **17 PASS / 0 FAIL / 1 N/A** for the historical failed
+>   Op1; the +1 gwei tamper test flips exactly 3 checks to FAIL, so
+>   the panel is falsifiable, not decorative), claims **99/99**
+>   (`node scripts/verify-claims.mjs`), and `./judge-repro.sh` 7/7
+>   from a fresh clone. The broader live coverage (op2–op6) is the
+>   ERC-4337 rail and is **not** counted as native boundary density.
+>   Full accounting: `docs/BOUNDARY_PROOF.md` ("Boundary density").
 > - **Limits first:** `docs/LIMITATIONS.md` — what is *not* proven, stated plainly.
 > - **Native / organizer status (2026-12-13, Track 1 live-funded):**
 >   organizer reply received 2026-12-12; sponsor source/bytecode review
