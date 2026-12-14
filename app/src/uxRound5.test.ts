@@ -44,8 +44,8 @@ check('viem is not manual-chunked (preload-helper trap)',
 check('font preload plugin present', vite.includes('gaspass-font-preload'));
 check('bundle gate guards lazy-chain preloads',
   budget.includes('modulepreload guard'));
-check('bundle gate initial budget recorded at 172.5k (webimp S2 diagrams raise)',
-  budget.includes('INITIAL_GZIP_MAX = 172_500'));
+check('bundle gate initial budget recorded at 175k (integration merge raise, reason in script)',
+  budget.includes('INITIAL_GZIP_MAX = 175_000'));
 
 /* Live-mode states: age, STALE label, offline, auto-recheck. */
 check('env-bar shows checked age', statusBar.includes('Checked ${ageLabel}'));

@@ -71,8 +71,9 @@ emerald `final-live-*.png` captures are superseded history.
 
 ### 0:00–0:25 — Problem and answer
 
-> "On Pharos, gas is charged by `gas_limit`, not gas used — so a
-> sponsor's exposure is whatever limits a UserOp declares. GasPass is
+> "Quota is reserved by declared `gasLimit × maxFeePerGas`, while
+> settlement charges only `gasUsed × fee` — so a sponsor's quota
+> exposure is whatever limits a UserOp declares. GasPass is
 > gas-sponsorship infrastructure for Pharos Atlantic, chain 688689,
 > built on the canonical ERC-4337 EntryPoint v0.7.0. A sponsor funds a
 > policy; the paymaster enforces hard bounds on declared gas, spend,
@@ -124,9 +125,11 @@ pinned output and `sdk/test/quickstart.test.ts`.
 
 ### 1:50–2:20 — Live deployment and accounting
 
-> "GasPass itself is deployed on Atlantic in four topologies —
-> singleton, per-policy unit, scoped proof unit, and the full-stack
-> unit (registered grant, streams OFF). Five live UserOps: op1 failed AA95 out
+> "GasPass itself is deployed on Atlantic in six topologies —
+> singleton, per-policy unit, scoped proof unit, full-stack unit
+> (registered grant, streams OFF), latched R-23 closure unit, and
+> the QuotaEngine-maximal quota unit. Six live UserOps (op1–op6):
+> op1 failed AA95 out
 > of gas, diagnosed by replay, fix recorded in the runbook; op2 and
 > op3 succeeded, and the accounting identity — realised cost plus
 > unspent reserve equals settled cost — held wei-exactly: 677,057
@@ -134,8 +137,9 @@ pinned output and `sdk/test/quickstart.test.ts`.
 > empty-batch no-ops under empty allowlists; op4 and op5 then proved
 > real target calls — ReferenceApp run(1) through the unit and
 > full-stack paymasters via direct handleOps, I1 wei-exact (op5
-> settled 923,845 gwei) — and bundler transport remains unproven,
-> as stated in the README."
+> settled 923,845 gwei); op6 then ran through our own self-hosted
+> bundler shim — no public Atlantic bundler exists, as stated in
+> the README."
 
 Show: README "Deployment and live proof" table, or the screenshot's
 Live UserOps axis. op2 tx

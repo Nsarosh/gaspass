@@ -211,22 +211,26 @@ STALE = [
     "6 jobs:",                     # ditto, list form
     "6 jobs incl",                 # ditto, clone-smoke form
     "866/866",                     # SDK is 884/884 (azfix preflight/example +18, 2026-12-14)
-    "1,900/1,900",                 # app is 1,996/1,996 (merge recount, 2026-12-14)
-    "SDK 866 / app 1,900 are",     # current headline is SDK 884 / app 1,996 (merge recount)
-    "docs now cite 1,900",         # docs cite 1,996 (merge recount)
-    "1,905/1,905",                 # app is 1,996/1,996 (merge recount, 2026-12-14); plain 1,905 stays legitimate as labelled history
-    "SDK 884 / app 1,905 are",     # current headline is SDK 884 / app 1,996 (merge recount)
-    "docs now cite 1,905",         # docs cite 1,996 (merge recount)
-    "1,958/1,958",                 # app is 1,996/1,996 (reservation +33, topology/analytics +5, 2026-12-14); plain 1,958 stays legitimate as labelled recount history
-    "SDK 884 / app 1,958 are",     # current headline is SDK 884 / app 1,996 (merge recount)
-    "docs now cite 1,958",         # docs cite 1,996 (merge recount)
+    "1,900/1,900",                 # app is 2,002/2,002 (merge recount, 2026-12-14)
+    "SDK 866 / app 1,900 are",     # current headline is SDK 884 / app 2,002 (merge recount)
+    "docs now cite 1,900",         # docs cite 2,002 (merge recount)
+    "1,905/1,905",                 # app is 2,002/2,002 (merge recount, 2026-12-14); plain 1,905 stays legitimate as labelled history
+    "SDK 884 / app 1,905 are",     # current headline is SDK 884 / app 2,002 (merge recount)
+    "docs now cite 1,905",         # docs cite 2,002 (merge recount)
+    "1,958/1,958",                 # app is 2,002/2,002 (reservation +33, topology/analytics +5, 2026-12-14); plain 1,958 stays legitimate as labelled recount history
+    "SDK 884 / app 1,958 are",     # current headline is SDK 884 / app 2,002 (merge recount)
+    "docs now cite 1,958",         # docs cite 2,002 (merge recount)
     "884/884** (2026-12-13 manual-review",  # SDK 884 is 2026-12-14 azfix (866+18); manual-review was 866
     "boundary A reserved 0.00015 PROS (150,000 × 1 gwei) yet the vault was charged exactly the 34,233",  # ambiguous: 34,233 is ChallengeSponsor kata §1, Track 1 §3 settled 113,693/113,726
     "demo v8 status",              # docs index: current demo is v13 (stale-s2 audit)
     "current demo is release demo-v8",  # ditto, docs/README form slipped v8 tokens
     "hero is now the Carbon Mint", # hero is royal blue + white capture (2026-12-14)
     "6-job",                       # CI is 7 jobs: 6 gating + 1 report-only
-    "app count 1,958",             # current app is 1,996/1,996 (34 suites); plain 1,958 stays legitimate only as labelled recount history
+    "app count 1,958",             # current app is 2,002/2,002 (34 suites); plain 1,958 stays legitimate only as labelled recount history
+    "1,996/1,996",                 # app is 2,002/2,002 (integration merge, liveFreshness +6, 2026-12-14); plain 1,996 stays legitimate as labelled recount history
+    "SDK 884 / app 1,996 are",     # current headline is SDK 884 / app 2,002 (integration merge recount)
+    "docs now cite 1,996",         # docs cite 2,002 (integration merge recount)
+    "app count 1,996",             # current app is 2,002/2,002 (34 suites); plain 1,996 stays legitimate only as labelled recount history
     "match the Frost Blue UI",     # current UI is royal blue + white; Frost Blue captures are historical (docs/SCREENSHOTS.md)
     "match the current Frost Blue UI",  # ditto, SUBMISSION_README currency form
     "QuotaEngine QuotaEngine",     # duplicated word in EVALUATOR_CHECKLIST limits paragraph (2026-12-14)
@@ -235,6 +239,10 @@ STALE = [
     "current 2026-12-13",          # current-state headings carry 2026-12-14 data (ditto)
     "Current at 2026-12-13",       # ditto, LIMITATIONS header form
     "at HEAD (2026-12-13",         # ditto, EVIDENCE_PACK_INDEX heading form
+    "charged by gas_limit, not gas used",  # reserve gasLimit x maxFee vs settlement gasUsed x fee (integration merge, 2026-12-14)
+    "charges by declared gas_limit",       # ditto, judge-guide form
+    "fee is charged by declared gas_limit", # ditto, form-draft form
+    "four topologies",             # six topologies incl. R-23 closure + quota units (integration merge, 2026-12-14)
 ]
 
 # R-23 token is judge-doc only: dated bundle evidence records legitimately

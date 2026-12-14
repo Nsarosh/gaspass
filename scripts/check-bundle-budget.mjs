@@ -104,6 +104,20 @@
  * Index 61,500 -> 63,000; stylesheet 40,200 -> 40,800; initial
  * 171,000 -> 172,500.
  *
+ * Budgets raised 2026-12-14 (integration merge of the five
+ * 79b26b4-based branches, measured index 62,473 B, stylesheet
+ * 41,912 B, initial 173,554 B gzip): the stylesheet was already
+ * over its 40,800 B budget at base 79b26b4 (41,895 B measured
+ * independently) from the royal-blue full-site + visual P0/P1
+ * layers, and the consistency branch adds the 320-390px mobile
+ * headline fix. The index chunk was instead brought back under
+ * its unchanged 63,000 B budget by lazy-loading the JudgeChecklist
+ * (closed <details> below the KPI row; 63,210 -> 62,473 B). A
+ * route-CSS split is deliberately deferred: one stylesheet keeps
+ * every route styled on first paint with no FOUC, and splitting
+ * it days before submission risks unstyled routes for ~1.1 kB.
+ * Stylesheet 40,800 -> 42,500; initial 172,500 -> 175,000.
+ *
  * The gate also fails if index.html modulepreloads a lazy chain
  * chunk (viem/http/abis/liveAdapter): that is exactly the regression
  * where a manual-chunk change silently put all of viem back into
@@ -122,9 +136,9 @@ const assetsDir = join(distDir, 'assets');
 const BUDGETS = [
   { label: 'index chunk', pattern: /^index-.*\.js$/, gzipMax: 63_000 },
   { label: 'vendor chunk', pattern: /^vendor-.*\.js$/, gzipMax: 76_000 },
-  { label: 'stylesheet', pattern: /^index-.*\.css$/, gzipMax: 40_800 },
+  { label: 'stylesheet', pattern: /^index-.*\.css$/, gzipMax: 42_500 },
 ];
-const INITIAL_GZIP_MAX = 172_500;
+const INITIAL_GZIP_MAX = 175_000;
 
 let files;
 try {

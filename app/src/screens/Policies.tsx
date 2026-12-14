@@ -188,7 +188,7 @@ export function Policies({ adapter, query, refreshTick }: ScreenProps) {
                 <dt>Status</dt><dd>{current.status}{policy.data.expired ? ' (derived: expired)' : ''}</dd>
               </dl>
               <div className="divider" />
-              <h2 className="subhead">Gas bounds <Tooltip text="On Pharos the sponsor is charged by gas_limit at inclusion, not gas used. maxGasPerTx is the hard bound on callGasLimit + verificationGasLimit + preVerificationGas. A per-component cap of 0 means “use maxGasPerTx”." /></h2>
+              <h2 className="subhead">Gas bounds <Tooltip text="Quota is reserved by gas_limit × maxFeePerGas at approval; settlement charges gasUsed × fee. maxGasPerTx is the hard bound on callGasLimit + verificationGasLimit + preVerificationGas. A per-component cap of 0 means “use maxGasPerTx”." /></h2>
               <dl className="kv">
                 <dt>maxGasPerTx</dt><dd className="num">{current.maxGasPerTx.toString()} gas</dd>
                 <dt>maxCallGasLimit</dt><dd className="num">{current.maxCallGasLimit.toString()} gas (effective {policy.data.effectiveMaxCallGasLimit.toString()})</dd>

@@ -56,8 +56,8 @@ const REPO = 'https://github.com/Nsarosh/gaspass/blob/main';
 export const JUDGE_NARRATIVE: readonly NarrativeAct[] = [
   {
     step: '1 · The problem',
-    title: 'On Pharos, a declared gas limit is a blank cheque',
-    body: 'Pharos charges by declared gas_limit, not gas used — so a sponsored UserOp that declares a huge limit costs the sponsor the full declared amount even if execution is trivial. There is no public ERC-4337 bundler for Atlantic and no published native “willPay” interface to bound that risk with.',
+    title: 'On Pharos, a declared gas limit locks up the budget',
+    body: 'Quota is reserved by declared gas_limit × maxFeePerGas, while settlement charges only gasUsed × fee — so a sponsored UserOp that declares a huge limit locks up that much sponsor quota/budget at approval time even if execution is trivial. There is no public ERC-4337 bundler for Atlantic and no published native “willPay” interface to bound that risk with.',
     notClaimed: 'Not claimed: a public native willPay interface to integrate against — payer registration and locked-balance funding are organizer-gated; funding landed 2026-12-13 (205 PROS locked) for this sponsor only.',
     href: `${REPO}/docs/FAQ.md`,
     linkLabel: 'Why this exists (FAQ)',
@@ -274,7 +274,7 @@ export const FAQ_ENTRIES: readonly FaqEntry[] = [
     id: 'why-gas-limit',
     category: 'Why',
     question: 'Why does the declared gas limit matter so much on Pharos?',
-    answer: 'On Pharos the fee is charged by gas_limit, not gas used, so a UserOp declaring a huge limit costs the sponsor the full declared amount even if execution is trivial. GasPass bounds that at validation time: callGasLimit + verificationGasLimit + preVerificationGas ≤ maxGasPerTx, plus per-component caps and paymaster gas floors, and worst-case cost vs maxSpendPerTx.',
+    answer: 'Quota is reserved by declared gas_limit × maxFeePerGas, while settlement charges only gasUsed × fee, so a UserOp declaring a huge limit locks up that much sponsor quota/budget at approval time even if execution is trivial (an approved-then-reverted native transaction keeps its quota reserve consumed, while the fee stays gasUsed-based). GasPass bounds that at validation time: callGasLimit + verificationGasLimit + preVerificationGas ≤ maxGasPerTx, plus per-component caps and paymaster gas floors, and worst-case cost vs maxSpendPerTx.',
     keywords: 'gas limit blank cheque cost overpay bound maxgaspertx',
     source: 'docs/FAQ.md',
   },

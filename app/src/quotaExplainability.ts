@@ -359,7 +359,7 @@ const REJECTION_REMEDIATION: Record<string, { rule: string; action: string; deta
   SELECTOR_NOT_ALLOWED: { rule: 'selector-allowlist', action: 'Use an allowlisted function', detail: 'Target AND selector must both be allowlisted.' },
   INVALID_EXECUTION_SHAPE: { rule: 'execution-shape', action: 'Fix the callData shape', detail: 'SimpleAccount-style execute/executeBatch, non-empty inner calldata, matching batch lengths.' },
   INVALID_PAYMASTER_DATA: { rule: 'paymaster-data', action: 'Rebuild paymasterAndData', detail: 'Rebuild the 116-byte blob for this paymaster and policy.' },
-  GAS_BOUND_EXCEEDED: { rule: 'gas-limit', action: 'Lower the declared gas limits', detail: 'On Pharos the sponsor is charged by gas_limit, so declared limits are a spending cap.' },
+  GAS_BOUND_EXCEEDED: { rule: 'gas-limit', action: 'Lower the declared gas limits', detail: 'Quota is reserved by gas_limit × maxFeePerGas (settlement charges gasUsed × fee), so declared limits are a spending cap.' },
   PM_VERIFICATION_GAS_TOO_LOW: { rule: 'pm-verification-gas-floor', action: 'Raise paymaster verification gas to the floor', detail: 'Declare at least 300,000 so validation can complete inside the declared limit.' },
   PM_POST_OP_GAS_TOO_LOW: { rule: 'pm-postop-gas-floor', action: 'Raise postOp gas to the floor', detail: 'Declare at least 650,000 so settlement can complete inside the declared limit.' },
   RESERVATION_REQUIRED: { rule: 'reservation', action: 'Pre-reserve the worst-case cost', detail: 'Reserve against the exact userOpHash before submitting; it must be live, correctly bound, and cover the worst case.' },

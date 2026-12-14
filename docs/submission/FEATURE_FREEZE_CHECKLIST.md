@@ -39,7 +39,7 @@ not paste around it.
   back to 0 (fail-closed). Re-verify the locked balance on-chain at
   fill time and state the fill-time amount + block exactly.
 - **Current counts (2026-12-14):** Foundry 1,954/0/0 · SDK 884/884 ·
-  app 1,996/1,996 · detector 420/420 · intelligence 59/59 ·
+  app 2,002/2,002 · detector 420/420 · intelligence 59/59 ·
   monitor 72/72 · claims 99/99 (99 checks over 20 claims) ·
   Judge Verify-All 17 PASS / 0 FAIL / 1 N/A (Op1; 18 UI checks —
   a different set from claims 99/99, do not add them together) ·

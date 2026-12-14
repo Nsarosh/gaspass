@@ -3,7 +3,7 @@
 > **Submission status (2026-12-14): NOT submitted yet** — final
 > proof-pack form due before 19 Dec 2026, 21:59 Asia/Dhaka
 > (23:59 UTC+8); owner go + live-form screenshot first.
-> **Current counts:** Foundry 1,954 · SDK 884/884 · app 1,996 ·
+> **Current counts:** Foundry 1,954 · SDK 884/884 · app 2,002 ·
 > detector 420/420 · intelligence 59/59 · monitor 72/72 ·
 > claims 99/99 · npm `gaspass-sdk` v0.1.31 · demo v13.
 > Any different count in this repo is labelled **historical**
@@ -140,7 +140,7 @@ no wallet/keys, honest PASS/FAIL).
 >   (bullet above), so idle locked capital is returned, not spent.
 >   Full note: `docs/BOUNDARY_PROOF.md` §3.
 
-**Foundry 1,954 · SDK 884 · app 1,996 · detector 420 · intelligence 59 · monitor 72** (all green; docs-only commits do not move these counts) ·
+**Foundry 1,954 · SDK 884 · app 2,002 · detector 420 · intelligence 59 · monitor 72** (all green; docs-only commits do not move these counts) ·
 **[Demo video v13 (2:51, English voiceover + captions)](https://github.com/Nsarosh/gaspass/releases/tag/demo-v13)**
 (current demo; superseded v9 stated recording-time counts claims 77/77, SDK 856/856, app 1,744/1,744 — historical, predates native funding) · **npm `gaspass-sdk` v0.1.31**.
 
@@ -204,8 +204,7 @@ v0.1.31 (`npm install gaspass-sdk`; API reference `sdk/API_REFERENCE.md`,
 English voiceover + captions track `captions-v13.srt`, asset
 `gaspass-demo-v13.mp4`, 7,912,987 bytes) is the current public demo:
 current royal blue + white UI as live on the hosted dashboard, 205 PROS
-locked in the SponsorRegistry for the native sponsor, sender delta
-0 wei on the sponsored boundary and control runs, Judge Verify-All
+locked in the SponsorRegistry for the native sponsor, sender delta 0 wei on the sponsored boundary and control runs, Judge Verify-All
 17 PASS / 0 FAIL / 1 N/A (Op1, the historical failed UserOp), and the
 tamper test (+1 gwei flips exactly 3 checks to FAIL); it discloses no
 public ERC-4337 bundler on Pharos Atlantic yet and no external audit
@@ -235,7 +234,7 @@ node scripts/willpay-preview-matrix.mjs   # willPay exact-edge previews (offline
 |---|---|---|
 | Practical usefulness | Preflight CLI + SDK simulate/explain/reconcile; hosted LIVE dashboard with water-level/runway panel; demo v13 | `npm --prefix sdk run preflight -- --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02`; https://nsarosh.github.io/gaspass/ |
 | Boundary verification | ChallengeSponsor A/B + exact/+1-wei edges; op2–op5 I1 wei-exact; willPay preview matrix | `SUBMISSION_PROOF.md` (claim → evidence map); `evidence/claims.json` + `node scripts/verify-claims.mjs`; `docs/WILLPAY_PREVIEW_MATRIX.md` |
-| Independent reproducibility | One-command judge repro (incl. claims step), CI 7 jobs (6 gating + 1 report-only), Foundry 1,954 / SDK 884 / app 1,996 | `./judge-repro.sh`; CI badge above |
+| Independent reproducibility | One-command judge repro (incl. claims step), CI 7 jobs (6 gating + 1 report-only), Foundry 1,954 / SDK 884 / app 2,002 | `./judge-repro.sh`; CI badge above |
 | Honest limits | Native 0x53 own-sponsor live-funded Track 1 (sponsor deployed 2026-12-12 at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`, registry cap 10 gwei, organizer-funded 2026-12-13 (205 PROS locked, cap 10 gwei; live native type-`0x53` boundary+control proof, sender delta 0 both; locked 204.999772581 PROS after proof fees, wei-exact); budgets 0 fail-closed, vault remainder returns to Event Treasury after judging; the older parity ledger remains parity-only); R-23 closed on the latched closure unit only (residual on legacy units); bundler proven via self-hosted loopback only (no public Atlantic bundler, no ERC-7562/mempool); QuotaEngine maximal on the quota unit only (advisory-only on legacy units) — full scoped statements in Limitations below and `docs/LIMITATIONS.md` | `docs/LIMITATIONS.md`; `docs/FAIRNESS_PARALLEL_SAFETY.md` |
 
 ## Evaluator paths — pick your time budget
@@ -244,7 +243,7 @@ node scripts/willpay-preview-matrix.mjs   # willPay exact-edge previews (offline
 |---|---|---|
 | **5 min** | `docs/EVALUATOR_CHECKLIST.md` §"5-minute judge path": boundary table below → `./judge-repro.sh` → spot-check one tx hash → `docs/LIMITATIONS.md` | Exact-edge / +1-wei boundary behaviour, wei-exact reconciliation (and 1-wei tamper → `mismatch`), and the disclosed limits (R-23 / bundler / quota scopes — Limitations below) |
 | **15 min** | 5-min path + hosted demo https://nsarosh.github.io/gaspass/ (read-only, LIVE-default, UNKNOWN on RPC failure) + `docs/ARCHITECTURE_OVERVIEW.md` + "Deployment and live proof" and "AI Sponsorship Intelligence Suite" below | Live-read trust labelling, singleton/unit/proof/full-stack/quota topologies, op1–op6 accounting, deterministic AI suite (no LLM) |
-| **60 min** | 15-min path + full suites (`docs/QUICKSTART.md` §3: Foundry 1,954/0/0, SDK 884/884, app 1,996/1,996, detector 420/420, intelligence 59/59, monitor 72/72) + `evidence/` packs + `docs/THREAT_MODEL.md` | Every headline number re-run locally; claim-to-source mapping in `EVIDENCE_PACK_INDEX.md` |
+| **60 min** | 15-min path + full suites (`docs/QUICKSTART.md` §3: Foundry 1,954/0/0, SDK 884/884, app 2,002/2,002, detector 420/420, intelligence 59/59, monitor 72/72) + `evidence/` packs + `docs/THREAT_MODEL.md` | Every headline number re-run locally; claim-to-source mapping in `EVIDENCE_PACK_INDEX.md` |
 **Demo video currency, stated plainly:** the public demo is v13
 (2:51, 171 s, English voiceover + captions, linked above) — current
 royal blue + white UI, 205 PROS locked, sender delta 0 wei on
@@ -417,7 +416,7 @@ design/threat model: `docs/ARCHITECTURE.md`.
   spend-rate circuit breaker, emergency pause.
 - **Quota dimensions:** QuotaEngine's 15 dimensions with reservations
   and freeze. The maximal fully-configured configuration deadlocked
-  against the old stipends; Sergeant 2b (sentinel warm-up,
+  against the old stipends; a later fix (sentinel warm-up,
   reservations-never flag, measured stipend raises) fixes it in-repo
   with tests, and the fix is now deployed on the new quota unit:
   **QuotaEngine maximal live on the quota unit only (2026-12-13, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there**.
@@ -731,7 +730,7 @@ consumed 1,018,738,000,000,000 wei) is in `evidence/quota-redeploy/RESULT.md`.
 
 ## Test evidence
 
-Current counts (2026-12-13, incl. native adapter, ScopedAuthorization
+Current counts (2026-12-14, incl. native adapter, ScopedAuthorization
 enforcement, and Day 1 S1-02/03/04 fixes) unless labelled with an
 older measurement point; commands in `docs/QUICKSTART.md` §3. CI
 (`.github/workflows/ci.yml`, 7 jobs (6 gating: SDK, judge repro, app,
@@ -741,7 +740,7 @@ the badge above reflects the latest `main` run.
 | Suite | Result |
 |---|---|
 | SDK (vitest) | **884/884** (48 files, 2026-12-14 azfix recount: 866 + 13 preflight-allowlist/tx-data/proof-bundle + 5 slim-example drift-guard; published npm v0.1.31 suite was 866, the +18 are repo-only until the next publish; recount arithmetic in `SUBMISSION_PROOF.md` §6); typecheck, typecheck:examples, build exit 0 |
-| Dashboard app | **1,996/1,996** (34 suites, 2026-12-14 merge recount: 1,958 + 33 reservationLive + 5 topology/analytics checks; recount arithmetic in `SUBMISSION_PROOF.md` §6); typecheck and production build exit 0; WCAG 2.2 AA on contrast recomputation (no screen-reader session run) |
+| Dashboard app | **2,002/2,002** (34 suites, 2026-12-14 merge recount: 1,958 + 33 reservationLive + 5 topology/analytics + 6 liveFreshness RPC-recovery checks; recount arithmetic in `SUBMISSION_PROOF.md` §6); typecheck and production build exit 0; WCAG 2.2 AA on contrast recomputation (no screen-reader session run) |
 | Foundry | **1,954 passed / 0 failed / 0 skipped** (1,954 total, 124 suites, exit 0 — fully green since Phase 8.5.96, +34 Gap 4 GasPassNativeSponsor tests and +48 Gap 2 R-23/streams hardening tests 2026-12-12, +35 native-adapter tests Phase 8.5.97, +29 Day 1 S1-02/03/04 security-fix tests 2026-12-11, +26 Round 4 contracts-deepening tests incl. 4 willPay/native invariants, +13 Round 6 quota-retroactive, +22 Round 8 defender/allowlist/timelock-readiness tests 2026-12-12 (`docs/ROUND4_CONTRACTS_SECURITY.md`, `docs/ROUND8_S1_CONTRACTS.md`); the former 56 failures + 2 skips were test-rig setup and outdated expectations, zero contract bugs — see `docs/FAQ.md`). The slim example in `examples/pharos-gaspass-0x53/` carries its own **6 Foundry boundary tests, counted separately and NOT included in this root 1,954** (`cd examples/pharos-gaspass-0x53 && forge test`) |
 | Detector (Python) | 420/420 (395 + 15 risk-predictor + 10 score-transparency), intelligence correlation 59/59 (40 + 19 Round 7 adversarial), monitor 72/72 (Candidate B cursor pipeline, 2026-12-11; +2 Day-1 hardening, +11 Round 7 alert-dedupe); adversarial 83/85 with 2 documented expected-fail findings (F3, F7) |
 | Quota proof / adversarial | 16/16 scenarios PASS (53 tests + Anvil real-transaction evidence for 8) |
@@ -814,7 +813,7 @@ Reproduce: `python3 -m unittest discover -s detector/tests`,
 ## Limitations (disclosed, not hidden)
 
 - **R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`.**
-- **QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there** (Sergeant 2b fix: maximal `check()` 111,476 / 125,000
+- **QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there** (the later fix: maximal `check()` 111,476 / 125,000
   stipend, first-write `consume` ~122k / 210,000 forward stipend, both
   modes pinned by `tests/regression/QuotaMaximalConfig.t.sol`). This
   dashboard still reads the legacy singleton/unit/proof paymasters,

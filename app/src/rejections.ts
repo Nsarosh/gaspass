@@ -143,7 +143,7 @@ export const REJECTION_REASONS: RejectionReason[] = [
     category: 'Policy violations',
     title: 'Gas bound exceeded',
     description:
-      'callGasLimit + verificationGasLimit + preVerificationGas exceeds the policy maxGasPerTx (or one component exceeds its own cap). On Pharos the sponsor is charged by gas_limit at inclusion, so this bound is the primary sponsor protection.',
+      'callGasLimit + verificationGasLimit + preVerificationGas exceeds the policy maxGasPerTx (or one component exceeds its own cap). Quota is reserved by gas_limit × maxFeePerGas at approval (settlement charges gasUsed × fee), so this bound is the primary sponsor protection.',
     source: 'GasPassPaymaster',
     validationStep: 7,
   },

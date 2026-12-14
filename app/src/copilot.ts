@@ -997,7 +997,7 @@ function answerSingle(
       }
       a.confidence = 'medium';
       const body: string[] = [
-        'On Pharos the sponsor is charged by declared gas limit, so the safe levers are declared limits and caps — not hoping execution uses less:',
+        'Quota is reserved by declared gas limit × maxFeePerGas (settlement charges only gasUsed × fee), so the safe levers are declared limits and caps — not hoping execution uses less:',
         '1. Lower declared call/verification/pre-verification gas limits toward measured usage (keep the paymaster floors: verification ≥300,000, postOp ≥650,000) — the reserve is gasLimit × maxFeePerGas, deducted upfront.',
         '2. Cap maxFeePerGas in the client so a fee spike cannot inflate the worst-case reserve.',
         '3. Tighten maxSpendPerTx / dailySpendLimit / maxTxPerWindow to measured demand (Policy Optimizer derives recommendations from usage; Policy Simulator dry-runs a change before anyone applies it).',

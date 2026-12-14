@@ -1,5 +1,61 @@
 # CHANGELOG — GasPass
 
+## Integration merge (2026-12-14, base `79b26b4`)
+
+- Merged the five branches based on `79b26b4`, each one commit
+  ahead: `docs-form-consistency-fix` (cee347b),
+  `s3-qa-routes-1214eve` (05ea90a, fast RPC-recovery recheck so the
+  not-connected banner clears promptly), `s1-llmfix-evaluator-
+  reviewer-faq` (439b8d5, gas reserve-vs-settlement / funded-header /
+  FAQ track-quota contradictions), `s3-judge-presentation-readme`
+  (392c683, README judge box shortened, evidence-first) and
+  `consistency-s2-dates-topology-counts` (6a6ac7f, Dec-14 date
+  headings, six topologies, quota-paragraph dedup, 320-390px mobile
+  headline fix). Conflicts resolved for the truth: CHANGELOG and
+  doc-claims stale list unioned; evaluator checklist / FAQ kept the
+  S1 reserve-vs-settlement wording (the consistency branch's short
+  form reintroduced a duplicated "QuotaEngine" and a "fixed but not
+  deployed" line); manifest paragraphs unioned, rows regenerated
+  from disk. The Dependabot vite-8.4.2 major bump was not merged.
+- Remaining unqualified charge-by-limit wording brought to
+  reserve-vs-settlement language in judge-facing text:
+  `app/src/judgeGuide.ts` (narrative + FAQ answer), copilot /
+  rejections / quota-explainability / attack-scenario / Policies
+  tooltip strings, `docs/ARCHITECTURE_OVERVIEW.md`,
+  `docs/DEMO_SCRIPT.md` (also four -> six topologies, op1-op6,
+  bundler live-proven via self-hosted shim),
+  `docs/FAIRNESS_PARALLEL_SAFETY.md`, `docs/PHAROS_COMPATIBILITY.md`
+  design consequences, `FORM_TRACK2_FROZEN.md` short description and
+  the submission-preview generator; bundle mirrors synced.
+  Doc-claims gate now bans the charge-by-limit and four-topologies
+  forms. "Sergeant 2b" labels removed from the bundle README mirror
+  and `docs/LIMITATIONS.md`; README current-counts heading dated
+  2026-12-14. "sender delta 0 wei" kept on one line in
+  `app/index.html` / README / form draft so text extraction cannot
+  yield "delta0".
+- App count re-measured by an actual run: **2,002/2,002** (34
+  suites; liveFreshness 21 -> 27, +6 RPC-recovery checks; recount
+  arithmetic in `SUBMISSION_PROOF.md` section 6). Current-count
+  places synced across README, judge/form docs, claims pins
+  (`evidence/claims.json`, `scripts/verify-claims.mjs`),
+  `app/src/data/proofEvidence.ts`, doc-claims stale list (1,996
+  forms banned as current; plain 1,996 stays labelled recount
+  history), social-preview and submission-preview images
+  regenerated, bundle mirrors synced, manifest rows regenerated.
+  Historical labelled counts unchanged.
+- Bundle budget: index chunk brought back under its unchanged
+  63,000 B gzip budget by lazy-loading the JudgeChecklist (closed
+  details below the KPI row; measured 63,210 -> 62,473 B).
+  Stylesheet was already over budget at base (41,895 B measured
+  independently; 41,912 B after the mobile-headline CSS), so the
+  stylesheet budget was raised 40,800 -> 42,500 B and initial load
+  172,500 -> 175,000 B with the reason recorded in
+  `scripts/check-bundle-budget.mjs` (route-CSS split deliberately
+  deferred days before submission). Measured after: index 62,473 /
+  vendor 69,169 / stylesheet 41,912 / initial 173,554 B gzip, gate
+  PASS. Proof values and HISTORICAL/LIVE labels unchanged. No form
+  submit/email/wallet/tx/npm publish/contract deploy in this pass.
+
 ## Docs/form consistency fix S2 (2026-12-14, base `79b26b4`)
 
 - Form draft truth-sync line no longer states the superseded

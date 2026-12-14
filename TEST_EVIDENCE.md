@@ -3,7 +3,7 @@
 > **Current-state pointer (2026-12-14):** the body below is a dated
 > historical audit record — its counts (e.g. app 235/235, R-23 OPEN)
 > are **not** current. Current headline set: Foundry 1,954 · SDK 884 ·
-> app 1,996 · claims 99 checks pass / 0 fail (20 claims) · npm
+> app 2,002 · claims 99 checks pass / 0 fail (20 claims) · npm
 > `gaspass-sdk` v0.1.31 · demo v13 (2:51) · 205 PROS locked
 > (204.999772581 after proof fees). R-23 is CLOSED on the latched
 > closure unit only (residual on legacy units). Start from

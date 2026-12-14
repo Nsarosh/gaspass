@@ -10,13 +10,19 @@ hardened); deployment and live-proof figures are in
 
 ## The one design driver
 
-On Pharos the fee is charged by `gas_limit`, not gas used
-(`docs/ARCHITECTURE.md` §0). A sponsor's exposure for a UserOp is
-therefore fixed by the limits the UserOp *declares*, before execution.
-GasPass is shaped around that fact: the paymaster never trusts declared
-limits — it enforces a hard per-policy bound on them at validation
-time, which is the last point at which an oversized charge can be
-refused. `postOp` records and settles; it cannot un-charge the sponsor.
+Quota/budget is *reserved* by declared `gasLimit × maxFeePerGas`,
+while the fee actually settled is `gasUsed × fee` (measured on
+Atlantic, `docs/BOUNDARY_PROOF.md` §1/§3; the documented
+charge-by-limit claim in `docs/ARCHITECTURE.md` §0 is not restated
+as measured fact). A sponsor's quota exposure for a UserOp is
+therefore fixed by the limits the UserOp *declares*, before execution
+— a huge declared limit locks up that much quota/budget at approval
+time, and an approved-then-reverted native transaction keeps its
+quota reserve consumed while the fee stays gasUsed-based. GasPass is
+shaped around that fact: the paymaster never trusts declared limits —
+it enforces a hard per-policy bound on them at validation time, which
+is the last point at which an oversized reserve can be refused.
+`postOp` records and settles the gasUsed fee.
 
 ## System diagram
 

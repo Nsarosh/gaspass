@@ -22,9 +22,10 @@ and tests.
   another's in-flight op.
 - **Declared-gas bound:** validation enforces
   `callGasLimit + verificationGasLimit + preVerificationGas ≤ maxGasPerTx`
-  plus per-component caps, because Pharos charges by `gas_limit`,
-  not gas used — a single op cannot declare an unbounded limit and
-  drain the shared budget.
+  plus per-component caps, because quota is reserved by declared
+  `gasLimit × maxFeePerGas` (settlement charges `gasUsed × fee`) —
+  a single op cannot declare an unbounded limit and lock up the
+  shared budget.
 - **What is NOT claimed:** no starvation-freedom proof across
   policies competing for operator attention, no cross-policy
   fairness scheduler, and the fully-configured QuotaEngine case is

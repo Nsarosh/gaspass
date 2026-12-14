@@ -51,7 +51,6 @@ import { derivePosture, snapshotPosture, VERIFIED_DEPLOYMENT_RECORD } from '../t
 import { UNLIMITED } from '../adapter';
 import { PostureBlock, ProvenanceLine, TrustStatePill } from '../components/TrustStatus';
 import { GUIDE_SHOW_EVENT, GUIDE_SHOW_STORAGE_KEY } from '../onboarding';
-import { JudgeChecklist } from '../components/JudgeChecklist';
 import { HeroV3 } from '../components/HeroV3';
 import { Dec13LiveProofs } from '../components/Dec13LiveProofs';
 import { HowItWorksDiagrams } from '../components/HowItWorksDiagrams';
@@ -74,6 +73,12 @@ const FaqSearch = lazy(() =>
  * above it must paint first. */
 const RunwayPlanner = lazy(() =>
   import('../components/RunwayPlanner').then((m) => ({ default: m.RunwayPlanner })),
+);
+/* Judge checklist sits inside a closed <details> below the KPI row:
+ * lazy chunk so first paint does not carry it (integration merge
+ * bundle-budget: index chunk back under its 63,000 B gzip budget). */
+const JudgeChecklist = lazy(() =>
+  import('../components/JudgeChecklist').then((m) => ({ default: m.JudgeChecklist })),
 );
 
 /** In-page jump without touching the hash (hash is the router here,
@@ -551,7 +556,9 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
               repeated the checklist's five steps verbatim (GUIDE_STEPS
               is JUDGE_STEPS mapped) — the checklist below is the one
               presentation, with detail + not-proven boundary per step. */}
-          <JudgeChecklist />
+          <Suspense fallback={<SkeletonCard />}>
+            <JudgeChecklist />
+          </Suspense>
         </div>
       </details>
 

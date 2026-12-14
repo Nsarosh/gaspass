@@ -67,9 +67,10 @@ FIELDS = [
     ("Short description",
      "GasPass is reusable gas-sponsorship infrastructure for the Pharos "
      "Atlantic testnet (chain ID 688689), built on the canonical "
-     "ERC-4337 EntryPoint v0.7.0. On Pharos the fee is charged by "
-     "declared gas_limit, not gas used, so a sponsor needs "
-     "validation-time bounds, race-proof quota accounting, and proof "
+     "ERC-4337 EntryPoint v0.7.0. Quota is reserved by declared "
+     "gasLimit x maxFeePerGas while settlement charges gasUsed x fee, "
+     "so a sponsor needs validation-time bounds, race-proof quota "
+     "accounting, and proof "
      "afterwards that settlement happened exactly as claimed. "
      "[Full text: FINAL_FORM_DRAFT.md section 4; long description "
      "section 5.]", False),
@@ -100,7 +101,7 @@ FIELDS = [
      "Clone repo -> ./judge-repro.sh (one command: quickstart "
      "exact-edge accept / +1 wei reject / reconcile / 1-wei tamper, "
      "curated tests, preflight Decision-parity; honest PASS/FAIL). "
-     "Foundry 1,954/0/0, SDK 884/884, app 1,996/1,996, detector 420/420, "
+     "Foundry 1,954/0/0, SDK 884/884, app 2,002/2,002, detector 420/420, "
      "intelligence 59/59, monitor 72/72. "
      "[Full steps: draft section 10.]",
      False),

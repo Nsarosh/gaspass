@@ -138,7 +138,7 @@ export const ATTACK_SCENARIOS: AttackScenario[] = [
       { check: 5, label: 'Entitlement re-check', result: 'pass', detail: 'Entitlement valid.' },
       { check: 6, label: 'Target + selector allowlist', result: 'pass', detail: 'Target and selector allowlisted.' },
       { check: 7, label: 'Per-transaction gas bound', result: 'pass', detail: 'Total declared gas 2,000,000 = maxGasPerTx 2,000,000 (at the bound, not over it).' },
-      { check: 8, label: 'Per-user quota / spend bound', result: 'fail', detail: 'Worst-case cost 0.85 PHRS exceeds maxSpendPerTx 0.50 PHRS. On Pharos the sponsor is charged by gas_limit, so the bound is priced on declared limits, not an estimate.' },
+      { check: 8, label: 'Per-user quota / spend bound', result: 'fail', detail: 'Worst-case cost 0.85 PHRS exceeds maxSpendPerTx 0.50 PHRS. Quota is reserved by gas_limit × maxFeePerGas (settlement is gasUsed-based), so the bound is priced on declared limits, not an estimate.' },
     ],
     decision:
       'REJECTED at validation step 8 (spend bound). The paymaster never trusts the SDK to enforce the bound — it re-checks declared limits itself.',
