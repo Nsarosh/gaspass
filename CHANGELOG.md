@@ -11,7 +11,8 @@
   headline + currency paragraphs, form draft §6A (+ §10/§13 pointers,
   frozen track forms), and judge docs (evidence index/map, evaluator
   checklist, FAQ, reviewer manual, verify-every-claim, submission
-  checklist/readme/summary, demo script status, deadline/registration
+  checklist/readme/summary/proof, competitor positioning, demo script
+  status, deadline/registration
   packs, runbook, preview generator) now cite v13 as current.
 - False "v9 states current counts" claims corrected (FAQ,
   VERIFY_EVERY_CLAIM, FINAL_FORM_DRAFT, DEADLINE checklist,

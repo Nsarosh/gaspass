@@ -1,7 +1,7 @@
 # GasPass — Submission Proof
 
 
-**Track 1 native sponsorship funded + live-proven (2026-12-13):** organizer locked 205 PROS (lock tx `0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`, block 34,574,573, from `0xad03fe9b8b61a5b8a840f092e993370e214cec6b`); grant tx `0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740`; boundary A `run(0)` type-0x53 status 0 tx `0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`; control B `run(1)` status 1 tx `0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`; sender delta 0 wei both; locked now 204.999772581 PROS, cap 10 gwei, budgets 0. Evidence `evidence/native-sponsor-live/RESULT.md`. Demo v9 predates this (historical recording).
+**Track 1 native sponsorship funded + live-proven (2026-12-13):** organizer locked 205 PROS (lock tx `0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`, block 34,574,573, from `0xad03fe9b8b61a5b8a840f092e993370e214cec6b`); grant tx `0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740`; boundary A `run(0)` type-0x53 status 0 tx `0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`; control B `run(1)` status 1 tx `0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`; sender delta 0 wei both; locked now 204.999772581 PROS, cap 10 gwei, budgets 0. Evidence `evidence/native-sponsor-live/RESULT.md`. Demo v9 predates this (historical recording); the current demo is v13 (https://github.com/Nsarosh/gaspass/releases/tag/demo-v13).
 
 One page that maps every headline claim to the recorded evidence for it.
 Every address, transaction hash, block, and wei figure below is copied
@@ -342,11 +342,15 @@ Intelligence 59 = 40 + 19 Round 7 adversarial; monitor 72 = 60
   `PostOpRevertReason` live decoding unproven (no live instance);
   stream-settled I1 proven live on the closure unit only (direct
   `handleOps`; bundler unproven).
-- **Demo video v9** (2:57/177 s, voiceover + captioned, public
-  2026-12-13) states the recording-time counts (Foundry 1,954 / SDK 856 /
-  app 1,744, claims 77/77, npm v0.1.30, op6 + quota unit; current
-  SDK 884 / app 1,905) —
-  disclosed in `docs/DEMO_SCRIPT.md`; the superseded v8 (2:47,
+- **Demo video v13** (2:51/171 s, 7,912,987 bytes, English voiceover +
+  captions, https://github.com/Nsarosh/gaspass/releases/tag/demo-v13)
+  is the current demo: royal blue + white UI, 205 PROS locked, sender
+  delta 0 wei on boundary/control, Judge Verify-All 17 PASS / 0 FAIL /
+  1 N/A (Op1), +1 gwei tamper flips exactly 3 checks to FAIL. The
+  superseded v9 (2:57/177 s, public 2026-12-13) states recording-time
+  counts only (Foundry 1,954 / SDK 856 / app 1,744, claims 77/77, npm
+  v0.1.30), predates native funding, and is history — disclosed in
+  `docs/DEMO_SCRIPT.md`; the superseded v8 (2:47,
   rendered Foundry 1,942 / SDK 808 / app 1,696 at HEAD `23c0949`)
   and earlier are history. The SDK is
   published on npm as `gaspass-sdk` v0.1.31 (latest, registry-verified
