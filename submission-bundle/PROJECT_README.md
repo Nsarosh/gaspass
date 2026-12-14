@@ -29,10 +29,19 @@ Public repo: https://github.com/Nsarosh/gaspass (`main`, MIT).
 **Settlement, matched to the wei: op2–op5 realised 2,536,130 gwei +
 unspent 1,119,249 gwei = settled 3,655,379 gwei — 0 gwei unexplained**
 (I1 identity, per-op table `docs/BOUNDARY_PROOF.md`; re-derived offline
-by `./judge-repro.sh`, claims 99/99, judge-repro 7/7 — one command,
+by `./judge-repro.sh`, claims 99 checks pass / 0 fail (20 claims), judge-repro 7/7 — one command,
 no wallet/keys, honest PASS/FAIL).
 
-> **60-second judge box (start here).** Reading guide:
+> **First 2 minutes (start here).** (1) Demo v13 first 30 s or the
+> live proof screen https://nsarosh.github.io/gaspass/#/proof —
+> 205 PROS locked, sender delta 0 wei, Verify-All 17 PASS / 0 FAIL /
+> 1 N/A (Op1). (2) `./judge-repro.sh` from a fresh clone (Node
+> ≥ 20.19; one SDK install may need network, then offline; expect
+> 7/7 PASS, exit 0). (3) `docs/LIMITATIONS.md` — no public bundler,
+> no external audit, scoped R-23/QuotaEngine statements. Everything
+> below is the detail behind those three steps.
+>
+> **60-second judge box.** Reading guide:
 > `docs/REVIEWER_MANUAL.md` · boundary proof (one page): `docs/BOUNDARY_PROOF.md`
 > · one-page evidence map: `docs/EVIDENCE_MAP.md`
 > - **Demo video v13 (2:51, English voiceover + captions):**
@@ -165,7 +174,7 @@ labelled DEMO. It is not a live-health guarantee.
 ```bash
 git clone https://github.com/Nsarosh/gaspass && cd gaspass
 ./judge-repro.sh   # Node >= 20.19; one install may need network, then offline
-node scripts/verify-claims.mjs            # prediction→receipt→wei, 20 claims
+node scripts/verify-claims.mjs            # claims: 99 pass, 0 fail (20 claims)
 node scripts/willpay-preview-matrix.mjs   # willPay exact-edge previews (offline)
 ```
 
