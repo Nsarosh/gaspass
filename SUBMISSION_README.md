@@ -1,29 +1,45 @@
 # GasPass — Submission Summary
 
-**Current tree: Phase 8.5.89 Session 4 integration on base HEAD
-`faa42c3`** (simulation + receipt verifier), following Phase 8.5.87
-compliance evidence `19d13f0`, Phase 8.5.85 packaging `2c927f3`, and
-Phase 8.5.84 elite hardening `f56148a`. The final submitted commit is
-recorded at submission time. Deployment
+**Current state (2026-12-14): Track 1 `Custom willPay Policy
+Contract` is the settled primary track — organizer-funded and
+live-proven.** Organizer reply received 2026-12-12 (cohort_50
+active); `GasPassNativeSponsor`
+`0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` passed the organizer's
+source/bytecode review (a funding review, not an external audit)
+and **205 PROS were locked** in the SponsorRegistry on 2026-12-13
+(cap 10 gwei, lock tx
+`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`,
+block 34,574,573). The live native type-`0x53` boundary `run(0)`
+(status 0, gasUsed 113,693) + control `run(1)` (status 1, gasUsed
+113,726) proof left the sender delta at 0 wei on both and
+**204.999772581 PROS locked** (= 205 − 0.000227419 proof fees,
+wei-exact; locked is not spent — the remainder returns to the
+Event Treasury after judging). Reserve vs settlement: quota is
+*reserved* at `gasLimit × maxFeePerGas`, the sponsor is *settled*
+on actual `gasUsed × fee` only (detail:
+`docs/BOUNDARY_PROOF.md` §3). Current counts: Foundry 1,954 ·
+SDK 884/884 · app 1,996/1,996 · claims 99/99 · npm `gaspass-sdk`
+v0.1.31 · demo v13; any different count below is labelled
+historical (recording/deployment time), not current. Deployment
 and live-proof figures below are **historical evidence** (Atlantic,
-chain 688689, deployment commit `91998ce`); they do not claim current
-RPC health, balances, or connectivity.
+chain 688689); they do not claim current RPC health, balances, or
+connectivity — re-check the locked balance read-only as in
+`docs/EVALUATOR_CHECKLIST.md` step 2.
 
-**Status: route known, binding deadline confirmed, ChallengeSponsor
-boundary/control evidence executed and verified, final owner go required.**
-Route/deadlines/artifacts/judging and repo/LICENSE/demo/hosted prep are
-reconciled in `docs/archive/SUBMISSION_ROUTE_AND_READINESS.md`: owner confirmed
-2026-12-11 final submission **Sat 19 Dec 2026 23:59 UTC+8 (21:59
-Asia/Dhaka)**; plan ready Tue 15 Dec, submit Fri 18 Dec with Sat 19 Dec
-buffer. Email requests by 16 Dec 21:59 Asia/Dhaka to `code@pharos.xyz`
-(clarification-only draft ready/unsent). Registration/track remain
-unconfirmed (guide:
-https://daffy-helicona-72b.notion.site/Build-Gasless-on-Pharos-Developer-Challenge-42be6346f1e880538bc4d1da4389ca72?pvs=73).
-Submission form:
+**Status: NOT submitted yet — final owner go + live-form screenshot
+required.** Final proof-pack form due **Sat 19 Dec 2026 23:59 UTC+8
+(21:59 Asia/Dhaka)**; vault stays active until judging ends. The
+preflight guard / monitor (SDK/CLI) and the ERC-4337 paymaster
+system are supporting components, not the selected track; the
+Track 2 variant is superseded-but-kept
+(`docs/submission/FINAL_FORM_DRAFT.md` track note). Registration
+status is still an owner confirmation (Discord/Telegram not yet
+supplied in-repo) — that open item does not make the track
+undecided. Submission form:
 https://forms.gle/MZh3wVj4VYKg8qb36 · Registration:
-https://forms.gle/7hU3vY5B9r3NMEKi7. Submission itself requires the
-owner's final explicit go-ahead (with screenshot). No submission, push,
-email, deployment, or spend was performed in preparing this summary.
+https://forms.gle/7hU3vY5B9r3NMEKi7. No form submission, email,
+deployment, wallet use, or spend was performed in preparing this
+summary.
 
 Every claim below is sourced to the deliverables and records indexed in
 `EVIDENCE_PACK_INDEX.md`. Where a figure is historical (superseded by a
@@ -442,8 +458,10 @@ required artifacts (Git repo, README, verification scripts, tx hashes):
 
 ## Remaining before submission
 
-1. **Confirm registration status + track** (binding deadline confirmed:
-   19 Dec 2026, 21:59 Asia/Dhaka; submit 18 Dec).
+1. **Confirm registration status** (owner-supplied Discord/Telegram;
+   track is already settled — Track 1 `Custom willPay Policy
+   Contract`, organizer-funded 205 PROS locked 2026-12-13, see
+   header; binding deadline 19 Dec 2026, 21:59 Asia/Dhaka).
 2. **Dec 15 email decision** (clarification-only draft ready/unsent;
    cutoff 16 Dec 21:59 Asia/Dhaka; assessment: not required for
    mandatory compliance).

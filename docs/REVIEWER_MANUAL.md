@@ -44,9 +44,18 @@ sponsored under per-policy caps, quota dimensions, reservations, and a
 self-defending controller. The differentiator is verification: a
 preflight guard predicts the sponsor decision *before* sending
 (including the exact quota edge), and settlement is reconciled
-*after* inclusion to the wei. Pharos charges by declared `gas_limit`,
-not gas used, so bounding declared gas and proving settlement are the
-core problems (README §Problem).
+*after* inclusion to the wei. Reserve and settlement are different
+columns: quota is *reserved* at the worst case
+`gasLimit × maxFeePerGas` (that reserve is what the exact-edge /
++1-wei checks compare against remaining quota), but the sponsor is
+*settled* on actual `gasUsed × fee` only — a huge declared limit
+locks up quota/budget at approval time, it does not overcharge the
+sponsor in fees. The one deliberate exception is accounting, not
+payment: an approved-then-reverted native transaction keeps its
+*quota* reserve consumed (fail-closed), while the fee stays
+`gasUsed × fee`. Bounding declared gas and proving settlement are
+therefore the core problems (README §Problem; measured reserve vs
+settlement in `docs/BOUNDARY_PROOF.md` §1/§3).
 
 **What it is not.** Not production-ready, not externally audited, not
 a bundler. Live native (type `0x53`) sponsorship is proven only as
