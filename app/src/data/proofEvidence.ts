@@ -131,7 +131,7 @@ export const PROOF_LEDGER_HEADLINE = {
   specified: 13,
   discharged: 14,
   verdict: 'FAIL until a closer passes',
-  source: 'PHASE_8_5_14_PROOF_LEDGER.md',
+  source: 'docs/archive/PHASE_8_5_14_PROOF_LEDGER.md',
 } as const;
 
 /* ------------------------------------------------------------------ */
@@ -211,7 +211,7 @@ export const CONTRACT_SIZES = {
     quotaEngine: 22_872,
     scopedAuthorization: 7_716,
   },
-  source: 'FEATURE_EXPANSION_REPORT.md §4 (sizes); live paymaster re-verified by eth_getCode, Phase 8.5.77 audit',
+  source: 'docs/archive/FEATURE_EXPANSION_REPORT.md §4 (sizes); live paymaster re-verified by eth_getCode, Phase 8.5.77 audit',
 } as const;
 
 /* ------------------------------------------------------------------ */

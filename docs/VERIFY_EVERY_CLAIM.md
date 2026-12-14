@@ -14,7 +14,7 @@ and the in-repo evidence file that records it. This completeness is not
 asserted by hand: `node scripts/verify-claims.mjs` fails if any
 judge-facing hash/address is missing from this page or from the evidence
 corpus (`evidence/`, `deployments/`, `app/src/data/`,
-`SECURITY_REPORT.md`, `TEST_EVIDENCE.md`).
+`docs/archive/SECURITY_REPORT.md`, `TEST_EVIDENCE.md`).
 
 **Kind matters:** only rows marked `tx` are transactions. `policyId`,
 `userOpHash` and `codehash` rows are 32-byte identifiers that will *not*
@@ -138,7 +138,7 @@ labelled DEMO; LIVE labels appear only where a value was actually read.
 | [0x39786a85eb2a5f5199b6d8423ca9f16e26c178e4](https://atlantic.pharosscan.xyz/address/0x39786a85eb2a5f5199b6d8423ca9f16e26c178e4) | scoped-enforcement proof-unit paymaster | `evidence/full-stack-redeploy/PREFLIGHT.md`, `evidence/full-stack-redeploy/RESULT.md` |
 | [0x11b6d8c46f3ea863bd29415f96f19d58d59fc68b](https://atlantic.pharosscan.xyz/address/0x11b6d8c46f3ea863bd29415f96f19d58d59fc68b) | singleton defender | `evidence/r23-redeploy-prep/snapshot-2026-12-12.json`, `deployments/atlantic-testnet.json` |
 | [0x1cd0503bacfa3de01239c38987308c718a67e50e](https://atlantic.pharosscan.xyz/address/0x1cd0503bacfa3de01239c38987308c718a67e50e) | singleton paymaster | `evidence/full-stack-redeploy/PREFLIGHT.md`, `evidence/full-stack-redeploy/RESULT.md` |
-| [0xdbd83852f3f4d5bd674655b4f93d8a638bb014f0](https://atlantic.pharosscan.xyz/address/0xdbd83852f3f4d5bd674655b4f93d8a638bb014f0) | singleton paymaster library (GasPassPaymasterLib) | `SECURITY_REPORT.md`, `TEST_EVIDENCE.md` |
+| [0xdbd83852f3f4d5bd674655b4f93d8a638bb014f0](https://atlantic.pharosscan.xyz/address/0xdbd83852f3f4d5bd674655b4f93d8a638bb014f0) | singleton paymaster library (GasPassPaymasterLib) | `docs/archive/SECURITY_REPORT.md`, `TEST_EVIDENCE.md` |
 | [0x3e83d1c9dfa0d13433f8e35517fe52bed92ce78e](https://atlantic.pharosscan.xyz/address/0x3e83d1c9dfa0d13433f8e35517fe52bed92ce78e) | singleton registry | `evidence/live-target-call/results.json`, `evidence/r23-redeploy-prep/snapshot-2026-12-12.json` |
 | [0xc65bee0c4c8a5a359270c987acc6b3c43ddee493](https://atlantic.pharosscan.xyz/address/0xc65bee0c4c8a5a359270c987acc6b3c43ddee493) | singleton reservation | `evidence/r23-redeploy-prep/snapshot-2026-12-12.json`, `deployments/atlantic-testnet.json` |
 

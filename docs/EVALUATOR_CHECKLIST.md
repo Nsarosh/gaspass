@@ -168,8 +168,8 @@ receipt source the evaluator trusts (`sdk/RECONCILE.md`).
 ## What is not claimed
 
 No production-ready or fully-secure claim; no independent external
-audit (in-repo audits are agent/model audits — `FINAL_AUDIT_REPORT.md`,
-`SECURITY_REPORT.md`); real target calls are proven live via direct
+audit (in-repo audits are agent/model audits — `docs/archive/FINAL_AUDIT_REPORT.md`,
+`docs/archive/SECURITY_REPORT.md`); real target calls are proven live via direct
 `handleOps` only — op4 (unit) and op5 (full-stack, scoped grant) —
 (op1 AA95 and the op4 gasLimit deviation disclosed);
 no public bundler / bundler transport local-proven only

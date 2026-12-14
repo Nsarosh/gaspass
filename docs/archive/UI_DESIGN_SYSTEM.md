@@ -1,7 +1,7 @@
 # GasPass dashboard — design system
 
 The current system is documented in
-[`app/docs/DESIGN_SYSTEM.md`](app/docs/DESIGN_SYSTEM.md): Frost Blue
+[`app/docs/DESIGN_SYSTEM.md`]../../app/docs/DESIGN_SYSTEM.md): Frost Blue
 (`#4BC4DE`) on deep graphite, flat surfaces separated by hairline
 rules, serif page titles, sentence-case labels, tabular figures with
 provenance, squared state tags, and no gradients, glass or glow.

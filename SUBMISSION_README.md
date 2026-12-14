@@ -12,7 +12,7 @@ RPC health, balances, or connectivity.
 **Status: route known, binding deadline confirmed, ChallengeSponsor
 boundary/control evidence executed and verified, final owner go required.**
 Route/deadlines/artifacts/judging and repo/LICENSE/demo/hosted prep are
-reconciled in `SUBMISSION_ROUTE_AND_READINESS.md`: owner confirmed
+reconciled in `docs/archive/SUBMISSION_ROUTE_AND_READINESS.md`: owner confirmed
 2026-12-11 final submission **Sat 19 Dec 2026 23:59 UTC+8 (21:59
 Asia/Dhaka)**; plan ready Tue 15 Dec, submit Fri 18 Dec with Sat 19 Dec
 buffer. Email requests by 16 Dec 21:59 Asia/Dhaka to `code@pharos.xyz`
@@ -81,7 +81,7 @@ Per-policy unit deployment (Phase 8.5.74):
 
 Deployment verification: **VerifyDeployment 24 passed / 0 failed /
 0 warnings**; bytecode provenance checks **B2 P3 PASS, P4 9/9 MATCH**
-(`DASHBOARD_GUIDE.md`, `app/src/data/proofEvidence.ts`).
+(`docs/archive/DASHBOARD_GUIDE.md`, `app/src/data/proofEvidence.ts`).
 
 Live paymaster size is **23,520 B** (1,056 B under the EIP-170 limit),
 measured by `eth_getCode` on both paymasters and matching the local build
@@ -161,7 +161,7 @@ no public bundler).
 
 ## Phase 1 feature expansion
 
-Source: `FEATURE_EXPANSION_REPORT.md`, `PHASE_1_COMPLETION_REPORT.md`.
+Source: `docs/archive/FEATURE_EXPANSION_REPORT.md`, `docs/archive/PHASE_1_COMPLETION_REPORT.md`.
 
 - **Hierarchical QuotaEngine** — 15 quota dimensions, reservations,
   freeze, invariants 4/4.
@@ -177,7 +177,7 @@ The paymaster contract changed **0 bytes** during the expansion
 
 ## UI / UX
 
-- Design system with **light and dark** themes (`UI_DESIGN_SYSTEM.md`).
+- Design system with **light and dark** themes (`docs/archive/UI_DESIGN_SYSTEM.md`).
 - **Trust architecture (Phase 8.5.83, `c5ca41e`):** a 4-axis env-bar
   (environment, RPC connection, configured-address check, historical
   verified-deployment record — the last explicitly labelled historical,
@@ -192,7 +192,7 @@ The paymaster contract changed **0 bytes** during the expansion
 - App test battery **1,761/1,761** current (30 suites, 2026-12-13 manual-review recount;  recount arithmetic in `SUBMISSION_PROOF.md` §6; typecheck and
   production build exit 0).
 - **WCAG 2.2 AA PASS** on contrast recomputation
-  (`ACCESSIBILITY_REPORT.md`); no screen-reader session has been run
+  (`docs/archive/ACCESSIBILITY_REPORT.md`); no screen-reader session has been run
   (disclosed below).
 - Screenshots in `app/docs/screenshots/` (23 overhaul PNGs, 01–23,
   Phase 8.5.83, plus 6 final live/demo PNGs, 4 Frost Blue identity
@@ -210,7 +210,7 @@ The Nemotron audit and the agent hardening audits below are
 claim is made.
 
 Historical audit verdict at audit time: **NOT READY**
-(`FINAL_AUDIT_REPORT.md`). Findings QE-1, QE-5, QE-14, QE-16, and SA-5
+(`docs/archive/FINAL_AUDIT_REPORT.md`). Findings QE-1, QE-5, QE-14, QE-16, and SA-5
 were **fixed and verified** (6/6 repro tests, 4 invariants, quota-proof
 53/53). Two blockers were then closed by explicit owner decision on
 2026-12-11:
@@ -239,11 +239,11 @@ feed; gate 7: R-23 disclosed + B2 documented limitation; gate 8:
 final-tree certification blocked by the unverified submission route
 only). Readiness score at that evaluation: **6 PASS / 0 FAIL /
 3 PARTIAL / 2 PASS-with-note** (partials: R-23, key rotation, B3 route).
-See `SUBMISSION_READINESS.md` §6 and §9.
+See `docs/archive/SUBMISSION_READINESS.md` §6 and §9.
 
 ## Elite hardening (Phase 8.5.84, HEAD `f56148a`)
 
-Source: `PHASE_8_5_84_ELITE_HARDENING_AUDIT_REPORT.md` (agent audit,
+Source: `docs/archive/PHASE_8_5_84_ELITE_HARDENING_AUDIT_REPORT.md` (agent audit,
 not independent external). **42 classified findings — 0 CRITICAL,
 5 HIGH, 20 MEDIUM, 13 LOW, 4 INFORMATIONAL; 34 fixed**, one mitigated
 with its full harness deferred, seven deferred/informational with
@@ -409,7 +409,7 @@ quota B 0.01→0.00985 PROS, sender delta 0. Evidence:
 `evidence/challenge-sponsor/TX_PLAN.md`; route,
 judging (usefulness, boundary verification, reproducibility), and
 required artifacts (Git repo, README, verification scripts, tx hashes):
-`SUBMISSION_ROUTE_AND_READINESS.md`.
+`docs/archive/SUBMISSION_ROUTE_AND_READINESS.md`.
 
 ## Remaining before submission
 

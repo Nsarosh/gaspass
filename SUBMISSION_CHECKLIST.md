@@ -3,7 +3,7 @@
 The send-ready bundle is `submission-bundle/` in this worktree (see its
 `README.md` and `MANIFEST.md`; a copy of this checklist is inside it).
 Canonical route/deadline/readiness reconcile:
-`SUBMISSION_ROUTE_AND_READINESS.md`.
+`docs/archive/SUBMISSION_ROUTE_AND_READINESS.md`.
 
 **Route known; binding deadline confirmed.** Owner confirmed
 2026-12-11 ~19:55 Asia/Dhaka: final submission **Sat 19 Dec 2026
@@ -107,7 +107,7 @@ Full list with sizes and SHA-256 hashes: `submission-bundle/MANIFEST.md`.
 - `deployment/` — all five deployment record copies (byte-identical to repo-root `deployments/`, incl. `native-sponsor.json`) + provenance note
 - `screenshots/` — 23 numbered PNGs + 6 final PNGs + 5 Frost Blue PNGs + playground-full.png + screenshot-report.json
 
-`SUBMISSION_ROUTE_AND_READINESS.md` (route/deadlines/readiness) is in
+`docs/archive/SUBMISSION_ROUTE_AND_READINESS.md` (route/deadlines/readiness) is in
 the bundle top level. `FINAL_SUBMISSION_SUMMARY.md` and the 6 `final-*.png` screenshots
 (3 live read-only Atlantic captures at block 34,403,936 via a local
 read-only RPC proxy + 3 DEMO-labelled finals) were added to the bundle

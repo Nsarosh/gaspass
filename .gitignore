@@ -55,4 +55,4 @@ Thumbs.db
 .vscode/
 .muse/
 *.log
-# (already-tracked phase86 probe logs stay tracked; this only stops new logs)
+# (already-tracked docs/archive/phase86 probe logs stay tracked; this only stops new logs)
