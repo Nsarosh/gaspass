@@ -41,6 +41,8 @@ JUDGE_DOCS = [
     "docs/VERIFY_EVERY_CLAIM.md",
     "docs/BOUNDARY_PROOF.md",
     "docs/REVIEWER_MANUAL.md",
+    "docs/README.md",
+    "docs/SCREENSHOTS.md",
     "SECURITY.md",
 ]
 
@@ -212,6 +214,10 @@ STALE = [
     "1,900/1,900",                 # app is 1,905/1,905 (azfix static-snapshot +5, 2026-12-14)
     "SDK 866 / app 1,900 are",     # current headline is SDK 884 / app 1,905 (azfix recount)
     "docs now cite 1,900",         # docs cite 1,905 (azfix recount)
+    "demo v8 status",              # docs index: current demo is v13 (stale-s2 audit)
+    "current demo is release demo-v8",  # ditto, docs/README form slipped v8 tokens
+    "hero is now the Carbon Mint", # hero is royal blue + white capture (2026-12-14)
+    "6-job",                       # CI is 7 jobs: 6 gating + 1 report-only
 ]
 
 # R-23 token is judge-doc only: dated bundle evidence records legitimately

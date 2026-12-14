@@ -54,22 +54,16 @@ reviewed, stale-number scan clean, secret scan
 clean.
 
 **First screenshot (submission form / opening slide):**
-`app/docs/screenshots/frost-live-overview-dark.png` (Frost Blue
-`#4BC4DE`, captured 2026-12-12 against live Atlantic reads at block
-34,441,689; inventory + capture method in `docs/SCREENSHOTS.md`) — the
-Overview first screen. It shows, in one frame: the four trust axes
-(environment LIVE / RPC connected chain 688689 / configured-address
-check verified for the session / historical verified deployment
-record, kept separate), the prefilled inspection values, and the
-proof-first strip (five verified live UserOps op1–op5, I1 identity
-recomputed in-browser, honest limits R-23 OPEN / streams OFF). It is a
-capture, not current state, and the caption must say so.
-Runners-up, in order: `frost-live-proof-dark.png` (Proof &
-Verification, block 34,441,706; note its evidence card still reads
-"LIVE USEROPS 4 / op2/op3/op4" — a stale-copy defect in that card,
-flagged 2026-12-12, Overview is current at 5),
-`frost-live-security-dark.png`, `frost-live-overview-mobile.png`.
-The pre-Frost emerald `final-live-*.png` captures are superseded.
+`docs/screenshots/royal-2026-12-14/overview-desktop-royal-live.png`
+(royal blue `#2b4bff` + white, captured 2026-12-14 from a local
+production build with genuine Atlantic reads at capture time;
+inventory + capture method in `docs/SCREENSHOTS.md`) — the current
+Overview first screen and README hero, with the 205 PROS funded
+hero and the HISTORICAL boundary/control proof card (sender delta
+0 wei). It is a dated capture, not current state, and the caption
+must say so. The Frost Blue set (`frost-live-*.png`, captured
+2026-12-12, five UserOps op1–op5, R-23 then OPEN) and the pre-Frost
+emerald `final-live-*.png` captures are superseded history.
 
 ## Script
 

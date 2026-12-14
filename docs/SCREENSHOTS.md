@@ -36,12 +36,13 @@ values are claimed by these frames. Report:
 | `app/docs/screenshots/round8/architecture-mobile-demo.png` (390×844) | Architecture diagram stacked, DEMO. |
 | `app/docs/screenshots/round8/faq-search-mobile-demo.png` (390×844) | FAQ search `q=streams`, no horizontal overflow, DEMO. |
 
-## Current (Round 5, live chain reads, 2026-12-12)
+## Historical (Round 5, live chain reads, 2026-12-12)
 
 Captured 2026-12-12 from a local production build of the Round 5 S2
 branch (same read-only-forwarder method as the Frost set below;
 genuine live Atlantic reads, blocks ~34,454,5xx, nothing retouched).
-These supersede the Frost set as the current-UI record: they include
+These superseded the Frost set as the then-current-UI record
+(the current UI is the royal blue + white site above): they include
 the env-bar checked-age label and underlined inline links, and the
 build they came from passes the axe audit with 0 violations
 (`app/docs/UI_UX_ROUND5.md`).
@@ -66,7 +67,7 @@ retouched, UNKNOWN/loading states left visible where present.
 
 | File | State |
 |---|---|
-| `app/docs/screenshots/frost-live-overview-dark.png` (1440×900) | Former README hero (HISTORICAL Frost Blue live capture; hero is now the Carbon Mint DEMO capture above). LIVE, RPC connected block 34,441,689, configured-address verified, proof-first strip: 5 ops (op1–op5), I1 wei-exact, R-23/streams-OFF limits on first screen. |
+| `app/docs/screenshots/frost-live-overview-dark.png` (1440×900) | Former README hero (HISTORICAL Frost Blue live capture; hero is now the royal blue + white capture above). LIVE, RPC connected block 34,441,689, configured-address verified, proof-first strip: 5 ops (op1–op5), I1 wei-exact, R-23/streams-OFF limits on first screen. |
 | `app/docs/screenshots/frost-live-proof-dark.png` (1440×900) | Proof & Verification, LIVE block 34,441,706, configured-address axis UNKNOWN (check pending at capture — honest). Known defect in frame: evidence card reads "LIVE USEROPS 4 / op2/op3/op4 succeeded" — stale copy, current record is 6, op1–op6 (Overview strip + `liveEvidence.ts`); flagged for fix, not retouched. |
 | `app/docs/screenshots/frost-live-security-dark.png` (1440×900) | Security Center, LIVE block 34,441,747, current posture HEALTHY vs historical monitor snapshot DEGRADED kept as separate axes. |
 | `app/docs/screenshots/frost-live-ai-dark.png` (1440×900) | AI Intelligence, LIVE block 34,441,809; signal cards still in skeleton/loading state at capture (browser-local feed scan in flight) — use only with that caveat, not as a hero. |
@@ -100,9 +101,9 @@ retouched, UNKNOWN/loading states left visible where present.
 2. Re-capture AI Intelligence after the browser-local feed scan
    completes (cards rendered, window labelled) if it is to be used
    beyond a loading-state illustration.
-3. Only then re-render the demo video (plan in `docs/DEMO_SCRIPT.md`;
-   owner release approval required) — the v3 recording predates
-   op4/op5, the AI suite, Frost Blue, and both scoped units.
+3. Demo video: v13 (2:51, royal blue + white UI) is the current
+   public recording; any re-render needs owner release approval
+   (plan in `docs/DEMO_SCRIPT.md`).
 
 Until then, cite screenshots with their capture context, exactly as
 the README caption does.

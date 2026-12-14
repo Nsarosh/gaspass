@@ -9,13 +9,13 @@ to prepare it at the right size, and the exact steps.
 
 - **Size:** 1280 × 640 px (GitHub's recommended social preview size;
   PNG/JPG/GIF, under 1 MB).
-- **Prepared asset (regenerated 2026-12-13): `docs/social-preview.png`** — a
-  1280 × 640 Carbon Mint card generated locally (~64 KB, under
+- **Prepared asset (regenerated 2026-12-14): `docs/social-preview.png`** — a
+  1280 × 640 royal blue + white card generated locally (~64 KB, under
   GitHub's 1 MB limit; verified 1280×640 PNG).
   It is a text/stat card, **not** a dashboard screenshot, so it makes
   no live-state claim; the counts on it (Foundry 1,954/0/0, SDK
   884/884, app 1,905/1,905, detector 420/420) plus the
-  "npm: gaspass-sdk v0.1.30 — 6 live UserOps (op1-op6), I1 wei-exact"
+  "npm: gaspass-sdk v0.1.31 — 6 live UserOps (op1-op6), I1 wei-exact"
   line are current at regeneration. (The previous card, regenerated
   2026-12-12 in the Frost Blue identity, showed Foundry 1,856/0/0,
   SDK 445/445, app 1,007/1,007 and 5 live UserOps — superseded.)
@@ -28,7 +28,7 @@ to prepare it at the right size, and the exact steps.
   (`docs/screenshots/tq-palette2-carbon/`) are DEMO-labelled sample
   data whose in-frame strip predates op6, so a screenshot card would
   present dated sample values as the project's face. Full inventory:
-  `docs/SCREENSHOTS.md`. If a fresh Frost Blue live capture is taken
+  `docs/SCREENSHOTS.md`. If a fresh royal blue + white live capture is taken
   later, it can replace the card — keep its capture caption honesty
   (UNKNOWN axes visible, no retouching).
 
@@ -47,10 +47,10 @@ to prepare it at the right size, and the exact steps.
 
 ## Status
 
-Asset regenerated 2026-12-13 (`docs/social-preview.png`, 1280×640,
-~64 KB, Carbon Mint, counts Foundry 1,954/0/0, SDK 884/884, app
+Asset regenerated 2026-12-14 (`docs/social-preview.png`, 1280×640,
+~64 KB, royal blue + white, counts Foundry 1,954/0/0, SDK 884/884, app
 1,905/1,905, detector 420/420, 6 live UserOps, npm
-`gaspass-sdk` v0.1.30); **not
+`gaspass-sdk` v0.1.31); **not
 uploaded**. Uploading it is a pending **owner-only** action in the
 GitHub web UI (steps above) — GitHub exposes no API for the social
 preview image, and no agent has changed repository settings.

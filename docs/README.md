@@ -25,11 +25,11 @@ phase/audit reports were archived under `archive/` in the
    (R-23 closed-scoped — closure unit only, legacy OPEN-unarmed; QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there, proof-unit
    scope, S1-02/03/04 not live).
 7. [`FAQ.md`](FAQ.md) · [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md)
-   (demo v8 status, 2:47) ·
+   (demo v13 status, 2:51) ·
    [`DEMO_V6_STORYBOARD.md`](DEMO_V6_STORYBOARD.md) (v6 storyboard/
-   script, historical; current demo is release demo-v8) ·
-   [`SCREENSHOTS.md`](SCREENSHOTS.md) (Carbon Mint DEMO hero vs
-   historical Frost Blue live captures).
+   script, historical; current demo is release demo-v13) ·
+   [`SCREENSHOTS.md`](SCREENSHOTS.md) (royal blue + white hero vs
+   historical Carbon Mint / Frost Blue captures).
 8. SDK from npm: [`../sdk/README.md`](../sdk/README.md)
    (`npm install gaspass-sdk`, `npx gaspass-sdk`) ·
    [`../sdk/PREFLIGHT_CLI.md`](../sdk/PREFLIGHT_CLI.md) ·
@@ -48,7 +48,8 @@ phase/audit reports were archived under `archive/` in the
   warning, single-key/guardian/timelock runbook (undeployed), EIP-170
   migration playbook, RPC-fallback/hosted-monitor honest state.
 - [`REPORT_ARCHIVE_INDEX.md`](REPORT_ARCHIVE_INDEX.md) — index of
-  the dated root phase/audit reports (provenance kept, nothing moved).
+  the dated phase/audit reports (moved to `docs/archive/`
+  2026-12-14, provenance kept).
 - [`ARCHITECTURE_OVERVIEW.md`](ARCHITECTURE_OVERVIEW.md) ·
   [`ARCHITECTURE.md`](ARCHITECTURE.md) ·
   [`THREAT_MODEL.md`](THREAT_MODEL.md)
@@ -68,7 +69,8 @@ phase/audit reports were archived under `archive/` in the
 - [`AUDIT_READY_PACK.md`](AUDIT_READY_PACK.md) ·
   [`FAIRNESS_PARALLEL_SAFETY.md`](FAIRNESS_PARALLEL_SAFETY.md) ·
   [`HOSTED_DEMO_PLAN.md`](HOSTED_DEMO_PLAN.md)
-- [`CI.md`](CI.md) — 6-job exact-green gates.
+- [`CI.md`](CI.md) — 7-job exact-green gates (6 gating +
+  1 report-only).
 
 ## Submit (owner-gated; nothing here submits anything)
 
