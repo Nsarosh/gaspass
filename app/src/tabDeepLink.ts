@@ -21,8 +21,13 @@ export function parseTabParam<T extends string>(
 ): T {
   const qIndex = hash.indexOf('?');
   if (qIndex < 0) return fallback;
-  const tab = new URLSearchParams(hash.slice(qIndex + 1)).get('tab');
-  return tab !== null && (allowed as readonly string[]).includes(tab)
+  // Same cosmetic tolerance as route parsing: tab=UserOps or
+  // tab=userops/ (hand-typed/pasted) still names that tab.
+  const tab = new URLSearchParams(hash.slice(qIndex + 1))
+    .get('tab')
+    ?.replace(/\/+$/, '')
+    .toLowerCase();
+  return tab !== undefined && (allowed as readonly string[]).includes(tab)
     ? (tab as T)
     : fallback;
 }

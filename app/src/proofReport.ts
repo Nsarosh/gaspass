@@ -38,6 +38,7 @@ import {
   VERIFY_DEPLOYMENT,
   explorerAddress,
 } from './data/proofEvidence.ts';
+import { parseTabParam } from './tabDeepLink.ts';
 
 export const PROOF_REPORT_SCHEMA = 'gaspass.proof-report/1';
 
@@ -60,9 +61,7 @@ export const PROOF_TAB_IDS: readonly ProofTabId[] = [
 
 /** Parse the proof tab from a location hash; unknown/absent → deployment. */
 export function parseProofTab(hash: string): ProofTabId {
-  const query = hash.split('?')[1] ?? '';
-  const tab = new URLSearchParams(query).get('tab');
-  return PROOF_TAB_IDS.includes(tab as ProofTabId) ? (tab as ProofTabId) : 'deployment';
+  return parseTabParam(hash, PROOF_TAB_IDS, 'deployment');
 }
 
 /** Absolute share link for one proof tab, from any current page URL. */

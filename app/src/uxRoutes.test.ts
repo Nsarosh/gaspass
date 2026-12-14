@@ -16,6 +16,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { parseTabParam, tabHash } from './tabDeepLink.ts';
+import { parseRouteHash, ROUTE_IDS } from './routeHash.ts';
 
 const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const layout = read('./components/Layout.tsx');
@@ -118,6 +119,45 @@ check('Attack Replay buttons carry per-scenario accessible names',
   replay.includes('aria-label={`Previous step: ${scenario.title}`}') &&
   replay.includes('aria-label={`Next step: ${scenario.title}`}') &&
   replay.includes(': ${scenario.title}`'));
+
+/* ---- route hash parsing (bughunt S1: navigation) ---- */
+check('every nav route parses from its canonical hash',
+  ROUTE_IDS.every((id) => parseRouteHash(`#/${id}`) === id) && ROUTE_IDS.length === 17);
+check('empty/root hash is overview', parseRouteHash('') === 'overview' && parseRouteHash('#') === 'overview' && parseRouteHash('#/') === 'overview');
+check('trailing slash / doubled slashes / capitalisation still resolve',
+  parseRouteHash('#/proof/') === 'proof' && parseRouteHash('#//proof') === 'proof' &&
+  parseRouteHash('#/Proof') === 'proof' && parseRouteHash('#proof') === 'proof');
+check('deep-link query does not break routing',
+  parseRouteHash('#/proof?tab=userops') === 'proof' && parseRouteHash('#/overview?guide=faq&q=bundler') === 'overview');
+check('unknown route is an honest 404, never overview',
+  parseRouteHash('#/nope') === 'notfound' && parseRouteHash('#/proofs') === 'notfound' &&
+  parseRouteHash('#main-content') === 'notfound');
+check('tab param tolerates capitalisation / trailing slash',
+  parseTabParam('#/proof?tab=UserOps/', ['deployment', 'userops'] as const, 'deployment') === 'userops');
+check('shell routes through parseRouteHash', app.includes('parseRouteHash(window.location.hash)'));
+check('same-screen navigation scrolls to top instead of looking dead',
+  app.includes('if (r === route)') && app.includes("window.scrollTo({ top: 0 })"));
+
+/* ---- guide / checklist / hash-lookup navigation (bughunt S1) ---- */
+const judgeGuide = read('./components/JudgeGuide.tsx');
+check('guide deep link opens collapsed details before scrolling',
+  judgeGuide.includes('HTMLDetailsElement') && judgeGuide.includes('ancestor.open = true'));
+const overview = read('./screens/Overview.tsx');
+const onboarding = read('./onboarding.ts');
+check('judge checklist request is queued, not event-only',
+  onboarding.includes('GUIDE_SHOW_STORAGE_KEY') && onboarding.includes('requestJudgeChecklist') &&
+  overview.includes('GUIDE_SHOW_STORAGE_KEY') && layout.includes('requestJudgeChecklist') &&
+  app.includes('requestJudgeChecklist'));
+check('judge checklist request scrolls to the checklist',
+  overview.includes("jumpTo('judge-checklist')"));
+const explorer = read('./screens/TransactionExplorer.tsx');
+check('hash search while already on Transaction Explorer is consumed',
+  layout.includes('requestTxLookupPrefill(hex)') &&
+  explorer.includes('TX_HASH_PREFILL_EVENT') && explorer.includes('consumeTxLookupPrefill()'));
+check('bottom bar sits outside the inert main-wrap so More can close its drawer',
+  layout.indexOf('<nav className="bottom-nav"') > layout.indexOf('</main>') &&
+  layout.slice(layout.indexOf('</main>'), layout.indexOf('<nav className="bottom-nav"')).includes('</div>') &&
+  layout.includes('onClick={() => { onNavigate(item.id); onCloseMobile(); }}'));
 
 console.log(`uxRoutes: ${passed} passed, ${failed} failed`);
 for (const f of failures) console.log(f);

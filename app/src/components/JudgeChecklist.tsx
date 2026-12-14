@@ -9,6 +9,7 @@
 import { useEffect, useState } from 'react';
 import {
   GUIDE_SHOW_EVENT,
+  GUIDE_SHOW_STORAGE_KEY,
   GUIDE_STEPS,
   GUIDE_STORAGE_KEY,
   dismissGuide,
@@ -42,6 +43,12 @@ export function JudgeChecklist() {
 
   useEffect(() => {
     const show = () => setState((s) => reopenGuide(s));
+    // A request queued before Overview mounted (see onboarding.ts):
+    // un-dismiss on mount. Overview consumes the flag in its own
+    // effect, which runs after this child's — do not remove it here.
+    try {
+      if (sessionStorage.getItem(GUIDE_SHOW_STORAGE_KEY) !== null) show();
+    } catch { /* storage unavailable — event path still works */ }
     window.addEventListener(GUIDE_SHOW_EVENT, show);
     return () => window.removeEventListener(GUIDE_SHOW_EVENT, show);
   }, []);

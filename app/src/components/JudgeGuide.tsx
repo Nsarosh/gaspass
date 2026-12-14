@@ -49,9 +49,18 @@ const STATUS_TONE: Record<ArchStatus, BadgeTone> = {
 };
 
 function scrollToGuide(target: JudgeGuideTarget): void {
-  document
-    .getElementById(`judge-${target}`)
-    ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const el = document.getElementById(`judge-${target}`);
+  if (!el) return;
+  // The narrative/architecture/FAQ sections live inside collapsed
+  // <details> blocks on Overview: scrolling to hidden content does
+  // nothing visible, so open every ancestor disclosure first.
+  let ancestor = el.parentElement;
+  while (ancestor) {
+    if (ancestor instanceof HTMLDetailsElement) ancestor.open = true;
+    ancestor = ancestor.parentElement;
+  }
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
 }
 
 /* ------------------------------------------------------------------ */

@@ -33,7 +33,8 @@ import { TrustStateLegend } from './components/TrustStatus';
 import { VERIFIED_DEPLOYMENT_RECORD } from './trust';
 import { ToastProvider, useToast, ErrorBoundary, SkeletonCard } from './components/ui';
 import { Overview } from './screens/Overview';
-import { GUIDE_SHOW_EVENT } from './onboarding';
+import { requestJudgeChecklist } from './onboarding';
+import { parseRouteHash } from './routeHash';
 import { shouldRecheckConnection } from './liveFreshness';
 const Sponsorship = lazy(() => import('./screens/Sponsorship').then((m) => ({ default: m.Sponsorship })));
 const Policies = lazy(() => import('./screens/Policies').then((m) => ({ default: m.Policies })));
@@ -52,20 +53,12 @@ const DeveloperHub = lazy(() => import('./screens/DeveloperHub').then((m) => ({ 
 const ProofVerification = lazy(() => import('./screens/ProofVerification').then((m) => ({ default: m.ProofVerification })));
 const Settings = lazy(() => import('./screens/Settings').then((m) => ({ default: m.Settings })));
 
-const ROUTES: RouteId[] = [
-  'overview', 'sponsorship', 'policies', 'streams', 'entitlements',
-  'transactions', 'reservations', 'security', 'trust', 'analytics', 'intelligence', 'ai', 'optimizer',
-  'accounting', 'developer', 'proof', 'settings',
-];
-
 function routeFromHash(): RouteId {
-  // Shareable deep links may carry a query (e.g. #/proof?tab=userops);
-  // routing owns only the part before '?'.
-  const raw = window.location.hash.replace(/^#\/?/, '').split('?')[0];
-  if (raw === '' ) return 'overview';
   // Unknown hashes render an honest 404 — never the Overview under a
-  // wrong URL (Phase 8.5.81, S2).
-  return ROUTES.includes(raw as RouteId) ? (raw as RouteId) : 'notfound';
+  // wrong URL (Phase 8.5.81, S2). Cosmetic variants of a real route
+  // (trailing slash, doubled slashes, capitalisation) still resolve to
+  // that route; see routeHash.ts.
+  return parseRouteHash(window.location.hash);
 }
 
 function Shell() {
@@ -283,10 +276,22 @@ function Shell() {
     document.getElementById('main-content')?.focus({ preventScroll: true });
   }, [route]);
 
-  const navigate = useCallback((r: RouteId) => {
-    window.location.hash = `/${r}`;
-    setRoute(r);
-  }, []);
+  const navigate = useCallback(
+    (r: RouteId) => {
+      window.location.hash = `/${r}`;
+      if (r === route) {
+        // Same-screen navigation (active nav item, breadcrumb, search
+        // re-selecting the current screen): the route does not change,
+        // so the route-change effect never scrolls — do it here instead
+        // of leaving the click looking dead. A tab/guide query in the
+        // old hash is dropped by the canonical hash above.
+        window.scrollTo({ top: 0 });
+        document.getElementById('main-content')?.focus({ preventScroll: true });
+      }
+      setRoute(r);
+    },
+    [route],
+  );
 
   const refresh = useCallback(() => {
     setRefreshTick((t) => t + 1);
@@ -626,7 +631,7 @@ function Shell() {
             style={{ padding: 0, fontSize: 12.5 }}
             onClick={() => {
               navigate('overview');
-              window.setTimeout(() => window.dispatchEvent(new Event(GUIDE_SHOW_EVENT)), 0);
+              window.setTimeout(requestJudgeChecklist, 0);
             }}
           >
             Judge checklist — verify in 2 minutes

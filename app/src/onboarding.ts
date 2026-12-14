@@ -16,6 +16,22 @@ import { JUDGE_STEPS, type JudgeStep } from './judgePath.ts';
 export const GUIDE_STORAGE_KEY = 'gaspass-judge-guide-v1';
 /** Window event the command palette / footer dispatch to reopen the guide. */
 export const GUIDE_SHOW_EVENT = 'gaspass:show-judge-guide';
+/** Session flag paired with GUIDE_SHOW_EVENT: the event alone is lost
+ *  when Overview has not mounted yet (adapter chunk still loading), so
+ *  the request is also queued here and consumed by Overview on mount. */
+export const GUIDE_SHOW_STORAGE_KEY = 'gaspass-judge-guide-show-request';
+
+/** Ask Overview to open the judge checklist and scroll to it, from any
+ *  route. Queues the request (survives Overview mounting late) and
+ *  dispatches the event (covers Overview already mounted). */
+export function requestJudgeChecklist(): void {
+  try {
+    sessionStorage.setItem(GUIDE_SHOW_STORAGE_KEY, '1');
+  } catch {
+    /* storage unavailable — the event still covers the mounted case */
+  }
+  window.dispatchEvent(new Event(GUIDE_SHOW_EVENT));
+}
 
 /** Round 8 S3: command palette -> Overview guide sections. These
  * constants live here (not judgeGuide.ts) so the shell can import
