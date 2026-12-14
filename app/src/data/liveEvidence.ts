@@ -29,11 +29,10 @@
  *   realised + unspentReserve == settledCost is COMPUTED here, never
  *   asserted by a hardcoded boolean — see `opAccounting()` and
  *   `verifyLiveEvidence()`.
- * - `deployments/atlantic-testnet.json` in the worktree is still a
- *   TEMPLATE (all addresses null at Phase 8.5.78 HEAD); the deployment
- *   addresses below come from the 8.5.76 artifacts, cross-checked
- *   against the MAIN repo's filled record
- *   (~/workspace/pharos-gaspass/deployments/atlantic-testnet.json,
+ * - The deployment addresses below come from the 8.5.76 artifacts,
+ *   cross-checked against the filled deployment record (now in-repo
+ *   at deployments/atlantic-testnet.json since Phase 8.5.87; at
+ *   Phase 8.5.78 it lived only in the main repo,
  *   commit 91998ce, verified true, streamsEnabled false).
  * - The monitor snapshot is a POINT-IN-TIME snapshot (pinned block
  *   34,357,252, 2026-12-11 ~04:04 Dhaka). It is NOT a live feed and
@@ -78,7 +77,7 @@ export const LIVE_EVIDENCE_DATE = '2026-12-11';
 
 /** Verified deployment addresses (8.5.76 artifacts + the main repo's
  *  filled deployment record — NOT the worktree template file, which is
- *  still unfilled). Cross-checked: registry/defender/paymaster/
+ *  then unfilled). Cross-checked: registry/defender/paymaster/
  *  reservation/policyId/entryPoint agree across s1/results.json,
  *  s3/monitor-report-public.json, and ~/workspace/pharos-gaspass/
  *  deployments/atlantic-testnet.json (commit 91998ce, verified true,

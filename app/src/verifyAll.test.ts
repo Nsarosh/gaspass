@@ -1,0 +1,105 @@
+/**
+ * verifyAll.test.ts — Judge Verify-All recomputation + tamper proof.
+ *   node src/verifyAll.test.ts
+ *
+ * Pins: 18 checks (17 pass / 0 fail / 1 N/A on the record), op1 is
+ * N/A never PASS, exact I1 totals, the +1 gwei tamper flips exactly
+ * the op2 + totals checks to FAIL without mutating the record, and
+ * the A-Z stale-count fixes in TEST_EVIDENCE (evidence/proof/
+ * hardening/simulation sub-counts match the suites that run today).
+ */
+import { readFileSync } from 'node:fs';
+import { LIVE_OPS } from './data/liveEvidence.ts';
+import { DEPLOYMENT_CONTRACTS, TEST_EVIDENCE } from './data/proofEvidence.ts';
+import { NATIVE_SPONSOR_PROOF, runVerifyAll, verifyAllSummary } from './verifyAll.ts';
+
+let passed = 0;
+let failed = 0;
+function check(name: string, cond: boolean): void {
+  if (cond) passed += 1;
+  else {
+    failed += 1;
+    console.log(`FAIL: ${name}`);
+  }
+}
+
+const result = runVerifyAll();
+const byId = new Map(result.checks.map((c) => [c.id, c]));
+
+check('18 checks total', result.checks.length === 18);
+check('17 pass / 0 fail / 1 N/A', result.passed === 17 && result.failed === 0 && result.notApplicable === 1);
+check('verdict PASS on the record', result.verdict === 'PASS' && result.tampered === false);
+check('check ids unique', byId.size === result.checks.length);
+check('op1 is N/A, never PASS', byId.get('i1-op1-singleton')?.status === 'na');
+for (const tag of ['op2-unit', 'op3-singleton', 'op4-unit', 'op5-full-stack']) {
+  check(`${tag} I1 passes`, byId.get(`i1-${tag}`)?.status === 'pass');
+}
+check('I1 totals exact values',
+  (byId.get('i1-totals')?.computed ?? '').includes('2,536,130 gwei')
+  && (byId.get('i1-totals')?.computed ?? '').includes('1,119,249 gwei')
+  && (byId.get('i1-totals')?.expected ?? '').includes('3,655,379 gwei'));
+check('settlement/reserve splits pass', byId.get('settlement-splits')?.status === 'pass');
+check('deposit deltas pass', byId.get('deposit-deltas')?.status === 'pass');
+check('native locked arithmetic wei-exact',
+  NATIVE_SPONSOR_PROOF.lockedWei - NATIVE_SPONSOR_PROOF.feesWei === NATIVE_SPONSOR_PROOF.remainingWei
+  && byId.get('native-locked')?.status === 'pass');
+check('native sender delta 0 both, statuses 0/1',
+  byId.get('native-sender-delta')?.status === 'pass');
+check('native values agree with proofEvidence sponsor row',
+  (DEPLOYMENT_CONTRACTS.find((r) => r.contract.includes('GasPassNativeSponsor'))?.note ?? '')
+    .includes('204.999772581 PROS'));
+check('Dec-13 proofs outside ledger', byId.get('dec13-outside-ledger')?.status === 'pass');
+check('VerifyDeployment 24/0/0', byId.get('verify-deployment')?.status === 'pass');
+check('B2 9/9', byId.get('b2-provenance')?.status === 'pass');
+check('proof-ledger sum 169', byId.get('proof-ledger-sum')?.status === 'pass');
+check('D-3 REFUTED / D-6 NOT PROVEN unsoftened',
+  byId.get('decisions-unsoftened')?.status === 'pass');
+check('gas split + EIP-170 margin + Foundry counts pass',
+  byId.get('gas-split')?.status === 'pass'
+  && byId.get('eip170-margin')?.status === 'pass'
+  && byId.get('foundry-counts')?.status === 'pass');
+check('no check claims a live read',
+  result.checks.every((c) => !/\blive balance\b/i.test(`${c.computed} ${c.expected}`))
+  && (byId.get('native-locked')?.detail ?? '').includes('UNKNOWN'));
+
+/* Tamper: +1 gwei to op2 realised in a copy must flip verdicts. */
+const op2Before = LIVE_OPS.find((op) => op.tag === 'op2-unit')?.uoe?.actualGasCostGwei;
+const tampered = runVerifyAll({ tamper: true });
+const tamperedById = new Map(tampered.checks.map((c) => [c.id, c]));
+check('tamper verdict FAIL', tampered.verdict === 'FAIL' && tampered.tampered === true);
+check('tamper flips op2 I1 to FAIL', tamperedById.get('i1-op2-unit')?.status === 'fail');
+check('tamper flips I1 totals to FAIL', tamperedById.get('i1-totals')?.status === 'fail');
+check('tamper leaves other ops passing',
+  tamperedById.get('i1-op3-singleton')?.status === 'pass'
+  && tamperedById.get('i1-op5-full-stack')?.status === 'pass');
+check('tamper also breaks deposit-delta check', tamperedById.get('deposit-deltas')?.status === 'fail');
+check('tamper failed count is exactly 3', tampered.failed === 3 && tampered.passed === 14);
+check('tamper does not mutate the record',
+  LIVE_OPS.find((op) => op.tag === 'op2-unit')?.uoe?.actualGasCostGwei === op2Before
+  && runVerifyAll().verdict === 'PASS');
+check('summary states provenance + UNKNOWN',
+  verifyAllSummary(result).includes('17 pass / 0 fail / 1 N/A')
+  && verifyAllSummary(result).includes('UNKNOWN')
+  && verifyAllSummary(tampered).includes('tamper test'));
+
+/* A-Z stale-count fixes: sub-counts match today's suites. */
+check('TEST_EVIDENCE app sub-counts current',
+  TEST_EVIDENCE.app.evidence === '151/151'
+  && TEST_EVIDENCE.app.proof === '79/79'
+  && TEST_EVIDENCE.app.hardening === '120/120'
+  && TEST_EVIDENCE.app.simulation === '20/20');
+
+/* Panel wiring: rendered on the Proof screen, royal primary CTA,
+ * aria-live summary, tamper toggle — and no colour literals. */
+const panel = readFileSync(new URL('./components/VerifyAllPanel.tsx', import.meta.url), 'utf8');
+const proofScreen = readFileSync(new URL('./screens/ProofVerification.tsx', import.meta.url), 'utf8');
+check('panel mounted on Proof screen', proofScreen.includes('<VerifyAllPanel />'));
+check('panel has run button + tamper toggle + aria-live',
+  panel.includes('Run verify-all') && panel.includes('Tamper test') && panel.includes('aria-live'));
+check('panel uses royal primary CTA, no colour literals',
+  panel.includes('btn primary') && !/#[0-9a-fA-F]{3,8}\b/.test(panel));
+check('proof screen no longer claims unfilled template',
+  !proofScreen.includes('unfilled template'));
+
+console.log(`verifyAll: ${passed} passed, ${failed} failed`);
+if (failed > 0) throw new Error(`${failed} verifyAll test(s) failed`);

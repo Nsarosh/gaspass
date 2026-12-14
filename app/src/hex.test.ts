@@ -30,7 +30,10 @@ check('keccak("") known vector',
 check('keccak("abc") known vector',
   keccak256AsciiHex('abc') ===
     '4e03657aea45a94fc7d47ba826c8d667c0d1e6e33a64a036ec44f58fa12d6c45');
-for (const s of ['a', '52908400098527886e0f7030069857d2e4169ee7', 'x'.repeat(200)]) {
+// Lengths 135/271 pin the pad10*1 edge (suffix in the block's last
+// byte, 0x81) — A-Z audit regression; 134/136/272 bracket it.
+for (const s of ['a', '52908400098527886e0f7030069857d2e4169ee7', 'x'.repeat(200),
+  'a'.repeat(134), 'a'.repeat(135), 'a'.repeat(136), 'a'.repeat(271), 'a'.repeat(272)]) {
   check(`keccak differential len=${s.length}`,
     `0x${keccak256AsciiHex(s)}` === keccak256(toHex(s)));
 }
