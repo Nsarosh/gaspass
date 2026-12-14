@@ -19,12 +19,9 @@ export function HeroV3() {
           <a className="v3-brand" href="#/overview" aria-label="GasPass overview">
             <img src={gaspassWordmark} alt="GasPass — Fuel, Access, Pay" width={168} height={52} />
           </a>
-          <nav className="v3-topnav" aria-label="Hero">
-            <a href="#/overview">Overview</a>
-            <a href="#/proof">Proof</a>
-            <a href="https://github.com/Nsarosh/gaspass" target="_blank" rel="noreferrer">Docs</a>
-            <a href="https://www.npmjs.com/package/gaspass-sdk" target="_blank" rel="noreferrer">npm</a>
-          </nav>
+          {/* Cleanup (2026-12-14): hero topnav removed — Overview /
+              Proof / Docs / npm duplicated the shell menu and the
+              hero CTAs below; brand + funded status pill remain. */}
           <a className="v3-nav-cta" href="#/proof">
             <span className="v3-dot" aria-hidden="true" />
             Track 1 · Funded <span aria-hidden="true">↗</span>

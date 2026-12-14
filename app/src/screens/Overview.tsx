@@ -47,7 +47,6 @@ import {
   formatWeiExact, gweiToWei, opAccounting, verifyLiveEvidence,
 } from '../data/liveEvidence';
 import { CONTRACT_SIZES } from '../data/proofEvidence';
-import { JUDGE_STEPS } from '../judgePath';
 import { derivePosture, snapshotPosture, VERIFIED_DEPLOYMENT_RECORD } from '../trust';
 import { UNLIMITED } from '../adapter';
 import { PostureBlock, ProvenanceLine, TrustStatePill } from '../components/TrustStatus';
@@ -405,17 +404,17 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
         ) : (
           <span className="sr-only" id="tq-lookup-hint">Hash lookup opens the Transaction Explorer prefilled. Policy/user inspection stays in the query bar above; screen search lives in the topbar global search.</span>
         )}
+        {/* Cleanup (2026-12-14): the shortcut chip nav duplicated the
+            shell menu and the hero CTAs (Proof / Policies /
+            Transactions / Limitations / GitHub / npm all live there),
+            so only the two non-duplicated actions remain: opening the
+            judge checklist, and the single demo link — labelled as
+            the historical recording it is (v9 predates the current
+            counts; no newer demo is claimed). */}
         <nav className="tq-chips" aria-label="Shortcuts">
-          <a className="tq-chip" href="#/proof">Proof &amp; Verification</a>
-          <a className="tq-chip" href="#/policies">Policies</a>
-          <a className="tq-chip" href="#/transactions">Transactions</a>
-          <span className="spacer" />
           <button type="button" className="tq-chip tq-chip-ghost" onClick={() => { if (checklistRef.current) checklistRef.current.open = true; jumpTo('judge-checklist'); }}>Judge checklist · ~2 min</button>
-          <a className="tq-chip tq-chip-ghost" href="#/proof?tab=limitations">Limitations</a>
           <span className="spacer" />
-          <a className="tq-chip tq-chip-ext" href="https://github.com/Nsarosh/gaspass/releases/tag/demo-v9" target="_blank" rel="noreferrer" aria-label="Demo video v9 · 2:57 (opens in a new tab)">Demo video v9 · 2:57 <span aria-hidden="true">↗</span></a>
-          <a className="tq-chip tq-chip-ext" href="https://github.com/Nsarosh/gaspass" target="_blank" rel="noreferrer" aria-label="GasPass on GitHub (opens in a new tab)">GitHub <span aria-hidden="true">↗</span></a>
-          <a className="tq-chip tq-chip-ext" href="https://www.npmjs.com/package/gaspass-sdk" target="_blank" rel="noreferrer" aria-label="npm gaspass-sdk v0.1.30 (opens in a new tab)">npm gaspass-sdk v0.1.30 <span aria-hidden="true">↗</span></a>
+          <a className="tq-chip tq-chip-ext" href="https://github.com/Nsarosh/gaspass/releases/tag/demo-v9" target="_blank" rel="noreferrer" aria-label="Demo video — historical recording (v9) · 2:57 (opens in a new tab)">Demo video · historical recording (v9) · 2:57 <span aria-hidden="true">↗</span></a>
         </nav>
       </section>
 
@@ -521,20 +520,10 @@ export function Overview({ adapter, query, refreshTick }: ScreenProps) {
       <details className="detail-block premium-checklist tq-checklist" id="judge-checklist" ref={checklistRef}>
         <summary><span> Judge checklist <span className="detail-sub">— five checks, about two minutes; each states what it does not prove</span></span></summary>
         <div className="detail-body">
-        <nav className="tq-journey" aria-label="Verify in 2 minutes — judge journey">
-          <p className="tq-journey-head"><strong>Verify in ~2 minutes</strong> <span>— five checks; each states what it does <em>not</em> prove.</span></p>
-          <ol className="tq-journey-steps">
-            {JUDGE_STEPS.map((step, i) => (
-              <li key={step.title}>
-                <a href={step.href} {...(step.external ? { target: '_blank', rel: 'noreferrer' } : {})}>
-                  <span className="tq-step-n num" aria-hidden="true">{i + 1}</span>
-                  <span>{step.title}</span>
-                  <span className="num tq-step-budget">{step.budget}</span>
-                </a>
-              </li>
-            ))}
-          </ol>
-        </nav>
+          {/* Cleanup (2026-12-14): the judge-journey nav that sat here
+              repeated the checklist's five steps verbatim (GUIDE_STEPS
+              is JUDGE_STEPS mapped) — the checklist below is the one
+              presentation, with detail + not-proven boundary per step. */}
           <JudgeChecklist />
         </div>
       </details>
