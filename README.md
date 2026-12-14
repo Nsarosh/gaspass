@@ -203,8 +203,10 @@ locked in the SponsorRegistry for the native sponsor, sender delta
 0 wei on the sponsored boundary and control runs, Judge Verify-All
 17 PASS / 0 FAIL / 1 N/A (Op1, the historical failed UserOp), and the
 tamper test (+1 gwei flips exactly 3 checks to FAIL); it discloses no
-public ERC-4337 bundler on Pharos Atlantic yet (mock-only path labelled
-as such) and no external audit yet. The superseded v9 (2:57, 177 s)
+public ERC-4337 bundler on Pharos Atlantic yet and no external audit
+yet — bundler transport is live-proven (2026-12-13) via a self-hosted
+loopback shim (op6), with no public/production bundler. The
+superseded v9 (2:57, 177 s)
 states recording-time counts (claims 77/77, SDK 856/856, app 1,744/1,744,
 npm `gaspass-sdk` v0.1.30 recording-time), predates the 2026-12-13
 native funding, and remains history only — its counts are not current.

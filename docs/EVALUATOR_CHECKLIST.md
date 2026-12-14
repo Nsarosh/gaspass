@@ -8,9 +8,10 @@ op6 sender spent 0). One-page map: `docs/EVIDENCE_MAP.md`. This page maps each j
 exact place its evidence lives — file, transaction hash, or command —
 so nothing has to be taken on trust. Repository:
 https://github.com/Nsarosh/gaspass (public, `main`, MIT). Chain: Pharos
-Atlantic testnet, chain ID 688689. Track: **Preflight Guard / Monitor
-(SDK or CLI)** — see "Track fit" below for why that label, and its one
-open confirmation.
+Atlantic testnet, chain ID 688689. Track: **Track 1 Custom
+willPay Policy Contract** (funded — 205 PROS locked 2026-12-13) — see "Track fit" below; the
+Preflight Guard / Monitor (SDK or CLI) substance supports it, and
+the Track 2 variant is superseded.
 
 ## 5-minute judge path
 
@@ -178,7 +179,7 @@ Reconciliation caveat, stated rather than papered over: reconciliation
 proves the supplied pieces agree wei-exactly; chain truth requires a
 receipt source the evaluator trusts (`sdk/RECONCILE.md`).
 
-## Track fit — Preflight Guard / Monitor (SDK or CLI)
+## Track fit — Track 1 Custom willPay Policy Contract (funded)
 
 - GasPass's deployed core is an ERC-4337 paymaster system plus the
   funded native sponsor: `GasPassNativeSponsor` (Track 1) is
@@ -188,7 +189,7 @@ receipt source the evaluator trusts (`sdk/RECONCILE.md`).
   (`contracts/native/GasPassWillPayPolicy.sol`) remains parity-only
   (holds no funds, pays no gas, ABI differs from ChallengeSponsor's).
   Entered label: `Custom willPay Policy Contract` (Track 1).
-- What is entered under this track is the guard/monitor substance:
+- Supporting the entered Track 1 sponsor is the guard/monitor substance:
   offline policy simulation (`sdk/SIMULATION.md`), the preflight-guard
   CLI (`sdk/PREFLIGHT_CLI.md`), quota explainability
   (`sdk/EXPLAINABILITY.md`), wei-exact receipt reconciliation

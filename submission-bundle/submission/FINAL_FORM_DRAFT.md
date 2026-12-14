@@ -435,9 +435,10 @@ locked in the SponsorRegistry for the native sponsor, sender delta
 0 wei on the sponsored boundary and control runs, Judge Verify-All
 17 PASS / 0 FAIL / 1 N/A (Op1, the historical failed UserOp), tamper
 test +1 gwei flips exactly 3 checks to FAIL. Discloses: no public
-ERC-4337 bundler on Pharos Atlantic yet (mock-only path labelled as
-such), no external audit yet; hosted site defaults to live Atlantic
-reads, DEMO-labelled views are sample data. Current counts claims
+ERC-4337 bundler on Pharos Atlantic yet, no external audit yet
+(bundler transport live-proven 2026-12-13 via a self-hosted loopback
+shim, op6; no public/production bundler); hosted site defaults
+to live Atlantic reads, DEMO-labelled views are sample data. Current counts claims
 99/99, SDK 884/884, app 1,958/1,958. Superseded v9 (2:57) states
 recording-time counts claims 77/77, SDK 856/856, app 1,744/1,744, npm
 gaspass-sdk v0.1.30, predates the 2026-12-13 native funding, and
