@@ -536,6 +536,10 @@ export interface SponsorIntelligence {
 export interface PagedList<T> {
   items: T[];
   unavailableReason?: string;
+  /** Set when `items` is real but bounded (e.g. a labelled recent-block
+   *  window instead of full history): the UI must show this next to the
+   *  rows so a partial window is never read as complete history. */
+  coverageNote?: string;
 }
 
 /**
@@ -596,9 +600,13 @@ export interface GasPassAdapter {
   /**
    * Feature 2 addition — reservation list for one policy
    * (Reservation Monitor). Demo mode returns invented rows labelled
-   * DEMO; live mode returns unavailable (no reservation contract is
-   * deployed and there is no indexer — the UI renders the reason as
-   * an explicit empty state, never invented rows).
+   * DEMO; live mode discovers the reservation contract from the
+   * configured paymaster (`reservation()`), scans a bounded recent
+   * window of `ReservationCreated` logs for the policy, and reads each
+   * record back via `getReservation` — `coverageNote` labels the
+   * window, so it is never presented as full history. When the
+   * paymaster has no reservation contract wired, live mode returns
+   * unavailable with that reason, never invented rows.
    */
   listReservations(policyId: Hex): Promise<PagedList<ReservationRecord>>;
   /**

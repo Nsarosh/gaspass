@@ -17,7 +17,11 @@
  * - History lists (transactions, security events, policy history,
  *   utilization series) have no on-chain source without an indexer:
  *   they resolve to `{ items: [], unavailableReason }` and the UI
- *   renders an explicit empty state.
+ *   renders an explicit empty state. Reservations are the exception:
+ *   `ReservationCreated` is indexed by policyId, so listReservations
+ *   scans a bounded recent window (labelled via `coverageNote`) and
+ *   reads each record back from the contract — partial coverage is
+ *   disclosed, never dressed as full history.
  *
  * Expiry semantics mirror the contracts: valid THROUGH the expiry
  * second (expires at expiry + 1). Stream reads always pair
@@ -58,6 +62,7 @@ import {
   type PolicyStatus,
   type Quota,
   type ReservationRecord,
+  type ReservationStatus,
   type SecurityEvent,
   type SponsorIntelligence,
   type StreamInspection,
@@ -80,6 +85,7 @@ import {
   gasPassRegistryAbi,
   gasStreamControllerAbi,
   selfDefendingControllerAbi,
+  sponsorshipReservationAbi,
 } from '../abis.generated.ts';
 import {
   config as defaultConfig,
@@ -101,12 +107,115 @@ import {
 const NO_INDEXER =
   'No UserOperation indexer is configured. Transaction and event history cannot be read from the contracts alone — it needs an indexer over EntryPoint UserOperationEvent logs. Nothing is shown rather than invented.';
 
-/** Feature 2: reservation history has no on-chain source either — no
- *  SponsorshipReservation contract is deployed, and reading its event
- *  log would need the same indexer. Live mode therefore reports
- *  UNKNOWN rather than invented rows. */
+/** Feature 2: only when the configured paymaster genuinely has no
+ *  reservation contract wired (reservation() == address(0)) is the
+ *  live list unavailable. A deployed reservation contract IS read —
+ *  see listReservationsImpl. */
 const NO_RESERVATION_SOURCE =
-  'Reservation history is unavailable in live mode: no SponsorshipReservation contract is deployed and there is no indexer over its ReservationCreated / ReservationSettled events. Nothing is shown rather than invented rows.';
+  'Reservation history is unavailable for this paymaster: its reservation() pointer is the zero address, so no SponsorshipReservation contract is wired to it and there is nothing to read. Nothing is shown rather than invented rows.';
+
+/** Bounded reservation scan: same window discipline as the detector
+ *  feed (src/detectorFeed.ts) — recent blocks only, chunked queries,
+ *  labelled coverage. Full history still needs an indexer. */
+export const RESERVATION_WINDOW_BLOCKS = 10_000n;
+export const RESERVATION_MAX_BLOCKS_PER_QUERY = 999n;
+export const RESERVATION_MAX_RECORDS = 100;
+
+const RESERVATION_CREATED_EVENT = parseAbiItem(
+  'event ReservationCreated(bytes32 indexed userOpHash, bytes32 indexed policyId, address indexed user, uint256 reservedAmount, bytes32 streamId, uint256 expiresAt)',
+);
+const IS_STREAM_CANCELLED_FN = parseAbiItem(
+  'function isStreamCancelled(bytes32 streamId) view returns (bool)',
+);
+const RESERVATION_STATUS_NAMES: readonly (ReservationStatus | null)[] = [
+  null, // 0 = None — never a real record
+  'Pending',
+  'Reserved',
+  'Settled',
+  'Released',
+  'Failed',
+];
+
+/** Inclusive [fromBlock, toBlock] scan window ending at `head`. */
+export function reservationScanWindow(head: bigint): { fromBlock: bigint; toBlock: bigint } {
+  if (head < 0n) throw new Error('reservation scan head must be non-negative');
+  const fromBlock = head >= RESERVATION_WINDOW_BLOCKS - 1n
+    ? head - (RESERVATION_WINDOW_BLOCKS - 1n)
+    : 0n;
+  return { fromBlock, toBlock: head };
+}
+
+/**
+ * Map one raw `getReservation` struct to a ReservationRecord,
+ * refusing malformed/foreign data (the caller wraps the throw as
+ * READ_FAILED — unknown, never a guessed row). `streamCancelled` is
+ * supplied by the caller: false only when there is no stream or the
+ * stream controller actually read false.
+ */
+export function mapReservationRecord(input: {
+  userOpHash: Hex;
+  policyId: Hex;
+  raw: unknown;
+  nowSeconds: bigint;
+  streamCancelled: boolean;
+}): ReservationRecord {
+  const { userOpHash, policyId, raw, nowSeconds, streamCancelled } = input;
+  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new Error('getReservation shape (expected struct)');
+  }
+  const r = raw as Record<string, unknown>;
+  if (typeof r['policyId'] !== 'string' || r['policyId'].toLowerCase() !== policyId.toLowerCase()) {
+    throw new Error('getReservation identity (foreign policyId)');
+  }
+  if (typeof r['user'] !== 'string' || !isAddress(r['user']) ||
+      r['user'].toLowerCase() === '0x0000000000000000000000000000000000000000') {
+    throw new Error('getReservation user (malformed/zero address)');
+  }
+  for (const f of ['reservedAmount', 'settledAmount', 'releasedAmount', 'shortfall', 'createdAt', 'expiresAt'] as const) {
+    if (typeof r[f] !== 'bigint' || (r[f] as bigint) < 0n) {
+      throw new Error(`getReservation ${f} (expected uint256)`);
+    }
+  }
+  if (typeof r['streamId'] !== 'string' || !isHex(r['streamId']) || r['streamId'].length !== 66) {
+    throw new Error('getReservation streamId (expected bytes32)');
+  }
+  const statusRaw = r['status'];
+  const statusIndex = typeof statusRaw === 'bigint' ? Number(statusRaw)
+    : typeof statusRaw === 'number' ? statusRaw : -1;
+  const status = RESERVATION_STATUS_NAMES[statusIndex] ?? null;
+  if (status === null) {
+    throw new Error(`getReservation status (${String(statusRaw)} is not a live reservation status)`);
+  }
+  const streamId = /^0x0{64}$/.test(r['streamId']) ? null : (r['streamId'] as Hex);
+  if (streamId === null && streamCancelled) {
+    throw new Error('getReservation streamCancelled with no stream (contradiction)');
+  }
+  const expiresAt = r['expiresAt'] as bigint;
+  const shortfall = r['shortfall'] as bigint;
+  return {
+    userOpHash,
+    policyId,
+    user: r['user'] as Address,
+    status,
+    reservedAmount: r['reservedAmount'] as bigint,
+    settledAmount: r['settledAmount'] as bigint,
+    releasedAmount: r['releasedAmount'] as bigint,
+    shortfall,
+    streamId,
+    streamCancelled,
+    createdAt: r['createdAt'] as bigint,
+    expiresAt,
+    expiredUnswept:
+      (status === 'Pending' || status === 'Reserved') && nowSeconds > expiresAt,
+    // Under-reserved settlement is the on-chain race signal the
+    // struct can prove; duplicate attempts revert without a log and
+    // settlement failures are not stored, so those stay unclaimed
+    // (the coverage note says so) rather than asserted absent.
+    raceDetected: shortfall > 0n,
+    duplicateAttempt: false,
+    settlementFailed: false,
+  };
+}
 
 /** Feature 4: detector-inferred D2 episodes have no dedicated
  *  on-chain source, and adapter detector alerts have no adapter
@@ -949,9 +1058,159 @@ export class LiveAdapter implements GasPassAdapter {
     return { items: [], unavailableReason: NO_INDEXER };
   }
 
-  async listReservations(_policyId: Hex): Promise<PagedList<ReservationRecord>> {
-    this.requireConfigured(['registry', 'paymaster', 'nft']);
-    return { items: [], unavailableReason: NO_RESERVATION_SOURCE };
+  listReservations(policyId: Hex): Promise<PagedList<ReservationRecord>> {
+    return this.inflight.run(
+      `listReservations:${policyId.toLowerCase()}`,
+      () => this.listReservationsImpl(policyId),
+    );
+  }
+
+  /**
+   * Live reservation list (feature-audit fix): the reservation
+   * contract is discovered from the configured paymaster — never
+   * hardcoded — and `ReservationCreated` (indexed by policyId) is
+   * scanned over a bounded recent window in chunked eth_getLogs
+   * queries, exactly the detector-feed discipline. Each discovered
+   * hash is read back via `getReservation`, so amounts/status are
+   * current contract state, not log-time values. The window is
+   * labelled in `coverageNote`: older reservations exist outside it
+   * and full history still needs an indexer. Any malformed/foreign
+   * log or record fails the whole read (READ_FAILED) rather than
+   * returning a partial list dressed as complete.
+   */
+  private async listReservationsImpl(policyId: Hex): Promise<PagedList<ReservationRecord>> {
+    this.assertPolicyId(policyId);
+    const { paymaster } = this.requireConfigured(['paymaster']);
+    await this.assertChain();
+    try {
+      const reservation = (await this.client.readContract({
+        address: paymaster,
+        abi: gasPassPaymasterAbi,
+        functionName: 'reservation',
+      })) as Address;
+      if (!isAddress(reservation) ||
+          reservation.toLowerCase() === '0x0000000000000000000000000000000000000000') {
+        return { items: [], unavailableReason: NO_RESERVATION_SOURCE };
+      }
+      const headBlock = await this.client.getBlock();
+      const head = headBlock.number;
+      if (head === null || head === undefined) {
+        throw new Error('latest block has no number (pending)');
+      }
+      const { fromBlock, toBlock } = reservationScanWindow(head);
+      // Discover hashes, newest last; dedupe byte-identical RPC
+      // duplicates, refuse removed/foreign/mismatched logs.
+      const discovered: { userOpHash: Hex; blockNumber: bigint }[] = [];
+      const seen = new Set<string>();
+      for (let tileFrom = fromBlock; tileFrom <= toBlock; tileFrom += RESERVATION_MAX_BLOCKS_PER_QUERY + 1n) {
+        const tileTo = tileFrom + RESERVATION_MAX_BLOCKS_PER_QUERY > toBlock
+          ? toBlock
+          : tileFrom + RESERVATION_MAX_BLOCKS_PER_QUERY;
+        const logs = await this.client.getLogs({
+          address: reservation,
+          event: RESERVATION_CREATED_EVENT,
+          args: { policyId },
+          fromBlock: tileFrom,
+          toBlock: tileTo,
+        });
+        for (const log of logs) {
+          const rec = log as unknown as Record<string, unknown>;
+          const args = rec['args'] as Record<string, unknown> | undefined;
+          const bad = (why: string): never => {
+            throw new Error(`ReservationCreated log is not trustworthy: ${why}`);
+          };
+          if (rec['removed'] === true) bad('log marked removed/reorged');
+          if (typeof rec['address'] === 'string' &&
+              rec['address'].toLowerCase() !== reservation.toLowerCase()) {
+            bad('foreign emitter');
+          }
+          if (!args || typeof args !== 'object') bad('missing decoded args');
+          const a = args as Record<string, unknown>;
+          if (typeof a['userOpHash'] !== 'string' || !isHex(a['userOpHash']) || a['userOpHash'].length !== 66) {
+            bad('malformed userOpHash');
+          }
+          if (String(a['policyId']).toLowerCase() !== policyId.toLowerCase()) {
+            bad('policyId mismatch');
+          }
+          if (typeof rec['blockNumber'] !== 'bigint') bad('missing block number (pending)');
+          const hash = (a['userOpHash'] as string).toLowerCase();
+          if (!seen.has(hash)) {
+            seen.add(hash);
+            discovered.push({ userOpHash: a['userOpHash'] as Hex, blockNumber: rec['blockNumber'] as bigint });
+          }
+        }
+      }
+      discovered.sort((x, y) => (x.blockNumber < y.blockNumber ? -1 : x.blockNumber > y.blockNumber ? 1 : 0));
+      const truncated = discovered.length > RESERVATION_MAX_RECORDS;
+      const selected = truncated ? discovered.slice(-RESERVATION_MAX_RECORDS) : discovered;
+      // Stream-cancelled flags: only read when a record actually has
+      // a stream; a missing/unreadable controller fails closed.
+      let streamController: Address | null | undefined;
+      const items: ReservationRecord[] = [];
+      for (const { userOpHash } of selected) {
+        const raw = await this.client.readContract({
+          address: reservation,
+          abi: sponsorshipReservationAbi,
+          functionName: 'getReservation',
+          args: [userOpHash],
+        });
+        const rawStreamId = (raw as Record<string, unknown>)['streamId'];
+        let streamCancelled = false;
+        if (typeof rawStreamId === 'string' && !/^0x0{64}$/.test(rawStreamId)) {
+          if (streamController === undefined) {
+            const sc = (await this.client.readContract({
+              address: reservation,
+              abi: sponsorshipReservationAbi,
+              functionName: 'streamController',
+            })) as Address;
+            streamController =
+              isAddress(sc) && sc.toLowerCase() !== '0x0000000000000000000000000000000000000000'
+                ? sc
+                : null;
+          }
+          if (streamController === null) {
+            throw new Error(
+              `reservation ${userOpHash} references a stream but the reservation contract has no stream controller wired — cancelled state is UNKNOWN, not assumed false`,
+            );
+          }
+          const cancelled = await this.client.readContract({
+            address: streamController,
+            abi: [IS_STREAM_CANCELLED_FN],
+            functionName: 'isStreamCancelled',
+            args: [rawStreamId as Hex],
+          });
+          if (typeof cancelled !== 'boolean') {
+            throw new Error('isStreamCancelled shape (expected boolean)');
+          }
+          streamCancelled = cancelled;
+        }
+        items.push(mapReservationRecord({
+          userOpHash,
+          policyId,
+          raw,
+          nowSeconds: headBlock.timestamp,
+          streamCancelled,
+        }));
+      }
+      return {
+        items,
+        coverageNote:
+          `Live bounded window: ReservationCreated logs for this policy in blocks ` +
+          `${fromBlock.toString()}–${toBlock.toString()} (latest ${RESERVATION_WINDOW_BLOCKS.toString()} blocks) ` +
+          `from reservation contract ${reservation}, each record read back via getReservation. ` +
+          `Older reservations are outside this window — full history needs an indexer, so counts/totals cover this window only.` +
+          (truncated
+            ? ` ${discovered.length} reservations were found in the window; only the latest ${RESERVATION_MAX_RECORDS} are shown.`
+            : '') +
+          ' Duplicate-attempt and settlement-failure indicators are not stored on-chain and are not claimed absent.',
+      };
+    } catch (err) {
+      if (err instanceof AdapterError) throw err;
+      throw new AdapterError(
+        'READ_FAILED',
+        `Reservation list read failed: ${sanitizeAdapterErrorText(err instanceof Error ? err.message : String(err))}`,
+      );
+    }
   }
 
   // ---- Sergeant 2 additions: defender / security reads ----

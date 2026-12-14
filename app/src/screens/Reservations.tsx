@@ -9,9 +9,10 @@
  * created inside validation and "validation + inclusion" is never
  * atomic — an op that skips pre-reservation races exactly as before
  * (overshoot bounded by one maxSpendPerTx). Demo rows are invented
- * sample data labelled DEMO; live mode reports UNKNOWN (no
- * reservation contract deployed, no indexer) rather than invented
- * rows. */
+ * sample data labelled DEMO; live mode reads the paymaster's wired
+ * reservation contract over a bounded recent window (labelled by
+ * the adapter's coverageNote — never full history), and reports
+ * UNKNOWN only when no reservation contract is wired. */
 import { useMemo, useState } from 'react';
 import { NoQueryError, useLoad } from '../hooks';
 import type { ReservationRecord, ReservationStatus } from '../adapter';
@@ -391,8 +392,8 @@ export function Reservations({ adapter, query, refreshTick }: ScreenProps) {
             title="Reservations for this policy"
             sub={
               list.data?.unavailableReason
-                ? 'Reservation history unavailable in live mode.'
-                : `${stats.total} reservation(s)${demo ? ' (demo)' : ''} · ${stats.counts.Pending} pending · ${stats.counts.Reserved} reserved · ${stats.counts.Settled} settled · ${stats.counts.Released} released · ${stats.counts.Failed} failed`
+                ? 'Reservation history unavailable for this paymaster.'
+                : `${stats.total} reservation(s)${demo ? ' (demo)' : ' in the live window'} · ${stats.counts.Pending} pending · ${stats.counts.Reserved} reserved · ${stats.counts.Settled} settled · ${stats.counts.Released} released · ${stats.counts.Failed} failed`
             }
           />
           <div className="metric-grid mb-7">
@@ -451,7 +452,10 @@ export function Reservations({ adapter, query, refreshTick }: ScreenProps) {
               <button type="button" className="btn" onClick={() => { setSearch(''); setStatusFilter('all'); setPage(0); }}>Clear filters</button>
             ) : null}
           </div>
-          <ProvenanceLine provenance={list.data?.unavailableReason ? { kind: 'unavailable', reason: 'no reservation history feed in live mode' } : { kind: demo ? 'demo' : 'onchain', detail: demo ? 'sample reservation rows' : 'adapter reservation list' }} />
+          <ProvenanceLine provenance={list.data?.unavailableReason ? { kind: 'unavailable', reason: 'no reservation contract wired to this paymaster' } : { kind: demo ? 'demo' : 'onchain', detail: demo ? 'sample reservation rows' : 'bounded live window — see coverage note' }} />
+          {list.data?.coverageNote ? (
+            <p className="secondary text-125" role="note">{list.data.coverageNote}</p>
+          ) : null}
 
           {list.loading ? (
             <>
