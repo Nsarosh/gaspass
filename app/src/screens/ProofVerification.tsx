@@ -269,13 +269,13 @@ export function ProofVerification() {
               ariaLabel="I1 settled total split"
               segments={[
                 { label: 'Realised', value: Number(totals.realisedGwei), color: 'var(--chart-navy)', detail: formatGwei(totals.realisedGwei) },
-                { label: 'Unspent reserve', value: Number(totals.unspentGwei), color: 'var(--chart-slate)', detail: formatGwei(totals.unspentGwei) },
+                { label: 'Unspent reserve', value: Number(totals.unspentGwei), color: 'var(--chart-unspent)', detail: formatGwei(totals.unspentGwei) },
               ]}
             />
             <CompositionLegend
               segments={[
                 { label: 'Realised', value: Number(totals.realisedGwei), color: 'var(--chart-navy)', detail: formatGwei(totals.realisedGwei) },
-                { label: 'Unspent', value: Number(totals.unspentGwei), color: 'var(--chart-slate)', detail: formatGwei(totals.unspentGwei) },
+                { label: 'Unspent', value: Number(totals.unspentGwei), color: 'var(--chart-unspent)', detail: formatGwei(totals.unspentGwei) },
               ]}
             />
           </div>

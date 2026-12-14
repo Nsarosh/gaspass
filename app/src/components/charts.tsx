@@ -58,7 +58,7 @@ export function BudgetDonut({
       <circle cx="74" cy="74" r={r} fill="none" stroke="var(--chart-track)" strokeWidth="13" />
       <circle
         cx="74" cy="74" r={r} fill="none"
-        stroke={pct > 90 ? 'var(--danger)' : pct > 70 ? 'var(--chart-orange)' : 'var(--chart-blue)'}
+        stroke={pct > 90 ? 'var(--danger)' : pct > 70 ? 'var(--chart-sky)' : 'var(--chart-blue)'}
         strokeWidth="13" strokeLinecap="round"
         strokeDasharray={`${usedLen} ${c}`}
         transform="rotate(-90 74 74)"

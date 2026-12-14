@@ -1,10 +1,19 @@
 # GasPass design system
 
-## v3 light editorial navy (full site, current)
+## Royal-blue + white (full site, current)
 
-The Overview hero's identity is now the whole dashboard's: light
-editorial navy is the **default** theme, dark is retained as the
-deep-navy companion, and a saved choice always wins. Tokens live
+Owner direction (2026-12-14): the **full website** — every page,
+section and component, not only the dashboard — is royal blue
+(`#2B4BFF`, hover `#1D3FE0`, deep `#16299E`) and white, on paper
+tints (`#EEF0F4` / `#F7F8FB`, tint `#DBE4FF` / `#E3E7F5`, sky
+`#7FA6FF` as chart/tint shade only, ink `#0B0D12` for text,
+borders `#D4D8E2`). No green, amber, red, orange, yellow, violet
+or teal in page chrome, and no black or dark section backgrounds:
+the former inverse/cinematic panels are paper-tint panels with ink
+text and a royal top rule. Page/component tokens are identical in
+both theme blocks, so pages stay royal + white even under a saved
+dark shell choice; shell grounds remain the shell layer's tokens.
+Light is the **default** theme and a saved choice always wins. Tokens live
 in `src/index.css` (`:root` scales, colour in the two
 `html[data-theme]` blocks) and are mirrored in `DESIGN_TOKENS`
 (`src/theme.tsx`). Shell and components consume `var(--)` only —
@@ -26,17 +35,21 @@ theme-color metas/loading shell).
 | `--brand` (navy signature) | `#2B4BFF` | `#7FA6FF` (text-safe) |
 | `--brand-hover` | `#1D3FE0` | `#A9C2FF` |
 | `--accent-blue` | `#16299E` | `#7FA6FF` |
-| `--accent-lime` (legacy name, hero yellow) | `#7A5C00` | `#FFE45C` |
+| `--accent-lime` (legacy name, deep-blue accent text) | `#16299E` | `#16299E` |
 | `--gradient-brand` | `#16299E → #2B4BFF → #1D3FE0` (white ink AA on every stop) | same |
 | `--text` / secondary / muted | `#0B0D12` / `#2A2E38` / `#4B5568` | `#F2F4FA` / `#D4D8E2` / `#A8B2C8` |
-| `--success` / `--warning` / `--danger` | `#047857` / `#92400E` / `#BE123C` | `#2EBD85` / `#E8B45C` / `#FB7185` |
-| `--ai` (AI surfaces only) | `#5B21B6` | `#A78BFA` |
-| `--inverse-bg` / text | `#0B0D12` / `#F2F4FA` | `#232C42` / `#F2F4FA` |
+| `--success` / `--warning` / `--danger` | `#2B4BFF` / `#7FA6FF` / `#16299E` | same (page tokens) |
+| `--ai` (AI surfaces only) | `#2B4BFF` | same (page token) |
+| `--inverse-bg` / text | `#E3E7F5` / `#0B0D12` | same (page token) |
 
-Navy means brand/current/focus only. Honesty colours are not
-re-voiced: LIVE green, DEMO amber, UNKNOWN dashed muted,
-HISTORICAL keeps its dated-record tag — always dot + word, never
-colour alone. Active nav and the primary action are solid navy;
+State meaning survives without hue, by shape + explicit word,
+never colour alone: success/LIVE a royal circle, info a hover-blue
+circle, warning/DEMO/estimate a deep diamond on a dashed edge,
+danger a deep square on a heavy edge (deep fill, white text),
+UNKNOWN/neutral a hollow ring, HISTORICAL its dated-record tag.
+Chart series are blue shades only (deep / royal / sky-reserve /
+tint-unspent), separated by luminance, deep edges/patterns and
+labels. Active nav and the primary action are solid navy;
 the gradient token is rationed to the editorial rule and figure
 underlines. Flat surfaces, hairline rules, no glass/glow.
 

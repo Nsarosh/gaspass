@@ -123,7 +123,7 @@ export function Accounting({ adapter, query, refreshTick }: ScreenProps) {
           <DonutChart
             segments={[
               { label: 'Realised cost', value: Number(totals.realisedGwei), color: 'var(--chart-navy)', detail: formatGwei(totals.realisedGwei) },
-              { label: 'Unspent reserve', value: Number(totals.unspentGwei), color: 'var(--chart-slate)', detail: formatGwei(totals.unspentGwei) },
+              { label: 'Unspent reserve', value: Number(totals.unspentGwei), color: 'var(--chart-unspent)', detail: formatGwei(totals.unspentGwei) },
             ]}
             centerLabel={formatGwei(totals.settledGwei)}
             centerSub="settled total"

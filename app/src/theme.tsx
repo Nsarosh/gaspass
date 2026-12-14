@@ -5,8 +5,10 @@
  * only. Light is the default (the hero's pale paper, white panels,
  * ink-navy text, navy-blue signature); dark is retained as the
  * deep-navy companion with the brand lightened where it carries
- * text. A saved choice always wins over the default. Green, amber
- * and red mean state only; violet appears only on AI surfaces.
+ * text. A saved choice always wins over the default. Pages and
+ * components are royal-blue + white in both themes (owner,
+ * 2026-12-14): state is shape + word in blue shades only, never
+ * green/amber/red/violet. Shell grounds are the shell layer's.
  * Ratios and rules: app/docs/DESIGN_SYSTEM.md. The identity does
  * not imitate Pharos logos or imply official endorsement. */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -25,13 +27,13 @@ export const DESIGN_TOKENS = {
     elevated: '#1A2133',
     primaryAccent: '#7FA6FF',
     secondaryAccent: '#7FA6FF',
-    accentLime: '#FFE45C',
-    mutedTeal: '#2EBD85',
-    warning: '#E8B45C',
-    critical: '#FB7185',
-    aiAccent: '#A78BFA',
-    aiText: '#C4B5FD',
-    onDanger: '#2B0D14',
+    accentLime: '#16299E',
+    mutedTeal: '#2B4BFF',
+    warning: '#7FA6FF',
+    critical: '#16299E',
+    aiAccent: '#2B4BFF',
+    aiText: '#16299E',
+    onDanger: '#FFFFFF',
     primaryText: '#F2F4FA',
     secondaryText: '#D4D8E2',
     border: '#2B3550',
@@ -43,12 +45,12 @@ export const DESIGN_TOKENS = {
     elevated: '#F7F8FB',
     primaryAccent: '#2B4BFF',
     secondaryAccent: '#16299E',
-    accentLime: '#7A5C00',
-    mutedTeal: '#0F766E',
-    warning: '#92400E',
-    critical: '#BE123C',
-    aiAccent: '#5B21B6',
-    aiText: '#5B21B6',
+    accentLime: '#16299E',
+    mutedTeal: '#2B4BFF',
+    warning: '#7FA6FF',
+    critical: '#16299E',
+    aiAccent: '#2B4BFF',
+    aiText: '#16299E',
     onDanger: '#FFFFFF',
     primaryText: '#0B0D12',
     secondaryText: '#2A2E38',

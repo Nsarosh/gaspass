@@ -132,9 +132,9 @@ for (const stop of ['#16299e', '#2b4bff', '#1d3fe0']) {
     ratio(dark['--on-gradient'], stop) >= 4.5 &&
     ratio(light['--on-gradient'], stop) >= 4.5);
 }
-check('accent-lime carries text AA in both themes',
-  ratio(dark['--accent-lime'], dark['--surface']) >= 4.5 &&
-  ratio(light['--accent-lime'], light['--surface']) >= 4.5 &&
+check('accent-lime (legacy name, deep blue) carries text AA on the page panel in both themes',
+  ratio(dark['--accent-lime'], dark['--v3-panel']) >= 4.5 &&
+  ratio(light['--accent-lime'], light['--v3-panel']) >= 4.5 &&
   ratio(light['--accent-lime'], light['--bg']) >= 4.5);
 check('no backdrop blur (flat editorial surfaces, no glass)', !/backdrop-filter/.test(css));
 check('no glow shadows (zero-offset coloured blur)',
@@ -202,10 +202,11 @@ check('v3 grounds: light editorial paper default, deep-navy dark retained',
   light['--brand'] === '#2b4bff' && light['--accent-blue'] === '#16299e' &&
   dark['--bg'] === '#0b0d12' && dark['--surface'] === '#131826' &&
   dark['--sidebar'] === '#080b14' && dark['--text'] === '#f2f4fa' &&
-  dark['--brand'] === '#7fa6ff' && dark['--accent-lime'] === '#ffe45c');
-check('inverse panels are navy in both themes (ink in light, lifted navy in dark)',
-  dark['--inverse-bg'] === '#232c42' && dark['--inverse-text'] === '#f2f4fa' &&
-  light['--inverse-bg'] === '#0b0d12' && light['--inverse-text'] === '#f2f4fa');
+  dark['--brand'] === '#7fa6ff' && dark['--accent-lime'] === '#16299e' &&
+  light['--accent-lime'] === '#16299e');
+check('inverse panels are paper-tint with ink text in both themes (no dark sections)',
+  dark['--inverse-bg'] === '#e3e7f5' && dark['--inverse-text'] === '#0b0d12' &&
+  light['--inverse-bg'] === '#e3e7f5' && light['--inverse-text'] === '#0b0d12');
 for (const [name, t] of [['dark', dark], ['light', light]] as const) {
   check(`${name} inverse text on inverse bg >= 4.5:1`,
     ratio(t['--inverse-text'], t['--inverse-bg']) >= 4.5);
@@ -315,22 +316,23 @@ check('editorial grid is asymmetric 12-col and collapses on mobile',
 check('cinematic layer keeps 44px touch targets, no decorative index numbers',
   css.includes('.env-summary .env-details-toggle{min-height:44px}') && !/\.(section|nav|topnav|env)-index/.test(css));
 
-/* v3full S2 page layer: navy/blue/orange chart palette is
- * distinguishable (non-text 3:1 on the panel, pairwise luminance
- * separation for navy vs blue), badge text AA, layer token-only,
- * and the Op1 failed n/a honesty mark survives the recolour. */
+/* Royal-blue + white page layer (owner, 2026-12-14): chart series
+ * are blue shades only — deep/royal carry 3:1 on the white panel,
+ * sky/tint series (reserve, sky, unspent) are separated by
+ * luminance plus a deep edge/pattern and explicit labels, never
+ * hue. Badge text AA, layer token-only, and the Op1 failed n/a
+ * honesty mark survives the recolour. */
 for (const [name, t] of [['dark', dark], ['light', light]] as const) {
-  for (const c of ['--chart-navy', '--chart-blue', '--chart-orange', '--chart-sky', '--chart-slate']) {
+  for (const c of ['--chart-navy', '--chart-blue']) {
     check(`${name} ${c} on v3 panel >= 3:1`, ratio(t[c], t['--v3-panel']) >= 3);
   }
   check(`${name} chart navy/blue separated`, ratio(t['--chart-navy'], t['--chart-blue']) >= 1.4);
-  check(`${name} chart orange/blue hue-separated`, (() => {
-    const rgb = (h: string) => [0, 2, 4].map((i) => parseInt(h.slice(1 + i, 3 + i), 16));
-    const [a, b] = [rgb(t['--chart-orange']), rgb(t['--chart-blue'])];
-    return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) >= 180;
-  })());
+  check(`${name} chart sky/blue luminance-separated (sky vs royal)`,
+    ratio(t['--chart-sky'], t['--chart-blue']) >= 1.4 &&
+    t['--chart-sky'] === '#7fa6ff' &&
+    t['--chart-unspent'] === '#dbe4ff');
   check(`${name} v3 blue text AA on soft`, ratio(t['--v3-blue-text'], t['--v3-blue-soft']) >= 4.5);
-  check(`${name} v3 orange text AA on soft`, ratio(t['--v3-orange-text'], t['--v3-orange-soft']) >= 4.5);
+  check(`${name} v3 demo text AA on soft`, ratio(t['--v3-demo-text'], t['--v3-demo-soft']) >= 4.5);
   check(`${name} v3 muted AA on panel`, ratio(t['--v3-muted'], t['--v3-panel']) >= 4.5);
   check(`${name} on-navy AA on navy panel`, ratio(t['--v3-on-navy'], t['--v3-navy-panel']) >= 4.5);
 }
@@ -341,8 +343,8 @@ check('v3full S2 covers route/proof/overview page heads, cards, tables, badges',
   v3Layer.includes('.main .badge') && v3Layer.includes('.tq-overview') &&
   v3Layer.includes('.premium-proof') && v3Layer.includes('.route-screen'));
 const viz = readFileSync(new URL('./components/visualizations.tsx', import.meta.url), 'utf8');
-check('op chart series navy/blue/orange, Op1 n/a kept',
-  viz.includes("color: 'var(--chart-orange)'") && viz.includes("color: 'var(--chart-navy)'") &&
+check('op chart series deep/royal/sky-reserve, Op1 n/a kept',
+  viz.includes("color: 'var(--chart-sky)'") && viz.includes("color: 'var(--chart-navy)'") &&
   viz.includes("color: 'var(--chart-blue)'") && viz.includes('n/a — no settlement'));
 
 
@@ -360,6 +362,32 @@ check('modern links are de-cyaned (text colour, quiet underline)',
 check('modern mobile keeps sticky first column + 44px touch tier',
   css.includes('position:sticky;left:0;z-index:1;background:var(--m-panel)') &&
   css.includes('@media(max-width:340px)'));
+
+/* Royal-blue + white: no non-blue hue anywhere in the stylesheet,
+ * page/component tokens identical in both themes, and state is
+ * shape-coded (circle/diamond/square/hollow) with words. */
+check('every hex in the stylesheet is blue or neutral grey', (() => {
+  for (const m of css.matchAll(/#[0-9a-fA-F]{6}\b/g)) {
+    const [r, g, b] = [0, 2, 4].map((i) => parseInt(m[0].slice(1 + i, 3 + i), 16));
+    if (!(b >= g && g >= r) && !(Math.abs(r - g) < 12 && Math.abs(g - b) < 18)) return false;
+  }
+  return true;
+})());
+for (const t of ['--success', '--warning', '--danger', '--ai', '--inverse-bg',
+  '--v3-panel', '--v3-ink', '--chart-navy', '--chart-blue', '--chart-sky']) {
+  check(`page token ${t} identical in both themes (pages stay royal + white)`,
+    dark[t] === light[t]);
+}
+check('status badges are shape-coded, not hue-coded',
+  css.includes('.main .badge:is(.warning,.demo,.estimate)::before') &&
+  css.includes('transform:rotate(45deg)') &&
+  css.includes('.main .badge.danger{background:var(--danger);color:var(--on-danger)') &&
+  css.includes('.main .badge:is(.neutral,.unavailable)::before'));
+check('inverse/cinematic panels are tint with a royal top rule',
+  css.includes('border-top:3px solid var(--v3-blue)') &&
+  css.includes('.main :is(.cinematic-panel,.inverse-panel){background:var(--inverse-bg)'));
+check('chart legend sky/tint swatches carry a deep edge',
+  css.includes('.main .chart-legend i{border:1px solid var(--v3-navy)}'));
 
 /* Summary last, so every check above is counted (the four modern
  * checks previously sat after the summary and went uncounted). */
