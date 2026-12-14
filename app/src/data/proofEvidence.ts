@@ -161,13 +161,13 @@ export const TEST_EVIDENCE = {
     optimizer: '21/21',
     rejections: '7/7',
     intelligence: '49/49',
-    evidence: '145/145',
-    proof: '99/99',
-    hardening: '93/93',
-    simulation: '19/19',
-    note: 'Current app battery: 1,860/1,860 checks (32 suites, 2026-12-14 royal-blue + white integration recount; designSystem 218/218), typecheck exit 0, build exit 0.',
+    evidence: '151/151',
+    proof: '79/79',
+    hardening: '120/120',
+    simulation: '20/20',
+    note: 'Current app battery: 1,900/1,900 checks (33 suites, 2026-12-14 A-Z audit recount incl. Judge Verify-All 35/35 and hex 50/50; designSystem 218/218), typecheck exit 0, build exit 0.',
   },
-  source: 'Current gate counts (2026-12-14 royal-blue + white integration recount; SDK 866 / app 1,860)',
+  source: 'Current gate counts (2026-12-14 A-Z audit recount; SDK 866 / app 1,900)',
 } as const;
 
 /* ------------------------------------------------------------------ */
@@ -216,8 +216,8 @@ export const CONTRACT_SIZES = {
 
 /* ------------------------------------------------------------------ */
 /* Deployment addresses — the live record, for the Proof screen.       */
-/* Copied from the MAIN repo's filled deployment record (the worktree  */
-/* file is still the unfilled template). Sourced via S2's              */
+/* Copied from the filled deployment record (in-repo since 8.5.87).    */
+/* Sourced via S2's                                                    */
 /* liveEvidence.ts LIVE_ADDRESSES for the unit/live-account rows; the  */
 /* singleton rows below are the deployment record's own values.        */
 /* ------------------------------------------------------------------ */

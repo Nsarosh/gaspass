@@ -58,6 +58,7 @@ import {
 } from '../proofReport';
 import { PostureBlock } from '../components/TrustStatus';
 import { Dec13LiveProofs } from '../components/Dec13LiveProofs';
+import { VerifyAllPanel } from '../components/VerifyAllPanel';
 import { snapshotPosture, type Provenance } from '../trust';
 import { CompositionLegend, CompositionStrip, LimitMeter, OutcomeTicks, ShareBar } from '../components/dataviz';
 import {
@@ -322,6 +323,8 @@ export function ProofVerification() {
         </div>
       </section>
 
+      <VerifyAllPanel />
+
       <Tabs ariaLabel="Proof and verification sections" idPrefix="proof" tabs={TABS} value={tab} onChange={selectTab} />
       <p className="proof-tab-intro" role="note">{TAB_INTRO[tab]}</p>
 
@@ -395,11 +398,11 @@ export function ProofVerification() {
               </table>
             </div>
             <p className="secondary text-125 mt-5">
-              Source: the main repo’s filled <code>deployments/atlantic-testnet.json</code> (commit 91998ce,{' '}
-              <code>verified: true</code>) + Phase 8.5.74 S3 live snapshots for the unit paymaster. Honest gap:{' '}
-              <strong>this worktree’s</strong> <code>deployments/atlantic-testnet.json</code> is still the
-              unfilled template (all addresses null) — the live record lives in the main repo’s (uncommitted)
-              filled file. The dashboard never hardcodes deployment addresses: live mode is configured via .env only.
+              Source: the repo’s filled <code>deployments/atlantic-testnet.json</code> (commit 91998ce,{' '}
+              <code>verified: true</code>, brought onto the submission branch in Phase 8.5.87) + Phase 8.5.74
+              S3 live snapshots for the unit paymaster. That record is historical deployment evidence — it
+              does not claim current RPC health or balances. The dashboard never hardcodes deployment
+              addresses for live reads: live mode is configured via .env only.
             </p>
           </Card>
 
@@ -704,7 +707,7 @@ export function ProofVerification() {
                   </tr>
                   <tr>
                     <td><strong>App (current)</strong></td>
-                    <td className="num">typecheck {TEST_EVIDENCE.app.typecheck} · build {TEST_EVIDENCE.app.build} · optimizer {TEST_EVIDENCE.app.optimizer} · rejections {TEST_EVIDENCE.app.rejections} · intelligence {TEST_EVIDENCE.app.intelligence} · evidence {TEST_EVIDENCE.app.evidence} · proof {TEST_EVIDENCE.app.proof} · hardening {TEST_EVIDENCE.app.hardening} · simulation {TEST_EVIDENCE.app.simulation} (409/411 baseline)</td>
+                    <td className="num">typecheck {TEST_EVIDENCE.app.typecheck} · build {TEST_EVIDENCE.app.build} · optimizer {TEST_EVIDENCE.app.optimizer} · rejections {TEST_EVIDENCE.app.rejections} · intelligence {TEST_EVIDENCE.app.intelligence} · evidence {TEST_EVIDENCE.app.evidence} · proof {TEST_EVIDENCE.app.proof} · hardening {TEST_EVIDENCE.app.hardening} · simulation {TEST_EVIDENCE.app.simulation} (447 checks across these listed suites)</td>
                     <td>{TEST_EVIDENCE.app.note}</td>
                   </tr>
                 </tbody>

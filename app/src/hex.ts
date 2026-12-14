@@ -99,10 +99,18 @@ export function keccak256AsciiHex(input: string): string {
   const rate = 136; // bytes, for 256-bit output / 512-bit capacity
   const bytes: number[] = [];
   for (let i = 0; i < input.length; i += 1) bytes.push(input.charCodeAt(i) & 0xff);
-  // pad10*1 with Keccak domain suffix 0x01 (not SHA3's 0x06).
-  bytes.push(0x01);
-  while (bytes.length % rate !== rate - 1) bytes.push(0x00);
-  bytes.push(0x80);
+  // pad10*1 with Keccak domain suffix 0x01 (not SHA3's 0x06). When
+  // the suffix lands in the block's last byte (input length % rate
+  // === rate - 1) the final pad bit shares that byte (0x81) instead
+  // of opening a new block — the A-Z audit found the naive form
+  // hashed 135/271-byte inputs wrong (differential vs viem).
+  if (bytes.length % rate === rate - 1) {
+    bytes.push(0x81);
+  } else {
+    bytes.push(0x01);
+    while (bytes.length % rate !== rate - 1) bytes.push(0x00);
+    bytes.push(0x80);
+  }
   const state: bigint[] = new Array<bigint>(25).fill(0n);
   for (let block = 0; block < bytes.length; block += rate) {
     for (let i = 0; i < rate; i += 1) {
