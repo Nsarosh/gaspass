@@ -224,7 +224,19 @@ const COUNT_DOCS = ['README.md', 'docs/submission/FINAL_FORM_DRAFT.md',
 const COUNTS = ['1,954', '884/884', '2,002', '420/420', '59/59', '72/72'];
 check(`headline counts (${COUNTS.join(' · ')}) agree in README/form/evidence-map`,
   COUNT_DOCS.every((f) => COUNTS.every((n) => read(f).includes(n))));
-const judgeBox = read('README.md').split('\n').slice(0, 80).join('\n');
+// Structural bound, not a fixed line count: everything from the top
+// of the README through the end of the 60-second judge box blockquote
+// (the security-mechanism section above the box pushed it past the
+// old first-80-lines proxy; the links must still be in that top
+// region, before the proof-hash subsection).
+const readmeLines = read('README.md').split('\n');
+const judgeBoxStart = readmeLines.findIndex((l) =>
+  l.includes('60-second judge box'));
+let judgeBoxEnd = judgeBoxStart;
+while (judgeBoxEnd >= 0 && judgeBoxEnd < readmeLines.length &&
+       readmeLines[judgeBoxEnd].startsWith('>')) judgeBoxEnd++;
+const judgeBox = judgeBoxStart >= 0
+  ? readmeLines.slice(0, judgeBoxEnd).join('\n') : '';
 check('README judge box links demo, repo, npm, demo video, verify page',
   ['https://nsarosh.github.io/gaspass/', 'https://github.com/Nsarosh/gaspass',
    'https://www.npmjs.com/package/gaspass-sdk',
