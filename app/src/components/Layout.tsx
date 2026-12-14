@@ -1,5 +1,5 @@
 /** App shell — explorer shell (Taostats-quality transform, S1):
- * question-grouped collapsible sidebar nav (same 17 routes/hashes),
+ * judge-path-first collapsible sidebar nav (same 17 routes/hashes),
  * ONE topbar band (breadcrumb · global search · status pill ·
  * refresh · overflow), judge checklist pinned in royal blue
  * above the sidebar foot, and a 5-item mobile bottom bar (<=760px).
@@ -70,19 +70,30 @@ export interface NavItem {
   label: string;
   icon: IconName;
   section?: string;
+  /** Judge critical-path step (1 Overview -> 2 Proof/Verify-All ->
+   * 3 Developer Hub how-it-works/demo). Rendered as a numbered badge
+   * so the path is visible in the rail itself, not only in docs. */
+  step?: number;
 }
 
-/* IA (Taostats-quality S1, spec §5.2): same 17 routes/hashes,
- * grouped by the question the reader is asking — Monitor (is
- * sponsorship healthy?), Policies (who may spend, how much?),
- * Security (what is blocked, what is trusted?), Insights (what is
- * it costing / trending?), Build & Evidence (can I verify /
- * integrate?), System. Groups collapse (state persisted); every
- * route has a unique icon so the rail scans by shape, not by
- * reading every label. */
+/* IA (webimp S3, judge critical path first): same 17 routes/hashes.
+ * The first group IS the judge path, numbered in the rail —
+ * 1 Overview (what GasPass is, current state) -> 2 Proof &
+ * Verification (Verify-All, evidence) -> 3 Developer Hub (how it
+ * works in practice: quickstart, playground simulation, demo
+ * template). Proof previously sat 15th of 17 under Build &
+ * Evidence, below every operator screen; a first-time evaluator
+ * had to already know it existed. The remaining groups keep the
+ * question grouping — Monitor (is sponsorship healthy?), Policies
+ * (who may spend, how much?), Security (what is blocked, what is
+ * trusted?), Insights (what is it costing / trending?), System.
+ * Groups collapse (state persisted); every route has a unique icon
+ * so the rail scans by shape, not by reading every label. */
 export const NAV_ITEMS: NavItem[] = [
-  { id: 'overview', label: 'Overview', icon: 'grid', section: 'Monitor' },
-  { id: 'sponsorship', label: 'Sponsorship', icon: 'shield' },
+  { id: 'overview', label: 'Overview', icon: 'grid', section: 'Judge path', step: 1 },
+  { id: 'proof', label: 'Proof & Verification', icon: 'check', step: 2 },
+  { id: 'developer', label: 'Developer Hub', icon: 'code', step: 3 },
+  { id: 'sponsorship', label: 'Sponsorship', icon: 'shield', section: 'Monitor' },
   { id: 'transactions', label: 'Transactions', icon: 'list' },
   { id: 'policies', label: 'Policy Engine', icon: 'doc', section: 'Policies' },
   { id: 'entitlements', label: 'Entitlements', icon: 'key' },
@@ -95,8 +106,6 @@ export const NAV_ITEMS: NavItem[] = [
   { id: 'intelligence', label: 'Sponsor Intelligence', icon: 'radar' },
   { id: 'ai', label: 'Risk Signals', icon: 'gauge' },
   { id: 'optimizer', label: 'Policy Optimizer', icon: 'zap' },
-  { id: 'proof', label: 'Proof & Verification', icon: 'check', section: 'Build & Evidence' },
-  { id: 'developer', label: 'Developer Hub', icon: 'code' },
   { id: 'settings', label: 'Settings', icon: 'gear', section: 'System' },
 ];
 /** The question each nav group answers (spec §5.2). The question
@@ -105,11 +114,11 @@ export const NAV_ITEMS: NavItem[] = [
  * 800px viewport. Questions describe scope only — never a health or
  * verification claim. */
 export const SECTION_GUIDE: Record<string, string> = {
+  'Judge path': 'Start here: Overview, then Proof & Verify-All, then how it works / demo',
   Monitor: 'Is sponsorship healthy?',
   Policies: 'Who may spend, how much?',
   Security: 'What is blocked, what is trusted?',
   Insights: 'What is it costing / trending?',
-  'Build & Evidence': 'Can I verify / integrate?',
   System: 'Data source & appearance',
 };
 
@@ -126,13 +135,14 @@ export const NAV_GROUPS: { section: string; items: NavItem[] }[] = (() => {
   return groups;
 })();
 
-/** Mobile bottom bar (spec §5.4): the four explorer destinations
- * plus More, which opens the full nav sheet. Same route ids. */
+/** Mobile bottom bar (spec §5.4): the judge critical path in order
+ * (Overview -> Proof -> Developer Hub), then Transactions, plus
+ * More, which opens the full nav sheet. Same route ids. */
 export const BOTTOM_NAV: { id: RouteId; label: string; icon: IconName }[] = [
   { id: 'overview', label: 'Overview', icon: 'grid' },
-  { id: 'policies', label: 'Policies', icon: 'doc' },
-  { id: 'transactions', label: 'Transactions', icon: 'list' },
   { id: 'proof', label: 'Proof', icon: 'check' },
+  { id: 'developer', label: 'Developer', icon: 'code' },
+  { id: 'transactions', label: 'Transactions', icon: 'list' },
 ];
 
 /** Section a route belongs to. NAV_ITEMS only marks the first item
@@ -150,12 +160,12 @@ export function routeSection(route: RouteId): string | undefined {
 
 /** Curated onward path per route (UIUX S2): every screen ends with
  * where to go next and why, so no route is a dead end and the judge
- * path (Overview -> Proof -> Security -> Developer) is reachable
+ * path (Overview -> Proof/Verify-All -> Developer Hub) is reachable
  * from anywhere in one click. `why` states what the destination
  * shows — never a health or verification claim about this screen. */
 export const ROUTE_NEXT: Partial<Record<RouteId, { id: RouteId; why: string }[]>> = {
   overview: [
-    { id: 'proof', why: 'Verify every claim against its evidence record' },
+    { id: 'proof', why: 'Step 2 of the judge path: Verify-All and every claim against its evidence record' },
     { id: 'security', why: 'Current posture, rejection reference, attack replay' },
     { id: 'sponsorship', why: 'Paymaster budget, sponsor account, and limits' },
   ],
@@ -230,9 +240,9 @@ export const ROUTE_NEXT: Partial<Record<RouteId, { id: RouteId; why: string }[]>
     { id: 'overview', why: 'How it works, and the architecture behind it' },
   ],
   proof: [
+    { id: 'developer', why: 'Step 3 of the judge path: how it works in practice — SDK quickstart, playground simulation, demo template' },
     { id: 'overview', why: 'Current state first, then the five-step checklist' },
     { id: 'security', why: 'What this session shows vs the recorded snapshot' },
-    { id: 'developer', why: 'SDK, templates, and error reference' },
   ],
   settings: [
     { id: 'overview', why: 'Back to the current state and the checklist' },
@@ -809,7 +819,7 @@ export function Layout({
                       type="button"
                       className={`nav-item${route === item.id ? ' active' : ''}`}
                       aria-current={route === item.id ? 'page' : undefined}
-                      aria-label={item.label}
+                      aria-label={item.step ? `${item.label} — judge path step ${item.step} of 3` : item.label}
                       onClick={() => {
                         onNavigate(item.id);
                         onCloseMobile();
@@ -817,6 +827,7 @@ export function Layout({
                     >
                       <span className="nav-icon"><Icon name={item.icon} /></span>
                       <span className="nav-label">{item.label}</span>
+                      {item.step ? <span className="nav-step" aria-hidden="true">{item.step}</span> : null}
                     </button>
                   ))}
                 </div>

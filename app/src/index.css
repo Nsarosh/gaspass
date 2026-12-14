@@ -4903,3 +4903,14 @@ table.data .badge.premium-status{white-space:normal;text-align:center;line-heigh
 @media (max-width:900px){.gp-flow{grid-template-columns:repeat(2,minmax(0,1fr))}.gp-flow-step:nth-child(2)::after{content:'\2193';right:auto;left:50%;top:auto;bottom:-24px;transform:translateX(-50%)}}
 @media (max-width:640px){.gp-diagrams{padding:14px}.gp-flow{grid-template-columns:minmax(0,1fr);gap:24px}.gp-flow-step:not(:last-child)::after{content:'\2193';right:auto;left:50%;top:auto;bottom:-23px;transform:translateX(-50%)}.gp-rails{grid-template-columns:minmax(0,1fr)}.gp-flow-step p,.gp-rail p{font-size:14px}}
 @media (forced-colors:active){.gp-flow-step,.gp-rail,.gp-rails-converge{border:1px solid CanvasText}.gp-flow-num{border:1px solid CanvasText}}
+/* ---------- webimp-s3 judge-path step badges (2026-12-14) ----------
+   Numbered 1/2/3 badge on the Judge path group (Overview -> Proof
+   & Verification -> Developer Hub) so the critical path reads in
+   the rail itself. Token-only; hidden wherever labels hide
+   (collapsed rail / tablet icon rail) — aria-label carries the
+   step there. */
+.nav-step{margin-left:auto;flex:none;width:18px;height:18px;border-radius:50%;border:1px solid var(--border-strong);background:var(--surface);color:var(--brand);font-size:11px;font-weight:700;line-height:16px;text-align:center}
+.nav-item.active .nav-step{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.sidebar.collapsed .nav-step{display:none}
+@media(min-width:761px) and (max-width:1100px){.sidebar .nav-step{display:none}}
+@media(forced-colors:active){.nav-step{border:1px solid CanvasText}}
