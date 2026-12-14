@@ -220,7 +220,8 @@ The paymaster contract changed **0 bytes** during the expansion
 - Screenshots in `app/docs/screenshots/` (23 overhaul PNGs, 01–23,
   Phase 8.5.83, plus 6 final live/demo PNGs, 4 Frost Blue identity
   PNGs, and screenshot report). Currency inventory — which captures
-  match the current Frost Blue UI and which are stale:
+  match the current royal blue + white UI and which are
+  historical/stale:
   `docs/SCREENSHOTS.md`. Current demo is v13 (2:51, English voiceover +
   captions, royal blue + white UI, 205 PROS locked, Verify-All
   17 PASS / 0 FAIL / 1 N/A); superseded v9 states its recording-time counts (claims 77/77, SDK

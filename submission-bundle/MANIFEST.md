@@ -1,5 +1,7 @@
 # GasPass Submission Bundle — Manifest
 
+Docs/form consistency fix S2 (2026-12-14, base `79b26b4`, branch `docs-form-consistency-fix`): form draft truth-sync line no longer states the superseded countsync-s1 app count as current (current app 1,996/1,996, 34 suites; labelled historical/recount counts unchanged); evaluator checklist duplicated "QuotaEngine QuotaEngine" fixed and screenshot-currency line corrected from Frost Blue to the current royal blue + white UI (Frost Blue captures historical), same currency fix in SUBMISSION_README; doc-claims gate bans the four stale/duplicated phrases. Bundle mirrors re-synced byte-identical; manifest rows regenerated for changed files. Bundle file set unchanged: 142 files total (141 listed below + this MANIFEST.md). Proof values unchanged. No form submit/email/wallet/tx/npm publish/deploy in this pass.
+
 Reservation Monitor + topology/analytics merge (2026-12-14, base `211bc07`): merged `feature-audit-broken-partial` `c2a5a5f` (live Reservation Monitor bounded-window read via `paymaster.reservation()` discovery, chunked policy-indexed `ReservationCreated` scan, `getReservation` read-back, `PagedList.coverageNote` partial-coverage label; zero pointer honestly unavailable, malformed/foreign records fail closed; +33 app checks, new `reservationLive` suite) + `s2-topology-analytics-unknown` `dd79173` (six-unit topology protection matrix on Security Center, fragmentation stated, no unified claim, present-day UNKNOWN; Analytics unavailable values render UNKNOWN never zero; +5 analyticsS1 checks 32 -> 37). App headline 1,958 -> 1,996/1,996 (34 suites) synced across judge docs/form/claims/mirrors/social preview; historical labelled counts unchanged. Bundle mirrors re-synced; manifest rows regenerated. Bundle file set unchanged: 142 files total (141 listed below + this MANIFEST.md). No form submit/email/wallet/tx/npm publish/deploy in this pass.
 
 Verification-density framing S1 (2026-12-14, base `b5bada4`, branch `verify-density-s1`): honest 2-transaction native proof (not a long live sequence; longer multi-step run conceded to exercise more distinct live transitions) with judge-re-runnable verification density around it — 4 zero-spend edges, 6-case kata pack, Judge Verify-All 17 PASS / 0 FAIL / 1 N/A (Op1), +1 gwei tamper flips exactly 3 checks to FAIL, claims 99/99, judge-repro 7/7; 99/99 and 17/0/1 are different check sets, ERC-4337 op2-op6 not counted as native density — stated consistently in README/form draft/frozen Track 1 form and added to EVALUATOR_CHECKLIST, REVIEWER_MANUAL (incl. stale not-live-native line fixed), EVIDENCE_MAP, SUBMISSION_README, FINAL_SUBMISSION_SUMMARY; no competitor named in judge-facing text. Bundle mirrors re-synced; manifest rows regenerated for changed files. Bundle file set unchanged: 142 files total (141 listed below + this MANIFEST.md). No form submit/email/wallet/tx/npm/deploy in this pass.
@@ -203,7 +205,7 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 | `feature-ui/COMPONENT_INVENTORY.md` | 6,755 | `fb7dbfea0dd65e82` |
 | `feature-ui/DASHBOARD_GUIDE.md` | 17,403 | `4a73638c13659f57` |
 | `feature-ui/DEMO_SCRIPT.md` | 10,258 | `80f391349a6e4a05` |
-| `feature-ui/EVALUATOR_CHECKLIST.md` | 25,276 | `25f843a7e17ede59` |
+| `feature-ui/EVALUATOR_CHECKLIST.md` | 25,290 | `276dbfaa459dd161` |
 | `feature-ui/EXPLAINABILITY.md` | 6,455 | `e010cfeeab3953bd` |
 | `feature-ui/FAIRNESS_PARALLEL_SAFETY.md` | 3,124 | `e85259bc6958b1f1` |
 | `feature-ui/FAQ.md` | 36,911 | `805db1da72af4396` |
@@ -269,7 +271,7 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 | `submission/DEADLINE_REGISTRATION_CHECKLIST.md` | 8,102 | `772a961c0acdc14e` |
 | `submission/EMAIL_DECISION_BRIEF_DEC15.md` | 7,094 | `c44a19bf7d955baa` |
 | `submission/EMAIL_FINAL_DRAFT_DEC15.md` | 6,329 | `91c93d0d2255f566` |
-| `submission/FINAL_FORM_DRAFT.md` | 48,076 | `8eddfc8a99b41f77` |
+| `submission/FINAL_FORM_DRAFT.md` | 48,168 | `0ac5a5eaa2d3240b` |
 | `submission/FULL_STACK_REDEPLOY_PLAN.md` | 19,995 | `894c2d5f2ec3f974` |
 | `submission/LIVE_PROOF_PLAN.md` | 19,438 | `027caafed6ab9c52` |
 | `submission/make_preview.py` | 10,228 | `cf15205795f2bf2f` |
@@ -279,5 +281,5 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 | `submission/SUBMISSION_PREVIEW.png` | 534,662 | `3bdde4a9e3abfa85` |
 | `SUBMISSION_CHECKLIST.md` | 15,827 | `aa16b7f0ab95d856` |
 | `SUBMISSION_PROOF.md` | 37,351 | `1c6fb5de21a6d3b9` |
-| `SUBMISSION_README.md` | 29,455 | `c6f0f94d50b84b54` |
+| `SUBMISSION_README.md` | 29,476 | `44f0557998801f79` |
 | `SUBMISSION_ROUTE_AND_READINESS.md` | 10,369 | `09c4e1b9bd8eea02` |

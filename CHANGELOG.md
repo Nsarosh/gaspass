@@ -1,5 +1,20 @@
 # CHANGELOG — GasPass
 
+## Docs/form consistency fix S2 (2026-12-14, base `79b26b4`)
+
+- Form draft truth-sync line no longer states the superseded
+  countsync-s1 app count as current: current app **1,996/1,996**
+  (34 suites) stated, labelled historical/recount counts unchanged.
+- Evaluator checklist: duplicated "QuotaEngine QuotaEngine" in the
+  limits paragraph fixed; screenshot-currency line now points at
+  the current royal blue + white UI (Frost Blue captures are
+  historical), same fix in `SUBMISSION_README.md`.
+- Doc-claims gate bans the four stale/duplicated phrases so they
+  cannot regress. Bundle mirrors re-synced byte-identical;
+  manifest rows regenerated for changed files. Bundle file set
+  unchanged: 142 files total. Proof values unchanged. No form
+  submit/email/wallet/tx/npm publish/deploy in this pass.
+
 ## Reservation Monitor + topology/analytics merge (2026-12-14, base `211bc07`)
 
 - Merged `feature-audit-broken-partial` (`c2a5a5f`): live Reservation

@@ -226,6 +226,10 @@ STALE = [
     "current demo is release demo-v8",  # ditto, docs/README form slipped v8 tokens
     "hero is now the Carbon Mint", # hero is royal blue + white capture (2026-12-14)
     "6-job",                       # CI is 7 jobs: 6 gating + 1 report-only
+    "app count 1,958",             # current app is 1,996/1,996 (34 suites); plain 1,958 stays legitimate only as labelled recount history
+    "match the Frost Blue UI",     # current UI is royal blue + white; Frost Blue captures are historical (docs/SCREENSHOTS.md)
+    "match the current Frost Blue UI",  # ditto, SUBMISSION_README currency form
+    "QuotaEngine QuotaEngine",     # duplicated word in EVALUATOR_CHECKLIST limits paragraph (2026-12-14)
 ]
 
 # R-23 token is judge-doc only: dated bundle evidence records legitimately
