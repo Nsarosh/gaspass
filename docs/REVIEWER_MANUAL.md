@@ -49,9 +49,11 @@ not gas used, so bounding declared gas and proving settlement are the
 core problems (README §Problem).
 
 **What it is not.** Not production-ready, not externally audited, not
-a bundler, and not live native (type `0x53`) sponsorship. The native
-sponsor is deployed but organizer funding received 2026-12-13 (locked balance
-0); no public ERC-4337 bundler exists for Atlantic — op1–op5 used
+a bundler. Live native (type `0x53`) sponsorship is proven only as
+the 2-transaction boundary/control pair below — not as a long live
+sequence. The native sponsor is deployed and organizer-funded
+2026-12-13 (205 PROS locked; 204.999772581 PROS after proof fees);
+no public ERC-4337 bundler exists for Atlantic — op1–op5 used
 direct `EntryPoint.handleOps`, op6 proved the self-hosted bundler
 path live (bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool). QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there. These are stated up front in
 the README judge box and in `docs/LIMITATIONS.md` — a reviewer should
@@ -178,6 +180,29 @@ recount), the
 | R-23 stream bounds | `evidence/r23-closure/RESULT.md` | Closed on the latched closure unit only (streams ON there; op1 stream-settled I1, op2 pause-fallback debit exact) | Legacy/unlatched units retain the residual; streams stay OFF there |
 | Native willPay parity + lifecycle sponsor | `evidence/native-willpay-adapter/`; `evidence/native-sponsor-deploy/RESULT.md` | Decision 0/8/9 parity of the policy ledger; sponsor `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` deployed, registry cap 10 gwei, source verified | Live native sponsorship — organizer-funded 2026-12-13 (205 PROS locked, cap 10 gwei; live native type-`0x53` boundary+control proof, sender delta 0 both; locked 204.999772581 PROS after proof fees, wei-exact); lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), boundary [`0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`](https://atlantic.pharosscan.xyz/tx/0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992), control [`0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`](https://atlantic.pharosscan.xyz/tx/0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af) |
 | Test suites + CI | `docs/QUICKSTART.md` §3; CI badge | The stated counts re-run green offline | Absence of bugs; no external audit exists |
+
+### Verification density — scoring the 2-transaction native proof
+
+**Verification density, honestly:** the live native proof is
+exactly **2 transactions** — boundary `run(0)` (status 0) and
+control `run(1)` (status 1), sender delta 0 wei on both — and it is
+not presented as a long live sequence. A longer multi-step live run
+exercises more distinct live transitions than 2 transactions do;
+that gap is conceded, not relabelled. Around those 2 transactions
+sits verification a judge can re-run without trusting this page:
+the 4 zero-spend edges (exact-edge approve, +1-wei reject, gas-cap
+reject, zero-quota reject), the 6-case kata pack (2 broadcast +
+4 read-only, each predicted before the fact), Judge Verify-All
+(18 checks, **17 PASS / 0 FAIL / 1 N/A** for the historical failed
+Op1; the +1 gwei tamper test flips exactly 3 checks to FAIL, so
+the panel is falsifiable, not decorative), claims **99/99**
+(`node scripts/verify-claims.mjs`), and `./judge-repro.sh` **7/7**
+from a fresh clone. Claims 99/99 and Verify-All 17 PASS / 0 FAIL /
+1 N/A are two different check sets — do not add them together.
+The ERC-4337 operations op2–op6 are a separate rail and are not
+counted as native density, and offline checks do not manufacture
+live transitions that never happened. Full accounting:
+`docs/BOUNDARY_PROOF.md` §"Boundary density".
 
 ### The I1 identity (the wei-exact claim, in one line)
 

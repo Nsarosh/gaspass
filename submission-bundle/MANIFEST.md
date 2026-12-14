@@ -1,5 +1,7 @@
 # GasPass Submission Bundle — Manifest
 
+Verification-density framing S1 (2026-12-14, base `b5bada4`, branch `verify-density-s1`): honest 2-transaction native proof (not a long live sequence; longer multi-step run conceded to exercise more distinct live transitions) with judge-re-runnable verification density around it — 4 zero-spend edges, 6-case kata pack, Judge Verify-All 17 PASS / 0 FAIL / 1 N/A (Op1), +1 gwei tamper flips exactly 3 checks to FAIL, claims 99/99, judge-repro 7/7; 99/99 and 17/0/1 are different check sets, ERC-4337 op2-op6 not counted as native density — stated consistently in README/form draft/frozen Track 1 form and added to EVALUATOR_CHECKLIST, REVIEWER_MANUAL (incl. stale not-live-native line fixed), EVIDENCE_MAP, SUBMISSION_README, FINAL_SUBMISSION_SUMMARY; no competitor named in judge-facing text. Bundle mirrors re-synced; manifest rows regenerated for changed files. Bundle file set unchanged: 142 files total (141 listed below + this MANIFEST.md). No form submit/email/wallet/tx/npm/deploy in this pass.
+
 Docs track/mock-only fix S1 (2026-12-14, base `362dd0d`, branch `docs-track-mockonly-s1`): entered-track label corrected to Track 1 Custom willPay Policy Contract (funded, 205 PROS locked 2026-12-13) in docs/LIMITATIONS.md item 6 mitigation and docs/EVALUATOR_CHECKLIST.md header/Track-fit heading; stale demo-description "mock-only path" wording replaced in README, docs/DEMO_SCRIPT.md and docs/submission/FINAL_FORM_DRAFT.md with the honest current state (bundler transport live-proven 2026-12-13 via self-hosted loopback shim, op6; no public/production bundler). Bundle mirrors re-synced (PROJECT_README link-adjusted, feature-ui/DEMO_SCRIPT + submission/FINAL_FORM_DRAFT byte-identical, feature-ui/LIMITATIONS + EVALUATOR_CHECKLIST same-sentence sync); manifest rows regenerated for changed files. Bundle file set unchanged: 142 files total (141 listed below + this MANIFEST.md). No form submit/email/wallet/npm publish/deploy/tx in this pass.
 
 Docs S2 key/review/bundler (2026-12-14, base `362dd0d`, branch `docs-s2-key-review-bundler`): single-key/guardian statement unified (one operator key, guardian = none on live units, multisig/timelock undeployed, guardian role pause/freeze-only, drain confined to the policy's deposit on per-policy units); organizer review qualified everywhere as "funding review, not an external audit"; bundler one-command path (`docs/BUNDLER.md` §0 + `examples/bundler/` compose/toml, no public bundler, Rundler path not yet run against Atlantic). Bundle mirrors updated in place (byte-identical mirrors re-synced); manifest rows regenerated for changed files. Bundle file set unchanged: 142 files total (141 listed below + this MANIFEST.md). No form submit/email/wallet/npm publish/deploy in this pass.
@@ -133,16 +135,16 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 | File | Bytes | SHA-256 (first 16) |
 |---|---:|---|
 | `EVIDENCE_PACK_INDEX.md` | 21,913 | `f7806484b94b100a` |
-| `FINAL_SUBMISSION_SUMMARY.md` | 12,843 | `2e321835c31b8107` |
-| `PROJECT_README.md` | 62,823 | `889c744bf48bd657` |
+| `FINAL_SUBMISSION_SUMMARY.md` | 14,230 | `eae939f66b271ed4` |
+| `PROJECT_README.md` | 63,481 | `c16885ae4fa30554` |
 
-| `FINAL_SUBMISSION_SUMMARY.md` | 12,883 | `8cfd630a0c2e784c` |
-| `PROJECT_README.md` | 63,369 | `58e9073d44297c02` |
+| `FINAL_SUBMISSION_SUMMARY.md` | 14,230 | `eae939f66b271ed4` |
+| `PROJECT_README.md` | 63,481 | `c16885ae4fa30554` |
 | `README.md` | 6,895 | `eedd7e1e61de2019` |
 | `SOURCE_REFERENCE.md` | 5,494 | `37c5325486ea3c64` |
 | `SUBMISSION_CHECKLIST.md` | 14,844 | `5617b4c90c63f8d5` |
 | `SUBMISSION_PROOF.md` | 36,339 | `eade40c8ecfc5f23` |
-| `SUBMISSION_README.md` | 28,005 | `b8a1b09f25b32276` |
+| `SUBMISSION_README.md` | 29,352 | `5acff508363329ba` |
 | `SUBMISSION_ROUTE_AND_READINESS.md` | 10,369 | `09c4e1b9bd8eea02` |
 | `audit/ARCHITECTURE_REVIEW.md` | 9,963 | `2303be8209283fc5` |
 | `audit/BUG_FIX_REPORT.md` | 11,773 | `4f713e05dbd4fb18` |
@@ -206,10 +208,10 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 | `feature-ui/COMPONENT_INVENTORY.md` | 6,755 | `fb7dbfea0dd65e82` |
 | `feature-ui/DASHBOARD_GUIDE.md` | 17,403 | `4a73638c13659f57` |
 | `feature-ui/DEMO_SCRIPT.md` | 10,258 | `80f391349a6e4a05` |
-| `feature-ui/EVALUATOR_CHECKLIST.md` | 20,517 | `69e4f25fd2b5449a` |
+| `feature-ui/EVALUATOR_CHECKLIST.md` | 21,945 | `285ff8a8f2f68dbb` |
 
 | `feature-ui/DEMO_SCRIPT.md` | 10,169 | `7e8511c29f48873f` |
-| `feature-ui/EVALUATOR_CHECKLIST.md` | 20,447 | `7a2203439940485b` |
+| `feature-ui/EVALUATOR_CHECKLIST.md` | 21,945 | `285ff8a8f2f68dbb` |
 | `feature-ui/EXPLAINABILITY.md` | 6,455 | `e010cfeeab3953bd` |
 | `feature-ui/FAIRNESS_PARALLEL_SAFETY.md` | 3,124 | `e85259bc6958b1f1` |
 | `feature-ui/FAQ.md` | 28,500 | `b85336c57ae71262` |
@@ -274,7 +276,7 @@ S3b submission-strength (2026-12-12): form draft final polish (npm `gaspass-sdk`
 | `submission/DEADLINE_REGISTRATION_CHECKLIST.md` | 7,960 | `0dece2cd9428fda2` |
 | `submission/EMAIL_DECISION_BRIEF_DEC15.md` | 7,094 | `c44a19bf7d955baa` |
 | `submission/EMAIL_FINAL_DRAFT_DEC15.md` | 6,329 | `91c93d0d2255f566` |
-| `submission/FINAL_FORM_DRAFT.md` | 47,454 | `529a17695b2ae46d` |
+| `submission/FINAL_FORM_DRAFT.md` | 47,477 | `620b88d4775928ac` |
 | `submission/FULL_STACK_REDEPLOY_PLAN.md` | 19,995 | `894c2d5f2ec3f974` |
 | `submission/LIVE_PROOF_PLAN.md` | 19,438 | `027caafed6ab9c52` |
 | `submission/README.md` | 2,413 | `09a49c29b3a1aa02` |

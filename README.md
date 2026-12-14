@@ -78,7 +78,7 @@ no wallet/keys, honest PASS/FAIL).
 > - **Preflight, no clone:** `npx gaspass-sdk --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02`
 >   → Decision 0 (accept); `--quota-pros 0` → Decision 9 (reject). Sends nothing.
 > - **Reproduce claims offline:** `./judge-repro.sh` (fresh clone; honest PASS/FAIL).
-> - **Boundary density, honestly:** the live native proof is exactly
+> - **Verification density, honestly (boundary density):** the live native proof is exactly
 >   **2 transactions** — boundary `run(0)` (status 0) and control
 >   `run(1)` (status 1) — and GasPass does not present them as a long
 >   live sequence. A longer multi-step live run exercises more distinct

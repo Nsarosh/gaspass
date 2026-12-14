@@ -302,7 +302,8 @@ test subset and the recorded Decision-parity cases from a fresh clone
 with an honest PASS/FAIL verdict (no wallet, signing, secrets or
 transaction; the one SDK-install step may need network).
 
-Boundary density, stated honestly for comparison: the live native
+Verification density, stated honestly for comparison (boundary
+density): the live native
 proof is exactly 2 transactions (boundary run(0) status 0, control
 run(1) status 1, sender delta 0 on both), and GasPass does not
 present them as a long live sequence — a multi-step live run
