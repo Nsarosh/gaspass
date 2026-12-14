@@ -166,15 +166,20 @@ locked balance returns to the Event Treasury after judging.
 Comparable Track 1 entries cite smaller locks (~45 PROS at a
 2 gwei cap); a lock of that size would also have covered this
 proof, and GasPass does not claim otherwise. The honest
-comparison is therefore not "205 vs 45 spent" — almost none of
-either is spent by a boundary proof — but headroom and cap: at
-GasPass's 10 gwei registry cap, a maximum-size 300,000-gasLimit
-transaction reserves 0.003 PROS of quota, so 205 PROS underwrites
-tens of thousands of concurrent exact-edge budget grants before
-the lock binds, versus the same arithmetic at a 2 gwei cap
-(0.0006 PROS per max-size reserve) on a 45 PROS lock. Whether
-that headroom matters depends on judging-period traffic, which
-is UNKNOWN; what is proven is that settlement is
+comparison is therefore not "205 vs 45 spent" — the proof
+consumed 0.000227419 PROS, 0.00011% of the lock, leaving
+204.999772581 PROS (99.99989%) locked and returnable, and almost
+none of a ~45 PROS lock would be spent by a boundary proof either.
+Nor is the larger lock more capital-efficient per concurrent
+transaction: at GasPass's 10 gwei registry cap, a maximum-size
+300,000-gasLimit transaction reserves 0.003 PROS of quota, so
+205 PROS underwrites ~68,333 such reserves before the lock binds,
+while ~45 PROS at a 2 gwei cap (0.0006 PROS per max-size reserve)
+underwrites ~75,000 — comparable, slightly more. What the
+205 PROS / 10 gwei configuration buys is a higher per-transaction
+fee ceiling and a larger absolute fee budget, not efficiency.
+Whether that headroom matters depends on judging-period traffic,
+which is UNKNOWN; what is proven is that settlement is
 `gasUsed`-based (above), so locked-but-unused capital is
 returnable rather than spent, on either lock size.
 

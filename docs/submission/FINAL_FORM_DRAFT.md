@@ -329,6 +329,40 @@ reserve-kept-on-revert settlement, covered by 34 local Foundry tests.
 It is deployed (2026-12-12, `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`, registry cap 10 gwei set, source verified) and organizer-funded 205 PROS 2026-12-13 (lock tx 0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8); live native proof: boundary run(0) tx 0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992 status 0 gasUsed 113693, control run(1) tx 0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af status 1 gasUsed 113726, sender delta 0 both, locked now 204.999772581 PROS wei-exact, sender budgets back to 0 fail-closed; vault active until judging ends, remainder returns to Event Treasury 0xAD03fE9B8b61a5b8a840F092E993370e214cEC6B. The willPay ABI provenance is documented
 as repo research plus the evidenced PaymentContext tuple, not a
 primary Pharos source in the repo (docs/NATIVE_WILLPAY_ADAPTER.md).
+Capital efficiency — locked is not spent (the 205 vs ~45 PROS
+question, answered plainly). The 205 PROS is the organizer's chosen
+lock amount after source/bytecode review, not a GasPass funding
+requirement and not capital GasPass raised or consumed. Quota is
+reserved at the worst case gasLimit x maxFeePerGas (that reserve is
+what the exact-edge / +1-wei checks compare against remaining
+quota), but settlement is charged on actual gasUsed x fee only: in
+the live proof each transaction reserved 0.00015 PROS
+(150,000 x 1 gwei) while the locked balance fell by exactly the
+113,693- and 113,726-gas fees — 0.000227419 PROS total, 0.00011% of
+the lock. Locked balance after the proof: 204.999772581 PROS
+(99.99989% of the lock, wei-exact), sender budgets back to 0
+(fail-closed), vault active until judging ends and the remainder
+then returns to the Event Treasury
+0xAD03fE9B8b61a5b8a840F092E993370e214cEC6B. The one deliberate
+exception is accounting, not payment: an approved-then-reverted
+native transaction keeps its quota reserve consumed (fail-closed),
+while the fee charged is still only gasUsed x fee. Comparable
+Track 1 entries cite smaller locks (~45 PROS at a 2 gwei cap); a
+lock of that size would also have covered this proof, and we do not
+claim otherwise — nor that 205 PROS is more capital-efficient per
+concurrent transaction: at our 10 gwei registry cap a
+maximum-size 300,000-gasLimit transaction reserves 0.003 PROS, so
+205 PROS underwrites ~68,333 such reserves, while ~45 PROS at
+2 gwei (0.0006 PROS per max-size reserve) underwrites ~75,000 —
+comparable, slightly more. What the 205 PROS / 10 gwei
+configuration buys is a higher per-transaction fee ceiling and a
+larger absolute fee budget, not efficiency; whether that headroom
+matters depends on judging-period traffic, which is unknown. The
+efficiency claim is per-transaction and holds on either lock size:
+settlement follows gasUsed, so locked-but-unused capital is
+returnable rather than spent. Detail: docs/BOUNDARY_PROOF.md
+section 3; evidence/native-sponsor-live/RESULT.md.
+
 Evidence also includes 35 local Foundry tests for the deployed ledger
 (boundary parity + adversarial roles/overflow/freeze + fuzz). Zero
 changes to the existing production contracts.
@@ -583,6 +617,12 @@ Registration status:    [OWNER CONFIRMATION: registered or not; if not, register
   external audit), judge-first
   README/quickstart/demo script, dashboard trust model,
   ChallengeSponsor boundary evidence.
+- "Why 205 PROS locked when comparable entries lock ~45 / is that
+  capital-efficient": §5 "Capital efficiency — locked is not spent"
+  paragraph (locked ≠ spent; 0.000227419 PROS consumed, 99.99989%
+  returnable to the Event Treasury; reserve = gasLimit × maxFeePerGas,
+  settlement = gasUsed × fee; ~68,333 vs ~75,000 max-size reserves —
+  no per-transaction efficiency advantage claimed for the larger lock).
 - "How does it protect sponsor quotas": §5 "How sponsorship works" +
   declared-gas bound (Pharos charges by limit) + reservations +
   self-defending controller.
