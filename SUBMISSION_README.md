@@ -320,7 +320,7 @@ Foundry/detector labelled by measurement commit)
   production contract touched). (Historical: 1,469/56/2 before
   8.5.96; 1,430/56/2 pre-fix baseline; 1,437/56/2 at 8.5.80;
   1,443/56/2 at 8.5.81/8.5.83 baseline.)
-- **SDK (vitest): 884/884** (2026-12-13 manual-review recount; recount arithmetic in
+- **SDK (vitest): 884/884** (2026-12-14 azfix recount: 866 + 18 preflight-allowlist/example tests, repo-only until next publish; published npm v0.1.31 suite was 866; recount arithmetic in
   `SUBMISSION_PROOF.md` §6; bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool), exit 0; `npm run typecheck`,
   `npm run typecheck:examples`, `npm run example:quickstart`, and build
   all exit 0.

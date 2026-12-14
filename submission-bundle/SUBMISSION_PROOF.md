@@ -3,6 +3,17 @@
 
 **Track 1 native sponsorship funded + live-proven (2026-12-13):** organizer locked 205 PROS (lock tx `0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`, block 34,574,573, from `0xad03fe9b8b61a5b8a840f092e993370e214cec6b`); grant tx `0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740`; boundary A `run(0)` type-0x53 status 0 tx `0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`; control B `run(1)` status 1 tx `0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`; sender delta 0 wei both; locked now 204.999772581 PROS, cap 10 gwei, budgets 0. Evidence `evidence/native-sponsor-live/RESULT.md`. Demo v9 predates this (historical recording); the current demo is v13 (https://github.com/Nsarosh/gaspass/releases/tag/demo-v13).
 
+**Capital framing — locked is not spent.** The 205 PROS is the
+organizer's lock, not money spent: the live proof consumed
+**0.000227419 PROS**, leaving **204.999772581 PROS** locked, to
+return to the Event Treasury after judging. Quota is *reserved* at
+`gasLimit × maxFeePerGas` for the approval check, but settlement
+charges only `gasUsed × fee`. Honest concession: the larger lock is
+**not** more capital-efficient per transaction (~68,333
+maximum-size reserves at 205 PROS / 10 gwei vs ~75,000 at ~45 PROS
+/ 2 gwei); it buys a higher per-transaction fee ceiling, not
+efficiency. Detail: `docs/BOUNDARY_PROOF.md` §3.
+
 One page that maps every headline claim to the recorded evidence for it.
 Every address, transaction hash, block, and wei figure below is copied
 character-exact from the cited file in this repository; nothing here is
