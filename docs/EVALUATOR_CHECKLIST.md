@@ -24,6 +24,17 @@ maximum-size reserves at 205 PROS / 10 gwei vs ~75,000 at ~45 PROS
 / 2 gwei); it buys a higher per-transaction fee ceiling, not
 efficiency. Detail: `docs/BOUNDARY_PROOF.md` §3.
 
+## Site judge path (canonical order)
+
+Site judge path (same order in the site rail, README, form draft
+§10 and `docs/EVALUATOR_CHECKLIST.md`): **1 Overview**
+https://nsarosh.github.io/gaspass/#/overview → **2 Proof &
+Verification / Verify-All** https://nsarosh.github.io/gaspass/#/proof
+(17 PASS / 0 FAIL / 1 N/A Op1; +1 gwei tamper flips exactly 3 checks
+to FAIL) → **3 Developer Hub**
+https://nsarosh.github.io/gaspass/#/developer (SDK quickstart /
+preflight).
+
 ## 5-minute judge path
 
 Start with the two checks that need no clone and no trust in this

@@ -23,10 +23,13 @@ final go, (6) submit once, (7) post-submit verification + record.
 
 ## Phase 0 — Before submission day (by Tue 15 Dec)
 
-- [ ] Owner answers: registration status, team/contact/social details,
-      track. (Demo-video decision is DONE: v5 is public at the
-      release URL above; hosted demo live; only re-verify both
-      logged-out.)
+- [ ] Owner answers: registration status, team/contact/social details
+      (Discord + Telegram still missing — owner supplies, never
+      guess). Track is settled: `Custom willPay Policy Contract`
+      (Track 1 primary, funded 2026-12-13). (Demo-video decision is
+      DONE: demo v13 is public at the release URL above; hosted demo
+      live; only re-verify both logged-out.) Feature-freeze +
+      pre-submit checklist: `FEATURE_FREEZE_CHECKLIST.md`.
 - [x] Organizer email SENT 2026-12-12 ~03:22 Asia/Dhaka to
       code@pharos.xyz. Organizer reply RECEIVED 2026-12-12 (cohort_50 active; Track 1 path: wire SponsorRegistry lifecycle, deploy, set registry cap, verify, reply with address before 16 Dec 23:59 UTC+8). GasPassNativeSponsor deployed 2026-12-12 at 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3, cap 10 gwei set, source verified; address/funding-request reply email SENT 2026-12-12 22:42 Asia/Dhaka (210-220 PROS requested); organizer review passed (funding review, not an external audit) and 205 PROS locked 2026-12-13 (lock tx [`0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`](https://atlantic.pharosscan.xyz/tx/0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), block 34,574,573); live native boundary+control proof executed, sender delta 0 both, locked 204.999772581 PROS wei-exact, budgets 0 fail-closed (Track 1 live-funded). Do not send PROS/PHRS or a follow-up
       without owner approval; re-check inbox before submission day
@@ -95,7 +98,10 @@ Run in order; stop and fix on any failure. Record results + timestamps
 
 ## Phase 2 — Fill the form (paste order)
 
-Paste from the frozen approved draft only; do not retype hashes/addresses.
+Paste only from `FORM_TRACK1_FROZEN.md` (backed by
+`FINAL_FORM_DRAFT.md`); do not paste from checklists/previews and do
+not retype hashes/addresses. Verify the track field reads exactly
+`Custom willPay Policy Contract` before the screenshot gate.
 
 1. Identity fields first (email, name/team, GitHub, Discord, Telegram) —
    exactly as registered.

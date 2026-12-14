@@ -14,8 +14,12 @@ hard gates; do not submit early (improve/polish mode until submission day).
 | `EMAIL_DECISION_BRIEF_DEC15.md` | ⛔ DEACTIVATED 2026-12-13, do not send — superseded by organizer reply 2026-12-12 + funding-request email sent 2026-12-12 22:42 Asia/Dhaka; kept as dated record |
 | `REGISTRATION_TRACK_OWNER_PACK.md` | Gap 1 owner-ready pack: registration field pack (verifiable vs owner-only), track evidence mapping for all 3 tracks (Track 1 funded/primary; Track 2 recommendation superseded), exact owner action list; registration/track UNCONFIRMED, nothing fabricated |
 | `EMAIL_FINAL_DRAFT_DEC15.md` | ⛔ DEACTIVATED 2026-12-13, do not send — contradicts current facts (reply received, sponsor deployed, funding requested); kept as dated record |
+| `FEATURE_FREEZE_CHECKLIST.md` | Feature-freeze + pre-submit checklist before the 19 Dec 21:59 Dhaka deadline: one-story counts/links, only paste source = Track 1 `Custom willPay Policy Contract`, site judge path Overview → Proof/Verify-All → Developer Hub, registration Discord/Telegram still owner-supplied, CI/Pages + gates, screenshot + owner-go hard gate (repo-only, not in bundle) |
 | `SUBMISSION_DAY_RUNBOOK.md` | Ordered submission-day steps: pre-submit verification, fill order, screenshot gate, submit once, post-submit record, what-ifs |
 
 Key unconfirmed items: submission-form fields beyond the 3 track options
-(to-confirm at fill time), binding deadline, registration status, track
-choice. See each file for exact status and sources.
+(to-confirm at fill time), registration status and Discord/Telegram
+(owner-supplied, still missing). Binding deadline (19 Dec 2026 21:59
+Asia/Dhaka) and track (`Custom willPay Policy Contract`, Track 1
+primary, funded 2026-12-13) are settled. See each file for exact
+status and sources.

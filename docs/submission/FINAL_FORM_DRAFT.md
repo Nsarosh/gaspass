@@ -18,7 +18,12 @@ NOT been submitted.** Owner final go + live-form screenshot remain
 hard gates (see `SUBMISSION_DAY_RUNBOOK.md`). Frozen per-track
 variants: `FORM_TRACK1_FROZEN.md` (**primary — Track 1 funded
 2026-12-13**) and `FORM_TRACK2_FROZEN.md` (superseded-but-kept); this
-file remains the full-length source draft.
+file remains the full-length source draft. **Paste rule: copy form
+blocks only from `FORM_TRACK1_FROZEN.md` / this draft — never from
+checklists, previews or memory — and the track pasted must be
+`Custom willPay Policy Contract`.** Freeze + pre-submit checklist:
+`FEATURE_FREEZE_CHECKLIST.md` (registration Discord/Telegram still
+owner-supplied; screenshot + owner go hard gate).
 
 Current state, stated once here and used throughout:
 - Organizer reply received 2026-12-12 (cohort_50 active; Track 1
@@ -542,7 +547,7 @@ Full records: evidence/challenge-sponsor/RESULTS.md and JSON beside it in the re
 ## 10. Verification steps for reviewers (reproducibility)
 
 ```
-0. First 2 minutes: demo v13 first 30 s or https://nsarosh.github.io/gaspass/#/proof (205 PROS locked, sender delta 0 wei, Verify-All 17 PASS / 0 FAIL / 1 N/A Op1), then step 2, then docs/LIMITATIONS.md (no public bundler, no external audit).
+0. First 2 minutes — site judge path: 1 Overview https://nsarosh.github.io/gaspass/#/overview (205 PROS locked) -> 2 Proof & Verification / Verify-All https://nsarosh.github.io/gaspass/#/proof (sender delta 0 wei, Verify-All 17 PASS / 0 FAIL / 1 N/A Op1; +1 gwei tamper flips exactly 3 checks to FAIL) -> 3 Developer Hub https://nsarosh.github.io/gaspass/#/developer (SDK quickstart / preflight); or demo v13 first 30 s. Then step 2, then docs/LIMITATIONS.md (no public bundler, no external audit).
 1. Clone https://github.com/Nsarosh/gaspass (public, main, MIT). Read README.md, then SUBMISSION_README.md and EVIDENCE_PACK_INDEX.md. Criterion-by-criterion evidence map + 5-minute judge path: docs/EVALUATOR_CHECKLIST.md.
 2. One-command reproduction (Node >= 20.19): ./judge-repro.sh from the repo root. It checks the environment, installs SDK dependencies once if needed (the one step that may need network; everything after runs offline), then runs 7 steps: environment, SDK install if needed, offline quickstart, curated simulation/explainability/reconcile/preflight tests, recorded Decision-parity cases (0/8/9), claims + willPay preview matrix (claims: 99 pass, 0 fail across 20 claims), and boundary-proof pins + doc-claims gate. Expect 7/7 PASS, VERDICT: PASS, exit 0; any failure is an honest FAIL with non-zero exit. No wallet, signing, secrets, or transaction. It does not run the full Foundry/app/SDK suites (step 4).
 3. Offline quickstart alone: npm --prefix sdk install (once, may need network), then npm --prefix sdk run example:quickstart. It simulates the exact quota edge (accept, Decision 0) and the +1 wei over-edge (reject, Decision 9 with remediation), reconciles boundary A and control B wei-exactly, then shows a 1-wei tamper flipping the verdict to mismatch. Expected output: docs/QUICKSTART.md. Preflight-guard CLI demo: npm --prefix sdk run preflight -- --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02 (preflight only, no transaction sent; sdk/PREFLIGHT_CLI.md lists the evidence-parity cases and exit codes).

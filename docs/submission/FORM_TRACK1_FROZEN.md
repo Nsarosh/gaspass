@@ -7,7 +7,11 @@ submitted-commit line, and the locked-balance fact line, which must
 be re-verified on-chain at fill time (record block + balance in the
 runbook log). Full-length source: `FINAL_FORM_DRAFT.md`. Owner final
 go + live-form screenshot remain hard gates. Nothing here has been
-submitted or emailed.
+submitted or emailed. **This file is the only paste source for the
+form; the track block below must paste as
+`Custom willPay Policy Contract` — if the live form shows anything
+else selected, stop and fix it before the screenshot.** Freeze +
+pre-submit checklist: `FEATURE_FREEZE_CHECKLIST.md`.
 
 ## Gate — PASSED 2026-12-13
 
@@ -82,7 +86,7 @@ Repository / demo / hosted:
 ```
 https://github.com/Nsarosh/gaspass
 Demo video: https://github.com/Nsarosh/gaspass/releases/tag/demo-v13 (2:51, 7,912,987 bytes, English voiceover + captions; current royal blue + white UI, 205 PROS locked, sender delta 0 wei on boundary/control, Judge Verify-All 17 PASS / 0 FAIL / 1 N/A (Op1), +1 gwei tamper flips exactly 3 checks to FAIL; superseded v9 states recording-time counts SDK 856/856, app 1,744/1,744 and predates native funding — history)
-Hosted demo (read-only, live Atlantic reads): https://nsarosh.github.io/gaspass/
+Hosted demo (read-only, live Atlantic reads): https://nsarosh.github.io/gaspass/ — judge path: 1 Overview https://nsarosh.github.io/gaspass/#/overview -> 2 Proof & Verification / Verify-All https://nsarosh.github.io/gaspass/#/proof (17 PASS / 0 FAIL / 1 N/A Op1) -> 3 Developer Hub https://nsarosh.github.io/gaspass/#/developer
 npm: npm install gaspass-sdk (v0.1.31); preflight CLI: npx gaspass-sdk
 Chain: Pharos Atlantic testnet, chain ID 688689
 Native sponsor: 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3 (cap 10 gwei; 205 PROS locked 2026-12-13, locked 204.999772581 PROS after proof; re-verify at fill time)

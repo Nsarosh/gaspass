@@ -41,7 +41,12 @@ unspent 1,119,249 gwei = settled 3,655,379 gwei — 0 gwei unexplained**
 by `./judge-repro.sh`, claims 99 checks pass / 0 fail (20 claims), judge-repro 7/7 — one command,
 no wallet/keys, honest PASS/FAIL).
 
-> **First 2 minutes (start here).** (1) Demo v13 first 30 s or the
+> **First 2 minutes (start here).** Site judge path: **1 Overview**
+> https://nsarosh.github.io/gaspass/#/overview → **2 Proof &
+> Verification / Verify-All** https://nsarosh.github.io/gaspass/#/proof
+> → **3 Developer Hub** https://nsarosh.github.io/gaspass/#/developer
+> (same order in the site rail, the form draft §10 and
+> `docs/EVALUATOR_CHECKLIST.md`). (1) Demo v13 first 30 s or the
 > live proof screen https://nsarosh.github.io/gaspass/#/proof —
 > 205 PROS locked, sender delta 0 wei, Verify-All 17 PASS / 0 FAIL /
 > 1 N/A (Op1). (2) `./judge-repro.sh` from a fresh clone (Node
