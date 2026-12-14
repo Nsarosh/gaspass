@@ -83,6 +83,26 @@ Boundary transactions and the I1 identity, with explorer links:
   the demo video is a public GitHub Release asset. Nothing has been
   submitted yet; owner final go + live-form screenshot remain hard gates.
 
+## Deferred contract hardening (A-Z S1, 2026-12-14)
+
+The items below were reviewed and **deliberately deferred**, not
+overlooked. Each fix would change deployed-contract logic (new
+deployment, re-wiring, and for the native sponsor a fresh organizer
+source/bytecode review and re-funding), which is the wrong risk to
+take between the 205 PROS lock (2026-12-13) and the Dec 19 proof-pack
+deadline. No deployed bytecode logic was changed in this pass; the
+only contract-source edit is a comment-only NatSpec funding-status
+correction in `GasPassNativeSponsor` (a recompile differs from the
+deployed artifact only in the source-metadata hash).
+
+| Deferred item | Current behaviour (exact) | Why it is bounded today | Revisit trigger |
+|---|---|---|---|
+| Native sender-budget TTL | `grantSenderBudget` / `grantSenderBudgets` add to a sender's `remaining` with **no expiry timestamp**; an unused budget persists until consumed, revoked, or frozen | Budgets are 0 (fail-closed) after the live proof; owner can `revokeSenderBudget` or freeze (owner/guardian) at any time; grants are owner-issued only | Any post-judging native-sponsor redeploy: add per-grant expiry, or keep operational short-lived small grants + revoke |
+| `setMaxCalls` upper bound | Owner-only; rejects only `0` — no hard ceiling. Default `maxCalls = 1` (evidenced single-call policy); `checkPayment` loops over `ctx.calls` | Only the owner can raise it; reserve is still bounded by per-tx cap, selector caps, and sender budget regardless of call count. Operational rule: keep `1` unless multi-call is evidenced, and record any raise | Same redeploy: hard cap (e.g. a small constant) so a fat-fingered/compromised-owner raise cannot widen the loop |
+| Native grant-replace semantics | Native grants are **additive** (`remaining += amount`, `grantedTotal` monotonic); there is no set-to/replace function. Correcting a grant = `revokeSenderBudget` (zeroes `remaining`) then re-grant — two transactions, so freeze first if the sender is live. This differs from `ScopedAuthorization`, where re-registration with a fresh nonce replaces the one active grant (`GrantReplaced`, old nonce stays consumed) | Owner-only on both paths; revoke is immediate and fail-closed between the two steps | Same redeploy: atomic replace (set-to) with an event carrying old/new remaining, mirroring the scoped-grant audit trail |
+| S3F1 prototype file | `contracts/S3F1CodehashPin.sol` is the standalone Architecture-B prototype: **not imported by any production contract** (only regression tests use it). The integrated pin is the separate compile-time constants in `GasPassPaymaster` / `GasPassPaymasterLib`, rehearsal-valued — production must recompute from the exact deployed controller artifact (existing procedure) | Zero deployed impact: unimported library code is in no live bytecode; deleting it now would churn regression tests for no security gain | Post-judging cleanup: delete or archive the prototype once its tests are migrated to the integrated constants |
+| EIP-170 headroom | Tightest margins: paymaster lib 24,498 B (**78 B** margin), paymaster 24,281 B (295 B), QuotaEngine 23,764 B (812 B) of the 24,576 B limit. CI size gate fails over-limit and warns under 1,000 B (report-only alarm at 2,000 B) | All deployables fit today and growth is gated in CI; contracts are non-upgradeable, so headroom is a future-feature constraint, not a live risk | Before any feature that grows lib/paymaster: move cold code behind the existing library/external seams first (`docs/TOPOLOGY_AND_OWNER_RISK.md` §3 playbook); never silently change optimizer/compiler settings (codehash pin is per-exact-build) |
+
 ## Why submit this configuration anyway
 
 Because what is claimed is exactly what is proven, and the unproven

@@ -125,10 +125,12 @@ When a change would cross (or nearly cross) the limit, in order:
   monitor would need an operator, a persistence/alerting story, and its own
   honesty labels — it is future work, not a feature to imply.
 
-## 5. Report-only CI (coverage / fuzz / Slither / size alarm)
+## 5. Report-only CI (coverage / fuzz / size alarm; Slither skipped)
 
 `.github/workflows/ci.yml` has a `report-only` job (coverage summary,
-deeper fuzz at 2,000 runs, Slither if present, 2,000 B size alarm). Every
+deeper fuzz at 2,000 runs, 2,000 B size alarm; the Slither step is
+labelled SKIPPED — not pinned/installed, so it reports a skip unless a
+binary happens to be preinstalled). Every
 step is `continue-on-error`; it never gates merges — the exact-green
 Foundry job is the gate. Slither is **not** pinned into the supply chain:
 the step reports a plain skip when the binary is absent rather than

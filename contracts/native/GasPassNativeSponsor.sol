@@ -19,19 +19,25 @@ import {ISponsor, ISponsorRegistry, ISponsorRegistryView} from "./ISponsor.sol";
 /// @dev DESIGN / HONESTY BOUNDARIES (read first):
 ///      1. DEPLOYED 2026-12-12 at
 ///         0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3 with SponsorRegistry
-///         cap 10 gwei set and source verified; NOT FUNDED — locked
-///         balance 0, organizer funding pending (UNKNOWN). The
-///         SponsorRegistry lifecycle IS wired (organizer email
-///         2026-12-12; starter kit v0.20.0): owner-only
-///         `setVaultMaxGasPrice` / `fundAndLock` / `requestVaultExit`
-///         / `claimVaultExit` / `sweepNative` plus payable `receive()`,
-///         because the registry keys every lifecycle call by
-///         msg.sender = this contract. Live native sponsorship still
-///         requires locked balance
-///         above the water level (~200 PROS at a 10 gwei cap, ~400
-///         PROS at 20 gwei; Track 1 funding is organizer-decided).
-///         No live type-0x53 sponsorship is claimed until then. See
-///         `docs/NATIVE_WILLPAY_ADAPTER.md`.
+///         cap 10 gwei set and source verified; organizer-funded
+///         2026-12-13: 205 PROS locked in SponsorRegistry after
+///         source/bytecode review, and the live type-0x53
+///         boundary+control proof executed the same evening (sender
+///         delta 0 wei on both), leaving 204.999772581 PROS locked
+///         (= 205 - 0.000227419 proof fees, wei-exact) with sender
+///         budgets back to 0 (fail-closed). The SponsorRegistry
+///         lifecycle IS wired (organizer email 2026-12-12; starter
+///         kit v0.20.0): owner-only `setVaultMaxGasPrice` /
+///         `fundAndLock` / `requestVaultExit` / `claimVaultExit` /
+///         `sweepNative` plus payable `receive()`, because the
+///         registry keys every lifecycle call by msg.sender = this
+///         contract. The vault stays active until judging ends; the
+///         remaining PROS then return to the Event Treasury. This
+///         NatSpec update is comment-only: the deployed contract and
+///         its logic are untouched (a recompile differs only in the
+///         source-metadata hash). See
+///         `docs/NATIVE_WILLPAY_ADAPTER.md` and
+///         `docs/BOUNDARY_PROOF.md` section 3.
 ///      2. ABI provenance is documented in `ISponsor.sol`: the
 ///         PaymentContext tuple is evidenced live via ChallengeSponsor
 ///         `checkPayment`; `willPay(...) returns (bool)` comes from the
