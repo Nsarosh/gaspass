@@ -1,11 +1,19 @@
 # Screenshot Inventory — what matches the current UI, what is stale
 
 Honesty inventory (updated 2026-12-14). Current dashboard identity is
-**v3 light editorial navy** (full hosted site; dark navy companion
-retained). Carbon Mint captures below are HISTORICAL; the only Carbon Mint captures
+**royal blue (`#2b4bff`) + white** across the full hosted site.
+The README hero is the dated royal capture in
+`docs/screenshots/royal-2026-12-14/overview-desktop-royal-live.png`
+(1440×900, captured 2026-12-14 from a local production build of this
+repo, `VITE_RPC_URL` via a local read-only forwarder to the public
+Atlantic RPC because the capture sandbox's egress proxy CA is not in
+headless Chrome's trust store; LIVE values in frame are genuine
+Atlantic reads at capture time, in-frame proof card labelled
+HISTORICAL; a dated record, not a live-state claim). Carbon Mint
+captures below are HISTORICAL; the only Carbon Mint captures
 on file are the DEMO-labelled set in
 `docs/screenshots/tq-palette2-carbon/` (sample data, in-frame strip
-predates op6) — the README hero uses that set with a DEMO caption.
+predates op6) — formerly the README hero, now history only.
 Frost Blue `#4BC4DE` × Deep Graphite was the previous identity
 (`app/docs/DESIGN_SYSTEM.md`),
 with a first-screen proof/judge-path header and LIVE/DEMO/UNKNOWN
@@ -85,10 +93,10 @@ retouched, UNKNOWN/loading states left visible where present.
 
 ## What a refresh still needs
 
-1. Capture a v3 navy **live-read** Overview/Proof set (current
-   6-op record, op1–op6) so the README hero need not be a DEMO
-   capture; until then the hero caption says DEMO/HISTORICAL plainly. The Frost
-   proof capture's stale "LIVE USEROPS 4" card is historical.
+1. The royal live-read Overview hero was captured 2026-12-14
+   (above); a matching royal Proof-screen capture is still open.
+   The Frost proof capture's stale "LIVE USEROPS 4" card is
+   historical.
 2. Re-capture AI Intelligence after the browser-local feed scan
    completes (cards rendered, window labelled) if it is to be used
    beyond a loading-state illustration.
