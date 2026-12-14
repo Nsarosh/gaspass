@@ -51,6 +51,7 @@ import { CircularGauge, LinearQuotaMeter } from '../components/charts';
 import { PostureBlock, ProvenanceLine, TrustStateLegend } from '../components/TrustStatus';
 import { derivePosture, snapshotPosture, type Provenance } from '../trust';
 import { ActivityTimeline, GasPassNetworkDiagram } from '../components/visualizations';
+import { TopologyMatrix } from '../components/TopologyMatrix';
 import {
   LIVE_ADDRESSES,
   LIVE_OPS,
@@ -639,6 +640,8 @@ export function SecurityCenter({ adapter, query, refreshTick }: ScreenProps) {
               <dt>PostOpRevertReason</dt><dd>{OPEN_LIMITATIONS.postOp.body}</dd>
             </dl>
           </Card>
+
+          <TopologyMatrix />
 
           <Card className="section-gap">
             <CardHead

@@ -36,6 +36,22 @@ Reading rules (do not generalise across rows):
 - **Funding figures** in the records are at-deployment/proof values
   (HISTORICAL), not current balances.
 
+## Fragmentation, stated plainly
+
+No single deployed unit combines every protection. Per-operation
+scoped grants are live on rows 3–4 (present with registered grants on
+rows 5–6), streams with R-23 closed exist only on row 5, and
+QuotaEngine maximal is live only on row 6; rows 1–2 remain
+scope-blind and row 3 has no defender/reservation by design. The
+full-stack unit (row 4) is the closest to a combined unit — scoped
+grants plus defender plus reservation — but its streams are OFF and
+its QuotaEngine configuration is advisory-only. A unified topology
+carrying all of these at once would be a future redeploy with its own
+deployment record and proof; it is not claimed here, and no row's
+protection should be read onto another row. The dashboard renders
+this same matrix on the Security Center (`TopologyMatrix`), labelled
+as dated records, with present-day wiring UNKNOWN there.
+
 ## Native path (separate from the six topologies)
 
 | Contract | Address | State |

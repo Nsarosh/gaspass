@@ -190,7 +190,7 @@ export function Analytics({ adapter, query, refreshTick }: ScreenProps) {
     : series.error
       ? 'Read failed — UNKNOWN, not zero'
       : series.data?.unavailableReason
-        ? 'UNAVAILABLE — no indexer; history is not read live'
+        ? 'UNKNOWN — no indexer; utilization history is not read live'
         : adapter.source === 'demo'
           ? 'DEMO sample series, generated in this browser'
           : 'UNKNOWN — no series returned';
@@ -293,13 +293,13 @@ export function Analytics({ adapter, query, refreshTick }: ScreenProps) {
           <LedgerRow
             label={`Spend (${range} days)`}
             definition="Σ daily spentWei over the selected range · PHRS (4-decimal display)"
-            value={series.data && !series.data.unavailableReason ? formatWei(totals.spend) : '—'}
+            value={series.data && !series.data.unavailableReason ? formatWei(totals.spend) : 'UNKNOWN'}
             source={seriesSource}
           />
           <LedgerRow
             label="Transactions"
             definition={`Σ txCount, ${range} days · included UserOps (count)`}
-            value={series.data && !series.data.unavailableReason ? String(totals.tx) : '—'}
+            value={series.data && !series.data.unavailableReason ? String(totals.tx) : 'UNKNOWN'}
             source={seriesSource}
           />
           <LedgerRow
@@ -307,13 +307,13 @@ export function Analytics({ adapter, query, refreshTick }: ScreenProps) {
             definition={series.data && !series.data.unavailableReason
               ? `Σ rejectedCount · count — ${totals.rejectionRate.toFixed(1)}% of all attempts (rejected ÷ (transactions + rejected))`
               : 'Σ rejectedCount · count and share of all attempts'}
-            value={series.data && !series.data.unavailableReason ? String(totals.rejected) : '—'}
+            value={series.data && !series.data.unavailableReason ? String(totals.rejected) : 'UNKNOWN'}
             source={seriesSource}
           />
           <LedgerRow
             label="Avg daily spend"
             definition={`Spend ÷ ${range} days (integer wei division) · PHRS/day`}
-            value={series.data && !series.data.unavailableReason ? formatWei(totals.avg) : '—'}
+            value={series.data && !series.data.unavailableReason ? formatWei(totals.avg) : 'UNKNOWN'}
             source={seriesSource}
           />
         </div>
@@ -328,7 +328,7 @@ export function Analytics({ adapter, query, refreshTick }: ScreenProps) {
           <CardHead
             title="Sponsorship Utilization"
             sub="Daily sponsor spend, transaction and rejection history for the selected policy"
-            right={<span className="badge premium-status warning">NO INDEXER CONFIGURED</span>}
+            right={<span className="badge premium-status warning">UNKNOWN · NO INDEXER</span>}
           />
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 40px' }}>
             <div style={{ flex: '7 1 420px', minWidth: 0 }}>
@@ -372,6 +372,33 @@ export function Analytics({ adapter, query, refreshTick }: ScreenProps) {
                 <a className="btn" href="#/settings">Settings — deployment status</a>
                 <a className="btn" href="#/proof?tab=userops">Verified ops evidence</a>
               </div>
+            </div>
+          </div>
+          <div
+            role="img"
+            aria-label="Empty utilization chart: no daily series exists, so no bars are drawn. The value is UNKNOWN, not zero."
+            style={{ border: '1px dashed var(--border-strong, var(--border))', borderRadius: 8, padding: '18px 16px', marginTop: 16, textAlign: 'center' }}
+          >
+            <strong>UNKNOWN — no daily series</strong>
+            <div className="muted" style={{ fontSize: 13, marginTop: 4 }}>
+              No bars are drawn because no utilization history exists to draw.
+              An empty axis here means unmeasured, never zero spend.
+            </div>
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 40px', marginTop: 16 }}>
+            <div style={{ flex: '1 1 260px', minWidth: 0 }}>
+              <h3 style={{ fontSize: 12, letterSpacing: '0.08em', textTransform: 'uppercase', margin: '0 0 8px' }}>Known</h3>
+              <ul className="muted" style={{ fontSize: 13.5, lineHeight: 1.65, margin: 0, paddingLeft: 18 }}>
+                <li>The dated Op2–Op5 settled-cost record above (HISTORICAL · VERIFIED)</li>
+                <li>Current deposits, quotas and policy state, read live on their own screens</li>
+              </ul>
+            </div>
+            <div style={{ flex: '1 1 260px', minWidth: 0 }}>
+              <h3 style={{ fontSize: 12, letterSpacing: '0.08em', textTransform: 'uppercase', margin: '0 0 8px' }}>Unknown</h3>
+              <ul className="muted" style={{ fontSize: 13.5, lineHeight: 1.65, margin: 0, paddingLeft: 18 }}>
+                <li>Daily spend, transaction and rejection counts over time</li>
+                <li>Any trend, average, or forecast derived from that history</li>
+              </ul>
             </div>
           </div>
           <ChartMeta
