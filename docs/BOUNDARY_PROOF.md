@@ -60,6 +60,24 @@ InsufficientBudget**, shortfall exactly 100,000 wei; gasLimit
 (`./judge-repro.sh` step 5), and tampering with a recorded receipt by
 1 wei flips reconciliation to `mismatch` (step 3).
 
+**Reserve vs settlement — read the table's two money columns
+separately.** The *quota reserve* is `gasLimit × maxFeePerGas`
+(150,000 × 1 gwei = 0.00015 PROS) and is what approval compares
+against remaining quota — hence the exact-edge / +1-wei Decision
+behaviour. The *fee settled* is `gasUsed × fee` only (34,233 and
+34,266 gas above): the sponsor vault's locked balance fell by the
+fee exactly, not by the reserve, so the sponsor is **not**
+overcharged for unused declared gas. What is kept on revert is
+the *quota accounting* (0.02 → 0.01985 PROS), a fail-closed budget
+rule — not an extra payment. The same split holds on GasPass's
+own sponsor in §3 (reserve 0.00015 PROS at the exact budget edge;
+locked balance fell by the 113,693 / 113,726-gas fees only).
+GasPass's ERC-4337 rail (§2) mirrors it: worst-case
+`sum of gas limits × maxFeePerGas` is pre-reserved for quota,
+postOp settlement is the realised `actualGasCost` plus the
+disclosed postOp reserve, reconciled wei-exactly by the I1
+identity.
+
 **Proves:** the guard's Decision behaviour matches the challenge
 contract at the wei edge, predicted before broadcast; an approved
 transaction keeps its quota reserve even when the target reverts;
@@ -137,6 +155,28 @@ is left open. The older deployed willPay ledger remains
 Decision-parity evidence only ([`LIMITATIONS.md`](LIMITATIONS.md)
 item 11). Re-check at review time with a SponsorRegistry
 `lockedBalanceOf` read on any Atlantic RPC.
+
+**Why 205 PROS locked (capital efficiency, honestly scoped).**
+205 PROS was the organizer's chosen lock amount after
+source/bytecode review — not a GasPass funding requirement, not
+capital GasPass raised, and not consumed: the proof spent
+0.000227419 PROS in fees, sender budgets were granted at the
+exact 0.00015 PROS edge and returned to 0, and the remaining
+locked balance returns to the Event Treasury after judging.
+Comparable Track 1 entries cite smaller locks (~45 PROS at a
+2 gwei cap); a lock of that size would also have covered this
+proof, and GasPass does not claim otherwise. The honest
+comparison is therefore not "205 vs 45 spent" — almost none of
+either is spent by a boundary proof — but headroom and cap: at
+GasPass's 10 gwei registry cap, a maximum-size 300,000-gasLimit
+transaction reserves 0.003 PROS of quota, so 205 PROS underwrites
+tens of thousands of concurrent exact-edge budget grants before
+the lock binds, versus the same arithmetic at a 2 gwei cap
+(0.0006 PROS per max-size reserve) on a 45 PROS lock. Whether
+that headroom matters depends on judging-period traffic, which
+is UNKNOWN; what is proven is that settlement is
+`gasUsed`-based (above), so locked-but-unused capital is
+returnable rather than spent, on either lock size.
 
 **Proves:** GasPass's own funded sponsor approves and pays for live
 native type-`0x53` transactions at the exact budget edge, keeps the

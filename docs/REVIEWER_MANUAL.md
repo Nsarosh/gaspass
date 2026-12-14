@@ -285,13 +285,17 @@ owner final go + live-form screenshot remain hard gates. Deadline
   Everywhere else OFF, by design.
 - **"QuotaEngine enforces all 15 dimensions live."** Only on the
   quota unit: QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there (§5.3).
-- **"Native willPay is live."** Deployed and parity-proven; not
-  funded, not live sponsorship (§5.5).
+- **"Native willPay is live."** The willPay *ledger* is deployed
+  and parity-proven only (holds no funds); live native sponsorship
+  runs through the separate organizer-funded sponsor
+  `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` (205 PROS locked
+  2026-12-13, boundary + control proof, sender delta 0).
 - **"The dashboard is a health guarantee."** It is a read-only view;
   UNKNOWN means unknown, and the hosted page's state depends on the
   RPC it can reach.
-- **"223 root Markdown files = the entry point."** They are dated
-  phase/audit evidence. Entry points are this manual, the README,
+- **"The archived dated reports = the entry point."** The root
+  carries 11 Markdown documents; dated phase/audit reports live
+  under `docs/archive/` as evidence. Entry points are this manual, the README,
   `docs/EVALUATOR_CHECKLIST.md`, `docs/QUICKSTART.md`,
   `docs/LIMITATIONS.md`, `docs/FAQ.md`, `EVIDENCE_PACK_INDEX.md`;
   `docs/README.md` indexes `docs/`.

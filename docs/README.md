@@ -1,8 +1,8 @@
 # GasPass Docs Index
 
-Start here instead of browsing the 223 root-level Markdown files
-(mostly dated phase/audit reports kept as evidence). Nothing was
-moved: bundle paths and existing links keep working.
+Start here. The repo root carries 11 Markdown documents; the dated
+phase/audit reports were archived under `archive/` in the
+2026-12-14 cleanup (evidence, not entry points).
 
 ## Evaluate (in order)
 
