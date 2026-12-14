@@ -152,8 +152,8 @@ export const TEST_EVIDENCE = {
     note: '26 scenarios + 13 adversarial + 13 gas + 1 fully-configured deadlock pin. Anvil real-tx evidence for scenarios 1, 2, 4, 5, 6, 11, 14, 16 (scripts/QuotaProofSim.s.sol).',
   },
   sdk: {
-    vitest: '866/866',
-    note: 'Current SDK suite: 866/866 (repo suite; published npm v0.1.31 suite is this same 866; previous v0.1.30 suite was 814) (wallet-send-calls + paymaster-rpc-server + property-invariants + sponsor-risk + quota-cap-guard + ERC-7677 paymaster RPC + ERC-7769 bundler identity; bundler transport live-proven via self-hosted loopback shim 2026-12-13, bundle tx 0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c, no public bundler); build, typecheck and typecheck:examples all exit 0.',
+    vitest: '884/884',
+    note: 'Current SDK suite: 884/884 (repo suite; published npm v0.1.31 suite was 866 — the +18 preflight-allowlist/example tests are repo-only until the next publish; previous v0.1.30 suite was 814) (wallet-send-calls + paymaster-rpc-server + property-invariants + sponsor-risk + quota-cap-guard + ERC-7677 paymaster RPC + ERC-7769 bundler identity; bundler transport live-proven via self-hosted loopback shim 2026-12-13, bundle tx 0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c, no public bundler); build, typecheck and typecheck:examples all exit 0.',
   },
   app: {
     typecheck: 'exit 0',
@@ -165,9 +165,9 @@ export const TEST_EVIDENCE = {
     proof: '79/79',
     hardening: '120/120',
     simulation: '20/20',
-    note: 'Current app battery: 1,900/1,900 checks (33 suites, 2026-12-14 A-Z audit recount incl. Judge Verify-All 35/35 and hex 50/50; designSystem 218/218), typecheck exit 0, build exit 0.',
+    note: 'Current app battery: 1,905/1,905 checks (33 suites, 2026-12-14 azfix recount: 1,900 + 5 static-snapshot/uxA11yPerf checks; Judge Verify-All 35/35, hex 50/50, designSystem 218/218), typecheck exit 0, build exit 0.',
   },
-  source: 'Current gate counts (2026-12-14 A-Z audit recount; SDK 866 / app 1,900)',
+  source: 'Current gate counts (2026-12-14 azfix recount; SDK 884 / app 1,905)',
 } as const;
 
 /* ------------------------------------------------------------------ */

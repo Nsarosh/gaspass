@@ -1,5 +1,23 @@
 # CHANGELOG — GasPass
 
+## Azfix integration — docs + examples/preflight (2026-12-14, base `b39d4cd`)
+
+- Merged S1 docs (`0db2ec1`: royal hero capture, native-first dual-rail,
+  gasLimit-reserve vs gasUsed-settlement, 205-vs-45 PROS, dedup,
+  223-root-docs fix; npm v0.1.31 preserved) and S2 examples/preflight
+  (`3afc20e`: slim `examples/pharos-gaspass-0x53/` — own 6 Foundry
+  boundary tests, counted separately outside root 1,954; real preflight
+  target/selector allowlist + `--tx-data` + hash-sealed proof bundle;
+  dated static proof snapshot in `app/index.html`).
+- Headline counts synced: SDK 866 -> **884/884** (48 files; published
+  npm v0.1.31 suite was 866, the +18 are repo-only until next publish),
+  app 1,900 -> **1,905/1,905** (33 suites), across README, form draft +
+  frozen forms, evidence, docs, submission-bundle mirrors, feature-ui
+  and `sdk/PREFLIGHT_CLI.md`; claims current counts + verify-claims pins
+  + doc-claims stale tokens moved in the same pass. Foundry 1,954,
+  claims 99/99 unchanged. No form submit, email, spend, wallet, npm
+  publish or demo upload in this pass.
+
 ## A-Z integration S3 — docs/claims/CI count sync (2026-12-14, branch az-s3-docs-ci)
 
 - App count synced to the post-S2 battery everywhere current-facing:

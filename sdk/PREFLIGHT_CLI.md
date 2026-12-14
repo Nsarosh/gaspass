@@ -22,6 +22,12 @@ boundary rejects it and what fixes it?
 > stale snapshot with `--snapshot-age-seconds`: past 60 s an otherwise
 > accepting verdict is downgraded to `limited`, never silently passed.
 
+> **Repo vs published:** the allowlist / `--tx-data` / proof-bundle
+> surface described here is in the repository (SDK suite 884/884);
+> the published npm `gaspass-sdk` v0.1.31 predates it (its suite was
+> 866) and does not carry these flags until the next publish. Run it
+> from a clone as shown under Usage.
+
 Source: `sdk/examples/preflight-cli.ts`, wrapping `simulatePolicy`
 (`sdk/SIMULATION.md`) and `explainSimulation` /
 `formatQuotaExplanation` (`sdk/EXPLAINABILITY.md`). Defaults mirror

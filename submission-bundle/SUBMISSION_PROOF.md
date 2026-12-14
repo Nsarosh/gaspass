@@ -12,8 +12,8 @@ smoothed over. Full limitation list: `docs/LIMITATIONS.md`. Claim
 index with an offline verifier: `evidence/claims.json` +
 `node scripts/verify-claims.mjs`.
 
-Counts on this page: SDK **866/866** (47 files, `npm --prefix sdk test`,
-exit 0), dashboard app **1,900/1,900** (sum of the 33 suites in
+Counts on this page: SDK **884/884** (48 files, `npm --prefix sdk test`,
+exit 0), dashboard app **1,905/1,905** (sum of the 33 suites in
 `npm --prefix app test`, exit 0 — see the recount note in §6), Foundry
 **1,954/0/0** as recorded in `README.md` / `SUBMISSION_README.md`
 (re-run: `forge test`, see §5).
@@ -211,9 +211,9 @@ export PATH="$HOME/.foundry/bin:$PATH"
 git submodule update --init --recursive
 forge build
 forge test                       # Foundry 1,954 passed / 0 failed / 0 skipped
-npm --prefix sdk test            # SDK 866/866 (47 files)
+npm --prefix sdk test            # SDK 884/884 (48 files)
 npm --prefix sdk run typecheck && npm --prefix sdk run typecheck:examples
-npm --prefix app test            # app 1,900/1,900 (33 suites)
+npm --prefix app test            # app 1,905/1,905 (33 suites)
 python3 -m unittest discover -s detector/tests            # 420
 python3 -m unittest discover -s detector/intelligence/tests  # 59
 python3 -m unittest discover -s detector/monitor/tests       # 72
@@ -225,13 +225,24 @@ from an RPC you trust — reconciliation proves the supplied evidence
 is mutually consistent, not that a supplied receipt is genuine
 (`sdk/RECONCILE.md`).
 
-## 6. Count recount note (app 1,900, SDK 866, intelligence 59, monitor 72)
+## 6. Count recount note (app 1,905, SDK 884, intelligence 59, monitor 72)
+
+Azfix integration recount (2026-12-14, exit 0): SDK **884**
+(48 files) = 866 + 13 preflight allowlist/tx-data/proof-bundle tests
+(preflight-cli 17 -> 30) + 5 slim-example drift-guard tests (new
+file `sdk/test/examples-0x53.test.ts`); published npm v0.1.31 suite
+was 866, so the +18 are repo-only until the next publish. App
+**1,905** (33 suites) = 1,900 + 5 static-proof-snapshot /
+uxA11yPerf checks. The slim example's own 6 Foundry boundary tests
+(`examples/pharos-gaspass-0x53/`) are counted separately and are
+NOT part of the root Foundry 1,954. SDK 884 / app 1,905 are the
+current headline counts. The dated recount steps below are history
+and are not rewritten.
 
 A-Z integration recount (2026-12-14): app **1,900** (33 suites) =
 1,860 + 35 Judge Verify-All checks (new 33rd suite, `verifyAll`) + 5
 keccak pad-edge differential lengths in the existing hex suite.
-SDK 866 / app 1,900 are the current headline counts. The dated
-recount steps below are history and are not rewritten.
+SDK 866 / app 1,900 were the then-current headline counts.
 
 Season recount (2026-12-13, improvement season, exit 0): SDK
 **866** (47 files) = 856 + 10 season-S3 hardening tests; app
@@ -334,7 +345,7 @@ Intelligence 59 = 40 + 19 Round 7 adversarial; monitor 72 = 60
 - **Demo video v9** (2:57/177 s, voiceover + captioned, public
   2026-12-13) states the recording-time counts (Foundry 1,954 / SDK 856 /
   app 1,744, claims 77/77, npm v0.1.30, op6 + quota unit; current
-  SDK 866 / app 1,900) —
+  SDK 884 / app 1,905) —
   disclosed in `docs/DEMO_SCRIPT.md`; the superseded v8 (2:47,
   rendered Foundry 1,942 / SDK 808 / app 1,696 at HEAD `23c0949`)
   and earlier are history. The SDK is

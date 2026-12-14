@@ -200,6 +200,10 @@ STALE = [
     "CI 6 jobs",                   # CI is 7 jobs: 6 gating + 1 report-only
     "6 jobs:",                     # ditto, list form
     "6 jobs incl",                 # ditto, clone-smoke form
+    "866/866",                     # SDK is 884/884 (azfix preflight/example +18, 2026-12-14)
+    "1,900/1,900",                 # app is 1,905/1,905 (azfix static-snapshot +5, 2026-12-14)
+    "SDK 866 / app 1,900 are",     # current headline is SDK 884 / app 1,905 (azfix recount)
+    "docs now cite 1,900",         # docs cite 1,905 (azfix recount)
 ]
 
 # R-23 token is judge-doc only: dated bundle evidence records legitimately

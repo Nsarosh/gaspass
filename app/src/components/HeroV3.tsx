@@ -2,7 +2,7 @@
  *
  * Presentation only: every figure is the dated verified record
  * already stated on this screen (205 PROS locked 2026-12-13,
- * boundary/control sender delta 0, claims 99/99, SDK 866,
+ * boundary/control sender delta 0, claims 99/99, SDK 884,
  * Foundry 1,954). The transaction card is labelled HISTORICAL;
  * nothing here is a live read and no present-day balance is
  * claimed. The operational dashboard (lookup, verdict, KPIs)
@@ -135,7 +135,7 @@ export function HeroV3() {
               <p className="v3-l">claims verified against the deployment</p>
             </li>
             <li>
-              <p className="v3-v">866</p>
+              <p className="v3-v">884</p>
               <p className="v3-l">SDK tests passing</p>
             </li>
             <li>

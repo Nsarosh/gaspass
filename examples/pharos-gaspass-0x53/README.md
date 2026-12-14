@@ -23,7 +23,7 @@ cd examples/pharos-gaspass-0x53
 forge test -vv
 ```
 
-Six tests, mirroring the live proof shape (`docs/BOUNDARY_PROOF.md`
+Six tests — counted separately from, and **not included in**, the repo-root Foundry headline of 1,954 — mirroring the live proof shape (`docs/BOUNDARY_PROOF.md`
 section 3 in the repo root): exact-edge budget 150,000 gas × 1 gwei =
 0.00015 PROS, target allowlist on.
 

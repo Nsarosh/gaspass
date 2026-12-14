@@ -1,5 +1,16 @@
 # Changelog — `gaspass-sdk`
 
+## Unreleased (repo only, not published)
+
+- Preflight CLI: real target/selector allowlist (`--allow-target` /
+  `--allow-selector`, recorded-evidence default labelled, never an
+  assumed pass), `--tx-data` calldata selector extraction, and a
+  hash-sealed proof bundle (`--proof-bundle`; unsigned sha256, not a
+  signature). Slim self-contained native example in
+  `examples/pharos-gaspass-0x53/` (own 6 Foundry boundary tests,
+  outside the root 1,954) with drift-guard tests. SDK suite
+  866 -> 884/884 (48 files); published v0.1.31 is unchanged.
+
 ## 0.1.31 — 2026-12-14 (published)
 
 - Published on npm 2026-12-14 (owner-approved daily round); registry
