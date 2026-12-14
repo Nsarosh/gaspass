@@ -61,7 +61,7 @@ no wallet/keys, honest PASS/FAIL).
 
 **Foundry 1,954 · SDK 866 · app 1,900 · detector 420 · intelligence 59 · monitor 72** (all green; docs-only commits do not move these counts) ·
 **[Demo video v9 (2:57, voiceover + captioned)](https://github.com/Nsarosh/gaspass/releases/tag/demo-v9)**
-(historical recording-time counts: claims 77/77, SDK 856/856, app 1,744/1,744; current counts are above) · **npm `gaspass-sdk` v0.1.30**.
+(historical recording-time counts: claims 77/77, SDK 856/856, app 1,744/1,744; current counts are above) · **npm `gaspass-sdk` v0.1.31**.
 
 [![GasPass Overview dashboard — Carbon Mint identity, DEMO capture with sample data labelled in-frame (not live chain reads); its verified-record strip is the dated op1–op5 record and predates op6](docs/screenshots/tq-palette2-carbon/overview-desktop-dark-demo.png)](https://nsarosh.github.io/gaspass/)
 
@@ -112,14 +112,15 @@ Criterion → command → expected result: `docs/EVIDENCE_MAP.md` and
 that may need network — then runs offline with an honest PASS/FAIL
 verdict; no wallet, signing, secrets, or transaction). Quickstart:
 `docs/QUICKSTART.md`. SDK: [`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk)
-v0.1.30 (`npm install gaspass-sdk`; API reference `sdk/API_REFERENCE.md`,
+v0.1.31 (`npm install gaspass-sdk`; API reference `sdk/API_REFERENCE.md`,
 341 exports). Architecture: `docs/ARCHITECTURE_OVERVIEW.md`. FAQ:
 `docs/FAQ.md`. Full status: `SUBMISSION_README.md`; evidence index:
 `EVIDENCE_PACK_INDEX.md`.
 
 **Demo/hosted currency, stated plainly:** demo v9 (2:57, 177 s,
-voiceover + burned-in captions + subtitle track) states recording-time
-claims 77/77, SDK 856/856, app 1,744, npm `gaspass-sdk` v0.1.30, op6 live
+voiceover + burned-in captions + subtitle track) states
+recording-time claims 77/77, SDK 856/856, app 1,744, npm `gaspass-sdk`
+v0.1.30 (recording-time), op6 live
 bundler proof and the maximal QuotaEngine unit, and discloses the
 native sponsor deployed with registry cap 10 gwei and — at recording
 time — locked balance was zero, organizer funding not yet landed (historical
@@ -158,8 +159,8 @@ node scripts/willpay-preview-matrix.mjs   # willPay exact-edge previews (offline
 | **60 min** | 15-min path + full suites (`docs/QUICKSTART.md` §3: Foundry 1,954/0/0, SDK 866/866, app 1,900/1,900, detector 420/420, intelligence 59/59, monitor 72/72) + `evidence/` packs + `docs/THREAT_MODEL.md` | Every headline number re-run locally; claim-to-source mapping in `EVIDENCE_PACK_INDEX.md` |
 **Demo video currency, stated plainly:** the public demo is v9
 (2:57, 177 s, voiceover + captioned, linked above); it states
-recording-time counts (claims 77/77, Foundry 1,954/0/0, SDK
-856/856, app 1,744/1,744, npm `gaspass-sdk` v0.1.30) and the op6 /
+recording-time counts (claims 77/77, Foundry 1,954/0/0, SDK 856/856,
+app 1,744/1,744, npm `gaspass-sdk` v0.1.30 recording-time) and the op6 /
 quota-unit proofs. The superseded v8 (2:47, 167 s, recorded at HEAD
 `23c0949` with Foundry 1,942/0/0, SDK 808/808, app 1,696/1,696, npm
 v0.1.29) and earlier remain as history only — cite their counts only

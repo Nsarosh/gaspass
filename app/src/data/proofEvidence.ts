@@ -153,7 +153,7 @@ export const TEST_EVIDENCE = {
   },
   sdk: {
     vitest: '866/866',
-    note: 'Current SDK suite: 866/866 (repo suite; published npm v0.1.30 suite was 814 — post-publish tests are repo-only until the next publish) (wallet-send-calls + paymaster-rpc-server + property-invariants + sponsor-risk + quota-cap-guard + ERC-7677 paymaster RPC + ERC-7769 bundler identity; bundler transport live-proven via self-hosted loopback shim 2026-12-13, bundle tx 0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c, no public bundler); build, typecheck and typecheck:examples all exit 0.',
+    note: 'Current SDK suite: 866/866 (repo suite; published npm v0.1.31 suite is this same 866; previous v0.1.30 suite was 814) (wallet-send-calls + paymaster-rpc-server + property-invariants + sponsor-risk + quota-cap-guard + ERC-7677 paymaster RPC + ERC-7769 bundler identity; bundler transport live-proven via self-hosted loopback shim 2026-12-13, bundle tx 0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c, no public bundler); build, typecheck and typecheck:examples all exit 0.',
   },
   app: {
     typecheck: 'exit 0',

@@ -48,7 +48,7 @@ submission. Longer form with sources: `SUBMISSION_README.md`
   204.999772581 PROS wei-exact, budgets 0 fail-closed; vault active
   until judging ends, remainder returns to Event Treasury. Final registration/submission
   has not been sent. SDK is published on npm as
-  `gaspass-sdk` v0.1.30 published (registry latest verified 2026-12-13); publication is a distribution channel, not an
+  `gaspass-sdk` v0.1.31 published (registry latest verified 2026-12-14); publication is a distribution channel, not an
   audit or endorsement.
 - Hosted demo is live (https://nsarosh.github.io/gaspass/, read-only,
   LIVE read-only Atlantic RPC default; stream/trust UNCONFIGURED,

@@ -71,7 +71,7 @@ The same policy engine also runs as an ERC-4337 paymaster system
 reservations and a self-defending controller: six live UserOps
 (op1-op6), I1 wei-exact settlement on the successes, op6 via a
 self-hosted bundler with sender spent 0. A TypeScript SDK (npm
-gaspass-sdk v0.1.30) provides offline policy simulation, quota
+gaspass-sdk v0.1.31) provides offline policy simulation, quota
 explainability, a preflight-guard CLI (npx gaspass-sdk) and wei-exact
 receipt reconciliation; ./judge-repro.sh reproduces the core claims
 from a fresh clone in one command.
@@ -83,7 +83,7 @@ Repository / demo / hosted:
 https://github.com/Nsarosh/gaspass
 Demo video: https://github.com/Nsarosh/gaspass/releases/tag/demo-v9 (2:57, voiceover + captioned; states recording-time counts (SDK 856/856, app 1,744/1,744; current SDK 866/866, app 1,900/1,900), op6 + quota unit)
 Hosted demo (read-only, live Atlantic reads): https://nsarosh.github.io/gaspass/
-npm: npm install gaspass-sdk (v0.1.30); preflight CLI: npx gaspass-sdk
+npm: npm install gaspass-sdk (v0.1.31); preflight CLI: npx gaspass-sdk
 Chain: Pharos Atlantic testnet, chain ID 688689
 Native sponsor: 0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3 (cap 10 gwei; 205 PROS locked 2026-12-13, locked 204.999772581 PROS after proof; re-verify at fill time)
 Submitted commit: [OWNER: record exact HEAD at submission time]

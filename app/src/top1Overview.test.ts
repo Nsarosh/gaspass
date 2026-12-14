@@ -159,7 +159,7 @@ check('external demo/github/npm links labelled, demo historical',
   overview.includes('https://github.com/Nsarosh/gaspass/releases/tag/demo-v9')
   && overview.includes('historical recording (v9)')
   && heroV3.includes('href="https://github.com/Nsarosh/gaspass"')
-  && heroV3.includes('npm install gaspass-sdk@0.1.30')
+  && heroV3.includes('npm install gaspass-sdk@0.1.31')
   && overview.includes('opens in a new tab'));
 check('native sponsor card funded: 205 locked, 204.999772581 after proof, cap 10',
   overview.includes('0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3')

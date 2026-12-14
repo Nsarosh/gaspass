@@ -1,6 +1,10 @@
 # Changelog — `gaspass-sdk`
 
-## Unreleased
+## 0.1.31 — 2026-12-14 (published)
+
+- Published on npm 2026-12-14 (owner-approved daily round); registry
+  latest verified 0.1.31 + clean-install smoke (164 exports,
+  preflight Decision 0 exit 0 / Decision 9 exit 2).
 
 - Bundler transport endpoint/timeout integrity (daily1214 S1):
   `BundlerClient` no longer follows HTTP redirects — a 3xx answer is
@@ -35,7 +39,7 @@
 ## 0.1.30 — 2026-12-13 (published)
 
 - Published on npm 2026-12-13 (owner-approved); registry latest
-  verified 0.1.30 + clean-install smoke (153 exports).
+  was 0.1.30 until 0.1.31; clean-install smoke (153 exports).
 - Bundler receipt fix: `actualGasUsed` may legitimately exceed the
   including bundle transaction's `gasUsed` (preVerificationGas is
   charged but not executed), so that shape is no longer refused —

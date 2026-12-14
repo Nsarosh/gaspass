@@ -157,9 +157,9 @@ STALE = [
     "1,727/1,727",                     # app is 1,900/1,900, 30 suites (rpcProbe + suite growth missed)
     "app 1,727",                       # ditto
     "Five topologies are deployed",    # six topologies incl. quota unit (2026-12-13)
-    "v0.1.30 repo prep",               # v0.1.30 published 2026-12-13
-    "published latest v0.1.29",        # npm latest is v0.1.30
-    "gaspass-sdk@0.1.29` published",   # npm latest is v0.1.30
+    "v0.1.30 repo prep",               # v0.1.31 published 2026-12-14
+    "published latest v0.1.29",        # npm latest is v0.1.31
+    "gaspass-sdk@0.1.29` published",   # npm latest is v0.1.31
     "814/814",                        # SDK is 866/866 (manual-review recount 2026-12-13)
     "SDK 814",                        # ditto, slashless form
     "1,727/1,727",                    # app is 1,900/1,900 (30 suites, manual-review recount)
@@ -172,7 +172,14 @@ STALE = [
     "releases/tag/demo-v8",           # current demo release is demo-v9
     "download/demo-v8",               # ditto, direct asset
     "gaspass-demo-v8.mp4",            # current asset is gaspass-demo-v9.mp4
-    "published v0.1.29 on npm",       # npm latest is v0.1.30
+    "published v0.1.29 on npm",       # npm latest is v0.1.31
+    "published latest v0.1.30",        # npm latest is v0.1.31 (2026-12-14)
+    "gaspass-sdk@0.1.30",              # ditto, install-pin form
+    "v0.1.30 is the published",        # ditto, FAQ form
+    "published v0.1.30 on npm",        # ditto
+    "npm `gaspass-sdk` v0.1.30 published",  # ditto, headline form
+    "published on npm as `gaspass-sdk` v0.1.30",  # ditto, form-draft form
+    "published on npm as gaspass-sdk v0.1.30",     # ditto, plain form
     "npm published v0.1.29",          # ditto
     "five live UserOps",              # six live UserOps op1-op6 (op6 bundler 2026-12-13)
     "The five live UserOps",          # ditto, SUBMISSION_PROOF heading

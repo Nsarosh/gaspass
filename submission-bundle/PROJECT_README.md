@@ -42,7 +42,7 @@ that an evaluator can verify wei-exactly, offline.
 later docs-only commits do not move these counts) · **`./judge-repro.sh`**
 re-derives the headline claims offline, no keys · **▶ [Demo v9
 (2:57, voiceover + captioned)](https://github.com/Nsarosh/gaspass/releases/tag/demo-v9)**
-(states the current counts in this line) · **npm `gaspass-sdk` v0.1.30 published**.
+(states the current counts in this line) · **npm `gaspass-sdk` v0.1.31 published**.
 
 ## Try it — no clone, no keys, no transaction (30 seconds)
 
@@ -81,8 +81,8 @@ preflight test subset, and the recorded Decision-parity cases, with
 an honest PASS/FAIL verdict and non-zero exit on any failure; no
 wallet, signing, secrets, or transaction). Or just the quickstart:
 `npm --prefix sdk run example:quickstart`. SDK published on npm:
-[`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk) v0.1.30 published 2026-12-13 (registry latest verified + clean-install smoke, 153 exports;
-`npm install gaspass-sdk` installs v0.1.30; preflight CLI `npx gaspass-sdk`;
+[`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk) v0.1.31 published 2026-12-14 (registry latest verified + clean-install smoke, 164 exports;
+`npm install gaspass-sdk` installs v0.1.31; preflight CLI `npx gaspass-sdk`;
 release history in `sdk/CHANGELOG.md`). SDK export index:
 `sdk/API_REFERENCE.md` (generated, 326 exports).
 Preflight-guard CLI demo:

@@ -57,7 +57,7 @@ export function HeroV3() {
               </a>
             </div>
             <p className="v3-install">
-              <code>npm install gaspass-sdk@0.1.30</code> · chain 688689
+              <code>npm install gaspass-sdk@0.1.31</code> · chain 688689
             </p>
           </div>
 

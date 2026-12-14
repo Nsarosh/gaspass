@@ -17,7 +17,7 @@ testnet (chain ID **688689**), built on the canonical ERC-4337
 EntryPoint v0.7.0 at `0x0000000071727De22E5E9d8BAf0edAc6f37da032`.
 It is contracts (`contracts/`) + a TypeScript SDK (`sdk/`, published
 on npm as [`gaspass-sdk`](https://www.npmjs.com/package/gaspass-sdk)
-v0.1.30) + a read-only dashboard (`app/`) + a read-only
+v0.1.31) + a read-only dashboard (`app/`) + a read-only
 Python detector/monitor (`detector/`). A sponsor funds a paymaster
 policy; user operations are sponsored under per-policy caps, quota
 dimensions, reservations, and a self-defending controller, with
@@ -259,7 +259,7 @@ Disclosed, not hidden (full list: `README.md` "Limitations",
 
 Yes — demo video v9 (2:57, 177 s, voiceover + captioned; states
 current counts claims 99/99, Foundry 1,954/0/0, SDK 866/866, app
-1,900/1,900, npm `gaspass-sdk` v0.1.30, the op6 self-hosted-bundler
+1,900/1,900, npm `gaspass-sdk` v0.1.30 at recording time (current npm v0.1.31), the op6 self-hosted-bundler
 proof and the maximal QuotaEngine quota unit, and discloses native
 funding not yet landed at recording time (historical; superseded 2026-12-13
 evening by the 205 PROS lock + live proof) / no public bundler / no
@@ -361,9 +361,9 @@ no transaction), and the SDK guides (preflight, reconcile, simulation,
 explainability, integration, forecast, policy optimizer, and
 ERC-7677 paymaster RPC — `PAYMASTER_RPC.md`).
 Registry/paymaster addresses are config, never hardcoded defaults;
-the SDK never takes a raw private key. v0.1.30 is the published
+the SDK never takes a raw private key. v0.1.31 is the published
 version (latest on the registry, clean-install + `npx
-gaspass-sdk` Decision 0 verified 2026-12-12).
+gaspass-sdk` Decision 0 verified 2026-12-14).
 
 ## Is this mainnet / production ready?
 

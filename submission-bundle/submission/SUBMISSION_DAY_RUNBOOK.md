@@ -6,7 +6,7 @@ Phase 8.5.98 (Sergeant 2), 2026-12-11 — rehearsal update of the Phase
 base HEAD `76c3da0` (= remote `main` at Round 3 integration),
 Foundry 1,954/0/0, SDK 866/866, app 1,900/1,900, detector 420/420,
 intelligence 59/59, monitor 72/72, submission bundle 142 files,
-npm `gaspass-sdk` v0.1.30, demo
+npm `gaspass-sdk` v0.1.31, demo
 v8 release live (2:47, https://github.com/Nsarosh/gaspass/releases/tag/demo-v9),
 kata evidence pack + `./judge-repro.sh` + preflight CLI + native
 willPay adapter (deployed parity-only policy ledger) + live target-call evidence all in repo (Option A+B, 2026-12-11).

@@ -14,7 +14,7 @@ Registration/track unconfirmed. See
 The submission form has not been submitted; organizer reply received 2026-12-12 and 205 PROS organizer funding locked 2026-12-13 (lock tx 0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8), live native boundary+control proof sender delta 0, locked 204.999772581 PROS. The public repo
 (https://github.com/Nsarosh/gaspass, `main`, MIT), hosted read-only
 demo (https://nsarosh.github.io/gaspass/), demo v9 (2:57/177 s, voiceover + captioned)
-and npm `gaspass-sdk` v0.1.30 are live (owner-approved). Current
+and npm `gaspass-sdk` v0.1.31 are live (owner-approved). Current
 counts: Foundry 1,954/0/0, SDK 866/866, app 1,900/1,900, detector420/420, intelligence 59/59, monitor 72/72, claims 99/99 (20 claims).
 
 ## Start here
@@ -92,7 +92,7 @@ counts: Foundry 1,954/0/0, SDK 866/866, app 1,900/1,900, detector420/420, intell
 
 Foundry 1,954 passed / 0 failed / 0 skipped (124 suites, 2026-12-12);
 SDK 866/866 (bundler transport live-proven via self-hosted shim (op6), no public bundler);app 1,900/1,900; detector 420/420; intelligence 59/59; monitor 72/72;
-WCAG 2.2 AA. npm `gaspass-sdk@0.1.30` published (latest).
+WCAG 2.2 AA. npm `gaspass-sdk@0.1.31` published (latest).
 Realistic QuotaEngine `check()` 57,109 gas (2,891 margin); paymaster
 23,520 B (1,056 B margin) as deployed. Elite hardening: 42 findings,
 34 fixed, 0 CRITICAL / 5 HIGH. Deployment live on Pharos Atlantic
