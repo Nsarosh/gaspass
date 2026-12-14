@@ -44,7 +44,7 @@ check('read-only stated', screen.includes('Read-only — no wallet, signing, or 
 check('historical evidence labelled with date', screen.includes('HISTORICAL · VERIFIED · 2026-12-11/12'));
 check('snapshot block + age shown', screen.includes('snapshot.block') && screen.includes('snapshot.ageLabel'));
 check('live utilization never claimed', !/LIVE ·|live utilization figure is|live read of utilization/.test(screen));
-check('unavailable series named', screen.includes('UNAVAILABLE — no indexer'));
+check('unavailable series named UNKNOWN', screen.includes('UNKNOWN — no indexer'));
 check('demo series named sample', screen.includes('DEMO sample series'));
 check('error series is UNKNOWN not zero', screen.includes('UNKNOWN, not zero'));
 
@@ -53,8 +53,10 @@ for (const label of ['Realised cost', 'Settled cost', 'Unspent reserve', 'Settle
   'Spend (${range} days)', 'Transactions', 'Rejected', 'Avg daily spend']) {
   check(`metric present: ${label}`, screen.includes(label));
 }
-check('unavailable value is em dash', (screen.match(/\? formatWei\(totals\.\w+\) : '—'/g) ?? []).length === 2
-  && screen.includes("String(totals.tx) : '—'") && screen.includes("String(totals.rejected) : '—'"));
+check('unavailable value is UNKNOWN, never zero or a bare dash', (screen.match(/\? formatWei\(totals\.\w+\) : 'UNKNOWN'/g) ?? []).length === 2
+  && screen.includes("String(totals.tx) : 'UNKNOWN'") && screen.includes("String(totals.rejected) : 'UNKNOWN'")
+  && screen.includes('UNKNOWN — no daily series') && screen.includes('never zero spend')
+  && screen.includes('>Known</h3>') && screen.includes('>Unknown</h3>'));
 check('I1 identity stated', screen.includes('realised + unspent = settled (I1)'));
 check('op1 exclusion explained', screen.includes('Op1 reverted (AA95 out of gas)'));
 check('calculations preserved', screen.includes('p.spentWei, 0n') && screen.includes('rejectionRate')
@@ -73,6 +75,15 @@ check('no gradient/glass/glow in scoped css',
   !/gradient|backdrop-filter|box-shadow/.test(anCss));
 check('responsive + forced-colors rules', anCss.includes('@media(max-width:980px)')
   && anCss.includes('forced-colors'));
+
+/* Topology matrix: fragmentation honest, no unified claim. */
+const topo = read('./components/TopologyMatrix.tsx');
+const security = read('./screens/SecurityCenter.tsx');
+check('topology matrix rendered on Security Center', security.includes('<TopologyMatrix />'));
+check('all six units in matrix', ['1 · Singleton','2 · Per-policy unit','3 · Scoped proof unit','4 · Full-stack unit','5 · R-23 closure unit','6 · Quota unit'].every((u) => topo.includes(u)));
+check('fragmentation stated, no unified claim', topo.includes('Fragmentation, stated plainly') && topo.includes('no single deployed unit combines') && topo.includes('future redeploy'));
+check('scope-blind + advisory + R-23 scoping kept', topo.includes('No — scope-blind') && topo.includes('Advisory-only') && topo.includes('ON here only — R-23 closed here') && topo.includes('Maximal live here only'));
+check('matrix is dated record, present-day UNKNOWN', topo.includes('not a live read') && topo.includes('Present-day balances and wiring'));
 
 console.log(`analyticsS1: ${passed} passed, ${failed} failed`);
 // Throw (not process.exit): the app has no @types/node — suite convention.

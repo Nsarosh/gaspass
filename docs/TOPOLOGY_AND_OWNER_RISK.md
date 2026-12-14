@@ -20,6 +20,15 @@ grants) before relying on it. It is deliberately not a "yes".
 | `full-stack-unit` | yes | yes | yes | yes | verify-wiring (latched only) | no |
 | `native-sponsor` | n/a (native locked balance) | n/a (willPay model) | n/a | n/a | n/a | no |
 
+Scope of this table: it renders the SDK topology *presets*
+(`sdk/src/topology.ts`), which carry no addresses. It is not the list
+of deployed units — the six deployed ERC-4337 topologies (including
+the R-23 closure unit, streams ON there only, and the quota unit,
+QuotaEngine maximal live there only) are in
+[`TOPOLOGY_MATRIX.md`](TOPOLOGY_MATRIX.md), which also states the
+fragmentation plainly: no single deployed unit combines scoped
+grants, streams/R-23 closure, and QuotaEngine maximal.
+
 Reading rules:
 
 - **Scope-blind legacy** (`per-policy-unit`, `singleton`): a scoped grant
