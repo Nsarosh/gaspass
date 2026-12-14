@@ -145,13 +145,15 @@ labelled DEMO; LIVE labels appear only where a value was actually read.
 ## Counts cited in judge-facing docs
 
 Foundry 1,954/0/0 · SDK 866/866 · app 1,900/1,900 · detector 420/420 ·
-intelligence 59/59 · monitor 72/72 · claims 16 (see
+intelligence 59/59 · monitor 72/72 · claims 99/99 (20 claims, see
 `evidence/claims.json`). `verify-claims.mjs` checks these headline counts
 agree across `README.md`, `docs/submission/FINAL_FORM_DRAFT.md` and
 `docs/EVIDENCE_MAP.md`; re-running the suites themselves is
-`docs/QUICKSTART.md` §3. Demo v9 states these current counts; the
-superseded v8 shows recording-time counts (1,942 / 808 / 1,696 at
-`23c0949`) — labelled as such wherever cited, never as current.
+`docs/QUICKSTART.md` §3. Demo v9 states its recording-time counts
+(claims 77/77, SDK 856/856, app 1,744/1,744) and predates the
+2026-12-13 native funding (historical recording); the superseded
+v8 shows recording-time counts (1,942 / 808 / 1,696 at `23c0949`)
+— labelled as such wherever cited, never as current.
 
 | `0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8` | Native lock tx, 205 PROS, block 34,574,573 | `evidence/native-sponsor-live/RESULT.md` |
 | `0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740` | Native grant tx (exact-edge budgets) | `evidence/native-sponsor-live/RESULT.md` |

@@ -113,9 +113,12 @@ recomputes the I1 identity (realised + unspent reserve = settled)
 in-browser from recorded evidence and performs no chain write;
 screenshots are dated captures, labelled HISTORICAL where they no
 longer match the current UI (`SCREENSHOTS.md` is the inventory);
-demo v9 states the current headline counts; only the superseded
-v8's counts are recording-time counts (HEAD `23c0949`: Foundry
-1,942/0/0, SDK 808/808, app 1,696/1,696), never current.
+demo v9 states its recording-time counts (claims 77/77, SDK
+856/856, app 1,744/1,744; current claims 99/99, SDK 866/866, app
+1,900/1,900) and predates the 2026-12-13 native funding
+(historical recording); the superseded v8's counts are likewise
+recording-time (HEAD `23c0949`: Foundry 1,942/0/0, SDK 808/808,
+app 1,696/1,696), never current.
 
 ### 60 minutes
 
