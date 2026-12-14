@@ -10,6 +10,67 @@ deep-linkable as `#/overview?guide=faq&q=bundler`), next to the
 (`#/overview?guide=architecture`); each in-app answer names the
 document below that carries the full answer.
 
+## Hard questions, direct answers
+
+The four weaknesses a judge should weigh first, answered in one
+paragraph each — no softening. Detail and evidence for each are in
+the sections below and in `docs/LIMITATIONS.md`.
+
+**Is there a public ERC-4337 bundler for Atlantic? No.** None
+exists that we could find, and GasPass does not operate one.
+op1–op5 were submitted by direct EntryPoint `handleOps` calls and
+are labelled that way everywhere; op6 went through a self-hosted
+loopback bundler shim, which proves bundler *transport* against our
+own shim — not a public service, no ERC-7562/mempool simulation,
+and safe-mode bundling still needs a Debug-API RPC the public
+endpoint lacks. If your scoring requires a public bundler endpoint,
+GasPass does not have one; what it has is a preflight guard that
+runs before any bundler, plus wei-exact reconciliation after
+inclusion, whichever transport submitted the op. (§"There is no
+public bundler — how does anything get submitted?", `docs/BUNDLER.md`.)
+
+**Is this controlled by a single key? Yes.** One operator key
+administers the deployed units; the timelock is built but
+undeployed, there are no multisig signers, and roles are not
+renounced. That key is a single point of compromise for admin
+actions, and key rotation is still the owner's outstanding action.
+What bounds the damage today is scope, not governance: testnet
+only, per-policy unit topology confines a compromised sponsor to
+its own policy's deposit (MED-1 bound, owner-accepted), budgets
+fail closed at 0, and the native sponsor's locked balance can only
+be drawn by sponsored fees under its caps. None of that makes
+single-key control good — it is disclosed as an interim state, not
+dressed as governance. (`docs/LIMITATIONS.md` item 9.)
+
+**Has it had an external audit? No.** There is no independent
+external audit, and no production-ready or fully-secure claim is
+made anywhere in this repo. The audits in-repo are agent/model
+audits, labelled as such; a real Slither 0.11.6 run (80 contracts,
+22 findings, each triaged, none requiring a contract change) is
+recorded in `docs/STATIC_ANALYSIS_REPORT.md`, and the organizer's
+source/bytecode review before locking 205 PROS was a funding
+review, not an audit. `npm audit` status is unverified
+(policy-blocked endpoint), not clean. Judge the code as
+unaudited testnet code with extensive tests, because that is what
+it is. (§"Has it been audited? What did Slither find?")
+
+**Is the live native proof only 2 transactions? Yes.** Exactly
+two: boundary `run(0)` (status 0, approved-then-reverted, reserve
+kept) and control `run(1)` (status 1), sender delta 0 on both,
+locked balance down by the fee exactly. A longer multi-step live
+sequence exercises more distinct live state transitions, and on
+that axis GasPass's native run is short — that gap is conceded,
+not argued away. What surrounds the 2 tx is verification density a
+judge can re-run in minutes: 4 zero-spend `checkPayment` edges,
+the 6-case kata pack, Judge Verify-All 17 PASS / 0 FAIL / 1 N/A
+with a +1 gwei tamper flipping exactly 3 checks, claims 99/99, and
+`./judge-repro.sh` 7/7. ERC-4337 op2–op6 are a different rail and
+are not counted toward native density, and offline checks do not
+manufacture live transitions that never happened. If you weight
+distinct live native transitions above re-runnable verification,
+GasPass is thinner there. (`docs/BOUNDARY_PROOF.md` §"Boundary
+density".)
+
 ## What is GasPass?
 
 Reusable gas-sponsorship infrastructure for the Pharos Atlantic

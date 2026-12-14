@@ -1,0 +1,9 @@
+# Judge-repro container context: judge-repro.sh needs the docs,
+# evidence, scripts and sdk sources, not VCS data or host installs
+# (dependencies are installed from the lockfile inside the image).
+.git
+**/node_modules
+app/dist
+out
+cache
+broadcast

@@ -43,6 +43,23 @@ makes the final verdict FAIL with a non-zero exit — nothing is
 skipped silently. Target runtime is under 5 minutes including a
 cold install. It does not replace the full suites in §3.
 
+Pinned runtime, so "works on my Node" is never the question:
+
+| Path | Exact pin |
+|---|---|
+| Host (recommended) | Node **22** — `.nvmrc` at the repo root (`nvm use`), the same major CI's judge-repro job runs (`node-version: "22"`) |
+| Host floor | Node **≥ 20.19** (`sdk/package.json` engines) is enough for `./judge-repro.sh` alone; the dashboard app in §3 needs Node ≥ 22.18 (`app/package.json` engines), which is why 22 is the pin |
+| Dependencies | `npm --prefix sdk ci` from the committed `sdk/package-lock.json` — the script does this itself, once; that install is the only step that may need network |
+| Offline re-run | `JUDGE_REPRO_OFFLINE=1 ./judge-repro.sh` fails fast with a clear message instead of attempting an install when dependencies are absent |
+| Container | `docker build -f Dockerfile.judge-repro -t gaspass-judge-repro . && docker run --rm gaspass-judge-repro` — `node:22-bookworm-slim` + `python3` (for the doc-claims gate), SDK dependencies installed from the lockfile at build time, so the run itself is offline |
+
+Honest scope of the container path: it runs the identical
+`./judge-repro.sh` and nothing else — no Foundry, no app suite, no
+wallet — and it is provided for judges who do not want a host Node
+install; the CI-gated path is the host one above (Node 22), and the
+container is not itself a CI job. Either way the verdict line and
+exit code mean the same thing.
+
 Try the preflight guard directly (preflight only — no transaction
 sent; exit 0 accept / 2 reject / 3 limited / 1 usage error):
 

@@ -36,6 +36,11 @@
 # instead of attempting a network install when SDK dependencies are
 # not already present.
 #
+# Pinned runtime (docs/QUICKSTART.md §0): Node 22 via .nvmrc (the
+# major CI runs; Node >= 20.19 is the floor for this script alone),
+# dependencies from the committed sdk/package-lock.json, or the
+# container path: docker build -f Dockerfile.judge-repro .
+#
 # Honest verdict: every step is reported PASS/FAIL, any failure makes
 # the final verdict FAIL and the exit code non-zero. Nothing is
 # skipped silently and no step is faked. This script sends no
@@ -235,7 +240,7 @@ run_boundary_pins() {
 }
 
 if [ "${1:-}" = '--help' ] || [ "${1:-}" = '-h' ]; then
-  sed -n '2,45p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,50p' "$0" | sed 's/^# \{0,1\}//'
   exit 0
 fi
 if [ $# -ne 0 ]; then
