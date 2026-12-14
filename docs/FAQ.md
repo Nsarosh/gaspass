@@ -216,7 +216,7 @@ deployment are unchanged. That does not mean the contracts are
 proven bug-free — only that this suite, as written, now passes in
 full; the open limitations below (R-23, QuotaEngine, MED-1 bound)
 stand exactly as before. The other suites are green as measured:
-SDK **884/884**, dashboard app **1,905/1,905**, detector **420/420**,intelligence **59/59**, monitor **72/72** (provenance and commands: `README.md` "Test
+SDK **884/884**, dashboard app **1,958/1,958**, detector **420/420**,intelligence **59/59**, monitor **72/72** (provenance and commands: `README.md` "Test
 evidence", `docs/QUICKSTART.md` §3). The submission bundle is 142
 files (`submission-bundle/MANIFEST.md`).
 
@@ -269,7 +269,7 @@ claimed on op2–op5, the four successes.
 Both, different units: `node scripts/verify-claims.mjs` recomputes
 **99 checks across 20 claims** in `evidence/claims.json` and prints
 `claims: 99 pass, 0 fail (20 claims)`. Headline counts elsewhere
-(Foundry 1,954 · SDK 884 · app 1,905 · npm `gaspass-sdk` v0.1.31 ·
+(Foundry 1,954 · SDK 884 · app 1,958 · npm `gaspass-sdk` v0.1.31 ·
 demo v13) are the current set; v9 recording-time counts are
 labelled historical wherever they appear.
 

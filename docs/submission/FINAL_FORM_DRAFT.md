@@ -3,7 +3,8 @@
 
 **Track 1 native sponsorship funded + live-proven (2026-12-13):** organizer locked 205 PROS (lock tx `0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`, block 34,574,573, from `0xad03fe9b8b61a5b8a840f092e993370e214cec6b`); grant tx `0x0a17a6d3be1e61e3894f1ba7b7427ad9be1c8b238f5235fb7b3f660b7a534740`; boundary A `run(0)` type-0x53 status 0 tx `0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`; control B `run(1)` status 1 tx `0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`; sender delta 0 wei both; locked now 204.999772581 PROS, cap 10 gwei, budgets 0. Evidence `evidence/native-sponsor-live/RESULT.md`. Demo v9 predates this (historical recording); the current demo is v13 (§6A).
 
-Truth-synced 2026-12-13 (fixall-s1-docs). **The submission form has
+Truth-synced 2026-12-14 (countsync-s1: app count 1,958, Track 1
+primary stated consistently). **The submission form has
 NOT been submitted.** Owner final go + live-form screenshot remain
 hard gates (see `SUBMISSION_DAY_RUNBOOK.md`). Frozen per-track
 variants: `FORM_TRACK1_FROZEN.md` (**primary — Track 1 funded
@@ -22,7 +23,7 @@ Current state, stated once here and used throughout:
   control [`0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`](https://atlantic.pharosscan.xyz/tx/0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af) status 1, sender delta 0 both, budgets 0 fail-closed;
   vault active until judging ends, remainder returns to Event Treasury
   `0xAD03fE9B8b61a5b8a840F092E993370e214cEC6B`; final proof-pack form due before Dec 19 23:59 UTC+8.
-- Counts: Foundry 1,954/0/0, SDK 884/884, app 1,905/1,905,  detector 420/420, intelligence 59/59, monitor 72/72.
+- Counts: Foundry 1,954/0/0, SDK 884/884, app 1,958/1,958,  detector 420/420, intelligence 59/59, monitor 72/72.
   npm `gaspass-sdk` v0.1.31 published (`npm install gaspass-sdk`;
   preflight CLI `npx gaspass-sdk`). Node floor ≥ 20.19.
 - Live UserOps: op1 failed AA95 (disclosed); op2–op5 succeeded via
@@ -71,29 +72,24 @@ Current state, stated once here and used throughout:
   "Which one do you prefer?"* (Receive address pack from Pharos / Bring
   your own addresses).
 
-## ⚠️ Track selection — owner/Code Cao decision (placeholder)
+## Track selection — Track 1 primary (settled)
 
-**Recommended primary: `Preflight Guard / Monitor (SDK or CLI)`.**
-Reasoning: GasPass's contracts are an ERC-4337 paymaster system, **not** a
-native Pharos `willPay` (type `0x53`) policy contract; selecting
-`Custom willPay Policy Contract` would mislabel the mechanism. The SDK's
-policy simulation, quota explainability, receipt reconciliation, and the
-read-only detector/monitor are a preflight guard/monitor in substance, and
-the ChallengeSponsor boundary evidence demonstrates exactly the guard
-behaviour (exact-edge approve / +1 wei reject / gas-limit reject). The
-Phase 8.5.97 preflight-guard CLI (`sdk/PREFLIGHT_CLI.md`) makes this
-literal: it is a runnable guard/monitor entry point, not just a library.
-The native willPay work does **not** change this recommendation: the
-deployed adapter is only an own-funded, self-administered policy
-ledger demonstrating Decision 0/8/9 parity (holds no funds, pays no
-gas, ABI differs from ChallengeSponsor's), and the Gap 4
+**Primary: `Custom willPay Policy Contract` (Track 1).** The Gap 4
 `GasPassNativeSponsor` ISponsor.willPay sponsor is deployed
 2026-12-12 at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` with
 registry cap 10 gwei set, organizer-funded 205 PROS 2026-12-13 with
-live native proof — so the entry is presented as a live
-`Custom willPay Policy Contract` (Track 1) entry (see §5 and
-`REGISTRATION_TRACK_OWNER_PACK.md` §3 for the full 3-track mapping).
-**Form variants (updated 2026-12-13 evening):** `FORM_TRACK1_FROZEN.md`
+live native proof (boundary/control, sender delta 0 both) — so the
+entry is presented as a live `Custom willPay Policy Contract`
+(Track 1) entry (see §5 and `REGISTRATION_TRACK_OWNER_PACK.md` §3
+for the full 3-track mapping). The preflight guard/monitor (SDK
+policy simulation, quota explainability, receipt reconciliation,
+preflight-guard CLI `sdk/PREFLIGHT_CLI.md`, read-only
+detector/monitor) is a **supporting component** of the entry, not
+the selected track; likewise the ERC-4337 paymaster system and the
+parity-only native willPay adapter (own-funded policy ledger,
+Decision 0/8/9 parity, holds no funds, pays no gas) are supporting
+evidence, not the Track 1 mechanism claimed.
+**Form variants (countsync 2026-12-14):** `FORM_TRACK1_FROZEN.md`
 (Custom willPay Policy Contract) is the **primary** paste-ready
 variant — its funding gate passed on-chain 2026-12-13 (205 PROS
 locked). `FORM_TRACK2_FROZEN.md` (Preflight Guard / Monitor) is
@@ -123,12 +119,12 @@ Gas sponsorship infrastructure for Pharos Atlantic with wei-exact, verifiable se
 ## 3. Track / category
 
 ```
-Preflight Guard / Monitor (SDK or CLI)
+Custom willPay Policy Contract
 ```
-[PLACEHOLDER — owner/Code Cao confirmation, see track note above.
-Alternate one-liner if track 1 is directed: "GasPass is a policy-contract
-sponsorship system (ERC-4337 paymaster, not native willPay) with SDK
-preflight simulation and receipt reconciliation."]
+[Track 1 primary — organizer-funded 205 PROS + live native proof
+2026-12-13; see track note above. The preflight guard/monitor (SDK
+simulation, CLI, detector/monitor) and the ERC-4337 paymaster are
+supporting components, not the selected track.]
 
 ## 4. Short description (~120 words)
 
@@ -394,7 +390,7 @@ only; QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C81
 QuotaEngine retroactive caps (a cap set/tightened after reserve binds
 the live reservation and its settlement), a defender foreign-policy
 guard, on-chain allowlist scope validation mirroring the SDK, and
-timelock/multisig readiness tests. Tests: SDK 884/884 (incl. 30 preflight-CLI tests and 5 slim-example drift-guard tests, 32 bundler-transport mock tests, 23 runway-forecast, 15 ERC-7677 paymaster-RPC and 10 ERC-7769 bundler-identity tests; bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool), dashboard app 1,905/1,905, detector 420/420, intelligence 59/59, monitor 72/72; Foundry 1,954 passed /
+timelock/multisig readiness tests. Tests: SDK 884/884 (incl. 30 preflight-CLI tests and 5 slim-example drift-guard tests, 32 bundler-transport mock tests, 23 runway-forecast, 15 ERC-7677 paymaster-RPC and 10 ERC-7769 bundler-identity tests; bundler transport live-proven via self-hosted loopback shim (2026-12-13, bundle tx `0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`, block 34,537,038, success=true, sender spent 0, net 0.000310968 PHRS; `evidence/bundler-live/RESULT.md`); no public Atlantic bundler exists, no ERC-7562/mempool), dashboard app 1,958/1,958, detector 420/420, intelligence 59/59, monitor 72/72; Foundry 1,954 passed /
 0 failed / 0 skipped (124 suites, exit 0 — fully green, incl. the 35
 native willPay adapter tests; Phase 8.5.96 fixed the former 56
 failures + 2 skips, which were test-rig setup and outdated
@@ -428,7 +424,7 @@ test +1 gwei flips exactly 3 checks to FAIL. Discloses: no public
 ERC-4337 bundler on Pharos Atlantic yet (mock-only path labelled as
 such), no external audit yet; hosted site defaults to live Atlantic
 reads, DEMO-labelled views are sample data. Current counts claims
-99/99, SDK 884/884, app 1,905/1,905. Superseded v9 (2:57) states
+99/99, SDK 884/884, app 1,958/1,958. Superseded v9 (2:57) states
 recording-time counts claims 77/77, SDK 856/856, app 1,744/1,744, npm
 gaspass-sdk v0.1.30, predates the 2026-12-13 native funding, and
 remains history only.)
@@ -534,7 +530,7 @@ Full records: evidence/challenge-sponsor/RESULTS.md and JSON beside it in the re
 1. Clone https://github.com/Nsarosh/gaspass (public, main, MIT). Read README.md, then SUBMISSION_README.md and EVIDENCE_PACK_INDEX.md. Criterion-by-criterion evidence map + 5-minute judge path: docs/EVALUATOR_CHECKLIST.md.
 2. One-command reproduction (Node >= 20.19): ./judge-repro.sh from the repo root. It checks the environment, installs SDK dependencies once if needed (the one step that may need network; everything after runs offline), then runs 7 steps: environment, SDK install if needed, offline quickstart, curated simulation/explainability/reconcile/preflight tests, recorded Decision-parity cases (0/8/9), claims + willPay preview matrix (claims: 99 pass, 0 fail across 20 claims), and boundary-proof pins + doc-claims gate. Expect 7/7 PASS, VERDICT: PASS, exit 0; any failure is an honest FAIL with non-zero exit. No wallet, signing, secrets, or transaction. It does not run the full Foundry/app/SDK suites (step 4).
 3. Offline quickstart alone: npm --prefix sdk install (once, may need network), then npm --prefix sdk run example:quickstart. It simulates the exact quota edge (accept, Decision 0) and the +1 wei over-edge (reject, Decision 9 with remediation), reconciles boundary A and control B wei-exactly, then shows a 1-wei tamper flipping the verdict to mismatch. Expected output: docs/QUICKSTART.md. Preflight-guard CLI demo: npm --prefix sdk run preflight -- --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02 (preflight only, no transaction sent; sdk/PREFLIGHT_CLI.md lists the evidence-parity cases and exit codes).
-4. Test suites: npm --prefix sdk test (884/884; needs Anvil on PATH and forge build artifacts first — docs/QUICKSTART.md section 3 gives the exact order); dashboard app suite 1,905/1,905 (npm --prefix app test, Node >= 22.18); detector 420/420 + intelligence 59/59 + monitor 72/72 (python3 -m unittest discover -s detector/tests, detector/intelligence/tests, detector/monitor/tests; adversarial 83/85 with 2 documented expected-fail findings F3/F7). Foundry: 1,954 passed / 0 failed / 0 skipped (124 suites, fully green, exit 0).
+4. Test suites: npm --prefix sdk test (884/884; needs Anvil on PATH and forge build artifacts first — docs/QUICKSTART.md section 3 gives the exact order); dashboard app suite 1,958/1,958 (npm --prefix app test, Node >= 22.18); detector 420/420 + intelligence 59/59 + monitor 72/72 (python3 -m unittest discover -s detector/tests, detector/intelligence/tests, detector/monitor/tests; adversarial 83/85 with 2 documented expected-fail findings F3/F7). Foundry: 1,954 passed / 0 failed / 0 skipped (124 suites, fully green, exit 0).
 5. On-chain check: fetch the boundary/control tx hashes from any Atlantic RPC/explorer (eth_getTransactionReceipt); confirm receipt status, the QuotaReserved log, and quota/balance state at block-1 vs the receipt block; feed those values into reconcileReceipt (sdk/RECONCILE.md). Reconciliation proves supplied pieces agree; chain truth requires a receipt source you trust.
 6. Deployment verification script: scripts/VerifyDeployment.s.sol (historical result 24/0/0 at deployment commit 91998ce; record in deployments/atlantic-testnet.json).
 Claims verifier: node scripts/verify-claims.mjs (offline; recomputes every wei identity in evidence/claims.json and cross-checks the npm package claim against sdk/package.json and the organizer-email status claim). npm: npm install gaspass-sdk (v0.1.31) / npx gaspass-sdk. Kata evidence pack: evidence/challenge-sponsor/KATA_EVIDENCE.md. Native willPay adapter (deployed policy ledger, parity only): docs/NATIVE_WILLPAY_ADAPTER.md + evidence/native-willpay-adapter/. Live target call: evidence/live-target-call/. Demo video: https://github.com/Nsarosh/gaspass/releases/tag/demo-v13 (2:51, English voiceover + captions; script record docs/DEMO_SCRIPT.md). Architecture: docs/ARCHITECTURE_OVERVIEW.md. Limitations one-pager: docs/LIMITATIONS.md.
@@ -616,7 +612,7 @@ Discord username:       [OWNER]
 Telegram username:      [OWNER]
 Demo video URL:         FILLED (see section 6A) — https://github.com/Nsarosh/gaspass/releases/tag/demo-v13
 Hosted demo URL:        FILLED (see section 6B) — https://nsarosh.github.io/gaspass/ (read-only, LIVE read-only default)
-Track:                  [OWNER/CODE CAO CONFIRMATION — recommended: Preflight Guard / Monitor (SDK or CLI)]
+Track:                  Custom willPay Policy Contract (Track 1 primary; funded + live-proven 2026-12-13)
 Registration status:    [OWNER CONFIRMATION: registered or not; if not, register first — see DEADLINE_REGISTRATION_CHECKLIST.md]
 ```
 
@@ -648,7 +644,8 @@ Registration status:    [OWNER CONFIRMATION: registered or not; if not, register
   settlement = gasUsed × fee; ~68,333 vs ~75,000 max-size reserves —
   no per-transaction efficiency advantage claimed for the larger lock).
 - "How does it protect sponsor quotas": §5 "How sponsorship works" +
-  declared-gas bound (Pharos charges by limit) + reservations +
+  declared-gas bound (quota reserved at gasLimit × maxFeePerGas,
+  settlement on measured gasUsed × fee) + reservations +
   self-defending controller.
 - "Future work": migrate legacy units to the latched closure design, bundler
   transport verification, hosted detector service (today's feed is
