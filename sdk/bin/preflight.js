@@ -10,10 +10,19 @@
  *
  * PREFLIGHT ONLY — no transaction sent. No network, no wallet, no
  * signing, no secrets, no quota consumed. The snapshot is exactly what
- * the caller passes on the command line (source `manual`); the CLI
- * checks the gas-limit and quota-reserve boundaries and assumes the
- * wallet is authorized, the target/selector are allowlisted, and the
- * sponsor is not paused unless `--paused` is given. It predicts
+ * the caller passes on the command line (source `manual`). The
+ * target/selector allowlist is a real check, never an assumed pass:
+ * `--allow-target` / `--allow-selector` (repeatable) supply the
+ * allowlist; when omitted, the recorded evidence allowlist
+ * (ReferenceApp + `run(uint256)`) is used and labelled as such, so
+ * changing `--target`/`--selector` without allowlisting the new value
+ * rejects. Wallet authorization likewise defaults to the recorded
+ * evidence wallet only — any other wallet is `unknown` (limited)
+ * unless `--authorized`/`--unauthorized` is given. `--tx-data` parses
+ * real calldata and derives the selector from its first 4 bytes.
+ * `--proof-bundle` emits a hash-sealed JSON bundle (exact reserve
+ * model, no buffer; a SHA-256 hash, explicitly not a signature). The
+ * sponsor is modelled not paused unless `--paused` is given. It predicts
  * sponsor approval against those supplied values — it does not read
  * chain state and does not prove the values are current. Use
  * `--snapshot-age-seconds` to model a stale snapshot: an otherwise
@@ -29,6 +38,7 @@
  * Decision codes are the recorded `checkPayment` parity values:
  * 0 Approved, 8 GasLimitTooHigh, 9 InsufficientBudget.
  */
+import { createHash } from 'node:crypto';
 import { realpathSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { explainSimulation, formatQuotaExplanation, simulatePolicy, } from '../dist/index.js';
@@ -58,13 +68,34 @@ Required:
 Options:
   --max-gas-limit <gas>          Per-tx gas cap (default 300000, the
                                  recorded ChallengeSponsor cap).
-  --wallet <0x-address>          Wallet label for the snapshot.
-  --target <0x-address>          Call target (assumed allowlisted).
-  --selector <0x-4-bytes>        Call selector (assumed allowlisted).
+  --wallet <0x-address>          Wallet for the snapshot.
+  --target <0x-address>          Call target (default: recorded
+                                 ReferenceApp). Checked against the
+                                 allowlist — never assumed allowlisted.
+  --selector <0x-4-bytes>        Call selector (default: recorded
+                                 run(uint256) 0xa444f5e9). Checked
+                                 against the allowlist.
+  --tx-data <0x-calldata>        Real calldata; the selector is its
+                                 first 4 bytes. Must agree with
+                                 --selector when both are given.
+  --allow-target <0x-address>    Allowlisted target (repeatable).
+                                 Replaces the recorded-evidence
+                                 default allowlist when given.
+  --allow-selector <0x-4-bytes>  Allowlisted selector (repeatable).
+                                 Replaces the recorded-evidence
+                                 default allowlist when given.
+  --authorized / --unauthorized  Wallet authorization. Default: the
+                                 recorded evidence wallet is
+                                 authorized; any other wallet is
+                                 unknown (limited) until stated.
   --paused                       Model a paused sponsor.
   --snapshot-age-seconds <n>     Age of the supplied snapshot; > 60
                                  downgrades an accept to limited.
-  --json                         Machine-readable output (bigints as strings).
+  --json                         Machine-readable output (bigints as
+                                 strings), including the proof bundle.
+  --proof-bundle                 Print only the hash-sealed proof
+                                 bundle JSON (exact reserve model, no
+                                 buffer; SHA-256 hash, not a signature).
   --help                         This text.
 
 Value flags also accept --flag=value. Thousands separators must be
@@ -132,12 +163,76 @@ const VALUE_FLAGS = new Set([
     '--target',
     '--selector',
     '--snapshot-age-seconds',
+    '--tx-data',
 ]);
+/** Repeatable allowlist flags: each occurrence adds one entry. */
+const REPEATABLE_FLAGS = new Set(['--allow-target', '--allow-selector']);
+const BOOLEAN_FLAGS = new Set([
+    '--json',
+    '--paused',
+    '--help',
+    '--authorized',
+    '--unauthorized',
+    '--proof-bundle',
+]);
+const ADDRESS_RE = /^0x[0-9a-fA-F]{40}$/;
+const SELECTOR_RE = /^0x[0-9a-fA-F]{8}$/;
+// Calldata beyond 32 KiB is not a preflight input, it is a paste error;
+// bound it before hashing/echoing anything derived from it.
+const MAX_TX_DATA_BYTES = 32_768;
+function parseAddress(raw, flag) {
+    if (!ADDRESS_RE.test(raw)) {
+        throw new PreflightUsageError(`${flag} expects a 0x address (40 hex chars), got: ${raw}`);
+    }
+    return raw;
+}
+function parseSelector(raw, flag) {
+    if (!SELECTOR_RE.test(raw)) {
+        throw new PreflightUsageError(`${flag} expects a 0x 4-byte selector (8 hex chars), got: ${raw}`);
+    }
+    return raw.toLowerCase();
+}
+/**
+ * Parse --tx-data calldata: even-length 0x hex, at least the 4-byte
+ * selector. Returns normalized lowercase hex. A bare value transfer
+ * (empty/short data) has no selector to allowlist-check, so it is a
+ * usage error here rather than a silently invented selector.
+ */
+export function parseTxData(raw) {
+    if (!/^0x(?:[0-9a-fA-F]{2})+$/.test(raw)) {
+        throw new PreflightUsageError(`--tx-data expects even-length 0x hex calldata, got: ${raw.slice(0, 66)}`);
+    }
+    const bytes = (raw.length - 2) / 2;
+    if (bytes < 4) {
+        throw new PreflightUsageError(`--tx-data is ${bytes} byte(s): at least 4 bytes are needed for a selector.`);
+    }
+    if (bytes > MAX_TX_DATA_BYTES) {
+        throw new PreflightUsageError(`--tx-data is ${bytes} bytes, over the ${MAX_TX_DATA_BYTES}-byte preflight bound.`);
+    }
+    return raw.toLowerCase();
+}
 export function parsePreflightArgs(argv) {
     const values = new Map();
+    const allowTargets = [];
+    const allowSelectors = [];
     let json = false;
     let paused = false;
     let help = false;
+    let authorized;
+    let proofBundle = false;
+    const setAuthorized = (value) => {
+        if (authorized !== undefined && authorized !== value) {
+            throw new PreflightUsageError('--authorized and --unauthorized conflict.');
+        }
+        authorized = value;
+    };
+    const addAllowlist = (flag, value) => {
+        const list = flag === '--allow-target' ? allowTargets : allowSelectors;
+        const parsed = flag === '--allow-target' ? parseAddress(value, flag) : parseSelector(value, flag);
+        if (!list.some((entry) => entry.toLowerCase() === parsed.toLowerCase())) {
+            list.push(parsed);
+        }
+    };
     // --help wins over other arguments (including malformed ones):
     // asking for help must never be a usage error.
     if (argv.includes('--help') || argv.includes('-h'))
@@ -148,6 +243,20 @@ export function parsePreflightArgs(argv) {
             json = true;
         else if (arg === '--paused')
             paused = true;
+        else if (arg === '--authorized')
+            setAuthorized(true);
+        else if (arg === '--unauthorized')
+            setAuthorized(false);
+        else if (arg === '--proof-bundle')
+            proofBundle = true;
+        else if (REPEATABLE_FLAGS.has(arg)) {
+            const value = argv[i + 1];
+            if (value === undefined || value.startsWith('--')) {
+                throw new PreflightUsageError(`${arg} needs a value.`);
+            }
+            addAllowlist(arg, value);
+            i += 1;
+        }
         else if (VALUE_FLAGS.has(arg)) {
             const value = argv[i + 1];
             if (value === undefined || value.startsWith('--')) {
@@ -163,17 +272,22 @@ export function parsePreflightArgs(argv) {
             const eq = arg.indexOf('=');
             const name = arg.slice(0, eq);
             const value = arg.slice(eq + 1);
-            if (name === '--json' || name === '--paused' || name === '--help') {
+            if (BOOLEAN_FLAGS.has(name)) {
                 throw new PreflightUsageError(`${name} takes no value.`);
             }
-            if (!VALUE_FLAGS.has(name)) {
+            if (!VALUE_FLAGS.has(name) && !REPEATABLE_FLAGS.has(name)) {
                 throw new PreflightUsageError(`Unknown argument: ${name} (try --help)`);
             }
             if (value === '')
                 throw new PreflightUsageError(`${name} needs a value.`);
-            if (values.has(name))
-                throw new PreflightUsageError(`${name} given more than once.`);
-            values.set(name, value);
+            if (REPEATABLE_FLAGS.has(name)) {
+                addAllowlist(name, value);
+            }
+            else {
+                if (values.has(name))
+                    throw new PreflightUsageError(`${name} given more than once.`);
+                values.set(name, value);
+            }
         }
         else {
             throw new PreflightUsageError(`Unknown argument: ${arg} (try --help)`);
@@ -185,6 +299,9 @@ export function parsePreflightArgs(argv) {
             maxGasLimit: DEFAULT_MAX_GAS_LIMIT, wallet: DEFAULT_WALLET,
             target: DEFAULT_TARGET, selector: DEFAULT_SELECTOR,
             paused, snapshotAgeSeconds: 0n, json, help,
+            allowedTargets: undefined, allowedSelectors: undefined,
+            authorized, txData: undefined,
+            selectorSource: 'recorded-evidence-default', proofBundle,
         };
     }
     const gasRaw = values.get('--gas-limit');
@@ -215,18 +332,39 @@ export function parsePreflightArgs(argv) {
         throw new PreflightUsageError('--max-gas-limit must be > 0.');
     const ageRaw = values.get('--snapshot-age-seconds');
     const snapshotAgeSeconds = ageRaw === undefined ? 0n : parseInteger(ageRaw, '--snapshot-age-seconds');
+    const walletRaw = values.get('--wallet');
+    const targetRaw = values.get('--target');
+    const selectorRaw = values.get('--selector');
+    const txDataRaw = values.get('--tx-data');
+    const txData = txDataRaw === undefined ? undefined : parseTxData(txDataRaw);
+    const txSelector = txData === undefined ? undefined : txData.slice(0, 10);
+    const flagSelector = selectorRaw === undefined ? undefined : parseSelector(selectorRaw, '--selector');
+    if (txSelector !== undefined && flagSelector !== undefined && txSelector !== flagSelector) {
+        throw new PreflightUsageError(`--selector ${flagSelector} disagrees with --tx-data selector ${txSelector}; ` +
+            'give only one, or make them agree.');
+    }
     return {
         gasLimit,
         maxFeePerGasWei,
         quotaWei,
         maxGasLimit,
-        wallet: values.get('--wallet') ?? DEFAULT_WALLET,
-        target: values.get('--target') ?? DEFAULT_TARGET,
-        selector: values.get('--selector') ?? DEFAULT_SELECTOR,
+        wallet: walletRaw === undefined ? DEFAULT_WALLET : parseAddress(walletRaw, '--wallet'),
+        target: targetRaw === undefined ? DEFAULT_TARGET : parseAddress(targetRaw, '--target'),
+        selector: txSelector ?? flagSelector ?? DEFAULT_SELECTOR,
         paused,
         snapshotAgeSeconds,
         json,
         help,
+        allowedTargets: allowTargets.length === 0 ? undefined : allowTargets,
+        allowedSelectors: allowSelectors.length === 0 ? undefined : allowSelectors,
+        authorized,
+        txData,
+        selectorSource: txSelector !== undefined
+            ? 'tx-data'
+            : flagSelector !== undefined
+                ? 'flag'
+                : 'recorded-evidence-default',
+        proofBundle,
     };
 }
 /** Run the guard. `nowSeconds` is injectable for deterministic tests. */
@@ -244,9 +382,16 @@ export function runPreflight(options, nowSeconds = BigInt(Math.floor(Date.now() 
             quotaRemainingWei: options.quotaWei,
             capturedAt: nowSeconds - options.snapshotAgeSeconds,
             source: 'manual',
-            allowedTargets: [options.target],
-            allowedSelectors: [options.selector],
-            authorized: true,
+            // Real allowlist check: caller-supplied lists replace the
+            // recorded evidence allowlist; the call's own target/selector
+            // are never auto-added (that was the assumed-allowlisted
+            // fake-pass this guard previously shipped).
+            allowedTargets: (options.allowedTargets ?? [DEFAULT_TARGET]),
+            allowedSelectors: (options.allowedSelectors ?? [DEFAULT_SELECTOR]),
+            // Authorization defaults only for the recorded evidence wallet;
+            // any other wallet stays unknown (limited) until stated.
+            authorized: options.authorized ??
+                (options.wallet.toLowerCase() === DEFAULT_WALLET.toLowerCase() ? true : undefined),
             paused: options.paused,
         },
     });
@@ -281,6 +426,106 @@ export function remediationDetail(outcome) {
     }
     return explanation.remediation.detail;
 }
+/** Allowlist provenance label shared by human/JSON/bundle output. */
+export function allowlistSource(options) {
+    const targets = options.allowedTargets !== undefined;
+    const selectors = options.allowedSelectors !== undefined;
+    if (targets && selectors)
+        return 'caller-supplied';
+    if (!targets && !selectors)
+        return 'recorded-evidence-default';
+    return 'mixed (one list caller-supplied, one recorded-evidence-default)';
+}
+export function effectiveAllowlist(options) {
+    return {
+        allowedTargets: options.allowedTargets ?? [DEFAULT_TARGET],
+        allowedSelectors: options.allowedSelectors ?? [DEFAULT_SELECTOR],
+    };
+}
+/** Canonical JSON: recursively sorted keys, no whitespace. */
+export function canonicalJson(value) {
+    if (value === null || typeof value !== 'object')
+        return JSON.stringify(value) ?? 'null';
+    if (Array.isArray(value))
+        return `[${value.map(canonicalJson).join(',')}]`;
+    const entries = Object.entries(value)
+        .filter(([, v]) => v !== undefined)
+        .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+    return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonicalJson(v)}`).join(',')}}`;
+}
+/**
+ * Hash-sealed proof bundle: the exact inputs, the exact reserve model
+ * (maxReserveWei = gasLimit x maxFeePerGasWei — no buffer is applied
+ * anywhere, so there is deliberately no buffered-gas figure), the
+ * boundary margins, and the verdict/Decision. `bundleHash` is SHA-256
+ * over the canonical JSON of every other field. It is a hash, NOT a
+ * signature: it proves the bundle was not altered after generation,
+ * and proves neither authorship nor on-chain state. Anyone can
+ * recompute it; nobody should trust a bundle whose inputs they did
+ * not supply or verify.
+ */
+export function buildProofBundle(outcome) {
+    const { options, result, exitCode } = outcome;
+    const { allowedTargets, allowedSelectors } = effectiveAllowlist(options);
+    const maxReserveWei = options.gasLimit * options.maxFeePerGasWei;
+    const txDataHash = options.txData === undefined
+        ? null
+        : createHash('sha256')
+            .update(Buffer.from(options.txData.slice(2), 'hex'))
+            .digest('hex');
+    const body = {
+        bundleVersion: 1,
+        tool: 'gaspass-preflight',
+        kind: 'preflight-proof-bundle',
+        signed: false,
+        signature: null,
+        hashAlgorithm: 'sha256',
+        hashNote: 'Unsigned hash: proves bundle contents were not altered after ' +
+            'generation; proves neither authorship nor on-chain state.',
+        preflightOnly: true,
+        transactionSent: false,
+        verdict: result.verdict,
+        decisionCode: result.decisionCode,
+        decisionName: result.decisionName,
+        exitCode,
+        gasModel: 'exact: maxReserveWei = gasLimit * maxFeePerGasWei; no buffer applied',
+        bufferApplied: false,
+        input: {
+            gasLimit: options.gasLimit.toString(),
+            maxFeePerGasWei: options.maxFeePerGasWei.toString(),
+            quotaWei: options.quotaWei.toString(),
+            maxGasLimit: options.maxGasLimit.toString(),
+            wallet: options.wallet,
+            target: options.target,
+            selector: options.selector,
+            selectorSource: options.selectorSource,
+            txDataBytes: options.txData === undefined ? null : (options.txData.length - 2) / 2,
+            txDataHash,
+            allowedTargets,
+            allowedSelectors,
+            allowlistSource: allowlistSource(options),
+            authorized: options.authorized ??
+                (options.wallet.toLowerCase() === DEFAULT_WALLET.toLowerCase() ? true : null),
+            paused: options.paused,
+            snapshotAgeSeconds: options.snapshotAgeSeconds.toString(),
+        },
+        maxReserveWei: maxReserveWei.toString(),
+        boundaryMarginWei: (options.quotaWei - maxReserveWei).toString(),
+        gasLimitMargin: (options.maxGasLimit - options.gasLimit).toString(),
+        quotaAfterWei: result.quotaRemainingAfterWei === null
+            ? null
+            : result.quotaRemainingAfterWei.toString(),
+        atQuotaBoundary: result.atQuotaBoundary,
+        checks: result.checks.map((c) => ({ id: c.id, status: c.status })),
+    };
+    const bundleHash = createHash('sha256').update(canonicalJson(body)).digest('hex');
+    return { ...body, bundleHash };
+}
+/** Recompute a bundle's hash; true only if contents are unaltered. */
+export function verifyProofBundle(bundle) {
+    const { bundleHash, ...body } = bundle;
+    return createHash('sha256').update(canonicalJson(body)).digest('hex') === bundleHash;
+}
 export function formatPreflightHuman(outcome) {
     const { options, result, explanation } = outcome;
     const shortfall = result.quotaRemainingAfterWei !== null && result.quotaRemainingAfterWei < 0n
@@ -304,6 +549,13 @@ export function formatPreflightHuman(outcome) {
                 : '') +
             (shortfall !== null ? `  shortfall=${shortfall} wei` : '') +
             (result.atQuotaBoundary ? '  (exact quota edge)' : ''),
+        `Allowlist (${allowlistSource(options)}): targets=[${effectiveAllowlist(options).allowedTargets.join(', ')}]` +
+            ` selectors=[${effectiveAllowlist(options).allowedSelectors.join(', ')}]` +
+            ` call target=${options.target} selector=${options.selector} (${options.selectorSource})`,
+        ...(options.txData === undefined
+            ? []
+            : [`TxData: ${(options.txData.length - 2) / 2} bytes, selector ${options.selector} from calldata`]),
+        `Proof bundle: sha256:${buildProofBundle(outcome).bundleHash} (unsigned hash, not a signature; --proof-bundle for the JSON)`,
         '',
         formatQuotaExplanation(explanation),
     ];
@@ -338,7 +590,15 @@ export function preflightToJson(outcome) {
             selector: options.selector,
             paused: options.paused,
             snapshotAgeSeconds: options.snapshotAgeSeconds.toString(),
+            selectorSource: options.selectorSource,
+            txDataBytes: options.txData === undefined ? null : (options.txData.length - 2) / 2,
+            allowedTargets: effectiveAllowlist(options).allowedTargets,
+            allowedSelectors: effectiveAllowlist(options).allowedSelectors,
+            allowlistSource: allowlistSource(options),
+            authorized: options.authorized ??
+                (options.wallet.toLowerCase() === DEFAULT_WALLET.toLowerCase() ? true : null),
         },
+        proofBundle: buildProofBundle(outcome),
         reserveWei: result.reserveWei.toString(),
         reservePros: formatPros(result.reserveWei),
         quotaAfterWei: result.quotaRemainingAfterWei === null
@@ -410,7 +670,11 @@ export function main(argv, io = {
     }
     try {
         const outcome = runPreflight(options);
-        io.out(options.json ? preflightToJson(outcome) : formatPreflightHuman(outcome));
+        io.out(options.proofBundle
+            ? JSON.stringify(buildProofBundle(outcome), null, 2)
+            : options.json
+                ? preflightToJson(outcome)
+                : formatPreflightHuman(outcome));
         return outcome.exitCode;
     }
     catch (error) {

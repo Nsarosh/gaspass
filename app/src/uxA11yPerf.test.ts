@@ -182,6 +182,27 @@ check('preconnect meta is stamped before the bootstrap script runs',
   viteConfig.includes('html.replace(') &&
   viteConfig.includes('gaspass-data-source-default" content="${defaultDataSource}"'));
 
+/* ---- dated static proof snapshot (no JS / no RPC baseline) ---- */
+check('static snapshot is dated and labelled not-live, present-day UNKNOWN',
+  indexHtml.includes('Static proof snapshot, recorded baseline, not live') &&
+  indexHtml.includes('Snapshot dated <strong>2026-12-14</strong>') &&
+  indexHtml.includes('recorded baseline, not live state') &&
+  indexHtml.includes('UNKNOWN</strong> without a fresh chain read'));
+check('static snapshot pins sponsor, 205 PROS lock and post-proof balance',
+  indexHtml.includes('0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3') &&
+  indexHtml.includes('205 PROS locked') &&
+  indexHtml.includes('204.999772581 PROS'));
+check('static snapshot pins boundary/control txs with status and 0 wei delta',
+  indexHtml.includes('0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992') &&
+  indexHtml.includes('0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af') &&
+  indexHtml.includes('receipt status 0') &&
+  indexHtml.includes('receipt status 1'));
+check('static snapshot sits inside #root so React replaces it on load',
+  indexHtml.indexOf('id="root"') < indexHtml.indexOf('static proof snapshot') &&
+  indexHtml.indexOf('</section>') < indexHtml.indexOf('<noscript>'));
+check('noscript explains the snapshot instead of a blank shell',
+  indexHtml.includes('dated static proof snapshot above is the verified baseline'));
+
 /* ---- audit coverage locks ---- */
 check('a11y audit covers the 320px reflow width',
   audit.includes("name: 'mobile320', width: 320"));

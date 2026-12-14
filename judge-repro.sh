@@ -188,6 +188,17 @@ run_evidence_parity() {
   parity_case 'gasLimit 300,001 over cap' 2 \
     'Verdict: reject  Decision 8 (GasLimitTooHigh)' \
     --gas-limit 300001 --fee-gwei 1 --quota-pros 0.02 || ok=1
+  # Real allowlist: changing the target without allowlisting it must
+  # reject (recorded-evidence default list), never assumed-pass.
+  parity_case 'unlisted target rejects (real allowlist)' 2 \
+    'Allowlist (recorded-evidence-default)' \
+    --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02 \
+    --target 0x000000000000000000000000000000000000dEaD || ok=1
+  parity_case 'tx-data run(0) + proof bundle (exact model, unsigned hash)' 0 \
+    '"boundaryMarginWei": "19850000000000000"' \
+    --gas-limit 150000 --fee-gwei 1 --quota-pros 0.02 \
+    --tx-data 0xa444f5e90000000000000000000000000000000000000000000000000000000000000000 \
+    --proof-bundle || ok=1
   return "$ok"
 }
 

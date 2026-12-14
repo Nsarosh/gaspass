@@ -8,13 +8,16 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
+  buildProofBundle,
   formatPreflightHuman,
   formatPros,
   main,
   parseDecimalScaled,
   parsePreflightArgs,
+  parseTxData,
   preflightToJson,
   runPreflight,
+  verifyProofBundle,
 } from '../examples/preflight-cli.js';
 
 const NOW = 1_800_000_000n;
@@ -217,5 +220,164 @@ describe('preflight CLI output', () => {
     expect(
       main(['--gas-limit', '1', '--fee-gwei', '1', '--quota-pros', '1', '--wallet', 'not-an-address'], sink),
     ).toBe(1);
+  });
+});
+
+describe('preflight CLI real allowlist (no assumed pass)', () => {
+  const base = ['--gas-limit', '150000', '--fee-gwei', '1', '--quota-pros', '0.02'];
+  const DEAD = '0x000000000000000000000000000000000000dEaD';
+
+  it('changing --target without allowlisting it rejects (evidence default list)', () => {
+    const o = run([...base, '--target', DEAD]);
+    expect(o.result.verdict).toBe('reject');
+    expect(o.exitCode).toBe(2);
+    expect(o.result.checks.find((c) => c.id === 'target-allowlist')?.status).toBe('fail');
+    expect(formatPreflightHuman(o)).toContain('Allowlist (recorded-evidence-default)');
+  });
+
+  it('caller-supplied --allow-target/--allow-selector replace the defaults', () => {
+    const o = run([
+      ...base, '--target', DEAD, '--selector', '0xdeadbeef',
+      '--allow-target', DEAD, '--allow-selector', '0xdeadbeef',
+    ]);
+    expect(o.result.verdict).toBe('accept');
+    expect(o.result.decisionCode).toBe(0);
+    expect(formatPreflightHuman(o)).toContain('Allowlist (caller-supplied)');
+    // The recorded ReferenceApp is no longer allowlisted once replaced.
+    const replaced = run([...base, '--allow-target', DEAD]);
+    expect(replaced.result.verdict).toBe('reject');
+  });
+
+  it('repeatable allowlist flags dedupe and accept --flag=value', () => {
+    const o = parsePreflightArgs([
+      ...base, `--allow-target=${DEAD}`, '--allow-target', DEAD.toLowerCase(),
+      '--allow-selector=0xA444F5E9',
+    ]);
+    expect(o.allowedTargets).toEqual([DEAD]);
+    expect(o.allowedSelectors).toEqual(['0xa444f5e9']);
+  });
+
+  it('malformed allowlist entries are usage errors, never passes', () => {
+    expect(() => parsePreflightArgs([...base, '--allow-target', 'not-an-address'])).toThrow(
+      'expects a 0x address',
+    );
+    expect(() => parsePreflightArgs([...base, '--allow-selector', '0x1234'])).toThrow(
+      '4-byte selector',
+    );
+    expect(() => parsePreflightArgs([...base, '--target', '0x123'])).toThrow('0x address');
+  });
+
+  it('non-evidence wallet is unknown (limited) until authorization is stated', () => {
+    const unknown = run([...base, '--wallet', DEAD]);
+    expect(unknown.result.verdict).toBe('limited');
+    expect(unknown.exitCode).toBe(3);
+    expect(run([...base, '--wallet', DEAD, '--authorized']).result.verdict).toBe('accept');
+    const denied = run([...base, '--wallet', DEAD, '--unauthorized']);
+    expect(denied.result.verdict).toBe('reject');
+    expect(() => parsePreflightArgs([...base, '--authorized', '--unauthorized'])).toThrow(
+      'conflict',
+    );
+  });
+});
+
+describe('preflight CLI --tx-data parsing', () => {
+  const base = ['--gas-limit', '150000', '--fee-gwei', '1', '--quota-pros', '0.02'];
+  const RUN0 =
+    '0xa444f5e90000000000000000000000000000000000000000000000000000000000000000';
+  const RUN1 =
+    '0xa444f5e90000000000000000000000000000000000000000000000000000000000000001';
+
+  it('derives the selector from calldata (run(0) and run(1) both parse)', () => {
+    for (const data of [RUN0, RUN1]) {
+      const o = run([...base, '--tx-data', data]);
+      expect(o.options.selector).toBe('0xa444f5e9');
+      expect(o.options.selectorSource).toBe('tx-data');
+      expect(o.result.verdict).toBe('accept');
+    }
+    expect(parseTxData('0xA444F5E9')).toBe('0xa444f5e9');
+  });
+
+  it('calldata selector is allowlist-checked like any other selector', () => {
+    const o = run([...base, '--tx-data', '0xdeadbeef00000000']);
+    expect(o.options.selector).toBe('0xdeadbeef');
+    expect(o.result.verdict).toBe('reject');
+    const allowed = run([...base, '--tx-data', '0xdeadbeef00000000', '--allow-selector', '0xdeadbeef']);
+    expect(allowed.result.verdict).toBe('accept');
+  });
+
+  it('rejects short, odd-length, non-hex and oversized calldata', () => {
+    expect(() => parseTxData('0x')).toThrow('even-length');
+    expect(() => parseTxData('0xa444f5')).toThrow('at least 4 bytes');
+    expect(() => parseTxData('0xa444f5e')).toThrow('even-length');
+    expect(() => parseTxData('a444f5e9')).toThrow('even-length');
+    expect(() => parseTxData(`0x${'ab'.repeat(32_769)}`)).toThrow('over the');
+  });
+
+  it('--selector disagreeing with --tx-data is a usage error', () => {
+    expect(() =>
+      parsePreflightArgs([...base, '--tx-data', RUN0, '--selector', '0xdeadbeef']),
+    ).toThrow('disagrees with --tx-data selector');
+    expect(
+      parsePreflightArgs([...base, '--tx-data', RUN0, '--selector', '0xa444f5e9']).selector,
+    ).toBe('0xa444f5e9');
+  });
+});
+
+describe('preflight CLI hash proof bundle', () => {
+  const base = ['--gas-limit', '150000', '--fee-gwei', '1', '--quota-pros', '0.02'];
+
+  it('carries decisionCode, exact maxReserveWei and boundaryMarginWei, no buffer', () => {
+    const bundle = buildProofBundle(run(base));
+    expect(bundle['decisionCode']).toBe(0);
+    expect(bundle['maxReserveWei']).toBe('150000000000000');
+    expect(bundle['boundaryMarginWei']).toBe('19850000000000000');
+    expect(bundle['gasLimitMargin']).toBe('150000');
+    expect(bundle['bufferApplied']).toBe(false);
+    expect(String(bundle['gasModel'])).toContain('no buffer applied');
+    expect(bundle).not.toHaveProperty('bufferedGasLimit');
+    expect(bundle['signed']).toBe(false);
+    expect(bundle['signature']).toBeNull();
+    expect(bundle['hashAlgorithm']).toBe('sha256');
+    expect(bundle['transactionSent']).toBe(false);
+  });
+
+  it('hash verifies, is deterministic, and tampering breaks it', () => {
+    const a = buildProofBundle(run(base));
+    const b = buildProofBundle(run(base));
+    expect(a.bundleHash).toBe(b.bundleHash);
+    expect(a.bundleHash).toMatch(/^[0-9a-f]{64}$/);
+    expect(verifyProofBundle(a)).toBe(true);
+    expect(verifyProofBundle({ ...a, decisionCode: 9 })).toBe(false);
+    expect(verifyProofBundle({ ...a, boundaryMarginWei: '0' })).toBe(false);
+  });
+
+  it('over-edge bundle records Decision 9 and the negative margin exactly', () => {
+    const bundle = buildProofBundle(
+      run([
+        '--gas-limit', '100000', '--max-fee-per-gas-wei', '200000000001',
+        '--quota-pros', '0.02',
+      ]),
+    );
+    expect(bundle['decisionCode']).toBe(9);
+    expect(bundle['maxReserveWei']).toBe('20000000000100000');
+    expect(bundle['boundaryMarginWei']).toBe('-100000');
+    expect(verifyProofBundle(bundle)).toBe(true);
+  });
+
+  it('--json embeds the bundle; --proof-bundle prints only the bundle', () => {
+    const parsed = JSON.parse(preflightToJson(run([...base, '--json']))) as Record<string, unknown>;
+    const embedded = parsed['proofBundle'] as Record<string, unknown>;
+    expect(embedded['decisionCode']).toBe(0);
+    expect(typeof embedded['bundleHash']).toBe('string');
+
+    let printed = '';
+    const code = main([...base, '--proof-bundle'], {
+      out: (t: string) => { printed = t; },
+      err: (_t: string) => {},
+    });
+    expect(code).toBe(0);
+    const only = JSON.parse(printed) as Record<string, unknown>;
+    expect(only['kind']).toBe('preflight-proof-bundle');
+    expect(only).not.toHaveProperty('explanation');
   });
 });

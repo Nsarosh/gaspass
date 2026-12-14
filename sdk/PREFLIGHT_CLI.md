@@ -8,9 +8,16 @@ boundary rejects it and what fixes it?
 > **Preflight only — no transaction sent.** No network, no wallet, no
 > signing, no secrets, no quota consumed, no chain state read. The
 > snapshot is exactly what you pass on the command line (source
-> `manual`); the CLI assumes the wallet is authorized and the
-> target/selector are allowlisted, and that the sponsor is not paused
-> unless `--paused` is given. It predicts sponsor approval against
+> `manual`). The target/selector allowlist is a **real check, never
+> an assumed pass**: `--allow-target` / `--allow-selector`
+> (repeatable) supply the allowlist and replace the recorded-evidence
+> default (ReferenceApp + `run(uint256)`), which is labelled
+> `recorded-evidence-default` in every output — so changing
+> `--target`/`--selector` without allowlisting the new value rejects.
+> Wallet authorization defaults only for the recorded evidence
+> wallet; any other wallet is `unknown` (limited) until
+> `--authorized`/`--unauthorized` is given. The sponsor is modelled
+> not paused unless `--paused` is given. It predicts sponsor approval against
 > those supplied values — it does not prove they are current. Model a
 > stale snapshot with `--snapshot-age-seconds`: past 60 s an otherwise
 > accepting verdict is downgraded to `limited`, never silently passed.
@@ -42,7 +49,11 @@ npm --prefix sdk run preflight -- --help
 | `--quota-pros <PROS>` | Remaining quota in PROS, up to 18 decimals. |
 | `--quota-wei <wei>` | Same, in wei (give exactly one quota flag). |
 | `--max-gas-limit <gas>` | Per-tx gas cap (default 300000). |
-| `--wallet` / `--target` / `--selector` | Snapshot labels (evidence defaults). |
+| `--wallet` / `--target` / `--selector` | Snapshot values (recorded-evidence defaults). Target/selector are checked against the allowlist, never assumed allowlisted. |
+| `--tx-data <0x-calldata>` | Real calldata; selector = first 4 bytes. Must agree with `--selector` when both given; short/odd/oversized (>32 KiB) data is a usage error. |
+| `--allow-target <addr>` / `--allow-selector <0x…>` | Allowlist entries, repeatable. When given, they **replace** the recorded-evidence default list. |
+| `--authorized` / `--unauthorized` | Wallet authorization (default: evidence wallet authorized, others unknown → `limited`). |
+| `--proof-bundle` | Print only the hash-sealed proof bundle JSON (below). |
 | `--paused` | Model a paused sponsor. |
 | `--snapshot-age-seconds <n>` | Age of the supplied snapshot; > 60 → `limited`. |
 | `--json` | Machine-readable output; bigints as strings, `transactionSent: false`. |
@@ -85,6 +96,8 @@ Input: gasLimit=150000 maxFeePerGas=1000000000 wei quota=20000000000000000 wei (
 Reserve: 150000000000000 wei (0.00015 PROS) = gasLimit x maxFeePerGas (Pharos charges by declared gas_limit)
 Verdict: accept  Decision 0 (Approved)
 Quota after: 19850000000000000 wei (0.01985 PROS)
+Allowlist (recorded-evidence-default): targets=[0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983] selectors=[0xa444f5e9] call target=0x8C8bd92385A2945b1C9Dc3e6E33b4b24E09c0983 selector=0xa444f5e9 (recorded-evidence-default)
+Proof bundle: sha256:7b4be35ebb9f0a696adef324ce4343a96a639c75f154f5315f4821cb14caed12 (unsigned hash, not a signature; --proof-bundle for the JSON)
 
 Simulation: would be accepted — no transaction sent
 Outcome: accepted (confidence: derived)
@@ -147,6 +160,34 @@ boundaries and provenance):
 }
 ```
 
+`--json` also embeds the proof bundle (next section) and the
+effective allowlist with its provenance (`allowlistSource`).
+
+## Hash proof bundle
+
+```bash
+npm --prefix sdk run preflight -- --gas-limit 150000 --fee-gwei 1 \
+  --quota-pros 0.02 \
+  --tx-data 0xa444f5e90000000000000000000000000000000000000000000000000000000000000000 \
+  --proof-bundle
+# exit code 0
+```
+
+The bundle is a self-contained JSON record of one preflight decision:
+the exact inputs (including calldata byte length + SHA-256 and the
+effective allowlist with provenance), `verdict`, `decisionCode`,
+`maxReserveWei` under the **exact model**
+(`maxReserveWei = gasLimit × maxFeePerGasWei`, `bufferApplied: false`
+— there is deliberately no buffered-gas figure),
+`boundaryMarginWei` (`quotaWei − maxReserveWei`, signed),
+`gasLimitMargin`, per-check statuses, and `bundleHash`: SHA-256 over
+the canonical JSON of every other field, recomputable by anyone
+(`verifyProofBundle` in the CLI source). It is a **hash, not a
+signature** (`signed: false`, `signature: null`): it proves the
+bundle was not altered after generation, and proves neither
+authorship nor on-chain state. A bundle whose inputs you did not
+supply or verify proves nothing about the chain.
+
 ## Limits
 
 - The CLI evaluates the snapshot **you** supply. For a live decision,
@@ -160,4 +201,10 @@ boundaries and provenance):
 - GasPass-policy-only boundaries (daily/window caps, sponsor budget,
   expiry) are available through `simulatePolicy` directly
   (`sdk/SIMULATION.md`); this demo CLI covers the recorded
-  ChallengeSponsor gas/quota boundaries plus paused/stale.
+  ChallengeSponsor gas/quota boundaries plus allowlist, authorization,
+  paused and stale.
+- The recorded-evidence default allowlist describes the recorded
+  ChallengeSponsor snapshot, not your sponsor: pass
+  `--allow-target`/`--allow-selector` with your real lists (the output
+  labels which source was used, so a default-list verdict can never
+  masquerade as a caller-supplied one).
