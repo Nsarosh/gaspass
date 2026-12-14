@@ -740,8 +740,8 @@ export function formatSponsorRiskAssessment(a: SponsorRiskAssessment): string {
 /*   — the defender failure-rate read is failures/second truncated    */
 /*   to an integer and is NOT turned into a percentage.               */
 /* - settlement integrity is judged from Settled reservation records  */
-/*   when a reservation source exists (demo today; live returns       */
-/*   unavailable — no reservation contract/indexer), using the exact  */
+/*   when a reservation source exists (demo rows, or the live         */
+/*   bounded-window reservation read), using the exact                */
 /*   contract identities. The aggregate I1 deposit residue is shown   */
 /*   as corroboration only and is NEVER converted into per-op counts. */
 /* - demo reads are labelled demo and get no freshness claim: sample  */
@@ -885,7 +885,7 @@ export function sponsorRiskFromReads(reads: SponsorRiskReads): SponsorRiskAssess
   } else if (reads.reservations == null) {
     enrich(
       'settlement-integrity',
-      'No reservation source was read for this policy (live: no reservation contract/indexer), and no I1 aggregate was supplied.',
+      'No reservation source was read for this policy (unavailable or unread), and no I1 aggregate was supplied.',
     );
   }
   if (reads.failureRate != null) {
