@@ -14,6 +14,7 @@ import {
 import type { AdapterError } from '../adapter';
 import type { Provenance, ProvenanceKind } from '../trust';
 import { ProvenanceLine, SourceTag } from './TrustStatus';
+import { lockBodyScroll } from '../scrollLock';
 
 export type { Provenance, ProvenanceKind } from '../trust';
 export { ProvenanceLine, SourceTag } from './TrustStatus';
@@ -338,6 +339,8 @@ export function ConfirmDialog({
   confirmDisabledRef.current = confirmDisabled;
   useEffect(() => {
     if (!open) return;
+    // aria-modal: the background must not scroll behind the dialog.
+    const unlockScroll = lockBodyScroll();
     // N20: remember the trigger and return focus to it on close; trap Tab
     // inside the dialog while it is open.
     const previouslyFocused = document.activeElement as HTMLElement | null;
@@ -370,6 +373,7 @@ export function ConfirmDialog({
     window.addEventListener('keydown', onKey);
     return () => {
       window.removeEventListener('keydown', onKey);
+      unlockScroll();
       previouslyFocused?.focus?.();
     };
   }, [open]);

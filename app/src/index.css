@@ -4845,3 +4845,33 @@ table.data .badge.premium-status{white-space:normal;text-align:center;line-heigh
   .chart-scroll>svg{min-width:0}
   .chart-scroll-hint{display:none}
 }
+
+/* ---------- bughunt-s3 console/mobile/keyboard fixes (2026-12-14) ----------
+   Measured on the built app (headless Chromium, demo):
+   1. Status/overflow popovers anchored right:0 to their topnav cluster
+      rendered off-screen left at <=~900px (390px: status x=-152,
+      overflow x=-84; 800px: status x=-113) because the clusters sit
+      left-of-centre once the search field hides. Below 1100px the
+      popovers become a viewport sheet under the topnav instead.
+   2. The <=760px 44px touch-target block (improve2/uiux-s3) is
+      overridden by later density rules (.btn.sm 32px, .btn.icon 36px,
+      .segmented button 30px, .nav-section 36px, .status-pill 34px),
+      so mobile targets measured 32-36px. Re-asserted here, last.
+   3. Toasts (bottom:18px) overlapped the mobile bottom nav
+      (toast y=758..826 vs nav y=783 at 390x844). */
+@media (max-width: 1100px) {
+  .menu-pop.status-pop, .menu-pop.overflow-pop {
+    position: fixed; top: calc(var(--topnav-h) + 8px);
+    left: 12px; right: 12px; width: auto;
+    max-height: calc(100dvh - var(--topnav-h) - 24px);
+  }
+}
+@media (max-width: 760px) {
+  .btn, .btn.sm { min-height: 44px; }
+  .btn.icon { min-width: 44px; min-height: 44px; }
+  .status-pill { min-height: 44px; }
+  .nav-section { min-height: 44px; }
+  .segmented button, .theme-segmented button { min-height: 44px; }
+  .tab { min-height: 44px; }
+  .toasts { bottom: calc(76px + env(safe-area-inset-bottom)); }
+}

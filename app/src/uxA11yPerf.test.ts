@@ -226,6 +226,31 @@ check('nav item metrics leave room for long labels (13px, 34px row)',
 check('loading skeleton carries the route h1 (no heading-less first paint)',
   app.includes('className="sr-only">{ROUTE_TITLES[route].title}</h1>'));
 
+/* ---- bughunt-s3 console/mobile/keyboard regressions (2026-12-14) ---- */
+const scrollLock = read('./scrollLock.ts');
+const shortcutsDialog = read('./components/ShortcutsDialog.tsx');
+check('status/overflow popovers become a viewport sheet below 1100px (were off-screen left)',
+  css.includes('@media (max-width: 1100px)') &&
+  css.includes('.menu-pop.status-pop, .menu-pop.overflow-pop') &&
+  css.includes('position: fixed; top: calc(var(--topnav-h) + 8px)'));
+check('mobile 44px touch targets re-asserted after later density rules',
+  css.lastIndexOf('.btn.icon { min-width: 44px; min-height: 44px; }') > css.lastIndexOf('.btn.icon{min-width:36px') &&
+  css.includes('.status-pill { min-height: 44px; }') &&
+  css.includes('.nav-section { min-height: 44px; }'));
+check('mobile toasts clear the bottom nav',
+  css.includes('.toasts { bottom: calc(76px + env(safe-area-inset-bottom)); }'));
+check('scroll lock is reference-counted and restores prior overflow',
+  scrollLock.includes('lockCount') &&
+  scrollLock.includes("document.body.style.overflow = 'hidden'") &&
+  scrollLock.includes('previousOverflow'));
+check('drawer, shortcuts dialog and confirm dialog lock background scroll',
+  layout.includes('lockBodyScroll()') &&
+  shortcutsDialog.includes('lockBodyScroll()') &&
+  ui.includes('lockBodyScroll()'));
+check('mobile search Escape hands focus to the toggle, not the hiding field',
+  layout.includes('mobileSearchBtnRef.current?.focus()') &&
+  layout.includes("aria-label={mobileSearchOpen ? 'Close global search' : 'Open global search'}"));
+
 console.log(`uxA11yPerf: ${passed} passed, ${failed} failed`);
 for (const f of failures) console.log(f);
 // Throw (not process.exit): the app has no @types/node — suite convention.

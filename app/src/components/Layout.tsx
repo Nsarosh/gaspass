@@ -40,6 +40,7 @@ import { Icon, useToast, type IconName } from './ui';
 import { matchShortcut, paletteActionMatches } from '../shortcuts';
 import { GUIDE_SHOW_EVENT, JUDGE_GUIDE_EVENT, JUDGE_GUIDE_STORAGE_KEY, type JudgeGuideRequest } from '../onboarding';
 import { ShortcutsDialog } from './ShortcutsDialog';
+import { lockBodyScroll } from '../scrollLock';
 import gaspassLogo from '../assets/gaspass-logo.png';
 
 export type RouteId =
@@ -351,6 +352,7 @@ export function Layout({
   const [searchActive, setSearchActive] = useState(0);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
+  const mobileSearchBtnRef = useRef<HTMLButtonElement>(null);
   // Collapsible nav groups (spec §5.2): persisted once the reader
   // toggles a group; before that, <=1100px starts with only the
   // active group expanded so the rail fits short viewports. The
@@ -401,6 +403,12 @@ export function Layout({
     return () => mq.removeEventListener('change', onChange);
   }, []);
   const drawerModal = mobileOpen && isMobileViewport;
+  // Modal drawer = background must not scroll either (inert stops
+  // focus/AT, not wheel/touch): lock body scroll while it is modal.
+  useEffect(() => {
+    if (!drawerModal) return undefined;
+    return lockBodyScroll();
+  }, [drawerModal]);
   // Closing the drawer (scrim, Escape, close button, nav choice)
   // must not strand focus on <body> or inside the now-hidden drawer:
   // return it to the bottom-bar More button after the inert/visibility change
@@ -641,10 +649,15 @@ export function Layout({
           // Focus may sit outside the input (e.g. after clicking the
           // results panel), where the input's own Escape handler
           // never fires — close the popup globally and return focus
-          // to the search field instead of leaving it stranded.
+          // instead of leaving it stranded. On mobile the field is
+          // about to hide, so focus goes to its toggle button:
+          // focusing the hiding field fired its onFocus, which
+          // reopened the popup (and its full-screen click overlay)
+          // while focus itself dropped to <body> (bughunt-s3).
           setSearchOpen(false);
           setMobileSearchOpen(false);
-          searchRef.current?.focus();
+          if (mobileSearchOpen) mobileSearchBtnRef.current?.focus();
+          else searchRef.current?.focus();
         } else if (mobileOpen) {
           onCloseMobile();
           moreButtonRef.current?.focus();
@@ -689,7 +702,7 @@ export function Layout({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [menu, mobileOpen, onCloseMobile, helpOpen, onNavigate, searchOpen]);
+  }, [menu, mobileOpen, onCloseMobile, helpOpen, onNavigate, searchOpen, mobileSearchOpen]);
 
   // Mobile drawer: move focus inside on open (Escape already returns
   // it to the bottom-bar More button); Tab is trapped while open.
@@ -871,8 +884,9 @@ export function Layout({
           {/* Global search */}
           <button
             type="button"
+            ref={mobileSearchBtnRef}
             className="btn icon ghost mobile-search-btn"
-            aria-label="Open global search"
+            aria-label={mobileSearchOpen ? 'Close global search' : 'Open global search'}
             aria-expanded={mobileSearchOpen}
             onClick={() => {
               // Toggling closed must close the popup too — reopening
@@ -941,10 +955,23 @@ export function Layout({
                   // stale highlighted result the user dismissed.
                   if (searchOpen) runSearchIndex(Math.min(searchActive, flatResults.length - 1));
                 } else if (e.key === 'Escape') {
-                  // Close the popup, keep focus in the field (never
-                  // drop keyboard focus to <body>).
+                  // Close the popup, never drop keyboard focus to
+                  // <body>. Desktop: focus stays in the field.
+                  // Mobile: the field hides with the popup, so hand
+                  // focus to its toggle button — and stop the event
+                  // reaching the global Escape handler, whose refocus
+                  // of the hiding field reopened the popup via
+                  // onFocus and stranded focus on <body> (bughunt-s3).
+                  // preventDefault too: Escape in a type=search field
+                  // natively clears it and fires change, whose handler
+                  // reopened the popup (aria-expanded stayed true).
+                  e.preventDefault();
+                  e.stopPropagation();
                   setSearchOpen(false);
-                  setMobileSearchOpen(false);
+                  if (mobileSearchOpen) {
+                    setMobileSearchOpen(false);
+                    mobileSearchBtnRef.current?.focus();
+                  }
                 }
               }}
             />
