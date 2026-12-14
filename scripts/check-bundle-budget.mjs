@@ -74,17 +74,18 @@
  * additive on merge. Stylesheet 33,500 -> 36,000, initial
  * 160,000 -> 162,500.
  *
- * Stylesheet raised 2026-12-14 (v3full S2 page layer, measured
- * stylesheet 38,868 B, initial 168,724 B gzip): navy/blue/orange
- * tokens + cards/tables/charts/badges/page-head consistency across
- * all 17 routes. Stylesheet 38,500 -> 39,200; initial unchanged.
- *
  * Budgets raised 2026-12-14 (owner-approved v3 light editorial navy
  * hero + new logo, measured index 60,649 B, stylesheet 37,438 B,
  * initial 167,256 B gzip): hero component/CSS on the eager Overview
  * path so first paint carries the funded Track 1 story; wordmark is
  * a separate cached asset. Index 59,000 -> 61,500, stylesheet
  * 36,000 -> 38,500, initial 164,000 -> 169,000.
+ *
+ * Stylesheet raised 2026-12-14 (v3full S2 page layer, measured
+ * stylesheet 38,868 B, initial 168,724 B gzip): navy/blue/orange
+ * tokens + cards/tables/charts/badges/page-head consistency across
+ * all 17 routes. Stylesheet 38,500 -> 39,200; initial unchanged.
+ *
  * Budgets raised 2026-12-14 (website polish + functional bughunt,
  * measured stylesheet 39,912 B, initial 170,448 B gzip): the polish
  * layout/diagram layer had already taken the stylesheet over its
