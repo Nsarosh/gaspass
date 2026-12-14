@@ -432,13 +432,16 @@ jobs:
           if-no-files-found: ignore
 
   report-only:
-    # Report-only signals (fixall S3): coverage, deeper fuzz, Slither,
-    # and an early EIP-170 size alarm. Every step is continue-on-error
+    # Report-only signals (fixall S3): coverage, deeper fuzz, and an
+    # early EIP-170 size alarm. Slither is named in the job label only
+    # as SKIPPED: it is not pinned/installed, so in practice the step
+    # reports a skip (local Slither 0.11.6 run: docs/STATIC_ANALYSIS_REPORT.md).
+    # Every step is continue-on-error
     # and the job itself never gates merges — the exact-green Foundry
     # job above remains the gate. Findings land in the step summary /
     # log for triage; promoting any of these to a gate is a separate
     # reviewed change (baselines first, then enforce).
-    name: Report-only (coverage / fuzz / slither / size alarm)
+    name: Report-only (coverage / fuzz / size alarm; Slither SKIPPED - not pinned)
     runs-on: ubuntu-latest
     timeout-minutes: 45
     continue-on-error: true
@@ -495,10 +498,11 @@ jobs:
       # SHA pin for the action / package), so this step runs it only
       # if already present and otherwise reports the skip plainly —
       # never an unpinned install in CI.
-      - name: Slither (report-only, if available)
+      - name: Slither (report-only, SKIPPED unless preinstalled - not pinned, never gates)
         continue-on-error: true
         run: |
           if command -v slither >/dev/null 2>&1; then
+            echo "## Slither (report-only): preinstalled binary found, running unpinned (never gates)" >> "$GITHUB_STEP_SUMMARY"
             slither contracts --exclude-dependencies 2>&1 | tail -n 80 || true
           else
             echo "Slither not installed in this runner — skipped (report-only). Pin a reviewed slither-analyzer version before enabling."
