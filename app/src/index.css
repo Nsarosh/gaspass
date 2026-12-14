@@ -2163,7 +2163,7 @@ h1{font-size:22px;letter-spacing:-.02em;font-weight:600}
 .btn.primary:hover{background:var(--text-secondary);border-color:var(--text-secondary)}
 @media(max-width:760px){.main{padding:14px 16px 40px}.topnav{padding:0 14px}.env-cell{padding:7px 10px 8px 0}}
 
-/* ============================================================
+/* =====================================================}
    Premium2 S1 — typography hierarchy, design system, shell.
    Audit of docs/screenshots/premium-craft: hierarchy was flat
    (page title, section titles and card titles within ~4px and
@@ -2524,7 +2524,7 @@ td.num .dv-share{margin-left:auto;max-width:120px}
 .table-scroll,.table-wrap{overscroll-behavior:contain}
 td.num,th.num{white-space:nowrap}
 
-/* ============================================================
+/* =====================================================}
    Modern S2 — shell, status strip, Overview, tokens in use.
    Owner verdict on the exchange pass: cheap. S1 research: the
    fix is subtraction + hierarchy, not decoration. One frost
@@ -3501,7 +3501,7 @@ main:has(.route-screen) .query-bar .input:focus{
 :is(.route-screen,.premium-proof) .metric-grid,
 :is(.route-screen,.premium-proof) .kv-grid{padding:0}
 
-/* ============================================================
+/* =====================================================}
    Cinematic editorial layer (S1 — global design system + shell)
    ------------------------------------------------------------
    Aesthetic adapted from the supplied reference (dark editorial,
@@ -4795,4 +4795,53 @@ table.data .badge.premium-status{white-space:normal;text-align:center;line-heigh
      without breaking the label mid-word; stack them. */
   .metric-top{flex-direction:column;align-items:flex-start;gap:6px}
   .metric-label{overflow-wrap:normal}
+}
+
+/* Diagram/chart readability polish (polish-s2, 2026-12-14).
+   Tokens only, royal blue + white. Goal: a judge reads every chart
+   at a glance and on a phone — bigger legends/swatches, thicker
+   honest marks, and wide SVG charts scroll sideways on narrow
+   screens instead of shrinking axis text below legibility.
+   No data, colour meaning, or LIVE/HISTORICAL labelling changes. */
+.chart-scroll{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.chart-scroll>svg{display:block}
+.chart-scroll-hint{display:none;margin:4px 0 0;font-size:12px;color:var(--text-muted)}
+@media(max-width:700px){
+  .chart-scroll>svg{min-width:540px}
+  .chart-scroll-hint{display:block}
+}
+.chart-axis-caption{margin:0 0 6px;font-size:12.5px;color:var(--text-secondary)}
+.main .chart-legend{gap:8px 18px;font-size:13px;line-height:1.45}
+.main .chart-legend i{width:12px;height:12px;border-radius:3px;margin-right:7px;vertical-align:-1px}
+.main .dv-legend{gap:6px 18px;font-size:12.5px;line-height:1.45}
+.main .dv-legend i{width:11px;height:11px;border-radius:3px}
+.main .dv-strip{height:10px;border-radius:5px}
+.main .dv-strip-lg{height:14px;border-radius:7px}
+.main .dv-strip-row{height:8px;border-radius:4px;margin-top:7px;max-width:260px}
+.main .dv-limit{height:10px;border-radius:5px}
+.main .dv-share{height:5px;border-radius:3px;margin-top:6px}
+.main .dv-tick{width:24px;height:7px;border-radius:3px}
+.main .dv-tick.na{height:5px}
+.main .dist-bar{border-radius:6px}
+.main .heatmap-cell{font-size:13px;font-weight:600}
+.main .heatmap-bucket-n{font-size:11px;color:var(--text-secondary)}
+@media(max-width:560px){
+  .main .heatmap-cell{min-height:24px;font-size:12px}
+  .main .heatmap-bucket-n{font-size:10px}
+  .main .dv-tick{width:18px}
+}
+.main .flow-step .flow-label{font-size:11.5px}
+.main .flow-step .flow-value{font-size:14px;line-height:1.4}
+.main .tq-bar-value{font-size:12.5px}
+.main .tq-bar-label{font-size:12.5px;font-weight:600;color:var(--text-secondary)}
+.main .tq-bar-none{font-size:20px;font-weight:700;color:var(--danger)}
+.main .progress{height:10px;border-radius:5px}
+@media(forced-colors:active){
+  .chart-scroll-hint{color:CanvasText}
+  .main .dv-strip,.main .dv-limit,.main .dist-bar{border:1px solid CanvasText}
+}
+@media print{
+  .chart-scroll{overflow:visible}
+  .chart-scroll>svg{min-width:0}
+  .chart-scroll-hint{display:none}
 }

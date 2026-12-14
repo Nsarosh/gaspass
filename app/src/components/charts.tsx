@@ -30,6 +30,27 @@ export function formatChartNumber(value: number): string {
 }
 
 /** Provenance footer under a chart (source kind + detail/age/reason). */
+/** Polish-S2: wide SVG charts keep readable label size on phones by
+ *  scrolling sideways inside their card instead of shrinking 11px
+ *  axis text to ~6px. Desktop layout is unchanged (see .chart-scroll
+ *  in index.css); the hint line only appears on narrow screens. */
+export function ChartScroll({ children }: { children: ReactNode }) {
+  return (
+    <>
+      <div className="chart-scroll">{children}</div>
+      <p className="chart-scroll-hint" aria-hidden="true">Scroll sideways to read every label →</p>
+    </>
+  );
+}
+
+/** Halo so axis tick labels stay readable over gridlines/bars. */
+export const axisHalo = {
+  paintOrder: 'stroke',
+  stroke: 'var(--surface)',
+  strokeWidth: 3,
+  strokeLinejoin: 'round',
+} as const;
+
 export function ChartProvenance({ provenance }: { provenance?: Provenance }) {
   if (!provenance) return null;
   return <ProvenanceLine provenance={provenance} />;
@@ -66,10 +87,16 @@ export function BudgetDonut({
       <text x="74" y="70" textAnchor="middle" fill="var(--text)" fontSize="21" fontWeight="650" fontFamily="inherit">
         {unlimited ? '∞' : `${pct.toFixed(0)}%`}
       </text>
-      <text x="74" y="90" textAnchor="middle" fill="var(--text-muted)" fontSize="11" fontFamily="inherit">
+      <text x="74" y="90" textAnchor="middle" fill="var(--text-muted)" fontSize="11.5" fontFamily="inherit">
         {unlimited ? 'unlimited' : 'spent'}
       </text>
     </svg>
+    {!unlimited && total > 0n ? (
+      <div className="chart-legend" style={{ justifyContent: 'center', marginTop: 4 }}>
+        <span><i style={{ background: pct > 90 ? 'var(--danger)' : pct > 70 ? 'var(--chart-sky)' : 'var(--chart-blue)' }} />Spent {pct.toFixed(1)}%</span>
+        <span><i style={{ background: 'var(--chart-track)' }} />Remaining {(100 - pct).toFixed(1)}%</span>
+      </div>
+    ) : null}
     <ChartProvenance provenance={provenance} />
     </div>
   );
@@ -90,11 +117,12 @@ export function SpendBars({ points, height = 168, provenance, yLabel = 'PHRS spe
   const w = 560;
   const h = height;
   const padB = 22;
-  const padT = 18;
+  const padT = 32;
   const gap = 6;
   const bw = (w - gap * (points.length - 1)) / points.length;
   return (
     <div>
+    <ChartScroll>
     <svg
       width="100%"
       viewBox={`0 0 ${w} ${h}`}
@@ -102,15 +130,17 @@ export function SpendBars({ points, height = 168, provenance, yLabel = 'PHRS spe
       aria-label={`Daily sponsor spend (${yLabel}), max ${formatChartNumber(max)} PHRS`}
       style={{ display: 'block', height: 'auto' }}
     >
-      <text x="0" y="11" fill="var(--text-muted)" fontSize="11">{yLabel}</text>
+      <text x="0" y="11" fill="var(--text-muted)" fontSize="11.5" fontWeight="600">{yLabel} · bar = one day</text>
       {/* Value gridlines at max / half-max so bar heights read
           against a scale, not just each other. */}
       {[1, 0.5].map((f) => {
         const gy = h - padB - (h - padB - padT) * f;
         return (
           <g key={f}>
-            <line x1="0" y1={gy} x2={w} y2={gy} stroke="var(--border)" strokeWidth="1" />
-            <text x={w} y={gy - 4} textAnchor="end" fill="var(--text-muted)" fontSize="10.5">
+            <line x1="0" y1={gy} x2={w} y2={gy} stroke="var(--border)" strokeWidth="1" strokeDasharray={f === 1 ? undefined : '3 3'} />
+            {/* Tick labels sit at the left with a halo: at the right
+                edge they collided with the tallest bar's value. */}
+            <text x="2" y={gy - 4} fill="var(--text-muted)" fontSize="11" style={axisHalo}>
               {formatChartNumber(max * f)}
             </text>
           </g>
@@ -139,17 +169,18 @@ export function SpendBars({ points, height = 168, provenance, yLabel = 'PHRS spe
               <rect x={x} y={h - padB - 2} width={bw} height={2} fill="var(--border-strong)" />
             )}
             {isMax ? (
-              <text x={x + bw / 2} y={y - 5} textAnchor="middle" fill="var(--text)" fontSize="11" fontWeight="600">
+              <text x={Math.min(w - 24, Math.max(24, x + bw / 2))} y={y - 5} textAnchor="middle" fill="var(--text)" fontSize="11.5" fontWeight="650" style={axisHalo}>
                 {formatChartNumber(v)}
               </text>
             ) : null}
-            <text x={x + bw / 2} y={h - 6} textAnchor="middle" fill="var(--text-muted)" fontSize="11">
+            <text x={x + bw / 2} y={h - 6} textAnchor="middle" fill="var(--text-muted)" fontSize="11.5">
               {shortDateLabel(p.label)}
             </text>
           </g>
         );
       })}
     </svg>
+    </ChartScroll>
     <ChartProvenance provenance={provenance} />
     </div>
   );
@@ -176,6 +207,7 @@ export function Sparkline({ values, width = 220, height = 44, provenance, label 
   return (
     <span className="sparkline-wrap">
       <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${label}: ${values.length} points, min ${formatChartNumber(sp.min)}, max ${formatChartNumber(sp.max)}, latest ${formatChartNumber(values[values.length - 1])} ${unit}`} style={{ display: 'block', maxWidth: '100%' }}>
+        <title>{`${label}: latest ${formatChartNumber(values[values.length - 1])} ${unit} · range ${formatChartNumber(sp.min)}–${formatChartNumber(sp.max)} ${unit} · ${values.length} points`}</title>
         <polygon points={area} fill={color} opacity={0.1} stroke="none" />
         <polyline points={sp.points} fill="none" stroke={color} strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" />
         <circle cx={sp.lastX} cy={sp.lastY} r="2.5" fill={color} />
@@ -260,14 +292,17 @@ export function CircularGauge({
         strokeDasharray={`${c * pct} ${c}`}
         transform="rotate(-90 74 74)"
       />
-      <text x="74" y="70" textAnchor="middle" fill="var(--text)" fontSize="21" fontWeight="650" fontFamily="inherit">
+      <text x="74" y="70" textAnchor="middle" fill="var(--text)" fontSize={centerLabel.length > 7 ? 16 : centerLabel.length > 5 ? 18 : 21} fontWeight="650" fontFamily="inherit">
         {centerLabel}
       </text>
       {centerSub ? (
-        <text x="74" y="90" textAnchor="middle" fill="var(--text-muted)" fontSize="11" fontFamily="inherit">
+        <text x="74" y="90" textAnchor="middle" fill="var(--text-muted)" fontSize="11.5" fontFamily="inherit">
           {centerSub}
         </text>
       ) : null}
+      {/* Ring scale anchors: empty vs full, so the arc reads at a glance. */}
+      <text x="74" y="16" textAnchor="middle" fill="var(--text-muted)" fontSize="10.5" fontFamily="inherit">full</text>
+      <text x="74" y="142" textAnchor="middle" fill="var(--text-muted)" fontSize="10.5" fontFamily="inherit">0</text>
     </svg>
     <ChartProvenance provenance={provenance} />
     </div>
@@ -293,6 +328,11 @@ export function LinearQuotaMeter({
       </div>
       <div className={`progress ${tone ?? ''}`} role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} aria-label={label}>
         <span style={{ width: `${pct}%` }} />
+      </div>
+      <div className="row-flex muted" style={{ justifyContent: 'space-between', marginTop: 4, fontSize: 11.5 }}>
+        <span>0%</span>
+        <span>{(100 - pct).toFixed(1)}% remaining</span>
+        <span>100% (limit)</span>
       </div>
     </div>
   );
@@ -331,7 +371,7 @@ export function DonutChart({
   return (
     <div>
     <div className="row-flex" style={{ alignItems: 'center', gap: 18, flexWrap: 'wrap' }}>
-      <svg width={size} height={size} viewBox="0 0 168 168" role="img" aria-label={centerLabel} style={{ flex: 'none' }}>
+      <svg width={size} height={size} viewBox="0 0 168 168" role="img" aria-label={`${centerLabel}${centerSub ? ` ${centerSub}` : ''}: ${segments.map((seg) => `${seg.label} ${((seg.value / total) * 100).toFixed(1)} percent`).join(', ')}`} style={{ flex: 'none', maxWidth: '100%', height: 'auto' }}>
         <circle cx="84" cy="84" r={r} fill="none" stroke="var(--chart-track)" strokeWidth="16" />
         {segments.map((s) => {
           const len = (c * s.value) / total;
@@ -348,7 +388,7 @@ export function DonutChart({
           offset += len;
           return el;
         })}
-        <text x="84" y="82" textAnchor="middle" fill="var(--text)" fontSize="17" fontWeight="650" fontFamily="inherit">
+        <text x="84" y="82" textAnchor="middle" fill="var(--text)" fontSize={centerLabel.length > 12 ? 13 : centerLabel.length > 9 ? 15 : 17} fontWeight="650" fontFamily="inherit">
           {centerLabel}
         </text>
         {centerSub ? (
@@ -400,13 +440,20 @@ export function StackedBudgetChart({
         aria-label={segments.map((s) => `${s.label} ${s.value.toLocaleString('en-US')}`).join(', ')}
         style={{ display: 'flex', height: 26, borderRadius: 8, overflow: 'hidden', border: '1px solid var(--border)' }}
       >
-        {segments.map((s) => (
+        {segments.map((s) => {
+          const share = (s.value / total) * 100;
+          return (
           <div
             key={s.label}
-            title={`${s.label}: ${s.value.toLocaleString('en-US')} (${((s.value / total) * 100).toFixed(1)}%)${s.detail ? ` — ${s.detail}` : ''}`}
-            style={{ width: `${(s.value / total) * 100}%`, background: s.color, minWidth: s.value > 0 ? 2 : 0 }}
-          />
-        ))}
+            title={`${s.label}: ${s.value.toLocaleString('en-US')} (${share.toFixed(1)}%)${s.detail ? ` — ${s.detail}` : ''}`}
+            style={{ width: `${share}%`, background: s.color, minWidth: s.value > 0 ? 2 : 0, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}
+          >
+            {share >= 14 ? (
+              <span style={{ background: 'var(--surface)', color: 'var(--text)', borderRadius: 999, padding: '0 7px', fontSize: 11.5, fontWeight: 700, whiteSpace: 'nowrap', lineHeight: '18px' }}>{share.toFixed(1)}%</span>
+            ) : null}
+          </div>
+          );
+        })}
       </div>
       <div className="row-flex" style={{ justifyContent: 'space-between', marginTop: 6 }}>
         <span className="muted" style={{ fontSize: 12 }}>{totalLabel}</span>
@@ -457,7 +504,7 @@ export function LineChart({
   const h = height;
   const padL = 8;
   const padR = 8;
-  const padT = 14;
+  const padT = 28;
   const padB = 24;
   const values = points.map((p) => (Number.isFinite(p.value) ? p.value : 0));
   const max = Math.max(...values, 1);
@@ -466,25 +513,40 @@ export function LineChart({
   const x = (i: number) => padL + (i * (w - padL - padR)) / Math.max(1, points.length - 1);
   const y = (v: number) => padT + (1 - ((Number.isFinite(v) ? v : 0) - min) / range) * (h - padT - padB);
   const line = points.map((p, i) => `${x(i).toFixed(1)},${y(p.value).toFixed(1)}`).join(' ');
+  const maxIdx = values.indexOf(max);
   return (
     <div>
+    <ChartScroll>
     <svg width="100%" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={ariaLabel ?? `Line chart${yLabel ? ` (${yLabel})` : ''}, max ${formatChartNumber(max)}`} style={{ display: 'block' }}>
-      <line x1={padL} y1={y(max)} x2={w - padR} y2={y(max)} stroke="var(--border)" strokeWidth="1" />
-      <line x1={padL} y1={h - padB} x2={w - padR} y2={h - padB} stroke="var(--border)" strokeWidth="1" />
+      {[max, min + range / 2, min].map((tick) => (
+        <g key={tick}>
+          <line x1={padL} y1={y(tick)} x2={w - padR} y2={y(tick)} stroke="var(--border)" strokeWidth="1" strokeDasharray={tick === min ? undefined : '3 3'} />
+          <text x={padL + 2} y={y(tick) - 4} fill="var(--text-muted)" fontSize="11" style={axisHalo}>{formatChartNumber(tick)}</text>
+        </g>
+      ))}
       <polyline points={line} fill="none" stroke="var(--chart-blue)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
       {points.map((p, i) => (
         <g key={`${p.label}-${i}`}>
           <title>{`${p.label}: ${formatChartNumber(p.value)}${yLabel ? ` (${yLabel})` : ''}`}</title>
-          <circle cx={x(i)} cy={y(p.value)} r="3.5" fill="var(--chart-blue)" stroke="var(--v3-panel)" strokeWidth="1.5" />
-          <text x={x(i)} y={h - 7} textAnchor="middle" fill="var(--text-muted)" fontSize="11">
-            {p.label}
-          </text>
+          <circle cx={x(i)} cy={y(p.value)} r={i === maxIdx ? 4.5 : 3.5} fill="var(--chart-blue)" stroke="var(--v3-panel)" strokeWidth="1.5" />
+          {i === maxIdx ? (
+            <text x={Math.min(w - 30, Math.max(30, x(i)))} y={y(p.value) - 9} textAnchor="middle" fill="var(--text)" fontSize="11.5" fontWeight="650" style={axisHalo}>
+              max {formatChartNumber(max)}
+            </text>
+          ) : null}
+          {/* Thin x labels when crowded; every point keeps its tooltip. */}
+          {points.length <= 12 || i % Math.ceil(points.length / 12) === 0 || i === points.length - 1 ? (
+            <text x={x(i)} y={h - 7} textAnchor="middle" fill="var(--text-muted)" fontSize="11.5">
+              {p.label}
+            </text>
+          ) : null}
         </g>
       ))}
-      <text x={padL} y="11" fill="var(--text-muted)" fontSize="11">
-        {yLabel ? `${yLabel} · ` : ''}max {formatChartNumber(max)}
+      <text x={padL} y="11" fill="var(--text-muted)" fontSize="11.5" fontWeight="600">
+        {yLabel ?? 'Value'}
       </text>
     </svg>
+    </ChartScroll>
     <ChartProvenance provenance={provenance} />
     </div>
   );
@@ -522,16 +584,26 @@ export function BarChart({
   const w = 560;
   const h = height;
   const padB = 24;
-  const padT = 22;
+  const padT = 34;
   const gap = 10;
   const bw = Math.min(72, (w - gap * (points.length - 1)) / points.length);
   const totalW = bw * points.length + gap * (points.length - 1);
   const x0 = (w - totalW) / 2;
   return (
     <div>
+    <ChartScroll>
     <svg width="100%" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={ariaLabel ?? `Bar chart${yLabel ? ` (${yLabel})` : ''}, max ${formatChartNumber(max)}${valueSuffix}`} style={{ display: 'block' }}>
-      {yLabel ? <text x="0" y="11" fill="var(--text-muted)" fontSize="11">{yLabel} · max {formatChartNumber(max)}{valueSuffix}</text> : null}
-      <line x1="0" y1={h - padB} x2={w} y2={h - padB} stroke="var(--border)" strokeWidth="1" />
+      {yLabel ? <text x="0" y="11" fill="var(--text-muted)" fontSize="11.5" fontWeight="600">{yLabel}</text> : null}
+      {[1, 0.5].map((f) => {
+        const gy = h - padB - (h - padB - padT) * f;
+        return (
+          <g key={f}>
+            <line x1="0" y1={gy} x2={w} y2={gy} stroke="var(--border)" strokeWidth="1" strokeDasharray={f === 1 ? undefined : '3 3'} />
+            <text x="2" y={gy - 4} fill="var(--text-muted)" fontSize="11" style={axisHalo}>{formatChartNumber(max * f)}{valueSuffix}</text>
+          </g>
+        );
+      })}
+      <line x1="0" y1={h - padB} x2={w} y2={h - padB} stroke="var(--border-strong)" strokeWidth="1" />
       {points.map((p, i) => {
         const barH = Math.max(2, ((h - padB - padT) * (Number.isFinite(p.value) ? Math.max(0, p.value) : 0)) / max);
         const x = x0 + i * (bw + gap);
@@ -540,16 +612,17 @@ export function BarChart({
           <g key={`${p.label}-${i}`}>
             <title>{p.title ?? `${p.label}: ${formatChartNumber(p.value)}${valueSuffix}`}</title>
             <rect x={x} y={y} width={bw} height={barH} rx={3} fill={p.color ?? 'var(--chart-blue)'} opacity={0.9} />
-            <text x={x + bw / 2} y={y - 6} textAnchor="middle" fill="var(--text)" fontSize="11" fontWeight="600">
+            <text x={Math.min(w - 26, Math.max(26, x + bw / 2))} y={y - 6} textAnchor="middle" fill="var(--text)" fontSize="11.5" fontWeight="650" style={axisHalo}>
               {formatChartNumber(p.value)}
             </text>
-            <text x={x + bw / 2} y={h - 7} textAnchor="middle" fill="var(--text-muted)" fontSize="11">
+            <text x={x + bw / 2} y={h - 7} textAnchor="middle" fill="var(--text-muted)" fontSize="11.5">
               {p.label}
             </text>
           </g>
         );
       })}
     </svg>
+    </ChartScroll>
     <ChartProvenance provenance={provenance} />
     </div>
   );

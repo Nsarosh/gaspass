@@ -12,7 +12,7 @@
  */
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { Badge, EmptyState } from './ui';
-import { ChartEmpty, ChartProvenance, ChartStaleNote, formatChartNumber } from './charts';
+import { ChartEmpty, ChartProvenance, ChartScroll, ChartStaleNote, axisHalo, formatChartNumber } from './charts';
 import { CompositionStrip } from './dataviz';
 import type { Provenance } from '../trust';
 import { formatGwei } from '../data/liveEvidence';
@@ -187,7 +187,7 @@ export function EventHeatmap({
       {(startLabel || endLabel) && (
         <div className="row-flex muted" style={{ justifyContent: 'space-between', fontSize: 11.5, marginTop: 2 }}>
           <span className="num">{startLabel}</span>
-          <span>bucket →</span>
+          <span>earlier blocks → later blocks (bucket 1 → {cells.length})</span>
           <span className="num">{endLabel}</span>
         </div>
       )}
@@ -240,6 +240,11 @@ export function ReconciliationPanel({
   }
   return (
     <div>
+      <div className="chart-legend" style={{ marginBottom: 10 }}>
+        <span><i style={{ background: 'var(--chart-navy)' }} />Realised — actually consumed</span>
+        <span><i style={{ background: 'var(--chart-unspent)' }} />Unspent reserve — returned, not spent</span>
+        <span className="muted">Strip under each operation = its settled split</span>
+      </div>
       <div className="table-wrap">
         <table className="data premium-table">
           <thead>
@@ -343,17 +348,33 @@ export function NetworkDiagram({ nodes, edges, provenance }: { nodes: NetworkNod
   const byId = new Map(nodes.map((n) => [n.id, n]));
   return (
     <div>
-    <div className="table-scroll">
-    <svg width="100%" viewBox="0 0 680 280" role="img" aria-label={`System relationship diagram: ${nodes.map((n) => `${n.label} (${n.sub})`).join(', ')}`} style={{ display: 'block', minWidth: 520 }}>
+    <ChartScroll>
+    <svg width="100%" viewBox="0 0 680 280" role="img" aria-label={`System relationship diagram: ${nodes.map((n) => `${n.label} (${n.sub})`).join(', ')}. Arrows: ${edges.map((e) => `${e.from} to ${e.to}, ${e.label}${e.dashed ? ', disabled' : ''}`).join('; ')}`} style={{ display: 'block', minWidth: 560 }}>
+      <defs>
+        <marker id="gp-net-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--border-strong)" />
+        </marker>
+        <marker id="gp-net-arrow-off" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--text-muted)" />
+        </marker>
+      </defs>
       {edges.map((e) => {
         const a = byId.get(e.from);
         const b = byId.get(e.to);
         if (!a || !b) return null;
         const mx = (a.x + b.x) / 2;
+        // Trim the line at both node boxes (136x48) so the arrowhead
+        // is visible instead of hidden under the target node.
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const trim = Math.min(74, len / 2 - 4);
+        const ux = dx / len;
+        const uy = dy / len;
         return (
           <g key={`${e.from}-${e.to}`}>
-            <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={e.dashed ? 'var(--text-muted)' : 'var(--border-strong)'} strokeWidth="1" strokeDasharray={e.dashed ? '4 4' : undefined} opacity={e.dashed ? 0.65 : 1} />
-            <text x={mx} y={(a.y + b.y) / 2 - 8} textAnchor="middle" fill="var(--text-muted)" fontSize="11" style={{ paintOrder: 'stroke', stroke: 'var(--surface)', strokeWidth: 3, strokeLinejoin: 'round' }}>
+            <line x1={a.x + ux * trim} y1={a.y + uy * trim} x2={b.x - ux * (trim + 2)} y2={b.y - uy * (trim + 2)} stroke={e.dashed ? 'var(--text-muted)' : 'var(--border-strong)'} strokeWidth="1.5" strokeDasharray={e.dashed ? '4 4' : undefined} opacity={e.dashed ? 0.65 : 1} markerEnd={`url(#${e.dashed ? 'gp-net-arrow-off' : 'gp-net-arrow'})`} />
+            <text x={mx} y={(a.y + b.y) / 2 - 8} textAnchor="middle" fill="var(--text-secondary)" fontSize="11.5" fontWeight="600" style={axisHalo}>
               {e.label}
             </text>
           </g>
@@ -367,15 +388,16 @@ export function NetworkDiagram({ nodes, edges, provenance }: { nodes: NetworkNod
           <text x={n.x} y={n.y - 2} textAnchor="middle" fill="var(--text)" fontSize="12.5" fontWeight="650" fontFamily="inherit">
             {n.label}
           </text>
-          <text x={n.x} y={n.y + 14} textAnchor="middle" fill="var(--text-muted)" fontSize="11" fontFamily="inherit">
+          <text x={n.x} y={n.y + 14} textAnchor="middle" fill="var(--text-muted)" fontSize="11.5" fontFamily="inherit">
             {n.sub}
           </text>
         </g>
       ))}
     </svg>
-    </div>
+    </ChartScroll>
     <div className="chart-legend" style={{ marginTop: 8 }}>
-      <span><i style={{ background: 'var(--border-strong)' }} />Configured / live wiring</span>
+      <span>Arrow → direction of the call / event</span>
+      <span><i style={{ background: 'var(--border-strong)' }} />Solid = configured wiring</span>
       <span><i className="dv-swatch-dashed" />Dashed = disabled (zero address / OFF)</span>
     </div>
     <ChartProvenance provenance={provenance} />
@@ -441,11 +463,11 @@ export function CostComparisonChart({ ops, provenance }: { ops: CostComparisonOp
   }
   const max = Math.max(1, ...ops.flatMap((o) => [o.worstCaseGwei, o.settledGwei ?? 0, o.realisedGwei ?? 0]));
   const w = 560;
-  const groupW = (w - 28) / ops.length;
+  const groupW = (w - 64) / ops.length; // left gutter for axis tick labels
   const barW = Math.min(30, (groupW - 24) / 3);
   const h = 208;
   const padB = 44;
-  const padT = 26;
+  const padT = 38;
   const bar = (v: number) => Math.max(2, ((h - padB - padT) * v) / max);
   const series = [
     { key: 'worst', label: 'Worst-case reservation', color: 'var(--chart-sky)' },
@@ -455,6 +477,7 @@ export function CostComparisonChart({ ops, provenance }: { ops: CostComparisonOp
   const exact = (v: number | null) => (v === null ? 'n/a' : `${v.toLocaleString('en-US')} Gwei`);
   return (
     <div>
+      <ChartScroll>
       <svg width="100%" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`Worst-case reservation vs settled vs realised cost per operation, in Gwei. ${ops.map((o) => `${o.label}${o.outcome === 'failed' ? ' failed, no settlement' : ''}: reserved ${exact(o.worstCaseGwei)}, settled ${exact(o.settledGwei)}, realised ${exact(o.realisedGwei)}`).join('; ')}`} style={{ display: 'block' }}>
         <defs>
           <pattern id="gp-failed-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -462,22 +485,26 @@ export function CostComparisonChart({ ops, provenance }: { ops: CostComparisonOp
             <line x1="0" y1="0" x2="0" y2="6" stroke="var(--danger)" strokeWidth="2" />
           </pattern>
         </defs>
-        <text x="0" y="12" fill="var(--text-muted)" fontSize="11">Gwei per operation</text>
+        <text x="0" y="12" fill="var(--text-muted)" fontSize="11.5" fontWeight="600">Gwei per operation · three bars per op, same scale</text>
         {[1, 0.5].map((f) => {
           const gy = h - padB - (h - padB - padT) * f;
           return (
             <g key={f}>
-              <line x1="0" y1={gy} x2={w} y2={gy} stroke="var(--border)" strokeWidth="1" />
-              <text x={w - 4} y={gy - 4} textAnchor="end" fill="var(--text-muted)" fontSize="10.5">
-                {compactGwei(Math.round(max * f))}
-              </text>
+              <line x1="0" y1={gy} x2={w} y2={gy} stroke="var(--border)" strokeWidth="1" strokeDasharray={f === 1 ? undefined : '3 3'} />
+              {/* Max tick label omitted: every worst-case bar already
+                  carries its 1.17M label at that height. */}
+              {f < 1 ? (
+                <text x="2" y={gy - 4} fill="var(--text-muted)" fontSize="11" style={axisHalo}>
+                  {compactGwei(Math.round(max * f))}
+                </text>
+              ) : null}
             </g>
           );
         })}
         <line x1="0" y1={h - padB} x2={w} y2={h - padB} stroke="var(--border-strong)" strokeWidth="1" />
-        {ops.map((o, gi) => {
+          {ops.map((o, gi) => {
           const failed = o.outcome === 'failed' || (o.settledGwei === null && o.realisedGwei === null);
-          const gx = 14 + gi * groupW + (groupW - barW * 3 - 12) / 2;
+          const gx = 50 + gi * groupW + (groupW - barW * 3 - 12) / 2;
           const vals: { key: string; v: number | null }[] = [
             { key: 'worst', v: o.worstCaseGwei },
             { key: 'settled', v: o.settledGwei },
@@ -511,7 +538,7 @@ export function CostComparisonChart({ ops, provenance }: { ops: CostComparisonOp
                       stroke={isFailedReserve || sv.key === 'worst' ? 'var(--danger)' : 'none'}
                       opacity={0.92}
                     />
-                    <text x={x + barW / 2} y={h - padB - bh - 5} textAnchor="middle" fill="var(--text)" fontSize="10.5" fontWeight="600">
+                    <text x={Math.min(w - 26, Math.max(26, x + barW / 2))} y={h - padB - bh - 5} textAnchor="middle" fill="var(--text)" fontSize="11" fontWeight="650" style={axisHalo}>
                       {compactGwei(sv.v)}
                     </text>
                   </g>
@@ -535,6 +562,7 @@ export function CostComparisonChart({ ops, provenance }: { ops: CostComparisonOp
           );
         })}
       </svg>
+      </ChartScroll>
       <div className="chart-legend" style={{ marginTop: 6 }}>
         {series.map((sv) => (
           <span key={sv.key}><i style={{ background: sv.color }} />{sv.label}</span>
@@ -617,17 +645,25 @@ export function SettledCostSplit({
           title={`Realised cost: ${fmt(realisedGwei)} (${realisedPct.toFixed(1)}% of settled)`}
           style={{ width: `${realisedPct}%`, background: 'var(--chart-navy)', display: 'flex', alignItems: 'center', paddingLeft: 12, minWidth: 0 }}
         >
-          <span style={{ color: 'var(--v3-on-navy)', fontWeight: 700, fontSize: 15, whiteSpace: 'nowrap' }}>
-            {realisedPct.toFixed(1)}%
-          </span>
+          {realisedPct >= 22 ? (
+            <span style={{ color: 'var(--v3-on-navy)', fontWeight: 700, fontSize: 14, whiteSpace: 'nowrap' }}>
+              Realised {realisedPct.toFixed(1)}%
+            </span>
+          ) : realisedPct >= 10 ? (
+            <span style={{ color: 'var(--v3-on-navy)', fontWeight: 700, fontSize: 14, whiteSpace: 'nowrap' }}>{realisedPct.toFixed(1)}%</span>
+          ) : null}
         </div>
         <div
           title={`Unspent reserve: ${fmt(unspentGwei)} (${unspentPct.toFixed(1)}% of settled)`}
           style={{ width: `${unspentPct}%`, background: 'var(--bg-subtle)', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', paddingRight: 12, minWidth: 0 }}
         >
-          <span style={{ color: 'var(--text)', fontWeight: 700, fontSize: 15, whiteSpace: 'nowrap' }}>
-            {unspentPct.toFixed(1)}%
-          </span>
+          {unspentPct >= 22 ? (
+            <span style={{ color: 'var(--text)', fontWeight: 700, fontSize: 14, whiteSpace: 'nowrap' }}>
+              Unspent {unspentPct.toFixed(1)}%
+            </span>
+          ) : unspentPct >= 10 ? (
+            <span style={{ color: 'var(--text)', fontWeight: 700, fontSize: 14, whiteSpace: 'nowrap' }}>{unspentPct.toFixed(1)}%</span>
+          ) : null}
         </div>
       </div>
       <dl style={{ margin: '14px 0 0', display: 'grid', gap: 10 }}>
