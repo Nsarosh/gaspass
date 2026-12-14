@@ -10,6 +10,75 @@ deep-linkable as `#/overview?guide=faq&q=bundler`), next to the
 (`#/overview?guide=architecture`); each in-app answer names the
 document below that carries the full answer.
 
+## Hard questions, direct answers
+
+The four weaknesses a judge should weigh first, answered in one
+paragraph each — no softening. Detail and evidence for each are in
+the sections below and in `docs/LIMITATIONS.md`.
+
+**Is there a public ERC-4337 bundler for Atlantic? No.** None
+exists that we could find, and GasPass does not operate one.
+op1–op5 were submitted by direct EntryPoint `handleOps` calls and
+are labelled that way everywhere; op6 went through a self-hosted
+loopback bundler shim, which proves bundler *transport* against our
+own shim — not a public service, no ERC-7562/mempool simulation,
+and safe-mode bundling still needs a Debug-API RPC the public
+endpoint lacks. If your scoring requires a public bundler endpoint,
+GasPass does not have one; what it has is a preflight guard that
+runs before any bundler, plus wei-exact reconciliation after
+inclusion, whichever transport submitted the op. (§"There is no
+public bundler — how does anything get submitted?", `docs/BUNDLER.md`.)
+
+**Is this controlled by a single key? Yes.** One operator key
+administers the deployed units; no separate guardian is appointed on
+the live units (guardian = none), multisig/timelock are undeployed
+with no signers, and roles are not renounced. The guardian role
+exists in the contracts as pause/freeze-only — it cannot
+unpause/unfreeze, loosen caps, or move deposits/budgets — but
+appointing a distinct guardian is a future runbook step, not the
+current state, so no second key can halt sponsorship independently
+today. That operator key is a single point of compromise for admin
+actions, and key rotation is still the owner's outstanding action.
+What bounds the damage today is scope, not governance: testnet
+only, per-policy unit topology confines a compromised
+sponsor/operator to that policy's deposit (MED-1 B-1:1 bound,
+owner-accepted; the singleton's shared deposit is the exception,
+bounded only by policy caps and any defender caps actually enabled,
+which default OFF), budgets fail closed at 0, and the native
+sponsor's locked balance can only be drawn by sponsored fees under
+its caps. None of that makes
+single-key control good — it is disclosed as an interim state, not
+dressed as governance. (`docs/LIMITATIONS.md` item 9.)
+
+**Has it had an external audit? No.** There is no independent
+external audit, and no production-ready or fully-secure claim is
+made anywhere in this repo. The audits in-repo are agent/model
+audits, labelled as such; a real Slither 0.11.6 run (80 contracts,
+22 findings, each triaged, none requiring a contract change) is
+recorded in `docs/STATIC_ANALYSIS_REPORT.md`, and the organizer's
+source/bytecode review before locking 205 PROS was a funding
+review, not an external audit. `npm audit` status is unverified
+(policy-blocked endpoint), not clean. Judge the code as
+unaudited testnet code with extensive tests, because that is what
+it is. (§"Has it been audited? What did Slither find?")
+
+**Is the live native proof only 2 transactions? Yes.** Exactly
+two: boundary `run(0)` (status 0, approved-then-reverted, reserve
+kept) and control `run(1)` (status 1), sender delta 0 on both,
+locked balance down by the fee exactly. A longer multi-step live
+sequence exercises more distinct live state transitions, and on
+that axis GasPass's native run is short — that gap is conceded,
+not argued away. What surrounds the 2 tx is verification density a
+judge can re-run in minutes: 4 zero-spend `checkPayment` edges,
+the 6-case kata pack, Judge Verify-All 17 PASS / 0 FAIL / 1 N/A
+with a +1 gwei tamper flipping exactly 3 checks, claims 99/99, and
+`./judge-repro.sh` 7/7. ERC-4337 op2–op6 are a different rail and
+are not counted toward native density, and offline checks do not
+manufacture live transitions that never happened. If you weight
+distinct live native transitions above re-runnable verification,
+GasPass is thinner there. (`docs/BOUNDARY_PROOF.md` §"Boundary
+density".)
+
 ## What is GasPass?
 
 Reusable gas-sponsorship infrastructure for the Pharos Atlantic
@@ -23,12 +92,25 @@ policy; user operations are sponsored under per-policy caps, quota
 dimensions, reservations, and a self-defending controller, with
 reserve-inclusive postOp accounting that can be verified wei-exactly,
 offline. Public repository: https://github.com/Nsarosh/gaspass
-(default branch `main`, MIT license). Competition track:
-**Preflight Guard/Monitor (SDK or CLI)**.
+(default branch `main`, MIT license). Dual-rail: Track 1 native sponsorship is the live-funded primary
+proof; the SDK/preflight guard is the portable layer. The final
+form track selection remains an owner/organizer confirmation
+(`docs/submission/FINAL_FORM_DRAFT.md` §3 placeholder) — this FAQ
+does not pre-empt it.
 
-Why it exists: on Pharos the fee is charged by `gas_limit`, not gas
-used, so a UserOp that declares a huge limit costs the sponsor the
-full declared amount even if execution is trivial. Pharos has a
+Why it exists: quota/budget is *reserved* by declared
+`gasLimit × maxFeePerGas`, while the fee actually settled is
+`gasUsed × fee` (ChallengeSponsor kata boundary A reserved
+0.00015 PROS; the vault was charged exactly the 34,233-gas fee —
+`docs/BOUNDARY_PROOF.md` §1; GasPass's own funded sponsor, §3,
+reserved 0.00015 PROS per proof tx and settled only the
+113,693- / 113,726-gas fees, 0.000227419 PROS in total).
+So a huge declared limit does not overcharge the sponsor in fees,
+but it does lock up that much quota/budget at approval time — and
+on the native rail an approved-then-reverted transaction keeps its
+quota reserve consumed (fail-closed accounting, not extra payment).
+Without validation-time bounds, declared limits alone can exhaust
+a sponsor's budget headroom and crowd out legitimate users. Pharos has a
 native sponsored-transaction path (type `0x53`), but no published
 "willPay" interface in official sources, and no public ERC-4337
 bundler for Atlantic (`docs/PHAROS_COMPATIBILITY.md`,
@@ -210,6 +292,78 @@ SDK **884/884**, dashboard app **1,958/1,958**, detector **420/420**,intelligenc
 evidence", `docs/QUICKSTART.md` §3). The submission bundle is 142
 files (`submission-bundle/MANIFEST.md`).
 
+## Judge first 2 minutes — what should I look at?
+
+1. Demo v13 (first 30 s) or https://nsarosh.github.io/gaspass/#/proof
+   — 205 PROS locked, sender delta 0 wei on boundary/control,
+   Verify-All 17 PASS / 0 FAIL / 1 N/A (Op1, below).
+2. Fresh clone, `./judge-repro.sh` (Node ≥ 20.19; one SDK install
+   may need network, then offline; no wallet/keys/transaction).
+   Expect 7/7 steps PASS and `VERDICT: PASS`, exit 0; any failure
+   prints FAIL with non-zero exit — nothing is skipped silently.
+   It does not run the full Foundry/app/SDK suites
+   (`docs/QUICKSTART.md` §3 gives those exact commands/counts).
+3. `docs/LIMITATIONS.md` before scoring depth.
+
+## Why 205 PROS locked — is that the capital requirement?
+
+No. 205 PROS was the organizer's lock amount after source/bytecode
+review (10 gwei cap), not a GasPass requirement. **Locked is not
+spent:** the live proof consumed **0.000227419 PROS** in total;
+**204.999772581 PROS** stayed locked (wei-exact, sender budgets
+back to 0) and returns to the Event Treasury after judging. A
+~45 PROS / 2 gwei lock like comparable Track 1 entries would also
+have covered the proof — almost none of either lock is spent by a
+boundary proof, so "205 vs 45 spent" is the wrong comparison.
+Honest concession: the bigger lock is **not** more
+capital-efficient per transaction (~68,333 maximum-size reserves
+at 205 PROS / 10 gwei vs ~75,000 at ~45 PROS / 2 gwei —
+comparable, slightly fewer). It buys a higher per-transaction fee
+ceiling and absolute fee budget, not efficiency. Per-tx cost is
+settled on `gasUsed × fee` either way. Detail:
+`docs/BOUNDARY_PROOF.md` §3.
+
+## Does the sponsor overpay for unused declared gas?
+
+No — reserve and settlement are different columns. Approval
+compares the worst-case reserve `gasLimit × maxFeePerGas` against
+remaining quota (that is what the exact-edge / +1-wei checks test),
+but settlement charges `gasUsed × fee` only. In the
+ChallengeSponsor kata (§1) boundary A reserved 0.00015 PROS and
+the vault fell by exactly the 34,233-gas fee; on GasPass's own
+funded sponsor (§3) each proof tx reserved 0.00015 PROS and
+settled only its 113,693- / 113,726-gas fee — 0.000227419 PROS
+total, leaving 204.999772581 PROS locked for return to the Event
+Treasury after judging.
+The one deliberate exception is accounting, not payment: an
+approved-then-reverted native transaction keeps its *quota* reserve
+consumed (fail-closed), while the fee stays `gasUsed × fee`.
+
+## Why is Op1 a failure / 1 N/A in Verify-All — is something hidden?
+
+Op1 is a historical live UserOp that failed on-chain (`AA95 out of
+gas`) and is disclosed everywhere it is cited; it is never counted
+as a success. Verify-All therefore reports 17 PASS / 0 FAIL /
+1 N/A (Op1) rather than pretending 18/18, and the +1 gwei tamper
+test flips exactly 3 checks to FAIL. I1 wei-exact settlement is
+claimed on op2–op5, the four successes.
+
+## Claims 99/99, Verify-All 17 PASS, or 20 claims — which is it?
+
+All three, different check sets — do not add them together.
+**99/99** is the offline claims verifier:
+`node scripts/verify-claims.mjs` recomputes **99 checks across
+20 claims** in `evidence/claims.json` and prints
+`claims: 99 pass, 0 fail (20 claims)`. **17 PASS / 0 FAIL /
+1 N/A** is a separate set: the hosted proof screen's Judge
+Verify-All panel (18 UI checks at
+https://nsarosh.github.io/gaspass/#/proof, the 1 N/A being the
+historical failed Op1). Same subject, different checks, different
+counts; neither total contains the other. Headline counts elsewhere
+(Foundry 1,954 · SDK 884 · app 1,958 · npm `gaspass-sdk` v0.1.31 ·
+demo v13) are the current set; v9 recording-time counts are
+labelled historical wherever they appear.
+
 ## What are the limitations?
 
 Disclosed, not hidden (full list: `README.md` "Limitations",
@@ -246,7 +400,7 @@ Disclosed, not hidden (full list: `README.md` "Limitations",
   (`docs/NATIVE_WILLPAY_ADAPTER.md`). Gap 4 adds a registration-ready
   `ISponsor.willPay(PaymentContext)` sponsor (`GasPassNativeSponsor`,
   +34 tests) — deployed 2026-12-12 at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3` with registry cap 10 gwei set, organizer-funded 2026-12-13 (205 PROS locked, cap 10 gwei; live native type-`0x53` boundary+control proof, sender delta 0 both; locked 204.999772581 PROS after proof fees, wei-exact).
-- **Single operator key; multisig/timelock undeployed**, no signers, no separate guardian appointed (guardian = none on the live units; the contract guardian role is pause/freeze-only — cannot unpause/unfreeze or move funds — but unappointed today). Drain bound: per-policy units confine a compromised sponsor/operator to that policy's deposit (MED-1 B-1:1); the singleton shared deposit is the exception (caps/defender-if-enabled only).
+- **Timelock undeployed**, no signers; single-operator interim.
 - Audits in this repo are **agent/model audits only** — there is
   **no independent external audit**, and no production-ready or
   fully-secure claim is made. Dependency audit status is unknown
@@ -299,15 +453,19 @@ fail-closed; vault remainder returns to Event Treasury
 
 ## There is no public bundler — how does anything get submitted?
 
-Live UserOps so far were submitted by direct EntryPoint `handleOps`
-calls, and the docs say so wherever the proof is cited. The SDK's
-bundler client is proven against a local mock bundler (32 transport
-tests) and an unreachable-bundler failure path, not against a live
-bundler, because none is public for Atlantic and safe-mode bundling
-needs a Debug-API RPC the public endpoint lacks. Running your own
-bundler (Rundler/Alto) is documented in `docs/BUNDLER.md`; the SDK
-never invents a bundler URL and never silently falls back to
-`handleOps`.
+op1–op5 were submitted by direct EntryPoint `handleOps` calls, and
+the docs say so wherever that proof is cited. op6 (2026-12-13) was
+submitted through a **self-hosted loopback bundler** (bundle tx
+`0x6d6f40ad73ec12e7e1bc420da7c2f0adf9f39006fcd0929d04d3d62ca3f5364c`,
+sender spent 0; `evidence/bundler-live/RESULT.md`) — that proves
+bundler transport against our own shim, **not** a public service:
+no public Atlantic bundler exists, no ERC-7562/mempool simulation
+is claimed, and safe-mode bundling needs a Debug-API RPC the public
+endpoint lacks. The SDK client is also proven against a local mock
+(32 transport tests) and an unreachable-bundler failure path.
+Running your own bundler (Rundler/Alto) is documented in
+`docs/BUNDLER.md`; the SDK never invents a bundler URL and never
+silently falls back to `handleOps`.
 
 ## What is agent-scoped sponsorship, and where is it enforced?
 
@@ -392,7 +550,7 @@ The demo
 video and hosted demo above are public; neither is a submission.
 Deadline planning: ready 15 Dec, submit 18 Dec, final deadline
 **19 Dec 2026 21:59 Asia/Dhaka** (`docs/README.md`,
-`SUBMISSION_ROUTE_AND_READINESS.md`, `SUBMISSION_CHECKLIST.md`).
+`docs/archive/SUBMISSION_ROUTE_AND_READINESS.md`, `SUBMISSION_CHECKLIST.md`).
 
 ## Where do I ask questions or report a bug?
 

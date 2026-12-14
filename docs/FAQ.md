@@ -100,8 +100,11 @@ does not pre-empt it.
 
 Why it exists: quota/budget is *reserved* by declared
 `gasLimit × maxFeePerGas`, while the fee actually settled is
-`gasUsed × fee` (boundary A reserved 0.00015 PROS; the vault was
-charged exactly the 34,233-gas fee — `docs/BOUNDARY_PROOF.md` §1).
+`gasUsed × fee` (ChallengeSponsor kata boundary A reserved
+0.00015 PROS; the vault was charged exactly the 34,233-gas fee —
+`docs/BOUNDARY_PROOF.md` §1; GasPass's own funded sponsor, §3,
+reserved 0.00015 PROS per proof tx and settled only the
+113,693- / 113,726-gas fees, 0.000227419 PROS in total).
 So a huge declared limit does not overcharge the sponsor in fees,
 but it does lock up that much quota/budget at approval time — and
 on the native rail an approved-then-reverted transaction keeps its
@@ -325,8 +328,13 @@ settled on `gasUsed × fee` either way. Detail:
 No — reserve and settlement are different columns. Approval
 compares the worst-case reserve `gasLimit × maxFeePerGas` against
 remaining quota (that is what the exact-edge / +1-wei checks test),
-but settlement charges `gasUsed × fee` only. Boundary A reserved
-0.00015 PROS and the vault fell by exactly the 34,233-gas fee.
+but settlement charges `gasUsed × fee` only. In the
+ChallengeSponsor kata (§1) boundary A reserved 0.00015 PROS and
+the vault fell by exactly the 34,233-gas fee; on GasPass's own
+funded sponsor (§3) each proof tx reserved 0.00015 PROS and
+settled only its 113,693- / 113,726-gas fee — 0.000227419 PROS
+total, leaving 204.999772581 PROS locked for return to the Event
+Treasury after judging.
 The one deliberate exception is accounting, not payment: an
 approved-then-reverted native transaction keeps its *quota* reserve
 consumed (fail-closed), while the fee stays `gasUsed × fee`.

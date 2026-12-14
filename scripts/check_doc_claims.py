@@ -217,6 +217,8 @@ STALE = [
     "1,905/1,905",                 # app is 1,958/1,958 (countsync recount +53, 2026-12-14); plain 1,905 stays legitimate as labelled history
     "SDK 884 / app 1,905 are",     # current headline is SDK 884 / app 1,958 (countsync recount)
     "docs now cite 1,905",         # docs cite 1,958 (countsync recount)
+    "884/884** (2026-12-13 manual-review",  # SDK 884 is 2026-12-14 azfix (866+18); manual-review was 866
+    "boundary A reserved 0.00015 PROS (150,000 × 1 gwei) yet the vault was charged exactly the 34,233",  # ambiguous: 34,233 is ChallengeSponsor kata §1, Track 1 §3 settled 113,693/113,726
     "demo v8 status",              # docs index: current demo is v13 (stale-s2 audit)
     "current demo is release demo-v8",  # ditto, docs/README form slipped v8 tokens
     "hero is now the Carbon Mint", # hero is royal blue + white capture (2026-12-14)

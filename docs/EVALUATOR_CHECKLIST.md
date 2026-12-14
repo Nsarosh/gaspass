@@ -13,6 +13,17 @@ willPay Policy Contract** (funded — 205 PROS locked 2026-12-13) — see "Track
 Preflight Guard / Monitor (SDK or CLI) substance supports it, and
 the Track 2 variant is superseded.
 
+**Capital framing — locked is not spent.** The 205 PROS is the
+organizer's lock, not money spent: the live proof consumed
+**0.000227419 PROS**, leaving **204.999772581 PROS** locked, to
+return to the Event Treasury after judging. Quota is *reserved* at
+`gasLimit × maxFeePerGas` for the approval check, but settlement
+charges only `gasUsed × fee`. Honest concession: the larger lock is
+**not** more capital-efficient per transaction (~68,333
+maximum-size reserves at 205 PROS / 10 gwei vs ~75,000 at ~45 PROS
+/ 2 gwei); it buys a higher per-transaction fee ceiling, not
+efficiency. Detail: `docs/BOUNDARY_PROOF.md` §3.
+
 ## 5-minute judge path
 
 Start with the two checks that need no clone and no trust in this

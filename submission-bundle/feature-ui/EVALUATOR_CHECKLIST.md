@@ -13,34 +13,82 @@ willPay Policy Contract** (funded — 205 PROS locked 2026-12-13) — see "Track
 Preflight Guard / Monitor (SDK or CLI) substance supports it, and
 the Track 2 variant is superseded.
 
+**Capital framing — locked is not spent.** The 205 PROS is the
+organizer's lock, not money spent: the live proof consumed
+**0.000227419 PROS**, leaving **204.999772581 PROS** locked, to
+return to the Event Treasury after judging. Quota is *reserved* at
+`gasLimit × maxFeePerGas` for the approval check, but settlement
+charges only `gasUsed × fee`. Honest concession: the larger lock is
+**not** more capital-efficient per transaction (~68,333
+maximum-size reserves at 205 PROS / 10 gwei vs ~75,000 at ~45 PROS
+/ 2 gwei); it buys a higher per-transaction fee ceiling, not
+efficiency. Detail: `docs/BOUNDARY_PROOF.md` §3.
+
 ## 5-minute judge path
 
-1. **Read the boundary table** (1 min): `README.md` §"Quota boundaries
-   — proven on-chain (ChallengeSponsor)", then the per-case pack
-   `evidence/challenge-sponsor/KATA_EVIDENCE.md` (boundary →
-   prediction → receipt → `remainingBudgetWei` before/after → verdict
-   for all six cases).
-2. **Run the one-command judge repro, or just the quickstart**
-   (2 min, Node ≥ 20.19, no wallet, signing, secrets, or transaction;
-   install may need network once):
+Start with the two checks that need no clone and no trust in this
+repo, then reproduce offline, then read the limits. Nothing below
+needs a wallet, signing, secrets, or a transaction.
+
+1. **Judge Verify-All first** (1 min, browser only):
+   https://nsarosh.github.io/gaspass/#/proof — click Verify-All.
+   Expected: **17 PASS / 0 FAIL / 1 N/A** (18 checks; the 1 N/A is
+   Op1, the historical failed UserOp, disclosed not hidden), then run
+   the tamper test: **+1 gwei flips exactly 3 checks to FAIL**, which
+   is what makes the PASSes falsifiable rather than decorative.
+   Verify-All checks that recorded values agree wei-exactly; it does
+   not by itself prove present-day chain state — that is step 2.
+2. **Read-only locked-balance check** (1 min, any Atlantic RPC):
+   confirm the organizer lock is still there, live, yourself.
+   SponsorRegistry `0x6971878d08a820dcd2ac83a879752788ade4f6c5`,
+   sponsor `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`, view
+   `lockedBalanceOf(address)` (selector `0x59355736`):
+   ```bash
+   cast call 0x6971878d08a820dcd2ac83a879752788ade4f6c5 \
+     "lockedBalanceOf(address)(uint256)" \
+     0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3 \
+     --rpc-url https://atlantic.dplabs-internal.com
+   # no Foundry? the same eth_call with curl (calldata = selector
+   # 0x59355736 + 12 zero bytes + the sponsor address):
+   DATA="0x59355736000000000000000000000000"
+   DATA="${DATA}1f875f066c88ae71d2a1dd69f49babc75cf32db3"
+   curl -s -X POST https://atlantic.dplabs-internal.com \
+     -H 'content-type: application/json' \
+     -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"eth_call\",\"params\":[{\"to\":\"0x6971878d08a820dcd2ac83a879752788ade4f6c5\",\"data\":\"$DATA\"},\"latest\"]}"
+   ```
+   Expected: `204999772581000000000` wei = **204.999772581 PROS**
+   (205 locked 2026-12-13 minus 0.000227419 PROS of proof fees,
+   wei-exact; a lower value is only consistent if later sponsored
+   fees are disclosed, and 0 would falsify the funding claim —
+   `docs/BOUNDARY_PROOF.md` §3). This is a read (`eth_call`), it
+   sends no transaction and spends nothing. While you are on-chain,
+   spot-check one proof hash: native boundary `run(0)`
+   `0x0450787374fa35e20cf8a05acc9447d59fe0b965bc5a95cec5a3d2c4369d8992`
+   (status 0) or control `run(1)`
+   `0xcd9297da19f99fcb23b3eece8cae820dc5d5e05c059ef6d1c6da7d126d8ec8af`
+   (status 1), sender delta 0 on both
+   (https://atlantic.pharosscan.xyz).
+3. **Run the one-command judge repro** (2 min, pinned Node — see
+   `docs/QUICKSTART.md` §0: `.nvmrc` pins Node 22, the SDK floor is
+   Node ≥ 20.19, CI runs Node 22; a container path is
+   `Dockerfile.judge-repro`; install may need network once, then
+   offline):
    ```bash
    ./judge-repro.sh   # quickstart + curated tests + Decision parity
-   # or only:
-   npm --prefix sdk install
-   npm --prefix sdk run example:quickstart
    ```
-   Expected: exact-edge accept (Decision 0), +1-wei over-edge reject
-   (Decision 9, shortfall 100,000 wei), boundary A reconciled
-   23 pass / 0 fail / 0 unknown, control B reconciled 21/0/0, and a
-   1-wei tamper flipping the verdict to `mismatch`. Exact expected
-   output and what each step does/does not prove: `docs/QUICKSTART.md`.
-3. **Spot-check one hash on-chain** (1 min): boundary A
-   `0xda5df4e6106b9a6c85d1967aa5e2b004df27b5e017eff1efb4712a4d617d520d`
-   (block 34,405,531, status 0, `QuotaReserved` present) or control B
-   `0xd1b3209f3ca1c4677b61d6cc8f5b57f33e250890d46202783e05b4b39468bc61`
-   (block 34,405,552, status 1) via any Atlantic RPC/explorer
-   (https://atlantic.pharosscan.xyz).
+   Expected: 7/7 steps PASS, `VERDICT: PASS`, exit 0 — exact-edge
+   accept (Decision 0), +1-wei over-edge reject (Decision 9,
+   shortfall 100,000 wei), boundary/control reconciled wei-exactly,
+   and a 1-wei tamper flipping the verdict to `mismatch`. Any
+   failure prints FAIL and exits non-zero; nothing is skipped
+   silently. Exact expected output and what each step does/does not
+   prove: `docs/QUICKSTART.md`. The boundary table behind it:
+   `README.md` §"Quota boundaries — proven on-chain
+   (ChallengeSponsor)" and `evidence/challenge-sponsor/KATA_EVIDENCE.md`.
 4. **Read the limits before scoring depth** (1 min):
+   `docs/FAQ.md` §"Hard questions, direct answers" (no public
+   bundler, single operator key, no external audit, 2-tx native
+   density — each answered in one paragraph), then
    `docs/LIMITATIONS.md` — R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`; fully-configured QuotaEngine
    QuotaEngine maximal live on quota unit `0x73570EC757E9d7a717E1f5B485874C8146299D2A` only (2026-12-13, engine `0x9DBc2CF39843D5b6619284984bda8e80DaBDD4FE`, policy `0xc459a5dbfbfaa24225a8396f2cc8db3374ba5c682f3255ff8ae3c82ff87db937`, isLive, deposit 0.09 PHRS, proof success, consumed 1,018,738,000,000,000 wei, net 0.120195014030999493 PHRS, streams OFF; `evidence/quota-redeploy/RESULT.md`); legacy/dashboard-read units unchanged, maximal config advisory-only there, streams OFF on old units (ON only on the latched
    closure unit), no public bundler, AI-screen detector
@@ -169,12 +217,13 @@ receipt source the evaluator trusts (`sdk/RECONCILE.md`).
 ## What is not claimed
 
 No production-ready or fully-secure claim; no independent external
-audit (in-repo audits are agent/model audits — `FINAL_AUDIT_REPORT.md`,
-`SECURITY_REPORT.md`); real target calls are proven live via direct
+audit (in-repo audits are agent/model audits — `docs/archive/FINAL_AUDIT_REPORT.md`,
+`docs/archive/SECURITY_REPORT.md`); real target calls are proven live via direct
 `handleOps` only — op4 (unit) and op5 (full-stack, scoped grant) —
 (op1 AA95 and the op4 gasLimit deviation disclosed);
 no public bundler; bundler transport live-proven 2026-12-13 via
 self-hosted loopback shim only (op6 — `docs/BUNDLER.md` §11), no
-public/production bundler; R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`; live native sponsorship proven 2026-12-13 (deployed willPay adapter is a parity-only policy
-ledger; funded Track 1 sponsor, 205 PROS locked 2026-12-13, funding review, not an external audit). Full
+public/production bundler; R-23 CLOSED on the R-23 closure unit (2026-12-12, latch on, streams ON there only); OPEN-but-unarmed on old units (streams OFF), residual on legacy/unlatched units — see `docs/LIMITATIONS.md` item 1 and `evidence/r23-closure/RESULT.md`; live native sponsorship proven 2026-12-13 under the funded Track 1
+sponsor (205 PROS locked 2026-12-13, funding review, not an external
+audit; deployed willPay adapter is a parity-only policy ledger). Full
 list with impact and mitigation: `docs/LIMITATIONS.md`.
