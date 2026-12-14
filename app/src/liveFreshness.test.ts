@@ -6,6 +6,7 @@
 import {
   AGING_AFTER_MS,
   CONNECTION_RECHECK_MS,
+  DISCONNECTED_RECHECK_MS,
   STALE_AFTER_MS,
   classifyFreshness,
   formatAge,
@@ -67,6 +68,42 @@ check('hidden tab never auto-rechecks',
   !shouldRecheckConnection({ ...base, visible: false, ageMs: null }));
 check('in-flight check is not duplicated',
   !shouldRecheckConnection({ ...base, inFlight: true, ageMs: null }));
+
+// Disconnected/error recovery cadence: a transient slow first check
+// must not leave the not-connected banner up for the full 60 s.
+check('disconnected rechecks at fast cadence',
+  shouldRecheckConnection({
+    ...base, ageMs: DISCONNECTED_RECHECK_MS, lastStatus: 'disconnected',
+  }));
+check('disconnected does not recheck before fast cadence',
+  !shouldRecheckConnection({
+    ...base, ageMs: DISCONNECTED_RECHECK_MS - 1, lastStatus: 'disconnected',
+  }));
+check('error status also uses fast cadence',
+  shouldRecheckConnection({
+    ...base, ageMs: DISCONNECTED_RECHECK_MS, lastStatus: 'error',
+  }));
+check('connected keeps the 60 s cadence (no extra load when healthy)',
+  !shouldRecheckConnection({
+    ...base, ageMs: DISCONNECTED_RECHECK_MS, lastStatus: 'connected',
+  }));
+check('unknown status keeps the 60 s cadence',
+  !shouldRecheckConnection({
+    ...base, ageMs: DISCONNECTED_RECHECK_MS, lastStatus: null,
+  }));
+check('fast cadence still respects offline/hidden/in-flight',
+  !shouldRecheckConnection({
+    ...base, ageMs: DISCONNECTED_RECHECK_MS,
+    lastStatus: 'disconnected', online: false,
+  }) &&
+  !shouldRecheckConnection({
+    ...base, ageMs: DISCONNECTED_RECHECK_MS,
+    lastStatus: 'disconnected', visible: false,
+  }) &&
+  !shouldRecheckConnection({
+    ...base, ageMs: DISCONNECTED_RECHECK_MS,
+    lastStatus: 'disconnected', inFlight: true,
+  }));
 
 console.log(`liveFreshness: ${passed} passed, ${failed} failed`);
 if (failed > 0) throw new Error(`${failed} live-freshness test(s) failed`);
