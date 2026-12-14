@@ -1,0 +1,13 @@
+# Slim example profile — deliberately self-contained: no lib/, no
+# submodules, no remappings. `forge test` here compiles only src/,
+# test/ and script/ in this folder.
+[profile.default]
+src = "src"
+test = "test"
+script = "script"
+out = "out"
+libs = []
+solc = "0.8.24"
+evm_version = "cancun"
+optimizer = true
+optimizer_runs = 200

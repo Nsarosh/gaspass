@@ -1,0 +1,84 @@
+# GasPass native type-`0x53` example (slim)
+
+The smallest self-contained slice of GasPass's Pharos native sponsored
+path: the sponsor contract, the `run(0)` vs `run(1)` boundary test, a
+deploy script, and a 20-line SDK quickstart. No submodules, no `lib/`,
+no network needed for the tests.
+
+## Layout
+
+| File | What it is |
+|---|---|
+| `src/GasPassNativeSponsor.sol` | The native sponsor, copied verbatim from `contracts/native/` in the repo root (a drift-guard test in `sdk/test/examples-0x53.test.ts` fails if the copies diverge). Deployed on Pharos Atlantic at `0x1f875f066C88aE71d2A1DD69F49bAbC75cF32dB3`; 205 PROS were locked for it in SponsorRegistry on 2026-12-13 (lock tx `0xf0743e58ad29a45989e99bf9b3e78bfa20b7b956ca408c0c6801862b84e850a8`), and after the live boundary proof the recorded locked balance was 204.999772581 PROS. Present-day balance is UNKNOWN without a fresh RPC read — this folder claims no live state. |
+| `src/ISponsor.sol` | The `willPay` / `checkPayment` interface, also verbatim from `contracts/native/`. |
+| `src/ReferenceApp.sol` | A local stand-in reproducing only the observed behaviour of the organizer's ReferenceApp (`run(0)` reverts, `run(1)` succeeds). It is **not** the organizer's source, which is not in this repo. |
+| `test/Boundary.t.sol` | Foundry boundary tests (below). No forge-std needed. |
+| `script/DeployExample.s.sol` | Slim deploy + configure script, chain-gated to Atlantic (688689) or local anvil (31337). |
+| `quickstart.ts` | 20-line SDK preflight: would this call be approved, exactly? Offline, sends nothing. |
+
+## Run the boundary tests
+
+```bash
+cd examples/pharos-gaspass-0x53
+forge test -vv
+```
+
+Six tests, mirroring the live proof shape (`docs/BOUNDARY_PROOF.md`
+section 3 in the repo root): exact-edge budget 150,000 gas × 1 gwei =
+0.00015 PROS, target allowlist on.
+
+- `run(0)` — approved (Decision 0), target reverts, **reserve kept**
+  (budget back to 0).
+- `run(1)` — approved and executes, same reserve consumed.
+- Fee +1 wei — reserve exceeds the budget by exactly 150,000 wei →
+  Decision 9, nothing consumed.
+- `gasLimit` 300,001 → Decision 8 (gas bound precedes budget).
+- Unlisted target → Decision 2 (deny-by-default; no assumed pass).
+- Replayed `(sender, nonce)` → Decision 7.
+
+Locally the protocol step is emulated in order — `willPay` called as
+the sender (the confirmed node-calls-as-sender model), then the target
+call. These tests prove local contract behaviour only; the live-chain
+proof is the recorded evidence linked from `docs/BOUNDARY_PROOF.md`.
+
+## SDK quickstart (20 lines)
+
+```bash
+npm --prefix sdk ci          # once, from the repo root
+npm --prefix sdk exec -- tsx ../examples/pharos-gaspass-0x53/quickstart.ts
+# accept 0 150000000000000
+```
+
+`simulatePolicy` evaluates the exact reserve
+(`gasLimit × maxFeePerGas`, no buffer) against the snapshot you
+supply — including an explicit target/selector allowlist. It sends no
+transaction and reads no chain state; a snapshot you invent yields a
+verdict about that snapshot. Installed from npm, the import is
+`from 'gaspass-sdk'` (see the comment in `quickstart.ts`).
+
+## Deploy (dry-run first)
+
+```bash
+cd examples/pharos-gaspass-0x53
+EXAMPLE_OWNER=0xYourBroadcastingAccount forge script \
+  script/DeployExample.s.sol --rpc-url https://atlantic.dplabs-internal.com
+```
+
+Without `--broadcast` this only simulates. `EXAMPLE_OWNER` must be the
+broadcasting account (configuration is `onlyOwner`); signing uses
+Foundry's standard `--account`/`--sender` flow — never put a key in
+this folder. The script deploys and configures (allowlist on, app
+allowlisted, exact-edge example budget granted) and read-back-verifies
+every field. It does **not** fund or lock anything in a
+SponsorRegistry, register with any organizer, or send a sponsored
+transaction: deployment alone is not live sponsorship. For the
+production-shaped script see `scripts/DeployNativeSponsor.s.sol` in
+the repo root.
+
+## What this example does not prove
+
+- Present-day locked balance or sponsor liveness (UNKNOWN without a
+  fresh RPC read; recorded baseline above is dated 2026-12-13).
+- Behaviour at other gas prices, targets, or budgets.
+- Production readiness: single-operator owner key, no external audit
+  (`docs/LIMITATIONS.md` in the repo root).
