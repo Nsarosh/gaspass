@@ -136,14 +136,14 @@ function Shell() {
     [adapter, refreshTick, connectionTick],
   );
 
-  // Live freshness clock + auto-recheck. A 15 s tick re-renders the
+  // Live freshness clock + auto-recheck. A 5 s tick re-renders the
   // status age and, when live/online/visible/idle and the last check
   // is a cadence old, re-runs the connection axis only. Returning to
   // the tab or coming back online re-evaluates immediately instead
   // of waiting for the next tick. Demo never ticks: no chain, no
   // implied sync.
   // Age label must appear as soon as a check lands, not at the
-  // first 15 s tick (checkedAt would otherwise be after `now`).
+  // first tick (checkedAt would otherwise be after `now`).
   const checkedAtMs = connection.data?.checkedAt?.getTime() ?? null;
   useEffect(() => {
     if (checkedAtMs !== null) setNow(new Date());
@@ -164,12 +164,17 @@ function Shell() {
           visible: document.visibilityState === 'visible',
           inFlight: c.loading,
           ageMs: checkedAt ? Date.now() - checkedAt.getTime() : null,
+          lastStatus: c.data?.status ?? null,
         })
       ) {
         setConnectionTick((tick) => tick + 1);
       }
     };
-    const id = window.setInterval(evaluate, 15_000);
+    // 5 s evaluate tick (was 15 s): the disconnected recheck cadence
+    // is 5 s, so a 15 s tick would delay banner recovery past it.
+    // The tick only re-renders the age label + maybe rechecks the
+    // 2-read connection axis; panel data is untouched.
+    const id = window.setInterval(evaluate, 5_000);
     const onVisible = () => {
       if (document.visibilityState === 'visible') evaluate();
     };

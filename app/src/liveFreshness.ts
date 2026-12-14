@@ -26,6 +26,17 @@
 
 /** Auto-recheck cadence for the connection axis in live mode. */
 export const CONNECTION_RECHECK_MS = 60_000;
+/**
+ * Faster recheck cadence while the last check was NOT connected.
+ * A slow first check (6 s probe deadline) reports disconnected with
+ * a background retry that usually settles seconds later — but the
+ * settled retry is only handed out on the next getConnection(), so
+ * waiting the full 60 s cadence left the "RPC not connected" banner
+ * up for ~a minute after the endpoint had already answered. While
+ * disconnected/error, re-ask every 5 s so recovery shows promptly;
+ * the healthy cadence stays 60 s (no extra load when connected).
+ */
+export const DISCONNECTED_RECHECK_MS = 5_000;
 /** Age at which a check stops being "fresh" (one missed recheck). */
 export const AGING_AFTER_MS = 75_000;
 /** Age at which a check must be labelled STALE (three missed). */
@@ -73,6 +84,13 @@ export interface RecheckInputs {
   inFlight: boolean;
   /** Age of the last completed check; null = never checked. */
   ageMs: number | null;
+  /**
+   * Status of the last completed check, when known. Anything other
+   * than 'connected' uses the faster DISCONNECTED_RECHECK_MS cadence
+   * so a transient slow/failed first check recovers on screen as
+   * soon as the background retry settles, instead of at 60 s.
+   */
+  lastStatus?: 'connected' | 'disconnected' | 'error' | null;
 }
 
 /**
@@ -85,5 +103,9 @@ export function shouldRecheckConnection(input: RecheckInputs): boolean {
   if (input.source !== 'live') return false;
   if (!input.online || !input.visible || input.inFlight) return false;
   if (input.ageMs === null) return true;
-  return input.ageMs >= CONNECTION_RECHECK_MS;
+  const cadence =
+    input.lastStatus != null && input.lastStatus !== 'connected'
+      ? DISCONNECTED_RECHECK_MS
+      : CONNECTION_RECHECK_MS;
+  return input.ageMs >= cadence;
 }
