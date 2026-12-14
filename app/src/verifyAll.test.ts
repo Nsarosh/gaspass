@@ -11,7 +11,12 @@
 import { readFileSync } from 'node:fs';
 import { LIVE_OPS } from './data/liveEvidence.ts';
 import { DEPLOYMENT_CONTRACTS, TEST_EVIDENCE } from './data/proofEvidence.ts';
-import { NATIVE_SPONSOR_PROOF, runVerifyAll, verifyAllSummary } from './verifyAll.ts';
+import {
+  NATIVE_SPONSOR_PROOF,
+  filterVerifyChecks,
+  runVerifyAll,
+  verifyAllSummary,
+} from './verifyAll.ts';
 
 let passed = 0;
 let failed = 0;
@@ -26,7 +31,13 @@ function check(name: string, cond: boolean): void {
 const result = runVerifyAll();
 const byId = new Map(result.checks.map((c) => [c.id, c]));
 
-check('18 checks total', result.checks.length === 18);
+check('18 checks total; status filter all/pass/fail/na matches verdict counts, no mutation',
+  result.checks.length === 18
+  && filterVerifyChecks(result.checks, 'all').length === 18
+  && filterVerifyChecks(result.checks, 'pass').length === result.passed
+  && filterVerifyChecks(result.checks, 'fail').length === 0
+  && filterVerifyChecks(result.checks, 'na').length === result.notApplicable
+  && result.checks.length === 18);
 check('17 pass / 0 fail / 1 N/A', result.passed === 17 && result.failed === 0 && result.notApplicable === 1);
 check('verdict PASS on the record', result.verdict === 'PASS' && result.tampered === false);
 check('check ids unique', byId.size === result.checks.length);
@@ -73,7 +84,11 @@ check('tamper leaves other ops passing',
   tamperedById.get('i1-op3-singleton')?.status === 'pass'
   && tamperedById.get('i1-op5-full-stack')?.status === 'pass');
 check('tamper also breaks deposit-delta check', tamperedById.get('deposit-deltas')?.status === 'fail');
-check('tamper failed count is exactly 3', tampered.failed === 3 && tampered.passed === 14);
+check('tamper failed count is exactly 3; fail filter isolates exactly those rows',
+  tampered.failed === 3 && tampered.passed === 14
+  && filterVerifyChecks(tampered.checks, 'fail').map((c) => c.id).join(',')
+    === 'i1-op2-unit,i1-totals,deposit-deltas'
+  && tampered.checks.length === 18);
 check('tamper does not mutate the record',
   LIVE_OPS.find((op) => op.tag === 'op2-unit')?.uoe?.actualGasCostGwei === op2Before
   && runVerifyAll().verdict === 'PASS');
@@ -94,10 +109,21 @@ check('TEST_EVIDENCE app sub-counts current',
 const panel = readFileSync(new URL('./components/VerifyAllPanel.tsx', import.meta.url), 'utf8');
 const proofScreen = readFileSync(new URL('./screens/ProofVerification.tsx', import.meta.url), 'utf8');
 check('panel mounted on Proof screen', proofScreen.includes('<VerifyAllPanel />'));
-check('panel has run button + tamper toggle + aria-live',
-  panel.includes('Run verify-all') && panel.includes('Tamper test') && panel.includes('aria-live'));
-check('panel uses royal primary CTA, no colour literals',
-  panel.includes('btn primary') && !/#[0-9a-fA-F]{3,8}\b/.test(panel));
+check('panel run/tamper/filter chips; aria-live wraps only the summary, not the table',
+  panel.includes('Run verify-all') && panel.includes('Tamper test')
+  && panel.includes('aria-live="polite" aria-atomic="true"')
+  && !panel.includes('<div aria-live')
+  && panel.includes('aria-pressed={filter === f.id}')
+  && panel.includes('Filter checks by verdict')
+  && panel.includes('<caption') && panel.includes('data-label="Computed"')
+  && panel.includes('data-label="Expected"')
+  && panel.includes(`${result.checks.length} checks:`));
+const css = readFileSync(new URL('./index.css', import.meta.url), 'utf8');
+check('panel royal primary CTA, no colour literals; 44px chips/tamper + mobile stacking in CSS',
+  panel.includes('btn primary') && !/#[0-9a-fA-F]{3,8}\b/.test(panel)
+  && css.includes('.verify-all-chip{min-height:44px')
+  && css.includes('.verify-all-tamper{display:inline-flex')
+  && css.includes('.verify-all-table td[data-label]::before'));
 check('proof screen no longer claims unfilled template',
   !proofScreen.includes('unfilled template'));
 

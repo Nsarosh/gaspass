@@ -310,6 +310,17 @@ export function runVerifyAll(options: { tamper?: boolean } = {}): VerifyAllResul
   };
 }
 
+/** Status filter for the results table ('all' shows every check). */
+export type VerifyFilter = 'all' | VerifyStatus;
+
+/** Checks visible under a status filter; never mutates the result. */
+export function filterVerifyChecks(
+  checks: readonly VerifyCheck[],
+  filter: VerifyFilter,
+): VerifyCheck[] {
+  return filter === 'all' ? [...checks] : checks.filter((c) => c.status === filter);
+}
+
 /** One-line summary for copy/share; states provenance, never "live". */
 export function verifyAllSummary(result: VerifyAllResult): string {
   return `GasPass Judge Verify-All${result.tampered ? ' (tamper test: op2 realised +1 gwei)' : ''}: `
